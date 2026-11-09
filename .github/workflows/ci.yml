@@ -1,0 +1,31 @@
+name: Growhaven v0.1 CI
+on:
+  push:
+  pull_request:
+jobs:
+  browser-logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check source syntax
+        run: |
+          node --check src/app.js
+          node --check src/engine.js
+          node --check src/chain.js
+          node --check src/abi.js
+          node --check src/world.js
+      - run: npm test
+  solidity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Install Reactive Omni library
+        run: forge install Reactive-Network/reactive-lib-omni --no-commit
+      - name: Compile and test Solidity
+        run: |
+          forge build
+          forge test -vv

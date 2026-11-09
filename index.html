@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#173F32" />
+  <meta name="description" content="Growhaven — a fully on-chain farming and business simulation by DXJ Labs. Playable preview and Base Sepolia testing." />
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/styles.css" />
+  <title>Growhaven • DXJ Labs</title>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <aside class="side-nav" aria-label="Main navigation">
+      <div class="brand"><span class="brand-mark">✿</span><span class="brand-word">Growhaven</span></div>
+      <div class="sidebar-overline">YOUR LITTLE WORLD</div>
+      <div class="side-links">
+        <button class="nav-btn active" data-page="farm"><span>🌱</span>My Farm</button>
+        <button class="nav-btn" data-page="inventory"><span>🎒</span>Inventory</button>
+        <button class="nav-btn" data-page="market"><span>🛒</span>Marketplace</button>
+        <button class="nav-btn" data-page="upgrade"><span>🛠</span>Workshop</button>
+      </div>
+      <div class="sidebar-footer">
+        <span class="sidebar-overline">YOUR JOURNEY</span>
+        <strong>Level <span id="sideLevel">01</span></strong>
+        <small>Sprout Farmer</small>
+        <div class="progress-track"><span></span></div>
+        <small>Build your farming empire</small>
+      </div>
+      <div class="studio-credit">✦ A DXJ Labs game <span>WEB3 • TESTNET</span></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <div class="top-title"><span class="mobile-only top-mark">✿</span><div><h1>Growhaven</h1><p>☀ SPRING <span class="dot">•</span> DAY 01 <span class="desktop-only">• BRIGHT & SUNNY</span></p></div></div>
+        <div class="top-actions">
+          <div class="coin-pill" title="On-chain Coin ledger in connected mode"><span>🪙</span><strong id="coinBalance">500</strong><span class="coin-label">Coin</span></div>
+          <button id="modeBtn" class="network-pill" data-action="settings" title="Game mode and contract settings">DEMO</button>
+          <button id="walletBtn" class="wallet-pill" data-action="settings"><span class="wallet-symbol">◇</span><span class="desktop-only">Wallet</span></button>
+        </div>
+      </header>
+      <div class="view-container">
+        <section id="farmView" class="page-view" aria-labelledby="farmTitle">
+          <h2 class="screen-title sr-only" id="farmTitle">Your farm</h2>
+          <div class="farm-layout">
+            <div class="scene-wrap">
+              <div id="scene" class="scene-stage"><div id="world" class="world-host" aria-label="Interactive farm"></div></div>
+              <div class="quest-card"><div class="quest-label">✦ &nbsp; CHAPTER 01</div><h3>A New Beginning</h3><p>Grow your first crop and build your farm.</p><div class="quest-progress"><div id="questBar"></div></div><div class="quest-meta"><span id="questText">Start by planting a seed</span><strong>+ 80 XP</strong></div></div>
+              <div class="scene-chips"><div class="scene-chip" id="plotHint">✦ TAP A FARM PLOT</div><div class="scene-chip scene-weather">☀ &nbsp; 24°C</div></div>
+            </div>
+            <aside class="seed-panel" aria-label="Seed selection">
+              <p class="panel-overline">YOUR FARM</p><h2>Seeds & Crops <span class="panel-sprout">✳</span></h2><p class="panel-caption">Choose a seed, then tap an empty plot.</p>
+              <div id="seedOptions" class="seed-options"></div>
+              <button class="panel-link" data-page="inventory">OPEN INVENTORY <span>↗</span></button>
+            </aside>
+            <div class="farm-dock" id="farmDock">
+              <div class="dock-caption"><div class="dock-illustration">🌿</div><div><strong id="dockHeading">Ready to grow?</strong><p id="dockDescription">Select an empty plot to start planting.</p></div></div>
+              <div class="dock-equipped"><span>EQUIPPED SEED</span><strong id="equippedSeed">🌾 Wheat · 6 in bag</strong><small id="equippedDetail">Growing time 40 seconds</small></div>
+              <div class="dock-actions"><button id="waterBtn" class="soft-button" data-action="water" hidden>💧 WATER</button><button id="primaryAction" class="primary-button" data-action="plant">SELECT A PLOT <span>➜</span></button></div>
+            </div>
+          </div>
+          <div class="micro-footnote" id="farmFootnote">Preview gameplay runs locally. Connect a deployed Base Sepolia contract for verified on-chain play.</div>
+        </section>
+        <section id="inventoryView" class="page-view" hidden>
+          <div class="view-heading"><div><span class="heading-kicker">COLLECT YOUR STORY</span><h2>My Inventory</h2><p>Every little harvest counts. Items are designed as ERC-1155 assets.</p></div><div class="heading-emblem">🎒</div></div>
+          <div class="inventory-summary"><span>✦ <strong id="inventoryTotal">0</strong> ITEMS IN YOUR BAG</span><span>◈ FARM ASSETS</span></div>
+          <div class="section-heading"><div><h3>Your collection</h3><p>Grow crops, own items, and reinvest your resources.</p></div></div>
+          <div class="filter-row" id="inventoryFilters"><button class="filter-btn active" data-filter="all">ALL</button><button class="filter-btn" data-filter="crops">CROPS</button><button class="filter-btn" data-filter="seeds">SEEDS</button><button class="filter-btn" data-filter="tools">TOOLS</button></div>
+          <div id="inventoryGrid" class="inventory-grid"></div>
+        </section>
+        <section id="marketView" class="page-view" hidden>
+          <div class="view-heading"><div><span class="heading-kicker">WELCOME TO THE VILLAGE</span><h2>Village Market</h2><p>Trade your harvest. Grow your business.</p></div><div class="heading-emblem">🧺</div></div>
+          <div class="market-stats"><div>🪙 <strong id="marketCoin">500</strong> <span>Coin balance</span></div><div>🌾 <strong id="marketHarvest">0</strong> <span>Harvest ready to sell</span></div></div>
+          <div class="section-heading"><div><h3>Today's village prices</h3><p>Fixed testnet prices in v0.1. No real-world monetary value.</p></div></div>
+          <div id="marketItems" class="market-items"></div>
+          <div class="market-note">◈ &nbsp; When on-chain mode is enabled, items and sales settle through GrowhavenGame on Base Sepolia. The real economy token GROW has not been issued.</div>
+        </section>
+        <section id="upgradeView" class="page-view" hidden>
+          <div class="view-heading"><div><span class="heading-kicker">MAKE ROOM FOR BIG DREAMS</span><h2>Farm Workshop</h2><p>Reinvest wisely to build your own little farming business.</p></div><div class="heading-emblem">🛠</div></div>
+          <div id="upgrades" class="upgrade-grid"></div>
+          <div class="automation-panel"><span class="heading-kicker">REACTIVE OMNI • ON-CHAIN AUTOMATION</span><h3>Auto-Sell Harvest</h3><p>Opt in to automatically sell each new harvest after the game emits an on-chain event. In connected mode, only an authorized Reactive callback can settle a pending sale.</p><div id="autoSellRows"></div><p class="security-note">Preview mode simulates this action. Real Reactive callbacks require a funded Lasna contract and a configured authorized sender on Base Sepolia.</p></div>
+        </section>
+      </div>
+    </main>
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button data-page="farm" class="mobile-nav-btn active"><span>🌱</span>Farm</button>
+      <button data-page="inventory" class="mobile-nav-btn"><span>🎒</span>Items</button>
+      <button data-page="market" class="mobile-nav-btn"><span>🛒</span>Market</button>
+      <button data-page="upgrade" class="mobile-nav-btn"><span>🛠</span>Upgrade</button>
+    </nav>
+  </div>
+  <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="dialogTitle">
+    <form method="dialog" class="dialog-head"><h2 id="dialogTitle">Your Growhaven Adventure</h2><button aria-label="Close settings" class="close-btn">✕</button></form>
+    <p>Play the preview now, or connect an EVM wallet to the deployed GrowhavenGame on Base Sepolia for fully on-chain gameplay.</p>
+    <div class="mode-explain"><div><strong>🌿 Local Preview</strong><span>Gameplay simulation • no NFT mint • no real transactions</span></div><div><strong>◇ Base Sepolia</strong><span>Real testnet contract • wallet signatures • on-chain ownership</span></div></div>
+    <label class="input-label" for="contractInput">GrowhavenGame contract address (Base Sepolia)</label>
+    <input id="contractInput" class="contract-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x... deployed contract address" />
+    <div class="settings-actions"><button class="soft-button" id="saveContractBtn" type="button">Save address</button><button class="primary-button" id="connectWalletBtn" type="button">Connect EVM Wallet</button></div><button class="preview-switch" id="previewBtn" type="button">← Continue local preview</button>
+    <p class="dialog-warning">Only connect to a contract you trust. Never enter your seed phrase or private key here. No Growhaven or DXJ tradable token is enabled.</p>
+    <div class="chain-detail">NETWORK: BASE SEPOLIA · CHAIN ID 84532 · TESTNET ONLY</div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

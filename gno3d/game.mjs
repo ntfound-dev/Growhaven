@@ -341,6 +341,13 @@ function cottage(x,z,name,variant){
   }
   for(let i=0;i<3;i++){const bottle=new T.Group();counter.add(bottle);bottle.position.set(-.43+i*.42,.98,.03);milkJug(bottle);stored.milk.push(bottle)}
   for(let i=0;i<4;i++){const egg=eggModel(counter,-.45+i*.28,.93,.28);stored.eggs.push(egg)}
+  for(let i=0;i<VEGETABLES.length;i++){
+   const id=VEGETABLES[i],c=CROPS[id],side=i%2?1:-1,x=side*2.17,z=-.89+Math.floor(i/2)*.24,y=1.28;
+   const display=new T.Group();furniture.add(display);display.position.set(x,y,z);
+   for(let k=0;k<3;k++){const item=ball(display,(k-1)*.11,0,0,.085,c.color);item.scale.set(id==="carrot"?.55:1,id==="carrot"||id==="corn"?1.6:.85,1)}
+   stored[id].push(display);
+   const seedBag=ball(furniture,x,.28,z,.095,0xd9be8b);seedBag.scale.set(.85,1.2,.85);stored[c.seedKey].push(seedBag);
+  }
   room.storagePoint={x,z:z-.77};
  }
  const lamp=new T.PointLight(0xffd6a0,6,8,2);lamp.position.set(0,2.2,-.6);lamp.visible=false;g.add(lamp);room.lamp=lamp;
@@ -822,8 +829,8 @@ function frame(){
   if(working&&routeTime>0){
    const count=workedCount({...work,elapsed:work.elapsed+routeTime});
    if(count>burst){burst=count;emitWork(action,work.index,count)}
-   const result=advanceWork(state,work,routeTime,Date.now());work=result.work;
-   if(result.done){if(result.error)notify(result.error);else{state=result.state;try{localStorage.setItem("growhaven-3d-v1",JSON.stringify(state))}catch{}notify({plant:"Wheat planted",water:"Watered · growth accelerated",harvest:"+2 wheat in your basket"}[action])}can.visible=sickle.visible=false;updateCrops(Date.now());ui()}
+   const completedCrop=action==="plant"?CROPS[work.crop??"wheat"]:plotCrop(state.plots[work.index]);const result=advanceWork(state,work,routeTime,Date.now());work=result.work;
+   if(result.done){if(result.error)notify(result.error);else{state=result.state;try{localStorage.setItem("growhaven-3d-v1",JSON.stringify(state))}catch{}notify({plant:completedCrop.name+" planted",water:"Watered · growth accelerated",harvest:"+"+completedCrop.yieldCount+" "+completedCrop.name.toLowerCase()+" in your basket"}[action])}can.visible=sickle.visible=false;updateCrops(Date.now());ui()}
   }
  }else if(natureWork){
   const w=natureWork;w.t=Math.min(w.duration,w.t+dt);const swing=Math.sin(w.t*10),face=Math.atan2(w.x-player.position.x,w.z-player.position.z);body.rotation.y+=angleDelta(body.rotation.y,face)*(1-Math.exp(-dt*14));

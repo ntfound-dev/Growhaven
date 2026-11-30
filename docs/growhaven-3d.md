@@ -1,0 +1,90 @@
+# Growhaven 3D — Gameplay & development guide
+
+> Current frontend: [Play Growhaven](https://growhaven-pi.vercel.app). This is the local-play 3D version, not a deployed Gno.land realm. The older Base Sepolia implementation remains at the repository root.
+
+## 1. World and controls
+
+![Illustrated world layout](images/world.svg)
+
+**Figure 1 — schematic, not a screenshot.** One residential farmhouse, one walkable warehouse, six starting fields, six expansion slots, a market and roads. The farm entry is aligned with an aisle between beds. The actual view is rotatable third-person 3D (Three.js/WebGL).
+
+- Drag the 360-degree joystick to move; displacement controls speed. On desktop use WASD or arrows.
+- Drag the world to orbit the camera, use rotate and zoom buttons as needed. Camera and avatar movement use smoothing.
+- HUD shows Coin, carried Seeds and Wheat, task hint, location and local-play status. The round action button changes based on nearby objects.
+
+## 2. Farming
+
+![Illustrated farm work](images/farming.svg)
+
+**Figure 2 — schematic.** Approach an accessible field, then select Plant, Water or Harvest. The avatar walks to the work lane and follows a U-shaped route through two aisles. Hands animate while walking; seed particles, watering can and water particles, sickle and wheat collection distinguish jobs. The ledger changes only when work completes. If blocked, work is interrupted without awarding items.
+
+Fields feature textured soil, raised furrows, wet soil, sprouts, foliage and golden mature wheat. Each planting consumes one seed; normal growth is 45 seconds. Watering once reduces remaining maturity time by up to 15 seconds. Each completed harvest yields two wheat. Buy seeds for 4 Coin and sell carried wheat for 6 Coin each. All balances are simulated local game units.
+
+## 3. Buildings, collision and camera
+
+![House and warehouse cutaway illustration](images/buildings.svg)
+
+**Figure 3 — schematic.** Open the door using the contextual action, walk through the opening, and close it only after clearing its swing area. Open again to exit. The roof and camera-facing upper walls cut away to reveal the room; visible low walls and collision boundaries remain. Solid furniture, fences and walls block player movement. The farmhouse has bed, dresser, table and rug; the warehouse has racks, crates, sacks and a storage counter, not another bedroom.
+
+## 4. Carrying and storage
+
+![Storage and market transfer illustration](images/storage.svg)
+
+**Figure 4 — schematic.** Harvested wheat is carried in a visible woven basket. The basket automatically equips while harvesting and when wheat is withdrawn. It fills with visible bundles and empties/automatically detaches when all wheat is stored or sold. Use Equip basket / Unequip basket to manually change the empty basket; a loaded basket cannot be removed until unloaded.
+
+1. Walk into Warehouse (the former second cottage).
+2. Approach the storage counter and press Storage.
+3. Use Store 1 / Store all or Take 1 / Take all for Wheat and Seeds.
+4. Close the panel before walking. Only carried wheat can be sold at market, and only carried seeds can be planted.
+
+Storage transfers conserve item totals. Rack props reflect stored item counts up to a visual cap; the exact inventory appears in the panel.
+
+## 5. Building and expansion
+
+![Fence editing and field expansion](images/build.svg)
+
+**Figure 5 — schematic.** Choose Build > Fence, approach a segment and Remove or Rebuild for free. Empty positions are marked in build mode. Positions are predefined, not free placement, so roads remain clear; rebuilding on top of the player is rejected. Choose Build > Land, approach the outlined next slot, and select Add field (60 Coin). Six fields can expand to twelve. Changes persist with the farm save.
+
+## 6. Architecture and persistence
+
+```mermaid
+flowchart TD
+ A[Mobile or desktop input] --> B[Three.js 3D scene]
+ B --> C[Contextual interactions and work route]
+ C --> D[Local farm ledger]
+ D --> E[Browser localStorage]
+ D --> F[Carry inventory and warehouse]
+ D --> G[Crop growth and build state]
+ F --> B
+ G --> B
+ H[Gno realm draft - not connected]
+```
+
+| Module | Responsibility |
+|---|---|
+| game.mjs | World, HUD, animations, interactions, storage room |
+| controls.mjs | Analog input and smoothing |
+| rooms.mjs | Collision, door and room boundary logic |
+| layout.mjs / build.mjs | Roads, fences and field slots |
+| workpath.mjs | Row-by-row field routes and visual harvest |
+| farm.mjs | Local economy, storage transfers, save migration and work commits |
+
+Save key: `growhaven-3d-v1`. Existing saves migrate to include storage and equipment. Browser data is not blockchain state; clearing site data can remove it. No wallet integration, multiplayer, real-token economy or verified Gno testnet deployment yet.
+
+## 7. Development history
+
+| Release | Changes | Commit |
+|---|---|---|
+| 3D foundation | Real WebGL world, farmer, local farming loop, Gno draft | [875238d](https://github.com/ntfound-dev/Growhaven/commit/875238d5059a050d02eb6b759030ea508f4a202d) |
+| Mobile HUD | Analog joystick, smooth movement, orbit and zoom | [494b9cb](https://github.com/ntfound-dev/Growhaven/commit/494b9cb1f4849d0124939c3e50b79e10c1f9b233) |
+| Interiors | Walkable rooms, animated doors and cutaway | [35f6eb8](https://github.com/ntfound-dev/Growhaven/commit/35f6eb8be487c71d253e158bd72a69b21f0d04b3) |
+| Layout fix | Clear roads, wall collision, door guard | [6e87111](https://github.com/ntfound-dev/Growhaven/commit/6e87111f4e79b9af87c2db58c5ba5fa8a766fb0e) |
+| Build & farm | Textured beds, work animation, removable fences, expansion | [37df96f](https://github.com/ntfound-dev/Growhaven/commit/37df96fe61779cf6cb5c308c608903e1b52e8715) |
+| Farm life | Row-by-row work, aligned farm entrance, harvest basket | [838b590](https://github.com/ntfound-dev/Growhaven/commit/838b590e25a773b24f9f03e9ed2d2fc6721b4bc2) |
+| Warehouse | One house, storage counter, carry/storage transfer and removable basket | Current update |
+
+## 8. Verification
+
+Run `npm run check` from the repository root; the Node tests cover farm ledger, collision, layout, work routes, storage conservation, save migration and equipment rules. Existing Solidity CI covers the legacy project only. Visual diagrams above are explanatory drawings, not evidence of browser rendering. Physical Android testing of this warehouse update is still required.
+
+Gnome Tavern eligibility remains unmet until a real Gno component is compiled, deployed to testnet, integrated and demonstrated with the public repository and demo video.

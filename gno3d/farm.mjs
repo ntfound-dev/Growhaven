@@ -1,10 +1,10 @@
 import {FENCE_SLOTS,FIELD_SLOTS} from "./build.mjs";
 export const GROW_MS=45000,FIELD_COST=60,MAX_FIELDS=FIELD_SLOTS.length;
-export const fresh=()=>({coins:20,seeds:6,wheat:0,plots:Array.from({length:6},()=>null),fences:FENCE_SLOTS.map(()=>true)});
+export const fresh=()=>({coins:20,seeds:6,wheat:0,storage:{wheat:0,seeds:0},basketEquipped:false,plots:Array.from({length:6},()=>null),fences:FENCE_SLOTS.map(()=>true)});
 export function apply(state,action,index=-1,now=Date.now()){
  const s=structuredClone(state);
  if(action==="buy"){if(s.coins<4)throw Error("Not enough Coin");s.coins-=4;s.seeds++;return s;}
- if(action==="sell"){if(!s.wheat)throw Error("No wheat to sell");s.coins+=s.wheat*6;s.wheat=0;return s;}
+ if(action==="sell"){if(!s.wheat)throw Error("No wheat to sell");s.coins+=s.wheat*6;s.wheat=0;s.basketEquipped=false;return s;}
  if(action==="expand"){if(s.plots.length>=MAX_FIELDS||index!==s.plots.length)throw Error("Field unavailable");if(s.coins<FIELD_COST)throw Error("Not enough Coin");s.coins-=FIELD_COST;s.plots.push(null);return s}
  if(action==="removeFence"||action==="restoreFence"){
   if(!Number.isInteger(index)||index<0||index>=FENCE_SLOTS.length)throw Error("Invalid fence");
@@ -14,7 +14,7 @@ export function apply(state,action,index=-1,now=Date.now()){
  const p=s.plots[index];
  if(action==="plant"){if(p||s.seeds<1)throw Error("Planting unavailable");s.seeds--;s.plots[index]={planted:now,ready:now+GROW_MS,watered:false};}
  else if(action==="water"){if(!p||p.watered||now>=p.ready)throw Error("Watering unavailable");p.watered=true;p.ready=Math.max(now,p.ready-15000);}
- else if(action==="harvest"){if(!p||now<p.ready)throw Error("Crop is not ready");s.wheat+=2;s.plots[index]=null;}
+ else if(action==="harvest"){if(!p||now<p.ready)throw Error("Crop is not ready");s.wheat+=2;s.basketEquipped=true;s.plots[index]=null;}
  else throw Error("Unknown action");
  return s;
 }
@@ -24,6 +24,8 @@ export function load(storage){try{
  if(x&&["coins","seeds","wheat"].every(k=>Number.isSafeInteger(x[k])&&x[k]>=0)&&Array.isArray(x.plots)&&x.plots.length>=6&&x.plots.length<=MAX_FIELDS&&x.plots.every(p=>p===null||(Number.isFinite(p.ready)&&typeof p.watered==="boolean"))){
   x.plots=x.plots.map(p=>p?{...p,planted:Number.isFinite(p.planted)?p.planted:p.ready-GROW_MS+(p.watered?15000:0)}:null);
   if(!Array.isArray(x.fences)||x.fences.length!==FENCE_SLOTS.length||!x.fences.every(v=>typeof v==="boolean"))x.fences=FENCE_SLOTS.map(()=>true);
+  if(!x.storage||!["wheat","seeds"].every(k=>Number.isSafeInteger(x.storage[k])&&x.storage[k]>=0))x.storage={wheat:0,seeds:0};
+  x.basketEquipped=x.wheat>0||x.basketEquipped===true;
   return x;
  }
  }catch{}return fresh();
@@ -36,3 +38,20 @@ export function advanceWork(state,work,dt,now){
  if(next.elapsed<next.duration)return {state,work:next,done:false};
  try{return {state:apply(state,work.action,work.index,now),work:null,done:true}}catch(e){return {state,work:null,done:true,error:e.message}}
 }
+
+export function transfer(state,direction,item,amount){
+ if(!["wheat","seeds"].includes(item)||!["store","take"].includes(direction)||!Number.isSafeInteger(amount)||amount<=0)throw Error("Invalid transfer");
+ const s=structuredClone(state);s.storage??={wheat:0,seeds:0};
+ const from=direction==="store"?s:s.storage,to=direction==="store"?s.storage:s;
+ if(from[item]<amount)throw Error("Not enough items");
+ if(!Number.isSafeInteger(to[item]+amount))throw Error("Storage limit exceeded");
+ from[item]-=amount;to[item]+=amount;
+ if(item==="wheat")s.basketEquipped=s.wheat>0;
+ return s;
+}
+export function withBasket(state,equip){
+ if(typeof equip!=="boolean")throw Error("Invalid equipment");
+ if(!equip&&state.wheat>0)throw Error("Store or sell wheat before removing the basket");
+ return {...state,basketEquipped:equip};
+}
+export function basketVisible(state,work){return !!(state.basketEquipped||state.wheat>0||work?.action==="harvest")}

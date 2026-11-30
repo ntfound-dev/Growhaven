@@ -123,3 +123,6 @@ Solidity tests under `tests/solidity/` cover claim, NFT ownership, plant/water/h
 **Figma design reference**: https://www.figma.com/design/KCeIf2nwGeJk5TGXy9AdPf
 
 MIT licensed. © 2026 DXJ Labs.
+
+## Growhaven 3D — Gnome Tavern development
+[Live local-play 3D frontend](https://growhaven-pi.vercel.app) · [Illustrated gameplay and development guide](docs/growhaven-3d.md). The Gno version is not yet connected to a deployed realm. The legacy EVM implementation above is retained.

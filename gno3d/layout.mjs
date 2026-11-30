@@ -1,5 +1,5 @@
 // Paths and fences are data-driven; collision and render geometry share these coordinates.
-export const HOUSES=[{x:-12,z:-6,name:"Farmhouse",variant:false},{x:-19,z:-12,name:"Guest cottage",variant:true}];
+export const HOUSES=[{x:-12,z:-6,name:"Farmhouse",variant:false},{x:-19,z:-12,name:"Warehouse",variant:true}];
 export const MARKET={x:8,z:4.5};
 export const ROADS=[
  {x:0,z:1,w:43,d:2.6},

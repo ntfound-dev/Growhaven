@@ -3,7 +3,7 @@ import {rect} from "./rooms.mjs";
 import {freeCarry} from "./gear.mjs";
 export const EGG_DELAY=30000,EGG_YIELD=2,FEED_PRICE=2,EGG_BUY=7,EGG_SELL=5;
 export const MEALS={bread:{name:"Fresh bread",price:5,duration:60000,speed:1.10},stew:{name:"Farmhouse stew",price:9,duration:90000,speed:1.20}};
-export const CHICKEN_FEED={x:-6.7,z:17.2},NEST={x:-3.25,z:17.7};
+export const CHICKEN_FEED={x:-6.7,z:16.95},NEST={x:-3.25,z:17.7};
 const valid=v=>Number.isSafeInteger(v)&&v>=0;
 export function normalizePoultry(s){const v=s.poultry??{};return {feed:valid(v.feed)?v.feed:3,fedAt:valid(v.fedAt)?v.fedAt:0,collectedAt:valid(v.collectedAt)?v.collectedAt:0}}
 export function normalizeMeal(s){const m=s.meal??{};return {id:Object.hasOwn(MEALS,m.id)?m.id:null,until:valid(m.until)?m.until:0}}

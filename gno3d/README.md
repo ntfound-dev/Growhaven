@@ -46,3 +46,6 @@ Buy persistent equipment at a third roadside shop. The seven upgrades change sow
 
 ## Connected roads
 The farm path ends at its gate, the pond has a dry approach, and every road connects to the main network with one seamless road mesh. See the illustrated guide.
+
+## Poultry village
+Feed three hens, collect and store eggs, buy or sell at Egg & Poultry, and purchase short walking-speed boosts at The Farm Kitchen. The new district connects to the existing roads.

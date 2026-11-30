@@ -3,10 +3,13 @@ export const HOUSES=[{x:-12,z:-6,name:"Farmhouse",variant:false},{x:-19,z:-12,na
 export const SHOPS=[
  {id:"produce",name:"Harvest Exchange",x:8,z:4.8,w:4.4,d:3.0},
  {id:"seed",name:"Seed & Supply",x:-5.5,z:4.8,w:4.4,d:3.0},
- {id:"tools",name:"Tool Shed",x:-13.5,z:4.8,w:4.4,d:3.0}
+ {id:"tools",name:"Tool Shed",x:-13.5,z:4.8,w:4.4,d:3.0},
+ {id:"poultry",name:"Egg & Poultry",x:-4,z:10.5,w:4.4,d:3.0},
+ {id:"cafe",name:"The Farm Kitchen",x:4,z:10.5,w:4.4,d:3.0}
 ];
 // Legacy layout reference for existing tests; the active game uses SHOPS.
 export const MARKET=SHOPS[0];
+export const COOP={x:-5,z:18,w:6,d:5};
 // Every branch ends at a real destination and overlaps the main route at its junction.
 export const ROADS=[
  {"id":"main","x":-1.95,"z":1,"w":36.5,"d":2.6},
@@ -17,7 +20,10 @@ export const ROADS=[
  {"id":"seed","x":-5.5,"z":2.69,"w":2.4,"d":1.18},
  {"id":"tools","x":-13.5,"z":2.69,"w":2.4,"d":1.18},
  {"id":"cattle","x":15,"z":5.29,"w":2.15,"d":6.38},
- {"id":"pond","x":-8.75,"z":5.85,"w":1.3,"d":7.5}
+ {"id":"pond","x":-8.75,"z":5.85,"w":1.3,"d":7.5},
+ {"id":"village-lane","x":0,"z":8.45,"w":1.5,"d":12.7},
+ {"id":"village-shops","x":0,"z":8.5,"w":9.2,"d":0.9},
+ {"id":"coop-lane","x":-2.5,"z":14.8,"w":6.2,"d":1.0}
 ];
 export const FENCES=[
  {x:0,z:-11.8,length:15.6,vertical:false},

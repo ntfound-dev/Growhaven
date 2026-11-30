@@ -139,3 +139,9 @@ The original reference is a concept image, not the actual WebGL scene. The art p
 ![Connected road layout](images/road-network.svg)
 
 **Figure 13 — schematic, not a screenshot.** The farm approach stops at the entrance instead of extending through the cultivated enclosure. The former long road to the empty southern boundary has been removed. A new branch reaches the pond's dry refill platform. The main road ends at the outer destination branches, and each spur overlaps it at the junction. All road rectangles are rendered as a single non-overlapping mesh with world-space texture coordinates to remove grass seams and overlapping surface flicker. Field IDs, fence slots, building positions and local saves are unchanged. Automated tests cover connectivity, endpoints, geometry, and clearance from fields, buildings, fences and water. Android visual playtesting is still required.
+
+## 17. Poultry and village kitchen
+
+![Poultry and kitchen](images/poultry-village.svg)
+
+**Figure 14 — schematic, not a gameplay screenshot.** The new connected village lane serves three animated hens in a walk-in fenced chicken run, an Egg & Poultry merchant, and The Farm Kitchen. Feed the flock one chicken feed, wait 30 seconds, then collect two eggs from the nesting shelf. Collect before feeding again. The merchant sells feed for 2 Coin and eggs for 7 Coin, and buys carried eggs for 5 Coin. Eggs use the existing produce basket capacity and can be stored at the warehouse. Bread costs 5 Coin and grants +10% walking speed for 60 seconds; stew costs 9 Coin and grants +20% for 90 seconds. Meals are eaten at purchase, replace rather than stack bonuses, and do not change farming work speed. Three feed units are granted when migrating saves without poultry data. Buildings, inventory, counters, timers and progress remain local. The chicken entrance is permanently open; there is no breeding or meat production. Android rendering remains unverified.

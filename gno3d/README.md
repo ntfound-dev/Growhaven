@@ -31,3 +31,6 @@ The playable area now extends to ±25, bounded by visible timber rails, with cut
 
 ## Pond & irrigation
 Refill the watering can at the pond's east bank (six charges). Each successful watering uses one. Water state is saved locally; fish are decorative. See the illustrated guide.
+
+## Separate shops
+Seed & Supply sells seeds; Harvest Exchange buys carried wheat. Both have individual counters and quantity panels. Prices remain 4 Coin per seed and 6 Coin per wheat. All transactions remain local.

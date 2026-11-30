@@ -109,3 +109,9 @@ The original reference is a concept image, not the actual WebGL scene. The art p
 ![Pond and watering workflow](images/pond.svg)
 
 **Figure 8 — schematic, not a screenshot.** The pond uses an irregular shoreline, layered colored water, animated ripple rings, swimming decorative fish, reeds, stones, water lilies and a bank-side timber platform. Walk to the east bank near the platform and select **Fill water**. The farmer animates filling the can for 1.9 seconds, then receives six watering charges. Each completed field watering uses one charge; an empty can must be refilled. Existing saves start with an empty can and retain other inventory. The pond outline is also used for collision strips to prevent walking into the water. Fish are decorative for now; fishing, swimming and on-chain irrigation are not implemented. Android visual and FPS testing remains outstanding.
+
+## 12. Separate seed shop and harvest exchange
+
+![Two independent trading locations](images/trading.svg)
+
+**Figure 9 — schematic, not a gameplay screenshot.** The former combined market is replaced by two separate walk-up shops with timber structures, distinct awnings, signs, stocked counters, crates, sacks and merchant characters. Seed & Supply is on the left of the valley road and sells wheat seeds for 4 Coin each. Harvest Exchange is on the right and buys carried wheat for 6 Coin each. Approach the front counter to open the relevant panel; select a quantity or Max and confirm. Transactions validate the correct counter, amount and balance, then persist inventory locally. Neither shop offers the other shop's action. Existing prices and saves remain unchanged. Merchant dialogue and on-chain trading are not implemented; Android visual testing remains outstanding.

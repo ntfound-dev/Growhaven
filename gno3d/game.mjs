@@ -735,7 +735,7 @@ function renderShop(){
  for(const item of Object.keys(tradeLabels)){const b=$("trade-"+item);b.hidden=!items.includes(item);if(b.hidden)continue;const active=tradeItem===item,q=marketCard(item,state,id,offer(id,item).price);b.setAttribute("aria-pressed",String(active));b.innerHTML='<span class="catalog-art">'+itemArt(item)+'</span><strong>'+tradeLabels[item]+'</strong><small>'+q.price+(q.stock===null?'':' · '+q.stock+' held')+'</small>';}}
  const artNode=$("trade-art");if(artNode.dataset.item!==tradeItem){artNode.dataset.item=tradeItem;artNode.innerHTML=itemArt(tradeItem)}
  const crop=CROP_IDS.map(k=>CROPS[k]).find(c=>id==="seed"?c.seedKey===tradeItem:id==="produce"&&c.id===tradeItem);
- $("crop-facts").hidden=!crop;if(crop){setText("crop-time",crop.growMs/1000+"s");setText("crop-yield",crop.yieldCount+" / field");setText("crop-stock",state[tradeItem]??0)}
+ $("crop-facts").hidden=!crop||id!=="seed";if(crop){setText("crop-time",crop.growMs/1000+"s");setText("crop-yield",crop.yieldCount+" / field");setText("crop-stock",state[tradeItem]??0)}
  $("trade-panel").dataset.shop=id;
  tradeQty=Math.max(1,Math.min(tradeQty,max||1));
  setText("trade-title",shopOpen.name);setText("trade-kicker",id==="seed"?"SEED SHOP":id==="produce"?"PRODUCE BUYER":id==="poultry"?"EGGS & POULTRY FEED":"FARM KITCHEN · FRESH MEALS");
@@ -744,16 +744,17 @@ function renderShop(){
  setText("trade-detail",o.meal?("+"+Math.round((o.speed-1)*100)+"% walking speed · "+o.duration/1000+" seconds. Replaces current meal bonus."):tradeItem==="feed"?"Feed stock: "+state.poultry.feed:tradeItem==="buyEggs"?"Basket space: "+freeCarry(state):"");
  $("trade-detail").hidden=!(o.meal||tradeItem==="feed"||tradeItem==="buyEggs");
  setText("trade-qty",tradeQty);setText("trade-total",max?tradeQty*o.price+" Coin":"0 Coin");setText("trade-total-label",o.buy?"Total cost":"You receive");
- setText("trade-confirm",o.meal?"Buy & eat":o.buy?"Buy "+o.name.toLowerCase():"Sell "+o.name.toLowerCase());
+ setText("trade-confirm",max<1?(o.buy?"Not enough Coin or space":"Nothing to sell"):o.meal?"Buy & eat":o.buy?"Buy "+o.name.toLowerCase():"Sell "+o.name.toLowerCase());
  $("trade-confirm").disabled=max<1;$("trade-minus").disabled=tradeQty<=1;$("trade-plus").disabled=tradeQty>=max;$("trade-max").disabled=max<1;
  $("trade-quantity").hidden=!!o.meal;
 }
-function openShop(s){if(work||natureWork||storageOpen||!nearShop(s,player.position.x,player.position.z))return;shopOpen=s;tradeItem=tradeMenus[s.id]?.[0]??"wheat";tradeQty=1;vx=vz=0;clearInput();gearFilter="All";gearSignature="";marketSignature="";$("trade-panel").hidden=s.id==="tools";$("gear-panel").hidden=s.id!=="tools";renderShop();$(s.id==="tools"?"gear-close":"trade-close").focus();ui()}
+function openShop(s){if(work||natureWork||storageOpen||!nearShop(s,player.position.x,player.position.z))return;shopOpen=s;tradeItem=tradeMenus[s.id]?.find(k=>maxTrade(state,s.id,k)>0)??tradeMenus[s.id]?.[0]??"wheat";tradeQty=1;vx=vz=0;clearInput();gearFilter="All";gearSignature="";marketSignature="";$("trade-scroll").scrollTop=0;tradeReceipt("");$("trade-panel").hidden=s.id==="tools";$("gear-panel").hidden=s.id!=="tools";renderShop();$(s.id==="tools"?"gear-close":"trade-close").focus();ui()}
+function tradeReceipt(message,error=false){const el=$("trade-receipt");setText("trade-receipt",message);el.hidden=!message;el.classList.toggle("trade-error",error)}
 function closeShop(){shopOpen=null;$("trade-panel").hidden=true;$("gear-panel").hidden=true;clearInput();target=nearest();ui()}
 $("trade-close").onclick=closeShop;
 $("trade-minus").onclick=()=>{tradeQty--;renderShop()};$("trade-plus").onclick=()=>{tradeQty++;renderShop()};$("trade-max").onclick=()=>{if(shopOpen)tradeQty=maxTrade(state,shopOpen.id,tradeItem);renderShop()};
-for(const item of Object.keys(tradeLabels))$("trade-"+item).onclick=()=>{if(!tradeMenus[shopOpen?.id]?.includes(item))return;tradeItem=item;tradeQty=1;renderShop()};
-$("trade-confirm").onclick=()=>{if(!shopOpen||shopOpen.id==="tools")return;const o=offer(shopOpen.id,tradeItem);try{state=trade(state,shopOpen.id,tradeQty,player.position.x,player.position.z,tradeItem);persist();notify(o.meal?o.name+" enjoyed · walking boost active":o.name+(o.buy?" purchased":" sold"));updateBasket();renderShop();ui()}catch(e){notify(e.message)}};
+for(const item of Object.keys(tradeLabels))$("trade-"+item).onclick=()=>{if(!tradeMenus[shopOpen?.id]?.includes(item))return;tradeItem=item;tradeQty=1;tradeReceipt("");renderShop()};
+$("trade-confirm").onclick=()=>{if(!shopOpen||shopOpen.id==="tools")return;const o=offer(shopOpen.id,tradeItem);const amount=tradeQty;try{state=trade(state,shopOpen.id,tradeQty,player.position.x,player.position.z,tradeItem);persist();tradeReceipt(o.meal?o.name+" enjoyed":(o.buy?"Purchased ":"Sold ")+amount+" × "+o.name+" · "+(o.buy?"−":"+")+amount*o.price+" Coin");notify(o.meal?o.name+" enjoyed · walking boost active":o.name+(o.buy?" purchased":" sold"));updateBasket();renderShop();ui()}catch(e){tradeReceipt(e.message,true);notify(e.message)}};
 
 function setText(id,value){const el=$(id),s=String(value);if(el.textContent!==s)el.textContent=s}
 const gearIcons={hoe:"M4 20 17 7m-5-3 8 8",sickle:"M5 21l7-8M12 13C21 14 23 5 16 3c3 4 1 8-4 10Z",axe:"M5 21 16 8m-5-4 7-2 4 5-5 6Z",pail:"M5 9h14l-2 12H7Zm2 0V6a5 5 0 0 1 10 0v3",water:"M4 9h12v11H4Zm12 5 6-7v5l-6 6M6 9V6a4 4 0 0 1 8 0v3",basket:"M3 10h18l-3 11H6ZM7 10V7a5 5 0 0 1 10 0v3M9 13v5m6-5v5",bag:"M8 3h8l-2 5c3 3 6 5 6 9 0 3-3 4-8 4s-8-1-8-4c0-4 3-6 6-9Z M9 8h6"};

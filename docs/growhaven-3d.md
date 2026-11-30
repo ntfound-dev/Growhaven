@@ -168,3 +168,7 @@ Eight crop types now share the farm: wheat, tomato, cabbage, carrot, lettuce, co
 ![Illustrated market and seed satchel](images/crop-ui.svg)
 
 The native Android select menu has been replaced with a styled in-game seed dialog. Each crop has original inline SVG artwork, seed count, growth time and yield. Unavailable seeds cannot be selected; the current selection is highlighted. The dialog pauses player movement, supports Escape and close, and returns to the existing planting interaction. The market has illustrated cards with price and held stock, a selected crop preview, growth/harvest/stock facts and the existing quantity and confirmation controls. Milk, eggs, feed and meals also receive distinct illustrations. No changes to crop economics, transactions or save schema. The figure is a schematic, not a screenshot. Mobile visual validation remains necessary.
+
+## 20. Always-visible market checkout
+
+The market catalogue and item details now scroll independently of the header and checkout footer. Quantity, total, and Buy/Sell remain in the footer. Growth facts are restricted to the seed shop. Each sale or purchase shows a receipt (or an actionable error) inside the panel. The first affordable or sellable item is selected on entry. No changes to inventory schema or prices. Regression coverage reproduces the reported 54 Coin, two wheat and two cabbage inventory and verifies the checkout markup and layout rules. Real Android viewport testing is still needed.

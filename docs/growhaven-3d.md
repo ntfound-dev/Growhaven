@@ -85,6 +85,12 @@ Save key: `growhaven-3d-v1`. Existing saves migrate to include storage and equip
 
 ## 8. Verification
 
-Run `npm run check` from the repository root; the Node tests cover farm ledger, collision, layout, work routes, storage conservation, save migration and equipment rules. Existing Solidity CI covers the legacy project only. Visual diagrams above are explanatory drawings, not evidence of browser rendering. Physical Android testing of this warehouse update is still required.
+Run `npm run check` from the repository root; the Node tests cover farm ledger, collision, layout, work routes, storage conservation, save migration and equipment rules. Existing Solidity CI covers the legacy project only. Visual diagrams above are explanatory drawings, not evidence of browser rendering. Physical Android testing of the current 3D release is still required.
 
 Gnome Tavern eligibility remains unmet until a real Gno component is compiled, deployed to testnet, integrated and demonstrated with the public repository and demo video.
+
+## 9. Pasture, cattle and woodland
+
+![Pasture and woodland gameplay schematic](images/pasture.svg)
+
+**Figure 6 — schematic, not a screenshot.** Short grass is instanced across the meadow; designated tall patches sway, grow and can be cut with a sickle. Each cut yields 2 grass and grass reaches full height in 90 seconds (cuttable at 80%). Enter the cattle pen through its interactive gate, approach the trough and use Feed cow. Two cows wander, animate and can each consume 1 grass per 60-second feeding interval. The selected woodland trees can be chopped with an axe for 3 wood and regrow in 4 minutes; background trees sway but are decorative. Grass and wood balances and growth/feeding timestamps persist locally; these materials are not yet integrated with warehouse storage or the Gno realm. The smaller interaction marker and owned-field-only targeting improve navigation. Milk, breeding and wood crafting are not implemented.

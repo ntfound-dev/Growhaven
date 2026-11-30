@@ -4,6 +4,7 @@ import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} fro
 import {stick,approach,angleDelta,worldInput} from "./controls.mjs";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS} from "./rooms.mjs";
 import {ROADS,FENCES,HOUSES,MARKET} from "./layout.mjs";
+import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canFeed,natureAction,barnColliders,gateCollider,landscapeClear,activeFieldCount} from "./nature.mjs";
 import {makeWorkRoute,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs";
 const $=id=>document.getElementById(id);
 let state;try{state=load(localStorage)}catch{state=fresh()}
@@ -24,10 +25,79 @@ box(scene,0,-.25,0,62,.5,62,0x87af65);
 for(const road of ROADS)box(scene,road.x,.015,road.z,road.w,.035,road.d,0xd0b68b);
 const pond=mesh(scene,new T.CylinderGeometry(4.2,4.2,.09,20),0x61aab7,-14,.025,10);pond.scale.z=.65;
 let rng=121;function rand(){rng=(rng*1664525+1013904223)>>>0;return rng/4294967296}
-function tree(x,z){const g=group(x,z);box(g,0,1,0,.45,2,.45,0x79583d);ball(g,0,2.7,0,1.25,0x477d46);ball(g,-.7,2.1,.3,.83,0x649c4e);ball(g,.7,2.2,-.2,.9,0x548a46)}
-for(let i=0;i<44;i++){const side=i%4,a=-27+rand()*54;tree(side===0?-25:side===1?25:a,side===2?-25:side===3?25:a)}
+const forest=[];
+function tree(x,z,variant=0){
+ const g=group(x,z),trunk=new T.Group(),crown=new T.Group();g.add(trunk,crown);
+ const height=2.1+(variant%3)*.25;
+ mesh(trunk,new T.CylinderGeometry(.17,.32,height,7),0x846043,0,height/2,0);
+ for(const s of [-1,1]){const branch=mesh(trunk,new T.CylinderGeometry(.09,.16,.94,6),0x846043,s*.31,height*.75,0);branch.rotation.z=-s*.63}
+ crown.position.y=height*.72;
+ const colors=variant%2?[0x4b8141,0x699d47,0x80a94e]:[0x3e7844,0x5d974d,0x77a957];
+ for(const [xx,yy,zz,r,k] of [[0,1.02,0,1.12,0],[-.68,.55,.18,.82,1],[.66,.67,-.16,.91,1],[.05,1.55,.05,.76,2],[.1,.45,.65,.65,2]]){const leaf=ball(crown,xx,yy,zz,r,colors[k]);leaf.scale.set(1,.84+variant%3*.08,.91)}
+ const stump=mesh(g,new T.CylinderGeometry(.23,.31,.32,8),0x79553a,0,.16,0);stump.visible=false;
+ const o={g,trunk,crown,stump,phase:x*.7+z};forest.push(o);return o
+}
+for(let i=0;i<44;i++){const side=i%4,a=-27+rand()*54;tree(side===0?-25:side===1?25:a,side===2?-25:side===3?25:a,i)}
 for(let i=0;i<38;i++){const x=-20+rand()*40,z=-20+rand()*40;if(Math.abs(x)<10&&Math.abs(z)<13)continue;ball(scene,x,.15,z,.12+rand()*.2,i%2?0x9db87c:0xe9d595)}
 const houses=[],obstacles=[];
+const woodTrees=TREES.map((v,i)=>({...v,...tree(v.x,v.z,i+1)}));
+// Instanced short grass: one mesh and one draw call instead of thousands of objects.
+function bladeGeometry(){const v=[],indices=[];for(let i=0;i<7;i++){const a=i*2.39996,r=.09+(i%3)*.065,x=Math.cos(a)*r,z=Math.sin(a)*r,h=.32+(i%4)*.09,w=.042;const k=v.length/3;v.push(x-w,0,z,x+w,0,z,x+Math.cos(a)*.12,h*.60,z+Math.sin(a)*.12,x+Math.cos(a)*.22,h,z+Math.sin(a)*.22);indices.push(k,k+1,k+2,k,k+2,k+3)}const b=new T.BufferGeometry();b.setAttribute("position",new T.Float32BufferAttribute(v,3));b.setIndex(indices);b.computeVertexNormals();return b}
+const blades=bladeGeometry(),grassMat=new T.MeshStandardMaterial({color:0xffffff,roughness:1,side:T.DoubleSide});
+const grassDummy=new T.Object3D(),grassTint=new T.Color();
+const meadow=new T.InstancedMesh(blades,grassMat,680);let grassN=0;
+for(let i=0;i<2600&&grassN<680;i++){const x=(rand()-.5)*43,z=(rand()-.5)*43;if(!landscapeClear(x,z,.42)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<1))continue;
+ const size=.40+rand()*.48;grassDummy.position.set(x,.015,z);grassDummy.rotation.set(0,rand()*Math.PI*2,0);grassDummy.scale.set(size,.35+rand()*.24,size);grassDummy.updateMatrix();meadow.setMatrixAt(grassN,grassDummy.matrix);grassTint.setHSL(.24+rand()*.065,.44+rand()*.14,.36+rand()*.13);meadow.setColorAt(grassN++,grassTint)}
+meadow.count=grassN;meadow.receiveShadow=true;scene.add(meadow);
+const tallGrass=GRASS_PATCHES.map((p,i)=>{const node=group(p.x,p.z),m=new T.InstancedMesh(blades,grassMat,21);for(let j=0;j<21;j++){const angle=j*2.39996,r=.15+Math.sqrt(j/21)*.67;grassDummy.position.set(Math.cos(angle)*r,.02,Math.sin(angle)*r);grassDummy.rotation.set(0,angle,0);grassDummy.scale.set(.8,.85+(j%4)*.15,.8);grassDummy.updateMatrix();m.setMatrixAt(j,grassDummy.matrix);grassTint.setHSL(.22+(j%4)*.018,.56,.40+(j%3)*.045);m.setColorAt(j,grassTint)}m.receiveShadow=true;node.add(m);return {...p,node,i}});
+const barn=group(BARN.x,BARN.z);
+box(barn,0,.025,0,8.8,.05,8.8,0xb4a075);
+function penRail(x,z,w,d){const vertical=d>w,L=Math.max(w,d),n=Math.ceil(L/2.0);for(let j=0;j<=n;j++){const k=-L/2+j*L/n;box(barn,x+(vertical?0:k),.59,z+(vertical?k:0),.19,1.18,.19,0x8f683f)}for(const y of [.40,.83])box(barn,x,y,z,w,.14,d,0xc9a36b)}
+penRail(-4.5,0,.16,9);penRail(4.5,0,.16,9);penRail(0,4.5,9,.16);penRail(-3.05,-4.5,2.9,.16);penRail(3.05,-4.5,2.9,.16);
+const gate=new T.Group();barn.add(gate);gate.position.set(-1.3,0,-4.5);
+for(const y of [.29,.62,.95])box(gate,1.3,y,0,2.6,.13,.15,0xa77d48);
+for(const x of [.07,2.53])box(gate,x,.57,0,.14,1.08,.15,0x795638);
+const brace=box(gate,1.3,.59,0,2.45,.12,.17,0x84603c);brace.rotation.z=.31;
+let gateOpen=false,gateProgress=0;
+const shed=new T.Group();barn.add(shed);shed.position.set(0,0,2.1);
+for(const x of [-3.25,3.25])for(const z of [-1.8,1.8])box(shed,x,1.32,z,.22,2.64,.22,0x805c39);
+for(let j=0;j<7;j++){box(shed,0,.20+j*.32,1.86,6.5,.29,.14,0xb38555);for(const x of [-3.3,3.3])box(shed,x,.20+j*.32,.45,.14,.29,2.8,0xb38555)}
+for(const s of [-1,1]){const roof=box(shed,s*1.72,3.02,0,3.85,.19,4.65,0xa96245);roof.rotation.z=-s*.32}
+box(shed,0,3.64,0,.18,.19,4.7,0x774c36);
+box(shed,0,2.34,-1.86,6.6,.23,.22,0x805c39);
+for(const x of [-2.55,2.55]){box(shed,x,.4,1.12,1.05,.8,1.15,0xd7ad51);for(const z of [.67,1.56])box(shed,x,.42,z,1.08,.06,.06,0x987342)}
+const trough=group(TROUGH.x,TROUGH.z);box(trough,0,.32,0,1,.36,1.8,0x8b6946);box(trough,0,.52,0,.89,.09,1.65,0x638943);for(const x of [-.49,.49])box(trough,x,.49,0,.12,.24,1.83,0xa88457);
+obstacles.push(...barnColliders());
+const cows=[];
+function cow(i){const node=group(BARN.x+(i?1.75:-1.7),BARN.z+(i?.7:-1.2)),body=new T.Group();node.add(body);
+ const white=0xf4ecd6,dark=0x59473a;
+ const torso=ball(body,0,.91,0,.72,white);torso.scale.set(.75,.78,1.38);
+ for(const [x,y,z,sx,sy,sz] of [[.43,1.03,-.23,.16,.37,.49],[-.43,1.02,.29,.15,.35,.40],[.14,1.43,.22,.32,.12,.44]]){const m=ball(body,x,y,z,1,dark);m.scale.set(sx,sy,sz)}
+ const head=new T.Group();body.add(head);head.position.set(0,1.14,.87);const skull=ball(head,0,0,0,.44,white);skull.scale.set(.92,.90,.85);
+ const nose=ball(head,0,-.14,.27,.29,0xe4a69a);nose.scale.set(1.15,.66,.76);
+ for(const s of [-1,1]){ball(head,s*.16,-.12,.48,.034,0x76544c);ball(head,s*.27,.05,.20,.055,0x302d28);const ear=ball(head,s*.40,.08,-.03,.16,dark);ear.scale.set(1.3,.48,.58);const horn=cone(head,s*.22,.38,-.07,.085,.24,0xe3c9a1,6);horn.rotation.z=-s*.22}
+ const legs=[];for(const x of [-.33,.33])for(const z of [-.55,.55]){const l=new T.Group();body.add(l);l.position.set(x,.66,z);box(l,0,-.23,0,.21,.47,.22,white);box(l,0,-.51,.03,.25,.16,.27,dark);legs.push(l)}
+ const tail=new T.Group();body.add(tail);tail.position.set(0,1.03,-.88);box(tail,0,-.27,-.09,.075,.58,.08,dark);ball(tail,0,-.55,-.09,.095,dark);
+ cows.push({node,head,legs,tail,i,phase:i*2.7});
+}
+cow(0);cow(1);
+function updateNature(time,now,dt){
+ for(const t of forest){t.crown.rotation.z=Math.sin(time*.9+t.phase)*.025;t.crown.rotation.x=Math.cos(time*.72+t.phase)*.018}
+ for(let i=0;i<woodTrees.length;i++){const t=woodTrees[i],k=treeGrowth(state.nature.treeCut[i],now);t.trunk.visible=t.crown.visible=k>.12;t.stump.visible=k<.25;t.trunk.scale.setScalar(.22+.78*k);t.crown.scale.setScalar(.24+.76*k);t.crown.position.y=(2.1+((i+1)%3)*.25)*.72*(.22+.78*k)}
+ for(const t of tallGrass){const k=grassGrowth(state.nature.grassCut[t.i],now);t.node.scale.y=.12+.88*k;t.node.rotation.z=Math.sin(time*1.7+t.i)*.035*k;t.node.rotation.x=Math.cos(time*1.35+t.i)*.024*k}
+ gateProgress=approach(gateProgress,gateOpen?1:0,9,dt);gate.rotation.y=gateProgress*Math.PI/2;
+ for(const c of cows){const t=time*.19+c.phase;const hungry=!(state.nature.fedAt[c.i]&&now-state.nature.fedAt[c.i]<FEED_MS);const eating=!hungry&&Math.sin(t*2)>.1;
+  const x=eating?16.6:BARN.x+Math.sin(t)*2.0,z=eating?TROUGH.z+(c.i?.5:-.5):BARN.z-1.2+Math.cos(t)*1.6;
+  const dx=x-c.node.position.x,dz=z-c.node.position.z,speed=Math.hypot(dx,dz);
+  c.node.position.x=approach(c.node.position.x,x,1.0,dt);c.node.position.z=approach(c.node.position.z,z,1.0,dt);
+  if(speed>.12)c.node.rotation.y+=angleDelta(c.node.rotation.y,Math.atan2(dx,dz))*(1-Math.exp(-dt*4));
+  if(eating)c.node.rotation.y+=angleDelta(c.node.rotation.y,Math.PI/2)*(1-Math.exp(-dt*3));
+  c.head.rotation.x=approach(c.head.rotation.x,eating?.43:Math.sin(time*1.5+c.phase)*.055,3,dt);
+  for(let j=0;j<4;j++)c.legs[j].rotation.x=Math.sin(time*5+j%2*Math.PI+Math.floor(j/2)*Math.PI)*Math.min(.25,speed*.11);
+  c.tail.rotation.z=Math.sin(time*2+c.phase)*.23;
+ }
+}
+
 function cottage(x,z,name,variant){
  const g=group(x,z),shell=new T.Group(),roof=new T.Group(),furniture=new T.Group();
  g.add(shell,roof,furniture);
@@ -201,7 +271,8 @@ const can=new T.Group();tools.add(can);box(can,0,-.02,.08,.30,.27,.27,0x6593a1);
 const sickle=new T.Group();tools.add(sickle);box(sickle,0,-.07,0,.08,.26,.08,0x765239);const blade=mesh(sickle,new T.TorusGeometry(.17,.035,6,12,Math.PI*1.15),0xd2d9d2,.02,-.22,.10);blade.rotation.z=.5;
 can.visible=sickle.visible=false;
 const particles=Array.from({length:18},()=>{const m=ball(scene,0,0,0,.045,0xdab16a);m.castShadow=false;m.visible=false;return {m,age:0,life:0,from:new T.Vector3(),to:new T.Vector3()}});
-let work=null,burst=-1;
+let work=null,burst=-1,natureWork=null;
+const axe=new T.Group();tools.add(axe);box(axe,0,-.09,0,.07,.46,.07,0x795638);box(axe,.11,-.30,0,.24,.15,.08,0xa6aba2);axe.visible=false;
 const handPos=new T.Vector3();
 function emitWork(a,i,count){tools.getWorldPosition(handPos);const plot=plots[i],order=cropOrder(work.route.reverse),ix=order[Math.min(15,Math.max(0,count-1))],crop=plot.crops[ix];let k=0;for(const item of particles){if(item.m.visible)continue;if(k++>=4)break;
  if(a==="harvest"){item.from.set(plot.x+crop.x,.55,plot.z+crop.z);basket.getWorldPosition(item.to);item.to.y+=.32}
@@ -210,7 +281,7 @@ function emitWork(a,i,count){tools.getWorldPosition(handPos);const plot=plots[i]
 }}
 function particleFrame(dt){for(const item of particles){if(!item.m.visible)continue;item.age+=dt;const t=Math.min(1,item.age/item.life);item.m.position.lerpVectors(item.from,item.to,t);item.m.position.y+=Math.sin(t*Math.PI)*.48;if(t===1)item.m.visible=false}}
 
-const ring=mesh(scene,new T.TorusGeometry(.55,.07,6,24),0xffe2a0,0,.35,0);ring.rotation.x=-Math.PI/2;ring.visible=false;
+const ring=mesh(scene,new T.TorusGeometry(.30,.032,6,24),0xffe2a0,0,.35,0);ring.rotation.x=-Math.PI/2;ring.visible=false;
 const keys=new Set(),aliases={arrowup:"w",arrowdown:"s",arrowleft:"a",arrowright:"d"};
 let yaw=0,angle=0,zoom=1,analog={x:0,y:0},stickId=null,dragId=null,lastDrag=0;
 const pad=$("pad"),knob=$("knob"),canvas=renderer.domElement;
@@ -243,11 +314,11 @@ function persist(){try{localStorage.setItem("growhaven-3d-v1",JSON.stringify(sta
 function nearStorage(){return currentRoom===warehouse&&Math.hypot(player.position.x-warehouse.storagePoint.x,player.position.z-warehouse.storagePoint.z)<1.65}
 function renderStorage(){for(const item of ["wheat","seeds"]){setText("carry-"+item,state[item]);setText("stored-"+item,state.storage[item]);warehouse.stored[item].forEach((obj,i)=>obj.visible=i<Math.min(6,state.storage[item]));for(const dir of ["store","take"]){const count=dir==="store"?state[item]:state.storage[item];$(dir+"-"+item).disabled=!count;$(dir+"-all-"+item).disabled=!count}}}
 function closeStorage(){storageOpen=false;$("storage-panel").hidden=true;clearInput();target=nearest();ui()}
-function openStorage(){if(work||!nearStorage())return;storageOpen=true;clearInput();vx=vz=0;$("storage-panel").hidden=false;renderStorage();$("storage-close").focus()}
+function openStorage(){if(work||natureWork||!nearStorage())return;storageOpen=true;clearInput();vx=vz=0;$("storage-panel").hidden=false;renderStorage();$("storage-close").focus()}
 $("storage-close").onclick=closeStorage;
 for(const item of ["wheat","seeds"])for(const dir of ["store","take"])for(const all of [false,true]){$(dir+(all?"-all":"")+"-"+item).onclick=()=>{if(!storageOpen||!nearStorage())return;const count=dir==="store"?state[item]:state.storage[item];try{state=transfer(state,dir,item,all?count:1);persist();renderStorage();updateBasket();ui();notify(dir==="store"?"Items stored":"Items collected")}catch(e){notify(e.message)}}}
-$("basket-toggle").onclick=()=>{if(work||storageOpen)return;try{state=withBasket(state,!state.basketEquipped);persist();updateBasket();ui();notify(state.basketEquipped?"Basket equipped":"Basket removed")}catch(e){notify(e.message)}};
-function setBuild(mode){if(work)return;if(currentRoom){notify("Go outside to build");return}buildMode=mode;refreshBuild();$("build-panel").hidden=!mode;$("build-toggle").setAttribute("aria-pressed",String(!!mode));$("build-fence").setAttribute("aria-pressed",String(mode==="fence"));$("build-field").setAttribute("aria-pressed",String(mode==="field"));target=nearest();ui()}
+$("basket-toggle").onclick=()=>{if(work||natureWork||storageOpen)return;try{state=withBasket(state,!state.basketEquipped);persist();updateBasket();ui();notify(state.basketEquipped?"Basket equipped":"Basket removed")}catch(e){notify(e.message)}};
+function setBuild(mode){if(work||natureWork)return;if(currentRoom){notify("Go outside to build");return}buildMode=mode;refreshBuild();$("build-panel").hidden=!mode;$("build-toggle").setAttribute("aria-pressed",String(!!mode));$("build-fence").setAttribute("aria-pressed",String(mode==="fence"));$("build-field").setAttribute("aria-pressed",String(mode==="field"));target=nearest();ui()}
 $("build-toggle").onclick=()=>setBuild(buildMode?null:"fence");$("build-fence").onclick=()=>setBuild("fence");$("build-field").onclick=()=>setBuild("field");
 function nearest(){
  if(nearStorage())return {type:"storage",x:warehouse.storagePoint.x,z:warehouse.storagePoint.z};
@@ -257,12 +328,20 @@ function nearest(){
  for(const house of houses){const d=Math.hypot(player.position.x-house.x,player.position.z-(house.z+house.front));if(d<doorDistance){doorDistance=d;door={type:"door",house,x:house.x,z:house.z+house.front}}}
  if(door)return door;
  if(currentRoom)return null;
- let best=null,d=3.05;for(let i=0;i<plots.length;i++){const p=plots[i],v=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(v<d){d=v;best={type:"plot",i,x:p.x,z:p.z}}}const v=Math.hypot(player.position.x-MARKET.x,player.position.z-MARKET.z);if(v<d)best={type:"market",x:MARKET.x,z:MARKET.z};return best}
-function available(){if(work||storageOpen||!target)return null;if(target.type==="storage")return "storage";if(target.type==="fence")return state.fences[target.i]?"removeFence":"restoreFence";if(target.type==="expand")return "expand";if(target.type==="door")return target.house.open?"closeDoor":"openDoor";if(target.type==="market")return "sell";const p=state.plots[target.i];return !p?"plant":Date.now()>=p.ready?"harvest":!p.watered?"water":null}
+ let best=null,d=3.05;for(let i=0;i<activeFieldCount(state);i++){const p=plots[i],v=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(v<d){d=v;best={type:"plot",i,x:p.x,z:p.z}}}const v=Math.hypot(player.position.x-MARKET.x,player.position.z-MARKET.z);if(v<d){d=v;best={type:"market",x:MARKET.x,z:MARKET.z}}
+ const consider=(type,point,i,limit)=>{const v=Math.hypot(player.position.x-point.x,player.position.z-point.z);if(v<limit&&v<d){d=v;best={type,i,x:point.x,z:point.z}}};
+ consider("gate",GATE,0,1.85);consider("feed",TROUGH,0,1.9);
+ for(let i=0;i<tallGrass.length;i++)consider("grass",tallGrass[i],i,1.5);
+ for(let i=0;i<woodTrees.length;i++)consider("tree",woodTrees[i],i,1.75);
+ return best}
+function available(){if(work||natureWork||storageOpen||!target)return null;if(target.type==="grass")return grassGrowth(state.nature.grassCut[target.i],Date.now())>=.8?"mow":null;if(target.type==="tree")return treeGrowth(state.nature.treeCut[target.i],Date.now())>=1?"chop":null;if(target.type==="gate")return gateOpen?"closeGate":"openGate";if(target.type==="feed")return "feed";if(target.type==="storage")return "storage";if(target.type==="fence")return state.fences[target.i]?"removeFence":"restoreFence";if(target.type==="expand")return "expand";if(target.type==="door")return target.house.open?"closeDoor":"openDoor";if(target.type==="market")return "sell";const p=state.plots[target.i];return !p?"plant":Date.now()>=p.ready?"harvest":!p.watered?"water":null}
 function change(a,i){try{state=apply(state,a,i);try{localStorage.setItem("growhaven-3d-v1",JSON.stringify(state))}catch{}notify({plant:"Wheat planted",water:"Watered · growth accelerated",harvest:"+2 wheat harvested",sell:"Harvest sold at the market",buy:"Seed purchased",removeFence:"Fence removed",restoreFence:"Fence rebuilt",expand:"New field unlocked"}[a])}catch(e){notify(e.message)}}
 function interact(){
  const a=available();if(!a)return;
  if(a==="storage"){openStorage();return}
+ if(a==="openGate"||a==="closeGate"){if(gateOpen&&blocked(player.position.x,player.position.z,[rect(GATE.x,GATE.z+.9,3.1,2.7)],PLAYER_RADIUS)){notify("Step clear of the gate");return}gateOpen=!gateOpen;notify(gateOpen?"Cattle gate opened":"Cattle gate closed");ui();return}
+ if(a==="feed"){try{state=natureAction(state,a,0);persist();notify("Cow fed · 1 grass used");ui()}catch(e){notify(e.message)}return}
+ if(a==="mow"||a==="chop"){try{natureAction(state,a,target.i);natureWork={action:a,i:target.i,x:target.x,z:target.z,t:0,duration:a==="mow"?1.65:2.2};vx=vz=0;clearInput();notify(a==="mow"?"Cutting grass…":"Chopping tree…");ui()}catch(e){notify(e.message)}return}
  if(target.type==="fence"||target.type==="expand"){
   if(a==="restoreFence"&&!canRestoreFence(target.i,player.position.x,player.position.z)){notify("Step away from the fence first");return}
   change(a,target.i);refreshBuild();target=nearest();ui();return;
@@ -276,7 +355,7 @@ function interact(){
   try{
    const pending=beginWork(state,a,target.i,Date.now()),plot=plots[target.i];
    const route=makeWorkRoute(plot,player.position.x,player.position.z);
-   const solid=obstacles.slice();for(let i=0;i<fences.length;i++)if(state.fences[i])solid.push(fenceBounds(i));
+   const solid=obstacles.slice();if(gateProgress<.96)solid.push(gateCollider());for(const t of woodTrees)solid.push(rect(t.x,t.z,.48,.48));for(let i=0;i<fences.length;i++)if(state.fences[i])solid.push(fenceBounds(i));
    for(const h of houses)solid.push(...doorColliders(h));
    if(!routeClear(route,solid)){notify("Use the farm entrance and step closer to the field");return}
    work={...pending,route,approachElapsed:0,duration:route.duration};burst=0;vx=0;vz=0;resetStick();notify({plant:"Sowing row by row…",water:"Watering row by row…",harvest:"Harvesting row by row…"}[a]);ui()
@@ -287,14 +366,14 @@ $("action").onclick=interact;$("buy").onclick=()=>{if(target?.type==="market")ch
 function setText(id,value){const el=$(id),s=String(value);if(el.textContent!==s)el.textContent=s}
 function ui(){
  const a=available(),p=target?.type==="plot"?state.plots[target.i]:null;
- setText("coins",state.coins);setText("seeds",state.seeds);setText("harvest",state.wheat);
- setText("target",work?(work.approachElapsed<work.route.approachDuration?"Walking to row":"Working · "+Math.floor(work.elapsed/work.duration*100)+"%"):target?.type==="fence"?(state.fences[target.i]?"Wood fence":"Empty fence slot"):target?.type==="expand"?"New field · "+FIELD_COST+" Coin":buildMode==="field"?(state.plots.length>=MAX_FIELDS?"All fields unlocked":"Find the outlined field"):buildMode==="fence"?"Walk near a fence":target?.type==="storage"?"Storage counter":target?.type==="door"?target.house.name:target?.type==="market"?"Valley market":target?"Field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""):currentRoom?"Inside · "+currentRoom.name:"Explore the valley");
- setText("action",work?{plant:"Sowing…",water:"Watering…",harvest:"Harvesting…"}[work.action]:{plant:"Plant",water:"Water",harvest:"Harvest",sell:"Sell",openDoor:"Open door",closeDoor:"Close door",storage:"Storage",removeFence:"Remove",restoreFence:"Rebuild",expand:"Add field"}[a]||"Interact");
- $("action").disabled=!!work||!a||(a==="expand"&&state.coins<FIELD_COST)||(a==="plant"&&!state.seeds)||(a==="sell"&&!state.wheat)||(a==="closeDoor"&&!doorCanClose(target.house,player.position.x,player.position.z));
+ setText("coins",state.coins);setText("seeds",state.seeds);setText("harvest",state.wheat);setText("nature-count","Grass "+state.nature.grass+" · Wood "+state.nature.wood);
+ setText("target",natureWork?"Working · "+Math.floor(natureWork.t/natureWork.duration*100)+"%":work?(work.approachElapsed<work.route.approachDuration?"Walking to row":"Working · "+Math.floor(work.elapsed/work.duration*100)+"%"):target?.type==="fence"?(state.fences[target.i]?"Wood fence":"Empty fence slot"):target?.type==="expand"?"New field · "+FIELD_COST+" Coin":buildMode==="field"?(state.plots.length>=MAX_FIELDS?"All fields unlocked":"Find the outlined field"):buildMode==="fence"?"Walk near a fence":target?.type==="grass"?"Grass · "+Math.floor(grassGrowth(state.nature.grassCut[target.i],Date.now())*100)+"%":target?.type==="tree"?"Tree · "+Math.floor(treeGrowth(state.nature.treeCut[target.i],Date.now())*100)+"%":target?.type==="gate"?"Cattle gate":target?.type==="feed"?"Cows fed "+state.nature.fedAt.filter(t=>t&&Date.now()-t<FEED_MS).length+"/2":target?.type==="storage"?"Storage counter":target?.type==="door"?target.house.name:target?.type==="market"?"Valley market":target?"Field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""):currentRoom?"Inside · "+currentRoom.name:"Explore the valley");
+ setText("action",natureWork?(natureWork.action==="mow"?"Cutting…":"Chopping…"):work?{plant:"Sowing…",water:"Watering…",harvest:"Harvesting…"}[work.action]:{plant:"Plant",water:"Water",harvest:"Harvest",sell:"Sell",openDoor:"Open door",closeDoor:"Close door",storage:"Storage",mow:"Cut grass",chop:"Chop tree",feed:"Feed cow",openGate:"Open gate",closeGate:"Close gate",removeFence:"Remove",restoreFence:"Rebuild",expand:"Add field"}[a]||"Interact");
+ $("action").disabled=!!work||!!natureWork||!a||(a==="feed"&&!canFeed(state.nature,Date.now()))||(a==="expand"&&state.coins<FIELD_COST)||(a==="plant"&&!state.seeds)||(a==="sell"&&!state.wheat)||(a==="closeDoor"&&!doorCanClose(target.house,player.position.x,player.position.z));
  $("action").classList.toggle("door-action",target?.type==="door");
  setText("location",currentRoom?currentRoom.name:"The Valley");
- setText("basket-toggle",state.basketEquipped?"Unequip basket":"Equip basket");$("basket-toggle").disabled=!!work||storageOpen||state.wheat>0;$("basket-toggle").title=state.wheat>0?"Store or sell wheat before removing basket":"";renderStorage();
- $("build-toggle").disabled=!!work;setText("land-count",state.plots.length+"/"+MAX_FIELDS+" fields");$("buy").hidden=target?.type!=="market"||!!work;$("buy").disabled=state.coins<4;
+ setText("basket-toggle",state.basketEquipped?"Unequip basket":"Equip basket");$("basket-toggle").disabled=!!work||!!natureWork||storageOpen||state.wheat>0;$("basket-toggle").title=state.wheat>0?"Store or sell wheat before removing basket":"";renderStorage();
+ $("build-toggle").disabled=!!work||!!natureWork;setText("land-count",state.plots.length+"/"+MAX_FIELDS+" fields");$("buy").hidden=target?.type!=="market"||!!work;$("buy").disabled=state.coins<4;
  $("actions").classList.toggle("near",!!target);
  setText("quest",state.wheat?"Store wheat or sell at the market":state.plots.some(Boolean)?"Tend your growing crops":state.seeds?"Plant your first wheat":state.storage.seeds?"Collect seeds from storage":"Buy seeds at the market");
  if(performance.now()>noticeUntil)$("notice").classList.remove("visible");
@@ -307,10 +386,10 @@ function frame(){
  requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);
  angle=approach(angle,yaw,8,dt);camZoom=approach(camZoom,zoom,5,dt);
  const kx=(keys.has("d")?1:0)-(keys.has("a")?1:0),ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
- const input=work||storageOpen?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
+ const input=work||natureWork||storageOpen?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
  const maxSpeed=currentRoom?3.0:4.8;
  vx=approach(vx,input.x*maxSpeed,12,dt);vz=approach(vz,input.z*maxSpeed,12,dt);
- const colliders=obstacles.slice();for(let i=0;i<fences.length;i++)if(state.fences[i])colliders.push(fenceBounds(i));
+ const colliders=obstacles.slice();if(gateProgress<.96)colliders.push(gateCollider());for(const t of woodTrees)colliders.push(rect(t.x,t.z,.48,.48));for(let i=0;i<fences.length;i++)if(state.fences[i])colliders.push(fenceBounds(i));
  for(const h of houses){
   h.progress=doorStep(h.progress,h.open,dt);h.hinge.rotation.y=h.progress*Math.PI/2;
   colliders.push(...doorColliders(h));
@@ -353,6 +432,10 @@ function frame(){
    const result=advanceWork(state,work,routeTime,Date.now());work=result.work;
    if(result.done){if(result.error)notify(result.error);else{state=result.state;try{localStorage.setItem("growhaven-3d-v1",JSON.stringify(state))}catch{}notify({plant:"Wheat planted",water:"Watered · growth accelerated",harvest:"+2 wheat in your basket"}[action])}can.visible=sickle.visible=false;updateCrops(Date.now());ui()}
   }
+ }else if(natureWork){
+  const w=natureWork;w.t=Math.min(w.duration,w.t+dt);const swing=Math.sin(w.t*10),face=Math.atan2(w.x-player.position.x,w.z-player.position.z);body.rotation.y+=angleDelta(body.rotation.y,face)*(1-Math.exp(-dt*14));
+  body.rotation.x=approach(body.rotation.x,w.action==="mow"?.34:.14,12,dt);arms[1].rotation.x=approach(arms[1].rotation.x,-.85-.75*swing,18,dt);arms[1].rotation.z=approach(arms[1].rotation.z,-.5-.4*swing,18,dt);for(const leg of legs)leg.rotation.x=approach(leg.rotation.x,0,14,dt);sickle.visible=w.action==="mow";axe.visible=w.action==="chop";
+  if(w.t>=w.duration){try{state=natureAction(state,w.action,w.i);persist();notify(w.action==="mow"?"+2 grass for cattle":"+3 wood collected")}catch(e){notify(e.message)}natureWork=null;sickle.visible=axe.visible=false;ui()}
  }else{
   if(speed>.08)body.rotation.y+=angleDelta(body.rotation.y,Math.atan2(next.x-oldX,next.z-oldZ))*(1-Math.exp(-dt*14));
   elapsed+=dt*speed*2.8;const stride=Math.min(1,speed/4.8)*.65;
@@ -361,7 +444,7 @@ function frame(){
  }
  const onBed=plots.slice(0,state.plots.length).some(p=>Math.abs(next.x-p.x)<1.8&&Math.abs(next.z-p.z)<1.65);
  player.position.y=approach(player.position.y,currentRoom?.10:onBed?.18:0,12,dt);
- updateBasket();particleFrame(dt);
+ updateBasket();particleFrame(dt);updateNature(performance.now()/1000,Date.now(),dt);
  const portrait=camera.aspect<.8,dist=(currentRoom?6.0:portrait?9.8:8.8)*camZoom,height=(currentRoom?6.8:portrait?7.6:6.2)*camZoom;
  desired.set(player.position.x+Math.sin(angle)*dist,height,player.position.z+Math.cos(angle)*dist);
  for(const h of houses){
@@ -381,7 +464,7 @@ function frame(){
 
  camera.position.lerp(desired,1-Math.exp(-dt*7));
  focus.x=approach(focus.x,player.position.x-Math.sin(angle)*1.0,10,dt);focus.z=approach(focus.z,player.position.z-Math.cos(angle)*1.0,10,dt);camera.lookAt(focus);
- target=nearest();ring.visible=!!target&&!work;if(target){ring.position.set(target.x,target.type==="door"?.13:target.type==="plot"?.24:.13,target.z);ring.scale.setScalar((target.type==="expand"?2:1)*(1+.08*Math.sin(performance.now()*.004)))}
+ target=nearest();ring.visible=!!target&&!work&&!natureWork;if(target){ring.position.set(target.x,target.type==="door"?.13:target.type==="plot"?.24:.13,target.z);ring.scale.setScalar((target.type==="expand"?1.35:1)*(1+.035*Math.sin(performance.now()*.004)))}
  const now=Date.now();
  if(now-lastUI>100){lastUI=now;
  updateCrops(now);ui()}

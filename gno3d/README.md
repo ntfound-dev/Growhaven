@@ -22,3 +22,6 @@ The farm entrance now meets the aisle between beds. Plant, Water and Harvest fir
 
 ## Warehouse and documentation
 The former guest cottage is now a warehouse. Store or retrieve seeds and wheat at the interior counter; the basket auto-equips when carrying wheat and can be manually equipped or removed when empty. See [the illustrated gameplay guide](../docs/growhaven-3d.md) for all 3D updates and limitations.
+
+## Pasture update
+Cut tall grass, feed two cows at the cattle trough, and chop designated regrowing trees. Local inventory persists; see the illustrated guide for scope and timing. Interaction markers are smaller; unowned fields no longer show Plant.

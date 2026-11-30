@@ -1,6 +1,7 @@
 import {FENCE_SLOTS,FIELD_SLOTS} from "./build.mjs";
+import {pastureDefaults,normalizeNature} from "./nature.mjs";
 export const GROW_MS=45000,FIELD_COST=60,MAX_FIELDS=FIELD_SLOTS.length;
-export const fresh=()=>({coins:20,seeds:6,wheat:0,storage:{wheat:0,seeds:0},basketEquipped:false,plots:Array.from({length:6},()=>null),fences:FENCE_SLOTS.map(()=>true)});
+export const fresh=()=>({coins:20,seeds:6,wheat:0,storage:{wheat:0,seeds:0},basketEquipped:false,nature:pastureDefaults(),plots:Array.from({length:6},()=>null),fences:FENCE_SLOTS.map(()=>true)});
 export function apply(state,action,index=-1,now=Date.now()){
  const s=structuredClone(state);
  if(action==="buy"){if(s.coins<4)throw Error("Not enough Coin");s.coins-=4;s.seeds++;return s;}
@@ -26,6 +27,7 @@ export function load(storage){try{
   if(!Array.isArray(x.fences)||x.fences.length!==FENCE_SLOTS.length||!x.fences.every(v=>typeof v==="boolean"))x.fences=FENCE_SLOTS.map(()=>true);
   if(!x.storage||!["wheat","seeds"].every(k=>Number.isSafeInteger(x.storage[k])&&x.storage[k]>=0))x.storage={wheat:0,seeds:0};
   x.basketEquipped=x.wheat>0||x.basketEquipped===true;
+  x.nature=normalizeNature(x);
   return x;
  }
  }catch{}return fresh();

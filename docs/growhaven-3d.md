@@ -145,3 +145,20 @@ The original reference is a concept image, not the actual WebGL scene. The art p
 ![Poultry and kitchen](images/poultry-village.svg)
 
 **Figure 14 — schematic, not a gameplay screenshot.** The new connected village lane serves three animated hens in a walk-in fenced chicken run, an Egg & Poultry merchant, and The Farm Kitchen. Feed the flock one chicken feed, wait 30 seconds, then collect two eggs from the nesting shelf. Collect before feeding again. The merchant sells feed for 2 Coin and eggs for 7 Coin, and buys carried eggs for 5 Coin. Eggs use the existing produce basket capacity and can be stored at the warehouse. Bread costs 5 Coin and grants +10% walking speed for 60 seconds; stew costs 9 Coin and grants +20% for 90 seconds. Meals are eaten at purchase, replace rather than stack bonuses, and do not change farming work speed. Three feed units are granted when migrating saves without poultry data. Buildings, inventory, counters, timers and progress remain local. The chicken entrance is permanently open; there is no breeding or meat production. Android rendering remains unverified.
+
+## 18. Mixed vegetable farming
+
+![Crop catalogue](images/crop-catalogue.svg)
+
+Eight crop types now share the farm: wheat, tomato, cabbage, carrot, lettuce, corn, bell pepper and pumpkin. Buy a specific seed at Seed & Supply, walk to an empty field and choose a seed in the selector. Each plot has its own crop, growth timer and watering status. Watering reduces the timer by 15 seconds. Harvested units share basket capacity and can be stored or sold individually at Harvest Exchange. Vegetable models use instanced leaves, stems and fruit; wheat rendering and old wheat saves are preserved. The HUD shows total seeds and crops. Prices are per unit; each harvest consumes one seed. No recurring harvests or seasonal constraints in this release. All state remains local. Android rendering is not yet verified.
+
+| Crop | Seed Coin | Sell Coin | Growth seconds | Yield |
+|---|---:|---:|---:|---:|
+| Wheat | 4 | 6 | 45 | 2 |
+| Tomato | 6 | 5 | 60 | 3 |
+| Cabbage | 5 | 8 | 55 | 2 |
+| Carrot | 5 | 5 | 40 | 3 |
+| Lettuce | 4 | 5 | 35 | 2 |
+| Corn | 7 | 7 | 70 | 3 |
+| Bell pepper | 6 | 7 | 60 | 2 |
+| Pumpkin | 8 | 11 | 80 | 2 |

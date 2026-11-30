@@ -1,3 +1,4 @@
+import {CROPS,VEGETABLES} from "./crops.mjs";
 import {SHOPS} from "./layout.mjs";
 import {rect} from "./rooms.mjs";
 import {MILK_PRICE} from "./cattle.mjs";
@@ -8,6 +9,8 @@ export function shopBounds(s){return rect(s.x,s.z,s.w,s.d)}
 export function shopFront(s){return {x:s.x,z:s.z-s.d/2-.75}}
 export function nearShop(s,x,z){const f=shopFront(s);return z<=s.z-s.d/2&&Math.hypot(x-f.x,z-f.z)<=1.55}
 export function offer(id,item){
+ const c=VEGETABLES.map(k=>CROPS[k]).find(c=>id==="seed"?c.seedKey===item:id==="produce"&&c.id===item);
+ if(c)return {name:c.name+(id==="seed"?" seeds":""),price:id==="seed"?c.seedPrice:c.sellPrice,buy:id==="seed"};
  if(id==="seed"&&item==="seeds")return {name:"Wheat seeds",price:SEED_PRICE,buy:true};
  if(id==="produce"&&item==="wheat")return {name:"Harvested wheat",price:WHEAT_PRICE,buy:false};
  if(id==="produce"&&item==="milk")return {name:"Fresh milk",price:MILK_PRICE,buy:false};

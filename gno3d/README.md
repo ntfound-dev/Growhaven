@@ -49,3 +49,6 @@ The farm path ends at its gate, the pond has a dry approach, and every road conn
 
 ## Poultry village
 Feed three hens, collect and store eggs, buy or sell at Egg & Poultry, and purchase short walking-speed boosts at The Farm Kitchen. The new district connects to the existing roads.
+
+## Mixed crops
+Eight crops, individual seed selection, distinct 3D growth, watering, harvesting, warehouse storage and market sales. See the illustrated crop catalogue.

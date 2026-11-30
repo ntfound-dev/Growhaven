@@ -34,3 +34,6 @@ Refill the watering can at the pond's east bank (six charges). Each successful w
 
 ## Separate shops
 Seed & Supply sells seeds; Harvest Exchange buys carried wheat. Both have individual counters and quantity panels. Prices remain 4 Coin per seed and 6 Coin per wheat. All transactions remain local.
+
+## Cattle stalls
+Individual tethered cows, independent feeding troughs and an automatic safety-closing double gate. See the illustrated guide.

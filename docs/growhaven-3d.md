@@ -115,3 +115,9 @@ The original reference is a concept image, not the actual WebGL scene. The art p
 ![Two independent trading locations](images/trading.svg)
 
 **Figure 9 — schematic, not a gameplay screenshot.** The former combined market is replaced by two separate walk-up shops with timber structures, distinct awnings, signs, stocked counters, crates, sacks and merchant characters. Seed & Supply is on the left of the valley road and sells wheat seeds for 4 Coin each. Harvest Exchange is on the right and buys carried wheat for 6 Coin each. Approach the front counter to open the relevant panel; select a quantity or Max and confirm. Transactions validate the correct counter, amount and balance, then persist inventory locally. Neither shop offers the other shop's action. Existing prices and saves remain unchanged. Merchant dialogue and on-chain trading are not implemented; Android visual testing remains outstanding.
+
+## 13. Cattle stalls and automatic gate
+
+![Cattle stalls and automatic gate](images/cattle-stalls.svg)
+
+**Figure 10 — schematic, not a screenshot.** Two cows now occupy individual stalls under the shed roof, with slack visible tethers attached to posts, feed troughs and solid stall boundaries. They breathe, blink, move their ears and tails, shift weight and chew for a short interval after feeding. Approach either trough to feed that individual cow using one grass; the existing 60-second feeding cooldown and saved inventory remain. The gate has two inward-swinging leaves, opens on interaction from either side and closes automatically after the player passes and clears the swing zone. It reopens if the closing sweep is occupied. Milk production and untethering are not implemented. Android rendering still requires verification.

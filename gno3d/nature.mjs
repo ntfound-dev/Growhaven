@@ -1,10 +1,11 @@
 import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "./build.mjs";
 import {ROADS,HOUSES,SHOPS} from "./layout.mjs";
 import {rect,blocked,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
+import {stallBounds} from "./cattle.mjs";
 export const GRASS_MS=90000,TREE_MS=240000,FEED_MS=60000;
 export const BARN={x:15,z:13,w:9,d:9};
 export const GATE={x:15,z:8.5};
-export const TROUGH={x:17.8,z:12.4};
+export const TROUGH={x:17.8,z:12.4}; // legacy reference; active feed stations are in cattle.mjs
 export const GRASS_PATCHES=[{x:4,z:23},{x:9,z:23},{x:14,z:23},{x:19,z:23},{x:23,z:18},{x:23,z:12},{x:23,z:6},{x:23,z:-5},{x:23,z:-12},{x:17,z:-23},{x:10,z:-23},{x:3,z:-23},{x:-9,z:-23},{x:-23,z:15}];
 export const TREES=[{x:-23.3,z:7},{x:-23.3,z:20},{x:-12,z:23.3},{x:23.3,z:21.5},{x:23.3,z:-16},{x:22,z:-23.3},{x:0,z:-23.3},{x:-18,z:-23.3}];
 export const pastureDefaults=()=>({grass:0,wood:0,grassCut:GRASS_PATCHES.map(()=>0),treeCut:TREES.map(()=>0),fedAt:[0,0]});
@@ -20,8 +21,8 @@ export function treeGrowth(cut,now){return cut?Math.max(0,Math.min(1,(now-cut)/T
 export function canFeed(n,now){return n.grass>=1&&n.fedAt.some(t=>!t||now-t>=FEED_MS)}
 export function natureAction(state,action,i,now=Date.now()){
  const s=structuredClone(state),n=s.nature=normalizeNature(s);
- if(action==="feed"){
-  const cow=n.fedAt.findIndex(t=>!t||now-t>=FEED_MS);
+ if(action==="feed"||action==="feedCow"){
+  const cow=action==="feedCow"?(Number.isInteger(i)&&i>=0&&i<n.fedAt.length&&(!n.fedAt[i]||now-n.fedAt[i]>=FEED_MS)?i:-1):n.fedAt.findIndex(t=>!t||now-t>=FEED_MS);
   if(cow<0||n.grass<1)throw Error("Need grass and a hungry cow");
   n.grass--;n.fedAt[cow]=now;return s;
  }
@@ -39,7 +40,7 @@ export function natureAction(state,action,i,now=Date.now()){
 export const gateCollider=()=>rect(GATE.x,GATE.z,2.6,.22);
 export function barnColliders(){
  const a=[rect(10.5,13,.22,9),rect(19.5,13,.22,9),rect(15,17.5,9,.22),rect(11.95,8.5,2.9,.22),rect(18.05,8.5,2.9,.22),
- rect(11.8,15.5,1.05,1.3),rect(18.2,15.5,1.05,1.3),rect(TROUGH.x,TROUGH.z,1.0,1.8)];
+ rect(11.75,16.25,1.05,1.3),rect(18.25,16.25,1.05,1.3),rect(15,16.96,6.5,.20),...stallBounds()];
  return a;
 }
 export function landscapeClear(x,z,r=.35){

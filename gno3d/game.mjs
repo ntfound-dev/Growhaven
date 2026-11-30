@@ -5,6 +5,7 @@ import {stick,approach,angleDelta,worldInput} from "./controls.mjs";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {ROADS,FENCES,HOUSES,SHOPS} from "./layout.mjs";
 import {shopBounds,shopFront,nearShop,maxTrade,trade,SEED_PRICE,WHEAT_PRICE} from "./trade.mjs";
+import {STALLS,gateState,toggleGate,updateGate,gateBlocks,gateClear,cowPose,inPen} from "./cattle.mjs";
 import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canFeed,natureAction,barnColliders,gateCollider,landscapeClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees,treeOccludes} from "./nature.mjs";
 import {makeWorkRoute,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs";
 import {POND,REFILL,WATER_CAPACITY,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
@@ -169,11 +170,18 @@ const straw=new T.InstancedMesh(new T.BoxGeometry(.12,.014,.025),mat(0xd9b76c),1
 for(let i=0;i<150;i++){instanceAt(straw,i,(rand()-.5)*8.2,.049,(rand()-.5)*8.2,1+rand(),1,1,rand()*6.28,grassTint.set(0xffffff))}barn.add(straw);
 function penRail(x,z,w,d){const vertical=d>w,L=Math.max(w,d),n=Math.ceil(L/2.0);for(let j=0;j<=n;j++){const k=-L/2+j*L/n;box(barn,x+(vertical?0:k),.59,z+(vertical?k:0),.19,1.18,.19,0x8f683f)}for(const y of [.40,.83])box(barn,x,y,z,w,.14,d,0xc9a36b)}
 penRail(-4.5,0,.16,9);penRail(4.5,0,.16,9);penRail(0,4.5,9,.16);penRail(-3.05,-4.5,2.9,.16);penRail(3.05,-4.5,2.9,.16);
-const gate=new T.Group();barn.add(gate);gate.position.set(-1.3,0,-4.5);
-for(const y of [.29,.62,.95])box(gate,1.3,y,0,2.6,.13,.15,0xa77d48);
-for(const x of [.07,2.53])box(gate,x,.57,0,.14,1.08,.15,0x795638);
-const brace=box(gate,1.3,.59,0,2.45,.12,.17,0x84603c);brace.rotation.z=.31;const crossBrace=box(gate,1.3,.59,0,2.45,.12,.17,0x84603c);crossBrace.rotation.z=-.31;for(const y of [.28,.87])box(gate,.10,y,-.095,.25,.11,.04,0x53564c);box(gate,2.43,.68,-.10,.20,.12,.06,0x53564c);
-let gateOpen=false,gateProgress=0;
+// Two inward-swinging leaves leave the center path clear when open.
+const gateLeaves=[];
+for(const s of [-1,1]){
+ const leaf=new T.Group();barn.add(leaf);leaf.position.set(s*1.3,0,-4.5);const direction=-s;
+ for(const y of [.29,.62,.95])box(leaf,direction*.65,y,0,1.3,.13,.15,0xa77d48);
+ for(const x of [.07,1.23])box(leaf,direction*x,.57,0,.14,1.08,.15,0x795638);
+ const brace=box(leaf,direction*.65,.59,0,1.27,.12,.17,0x84603c);brace.rotation.z=direction*.52;
+ for(const y of [.28,.87])box(leaf,direction*.10,y,-.095,.21,.11,.04,0x53564c);
+ box(leaf,direction*1.19,.68,-.10,.15,.12,.06,0x53564c);
+ gateLeaves.push({leaf,s})
+}
+let cattleGate=gateState();
 const shed=new T.Group();barn.add(shed);shed.position.set(0,0,2.1);
 for(const x of [-3.25,3.25])for(const z of [-1.8,1.8])box(shed,x,1.32,z,.22,2.64,.22,0x805c39);
 for(let j=0;j<7;j++){box(shed,0,.20+j*.32,1.86,6.5,.29,.14,0xb38555);for(const x of [-3.3,3.3])box(shed,x,.20+j*.32,.45,.14,.29,2.8,0xb38555)}
@@ -198,40 +206,55 @@ const lantern=group(BARN.x,BARN.z+.35);box(lantern,0,2.10,0,.23,.32,.23,0x765335
 
 box(shed,0,3.64,0,.18,.19,4.7,0x774c36);
 box(shed,0,2.34,-1.86,6.6,.23,.22,0x805c39);
-for(const x of [-2.55,2.55]){
- for(let row=0;row<(x<0?2:1);row++){box(shed,x,.32+row*.59,1.12,1.05,.56,1.15,0xd7ad51);for(const z of [.67,1.56]){box(shed,x,.32+row*.59,z,1.08,.57,.035,0xb48a3c)}for(let k=0;k<4;k++)box(shed,x-.36+k*.24,.61+row*.59,1.12,.025,.015,1.12,0xe9c56d)}
+for(const x of [-3.25,3.25]){
+ for(let row=0;row<(x<0?2:1);row++){box(shed,x,.32+row*.59,1.15,1.05,.56,1.15,0xd7ad51);for(const z of [.67,1.56]){box(shed,x,.32+row*.59,z,1.08,.57,.035,0xb48a3c)}for(let k=0;k<4;k++)box(shed,x-.36+k*.24,.61+row*.59,1.12,.025,.015,1.12,0xe9c56d)}
 }
 const bucket=mesh(shed,new T.CylinderGeometry(.24,.18,.34,12),0x82918d,2.65,.17,-1.42);const bucketRim=mesh(shed,new T.TorusGeometry(.24,.028,5,16),0xadb6aa,2.65,.34,-1.42);bucketRim.rotation.x=Math.PI/2;
 
-const trough=group(TROUGH.x,TROUGH.z);box(trough,0,.32,0,1,.36,1.8,0x8b6946);box(trough,0,.52,0,.89,.09,1.65,0x638943);for(const x of [-.49,.49])box(trough,x,.49,0,.12,.24,1.83,0xa88457);
+const feedBins=[];
+for(const s of STALLS){
+ const trough=group(s.feedX,s.feedZ);box(trough,0,.29,0,1.85,.38,.55,0x8b6946);
+ box(trough,0,.49,0,1.69,.08,.42,0x755b3e);
+ for(const z of [-.25,.25])box(trough,0,.48,z,1.85,.23,.085,0xc09b67);
+ for(const x of [-.88,.88])box(trough,x,.48,0,.09,.23,.55,0xa88457);
+ const hay=box(trough,0,.54,0,1.56,.075,.34,0x90a64c);hay.visible=false;feedBins.push(hay);
+ const post=group(s.postX,s.postZ);box(post,0,.61,0,.16,1.22,.16,0x82603d);
+ const loop=mesh(post,new T.TorusGeometry(.10,.024,5,12),0x777c71,0,.85,-.10);loop.rotation.y=Math.PI/2;
+}
+for(const x of [12,15,18]){const r=group(x,15.45);for(const z of [-1.4,0,1.4])box(r,0,.60,z,.17,1.2,.17,0x805d3d);for(const y of [.39,.79])box(r,0,y,0,.13,.13,2.8,0xb48b56)}
 obstacles.push(...barnColliders());
 const cows=[];
-function cow(i){const node=group(BARN.x+(i?1.75:-1.7),BARN.z+(i?.7:-1.2)),body=new T.Group();node.add(body);
+function cow(i){const stall=STALLS[i],node=group(stall.x,stall.z),body=new T.Group();node.add(body);node.rotation.y=Math.PI;
  const white=0xf4ecd6,dark=0x59473a;
  const torso=mesh(body,new T.IcosahedronGeometry(.72,2),white,0,.91,0);torso.scale.set(.83,.82,1.38);const neck=mesh(body,new T.IcosahedronGeometry(.39,2),white,0,1.08,.71);neck.scale.set(.88,1.05,1.12);
  for(const [x,y,z,sx,sy,sz] of [[.43,1.03,-.23,.16,.37,.49],[-.43,1.02,.29,.15,.35,.40],[.14,1.43,.22,.32,.12,.44]]){const m=ball(body,x,y,z,1,dark);m.scale.set(sx,sy,sz)}
  const head=new T.Group();body.add(head);head.position.set(0,1.14,.87);const skull=ball(head,0,0,0,.44,white);skull.scale.set(.92,.90,.85);
  const nose=mesh(head,new T.IcosahedronGeometry(.29,2),0xe6aa9d,0,-.14,.27);nose.scale.set(1.20,.70,.78);const forelock=ball(head,-.10,.22,.18,.19,dark);forelock.scale.set(1,.57,.60);const collar=mesh(body,new T.TorusGeometry(.32,.048,6,16),0x8b4b37,0,1.08,.72);collar.rotation.x=.08;const bell=mesh(body,new T.CylinderGeometry(.085,.13,.15,8),0xe3b955,0,.77,.88);
- for(const s of [-1,1]){ball(head,s*.16,-.12,.48,.034,0x76544c);ball(head,s*.27,.05,.20,.055,0x302d28);const ear=ball(head,s*.40,.08,-.03,.16,dark);ear.scale.set(1.3,.48,.58);const horn=cone(head,s*.22,.38,-.07,.085,.24,0xe3c9a1,6);horn.rotation.z=-s*.22}
+ const eyes=[],ears=[];for(const s of [-1,1]){ball(head,s*.16,-.12,.48,.034,0x76544c);eyes.push(ball(head,s*.27,.05,.20,.055,0x302d28));const ear=ball(head,s*.40,.08,-.03,.16,dark);ear.scale.set(1.3,.48,.58);ears.push(ear);const horn=cone(head,s*.22,.38,-.07,.085,.24,0xe3c9a1,6);horn.rotation.z=-s*.22}
  const legs=[];for(const x of [-.33,.33])for(const z of [-.55,.55]){const l=new T.Group();body.add(l);l.position.set(x,.66,z);box(l,0,-.23,0,.21,.47,.22,white);box(l,0,-.51,.03,.25,.16,.27,dark);legs.push(l)}
  const tail=new T.Group();body.add(tail);tail.position.set(0,1.03,-.88);box(tail,0,-.27,-.09,.075,.58,.08,dark);ball(tail,0,-.55,-.09,.095,dark);
- cows.push({node,head,legs,tail,i,phase:i*2.7});
+ const jaw=ball(head,0,-.24,.25,.15,0xe6aa9d);jaw.scale.set(1.38,.45,.88);
+ const tether=new T.Object3D();body.add(tether);tether.position.set(i?-.25:.25,1.04,.72);
+ const rope=Array.from({length:5},()=>{const m=mesh(scene,new T.CylinderGeometry(.025,.025,1,6),0xb59a6f,0,0,0);m.castShadow=false;return m});
+ cows.push({node,body,torso,head,eyes,ears,jaw,legs,tail,i,phase:i*2.7,tether,rope});
 }
 cow(0);cow(1);
 function updateNature(time,now,dt){
  for(const t of forest){t.crown.rotation.z=Math.sin(time*.9+t.phase)*.025;t.crown.rotation.x=Math.cos(time*.72+t.phase)*.018}
  for(let i=0;i<woodTrees.length;i++){const t=woodTrees[i],k=treeGrowth(state.nature.treeCut[i],now);t.trunk.visible=t.crown.visible=k>.12;t.stump.visible=k<.25;t.trunk.scale.setScalar(.22+.78*k);t.crown.scale.setScalar(.24+.76*k);t.crown.position.y=(2.1+((i+1)%3)*.25)*.72*(.22+.78*k)}
  for(const t of tallGrass){const k=grassGrowth(state.nature.grassCut[t.i],now);t.node.scale.y=.08+.92*k;t.node.rotation.z=Math.sin(time*1.7+t.i)*.035*k;t.node.rotation.x=Math.cos(time*1.35+t.i)*.024*k}
- gateProgress=approach(gateProgress,gateOpen?1:0,9,dt);gate.rotation.y=gateProgress*Math.PI/2;
- for(const c of cows){const t=time*.19+c.phase;const hungry=!(state.nature.fedAt[c.i]&&now-state.nature.fedAt[c.i]<FEED_MS);const eating=!hungry&&Math.sin(t*2)>.1;
-  const x=eating?16.6:BARN.x+Math.sin(t)*2.0,z=eating?TROUGH.z+(c.i?.5:-.5):BARN.z-1.2+Math.cos(t)*1.6;
-  const dx=x-c.node.position.x,dz=z-c.node.position.z,speed=Math.hypot(dx,dz);
-  c.node.position.x=approach(c.node.position.x,x,1.0,dt);c.node.position.z=approach(c.node.position.z,z,1.0,dt);
-  if(speed>.12)c.node.rotation.y+=angleDelta(c.node.rotation.y,Math.atan2(dx,dz))*(1-Math.exp(-dt*4));
-  if(eating)c.node.rotation.y+=angleDelta(c.node.rotation.y,Math.PI/2)*(1-Math.exp(-dt*3));
-  c.head.rotation.x=approach(c.head.rotation.x,eating?.43:Math.sin(time*1.5+c.phase)*.055,3,dt);
-  for(let j=0;j<4;j++)c.legs[j].rotation.x=Math.sin(time*5+j%2*Math.PI+Math.floor(j/2)*Math.PI)*Math.min(.25,speed*.11);
-  c.tail.rotation.z=Math.sin(time*2+c.phase)*.23;
+ for(const {leaf,s} of gateLeaves)leaf.rotation.y=s*cattleGate.progress*Math.PI/2;
+ for(const c of cows){
+  const pose=cowPose(c.i,time,state.nature.fedAt[c.i],now),s=STALLS[c.i];
+  c.node.position.set(pose.x,0,pose.z);c.node.rotation.y=pose.yaw;
+  c.torso.scale.y=.82*pose.breath;c.head.rotation.x=approach(c.head.rotation.x,pose.head,6,dt);c.head.rotation.y=Math.sin(time*.85+c.phase)*.055;
+  c.jaw.position.y=-.24-pose.chew*.035;for(const eye of c.eyes)eye.scale.y=pose.blink;
+  for(let j=0;j<c.ears.length;j++)c.ears[j].rotation.z=(j?1:-1)*pose.ear;
+  for(let j=0;j<4;j++)c.legs[j].rotation.x=Math.sin(time*1.2+c.phase+j)*.027;
+  c.tail.rotation.z=pose.tail;feedBins[c.i].visible=pose.eating;
+  const from=new T.Vector3(s.postX,.85,s.postZ-.10),to=new T.Vector3();c.tether.getWorldPosition(to);
+  const prev=new T.Vector3(),next=new T.Vector3(),direction=new T.Vector3(),up=new T.Vector3(0,1,0);
+  for(let j=0;j<c.rope.length;j++){const t0=j/c.rope.length,t1=(j+1)/c.rope.length;prev.lerpVectors(from,to,t0);next.lerpVectors(from,to,t1);prev.y-=Math.sin(t0*Math.PI)*.18;next.y-=Math.sin(t1*Math.PI)*.18;direction.subVectors(next,prev);const seg=c.rope[j];seg.position.copy(prev).add(next).multiplyScalar(.5);seg.scale.y=direction.length();seg.quaternion.setFromUnitVectors(up,direction.normalize())}
  }
 }
 
@@ -520,19 +543,19 @@ function nearest(){
  if(currentRoom)return null;
  let best=null,d=3.05;for(let i=0;i<activeFieldCount(state);i++){const p=plots[i],v=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(v<d){d=v;best={type:"plot",i,x:p.x,z:p.z}}}for(const s of SHOPS)if(nearShop(s,player.position.x,player.position.z)){const f=shopFront(s);return {type:"shop",shop:s,x:f.x,z:f.z}}
  const consider=(type,point,i,limit)=>{const v=Math.hypot(player.position.x-point.x,player.position.z-point.z);if(v<limit&&v<d){d=v;best={type,i,x:point.x,z:point.z}}};
- if(canRefillAt(player.position.x,player.position.z))consider("pond",REFILL,0,1.46);consider("gate",GATE,0,1.85);consider("feed",TROUGH,0,1.9);
+ if(canRefillAt(player.position.x,player.position.z))consider("pond",REFILL,0,1.46);consider("gate",GATE,0,2.4);if(inPen(player.position.x,player.position.z))for(let i=0;i<STALLS.length;i++){const s=STALLS[i];consider("feed",{x:s.feedX,z:s.feedZ-.65},i,1.65)}
  for(let i=0;i<tallGrass.length;i++)consider("grass",tallGrass[i],i,1.5);
  for(let i=0;i<woodTrees.length;i++)consider("tree",woodTrees[i],i,1.75);
  return best}
-function available(){if(work||natureWork||storageOpen||shopOpen||!target)return null;if(target.type==="shop")return "trade";if(target.type==="pond")return state.water<WATER_CAPACITY?"fillWater":null;if(target.type==="grass")return grassGrowth(state.nature.grassCut[target.i],Date.now())>=.8?"mow":null;if(target.type==="tree")return treeGrowth(state.nature.treeCut[target.i],Date.now())>=1?"chop":null;if(target.type==="gate")return gateOpen?"closeGate":"openGate";if(target.type==="feed")return "feed";if(target.type==="storage")return "storage";if(target.type==="fence")return state.fences[target.i]?"removeFence":"restoreFence";if(target.type==="expand")return "expand";if(target.type==="door")return target.house.open?"closeDoor":"openDoor";const p=state.plots[target.i];return !p?"plant":Date.now()>=p.ready?"harvest":!p.watered?"water":null}
+function available(){if(work||natureWork||storageOpen||shopOpen||!target)return null;if(target.type==="shop")return "trade";if(target.type==="pond")return state.water<WATER_CAPACITY?"fillWater":null;if(target.type==="grass")return grassGrowth(state.nature.grassCut[target.i],Date.now())>=.8?"mow":null;if(target.type==="tree")return treeGrowth(state.nature.treeCut[target.i],Date.now())>=1?"chop":null;if(target.type==="gate")return cattleGate.open?"closeGate":"openGate";if(target.type==="feed")return "feed";if(target.type==="storage")return "storage";if(target.type==="fence")return state.fences[target.i]?"removeFence":"restoreFence";if(target.type==="expand")return "expand";if(target.type==="door")return target.house.open?"closeDoor":"openDoor";const p=state.plots[target.i];return !p?"plant":Date.now()>=p.ready?"harvest":!p.watered?"water":null}
 function change(a,i){try{state=apply(state,a,i);try{localStorage.setItem("growhaven-3d-v1",JSON.stringify(state))}catch{}notify({plant:"Wheat planted",water:"Watered · growth accelerated",harvest:"+2 wheat harvested",sell:"Harvest sold at the market",buy:"Seed purchased",removeFence:"Fence removed",restoreFence:"Fence rebuilt",expand:"New field unlocked"}[a])}catch(e){notify(e.message)}}
 function interact(){
  const a=available();if(!a)return;
  if(a==="storage"){openStorage();return}
  if(a==="trade"){openShop(target.shop);return}
  if(a==="fillWater"){if(!canRefillAt(player.position.x,player.position.z))return;natureWork={action:a,i:0,x:POND.x,z:POND.z,t:0,duration:1.9};vx=vz=0;clearInput();notify("Filling the watering can…");ui();return}
- if(a==="openGate"||a==="closeGate"){if(gateOpen&&blocked(player.position.x,player.position.z,[rect(GATE.x,GATE.z+.9,3.1,2.7)],PLAYER_RADIUS)){notify("Step clear of the gate");return}gateOpen=!gateOpen;notify(gateOpen?"Cattle gate opened":"Cattle gate closed");ui();return}
- if(a==="feed"){try{state=natureAction(state,a,0);persist();notify("Cow fed · 1 grass used");ui()}catch(e){notify(e.message)}return}
+ if(a==="openGate"||a==="closeGate"){const next=toggleGate(cattleGate,player.position.x,player.position.z);if(next===cattleGate){notify("Step clear of the gate");return}cattleGate=next;notify(cattleGate.open?"Gate opening · closes after you pass":"Cattle gate closing");ui();return}
+ if(a==="feed"){try{state=natureAction(state,"feedCow",target.i);persist();notify("Cow "+(target.i+1)+" fed · 1 grass used");ui()}catch(e){notify(e.message)}return}
  if(a==="mow"||a==="chop"){try{natureAction(state,a,target.i);natureWork={action:a,i:target.i,x:target.x,z:target.z,t:0,duration:a==="mow"?1.65:2.2};vx=vz=0;clearInput();notify(a==="mow"?"Cutting grass…":"Chopping tree…");ui()}catch(e){notify(e.message)}return}
  if(target.type==="fence"||target.type==="expand"){
   if(a==="restoreFence"&&!canRestoreFence(target.i,player.position.x,player.position.z)){notify("Step away from the fence first");return}
@@ -547,7 +570,7 @@ function interact(){
   try{
    const pending=beginWork(state,a,target.i,Date.now()),plot=plots[target.i];
    const route=makeWorkRoute(plot,player.position.x,player.position.z);
-   const solid=obstacles.slice();if(gateProgress<.96)solid.push(gateCollider());for(const t of woodTrees)solid.push(rect(t.x,t.z,.48,.48));for(let i=0;i<fences.length;i++)if(state.fences[i])solid.push(fenceBounds(i));
+   const solid=obstacles.slice();solid.push(...gateBlocks(cattleGate.progress));for(const t of woodTrees)solid.push(rect(t.x,t.z,.48,.48));for(let i=0;i<fences.length;i++)if(state.fences[i])solid.push(fenceBounds(i));
    for(const h of houses)solid.push(...doorColliders(h));
    if(!routeClear(route,solid)){notify("Use the farm entrance and step closer to the field");return}
    work={...pending,route,approachElapsed:0,duration:route.duration};burst=0;vx=0;vz=0;resetStick();notify({plant:"Sowing row by row…",water:"Watering row by row…",harvest:"Harvesting row by row…"}[a]);ui()
@@ -577,9 +600,9 @@ function setText(id,value){const el=$(id),s=String(value);if(el.textContent!==s)
 function ui(){
  const a=available(),p=target?.type==="plot"?state.plots[target.i]:null;
  setText("coins",state.coins);setText("seeds",state.seeds);setText("harvest",state.wheat);setText("nature-count","Grass "+state.nature.grass+" · Wood "+state.nature.wood);setText("water-count",state.water+"/"+WATER_CAPACITY);$("water-meter").style.width=(state.water/WATER_CAPACITY*100)+"%";
- setText("target",natureWork?"Working · "+Math.floor(natureWork.t/natureWork.duration*100)+"%":work?(work.approachElapsed<work.route.approachDuration?"Walking to row":"Working · "+Math.floor(work.elapsed/work.duration*100)+"%"):target?.type==="fence"?(state.fences[target.i]?"Wood fence":"Empty fence slot"):target?.type==="expand"?"New field · "+FIELD_COST+" Coin":buildMode==="field"?(state.plots.length>=MAX_FIELDS?"All fields unlocked":"Find the outlined field"):buildMode==="fence"?"Walk near a fence":target?.type==="pond"?(state.water>=WATER_CAPACITY?"Watering can full":"Pond · refill water"):target?.type==="grass"?"Grass · "+Math.floor(grassGrowth(state.nature.grassCut[target.i],Date.now())*100)+"%":target?.type==="tree"?"Tree · "+Math.floor(treeGrowth(state.nature.treeCut[target.i],Date.now())*100)+"%":target?.type==="gate"?"Cattle gate":target?.type==="feed"?"Cows fed "+state.nature.fedAt.filter(t=>t&&Date.now()-t<FEED_MS).length+"/2":target?.type==="storage"?"Storage counter":target?.type==="door"?target.house.name:target?.type==="shop"?target.shop.name:target?"Field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""):currentRoom?"Inside · "+currentRoom.name:"Explore the valley");
+ setText("target",natureWork?"Working · "+Math.floor(natureWork.t/natureWork.duration*100)+"%":work?(work.approachElapsed<work.route.approachDuration?"Walking to row":"Working · "+Math.floor(work.elapsed/work.duration*100)+"%"):target?.type==="fence"?(state.fences[target.i]?"Wood fence":"Empty fence slot"):target?.type==="expand"?"New field · "+FIELD_COST+" Coin":buildMode==="field"?(state.plots.length>=MAX_FIELDS?"All fields unlocked":"Find the outlined field"):buildMode==="fence"?"Walk near a fence":target?.type==="pond"?(state.water>=WATER_CAPACITY?"Watering can full":"Pond · refill water"):target?.type==="grass"?"Grass · "+Math.floor(grassGrowth(state.nature.grassCut[target.i],Date.now())*100)+"%":target?.type==="tree"?"Tree · "+Math.floor(treeGrowth(state.nature.treeCut[target.i],Date.now())*100)+"%":target?.type==="gate"?"Cattle gate":target?.type==="feed"?"Cow "+(target.i+1)+" · "+(state.nature.fedAt[target.i]&&Date.now()-state.nature.fedAt[target.i]<FEED_MS?"Fed":"Hungry"):target?.type==="storage"?"Storage counter":target?.type==="door"?target.house.name:target?.type==="shop"?target.shop.name:target?"Field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""):currentRoom?"Inside · "+currentRoom.name:"Explore the valley");
  setText("action",natureWork?(natureWork.action==="fillWater"?"Filling…":natureWork.action==="mow"?"Cutting…":"Chopping…"):work?{plant:"Sowing…",water:"Watering…",harvest:"Harvesting…"}[work.action]:{plant:"Plant",water:"Water",harvest:"Harvest",trade:target?.shop?.id==="seed"?"Buy":"Sell",openDoor:"Open door",closeDoor:"Close door",storage:"Storage",fillWater:"Fill water",mow:"Cut grass",chop:"Chop tree",feed:"Feed cow",openGate:"Open gate",closeGate:"Close gate",removeFence:"Remove",restoreFence:"Rebuild",expand:"Add field"}[a]||"Interact");
- $("action").disabled=!!work||!!natureWork||!a||(a==="feed"&&!canFeed(state.nature,Date.now()))||(a==="expand"&&state.coins<FIELD_COST)||(a==="plant"&&!state.seeds)||(a==="sell"&&!state.wheat)||(a==="closeDoor"&&!doorCanClose(target.house,player.position.x,player.position.z));
+ $("action").disabled=!!work||!!natureWork||!a||(a==="feed"&&(!state.nature.grass||(state.nature.fedAt[target.i]&&Date.now()-state.nature.fedAt[target.i]<FEED_MS)))||(a==="expand"&&state.coins<FIELD_COST)||(a==="plant"&&!state.seeds)||(a==="sell"&&!state.wheat)||(a==="closeGate"&&!gateClear(player.position.x,player.position.z))||(a==="closeDoor"&&!doorCanClose(target.house,player.position.x,player.position.z));
  $("action").classList.toggle("door-action",target?.type==="door");
  setText("location",currentRoom?currentRoom.name:"The Valley");
  setText("basket-toggle",state.basketEquipped?"Unequip basket":"Equip basket");$("basket-toggle").disabled=!!work||!!natureWork||storageOpen||!!shopOpen||state.wheat>0;$("basket-toggle").title=state.wheat>0?"Store or sell wheat before removing basket":"";renderStorage();
@@ -599,7 +622,7 @@ function frame(){
  const input=work||natureWork||storageOpen||shopOpen?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
  const maxSpeed=currentRoom?3.0:4.8;
  vx=approach(vx,input.x*maxSpeed,12,dt);vz=approach(vz,input.z*maxSpeed,12,dt);
- const colliders=obstacles.slice();if(gateProgress<.96)colliders.push(gateCollider());for(const t of woodTrees)colliders.push(rect(t.x,t.z,.48,.48));for(let i=0;i<fences.length;i++)if(state.fences[i])colliders.push(fenceBounds(i));
+ const colliders=obstacles.slice();colliders.push(...gateBlocks(cattleGate.progress));for(const t of woodTrees)colliders.push(rect(t.x,t.z,.48,.48));for(let i=0;i<fences.length;i++)if(state.fences[i])colliders.push(fenceBounds(i));
  for(const h of houses){
   h.progress=doorStep(h.progress,h.open,dt);h.hinge.rotation.y=h.progress*Math.PI/2;
   colliders.push(...doorColliders(h));
@@ -617,6 +640,7 @@ function frame(){
  if(houses.some(h=>!canCrossRoom(h,oldX,oldZ,next.x,next.z)))next={x:oldX,z:oldZ,hitX:true,hitZ:true};
  if(work&&(next.hitX||next.hitZ)){work=null;can.visible=sickle.visible=false;notify("Work interrupted by an obstacle");updateCrops(Date.now());ui()}
  player.position.x=next.x;player.position.z=next.z;
+ const wasOpen=cattleGate.open;cattleGate=updateGate(cattleGate,next.x,next.z,dt);if(wasOpen&&!cattleGate.open)notify("Cattle gate closing automatically");
  const speed=dt>0?Math.hypot(next.x-oldX,next.z-oldZ)/dt:0;
  if(next.hitX)vx=0;if(next.hitZ)vz=0;
  const previousRoom=currentRoom;currentRoom=houses.find(h=>insideRoom(h,next.x,next.z))||null;

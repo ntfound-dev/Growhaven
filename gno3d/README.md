@@ -28,3 +28,6 @@ Cut tall grass, feed two cows at the cattle trough, and chop designated regrowin
 
 ## Valley perimeter
 The playable area now extends to ±25, bounded by visible timber rails, with cuttable resources near the edge and decorative woodland outside. See the illustrated perimeter guide.
+
+## Pond & irrigation
+Refill the watering can at the pond's east bank (six charges). Each successful watering uses one. Water state is saved locally; fish are decorative. See the illustrated guide.

@@ -103,3 +103,9 @@ The original reference is a concept image, not the actual WebGL scene. The art p
 ![World perimeter and resource ring](images/perimeter.svg)
 
 **Figure 7 — schematic.** The old invisible movement limit at 21 world units was inside the visible terrain. The playable half-width is now 25 units, with low timber rails aligned to the collision perimeter. Harvestable trees and tall grass occupy a reachable inner border band (22.5–25 units); decorative trees and hills are beyond the fence. Ground extends behind the forest to avoid a visible plane edge. Short grass remains sparse in the central valley, with roads, buildings and future field slots kept clear. Camera-obstructing tree crowns are hidden while their trunks remain. Existing nature inventory and per-slot growth timers are preserved; the locations of those resource slots changed. These are local gameplay changes, not Gno deployments.
+
+## 11. Pond and irrigation
+
+![Pond and watering workflow](images/pond.svg)
+
+**Figure 8 — schematic, not a screenshot.** The pond uses an irregular shoreline, layered colored water, animated ripple rings, swimming decorative fish, reeds, stones, water lilies and a bank-side timber platform. Walk to the east bank near the platform and select **Fill water**. The farmer animates filling the can for 1.9 seconds, then receives six watering charges. Each completed field watering uses one charge; an empty can must be refilled. Existing saves start with an empty can and retain other inventory. The pond outline is also used for collision strips to prevent walking into the water. Fish are decorative for now; fishing, swimming and on-chain irrigation are not implemented. Android visual and FPS testing remains outstanding.

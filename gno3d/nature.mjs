@@ -43,7 +43,7 @@ export function barnColliders(){
  return a;
 }
 export function landscapeClear(x,z,r=.35){
- const reserved=[...ROADS.map(v=>rect(v.x,v.z,v.w,v.d)),...HOUSES.map(v=>rect(v.x,v.z,7.4,6.8)),...FIELD_SLOTS.map(v=>rect(v.x,v.z,3.95,3.65)),...FENCE_SLOTS.map((_,i)=>fenceBounds(i)),rect(MARKET.x,MARKET.z,4,3),rect(-14,10,9,6),rect(BARN.x,BARN.z,BARN.w+.5,BARN.d+.5)];
+ const reserved=[...ROADS.map(v=>rect(v.x,v.z,v.w,v.d)),...HOUSES.map(v=>rect(v.x,v.z,7.4,6.8)),...FIELD_SLOTS.map(v=>rect(v.x,v.z,3.95,3.65)),...FENCE_SLOTS.map((_,i)=>fenceBounds(i)),rect(MARKET.x,MARKET.z,4,3),rect(-14,10,10.8,7.4),rect(BARN.x,BARN.z,BARN.w+.5,BARN.d+.5)];
  return !blocked(x,z,reserved,r);
 }
 export function activeFieldCount(state){return Math.min(state.plots.length,FIELD_SLOTS.length)}

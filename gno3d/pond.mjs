@@ -1,9 +1,10 @@
 import {rect,blocked,PLAYER_RADIUS} from "./rooms.mjs";
+import {waterCapacity} from "./gear.mjs";
 export const POND={x:-14,z:10,rx:4.2,rz:2.8};
 export const REFILL={x:-9.05,z:10};
 export const WATER_CAPACITY=6;
-export const waterAmount=s=>Number.isSafeInteger(s.water)&&s.water>=0&&s.water<=WATER_CAPACITY?s.water:0;
-export function fillWater(state){return {...state,water:WATER_CAPACITY}}
+export const waterAmount=s=>Number.isSafeInteger(s.water)&&s.water>=0&&s.water<=waterCapacity(s)?s.water:0;
+export function fillWater(state){return {...state,water:waterCapacity(state)}}
 export function pondPoint(t,scale=1){const k=1+.065*Math.sin(3*t+.4)+.04*Math.cos(5*t-1.1);return {x:Math.cos(t)*POND.rx*k*scale,z:Math.sin(t)*POND.rz*k*scale}}
 export const shorePoints=Array.from({length:64},(_,i)=>pondPoint(i*Math.PI/32));
 // Conservative narrow collision strips based on the same outline as the water mesh.

@@ -40,3 +40,6 @@ Individual tethered cows, independent feeding troughs and an automatic safety-cl
 
 ## Dairy
 Feed, wait, milk from the central aisle, then store or sell milk. Tethers can be removed at the individual feed points; cows remain within their stalls.
+
+## Tool Shed
+Buy persistent equipment at a third roadside shop. The seven upgrades change sowing speed, gathering time, dairy access and carrying capacities. Legacy saves retain access and inventory. See the illustrated guide.

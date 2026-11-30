@@ -2,6 +2,7 @@ import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "./build.mjs";
 import {ROADS,HOUSES,SHOPS} from "./layout.mjs";
 import {rect,blocked,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {stallBounds,milkReady} from "./cattle.mjs";
+import {hasGear,freeCarry,feedCapacity} from "./gear.mjs";
 export const GRASS_MS=90000,TREE_MS=240000,FEED_MS=60000;
 export const BARN={x:15,z:13,w:9,d:9};
 export const GATE={x:15,z:8.5};
@@ -23,6 +24,7 @@ export function canFeed(n,now){return n.grass>=1&&n.fedAt.some(t=>!t||now-t>=FEE
 export function natureAction(state,action,i,now=Date.now()){
  const s=structuredClone(state),n=s.nature=normalizeNature(s);
  if(action==="milk"){
+  if(!hasGear(s,"milkPail"))throw Error("Buy a Milk Pail at the Tool Shed");if(freeCarry(s)<1)throw Error("Basket full · store or sell produce");
   if(!milkReady(n,i,now))throw Error("Milk is not ready");
   n.milkedAt[i]=now;s.milk=(s.milk??0)+1;if(!Number.isSafeInteger(s.milk))throw Error("Inventory limit exceeded");s.basketEquipped=true;return s
  }
@@ -35,7 +37,7 @@ export function natureAction(state,action,i,now=Date.now()){
  if(!Number.isInteger(i)||i<0)throw Error("Invalid target");
  if(action==="mow"){
   if(i>=GRASS_PATCHES.length||grassGrowth(n.grassCut[i],now)<.80)throw Error("Grass is still growing");
-  n.grassCut[i]=now;n.grass+=2;return s;
+  if(n.grass+2>feedCapacity(s))throw Error("Feed bag full · feed the cows first");n.grassCut[i]=now;n.grass+=2;return s;
  }
  if(action==="chop"){
   if(i>=TREES.length||treeGrowth(n.treeCut[i],now)<1)throw Error("Tree is still growing");

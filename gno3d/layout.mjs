@@ -2,7 +2,8 @@
 export const HOUSES=[{x:-12,z:-6,name:"Farmhouse",variant:false},{x:-19,z:-12,name:"Warehouse",variant:true}];
 export const SHOPS=[
  {id:"produce",name:"Harvest Exchange",x:8,z:4.8,w:4.4,d:3.0},
- {id:"seed",name:"Seed & Supply",x:-5.5,z:4.8,w:4.4,d:3.0}
+ {id:"seed",name:"Seed & Supply",x:-5.5,z:4.8,w:4.4,d:3.0},
+ {id:"tools",name:"Tool Shed",x:-13.5,z:4.8,w:4.4,d:3.0}
 ];
 // Legacy layout reference for existing tests; the active game uses SHOPS.
 export const MARKET=SHOPS[0];
@@ -14,6 +15,7 @@ export const ROADS=[
  {x:-19,z:-4.75,w:2.4,d:9.1},
  {x:8,z:2.8,w:2.5,d:1.0},
  {x:-5.5,z:2.8,w:2.5,d:1.0},
+ {x:-13.5,z:2.8,w:2.5,d:1.0},
  {x:15,z:5.45,w:2.15,d:6.1}
 ];
 export const FENCES=[

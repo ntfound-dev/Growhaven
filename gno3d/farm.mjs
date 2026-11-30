@@ -1,8 +1,9 @@
 import {FENCE_SLOTS,FIELD_SLOTS} from "./build.mjs";
 import {pastureDefaults,normalizeNature} from "./nature.mjs";
 import {waterAmount,fillWater} from "./pond.mjs";
+import {normalizeGear,freeCarry} from "./gear.mjs";
 export const GROW_MS=45000,FIELD_COST=60,MAX_FIELDS=FIELD_SLOTS.length;
-export const fresh=()=>({coins:20,seeds:6,wheat:0,milk:0,water:0,storage:{wheat:0,seeds:0,milk:0},basketEquipped:false,nature:pastureDefaults(),plots:Array.from({length:6},()=>null),fences:FENCE_SLOTS.map(()=>true)});
+export const fresh=()=>({coins:20,seeds:6,wheat:0,milk:0,water:0,storage:{wheat:0,seeds:0,milk:0},basketEquipped:false,gear:normalizeGear({}),nature:pastureDefaults(),plots:Array.from({length:6},()=>null),fences:FENCE_SLOTS.map(()=>true)});
 export function apply(state,action,index=-1,now=Date.now()){
  const s=structuredClone(state);
  if(action==="fillWater")return fillWater(s);
@@ -17,7 +18,7 @@ export function apply(state,action,index=-1,now=Date.now()){
  const p=s.plots[index];
  if(action==="plant"){if(p||s.seeds<1)throw Error("Planting unavailable");s.seeds--;s.plots[index]={planted:now,ready:now+GROW_MS,watered:false};}
  else if(action==="water"){if(!p||p.watered||now>=p.ready)throw Error("Watering unavailable");if(waterAmount(s)<1)throw Error("Refill your watering can at the pond");s.water=waterAmount(s)-1;p.watered=true;p.ready=Math.max(now,p.ready-15000);}
- else if(action==="harvest"){if(!p||now<p.ready)throw Error("Crop is not ready");s.wheat+=2;s.basketEquipped=true;s.plots[index]=null;}
+ else if(action==="harvest"){if(!p||now<p.ready)throw Error("Crop is not ready");if(freeCarry(s)<2)throw Error("Basket full · store or sell produce");s.wheat+=2;s.basketEquipped=true;s.plots[index]=null;}
  else throw Error("Unknown action");
  return s;
 }
@@ -31,7 +32,7 @@ export function load(storage){try{
   x.milk=Number.isSafeInteger(x.milk)&&x.milk>=0?x.milk:0;
   x.storage.milk=Number.isSafeInteger(x.storage.milk)&&x.storage.milk>=0?x.storage.milk:0;
   x.basketEquipped=x.wheat>0||x.milk>0||x.basketEquipped===true;
-  x.nature=normalizeNature(x);x.water=waterAmount(x);
+  x.gear=normalizeGear(x,true);x.nature=normalizeNature(x);x.water=waterAmount(x);
   return x;
  }
  }catch{}return fresh();
@@ -51,6 +52,7 @@ export function transfer(state,direction,item,amount){
  s.milk??=0;s.storage.milk??=0;
  const from=direction==="store"?s:s.storage,to=direction==="store"?s.storage:s;
  if(from[item]<amount)throw Error("Not enough items");
+ if(direction==="take"&&item!=="seeds"&&amount>freeCarry(s))throw Error("Not enough basket space");
  if(!Number.isSafeInteger(to[item]+amount))throw Error("Storage limit exceeded");
  from[item]-=amount;to[item]+=amount;
  if(item==="wheat"||item==="milk")s.basketEquipped=s.wheat>0||s.milk>0;

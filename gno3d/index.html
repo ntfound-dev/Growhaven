@@ -6,7 +6,7 @@
 <div class="build-tools"><button id="build-toggle" aria-pressed="false" aria-label="Build mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5-3 3-2-2-8 8-2-2 8-8-2-2 4-2z"/></svg> Build</button><div id="build-panel" hidden><button id="build-fence" aria-pressed="true">Fence</button><button id="build-field" aria-pressed="false">Land · 60</button><small id="land-count">6/12 fields</small></div></div>
 <div id="nature-count" class="nature-count">Grass 0 · Wood 0</div>
 <div class="water-hud" aria-label="Watering can"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3C9 8 6 11 6 15a6 6 0 0 0 12 0c0-4-3-7-6-12Z"/></svg><span>Water <b id="water-count">0/6</b><i><em id="water-meter"></em></i></span></div>
-<button id="basket-toggle" class="basket-toggle" aria-label="Equip or unequip basket">Equip basket</button>
+<button id="basket-toggle" class="basket-toggle" aria-label="Equip or unequip basket">Equip basket</button><span id="carry-count" class="carry-count" aria-label="Carried produce capacity">0/12</span>
 <section id="storage-panel" class="storage-panel" role="dialog" aria-modal="true" aria-labelledby="storage-title" hidden>
  <div class="storage-head"><div><small>FARM INVENTORY</small><h2 id="storage-title">Warehouse</h2></div><button id="storage-close" aria-label="Close storage">×</button></div>
  <p>Move items between your carried inventory and the warehouse.</p>
@@ -23,6 +23,13 @@
  <div id="trade-items" class="trade-items" hidden><button id="trade-wheat" aria-pressed="true">Wheat</button><button id="trade-milk" aria-pressed="false">Milk</button></div><div class="trade-product"><span class="trade-art" aria-hidden="true">🌾</span><div><strong id="trade-item">Wheat</strong><small id="trade-price">6 Coin / unit</small></div></div>
  <p id="trade-balance"></p><div class="trade-quantity"><button id="trade-minus" aria-label="Decrease quantity">−</button><b id="trade-qty">1</b><button id="trade-plus" aria-label="Increase quantity">+</button><button id="trade-max">Max</button></div>
  <div class="trade-total"><span id="trade-total-label">Total</span><b id="trade-total">0 Coin</b></div><button id="trade-confirm" class="trade-confirm">Trade</button>
+</section>
+<section id="gear-panel" class="storage-panel gear-panel" role="dialog" aria-modal="true" aria-labelledby="gear-title" hidden>
+ <div class="storage-head"><div><small>THE VALLEY WORKSHOP</small><h2 id="gear-title">The Tool Shed</h2></div><button id="gear-close" aria-label="Close tool shop">×</button></div>
+ <p>Good tools make a good harvest. Build your farming kit.</p>
+ <div class="gear-wallet"><span id="gear-coins">0 Coin</span><small id="gear-owned"></small></div>
+ <div id="gear-filters" class="gear-filters"><button data-filter="All" aria-pressed="true">All</button><button data-filter="Tools" aria-pressed="false">Tools</button><button data-filter="Upgrades" aria-pressed="false">Upgrades</button><button data-filter="Owned" aria-pressed="false">Owned</button></div>
+ <div id="gear-list"></div><small class="storage-note">Basic sickle, axe and watering can are included. Upgrades are permanent.</small>
 </section>
 <div id="notice" class="visible" role="status">Drag to explore · Walk near a field to plant</div>
 <div class="camera-tools"><button id="turn" aria-label="Rotate camera" title="Rotate camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 1-2.3-5.7L21 8m0-5v5h-5"/></svg></button><button id="zoom" aria-label="Toggle camera zoom" title="Toggle zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button></div>

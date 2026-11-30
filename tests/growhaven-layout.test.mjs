@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {ROADS,FENCES,HOUSES,MARKET} from "../gno3d/layout.mjs";
+import {rect,moveWithCollision,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS} from "../gno3d/rooms.mjs";
+const fenceRects=FENCES.map(f=>rect(f.x,f.z,f.vertical?.24:f.length+.16,f.vertical?f.length+.16:.24));
+const roadRects=ROADS.map(r=>rect(r.x,r.z,r.w,r.d));
+const overlaps=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ;
+test("no fence intersects any road; farm entrance is open",()=>{for(const f of fenceRects)for(const r of roadRects)assert.equal(overlaps(f,r),false);const p=moveWithCollision(0,1,0,-5,fenceRects,PLAYER_RADIUS);assert.ok(p.z<-3.5)});
+test("both actual house entrances are reachable along unobstructed paths",()=>{for(const house of HOUSES){const h={...house,w:6.2,d:5.6,front:2.8,doorW:1.65,progress:1};const all=[...fenceRects,...roomWalls(h),...doorColliders(h)];const p=moveWithCollision(h.x,1,0,h.z+1-1,all,PLAYER_RADIUS);assert.ok(p.z<h.z+2);assert.equal(p.hitZ,false)}});
+test("actual room walls stop player at all sides; only fully open door permits crossing",()=>{const h={...HOUSES[0],w:6.2,d:5.6,front:2.8,doorW:1.65,progress:0};const all=[...roomWalls(h),...doorColliders(h)];for(const [dx,dz] of [[10,0],[-10,0],[0,10],[0,-10]]){const p=moveWithCollision(h.x,h.z,dx,dz,all,PLAYER_RADIUS);assert.ok(Math.abs(p.x-h.x)<h.w/2-PLAYER_RADIUS);assert.ok(Math.abs(p.z-h.z)<h.d/2-PLAYER_RADIUS)}assert.equal(canCrossRoom(h,h.x,h.z+2.7,h.x,h.z+2.9),false);h.progress=1;assert.equal(canCrossRoom(h,h.x,h.z+2.7,h.x,h.z+2.9),true);assert.equal(canCrossRoom(h,h.x+3,h.z,h.x+3.2,h.z),false);assert.equal(canCrossRoom(h,h.x+1.5,h.z+2.7,h.x+1.5,h.z+2.9),false)});

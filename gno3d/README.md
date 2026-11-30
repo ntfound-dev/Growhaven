@@ -10,3 +10,6 @@ Local play only; all Coin and crop balances are simulated. No wallet, Gno RPC or
 
 ## Gno milestone
 Verify Gno toolchain, namespace and chain ID using https://docs.gno.land/builders/getting-started/ and https://docs.gno.land/resources/gnoland-networks/. Compile and test realm, deploy to testnet with a funded signer, confirm transactions, integrate Adena and authoritative queries, then record a working demo. Do not publish a deployment claim before verification.
+
+## Layout and collision
+Road and fence geometry shares a tested layout. Farm and cottage access paths remain open. Room boundaries use a larger player radius plus an independent doorway crossing guard. Cutaway walls retain a visible low solid boundary; only the open doorway permits entry or exit.

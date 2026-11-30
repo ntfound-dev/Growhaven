@@ -28,3 +28,24 @@ export function cameraHit(h,px,pz,cx,cz,cy){
  }
  return hi>=0&&lo<=1&&1+(cy-1)*Math.max(0,lo)<4.55;
 }
+
+export const PLAYER_RADIUS=.44;
+export function roomWalls(h){
+ const {x,z,w,d,front,doorW}=h,fw=(w-doorW)/2,cx=doorW/2+fw/2;
+ return [rect(x,z-d/2,w+.22,.22),rect(x-w/2,z,.22,d+.22),rect(x+w/2,z,.22,d+.22),rect(x-cx,z+front,fw,.22),rect(x+cx,z+front,fw,.22)];
+}
+export function doorColliders(h){
+ if(!doorPassable(h.progress))return [rect(h.x,h.z+h.front,h.doorW,.22)];
+ return [rect(h.x-h.doorW/2,h.z+h.front-h.doorW/2,.18,h.doorW)];
+}
+// A second guard on the exact room perimeter, independent of mesh visibility.
+export function canCrossRoom(h,x,z,nx,nz,r=PLAYER_RADIUS){
+ const inBounds=(xx,zz)=>Math.abs(xx-h.x)<h.w/2&&Math.abs(zz-h.z)<h.d/2;
+ if(inBounds(x,z)===inBounds(nx,nz))return true;
+ const front=h.z+h.front,dz=nz-z;
+ if(Math.abs(dz)<1e-9||!doorPassable(h.progress))return false;
+ const t=(front-z)/dz;
+ if(t<0||t>1)return false;
+ const crossX=x+(nx-x)*t;
+ return Math.abs(crossX-h.x)<=h.doorW/2-r;
+}

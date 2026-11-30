@@ -1,0 +1,9 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {makeWorkRoute,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "../gno3d/workpath.mjs";
+import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "../gno3d/build.mjs";
+import {rect,moveWithCollision,PLAYER_RADIUS} from "../gno3d/rooms.mjs";
+test("work route visits both aisles, with no teleport or stationary work",()=>{const p=FIELD_SLOTS[1],r=makeWorkRoute(p,p.x,p.z+2);assert.ok(r.duration>4);const begin=routePoint(r,0,0);assert.ok(Math.abs(begin.x-p.x)<1e-9);const x=routePoint(r,r.approachDuration,0),mid=routePoint(r,r.approachDuration,r.duration/2),end=routePoint(r,r.approachDuration,r.duration);assert.ok(Math.hypot(x.x-mid.x,x.z-mid.z)>1);assert.ok(Math.abs(end.x-x.x)>1);assert.ok(routeClear(r,[]));assert.equal(routeClear(r,[rect(p.x,p.z+1.7,3,.2)]),false)});
+test("all work lanes are reachable within each field with fences intact",()=>{const all=FENCE_SLOTS.map((_,i)=>fenceBounds(i));for(const p of FIELD_SLOTS){const r=makeWorkRoute(p,p.x,p.z);assert.equal(routeClear(r,all),true)}});
+test("harvest visits each crop exactly once, basket fills then retains inventory",()=>{for(const reverse of [false,true])assert.equal(new Set(cropOrder(reverse)).size,16);const r=makeWorkRoute({x:0,z:0},0,2),w={route:r,approachElapsed:r.approachDuration,elapsed:0,action:"harvest"};assert.equal(workedCount(w),0);assert.ok(workedCount({...w,elapsed:r.duration/2})>=8);assert.equal(workedCount({...w,elapsed:r.duration}),16);assert.equal(carriedWheat(4,{...w,elapsed:r.duration}),6);assert.equal(carriedWheat(6,null),6);assert.equal(carriedWheat(0,null),0)});
+test("entrance aligns with clear central farm aisle instead of a bed",()=>{const all=FENCE_SLOTS.map((_,i)=>fenceBounds(i));const p=moveWithCollision(2.35,1,0,-11.8,all,PLAYER_RADIUS);assert.ok(p.z<-10.7);for(const f of FIELD_SLOTS.slice(0,6))assert.ok(Math.abs(2.35-f.x)>1.86+PLAYER_RADIUS);});

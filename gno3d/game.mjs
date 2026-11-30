@@ -4,6 +4,7 @@ import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} fro
 import {stick,approach,angleDelta,worldInput} from "./controls.mjs";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS} from "./rooms.mjs";
 import {ROADS,FENCES,HOUSES,MARKET} from "./layout.mjs";
+import {makeWorkRoute,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs";
 const $=id=>document.getElementById(id);
 let state;try{state=load(localStorage)}catch{state=fresh()}
 const scene=new T.Scene();scene.background=new T.Color(0xc2dfdd);scene.fog=new T.Fog(0xc2dfdd,32,85);
@@ -105,7 +106,7 @@ const plots=FIELD_SLOTS.map((slot,i)=>{
  for(const zz of [-1.65,1.65])box(node,0,.11,zz,3.5,.13,.11,0xa27d51);
  const soil=box(node,0,.095,0,3.46,.13,3.17,0x8d5738);soil.material=drySoil;
  const rows=[];
- for(let j=0;j<4;j++){const ridge=mesh(node,new T.CylinderGeometry(.35,.35,2.97,8),0x946044,-1.2+j*.8,.115,0);ridge.rotation.x=Math.PI/2;ridge.scale.set(1,1,.23);ridge.material=drySoil;rows.push(ridge)}
+ for(let j=0;j<4;j++){const ridge=mesh(node,new T.CylinderGeometry(.27,.27,2.97,8),0x946044,-1.2+j*.8,.19,0);ridge.rotation.x=Math.PI/2;ridge.scale.set(1,1,.30);ridge.material=drySoil;rows.push(ridge)}
  // Small clods are instanced to keep the mobile draw count low.
  const clods=new T.InstancedMesh(new T.IcosahedronGeometry(.045,0),mat(0xa47a51),24);
  for(let j=0;j<24;j++){dummy.position.set((rand()-.5)*3.2,.16,(rand()-.5)*2.95);dummy.rotation.set(rand(),rand()*6,0);dummy.scale.set(1+rand(),.55,1);dummy.updateMatrix();clods.setMatrixAt(j,dummy.matrix)}node.add(clods);
@@ -126,10 +127,14 @@ function setInstance(obj,index,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
 function updateCrops(now){
  for(let i=0;i<state.plots.length;i++){
   const p=state.plots[i],v=plots[i],stage=growth(p,now);
-  v.soil.material=p?.watered?wetSoil:drySoil;for(const row of v.rows)row.material=v.soil.material;
-  const fraction=work?.action==="harvest"&&work.index===i?Math.max(0,1-work.elapsed/work.duration):1;
-  const n=p?Math.ceil(16*fraction):0;v.stems.count=n;v.leaves.count=n*2;v.grains.count=stage>=.56?n*3:0;
-  for(let j=0;j<n;j++){const c=v.crops[j],height=.12+stage*.80;
+  const active=work?.index===i&&work.route?work:null,done=active?workedCount(active):0;
+  const order=active?cropOrder(active.route.reverse):[];
+  const visited=new Set(order.slice(0,done));
+  v.soil.material=p?.watered?wetSoil:drySoil;
+  for(let r=0;r<v.rows.length;r++)v.rows[r].material=p?.watered||(active?.action==="water"&&order.slice(0,done).some(j=>j%4===r))?wetSoil:drySoil;
+  const indices=Array.from({length:16},(_,j)=>j).filter(j=>p?!(active?.action==="harvest"&&visited.has(j)):active?.action==="plant"&&visited.has(j));
+  const n=indices.length;v.stems.count=n;v.leaves.count=n*2;v.grains.count=stage>=.56?n*3:0;
+  for(let j=0;j<n;j++){const c=v.crops[indices[j]],height=.12+stage*.80;
    setInstance(v.stems,j,c.x,.18+height/2,c.z,1,height/.64,1,0,j*.4);
    for(let k=0;k<2;k++){const sign=k?1:-1;setInstance(v.leaves,j*2+k,c.x+sign*height*.12,.18+height*(.36+k*.19),c.z,.45+stage*.55,.25,.42+stage*.30,0,j*.5,sign*.66)}
    if(stage>=.56)for(let k=0;k<3;k++){setInstance(v.grains,j*3+k,c.x+(k-1)*.055,.18+height+.065+Math.abs(k-1)*-.025,c.z,.65+stage*.35,.55+stage*.45,.7,0,j*.3,(k-1)*.26);v.grains.setColorAt(j*3+k,stage>=1?grainGold:grainGreen)}
@@ -143,7 +148,20 @@ const body=new T.Group();player.add(body);box(body,0,.88,0,.55,.7,.36,0x376c70);
 const legs=[],arms=[];
 for(const x of [-.15,.15]){const g=new T.Group();g.position.set(x,.64,0);body.add(g);box(g,0,-.24,0,.22,.47,.24,0x344a51);box(g,0,-.48,.07,.25,.14,.36,0x604936);legs.push(g)}
 for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);box(g,0,-.16,0,.22,.28,.25,0x376c70);box(g,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(g)}
-box(body,0,.9,-.21,.42,.47,.18,0x9f7449);
+// Woven harvest basket, attached to the back, with visible bundles tied to inventory.
+const basket=new T.Group();body.add(basket);basket.position.set(0,.79,-.37);
+const basketBody=mesh(basket,new T.CylinderGeometry(.31,.23,.49,12),0xb68a4c,0,0,0);
+const basketTop=mesh(basket,new T.CylinderGeometry(.28,.28,.025,12),0x785333,0,.25,0);
+for(let j=0;j<5;j++){const r=mesh(basket,new T.TorusGeometry(.235+j*.017,.022,5,12),j%2?0xe0b57b:0x926236,0,-.19+j*.095,0);r.rotation.x=Math.PI/2}
+for(const x of [-.20,.20]){box(body,x,.96,.195,.055,.43,.035,0x8b6945);box(body,x,.63,-.07,.055,.05,.48,0x8b6945)}
+const bundles=[];
+for(let i=0;i<7;i++){
+ const b=new T.Group();basket.add(b);b.position.set((i%3-1)*.145,.24+Math.floor(i/3)*.045,(Math.floor(i/3)-1)*.14);b.rotation.z=(i%3-1)*.17;
+ for(let j=0;j<3;j++){const xx=(j-1)*.045;box(b,xx,.14,0,.024,.32,.024,0xbfa352);const ear=mesh(b,new T.CapsuleGeometry(.041,.13,2,5),0xe5bf58,xx,.31,0);ear.rotation.z=(j-1)*.15}
+ bundles.push(b);
+}
+function updateBasket(){const count=carriedWheat(state.wheat,work);for(let i=0;i<bundles.length;i++)bundles[i].visible=i<Math.min(7,Math.ceil(count*1.5));}
+
 for(const x of [-.12,.12]){box(body,x,1.46,.267,.045,.065,.035,0x47392d)}
 body.rotation.y=Math.PI;
 const tools=new T.Group();arms[1].add(tools);tools.position.set(0,-.48,.02);
@@ -153,7 +171,11 @@ can.visible=sickle.visible=false;
 const particles=Array.from({length:18},()=>{const m=ball(scene,0,0,0,.045,0xdab16a);m.castShadow=false;m.visible=false;return {m,age:0,life:0,from:new T.Vector3(),to:new T.Vector3()}});
 let work=null,burst=-1;
 const handPos=new T.Vector3();
-function emitWork(a,i){arms[1].getWorldPosition(handPos);tools.getWorldPosition(handPos);const plot=plots[i];let k=0;for(const item of particles){if(item.m.visible)continue;if(k++>=6)break;item.from.copy(handPos);item.to.set(plot.x+(rand()-.5)*2.5,.23,plot.z+(rand()-.5)*2.4);item.age=0;item.life=.40+rand()*.3;item.m.material=mat(a==="water"?0x72b9e3:a==="harvest"?0xe8c268:0xc49657);item.m.scale.setScalar(a==="water"?.8:1);item.m.visible=true}}
+function emitWork(a,i,count){tools.getWorldPosition(handPos);const plot=plots[i],order=cropOrder(work.route.reverse),ix=order[Math.min(15,Math.max(0,count-1))],crop=plot.crops[ix];let k=0;for(const item of particles){if(item.m.visible)continue;if(k++>=4)break;
+ if(a==="harvest"){item.from.set(plot.x+crop.x,.55,plot.z+crop.z);basket.getWorldPosition(item.to);item.to.y+=.32}
+ else{item.from.copy(handPos);item.to.set(plot.x+crop.x+(rand()-.5)*.22,.28,plot.z+crop.z+(rand()-.5)*.25)}
+ item.age=0;item.life=.40+rand()*.25;item.m.material=mat(a==="water"?0x72b9e3:a==="harvest"?0xe8c268:0xc49657);item.m.scale.setScalar(a==="water"?.8:1);item.m.visible=true
+}}
 function particleFrame(dt){for(const item of particles){if(!item.m.visible)continue;item.age+=dt;const t=Math.min(1,item.age/item.life);item.m.position.lerpVectors(item.from,item.to,t);item.m.position.y+=Math.sin(t*Math.PI)*.48;if(t===1)item.m.visible=false}}
 
 const ring=mesh(scene,new T.TorusGeometry(.55,.07,6,24),0xffe2a0,0,.35,0);ring.rotation.x=-Math.PI/2;ring.visible=false;
@@ -208,7 +230,14 @@ function interact(){
   h.open=!h.open;notify(h.open?"Door opened · walk inside or outside":"Door closed");ui();return;
  }
  if(["plant","water","harvest"].includes(a)){
-  try{work=beginWork(state,a,target.i,Date.now());burst=-1;vx=0;vz=0;notify({plant:"Sowing wheat…",water:"Watering crops…",harvest:"Harvesting wheat…"}[a]);ui()}catch(e){notify(e.message)}
+  try{
+   const pending=beginWork(state,a,target.i,Date.now()),plot=plots[target.i];
+   const route=makeWorkRoute(plot,player.position.x,player.position.z);
+   const solid=obstacles.slice();for(let i=0;i<fences.length;i++)if(state.fences[i])solid.push(fenceBounds(i));
+   for(const h of houses)solid.push(...doorColliders(h));
+   if(!routeClear(route,solid)){notify("Use the farm entrance and step closer to the field");return}
+   work={...pending,route,approachElapsed:0,duration:route.duration};burst=0;vx=0;vz=0;resetStick();notify({plant:"Sowing row by row…",water:"Watering row by row…",harvest:"Harvesting row by row…"}[a]);ui()
+  }catch(e){notify(e.message)}
  }else change(a,target.i)
 }
 $("action").onclick=interact;$("buy").onclick=()=>{if(target?.type==="market")change("buy")};
@@ -216,14 +245,14 @@ function setText(id,value){const el=$(id),s=String(value);if(el.textContent!==s)
 function ui(){
  const a=available(),p=target?.type==="plot"?state.plots[target.i]:null;
  setText("coins",state.coins);setText("seeds",state.seeds);setText("harvest",state.wheat);
- setText("target",work?"Working · "+Math.ceil((1-work.elapsed/work.duration)*100)+"%":target?.type==="fence"?(state.fences[target.i]?"Wood fence":"Empty fence slot"):target?.type==="expand"?"New field · "+FIELD_COST+" Coin":buildMode==="field"?(state.plots.length>=MAX_FIELDS?"All fields unlocked":"Find the outlined field"):buildMode==="fence"?"Walk near a fence":target?.type==="door"?target.house.name:target?.type==="market"?"Valley market":target?"Field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""):currentRoom?"Inside · "+currentRoom.name:"Explore the valley");
+ setText("target",work?(work.approachElapsed<work.route.approachDuration?"Walking to row":"Working · "+Math.floor(work.elapsed/work.duration*100)+"%"):target?.type==="fence"?(state.fences[target.i]?"Wood fence":"Empty fence slot"):target?.type==="expand"?"New field · "+FIELD_COST+" Coin":buildMode==="field"?(state.plots.length>=MAX_FIELDS?"All fields unlocked":"Find the outlined field"):buildMode==="fence"?"Walk near a fence":target?.type==="door"?target.house.name:target?.type==="market"?"Valley market":target?"Field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""):currentRoom?"Inside · "+currentRoom.name:"Explore the valley");
  setText("action",work?{plant:"Sowing…",water:"Watering…",harvest:"Harvesting…"}[work.action]:{plant:"Plant",water:"Water",harvest:"Harvest",sell:"Sell",openDoor:"Open door",closeDoor:"Close door",removeFence:"Remove",restoreFence:"Rebuild",expand:"Add field"}[a]||"Interact");
  $("action").disabled=!!work||!a||(a==="expand"&&state.coins<FIELD_COST)||(a==="plant"&&!state.seeds)||(a==="sell"&&!state.wheat)||(a==="closeDoor"&&!doorCanClose(target.house,player.position.x,player.position.z));
  $("action").classList.toggle("door-action",target?.type==="door");
  setText("location",currentRoom?currentRoom.name:"The Valley");
  $("build-toggle").disabled=!!work;setText("land-count",state.plots.length+"/"+MAX_FIELDS+" fields");$("buy").hidden=target?.type!=="market"||!!work;$("buy").disabled=state.coins<4;
  $("actions").classList.toggle("near",!!target);
- setText("quest",state.wheat?"Sell your wheat at the market":state.plots.some(Boolean)?"Tend your growing crops":"Plant your first wheat");
+ setText("quest",state.wheat?"Carry wheat to the market":state.plots.some(Boolean)?"Tend your growing crops":state.seeds?"Plant your first wheat":"Buy seeds at the market");
  if(performance.now()>noticeUntil)$("notice").classList.remove("visible");
 }
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.8?65:54;camera.updateProjectionMatrix()}
@@ -243,31 +272,43 @@ function frame(){
   colliders.push(...doorColliders(h));
  }
  const oldX=player.position.x,oldZ=player.position.z;
+ let routeTime=0,approachTime=0;
+ if(work){
+  const remaining=Math.max(0,work.route.approachDuration-work.approachElapsed);
+  approachTime=Math.min(dt,remaining);routeTime=Math.min(dt-approachTime,work.duration-work.elapsed);
+  const point=routePoint(work.route,work.approachElapsed+approachTime,work.elapsed+routeTime);
+  vx=dt>0?(point.x-oldX)/dt:0;vz=dt>0?(point.z-oldZ)/dt:0;
+ }
  let next=moveWithCollision(oldX,oldZ,vx*dt,vz*dt,colliders,PLAYER_RADIUS);
  // Independent room boundary guard: only the actual open doorway permits crossing.
  if(houses.some(h=>!canCrossRoom(h,oldX,oldZ,next.x,next.z)))next={x:oldX,z:oldZ,hitX:true,hitZ:true};
+ if(work&&(next.hitX||next.hitZ)){work=null;can.visible=sickle.visible=false;notify("Work interrupted by an obstacle");updateCrops(Date.now());ui()}
  player.position.x=next.x;player.position.z=next.z;
  const speed=dt>0?Math.hypot(next.x-oldX,next.z-oldZ)/dt:0;
  if(next.hitX)vx=0;if(next.hitZ)vz=0;
  const previousRoom=currentRoom;currentRoom=houses.find(h=>insideRoom(h,next.x,next.z))||null;
  if(previousRoom!==currentRoom){if(currentRoom&&buildMode){buildMode=null;refreshBuild();$("build-panel").hidden=true;$("build-toggle").setAttribute("aria-pressed","false")}notify(currentRoom?"Inside "+currentRoom.name:"Back outside");ui()}
 
- // Animate the actual actor before committing the local game action.
+ // Work route: approach a row, then walk the two aisles in a serpentine path.
  if(work){
-  const plot=plots[work.index],action=work.action,t=work.elapsed/work.duration;
-  const facing=Math.atan2(plot.x-player.position.x,plot.z-player.position.z);
-  if(Math.hypot(plot.x-player.position.x,plot.z-player.position.z)>.1)body.rotation.y+=angleDelta(body.rotation.y,facing)*(1-Math.exp(-dt*16));
-  const swing=Math.sin(t*Math.PI*4),bend=Math.sin(t*Math.PI);
-  body.rotation.x=approach(body.rotation.x,action==="harvest"?.48*bend:action==="water"?.20*bend:.11*bend,14,dt);
-  arms[1].rotation.x=approach(arms[1].rotation.x,action==="plant"?-.65-.68*swing:action==="water"?-.95-.17*swing:-.75-.55*swing,18,dt);
-  arms[1].rotation.z=approach(arms[1].rotation.z,action==="plant"?-.45-.42*swing:-.20,18,dt);
-  arms[0].rotation.x=approach(arms[0].rotation.x,action==="harvest"?-.6*bend:.20*bend,14,dt);
-  for(const leg of legs)leg.rotation.x=approach(leg.rotation.x,0,18,dt);
-  body.position.y=approach(body.position.y,action==="harvest"?-.10*bend:0,14,dt);
-  can.visible=action==="water";sickle.visible=action==="harvest";
-  const phase=Math.floor(t*4);if(t>.17&&t<.90&&phase!==burst){burst=phase;emitWork(action,work.index)}
-  const result=advanceWork(state,work,dt,Date.now());work=result.work;
-  if(result.done){if(result.error)notify(result.error);else{state=result.state;try{localStorage.setItem("growhaven-3d-v1",JSON.stringify(state))}catch{}notify({plant:"Wheat planted",water:"Watered · growth accelerated",harvest:"+2 wheat harvested"}[action])}can.visible=sickle.visible=false;updateCrops(Date.now());ui()}
+  work.approachElapsed+=approachTime;
+  const action=work.action,t=work.elapsed/work.duration,working=work.approachElapsed>=work.route.approachDuration-.00001;
+  if(speed>.015)body.rotation.y+=angleDelta(body.rotation.y,Math.atan2(next.x-oldX,next.z-oldZ))*(1-Math.exp(-dt*16));
+  elapsed+=dt*speed*3.2;const stride=Math.min(1,speed/2.4)*.58;
+  for(let i=0;i<2;i++)legs[i].rotation.x=approach(legs[i].rotation.x,Math.sin(elapsed+i*Math.PI)*stride,18,dt);
+  const swing=Math.sin(work.elapsed*Math.PI*3.3),bend=.5+.5*Math.sin(work.elapsed*Math.PI*2);
+  body.rotation.x=approach(body.rotation.x,working?(action==="harvest"?.35*bend:action==="water"?.16:.09):0,14,dt);
+  arms[1].rotation.x=approach(arms[1].rotation.x,working?(action==="plant"?-.65-.60*swing:action==="water"?-.9-.22*swing:-.7-.58*swing):-Math.sin(elapsed)*stride,18,dt);
+  arms[1].rotation.z=approach(arms[1].rotation.z,working?(action==="plant"?-.48-.40*swing:-.20-.16*swing):0,18,dt);
+  arms[0].rotation.x=approach(arms[0].rotation.x,working?(action==="harvest"?-.45*bend:.16):-Math.sin(elapsed+Math.PI)*stride,14,dt);
+  body.position.y=approach(body.position.y,Math.abs(Math.sin(elapsed))*stride*.06-(working&&action==="harvest"?.075*bend:0),12,dt);
+  can.visible=working&&action==="water";sickle.visible=working&&action==="harvest";
+  if(working&&routeTime>0){
+   const count=workedCount({...work,elapsed:work.elapsed+routeTime});
+   if(count>burst){burst=count;emitWork(action,work.index,count)}
+   const result=advanceWork(state,work,routeTime,Date.now());work=result.work;
+   if(result.done){if(result.error)notify(result.error);else{state=result.state;try{localStorage.setItem("growhaven-3d-v1",JSON.stringify(state))}catch{}notify({plant:"Wheat planted",water:"Watered · growth accelerated",harvest:"+2 wheat in your basket"}[action])}can.visible=sickle.visible=false;updateCrops(Date.now());ui()}
+  }
  }else{
   if(speed>.08)body.rotation.y+=angleDelta(body.rotation.y,Math.atan2(next.x-oldX,next.z-oldZ))*(1-Math.exp(-dt*14));
   elapsed+=dt*speed*2.8;const stride=Math.min(1,speed/4.8)*.65;
@@ -276,7 +317,7 @@ function frame(){
  }
  const onBed=plots.slice(0,state.plots.length).some(p=>Math.abs(next.x-p.x)<1.8&&Math.abs(next.z-p.z)<1.65);
  player.position.y=approach(player.position.y,currentRoom?.10:onBed?.18:0,12,dt);
- particleFrame(dt);
+ updateBasket();particleFrame(dt);
  const portrait=camera.aspect<.8,dist=(currentRoom?6.0:portrait?9.8:8.8)*camZoom,height=(currentRoom?6.8:portrait?7.6:6.2)*camZoom;
  desired.set(player.position.x+Math.sin(angle)*dist,height,player.position.z+Math.cos(angle)*dist);
  for(const h of houses){

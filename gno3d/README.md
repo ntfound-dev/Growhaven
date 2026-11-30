@@ -16,3 +16,6 @@ Road and fence geometry shares a tested layout. Farm and cottage access paths re
 
 ## Farming & building update
 Plant, Water and Harvest now lock movement during a short character work animation, with seed/water/harvest particles and tool props. The local ledger changes only when work completes. Crop beds use textured soil, raised furrows, wet soil and staged instanced plants. Build > Fence: walk near an existing segment to Remove, or an empty slot to Rebuild (free; cannot rebuild on the player). Build > Land: approach the outlined next field and Add field for 60 Coin. Six initial plots can expand to twelve; old saves migrate automatically. Fence editing is restricted to preplanned segments to preserve road access; it is not free-form placement. These features are local-only; the Gno realm is unchanged.
+
+## Row-by-row field work
+The farm entrance now meets the aisle between beds. Plant, Water and Harvest first walk to the nearest starting lane and then travel both crop aisles with work animation. An obstructed route is rejected rather than teleporting. The back basket displays wheat from the local inventory, including visual filling during harvest, and empties after sale. Existing field IDs and inventory are retained; front fence slots have been redistributed to fit the new entrance.

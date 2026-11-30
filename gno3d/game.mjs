@@ -8,12 +8,12 @@ import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canF
 import {makeWorkRoute,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs";
 const $=id=>document.getElementById(id);
 let state;try{state=load(localStorage)}catch{state=fresh()}
-const scene=new T.Scene();scene.background=new T.Color(0xc2dfdd);scene.fog=new T.Fog(0xc2dfdd,32,85);
+const scene=new T.Scene();scene.background=new T.Color(0xb8dcdb);scene.fog=new T.Fog(0xb8dcdb,28,76);
 let renderer;try{renderer=new T.WebGLRenderer({antialias:true});}catch(e){$("failure").hidden=false;throw e;}
-renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer: coarse)").matches?1.35:1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$("world").append(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer: coarse)").matches?1.35:1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;$("world").append(renderer.domElement);
 const camera=new T.PerspectiveCamera(54,1,.1,120);
-scene.add(new T.HemisphereLight(0xfff6d8,0x627c50,2.5));
-const sun=new T.DirectionalLight(0xffe4b7,2.4);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);
+scene.add(new T.HemisphereLight(0xfff4dd,0x647e52,1.85));
+const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);
 const mats=new Map();
 function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.88}));return mats.get(c)}
 function mesh(parent,g,c,x,y,z){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -21,19 +21,35 @@ function box(p,x,y,z,w,h,d,c){return mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z)}
 function cone(p,x,y,z,r,h,c,n=7){return mesh(p,new T.ConeGeometry(r,h,n),c,x,y,z)}
 function ball(p,x,y,z,r,c){return mesh(p,new T.IcosahedronGeometry(r,1),c,x,y,z)}
 function group(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g}
-box(scene,0,-.25,0,62,.5,62,0x87af65);
-for(const road of ROADS)box(scene,road.x,.015,road.z,road.w,.035,road.d,0xd0b68b);
+// Painted terrain: low-frequency meadow color and fine ground cover in a single texture.
+function surfaceTexture(kind){
+ const c=document.createElement("canvas");c.width=c.height=512;const ctx=c.getContext("2d");
+ let seed=kind==="grass"?621:914;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ ctx.fillStyle=kind==="grass"?"#85b454":"#cbb28a";ctx.fillRect(0,0,512,512);
+ for(let i=0;i<210;i++){const x=r()*512,y=r()*512,s=7+r()*47;const grad=ctx.createRadialGradient(x,y,0,x,y,s);grad.addColorStop(0,kind==="grass"?(i%2?"#557d3838":"#c4d77350"):(i%2?"#896a3f20":"#e8d2a74a"));grad.addColorStop(1,"#00000000");ctx.fillStyle=grad;ctx.fillRect(x-s,y-s,s*2,s*2)}
+ for(let i=0;i<14000;i++){ctx.fillStyle=kind==="grass"?(i%3===0?"#476c3438":i%3===1?"#c9d87955":"#6b913a55"):(i%2?"#8d6e4930":"#e9d5b442");const x=r()*512,y=r()*512,w=.6+r()*2.4;ctx.fillRect(x,y,w,kind==="grass"?1+r()*3:w*.65)}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t
+}
+const groundTex=surfaceTexture("grass");groundTex.repeat.set(6,6);
+const terrain=new T.Mesh(new T.PlaneGeometry(62,62),new T.MeshStandardMaterial({map:groundTex,roughness:1}));terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;scene.add(terrain);
+const dirt=surfaceTexture("dirt");
+for(const road of ROADS){const t=dirt.clone();t.repeat.set(road.w/6,road.d/6);t.needsUpdate=true;const m=new T.Mesh(new T.PlaneGeometry(road.w,road.d),new T.MeshStandardMaterial({map:t,roughness:1}));m.rotation.x=-Math.PI/2;m.position.set(road.x,.028,road.z);m.receiveShadow=true;scene.add(m)}
+
 const pond=mesh(scene,new T.CylinderGeometry(4.2,4.2,.09,20),0x61aab7,-14,.025,10);pond.scale.z=.65;
 let rng=121;function rand(){rng=(rng*1664525+1013904223)>>>0;return rng/4294967296}
 const forest=[];
 function tree(x,z,variant=0){
  const g=group(x,z),trunk=new T.Group(),crown=new T.Group();g.add(trunk,crown);
  const height=2.1+(variant%3)*.25;
- mesh(trunk,new T.CylinderGeometry(.17,.32,height,7),0x846043,0,height/2,0);
+ const broad=variant%4!==0;const spread=broad?1.12: .77;
+ mesh(trunk,new T.CylinderGeometry(.17,.32,height,9),0x765033,0,height/2,0);
+ for(let k=0;k<3;k++){const a=k*2.094+variant;const root=mesh(trunk,new T.CylinderGeometry(.065,.15,.58,6),0x84603c,Math.cos(a)*.22,.19,Math.sin(a)*.22);root.rotation.z=Math.cos(a)*.88;root.rotation.x=-Math.sin(a)*.88}
  for(const s of [-1,1]){const branch=mesh(trunk,new T.CylinderGeometry(.09,.16,.94,6),0x846043,s*.31,height*.75,0);branch.rotation.z=-s*.63}
  crown.position.y=height*.72;
  const colors=variant%2?[0x4b8141,0x699d47,0x80a94e]:[0x3e7844,0x5d974d,0x77a957];
- for(const [xx,yy,zz,r,k] of [[0,1.02,0,1.12,0],[-.68,.55,.18,.82,1],[.66,.67,-.16,.91,1],[.05,1.55,.05,.76,2],[.1,.45,.65,.65,2]]){const leaf=ball(crown,xx,yy,zz,r,colors[k]);leaf.scale.set(1,.84+variant%3*.08,.91)}
+ for(const [xx,yy,zz,r,k] of [[0,1.02,0,1.12,0],[-.77,.62,.18,.87,1],[.75,.72,-.16,.94,1],[.05,1.65,.05,.79,2],[.1,.52,.76,.69,2],[-.27,.76,-.69,.76,0],[.53,1.17,.43,.68,2]]){
+  const leaf=mesh(crown,new T.IcosahedronGeometry(r,2),colors[k],xx*spread,yy*(broad?1:1.22),zz*spread);leaf.rotation.set(variant*.13+k*.17,variant*.51+k,0);leaf.scale.set(spread,.79+variant%3*.08,.95)
+ }
  const stump=mesh(g,new T.CylinderGeometry(.23,.31,.32,8),0x79553a,0,.16,0);stump.visible=false;
  const o={g,trunk,crown,stump,phase:x*.7+z};forest.push(o);return o
 }
@@ -42,39 +58,88 @@ for(let i=0;i<38;i++){const x=-20+rand()*40,z=-20+rand()*40;if(Math.abs(x)<10&&M
 const houses=[],obstacles=[];
 const woodTrees=TREES.map((v,i)=>({...v,...tree(v.x,v.z,i+1)}));
 // Instanced short grass: one mesh and one draw call instead of thousands of objects.
-function bladeGeometry(){const v=[],indices=[];for(let i=0;i<7;i++){const a=i*2.39996,r=.09+(i%3)*.065,x=Math.cos(a)*r,z=Math.sin(a)*r,h=.32+(i%4)*.09,w=.042;const k=v.length/3;v.push(x-w,0,z,x+w,0,z,x+Math.cos(a)*.12,h*.60,z+Math.sin(a)*.12,x+Math.cos(a)*.22,h,z+Math.sin(a)*.22);indices.push(k,k+1,k+2,k,k+2,k+3)}const b=new T.BufferGeometry();b.setAttribute("position",new T.Float32BufferAttribute(v,3));b.setIndex(indices);b.computeVertexNormals();return b}
-const blades=bladeGeometry(),grassMat=new T.MeshStandardMaterial({color:0xffffff,roughness:1,side:T.DoubleSide});
+function bladeGeometry(){
+ const v=[],indices=[],colors=[];
+ for(let i=0;i<9;i++){const a=i*2.39996,r=.04+(i%3)*.08,x=Math.cos(a)*r,z=Math.sin(a)*r,h=.48+(i%4)*.14,w=.065+(i%3)*.012;
+  const px=-Math.sin(a),pz=Math.cos(a),dx=Math.cos(a),dz=Math.sin(a),k=v.length/3;
+  v.push(x-px*w,0,z-pz*w,x+px*w,0,z+pz*w,x+dx*.14-px*w*.58,h*.57,z+dz*.14-pz*w*.58,x+dx*.14+px*w*.58,h*.57,z+dz*.14+pz*w*.58,x+dx*.30,h,z+dz*.30);
+  indices.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4);
+  colors.push(.62,.72,.46,.62,.72,.46,.85,.93,.68,.85,.93,.68,1,1,.82);
+ }
+ const b=new T.BufferGeometry();b.setAttribute("position",new T.Float32BufferAttribute(v,3));b.setAttribute("color",new T.Float32BufferAttribute(colors,3));b.setIndex(indices);b.computeVertexNormals();return b
+}
+const blades=bladeGeometry(),grassMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
 const grassDummy=new T.Object3D(),grassTint=new T.Color();
-const meadow=new T.InstancedMesh(blades,grassMat,680);let grassN=0;
-for(let i=0;i<2600&&grassN<680;i++){const x=(rand()-.5)*43,z=(rand()-.5)*43;if(!landscapeClear(x,z,.42)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<1))continue;
- const size=.40+rand()*.48;grassDummy.position.set(x,.015,z);grassDummy.rotation.set(0,rand()*Math.PI*2,0);grassDummy.scale.set(size,.35+rand()*.24,size);grassDummy.updateMatrix();meadow.setMatrixAt(grassN,grassDummy.matrix);grassTint.setHSL(.24+rand()*.065,.44+rand()*.14,.36+rand()*.13);meadow.setColorAt(grassN++,grassTint)}
+function instanceAt(m,i,x,y,z,sx,sy,sz,angle,color){grassDummy.position.set(x,y,z);grassDummy.rotation.set(0,angle,0);grassDummy.scale.set(sx,sy,sz);grassDummy.updateMatrix();m.setMatrixAt(i,grassDummy.matrix);m.setColorAt(i,color)}
+const meadow=new T.InstancedMesh(blades,grassMat,3600);let grassN=0;
+// Jittered grid fills the meadow evenly, with organic clusters. Never covers paths,
+// building footprints, reserved fields, or the mowing patches.
+for(let iz=0;iz<66;iz++)for(let ix=0;ix<66;ix++){
+ if(grassN>=3600)continue;const x=-21.5+(ix+rand())*.65,z=-21.5+(iz+rand())*.65;
+ if(!landscapeClear(x,z,.38)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<.52)||GRASS_PATCHES.some(t=>Math.hypot(x-t.x,z-t.z)<1.05))continue;
+ const cluster=.5+.5*Math.sin(x*.89+Math.cos(z*.71)*2),size=.45+rand()*.38;
+ grassTint.setHSL(.205+rand()*.055,.51+rand()*.17,.40+rand()*.13);
+ instanceAt(meadow,grassN++,x,.017,z,size,.17+rand()*.20+cluster*.12,size,rand()*6.283,grassTint);
+}
 meadow.count=grassN;meadow.receiveShadow=true;scene.add(meadow);
-const tallGrass=GRASS_PATCHES.map((p,i)=>{const node=group(p.x,p.z),m=new T.InstancedMesh(blades,grassMat,21);for(let j=0;j<21;j++){const angle=j*2.39996,r=.15+Math.sqrt(j/21)*.67;grassDummy.position.set(Math.cos(angle)*r,.02,Math.sin(angle)*r);grassDummy.rotation.set(0,angle,0);grassDummy.scale.set(.8,.85+(j%4)*.15,.8);grassDummy.updateMatrix();m.setMatrixAt(j,grassDummy.matrix);grassTint.setHSL(.22+(j%4)*.018,.56,.40+(j%3)*.045);m.setColorAt(j,grassTint)}m.receiveShadow=true;node.add(m);return {...p,node,i}});
+// Small wildflowers in two instanced meshes, decorative only.
+const bloomGeo=new T.IcosahedronGeometry(.065,0),bloomMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
+const flowers=new T.InstancedMesh(bloomGeo,bloomMat,550),flowerStems=new T.InstancedMesh(new T.CylinderGeometry(.012,.018,.20,4),mat(0x5c873f),110);
+let fn=0;
+for(let i=0;i<350&&fn<110;i++){const x=(rand()-.5)*41,z=(rand()-.5)*41;if(!landscapeClear(x,z,.5)||GRASS_PATCHES.some(p=>Math.hypot(x-p.x,z-p.z)<1.1)||TREES.some(p=>Math.hypot(x-p.x,z-p.z)<.65))continue;
+ const y=.19+rand()*.12;instanceAt(flowerStems,fn,x,y/2,z,1,y/.20,1,0,grassTint.set(0x739d48));for(let j=0;j<5;j++){const ang=j*1.256;instanceAt(flowers,fn*5+j,x+Math.cos(ang)*.05,y,z+Math.sin(ang)*.05,1,.58,1,ang,grassTint.set(i%2?0xf3e8b0:0xf3c956))}fn++}
+flowers.count=fn*5;flowerStems.count=fn;scene.add(flowers,flowerStems);
+const tallGrass=GRASS_PATCHES.map((p,i)=>{const node=group(p.x,p.z),m=new T.InstancedMesh(blades,grassMat,52);for(let j=0;j<52;j++){const angle=j*2.39996,r=.09+Math.sqrt(j/52)*.86;const size=.68+rand()*.34;grassTint.setHSL(.205+(j%5)*.017,.58,.43+(j%4)*.055);instanceAt(m,j,Math.cos(angle)*r,.02,Math.sin(angle)*r,size,.88+rand()*.54,size,angle,grassTint)}m.receiveShadow=true;m.castShadow=true;node.add(m);return {...p,node,i}});
 const barn=group(BARN.x,BARN.z);
-box(barn,0,.025,0,8.8,.05,8.8,0xb4a075);
+const penTexture=dirt.clone();penTexture.repeat.set(2,2);penTexture.needsUpdate=true;
+const penFloor=new T.Mesh(new T.PlaneGeometry(8.8,8.8),new T.MeshStandardMaterial({map:penTexture,roughness:1,color:0xe8ddba}));penFloor.rotation.x=-Math.PI/2;penFloor.position.y=.037;penFloor.receiveShadow=true;barn.add(penFloor);
+const straw=new T.InstancedMesh(new T.BoxGeometry(.12,.014,.025),mat(0xd9b76c),150);
+for(let i=0;i<150;i++){instanceAt(straw,i,(rand()-.5)*8.2,.049,(rand()-.5)*8.2,1+rand(),1,1,rand()*6.28,grassTint.set(0xffffff))}barn.add(straw);
 function penRail(x,z,w,d){const vertical=d>w,L=Math.max(w,d),n=Math.ceil(L/2.0);for(let j=0;j<=n;j++){const k=-L/2+j*L/n;box(barn,x+(vertical?0:k),.59,z+(vertical?k:0),.19,1.18,.19,0x8f683f)}for(const y of [.40,.83])box(barn,x,y,z,w,.14,d,0xc9a36b)}
 penRail(-4.5,0,.16,9);penRail(4.5,0,.16,9);penRail(0,4.5,9,.16);penRail(-3.05,-4.5,2.9,.16);penRail(3.05,-4.5,2.9,.16);
 const gate=new T.Group();barn.add(gate);gate.position.set(-1.3,0,-4.5);
 for(const y of [.29,.62,.95])box(gate,1.3,y,0,2.6,.13,.15,0xa77d48);
 for(const x of [.07,2.53])box(gate,x,.57,0,.14,1.08,.15,0x795638);
-const brace=box(gate,1.3,.59,0,2.45,.12,.17,0x84603c);brace.rotation.z=.31;
+const brace=box(gate,1.3,.59,0,2.45,.12,.17,0x84603c);brace.rotation.z=.31;const crossBrace=box(gate,1.3,.59,0,2.45,.12,.17,0x84603c);crossBrace.rotation.z=-.31;for(const y of [.28,.87])box(gate,.10,y,-.095,.25,.11,.04,0x53564c);box(gate,2.43,.68,-.10,.20,.12,.06,0x53564c);
 let gateOpen=false,gateProgress=0;
 const shed=new T.Group();barn.add(shed);shed.position.set(0,0,2.1);
 for(const x of [-3.25,3.25])for(const z of [-1.8,1.8])box(shed,x,1.32,z,.22,2.64,.22,0x805c39);
 for(let j=0;j<7;j++){box(shed,0,.20+j*.32,1.86,6.5,.29,.14,0xb38555);for(const x of [-3.3,3.3])box(shed,x,.20+j*.32,.45,.14,.29,2.8,0xb38555)}
-for(const s of [-1,1]){const roof=box(shed,s*1.72,3.02,0,3.85,.19,4.65,0xa96245);roof.rotation.z=-s*.32}
+// Roof planes with individual overlapping clay shingles, batched by material.
+const tileGeo=new T.BoxGeometry(.73,.105,.64),tiles=new T.InstancedMesh(tileGeo,new T.MeshStandardMaterial({color:0xffffff,roughness:.93}),70);
+let tileIndex=0;
+for(const s of [-1,1]){
+ const roof=box(shed,s*1.72,3.02,0,3.85,.19,4.65,0x96543a);roof.rotation.z=-s*.32;
+ for(let row=0;row<5;row++)for(let col=0;col<7;col++){
+ const u=-1.46+row*.73;grassDummy.position.set(s*1.72+u*Math.cos(.32),3.02-s*u*Math.sin(.32)+.15,-2.02+col*.67+(row%2)*.045);grassDummy.rotation.set(0,0,-s*.32);grassDummy.scale.set(1,1,1.07);grassDummy.updateMatrix();tiles.setMatrixAt(tileIndex,grassDummy.matrix);grassTint.setHSL(.055+(col%3)*.008,.44+(row%3)*.05,.41+rand()*.075);tiles.setColorAt(tileIndex++,grassTint)
+ }
+}
+tiles.castShadow=true;tiles.receiveShadow=true;shed.add(tiles);
+for(const x of [-3.25,3.25]){const beam=box(shed,x*.86,2.02,-1.78,.14,.92,.20,0x745038);beam.rotation.z=x>0?-.68:.68}
+for(const z of [-2.34,2.34]){for(const sign of [-1,1]){const edge=box(shed,sign*1.73,3.02,z,3.92,.19,.14,0x74482e);edge.rotation.z=-sign*.32}}
+const gableShape=new T.Shape();gableShape.moveTo(-3.25,0);gableShape.lineTo(3.25,0);gableShape.lineTo(0,1.06);gableShape.closePath();
+mesh(shed,new T.ExtrudeGeometry(gableShape,{depth:.12,bevelEnabled:false}),0x956840,0,2.58,-1.89);
+const plaque=box(shed,0,2.75,-2.04,1.1,.70,.10,0xb88b56);
+const signC=document.createElement("canvas");signC.width=160;signC.height=96;const sc=signC.getContext("2d");sc.fillStyle="#b88b56";sc.fillRect(0,0,160,96);sc.fillStyle="#f5e4b6";sc.font="bold 22px sans-serif";sc.textAlign="center";sc.fillText("CATTLE",80,40);sc.font="15px sans-serif";sc.fillText("SHED",80,65);const signTex=new T.CanvasTexture(signC);signTex.colorSpace=T.SRGBColorSpace;
+const signPlane=new T.Mesh(new T.PlaneGeometry(1.05,.66),new T.MeshBasicMaterial({map:signTex}));signPlane.rotation.y=Math.PI;signPlane.position.set(0,2.75,-2.105);shed.add(signPlane);
+const lantern=group(BARN.x,BARN.z+.35);box(lantern,0,2.10,0,.23,.32,.23,0x765335);const glow=new T.Mesh(new T.BoxGeometry(.15,.20,.15),new T.MeshStandardMaterial({color:0xffcf72,emissive:0xffaa44,emissiveIntensity:.65}));glow.position.y=2.1;lantern.add(glow);
+
 box(shed,0,3.64,0,.18,.19,4.7,0x774c36);
 box(shed,0,2.34,-1.86,6.6,.23,.22,0x805c39);
-for(const x of [-2.55,2.55]){box(shed,x,.4,1.12,1.05,.8,1.15,0xd7ad51);for(const z of [.67,1.56])box(shed,x,.42,z,1.08,.06,.06,0x987342)}
+for(const x of [-2.55,2.55]){
+ for(let row=0;row<(x<0?2:1);row++){box(shed,x,.32+row*.59,1.12,1.05,.56,1.15,0xd7ad51);for(const z of [.67,1.56]){box(shed,x,.32+row*.59,z,1.08,.57,.035,0xb48a3c)}for(let k=0;k<4;k++)box(shed,x-.36+k*.24,.61+row*.59,1.12,.025,.015,1.12,0xe9c56d)}
+}
+const bucket=mesh(shed,new T.CylinderGeometry(.24,.18,.34,12),0x82918d,2.65,.17,-1.42);const bucketRim=mesh(shed,new T.TorusGeometry(.24,.028,5,16),0xadb6aa,2.65,.34,-1.42);bucketRim.rotation.x=Math.PI/2;
+
 const trough=group(TROUGH.x,TROUGH.z);box(trough,0,.32,0,1,.36,1.8,0x8b6946);box(trough,0,.52,0,.89,.09,1.65,0x638943);for(const x of [-.49,.49])box(trough,x,.49,0,.12,.24,1.83,0xa88457);
 obstacles.push(...barnColliders());
 const cows=[];
 function cow(i){const node=group(BARN.x+(i?1.75:-1.7),BARN.z+(i?.7:-1.2)),body=new T.Group();node.add(body);
  const white=0xf4ecd6,dark=0x59473a;
- const torso=ball(body,0,.91,0,.72,white);torso.scale.set(.75,.78,1.38);
+ const torso=mesh(body,new T.IcosahedronGeometry(.72,2),white,0,.91,0);torso.scale.set(.83,.82,1.38);const neck=mesh(body,new T.IcosahedronGeometry(.39,2),white,0,1.08,.71);neck.scale.set(.88,1.05,1.12);
  for(const [x,y,z,sx,sy,sz] of [[.43,1.03,-.23,.16,.37,.49],[-.43,1.02,.29,.15,.35,.40],[.14,1.43,.22,.32,.12,.44]]){const m=ball(body,x,y,z,1,dark);m.scale.set(sx,sy,sz)}
  const head=new T.Group();body.add(head);head.position.set(0,1.14,.87);const skull=ball(head,0,0,0,.44,white);skull.scale.set(.92,.90,.85);
- const nose=ball(head,0,-.14,.27,.29,0xe4a69a);nose.scale.set(1.15,.66,.76);
+ const nose=mesh(head,new T.IcosahedronGeometry(.29,2),0xe6aa9d,0,-.14,.27);nose.scale.set(1.20,.70,.78);const forelock=ball(head,-.10,.22,.18,.19,dark);forelock.scale.set(1,.57,.60);const collar=mesh(body,new T.TorusGeometry(.32,.048,6,16),0x8b4b37,0,1.08,.72);collar.rotation.x=.08;const bell=mesh(body,new T.CylinderGeometry(.085,.13,.15,8),0xe3b955,0,.77,.88);
  for(const s of [-1,1]){ball(head,s*.16,-.12,.48,.034,0x76544c);ball(head,s*.27,.05,.20,.055,0x302d28);const ear=ball(head,s*.40,.08,-.03,.16,dark);ear.scale.set(1.3,.48,.58);const horn=cone(head,s*.22,.38,-.07,.085,.24,0xe3c9a1,6);horn.rotation.z=-s*.22}
  const legs=[];for(const x of [-.33,.33])for(const z of [-.55,.55]){const l=new T.Group();body.add(l);l.position.set(x,.66,z);box(l,0,-.23,0,.21,.47,.22,white);box(l,0,-.51,.03,.25,.16,.27,dark);legs.push(l)}
  const tail=new T.Group();body.add(tail);tail.position.set(0,1.03,-.88);box(tail,0,-.27,-.09,.075,.58,.08,dark);ball(tail,0,-.55,-.09,.095,dark);
@@ -84,7 +149,7 @@ cow(0);cow(1);
 function updateNature(time,now,dt){
  for(const t of forest){t.crown.rotation.z=Math.sin(time*.9+t.phase)*.025;t.crown.rotation.x=Math.cos(time*.72+t.phase)*.018}
  for(let i=0;i<woodTrees.length;i++){const t=woodTrees[i],k=treeGrowth(state.nature.treeCut[i],now);t.trunk.visible=t.crown.visible=k>.12;t.stump.visible=k<.25;t.trunk.scale.setScalar(.22+.78*k);t.crown.scale.setScalar(.24+.76*k);t.crown.position.y=(2.1+((i+1)%3)*.25)*.72*(.22+.78*k)}
- for(const t of tallGrass){const k=grassGrowth(state.nature.grassCut[t.i],now);t.node.scale.y=.12+.88*k;t.node.rotation.z=Math.sin(time*1.7+t.i)*.035*k;t.node.rotation.x=Math.cos(time*1.35+t.i)*.024*k}
+ for(const t of tallGrass){const k=grassGrowth(state.nature.grassCut[t.i],now);t.node.scale.y=.08+.92*k;t.node.rotation.z=Math.sin(time*1.7+t.i)*.035*k;t.node.rotation.x=Math.cos(time*1.35+t.i)*.024*k}
  gateProgress=approach(gateProgress,gateOpen?1:0,9,dt);gate.rotation.y=gateProgress*Math.PI/2;
  for(const c of cows){const t=time*.19+c.phase;const hungry=!(state.nature.fedAt[c.i]&&now-state.nature.fedAt[c.i]<FEED_MS);const eating=!hungry&&Math.sin(t*2)>.1;
   const x=eating?16.6:BARN.x+Math.sin(t)*2.0,z=eating?TROUGH.z+(c.i?.5:-.5):BARN.z-1.2+Math.cos(t)*1.6;

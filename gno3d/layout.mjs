@@ -7,7 +7,8 @@ export const ROADS=[
  {x:2.35,z:-5.8,w:.88,d:11.0},
  {x:-12,z:-1.75,w:2.4,d:3.1},
  {x:-19,z:-4.75,w:2.4,d:9.1},
- {x:8,z:3.0,w:2.2,d:1.4}
+ {x:8,z:3.0,w:2.2,d:1.4},
+ {x:15,z:5.45,w:2.15,d:6.1}
 ];
 export const FENCES=[
  {x:0,z:-11.8,length:15.6,vertical:false},

@@ -13,3 +13,6 @@ Verify Gno toolchain, namespace and chain ID using https://docs.gno.land/builder
 
 ## Layout and collision
 Road and fence geometry shares a tested layout. Farm and cottage access paths remain open. Room boundaries use a larger player radius plus an independent doorway crossing guard. Cutaway walls retain a visible low solid boundary; only the open doorway permits entry or exit.
+
+## Farming & building update
+Plant, Water and Harvest now lock movement during a short character work animation, with seed/water/harvest particles and tool props. The local ledger changes only when work completes. Crop beds use textured soil, raised furrows, wet soil and staged instanced plants. Build > Fence: walk near an existing segment to Remove, or an empty slot to Rebuild (free; cannot rebuild on the player). Build > Land: approach the outlined next field and Add field for 60 Coin. Six initial plots can expand to twelve; old saves migrate automatically. Fence editing is restricted to preplanned segments to preserve road access; it is not free-form placement. These features are local-only; the Gno realm is unchanged.

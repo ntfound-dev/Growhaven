@@ -1,6 +1,6 @@
 # Growhaven 3D — Valley (local vertical slice)
 
-The legacy Base Sepolia project at the repository root remains unchanged. This new version is a genuine WebGL 3D scene: movable third-person farmer, rotating camera, procedural village and six crop fields, market stall, plant/water/harvest/sell/buy loop, keyboard and touch input, and local save.
+The legacy Base Sepolia project at the repository root remains unchanged. This new version is a genuine WebGL 3D scene: movable third-person farmer, rotating camera, procedural village and six crop fields, market stall, plant/water/harvest/sell/buy loop, keyboard and touch input, and local save. The mobile HUD uses a 360-degree analog joystick with dead zone and proportional speed. Drag the world to orbit the camera, or use the rotate/zoom buttons. Movement, facing, animation and camera follow use frame-rate-independent smoothing. Existing browser save data is preserved.
 
 ## Run
 From the root, run `npm run dev` and visit `http://localhost:4173/gno3d/`. If the existing server does not support directory indexes, use `/gno3d/index.html` instead. Internet access is needed to load the pinned Three.js 0.170.0 ESM from jsDelivr. Run `node --test tests/growhaven3d.test.mjs` for the local farming logic tests.

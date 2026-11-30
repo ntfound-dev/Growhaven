@@ -121,3 +121,9 @@ The original reference is a concept image, not the actual WebGL scene. The art p
 ![Cattle stalls and automatic gate](images/cattle-stalls.svg)
 
 **Figure 10 — schematic, not a screenshot.** Two cows now occupy individual stalls under the shed roof, with slack visible tethers attached to posts, feed troughs and solid stall boundaries. They breathe, blink, move their ears and tails, shift weight and chew for a short interval after feeding. Approach either trough to feed that individual cow using one grass; the existing 60-second feeding cooldown and saved inventory remain. The gate has two inward-swinging leaves, opens on interaction from either side and closes automatically after the player passes and clears the swing zone. It reopens if the closing sweep is occupied. Milk production and untethering are not implemented. Android rendering still requires verification.
+
+## 14. Dairy production and removable tethers
+
+![Dairy production loop](images/dairy.svg)
+
+**Figure 11 — schematic, not a screenshot.** Feed each cow one grass, wait 20 seconds, then enter the central service aisle and approach its side to use Milk cow. A three-second milking animation produces one milk per feeding cycle. The basket carries a visible milk jug; milk can be stored or retrieved at the warehouse, or sold at Harvest Exchange for 10 Coin each. The feed station also offers Tie cow / Untie cow. Untethered cows have limited extra movement within their own stall, not free roaming outside the stall. Existing saves retain inventory and default to tied cows and zero milk. The 60-second feeding interval remains. No spoilage, breeding or blockchain integration is included. Android visual testing remains outstanding.

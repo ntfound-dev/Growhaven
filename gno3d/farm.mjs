@@ -2,12 +2,12 @@ import {FENCE_SLOTS,FIELD_SLOTS} from "./build.mjs";
 import {pastureDefaults,normalizeNature} from "./nature.mjs";
 import {waterAmount,fillWater} from "./pond.mjs";
 export const GROW_MS=45000,FIELD_COST=60,MAX_FIELDS=FIELD_SLOTS.length;
-export const fresh=()=>({coins:20,seeds:6,wheat:0,water:0,storage:{wheat:0,seeds:0},basketEquipped:false,nature:pastureDefaults(),plots:Array.from({length:6},()=>null),fences:FENCE_SLOTS.map(()=>true)});
+export const fresh=()=>({coins:20,seeds:6,wheat:0,milk:0,water:0,storage:{wheat:0,seeds:0,milk:0},basketEquipped:false,nature:pastureDefaults(),plots:Array.from({length:6},()=>null),fences:FENCE_SLOTS.map(()=>true)});
 export function apply(state,action,index=-1,now=Date.now()){
  const s=structuredClone(state);
  if(action==="fillWater")return fillWater(s);
  if(action==="buy"){if(s.coins<4)throw Error("Not enough Coin");s.coins-=4;s.seeds++;return s;}
- if(action==="sell"){if(!s.wheat)throw Error("No wheat to sell");s.coins+=s.wheat*6;s.wheat=0;s.basketEquipped=false;return s;}
+ if(action==="sell"){if(!s.wheat)throw Error("No wheat to sell");s.coins+=s.wheat*6;s.wheat=0;s.basketEquipped=(s.milk??0)>0;return s;}
  if(action==="expand"){if(s.plots.length>=MAX_FIELDS||index!==s.plots.length)throw Error("Field unavailable");if(s.coins<FIELD_COST)throw Error("Not enough Coin");s.coins-=FIELD_COST;s.plots.push(null);return s}
  if(action==="removeFence"||action==="restoreFence"){
   if(!Number.isInteger(index)||index<0||index>=FENCE_SLOTS.length)throw Error("Invalid fence");
@@ -28,7 +28,9 @@ export function load(storage){try{
   x.plots=x.plots.map(p=>p?{...p,planted:Number.isFinite(p.planted)?p.planted:p.ready-GROW_MS+(p.watered?15000:0)}:null);
   if(!Array.isArray(x.fences)||x.fences.length!==FENCE_SLOTS.length||!x.fences.every(v=>typeof v==="boolean"))x.fences=FENCE_SLOTS.map(()=>true);
   if(!x.storage||!["wheat","seeds"].every(k=>Number.isSafeInteger(x.storage[k])&&x.storage[k]>=0))x.storage={wheat:0,seeds:0};
-  x.basketEquipped=x.wheat>0||x.basketEquipped===true;
+  x.milk=Number.isSafeInteger(x.milk)&&x.milk>=0?x.milk:0;
+  x.storage.milk=Number.isSafeInteger(x.storage.milk)&&x.storage.milk>=0?x.storage.milk:0;
+  x.basketEquipped=x.wheat>0||x.milk>0||x.basketEquipped===true;
   x.nature=normalizeNature(x);x.water=waterAmount(x);
   return x;
  }
@@ -44,18 +46,19 @@ export function advanceWork(state,work,dt,now){
 }
 
 export function transfer(state,direction,item,amount){
- if(!["wheat","seeds"].includes(item)||!["store","take"].includes(direction)||!Number.isSafeInteger(amount)||amount<=0)throw Error("Invalid transfer");
- const s=structuredClone(state);s.storage??={wheat:0,seeds:0};
+ if(!["wheat","seeds","milk"].includes(item)||!["store","take"].includes(direction)||!Number.isSafeInteger(amount)||amount<=0)throw Error("Invalid transfer");
+ const s=structuredClone(state);s.storage??={wheat:0,seeds:0,milk:0};
+ s.milk??=0;s.storage.milk??=0;
  const from=direction==="store"?s:s.storage,to=direction==="store"?s.storage:s;
  if(from[item]<amount)throw Error("Not enough items");
  if(!Number.isSafeInteger(to[item]+amount))throw Error("Storage limit exceeded");
  from[item]-=amount;to[item]+=amount;
- if(item==="wheat")s.basketEquipped=s.wheat>0;
+ if(item==="wheat"||item==="milk")s.basketEquipped=s.wheat>0||s.milk>0;
  return s;
 }
 export function withBasket(state,equip){
  if(typeof equip!=="boolean")throw Error("Invalid equipment");
- if(!equip&&state.wheat>0)throw Error("Store or sell wheat before removing the basket");
+ if(!equip&&(state.wheat>0||state.milk>0))throw Error("Store or sell carried produce before removing the basket");
  return {...state,basketEquipped:equip};
 }
-export function basketVisible(state,work){return !!(state.basketEquipped||state.wheat>0||work?.action==="harvest")}
+export function basketVisible(state,work){return !!(state.basketEquipped||state.wheat>0||state.milk>0||work?.action==="harvest")}

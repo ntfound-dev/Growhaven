@@ -37,3 +37,6 @@ Seed & Supply sells seeds; Harvest Exchange buys carried wheat. Both have indivi
 
 ## Cattle stalls
 Individual tethered cows, independent feeding troughs and an automatic safety-closing double gate. See the illustrated guide.
+
+## Dairy
+Feed, wait, milk from the central aisle, then store or sell milk. Tethers can be removed at the individual feed points; cows remain within their stalls.

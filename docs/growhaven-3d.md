@@ -97,3 +97,9 @@ Gnome Tavern eligibility remains unmet until a real Gno component is compiled, d
 
 ### Visual refinement — pasture art pass
 The original reference is a concept image, not the actual WebGL scene. The art pass adds a painted meadow texture, dense instanced short grass, larger cuttable tufts with tapered blades, wildflowers, varied tree crowns and roots, roof shingles, timber trim, gate hardware, a cattle sign, lantern, straw, hay stacks and a bucket. A clear path leads from the road to the cattle gate. Existing mowing, feeding, timber and save rules are unchanged. This is procedural low-poly art, not an exact reproduction of the concept. Android rendering and frame rate still require playtesting.
+
+## 10. Valley perimeter
+
+![World perimeter and resource ring](images/perimeter.svg)
+
+**Figure 7 — schematic.** The old invisible movement limit at 21 world units was inside the visible terrain. The playable half-width is now 25 units, with low timber rails aligned to the collision perimeter. Harvestable trees and tall grass occupy a reachable inner border band (22.5–25 units); decorative trees and hills are beyond the fence. Ground extends behind the forest to avoid a visible plane edge. Short grass remains sparse in the central valley, with roads, buildings and future field slots kept clear. Camera-obstructing tree crowns are hidden while their trunks remain. Existing nature inventory and per-slot growth timers are preserved; the locations of those resource slots changed. These are local gameplay changes, not Gno deployments.

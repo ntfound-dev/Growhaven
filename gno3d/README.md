@@ -25,3 +25,6 @@ The former guest cottage is now a warehouse. Store or retrieve seeds and wheat a
 
 ## Pasture update
 Cut tall grass, feed two cows at the cattle trough, and chop designated regrowing trees. Local inventory persists; see the illustrated guide for scope and timing. Interaction markers are smaller; unowned fields no longer show Plant.
+
+## Valley perimeter
+The playable area now extends to ±25, bounded by visible timber rails, with cuttable resources near the edge and decorative woodland outside. See the illustrated perimeter guide.

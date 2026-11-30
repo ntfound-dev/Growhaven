@@ -2,13 +2,13 @@ import * as T from "three";
 import {fresh,apply,load,growth,FIELD_COST,MAX_FIELDS,beginWork,advanceWork,transfer,withBasket,basketVisible} from "./farm.mjs";
 import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} from "./build.mjs";
 import {stick,approach,angleDelta,worldInput} from "./controls.mjs";
-import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS} from "./rooms.mjs";
+import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {ROADS,FENCES,HOUSES,MARKET} from "./layout.mjs";
-import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canFeed,natureAction,barnColliders,gateCollider,landscapeClear,activeFieldCount} from "./nature.mjs";
+import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canFeed,natureAction,barnColliders,gateCollider,landscapeClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees,treeOccludes} from "./nature.mjs";
 import {makeWorkRoute,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs";
 const $=id=>document.getElementById(id);
 let state;try{state=load(localStorage)}catch{state=fresh()}
-const scene=new T.Scene();scene.background=new T.Color(0xb8dcdb);scene.fog=new T.Fog(0xb8dcdb,28,76);
+const scene=new T.Scene();scene.background=new T.Color(0xb8dcdb);scene.fog=new T.Fog(0xb8dcdb,32,90);
 let renderer;try{renderer=new T.WebGLRenderer({antialias:true});}catch(e){$("failure").hidden=false;throw e;}
 renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer: coarse)").matches?1.35:1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;$("world").append(renderer.domElement);
 const camera=new T.PerspectiveCamera(54,1,.1,120);
@@ -30,8 +30,8 @@ function surfaceTexture(kind){
  for(let i=0;i<14000;i++){ctx.fillStyle=kind==="grass"?(i%3===0?"#476c3438":i%3===1?"#c9d87955":"#6b913a55"):(i%2?"#8d6e4930":"#e9d5b442");const x=r()*512,y=r()*512,w=.6+r()*2.4;ctx.fillRect(x,y,w,kind==="grass"?1+r()*3:w*.65)}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t
 }
-const groundTex=surfaceTexture("grass");groundTex.repeat.set(6,6);
-const terrain=new T.Mesh(new T.PlaneGeometry(62,62),new T.MeshStandardMaterial({map:groundTex,roughness:1}));terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;scene.add(terrain);
+const groundTex=surfaceTexture("grass");groundTex.repeat.set(16,16);
+const terrain=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshStandardMaterial({map:groundTex,roughness:1}));terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;scene.add(terrain);
 const dirt=surfaceTexture("dirt");
 for(const road of ROADS){const t=dirt.clone();t.repeat.set(road.w/6,road.d/6);t.needsUpdate=true;const m=new T.Mesh(new T.PlaneGeometry(road.w,road.d),new T.MeshStandardMaterial({map:t,roughness:1}));m.rotation.x=-Math.PI/2;m.position.set(road.x,.028,road.z);m.receiveShadow=true;scene.add(m)}
 
@@ -53,10 +53,25 @@ function tree(x,z,variant=0){
  const stump=mesh(g,new T.CylinderGeometry(.23,.31,.32,8),0x79553a,0,.16,0);stump.visible=false;
  const o={g,trunk,crown,stump,phase:x*.7+z};forest.push(o);return o
 }
-for(let i=0;i<44;i++){const side=i%4,a=-27+rand()*54;tree(side===0?-25:side===1?25:a,side===2?-25:side===3?25:a,i)}
-for(let i=0;i<38;i++){const x=-20+rand()*40,z=-20+rand()*40;if(Math.abs(x)<10&&Math.abs(z)<13)continue;ball(scene,x,.15,z,.12+rand()*.2,i%2?0x9db87c:0xe9d595)}
-const houses=[],obstacles=[];
+for(const t of borderTrees())tree(t.x,t.z,t.variant);
+for(let i=0;i<38;i++){const x=-25+rand()*50,z=-25+rand()*50;if(!inBorderBand(x,z)||!landscapeClear(x,z,.8))continue;ball(scene,x,.15,z,.12+rand()*.2,i%2?0x9db87c:0xe9d595)}
+const houses=[],obstacles=boundaryRects();
 const woodTrees=TREES.map((v,i)=>({...v,...tree(v.x,v.z,i+1)}));
+// A low continuous timber boundary is aligned to the movement collider, not to the old invisible clamp.
+const border=group(0,0),b=BOUNDARY_CENTER;
+const railMat=mat(0x8b7951),postMat=mat(0x90704c);
+const railGeometry=new T.BoxGeometry(1,1,1);
+const borderRails=new T.InstancedMesh(railGeometry,railMat,8),borderPosts=new T.InstancedMesh(railGeometry,postMat,68);
+const bd=new T.Object3D();let bi=0,bp=0;
+function borderInstance(mesh,index,x,y,z,w,h,d){bd.position.set(x,y,z);bd.rotation.set(0,0,0);bd.scale.set(w,h,d);bd.updateMatrix();mesh.setMatrixAt(index,bd.matrix)}
+for(let side=0;side<4;side++){const vertical=side<2,sign=side%2?1:-1;
+ for(const y of [.28,.72])borderInstance(borderRails,bi++,vertical?sign*b:0,y,vertical?0:sign*b,vertical?.24:b*2,.15,vertical?b*2:.24);
+ for(let i=0;i<17;i++){const n=-b+i*b*2/16;borderInstance(borderPosts,bp++,vertical?sign*b:n,.50,vertical?n:sign*b,.27,1,.27)}
+}
+borderRails.castShadow=borderPosts.castShadow=true;borderRails.receiveShadow=borderPosts.receiveShadow=true;border.add(borderRails,borderPosts);
+// Distant layered hills and dark forest floor make the outside of the map look continuous.
+for(let i=0;i<18;i++){const angle=i*Math.PI*2/18,r=51+Math.sin(i*2.7)*4;const h=ball(scene,Math.cos(angle)*r,-1.2,Math.sin(angle)*r,9+(i%3)*2,i%2?0x719c69:0x83ae75);h.scale.set(1.7,.55+(i%3)*.14,1.2);h.castShadow=false;}
+
 // Instanced short grass: one mesh and one draw call instead of thousands of objects.
 function bladeGeometry(){
  const v=[],indices=[],colors=[];
@@ -71,22 +86,23 @@ function bladeGeometry(){
 const blades=bladeGeometry(),grassMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
 const grassDummy=new T.Object3D(),grassTint=new T.Color();
 function instanceAt(m,i,x,y,z,sx,sy,sz,angle,color){grassDummy.position.set(x,y,z);grassDummy.rotation.set(0,angle,0);grassDummy.scale.set(sx,sy,sz);grassDummy.updateMatrix();m.setMatrixAt(i,grassDummy.matrix);m.setColorAt(i,color)}
-const meadow=new T.InstancedMesh(blades,grassMat,3600);let grassN=0;
+const meadow=new T.InstancedMesh(blades,grassMat,4200);let grassN=0;
 // Jittered grid fills the meadow evenly, with organic clusters. Never covers paths,
 // building footprints, reserved fields, or the mowing patches.
-for(let iz=0;iz<66;iz++)for(let ix=0;ix<66;ix++){
- if(grassN>=3600)continue;const x=-21.5+(ix+rand())*.65,z=-21.5+(iz+rand())*.65;
+for(let iz=0;iz<82;iz++)for(let ix=0;ix<82;ix++){
+ if(grassN>=4200)continue;const x=-26.5+(ix+rand())*.65,z=-26.5+(iz+rand())*.65;
+ if(!inBorderBand(x,z)&&rand()<.68)continue;
  if(!landscapeClear(x,z,.38)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<.52)||GRASS_PATCHES.some(t=>Math.hypot(x-t.x,z-t.z)<1.05))continue;
  const cluster=.5+.5*Math.sin(x*.89+Math.cos(z*.71)*2),size=.45+rand()*.38;
  grassTint.setHSL(.205+rand()*.055,.51+rand()*.17,.40+rand()*.13);
- instanceAt(meadow,grassN++,x,.017,z,size,.17+rand()*.20+cluster*.12,size,rand()*6.283,grassTint);
+ instanceAt(meadow,grassN++,x,.017,z,size,inBorderBand(x,z)?.23+rand()*.30+cluster*.12:.10+rand()*.10,size,rand()*6.283,grassTint);
 }
 meadow.count=grassN;meadow.receiveShadow=true;scene.add(meadow);
 // Small wildflowers in two instanced meshes, decorative only.
 const bloomGeo=new T.IcosahedronGeometry(.065,0),bloomMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
 const flowers=new T.InstancedMesh(bloomGeo,bloomMat,550),flowerStems=new T.InstancedMesh(new T.CylinderGeometry(.012,.018,.20,4),mat(0x5c873f),110);
 let fn=0;
-for(let i=0;i<350&&fn<110;i++){const x=(rand()-.5)*41,z=(rand()-.5)*41;if(!landscapeClear(x,z,.5)||GRASS_PATCHES.some(p=>Math.hypot(x-p.x,z-p.z)<1.1)||TREES.some(p=>Math.hypot(x-p.x,z-p.z)<.65))continue;
+for(let i=0;i<350&&fn<110;i++){const x=(rand()-.5)*50,z=(rand()-.5)*50;if(!inBorderBand(x,z)&&rand()<.7)continue;if(!landscapeClear(x,z,.5)||GRASS_PATCHES.some(p=>Math.hypot(x-p.x,z-p.z)<1.1)||TREES.some(p=>Math.hypot(x-p.x,z-p.z)<.65))continue;
  const y=.19+rand()*.12;instanceAt(flowerStems,fn,x,y/2,z,1,y/.20,1,0,grassTint.set(0x739d48));for(let j=0;j<5;j++){const ang=j*1.256;instanceAt(flowers,fn*5+j,x+Math.cos(ang)*.05,y,z+Math.sin(ang)*.05,1,.58,1,ang,grassTint.set(i%2?0xf3e8b0:0xf3c956))}fn++}
 flowers.count=fn*5;flowerStems.count=fn;scene.add(flowers,flowerStems);
 const tallGrass=GRASS_PATCHES.map((p,i)=>{const node=group(p.x,p.z),m=new T.InstancedMesh(blades,grassMat,52);for(let j=0;j<52;j++){const angle=j*2.39996,r=.09+Math.sqrt(j/52)*.86;const size=.68+rand()*.34;grassTint.setHSL(.205+(j%5)*.017,.58,.43+(j%4)*.055);instanceAt(m,j,Math.cos(angle)*r,.02,Math.sin(angle)*r,size,.88+rand()*.54,size,angle,grassTint)}m.receiveShadow=true;m.castShadow=true;node.add(m);return {...p,node,i}});
@@ -528,6 +544,8 @@ function frame(){
  }
 
  camera.position.lerp(desired,1-Math.exp(-dt*7));
+ // Hide only crowns that obstruct the avatar from the current camera. Trunks and collision remain.
+ for(const t of forest){const cut=woodTrees.findIndex(w=>w.g===t.g);const grown=cut<0||treeGrowth(state.nature.treeCut[cut],Date.now())>.12;t.crown.visible=grown&&!treeOccludes(player.position.x,player.position.z,camera.position.x,camera.position.z,t.g.position.x,t.g.position.z)}
  focus.x=approach(focus.x,player.position.x-Math.sin(angle)*1.0,10,dt);focus.z=approach(focus.z,player.position.z-Math.cos(angle)*1.0,10,dt);camera.lookAt(focus);
  target=nearest();ring.visible=!!target&&!work&&!natureWork;if(target){ring.position.set(target.x,target.type==="door"?.13:target.type==="plot"?.24:.13,target.z);ring.scale.setScalar((target.type==="expand"?1.35:1)*(1+.035*Math.sin(performance.now()*.004)))}
  const now=Date.now();

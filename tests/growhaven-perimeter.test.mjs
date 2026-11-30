@@ -1,0 +1,7 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {WORLD_LIMIT,PLAYER_RADIUS,moveWithCollision,blocked} from "../gno3d/rooms.mjs";
+import {TREES,GRASS_PATCHES,BORDER_START,BOUNDARY_CENTER,inBorderBand,boundaryRects,borderTrees,landscapeClear,treeOccludes} from "../gno3d/nature.mjs";
+test("interactive trees and tall grass are on the reachable perimeter, clear of buildings and paths",()=>{for(const p of [...TREES,...GRASS_PATCHES]){assert.ok(inBorderBand(p.x,p.z));assert.ok(Math.max(Math.abs(p.x),Math.abs(p.z))<WORLD_LIMIT);assert.ok(landscapeClear(p.x,p.z,.65));assert.equal(blocked(p.x,p.z,boundaryRects(),PLAYER_RADIUS),false)}});
+test("background trees are beyond the boundary on every side",()=>{const t=borderTrees();assert.ok(t.length>=80);for(const p of t)assert.ok(Math.max(Math.abs(p.x),Math.abs(p.z))>BOUNDARY_CENTER+1);assert.ok(t.some(p=>p.x<-28)&&t.some(p=>p.x>28)&&t.some(p=>p.z<-28)&&t.some(p=>p.z>28));assert.equal(inBorderBand(0,0),false)});
+test("player can reach visible perimeter from the old 21 limit but never cross it",()=>{for(const [dx,dz] of [[30,0],[-30,0],[0,30],[0,-30]]){const p=moveWithCollision(0,0,dx,dz,boundaryRects(),PLAYER_RADIUS);assert.ok(Math.max(Math.abs(p.x),Math.abs(p.z))>24.8);assert.ok(Math.max(Math.abs(p.x),Math.abs(p.z))<=WORLD_LIMIT)}});
+test("camera crown occlusion checks position between avatar and camera",()=>{assert.ok(treeOccludes(0,0,0,10,0,5));assert.ok(!treeOccludes(0,0,0,10,5,5));assert.ok(!treeOccludes(0,0,0,10,0,-4))});

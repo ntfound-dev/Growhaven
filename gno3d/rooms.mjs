@@ -3,10 +3,11 @@ export function rect(x,z,w,d){return {minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/
 export function blocked(x,z,rects,r=.30){
  return rects.some(b=>{const qx=Math.max(b.minX,Math.min(x,b.maxX)),qz=Math.max(b.minZ,Math.min(z,b.maxZ));return (x-qx)**2+(z-qz)**2<r*r});
 }
+export const WORLD_LIMIT=25;
 export function moveWithCollision(x,z,dx,dz,rects,r=.30){
  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.12));let hitX=false,hitZ=false;
  for(let i=0;i<steps;i++){
-  const xx=Math.max(-21,Math.min(21,x+dx/steps)),zz=Math.max(-21,Math.min(21,z+dz/steps));
+  const xx=Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,x+dx/steps)),zz=Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,z+dz/steps));
   if(!blocked(xx,z,rects,r))x=xx;else hitX=true;
   if(!blocked(x,zz,rects,r))z=zz;else hitZ=true;
  }

@@ -7,16 +7,17 @@ export const SHOPS=[
 ];
 // Legacy layout reference for existing tests; the active game uses SHOPS.
 export const MARKET=SHOPS[0];
+// Every branch ends at a real destination and overlaps the main route at its junction.
 export const ROADS=[
- {x:0,z:1,w:43,d:2.6},
- {x:0,z:13,w:3,d:21.4},
- {x:2.35,z:-5.8,w:.88,d:11.0},
- {x:-12,z:-1.75,w:2.4,d:3.1},
- {x:-19,z:-4.75,w:2.4,d:9.1},
- {x:8,z:2.8,w:2.5,d:1.0},
- {x:-5.5,z:2.8,w:2.5,d:1.0},
- {x:-13.5,z:2.8,w:2.5,d:1.0},
- {x:15,z:5.45,w:2.15,d:6.1}
+ {"id":"main","x":-1.95,"z":1,"w":36.5,"d":2.6},
+ {"id":"farm-gate","x":2.35,"z":-1.35,"w":1.55,"d":2.5},
+ {"id":"farmhouse","x":-12,"z":-1.665,"w":2.25,"d":3.03},
+ {"id":"warehouse","x":-19,"z":-4.665,"w":2.25,"d":9.03},
+ {"id":"produce","x":8,"z":2.69,"w":2.4,"d":1.18},
+ {"id":"seed","x":-5.5,"z":2.69,"w":2.4,"d":1.18},
+ {"id":"tools","x":-13.5,"z":2.69,"w":2.4,"d":1.18},
+ {"id":"cattle","x":15,"z":5.29,"w":2.15,"d":6.38},
+ {"id":"pond","x":-8.75,"z":5.85,"w":1.3,"d":7.5}
 ];
 export const FENCES=[
  {x:0,z:-11.8,length:15.6,vertical:false},

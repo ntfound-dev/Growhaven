@@ -4,6 +4,7 @@ import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} fro
 import {stick,approach,angleDelta,worldInput} from "./controls.mjs";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {ROADS,FENCES,HOUSES,SHOPS} from "./layout.mjs";
+import {roadMeshData} from "./roads.mjs";
 import {shopBounds,shopFront,nearShop,maxTrade,trade,SEED_PRICE,WHEAT_PRICE} from "./trade.mjs";
 import {STALLS,gateState,toggleGate,updateGate,gateBlocks,gateClear,cowPose,inPen,milkReady,nearMilking,nearFeed,MILK_DELAY,MILK_PRICE} from "./cattle.mjs";
 import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canFeed,natureAction,barnColliders,gateCollider,landscapeClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees,treeOccludes} from "./nature.mjs";
@@ -37,7 +38,12 @@ function surfaceTexture(kind){
 const groundTex=surfaceTexture("grass");groundTex.repeat.set(16,16);
 const terrain=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshStandardMaterial({map:groundTex,roughness:1}));terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;scene.add(terrain);
 const dirt=surfaceTexture("dirt");
-for(const road of ROADS){const t=dirt.clone();t.repeat.set(road.w/6,road.d/6);t.needsUpdate=true;const m=new T.Mesh(new T.PlaneGeometry(road.w,road.d),new T.MeshStandardMaterial({map:t,roughness:1}));m.rotation.x=-Math.PI/2;m.position.set(road.x,.028,road.z);m.receiveShadow=true;scene.add(m)}
+// A single road surface with continuous texture coordinates across every junction.
+const roadData=roadMeshData(),roadGeo=new T.BufferGeometry();
+roadGeo.setAttribute("position",new T.Float32BufferAttribute(roadData.positions,3));
+roadGeo.setAttribute("uv",new T.Float32BufferAttribute(roadData.uvs,2));
+roadGeo.setIndex(roadData.indices);roadGeo.computeVertexNormals();
+const roadSurface=new T.Mesh(roadGeo,new T.MeshStandardMaterial({map:dirt,roughness:1}));roadSurface.receiveShadow=true;scene.add(roadSurface);
 
 
 let rng=121;function rand(){rng=(rng*1664525+1013904223)>>>0;return rng/4294967296}

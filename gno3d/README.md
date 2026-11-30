@@ -43,3 +43,6 @@ Feed, wait, milk from the central aisle, then store or sell milk. Tethers can be
 
 ## Tool Shed
 Buy persistent equipment at a third roadside shop. The seven upgrades change sowing speed, gathering time, dairy access and carrying capacities. Legacy saves retain access and inventory. See the illustrated guide.
+
+## Connected roads
+The farm path ends at its gate, the pond has a dry approach, and every road connects to the main network with one seamless road mesh. See the illustrated guide.

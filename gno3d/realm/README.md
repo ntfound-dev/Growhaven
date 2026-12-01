@@ -10,7 +10,7 @@ Run `gno test -v .` in this directory with the pinned toolchain. CI runs the sam
 
 ## Testnet deployment gate
 
-The module path in gnomod.toml is provisional. A funded testnet signer must deploy under an authorized namespace (an address namespace is supported). The module path must match the deployment path. See [official deployment guide](https://docs.gno.land/builders/getting-started/). Never put a mnemonic or private key into this repository, CI or the frontend.
+The module path in gnomod.toml is provisional. A funded testnet signer must deploy under an authorized namespace (an address namespace is supported). The module path must match the deployment path. See [official deployment guide](https://docs.gno.land/builders/getting-started/). Never commit a mnemonic or private key to the repository or frontend. A dedicated faucet-only wallet may be supplied through a restricted GitHub Actions environment secret for the manual deployment workflow.
 
 1. Verify chain ID and signer testnet funds.
 2. Compile and test under the intended namespace.
@@ -39,3 +39,9 @@ Open https://growhaven-pi.vercel.app/gno3d/network.html in a desktop browser wit
 ### Signed local transaction test
 
 With the pinned gno, gnokey and gnodev installed, run `bash script/gno-local-smoke.sh` from the repository root on Linux. It starts a disposable loopback-only node with fresh throwaway keys, verifies actual local transactions and destroys its temporary files. Do not reuse these keys or point this script at Onyx. A successful local run is not a public testnet deployment.
+
+## Manual GitHub Actions deployment
+
+Environment name: `GNO_MNEMONIC` (existing repository configuration). Restrict the environment to `main`, optionally require owner review, and store `GNO_MNEMONIC`, `GNO_KEY_PASSWORD`, `GNO_DEPLOYER_ADDRESS`, `GNO_CHAIN_ID`, and `GNO_RPC_URL` as environment secrets. The password encrypts the disposable CI keybase; it is not your wallet app password. Use a faucet-only development wallet. Never store a mainnet-funded wallet in CI.
+
+Open [Deploy Growhaven to Onyx](https://github.com/ntfound-dev/Growhaven/actions/workflows/deploy-gno.yml), select `main` and `simulate`. After successful simulation, explicitly select `deploy`. The pinned CLI checks the chain ID, derived wallet address, and package query, and caps the fee at 1 test GNOT and deposit at 5 test GNOT; it never transfers native funds to the realm. Simulation does not broadcast. A deployment is not considered verified until a committed receipt and successful realm read exist. The ephemeral keybase and raw outputs are removed. The public game remains local until the reviewed deployed realm is configured.

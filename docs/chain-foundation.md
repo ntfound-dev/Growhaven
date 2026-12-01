@@ -43,3 +43,7 @@ The adapter rejects wrong chain IDs and malformed snapshots, separates pending f
 ## Signed local transaction gate
 
 `script/gno-local-smoke.sh` uses pinned gnodev and gnokey in CI with ephemeral local-only accounts. It starts a disposable loopback node (`growhaven-ci`), loads the realm, signs calls from two isolated accounts, checks authoritative balances, and rejects duplicate claim, early harvest and repeated watering. This is a local Gno node test, not Onyx deployment evidence. The workflow result is the source of truth; do not mark this gate passed before checking CI.
+
+## Manual public testnet deployment workflow
+
+The manual `Deploy Growhaven to Onyx` workflow uses the repository's existing `GNO_MNEMONIC` environment and checks out main only. Simulation is the default; broadcast requires explicitly selecting deploy. Secrets are scoped to one execution step, never committed, and wallet import output is withheld. No public deployment claim is made until a receipt and successful realm read are verified. Other chains remain out of scope.

@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Manual Onyx-only deployment. Never log wallet credentials or the raw signer output.
+set +x
+set -euo pipefail
+umask 077
+fail() { printf '%s\n' "$1" >&2; exit 1; }
+root="$(cd "$(dirname "$0")/.." && pwd)"
+[[ "${GITHUB_REF:-}" == refs/heads/main ]] || fail "Deployment requires main."
+[[ "${GITHUB_REPOSITORY:-}" == ntfound-dev/Growhaven ]] || fail "Unexpected repository."
+[[ "${DEPLOY_MODE:-}" == simulate || "${DEPLOY_MODE:-}" == deploy ]] || fail "Unknown deployment mode."
+[[ "${GNO_CHAIN_ID:-}" == onyx-1 ]] || fail "GNO_CHAIN_ID must be onyx-1."
+[[ "${GNO_RPC_URL:-}" == https://rpc.onyx.testnets.gno.land:443 ]] || fail "GNO_RPC_URL must match the official Onyx endpoint."
+[[ "${GNO_DEPLOYER_ADDRESS:-}" =~ ^g1[02-9ac-hj-np-z]{38}$ ]] || fail "Invalid GNO_DEPLOYER_ADDRESS."
+[[ -n "${GNO_MNEMONIC:-}" && -n "${GNO_KEY_PASSWORD:-}" ]] || fail "Wallet secrets missing. Check environment GNO_MNEMONIC."
+[[ "$GNO_MNEMONIC" != *$'\n'* && "$GNO_KEY_PASSWORD" != *$'\n'* ]] || fail "Secrets must be single-line values."
+work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/growhaven-deploy.XXXXXXXX")"
+trap 'rm -rf -- "$work"' EXIT
+home="$work/keybase"
+mkdir -p "$home" "$work/pkg"
+rpc="$GNO_RPC_URL"
+realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/valley"
+# Fail closed on network mismatches before importing any signer.
+curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
+node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Onyx RPC is not synced or has unexpected chain ID."
+# Prepare only the intended package. The source in main remains untouched.
+cp "$root/gno3d/realm/farm.gno" "$root/gno3d/realm/valley.gno" "$work/pkg/"
+printf 'module = "%s"\ngno = "0.9"\n' "$realm" >"$work/pkg/gnomod.toml"
+# Source tests run before wallet access in the preceding CI step.
+# Import reads the seed and encryption passphrase via stdin; raw output is discarded.
+if ! printf '%s\n%s\n%s\n' "$GNO_MNEMONIC" "$GNO_KEY_PASSWORD" "$GNO_KEY_PASSWORD" | env -u GNO_MNEMONIC -u GNO_KEY_PASSWORD gnokey -home "$home" -insecure-password-stdin add -recover growhaven >"$work/import.log" 2>&1; then
+  fail "Wallet import failed. Check mnemonic words and CI keybase password."
+fi
+unset GNO_MNEMONIC
+actual="$(gnokey -home "$home" list 2>/dev/null | awk '$2=="growhaven" {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}')"
+[[ "$actual" == "$GNO_DEPLOYER_ADDRESS" ]] || fail "Derived wallet does not match configured public address."
+if ! gnokey -home "$home" -remote "$rpc" query "bank/balances/$actual" >"$work/balance.log" 2>&1; then
+  fail "Could not query Onyx wallet balance."
+fi
+# A successful existing realm query blocks accidental redeployment.
+if gnokey -home "$home" -remote "$rpc" query -data "$realm.FarmCount()" vm/qeval >"$work/existing.log" 2>&1; then
+  fail "Realm already answers FarmCount. Do not redeploy; verify its existing receipt and code."
+fi
+simulate=only
+if [[ "$DEPLOY_MODE" == deploy ]]; then simulate=test; fi
+# Fixed testnet caps: 1 GNOT fee, 20M gas, 5 GNOT max storage deposit.
+# No native transfer or mainnet deployment is permitted.
+if ! printf '%s\n' "$GNO_KEY_PASSWORD" | env -u GNO_KEY_PASSWORD gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx addpkg -pkgpath "$realm" -pkgdir "$work/pkg" -chainid onyx-1 -gas-fee 1000000ugnot -gas-wanted 20000000 -max-deposit 5000000ugnot -simulate "$simulate" growhaven >"$work/result.log" 2>&1; then
+  if grep -Eqi 'insufficient|not enough|balance' "$work/result.log"; then fail "Onyx funds insufficient. Claim more test GNOT from faucet."; fi
+  if grep -Eqi 'cla|contributor license' "$work/result.log"; then fail "Review and sign the required Gno CLA via your own wallet if required."; fi
+  if grep -Eqi 'deposit|out of gas|gas fee' "$work/result.log"; then fail "Gas/deposit cap or fee check failed. Review current Onyx gas and storage rules."; fi
+  fail "Onyx addpkg failed. Raw signer output intentionally withheld; inspect configuration and official CLI compatibility."
+fi
+unset GNO_KEY_PASSWORD
+if [[ "$DEPLOY_MODE" == simulate ]]; then
+  echo "Simulation command completed; no transaction broadcast."
+  echo "### Onyx simulation completed (no deployment)" >> "$GITHUB_STEP_SUMMARY"
+  exit 0
+fi
+# Publish only validated public receipt fields, never the raw CLI output.
+height="$(awk '/^HEIGHT:/ {print $2}' "$work/result.log" | tail -n1)"
+hash="$(awk '/^TX HASH:/ {print $3}' "$work/result.log" | tail -n1)"
+[[ "$height" =~ ^[1-9][0-9]*$ && "$hash" =~ ^([A-Za-z0-9+/]{43}=|[A-Fa-f0-9]{64})$ ]] || fail "Missing committed receipt; do not retry until checking Onyx explorer."
+if ! gnokey -home "$home" -remote "$rpc" query -data "$realm.FarmCount()" vm/qeval >"$work/verify.log" 2>&1; then
+  printf 'Committed transaction hash: %s\nHeight: %s\n' "$hash" "$height"
+  fail "Transaction committed but realm read failed. Check package status before retrying."
+fi
+grep -Eq '\([0-9]+ int\)' "$work/verify.log" || fail "Realm query returned an unexpected value."
+printf 'Committed addpkg receipt: %s\nHeight: %s\n' "$hash" "$height"
+printf '### Onyx realm deployed and read verified\n\n- Chain: onyx-1\n- Tx hash: `%s`\n- Height: %s\n- Realm path: `%s`\n- URL: https://onyx.testnets.gno.land/%s\n' "$hash" "$height" "$realm" "${realm#gno.land/}" >> "$GITHUB_STEP_SUMMARY"

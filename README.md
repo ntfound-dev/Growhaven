@@ -23,7 +23,7 @@ Open http://localhost:4173/ or /gno3d/. The production root redirects to the sam
 
 - 3D gameplay and local save: implemented; automated logic tests.
 - Mobile/desktop physical browser regression: pending.
-- Gno.land: draft realm and isolated adapter contract; wallet, RPC and testnet deployment not yet verified.
+- Gno.land: GnoVM-tested realm and wallet/RPC adapter code; production network mode disabled until deployment and live wallet verification.
 - Multiplayer, other chain adapters and token issuance: not live.
 - All current Coin and crop balances are local simulation, not redeemable assets.
 

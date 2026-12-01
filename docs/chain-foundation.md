@@ -17,7 +17,7 @@ Baseline: [51d6474](https://github.com/ntfound-dev/Growhaven/commit/51d6474da969
 
 ## Adapter contract
 
-`gno3d/chain/contract.mjs` establishes an independent, SDK-free boundary. Connect returns an account scope; readFarm returns the authoritative chain snapshot (planned P1 shape: claimed flag, integer Coin/seed/wheat balances and six plot records with readiness in Unix seconds); submit accepts a validated command, and getTransaction queries committed execution. All are asynchronous. The Gno adapter is explicitly unavailable until a real wallet/RPC transport is implemented and tested. It is not wired to the existing UI yet. A pending transaction is not confirmation; the transport must validate execution and height before returning a confirmed receipt. A receipt helper is not cryptographic verification. No local Coin, crops or saves are migrated into the chain ledger. No bridges or token issuance.
+`gno3d/chain/contract.mjs` establishes an independent, SDK-free boundary. Connect returns an account scope; readFarm returns the authoritative chain snapshot (planned P1 shape: claimed flag, integer Coin/seed/wheat balances and six plot records with readiness in Unix seconds); submit accepts a validated command, and getTransaction queries committed execution. All are asynchronous. The Gno adapter now includes an Onyx RPC transport and Adena wallet request implementation. Its production realm configuration remains null until deployment is verified. Tests use fixtures; live wallet compatibility and RPC browser access are not yet verified. It is not wired to the existing UI yet. A pending transaction is not confirmation; the transport must validate execution and height before returning a confirmed receipt. A receipt helper is not cryptographic verification. No local Coin, crops or saves are migrated into the chain ledger. No bridges or token issuance.
 
 ## Acceptance gates
 
@@ -29,3 +29,9 @@ Baseline: [51d6474](https://github.com/ntfound-dev/Growhaven/commit/51d6474da969
 - P5: productive assets and other adapters only after validation; no bridge or redeemable rewards in this sprint.
 
 Keep gameplay modules independent of wallet SDKs; add small changes with tests rather than growing game.mjs. English UI, mobile and desktop. The internal design document is not published.
+
+## P1 transport
+
+![Gno transaction flow](images/gno-transaction-flow.svg)
+
+The adapter rejects wrong chain IDs and malformed snapshots, separates pending from committed results, and never writes local save data. Adena requests are subject to wallet approval. The public game remains Local play. See [realm preparation instructions](../gno3d/realm/README.md).

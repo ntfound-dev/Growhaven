@@ -1,0 +1,89 @@
+export const GNO_CHAIN_ID = "onyx-1";
+export const GNO_RPC = "https://rpc.onyx.testnets.gno.land:443";
+export function validAddress(value) {
+  return typeof value==="string" && /^g1[02-9ac-hj-np-z]{38}$/.test(value);
+}
+export function validRealm(value) {
+  return typeof value==="string" && /^gno\.land\/r\/(?:[a-z][a-z0-9_]*|g1[02-9ac-hj-np-z]{38})\/[a-z][a-z0-9_]*(?:\/[a-z][a-z0-9_]*)*$/.test(value);
+}
+export function normalizeHash(value) {
+  if(typeof value!=="string")throw Error("Invalid transaction hash");
+  if(/^(?:0x)?[a-fA-F0-9]{64}$/.test(value)) {
+    const hex=value.replace(/^0x/,"");
+    return btoa(String.fromCharCode(...hex.match(/../g).map(x=>parseInt(x,16))));
+  }
+  if(!/^[A-Za-z0-9+/]{43}=$/.test(value)||atob(value).length!==32)throw Error("Invalid transaction hash");
+  return value;
+}
+const decode=value=>new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(atob(value),c=>c.charCodeAt(0)));
+export function parseSnapshot(text) {
+  const match=/^\("([^"\\]*)" string\)$/.exec(text.trim());
+  if(!match)throw Error("Unexpected snapshot result");
+  const value=match[1];
+  if(value==="unclaimed")return {claimed:false};
+  const parts=value.split("|");
+  if(parts.length!==8||parts[0]!=="v1")throw Error("Unsupported snapshot");
+  function integer(s,max=Number.MAX_SAFE_INTEGER) {
+    if(!/^\d+$/.test(s))throw Error("Invalid snapshot integer");
+    const n=Number(s);
+    if(!Number.isSafeInteger(n)||n>max)throw Error("Invalid snapshot integer");
+    return n;
+  }
+  const balances=parts[1].split(",");
+  if(balances.length!==3)throw Error("Invalid balances");
+  const [coins,seeds,wheat]=balances.map(s=>integer(s,1000000000));
+  const plots=parts.slice(2).map(s=>{
+    const [ready,watered,...rest]=s.split(",");
+    if(rest.length||!["true","false"].includes(watered))throw Error("Invalid plot");
+    const n=integer(ready);
+    if(n===0&&watered==="true")throw Error("Invalid empty plot");
+    return {ready:n,watered:watered==="true"};
+  });
+  return {claimed:true,coins,seeds,wheat,plots};
+}
+export function createRpc(fetcher=globalThis.fetch) {
+  async function request(method,params={}) {
+    const url=new URL(GNO_RPC+"/"+method);
+    for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
+    const response=await fetcher(url,{cache:"no-store",signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw Error("Gno RPC HTTP "+response.status);
+    const body=await response.json();
+    if(body.error) {
+      const err=Error(String(body.error.message??"Gno RPC error"));
+      err.notFound=method==="tx"&&body.error.code===-32603&&/Could not find tx result/.test(JSON.stringify(body.error));
+      throw err;
+    }
+    if(!body.result)throw Error("Missing RPC result");
+    return body.result;
+  }
+  async function status() {
+    const result=await request("status");
+    if(result.node_info?.network!==GNO_CHAIN_ID||result.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Gno network");
+    const height=Number(result.sync_info.latest_block_height);
+    if(!Number.isSafeInteger(height)||height<1)throw Error("Invalid block height");
+    return {chainId:GNO_CHAIN_ID,height};
+  }
+  async function readFarm(realm,account) {
+    if(!validRealm(realm)||!validAddress(account))throw Error("Invalid Gno realm or account");
+    await status();
+    const expr=realm+'.Snapshot("'+account+'")';
+    const data="0x"+Array.from(new TextEncoder().encode(expr),b=>b.toString(16).padStart(2,"0")).join("");
+    const result=await request("abci_query",{path:JSON.stringify("vm/qeval"),data});
+    const base=result.response?.ResponseBase;
+    if(!base||base.Error!==null||typeof base.Data!=="string")throw Error("Realm snapshot query failed");
+    return parseSnapshot(decode(base.Data));
+  }
+  async function transaction(hash) {
+    hash=normalizeHash(hash);
+    await status();
+    let result;
+    try { result=await request("tx",{hash}); }
+    catch(e) { if(e.notFound)return {hash,status:"pending"};throw e; }
+    const height=Number(result.height);
+    if(normalizeHash(result.hash)!==hash||!Number.isSafeInteger(height)||height<1)throw Error("Invalid committed transaction");
+    const base=result.tx_result?.ResponseBase;
+    if(!base||!Object.hasOwn(base,"Error"))throw Error("Unrecognized transaction result");
+    return {hash,height,status:base.Error===null?"confirmed":"failed"};
+  }
+  return {status,readFarm,transaction};
+}

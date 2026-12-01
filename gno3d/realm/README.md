@@ -21,3 +21,13 @@ The module path in gnomod.toml is provisional. A funded testnet signer must depl
 Read methods: Balance, PlotReady, PlotWatered, FarmCount and Snapshot. Snapshot returns unclaimed or v1|coins,seeds,wheat|ready,watered (six plot entries); ready is Unix seconds. It does not expose mutable pointers.
 
 No deployment, signer or wallet connection is verified merely by passing CI. The existing 3D local save is independent.
+
+## Prepare the address namespace without changing main
+
+On a machine with Node.js and the Gno tools, run from repository root:
+
+```sh
+node script/prepare-gno.mjs <your-public-g1-address> growhaven
+```
+
+The script copies the realm into a temporary folder, adjusts only the copied module path, and prints the deployment command with explicit gas placeholders. Choose testnet fee and gas limits after checking current official docs and wallet funds. No signing, secret import, transfer, or network deployment happens automatically. Faucet: https://faucet.gno.land/ (select Onyx). Return the public realm path and transaction hash after deployment for verification; never share your private key or seed phrase.

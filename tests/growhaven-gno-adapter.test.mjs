@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {parseSnapshot,createRpc,normalizeHash} from "../gno3d/chain/gno-rpc.mjs";
+import {createAdena,makeCall} from "../gno3d/chain/adena.mjs";
+import {createGnoAdapter} from "../gno3d/chain/gno.mjs";
+const account="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5",realm="gno.land/r/growhaven/valley",hash=btoa("a".repeat(32));
+const raw='("v1|20,5,0|145,false|0,false|0,false|0,false|0,false|0,false" string)';
+const ok=data=>({code:0,status:"success",data});
+const status={node_info:{network:"onyx-1"},sync_info:{catching_up:false,latest_block_height:"100"}};
+const response=body=>({ok:true,json:async()=>body});
+test("snapshot decoding distinguishes unclaimed from failed or malformed state",()=>{
+ assert.deepEqual(parseSnapshot('("unclaimed" string)'),{claimed:false});
+ assert.equal(parseSnapshot(raw).plots[0].ready,145);
+ for(const s of ["unclaimed","",raw.replace("20,5,0","-1,5,0"),raw.replace("0,false","0,true"),raw.replace("20,5,0","1000000001,5,0")])assert.throws(()=>parseSnapshot(s));
+});
+test("RPC verifies network and checks nested ABCI error",async()=>{
+ const rpc=createRpc(async url=>response({result:url.pathname==="/status"?status:{response:{ResponseBase:{Error:null,Data:btoa(raw)}}}}));
+ assert.equal((await rpc.readFarm(realm,account)).coins,20);
+ const fail=createRpc(async url=>response({result:url.pathname==="/status"?status:{response:{ResponseBase:{Error:{},Data:btoa(raw)}}}}));
+ await assert.rejects(fail.readFarm(realm,account),/query failed/);
+ await assert.rejects(createRpc(async()=>response({result:{...status,node_info:{network:"gnoland-1"}}})).status(),/Wrong/);
+});
+test("RPC pending, committed success and committed failure are distinct",async()=>{
+ for(const [data,want] of [[{error:{code:-32603,message:"Could not find tx result"}},"pending"],[{result:{hash,height:"101",tx_result:{ResponseBase:{Error:null}}}},"confirmed"],[{result:{hash,height:"101",tx_result:{ResponseBase:{Error:{}}}}},"failed"]]){
+  const rpc=createRpc(async url=>response(url.pathname==="/status"?{result:status}:data));
+  assert.equal((await rpc.transaction(hash)).status,want);
+ }
+ assert.equal(normalizeHash("61".repeat(32)),hash);
+});
+test("wallet action targets only the specified realm with zero native transfer",async()=>{
+ let request;
+ const wallet=createAdena({AddEstablish:async()=>ok({}),GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async req=>{request=req;return ok({hash})}});
+ assert.equal(await wallet.connect(),account);
+ assert.equal(await wallet.submit(account,realm,{action:"plant",plot:2}),hash);
+ assert.deepEqual(request.tx.messages[0].value,{caller:account,send:"",pkg_path:realm,func:"Plant",args:["2"]});
+ assert.throws(()=>makeCall(account,realm,{action:"mint"}));
+ await assert.rejects(createAdena({GetAccount:async()=>ok({chainId:"gnoland-1",address:account})}).account(),/Switch/);
+});
+test("configured adapter does not report confirmation from wallet submission",async()=>{
+ const adapter=createGnoAdapter({realm,rpc:{status:async()=>status,readFarm:async()=>parseSnapshot(raw),transaction:async()=>({hash,status:"confirmed",height:101})},wallet:{connect:async()=>account,submit:async()=>hash}});
+ const scope=await adapter.connect();
+ assert.equal((await adapter.submit(scope,{action:"claim"})).status,"pending");
+ assert.equal((await adapter.getTransaction(scope,hash)).status,"confirmed");
+ await assert.rejects(adapter.getTransaction({...scope,account:"other"},hash),/scope changed/);
+});

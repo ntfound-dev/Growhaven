@@ -6,6 +6,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 const port=Number(process.env.PORT||4173);
 createServer(async(req,res)=>{
   let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400).end('Bad URL');return;}
+  if(pathname==='/'){res.writeHead(302,{location:'/gno3d/','cache-control':'no-store'}).end();return;}
   const safe=resolve(root,'.'+pathname);if(safe!==root && !safe.startsWith(root+sep)){res.writeHead(403).end('Forbidden');return;}
   let file=safe;if(pathname==='/' || pathname.endsWith('/'))file=resolve(safe,'index.html');
   try{const stats=await stat(file);if(!stats.isFile())throw new Error('not file');const body=await readFile(file);res.writeHead(200,{'content-type':mime[extname(file)]||'application/octet-stream','x-content-type-options':'nosniff','cache-control':'no-cache'});res.end(body);}

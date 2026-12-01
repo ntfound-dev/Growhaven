@@ -1,4 +1,4 @@
-name: Growhaven v0.1 CI
+name: Growhaven 3D CI
 on:
   push:
   pull_request:
@@ -12,16 +12,3 @@ jobs:
           node-version: '24'
       - name: Check source syntax and run JavaScript tests
         run: npm run check
-      - name: Check legacy world syntax
-        run: node --check src/world.js
-  solidity:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: foundry-rs/foundry-toolchain@v1
-      - name: Install Reactive Omni library
-        run: forge install Reactive-Network/reactive-lib-omni --no-commit
-      - name: Compile and test Solidity
-        run: |
-          forge build
-          forge test -vv

@@ -1,6 +1,6 @@
 # Growhaven 3D — Gameplay & development guide
 
-> Current frontend: [Play Growhaven](https://growhaven-pi.vercel.app). This is the local-play 3D version, not a deployed Gno.land realm. The older Base Sepolia implementation remains at the repository root.
+> Current frontend: [Play Growhaven](https://growhaven-pi.vercel.app). This is the local-play 3D version, not a deployed Gno.land realm. The retired 2D edition is preserved only in Git history; the root URL opens this 3D game.
 
 ## 1. World and controls
 
@@ -85,7 +85,7 @@ Save key: `growhaven-3d-v1`. Existing saves migrate to include storage and equip
 
 ## 8. Verification
 
-Run `npm run check` from the repository root; the Node tests cover farm ledger, collision, layout, work routes, storage conservation, save migration and equipment rules. Existing Solidity CI covers the legacy project only. Visual diagrams above are explanatory drawings, not evidence of browser rendering. Physical Android testing of the current 3D release is still required.
+Run `npm run check` from the repository root; the Node tests cover farm ledger, collision, layout, work routes, storage conservation, save migration and equipment rules. Visual diagrams above are explanatory drawings, not evidence of browser rendering. Physical Android testing of the current 3D release is still required.
 
 Gnome Tavern eligibility remains unmet until a real Gno component is compiled, deployed to testnet, integrated and demonstrated with the public repository and demo video.
 

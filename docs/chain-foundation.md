@@ -11,7 +11,7 @@ Baseline: [51d6474](https://github.com/ntfound-dev/Growhaven/commit/51d6474da969
 | 3D crop, livestock, storage, shop and building logic | Existing JS modules and automated tests; local simulation |
 | Local persistence | Existing `growhaven-3d-v1` browser storage; unchanged |
 | Gno | Draft six-plot wheat realm; no verified deployment or wallet |
-| EVM | Separate legacy root project; not a second live 3D adapter |
+| EVM | Retired legacy code in Git history; no live 3D EVM adapter |
 | Multiplayer | Not verified |
 | Mobile / desktop | Existing controls; physical-device regression pending |
 

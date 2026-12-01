@@ -1,4 +1,9 @@
-# Growhaven v0.1 — Fully On-Chain Farming & Business Simulation
+# Growhaven — Farming & Business Simulation
+
+**Current 3D edition:** [Play the valley](https://growhaven-pi.vercel.app/gno3d/) · [Illustrated guide](docs/growhaven-3d.md) · [Chain foundation and verification status](docs/chain-foundation.md). Local simulation only; Gno wallet and testnet settlement are not connected.
+
+## Legacy EVM edition (v0.1)
+
 
 **DXJ Labs** · Mobile-first Android + Desktop browser · NFT inventory · farming, marketplace, Coin ledger, upgrades, Reactive Omni automation design.
 

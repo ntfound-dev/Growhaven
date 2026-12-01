@@ -1,0 +1,31 @@
+# Growhaven — P0 chain foundation
+
+Baseline: [51d6474](https://github.com/ntfound-dev/Growhaven/commit/51d6474da96947aec1e6c662637549a4e1713f78), [baseline CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46540420675), production alias https://growhaven-pi.vercel.app/. Baseline CI passed; that is not a browser or testnet transaction test.
+
+![Planned boundary between local gameplay and network settlement](images/chain-boundary.svg)
+
+## Evidence and boundaries
+
+| Area | Evidence at baseline |
+| --- | --- |
+| 3D crop, livestock, storage, shop and building logic | Existing JS modules and automated tests; local simulation |
+| Local persistence | Existing `growhaven-3d-v1` browser storage; unchanged |
+| Gno | Draft six-plot wheat realm; no verified deployment or wallet |
+| EVM | Separate legacy root project; not a second live 3D adapter |
+| Multiplayer | Not verified |
+| Mobile / desktop | Existing controls; physical-device regression pending |
+
+## Adapter contract
+
+`gno3d/chain/contract.mjs` establishes an independent, SDK-free boundary. Connect returns an account scope; readFarm returns the authoritative chain snapshot (planned P1 shape: claimed flag, integer Coin/seed/wheat balances and six plot records with readiness in Unix seconds); submit accepts a validated command, and getTransaction queries committed execution. All are asynchronous. The Gno adapter is explicitly unavailable until a real wallet/RPC transport is implemented and tested. It is not wired to the existing UI yet. A pending transaction is not confirmation; the transport must validate execution and height before returning a confirmed receipt. A receipt helper is not cryptographic verification. No local Coin, crops or saves are migrated into the chain ledger. No bridges or token issuance.
+
+## Acceptance gates
+
+- P0: baseline review, independent boundary and regression tests, preserve save and 3D rendering. Browser regression remains pending.
+- P1: compile and deploy realm, verify chain ID and namespace, sign and confirm claim/plant/water/harvest, query balances, document hashes.
+- P2: two accounts, Farmer/Rancher, atomic order settlement, refund and replay tests.
+- P3: public village interfaces read authoritative state.
+- P4: basic character needs, free recovery, no offline penalty.
+- P5: productive assets and other adapters only after validation; no bridge or redeemable rewards in this sprint.
+
+Keep gameplay modules independent of wallet SDKs; add small changes with tests rather than growing game.mjs. English UI, mobile and desktop. The internal design document is not published.

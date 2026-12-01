@@ -21,8 +21,8 @@ export function createGnoAdapter({realm=DEPLOYED_REALM,rpc=createRpc(),wallet=cr
       if(!enabled)unavailable();
       if(busy)throw Error("A wallet request is in progress");
       scope=null;
-      await rpc.status();
       const account=await wallet.connect();
+      await rpc.status();
       scope=chainScope(GNO_CHAIN_ID,realm,account);
       return scope;
     },

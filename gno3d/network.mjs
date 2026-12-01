@@ -19,7 +19,7 @@ task("check",async()=>{
 });
 task("connect",async()=>{
   for(const id of ["address","balance","realm"])set(id,"—");
-  set("wallet-status","Waiting for wallet approval…");
+  set("wallet-status","Open Adena and approve growhaven-pi.vercel.app. If no approval appears, check whether the wallet is unlocked.");
   try {
     const result=await inspectWallet(createAdena());
     set("address",result.address);set("balance",result.coins??"Unavailable");

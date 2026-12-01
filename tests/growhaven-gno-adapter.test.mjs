@@ -43,3 +43,18 @@ test("configured adapter does not report confirmation from wallet submission",as
  assert.equal((await adapter.getTransaction(scope,hash)).status,"confirmed");
  await assert.rejects(adapter.getTransaction({...scope,account:"other"},hash),/scope changed/);
 });
+
+test("already-connected response still requires verified account and chain",async()=>{
+ const provider={AddEstablish:async()=>({status:"failure",code:4001,type:"ALREADY_CONNECTED"}),GetAccount:async()=>ok({address:account,chainId:"onyx-1"})};
+ assert.equal(await createAdena(provider).connect(),account);
+ provider.GetAccount=async()=>ok({address:account,chainId:"wrong"});
+ await assert.rejects(createAdena(provider).connect(),/Switch/);
+});
+test("connection and account reads time out without signing or auto retry",async()=>{
+ let calls=0;
+ const never=()=>new Promise(()=>{});
+ await assert.rejects(createAdena({AddEstablish:()=>{calls++;return never();}},{connectTimeout:5}).connect(),/did not return/);
+ assert.equal(calls,1);
+ await assert.rejects(createAdena({GetAccount:never},{accountTimeout:5}).accountInfo(),/timed out/);
+ await assert.rejects(createAdena({AddEstablish:async()=>({status:"failure",code:2000,type:"WALLET_LOCKED"})}).connect(),/Unlock Adena/);
+});

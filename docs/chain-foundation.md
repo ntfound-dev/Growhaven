@@ -59,3 +59,7 @@ The exact published package is [gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauc
 ![Onyx world action boundary](images/onyx-world.svg)
 
 The explicit `?mode=gno` entry uses the existing scene, movement, camera and crop rendering. Only six wheat plots and seed/produce NPC calls are enabled. The state is a read-only visual projection of the authoritative snapshot, not a local save. Pending hashes hide balances and lock actions. Local-only gear, storage, animals and building interactions are hidden or excluded. The player signs through Adena; the deployer secret is not used in the browser. Crop readiness uses the device clock as a display estimate; execution is authoritative on-chain. No optimistic work animation is shown. Browser/device tests and signed public player transactions are still acceptance gates. Use the network panel for diagnostics.
+
+### Adena connection recovery
+
+Connection and account-read requests now have bounded waits (60s and 20s) and actionable errors. The documented ALREADY_CONNECTED response is accepted only after GetAccount returns a valid Onyx account. No signing request is automatically retried or timed out by this patch. Mobile extension popup behavior still requires physical-device verification; RPC success alone does not establish wallet connectivity.

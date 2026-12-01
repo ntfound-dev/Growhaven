@@ -1,21 +1,36 @@
 import {GNO_CHAIN_ID,validAddress,validRealm,normalizeHash} from "./gno-rpc.mjs";
 import {farmCommand} from "./contract.mjs";
 const functions=Object.freeze({claim:"Claim",plant:"Plant",water:"Water",harvest:"Harvest",buySeed:"BuySeed",sellWheat:"SellWheat"});
+const walletErrors=Object.freeze({
+ NOT_CONNECTED:"Connect Adena and approve this website first.",
+ WALLET_LOCKED:"Unlock Adena and try again.",
+ NO_ACCOUNT:"Open Adena and select a wallet account.",
+ CONNECTION_REJECTED:"Connection was declined in Adena.",
+ UNRESOLVED_TRANSACTION_EXISTS:"Resolve the existing Adena request first.",
+ NETWORK_TIMEOUT:"Adena could not reach the network. Check its wallet balance and RPC.",
+ TRANSACTION_REJECTED:"Transaction declined in Adena."
+});
 function success(result) {
-  if(result?.status!=="success"||result.code!==0)throw Error("Adena request was not approved or failed");
+  if(result?.status!=="success"||result.code!==0)throw Error(walletErrors[result?.type]??"Adena request failed. Check the wallet window.");
   return result.data;
+}
+async function readWithTimeout(request,ms,message) {
+  let timer;
+  try {
+    return await Promise.race([request(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]);
+  } finally {clearTimeout(timer);}
 }
 export function makeCall(account,realm,command) {
   if(!validAddress(account)||!validRealm(realm))throw Error("Invalid Gno account or realm");
   const c=farmCommand(command.action,command.plot);
   return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:functions[c.action],args:c.plot===undefined?[]:[String(c.plot)]}}]};
 }
-export function createAdena(injected) {
+export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000}={}) {
   const getWallet=()=>injected??globalThis.adena;
   async function accountInfo() {
     const wallet=getWallet();
     if(!wallet||typeof wallet.GetAccount!=="function")throw Error("Adena browser wallet is required");
-    const data=success(await wallet.GetAccount());
+    const data=success(await readWithTimeout(()=>wallet.GetAccount(),accountTimeout,"Adena account read timed out. Open the wallet, check that the account and balance load, then retry."));
     if(data?.chainId!==GNO_CHAIN_ID)throw Error("Switch Adena to Onyx testnet (onyx-1)");
     if(!validAddress(data.address))throw Error("Invalid wallet account");
     return {address:data.address,chainId:data.chainId,coins:typeof data.coins==="string"?data.coins:null};
@@ -26,7 +41,8 @@ export function createAdena(injected) {
   async function connect() {
     const wallet=getWallet();
     if(!wallet||typeof wallet.AddEstablish!=="function")throw Error("Adena browser wallet is required");
-    success(await wallet.AddEstablish("Growhaven"));
+    const result=await readWithTimeout(()=>wallet.AddEstablish("Growhaven"),connectTimeout,"Adena did not return a connection decision. Close or resolve the wallet popup, then retry. If it stays blank, try a supported desktop browser.");
+    if(result?.type!=="ALREADY_CONNECTED"||result.code!==4001)success(result);
     return account();
   }
   async function submit(expectedAccount,realm,command) {

@@ -3,7 +3,7 @@ import {GNO_CHAIN_ID,validRealm,createRpc} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
 // Set only after the official Growhaven realm has been deployed and reviewed.
 // Never accept a realm from a URL parameter, local save, or wallet response.
-export const DEPLOYED_REALM = null;
+export const DEPLOYED_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley";
 export function createGnoAdapter({realm=DEPLOYED_REALM,rpc=createRpc(),wallet=createAdena()}={}) {
   const enabled=validRealm(realm);
   const unavailable=()=>{throw Error("Gno testnet is not connected");};

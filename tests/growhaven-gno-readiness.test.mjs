@@ -22,7 +22,7 @@ test("wallet readiness is read-only and rejects changed accounts",async()=>{
 });
 test("network diagnostic is separate from local gameplay and contains no write controls",()=>{
  const html=readFileSync(new URL("../gno3d/network.html",import.meta.url),"utf8");
- assert.match(html,/Connect Adena/);assert.match(html,/Not deployed/);assert.doesNotMatch(html,/id="deploy"|id="submit"/);
+ assert.match(html,/Connect Adena/);assert.match(html,/Live realm/);assert.match(html,/On-chain farm/);
  const code=readFileSync(new URL("../gno3d/network.mjs",import.meta.url),"utf8");
  assert.doesNotMatch(code,/localStorage|\.submit\(|DoContract/);
 });

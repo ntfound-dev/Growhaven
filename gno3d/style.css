@@ -40,3 +40,5 @@
 #trade-receipt[hidden]{display:none}#trade-receipt.trade-error{background:#714b3e;color:#ffebd3}
 @media(max-width:350px){.trade-panel:not([hidden]){padding:10px}.trade-panel[data-shop=produce] .trade-items{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-height:500px){.trade-panel:not([hidden]){max-height:calc(100% - 12px);max-height:min(calc(100% - 12px),94dvh);padding:9px}.trade-panel>.storage-head{padding-bottom:5px}.trade-panel .storage-head h2{font-size:20px}.trade-checkout{padding-top:5px}.trade-checkout .trade-total{margin:4px 0;padding-top:4px}.trade-checkout .trade-quantity button{min-height:34px}.trade-checkout .trade-confirm{min-height:40px;padding:6px}.trade-scroll{padding-bottom:4px}#trade-receipt{margin-top:3px;padding:3px}}
+
+.mode .chain-link{pointer-events:auto;color:#fff;text-decoration:none;border-left:1px solid #ffffff55;padding-left:6px;margin-left:2px;min-height:24px;display:inline-flex;align-items:center}.mode .chain-link:focus-visible{outline:2px solid #eec883;outline-offset:2px}

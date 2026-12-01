@@ -17,7 +17,7 @@ Baseline: [51d6474](https://github.com/ntfound-dev/Growhaven/commit/51d6474da969
 
 ## Adapter contract
 
-`gno3d/chain/contract.mjs` establishes an independent, SDK-free boundary. Connect returns an account scope; readFarm returns the authoritative chain snapshot (planned P1 shape: claimed flag, integer Coin/seed/wheat balances and six plot records with readiness in Unix seconds); submit accepts a validated command, and getTransaction queries committed execution. All are asynchronous. The Gno adapter now includes an Onyx RPC transport and Adena wallet request implementation. Its production realm configuration remains null until deployment is verified. Tests use fixtures; live wallet compatibility and RPC browser access are not yet verified. It is not wired to the existing UI yet. A pending transaction is not confirmation; the transport must validate execution and height before returning a confirmed receipt. A receipt helper is not cryptographic verification. No local Coin, crops or saves are migrated into the chain ledger. No bridges or token issuance.
+`gno3d/chain/contract.mjs` establishes an independent, SDK-free boundary. Connect returns an account scope; readFarm returns the authoritative chain snapshot (planned P1 shape: claimed flag, integer Coin/seed/wheat balances and six plot records with readiness in Unix seconds); submit accepts a validated command, and getTransaction queries committed execution. All are asynchronous. The Gno adapter now includes an Onyx RPC transport and Adena wallet request implementation. Its production realm configuration is fixed to the verified Onyx package. Tests use fixtures; live wallet compatibility and RPC browser access are not yet verified. It is not wired to the existing UI yet. A pending transaction is not confirmation; the transport must validate execution and height before returning a confirmed receipt. A receipt helper is not cryptographic verification. No local Coin, crops or saves are migrated into the chain ledger. No bridges or token issuance.
 
 ## Acceptance gates
 
@@ -46,8 +46,10 @@ The adapter rejects wrong chain IDs and malformed snapshots, separates pending f
 
 ## Manual public testnet deployment workflow
 
-The manual `Deploy Growhaven to Onyx` workflow uses the repository's existing `GNO_MNEMONIC` environment and checks out main only. Simulation is the default; broadcast requires explicitly selecting deploy. Secrets are scoped to one execution step, never committed, and wallet import output is withheld. No public deployment claim is made until a receipt and successful realm read are verified. Other chains remain out of scope.
+The manual `Deploy Growhaven to Onyx` workflow uses the repository's existing `GNO_MNEMONIC` environment and checks out main only. Read-only verification is the default; broadcast requires explicitly selecting deploy. Secrets are scoped to one execution step, never committed, and wallet import output is withheld. No public deployment claim is made until a receipt and successful realm read are verified. Other chains remain out of scope.
 
 ## Public deployment evidence
 
 Onyx addpkg transaction `bDqtN3TDId6Kkqum4Isi5TB94U3E69E0KhqE7WOcC84=` was committed at height 1553154. [Read-only verification](https://github.com/ntfound-dev/Growhaven/actions/runs/46699562047) reported live metadata and successful FarmCount. The public-proof workflow independently checks the transaction bytes, package status, source files and public path without wallet secrets. Frontend player transactions remain unverified.
+
+The exact published package is [gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley). [Public proof](https://github.com/ntfound-dev/Growhaven/actions/runs/46703134603) verified transaction bytes, live metadata and both published source files. The testnet panel now exposes claim, plant, water, harvest, buy and sell via Adena; pending hashes block further writes and confirmed results trigger a chain refresh. The 3D world remains local play; browser wallet, CORS and signed player transactions on Onyx are not yet verified.

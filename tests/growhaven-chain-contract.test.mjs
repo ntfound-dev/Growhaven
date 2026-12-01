@@ -25,7 +25,7 @@ test("unconfigured Gno adapter fails closed without touching local save",async()
  const state={...fresh(),coins:83,wheat:4};
  const serialized=JSON.stringify(state);
  const storage={getItem:key=>{assert.equal(key,"growhaven-3d-v1");return serialized;}};
- const adapter=validateAdapter(createGnoAdapter());
+ const adapter=validateAdapter(createGnoAdapter({realm:null}));
  assert.equal(adapter.available,false);
  for(const method of ["connect","readFarm","submit","getTransaction"])await assert.rejects(adapter[method](),/not connected/);
  assert.equal(load(storage).coins,83);

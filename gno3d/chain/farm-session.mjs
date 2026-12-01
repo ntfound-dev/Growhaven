@@ -21,6 +21,11 @@ export function createFarmSession(adapter) {
      scope=null;snapshot=null;scope=await adapter.connect();
      return refreshNow();
    }),
+   resume:(account)=>task(async()=>{
+     if(pending)throw Error("Check pending transaction first");
+     scope=null;snapshot=null;scope=await adapter.resume(account);
+     return refreshNow();
+   }),
    refresh:()=>task(async()=>{
      if(pending)throw Error("Check pending transaction first");
      return refreshNow();

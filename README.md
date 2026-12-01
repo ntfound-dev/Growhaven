@@ -17,11 +17,11 @@ npm run check
 npm run dev
 ```
 
-Open http://localhost:4173/ or /gno3d/. The production root redirects to the same 3D game. The retired 2D edition is no longer served or maintained on main; its source remains in Git history.
+Open http://localhost:4173/ or /gno3d/. The production root opens the launcher. Local play requires no account; Onyx play verifies the Adena account and chain snapshot before loading the same 3D scene. The retired 2D edition is no longer served or maintained on main; its source remains in Git history.
 
 ## Gno testnet readiness
 
-[Gno testnet transaction panel](https://growhaven-pi.vercel.app/gno3d/network.html) connects to the [verified live Onyx realm](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley). The [3D Onyx mode](https://growhaven-pi.vercel.app/gno3d/?mode=gno) uses the existing scene, six wheat plots and seed/produce NPCs. Local mode stays separate. The current sprint focuses exclusively on Gno.land; the chain adapter boundary remains open for later multichain expansion.
+[Gno testnet transaction panel](https://growhaven-pi.vercel.app/gno3d/network.html) connects to the [verified live Onyx realm](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley). The [launcher for 3D Onyx mode](https://growhaven-pi.vercel.app/gno3d/) uses the existing scene, six wheat plots and seed/produce NPCs. Local mode stays separate. The current sprint focuses exclusively on Gno.land; the chain adapter boundary remains open for later multichain expansion.
 
 ## Verification status
 

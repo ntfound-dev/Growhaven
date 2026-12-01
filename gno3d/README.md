@@ -52,3 +52,5 @@ Feed three hens, collect and store eggs, buy or sell at Egg & Poultry, and purch
 
 ## Mixed crops
 Eight crops, individual seed selection, distinct 3D growth, watering, harvesting, warehouse storage and market sales. See the illustrated crop catalogue.
+
+The main menu is `index.html` (launcher); `play.html` loads the same 3D game through `play-entry.mjs`. Onyx uses an account revalidation gate before scene startup. Local mode retains the original save.

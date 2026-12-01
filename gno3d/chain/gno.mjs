@@ -26,6 +26,16 @@ export function createGnoAdapter({realm=DEPLOYED_REALM,rpc=createRpc(),wallet=cr
       scope=chainScope(GNO_CHAIN_ID,realm,account);
       return scope;
     },
+    async resume(expectedAccount) {
+      if(!enabled)unavailable();
+      if(busy)throw Error("A wallet request is in progress");
+      scope=null;
+      const account=await wallet.account();
+      if(account!==expectedAccount)throw Error("Wallet changed. Sign in again.");
+      await rpc.status();
+      scope=chainScope(GNO_CHAIN_ID,realm,account);
+      return scope;
+    },
     async readFarm(expected) {
       const current=requireScope(expected);
       return rpc.readFarm(realm,current.account);

@@ -63,3 +63,7 @@ The explicit `?mode=gno` entry uses the existing scene, movement, camera and cro
 ### Adena connection recovery
 
 Connection and account-read requests now have bounded waits (60s and 20s) and actionable errors. The documented ALREADY_CONNECTED response is accepted only after GetAccount returns a valid Onyx account. No signing request is automatically retried or timed out by this patch. Mobile extension popup behavior still requires physical-device verification; RPC success alone does not establish wallet connectivity.
+
+## Launcher and wallet gate
+
+The main menu `/gno3d/` presents independent Local and Onyx modes. Local enters `/gno3d/play.html?mode=local` without wallet approval and keeps the original save key. Onyx uses Adena connection, RPC verification and snapshot read before navigation. A tab-scoped public routing hint is not authentication: the destination calls the wallet account API again, checks the exact account and chain, and reads the realm before importing the 3D scene. Failed verification returns to the menu. The game no longer includes a connection panel; only claim, sync and pending receipt controls remain. No secrets or economic state are stored in the hint. Browser wallet approval and physical device UX are still unverified. Network diagnostics remains separate.

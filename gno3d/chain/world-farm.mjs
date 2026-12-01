@@ -25,15 +25,18 @@ export function worldAction(session,target,now) {
  if(now>=p.ready*1000)return "harvest";
  return p.watered?null:"water";
 }
-export function createWorldFarm({adapter=createGnoAdapter(),onUpdate,onMessage,doc=document}) {
- const session=createFarmSession(adapter);
+export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,doc=document}) {
+ const session=initialSession??createFarmSession(adapter);
  const el=id=>doc.getElementById(id);
  let working=false;
  const state=()=>({...session.state(),busy:working||session.state().busy});
  function render() {
   const s=state();
   el("chain-account").textContent=s.scope?s.scope.account.slice(0,9)+"…"+s.scope.account.slice(-6):"Wallet disconnected";
-  el("chain-connect").disabled=s.busy||!!s.pending;
+  el("chain-claim").hidden=s.snapshot?.claimed!==false||!!s.pending;
+  el("chain-check").hidden=!s.pending;
+  el("chain-hash").hidden=!s.pending;
+  el("chain-switch").setAttribute("aria-disabled",String(s.busy||!!s.pending));
   el("chain-refresh").disabled=s.busy||!!s.pending||!s.scope;
   el("chain-claim").disabled=s.busy||!!s.pending||s.snapshot?.claimed!==false;
   el("chain-check").disabled=s.busy||!s.pending;
@@ -52,7 +55,8 @@ export function createWorldFarm({adapter=createGnoAdapter(),onUpdate,onMessage,d
   const r=await session.submit(action,plot);lastHash=r.hash;
   onMessage("Pending · check transaction before another action.");
  });
- el("chain-connect").onclick=()=>task(async()=>{await session.connect();onMessage("Onyx farm loaded.");});
+ el("chain-switch").addEventListener("click",e=>{if(state().busy||state().pending){e.preventDefault();onMessage("Resolve your wallet request or check the transaction first.");}});
+ window.addEventListener("beforeunload",e=>{if(state().busy||state().pending){e.preventDefault();e.returnValue="";}});
  el("chain-refresh").onclick=()=>task(async()=>{await session.refresh();onMessage("Chain state refreshed.");});
  el("chain-claim").onclick=()=>act("claim");
  el("chain-check").onclick=()=>task(async()=>{

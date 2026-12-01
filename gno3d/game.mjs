@@ -15,9 +15,10 @@ import {makeWorkRoute,routePoint,routeClear,cropOrder,workedCount,carriedWheat} 
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "./gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
 import {createWorldFarm,projectFarm,worldAction} from "./chain/world-farm.mjs";
+import {entrySession} from "./chain/entry-session.mjs";
 const $=id=>document.getElementById(id);
 const networkMode=new URLSearchParams(location.search).get("mode")==="gno";
-let state;if(networkMode){state=projectFarm(null);document.body.classList.add("onyx-world")}else{try{state=load(localStorage)}catch{state=fresh()}}
+let state;if(networkMode){state=projectFarm(entrySession()?.state().snapshot);document.body.classList.add("onyx-world")}else{try{state=load(localStorage)}catch{state=fresh()}}
 let chainWorld=null;
 const scene=new T.Scene();scene.background=new T.Color(0xb8dcdb);scene.fog=new T.Fog(0xb8dcdb,32,90);
 let renderer;try{renderer=new T.WebGLRenderer({antialias:true});}catch(e){$("failure").hidden=false;throw e;}
@@ -898,6 +899,6 @@ function frame(){
  updateCrops(now);ui()}
  renderer.render(scene,camera);
 }
-if(networkMode){$("chain-mode-label").textContent="Onyx testnet";$("chain-switch").textContent="Local play";$("chain-switch").href="./";$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({onUpdate:s=>{state=projectFarm(s.snapshot);updateCrops(Date.now());ui()},onMessage:notify});}
-else{$("chain-switch").href="./?mode=gno";$("chain-switch").textContent="Gno testnet"}
+if(networkMode){$("chain-mode-label").textContent="Onyx testnet";$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{state=projectFarm(s.snapshot);updateCrops(Date.now());ui()},onMessage:notify});chainWorld.render();}
+$("chain-switch").href="./";$("chain-switch").textContent="Main menu";
 camera.position.set(0,7.6,14.8);frame();

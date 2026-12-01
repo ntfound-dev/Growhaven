@@ -39,3 +39,7 @@ The adapter rejects wrong chain IDs and malformed snapshots, separates pending f
 ## Network readiness (P1)
 
 [Open the Gno readiness page](https://growhaven-pi.vercel.app/gno3d/network.html) to check the public Onyx RPC and connect Adena without signing a transaction. The displayed wallet balance is native testnet funds reported by the wallet, not Farm Coin. The proposed realm path is derived from the public wallet address; it is not a deployed realm. RPC and wallet tests use fixtures until live device verification is performed. No other chain is being implemented in this sprint. Future chain adapters must keep settlement and ownership isolated by chain, realm and account, without importing wallet SDKs into the gameplay core.
+
+## Signed local transaction gate
+
+`script/gno-local-smoke.sh` uses pinned gnodev and gnokey in CI with ephemeral local-only accounts. It starts a disposable loopback node (`growhaven-ci`), loads the realm, signs calls from two isolated accounts, checks authoritative balances, and rejects duplicate claim, early harvest and repeated watering. This is a local Gno node test, not Onyx deployment evidence. The workflow result is the source of truth; do not mark this gate passed before checking CI.

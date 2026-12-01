@@ -35,3 +35,7 @@ The script copies the realm into a temporary folder, adjusts only the copied mod
 ### Browser readiness check
 
 Open https://growhaven-pi.vercel.app/gno3d/network.html in a desktop browser with Adena. Check the network and connect your wallet. It will display the public address and proposed realm namespace. On mobile without a supported injected wallet, use a compatible desktop wallet or the gnokey CLI. This read-only page does not deploy or submit transactions.
+
+### Signed local transaction test
+
+With the pinned gno, gnokey and gnodev installed, run `bash script/gno-local-smoke.sh` from the repository root on Linux. It starts a disposable loopback-only node with fresh throwaway keys, verifies actual local transactions and destroys its temporary files. Do not reuse these keys or point this script at Onyx. A successful local run is not a public testnet deployment.

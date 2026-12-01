@@ -33,3 +33,13 @@ jobs:
         run: |
           gno version
           gno test -v .
+      - name: Install local Gno node and signer
+        run: |
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.0-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.0-rc.1/gnokey_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "9c84301475adf5aaf6b58b5c45ea1a3b0b879e2dd39d9dbb4b88dcb076916b09  $RUNNER_TEMP/gno-bin/gnodev" | sha256sum --check
+          echo "cd66b953213e3f7a1c8d62282769aa94bddc6cceb98ddf35c87e3d5e398b57b2  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gnodev" "$RUNNER_TEMP/gno-bin/gnokey"
+      - name: Signed local chain smoke test (not public testnet)
+        timeout-minutes: 5
+        run: bash script/gno-local-smoke.sh

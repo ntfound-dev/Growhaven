@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node ./script/serve.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check gno3d/crop-ui.mjs && node --check gno3d/crops.mjs && node --check gno3d/poultry.mjs && node --check gno3d/roads.mjs && node --check gno3d/gear.mjs && node --check gno3d/cattle.mjs && node --check gno3d/trade.mjs && node --check gno3d/pond.mjs && node --check gno3d/nature.mjs && node --check gno3d/game.mjs && node --check gno3d/workpath.mjs && node --check gno3d/build.mjs && node --check gno3d/farm.mjs && node --check gno3d/layout.mjs && node --check gno3d/rooms.mjs && node --check gno3d/controls.mjs && node --check gno3d/chain/contract.mjs && node --check gno3d/chain/gno.mjs && node --check gno3d/chain/gno-rpc.mjs && node --check gno3d/chain/adena.mjs && node --check script/prepare-gno.mjs && npm test"
+    "check": "node --check gno3d/crop-ui.mjs && node --check gno3d/crops.mjs && node --check gno3d/poultry.mjs && node --check gno3d/roads.mjs && node --check gno3d/gear.mjs && node --check gno3d/cattle.mjs && node --check gno3d/trade.mjs && node --check gno3d/pond.mjs && node --check gno3d/nature.mjs && node --check gno3d/game.mjs && node --check gno3d/workpath.mjs && node --check gno3d/build.mjs && node --check gno3d/farm.mjs && node --check gno3d/layout.mjs && node --check gno3d/rooms.mjs && node --check gno3d/controls.mjs && node --check gno3d/chain/contract.mjs && node --check gno3d/chain/gno.mjs && node --check gno3d/chain/gno-rpc.mjs && node --check gno3d/chain/adena.mjs && node --check script/prepare-gno.mjs && node --check gno3d/chain/readiness.mjs && node --check gno3d/network.mjs && npm test"
   },
   "engines": {
     "node": ">=20"

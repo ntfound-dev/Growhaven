@@ -35,3 +35,7 @@ Keep gameplay modules independent of wallet SDKs; add small changes with tests r
 ![Gno transaction flow](images/gno-transaction-flow.svg)
 
 The adapter rejects wrong chain IDs and malformed snapshots, separates pending from committed results, and never writes local save data. Adena requests are subject to wallet approval. The public game remains Local play. See [realm preparation instructions](../gno3d/realm/README.md).
+
+## Network readiness (P1)
+
+[Open the Gno readiness page](https://growhaven-pi.vercel.app/gno3d/network.html) to check the public Onyx RPC and connect Adena without signing a transaction. The displayed wallet balance is native testnet funds reported by the wallet, not Farm Coin. The proposed realm path is derived from the public wallet address; it is not a deployed realm. RPC and wallet tests use fixtures until live device verification is performed. No other chain is being implemented in this sprint. Future chain adapters must keep settlement and ownership isolated by chain, realm and account, without importing wallet SDKs into the gameplay core.

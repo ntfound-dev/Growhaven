@@ -11,12 +11,15 @@ export function makeCall(account,realm,command) {
   return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:functions[c.action],args:c.plot===undefined?[]:[String(c.plot)]}}]};
 }
 export function createAdena(wallet=globalThis.adena) {
-  async function account() {
+  async function accountInfo() {
     if(!wallet||typeof wallet.GetAccount!=="function")throw Error("Adena browser wallet is required");
     const data=success(await wallet.GetAccount());
     if(data?.chainId!==GNO_CHAIN_ID)throw Error("Switch Adena to Onyx testnet (onyx-1)");
     if(!validAddress(data.address))throw Error("Invalid wallet account");
-    return data.address;
+    return {address:data.address,chainId:data.chainId,coins:typeof data.coins==="string"?data.coins:null};
+  }
+  async function account() {
+    return (await accountInfo()).address;
   }
   async function connect() {
     if(!wallet||typeof wallet.AddEstablish!=="function")throw Error("Adena browser wallet is required");
@@ -30,5 +33,5 @@ export function createAdena(wallet=globalThis.adena) {
     const data=success(await wallet.DoContract({tx:makeCall(expectedAccount,realm,command)}));
     return normalizeHash(data?.hash);
   }
-  return {connect,account,submit};
+  return {connect,account,accountInfo,submit};
 }

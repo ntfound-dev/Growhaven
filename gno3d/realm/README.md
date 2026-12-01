@@ -31,3 +31,7 @@ node script/prepare-gno.mjs <your-public-g1-address> growhaven
 ```
 
 The script copies the realm into a temporary folder, adjusts only the copied module path, and prints the deployment command with explicit gas placeholders. Choose testnet fee and gas limits after checking current official docs and wallet funds. No signing, secret import, transfer, or network deployment happens automatically. Faucet: https://faucet.gno.land/ (select Onyx). Return the public realm path and transaction hash after deployment for verification; never share your private key or seed phrase.
+
+### Browser readiness check
+
+Open https://growhaven-pi.vercel.app/gno3d/network.html in a desktop browser with Adena. Check the network and connect your wallet. It will display the public address and proposed realm namespace. On mobile without a supported injected wallet, use a compatible desktop wallet or the gnokey CLI. This read-only page does not deploy or submit transactions.

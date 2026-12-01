@@ -19,6 +19,10 @@ npm run dev
 
 Open http://localhost:4173/ or /gno3d/. The production root redirects to the same 3D game. The retired 2D edition is no longer served or maintained on main; its source remains in Git history.
 
+## Gno testnet readiness
+
+[Network and wallet readiness](https://growhaven-pi.vercel.app/gno3d/network.html) is a separate read-only development page. The current sprint focuses exclusively on Gno.land; the chain adapter boundary remains open for later multichain expansion.
+
 ## Verification status
 
 - 3D gameplay and local save: implemented; automated logic tests.

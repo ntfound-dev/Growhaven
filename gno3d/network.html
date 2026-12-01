@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Growhaven | Network readiness</title>
+<link rel="stylesheet" href="./network.css">
+</head>
+<body>
+<main class="shell">
+<header><a href="./">← Back to the valley</a><span class="pill">Development tools</span></header>
+<h1>Gno network readiness</h1>
+<p class="intro">Prepare your Onyx testnet wallet for the first Growhaven realm. Your local farm and inventory will not change.</p>
+<section aria-labelledby="network-title"><div class="heading"><h2 id="network-title">01 / Network</h2><span>Onyx testnet</span></div><dl><dt>Chain ID</dt><dd>onyx-1</dd><dt>Block height</dt><dd id="height">Not checked</dd><dt>Status</dt><dd id="network-status" role="status">Check the public RPC first.</dd></dl><button id="check">Check network</button></section>
+<section aria-labelledby="wallet-title"><div class="heading"><h2 id="wallet-title">02 / Wallet</h2><span>Adena</span></div><p>Use a browser with the official Adena extension and select Onyx. Connection approval does not submit a transaction.</p><dl><dt>Account</dt><dd id="address">Not connected</dd><dt>Wallet balance</dt><dd id="balance">—</dd><dt>Proposed realm</dt><dd id="realm">—</dd></dl><p id="wallet-status" role="status">No wallet connected.</p><button id="connect">Connect Adena</button><a class="secondary" href="https://faucet.gno.land/" target="_blank" rel="noopener noreferrer">Open testnet faucet</a></section>
+<section aria-labelledby="deploy-title"><div class="heading"><h2 id="deploy-title">03 / Realm deployment</h2><span class="pill">Not deployed</span></div><p>Deployment must be signed from your own funded development wallet. Follow the repository guide to prepare your address namespace and submit the add-package transaction. Record the public realm path, transaction hash and block height.</p><a class="secondary" href="https://github.com/ntfound-dev/Growhaven/blob/main/gno3d/realm/README.md" target="_blank" rel="noopener noreferrer">Deployment guide</a><p class="note">Never share a private key or recovery phrase. This page cannot sign, deploy, mint or move funds.</p></section>
+<footer>Local play remains active · Gno settlement is not enabled yet.</footer>
+</main>
+<script type="module" src="./network.mjs"></script>
+</body></html>

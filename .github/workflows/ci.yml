@@ -2,6 +2,8 @@ name: Growhaven 3D CI
 on:
   push:
   pull_request:
+permissions:
+  contents: read
 jobs:
   browser-logic:
     runs-on: ubuntu-latest
@@ -12,3 +14,22 @@ jobs:
           node-version: '24'
       - name: Check source syntax and run JavaScript tests
         run: npm run check
+  gno-realm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Gno testnet toolchain
+        run: |
+          mkdir -p "$RUNNER_TEMP/gno-bin"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.0-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
+          echo "3bd1ba8771eee682d3cb82b079c5bc464345efbfcbf85cbd0d3e8b0e10659c4c  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gno"
+          echo "$RUNNER_TEMP/gno-bin" >> "$GITHUB_PATH"
+          git clone --depth 1 --branch v1.8.0-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
+          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "fc79041f4cd1a7b3ed4b316dc5ac14162eb78730"
+          echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
+      - name: Compile and test realm
+        working-directory: gno3d/realm
+        run: |
+          gno version
+          gno test -v .

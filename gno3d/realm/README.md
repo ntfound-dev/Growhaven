@@ -1,5 +1,23 @@
-# Realm draft
+# Growhaven realm — P1
 
-The namespace in gnomod.toml is provisional. Change it to a registered namespace or your own g1 address before deployment. From this folder run `gno fmt ./...`, `gno lint ./...`, and `gno test ./...` with the current Gno toolchain. This draft is not compiled, audited, or deployed; verify time semantics, storage cost, caller isolation and failed actions on a local node before publishing. No native coins are accepted or paid. Browser and realm states are not yet connected.
+Target: Onyx testnet, chain ID `onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443`. Pinned toolchain: `v1.8.0-rc.1` (see [network upgrade ledger](https://github.com/gnolang/gno/blob/master/misc/deployments/onyx.gno.land/UPGRADES.md)). Recheck the network before deployment.
 
-Functions: Claim, Plant, Water, Harvest, BuySeed, SellWheat. Read-only Balance returns coin,seeds,wheat; PlotReady returns unix seconds; PlotWatered returns bool. Use gnoweb Actions to test the deployed realm, then connect the 3D client.
+The realm implements a separate six-plot wheat economy. Public writes use the current realm capability, immediate caller and network time; internal operations accept an explicit time for deterministic VM testing. Coin is an internal non-redeemable counter. The 1 billion per-account balance cap is a technical safety bound, not token supply or a final balancing rule.
+
+## Local verification
+
+Run `gno test -v .` in this directory with the pinned toolchain. CI runs the same tests. This is VM testing, not a live network transaction.
+
+## Testnet deployment gate
+
+The module path in gnomod.toml is provisional. A funded testnet signer must deploy under an authorized namespace (an address namespace is supported). The module path must match the deployment path. See [official deployment guide](https://docs.gno.land/builders/getting-started/). Never put a mnemonic or private key into this repository, CI or the frontend.
+
+1. Verify chain ID and signer testnet funds.
+2. Compile and test under the intended namespace.
+3. Submit addpkg with the wallet, confirm committed execution, and record realm URL, hash and height.
+4. Test Claim, Plant, Water, Harvest, BuySeed, SellWheat and query the two account states.
+5. Wire the UI only after authoritative reads and committed receipts work.
+
+Read methods: Balance, PlotReady, PlotWatered, FarmCount and Snapshot. Snapshot returns unclaimed or v1|coins,seeds,wheat|ready,watered (six plot entries); ready is Unix seconds. It does not expose mutable pointers.
+
+No deployment, signer or wallet connection is verified merely by passing CI. The existing 3D local save is independent.

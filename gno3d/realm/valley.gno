@@ -1,95 +1,90 @@
 package valley
 
 import (
- "strconv"
- "time"
+	"strconv"
+	"time"
+)
+
+const (
+	plotCount = 6
+	maxBalance = 1000000000
 )
 
 type plot struct {
- ready int64
- watered bool
+	ready int64
+	watered bool
 }
+
 type farm struct {
- coins int
- seeds int
- wheat int
- plots [6]plot
+	coins int
+	seeds int
+	wheat int
+	plots [plotCount]plot
 }
+
 var farms = make(map[address]*farm)
 var total int
 
 func Claim(cur realm) {
- if !cur.IsCurrent() { panic("invalid realm") }
- owner := cur.Previous().Address()
- if farms[owner] != nil { panic("already claimed") }
- farms[owner] = &farm{coins:20,seeds:6}
- total++
-}
-
-func requireFarm(owner address) *farm {
- f := farms[owner]
- if f == nil { panic("claim a farm first") }
- return f
-}
-func checkPlot(i int) {
- if i < 0 || i >= 6 { panic("invalid plot") }
+	if !cur.IsCurrent() { panic("invalid realm") }
+	claimFarm(cur.Previous().Address())
 }
 
 func Plant(cur realm, i int) {
- if !cur.IsCurrent() { panic("invalid realm") }
- checkPlot(i)
- f := requireFarm(cur.Previous().Address())
- if f.seeds < 1 || f.plots[i].ready != 0 { panic("plant unavailable") }
- f.seeds--
- f.plots[i] = plot{ready:time.Now().Unix()+45}
+	if !cur.IsCurrent() { panic("invalid realm") }
+	plantCrop(requireFarm(cur.Previous().Address()), i, time.Now().Unix())
 }
+
 func Water(cur realm, i int) {
- if !cur.IsCurrent() { panic("invalid realm") }
- checkPlot(i)
- f := requireFarm(cur.Previous().Address())
- p := &f.plots[i]
- now := time.Now().Unix()
- if p.ready <= now || p.watered { panic("watering unavailable") }
- p.watered = true
- p.ready -= 15
- if p.ready < now { p.ready = now }
+	if !cur.IsCurrent() { panic("invalid realm") }
+	waterCrop(requireFarm(cur.Previous().Address()), i, time.Now().Unix())
 }
+
 func Harvest(cur realm, i int) {
- if !cur.IsCurrent() { panic("invalid realm") }
- checkPlot(i)
- f := requireFarm(cur.Previous().Address())
- if f.plots[i].ready == 0 || f.plots[i].ready > time.Now().Unix() { panic("not ready") }
- f.plots[i] = plot{}
- f.wheat += 2
+	if !cur.IsCurrent() { panic("invalid realm") }
+	harvestCrop(requireFarm(cur.Previous().Address()), i, time.Now().Unix())
 }
+
 func BuySeed(cur realm) {
- if !cur.IsCurrent() { panic("invalid realm") }
- f := requireFarm(cur.Previous().Address())
- if f.coins < 4 { panic("not enough coin") }
- f.coins -= 4
- f.seeds++
+	if !cur.IsCurrent() { panic("invalid realm") }
+	buySeed(requireFarm(cur.Previous().Address()))
 }
+
 func SellWheat(cur realm) {
- if !cur.IsCurrent() { panic("invalid realm") }
- f := requireFarm(cur.Previous().Address())
- if f.wheat == 0 { panic("no wheat") }
- f.coins += f.wheat*6
- f.wheat = 0
+	if !cur.IsCurrent() { panic("invalid realm") }
+	sellWheat(requireFarm(cur.Previous().Address()))
 }
+
 func FarmCount() int { return total }
+
 func Balance(owner address) string {
- f := farms[owner]
- if f == nil { return "unclaimed" }
- return strconv.Itoa(f.coins)+","+strconv.Itoa(f.seeds)+","+strconv.Itoa(f.wheat)
+	f := farms[owner]
+	if f == nil { return "unclaimed" }
+	return strconv.Itoa(f.coins)+","+strconv.Itoa(f.seeds)+","+strconv.Itoa(f.wheat)
 }
+
 func PlotReady(owner address, i int) int64 {
- checkPlot(i)
- return requireFarm(owner).plots[i].ready
+	checkPlot(i)
+	return requireFarm(owner).plots[i].ready
 }
+
 func PlotWatered(owner address, i int) bool {
- checkPlot(i)
- return requireFarm(owner).plots[i].watered
+	checkPlot(i)
+	return requireFarm(owner).plots[i].watered
 }
+
+// Snapshot is read-only and uses Unix seconds. It exposes no mutable references.
+func Snapshot(owner address) string {
+	f := farms[owner]
+	if f == nil { return "unclaimed" }
+	result := "v1|" + Balance(owner)
+	for i:=0; i<plotCount; i++ {
+		p:=f.plots[i]
+		result += "|" + strconv.FormatInt(p.ready,10) + "," + strconv.FormatBool(p.watered)
+	}
+	return result
+}
+
 func Render(path string) string {
- return "# Growhaven Valley\n\nFarms claimed: "+strconv.Itoa(total)+"\n\nClaim a farm and grow wheat. Coin is an internal game counter, not redeemable."
+	return "# Growhaven Valley\n\nFarms claimed: "+strconv.Itoa(total)+"\n\nClaim a farm and grow wheat. Coin is an internal game counter, not redeemable."
 }

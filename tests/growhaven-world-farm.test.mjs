@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {projectFarm,worldAction} from "../gno3d/chain/world-farm.mjs";
+const s={claimed:true,coins:20,seeds:6,wheat:2,plots:Array.from({length:6},()=>({ready:0,watered:false}))};
+test("visual projection has no local balance or extra plot",()=>{
+ assert.equal(projectFarm(null).coins,0);assert.equal(projectFarm(null).seeds,0);
+ const view=projectFarm(s);assert.equal(view.plots.length,6);assert.equal(view.wheat,2);
+ view.coins=100;assert.equal(s.coins,20);
+});
+test("world actions restricted to eligible chain wheat and shops",()=>{
+ const state={snapshot:s};
+ assert.equal(worldAction(state,{type:"plot",i:0},1000),"plant");
+ assert.equal(worldAction(state,{type:"plot",i:6},1000),null);
+ assert.equal(worldAction(state,{type:"shop",shop:{id:"seed"}},1000),"buySeed");
+ assert.equal(worldAction(state,{type:"shop",shop:{id:"produce"}},1000),"sellWheat");
+ assert.equal(worldAction(state,{type:"shop",shop:{id:"tools"}},1000),null);
+ assert.equal(worldAction({...state,pending:{}},{type:"plot",i:0},1000),null);
+ assert.equal(worldAction({snapshot:null},{type:"plot",i:0},1000),null);
+ const grown={...s,plots:[{ready:50,watered:false},...s.plots.slice(1)]};
+ assert.equal(worldAction({snapshot:grown},{type:"plot",i:0},49000),"water");
+ assert.equal(worldAction({snapshot:grown},{type:"plot",i:0},50000),"harvest");
+});
+test("3D mode has explicit storage isolation and no optimistic chain changes",()=>{
+ const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");
+ assert.match(code,/if\(networkMode\)return;try\{localStorage.setItem/);
+ assert.match(code,/if\(networkMode\)\{const a=available\(\);if\(a\)void chainWorld.act/);
+ assert.equal((code.match(/localStorage.setItem/g)||[]).length,1);
+});

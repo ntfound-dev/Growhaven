@@ -10,8 +10,10 @@ export function makeCall(account,realm,command) {
   const c=farmCommand(command.action,command.plot);
   return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:functions[c.action],args:c.plot===undefined?[]:[String(c.plot)]}}]};
 }
-export function createAdena(wallet=globalThis.adena) {
+export function createAdena(injected) {
+  const getWallet=()=>injected??globalThis.adena;
   async function accountInfo() {
+    const wallet=getWallet();
     if(!wallet||typeof wallet.GetAccount!=="function")throw Error("Adena browser wallet is required");
     const data=success(await wallet.GetAccount());
     if(data?.chainId!==GNO_CHAIN_ID)throw Error("Switch Adena to Onyx testnet (onyx-1)");
@@ -22,11 +24,13 @@ export function createAdena(wallet=globalThis.adena) {
     return (await accountInfo()).address;
   }
   async function connect() {
+    const wallet=getWallet();
     if(!wallet||typeof wallet.AddEstablish!=="function")throw Error("Adena browser wallet is required");
     success(await wallet.AddEstablish("Growhaven"));
     return account();
   }
   async function submit(expectedAccount,realm,command) {
+    const wallet=getWallet();
     if(await account()!==expectedAccount)throw Error("Wallet account changed; reconnect first");
     if(typeof wallet.DoContract!=="function")throw Error("Wallet transaction API unavailable");
     // Adena prompts for user approval. No key, fee override or native transfer.

@@ -21,7 +21,7 @@ Open http://localhost:4173/ or /gno3d/. The production root redirects to the sam
 
 ## Gno testnet readiness
 
-[Gno testnet transaction panel](https://growhaven-pi.vercel.app/gno3d/network.html) connects to the [verified live Onyx realm](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley). It is a separate test interface, not yet a 3D settlement mode. The current sprint focuses exclusively on Gno.land; the chain adapter boundary remains open for later multichain expansion.
+[Gno testnet transaction panel](https://growhaven-pi.vercel.app/gno3d/network.html) connects to the [verified live Onyx realm](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley). The [3D Onyx mode](https://growhaven-pi.vercel.app/gno3d/?mode=gno) uses the existing scene, six wheat plots and seed/produce NPCs. Local mode stays separate. The current sprint focuses exclusively on Gno.land; the chain adapter boundary remains open for later multichain expansion.
 
 ## Verification status
 
@@ -29,6 +29,6 @@ Open http://localhost:4173/ or /gno3d/. The production root redirects to the sam
 - Mobile/desktop physical browser regression: pending.
 - Gno.land: live realm; source and receipt verified at height 1553154. Browser wallet/RPC integration and player transactions require live device testing.
 - Multiplayer, other chain adapters and token issuance: not live.
-- The 3D inventory remains local simulation. On-chain balances are separately queried testnet counters, not redeemable assets.
+- Local 3D inventory remains local simulation; the Onyx mode projects the chain snapshot. On-chain balances are separately queried testnet counters, not redeemable assets.
 
 See [3D source guide](gno3d/README.md) and [realm draft](gno3d/realm/README.md). Preserve existing save data and use the chain adapter boundary for future networks.

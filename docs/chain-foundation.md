@@ -53,3 +53,9 @@ The manual `Deploy Growhaven to Onyx` workflow uses the repository's existing `G
 Onyx addpkg transaction `bDqtN3TDId6Kkqum4Isi5TB94U3E69E0KhqE7WOcC84=` was committed at height 1553154. [Read-only verification](https://github.com/ntfound-dev/Growhaven/actions/runs/46699562047) reported live metadata and successful FarmCount. The public-proof workflow independently checks the transaction bytes, package status, source files and public path without wallet secrets. Frontend player transactions remain unverified.
 
 The exact published package is [gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley). [Public proof](https://github.com/ntfound-dev/Growhaven/actions/runs/46703134603) verified transaction bytes, live metadata and both published source files. The testnet panel now exposes claim, plant, water, harvest, buy and sell via Adena; pending hashes block further writes and confirmed results trigger a chain refresh. The 3D world remains local play; browser wallet, CORS and signed player transactions on Onyx are not yet verified.
+
+## P1 — 3D Onyx mode
+
+![Onyx world action boundary](images/onyx-world.svg)
+
+The explicit `?mode=gno` entry uses the existing scene, movement, camera and crop rendering. Only six wheat plots and seed/produce NPC calls are enabled. The state is a read-only visual projection of the authoritative snapshot, not a local save. Pending hashes hide balances and lock actions. Local-only gear, storage, animals and building interactions are hidden or excluded. The player signs through Adena; the deployer secret is not used in the browser. Crop readiness uses the device clock as a display estimate; execution is authoritative on-chain. No optimistic work animation is shown. Browser/device tests and signed public player transactions are still acceptance gates. Use the network panel for diagnostics.

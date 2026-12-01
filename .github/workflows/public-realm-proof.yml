@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - script/check-public-deployment.mjs
+      - script/check-live-adapter.mjs
+      - gno3d/chain/gno-rpc.mjs
       - .github/workflows/public-realm-proof.yml
   workflow_dispatch:
 permissions:
@@ -17,3 +19,5 @@ jobs:
           persist-credentials: false
       - name: Verify public receipt, live package and source
         run: node script/check-public-deployment.mjs
+      - name: Exercise production read transport against live Onyx
+        run: node script/check-live-adapter.mjs

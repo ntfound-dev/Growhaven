@@ -1,0 +1,64 @@
+import {fresh} from "../farm.mjs";
+import {createGnoAdapter} from "./gno.mjs";
+import {createFarmSession} from "./farm-session.mjs";
+// The scene is a view of the chain, not a second economy. Never persist this projection.
+export function projectFarm(snapshot) {
+ const view=fresh();
+ view.coins=0;view.seeds=0;view.wheat=0;
+ if(snapshot?.claimed){
+  view.coins=snapshot.coins;view.seeds=snapshot.seeds;view.wheat=snapshot.wheat;
+  view.plots=snapshot.plots.map(p=>p.ready?{ready:p.ready*1000,watered:p.watered,planted:p.ready*1000-45000+(p.watered?15000:0)}:null);
+ }
+ return view;
+}
+export function worldAction(session,target,now) {
+ const s=session.snapshot;
+ if(session.busy||session.pending||!s?.claimed||!target)return null;
+ if(target.type==="shop"){
+  if(target.shop.id==="seed")return s.coins>=4?"buySeed":null;
+  if(target.shop.id==="produce")return s.wheat>0?"sellWheat":null;
+  return null;
+ }
+ if(target.type!=="plot"||!Number.isInteger(target.i)||target.i<0||target.i>=6)return null;
+ const p=s.plots[target.i];
+ if(!p.ready)return s.seeds>0?"plant":null;
+ if(now>=p.ready*1000)return "harvest";
+ return p.watered?null:"water";
+}
+export function createWorldFarm({adapter=createGnoAdapter(),onUpdate,onMessage,doc=document}) {
+ const session=createFarmSession(adapter);
+ const el=id=>doc.getElementById(id);
+ let working=false;
+ const state=()=>({...session.state(),busy:working||session.state().busy});
+ function render() {
+  const s=state();
+  el("chain-account").textContent=s.scope?s.scope.account.slice(0,9)+"…"+s.scope.account.slice(-6):"Wallet disconnected";
+  el("chain-connect").disabled=s.busy||!!s.pending;
+  el("chain-refresh").disabled=s.busy||!!s.pending||!s.scope;
+  el("chain-claim").disabled=s.busy||!!s.pending||s.snapshot?.claimed!==false;
+  el("chain-check").disabled=s.busy||!s.pending;
+  el("chain-hash").textContent=s.pending?.hash??lastHash;
+  onUpdate(s);
+ }
+ let lastHash="";
+ async function task(fn){
+  if(working)return;
+  working=true;render();
+  try{await fn();}catch(e){onMessage(e.message);}
+  finally{working=false;render();}
+ }
+ const act=(action,plot)=>task(async()=>{
+  onMessage("Approve the Onyx transaction in Adena.");
+  const r=await session.submit(action,plot);lastHash=r.hash;
+  onMessage("Pending · check transaction before another action.");
+ });
+ el("chain-connect").onclick=()=>task(async()=>{await session.connect();onMessage("Onyx farm loaded.");});
+ el("chain-refresh").onclick=()=>task(async()=>{await session.refresh();onMessage("Chain state refreshed.");});
+ el("chain-claim").onclick=()=>act("claim");
+ el("chain-check").onclick=()=>task(async()=>{
+  const r=await session.check();
+  onMessage(r.status==="pending"?"Still pending · check again":r.status+" · block "+r.height+(r.refreshFailed?" · refresh required":" · chain state updated"));
+ });
+ // Do not invoke onUpdate before the caller has assigned the controller.
+ return {state,act,render};
+}

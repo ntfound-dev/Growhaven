@@ -47,3 +47,7 @@ The adapter rejects wrong chain IDs and malformed snapshots, separates pending f
 ## Manual public testnet deployment workflow
 
 The manual `Deploy Growhaven to Onyx` workflow uses the repository's existing `GNO_MNEMONIC` environment and checks out main only. Simulation is the default; broadcast requires explicitly selecting deploy. Secrets are scoped to one execution step, never committed, and wallet import output is withheld. No public deployment claim is made until a receipt and successful realm read are verified. Other chains remain out of scope.
+
+## Public deployment evidence
+
+Onyx addpkg transaction `bDqtN3TDId6Kkqum4Isi5TB94U3E69E0KhqE7WOcC84=` was committed at height 1553154. [Read-only verification](https://github.com/ntfound-dev/Growhaven/actions/runs/46699562047) reported live metadata and successful FarmCount. The public-proof workflow independently checks the transaction bytes, package status, source files and public path without wallet secrets. Frontend player transactions remain unverified.

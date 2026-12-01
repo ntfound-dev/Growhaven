@@ -36,10 +36,12 @@ actual="$(gnokey -home "$home" list 2>/dev/null | awk '$2=="growhaven" {for(i=1;
 if ! gnokey -home "$home" -remote "$rpc" query "bank/balances/$actual" >"$work/balance.log" 2>&1; then
   fail "Could not query Onyx wallet balance."
 fi
-# A successful existing realm query blocks accidental redeployment.
-if gnokey -home "$home" -remote "$rpc" query -data "$realm.FarmCount()" vm/qeval >"$work/existing.log" 2>&1; then
-  fail "Realm already answers FarmCount. Do not redeploy; verify its existing receipt and code."
+# Metadata, not executable queries, guards against both inert and live duplicates.
+if ! gnokey -home "$home" -remote "$rpc" query -data "$realm" vm/qpkgmeta_json >"$work/meta.log" 2>&1; then
+  fail "Cannot verify package absence. Do not deploy."
 fi
+status="$(node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0)process.exit(1);const m=JSON.parse(s.slice(i+6));if(!["live","inert","absent"].includes(m.status))process.exit(1);console.log(m.status)' "$work/meta.log")" || fail "Unrecognized metadata; do not deploy."
+[[ "$status" == absent ]] || fail "Package already exists (live or inert). Run verify instead."
 simulate=only
 if [[ "$DEPLOY_MODE" == deploy ]]; then simulate=test; fi
 # Fixed testnet caps: 1 GNOT fee, 20M gas, 5 GNOT max storage deposit.
@@ -60,10 +62,6 @@ fi
 height="$(awk '/^HEIGHT:/ {print $2}' "$work/result.log" | tail -n1)"
 hash="$(awk '/^TX HASH:/ {print $3}' "$work/result.log" | tail -n1)"
 [[ "$height" =~ ^[1-9][0-9]*$ && "$hash" =~ ^([A-Za-z0-9+/]{43}=|[A-Fa-f0-9]{64})$ ]] || fail "Missing committed receipt; do not retry until checking Onyx explorer."
-if ! gnokey -home "$home" -remote "$rpc" query -data "$realm.FarmCount()" vm/qeval >"$work/verify.log" 2>&1; then
-  printf 'Committed transaction hash: %s\nHeight: %s\n' "$hash" "$height"
-  fail "Transaction committed but realm read failed. Check package status before retrying."
-fi
-grep -Eq '\([0-9]+ int\)' "$work/verify.log" || fail "Realm query returned an unexpected value."
 printf 'Committed addpkg receipt: %s\nHeight: %s\n' "$hash" "$height"
-printf '### Onyx realm deployed and read verified\n\n- Chain: onyx-1\n- Tx hash: `%s`\n- Height: %s\n- Realm path: `%s`\n- URL: https://onyx.testnets.gno.land/%s\n' "$hash" "$height" "$realm" "${realm#gno.land/}" >> "$GITHUB_STEP_SUMMARY"
+printf '### Addpkg receipt (activation pending verification)\n\n- Chain: onyx-1\n- Tx hash: `%s`\n- Height: %s\n' "$hash" "$height" >> "$GITHUB_STEP_SUMMARY"
+bash "$root/script/verify-gno-onyx.sh"

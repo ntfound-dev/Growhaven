@@ -3,11 +3,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Simulate first (no broadcast), or deploy to Onyx with faucet funds"
+        description: "Verify existing realm (no signing), simulate, or deploy a new realm"
         type: choice
         required: true
-        default: simulate
+        default: verify
         options:
+          - verify
           - simulate
           - deploy
 permissions:
@@ -42,7 +43,15 @@ jobs:
         run: |
           npm run check
           (cd gno3d/realm && gno test -v .)
+      - name: Verify existing realm without signing
+        if: inputs.mode == 'verify'
+        env:
+          GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
+          GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
+          GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
+        run: bash script/verify-gno-onyx.sh
       - name: Simulate or deploy with disposable testnet keybase
+        if: inputs.mode != 'verify'
         env:
           DEPLOY_MODE: ${{ inputs.mode }}
           GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}

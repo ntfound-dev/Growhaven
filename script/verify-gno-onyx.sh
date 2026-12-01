@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Read-only package metadata and live realm verification. No wallet required.
+set +x
+set -euo pipefail
+umask 077
+fail() { printf '%s\n' "$1" >&2; exit 1; }
+[[ "${GNO_CHAIN_ID:-}" == onyx-1 ]] || fail "GNO_CHAIN_ID must be onyx-1."
+[[ "${GNO_RPC_URL:-}" == https://rpc.onyx.testnets.gno.land:443 ]] || fail "Unexpected Onyx RPC endpoint."
+[[ "${GNO_DEPLOYER_ADDRESS:-}" =~ ^g1[02-9ac-hj-np-z]{38}$ ]] || fail "Invalid deployer address."
+work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/growhaven-verify.XXXXXXXX")"
+trap 'rm -rf -- "$work"' EXIT
+rpc="$GNO_RPC_URL"
+realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/valley"
+curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
+node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Wrong or unsynced Onyx RPC."
+for attempt in $(seq 1 12); do
+  if ! gnokey -remote "$rpc" query -data "$realm" vm/qpkgmeta_json >"$work/meta.log" 2>&1; then
+    fail "Package metadata query failed. Do not redeploy."
+  fi
+  status="$(node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0)process.exit(1);const m=JSON.parse(s.slice(i+6));if(!["live","inert","absent"].includes(m.status))process.exit(1);console.log(m.status)' "$work/meta.log")" || fail "Unrecognized package metadata. Do not redeploy."
+  echo "Package status: $status (check $attempt/12)"
+  case "$status" in
+    absent) fail "Realm absent at configured path. Review original addpkg receipt before deploying." ;;
+    live)
+      if gnokey -remote "$rpc" query -data "$realm.FarmCount()" vm/qeval >"$work/read.log" 2>&1 && grep -Eq '\([0-9]+ int\)' "$work/read.log"; then
+        echo "Live realm confirmed; FarmCount read succeeded."
+        printf '### Onyx realm live — read verified\n\n- Chain: onyx-1\n- Realm: `%s`\n- URL: https://onyx.testnets.gno.land/%s\n- FarmCount: verified\n- No transaction sent by this verification.\n' "$realm" "${realm#gno.land/}" >> "$GITHUB_STEP_SUMMARY"
+        exit 0
+      fi
+      echo "Live package; FarmCount not readable yet."
+      ;;
+    inert) echo "Awaiting network package activation." ;;
+  esac
+  if [[ "$attempt" != 12 ]]; then sleep 5; fi
+done
+printf '### Realm not yet verified\n\n- Last metadata status: %s\n- Review: https://gpas.onyx.testnets.gno.land/\n- Do not redeploy without checking the package path.\n' "$status" >> "$GITHUB_STEP_SUMMARY"
+fail "Realm not yet live and readable; consult Gno package approver (GPAS)."

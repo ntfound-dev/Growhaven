@@ -11,7 +11,9 @@ function render(){
  el("receipt").disabled=busy||unresolved?.state!=="hash";
  el("unknown-recovery").hidden=unresolved?.state!=="request";
  el("reviewed").disabled=busy;
- el("features").hidden=!data||!!unresolved;
+ const show=!!data&&!unresolved,wasHidden=el("features").hidden;
+ el("features").hidden=!show;
+ if(show&&wasHidden&&["#trade-section","#orders-section","#ranks-section","#needs-section","#assets-section"].includes(location.hash))requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"start"}));
  if(!data)return;
  const inv=data.inventory,locked=busy||!!unresolved;
  set("role",inv.claimed?(inv.role||"Choose your profession"):"Claim a World farm first");

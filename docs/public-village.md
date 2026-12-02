@@ -1,0 +1,15 @@
+# Public Village 3D
+
+P3 implementation: a separate walkable scene for the existing World realm, accessed by a physical portal on the private farm lane. Market, Quest Board, Leaderboard, rest/refreshment and livestock stations read or link to existing World data and signed actions. A directory is available even without WebGL. Station navigation is allowlisted; no wallet approval occurs in the village itself. A pending transaction prevents using the in-world portal. Returning to the farm revalidates the Adena account.
+
+The public board reads the real World RPC; no invented player avatars, balances, trades or online counts. The current player orders are not NPC quests. Presence, concurrent multiplayer avatar synchronization, direct in-scene transaction widgets and unreleased continuation functions are not included. Existing local and Valley modes remain unchanged. UI code is implemented and tests added; physical browser and testnet wallet verification remain outstanding.
+
+```mermaid
+flowchart LR
+ Farm[Private World farm] -->|Portal| Village[Public Village 3D]
+ Village --> Reader[World reader]
+ Reader --> Onyx[Existing Onyx realm]
+ Village --> Actions[World actions / Adena]
+ Actions --> Onyx
+ Village --> Farm
+```

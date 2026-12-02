@@ -7,3 +7,7 @@ Design slice: Farmer has three commercial corn slots, Rancher three animal slots
 Order: create locks buyer Coin; accept reserves one non-buyer; deliver transfers goods and locked Coin once; open buyer cancellation or permissionless expiry refunds once. Deadline is network time; accepted orders cannot be cancelled early. Every validation precedes settlement mutation. Locked Coin reserves refund capacity. Bounds: 100 units, 100000 Coin, 10 active buyer orders, 60s–7d lifetime. No real native token transfers or fees collected by realm.
 
 `gno test -v .` using the existing pinned toolchain. VM tests are not proof of signed transactions on a public chain. Next: local signed two-account smoke test, versioned deployment review, live evidence, version-aware client adapter, then village UI. Do not change DEPLOYED_REALM until the new package is live and reviewed.
+
+## Signed integration gate
+
+Run `bash script/gno-economy-local-smoke.sh` with the pinned tools. This starts a disposable loopback node and generates two temporary signers. It exercises the corn → Rancher → fertilizer loop, buyer escrow, invalid delivery, replay rejection, cancellation, expiry and final Coin conservation. See CI for actual results. It never uses the deployer secret or broadcasts to Onyx.

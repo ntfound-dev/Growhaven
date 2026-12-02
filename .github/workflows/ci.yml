@@ -46,3 +46,7 @@ jobs:
       - name: Signed local chain smoke test (not public testnet)
         timeout-minutes: 5
         run: bash script/gno-local-smoke.sh
+
+      - name: Signed local two-profession economy test (not public testnet)
+        timeout-minutes: 8
+        run: bash script/gno-economy-local-smoke.sh

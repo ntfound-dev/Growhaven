@@ -1,0 +1,17 @@
+import test from "node:test";import assert from "node:assert/strict";import {createVillageSession,stationCommands} from "../gno3d/village-trade.mjs";
+const a="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",b="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",inv={claimed:true,corn:5};
+test("station actions respect owner, order status, expiry and ready time",()=>{
+ const order={id:1,buyer:b,seller:"",status:"OPEN",deadline:100,item:"corn",quantity:3};
+ assert.deepEqual(stationCommands("quests",order,inv,a,99),[{action:"AcceptOrder",args:[1]}]);
+ assert.equal(stationCommands("quests",order,inv,b,99)[0].action,"CancelOrder");
+ assert.equal(stationCommands("quests",order,inv,a,100)[0].action,"ExpireOrder");
+ assert.equal(stationCommands("quests",{...order,status:"ACCEPTED",seller:a},inv,a,99)[0].action,"DeliverOrder");
+ assert.deepEqual(stationCommands("assets",{id:3,owner:b,kind:"hen",ready:0},inv,a,99),[]);
+ assert.deepEqual(stationCommands("assets",{id:3,owner:a,kind:"hen",ready:101},inv,a,100),[]);
+ assert.equal(stationCommands("assets",{id:3,owner:a,kind:"hen",ready:100},inv,a,100)[0].action,"CollectHen");
+});
+test("village session locks writes and reloads authoritative data only after final receipt",async()=>{
+ let pending=null,readCount=0,writes=0;
+ const api={connect:async()=>({account:a}),recovery:()=>pending,read:async()=>({inventory:inv,n:++readCount}),submit:async()=>{writes++;pending={state:"hash",hash:"abc"};return {hash:"abc",status:"pending"};},receipt:async()=>{pending=null;return {status:"confirmed",height:10};}};
+ const s=createVillageSession(api);await s.connect();assert.equal(s.state().data.n,1);await s.submit({action:"Recover",args:["rest"]});assert.equal(s.state().data,null);await assert.rejects(s.submit({action:"Recover",args:["rest"]}));assert.equal(writes,1);await s.check();assert.equal(s.state().data.n,2);
+});

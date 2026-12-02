@@ -1,13 +1,15 @@
+import {mountVillageTrade} from "./village-trade.mjs";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
 import {STATIONS,nearestStation,villageDestination} from "./village-layout.mjs";
 import {rect,moveWithCollision} from "./rooms.mjs";
 const el=id=>document.getElementById(id),reader=createWorldReader();
 let selected=null,data=null,busy=false,readError="",near=null;
-const descriptions={market:"Shared market orders and NPC supplies.",quests:"Player-created supply requests with Coin escrow.",ranks:"Weekly on-chain scores by profession.",well:"Recover energy, satiety and hydration in World actions.",assets:"Unique productive hens and their recorded owners.",farm:"Return to your wallet-bound World farm."};
+const trading=mountVillageTrade({onSettled:()=>void refresh()});
+const descriptions={market:"Shared market orders and NPC supplies.",quests:"Player-created supply requests with Coin escrow.",ranks:"Weekly on-chain scores by profession.",well:"Recover energy, satiety and hydration here.",assets:"Unique productive hens and their recorded owners.",farm:"Return to your wallet-bound World farm."};
 for(const s of STATIONS){const b=document.createElement("button");b.textContent=s.name;b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function card(title,detail){const a=document.createElement("article"),h=document.createElement("strong"),p=document.createElement("p");h.textContent=title;p.textContent=detail;a.append(h,p);el("station-data").append(a);}
-function choose(s){selected=s;render();}
+function choose(s){selected=s;trading.select(s);render();}
 function render(){
  const s=selected;el("station-title").textContent=s?.name??"Explore the square";el("station-detail").textContent=s?descriptions[s.id]:"Walk near a station or use the directory.";
  for(const b of el("directory").children)b.setAttribute("aria-pressed",String(b.dataset.station===s?.id));
@@ -16,12 +18,12 @@ function render(){
  if(!s||!["market","quests","ranks","assets"].includes(s.id))return;
  if(!data){card(readError?"RPC read failed":"Waiting for chain data",readError||"No simulated balances or activity.");return;}
  if(s.id==="market"||s.id==="quests"){
-  card(data.orderCount+" total orders","Latest "+data.orders.length+" recorded orders; open station for signed actions and pagination.");
+  card(data.orderCount+" total orders","Latest "+data.orders.length+" recorded orders; connect your wallet below for signed actions and pagination.");
   for(const o of data.orders)card("#"+o.id+" · "+o.quantity+" "+o.item,o.status+" · "+o.reward+" Coin · "+new Date(o.deadline*1000).toLocaleString());
  }else if(s.id==="ranks"){
   for(const b of data.leaderboards){card(b.category+" · week "+b.week,b.rows.length?"Verified realm scores":"No ranked activity");for(const [i,r] of b.rows.entries())card("#"+(i+1)+" · "+r.points+" points",r.owner);}
  }else{
-  card(data.assetCount+" recorded hens","Latest "+data.assets.length+" assets; open station for ownership actions.");
+  card(data.assetCount+" recorded hens","Latest "+data.assets.length+" assets; connect your wallet below for ownership actions.");
   for(const x of data.assets)card("Hen #"+x.id,x.owner+" · "+(x.ready?"Production active":"Idle"));
  }
 }
@@ -57,7 +59,7 @@ async function startScene(){
  for(const [x,z] of [[-10,-9],[10,-9],[-10,9],[10,9],[-10,0],[10,0]]){box(scene,x,1,z,.35,2,.35,0x795d40);mesh(scene,new T.IcosahedronGeometry(1.5,1),0x54834d,x,2.5,z);obstacles.push(rect(x,z,.5,.5));}
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,6);box(avatar,0,.8,0,.55,.65,.36,0x3e7165);mesh(avatar,new T.SphereGeometry(.24,12,10),0xd7a87b,0,1.31,0);mesh(avatar,new T.CylinderGeometry(.37,.37,.07,16),0xd4b276,0,1.48,0);const legs=[box(avatar,-.15,.28,0,.2,.55,.22,0x535344),box(avatar,.15,.28,0,.2,.55,.22,0x535344)];
  const pressed=new Set(),mapping={w:"up",arrowup:"up",s:"down",arrowdown:"down",a:"left",arrowleft:"left",d:"right",arrowright:"right"};
- addEventListener("keydown",e=>{const key=mapping[e.key.toLowerCase()];if(key&&!el("town-feed").open&&!["BUTTON","A","INPUT"].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(key);}});
+ addEventListener("keydown",e=>{const key=mapping[e.key.toLowerCase()];if(key&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(key);}});
  addEventListener("keyup",e=>pressed.delete(mapping[e.key.toLowerCase()]));addEventListener("blur",()=>pressed.clear());
  for(const b of document.querySelectorAll("[data-move]")){const k=b.dataset.move;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);pressed.add(k);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>pressed.delete(k);}
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}

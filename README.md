@@ -36,3 +36,5 @@ See [3D source guide](gno3d/README.md) and [realm draft](gno3d/realm/README.md).
 ## Shared economy development
 
 [P2 economy candidate](gno3d/realm-v2/README.md): Farmer/Rancher, corn/feed/fertilizer production and player order escrow. This is a separate, undeployed realm candidate; the existing Onyx gameplay remains on the verified v1 realm.
+
+[Development record and test evidence](docs/development-progress.md)

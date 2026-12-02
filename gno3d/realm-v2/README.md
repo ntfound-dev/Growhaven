@@ -11,3 +11,7 @@ Order: create locks buyer Coin; accept reserves one non-buyer; deliver transfers
 ## Signed integration gate
 
 Run `bash script/gno-economy-local-smoke.sh` with the pinned tools. This starts a disposable loopback node and generates two temporary signers. It exercises the corn → Rancher → fertilizer loop, buyer escrow, invalid delivery, replay rejection, cancellation, expiry and final Coin conservation. See CI for actual results. It never uses the deployer secret or broadcasts to Onyx.
+
+## Manual deployment preparation
+
+Use the existing `Deploy Growhaven to Onyx` workflow with package `economy`, mode `simulate` only after the exact main commit has a successful CI run. If simulation succeeds, review the candidate and explicitly choose `deploy`; use `verify` for activation. The package path is separate from `/valley`, with no v1 balance migration. Do not switch the frontend until live package source and signed player flows are independently verified.

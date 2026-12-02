@@ -2,6 +2,14 @@ name: Deploy Growhaven to Onyx
 on:
   workflow_dispatch:
     inputs:
+      package:
+        description: "Select the exact package (separate ledgers)"
+        type: choice
+        required: true
+        default: valley
+        options:
+          - valley
+          - economy
       mode:
         description: "Verify existing realm (no signing), simulate, or deploy a new realm"
         type: choice
@@ -13,6 +21,7 @@ on:
           - deploy
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: growhaven-onyx-deployment
   cancel-in-progress: false
@@ -39,13 +48,20 @@ jobs:
           git clone --depth 1 --branch v1.8.0-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
           test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "fc79041f4cd1a7b3ed4b316dc5ac14162eb78730"
           echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
-      - name: Verify source and realm
+      - name: Require successful CI for this exact economy commit before signing
+        if: inputs.package == 'economy' && inputs.mode != 'verify'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&status=success" --jq '.workflow_runs | length' | grep -Eq '^[1-9][0-9]*        run: |
           npm run check
           (cd gno3d/realm && gno test -v .)
+          (cd gno3d/realm-v2 && gno test -v .)
       - name: Verify existing realm without signing
         if: inputs.mode == 'verify'
         env:
+          GNO_PACKAGE: ${{ inputs.package }}
           GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
           GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
           GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
@@ -54,6 +70,31 @@ jobs:
         if: inputs.mode != 'verify'
         env:
           DEPLOY_MODE: ${{ inputs.mode }}
+          GNO_PACKAGE: ${{ inputs.package }}
+          GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
+          GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
+          GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
+          GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
+          GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
+        run: bash script/deploy-gno-onyx.sh
+
+      - name: Verify source and realm
+        run: |
+          npm run check
+          (cd gno3d/realm && gno test -v .)
+      - name: Verify existing realm without signing
+        if: inputs.mode == 'verify'
+        env:
+          GNO_PACKAGE: ${{ inputs.package }}
+          GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
+          GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
+          GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
+        run: bash script/verify-gno-onyx.sh
+      - name: Simulate or deploy with disposable testnet keybase
+        if: inputs.mode != 'verify'
+        env:
+          DEPLOY_MODE: ${{ inputs.mode }}
+          GNO_PACKAGE: ${{ inputs.package }}
           GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
           GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
           GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}

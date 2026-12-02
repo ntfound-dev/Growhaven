@@ -10,7 +10,12 @@ fail() { printf '%s\n' "$1" >&2; exit 1; }
 work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/growhaven-verify.XXXXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 rpc="$GNO_RPC_URL"
-realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/valley"
+case "${GNO_PACKAGE:-valley}" in
+  valley) package=valley; source_dir=gno3d/realm ;;
+  economy) package=economy; source_dir=gno3d/realm-v2 ;;
+  *) fail "Unsupported Growhaven package." ;;
+esac
+realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
 curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
 node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Wrong or unsynced Onyx RPC."
 for attempt in $(seq 1 12); do
@@ -23,6 +28,9 @@ for attempt in $(seq 1 12); do
     absent) fail "Realm absent at configured path. Review original addpkg receipt before deploying." ;;
     live)
       if gnokey -remote "$rpc" query -data "$realm.FarmCount()" vm/qeval >"$work/read.log" 2>&1 && grep -Eq '\([0-9]+ int\)' "$work/read.log"; then
+        if [[ "$package" == economy ]]; then
+          gnokey -remote "$rpc" query -data "$realm.OrderCount()" vm/qeval >"$work/orders.log" 2>&1 && grep -Eq '\([0-9]+ int\)' "$work/orders.log" || fail "Economy OrderCount read failed."
+        fi
         echo "Live realm confirmed; FarmCount read succeeded."
         printf '### Onyx realm live — read verified\n\n- Chain: onyx-1\n- Realm: `%s`\n- URL: https://onyx.testnets.gno.land/%s\n- FarmCount: verified\n- No transaction sent by this verification.\n' "$realm" "${realm#gno.land/}" >> "$GITHUB_STEP_SUMMARY"
         exit 0

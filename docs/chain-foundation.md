@@ -17,7 +17,7 @@ Baseline: [51d6474](https://github.com/ntfound-dev/Growhaven/commit/51d6474da969
 
 ## Adapter contract
 
-`gno3d/chain/contract.mjs` establishes an independent, SDK-free boundary. Connect returns an account scope; readFarm returns the authoritative chain snapshot (planned P1 shape: claimed flag, integer Coin/seed/wheat balances and six plot records with readiness in Unix seconds); submit accepts a validated command, and getTransaction queries committed execution. All are asynchronous. The Gno adapter now includes an Onyx RPC transport and Adena wallet request implementation. Its production realm configuration is fixed to the verified Onyx package. Tests use fixtures; live wallet compatibility and RPC browser access are not yet verified. It is not wired to the existing UI yet. A pending transaction is not confirmation; the transport must validate execution and height before returning a confirmed receipt. A receipt helper is not cryptographic verification. No local Coin, crops or saves are migrated into the chain ledger. No bridges or token issuance.
+`gno3d/chain/contract.mjs` establishes an independent, SDK-free boundary. Connect returns an account scope; readFarm returns the authoritative chain snapshot (planned P1 shape: claimed flag, integer Coin/seed/wheat balances and six plot records with readiness in Unix seconds); submit accepts a validated command, and getTransaction queries committed execution. All are asynchronous. The Gno adapter now includes an Onyx RPC transport and Adena wallet request implementation. Its production realm configuration is fixed to the verified Onyx package. Tests use fixtures; live wallet compatibility and RPC browser access are not yet verified. The v1 adapter is now wired to the separate Onyx mode; physical wallet tests are pending. A pending transaction is not confirmation; the transport must validate execution and height before returning a confirmed receipt. A receipt helper is not cryptographic verification. No local Coin, crops or saves are migrated into the chain ledger. No bridges or token issuance.
 
 ## Acceptance gates
 
@@ -34,7 +34,7 @@ Keep gameplay modules independent of wallet SDKs; add small changes with tests r
 
 ![Gno transaction flow](images/gno-transaction-flow.svg)
 
-The adapter rejects wrong chain IDs and malformed snapshots, separates pending from committed results, and never writes local save data. Adena requests are subject to wallet approval. The public game remains Local play. See [realm preparation instructions](../gno3d/realm/README.md).
+The adapter rejects wrong chain IDs and malformed snapshots, separates pending from committed results, and never writes local save data. Adena requests are subject to wallet approval. The public launcher offers Local play and a separate Onyx mode. See [realm preparation instructions](../gno3d/realm/README.md).
 
 ## Network readiness (P1)
 
@@ -52,7 +52,7 @@ The manual `Deploy Growhaven to Onyx` workflow uses the repository's existing `G
 
 Onyx addpkg transaction `bDqtN3TDId6Kkqum4Isi5TB94U3E69E0KhqE7WOcC84=` was committed at height 1553154. [Read-only verification](https://github.com/ntfound-dev/Growhaven/actions/runs/46699562047) reported live metadata and successful FarmCount. The public-proof workflow independently checks the transaction bytes, package status, source files and public path without wallet secrets. Frontend player transactions remain unverified.
 
-The exact published package is [gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley). [Public proof](https://github.com/ntfound-dev/Growhaven/actions/runs/46703134603) verified transaction bytes, live metadata and both published source files. The testnet panel now exposes claim, plant, water, harvest, buy and sell via Adena; pending hashes block further writes and confirmed results trigger a chain refresh. The 3D world remains local play; browser wallet, CORS and signed player transactions on Onyx are not yet verified.
+The exact published package is [gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley). [Public proof](https://github.com/ntfound-dev/Growhaven/actions/runs/46703134603) verified transaction bytes, live metadata and both published source files. The testnet panel now exposes claim, plant, water, harvest, buy and sell via Adena; pending hashes block further writes and confirmed results trigger a chain refresh. The 3D world has a separate Onyx mode; browser RPC was observed working, but signed Adena player transactions on Onyx are not yet verified.
 
 ## P1 — 3D Onyx mode
 
@@ -71,3 +71,7 @@ The main menu `/gno3d/` presents independent Local and Onyx modes. Local enters 
 ## P2 candidate (not deployed)
 
 `gno3d/realm-v2` is a versioned unified economy candidate, separate from the verified v1 package. It preserves wheat operations and adds Farmer/Rancher capacity, corn/feed/animal/fertilizer production, limited NPC fallback and bounded buy-order escrow. No v1 migration, public deployment, or frontend routing is performed. Pricing, cooldown and supply budgets remain provisional. CI adds GnoVM coverage; signed two-account validation remains the next gate.
+
+## P2 deployment preparation
+
+The existing manual workflow now offers `valley` (v1, default) and `economy` (v2 candidate). Economy simulation/deployment requires a successful CI run for the exact main commit before wallet secrets are used. The same Onyx-only fee caps and duplicate-package guard apply. Verify mode is read-only. See [P2 development record](development-progress.md). No P2 deployment has been sent.

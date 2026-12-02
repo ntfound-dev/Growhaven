@@ -1,0 +1,47 @@
+# Growhaven development record
+
+Updated 2 December 2026 (WITA). Internal target 11 December; Gno hackathon deadline 18 December. This is a technical evidence record, not the private Master GDD.
+
+## Architecture
+
+![Production and candidate boundaries](images/development-boundaries.svg)
+
+## Current evidence
+
+| Area | Status | Evidence |
+|---|---|---|
+| P0 local save / chain boundary | Implemented | Original save key retained; main only |
+| P1 Onyx realm v1 | Live | [Realm](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley), block 1553154 |
+| Public RPC / source verification | Passed | [Public proof](https://github.com/ntfound-dev/Growhaven/actions/runs/46706606137) |
+| Launcher / wallet gate | Released | [CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46774573872), [production](https://growhaven-pi.vercel.app/) |
+| P1 Adena-signed player actions | Pending physical PC test | Mobile extension did not complete approval; do not count as confirmed |
+| P2 profession and escrow | GnoVM passed | [CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46776499991) candidate test step |
+| P2 signed two-account integration | Retest required | [First run](https://github.com/ntfound-dev/Growhaven/actions/runs/46776646349) failed at readiness; script used port 26658 while node listened on 26657 |
+| P2 Onyx | Not deployed | Manual workflow prepared; no broadcast |
+| P3 village, P4 needs, P5 assets | Not implemented on chain | Roadmap only |
+
+## P2 business loop
+
+Farmer: up to three commercial corn slots. Rancher: up to three animal slots. Other players retain one basic slot per production type. Corn is consumed by feed; collection produces eggs, milk and fertilizer. Fertilizer increases corn yield by one. Values and prices remain provisional. No redeemable token.
+
+| Order phase | Rule |
+|---|---|
+| OPEN | Buyer Coin locked; bounded terms |
+| ACCEPTED | One different account reserves order |
+| COMPLETED | Goods and escrow Coin transfer atomically |
+| CANCELLED | Buyer cancels OPEN order before deadline |
+| EXPIRED | Any account can trigger overdue refund; no repeated payment |
+
+Test plan: two disposable local signers; claim, select role, plant, order, reject self acceptance and delivery without inventory, harvest, deliver, reject replay, feed, collect, reverse fertilizer order, cancel and expire. Expected final Coin balances 27 and 13 (total 40). Actual pass requires CI evidence.
+
+## Deployment procedure
+
+[Deploy Growhaven to Onyx](https://github.com/ntfound-dev/Growhaven/actions/workflows/deploy-gno.yml) → main → package economy → simulate. Exact commit CI must pass first. Review simulation, then explicitly select deploy if ready. Verify live metadata and read methods; independently verify receipt and source. Existing valley v1 is unchanged. No new secrets required. Do not migrate local or v1 funds. No other chain during this sprint.
+
+## Next gates
+
+1. Complete signed two-account local CI and record results.
+2. Test Adena v1 on desktop; save confirmed hashes and state.
+3. Review and deploy v2; keep v1 live and separate.
+4. Wire version-aware economy adapter and marketplace, then test two public accounts.
+5. Public Village and character needs.

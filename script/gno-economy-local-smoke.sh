@@ -4,7 +4,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 home="$work/keys"
-rpc="http://127.0.0.1:26658"
+listen="127.0.0.1:26658"
+rpc="http://$listen"
 chain="growhaven-economy-ci"
 realm="gno.land/r/growhaven/economy"
 node_pid=""
@@ -24,15 +25,15 @@ address() {
 a="$(address farmer-a)"
 b="$(address farmer-b)"
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
-gnodev local -C "$root/gno3d/realm-v2" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26657 -interactive=false -no-web -no-watch -no-examples -empty-blocks=true >"$work/node.log" 2>&1 &
+gnodev local -C "$root/gno3d/realm-v2" -home "$home" -chain-id "$chain" -node-rpc-listener "$listen" -interactive=false -no-web -no-watch -no-examples -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
 ready=false
 for attempt in $(seq 1 90); do
-  if ! kill -0 "$node_pid" 2>/dev/null; then echo "Local node stopped"; tail -n 40 "$work/node.log"; exit 1; fi
+  if ! kill -0 "$node_pid" 2>/dev/null; then echo "Local node stopped"; echo "Raw local-node log withheld (may contain ephemeral keys)"; exit 1; fi
   if curl -fsS "$rpc/status" 2>/dev/null | grep -q "$chain"; then ready=true; break; fi
   sleep 1
 done
-[[ "$ready" == true ]] || { echo "Local node was not ready"; tail -n 40 "$work/node.log"; exit 1; }
+[[ "$ready" == true ]] || { echo "Local node was not ready"; echo "Raw local-node log withheld (may contain ephemeral keys)"; exit 1; }
 call() {
   local key="$1" func="$2"
   shift 2

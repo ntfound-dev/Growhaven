@@ -18,12 +18,20 @@ trap 'rm -rf -- "$work"' EXIT
 home="$work/keybase"
 mkdir -p "$home" "$work/pkg"
 rpc="$GNO_RPC_URL"
-realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/valley"
+case "${GNO_PACKAGE:-valley}" in
+  valley) package=valley; source_dir=gno3d/realm ;;
+  economy) package=economy; source_dir=gno3d/realm-v2 ;;
+  *) fail "Unsupported Growhaven package." ;;
+esac
+realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
 # Fail closed on network mismatches before importing any signer.
 curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
 node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Onyx RPC is not synced or has unexpected chain ID."
 # Prepare only the intended package. The source in main remains untouched.
-cp "$root/gno3d/realm/farm.gno" "$root/gno3d/realm/valley.gno" "$work/pkg/"
+cp "$root/$source_dir/farm.gno" "$root/$source_dir/valley.gno" "$work/pkg/"
+if [[ "$package" == economy ]]; then
+  cp "$root/$source_dir/profession.gno" "$root/$source_dir/market.gno" "$work/pkg/"
+fi
 printf 'module = "%s"\ngno = "0.9"\n' "$realm" >"$work/pkg/gnomod.toml"
 # Source tests run before wallet access in the preceding CI step.
 # Import reads the seed and encryption passphrase via stdin; raw output is discarded.

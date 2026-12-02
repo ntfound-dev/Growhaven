@@ -17,7 +17,7 @@ Updated 2 December 2026 (WITA). Internal target 11 December; Gno hackathon deadl
 | P1 Adena-signed player actions | Pending physical PC test | Mobile extension did not complete approval; do not count as confirmed |
 | P2 profession and escrow | GnoVM passed | [CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46776499991) candidate test step |
 | P2 signed two-account integration | Passed locally | [CI 46780157485](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485); prior loopback-port defect fixed |
-| P2 Onyx | Not deployed | Manual workflow prepared; no broadcast |
+| P2 Onyx | Addpkg committed; activation pending | Height 1562642; GPAS passed, latest on-chain status inert |
 | P3 village, P4 needs, P5 assets | Not implemented on chain | Roadmap only |
 
 ## P2 business loop
@@ -59,3 +59,11 @@ The economy client now records a scoped request marker in sessionStorage before 
 ## Deployment workflow repair (2 December 2026)
 
 [Run 46789554569](https://github.com/ntfound-dev/Growhaven/actions/runs/46789554569) failed before signing: a malformed shell quote and duplicated workflow steps in the CI precondition. No V2 transaction was submitted. The gate is now a standalone shell script that checks exact main SHA, completed successful push CI, and fails closed. CI checks YAML step order, unique signing step, secret boundaries and shell syntax. Retry `economy / simulate` only after the new main commit passes CI; do not rerun the old broken commit.
+
+## Economy V2 — committed, activation pending (2 December 2026)
+
+- Network: Onyx (`onyx-1`); package: `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/economy`.
+- Successful simulation: [46795509025](https://github.com/ntfound-dev/Growhaven/actions/runs/46795509025).
+- Addpkg committed at height **1562642**; public transaction hash `e+iQMy8UEqn3HYIynZ2gdCh7hB22LRZ0AbJijst5/2k=`. [Deployment run](https://github.com/ntfound-dev/Growhaven/actions/runs/46796647213) failed only at the subsequent activation verification step.
+- User's GPAS screenshot shows verdict **passed** at 02:39:20 UTC, with no on-chain activation shown. [Latest verification](https://github.com/ntfound-dev/Growhaven/actions/runs/46804796534) still reports inert. This discrepancy is not evidence of a rejected contract or a successful enable transaction.
+- Do not redeploy, change namespace, or enable the client. Consult [official gnokey documentation](https://docs.gno.land/users/interact-with-gnokey/) and Gno maintainers for the activation discrepancy. After status becomes live, verify FarmCount, OrderCount and independent public source/receipt proof before release.

@@ -24,3 +24,7 @@
 ## 2026-12-02 — Deployment workflow repair
 
 - Fixed malformed CI gate quoting and removed duplicate deployment steps. Added syntax and workflow structure regression checks. Failed simulation never reached signing. No V2 deployment yet.
+
+## 2026-12-02 — Economy V2 submission
+
+- Onyx simulation passed; addpkg committed at height 1562642. GPAS screenshot shows passed, but on-chain activation remains pending. See [development record](development-progress.md). Do not redeploy; client remains disabled.

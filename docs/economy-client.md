@@ -2,7 +2,7 @@
 
 ![Economy transaction boundary](images/economy-client.svg)
 
-**Status:** implementation candidate. The current live product still uses valley v1. V2 has passed signed local integration, not public Onyx deployment. Open `/gno3d/economy.html` in a local development build to see the gated interface. It does not appear in the main launcher until V2 is verified. No fictional marketplace data.
+**Status:** implementation candidate. The current live product still uses valley v1. V2 has passed signed local integration, not active public Onyx execution. Open `/gno3d/economy.html` in a local development build to see the gated interface. It does not appear in the main launcher until V2 is verified. No fictional marketplace data.
 
 ## User workflow after verified release
 
@@ -32,3 +32,5 @@ Keep `ECONOMY_REALM=null` until public receipt, live metadata and exact source a
 - Public two-account settlement and physical Adena: pending.
 
 Public V2 proof: after manual deployment, run `Verify public Economy V2 deployment` with the committed public transaction hash. It independently checks the exact namespace and source; it does not broadcast or change the client config.
+
+The V2 addpkg transaction has committed; activation is pending. See [deployment evidence](development-progress.md). The interface stays disabled.

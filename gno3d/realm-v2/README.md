@@ -1,4 +1,4 @@
-# P2 economy candidate — not deployed
+# P2 economy — submitted, activation pending
 
 The live six-plot wheat realm remains unchanged. This versioned candidate starts a **separate** ledger, retaining the original wheat operations and adding profession capacity and escrow. Never treat v1 and v2 balances as interchangeable. No migration or second deployment is authorized by CI.
 
@@ -19,3 +19,5 @@ Use the existing `Deploy Growhaven to Onyx` workflow with package `economy`, mod
 Signed local integration passed: [CI 46780157485](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485). The frontend economy adapter and development transaction page are prepared but remain locked until a verified deployment is configured. See [client guide](../../docs/economy-client.md).
 
 After activation, use [public V2 proof](https://github.com/ntfound-dev/Growhaven/actions/workflows/public-economy-proof.yml) with the committed addpkg hash. This read-only workflow verifies the expected public namespace, transaction execution and all four source files. It does not enable the frontend automatically.
+
+Onyx addpkg committed at height 1562642; latest verification is inert despite a GPAS passed verdict shown by the user. See [development record](../../docs/development-progress.md). Do not repeat deployment.

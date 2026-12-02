@@ -35,10 +35,12 @@ See [3D source guide](gno3d/README.md) and [realm draft](gno3d/realm/README.md).
 
 ## Shared economy development
 
-[P2 economy candidate](gno3d/realm-v2/README.md): Farmer/Rancher, corn/feed/fertilizer production and player order escrow. This is a separate, undeployed realm candidate; the existing Onyx gameplay remains on the verified v1 realm.
+[P2 economy candidate](gno3d/realm-v2/README.md): Farmer/Rancher, corn/feed/fertilizer production and player order escrow. This is a separate realm submitted to Onyx, awaiting activation; the existing Onyx gameplay remains on the verified v1 realm.
 
 [Development record and test evidence](docs/development-progress.md)
 
 P2 signed two-account local integration passed ([CI evidence](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485)). The separate [economy client guide](docs/economy-client.md) explains the disabled-until-verified interface.
 
 Economy deployment remains manual. [Public V2 proof](https://github.com/ntfound-dev/Growhaven/actions/workflows/public-economy-proof.yml) verifies the committed addpkg hash and all candidate source files after activation. Pending-request recovery supports same-tab reloads; review Adena history before retries.
+
+Economy V2 addpkg committed at height 1562642. GPAS passed; chain activation is not yet verified. [Evidence and next gates](docs/development-progress.md).

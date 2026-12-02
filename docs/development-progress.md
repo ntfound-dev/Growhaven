@@ -16,7 +16,7 @@ Updated 2 December 2026 (WITA). Internal target 11 December; Gno hackathon deadl
 | Launcher / wallet gate | Released | [CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46774573872), [production](https://growhaven-pi.vercel.app/) |
 | P1 Adena-signed player actions | Pending physical PC test | Mobile extension did not complete approval; do not count as confirmed |
 | P2 profession and escrow | GnoVM passed | [CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46776499991) candidate test step |
-| P2 signed two-account integration | Retest required | [First run](https://github.com/ntfound-dev/Growhaven/actions/runs/46776646349) failed at readiness; script used port 26658 while node listened on 26657 |
+| P2 signed two-account integration | Passed locally | [CI 46780157485](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485); prior loopback-port defect fixed |
 | P2 Onyx | Not deployed | Manual workflow prepared; no broadcast |
 | P3 village, P4 needs, P5 assets | Not implemented on chain | Roadmap only |
 
@@ -32,7 +32,7 @@ Farmer: up to three commercial corn slots. Rancher: up to three animal slots. Ot
 | CANCELLED | Buyer cancels OPEN order before deadline |
 | EXPIRED | Any account can trigger overdue refund; no repeated payment |
 
-Test plan: two disposable local signers; claim, select role, plant, order, reject self acceptance and delivery without inventory, harvest, deliver, reject replay, feed, collect, reverse fertilizer order, cancel and expire. Expected final Coin balances 27 and 13 (total 40). Actual pass requires CI evidence.
+Test plan: two disposable local signers; claim, select role, plant, order, reject self acceptance and delivery without inventory, harvest, deliver, reject replay, feed, collect, reverse fertilizer order, cancel and expire. Expected final Coin balances 27 and 13 (total 40). CI 46780157485 passed the signed integration step.
 
 ## Deployment procedure
 
@@ -40,8 +40,12 @@ Test plan: two disposable local signers; claim, select role, plant, order, rejec
 
 ## Next gates
 
-1. Complete signed two-account local CI and record results.
+1. Signed two-account local CI passed.
 2. Test Adena v1 on desktop; save confirmed hashes and state.
 3. Review and deploy v2; keep v1 live and separate.
-4. Wire version-aware economy adapter and marketplace, then test two public accounts.
+4. Economy adapter and transaction interface prepared; enable only after public proof, then test two public accounts.
 5. Public Village and character needs.
+
+## P2 client boundary
+
+The independent `economy-contract.mjs` validates typed inventory/production/order reads and allowlisted call arguments. `economy.mjs` binds one account to one realm, reads ten orders per page and checks receipts. `economy.html` is a development transaction interface; it intentionally stays disabled while `ECONOMY_REALM` is null. No fictional balances, no migration, no launcher changes. Browser fixture tests are not public network proof. Production and order reads can span blocks; the realm enforces current state on delivery. Pending tracking is tab-memory only; durable recovery and physical wallet testing remain release gates. Public Village 3D integration is still pending.

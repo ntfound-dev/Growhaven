@@ -15,3 +15,5 @@ Run `bash script/gno-economy-local-smoke.sh` with the pinned tools. This starts 
 ## Manual deployment preparation
 
 Use the existing `Deploy Growhaven to Onyx` workflow with package `economy`, mode `simulate` only after the exact main commit has a successful CI run. If simulation succeeds, review the candidate and explicitly choose `deploy`; use `verify` for activation. The package path is separate from `/valley`, with no v1 balance migration. Do not switch the frontend until live package source and signed player flows are independently verified.
+
+Signed local integration passed: [CI 46780157485](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485). The frontend economy adapter and development transaction page are prepared but remain locked until a verified deployment is configured. See [client guide](../../docs/economy-client.md).

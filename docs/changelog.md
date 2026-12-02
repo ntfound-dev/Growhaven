@@ -1,0 +1,21 @@
+# Development changelog
+
+## 2026-12-02 — Economy V2 candidate
+
+- Added Farmer/Rancher production capacity, corn, feed, animal produce, fertilizer, NPC quotas and player order escrow.
+- Signed local integration passed ([CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485)).
+- Prepared manual Onyx deployment workflow with exact-commit CI gate.
+- Added typed economy client and gated transaction interface, with no local balance fallback.
+- Updated technical documentation and architecture diagram.
+- V2 remains undeployed; browser Adena and public two-account testing pending.
+
+## 2026-12-02 — Launcher
+
+- Separated wallet entry from gameplay; retained original local save.
+- Published launcher and verified CI ([run](https://github.com/ntfound-dev/Growhaven/actions/runs/46774573872)).
+- Removed large in-game connection panel.
+
+## Earlier — Onyx V1
+
+- Verified live six-plot wheat realm and published source, block 1553154.
+- Added separate Onyx gameplay mode, live RPC read proof and manual deployment verification.

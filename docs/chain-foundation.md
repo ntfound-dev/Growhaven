@@ -75,3 +75,7 @@ The main menu `/gno3d/` presents independent Local and Onyx modes. Local enters 
 ## P2 deployment preparation
 
 The existing manual workflow now offers `valley` (v1, default) and `economy` (v2 candidate). Economy simulation/deployment requires a successful CI run for the exact main commit before wallet secrets are used. The same Onyx-only fee caps and duplicate-package guard apply. Verify mode is read-only. See [P2 development record](development-progress.md). No P2 deployment has been sent.
+
+## P2 client preparation
+
+The signed local two-profession test passed in [CI 46780157485](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485). The new economy adapter is independent of v1, and its production realm is intentionally null. See [economy client guide](economy-client.md) and [development record](development-progress.md). No Onyx V2 transaction or deployment is claimed.

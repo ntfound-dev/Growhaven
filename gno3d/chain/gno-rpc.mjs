@@ -66,12 +66,21 @@ export function createRpc(fetcher=globalThis.fetch) {
   async function readFarm(realm,account) {
     if(!validRealm(realm)||!validAddress(account))throw Error("Invalid Gno realm or account");
     await status();
-    const expr=realm+'.Snapshot("'+account+'")';
+    return parseSnapshot(await queryRealm(realm,"Snapshot",account));
+  }
+  async function queryRealm(realm,method,arg) {
+    if(!validRealm(realm))throw Error("Invalid Gno realm");
+    let args;
+    if(["Snapshot","Inventory","Production"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(method==="OrderCount"&&arg===undefined)args="";
+    else if(method==="Order"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
+    else throw Error("Unsupported realm read");
+    const expr=realm+"."+method+"("+args+")";
     const data="0x"+Array.from(new TextEncoder().encode(expr),b=>b.toString(16).padStart(2,"0")).join("");
     const result=await request("abci_query",{path:JSON.stringify("vm/qeval"),data});
     const base=result.response?.ResponseBase;
     if(!base||base.Error!==null||typeof base.Data!=="string")throw Error("Realm snapshot query failed");
-    return parseSnapshot(decode(base.Data));
+    return decode(base.Data);
   }
   async function transaction(hash) {
     hash=normalizeHash(hash);
@@ -85,5 +94,5 @@ export function createRpc(fetcher=globalThis.fetch) {
     if(!base||!Object.hasOwn(base,"Error"))throw Error("Unrecognized transaction result");
     return {hash,height,status:base.Error===null?"confirmed":"failed"};
   }
-  return {status,readFarm,transaction};
+  return {status,readFarm,queryRealm,transaction};
 }

@@ -25,7 +25,7 @@ export function makeCall(account,realm,command) {
   const c=farmCommand(command.action,command.plot);
   return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:functions[c.action],args:c.plot===undefined?[]:[String(c.plot)]}}]};
 }
-export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000}={}) {
+export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000,callBuilder=makeCall}={}) {
   const getWallet=()=>injected??globalThis.adena;
   async function accountInfo() {
     const wallet=getWallet();
@@ -50,7 +50,7 @@ export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000}
     if(await account()!==expectedAccount)throw Error("Wallet account changed; reconnect first");
     if(typeof wallet.DoContract!=="function")throw Error("Wallet transaction API unavailable");
     // Adena prompts for user approval. No key, fee override or native transfer.
-    const data=success(await wallet.DoContract({tx:makeCall(expectedAccount,realm,command)}));
+    const data=success(await wallet.DoContract({tx:callBuilder(expectedAccount,realm,command)}));
     return normalizeHash(data?.hash);
   }
   return {connect,account,accountInfo,submit};

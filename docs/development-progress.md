@@ -67,3 +67,9 @@ The economy client now records a scoped request marker in sessionStorage before 
 - Addpkg committed at height **1562642**; public transaction hash `e+iQMy8UEqn3HYIynZ2gdCh7hB22LRZ0AbJijst5/2k=`. [Deployment run](https://github.com/ntfound-dev/Growhaven/actions/runs/46796647213) failed only at the subsequent activation verification step.
 - User's GPAS screenshot shows verdict **passed** at 02:39:20 UTC, with no on-chain activation shown. [Latest verification](https://github.com/ntfound-dev/Growhaven/actions/runs/46804796534) still reports inert. This discrepancy is not evidence of a rejected contract or a successful enable transaction.
 - Do not redeploy, change namespace, or enable the client. Consult [official gnokey documentation](https://docs.gno.land/users/interact-with-gnokey/) and Gno maintainers for the activation discrepancy. After status becomes live, verify FarmCount, OrderCount and independent public source/receipt proof before release.
+
+## Brand assets
+
+![Growhaven wordmark](../gno3d/assets/growhaven-logo.webp)
+
+The launcher uses a lightweight derivative of the generated wordmark. A simplified independent icon is used at favicon scale. No gameplay, wallet, realm or economy logic was modified for this change.

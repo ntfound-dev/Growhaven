@@ -172,3 +172,9 @@ The native Android select menu has been replaced with a styled in-game seed dial
 ## 20. Always-visible market checkout
 
 The market catalogue and item details now scroll independently of the header and checkout footer. Quantity, total, and Buy/Sell remain in the footer. Growth facts are restricted to the seed shop. Each sale or purchase shows a receipt (or an actionable error) inside the panel. The first affordable or sellable item is selected on entry. No changes to inventory schema or prices. Regression coverage reproduces the reported 54 Coin, two wheat and two cabbage inventory and verifies the checkout markup and layout rules. Real Android viewport testing is still needed.
+
+## Launcher branding
+
+![Growhaven logo](../gno3d/assets/growhaven-logo.webp)
+
+The illustrated brand is displayed on the launcher. The favicon uses a simplified sprout mark for small displays. Both play modes and the existing 3D save are unchanged.

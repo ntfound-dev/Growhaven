@@ -1,5 +1,7 @@
 # Growhaven — The Valley
 
+![Growhaven project logo](gno3d/assets/growhaven-logo.webp)
+
 **DXJ Labs** · 3D farming, business and life simulation.
 
 [Play Growhaven](https://growhaven-pi.vercel.app/) · [Illustrated gameplay guide](docs/growhaven-3d.md) · [Chain foundation](docs/chain-foundation.md)

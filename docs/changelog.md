@@ -28,3 +28,8 @@
 ## 2026-12-02 — Economy V2 submission
 
 - Onyx simulation passed; addpkg committed at height 1562642. GPAS screenshot shows passed, but on-chain activation remains pending. See [development record](development-progress.md). Do not redeploy; client remains disabled.
+
+## 2026-12-02 — Project identity
+
+- Added the generated Growhaven illustrated wordmark as a compact transparent WebP for the launcher and repository README.
+- Added an independent small-size sprout/G favicon to launcher, game and diagnostics. No official Gno branding or gameplay changes.

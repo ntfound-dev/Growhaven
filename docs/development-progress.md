@@ -81,3 +81,7 @@ The launcher uses a lightweight derivative of the generated wordmark. A simplifi
 ## World simulation troubleshooting
 
 [World V3 CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46809607907) passed, including local signed tests. Public simulation [46810380815](https://github.com/ntfound-dev/Growhaven/actions/runs/46810380815) failed with an ambiguous gas/deposit message. Added numeric-only diagnostics and simulation-only ceilings (80M gas / 20 GNOT max deposit) for World, without increasing actual broadcast limits. No new package deployment or activation evidence. See [World deployment notes](world-realm.md).
+
+## 2 December — successful World simulation and bounded deployment configuration
+
+[Simulation 46875613351](https://github.com/ntfound-dev/Growhaven/actions/runs/46875613351) passed on Onyx, with wallet balance 596,042,200 ugnot, gas used 26,528,753, suggested gas 27,855,191, estimated gas fee 27,855 ugnot. The old 20M gas ceiling was below measured usage. The exact storage deposit was not reported by the numeric diagnostic. World now uses 35M gas, fixed fee 1 GNOT and maximum deposit 20 GNOT, for simulation and explicit manual deployment; deposit ceiling is not actual cost. Valley and Economy unchanged. Run World simulate again at these final caps, then deploy only after exact new main CI passes and the operator accepts the limits. No broadcast or activation claimed.

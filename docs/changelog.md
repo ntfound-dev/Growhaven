@@ -43,3 +43,5 @@
 
 - World V3 full signed local CI passed. Repeated public simulation error remained ambiguous after faucet refill.
 - Added bounded dry-run-only gas/deposit headroom, fixed-label numeric diagnostics and tests; unchanged broadcast caps, exact-commit CI gate retained for deployment. No realm code changed.
+
+- World Onyx simulation passed (46875613351); adjusted World-only caps to 35M gas / 20 GNOT max deposit / 1 GNOT fee based on successful dry run. No deployment sent. Re-simulate and require exact new commit CI before manual broadcast.

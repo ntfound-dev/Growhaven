@@ -56,11 +56,13 @@ status="$(node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");co
 [[ "$status" == absent ]] || fail "Package already exists (live or inert). Run verify instead."
 simulate=only
 if [[ "$DEPLOY_MODE" == deploy ]]; then simulate=test; fi
-# Keep existing broadcast caps. World dry-run has larger diagnostic ceilings only.
+# Valley/Economy caps unchanged. World simulation 46875613351 used
+# 26,528,753 gas, suggested 27,855,191; use 35M with headroom.
+# 20 GNOT is a maximum storage-deposit authorization, not measured cost.
 gas_wanted=20000000
 max_deposit=5000000
-if [[ "$package" == world && "$DEPLOY_MODE" == simulate ]]; then
-  gas_wanted=80000000
+if [[ "$package" == world ]]; then
+  gas_wanted=35000000
   max_deposit=20000000
 fi
 printf 'Simulation/broadcast parameters: mode=%s gas=%s fee=1000000ugnot max_deposit=%sugnot\n' "$DEPLOY_MODE" "$gas_wanted" "$max_deposit"

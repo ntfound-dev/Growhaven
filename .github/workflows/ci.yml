@@ -14,6 +14,10 @@ jobs:
           node-version: '24'
       - name: Check source syntax and run JavaScript tests
         run: npm run check
+      - name: Validate deployment workflow structure and CI gate
+        run: |
+          bash -n script/check-economy-ci.sh script/deploy-gno-onyx.sh script/verify-gno-onyx.sh
+          python3 script/check-deploy-workflow.py
   gno-realm:
     runs-on: ubuntu-latest
     steps:

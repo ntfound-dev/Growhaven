@@ -20,3 +20,7 @@
 
 - Verified live six-plot wheat realm and published source, block 1553154.
 - Added separate Onyx gameplay mode, live RPC read proof and manual deployment verification.
+
+## 2026-12-02 — Deployment workflow repair
+
+- Fixed malformed CI gate quoting and removed duplicate deployment steps. Added syntax and workflow structure regression checks. Failed simulation never reached signing. No V2 deployment yet.

@@ -52,36 +52,12 @@ jobs:
         if: inputs.package == 'economy' && inputs.mode != 'verify'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&status=success" --jq '.workflow_runs | length' | grep -Eq '^[1-9][0-9]*        run: |
-          npm run check
-          (cd gno3d/realm && gno test -v .)
-          (cd gno3d/realm-v2 && gno test -v .)
-      - name: Verify existing realm without signing
-        if: inputs.mode == 'verify'
-        env:
-          GNO_PACKAGE: ${{ inputs.package }}
-          GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
-          GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
-          GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
-        run: bash script/verify-gno-onyx.sh
-      - name: Simulate or deploy with disposable testnet keybase
-        if: inputs.mode != 'verify'
-        env:
-          DEPLOY_MODE: ${{ inputs.mode }}
-          GNO_PACKAGE: ${{ inputs.package }}
-          GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
-          GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
-          GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
-          GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
-          GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
-        run: bash script/deploy-gno-onyx.sh
-
+        run: bash script/check-economy-ci.sh
       - name: Verify source and realm
         run: |
           npm run check
           (cd gno3d/realm && gno test -v .)
+          (cd gno3d/realm-v2 && gno test -v .)
       - name: Verify existing realm without signing
         if: inputs.mode == 'verify'
         env:

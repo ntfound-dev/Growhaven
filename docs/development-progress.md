@@ -18,7 +18,7 @@ Updated 2 December 2026 (WITA). Internal target 11 December; Gno hackathon deadl
 | P2 profession and escrow | GnoVM passed | [CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46776499991) candidate test step |
 | P2 signed two-account integration | Passed locally | [CI 46780157485](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485); prior loopback-port defect fixed |
 | P2 Onyx | Addpkg committed; activation pending | Height 1562642; GPAS passed, latest on-chain status inert |
-| P3 village, P4 needs, P5 assets | Not implemented on chain | Roadmap only |
+| P3–P5 contract slice | World V3 source candidate | Leaderboard, needs, unique productive hen; CI pending, not deployed |
 
 ## P2 business loop
 
@@ -73,3 +73,7 @@ The economy client now records a scoped request marker in sessionStorage before 
 ![Growhaven wordmark](../gno3d/assets/growhaven-logo.webp)
 
 The launcher uses a lightweight derivative of the generated wordmark. A simplified independent icon is used at favicon scale. No gameplay, wallet, realm or economy logic was modified for this change.
+
+## World V3 smart-contract slice
+
+[World contract inventory](world-realm.md) documents the new versioned candidate, proposed `/world` path and gates. It combines the prior economy with verified-action rankings, character recovery and a unique productive animal in one ledger. The new namespace adds functionality; it is not a duplicate retry of the inert Economy package. No automatic migration. Do not list World as deployed until the receipt exists.

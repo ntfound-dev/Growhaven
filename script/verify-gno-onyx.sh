@@ -13,6 +13,7 @@ rpc="$GNO_RPC_URL"
 case "${GNO_PACKAGE:-valley}" in
   valley) package=valley; source_dir=gno3d/realm ;;
   economy) package=economy; source_dir=gno3d/realm-v2 ;;
+  world) package=world; source_dir=gno3d/realm-v3 ;;
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
@@ -28,8 +29,11 @@ for attempt in $(seq 1 12); do
     absent) fail "Realm absent at configured path. Review original addpkg receipt before deploying." ;;
     live)
       if gnokey -remote "$rpc" query -data "$realm.FarmCount()" vm/qeval >"$work/read.log" 2>&1 && grep -Eq '\([0-9]+ int\)' "$work/read.log"; then
-        if [[ "$package" == economy ]]; then
+        if [[ "$package" != valley ]]; then
           gnokey -remote "$rpc" query -data "$realm.OrderCount()" vm/qeval >"$work/orders.log" 2>&1 && grep -Eq '\([0-9]+ int\)' "$work/orders.log" || fail "Economy OrderCount read failed."
+        fi
+        if [[ "$package" == world ]]; then
+          gnokey -remote "$rpc" query -data "$realm.AssetCount()" vm/qeval >"$work/assets.log" 2>&1 && grep -Eq '\([0-9]+ int\)' "$work/assets.log" || fail "World AssetCount read failed."
         fi
         echo "Live realm confirmed; FarmCount read succeeded."
         printf '### Onyx realm live — read verified\n\n- Chain: onyx-1\n- Realm: `%s`\n- URL: https://onyx.testnets.gno.land/%s\n- FarmCount: verified\n- No transaction sent by this verification.\n' "$realm" "${realm#gno.land/}" >> "$GITHUB_STEP_SUMMARY"

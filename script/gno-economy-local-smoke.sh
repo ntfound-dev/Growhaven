@@ -7,7 +7,12 @@ home="$work/keys"
 listen="127.0.0.1:26658"
 rpc="http://$listen"
 chain="growhaven-economy-ci"
-realm="gno.land/r/growhaven/economy"
+target="${1:-economy}"
+case "$target" in
+ economy) realm="gno.land/r/growhaven/economy"; source_dir=gno3d/realm-v2 ;;
+ world) realm="gno.land/r/growhaven/world"; source_dir=gno3d/realm-v3 ;;
+ *) exit 1 ;;
+esac
 node_pid=""
 cleanup() {
   if [[ -n "$node_pid" ]]; then kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true; fi
@@ -25,7 +30,7 @@ address() {
 a="$(address farmer-a)"
 b="$(address farmer-b)"
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
-gnodev local -C "$root/gno3d/realm-v2" -home "$home" -chain-id "$chain" -node-rpc-listener "$listen" -interactive=false -no-web -no-watch -no-examples -empty-blocks=true >"$work/node.log" 2>&1 &
+gnodev local -C "$root/$source_dir" -home "$home" -chain-id "$chain" -node-rpc-listener "$listen" -interactive=false -no-web -no-watch -no-examples -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
 ready=false
 for attempt in $(seq 1 90); do
@@ -85,3 +90,18 @@ query "Order(2)" | grep -F 'COMPLETED'
 query "Order(3)" | grep -F 'EXPIRED'
 query "Order(4)" | grep -F 'CANCELLED'
 echo "PASS: two signed LOCAL accounts, production, escrow delivery, cancel, expiry, replay and Coin conservation."
+
+if [[ "$target" == world ]]; then
+  query "Leaderboard(\"Community\")" | grep -F "$a,1" | grep -F "$b,1"
+  query "Needs(\"$a\")" | grep -F '"v1|'
+  call farmer-a Recover -args sleep
+  call farmer-a Recover -args water
+  call farmer-a Recover -args basicMeal
+  query "Needs(\"$a\")" | grep -F '"v1|100,100,100"'
+  call farmer-b BuyHen
+  query "Asset(1)" | grep -F "$b"
+  if call farmer-a TransferAsset -args 1 -args "$a"; then echo "Unauthorized transfer succeeded"; exit 1; fi
+  call farmer-b TransferAsset -args 1 -args "$a"
+  query "Asset(1)" | grep -F "$a"
+  echo "PASS: World leaderboard, recovery and unique asset ownership signed locally."
+fi

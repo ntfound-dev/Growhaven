@@ -40,6 +40,9 @@ jobs:
       - name: Compile and test candidate P2 economy realm
         working-directory: gno3d/realm-v2
         run: gno test -v .
+      - name: Compile and test candidate World realm
+        working-directory: gno3d/realm-v3
+        run: gno test -v .
       - name: Install local Gno node and signer
         run: |
           curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.0-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"
@@ -54,3 +57,7 @@ jobs:
       - name: Signed local two-profession economy test (not public testnet)
         timeout-minutes: 8
         run: bash script/gno-economy-local-smoke.sh
+
+      - name: Signed local World economy, needs and asset test
+        timeout-minutes: 8
+        run: bash script/gno-economy-local-smoke.sh world

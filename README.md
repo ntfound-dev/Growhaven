@@ -46,3 +46,5 @@ P2 signed two-account local integration passed ([CI evidence](https://github.com
 Economy deployment remains manual. [Public V2 proof](https://github.com/ntfound-dev/Growhaven/actions/workflows/public-economy-proof.yml) verifies the committed addpkg hash and all candidate source files after activation. Pending-request recovery supports same-tab reloads; review Adena history before retries.
 
 Economy V2 addpkg committed at height 1562642. GPAS passed; chain activation is not yet verified. [Evidence and next gates](docs/development-progress.md).
+
+[World V3 contract candidate](docs/world-realm.md) extends the shared economy with leaderboards, basic character needs and unique productive assets. Source implementation only; the proposed Onyx `/world` path is not yet deployed. Existing live V1 remains unchanged.

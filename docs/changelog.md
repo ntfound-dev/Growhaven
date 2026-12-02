@@ -33,3 +33,8 @@
 
 - Added the generated Growhaven illustrated wordmark as a compact transparent WebP for the launcher and repository README.
 - Added an independent small-size sprout/G favicon to launcher, game and diagnostics. No official Gno branding or gameplay changes.
+
+## 2026-12-02 — World contract candidate
+
+- Added weekly verified activity ranking, character needs/free recovery, consumable items, unique productive hens and idle-only ownership transfer to a versioned unified candidate. Existing Valley and Economy packages unchanged.
+- Added GnoVM and signed local test coverage, manual deployment selection and documentation. Deployment and public source proof remain pending.

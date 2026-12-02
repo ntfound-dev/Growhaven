@@ -56,16 +56,24 @@ status="$(node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");co
 [[ "$status" == absent ]] || fail "Package already exists (live or inert). Run verify instead."
 simulate=only
 if [[ "$DEPLOY_MODE" == deploy ]]; then simulate=test; fi
-# Fixed testnet caps: 1 GNOT fee, 20M gas, 5 GNOT max storage deposit.
+# Keep existing broadcast caps. World dry-run has larger diagnostic ceilings only.
+gas_wanted=20000000
+max_deposit=5000000
+if [[ "$package" == world && "$DEPLOY_MODE" == simulate ]]; then
+  gas_wanted=80000000
+  max_deposit=20000000
+fi
+printf 'Simulation/broadcast parameters: mode=%s gas=%s fee=1000000ugnot max_deposit=%sugnot\n' "$DEPLOY_MODE" "$gas_wanted" "$max_deposit"
+# Print numeric public balance only, never raw CLI output.
+node "$root/script/onyx-diagnostics.mjs" balance "$work/balance.log"
 # No native transfer or mainnet deployment is permitted.
-if ! printf '%s\n' "$GNO_KEY_PASSWORD" | env -u GNO_KEY_PASSWORD gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx addpkg -pkgpath "$realm" -pkgdir "$work/pkg" -chainid onyx-1 -gas-fee 1000000ugnot -gas-wanted 20000000 -max-deposit 5000000ugnot -simulate "$simulate" growhaven >"$work/result.log" 2>&1; then
-  if grep -Eqi 'insufficient|not enough|balance' "$work/result.log"; then fail "Onyx funds insufficient. Claim more test GNOT from faucet."; fi
-  if grep -Eqi 'cla|contributor license' "$work/result.log"; then fail "Review and sign the required Gno CLA via your own wallet if required."; fi
-  if grep -Eqi 'deposit|out of gas|gas fee' "$work/result.log"; then fail "Gas/deposit cap or fee check failed. Review current Onyx gas and storage rules."; fi
-  fail "Onyx addpkg failed. Raw signer output intentionally withheld; inspect configuration and official CLI compatibility."
+if ! printf '%s\n' "$GNO_KEY_PASSWORD" | env -u GNO_KEY_PASSWORD gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx addpkg -pkgpath "$realm" -pkgdir "$work/pkg" -chainid onyx-1 -gas-fee 1000000ugnot -gas-wanted "$gas_wanted" -max-deposit "${max_deposit}ugnot" -simulate "$simulate" growhaven >"$work/result.log" 2>&1; then
+  node "$root/script/onyx-diagnostics.mjs" failure "$work/result.log"
+  fail "Onyx addpkg failed; see classified diagnostic above. Raw signer output withheld."
 fi
 unset GNO_KEY_PASSWORD
 if [[ "$DEPLOY_MODE" == simulate ]]; then
+  node "$root/script/onyx-diagnostics.mjs" success "$work/result.log"
   echo "Simulation command completed; no transaction broadcast."
   echo "### Onyx simulation completed (no deployment)" >> "$GITHUB_STEP_SUMMARY"
   exit 0

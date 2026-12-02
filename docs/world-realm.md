@@ -22,3 +22,7 @@ Use the existing manual workflow only after exact main CI passes: package world,
 ## Testing
 
 GnoVM inherits P2 tests; adds bounds, consumption, rank rollover, repeat-counterparty suppression and asset ownership/transfer tests. Signed local world smoke extends the P2 two-account loop and checks recovery, leaderboard and owner-only transfer. CI status is authoritative. Public player transactions, physical Adena, activation and UI are not verified.
+
+## 2 December — deployment simulation diagnostics
+
+Full V3 CI including signed local World test passed in [46809607907](https://github.com/ntfound-dev/Growhaven/actions/runs/46809607907). [Simulation 46810380815](https://github.com/ntfound-dev/Growhaven/actions/runs/46810380815) failed repeatedly with a combined gas/deposit error, including after the user reported faucet funding. Exact cause not yet verified. World simulation only now uses 80M gas and 20 GNOT deposit ceiling to collect estimates without broadcast; fee remains 1 GNOT. Broadcast caps remain 20M gas and 5 GNOT deposit. Numeric-only diagnostics classify fees, gas, funds and deposits without exposing credentials. Simulation runs source tests before accessing the signer; exact-commit green CI remains mandatory for World/Economy broadcast. Start a new main workflow, not a rerun of the previous commit. Review estimates before changing actual broadcast ceilings.

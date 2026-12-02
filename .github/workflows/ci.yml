@@ -18,6 +18,7 @@ jobs:
         run: |
           bash -n script/check-economy-ci.sh script/deploy-gno-onyx.sh script/verify-gno-onyx.sh
           python3 script/check-deploy-workflow.py
+          node --test tests/onyx-diagnostics.test.mjs
   gno-realm:
     runs-on: ubuntu-latest
     steps:

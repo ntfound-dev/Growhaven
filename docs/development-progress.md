@@ -77,3 +77,7 @@ The launcher uses a lightweight derivative of the generated wordmark. A simplifi
 ## World V3 smart-contract slice
 
 [World contract inventory](world-realm.md) documents the new versioned candidate, proposed `/world` path and gates. It combines the prior economy with verified-action rankings, character recovery and a unique productive animal in one ledger. The new namespace adds functionality; it is not a duplicate retry of the inert Economy package. No automatic migration. Do not list World as deployed until the receipt exists.
+
+## World simulation troubleshooting
+
+[World V3 CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46809607907) passed, including local signed tests. Public simulation [46810380815](https://github.com/ntfound-dev/Growhaven/actions/runs/46810380815) failed with an ambiguous gas/deposit message. Added numeric-only diagnostics and simulation-only ceilings (80M gas / 20 GNOT max deposit) for World, without increasing actual broadcast limits. No new package deployment or activation evidence. See [World deployment notes](world-realm.md).

@@ -38,3 +38,8 @@
 
 - Added weekly verified activity ranking, character needs/free recovery, consumable items, unique productive hens and idle-only ownership transfer to a versioned unified candidate. Existing Valley and Economy packages unchanged.
 - Added GnoVM and signed local test coverage, manual deployment selection and documentation. Deployment and public source proof remain pending.
+
+## 2026-12-02 — World simulation diagnostics
+
+- World V3 full signed local CI passed. Repeated public simulation error remained ambiguous after faucet refill.
+- Added bounded dry-run-only gas/deposit headroom, fixed-label numeric diagnostics and tests; unchanged broadcast caps, exact-commit CI gate retained for deployment. No realm code changed.

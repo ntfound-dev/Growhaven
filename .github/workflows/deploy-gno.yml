@@ -50,7 +50,7 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "fc79041f4cd1a7b3ed4b316dc5ac14162eb78730"
           echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
       - name: Require successful CI for this exact economy commit before signing
-        if: inputs.package != 'valley' && inputs.mode != 'verify'
+        if: inputs.package != 'valley' && inputs.mode == 'deploy'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash script/check-economy-ci.sh

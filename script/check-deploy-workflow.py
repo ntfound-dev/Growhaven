@@ -21,5 +21,5 @@ for s in steps:
         assert s["name"] == expected[-1]
 assert steps[-1]["if"] == "inputs.mode != 'verify'"
 assert steps[-2]["if"] == "inputs.mode == 'verify'"
-assert steps[-4]["if"] == "inputs.package != 'valley' && inputs.mode != 'verify'"
+assert steps[-4]["if"] == "inputs.package != 'valley' && inputs.mode == 'deploy'"
 print("Deployment workflow syntax, unique steps and secret boundaries verified")

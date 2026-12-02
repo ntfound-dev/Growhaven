@@ -1,3 +1,4 @@
+import {createPresence} from "./village-presence.mjs";
 import {mountVillageTrade} from "./village-trade.mjs";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
@@ -58,6 +59,19 @@ async function startScene(){
  }
  for(const [x,z] of [[-10,-9],[10,-9],[-10,9],[10,9],[-10,0],[10,0]]){box(scene,x,1,z,.35,2,.35,0x795d40);mesh(scene,new T.IcosahedronGeometry(1.5,1),0x54834d,x,2.5,z);obstacles.push(rect(x,z,.5,.5));}
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,6);box(avatar,0,.8,0,.55,.65,.36,0x3e7165);mesh(avatar,new T.SphereGeometry(.24,12,10),0xd7a87b,0,1.31,0);mesh(avatar,new T.CylinderGeometry(.37,.37,.07,16),0xd4b276,0,1.48,0);const legs=[box(avatar,-.15,.28,0,.2,.55,.22,0x535344),box(avatar,.15,.28,0,.2,.55,.22,0x535344)];
+ const visitors=new Map();
+ function updateVisitors(list){
+  const ids=new Set(list.map(v=>v.id));
+  for(const [id,v] of visitors)if(!ids.has(id)){scene.remove(v.node);v.node.traverse(o=>{if(o.geometry)o.geometry.dispose();});visitors.delete(id);}
+  for(const v of list){
+   let remote=visitors.get(v.id);
+   if(!remote){const node=new T.Group();box(node,0,.7,0,.52,.68,.36,0x798eae);mesh(node,new T.SphereGeometry(.23,10,8),0xd7a87b,0,1.23,0);mesh(node,new T.CylinderGeometry(.34,.34,.08,12),0x687b83,0,1.4,0);box(node,-.14,.24,0,.18,.48,.2,0x535344);box(node,.14,.24,0,.18,.48,.2,0x535344);node.position.set(v.x,0,v.z);scene.add(node);remote={node,x:v.x,z:v.z};visitors.set(v.id,remote);}
+   remote.x=v.x;remote.z=v.z;
+  }
+ }
+ const presence=createPresence({onVisitors:updateVisitors,onStatus:message=>{el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";}});
+ el("presence-toggle").disabled=false;el("presence-toggle").onclick=()=>presence.active()?presence.stop():presence.start();
+ addEventListener("pagehide",()=>presence.stop());document.addEventListener("visibilitychange",()=>{if(document.hidden&&presence.active())presence.stop();});
  const pressed=new Set(),mapping={w:"up",arrowup:"up",s:"down",arrowdown:"down",a:"left",arrowleft:"left",d:"right",arrowright:"right"};
  addEventListener("keydown",e=>{const key=mapping[e.key.toLowerCase()];if(key&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(key);}});
  addEventListener("keyup",e=>pressed.delete(mapping[e.key.toLowerCase()]));addEventListener("blur",()=>pressed.clear());
@@ -70,6 +84,8 @@ async function startScene(){
   avatar.position.x=Math.max(-11,Math.min(11,n.x));avatar.position.z=Math.max(-11,Math.min(11,n.z));
   if(dx||dz){avatar.rotation.y=Math.atan2(dx,dz);stride+=dt*13;}
   legs.forEach((l,i)=>l.rotation.x=dx||dz?Math.sin(stride+i*Math.PI)*.45:0);
+  void presence.tick(avatar.position.x,avatar.position.z,now);
+  for(const v of visitors.values()){const k=Math.min(1,dt*3);v.node.position.x+=(v.x-v.node.position.x)*k;v.node.position.z+=(v.z-v.node.position.z)*k;}
   const next=nearestStation(avatar.position.x,avatar.position.z);
   if(next&&near!==next.id)choose(next);near=next?.id??null;
   camera.position.set(avatar.position.x,avatar.position.y+15,avatar.position.z+18);camera.lookAt(avatar.position.x,0,avatar.position.z-1.8);renderer.render(scene,camera);

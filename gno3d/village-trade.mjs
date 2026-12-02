@@ -45,9 +45,9 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),o
   el("village-review").hidden=p?.state!=="request";el("village-reviewed").disabled=working||s.busy;
   el("village-account").textContent=s.scope?s.scope.account:"No wallet connected";
   el("village-pending").textContent=p?.state==="hash"?p.hash:"";
-  root.hidden=!selected||!["market","quests","well","assets"].includes(selected.id);
+  root.hidden=!p&&(!selected||!["market","quests","well","assets"].includes(selected.id));
   body.replaceChildren();
-  if(root.hidden||!s.scope||p)return;
+  if(root.hidden||!selected||!s.scope||p)return;
   if(!inv?.claimed){line(body,d?"Claim your World farm before trading.":"Refresh your World profile.");return;}
   line(body,inv.coins+" Coin · "+inv.locked+" locked");
   if(selected.id==="market"){

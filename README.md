@@ -92,3 +92,9 @@ The deployed public World package has no update/migration entry point. [Gno pack
 ## Signed Public Village stations
 
 Market, Quest Board, refreshment and livestock stations now have in-scene wallet forms for NPC trade, escrow orders, needs recovery and owned hens. All writes use the existing World wallet adapter and scoped pending journal, with explicit confirmation in Adena and refreshed chain state after receipt; anonymous browsing still uses public RPC. No simulated Coin or player presence. The full World actions page remains available. Local staged contract features are not exposed. Browser interaction and public two-wallet playtest remain unverified.
+
+## Optional shared avatar presence
+
+Implemented anonymous, opt-in position sharing with a Vercel Function and Redis REST store. The real shared state is an atomic, bounded Redis Lua operation; positions expire after 25 seconds, update at most once per 3 seconds per anonymous session, and use a 40-visitor room cap. Client polls every 5 seconds, interpolates remote visitor positions, stops on failure/hidden page, and does not invent avatars. Only random session-token hashes and quantized in-game coordinates are stored; no wallet, names, balances, chat or economic authority. Preview and production namespaces are separate. Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as server-only project environment variables to enable. No store was provisioned and no secrets committed; absent credentials return HTTP 503 and solo mode remains usable. A deployed two-browser playtest, service rate-limit/WAF review and actual Redis configuration remain required. CI includes a real Redis integration test. See [Upstash REST API](https://upstash.com/docs/redis/features/restapi) and [Vercel Node runtime](https://vercel.com/docs/functions/runtimes/node-js).
+
+A pending wallet request remains visible across stations. Presence does not affect the Onyx realm or balances.

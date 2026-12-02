@@ -93,3 +93,7 @@ The launcher uses a lightweight derivative of the generated wordmark. A simplifi
 - [Deployment run 46896113969, attempt 2](https://github.com/ntfound-dev/Growhaven/actions/runs/46896113969): committed addpkg at block 1574173, public tx hash `SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=`, 14:26:27 UTC (22:26 WITA).
 - Metadata changed from inert to live at check 7/12 (14:26:58 UTC); live read checks passed for FarmCount, OrderCount and AssetCount. Workflow completed successfully. No redeployment required.
 - Independent public source/receipt comparison, actual public player transactions and World frontend integration remain pending. This is not proof of all gameplay being live in the browser. Valley and Economy remain separate ledgers; V2 activation has not been rechecked in this update.
+
+## World continuation — implementation audit
+
+[Gap matrix and state-preserving release gate](world-implementation-audit.md) supersede earlier proposals to create additional versioned realm paths. Same product design, no migration or reset. Added a deployed-source regression test and independent World proof to public verification workflow; current run results pending. Public signed transactions and World UI remain pending.

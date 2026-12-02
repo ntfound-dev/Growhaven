@@ -1,0 +1,54 @@
+# World implementation audit — P0–P5
+
+Date: 2 December 2026. Product design remains unchanged. This is an implementation and release record, not a new GDD or a new product version. Private Master GDD v2.2 remains outside the public repository.
+
+## Baseline and release constraint
+
+- Main audited: `32089787a391cb5b91818f6f17e8b1080a51bab4`. World source deployed from `838a0faf11c501a499c09c9579aab663830e4df0`.
+- Onyx `onyx-1`, `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world`, height 1574173; [activation evidence](https://github.com/ntfound-dev/Growhaven/actions/runs/46896113969). This is the single intended World ledger; Valley and Economy are historical separate ledgers, not migration sources.
+- The deployment script publishes a public package (no private flag). The pinned [Gno v1.8.0-rc.1 VM keeper](https://github.com/gnolang/gno/blob/v1.8.0-rc.1/gno.land/pkg/sdk/vm/keeper.go) rejects AddPackage on an existing non-private package. The [memory model](https://docs.gno.land/resources/gno-memory-model/) describes limited upgrades as future work. A private redeploy is not a state-preserving upgrade ([upstream issue](https://github.com/gnolang/gno/issues/6248)). Do not try changing privacy or broadcasting another addpkg.
+- World exposes no upgrade hook, delegated storage or extension registration; its farm, order and asset maps are private to the realm. A separate package cannot safely alter these maps. A new path would be a different ledger, not an upgrade. No new realm, migration, overwrite, or new version is authorized. Re-evaluate against the actual Onyx runtime and obtain a supported state-preserving procedure before any release of missing contract functions.
+- A regression test pins the deployed source Git blob IDs. Independent public proof checks the receipt, live metadata, public sources and read methods without signing. A source proof is not a public player transaction.
+
+## Technical gap matrix
+
+| Area | Existing source | Missing / acceptance gate |
+|---|---|---|
+| P0 local save and adapter | Local mode, scoped chain adapter | Physical Android/desktop regression; no save migration into chain |
+| P1 testnet | Claim, Plant, Water, Harvest, BuySeed, SellWheat; six plots | Signed public wallet flow, committed hashes, post-state; World is not current 3D target |
+| P2 Farmer/Rancher | profession.gno; three commercial slots, one basic; corn, feed, fertilizer; NPC quotas | Public two-account settlement/refund, actual goods and balance conservation |
+| P3 public village | market.gno orders; leaderboard.gno weekly scores | Real portal, square, market and Quest Board reads; realtime presence separate |
+| P4 needs | needs.gno energy/satiety/hydration, free recovery, egg/milk | Real character UI, consumption and reload; no offline penalty; efficiency/mood/Town Feed pending |
+| P4/P5 Chef/Craftsman | SelectProfession accepts only Farmer/Rancher | Recipe/material conservation, commercial capacity, actual item production and consumption/trade; no new price decisions |
+| P5 land/facilities | valley.gno fixed six wheat plots; fixed corn/animal slots | Owned land and facility levels/costs, capacity expansion, no deletion of progress |
+| P2/P5 inventory | Per-item counters and numeric ceiling | Real basket/warehouse capacity, upgrades, all output/market receipts capacity-checked atomically |
+| P5 role switching/second business | One permanent role | Cooldown, investment and second slot policy; in-flight production and assets remain accessible; parameters not final |
+| P3 barter and quests | Coin escrow order and ranking | Atomic item-for-item settlement, bounded official quest budgets, no replay/duplicate payment; no new Coin on player trades |
+| P2 capital and Coin accounting | Claim issues 20, NPC sales add Coin; purchases/hen cost remove Coin | Bounded non-deadlocking recovery, issuance and sink accounting including escrow; prove supply conservation |
+| P5 productive assets | Unique hen with owner, feed/collect and idle-only transfer | Cattle, land/facility/tools as appropriate, ownership and locks; NFT standard/wallet compatibility not established |
+| P5 expansion | Chain boundary | No second adapter release, token issuance, redemption, rewards or bridge |
+
+## Coin and asset acceptance invariants
+
+Current source changes Coin on claim, buySeed, buySupply, sellProduce (including SellWheat), buyHen, order creation, delivery and refund. Order create/deliver/refund must conserve available plus locked Coin across participants. No total issuance/burn counter exists; unused internal sellWheat helper is not an exposed route. Future supply accounting must cover every actual mint/sink path, use overflow-safe aggregate arithmetic and reconcile outstanding escrow. Current caps are numeric bounds, not storage capacity. A full warehouse must reject harvest or delivery before any item, escrow, score, production timer or needs mutation. Recovery cannot be an unlimited issuance faucet. A productive asset cannot be transferred while busy; its identity and ownership remain unique. Role switching must not strand active jobs. Test unauthorized caller, insufficient funds/items, time boundaries, duplicate actions, failed atomic settlement and reload.
+
+## Implementation and release order
+
+1. Independently verify World source/receipt; preserve existing public source. Then test signed public wallet actions using two distinct accounts, and retain evidence.
+2. Integrate existing supported World read methods and signed calls into the existing 3D adapter and Public Village only after proof. Never silently switch a Valley account to World; separate chain/realm/account scopes. Read failure is not zero balance. No browser-generated Coin or asset.
+3. Integrate character needs and productive hen from the live realm, with confirmation and no offline decay.
+4. Prepare missing contract rules and deterministic tests only after an upgrade/state continuity mechanism is established; resolve provisional prices, role policy, inventory units and quest budget before release. Do not expose unsupported actions in the client. No new realm path approved.
+5. Repeat CI, public evidence, physical device checks and production deployment verification for actual UI changes.
+
+```mermaid
+flowchart TD
+  A[Existing 3D client] --> B[Scoped wallet and adapter]
+  B --> C[Verified World realm]
+  C --> D[Existing production / escrow / needs / hen]
+  B --> E[Public Village read and confirmed actions]
+  F[Missing contract features] --> G[Upgrade and state continuity gate]
+  G -. blocked .-> C
+  H[Local save] --> I[Separate local mode]
+```
+
+No change to live package source, product design, saves, tokenomics or bridge. This audit is static source analysis, not a completed security audit or proof that missing functionality is implemented.

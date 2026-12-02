@@ -49,3 +49,9 @@
 ## 2026-12-02 — World V3 live
 
 - Onyx addpkg committed at height 1574173; activation became live on seventh check and read verification passed ([deployment](https://github.com/ntfound-dev/Growhaven/actions/runs/46896113969)). Independent source proof, public player transactions and UI integration pending.
+
+## 2026-12-02 — World implementation audit and source safety
+
+- Audited missing P0–P5 contract and client functions against the existing design; documented acceptance invariants and architecture.
+- Confirmed pinned Gno VM rejects public package replacement; preserve existing World and do not create another path or migrate state.
+- Added CI deployed-source lock and read-only public World receipt/source proof. No live contract, UI, local save, tokenomics or bridge changes; new CI and public proof results pending.

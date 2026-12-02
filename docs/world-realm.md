@@ -38,3 +38,7 @@ Full V3 CI including signed local World test passed in [46809607907](https://git
 - [Deployment run 46896113969, attempt 2](https://github.com/ntfound-dev/Growhaven/actions/runs/46896113969): committed addpkg at block 1574173, public tx hash `SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=`, 14:26:27 UTC (22:26 WITA).
 - Metadata changed from inert to live at check 7/12 (14:26:58 UTC); live read checks passed for FarmCount, OrderCount and AssetCount. Workflow completed successfully. No redeployment required.
 - Independent public source/receipt comparison, actual public player transactions and World frontend integration remain pending. This is not proof of all gameplay being live in the browser. Valley and Economy remain separate ledgers; V2 activation has not been rechecked in this update.
+
+## Implementation continuation — deployment safety
+
+See [P0–P5 implementation audit](world-implementation-audit.md) for current gaps and the state continuity gate. Public World has no upgrade hook; the pinned Gno VM rejects re-adding an existing public package. Keep the exact deployed sources, do not create a replacement realm or change privacy, and require independent World receipt/source proof before enabling World UI. The source lock runs in normal JavaScript CI; public proof is a separate read-only check. Missing contract functions are not live.

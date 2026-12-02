@@ -21,3 +21,5 @@ jobs:
         run: node script/check-public-deployment.mjs
       - name: Exercise production read transport against live Onyx
         run: node script/check-live-adapter.mjs
+      - name: Verify World receipt, live metadata and all deployed sources
+        run: node script/check-public-deployment.mjs world

@@ -1,0 +1,9 @@
+# P2 economy candidate — not deployed
+
+The live six-plot wheat realm remains unchanged. This versioned candidate starts a **separate** ledger, retaining the original wheat operations and adding profession capacity and escrow. Never treat v1 and v2 balances as interchangeable. No migration or second deployment is authorized by CI.
+
+Design slice: Farmer has three commercial corn slots, Rancher three animal slots, others one basic slot each. Corn is consumed as feed; timed collection yields eggs, milk and fertilizer. Fertilizer adds one corn to a harvest. NPC fallback has per-account UTC-day buy and sell quotas. Values (70s corn, 60s animal, three corn, two eggs, one milk and one fertilizer) are provisional; role selection is one-time in this candidate, cooldown/change and second businesses remain future work. NPC sale uses limited capacity; initial grants and NPC flows are not yet globally accounted or budgeted. No tokens or real money.
+
+Order: create locks buyer Coin; accept reserves one non-buyer; deliver transfers goods and locked Coin once; open buyer cancellation or permissionless expiry refunds once. Deadline is network time; accepted orders cannot be cancelled early. Every validation precedes settlement mutation. Locked Coin reserves refund capacity. Bounds: 100 units, 100000 Coin, 10 active buyer orders, 60s–7d lifetime. No real native token transfers or fees collected by realm.
+
+`gno test -v .` using the existing pinned toolchain. VM tests are not proof of signed transactions on a public chain. Next: local signed two-account smoke test, versioned deployment review, live evidence, version-aware client adapter, then village UI. Do not change DEPLOYED_REALM until the new package is live and reviewed.

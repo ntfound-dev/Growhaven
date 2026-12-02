@@ -67,3 +67,7 @@ Connection and account-read requests now have bounded waits (60s and 20s) and ac
 ## Launcher and wallet gate
 
 The main menu `/gno3d/` presents independent Local and Onyx modes. Local enters `/gno3d/play.html?mode=local` without wallet approval and keeps the original save key. Onyx uses Adena connection, RPC verification and snapshot read before navigation. A tab-scoped public routing hint is not authentication: the destination calls the wallet account API again, checks the exact account and chain, and reads the realm before importing the 3D scene. Failed verification returns to the menu. The game no longer includes a connection panel; only claim, sync and pending receipt controls remain. No secrets or economic state are stored in the hint. Browser wallet approval and physical device UX are still unverified. Network diagnostics remains separate.
+
+## P2 candidate (not deployed)
+
+`gno3d/realm-v2` is a versioned unified economy candidate, separate from the verified v1 package. It preserves wheat operations and adds Farmer/Rancher capacity, corn/feed/animal/fertilizer production, limited NPC fallback and bounded buy-order escrow. No v1 migration, public deployment, or frontend routing is performed. Pricing, cooldown and supply budgets remain provisional. CI adds GnoVM coverage; signed two-account validation remains the next gate.

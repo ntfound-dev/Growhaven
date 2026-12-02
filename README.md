@@ -32,3 +32,7 @@ Open http://localhost:4173/ or /gno3d/. The production root opens the launcher. 
 - Local 3D inventory remains local simulation; the Onyx mode projects the chain snapshot. On-chain balances are separately queried testnet counters, not redeemable assets.
 
 See [3D source guide](gno3d/README.md) and [realm draft](gno3d/realm/README.md). Preserve existing save data and use the chain adapter boundary for future networks.
+
+## Shared economy development
+
+[P2 economy candidate](gno3d/realm-v2/README.md): Farmer/Rancher, corn/feed/fertilizer production and player order escrow. This is a separate, undeployed realm candidate; the existing Onyx gameplay remains on the verified v1 realm.

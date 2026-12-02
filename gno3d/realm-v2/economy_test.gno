@@ -1,0 +1,44 @@
+package economy
+
+import "testing"
+
+func TestSpecialization(t *testing.T) {
+ a:=&farm{coins:20,cornSeeds:3}
+ b:=&farm{coins:20,corn:3}
+ if selectProfession(a,"Farmer")!=""||selectProfession(b,"Rancher")!="" { t.Fatal("select role") }
+ if selectProfession(a,"Rancher")=="" { t.Fatal("role changed") }
+ if plantCorn(a,2,100)!=""||plantCorn(b,2,100)=="" { t.Fatal("commercial corn slots") }
+ if feed(a,2,100)==""||feed(b,2,100)!="" { t.Fatal("commercial ranch slots") }
+ if harvestCorn(a,2,169)==""||harvestCorn(a,2,170)!=""||a.corn!=3 { t.Fatal("corn output") }
+ if collect(b,2,159)==""||collect(b,2,160)!=""||b.corn!=2||b.eggs!=2||b.milk!=1||b.fertilizer!=1 { t.Fatal("animal output") }
+ a.fertilizer=1
+ if plantCorn(a,0,200)!=""||fertilizeCorn(a,0,201)!=""||fertilizeCorn(a,0,202)==""||harvestCorn(a,0,270)!=""||a.corn!=7 { t.Fatal("fertilizer effect") }
+}
+func TestMarketSettlement(t *testing.T) {
+ a:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+ b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ claimFarm(a);claimFarm(b)
+ fa:=requireFarm(a);fb:=requireFarm(b);fa.corn=3
+ id,err:=createOrder(b,"corn",3,12,600,100)
+ if err!=""||fb.coins!=8||fb.locked!=12 { t.Fatal("escrow") }
+ if acceptOrder(b,id,101)==""||acceptOrder(a,id,101)!=""||acceptOrder(a,id,102)=="" { t.Fatal("accept guard") }
+ if cancelOrder(b,id,102)==""||deliverOrder(b,id,103)=="" { t.Fatal("ownership guard") }
+ fa.corn=2
+ if deliverOrder(a,id,104)==""||fb.coins!=8||fb.locked!=12||fa.coins!=20||fa.corn!=2||fb.corn!=0 { t.Fatal("partial failed settlement") }
+ fa.corn=3
+ if deliverOrder(a,id,105)!=""||deliverOrder(a,id,106)=="" { t.Fatal("delivery/replay") }
+ if fa.coins!=32||fb.coins!=8||fb.locked!=0||fa.corn!=0||fb.corn!=3||activeOrders[b]!=0 { t.Fatal("conservation") }
+ id,err=createOrder(b,"eggs",1,4,60,200)
+ if err!=""||cancelOrder(a,id,201)==""||cancelOrder(b,id,201)!=""||cancelOrder(b,id,202)==""||fb.coins!=8 { t.Fatal("cancel/refund") }
+ id,err=createOrder(b,"eggs",1,4,60,300)
+ if err!=""||acceptOrder(a,id,301)!=""||expireOrder(id,359)==""||deliverOrder(a,id,360)==""||expireOrder(id,360)!=""||expireOrder(id,361)==""||fb.coins!=8||fb.locked!=0 { t.Fatal("expiry/refund") }
+ if _,err:=createOrder(b,"corn",1,9,60,500);err=="" { t.Fatal("insufficient coin") }
+}
+func TestNPCQuotaAndRefundReserve(t *testing.T) {
+ f:=&farm{coins:100,corn:20}
+ if sellProduce(f,"corn",12,100)!=""||sellProduce(f,"corn",1,100)==""||sellProduce(f,"corn",1,86500)!="" { t.Fatal("NPC quota") }
+ f.coins=maxBalance-10;f.locked=10
+ if sellProduce(f,"corn",1,86501)=="" { t.Fatal("refund capacity not reserved") }
+ f.coins=100;f.locked=0
+ if buySupply(f,"cornSeed",2,86501)!=""||f.cornSeeds!=2 { t.Fatal("NPC fallback") }
+}

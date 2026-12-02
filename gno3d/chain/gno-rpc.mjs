@@ -1,3 +1,4 @@
+export const WORLD_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world";
 export const GNO_CHAIN_ID = "onyx-1";
 export const GNO_RPC = "https://rpc.onyx.testnets.gno.land:443";
 export function validAddress(value) {
@@ -74,6 +75,10 @@ export function createRpc(fetcher=globalThis.fetch) {
     if(["Snapshot","Inventory","Production"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(method==="OrderCount"&&arg===undefined)args="";
     else if(method==="Order"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
+    else if(realm===WORLD_REALM&&["Needs","Scores","Profession"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_REALM&&["FarmCount","AssetCount"].includes(method)&&arg===undefined)args="";
+    else if(realm===WORLD_REALM&&method==="Asset"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
+    else if(realm===WORLD_REALM&&method==="Leaderboard"&&["Farmer","Rancher","Community"].includes(arg))args=JSON.stringify(arg);
     else throw Error("Unsupported realm read");
     const expr=realm+"."+method+"("+args+")";
     const data="0x"+Array.from(new TextEncoder().encode(expr),b=>b.toString(16).padStart(2,"0")).join("");

@@ -42,3 +42,7 @@ Full V3 CI including signed local World test passed in [46809607907](https://git
 ## Implementation continuation — deployment safety
 
 See [P0–P5 implementation audit](world-implementation-audit.md) for current gaps and the state continuity gate. Public World has no upgrade hook; the pinned Gno VM rejects re-adding an existing public package. Keep the exact deployed sources, do not create a replacement realm or change privacy, and require independent World receipt/source proof before enabling World UI. The source lock runs in normal JavaScript CI; public proof is a separate read-only check. Missing contract functions are not live.
+
+## World client read boundary
+
+[World client integration](world-client.md) adds typed World reads, bounded asset and order pages, leaderboard/needs display and unsigned existing-action payload validation. The diagnostic has no signer. Public source proof, signed public player transactions and 3D World entry remain pending.

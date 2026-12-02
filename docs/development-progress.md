@@ -97,3 +97,7 @@ The launcher uses a lightweight derivative of the generated wordmark. A simplifi
 ## World continuation — implementation audit
 
 [Gap matrix and state-preserving release gate](world-implementation-audit.md) supersede earlier proposals to create additional versioned realm paths. Same product design, no migration or reset. Added a deployed-source regression test and independent World proof to public verification workflow; current run results pending. Public signed transactions and World UI remain pending.
+
+## World client read integration
+
+Added [World client documentation](world-client.md), real RPC read-only diagnostics, existing-action payload validation and regression tests. The new CI run and production deployment are not yet verified. If push CI is missing, dispatch Growhaven 3D CI on main, then Public Onyx deployment proof. No state migration or new realm.

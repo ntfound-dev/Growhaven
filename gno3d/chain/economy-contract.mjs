@@ -1,4 +1,4 @@
-import {validAddress,validRealm} from "./gno-rpc.mjs";
+import {validAddress,validRealm,WORLD_REALM} from "./gno-rpc.mjs";
 const max=1000000000;
 export const goods=Object.freeze(["wheat","corn","eggs","milk","fertilizer"]);
 const names=["coins","locked","seeds","wheat","cornSeeds","corn","eggs","milk","fertilizer"];
@@ -47,6 +47,13 @@ export function parseOrder(text,expected){
 }
 export function economyCall(account,realm,command){
  if(!validAddress(account)||!validRealm(realm)||!realm.endsWith("/economy"))throw Error("Invalid economy scope");
+ return buildEconomyCall(account,realm,command);
+}
+export function worldEconomyCall(account,realm,command){
+ if(!validAddress(account)||realm!==WORLD_REALM)throw Error("Invalid World scope");
+ return buildEconomyCall(account,realm,command);
+}
+function buildEconomyCall(account,realm,command){
  const {action,args}=command??{};
  if(!Array.isArray(args))throw Error("Invalid command");
  let values;

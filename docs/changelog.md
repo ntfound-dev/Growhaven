@@ -55,3 +55,9 @@
 - Audited missing P0–P5 contract and client functions against the existing design; documented acceptance invariants and architecture.
 - Confirmed pinned Gno VM rejects public package replacement; preserve existing World and do not create another path or migrate state.
 - Added CI deployed-source lock and read-only public World receipt/source proof. No live contract, UI, local save, tokenomics or bridge changes; new CI and public proof results pending.
+
+## World client read integration
+
+- Added a fixed-realm public World reader and diagnostic for profile, production, inventory, needs, orders, leaderboards and unique hens.
+- Added unsigned validation for existing World calls, bounded pagination and client regression tests. No signing or mock data in the diagnostic.
+- Added manual CI dispatch; existing local and Valley flows and deployed contracts unchanged. New CI/public proof and Vercel results pending.

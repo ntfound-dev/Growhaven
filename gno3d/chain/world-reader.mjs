@@ -1,0 +1,42 @@
+import {WORLD_REALM,createRpc,validAddress,parseSnapshot} from "./gno-rpc.mjs";
+import {parseInventory,parseProduction,parseOrderCount,parseOrder} from "./economy-contract.mjs";
+import {categories,parseNeeds,parseScores,parseAsset,parseLeaderboard} from "./world-contract.mjs";
+const pageSize=10;
+function page(count,before){
+ const end=before===undefined?count:before;
+ if(!Number.isSafeInteger(end)||end<0||end>count)throw Error("Invalid World page");
+ return {ids:Array.from({length:Math.min(pageSize,end)},(_,i)=>end-i),next:Math.max(0,end-pageSize)};
+}
+// Public read-only adapter. No wallet, local balances, simulated state, or automatic writes.
+export function createWorldReader(rpc=createRpc()){
+ const query=(method,arg)=>rpc.queryRealm(WORLD_REALM,method,arg);
+ return Object.freeze({
+  realm:WORLD_REALM,
+  async profile(account){
+   if(!validAddress(account))throw Error("Invalid Onyx address");
+   const network=await rpc.status();
+   const [snapshot,inventory,production,needs,scores]=await Promise.all([
+    query("Snapshot",account).then(parseSnapshot),query("Inventory",account).then(parseInventory),
+    query("Production",account).then(parseProduction),query("Needs",account).then(parseNeeds),
+    query("Scores",account).then(parseScores)
+   ]);
+   if([inventory.claimed,!!production,!!needs,!!scores].some(x=>x!==snapshot.claimed))throw Error("Inconsistent World reads; refresh");
+   if(snapshot.claimed&&["coins","seeds","wheat"].some(k=>snapshot[k]!==inventory[k]))throw Error("World balances changed during reads; refresh");
+   return {account,height:network.height,snapshot,inventory,production,needs,scores};
+  },
+  async village({orderBefore,assetBefore}={}){
+   const network=await rpc.status();
+   const [farms,orderCount,assetCount,...leaderboards]=await Promise.all([
+    query("FarmCount").then(parseOrderCount),query("OrderCount").then(parseOrderCount),query("AssetCount").then(parseOrderCount),
+    ...categories.map(c=>query("Leaderboard",c).then(v=>parseLeaderboard(v,c)))
+   ]);
+   const op=page(orderCount,orderBefore),ap=page(assetCount,assetBefore);
+   const [orders,assets]=await Promise.all([
+    Promise.all(op.ids.map(id=>query("Order",id).then(v=>parseOrder(v,id)))),
+    Promise.all(ap.ids.map(id=>query("Asset",id).then(v=>parseAsset(v,id))))
+   ]);
+   if(orders.some(v=>v===null)||assets.some(v=>v===null))throw Error("World entry missing; refresh");
+   return {height:network.height,farms,orderCount,assetCount,leaderboards,orders,assets,nextOrder:op.next,nextAsset:ap.next};
+  }
+ });
+}

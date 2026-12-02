@@ -1,0 +1,67 @@
+import {WORLD_REALM,validAddress} from "./gno-rpc.mjs";
+import {worldEconomyCall} from "./economy-contract.mjs";
+export const categories=Object.freeze(["Farmer","Rancher","Community"]);
+export const recoveryActions=Object.freeze(["rest","sleep","water","basicMeal","egg","milk"]);
+const max=1000000000;
+function uint(v,min=0,limit=max){
+ if(typeof v==="string"&&/^\d+$/.test(v))v=Number(v);
+ if(!Number.isSafeInteger(v)||v<min||v>limit)throw Error("Invalid World integer");
+ return v;
+}
+function typed(text){
+ const m=/^\("([^"\\]*)" string\)$/.exec(text.trim());
+ if(!m)throw Error("Invalid World read");
+ return m[1];
+}
+export function parseNeeds(text){
+ const value=typed(text);if(value==="unclaimed")return null;
+ const p=value.split("|");if(p.length!==2||p[0]!=="v1")throw Error("Unsupported needs");
+ const a=p[1].split(",");if(a.length!==3)throw Error("Invalid needs");
+ const [energy,satiety,hydration]=a.map(v=>uint(v,0,100));
+ return {energy,satiety,hydration};
+}
+export function parseScores(text){
+ const value=typed(text);if(value==="unclaimed")return null;
+ const p=value.split("|");if(p.length!==3||p[0]!=="v1")throw Error("Unsupported scores");
+ const a=p[2].split(",");if(a.length!==3)throw Error("Invalid scores");
+ return {week:uint(p[1]),points:a.map(v=>uint(v,0,10000))};
+}
+export function parseLeaderboard(text,category){
+ if(!categories.includes(category))throw Error("Invalid category");
+ const p=typed(text).split("|");if(p.length<2||p.length>12||p[0]!=="v1")throw Error("Invalid leaderboard");
+ const week=uint(p[1]),seen=new Set();let previous=10000;
+ const rows=p.slice(2).map(row=>{
+  const a=row.split(",");if(a.length!==2||!validAddress(a[0])||seen.has(a[0]))throw Error("Invalid rank owner");
+  const points=uint(a[1],1,10000);if(points>previous)throw Error("Invalid rank order");
+  seen.add(a[0]);previous=points;return {owner:a[0],points};
+ });
+ return {category,week,rows};
+}
+export function parseAsset(text,expected){
+ const v=typed(text);if(v==="missing")return null;
+ const p=v.split("|");if(p.length!==5||p[0]!=="v1"||p[2]!=="hen"||!validAddress(p[3]))throw Error("Invalid productive asset");
+ const id=uint(p[1],1);if(id!==expected)throw Error("Wrong asset ID");
+ return {id,kind:p[2],owner:p[3],ready:uint(p[4],0,Number.MAX_SAFE_INTEGER)};
+}
+// This constructs existing World payloads only. It does not sign or broadcast.
+// The read-only UI does not import any signer; writes require a separate release gate.
+export function worldCall(account,realm,command){
+ if(!validAddress(account)||realm!==WORLD_REALM)throw Error("Invalid World scope");
+ const {action,args}=command??{};if(!Array.isArray(args))throw Error("Invalid World command");
+ let values;
+ switch(action){
+ case "Plant":case "Water":case "Harvest":
+  if(args.length!==1)throw Error("Invalid plot");values=[uint(args[0],0,5)];break;
+ case "BuySeed":case "SellWheat":case "BuyHen":
+  if(args.length!==0)throw Error("Unexpected arguments");values=[];break;
+ case "Recover":
+  if(args.length!==1||!recoveryActions.includes(args[0]))throw Error("Invalid recovery");values=args;break;
+ case "FeedHen":case "CollectHen":
+  if(args.length!==1)throw Error("Invalid asset ID");values=[uint(args[0],1)];break;
+ case "TransferAsset":
+  if(args.length!==2||!validAddress(args[1])||args[1]===account)throw Error("Invalid recipient");
+  values=[uint(args[0],1),args[1]];break;
+ default:return worldEconomyCall(account,realm,command);
+ }
+ return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:action,args:values.map(String)}}]};
+}

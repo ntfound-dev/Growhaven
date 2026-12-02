@@ -52,3 +52,7 @@ flowchart TD
 ```
 
 No change to live package source, product design, saves, tokenomics or bridge. This audit is static source analysis, not a completed security audit or proof that missing functionality is implemented.
+
+## Client implementation update
+
+[World client integration](world-client.md) provides a read-only diagnostic and typed unsigned existing-action payloads. The 3D scene and signing remain gated; this does not complete P3–P5 or resolve the contract upgrade constraint.

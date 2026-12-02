@@ -54,3 +54,5 @@ Economy V2 addpkg committed at height 1562642. GPAS passed; chain activation is 
 ## World implementation continuation
 
 [World implementation audit and release gate](docs/world-implementation-audit.md): product design remains unchanged. Public World source is locked to the deployed baseline; independent World proof and public signed player testing are required before client integration. Existing local progress and live realm paths are unchanged. No tokenomics or bridge.
+
+[World client integration](docs/world-client.md) — read-only diagnostic for the existing realm; does not replace the Valley or local 3D mode. Signed player actions and 3D World integration remain gated.

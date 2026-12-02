@@ -1,6 +1,10 @@
 package world
 import "testing"
-func TestSeasonalMoodAndAssetContinuation(t *testing.T){
+func TestSeasonalMoodAndAssetContinuation(cur realm,t *testing.T){
+ oldToken,oldLedger:=productiveToken,productiveLedger
+ defer func(){productiveToken=oldToken;productiveLedger=oldLedger}()
+ productiveToken=nil;productiveLedger=nil
+ func(cur realm){initProductive(cur)}(cross(cur))
  oldFarms,oldHens,oldCount,oldTotal,oldIssued,oldSpent:=farms,hens,henCount,total,issuedCoin,spentCoin
  oldBoard,oldWeek,oldSeason,oldSeasonPaid:=board,boardWeek,currentSeason,seasonPaid
  defer func(){farms=oldFarms;hens=oldHens;henCount=oldCount;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;board=oldBoard;boardWeek=oldWeek;currentSeason=oldSeason;seasonPaid=oldSeasonPaid}()
@@ -20,6 +24,6 @@ func TestSeasonalMoodAndAssetContinuation(t *testing.T){
  fa.corn=2
  if feedHen(a,id,100)==""||feedCow(b,id,100)==""||feedCow(a,id,100)!=""||transferProductive(a,b,id)==""{t.Fatal("active ownership")}
  if collectCow(a,id,219)==""||collectCow(a,id,220)!=""||collectCow(a,id,221)==""||fa.milk!=2||fa.fertilizer!=1{t.Fatal("cow output/replay")}
- if transferProductive(a,b,id)!=""||hens[id].owner!=b||fa.ownedCows!=0||fb.ownedCows!=1{t.Fatal("owner transfer")}
+ if transferProductive(a,b,id)!=""||assetOwner(id)!=b||fa.ownedCows!=0||fb.ownedCows!=1{t.Fatal("owner transfer")}
  if int64(fa.coins+fb.coins+fa.locked+fb.locked)!=issuedCoin-spentCoin{t.Fatal("coin supply")}
 }

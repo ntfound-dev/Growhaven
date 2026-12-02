@@ -48,38 +48,37 @@ func SeasonalQuest()string{
  return "v1|"+strconv.FormatInt(period,10)+"|"+item+"|"+strconv.Itoa(qty)+"|"+strconv.Itoa(reward)+"|"+strconv.Itoa(seasonBudget-paid)+"|"+strconv.FormatInt((period+1)*seasonSeconds,10)
 }
 
-// Cows and hens share one unique ID space; the existing owner field is the sole ledger.
+// Cows and hens share one unique ID space; ownership is held only in the GRC721 ledger.
 const cowCost=24
 const maxCows=3
 func assetKind(h *hen)string{if h.kind=="cow"{return "cow"};return "hen"}
 func buyCow(owner address)(int,string){
  f:=farms[owner]
  if f==nil||f.ownedCows>=maxCows||henCount>=maxBalance||f.coins<cowCost{return 0,"cow purchase unavailable"}
- if !pay(f,cowCost){return 0,"insufficient coin"}
- f.ownedCows++;henCount++;hens[henCount]=&hen{owner:owner,kind:"cow"};return henCount,""
+ if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
+ if !pay(f,cowCost){panic("coin precondition changed")}
+ f.ownedCows++;henCount++;hens[henCount]=&hen{kind:"cow"};return henCount,""
 }
 func feedCow(owner address,id int,now int64)string{
  h,f:=hens[id],farms[owner]
- if h==nil||assetKind(h)!="cow"||h.owner!=owner||f==nil||h.ready!=0||f.corn<2{return "cow feed unavailable"}
+ if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready!=0||f.corn<2{return "cow feed unavailable"}
  f.corn-=2;h.ready=now+120;work(f);return ""
 }
 func collectCow(owner address,id int,now int64)string{
  h,f:=hens[id],farms[owner]
- if h==nil||assetKind(h)!="cow"||h.owner!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,3){return "cow collection unavailable"}
+ if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,3){return "cow collection unavailable"}
  h.ready=0;f.milk+=2;f.fertilizer++;work(f);award(owner,1,1,now);return ""
 }
 func transferProductive(owner,recipient address,id int)string{
  h:=hens[id]
  if h==nil{return "asset missing"}
  if assetKind(h)=="hen"{return transferHen(owner,recipient,id)}
- a,b:=farms[owner],farms[recipient]
- if h.owner!=owner||owner==recipient||h.ready!=0||a==nil||b==nil||a.ownedCows<1||b.ownedCows>=maxCows{return "cow transfer unavailable"}
- a.ownedCows--;b.ownedCows++;h.owner=recipient;return ""
+ return transferNFT(owner,owner,recipient,id)
 }
-func BuyCow(cur realm)int{id,err:=buyCow(caller(cur));must(err);return id}
+func BuyCow(cur realm)int{owner:=caller(cur);initProductive(cur);id,err:=buyCow(owner);must(err);return id}
 func FeedCow(cur realm,id int){must(feedCow(caller(cur),id,time.Now().Unix()))}
 func CollectCow(cur realm,id int){must(collectCow(caller(cur),id,time.Now().Unix()))}
 func AssetDetails(id int)string{
  h:=hens[id];if h==nil{return "missing"}
- return "v1|"+strconv.Itoa(id)+"|"+assetKind(h)+"|"+string(h.owner)+"|1|"+strconv.FormatInt(h.ready,10)
+ return "v1|"+strconv.Itoa(id)+"|"+assetKind(h)+"|"+string(assetOwner(id))+"|1|"+strconv.FormatInt(h.ready,10)
 }

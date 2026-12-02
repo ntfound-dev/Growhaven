@@ -78,15 +78,26 @@ edit("needs.gno", [
     ("f.energy=clampNeed(f.energy-3);", "f.happiness=clampNeed(f.happiness-1);f.energy=clampNeed(f.energy-3);"),
 ])
 edit("assets.gno", [
-    ("type hen struct{owner address;ready int64}", "type hen struct{owner address;ready int64;kind string}"),
+    ("type hen struct{owner address;ready int64}", "type hen struct{ready int64;kind string}"),
     ('h==nil||h.owner!=owner||f==nil||h.ready!=0', 'h==nil||assetKind(h)!="hen"||h.owner!=owner||f==nil||h.ready!=0'),
     ('h==nil||h.owner!=owner||f==nil||h.ready==0', 'h==nil||assetKind(h)!="hen"||h.owner!=owner||f==nil||h.ready==0'),
     ('h==nil||h.owner!=owner||h.ready!=0', 'h==nil||assetKind(h)!="hen"||h.owner!=owner||h.ready!=0'),
     ("must(transferHen(caller(cur),recipient,id))", "must(transferProductive(caller(cur),recipient,id))"),
     ('+"|hen|"+', '+"|"+assetKind(h)+"|"+'),
-    ("f.coins-=henCost", "f.coins-=henCost;spendCoin(henCost)"),
+    ("f.coins-=henCost", "if err:=mintProductive(owner,henCount+1);err!=\"\"{return 0,err};f.coins-=henCost;spendCoin(henCost)"),
+    ("hens[henCount]=&hen{owner:owner}", "hens[henCount]=&hen{}"),
+    ("func BuyHen(cur realm)int{id,err:=buyHen(caller(cur));must(err);return id}", "func BuyHen(cur realm)int{owner:=caller(cur);initProductive(cur);id,err:=buyHen(owner);must(err);return id}"),
+    ('a.ownedHens--;b.ownedHens++;h.owner=recipient;return ""', 'return transferNFT(owner,owner,recipient,id)'),
+    ("string(h.owner)", "string(assetOwner(id))"),
+    ('h.owner!=owner||f==nil||h.ready!=0', 'assetOwner(id)!=owner||f==nil||h.ready!=0'),
+    ('h.owner!=owner||f==nil||h.ready==0', 'assetOwner(id)!=owner||f==nil||h.ready==0'),
+    ('h.owner!=owner||h.ready!=0', 'assetOwner(id)!=owner||h.ready!=0'),
     ("f.eggs>maxBalance-2", "!canStore(f,2)||f.eggs>maxBalance-2"),
 ])
-for name in ("continuation.gno", "continuation_test.gno", "social-assets.gno", "social-assets_test.gno", "maintenance_test.gno", "nft-compat_test.gno"):
+edit("world_test.gno", [
+    ("func TestWorldOwnershipAndScores(t *testing.T){", "func TestWorldOwnershipAndScores(cur realm,t *testing.T){\n oldToken,oldLedger:=productiveToken,productiveLedger\n defer func(){productiveToken=oldToken;productiveLedger=oldLedger}()\n productiveToken=nil;productiveLedger=nil\n func(cur realm){initProductive(cur)}(cross(cur))"),
+    ("hens[id].owner!=b", "assetOwner(id)!=b"),
+])
+for name in ("productive-nft.gno", "productive-nft_test.gno", "continuation.gno", "continuation_test.gno", "social-assets.gno", "social-assets_test.gno", "maintenance_test.gno", "nft-compat_test.gno"):
     shutil.copy(root / "contracts/world-continuation" / name, dst / name)
 print("Prepared local-only World continuation at", dst)

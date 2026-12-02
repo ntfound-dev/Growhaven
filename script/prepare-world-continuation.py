@@ -61,6 +61,8 @@ edit("farm.gno", [
 edit("profession.gno", [
     ('if role!="Farmer" && role!="Rancher"', 'if !validRole(role)'),
     ('if f.profession==role { return commercialSlots }; return 1', 'return facility(f,role)'),
+    ('f.cornSeeds--\n f.cornSlots[slot]=', 'if err:=secondaryFee(f,"Farmer",slot);err!=""{return err}\n f.cornSeeds--\n f.cornSlots[slot]='),
+    ('f.corn--\n f.animalSlots[slot]=', 'if err:=secondaryFee(f,"Rancher",slot);err!=""{return err}\n f.corn--\n f.animalSlots[slot]='),
     ('if f.corn>maxBalance-amount', 'if !canStore(f,amount)||f.corn>maxBalance-amount'),
     ('if f.eggs>maxBalance-2', 'if !canStore(f,4)||f.eggs>maxBalance-2'),
     ('case "cornSeed": return &f.cornSeeds', 'case "cornSeed": return &f.cornSeeds\n case "wood": return &f.wood\n case "breakfast": return &f.breakfast\n case "tool": return &f.tools\n case "fence": return &f.fences'),
@@ -85,6 +87,6 @@ edit("assets.gno", [
     ("f.coins-=henCost", "f.coins-=henCost;spendCoin(henCost)"),
     ("f.eggs>maxBalance-2", "!canStore(f,2)||f.eggs>maxBalance-2"),
 ])
-for name in ("continuation.gno", "continuation_test.gno", "social-assets.gno", "social-assets_test.gno"):
+for name in ("continuation.gno", "continuation_test.gno", "social-assets.gno", "social-assets_test.gno", "maintenance_test.gno", "nft-compat_test.gno"):
     shutil.copy(root / "contracts/world-continuation" / name, dst / name)
 print("Prepared local-only World continuation at", dst)

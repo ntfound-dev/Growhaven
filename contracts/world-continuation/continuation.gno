@@ -10,6 +10,8 @@ const baseWarehouse = 48
 const maxWarehouse = 240
 const roleCooldown int64 = 86400
 const secondaryCost = 80
+const secondaryBatchFee = 2
+const secondaryMaxSlots = 3
 
 var issuedCoin int64
 var spentCoin int64
@@ -40,6 +42,7 @@ func validRole(s string)bool{return s=="Farmer"||s=="Rancher"||s=="Chef"||s=="Cr
 func licensed(f *farm,role string)bool{return f.profession==role||f.secondary==role}
 func facility(f *farm,role string)int{
  if !licensed(f,role){return 1}
+ if f.secondary==role{return secondaryMaxSlots}
  switch role{
  case "Farmer":if f.farmerSlots>0{return f.farmerSlots}
  case "Rancher":if f.rancherSlots>0{return f.rancherSlots}
@@ -50,7 +53,7 @@ func facility(f *farm,role string)int{
 }
 func upgradeFacility(f *farm,role string)string{
  n:=facility(f,role)
- if !licensed(f,role)||n>=maxFacility{return "facility unavailable"}
+ if f.profession!=role||n>=maxFacility{return "facility unavailable"}
  if !pay(f,50){return "insufficient coin"}
  switch role{
  case "Farmer":f.farmerSlots=n+1
@@ -59,6 +62,16 @@ func upgradeFacility(f *farm,role string)string{
  case "Craftsman":f.craftSlots=n+1
  }
  return ""
+}
+// Secondary business pays once per successful commercial batch. Basic slot remains free.
+// No time-based debt, offline charge, or fee on collection.
+func secondaryFee(f *farm,role string,slot int)string{
+ if slot>0&&f.secondary==role&&!pay(f,secondaryBatchFee){return "secondary business maintenance requires Coin"}
+ return ""
+}
+func SecondaryTerms(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ return "v1|"+f.secondary+"|"+strconv.Itoa(secondaryMaxSlots)+"|"+strconv.Itoa(secondaryBatchFee)
 }
 func idleRole(f *farm,role string)bool{
  for i:=0;i<maxFacility;i++{
@@ -89,6 +102,7 @@ func gatherWood(f *farm,now int64)string{
 }
 func startMeal(f *farm,slot int,now int64)string{
  if slot<0||slot>=facility(f,"Chef")||f.chefJobs[slot]!=0||f.wheat<1||f.eggs<1||f.milk<1{return "meal unavailable"}
+ if err:=secondaryFee(f,"Chef",slot);err!=""{return err}
  f.wheat--;f.eggs--;f.milk--;f.chefJobs[slot]=now+60;work(f);return ""
 }
 func finishMeal(f *farm,slot int,now int64)string{
@@ -100,6 +114,7 @@ func startCraft(f *farm,slot int,item string,now int64)string{
  cost:=2
  if item=="tool"{cost=3}else if item!="fence"{return "invalid recipe"}
  if slot<0||slot>=facility(f,"Craftsman")||f.craftJobs[slot].ready!=0||f.wood<cost{return "craft unavailable"}
+ if err:=secondaryFee(f,"Craftsman",slot);err!=""{return err}
  f.wood-=cost;f.craftJobs[slot]=craftJob{ready:now+60,item:item};work(f);return ""
 }
 func finishCraft(f *farm,slot int,now int64)string{

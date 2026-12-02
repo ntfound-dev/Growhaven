@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Construct a disposable local World test package; never edit live source or deploy."""
+import pathlib, shutil, sys
+root = pathlib.Path(__file__).resolve().parent.parent
+dst = pathlib.Path(sys.argv[1]).resolve()
+if dst.exists() or dst == root or root in dst.parents:
+    raise SystemExit("Use a new temporary directory outside the repository")
+shutil.copytree(root / "gno3d/realm-v3", dst)
+def edit(name, pairs):
+    p = dst / name
+    s = p.read_text()
+    for before, after in pairs:
+        if s.count(before) != 1:
+            raise SystemExit(f"Unexpected deployed baseline: {name}: {before}")
+        s = s.replace(before, after)
+    p.write_text(s)
+edit("valley.gno", [
+    ("type farm struct {", """type farm struct {
+    land int
+    warehouse int
+    secondary string
+    roleChanged int64
+    farmerSlots int
+    rancherSlots int
+    chefSlots int
+    craftSlots int
+    chefJobs [maxFacility]int64
+    craftJobs [maxFacility]craftJob
+    wood int
+    breakfast int
+    tools int
+    fences int
+    woodReady int64
+    recoveryDay int64
+    barterLocked int
+    dailyQuestDay int64
+    communityQuestDay int64"""),
+    ("plots [plotCount]plot", "plots [maxLand]plot"),
+    ("cornSlots [3]cropSlot", "cornSlots [maxFacility]cropSlot"),
+    ("animalSlots [3]int64", "animalSlots [maxFacility]int64"),
+    ("checkPlot(i)\n\treturn requireFarm(owner).plots[i].ready", "f:=requireFarm(owner);if !validLand(f,i){panic(\"invalid plot\")};return f.plots[i].ready"),
+    ("checkPlot(i)\n\treturn requireFarm(owner).plots[i].watered", "f:=requireFarm(owner);if !validLand(f,i){panic(\"invalid plot\")};return f.plots[i].watered"),
+])
+edit("farm.gno", [
+    ("total++", "total++;issueCoin(20)"),
+    ("checkPlot(i)\n\tif f.seeds<1", "if !validLand(f,i){panic(\"invalid plot\")}\n\tif f.seeds<1"),
+    ("checkPlot(i)\n\tp:=&f.plots[i]\n\tif p.ready<=now", "if !validLand(f,i){panic(\"invalid plot\")}\n\tp:=&f.plots[i]\n\tif p.ready<=now"),
+    ("checkPlot(i)\n\tp:=&f.plots[i]\n\tif p.ready==0", "if !validLand(f,i){panic(\"invalid plot\")}\n\tp:=&f.plots[i]\n\tif p.ready==0"),
+    ("if f.wheat>maxBalance-2", "if !canStore(f,2)||f.wheat>maxBalance-2"),
+    ("if f.seeds>=maxBalance", "if !canStore(f,1)||f.seeds>=maxBalance"),
+    ("f.coins-=4", "f.coins-=4;spendCoin(4)"),
+    ("f.coins+=f.wheat*6", "f.coins+=f.wheat*6;issueCoin(f.wheat*6)"),
+])
+edit("profession.gno", [
+    ('if role!="Farmer" && role!="Rancher"', 'if !validRole(role)'),
+    ('if f.profession==role { return commercialSlots }; return 1', 'return facility(f,role)'),
+    ('if f.corn>maxBalance-amount', 'if !canStore(f,amount)||f.corn>maxBalance-amount'),
+    ('if f.eggs>maxBalance-2', 'if !canStore(f,4)||f.eggs>maxBalance-2'),
+    ('case "cornSeed": return &f.cornSeeds', 'case "cornSeed": return &f.cornSeeds\n case "wood": return &f.wood\n case "breakfast": return &f.breakfast\n case "tool": return &f.tools\n case "fence": return &f.fences'),
+    ('item=="fertilizer" }', 'item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence" }'),
+    ('if f.coins<n*price||*count>maxBalance-n', 'if !canStore(f,n)||f.coins<n*price||*count>maxBalance-n'),
+    ('f.coins-=n*price; *count+=n', 'f.coins-=n*price;spendCoin(n*price); *count+=n'),
+    ('*count-=n; f.coins+=n*price', '*count-=n; f.coins+=n*price;issueCoin(n*price)'),
+])
+edit("market.gno", [
+    ("*to>maxBalance-o.quantity", "!canStore(b,o.quantity)||*to>maxBalance-o.quantity"),
+])
+edit("assets.gno", [
+    ("f.coins-=henCost", "f.coins-=henCost;spendCoin(henCost)"),
+    ("f.eggs>maxBalance-2", "!canStore(f,2)||f.eggs>maxBalance-2"),
+])
+for name in ("continuation.gno", "continuation_test.gno"):
+    shutil.copy(root / "contracts/world-continuation" / name, dst / name)
+print("Prepared local-only World continuation at", dst)

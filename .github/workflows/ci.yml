@@ -45,6 +45,12 @@ jobs:
       - name: Compile and test candidate World realm
         working-directory: gno3d/realm-v3
         run: gno test -v .
+      - name: Compile and test local-only World continuation
+        run: |
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          python3 script/prepare-world-continuation.py "$tmp/world"
+          (cd "$tmp/world" && gno test -v .)
       - name: Install local Gno node and signer
         run: |
           curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.0-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"

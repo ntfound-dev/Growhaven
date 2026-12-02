@@ -1,0 +1,209 @@
+package world
+
+import ("strconv"; "time")
+
+// Local-only continuation for the existing World package. Provisional gameplay
+// tuning, never a deployment or an initializer for already-live state.
+const maxLand = 12
+const maxFacility = 6
+const baseWarehouse = 48
+const maxWarehouse = 240
+const roleCooldown int64 = 86400
+const secondaryCost = 80
+
+var issuedCoin int64
+var spentCoin int64
+func issueCoin(n int){issuedCoin+=int64(n)}
+func spendCoin(n int){spentCoin+=int64(n)}
+func CoinSupply() string {
+ return "v1|"+strconv.FormatInt(issuedCoin,10)+"|"+strconv.FormatInt(spentCoin,10)+"|"+strconv.FormatInt(issuedCoin-spentCoin,10)
+}
+func landSize(f *farm) int {if f.land==0{return 6};return f.land}
+func capacity(f *farm) int {if f.warehouse==0{return baseWarehouse};return f.warehouse}
+func inventoryUsed(f *farm) int {
+ return f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.barterLocked
+}
+func canStore(f *farm,n int)bool{return n>=0&&inventoryUsed(f)<=capacity(f)-n}
+func validLand(f *farm,i int)bool{return i>=0&&i<landSize(f)}
+func pay(f *farm,n int)bool{if n<=0||f.coins<n{return false};f.coins-=n;spendCoin(n);return true}
+func expandLand(f *farm)string{
+ if landSize(f)>=maxLand{return "land limit"}
+ if !pay(f,60){return "insufficient coin"}
+ f.land=landSize(f)+1;return ""
+}
+func upgradeWarehouse(f *farm)string{
+ if capacity(f)>=maxWarehouse{return "warehouse limit"}
+ if !pay(f,40){return "insufficient coin"}
+ f.warehouse=capacity(f)+24;return ""
+}
+func validRole(s string)bool{return s=="Farmer"||s=="Rancher"||s=="Chef"||s=="Craftsman"}
+func licensed(f *farm,role string)bool{return f.profession==role||f.secondary==role}
+func facility(f *farm,role string)int{
+ if !licensed(f,role){return 1}
+ switch role{
+ case "Farmer":if f.farmerSlots>0{return f.farmerSlots}
+ case "Rancher":if f.rancherSlots>0{return f.rancherSlots}
+ case "Chef":if f.chefSlots>0{return f.chefSlots}
+ case "Craftsman":if f.craftSlots>0{return f.craftSlots}
+ }
+ return 3
+}
+func upgradeFacility(f *farm,role string)string{
+ n:=facility(f,role)
+ if !licensed(f,role)||n>=maxFacility{return "facility unavailable"}
+ if !pay(f,50){return "insufficient coin"}
+ switch role{
+ case "Farmer":f.farmerSlots=n+1
+ case "Rancher":f.rancherSlots=n+1
+ case "Chef":f.chefSlots=n+1
+ case "Craftsman":f.craftSlots=n+1
+ }
+ return ""
+}
+func idleRole(f *farm,role string)bool{
+ for i:=0;i<maxFacility;i++{
+  if role=="Farmer"&&f.cornSlots[i].ready!=0{return false}
+  if role=="Rancher"&&f.animalSlots[i]!=0{return false}
+  if role=="Chef"&&f.chefJobs[i]!=0{return false}
+  if role=="Craftsman"&&f.craftJobs[i].ready!=0{return false}
+ }
+ return true
+}
+func changeRole(f *farm,role string,now int64)string{
+ if !validRole(role)||f.profession==""||role==f.profession||role==f.secondary||now<f.roleChanged+roleCooldown||!idleRole(f,f.profession){return "profession change unavailable"}
+ f.profession=role;f.roleChanged=now;return ""
+}
+func secondBusiness(f *farm,role string)string{
+ if f.profession==""||f.secondary!=""||!validRole(role)||role==f.profession{return "second business unavailable"}
+ if !pay(f,secondaryCost){return "insufficient coin"}
+ f.secondary=role;return ""
+}
+func recoverSeed(f *farm,now int64)string{
+ day:=now/86400+1
+ if f.recoveryDay==day||f.coins>=4||f.seeds>0||f.wheat>0||!canStore(f,1){return "recovery unavailable"}
+ f.recoveryDay=day;f.seeds++;return ""
+}
+func gatherWood(f *farm,now int64)string{
+ if now<f.woodReady||!canStore(f,2){return "wood unavailable"}
+ f.wood+=2;f.woodReady=now+60;work(f);return ""
+}
+func startMeal(f *farm,slot int,now int64)string{
+ if slot<0||slot>=facility(f,"Chef")||f.chefJobs[slot]!=0||f.wheat<1||f.eggs<1||f.milk<1{return "meal unavailable"}
+ f.wheat--;f.eggs--;f.milk--;f.chefJobs[slot]=now+60;work(f);return ""
+}
+func finishMeal(f *farm,slot int,now int64)string{
+ if slot<0||slot>=facility(f,"Chef")||f.chefJobs[slot]==0||f.chefJobs[slot]>now||!canStore(f,1){return "meal not ready or warehouse full"}
+ f.chefJobs[slot]=0;f.breakfast++;work(f);return ""
+}
+type craftJob struct{ready int64;item string}
+func startCraft(f *farm,slot int,item string,now int64)string{
+ cost:=2
+ if item=="tool"{cost=3}else if item!="fence"{return "invalid recipe"}
+ if slot<0||slot>=facility(f,"Craftsman")||f.craftJobs[slot].ready!=0||f.wood<cost{return "craft unavailable"}
+ f.wood-=cost;f.craftJobs[slot]=craftJob{ready:now+60,item:item};work(f);return ""
+}
+func finishCraft(f *farm,slot int,now int64)string{
+ if slot<0||slot>=facility(f,"Craftsman"){return "invalid slot"}
+ j:=f.craftJobs[slot]
+ if j.ready==0||j.ready>now||!canStore(f,1){return "craft not ready or warehouse full"}
+ if j.item=="tool"{f.tools++}else{f.fences++}
+ f.craftJobs[slot]=craftJob{};work(f);return ""
+}
+func consumeMeal(f *farm)string{
+ if f.breakfast<1||(f.satiety==100&&f.hydration==100){return "meal unavailable"}
+ f.breakfast--;f.satiety=clampNeed(f.satiety+35);f.hydration=clampNeed(f.hydration+15);return ""
+}
+func ExpandLand(cur realm){must(expandLand(requireFarm(caller(cur))))}
+func UpgradeWarehouse(cur realm){must(upgradeWarehouse(requireFarm(caller(cur))))}
+func UpgradeFacility(cur realm,role string){must(upgradeFacility(requireFarm(caller(cur)),role))}
+func ChangeProfession(cur realm,role string){must(changeRole(requireFarm(caller(cur)),role,time.Now().Unix()))}
+func OpenSecondBusiness(cur realm,role string){must(secondBusiness(requireFarm(caller(cur)),role))}
+func RecoverCapital(cur realm){must(recoverSeed(requireFarm(caller(cur)),time.Now().Unix()))}
+func GatherWood(cur realm){must(gatherWood(requireFarm(caller(cur)),time.Now().Unix()))}
+func StartMeal(cur realm,slot int){must(startMeal(requireFarm(caller(cur)),slot,time.Now().Unix()))}
+func FinishMeal(cur realm,slot int){must(finishMeal(requireFarm(caller(cur)),slot,time.Now().Unix()))}
+func StartCraft(cur realm,slot int,item string){must(startCraft(requireFarm(caller(cur)),slot,item,time.Now().Unix()))}
+func FinishCraft(cur realm,slot int){must(finishCraft(requireFarm(caller(cur)),slot,time.Now().Unix()))}
+func EatMeal(cur realm){must(consumeMeal(requireFarm(caller(cur))))}
+func LandState(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ out:="v1|"+strconv.Itoa(landSize(f))
+ for i:=0;i<landSize(f);i++{p:=f.plots[i];out+="|"+strconv.FormatInt(p.ready,10)+","+strconv.FormatBool(p.watered)}
+ return out
+}
+func BusinessState(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ return "v1|"+f.profession+"|"+f.secondary+"|"+strconv.Itoa(capacity(f))+","+strconv.Itoa(inventoryUsed(f))+","+strconv.Itoa(f.wood)+","+strconv.Itoa(f.breakfast)+","+strconv.Itoa(f.tools)+","+strconv.Itoa(f.fences)
+}
+func FacilityState(owner address,role string)string{
+ f:=farms[owner];if f==nil{return "unclaimed"};if !validRole(role){return "invalid"}
+ out:="v1|"+strconv.Itoa(facility(f,role))
+ for i:=0;i<facility(f,role);i++{
+  switch role{
+  case "Farmer":p:=f.cornSlots[i];out+="|"+strconv.FormatInt(p.ready,10)+","+strconv.FormatBool(p.fertilized)
+  case "Rancher":out+="|"+strconv.FormatInt(f.animalSlots[i],10)
+  case "Chef":out+="|"+strconv.FormatInt(f.chefJobs[i],10)
+  case "Craftsman":p:=f.craftJobs[i];out+="|"+strconv.FormatInt(p.ready,10)+","+p.item
+  }
+ }
+ return out
+}
+
+// Item escrow reserves warehouse space until completion/refund.
+type barter struct{maker address;give string;want string;giveQty int;wantQty int;deadline int64;status string}
+var barters=make(map[int]*barter)
+var barterCount int
+var activeBarters=make(map[address]int)
+func createBarter(owner address,give,want string,giveQty,wantQty int,ttl,now int64)(int,string){
+ f:=farms[owner]
+ if f==nil||give==want||!tradeItem(give)||!tradeItem(want)||giveQty<1||giveQty>100||wantQty<1||wantQty>100||ttl<60||ttl>604800||activeBarters[owner]>=10||barterCount>=maxBalance{return 0,"invalid barter"}
+ from:=stock(f,give);if from==nil||*from<giveQty{return 0,"insufficient goods"}
+ *from-=giveQty;f.barterLocked+=giveQty;barterCount++;activeBarters[owner]++
+ barters[barterCount]=&barter{maker:owner,give:give,want:want,giveQty:giveQty,wantQty:wantQty,deadline:now+ttl,status:"OPEN"}
+ return barterCount,""
+}
+func acceptBarter(owner address,id int,now int64)string{
+ b:=barters[id]
+ if b==nil||b.status!="OPEN"||now>=b.deadline||owner==b.maker{return "barter unavailable"}
+ a,c:=farms[b.maker],farms[owner];if a==nil||c==nil{return "claim first"}
+ from,to,receive:=stock(c,b.want),stock(c,b.give),stock(a,b.want)
+ if from==nil||to==nil||receive==nil||*from<b.wantQty||a.barterLocked<b.giveQty||inventoryUsed(a)-b.giveQty+b.wantQty>capacity(a)||inventoryUsed(c)-b.wantQty+b.giveQty>capacity(c){return "insufficient goods or capacity"}
+ *from-=b.wantQty;*receive+=b.wantQty;*to+=b.giveQty;a.barterLocked-=b.giveQty
+ b.status="COMPLETED";activeBarters[b.maker]--;return ""
+}
+func closeBarter(owner address,id int,now int64,expire bool)string{
+ b:=barters[id];if b==nil||b.status!="OPEN"{return "barter unavailable"}
+ if expire{if now<b.deadline{return "not expired"}}else if owner!=b.maker||now>=b.deadline{return "cancel unavailable"}
+ f:=farms[b.maker];if f==nil||f.barterLocked<b.giveQty{return "invalid escrow"}
+ to:=stock(f,b.give);if to==nil{return "invalid stock"}
+ f.barterLocked-=b.giveQty;*to+=b.giveQty;activeBarters[b.maker]--
+ if expire{b.status="EXPIRED"}else{b.status="CANCELLED"};return ""
+}
+func CreateBarter(cur realm,give,want string,giveQty,wantQty int,ttl int64)int{id,err:=createBarter(caller(cur),give,want,giveQty,wantQty,ttl,time.Now().Unix());must(err);return id}
+func AcceptBarter(cur realm,id int){must(acceptBarter(caller(cur),id,time.Now().Unix()))}
+func CancelBarter(cur realm,id int){must(closeBarter(caller(cur),id,time.Now().Unix(),false))}
+func ExpireBarter(cur realm,id int){must(closeBarter(caller(cur),id,time.Now().Unix(),true))}
+func BarterCount()int{return barterCount}
+func Barter(id int)string{
+ b:=barters[id];if b==nil{return "missing"}
+ return "v1|"+strconv.Itoa(id)+"|"+b.status+"|"+string(b.maker)+"|"+b.give+"|"+strconv.Itoa(b.giveQty)+"|"+b.want+"|"+strconv.Itoa(b.wantQty)+"|"+strconv.FormatInt(b.deadline,10)
+}
+
+// Daily and village task share a bounded NPC budget; no player trade mints Coin.
+var questDay int64
+var questPaid int
+const questDailyBudget = 200
+func completeQuest(f *farm,kind string,now int64)string{
+ day:=now/86400+1
+ item,qty,reward:="wheat",2,3
+ if kind=="daily"{if f.dailyQuestDay==day{return "already completed"}}else if kind=="community"{item,qty,reward="wood",3,4;if f.communityQuestDay==day{return "already completed"}}else{return "invalid quest"}
+ count:=stock(f,item);paid:=questPaid;if questDay!=day{paid=0}
+ if count==nil||*count<qty||paid+reward>questDailyBudget||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
+ *count-=qty;f.coins+=reward;issueCoin(reward);questDay=day;questPaid=paid+reward
+ if kind=="daily"{f.dailyQuestDay=day}else{f.communityQuestDay=day};return ""
+}
+func CompleteQuest(cur realm,kind string){must(completeQuest(requireFarm(caller(cur)),kind,time.Now().Unix()))}
+func QuestBudget()string{
+ day:=time.Now().Unix()/86400+1;paid:=0;if questDay==day{paid=questPaid}
+ return "v1|"+strconv.FormatInt(day,10)+"|"+strconv.Itoa(questDailyBudget-paid)
+}

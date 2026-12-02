@@ -47,4 +47,6 @@ Economy deployment remains manual. [Public V2 proof](https://github.com/ntfound-
 
 Economy V2 addpkg committed at height 1562642. GPAS passed; chain activation is not yet verified. [Evidence and next gates](docs/development-progress.md).
 
-[World V3 contract candidate](docs/world-realm.md) extends the shared economy with leaderboards, basic character needs and unique productive assets. Source implementation only; the proposed Onyx `/world` path is not yet deployed. Existing live V1 remains unchanged.
+[World V3 contract candidate](docs/world-realm.md) extends the shared economy with leaderboards, basic character needs and unique productive assets. Onyx `/world` is live and read-verified at block 1574173. World UI and public player tests remain pending. Existing live V1 remains unchanged.
+
+[Live World V3 realm](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world) · [Deployment proof](https://github.com/ntfound-dev/Growhaven/actions/runs/46896113969).

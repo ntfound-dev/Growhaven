@@ -45,3 +45,7 @@
 - Added bounded dry-run-only gas/deposit headroom, fixed-label numeric diagnostics and tests; unchanged broadcast caps, exact-commit CI gate retained for deployment. No realm code changed.
 
 - World Onyx simulation passed (46875613351); adjusted World-only caps to 35M gas / 20 GNOT max deposit / 1 GNOT fee based on successful dry run. No deployment sent. Re-simulate and require exact new commit CI before manual broadcast.
+
+## 2026-12-02 — World V3 live
+
+- Onyx addpkg committed at height 1574173; activation became live on seventh check and read verification passed ([deployment](https://github.com/ntfound-dev/Growhaven/actions/runs/46896113969)). Independent source proof, public player transactions and UI integration pending.

@@ -2,7 +2,7 @@
 
 ![World realm boundary](images/world-realm.svg)
 
-The new versioned `gno3d/realm-v3` candidate combines P2 and selected P3–P5 contract functionality in one authoritative ledger. No changes to previously submitted package source; no automatic balance migration. It is a new feature version, not a workaround for the pending V2 activation. Proposed Onyx package `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world` is not yet a live deployment link.
+The new versioned `gno3d/realm-v3` candidate combines P2 and selected P3–P5 contract functionality in one authoritative ledger. No changes to previously submitted package source; no automatic balance migration. It is a new feature version, not a workaround for the pending V2 activation. Proposed Onyx package `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world` is now live; see the activation evidence below.
 
 | Module | Responsibility |
 |---|---|
@@ -30,3 +30,11 @@ Full V3 CI including signed local World test passed in [46809607907](https://git
 ## 2 December — successful World simulation and bounded deployment configuration
 
 [Simulation 46875613351](https://github.com/ntfound-dev/Growhaven/actions/runs/46875613351) passed on Onyx, with wallet balance 596,042,200 ugnot, gas used 26,528,753, suggested gas 27,855,191, estimated gas fee 27,855 ugnot. The old 20M gas ceiling was below measured usage. The exact storage deposit was not reported by the numeric diagnostic. World now uses 35M gas, fixed fee 1 GNOT and maximum deposit 20 GNOT, for simulation and explicit manual deployment; deposit ceiling is not actual cost. Valley and Economy unchanged. Run World simulate again at these final caps, then deploy only after exact new main CI passes and the operator accepts the limits. No broadcast or activation claimed.
+
+## 2 December 2026 — World V3 Onyx activation confirmed
+
+- Network: `onyx-1`; realm: `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world` ([Gnoweb](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world)).
+- [Exact source CI](https://github.com/ntfound-dev/Growhaven/actions/runs/46895888695) passed on `838a0faf11c501a499c09c9579aab663830e4df0`.
+- [Deployment run 46896113969, attempt 2](https://github.com/ntfound-dev/Growhaven/actions/runs/46896113969): committed addpkg at block 1574173, public tx hash `SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=`, 14:26:27 UTC (22:26 WITA).
+- Metadata changed from inert to live at check 7/12 (14:26:58 UTC); live read checks passed for FarmCount, OrderCount and AssetCount. Workflow completed successfully. No redeployment required.
+- Independent public source/receipt comparison, actual public player transactions and World frontend integration remain pending. This is not proof of all gameplay being live in the browser. Valley and Economy remain separate ledgers; V2 activation has not been rechecked in this update.

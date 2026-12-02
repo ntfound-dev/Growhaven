@@ -55,7 +55,13 @@ export function createWorldSceneSession(api=createWorldWallet()){
  async function refresh(){profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");profile=await api.profile(scope);return profile.snapshot;}
  return {
   state,
+  connect:()=>task(async()=>{scope=await api.connect();if(!pending())return refresh();}),
   resume:()=>task(async()=>{scope=await api.resume();if(!pending())return refresh();}),
+  submitCommand:(command)=>task(async()=>{
+   if(!scope||!profile?.snapshot.claimed||pending())throw Error("Refresh a claimed World farm first");
+   if(command?.action==="Claim")throw Error("Use the claim action");
+   try{return await api.submit(scope,command);}finally{if(pending())profile=null;}
+  }),
   refresh:()=>task(refresh),
   submit:(action,plot)=>task(async()=>{
    const c=farmCommand(action,plot);if(!scope||!profile||pending())throw Error("Refresh World state first");

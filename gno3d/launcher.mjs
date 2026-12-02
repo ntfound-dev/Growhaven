@@ -1,3 +1,4 @@
+import {createWorldSceneSession} from "./chain/world-wallet.mjs";
 import {createGnoAdapter} from "./chain/gno.mjs";
 import {createFarmSession} from "./chain/farm-session.mjs";
 import {rememberEntry,clearEntry} from "./chain/entry-session.mjs";
@@ -14,17 +15,22 @@ const query=new URLSearchParams(location.search);
 if(query.get("entry")==="wallet")status("Your wallet session needs to be verified again.","error");
 detect();window.addEventListener("focus",detect);setTimeout(detect,1000);
 el("local-start").addEventListener("click",()=>clearEntry(sessionStorage));
-el("wallet-start").onclick=async()=>{
+async function enter(mode){
  if(busy)return;
  if(!detect()){status("Install or enable Adena in a compatible browser, then try again.","error");return}
  busy=true;el("wallet-start").disabled=true;el("wallet-start").textContent="Waiting for Adena…";
  status("Approve Growhaven in your wallet. No transaction is requested.");
  try{
-   const session=createFarmSession(createGnoAdapter());
-   await session.connect();
-   rememberEntry(sessionStorage,session.state().scope);
-   status("Wallet verified. Entering the valley…","ready");
-   location.assign("./play.html?mode=gno");
+   if(mode==="world"){
+    const session=createWorldSceneSession();await session.connect();
+    status("Wallet verified. Entering World…","ready");location.assign("./play.html?mode=world");
+   }else{
+    const session=createFarmSession(createGnoAdapter());await session.connect();rememberEntry(sessionStorage,session.state().scope);
+    status("Wallet verified. Entering legacy Valley…","ready");location.assign("./play.html?mode=gno");
+   }
  }catch(e){clearEntry(sessionStorage);status(e.message,"error");}
  finally{busy=false;el("wallet-start").disabled=false;el("wallet-start").textContent="Connect Adena";}
-};
+}
+
+el("wallet-start").onclick=()=>enter("world");
+el("valley-start").onclick=()=>enter("gno");

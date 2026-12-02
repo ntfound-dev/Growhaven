@@ -30,3 +30,7 @@ Chef, Craftsman, barter, expansion, second business, warehouse cap, Coin supply 
 ## Public Village scene
 
 Added physical World-only farm portal, separate walkable village, real RPC market/leaderboards/assets and station links to signed World actions. No presence simulation or unsupported on-chain calls. Local and Valley saves unchanged. See [Public Village](public-village.md). CI and browser verification pending.
+
+## World primary entry and in-scene actions
+
+The main wallet entry now opens the verified World realm; legacy Valley has an explicit separate entry and local saves are untouched. World 3D Farm & Character panel uses the same signed session, recovery journal and real profile for Farmer/Rancher, corn/animal production and needs recovery; no optimistic writes. Market and ownership actions still use World Actions. The panel does not expose unshipped continuation methods. Public two-account transactions and browser playtest remain release checks.

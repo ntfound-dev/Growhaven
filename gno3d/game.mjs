@@ -15,6 +15,7 @@ import {makeWorkRoute,routePoint,routeClear,cropOrder,workedCount,carriedWheat} 
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "./gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
 import {createWorldFarm,projectFarm,worldAction} from "./chain/world-farm.mjs";
+import {mountWorldPanel} from "./world-profile-panel.mjs";
 import {entrySession} from "./chain/entry-session.mjs";
 import {VILLAGE_PORTAL,nearPortal} from "./village-layout.mjs";
 const $=id=>document.getElementById(id);
@@ -22,7 +23,7 @@ const playMode=new URLSearchParams(location.search).get("mode");
 const worldMode=playMode==="world";
 const networkMode=playMode==="gno"||worldMode;
 let state;if(networkMode){state=projectFarm(entrySession()?.state().snapshot);document.body.classList.add("onyx-world")}else{try{state=load(localStorage)}catch{state=fresh()}}
-let chainWorld=null;
+let chainWorld=null,worldPanel=null;
 const scene=new T.Scene();scene.background=new T.Color(0xb8dcdb);scene.fog=new T.Fog(0xb8dcdb,32,90);
 let renderer;try{renderer=new T.WebGLRenderer({antialias:true});}catch(e){$("failure").hidden=false;throw e;}
 renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer: coarse)").matches?1.35:1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;$("world").append(renderer.domElement);
@@ -699,6 +700,7 @@ function nearest(){
 function available(){if(worldMode&&target?.type==="village"){const s=chainWorld?.state();return s?.scope&&!s.busy&&!s.pending?"village":null;}if(networkMode)return chainWorld?worldAction(chainWorld.state(),target,Date.now()):null;if(work||natureWork||storageOpen||shopOpen||!target)return null;if(target.type==="shop")return "trade";if(target.type==="hens")return "feedHens";if(target.type==="eggs")return "collectEggs";if(target.type==="pond")return state.water<waterCapacity(state)?"fillWater":null;if(target.type==="grass")return grassGrowth(state.nature.grassCut[target.i],Date.now())>=.8?"mow":null;if(target.type==="tree")return treeGrowth(state.nature.treeCut[target.i],Date.now())>=1?"chop":null;if(target.type==="gate")return cattleGate.open?"closeGate":"openGate";if(target.type==="feed")return "feed";if(target.type==="milk")return "milk";if(target.type==="storage")return "storage";if(target.type==="fence")return state.fences[target.i]?"removeFence":"restoreFence";if(target.type==="expand")return "expand";if(target.type==="door")return target.house.open?"closeDoor":"openDoor";const p=state.plots[target.i];return !p?"plant":Date.now()>=p.ready?"harvest":!p.watered?"water":null}
 function change(a,i){if(networkMode)return;try{state=apply(state,a,i);persist();notify({plant:"Wheat planted",water:"Watered · growth accelerated",harvest:"+2 wheat harvested",sell:"Harvest sold at the market",buy:"Seed purchased",removeFence:"Fence removed",restoreFence:"Fence rebuilt",expand:"New field unlocked"}[a])}catch(e){notify(e.message)}}
 function interact(){
+ if($("world-panel").open)return;
  if(worldMode&&target?.type==="village"){if(available()==="village")location.assign("./village.html");return;}
  if(networkMode){const a=available();if(a)void chainWorld.act(a,target?.type==="plot"?target.i:undefined);return}
  if($("seed-dialog").open)return;
@@ -793,7 +795,7 @@ seedDialog.addEventListener("close",()=>{clearInput();target=nearest();ui();if(!
 seedDialog.addEventListener("click",e=>{if(e.target===seedDialog){const b=seedDialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)seedDialog.close()}});
 
 function ui(){
- if(networkMode){const a=available(),s=chainWorld?.state(),p=target?.type==="plot"?state.plots[target.i]:null;setText("coins",s?.snapshot?.claimed?s.snapshot.coins:"—");setText("seeds",s?.snapshot?.claimed?s.snapshot.seeds:"—");setText("harvest",s?.snapshot?.claimed?s.snapshot.wheat:"—");setText("location",worldMode?"Onyx World":"Onyx Valley");setText("target",target?.type==="village"?"Public Village portal":target?.type==="shop"?target.shop.name:target?.type==="plot"?"Wheat field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""): "Explore the six wheat fields");setText("action",({plant:"Plant wheat",water:"Water",harvest:"Harvest",buySeed:"Buy seed · 4 Coin",sellWheat:"Sell wheat · 6 / unit",village:"Enter Public Village"})[a]??"Interact");$("action").disabled=!a;setText("quest",s?.pending?"Check transaction":!s?.scope?"Connect Adena":!s?.snapshot?"Refresh chain state":!s.snapshot.claimed?"Claim your farm":"Tend your wheat or visit the market");return}
+ if(networkMode){worldPanel?.render();const a=available(),s=chainWorld?.state(),p=target?.type==="plot"?state.plots[target.i]:null;setText("coins",s?.snapshot?.claimed?s.snapshot.coins:"—");setText("seeds",s?.snapshot?.claimed?s.snapshot.seeds:"—");setText("harvest",s?.snapshot?.claimed?s.snapshot.wheat:"—");setText("location",worldMode?"Onyx World":"Onyx Valley");setText("target",target?.type==="village"?"Public Village portal":target?.type==="shop"?target.shop.name:target?.type==="plot"?"Wheat field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""): "Explore the six wheat fields");setText("action",({plant:"Plant wheat",water:"Water",harvest:"Harvest",buySeed:"Buy seed · 4 Coin",sellWheat:"Sell wheat · 6 / unit",village:"Enter Public Village"})[a]??"Interact");$("action").disabled=!a;setText("quest",s?.pending?"Check transaction":!s?.scope?"Connect Adena":!s?.snapshot?"Refresh chain state":!s.snapshot.claimed?"Claim your farm":"Tend your wheat or visit the market");return}
  const a=available(),p=target?.type==="plot"?state.plots[target.i]:null;
  if(!state[CROPS[selectedCrop].seedKey]&&totalSeeds(state))selectedCrop=CROP_IDS.find(k=>state[CROPS[k].seedKey]>0);const chosen=CROPS[selectedCrop],count=state[chosen.seedKey]??0,ts=selectedCrop+":"+count;if(ts!==triggerSignature){triggerSignature=ts;$("seed-trigger-art").innerHTML=itemArt(selectedCrop);setText("seed-trigger-name",chosen.name);setText("seed-trigger-stock",seedCountLabel(count))}seedPicker.hidden=a!=="plant";if(seedDialog.open&&a!=="plant")seedDialog.close();
  setText("coins",state.coins);setText("seeds",totalSeeds(state));setText("harvest",cropCount(state));setText("nature-count","Grass "+state.nature.grass+" · Wood "+state.nature.wood+" · Milk "+state.milk);setText("poultry-count","Eggs "+state.eggs+" · Feed "+state.poultry.feed);const boost=mealSpeed(state,Date.now());$("meal-status").hidden=boost===1;if(boost>1)setText("meal-status","Meal boost · "+Math.ceil((state.meal.until-Date.now())/1000)+"s");setText("water-count",state.water+"/"+waterCapacity(state));setText("carry-count",produceCount(state)+"/"+basketCapacity(state));$("water-meter").style.width=(state.water/waterCapacity(state)*100)+"%";
@@ -817,7 +819,7 @@ function frame(){
  requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);
  angle=approach(angle,yaw,8,dt);camZoom=approach(camZoom,zoom,5,dt);
  const kx=(keys.has("d")?1:0)-(keys.has("a")?1:0),ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
- const input=work||natureWork||storageOpen||shopOpen||$("seed-dialog").open?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
+ const input=work||natureWork||storageOpen||shopOpen||$("seed-dialog").open||$("world-panel").open?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
  const maxSpeed=(currentRoom?3.0:4.8)*mealSpeed(state,Date.now());
  vx=approach(vx,input.x*maxSpeed,12,dt);vz=approach(vz,input.z*maxSpeed,12,dt);
  const colliders=obstacles.slice();colliders.push(...gateBlocks(cattleGate.progress));for(const t of woodTrees)colliders.push(rect(t.x,t.z,.48,.48));for(let i=0;i<fences.length;i++)if(state.fences[i])colliders.push(fenceBounds(i));
@@ -910,6 +912,6 @@ if(worldMode){
  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");ctx.fillStyle="#f8f0db";ctx.fillRect(0,0,512,128);ctx.font="bold 48px system-ui";ctx.textAlign="center";ctx.fillStyle="#304e39";ctx.fillText("Public Village",256,80);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const label=new T.Sprite(new T.SpriteMaterial({map:texture}));label.position.y=2.8;label.scale.set(3.3,.82,1);arch.add(label);
 }
-if(networkMode){$("chain-mode-label").textContent=worldMode?"Onyx World":"Onyx Valley";$("world-actions-link").hidden=!worldMode;$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{state=projectFarm(s.snapshot);if(worldMode){const n=s.profile?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});chainWorld.render();}
+if(networkMode){$("chain-mode-label").textContent=worldMode?"Onyx World":"Onyx Valley";$("world-actions-link").hidden=!worldMode;$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{state=projectFarm(s.snapshot);if(worldMode){const n=s.profile?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:clearInput});}chainWorld.render();}
 $("chain-switch").href="./";$("chain-switch").textContent="Main menu";
 camera.position.set(0,7.6,14.8);frame();

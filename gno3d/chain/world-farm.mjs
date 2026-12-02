@@ -55,6 +55,12 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   const r=await session.submit(action,plot);lastHash=r.hash;
   onMessage("Pending · check transaction before another action.");
  });
+ const actCommand=command=>task(async()=>{
+  if(typeof session.submitCommand!=="function")throw Error("World actions are unavailable in Valley");
+  onMessage("Approve the World transaction in Adena.");
+  const r=await session.submitCommand(command);lastHash=r.hash;
+  onMessage("Pending · check transaction before another action.");
+ });
  el("chain-switch").addEventListener("click",e=>{if(state().busy||state().pending){e.preventDefault();onMessage("Resolve your wallet request or check the transaction first.");}});
  window.addEventListener("beforeunload",e=>{if(state().busy||state().pending){e.preventDefault();e.returnValue="";}});
  el("chain-refresh").onclick=()=>task(async()=>{await session.refresh();onMessage("Chain state refreshed.");});
@@ -64,5 +70,5 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   onMessage(r.status==="pending"?"Still pending · check again":r.status+" · block "+r.height+(r.refreshFailed?" · refresh required":" · chain state updated"));
  });
  // Do not invoke onUpdate before the caller has assigned the controller.
- return {state,act,render};
+ return {state,act,actCommand,render};
 }

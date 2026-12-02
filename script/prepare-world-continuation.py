@@ -45,7 +45,7 @@ edit("farm.gno", [
     ("total++", "total++;issueCoin(20)"),
     ("checkPlot(i)\n\tif f.seeds<1", "if !validLand(f,i){panic(\"invalid plot\")}\n\tif f.seeds<1"),
     ("checkPlot(i)\n\tp:=&f.plots[i]\n\tif p.ready<=now", "if !validLand(f,i){panic(\"invalid plot\")}\n\tp:=&f.plots[i]\n\tif p.ready<=now"),
-    ("checkPlot(i)\n\tp:=&f.plots[i]\n\tif p.ready==0", "if !validLand(f,i){panic(\"invalid plot\")}\n\tp:=&f.plots[i]\n\tif p.ready==0"),
+    ("checkPlot(i)\n\tp:=f.plots[i]\n\tif p.ready==0", "if !validLand(f,i){panic(\"invalid plot\")}\n\tp:=f.plots[i]\n\tif p.ready==0"),
     ("if f.wheat>maxBalance-2", "if !canStore(f,2)||f.wheat>maxBalance-2"),
     ("if f.seeds>=maxBalance", "if !canStore(f,1)||f.seeds>=maxBalance"),
     ("f.coins-=4", "f.coins-=4;spendCoin(4)"),

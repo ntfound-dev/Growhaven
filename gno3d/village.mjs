@@ -1,3 +1,4 @@
+import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
 import {STATIONS,nearestStation,villageDestination} from "./village-layout.mjs";
 import {rect,moveWithCollision} from "./rooms.mjs";
@@ -30,7 +31,7 @@ async function refresh(){
  catch(e){readError=e.message;el("network").textContent="World read unavailable · "+readError;}
  finally{busy=false;el("sync").disabled=false;render();}
 }
-el("sync").onclick=()=>void refresh();void refresh();
+el("sync").onclick=()=>void refresh();mountTownFeed();void refresh();
 async function startScene(){
  const T=await import("three");const scene=new T.Scene();scene.background=new T.Color(0xb8dcdb);scene.fog=new T.Fog(0xb8dcdb,28,75);
  const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;el("village-scene").append(renderer.domElement);
@@ -56,13 +57,13 @@ async function startScene(){
  for(const [x,z] of [[-10,-9],[10,-9],[-10,9],[10,9],[-10,0],[10,0]]){box(scene,x,1,z,.35,2,.35,0x795d40);mesh(scene,new T.IcosahedronGeometry(1.5,1),0x54834d,x,2.5,z);obstacles.push(rect(x,z,.5,.5));}
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,6);box(avatar,0,.8,0,.55,.65,.36,0x3e7165);mesh(avatar,new T.SphereGeometry(.24,12,10),0xd7a87b,0,1.31,0);mesh(avatar,new T.CylinderGeometry(.37,.37,.07,16),0xd4b276,0,1.48,0);const legs=[box(avatar,-.15,.28,0,.2,.55,.22,0x535344),box(avatar,.15,.28,0,.2,.55,.22,0x535344)];
  const pressed=new Set(),mapping={w:"up",arrowup:"up",s:"down",arrowdown:"down",a:"left",arrowleft:"left",d:"right",arrowright:"right"};
- addEventListener("keydown",e=>{const key=mapping[e.key.toLowerCase()];if(key&&!["BUTTON","A","INPUT"].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(key);}});
+ addEventListener("keydown",e=>{const key=mapping[e.key.toLowerCase()];if(key&&!el("town-feed").open&&!["BUTTON","A","INPUT"].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(key);}});
  addEventListener("keyup",e=>pressed.delete(mapping[e.key.toLowerCase()]));addEventListener("blur",()=>pressed.clear());
  for(const b of document.querySelectorAll("[data-move]")){const k=b.dataset.move;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);pressed.add(k);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>pressed.delete(k);}
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
  resize();addEventListener("resize",resize);let last=performance.now(),stride=0;
  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
-  const dx=Number(pressed.has("right"))-Number(pressed.has("left")),dz=Number(pressed.has("down"))-Number(pressed.has("up")),len=Math.max(1,Math.hypot(dx,dz));
+  const dx=el("town-feed").open?0:Number(pressed.has("right"))-Number(pressed.has("left")),dz=el("town-feed").open?0:Number(pressed.has("down"))-Number(pressed.has("up")),len=Math.max(1,Math.hypot(dx,dz));
   const n=moveWithCollision(avatar.position.x,avatar.position.z,dx/len*dt*4,dz/len*dt*4,obstacles,.38);
   avatar.position.x=Math.max(-11,Math.min(11,n.x));avatar.position.z=Math.max(-11,Math.min(11,n.z));
   if(dx||dz){avatar.rotation.y=Math.atan2(dx,dz);stride+=dt*13;}

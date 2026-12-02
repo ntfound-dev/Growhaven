@@ -16,6 +16,12 @@ def edit(name, pairs):
     p.write_text(s)
 edit("valley.gno", [
     ("type farm struct {", """type farm struct {
+    happiness int
+    moodDay int64
+    moodRestored int
+    nextLeisure int64
+    seasonClaim int64
+    ownedCows int
     land int
     warehouse int
     secondary string
@@ -43,6 +49,7 @@ edit("valley.gno", [
 ])
 edit("farm.gno", [
     ("total++", "total++;issueCoin(20)"),
+    ("hydration:100}", "hydration:100,happiness:100}"),
     ("checkPlot(i)\n\tif f.seeds<1", "if !validLand(f,i){panic(\"invalid plot\")}\n\tif f.seeds<1"),
     ("checkPlot(i)\n\tp:=&f.plots[i]\n\tif p.ready<=now", "if !validLand(f,i){panic(\"invalid plot\")}\n\tp:=&f.plots[i]\n\tif p.ready<=now"),
     ("checkPlot(i)\n\tp:=f.plots[i]\n\tif p.ready==0", "if !validLand(f,i){panic(\"invalid plot\")}\n\tp:=f.plots[i]\n\tif p.ready==0"),
@@ -65,10 +72,19 @@ edit("profession.gno", [
 edit("market.gno", [
     ("*to>maxBalance-o.quantity", "!canStore(b,o.quantity)||*to>maxBalance-o.quantity"),
 ])
+edit("needs.gno", [
+    ("f.energy=clampNeed(f.energy-3);", "f.happiness=clampNeed(f.happiness-1);f.energy=clampNeed(f.energy-3);"),
+])
 edit("assets.gno", [
+    ("type hen struct{owner address;ready int64}", "type hen struct{owner address;ready int64;kind string}"),
+    ('h==nil||h.owner!=owner||f==nil||h.ready!=0', 'h==nil||assetKind(h)!="hen"||h.owner!=owner||f==nil||h.ready!=0'),
+    ('h==nil||h.owner!=owner||f==nil||h.ready==0', 'h==nil||assetKind(h)!="hen"||h.owner!=owner||f==nil||h.ready==0'),
+    ('h==nil||h.owner!=owner||h.ready!=0', 'h==nil||assetKind(h)!="hen"||h.owner!=owner||h.ready!=0'),
+    ("must(transferHen(caller(cur),recipient,id))", "must(transferProductive(caller(cur),recipient,id))"),
+    ('+"|hen|"+', '+"|"+assetKind(h)+"|"+'),
     ("f.coins-=henCost", "f.coins-=henCost;spendCoin(henCost)"),
     ("f.eggs>maxBalance-2", "!canStore(f,2)||f.eggs>maxBalance-2"),
 ])
-for name in ("continuation.gno", "continuation_test.gno"):
+for name in ("continuation.gno", "continuation_test.gno", "social-assets.gno", "social-assets_test.gno"):
     shutil.copy(root / "contracts/world-continuation" / name, dst / name)
 print("Prepared local-only World continuation at", dst)

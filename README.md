@@ -40,3 +40,5 @@ See [3D source guide](gno3d/README.md) and [realm draft](gno3d/realm/README.md).
 [Development record and test evidence](docs/development-progress.md)
 
 P2 signed two-account local integration passed ([CI evidence](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485)). The separate [economy client guide](docs/economy-client.md) explains the disabled-until-verified interface.
+
+Economy deployment remains manual. [Public V2 proof](https://github.com/ntfound-dev/Growhaven/actions/workflows/public-economy-proof.yml) verifies the committed addpkg hash and all candidate source files after activation. Pending-request recovery supports same-tab reloads; review Adena history before retries.

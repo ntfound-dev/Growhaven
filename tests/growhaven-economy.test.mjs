@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {economyCall,parseInventory,parseProduction,parseOrderCount,parseOrder,orderAction} from "../gno3d/chain/economy-contract.mjs";
 import {createEconomyAdapter,ECONOMY_REALM} from "../gno3d/chain/economy.mjs";
 const account="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",other="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",realm="gno.land/r/"+account+"/economy";
+function memory(){const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};}
 const typed=v=>'("'+v+'" string)';
 const inv=typed("v2|Farmer|27,0,6,0,1,0,0,0,1"),production=typed("v1|0,false,0|0,false,0|0,false,0"),hash="bDqtN3TDId6Kkqum4Isi5TB94U3E69E0KhqE7WOcC84=";
 test("economy parsers reject invalid balances, order IDs and state",()=>{
@@ -28,9 +29,34 @@ test("adapter reads bounded pages and prevents second pending submission",async(
  let status="pending",writes=0;
  const wallet={connect:async()=>account,submit:async()=>{writes++;return hash}};
  const rpc={status:async()=>({height:15}),queryRealm:async(r,m,a)=>{assert.equal(r,realm);return m==="Inventory"?inv:m==="Production"?production:m==="OrderCount"?"(12 int)":typed("v1|"+a+"|OPEN|"+other+"||corn|3|12|600")},transaction:async()=>({hash,status,...(status==="confirmed"?{height:16}:{})})};
- const api=createEconomyAdapter({realm,wallet,rpc}),scope=await api.connect();
+ const api=createEconomyAdapter({realm,wallet,rpc,storage:memory()}),scope=await api.connect();
  const data=await api.read(scope);assert.equal(data.orders.length,10);assert.equal(data.nextBefore,2);
  assert.equal((await api.read(scope,2)).orders.length,2);
  await api.submit(scope,{action:"PlantCorn",args:[0]});await assert.rejects(api.submit(scope,{action:"PlantCorn",args:[1]}),/Resolve/);
  assert.equal((await api.receipt(scope,hash)).status,"pending");status="confirmed";assert.equal((await api.receipt(scope,hash)).status,"confirmed");assert.equal(writes,1);
+});
+
+test("reload recovers a scoped hash and does not resend",async()=>{
+ const storage=memory();let writes=0;
+ const wallet={connect:async()=>account,submit:async()=>{writes++;return hash}};
+ const rpc={status:async()=>({height:15}),transaction:async()=>({hash,status:"confirmed",height:16})};
+ const first=createEconomyAdapter({realm,wallet,rpc,storage}),scope=await first.connect();
+ await first.submit(scope,{action:"Claim",args:[]});
+ const restored=createEconomyAdapter({realm,wallet,rpc,storage}),s=await restored.connect();
+ assert.deepEqual(restored.recovery(s),{state:"hash",hash});
+ await assert.rejects(restored.submit(s,{action:"Claim",args:[]}),/Resolve/);
+ await restored.receipt(s,hash);assert.equal(restored.recovery(s),null);assert.equal(writes,1);
+});
+test("unknown wallet result fails closed; explicit review required",async()=>{
+ const storage=memory();let writes=0;
+ const wallet={connect:async()=>account,submit:async()=>{writes++;throw Error("wallet interrupted")}};
+ const rpc={status:async()=>({height:15})};
+ const api=createEconomyAdapter({realm,wallet,rpc,storage}),s=await api.connect();
+ await assert.rejects(api.submit(s,{action:"Claim",args:[]}),/interrupted/);
+ const restored=createEconomyAdapter({realm,wallet,rpc,storage}),r=await restored.connect();
+ assert.deepEqual(restored.recovery(r),{state:"request"});
+ await assert.rejects(restored.submit(r,{action:"Claim",args:[]}),/Resolve/);
+ restored.acknowledgeUnknown(r);assert.equal(restored.recovery(r),null);assert.equal(writes,1);
+ const blocked=createEconomyAdapter({realm,wallet,rpc,storage:{getItem:()=>null,setItem:()=>{throw Error("storage unavailable")}}}),b=await blocked.connect();
+ await assert.rejects(blocked.submit(b,{action:"Claim",args:[]}),/storage unavailable/);assert.equal(writes,1);
 });

@@ -23,10 +23,12 @@
 
 ## Release gates
 
-Keep `ECONOMY_REALM=null` until public receipt, live metadata and exact source are verified. Then test two independent wallets on Onyx. Reads are sequential latest-state queries, not a single block snapshot; chain validation is authoritative. Device time is an estimate for readiness, not a settlement authority. Pending state survives only in memory; durable recovery after reload or navigation is not yet implemented. Do not treat test fixtures as browser or public-chain proof. No automatic migration, no redeemable token, no external chain.
+Keep `ECONOMY_REALM=null` until public receipt, live metadata and exact source are verified. Then test two independent wallets on Onyx. Reads are sequential latest-state queries, not a single block snapshot; chain validation is authoritative. Device time is an estimate for readiness, not a settlement authority. A scoped sessionStorage marker supports reload recovery in the same tab: known hashes must be checked; unknown requests require explicit wallet-history review and refresh. It is not proof of authorization or execution. Closing a tab or using another tab may lose the marker; users should review wallet history before retrying. Do not treat test fixtures as browser or public-chain proof. No automatic migration, no redeemable token, no external chain.
 
 ## Verification
 
 - [Signed local P2 test](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485): passed.
 - `npm run check`: parser, payload, pagination and pending guards; see the current CI run for actual results.
 - Public two-account settlement and physical Adena: pending.
+
+Public V2 proof: after manual deployment, run `Verify public Economy V2 deployment` with the committed public transaction hash. It independently checks the exact namespace and source; it does not broadcast or change the client config.

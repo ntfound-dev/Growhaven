@@ -7,6 +7,7 @@
 - Prepared manual Onyx deployment workflow with exact-commit CI gate.
 - Added typed economy client and gated transaction interface, with no local balance fallback.
 - Updated technical documentation and architecture diagram.
+- Added tab-scoped pending-request recovery and separate read-only public V2 source/receipt proof workflow; no automatic retries.
 - V2 remains undeployed; browser Adena and public two-account testing pending.
 
 ## 2026-12-02 — Launcher

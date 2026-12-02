@@ -1,0 +1,22 @@
+name: Verify public Economy V2 deployment
+on:
+  workflow_dispatch:
+    inputs:
+      tx_hash:
+        description: "Public committed Economy addpkg transaction hash (not a wallet secret)"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify public V2 transaction, live package and source
+        env:
+          ECONOMY_DEPLOY_TX: ${{ inputs.tx_hash }}
+        run: node script/check-public-deployment.mjs economy

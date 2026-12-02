@@ -40,7 +40,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   el("chain-refresh").disabled=s.busy||!!s.pending||!s.scope;
   el("chain-claim").disabled=s.busy||!!s.pending||s.snapshot?.claimed!==false;
   el("chain-check").disabled=s.busy||!s.pending;
-  el("chain-hash").textContent=s.pending?.hash??lastHash;
+  el("chain-hash").textContent=s.pending?.state==="request"?"Wallet request unresolved; review World actions":s.pending?.hash??lastHash;
   onUpdate(s);
  }
  let lastHash="";

@@ -1,7 +1,9 @@
-import {openEntry,clearEntry} from "./chain/entry-session.mjs";
+import {openEntry,clearEntry,openWorldEntry} from "./chain/entry-session.mjs";
 async function start(){
  const mode=new URLSearchParams(location.search).get("mode");
- if(mode==="gno"){
+ if(mode==="world"){
+  try{await openWorldEntry();}catch{location.replace("./world-play.html");return;}
+ }else if(mode==="gno"){
   try{await openEntry(sessionStorage);}
   catch{clearEntry(sessionStorage);location.replace("./?entry=wallet");return;}
  }

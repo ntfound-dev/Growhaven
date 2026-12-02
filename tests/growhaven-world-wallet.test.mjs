@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createWorldWallet,createWorldSceneSession} from "../gno3d/chain/world-wallet.mjs";
+import {WORLD_REALM} from "../gno3d/chain/gno-rpc.mjs";
+const account="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";
+function setup(){
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ let writes=0,claimed=false,result="pending",reject=false;
+ const wallet={connect:async()=>account,account:async()=>account,submit:async(a,r,c)=>{assert.equal(a,account);assert.equal(r,WORLD_REALM);writes++;if(reject)throw Error("interrupted");return hash;}};
+ const rpc={status:async()=>({height:1574173}),transaction:async()=>({hash,status:result,height:1574174})};
+ const reader={profile:async()=>({snapshot:{claimed},inventory:{claimed},needs:claimed?{energy:100,satiety:100,hydration:100}:null}),village:async()=>({orders:[],assets:[],orderCount:0,nextOrder:0})};
+ return {create:()=>createWorldWallet({rpc,wallet,storage,reader}),writes:()=>writes,finish:()=>{claimed=true;result="confirmed";},interrupt:()=>{reject=true;}};
+}
+test("World signing journal survives switching from 3D to actions",async()=>{
+ const f=setup(),s=createWorldSceneSession(f.create());await s.resume();
+ await s.submit("claim");assert.equal(s.state().snapshot,null);
+ const a=f.create(),scope=await a.connect();assert.equal(a.recovery(scope).hash,hash);
+ await assert.rejects(a.submit(scope,{action:"Claim",args:[]}),/Resolve/);
+ f.finish();assert.equal((await a.receipt(scope,hash)).status,"confirmed");
+ const again=createWorldSceneSession(f.create());await again.resume();assert.equal(again.state().snapshot.claimed,true);assert.equal(f.writes(),1);
+});
+test("World unknown request survives reload and requires manual review",async()=>{
+ const f=setup(),s=createWorldSceneSession(f.create());await s.resume();f.interrupt();
+ await assert.rejects(s.submit("claim"),/interrupted/);assert.equal(s.state().pending.state,"request");
+ const a=f.create(),scope=await a.connect();assert.equal(a.recovery(scope).state,"request");
+ await assert.rejects(a.submit(scope,{action:"Claim",args:[]}),/Resolve/);a.acknowledgeUnknown(scope);assert.equal(a.recovery(scope),null);assert.equal(f.writes(),1);
+});
+test("World validates scope and rejects unsupported calls before signing",async()=>{
+ const f=setup(),a=f.create(),s=await a.connect();
+ await assert.rejects(a.submit({...s,realm:s.realm.replace("/world","/valley")},{action:"Claim",args:[]}),/session changed/);
+ await assert.rejects(a.submit(s,{action:"Mint",args:[]}));
+ assert.equal(f.writes(),0);assert.equal(a.recovery(s),null);
+});

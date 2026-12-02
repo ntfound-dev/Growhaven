@@ -88,3 +88,7 @@ jobs:
       - name: Signed local World economy, needs and asset test
         timeout-minutes: 8
         run: bash script/gno-economy-local-smoke.sh world
+
+      - name: Signed local World continuation economy and GRC721 test
+        timeout-minutes: 12
+        run: bash script/gno-continuation-local-smoke.sh

@@ -60,6 +60,29 @@ call(){
  local key="$1" target="$2" fn="$3"; shift 3
  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 20000000 -pkgpath "$target" -func "$fn" "$@" "$key"
 }
+# Exercise the exported production authorization guards with actual signed
+# transactions, before any synthetic initialization. Check the rejection
+# reason, not just a nonzero exit (which could be an RPC or gas failure).
+expect_controller_denied(){
+ local output
+ if output="$(call "$@" 2>&1)"; then
+  echo "Unexpected controller access: $3" >&2; exit 1
+ fi
+ if ! grep -Fq 'unauthorized controller' <<<"$output"; then
+  printf 'Unexpected rejection for %s: %s\n' "$3" "$output" >&2; exit 1
+ fi
+}
+expect_controller_denied a "$grow" Initialize
+expect_controller_denied b "$grow" ConfigureAllocation -args developer -args "$b"
+expect_controller_denied a "$grow" SetLaunch -args 2000000000
+expect_controller_denied b "$grow" RegisterSaleGrant -args public_presale -args "$b" -args 1000000
+expect_controller_denied a "$grow" RegisterReward -args 1 -args "$a" -args 1000000
+expect_controller_denied b "$grow" CommitRewardRoot -args 1 -args "$(printf '%064d' 0)" -args 1000000
+expect_controller_denied a "$grow" OpenConversion -args 1 -args 1000000 -args 1000
+expect_controller_denied b "$grow" RegisterConversion -args 1 -args "$b" -args 1000
+query "$grow.TotalSupply()" | grep -F '(0 int64)'
+query "$grow.LaunchAt()" | grep -F '(0 int64)'
+echo "PASS: signed non-controller rejection for all eight privileged GROW entrypoints"
 call a "$realm" Claim
 call b "$realm" Claim
 call a "$realm" LocalCISetup -args 1980

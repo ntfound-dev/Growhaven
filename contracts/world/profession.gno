@@ -127,6 +127,7 @@ func buySupply(f *farm,item string,n int,now int64) string {
  if n<=0||n>npcBuyLimit-bought||price==0||count==nil { return "NPC supply limit or invalid item" }
  if !canStore(f,n)||f.coins<n*price||*count>maxBalance-n { return "insufficient coin or inventory limit" }
  f.coins-=n*price;spendCoin(n*price); *count+=n
+ f.cashFlows[commodityRole(item)].npcPurchases+=int64(n*price)
  f.npcDay=now/86400; f.npcBought=bought+n; f.npcSold=sold
  return ""
 }
@@ -137,6 +138,7 @@ func sellProduce(f *farm,item string,n int,now int64) string {
  if n<=0||n>npcSellLimit-sold||price==0||count==nil { return "NPC purchase limit or invalid item" }
  if *count<n||f.coins+f.locked>maxBalance-n*price { return "insufficient stock or coin limit" }
  *count-=n; f.coins+=n*price;issueCoin(n*price)
+ f.cashFlows[commodityRole(item)].npcSales+=int64(n*price)
  if item=="wheat"&&f.tutorialHarvested { f.tutorialSold=true }
  f.npcDay=now/86400; f.npcBought=bought; f.npcSold=sold+n
  return ""

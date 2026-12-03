@@ -39,7 +39,7 @@ func completeSeason(f *farm,now int64)string{
  paid:=seasonPaid;if currentSeason!=period{paid=0}
  count:=stock(f,item)
  if count==nil||*count<qty||paid+reward>seasonBudget||f.coins+f.locked>maxBalance-reward{return "season contribution unavailable"}
- *count-=qty;f.coins+=reward;issueCoin(reward);f.seasonClaim=period+1;currentSeason=period;seasonPaid=paid+reward;return ""
+ *count-=qty;f.coins+=reward;issueCoin(reward);f.cashFlows[0].grants+=int64(reward);f.seasonClaim=period+1;currentSeason=period;seasonPaid=paid+reward;return ""
 }
 func CompleteSeasonalQuest(cur realm){owner:=caller(cur);now:=time.Now().Unix();must(completeSeason(requireFarm(owner),now));award(owner,2,1,now)}
 func SeasonalQuest()string{
@@ -57,7 +57,7 @@ func buyCow(owner address)(int,string){
  if f==nil||f.ownedCows>=maxCows||henCount>=maxBalance||f.coins<cowCost{return 0,"cow purchase unavailable"}
  slot:=freeAnimalSlot(f);if slot<0{return 0,"asset capacity"}
  if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
- f.coins-=cowCost;spendCoin(cowCost)
+ f.coins-=cowCost;spendCoin(cowCost);f.cashFlows[2].investment+=int64(cowCost)
  f.ownedCows++;henCount++;f.animalIDs[slot]=henCount;f.achievements|=16
  hens[henCount]=&hen{kind:"cow"};return henCount,""
 }

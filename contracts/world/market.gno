@@ -66,6 +66,8 @@ func deliverOrder(seller address,id int,now int64) string {
  // All validation precedes any mutation. Settlement changes neither total Coin nor item supply.
  *from-=o.quantity;*to+=o.quantity
  b.locked-=o.reward;b.orderReserved-=o.quantity;s.coins+=o.reward;s.acceptedOrders--
+ category:=commodityRole(o.item)
+ b.cashFlows[category].playerPurchases+=int64(o.reward);s.cashFlows[category].playerSales+=int64(o.reward)
  o.status=completedOrder;activeOrders[o.buyer]--
  recordMarketSale(o)
  scoreTrade(o.buyer,seller,now)

@@ -44,7 +44,7 @@ func TestOverviewAndCatalog(t *testing.T){
  if FarmOverview(a)!="unclaimed"{t.Fatal("unclaimed overview")}
  claimFarm(a)
  overview:=FarmOverview(a)
- if len(strings.Split(overview,";"))!=29||!strings.Contains(overview,";inventory=v2||20,0,6,0,2,0,0,0,0")||!strings.Contains(overview,";visit=false;"){t.Fatal("overview schema")}
+ if len(strings.Split(overview,";"))!=30||!strings.Contains(overview,";inventory=v2||20,0,6,0,2,0,0,0,0")||!strings.Contains(overview,";visit=false;"){t.Fatal("overview schema")}
  if len(strings.Split(ItemCatalog(),"|"))!=30||!strings.Contains(ItemCatalog(),"|seed,4,0,false")||!strings.Contains(ItemCatalog(),"|bread,0,15,true"){t.Fatal("catalog schema")}
  if WorldRules()!="v1|60,12|40,48,240|50,6|86400"{t.Fatal("world rules")}
 }
@@ -114,4 +114,31 @@ func TestIrrigationCapacity(t *testing.T){
  if f.irrigationWater!=irrigationCapacity||f.coins!=20{t.Fatal("free bounded refill")}
  waterCrop(f,0,132)
  if f.irrigationWater!=5||f.plots[0].ready!=161{t.Fatal("refilled watering")}
+}
+
+func TestBusinessCashFlowConservation(t *testing.T){
+ oldFarms,oldTotal,oldIssued,oldSpent:=farms,total,issuedCoin,spentCoin
+ oldOrders,oldCount,oldActive,oldMetrics:=orders,orderCount,activeOrders,marketMetricsByItem
+ oldBoard,oldWeek,oldDay,oldPaid,oldCommunity:=board,boardWeek,questDay,questPaid,communityPaid
+ defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;orders=oldOrders;orderCount=oldCount;activeOrders=oldActive;marketMetricsByItem=oldMetrics;board=oldBoard;boardWeek=oldWeek;questDay=oldDay;questPaid=oldPaid;communityPaid=oldCommunity}()
+ farms=make(map[address]*farm);total=0;issuedCoin=0;spentCoin=0
+ orders=make(map[int]*order);orderCount=0;activeOrders=make(map[address]int);marketMetricsByItem=make(map[string]*marketMetrics)
+ board=[3][10]rank{};boardWeek=-1;questDay=0;questPaid=0;communityPaid=0
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ claimFarm(a);claimFarm(b);fa,fb:=farms[a],farms[b]
+ if buySupply(fa,"tomatoSeed",1,100)!=""{t.Fatal("seed expense")}
+ plantCrop(fb,0,100);harvestCrop(fb,0,145)
+ if sellProduce(fb,"wheat",1,145)!=""{t.Fatal("NPC income")}
+ id,e:=createOrder(a,"wheat",1,5,60,150)
+ if e!=""||flowNet(fa.cashFlows[0])+flowNet(fa.cashFlows[1])!=int64(fa.coins+fa.locked){t.Fatal("reservation not expense")}
+ if acceptOrder(b,id,151)!=""||deliverOrder(b,id,152)!=""||deliverOrder(b,id,153)==""{t.Fatal("settlement")}
+ id,e=createOrder(a,"corn",1,1,60,160)
+ if e!=""||cancelOrder(a,id,161)!=""{t.Fatal("refund")}
+ recordDailyWork(fb,170)
+ if completeQuest(fb,"daily",170)!=""{t.Fatal("grant")}
+ if fa.cashFlows[1].npcPurchases!=6||fa.cashFlows[1].playerPurchases!=5||fb.cashFlows[1].npcSales!=6||fb.cashFlows[1].playerSales!=5||fb.cashFlows[0].grants!=23{t.Fatal("classified flow")}
+ if !strings.Contains(BusinessCashFlow(a),"|9,9,0")||!strings.Contains(BusinessCashFlow(b),"|34,34,0"){t.Fatal("cash flow reconciles")}
+ if int64(fa.coins+fb.coins)!=issuedCoin-spentCoin{t.Fatal("system supply")}
+ f:=&farm{profession:"Farmer",coins:200}
+ if secondBusiness(f,"Chef",100)!=""||secondaryFee(f,"Chef",1)!=""||expandLand(f)!=""||f.cashFlows[3].investment!=80||f.cashFlows[3].maintenance!=2||f.cashFlows[1].investment!=60{t.Fatal("investment and maintenance")}
 }

@@ -16,6 +16,7 @@ type plot struct {
 }
 
 type farm struct {
+    cashFlows [5]cashFlow
     irrigationWater int
     tutorialHarvested bool
     tutorialSold bool

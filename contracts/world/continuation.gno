@@ -36,11 +36,13 @@ func pay(f *farm,n int)bool{if n<=0||f.coins<n{return false};f.coins-=n;spendCoi
 func expandLand(f *farm)string{
  if landSize(f)>=maxLand{return "land limit"}
  if !pay(f,landCost){return "insufficient coin"}
+ f.cashFlows[1].investment+=int64(landCost)
  f.land=landSize(f)+1;f.achievements|=32;return ""
 }
 func upgradeWarehouse(f *farm)string{
  if capacity(f)>=maxWarehouse{return "warehouse limit"}
  if !pay(f,warehouseCost){return "insufficient coin"}
+ f.cashFlows[0].investment+=int64(warehouseCost)
  f.warehouse=capacity(f)+24;return ""
 }
 func validRole(s string)bool{return s=="Farmer"||s=="Rancher"||s=="Chef"||s=="Craftsman"}
@@ -60,6 +62,7 @@ func upgradeFacility(f *farm,role string)string{
  n:=facility(f,role)
  if f.profession!=role||n>=maxFacility{return "facility unavailable"}
  if !pay(f,facilityCost){return "insufficient coin"}
+ f.cashFlows[roleIndex(role)].investment+=int64(facilityCost)
  switch role{
  case "Farmer":f.farmerSlots=n+1
  case "Rancher":f.rancherSlots=n+1
@@ -71,7 +74,10 @@ func upgradeFacility(f *farm,role string)string{
 // Secondary business pays once per successful commercial batch. Basic slot remains free.
 // No time-based debt, offline charge, or fee on collection.
 func secondaryFee(f *farm,role string,slot int)string{
- if slot>0&&f.secondary==role&&!pay(f,secondaryBatchFee){return "secondary business maintenance requires Coin"}
+ if slot>0&&f.secondary==role{
+  if !pay(f,secondaryBatchFee){return "secondary business maintenance requires Coin"}
+  f.cashFlows[roleIndex(role)].maintenance+=int64(secondaryBatchFee)
+ }
  return ""
 }
 func SecondaryTerms(owner address)string{
@@ -95,6 +101,7 @@ func secondaryReady(f *farm,now int64)bool{return f.secondaryChanged==0||now>=f.
 func secondBusiness(f *farm,role string,now int64)string{
  if f.profession==""||f.secondary!=""||!validRole(role)||role==f.profession||!secondaryReady(f,now){return "second business unavailable"}
  if !pay(f,secondaryCost){return "insufficient coin"}
+ f.cashFlows[roleIndex(role)].investment+=int64(secondaryCost)
  f.secondary=role;f.secondaryChanged=now;return ""
 }
 func closeSecondBusiness(f *farm,now int64)string{
@@ -104,6 +111,7 @@ func closeSecondBusiness(f *farm,now int64)string{
 func replaceSecondBusiness(f *farm,role string,now int64)string{
  if f.secondary==""||!validRole(role)||role==f.profession||role==f.secondary||!secondaryReady(f,now)||!idleRole(f,f.secondary){return "second business change unavailable"}
  if !pay(f,secondaryCost){return "insufficient coin"}
+ f.cashFlows[roleIndex(role)].investment+=int64(secondaryCost)
  f.secondary=role;f.secondaryChanged=now;return ""
 }
 func recoverSeed(f *farm,now int64)string{
@@ -242,7 +250,7 @@ func completeQuest(f *farm,kind string,now int64)string{
  if paid+reward>limit||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
  if questDay!=day{questPaid=0;communityPaid=0;questDay=day}
  if kind=="community"{f.wood-=3}
- f.coins+=reward;issueCoin(reward)
+ f.coins+=reward;issueCoin(reward);f.cashFlows[0].grants+=int64(reward)
  if kind=="daily"{f.dailyQuestDay=day;questPaid+=reward}else{f.communityQuestDay=day;communityPaid+=reward};return ""
 }
 func CompleteQuest(cur realm,kind string){owner:=caller(cur);now:=time.Now().Unix();must(completeQuest(requireFarm(owner),kind,now));if kind=="community"{award(owner,2,1,now)}}
@@ -284,4 +292,41 @@ func BusinessTerms(owner address)string{
 }
 func WorldRules()string{
  return "v1|"+strconv.Itoa(landCost)+","+strconv.Itoa(maxLand)+"|"+strconv.Itoa(warehouseCost)+","+strconv.Itoa(baseWarehouse)+","+strconv.Itoa(maxWarehouse)+"|"+strconv.Itoa(facilityCost)+","+strconv.Itoa(maxFacility)+"|"+strconv.FormatInt(roleCooldown,10)
+}
+
+// Actual Coin receipts/payments, not accrued accounting profit. Product sales
+// and purchases follow commodity categories regardless of the player's license.
+// General includes initial grants, quests and shared warehouse investment.
+type cashFlow struct{
+ grants int64
+ npcSales int64
+ playerSales int64
+ npcPurchases int64
+ playerPurchases int64
+ investment int64
+ maintenance int64
+}
+func roleIndex(role string)int{
+ switch role{case "Farmer":return 1;case "Rancher":return 2;case "Chef":return 3;case "Craftsman":return 4};return 0
+}
+func commodityRole(item string)int{
+ i,_:=namedStockIndex(item);if i>=0{return 1}
+ switch item{
+ case "seed","wheat","cornSeed","corn","vegetableSeed","vegetables":return 1
+ case "eggs","milk","fertilizer":return 2
+ case "breakfast","bread","soup":return 3
+ case "wood","tool","parts","fence","furniture":return 4
+ };return 0
+}
+func flowNet(c cashFlow)int64{return c.grants+c.npcSales+c.playerSales-c.npcPurchases-c.playerPurchases-c.investment-c.maintenance}
+func flowRow(c cashFlow)string{
+ return strconv.FormatInt(c.grants,10)+","+strconv.FormatInt(c.npcSales,10)+","+strconv.FormatInt(c.playerSales,10)+","+strconv.FormatInt(c.npcPurchases,10)+","+strconv.FormatInt(c.playerPurchases,10)+","+strconv.FormatInt(c.investment,10)+","+strconv.FormatInt(c.maintenance,10)+","+strconv.FormatInt(flowNet(c),10)
+}
+// v1|role,grants,npcSales,playerSales,npcPurchases,playerPurchases,investment,maintenance,net|...
+// Final row: net,spendable,locked. Escrow creation/refund is not revenue/expense.
+func BusinessCashFlow(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ labels:=[5]string{"General","Farmer","Rancher","Chef","Craftsman"};out:="v1";net:=int64(0)
+ for i:=0;i<5;i++{c:=f.cashFlows[i];out+="|"+labels[i]+","+flowRow(c);net+=flowNet(c)}
+ return out+"|"+strconv.FormatInt(net,10)+","+strconv.Itoa(f.coins)+","+strconv.Itoa(f.locked)
 }

@@ -200,6 +200,8 @@ if [[ "$mode" == full ]]; then
   if call farmer-a CompleteQuest -args daily; then echo "Daily quest replay succeeded"; exit 1; fi
   call farmer-b CompleteQuest -args daily
   query 'CoinSupply()' | grep -F 'v1|77|41|36'
+  query "BusinessCashFlow(\"$a\")" | grep -F '|18,18,0'
+  query "BusinessCashFlow(\"$b\")" | grep -F '|18,18,0'
   query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
   echo "PASS: canonical World signed production, ownership, commerce, daily task, replay guards and overview."
 fi

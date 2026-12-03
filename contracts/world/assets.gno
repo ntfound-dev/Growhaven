@@ -13,7 +13,7 @@ func buyHen(owner address)(int,string){
  if f==nil||f.coins<henCost||f.ownedHens>=maxHens||henCount>=maxBalance{return 0,"hen purchase unavailable"}
  slot:=freeAnimalSlot(f);if slot<0{return 0,"asset capacity"}
  if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
- f.coins-=henCost;spendCoin(henCost);f.ownedHens++;henCount++
+ f.coins-=henCost;spendCoin(henCost);f.cashFlows[2].investment+=int64(henCost);f.ownedHens++;henCount++
  f.animalIDs[slot]=henCount;f.achievements|=16
  hens[henCount]=&hen{}
  return henCount,""

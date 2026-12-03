@@ -4,6 +4,7 @@ import (
  "time"
  "strconv"
  "gno.land/p/nt/grc20/v0"
+ "gno.land/p/nt/avl/v0"
 )
 
 // Separate token realm. Game Coin is never a minting authority.
@@ -43,7 +44,14 @@ var launchAt int64
 // Sale rights are irrevocable per-address grants, not a transferable balance.
 // A fixed-size pool index and one lookup per claim avoid a buyer-wide scan.
 type saleGrant struct { amount int64; released int64 }
-var saleGrants = make(map[string]map[address]*saleGrant)
+var saleGrants [8]avl.Tree
+func getSaleGrant(name string,buyer address)(saleGrant,bool){
+ i:=allocationIndex(name)
+ if i<0||!isSalePool(name){return saleGrant{},false}
+ v:=saleGrants[i].Get(string(buyer))
+ if v==nil{return saleGrant{},false}
+ return v.(saleGrant),true
+}
 var saleAssigned [8]int64
 
 func caller(cur realm)address{
@@ -153,10 +161,8 @@ func registerSale(name string,buyer address,amount,now int64)string{
  if i<0||!isSalePool(name)||!buyer.IsValid()||buyer==vault||amount<=0{return "invalid sale grant"}
  if launchAt!=0&&now>=launchAt{return "sale grants frozen at launch"}
  if amount>allocations[i].amount-saleAssigned[i]{return "sale allocation exhausted"}
- grants:=saleGrants[name]
- if grants!=nil&&grants[buyer]!=nil{return "sale grant already registered"}
- if grants==nil{grants=make(map[address]*saleGrant);saleGrants[name]=grants}
- grants[buyer]=&saleGrant{amount:amount}
+ if _,exists:=getSaleGrant(name,buyer);exists{return "sale grant already registered"}
+ saleGrants[i].Set(string(buyer),saleGrant{amount:amount})
  saleAssigned[i]+=amount
  return ""
 }
@@ -166,8 +172,8 @@ func RegisterSaleGrant(cur realm,name string,buyer address,amount int64){
 }
 func saleAvailable(name string,buyer address,now int64)int64{
  if !isSalePool(name){return 0}
- grant:=saleGrants[name][buyer]
- if grant==nil{return 0}
+ grant,exists:=getSaleGrant(name,buyer)
+ if !exists{return 0}
  a:=allocations[allocationIndex(name)]
  a.amount=grant.amount
  return vested(a,launchAt,now)-grant.released
@@ -180,7 +186,9 @@ func claimSale(name string,buyer address,now int64)(int64,string){
  if n<=0{return 0,"nothing releasable"}
  if n>saleAssigned[i]-allocations[i].released{return 0,"sale accounting mismatch"}
  if err:=ledger.Transfer(vault,buyer,n);err!=nil{return 0,err.Error()}
- saleGrants[name][buyer].released+=n
+ grant,_:=getSaleGrant(name,buyer)
+ grant.released+=n
+ saleGrants[i].Set(string(buyer),grant)
  allocations[i].released+=n
  return n,""
 }
@@ -191,8 +199,8 @@ func ClaimSale(cur realm,name string)int64{
 }
 func SaleGrant(name string,buyer address)string{
  if !isSalePool(name){return "missing"}
- g:=saleGrants[name][buyer]
- if g==nil{return "missing"}
+ g,exists:=getSaleGrant(name,buyer)
+ if !exists{return "missing"}
  return "v1|"+strconv.FormatInt(g.amount,10)+"|"+strconv.FormatInt(g.released,10)+"|"+strconv.FormatInt(saleAvailable(name,buyer,time.Now().Unix()),10)
 }
 func SalePool(name string)string{

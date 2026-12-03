@@ -182,3 +182,42 @@ func TestCommodityStockAndFarmPages(t *testing.T){
  if changeDecoration(fa,"fence",true)!=""||CommodityStockPage("fence",1,25)!="v1|0|1|0|1|2"{t.Fatal("installed stock")}
  if ItemStock(a,"wrong")!="invalid"||CommodityStockPage("wrong",1,25)!="invalid"||CommodityStockPage("corn",3,25)!="v1|0|0|0|0|0"{t.Fatal("stock read bounds")}
 }
+
+func TestMaximumEconomyCapacity(t *testing.T){
+ oldFarms,oldTotal,oldIssued,oldSpent,oldIndex:=farms,total,issuedCoin,spentCoin,farmIndex
+ oldOrders,oldOrderCount,oldActiveOrders,oldMetrics:=orders,orderCount,activeOrders,marketMetricsByItem
+ oldBarters,oldBarterCount,oldActiveBarters:=barters,barterCount,activeBarters
+ defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;farmIndex=oldIndex;orders=oldOrders;orderCount=oldOrderCount;activeOrders=oldActiveOrders;marketMetricsByItem=oldMetrics;barters=oldBarters;barterCount=oldBarterCount;activeBarters=oldActiveBarters}()
+ farms=make(map[address]*farm);total=0;farmIndex=make(map[int]address);issuedCoin=0;spentCoin=0
+ orders=make(map[int]*order);orderCount=0;activeOrders=make(map[address]int);marketMetricsByItem=make(map[string]*marketMetrics)
+ barters=make(map[int]*barter);barterCount=0;activeBarters=make(map[address]int)
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ claimFarm(a);claimFarm(b)
+ fa,fb:=farms[a],farms[b];fa.coins+=2000;issueCoin(2000);fa.cashFlows[0].grants+=2000;fa.profession="Farmer"
+ for i:=6;i<maxLand;i++{if expandLand(fa)!=""{t.Fatal("land capacity")}}
+ for i:=baseWarehouse;i<maxWarehouse;i+=24{if upgradeWarehouse(fa)!=""{t.Fatal("warehouse capacity")}}
+ for i:=3;i<maxFacility;i++{if upgradeFacility(fa,"Farmer")!=""{t.Fatal("facility capacity")}}
+ before:=fa.coins
+ if expandLand(fa)==""||upgradeWarehouse(fa)==""||upgradeFacility(fa,"Farmer")==""||fa.coins!=before||landSize(fa)!=12||capacity(fa)!=240||facility(fa,"Farmer")!=6{t.Fatal("upgrade caps preserve Coin")}
+ fa.seeds=12;fa.cornSeeds=6
+ for i:=0;i<maxLand;i++{plantCrop(fa,i,100)}
+ for i:=0;i<maxFacility;i++{if plantCorn(fa,i,100)!=""{t.Fatal("max facility slots")}}
+ if plantCorn(fa,6,100)==""{t.Fatal("invalid extra slot")}
+ for i:=0;i<maxLand;i++{harvestCrop(fa,i,145)}
+ for i:=0;i<maxFacility;i++{if harvestCorn(fa,i,170)!=""{t.Fatal("harvest max slots")}}
+ if fa.wheat!=24||fa.corn!=18||inventoryUsed(fa)!=42{t.Fatal("maximum production output")}
+ for i:=1;i<=maxOpenOrders;i++{id,e:=createOrder(a,"corn",1,2,60,200);if e!=""||id!=i{t.Fatal("order capacity")}}
+ if _,e:=createOrder(a,"corn",1,2,60,200);e==""{t.Fatal("order limit")}
+ for i:=1;i<=3;i++{if acceptOrder(b,i,201)!=""{t.Fatal("accepted capacity")}}
+ if acceptOrder(b,4,201)==""||fb.acceptedOrders!=3{t.Fatal("accept cap")}
+ for i:=1;i<=maxOpenOrders;i++{if expireOrder(i,260)!=""||expireOrder(i,261)==""{t.Fatal("refund once at maximum")}}
+ if fa.coins!=before||fa.locked!=0||fa.orderReserved!=0||fb.acceptedOrders!=0||activeOrders[a]!=0{t.Fatal("full order refund")}
+ for i:=1;i<=10;i++{id,e:=createBarter(a,"wheat","corn",1,1,60,300);if e!=""||id!=i{t.Fatal("barter capacity")}}
+ if _,e:=createBarter(a,"wheat","corn",1,1,60,300);e==""||fa.barterLocked!=10||fa.barterItems["wheat"]!=10{t.Fatal("barter cap")}
+ for i:=1;i<=10;i++{if closeBarter(b,i,360,true)!=""||closeBarter(b,i,361,true)==""{t.Fatal("barter refund once")}}
+ if fa.barterLocked!=0||fa.barterItems["wheat"]!=0||fa.wheat!=24||inventoryUsed(fa)!=42||activeBarters[a]!=0{t.Fatal("full barter refund")}
+ fa.parts=maxWarehouse-inventoryUsed(fa)
+ if canStore(fa,1)||inventoryUsed(fa)!=maxWarehouse{t.Fatal("warehouse full")}
+ if _,e:=createOrder(a,"corn",1,1,60,400);e==""||fa.coins!=before{t.Fatal("full warehouse order rejected")}
+ if int64(fa.coins+fb.coins+fa.locked+fb.locked)!=issuedCoin-spentCoin{t.Fatal("maximum capacity Coin reconciliation")}
+}

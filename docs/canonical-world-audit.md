@@ -149,3 +149,8 @@ Fixed an economic bypass: NFT hens/cows previously ran independent of the generi
 ## 2026-12-03 — Commodity stock monitoring (GDD §08)
 
 Added a monotonic farm index and bounded FarmPage/CommodityStockPage queries (maximum 25 farm IDs per page), plus ItemStock(owner,item). The stock view separates available goods, actual per-item barter escrow, and installed fences/furniture; incoming order reservations do not count as goods and equipped tool charges are not unused tools. Barter creation, acceptance, cancellation and expiry update the per-item escrow bookkeeping alongside the existing capacity reservation. Aggregate pages must be queried at a consistent height by an indexer before combining; no unbounded on-chain global scan or claim of a single atomic snapshot. Tests cover pagination, escrow, settlement, refund, installation and invalid queries. Exact new CI pending; no public deployment.
+
+
+## 2026-12-03 — Maximum capacity regression tests
+
+Added deterministic boundary coverage for twelve wheat plots, six commercial crop slots, maximum 240-unit warehouse, rejected extra upgrades without spending, ten active orders, three accepted orders per seller, ten barter escrows, exact-once expiry/refunds and aggregate Coin conservation. This verifies configured limits with controlled fixtures; it is not a high-concurrency network load benchmark or public gas simulation. Exact CI pending.

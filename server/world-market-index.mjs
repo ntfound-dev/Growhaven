@@ -30,7 +30,7 @@ local function members(row)
 end
 for _,row in ipairs(rows) do
  local id=tostring(row.id)
- local suffix=":"+padded(row.id)
+ local suffix=":"..padded(row.id)
  local old=redis.call("HGET",KEYS[2],id)
  if old then
   local p,it=members(cjson.decode(old))
@@ -41,13 +41,13 @@ for _,row in ipairs(rows) do
  local p,it=members(row)
  for _,a in ipairs(p) do if a~="" then redis.call("ZADD",KEYS[5],0,a..suffix) end end
  redis.call("ZREM",KEYS[3],id)
- redis.call("ZREM",KEYS[4],id)
+ redis.call("ZREM",KEYS[4],padded(row.id))
  if row.status=="OPEN" and row.deadline>math.floor(now/1000) then
   redis.call("ZADD",KEYS[3],row.id,id)
   for _,v in ipairs(it) do redis.call("ZADD",KEYS[6],0,v..suffix) end
  end
  if row.status=="OPEN" or row.status=="ACCEPTED" then
-  redis.call("ZADD",KEYS[4],now+30000,id)
+  redis.call("ZADD",KEYS[4],now+30000,padded(row.id))
  end
 end
 redis.call("HSET",KEYS[1],"revision",revision+1,"cursor",nextCursor,"updatedAt",now)

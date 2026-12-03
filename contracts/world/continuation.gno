@@ -242,33 +242,65 @@ var questPaid int
 var communityPaid int
 const questDailyBudget = 100
 const communityDailyBudget = 100
+// Additional rewards are limited to distinct shares of actual Coin sinks.
+// Baseline budgets remain; extra claims cannot exceed the recycled allowance.
+const maxDailyRewardPaid=3000000
+const maxCommunityRewardPaid=4000000
+const maxSeasonRewardPaid=6000000
+var dailyRecycled int64
+var communityRecycled int64
+var seasonRecycled int64
+func recycleAvailable(share int64,used int64)int64{
+ allowed:=(spentCoin/100)*share+(spentCoin%100)*share/100
+ if allowed<=used{return 0};return allowed-used
+}
+func rewardRemaining(paid,base,cap int,share,used int64)int{
+ if paid>=cap{return 0}
+ baseline:=base-paid;if baseline<0{baseline=0}
+ remaining:=int64(cap-paid);extra:=recycleAvailable(share,used)
+ if int64(baseline)>=remaining{return int(remaining)}
+ if extra>remaining-int64(baseline){return int(remaining)}
+ return baseline+int(extra)
+}
+func recycledPart(paid,base,reward int)int64{
+ remaining:=base-paid;if remaining<0{remaining=0};if remaining>=reward{return 0};return int64(reward-remaining)
+}
+func RewardTreasury()string{
+ return "v1|"+strconv.FormatInt(spentCoin,10)+"|"+strconv.FormatInt(dailyRecycled,10)+","+strconv.FormatInt(communityRecycled,10)+","+strconv.FormatInt(seasonRecycled,10)+"|"+strconv.FormatInt(recycleAvailable(25,dailyRecycled),10)+","+strconv.FormatInt(recycleAvailable(15,communityRecycled),10)+","+strconv.FormatInt(recycleAvailable(10,seasonRecycled),10)
+}
 func completeQuest(f *farm,kind string,now int64)string{
  day:=now/86400+1
- reward,paid,limit:=3,questPaid,questDailyBudget
+ reward,paid,base,cap:=3,questPaid,questDailyBudget,maxDailyRewardPaid
+ share,used:=int64(25),dailyRecycled
  if kind=="daily"{
   if f.dailyQuestDay==day||dailyWorkProgress(f,now)<dailyWorkRequired{return "daily work incomplete or already claimed"}
  }else if kind=="community"{
   if f.communityQuestDay==day||f.wood<3{return "community contribution unavailable"}
-  reward,paid,limit=4,communityPaid,communityDailyBudget
+  reward,paid,base,cap=4,communityPaid,communityDailyBudget,maxCommunityRewardPaid
+  share,used=15,communityRecycled
  }else{return "invalid quest"}
  if questDay!=day{paid=0}
- if paid+reward>limit||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
+ if rewardRemaining(paid,base,cap,share,used)<reward||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
+ recycled:=recycledPart(paid,base,reward)
  if questDay!=day{questPaid=0;communityPaid=0;questDay=day}
  if kind=="community"{f.wood-=3}
  f.coins+=reward;issueCoin(reward);f.cashFlows[0].grants+=int64(reward)
- if kind=="daily"{f.dailyQuestDay=day;questPaid+=reward}else{f.communityQuestDay=day;communityPaid+=reward};return ""
+ if kind=="daily"{f.dailyQuestDay=day;questPaid+=reward;dailyRecycled+=recycled}else{f.communityQuestDay=day;communityPaid+=reward;communityRecycled+=recycled};return ""
 }
 func CompleteQuest(cur realm,kind string){owner:=caller(cur);now:=time.Now().Unix();must(completeQuest(requireFarm(owner),kind,now));if kind=="community"{award(owner,2,1,now)}}
 func QuestBudget()string{
- day:=time.Now().Unix()/86400+1;paid:=0;if questDay==day{paid=questPaid+communityPaid}
- return "v1|"+strconv.FormatInt(day,10)+"|"+strconv.Itoa(questDailyBudget+communityDailyBudget-paid)
+ day:=time.Now().Unix()/86400+1;daily,community:=questRemaining(day)
+ return "v1|"+strconv.FormatInt(day,10)+"|"+strconv.Itoa(daily+community)
 }
 
+func questRemaining(day int64)(int,int){
+ dp,cp:=0,0;if questDay==day{dp=questPaid;cp=communityPaid}
+ return rewardRemaining(dp,questDailyBudget,maxDailyRewardPaid,25,dailyRecycled),rewardRemaining(cp,communityDailyBudget,maxCommunityRewardPaid,15,communityRecycled)
+}
 func QuestState(owner address)string{
  f:=farms[owner];if f==nil{return "unclaimed"}
  now:=time.Now().Unix();day:=now/86400+1
- daily,community:=questDailyBudget,communityDailyBudget
- if questDay==day{daily-=questPaid;community-=communityPaid}
+ daily,community:=questRemaining(day)
  period,_,_,_:=seasonal(now)
  return "v1|"+strconv.FormatInt((now/86400+1)*86400,10)+"|"+strconv.Itoa(daily)+"|"+strconv.Itoa(community)+"|"+strconv.FormatBool(f.dailyQuestDay==day)+"|"+strconv.FormatBool(f.communityQuestDay==day)+"|"+strconv.FormatBool(f.seasonClaim==period+1)
 }

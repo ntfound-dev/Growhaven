@@ -38,14 +38,15 @@ func completeSeason(f *farm,now int64)string{
  if f.seasonClaim==period+1{return "season already completed"}
  paid:=seasonPaid;if currentSeason!=period{paid=0}
  count:=stock(f,item)
- if count==nil||*count<qty||paid+reward>seasonBudget||f.coins+f.locked>maxBalance-reward{return "season contribution unavailable"}
+ if count==nil||*count<qty||rewardRemaining(paid,seasonBudget,maxSeasonRewardPaid,10,seasonRecycled)<reward||f.coins+f.locked>maxBalance-reward{return "season contribution unavailable"}
+ seasonRecycled+=recycledPart(paid,seasonBudget,reward)
  *count-=qty;f.coins+=reward;issueCoin(reward);f.cashFlows[0].grants+=int64(reward);f.seasonClaim=period+1;currentSeason=period;seasonPaid=paid+reward;return ""
 }
 func CompleteSeasonalQuest(cur realm){owner:=caller(cur);now:=time.Now().Unix();must(completeSeason(requireFarm(owner),now));award(owner,2,1,now)}
 func SeasonalQuest()string{
  period,item,qty,reward:=seasonal(time.Now().Unix())
  paid:=seasonPaid;if currentSeason!=period{paid=0}
- return "v1|"+strconv.FormatInt(period,10)+"|"+item+"|"+strconv.Itoa(qty)+"|"+strconv.Itoa(reward)+"|"+strconv.Itoa(seasonBudget-paid)+"|"+strconv.FormatInt((period+1)*seasonSeconds,10)
+ return "v1|"+strconv.FormatInt(period,10)+"|"+item+"|"+strconv.Itoa(qty)+"|"+strconv.Itoa(reward)+"|"+strconv.Itoa(rewardRemaining(paid,seasonBudget,maxSeasonRewardPaid,10,seasonRecycled))+"|"+strconv.FormatInt((period+1)*seasonSeconds,10)
 }
 
 // Cows and hens share one unique ID space; ownership is held only in the GRC721 ledger.

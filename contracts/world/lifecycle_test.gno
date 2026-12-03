@@ -321,3 +321,31 @@ func TestOtherBusinessBatches(t *testing.T){
  if applyBusinessBatch(a,"Craftsman","finish","",7,500)!=""||f.parts!=3||f.achievements&64==0||spentCoin!=oldSpent+4{t.Fatal("craft finish")}
  if applyBusinessBatch(a,"Craftsman","finish","",7,501)==""{t.Fatal("craft replay")}
 }
+
+
+func TestSinkBackedRewardExpansion(t *testing.T){
+ oldIssued,oldSpent,oldDay,oldDaily,oldCommunity:=issuedCoin,spentCoin,questDay,questPaid,communityPaid
+ oldSeason,oldPaid:=currentSeason,seasonPaid
+ oldDR,oldCR,oldSR:=dailyRecycled,communityRecycled,seasonRecycled
+ defer func(){issuedCoin=oldIssued;spentCoin=oldSpent;questDay=oldDay;questPaid=oldDaily;communityPaid=oldCommunity;currentSeason=oldSeason;seasonPaid=oldPaid;dailyRecycled=oldDR;communityRecycled=oldCR;seasonRecycled=oldSR}()
+ issuedCoin=1000;spentCoin=0;questDay=1;questPaid=99;communityPaid=100;currentSeason=0;seasonPaid=300
+ dailyRecycled=0;communityRecycled=0;seasonRecycled=0
+ f:=&farm{coins:100,wood:3,corn:5}
+ recordDailyWork(f,100);recordDailyWork(f,100)
+ if completeQuest(f,"daily",100)==""||completeQuest(f,"community",100)==""||completeSeason(f,100)==""||f.coins!=100{t.Fatal("no unfunded expansion")}
+ if !pay(f,100)||spentCoin!=100{t.Fatal("actual sink")}
+ if RewardTreasury()!="v1|100|0,0,0|25,15,10"{t.Fatal("distinct reserve shares")}
+ if completeQuest(f,"daily",100)!=""||dailyRecycled!=2||questPaid!=102||completeQuest(f,"daily",101)==""{t.Fatal("baseline boundary and replay")}
+ if completeQuest(f,"community",100)!=""||communityRecycled!=4||completeSeason(f,100)!=""||seasonRecycled!=6{t.Fatal("independent expansion")}
+ if RewardTreasury()!="v1|100|2,4,6|23,11,4"||issuedCoin!=1013||spentCoin!=100||f.coins!=13{t.Fatal("gross ledger and reserve reconciliation")}
+ // Each UTC day restores only its original baseline; prior recycled Coin is not reset.
+ if d,c:=questRemaining(2);d!=123||c!=111{t.Fatal("no recycled allowance reset")}
+ if rewardRemaining(3000000,100,maxDailyRewardPaid,25,0)!=0||rewardRemaining(2999999,100,maxDailyRewardPaid,25,0)!=1{t.Fatal("absolute period cap")}
+ for i:=0;i<7;i++{
+  g:=&farm{};recordDailyWork(g,100);recordDailyWork(g,100)
+  if completeQuest(g,"daily",100)!=""{t.Fatal("funded daily reward")}
+ }
+ g:=&farm{};recordDailyWork(g,100);recordDailyWork(g,100)
+ if completeQuest(g,"daily",100)==""||dailyRecycled!=23||recycleAvailable(25,dailyRecycled)!=2{t.Fatal("finite reserve cannot double spend")}
+ if dailyRecycled+communityRecycled+seasonRecycled>spentCoin/2{t.Fatal("recycling ceiling")}
+}

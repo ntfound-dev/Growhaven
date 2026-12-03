@@ -2,7 +2,7 @@ import test from "node:test";import assert from "node:assert/strict";import {exe
 import {createMarketIndex} from "../../server/world-market-index.mjs";
 const a="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",b="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
 const ns="growhaven:ci:market-index";
-const redis=async cmd=>JSON.parse(execFileSync("redis-cli",["--json",...cmd.map(String)],{encoding:"utf8"}));
+const redis=async cmd=>{const raw=execFileSync("redis-cli",["--json",...cmd.map(String)],{encoding:"utf8"});if(raw.startsWith("error:"))throw Error(raw.trim());return JSON.parse(raw);};
 test("persistent market checkpoint, owner/item views, refresh, restart and competing workers on real Redis",async()=>{
  let now=100000,fail=false;
  const row=(id,status="OPEN",seller="")=>({id,status,buyer:a,seller,item:"corn",quantity:1,reward:2,deadline:1000});

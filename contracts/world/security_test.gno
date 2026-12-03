@@ -69,8 +69,10 @@ func TestMarketReservationsAndBarterSafety(t *testing.T){
 
 func TestRecipeCatalogAndQuestBudgets(t *testing.T){
  if RecipeTerms("soup")!="v1|soup|Chef|true|75|0,0,1,2,0,0|1"||RecipeTerms("furniture")!="v1|furniture|Craftsman|true|60|0,0,0,0,3,1|1"||RecipeTerms("wrong")!="invalid"{t.Fatal("recipe catalog")}
- oldDay,oldDaily,oldCommunity,oldIssued:=questDay,questPaid,communityPaid,issuedCoin
- defer func(){questDay=oldDay;questPaid=oldDaily;communityPaid=oldCommunity;issuedCoin=oldIssued}()
+ oldDay,oldDaily,oldCommunity,oldIssued,oldSpent:=questDay,questPaid,communityPaid,issuedCoin,spentCoin
+ oldDR,oldCR:=dailyRecycled,communityRecycled
+ defer func(){questDay=oldDay;questPaid=oldDaily;communityPaid=oldCommunity;issuedCoin=oldIssued;spentCoin=oldSpent;dailyRecycled=oldDR;communityRecycled=oldCR}()
+ spentCoin=0;dailyRecycled=0;communityRecycled=0
  questDay=1;questPaid=questDailyBudget;communityPaid=0
  f:=&farm{wheat:2,wood:3}
  if completeQuest(f,"daily",100)==""||completeQuest(f,"community",100)!=""||f.wheat!=2||f.wood!=0||communityPaid!=4{t.Fatal("independent budgets")}

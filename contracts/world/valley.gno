@@ -16,6 +16,8 @@ type plot struct {
 }
 
 type farm struct {
+    tutorialHarvested bool
+    tutorialSold bool
     happiness int
     moodDay int64
     moodRestored int

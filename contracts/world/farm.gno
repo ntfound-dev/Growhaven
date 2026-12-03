@@ -38,6 +38,7 @@ func harvestCrop(f *farm, i int, now int64) {
 	if !canStore(f,2)||f.wheat>maxBalance-2 { panic("inventory limit exceeded") }
 	f.plots[i]=plot{}
 	f.wheat+=2
+	f.tutorialHarvested=true
 	recordDailyWork(f,now)
 }
 

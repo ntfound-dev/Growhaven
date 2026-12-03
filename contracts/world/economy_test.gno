@@ -3,8 +3,8 @@ package world_full
 import "testing"
 
 func TestSpecialization(t *testing.T) {
- a:=&farm{energy:100,satiety:100,hydration:100,coins:20,cornSeeds:3}
- b:=&farm{energy:100,satiety:100,hydration:100,coins:20,corn:3}
+ a:=&farm{tutorialHarvested:true,tutorialSold:true,energy:100,satiety:100,hydration:100,coins:20,cornSeeds:3}
+ b:=&farm{tutorialHarvested:true,tutorialSold:true,energy:100,satiety:100,hydration:100,coins:20,corn:3}
  if selectProfession(a,"Farmer",100)!=""||selectProfession(b,"Rancher",100)!="" { t.Fatal("select role") }
  if selectProfession(a,"Rancher",100)=="" { t.Fatal("role changed") }
  if plantCorn(a,2,100)!=""||plantCorn(b,2,100)=="" { t.Fatal("commercial corn slots") }

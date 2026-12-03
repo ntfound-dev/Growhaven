@@ -22,7 +22,7 @@ func TestRecoveryAndEfficiency(t *testing.T){
 }
 
 func TestInitialProfessionCooldownAndJobs(t *testing.T){
- f:=&farm{energy:100,satiety:100,hydration:100,cornSeeds:1,coins:200}
+ f:=&farm{tutorialHarvested:true,tutorialSold:true,energy:100,satiety:100,hydration:100,cornSeeds:1,coins:200}
  if selectProfession(f,"Farmer",100)!=""||changeRole(f,"Chef",101)==""{t.Fatal("initial cooldown")}
  if plantCorn(f,2,100)!=""||changeRole(f,"Chef",100+roleCooldown)==""{t.Fatal("active slot blocks change")}
  if harvestCorn(f,2,170)!=""||upgradeFacility(f,"Farmer")!=""||changeRole(f,"Chef",100+roleCooldown)!=""||f.farmerSlots!=4{t.Fatal("preserved upgrade")}

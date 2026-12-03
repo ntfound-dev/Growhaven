@@ -44,7 +44,20 @@ func TestOverviewAndCatalog(t *testing.T){
  if FarmOverview(a)!="unclaimed"{t.Fatal("unclaimed overview")}
  claimFarm(a)
  overview:=FarmOverview(a)
- if len(strings.Split(overview,";"))!=25||!strings.Contains(overview,";inventory=v2||20,0,6,0,2,0,0,0,0")||!strings.Contains(overview,";visit=false;"){t.Fatal("overview schema")}
+ if len(strings.Split(overview,";"))!=26||!strings.Contains(overview,";inventory=v2||20,0,6,0,2,0,0,0,0")||!strings.Contains(overview,";visit=false;"){t.Fatal("overview schema")}
  if len(strings.Split(ItemCatalog(),"|"))!=18||!strings.Contains(ItemCatalog(),"|seed,4,0,false")||!strings.Contains(ItemCatalog(),"|bread,0,15,true"){t.Fatal("catalog schema")}
  if WorldRules()!="v1|60,12|40,48,240|50,6|86400"{t.Fatal("world rules")}
+}
+
+func TestTutorialUnlock(t *testing.T){
+ oldIssued,oldSpent:=issuedCoin,spentCoin
+ defer func(){issuedCoin=oldIssued;spentCoin=oldSpent}()
+ f:=&farm{coins:20,seeds:1,energy:100,satiety:100,hydration:100}
+ if selectProfession(f,"Chef",100)==""||f.profession!=""{t.Fatal("profession before tutorial")}
+ if buySupply(f,"wheat",1,100)!=""||sellProduce(f,"wheat",1,101)!=""||f.tutorialSold||selectProfession(f,"Chef",101)==""{t.Fatal("purchased wheat cannot unlock")}
+ plantCrop(f,0,110);harvestCrop(f,0,155)
+ if !f.tutorialHarvested||f.tutorialSold||selectProfession(f,"Chef",155)==""{t.Fatal("harvest alone insufficient")}
+ if sellProduce(f,"wheat",3,156)==""||f.tutorialSold{t.Fatal("failed sale unlock")}
+ if sellProduce(f,"wheat",1,157)!=""||!f.tutorialSold||selectProfession(f,"Chef",158)!=""||f.roleChanged!=158{t.Fatal("valid tutorial unlock")}
+ if selectProfession(f,"Farmer",159)==""{t.Fatal("cannot select again")}
 }

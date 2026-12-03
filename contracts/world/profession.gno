@@ -29,6 +29,7 @@ func must(err string) { if err!="" { panic(err) } }
 func selectProfession(f *farm, role string, now int64) string {
  if !validRole(role) { return "invalid profession" }
  if f.profession!="" { return "profession already selected" }
+ if !f.tutorialHarvested||!f.tutorialSold { return "complete first wheat harvest and sale" }
  f.profession=role;f.roleChanged=now
  return ""
 }
@@ -132,6 +133,7 @@ func sellProduce(f *farm,item string,n int,now int64) string {
  if n<=0||n>npcSellLimit-sold||price==0||count==nil { return "NPC purchase limit or invalid item" }
  if *count<n||f.coins+f.locked>maxBalance-n*price { return "insufficient stock or coin limit" }
  *count-=n; f.coins+=n*price;issueCoin(n*price)
+ if item=="wheat"&&f.tutorialHarvested { f.tutorialSold=true }
  f.npcDay=now/86400; f.npcBought=bought; f.npcSold=sold+n
  return ""
 }
@@ -148,4 +150,11 @@ func Production(owner address) string {
  result:="v1"
  for i:=0;i<commercialSlots;i++ { p:=f.cornSlots[i];result+="|"+strconv.FormatInt(p.ready,10)+","+strconv.FormatBool(p.fertilized)+","+strconv.FormatInt(f.animalSlots[i],10) }
  return result
+}
+
+// TutorialState reports persistent milestones. A sale must follow an actual own
+// wheat harvest; buying or trading wheat alone cannot unlock specialization.
+func TutorialState(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ return "v1|"+strconv.FormatBool(f.tutorialHarvested)+"|"+strconv.FormatBool(f.tutorialSold)+"|"+strconv.FormatBool(f.tutorialHarvested&&f.tutorialSold)
 }

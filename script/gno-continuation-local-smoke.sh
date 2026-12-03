@@ -59,6 +59,24 @@ expect_balance "$a" unclaimed
 expect_balance "$b" unclaimed
 call farmer-a Claim
 call farmer-b Claim
+if [[ "$mode" == full ]]; then
+  if call farmer-a SelectProfession -args Chef; then echo "Tutorial bypass succeeded"; exit 1; fi
+  query "TutorialState(\"$a\")" | grep -F 'v1|false|false|false'
+  call farmer-a Plant -args 0
+  call farmer-b Plant -args 0
+  sleep 46
+  call farmer-a Harvest -args 0
+  call farmer-b Harvest -args 0
+  if call farmer-a SelectProfession -args Chef; then echo "First sale bypass succeeded"; exit 1; fi
+  call farmer-a SellWheat
+  call farmer-b SellWheat
+  query "TutorialState(\"$a\")" | grep -F 'v1|true|true|true'
+  for key in farmer-a farmer-b; do
+    call "$key" Recover -args sleep
+    call "$key" Recover -args water
+    call "$key" Recover -args basicMeal
+  done
+fi
 call farmer-a SelectProfession -args Chef
 call farmer-b SelectProfession -args Craftsman
 call farmer-a Plant -args 0
@@ -102,12 +120,21 @@ query "BalanceOf(\"$b\")" | grep -F '(2 int64)'
 if call farmer-a TransferAsset -args 1 -args "$a"; then echo "Old owner transfer succeeded"; exit 1; fi
 sleep 61
 call farmer-a FinishMeal -args 0
-query "BusinessState(\"$a\")" | grep -F 'v1|Chef||48,10,0,1,0,0'
-call farmer-a EatMeal
-query "BusinessState(\"$b\")" | grep -F 'v1|Craftsman||48,12,1,0,1,0'
-query 'CoinSupply()' | grep -F 'v1|47|36|11'
-expect_balance "$a" "v2|Chef|8,0,5,1,1,2,0,0,0"
-expect_balance "$b" "v2|Craftsman|3,0,6,0,1,0,1,1,1"
+if [[ "$mode" == full ]]; then
+  query "BusinessState(\"$a\")" | grep -F 'v1|Chef||48,9,0,1,0,0'
+  call farmer-a EatMeal
+  query "BusinessState(\"$b\")" | grep -F 'v1|Craftsman||48,11,1,0,1,0'
+  query 'CoinSupply()' | grep -F 'v1|71|36|35'
+  expect_balance "$a" "v2|Chef|20,0,4,1,1,2,0,0,0"
+  expect_balance "$b" "v2|Craftsman|15,0,5,0,1,0,1,1,1"
+else
+  query "BusinessState(\"$a\")" | grep -F 'v1|Chef||48,10,0,1,0,0'
+  call farmer-a EatMeal
+  query "BusinessState(\"$b\")" | grep -F 'v1|Craftsman||48,12,1,0,1,0'
+  query 'CoinSupply()' | grep -F 'v1|47|36|11'
+  expect_balance "$a" "v2|Chef|8,0,5,1,1,2,0,0,0"
+  expect_balance "$b" "v2|Craftsman|3,0,6,0,1,0,1,1,1"
+fi
 echo "PASS: local signed continuation, productive GRC721 ownership, barter, meals, crafting and Coin conservation."
 
 if [[ "$mode" == full ]]; then
@@ -152,7 +179,7 @@ if [[ "$mode" == full ]]; then
   query "ExtendedInventory(\"$b\")" | grep -F 'v1|0,0,0,0,0,0,0,0,1'
   call farmer-b RemoveDecoration -args furniture
   query "ExtendedInventory(\"$b\")" | grep -F 'v1|0,0,0,0,0,1,0,0,0'
-  query 'CoinSupply()' | grep -F 'v1|47|41|6'
+  query 'CoinSupply()' | grep -F 'v1|71|41|30'
   if call farmer-a ChangeProfession -args Farmer; then echo "Initial profession cooldown bypassed"; exit 1; fi
   call farmer-a SetVisitPermission -args true
   query "CanVisit(\"$a\")" | grep -F "(true bool)"
@@ -165,7 +192,7 @@ if [[ "$mode" == full ]]; then
   call farmer-a CompleteQuest -args daily
   if call farmer-a CompleteQuest -args daily; then echo "Daily quest replay succeeded"; exit 1; fi
   call farmer-b CompleteQuest -args daily
-  query 'CoinSupply()' | grep -F 'v1|53|41|12'
+  query 'CoinSupply()' | grep -F 'v1|77|41|36'
   query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
   echo "PASS: canonical World signed production, ownership, commerce, daily task, replay guards and overview."
 fi

@@ -157,5 +157,14 @@ func TestFixedSupplyVaultAndRelease(cur realm,t *testing.T){
  if g,ok:=getConversionGrant(3,b);!ok||g.settled{t.Fatal("conversion wallet isolation")}
  if _,ok:=getConversionGrant(60,a);ok{t.Fatal("conversion season isolation")}
  if premiumMask(a)!=3||premiumMask(b)!=0{t.Fatal("premium index isolation")}
+
+ // Model an unsolicited incoming GRC20 transfer; it is not premium
+ // revenue, issuance or a new distribution budget.
+ if VaultSurplus()!=0{t.Fatal("unexpected initial vault surplus")}
+ revenueBefore:=PremiumRevenue()
+ rewardBefore:=RewardSeasonBudget(1)
+ if err:=ledger.Transfer(a,vault,1);err!=nil{t.Fatal(err)}
+ if VaultSurplus()!=1||PremiumRevenue()!=revenueBefore||RewardSeasonBudget(1)!=rewardBefore{t.Fatal("unsolicited vault accounting")}
+ if reserveAvailable("liquidity",launchAt+101*month)!=0||reserveAvailable("treasury",launchAt+101*month)!=0{t.Fatal("surplus expanded reserve budget")}
  if BalanceOf(a)+BalanceOf(b)+BalanceOf(c)+BalanceOf(vault)!=maximumSupply||TotalSupply()!=maximumSupply{t.Fatal("conservation")}
 }

@@ -13,6 +13,7 @@ func epoch(now int64) int64 { return now/weekSeconds }
 func award(owner address,kind,points int,now int64) {
  f:=farms[owner]
  if f==nil||kind<0||kind>2||points<1{return}
+ f.achievements|=1<<kind
  week:=epoch(now)
  if boardWeek!=week { board=[3][10]rank{};boardWeek=week }
  if f.scoreWeek!=week { f.scoreWeek=week;f.scores=[3]int{} }

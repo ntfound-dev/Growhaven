@@ -30,7 +30,7 @@ func pay(f *farm,n int)bool{if n<=0||f.coins<n{return false};f.coins-=n;spendCoi
 func expandLand(f *farm)string{
  if landSize(f)>=maxLand{return "land limit"}
  if !pay(f,60){return "insufficient coin"}
- f.land=landSize(f)+1;return ""
+ f.land=landSize(f)+1;f.achievements|=32;return ""
 }
 func upgradeWarehouse(f *farm)string{
  if capacity(f)>=maxWarehouse{return "warehouse limit"}
@@ -106,27 +106,24 @@ func finishMeal(f *farm,slot int,now int64)string{
  if slot<0||slot>=facility(f,"Chef")||f.chefJobs[slot]==0||f.chefJobs[slot]>now||!canStore(f,1){return "meal not ready or warehouse full"}
  item:=f.chefRecipes[slot];if item==""{return "invalid meal job"}
  out:=stock(f,item);if out==nil{return "invalid meal output"}
- *out++;f.chefJobs[slot]=0;f.chefRecipes[slot]="";work(f);return ""
+ *out++;f.achievements|=8;f.chefJobs[slot]=0;f.chefRecipes[slot]="";work(f);return ""
 }
 type craftJob struct{ready int64;item string}
 func startCraft(f *farm,slot int,item string,now int64)string{
- cost,parts:=0,0
- switch item {
- case "tool": cost=3
- case "fence","parts": cost=2
- case "furniture": cost=3;parts=1;if !licensed(f,"Craftsman"){return "commercial recipe requires Craftsman"}
- default:return "invalid recipe"
- }
+ r:=recipeFor(item)
+ if r.role!="Craftsman"{return "invalid recipe"}
+ if r.commercial&&!licensed(f,"Craftsman"){return "commercial recipe requires Craftsman"}
+ cost,parts:=r.wood,r.parts
  if slot<0||slot>=facility(f,"Craftsman")||f.craftJobs[slot].ready!=0||f.wood<cost||f.parts<parts{return "craft unavailable"}
  if err:=secondaryFee(f,"Craftsman",slot);err!=""{return err}
- f.wood-=cost;f.parts-=parts;f.craftJobs[slot]=craftJob{ready:now+workDuration(f,60),item:item};work(f);return ""
+ f.wood-=cost;f.parts-=parts;f.craftJobs[slot]=craftJob{ready:now+workDuration(f,r.duration),item:item};work(f);return ""
 }
 func finishCraft(f *farm,slot int,now int64)string{
  if slot<0||slot>=facility(f,"Craftsman"){return "invalid slot"}
  j:=f.craftJobs[slot]
  if j.ready==0||j.ready>now||!canStore(f,1){return "craft not ready or warehouse full"}
  out:=stock(f,j.item);if out==nil{return "invalid craft output"};*out++
- f.craftJobs[slot]=craftJob{};work(f);return ""
+ f.craftJobs[slot]=craftJob{};f.achievements|=64;work(f);return ""
 }
 func consumeMeal(f *farm)string{
  if f.breakfast<1||(f.satiety==100&&f.hydration==100){return "meal unavailable"}
@@ -208,21 +205,35 @@ func Barter(id int)string{
  return "v1|"+strconv.Itoa(id)+"|"+b.status+"|"+string(b.maker)+"|"+b.give+"|"+strconv.Itoa(b.giveQty)+"|"+b.want+"|"+strconv.Itoa(b.wantQty)+"|"+strconv.FormatInt(b.deadline,10)
 }
 
-// Daily and village task share a bounded NPC budget; no player trade mints Coin.
+// Daily and community quests have distinct bounded budgets; no player trade mints Coin.
 var questDay int64
 var questPaid int
-const questDailyBudget = 200
+var communityPaid int
+const questDailyBudget = 100
+const communityDailyBudget = 100
 func completeQuest(f *farm,kind string,now int64)string{
  day:=now/86400+1
  item,qty,reward:="wheat",2,3
  if kind=="daily"{if f.dailyQuestDay==day{return "already completed"}}else if kind=="community"{item,qty,reward="wood",3,4;if f.communityQuestDay==day{return "already completed"}}else{return "invalid quest"}
- count:=stock(f,item);paid:=questPaid;if questDay!=day{paid=0}
- if count==nil||*count<qty||paid+reward>questDailyBudget||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
- *count-=qty;f.coins+=reward;issueCoin(reward);questDay=day;questPaid=paid+reward
- if kind=="daily"{f.dailyQuestDay=day}else{f.communityQuestDay=day};return ""
+ count:=stock(f,item);paid,limit:=questPaid,questDailyBudget
+ if kind=="community"{paid=communityPaid;limit=communityDailyBudget}
+ if questDay!=day{paid=0}
+ if count==nil||*count<qty||paid+reward>limit||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
+ if questDay!=day{questPaid=0;communityPaid=0;questDay=day}
+ *count-=qty;f.coins+=reward;issueCoin(reward)
+ if kind=="daily"{f.dailyQuestDay=day;questPaid+=reward}else{f.communityQuestDay=day;communityPaid+=reward};return ""
 }
 func CompleteQuest(cur realm,kind string){owner:=caller(cur);now:=time.Now().Unix();must(completeQuest(requireFarm(owner),kind,now));if kind=="community"{award(owner,2,1,now)}}
 func QuestBudget()string{
- day:=time.Now().Unix()/86400+1;paid:=0;if questDay==day{paid=questPaid}
- return "v1|"+strconv.FormatInt(day,10)+"|"+strconv.Itoa(questDailyBudget-paid)
+ day:=time.Now().Unix()/86400+1;paid:=0;if questDay==day{paid=questPaid+communityPaid}
+ return "v1|"+strconv.FormatInt(day,10)+"|"+strconv.Itoa(questDailyBudget+communityDailyBudget-paid)
+}
+
+func QuestState(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ now:=time.Now().Unix();day:=now/86400+1
+ daily,community:=questDailyBudget,communityDailyBudget
+ if questDay==day{daily-=questPaid;community-=communityPaid}
+ period,_,_,_:=seasonal(now)
+ return "v1|"+strconv.FormatInt((now/86400+1)*86400,10)+"|"+strconv.Itoa(daily)+"|"+strconv.Itoa(community)+"|"+strconv.FormatBool(f.dailyQuestDay==day)+"|"+strconv.FormatBool(f.communityQuestDay==day)+"|"+strconv.FormatBool(f.seasonClaim==period+1)
 }

@@ -14,15 +14,16 @@ func TestProductiveNFTLedgerAndApprovals(cur realm,t *testing.T){
  fa,fb:=farms[a],farms[b];fa.corn=1
  id,err:=buyHen(a);if err!=""||id!=1||OwnerOf("1")!=a||TotalSupply()!=1||BalanceOf(a)!=1{t.Fatal("single ledger mint")}
  if transferNFT(c,a,b,id)==""||approveNFT(b,c,id)==""{t.Fatal("unauthorized transfer/approval")}
- if approveNFT(a,c,id)!=""||GetApproved("1")!=c{t.Fatal("owner approval")}
+ if approveNFT(a,c,id)!=""||GetApproved("1")!=c||OwnerAssets(a)!="v1|1"{t.Fatal("owner approval")}
+ if approveNFT(a,address(""),id)!=""||GetApproved("1")!=address("")||approveNFT(a,c,id)!=""{t.Fatal("explicit revoke and reapprove")}
  if feedHen(a,id,100)!=""||transferNFT(c,a,b,id)==""||OwnerOf("1")!=a||BalanceOf(a)!=1||fa.ownedHens!=1{t.Fatal("busy lock cannot be bypassed by approval")}
  if collectHen(a,id,160)!=""{t.Fatal("collect")}
  fb.ownedHens=maxHens
  if transferNFT(c,a,b,id)==""||OwnerOf("1")!=a||fa.ownedHens!=1{t.Fatal("recipient cap")}
  fb.ownedHens=0
  if transferNFT(c,a,b,id)!=""||OwnerOf("1")!=b||GetApproved("1")!=address("")||BalanceOf(a)!=0||BalanceOf(b)!=1||fa.ownedHens!=0||fb.ownedHens!=1||TotalSupply()!=1{t.Fatal("approved transfer and clear")}
- if transferNFT(c,b,a,id)==""{t.Fatal("old approval reused")}
+ if transferNFT(c,b,a,id)==""||OwnerAssets(a)!="v1"||OwnerAssets(b)!="v1|1"{t.Fatal("old approval reused or owner index stale")}
  if approveAllNFT(b,c,true)!=""||!IsApprovedForAll(b,c)||transferNFT(c,b,a,id)!=""||OwnerOf("1")!=a{t.Fatal("operator transfer")}
  if approveAllNFT(b,c,false)!=""||IsApprovedForAll(b,c){t.Fatal("operator revoke")}
- if mintProductive(a,id)==""||TotalSupply()!=1{t.Fatal("duplicate mint")}
+ if mintProductive(a,id)==""||TotalSupply()!=1||OwnerAssets(a)!="v1|1"||OwnerAssets(b)!="v1"||ApprovedOperators(b)!="v1"{t.Fatal("duplicate mint or stale index")}
 }

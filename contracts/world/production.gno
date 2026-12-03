@@ -52,14 +52,10 @@ func HarvestVegetables(cur realm,slot int){owner:=caller(cur);f:=requireFarm(own
 // Basic bread and breakfast are open to all. Soup is a licensed Chef recipe.
 // All inputs are checked before charging maintenance or consuming stock.
 func startRecipe(f *farm,slot int,item string,now int64) string {
- wheat,eggs,milk,veg:=0,0,0,0
- duration:=int64(60)
- switch item {
- case "breakfast":wheat=1;eggs=1;milk=1
- case "bread":wheat=2;duration=45
- case "soup":veg=2;milk=1;duration=75;if !licensed(f,"Chef"){return "commercial recipe requires Chef"}
- default:return "invalid meal recipe"
- }
+ r:=recipeFor(item)
+ if r.role!="Chef"{return "invalid meal recipe"}
+ if r.commercial&&!licensed(f,"Chef"){return "commercial recipe requires Chef"}
+ wheat,eggs,milk,veg,duration:=r.wheat,r.eggs,r.milk,r.vegetables,r.duration
  if slot<0||slot>=facility(f,"Chef")||f.chefJobs[slot]!=0||f.wheat<wheat||f.eggs<eggs||f.milk<milk||f.vegetables<veg{return "meal unavailable"}
  if err:=secondaryFee(f,"Chef",slot);err!=""{return err}
  f.wheat-=wheat;f.eggs-=eggs;f.milk-=milk;f.vegetables-=veg
@@ -161,4 +157,36 @@ func ProfessionTerms(owner address)string{
 func WarehouseState(owner address)string{
  f:=farms[owner];if f==nil{return "unclaimed"}
  return "v1|"+strconv.Itoa(capacity(f))+"|"+strconv.Itoa(inventoryUsed(f)-f.orderReserved-f.barterLocked)+"|"+strconv.Itoa(f.orderReserved)+"|"+strconv.Itoa(f.barterLocked)
+}
+
+
+// One recipe definition drives actual validation and public price/cost presentation.
+type recipeSpec struct{
+ role string
+ commercial bool
+ duration int64
+ wheat,eggs,milk,vegetables,wood,parts int
+}
+func recipeFor(item string)recipeSpec{
+ switch item{
+ case "breakfast":return recipeSpec{role:"Chef",duration:60,wheat:1,eggs:1,milk:1}
+ case "bread":return recipeSpec{role:"Chef",duration:45,wheat:2}
+ case "soup":return recipeSpec{role:"Chef",commercial:true,duration:75,vegetables:2,milk:1}
+ case "tool":return recipeSpec{role:"Craftsman",duration:60,wood:3}
+ case "fence","parts":return recipeSpec{role:"Craftsman",duration:60,wood:2}
+ case "furniture":return recipeSpec{role:"Craftsman",commercial:true,duration:60,wood:3,parts:1}
+ }
+ return recipeSpec{}
+}
+func RecipeTerms(item string)string{
+ r:=recipeFor(item);if r.role==""{return "invalid"}
+ return "v1|"+item+"|"+r.role+"|"+strconv.FormatBool(r.commercial)+"|"+strconv.FormatInt(r.duration,10)+"|"+strconv.Itoa(r.wheat)+","+strconv.Itoa(r.eggs)+","+strconv.Itoa(r.milk)+","+strconv.Itoa(r.vegetables)+","+strconv.Itoa(r.wood)+","+strconv.Itoa(r.parts)+"|1"
+}
+// Persistent nonmonetary achievements only; no Coin, NFT or external reward.
+func Achievements(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ out:="v1"
+ labels:=[7]string{"first-harvest","first-animal-output","village-contributor","first-meal","productive-owner","land-expansion","first-craft"}
+ for i:=0;i<len(labels);i++{if f.achievements&(1<<i)!=0{out+="|"+labels[i]}}
+ return out
 }

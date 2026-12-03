@@ -55,9 +55,11 @@ func assetKind(h *hen)string{if h.kind=="cow"{return "cow"};return "hen"}
 func buyCow(owner address)(int,string){
  f:=farms[owner]
  if f==nil||f.ownedCows>=maxCows||henCount>=maxBalance||f.coins<cowCost{return 0,"cow purchase unavailable"}
+ slot:=freeAnimalSlot(f);if slot<0{return 0,"asset capacity"}
  if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
- if !pay(f,cowCost){panic("coin precondition changed")}
- f.ownedCows++;henCount++;hens[henCount]=&hen{kind:"cow"};return henCount,""
+ f.coins-=cowCost;spendCoin(cowCost)
+ f.ownedCows++;henCount++;f.animalIDs[slot]=henCount;f.achievements|=16
+ hens[henCount]=&hen{kind:"cow"};return henCount,""
 }
 func feedCow(owner address,id int,now int64)string{
  h,f:=hens[id],farms[owner]
@@ -75,7 +77,7 @@ func transferProductive(owner,recipient address,id int)string{
  if assetKind(h)=="hen"{return transferHen(owner,recipient,id)}
  return transferNFT(owner,owner,recipient,id)
 }
-func BuyCow(cur realm)int{owner:=caller(cur);initProductive(cur);id,err:=buyCow(owner);must(err);return id}
+func BuyCow(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<cowCost||f.ownedCows>=maxCows||henCount>=maxBalance||freeAnimalSlot(f)<0{panic("cow purchase unavailable")};initProductive(cur);id,err:=buyCow(owner);must(err);return id}
 func FeedCow(cur realm,id int){must(feedCow(caller(cur),id,time.Now().Unix()))}
 func CollectCow(cur realm,id int){must(collectCow(caller(cur),id,time.Now().Unix()))}
 func AssetDetails(id int)string{

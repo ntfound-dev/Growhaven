@@ -20,7 +20,7 @@ func TestContinuationBarterAndSupply(t *testing.T){
  defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent}()
  farms=make(map[address]*farm);total=0;issuedCoin=0;spentCoin=0
  barters=make(map[int]*barter);barterCount=0;activeBarters=make(map[address]int)
- questDay=0;questPaid=0
+ questDay=0;questPaid=0;communityPaid=0
  claimFarm(a);claimFarm(b)
  fa,fb:=requireFarm(a),requireFarm(b);fa.corn=10;fb.eggs=5
  id,err:=createBarter(a,"corn","eggs",10,5,60,100)

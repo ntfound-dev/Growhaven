@@ -65,3 +65,14 @@ func TestMarketReservationsAndBarterSafety(t *testing.T){
  if err!=""||closeBarter(c,bid,559,true)==""||closeBarter(c,bid,560,true)!=""||closeBarter(c,bid,561,true)==""{t.Fatal("barter expiry once")}
  if int64(fa.coins+fb.coins+fc.coins+fa.locked+fb.locked+fc.locked)!=issuedCoin-spentCoin{t.Fatal("Coin conservation")}
 }
+
+
+func TestRecipeCatalogAndQuestBudgets(t *testing.T){
+ if RecipeTerms("soup")!="v1|soup|Chef|true|75|0,0,1,2,0,0|1"||RecipeTerms("furniture")!="v1|furniture|Craftsman|true|60|0,0,0,0,3,1|1"||RecipeTerms("wrong")!="invalid"{t.Fatal("recipe catalog")}
+ oldDay,oldDaily,oldCommunity,oldIssued:=questDay,questPaid,communityPaid,issuedCoin
+ defer func(){questDay=oldDay;questPaid=oldDaily;communityPaid=oldCommunity;issuedCoin=oldIssued}()
+ questDay=1;questPaid=questDailyBudget;communityPaid=0
+ f:=&farm{wheat:2,wood:3}
+ if completeQuest(f,"daily",100)==""||completeQuest(f,"community",100)!=""||f.wheat!=2||f.wood!=0||communityPaid!=4{t.Fatal("independent budgets")}
+ if completeQuest(f,"daily",86500)!=""||questPaid!=3||communityPaid!=0||issuedCoin-oldIssued!=7{t.Fatal("budget rollover")}
+}

@@ -50,6 +50,9 @@ type farm struct {
     tradeWeek int64
     tradePeers [10]address
     tradePeerCount int
+    animalIDs [6]int
+    nftOperators [8]address
+    achievements int
     craftJobs [maxFacility]craftJob
     wood int
     breakfast int

@@ -11,7 +11,10 @@ var henCount int
 func buyHen(owner address)(int,string){
  f:=farms[owner]
  if f==nil||f.coins<henCost||f.ownedHens>=maxHens||henCount>=maxBalance{return 0,"hen purchase unavailable"}
- if err:=mintProductive(owner,henCount+1);err!=""{return 0,err};f.coins-=henCost;spendCoin(henCost);f.ownedHens++;henCount++
+ slot:=freeAnimalSlot(f);if slot<0{return 0,"asset capacity"}
+ if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
+ f.coins-=henCost;spendCoin(henCost);f.ownedHens++;henCount++
+ f.animalIDs[slot]=henCount;f.achievements|=16
  hens[henCount]=&hen{}
  return henCount,""
 }
@@ -30,7 +33,7 @@ func transferHen(owner,recipient address,id int)string{
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||h.ready!=0||owner==recipient||a==nil||b==nil||a.ownedHens<1||b.ownedHens>=maxHens{return "hen transfer unavailable"}
  return transferNFT(owner,owner,recipient,id)
 }
-func BuyHen(cur realm)int{owner:=caller(cur);initProductive(cur);id,err:=buyHen(owner);must(err);return id}
+func BuyHen(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<henCost||f.ownedHens>=maxHens||henCount>=maxBalance||freeAnimalSlot(f)<0{panic("hen purchase unavailable")};initProductive(cur);id,err:=buyHen(owner);must(err);return id}
 func FeedHen(cur realm,id int){must(feedHen(caller(cur),id,time.Now().Unix()))}
 func CollectHen(cur realm,id int){must(collectHen(caller(cur),id,time.Now().Unix()))}
 func TransferAsset(cur realm,id int,recipient address){must(transferProductive(caller(cur),recipient,id))}

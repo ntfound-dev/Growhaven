@@ -3,10 +3,10 @@ package world_full
 import "testing"
 
 func TestSpecialization(t *testing.T) {
- a:=&farm{coins:20,cornSeeds:3}
- b:=&farm{coins:20,corn:3}
- if selectProfession(a,"Farmer")!=""||selectProfession(b,"Rancher")!="" { t.Fatal("select role") }
- if selectProfession(a,"Rancher")=="" { t.Fatal("role changed") }
+ a:=&farm{energy:100,satiety:100,hydration:100,coins:20,cornSeeds:3}
+ b:=&farm{energy:100,satiety:100,hydration:100,coins:20,corn:3}
+ if selectProfession(a,"Farmer",100)!=""||selectProfession(b,"Rancher",100)!="" { t.Fatal("select role") }
+ if selectProfession(a,"Rancher",100)=="" { t.Fatal("role changed") }
  if plantCorn(a,2,100)!=""||plantCorn(b,2,100)=="" { t.Fatal("commercial corn slots") }
  if feed(a,2,100)==""||feed(b,2,100)!="" { t.Fatal("commercial ranch slots") }
  if harvestCorn(a,2,169)==""||harvestCorn(a,2,170)!=""||a.corn!=3 { t.Fatal("corn output") }
@@ -35,7 +35,7 @@ func TestMarketSettlement(t *testing.T) {
  if _,err:=createOrder(b,"corn",1,9,60,500);err=="" { t.Fatal("insufficient coin") }
 }
 func TestNPCQuotaAndRefundReserve(t *testing.T) {
- f:=&farm{coins:100,corn:20}
+ f:=&farm{energy:100,satiety:100,hydration:100,coins:100,corn:20}
  if sellProduce(f,"corn",12,100)!=""||sellProduce(f,"corn",1,100)==""||sellProduce(f,"corn",1,86500)!="" { t.Fatal("NPC quota") }
  f.coins=maxBalance-10;f.locked=10
  if sellProduce(f,"corn",1,86501)=="" { t.Fatal("refund capacity not reserved") }

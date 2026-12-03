@@ -2,8 +2,7 @@ package world_full
 
 import ("strconv"; "time")
 
-// Local-only continuation for the existing World package. Provisional gameplay
-// tuning, never a deployment or an initializer for already-live state.
+// Canonical fresh-state World economy. Prices and timers are provisional.
 const maxLand = 12
 const maxFacility = 6
 const baseWarehouse = 48
@@ -23,7 +22,7 @@ func CoinSupply() string {
 func landSize(f *farm) int {if f.land==0{return 6};return f.land}
 func capacity(f *farm) int {if f.warehouse==0{return baseWarehouse};return f.warehouse}
 func inventoryUsed(f *farm) int {
- return f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked
+ return f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
 }
 func canStore(f *farm,n int)bool{return n>=0&&inventoryUsed(f)<=capacity(f)-n}
 func validLand(f *farm,i int)bool{return i>=0&&i<landSize(f)}
@@ -98,7 +97,7 @@ func recoverSeed(f *farm,now int64)string{
 }
 func gatherWood(f *farm,now int64)string{
  if now<f.woodReady||!canStore(f,2){return "wood unavailable"}
- f.wood+=2;f.woodReady=now+60;work(f);return ""
+ f.wood+=2;f.woodReady=now+workDuration(f,60);work(f);return ""
 }
 func startMeal(f *farm,slot int,now int64)string{
  return startRecipe(f,slot,"breakfast",now)
@@ -189,7 +188,7 @@ func acceptBarter(owner address,id int,now int64)string{
  from,to,receive:=stock(c,b.want),stock(c,b.give),stock(a,b.want)
  if from==nil||to==nil||receive==nil||*from<b.wantQty||a.barterLocked<b.giveQty||inventoryUsed(a)-b.giveQty+b.wantQty>capacity(a)||inventoryUsed(c)-b.wantQty+b.giveQty>capacity(c){return "insufficient goods or capacity"}
  *from-=b.wantQty;*receive+=b.wantQty;*to+=b.giveQty;a.barterLocked-=b.giveQty
- b.status="COMPLETED";activeBarters[b.maker]--;return ""
+ b.status="COMPLETED";activeBarters[b.maker]--;scoreTrade(b.maker,owner,now);return ""
 }
 func closeBarter(owner address,id int,now int64,expire bool)string{
  b:=barters[id];if b==nil||b.status!="OPEN"{return "barter unavailable"}

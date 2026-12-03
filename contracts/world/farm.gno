@@ -15,10 +15,6 @@ func requireFarm(owner address) *farm {
 	return f
 }
 
-func checkPlot(i int) {
-	if i<0 || i>=plotCount { panic("invalid plot") }
-}
-
 func plantCrop(f *farm, i int, now int64) {
 	if !validLand(f,i){panic("invalid plot")}
 	if f.seeds<1 || f.plots[i].ready!=0 { panic("plant unavailable") }
@@ -51,9 +47,3 @@ func buySeed(f *farm) {
 	f.seeds++
 }
 
-func sellWheat(f *farm) {
-	if f.wheat<=0 { panic("no wheat") }
-	if f.wheat>(maxBalance-f.coins-f.locked)/6 { panic("coin limit exceeded") }
-	f.coins+=f.wheat*6;issueCoin(f.wheat*6)
-	f.wheat=0
-}

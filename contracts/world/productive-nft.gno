@@ -2,7 +2,7 @@ package world_full
 
 import ("strconv";"gno.land/p/nt/grc721/v0")
 
-// Local-only fresh state. GRC721 owns the sole owner record.
+// Canonical fresh-state productive ownership. GRC721 owns the sole owner record.
 // Productive state stores kind and ready time; counts are derived bookkeeping.
 // The Token and PrivateLedger pointers are never exposed to another realm.
 // No registry/teller is published until cross-realm and wallet integration is reviewed.

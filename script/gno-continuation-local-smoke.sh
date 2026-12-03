@@ -111,6 +111,12 @@ expect_balance "$b" "v2|Craftsman|3,0,6,0,1,0,1,1,1"
 echo "PASS: local signed continuation, productive GRC721 ownership, barter, meals, crafting and Coin conservation."
 
 if [[ "$mode" == full ]]; then
+  call farmer-a Recover -args sleep
+  call farmer-a Recover -args water
+  call farmer-a Recover -args basicMeal
+  call farmer-b Recover -args sleep
+  call farmer-b Recover -args water
+  call farmer-b Recover -args basicMeal
   call farmer-a BuySupply -args vegetableSeed -args 1
   call farmer-a PlantVegetables -args 0
   if call farmer-a PlantCorn -args 0; then echo "Shared Farmer slot double booked"; exit 1; fi
@@ -123,6 +129,12 @@ if [[ "$mode" == full ]]; then
   call farmer-b FinishCraft -args 0
   call farmer-a CreateBarter -args wheat -args milk -args 1 -args 1 -args 600
   call farmer-b AcceptBarter -args 2
+  call farmer-a Recover -args sleep
+  call farmer-a Recover -args water
+  call farmer-a Recover -args basicMeal
+  call farmer-b Recover -args sleep
+  call farmer-b Recover -args water
+  call farmer-b Recover -args basicMeal
   call farmer-a StartRecipe -args 0 -args soup
   call farmer-b GatherWood
   call farmer-b StartCraft -args 0 -args furniture
@@ -141,5 +153,11 @@ if [[ "$mode" == full ]]; then
   call farmer-b RemoveDecoration -args furniture
   query "ExtendedInventory(\"$b\")" | grep -F 'v1|0,0,0,0,0,1,0,0,0'
   query 'CoinSupply()' | grep -F 'v1|47|41|6'
-  echo "PASS: canonical World signed vegetables, shared capacity, soup, parts, furniture, equipment and decoration."
+  if call farmer-a ChangeProfession -args Farmer; then echo "Initial profession cooldown bypassed"; exit 1; fi
+  call farmer-a SetVisitPermission -args true
+  query "CanVisit(\"$a\")" | grep -F "(true bool)"
+  call farmer-a SetVisitPermission -args false
+  query "CanVisit(\"$a\")" | grep -F "(false bool)"
+  if call farmer-a DiscardStock -args corn -args 1000; then echo "Excess discard succeeded"; exit 1; fi
+  echo "PASS: canonical World signed vegetables, shared capacity, soup, parts, furniture, equipment, decoration, cooldown and permission guards."
 fi

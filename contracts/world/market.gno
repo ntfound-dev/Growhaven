@@ -39,8 +39,8 @@ func createOrder(buyer address,item string,quantity,reward int,ttl,now int64) (i
  f:=farms[buyer]
  if f==nil { return 0,"claim first" }
  if !tradeItem(item)||quantity<1||quantity>maxOrderQty||reward<1||reward>maxOrderReward||ttl<60||ttl>604800 { return 0,"invalid order terms" }
- if f.coins<reward||activeOrders[buyer]>=maxOpenOrders||orderCount>=maxOrderID { return 0,"insufficient coin or order limit" }
- f.coins-=reward; f.locked+=reward
+ if f.coins<reward||!canStore(f,quantity)||activeOrders[buyer]>=maxOpenOrders||orderCount>=maxOrderID { return 0,"insufficient coin or order limit" }
+ f.coins-=reward; f.locked+=reward;f.orderReserved+=quantity
  orderCount++
  orders[orderCount]=&order{buyer:buyer,item:item,quantity:quantity,reward:reward,deadline:now+ttl,status:openOrder}
  activeOrders[buyer]++
@@ -49,6 +49,9 @@ func createOrder(buyer address,item string,quantity,reward int,ttl,now int64) (i
 func acceptOrder(seller address,id int,now int64) string {
  o:=orders[id]
  if o==nil||o.status!=openOrder||now>=o.deadline||seller==o.buyer||farms[seller]==nil { return "accept unavailable" }
+ f:=farms[seller]
+ if f.acceptedOrders>=3{return "accepted order limit"}
+ f.acceptedOrders++
  o.seller=seller;o.status=acceptedOrder
  return ""
 }
@@ -58,18 +61,22 @@ func deliverOrder(seller address,id int,now int64) string {
  b:=farms[o.buyer];s:=farms[seller]
  if b==nil||s==nil { return "missing participant" }
  from:=stock(s,o.item);to:=stock(b,o.item)
- if from==nil||to==nil||*from<o.quantity||!canStore(b,o.quantity)||*to>maxBalance-o.quantity||b.locked<o.reward||s.coins+s.locked>maxBalance-o.reward { return "insufficient stock or balance limit" }
+ if from==nil||to==nil||*from<o.quantity||b.orderReserved<o.quantity||inventoryUsed(b)>capacity(b)||s.acceptedOrders<1||*to>maxBalance-o.quantity||b.locked<o.reward||s.coins+s.locked>maxBalance-o.reward { return "insufficient stock or balance limit" }
  // All validation precedes any mutation. Settlement changes neither total Coin nor item supply.
  *from-=o.quantity;*to+=o.quantity
- b.locked-=o.reward;s.coins+=o.reward
+ b.locked-=o.reward;b.orderReserved-=o.quantity;s.coins+=o.reward;s.acceptedOrders--
  o.status=completedOrder;activeOrders[o.buyer]--
  scoreTrade(o.buyer,seller,now)
  return ""
 }
 func refund(o *order,status string) string {
  b:=farms[o.buyer]
- if b==nil||b.locked<o.reward||b.coins>maxBalance-o.reward { return "invalid escrow" }
- b.locked-=o.reward;b.coins+=o.reward
+ if b==nil||b.locked<o.reward||b.orderReserved<o.quantity||b.coins>maxBalance-o.reward { return "invalid escrow" }
+ if o.status==acceptedOrder{
+  s:=farms[o.seller];if s==nil||s.acceptedOrders<1{return "invalid accepted order"}
+  s.acceptedOrders--
+ }
+ b.locked-=o.reward;b.coins+=o.reward;b.orderReserved-=o.quantity
  o.status=status;activeOrders[o.buyer]--
  return ""
 }
@@ -87,4 +94,16 @@ func OrderCount() int { return orderCount }
 func Order(id int) string {
  o:=orders[id];if o==nil{return "missing"}
  return "v1|"+strconv.Itoa(id)+"|"+o.status+"|"+string(o.buyer)+"|"+string(o.seller)+"|"+o.item+"|"+strconv.Itoa(o.quantity)+"|"+strconv.Itoa(o.reward)+"|"+strconv.FormatInt(o.deadline,10)
+}
+
+func releaseAcceptance(seller address,id int,now int64)string{
+ o:=orders[id];s:=farms[seller]
+ if o==nil||s==nil||o.status!=acceptedOrder||o.seller!=seller||now>=o.deadline||s.acceptedOrders<1{return "release unavailable"}
+ s.acceptedOrders--;o.seller=address("");o.status=openOrder
+ return ""
+}
+func ReleaseAcceptance(cur realm,id int){must(releaseAcceptance(caller(cur),id,time.Now().Unix()))}
+func OrderCapacity(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ return "v1|"+strconv.Itoa(f.orderReserved)+"|"+strconv.Itoa(activeOrders[owner])+"|"+strconv.Itoa(f.acceptedOrders)
 }

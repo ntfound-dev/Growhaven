@@ -2,7 +2,7 @@ package world_full
 
 import ("strconv"; "time")
 
-// One productive asset class with unique realm-local IDs; NOT an NFT standard.
+// Productive animal state. Ownership is exclusively in the GRC721-backed ledger.
 const henCost=12
 const maxHens=3
 type hen struct{ready int64;kind string}
@@ -18,7 +18,7 @@ func buyHen(owner address)(int,string){
 func feedHen(owner address,id int,now int64)string{
  h:=hens[id];f:=farms[owner]
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready!=0||f.corn<1{return "hen feed unavailable"}
- f.corn--;h.ready=now+60;work(f);return ""
+ f.corn--;h.ready=now+workDuration(f,60);work(f);return ""
 }
 func collectHen(owner address,id int,now int64)string{
  h:=hens[id];f:=farms[owner]

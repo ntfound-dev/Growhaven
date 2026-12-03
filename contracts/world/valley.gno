@@ -42,6 +42,14 @@ type farm struct {
     equippedToolUses int
     placedFences int
     placedFurniture int
+    fenceSlots [12]bool
+    furnitureSlots [6]bool
+    allowVisits bool
+    orderReserved int
+    acceptedOrders int
+    tradeWeek int64
+    tradePeers [10]address
+    tradePeerCount int
     craftJobs [maxFacility]craftJob
     wood int
     breakfast int
@@ -140,3 +148,8 @@ func Snapshot(owner address) string {
 func Render(path string) string {
 	return "# Growhaven World\n\nFarms claimed: "+strconv.Itoa(total)+"\n\nClaim a farm, specialize, grow and process goods, trade, expand, complete village tasks and own productive animals. Coin is internal and not redeemable."
 }
+
+// Visiting is a gameplay permission, not confidentiality: public chain data
+// remains readable by anyone. Clients must enforce this before entering a farm.
+func SetVisitPermission(cur realm,allowed bool){requireFarm(caller(cur)).allowVisits=allowed}
+func CanVisit(owner address)bool{f:=farms[owner];return f!=nil&&f.allowVisits}

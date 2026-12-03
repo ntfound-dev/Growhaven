@@ -15,7 +15,7 @@ func caller(cur realm) address {
  return cur.Previous().Address()
 }
 
-func SelectProfession(cur realm, role string) { must(selectProfession(requireFarm(caller(cur)),role)) }
+func SelectProfession(cur realm, role string) { must(selectProfession(requireFarm(caller(cur)),role,time.Now().Unix())) }
 func PlantCorn(cur realm, slot int) { owner:=caller(cur);f:=requireFarm(owner);now:=time.Now().Unix();must(plantCorn(f,slot,now));work(f) }
 func FertilizeCorn(cur realm, slot int) { owner:=caller(cur);f:=requireFarm(owner);now:=time.Now().Unix();must(fertilizeCorn(f,slot,now));work(f) }
 func HarvestCorn(cur realm, slot int) { owner:=caller(cur);f:=requireFarm(owner);now:=time.Now().Unix();must(harvestCorn(f,slot,now));work(f);award(owner,0,3,now) }
@@ -26,10 +26,10 @@ func SellProduce(cur realm, item string, quantity int) { must(sellProduce(requir
 
 func must(err string) { if err!="" { panic(err) } }
 
-func selectProfession(f *farm, role string) string {
+func selectProfession(f *farm, role string, now int64) string {
  if !validRole(role) { return "invalid profession" }
  if f.profession!="" { return "profession already selected" }
- f.profession=role
+ f.profession=role;f.roleChanged=now
  return ""
 }
 func slots(f *farm, role string) int { return facility(f,role) }
@@ -80,6 +80,7 @@ func collect(f *farm,slot int,now int64) string {
 }
 func stock(f *farm,item string) *int {
  switch item {
+ case "seed": return &f.seeds
  case "wheat": return &f.wheat
  case "corn": return &f.corn
  case "eggs": return &f.eggs
@@ -102,9 +103,9 @@ func stock(f *farm,item string) *int {
 func tradeItem(item string) bool { return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
 func npcPrice(item string,buy bool) int {
  if buy {
-  switch item { case "vegetableSeed": return 5; case "cornSeed": return 7; case "corn": return 9; case "fertilizer": return 5 }
+  switch item { case "vegetableSeed": return 5; case "cornSeed": return 7; case "corn": return 9; case "fertilizer": return 5; case "wheat": return 8; case "eggs": return 7; case "milk": return 8; case "vegetables": return 6 }
  } else {
-  switch item { case "vegetables": return 4; case "wheat": return 6; case "corn": return 7; case "eggs": return 5; case "milk": return 6; case "fertilizer": return 3 }
+  switch item { case "vegetables": return 4; case "wheat": return 6; case "corn": return 7; case "eggs": return 5; case "milk": return 6; case "fertilizer": return 3; case "wood": return 1; case "bread": return 10; case "breakfast": return 15; case "soup": return 12; case "tool": return 4; case "fence": return 2; case "parts": return 2; case "furniture": return 6 }
  }
  return 0
 }
@@ -132,7 +133,7 @@ func sellProduce(f *farm,item string,n int,now int64) string {
  f.npcDay=now/86400; f.npcBought=bought; f.npcSold=sold+n
  return ""
 }
-func sellWheatLimited(f *farm,now int64) { must(sellProduce(f,"wheat",f.wheat,now)) }
+func sellWheatLimited(f *farm,now int64) { _,sold:=quotas(f,now);n:=f.wheat;if n>npcSellLimit-sold{n=npcSellLimit-sold};must(sellProduce(f,"wheat",n,now)) }
 
 // Stable read methods for a future adapter; no mutable storage returned.
 func Profession(owner address) string { f:=farms[owner];if f==nil{return "unclaimed"};return f.profession }

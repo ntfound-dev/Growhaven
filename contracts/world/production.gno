@@ -14,9 +14,10 @@ func equipTool(f *farm) string {
  return ""
 }
 func workDuration(f *farm,base int64) int64 {
- if f.equippedToolUses<=0{return base}
- f.equippedToolUses--
- return base-10
+ duration:=base
+ if f.energy<20||f.satiety<20||f.hydration<20{duration+=10}
+ if f.equippedToolUses>0{f.equippedToolUses--;duration-=10}
+ return duration
 }
 func EquipTool(cur realm){must(equipTool(requireFarm(caller(cur))))}
 
@@ -84,22 +85,9 @@ func EatFood(cur realm,item string){must(consumeFood(requireFarm(caller(cur)),it
 // Decorations are private farm improvements, not separately minted NFTs.
 // Placing reserves an item; removal is atomic and requires storage capacity.
 func changeDecoration(f *farm,item string,place bool) string{
- var installed *int
- limit:=0
- switch item{
- case "fence":installed=&f.placedFences;limit=12
- case "furniture":installed=&f.placedFurniture;limit=6
- default:return "invalid decoration"
- }
- n:=stock(f,item)
- if place{
-  if *n<1||*installed>=limit{return "placement unavailable"}
-  *n--;*installed++
- }else{
-  if *installed<1||!canStore(f,1){return "removal unavailable"}
-  *installed--;*n++
- }
- return ""
+ limit:=decorationLimit(item);if limit==0{return "invalid decoration"}
+ for i:=0;i<limit;i++{if decorationOccupied(f,item,i)!=place{return changeDecorationAt(f,item,i,place)}}
+ return "decoration unavailable"
 }
 func PlaceDecoration(cur realm,item string){must(changeDecoration(requireFarm(caller(cur)),item,true))}
 func RemoveDecoration(cur realm,item string){must(changeDecoration(requireFarm(caller(cur)),item,false))}
@@ -116,4 +104,61 @@ func ExtendedProduction(owner address) string {
   out+="|"+strconv.FormatInt(p.ready,10)+","+strconv.FormatBool(p.fertilized)+","+f.chefRecipes[i]+","+strconv.FormatInt(f.chefJobs[i],10)
  }
  return out
+}
+
+func decorationLimit(item string)int{
+ switch item{case "fence":return 12;case "furniture":return 6}
+ return 0
+}
+func decorationOccupied(f *farm,item string,slot int)bool{
+ if item=="fence"{return f.fenceSlots[slot]};return f.furnitureSlots[slot]
+}
+func changeDecorationAt(f *farm,item string,slot int,place bool)string{
+ if slot<0||slot>=decorationLimit(item)||decorationOccupied(f,item,slot)==place{return "invalid decoration slot"}
+ n:=stock(f,item)
+ var count *int
+ if item=="fence"{count=&f.placedFences}else{count=&f.placedFurniture}
+ if place{if *n<1{return "placement unavailable"};*n--;*count++}else{if !canStore(f,1)||*count<1{return "removal unavailable"};*n++;*count--}
+ if item=="fence"{f.fenceSlots[slot]=place}else{f.furnitureSlots[slot]=place}
+ return ""
+}
+func PlaceDecorationAt(cur realm,item string,slot int){must(changeDecorationAt(requireFarm(caller(cur)),item,slot,true))}
+func RemoveDecorationAt(cur realm,item string,slot int){must(changeDecorationAt(requireFarm(caller(cur)),item,slot,false))}
+func DecorationState(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ out:="v1|"
+ for i:=0;i<12;i++{if f.fenceSlots[i]{out+="1"}else{out+="0"}}
+ out+="|"
+ for i:=0;i<6;i++{if f.furnitureSlots[i]{out+="1"}else{out+="0"}}
+ return out
+}
+func repairTool(f *farm)string{
+ if f.parts<1||f.equippedToolUses<1||f.equippedToolUses>5{return "repair unavailable"}
+ f.parts--;f.equippedToolUses+=5;return ""
+}
+func RepairTool(cur realm){must(repairTool(requireFarm(caller(cur))))}
+
+// Explicit irreversible disposal of available (never escrowed or installed)
+// inventory. No Coin payout, prevents a full warehouse from trapping solo play.
+func discardStock(f *farm,item string,n int)string{
+ p:=stock(f,item)
+ if p==nil||n<1||n>maxWarehouse||*p<n{return "discard unavailable"}
+ *p-=n;return ""
+}
+func DiscardStock(cur realm,item string,n int){must(discardStock(requireFarm(caller(cur)),item,n))}
+func NPCQuote(item string)string{
+ return "v1|"+strconv.Itoa(npcPrice(item,true))+"|"+strconv.Itoa(npcPrice(item,false))
+}
+func NPCQuota(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ now:=time.Now().Unix();bought,sold:=quotas(f,now)
+ return "v1|"+strconv.Itoa(npcBuyLimit-bought)+"|"+strconv.Itoa(npcSellLimit-sold)+"|"+strconv.FormatInt((now/86400+1)*86400,10)
+}
+func ProfessionTerms(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ return "v1|"+f.profession+"|"+f.secondary+"|"+strconv.FormatInt(f.roleChanged+roleCooldown,10)+"|"+strconv.Itoa(facility(f,"Farmer"))+","+strconv.Itoa(facility(f,"Rancher"))+","+strconv.Itoa(facility(f,"Chef"))+","+strconv.Itoa(facility(f,"Craftsman"))
+}
+func WarehouseState(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ return "v1|"+strconv.Itoa(capacity(f))+"|"+strconv.Itoa(inventoryUsed(f)-f.orderReserved-f.barterLocked)+"|"+strconv.Itoa(f.orderReserved)+"|"+strconv.Itoa(f.barterLocked)
 }

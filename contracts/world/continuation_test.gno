@@ -1,7 +1,7 @@
 package world_full
 import "testing"
 func TestContinuationBusinessAndCapacity(t *testing.T){
- f:=&farm{coins:300,profession:"Farmer",wheat:2,eggs:1,milk:1,wood:3}
+ f:=&farm{energy:100,satiety:100,hydration:100,coins:300,profession:"Farmer",wheat:2,eggs:1,milk:1,wood:3}
  if secondBusiness(f,"Chef")!=""||secondBusiness(f,"Rancher")==""{t.Fatal("second business")}
  if startMeal(f,2,100)!=""||finishMeal(f,2,159)==""||finishMeal(f,2,160)!=""||finishMeal(f,2,161)==""{t.Fatal("recipe/replay")}
  if f.breakfast!=1||f.wheat!=1||f.eggs!=0||f.milk!=0{t.Fatal("recipe conservation")}
@@ -10,7 +10,7 @@ func TestContinuationBusinessAndCapacity(t *testing.T){
  if changeRole(f,"Craftsman",roleCooldown)!=""||changeRole(f,"Rancher",roleCooldown+1)==""{t.Fatal("role cooldown")}
  if startCraft(f,2,"tool",100)!=""||finishCraft(f,2,160)!=""||f.tools!=1||f.wood!=0{t.Fatal("craft")}
  if changeRole(f,"Rancher",2*roleCooldown)!=""{t.Fatal("role switch")}
- full:=&farm{wheat:baseWarehouse};if canStore(full,1){t.Fatal("warehouse cap")}
+ full:=&farm{energy:100,satiety:100,hydration:100,wheat:baseWarehouse};if canStore(full,1){t.Fatal("warehouse cap")}
  empty:=&farm{};if recoverSeed(empty,100)!=""||recoverSeed(empty,101)==""||empty.seeds!=1{t.Fatal("recovery")}
 }
 func TestContinuationBarterAndSupply(t *testing.T){

@@ -8,7 +8,6 @@ const scoreLimit = 10000
 type rank struct { owner address; points int }
 var boardWeek int64 = -1
 var board [3][10]rank
-var pairWeek=make(map[string]int64)
 
 func epoch(now int64) int64 { return now/weekSeconds }
 func award(owner address,kind,points int,now int64) {
@@ -37,12 +36,16 @@ func award(owner address,kind,points int,now int64) {
  }
 }
 func scoreTrade(buyer,seller address,now int64){
- a,b:=string(buyer),string(seller)
- if a>b { a,b=b,a }
- key:=a+"|"+b
+ a,b:=farms[buyer],farms[seller]
+ if buyer==seller||a==nil||b==nil{return}
  week:=epoch(now)+1
- if pairWeek[key]==week{return}
- pairWeek[key]=week
+ if a.tradeWeek!=week{a.tradeWeek=week;a.tradePeers=[10]address{};a.tradePeerCount=0}
+ if b.tradeWeek!=week{b.tradeWeek=week;b.tradePeers=[10]address{};b.tradePeerCount=0}
+ if a.tradePeerCount>=10||b.tradePeerCount>=10{return}
+ for i:=0;i<a.tradePeerCount;i++{if a.tradePeers[i]==seller{return}}
+ for i:=0;i<b.tradePeerCount;i++{if b.tradePeers[i]==buyer{return}}
+ a.tradePeers[a.tradePeerCount]=seller;a.tradePeerCount++
+ b.tradePeers[b.tradePeerCount]=buyer;b.tradePeerCount++
  award(buyer,2,1,now);award(seller,2,1,now)
 }
 func scoreKind(category string) int {

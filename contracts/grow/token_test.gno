@@ -23,17 +23,30 @@ func TestFixedSupplyVaultAndRelease(cur realm,t *testing.T){
  func(cur realm){initialize(cur)}(cross(cur))
  if TotalSupply()!=maximumSupply||BalanceOf(vault)!=maximumSupply||BalanceOf(a)!=0{t.Fatal("initial custody")}
  if ID()==""||GetDecimals()!=6{t.Fatal("metadata")}
- configure("public_presale",a)
+ c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+ if registerSale("public_presale",a,10000000*unit,998)!=""||registerSale("public_presale",b,5000000*unit,998)!=""{t.Fatal("sale grants")}
+ if registerSale("public_presale",a,unit,998)==""||registerSale("public_presale",c,unit,998)==""||registerSale("developer",c,unit,998)==""||registerSale("private_investor",vault,unit,998)==""{t.Fatal("grant rejection")}
+ if registerSale("private_investor",c,1000*unit,998)!=""{t.Fatal("investor grant")}
  schedule(1000,999)
- n:=release("public_presale",1000)
- if n!=1500000*unit||BalanceOf(a)!=n||BalanceOf(vault)!=maximumSupply-n{t.Fatal("TGE release")}
- if releasable(allocationIndex("public_presale"),1000)!=0{t.Fatal("double claim")}
- if releasable(allocationIndex("private_investor"),1000000000)!=0{t.Fatal("unassigned investor")}
+ if registerSale("private_investor",b,unit,1000)==""{t.Fatal("late grant")}
+ if _,msg:=claimSale("public_presale",a,999);msg==""{t.Fatal("early claim")}
+ n,msg:=claimSale("public_presale",a,1000)
+ if msg!=""||n!=1000000*unit||BalanceOf(a)!=n||BalanceOf(vault)!=maximumSupply-n{t.Fatal("TGE release")}
+ if _,msg:=claimSale("public_presale",a,1000);msg==""{t.Fatal("double claim")}
+ if _,msg:=claimSale("public_presale",c,1000);msg==""{t.Fatal("unassigned buyer")}
+ if saleAvailable("private_investor",c,1000)!=50*unit||saleAvailable("public_presale",b,1000)!=500000*unit{t.Fatal("separate grant schedules")}
+ if releasable(allocationIndex("public_presale"),1000000000)!=0||releasable(allocationIndex("private_investor"),1000000000)!=0{t.Fatal("no pool withdrawal")}
  if err:=ledger.TransferFrom(a,b,a,1);err==nil{t.Fatal("unauthorized spend")}
  if err:=ledger.Approve(a,b,10);err!=nil{t.Fatal(err)}
  if err:=ledger.TransferFrom(a,b,b,10);err!=nil{t.Fatal(err)}
  if Allowance(a,b)!=0||BalanceOf(b)!=10{t.Fatal("allowance settlement")}
  if err:=ledger.TransferFrom(a,b,b,1);err==nil{t.Fatal("allowance replay")}
- remaining:=release("public_presale",1000+15*month)
- if remaining!=13500000*unit||BalanceOf(a)+BalanceOf(b)+BalanceOf(vault)!=maximumSupply||TotalSupply()!=maximumSupply{t.Fatal("conservation")}
+ remaining,msg:=claimSale("public_presale",a,1000+15*month)
+ if msg!=""||remaining!=9000000*unit{t.Fatal("full buyer vesting")}
+ other,msg:=claimSale("public_presale",b,1000+15*month)
+ if msg!=""||other!=5000000*unit{t.Fatal("second buyer vesting")}
+ investor,msg:=claimSale("private_investor",c,1000+30*month)
+ if msg!=""||investor!=1000*unit{t.Fatal("investor vesting")}
+ if allocations[allocationIndex("public_presale")].released!=15000000*unit||allocations[allocationIndex("private_investor")].released!=1000*unit{t.Fatal("pool accounting")}
+ if BalanceOf(a)+BalanceOf(b)+BalanceOf(c)+BalanceOf(vault)!=maximumSupply||TotalSupply()!=maximumSupply{t.Fatal("conservation")}
 }

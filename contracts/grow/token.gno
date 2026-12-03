@@ -40,6 +40,11 @@ var token *grc20.Token
 var ledger *grc20.PrivateLedger
 var vault address
 var launchAt int64
+// Sale rights are irrevocable per-address grants, not a transferable balance.
+// A fixed-size pool index and one lookup per claim avoid a buyer-wide scan.
+type saleGrant struct { amount int64; released int64 }
+var saleGrants = make(map[string]map[address]*saleGrant)
+var saleAssigned [8]int64
 
 func caller(cur realm)address{
  if !cur.IsCurrent(){panic("invalid realm")}
@@ -94,7 +99,7 @@ func allocationIndex(name string)int{
 func configure(name string,beneficiary address){
  requireReady()
  i:=allocationIndex(name)
- if i<0||!allocations[i].enabled||allocations[i].beneficiary!=address("")||!beneficiary.IsValid()||beneficiary==vault{panic("invalid allocation configuration")}
+ if i<0||isSalePool(name)||!allocations[i].enabled||allocations[i].beneficiary!=address("")||!beneficiary.IsValid()||beneficiary==vault{panic("invalid allocation configuration")}
  allocations[i].beneficiary=beneficiary
 }
 // One-time pool recipient. A pool's distributor/multisig is a separate audit.
@@ -118,7 +123,7 @@ func vested(a allocation,at,now int64)int64{
 }
 func releasable(i int,now int64)int64{
  a:=allocations[i]
- if a.beneficiary==address(""){return 0}
+ if isSalePool(a.name)||a.beneficiary==address(""){return 0}
  return vested(a,launchAt,now)-a.released
 }
 func release(name string,now int64)int64{
@@ -135,4 +140,62 @@ func Allocation(name string)string{
  i:=allocationIndex(name);if i<0{return "missing"}
  a:=allocations[i]
  return "v1|"+a.name+"|"+strconv.FormatInt(a.amount,10)+"|"+strconv.FormatInt(a.initialPercent,10)+"|"+strconv.FormatInt(a.cliff,10)+"|"+strconv.FormatInt(a.duration,10)+"|"+strconv.FormatBool(a.enabled)+"|"+string(a.beneficiary)+"|"+strconv.FormatInt(a.released,10)+"|"+strconv.FormatInt(releasable(i,time.Now().Unix()),10)
+}
+
+
+// A sale allocation can only leave the vault through individual vesting.
+// Registration represents an externally verified allocation, not a payment.
+func isSalePool(name string)bool{return name=="public_presale"||name=="private_investor"}
+func registerSale(name string,buyer address,amount,now int64)string{
+ requireReady()
+ i:=allocationIndex(name)
+ if i<0||!isSalePool(name)||!buyer.IsValid()||buyer==vault||amount<=0{return "invalid sale grant"}
+ if launchAt!=0&&now>=launchAt{return "sale grants frozen at launch"}
+ if amount>allocations[i].amount-saleAssigned[i]{return "sale allocation exhausted"}
+ grants:=saleGrants[name]
+ if grants!=nil&&grants[buyer]!=nil{return "sale grant already registered"}
+ if grants==nil{grants=make(map[address]*saleGrant);saleGrants[name]=grants}
+ grants[buyer]=&saleGrant{amount:amount}
+ saleAssigned[i]+=amount
+ return ""
+}
+func RegisterSaleGrant(cur realm,name string,buyer address,amount int64){
+ requireController(cur)
+ if msg:=registerSale(name,buyer,amount,time.Now().Unix());msg!=""{panic(msg)}
+}
+func saleAvailable(name string,buyer address,now int64)int64{
+ if !isSalePool(name){return 0}
+ grant:=saleGrants[name][buyer]
+ if grant==nil{return 0}
+ a:=allocations[allocationIndex(name)]
+ a.amount=grant.amount
+ return vested(a,launchAt,now)-grant.released
+}
+func claimSale(name string,buyer address,now int64)(int64,string){
+ requireReady()
+ i:=allocationIndex(name)
+ if i<0||!isSalePool(name){return 0,"invalid sale pool"}
+ n:=saleAvailable(name,buyer,now)
+ if n<=0{return 0,"nothing releasable"}
+ if n>saleAssigned[i]-allocations[i].released{return 0,"sale accounting mismatch"}
+ if err:=ledger.Transfer(vault,buyer,n);err!=nil{return 0,err.Error()}
+ saleGrants[name][buyer].released+=n
+ allocations[i].released+=n
+ return n,""
+}
+func ClaimSale(cur realm,name string)int64{
+ n,msg:=claimSale(name,caller(cur),time.Now().Unix())
+ if msg!=""{panic(msg)}
+ return n
+}
+func SaleGrant(name string,buyer address)string{
+ if !isSalePool(name){return "missing"}
+ g:=saleGrants[name][buyer]
+ if g==nil{return "missing"}
+ return "v1|"+strconv.FormatInt(g.amount,10)+"|"+strconv.FormatInt(g.released,10)+"|"+strconv.FormatInt(saleAvailable(name,buyer,time.Now().Unix()),10)
+}
+func SalePool(name string)string{
+ if !isSalePool(name){return "missing"}
+ i:=allocationIndex(name);a:=allocations[i]
+ return "v1|"+strconv.FormatInt(a.amount,10)+"|"+strconv.FormatInt(saleAssigned[i],10)+"|"+strconv.FormatInt(a.released,10)+"|"+strconv.FormatInt(a.amount-saleAssigned[i],10)
 }

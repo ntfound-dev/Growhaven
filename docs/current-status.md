@@ -291,3 +291,8 @@ Owner requests GROW as the primary gameplay currency, superseding the previous o
 ## 2026-12-03 — Dual currency and fixed-supply GROW candidate
 
 Owner approved Coin + GROW, 100M maximum and proposed allocations. Separate GRC20 realm candidate added in contracts/grow with vault initialization, allocation schedules, transfer/allowance facade, one-time pool configuration and release. Liquidity/treasury remain intentionally locked pending final policy. Unit tests and pinned CI compile step added; tests not yet verified. No public token minted, no mainnet/presale launch, no canonical World change. Old GROW-only plan superseded; World broadcast hold retained. See grow-currency.md. README unchanged.
+
+
+## 2026-12-04 — Individual sale vesting
+
+Initial GROW CI [47143143031](https://github.com/ntfound-dev/Growhaven/actions/runs/47143143031) passed all jobs. Added per-wallet irrevocable sale grants, hard reservation ceilings (15M public/5M private), TGE registration cutoff, individual claims and allocation accounting; bulk pool releases for both sale categories are disabled. Tests exercise early/duplicate/unassigned claims, duplicate/over-cap grants, independent schedules and total-supply conservation. CI for these new bytes remains pending. Controller registration is not a sale transaction and does not establish investor payment or legal eligibility. Unsold grants remain locked; no reallocation, sale, conversion or deployment. World remains unchanged and held. README unchanged.

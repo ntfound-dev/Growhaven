@@ -3,6 +3,8 @@ package grow
 import (
  "time"
  "strconv"
+ "chain/runtime"
+ "chain/runtime/unsafe"
  "gno.land/p/nt/grc20/v0"
  "gno.land/p/nt/avl/v0"
  "gno.land/r/nt/grc20reg/v0"
@@ -185,6 +187,7 @@ func registerSale(name string,buyer address,amount,now int64)string{
 }
 func RegisterSaleGrant(cur realm,name string,buyer address,amount int64){
  requireController(cur)
+ if name=="public_presale"&&presalePrice>0{panic("paid presale only")}
  if msg:=registerSale(name,buyer,amount,time.Now().Unix());msg!=""{panic(msg)}
 }
 func saleAvailable(name string,buyer address,now int64)int64{
@@ -315,4 +318,53 @@ func ReserveState(name string)string{
  s:=reserveCustodies[i]
  a:=allocations[allocationIndex(name)]
  return "v1|"+strconv.FormatInt(a.amount,10)+"|"+strconv.FormatInt(reserveMonths(i),10)+"|"+string(s.pending)+"|"+string(s.recipient)+"|"+strconv.FormatInt(s.acceptedAt,10)+"|"+strconv.FormatInt(a.released,10)+"|"+strconv.FormatInt(reserveAvailable(name,time.Now().Unix()),10)
+}
+
+
+// Paid public presale candidate: testnet only, disabled until configured.
+// No payment withdrawal, refund, manual grant bypass or mainnet sale.
+// Prices are integer ugnot per whole GROW, not an exchange-rate promise.
+const presaleChain = "onyx-1"
+var presalePrice int64
+var presaleWalletLimit int64
+var presaleCloses int64
+var presaleProceeds int64
+func configurePresale(price,limit,closes,now int64)string{
+ requireReady()
+ i:=allocationIndex("public_presale")
+ if presalePrice!=0||saleAssigned[i]!=0||launchAt<=now||closes<=now||closes>launchAt||price<=0||limit<=0||limit>allocations[i].amount/unit{return "invalid presale configuration"}
+ // Bound total possible proceeds; avoid overflowing multiplication.
+ if price>9223372036854775807/(allocations[i].amount/unit){return "presale price overflow"}
+ presalePrice=price;presaleWalletLimit=limit;presaleCloses=closes
+ return ""
+}
+func ConfigurePresale(cur realm,price,limit,closes int64){
+ requireController(cur)
+ if runtime.ChainID()!=presaleChain{panic("presale testnet only")}
+ if msg:=configurePresale(price,limit,closes,time.Now().Unix());msg!=""{panic(msg)}
+}
+func presaleQuote(whole,now int64)int64{
+ if presalePrice<=0||now>=presaleCloses||launchAt<=now||whole<=0||whole>presaleWalletLimit{return 0}
+ i:=allocationIndex("public_presale")
+ if whole>(allocations[i].amount-saleAssigned[i])/unit{return 0}
+ return whole*presalePrice
+}
+func PresaleQuote(whole int64)int64{return presaleQuote(whole,time.Now().Unix())}
+func PresaleState()string{
+ return "v1|"+strconv.FormatInt(presalePrice,10)+"|"+strconv.FormatInt(presaleWalletLimit,10)+"|"+strconv.FormatInt(presaleCloses,10)+"|"+strconv.FormatInt(presaleProceeds,10)
+}
+func BuyPresale(cur realm,whole,expectedPayment int64){
+ buyer:=caller(cur)
+ if runtime.ChainID()!=presaleChain{panic("presale testnet only")}
+ // These two checks are inseparable: an intermediary or MsgRun can
+ // consume OriginSend before calling us. Only direct MsgCall guarantees
+ // the attached native coins were actually received by this realm.
+ if !cur.Previous().IsUserCall(){panic("direct wallet call required")}
+ quote:=presaleQuote(whole,time.Now().Unix())
+ if quote<=0||expectedPayment!=quote{panic("invalid presale quote")}
+ sent:=unsafe.OriginSend()
+ if len(sent)!=1||sent.AmountOf("ugnot")!=quote{panic("incorrect presale payment")}
+ if presaleProceeds>9223372036854775807-quote{panic("presale proceeds overflow")}
+ if msg:=registerSale("public_presale",buyer,whole*unit,time.Now().Unix());msg!=""{panic(msg)}
+ presaleProceeds+=quote
 }

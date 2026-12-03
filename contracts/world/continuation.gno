@@ -11,6 +11,10 @@ const roleCooldown int64 = 86400
 const secondaryCost = 80
 const secondaryBatchFee = 2
 const secondaryMaxSlots = 3
+const landCost = 60
+const warehouseCost = 40
+const facilityCost = 50
+const dailyWorkRequired = 2
 
 var issuedCoin int64
 var spentCoin int64
@@ -29,12 +33,12 @@ func validLand(f *farm,i int)bool{return i>=0&&i<landSize(f)}
 func pay(f *farm,n int)bool{if n<=0||f.coins<n{return false};f.coins-=n;spendCoin(n);return true}
 func expandLand(f *farm)string{
  if landSize(f)>=maxLand{return "land limit"}
- if !pay(f,60){return "insufficient coin"}
+ if !pay(f,landCost){return "insufficient coin"}
  f.land=landSize(f)+1;f.achievements|=32;return ""
 }
 func upgradeWarehouse(f *farm)string{
  if capacity(f)>=maxWarehouse{return "warehouse limit"}
- if !pay(f,40){return "insufficient coin"}
+ if !pay(f,warehouseCost){return "insufficient coin"}
  f.warehouse=capacity(f)+24;return ""
 }
 func validRole(s string)bool{return s=="Farmer"||s=="Rancher"||s=="Chef"||s=="Craftsman"}
@@ -53,7 +57,7 @@ func facility(f *farm,role string)int{
 func upgradeFacility(f *farm,role string)string{
  n:=facility(f,role)
  if f.profession!=role||n>=maxFacility{return "facility unavailable"}
- if !pay(f,50){return "insufficient coin"}
+ if !pay(f,facilityCost){return "insufficient coin"}
  switch role{
  case "Farmer":f.farmerSlots=n+1
  case "Rancher":f.rancherSlots=n+1
@@ -85,10 +89,20 @@ func changeRole(f *farm,role string,now int64)string{
  if !validRole(role)||f.profession==""||role==f.profession||role==f.secondary||now<f.roleChanged+roleCooldown||!idleRole(f,f.profession){return "profession change unavailable"}
  f.profession=role;f.roleChanged=now;return ""
 }
-func secondBusiness(f *farm,role string)string{
- if f.profession==""||f.secondary!=""||!validRole(role)||role==f.profession{return "second business unavailable"}
+func secondaryReady(f *farm,now int64)bool{return f.secondaryChanged==0||now>=f.secondaryChanged+roleCooldown}
+func secondBusiness(f *farm,role string,now int64)string{
+ if f.profession==""||f.secondary!=""||!validRole(role)||role==f.profession||!secondaryReady(f,now){return "second business unavailable"}
  if !pay(f,secondaryCost){return "insufficient coin"}
- f.secondary=role;return ""
+ f.secondary=role;f.secondaryChanged=now;return ""
+}
+func closeSecondBusiness(f *farm,now int64)string{
+ if f.secondary==""||!secondaryReady(f,now)||!idleRole(f,f.secondary){return "second business close unavailable"}
+ f.secondary="";f.secondaryChanged=now;return ""
+}
+func replaceSecondBusiness(f *farm,role string,now int64)string{
+ if f.secondary==""||!validRole(role)||role==f.profession||role==f.secondary||!secondaryReady(f,now)||!idleRole(f,f.secondary){return "second business change unavailable"}
+ if !pay(f,secondaryCost){return "insufficient coin"}
+ f.secondary=role;f.secondaryChanged=now;return ""
 }
 func recoverSeed(f *farm,now int64)string{
  day:=now/86400+1
@@ -106,7 +120,7 @@ func finishMeal(f *farm,slot int,now int64)string{
  if slot<0||slot>=facility(f,"Chef")||f.chefJobs[slot]==0||f.chefJobs[slot]>now||!canStore(f,1){return "meal not ready or warehouse full"}
  item:=f.chefRecipes[slot];if item==""{return "invalid meal job"}
  out:=stock(f,item);if out==nil{return "invalid meal output"}
- *out++;f.achievements|=8;f.chefJobs[slot]=0;f.chefRecipes[slot]="";work(f);return ""
+ *out++;f.achievements|=8;f.chefJobs[slot]=0;f.chefRecipes[slot]="";recordDailyWork(f,now);work(f);return ""
 }
 type craftJob struct{ready int64;item string}
 func startCraft(f *farm,slot int,item string,now int64)string{
@@ -123,7 +137,7 @@ func finishCraft(f *farm,slot int,now int64)string{
  j:=f.craftJobs[slot]
  if j.ready==0||j.ready>now||!canStore(f,1){return "craft not ready or warehouse full"}
  out:=stock(f,j.item);if out==nil{return "invalid craft output"};*out++
- f.craftJobs[slot]=craftJob{};f.achievements|=64;work(f);return ""
+ f.craftJobs[slot]=craftJob{};f.achievements|=64;recordDailyWork(f,now);work(f);return ""
 }
 func consumeMeal(f *farm)string{
  if f.breakfast<1||(f.satiety==100&&f.hydration==100){return "meal unavailable"}
@@ -133,7 +147,9 @@ func ExpandLand(cur realm){must(expandLand(requireFarm(caller(cur))))}
 func UpgradeWarehouse(cur realm){must(upgradeWarehouse(requireFarm(caller(cur))))}
 func UpgradeFacility(cur realm,role string){must(upgradeFacility(requireFarm(caller(cur)),role))}
 func ChangeProfession(cur realm,role string){must(changeRole(requireFarm(caller(cur)),role,time.Now().Unix()))}
-func OpenSecondBusiness(cur realm,role string){must(secondBusiness(requireFarm(caller(cur)),role))}
+func OpenSecondBusiness(cur realm,role string){must(secondBusiness(requireFarm(caller(cur)),role,time.Now().Unix()))}
+func CloseSecondBusiness(cur realm){must(closeSecondBusiness(requireFarm(caller(cur)),time.Now().Unix()))}
+func ChangeSecondBusiness(cur realm,role string){must(replaceSecondBusiness(requireFarm(caller(cur)),role,time.Now().Unix()))}
 func RecoverCapital(cur realm){must(recoverSeed(requireFarm(caller(cur)),time.Now().Unix()))}
 func GatherWood(cur realm){must(gatherWood(requireFarm(caller(cur)),time.Now().Unix()))}
 func StartMeal(cur realm,slot int){must(startMeal(requireFarm(caller(cur)),slot,time.Now().Unix()))}
@@ -213,14 +229,18 @@ const questDailyBudget = 100
 const communityDailyBudget = 100
 func completeQuest(f *farm,kind string,now int64)string{
  day:=now/86400+1
- item,qty,reward:="wheat",2,3
- if kind=="daily"{if f.dailyQuestDay==day{return "already completed"}}else if kind=="community"{item,qty,reward="wood",3,4;if f.communityQuestDay==day{return "already completed"}}else{return "invalid quest"}
- count:=stock(f,item);paid,limit:=questPaid,questDailyBudget
- if kind=="community"{paid=communityPaid;limit=communityDailyBudget}
+ reward,paid,limit:=3,questPaid,questDailyBudget
+ if kind=="daily"{
+  if f.dailyQuestDay==day||dailyWorkProgress(f,now)<dailyWorkRequired{return "daily work incomplete or already claimed"}
+ }else if kind=="community"{
+  if f.communityQuestDay==day||f.wood<3{return "community contribution unavailable"}
+  reward,paid,limit=4,communityPaid,communityDailyBudget
+ }else{return "invalid quest"}
  if questDay!=day{paid=0}
- if count==nil||*count<qty||paid+reward>limit||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
+ if paid+reward>limit||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
  if questDay!=day{questPaid=0;communityPaid=0;questDay=day}
- *count-=qty;f.coins+=reward;issueCoin(reward)
+ if kind=="community"{f.wood-=3}
+ f.coins+=reward;issueCoin(reward)
  if kind=="daily"{f.dailyQuestDay=day;questPaid+=reward}else{f.communityQuestDay=day;communityPaid+=reward};return ""
 }
 func CompleteQuest(cur realm,kind string){owner:=caller(cur);now:=time.Now().Unix();must(completeQuest(requireFarm(owner),kind,now));if kind=="community"{award(owner,2,1,now)}}
@@ -236,4 +256,30 @@ func QuestState(owner address)string{
  if questDay==day{daily-=questPaid;community-=communityPaid}
  period,_,_,_:=seasonal(now)
  return "v1|"+strconv.FormatInt((now/86400+1)*86400,10)+"|"+strconv.Itoa(daily)+"|"+strconv.Itoa(community)+"|"+strconv.FormatBool(f.dailyQuestDay==day)+"|"+strconv.FormatBool(f.communityQuestDay==day)+"|"+strconv.FormatBool(f.seasonClaim==period+1)
+}
+
+
+// A daily task counts successful, timed production completions from this farm.
+// Buying goods or moving escrow does not count; progress saturates at the target.
+func dailyWorkProgress(f *farm,now int64)int{
+ if f.dailyWorkDay!=now/86400+1{return 0}
+ return f.dailyWorkCount
+}
+func recordDailyWork(f *farm,now int64){
+ day:=now/86400+1
+ if f.dailyWorkDay!=day{f.dailyWorkDay=day;f.dailyWorkCount=0}
+ if f.dailyWorkCount<dailyWorkRequired{f.dailyWorkCount++}
+}
+func DailyTask(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ now:=time.Now().Unix();day:=now/86400+1
+ return "v1|"+strconv.Itoa(dailyWorkProgress(f,now))+"|"+strconv.Itoa(dailyWorkRequired)+"|3|"+strconv.FormatBool(f.dailyQuestDay==day)
+}
+func BusinessTerms(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ next:=int64(0);if f.secondaryChanged!=0{next=f.secondaryChanged+roleCooldown}
+ return "v1|"+strconv.Itoa(secondaryCost)+"|"+strconv.Itoa(secondaryMaxSlots)+"|"+strconv.Itoa(secondaryBatchFee)+"|"+strconv.FormatInt(next,10)+"|"+strconv.FormatBool(f.secondary!=""&&idleRole(f,f.secondary))
+}
+func WorldRules()string{
+ return "v1|"+strconv.Itoa(landCost)+","+strconv.Itoa(maxLand)+"|"+strconv.Itoa(warehouseCost)+","+strconv.Itoa(baseWarehouse)+","+strconv.Itoa(maxWarehouse)+"|"+strconv.Itoa(facilityCost)+","+strconv.Itoa(maxFacility)+"|"+strconv.FormatInt(roleCooldown,10)
 }

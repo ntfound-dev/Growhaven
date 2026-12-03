@@ -26,6 +26,12 @@ type farm struct {
     warehouse int
     secondary string
     roleChanged int64
+    secondaryChanged int64
+    nextEnergyRecovery int64
+    nextWaterRecovery int64
+    nextMealRecovery int64
+    dailyWorkDay int64
+    dailyWorkCount int
     farmerSlots int
     rancherSlots int
     chefSlots int
@@ -112,7 +118,7 @@ func Harvest(cur realm, i int) {
 
 func BuySeed(cur realm) {
 	if !cur.IsCurrent() { panic("invalid realm") }
-	buySeed(requireFarm(cur.Previous().Address()))
+	buySeed(requireFarm(cur.Previous().Address()),time.Now().Unix())
 }
 
 func SellWheat(cur realm) {

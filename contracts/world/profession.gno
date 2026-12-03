@@ -59,6 +59,7 @@ func harvestCorn(f *farm,slot int,now int64) string {
  if !canStore(f,amount)||f.corn>maxBalance-amount { return "inventory limit" }
  f.corn+=amount
  f.cornSlots[slot]=cropSlot{}
+ recordDailyWork(f,now)
  return ""
 }
 func feed(f *farm,slot int,now int64) string {
@@ -76,6 +77,7 @@ func collect(f *farm,slot int,now int64) string {
  if !canStore(f,4)||f.eggs>maxBalance-2||f.milk>=maxBalance||f.fertilizer>=maxBalance { return "inventory limit" }
  f.eggs+=2; f.milk++; f.fertilizer++
  f.animalSlots[slot]=0
+ recordDailyWork(f,now)
  return ""
 }
 func stock(f *farm,item string) *int {
@@ -103,9 +105,9 @@ func stock(f *farm,item string) *int {
 func tradeItem(item string) bool { return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
 func npcPrice(item string,buy bool) int {
  if buy {
-  switch item { case "vegetableSeed": return 5; case "cornSeed": return 7; case "corn": return 9; case "fertilizer": return 5; case "wheat": return 8; case "eggs": return 7; case "milk": return 8; case "vegetables": return 6 }
+  switch item { case "seed": return 4; case "vegetableSeed": return 5; case "cornSeed": return 7; case "corn": return 9; case "fertilizer": return 5; case "wheat": return 8; case "eggs": return 7; case "milk": return 8; case "vegetables": return 6 }
  } else {
-  switch item { case "vegetables": return 4; case "wheat": return 6; case "corn": return 7; case "eggs": return 5; case "milk": return 6; case "fertilizer": return 3; case "wood": return 1; case "bread": return 10; case "breakfast": return 15; case "soup": return 12; case "tool": return 4; case "fence": return 2; case "parts": return 2; case "furniture": return 6 }
+  switch item { case "vegetables": return 4; case "wheat": return 6; case "corn": return 7; case "eggs": return 5; case "milk": return 6; case "fertilizer": return 3; case "wood": return 1; case "bread": return 15; case "breakfast": return 20; case "soup": return 17; case "tool": return 6; case "fence": return 4; case "parts": return 4; case "furniture": return 10 }
  }
  return 0
 }

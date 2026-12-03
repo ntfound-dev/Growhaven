@@ -42,7 +42,7 @@ func harvestVegetables(f *farm,slot int,now int64) string {
  if p.ready==0||p.ready>now{return "vegetables not ready"}
  n:=2;if p.fertilized{n++}
  if !canStore(f,n){return "warehouse full"}
- f.vegetableSlots[slot]=cropSlot{};f.vegetables+=n
+ f.vegetableSlots[slot]=cropSlot{};f.vegetables+=n;recordDailyWork(f,now)
  return ""
 }
 func PlantVegetables(cur realm,slot int){f:=requireFarm(caller(cur));must(plantVegetables(f,slot,time.Now().Unix()));work(f)}
@@ -188,5 +188,20 @@ func Achievements(owner address)string{
  out:="v1"
  labels:=[7]string{"first-harvest","first-animal-output","village-contributor","first-meal","productive-owner","land-expansion","first-craft"}
  for i:=0;i<len(labels);i++{if f.achievements&(1<<i)!=0{out+="|"+labels[i]}}
+ return out
+}
+
+
+// Complete versioned read facade: public scalar only, bounded by fixed farm limits.
+// Each named section retains the legacy payload so clients need not infer fields
+// from separate mutable RPC snapshots. No semicolon is accepted in stored names.
+func FarmOverview(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ return "v1;inventory="+Inventory(owner)+";extended="+ExtendedInventory(owner)+";warehouse="+WarehouseState(owner)+";land="+LandState(owner)+";business="+BusinessState(owner)+";profession="+ProfessionTerms(owner)+";businessTerms="+BusinessTerms(owner)+";farmer="+FacilityState(owner,"Farmer")+";rancher="+FacilityState(owner,"Rancher")+";chef="+FacilityState(owner,"Chef")+";craftsman="+FacilityState(owner,"Craftsman")+";jobs="+ExtendedProduction(owner)+";needs="+Needs(owner)+";mood="+Happiness(owner)+";recovery="+RecoveryState(owner)+";npc="+NPCQuota(owner)+";daily="+DailyTask(owner)+";quest="+QuestState(owner)+";orders="+OrderCapacity(owner)+";assets="+OwnerAssets(owner)+";operators="+ApprovedOperators(owner)+";decor="+DecorationState(owner)+";visit="+strconv.FormatBool(f.allowVisits)+";achievements="+Achievements(owner)
+}
+func ItemCatalog()string{
+ items:=[17]string{"seed","wheat","cornSeed","corn","vegetableSeed","vegetables","eggs","milk","fertilizer","wood","breakfast","bread","soup","tool","parts","fence","furniture"}
+ out:="v1"
+ for i:=0;i<len(items);i++{item:=items[i];out+="|"+item+","+strconv.Itoa(npcPrice(item,true))+","+strconv.Itoa(npcPrice(item,false))+","+strconv.FormatBool(tradeItem(item))}
  return out
 }

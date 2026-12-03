@@ -2,7 +2,7 @@ package world_full
 import "testing"
 func TestContinuationBusinessAndCapacity(t *testing.T){
  f:=&farm{energy:100,satiety:100,hydration:100,coins:300,profession:"Farmer",wheat:2,eggs:1,milk:1,wood:3}
- if secondBusiness(f,"Chef")!=""||secondBusiness(f,"Rancher")==""{t.Fatal("second business")}
+ if secondBusiness(f,"Chef",100)!=""||secondBusiness(f,"Rancher",100)==""{t.Fatal("second business")}
  if startMeal(f,2,100)!=""||finishMeal(f,2,159)==""||finishMeal(f,2,160)!=""||finishMeal(f,2,161)==""{t.Fatal("recipe/replay")}
  if f.breakfast!=1||f.wheat!=1||f.eggs!=0||f.milk!=0{t.Fatal("recipe conservation")}
  if expandLand(f)!=""||landSize(f)!=7||upgradeWarehouse(f)!=""||capacity(f)!=72{t.Fatal("expansion")}
@@ -27,7 +27,7 @@ func TestContinuationBarterAndSupply(t *testing.T){
  if err!=""||fa.corn!=0||fa.barterLocked!=10||acceptBarter(a,id,101)==""{t.Fatal("barter escrow")}
  if acceptBarter(b,id,102)!=""||acceptBarter(b,id,103)==""||fa.eggs!=5||fb.corn!=10||fa.barterLocked!=0{t.Fatal("barter conservation")}
  if issuedCoin!=40||spentCoin!=0{t.Fatal("trade must not mint")}
- buySeed(fa);if spentCoin!=4{t.Fatal("sink")}
- fa.wheat=2;if completeQuest(fa,"daily",100)!=""||completeQuest(fa,"daily",101)==""||issuedCoin!=43{t.Fatal("quest issuance")}
+ buySeed(fa,100);if spentCoin!=4{t.Fatal("sink")}
+ fa.wheat=2;recordDailyWork(fa,100);recordDailyWork(fa,100);if completeQuest(fa,"daily",100)!=""||completeQuest(fa,"daily",101)==""||issuedCoin!=43{t.Fatal("quest issuance")}
  if int64(fa.coins+fa.locked+fb.coins+fb.locked)!=issuedCoin-spentCoin{t.Fatal("supply reconciliation")}
 }

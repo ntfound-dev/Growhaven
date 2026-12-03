@@ -13,7 +13,7 @@ func TestRecoveryAndEfficiency(t *testing.T){
  if repairTool(g)==""||g.parts!=1{t.Fatal("overrepair")}
  g.equippedToolUses=5
  if repairTool(g)!=""||g.equippedToolUses!=10||g.parts!=0{t.Fatal("repair")}
- if restore(g,"sleep")!=""||workDuration(g,45)!=35{t.Fatal("free recovery restores efficiency")}
+ if restore(g,"sleep",100)!=""||workDuration(g,45)!=35{t.Fatal("free recovery restores efficiency")}
  h:=&farm{energy:20,satiety:20,hydration:20}
  if workDuration(h,45)!=45{t.Fatal("threshold")}
  h.hydration=19;if workDuration(h,45)!=55{t.Fatal("hydration penalty")}
@@ -74,5 +74,6 @@ func TestRecipeCatalogAndQuestBudgets(t *testing.T){
  questDay=1;questPaid=questDailyBudget;communityPaid=0
  f:=&farm{wheat:2,wood:3}
  if completeQuest(f,"daily",100)==""||completeQuest(f,"community",100)!=""||f.wheat!=2||f.wood!=0||communityPaid!=4{t.Fatal("independent budgets")}
+ recordDailyWork(f,86500);recordDailyWork(f,86500)
  if completeQuest(f,"daily",86500)!=""||questPaid!=3||communityPaid!=0||issuedCoin-oldIssued!=7{t.Fatal("budget rollover")}
 }

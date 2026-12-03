@@ -38,12 +38,10 @@ func harvestCrop(f *farm, i int, now int64) {
 	if !canStore(f,2)||f.wheat>maxBalance-2 { panic("inventory limit exceeded") }
 	f.plots[i]=plot{}
 	f.wheat+=2
+	recordDailyWork(f,now)
 }
 
-func buySeed(f *farm) {
-	if f.coins<4 { panic("not enough coin") }
-	if !canStore(f,1)||f.seeds>=maxBalance { panic("inventory limit exceeded") }
-	f.coins-=4;spendCoin(4)
-	f.seeds++
+func buySeed(f *farm,now int64) {
+	must(buySupply(f,"seed",1,now))
 }
 

@@ -3,7 +3,7 @@ import "testing"
 func TestSecondaryMaintenance(t *testing.T){
  old:=spentCoin;defer func(){spentCoin=old}()
  f:=&farm{energy:100,satiety:100,hydration:100,coins:90,profession:"Farmer",wheat:3,eggs:3,milk:3}
- if secondBusiness(f,"Chef")!=""||f.coins!=10||facility(f,"Chef")!=3{t.Fatal("license")}
+ if secondBusiness(f,"Chef",100)!=""||f.coins!=10||facility(f,"Chef")!=3{t.Fatal("license")}
  if upgradeFacility(f,"Chef")==""{t.Fatal("secondary slot cap")}
  if startMeal(f,0,100)!=""||f.coins!=10{t.Fatal("basic slot should be free")}
  if startMeal(f,1,100)!=""||f.coins!=8{t.Fatal("commercial batch fee")}

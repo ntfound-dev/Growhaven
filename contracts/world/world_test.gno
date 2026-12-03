@@ -6,11 +6,11 @@ func TestNeeds(t *testing.T){
  f:=&farm{energy:100,satiety:100,hydration:100,eggs:1,milk:1}
  for i:=0;i<100;i++{work(f)}
  if f.energy!=0||f.satiety!=0||f.hydration!=0{t.Fatal("needs clamp")}
- if restore(f,"sleep")!=""||restore(f,"rest")!=""||restore(f,"water")!=""||restore(f,"basicMeal")!=""{t.Fatal("free recovery")}
+ if restore(f,"sleep",100)!=""||restore(f,"rest",159)==""||restore(f,"rest",160)!=""||restore(f,"water",160)!=""||restore(f,"basicMeal",160)!=""{t.Fatal("free recovery")}
  if f.energy!=75||f.satiety!=20||f.hydration!=35{t.Fatal("recovery values")}
- if restore(f,"egg")!=""||restore(f,"egg")==""||restore(f,"milk")!=""||f.eggs!=0||f.milk!=0{t.Fatal("consumption/replay")}
+ if restore(f,"egg",161)!=""||restore(f,"egg",161)==""||restore(f,"milk",161)!=""||f.eggs!=0||f.milk!=0{t.Fatal("consumption/replay")}
  if f.satiety!=60||f.hydration!=75{t.Fatal("nutrition")}
- for i:=0;i<5;i++{restore(f,"sleep");restore(f,"water");restore(f,"basicMeal")}
+ for i:=0;i<5;i++{now:=int64(220+i*60);restore(f,"sleep",now);restore(f,"water",now);restore(f,"basicMeal",now)}
  if f.energy!=100||f.satiety!=100||f.hydration!=100{t.Fatal("recovery max")}
 }
 func TestWorldOwnershipAndScores(cur realm,t *testing.T){

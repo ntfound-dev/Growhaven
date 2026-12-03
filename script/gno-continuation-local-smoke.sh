@@ -159,5 +159,13 @@ if [[ "$mode" == full ]]; then
   call farmer-a SetVisitPermission -args false
   query "CanVisit(\"$a\")" | grep -F "(false bool)"
   if call farmer-a DiscardStock -args corn -args 1000; then echo "Excess discard succeeded"; exit 1; fi
-  echo "PASS: canonical World signed vegetables, shared capacity, soup, parts, furniture, equipment, decoration, cooldown and permission guards."
+  query "FarmOverview(\"$a\")" | grep -F 'v1;inventory='
+  query 'ItemCatalog()' | grep -F '|bread,0,15,true'
+  query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|false'
+  call farmer-a CompleteQuest -args daily
+  if call farmer-a CompleteQuest -args daily; then echo "Daily quest replay succeeded"; exit 1; fi
+  call farmer-b CompleteQuest -args daily
+  query 'CoinSupply()' | grep -F 'v1|53|41|12'
+  query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
+  echo "PASS: canonical World signed production, ownership, commerce, daily task, replay guards and overview."
 fi

@@ -1,4 +1,5 @@
-import {createHash} from "node:crypto";
+import {createHash,createHmac} from "node:crypto";
+import {isIP} from "node:net";
 export const TTL=25000,MAX_VISITORS=40,DEFAULT_ROOMS=64,MAX_ROOMS=32768;
 // Room count is deployment configuration, never a client-selected key.
 export function parseRoomCount(value=DEFAULT_ROOMS){
@@ -68,4 +69,44 @@ export function createRedisRest({url,token,fetcher=fetch}={}){
   const res=await fetcher(endpoint.origin,{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(command),signal:AbortSignal.timeout(4000)});
   if(!res.ok)throw Error("Presence store unavailable");const json=await res.json();if(json.error)throw Error("Presence store unavailable");return json.result;
  };
+}
+
+
+// A short-lived source limiter is a second guard, not an identity proof.
+// Only trust the platform-supplied source header on the Vercel deployment.
+export const SOURCE_WINDOW_MS=60000,SOURCE_REQUEST_LIMIT=360,SOURCE_SESSION_LIMIT=24;
+export function presenceSourceBucket(ip){
+ if(typeof ip!=="string"||ip.length>64||ip.includes("%"))throw Error("Invalid source address");
+ const version=isIP(ip);if(version===4)return ip;if(version!==6)throw Error("Invalid source address");
+ // URL canonicalizes compressed and IPv4-mapped IPv6 spellings.
+ const normalized=new URL("http://["+ip+"]/").hostname.slice(1,-1);
+ const [left,right]=normalized.split("::"),a=left?left.split(":"):[],b=right?right.split(":"):[];
+ const groups=right===undefined?a:[...a,...Array(8-a.length-b.length).fill("0"),...b];
+ const nums=groups.map(x=>parseInt(x,16));
+ if(nums.length!==8||nums.some(x=>!Number.isInteger(x)||x<0||x>65535))throw Error("Invalid source address");
+ if(nums.slice(0,5).every(x=>x===0)&&nums[5]===65535)return [nums[6]>>8,nums[6]&255,nums[7]>>8,nums[7]&255].join(".");
+ return nums.slice(0,4).map(x=>x.toString(16)).join(":")+"/64";
+}
+export function sourceRateKey(namespace,ip,secret){
+ if(typeof secret!=="string"||secret.length<16)throw Error("Missing source rate secret");
+ if(!/^growhaven:presence:(production|preview)$/.test(namespace))throw Error("Invalid presence namespace");
+ const hash=createHmac("sha256",secret).update("growhaven-presence-rate:v1:"+namespace+":"+presenceSourceBucket(ip)).digest("hex");
+ return namespace+":source-rate:"+hash;
+}
+export const SOURCE_RATE_SCRIPT=`
+local requests=tonumber(redis.call("HGET",KEYS[1],"requests") or "0")
+local sessions=tonumber(redis.call("HGET",KEYS[1],"sessions") or "0")
+local known=redis.call("HEXISTS",KEYS[1],ARGV[1])
+if requests>=tonumber(ARGV[2]) or (known==0 and sessions>=tonumber(ARGV[3])) then return 0 end
+redis.call("HINCRBY",KEYS[1],"requests",1)
+if known==0 then
+ redis.call("HSET",KEYS[1],ARGV[1],1)
+ redis.call("HINCRBY",KEYS[1],"sessions",1)
+end
+if redis.call("PTTL",KEYS[1])<0 then redis.call("PEXPIRE",KEYS[1],ARGV[4]) end
+return 1
+`;
+export function sourceRateCommand({namespace,ip,secret,token}){
+ const {id}=presenceRoom(token,1);
+ return ["EVAL",SOURCE_RATE_SCRIPT,1,sourceRateKey(namespace,ip,secret),id,SOURCE_REQUEST_LIMIT,SOURCE_SESSION_LIMIT,SOURCE_WINDOW_MS];
 }

@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {presenceCommand,parsePresence,TTL,MAX_VISITORS,createRedisRest,presenceRoom,parseRoomCount,roomKeys,DEFAULT_ROOMS} from "../server/village-presence.mjs";import {createPresence} from "../gno3d/village-presence.mjs";
+import {presenceCommand,parsePresence,TTL,MAX_VISITORS,createRedisRest,presenceRoom,parseRoomCount,roomKeys,DEFAULT_ROOMS,presenceSourceBucket,sourceRateKey,sourceRateCommand} from "../server/village-presence.mjs";import {createPresence} from "../gno3d/village-presence.mjs";
 const token="a".repeat(64),other="b".repeat(64);
 test("presence only stores hashed anonymous token and quantized scene position",()=>{
  const c=presenceCommand({op:"update",token,x:1.3,z:-4.2},{now:1000});assert.equal(c[0],"EVAL");assert.equal(c[5],1000);assert.notEqual(c[6],token);assert.equal(c.at(-1),"[1.5,-4]");assert.equal(c[8],TTL);
@@ -20,4 +20,18 @@ test("server assigned room is deterministic and client cannot override it",()=>{
  for(const bad of ["0","65536","1.5"," 64",0,-1,Infinity,null])assert.throws(()=>parseRoomCount(bad));
  const counts=Array(64).fill(0);for(let i=0;i<1000;i++)counts[presenceRoom(i.toString(16).padStart(64,"0"),64).room]++;
  assert.equal(counts.reduce((a,b)=>a+b,0),1000);assert.ok(Math.max(...counts)<=40);assert.ok(counts.every(n=>n>0));
+});
+
+
+test("source limiter groups IPv6 addresses, hides raw addresses and ignores malformed forwarding chains",()=>{
+ const namespace="growhaven:presence:production",secret="test-secret-not-production";
+ assert.equal(presenceSourceBucket("2001:db8:1:2::3"),presenceSourceBucket("2001:0db8:0001:0002:ffff:ffff:ffff:ffff"));
+ assert.equal(presenceSourceBucket("::ffff:192.0.2.1"),"192.0.2.1");
+ assert.notEqual(presenceSourceBucket("2001:db8:1:2::3"),presenceSourceBucket("2001:db8:1:3::3"));
+ for(const bad of ["192.0.2.1, 192.0.2.2","unknown",undefined,"fe80::1%eth0"])assert.throws(()=>presenceSourceBucket(bad));
+ const k=sourceRateKey(namespace,"192.0.2.1",secret);
+ assert.ok(!k.includes("192.0.2.1"));assert.notEqual(k,sourceRateKey("growhaven:presence:preview","192.0.2.1",secret));
+ assert.throws(()=>sourceRateKey(namespace,"192.0.2.1","short"));
+ const c=sourceRateCommand({namespace,ip:"192.0.2.1",secret,token});
+ assert.equal(c[3],k);assert.notEqual(c[4],token);assert.equal(c.at(-1),60000);
 });

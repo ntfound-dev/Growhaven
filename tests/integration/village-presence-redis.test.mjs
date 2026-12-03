@@ -1,4 +1,4 @@
-import test from "node:test";import assert from "node:assert/strict";import {execFileSync} from "node:child_process";import {presenceCommand,parsePresence,TTL,MAX_VISITORS,roomKeys,presenceRoom} from "../../server/village-presence.mjs";
+import test from "node:test";import assert from "node:assert/strict";import {execFileSync} from "node:child_process";import {presenceCommand,parsePresence,TTL,MAX_VISITORS,roomKeys,presenceRoom,sourceRateCommand,sourceRateKey,SOURCE_REQUEST_LIMIT,SOURCE_SESSION_LIMIT} from "../../server/village-presence.mjs";
 const namespace="growhaven:ci:presence",a="a".repeat(64),b="b".repeat(64);
 function run(body,now){const command=presenceCommand(body,{now,namespace,roomCount:1});const raw=execFileSync("redis-cli",["--json",...command.map(String)],{encoding:"utf8"});return parsePresence(JSON.parse(raw));}
 test("real Redis atomically shares presence, rejects rapid repeat, expires and leaves",()=>{
@@ -28,5 +28,21 @@ test("real Redis admits 1000 simultaneous synthetic sessions across 64 rooms wit
   const token=sessions[0],{room,id}=presenceRoom(token,count);assert.equal(send(token,"leave",now+1).state,"left");expected[room].delete(id);
   const neighbor=sessions.find(t=>t!==token&&presenceRoom(t,count).room===room);const update=send(neighbor,"update",now+5000);assert.equal(update.state,"ok");assert.ok(!update.visitors.some(v=>v.id===id));
   console.log("Real Redis fixture: 1000 concurrent resident sessions; rooms:",count,"max occupancy:",Math.max(...expected.map(s=>s.size)));
+ }finally{execFileSync("redis-cli",["DEL",...keys]);}
+});
+
+
+test("real Redis source limiter blocks token rotation and request flooding with bounded expiring storage",()=>{
+ const namespace="growhaven:presence:preview",secret="local-ci-anti-spam-secret",ip="198.51.100.7",other="198.51.100.8";
+ const keys=[sourceRateKey(namespace,ip,secret),sourceRateKey(namespace,other,secret)];
+ const run=(i,source=ip)=>JSON.parse(execFileSync("redis-cli",["--json",...sourceRateCommand({namespace,ip:source,secret,token:i.toString(16).padStart(64,"0")}).map(String)],{encoding:"utf8"}));
+ execFileSync("redis-cli",["DEL",...keys]);
+ try{
+  for(let i=0;i<SOURCE_SESSION_LIMIT;i++)assert.equal(run(i),1);
+  assert.equal(run(SOURCE_SESSION_LIMIT),0);assert.equal(run(0),1);
+  for(let i=SOURCE_SESSION_LIMIT+1;i<SOURCE_REQUEST_LIMIT;i++)assert.equal(run(0),1);
+  assert.equal(run(0),0);assert.equal(run(SOURCE_SESSION_LIMIT,other),1);
+  assert.equal(Number(execFileSync("redis-cli",["HLEN",keys[0]],{encoding:"utf8"})),SOURCE_SESSION_LIMIT+2);
+  const ttl=Number(execFileSync("redis-cli",["PTTL",keys[0]],{encoding:"utf8"}));assert.ok(ttl>0&&ttl<=60000);
  }finally{execFileSync("redis-cli",["DEL",...keys]);}
 });

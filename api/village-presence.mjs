@@ -1,6 +1,6 @@
-import {presenceCommand,parsePresence,createRedisRest,presenceRoom,parseRoomCount} from "../server/village-presence.mjs";
+import {presenceCommand,parsePresence,createRedisRest,presenceRoom,parseRoomCount,sourceRateCommand} from "../server/village-presence.mjs";
 // Inject a local store and clock for isolated integration/load tests only.
-export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN})}={}){
+export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN}),getSource=req=>req.headers["x-vercel-forwarded-for"]}={}){
  return async function handler(req,res){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
  const reply=(status,value)=>res.status(status).json(value);
@@ -9,18 +9,26 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
  const host=req.headers.host,origin=req.headers.origin;
  if(typeof host!=="string"||origin!=="https://"+host)return reply(403,{error:"Same-origin request required"});
  const bytes=Number(req.headers["content-length"]||0);if(bytes>1024)return reply(413,{error:"Request too large"});
- let input=req.body,command,room,roomCount;
+ let input=req.body,command,room,roomCount,rateCommand;
  try{roomCount=parseRoomCount(env.VILLAGE_ROOM_COUNT);}catch{return reply(503,{error:"Village room configuration invalid"});}
  try{
   if(typeof input==="string"){if(input.length>1024)return reply(413,{error:"Request too large"});input=JSON.parse(input);}
   if(JSON.stringify(input??null).length>1024)return reply(413,{error:"Request too large"});
   const environment=env.VERCEL_ENV==="production"?"production":"preview";
-  command=presenceCommand(input,{namespace:"growhaven:presence:"+environment,roomCount,now:clock()});
+  const namespace="growhaven:presence:"+environment;
+  command=presenceCommand(input,{namespace,roomCount,now:clock()});
   room=presenceRoom(input.token,roomCount).room;
  }catch{return reply(400,{error:"Invalid visitor request"});}
  try{
+  const environment=env.VERCEL_ENV==="production"?"production":"preview";
+  rateCommand=sourceRateCommand({namespace:"growhaven:presence:"+environment,ip:getSource(req),secret:env.PRESENCE_RATE_SECRET||env.UPSTASH_REDIS_REST_TOKEN,token:input.token});
+ }catch{return reply(503,{error:"Presence source protection unavailable"});}
+ try{
   const store=makeStore();
   if(!store)return reply(503,{error:"Shared village presence is not configured"});
+  const permitted=await store(rateCommand);
+  if(permitted===0){res.setHeader("Retry-After","60");return reply(429,{error:"Village request limit reached; try again later"});}
+  if(permitted!==1)throw Error("Invalid source limiter response");
   const result=parsePresence(await store(command));
   if(result.state==="full"||result.state==="rate")return reply(429,result);
   return reply(200,{...result,room,roomCount});

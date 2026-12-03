@@ -23,11 +23,7 @@ func EquipTool(cur realm){must(equipTool(requireFarm(caller(cur))))}
 
 // Vegetables share Farmer production capacity with corn.
 func plantVegetables(f *farm,slot int,now int64) string {
- if !validSlot(f,"Farmer",slot)||f.vegetableSeeds<1||f.vegetableSlots[slot].ready!=0||f.cornSlots[slot].ready!=0{return "vegetable plant unavailable"}
- if err:=secondaryFee(f,"Farmer",slot);err!=""{return err}
- f.vegetableSeeds--
- f.vegetableSlots[slot]=cropSlot{ready:now+workDuration(f,55)}
- return ""
+ return plantVegetableKind(f,slot,"vegetables",now)
 }
 func fertilizeVegetables(f *farm,slot int,now int64) string {
  if !validSlot(f,"Farmer",slot)||f.fertilizer<1{return "fertilizer unavailable"}
@@ -40,9 +36,12 @@ func harvestVegetables(f *farm,slot int,now int64) string {
  if !validSlot(f,"Farmer",slot){return "invalid slot"}
  p:=f.vegetableSlots[slot]
  if p.ready==0||p.ready>now{return "vegetables not ready"}
- n:=2;if p.fertilized{n++}
- if !canStore(f,n){return "warehouse full"}
- f.vegetableSlots[slot]=cropSlot{};f.vegetables+=n;recordDailyWork(f,now)
+ kind:=p.kind;if kind==""{kind="vegetables"}
+ n:=2;out:=stock(f,kind)
+ if i,seed:=namedStockIndex(kind);i>=0&&!seed{n=namedCrop(i).yield}
+ if p.fertilized{n++}
+ if out==nil||!canStore(f,n){return "warehouse full or invalid crop"}
+ f.vegetableSlots[slot]=cropSlot{};*out+=n;recordDailyWork(f,now)
  return ""
 }
 func PlantVegetables(cur realm,slot int){f:=requireFarm(caller(cur));must(plantVegetables(f,slot,time.Now().Unix()));work(f)}
@@ -56,9 +55,9 @@ func startRecipe(f *farm,slot int,item string,now int64) string {
  if r.role!="Chef"{return "invalid meal recipe"}
  if r.commercial&&!licensed(f,"Chef"){return "commercial recipe requires Chef"}
  wheat,eggs,milk,veg,duration:=r.wheat,r.eggs,r.milk,r.vegetables,r.duration
- if slot<0||slot>=facility(f,"Chef")||f.chefJobs[slot]!=0||f.wheat<wheat||f.eggs<eggs||f.milk<milk||f.vegetables<veg{return "meal unavailable"}
+ if slot<0||slot>=facility(f,"Chef")||f.chefJobs[slot]!=0||f.wheat<wheat||f.eggs<eggs||f.milk<milk||vegetableTotal(f)<veg{return "meal unavailable"}
  if err:=secondaryFee(f,"Chef",slot);err!=""{return err}
- f.wheat-=wheat;f.eggs-=eggs;f.milk-=milk;f.vegetables-=veg
+ f.wheat-=wheat;f.eggs-=eggs;f.milk-=milk;consumeVegetableInputs(f,veg)
  f.chefRecipes[slot]=item;f.chefJobs[slot]=now+workDuration(f,duration);work(f)
  return ""
 }
@@ -197,11 +196,91 @@ func Achievements(owner address)string{
 // from separate mutable RPC snapshots. No semicolon is accepted in stored names.
 func FarmOverview(owner address)string{
  f:=farms[owner];if f==nil{return "unclaimed"}
- return "v1;inventory="+Inventory(owner)+";extended="+ExtendedInventory(owner)+";warehouse="+WarehouseState(owner)+";land="+LandState(owner)+";business="+BusinessState(owner)+";profession="+ProfessionTerms(owner)+";businessTerms="+BusinessTerms(owner)+";farmer="+FacilityState(owner,"Farmer")+";rancher="+FacilityState(owner,"Rancher")+";chef="+FacilityState(owner,"Chef")+";craftsman="+FacilityState(owner,"Craftsman")+";jobs="+ExtendedProduction(owner)+";needs="+Needs(owner)+";mood="+Happiness(owner)+";recovery="+RecoveryState(owner)+";npc="+NPCQuota(owner)+";daily="+DailyTask(owner)+";quest="+QuestState(owner)+";orders="+OrderCapacity(owner)+";assets="+OwnerAssets(owner)+";operators="+ApprovedOperators(owner)+";decor="+DecorationState(owner)+";visit="+strconv.FormatBool(f.allowVisits)+";achievements="+Achievements(owner)+";tutorial="+TutorialState(owner)+";irrigation="+IrrigationState(owner)
+ return "v1;inventory="+Inventory(owner)+";extended="+ExtendedInventory(owner)+";warehouse="+WarehouseState(owner)+";land="+LandState(owner)+";business="+BusinessState(owner)+";profession="+ProfessionTerms(owner)+";businessTerms="+BusinessTerms(owner)+";farmer="+FacilityState(owner,"Farmer")+";rancher="+FacilityState(owner,"Rancher")+";chef="+FacilityState(owner,"Chef")+";craftsman="+FacilityState(owner,"Craftsman")+";jobs="+ExtendedProduction(owner)+";needs="+Needs(owner)+";mood="+Happiness(owner)+";recovery="+RecoveryState(owner)+";npc="+NPCQuota(owner)+";daily="+DailyTask(owner)+";quest="+QuestState(owner)+";orders="+OrderCapacity(owner)+";assets="+OwnerAssets(owner)+";operators="+ApprovedOperators(owner)+";decor="+DecorationState(owner)+";visit="+strconv.FormatBool(f.allowVisits)+";achievements="+Achievements(owner)+";tutorial="+TutorialState(owner)+";irrigation="+IrrigationState(owner)+";crops="+CropInventory(owner)+";cropJobs="+CropJobs(owner)
 }
 func ItemCatalog()string{
- items:=[17]string{"seed","wheat","cornSeed","corn","vegetableSeed","vegetables","eggs","milk","fertilizer","wood","breakfast","bread","soup","tool","parts","fence","furniture"}
+ items:=[29]string{"seed","wheat","cornSeed","corn","vegetableSeed","vegetables","eggs","milk","fertilizer","wood","breakfast","bread","soup","tool","parts","fence","furniture","tomatoSeed","tomato","cabbageSeed","cabbage","carrotSeed","carrot","lettuceSeed","lettuce","bellPepperSeed","bellPepper","pumpkinSeed","pumpkin"}
  out:="v1"
  for i:=0;i<len(items);i++{item:=items[i];out+="|"+item+","+strconv.Itoa(npcPrice(item,true))+","+strconv.Itoa(npcPrice(item,false))+","+strconv.FormatBool(tradeItem(item))}
  return out
+}
+
+// Six named vegetable classes supplement the existing generic vegetable API.
+// Local v20 baseline timings/yields are provisional on-chain balancing values.
+type cropSpec struct{name string;seed string;seedPrice int;sellPrice int;duration int64;yield int}
+func namedCrop(i int)cropSpec{
+ switch i{
+ case 0:return cropSpec{"tomato","tomatoSeed",6,5,60,3}
+ case 1:return cropSpec{"cabbage","cabbageSeed",5,8,55,2}
+ case 2:return cropSpec{"carrot","carrotSeed",5,5,40,3}
+ case 3:return cropSpec{"lettuce","lettuceSeed",4,5,35,2}
+ case 4:return cropSpec{"bellPepper","bellPepperSeed",6,7,60,2}
+ case 5:return cropSpec{"pumpkin","pumpkinSeed",8,11,80,2}
+ }
+ return cropSpec{}
+}
+func namedStockIndex(item string)(int,bool){
+ for i:=0;i<6;i++{r:=namedCrop(i);if item==r.name{return i,false};if item==r.seed{return i,true}}
+ return -1,false
+}
+func plantVegetableKind(f *farm,slot int,item string,now int64)string{
+ if !validSlot(f,"Farmer",slot)||f.vegetableSlots[slot].ready!=0||f.cornSlots[slot].ready!=0{return "vegetable plant unavailable"}
+ seed:=&f.vegetableSeeds;duration:=int64(55)
+ if item!="vegetables"{
+  i,isSeed:=namedStockIndex(item)
+  if i<0||isSeed{return "invalid crop"}
+  seed=&f.namedSeeds[i];duration=namedCrop(i).duration
+ }
+ if *seed<1{return "seed unavailable"}
+ if err:=secondaryFee(f,"Farmer",slot);err!=""{return err}
+ *seed--;f.vegetableSlots[slot]=cropSlot{kind:item,ready:now+workDuration(f,duration)}
+ return ""
+}
+// Corn and vegetables use the same bounded irrigation can as wheat.
+func waterFarmerCrop(f *farm,slot int,now int64)string{
+ if !validSlot(f,"Farmer",slot)||f.irrigationWater<1{return "watering unavailable"}
+ p:=&f.vegetableSlots[slot];if p.ready==0{p=&f.cornSlots[slot]}
+ if p.ready<=now||p.watered{return "watering unavailable"}
+ f.irrigationWater--;p.watered=true;p.ready-=15;if p.ready<now{p.ready=now}
+ return ""
+}
+func PlantNamedCrop(cur realm,slot int,item string){f:=requireFarm(caller(cur));must(plantVegetableKind(f,slot,item,time.Now().Unix()));work(f)}
+func WaterFarmerCrop(cur realm,slot int){f:=requireFarm(caller(cur));must(waterFarmerCrop(f,slot,time.Now().Unix()));work(f)}
+// Existing FertilizeVegetables and HarvestVegetables apply to the stored crop
+// kind, so callers cannot substitute a higher-yield or higher-value crop.
+func vegetableTotal(f *farm)int{
+ total:=f.vegetables;for i:=0;i<6;i++{total+=f.namedProduce[i]};return total
+}
+func consumeVegetableInputs(f *farm,n int){
+ if n<=0{return}
+ used:=n;if used>f.vegetables{used=f.vegetables};f.vegetables-=used;n-=used
+ for i:=0;i<6&&n>0;i++{used=n;if used>f.namedProduce[i]{used=f.namedProduce[i]};f.namedProduce[i]-=used;n-=used}
+}
+func CropInventory(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ out:="v1"
+ for i:=0;i<6;i++{out+="|"+namedCrop(i).name+","+strconv.Itoa(f.namedSeeds[i])+","+strconv.Itoa(f.namedProduce[i])}
+ return out
+}
+func CropJobs(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ out:="v1"
+ for i:=0;i<facility(f,"Farmer");i++{
+  p:=f.vegetableSlots[i];kind:=p.kind
+  if p.ready!=0&&kind==""{kind="vegetables"}
+  if p.ready==0{p=f.cornSlots[i];if p.ready!=0{kind="corn"}}
+  out+="|"+kind+","+strconv.FormatInt(p.ready,10)+","+strconv.FormatBool(p.fertilized)+","+strconv.FormatBool(p.watered)
+ }
+ return out
+}
+// CropTerms: v1|seed item|seed NPC price|NPC sale price|base seconds|base yield.
+func CropTerms(item string)string{
+ r:=cropSpec{}
+ switch item{
+ case "wheat":r=cropSpec{"wheat","seed",4,6,45,2}
+ case "corn":r=cropSpec{"corn","cornSeed",7,7,70,3}
+ case "vegetables":r=cropSpec{"vegetables","vegetableSeed",5,4,55,2}
+ default:i,seed:=namedStockIndex(item);if i<0||seed{return "invalid"};r=namedCrop(i)
+ }
+ return "v1|"+r.seed+"|"+strconv.Itoa(r.seedPrice)+"|"+strconv.Itoa(r.sellPrice)+"|"+strconv.FormatInt(r.duration,10)+"|"+strconv.Itoa(r.yield)
 }

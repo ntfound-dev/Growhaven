@@ -42,6 +42,8 @@ type farm struct {
     chefJobs [maxFacility]int64
     chefRecipes [maxFacility]string
     vegetableSlots [maxFacility]cropSlot
+    namedSeeds [6]int
+    namedProduce [6]int
     vegetableSeeds int
     vegetables int
     bread int

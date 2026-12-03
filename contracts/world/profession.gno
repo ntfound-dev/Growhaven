@@ -8,7 +8,7 @@ const (
  npcSellLimit = 12
 )
 
-type cropSlot struct { ready int64; fertilized bool }
+type cropSlot struct { ready int64; fertilized bool; kind string; watered bool }
 
 func caller(cur realm) address {
  if !cur.IsCurrent() { panic("invalid realm") }
@@ -101,10 +101,14 @@ func stock(f *farm,item string) *int {
  case "parts": return &f.parts
  case "furniture": return &f.furniture
  }
+ i,seed:=namedStockIndex(item)
+ if i>=0{if seed{return &f.namedSeeds[i]};return &f.namedProduce[i]}
  return nil
 }
-func tradeItem(item string) bool { return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
+func tradeItem(item string) bool { i,seed:=namedStockIndex(item);if i>=0{return !seed};return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
 func npcPrice(item string,buy bool) int {
+ i,seed:=namedStockIndex(item)
+ if i>=0{r:=namedCrop(i);if seed{if buy{return r.seedPrice};return 0};if buy{return r.sellPrice+2};return r.sellPrice}
  if buy {
   switch item { case "seed": return 4; case "vegetableSeed": return 5; case "cornSeed": return 7; case "corn": return 9; case "fertilizer": return 5; case "wheat": return 8; case "eggs": return 7; case "milk": return 8; case "vegetables": return 6 }
  } else {

@@ -26,7 +26,9 @@ func CoinSupply() string {
 func landSize(f *farm) int {if f.land==0{return 6};return f.land}
 func capacity(f *farm) int {if f.warehouse==0{return baseWarehouse};return f.warehouse}
 func inventoryUsed(f *farm) int {
- return f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
+ extra:=0
+ for i:=0;i<6;i++{extra+=f.namedSeeds[i]+f.namedProduce[i]}
+ return extra+f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
 }
 func canStore(f *farm,n int)bool{return n>=0&&inventoryUsed(f)<=capacity(f)-n}
 func validLand(f *farm,i int)bool{return i>=0&&i<landSize(f)}

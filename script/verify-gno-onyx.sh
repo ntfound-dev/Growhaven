@@ -14,13 +14,9 @@ case "${GNO_PACKAGE:-valley}" in
   valley) package=valley; source_dir=gno3d/realm ;;
   economy) package=economy; source_dir=gno3d/realm-v2 ;;
   world) package=world; source_dir=gno3d/realm-v3 ;;
-  world_trial) package=world_trial; source_dir=gno3d/realm-v3 ;;
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
-if [[ "$package" == world_trial ]]; then
-  [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_trial ]] || fail "Unexpected isolated test namespace."
-fi
 curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
 node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Wrong or unsynced Onyx RPC."
 for attempt in $(seq 1 12); do
@@ -36,14 +32,8 @@ for attempt in $(seq 1 12); do
         if [[ "$package" != valley ]]; then
           gnokey -remote "$rpc" query -data "$realm.OrderCount()" vm/qeval >"$work/orders.log" 2>&1 && grep -Eq '\([0-9]+ int\)' "$work/orders.log" || fail "Economy OrderCount read failed."
         fi
-        if [[ "$package" == world || "$package" == world_trial ]]; then
+        if [[ "$package" == world ]]; then
           gnokey -remote "$rpc" query -data "$realm.AssetCount()" vm/qeval >"$work/assets.log" 2>&1 && grep -Eq '\([0-9]+ int\)' "$work/assets.log" || fail "World AssetCount read failed."
-        fi
-        if [[ "$package" == world_trial ]]; then
-          for expr in "CoinSupply()" "BarterCount()" "QuestBudget()" "SeasonalQuest()" "TotalSupply()" "CollectionID()"; do
-            gnokey -remote "$rpc" query -data "$realm.$expr" vm/qeval >"$work/extended.log" 2>&1 || fail "Extended public read failed: $expr"
-          done
-          echo "Extended continuation reads verified (not signed player evidence)."
         fi
         echo "Live realm confirmed; FarmCount read succeeded."
         printf '### Onyx realm live — read verified\n\n- Chain: onyx-1\n- Realm: `%s`\n- URL: https://onyx.testnets.gno.land/%s\n- FarmCount: verified\n- No transaction sent by this verification.\n' "$realm" "${realm#gno.land/}" >> "$GITHUB_STEP_SUMMARY"

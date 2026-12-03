@@ -11,7 +11,6 @@ on:
           - valley
           - economy
           - world
-          - world_trial
       mode:
         description: "Verify existing realm (no signing), simulate, or deploy a new realm"
         type: choice
@@ -61,12 +60,6 @@ jobs:
           (cd gno3d/realm && gno test -v .)
           (cd gno3d/realm-v2 && gno test -v .)
           (cd gno3d/realm-v3 && gno test -v .)
-          if [[ "${{ inputs.package }}" == world_trial ]]; then
-            tmp="$(mktemp -d)"
-            trap 'rm -rf -- "$tmp"' EXIT
-            python3 script/prepare-world-test-release.py "$tmp/world_trial"
-            (cd "$tmp/world_trial" && gno test -v .)
-          fi
       - name: Verify existing realm without signing
         if: inputs.mode == 'verify'
         env:

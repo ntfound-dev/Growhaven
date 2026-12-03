@@ -5,7 +5,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
 mode="${1:-conversion}"
-[[ "$mode" == conversion || "$mode" == controller ]] || exit 1
+[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale ]] || exit 1
 work="$(mktemp -d)"
 home="$work/keys"
 rpc="http://127.0.0.1:26669"
@@ -59,16 +59,21 @@ done
 address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}'; }
 a="$(address a)";b="$(address b)"
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
-if [[ "$mode" == controller ]]; then
+if [[ "$mode" == controller || "$mode" == presale ]]; then
  # Substitute ONLY the controller address in the disposable copy. Production
  # source and deploy manifests remain untouched; no real controller key needed.
- python3 - "$dependency/token.gno" "$b" <<'PY'
+ python3 - "$dependency/token.gno" "$b" "$mode" "$chain" <<'PY'
 import pathlib, sys
 p = pathlib.Path(sys.argv[1])
 source = p.read_text()
 old = 'const controller = address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")'
 assert source.count(old) == 1
-p.write_text(source.replace(old, 'const controller = address("' + sys.argv[2] + '")'))
+source = source.replace(old, 'const controller = address("' + sys.argv[2] + '")')
+if sys.argv[3] == "presale":
+    old = 'const presaleChain = "onyx-1"'
+    assert source.count(old) == 1
+    source = source.replace(old, 'const presaleChain = "' + sys.argv[4] + '"')
+p.write_text(source)
 PY
  cat >>"$fixture" <<'EOF'
 func LocalCIAdvanceSeason(cur realm,season int){
@@ -104,6 +109,49 @@ expect_controller_denied(){
   printf 'Unexpected rejection for %s: %s\n' "$3" "$output" >&2; exit 1
  fi
 }
+if [[ "$mode" == presale ]]; then
+ call b "$grow" Initialize
+ query "$grow.PresaleQuote(10)" | grep -F '(0 int64)'
+ launch="$(( $(date +%s) + 3600 ))"
+ closes="$(( launch - 60 ))"
+ call b "$grow" SetLaunch -args "$launch"
+ expect_controller_denied a "$grow" ConfigurePresale -args 100 -args 100 -args "$closes"
+ call b "$grow" ConfigurePresale -args 100 -args 100 -args "$closes"
+ query "$grow.PresaleQuote(10)" | grep -F '(1000 int64)'
+ query "$grow.PresaleQuote(101)" | grep -F '(0 int64)'
+ expect_presale_failure(){
+  local reason="$1" output
+  shift
+  if output="$(call "$@" 2>&1)"; then
+   echo "Unexpected presale success: $3" >&2; exit 1
+  fi
+  if ! grep -Fq "$reason" <<<"$output"; then
+   printf 'Unexpected presale rejection: %s\n' "$output" >&2; exit 1
+  fi
+ }
+ expect_presale_failure 'paid presale only' b "$grow" RegisterSaleGrant -args public_presale -args "$a" -args 10000000
+ expect_presale_failure 'invalid presale configuration' b "$grow" ConfigurePresale -args 101 -args 100 -args "$closes"
+ expect_presale_failure 'incorrect presale payment' a "$grow" BuyPresale -args 10 -args 1000
+ expect_presale_failure 'incorrect presale payment' a "$grow" BuyPresale -args 10 -args 1000 -send 999ugnot
+ expect_presale_failure 'incorrect presale payment' a "$grow" BuyPresale -args 10 -args 1000 -send 1001ugnot
+ expect_presale_failure 'invalid presale quote' a "$grow" BuyPresale -args 10 -args 999 -send 999ugnot
+ query "$grow.SaleGrant(\"public_presale\",\"$a\")" | grep -F 'missing'
+ query "$grow.PresaleState()" | grep -F "v1|100|100|$closes|0"
+ call a "$grow" BuyPresale -args 10 -args 1000 -send 1000ugnot
+ query "$grow.SaleGrant(\"public_presale\",\"$a\")" | grep -F 'v1|10000000|0|0'
+ query "$grow.PresaleState()" | grep -F "v1|100|100|$closes|1000"
+ query "$grow.BalanceOf(\"$a\")" | grep -F '(0 int64)'
+ expect_presale_failure 'sale grant already registered' a "$grow" BuyPresale -args 10 -args 1000 -send 1000ugnot
+ expect_presale_failure 'nothing releasable' a "$grow" ClaimSale -args public_presale
+ call b "$grow" LocalCIAdvanceSeason -args 1
+ expect_presale_failure 'invalid presale quote' b "$grow" BuyPresale -args 10 -args 1000 -send 1000ugnot
+ call a "$grow" ClaimSale -args public_presale
+ query "$grow.BalanceOf(\"$a\")" | grep -F '(1000000 int64)'
+ query "$grow.PresaleState()" | grep -F "v1|100|100|$closes|1000"
+ query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+ echo "PASS: signed paid presale, exact payment, duplicate rollback and TGE vesting (local funds only)"
+ exit 0
+fi
 if [[ "$mode" == controller ]]; then
  # The local controller is b; a remains an unprivileged player.
  expect_controller_denied a "$grow" Initialize

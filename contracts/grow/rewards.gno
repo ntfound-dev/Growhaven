@@ -1,6 +1,6 @@
 package grow
 
-import ("time";"strconv")
+import ("time";"strconv";"gno.land/p/nt/avl/v0")
 
 // Closed-season rewards, independent of Coin issuance or market prices.
 // Testnet policy: no carry-forward or automatic conversion. All token amounts
@@ -11,7 +11,16 @@ type seasonAward struct {
  amount int64
  claimed bool
 }
-var rewardGrants = make(map[int]map[address]*seasonAward)
+var rewardGrants [rewardSeasons]avl.Tree
+func getRewardGrant(season int,player address)(seasonAward,bool){
+ if !validRewardSeason(season){return seasonAward{},false}
+ v:=rewardGrants[season-1].Get(string(player))
+ if v==nil{return seasonAward{},false}
+ return v.(seasonAward),true
+}
+func putRewardGrant(season int,player address,g seasonAward){
+ rewardGrants[season-1].Set(string(player),g)
+}
 var rewardAssigned [rewardSeasons]int64
 var rewardPaid [rewardSeasons]int64
 
@@ -34,10 +43,8 @@ func awardReward(season int,player address,amount,now int64)string{
  if !rewardWindow(season,now)||rewardRoots[season-1]!=""||!player.IsValid()||player==vault||amount<=0||amount>regularRewardWalletLimit(season){return "invalid reward grant"}
  i:=season-1
  if amount>regularRewardBudget(season)-rewardAssigned[i]{return "season budget exhausted"}
- grants:=rewardGrants[season]
- if grants!=nil&&grants[player]!=nil{return "reward already assigned"}
- if grants==nil{grants=make(map[address]*seasonAward);rewardGrants[season]=grants}
- grants[player]=&seasonAward{amount:amount}
+ if _,exists:=getRewardGrant(season,player);exists{return "reward already assigned"}
+ putRewardGrant(season,player,seasonAward{amount:amount})
  rewardAssigned[i]+=amount
  return ""
 }
@@ -50,14 +57,15 @@ func RegisterReward(cur realm,season int,player address,amount int64){
 func claimReward(season int,player address,now int64)(int64,string){
  requireReady()
  if !validRewardSeason(season)||launchAt<=0||now<launchAt+int64(season)*month{return 0,"invalid reward season"}
- grant:=rewardGrants[season][player]
- if grant==nil||grant.claimed||grant.amount<=0{return 0,"reward unavailable"}
+ grant,exists:=getRewardGrant(season,player)
+ if !exists||grant.claimed||grant.amount<=0{return 0,"reward unavailable"}
  i:=season-1
  n:=grant.amount
  pool:=allocationIndex("player_rewards")
  if n>rewardAssigned[i]-rewardPaid[i]||n>allocations[pool].amount-allocations[pool].released{return 0,"reward accounting mismatch"}
  if err:=ledger.Transfer(vault,player,n);err!=nil{return 0,err.Error()}
  grant.claimed=true
+ putRewardGrant(season,player,grant)
  rewardPaid[i]+=n
  allocations[pool].released+=n
  return n,""
@@ -76,7 +84,7 @@ func RewardSeason(season int)string{
 }
 func RewardGrant(season int,player address)string{
  if !validRewardSeason(season){return "missing"}
- g:=rewardGrants[season][player]
- if g==nil{return "missing"}
+ g,exists:=getRewardGrant(season,player)
+ if !exists{return "missing"}
  return "v1|"+strconv.FormatInt(g.amount,10)+"|"+strconv.FormatBool(g.claimed)
 }

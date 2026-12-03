@@ -1,5 +1,7 @@
 # World realm — contract inventory
 
+> **Current status (3 Dec 2026):** see [implementation, deployment and CI evidence](current-status.md). Earlier milestone entries are historical. The signed local continuation and Redis integration passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212); public player signing and configured presence are not verified.
+
 ![World realm boundary](images/world-realm.svg)
 
 The new versioned `gno3d/realm-v3` candidate combines P2 and selected P3–P5 contract functionality in one authoritative ledger. No changes to previously submitted package source; no automatic balance migration. It is a new feature version, not a workaround for the pending V2 activation. Proposed Onyx package `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world` is now live; see the activation evidence below.

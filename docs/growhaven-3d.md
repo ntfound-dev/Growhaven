@@ -1,5 +1,7 @@
 # Growhaven 3D — Gameplay & development guide
 
+> **Current status (3 Dec 2026):** see [implementation, deployment and CI evidence](current-status.md). Earlier milestone entries are historical. The signed local continuation and Redis integration passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212); public player signing and configured presence are not verified.
+
 > Current frontend: [Play Growhaven](https://growhaven-pi.vercel.app). This guide primarily describes Local Farm. The launcher also offers the existing Onyx World realm with Adena signing; local saves remain independent. The retired 2D edition is preserved only in Git history. See [device compatibility](device-compatibility.md).
 
 ## 1. World and controls

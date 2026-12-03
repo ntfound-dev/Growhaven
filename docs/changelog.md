@@ -1,5 +1,7 @@
 # Development changelog
 
+> **Current status (3 Dec 2026):** see [implementation, deployment and CI evidence](current-status.md). Earlier milestone entries are historical. The signed local continuation and Redis integration passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212); public player signing and configured presence are not verified.
+
 ## 2026-12-02 — Economy V2 candidate
 
 - Added Farmer/Rancher production capacity, corn, feed, animal produce, fertilizer, NPC quotas and player order escrow.
@@ -110,8 +112,15 @@ The fresh-state continuation now integrates the pinned GRC721 library into actua
 
 ## Signed local continuation acceptance
 
-Added `script/gno-continuation-local-smoke.sh` to the pinned Gno CI job. It prepares an isolated scratch copy (not a release realm), creates two ephemeral local signers and runs real signed calls for Chef/Craftsman, wheat/corn, wood, productive hen/cow purchase/feed/collect, GRC721 approval and transfer, locked/unauthorized transfer rejection, barter and replay, cooking and consumption. It checks actual qeval ownership, inventory and Coin conservation. The loopback node is destroyed afterward; no public transactions or wallet keys are used. This new CI step must pass before claiming signed continuation acceptance. It does not verify live Onyx or Adena compatibility.
+Added `script/gno-continuation-local-smoke.sh` to the pinned Gno CI job. It prepares an isolated scratch copy (not a release realm), creates two ephemeral local signers and runs real signed calls for Chef/Craftsman, wheat/corn, wood, productive hen/cow purchase/feed/collect, GRC721 approval and transfer, locked/unauthorized transfer rejection, barter and replay, cooking and consumption. It checks actual qeval ownership, inventory and Coin conservation. The loopback node is destroyed afterward; no public transactions or wallet keys are used. The signed local continuation step passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212). It does not verify live Onyx or Adena compatibility.
 
 ## 2026-12-03 — Device compatibility
 
 Local Farm and public read-only Village do not require Adena. The project owner reports Adena issues in Mises on Android; desktop Chrome/Brave is the recommended signing route, not yet verified by a public player receipt. Official Adena mobile apps are listed as Coming Soon. Physical mobile local play and desktop two-account signing remain separate acceptance tests. See [device compatibility and test procedure](device-compatibility.md). Latest pre-documentation CI [46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212) passed. No changes to game design, save or deployed realm.
+
+## 2026-12-03 — Current implementation evidence reconciliation
+
+- Consolidated P0–P5 source, production and local-test status in [current status](current-status.md).
+- Verified signed local continuation, Redis integration and JavaScript CI against commit 154a9d0; updated historical pending acceptance wording.
+- Recorded production commit 1e69c23 and missing Redis configuration. Public device tests and state-preserving upgrade remain outstanding.
+- Documentation only; no gameplay, wallet, live realm or save change.

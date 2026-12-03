@@ -1,5 +1,7 @@
 # Growhaven device and wallet compatibility
 
+> **Current status (3 Dec 2026):** see [implementation, deployment and CI evidence](current-status.md). Earlier milestone entries are historical. The signed local continuation and Redis integration passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212); public player signing and configured presence are not verified.
+
 ## Device compatibility and wallet testing — 3 December 2026
 
 | Mode | Android / mobile browser | Desktop |

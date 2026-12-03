@@ -1,6 +1,8 @@
 # World client integration
 
-The public World diagnostic reads the existing Onyx realm, not a new package. The local farm and Valley mode are unchanged. This is the first client implementation step for P3/P4/P5, not a 3D village release.
+> **Current status (3 Dec 2026):** see [implementation, deployment and CI evidence](current-status.md). Earlier milestone entries are historical. The signed local continuation and Redis integration passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212); public player signing and configured presence are not verified.
+
+The World client targets the existing Onyx realm, including read-only diagnostics, signed 3D farm actions and a separate Public Village with signed stations. Local and legacy Valley saves remain separate. The following entries retain the implementation history.
 
 - `chain/world-reader.mjs`: fixed World realm, actual RPC profile (Snapshot, Inventory, Production, Needs, Scores), public FarmCount/OrderCount/AssetCount, weekly leaderboards and bounded order/asset pages. Address input is public and read-only; it is not wallet authentication.
 - `chain/world-contract.mjs`: typed read validation and unsigned payload builder for already-deployed actions, including existing farm, economy, recovery and hen operations. No signing path in this diagnostic. Reject unsupported functions, invalid arguments, alternate realm and native sends.

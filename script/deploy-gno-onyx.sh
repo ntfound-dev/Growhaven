@@ -22,13 +22,25 @@ case "${GNO_PACKAGE:-valley}" in
   valley) package=valley; source_dir=gno3d/realm ;;
   economy) package=economy; source_dir=gno3d/realm-v2 ;;
   world) package=world; source_dir=gno3d/realm-v3 ;;
+  world_test) package=world_test; source_dir=gno3d/realm-v3 ;;
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
+if [[ "$package" == world_test ]]; then
+  [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_test ]] || fail "Unexpected isolated test namespace."
+fi
 # Fail closed on network mismatches before importing any signer.
 curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
 node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Onyx RPC is not synced or has unexpected chain ID."
 # Prepare only the intended package. The source in main remains untouched.
+if [[ "$package" == world_test ]]; then
+  python3 "$root/script/prepare-world-test-release.py" "$work/prepared"
+  for name in farm valley profession market leaderboard needs assets continuation social-assets productive-nft; do cp "$work/prepared/$name.gno" "$work/pkg/"; done
+  cp "$work/prepared/gnomod.toml" "$work/pkg/gnomod.toml"
+  # Check actual library availability before importing the signer.
+  gnokey -remote "$rpc" query -data "gno.land/p/nt/grc721/v0" vm/qpkgmeta_json >"$work/dependency.log" 2>&1 || fail "GRC721 public dependency metadata unavailable."
+  node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/dependency.log" || fail "GRC721 dependency is not live on Onyx."
+else
 cp "$root/$source_dir/farm.gno" "$root/$source_dir/valley.gno" "$work/pkg/"
 if [[ "$package" != valley ]]; then
   cp "$root/$source_dir/profession.gno" "$root/$source_dir/market.gno" "$work/pkg/"
@@ -37,6 +49,7 @@ if [[ "$package" == world ]]; then
   cp "$root/$source_dir/leaderboard.gno" "$root/$source_dir/needs.gno" "$root/$source_dir/assets.gno" "$work/pkg/"
 fi
 printf 'module = "%s"\ngno = "0.9"\n' "$realm" >"$work/pkg/gnomod.toml"
+fi
 # Source tests run before wallet access in the preceding CI step.
 # Import reads the seed and encryption passphrase via stdin; raw output is discarded.
 if ! printf '%s\n%s\n%s\n' "$GNO_MNEMONIC" "$GNO_KEY_PASSWORD" "$GNO_KEY_PASSWORD" | env -u GNO_MNEMONIC -u GNO_KEY_PASSWORD gnokey -home "$home" -insecure-password-stdin add -recover growhaven >"$work/import.log" 2>&1; then
@@ -63,6 +76,11 @@ gas_wanted=20000000
 max_deposit=5000000
 if [[ "$package" == world ]]; then
   gas_wanted=35000000
+  max_deposit=20000000
+fi
+# The larger isolated candidate has a bounded provisional gas authorization.
+if [[ "$package" == world_test ]]; then
+  gas_wanted=50000000
   max_deposit=20000000
 fi
 printf 'Simulation/broadcast parameters: mode=%s gas=%s fee=1000000ugnot max_deposit=%sugnot\n' "$DEPLOY_MODE" "$gas_wanted" "$max_deposit"

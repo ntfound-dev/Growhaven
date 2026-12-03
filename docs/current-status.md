@@ -230,3 +230,8 @@ Added PlantBatch, WaterBatch and HarvestBatch using a 12-bit plot mask restricte
 ## 2026-12-03 — Farmer batch production
 
 Added bounded PlantFarmerBatch, WaterFarmerBatch, FertilizeFarmerBatch and HarvestFarmerBatch for corn, generic vegetables and all six named vegetables. Plant selects a single crop kind and mask; water/fertilize/harvest derive each stored crop kind and may mix crops. At most three licensed slots per transaction, preflight aggregate seeds, secondary business fees, irrigation, fertilizer, maturity and capacity; reuse individual operations and preserve their exact scoring/needs/yield semantics. Tests include insufficient fees, occupied slots, mixed maturity, full warehouse and replay. Signed local fixture uses two corn and one tomato slot with the existing 20M gas cap; pending CI and fresh Onyx simulation. No new reward policy or deployment. No README changes.
+
+
+## 2026-12-03 — Rancher, Chef and Craftsman batches
+
+Added FeedBatch/CollectBatch, StartRecipeBatch/FinishMealBatch, StartCraftBatch/FinishCraftBatch, and FeedAssetsBatch/CollectAssetsBatch for explicit hen/cow IDs (up to three, trailing zeros only). Existing production functions remain authoritative; aggregate input, warehouse, maturity, license, shared generic/NFT Rancher capacity, secondary fee, listed-asset and ownership checks run before mutation. No changes to recipe prices, yields, Coin rewards or NFT ownership. Added deterministic three-slot and mixed NFT unit tests and signed local business entry point tests; exact CI and measured gas pending. The signed fixture covers one-slot entry points, not maximum batch gas or NFT batch interoperability. No README or live realm changes; release hold remains active.

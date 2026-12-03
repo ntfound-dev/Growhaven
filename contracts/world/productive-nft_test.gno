@@ -80,3 +80,28 @@ func TestSharedRanchCapacity(cur realm,t *testing.T){
  if collectHen(a,hid,400)!=""||collectCow(a,cid,400)!=""||collect(f,0,400)!=""||ranchActive(f)!=0||closeSecondBusiness(f,230+roleCooldown)!=""{t.Fatal("collect before closing")}
  if RanchCapacity(a)!="v1|0|1|1|1"{t.Fatal("capacity query")}
 }
+
+
+func TestProductiveAssetBatches(cur realm,t *testing.T){
+ oldToken,oldLedger:=productiveToken,productiveLedger
+ oldFarms,oldHens,oldCount,oldTotal,oldIssued,oldSpent:=farms,hens,henCount,total,issuedCoin,spentCoin
+ oldBoard,oldWeek:=board,boardWeek
+ defer func(){productiveToken=oldToken;productiveLedger=oldLedger;farms=oldFarms;hens=oldHens;henCount=oldCount;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;board=oldBoard;boardWeek=oldWeek}()
+ productiveToken=nil;productiveLedger=nil
+ func(cur realm){initProductive(cur)}(cross(cur))
+ farms=make(map[address]*farm);hens=make(map[int]*hen);henCount=0;total=0;issuedCoin=0;spentCoin=0;board=[3][10]rank{};boardWeek=-1
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ claimFarm(a);claimFarm(b);f:=farms[a];f.coins=200;f.corn=5;f.profession="Farmer";f.secondary="Rancher"
+ h,e:=buyHen(a);if e!=""{t.Fatal("hen")};c,e:=buyCow(a);if e!=""{t.Fatal("cow")}
+ foreign,e:=buyHen(b);if e!=""{t.Fatal("foreign hen")}
+ for _,ids:=range [][3]int{{h,h,0},{h,0,c},{h,foreign,0},{0,0,0}}{if applyProductiveBatch(a,ids,true,100)==""{t.Fatal("invalid asset batch")}}
+ if f.corn!=5||ranchActive(f)!=0{t.Fatal("invalid batch changed feed")}
+ nonce,e:=listAsset(a,c,5,60,100);if e!=""||applyProductiveBatch(a,[3]int{h,c,0},true,101)==""||f.corn!=5{t.Fatal("listing lock")}
+ if closeAssetListing(a,c,nonce,102,false)!=""{t.Fatal("unlist")}
+ before:=f.coins
+ if applyProductiveBatch(a,[3]int{h,c,0},true,103)!=""||f.coins!=before-2||f.corn!=2||ranchActive(f)!=2{t.Fatal("mixed feed and fee")}
+ if applyBusinessBatch(a,"Rancher","start","",3,104)==""||f.corn!=2{t.Fatal("shared capacity")}
+ if applyProductiveBatch(a,[3]int{h,c,0},false,164)==""||f.eggs!=0{t.Fatal("mixed maturity")}
+ if applyProductiveBatch(a,[3]int{h,c,0},false,240)!=""||f.eggs!=2||f.milk!=2||f.fertilizer!=1||ranchActive(f)!=0{t.Fatal("mixed collection")}
+ if applyProductiveBatch(a,[3]int{h,c,0},false,241)==""||OwnerOf("1")!=a||TotalSupply()!=3{t.Fatal("replay or ownership")}
+}

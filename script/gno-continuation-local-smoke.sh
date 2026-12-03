@@ -347,6 +347,25 @@ EOF
   query "ItemStock(\"$c\",\"corn\")" | grep -F 'v1|8|0|0'
   query 'CoinSupply()' | grep -F 'v1|133|66|67'
   echo "PASS: signed mixed corn/tomato Farmer batch, fertilizer, irrigation, replay and Coin conservation."
+  # C owns sufficient corn and no Rancher license: one basic slot remains legal.
+  call farmer-c FeedBatch -args 1
+  if call farmer-c FeedBatch -args 2; then echo "Unlicensed Rancher batch slot succeeded"; exit 1; fi
+  call farmer-b GatherWood
+  call farmer-b StartCraftBatch -args parts -args 1
+  # A owns Chef license; two wheat per bread. Existing wheat is available
+  # after the earlier tutorial, barter, breakfast and wheat production.
+  call farmer-a Harvest -args 1
+  call farmer-a StartRecipeBatch -args bread -args 1
+  sleep 71
+  call farmer-a FinishMealBatch -args 1
+  call farmer-b FinishCraftBatch -args 1
+  call farmer-c CollectBatch -args 1
+  if call farmer-c CollectBatch -args 1; then echo "Ranch batch replay succeeded"; exit 1; fi
+  query "ItemStock(\"$c\",\"eggs\")" | grep -F 'v1|2|0|0'
+  query "ItemStock(\"$a\",\"bread\")" | grep -F 'v1|1|0|0'
+  query "ItemStock(\"$b\",\"parts\")" | grep -F 'v1|1|0|0'
+  query 'CoinSupply()' | grep -F 'v1|133|66|67'
+  echo "PASS: signed Rancher, Chef and Craftsman batch entry points, replay and Coin conservation."
   query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
   echo "PASS: canonical World signed production, ownership, commerce, daily task, replay guards and overview."
 fi

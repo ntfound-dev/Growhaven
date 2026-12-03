@@ -361,3 +361,67 @@ func BarterParticipant(id int)string{
  b:=barters[id];if b==nil{return "missing"}
  return "v1|"+string(b.maker)+"|"+string(b.taker)
 }
+
+
+// Batch existing business operations without creating new production rules.
+const maxBusinessBatch=3
+func businessBatchPreflight(f *farm,role,action,item string,mask int,now int64)string{
+ if role!="Rancher"&&role!="Chef"&&role!="Craftsman"{return "invalid batch role"}
+ if action!="start"&&action!="finish"{return "invalid business action"}
+ slots:=facility(f,role)
+ if mask<=0||mask>=(1<<slots){return "invalid business mask"}
+ count,fee:=0,0
+ active:=0;if role=="Rancher"{active=ranchActive(f)}
+ r:=recipeFor(item)
+ if action=="start"&&role!="Rancher"&&(r.role!=role||(r.commercial&&!licensed(f,role))){return "recipe unavailable"}
+ for i:=0;i<slots;i++{
+  if mask&(1<<i)==0{continue}
+  count++
+  ready:=int64(0)
+  switch role{case "Rancher":ready=f.animalSlots[i];case "Chef":ready=f.chefJobs[i];case "Craftsman":ready=f.craftJobs[i].ready}
+  if action=="start"{
+   if ready!=0{return "slot occupied"}
+   if f.secondary==role&&(i>0||(role=="Rancher"&&active+count>1)){fee+=secondaryBatchFee}
+  }else{
+   if ready==0||ready>now{return "job not ready"}
+   if role=="Chef"&&recipeFor(f.chefRecipes[i]).role!="Chef"{return "invalid meal output"}
+   if role=="Craftsman"&&recipeFor(f.craftJobs[i].item).role!="Craftsman"{return "invalid craft output"}
+  }
+ }
+ if count>maxBusinessBatch{return "business batch limit"}
+ if action=="start"{
+  if f.coins<fee{return "secondary business maintenance requires Coin"}
+  switch role{
+  case "Rancher":if active+count>slots||f.corn<count{return "ranch feed or shared capacity unavailable"}
+  case "Chef":if f.wheat<r.wheat*count||f.eggs<r.eggs*count||f.milk<r.milk*count||vegetableTotal(f)<r.vegetables*count{return "meal inputs unavailable"}
+  case "Craftsman":if f.wood<r.wood*count||f.parts<r.parts*count{return "craft inputs unavailable"}
+  }
+ }else{
+  amount:=count;if role=="Rancher"{amount=count*4;if f.eggs>maxBalance-count*2||f.milk>maxBalance-count||f.fertilizer>maxBalance-count{return "inventory limit"}}
+  if !canStore(f,amount){return "warehouse full"}
+ }
+ return ""
+}
+func applyBusinessBatch(owner address,role,action,item string,mask int,now int64)string{
+ f:=requireFarm(owner)
+ if err:=businessBatchPreflight(f,role,action,item,mask,now);err!=""{return err}
+ for i:=0;i<facility(f,role);i++{
+  if mask&(1<<i)==0{continue}
+  switch role{
+  case "Rancher":
+   if action=="start"{must(feed(f,i,now));work(f)}else{must(collect(f,i,now));work(f);award(owner,1,1,now)}
+  case "Chef":
+   if action=="start"{must(startRecipe(f,i,item,now))}else{must(finishMeal(f,i,now))}
+  case "Craftsman":
+   if action=="start"{must(startCraft(f,i,item,now))}else{must(finishCraft(f,i,now))}
+  }
+ }
+ return ""
+}
+func FeedBatch(cur realm,mask int){must(applyBusinessBatch(caller(cur),"Rancher","start","",mask,time.Now().Unix()))}
+func CollectBatch(cur realm,mask int){must(applyBusinessBatch(caller(cur),"Rancher","finish","",mask,time.Now().Unix()))}
+func StartRecipeBatch(cur realm,item string,mask int){must(applyBusinessBatch(caller(cur),"Chef","start",item,mask,time.Now().Unix()))}
+func FinishMealBatch(cur realm,mask int){must(applyBusinessBatch(caller(cur),"Chef","finish","",mask,time.Now().Unix()))}
+func StartCraftBatch(cur realm,item string,mask int){must(applyBusinessBatch(caller(cur),"Craftsman","start",item,mask,time.Now().Unix()))}
+func FinishCraftBatch(cur realm,mask int){must(applyBusinessBatch(caller(cur),"Craftsman","finish","",mask,time.Now().Unix()))}
+func BusinessBatchLimit()int{return maxBusinessBatch}

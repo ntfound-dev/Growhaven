@@ -65,3 +65,45 @@ func RanchCapacity(owner address)string{
  f:=farms[owner];if f==nil{return "unclaimed"}
  return "v1|"+strconv.Itoa(ranchActive(f))+"|"+strconv.Itoa(facility(f,"Rancher"))+"|"+strconv.Itoa(f.ownedHens)+"|"+strconv.Itoa(f.ownedCows)
 }
+
+
+// Explicit NFT IDs (not mutable portfolio positions). Zero is only a trailing
+// sentinel. Mixed hen/cow operations obey the same shared Rancher job cap.
+func productiveBatchPreflight(owner address,ids [3]int,feeding bool,now int64)string{
+ f:=farms[owner];if f==nil{return "claim first"}
+ count,feedCost,eggs,milk,fert:=0,0,0,0,0
+ ended:=false
+ for i:=0;i<len(ids);i++{
+  id:=ids[i]
+  if id==0{ended=true;continue}
+  if ended||id<1{return "invalid productive batch IDs"}
+  for j:=0;j<i;j++{if ids[j]==id{return "duplicate productive ID"}}
+  h:=hens[id];if h==nil||assetOwner(id)!=owner{return "asset unavailable"}
+  count++
+  kind:=assetKind(h);if kind!="hen"&&kind!="cow"{return "invalid asset kind"}
+  if feeding{
+   if h.ready!=0||h.listingPrice!=0{return "asset busy or listed"}
+   if kind=="hen"{feedCost++}else{feedCost+=2}
+  }else{
+   if h.ready==0||h.ready>now{return "asset not ready"}
+   if kind=="hen"{eggs+=2}else{milk+=2;fert++}
+  }
+ }
+ if count==0{return "empty productive batch"}
+ if feeding{
+  active:=ranchActive(f);if active+count>facility(f,"Rancher")||f.corn<feedCost{return "ranch feed or shared capacity unavailable"}
+  fee:=0;if f.secondary=="Rancher"{fee=count;if active==0{fee--};fee*=secondaryBatchFee}
+  if f.coins<fee{return "secondary business maintenance requires Coin"}
+ }else if !canStore(f,eggs+milk+fert)||f.eggs>maxBalance-eggs||f.milk>maxBalance-milk||f.fertilizer>maxBalance-fert{return "inventory limit"}
+ return ""
+}
+func applyProductiveBatch(owner address,ids [3]int,feeding bool,now int64)string{
+ if err:=productiveBatchPreflight(owner,ids,feeding,now);err!=""{return err}
+ for i:=0;i<len(ids)&&ids[i]!=0;i++{
+  id:=ids[i];kind:=assetKind(hens[id])
+  if feeding{if kind=="hen"{must(feedHen(owner,id,now))}else{must(feedCow(owner,id,now))}}else{if kind=="hen"{must(collectHen(owner,id,now))}else{must(collectCow(owner,id,now))}}
+ }
+ return ""
+}
+func FeedAssetsBatch(cur realm,first,second,third int){must(applyProductiveBatch(caller(cur),[3]int{first,second,third},true,time.Now().Unix()))}
+func CollectAssetsBatch(cur realm,first,second,third int){must(applyProductiveBatch(caller(cur),[3]int{first,second,third},false,time.Now().Unix()))}

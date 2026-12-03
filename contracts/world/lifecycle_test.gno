@@ -293,3 +293,29 @@ func TestMixedFarmerBatches(t *testing.T){
  if applyFarmerBatch(a,"harvest","",7,181)==""||f.corn!=8||f.namedProduce[0]!=4{t.Fatal("replay")}
  if applyFarmerBatch(a,"plant","tomatoSeed",1,190)==""||applyFarmerBatch(a,"plant","corn",8,190)==""{t.Fatal("invalid crop or mask")}
 }
+
+
+func TestOtherBusinessBatches(t *testing.T){
+ oldFarms,oldBoard,oldWeek,oldSpent:=farms,board,boardWeek,spentCoin
+ defer func(){farms=oldFarms;board=oldBoard;boardWeek=oldWeek;spentCoin=oldSpent}()
+ farms=make(map[address]*farm);board=[3][10]rank{};boardWeek=-1
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")
+ f:=&farm{profession:"Chef",secondary:"Rancher",coins:3,corn:3,wheat:6,energy:100,satiety:100,hydration:100};farms[a]=f
+ if applyBusinessBatch(a,"Rancher","start","",7,100)==""||f.corn!=3||f.coins!=3{t.Fatal("ranch fee preflight")}
+ f.coins=4
+ if applyBusinessBatch(a,"Rancher","start","",7,100)!=""||f.corn!=0||f.coins!=0||ranchActive(f)!=3{t.Fatal("ranch start")}
+ if applyBusinessBatch(a,"Rancher","finish","",7,159)==""||f.eggs!=0{t.Fatal("early ranch finish")}
+ if applyBusinessBatch(a,"Rancher","finish","",7,200)!=""||f.eggs!=6||f.milk!=3||f.fertilizer!=3||f.scores[1]!=3||ranchActive(f)!=0{t.Fatal("ranch finish")}
+ if applyBusinessBatch(a,"Chef","start","bread",7,201)!=""||f.wheat!=0{t.Fatal("meal start")}
+ if applyBusinessBatch(a,"Chef","finish","",7,202)==""||f.bread!=0{t.Fatal("early meal")}
+ f.wood=34
+ if applyBusinessBatch(a,"Chef","finish","",7,300)==""||f.bread!=0{t.Fatal("aggregate output cap")}
+ f.wood=0
+ if applyBusinessBatch(a,"Chef","finish","",7,300)!=""||f.bread!=3||f.achievements&8==0{t.Fatal("meal batch finish")}
+ if applyBusinessBatch(a,"Chef","finish","",7,301)==""{t.Fatal("meal replay")}
+ f.profession="Craftsman";f.secondary="";f.wood=6
+ if applyBusinessBatch(a,"Craftsman","start","furniture",7,400)==""||f.wood!=6{t.Fatal("missing input")}
+ if applyBusinessBatch(a,"Craftsman","start","parts",7,400)!=""||f.wood!=0{t.Fatal("craft start")}
+ if applyBusinessBatch(a,"Craftsman","finish","",7,500)!=""||f.parts!=3||f.achievements&64==0||spentCoin!=oldSpent+4{t.Fatal("craft finish")}
+ if applyBusinessBatch(a,"Craftsman","finish","",7,501)==""{t.Fatal("craft replay")}
+}

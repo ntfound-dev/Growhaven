@@ -1,6 +1,6 @@
 package grow
 
-import ("time";"strconv")
+import ("time";"strconv";"gno.land/p/nt/avl/v0")
 
 // Provisional testnet cosmetic catalogue. None of these entitlements changes
 // production, Coin income, rewards, capacity, or any competitive score.
@@ -15,7 +15,12 @@ var premiumCatalog = [premiumCount]premiumItem{
  {name:"farm_banner",price:10*unit},
  {name:"festival_decor",price:20*unit},
 }
-var premiumOwned = make(map[address]int)
+var premiumOwned avl.Tree
+func premiumMask(owner address)int{
+ v:=premiumOwned.Get(string(owner))
+ if v==nil{return 0}
+ return v.(int)
+}
 var premiumSold [premiumCount]int64
 var premiumRevenue int64
 
@@ -29,7 +34,7 @@ func PremiumPrice(item string)int64{
 }
 func OwnsPremium(owner address,item string)bool{
  i:=premiumIndex(item)
- return i>=0&&(premiumOwned[owner]&(1<<i))!=0
+ return i>=0&&(premiumMask(owner)&(1<<i))!=0
 }
 func buyPremium(owner address,item string,quote,now int64)string{
  requireReady()
@@ -41,7 +46,7 @@ func buyPremium(owner address,item string,quote,now int64)string{
  // moving tokens. Purchase revenue is locked, not an extra reward budget.
  if premiumRevenue>9223372036854775807-quote||premiumSold[i]>=9223372036854775807{return "premium accounting limit"}
  if err:=ledger.Transfer(owner,vault,quote);err!=nil{return err.Error()}
- premiumOwned[owner]|=1<<i
+ premiumOwned.Set(string(owner),premiumMask(owner)|(1<<i))
  premiumSold[i]++
  premiumRevenue+=quote
  return ""

@@ -2,8 +2,17 @@
 // One bounded sync step; no user-triggered scan or signing. Each kind has a
 // separate checkpoint and CAS revision. All keys share a Redis Cluster tag.
 import {validAddress} from "../gno3d/chain/gno-rpc.mjs";
-import {pageRequest,TRADE_ITEMS} from "./world-market-reader.mjs";
+import {pageRequest,parseMarketPage,TRADE_ITEMS} from "./world-market-reader.mjs";
 const MAX_ID=1000000000, PAGE=25, REFRESH=4;
+// Revalidate stored and incoming rows at the trust boundary using the same
+// strict schema as the chain reader. Reject unexpected fields and types.
+function validatedRow(kind,row,id){
+ if(!row||typeof row!=="object"||Array.isArray(row)||row.id!==id)throw Error("Invalid index row");
+ const fields=kind==="orders"?["id","status","buyer","seller","item","quantity","reward","deadline"]:["id","status","maker","taker","give","giveQty","want","wantQty","deadline"];
+ if(Object.keys(row).length!==fields.length||fields.some(k=>!Object.hasOwn(row,k)||!["string","number"].includes(typeof row[k])||/[|,\\\"\r\n]/.test(String(row[k]))))throw Error("Invalid index row fields");
+ const checked=parseMarketPage('("v1|0|'+fields.map(k=>row[k]).join(",")+'" string)',{kind,start:id,limit:1,ledger:true}).rows[0];
+ if(fields.some(k=>checked[k]!==row[k]))throw Error("Invalid index row types");return checked;
+}
 const integer=(v,min,max)=>{if(typeof v==="string"&&/^\d+$/.test(v))v=Number(v);if(!Number.isSafeInteger(v)||v<min||v>max)throw Error("Invalid index integer");return v;};
 function keys(namespace,kind){
  if(!/^[a-zA-Z0-9:_-]{1,100}$/.test(namespace)||!["orders","barters"].includes(kind))throw Error("Invalid index namespace");
@@ -11,6 +20,13 @@ function keys(namespace,kind){
  return ["meta","rows","open","due","owners","items"].map(k=>root+":"+k);
 }
 const APPLY=`
+-- Redis scripts are isolated, but a runtime error does not undo writes.
+-- Check every key type and decode every old row before first mutation.
+local types={"hash","hash","zset","zset","zset","zset"}
+for i=1,6 do
+ local typ=redis.call("TYPE",KEYS[i]).ok
+ if typ~="none" and typ~=types[i] then return -1 end
+end
 local revision=tonumber(redis.call("HGET",KEYS[1],"revision") or "0")
 local cursor=tonumber(redis.call("HGET",KEYS[1],"cursor") or "1")
 if revision~=tonumber(ARGV[1]) or cursor~=tonumber(ARGV[2]) then return 0 end
@@ -28,12 +44,25 @@ local function members(row)
  end
  return people,items
 end
-for _,row in ipairs(rows) do
+local oldRows={}
+for i,row in ipairs(rows) do
+ local old=redis.call("HGET",KEYS[2],tostring(row.id))
+ if old then
+  local ok,decoded=pcall(cjson.decode,old)
+  if not ok or type(decoded)~="table" or decoded.id~=row.id then return -1 end
+  local p,it=members(decoded)
+  local n=kind=="orders" and 1 or 2
+  for j=1,2 do if type(p[j])~="string" then return -1 end end
+  for j=1,n do if type(it[j])~="string" then return -1 end end
+  oldRows[i]=decoded
+ end
+end
+for i,row in ipairs(rows) do
  local id=tostring(row.id)
  local suffix=":"..padded(row.id)
- local old=redis.call("HGET",KEYS[2],id)
+ local old=oldRows[i]
  if old then
-  local p,it=members(cjson.decode(old))
+  local p,it=members(old)
   for _,a in ipairs(p) do if a~="" then redis.call("ZREM",KEYS[5],a..suffix) end end
   for _,v in ipairs(it) do redis.call("ZREM",KEYS[6],v..suffix) end
  end
@@ -71,10 +100,11 @@ export function createMarketIndex({redis,reader,namespace="growhaven:onyx:world_
   const page=c.cursor>MAX_ID?{next:0,rows:[]}:await reader.read(pageRequest({kind,start:c.cursor,limit:PAGE,ledger:true}));
   if(!Array.isArray(page.rows)||page.rows.length>PAGE||page.rows.some((r,i)=>r.id!==c.cursor+i)||page.next!==0&&(page.next!==c.cursor+PAGE||page.rows.length!==PAGE))throw Error("Invalid new ledger page");
   const refresh=await Promise.all(ids.map(async id=>{const p=await reader.read(pageRequest({kind,start:id,limit:1,ledger:true}));if(p.rows.length!==1||p.rows[0].id!==id)throw Error("Indexed record missing on chain");return p.rows[0];}));
-  const rows=[...page.rows,...refresh],next=c.cursor+page.rows.length;
+  const rows=[...page.rows,...refresh].map(r=>validatedRow(kind,r,r?.id)),next=c.cursor+page.rows.length;
   if(next>MAX_ID+1)throw Error("Invalid checkpoint advance");
   if(!rows.length)return {applied:false,reason:"idle",cursor:c.cursor,created:0,refreshed:0};
   const applied=await redis(["EVAL",APPLY,6,...k,c.revision,c.cursor,next,now,JSON.stringify(rows),kind]);
+  if(applied===-1)throw Error("Corrupt index storage; rebuild required");
   if(applied!==0&&applied!==1)throw Error("Invalid index commit");
   return {applied:applied===1,reason:applied===1?"committed":"conflict",cursor:applied===1?next:c.cursor,created:page.rows.length,refreshed:refresh.length};
  }
@@ -97,7 +127,7 @@ export function createMarketIndex({redis,reader,namespace="growhaven:onyx:world_
   const values=ids.length?await redis(["HMGET",k[1],...ids]):[];
   if(!Array.isArray(values)||values.length!==ids.length||values.some(v=>typeof v!=="string"))throw Error("Missing index row");
   const now=Math.floor(clock()/1000);
-  const rows=values.map((v,i)=>{const row=JSON.parse(v);if(row.id!==ids[i])throw Error("Invalid index row");return row;}).filter(row=>{
+  const rows=values.map((v,i)=>{return validatedRow(kind,JSON.parse(v),ids[i]);}).filter(row=>{
    if(owner)return kind==="orders"?(row.buyer===owner||row.seller===owner):(row.maker===owner||row.taker===owner);
    if(row.status!=="OPEN"||row.deadline<=now)return false;
    return !item||(kind==="orders"?row.item===item:row.give===item||row.want===item);

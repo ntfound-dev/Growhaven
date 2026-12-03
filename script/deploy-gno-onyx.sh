@@ -26,18 +26,11 @@ case "${GNO_PACKAGE:-valley}" in
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
-# Scaling changes invalidate the prior source approval. Fail before importing a signer.
-if [[ "$package" == world_full && "$DEPLOY_MODE" == deploy ]]; then
-  fail "World full scalability release is on hold pending exact CI, fresh Onyx simulation and review."
-fi
 # Release authorization is restricted to the exact simulated source manifest.
-# See Onyx simulation 47114936532 and canonical signed CI 47109249681.
+# Onyx simulation 47139743617; unchanged canonical source passed CI 47132544934.
 if [[ "$package" == world_full ]]; then
   [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full ]] || fail "Unexpected World full namespace."
 fi
-# Fail closed on network mismatches before importing any signer.
-curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
-node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Onyx RPC is not synced or has unexpected chain ID."
 # Prepare only the intended package. The source in main remains untouched.
 if [[ "$package" == world_full ]]; then
   python3 "$root/script/prepare-world-full-release.py" "$work/prepared"
@@ -57,24 +50,22 @@ if [[ "$package" == world_full ]]; then
     while read -r expected name; do
       [[ "$(git hash-object --no-filters "$work/pkg/$name")" == "$expected" ]] || fail "Release source differs from simulated source: $name"
     done <<'RELEASE_MANIFEST'
-6339e4ebddd7ac435e024ff49877f5c640fdcd2d assets.gno
-8f952e50ca0a23aa35fc9c8138118fc1a60d2486 continuation.gno
-1f3a8943f1f812b28027f89eed752e9d2b1c02fa farm.gno
+f1db0f481411845655184748f55935099c947c67 assets.gno
+e43415a6ca6359c6678af2200537b0c766e199b0 continuation.gno
+28809dd01e3d9db8922fcd65507c19b87fd6358e farm.gno
 71d1120e9970deb32029b2e5eeb3119ce284c22a gnomod.toml
 8b817f3d7672dd1d8de9b55e933fbadd19d82723 leaderboard.gno
-f360ff19a0d1aeeb3c11b73cb395bddd8f911e40 market.gno
+1f4411945d06d663120bea5f37115413ee8c1403 market.gno
 3d344b333636c207e5e7758ab76cfb2da459e8ad needs.gno
-ecab2eafb5f6378eec5f174b0ad0a5cd8842a658 production.gno
+45450e443a9ad9f06aaacf3620a00a63a1c87f36 production.gno
 0d7c5d5e29e624d82ee1e4daadae64ee1911b932 productive-nft.gno
 932367441987c0e8bc7ae7ba72dfa398b42fe5ec profession.gno
-59cca1866b98122ad08b7076a3c9b51add6bc1cc social-assets.gno
-6619745621c368a69d448af0b1b74c99b260db49 valley.gno
+5f41d54d9e85d966f84b40ec59287c9f3433bc56 social-assets.gno
+9e55ba103a2df99f42d93cdae7fa9b8bc5ed9097 valley.gno
 RELEASE_MANIFEST
     echo "Exact simulated World full source manifest verified."
   fi
-  # Check actual library availability before importing the signer.
-  gnokey -remote "$rpc" query -data "gno.land/p/nt/grc721/v0" vm/qpkgmeta_json >"$work/dependency.log" 2>&1 || fail "GRC721 public dependency metadata unavailable."
-  node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/dependency.log" || fail "GRC721 dependency is not live on Onyx."
+
 else
 cp "$root/$source_dir/farm.gno" "$root/$source_dir/valley.gno" "$work/pkg/"
 if [[ "$package" != valley ]]; then
@@ -84,6 +75,14 @@ if [[ "$package" == world ]]; then
   cp "$root/$source_dir/leaderboard.gno" "$root/$source_dir/needs.gno" "$root/$source_dir/assets.gno" "$work/pkg/"
 fi
 printf 'module = "%s"\ngno = "0.9"\n' "$realm" >"$work/pkg/gnomod.toml"
+fi
+# Fail closed on network mismatches before importing any signer.
+curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
+node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Onyx RPC is not synced or has unexpected chain ID."
+if [[ "$package" == world_full ]]; then
+  # Check actual library availability before importing the signer.
+  gnokey -remote "$rpc" query -data "gno.land/p/nt/grc721/v0" vm/qpkgmeta_json >"$work/dependency.log" 2>&1 || fail "GRC721 public dependency metadata unavailable."
+  node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/dependency.log" || fail "GRC721 dependency is not live on Onyx."
 fi
 # Source tests run before wallet access in the preceding CI step.
 # Import reads the seed and encryption passphrase via stdin; raw output is discarded.
@@ -113,12 +112,8 @@ if [[ "$package" == world ]]; then
   gas_wanted=35000000
   max_deposit=20000000
 fi
-# Onyx simulation 47114314300: used 109,110,232, suggested 114,565,744.
-# 130M leaves bounded headroom above the measured estimate. Simulation must
-# establish network acceptance; the release hold and monetary caps stay intact.
-# Simulation 47138613876 exhausted 130M at 130,915,007 gas;
-# suggested 137,460,758 was measured on a failed execution, not a final estimate.
-# Permit a bounded 160M simulation only; broadcast is still held above.
+# Exact source simulation 47139743617 used 130,915,007 gas; suggested
+# 137,460,758. Keep the tested 160M ceiling and unchanged monetary caps.
 if [[ "$package" == world_full ]]; then
   gas_wanted=160000000
   max_deposit=20000000

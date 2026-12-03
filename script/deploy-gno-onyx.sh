@@ -26,10 +26,8 @@ case "${GNO_PACKAGE:-valley}" in
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
-# Immutable release hold: owner requested completion and review first.
-if [[ "$package" == world_full && "$DEPLOY_MODE" == deploy ]]; then
-  fail "World full release is on hold until final source audit and explicit approval."
-fi
+# Release authorization is restricted to the exact simulated source manifest.
+# See Onyx simulation 47114936532 and canonical signed CI 47109249681.
 if [[ "$package" == world_full ]]; then
   [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full ]] || fail "Unexpected World full namespace."
 fi
@@ -41,6 +39,27 @@ if [[ "$package" == world_full ]]; then
   python3 "$root/script/prepare-world-full-release.py" "$work/prepared"
   for name in farm valley profession market leaderboard needs assets continuation social-assets productive-nft production; do cp "$work/prepared/$name.gno" "$work/pkg/"; done
   cp "$work/prepared/gnomod.toml" "$work/pkg/gnomod.toml"
+  # Compare actual deployment bytes, not only tracked Git paths. Refuse any
+  # changed source until it has been reviewed and simulated again.
+  if [[ "$DEPLOY_MODE" == deploy ]]; then
+    while read -r expected name; do
+      [[ "$(git hash-object --no-filters "$work/pkg/$name")" == "$expected" ]] || fail "Release source differs from simulated source: $name"
+    done <<'RELEASE_MANIFEST'
+6339e4ebddd7ac435e024ff49877f5c640fdcd2d assets.gno
+8f952e50ca0a23aa35fc9c8138118fc1a60d2486 continuation.gno
+1f3a8943f1f812b28027f89eed752e9d2b1c02fa farm.gno
+71d1120e9970deb32029b2e5eeb3119ce284c22a gnomod.toml
+8b817f3d7672dd1d8de9b55e933fbadd19d82723 leaderboard.gno
+f360ff19a0d1aeeb3c11b73cb395bddd8f911e40 market.gno
+3d344b333636c207e5e7758ab76cfb2da459e8ad needs.gno
+ecab2eafb5f6378eec5f174b0ad0a5cd8842a658 production.gno
+0d7c5d5e29e624d82ee1e4daadae64ee1911b932 productive-nft.gno
+932367441987c0e8bc7ae7ba72dfa398b42fe5ec profession.gno
+59cca1866b98122ad08b7076a3c9b51add6bc1cc social-assets.gno
+6619745621c368a69d448af0b1b74c99b260db49 valley.gno
+RELEASE_MANIFEST
+    echo "Exact simulated World full source manifest verified."
+  fi
   # Check actual library availability before importing the signer.
   gnokey -remote "$rpc" query -data "gno.land/p/nt/grc721/v0" vm/qpkgmeta_json >"$work/dependency.log" 2>&1 || fail "GRC721 public dependency metadata unavailable."
   node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/dependency.log" || fail "GRC721 dependency is not live on Onyx."

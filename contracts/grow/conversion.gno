@@ -1,6 +1,6 @@
 package grow
 
-import ("time";"strconv")
+import ("time";"strconv";"gno.land/p/nt/avl/v0")
 
 // Conversion is a restricted testnet settlement candidate. Only the exact
 // canonical World realm may invoke settlement, after atomically spending
@@ -22,7 +22,13 @@ type conversionGrant struct {
  settled bool
 }
 var conversionPolicies [rewardSeasons]conversionPolicy
-var conversionGrants = make(map[int]map[address]*conversionGrant)
+var conversionGrants [rewardSeasons]avl.Tree
+func getConversionGrant(season int,player address)(conversionGrant,bool){
+ if !validRewardSeason(season){return conversionGrant{},false}
+ v:=conversionGrants[season-1].Get(string(player))
+ if v==nil{return conversionGrant{},false}
+ return v.(conversionGrant),true
+}
 
 func regularRewardBudget(season int)int64{
  if !validRewardSeason(season){return 0}
@@ -56,10 +62,8 @@ func registerConversion(season int,player address,coins int,now int64)string{
  if whole<1||whole>conversionWalletLimit/unit{return "conversion wallet limit"}
  n:=whole*unit
  if n>p.budget-p.assigned{return "conversion budget exhausted"}
- grants:=conversionGrants[season]
- if grants!=nil&&grants[player]!=nil{return "conversion already assigned"}
- if grants==nil{grants=make(map[address]*conversionGrant);conversionGrants[season]=grants}
- grants[player]=&conversionGrant{coins:coins,amount:n}
+ if _,exists:=getConversionGrant(season,player);exists{return "conversion already assigned"}
+ conversionGrants[season-1].Set(string(player),conversionGrant{coins:coins,amount:n})
  p.assigned+=n
  return ""
 }
@@ -70,12 +74,12 @@ func RegisterConversion(cur realm,season int,player address,coins int){
 func settleConversion(season int,player address,coins int,expectedGrow,now int64)(int64,string){
  requireReady()
  if !rewardWindow(season,now)||!player.IsValid()||player==vault{return 0,"conversion unavailable"}
- g:=conversionGrants[season][player]
- if g==nil||g.settled||g.coins!=coins||g.amount!=expectedGrow||expectedGrow<=0{return 0,"invalid conversion quote"}
+ g,exists:=getConversionGrant(season,player)
+ if !exists||g.settled||g.coins!=coins||g.amount!=expectedGrow||expectedGrow<=0{return 0,"invalid conversion quote"}
  p:=&conversionPolicies[season-1];pool:=allocationIndex("player_rewards")
  if g.amount>p.assigned-p.paid||g.amount>p.budget-p.paid||g.amount>allocations[pool].amount-allocations[pool].released{return 0,"conversion accounting mismatch"}
  if err:=ledger.Transfer(vault,player,g.amount);err!=nil{return 0,err.Error()}
- g.settled=true;p.paid+=g.amount;allocations[pool].released+=g.amount
+ g.settled=true;conversionGrants[season-1].Set(string(player),g);p.paid+=g.amount;allocations[pool].released+=g.amount
  return g.amount,""
 }
 // The World implementation MUST debit Coin and cross into this call in
@@ -94,7 +98,7 @@ func ConversionSeason(season int)string{
 }
 func ConversionQuote(season int,player address)string{
  if !validRewardSeason(season){return "missing"}
- g:=conversionGrants[season][player]
- if g==nil{return "missing"}
+ g,exists:=getConversionGrant(season,player)
+ if !exists{return "missing"}
  return "v1|"+strconv.Itoa(g.coins)+"|"+strconv.FormatInt(g.amount,10)+"|"+strconv.FormatBool(g.settled)
 }

@@ -26,6 +26,10 @@ case "${GNO_PACKAGE:-valley}" in
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
+# Scaling changes invalidate the prior source approval. Fail before importing a signer.
+if [[ "$package" == world_full && "$DEPLOY_MODE" == deploy ]]; then
+  fail "World full scalability release is on hold pending exact CI, fresh Onyx simulation and review."
+fi
 # Release authorization is restricted to the exact simulated source manifest.
 # See Onyx simulation 47114936532 and canonical signed CI 47109249681.
 if [[ "$package" == world_full ]]; then

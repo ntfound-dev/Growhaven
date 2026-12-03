@@ -42,6 +42,7 @@ func createOrder(buyer address,item string,quantity,reward int,ttl,now int64) (i
  if f.coins<reward||!canStore(f,quantity)||activeOrders[buyer]>=maxOpenOrders||orderCount>=maxOrderID { return 0,"insufficient coin or order limit" }
  f.coins-=reward; f.locked+=reward;f.orderReserved+=quantity
  orderCount++
+ insertActiveID(f.buyerOrderIDs[:],orderCount)
  orders[orderCount]=&order{buyer:buyer,item:item,quantity:quantity,reward:reward,deadline:now+ttl,status:openOrder}
  activeOrders[buyer]++
  marketStat(item).created++
@@ -52,6 +53,7 @@ func acceptOrder(seller address,id int,now int64) string {
  if o==nil||o.status!=openOrder||now>=o.deadline||seller==o.buyer||farms[seller]==nil { return "accept unavailable" }
  f:=farms[seller]
  if f.acceptedOrders>=3{return "accepted order limit"}
+ insertActiveID(f.sellerOrderIDs[:],id)
  f.acceptedOrders++
  o.seller=seller;o.status=acceptedOrder
  return ""
@@ -68,18 +70,20 @@ func deliverOrder(seller address,id int,now int64) string {
  b.locked-=o.reward;b.orderReserved-=o.quantity;s.coins+=o.reward;s.acceptedOrders--
  category:=commodityRole(o.item)
  b.cashFlows[category].playerPurchases+=int64(o.reward);s.cashFlows[category].playerSales+=int64(o.reward)
+ removeActiveID(b.buyerOrderIDs[:],id);removeActiveID(s.sellerOrderIDs[:],id)
  o.status=completedOrder;activeOrders[o.buyer]--
  recordMarketSale(o)
  scoreTrade(o.buyer,seller,now)
  return ""
 }
-func refund(o *order,status string) string {
+func refund(id int,o *order,status string) string {
  b:=farms[o.buyer]
  if b==nil||b.locked<o.reward||b.orderReserved<o.quantity||b.coins>maxBalance-o.reward { return "invalid escrow" }
  if o.status==acceptedOrder{
   s:=farms[o.seller];if s==nil||s.acceptedOrders<1{return "invalid accepted order"}
-  s.acceptedOrders--
+  removeActiveID(s.sellerOrderIDs[:],id);s.acceptedOrders--
  }
+ removeActiveID(b.buyerOrderIDs[:],id)
  b.locked-=o.reward;b.coins+=o.reward;b.orderReserved-=o.quantity
  o.status=status;activeOrders[o.buyer]--
  s:=marketStat(o.item)
@@ -89,12 +93,12 @@ func refund(o *order,status string) string {
 func cancelOrder(buyer address,id int,now int64) string {
  o:=orders[id]
  if o==nil||o.buyer!=buyer||o.status!=openOrder||now>=o.deadline { return "cancel unavailable" }
- return refund(o,cancelledOrder)
+ return refund(id,o,cancelledOrder)
 }
 func expireOrder(id int,now int64) string {
  o:=orders[id]
  if o==nil||(o.status!=openOrder&&o.status!=acceptedOrder)||now<o.deadline { return "expire unavailable" }
- return refund(o,expiredOrder)
+ return refund(id,o,expiredOrder)
 }
 func OrderCount() int { return orderCount }
 func Order(id int) string {
@@ -105,7 +109,7 @@ func Order(id int) string {
 func releaseAcceptance(seller address,id int,now int64)string{
  o:=orders[id];s:=farms[seller]
  if o==nil||s==nil||o.status!=acceptedOrder||o.seller!=seller||now>=o.deadline||s.acceptedOrders<1{return "release unavailable"}
- s.acceptedOrders--;o.seller=address("");o.status=openOrder
+ removeActiveID(s.sellerOrderIDs[:],id);s.acceptedOrders--;o.seller=address("");o.status=openOrder
  return ""
 }
 func ReleaseAcceptance(cur realm,id int){must(releaseAcceptance(caller(cur),id,time.Now().Unix()))}
@@ -198,3 +202,51 @@ func OwnerOrders(owner address,start,limit int)string{
 func MarketTerms()string{
  return "v1|"+strconv.Itoa(maxOrderQty)+"|"+strconv.Itoa(maxOrderReward)+"|"+strconv.Itoa(maxOpenOrders)+"|3|60|604800|"+strconv.Itoa(maxMarketPage)
 }
+
+
+// Fixed-size live indexes per farm; never scan global historical IDs for
+// current obligations. Every insertion/removal accompanies the escrow update.
+// An inconsistent index panics (transaction rolls back), rather than dropping
+// an obligation or silently making a second entry.
+func insertActiveID(ids []int,id int){
+ if id<1{panic("invalid active ID")}
+ empty:=-1
+ for i:=0;i<len(ids);i++{if ids[i]==id{panic("duplicate active ID")};if ids[i]==0&&empty<0{empty=i}}
+ if empty<0{panic("active index full")};ids[empty]=id
+}
+func removeActiveID(ids []int,id int){
+ for i:=0;i<len(ids);i++{if ids[i]==id{ids[i]=0;return}}
+ panic("active ID missing")
+}
+func activeIDString(ids []int)string{
+ out:=""
+ for i:=0;i<len(ids);i++{if ids[i]>0{if out!=""{out+=","};out+=strconv.Itoa(ids[i])}}
+ return out
+}
+// v1|buyer order IDs|seller accepted IDs|maker barter IDs.
+// Includes elapsed-but-unrefunded obligations, so they remain discoverable.
+func ActiveTradeIDs(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ return "v1|"+activeIDString(f.buyerOrderIDs[:])+"|"+activeIDString(f.sellerOrderIDs[:])+"|"+activeIDString(f.makerBarterIDs[:])
+}
+func activeTradeRows(owner address,now int64)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ out:="v1"
+ for i:=0;i<len(f.buyerOrderIDs);i++{id:=f.buyerOrderIDs[i];if id>0{o:=orders[id];if o==nil||o.buyer!=owner||(o.status!=openOrder&&o.status!=acceptedOrder){panic("buyer index invariant")};out+="|buy,"+strconv.Itoa(id)+","+o.status+","+strconv.FormatBool(now>=o.deadline)}}
+ for i:=0;i<len(f.sellerOrderIDs);i++{id:=f.sellerOrderIDs[i];if id>0{o:=orders[id];if o==nil||o.seller!=owner||o.status!=acceptedOrder{panic("seller index invariant")};out+="|sell,"+strconv.Itoa(id)+","+o.status+","+strconv.FormatBool(now>=o.deadline)}}
+ for i:=0;i<len(f.makerBarterIDs);i++{id:=f.makerBarterIDs[i];if id>0{b:=barters[id];if b==nil||b.maker!=owner||b.status!="OPEN"{panic("barter index invariant")};out+="|barter,"+strconv.Itoa(id)+","+b.status+","+strconv.FormatBool(now>=b.deadline)}}
+ return out
+}
+func ActiveTradeState(owner address)string{return activeTradeRows(owner,time.Now().Unix())}
+// Permissionless cleanup of at most three elapsed obligations per call,
+// restricted to the indexed owner's actual escrow. No caller-chosen refunds.
+func expireActiveTrades(owner address,limit int,now int64)int{
+ if limit<1||limit>3{panic("invalid cleanup limit")}
+ f:=farms[owner];if f==nil{return 0}
+ n:=0
+ for i:=0;i<len(f.buyerOrderIDs)&&n<limit;i++{id:=f.buyerOrderIDs[i];if id>0&&orders[id].deadline<=now{must(expireOrder(id,now));n++}}
+ for i:=0;i<len(f.sellerOrderIDs)&&n<limit;i++{id:=f.sellerOrderIDs[i];if id>0&&orders[id].deadline<=now{must(expireOrder(id,now));n++}}
+ for i:=0;i<len(f.makerBarterIDs)&&n<limit;i++{id:=f.makerBarterIDs[i];if id>0&&barters[id].deadline<=now{must(closeBarter(owner,id,now,true));n++}}
+ return n
+}
+func ExpireActiveTrades(cur realm,owner address,limit int)int{_=caller(cur);return expireActiveTrades(owner,limit,time.Now().Unix())}

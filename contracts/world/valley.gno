@@ -60,6 +60,9 @@ type farm struct {
     allowVisits bool
     orderReserved int
     acceptedOrders int
+    buyerOrderIDs [10]int
+    sellerOrderIDs [3]int
+    makerBarterIDs [10]int
     tradeWeek int64
     tradePeers [10]address
     tradePeerCount int

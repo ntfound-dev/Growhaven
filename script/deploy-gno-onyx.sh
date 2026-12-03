@@ -82,9 +82,11 @@ if [[ "$package" == world ]]; then
   gas_wanted=35000000
   max_deposit=20000000
 fi
-# The larger isolated candidate has a bounded provisional gas authorization.
+# Onyx simulation 47114314300: used 109,110,232, suggested 114,565,744.
+# 130M leaves bounded headroom above the measured estimate. Simulation must
+# establish network acceptance; the release hold and monetary caps stay intact.
 if [[ "$package" == world_full ]]; then
-  gas_wanted=70000000
+  gas_wanted=130000000
   max_deposit=20000000
 fi
 printf 'Simulation/broadcast parameters: mode=%s gas=%s fee=1000000ugnot max_deposit=%sugnot\n' "$DEPLOY_MODE" "$gas_wanted" "$max_deposit"

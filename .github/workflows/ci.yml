@@ -109,3 +109,7 @@ jobs:
       - name: Signed local atomic Coin to GROW conversion (fixture funded)
         timeout-minutes: 5
         run: bash script/gno-conversion-local-smoke.sh
+
+      - name: Signed local GROW controller authorization (disposable controller and time fixture)
+        timeout-minutes: 5
+        run: bash script/gno-conversion-local-smoke.sh controller

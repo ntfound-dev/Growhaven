@@ -27,3 +27,13 @@ test("market gateway coalesces simultaneous reads, expires cache and bounds dist
  now+=11;fail=true;await assert.rejects(reader.read(q),/offline/);fail=false;await reader.read(q);assert.equal(reads,6);assert.equal(status,2);
  const x=reader.read({...q,start:76}),y=reader.read({...q,start:101});await assert.rejects(reader.read({...q,start:126}),/busy/);await Promise.all([x,y]);
 });
+
+
+test("ledger pages allow terminal rows but require contiguous IDs",()=>{
+ const q={kind:"orders",start:1,limit:2,ledger:true};
+ assert.equal(pageRequest(q).expression,WORLD_FULL_REALM+".OrderLedgerPage(1,2)");
+ assert.equal(parseMarketPage(wrap("v1|0|1,COMPLETED,"+a+","+b+",corn,2,7,999"),q).rows[0].status,"COMPLETED");
+ assert.throws(()=>parseMarketPage(wrap("v1|0|2,OPEN,"+a+",,corn,2,7,999"),q));
+ assert.throws(()=>parseMarketPage(wrap("v1|3|1,OPEN,"+a+",,corn,2,7,999"),q));
+ assert.throws(()=>pageRequest({...q,owner:a}));
+});

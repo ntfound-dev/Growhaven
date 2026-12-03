@@ -159,9 +159,11 @@ func TestMarketPages(t *testing.T){
  if acceptOrder(b,1,101)!=""||orderPage(1,1,"",address(""),102)!="v1|2"{t.Fatal("accepted hidden")}
  if deliverOrder(b,1,102)!=""||!strings.Contains(orderPage(1,2,"",b,103),"1,COMPLETED,"+string(a)+","+string(b)){t.Fatal("seller history")}
  if orderPage(1,2,"",address(""),160)!="v1|0"||farms[a].locked!=3{t.Fatal("expired read does not mutate escrow")}
+ if !strings.Contains(OrderLedgerPage(1,2),"1,COMPLETED,")||!strings.Contains(OrderLedgerPage(1,2),"2,OPEN,")||OrderLedgerPage(3,25)!="v1|0"||OrderLedgerPage(1,26)!="invalid"{t.Fatal("full order ledger page")}
  bid,e:=createBarter(a,"corn","wheat",2,2,60,200)
  if e!=""||bid!=1||!strings.Contains(barterPage(1,1,"wheat",address(""),201),"1,OPEN,"){t.Fatal("barter page")}
  if acceptBarter(b,bid,202)!=""||BarterParticipant(bid)!="v1|"+string(a)+"|"+string(b)||!strings.Contains(barterPage(1,1,"",b,203),"1,COMPLETED,")||barterPage(1,1,"",address(""),203)!="v1|0"{t.Fatal("both party history")}
+ if !strings.Contains(BarterLedgerPage(1,25),"1,COMPLETED,")||BarterLedgerPage(2,25)!="v1|0"{t.Fatal("full barter ledger page")}
 }
 
 func TestCommodityStockAndFarmPages(t *testing.T){

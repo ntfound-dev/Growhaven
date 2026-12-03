@@ -339,15 +339,16 @@ func BusinessCashFlow(owner address)string{
 // Active barter discovery and maker history use bounded scans as orders do.
 // The taker is recorded on successful acceptance so both players can find
 // completed barter history. No extra balance or escrow authority is added.
-func barterPage(start,limit int,item string,owner address,now int64)string{
+func barterPage(start,limit int,item string,owner address,now int64)string{return barterLedgerPage(start,limit,item,owner,now,false)}
+func barterLedgerPage(start,limit int,item string,owner address,now int64,all bool)string{
  if item!=""&&!tradeItem(item){return "invalid"}
  end,next,ok:=pageRange(start,limit,barterCount);if !ok{return "invalid"}
  out:="v1|"+strconv.Itoa(next)
  for id:=start;id<=end;id++{
   b:=barters[id];if b==nil||(item!=""&&b.want!=item&&b.give!=item){continue}
-  if owner==address(""){
-   if b.status!="OPEN"||now>=b.deadline{continue}
-  }else if b.maker!=owner&&b.taker!=owner{continue}
+  if !all{
+   if owner==address(""){if b.status!="OPEN"||now>=b.deadline{continue}}else if b.maker!=owner&&b.taker!=owner{continue}
+  }
   out+="|"+strconv.Itoa(id)+","+b.status+","+string(b.maker)+","+string(b.taker)+","+b.give+","+strconv.Itoa(b.giveQty)+","+b.want+","+strconv.Itoa(b.wantQty)+","+strconv.FormatInt(b.deadline,10)
  }
  return out
@@ -425,3 +426,5 @@ func FinishMealBatch(cur realm,mask int){must(applyBusinessBatch(caller(cur),"Ch
 func StartCraftBatch(cur realm,item string,mask int){must(applyBusinessBatch(caller(cur),"Craftsman","start",item,mask,time.Now().Unix()))}
 func FinishCraftBatch(cur realm,mask int){must(applyBusinessBatch(caller(cur),"Craftsman","finish","",mask,time.Now().Unix()))}
 func BusinessBatchLimit()int{return maxBusinessBatch}
+
+func BarterLedgerPage(start,limit int)string{return barterLedgerPage(start,limit,"",address(""),0,true)}

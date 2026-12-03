@@ -181,15 +181,16 @@ func pageRange(start,limit,count int)(int,int,bool){
  end:=start+limit-1;if end>count{end=count}
  next:=0;if end<count{next=end+1};return end,next,true
 }
-func orderPage(start,limit int,item string,owner address,now int64)string{
+func orderPage(start,limit int,item string,owner address,now int64)string{return orderLedgerPage(start,limit,item,owner,now,false)}
+func orderLedgerPage(start,limit int,item string,owner address,now int64,all bool)string{
  if item!=""&&!tradeItem(item){return "invalid"}
  end,next,ok:=pageRange(start,limit,orderCount);if !ok{return "invalid"}
  out:="v1|"+strconv.Itoa(next)
  for id:=start;id<=end;id++{
   o:=orders[id];if o==nil||(item!=""&&o.item!=item){continue}
-  if owner==address(""){
-   if o.status!=openOrder||now>=o.deadline{continue}
-  }else if o.buyer!=owner&&o.seller!=owner{continue}
+  if !all{
+   if owner==address(""){if o.status!=openOrder||now>=o.deadline{continue}}else if o.buyer!=owner&&o.seller!=owner{continue}
+  }
   out+="|"+strconv.Itoa(id)+","+o.status+","+string(o.buyer)+","+string(o.seller)+","+o.item+","+strconv.Itoa(o.quantity)+","+strconv.Itoa(o.reward)+","+strconv.FormatInt(o.deadline,10)
  }
  return out
@@ -250,3 +251,6 @@ func expireActiveTrades(owner address,limit int,now int64)int{
  return n
 }
 func ExpireActiveTrades(cur realm,owner address,limit int)int{_=caller(cur);return expireActiveTrades(owner,limit,time.Now().Unix())}
+
+// Full bounded ledger page for a read-only external indexer, including terminal rows.
+func OrderLedgerPage(start,limit int)string{return orderLedgerPage(start,limit,"",address(""),0,true)}

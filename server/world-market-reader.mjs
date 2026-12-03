@@ -10,18 +10,18 @@ function number(v,min,max){
  if(!Number.isSafeInteger(v)||v<min||v>max)throw Error("Invalid market integer");return v;
 }
 function item(v){if(!TRADE_ITEMS.includes(v))throw Error("Invalid market item");return v;}
-export function pageRequest({kind,start=1,limit=25,filter="",owner=""}={}){
+export function pageRequest({kind,start=1,limit=25,filter="",owner="",ledger=false}={}){
  if(!["orders","barters"].includes(kind))throw Error("Invalid market kind");
  start=number(start,1,MAX_ID);limit=number(limit,1,PAGE_MAX);
  if(owner!==""&&!validAddress(owner))throw Error("Invalid market owner");
  if(filter!=="")item(filter);
- if(owner&&filter)throw Error("Choose owner history or item filter");
- const method=owner?(kind==="orders"?"OwnerOrders":"OwnerBarters"):(kind==="orders"?"MarketOrders":"MarketBarters");
- const args=owner?[JSON.stringify(owner),start,limit]:[start,limit,JSON.stringify(filter)];
- return {kind,start,limit,filter,owner,expression:WORLD_FULL_REALM+"."+method+"("+args.join(",")+")"};
+ if(typeof ledger!=="boolean"||(ledger&&(owner||filter))||(owner&&filter))throw Error("Invalid market scope");
+ const method=ledger?(kind==="orders"?"OrderLedgerPage":"BarterLedgerPage"):owner?(kind==="orders"?"OwnerOrders":"OwnerBarters"):(kind==="orders"?"MarketOrders":"MarketBarters");
+ const args=ledger?[start,limit]:owner?[JSON.stringify(owner),start,limit]:[start,limit,JSON.stringify(filter)];
+ return {kind,start,limit,filter,owner,ledger,expression:WORLD_FULL_REALM+"."+method+"("+args.join(",")+")"};
 }
 export function parseMarketPage(raw,request){
- const {kind,start,limit,filter,owner}=pageRequest(request);
+ const {kind,start,limit,filter,owner,ledger}=pageRequest(request);
  const match=/^\("([^"\\]*)" string\)$/.exec(raw.trim());
  if(!match)throw Error("Invalid market page");
  const p=match[1].split("|");if(p[0]!=="v1"||p.length<2||p.length>limit+2)throw Error("Invalid market page");
@@ -33,11 +33,12 @@ export function parseMarketPage(raw,request){
   const n=number(id,start,Math.min(MAX_ID,start+limit-1));if(n<=previous)throw Error("Unordered market IDs");previous=n;
   const statuses=order?["OPEN","ACCEPTED","COMPLETED","CANCELLED","EXPIRED"]:["OPEN","COMPLETED","CANCELLED","EXPIRED"];
   if(!statuses.includes(status)||!validAddress(first)||(second!==""&&!validAddress(second))||first===second||(["ACCEPTED","COMPLETED"].includes(status)&&!second)||(status==="OPEN"&&second))throw Error("Invalid market participants");
-  if(owner?(owner!==first&&owner!==second):status!=="OPEN")throw Error("Unexpected market row");
+  if(!ledger&&(owner?(owner!==first&&owner!==second):status!=="OPEN"))throw Error("Unexpected market row");
   if(order){const goods=item(v[4]);if(filter&&goods!==filter)throw Error("Unexpected market filter");return {id:n,status,buyer:first,seller:second,item:goods,quantity:number(v[5],1,100),reward:number(v[6],1,100000),deadline:number(v[7],1,Number.MAX_SAFE_INTEGER)};}
   const give=item(v[4]),want=item(v[6]);if(give===want||(filter&&give!==filter&&want!==filter))throw Error("Unexpected barter filter");
   return {id:n,status,maker:first,taker:second,give,giveQty:number(v[5],1,100),want,wantQty:number(v[7],1,100),deadline:number(v[8],1,Number.MAX_SAFE_INTEGER)};
  });
+ if(ledger&&(rows.some((r,i)=>r.id!==start+i)||(next!==0&&rows.length!==limit)))throw Error("Noncontiguous ledger page");
  return {next,rows};
 }
 // Cache is bounded per process, not a durable indexer. Reads are coalesced,

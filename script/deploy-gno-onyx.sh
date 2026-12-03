@@ -22,12 +22,16 @@ case "${GNO_PACKAGE:-valley}" in
   valley) package=valley; source_dir=gno3d/realm ;;
   economy) package=economy; source_dir=gno3d/realm-v2 ;;
   world) package=world; source_dir=gno3d/realm-v3 ;;
-  world_full) package=world_full; source_dir=gno3d/realm-v3 ;;
+  world_full) package=world_full; source_dir=contracts/world ;;
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
+# Immutable release hold: owner requested completion and review first.
+if [[ "$package" == world_full && "$DEPLOY_MODE" == deploy ]]; then
+  fail "World full release is on hold until final source audit and explicit approval."
+fi
 if [[ "$package" == world_full ]]; then
-  [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full ]] || fail "Unexpected isolated test namespace."
+  [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full ]] || fail "Unexpected World full namespace."
 fi
 # Fail closed on network mismatches before importing any signer.
 curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
@@ -35,7 +39,7 @@ node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).
 # Prepare only the intended package. The source in main remains untouched.
 if [[ "$package" == world_full ]]; then
   python3 "$root/script/prepare-world-full-release.py" "$work/prepared"
-  for name in farm valley profession market leaderboard needs assets continuation social-assets productive-nft; do cp "$work/prepared/$name.gno" "$work/pkg/"; done
+  for name in farm valley profession market leaderboard needs assets continuation social-assets productive-nft production; do cp "$work/prepared/$name.gno" "$work/pkg/"; done
   cp "$work/prepared/gnomod.toml" "$work/pkg/gnomod.toml"
   # Check actual library availability before importing the signer.
   gnokey -remote "$rpc" query -data "gno.land/p/nt/grc721/v0" vm/qpkgmeta_json >"$work/dependency.log" 2>&1 || fail "GRC721 public dependency metadata unavailable."
@@ -80,7 +84,7 @@ if [[ "$package" == world ]]; then
 fi
 # The larger isolated candidate has a bounded provisional gas authorization.
 if [[ "$package" == world_full ]]; then
-  gas_wanted=50000000
+  gas_wanted=70000000
   max_deposit=20000000
 fi
 printf 'Simulation/broadcast parameters: mode=%s gas=%s fee=1000000ugnot max_deposit=%sugnot\n' "$DEPLOY_MODE" "$gas_wanted" "$max_deposit"

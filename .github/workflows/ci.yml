@@ -70,7 +70,7 @@ jobs:
           trap 'rm -rf -- "$tmp"' EXIT
           python3 script/prepare-world-continuation.py "$tmp/world"
           (cd "$tmp/world" && gno test -v .)
-      - name: Compile exact isolated Onyx release namespace
+      - name: Compile and test canonical World package
         run: |
           tmp="$(mktemp -d)"
           trap 'rm -rf -- "$tmp"' EXIT
@@ -95,6 +95,6 @@ jobs:
         timeout-minutes: 8
         run: bash script/gno-economy-local-smoke.sh world
 
-      - name: Signed local World continuation economy and GRC721 test
-        timeout-minutes: 12
-        run: bash script/gno-continuation-local-smoke.sh
+      - name: Signed local canonical World economy and GRC721 test
+        timeout-minutes: 15
+        run: bash script/gno-continuation-local-smoke.sh full

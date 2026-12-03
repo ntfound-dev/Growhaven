@@ -1,0 +1,41 @@
+package world_full
+
+import ("strconv"; "time")
+
+// One productive asset class with unique realm-local IDs; NOT an NFT standard.
+const henCost=12
+const maxHens=3
+type hen struct{ready int64;kind string}
+var hens=make(map[int]*hen)
+var henCount int
+func buyHen(owner address)(int,string){
+ f:=farms[owner]
+ if f==nil||f.coins<henCost||f.ownedHens>=maxHens||henCount>=maxBalance{return 0,"hen purchase unavailable"}
+ if err:=mintProductive(owner,henCount+1);err!=""{return 0,err};f.coins-=henCost;spendCoin(henCost);f.ownedHens++;henCount++
+ hens[henCount]=&hen{}
+ return henCount,""
+}
+func feedHen(owner address,id int,now int64)string{
+ h:=hens[id];f:=farms[owner]
+ if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready!=0||f.corn<1{return "hen feed unavailable"}
+ f.corn--;h.ready=now+60;work(f);return ""
+}
+func collectHen(owner address,id int,now int64)string{
+ h:=hens[id];f:=farms[owner]
+ if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,2)||f.eggs>maxBalance-2{return "hen collection unavailable"}
+ h.ready=0;f.eggs+=2;work(f);award(owner,1,1,now);return ""
+}
+func transferHen(owner,recipient address,id int)string{
+ h:=hens[id];a,b:=farms[owner],farms[recipient]
+ if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||h.ready!=0||owner==recipient||a==nil||b==nil||a.ownedHens<1||b.ownedHens>=maxHens{return "hen transfer unavailable"}
+ return transferNFT(owner,owner,recipient,id)
+}
+func BuyHen(cur realm)int{owner:=caller(cur);initProductive(cur);id,err:=buyHen(owner);must(err);return id}
+func FeedHen(cur realm,id int){must(feedHen(caller(cur),id,time.Now().Unix()))}
+func CollectHen(cur realm,id int){must(collectHen(caller(cur),id,time.Now().Unix()))}
+func TransferAsset(cur realm,id int,recipient address){must(transferProductive(caller(cur),recipient,id))}
+func AssetCount()int{return henCount}
+func Asset(id int)string{
+ h:=hens[id];if h==nil{return "missing"}
+ return "v1|"+strconv.Itoa(id)+"|"+assetKind(h)+"|"+string(assetOwner(id))+"|"+strconv.FormatInt(h.ready,10)
+}

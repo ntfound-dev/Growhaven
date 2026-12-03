@@ -1,0 +1,28 @@
+package world_full
+import "testing"
+func TestProductiveNFTLedgerAndApprovals(cur realm,t *testing.T){
+ oldToken,oldLedger:=productiveToken,productiveLedger
+ oldFarms,oldHens,oldCount,oldTotal,oldIssued,oldSpent:=farms,hens,henCount,total,issuedCoin,spentCoin
+ defer func(){productiveToken=oldToken;productiveLedger=oldLedger;farms=oldFarms;hens=oldHens;henCount=oldCount;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent}()
+ productiveToken=nil;productiveLedger=nil
+ func(cur realm){initProductive(cur)}(cross(cur))
+ farms=make(map[address]*farm);hens=make(map[int]*hen);henCount=0;total=0;issuedCoin=0;spentCoin=0
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")
+ b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+ claimFarm(a);claimFarm(b);claimFarm(c)
+ fa,fb:=farms[a],farms[b];fa.corn=1
+ id,err:=buyHen(a);if err!=""||id!=1||OwnerOf("1")!=a||TotalSupply()!=1||BalanceOf(a)!=1{t.Fatal("single ledger mint")}
+ if transferNFT(c,a,b,id)==""||approveNFT(b,c,id)==""{t.Fatal("unauthorized transfer/approval")}
+ if approveNFT(a,c,id)!=""||GetApproved("1")!=c{t.Fatal("owner approval")}
+ if feedHen(a,id,100)!=""||transferNFT(c,a,b,id)==""||OwnerOf("1")!=a||BalanceOf(a)!=1||fa.ownedHens!=1{t.Fatal("busy lock cannot be bypassed by approval")}
+ if collectHen(a,id,160)!=""{t.Fatal("collect")}
+ fb.ownedHens=maxHens
+ if transferNFT(c,a,b,id)==""||OwnerOf("1")!=a||fa.ownedHens!=1{t.Fatal("recipient cap")}
+ fb.ownedHens=0
+ if transferNFT(c,a,b,id)!=""||OwnerOf("1")!=b||GetApproved("1")!=address("")||BalanceOf(a)!=0||BalanceOf(b)!=1||fa.ownedHens!=0||fb.ownedHens!=1||TotalSupply()!=1{t.Fatal("approved transfer and clear")}
+ if transferNFT(c,b,a,id)==""{t.Fatal("old approval reused")}
+ if approveAllNFT(b,c,true)!=""||!IsApprovedForAll(b,c)||transferNFT(c,b,a,id)!=""||OwnerOf("1")!=a{t.Fatal("operator transfer")}
+ if approveAllNFT(b,c,false)!=""||IsApprovedForAll(b,c){t.Fatal("operator revoke")}
+ if mintProductive(a,id)==""||TotalSupply()!=1{t.Fatal("duplicate mint")}
+}

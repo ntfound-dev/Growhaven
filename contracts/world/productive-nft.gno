@@ -159,3 +159,41 @@ func AssetListing(id int)string{
  return "v1|"+strconv.Itoa(h.listingNonce)+"|"+status+"|"+string(assetOwner(id))+"|"+strconv.Itoa(h.listingPrice)+"|"+strconv.FormatInt(h.listingDeadline,10)
 }
 func AssetMarketTerms()string{return "v1|1|"+strconv.Itoa(maxAssetPrice)+"|60|604800"}
+
+// Scalar alias, not an exported Token or Teller capability.
+func ID()string{return CollectionID()}
+func AssetTerms(kind string)string{
+ switch kind{
+ case "hen":return "v1|"+strconv.Itoa(henCost)+"|"+strconv.Itoa(maxHens)+"|1|60|eggs,2"
+ case "cow":return "v1|"+strconv.Itoa(cowCost)+"|"+strconv.Itoa(maxCows)+"|2|120|milk,2;fertilizer,1"
+ };return "invalid"
+}
+// v1|id,kind,ready,listingNonce,listingPrice,listingDeadline|...
+func AssetPortfolio(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ out:="v1"
+ for i:=0;i<len(f.animalIDs);i++{
+  id:=f.animalIDs[i];h:=hens[id]
+  if id>0&&h!=nil&&assetOwner(id)==owner{
+   out+="|"+strconv.Itoa(id)+","+assetKind(h)+","+strconv.FormatInt(h.ready,10)+","+strconv.Itoa(h.listingNonce)+","+strconv.Itoa(h.listingPrice)+","+strconv.FormatInt(h.listingDeadline,10)
+  }
+ }
+ return out
+}
+// At most 25 consecutive IDs per scan; sparse pages may be empty.
+// v1|nextCursor|id,kind,owner,nonce,price,deadline|...; cursor 0 means end.
+func assetMarketPage(start,limit int,now int64)string{
+ if start<1||start>maxBalance||limit<1||limit>25{return "invalid"}
+ if start>henCount{return "v1|0"}
+ end:=start+limit-1;if end>henCount{end=henCount}
+ next:=0;if end<henCount{next=end+1}
+ out:="v1|"+strconv.Itoa(next)
+ for id:=start;id<=end;id++{
+  h:=hens[id]
+  if h!=nil&&h.listingPrice>0&&now<h.listingDeadline{
+   out+="|"+strconv.Itoa(id)+","+assetKind(h)+","+string(assetOwner(id))+","+strconv.Itoa(h.listingNonce)+","+strconv.Itoa(h.listingPrice)+","+strconv.FormatInt(h.listingDeadline,10)
+  }
+ }
+ return out
+}
+func AssetMarketPage(start,limit int)string{return assetMarketPage(start,limit,time.Now().Unix())}

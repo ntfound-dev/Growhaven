@@ -44,7 +44,7 @@ func TestOverviewAndCatalog(t *testing.T){
  if FarmOverview(a)!="unclaimed"{t.Fatal("unclaimed overview")}
  claimFarm(a)
  overview:=FarmOverview(a)
- if len(strings.Split(overview,";"))!=30||!strings.Contains(overview,";inventory=v2||20,0,6,0,2,0,0,0,0")||!strings.Contains(overview,";visit=false;"){t.Fatal("overview schema")}
+ if len(strings.Split(overview,";"))!=31||!strings.Contains(overview,";inventory=v2||20,0,6,0,2,0,0,0,0")||!strings.Contains(overview,";visit=false;"){t.Fatal("overview schema")}
  if len(strings.Split(ItemCatalog(),"|"))!=30||!strings.Contains(ItemCatalog(),"|seed,4,0,false")||!strings.Contains(ItemCatalog(),"|bread,0,15,true"){t.Fatal("catalog schema")}
  if WorldRules()!="v1|60,12|40,48,240|50,6|86400"{t.Fatal("world rules")}
 }

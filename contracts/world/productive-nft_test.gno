@@ -44,6 +44,7 @@ func TestProductiveAssetListings(cur realm,t *testing.T){
  if collectHen(a,id,160)!=""{t.Fatal("collect")}
  nonce,e:=listAsset(a,id,5,60,200)
  if e!=""||nonce!=1||approveNFT(a,c,id)!=""||approveAllNFT(a,c,true)!=""{t.Fatal("list and approvals")}
+ if ID()!=CollectionID()||AssetPortfolio(a)!="v1|1,hen,0,1,5,260"||assetMarketPage(1,1,201)!="v1|0|1,hen,"+string(a)+",1,5,260"||assetMarketPage(1,1,260)!="v1|0"||assetMarketPage(1,26,201)!="invalid"{t.Fatal("market read state")}
  if feedHen(a,id,201)==""||transferNFT(a,a,b,id)==""||transferNFT(c,a,b,id)==""||closeAssetListing(c,id,nonce,201,false)==""{t.Fatal("listed asset lock")}
  if buyListedAsset(a,id,nonce,5,201)==""||buyListedAsset(b,id,nonce,6,201)==""||buyListedAsset(b,id,nonce,5,260)==""{t.Fatal("self, stale price, expiry")}
  if closeAssetListing(c,id,nonce,259,true)==""||closeAssetListing(c,id,nonce,260,true)!=""{t.Fatal("expiry boundary")}
@@ -53,6 +54,7 @@ func TestProductiveAssetListings(cur realm,t *testing.T){
  if buyListedAsset(b,id,next,6,301)==""||fa.coins!=8||fb.coins!=20||OwnerOf("1")!=a||hens[id].listingPrice!=6{t.Fatal("capacity rollback")}
  fb.ownedHens=0
  if buyListedAsset(b,id,next,6,301)!=""||buyListedAsset(b,id,next,6,302)==""||OwnerOf("1")!=b||GetApproved("1")!=address("")||fa.coins!=14||fb.coins!=14||TotalSupply()!=1||OwnerAssets(a)!="v1"||OwnerAssets(b)!="v1|1"{t.Fatal("atomic sale")}
+ if AssetPortfolio(a)!="v1"||AssetPortfolio(b)!="v1|1,hen,0,2,0,0"||assetMarketPage(1,1,302)!="v1|0"||AssetTerms("hen")!="v1|12|3|1|60|eggs,2"{t.Fatal("settled market read")}
  if fa.cashFlows[2].playerSales!=6||fb.cashFlows[2].playerPurchases!=6||int64(fa.coins+fb.coins+farms[c].coins)!=issuedCoin-spentCoin{t.Fatal("coin conservation")}
  next,e=listAsset(b,id,7,60,400)
  if e!=""||closeAssetListing(b,id,next,401,false)!=""||closeAssetListing(b,id,next,402,false)==""||transferNFT(b,b,a,id)!=""{t.Fatal("cancel releases lock")}

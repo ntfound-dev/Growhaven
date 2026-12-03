@@ -145,5 +145,17 @@ func TestFixedSupplyVaultAndRelease(cur realm,t *testing.T){
  released=0
  for _,allocation:=range allocations{released+=allocation.released}
  if BalanceOf(vault)!=maximumSupply-released+PremiumRevenue(){t.Fatal("reserve vault reconciliation")}
+
+ // Read-back after AVL updates must preserve independent pool/season/wallet
+ // records, including the flags shared by direct and proof claims.
+ if g,ok:=getSaleGrant("public_presale",a);!ok||g.released!=g.amount{t.Fatal("sale index persistence")}
+ if _,ok:=getSaleGrant("private_investor",a);ok{t.Fatal("sale pool isolation")}
+ if g,ok:=getRewardGrant(1,a);!ok||!g.claimed||g.amount!=100*unit{t.Fatal("direct reward index")}
+ if g,ok:=getRewardGrant(2,a);!ok||!g.claimed||g.amount!=100*unit{t.Fatal("proof reward index")}
+ if _,ok:=getRewardGrant(60,a);ok{t.Fatal("season index isolation")}
+ if g,ok:=getConversionGrant(3,a);!ok||!g.settled{t.Fatal("conversion index persistence")}
+ if g,ok:=getConversionGrant(3,b);!ok||g.settled{t.Fatal("conversion wallet isolation")}
+ if _,ok:=getConversionGrant(60,a);ok{t.Fatal("conversion season isolation")}
+ if premiumMask(a)!=3||premiumMask(b)!=0{t.Fatal("premium index isolation")}
  if BalanceOf(a)+BalanceOf(b)+BalanceOf(c)+BalanceOf(vault)!=maximumSupply||TotalSupply()!=maximumSupply{t.Fatal("conservation")}
 }

@@ -31,7 +31,7 @@ func rewardWindow(season int,now int64)bool{
 }
 func awardReward(season int,player address,amount,now int64)string{
  requireReady()
- if !rewardWindow(season,now)||!player.IsValid()||player==vault||amount<=0||amount>walletSeasonLimit{return "invalid reward grant"}
+ if !rewardWindow(season,now)||rewardRoots[season-1]!=""||!player.IsValid()||player==vault||amount<=0||amount>walletSeasonLimit{return "invalid reward grant"}
  i:=season-1
  if amount>RewardSeasonBudget(season)-rewardAssigned[i]{return "season budget exhausted"}
  grants:=rewardGrants[season]

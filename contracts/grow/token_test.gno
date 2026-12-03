@@ -68,5 +68,23 @@ func TestFixedSupplyVaultAndRelease(cur realm,t *testing.T){
  if n,msg:=claimReward(1,b,end+100*month);msg!=""||n!=200*unit{t.Fatal("old grant remains payable")}
  if rewardPaid[0]!=300*unit||rewardAssigned[0]!=300*unit||allocations[allocationIndex("player_rewards")].released!=300*unit{t.Fatal("reward accounting")}
  if releasable(allocationIndex("player_rewards"),end+100*month)!=0{t.Fatal("no bulk reward withdrawal")}
+ // Independent SHA-256 cross-language fixture for the second season.
+ left:="4946826e1622585b1d7347afae92521398cbeb3273cbb29926d446a4a33be702"
+ right:="a818746082293fc58316ecb7cd9b9f4c8d286db271827b21b441428751bc6cd0"
+ root:="c07301c1af035e952bc59d44a0b28e12c49a3319d65775e959ef7802b31d7e32"
+ end2:=launchAt+2*month
+ if rewardLeaf(2,a,100*unit)!=left||rewardLeaf(2,b,200*unit)!=right||rewardNode(left,100*unit,right,200*unit)!=root{t.Fatal("proof interoperability")}
+ if commitRewardRoot(1,root,300*unit,end)==""||commitRewardRoot(2,root,300*unit,end2-1)==""||commitRewardRoot(2,root,RewardSeasonBudget(2)+1,end2)==""{t.Fatal("root bounds")}
+ if commitRewardRoot(2,root,300*unit,end2)!=""||commitRewardRoot(2,root,300*unit,end2)==""||awardReward(2,c,unit,end2)==""{t.Fatal("immutable exclusive root")}
+ proofA:="R:200000000:"+right
+ proofB:="L:100000000:"+left
+ if !verifyRewardProof(2,a,100*unit,proofA)||!verifyRewardProof(2,b,200*unit,proofB){t.Fatal("valid proofs")}
+ if verifyRewardProof(2,c,100*unit,proofA)||verifyRewardProof(2,a,101*unit,proofA)||verifyRewardProof(2,a,100*unit,"L:200000000:"+right)||verifyRewardProof(2,a,100*unit,"R:0200000000:"+right)||verifyRewardProof(2,a,100*unit,"R:200000001:"+right){t.Fatal("invalid proof rejection")}
+ if _,msg:=claimRewardProof(2,a,100*unit,proofA,end2-1);msg==""{t.Fatal("early proof")}
+ if n,msg:=claimRewardProof(2,a,100*unit,proofA,end2);msg!=""||n!=100*unit{t.Fatal("proof settlement")}
+ if _,msg:=claimRewardProof(2,a,100*unit,proofA,end2);msg==""{t.Fatal("proof replay")}
+ if _,msg:=claimReward(2,a,end2);msg==""{t.Fatal("direct claim bypass")}
+ if n,msg:=claimRewardProof(2,b,200*unit,proofB,end2+100*month);msg!=""||n!=200*unit{t.Fatal("delayed proof")}
+ if rewardPaid[1]!=300*unit||rewardAssigned[1]!=300*unit{t.Fatal("root accounting")}
  if BalanceOf(a)+BalanceOf(b)+BalanceOf(c)+BalanceOf(vault)!=maximumSupply||TotalSupply()!=maximumSupply{t.Fatal("conservation")}
 }

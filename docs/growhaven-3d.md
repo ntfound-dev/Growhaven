@@ -1,6 +1,6 @@
 # Growhaven 3D — Gameplay & development guide
 
-> Current frontend: [Play Growhaven](https://growhaven-pi.vercel.app). This is the local-play 3D version, not a deployed Gno.land realm. The retired 2D edition is preserved only in Git history; the root URL opens this 3D game.
+> Current frontend: [Play Growhaven](https://growhaven-pi.vercel.app). This guide primarily describes Local Farm. The launcher also offers the existing Onyx World realm with Adena signing; local saves remain independent. The retired 2D edition is preserved only in Git history. See [device compatibility](device-compatibility.md).
 
 ## 1. World and controls
 
@@ -69,7 +69,7 @@ flowchart TD
 | workpath.mjs | Row-by-row field routes and visual harvest |
 | farm.mjs | Local economy, storage transfers, save migration and work commits |
 
-Save key: `growhaven-3d-v1`. Existing saves migrate to include storage and equipment. Browser data is not blockchain state; clearing site data can remove it. No wallet integration, multiplayer, real-token economy or verified Gno testnet deployment yet.
+Save key: `growhaven-3d-v1`. Existing saves migrate to include storage and equipment. Browser data is not blockchain state; clearing site data can remove it. Local Farm needs no wallet and never converts browser balances to on-chain assets. The separate World mode uses the verified Onyx realm; public signed wallet testing and configured shared presence remain outstanding. No real-token economy.
 
 ## 7. Development history
 

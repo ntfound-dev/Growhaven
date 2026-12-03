@@ -159,3 +159,8 @@ Added deterministic boundary coverage for twelve wheat plots, six commercial cro
 ## 2026-12-03 — Transaction rollback and competing signer acceptance
 
 The canonical local signed smoke now tests an explicitly approved NFT move that succeeds in the inner realm before the outer probe intentionally panics; both portfolios, ledger owner and token approval must remain unchanged after rollback. A third ephemeral signer joins only the disposable node's test scenario; two independent signers compete for one order, exactly one acceptance must succeed, and releasing/cancelling it must clear reservations and reconcile all Coin. Successful and failed local calls now have MEASURE labels adjacent to gnokey gas/storage receipts. This checks contention on one order, not network throughput or every possible interleaving. No public deploy; CI pending for this exact change.
+
+
+## 2026-12-03 — Local smoke startup readiness
+
+CI 47108694526 passed canonical compilation/unit tests and the basic signed farm smoke but stopped in the unchanged historical two-profession smoke with `invalid package path` before testing the new rollback/contention scenario. The two older smoke scripts checked only RPC status; align them with canonical smoke by requiring the exact realm's FarmCount() query to return zero before sending transactions and using the pinned toolchain's known working example-loading option. This addresses the observed startup symptom; the exact cause of the intermittent package lookup is not independently proven. No contract source or historic deployed realm changed. Follow-up CI required.

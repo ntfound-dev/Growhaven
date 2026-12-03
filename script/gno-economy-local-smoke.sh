@@ -30,12 +30,12 @@ address() {
 a="$(address farmer-a)"
 b="$(address farmer-b)"
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
-gnodev local -C "$root/$source_dir" -home "$home" -chain-id "$chain" -node-rpc-listener "$listen" -interactive=false -no-web -no-watch -no-examples -empty-blocks=true >"$work/node.log" 2>&1 &
+gnodev local -C "$root/$source_dir" -home "$home" -chain-id "$chain" -node-rpc-listener "$listen" -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
 ready=false
 for attempt in $(seq 1 90); do
   if ! kill -0 "$node_pid" 2>/dev/null; then echo "Local node stopped"; echo "Raw local-node log withheld (may contain ephemeral keys)"; exit 1; fi
-  if curl -fsS "$rpc/status" 2>/dev/null | grep -q "$chain"; then ready=true; break; fi
+  if curl -fsS "$rpc/status" 2>/dev/null | grep -q "$chain" && gnokey -home "$home" -remote "$rpc" query -data "$realm.FarmCount()" vm/qeval 2>/dev/null | grep -Fq "(0 int)"; then ready=true; break; fi
   sleep 1
 done
 [[ "$ready" == true ]] || { echo "Local node was not ready"; echo "Raw local-node log withheld (may contain ephemeral keys)"; exit 1; }

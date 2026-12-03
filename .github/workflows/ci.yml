@@ -39,6 +39,9 @@ jobs:
           sudo apt-get install -y redis-tools
       - name: Real shared presence integration
         run: node --test tests/integration/village-presence-redis.test.mjs tests/integration/world-market-index-redis.test.mjs
+      - name: Bounded loopback HTTP presence load benchmark
+        timeout-minutes: 3
+        run: node --test tests/integration/village-http-load.test.mjs
   gno-realm:
     runs-on: ubuntu-latest
     steps:

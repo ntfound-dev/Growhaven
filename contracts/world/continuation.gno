@@ -254,10 +254,10 @@ func recycleAvailable(share int64,used int64)int64{
  allowed:=(spentCoin/100)*share+(spentCoin%100)*share/100
  if allowed<=used{return 0};return allowed-used
 }
-func rewardRemaining(paid,base,cap int,share,used int64)int{
- if paid>=cap{return 0}
+func rewardRemaining(paid,base,ceiling int,share,used int64)int{
+ if paid>=ceiling{return 0}
  baseline:=base-paid;if baseline<0{baseline=0}
- remaining:=int64(cap-paid);extra:=recycleAvailable(share,used)
+ remaining:=int64(ceiling-paid);extra:=recycleAvailable(share,used)
  if int64(baseline)>=remaining{return int(remaining)}
  if extra>remaining-int64(baseline){return int(remaining)}
  return baseline+int(extra)
@@ -270,17 +270,17 @@ func RewardTreasury()string{
 }
 func completeQuest(f *farm,kind string,now int64)string{
  day:=now/86400+1
- reward,paid,base,cap:=3,questPaid,questDailyBudget,maxDailyRewardPaid
+ reward,paid,base,ceiling:=3,questPaid,questDailyBudget,maxDailyRewardPaid
  share,used:=int64(25),dailyRecycled
  if kind=="daily"{
   if f.dailyQuestDay==day||dailyWorkProgress(f,now)<dailyWorkRequired{return "daily work incomplete or already claimed"}
  }else if kind=="community"{
   if f.communityQuestDay==day||f.wood<3{return "community contribution unavailable"}
-  reward,paid,base,cap=4,communityPaid,communityDailyBudget,maxCommunityRewardPaid
+  reward,paid,base,ceiling=4,communityPaid,communityDailyBudget,maxCommunityRewardPaid
   share,used=15,communityRecycled
  }else{return "invalid quest"}
  if questDay!=day{paid=0}
- if rewardRemaining(paid,base,cap,share,used)<reward||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
+ if rewardRemaining(paid,base,ceiling,share,used)<reward||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
  recycled:=recycledPart(paid,base,reward)
  if questDay!=day{questPaid=0;communityPaid=0;questDay=day}
  if kind=="community"{f.wood-=3}

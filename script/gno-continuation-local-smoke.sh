@@ -225,6 +225,21 @@ if [[ "$mode" == full ]]; then
   query "BusinessCashFlow(\"$b\")" | grep -F '|13,13,0'
   query 'CoinSupply()' | grep -F 'v1|77|45|32'
   echo "PASS: signed named crop, shared irrigation, market settlement, replay and cash-flow conservation."
+  # Farmer B owns both productive animals. Sell the idle hen to A.
+  call farmer-b ListAsset -args 1 -args 7 -args 600
+  query 'AssetListing(1)' | grep -F 'v1|1|OPEN|'
+  if call farmer-b TransferAsset -args 1 -args "$a"; then echo "Listed asset transfer succeeded"; exit 1; fi
+  if call farmer-b FeedHen -args 1; then echo "Listed asset production succeeded"; exit 1; fi
+  if call farmer-a BuyListedAsset -args 1 -args 1 -args 8; then echo "Stale asset quote succeeded"; exit 1; fi
+  call farmer-a BuyListedAsset -args 1 -args 1 -args 7
+  if call farmer-a BuyListedAsset -args 1 -args 1 -args 7; then echo "Asset sale replay succeeded"; exit 1; fi
+  query 'OwnerOf("1")' | grep -F "$a"
+  query 'TotalSupply()' | grep -F '(2 int64)'
+  query 'AssetListing(1)' | grep -F 'v1|1|COMPLETED|'
+  query "BusinessCashFlow(\"$a\")" | grep -F '|12,12,0'
+  query "BusinessCashFlow(\"$b\")" | grep -F '|20,20,0'
+  query 'CoinSupply()' | grep -F 'v1|77|45|32'
+  echo "PASS: signed productive NFT marketplace lock, atomic sale, replay and conservation."
   query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
   echo "PASS: canonical World signed production, ownership, commerce, daily task, replay guards and overview."
 fi

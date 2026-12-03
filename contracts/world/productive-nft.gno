@@ -26,8 +26,12 @@ func mintProductive(owner address,id int)string{
  return ""
 }
 func transferNFT(spender,from,to address,id int)string{
+ return moveProductive(spender,from,to,id,false)
+}
+// Only the private, fully validated purchase path may move a listed asset.
+func moveProductive(spender,from,to address,id int,settlement bool)string{
  h:=hens[id];a,b:=farms[from],farms[to]
- if productiveLedger==nil||h==nil||assetOwner(id)!=from||h.ready!=0||from==to||a==nil||b==nil{return "asset transfer unavailable"}
+ if productiveLedger==nil||h==nil||assetOwner(id)!=from||h.ready!=0||(!settlement&&h.listingPrice!=0)||from==to||a==nil||b==nil{return "asset transfer unavailable"}
  sourceSlot,destSlot:=animalSlot(a,id),freeAnimalSlot(b)
  if sourceSlot<0||destSlot<0||animalSlot(b,id)>=0{return "asset index unavailable"}
  cow:=assetKind(h)=="cow"
@@ -104,3 +108,54 @@ func AssetMetadata(tid string)string{
  if assetKind(h)=="cow"{return "v1|cow|1|2 corn|120|2 milk,1 fertilizer"}
  return "v1|hen|1|1 corn|60|2 eggs"
 }
+
+// A listing locks the actual NFT in its owner's ledger, without a second owner
+// record or custody address. Buyer payment and ownership settle in one call.
+// Nonces prevent purchasing a replacement listing with an old signed quote.
+const maxAssetPrice = 100000
+func listAsset(owner address,id,price int,ttl,now int64)(int,string){
+ h:=hens[id]
+ if h==nil||farms[owner]==nil||assetOwner(id)!=owner||h.ready!=0||h.listingPrice!=0||price<1||price>maxAssetPrice||ttl<60||ttl>604800||h.listingNonce>=maxBalance{return 0,"asset listing unavailable"}
+ h.listingNonce++;h.listingPrice=price;h.listingDeadline=now+ttl;h.listingStatus="OPEN"
+ return h.listingNonce,""
+}
+func closeAssetListing(owner address,id,nonce int,now int64,expire bool)string{
+ h:=hens[id]
+ if h==nil||h.listingPrice==0||h.listingNonce!=nonce{return "listing unavailable"}
+ if expire{
+  if now<h.listingDeadline{return "listing not expired"}
+  h.listingStatus="EXPIRED"
+ }else{
+  if assetOwner(id)!=owner{return "listing owner required"}
+  h.listingStatus="CANCELLED"
+ }
+ h.listingPrice=0;h.listingDeadline=0
+ return ""
+}
+func buyListedAsset(buyer address,id,nonce,price int,now int64)string{
+ h:=hens[id];b:=farms[buyer]
+ if h==nil||b==nil||h.listingPrice==0||h.listingNonce!=nonce||h.listingPrice!=price||now>=h.listingDeadline{return "listing unavailable"}
+ owner:=assetOwner(id);s:=farms[owner]
+ if buyer==owner||s==nil||b.coins<price||s.coins+s.locked>maxBalance-price{return "asset payment unavailable"}
+ // All payment and capacity conditions are checked before the single ownership
+ // mutation. The ledger uses the real owner only in this locked sale path.
+ if err:=moveProductive(owner,owner,buyer,id,true);err!=""{return err}
+ b.coins-=price;s.coins+=price
+ b.cashFlows[2].playerPurchases+=int64(price);s.cashFlows[2].playerSales+=int64(price)
+ h.listingPrice=0;h.listingDeadline=0;h.listingStatus="COMPLETED"
+ return ""
+}
+func ListAsset(cur realm,id,price int,ttl int64)int{
+ nonce,err:=listAsset(caller(cur),id,price,ttl,time.Now().Unix());must(err);return nonce
+}
+func CancelAssetListing(cur realm,id,nonce int){must(closeAssetListing(caller(cur),id,nonce,time.Now().Unix(),false))}
+func ExpireAssetListing(cur realm,id,nonce int){must(closeAssetListing(caller(cur),id,nonce,time.Now().Unix(),true))}
+func BuyListedAsset(cur realm,id,nonce,price int){must(buyListedAsset(caller(cur),id,nonce,price,time.Now().Unix()))}
+// v1|nonce|status|currentOwner|price|deadline. A zero price means no lock.
+// Elapsed OPEN listings remain locked until cancelled or explicitly expired.
+func AssetListing(id int)string{
+ h:=hens[id];if h==nil{return "missing"}
+ status:=h.listingStatus;if status==""{status="NONE"}
+ return "v1|"+strconv.Itoa(h.listingNonce)+"|"+status+"|"+string(assetOwner(id))+"|"+strconv.Itoa(h.listingPrice)+"|"+strconv.FormatInt(h.listingDeadline,10)
+}
+func AssetMarketTerms()string{return "v1|1|"+strconv.Itoa(maxAssetPrice)+"|60|604800"}

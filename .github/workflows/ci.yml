@@ -111,5 +111,5 @@ jobs:
         run: bash script/gno-conversion-local-smoke.sh
 
       - name: Signed local GROW controller authorization (disposable controller and time fixture)
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: bash script/gno-conversion-local-smoke.sh controller

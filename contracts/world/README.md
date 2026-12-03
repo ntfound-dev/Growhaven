@@ -106,3 +106,8 @@ Added a monotonic farm index and bounded FarmPage/CommodityStockPage queries (ma
 ## 2026-12-03 — Maximum capacity regression tests
 
 Added deterministic boundary coverage for twelve wheat plots, six commercial crop slots, maximum 240-unit warehouse, rejected extra upgrades without spending, ten active orders, three accepted orders per seller, ten barter escrows, exact-once expiry/refunds and aggregate Coin conservation. This verifies configured limits with controlled fixtures; it is not a high-concurrency network load benchmark or public gas simulation. Exact CI pending.
+
+
+## 2026-12-03 — Transaction rollback and competing signer acceptance
+
+The canonical local signed smoke now tests an explicitly approved NFT move that succeeds in the inner realm before the outer probe intentionally panics; both portfolios, ledger owner and token approval must remain unchanged after rollback. A third ephemeral signer joins only the disposable node's test scenario; two independent signers compete for one order, exactly one acceptance must succeed, and releasing/cancelling it must clear reservations and reconcile all Coin. Successful and failed local calls now have MEASURE labels adjacent to gnokey gas/storage receipts. This checks contention on one order, not network throughput or every possible interleaving. No public deploy; CI pending for this exact change.

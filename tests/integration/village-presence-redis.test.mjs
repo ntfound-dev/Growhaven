@@ -1,8 +1,8 @@
-import test from "node:test";import assert from "node:assert/strict";import {execFileSync} from "node:child_process";import {presenceCommand,parsePresence,TTL,MAX_VISITORS} from "../../server/village-presence.mjs";
+import test from "node:test";import assert from "node:assert/strict";import {execFileSync} from "node:child_process";import {presenceCommand,parsePresence,TTL,MAX_VISITORS,roomKeys,presenceRoom} from "../../server/village-presence.mjs";
 const namespace="growhaven:ci:presence",a="a".repeat(64),b="b".repeat(64);
-function run(body,now){const command=presenceCommand(body,{now,namespace});const raw=execFileSync("redis-cli",["--json",...command.map(String)],{encoding:"utf8"});return parsePresence(JSON.parse(raw));}
+function run(body,now){const command=presenceCommand(body,{now,namespace,roomCount:1});const raw=execFileSync("redis-cli",["--json",...command.map(String)],{encoding:"utf8"});return parsePresence(JSON.parse(raw));}
 test("real Redis atomically shares presence, rejects rapid repeat, expires and leaves",()=>{
- execFileSync("redis-cli",["DEL",namespace+":expiry",namespace+":position"]);
+ execFileSync("redis-cli",["DEL",...roomKeys(namespace,0)]);
  try{assert.deepEqual(run({op:"update",token:a,x:1,z:2},1000).visitors,[]);
  const second=run({op:"update",token:b,x:2,z:3},1000);assert.equal(second.visitors.length,1);assert.equal(second.visitors[0].x,1);
  assert.equal(run({op:"update",token:a,x:2,z:3},1001).state,"rate");
@@ -12,5 +12,21 @@ test("real Redis atomically shares presence, rejects rapid repeat, expires and l
  const after=run({op:"update",token:b,x:0,z:0},7000+TTL+1);assert.equal(after.visitors.length,0);
  for(let i=0;i<MAX_VISITORS-1;i++)assert.equal(run({op:"update",token:i.toString(16).padStart(64,"0"),x:0,z:0},7000+TTL+1).state,"ok");
  assert.equal(run({op:"update",token:"c".repeat(64),x:0,z:0},7000+TTL+1).state,"full");
- }finally{execFileSync("redis-cli",["DEL",namespace+":expiry",namespace+":position"]);}
+ }finally{execFileSync("redis-cli",["DEL",...roomKeys(namespace,0)]);}
+});
+
+test("real Redis admits 1000 simultaneous synthetic sessions across 64 rooms with isolated visibility",()=>{
+ const count=64,ns="growhaven:ci:scale",keys=Array.from({length:count},(_,i)=>roomKeys(ns,i)).flat(),now=100000;
+ const sessions=Array.from({length:1000},(_,i)=>i.toString(16).padStart(64,"0"));
+ function send(token,op="update",at=now){const cmd=presenceCommand({token,op,x:0,z:0},{now:at,namespace:ns,roomCount:count});return parsePresence(JSON.parse(execFileSync("redis-cli",["--json",...cmd.map(String)],{encoding:"utf8"})));}
+ const expected=Array.from({length:count},()=>new Set());
+ execFileSync("redis-cli",["DEL",...keys]);
+ try{
+  for(const token of sessions){const {room,id}=presenceRoom(token,count);const result=send(token);assert.equal(result.state,"ok");assert.ok(result.visitors.length<=39);assert.deepEqual(new Set(result.visitors.map(v=>v.id)),expected[room]);expected[room].add(id);}
+  const total=expected.reduce((sum,x)=>sum+x.size,0);assert.equal(total,1000);
+  for(let room=0;room<count;room++){const n=Number(execFileSync("redis-cli",["ZCARD",roomKeys(ns,room)[0]],{encoding:"utf8"}));assert.equal(n,expected[room].size);assert.ok(n<=MAX_VISITORS);}
+  const token=sessions[0],{room,id}=presenceRoom(token,count);assert.equal(send(token,"leave",now+1).state,"left");expected[room].delete(id);
+  const neighbor=sessions.find(t=>t!==token&&presenceRoom(t,count).room===room);const update=send(neighbor,"update",now+5000);assert.equal(update.state,"ok");assert.ok(!update.visitors.some(v=>v.id===id));
+  console.log("Real Redis fixture: 1000 concurrent resident sessions; rooms:",count,"max occupancy:",Math.max(...expected.map(s=>s.size)));
+ }finally{execFileSync("redis-cli",["DEL",...keys]);}
 });

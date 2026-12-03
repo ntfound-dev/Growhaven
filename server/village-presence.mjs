@@ -1,5 +1,19 @@
 import {createHash} from "node:crypto";
-export const TTL=25000,MAX_VISITORS=40;
+export const TTL=25000,MAX_VISITORS=40,DEFAULT_ROOMS=64,MAX_ROOMS=32768;
+// Room count is deployment configuration, never a client-selected key.
+export function parseRoomCount(value=DEFAULT_ROOMS){
+ const n=typeof value==='number'?value:/^[1-9][0-9]{0,4}$/.test(value)?Number(value):NaN;
+ if(!Number.isInteger(n)||n<1||n>MAX_ROOMS)throw Error('Invalid village room count');return n;
+}
+export function presenceRoom(token,roomCount=DEFAULT_ROOMS){
+ if(typeof token!=='string'||!/^[0-9a-f]{64}$/.test(token))throw Error('Invalid visitor token');
+ const count=parseRoomCount(roomCount),hash=createHash('sha256').update(token).digest();
+ return {id:hash.toString('hex'),room:hash.readUInt32BE(0)%count};
+}
+export function roomKeys(namespace,room){
+ // The hash tag co-locates both keys on Redis Cluster without a global hot key.
+ const prefix=namespace+':{village-'+room+'}';return [prefix+':expiry',prefix+':position'];
+}
 export const UPDATE_SCRIPT=`
 local now=tonumber(ARGV[1])
 local id=ARGV[2]
@@ -31,12 +45,12 @@ end
 return out
 `;
 function validCoordinate(n){return typeof n==="number"&&Number.isFinite(n)&&n>=-11&&n<=11;}
-export function presenceCommand(input,{now=Date.now(),namespace="growhaven:presence:production"}={}){
+export function presenceCommand(input,{now=Date.now(),namespace="growhaven:presence:production",roomCount=DEFAULT_ROOMS}={}){
  if(!input||typeof input!=="object"||Array.isArray(input)||typeof input.token!=="string"||!/^[0-9a-f]{64}$/.test(input.token)||!["update","leave"].includes(input.op))throw Error("Invalid visitor request");
- const id=createHash("sha256").update(input.token).digest("hex");
+ const {id,room}=presenceRoom(input.token,roomCount);
  let pos="";
  if(input.op==="update"){if(!validCoordinate(input.x)||!validCoordinate(input.z))throw Error("Invalid position");pos=JSON.stringify([Math.round(input.x*2)/2,Math.round(input.z*2)/2]);}
- return ["EVAL",UPDATE_SCRIPT,2,namespace+":expiry",namespace+":position",now,id,input.op,TTL,MAX_VISITORS,pos];
+ return ["EVAL",UPDATE_SCRIPT,2,...roomKeys(namespace,room),now,id,input.op,TTL,MAX_VISITORS,pos];
 }
 export function parsePresence(result){
  if(!Array.isArray(result)||!["ok","left","rate","full"].includes(result[0]))throw Error("Invalid presence store response");

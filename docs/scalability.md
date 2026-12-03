@@ -1,0 +1,21 @@
+# Growhaven scalability plan
+
+Goal: support 1,000 registered players first; one million registered is a long-term design target, not a verified capacity. Concurrent active users, HTTP load and blockchain throughput are distinct.
+
+## Phase 1 — Room partitioning
+
+## 2026-12-03 — Multiplayer scale phase 1
+
+Split anonymous village presence into server-assigned deterministic rooms, 64 by default, 40 visitors per room, with a configurable VILLAGE_ROOM_COUNT (1–32768) and per-room Redis Cluster key tags. The session token remains anonymous; room assignment cannot be overridden by the request. Room ID is returned to the client. Existing leave/TTL/rate limits and bounded response size remain. Changing room count remaps active anonymous sessions; roll out during low traffic. Full rooms still reject joins; automatic overflow/matchmaking and identity-based abuse limits remain future work. Nominal default capacity is 2,560, not guaranteed admission or measured simultaneous network throughput. Added a real Redis fixture with 1,000 resident sessions across 64 rooms, sequential admission and visibility assertions, not a 1,000 concurrent HTTP load test. CI pending. Canonical SC and release manifest unchanged; deployment not performed.
+
+## Capacity arithmetic
+
+At 5-second presence polling, 1,000 active visitors generate about 200 requests/s; one million generate 200,000 requests/s. Sixty-four rooms provide 2,560 theoretical slots; 32,768 rooms provide 1,310,720 theoretical slots, not a service-level commitment. Hash distribution, network RTT, quota, hot rooms, abuse, Redis and Vercel limits may reduce effective capacity. Default sparse rooms can reduce chance encounters at low concurrency; future matchmaking must address occupancy and social grouping. Never use presence as asset authority.
+
+## Remaining phases
+
+- Measure request latency/error/throughput on a staging environment with explicit budget and load limit. Use test identities and non-production Redis. Add overflow allocation, rate limiting, adaptive polling and eventually realtime transport.
+- Create a read-only event index with chain height/checkpoint, idempotent ingestion and reconciliation; query current orders and owner history without scanning expired records. Keep chain authoritative.
+- Measure on-chain per-action gas, block limits, inclusion time, state growth and storage fees. Model active-player transaction rates; no unproven throughput claims. Batch actions only if atomic, bounded and authorized.
+- Revisit shared reward pools (daily 100 Coin / 3 per player), NPC quotas and Sybil resistance. Do not multiply rewards automatically or inflate Coin without explicit economic review.
+- Preserve existing immutable realms, user save, asset IDs, single-chain settlement and release manifest. Any canonical source changes require a fresh review, exact CI and simulation before release. No token or bridge expansion authorized.

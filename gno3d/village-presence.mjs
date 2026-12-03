@@ -19,7 +19,9 @@ export function createPresence({send=async body=>{
    if(data?.state!=="ok"||!Array.isArray(data.visitors)||data.visitors.length>39)throw Error("Invalid presence response");
    const seen=new Set();
    for(const v of data.visitors){if(!/^[0-9a-f]{64}$/.test(v.id)||seen.has(v.id)||![v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11))throw Error("Invalid visitor");seen.add(v.id);}
-   onVisitors(data.visitors);onStatus("Shared village · "+data.visitors.length+" other visitor"+(data.visitors.length===1?"":"s"));
+   if(data.room!==undefined&&(!Number.isInteger(data.room)||!Number.isInteger(data.roomCount)||data.room<0||data.room>=data.roomCount||data.roomCount>32768))throw Error("Invalid village room");
+   const roomLabel=data.room===undefined?"Shared village":"Village "+(data.room+1);
+   onVisitors(data.visitors);onStatus(roomLabel+" · "+data.visitors.length+" other visitor"+(data.visitors.length===1?"":"s"));
   }catch(e){if(stamp===generation){stop(false);onStatus(e.message+" · Solo mode");}}
   finally{inflight=false;}
  }

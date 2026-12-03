@@ -23,3 +23,17 @@ assert steps[-1]["if"] == "inputs.mode != 'verify'"
 assert steps[-2]["if"] == "inputs.mode == 'verify'"
 assert steps[-4]["if"] == "inputs.package != 'valley' && inputs.mode == 'deploy'"
 print("Deployment workflow syntax, unique steps and secret boundaries verified")
+
+# Test the actual release hold with fake non-secret configuration. It must
+# stop before any public RPC, wallet import, or transaction operation.
+import os
+safe_env = dict(os.environ, GITHUB_REF="refs/heads/main",
+    GITHUB_REPOSITORY="ntfound-dev/Growhaven", DEPLOY_MODE="deploy",
+    GNO_CHAIN_ID="onyx-1", GNO_RPC_URL="https://rpc.onyx.testnets.gno.land:443",
+    GNO_DEPLOYER_ADDRESS="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",
+    GNO_MNEMONIC="dummy-not-a-seed", GNO_KEY_PASSWORD="dummy-not-a-password",
+    GNO_PACKAGE="world_full")
+held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=safe_env,
+    capture_output=True, text=True, timeout=5)
+assert held.returncode != 0 and "World full scalability release is on hold" in held.stderr
+print("World full broadcast hold verified without network access")

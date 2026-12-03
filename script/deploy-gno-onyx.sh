@@ -43,6 +43,14 @@ if [[ "$package" == world_full ]]; then
   python3 "$root/script/prepare-world-full-release.py" "$work/prepared"
   for name in farm valley profession market leaderboard needs assets continuation social-assets productive-nft production; do cp "$work/prepared/$name.gno" "$work/pkg/"; done
   cp "$work/prepared/gnomod.toml" "$work/pkg/gnomod.toml"
+  # Safe public source fingerprints for reviewing this exact simulation.
+  if [[ "$DEPLOY_MODE" == simulate ]]; then
+    printf 'Simulation source commit: %s\n' "$(git -C "$root" rev-parse HEAD)"
+    echo 'Staged canonical Git blob manifest (simulation only):'
+    for name in assets.gno continuation.gno farm.gno gnomod.toml leaderboard.gno market.gno needs.gno production.gno productive-nft.gno profession.gno social-assets.gno valley.gno; do
+      printf '%s %s\n' "$(git hash-object --no-filters "$work/pkg/$name")" "$name"
+    done
+  fi
   # Compare actual deployment bytes, not only tracked Git paths. Refuse any
   # changed source until it has been reviewed and simulated again.
   if [[ "$DEPLOY_MODE" == deploy ]]; then

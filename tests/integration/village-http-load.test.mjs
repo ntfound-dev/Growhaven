@@ -1,13 +1,13 @@
 // Loopback-only HTTP benchmark using the actual API handler and real CI Redis.
 // A bounded concurrent client pool, never public RPC, Vercel or production Redis.
 import test from "node:test";import assert from "node:assert/strict";
-import {createServer} from "node:http";import {execFile} from "node:child_process";import {promisify} from "node:util";import {performance} from "node:perf_hooks";
+import {createServer} from "node:http";import {performance} from "node:perf_hooks";
+import {openLocalRedis} from "./local-redis-client.mjs";
 import {createPresenceHandler} from "../../api/village-presence.mjs";
 import {roomKeys,presenceRoom,sourceRateKey} from "../../server/village-presence.mjs";
-const run=promisify(execFile);
-const redis=async cmd=>{const {stdout}=await run("redis-cli",["-h","127.0.0.1","-p","6379","--json",...cmd.map(String)],{timeout:5000,maxBuffer:1024*1024});if(stdout.startsWith("error:"))throw Error(stdout.trim());return JSON.parse(stdout);};
 const namespace="growhaven:presence:preview",secret="local-ci-presence-rate-secret";
 test("loopback API with real Redis admits and refreshes 1000 sessions at 32 concurrent HTTP requests", {timeout:120000}, async()=>{
+ const client=await openLocalRedis(),redis=client.command;
  const count=64,n=1000,workers=32,keys=Array.from({length:count},(_,i)=>roomKeys(namespace,i)).flat();
  const tokens=Array.from({length:n},(_,i)=>i.toString(16).padStart(64,"0"));
  // Ten test sessions per synthetic source; never trust this header in production.
@@ -26,9 +26,9 @@ test("loopback API with real Redis admits and refreshes 1000 sessions at 32 conc
    await handler(req,res);
   }catch{if(!res.headersSent)res.writeHead(500);res.end();}
  });
+ try{
  await redis(["DEL",...keys]);
  await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
- try{
   const host="127.0.0.1:"+server.address().port,url="http://"+host;
   const expected=new Map(tokens.map(token=>{const r=presenceRoom(token,count);return [r.id,r.room];}));
   async function phase(name){
@@ -53,5 +53,5 @@ test("loopback API with real Redis admits and refreshes 1000 sessions at 32 conc
   await phase("join");now+=5000;await phase("heartbeat");
   let total=0;for(let i=0;i<count;i++){const size=await redis(["ZCARD",roomKeys(namespace,i)[0]]);assert.ok(size<=40);total+=size;}
   assert.equal(total,n);
- }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await redis(["DEL",...keys]);}
+ }finally{try{server.closeAllConnections();if(server.listening)await new Promise(resolve=>server.close(resolve));await redis(["DEL",...keys]);}finally{client.close();}}
 });

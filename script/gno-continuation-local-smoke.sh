@@ -240,6 +240,36 @@ if [[ "$mode" == full ]]; then
   query "BusinessCashFlow(\"$b\")" | grep -F '|20,20,0'
   query 'CoinSupply()' | grep -F 'v1|77|45|32'
   echo "PASS: signed productive NFT marketplace lock, atomic sale, replay and conservation."
+  # Deploy an independent, deliberately untrusted realm ONLY on the disposable
+  # loopback node. Its calls must act as the immediate realm, not the signer.
+  probe="gno.land/r/$a/growhaven_probe"
+  mkdir -p "$work/probe"
+  printf 'module = "%s"\ngno = "0.9"\n' "$probe" >"$work/probe/gnomod.toml"
+  cat >"$work/probe/probe.gno" <<EOF
+package growhaven_probe
+import ("chain"; world "$realm")
+func Address() address { return chain.PackageAddress("$probe") }
+func Move(cur realm,from,to address,tid string) { world.TransferFrom(cross(cur),from,to,tid) }
+EOF
+  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx addpkg -pkgpath "$probe" -pkgdir "$work/probe" -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 20000000 -max-deposit 100000000ugnot farmer-a
+  probe_addr="$(gnokey -home "$home" -remote "$rpc" query -data "$probe.Address()" vm/qeval | grep -Eo 'g1[0-9a-z]{38}' | head -n 1)"
+  [[ "$probe_addr" == g1* && "$probe_addr" != "$a" && "$probe_addr" != "$b" ]]
+  proxy_move() {
+    local key="$1" from="$2" to="$3"
+    printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 20000000 -pkgpath "$probe" -func Move -args "$from" -args "$to" -args 1 "$key"
+  }
+  if proxy_move farmer-a "$a" "$b"; then echo "Foreign realm inherited signer authority"; exit 1; fi
+  query 'OwnerOf("1")' | grep -F "$a"
+  call farmer-a Approve -args "$probe_addr" -args 1
+  proxy_move farmer-b "$a" "$b"
+  query 'OwnerOf("1")' | grep -F "$b"
+  if proxy_move farmer-b "$b" "$a"; then echo "Foreign realm reused cleared approval"; exit 1; fi
+  call farmer-b SetApprovalForAll -args "$probe_addr" -args true
+  call farmer-b SetApprovalForAll -args "$probe_addr" -args false
+  if proxy_move farmer-b "$b" "$a"; then echo "Foreign realm reused revoked operator approval"; exit 1; fi
+  query 'TotalSupply()' | grep -F '(2 int64)'
+  query 'CoinSupply()' | grep -F 'v1|77|45|32'
+  echo "PASS: independent local realm caller isolation, explicit approval, clearing and revocation."
   query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
   echo "PASS: canonical World signed production, ownership, commerce, daily task, replay guards and overview."
 fi

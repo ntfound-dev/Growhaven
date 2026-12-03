@@ -86,3 +86,8 @@ AssetMarketPage(start,limit) scans at most 25 consecutive asset IDs, returns onl
 ## 2026-12-03 — Market/quest board bounded discovery (GDD §§04, 06, 08)
 
 MarketOrders and MarketBarters expose unexpired OPEN listings with optional commodity filters; OwnerOrders and OwnerBarters expose participant history including terminal or elapsed records. Each query scans at most 25 consecutive IDs and returns a continuation cursor, including sparse/empty pages. No queries mutate escrow or trigger expiry. Barter now retains the successful taker address in the existing record; BarterParticipant exposes both parties. Existing Order/Barter formats remain unchanged. MarketTerms publishes quantity, reward, active/accepted limits, TTL and page cap. Unit tests exercise sparse pages, invalid bounds, acceptance, settlement, expiry without side effects, and both-party barter history. No new deploy or economy rule change. Exact CI pending.
+
+
+## 2026-12-03 — Independent realm authorization acceptance
+
+The canonical signed smoke now installs a tiny untrusted probe realm only on the ephemeral loopback node, using the same temporary signer. It attempts an NFT movement while signed by the owner but without approving the probe, then checks explicit single-token approval allows the probe as spender, transfer clears approval, and revoked operator authorization cannot be reused. This tests immediate crossing identity instead of only direct signer calls. No production realm, signing secret or raw ledger capability is published. Exact CI pending; this is a local interoperability test, not external wallet verification.

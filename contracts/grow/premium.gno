@@ -77,3 +77,13 @@ func VaultAccounting()string{
  for _,a:=range allocations{released+=a.released}
  return "v1|"+strconv.FormatInt(TotalSupply(),10)+"|"+strconv.FormatInt(released,10)+"|"+strconv.FormatInt(premiumRevenue,10)+"|"+strconv.FormatInt(BalanceOf(vault),10)
 }
+
+// Registered GRC20 transfers can send tokens to the vault outside BuyPremium.
+// Such unsolicited deposits remain locked and never increase allocation caps.
+// A negative discrepancy indicates a deficit, not available treasury revenue.
+func VaultSurplus()int64{
+ if token==nil{return 0}
+ released:=int64(0)
+ for _,a:=range allocations{released+=a.released}
+ return BalanceOf(vault)-(maximumSupply-released+premiumRevenue)
+}

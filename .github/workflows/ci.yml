@@ -113,3 +113,7 @@ jobs:
       - name: Signed local GROW controller authorization (disposable controller and time fixture)
         timeout-minutes: 8
         run: bash script/gno-conversion-local-smoke.sh controller
+
+      - name: Signed local paid GROW presale (disposable chain and controller fixture)
+        timeout-minutes: 8
+        run: bash script/gno-conversion-local-smoke.sh presale

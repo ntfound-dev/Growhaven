@@ -314,6 +314,23 @@ EOF
   query "BusinessCashFlow(\"$a\")" | grep -F '|12,12,0'
   query 'CoinSupply()' | grep -F 'v1|97|45|52'
   echo "PASS: competing independent signers, one accepted order, exact refund and Coin conservation."
+  query "ActiveTradeIDs(\"$a\")" | grep -F 'v1|||'
+  query "ActiveTradeIDs(\"$b\")" | grep -F 'v1|||'
+  query "ActiveTradeIDs(\"$c\")" | grep -F 'v1|||'
+  # Three individual wheat operations per phase become one signed call.
+  # Retain the same 20M per-call budget; failure is a release blocker.
+  call farmer-c PlantBatch -args 7
+  before="$(query "FarmOverview(\"$c\")")"
+  if call farmer-c WaterBatch -args 9; then echo "Mixed invalid batch succeeded"; exit 1; fi
+  [[ "$(query "FarmOverview(\"$c\")")" == "$before" ]]
+  call farmer-c WaterBatch -args 7
+  sleep 32
+  call farmer-c HarvestBatch -args 7
+  if call farmer-c HarvestBatch -args 7; then echo "Batch replay succeeded"; exit 1; fi
+  query "Balance(\"$c\")" | grep -F '20,3,6'
+  query "DailyTask(\"$c\")" | grep -F 'v1|2|2|3|false'
+  query 'CoinSupply()' | grep -F 'v1|97|45|52'
+  echo "PASS: signed three-plot wheat batch, invalid mixed batch, replay and supply."
   query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
   echo "PASS: canonical World signed production, ownership, commerce, daily task, replay guards and overview."
 fi

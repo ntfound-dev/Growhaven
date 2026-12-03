@@ -54,3 +54,44 @@ func buySeed(f *farm,now int64) {
 
 // Refills are always free, separate from personal Hydration and warehouse goods.
 func refillIrrigation(f *farm){f.irrigationWater=irrigationCapacity}
+
+
+// Each bounded batch is equivalent to the same individual actions, in ascending
+// plot order and at the same network timestamp. Validate all plots and aggregate
+// resource requirements before changing state. No caller-supplied timestamps.
+const maxWheatBatch = 3
+func wheatBatch(f *farm,action string,mask int,now int64)string{
+ if mask<=0||mask>=(1<<landSize(f)){return "invalid plot mask"}
+ if action!="plant"&&action!="water"&&action!="harvest"{return "invalid batch action"}
+ count:=0
+ for i:=0;i<landSize(f);i++{
+  if mask&(1<<i)==0{continue}
+  count++
+  p:=f.plots[i]
+  switch action{
+  case "plant":if p.ready!=0{return "plant unavailable"}
+  case "water":if p.ready<=now||p.watered{return "watering unavailable"}
+  case "harvest":if p.ready==0||p.ready>now{return "not ready"}
+  }
+ }
+ if count>maxWheatBatch{return "batch limit"}
+ switch action{
+ case "plant":if f.seeds<count{return "insufficient seeds"}
+ case "water":if f.irrigationWater<count{return "refill watering can"}
+ case "harvest":if !canStore(f,count*2)||f.wheat>maxBalance-count*2{return "inventory limit exceeded"}
+ }
+ return ""
+}
+func applyWheatBatch(owner address,action string,mask int,now int64)string{
+ f:=requireFarm(owner)
+ if err:=wheatBatch(f,action,mask,now);err!=""{return err}
+ for i:=0;i<landSize(f);i++{
+  if mask&(1<<i)==0{continue}
+  switch action{
+  case "plant":plantCrop(f,i,now);work(f)
+  case "water":waterCrop(f,i,now);work(f)
+  case "harvest":harvestCrop(f,i,now);work(f);award(owner,0,2,now)
+  }
+ }
+ return ""
+}

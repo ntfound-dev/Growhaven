@@ -180,3 +180,10 @@ func Render(path string) string {
 // remains readable by anyone. Clients must enforce this before entering a farm.
 func SetVisitPermission(cur realm,allowed bool){requireFarm(caller(cur)).allowVisits=allowed}
 func CanVisit(owner address)bool{f:=farms[owner];return f!=nil&&f.allowVisits}
+
+
+// Bit i selects plot i; max three distinct plots in one atomic transaction.
+func PlantBatch(cur realm,mask int){must(applyWheatBatch(caller(cur),"plant",mask,time.Now().Unix()))}
+func WaterBatch(cur realm,mask int){must(applyWheatBatch(caller(cur),"water",mask,time.Now().Unix()))}
+func HarvestBatch(cur realm,mask int){must(applyWheatBatch(caller(cur),"harvest",mask,time.Now().Unix()))}
+func WheatBatchLimit()int{return maxWheatBatch}

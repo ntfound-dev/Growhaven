@@ -220,3 +220,8 @@ Added fixed per-farm live ID indexes for up to ten buyer orders, three accepted 
 ## 2026-12-03 — Documentation organization
 
 README files now provide stable introduction, setup and navigation only. Historical project and canonical contract README content is preserved under [archive](archive/readme-development-history.md); contract history is in [canonical contract archive](archive/canonical-world-readme-history.md). Archived milestones may be stale; this status page and the audit/scalability documents govern current decisions. No contract or deployment changes.
+
+
+## 2026-12-03 — Bounded wheat batch transactions
+
+Added PlantBatch, WaterBatch and HarvestBatch using a 12-bit plot mask restricted to owned land and at most three selected plots per transaction; WheatBatchLimit exposes the cap. Each batch validates all selected plots and total seeds, irrigation and harvest capacity before mutation; it reuses the same individual action logic, tool charges, needs decay, daily work, tutorial and score accounting in ascending plot order. No added yield, free actions, Coin issuance or altered economy parameters. Three plots can use three signed transactions for a complete plant/water/harvest cycle instead of nine, a 66.7% reduction in transaction count for that exact workflow, not measured throughput or gas savings. Unit tests compare individual and batch behavior and reject invalid mixed batches, overflow, insufficient storage and replay. Signed loopback integration exercises the three-plot batch under the existing 20M per-call gas limit; exact CI pending. No other crops or activities are batched yet. Release hold remains active pending fresh simulation and source review. Development updates are recorded only under docs/.

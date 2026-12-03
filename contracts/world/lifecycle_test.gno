@@ -242,3 +242,31 @@ func TestActiveTradeIndexAndBoundedCleanup(t *testing.T){
  id,e=createOrder(a,"corn",1,2,60,300);if e!=""||cancelOrder(a,id,301)!=""||ActiveTradeIDs(a)!="v1|||"{t.Fatal("reuse cancelled slot")}
  bid,e=createBarter(a,"wheat","corn",1,1,60,300);if e!=""||acceptBarter(b,bid,301)!=""||ActiveTradeIDs(a)!="v1|||"{t.Fatal("reuse barter slot")}
 }
+
+
+func TestBoundedWheatBatch(t *testing.T){
+ oldFarms,oldBoard,oldWeek:=farms,board,boardWeek
+ defer func(){farms=oldFarms;board=oldBoard;boardWeek=oldWeek}()
+ farms=make(map[address]*farm);board=[3][10]rank{};boardWeek=-1
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ fa:=&farm{seeds:3,energy:24,satiety:100,hydration:100,happiness:100,irrigationWater:3,equippedToolUses:2}
+ fb:=&farm{seeds:3,energy:24,satiety:100,hydration:100,happiness:100,irrigationWater:3,equippedToolUses:2}
+ farms[a]=fa;farms[b]=fb
+ for _,mask:=range []int{0,-1,15,64}{if applyWheatBatch(a,"plant",mask,100)==""{t.Fatal("invalid mask")}}
+ if fa.seeds!=3||fa.energy!=24||fa.equippedToolUses!=2{t.Fatal("rejected batch mutated state")}
+ if applyWheatBatch(a,"plant",7,100)!=""{t.Fatal("batch plant")}
+ for i:=0;i<3;i++{plantCrop(fb,i,100);work(fb)}
+ if fa.plots!=fb.plots||fa.seeds!=fb.seeds||fa.energy!=fb.energy||fa.equippedToolUses!=fb.equippedToolUses{t.Fatal("individual plant parity")}
+ if applyWheatBatch(a,"water",9,101)==""||fa.irrigationWater!=3||fa.plots[0].watered{t.Fatal("invalid second plot must not water first")}
+ if applyWheatBatch(a,"water",7,101)!=""{t.Fatal("batch water")}
+ for i:=0;i<3;i++{waterCrop(fb,i,101);work(fb)}
+ if fa.plots!=fb.plots||fa.irrigationWater!=0||fa.energy!=fb.energy{t.Fatal("watering parity")}
+ if applyWheatBatch(a,"harvest",7,121)==""||fa.wheat!=0||fa.plots[0].ready==0{t.Fatal("partially ready batch rejected")}
+ fa.wood=43
+ if applyWheatBatch(a,"harvest",7,200)==""||fa.wheat!=0||fa.plots[0].ready==0{t.Fatal("aggregate warehouse cap")}
+ fa.wood=0
+ if applyWheatBatch(a,"harvest",7,200)!=""{t.Fatal("batch harvest")}
+ for i:=0;i<3;i++{harvestCrop(fb,i,200);work(fb);award(b,0,2,200)}
+ if fa.wheat!=6||fa.wheat!=fb.wheat||fa.plots!=fb.plots||fa.energy!=fb.energy||fa.scores!=fb.scores||fa.dailyWorkCount!=fb.dailyWorkCount||!fa.tutorialHarvested{t.Fatal("harvest parity")}
+ if applyWheatBatch(a,"harvest",7,201)==""||fa.wheat!=6||fa.scores[0]!=6{t.Fatal("harvest replay")}
+}

@@ -116,8 +116,11 @@ fi
 # Onyx simulation 47114314300: used 109,110,232, suggested 114,565,744.
 # 130M leaves bounded headroom above the measured estimate. Simulation must
 # establish network acceptance; the release hold and monetary caps stay intact.
+# Simulation 47138613876 exhausted 130M at 130,915,007 gas;
+# suggested 137,460,758 was measured on a failed execution, not a final estimate.
+# Permit a bounded 160M simulation only; broadcast is still held above.
 if [[ "$package" == world_full ]]; then
-  gas_wanted=130000000
+  gas_wanted=160000000
   max_deposit=20000000
 fi
 printf 'Simulation/broadcast parameters: mode=%s gas=%s fee=1000000ugnot max_deposit=%sugnot\n' "$DEPLOY_MODE" "$gas_wanted" "$max_deposit"

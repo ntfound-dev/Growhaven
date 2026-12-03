@@ -61,3 +61,21 @@ func TestTutorialUnlock(t *testing.T){
  if sellProduce(f,"wheat",1,157)!=""||!f.tutorialSold||selectProfession(f,"Chef",158)!=""||f.roleChanged!=158{t.Fatal("valid tutorial unlock")}
  if selectProfession(f,"Farmer",159)==""{t.Fatal("cannot select again")}
 }
+
+func TestWeeklyLeaderboardAchievements(t *testing.T){
+ oldFarms,oldBoard,oldWeek,oldIssued,oldSpent:=farms,board,boardWeek,issuedCoin,spentCoin
+ defer func(){farms=oldFarms;board=oldBoard;boardWeek=oldWeek;issuedCoin=oldIssued;spentCoin=oldSpent}()
+ farms=make(map[address]*farm);board=[3][10]rank{};boardWeek=-1
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf")
+ farms[a]=&farm{};farms[b]=&farm{}
+ award(a,0,5,100);award(b,0,3,101);award(b,1,2,102);award(a,2,1,103)
+ finalizeBoard(104)
+ if strings.Contains(Achievements(a),"weekly-top")||strings.Contains(Achievements(b),"weekly-top"){t.Fatal("early achievement")}
+ finalizeBoard(weekSeconds)
+ if !strings.Contains(Achievements(a),"weekly-top-farmer")||!strings.Contains(Achievements(a),"weekly-top-community")||!strings.Contains(Achievements(b),"weekly-top-rancher")||strings.Contains(Achievements(b),"weekly-top-farmer"){t.Fatal("weekly category winners")}
+ beforeA,beforeB:=Achievements(a),Achievements(b)
+ finalizeBoard(weekSeconds+1);finalizeBoard(2*weekSeconds)
+ if Achievements(a)!=beforeA||Achievements(b)!=beforeB||issuedCoin!=oldIssued||spentCoin!=oldSpent{t.Fatal("replay, empty week or monetary reward")}
+ award(b,0,1,2*weekSeconds+1);award(a,1,1,3*weekSeconds)
+ if !strings.Contains(Achievements(b),"weekly-top-farmer")||strings.Contains(Achievements(a),"weekly-top-rancher"){t.Fatal("automatic finalization")}
+}

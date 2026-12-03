@@ -10,12 +10,30 @@ var boardWeek int64 = -1
 var board [3][10]rank
 
 func epoch(now int64) int64 { return now/weekSeconds }
+
+// Finalize a completed weekly board exactly once. Each category's first-ranked
+// player earns a permanent nonmonetary achievement, never Coin or an asset.
+// An empty intervening week has no winner. No background scheduler is needed.
+func finalizeBoard(now int64){
+ week:=epoch(now)
+ if boardWeek>=week{return}
+ if boardWeek>=0{
+  for kind:=0;kind<3;kind++{
+   r:=board[kind][0]
+   if r.points>0{f:=farms[r.owner];if f!=nil{f.achievements|=1<<(7+kind)}}
+  }
+ }
+ board=[3][10]rank{};boardWeek=week
+}
+
+// Anyone may finalize an elapsed week; caller cannot choose its winner or time.
+func FinalizeLeaderboard(cur realm){_=caller(cur);finalizeBoard(time.Now().Unix())}
 func award(owner address,kind,points int,now int64) {
  f:=farms[owner]
  if f==nil||kind<0||kind>2||points<1{return}
  f.achievements|=1<<kind
  week:=epoch(now)
- if boardWeek!=week { board=[3][10]rank{};boardWeek=week }
+ finalizeBoard(now)
  if f.scoreWeek!=week { f.scoreWeek=week;f.scores=[3]int{} }
  if points>scoreLimit-f.scores[kind]{points=scoreLimit-f.scores[kind]}
  if points==0{return}

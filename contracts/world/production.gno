@@ -186,7 +186,7 @@ func RecipeTerms(item string)string{
 func Achievements(owner address)string{
  f:=farms[owner];if f==nil{return "unclaimed"}
  out:="v1"
- labels:=[7]string{"first-harvest","first-animal-output","village-contributor","first-meal","productive-owner","land-expansion","first-craft"}
+ labels:=[10]string{"first-harvest","first-animal-output","village-contributor","first-meal","productive-owner","land-expansion","first-craft","weekly-top-farmer","weekly-top-rancher","weekly-top-community"}
  for i:=0;i<len(labels);i++{if f.achievements&(1<<i)!=0{out+="|"+labels[i]}}
  return out
 }

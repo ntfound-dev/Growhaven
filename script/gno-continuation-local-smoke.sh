@@ -64,6 +64,13 @@ if [[ "$mode" == full ]]; then
   query "TutorialState(\"$a\")" | grep -F 'v1|false|false|false'
   call farmer-a Plant -args 0
   call farmer-b Plant -args 0
+  query "IrrigationState(\"$a\")" | grep -F 'v1|6|6'
+  call farmer-a Water -args 0
+  query "IrrigationState(\"$a\")" | grep -F 'v1|5|6'
+  if call farmer-a Water -args 0; then echo "Duplicate irrigation succeeded"; exit 1; fi
+  query "IrrigationState(\"$a\")" | grep -F 'v1|5|6'
+  call farmer-a RefillWater
+  query "IrrigationState(\"$a\")" | grep -F 'v1|6|6'
   sleep 46
   call farmer-a Harvest -args 0
   call farmer-b Harvest -args 0

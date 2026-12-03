@@ -44,7 +44,7 @@ func TestOverviewAndCatalog(t *testing.T){
  if FarmOverview(a)!="unclaimed"{t.Fatal("unclaimed overview")}
  claimFarm(a)
  overview:=FarmOverview(a)
- if len(strings.Split(overview,";"))!=26||!strings.Contains(overview,";inventory=v2||20,0,6,0,2,0,0,0,0")||!strings.Contains(overview,";visit=false;"){t.Fatal("overview schema")}
+ if len(strings.Split(overview,";"))!=27||!strings.Contains(overview,";inventory=v2||20,0,6,0,2,0,0,0,0")||!strings.Contains(overview,";visit=false;"){t.Fatal("overview schema")}
  if len(strings.Split(ItemCatalog(),"|"))!=18||!strings.Contains(ItemCatalog(),"|seed,4,0,false")||!strings.Contains(ItemCatalog(),"|bread,0,15,true"){t.Fatal("catalog schema")}
  if WorldRules()!="v1|60,12|40,48,240|50,6|86400"{t.Fatal("world rules")}
 }
@@ -102,4 +102,16 @@ func TestMarketTelemetry(t *testing.T){
  if MarketStats("corn")!="v1|4,2,1,1,0|4,25|6250,2"||farms[a].coins!=275||farms[b].coins!=25||farms[b].corn!=26||farms[a].corn!=4||issuedCoin!=oldIssued||spentCoin!=oldSpent{t.Fatal("terminal stats, median and conservation")}
  for i:=1;i<=10;i++{marketStat("wheat").created++;recordMarketSale(&order{item:"wheat",quantity:1,reward:i})}
  if MarketStats("wheat")!="v1|10,10,0,0,0|10,55|6000,9"{t.Fatal("rolling median fixture")}
+}
+
+func TestIrrigationCapacity(t *testing.T){
+ f:=&farm{seeds:7,energy:100,satiety:100,hydration:100,coins:20,irrigationWater:irrigationCapacity}
+ for i:=0;i<irrigationCapacity;i++{plantCrop(f,i,100);waterCrop(f,i,101)}
+ if f.irrigationWater!=0||f.plots[0].ready!=130||!f.plots[0].watered||f.hydration!=100||f.coins!=20{t.Fatal("irrigation separate from needs and balance")}
+ harvestCrop(f,0,130);plantCrop(f,0,131)
+ if f.plots[0].watered{t.Fatal("new crop watering status")}
+ refillIrrigation(f);refillIrrigation(f)
+ if f.irrigationWater!=irrigationCapacity||f.coins!=20{t.Fatal("free bounded refill")}
+ waterCrop(f,0,132)
+ if f.irrigationWater!=5||f.plots[0].ready!=161{t.Fatal("refilled watering")}
 }

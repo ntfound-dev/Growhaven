@@ -16,6 +16,7 @@ type plot struct {
 }
 
 type farm struct {
+    irrigationWater int
     tutorialHarvested bool
     tutorialSold bool
     happiness int
@@ -116,6 +117,13 @@ func Water(cur realm, i int) {
 func Harvest(cur realm, i int) {
 	if !cur.IsCurrent() { panic("invalid realm") }
 	owner:=cur.Previous().Address();f:=requireFarm(owner);now:=time.Now().Unix();harvestCrop(f,i,now);work(f);award(owner,0,2,now)
+}
+
+// Refill the owner's watering can without Coin or inventory cost.
+func RefillWater(cur realm){refillIrrigation(requireFarm(caller(cur)))}
+func IrrigationState(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ return "v1|"+strconv.Itoa(f.irrigationWater)+"|"+strconv.Itoa(irrigationCapacity)
 }
 
 func BuySeed(cur realm) {

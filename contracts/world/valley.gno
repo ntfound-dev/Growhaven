@@ -17,6 +17,7 @@ type plot struct {
 
 type farm struct {
     cashFlows [5]cashFlow
+    conversionSpent int64
     barterItems map[string]int
     irrigationWater int
     tutorialHarvested bool

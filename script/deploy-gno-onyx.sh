@@ -26,10 +26,10 @@ case "${GNO_PACKAGE:-valley}" in
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
-# GROW is now the intended primary game currency. The Coin-only package
-# is no longer approved for publication, even though its simulation passed.
+# Dual currency introduces a new dependency and changes World source.
+# Previous Coin-only simulation is historical; do not broadcast yet.
 if [[ "$package" == world_full && "$DEPLOY_MODE" == deploy ]]; then
-  fail "World full release held: GROW primary currency integration and fresh simulation required."
+  fail "World full release held: dual-currency integration and fresh simulation required."
 fi
 # Release authorization is restricted to the exact simulated source manifest.
 # Onyx simulation 47139743617; unchanged canonical source passed CI 47132544934.
@@ -39,13 +39,13 @@ fi
 # Prepare only the intended package. The source in main remains untouched.
 if [[ "$package" == world_full ]]; then
   python3 "$root/script/prepare-world-full-release.py" "$work/prepared"
-  for name in farm valley profession market leaderboard needs assets continuation social-assets productive-nft production; do cp "$work/prepared/$name.gno" "$work/pkg/"; done
+  for name in farm valley profession market leaderboard needs assets continuation social-assets productive-nft production conversion; do cp "$work/prepared/$name.gno" "$work/pkg/"; done
   cp "$work/prepared/gnomod.toml" "$work/pkg/gnomod.toml"
   # Safe public source fingerprints for reviewing this exact simulation.
   if [[ "$DEPLOY_MODE" == simulate ]]; then
     printf 'Simulation source commit: %s\n' "$(git -C "$root" rev-parse HEAD)"
     echo 'Staged canonical Git blob manifest (simulation only):'
-    for name in assets.gno continuation.gno farm.gno gnomod.toml leaderboard.gno market.gno needs.gno production.gno productive-nft.gno profession.gno social-assets.gno valley.gno; do
+    for name in assets.gno continuation.gno conversion.gno farm.gno gnomod.toml leaderboard.gno market.gno needs.gno production.gno productive-nft.gno profession.gno social-assets.gno valley.gno; do
       printf '%s %s\n' "$(git hash-object --no-filters "$work/pkg/$name")" "$name"
     done
   fi
@@ -85,7 +85,9 @@ fi
 curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
 node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Onyx RPC is not synced or has unexpected chain ID."
 if [[ "$package" == world_full ]]; then
-  # Check actual library availability before importing the signer.
+  # Check actual library and token realm availability before importing the signer.
+  gnokey -remote "$rpc" query -data "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow" vm/qpkgmeta_json >"$work/grow-dependency.log" 2>&1 || fail "GROW dependency metadata unavailable."
+  node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/grow-dependency.log" || fail "GROW dependency is not live on Onyx."
   gnokey -remote "$rpc" query -data "gno.land/p/nt/grc721/v0" vm/qpkgmeta_json >"$work/dependency.log" 2>&1 || fail "GRC721 public dependency metadata unavailable."
   node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/dependency.log" || fail "GRC721 dependency is not live on Onyx."
 fi

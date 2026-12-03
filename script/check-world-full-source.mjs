@@ -29,10 +29,10 @@ if(rawHash){
  if(createHash("sha256").update(bytes).digest("base64")!==hash||!bytes.includes(Buffer.from(realm)))throw Error("Receipt hash/path mismatch");
  console.log("Verified committed receipt at height",height);
 }
-for(const name of ["farm.gno","valley.gno","profession.gno","market.gno","leaderboard.gno","needs.gno","assets.gno","continuation.gno","social-assets.gno","productive-nft.gno","production.gno"]){
+for(const name of ["farm.gno","valley.gno","profession.gno","market.gno","leaderboard.gno","needs.gno","assets.gno","continuation.gno","social-assets.gno","productive-nft.gno","production.gno","conversion.gno"]){
  const expected=await readFile(join(dir,name),"utf8");
  if(bytes&&!bytes.includes(Buffer.from(expected)))throw Error("Receipt missing expected source: "+name);
  const actual=await query("vm/qfile",realm+"/"+name);
  if(actual.trim()!==expected.trim())throw Error("Public source mismatch: "+name);
 }
-console.log("Exact eleven public World full sources verified:",realm);
+console.log("Exact twelve public World full sources verified:",realm);

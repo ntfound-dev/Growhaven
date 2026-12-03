@@ -73,6 +73,8 @@ jobs:
           trap 'rm -rf -- "$tmp"' EXIT
           python3 script/prepare-world-continuation.py "$tmp/world"
           (cd "$tmp/world" && gno test -v .)
+      - name: Stage exact GROW dependency for local World compilation
+        run: bash script/stage-grow-dependency.sh
       - name: Compile and test canonical World package
         run: |
           tmp="$(mktemp -d)"
@@ -104,3 +106,7 @@ jobs:
       - name: Signed local canonical World economy and GRC721 test
         timeout-minutes: 15
         run: bash script/gno-continuation-local-smoke.sh full
+
+      - name: Signed local atomic Coin to GROW conversion (fixture funded)
+        timeout-minutes: 5
+        run: bash script/gno-conversion-local-smoke.sh

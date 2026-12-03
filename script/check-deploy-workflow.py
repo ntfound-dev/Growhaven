@@ -35,5 +35,5 @@ safe_env = dict(os.environ, GITHUB_REF="refs/heads/main",
     GNO_PACKAGE="world_full")
 held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=safe_env,
     capture_output=True, text=True, timeout=5)
-assert held.returncode != 0 and "World full release held: GROW primary currency integration" in held.stderr
+assert held.returncode != 0 and "World full release held: dual-currency integration" in held.stderr
 print("GROW currency release hold verified before network/signing access")

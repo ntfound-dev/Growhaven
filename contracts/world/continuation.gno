@@ -251,7 +251,8 @@ var dailyRecycled int64
 var communityRecycled int64
 var seasonRecycled int64
 func recycleAvailable(share int64,used int64)int64{
- allowed:=(spentCoin/100)*share+(spentCoin%100)*share/100
+ eligible:=spentCoin-convertedCoin;if eligible<=0{return 0}
+ allowed:=(eligible/100)*share+(eligible%100)*share/100
  if allowed<=used{return 0};return allowed-used
 }
 func rewardRemaining(paid,base,ceiling int,share,used int64)int{

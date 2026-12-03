@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Disposable loopback node. Test-only setup endpoints live in temporary files,
+# never in contracts/ or the release package. No public RPC or production keys.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+[[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
+work="$(mktemp -d)"
+home="$work/keys"
+rpc="http://127.0.0.1:26669"
+chain="growhaven-conversion-ci"
+realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full"
+grow="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow"
+dependency="$GNOROOT/examples/$grow"
+fixture="$dependency/local_ci_setup.gno"
+test -f "$dependency/token.gno" && test ! -e "$fixture"
+node_pid=""
+cleanup(){ if [[ -n "$node_pid" ]]; then kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true; fi; rm -f "$fixture"; rm -rf "$work"; }
+trap cleanup EXIT
+python3 "$root/script/prepare-world-full-release.py" "$work/world"
+cat >"$fixture" <<'EOF'
+package grow
+import "time"
+func LocalCISetup(cur realm,a,b address){
+ initialize(cur)
+ now:=time.Now().Unix()
+ launchAt=now-month-60
+ if msg:=openConversion(1,2*unit,1000,now);msg!=""{panic(msg)}
+ if msg:=registerConversion(1,a,1000,now);msg!=""{panic(msg)}
+ if msg:=registerConversion(1,b,1000,now);msg!=""{panic(msg)}
+}
+EOF
+cat >"$work/world/local_ci_setup.gno" <<'EOF'
+package world_full
+func LocalCISetup(cur realm,coins int){
+ f:=requireFarm(caller(cur))
+ if coins<0||coins>2000{panic("fixture limit")}
+ f.coins+=coins;issueCoin(coins);f.cashFlows[0].grants+=int64(coins)
+ f.tutorialHarvested=true;f.tutorialSold=true;f.profession="Farmer"
+}
+EOF
+mkdir -p "$home"
+for key in a b; do
+ printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
+done
+address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}'; }
+a="$(address a)";b="$(address b)"
+[[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
+gnodev local -C "$work/world" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
+node_pid=$!
+query(){ gnokey -home "$home" -remote "$rpc" query -data "$1" vm/qeval; }
+ready=false
+for _ in $(seq 1 90); do
+ if ! kill -0 "$node_pid" 2>/dev/null; then echo "Local node stopped; raw log withheld"; exit 1; fi
+ if curl -fsS "$rpc/status" 2>/dev/null | grep -q "$chain" && query "$realm.FarmCount()" 2>/dev/null | grep -Fq '(0 int)'; then ready=true; break; fi
+ sleep 1
+done
+[[ "$ready" == true ]] || { echo "Local node not ready"; exit 1; }
+call(){
+ local key="$1" target="$2" fn="$3"; shift 3
+ printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 20000000 -pkgpath "$target" -func "$fn" "$@" "$key"
+}
+call a "$realm" Claim
+call b "$realm" Claim
+call a "$realm" LocalCISetup -args 1980
+call b "$realm" LocalCISetup -args 0
+call a "$grow" LocalCISetup -args "$a" -args "$b"
+query "$realm.CoinSupply()" | grep -F 'v1|2020|0|2020'
+query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+if call a "$grow" SettleConversion -args 1 -args "$a" -args 1000 -args 1000000; then echo "Direct settlement bypass"; exit 1; fi
+if call b "$realm" ConvertCoin -args 1 -args 1000 -args 1000000; then echo "Insufficient Coin bypass"; exit 1; fi
+if call a "$realm" ConvertCoin -args 1 -args 1000 -args 2000000; then echo "Quote mismatch bypass"; exit 1; fi
+query "$realm.CoinSupply()" | grep -F 'v1|2020|0|2020'
+query "$realm.CoinConversionState(\"$a\")" | grep -F 'v1|0|0'
+query "$grow.BalanceOf(\"$a\")" | grep -F '(0 int64)'
+call a "$realm" ConvertCoin -args 1 -args 1000 -args 1000000
+query "$realm.CoinSupply()" | grep -F 'v1|2020|1000|1020'
+query "$realm.CoinConversionState(\"$a\")" | grep -F 'v1|1000|1000'
+query "$grow.BalanceOf(\"$a\")" | grep -F '(1000000 int64)'
+query "$grow.ConversionQuote(1,\"$a\")" | grep -F 'v1|1000|1000000|true'
+query "$realm.RewardTreasury()" | grep -F 'v1|1000|0,0,0|0,0,0'
+if call a "$realm" ConvertCoin -args 1 -args 1000 -args 1000000; then echo "Replay bypass"; exit 1; fi
+query "$realm.CoinSupply()" | grep -F 'v1|2020|1000|1020'
+query "$realm.BusinessCashFlow(\"$a\")" | grep -F '|1000,1000,0'
+query "$grow.BalanceOf(\"$a\")" | grep -F '(1000000 int64)'
+query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+echo "PASS: signed local conversion, failed quote rollback, replay rollback and supply conservation (fixture-funded accounts only)"

@@ -215,3 +215,8 @@ Added server/world-market-reader.mjs: strict allowlisted MarketOrders/MarketBart
 ## 2026-12-03 — Bounded active trade obligations
 
 Added fixed per-farm live ID indexes for up to ten buyer orders, three accepted seller orders and ten maker barters. All create/accept/release/deliver/cancel/expire transitions maintain these indexes with the existing escrow counters; missing/duplicate IDs panic rather than silently corrupt the index. ActiveTradeIDs and ActiveTradeState return current obligations (including elapsed unrefunded IDs) with no historical scans, at most 23 entries. ExpireActiveTrades permits any caller to clean up at most three expired obligations belonging to a specified farm; existing single-order expiry/refund rules remain authoritative. Deterministic tests exercise IDs around one million, reuse, release, expiry and exact refunds. This avoids per-player historical scans, not global market history scanning or large-network throughput. Existing historical query formats and reward budgets unchanged; no automatic mint expansion. Reinstated explicit world_full release hold because canonical bytes changed. Fresh CI, gas measurements, Onyx simulation and review required before deployment. Old live realm and saves unchanged. No broadcast.
+
+
+## 2026-12-03 — Documentation organization
+
+README files now provide stable introduction, setup and navigation only. Historical project and canonical contract README content is preserved under [archive](archive/readme-development-history.md); contract history is in [canonical contract archive](archive/canonical-world-readme-history.md). Archived milestones may be stale; this status page and the audit/scalability documents govern current decisions. No contract or deployment changes.

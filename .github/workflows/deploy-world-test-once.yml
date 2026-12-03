@@ -7,12 +7,9 @@ on:
 permissions:
   contents: read
   actions: read
-concurrency:
-  group: growhaven-onyx-deployment
-  cancel-in-progress: false
 jobs:
   ci-gate:
-    if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release isolated World test contracts to Onyx'
+    if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release isolated World trial contracts to Onyx'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -26,6 +23,8 @@ jobs:
           set -euo pipefail
           for attempt in $(seq 1 65); do
             if bash script/check-economy-ci.sh; then exit 0; fi
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main" --jq '.workflow_runs[] | select(.event=="push" and .status=="completed") | .conclusion' | head -n 1)
+            if [[ -n "$result" && "$result" != success ]]; then echo "Exact CI failed; deployment blocked."; exit 1; fi
             sleep 30
           done
           echo "Exact commit CI did not pass; deployment blocked."
@@ -33,6 +32,9 @@ jobs:
   deploy:
     needs: ci-gate
     if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: growhaven-onyx-deployment
+      cancel-in-progress: false
     environment: GNO_MNEMONIC
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -59,14 +61,14 @@ jobs:
         run: |
           set -euo pipefail
           bash script/check-economy-ci.sh
-          node -e 'const r=require("./.github/onyx-world-test-release-intent.json");if(r.chain!=="onyx-1"||r.package!=="world_test"||r.path!=="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_test"||r.preserveExistingWorld!==true)process.exit(1)'
+          node -e 'const r=require("./.github/onyx-world-test-release-intent.json");if(r.chain!=="onyx-1"||r.package!=="world_trial"||r.path!=="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_trial"||r.preserveExistingWorld!==true)process.exit(1)'
           tmp="$(mktemp -d)"
           trap 'rm -rf -- "$tmp"' EXIT
-          python3 script/prepare-world-test-release.py "$tmp/world_test"
-          (cd "$tmp/world_test" && gno test -v .)
+          python3 script/prepare-world-test-release.py "$tmp/world_trial"
+          (cd "$tmp/world_trial" && gno test -v .)
       - name: Simulate then deploy exactly one isolated test package
         env:
-          GNO_PACKAGE: world_test
+          GNO_PACKAGE: world_trial
           GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
           GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
           GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}

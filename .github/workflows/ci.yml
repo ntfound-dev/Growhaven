@@ -74,8 +74,8 @@ jobs:
         run: |
           tmp="$(mktemp -d)"
           trap 'rm -rf -- "$tmp"' EXIT
-          python3 script/prepare-world-test-release.py "$tmp/world_test"
-          (cd "$tmp/world_test" && gno test -v .)
+          python3 script/prepare-world-test-release.py "$tmp/world_trial"
+          (cd "$tmp/world_trial" && gno test -v .)
       - name: Install local Gno node and signer
         run: |
           curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.0-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"

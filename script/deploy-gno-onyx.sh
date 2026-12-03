@@ -22,18 +22,18 @@ case "${GNO_PACKAGE:-valley}" in
   valley) package=valley; source_dir=gno3d/realm ;;
   economy) package=economy; source_dir=gno3d/realm-v2 ;;
   world) package=world; source_dir=gno3d/realm-v3 ;;
-  world_test) package=world_test; source_dir=gno3d/realm-v3 ;;
+  world_trial) package=world_trial; source_dir=gno3d/realm-v3 ;;
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
-if [[ "$package" == world_test ]]; then
-  [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_test ]] || fail "Unexpected isolated test namespace."
+if [[ "$package" == world_trial ]]; then
+  [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_trial ]] || fail "Unexpected isolated test namespace."
 fi
 # Fail closed on network mismatches before importing any signer.
 curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
 node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Onyx RPC is not synced or has unexpected chain ID."
 # Prepare only the intended package. The source in main remains untouched.
-if [[ "$package" == world_test ]]; then
+if [[ "$package" == world_trial ]]; then
   python3 "$root/script/prepare-world-test-release.py" "$work/prepared"
   for name in farm valley profession market leaderboard needs assets continuation social-assets productive-nft; do cp "$work/prepared/$name.gno" "$work/pkg/"; done
   cp "$work/prepared/gnomod.toml" "$work/pkg/gnomod.toml"
@@ -79,7 +79,7 @@ if [[ "$package" == world ]]; then
   max_deposit=20000000
 fi
 # The larger isolated candidate has a bounded provisional gas authorization.
-if [[ "$package" == world_test ]]; then
+if [[ "$package" == world_trial ]]; then
   gas_wanted=50000000
   max_deposit=20000000
 fi

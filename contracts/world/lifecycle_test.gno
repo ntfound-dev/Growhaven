@@ -142,3 +142,24 @@ func TestBusinessCashFlowConservation(t *testing.T){
  f:=&farm{profession:"Farmer",coins:200}
  if secondBusiness(f,"Chef",100)!=""||secondaryFee(f,"Chef",1)!=""||expandLand(f)!=""||f.cashFlows[3].investment!=80||f.cashFlows[3].maintenance!=2||f.cashFlows[1].investment!=60{t.Fatal("investment and maintenance")}
 }
+
+func TestMarketPages(t *testing.T){
+ oldFarms,oldOrders,oldCount,oldActive,oldMetrics:=farms,orders,orderCount,activeOrders,marketMetricsByItem
+ oldBarters,oldBarterCount,oldActiveBarters:=barters,barterCount,activeBarters
+ oldBoard,oldWeek:=board,boardWeek
+ defer func(){farms=oldFarms;orders=oldOrders;orderCount=oldCount;activeOrders=oldActive;marketMetricsByItem=oldMetrics;barters=oldBarters;barterCount=oldBarterCount;activeBarters=oldActiveBarters;board=oldBoard;boardWeek=oldWeek}()
+ farms=make(map[address]*farm);orders=make(map[int]*order);orderCount=0;activeOrders=make(map[address]int);marketMetricsByItem=make(map[string]*marketMetrics)
+ barters=make(map[int]*barter);barterCount=0;activeBarters=make(map[address]int);board=[3][10]rank{};boardWeek=-1
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ farms[a]=&farm{coins:100,corn:5};farms[b]=&farm{coins:100,wheat:5}
+ id,e:=createOrder(a,"wheat",1,5,60,100);if e!=""||id!=1{t.Fatal("order fixture")}
+ id,e=createOrder(a,"corn",1,3,60,100);if e!=""||id!=2{t.Fatal("second order")}
+ if orderPage(1,1,"corn",address(""),101)!="v1|2"||orderPage(2,1,"corn",address(""),101)!="v1|0|2,OPEN,"+string(a)+",,corn,1,3,160"{t.Fatal("sparse pagination")}
+ if orderPage(1,26,"",address(""),101)!="invalid"||orderPage(0,1,"",address(""),101)!="invalid"||orderPage(1,2,"seed",address(""),101)!="invalid"{t.Fatal("bounded query")}
+ if acceptOrder(b,1,101)!=""||orderPage(1,1,"",address(""),102)!="v1|2"{t.Fatal("accepted hidden")}
+ if deliverOrder(b,1,102)!=""||!strings.Contains(orderPage(1,2,"",b,103),"1,COMPLETED,"+string(a)+","+string(b)){t.Fatal("seller history")}
+ if orderPage(1,2,"",address(""),160)!="v1|0"||farms[a].locked!=3{t.Fatal("expired read does not mutate escrow")}
+ bid,e:=createBarter(a,"corn","wheat",2,2,60,200)
+ if e!=""||bid!=1||!strings.Contains(barterPage(1,1,"wheat",address(""),201),"1,OPEN,"){t.Fatal("barter page")}
+ if acceptBarter(b,bid,202)!=""||BarterParticipant(bid)!="v1|"+string(a)+"|"+string(b)||!strings.Contains(barterPage(1,1,"",b,203),"1,COMPLETED,")||barterPage(1,1,"",address(""),203)!="v1|0"{t.Fatal("both party history")}
+}

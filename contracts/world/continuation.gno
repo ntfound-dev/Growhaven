@@ -192,7 +192,7 @@ func FacilityState(owner address,role string)string{
 }
 
 // Item escrow reserves warehouse space until completion/refund.
-type barter struct{maker address;give string;want string;giveQty int;wantQty int;deadline int64;status string}
+type barter struct{maker address;taker address;give string;want string;giveQty int;wantQty int;deadline int64;status string}
 var barters=make(map[int]*barter)
 var barterCount int
 var activeBarters=make(map[address]int)
@@ -211,7 +211,7 @@ func acceptBarter(owner address,id int,now int64)string{
  from,to,receive:=stock(c,b.want),stock(c,b.give),stock(a,b.want)
  if from==nil||to==nil||receive==nil||*from<b.wantQty||a.barterLocked<b.giveQty||inventoryUsed(a)-b.giveQty+b.wantQty>capacity(a)||inventoryUsed(c)-b.wantQty+b.giveQty>capacity(c){return "insufficient goods or capacity"}
  *from-=b.wantQty;*receive+=b.wantQty;*to+=b.giveQty;a.barterLocked-=b.giveQty
- b.status="COMPLETED";activeBarters[b.maker]--;scoreTrade(b.maker,owner,now);return ""
+ b.taker=owner;b.status="COMPLETED";activeBarters[b.maker]--;scoreTrade(b.maker,owner,now);return ""
 }
 func closeBarter(owner address,id int,now int64,expire bool)string{
  b:=barters[id];if b==nil||b.status!="OPEN"{return "barter unavailable"}
@@ -329,4 +329,30 @@ func BusinessCashFlow(owner address)string{
  labels:=[5]string{"General","Farmer","Rancher","Chef","Craftsman"};out:="v1";net:=int64(0)
  for i:=0;i<5;i++{c:=f.cashFlows[i];out+="|"+labels[i]+","+flowRow(c);net+=flowNet(c)}
  return out+"|"+strconv.FormatInt(net,10)+","+strconv.Itoa(f.coins)+","+strconv.Itoa(f.locked)
+}
+
+// Active barter discovery and maker history use bounded scans as orders do.
+// The taker is recorded on successful acceptance so both players can find
+// completed barter history. No extra balance or escrow authority is added.
+func barterPage(start,limit int,item string,owner address,now int64)string{
+ if item!=""&&!tradeItem(item){return "invalid"}
+ end,next,ok:=pageRange(start,limit,barterCount);if !ok{return "invalid"}
+ out:="v1|"+strconv.Itoa(next)
+ for id:=start;id<=end;id++{
+  b:=barters[id];if b==nil||(item!=""&&b.want!=item&&b.give!=item){continue}
+  if owner==address(""){
+   if b.status!="OPEN"||now>=b.deadline{continue}
+  }else if b.maker!=owner&&b.taker!=owner{continue}
+  out+="|"+strconv.Itoa(id)+","+b.status+","+string(b.maker)+","+string(b.taker)+","+b.give+","+strconv.Itoa(b.giveQty)+","+b.want+","+strconv.Itoa(b.wantQty)+","+strconv.FormatInt(b.deadline,10)
+ }
+ return out
+}
+func MarketBarters(start,limit int,item string)string{return barterPage(start,limit,item,address(""),time.Now().Unix())}
+func OwnerBarters(owner address,start,limit int)string{
+ if !owner.IsValid(){return "invalid"}
+ return barterPage(start,limit,"",owner,time.Now().Unix())
+}
+func BarterParticipant(id int)string{
+ b:=barters[id];if b==nil{return "missing"}
+ return "v1|"+string(b.maker)+"|"+string(b.taker)
 }

@@ -165,3 +165,36 @@ func MarketStats(item string)string{
  active:=s.created-s.completed-s.cancelled-s.expired
  return "v1|"+strconv.Itoa(s.created)+","+strconv.Itoa(s.completed)+","+strconv.Itoa(s.cancelled)+","+strconv.Itoa(s.expired)+","+strconv.Itoa(active)+"|"+strconv.FormatInt(s.quantity,10)+","+strconv.FormatInt(s.volume,10)+"|"+strconv.FormatInt(medianMarketPrice(s),10)+","+strconv.Itoa(s.sampleCount)
 }
+
+// Market pages scan a bounded range of IDs, not an unbounded search for
+// matching rows. Cursor zero means end. Active pages omit elapsed offers;
+// owner pages include terminal/elapsed records for history and refunds.
+// Each record uses the same fields as Order, comma-delimited within a row.
+const maxMarketPage = 25
+func pageRange(start,limit,count int)(int,int,bool){
+ if start<1||start>maxOrderID||limit<1||limit>maxMarketPage{return 0,0,false}
+ if start>count{return 0,0,true}
+ end:=start+limit-1;if end>count{end=count}
+ next:=0;if end<count{next=end+1};return end,next,true
+}
+func orderPage(start,limit int,item string,owner address,now int64)string{
+ if item!=""&&!tradeItem(item){return "invalid"}
+ end,next,ok:=pageRange(start,limit,orderCount);if !ok{return "invalid"}
+ out:="v1|"+strconv.Itoa(next)
+ for id:=start;id<=end;id++{
+  o:=orders[id];if o==nil||(item!=""&&o.item!=item){continue}
+  if owner==address(""){
+   if o.status!=openOrder||now>=o.deadline{continue}
+  }else if o.buyer!=owner&&o.seller!=owner{continue}
+  out+="|"+strconv.Itoa(id)+","+o.status+","+string(o.buyer)+","+string(o.seller)+","+o.item+","+strconv.Itoa(o.quantity)+","+strconv.Itoa(o.reward)+","+strconv.FormatInt(o.deadline,10)
+ }
+ return out
+}
+func MarketOrders(start,limit int,item string)string{return orderPage(start,limit,item,address(""),time.Now().Unix())}
+func OwnerOrders(owner address,start,limit int)string{
+ if !owner.IsValid(){return "invalid"}
+ return orderPage(start,limit,"",owner,time.Now().Unix())
+}
+func MarketTerms()string{
+ return "v1|"+strconv.Itoa(maxOrderQty)+"|"+strconv.Itoa(maxOrderReward)+"|"+strconv.Itoa(maxOpenOrders)+"|3|60|604800|"+strconv.Itoa(maxMarketPage)
+}

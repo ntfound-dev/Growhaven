@@ -5,6 +5,7 @@ import (
  "strconv"
  "gno.land/p/nt/grc20/v0"
  "gno.land/p/nt/avl/v0"
+ "gno.land/r/nt/grc20reg/v0"
 )
 
 // Separate token realm. Game Coin is never a minting authority.
@@ -80,6 +81,22 @@ func GetDecimals()int{return growDecimals}
 func MaxSupply()int64{return maximumSupply}
 func TotalSupply()int64{if token==nil{return 0};return token.TotalSupply()}
 func ID()string{if token==nil{return ""};return token.ID()}
+// Registration is explicit and one-time; never expose the private ledger.
+// The registry returns realm-path.SYMBOL, not the sequenced Token.ID().
+var registryKey string
+func RegisterGROW(cur realm){
+ requireController(cur)
+ registerGROW(cur)
+}
+func registerGROW(cur realm){
+ requireReady()
+ if registryKey!=""{panic("GROW already registered")}
+ key:=grc20reg.Register(cross(cur),token,"growhaven")
+ if key!=cur.PkgPath()+"."+growSymbol{panic("registry key mismatch")}
+ registryKey=key
+}
+func RegistryKey()string{return registryKey}
+
 func BalanceOf(owner address)int64{if token==nil{return 0};return token.BalanceOf(owner)}
 func Allowance(owner,spender address)int64{if token==nil{return 0};return token.Allowance(owner,spender)}
 func Vault()address{return vault}

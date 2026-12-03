@@ -67,13 +67,11 @@ func verifyRewardProof(season int,player address,amount int64,proof string)bool{
 func claimRewardProof(season int,player address,amount int64,proof string,now int64)(int64,string){
  requireReady()
  if !validRewardSeason(season)||launchAt<=0||now<launchAt+int64(season)*month||!verifyRewardProof(season,player,amount,proof){return 0,"invalid reward proof"}
- grants:=rewardGrants[season]
- if grants!=nil&&grants[player]!=nil{return 0,"reward already claimed"}
+ if _,exists:=getRewardGrant(season,player);exists{return 0,"reward already claimed"}
  i:=season-1;pool:=allocationIndex("player_rewards")
  if amount>rewardAssigned[i]-rewardPaid[i]||amount>allocations[pool].amount-allocations[pool].released{return 0,"reward accounting mismatch"}
  if err:=ledger.Transfer(vault,player,amount);err!=nil{return 0,err.Error()}
- if grants==nil{grants=make(map[address]*seasonAward);rewardGrants[season]=grants}
- grants[player]=&seasonAward{amount:amount,claimed:true}
+ putRewardGrant(season,player,seasonAward{amount:amount,claimed:true})
  rewardPaid[i]+=amount;allocations[pool].released+=amount
  return amount,""
 }

@@ -200,3 +200,94 @@ func SalePool(name string)string{
  i:=allocationIndex(name);a:=allocations[i]
  return "v1|"+strconv.FormatInt(a.amount,10)+"|"+strconv.FormatInt(saleAssigned[i],10)+"|"+strconv.FormatInt(a.released,10)+"|"+strconv.FormatInt(a.amount-saleAssigned[i],10)
 }
+
+// Reserve custody is independent of ordinary vesting. These two pools remain
+// disabled in Release/ConfigureAllocation; only the accepted fixed recipient
+// can receive a capped monthly tranche through ReleaseReserve.
+// Candidate policy: no TGE release, 24 months liquidity / 36 months treasury.
+// A recipient must independently accept; this does not attest multisig custody.
+type reserveCustody struct {
+ pending address
+ recipient address
+ acceptedAt int64
+}
+var reserveCustodies [2]reserveCustody
+func reserveIndex(name string)int{
+ if name=="liquidity"{return 0}
+ if name=="treasury"{return 1}
+ return -1
+}
+func reserveMonths(i int)int64{
+ if i==0{return 24}
+ if i==1{return 36}
+ return 0
+}
+func proposeReserve(name string,recipient address)string{
+ requireReady()
+ i:=reserveIndex(name)
+ if i<0||!recipient.IsValid()||recipient==vault||recipient==controller{return "invalid reserve recipient"}
+ s:=&reserveCustodies[i]
+ if s.recipient!=address(""){return "reserve already accepted"}
+ s.pending=recipient
+ return ""
+}
+func ProposeReserve(cur realm,name string,recipient address){
+ requireController(cur)
+ if msg:=proposeReserve(name,recipient);msg!=""{panic(msg)}
+}
+func acceptReserve(name string,recipient address,now int64)string{
+ requireReady()
+ i:=reserveIndex(name)
+ if i<0||now<=0{return "invalid reserve acceptance"}
+ s:=&reserveCustodies[i]
+ if s.recipient!=address("")||s.pending==address("")||s.pending!=recipient{return "reserve acceptance denied"}
+ s.recipient=recipient
+ s.acceptedAt=now
+ s.pending=address("")
+ return ""
+}
+func AcceptReserve(cur realm,name string){
+ if msg:=acceptReserve(name,caller(cur),time.Now().Unix());msg!=""{panic(msg)}
+}
+func reserveAvailable(name string,now int64)int64{
+ i:=reserveIndex(name)
+ if i<0||launchAt<=0{return 0}
+ s:=reserveCustodies[i]
+ if s.recipient==address("")||s.acceptedAt<=0{return 0}
+ start:=launchAt
+ if s.acceptedAt>start{start=s.acceptedAt}
+ if now<start{return 0}
+ periods:=(now-start)/month
+ duration:=reserveMonths(i)
+ if periods>duration{periods=duration}
+ a:=allocations[allocationIndex(name)]
+ n:=a.amount*periods/duration-a.released
+ if n<0{return 0}
+ return n
+}
+func releaseReserve(name string,now int64)(int64,string){
+ requireReady()
+ i:=reserveIndex(name)
+ if i<0{return 0,"invalid reserve pool"}
+ n:=reserveAvailable(name,now)
+ if n<=0{return 0,"nothing releasable"}
+ a:=&allocations[allocationIndex(name)]
+ if n>a.amount-a.released{return 0,"reserve accounting mismatch"}
+ if err:=ledger.Transfer(vault,reserveCustodies[i].recipient,n);err!=nil{return 0,err.Error()}
+ a.released+=n
+ return n,""
+}
+// Permissionless trigger, no recipient/amount override and no vault allowance.
+func ReleaseReserve(cur realm,name string)int64{
+ caller(cur)
+ n,msg:=releaseReserve(name,time.Now().Unix())
+ if msg!=""{panic(msg)}
+ return n
+}
+func ReserveState(name string)string{
+ i:=reserveIndex(name)
+ if i<0{return "missing"}
+ s:=reserveCustodies[i]
+ a:=allocations[allocationIndex(name)]
+ return "v1|"+strconv.FormatInt(a.amount,10)+"|"+strconv.FormatInt(reserveMonths(i),10)+"|"+string(s.pending)+"|"+string(s.recipient)+"|"+strconv.FormatInt(s.acceptedAt,10)+"|"+strconv.FormatInt(a.released,10)+"|"+strconv.FormatInt(reserveAvailable(name,time.Now().Unix()),10)
+}

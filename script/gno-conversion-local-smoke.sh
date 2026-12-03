@@ -98,6 +98,15 @@ if [[ "$mode" == controller ]]; then
  expect_controller_denied a "$grow" Initialize
  call b "$grow" Initialize
  query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+
+ expect_controller_denied a "$grow" RegisterGROW
+ call b "$grow" RegisterGROW
+ query "$grow.RegistryKey()" | grep -F "$grow.GROW"
+ registry="gno.land/r/nt/grc20reg/v0"
+ query "$registry.Get(\"$grow.GROW\").TotalSupply()" | grep -F '(100000000000000 int64)'
+ if call b "$grow" RegisterGROW; then echo "Duplicate registry registration"; exit 1; fi
+ query "$grow.VaultSurplus()" | grep -F '(0 int64)'
+
  expect_controller_denied a "$grow" ConfigureAllocation -args developer -args "$a"
  call b "$grow" ConfigureAllocation -args developer -args "$b"
  query "$grow.Allocation(\"developer\")" | grep -F "|true|$b|0|0"

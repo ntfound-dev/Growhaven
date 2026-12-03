@@ -127,6 +127,33 @@ if [[ "$mode" == controller ]]; then
  call b "$grow" CommitRewardRoot -args 2 -args "$root_hash" -args 1000000
  query "$grow.RewardRoot(2)" | grep -F "v1|$root_hash|1000000"
  query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+ # Reserve custody must be accepted by the nominated wallet, not controller.
+ expect_controller_denied a "$grow" ProposeReserve -args liquidity -args "$a"
+ call b "$grow" ProposeReserve -args liquidity -args "$a"
+ query "$grow.ReserveState(\"liquidity\")" | grep -F "v1|10000000000000|24|$a||0|0|0"
+ expect_reserve_failure(){
+  local reason="$1" output
+  shift
+  if output="$(call "$@" 2>&1)"; then
+   echo "Unexpected reserve success: $3" >&2; exit 1
+  fi
+  if ! grep -Fq "$reason" <<<"$output"; then
+   printf 'Unexpected reserve rejection: %s\n' "$output" >&2; exit 1
+  fi
+ }
+ expect_reserve_failure 'reserve acceptance denied' b "$grow" AcceptReserve -args liquidity
+ call a "$grow" AcceptReserve -args liquidity
+ query "$grow.ReserveState(\"liquidity\")" | grep -F "v1|10000000000000|24||$a|"
+ expect_reserve_failure 'reserve already accepted' b "$grow" ProposeReserve -args liquidity -args "$a"
+ expect_reserve_failure 'nothing releasable' a "$grow" ReleaseReserve -args liquidity
+ expect_reserve_failure 'nothing releasable' a "$grow" Release -args liquidity
+ expect_controller_denied a "$grow" ProposeReserve -args treasury -args "$a"
+ call b "$grow" ProposeReserve -args treasury -args "$a"
+ call a "$grow" AcceptReserve -args treasury
+ query "$grow.ReserveState(\"treasury\")" | grep -F "v1|5000000000000|36||$a|"
+ expect_reserve_failure 'nothing releasable' b "$grow" ReleaseReserve -args treasury
+ query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+ echo "PASS: signed reserve custody, recipient acceptance and early release denial"
  echo "PASS: all eight signed controller operations on disposable controller-substituted copy"
  exit 0
 fi

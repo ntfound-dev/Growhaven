@@ -34,6 +34,17 @@ func LocalCISetup(cur realm,a,b address){
 EOF
 cat >"$work/world/local_ci_setup.gno" <<'EOF'
 package world_full
+import "gno.land/r/nt/grc20reg/v0"
+const ciGrowKey = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow.GROW"
+var ciRegistryActor address
+func LocalCIRecordActor(cur realm){ciRegistryActor=cur.Address()}
+func LocalCIRegistryActor()string{return string(ciRegistryActor)}
+func LocalCIRegistryPull(cur realm,from,to address,amount int64){
+ grc20reg.TransferFrom(0,cur,ciGrowKey,from,to,amount)
+}
+func LocalCIRegistrySend(cur realm,to address,amount int64){
+ grc20reg.Transfer(0,cur,ciGrowKey,to,amount)
+}
 func LocalCISetup(cur realm,coins int){
  f:=requireFarm(caller(cur))
  if coins<0||coins>2000{panic("fixture limit")}
@@ -130,6 +141,38 @@ if [[ "$mode" == controller ]]; then
  call a "$grow" ClaimReward -args 1
  query "$grow.RewardGrant(1,\"$a\")" | grep -F 'v1|1000000|true'
  query "$grow.BalanceOf(\"$a\")" | grep -F '(2000000 int64)'
+ # Registry helpers debit the calling realm, never the transaction signer.
+ # These endpoints are generated solely in the temporary World fixture.
+ call a "$realm" LocalCIRecordActor
+ actor="$(query "$realm.LocalCIRegistryActor()" | grep -oE 'g1[0-9a-z]{38}' | head -n 1)"
+ vault_addr="$(query "$grow.Vault()" | grep -oE 'g1[0-9a-z]{38}' | head -n 1)"
+ [[ "$actor" == g1* && "$vault_addr" == g1* && "$actor" != "$vault_addr" && "$actor" != "$a" ]]
+ deny_registry(){
+  if call "$@" >"$work/rejected-registry.log" 2>&1; then
+   echo "Unexpected registry success: $3" >&2; exit 1
+  fi
+ }
+ deny_registry a "$realm" LocalCIRegistryPull -args "$a" -args "$b" -args 100
+ call a "$grow" Approve -args "$b" -args 100
+ deny_registry b "$realm" LocalCIRegistryPull -args "$a" -args "$b" -args 100
+ call a "$grow" Approve -args "$actor" -args 1000
+ deny_registry a "$realm" LocalCIRegistryPull -args "$a" -args "$actor" -args 1001
+ query "$grow.Allowance(\"$a\",\"$actor\")" | grep -F '(1000 int64)'
+ call a "$realm" LocalCIRegistryPull -args "$a" -args "$actor" -args 600
+ query "$grow.Allowance(\"$a\",\"$actor\")" | grep -F '(400 int64)'
+ query "$grow.BalanceOf(\"$actor\")" | grep -F '(600 int64)'
+ call a "$grow" Approve -args "$actor" -args 0
+ deny_registry a "$realm" LocalCIRegistryPull -args "$a" -args "$actor" -args 1
+ deny_registry a "$realm" LocalCIRegistryPull -args "$vault_addr" -args "$a" -args 1
+ deny_registry a "$realm" LocalCIRegistrySend -args "$a" -args 601
+ call a "$realm" LocalCIRegistrySend -args "$vault_addr" -args 600
+ query "$grow.BalanceOf(\"$actor\")" | grep -F '(0 int64)'
+ query "$grow.BalanceOf(\"$a\")" | grep -F '(1999400 int64)'
+ query "$grow.Allowance(\"$vault_addr\",\"$actor\")" | grep -F '(0 int64)'
+ query "$grow.VaultSurplus()" | grep -F '(600 int64)'
+ query "$grow.PremiumRevenue()" | grep -F '(0 int64)'
+ query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+ echo "PASS: registry realm allowance isolation, revocation, vault protection and locked surplus"
  call b "$grow" LocalCIAdvanceSeason -args 2
  root_hash="$(printf '%s' "growhaven:grow:reward:v1:$grow|leaf|2|$a|1000000" | sha256sum | cut -d ' ' -f 1)"
  expect_controller_denied a "$grow" CommitRewardRoot -args 2 -args "$root_hash" -args 1000000

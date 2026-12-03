@@ -9,7 +9,7 @@ func claimFarm(owner address) {
 	if total >= maxBalance { panic("farm limit reached") }
 	farms[owner] = &farm{irrigationWater:irrigationCapacity,coins:20,seeds:6,cornSeeds:2,energy:100,satiety:100,hydration:100,happiness:100}
 	farms[owner].cashFlows[0].grants=20
-	total++;issueCoin(20)
+	total++;farmIndex[total]=owner;issueCoin(20)
 }
 
 func requireFarm(owner address) *farm {

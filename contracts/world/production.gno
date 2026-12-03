@@ -284,3 +284,40 @@ func CropTerms(item string)string{
  }
  return "v1|"+r.seed+"|"+strconv.Itoa(r.seedPrice)+"|"+strconv.Itoa(r.sellPrice)+"|"+strconv.FormatInt(r.duration,10)+"|"+strconv.Itoa(r.yield)
 }
+
+// Item stock reporting distinguishes spendable, escrowed and installed goods.
+// Reserved incoming order capacity is not existing stock and is excluded.
+// Equipped tools are not counted as unused fungible tools.
+func stockParts(f *farm,item string)(int,int,int){
+ p:=stock(f,item);if p==nil{return 0,0,0}
+ installed:=0
+ if item=="fence"{installed=f.placedFences}
+ if item=="furniture"{installed=f.placedFurniture}
+ return *p,f.barterItems[item],installed
+}
+func ItemStock(owner address,item string)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ if stock(f,item)==nil{return "invalid"}
+ a,b,c:=stockParts(f,item)
+ return "v1|"+strconv.Itoa(a)+"|"+strconv.Itoa(b)+"|"+strconv.Itoa(c)
+}
+// v1|nextCursor|available|barterEscrow|installed|farmsScanned.
+// Aggregate pages are bounded, read-only and can be combined by an indexer
+// querying a consistent chain height. Not a single global snapshot.
+func CommodityStockPage(item string,start,limit int)string{
+ if stock(&farm{},item)==nil{return "invalid"}
+ end,next,ok:=pageRange(start,limit,total);if !ok{return "invalid"}
+ available,escrow,installed,scanned:=0,0,0,0
+ for i:=start;i<=end;i++{
+  f:=farms[farmIndex[i]]
+  if f==nil{continue}
+  a,b,c:=stockParts(f,item);available+=a;escrow+=b;installed+=c;scanned++
+ }
+ return "v1|"+strconv.Itoa(next)+"|"+strconv.Itoa(available)+"|"+strconv.Itoa(escrow)+"|"+strconv.Itoa(installed)+"|"+strconv.Itoa(scanned)
+}
+func FarmPage(start,limit int)string{
+ end,next,ok:=pageRange(start,limit,total);if !ok{return "invalid"}
+ out:="v1|"+strconv.Itoa(next)
+ for i:=start;i<=end;i++{if owner:=farmIndex[i];owner!=address(""){out+="|"+string(owner)}}
+ return out
+}

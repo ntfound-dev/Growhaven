@@ -17,6 +17,7 @@ type plot struct {
 
 type farm struct {
     cashFlows [5]cashFlow
+    barterItems map[string]int
     irrigationWater int
     tutorialHarvested bool
     tutorialSold bool
@@ -101,6 +102,7 @@ type farm struct {
 
 var farms = make(map[address]*farm)
 var total int
+var farmIndex=make(map[int]address)
 
 func Claim(cur realm) {
 	if !cur.IsCurrent() { panic("invalid realm") }

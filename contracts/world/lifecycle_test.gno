@@ -163,3 +163,22 @@ func TestMarketPages(t *testing.T){
  if e!=""||bid!=1||!strings.Contains(barterPage(1,1,"wheat",address(""),201),"1,OPEN,"){t.Fatal("barter page")}
  if acceptBarter(b,bid,202)!=""||BarterParticipant(bid)!="v1|"+string(a)+"|"+string(b)||!strings.Contains(barterPage(1,1,"",b,203),"1,COMPLETED,")||barterPage(1,1,"",address(""),203)!="v1|0"{t.Fatal("both party history")}
 }
+
+func TestCommodityStockAndFarmPages(t *testing.T){
+ oldFarms,oldTotal,oldIssued,oldSpent,oldIndex:=farms,total,issuedCoin,spentCoin,farmIndex
+ oldBarters,oldCount,oldActive:=barters,barterCount,activeBarters
+ oldBoard,oldWeek:=board,boardWeek
+ defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;farmIndex=oldIndex;barters=oldBarters;barterCount=oldCount;activeBarters=oldActive;board=oldBoard;boardWeek=oldWeek}()
+ farms=make(map[address]*farm);total=0;farmIndex=make(map[int]address);barters=make(map[int]*barter);barterCount=0;activeBarters=make(map[address]int);board=[3][10]rank{};boardWeek=-1
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ claimFarm(a);claimFarm(b)
+ fa,fb:=farms[a],farms[b];fa.corn=5;fb.wheat=5;fa.fences=2
+ if FarmPage(1,1)!="v1|2|"+string(a)||FarmPage(2,25)!="v1|0|"+string(b)||FarmPage(1,26)!="invalid"{t.Fatal("farm pages")}
+ id,e:=createBarter(a,"corn","wheat",2,1,60,100)
+ if e!=""||ItemStock(a,"corn")!="v1|3|2|0"||CommodityStockPage("corn",1,25)!="v1|0|3|2|0|2"{t.Fatal("escrow is actual stock")}
+ if acceptBarter(b,id,101)!=""||ItemStock(a,"corn")!="v1|3|0|0"||ItemStock(b,"corn")!="v1|2|0|0"||CommodityStockPage("corn",1,25)!="v1|0|5|0|0|2"{t.Fatal("barter conservation")}
+ id,e=createBarter(a,"corn","wheat",1,1,60,200)
+ if e!=""||closeBarter(a,id,201,false)!=""||ItemStock(a,"corn")!="v1|3|0|0"{t.Fatal("refund per item")}
+ if changeDecoration(fa,"fence",true)!=""||CommodityStockPage("fence",1,25)!="v1|0|1|0|1|2"{t.Fatal("installed stock")}
+ if ItemStock(a,"wrong")!="invalid"||CommodityStockPage("wrong",1,25)!="invalid"||CommodityStockPage("corn",3,25)!="v1|0|0|0|0|0"{t.Fatal("stock read bounds")}
+}

@@ -201,7 +201,8 @@ func createBarter(owner address,give,want string,giveQty,wantQty int,ttl,now int
  f:=farms[owner]
  if f==nil||give==want||!tradeItem(give)||!tradeItem(want)||giveQty<1||giveQty>100||wantQty<1||wantQty>100||ttl<60||ttl>604800||activeBarters[owner]>=10||barterCount>=maxBalance{return 0,"invalid barter"}
  from:=stock(f,give);if from==nil||*from<giveQty{return 0,"insufficient goods"}
- *from-=giveQty;f.barterLocked+=giveQty;barterCount++;activeBarters[owner]++
+ if f.barterItems==nil{f.barterItems=make(map[string]int)}
+ *from-=giveQty;f.barterLocked+=giveQty;f.barterItems[give]+=giveQty;barterCount++;activeBarters[owner]++
  barters[barterCount]=&barter{maker:owner,give:give,want:want,giveQty:giveQty,wantQty:wantQty,deadline:now+ttl,status:"OPEN"}
  return barterCount,""
 }
@@ -210,16 +211,16 @@ func acceptBarter(owner address,id int,now int64)string{
  if b==nil||b.status!="OPEN"||now>=b.deadline||owner==b.maker{return "barter unavailable"}
  a,c:=farms[b.maker],farms[owner];if a==nil||c==nil{return "claim first"}
  from,to,receive:=stock(c,b.want),stock(c,b.give),stock(a,b.want)
- if from==nil||to==nil||receive==nil||*from<b.wantQty||a.barterLocked<b.giveQty||inventoryUsed(a)-b.giveQty+b.wantQty>capacity(a)||inventoryUsed(c)-b.wantQty+b.giveQty>capacity(c){return "insufficient goods or capacity"}
- *from-=b.wantQty;*receive+=b.wantQty;*to+=b.giveQty;a.barterLocked-=b.giveQty
+ if from==nil||to==nil||receive==nil||*from<b.wantQty||a.barterLocked<b.giveQty||a.barterItems[b.give]<b.giveQty||inventoryUsed(a)-b.giveQty+b.wantQty>capacity(a)||inventoryUsed(c)-b.wantQty+b.giveQty>capacity(c){return "insufficient goods or capacity"}
+ *from-=b.wantQty;*receive+=b.wantQty;*to+=b.giveQty;a.barterLocked-=b.giveQty;a.barterItems[b.give]-=b.giveQty
  b.taker=owner;b.status="COMPLETED";activeBarters[b.maker]--;scoreTrade(b.maker,owner,now);return ""
 }
 func closeBarter(owner address,id int,now int64,expire bool)string{
  b:=barters[id];if b==nil||b.status!="OPEN"{return "barter unavailable"}
  if expire{if now<b.deadline{return "not expired"}}else if owner!=b.maker||now>=b.deadline{return "cancel unavailable"}
- f:=farms[b.maker];if f==nil||f.barterLocked<b.giveQty{return "invalid escrow"}
+ f:=farms[b.maker];if f==nil||f.barterLocked<b.giveQty||f.barterItems[b.give]<b.giveQty{return "invalid escrow"}
  to:=stock(f,b.give);if to==nil{return "invalid stock"}
- f.barterLocked-=b.giveQty;*to+=b.giveQty;activeBarters[b.maker]--
+ f.barterLocked-=b.giveQty;f.barterItems[b.give]-=b.giveQty;*to+=b.giveQty;activeBarters[b.maker]--
  if expire{b.status="EXPIRED"}else{b.status="CANCELLED"};return ""
 }
 func CreateBarter(cur realm,give,want string,giveQty,wantQty int,ttl int64)int{id,err:=createBarter(caller(cur),give,want,giveQty,wantQty,ttl,time.Now().Unix());must(err);return id}

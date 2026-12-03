@@ -26,6 +26,11 @@ case "${GNO_PACKAGE:-valley}" in
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
+# GROW is now the intended primary game currency. The Coin-only package
+# is no longer approved for publication, even though its simulation passed.
+if [[ "$package" == world_full && "$DEPLOY_MODE" == deploy ]]; then
+  fail "World full release held: GROW primary currency integration and fresh simulation required."
+fi
 # Release authorization is restricted to the exact simulated source manifest.
 # Onyx simulation 47139743617; unchanged canonical source passed CI 47132544934.
 if [[ "$package" == world_full ]]; then

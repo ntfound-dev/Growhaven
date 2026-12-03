@@ -1,6 +1,6 @@
 package world_full
 
-import ("strconv";"gno.land/p/nt/grc721/v0")
+import ("strconv";"time";"gno.land/p/nt/grc721/v0")
 
 // Canonical fresh-state productive ownership. GRC721 owns the sole owner record.
 // Productive state stores kind and ready time; counts are derived bookkeeping.

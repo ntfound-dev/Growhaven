@@ -99,7 +99,7 @@ func allocationIndex(name string)int{
 func configure(name string,beneficiary address){
  requireReady()
  i:=allocationIndex(name)
- if i<0||isSalePool(name)||!allocations[i].enabled||allocations[i].beneficiary!=address("")||!beneficiary.IsValid()||beneficiary==vault{panic("invalid allocation configuration")}
+ if i<0||isIndividualPool(name)||!allocations[i].enabled||allocations[i].beneficiary!=address("")||!beneficiary.IsValid()||beneficiary==vault{panic("invalid allocation configuration")}
  allocations[i].beneficiary=beneficiary
 }
 // One-time pool recipient. A pool's distributor/multisig is a separate audit.
@@ -123,7 +123,7 @@ func vested(a allocation,at,now int64)int64{
 }
 func releasable(i int,now int64)int64{
  a:=allocations[i]
- if isSalePool(a.name)||a.beneficiary==address(""){return 0}
+ if isIndividualPool(a.name)||a.beneficiary==address(""){return 0}
  return vested(a,launchAt,now)-a.released
 }
 func release(name string,now int64)int64{
@@ -146,6 +146,7 @@ func Allocation(name string)string{
 // A sale allocation can only leave the vault through individual vesting.
 // Registration represents an externally verified allocation, not a payment.
 func isSalePool(name string)bool{return name=="public_presale"||name=="private_investor"}
+func isIndividualPool(name string)bool{return isSalePool(name)||name=="player_rewards"}
 func registerSale(name string,buyer address,amount,now int64)string{
  requireReady()
  i:=allocationIndex(name)

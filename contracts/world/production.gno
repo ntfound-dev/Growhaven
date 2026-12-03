@@ -321,3 +321,79 @@ func FarmPage(start,limit int)string{
  for i:=start;i<=end;i++{if owner:=farmIndex[i];owner!=address(""){out+="|"+string(owner)}}
  return out
 }
+
+
+// Commercial crop batches share the existing Farmer slots and irrigation can.
+// Plant uses one explicit crop kind; subsequent operations derive each kind
+// from stored state. All aggregate resources are checked before mutation.
+const maxFarmerBatch=3
+func farmerBatchPreflight(f *farm,action,item string,mask int,now int64)string{
+ slots:=facility(f,"Farmer")
+ if mask<=0||mask>=(1<<slots){return "invalid Farmer mask"}
+ if action!="plant"&&action!="water"&&action!="fertilize"&&action!="harvest"{return "invalid Farmer batch"}
+ count,fee,yield:=0,0,0
+ if action=="plant"&&item!="corn"&&item!="vegetables"{i,seed:=namedStockIndex(item);if i<0||seed{return "invalid crop"}}
+ for i:=0;i<slots;i++{
+  if mask&(1<<i)==0{continue}
+  count++
+  corn,veg:=f.cornSlots[i],f.vegetableSlots[i]
+  if action=="plant"{
+   if corn.ready!=0||veg.ready!=0{return "slot occupied"}
+   if f.secondary=="Farmer"&&i>0{fee+=secondaryBatchFee}
+   continue
+  }
+  if corn.ready!=0&&veg.ready!=0{return "invalid crop state"}
+  p:=corn;if veg.ready!=0{p=veg}
+  switch action{
+  case "water":if p.ready<=now||p.watered{return "watering unavailable"}
+  case "fertilize":if p.ready<=now||p.fertilized{return "fertilizer unavailable"}
+  case "harvest":
+   if p.ready==0||p.ready>now{return "crop not ready"}
+   n:=3
+   if veg.ready!=0{
+    n=2
+    if veg.kind!=""&&veg.kind!="vegetables"{j,seed:=namedStockIndex(veg.kind);if j<0||seed{return "invalid crop state"};n=namedCrop(j).yield}
+   }
+   if p.fertilized{n++}
+   yield+=n
+  }
+ }
+ if count>maxFarmerBatch{return "Farmer batch limit"}
+ switch action{
+ case "plant":
+  if f.coins<fee{return "secondary business maintenance requires Coin"}
+  seeds:=f.cornSeeds
+  if item=="vegetables"{seeds=f.vegetableSeeds}else if item!="corn"{i,_:=namedStockIndex(item);seeds=f.namedSeeds[i]}
+  if seeds<count{return "seed unavailable"}
+ case "water":if f.irrigationWater<count{return "refill watering can"}
+ case "fertilize":if f.fertilizer<count{return "fertilizer unavailable"}
+ case "harvest":if !canStore(f,yield){return "warehouse full"}
+ }
+ return ""
+}
+func applyFarmerBatch(owner address,action,item string,mask int,now int64)string{
+ f:=requireFarm(owner)
+ if err:=farmerBatchPreflight(f,action,item,mask,now);err!=""{return err}
+ for i:=0;i<facility(f,"Farmer");i++{
+  if mask&(1<<i)==0{continue}
+  switch action{
+  case "plant":
+   if item=="corn"{must(plantCorn(f,i,now))}else{must(plantVegetableKind(f,i,item,now))}
+   work(f)
+  case "water":must(waterFarmerCrop(f,i,now));work(f)
+  case "fertilize":
+   if f.cornSlots[i].ready!=0{must(fertilizeCorn(f,i,now))}else{must(fertilizeVegetables(f,i,now))}
+   work(f)
+  case "harvest":
+   points:=2
+   if f.cornSlots[i].ready!=0{must(harvestCorn(f,i,now));points=3}else{must(harvestVegetables(f,i,now))}
+   work(f);award(owner,0,points,now)
+  }
+ }
+ return ""
+}
+func PlantFarmerBatch(cur realm,item string,mask int){must(applyFarmerBatch(caller(cur),"plant",item,mask,time.Now().Unix()))}
+func WaterFarmerBatch(cur realm,mask int){must(applyFarmerBatch(caller(cur),"water","",mask,time.Now().Unix()))}
+func FertilizeFarmerBatch(cur realm,mask int){must(applyFarmerBatch(caller(cur),"fertilize","",mask,time.Now().Unix()))}
+func HarvestFarmerBatch(cur realm,mask int){must(applyFarmerBatch(caller(cur),"harvest","",mask,time.Now().Unix()))}
+func FarmerBatchLimit()int{return maxFarmerBatch}

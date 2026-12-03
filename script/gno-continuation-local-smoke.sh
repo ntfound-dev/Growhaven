@@ -331,6 +331,22 @@ EOF
   query "DailyTask(\"$c\")" | grep -F 'v1|2|2|3|false'
   query 'CoinSupply()' | grep -F 'v1|97|45|52'
   echo "PASS: signed three-plot wheat batch, invalid mixed batch, replay and supply."
+  call farmer-c SellWheat
+  call farmer-c SelectProfession -args Farmer
+  call farmer-c BuySupply -args tomatoSeed -args 1
+  call farmer-c PlantFarmerBatch -args corn -args 3
+  call farmer-c PlantFarmerBatch -args tomato -args 4
+  call farmer-c RefillWater
+  call farmer-c WaterFarmerBatch -args 7
+  call farmer-c BuySupply -args fertilizer -args 3
+  call farmer-c FertilizeFarmerBatch -args 7
+  sleep 58
+  call farmer-c HarvestFarmerBatch -args 7
+  if call farmer-c HarvestFarmerBatch -args 7; then echo "Farmer batch replay succeeded"; exit 1; fi
+  query "CropInventory(\"$c\")" | grep -F 'tomato,0,4'
+  query "ItemStock(\"$c\",\"corn\")" | grep -F 'v1|8|0|0'
+  query 'CoinSupply()' | grep -F 'v1|133|66|67'
+  echo "PASS: signed mixed corn/tomato Farmer batch, fertilizer, irrigation, replay and Coin conservation."
   query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
   echo "PASS: canonical World signed production, ownership, commerce, daily task, replay guards and overview."
 fi

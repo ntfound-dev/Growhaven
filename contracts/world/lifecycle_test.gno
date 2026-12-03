@@ -270,3 +270,26 @@ func TestBoundedWheatBatch(t *testing.T){
  if fa.wheat!=6||fa.wheat!=fb.wheat||fa.plots!=fb.plots||fa.energy!=fb.energy||fa.scores!=fb.scores||fa.dailyWorkCount!=fb.dailyWorkCount||!fa.tutorialHarvested{t.Fatal("harvest parity")}
  if applyWheatBatch(a,"harvest",7,201)==""||fa.wheat!=6||fa.scores[0]!=6{t.Fatal("harvest replay")}
 }
+
+
+func TestMixedFarmerBatches(t *testing.T){
+ oldFarms,oldBoard,oldWeek,oldSpent:=farms,board,boardWeek,spentCoin
+ defer func(){farms=oldFarms;board=oldBoard;boardWeek=oldWeek;spentCoin=oldSpent}()
+ farms=make(map[address]*farm);board=[3][10]rank{};boardWeek=-1
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")
+ f:=&farm{profession:"Chef",secondary:"Farmer",coins:3,cornSeeds:2,irrigationWater:3,fertilizer:3,energy:100,satiety:100,hydration:100};f.namedSeeds[0]=1;farms[a]=f
+ if applyFarmerBatch(a,"plant","corn",6,100)==""||f.coins!=3||f.cornSeeds!=2||spentCoin!=oldSpent{t.Fatal("aggregate fee preflight")}
+ f.coins=4
+ if applyFarmerBatch(a,"plant","corn",3,100)!=""||f.coins!=2||f.cornSeeds!=0{t.Fatal("corn batch")}
+ if applyFarmerBatch(a,"plant","tomato",5,100)==""||f.namedSeeds[0]!=1||f.coins!=2{t.Fatal("mixed occupied slot rollback")}
+ if applyFarmerBatch(a,"plant","tomato",4,100)!=""||f.coins!=0||spentCoin!=oldSpent+4{t.Fatal("named crop fee")}
+ if applyFarmerBatch(a,"water","",7,101)!=""||f.irrigationWater!=0{t.Fatal("mixed watering")}
+ if applyFarmerBatch(a,"fertilize","",7,102)!=""||f.fertilizer!=0{t.Fatal("mixed fertilizer")}
+ if applyFarmerBatch(a,"harvest","",7,150)==""||f.corn!=0||f.namedProduce[0]!=0{t.Fatal("mixed early harvest")}
+ f.wood=40
+ if applyFarmerBatch(a,"harvest","",7,180)==""||f.corn!=0||f.namedProduce[0]!=0{t.Fatal("aggregate warehouse limit")}
+ f.wood=0
+ if applyFarmerBatch(a,"harvest","",7,180)!=""||f.corn!=8||f.namedProduce[0]!=4||f.scores[0]!=8||f.dailyWorkCount!=2{t.Fatal("mixed yield and scores")}
+ if applyFarmerBatch(a,"harvest","",7,181)==""||f.corn!=8||f.namedProduce[0]!=4{t.Fatal("replay")}
+ if applyFarmerBatch(a,"plant","tomatoSeed",1,190)==""||applyFarmerBatch(a,"plant","corn",8,190)==""{t.Fatal("invalid crop or mask")}
+}

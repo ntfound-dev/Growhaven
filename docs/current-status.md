@@ -286,3 +286,8 @@ Exact source CI [47132544934](https://github.com/ntfound-dev/Growhaven/actions/r
 ## 2026-12-03 — GROW primary currency direction
 
 Owner requests GROW as the primary gameplay currency, superseding the previous optional-token direction. Reinstated a World Full broadcast hold before any network or signer access. The existing Coin-only simulation 47139743617 remains historical evidence only. See [GROW currency design decision](grow-currency.md). GRC20 integration, supply model and new simulation are not completed. No token minted or deployed, no old realm or local save migration, no README edits.
+
+
+## 2026-12-03 — Dual currency and fixed-supply GROW candidate
+
+Owner approved Coin + GROW, 100M maximum and proposed allocations. Separate GRC20 realm candidate added in contracts/grow with vault initialization, allocation schedules, transfer/allowance facade, one-time pool configuration and release. Liquidity/treasury remain intentionally locked pending final policy. Unit tests and pinned CI compile step added; tests not yet verified. No public token minted, no mainnet/presale launch, no canonical World change. Old GROW-only plan superseded; World broadcast hold retained. See grow-currency.md. README unchanged.

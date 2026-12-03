@@ -4,6 +4,8 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
+mode="${1:-conversion}"
+[[ "$mode" == conversion || "$mode" == controller ]] || exit 1
 work="$(mktemp -d)"
 home="$work/keys"
 rpc="http://127.0.0.1:26669"
@@ -46,6 +48,25 @@ done
 address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}'; }
 a="$(address a)";b="$(address b)"
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
+if [[ "$mode" == controller ]]; then
+ # Substitute ONLY the controller address in the disposable copy. Production
+ # source and deploy manifests remain untouched; no real controller key needed.
+ python3 - "$dependency/token.gno" "$b" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+source = p.read_text()
+old = 'const controller = address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")'
+assert source.count(old) == 1
+p.write_text(source.replace(old, 'const controller = address("' + sys.argv[2] + '")'))
+PY
+ cat >>"$fixture" <<'EOF'
+func LocalCIAdvanceSeason(cur realm,season int){
+ requireController(cur)
+ if launchAt==0||season<1||season>2{panic("fixture season")}
+ launchAt=time.Now().Unix()-int64(season)*month-60
+}
+EOF
+fi
 gnodev local -C "$work/world" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
 query(){ gnokey -home "$home" -remote "$rpc" query -data "$1" vm/qeval; }
@@ -72,6 +93,43 @@ expect_controller_denied(){
   printf 'Unexpected rejection for %s: %s\n' "$3" "$output" >&2; exit 1
  fi
 }
+if [[ "$mode" == controller ]]; then
+ # The local controller is b; a remains an unprivileged player.
+ expect_controller_denied a "$grow" Initialize
+ call b "$grow" Initialize
+ query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+ expect_controller_denied a "$grow" ConfigureAllocation -args developer -args "$a"
+ call b "$grow" ConfigureAllocation -args developer -args "$b"
+ query "$grow.Allocation(\"developer\")" | grep -F "|true|$b|0|0"
+ launch="$(( $(date +%s) + 3600 ))"
+ expect_controller_denied a "$grow" SetLaunch -args "$launch"
+ call b "$grow" SetLaunch -args "$launch"
+ query "$grow.LaunchAt()" | grep -F "($launch int64)"
+ expect_controller_denied a "$grow" RegisterSaleGrant -args public_presale -args "$a" -args 10000000
+ call b "$grow" RegisterSaleGrant -args public_presale -args "$a" -args 10000000
+ query "$grow.SaleGrant(\"public_presale\",\"$a\")" | grep -F 'v1|10000000|0|0'
+ call b "$grow" LocalCIAdvanceSeason -args 1
+ call a "$grow" ClaimSale -args public_presale
+ query "$grow.BalanceOf(\"$a\")" | grep -F '(1000000 int64)'
+ expect_controller_denied a "$grow" OpenConversion -args 1 -args 2000000 -args 1000
+ call b "$grow" OpenConversion -args 1 -args 2000000 -args 1000
+ expect_controller_denied a "$grow" RegisterConversion -args 1 -args "$a" -args 1000
+ call b "$grow" RegisterConversion -args 1 -args "$a" -args 1000
+ query "$grow.ConversionQuote(1,\"$a\")" | grep -F 'v1|1000|1000000|false'
+ expect_controller_denied a "$grow" RegisterReward -args 1 -args "$a" -args 1000000
+ call b "$grow" RegisterReward -args 1 -args "$a" -args 1000000
+ call a "$grow" ClaimReward -args 1
+ query "$grow.RewardGrant(1,\"$a\")" | grep -F 'v1|1000000|true'
+ query "$grow.BalanceOf(\"$a\")" | grep -F '(2000000 int64)'
+ call b "$grow" LocalCIAdvanceSeason -args 2
+ root_hash="$(printf '%s' "growhaven:grow:reward:v1:$grow|leaf|2|$a|1000000" | sha256sum | cut -d ' ' -f 1)"
+ expect_controller_denied a "$grow" CommitRewardRoot -args 2 -args "$root_hash" -args 1000000
+ call b "$grow" CommitRewardRoot -args 2 -args "$root_hash" -args 1000000
+ query "$grow.RewardRoot(2)" | grep -F "v1|$root_hash|1000000"
+ query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+ echo "PASS: all eight signed controller operations on disposable controller-substituted copy"
+ exit 0
+fi
 expect_controller_denied a "$grow" Initialize
 expect_controller_denied b "$grow" ConfigureAllocation -args developer -args "$b"
 expect_controller_denied a "$grow" SetLaunch -args 2000000000

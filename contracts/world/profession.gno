@@ -66,7 +66,7 @@ func harvestCorn(f *farm,slot int,now int64) string {
 func feed(f *farm,slot int,now int64) string {
  if !validSlot(f,"Rancher",slot)||f.corn<1 { return "feed unavailable" }
  if f.animalSlots[slot]!=0 { return "slot occupied" }
- if err:=secondaryFee(f,"Rancher",slot);err!=""{return err}
+ if err:=ranchBatch(f,slot);err!=""{return err}
  f.corn--
  f.animalSlots[slot]=now+workDuration(f,60)
  return ""

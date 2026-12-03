@@ -59,3 +59,24 @@ func TestProductiveAssetListings(cur realm,t *testing.T){
  next,e=listAsset(b,id,7,60,400)
  if e!=""||closeAssetListing(b,id,next,401,false)!=""||closeAssetListing(b,id,next,402,false)==""||transferNFT(b,b,a,id)!=""{t.Fatal("cancel releases lock")}
 }
+
+func TestSharedRanchCapacity(cur realm,t *testing.T){
+ oldToken,oldLedger:=productiveToken,productiveLedger
+ oldFarms,oldHens,oldCount,oldTotal,oldIssued,oldSpent:=farms,hens,henCount,total,issuedCoin,spentCoin
+ oldBoard,oldWeek:=board,boardWeek
+ defer func(){productiveToken=oldToken;productiveLedger=oldLedger;farms=oldFarms;hens=oldHens;henCount=oldCount;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;board=oldBoard;boardWeek=oldWeek}()
+ productiveToken=nil;productiveLedger=nil
+ func(cur realm){initProductive(cur)}(cross(cur))
+ farms=make(map[address]*farm);hens=make(map[int]*hen);henCount=0;total=0;issuedCoin=0;spentCoin=0;board=[3][10]rank{};boardWeek=-1
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");claimFarm(a)
+ f:=farms[a];f.coins=200;f.corn=12;f.profession="Farmer"
+ hid,e:=buyHen(a);if e!=""{t.Fatal("hen")};cid,e:=buyCow(a);if e!=""{t.Fatal("cow")}
+ if feedHen(a,hid,100)!=""||ranchActive(f)!=1||feedCow(a,cid,100)==""||feed(f,0,100)==""||f.corn!=11{t.Fatal("basic capacity shared")}
+ if collectHen(a,hid,160)!=""||feed(f,0,161)!=""||feedHen(a,hid,162)==""||ranchActive(f)!=1{t.Fatal("generic slot shares capacity")}
+ if collect(f,0,221)!=""||secondBusiness(f,"Rancher",230)!=""{t.Fatal("secondary business")}
+ start:=f.coins
+ if feedHen(a,hid,240)!=""||feedCow(a,cid,241)!=""||feed(f,0,242)!=""||ranchActive(f)!=3||f.coins!=start-4{t.Fatal("secondary fee and capacity")}
+ if feed(f,1,243)==""||f.coins!=start-4||closeSecondBusiness(f,230+roleCooldown)==""{t.Fatal("overcapacity and busy license")}
+ if collectHen(a,hid,400)!=""||collectCow(a,cid,400)!=""||collect(f,0,400)!=""||ranchActive(f)!=0||closeSecondBusiness(f,230+roleCooldown)!=""{t.Fatal("collect before closing")}
+ if RanchCapacity(a)!="v1|0|1|1|1"{t.Fatal("capacity query")}
+}

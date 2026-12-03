@@ -21,6 +21,7 @@ func buyHen(owner address)(int,string){
 func feedHen(owner address,id int,now int64)string{
  h:=hens[id];f:=farms[owner]
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready!=0||h.listingPrice!=0||f.corn<1{return "hen feed unavailable"}
+ if err:=ranchBatch(f,0);err!=""{return err}
  f.corn--;h.ready=now+workDuration(f,60);work(f);return ""
 }
 func collectHen(owner address,id int,now int64)string{
@@ -41,4 +42,26 @@ func AssetCount()int{return henCount}
 func Asset(id int)string{
  h:=hens[id];if h==nil{return "missing"}
  return "v1|"+strconv.Itoa(id)+"|"+assetKind(h)+"|"+string(assetOwner(id))+"|"+strconv.FormatInt(h.ready,10)
+}
+
+// A generic livestock job and an NFT-backed job consume the same production
+// capacity. Owning animals is independent of the license; busy animals count
+// until their output is collected, even after the timer elapses.
+func ranchActive(f *farm)int{
+ n:=0
+ for i:=0;i<maxFacility;i++{if f.animalSlots[i]!=0{n++}}
+ for i:=0;i<len(f.animalIDs);i++{id:=f.animalIDs[i];h:=hens[id];if id>0&&h!=nil&&h.ready!=0{n++}}
+ return n
+}
+func ranchBatch(f *farm,slot int)string{
+ active:=ranchActive(f)
+ if active>=facility(f,"Rancher"){return "ranch production capacity"}
+ // The first/basic slot is free. Starting a simultaneous additional job
+ // or using a commercial slot under a secondary license pays once.
+ if active>0&&slot==0{slot=1}
+ return secondaryFee(f,"Rancher",slot)
+}
+func RanchCapacity(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ return "v1|"+strconv.Itoa(ranchActive(f))+"|"+strconv.Itoa(facility(f,"Rancher"))+"|"+strconv.Itoa(f.ownedHens)+"|"+strconv.Itoa(f.ownedCows)
 }

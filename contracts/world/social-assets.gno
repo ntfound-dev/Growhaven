@@ -64,6 +64,7 @@ func buyCow(owner address)(int,string){
 func feedCow(owner address,id int,now int64)string{
  h,f:=hens[id],farms[owner]
  if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready!=0||h.listingPrice!=0||f.corn<2{return "cow feed unavailable"}
+ if err:=ranchBatch(f,0);err!=""{return err}
  f.corn-=2;h.ready=now+workDuration(f,120);work(f);return ""
 }
 func collectCow(owner address,id int,now int64)string{

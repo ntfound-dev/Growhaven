@@ -28,7 +28,7 @@ func rewardNode(left string,leftSum int64,right string,rightSum int64)string{
 }
 func commitRewardRoot(season int,root string,amount,now int64)string{
  requireReady()
- if !rewardWindow(season,now)||!validDigest(root)||amount<=0||amount>RewardSeasonBudget(season){return "invalid reward root"}
+ if !rewardWindow(season,now)||!validDigest(root)||amount<=0||amount>regularRewardBudget(season){return "invalid reward root"}
  i:=season-1
  if rewardRoots[i]!=""||rewardAssigned[i]!=0{return "season already assigned"}
  rewardRoots[i]=root;rewardAssigned[i]=amount
@@ -45,7 +45,7 @@ func RewardRoot(season int)string{
 // proof: comma-separated L:<positive sum>:<hash> / R:...; L denotes
 // a sibling on the left. Empty proof only succeeds for an exact leaf root.
 func verifyRewardProof(season int,player address,amount int64,proof string)bool{
- if !validRewardSeason(season)||!player.IsValid()||player==vault||amount<=0||amount>walletSeasonLimit||len(proof)>1800{return false}
+ if !validRewardSeason(season)||!player.IsValid()||player==vault||amount<=0||amount>regularRewardWalletLimit(season)||len(proof)>1800{return false}
  i:=season-1
  root,total:=rewardRoots[i],rewardAssigned[i]
  if root==""||amount>total{return false}

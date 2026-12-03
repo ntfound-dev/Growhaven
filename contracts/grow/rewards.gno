@@ -31,9 +31,9 @@ func rewardWindow(season int,now int64)bool{
 }
 func awardReward(season int,player address,amount,now int64)string{
  requireReady()
- if !rewardWindow(season,now)||rewardRoots[season-1]!=""||!player.IsValid()||player==vault||amount<=0||amount>walletSeasonLimit{return "invalid reward grant"}
+ if !rewardWindow(season,now)||rewardRoots[season-1]!=""||!player.IsValid()||player==vault||amount<=0||amount>regularRewardWalletLimit(season){return "invalid reward grant"}
  i:=season-1
- if amount>RewardSeasonBudget(season)-rewardAssigned[i]{return "season budget exhausted"}
+ if amount>regularRewardBudget(season)-rewardAssigned[i]{return "season budget exhausted"}
  grants:=rewardGrants[season]
  if grants!=nil&&grants[player]!=nil{return "reward already assigned"}
  if grants==nil{grants=make(map[address]*seasonAward);rewardGrants[season]=grants}

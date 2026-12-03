@@ -100,5 +100,25 @@ func TestFixedSupplyVaultAndRelease(cur realm,t *testing.T){
  released:=int64(0)
  for _,allocation:=range allocations{released+=allocation.released}
  if BalanceOf(vault)!=maximumSupply-released+PremiumRevenue(){t.Fatal("vault reconciliation")}
+ // Conversion reservations share the 40M player pool and wallet cap.
+ end3:=launchAt+3*month
+ if openConversion(3,20*unit,1000,end3-1)==""||openConversion(3,RewardSeasonBudget(3)/10+1,1000,end3)==""||openConversion(3,20*unit,999,end3)==""||openConversion(1,20*unit,1000,end)==""{t.Fatal("conversion policy bounds")}
+ if openConversion(3,20*unit,1000,end3)!=""||openConversion(3,21*unit,2000,end3)==""{t.Fatal("immutable conversion policy")}
+ if regularRewardBudget(3)+20*unit!=RewardSeasonBudget(3)||regularRewardWalletLimit(3)!=490*unit{t.Fatal("shared budget")}
+ if awardReward(3,a,491*unit,end3)==""||commitRewardRoot(3,root,regularRewardBudget(3)+1,end3)==""{t.Fatal("no combined budget bypass")}
+ if registerConversion(3,a,1001,end3)==""||registerConversion(3,a,11000,end3)==""||registerConversion(3,vault,1000,end3)==""||registerConversion(3,a,1000,end3+month)==""{t.Fatal("conversion grant bounds")}
+ if registerConversion(3,a,10000,end3)!=""||registerConversion(3,b,10000,end3)!=""||registerConversion(3,a,1000,end3)==""||registerConversion(3,c,1000,end3)==""{t.Fatal("conversion reservation limits")}
+ if ConversionQuote(3,a)!="v1|10000|10000000|false"{t.Fatal("conversion quote")}
+ beforeConversion:=BalanceOf(a)
+ if _,msg:=settleConversion(3,a,10000,10*unit,end3-1);msg==""{t.Fatal("early conversion")}
+ if _,msg:=settleConversion(3,a,1000,10*unit,end3);msg==""{t.Fatal("coin quote mismatch")}
+ if _,msg:=settleConversion(3,c,10000,10*unit,end3);msg==""{t.Fatal("unassigned conversion")}
+ if _,msg:=settleConversion(3,b,10000,10*unit,end3+month);msg==""{t.Fatal("expired conversion")}
+ if n,msg:=settleConversion(3,a,10000,10*unit,end3);msg!=""||n!=10*unit{t.Fatal("conversion settlement")}
+ if _,msg:=settleConversion(3,a,10000,10*unit,end3);msg==""{t.Fatal("conversion replay")}
+ if BalanceOf(a)!=beforeConversion+10*unit||conversionPolicies[2].paid!=10*unit||conversionPolicies[2].assigned!=20*unit{t.Fatal("conversion accounting")}
+ if awardReward(3,a,490*unit,end3)!=""{t.Fatal("regular reward remains available")}
+ if n,msg:=claimReward(3,a,end3);msg!=""||n!=490*unit{t.Fatal("combined wallet limit")}
+ if BalanceOf(a)!=beforeConversion+500*unit{t.Fatal("combined cap")}
  if BalanceOf(a)+BalanceOf(b)+BalanceOf(c)+BalanceOf(vault)!=maximumSupply||TotalSupply()!=maximumSupply{t.Fatal("conservation")}
 }

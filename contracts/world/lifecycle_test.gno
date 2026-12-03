@@ -79,3 +79,27 @@ func TestWeeklyLeaderboardAchievements(t *testing.T){
  award(b,0,1,2*weekSeconds+1);award(a,1,1,3*weekSeconds)
  if !strings.Contains(Achievements(b),"weekly-top-farmer")||strings.Contains(Achievements(a),"weekly-top-rancher"){t.Fatal("automatic finalization")}
 }
+
+func TestMarketTelemetry(t *testing.T){
+ oldFarms,oldOrders,oldCount,oldActive,oldMetrics:=farms,orders,orderCount,activeOrders,marketMetricsByItem
+ oldBoard,oldWeek,oldIssued,oldSpent:=board,boardWeek,issuedCoin,spentCoin
+ defer func(){farms=oldFarms;orders=oldOrders;orderCount=oldCount;activeOrders=oldActive;marketMetricsByItem=oldMetrics;board=oldBoard;boardWeek=oldWeek;issuedCoin=oldIssued;spentCoin=oldSpent}()
+ farms=make(map[address]*farm);orders=make(map[int]*order);orderCount=0;activeOrders=make(map[address]int);marketMetricsByItem=make(map[string]*marketMetrics)
+ board=[3][10]rank{};boardWeek=-1
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ farms[a]=&farm{coins:300};farms[b]=&farm{corn:30}
+ if MarketStats("corn")!="v1|0,0,0,0,0|0,0|0,0"||MarketStats("invalid")!="invalid"||len(marketMetricsByItem)!=0{t.Fatal("read-only empty market")}
+ id,e:=createOrder(a,"corn",2,11,60,100)
+ if e!=""||MarketStats("corn")!="v1|1,0,0,0,1|0,0|0,0"{t.Fatal("created count")}
+ if deliverOrder(b,id,101)==""||acceptOrder(b,id,101)!=""||deliverOrder(b,id,102)!=""||deliverOrder(b,id,103)==""{t.Fatal("settlement and replay")}
+ if MarketStats("corn")!="v1|1,1,0,0,0|2,11|5500,1"{t.Fatal("settled price")}
+ id,e=createOrder(a,"corn",1,20,60,110)
+ if e!=""||cancelOrder(a,id,111)!=""||cancelOrder(a,id,112)==""{t.Fatal("cancel replay")}
+ id,e=createOrder(a,"corn",1,20,60,120)
+ if e!=""||acceptOrder(b,id,121)!=""||expireOrder(id,180)!=""||expireOrder(id,181)==""{t.Fatal("expiry replay")}
+ id,e=createOrder(a,"corn",2,14,60,190)
+ if e!=""||acceptOrder(b,id,191)!=""||deliverOrder(b,id,192)!=""{t.Fatal("second sale")}
+ if MarketStats("corn")!="v1|4,2,1,1,0|4,25|6250,2"||farms[a].coins!=275||farms[b].coins!=25||farms[b].corn!=26||farms[a].corn!=4||issuedCoin!=oldIssued||spentCoin!=oldSpent{t.Fatal("terminal stats, median and conservation")}
+ for i:=1;i<=10;i++{marketStat("wheat").created++;recordMarketSale(&order{item:"wheat",quantity:1,reward:i})}
+ if MarketStats("wheat")!="v1|10,10,0,0,0|10,55|6000,9"{t.Fatal("rolling median fixture")}
+}

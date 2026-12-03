@@ -44,6 +44,7 @@ func createOrder(buyer address,item string,quantity,reward int,ttl,now int64) (i
  orderCount++
  orders[orderCount]=&order{buyer:buyer,item:item,quantity:quantity,reward:reward,deadline:now+ttl,status:openOrder}
  activeOrders[buyer]++
+ marketStat(item).created++
  return orderCount,""
 }
 func acceptOrder(seller address,id int,now int64) string {
@@ -66,6 +67,7 @@ func deliverOrder(seller address,id int,now int64) string {
  *from-=o.quantity;*to+=o.quantity
  b.locked-=o.reward;b.orderReserved-=o.quantity;s.coins+=o.reward;s.acceptedOrders--
  o.status=completedOrder;activeOrders[o.buyer]--
+ recordMarketSale(o)
  scoreTrade(o.buyer,seller,now)
  return ""
 }
@@ -78,6 +80,8 @@ func refund(o *order,status string) string {
  }
  b.locked-=o.reward;b.coins+=o.reward;b.orderReserved-=o.quantity
  o.status=status;activeOrders[o.buyer]--
+ s:=marketStat(o.item)
+ if status==cancelledOrder{s.cancelled++}else if status==expiredOrder{s.expired++}
  return ""
 }
 func cancelOrder(buyer address,id int,now int64) string {
@@ -106,4 +110,56 @@ func ReleaseAcceptance(cur realm,id int){must(releaseAcceptance(caller(cur),id,t
 func OrderCapacity(owner address)string{
  f:=farms[owner];if f==nil{return "unclaimed"}
  return "v1|"+strconv.Itoa(f.orderReserved)+"|"+strconv.Itoa(activeOrders[owner])+"|"+strconv.Itoa(f.acceptedOrders)
+}
+
+// Bounded per-commodity telemetry: lifetime terminal counts and volume,
+// plus a rolling sample of the nine most recent settled order unit prices.
+// Prices are integer milli-Coin per unit, not a price oracle.
+type marketMetrics struct {
+ created int
+ completed int
+ cancelled int
+ expired int
+ quantity int64
+ volume int64
+ prices [9]int64
+ sampleCount int
+ cursor int
+}
+var marketMetricsByItem=make(map[string]*marketMetrics)
+
+func marketStat(item string)*marketMetrics{
+ s:=marketMetricsByItem[item]
+ if s==nil{s=&marketMetrics{};marketMetricsByItem[item]=s}
+ return s
+}
+func recordMarketSale(o *order){
+ s:=marketStat(o.item)
+ s.completed++
+ s.quantity+=int64(o.quantity);s.volume+=int64(o.reward)
+ s.prices[s.cursor]=int64(o.reward)*1000/int64(o.quantity)
+ s.cursor=(s.cursor+1)%len(s.prices)
+ if s.sampleCount<len(s.prices){s.sampleCount++}
+}
+func medianMarketPrice(s *marketMetrics)int64{
+ n:=s.sampleCount
+ if n==0{return 0}
+ prices:=s.prices
+ for i:=1;i<n;i++{
+  value:=prices[i];j:=i
+  for j>0&&prices[j-1]>value{prices[j]=prices[j-1];j--}
+  prices[j]=value
+ }
+ if n%2==1{return prices[n/2]}
+ return (prices[n/2-1]+prices[n/2])/2
+}
+// MarketStats: v1|created,completed,cancelled,expired,active|units,coinVolume|medianMilliCoin,sampleCount.
+// Active includes elapsed but not yet explicitly expired orders. No read mutates state.
+// Barter is deliberately excluded because it has no Coin-denominated price.
+func MarketStats(item string)string{
+ if !tradeItem(item){return "invalid"}
+ s:=marketMetricsByItem[item]
+ if s==nil{return "v1|0,0,0,0,0|0,0|0,0"}
+ active:=s.created-s.completed-s.cancelled-s.expired
+ return "v1|"+strconv.Itoa(s.created)+","+strconv.Itoa(s.completed)+","+strconv.Itoa(s.cancelled)+","+strconv.Itoa(s.expired)+","+strconv.Itoa(active)+"|"+strconv.FormatInt(s.quantity,10)+","+strconv.FormatInt(s.volume,10)+"|"+strconv.FormatInt(medianMarketPrice(s),10)+","+strconv.Itoa(s.sampleCount)
 }

@@ -202,6 +202,29 @@ if [[ "$mode" == full ]]; then
   query 'CoinSupply()' | grep -F 'v1|77|41|36'
   query "BusinessCashFlow(\"$a\")" | grep -F '|18,18,0'
   query "BusinessCashFlow(\"$b\")" | grep -F '|18,18,0'
+  # Named produce must settle under its own commodity key, not generic stock.
+  call farmer-a BuySupply -args lettuceSeed -args 1
+  call farmer-a PlantNamedCrop -args 0 -args lettuce
+  query "CropJobs(\"$a\")" | grep -F '|lettuce,'
+  if call farmer-a PlantCorn -args 0; then echo "Named crop slot double booked"; exit 1; fi
+  call farmer-a RefillWater
+  call farmer-a WaterFarmerCrop -args 0
+  if call farmer-a WaterFarmerCrop -args 0; then echo "Named crop duplicate irrigation"; exit 1; fi
+  if call farmer-b HarvestVegetables -args 0; then echo "Foreign crop harvest succeeded"; exit 1; fi
+  sleep 46
+  call farmer-a HarvestVegetables -args 0
+  query "CropInventory(\"$a\")" | grep -F '|lettuce,0,2'
+  call farmer-b CreateOrder -args lettuce -args 1 -args 5 -args 600
+  call farmer-a AcceptOrder -args 1
+  call farmer-a DeliverOrder -args 1
+  if call farmer-a DeliverOrder -args 1; then echo "Named crop order replay succeeded"; exit 1; fi
+  query "CropInventory(\"$a\")" | grep -F '|lettuce,0,1'
+  query "CropInventory(\"$b\")" | grep -F '|lettuce,0,1'
+  query 'MarketStats("lettuce")' | grep -F 'v1|1,1,0,0,0|1,5|5000,1'
+  query "BusinessCashFlow(\"$a\")" | grep -F '|19,19,0'
+  query "BusinessCashFlow(\"$b\")" | grep -F '|13,13,0'
+  query 'CoinSupply()' | grep -F 'v1|77|45|32'
+  echo "PASS: signed named crop, shared irrigation, market settlement, replay and cash-flow conservation."
   query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
   echo "PASS: canonical World signed production, ownership, commerce, daily task, replay guards and overview."
 fi

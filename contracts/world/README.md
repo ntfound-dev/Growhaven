@@ -66,3 +66,8 @@ The canonical package supports all eight named local-baseline crops: wheat, corn
 ## 2026-12-03 — Authoritative business cash flow (GDD §§08, 15)
 
 BusinessCashFlow(owner) records initial capital and quest grants, NPC sales/purchases, settled player sales/purchases, capital investment and secondary batch maintenance. Sales and purchases are categorized by commodity family (Farmer, Rancher, Chef, Craftsman), investment and maintenance by the associated facility/role, grants and warehouse by General. Orders count cash flow only on settlement, not reservation or refund; barter has no Coin cash flow. Net total reconciles to spendable plus locked Coin. This is actual cash-flow accounting, not cost-basis profit: inputs may be self-produced or shared across professions, so true margins and player-demand balancing still need economic playtests. FarmOverview appends cashFlow (30 sections). Tests cover classified cash receipts, spending, escrow/replay, grants, investment and system conservation; signed smoke checks reconciliation. No payout, new token or public deployment. CI pending for this exact commit.
+
+
+## 2026-12-03 — Signed named crop and cash-flow acceptance
+
+Extended the disposable two-signer canonical smoke to buy lettuce seed, plant the named class, reject shared-slot collision and duplicate irrigation, reject harvesting an empty foreign-account slot, harvest, settle a player order, reject replay, query both typed inventories, verify market statistics and reconcile both individual cash flows with aggregate Coin supply. This is an automated local test, not an Onyx transaction. Exact CI remains pending at commit time; release hold remains.

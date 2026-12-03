@@ -120,5 +120,30 @@ func TestFixedSupplyVaultAndRelease(cur realm,t *testing.T){
  if awardReward(3,a,490*unit,end3)!=""{t.Fatal("regular reward remains available")}
  if n,msg:=claimReward(3,a,end3);msg!=""||n!=490*unit{t.Fatal("combined wallet limit")}
  if BalanceOf(a)!=beforeConversion+500*unit{t.Fatal("combined cap")}
+
+ // Reserve funds cannot flow through generic vesting or a controller-owned
+ // recipient. Custody acceptance, time limits and accounting are independent.
+ if proposeReserve("developer",b)==""||proposeReserve("liquidity",vault)==""||proposeReserve("treasury",controller)==""{t.Fatal("reserve recipient validation")}
+ if reserveAvailable("liquidity",launchAt+100*month)!=0||reserveAvailable("treasury",launchAt+100*month)!=0{t.Fatal("unconfigured reserves locked")}
+ if proposeReserve("liquidity",b)!=""||acceptReserve("liquidity",c,999)==""{t.Fatal("reserve acceptance authorization")}
+ if proposeReserve("liquidity",c)!=""||acceptReserve("liquidity",b,999)==""||acceptReserve("liquidity",c,999)!=""{t.Fatal("pending replacement and acceptance")}
+ if proposeReserve("liquidity",b)==""||acceptReserve("liquidity",c,999)==""{t.Fatal("immutable accepted reserve")}
+ if proposeReserve("treasury",b)!=""||acceptReserve("treasury",b,launchAt+month)!=""{t.Fatal("treasury acceptance")}
+ if releasable(allocationIndex("liquidity"),launchAt+100*month)!=0||releasable(allocationIndex("treasury"),launchAt+100*month)!=0{t.Fatal("no generic release bypass")}
+ if reserveAvailable("liquidity",launchAt+month-1)!=0||reserveAvailable("treasury",launchAt+2*month-1)!=0{t.Fatal("reserve first tranche timing")}
+ if _,msg:=releaseReserve("liquidity",launchAt);msg==""{t.Fatal("early reserve withdrawal")}
+ beforeB,beforeC:=BalanceOf(b),BalanceOf(c)
+ firstLiquidity:=10000000*unit/24
+ firstTreasury:=5000000*unit/36
+ if n,msg:=releaseReserve("liquidity",launchAt+month);msg!=""||n!=firstLiquidity{t.Fatal("liquidity first tranche")}
+ if _,msg:=releaseReserve("liquidity",launchAt+month);msg==""{t.Fatal("reserve replay")}
+ if n,msg:=releaseReserve("treasury",launchAt+2*month);msg!=""||n!=firstTreasury{t.Fatal("treasury first tranche")}
+ if BalanceOf(b)!=beforeB+firstTreasury||BalanceOf(c)!=beforeC+firstLiquidity{t.Fatal("reserve recipient balances")}
+ if n,msg:=releaseReserve("liquidity",launchAt+100*month);msg!=""||n!=10000000*unit-firstLiquidity{t.Fatal("liquidity hard cap")}
+ if n,msg:=releaseReserve("treasury",launchAt+100*month);msg!=""||n!=5000000*unit-firstTreasury{t.Fatal("treasury hard cap")}
+ if reserveAvailable("liquidity",launchAt+101*month)!=0||reserveAvailable("treasury",launchAt+101*month)!=0{t.Fatal("reserve exhausted")}
+ released=0
+ for _,allocation:=range allocations{released+=allocation.released}
+ if BalanceOf(vault)!=maximumSupply-released+PremiumRevenue(){t.Fatal("reserve vault reconciliation")}
  if BalanceOf(a)+BalanceOf(b)+BalanceOf(c)+BalanceOf(vault)!=maximumSupply||TotalSupply()!=maximumSupply{t.Fatal("conservation")}
 }

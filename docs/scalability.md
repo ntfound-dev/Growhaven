@@ -19,3 +19,8 @@ At 5-second presence polling, 1,000 active visitors generate about 200 requests/
 - Measure on-chain per-action gas, block limits, inclusion time, state growth and storage fees. Model active-player transaction rates; no unproven throughput claims. Batch actions only if atomic, bounded and authorized.
 - Revisit shared reward pools (daily 100 Coin / 3 per player), NPC quotas and Sybil resistance. Do not multiply rewards automatically or inflate Coin without explicit economic review.
 - Preserve existing immutable realms, user save, asset IDs, single-chain settlement and release manifest. Any canonical source changes require a fresh review, exact CI and simulation before release. No token or bridge expansion authorized.
+
+
+## Marketplace RPC efficiency — full realm reader foundation
+
+Added server/world-market-reader.mjs: strict allowlisted MarketOrders/MarketBarters/OwnerOrders/OwnerBarters queries to the exact world_full namespace. A page returns at most 25 records with one qeval, validates sparse cursors, participants and item filters, coalesces identical concurrent reads, and bounds per-process cache and pending requests. Default TTL 3 seconds, cache 128 pages, 16 pending distinct queries. No arbitrary qeval, signing, frontend realm switch, or writes. Unit tests mock the RPC transport to verify parser, injection rejection, cache expiry, request deduplication and backpressure; public Onyx compatibility not tested because world_full is not confirmed live. Each page is atomic at the node but multiple pages are not one consistent snapshot. This is a read gateway foundation, not a persistent event index or shared cross-instance cache. CI pending for this commit.

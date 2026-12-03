@@ -86,5 +86,19 @@ func TestFixedSupplyVaultAndRelease(cur realm,t *testing.T){
  if _,msg:=claimReward(2,a,end2);msg==""{t.Fatal("direct claim bypass")}
  if n,msg:=claimRewardProof(2,b,200*unit,proofB,end2+100*month);msg!=""||n!=200*unit{t.Fatal("delayed proof")}
  if rewardPaid[1]!=300*unit||rewardAssigned[1]!=300*unit{t.Fatal("root accounting")}
+ // Premium spends are atomic and do not change token issuance or reward caps.
+ beforeA,beforeVault:=BalanceOf(a),BalanceOf(vault)
+ beforeReward:=allocations[allocationIndex("player_rewards")].released
+ if buyPremium(a,"garden_theme",5*unit,launchAt-1)==""||buyPremium(a,"garden_theme",4*unit,launchAt)==""||buyPremium(a,"unknown",unit,launchAt)==""||buyPremium(vault,"garden_theme",5*unit,launchAt)==""{t.Fatal("premium validation")}
+ if buyPremium(address("g1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqluuxe"),"garden_theme",5*unit,launchAt)==""{t.Fatal("unfunded premium")}
+ if BalanceOf(a)!=beforeA||BalanceOf(vault)!=beforeVault||PremiumRevenue()!=0||OwnsPremium(a,"garden_theme"){t.Fatal("failed purchase mutated state")}
+ if buyPremium(a,"garden_theme",5*unit,launchAt)!=""||!OwnsPremium(a,"garden_theme")||OwnsPremium(b,"garden_theme"){t.Fatal("premium entitlement")}
+ if buyPremium(a,"garden_theme",5*unit,launchAt)==""||buyPremium(a,"farm_banner",10*unit,launchAt)!=""{t.Fatal("premium duplicate and distinct items")}
+ if BalanceOf(a)!=beforeA-15*unit||BalanceOf(vault)!=beforeVault+15*unit||PremiumRevenue()!=15*unit||PremiumSales("garden_theme")!=1||PremiumSales("farm_banner")!=1{t.Fatal("premium accounting")}
+ if PremiumPortfolio(a)!="v1|garden_theme|farm_banner"||PremiumPortfolio(b)!="v1"||PremiumPrice("festival_decor")!=20*unit{t.Fatal("premium query")}
+ if allocations[allocationIndex("player_rewards")].released!=beforeReward||RewardSeasonBudget(1)!=40000000*unit/60{t.Fatal("premium does not expand reward budget")}
+ released:=int64(0)
+ for _,allocation:=range allocations{released+=allocation.released}
+ if BalanceOf(vault)!=maximumSupply-released+PremiumRevenue(){t.Fatal("vault reconciliation")}
  if BalanceOf(a)+BalanceOf(b)+BalanceOf(c)+BalanceOf(vault)!=maximumSupply||TotalSupply()!=maximumSupply{t.Fatal("conservation")}
 }

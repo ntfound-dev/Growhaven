@@ -18,6 +18,7 @@ cleanup() {
 }
 trap cleanup EXIT
 if [[ "$mode" == full ]]; then
+  bash "$root/script/stage-grow-dependency.sh" "$work"
   python3 "$root/script/prepare-world-full-release.py" "$work/world"
   printf 'module = "%s"\ngno = "0.9"\n' "$realm" >"$work/world/gnomod.toml"
 else

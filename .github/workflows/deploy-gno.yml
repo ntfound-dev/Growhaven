@@ -64,7 +64,7 @@ jobs:
           if [[ "${{ inputs.package }}" == world_full ]]; then
             tmp="$(mktemp -d)"
             trap 'rm -rf -- "$tmp"' EXIT
-            bash script/stage-grow-dependency.sh
+            bash script/stage-grow-dependency.sh "$tmp"
             python3 script/prepare-world-full-release.py "$tmp/world_full"
             (cd "$tmp/world_full" && gno test -v .)
           fi

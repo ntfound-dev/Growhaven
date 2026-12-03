@@ -73,12 +73,11 @@ jobs:
           trap 'rm -rf -- "$tmp"' EXIT
           python3 script/prepare-world-continuation.py "$tmp/world"
           (cd "$tmp/world" && gno test -v .)
-      - name: Stage exact GROW dependency for local World compilation
-        run: bash script/stage-grow-dependency.sh
       - name: Compile and test canonical World package
         run: |
           tmp="$(mktemp -d)"
           trap 'rm -rf -- "$tmp"' EXIT
+          bash script/stage-grow-dependency.sh "$tmp"
           python3 script/prepare-world-full-release.py "$tmp/world_full"
           (cd "$tmp/world_full" && gno test -v .)
       - name: Compile and test separate fixed-supply GROW candidate

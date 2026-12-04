@@ -102,6 +102,9 @@ jobs:
           - suite: canonical-world
             minutes: 15
             command: bash script/gno-continuation-local-smoke.sh full
+          - suite: nft-lifecycle
+            minutes: 5
+            command: bash script/gno-conversion-local-smoke.sh nft-lifecycle
           - suite: conversion
             minutes: 5
             command: bash script/gno-conversion-local-smoke.sh

@@ -5,7 +5,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
 mode="${1:-conversion}"
-[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel ]] || exit 1
+[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle ]] || exit 1
 work="$(mktemp -d)"
 home="$work/keys"
 rpc="http://127.0.0.1:26669"
@@ -60,6 +60,15 @@ func LocalCISetup(cur realm,coins int){
  f.tutorialHarvested=true;f.tutorialSold=true;f.profession="Farmer"
 }
 EOF
+if [[ "$mode" == nft-lifecycle ]]; then
+ cat >>"$work/world/local_ci_setup.gno" <<'EOF'
+// Fixed starting inventory only; never mint an NFT or grant ownership here.
+func LocalCIVehicleStock(cur realm){
+ f:=requireFarm(caller(cur));if f.wood!=0||f.parts!=0||f.vehicleID!=0||!canStore(f,12){panic("fixture unavailable")}
+ f.wood=8;f.parts=4
+}
+EOF
+fi
 mkdir -p "$home"
 for key in a b c d e; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
@@ -67,7 +76,7 @@ done
 address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}'; }
 a="$(address a)";b="$(address b)";c="$(address c)";d="$(address d)";e="$(address e)"
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
-if [[ "$mode" == controller || "$mode" == presale* ]]; then
+if [[ "$mode" == controller || "$mode" == presale* || "$mode" == nft-lifecycle ]]; then
  # Substitute ONLY the controller address in the disposable copy. Production
  # source and deploy manifests remain untouched; no real controller key needed.
  python3 - "$dependency/token.gno" "$b" "$mode" "$chain" <<'PY'
@@ -118,6 +127,104 @@ expect_controller_denied(){
   printf 'Unexpected rejection for %s: %s\n' "$3" "$output" >&2; exit 1
  fi
 }
+if [[ "$mode" == nft-lifecycle ]]; then
+ # Separate fast shard: setup stock and progression only in disposable files.
+ # Every mint, market sale and cosmetic purchase below uses production calls.
+ measure(){
+  local key="$1" target="$2" fn="$3" output
+  shift 3
+  if ! output="$(call "$key" "$target" "$fn" "$@" 2>&1)"; then
+   printf '%s\n' "$output" >&2; return 1
+  fi
+  printf '%s\n' "$output"
+  printf '%s\n' "$output" | python3 -c '
+import re,sys,json
+s=sys.stdin.read()
+def value(name,required=True):
+ m=re.search(r"^"+name+r":\s+(-?\d+)",s,re.M)
+ if not m and required: raise SystemExit("missing "+name)
+ return int(m.group(1)) if m else None
+height=value("HEIGHT")
+if height<=0: raise SystemExit("expected committed receipt")
+print("MEASURE_NFT "+json.dumps({"action":sys.argv[1],"gas_used":value("GAS USED"),"gas_wanted":value("GAS WANTED"),"storage_delta_bytes":value("STORAGE DELTA",False),"storage_fee_ugnot":value("STORAGE FEE",False),"height":height}))
+' "$fn"
+ }
+ deny(){
+  local reason="$1" output;shift
+  if output="$(call "$@" 2>&1)"; then echo "Unexpected success: $3" >&2;exit 1;fi
+  if ! grep -Fq "$reason" <<<"$output"; then printf 'Unexpected failure: %s\n' "$output" >&2;exit 1;fi
+ }
+ call a "$realm" Claim
+ call b "$realm" Claim
+ call a "$realm" LocalCISetup -args 100
+ call b "$realm" LocalCISetup -args 100
+ call a "$realm" LocalCIVehicleStock
+ measure a "$realm" UpgradeFacility -args Farmer
+ query "$realm.PropertyOwnerOf(\"1\")" | grep -F "$a"
+ query "$realm.FacilityState(\"$a\",\"Farmer\")" | grep -F '"v1|4|'
+ before_supply="$(query "$realm.CoinSupply()")"
+ before_uri="$(query "$realm.PropertyTokenURI(\"1\")")"
+ measure a "$realm" ListProperty -args 1 -args 12 -args 600
+ query "$realm.FacilityState(\"$a\",\"Farmer\")" | grep -F '"v1|3|'
+ deny 'property capacity' a "$realm" TransferProperty -args "$b" -args 1
+ deny 'property purchase unavailable' b "$realm" BuyListedProperty -args 1 -args 1 -args 13
+ measure b "$realm" BuyListedProperty -args 1 -args 1 -args 12
+ query "$realm.PropertyOwnerOf(\"1\")" | grep -F "$b"
+ query "$realm.FacilityState(\"$a\",\"Farmer\")" | grep -F '"v1|3|'
+ query "$realm.FacilityState(\"$b\",\"Farmer\")" | grep -F '"v1|4|'
+ [[ "$(query "$realm.PropertyTokenURI(\"1\")")" == "$before_uri" && "$(query "$realm.CoinSupply()")" == "$before_supply" ]]
+ deny 'property purchase unavailable' b "$realm" BuyListedProperty -args 1 -args 1 -args 12
+ echo "PASS: signed facility mint, reserved capacity, exact quote, sale, replay and conservation."
+ measure a "$realm" CraftVehicle
+ query "$realm.VehicleOwnerOf(\"1\")" | grep -F "$a"
+ query "$realm.VehicleState(\"$a\")" | grep -F 'v1|1|10|0|0|0|0'
+ query "$realm.ItemStock(\"$a\",\"wood\")" | grep -F 'v1|0|0|0'
+ query "$realm.ItemStock(\"$a\",\"parts\")" | grep -F 'v1|0|0|0'
+ before_uri="$(query "$realm.VehicleTokenURI(\"1\")")"
+ before_supply="$(query "$realm.CoinSupply()")"
+ deny 'vehicle listing unavailable' b "$realm" ListVehicle -args 1 -args 7 -args 600
+ measure a "$realm" ListVehicle -args 1 -args 7 -args 600
+ deny 'vehicle transfer unavailable' a "$realm" TransferVehicle -args "$b" -args 1
+ deny 'vehicle purchase unavailable' b "$realm" BuyListedVehicle -args 1 -args 1 -args 8
+ measure b "$realm" BuyListedVehicle -args 1 -args 1 -args 7
+ deny 'vehicle purchase unavailable' b "$realm" BuyListedVehicle -args 1 -args 1 -args 7
+ query "$realm.VehicleOwnerOf(\"1\")" | grep -F "$b"
+ query "$realm.VehicleState(\"$a\")" | grep -F '"none"'
+ query "$realm.VehicleState(\"$b\")" | grep -F 'v1|1|10|1|0|0|0'
+ [[ "$(query "$realm.VehicleTokenURI(\"1\")")" == "$before_uri" && "$(query "$realm.CoinSupply()")" == "$before_supply" ]]
+ measure b "$realm" GatherWood
+ query "$realm.VehicleState(\"$b\")" | grep -F 'v1|1|9|1|0|0|'
+ deny 'vehicle transfer unavailable' b "$realm" TransferVehicle -args "$a" -args 1
+ deny 'vehicle listing unavailable' b "$realm" ListVehicle -args 1 -args 7 -args 600
+ query "$realm.VehicleTotalSupply()" | grep -F '(1 int64)'
+ echo "PASS: signed vehicle craft, listing, atomic sale, durability consumption and active-trip guards."
+
+ # Use the real controller authorization and reward claim; only the local
+ # controller identity and elapsed launch time are substituted in the fixture.
+ call b "$grow" Initialize
+ launch="$(( $(date +%s) + 3600 ))"
+ call b "$grow" SetLaunch -args "$launch"
+ call b "$grow" LocalCIAdvanceSeason -args 1
+ call b "$grow" RegisterReward -args 1 -args "$a" -args 5000000
+ call a "$grow" ClaimReward -args 1
+ query "$grow.BalanceOf(\"$a\")" | grep -F '(5000000 int64)'
+ deny 'cosmetic unavailable' a "$realm" SelectCosmetic -args garden_theme
+ deny 'price mismatch' a "$grow" BuyPremium -args garden_theme -args 4999999
+ before_supply="$(query "$realm.CoinSupply()")"
+ before_inventory="$(query "$realm.Inventory(\"$a\")")"
+ measure a "$grow" BuyPremium -args garden_theme -args 5000000
+ query "$grow.BalanceOf(\"$a\")" | grep -F '(0 int64)'
+ query "$grow.PremiumRevenue()" | grep -F '(5000000 int64)'
+ query "$grow.OwnsPremium(\"$a\",\"garden_theme\")" | grep -F '(true bool)'
+ deny 'premium already owned' a "$grow" BuyPremium -args garden_theme -args 5000000
+ deny 'cosmetic unavailable' b "$realm" SelectCosmetic -args garden_theme
+ measure a "$realm" SelectCosmetic -args garden_theme
+ query "$realm.CosmeticState(\"$a\")" | grep -F 'v1|garden_theme|default|garden_theme'
+ [[ "$(query "$realm.CoinSupply()")" == "$before_supply" && "$(query "$realm.Inventory(\"$a\")")" == "$before_inventory" ]]
+ query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+ echo "PASS: signed paid cosmetic entitlement, independent wallet denial, duplicate rejection and supply conservation."
+ exit 0
+fi
 if [[ "$mode" == presale* ]]; then
  call b "$grow" Initialize
  query "$grow.PresaleQuote(10)" | grep -F '(0 int64)'

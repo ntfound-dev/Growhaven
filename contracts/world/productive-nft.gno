@@ -418,7 +418,7 @@ func movePropertyForSale(owner,to address,id int,settlement bool)string{
  }
  if e:=propertyLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{return e.Error()}
  *from=0;*toSlot=id;setPropertyCapacity(a,kind,an-1);setPropertyCapacity(b,kind,bn+1)
- record:=propertyListings[id];record.price=0;record.deadline=0;propertyListings[id]=record
+ record:=propertyListings[id];if record.price!=0{record.price=0;record.deadline=0;propertyListings[id]=record}
  return ""
 }
 func TransferProperty(cur realm,to address,tid string){must(moveProperty(caller(cur),to,parseTokenID(tid)))}

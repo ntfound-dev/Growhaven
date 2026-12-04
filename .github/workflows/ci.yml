@@ -21,7 +21,9 @@ jobs:
         run: npm run check
       - name: Validate deployment workflow structure and CI gate
         run: |
-          bash -n script/check-economy-ci.sh script/deploy-gno-onyx.sh script/verify-gno-onyx.sh
+          for script in script/*.sh; do bash -n "$script" || exit 1; done
+          printf 'HEIGHT:     3\n' | grep -Eq '^HEIGHT:[[:blank:]]+[1-9][0-9]*[[:blank:]]*$'
+          if printf 'HEIGHT:     0\n' | grep -Eq '^HEIGHT:[[:blank:]]+[1-9][0-9]*[[:blank:]]*$'; then exit 1; fi
           python3 script/check-deploy-workflow.py
           node --test tests/onyx-diagnostics.test.mjs
   presence-redis:

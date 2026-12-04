@@ -41,6 +41,15 @@ grow_held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=dict(safe_
 assert grow_held.returncode != 0 and "GROW release held: simulation only" in grow_held.stderr
 assert "grow" in doc["on" if "on" in doc else True]["workflow_dispatch"]["inputs"]["package"]["options"]
 print("GROW simulation-only hold verified")
+import tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    dst = pathlib.Path(tmp) / "grow"
+    subprocess.run(["python3", "script/prepare-grow-release.py", str(dst)], check=True)
+    expected = {"token.gno", "rewards.gno", "reward-proof.gno", "premium.gno", "conversion.gno", "gnomod.toml"}
+    assert {f.name for f in dst.iterdir()} == expected
+    for name in expected:
+        assert (dst/name).read_bytes() == (pathlib.Path("contracts/grow")/name).read_bytes()
+print("Exact GROW production staging verified; no fixtures")
 
 # Keep the parallel CI release gate comprehensive: no dropped signed suite,
 # no tolerated failure and no skipped shard counted as a successful Gno check.

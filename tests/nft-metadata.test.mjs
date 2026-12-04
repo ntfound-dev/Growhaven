@@ -26,7 +26,8 @@ test("all seven class blocks and distinct token metadata are reproducible",()=>{
  const out=mkdtempSync(join(tmpdir(),"growhaven-nft-"));
  try{
   const a=buildArtwork(out);assert.equal(a.length,7);assert.equal(new Set(a.map(x=>x.cid)).size,7);
-  assert.equal(a.filter(x=>x.status==="grc721-candidate").length,2);
+  assert.deepEqual(a.filter(x=>x.status==="grc721-candidate").map(x=>x.kind),["hen","cow","land","facility","tool","vehicle"]);
+  assert.deepEqual(a.filter(x=>x.status==="entitlement").map(x=>x.kind),["cosmetic"]);
   const one=buildToken(out,"1",hen),two=buildToken(out,"2",hen);
   assert.equal(one.image,two.image);assert.notEqual(one.metadata_uri,two.metadata_uri);
   assert.equal(one.metadata_uri,"ipfs://"+rawCid(readFileSync(join(out,"token-1.json"))).cid);

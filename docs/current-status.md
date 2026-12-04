@@ -390,3 +390,7 @@ The remaining CI critical path is the signed canonical World/GRC721 continuation
 ## 2026-12-04 — Independent buyer refund verification
 
 [CI #165](https://github.com/ntfound-dev/Growhaven/actions/runs/47243562427) completed with success on [commit 0195440](https://github.com/ntfound-dev/Growhaven/commit/0195440c6c4add6a7f4001d76c4cb7e69044ec6d). The signed local presale refund fixture covers two independent buyers (1000 and 700 ugnot), partial refund liability, replay rejection, no token claims after cancellation, zero releasable proceeds and conserved fixed supply. The same workflow includes the corrected native donation fixture and malformed donation rollback checks. This is local CI evidence, not live Onyx settlement or mainnet activation. No production contract, tokenomics or README changes.
+
+## 2026-12-04 — Explicit presale cancellation quorum coverage
+
+[Commit c940eaa](https://github.com/ntfound-dev/Growhaven/commit/c940eaae7f9143e2842acac19db43190068a85bc) extends the existing signed refund shard with a second fresh disposable local node. The original automatic cancellation scenario remains intact. The new case checks one vote is insufficient, two independent cancellation votes terminate the sale before TGE, further purchases and outcome changes are rejected, each buyer can recover exactly their own payment, and canceled grants and proceeds remain locked after TGE. Both scenarios share the existing eight-minute shard timeout; actual runtime and CI result are pending. No production contract, tokenomics, public deployment or README changes.

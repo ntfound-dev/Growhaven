@@ -87,6 +87,17 @@ try{
     await page.locator("#connect").waitFor({state:"visible"});
     assert.equal(await page.locator("#features").isVisible(),false,"wallet-free visit must not expose signed state");
    }
+   await page.goto(base+"/gno3d/village.html",{waitUntil:"domcontentloaded"});
+   await page.locator("#village-scene canvas").waitFor({state:"visible",timeout:90000});
+   assert.equal(await page.locator("#station-panel").isVisible(),false);
+   assert.ok(!intersects(await bounds(page,".village-dock"),await bounds(page,".movement")),"village controls overlap");
+   await page.locator("#station-toggle").click();
+   await bounds(page,"#station-panel");
+   await page.locator("#directory [data-station=market]").click();
+   assert.equal(await page.locator("#station-title").textContent(),"Market");
+   await page.locator("#station-close").click();
+   assert.equal(await page.locator("#station-panel").isVisible(),false);
+   await page.screenshot({path:out+"/"+c.name+"-village.png"});
    assert.deepEqual(errors,[],"uncaught browser errors");
    console.log(c.name+" passed");
   }catch(e){

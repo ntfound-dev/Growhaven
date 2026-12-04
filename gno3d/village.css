@@ -4,3 +4,28 @@
 #village-trade{margin:12px 0;border-top:1px solid #c9c8b6;padding-top:10px}#village-trade h3{font-size:14px;margin:8px 0}#village-trade section{border-top:1px solid #d6d4c5;margin-top:10px;padding-top:7px}#village-trade form{display:grid;gap:6px;margin:8px 0}#village-trade label{display:block;font-size:12px}#village-trade input:not([type=checkbox]),#village-trade select{display:block;width:100%;padding:7px;border:1px solid #c5cbb7;background:#fffaf0;border-radius:6px;font:inherit;color:#304e39}#village-trade button{margin:3px 3px 3px 0}#village-account,#village-pending{overflow-wrap:anywhere;font-size:11px}#village-review label{line-height:1.4}
 
 .presence-card{margin:12px 0;border-top:1px solid #c9c8b6;padding-top:10px}.presence-card h3{font-size:14px;margin:6px 0}
+
+/* World-first village: intentional directory overlay, unobstructed walking. */
+:root{color-scheme:light}
+.village-header{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));gap:8px}
+.village-header>div{min-width:0;max-width:72%;padding:9px 12px;background:#273b2cf2;color:#f5e9d2;border:1px solid #d7a34b70;border-radius:10px}
+.village-header h1{font:700 clamp(18px,4.3vw,25px)/1.15 Georgia,serif}
+.village-header small{font-size:9px;color:#e0ca93}
+.village-header p{font-size:11px;line-height:1.3;color:#e1e4ca;overflow-wrap:anywhere}
+.village-header a{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;padding:8px 10px;font-size:12px;background:#273b2cf2;border:1px solid #d7a34b70;border-radius:8px}
+.village-dock{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:grid;gap:7px;grid-template-columns:minmax(0,1fr) auto;max-width:calc(100% - 175px);width:230px}
+.destination-hint{grid-column:1/-1;background:#273b2cf2;border:1px solid #d7a34b70;padding:9px 11px;border-radius:8px;color:#f5e9d2}
+.destination-hint small{display:block;color:#dfc992;font-size:9px;letter-spacing:.1em}.destination-hint strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.village-dock button{min-height:48px;font-weight:700;background:#f5e9d2;color:#273b2c;border:1px solid #c1a46d;box-shadow:0 3px 0 #a58c5a;border-radius:8px}
+.station-panel{z-index:6;top:max(105px,env(safe-area-inset-top));bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));width:min(390px,calc(100% - 24px));max-height:none;padding:16px;background:#f5e9d2;color:#273b2c;border:1px solid #b9a477;border-radius:12px;overscroll-behavior:contain;touch-action:pan-y;box-shadow:0 10px 40px #1c322855}
+.station-title{position:sticky;top:-16px;margin:-16px -16px 0;padding:12px 16px;background:#f5e9d2;z-index:1;border-bottom:1px solid #c6b696}
+.station-title h2{font:700 22px/1.2 Georgia,serif}
+.station-buttons{display:flex;gap:6px;align-items:center;flex:none}.station-panel button,.station-panel a{min-height:44px;touch-action:manipulation;font-size:13px}.station-buttons button{min-width:44px}.station-panel nav button{background:#fff9eb}.station-panel nav button[aria-pressed=true]{background:#365c40;color:#fff8e5}
+.station-panel #station-close{font-size:23px;line-height:1;padding:6px 10px}
+.station-panel #village-trade input:not([type=checkbox]),.station-panel #village-trade select{min-height:44px}.station-panel #village-trade button{background:#365c40;color:#fff8e5}.station-panel #village-trade button:disabled{opacity:.5}
+.movement{bottom:max(22px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));display:grid;justify-items:center;gap:3px}
+.movement>div{display:flex;gap:3px}.movement button{width:44px;height:44px;margin:0;background:#273b2cd9;color:#f5e9d2;border:1px solid #d7a34b70;box-shadow:0 3px 8px #182c2550}
+.keyboard{bottom:8px;background:#273b2cde;color:#f5e9d2;border-color:#d7a34b70}
+@media(max-width:700px){.village-header p{font-size:10px}.village-header>div{max-width:70%}.village-dock{bottom:max(14px,env(safe-area-inset-bottom));right:10px;max-width:calc(100% - 160px)}.movement{bottom:max(14px,env(safe-area-inset-bottom));left:10px}.station-panel{top:max(100px,env(safe-area-inset-top));width:calc(100% - 20px);right:10px;bottom:max(10px,env(safe-area-inset-bottom));max-height:none}.station-title h2{font-size:20px}}
+@media(max-height:480px) and (orientation:landscape){.station-panel{top:8px;bottom:8px;width:min(390px,50vw)}.village-header>div{max-width:52%}.village-dock{bottom:12px}.movement{bottom:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

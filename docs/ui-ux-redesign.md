@@ -107,3 +107,7 @@ Owner supplied three mobile launcher screenshots, showing a static illustration,
 
 ## 2026-12-04 — World entry recovery
 Owner screenshots show a successful World read in Mises with an unclaimed farm and many disabled controls. No signed receipt supplied; exact reason for arriving in the tools page unknown. Previously a failed resume silently redirected to world-play.html; now the 3D entry screen displays the actual error and an explicit connect button using the same validated World session. Recovery tools remain a voluntary link. No automatic transaction, bypass, or contract change. Browser acceptance checks the wallet-free route stays on the game entry screen; physical signing and 3D World entry are still pending verification.
+
+
+## 2026-12-04 — Public Village world-first HUD
+Owner screenshot showed directory obscuring avatar and scene. Directory is now closed by default, with context button, Phone shortcut, close/Escape and keyboard E, paused movement while open, pending request visible in dock; WebGL failure opens directory. Camera, warm rendering, signs and differentiated station props improved without changing station positions, collision bounds, contracts or ledger. Props are purely decorative, not available stock. Browser tests extend actual village canvas and directory to four screen sizes. Public player signing and full art refinement remain unverified.

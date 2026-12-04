@@ -37,3 +37,35 @@ held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=safe_env,
     capture_output=True, text=True, timeout=5)
 assert held.returncode != 0 and "World full release held: dual-currency integration" in held.stderr
 print("GROW currency release hold verified before network/signing access")
+
+# Keep the parallel CI release gate comprehensive: no dropped signed suite,
+# no tolerated failure and no skipped shard counted as a successful Gno check.
+ci = yaml.safe_load(pathlib.Path(".github/workflows/ci.yml").read_text())["jobs"]
+signed = ci["gno-signed"]
+expected_signed = {
+    "legacy": "bash script/gno-local-smoke.sh",
+    "economy": "bash script/gno-economy-local-smoke.sh",
+    "world": "bash script/gno-economy-local-smoke.sh world",
+    "canonical-world": "bash script/gno-continuation-local-smoke.sh full",
+    "conversion": "bash script/gno-conversion-local-smoke.sh",
+    "controller": "bash script/gno-conversion-local-smoke.sh controller",
+    "presale": "bash script/gno-conversion-local-smoke.sh presale",
+}
+shards = signed["strategy"]["matrix"]["include"]
+assert len(shards) == len(expected_signed)
+assert {s["suite"]: s["command"] for s in shards} == expected_signed
+assert signed["strategy"]["fail-fast"] is False
+for job in (signed, ci["gno-unit"]):
+    assert not job.get("continue-on-error") and "if" not in job
+    for step in job["steps"]:
+        assert not step.get("continue-on-error")
+gate = ci["gno-realm"]
+assert set(gate["needs"]) == {"gno-unit", "gno-signed"}
+assert gate["if"] == "${{ always() }}"
+assert gate["steps"][0]["env"] == {
+    "UNIT_RESULT": "${{ needs.gno-unit.result }}",
+    "SIGNED_RESULT": "${{ needs.gno-signed.result }}",
+}
+assert 'test "$UNIT_RESULT" = success' in gate["steps"][0]["run"]
+assert 'test "$SIGNED_RESULT" = success' in gate["steps"][0]["run"]
+print("All seven parallel signed Gno suites and aggregate gate verified")

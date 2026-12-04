@@ -29,3 +29,7 @@ Added a separate browser acceptance workflow using pinned Playwright Chromium an
 ### Browser acceptance runner correction
 
 [Browser Acceptance #1](https://github.com/ntfound-dev/Growhaven/actions/runs/47363077591/job/145145522779) failed before game launch: ubuntu-latest resolved to Ubuntu 26.04, unsupported by Playwright 1.56.1. Pin the browser-only workflow to ubuntu-24.04; retain actual browser assertions, dependency versions and all contract CI jobs. No screenshot or desktop signing evidence from the failed run. New browser result pending.
+
+### CI routing for UI redesign
+
+Owner requested that UI-only changes no longer trigger contract suites. The full existing ci.yml workflow ignores an explicit list of presentation paths and docs for push/pull_request; all other paths and mixed commits run its original 14 jobs. The separate browser workflow handles the same UI paths (except documentation), runs npm run check and actual Chromium acceptance. Chain adapters, contract source, deployment scripts, economic logic and unclassified paths are deliberately not excluded. Manual full CI remains available and the existing exact-commit release gate is unchanged: UI-only successful browser CI cannot authorize a deployment; run Growhaven 3D CI manually on the exact main commit before signing. The routing change itself is a CI/tooling change and runs the full suite once. No contract changes or tests removed. Results pending.

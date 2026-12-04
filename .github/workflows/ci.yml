@@ -1,7 +1,59 @@
 name: Growhaven 3D CI
 on:
+  # Only known presentation/docs paths skip the expensive exact-SHA release suite.
+  # Mixed commits, unknown paths, contracts and deployment tooling still run all jobs.
   push:
+    paths-ignore:
+      - 'gno3d/*.html'
+      - 'gno3d/*.css'
+      - 'gno3d/assets/**'
+      - 'gno3d/game.mjs'
+      - 'gno3d/controls.mjs'
+      - 'gno3d/crop-ui.mjs'
+      - 'gno3d/launcher.mjs'
+      - 'gno3d/play-entry.mjs'
+      - 'gno3d/world-profile-panel.mjs'
+      - 'gno3d/village.mjs'
+      - 'gno3d/village-layout.mjs'
+      - 'gno3d/asset-catalog-ui.mjs'
+      - 'gno3d/nft-market-ui.mjs'
+      - 'gno3d/economy-ui.mjs'
+      - 'gno3d/world-ui.mjs'
+      - 'gno3d/grow-ui.mjs'
+      - 'gno3d/town-feed.mjs'
+      - 'gno3d/roads.mjs'
+      - 'gno3d/layout.mjs'
+      - 'index.html'
+      - 'tests/growhaven-hud.test.mjs'
+      - 'script/browser-acceptance.mjs'
+      - '.github/workflows/browser-acceptance.yml'
+      - 'docs/**'
   pull_request:
+    paths-ignore:
+      - 'gno3d/*.html'
+      - 'gno3d/*.css'
+      - 'gno3d/assets/**'
+      - 'gno3d/game.mjs'
+      - 'gno3d/controls.mjs'
+      - 'gno3d/crop-ui.mjs'
+      - 'gno3d/launcher.mjs'
+      - 'gno3d/play-entry.mjs'
+      - 'gno3d/world-profile-panel.mjs'
+      - 'gno3d/village.mjs'
+      - 'gno3d/village-layout.mjs'
+      - 'gno3d/asset-catalog-ui.mjs'
+      - 'gno3d/nft-market-ui.mjs'
+      - 'gno3d/economy-ui.mjs'
+      - 'gno3d/world-ui.mjs'
+      - 'gno3d/grow-ui.mjs'
+      - 'gno3d/town-feed.mjs'
+      - 'gno3d/roads.mjs'
+      - 'gno3d/layout.mjs'
+      - 'index.html'
+      - 'tests/growhaven-hud.test.mjs'
+      - 'script/browser-acceptance.mjs'
+      - '.github/workflows/browser-acceptance.yml'
+      - 'docs/**'
   workflow_dispatch:
 permissions:
   contents: read

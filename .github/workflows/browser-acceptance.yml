@@ -2,7 +2,52 @@ name: Growhaven browser acceptance
 on:
   push:
     paths:
-      - 'gno3d/**'
+      - 'gno3d/*.html'
+      - 'gno3d/*.css'
+      - 'gno3d/assets/**'
+      - 'gno3d/game.mjs'
+      - 'gno3d/controls.mjs'
+      - 'gno3d/crop-ui.mjs'
+      - 'gno3d/launcher.mjs'
+      - 'gno3d/play-entry.mjs'
+      - 'gno3d/world-profile-panel.mjs'
+      - 'gno3d/village.mjs'
+      - 'gno3d/village-layout.mjs'
+      - 'gno3d/asset-catalog-ui.mjs'
+      - 'gno3d/nft-market-ui.mjs'
+      - 'gno3d/economy-ui.mjs'
+      - 'gno3d/world-ui.mjs'
+      - 'gno3d/grow-ui.mjs'
+      - 'gno3d/town-feed.mjs'
+      - 'gno3d/roads.mjs'
+      - 'gno3d/layout.mjs'
+      - 'index.html'
+      - 'tests/growhaven-hud.test.mjs'
+      - 'script/browser-acceptance.mjs'
+      - '.github/workflows/browser-acceptance.yml'
+  pull_request:
+    paths:
+      - 'gno3d/*.html'
+      - 'gno3d/*.css'
+      - 'gno3d/assets/**'
+      - 'gno3d/game.mjs'
+      - 'gno3d/controls.mjs'
+      - 'gno3d/crop-ui.mjs'
+      - 'gno3d/launcher.mjs'
+      - 'gno3d/play-entry.mjs'
+      - 'gno3d/world-profile-panel.mjs'
+      - 'gno3d/village.mjs'
+      - 'gno3d/village-layout.mjs'
+      - 'gno3d/asset-catalog-ui.mjs'
+      - 'gno3d/nft-market-ui.mjs'
+      - 'gno3d/economy-ui.mjs'
+      - 'gno3d/world-ui.mjs'
+      - 'gno3d/grow-ui.mjs'
+      - 'gno3d/town-feed.mjs'
+      - 'gno3d/roads.mjs'
+      - 'gno3d/layout.mjs'
+      - 'index.html'
+      - 'tests/growhaven-hud.test.mjs'
       - 'script/browser-acceptance.mjs'
       - '.github/workflows/browser-acceptance.yml'
   workflow_dispatch:
@@ -17,6 +62,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Check JavaScript syntax and regression tests
+        run: npm run check
       - name: Install pinned browser and real Three.js test dependencies
         run: |
           npm install --no-save --package-lock=false playwright@1.56.1 three@0.170.0

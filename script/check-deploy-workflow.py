@@ -143,3 +143,17 @@ for workflow, binaries in ((p, ("gno", "gnokey")), (pathlib.Path(".github/workfl
         assert f'{digests[binary]}  $RUNNER_TEMP/gno-bin/{binary}" | sha256sum --check' in body
 assert source in pathlib.Path("script/stage-grow-dependency.sh").read_text()
 print("Active Gno release, source commit and binary checksum pins aligned")
+
+# Presentation-only pushes may omit the heavy suite, never a contract/deployment change.
+triggers = ci_doc["on" if "on" in ci_doc else True]
+ui_doc = yaml.safe_load(pathlib.Path(".github/workflows/browser-acceptance.yml").read_text())
+ui_triggers = ui_doc["on" if "on" in ui_doc else True]
+assert "workflow_dispatch" in triggers
+for event in ("push", "pull_request"):
+    ignored = set(triggers[event]["paths-ignore"])
+    frontend = set(ui_triggers[event]["paths"])
+    assert ignored == frontend | {"docs/**"}
+    assert ignored == {"gno3d/*.html", "gno3d/*.css", "gno3d/assets/**", "gno3d/game.mjs", "gno3d/controls.mjs", "gno3d/crop-ui.mjs", "gno3d/launcher.mjs", "gno3d/play-entry.mjs", "gno3d/world-profile-panel.mjs", "gno3d/village.mjs", "gno3d/village-layout.mjs", "gno3d/asset-catalog-ui.mjs", "gno3d/nft-market-ui.mjs", "gno3d/economy-ui.mjs", "gno3d/world-ui.mjs", "gno3d/grow-ui.mjs", "gno3d/town-feed.mjs", "gno3d/roads.mjs", "gno3d/layout.mjs", "index.html", "tests/growhaven-hud.test.mjs", "script/browser-acceptance.mjs", ".github/workflows/browser-acceptance.yml", "docs/**"}
+    assert "gno3d/**" not in ignored and "contracts/**" not in ignored
+assert "npm run check" in [step.get("run") for step in ui_doc["jobs"]["chromium"]["steps"]]
+print("Presentation CI routing verified; release workflow remains manual and full")

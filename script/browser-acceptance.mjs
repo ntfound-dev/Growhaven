@@ -21,6 +21,100 @@ async function bounds(page,selector){
  assert.ok(b.x>=-1&&b.y>=-1&&b.x+b.width<=v.width+1&&b.y+b.height<=v.height+1,selector+" exceeds viewport: "+JSON.stringify(b));
  return b;
 }
+// Browser-only wallet/RPC fixtures. No production code or real network writes.
+async function worldScenarios(browser,c){
+ const ctx=await browser.newContext({viewport:{width:c.width,height:c.height},deviceScaleFactor:1,isMobile:c.mobile,hasTouch:c.mobile});
+ const page=await ctx.newPage(),errors=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ // The contract address is public; this distinct test account is never signed with.
+ const account="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
+ let state="unclaimed",walletWrites=0;
+ const hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";
+ const typed=v=>'("'+v+'" string)';
+ await ctx.addInitScript(({account})=>{
+  globalThis.adena={
+   GetAccount:async()=>({status:"success",code:0,data:{address:account,chainId:"onyx-1"}}),
+   AddEstablish:async()=>({status:"success",code:0,data:{}}),
+   DoContract:async()=>{window.__testWrites=(window.__testWrites||0)+1;throw Error("Isolated fixture: no transaction submitted");}
+  };
+ },{account});
+ await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
+ await ctx.route("https://rpc.onyx.testnets.gno.land/**",async r=>{
+  const u=new URL(r.request().url());let result;
+  if(u.pathname==="/status")result={node_info:{network:"onyx-1"},sync_info:{catching_up:false,latest_block_height:"1574173"}};
+  else if(u.pathname==="/abci_query"){
+   const expr=Buffer.from(u.searchParams.get("data").slice(2),"hex").toString("utf8");
+   const method=expr.match(/\.([A-Za-z]+)\(/)?.[1];
+   const values={Snapshot:typed(state==="unclaimed"?"unclaimed":"v1|20,6,0"+"|0,false".repeat(6)),Inventory:typed(state==="unclaimed"?"unclaimed":"v2|Farmer|20,0,6,0,2,0,0,0,0"),Production:typed(state==="unclaimed"?"unclaimed":"v1"+"|0,false,0".repeat(3)),Needs:typed(state==="unclaimed"?"unclaimed":"v1|100,100,100"),Scores:typed(state==="unclaimed"?"unclaimed":"v1|1|0,0,0"),FarmCount:"(1 int)",OrderCount:"(0 int)",AssetCount:"(0 int)",Leaderboard:typed("v1|1")};
+   assert.ok(Object.hasOwn(values,method),"unexpected fixture method "+method);
+   result={response:{ResponseBase:{Error:null,Data:Buffer.from(values[method]).toString("base64")}}};
+  }else if(u.pathname==="/tx")result={hash,height:"1574174",tx_result:{ResponseBase:{Error:null}}};
+  else{walletWrites++;return r.abort();}
+  await r.fulfill({json:{result},headers:{"access-control-allow-origin":"*"}});
+ });
+ async function boot(){
+  await page.goto(base+"/gno3d/play.html?mode=world",{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>!document.body.classList.contains("entry-loading")&&!!document.querySelector("#world canvas"),{},{timeout:90000});
+  await page.locator("#chain-summary").waitFor({state:"visible"});
+ }
+ async function shot(label){await page.screenshot({path:out+"/"+c.name+"-fixture-"+label+".png"});}
+ try{
+  await boot();
+  await page.locator("#chain-claim").waitFor({state:"visible"});
+  assert.equal(await page.locator("#coins").textContent(),"—");
+  await shot("unclaimed");
+  state="claimed";await boot();
+  await page.waitForFunction(()=>document.getElementById("coins").textContent==="20");
+  assert.equal(await page.locator("#chain-world-panel").getAttribute("open"),null);
+  await page.locator("#chain-summary").click();
+  await page.locator("#world-open-panel").click();
+  await page.locator("#world-panel").waitFor({state:"visible"});
+  await shot("profile");
+  await page.locator("#world-close-panel").click();
+  await page.locator("#chain-summary").click();
+  await shot("claimed");
+  // Invoke the real pending journal through its existing module, only in this ephemeral test context.
+  await page.evaluate(async ({account,hash})=>{
+   const {pendingJournal}=await import("./chain/pending-journal.mjs");
+   const {chainScope}=await import("./chain/contract.mjs");
+   const {WORLD_REALM,GNO_CHAIN_ID}=await import("./chain/gno-rpc.mjs");
+   const scope=chainScope(GNO_CHAIN_ID,WORLD_REALM,account);
+   const j=pendingJournal(sessionStorage);j.begin(scope);j.save(scope,hash);
+  },{account,hash});
+  await boot();
+  await page.locator("#chain-check").waitFor({state:"visible"});
+  assert.equal(await page.locator("#chain-claim").isVisible(),false);
+  assert.equal(await page.locator("#coins").textContent(),"—");
+  await shot("pending-hash");
+  await page.locator("#chain-check").click();
+  await page.waitForFunction(()=>document.getElementById("coins").textContent==="20");
+  await page.evaluate(async account=>{
+   const {pendingJournal}=await import("./chain/pending-journal.mjs");
+   const {chainScope}=await import("./chain/contract.mjs");
+   const {WORLD_REALM,GNO_CHAIN_ID}=await import("./chain/gno-rpc.mjs");
+   pendingJournal(sessionStorage).begin(chainScope(GNO_CHAIN_ID,WORLD_REALM,account));
+  },account);
+  await boot();
+  await page.locator("#chain-review-link").waitFor({state:"visible"});
+  assert.equal(await page.locator("#chain-check").isVisible(),false);
+  assert.equal(await page.locator("#action").isDisabled(),true);
+  await shot("unknown-request");
+  await page.locator("#chain-review-link").click();
+  await page.locator("#connect").click();
+  await page.locator("#unknown-recovery").waitFor({state:"visible"});
+  assert.equal(await page.locator("#features").isVisible(),false);
+  await shot("recovery");
+  await page.locator("#review-confirm").check();
+  await page.locator("#reviewed").click();
+  await page.locator("#features").waitFor({state:"visible"});
+  assert.equal(await page.locator("#unknown-recovery").isVisible(),false);
+  assert.equal(await page.evaluate(()=>window.__testWrites||0),0);
+  assert.equal(walletWrites,0);
+  assert.deepEqual(errors,[],"fixture browser errors");
+  console.log(c.name+" isolated Onyx scenarios passed (no real signing)");
+ }catch(e){await page.screenshot({path:out+"/"+c.name+"-fixture-failure.png"}).catch(()=>{});throw e;}
+ finally{await ctx.close();}
+}
 try{
  for(const c of cases){
   const ctx=await browser.newContext({viewport:{width:c.width,height:c.height},deviceScaleFactor:1,isMobile:c.mobile,hasTouch:c.mobile});
@@ -121,4 +215,5 @@ try{
    throw e;
   }finally{await ctx.close()}
  }
+ for(const c of cases.filter(x=>x.name==="desktop-1440"||x.name==="mobile-portrait"))await worldScenarios(browser,c);
 }finally{await browser.close()}

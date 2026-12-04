@@ -5,7 +5,7 @@ import {createWorldReader} from "./chain/world-reader.mjs";
 import {STATIONS,nearestStation,villageDestination} from "./village-layout.mjs";
 import {rect,blocked} from "./rooms.mjs";
 const el=id=>document.getElementById(id),reader=createWorldReader();
-let selected=null,data=null,busy=false,readError="",near=null;
+let selected=null,data=null,busy=false,readError="",near=null,stationView="browse";
 const WORLD_SCALE=2.4, EDGE=11*WORLD_SCALE;
 // Preserve the existing presence wire-coordinate range and logical station layout.
 const worldPos=n=>n*WORLD_SCALE, wirePos=n=>Math.max(-11,Math.min(11,n/WORLD_SCALE));
@@ -15,9 +15,27 @@ function moveVillage(x,z,dx,dz,obstacles){
  for(let i=0;i<steps;i++){const xx=Math.max(-EDGE,Math.min(EDGE,x+dx/steps)),zz=Math.max(-EDGE,Math.min(EDGE,z+dz/steps));if(!blocked(xx,z,obstacles,.38))x=xx;if(!blocked(x,zz,obstacles,.38))z=zz;}
  return {x,z};
 }
-const trading=mountVillageTrade({onSettled:()=>void refresh(),onChange:()=>{if(trading.state().pending)setPanel(true);updateDock();}});
+const trading=mountVillageTrade({onSettled:()=>void refresh(),onChange:()=>{if(trading.state().pending){stationView="actions";setPanel(true);}renderViews();updateDock();}});
 const descriptions={market:"Shared market orders and NPC supplies.",quests:"Player-created supply requests with Coin escrow.",ranks:"Weekly on-chain scores by profession.",well:"Recover energy, satiety and hydration here.",assets:"Unique productive hens and their recorded owners.",farm:"Return to your wallet-bound World farm."};
-for(const s of STATIONS){const b=document.createElement("button");b.textContent=s.name;b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
+const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",assets:"◇",farm:"⌂"};
+const stationSub={market:"Buy & sell supplies",quests:"Player requests",ranks:"Weekly scores",well:"Food, water & rest",assets:"Productive hens",farm:"Your own homestead"};
+for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
+function renderViews(){
+ const pending=trading.state().pending,actionable=["market","quests","well","assets"].includes(selected?.id);
+ const actions=!!pending||actionable&&stationView==="actions";
+ el("directory").hidden=!!selected||!!pending;
+ el("directory-back").hidden=!selected||!!pending;
+ el("station-views").hidden=!actionable||!!pending||selected?.id==="well";
+ el("station-data").hidden=actions;
+ // The signed controller owns the hidden state of its root. Only change its presentation via an ancestor class.
+ el("station-panel").classList.toggle("show-station-actions",actions);
+ el("station-panel").classList.toggle("station-recovery",!!pending);
+ el("station-emblem").textContent=selected?stationArt[selected.id]:"✦";
+ el("quest-note").hidden=selected?.id!=="quests";
+ for(const b of el("station-views").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.stationView===stationView));
+}
+el("directory-back").onclick=()=>choose(null);
+for(const b of el("station-views").querySelectorAll("button"))b.onclick=()=>{stationView=b.dataset.stationView;renderViews();};
 function card(title,detail){const a=document.createElement("article"),h=document.createElement("strong"),p=document.createElement("p");h.textContent=title;p.textContent=detail;a.append(h,p);el("station-data").append(a);}
 function updateDock(){
  const pending=trading.state().pending;
@@ -36,7 +54,7 @@ addEventListener("keydown",e=>{
  if(e.key==="Escape"&&!el("town-feed").open&&!el("station-panel").hidden){e.preventDefault();setPanel(false);}
  if(e.key.toLowerCase()==="e"&&el("station-panel").hidden&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();setPanel(true);}
 });
-function choose(s){selected=s;trading.select(s);render();updateDock();}
+function choose(s){selected=s;stationView=s?.id==="well"?"actions":"browse";trading.select(s);render();renderViews();updateDock();}
 function render(){
  const s=selected;el("station-title").textContent=s?.name??"Explore the square";el("station-detail").textContent=s?descriptions[s.id]:"Walk near a station or use the directory.";
  for(const b of el("directory").children)b.setAttribute("aria-pressed",String(b.dataset.station===s?.id));
@@ -45,12 +63,12 @@ function render(){
  if(!s||!["market","quests","ranks","assets"].includes(s.id))return;
  if(!data){card(readError?"RPC read failed":"Waiting for chain data",readError||"No simulated balances or activity.");return;}
  if(s.id==="market"||s.id==="quests"){
-  card(data.orderCount+" total orders","Latest "+data.orders.length+" recorded orders; connect your wallet below for signed actions and pagination.");
+  card(data.orderCount+" player orders",data.orders.length?"Latest "+data.orders.length+" recorded requests.":"No player orders yet. Open My actions to create a request.");
   for(const o of data.orders)card("#"+o.id+" · "+o.quantity+" "+o.item,o.status+" · "+o.reward+" Coin · "+new Date(o.deadline*1000).toLocaleString());
  }else if(s.id==="ranks"){
   for(const b of data.leaderboards){card(b.category+" · week "+b.week,b.rows.length?"Verified realm scores":"No ranked activity");for(const [i,r] of b.rows.entries())card("#"+(i+1)+" · "+r.points+" points",r.owner);}
  }else{
-  card(data.assetCount+" recorded hens","Latest "+data.assets.length+" assets; connect your wallet below for ownership actions.");
+  card(data.assetCount+" recorded hens",data.assets.length?"Latest "+data.assets.length+" registered assets.":"No hens registered yet. Open My actions to view purchase and care options.");
   for(const x of data.assets)card("Hen #"+x.id,x.owner+" · "+(x.ready?"Production active":"Idle"));
  }
 }
@@ -60,7 +78,7 @@ async function refresh(){
  catch(e){readError=e.message;el("network").textContent="World read unavailable · "+readError;}
  finally{busy=false;el("sync").disabled=false;render();}
 }
-el("sync").onclick=()=>void refresh();mountTownFeed();void refresh();
+el("sync").onclick=()=>void refresh();mountTownFeed();renderViews();void refresh();
 async function startScene(){
  const T=await import("three");const scene=new T.Scene();scene.background=new T.Color(0xb8dcdb);scene.fog=new T.Fog(0xb8dcdb,45,112);
  const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer:coarse)").matches?1.35:1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.domElement.tabIndex=-1;el("village-scene").append(renderer.domElement);

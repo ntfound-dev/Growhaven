@@ -206,6 +206,13 @@ try{
    await bounds(page,"#station-panel");
    await page.locator("#directory [data-station=market]").click();
    assert.equal(await page.locator("#station-title").textContent(),"Market");
+   assert.equal(await page.locator("#directory").isVisible(),false);
+   await page.locator('[data-station-view="actions"]').click();
+   await page.locator("#village-connect").waitFor({state:"visible"});
+   await page.locator('[data-station-view="browse"]').click();
+   assert.equal(await page.locator("#village-connect").isVisible(),false);
+   await page.locator("#directory-back").click();
+   assert.equal(await page.locator("#directory").isVisible(),true);
    await page.locator("#station-close").click();
    assert.equal(await page.locator("#station-panel").isVisible(),false);
    await page.screenshot({path:out+"/"+c.name+"-village.png"});

@@ -103,6 +103,10 @@ func LocalCISeedTrades(cur realm,raw string){
 func LocalCITradeStock(cur realm){
  f:=requireFarm(caller(cur));if f.corn!=0||!canStore(f,1){panic("fixture stock unavailable")};f.corn=1
 }
+// Disposable setup only: two units for the independent settlement counterparty.
+func LocalCISettlementStock(cur realm){
+ f:=requireFarm(caller(cur));if f.wheat!=0||!canStore(f,2){panic("fixture settlement stock unavailable")};f.wheat=2
+}
 EOF
 fi
 mkdir -p "$home"
@@ -258,6 +262,34 @@ print("MEASURE_SCALE "+json.dumps({"phase":os.getenv("SCALE_PHASE","farm"),"synt
  query "$realm.Balance(\"$a\")" | grep -F '"19,5,0"'
  query "$realm.CoinSupply()" | grep -F 'v1|20060|0|20060'
  echo "PASS: 1000 synthetic open orders/barters; signed create/cancel, escrow refund and Coin conservation."
+ # Complete new trades between independent signers on the same populated state.
+ # Keep the real 30M per-call cap; no direct mutations except fixture stock.
+ call b "$realm" LocalCISettlementStock
+ export SCALE_PHASE=settlement
+ measure_scale 1000 a CreateOrder -args wheat -args 1 -args 1 -args 604800
+ measure_scale 1000 b AcceptOrder -args 1005
+ measure_scale 1000 b DeliverOrder -args 1005
+ query "$realm.Order(1005)" | grep -F 'v1|1005|COMPLETED|'
+ query "$realm.Balance(\"$a\")" | grep -F '"18,5,1"'
+ query "$realm.Balance(\"$b\")" | grep -F '"20,5,1"'
+ measure_scale 1000 a CreateBarter -args corn -args wheat -args 1 -args 1 -args 604800
+ measure_scale 1000 b AcceptBarter -args 1002
+ query "$realm.Barter(1002)" | grep -F 'v1|1002|COMPLETED|'
+ expect_scale_rejection(){
+  local reason="$1" output; shift
+  if output="$(call "$@" 2>&1)"; then echo "Unexpected settlement replay success" >&2; exit 1; fi
+  if ! grep -Fq "$reason" <<<"$output"; then printf '%s\n' "$output" >&2; exit 1; fi
+ }
+ expect_scale_rejection 'delivery unavailable' b "$realm" DeliverOrder -args 1005
+ expect_scale_rejection 'barter unavailable' b "$realm" AcceptBarter -args 1002
+ query "$realm.Balance(\"$a\")" | grep -F '"18,5,2"'
+ query "$realm.Balance(\"$b\")" | grep -F '"20,5,0"'
+ query "$realm.ItemStock(\"$a\",\"corn\")" | grep -F 'v1|0|0|0'
+ query "$realm.ItemStock(\"$b\",\"corn\")" | grep -F 'v1|1|0|0'
+ query "$realm.OrderCapacity(\"$a\")" | grep -F 'v1|1|1|0'
+ query "$realm.OrderCapacity(\"$b\")" | grep -F 'v1|1|1|0'
+ query "$realm.CoinSupply()" | grep -F 'v1|20060|0|20060'
+ echo "PASS: populated market signed two-wallet order/barter settlement, exact balances, replay denial and conservation."
  exit 0
 fi
 if [[ "$mode" == nft-lifecycle ]]; then

@@ -61,3 +61,6 @@
 .station-panel .community-tools summary{min-height:44px;display:flex;align-items:center;font-weight:650;font-size:12px;cursor:pointer}
 .station-panel.station-recovery .community-tools,.station-panel.station-recovery .village-support{display:none}
 .station-panel [hidden]{display:none!important}
+
+/* Map destination marker shows direct direction, not a computed walkable route. */
+.destination-hint{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:34px}.village-dock #guide-cancel{background:transparent;color:#f5e9d2;border:0;box-shadow:none;min-width:38px;min-height:40px;font-size:19px;padding:0}.station-panel #guide-start{align-self:stretch;background:#e5e7ce;color:#365c40;font-weight:650;border-color:#b8c49e}.village-dock #guide-cancel[hidden]{display:none!important}

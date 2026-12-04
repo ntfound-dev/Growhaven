@@ -83,6 +83,12 @@ async function worldScenarios(browser,c){
   await page.locator("#world-close-panel").click();
   await page.locator("#chain-summary").click();
   await shot("claimed");
+  await page.locator("#village-travel").click();
+  await page.waitForURL("**/village.html");
+  await page.locator("#village-scene canvas").waitFor({state:"visible"});
+  await page.locator("#return-farm").click();
+  await page.waitForURL("**/play.html?mode=world");
+  await page.waitForFunction(()=>document.getElementById("coins").textContent==="20");
   // Invoke the real pending journal through its existing module, only in this ephemeral test context.
   await page.evaluate(async ({account,hash})=>{
    const {pendingJournal}=await import("./chain/pending-journal.mjs");
@@ -95,6 +101,7 @@ async function worldScenarios(browser,c){
   await page.locator("#chain-check").waitFor({state:"visible"});
   assert.equal(await page.locator("#chain-claim").isVisible(),false);
   assert.equal(await page.locator("#coins").textContent(),"—");
+  assert.equal(await page.locator("#village-travel").isDisabled(),true);
   await shot("pending-hash");
   await page.locator("#chain-check").click();
   await page.waitForFunction(()=>document.getElementById("coins").textContent==="20");
@@ -148,6 +155,7 @@ try{
    await page.waitForFunction(()=>!document.body.classList.contains("entry-loading")&&!!document.querySelector("#world canvas"),{},{timeout:90000});
    await page.waitForFunction(()=>document.getElementById("coins").textContent!=="—");
    assert.equal(await page.locator("#chain-world-panel").isVisible(),false,"local chain controls must remain hidden");
+   assert.equal(await page.locator("#village-travel").isVisible(),false);
    const canvas=await bounds(page,"#world canvas");
    assert.ok(canvas.width>=c.width-1&&canvas.height>=c.height-1);
    const quest=await bounds(page,".quest"),mode=await bounds(page,".mode");
@@ -211,7 +219,13 @@ try{
    await page.locator("#village-connect").waitFor({state:"visible"});
    await page.locator('[data-station-view="browse"]').click();
    assert.equal(await page.locator("#village-connect").isVisible(),false);
-   await page.locator("#directory-back").click();
+   await page.locator("#guide-start").click();
+   assert.equal(await page.locator("#station-panel").isVisible(),false);
+   assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"true");
+   await page.locator("#guide-cancel").click();
+   assert.equal(await page.locator("#guide-cancel").isVisible(),false);
+   await page.locator("#map-toggle").click();
+   await page.locator("#station-toggle").click();
    assert.equal(await page.locator("#directory").isVisible(),true);
    await page.locator("#station-close").click();
    assert.equal(await page.locator("#station-panel").isVisible(),false);

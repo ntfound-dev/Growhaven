@@ -5,7 +5,7 @@ import {createWorldReader} from "./chain/world-reader.mjs";
 import {STATIONS,nearestStation,villageDestination} from "./village-layout.mjs";
 import {rect,blocked} from "./rooms.mjs";
 const el=id=>document.getElementById(id),reader=createWorldReader();
-let selected=null,data=null,busy=false,readError="",near=null,stationView="browse";
+let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
 const WORLD_SCALE=2.4, EDGE=11*WORLD_SCALE;
 // Preserve the existing presence wire-coordinate range and logical station layout.
 const worldPos=n=>n*WORLD_SCALE, wirePos=n=>Math.max(-11,Math.min(11,n/WORLD_SCALE));
@@ -25,6 +25,7 @@ function renderViews(){
  const actions=!!pending||actionable&&stationView==="actions";
  el("directory").hidden=!!selected||!!pending;
  el("directory-back").hidden=!selected||!!pending;
+ el("guide-start").hidden=!selected||!!pending;
  el("station-views").hidden=!actionable||!!pending||selected?.id==="well";
  el("station-data").hidden=actions;
  // The signed controller owns the hidden state of its root. Only change its presentation via an ancestor class.
@@ -39,16 +40,25 @@ for(const b of el("station-views").querySelectorAll("button"))b.onclick=()=>{sta
 function card(title,detail){const a=document.createElement("article"),h=document.createElement("strong"),p=document.createElement("p");h.textContent=title;p.textContent=detail;a.append(h,p);el("station-data").append(a);}
 function updateDock(){
  const pending=trading.state().pending;
- el("near-station").textContent=pending?"Transaction pending":selected?.name??"Town square";
+ el("near-station").textContent=pending?"Transaction pending":guide?guideLabel||"Follow map · "+guide.name:selected?.name??"Town square";
+ el("guide-cancel").hidden=!guide||!!pending;
  el("station-toggle").textContent=pending?"Check request":selected?"Open station":"Directory";
 }
+const mapX=x=>50+x/11*43;
+function clearGuide(){guide=null;guideLabel="";el("map-guide").style.display="none";updateDock();}
+function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
+el("guide-start").onclick=()=>{if(!selected||trading.state().pending)return;guide=selected;guideLabel="Follow map · "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line");dest.setAttribute("cx",mapX(guide.x));dest.setAttribute("cy",mapX(guide.z));line.setAttribute("x2",mapX(guide.x));line.setAttribute("y2",mapX(guide.z));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
+el("guide-cancel").onclick=clearGuide;
+function allowTravel(e){const s=trading.state();if(s.busy||s.pending){e.preventDefault();stationView="actions";renderViews();setPanel(true);updateDock();}}
+el("return-farm").addEventListener("click",allowTravel);
+el("station-action").addEventListener("click",allowTravel);
 function setPanel(open){
  el("station-panel").hidden=!open;el("station-toggle").setAttribute("aria-expanded",String(open));
- if(open)el("station-close").focus();else el("village-scene").querySelector("canvas")?.focus();
+ if(open)el("station-close").focus();else {if(!trading.state().pending)choose(STATIONS.find(s=>s.id===near)??null);el("village-scene").querySelector("canvas")?.focus();}
 }
 el("station-toggle").onclick=()=>setPanel(el("station-panel").hidden);
 el("station-close").onclick=()=>setPanel(false);
-el("map-toggle").onclick=()=>{const open=el("map-toggle").getAttribute("aria-expanded")!=="true";el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);};
+el("map-toggle").onclick=()=>showMap(el("map-toggle").getAttribute("aria-expanded")!=="true");
 el("phone-shortcut").onclick=()=>el("open-feed").click();
 addEventListener("keydown",e=>{
  if(e.key==="Escape"&&!el("town-feed").open&&!el("station-panel").hidden){e.preventDefault();setPanel(false);}
@@ -244,7 +254,8 @@ async function startScene(){
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;choose(next);}
   for(const {sprite,x,z} of signs)sprite.visible=Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;
   if(!reduced)for(const fn of animate)fn(now/1000);
-  const marker=el("village-position");marker.setAttribute("cx",String(50+avatar.position.x/EDGE*43));marker.setAttribute("cy",String(50+avatar.position.z/EDGE*43));
+  const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));marker.setAttribute("cx",String(mx));marker.setAttribute("cy",String(my));
+  if(guide){if(next?.id===guide.id){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const distance=Math.ceil(Math.hypot(worldPos(guide.x)-avatar.position.x,worldPos(guide.z)-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
   const portrait=camera.aspect<.8,targetCamera=new T.Vector3(avatar.position.x,portrait?12.5:15,avatar.position.z+(portrait?12:15)),targetLook=new T.Vector3(avatar.position.x,0,avatar.position.z-2.4);
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);renderer.render(scene,camera);

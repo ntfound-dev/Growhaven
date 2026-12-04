@@ -1,3 +1,4 @@
+import {renderProductiveAsset} from "./asset-catalog.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {orderAction} from "./chain/economy-contract.mjs";
 const api=createWorldWallet(),el=id=>document.getElementById(id),set=(id,v)=>{el(id).textContent=String(v);};
@@ -86,7 +87,7 @@ function renderWorld(inv,locked,now){
   for(const [i,row] of board.rows.entries()){const p=document.createElement("p");p.textContent="#"+(i+1)+" · "+row.points+" points · "+row.owner;ranks.append(p);}
  }
  const assets=el("world-assets");assets.replaceChildren();
- for(const a of data.assets){const p=document.createElement("p");p.textContent="Hen #"+a.id+" · "+a.owner+(a.owner===scope.account?" (yours)":"")+" · "+(a.ready?new Date(a.ready*1000).toLocaleString():"Idle");assets.append(p);}
+ for(const a of data.assets)renderProductiveAsset(assets,a,{account:scope.account});
  el("older-assets").disabled=locked||!data.nextAsset;
  el("buy-hen").disabled=locked||!inv.claimed||inv.coins<12;
  const selected=data.assets.find(a=>a.id===Number(el("asset-id").value)&&a.owner===scope.account);

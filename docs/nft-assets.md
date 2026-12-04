@@ -1,0 +1,17 @@
+# Growhaven NFT artwork and class catalog
+
+GDD v2.2 §07 distinguishes unique ownership from fungible inventory and Coin. Canonical `contracts/world/productive-nft.gno` implements candidate GRC721 hen/cow ownership. The existing public World still uses its legacy hen schema. Land/facility, tools/vehicles and cosmetics are conditional or optional classes, not deployed NFT collections.
+
+| Class | Artwork | Status |
+|---|---|---|
+| Hen | [SVG](../gno3d/assets/nft/hen.svg) | grc721-candidate |
+| Cow | [SVG](../gno3d/assets/nft/cow.svg) | grc721-candidate |
+| Farmland | [SVG](../gno3d/assets/nft/land.svg) | conditional |
+| Production facility | [SVG](../gno3d/assets/nft/facility.svg) | conditional |
+| Farm tools | [SVG](../gno3d/assets/nft/tool.svg) | conditional |
+| Farm vehicle | [SVG](../gno3d/assets/nft/vehicle.svg) | conditional |
+| Unique cosmetics | [SVG](../gno3d/assets/nft/cosmetic.svg) | optional |
+
+The original vector class illustrations and `catalog.json` are static presentation assets. They do not provide a tokenURI, an IPFS CID, per-token uniqueness, owner, rarity or balance. The asset guide at `/gno3d/asset-catalog.html` separates the two candidate NFT types from the five conditional/optional concepts. Existing World asset rows show thumbnails keyed by validated chain kind.
+
+Release gates: establish exact canonical public deployment and wallet compatibility; decide transfer identity, levels and locks for any additional classes; publish versioned per-token metadata with content-addressed artwork and an appropriate verified URI interface; connect canonical portfolio and marketplace reads; test mobile/desktop and actual wallet/indexer recognition. No new mint, smart contract, tokenomics, mainnet or README change. New CI pending; no live browser test yet.

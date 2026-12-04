@@ -1,3 +1,4 @@
+import {renderProductiveAsset} from "./asset-catalog.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
 import {categories} from "./chain/world-contract.mjs";
 const api=createWorldReader(),el=id=>document.getElementById(id),set=(id,value)=>{el(id).textContent=String(value);};
@@ -39,7 +40,7 @@ function renderVillage(){
  if(!v.orders.length)entry(orders,"No orders on this page","");
  v.orders.forEach(o=>entry(orders,"#"+o.id+" · "+o.quantity+" "+o.item+" · "+o.reward+" Coin",o.status+" · Buyer "+o.buyer+(o.seller?" · Seller "+o.seller:"")+" · Deadline "+time(o.deadline)));
  if(!v.assets.length)entry(assets,"No assets on this page","");
- v.assets.forEach(a=>entry(assets,"Hen #"+a.id,"Owner "+a.owner+" · "+time(a.ready)));
+ v.assets.forEach(a=>renderProductiveAsset(assets,a));
  el("village").hidden=false;
 }
 async function loadVillage(mode){

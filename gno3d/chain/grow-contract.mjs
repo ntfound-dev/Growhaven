@@ -1,5 +1,5 @@
-import {validAddress} from "./gno-rpc.mjs";
-export const GROW_REALM="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow";
+import {validAddress,GROW_REALM} from "./gno-rpc.mjs";
+export {GROW_REALM};
 export const GROW_UNIT=1000000n;
 export const GROW_MAX=100000000n*GROW_UNIT;
 const I64=9223372036854775807n;

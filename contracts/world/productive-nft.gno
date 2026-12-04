@@ -227,3 +227,69 @@ func assetMarketPage(start,limit int,now int64)string{
  return out
 }
 func AssetMarketPage(start,limit int)string{return assetMarketPage(start,limit,time.Now().Unix())}
+
+// Separate collection: animal IDs and their existing ABI/portfolio stay intact.
+// The private GRC721 ledger is the only owner authority for an activated tool.
+var toolToken *grc721.Token
+var toolLedger *grc721.PrivateLedger
+var toolSequence int
+const toolImageBase64="PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMzIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkZhcm0gdG9vbHMiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgyPSIwIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2VkZjBkYiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2I4Y2M5ZiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMzIwIiByeD0iMjQiIGZpbGw9InVybCgjYmcpIi8+PGNpcmNsZSBjeD0iMTYwIiBjeT0iMTMzIiByPSIxMDciIGZpbGw9IiNmZmYyZDAiIG9wYWNpdHk9Ii40Ii8+PHBhdGggZD0iTTAgMjIzcTc3LTIxIDE2MCAwdDE2MCAwdjk3SDBaIiBmaWxsPSIjYTZiYzg3IiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIxNiIgeT0iMTYiIHdpZHRoPSIyODgiIGhlaWdodD0iMjg4IiByeD0iMTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzZkOTA2NCIgc3Ryb2tlLW9wYWNpdHk9Ii40Ii8+PGVsbGlwc2UgY3g9IjE2MCIgY3k9IjIyNCIgcng9IjEwMCIgcnk9IjE4IiBmaWxsPSIjMjM0NTJjIiBvcGFjaXR5PSIuMiIvPjxnIHRyYW5zZm9ybT0icm90YXRlKDI5IDE2MCAxNTApIj48cmVjdCB4PSIxNTEiIHk9IjY0IiB3aWR0aD0iMTgiIGhlaWdodD0iMTQxIiByeD0iOSIgZmlsbD0iI2E2Nzk0YiIvPjxwYXRoIGQ9Ik0xMzAgNzBoNjB2MjRoLTYweiIgZmlsbD0iIzgxOTM5MSIgc3Ryb2tlPSIjNTY2OTY3IiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNMTQyIDIwNGgzNnYxNXEtMTggMjctMzYgMFoiIGZpbGw9IiNhYWI3YjAiIHN0cm9rZT0iIzUzNjk2MyIgc3Ryb2tlLXdpZHRoPSIzIi8+PC9nPjxnIHRyYW5zZm9ybT0icm90YXRlKC0zMyAxNjAgMTU1KSI+PHJlY3QgeD0iMTUyIiB5PSI4MCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjEyNiIgcng9IjgiIGZpbGw9IiNhNTc5NGQiLz48cGF0aCBkPSJNMTIxIDc5cTM0LTI1IDc1IDBsLTggMjBoLTU4WiIgZmlsbD0iIzkxYTM5YSIgc3Ryb2tlPSIjNTM2OTYzIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNMTMwIDk4djIwbTE2LTIwdjI0bTE2LTI0djI0bTE2LTI0djIwIiBzdHJva2U9IiM1MzY5NjMiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxwYXRoIGQ9Ik0zNCAyNzBoMjUyIiBzdHJva2U9IiM3MTkyNjQiIHN0cm9rZS1vcGFjaXR5PSIuNiIvPjx0ZXh0IHg9IjE2MCIgeT0iMjg5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIGxldHRlci1zcGFjaW5nPSIzIiBmaWxsPSIjMzg1YzQwIj5HUk9XSEFWRU48L3RleHQ+PC9zdmc+Cg=="
+func initTools(cur realm){
+ if toolToken!=nil{return}
+ toolToken,toolLedger=grc721.NewToken("Growhaven equipped tools","GH_TOOL",0,cur)
+}
+func toolOwner(id int)address{
+ if toolToken==nil||id<1{return address("")}
+ a,e:=toolToken.OwnerOf(assetID(id));if e!=nil{return address("")};return a
+}
+func equipUniqueTool(owner address)string{
+ f:=farms[owner]
+ if f==nil||f.tools<1||f.equippedToolID!=0||f.equippedToolUses!=0||toolSequence>=maxBalance||toolLedger==nil{return "tool unavailable"}
+ id:=toolSequence+1
+ if e:=toolLedger.Mint(owner,assetID(id));e!=nil{return e.Error()}
+ must(equipTool(f));toolSequence=id;f.equippedToolID=id
+ return ""
+}
+func consumeToolCharge(f *farm){
+ if f.equippedToolUses<1{panic("tool charge unavailable")}
+ // Unit-level stock fixtures may call equipTool directly. All public activation
+ // paths mint first. A live tool burns at zero, never reuses its ID.
+ if f.equippedToolUses==1&&f.equippedToolID!=0{
+  if toolLedger==nil||toolOwner(f.equippedToolID)==address(""){panic("tool ledger inconsistent")}
+  if e:=toolLedger.Burn(assetID(f.equippedToolID));e!=nil{panic(e.Error())}
+  f.equippedToolID=0
+ }
+ f.equippedToolUses--
+}
+func toolFarmIdle(f *farm)bool{
+ for i:=0;i<maxLand;i++{if f.plots[i].ready!=0{return false}}
+ return idleRole(f,"Farmer")&&idleRole(f,"Rancher")&&idleRole(f,"Chef")&&idleRole(f,"Craftsman")
+}
+func moveTool(owner,to address,id int)string{
+ a,b:=farms[owner],farms[to]
+ if toolLedger==nil||a==nil||b==nil||owner==to||toolOwner(id)!=owner||a.equippedToolID!=id||a.equippedToolUses<1||a.equippedToolUses>toolCharges||b.equippedToolID!=0||b.equippedToolUses!=0||!toolFarmIdle(a)||!toolFarmIdle(b){return "tool transfer unavailable"}
+ if e:=toolLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{return e.Error()}
+ b.equippedToolID=id;b.equippedToolUses=a.equippedToolUses;a.equippedToolID=0;a.equippedToolUses=0
+ return ""
+}
+func TransferTool(cur realm,to address,tid string){must(moveTool(caller(cur),to,parseTokenID(tid)))}
+func ToolCollectionID()string{if toolToken==nil{return ""};return toolToken.ID()}
+func ToolTotalSupply()int64{if toolToken==nil{return 0};return toolToken.TotalSupply()}
+func ToolOwnerOf(tid string)address{a:=toolOwner(parseTokenID(tid));if a==address(""){panic("tool missing")};return a}
+func ToolExists(tid string)bool{return toolOwner(parseTokenID(tid))!=address("")}
+func EquippedTool(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ if f.equippedToolID==0{return "none"}
+ if toolOwner(f.equippedToolID)!=owner{panic("tool ledger inconsistent")}
+ return "v1|"+strconv.Itoa(f.equippedToolID)+"|"+strconv.Itoa(f.equippedToolUses)+"|"+strconv.Itoa(toolCharges)
+}
+func ToolDurability(tid string)int{
+ id:=parseTokenID(tid);owner:=toolOwner(id);f:=farms[owner]
+ if f==nil||f.equippedToolID!=id{panic("tool missing")}
+ return f.equippedToolUses
+}
+func ToolMetadataJSON(tid string)string{
+ if !ToolExists(tid){panic("tool missing")}
+ return `{"name":"Growhaven Tool #`+tid+`","description":"Equipped farm tool with consumable durability. Live charges are read from ToolDurability.","image":"data:image/svg+xml;base64,`+toolImageBase64+`","properties":{"schema":"growhaven.tool.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","collection":"GH_TOOL","token_id":"`+tid+`"},"attributes":[{"trait_type":"Maximum charges","value":10},{"trait_type":"Work reduction seconds","value":10}]}`
+}
+func ToolTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(ToolMetadataJSON(tid)))}

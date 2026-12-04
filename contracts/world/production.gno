@@ -5,8 +5,8 @@ import (
  "time"
 )
 
-// Equipment is fungible until equipped. Equipped charges are personal and
-// cannot be sold or duplicated; each successful batch consumes one charge.
+// Stock equipment is fungible until activated. Public activation mints a
+// unique tool; each successful batch consumes one charge.
 const toolCharges = 10
 func equipTool(f *farm) string {
  if f.tools<1||f.equippedToolUses!=0{return "tool unavailable"}
@@ -16,10 +16,10 @@ func equipTool(f *farm) string {
 func workDuration(f *farm,base int64) int64 {
  duration:=base
  if f.energy<20||f.satiety<20||f.hydration<20{duration+=10}
- if f.equippedToolUses>0{f.equippedToolUses--;duration-=10}
+ if f.equippedToolUses>0{consumeToolCharge(f);duration-=10}
  return duration
 }
-func EquipTool(cur realm){must(equipTool(requireFarm(caller(cur))))}
+func EquipTool(cur realm){owner:=caller(cur);f:=requireFarm(owner);if f.tools<1||f.equippedToolUses!=0||f.equippedToolID!=0||toolSequence>=maxBalance{panic("tool unavailable")};initTools(cur);must(equipUniqueTool(owner))}
 
 // Vegetables share Farmer production capacity with corn.
 func plantVegetables(f *farm,slot int,now int64) string {

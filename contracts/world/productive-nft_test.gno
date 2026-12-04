@@ -109,3 +109,27 @@ func TestProductiveAssetBatches(cur realm,t *testing.T){
  if applyProductiveBatch(a,[3]int{h,c,0},false,240)!=""||f.eggs!=2||f.milk!=2||f.fertilizer!=1||ranchActive(f)!=0{t.Fatal("mixed collection")}
  if applyProductiveBatch(a,[3]int{h,c,0},false,241)==""||OwnerOf("1")!=a||TotalSupply()!=3{t.Fatal("replay or ownership")}
 }
+
+func TestUniqueEquippedTools(cur realm,t *testing.T){
+ oldToken,oldLedger,oldSequence:=toolToken,toolLedger,toolSequence
+ oldFarms,oldTotal,oldIssued,oldSpent,oldIndex:=farms,total,issuedCoin,spentCoin,farmIndex
+ defer func(){toolToken=oldToken;toolLedger=oldLedger;toolSequence=oldSequence;farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;farmIndex=oldIndex}()
+ toolToken=nil;toolLedger=nil;toolSequence=0;farms=make(map[address]*farm);farmIndex=make(map[int]address);total=0;issuedCoin=0;spentCoin=0
+ func(cur realm){initTools(cur)}(cross(cur))
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec");c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+ claimFarm(a);claimFarm(b);claimFarm(c);fa,fb:=farms[a],farms[b];fa.tools=2;fa.parts=1
+ if equipUniqueTool(a)!=""||fa.tools!=1||ToolTotalSupply()!=1||ToolOwnerOf("1")!=a||ToolDurability("1")!=10||EquippedTool(a)!="v1|1|10|10"{t.Fatal("unique activation")}
+ uri:=ToolTokenURI("1")
+ if equipUniqueTool(a)==""||equipUniqueTool(b)==""||moveTool(c,b,1)==""||moveTool(a,a,1)==""{t.Fatal("mint or transfer authorization")}
+ fa.plots[0].ready=100
+ if moveTool(a,b,1)==""{t.Fatal("busy transfer")}
+ fa.plots[0].ready=0
+ for i:=0;i<5;i++{if workDuration(fa,45)!=35{t.Fatal("efficiency")}}
+ if ToolDurability("1")!=5||repairTool(fa)!=""||fa.parts!=0||ToolDurability("1")!=10{t.Fatal("repair preserves identity")}
+ if moveTool(a,b,1)!=""||EquippedTool(a)!="none"||EquippedTool(b)!="v1|1|10|10"||ToolOwnerOf("1")!=b||ToolTokenURI("1")!=uri||ToolTotalSupply()!=1{t.Fatal("transfer preserves charges and metadata")}
+ if equipUniqueTool(a)!=""||ToolOwnerOf("2")!=a||moveTool(b,a,1)==""{t.Fatal("recipient capacity")}
+ for i:=0;i<10;i++{workDuration(fb,45)}
+ if ToolExists("1")||ToolTotalSupply()!=1||EquippedTool(b)!="none"||ToolExists("3"){t.Fatal("zero durability burn")}
+ fb.tools=1
+ if equipUniqueTool(b)!=""||!ToolExists("3")||ToolExists("1")||ToolTotalSupply()!=2{t.Fatal("monotonic tool identity")}
+}

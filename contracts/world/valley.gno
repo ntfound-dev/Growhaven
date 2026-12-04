@@ -54,6 +54,7 @@ type farm struct {
     parts int
     furniture int
     equippedToolUses int
+    equippedToolID int
     placedFences int
     placedFurniture int
     fenceSlots [12]bool

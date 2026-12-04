@@ -172,6 +172,11 @@ if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
   exit 0
  fi
  call b "$grow" LocalCIClosePresale
+ # The disposable fixture intentionally changes the close timestamp.
+ # Read the new exact state and assert that the close actually moved earlier.
+ closed_state="$(query "$grow.PresaleState()")"
+ closed_at="$(printf '%s\n' "$closed_state" | sed -nE 's/.*"v1\|100\|100\|([0-9]+)\|1000".*/\1/p')"
+ [[ "$closed_at" =~ ^[0-9]+$ && "$closed_at" -lt "$closes" ]]
  call a "$grow" VotePresale -args true
  query "$grow.PresaleDecision()" | grep -F '(0 int)'
  expect_presale_failure 'presale vote denied' a "$grow" VotePresale -args true
@@ -182,7 +187,10 @@ if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
  expect_presale_failure 'invalid presale quote' b "$grow" BuyPresale -args 10 -args 1000 -send 1000ugnot
  call a "$grow" ClaimSale -args public_presale
  query "$grow.BalanceOf(\"$a\")" | grep -F '(1000000 int64)'
- query "$grow.PresaleState()" | grep -F "v1|100|100|$closes|1000"
+ query "$grow.PresaleState()" | grep -F "v1|100|100|$closed_at|1000"
+ query "$grow.PresaleNativeBalance()" | grep -F '(1000 int64)'
+ query "$grow.PresaleRefunded()" | grep -F '(0 int64)'
+ query "$grow.PresaleDecision()" | grep -F '(1 int)'
  query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
  echo "PASS: signed paid presale, exact payment, duplicate rollback and TGE vesting (local funds only)"
  exit 0

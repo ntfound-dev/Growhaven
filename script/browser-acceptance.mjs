@@ -196,6 +196,10 @@ try{
    }
    await page.goto(base+"/gno3d/village.html",{waitUntil:"domcontentloaded"});
    await page.locator("#village-scene canvas").waitFor({state:"visible",timeout:90000});
+   await page.waitForFunction(()=>Number(document.getElementById("village-position").getAttribute("cy"))>59);
+   await bounds(page,"#map-toggle");
+   await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"true");await bounds(page,"#map-toggle");
+   await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"false");
    assert.equal(await page.locator("#station-panel").isVisible(),false);
    assert.ok(!intersects(await bounds(page,".village-dock"),await bounds(page,".movement")),"village controls overlap");
    await page.locator("#station-toggle").click();
@@ -205,6 +209,10 @@ try{
    await page.locator("#station-close").click();
    assert.equal(await page.locator("#station-panel").isVisible(),false);
    await page.screenshot({path:out+"/"+c.name+"-village.png"});
+   const marker=await page.locator("#village-position").getAttribute("cx");
+   const move=await bounds(page,'[data-move="right"]');await page.mouse.move(move.x+move.width/2,move.y+move.height/2);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();
+   await page.waitForFunction(initial=>Number(document.getElementById("village-position").getAttribute("cx"))>Number(initial)+.1,marker);
+   await page.screenshot({path:out+"/"+c.name+"-village-walking.png"});
    await page.goto(base+"/gno3d/world-play.html",{waitUntil:"domcontentloaded"});
    await page.locator(".play-world-link").waitFor({state:"visible"});
    assert.equal(await page.locator("#features").isVisible(),false,"no unsigned World controls");

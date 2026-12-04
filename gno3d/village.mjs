@@ -3,12 +3,18 @@ import {mountVillageTrade} from "./village-trade.mjs";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
 import {STATIONS,nearestStation,villageDestination} from "./village-layout.mjs";
-import {rect,moveWithCollision} from "./rooms.mjs";
+import {rect,blocked} from "./rooms.mjs";
 const el=id=>document.getElementById(id),reader=createWorldReader();
 let selected=null,data=null,busy=false,readError="",near=null;
 const WORLD_SCALE=2.4, EDGE=11*WORLD_SCALE;
 // Preserve the existing presence wire-coordinate range and logical station layout.
 const worldPos=n=>n*WORLD_SCALE, wirePos=n=>Math.max(-11,Math.min(11,n/WORLD_SCALE));
+// Separate village bounds from the smaller farm movement limit.
+function moveVillage(x,z,dx,dz,obstacles){
+ const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.12));
+ for(let i=0;i<steps;i++){const xx=Math.max(-EDGE,Math.min(EDGE,x+dx/steps)),zz=Math.max(-EDGE,Math.min(EDGE,z+dz/steps));if(!blocked(xx,z,obstacles,.38))x=xx;if(!blocked(x,zz,obstacles,.38))z=zz;}
+ return {x,z};
+}
 const trading=mountVillageTrade({onSettled:()=>void refresh(),onChange:()=>{if(trading.state().pending)setPanel(true);updateDock();}});
 const descriptions={market:"Shared market orders and NPC supplies.",quests:"Player-created supply requests with Coin escrow.",ranks:"Weekly on-chain scores by profession.",well:"Recover energy, satiety and hydration here.",assets:"Unique productive hens and their recorded owners.",farm:"Return to your wallet-bound World farm."};
 for(const s of STATIONS){const b=document.createElement("button");b.textContent=s.name;b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
@@ -24,6 +30,7 @@ function setPanel(open){
 }
 el("station-toggle").onclick=()=>setPanel(el("station-panel").hidden);
 el("station-close").onclick=()=>setPanel(false);
+el("map-toggle").onclick=()=>{const open=el("map-toggle").getAttribute("aria-expanded")!=="true";el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);};
 el("phone-shortcut").onclick=()=>el("open-feed").click();
 addEventListener("keydown",e=>{
  if(e.key==="Escape"&&!el("town-feed").open&&!el("station-panel").hidden){e.preventDefault();setPanel(false);}
@@ -68,20 +75,24 @@ async function startScene(){
  const obstacles=[],animate=[];
  const wood=0x79563b,cream=0xe4d0a7,trim=0xc4a06b;
  function tex(kind,repeats){
-  const c=document.createElement("canvas");c.width=c.height=512;const a=c.getContext("2d");
-  a.fillStyle=kind==="grass"?"#91ae65":kind==="stone"?"#ac9473":"#c5a878";a.fillRect(0,0,512,512);
-  if(kind==="stone")for(let row=0;row<8;row++)for(let col=-1;col<8;col++){const x=col*64+(row%2)*32,y=row*64;a.fillStyle=["#d0b992","#c0aa85","#d7c3a2","#c9b290"][Math.floor(rand()*4)];a.fillRect(x+2,y+2,60,60);a.strokeStyle="#f2ddae80";a.strokeRect(x+3,y+3,58,58);}
-  for(let i=0;i<12000;i++){const x=rand()*512,y=rand()*512,r=.5+rand()*3;a.fillStyle=kind==="grass"?(i%2?"#4d78343a":"#d4d48c55"):(i%2?"#8c6b4530":"#f4dfb24a");a.fillRect(x,y,r,r*.7);}
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeats,repeats);t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;
+  const size=256,bytes=new Uint8Array(size*size*4);
+  const base=kind==="grass"?[119,158,88]:kind==="stone"?[196,179,147]:[190,159,111];
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=(y*size+x)*4,cellX=(x+((y>>5)%2)*16)%32,cellY=y%32;const edge=kind==="stone"&&(cellX<2||cellY<2);const variation=edge?-24:kind==="stone"?Math.sin((x>>5)*17+(y>>5)*41)*10+(rand()-.5)*9:Math.sin(x*.07)*Math.cos(y*.06)*7+(rand()-.5)*14;for(let k=0;k<3;k++)bytes[i+k]=Math.max(0,Math.min(255,base[k]+variation));bytes[i+3]=255;}
+  const t=new T.DataTexture(bytes,size,size,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeats,repeats);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;
  }
  const grassMat=new T.MeshStandardMaterial({map:tex("grass",14),roughness:1});
  const stoneMat=new T.MeshStandardMaterial({map:tex("stone",4),roughness:1});
  const pathMat=new T.MeshStandardMaterial({map:tex("path",5),roughness:1});
  function plane(x,z,w,d,y,material){const m=new T.Mesh(new T.PlaneGeometry(w,d),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;}
  plane(0,0,100,100,-.06,grassMat);
- plane(0,0,15,15,.012,stoneMat);
- plane(0,-13,6,13,.014,pathMat);plane(0,15,6,16,.014,pathMat);plane(-14,0,14,5,.014,pathMat);plane(14,0,14,5,.014,pathMat);
- for(const [x,z,w,d] of [[-14,-9,12,9],[14,-9,12,9],[-14,12,10,9],[14,12,11,9],[0,-17,10,6]])plane(x,z,w,d,.016,stoneMat);
+ // Continuous radial streets with broad meeting space, not isolated rectangular patches.
+ function disc(x,z,r,y,material){const m=new T.Mesh(new T.CircleGeometry(r,64),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;}
+ function street(ax,az,bx,bz,width){const dx=bx-ax,dz=bz-az,m=plane((ax+bx)/2,(az+bz)/2,width,Math.hypot(dx,dz)+1.6,.006,pathMat);m.rotation.z=-Math.atan2(dx,dz);}
+ for(const s of STATIONS){const x=worldPos(s.x),z=worldPos(s.z);street(0,0,x,z,s.id==="farm"?6:4.5);if(s.id!=="farm")disc(x,z,5.9,.012,stoneMat);}
+ disc(0,0,9.3,.018,stoneMat);
+ const plazaRim=new T.Mesh(new T.RingGeometry(8.65,9.05,64),mat(0xa58a5d));plazaRim.rotation.x=-Math.PI/2;plazaRim.position.y=.024;plazaRim.material=mat(0xa58a5d).clone();plazaRim.material.side=T.DoubleSide;scene.add(plazaRim);
+ // Link adjacent districts so walking around the hub is just as useful as crossing it.
+ for(const [a,b] of [["market","quests"],["quests","ranks"],["ranks","assets"],["assets","farm"],["farm","well"],["well","market"]]){const A=STATIONS.find(s=>s.id===a),B=STATIONS.find(s=>s.id===b);street(worldPos(A.x),worldPos(A.z),worldPos(B.x),worldPos(B.z),3.2);}
  function group(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;}
  function cyl(p,x,y,z,rt,rb,height,c,n=10){return mesh(p,new T.CylinderGeometry(rt,rb,height,n),c,x,y,z);}
  function roof(p,w,d,y,color){const geo=new T.BufferGeometry();const a=w/2,b=d/2,H=1.2;geo.setAttribute("position",new T.Float32BufferAttribute([-a,0,-b,a,0,-b,0,H,-b,-a,0,b,0,H,b,a,0,b,-a,0,-b,0,H,-b,0,H,b,-a,0,-b,0,H,b,-a,0,b,0,H,-b,a,0,-b,a,0,b,0,H,-b,a,0,b,0,H,b],3));geo.computeVertexNormals();const m=mesh(p,geo,color,0,y,0);m.material=mat(color).clone();m.material.side=T.DoubleSide;return m;}
@@ -94,10 +105,29 @@ async function startScene(){
   const c=document.createElement("canvas");c.width=512;c.height=112;const a=c.getContext("2d");a.fillStyle="#314936";a.fillRect(0,0,512,112);a.strokeStyle="#d7b77a";a.lineWidth=5;a.strokeRect(5,5,502,102);a.fillStyle="#f5e9d2";a.font="bold 37px Georgia";a.textAlign="center";a.fillText(name,256,71,468);
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,depthWrite:false}));sprite.position.set(x,y,z);sprite.scale.set(3.3,.72,1);scene.add(sprite);return sprite;
  }
- // The social plaza has a clear central meeting floor, peripheral seating and greenery.
- const compass=mesh(scene,new T.RingGeometry(2.2,2.28,48),0xb59a66,0,.025,0);compass.rotation.x=-Math.PI/2;compass.material=mat(0xb59a66).clone();compass.material.side=T.DoubleSide;
- for(const [x,z,r] of [[-6,-6,0],[6,-6,0],[-6,6,0],[6,6,0]]){bench(x,z,r);flowers(x,z+(z>0?1:-1));}
- for(const [x,z] of [[-4.7,-7.8],[4.7,-7.8],[-4.7,7.8],[4.7,7.8],[-9,-3],[9,3]])lamp(x,z);
+ // Landmark is north of the meeting floor, keeping the middle clear for visitors.
+ const fountain=group(0,-2.8);
+ cyl(fountain,0,.16,0,2.45,2.65,.32,0xa58c69,24);
+ cyl(fountain,0,.4,0,2.15,2.3,.48,0xb8a98d,24);
+ cyl(fountain,0,.65,0,1.92,1.92,.04,0x619b9f,32);
+ const basinRim=mesh(fountain,new T.TorusGeometry(2.11,.15,8,36),0xe1cda6,0,.66,0);basinRim.rotation.x=Math.PI/2;
+ cyl(fountain,0,.96,0,.26,.49,.8,0xe1cda6,16);
+ cyl(fountain,0,1.43,0,.7,.3,.22,0xc7b28c,20);
+ cyl(fountain,0,1.58,0,.5,.6,.08,0x75b7b1,20);
+ const sprout=group(0,-2.8);cyl(sprout,0,1.94,0,.055,.09,.65,0x718f4e,8);
+ for(const a of [-1,1]){const leaf=mesh(sprout,new T.SphereGeometry(.34,10,8),0x729950,a*.24,2.23,0);leaf.scale.set(1.15,.5,.38);leaf.rotation.z=a*.65;}
+ obstacles.push(rect(0,-2.8,4.5,4.5));
+ const ripples=[];for(let i=0;i<3;i++){const r=mesh(fountain,new T.RingGeometry(.88,.93,40),0xc0e0cc,0,.69+i*.003,0);r.rotation.x=-Math.PI/2;r.material=mat(0xc0e0cc).clone();r.material.side=T.DoubleSide;r.material.transparent=true;r.material.depthWrite=false;ripples.push(r);}
+ animate.push(t=>ripples.forEach((r,i)=>{const a=(t*.38+i/3)%1;r.scale.setScalar(.42+a*1.48);r.material.opacity=(1-a)*.65;}));
+ const meeting=mesh(scene,new T.RingGeometry(2.3,2.42,48),0xb59a66,0,.029,4.3);meeting.rotation.x=-Math.PI/2;meeting.material=mat(0xb59a66).clone();meeting.material.side=T.DoubleSide;
+ for(const [x,z,r] of [[-6,-4,Math.PI/2],[6,-4,Math.PI/2],[-6,4,Math.PI/2],[6,4,Math.PI/2],[-3,-7,0],[3,-7,0]]){bench(x,z,r);flowers(x+(x<0?-.9:.9),z+(z>0?1:-1));}
+ for(const [x,z] of [[-5,-8],[5,-8],[-5,8],[5,8],[-9,-3],[9,3]])lamp(x,z);
+ // Flower beds and low greenery at the street intersections preserve open routes.
+ for(const [x,z] of [[-8,8],[8,8],[-8,-8],[8,-8],[-11,2],[11,2],[-3,11],[3,11]]){flowers(x,z);bush(x+(x<0?-1.3:1.3),z,.8);}
+ function crate(x,z,k=1){const g=group(x,z);box(g,0,.32*k,0,.72*k,.64*k,.72*k,0x9a754c);for(const a of [-.24,.24])box(g,a*k,.32*k,.375*k,.1*k,.64*k,.05*k,trim);obstacles.push(rect(x,z,.76*k,.76*k));}
+ function barrel(x,z){const g=group(x,z);cyl(g,0,.44,0,.32,.34,.88,0x916745,10);for(const y of [.18,.7])cyl(g,0,y,0,.35,.35,.09,0x6b6e62,10);obstacles.push(rect(x,z,.7,.7));}
+ function canopy(x,z,color){const g=group(x,z);for(const a of [-1,1])for(const b of [-.8,.8])box(g,a,1.25,b,.12,2.5,.12,wood);box(g,0,.5,0,1.75,1,.75,0xae885b);for(let i=0;i<6;i++)box(g,-.95+i*.38,2.45,0,.37,.12,2.0,i%2?cream:color);obstacles.push(rect(x,z,2.2,1.9));}
+ function fenceLine(ax,az,bx,bz){const g=group(0,0),dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),n=Math.ceil(len/1.4);for(let i=0;i<=n;i++)box(g,ax+dx*i/n,.5,az+dz*i/n,.14,1,.14,wood);for(const y of [.32,.72]){const b=box(g,(ax+bx)/2,y,(az+bz)/2,len,.13,.12,trim);b.rotation.y=-Math.atan2(dz,dx);}obstacles.push(rect((ax+bx)/2,(az+bz)/2,Math.abs(dx)+.18,Math.abs(dz)+.18));}
  // Distinct districts: market hall, notice board, civic hall, rest garden, livestock exchange and farm arch.
  const signs=[];
  for(const s of STATIONS){
@@ -108,7 +138,11 @@ async function startScene(){
   }else if(s.id==="well"){
    cyl(g,0,.28,0,1.48,1.62,.55,0xa99b82,20);cyl(g,0,.56,0,1.22,1.22,.04,0x6ca5a1,24);cyl(g,0,.81,0,.22,.36,.48,0xb3a68c);
    const pool=mesh(g,new T.RingGeometry(.4,.45,32),0xc8e0c5,0,.6,0);pool.rotation.x=-Math.PI/2;pool.material=mat(0xc8e0c5).clone();pool.material.side=T.DoubleSide;animate.push(t=>{pool.scale.setScalar(1+.7*(.5+.5*Math.sin(t*1.5)));});
-   bench(x-2.8,z,Math.PI/2);bench(x+2.8,z,Math.PI/2);flowers(x,z-2.7);obstacles.push(rect(x,z,3.1,3.1));signs.push({sprite:sign("Rest garden",x,z,2.9),x,z});
+   bench(x-2.8,z,Math.PI/2);bench(x+2.8,z,Math.PI/2);flowers(x,z-2.7);obstacles.push(rect(x,z,3.1,3.1));
+   // Open-air inn terrace, with tables and seats, beside the refreshment station.
+   const inn=group(x,z-4.2);for(const a of [-2,2])for(const b of [-1.25,1.25])box(inn,a,1.4,b,.18,2.8,.18,wood);roof(inn,4.6,3.1,2.75,0x688ba2);
+   for(const a of [-1.1,1.1]){cyl(inn,a,.55,0,.12,.16,1.1,wood);cyl(inn,a,1.08,0,.53,.53,.12,trim);for(const b of [-.85,.85]){box(inn,a,.35,b,.42,.16,.42,trim);box(inn,a,.15,b,.17,.35,.17,wood);}}
+   obstacles.push(rect(x,z-4.2,4.2,2.8));signs.push({sprite:sign("Rest garden",x,z,2.9),x,z});
   }else if(s.id==="quests"){
    box(g,0,.23,0,4.1,.42,2,0xb39f82);for(const a of [-1.65,1.65])box(g,a,1.4,0,.24,2.6,.3,wood);box(g,0,1.5,0,3.05,1.72,.2,wood);box(g,0,1.5,.13,2.82,1.48,.07,0xa27b4d);
    for(let i=0;i<6;i++){const a=(i%3-1)*.82,b=1.13+Math.floor(i/3)*.72;box(g,a,b,.19,.66,.58,.025,0xf1dfb3);for(let j=0;j<3;j++)box(g,a,b+.1-j*.12,.208,.43,.018,.008,0x8d7657);}
@@ -124,12 +158,29 @@ async function startScene(){
    if(isMarket){for(let i=0;i<5;i++){const a=-1.8+i*.88;box(g,a,1.28,d/2-.28,.72,.19,.6,0x8c6642);for(let j=0;j<5;j++)mesh(g,new T.IcosahedronGeometry(.105,0),[0xe5ba69,0x87a153,0xbc7352][i%3],a+(j%3-1)*.16,1.44,d/2-.37+Math.floor(j/3)*.2);}}
    else if(isRank){for(let i=0;i<3;i++){const a=(i-1)*1.2,y=i===1?1.9:1.65;box(g,a,1.38,d/2-.25,.7,.3,.65,0x9b7a50);cyl(g,a,y,d/2-.25,.18,.1,.42,0xd8b56d,10);cyl(g,a,y-.28,d/2-.25,.07,.07,.18,0x866746,8);}}
    else{for(const a of [-1.4,0,1.4]){box(g,a,1.4,d/2-.28,.72,.36,.65,0x9b794f);for(const b of [-.25,.25])box(g,a+b,1.48,d/2-.6,.08,.48,.08,trim);}}
-   obstacles.push(rect(x,z,w+.4,d+.35));signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic hall":"Livestock exchange",x,z+d/2,4.5),x,z});
+   obstacles.push(rect(x,z,w+.4,d+.35));
+   if(isMarket){canopy(x-4,z+1.6,0xa76d46);canopy(x+4,z+1.6,0x758c54);crate(x-3.6,z-1.2);crate(x+3.6,z-1.2);barrel(x-3.5,z+3.1);flowers(x+3.8,z+3.5);}
+   else if(isRank){
+    // Civic clock tower gives the district a recognizable silhouette.
+    box(g,0,3.9,-.7,1.65,2.1,1.7,cream);roof(g,2.0,2.05,4.9,0x527e70);
+    const clock=cyl(g,0,4.05,.21,.49,.49,.08,0xf4e4bc,20);clock.rotation.x=Math.PI/2;
+    box(g,0,4.15,.27,.035,.24,.035,0x574d3e);box(g,.13,4.05,.27,.25,.035,.035,0x574d3e);
+    flowers(x-3.7,z+2.1);flowers(x+3.7,z+2.1);
+   }else{
+    // A real walkable livestock yard facade; decor does not represent owned assets.
+    const left=x-4.6,right=x+4.6,back=z-4.5,front=z+4.1;
+    fenceLine(left,back,left,front);fenceLine(right,back,right,front);fenceLine(left,back,right,back);fenceLine(left,front,x-1.6,front);fenceLine(x+1.6,front,right,front);
+    for(const a of [-3.5,3.5]){const hay=group(x+a,z-2.7);box(hay,0,.35,0,1,.7,.7,0xc9aa58);for(const b of [-.25,.25])box(hay,b,.36,0,.06,.72,.74,0x94784a);obstacles.push(rect(x+a,z-2.7,1,.7));}
+    crate(x-3.4,z+2.7);barrel(x+3.4,z+2.7);
+   }
+   signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
  }
  // Peripheral garden groves, fences and small town silhouettes. No fictitious NPCs.
  for(const [x,z] of [[-22,-20],[-18,-23],[-10,-22],[10,-22],[18,-23],[22,-20],[-23,-10],[23,-10],[-23,4],[23,4],[-22,19],[-18,23],[18,23],[22,19],[-8,20],[8,20]])tree(x,z,.9+rand()*.45);
- for(const [x,z] of [[-10,7],[10,7],[-18,3],[18,3],[-10,-13],[10,-13],[-4,20],[4,20]])bush(x,z,1.2);
+ for(const [x,z] of [[-10,7],[10,7],[-18,3],[18,3],[-10,-13],[10,-13],[-4,20],[4,20],[-21,7],[21,7],[-19,-15],[19,-15]])bush(x,z,1.2);
+ for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]]){tree(x,z,.9);flowers(x+1.5,z+.6);bench(x,z+1.8);}
+ for(const [x,z] of [[-11,-4],[11,-4],[-10,12],[10,12],[-5,-13],[5,-13],[-3,17],[3,17],[-21,0],[21,0]])lamp(x,z);
  for(const x of [-20,20])for(const z of [-17,17])flowers(x,z);
  for(const side of [-1,1])for(let i=0;i<7;i++){const x=side*25,z=-21+i*7;box(scene,x,.57,z,.18,1.15,.2,wood);if(i<6){box(scene,x,.42,z+3.5,.12,.13,7,trim);box(scene,x,.86,z+3.5,.12,.13,7,trim);}}
  // Background buildings sit beyond the walkable bounds; scenery, not inaccessible shops.
@@ -164,7 +215,7 @@ async function startScene(){
  resize();addEventListener("resize",resize);let last=performance.now(),stride=0;
  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
   const paused=el("town-feed").open||!el("station-panel").hidden;if(paused)pressed.clear();const dx=paused?0:Number(pressed.has("right"))-Number(pressed.has("left")),dz=paused?0:Number(pressed.has("down"))-Number(pressed.has("up")),len=Math.max(1,Math.hypot(dx,dz));
-  const n=moveWithCollision(avatar.position.x,avatar.position.z,dx/len*dt*5.5,dz/len*dt*5.5,obstacles,.38);
+  const n=moveVillage(avatar.position.x,avatar.position.z,dx/len*dt*5.5,dz/len*dt*5.5,obstacles);
   avatar.position.x=Math.max(-EDGE,Math.min(EDGE,n.x));avatar.position.z=Math.max(-EDGE,Math.min(EDGE,n.z));
   if(dx||dz){avatar.rotation.y=Math.atan2(dx,dz);stride+=dt*13;}
   legs.forEach((l,i)=>l.rotation.x=dx||dz?Math.sin(stride+i*Math.PI)*.45:0);
@@ -176,7 +227,9 @@ async function startScene(){
   for(const {sprite,x,z} of signs)sprite.visible=Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;
   if(!reduced)for(const fn of animate)fn(now/1000);
   const marker=el("village-position");marker.setAttribute("cx",String(50+avatar.position.x/EDGE*43));marker.setAttribute("cy",String(50+avatar.position.z/EDGE*43));
-  const portrait=camera.aspect<.8;camera.position.set(avatar.position.x,avatar.position.y+(portrait?16:19),avatar.position.z+(portrait?16:20));camera.lookAt(avatar.position.x,0,avatar.position.z-2.1);renderer.render(scene,camera);
+  const portrait=camera.aspect<.8,targetCamera=new T.Vector3(avatar.position.x,portrait?12.5:15,avatar.position.z+(portrait?12:15)),targetLook=new T.Vector3(avatar.position.x,0,avatar.position.z-2.4);
+  if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
+  camera.lookAt(camera.userData.look);renderer.render(scene,camera);
  }
  requestAnimationFrame(frame);
 }

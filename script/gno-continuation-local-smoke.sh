@@ -54,6 +54,51 @@ call() {
 query() {
   gnokey -home "$home" -remote "$rpc" query -data "$realm.$1" vm/qeval
 }
+# In full mode use real on-chain production deadlines and the committed
+# block clock, not a new fixed-duration sleep after unrelated transactions.
+# Missing/invalid state or stalled time fails closed. Legacy stays unchanged.
+ready_at() {
+  local expression="$1" field="$2" part="$3"
+  query "$expression" | python3 -c '
+import re, sys
+m = re.search(r"""["](v1[|][^"]*)["]""", sys.stdin.read())
+if not m:
+    raise SystemExit("missing v1 deadline record")
+try:
+    raw = m.group(1).split("|")[int(sys.argv[1])].split(",")[int(sys.argv[2])]
+    assert raw.isdigit() and int(raw) > 0
+except (IndexError, ValueError, AssertionError):
+    raise SystemExit("missing or invalid active deadline")
+print(raw)
+' "$field" "$part"
+}
+wait_ready() {
+  local maximum="$1" label="$2" target=0 deadline block started="$SECONDS"
+  shift 2
+  if [[ "$mode" != full ]]; then sleep "$maximum"; return; fi
+  while (( $# > 0 )); do
+    deadline="$(ready_at "$1" "$2" "$3")" || return 1
+    if (( deadline > target )); then target="$deadline"; fi
+    shift 3
+  done
+  (( target > 0 )) || return 1
+  while :; do
+    block="$(curl -fsS --max-time 5 "$rpc/status" | python3 -c '
+import datetime, json, sys
+v = json.load(sys.stdin)["result"]["sync_info"]["latest_block_time"]
+print(int(datetime.datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp()))
+')" || return 1
+    if (( block >= target )); then
+      printf 'MEASURE timer %s waited=%ss target=%s block=%s\n' "$label" "$((SECONDS-started))" "$target" "$block"
+      return 0
+    fi
+    if (( SECONDS-started > maximum+15 )); then
+      printf 'Timed out waiting for %s: deadline=%s block=%s\n' "$label" "$target" "$block" >&2
+      return 1
+    fi
+    sleep 1
+  done
+}
 expect_balance() {
   query "Inventory(\"$1\")" | grep -F "\"$2\""
 }
@@ -74,7 +119,7 @@ if [[ "$mode" == full ]]; then
   query "IrrigationState(\"$a\")" | grep -F 'v1|5|6'
   call farmer-a RefillWater
   query "IrrigationState(\"$a\")" | grep -F 'v1|6|6'
-  sleep 46
+  wait_ready 46 tutorial-wheat "LandState(\"$a\")" 2 0 "LandState(\"$b\")" 2 0
   call farmer-a Harvest -args 0
   call farmer-b Harvest -args 0
   if call farmer-a SelectProfession -args Chef; then echo "First sale bypass succeeded"; exit 1; fi
@@ -98,7 +143,7 @@ query 'OwnerOf("1")' | grep -F "$a"
 if call farmer-b TransferFrom -args "$a" -args "$b" -args 1; then echo "Unauthorized NFT transfer succeeded"; exit 1; fi
 call farmer-a Approve -args "$b" -args 1
 query 'GetApproved("1")' | grep -F "$b"
-sleep 71
+wait_ready 71 wheat-and-corn "LandState(\"$a\")" 2 0 "FacilityState(\"$a\",\"Farmer\")" 2 0 "FacilityState(\"$b\",\"Farmer\")" 2 0
 call farmer-a Harvest -args 0
 call farmer-a HarvestCorn -args 0
 call farmer-b HarvestCorn -args 0
@@ -111,7 +156,7 @@ if call farmer-b TransferFrom -args "$a" -args "$b" -args 1; then echo "Busy NFT
 query 'OwnerOf("1")' | grep -F "$a"
 call farmer-b GatherWood
 call farmer-b StartCraft -args 0 -args tool
-sleep 121
+wait_ready 121 craft-and-livestock "FacilityState(\"$b\",\"Craftsman\")" 2 0 'Asset(1)' 4 0 'Asset(2)' 4 0
 call farmer-b FinishCraft -args 0
 call farmer-a CollectHen -args 1
 call farmer-b CollectCow -args 2
@@ -128,7 +173,7 @@ query 'OwnerOf("1")' | grep -F "$b"
 query 'TotalSupply()' | grep -F '(2 int64)'
 query "BalanceOf(\"$b\")" | grep -F '(2 int64)'
 if call farmer-a TransferAsset -args 1 -args "$a"; then echo "Old owner transfer succeeded"; exit 1; fi
-sleep 61
+wait_ready 61 breakfast "FacilityState(\"$a\",\"Chef\")" 2 0
 call farmer-a FinishMeal -args 0
 if [[ "$mode" == full ]]; then
   query "BusinessState(\"$a\")" | grep -F 'v1|Chef||48,9,0,1,0,0'
@@ -160,7 +205,7 @@ if [[ "$mode" == full ]]; then
   call farmer-a Plant -args 0
   call farmer-b GatherWood
   call farmer-b StartCraft -args 0 -args parts
-  sleep 61
+  wait_ready 61 vegetables-and-parts "CropJobs(\"$a\")" 1 1 "LandState(\"$a\")" 2 0 "FacilityState(\"$b\",\"Craftsman\")" 2 0
   call farmer-a HarvestVegetables -args 0
   call farmer-a Harvest -args 0
   call farmer-b FinishCraft -args 0
@@ -181,7 +226,7 @@ if [[ "$mode" == full ]]; then
   query "ExtendedInventory(\"$a\")" | grep -F 'v1|0,0,0,0,0,0,10,0,0'
   call farmer-a Plant -args 1
   query "ExtendedInventory(\"$a\")" | grep -F 'v1|0,0,0,0,0,0,9,0,0'
-  sleep 76
+  wait_ready 76 soup-and-furniture "FacilityState(\"$a\",\"Chef\")" 2 0 "FacilityState(\"$b\",\"Craftsman\")" 2 0
   call farmer-a FinishMeal -args 0
   call farmer-a EatFood -args soup
   call farmer-b FinishCraft -args 0
@@ -214,7 +259,7 @@ if [[ "$mode" == full ]]; then
   call farmer-a WaterFarmerCrop -args 0
   if call farmer-a WaterFarmerCrop -args 0; then echo "Named crop duplicate irrigation"; exit 1; fi
   if call farmer-b HarvestVegetables -args 0; then echo "Foreign crop harvest succeeded"; exit 1; fi
-  sleep 46
+  wait_ready 46 named-lettuce "CropJobs(\"$a\")" 1 1
   call farmer-a HarvestVegetables -args 0
   query "CropInventory(\"$a\")" | grep -F '|lettuce,0,2'
   call farmer-b CreateOrder -args lettuce -args 1 -args 5 -args 600
@@ -325,7 +370,7 @@ EOF
   if call farmer-c WaterBatch -args 9; then echo "Mixed invalid batch succeeded"; exit 1; fi
   [[ "$(query "FarmOverview(\"$c\")")" == "$before" ]]
   call farmer-c WaterBatch -args 7
-  sleep 32
+  wait_ready 32 wheat-batch "LandState(\"$c\")" 2 0 "LandState(\"$c\")" 3 0 "LandState(\"$c\")" 4 0
   call farmer-c HarvestBatch -args 7
   if call farmer-c HarvestBatch -args 7; then echo "Batch replay succeeded"; exit 1; fi
   query "Balance(\"$c\")" | grep -F '20,3,6'
@@ -341,7 +386,7 @@ EOF
   call farmer-c WaterFarmerBatch -args 7
   call farmer-c BuySupply -args fertilizer -args 3
   call farmer-c FertilizeFarmerBatch -args 7
-  sleep 58
+  wait_ready 58 farmer-batch "CropJobs(\"$c\")" 1 1 "CropJobs(\"$c\")" 2 1 "CropJobs(\"$c\")" 3 1
   call farmer-c HarvestFarmerBatch -args 7
   if call farmer-c HarvestFarmerBatch -args 7; then echo "Farmer batch replay succeeded"; exit 1; fi
   query "CropInventory(\"$c\")" | grep -F 'tomato,0,4'
@@ -357,7 +402,7 @@ EOF
   # after the earlier tutorial, barter, breakfast and wheat production.
   call farmer-a Harvest -args 1
   call farmer-a StartRecipeBatch -args bread -args 1
-  sleep 71
+  wait_ready 71 business-batches "FacilityState(\"$a\",\"Chef\")" 2 0 "FacilityState(\"$b\",\"Craftsman\")" 2 0 "FacilityState(\"$c\",\"Rancher\")" 2 0
   call farmer-a FinishMealBatch -args 1
   call farmer-b FinishCraftBatch -args 1
   call farmer-c CollectBatch -args 1

@@ -16,6 +16,7 @@ case "${GNO_PACKAGE:-valley}" in
   economy) package=economy; source_dir=gno3d/realm-v2 ;;
   world) package=world; source_dir=gno3d/realm-v3 ;;
   world_full) package=world_full; source_dir=contracts/world ;;
+  grow) package=grow; source_dir=contracts/grow ;;
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
@@ -24,6 +25,11 @@ if [[ "$package" == world_full ]]; then
 fi
 curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
 node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Wrong or unsynced Onyx RPC."
+if [[ "$package" == grow ]]; then
+  [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow ]] || fail "Unexpected GROW namespace."
+  node "$root/script/check-grow-source.mjs"
+  exit 0
+fi
 for attempt in $(seq 1 12); do
   if ! gnokey -remote "$rpc" query -data "$realm" vm/qpkgmeta_json >"$work/meta.log" 2>&1; then
     fail "Package metadata query failed. Do not redeploy."

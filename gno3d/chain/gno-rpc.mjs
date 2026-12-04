@@ -1,4 +1,5 @@
 export const WORLD_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world";
+export const WORLD_FULL_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full";
 export const GROW_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow";
 export const GNO_CHAIN_ID = "onyx-1";
 export const GNO_RPC = "https://rpc.onyx.testnets.gno.land:443";
@@ -80,6 +81,7 @@ export function createRpc(fetcher=globalThis.fetch) {
     else if(realm===WORLD_REALM&&["FarmCount","AssetCount"].includes(method)&&arg===undefined)args="";
     else if(realm===WORLD_REALM&&method==="Asset"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(realm===WORLD_REALM&&method==="Leaderboard"&&["Farmer","Rancher","Community"].includes(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_FULL_REALM&&["AssetPortfolio","EquippedTool","PropertyPortfolio","VehicleState","CosmeticState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(realm===GROW_REALM&&["TotalSupply","PresaleState","PresaleDecision","PresaleRefunded","PresaleCustodyState"].includes(method)&&arg===undefined)args="";
     else if(realm===GROW_REALM&&["BalanceOf","PresaleRefundable"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(realm===GROW_REALM&&method==="SaleGrant"&&validAddress(arg))args='"public_presale",'+JSON.stringify(arg);

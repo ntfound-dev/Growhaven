@@ -23,6 +23,7 @@ case "${GNO_PACKAGE:-valley}" in
   economy) package=economy; source_dir=gno3d/realm-v2 ;;
   world) package=world; source_dir=gno3d/realm-v3 ;;
   world_full) package=world_full; source_dir=contracts/world ;;
+  grow) package=grow; source_dir=contracts/grow ;;
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
@@ -36,8 +37,19 @@ fi
 if [[ "$package" == world_full ]]; then
   [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full ]] || fail "Unexpected World full namespace."
 fi
+# GROW can be simulated, never broadcast, until exact-source review.
+if [[ "$package" == grow ]]; then
+  [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow ]] || fail "Unexpected GROW namespace."
+  [[ "$DEPLOY_MODE" == simulate ]] || fail "GROW release held: simulation only."
+fi
 # Prepare only the intended package. The source in main remains untouched.
-if [[ "$package" == world_full ]]; then
+if [[ "$package" == grow ]]; then
+  python3 "$root/script/prepare-grow-release.py" "$work/prepared"
+  cp "$work/prepared/"* "$work/pkg/"
+  printf 'Simulation source commit: %s\n' "$(git -C "$root" rev-parse HEAD)"
+  echo "Staged GROW Git blob manifest (simulation only):"
+  for file in "$work/pkg/"*; do printf '%s %s\n' "$(git hash-object --no-filters "$file")" "$(basename "$file")"; done
+elif [[ "$package" == world_full ]]; then
   python3 "$root/script/prepare-world-full-release.py" "$work/prepared"
   for name in farm valley profession market leaderboard needs assets continuation social-assets productive-nft production conversion; do cp "$work/prepared/$name.gno" "$work/pkg/"; done
   cp "$work/prepared/gnomod.toml" "$work/pkg/gnomod.toml"
@@ -84,10 +96,17 @@ fi
 # Fail closed on network mismatches before importing any signer.
 curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.json"
 node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Onyx RPC is not synced or has unexpected chain ID."
+if [[ "$package" == grow ]]; then
+  for dependency in gno.land/p/nt/grc20/v0 gno.land/p/nt/avl/v0 gno.land/r/nt/grc20reg/v0; do
+    gnokey -remote "$rpc" query -data "$dependency" vm/qpkgmeta_json >"$work/dependency.log" 2>&1 || fail "GROW dependency metadata unavailable."
+    node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/dependency.log" || fail "GROW dependency is not live on Onyx."
+  done
+fi
 if [[ "$package" == world_full ]]; then
   # Check actual library and token realm availability before importing the signer.
   gnokey -remote "$rpc" query -data "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow" vm/qpkgmeta_json >"$work/grow-dependency.log" 2>&1 || fail "GROW dependency metadata unavailable."
   node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/grow-dependency.log" || fail "GROW dependency is not live on Onyx."
+  node "$root/script/check-grow-source.mjs" || fail "GROW dependency source mismatch; do not simulate World full."
   gnokey -remote "$rpc" query -data "gno.land/p/nt/grc721/v0" vm/qpkgmeta_json >"$work/dependency.log" 2>&1 || fail "GRC721 public dependency metadata unavailable."
   node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/dependency.log" || fail "GRC721 dependency is not live on Onyx."
 fi
@@ -121,7 +140,7 @@ if [[ "$package" == world ]]; then
 fi
 # Exact source simulation 47139743617 used 130,915,007 gas; suggested
 # 137,460,758. Keep the tested 160M ceiling and unchanged monetary caps.
-if [[ "$package" == world_full ]]; then
+if [[ "$package" == world_full || "$package" == grow ]]; then
   gas_wanted=160000000
   max_deposit=20000000
 fi

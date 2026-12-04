@@ -37,10 +37,16 @@ held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=safe_env,
     capture_output=True, text=True, timeout=5)
 assert held.returncode != 0 and "World full release held: dual-currency integration" in held.stderr
 print("GROW currency release hold verified before network/signing access")
+grow_held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=dict(safe_env, GNO_PACKAGE="grow"), capture_output=True, text=True, timeout=5)
+assert grow_held.returncode != 0 and "GROW release held: simulation only" in grow_held.stderr
+assert "grow" in doc["on" if "on" in doc else True]["workflow_dispatch"]["inputs"]["package"]["options"]
+print("GROW simulation-only hold verified")
 
 # Keep the parallel CI release gate comprehensive: no dropped signed suite,
 # no tolerated failure and no skipped shard counted as a successful Gno check.
-ci = yaml.safe_load(pathlib.Path(".github/workflows/ci.yml").read_text())["jobs"]
+ci_doc = yaml.safe_load(pathlib.Path(".github/workflows/ci.yml").read_text())
+assert ci_doc["concurrency"]["cancel-in-progress"] == "${{ github.event_name == 'push' }}"
+ci = ci_doc["jobs"]
 signed = ci["gno-signed"]
 expected_signed = {
     "legacy": "bash script/gno-local-smoke.sh",

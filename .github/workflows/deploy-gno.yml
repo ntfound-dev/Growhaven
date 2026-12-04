@@ -12,6 +12,7 @@ on:
           - economy
           - world
           - world_full
+          - grow
       mode:
         description: "Verify existing realm (no signing), simulate, or deploy a new realm"
         type: choice
@@ -61,6 +62,9 @@ jobs:
           (cd gno3d/realm && gno test -v .)
           (cd gno3d/realm-v2 && gno test -v .)
           (cd gno3d/realm-v3 && gno test -v .)
+          if [[ "${{ inputs.package }}" == grow ]]; then
+            (cd contracts/grow && gno test -v .)
+          fi
           if [[ "${{ inputs.package }}" == world_full ]]; then
             tmp="$(mktemp -d)"
             trap 'rm -rf -- "$tmp"' EXIT

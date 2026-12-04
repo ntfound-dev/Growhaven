@@ -19,36 +19,36 @@
     {
       "kind": "land",
       "name": "Farmland",
-      "status": "conditional",
-      "description": "Unique plot if transferable ownership is needed.",
+      "status": "grc721-candidate",
+      "description": "One transferable paid land expansion right; base plots remain protected.",
       "image": "./assets/nft/land.svg"
     },
     {
       "kind": "facility",
       "name": "Production facility",
-      "status": "conditional",
-      "description": "Building identity, level and capacity if individually transferable.",
+      "status": "grc721-candidate",
+      "description": "One paid primary-business capacity unit, with role and transfer restrictions.",
       "image": "./assets/nft/facility.svg"
     },
     {
       "kind": "tool",
       "name": "Farm tools",
-      "status": "conditional",
-      "description": "Unique equipment if level and durability matter.",
+      "status": "grc721-candidate",
+      "description": "Equipped tool with consumable durability and a work-time reduction.",
       "image": "./assets/nft/tool.svg"
     },
     {
       "kind": "vehicle",
       "name": "Farm vehicle",
-      "status": "conditional",
-      "description": "Individual vehicle if level, durability and specialized work are implemented.",
+      "status": "grc721-candidate",
+      "description": "Farm cart with durability, repair and a wood-gathering cooldown reduction.",
       "image": "./assets/nft/vehicle.svg"
     },
     {
       "kind": "cosmetic",
       "name": "Unique cosmetics",
-      "status": "optional",
-      "description": "Personalization; may be an ordinary entitlement instead of an NFT.",
+      "status": "entitlement",
+      "description": "Personalization rights, including an earned badge and optional GROW purchases; no production bonus.",
       "image": "./assets/nft/cosmetic.svg"
     }
   ]

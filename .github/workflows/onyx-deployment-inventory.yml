@@ -1,0 +1,25 @@
+name: Onyx deployment inventory
+on:
+  push:
+    branches: [main]
+    paths:
+      - script/audit-onyx-deployments.mjs
+      - .github/workflows/onyx-deployment-inventory.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Read package metadata and compare listed production sources
+        run: |
+          set -o pipefail
+          node script/audit-onyx-deployments.mjs | tee onyx-inventory.json

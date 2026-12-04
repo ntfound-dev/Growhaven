@@ -212,6 +212,8 @@ if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
  query "$grow.PresaleRefunded()" | grep -F '(0 int64)'
  query "$grow.PresaleDecision()" | grep -F '(1 int)'
  # Unsolicited native deposits are not counted as sale proceeds.
+ expect_presale_failure 'fixture requires exactly 17ugnot' a "$grow" LocalCIDonate -send 16ugnot
+ query "$grow.PresaleNativeBalance()" | grep -F '(1000 int64)'
  call a "$grow" LocalCIDonate -send 17ugnot
  query "$grow.PresaleNativeBalance()" | grep -F '(1017 int64)'
  query "$grow.PresaleProceedsAvailable()" | grep -F '(1000 int64)'

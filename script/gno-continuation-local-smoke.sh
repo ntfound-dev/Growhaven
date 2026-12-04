@@ -413,5 +413,59 @@ EOF
   query 'CoinSupply()' | grep -F 'v1|133|66|67'
   echo "PASS: signed Rancher, Chef and Craftsman batch entry points, replay and Coin conservation."
   query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
+  # New NFT collections must be exercised with real signed calls, not just
+  # direct VM helper tests. Use the existing earned inventory and Coin.
+  query "EquippedTool(\"$a\")" | grep -F 'v1|1|'
+  query 'ToolOwnerOf("1")' | grep -F "$a"
+  query 'ToolTotalSupply()' | grep -F '(1 int64)'
+  before_tool="$(query 'ToolTokenURI("1")')"
+  before_supply="$(query 'CoinSupply()')"
+  before_durability="$(query 'ToolDurability("1")')"
+  if call farmer-b ListTool -args 1 -args 5 -args 600; then echo "Foreign tool listing succeeded"; exit 1; fi
+  call farmer-a ListTool -args 1 -args 5 -args 600
+  if call farmer-a TransferTool -args "$b" -args 1; then echo "Listed tool transfer succeeded"; exit 1; fi
+  if call farmer-b BuyListedTool -args 1 -args 1 -args 6; then echo "Wrong tool quote succeeded"; exit 1; fi
+  call farmer-b BuyListedTool -args 1 -args 1 -args 5
+  if call farmer-b BuyListedTool -args 1 -args 1 -args 5; then echo "Tool sale replay succeeded"; exit 1; fi
+  query 'ToolOwnerOf("1")' | grep -F "$b"
+  query "EquippedTool(\"$a\")" | grep -F '"none"'
+  [[ "$(query 'ToolTokenURI("1")')" == "$before_tool" ]]
+  [[ "$(query 'ToolDurability("1")')" == "$before_durability" ]]
+  [[ "$(query 'CoinSupply()')" == "$before_supply" ]]
+  call farmer-b ListTool -args 1 -args 5 -args 600
+  if call farmer-a BuyListedTool -args 1 -args 1 -args 5; then echo "Old tool nonce succeeded"; exit 1; fi
+  call farmer-b CancelToolListing -args 1 -args 2
+  echo "PASS: signed tool market, durable metadata, old nonce and Coin conservation."
+
+  # C earned six wheat and harvested eight corn; feeding consumed one corn.
+  # Sell six corn under the original NPC daily cap, then fund a paid plot.
+  call farmer-c SellProduce -args corn -args 6
+  call farmer-c ExpandLand
+  query 'PropertyOwnerOf("1")' | grep -F "$c"
+  query "PropertyPortfolio(\"$c\")" | grep -F 'v1|1,land,6'
+  before_property="$(query 'PropertyTokenURI("1")')"
+  before_supply="$(query 'CoinSupply()')"
+  call farmer-c ListProperty -args 1 -args 5 -args 600
+  if call farmer-c Plant -args 6; then echo "Reserved land planting succeeded"; exit 1; fi
+  if call farmer-c TransferProperty -args "$a" -args 1; then echo "Listed property transfer succeeded"; exit 1; fi
+  if call farmer-a BuyListedProperty -args 1 -args 1 -args 6; then echo "Wrong property quote succeeded"; exit 1; fi
+  call farmer-a BuyListedProperty -args 1 -args 1 -args 5
+  if call farmer-a BuyListedProperty -args 1 -args 1 -args 5; then echo "Property sale replay succeeded"; exit 1; fi
+  query 'PropertyOwnerOf("1")' | grep -F "$a"
+  query 'PropertyTotalSupply()' | grep -F '(1 int64)'
+  query "LandState(\"$c\")" | grep -F '"v1|6|'
+  query "LandState(\"$a\")" | grep -F '"v1|7|'
+  [[ "$(query 'PropertyTokenURI("1")')" == "$before_property" ]]
+  [[ "$(query 'CoinSupply()')" == "$before_supply" ]]
+  echo "PASS: signed land mint and atomic market, plot capacity, reservation and replay."
+
+  # No paid cosmetic can be selected without the independent GROW entitlement.
+  if call farmer-a SelectCosmetic -args garden_theme; then echo "Premium entitlement bypass succeeded"; exit 1; fi
+  call farmer-a SelectCosmetic -args harvest_badge
+  query "CosmeticState(\"$a\")" | grep -F 'v1|harvest_badge|'
+  call farmer-a SelectCosmetic -args default
+  if call farmer-a CraftVehicle; then echo "Vehicle material requirement bypass succeeded"; exit 1; fi
+  query 'VehicleTotalSupply()' | grep -F '(0 int64)'
+  echo "PASS: signed cosmetic entitlement selection and vehicle material guard."
   echo "PASS: canonical World signed production, ownership, commerce, daily task, replay guards and overview."
 fi

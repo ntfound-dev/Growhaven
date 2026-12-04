@@ -91,7 +91,7 @@ func idleRole(f *farm,role string)bool{
  return true
 }
 func changeRole(f *farm,role string,now int64)string{
- if !validRole(role)||f.profession==""||role==f.profession||role==f.secondary||now<f.roleChanged+roleCooldown||!idleRole(f,f.profession){return "profession change unavailable"}
+ if !validRole(role)||f.profession==""||role==f.profession||role==f.secondary||now<f.roleChanged+roleCooldown||!idleRole(f,f.profession)||propertyTailListed(f,f.profession){return "profession change unavailable"}
  f.profession=role;f.roleChanged=now;return ""
 }
 func secondaryReady(f *farm,now int64)bool{return f.secondaryChanged==0||now>=f.secondaryChanged+roleCooldown}

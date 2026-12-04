@@ -225,6 +225,7 @@ func TestPropertyMarketplace(cur realm,t *testing.T){
  if buyProperty(a,"Chef")!=""||facility(fa,"Chef")!=4{t.Fatal("facility purchase")}
  n,e=listProperty(a,3,8,60,400)
  if e!=""||facility(fa,"Chef")!=3||propertyCapacity(fa,"Chef")!=4||upgradeFacility(fa,"Chef")==""||buyProperty(a,"Chef")==""{t.Fatal("reserved production capacity")}
+ if changeRole(fa,"Farmer",roleCooldown+500)==""||fa.profession!="Chef"{t.Fatal("listed facility profession lock")}
  fa.chefJobs[0]=450
  if buyListedProperty(b,3,n,8,401)==""||PropertyOwnerOf("3")!=a{t.Fatal("busy settlement")}
  fa.chefJobs[0]=0

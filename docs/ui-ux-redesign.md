@@ -111,3 +111,5 @@ Owner screenshots show a successful World read in Mises with an unclaimed farm a
 
 ## 2026-12-04 — Public Village world-first HUD
 Owner screenshot showed directory obscuring avatar and scene. Directory is now closed by default, with context button, Phone shortcut, close/Escape and keyboard E, paused movement while open, pending request visible in dock; WebGL failure opens directory. Camera, warm rendering, signs and differentiated station props improved without changing station positions, collision bounds, contracts or ledger. Props are purely decorative, not available stock. Browser tests extend actual village canvas and directory to four screen sizes. Public player signing and full art refinement remain unverified.
+
+World tools remains an explicit fallback with a prominent 3D entrance and an unclaimed-farm onboarding state that hides unavailable sections while Claim is enabled. All existing IDs, links, hash targets and transaction/recovery logic preserved. Full in-world integration of remaining actions is still a separate task.

@@ -67,6 +67,10 @@ func LocalCIVehicleStock(cur realm){
  f:=requireFarm(caller(cur));if f.wood!=0||f.parts!=0||f.vehicleID!=0||!canStore(f,12){panic("fixture unavailable")}
  f.wood=8;f.parts=4
 }
+// Local-only accelerated clock boundary; never changes token identity, charges,
+// listing state, balances or owner. Every charge is consumed by GatherWood.
+func LocalCICompleteWoodTrip(cur realm){f:=requireFarm(caller(cur));if f.woodReady<=0{panic("no trip")};f.woodReady=0}
+func LocalCIRepairStock(cur realm){f:=requireFarm(caller(cur));if f.parts!=0||f.tools!=0||!canStore(f,3){panic("fixture unavailable")};f.parts=2;f.tools=1}
 EOF
 fi
 mkdir -p "$home"
@@ -198,6 +202,47 @@ print("MEASURE_NFT "+json.dumps({"action":sys.argv[1],"gas_used":value("GAS USED
  deny 'vehicle listing unavailable' b "$realm" ListVehicle -args 1 -args 7 -args 600
  query "$realm.VehicleTotalSupply()" | grep -F '(1 int64)'
  echo "PASS: signed vehicle craft, listing, atomic sale, durability consumption and active-trip guards."
+ # Accelerate only the cooldown in the disposable fixture, keeping actual
+ # GatherWood/repair/burn and storage consumption in signed production calls.
+ call b "$realm" LocalCIRepairStock
+ call b "$realm" DiscardStock -args wood -args 2
+ for _ in $(seq 1 4); do
+  call b "$realm" LocalCICompleteWoodTrip
+  call b "$realm" GatherWood
+  call b "$realm" DiscardStock -args wood -args 2
+ done
+ query "$realm.VehicleState(\"$b\")" | grep -F 'v1|1|5|'
+ deny 'vehicle repair unavailable' b "$realm" RepairVehicle
+ call b "$realm" LocalCICompleteWoodTrip
+ measure b "$realm" RepairVehicle
+ query "$realm.VehicleState(\"$b\")" | grep -F 'v1|1|10|'
+ for i in $(seq 1 10); do
+  call b "$realm" GatherWood
+  call b "$realm" DiscardStock -args wood -args 2
+  call b "$realm" LocalCICompleteWoodTrip
+ done
+ query "$realm.VehicleExists(\"1\")" | grep -F '(false bool)'
+ query "$realm.VehicleTotalSupply()" | grep -F '(0 int64)'
+ query "$realm.VehicleState(\"$b\")" | grep -F '"none"'
+ measure b "$realm" EquipTool
+ for _ in $(seq 1 5); do
+  call b "$realm" GatherWood
+  call b "$realm" DiscardStock -args wood -args 2
+  call b "$realm" LocalCICompleteWoodTrip
+ done
+ query "$realm.ToolDurability(\"1\")" | grep -F '(5 int)'
+ measure b "$realm" RepairTool
+ query "$realm.ToolDurability(\"1\")" | grep -F '(10 int)'
+ for _ in $(seq 1 10); do
+  call b "$realm" GatherWood
+  call b "$realm" DiscardStock -args wood -args 2
+  call b "$realm" LocalCICompleteWoodTrip
+ done
+ query "$realm.ToolExists(\"1\")" | grep -F '(false bool)'
+ query "$realm.ToolTotalSupply()" | grep -F '(0 int64)'
+ query "$realm.EquippedTool(\"$b\")" | grep -F '"none"'
+ query "$realm.ItemStock(\"$b\",\"parts\")" | grep -F 'v1|0|0|0'
+ echo "PASS: signed tool/cart repair, material consumption, final-use burn and zero supply (cooldown fixture only)."
 
  # Use the real controller authorization and reward claim; only the local
  # controller identity and elapsed launch time are substituted in the fixture.

@@ -82,6 +82,8 @@ export function createRpc(fetcher=globalThis.fetch) {
     else if(realm===WORLD_REALM&&method==="Asset"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(realm===WORLD_REALM&&method==="Leaderboard"&&["Farmer","Rancher","Community"].includes(arg))args=JSON.stringify(arg);
     else if(realm===WORLD_FULL_REALM&&["AssetPortfolio","EquippedTool","PropertyPortfolio","VehicleState","CosmeticState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_FULL_REALM&&["AssetMarketPage","ToolMarketPage","PropertyMarketPage","VehicleMarketPage"].includes(method)&&Array.isArray(arg)&&arg.length===2&&Number.isSafeInteger(arg[0])&&arg[0]>=1&&arg[0]<=1000000000&&Number.isSafeInteger(arg[1])&&arg[1]>=1&&arg[1]<=25)args=arg.join(",");
+    else if(realm===WORLD_FULL_REALM&&["AssetListing","ToolListing","PropertyListing","VehicleListing"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=method==="AssetListing"?String(arg):JSON.stringify(String(arg));
     else if(realm===GROW_REALM&&["TotalSupply","PresaleState","PresaleDecision","PresaleRefunded","PresaleCustodyState"].includes(method)&&arg===undefined)args="";
     else if(realm===GROW_REALM&&["BalanceOf","PresaleRefundable"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(realm===GROW_REALM&&method==="SaleGrant"&&validAddress(arg))args='"public_presale",'+JSON.stringify(arg);

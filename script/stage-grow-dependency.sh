@@ -4,7 +4,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || { echo "Expected disposable CI toolchain" >&2; exit 1; }
-test "$(git -C "$GNOROOT" rev-parse HEAD)" = fc79041f4cd1a7b3ed4b316dc5ac14162eb78730
+test "$(git -C "$GNOROOT" rev-parse HEAD)" = 296f29ac3a70e2110bdc84c0975aa43625b31132
 [[ $# == 1 && -d "$1" ]] || { echo "Specify existing temporary workspace" >&2; exit 1; }
 workspace="$(cd "$1" && pwd -P)"
 case "$workspace" in /tmp/*|"$RUNNER_TEMP"/*) ;; *) echo "Workspace must be temporary" >&2; exit 1;; esac

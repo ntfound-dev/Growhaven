@@ -42,14 +42,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/gno-bin"
-          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.0-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
-          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.0-rc.1/gnokey_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnokey"
-          echo "3bd1ba8771eee682d3cb82b079c5bc464345efbfcbf85cbd0d3e8b0e10659c4c  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
-          echo "cd66b953213e3f7a1c8d62282769aa94bddc6cceb98ddf35c87e3d5e398b57b2  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnokey_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "88d7064a54eb1e177b6c369f3a09e1f02c8cae331a147d596092917f5c0b5b60  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
+          echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
           chmod +x "$RUNNER_TEMP/gno-bin/gno" "$RUNNER_TEMP/gno-bin/gnokey"
           echo "$RUNNER_TEMP/gno-bin" >> "$GITHUB_PATH"
-          git clone --depth 1 --branch v1.8.0-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
-          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "fc79041f4cd1a7b3ed4b316dc5ac14162eb78730"
+          git clone --depth 1 --branch v1.8.1-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
+          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "296f29ac3a70e2110bdc84c0975aa43625b31132"
           echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
       - name: Require successful CI for this exact economy commit before signing
         if: inputs.package != 'valley' && inputs.mode == 'deploy'

@@ -124,3 +124,22 @@ assert gate["steps"][0]["env"] == {
 assert 'test "$UNIT_RESULT" = success' in gate["steps"][0]["run"]
 assert 'test "$SIGNED_RESULT" = success' in gate["steps"][0]["run"]
 print("All ten parallel signed Gno suites and aggregate gate verified")
+
+# All active CI and deployment toolchains must use the same immutable release.
+release = "v1.8.1-rc.1"
+source = "296f29ac3a70e2110bdc84c0975aa43625b31132"
+digests = {
+    "gno": "88d7064a54eb1e177b6c369f3a09e1f02c8cae331a147d596092917f5c0b5b60",
+    "gnodev": "8298463fe4cdea821d0377239c280eef352867d4522d4a147523006460a6a5b1",
+    "gnokey": "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142",
+}
+for workflow, binaries in ((p, ("gno", "gnokey")), (pathlib.Path(".github/workflows/ci.yml"), ("gno", "gnokey", "gnodev"))):
+    body = workflow.read_text()
+    assert "v1.8.0-rc.1" not in body
+    assert "git clone --depth 1 --branch " + release in body
+    assert source in body
+    for binary in binaries:
+        assert f"/releases/download/{release}/{binary}_linux_amd64" in body
+        assert f'{digests[binary]}  $RUNNER_TEMP/gno-bin/{binary}" | sha256sum --check' in body
+assert source in pathlib.Path("script/stage-grow-dependency.sh").read_text()
+print("Active Gno release, source commit and binary checksum pins aligned")

@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - script/audit-onyx-deployments.mjs
+      - .github/workflows/ci.yml
       - .github/workflows/onyx-deployment-inventory.yml
   workflow_dispatch:
 permissions:

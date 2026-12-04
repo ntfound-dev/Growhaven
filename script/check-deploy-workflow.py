@@ -50,6 +50,7 @@ expected_signed = {
     "conversion": "bash script/gno-conversion-local-smoke.sh",
     "controller": "bash script/gno-conversion-local-smoke.sh controller",
     "presale": "bash script/gno-conversion-local-smoke.sh presale",
+    "presale-refund": "bash script/gno-conversion-local-smoke.sh presale-refund",
 }
 shards = signed["strategy"]["matrix"]["include"]
 assert len(shards) == len(expected_signed)
@@ -68,4 +69,4 @@ assert gate["steps"][0]["env"] == {
 }
 assert 'test "$UNIT_RESULT" = success' in gate["steps"][0]["run"]
 assert 'test "$SIGNED_RESULT" = success' in gate["steps"][0]["run"]
-print("All seven parallel signed Gno suites and aggregate gate verified")
+print("All eight parallel signed Gno suites and aggregate gate verified")

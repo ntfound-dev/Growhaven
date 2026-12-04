@@ -3,6 +3,8 @@ package grow
 import (
  "time"
  "strconv"
+ "chain"
+ "chain/banker"
  "chain/runtime"
  "chain/runtime/unsafe"
  "gno.land/p/nt/grc20/v0"
@@ -192,6 +194,7 @@ func RegisterSaleGrant(cur realm,name string,buyer address,amount int64){
 }
 func saleAvailable(name string,buyer address,now int64)int64{
  if !isSalePool(name){return 0}
+ if name=="public_presale"&&presalePrice>0&&presaleDecision(now)!=1{return 0}
  grant,exists:=getSaleGrant(name,buyer)
  if !exists{return 0}
  a:=allocations[allocationIndex(name)]
@@ -322,7 +325,7 @@ func ReserveState(name string)string{
 
 
 // Paid public presale candidate: testnet only, disabled until configured.
-// No payment withdrawal, refund, manual grant bypass or mainnet sale.
+// No proceeds withdrawal, manual grant bypass or mainnet sale.
 // Prices are integer ugnot per whole GROW, not an exchange-rate promise.
 const presaleChain = "onyx-1"
 var presalePrice int64
@@ -332,7 +335,7 @@ var presaleProceeds int64
 func configurePresale(price,limit,closes,now int64)string{
  requireReady()
  i:=allocationIndex("public_presale")
- if presalePrice!=0||saleAssigned[i]!=0||launchAt<=now||closes<=now||closes>launchAt||price<=0||limit<=0||limit>allocations[i].amount/unit{return "invalid presale configuration"}
+ if !presaleCouncilReady()||presalePrice!=0||saleAssigned[i]!=0||launchAt<=now||closes<=now||closes>=launchAt||price<=0||limit<=0||limit>allocations[i].amount/unit{return "invalid presale configuration"}
  // Bound total possible proceeds; avoid overflowing multiplication.
  if price>9223372036854775807/(allocations[i].amount/unit){return "presale price overflow"}
  presalePrice=price;presaleWalletLimit=limit;presaleCloses=closes
@@ -344,7 +347,7 @@ func ConfigurePresale(cur realm,price,limit,closes int64){
  if msg:=configurePresale(price,limit,closes,time.Now().Unix());msg!=""{panic(msg)}
 }
 func presaleQuote(whole,now int64)int64{
- if presalePrice<=0||now>=presaleCloses||launchAt<=now||whole<=0||whole>presaleWalletLimit{return 0}
+ if presalePrice<=0||presaleOutcome!=0||now>=presaleCloses||launchAt<=now||whole<=0||whole>presaleWalletLimit{return 0}
  i:=allocationIndex("public_presale")
  if whole>(allocations[i].amount-saleAssigned[i])/unit{return 0}
  return whole*presalePrice
@@ -367,4 +370,78 @@ func BuyPresale(cur realm,whole,expectedPayment int64){
  if presaleProceeds>9223372036854775807-quote{panic("presale proceeds overflow")}
  if msg:=registerSale("public_presale",buyer,whole*unit,time.Now().Unix());msg!=""{panic(msg)}
  presaleProceeds+=quote
+ if PresaleNativeBalance()<presaleProceeds-presaleRefunded{panic("presale native balance deficit")}
 }
+
+
+// Sale-specific 2-of-3 decision council. All members must independently
+// accept before a paid sale is enabled. The bootstrap controller cannot
+// participate; no replacement, delegate, proceeds withdrawal or generic
+// arbitrary-call authority. The actual independence of keys is off-chain.
+var presaleCouncil [3]address
+var presaleAccepted [3]bool
+var presaleVotes [3]int
+var presaleOutcome int // 0 pending, 1 finalized, 2 canceled
+var presaleRefunded int64
+var presaleRefundFlags avl.Tree
+func councilIndex(member address)int{
+ for i:=0;i<3;i++{if presaleCouncil[i]==member&&member!=address(""){return i}}
+ return -1
+}
+func presaleCouncilReady()bool{return presaleAccepted[0]&&presaleAccepted[1]&&presaleAccepted[2]}
+func ConfigurePresaleCouncil(cur realm,a,b,c address){
+ requireController(cur);requireReady()
+ if runtime.ChainID()!=presaleChain||presaleCouncil[0]!=address("")||presalePrice!=0||!a.IsValid()||!b.IsValid()||!c.IsValid()||a==b||a==c||b==c||a==vault||b==vault||c==vault||a==controller||b==controller||c==controller{panic("invalid presale council")}
+ presaleCouncil=[3]address{a,b,c}
+}
+func AcceptPresaleCouncil(cur realm){
+ member:=caller(cur);i:=councilIndex(member)
+ if runtime.ChainID()!=presaleChain||!cur.Previous().IsUserCall()||i<0||presaleAccepted[i]||presalePrice!=0{panic("council acceptance denied")}
+ presaleAccepted[i]=true
+}
+func presaleDecision(now int64)int{
+ if presaleOutcome!=0{return presaleOutcome}
+ if presalePrice>0&&launchAt>0&&now>=launchAt{return 2}
+ return 0
+}
+func VotePresale(cur realm,finalize bool){
+ i:=councilIndex(caller(cur));now:=time.Now().Unix()
+ if runtime.ChainID()!=presaleChain||!cur.Previous().IsUserCall()||i<0||!presaleAccepted[i]||presalePrice<=0||presaleDecision(now)!=0||presaleVotes[i]!=0{panic("presale vote denied")}
+ if finalize&&now<presaleCloses{panic("presale still open")}
+ vote:=2
+ if finalize{vote=1}
+ presaleVotes[i]=vote
+ count:=0
+ for _,v:=range presaleVotes{if v==vote{count++}}
+ if count>=2{presaleOutcome=vote}
+}
+func PresaleDecision()int{return presaleDecision(time.Now().Unix())}
+func PresaleCouncilState()string{
+ out:="v1"
+ for i:=0;i<3;i++{out+="|"+string(presaleCouncil[i])+","+strconv.FormatBool(presaleAccepted[i])+","+strconv.Itoa(presaleVotes[i])}
+ return out+"|"+strconv.Itoa(PresaleDecision())
+}
+func PresaleNativeBalance()int64{
+ if token==nil{return 0}
+ return banker.NewReadonlyBanker().GetCoin(vault,"ugnot")
+}
+func PresaleRefunded()int64{return presaleRefunded}
+func refundablePresale(buyer address,now int64)int64{
+ if presalePrice<=0||presaleDecision(now)!=2||presaleRefundFlags.Get(string(buyer))!=nil{return 0}
+ g,ok:=getSaleGrant("public_presale",buyer)
+ if !ok||g.released!=0||g.amount<=0||g.amount%unit!=0{return 0}
+ return g.amount/unit*presalePrice
+}
+func PresaleRefundable(buyer address)int64{return refundablePresale(buyer,time.Now().Unix())}
+func RefundPresale(cur realm){
+ buyer:=caller(cur)
+ if runtime.ChainID()!=presaleChain||!cur.Previous().IsUserCall(){panic("direct wallet call required")}
+ n:=refundablePresale(buyer,time.Now().Unix())
+ if n<=0||n>presaleProceeds-presaleRefunded{panic("nothing refundable")}
+ if PresaleNativeBalance()<presaleProceeds-presaleRefunded{panic("presale native balance deficit")}
+ presaleRefundFlags.Set(string(buyer),true)
+ presaleRefunded+=n
+ banker.NewBanker(banker.BankerTypeRealmSend,cur).SendCoins(vault,buyer,chain.Coins{chain.NewCoin("ugnot",n)})
+}
+// Proceeds on a finalized sale remain locked pending independently reviewed
+// native-asset custody. Refunds do not recycle grants or re-open a canceled sale.

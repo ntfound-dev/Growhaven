@@ -111,6 +111,9 @@ jobs:
           - suite: presale
             minutes: 8
             command: bash script/gno-conversion-local-smoke.sh presale
+          - suite: presale-refund
+            minutes: 8
+            command: bash script/gno-conversion-local-smoke.sh presale-refund
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Gno testnet toolchain

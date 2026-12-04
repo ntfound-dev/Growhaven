@@ -5,7 +5,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
 mode="${1:-conversion}"
-[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale ]] || exit 1
+[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund ]] || exit 1
 work="$(mktemp -d)"
 home="$work/keys"
 rpc="http://127.0.0.1:26669"
@@ -53,13 +53,13 @@ func LocalCISetup(cur realm,coins int){
 }
 EOF
 mkdir -p "$home"
-for key in a b; do
+for key in a b c d; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
 done
 address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}'; }
-a="$(address a)";b="$(address b)"
+a="$(address a)";b="$(address b)";c="$(address c)";d="$(address d)"
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
-if [[ "$mode" == controller || "$mode" == presale ]]; then
+if [[ "$mode" == controller || "$mode" == presale || "$mode" == presale-refund ]]; then
  # Substitute ONLY the controller address in the disposable copy. Production
  # source and deploy manifests remain untouched; no real controller key needed.
  python3 - "$dependency/token.gno" "$b" "$mode" "$chain" <<'PY'
@@ -69,7 +69,7 @@ source = p.read_text()
 old = 'const controller = address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")'
 assert source.count(old) == 1
 source = source.replace(old, 'const controller = address("' + sys.argv[2] + '")')
-if sys.argv[3] == "presale":
+if sys.argv[3] in ("presale", "presale-refund"):
     old = 'const presaleChain = "onyx-1"'
     assert source.count(old) == 1
     source = source.replace(old, 'const presaleChain = "' + sys.argv[4] + '"')
@@ -81,6 +81,7 @@ func LocalCIAdvanceSeason(cur realm,season int){
  if launchAt==0||season<1||season>2{panic("fixture season")}
  launchAt=time.Now().Unix()-int64(season)*month-60
 }
+func LocalCIClosePresale(cur realm){requireController(cur);if presalePrice<=0{panic("not configured")};presaleCloses=time.Now().Unix()-1}
 EOF
 fi
 gnodev local -C "$work/world" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
@@ -109,13 +110,18 @@ expect_controller_denied(){
   printf 'Unexpected rejection for %s: %s\n' "$3" "$output" >&2; exit 1
  fi
 }
-if [[ "$mode" == presale ]]; then
+if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
  call b "$grow" Initialize
  query "$grow.PresaleQuote(10)" | grep -F '(0 int64)'
  launch="$(( $(date +%s) + 3600 ))"
  closes="$(( launch - 60 ))"
  call b "$grow" SetLaunch -args "$launch"
  expect_controller_denied a "$grow" ConfigurePresale -args 100 -args 100 -args "$closes"
+ if call b "$grow" ConfigurePresale -args 100 -args 100 -args "$closes"; then echo "Unaccepted council bypass"; exit 1; fi
+ call b "$grow" ConfigurePresaleCouncil -args "$a" -args "$c" -args "$d"
+ call a "$grow" AcceptPresaleCouncil
+ call c "$grow" AcceptPresaleCouncil
+ call d "$grow" AcceptPresaleCouncil
  call b "$grow" ConfigurePresale -args 100 -args 100 -args "$closes"
  query "$grow.PresaleQuote(10)" | grep -F '(1000 int64)'
  query "$grow.PresaleQuote(101)" | grep -F '(0 int64)'
@@ -137,12 +143,41 @@ if [[ "$mode" == presale ]]; then
  expect_presale_failure 'invalid presale quote' a "$grow" BuyPresale -args 10 -args 999 -send 999ugnot
  query "$grow.SaleGrant(\"public_presale\",\"$a\")" | grep -F 'missing'
  query "$grow.PresaleState()" | grep -F "v1|100|100|$closes|0"
+ native_before="$(query "$grow.PresaleNativeBalance()")"
  call a "$grow" BuyPresale -args 10 -args 1000 -send 1000ugnot
  query "$grow.SaleGrant(\"public_presale\",\"$a\")" | grep -F 'v1|10000000|0|0'
  query "$grow.PresaleState()" | grep -F "v1|100|100|$closes|1000"
  query "$grow.BalanceOf(\"$a\")" | grep -F '(0 int64)'
  expect_presale_failure 'sale grant already registered' a "$grow" BuyPresale -args 10 -args 1000 -send 1000ugnot
  expect_presale_failure 'nothing releasable' a "$grow" ClaimSale -args public_presale
+ query "$grow.PresaleNativeBalance()" | grep -F "(1000 int64)"
+ expect_presale_failure 'presale still open' a "$grow" VotePresale -args true
+ expect_presale_failure 'presale vote denied' b "$grow" VotePresale -args false
+ if [[ "$mode" == presale-refund ]]; then
+  # Without a quorum by TGE, cancellation is automatic and refunds are pull-only.
+  call a "$grow" VotePresale -args false
+  query "$grow.PresaleDecision()" | grep -F '(0 int)'
+  expect_presale_failure 'presale vote denied' a "$grow" VotePresale -args false
+  call b "$grow" LocalCIAdvanceSeason -args 1
+  query "$grow.PresaleDecision()" | grep -F '(2 int)'
+  expect_presale_failure 'nothing releasable' a "$grow" ClaimSale -args public_presale
+  expect_presale_failure 'nothing refundable' c "$grow" RefundPresale
+  query "$grow.PresaleRefundable(\"$a\")" | grep -F '(1000 int64)'
+  call a "$grow" RefundPresale
+  query "$grow.PresaleRefunded()" | grep -F '(1000 int64)'
+  [[ "$(query "$grow.PresaleNativeBalance()")" == "$native_before" ]]
+  expect_presale_failure 'nothing refundable' a "$grow" RefundPresale
+  query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
+  echo "PASS: signed no-quorum cancellation, exact refund, native balance and replay denial"
+  exit 0
+ fi
+ call b "$grow" LocalCIClosePresale
+ call a "$grow" VotePresale -args true
+ query "$grow.PresaleDecision()" | grep -F '(0 int)'
+ expect_presale_failure 'presale vote denied' a "$grow" VotePresale -args true
+ call c "$grow" VotePresale -args true
+ query "$grow.PresaleDecision()" | grep -F '(1 int)'
+ expect_presale_failure 'nothing refundable' a "$grow" RefundPresale
  call b "$grow" LocalCIAdvanceSeason -args 1
  expect_presale_failure 'invalid presale quote' b "$grow" BuyPresale -args 10 -args 1000 -send 1000ugnot
  call a "$grow" ClaimSale -args public_presale

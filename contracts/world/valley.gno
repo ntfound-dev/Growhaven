@@ -29,6 +29,8 @@ type farm struct {
     seasonClaim int64
     ownedCows int
     land int
+    landExpansionIDs [maxLand-6]int
+    facilityExpansionIDs [4][maxFacility-3]int
     warehouse int
     secondary string
     roleChanged int64

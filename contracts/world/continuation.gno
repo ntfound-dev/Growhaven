@@ -154,9 +154,9 @@ func consumeMeal(f *farm)string{
  if f.breakfast<1||(f.satiety==100&&f.hydration==100){return "meal unavailable"}
  f.breakfast--;f.satiety=clampNeed(f.satiety+35);f.hydration=clampNeed(f.hydration+15);return ""
 }
-func ExpandLand(cur realm){must(expandLand(requireFarm(caller(cur))))}
+func ExpandLand(cur realm){owner:=caller(cur);f:=requireFarm(owner);if landSize(f)>=maxLand||f.coins<landCost||propertySequence>=maxBalance{panic("land expansion unavailable")};initProperty(cur);must(buyProperty(owner,"land"))}
 func UpgradeWarehouse(cur realm){must(upgradeWarehouse(requireFarm(caller(cur))))}
-func UpgradeFacility(cur realm,role string){must(upgradeFacility(requireFarm(caller(cur)),role))}
+func UpgradeFacility(cur realm,role string){owner:=caller(cur);f:=requireFarm(owner);if !validRole(role)||f.profession!=role||facility(f,role)>=maxFacility||f.coins<facilityCost||propertySequence>=maxBalance{panic("facility upgrade unavailable")};initProperty(cur);must(buyProperty(owner,role))}
 func ChangeProfession(cur realm,role string){must(changeRole(requireFarm(caller(cur)),role,time.Now().Unix()))}
 func OpenSecondBusiness(cur realm,role string){must(secondBusiness(requireFarm(caller(cur)),role,time.Now().Unix()))}
 func CloseSecondBusiness(cur realm){must(closeSecondBusiness(requireFarm(caller(cur)),time.Now().Unix()))}

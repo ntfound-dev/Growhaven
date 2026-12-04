@@ -347,3 +347,108 @@ func toolMarketPage(start,limit int,now int64)string{
  return out
 }
 func ToolMarketPage(start,limit int)string{return toolMarketPage(start,limit,time.Now().Unix())}
+
+// Paid expansion entitlements only. Base farm land and profession capacity are
+// not saleable. The ledger is authoritative; arrays are bounded slot indexes.
+var propertyToken *grc721.Token
+var propertyLedger *grc721.PrivateLedger
+var propertySequence int
+var propertyKinds=make(map[int]string)
+const landImageBase64="PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMzIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkZhcm1sYW5kIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlZGYwZGIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNiOGNjOWYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzIwIiBoZWlnaHQ9IjMyMCIgcng9IjI0IiBmaWxsPSJ1cmwoI2JnKSIvPjxjaXJjbGUgY3g9IjE2MCIgY3k9IjEzMyIgcj0iMTA3IiBmaWxsPSIjZmZmMmQwIiBvcGFjaXR5PSIuNCIvPjxwYXRoIGQ9Ik0wIDIyM3E3Ny0yMSAxNjAgMHQxNjAgMHY5N0gwWiIgZmlsbD0iI2E2YmM4NyIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTYiIHk9IjE2IiB3aWR0aD0iMjg4IiBoZWlnaHQ9IjI4OCIgcng9IjEyIiBmaWxsPSJub25lIiBzdHJva2U9IiM2ZDkwNjQiIHN0cm9rZS1vcGFjaXR5PSIuNCIvPjxlbGxpcHNlIGN4PSIxNjAiIGN5PSIyMjQiIHJ4PSIxMDAiIHJ5PSIxOCIgZmlsbD0iIzIzNDUyYyIgb3BhY2l0eT0iLjIiLz48cGF0aCBkPSJtNDQgMTU1IDExNS01OCAxMTcgNTd2MzFsLTExNyA2MC0xMTUtNjBaIiBmaWxsPSIjODc2NDQ1Ii8+PHBhdGggZD0ibTQ0IDE1NSAxMTUtNTggMTE3IDU3LTExNyA2MFoiIGZpbGw9IiNhOGJmNzIiLz48cGF0aCBkPSJtNjQgMTU0IDk1LTQ3IDk2IDQ3LTk2IDQ2WiIgZmlsbD0iIzliNzE0OCIvPjxnIHN0cm9rZT0iI2QwYTQ2YiIgc3Ryb2tlLXdpZHRoPSI0Ij48cGF0aCBkPSJtODQgMTQ2IDk2IDQ2bS02OS02MCA5NiA0Nm0tNjktNjAgOTYgNDciLz48L2c+PGcgc3Ryb2tlPSIjNjA4NzQ4IiBzdHJva2Utd2lkdGg9IjQiIGZpbGw9IiM3OGExNTMiPjxwYXRoIGQ9Ik0xMDIgMTQwdi0xOG0wIDlxLTE0LTE4LTE0LTcgMCA4IDE0IDhtMCAwcTE0LTE4IDE0LTcgMCA4LTE0IDgiLz48cGF0aCBkPSJNMTI2IDEyOHYtMThtMCA5cS0xNC0xOC0xNC03IDAgOCAxNCA4bTAgMHExNC0xOCAxNC03IDAgOC0xNCA4Ii8+PHBhdGggZD0iTTE1MCAxMTZ2LTE4bTAgOXEtMTQtMTgtMTQtNyAwIDggMTQgOG0wIDBxMTQtMTggMTQtNyAwIDgtMTQgOCIvPjxwYXRoIGQ9Ik0xMzEgMTU0di0xOG0wIDlxLTE0LTE4LTE0LTcgMCA4IDE0IDhtMCAwcTE0LTE4IDE0LTcgMCA4LTE0IDgiLz48cGF0aCBkPSJNMTU1IDE0MnYtMThtMCA5cS0xNC0xOC0xNC03IDAgOCAxNCA4bTAgMHExNC0xOCAxNC03IDAgOC0xNCA4Ii8+PHBhdGggZD0iTTE3OSAxMzB2LTE4bTAgOXEtMTQtMTgtMTQtNyAwIDggMTQgOG0wIDBxMTQtMTggMTQtNyAwIDgtMTQgOCIvPjxwYXRoIGQ9Ik0xNjAgMTY4di0xOG0wIDlxLTE0LTE4LTE0LTcgMCA4IDE0IDhtMCAwcTE0LTE4IDE0LTcgMCA4LTE0IDgiLz48cGF0aCBkPSJNMTg0IDE1NnYtMThtMCA5cS0xNC0xOC0xNC03IDAgOCAxNCA4bTAgMHExNC0xOCAxNC03IDAgOC0xNCA4Ii8+PHBhdGggZD0iTTIwOCAxNDR2LTE4bTAgOXEtMTQtMTgtMTQtNyAwIDggMTQgOG0wIDBxMTQtMTggMTQtNyAwIDgtMTQgOCIvPjwvZz48cGF0aCBkPSJNMzQgMjcwaDI1MiIgc3Ryb2tlPSIjNzE5MjY0IiBzdHJva2Utb3BhY2l0eT0iLjYiLz48dGV4dCB4PSIxNjAiIHk9IjI4OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIiBsZXR0ZXItc3BhY2luZz0iMyIgZmlsbD0iIzM4NWM0MCI+R1JPV0hBVkVOPC90ZXh0Pjwvc3ZnPgo="
+const facilityImageBase64="PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMzIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlByb2R1Y3Rpb24gZmFjaWxpdHkiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgyPSIwIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2VkZjBkYiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2I4Y2M5ZiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMzIwIiByeD0iMjQiIGZpbGw9InVybCgjYmcpIi8+PGNpcmNsZSBjeD0iMTYwIiBjeT0iMTMzIiByPSIxMDciIGZpbGw9IiNmZmYyZDAiIG9wYWNpdHk9Ii40Ii8+PHBhdGggZD0iTTAgMjIzcTc3LTIxIDE2MCAwdDE2MCAwdjk3SDBaIiBmaWxsPSIjYTZiYzg3IiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIxNiIgeT0iMTYiIHdpZHRoPSIyODgiIGhlaWdodD0iMjg4IiByeD0iMTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzZkOTA2NCIgc3Ryb2tlLW9wYWNpdHk9Ii40Ii8+PGVsbGlwc2UgY3g9IjE2MCIgY3k9IjIyNCIgcng9IjEwMCIgcnk9IjE4IiBmaWxsPSIjMjM0NTJjIiBvcGFjaXR5PSIuMiIvPjxwYXRoIGQ9Im03MiAxMTEgMTAwLTI3IDc2IDM5djg1bC0xMDAgMjctNzYtNDBaIiBmaWxsPSIjZDZjMDk3Ii8+PHBhdGggZD0ibTE3MiA4NCA3NiAzOXY4NWwtNzYtMzlaIiBmaWxsPSIjYjRhMTdlIi8+PHBhdGggZD0ibTU4IDExNCA5Mi02MyAxMTEgNjgtOTAgMzFaIiBmaWxsPSIjYjM2NTQ2Ii8+PHBhdGggZD0ibTE1MCA1MSAxMTEgNjgtMTUgMjAtNzUtNDhaIiBmaWxsPSIjODY0YjM4Ii8+PHBhdGggZD0ibTEwMCAxNjAgMzktMTJ2NjhsLTM5LTIwWiIgZmlsbD0iIzc3NWQ0MCIvPjxwYXRoIGQ9Im0xNzggMTQ3IDI3IDE0djI5bC0yNy0xNFptMzYgMTkgMjEgMTJ2MjZsLTIxLTExWiIgZmlsbD0iIzU5N2I3MyIvPjxwYXRoIGQ9Ik0zNCAyNzBoMjUyIiBzdHJva2U9IiM3MTkyNjQiIHN0cm9rZS1vcGFjaXR5PSIuNiIvPjx0ZXh0IHg9IjE2MCIgeT0iMjg5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIGxldHRlci1zcGFjaW5nPSIzIiBmaWxsPSIjMzg1YzQwIj5HUk9XSEFWRU48L3RleHQ+PC9zdmc+Cg=="
+func initProperty(cur realm){
+ if propertyToken!=nil{return}
+ propertyToken,propertyLedger=grc721.NewToken("Growhaven expansion rights","GH_PROPERTY",0,cur)
+}
+func propertyOwner(id int)address{
+ if propertyToken==nil||id<1{return address("")}
+ a,e:=propertyToken.OwnerOf(assetID(id));if e!=nil{return address("")};return a
+}
+func propertyBounds(kind string)(int,int){
+ if kind=="land"{return 6,maxLand}
+ if validRole(kind){return 3,maxFacility}
+ return 0,0
+}
+func propertyCapacity(f *farm,kind string)int{
+ if kind=="land"{return landSize(f)}
+ if !validRole(kind){return 0}
+ // Investment survives a change of profession; only the primary role may
+ // use or transfer the invested capacity. Secondary/basic slots stay intact.
+ n:=0
+ switch kind{case "Farmer":n=f.farmerSlots;case "Rancher":n=f.rancherSlots;case "Chef":n=f.chefSlots;case "Craftsman":n=f.craftSlots}
+ if n==0{return 3};return n
+}
+func setPropertyCapacity(f *farm,kind string,n int){
+ switch kind{case "land":f.land=n;case "Farmer":f.farmerSlots=n;case "Rancher":f.rancherSlots=n;case "Chef":f.chefSlots=n;case "Craftsman":f.craftSlots=n;default:panic("invalid property class")}
+}
+func propertySlot(f *farm,kind string,index int)*int{
+ if kind=="land"{if index<0||index>=len(f.landExpansionIDs){return nil};return &f.landExpansionIDs[index]}
+ if !validRole(kind)||index<0||index>=maxFacility-3{return nil}
+ return &f.facilityExpansionIDs[roleIndex(kind)-1][index]
+}
+func buyProperty(owner address,kind string)string{
+ f:=farms[owner];base,limit:=propertyBounds(kind)
+ if f==nil||base==0||propertyLedger==nil||propertySequence>=maxBalance{return "property unavailable"}
+ n:=propertyCapacity(f,kind)
+ if n<base||n>=limit{return "property capacity"}
+ price:=landCost
+ if kind!="land"{price=facilityCost;if f.profession!=kind{return "primary profession required"}}
+ if f.coins<price{return "insufficient coin"}
+ slot:=propertySlot(f,kind,n-base);if slot==nil||*slot!=0{return "property index unavailable"}
+ id:=propertySequence+1
+ if e:=propertyLedger.Mint(owner,assetID(id));e!=nil{return e.Error()}
+ if kind=="land"{must(expandLand(f))}else{must(upgradeFacility(f,kind))}
+ propertySequence=id;propertyKinds[id]=kind;*slot=id
+ return ""
+}
+func moveProperty(owner,to address,id int)string{
+ a,b:=farms[owner],farms[to];kind:=propertyKinds[id];base,limit:=propertyBounds(kind)
+ if a==nil||b==nil||owner==to||base==0||propertyLedger==nil||propertyOwner(id)!=owner{return "property transfer unavailable"}
+ an,bn:=propertyCapacity(a,kind),propertyCapacity(b,kind)
+ if an<=base||an>limit||bn<base||bn>=limit{return "property capacity"}
+ from,toSlot:=propertySlot(a,kind,an-base-1),propertySlot(b,kind,bn-base)
+ if from==nil||toSlot==nil||*from!=id||*toSlot!=0{return "only last expansion may transfer"}
+ if kind=="land"{
+  // The purchased right represents one portable capacity unit, not land
+  // coordinates. The physical tail plot must be empty before removal.
+  if a.plots[an-1].ready!=0||b.plots[bn].ready!=0{return "plot occupied"}
+ }else{
+  if a.profession!=kind||b.profession!=kind||!idleRole(a,kind)||!idleRole(b,kind){return "facility transfer requires idle primary businesses"}
+ }
+ if e:=propertyLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{return e.Error()}
+ *from=0;*toSlot=id;setPropertyCapacity(a,kind,an-1);setPropertyCapacity(b,kind,bn+1)
+ return ""
+}
+func TransferProperty(cur realm,to address,tid string){must(moveProperty(caller(cur),to,parseTokenID(tid)))}
+func PropertyCollectionID()string{if propertyToken==nil{return ""};return propertyToken.ID()}
+func PropertyTotalSupply()int64{if propertyToken==nil{return 0};return propertyToken.TotalSupply()}
+func PropertyExists(tid string)bool{return propertyOwner(parseTokenID(tid))!=address("")}
+func PropertyOwnerOf(tid string)address{a:=propertyOwner(parseTokenID(tid));if a==address(""){panic("property missing")};return a}
+// v1|id|class|owner|installed slot (zero-based)|usable under current license.
+func PropertyState(tid string)string{
+ id:=parseTokenID(tid);owner:=propertyOwner(id);kind:=propertyKinds[id];f:=farms[owner];base,limit:=propertyBounds(kind)
+ if f==nil||base==0{return "missing"}
+ for i:=0;i<limit-base;i++{
+  slot:=propertySlot(f,kind,i)
+  if slot!=nil&&*slot==id{
+   return "v1|"+tid+"|"+kind+"|"+string(owner)+"|"+strconv.Itoa(base+i)+"|"+strconv.FormatBool(kind=="land"||f.profession==kind)
+  }
+ }
+ panic("property index inconsistent")
+}
+func PropertyPortfolio(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ out:="v1"
+ for _,kind:=range [5]string{"land","Farmer","Rancher","Chef","Craftsman"}{
+  base,limit:=propertyBounds(kind)
+  for i:=0;i<limit-base;i++{slot:=propertySlot(f,kind,i);if slot!=nil&&*slot!=0{if propertyOwner(*slot)!=owner{panic("property index inconsistent")};out+="|"+strconv.Itoa(*slot)+","+kind+","+strconv.Itoa(base+i)}}
+ }
+ return out
+}
+func PropertyMetadataJSON(tid string)string{
+ id:=parseTokenID(tid);if propertyOwner(id)==address(""){panic("property missing")}
+ kind:=propertyKinds[id];name,image:="Farmland expansion",landImageBase64
+ if kind!="land"{if !validRole(kind){panic("invalid property class")};name=kind+" facility expansion";image=facilityImageBase64}
+ return `{"name":"Growhaven `+name+" #"+tid+`","description":"One portable paid expansion right, subject to gameplay capacity and transfer limits.","image":"data:image/svg+xml;base64,`+image+`","properties":{"schema":"growhaven.property.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","collection":"GH_PROPERTY","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"`+kind+`"},{"trait_type":"Capacity units","value":1}]}`
+}
+func PropertyTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(PropertyMetadataJSON(tid)))}

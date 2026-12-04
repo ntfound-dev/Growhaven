@@ -172,6 +172,11 @@ if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
  expect_presale_failure 'presale still open' a "$grow" VotePresale -args true
  expect_presale_failure 'presale vote denied' b "$grow" VotePresale -args false
  if [[ "$mode" == presale-refund ]]; then
+  # Two independent buyers: cancellation must preserve individual entitlements.
+  call d "$grow" BuyPresale -args 7 -args 700 -send 700ugnot
+  query "$grow.SaleGrant(\"public_presale\",\"$d\")" | grep -F 'v1|7000000|0|0'
+  query "$grow.PresaleNativeBalance()" | grep -F '(1700 int64)'
+  query "$grow.PresaleRefundable(\"$d\")" | grep -F '(0 int64)'
   # Without a quorum by TGE, cancellation is automatic and refunds are pull-only.
   call a "$grow" VotePresale -args false
   query "$grow.PresaleDecision()" | grep -F '(0 int)'
@@ -184,10 +189,21 @@ if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
   query "$grow.PresaleRefundable(\"$a\")" | grep -F '(1000 int64)'
   call a "$grow" RefundPresale
   query "$grow.PresaleRefunded()" | grep -F '(1000 int64)'
-  [[ "$(query "$grow.PresaleNativeBalance()")" == "$native_before" ]]
+  query "$grow.PresaleNativeBalance()" | grep -F '(700 int64)'
+  query "$grow.PresaleRefundable(\"$a\")" | grep -F '(0 int64)'
+  query "$grow.PresaleRefundable(\"$d\")" | grep -F '(700 int64)'
   expect_presale_failure 'nothing refundable' a "$grow" RefundPresale
+  expect_presale_failure 'nothing releasable' d "$grow" ClaimSale -args public_presale
+  call d "$grow" RefundPresale
+  query "$grow.PresaleRefunded()" | grep -F '(1700 int64)'
+  [[ "$(query "$grow.PresaleNativeBalance()")" == "$native_before" ]]
+  expect_presale_failure 'nothing refundable' d "$grow" RefundPresale
+  query "$grow.PresaleRefundable(\"$d\")" | grep -F '(0 int64)'
+  query "$grow.PresaleProceedsAvailable()" | grep -F '(0 int64)'
+  query "$grow.BalanceOf(\"$a\")" | grep -F '(0 int64)'
+  query "$grow.BalanceOf(\"$d\")" | grep -F '(0 int64)'
   query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
-  echo "PASS: signed no-quorum cancellation, exact refund, native balance and replay denial"
+  echo "PASS: signed no-quorum cancellation, independent buyer refunds, native balance and replay denial"
   exit 0
  fi
  call b "$grow" LocalCIClosePresale

@@ -73,7 +73,10 @@ try{
     await page.mouse.move(c.width/2,c.height/2);
     await page.mouse.down();await page.mouse.move(c.width/2+40,c.height/2,{steps:4});await page.mouse.up();
    }
-   await page.screenshot({path:out+"/"+c.name+"-farm.png"});
+   const farmPng=await page.screenshot({path:out+"/"+c.name+"-farm.png"});
+   // Screenshot-based rendering guard, not a DOM-only success check.
+   const color=await page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const ctx=c.getContext("2d");ctx.drawImage(img,0,0);const x=Math.floor(c.width*.2),y=Math.floor(c.height*.28),w=Math.floor(c.width*.6),h=Math.floor(c.height*.42),p=ctx.getImageData(x,y,w,h).data;let black=0,green=0;for(let i=0;i<p.length;i+=4){if(p[i]<24&&p[i+1]<24&&p[i+2]<24)black++;if(p[i+1]>p[i]*1.08&&p[i+1]>p[i+2]*1.12&&p[i+1]>55)green++;}return {black:black/(p.length/4),green:green/(p.length/4)};},"data:image/png;base64,"+farmPng.toString("base64"));
+   assert.ok(color.black<.35,"scene contains an excessive black surface: "+JSON.stringify(color));
    await page.reload({waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>!document.body.classList.contains("entry-loading")&&!!document.querySelector("#world canvas"),{},{timeout:90000});
    await page.locator(".farm-satchel summary").click();
@@ -98,6 +101,11 @@ try{
    await page.locator("#station-close").click();
    assert.equal(await page.locator("#station-panel").isVisible(),false);
    await page.screenshot({path:out+"/"+c.name+"-village.png"});
+   await page.goto(base+"/gno3d/world-play.html",{waitUntil:"domcontentloaded"});
+   await page.locator(".play-world-link").waitFor({state:"visible"});
+   assert.equal(await page.locator("#features").isVisible(),false,"no unsigned World controls");
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"World tools horizontal overflow");
+   await page.screenshot({path:out+"/"+c.name+"-world-tools.png",fullPage:true});
    assert.deepEqual(errors,[],"uncaught browser errors");
    console.log(c.name+" passed");
   }catch(e){

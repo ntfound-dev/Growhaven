@@ -38,13 +38,13 @@ function cone(p,x,y,z,r,h,c,n=7){return mesh(p,new T.ConeGeometry(r,h,n),c,x,y,z
 function ball(p,x,y,z,r,c){return mesh(p,new T.IcosahedronGeometry(r,1),c,x,y,z)}
 function group(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g}
 // Painted terrain: low-frequency meadow color and fine ground cover in a single texture.
+// Explicit RGB bytes avoid browser canvas paint recoloring of grass and roads.
 function surfaceTexture(kind){
- const c=document.createElement("canvas");c.width=c.height=512;const ctx=c.getContext("2d");
+ const size=256,pixels=new Uint8Array(size*size*4);
+ const base=kind==="grass"?[133,180,84]:kind==="soil"?[210,176,151]:[203,178,138];
  let seed=kind==="grass"?621:914;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- ctx.fillStyle=kind==="grass"?"#85b454":"#cbb28a";ctx.fillRect(0,0,512,512);
- for(let i=0;i<210;i++){const x=r()*512,y=r()*512,s=7+r()*47;const grad=ctx.createRadialGradient(x,y,0,x,y,s);grad.addColorStop(0,kind==="grass"?(i%2?"#557d3838":"#c4d77350"):(i%2?"#896a3f20":"#e8d2a74a"));grad.addColorStop(1,"#00000000");ctx.fillStyle=grad;ctx.fillRect(x-s,y-s,s*2,s*2)}
- for(let i=0;i<14000;i++){ctx.fillStyle=kind==="grass"?(i%3===0?"#476c3438":i%3===1?"#c9d87955":"#6b913a55"):(i%2?"#8d6e4930":"#e9d5b442");const x=r()*512,y=r()*512,w=.6+r()*2.4;ctx.fillRect(x,y,w,kind==="grass"?1+r()*3:w*.65)}
- const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=(y*size+x)*4,variation=Math.sin(x/size*Math.PI*4)*Math.cos(y/size*Math.PI*6)*9+(r()-.5)*17;for(let k=0;k<3;k++)pixels[i+k]=Math.max(0,Math.min(255,base[k]+variation));pixels[i+3]=255;}
+ const tex=new T.DataTexture(pixels,size,size,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;return tex;
 }
 const groundTex=surfaceTexture("grass");groundTex.repeat.set(16,16);
 const terrain=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshStandardMaterial({map:groundTex,roughness:1}));terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;scene.add(terrain);
@@ -514,10 +514,7 @@ const fences=FENCE_SLOTS.map((f,i)=>{
 });
 obstacles.push(...SHOPS.map(shopBounds),...pondColliders());
 let buildMode=null;
-const soilCanvas=document.createElement("canvas");soilCanvas.width=soilCanvas.height=128;
-const ctx=soilCanvas.getContext("2d");ctx.fillStyle="#d2b097";ctx.fillRect(0,0,128,128);
-for(let j=0;j<2600;j++){const v=rand();ctx.fillStyle=v>.5?"#7d503533":"#f8e0bd55";const r=1+rand()*2;ctx.fillRect(rand()*128,rand()*128,r,r*.65)}
-const soilTexture=new T.CanvasTexture(soilCanvas);soilTexture.colorSpace=T.SRGBColorSpace;soilTexture.wrapS=soilTexture.wrapT=T.RepeatWrapping;soilTexture.repeat.set(2,2);
+const soilTexture=surfaceTexture("soil");soilTexture.repeat.set(2,2);
 const drySoil=new T.MeshStandardMaterial({color:0x8d5738,map:soilTexture,roughness:1}),wetSoil=new T.MeshStandardMaterial({color:0x513825,map:soilTexture,roughness:1});
 const stemGeo=new T.CylinderGeometry(.025,.04,.64,5),leafGeo=new T.SphereGeometry(.16,5,3),grainGeo=new T.ConeGeometry(.105,.26,6);
 const stemMat=mat(0x66853e),leafMat=mat(0x699b43),grainMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.86});
@@ -795,7 +792,7 @@ seedDialog.addEventListener("close",()=>{clearInput();target=nearest();ui();if(!
 seedDialog.addEventListener("click",e=>{if(e.target===seedDialog){const b=seedDialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)seedDialog.close()}});
 
 function ui(){
- if(networkMode){worldPanel?.render();const a=available(),s=chainWorld?.state(),p=target?.type==="plot"?state.plots[target.i]:null;setText("coins",s?.snapshot?.claimed?s.snapshot.coins:"—");setText("seeds",s?.snapshot?.claimed?s.snapshot.seeds:"—");setText("harvest",s?.snapshot?.claimed?s.snapshot.wheat:"—");setText("location",worldMode?"Onyx World":"Onyx Valley");setText("target",target?.type==="village"?"Public Village portal":target?.type==="shop"?target.shop.name:target?.type==="plot"?"Wheat field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""): "Explore the six wheat fields");setText("action",({plant:"Plant wheat",water:"Water",harvest:"Harvest",buySeed:"Buy seed · 4 Coin",sellWheat:"Sell wheat · 6 / unit",village:"Enter Public Village"})[a]??"Interact");$("action").disabled=!a;setText("quest",s?.pending?"Check transaction":!s?.scope?"Connect Adena":!s?.snapshot?"Refresh chain state":!s.snapshot.claimed?"Claim your farm":"Tend your wheat or visit the market");return}
+ if(networkMode){worldPanel?.render();const a=available(),s=chainWorld?.state();if(s){const unknown=s.pending?.state==="request";$("chain-check").hidden=!s.pending||unknown;$("chain-review-link").hidden=!unknown;$("chain-hash").hidden=!s.pending||unknown;$("chain-summary").textContent=unknown?"Review wallet history":s.pending?"Transaction pending":s.snapshot?.claimed?"Farm & wallet":s.snapshot?"Claim your farm":"Wallet status";$("chain-world-panel").classList.toggle("wallet-unresolved",!!unknown);if(s.pending||s.snapshot?.claimed===false){const key=unknown?"request":s.pending?"hash":"claim";if($("chain-world-panel").dataset.attention!==key){$("chain-world-panel").open=true;$("chain-world-panel").dataset.attention=key;}}else delete $("chain-world-panel").dataset.attention;}const p=target?.type==="plot"?state.plots[target.i]:null;setText("coins",s?.snapshot?.claimed?s.snapshot.coins:"—");setText("seeds",s?.snapshot?.claimed?s.snapshot.seeds:"—");setText("harvest",s?.snapshot?.claimed?s.snapshot.wheat:"—");setText("location",worldMode?"Onyx World":"Onyx Valley");setText("target",target?.type==="village"?"Public Village portal":target?.type==="shop"?target.shop.name:target?.type==="plot"?"Wheat field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""): "Explore the six wheat fields");setText("action",({plant:"Plant wheat",water:"Water",harvest:"Harvest",buySeed:"Buy seed · 4 Coin",sellWheat:"Sell wheat · 6 / unit",village:"Enter Public Village"})[a]??"Interact");$("action").disabled=!a;setText("quest",s?.pending?.state==="request"?"Review Adena history":s?.pending?"Check transaction":!s?.scope?"Connect Adena":!s?.snapshot?"Refresh chain state":!s.snapshot.claimed?"Claim your farm":"Tend your wheat or visit the market");return}
  const a=available(),p=target?.type==="plot"?state.plots[target.i]:null;
  if(!state[CROPS[selectedCrop].seedKey]&&totalSeeds(state))selectedCrop=CROP_IDS.find(k=>state[CROPS[k].seedKey]>0);const chosen=CROPS[selectedCrop],count=state[chosen.seedKey]??0,ts=selectedCrop+":"+count;if(ts!==triggerSignature){triggerSignature=ts;$("seed-trigger-art").innerHTML=itemArt(selectedCrop);setText("seed-trigger-name",chosen.name);setText("seed-trigger-stock",seedCountLabel(count))}seedPicker.hidden=a!=="plant";if(seedDialog.open&&a!=="plant")seedDialog.close();
  setText("coins",state.coins);setText("seeds",totalSeeds(state));setText("harvest",cropCount(state));setText("nature-count","Grass "+state.nature.grass+" · Wood "+state.nature.wood+" · Milk "+state.milk);setText("poultry-count","Eggs "+state.eggs+" · Feed "+state.poultry.feed);const boost=mealSpeed(state,Date.now());$("meal-status").hidden=boost===1;if(boost>1)setText("meal-status","Meal boost · "+Math.ceil((state.meal.until-Date.now())/1000)+"s");setText("water-count",state.water+"/"+waterCapacity(state));setText("carry-count",produceCount(state)+"/"+basketCapacity(state));$("water-meter").style.width=(state.water/waterCapacity(state)*100)+"%";

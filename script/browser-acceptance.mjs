@@ -106,6 +106,14 @@ try{
    assert.equal(await page.locator("#features").isVisible(),false,"no unsigned World controls");
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"World tools horizontal overflow");
    await page.screenshot({path:out+"/"+c.name+"-world-tools.png",fullPage:true});
+   if(!c.mobile||c.name==="mobile-portrait"){
+    for(const route of ["network.html","economy.html","grow.html","asset-catalog.html","world.html"]){
+     const response=await page.goto(base+"/gno3d/"+route,{waitUntil:"domcontentloaded"});
+     assert.ok(response?.ok(),"secondary route unavailable: "+route);
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow on "+route);
+     await page.screenshot({path:out+"/"+c.name+"-"+route.replace(".html","")+".png",fullPage:true});
+    }
+   }
    assert.deepEqual(errors,[],"uncaught browser errors");
    console.log(c.name+" passed");
   }catch(e){

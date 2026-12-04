@@ -77,7 +77,7 @@ func secondaryFee(f *farm,role string,slot int)string{
  return ""
 }
 func SecondaryTerms(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+f.secondary+"|"+strconv.Itoa(secondaryMaxSlots)+"|"+strconv.Itoa(secondaryBatchFee)
 }
 func idleRole(f *farm,role string)bool{
@@ -165,17 +165,17 @@ func StartCraft(cur realm,slot int,item string){must(startCraft(requireFarm(call
 func FinishCraft(cur realm,slot int){must(finishCraft(requireFarm(caller(cur)),slot,time.Now().Unix()))}
 func EatMeal(cur realm){must(consumeMeal(requireFarm(caller(cur))))}
 func LandState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1|"+strconv.Itoa(landSize(f))
  for i:=0;i<landSize(f);i++{p:=f.plots[i];out+="|"+strconv.FormatInt(p.ready,10)+","+strconv.FormatBool(p.watered)}
  return out
 }
 func BusinessState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+f.profession+"|"+f.secondary+"|"+strconv.Itoa(capacity(f))+","+strconv.Itoa(inventoryUsed(f))+","+strconv.Itoa(f.wood)+","+strconv.Itoa(f.breakfast)+","+strconv.Itoa(f.tools)+","+strconv.Itoa(f.fences)
 }
 func FacilityState(owner address,role string)string{
- f:=farms[owner];if f==nil{return "unclaimed"};if !validRole(role){return "invalid"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"};if !validRole(role){return "invalid"}
  out:="v1|"+strconv.Itoa(facility(f,role))
  for i:=0;i<facility(f,role);i++{
   switch role{
@@ -194,7 +194,7 @@ var barters=make(map[int]*barter)
 var barterCount int
 var activeBarters=make(map[address]int)
 func createBarter(owner address,give,want string,giveQty,wantQty int,ttl,now int64)(int,string){
- f:=farms[owner]
+ f:=farms.get(owner)
  if f==nil||give==want||!tradeItem(give)||!tradeItem(want)||giveQty<1||giveQty>100||wantQty<1||wantQty>100||ttl<60||ttl>604800||activeBarters[owner]>=10||barterCount>=maxBalance{return 0,"invalid barter"}
  from:=stock(f,give);if from==nil||*from<giveQty{return 0,"insufficient goods"}
  if f.barterItems==nil{f.barterItems=make(map[string]int)}
@@ -206,7 +206,7 @@ func createBarter(owner address,give,want string,giveQty,wantQty int,ttl,now int
 func acceptBarter(owner address,id int,now int64)string{
  b:=barters[id]
  if b==nil||b.status!="OPEN"||now>=b.deadline||owner==b.maker{return "barter unavailable"}
- a,c:=farms[b.maker],farms[owner];if a==nil||c==nil{return "claim first"}
+ a,c:=farms.get(b.maker),farms.get(owner);if a==nil||c==nil{return "claim first"}
  from,to,receive:=stock(c,b.want),stock(c,b.give),stock(a,b.want)
  if from==nil||to==nil||receive==nil||*from<b.wantQty||a.barterLocked<b.giveQty||a.barterItems[b.give]<b.giveQty||inventoryUsed(a)-b.giveQty+b.wantQty>capacity(a)||inventoryUsed(c)-b.wantQty+b.giveQty>capacity(c){return "insufficient goods or capacity"}
  *from-=b.wantQty;*receive+=b.wantQty;*to+=b.giveQty;a.barterLocked-=b.giveQty;a.barterItems[b.give]-=b.giveQty
@@ -216,7 +216,7 @@ func acceptBarter(owner address,id int,now int64)string{
 func closeBarter(owner address,id int,now int64,expire bool)string{
  b:=barters[id];if b==nil||b.status!="OPEN"{return "barter unavailable"}
  if expire{if now<b.deadline{return "not expired"}}else if owner!=b.maker||now>=b.deadline{return "cancel unavailable"}
- f:=farms[b.maker];if f==nil||f.barterLocked<b.giveQty||f.barterItems[b.give]<b.giveQty{return "invalid escrow"}
+ f:=farms.get(b.maker);if f==nil||f.barterLocked<b.giveQty||f.barterItems[b.give]<b.giveQty{return "invalid escrow"}
  to:=stock(f,b.give);if to==nil{return "invalid stock"}
  removeActiveID(f.makerBarterIDs[:],id)
  f.barterLocked-=b.giveQty;f.barterItems[b.give]-=b.giveQty;*to+=b.giveQty;activeBarters[b.maker]--
@@ -295,7 +295,7 @@ func questRemaining(day int64)(int,int){
  return rewardRemaining(dp,questDailyBudget,maxDailyRewardPaid,25,dailyRecycled),rewardRemaining(cp,communityDailyBudget,maxCommunityRewardPaid,15,communityRecycled)
 }
 func QuestState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  now:=time.Now().Unix();day:=now/86400+1
  daily,community:=questRemaining(day)
  period,_,_,_:=seasonal(now)
@@ -315,12 +315,12 @@ func recordDailyWork(f *farm,now int64){
  if f.dailyWorkCount<dailyWorkRequired{f.dailyWorkCount++}
 }
 func DailyTask(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  now:=time.Now().Unix();day:=now/86400+1
  return "v1|"+strconv.Itoa(dailyWorkProgress(f,now))+"|"+strconv.Itoa(dailyWorkRequired)+"|3|"+strconv.FormatBool(f.dailyQuestDay==day)
 }
 func BusinessTerms(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  next:=int64(0);if f.secondaryChanged!=0{next=f.secondaryChanged+roleCooldown}
  return "v1|"+strconv.Itoa(secondaryCost)+"|"+strconv.Itoa(secondaryMaxSlots)+"|"+strconv.Itoa(secondaryBatchFee)+"|"+strconv.FormatInt(next,10)+"|"+strconv.FormatBool(f.secondary!=""&&idleRole(f,f.secondary))
 }
@@ -359,7 +359,7 @@ func flowRow(c cashFlow)string{
 // v1|role,grants,npcSales,playerSales,npcPurchases,playerPurchases,investment,maintenance,net|...
 // Final row: net,spendable,locked. Escrow creation/refund is not revenue/expense.
 func BusinessCashFlow(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  labels:=[5]string{"General","Farmer","Rancher","Chef","Craftsman"};out:="v1";net:=int64(0)
  for i:=0;i<5;i++{c:=f.cashFlows[i];out+="|"+labels[i]+","+flowRow(c);net+=flowNet(c)}
  return out+"|"+strconv.FormatInt(net,10)+","+strconv.Itoa(f.coins)+","+strconv.Itoa(f.locked)

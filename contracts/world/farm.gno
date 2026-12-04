@@ -5,15 +5,15 @@ package world_full
 const irrigationCapacity = 6
 
 func claimFarm(owner address) {
-	if farms[owner] != nil { panic("already claimed") }
+	if farms.get(owner) != nil { panic("already claimed") }
 	if total >= maxBalance { panic("farm limit reached") }
-	farms[owner] = &farm{irrigationWater:irrigationCapacity,coins:20,seeds:6,cornSeeds:2,energy:100,satiety:100,hydration:100,happiness:100}
-	farms[owner].cashFlows[0].grants=20
-	total++;farmIndex[total]=owner;issueCoin(20)
+	farms.set(owner,&farm{irrigationWater:irrigationCapacity,coins:20,seeds:6,cornSeeds:2,energy:100,satiety:100,hydration:100,happiness:100})
+	farms.get(owner).cashFlows[0].grants=20
+	total++;farmIndex.set(total,owner);issueCoin(20)
 }
 
 func requireFarm(owner address) *farm {
-	f:=farms[owner]
+	f:=farms.get(owner)
 	if f==nil { panic("claim a farm first") }
 	return f
 }

@@ -35,13 +35,13 @@ func TestMarketReservationsAndBarterSafety(t *testing.T){
  oldBarters,oldBarterCount,oldActiveBarters:=barters,barterCount,activeBarters
  oldBoard,oldWeek:=board,boardWeek
  defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;orders=oldOrders;orderCount=oldOrderCount;activeOrders=oldActive;barters=oldBarters;barterCount=oldBarterCount;activeBarters=oldActiveBarters;board=oldBoard;boardWeek=oldWeek}()
- farms=make(map[address]*farm);total=0;issuedCoin=0;spentCoin=0;orders=make(map[int]*order);orderCount=0;activeOrders=make(map[address]int)
+ farms=farmTable{};total=0;issuedCoin=0;spentCoin=0;orders=make(map[int]*order);orderCount=0;activeOrders=make(map[address]int)
  barters=make(map[int]*barter);barterCount=0;activeBarters=make(map[address]int)
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")
  b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
  claimFarm(a);claimFarm(b);claimFarm(c)
- fa,fb,fc:=farms[a],farms[b],farms[c]
+ fa,fb,fc:=farms.get(a),farms.get(b),farms.get(c)
  fa.parts=35;fb.corn=5
  id,err:=createOrder(a,"corn",5,5,60,100)
  if err!=""||fa.orderReserved!=5||canStore(fa,1)||fa.locked!=5{t.Fatal("buyer reservation")}

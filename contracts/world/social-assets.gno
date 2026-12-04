@@ -18,7 +18,7 @@ func restoreMood(f *farm,activity string,now int64)string{
 }
 func Leisure(cur realm,activity string){must(restoreMood(requireFarm(caller(cur)),activity,time.Now().Unix()))}
 func Happiness(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.Itoa(f.happiness)+"|"+strconv.FormatInt(f.nextLeisure,10)
 }
 
@@ -54,7 +54,7 @@ const cowCost=24
 const maxCows=3
 func assetKind(h *hen)string{if h.kind=="cow"{return "cow"};return "hen"}
 func buyCow(owner address)(int,string){
- f:=farms[owner]
+ f:=farms.get(owner)
  if f==nil||f.ownedCows>=maxCows||henCount>=maxBalance||f.coins<cowCost{return 0,"cow purchase unavailable"}
  slot:=freeAnimalSlot(f);if slot<0{return 0,"asset capacity"}
  if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
@@ -63,13 +63,13 @@ func buyCow(owner address)(int,string){
  hens[henCount]=&hen{kind:"cow"};return henCount,""
 }
 func feedCow(owner address,id int,now int64)string{
- h,f:=hens[id],farms[owner]
+ h,f:=hens[id],farms.get(owner)
  if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready!=0||h.listingPrice!=0||f.corn<2{return "cow feed unavailable"}
  if err:=ranchBatch(f,0);err!=""{return err}
  f.corn-=2;h.ready=now+workDuration(f,120);work(f);return ""
 }
 func collectCow(owner address,id int,now int64)string{
- h,f:=hens[id],farms[owner]
+ h,f:=hens[id],farms.get(owner)
  if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,3){return "cow collection unavailable"}
  h.ready=0;f.milk+=2;f.fertilizer++;recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
 }

@@ -146,13 +146,13 @@ func sellProduce(f *farm,item string,n int,now int64) string {
 func sellWheatLimited(f *farm,now int64) { _,sold:=quotas(f,now);n:=f.wheat;if n>npcSellLimit-sold{n=npcSellLimit-sold};must(sellProduce(f,"wheat",n,now)) }
 
 // Stable read methods for a future adapter; no mutable storage returned.
-func Profession(owner address) string { f:=farms[owner];if f==nil{return "unclaimed"};return f.profession }
+func Profession(owner address) string { f:=farms.get(owner);if f==nil{return "unclaimed"};return f.profession }
 func Inventory(owner address) string {
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v2|"+f.profession+"|"+strconv.Itoa(f.coins)+","+strconv.Itoa(f.locked)+","+strconv.Itoa(f.seeds)+","+strconv.Itoa(f.wheat)+","+strconv.Itoa(f.cornSeeds)+","+strconv.Itoa(f.corn)+","+strconv.Itoa(f.eggs)+","+strconv.Itoa(f.milk)+","+strconv.Itoa(f.fertilizer)
 }
 func Production(owner address) string {
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  result:="v1"
  for i:=0;i<commercialSlots;i++ { p:=f.cornSlots[i];result+="|"+strconv.FormatInt(p.ready,10)+","+strconv.FormatBool(p.fertilized)+","+strconv.FormatInt(f.animalSlots[i],10) }
  return result
@@ -161,6 +161,6 @@ func Production(owner address) string {
 // TutorialState reports persistent milestones. A sale must follow an actual own
 // wheat harvest; buying or trading wheat alone cannot unlock specialization.
 func TutorialState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.FormatBool(f.tutorialHarvested)+"|"+strconv.FormatBool(f.tutorialSold)+"|"+strconv.FormatBool(f.tutorialHarvested&&f.tutorialSold)
 }

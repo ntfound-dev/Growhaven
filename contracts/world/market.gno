@@ -36,7 +36,7 @@ func CancelOrder(cur realm,id int) { must(cancelOrder(caller(cur),id,time.Now().
 func ExpireOrder(cur realm,id int) { _=caller(cur);must(expireOrder(id,time.Now().Unix())) }
 
 func createOrder(buyer address,item string,quantity,reward int,ttl,now int64) (int,string) {
- f:=farms[buyer]
+ f:=farms.get(buyer)
  if f==nil { return 0,"claim first" }
  if !tradeItem(item)||quantity<1||quantity>maxOrderQty||reward<1||reward>maxOrderReward||ttl<60||ttl>604800 { return 0,"invalid order terms" }
  if f.coins<reward||!canStore(f,quantity)||activeOrders[buyer]>=maxOpenOrders||orderCount>=maxOrderID { return 0,"insufficient coin or order limit" }
@@ -50,8 +50,8 @@ func createOrder(buyer address,item string,quantity,reward int,ttl,now int64) (i
 }
 func acceptOrder(seller address,id int,now int64) string {
  o:=orders[id]
- if o==nil||o.status!=openOrder||now>=o.deadline||seller==o.buyer||farms[seller]==nil { return "accept unavailable" }
- f:=farms[seller]
+ if o==nil||o.status!=openOrder||now>=o.deadline||seller==o.buyer||farms.get(seller)==nil { return "accept unavailable" }
+ f:=farms.get(seller)
  if f.acceptedOrders>=3{return "accepted order limit"}
  insertActiveID(f.sellerOrderIDs[:],id)
  f.acceptedOrders++
@@ -61,7 +61,7 @@ func acceptOrder(seller address,id int,now int64) string {
 func deliverOrder(seller address,id int,now int64) string {
  o:=orders[id]
  if o==nil||o.status!=acceptedOrder||o.seller!=seller||now>=o.deadline { return "delivery unavailable" }
- b:=farms[o.buyer];s:=farms[seller]
+ b:=farms.get(o.buyer);s:=farms.get(seller)
  if b==nil||s==nil { return "missing participant" }
  from:=stock(s,o.item);to:=stock(b,o.item)
  if from==nil||to==nil||*from<o.quantity||b.orderReserved<o.quantity||inventoryUsed(b)>capacity(b)||s.acceptedOrders<1||*to>maxBalance-o.quantity||b.locked<o.reward||s.coins+s.locked>maxBalance-o.reward { return "insufficient stock or balance limit" }
@@ -77,10 +77,10 @@ func deliverOrder(seller address,id int,now int64) string {
  return ""
 }
 func refund(id int,o *order,status string) string {
- b:=farms[o.buyer]
+ b:=farms.get(o.buyer)
  if b==nil||b.locked<o.reward||b.orderReserved<o.quantity||b.coins>maxBalance-o.reward { return "invalid escrow" }
  if o.status==acceptedOrder{
-  s:=farms[o.seller];if s==nil||s.acceptedOrders<1{return "invalid accepted order"}
+  s:=farms.get(o.seller);if s==nil||s.acceptedOrders<1{return "invalid accepted order"}
   removeActiveID(s.sellerOrderIDs[:],id);s.acceptedOrders--
  }
  removeActiveID(b.buyerOrderIDs[:],id)
@@ -107,14 +107,14 @@ func Order(id int) string {
 }
 
 func releaseAcceptance(seller address,id int,now int64)string{
- o:=orders[id];s:=farms[seller]
+ o:=orders[id];s:=farms.get(seller)
  if o==nil||s==nil||o.status!=acceptedOrder||o.seller!=seller||now>=o.deadline||s.acceptedOrders<1{return "release unavailable"}
  removeActiveID(s.sellerOrderIDs[:],id);s.acceptedOrders--;o.seller=address("");o.status=openOrder
  return ""
 }
 func ReleaseAcceptance(cur realm,id int){must(releaseAcceptance(caller(cur),id,time.Now().Unix()))}
 func OrderCapacity(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.Itoa(f.orderReserved)+"|"+strconv.Itoa(activeOrders[owner])+"|"+strconv.Itoa(f.acceptedOrders)
 }
 
@@ -227,11 +227,11 @@ func activeIDString(ids []int)string{
 // v1|buyer order IDs|seller accepted IDs|maker barter IDs.
 // Includes elapsed-but-unrefunded obligations, so they remain discoverable.
 func ActiveTradeIDs(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+activeIDString(f.buyerOrderIDs[:])+"|"+activeIDString(f.sellerOrderIDs[:])+"|"+activeIDString(f.makerBarterIDs[:])
 }
 func activeTradeRows(owner address,now int64)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
  for i:=0;i<len(f.buyerOrderIDs);i++{id:=f.buyerOrderIDs[i];if id>0{o:=orders[id];if o==nil||o.buyer!=owner||(o.status!=openOrder&&o.status!=acceptedOrder){panic("buyer index invariant")};out+="|buy,"+strconv.Itoa(id)+","+o.status+","+strconv.FormatBool(now>=o.deadline)}}
  for i:=0;i<len(f.sellerOrderIDs);i++{id:=f.sellerOrderIDs[i];if id>0{o:=orders[id];if o==nil||o.seller!=owner||o.status!=acceptedOrder{panic("seller index invariant")};out+="|sell,"+strconv.Itoa(id)+","+o.status+","+strconv.FormatBool(now>=o.deadline)}}
@@ -243,7 +243,7 @@ func ActiveTradeState(owner address)string{return activeTradeRows(owner,time.Now
 // restricted to the indexed owner's actual escrow. No caller-chosen refunds.
 func expireActiveTrades(owner address,limit int,now int64)int{
  if limit<1||limit>3{panic("invalid cleanup limit")}
- f:=farms[owner];if f==nil{return 0}
+ f:=farms.get(owner);if f==nil{return 0}
  n:=0
  for i:=0;i<len(f.buyerOrderIDs)&&n<limit;i++{id:=f.buyerOrderIDs[i];if id>0&&orders[id].deadline<=now{must(expireOrder(id,now));n++}}
  for i:=0;i<len(f.sellerOrderIDs)&&n<limit;i++{id:=f.sellerOrderIDs[i];if id>0&&orders[id].deadline<=now{must(expireOrder(id,now));n++}}

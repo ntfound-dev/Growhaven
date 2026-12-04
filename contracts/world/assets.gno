@@ -9,7 +9,7 @@ type hen struct{ready int64;kind string;listingNonce int;listingPrice int;listin
 var hens=make(map[int]*hen)
 var henCount int
 func buyHen(owner address)(int,string){
- f:=farms[owner]
+ f:=farms.get(owner)
  if f==nil||f.coins<henCost||f.ownedHens>=maxHens||henCount>=maxBalance{return 0,"hen purchase unavailable"}
  slot:=freeAnimalSlot(f);if slot<0{return 0,"asset capacity"}
  if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
@@ -19,18 +19,18 @@ func buyHen(owner address)(int,string){
  return henCount,""
 }
 func feedHen(owner address,id int,now int64)string{
- h:=hens[id];f:=farms[owner]
+ h:=hens[id];f:=farms.get(owner)
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready!=0||h.listingPrice!=0||f.corn<1{return "hen feed unavailable"}
  if err:=ranchBatch(f,0);err!=""{return err}
  f.corn--;h.ready=now+workDuration(f,60);work(f);return ""
 }
 func collectHen(owner address,id int,now int64)string{
- h:=hens[id];f:=farms[owner]
+ h:=hens[id];f:=farms.get(owner)
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,2)||f.eggs>maxBalance-2{return "hen collection unavailable"}
  h.ready=0;f.eggs+=2;recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
 }
 func transferHen(owner,recipient address,id int)string{
- h:=hens[id];a,b:=farms[owner],farms[recipient]
+ h:=hens[id];a,b:=farms.get(owner),farms.get(recipient)
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||h.ready!=0||owner==recipient||a==nil||b==nil||a.ownedHens<1||b.ownedHens>=maxHens{return "hen transfer unavailable"}
  return transferNFT(owner,owner,recipient,id)
 }
@@ -62,7 +62,7 @@ func ranchBatch(f *farm,slot int)string{
  return secondaryFee(f,"Rancher",slot)
 }
 func RanchCapacity(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.Itoa(ranchActive(f))+"|"+strconv.Itoa(facility(f,"Rancher"))+"|"+strconv.Itoa(f.ownedHens)+"|"+strconv.Itoa(f.ownedCows)
 }
 
@@ -70,7 +70,7 @@ func RanchCapacity(owner address)string{
 // Explicit NFT IDs (not mutable portfolio positions). Zero is only a trailing
 // sentinel. Mixed hen/cow operations obey the same shared Rancher job cap.
 func productiveBatchPreflight(owner address,ids [3]int,feeding bool,now int64)string{
- f:=farms[owner];if f==nil{return "claim first"}
+ f:=farms.get(owner);if f==nil{return "claim first"}
  count,feedCost,eggs,milk,fert:=0,0,0,0,0
  ended:=false
  for i:=0;i<len(ids);i++{

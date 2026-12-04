@@ -18,7 +18,7 @@ func TestContinuationBarterAndSupply(t *testing.T){
  b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  oldFarms,oldTotal,oldIssued,oldSpent:=farms,total,issuedCoin,spentCoin
  defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent}()
- farms=make(map[address]*farm);total=0;issuedCoin=0;spentCoin=0
+ farms=farmTable{};total=0;issuedCoin=0;spentCoin=0
  barters=make(map[int]*barter);barterCount=0;activeBarters=make(map[address]int)
  questDay=0;questPaid=0;communityPaid=0
  claimFarm(a);claimFarm(b)

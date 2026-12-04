@@ -28,7 +28,7 @@ func ConvertCoin(cur realm,season,coins int,expectedGrow int64)int64{
  return n
 }
 func CoinConversionState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.FormatInt(f.conversionSpent,10)+"|"+strconv.FormatInt(convertedCoin,10)
 }
 
@@ -36,7 +36,7 @@ func CoinConversionState(owner address)string{
 // No random paid draw, extra NFT supply, production effect or Coin reward.
 // Existing GROW premium ownership is the only authority for paid cosmetics.
 func cosmeticAvailable(owner address,item string)bool{
- f:=farms[owner];if f==nil{return false}
+ f:=farms.get(owner);if f==nil{return false}
  switch item{
  case "default":return true
  case "harvest_badge":return f.achievements&1!=0
@@ -46,11 +46,11 @@ func cosmeticAvailable(owner address,item string)bool{
 }
 func selectCosmetic(owner address,item string)string{
  if !cosmeticAvailable(owner,item){return "cosmetic unavailable"}
- farms[owner].selectedCosmetic=item;return ""
+ farms.get(owner).selectedCosmetic=item;return ""
 }
 func SelectCosmetic(cur realm,item string){must(selectCosmetic(caller(cur),item))}
 func CosmeticState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  active:=f.selectedCosmetic;if active==""||!cosmeticAvailable(owner,active){active="default"}
  out:="v1|"+active
  for _,item:=range [5]string{"default","harvest_badge","garden_theme","farm_banner","festival_decor"}{if cosmeticAvailable(owner,item){out+="|"+item}}

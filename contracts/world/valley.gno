@@ -3,6 +3,7 @@ package world_full
 import (
 	"strconv"
 	"time"
+	"gno.land/p/nt/avl/v0"
 )
 
 const (
@@ -116,9 +117,22 @@ type farm struct {
 	plots [maxLand]plot
 }
 
-var farms = make(map[address]*farm)
+// Store independent farm records in a balanced tree instead of a global
+// serialized native map. Values are private pointers; no mutable reference
+// crosses the public realm boundary. The ordinal index preserves FarmPage.
+type farmTable struct{ tree avl.Tree }
+func (t *farmTable) get(owner address)*farm{
+ v:=t.tree.Get(string(owner));if v==nil{return nil};return v.(*farm)
+}
+func (t *farmTable) set(owner address,f *farm){t.tree.Set(string(owner),f)}
+type farmOrdinalTable struct{ tree avl.Tree }
+func (t *farmOrdinalTable) get(i int)address{
+ v:=t.tree.Get(strconv.Itoa(i));if v==nil{return address("")};return v.(address)
+}
+func (t *farmOrdinalTable) set(i int,owner address){t.tree.Set(strconv.Itoa(i),owner)}
+var farms farmTable
 var total int
-var farmIndex=make(map[int]address)
+var farmIndex farmOrdinalTable
 
 func Claim(cur realm) {
 	if !cur.IsCurrent() { panic("invalid realm") }
@@ -143,7 +157,7 @@ func Harvest(cur realm, i int) {
 // Refill the owner's watering can without Coin or inventory cost.
 func RefillWater(cur realm){refillIrrigation(requireFarm(caller(cur)))}
 func IrrigationState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.Itoa(f.irrigationWater)+"|"+strconv.Itoa(irrigationCapacity)
 }
 
@@ -160,7 +174,7 @@ func SellWheat(cur realm) {
 func FarmCount() int { return total }
 
 func Balance(owner address) string {
-	f := farms[owner]
+	f := farms.get(owner)
 	if f == nil { return "unclaimed" }
 	return strconv.Itoa(f.coins)+","+strconv.Itoa(f.seeds)+","+strconv.Itoa(f.wheat)
 }
@@ -175,7 +189,7 @@ func PlotWatered(owner address, i int) bool {
 
 // Snapshot is read-only and uses Unix seconds. It exposes no mutable references.
 func Snapshot(owner address) string {
-	f := farms[owner]
+	f := farms.get(owner)
 	if f == nil { return "unclaimed" }
 	result := "v1|" + Balance(owner)
 	for i:=0; i<plotCount; i++ {
@@ -192,7 +206,7 @@ func Render(path string) string {
 // Visiting is a gameplay permission, not confidentiality: public chain data
 // remains readable by anyone. Clients must enforce this before entering a farm.
 func SetVisitPermission(cur realm,allowed bool){requireFarm(caller(cur)).allowVisits=allowed}
-func CanVisit(owner address)bool{f:=farms[owner];return f!=nil&&f.allowVisits}
+func CanVisit(owner address)bool{f:=farms.get(owner);return f!=nil&&f.allowVisits}
 
 
 // Bit i selects plot i; max three distinct plots in one atomic transaction.

@@ -30,7 +30,7 @@ func transferNFT(spender,from,to address,id int)string{
 }
 // Only the private, fully validated purchase path may move a listed asset.
 func moveProductive(spender,from,to address,id int,settlement bool)string{
- h:=hens[id];a,b:=farms[from],farms[to]
+ h:=hens[id];a,b:=farms.get(from),farms.get(to)
  if productiveLedger==nil||h==nil||assetOwner(id)!=from||h.ready!=0||(!settlement&&h.listingPrice!=0)||from==to||a==nil||b==nil{return "asset transfer unavailable"}
  sourceSlot,destSlot:=animalSlot(a,id),freeAnimalSlot(b)
  if sourceSlot<0||destSlot<0||animalSlot(b,id)>=0{return "asset index unavailable"}
@@ -48,7 +48,7 @@ func approveNFT(owner,to address,id int)string{
  if err:=productiveLedger.Approve(owner,to,assetID(id));err!=nil{return err.Error()};return ""
 }
 func approveAllNFT(owner,operator address,approved bool)string{
- f:=farms[owner]
+ f:=farms.get(owner)
  if productiveLedger==nil||f==nil||!operator.IsValid()||operator==owner{return "approval unavailable"}
  found,free:=-1,-1
  for i:=0;i<len(f.nftOperators);i++{
@@ -87,7 +87,7 @@ func TransferFrom(cur realm,from,to address,tid string){must(transferNFT(caller(
 func freeAnimalSlot(f *farm)int{for i:=0;i<len(f.animalIDs);i++{if f.animalIDs[i]==0{return i}};return -1}
 func animalSlot(f *farm,id int)int{if id<1{return -1};for i:=0;i<len(f.animalIDs);i++{if f.animalIDs[i]==id{return i}};return -1}
 func OwnerAssets(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
  for i:=0;i<len(f.animalIDs);i++{
   id:=f.animalIDs[i]
@@ -96,7 +96,7 @@ func OwnerAssets(owner address)string{
  return out
 }
 func ApprovedOperators(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
  for i:=0;i<len(f.nftOperators);i++{if f.nftOperators[i]!=address(""){out+="|"+string(f.nftOperators[i])}}
  return out
@@ -145,7 +145,7 @@ func TokenURI(tid string)string{
 const maxAssetPrice = 100000
 func listAsset(owner address,id,price int,ttl,now int64)(int,string){
  h:=hens[id]
- if h==nil||farms[owner]==nil||assetOwner(id)!=owner||h.ready!=0||h.listingPrice!=0||price<1||price>maxAssetPrice||ttl<60||ttl>604800||h.listingNonce>=maxBalance{return 0,"asset listing unavailable"}
+ if h==nil||farms.get(owner)==nil||assetOwner(id)!=owner||h.ready!=0||h.listingPrice!=0||price<1||price>maxAssetPrice||ttl<60||ttl>604800||h.listingNonce>=maxBalance{return 0,"asset listing unavailable"}
  h.listingNonce++;h.listingPrice=price;h.listingDeadline=now+ttl;h.listingStatus="OPEN"
  return h.listingNonce,""
 }
@@ -163,9 +163,9 @@ func closeAssetListing(owner address,id,nonce int,now int64,expire bool)string{
  return ""
 }
 func buyListedAsset(buyer address,id,nonce,price int,now int64)string{
- h:=hens[id];b:=farms[buyer]
+ h:=hens[id];b:=farms.get(buyer)
  if h==nil||b==nil||h.listingPrice==0||h.listingNonce!=nonce||h.listingPrice!=price||now>=h.listingDeadline{return "listing unavailable"}
- owner:=assetOwner(id);s:=farms[owner]
+ owner:=assetOwner(id);s:=farms.get(owner)
  if buyer==owner||s==nil||b.coins<price||s.coins+s.locked>maxBalance-price{return "asset payment unavailable"}
  // All payment and capacity conditions are checked before the single ownership
  // mutation. The ledger uses the real owner only in this locked sale path.
@@ -200,7 +200,7 @@ func AssetTerms(kind string)string{
 }
 // v1|id,kind,ready,listingNonce,listingPrice,listingDeadline|...
 func AssetPortfolio(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
  for i:=0;i<len(f.animalIDs);i++{
   id:=f.animalIDs[i];h:=hens[id]
@@ -243,7 +243,7 @@ func toolOwner(id int)address{
  a,e:=toolToken.OwnerOf(assetID(id));if e!=nil{return address("")};return a
 }
 func equipUniqueTool(owner address)string{
- f:=farms[owner]
+ f:=farms.get(owner)
  if f==nil||f.tools<1||f.equippedToolID!=0||f.equippedToolUses!=0||toolSequence>=maxBalance||toolLedger==nil{return "tool unavailable"}
  id:=toolSequence+1
  if e:=toolLedger.Mint(owner,assetID(id));e!=nil{return e.Error()}
@@ -267,7 +267,7 @@ func toolFarmIdle(f *farm)bool{
 }
 func moveTool(owner,to address,id int)string{return moveToolForSale(owner,to,id,false)}
 func moveToolForSale(owner,to address,id int,settlement bool)string{
- a,b:=farms[owner],farms[to]
+ a,b:=farms.get(owner),farms.get(to)
  if toolLedger==nil||a==nil||b==nil||owner==to||toolOwner(id)!=owner||a.equippedToolID!=id||a.equippedToolUses<1||a.equippedToolUses>toolCharges||b.equippedToolID!=0||b.equippedToolUses!=0||(!settlement&&a.toolListingPrice!=0)||!toolFarmIdle(a)||!toolFarmIdle(b){return "tool transfer unavailable"}
  if e:=toolLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{return e.Error()}
  b.equippedToolID=id;b.equippedToolUses=a.equippedToolUses;b.toolListingNonce=a.toolListingNonce;b.toolListingPrice=0;b.toolListingDeadline=0
@@ -280,13 +280,13 @@ func ToolTotalSupply()int64{if toolToken==nil{return 0};return toolToken.TotalSu
 func ToolOwnerOf(tid string)address{a:=toolOwner(parseTokenID(tid));if a==address(""){panic("tool missing")};return a}
 func ToolExists(tid string)bool{return toolOwner(parseTokenID(tid))!=address("")}
 func EquippedTool(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  if f.equippedToolID==0{return "none"}
  if toolOwner(f.equippedToolID)!=owner{panic("tool ledger inconsistent")}
  return "v1|"+strconv.Itoa(f.equippedToolID)+"|"+strconv.Itoa(f.equippedToolUses)+"|"+strconv.Itoa(toolCharges)
 }
 func ToolDurability(tid string)int{
- id:=parseTokenID(tid);owner:=toolOwner(id);f:=farms[owner]
+ id:=parseTokenID(tid);owner:=toolOwner(id);f:=farms.get(owner)
  if f==nil||f.equippedToolID!=id{panic("tool missing")}
  return f.equippedToolUses
 }
@@ -301,19 +301,19 @@ func ToolTokenURI(tid string)string{return "data:application/json;base64,"+base6
 // unlock the tool until cancellation or explicit expiry settlement.
 // The nonce follows the NFT through transfers and never resets for a live ID.
 func listTool(owner address,id,price int,ttl,now int64)(int,string){
- f:=farms[owner]
+ f:=farms.get(owner)
  if f==nil||toolOwner(id)!=owner||f.equippedToolID!=id||f.equippedToolUses<1||f.toolListingPrice!=0||f.toolListingNonce>=maxBalance||!toolFarmIdle(f)||price<1||price>maxAssetPrice||ttl<60||ttl>604800{return 0,"tool listing unavailable"}
  f.toolListingNonce++;f.toolListingPrice=price;f.toolListingDeadline=now+ttl
  return f.toolListingNonce,""
 }
 func closeToolListing(actor address,id,nonce int,now int64,expire bool)string{
- owner:=toolOwner(id);f:=farms[owner]
+ owner:=toolOwner(id);f:=farms.get(owner)
  if f==nil||f.equippedToolID!=id||f.toolListingPrice==0||f.toolListingNonce!=nonce{return "tool listing unavailable"}
  if expire{if now<f.toolListingDeadline{return "tool listing not expired"}}else if actor!=owner{return "tool listing owner required"}
  f.toolListingPrice=0;f.toolListingDeadline=0;return ""
 }
 func buyListedTool(buyer address,id,nonce,price int,now int64)string{
- owner:=toolOwner(id);a,b:=farms[owner],farms[buyer]
+ owner:=toolOwner(id);a,b:=farms.get(owner),farms.get(buyer)
  if a==nil||b==nil||owner==buyer||a.equippedToolID!=id||a.toolListingPrice==0||a.toolListingNonce!=nonce||a.toolListingPrice!=price||now>=a.toolListingDeadline||b.coins<price||a.coins+a.locked>maxBalance-price{return "tool purchase unavailable"}
  if err:=moveToolForSale(owner,buyer,id,true);err!=""{return err}
  b.coins-=price;a.coins+=price
@@ -327,7 +327,7 @@ func BuyListedTool(cur realm,tid string,nonce,price int){must(buyListedTool(call
 func ToolMarketTerms()string{return AssetMarketTerms()}
 // v1|owner|charges|nonce|price|deadline. Zero price indicates unlocked.
 func ToolListing(tid string)string{
- id:=parseTokenID(tid);owner:=toolOwner(id);f:=farms[owner]
+ id:=parseTokenID(tid);owner:=toolOwner(id);f:=farms.get(owner)
  if f==nil||f.equippedToolID!=id{return "missing"}
  return "v1|"+string(owner)+"|"+strconv.Itoa(f.equippedToolUses)+"|"+strconv.Itoa(f.toolListingNonce)+"|"+strconv.Itoa(f.toolListingPrice)+"|"+strconv.FormatInt(f.toolListingDeadline,10)
 }
@@ -339,7 +339,7 @@ func toolMarketPage(start,limit int,now int64)string{
  next:=0;if end<toolSequence{next=end+1}
  out:="v1|"+strconv.Itoa(next)
  for id:=start;id<=end;id++{
-  owner:=toolOwner(id);f:=farms[owner]
+  owner:=toolOwner(id);f:=farms.get(owner)
   if f!=nil&&f.equippedToolID==id&&f.toolListingPrice>0&&now<f.toolListingDeadline{
    out+="|"+strconv.Itoa(id)+","+string(owner)+","+strconv.Itoa(f.equippedToolUses)+","+strconv.Itoa(f.toolListingNonce)+","+strconv.Itoa(f.toolListingPrice)+","+strconv.FormatInt(f.toolListingDeadline,10)
   }
@@ -387,7 +387,7 @@ func propertySlot(f *farm,kind string,index int)*int{
  return &f.facilityExpansionIDs[roleIndex(kind)-1][index]
 }
 func buyProperty(owner address,kind string)string{
- f:=farms[owner];base,limit:=propertyBounds(kind)
+ f:=farms.get(owner);base,limit:=propertyBounds(kind)
  if f==nil||base==0||propertyLedger==nil||propertySequence>=maxBalance{return "property unavailable"}
  n:=propertyCapacity(f,kind)
  if n<base||n>=limit||propertyTailListed(f,kind){return "property capacity"}
@@ -403,7 +403,7 @@ func buyProperty(owner address,kind string)string{
 }
 func moveProperty(owner,to address,id int)string{return movePropertyForSale(owner,to,id,false)}
 func movePropertyForSale(owner,to address,id int,settlement bool)string{
- a,b:=farms[owner],farms[to];kind:=propertyKinds[id];base,limit:=propertyBounds(kind)
+ a,b:=farms.get(owner),farms.get(to);kind:=propertyKinds[id];base,limit:=propertyBounds(kind)
  if a==nil||b==nil||owner==to||base==0||propertyLedger==nil||propertyOwner(id)!=owner{return "property transfer unavailable"}
  an,bn:=propertyCapacity(a,kind),propertyCapacity(b,kind)
  if an<=base||an>limit||bn<base||bn>=limit||(!settlement&&propertyListings[id].price!=0)||propertyTailListed(b,kind){return "property capacity"}
@@ -428,7 +428,7 @@ func PropertyExists(tid string)bool{return propertyOwner(parseTokenID(tid))!=add
 func PropertyOwnerOf(tid string)address{a:=propertyOwner(parseTokenID(tid));if a==address(""){panic("property missing")};return a}
 // v1|id|class|owner|installed slot (zero-based)|usable under current license.
 func PropertyState(tid string)string{
- id:=parseTokenID(tid);owner:=propertyOwner(id);kind:=propertyKinds[id];f:=farms[owner];base,limit:=propertyBounds(kind)
+ id:=parseTokenID(tid);owner:=propertyOwner(id);kind:=propertyKinds[id];f:=farms.get(owner);base,limit:=propertyBounds(kind)
  if f==nil||base==0{return "missing"}
  for i:=0;i<limit-base;i++{
   slot:=propertySlot(f,kind,i)
@@ -439,7 +439,7 @@ func PropertyState(tid string)string{
  panic("property index inconsistent")
 }
 func PropertyPortfolio(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
  for _,kind:=range [5]string{"land","Farmer","Rancher","Chef","Craftsman"}{
   base,limit:=propertyBounds(kind)
@@ -467,7 +467,7 @@ func propertyTailListed(f *farm,kind string)bool{
 }
 func propertyLandLocked(f *farm,slot int)bool{return slot==landSize(f)-1&&propertyTailListed(f,"land")}
 func listProperty(owner address,id,price int,ttl,now int64)(int,string){
- f:=farms[owner];kind:=propertyKinds[id];base,limit:=propertyBounds(kind);r:=propertyListings[id]
+ f:=farms.get(owner);kind:=propertyKinds[id];base,limit:=propertyBounds(kind);r:=propertyListings[id]
  if f==nil||base==0||propertyOwner(id)!=owner||r.price!=0||r.nonce>=maxBalance||price<1||price>maxAssetPrice||ttl<60||ttl>604800{return 0,"property listing unavailable"}
  n:=propertyCapacity(f,kind);if n<=base||n>limit{return 0,"property capacity"}
  slot:=propertySlot(f,kind,n-base-1);if slot==nil||*slot!=id{return 0,"only last expansion may list"}
@@ -482,7 +482,7 @@ func closePropertyListing(actor address,id,nonce int,now int64,expire bool)strin
  r.price=0;r.deadline=0;propertyListings[id]=r;return ""
 }
 func buyListedProperty(buyer address,id,nonce,price int,now int64)string{
- owner:=propertyOwner(id);a,b:=farms[owner],farms[buyer];r:=propertyListings[id]
+ owner:=propertyOwner(id);a,b:=farms.get(owner),farms.get(buyer);r:=propertyListings[id]
  if a==nil||b==nil||owner==buyer||r.price==0||r.nonce!=nonce||r.price!=price||now>=r.deadline||b.coins<price||a.coins+a.locked>maxBalance-price{return "property purchase unavailable"}
  if err:=movePropertyForSale(owner,buyer,id,true);err!=""{return err}
  b.coins-=price;a.coins+=price
@@ -534,7 +534,7 @@ func vehicleOwner(id int)address{
  a,e:=vehicleToken.OwnerOf(assetID(id));if e!=nil{return address("")};return a
 }
 func craftVehicle(owner address,now int64)string{
- f:=farms[owner]
+ f:=farms.get(owner)
  if f==nil||vehicleLedger==nil||vehicleSequence>=maxBalance||f.vehicleID!=0||f.vehicleUses!=0||f.wood<vehicleWood||f.parts<vehicleParts||now<f.woodReady{return "vehicle craft unavailable"}
  id:=vehicleSequence+1
  if e:=vehicleLedger.Mint(owner,assetID(id));e!=nil{return e.Error()}
@@ -561,13 +561,13 @@ func woodTripDuration(f *farm)int64{
  return duration
 }
 func repairVehicle(owner address,now int64)string{
- f:=farms[owner]
+ f:=farms.get(owner)
  if f==nil||f.vehicleID==0||vehicleOwner(f.vehicleID)!=owner||f.vehiclePrice!=0||f.vehicleUses<1||f.vehicleUses>5||f.parts<1||now<f.woodReady{return "vehicle repair unavailable"}
  f.parts--;f.vehicleUses+=5;return ""
 }
 func RepairVehicle(cur realm){must(repairVehicle(caller(cur),time.Now().Unix()))}
 func moveVehicle(owner,to address,id int,now int64,settlement bool)string{
- a,b:=farms[owner],farms[to]
+ a,b:=farms.get(owner),farms.get(to)
  if a==nil||b==nil||owner==to||vehicleLedger==nil||vehicleOwner(id)!=owner||a.vehicleID!=id||a.vehicleUses<1||a.vehicleUses>vehicleCharges||b.vehicleID!=0||b.vehicleUses!=0||now<a.woodReady||now<b.woodReady||(!settlement&&a.vehiclePrice!=0){return "vehicle transfer unavailable"}
  if e:=vehicleLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{return e.Error()}
  b.vehicleID=id;b.vehicleUses=a.vehicleUses;b.vehicleNonce=a.vehicleNonce;b.vehiclePrice=0;b.vehicleDeadline=0
@@ -576,18 +576,18 @@ func moveVehicle(owner,to address,id int,now int64,settlement bool)string{
 }
 func TransferVehicle(cur realm,to address,tid string){must(moveVehicle(caller(cur),to,parseTokenID(tid),time.Now().Unix(),false))}
 func listVehicle(owner address,id,price int,ttl,now int64)(int,string){
- f:=farms[owner]
+ f:=farms.get(owner)
  if f==nil||vehicleOwner(id)!=owner||f.vehicleID!=id||f.vehicleUses<1||f.vehiclePrice!=0||f.vehicleNonce>=maxBalance||now<f.woodReady||price<1||price>maxAssetPrice||ttl<60||ttl>604800{return 0,"vehicle listing unavailable"}
  f.vehicleNonce++;f.vehiclePrice=price;f.vehicleDeadline=now+ttl;return f.vehicleNonce,""
 }
 func closeVehicleListing(actor address,id,nonce int,now int64,expire bool)string{
- owner:=vehicleOwner(id);f:=farms[owner]
+ owner:=vehicleOwner(id);f:=farms.get(owner)
  if f==nil||f.vehicleID!=id||f.vehiclePrice==0||f.vehicleNonce!=nonce{return "vehicle listing unavailable"}
  if expire{if now<f.vehicleDeadline{return "vehicle listing not expired"}}else if actor!=owner{return "vehicle listing owner required"}
  f.vehiclePrice=0;f.vehicleDeadline=0;return ""
 }
 func buyListedVehicle(buyer address,id,nonce,price int,now int64)string{
- owner:=vehicleOwner(id);a,b:=farms[owner],farms[buyer]
+ owner:=vehicleOwner(id);a,b:=farms.get(owner),farms.get(buyer)
  if a==nil||b==nil||owner==buyer||a.vehicleID!=id||a.vehiclePrice==0||a.vehicleNonce!=nonce||a.vehiclePrice!=price||now>=a.vehicleDeadline||b.coins<price||a.coins+a.locked>maxBalance-price{return "vehicle purchase unavailable"}
  if e:=moveVehicle(owner,buyer,id,now,true);e!=""{return e}
  b.coins-=price;a.coins+=price
@@ -605,13 +605,13 @@ func VehicleOwnerOf(tid string)address{owner:=vehicleOwner(parseTokenID(tid));if
 func VehicleTerms()string{return "v1|8|4|10|5|10"}
 func VehicleMarketTerms()string{return AssetMarketTerms()}
 func VehicleState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  if f.vehicleID==0{return "none"}
  if vehicleOwner(f.vehicleID)!=owner{panic("vehicle ledger inconsistent")}
  return "v1|"+strconv.Itoa(f.vehicleID)+"|"+strconv.Itoa(f.vehicleUses)+"|"+strconv.Itoa(f.vehicleNonce)+"|"+strconv.Itoa(f.vehiclePrice)+"|"+strconv.FormatInt(f.vehicleDeadline,10)+"|"+strconv.FormatInt(f.woodReady,10)
 }
 func VehicleListing(tid string)string{
- id:=parseTokenID(tid);owner:=vehicleOwner(id);f:=farms[owner]
+ id:=parseTokenID(tid);owner:=vehicleOwner(id);f:=farms.get(owner)
  if f==nil||f.vehicleID!=id{return "missing"}
  return "v1|"+string(owner)+"|"+strconv.Itoa(f.vehicleUses)+"|"+strconv.Itoa(f.vehicleNonce)+"|"+strconv.Itoa(f.vehiclePrice)+"|"+strconv.FormatInt(f.vehicleDeadline,10)
 }
@@ -622,7 +622,7 @@ func vehicleMarketPage(start,limit int,now int64)string{
  next:=0;if end<vehicleSequence{next=end+1}
  out:="v1|"+strconv.Itoa(next)
  for id:=start;id<=end;id++{
-  owner:=vehicleOwner(id);f:=farms[owner]
+  owner:=vehicleOwner(id);f:=farms.get(owner)
   if f!=nil&&f.vehicleID==id&&f.vehiclePrice>0&&now<f.vehicleDeadline{out+="|"+strconv.Itoa(id)+","+string(owner)+","+strconv.Itoa(f.vehicleUses)+","+strconv.Itoa(f.vehicleNonce)+","+strconv.Itoa(f.vehiclePrice)+","+strconv.FormatInt(f.vehicleDeadline,10)}
  }
  return out

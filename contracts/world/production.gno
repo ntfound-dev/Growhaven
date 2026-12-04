@@ -88,11 +88,11 @@ func PlaceDecoration(cur realm,item string){must(changeDecoration(requireFarm(ca
 func RemoveDecoration(cur realm,item string){must(changeDecoration(requireFarm(caller(cur)),item,false))}
 
 func ExtendedInventory(owner address) string {
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.Itoa(f.vegetableSeeds)+","+strconv.Itoa(f.vegetables)+","+strconv.Itoa(f.bread)+","+strconv.Itoa(f.soup)+","+strconv.Itoa(f.parts)+","+strconv.Itoa(f.furniture)+","+strconv.Itoa(f.equippedToolUses)+","+strconv.Itoa(f.placedFences)+","+strconv.Itoa(f.placedFurniture)
 }
 func ExtendedProduction(owner address) string {
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
  for i:=0;i<maxFacility;i++ {
   p:=f.vegetableSlots[i]
@@ -120,7 +120,7 @@ func changeDecorationAt(f *farm,item string,slot int,place bool)string{
 func PlaceDecorationAt(cur realm,item string,slot int){must(changeDecorationAt(requireFarm(caller(cur)),item,slot,true))}
 func RemoveDecorationAt(cur realm,item string,slot int){must(changeDecorationAt(requireFarm(caller(cur)),item,slot,false))}
 func DecorationState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1|"
  for i:=0;i<12;i++{if f.fenceSlots[i]{out+="1"}else{out+="0"}}
  out+="|"
@@ -145,16 +145,16 @@ func NPCQuote(item string)string{
  return "v1|"+strconv.Itoa(npcPrice(item,true))+"|"+strconv.Itoa(npcPrice(item,false))
 }
 func NPCQuota(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  now:=time.Now().Unix();bought,sold:=quotas(f,now)
  return "v1|"+strconv.Itoa(npcBuyLimit-bought)+"|"+strconv.Itoa(npcSellLimit-sold)+"|"+strconv.FormatInt((now/86400+1)*86400,10)
 }
 func ProfessionTerms(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+f.profession+"|"+f.secondary+"|"+strconv.FormatInt(f.roleChanged+roleCooldown,10)+"|"+strconv.Itoa(facility(f,"Farmer"))+","+strconv.Itoa(facility(f,"Rancher"))+","+strconv.Itoa(facility(f,"Chef"))+","+strconv.Itoa(facility(f,"Craftsman"))
 }
 func WarehouseState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.Itoa(capacity(f))+"|"+strconv.Itoa(inventoryUsed(f)-f.orderReserved-f.barterLocked)+"|"+strconv.Itoa(f.orderReserved)+"|"+strconv.Itoa(f.barterLocked)
 }
 
@@ -183,7 +183,7 @@ func RecipeTerms(item string)string{
 }
 // Persistent nonmonetary achievements only; no Coin, NFT or external reward.
 func Achievements(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
  labels:=[10]string{"first-harvest","first-animal-output","village-contributor","first-meal","productive-owner","land-expansion","first-craft","weekly-top-farmer","weekly-top-rancher","weekly-top-community"}
  for i:=0;i<len(labels);i++{if f.achievements&(1<<i)!=0{out+="|"+labels[i]}}
@@ -195,7 +195,7 @@ func Achievements(owner address)string{
 // Each named section retains the legacy payload so clients need not infer fields
 // from separate mutable RPC snapshots. No semicolon is accepted in stored names.
 func FarmOverview(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1;inventory="+Inventory(owner)+";extended="+ExtendedInventory(owner)+";warehouse="+WarehouseState(owner)+";land="+LandState(owner)+";business="+BusinessState(owner)+";profession="+ProfessionTerms(owner)+";businessTerms="+BusinessTerms(owner)+";farmer="+FacilityState(owner,"Farmer")+";rancher="+FacilityState(owner,"Rancher")+";chef="+FacilityState(owner,"Chef")+";craftsman="+FacilityState(owner,"Craftsman")+";jobs="+ExtendedProduction(owner)+";needs="+Needs(owner)+";mood="+Happiness(owner)+";recovery="+RecoveryState(owner)+";npc="+NPCQuota(owner)+";daily="+DailyTask(owner)+";quest="+QuestState(owner)+";orders="+OrderCapacity(owner)+";assets="+OwnerAssets(owner)+";operators="+ApprovedOperators(owner)+";decor="+DecorationState(owner)+";visit="+strconv.FormatBool(f.allowVisits)+";achievements="+Achievements(owner)+";tutorial="+TutorialState(owner)+";irrigation="+IrrigationState(owner)+";crops="+CropInventory(owner)+";cropJobs="+CropJobs(owner)+";cashFlow="+BusinessCashFlow(owner)+";assetPortfolio="+AssetPortfolio(owner)+";ranchCapacity="+RanchCapacity(owner)
 }
 func ItemCatalog()string{
@@ -257,13 +257,13 @@ func consumeVegetableInputs(f *farm,n int){
  for i:=0;i<6&&n>0;i++{used=n;if used>f.namedProduce[i]{used=f.namedProduce[i]};f.namedProduce[i]-=used;n-=used}
 }
 func CropInventory(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
  for i:=0;i<6;i++{out+="|"+namedCrop(i).name+","+strconv.Itoa(f.namedSeeds[i])+","+strconv.Itoa(f.namedProduce[i])}
  return out
 }
 func CropJobs(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
  for i:=0;i<facility(f,"Farmer");i++{
   p:=f.vegetableSlots[i];kind:=p.kind
@@ -296,7 +296,7 @@ func stockParts(f *farm,item string)(int,int,int){
  return *p,f.barterItems[item],installed
 }
 func ItemStock(owner address,item string)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  if stock(f,item)==nil{return "invalid"}
  a,b,c:=stockParts(f,item)
  return "v1|"+strconv.Itoa(a)+"|"+strconv.Itoa(b)+"|"+strconv.Itoa(c)
@@ -309,7 +309,7 @@ func CommodityStockPage(item string,start,limit int)string{
  end,next,ok:=pageRange(start,limit,total);if !ok{return "invalid"}
  available,escrow,installed,scanned:=0,0,0,0
  for i:=start;i<=end;i++{
-  f:=farms[farmIndex[i]]
+  f:=farms.get(farmIndex.get(i))
   if f==nil{continue}
   a,b,c:=stockParts(f,item);available+=a;escrow+=b;installed+=c;scanned++
  }
@@ -318,7 +318,7 @@ func CommodityStockPage(item string,start,limit int)string{
 func FarmPage(start,limit int)string{
  end,next,ok:=pageRange(start,limit,total);if !ok{return "invalid"}
  out:="v1|"+strconv.Itoa(next)
- for i:=start;i<=end;i++{if owner:=farmIndex[i];owner!=address(""){out+="|"+string(owner)}}
+ for i:=start;i<=end;i++{if owner:=farmIndex.get(i);owner!=address(""){out+="|"+string(owner)}}
  return out
 }
 

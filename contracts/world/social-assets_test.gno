@@ -8,9 +8,9 @@ func TestSeasonalMoodAndAssetContinuation(cur realm,t *testing.T){
  oldFarms,oldHens,oldCount,oldTotal,oldIssued,oldSpent:=farms,hens,henCount,total,issuedCoin,spentCoin
  oldBoard,oldWeek,oldSeason,oldSeasonPaid:=board,boardWeek,currentSeason,seasonPaid
  defer func(){farms=oldFarms;hens=oldHens;henCount=oldCount;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;board=oldBoard;boardWeek=oldWeek;currentSeason=oldSeason;seasonPaid=oldSeasonPaid}()
- farms=make(map[address]*farm);hens=make(map[int]*hen);henCount=0;total=0;issuedCoin=0;spentCoin=0;currentSeason=-1;seasonPaid=0
+ farms=farmTable{};hens=make(map[int]*hen);henCount=0;total=0;issuedCoin=0;spentCoin=0;currentSeason=-1;seasonPaid=0
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
- claimFarm(a);claimFarm(b);fa,fb:=farms[a],farms[b]
+ claimFarm(a);claimFarm(b);fa,fb:=farms.get(a),farms.get(b)
  if fa.happiness!=100{t.Fatal("initial mood")}
  fa.happiness=80;work(fa)
  if fa.happiness!=79||restoreMood(fa,"townFeed",100)!=""||restoreMood(fa,"townFeed",101)==""||restoreMood(fa,"relax",400)!=""||restoreMood(fa,"relax",700)!=""||fa.happiness!=91||restoreMood(fa,"townFeed",1000)==""{t.Fatal("bounded mood")}

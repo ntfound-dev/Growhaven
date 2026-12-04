@@ -21,7 +21,7 @@ func TestWorldOwnershipAndScores(cur realm,t *testing.T){
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")
  b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  // Isolate unit fixture from inherited economy tests.
- farms=make(map[address]*farm);total=0;hens=make(map[int]*hen);henCount=0
+ farms=farmTable{};total=0;hens=make(map[int]*hen);henCount=0
  boardWeek=-1;board=[3][10]rank{}
  claimFarm(a);claimFarm(b)
  fa,fb:=requireFarm(a),requireFarm(b)

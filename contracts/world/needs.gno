@@ -25,11 +25,11 @@ func restore(f *farm,action string,now int64) string {
 }
 func Recover(cur realm,action string){must(restore(requireFarm(caller(cur)),action,time.Now().Unix()))}
 func Needs(owner address) string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.Itoa(f.energy)+","+strconv.Itoa(f.satiety)+","+strconv.Itoa(f.hydration)
 }
 
 func RecoveryState(owner address)string{
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.FormatInt(f.nextEnergyRecovery,10)+"|"+strconv.FormatInt(f.nextWaterRecovery,10)+"|"+strconv.FormatInt(f.nextMealRecovery,10)
 }

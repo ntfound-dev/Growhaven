@@ -20,7 +20,7 @@ func finalizeBoard(now int64){
  if boardWeek>=0{
   for kind:=0;kind<3;kind++{
    r:=board[kind][0]
-   if r.points>0{f:=farms[r.owner];if f!=nil{f.achievements|=1<<(7+kind)}}
+   if r.points>0{f:=farms.get(r.owner);if f!=nil{f.achievements|=1<<(7+kind)}}
   }
  }
  board=[3][10]rank{};boardWeek=week
@@ -29,7 +29,7 @@ func finalizeBoard(now int64){
 // Anyone may finalize an elapsed week; caller cannot choose its winner or time.
 func FinalizeLeaderboard(cur realm){_=caller(cur);finalizeBoard(time.Now().Unix())}
 func award(owner address,kind,points int,now int64) {
- f:=farms[owner]
+ f:=farms.get(owner)
  if f==nil||kind<0||kind>2||points<1{return}
  f.achievements|=1<<kind
  week:=epoch(now)
@@ -55,7 +55,7 @@ func award(owner address,kind,points int,now int64) {
  }
 }
 func scoreTrade(buyer,seller address,now int64){
- a,b:=farms[buyer],farms[seller]
+ a,b:=farms.get(buyer),farms.get(seller)
  if buyer==seller||a==nil||b==nil{return}
  week:=epoch(now)+1
  if a.tradeWeek!=week{a.tradeWeek=week;a.tradePeers=[10]address{};a.tradePeerCount=0}
@@ -81,7 +81,7 @@ func leaderboard(category string,now int64) string{
 }
 func Leaderboard(category string) string { return leaderboard(category,time.Now().Unix()) }
 func Scores(owner address) string {
- f:=farms[owner];if f==nil{return "unclaimed"}
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
  week:=epoch(time.Now().Unix())
  if f.scoreWeek!=week{return "v1|"+strconv.FormatInt(week,10)+"|0,0,0"}
  return "v1|"+strconv.FormatInt(week,10)+"|"+strconv.Itoa(f.scores[0])+","+strconv.Itoa(f.scores[1])+","+strconv.Itoa(f.scores[2])

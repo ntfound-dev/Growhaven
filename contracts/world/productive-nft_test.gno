@@ -195,3 +195,39 @@ func TestExpansionPropertyNFTs(cur realm,t *testing.T){
  fb.profession="Chef"
  if facility(fb,"Chef")!=4||PropertyPortfolio(b)!="v1|2,land,6|1,land,7|3,Chef,3"||int64(fa.coins+fb.coins+farms[c].coins)!=issuedCoin-spentCoin{t.Fatal("capacity and coin conservation")}
 }
+
+func TestPropertyMarketplace(cur realm,t *testing.T){
+ oldToken,oldLedger,oldSequence,oldKinds,oldListings:=propertyToken,propertyLedger,propertySequence,propertyKinds,propertyListings
+ oldFarms,oldTotal,oldIssued,oldSpent,oldIndex:=farms,total,issuedCoin,spentCoin,farmIndex
+ defer func(){propertyToken=oldToken;propertyLedger=oldLedger;propertySequence=oldSequence;propertyKinds=oldKinds;propertyListings=oldListings;farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;farmIndex=oldIndex}()
+ propertyToken=nil;propertyLedger=nil;propertySequence=0;propertyKinds=make(map[int]string);propertyListings=make(map[int]propertyListing)
+ farms=make(map[address]*farm);farmIndex=make(map[int]address);total=0;issuedCoin=0;spentCoin=0
+ func(cur realm){initProperty(cur)}(cross(cur))
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec");c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+ claimFarm(a);claimFarm(b);claimFarm(c);fa,fb:=farms[a],farms[b];fa.coins=300;issueCoin(280)
+ if buyProperty(a,"land")!=""||buyProperty(a,"land")!=""{t.Fatal("land purchase")}
+ if _,e:=listProperty(a,1,5,60,100);e==""{t.Fatal("non-tail listing")}
+ if _,e:=listProperty(b,2,5,60,100);e==""{t.Fatal("foreign listing")}
+ fa.plots[7].ready=101
+ if _,e:=listProperty(a,2,5,60,100);e==""{t.Fatal("active plot")}
+ fa.plots[7].ready=0
+ n,e:=listProperty(a,2,5,60,100)
+ if e!=""||n!=1||!propertyLandLocked(fa,7)||propertyLandLocked(fa,6)||wheatBatch(fa,"plant",1<<7,101)==""||buyProperty(a,"land")==""||moveProperty(a,b,2)==""{t.Fatal("reserved tail")}
+ if PropertyListing("2")!="v1|land|"+string(a)+"|1|5|160"||propertyMarketPage(1,2,101)!="v1|0|2,land,"+string(a)+",1,5,160"||PropertyState("2")!="v1|2|land|"+string(a)+"|7|false"{t.Fatal("listing read")}
+ if buyListedProperty(b,2,n,6,101)==""||buyListedProperty(a,2,n,5,101)==""||buyListedProperty(b,2,n,5,160)==""||closePropertyListing(c,2,n,159,true)==""||closePropertyListing(c,2,n,101,false)==""{t.Fatal("quote, owner, expiry")}
+ if !propertyLandLocked(fa,7)||propertyMarketPage(1,2,160)!="v1|0"||closePropertyListing(c,2,n,160,true)!=""||propertyLandLocked(fa,7){t.Fatal("explicit expiry")}
+ n,e=listProperty(a,2,6,60,200)
+ if e!=""||n!=2||buyListedProperty(b,2,1,6,201)==""||buyListedProperty(b,2,n,6,201)!=""||buyListedProperty(b,2,n,6,202)==""{t.Fatal("atomic purchase")}
+ if landSize(fa)!=7||landSize(fb)!=7||PropertyOwnerOf("2")!=b||fa.coins!=186||fb.coins!=14||PropertyTotalSupply()!=2{t.Fatal("capacity and payment")}
+ n,e=listProperty(b,2,7,60,300)
+ if e!=""||n!=3||closePropertyListing(b,2,n,301,false)!=""{t.Fatal("nonce follows ownership")}
+ fa.profession="Chef";fb.profession="Chef"
+ if buyProperty(a,"Chef")!=""||facility(fa,"Chef")!=4{t.Fatal("facility purchase")}
+ n,e=listProperty(a,3,8,60,400)
+ if e!=""||facility(fa,"Chef")!=3||propertyCapacity(fa,"Chef")!=4||upgradeFacility(fa,"Chef")==""||buyProperty(a,"Chef")==""{t.Fatal("reserved production capacity")}
+ fa.chefJobs[0]=450
+ if buyListedProperty(b,3,n,8,401)==""||PropertyOwnerOf("3")!=a{t.Fatal("busy settlement")}
+ fa.chefJobs[0]=0
+ if buyListedProperty(b,3,n,8,402)!=""||facility(fa,"Chef")!=3||facility(fb,"Chef")!=4||PropertyOwnerOf("3")!=b||PropertyTotalSupply()!=3{t.Fatal("facility sale")}
+ if fa.cashFlows[1].playerSales!=6||fb.cashFlows[1].playerPurchases!=6||fa.cashFlows[3].playerSales!=8||fb.cashFlows[3].playerPurchases!=8||int64(fa.coins+fb.coins+farms[c].coins)!=issuedCoin-spentCoin{t.Fatal("coin conservation")}
+}

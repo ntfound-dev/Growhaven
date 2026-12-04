@@ -104,7 +104,7 @@ done
 [[ "$ready" == true ]] || { echo "Local node not ready"; exit 1; }
 call(){
  local key="$1" target="$2" fn="$3"; shift 3
- printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 20000000 -pkgpath "$target" -func "$fn" "$@" "$key"
+ printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 30000000 -pkgpath "$target" -func "$fn" "$@" "$key"
 }
 # Exercise the exported production authorization guards with actual signed
 # transactions, before any synthetic initialization. Check the rejection

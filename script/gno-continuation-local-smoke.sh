@@ -49,7 +49,7 @@ call() {
   local key="$1" func="$2"
   shift 2
   printf 'MEASURE local %s %s\n' "$key" "$func"
-  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 20000000 -pkgpath "$realm" -func "$func" "$@" "$key"
+  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 30000000 -pkgpath "$realm" -func "$func" "$@" "$key"
 }
 query() {
   gnokey -home "$home" -remote "$rpc" query -data "$realm.$1" vm/qeval

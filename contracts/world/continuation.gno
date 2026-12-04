@@ -34,7 +34,7 @@ func canStore(f *farm,n int)bool{return n>=0&&inventoryUsed(f)<=capacity(f)-n}
 func validLand(f *farm,i int)bool{return i>=0&&i<landSize(f)}
 func pay(f *farm,n int)bool{if n<=0||f.coins<n{return false};f.coins-=n;spendCoin(n);return true}
 func expandLand(f *farm)string{
- if landSize(f)>=maxLand{return "land limit"}
+ if landSize(f)>=maxLand||propertyTailListed(f,"land"){return "land limit or reserved expansion"}
  if !pay(f,landCost){return "insufficient coin"}
  f.cashFlows[1].investment+=int64(landCost)
  f.land=landSize(f)+1;f.achievements|=32;return ""
@@ -50,17 +50,13 @@ func licensed(f *farm,role string)bool{return f.profession==role||f.secondary==r
 func facility(f *farm,role string)int{
  if !licensed(f,role){return 1}
  if f.secondary==role{return secondaryMaxSlots}
- switch role{
- case "Farmer":if f.farmerSlots>0{return f.farmerSlots}
- case "Rancher":if f.rancherSlots>0{return f.rancherSlots}
- case "Chef":if f.chefSlots>0{return f.chefSlots}
- case "Craftsman":if f.craftSlots>0{return f.craftSlots}
- }
- return 3
+ n:=propertyCapacity(f,role);if n==0{return 3}
+ if propertyTailListed(f,role){return n-1}
+ return n
 }
 func upgradeFacility(f *farm,role string)string{
  n:=facility(f,role)
- if f.profession!=role||n>=maxFacility{return "facility unavailable"}
+ if f.profession!=role||n>=maxFacility||propertyTailListed(f,role){return "facility unavailable"}
  if !pay(f,facilityCost){return "insufficient coin"}
  f.cashFlows[roleIndex(role)].investment+=int64(facilityCost)
  switch role{

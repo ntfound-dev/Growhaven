@@ -5,7 +5,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
 mode="${1:-conversion}"
-[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle ]] || exit 1
+[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle || "$mode" == state-scale ]] || exit 1
 work="$(mktemp -d)"
 home="$work/keys"
 rpc="http://127.0.0.1:26669"
@@ -73,6 +73,20 @@ func LocalCICompleteWoodTrip(cur realm){f:=requireFarm(caller(cur));if f.woodRea
 func LocalCIRepairStock(cur realm){f:=requireFarm(caller(cur));if f.parts!=0||f.tools!=0||!canStore(f,3){panic("fixture unavailable")};f.parts=2;f.tools=1}
 EOF
 fi
+if [[ "$mode" == state-scale ]]; then
+ cat >"$work/world/local_ci_scale.gno" <<'EOF'
+package world_full
+import "strings"
+// Local fixture only. Use the actual claim operation and valid distinct
+// addresses; these synthetic wallets do not represent independent signers.
+func LocalCISeedFarms(cur realm,raw string){
+ caller(cur)
+ addresses:=strings.Split(raw,",")
+ if len(addresses)<1||len(addresses)>10||total>1010-len(addresses){panic("fixture batch limit")}
+ for _,s:=range addresses{owner:=address(s);if !owner.IsValid(){panic("invalid fixture address")};claimFarm(owner)}
+}
+EOF
+fi
 mkdir -p "$home"
 for key in a b c d e; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
@@ -131,6 +145,80 @@ expect_controller_denied(){
   printf 'Unexpected rejection for %s: %s\n' "$3" "$output" >&2; exit 1
  fi
 }
+if [[ "$mode" == state-scale ]]; then
+ # Generate distinct valid Bech32 addresses without keys or public wallets.
+ python3 - "$work" <<'PY'
+import hashlib,sys
+from pathlib import Path
+charset="qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+def encode(raw):
+    acc=bits=0
+    data=[]
+    for x in raw:
+        acc=(acc<<8)|x
+        bits+=8
+        while bits>=5:
+            bits-=5
+            data.append((acc>>bits)&31)
+    if bits: data.append((acc<<(5-bits))&31)
+    chk=1
+    for x in [ord("g")>>5,0,ord("g")&31]+data+[0]*6:
+        top=chk>>25
+        chk=((chk&0x1ffffff)<<5)^x
+        for i,k in enumerate([0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3]):
+            if (top>>i)&1: chk^=k
+    chk^=1
+    return "g1"+"".join(charset[x] for x in data+[(chk>>(5*(5-i)))&31 for i in range(6)])
+rows=[encode(hashlib.sha256(("growhaven-scale-fixture:"+str(i)).encode()).digest()[:20]) for i in range(1000)]
+assert len(set(rows))==1000 and all(len(a)==40 for a in rows)
+for start,end,name in [(0,100,"first"),(100,1000,"rest")]:
+    Path(sys.argv[1],name).write_text("\n".join(",".join(rows[i:i+10]) for i in range(start,end,10))+"\n")
+PY
+ seed(){
+  local raw="$1" output
+  if ! output="$(printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 160000000 -pkgpath "$realm" -func LocalCISeedFarms -args "$raw" a 2>&1)"; then
+   printf '%s\n' "$output" >&2;exit 1
+  fi
+  grep -Eq '^HEIGHT: [1-9][0-9]*' <<<"$output" || { echo "Fixture batch missing committed receipt";exit 1; }
+ }
+ measure_scale(){
+  local background="$1" key="$2" fn="$3" output
+  shift 3
+  if ! output="$(call "$key" "$realm" "$fn" "$@" 2>&1)"; then printf '%s\n' "$output" >&2;return 1;fi
+  printf '%s\n' "$output" | python3 -c '
+import json,re,sys
+s=sys.stdin.read()
+def number(label,required=True):
+ m=re.search(r"^"+label+r":\s+(-?\d+)",s,re.M)
+ if not m and required: raise SystemExit("Missing "+label)
+ return int(m.group(1)) if m else None
+height=number("HEIGHT")
+gas=number("GAS USED")
+assert height>0 and 0<gas<=30000000
+print("MEASURE_SCALE "+json.dumps({"synthetic_farms":int(sys.argv[1]),"action":sys.argv[2],"gas_used":gas,"storage_delta_bytes":number("STORAGE DELTA",False),"storage_fee_ugnot":number("STORAGE FEE",False),"height":height}))
+' "$background" "$fn"
+ }
+ probe(){
+  local background="$1" key="$2" account="$3" count="$4"
+  measure_scale "$background" "$key" Claim
+  measure_scale "$background" "$key" Plant -args 0
+  measure_scale "$background" "$key" CreateOrder -args wheat -args 1 -args 1 -args 604800
+  query "$realm.Balance(\"$account\")" | grep -F '"19,5,0"'
+  query "$realm.FarmCount()" | grep -F "($count int)"
+ }
+ probe 0 a "$a" 1
+ while IFS= read -r raw; do seed "$raw"; done <"$work/first"
+ probe 100 b "$b" 102
+ while IFS= read -r raw; do seed "$raw"; done <"$work/rest"
+ probe 1000 c "$c" 1003
+ query "$realm.FarmCount()" | grep -F '(1003 int)'
+ query "$realm.OrderCount()" | grep -F '(3 int)'
+ query "$realm.CoinSupply()" | grep -F 'v1|20060|0|20060'
+ query "$realm.Balance(\"$a\")" | grep -F '"19,5,0"'
+ query "$realm.Balance(\"$b\")" | grep -F '"19,5,0"'
+ echo "PASS: persisted 1000 synthetic farm records; independent signed Claim/Plant/CreateOrder receipts and Coin/owner isolation."
+ exit 0
+fi
 if [[ "$mode" == nft-lifecycle ]]; then
  # Separate fast shard: setup stock and progression only in disposable files.
  # Every mint, market sale and cosmetic purchase below uses production calls.

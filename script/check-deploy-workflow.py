@@ -76,6 +76,7 @@ expected_signed = {
     "economy": "bash script/gno-economy-local-smoke.sh",
     "world": "bash script/gno-economy-local-smoke.sh world",
     "canonical-world": "bash script/gno-continuation-local-smoke.sh full",
+    "state-scale": "bash script/gno-conversion-local-smoke.sh state-scale",
     "nft-lifecycle": "bash script/gno-conversion-local-smoke.sh nft-lifecycle",
     "conversion": "bash script/gno-conversion-local-smoke.sh",
     "controller": "bash script/gno-conversion-local-smoke.sh controller",
@@ -99,4 +100,4 @@ assert gate["steps"][0]["env"] == {
 }
 assert 'test "$UNIT_RESULT" = success' in gate["steps"][0]["run"]
 assert 'test "$SIGNED_RESULT" = success' in gate["steps"][0]["run"]
-print("All nine parallel signed Gno suites and aggregate gate verified")
+print("All ten parallel signed Gno suites and aggregate gate verified")

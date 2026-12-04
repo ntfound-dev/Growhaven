@@ -80,7 +80,10 @@ try{
    assert.equal(await page.locator("#basket-toggle").textContent(),"Unequip basket");
    if(!c.mobile){
     await page.goto(base+"/gno3d/play.html?mode=world",{waitUntil:"domcontentloaded"});
-    await page.waitForURL("**/world-play.html",{timeout:30000});
+    await page.locator("#entry-connect").waitFor({state:"visible",timeout:30000});
+    assert.match(page.url(),/play\.html\?mode=world/);
+    assert.equal(await page.locator("#world canvas").count(),0,"wallet-free entry must not create a signed farm");
+    await page.locator("#entry-recovery a").click();
     await page.locator("#connect").waitFor({state:"visible"});
     assert.equal(await page.locator("#features").isVisible(),false,"wallet-free visit must not expose signed state");
    }

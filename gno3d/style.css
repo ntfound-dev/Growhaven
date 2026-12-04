@@ -144,3 +144,12 @@
  .controls{bottom:max(9px,env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.valley-hud *,.controls *{transition:none!important;animation:none!important}}
+
+/* Explicit Onyx entry recovery, never silently redirect to the tools page. */
+.entry-screen #entry-recovery[hidden]{display:none!important}
+.entry-screen #entry-recovery{max-width:340px;width:100%;padding:16px;border:1px solid #d7a34b70;border-radius:12px;background:#314936;margin-top:10px}
+.entry-screen #entry-connect{min-height:48px;width:100%;padding:10px;border-radius:8px;background:#e8cc8c;color:#273b2c;font-weight:750;touch-action:manipulation}
+.entry-screen #entry-connect:disabled{opacity:.6;cursor:wait}
+.entry-screen #entry-recovery p{font-size:12px;margin:10px 0}
+.entry-screen #entry-recovery a,.entry-screen>a{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.entry-screen #entry-message{max-width:42ch;overflow-wrap:anywhere}

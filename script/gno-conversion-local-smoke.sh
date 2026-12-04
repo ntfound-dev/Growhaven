@@ -22,9 +22,14 @@ trap cleanup EXIT
 python3 "$root/script/prepare-world-full-release.py" "$work/world"
 cat >"$fixture" <<'EOF'
 package grow
-import ("time";"chain/banker")
+import ("time";"chain/banker";"chain/runtime/unsafe")
 func LocalCINativeBalance(owner address)int64{return banker.NewReadonlyBanker().GetCoin(owner,"ugnot")}
-func LocalCIDonate(cur realm){caller(cur)}
+func LocalCIDonate(cur realm){
+ caller(cur)
+ if !cur.Previous().IsUserCall(){panic("fixture requires direct wallet")}
+ sent:=unsafe.OriginSend()
+ if len(sent)!=1||sent.AmountOf("ugnot")!=17{panic("fixture requires exactly 17ugnot")}
+}
 func LocalCISetup(cur realm,a,b address){
  initialize(cur)
  now:=time.Now().Unix()

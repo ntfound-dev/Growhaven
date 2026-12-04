@@ -15,3 +15,16 @@ GDD v2.2 §07 distinguishes unique ownership from fungible inventory and Coin. C
 The original vector class illustrations and `catalog.json` are static presentation assets. They do not provide a tokenURI, an IPFS CID, per-token uniqueness, owner, rarity or balance. The asset guide at `/gno3d/asset-catalog.html` separates the two candidate NFT types from the five conditional/optional concepts. Existing World asset rows show thumbnails keyed by validated chain kind.
 
 Release gates: establish exact canonical public deployment and wallet compatibility; decide transfer identity, levels and locks for any additional classes; publish versioned per-token metadata with content-addressed artwork and an appropriate verified URI interface; connect canonical portfolio and marketplace reads; test mobile/desktop and actual wallet/indexer recognition. No new mint, smart contract, tokenomics, mainnet or README change. New CI pending; no live browser test yet.
+
+## Reproducible IPFS export (offline)
+
+Run from the repository root with Node 20+:
+
+```sh
+node script/nft-ipfs.mjs artwork /tmp/growhaven-artwork
+node script/nft-ipfs.mjs token /tmp/growhaven-token TOKEN_ID QEval_RESPONSE_FILE
+```
+
+Use a canonical positive decimal ID and a file containing the actual `AssetMetadata("ID")` qeval result, obtained from the verified canonical World realm. The command deliberately does not treat supplied text as proof of ownership or existence. It rejects `missing`, unknown versions and noncanonical traits. It produces deterministic JSON metadata with name, image URI, chain/realm/token ID and production attributes, without dynamic owner, listing, price or invented rarity. The seven class CARs use CIDv1 raw sha2-256 blocks; token exports include both the corresponding image block and a separate token metadata block. IDs of different tokens have different metadata CIDs even if their class artwork is shared.
+
+For actual publication, import the relevant CAR files into a compatible IPFS node/pinning service, pin both image and metadata blocks, then retrieve and verify exact bytes against the computed CIDs from an independent node. A computed CID alone is not publication. Do not register a URI on chain or claim external wallet support until canonical deployment/source, metadata URI interface and retrieval have been verified. The existing public legacy World is unchanged. No real pinning has occurred in this change.

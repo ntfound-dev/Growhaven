@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "chain": "onyx-1",
+  "realm": "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow",
+  "source_commit": "b1d35eb3f12df0289cc3b1144c88cd4263743f0b",
+  "ci_run": 47280786272,
+  "simulation_run": 47283378013,
+  "simulation": {
+    "gas_wanted": 160000000,
+    "gas_used": 50554671,
+    "suggested_gas": 53082405,
+    "estimated_gas_fee_ugnot": 53082,
+    "storage_deposit_ugnot": null
+  },
+  "broadcast_authorized": false,
+  "files": {
+    "conversion.gno": "828d0a67214fdc132d4a208218da0e19ddba2a52",
+    "gnomod.toml": "497a9e703c2d3325942a74db9bedd83236aba319",
+    "premium.gno": "91a0a617d6fd7e0d8aa58d684d2d465d9184de38",
+    "reward-proof.gno": "c39f3229cf0ffb9623fbe248b5f952d716eafc93",
+    "rewards.gno": "2d6e2cc9a9cd978b5ee6e6ad600f9e96c823dee4",
+    "token.gno": "2dade7e1ece2646e1428ee26225b4107368ac844"
+  }
+}

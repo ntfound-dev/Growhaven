@@ -46,6 +46,7 @@ fi
 if [[ "$package" == grow ]]; then
   python3 "$root/script/prepare-grow-release.py" "$work/prepared"
   cp "$work/prepared/"* "$work/pkg/"
+  python3 "$root/script/check-grow-release-manifest.py" "$work/pkg"
   printf 'Simulation source commit: %s\n' "$(git -C "$root" rev-parse HEAD)"
   echo "Staged GROW Git blob manifest (simulation only):"
   for file in "$work/pkg/"*; do printf '%s %s\n' "$(git hash-object --no-filters "$file")" "$(basename "$file")"; done
@@ -61,27 +62,8 @@ elif [[ "$package" == world_full ]]; then
       printf '%s %s\n' "$(git hash-object --no-filters "$work/pkg/$name")" "$name"
     done
   fi
-  # Compare actual deployment bytes, not only tracked Git paths. Refuse any
-  # changed source until it has been reviewed and simulated again.
-  if [[ "$DEPLOY_MODE" == deploy ]]; then
-    while read -r expected name; do
-      [[ "$(git hash-object --no-filters "$work/pkg/$name")" == "$expected" ]] || fail "Release source differs from simulated source: $name"
-    done <<'RELEASE_MANIFEST'
-f1db0f481411845655184748f55935099c947c67 assets.gno
-e43415a6ca6359c6678af2200537b0c766e199b0 continuation.gno
-28809dd01e3d9db8922fcd65507c19b87fd6358e farm.gno
-71d1120e9970deb32029b2e5eeb3119ce284c22a gnomod.toml
-8b817f3d7672dd1d8de9b55e933fbadd19d82723 leaderboard.gno
-1f4411945d06d663120bea5f37115413ee8c1403 market.gno
-3d344b333636c207e5e7758ab76cfb2da459e8ad needs.gno
-45450e443a9ad9f06aaacf3620a00a63a1c87f36 production.gno
-0d7c5d5e29e624d82ee1e4daadae64ee1911b932 productive-nft.gno
-932367441987c0e8bc7ae7ba72dfa398b42fe5ec profession.gno
-5f41d54d9e85d966f84b40ec59287c9f3433bc56 social-assets.gno
-9e55ba103a2df99f42d93cdae7fa9b8bc5ed9097 valley.gno
-RELEASE_MANIFEST
-    echo "Exact simulated World full source manifest verified."
-  fi
+  # The historical Coin-only manifest is not authorization. World Full
+  # broadcast is held above until fresh dual-currency simulation and review.
 
 else
 cp "$root/$source_dir/farm.gno" "$root/$source_dir/valley.gno" "$work/pkg/"

@@ -49,6 +49,20 @@ with tempfile.TemporaryDirectory() as tmp:
     assert {f.name for f in dst.iterdir()} == expected
     for name in expected:
         assert (dst/name).read_bytes() == (pathlib.Path("contracts/grow")/name).read_bytes()
+    cmd = ["python3", "script/check-grow-release-manifest.py", str(dst)]
+    subprocess.run(cmd, check=True)
+    token = dst/"token.gno"
+    original = token.read_bytes()
+    token.write_bytes(original + b"\n")
+    assert subprocess.run(cmd, capture_output=True).returncode != 0
+    token.write_bytes(original)
+    (dst/"unexpected.gno").write_text("package grow")
+    assert subprocess.run(cmd, capture_output=True).returncode != 0
+    (dst/"unexpected.gno").unlink()
+    token.unlink()
+    assert subprocess.run(cmd, capture_output=True).returncode != 0
+    token.write_bytes(original)
+    subprocess.run(cmd, check=True)
 print("Exact GROW production staging verified; no fixtures")
 
 # Keep the parallel CI release gate comprehensive: no dropped signed suite,

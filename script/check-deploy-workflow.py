@@ -38,9 +38,9 @@ held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=safe_env,
 assert held.returncode != 0 and "World full release held: dual-currency integration" in held.stderr
 print("GROW currency release hold verified before network/signing access")
 grow_held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=dict(safe_env, GNO_PACKAGE="grow"), capture_output=True, text=True, timeout=5)
-assert grow_held.returncode != 0 and "GROW release held: simulation only" in grow_held.stderr
+assert grow_held.returncode != 0 and "GROW deployment requires manual workflow dispatch" in grow_held.stderr
 assert "grow" in doc["on" if "on" in doc else True]["workflow_dispatch"]["inputs"]["package"]["options"]
-print("GROW simulation-only hold verified")
+print("GROW automatic broadcast denied")
 assert 'check-grow-source.mjs" --require-initialized' in pathlib.Path("script/deploy-gno-onyx.sh").read_text()
 print("World Full requires initialized and registered GROW before signer access")
 import tempfile
@@ -53,10 +53,12 @@ with tempfile.TemporaryDirectory() as tmp:
         assert (dst/name).read_bytes() == (pathlib.Path("contracts/grow")/name).read_bytes()
     cmd = ["python3", "script/check-grow-release-manifest.py", str(dst)]
     subprocess.run(cmd, check=True)
+    subprocess.run(cmd + ["deploy"], check=True)
     token = dst/"token.gno"
     original = token.read_bytes()
     token.write_bytes(original + b"\n")
     assert subprocess.run(cmd, capture_output=True).returncode != 0
+    assert subprocess.run(cmd + ["deploy"], capture_output=True).returncode != 0
     token.write_bytes(original)
     (dst/"unexpected.gno").write_text("package grow")
     assert subprocess.run(cmd, capture_output=True).returncode != 0
@@ -65,7 +67,26 @@ with tempfile.TemporaryDirectory() as tmp:
     assert subprocess.run(cmd, capture_output=True).returncode != 0
     token.write_bytes(original)
     subprocess.run(cmd, check=True)
-print("Exact GROW production staging verified; no fixtures")
+    # Isolated copy: absent or tampered approval must deny deployment while
+    # preserving the ability to validate simulation bytes.
+    import shutil
+    isolated = pathlib.Path(tmp) / "isolated"
+    (isolated/"script").mkdir(parents=True)
+    (isolated/"contracts/release").mkdir(parents=True)
+    checker = isolated/"script/check-grow-release-manifest.py"
+    shutil.copyfile("script/check-grow-release-manifest.py", checker)
+    for name in ("grow-onyx-simulation.json", "grow-onyx-addpkg-approval.json"):
+        shutil.copyfile(pathlib.Path("contracts/release")/name, isolated/"contracts/release"/name)
+    approval = isolated/"contracts/release/grow-onyx-addpkg-approval.json"
+    approved = approval.read_text()
+    isolated_cmd = ["python3", str(checker), str(dst)]
+    subprocess.run(isolated_cmd + ["deploy"], check=True)
+    approval.unlink()
+    assert subprocess.run(isolated_cmd + ["deploy"], capture_output=True).returncode != 0
+    subprocess.run(isolated_cmd, check=True)
+    approval.write_text(approved.replace("manual-addpkg-only", "other"))
+    assert subprocess.run(isolated_cmd + ["deploy"], capture_output=True).returncode != 0
+print("Exact GROW production staging and manual addpkg authorization verified; no fixtures")
 
 # Keep the parallel CI release gate comprehensive: no dropped signed suite,
 # no tolerated failure and no skipped shard counted as a successful Gno check.

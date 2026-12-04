@@ -37,18 +37,22 @@ fi
 if [[ "$package" == world_full ]]; then
   [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full ]] || fail "Unexpected World full namespace."
 fi
-# GROW can be simulated, never broadcast, until exact-source review.
+# The owner approved only a manual Onyx GROW addpkg for the exact simulated
+# bytes. World Full, initialization, activation and sale remain separate.
 if [[ "$package" == grow ]]; then
   [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow ]] || fail "Unexpected GROW namespace."
-  [[ "$DEPLOY_MODE" == simulate ]] || fail "GROW release held: simulation only."
+  if [[ "$DEPLOY_MODE" == deploy ]]; then
+    [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || fail "GROW deployment requires manual workflow dispatch."
+    [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ && "$(git -C "$root" rev-parse HEAD)" == "$GITHUB_SHA" ]] || fail "GROW deployment requires exact checked-out CI commit."
+  fi
 fi
 # Prepare only the intended package. The source in main remains untouched.
 if [[ "$package" == grow ]]; then
   python3 "$root/script/prepare-grow-release.py" "$work/prepared"
   cp "$work/prepared/"* "$work/pkg/"
-  python3 "$root/script/check-grow-release-manifest.py" "$work/pkg"
-  printf 'Simulation source commit: %s\n' "$(git -C "$root" rev-parse HEAD)"
-  echo "Staged GROW Git blob manifest (simulation only):"
+  python3 "$root/script/check-grow-release-manifest.py" "$work/pkg" "$DEPLOY_MODE"
+  printf 'Staged source commit: %s\n' "$(git -C "$root" rev-parse HEAD)"
+  echo "Staged GROW Git blob manifest:"
   for file in "$work/pkg/"*; do printf '%s %s\n' "$(git hash-object --no-filters "$file")" "$(basename "$file")"; done
 elif [[ "$package" == world_full ]]; then
   python3 "$root/script/prepare-world-full-release.py" "$work/prepared"

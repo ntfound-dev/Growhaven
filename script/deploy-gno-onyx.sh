@@ -88,7 +88,7 @@ if [[ "$package" == world_full ]]; then
   # Check actual library and token realm availability before importing the signer.
   gnokey -remote "$rpc" query -data "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow" vm/qpkgmeta_json >"$work/grow-dependency.log" 2>&1 || fail "GROW dependency metadata unavailable."
   node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/grow-dependency.log" || fail "GROW dependency is not live on Onyx."
-  node "$root/script/check-grow-source.mjs" || fail "GROW dependency source mismatch; do not simulate World full."
+  node "$root/script/check-grow-source.mjs" --require-initialized || fail "GROW dependency source, initialization or registry proof missing; do not simulate World full."
   gnokey -remote "$rpc" query -data "gno.land/p/nt/grc721/v0" vm/qpkgmeta_json >"$work/dependency.log" 2>&1 || fail "GRC721 public dependency metadata unavailable."
   node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0||JSON.parse(s.slice(i+6)).status!=="live")process.exit(1)' "$work/dependency.log" || fail "GRC721 dependency is not live on Onyx."
 fi

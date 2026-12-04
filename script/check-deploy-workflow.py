@@ -41,6 +41,8 @@ grow_held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=dict(safe_
 assert grow_held.returncode != 0 and "GROW release held: simulation only" in grow_held.stderr
 assert "grow" in doc["on" if "on" in doc else True]["workflow_dispatch"]["inputs"]["package"]["options"]
 print("GROW simulation-only hold verified")
+assert 'check-grow-source.mjs" --require-initialized' in pathlib.Path("script/deploy-gno-onyx.sh").read_text()
+print("World Full requires initialized and registered GROW before signer access")
 import tempfile
 with tempfile.TemporaryDirectory() as tmp:
     dst = pathlib.Path(tmp) / "grow"

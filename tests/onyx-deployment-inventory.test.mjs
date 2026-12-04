@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {auditTarget} from "../script/audit-onyx-deployments.mjs";
+import {assertGrowSource} from "../script/check-grow-source.mjs";
 test("absent and inert do not execute realm or read source",async()=>{
  for(const status of ["absent","inert"]){
   const result=await auditTarget("grow",{queryFn:async(endpoint)=>{assert.equal(endpoint,"vm/qpkgmeta_json");return JSON.stringify({status});},sourceFiles:()=>{throw Error("unexpected source read");}});
@@ -13,12 +14,48 @@ test("live GROW inventory verifies known bytes and supply without signing",async
   if(endpoint==="vm/qfile")return "source";
   if(data.endsWith(".TotalSupply()"))return "(100000000000000 int64)";
   if(data.endsWith(".PresaleState()"))return '("v1|0|0|0|0" string)';
+  if(data.endsWith(".RegistryKey()"))return '("gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow.GROW" string)';
   throw Error("unexpected query");
  };
  const result=await auditTarget("grow",{queryFn,sourceFiles:async()=>[["token.gno","source"]]});
  assert.equal(result.source,"listed source bytes match");assert.equal(result.read,"verified");
  assert.equal(result.totalSupply,"(100000000000000 int64)");
+ assert.equal(result.tokenReadiness,"ready");
+ assertGrowSource(result,{requireInitialized:true});
  const mismatch=await auditTarget("grow",{queryFn,sourceFiles:async()=>[["token.gno","changed"]]});
  assert.deepEqual(mismatch.mismatches,["token.gno"]);
+ assert.throws(()=>assertGrowSource(mismatch,{requireInitialized:true}),/proof unavailable/);
  await assert.rejects(auditTarget("other"),/Unknown/);
+});
+
+test("World Full rejects uninitialized, unregistered and inconsistent GROW dependency",async()=>{
+ const realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow";
+ const fixed="(100000000000000 int64)",zero="(0 int64)",empty='("" string)',key='("'+realm+'.GROW" string)';
+ for(const [supply,registry,registered,expected] of [
+  [zero,empty,null,"uninitialized"],
+  [fixed,empty,null,"unregistered"],
+  [zero,key,null,"inconsistent"],
+  ["(1 int64)",empty,null,"inconsistent"],
+  [fixed,'("wrong.GROW" string)',null,"inconsistent"],
+  [fixed,key,zero,"inconsistent"],
+  [fixed,key,fixed,"ready"],
+ ]){
+  let registryReads=0;
+  const queryFn=async(endpoint,data)=>{
+   if(endpoint==="vm/qpkgmeta_json")return '{"status":"live"}';
+   if(endpoint==="vm/qfile")return "source";
+   if(data===realm+".TotalSupply()")return supply;
+   if(data===realm+".RegistryKey()")return registry;
+   if(data===realm+".PresaleState()")return '("v1|0|0|0|0" string)';
+   if(data==='gno.land/r/nt/grc20reg/v0.Get("'+realm+'.GROW").TotalSupply()'){registryReads++;return registered;}
+   throw Error("unexpected query");
+  };
+  const r=await auditTarget("grow",{queryFn,sourceFiles:async()=>[["token.gno","source"]]});
+  assert.equal(r.tokenReadiness,expected);
+  assert.equal(registryReads,registered===null?0:1);
+  if(expected==="ready")assertGrowSource(r,{requireInitialized:true});
+  else assert.throws(()=>assertGrowSource(r,{requireInitialized:true}));
+  if(expected==="uninitialized"||expected==="unregistered")assertGrowSource(r);
+  if(expected==="inconsistent")assert.throws(()=>assertGrowSource(r));
+ }
 });

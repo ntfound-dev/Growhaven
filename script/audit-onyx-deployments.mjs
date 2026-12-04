@@ -32,7 +32,24 @@ export async function auditTarget(name,{queryFn=query,sourceFiles=readSources}={
  result.mismatches=mismatches;
  const checks=name==="grow"?[["TotalSupply()",/^\(\d+ int64\)$/],["PresaleState()",/^\("v1\|\d+\|\d+\|\d+\|\d+" string\)$/]]:[["FarmCount()",/^\(\d+ int\)$/],...(name==="world_full"?[["AssetCount()",/^\(\d+ int\)$/],["TotalSupply()",/^\(\d+ int64\)$/]]:[])];
  for(const [expr,pattern] of checks){const value=await queryFn("vm/qeval",realm+"."+expr);if(!pattern.test(value.trim()))throw Error("Unexpected read: "+expr);if(name==="grow"&&expr==="TotalSupply()")result.totalSupply=value.trim();}
- result.read="verified";return result;
+ result.read="verified";
+ if(name==="grow"){
+  const key=(await queryFn("vm/qeval",realm+".RegistryKey()")).trim();
+  const expectedKey='("'+realm+'.GROW" string)';
+  const emptyKey='("" string)';
+  const emptySupply="(0 int64)";
+  const fixedSupply="(100000000000000 int64)";
+  // A live source package and an initialized, registered token are separate gates.
+  result.registryKey=key;
+  if(result.totalSupply===emptySupply&&key===emptyKey)result.tokenReadiness="uninitialized";
+  else if(result.totalSupply===fixedSupply&&key===emptyKey)result.tokenReadiness="unregistered";
+  else if(result.totalSupply===fixedSupply&&key===expectedKey){
+   const registeredSupply=(await queryFn("vm/qeval",'gno.land/r/nt/grc20reg/v0.Get("'+realm+'.GROW").TotalSupply()')).trim();
+   result.registeredSupply=registeredSupply;
+   result.tokenReadiness=registeredSupply===fixedSupply?"ready":"inconsistent";
+  }else result.tokenReadiness="inconsistent";
+ }
+ return result;
 }
 async function readSources(dir){
  const url=new URL("../"+dir+"/",import.meta.url);

@@ -87,7 +87,7 @@ async function startScene(){
  plane(0,0,100,100,-.06,grassMat);
  // Continuous radial streets with broad meeting space, not isolated rectangular patches.
  function disc(x,z,r,y,material){const m=new T.Mesh(new T.CircleGeometry(r,64),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;}
- function street(ax,az,bx,bz,width){const dx=bx-ax,dz=bz-az,m=plane((ax+bx)/2,(az+bz)/2,width,Math.hypot(dx,dz)+1.6,.006,pathMat);m.rotation.z=-Math.atan2(dx,dz);}
+ let streetLayer=0;function street(ax,az,bx,bz,width){const dx=bx-ax,dz=bz-az,m=plane((ax+bx)/2,(az+bz)/2,width,Math.hypot(dx,dz)+1.6,.006+streetLayer++*.00022,pathMat);m.rotation.z=Math.atan2(dx,dz);}
  for(const s of STATIONS){const x=worldPos(s.x),z=worldPos(s.z);street(0,0,x,z,s.id==="farm"?6:4.5);if(s.id!=="farm")disc(x,z,5.9,.012,stoneMat);}
  disc(0,0,9.3,.018,stoneMat);
  const plazaRim=new T.Mesh(new T.RingGeometry(8.65,9.05,64),mat(0xa58a5d));plazaRim.rotation.x=-Math.PI/2;plazaRim.position.y=.024;plazaRim.material=mat(0xa58a5d).clone();plazaRim.material.side=T.DoubleSide;scene.add(plazaRim);

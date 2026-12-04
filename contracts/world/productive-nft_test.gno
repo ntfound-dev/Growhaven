@@ -1,5 +1,5 @@
 package world_full
-import "testing"
+import ("testing";"encoding/base64";"strings")
 func TestProductiveNFTLedgerAndApprovals(cur realm,t *testing.T){
  oldToken,oldLedger:=productiveToken,productiveLedger
  oldFarms,oldHens,oldCount,oldTotal,oldIssued,oldSpent:=farms,hens,henCount,total,issuedCoin,spentCoin
@@ -13,6 +13,8 @@ func TestProductiveNFTLedgerAndApprovals(cur realm,t *testing.T){
  claimFarm(a);claimFarm(b);claimFarm(c)
  fa,fb:=farms[a],farms[b];fa.corn=1
  id,err:=buyHen(a);if err!=""||id!=1||OwnerOf("1")!=a||TotalSupply()!=1||BalanceOf(a)!=1{t.Fatal("single ledger mint")}
+ metadata:=TokenMetadataJSON("1");uri:=TokenURI("1")
+ if !Exists("1")||Exists("2")||!strings.Contains(metadata,`"name":"Growhaven Hen #1"`)||!strings.Contains(metadata,`"value":60`)||uri!="data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(metadata)){t.Fatal("hen metadata")}
  if transferNFT(c,a,b,id)==""||approveNFT(b,c,id)==""{t.Fatal("unauthorized transfer/approval")}
  if approveNFT(a,c,id)!=""||GetApproved("1")!=c||OwnerAssets(a)!="v1|1"{t.Fatal("owner approval")}
  if approveNFT(a,address(""),id)!=""||GetApproved("1")!=address("")||approveNFT(a,c,id)!=""{t.Fatal("explicit revoke and reapprove")}
@@ -22,6 +24,7 @@ func TestProductiveNFTLedgerAndApprovals(cur realm,t *testing.T){
  if transferNFT(c,a,b,id)==""||OwnerOf("1")!=a||fa.ownedHens!=1{t.Fatal("recipient cap")}
  fb.ownedHens=0
  if transferNFT(c,a,b,id)!=""||OwnerOf("1")!=b||GetApproved("1")!=address("")||BalanceOf(a)!=0||BalanceOf(b)!=1||fa.ownedHens!=0||fb.ownedHens!=1||TotalSupply()!=1{t.Fatal("approved transfer and clear")}
+ if TokenURI("1")!=uri||TokenMetadataJSON("1")!=metadata{t.Fatal("metadata changed on production or transfer")}
  if transferNFT(c,b,a,id)==""||OwnerAssets(a)!="v1"||OwnerAssets(b)!="v1|1"{t.Fatal("old approval reused or owner index stale")}
  if approveAllNFT(b,c,true)!=""||!IsApprovedForAll(b,c)||transferNFT(c,b,a,id)!=""||OwnerOf("1")!=a{t.Fatal("operator transfer")}
  if approveAllNFT(b,c,false)!=""||IsApprovedForAll(b,c){t.Fatal("operator revoke")}
@@ -71,6 +74,7 @@ func TestSharedRanchCapacity(cur realm,t *testing.T){
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");claimFarm(a)
  f:=farms[a];f.coins=200;f.corn=12;f.profession="Farmer"
  hid,e:=buyHen(a);if e!=""{t.Fatal("hen")};cid,e:=buyCow(a);if e!=""{t.Fatal("cow")}
+ if !Exists("2")||!strings.Contains(TokenMetadataJSON("2"),`"name":"Growhaven Cow #2"`)||!strings.Contains(TokenMetadataJSON("2"),`"value":120`)||AssetImageURI("1")==AssetImageURI("2")||TokenURI("1")==TokenURI("2"){t.Fatal("cow metadata")}
  if feedHen(a,hid,100)!=""||ranchActive(f)!=1||feedCow(a,cid,100)==""||feed(f,0,100)==""||f.corn!=11{t.Fatal("basic capacity shared")}
  if collectHen(a,hid,160)!=""||feed(f,0,161)!=""||feedHen(a,hid,162)==""||ranchActive(f)!=1{t.Fatal("generic slot shares capacity")}
  if collect(f,0,221)!=""||secondBusiness(f,"Rancher",230)!=""{t.Fatal("secondary business")}

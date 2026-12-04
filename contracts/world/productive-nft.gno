@@ -1,6 +1,6 @@
 package world_full
 
-import ("strconv";"time";"gno.land/p/nt/grc721/v0")
+import ("strconv";"time";"encoding/base64";"gno.land/p/nt/grc721/v0")
 
 // Canonical fresh-state productive ownership. GRC721 owns the sole owner record.
 // Productive state stores kind and ready time; counts are derived bookkeeping.
@@ -107,6 +107,36 @@ func AssetMetadata(tid string)string{
  id:=parseTokenID(tid);h:=hens[id];if h==nil{return "missing"}
  if assetKind(h)=="cow"{return "v1|cow|1|2 corn|120|2 milk,1 fertilizer"}
  return "v1|hen|1|1 corn|60|2 eggs"
+}
+
+
+// Immutable class artwork. Exact repository SVG bytes are embedded as base64;
+// the browser/IPFS mirror is optional and cannot change this on-chain image.
+const henImageBase64="PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMzIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkhlbiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjZWRmMGRiIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYjhjYzlmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMyMCIgaGVpZ2h0PSIzMjAiIHJ4PSIyNCIgZmlsbD0idXJsKCNiZykiLz48Y2lyY2xlIGN4PSIxNjAiIGN5PSIxMzMiIHI9IjEwNyIgZmlsbD0iI2ZmZjJkMCIgb3BhY2l0eT0iLjQiLz48cGF0aCBkPSJNMCAyMjNxNzctMjEgMTYwIDB0MTYwIDB2OTdIMFoiIGZpbGw9IiNhNmJjODciIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjI4OCIgaGVpZ2h0PSIyODgiIHJ4PSIxMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNmQ5MDY0IiBzdHJva2Utb3BhY2l0eT0iLjQiLz48ZWxsaXBzZSBjeD0iMTYwIiBjeT0iMjI0IiByeD0iMTAwIiByeT0iMTgiIGZpbGw9IiMyMzQ1MmMiIG9wYWNpdHk9Ii4yIi8+PHBhdGggZD0iTTEyNCAxODR2MjltNDMtMjl2MjltLTQzIDAtMTIgN20xMi03IDEzIDVtMzAtNS0xMCA3bTEwLTcgMTIgNSIgc3Ryb2tlPSIjYTU2YzMyIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xMDcgMTUxIDY3IDEwNSA3MyAxNTcgOTkgMTgyWiIgZmlsbD0iI2RjYzk5ZiIvPjxlbGxpcHNlIGN4PSIxNDQiIGN5PSIxNTUiIHJ4PSI2NiIgcnk9IjQ3IiBmaWxsPSIjZmZmNWQ4Ii8+PHBhdGggZD0iTTEwMiAxNDhxNDEtMzIgNjUgNy0xOSAzNy01NSAyM1oiIGZpbGw9IiNlMmQxYWMiLz48ZWxsaXBzZSBjeD0iMTkxIiBjeT0iMTA5IiByeD0iMzQiIHJ5PSI0MCIgZmlsbD0iI2ZmZjhkZiIvPjxwYXRoIGQ9Ik0xNzMgNzdxLTktMjUgNi0yNiAxMCAyIDExIDE2IDktMjUgMjEtMTAgNSA4IDIgMjQiIGZpbGw9IiNiZTUwNDUiLz48cGF0aCBkPSJtMjE5IDEwOCAyOCAxMi0yOCAxMFoiIGZpbGw9IiNlNmFlNGIiLz48Y2lyY2xlIGN4PSIyMDQiIGN5PSIxMDEiIHI9IjQiIGZpbGw9IiMyNjM3MmEiLz48cGF0aCBkPSJNMjA5IDEzMXEtMTAgMTkgNSAxOCA5LTEgOC0xNyIgZmlsbD0iI2M0NWQ0ZSIvPjxwYXRoIGQ9Ik0zNCAyNzBoMjUyIiBzdHJva2U9IiM3MTkyNjQiIHN0cm9rZS1vcGFjaXR5PSIuNiIvPjx0ZXh0IHg9IjE2MCIgeT0iMjg5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIGxldHRlci1zcGFjaW5nPSIzIiBmaWxsPSIjMzg1YzQwIj5HUk9XSEFWRU48L3RleHQ+PC9zdmc+Cg=="
+const cowImageBase64="PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMzIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkNvdyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjZWRmMGRiIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYjhjYzlmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMyMCIgaGVpZ2h0PSIzMjAiIHJ4PSIyNCIgZmlsbD0idXJsKCNiZykiLz48Y2lyY2xlIGN4PSIxNjAiIGN5PSIxMzMiIHI9IjEwNyIgZmlsbD0iI2ZmZjJkMCIgb3BhY2l0eT0iLjQiLz48cGF0aCBkPSJNMCAyMjNxNzctMjEgMTYwIDB0MTYwIDB2OTdIMFoiIGZpbGw9IiNhNmJjODciIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjI4OCIgaGVpZ2h0PSIyODgiIHJ4PSIxMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNmQ5MDY0IiBzdHJva2Utb3BhY2l0eT0iLjQiLz48ZWxsaXBzZSBjeD0iMTYwIiBjeT0iMjI0IiByeD0iMTAwIiByeT0iMTgiIGZpbGw9IiMyMzQ1MmMiIG9wYWNpdHk9Ii4yIi8+PHBhdGggZD0iTTkxIDE3NHY0MW0zNS00MHY0Mm02MS00M3Y0Mm0yNy00NHYzOCIgc3Ryb2tlPSIjZGZjZGFlIiBzdHJva2Utd2lkdGg9IjE3IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTEgMjExdjltMzUtN3Y4bTYxLTl2OW0yNy0xM3Y5IiBzdHJva2U9IiM1NTQ5M2UiIHN0cm9rZS13aWR0aD0iMTciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxyZWN0IHg9IjY3IiB5PSIxMDAiIHdpZHRoPSIxNTUiIGhlaWdodD0iODgiIHJ4PSIzMSIgZmlsbD0iI2YzZTZjOSIvPjxwYXRoIGQ9Ik04NyAxMTFxMzQtMjQgNDggNmwtOSAzMC00MC04Wm02MSA1OXE3LTM0IDQ0LTMxbDIwIDIyLTE0IDIzWiIgZmlsbD0iIzY5NTg0YiIvPjxlbGxpcHNlIGN4PSIyMTgiIGN5PSIxMjAiIHJ4PSI0MCIgcnk9IjQ4IiBmaWxsPSIjZWVlMWM0Ii8+PHBhdGggZD0iTTE5NSA4MSAxODEgNjAgMTgxIDkxbTUwLTkgMTMtMjMgMSAzNSIgZmlsbD0iI2RmYmM4MCIgc3Ryb2tlPSIjYWI4YjU1IiBzdHJva2Utd2lkdGg9IjIiLz48ZWxsaXBzZSBjeD0iMTg1IiBjeT0iMTAyIiByeD0iMjAiIHJ5PSI5IiBmaWxsPSIjYjA5YjdlIi8+PGVsbGlwc2UgY3g9IjI0OCIgY3k9IjEwMSIgcng9IjIwIiByeT0iOSIgZmlsbD0iI2IwOWI3ZSIvPjxlbGxpcHNlIGN4PSIyMTkiIGN5PSIxMzkiIHJ4PSIyOSIgcnk9IjE5IiBmaWxsPSIjZDZhNTliIi8+PGcgZmlsbD0iIzM0MmQyNSI+PGNpcmNsZSBjeD0iMjA2IiBjeT0iMTEyIiByPSI0Ii8+PGNpcmNsZSBjeD0iMjMyIiBjeT0iMTEyIiByPSI0Ii8+PGNpcmNsZSBjeD0iMjEwIiBjeT0iMTQwIiByPSIzIi8+PGNpcmNsZSBjeD0iMjI4IiBjeT0iMTQwIiByPSIzIi8+PC9nPjxwYXRoIGQ9Ik0zNCAyNzBoMjUyIiBzdHJva2U9IiM3MTkyNjQiIHN0cm9rZS1vcGFjaXR5PSIuNiIvPjx0ZXh0IHg9IjE2MCIgeT0iMjg5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIGxldHRlci1zcGFjaW5nPSIzIiBmaWxsPSIjMzg1YzQwIj5HUk9XSEFWRU48L3RleHQ+PC9zdmc+Cg=="
+
+// Exists accepts the same canonical decimal token IDs as OwnerOf.
+func Exists(tid string)bool{return assetOwner(parseTokenID(tid))!=address("")}
+func AssetImageURI(tid string)string{
+ id:=parseTokenID(tid);h:=hens[id]
+ if h==nil||assetOwner(id)==address(""){panic("asset missing")}
+ if assetKind(h)=="cow"{return "data:image/svg+xml;base64,"+cowImageBase64}
+ return "data:image/svg+xml;base64,"+henImageBase64
+}
+// All variable text is either validated decimal ID or fixed class literals.
+// Ownership, approval, production timer and listing are intentionally excluded:
+// metadata must not change when an animal is fed, listed or transferred.
+func TokenMetadataJSON(tid string)string{
+ id:=parseTokenID(tid);h:=hens[id]
+ if h==nil||assetOwner(id)==address(""){panic("asset missing")}
+ kind,name,feed,seconds,output:="hen","Hen","1 corn","60","2 eggs"
+ if assetKind(h)=="cow"{kind,name,feed,seconds,output="cow","Cow","2 corn","120","2 milk,1 fertilizer"}
+ return `{"name":"Growhaven `+name+" #"+tid+`","description":"Growhaven productive `+kind+`. Class artwork; production and ownership are governed by the realm.","image":"`+AssetImageURI(tid)+`","properties":{"schema":"growhaven.productive.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"`+kind+`"},{"trait_type":"Level","value":1},{"trait_type":"Feed","value":"`+feed+`"},{"trait_type":"Production seconds","value":`+seconds+`},{"trait_type":"Output","value":"`+output+`"}]}`
+}
+// Read-only URI facade; no arbitrary URI setter, external callback or mutable
+// metadata ledger. This does not by itself establish wallet/indexer support.
+func TokenURI(tid string)string{
+ return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(TokenMetadataJSON(tid)))
 }
 
 // A listing locks the actual NFT in its owner's ledger, without a second owner

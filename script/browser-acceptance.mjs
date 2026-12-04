@@ -32,7 +32,14 @@ try{
    await page.goto(base+"/gno3d/",{waitUntil:"domcontentloaded"});
    await page.locator("#local-start").waitFor({state:"visible"});
    await page.locator("#wallet-start").waitFor({state:"visible"});
-   if(!c.mobile)await page.screenshot({path:out+"/"+c.name+"-launcher.png",fullPage:true});
+   assert.equal(await page.locator("#valley-start").isVisible(),false,"advanced tools collapsed");
+   await page.locator(".advanced summary").click();
+   assert.equal(await page.locator("#valley-start").isVisible(),true,"legacy entry remains accessible");
+   await page.locator(".advanced summary").click();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"launcher horizontal overflow");
+   await page.locator(".hero-cta").click();
+   await page.waitForFunction(()=>location.hash==="#choose-title");
+   await page.screenshot({path:out+"/"+c.name+"-launcher.png",fullPage:true});
    await page.locator("#local-start").click();
    await page.waitForFunction(()=>!document.body.classList.contains("entry-loading")&&!!document.querySelector("#world canvas"),{},{timeout:90000});
    await page.waitForFunction(()=>document.getElementById("coins").textContent!=="—");

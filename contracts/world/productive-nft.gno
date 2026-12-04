@@ -30,7 +30,7 @@ func transferNFT(spender,from,to address,id int)string{
 }
 // Only the private, fully validated purchase path may move a listed asset.
 func moveProductive(spender,from,to address,id int,settlement bool)string{
- h:=hens[id];a,b:=farms.get(from),farms.get(to)
+ h:=hens.get(id);a,b:=farms.get(from),farms.get(to)
  if productiveLedger==nil||h==nil||assetOwner(id)!=from||h.ready!=0||(!settlement&&h.listingPrice!=0)||from==to||a==nil||b==nil{return "asset transfer unavailable"}
  sourceSlot,destSlot:=animalSlot(a,id),freeAnimalSlot(b)
  if sourceSlot<0||destSlot<0||animalSlot(b,id)>=0{return "asset index unavailable"}
@@ -44,7 +44,7 @@ func moveProductive(spender,from,to address,id int,settlement bool)string{
  return ""
 }
 func approveNFT(owner,to address,id int)string{
- if productiveLedger==nil||hens[id]==nil||assetOwner(id)!=owner{return "approval unavailable"}
+ if productiveLedger==nil||hens.get(id)==nil||assetOwner(id)!=owner{return "approval unavailable"}
  if err:=productiveLedger.Approve(owner,to,assetID(id));err!=nil{return err.Error()};return ""
 }
 func approveAllNFT(owner,operator address,approved bool)string{
@@ -104,7 +104,7 @@ func ApprovedOperators(owner address)string{
 func RevokeApproval(cur realm,tid string){must(approveNFT(caller(cur),address(""),parseTokenID(tid)))}
 // Deterministic metadata: no external URL, mutable user-provided metadata or raw ledger access.
 func AssetMetadata(tid string)string{
- id:=parseTokenID(tid);h:=hens[id];if h==nil{return "missing"}
+ id:=parseTokenID(tid);h:=hens.get(id);if h==nil{return "missing"}
  if assetKind(h)=="cow"{return "v1|cow|1|2 corn|120|2 milk,1 fertilizer"}
  return "v1|hen|1|1 corn|60|2 eggs"
 }
@@ -118,7 +118,7 @@ const cowImageBase64="PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZX
 // Exists accepts the same canonical decimal token IDs as OwnerOf.
 func Exists(tid string)bool{return assetOwner(parseTokenID(tid))!=address("")}
 func AssetImageURI(tid string)string{
- id:=parseTokenID(tid);h:=hens[id]
+ id:=parseTokenID(tid);h:=hens.get(id)
  if h==nil||assetOwner(id)==address(""){panic("asset missing")}
  if assetKind(h)=="cow"{return "data:image/svg+xml;base64,"+cowImageBase64}
  return "data:image/svg+xml;base64,"+henImageBase64
@@ -127,7 +127,7 @@ func AssetImageURI(tid string)string{
 // Ownership, approval, production timer and listing are intentionally excluded:
 // metadata must not change when an animal is fed, listed or transferred.
 func TokenMetadataJSON(tid string)string{
- id:=parseTokenID(tid);h:=hens[id]
+ id:=parseTokenID(tid);h:=hens.get(id)
  if h==nil||assetOwner(id)==address(""){panic("asset missing")}
  kind,name,feed,seconds,output:="hen","Hen","1 corn","60","2 eggs"
  if assetKind(h)=="cow"{kind,name,feed,seconds,output="cow","Cow","2 corn","120","2 milk,1 fertilizer"}
@@ -144,13 +144,13 @@ func TokenURI(tid string)string{
 // Nonces prevent purchasing a replacement listing with an old signed quote.
 const maxAssetPrice = 100000
 func listAsset(owner address,id,price int,ttl,now int64)(int,string){
- h:=hens[id]
+ h:=hens.get(id)
  if h==nil||farms.get(owner)==nil||assetOwner(id)!=owner||h.ready!=0||h.listingPrice!=0||price<1||price>maxAssetPrice||ttl<60||ttl>604800||h.listingNonce>=maxBalance{return 0,"asset listing unavailable"}
  h.listingNonce++;h.listingPrice=price;h.listingDeadline=now+ttl;h.listingStatus="OPEN"
  return h.listingNonce,""
 }
 func closeAssetListing(owner address,id,nonce int,now int64,expire bool)string{
- h:=hens[id]
+ h:=hens.get(id)
  if h==nil||h.listingPrice==0||h.listingNonce!=nonce{return "listing unavailable"}
  if expire{
   if now<h.listingDeadline{return "listing not expired"}
@@ -163,7 +163,7 @@ func closeAssetListing(owner address,id,nonce int,now int64,expire bool)string{
  return ""
 }
 func buyListedAsset(buyer address,id,nonce,price int,now int64)string{
- h:=hens[id];b:=farms.get(buyer)
+ h:=hens.get(id);b:=farms.get(buyer)
  if h==nil||b==nil||h.listingPrice==0||h.listingNonce!=nonce||h.listingPrice!=price||now>=h.listingDeadline{return "listing unavailable"}
  owner:=assetOwner(id);s:=farms.get(owner)
  if buyer==owner||s==nil||b.coins<price||s.coins+s.locked>maxBalance-price{return "asset payment unavailable"}
@@ -184,7 +184,7 @@ func BuyListedAsset(cur realm,id,nonce,price int){must(buyListedAsset(caller(cur
 // v1|nonce|status|currentOwner|price|deadline. A zero price means no lock.
 // Elapsed OPEN listings remain locked until cancelled or explicitly expired.
 func AssetListing(id int)string{
- h:=hens[id];if h==nil{return "missing"}
+ h:=hens.get(id);if h==nil{return "missing"}
  status:=h.listingStatus;if status==""{status="NONE"}
  return "v1|"+strconv.Itoa(h.listingNonce)+"|"+status+"|"+string(assetOwner(id))+"|"+strconv.Itoa(h.listingPrice)+"|"+strconv.FormatInt(h.listingDeadline,10)
 }
@@ -203,7 +203,7 @@ func AssetPortfolio(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
  for i:=0;i<len(f.animalIDs);i++{
-  id:=f.animalIDs[i];h:=hens[id]
+  id:=f.animalIDs[i];h:=hens.get(id)
   if id>0&&h!=nil&&assetOwner(id)==owner{
    out+="|"+strconv.Itoa(id)+","+assetKind(h)+","+strconv.FormatInt(h.ready,10)+","+strconv.Itoa(h.listingNonce)+","+strconv.Itoa(h.listingPrice)+","+strconv.FormatInt(h.listingDeadline,10)
   }
@@ -219,7 +219,7 @@ func assetMarketPage(start,limit int,now int64)string{
  next:=0;if end<henCount{next=end+1}
  out:="v1|"+strconv.Itoa(next)
  for id:=start;id<=end;id++{
-  h:=hens[id]
+  h:=hens.get(id)
   if h!=nil&&h.listingPrice>0&&now<h.listingDeadline{
    out+="|"+strconv.Itoa(id)+","+assetKind(h)+","+string(assetOwner(id))+","+strconv.Itoa(h.listingNonce)+","+strconv.Itoa(h.listingPrice)+","+strconv.FormatInt(h.listingDeadline,10)
   }
@@ -353,7 +353,7 @@ func ToolMarketPage(start,limit int)string{return toolMarketPage(start,limit,tim
 var propertyToken *grc721.Token
 var propertyLedger *grc721.PrivateLedger
 var propertySequence int
-var propertyKinds=make(map[int]string)
+var propertyKinds propertyKindTable
 const landImageBase64="PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMzIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkZhcm1sYW5kIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlZGYwZGIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNiOGNjOWYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzIwIiBoZWlnaHQ9IjMyMCIgcng9IjI0IiBmaWxsPSJ1cmwoI2JnKSIvPjxjaXJjbGUgY3g9IjE2MCIgY3k9IjEzMyIgcj0iMTA3IiBmaWxsPSIjZmZmMmQwIiBvcGFjaXR5PSIuNCIvPjxwYXRoIGQ9Ik0wIDIyM3E3Ny0yMSAxNjAgMHQxNjAgMHY5N0gwWiIgZmlsbD0iI2E2YmM4NyIgb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTYiIHk9IjE2IiB3aWR0aD0iMjg4IiBoZWlnaHQ9IjI4OCIgcng9IjEyIiBmaWxsPSJub25lIiBzdHJva2U9IiM2ZDkwNjQiIHN0cm9rZS1vcGFjaXR5PSIuNCIvPjxlbGxpcHNlIGN4PSIxNjAiIGN5PSIyMjQiIHJ4PSIxMDAiIHJ5PSIxOCIgZmlsbD0iIzIzNDUyYyIgb3BhY2l0eT0iLjIiLz48cGF0aCBkPSJtNDQgMTU1IDExNS01OCAxMTcgNTd2MzFsLTExNyA2MC0xMTUtNjBaIiBmaWxsPSIjODc2NDQ1Ii8+PHBhdGggZD0ibTQ0IDE1NSAxMTUtNTggMTE3IDU3LTExNyA2MFoiIGZpbGw9IiNhOGJmNzIiLz48cGF0aCBkPSJtNjQgMTU0IDk1LTQ3IDk2IDQ3LTk2IDQ2WiIgZmlsbD0iIzliNzE0OCIvPjxnIHN0cm9rZT0iI2QwYTQ2YiIgc3Ryb2tlLXdpZHRoPSI0Ij48cGF0aCBkPSJtODQgMTQ2IDk2IDQ2bS02OS02MCA5NiA0Nm0tNjktNjAgOTYgNDciLz48L2c+PGcgc3Ryb2tlPSIjNjA4NzQ4IiBzdHJva2Utd2lkdGg9IjQiIGZpbGw9IiM3OGExNTMiPjxwYXRoIGQ9Ik0xMDIgMTQwdi0xOG0wIDlxLTE0LTE4LTE0LTcgMCA4IDE0IDhtMCAwcTE0LTE4IDE0LTcgMCA4LTE0IDgiLz48cGF0aCBkPSJNMTI2IDEyOHYtMThtMCA5cS0xNC0xOC0xNC03IDAgOCAxNCA4bTAgMHExNC0xOCAxNC03IDAgOC0xNCA4Ii8+PHBhdGggZD0iTTE1MCAxMTZ2LTE4bTAgOXEtMTQtMTgtMTQtNyAwIDggMTQgOG0wIDBxMTQtMTggMTQtNyAwIDgtMTQgOCIvPjxwYXRoIGQ9Ik0xMzEgMTU0di0xOG0wIDlxLTE0LTE4LTE0LTcgMCA4IDE0IDhtMCAwcTE0LTE4IDE0LTcgMCA4LTE0IDgiLz48cGF0aCBkPSJNMTU1IDE0MnYtMThtMCA5cS0xNC0xOC0xNC03IDAgOCAxNCA4bTAgMHExNC0xOCAxNC03IDAgOC0xNCA4Ii8+PHBhdGggZD0iTTE3OSAxMzB2LTE4bTAgOXEtMTQtMTgtMTQtNyAwIDggMTQgOG0wIDBxMTQtMTggMTQtNyAwIDgtMTQgOCIvPjxwYXRoIGQ9Ik0xNjAgMTY4di0xOG0wIDlxLTE0LTE4LTE0LTcgMCA4IDE0IDhtMCAwcTE0LTE4IDE0LTcgMCA4LTE0IDgiLz48cGF0aCBkPSJNMTg0IDE1NnYtMThtMCA5cS0xNC0xOC0xNC03IDAgOCAxNCA4bTAgMHExNC0xOCAxNC03IDAgOC0xNCA4Ii8+PHBhdGggZD0iTTIwOCAxNDR2LTE4bTAgOXEtMTQtMTgtMTQtNyAwIDggMTQgOG0wIDBxMTQtMTggMTQtNyAwIDgtMTQgOCIvPjwvZz48cGF0aCBkPSJNMzQgMjcwaDI1MiIgc3Ryb2tlPSIjNzE5MjY0IiBzdHJva2Utb3BhY2l0eT0iLjYiLz48dGV4dCB4PSIxNjAiIHk9IjI4OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9InN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIiBsZXR0ZXItc3BhY2luZz0iMyIgZmlsbD0iIzM4NWM0MCI+R1JPV0hBVkVOPC90ZXh0Pjwvc3ZnPgo="
 const facilityImageBase64="PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMzIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlByb2R1Y3Rpb24gZmFjaWxpdHkiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgyPSIwIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2VkZjBkYiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2I4Y2M5ZiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMzIwIiByeD0iMjQiIGZpbGw9InVybCgjYmcpIi8+PGNpcmNsZSBjeD0iMTYwIiBjeT0iMTMzIiByPSIxMDciIGZpbGw9IiNmZmYyZDAiIG9wYWNpdHk9Ii40Ii8+PHBhdGggZD0iTTAgMjIzcTc3LTIxIDE2MCAwdDE2MCAwdjk3SDBaIiBmaWxsPSIjYTZiYzg3IiBvcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIxNiIgeT0iMTYiIHdpZHRoPSIyODgiIGhlaWdodD0iMjg4IiByeD0iMTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzZkOTA2NCIgc3Ryb2tlLW9wYWNpdHk9Ii40Ii8+PGVsbGlwc2UgY3g9IjE2MCIgY3k9IjIyNCIgcng9IjEwMCIgcnk9IjE4IiBmaWxsPSIjMjM0NTJjIiBvcGFjaXR5PSIuMiIvPjxwYXRoIGQ9Im03MiAxMTEgMTAwLTI3IDc2IDM5djg1bC0xMDAgMjctNzYtNDBaIiBmaWxsPSIjZDZjMDk3Ii8+PHBhdGggZD0ibTE3MiA4NCA3NiAzOXY4NWwtNzYtMzlaIiBmaWxsPSIjYjRhMTdlIi8+PHBhdGggZD0ibTU4IDExNCA5Mi02MyAxMTEgNjgtOTAgMzFaIiBmaWxsPSIjYjM2NTQ2Ii8+PHBhdGggZD0ibTE1MCA1MSAxMTEgNjgtMTUgMjAtNzUtNDhaIiBmaWxsPSIjODY0YjM4Ii8+PHBhdGggZD0ibTEwMCAxNjAgMzktMTJ2NjhsLTM5LTIwWiIgZmlsbD0iIzc3NWQ0MCIvPjxwYXRoIGQ9Im0xNzggMTQ3IDI3IDE0djI5bC0yNy0xNFptMzYgMTkgMjEgMTJ2MjZsLTIxLTExWiIgZmlsbD0iIzU5N2I3MyIvPjxwYXRoIGQ9Ik0zNCAyNzBoMjUyIiBzdHJva2U9IiM3MTkyNjQiIHN0cm9rZS1vcGFjaXR5PSIuNiIvPjx0ZXh0IHg9IjE2MCIgeT0iMjg5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIGxldHRlci1zcGFjaW5nPSIzIiBmaWxsPSIjMzg1YzQwIj5HUk9XSEFWRU48L3RleHQ+PC9zdmc+Cg=="
 func initProperty(cur realm){
@@ -398,15 +398,15 @@ func buyProperty(owner address,kind string)string{
  id:=propertySequence+1
  if e:=propertyLedger.Mint(owner,assetID(id));e!=nil{return e.Error()}
  if kind=="land"{must(expandLand(f))}else{must(upgradeFacility(f,kind))}
- propertySequence=id;propertyKinds[id]=kind;*slot=id
+ propertySequence=id;propertyKinds.set(id,kind);*slot=id
  return ""
 }
 func moveProperty(owner,to address,id int)string{return movePropertyForSale(owner,to,id,false)}
 func movePropertyForSale(owner,to address,id int,settlement bool)string{
- a,b:=farms.get(owner),farms.get(to);kind:=propertyKinds[id];base,limit:=propertyBounds(kind)
+ a,b:=farms.get(owner),farms.get(to);kind:=propertyKinds.get(id);base,limit:=propertyBounds(kind)
  if a==nil||b==nil||owner==to||base==0||propertyLedger==nil||propertyOwner(id)!=owner{return "property transfer unavailable"}
  an,bn:=propertyCapacity(a,kind),propertyCapacity(b,kind)
- if an<=base||an>limit||bn<base||bn>=limit||(!settlement&&propertyListings[id].price!=0)||propertyTailListed(b,kind){return "property capacity"}
+ if an<=base||an>limit||bn<base||bn>=limit||(!settlement&&propertyListings.get(id).price!=0)||propertyTailListed(b,kind){return "property capacity"}
  from,toSlot:=propertySlot(a,kind,an-base-1),propertySlot(b,kind,bn-base)
  if from==nil||toSlot==nil||*from!=id||*toSlot!=0{return "only last expansion may transfer"}
  if kind=="land"{
@@ -418,7 +418,7 @@ func movePropertyForSale(owner,to address,id int,settlement bool)string{
  }
  if e:=propertyLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{return e.Error()}
  *from=0;*toSlot=id;setPropertyCapacity(a,kind,an-1);setPropertyCapacity(b,kind,bn+1)
- record:=propertyListings[id];if record.price!=0{record.price=0;record.deadline=0;propertyListings[id]=record}
+ record:=propertyListings.get(id);if record.price!=0{record.price=0;record.deadline=0;propertyListings.set(id,record)}
  return ""
 }
 func TransferProperty(cur realm,to address,tid string){must(moveProperty(caller(cur),to,parseTokenID(tid)))}
@@ -428,12 +428,12 @@ func PropertyExists(tid string)bool{return propertyOwner(parseTokenID(tid))!=add
 func PropertyOwnerOf(tid string)address{a:=propertyOwner(parseTokenID(tid));if a==address(""){panic("property missing")};return a}
 // v1|id|class|owner|installed slot (zero-based)|usable under current license.
 func PropertyState(tid string)string{
- id:=parseTokenID(tid);owner:=propertyOwner(id);kind:=propertyKinds[id];f:=farms.get(owner);base,limit:=propertyBounds(kind)
+ id:=parseTokenID(tid);owner:=propertyOwner(id);kind:=propertyKinds.get(id);f:=farms.get(owner);base,limit:=propertyBounds(kind)
  if f==nil||base==0{return "missing"}
  for i:=0;i<limit-base;i++{
   slot:=propertySlot(f,kind,i)
   if slot!=nil&&*slot==id{
-   return "v1|"+tid+"|"+kind+"|"+string(owner)+"|"+strconv.Itoa(base+i)+"|"+strconv.FormatBool((kind=="land"||f.profession==kind)&&propertyListings[id].price==0)
+   return "v1|"+tid+"|"+kind+"|"+string(owner)+"|"+strconv.Itoa(base+i)+"|"+strconv.FormatBool((kind=="land"||f.profession==kind)&&propertyListings.get(id).price==0)
   }
  }
  panic("property index inconsistent")
@@ -449,7 +449,7 @@ func PropertyPortfolio(owner address)string{
 }
 func PropertyMetadataJSON(tid string)string{
  id:=parseTokenID(tid);if propertyOwner(id)==address(""){panic("property missing")}
- kind:=propertyKinds[id];name,image:="Farmland expansion",landImageBase64
+ kind:=propertyKinds.get(id);name,image:="Farmland expansion",landImageBase64
  if kind!="land"{if !validRole(kind){panic("invalid property class")};name=kind+" facility expansion";image=facilityImageBase64}
  return `{"name":"Growhaven `+name+" #"+tid+`","description":"One portable paid expansion right, subject to gameplay capacity and transfer limits.","image":"data:image/svg+xml;base64,`+image+`","properties":{"schema":"growhaven.property.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","collection":"GH_PROPERTY","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"`+kind+`"},{"trait_type":"Capacity units","value":1}]}`
 }
@@ -458,35 +458,35 @@ func PropertyTokenURI(tid string)string{return "data:application/json;base64,"+b
 // A reserved tail expansion is unavailable for new production or additional
 // upgrades until the listing closes. Existing base rights stay usable.
 type propertyListing struct{nonce int;price int;deadline int64}
-var propertyListings=make(map[int]propertyListing)
+var propertyListings propertyListingTable
 func propertyTailListed(f *farm,kind string)bool{
  base,limit:=propertyBounds(kind);n:=propertyCapacity(f,kind)
  if base==0||n<=base||n>limit{return false}
  slot:=propertySlot(f,kind,n-base-1)
- return slot!=nil&&*slot!=0&&propertyListings[*slot].price!=0
+ return slot!=nil&&*slot!=0&&propertyListings.get(*slot).price!=0
 }
 func propertyLandLocked(f *farm,slot int)bool{return slot==landSize(f)-1&&propertyTailListed(f,"land")}
 func listProperty(owner address,id,price int,ttl,now int64)(int,string){
- f:=farms.get(owner);kind:=propertyKinds[id];base,limit:=propertyBounds(kind);r:=propertyListings[id]
+ f:=farms.get(owner);kind:=propertyKinds.get(id);base,limit:=propertyBounds(kind);r:=propertyListings.get(id)
  if f==nil||base==0||propertyOwner(id)!=owner||r.price!=0||r.nonce>=maxBalance||price<1||price>maxAssetPrice||ttl<60||ttl>604800{return 0,"property listing unavailable"}
  n:=propertyCapacity(f,kind);if n<=base||n>limit{return 0,"property capacity"}
  slot:=propertySlot(f,kind,n-base-1);if slot==nil||*slot!=id{return 0,"only last expansion may list"}
  if kind=="land"{if f.plots[n-1].ready!=0{return 0,"plot occupied"}}else if f.profession!=kind||!idleRole(f,kind){return 0,"facility unavailable"}
- r.nonce++;r.price=price;r.deadline=now+ttl;propertyListings[id]=r
+ r.nonce++;r.price=price;r.deadline=now+ttl;propertyListings.set(id,r)
  return r.nonce,""
 }
 func closePropertyListing(actor address,id,nonce int,now int64,expire bool)string{
- owner:=propertyOwner(id);r:=propertyListings[id]
+ owner:=propertyOwner(id);r:=propertyListings.get(id)
  if owner==address("")||r.price==0||r.nonce!=nonce{return "property listing unavailable"}
  if expire{if now<r.deadline{return "property listing not expired"}}else if actor!=owner{return "property listing owner required"}
- r.price=0;r.deadline=0;propertyListings[id]=r;return ""
+ r.price=0;r.deadline=0;propertyListings.set(id,r);return ""
 }
 func buyListedProperty(buyer address,id,nonce,price int,now int64)string{
- owner:=propertyOwner(id);a,b:=farms.get(owner),farms.get(buyer);r:=propertyListings[id]
+ owner:=propertyOwner(id);a,b:=farms.get(owner),farms.get(buyer);r:=propertyListings.get(id)
  if a==nil||b==nil||owner==buyer||r.price==0||r.nonce!=nonce||r.price!=price||now>=r.deadline||b.coins<price||a.coins+a.locked>maxBalance-price{return "property purchase unavailable"}
  if err:=movePropertyForSale(owner,buyer,id,true);err!=""{return err}
  b.coins-=price;a.coins+=price
- role:=1;if propertyKinds[id]!="land"{role=roleIndex(propertyKinds[id])}
+ role:=1;if propertyKinds.get(id)!="land"{role=roleIndex(propertyKinds.get(id))}
  b.cashFlows[role].playerPurchases+=int64(price);a.cashFlows[role].playerSales+=int64(price)
  return ""
 }
@@ -498,8 +498,8 @@ func PropertyMarketTerms()string{return AssetMarketTerms()}
 // v1|kind|owner|nonce|price|deadline. Zero price means not reserved.
 func PropertyListing(tid string)string{
  id:=parseTokenID(tid);owner:=propertyOwner(id);if owner==address(""){return "missing"}
- r:=propertyListings[id]
- return "v1|"+propertyKinds[id]+"|"+string(owner)+"|"+strconv.Itoa(r.nonce)+"|"+strconv.Itoa(r.price)+"|"+strconv.FormatInt(r.deadline,10)
+ r:=propertyListings.get(id)
+ return "v1|"+propertyKinds.get(id)+"|"+string(owner)+"|"+strconv.Itoa(r.nonce)+"|"+strconv.Itoa(r.price)+"|"+strconv.FormatInt(r.deadline,10)
 }
 func propertyMarketPage(start,limit int,now int64)string{
  if start<1||start>maxBalance||limit<1||limit>25{return "invalid"}
@@ -508,9 +508,9 @@ func propertyMarketPage(start,limit int,now int64)string{
  next:=0;if end<propertySequence{next=end+1}
  out:="v1|"+strconv.Itoa(next)
  for id:=start;id<=end;id++{
-  r:=propertyListings[id]
+  r:=propertyListings.get(id)
   if r.price>0&&now<r.deadline{
-   owner:=propertyOwner(id);if owner!=address(""){out+="|"+strconv.Itoa(id)+","+propertyKinds[id]+","+string(owner)+","+strconv.Itoa(r.nonce)+","+strconv.Itoa(r.price)+","+strconv.FormatInt(r.deadline,10)}
+   owner:=propertyOwner(id);if owner!=address(""){out+="|"+strconv.Itoa(id)+","+propertyKinds.get(id)+","+string(owner)+","+strconv.Itoa(r.nonce)+","+strconv.Itoa(r.price)+","+strconv.FormatInt(r.deadline,10)}
   }
  }
  return out

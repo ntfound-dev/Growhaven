@@ -76,7 +76,7 @@ fi
 if [[ "$mode" == state-scale ]]; then
  cat >"$work/world/local_ci_scale.gno" <<'EOF'
 package world_full
-import "strings"
+import ("strings";"time")
 // Local fixture only. Use the actual claim operation and valid distinct
 // addresses; these synthetic wallets do not represent independent signers.
 func LocalCISeedFarms(cur realm,raw string){
@@ -84,6 +84,24 @@ func LocalCISeedFarms(cur realm,raw string){
  addresses:=strings.Split(raw,",")
  if len(addresses)<1||len(addresses)>10||total>1010-len(addresses){panic("fixture batch limit")}
  for _,s:=range addresses{owner:=address(s);if !owner.IsValid(){panic("invalid fixture address")};claimFarm(owner)}
+}
+// Seed actual open trade records through the canonical operations. The only
+// direct state mutation is one unit of starting corn in each disposable farm.
+func LocalCISeedTrades(cur realm,raw string){
+ caller(cur)
+ addresses:=strings.Split(raw,",")
+ if len(addresses)<1||len(addresses)>5||barterCount>1000-len(addresses){panic("fixture trade limit")}
+ now:=time.Now().Unix()
+ for _,s:=range addresses{
+  owner:=address(s);f:=requireFarm(owner)
+  if f.coins!=20||f.corn!=0||!canStore(f,1){panic("fixture trade unavailable")}
+  f.corn=1
+  _,err:=createOrder(owner,"wheat",1,1,604800,now);must(err)
+  _,err=createBarter(owner,"corn","wheat",1,1,604800,now);must(err)
+ }
+}
+func LocalCITradeStock(cur realm){
+ f:=requireFarm(caller(cur));if f.corn!=0||!canStore(f,1){panic("fixture stock unavailable")};f.corn=1
 }
 EOF
 fi
@@ -173,10 +191,11 @@ rows=[encode(hashlib.sha256(("growhaven-scale-fixture:"+str(i)).encode()).digest
 assert len(set(rows))==1000 and all(len(a)==40 for a in rows)
 for start,end,name in [(0,100,"first"),(100,1000,"rest")]:
     Path(sys.argv[1],name).write_text("\n".join(",".join(rows[i:i+10]) for i in range(start,end,10))+"\n")
+Path(sys.argv[1],"trades").write_text("\n".join(",".join(rows[i:i+5]) for i in range(0,1000,5))+"\n")
 PY
  seed(){
-  local raw="$1" output
-  if ! output="$(printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 160000000 -pkgpath "$realm" -func LocalCISeedFarms -args "$raw" a 2>&1)"; then
+  local raw="$1" fn="${2:-LocalCISeedFarms}" output
+  if ! output="$(printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 160000000 -pkgpath "$realm" -func "$fn" -args "$raw" a 2>&1)"; then
    printf '%s\n' "$output" >&2;exit 1
   fi
   # gnokey aligns HEIGHT with spaces; require a positive committed height.
@@ -191,7 +210,7 @@ PY
   shift 3
   if ! output="$(call "$key" "$realm" "$fn" "$@" 2>&1)"; then printf '%s\n' "$output" >&2;return 1;fi
   printf '%s\n' "$output" | python3 -c '
-import json,re,sys
+import json,os,re,sys
 s=sys.stdin.read()
 def number(label,required=True):
  m=re.search(r"^"+label+r":\s+(-?\d+)",s,re.M)
@@ -200,7 +219,7 @@ def number(label,required=True):
 height=number("HEIGHT")
 gas=number("GAS USED")
 assert height>0 and 0<gas<=30000000
-print("MEASURE_SCALE "+json.dumps({"synthetic_farms":int(sys.argv[1]),"action":sys.argv[2],"gas_used":gas,"storage_delta_bytes":number("STORAGE DELTA",False),"storage_fee_ugnot":number("STORAGE FEE",False),"height":height}))
+print("MEASURE_SCALE "+json.dumps({"phase":os.getenv("SCALE_PHASE","farm"),"synthetic_farms":int(sys.argv[1]),"action":sys.argv[2],"gas_used":gas,"storage_delta_bytes":number("STORAGE DELTA",False),"storage_fee_ugnot":number("STORAGE FEE",False),"height":height}))
 ' "$background" "$fn"
  }
  probe(){
@@ -222,6 +241,23 @@ print("MEASURE_SCALE "+json.dumps({"synthetic_farms":int(sys.argv[1]),"action":s
  query "$realm.Balance(\"$a\")" | grep -F '"19,5,0"'
  query "$realm.Balance(\"$b\")" | grep -F '"19,5,0"'
  echo "PASS: persisted 1000 synthetic farm records; independent signed Claim/Plant/CreateOrder receipts and Coin/owner isolation."
+ # Preserve the original farm-only benchmark; add a separate market phase.
+ while IFS= read -r raw; do seed "$raw" LocalCISeedTrades; done <"$work/trades"
+ query "$realm.OrderCount()" | grep -F '(1003 int)'
+ query "$realm.BarterCount()" | grep -F '(1000 int)'
+ export SCALE_PHASE=trade
+ call a "$realm" LocalCITradeStock
+ measure_scale 1000 a CreateOrder -args wheat -args 1 -args 1 -args 604800
+ measure_scale 1000 a CancelOrder -args 1004
+ measure_scale 1000 a CreateBarter -args corn -args wheat -args 1 -args 1 -args 604800
+ measure_scale 1000 a CancelBarter -args 1001
+ query "$realm.Order(1004)" | grep -F 'v1|1004|CANCELLED|'
+ query "$realm.Barter(1001)" | grep -F 'v1|1001|CANCELLED|'
+ query "$realm.OrderCapacity(\"$a\")" | grep -F 'v1|1|1|0'
+ query "$realm.ItemStock(\"$a\",\"corn\")" | grep -F 'v1|1|0|0'
+ query "$realm.Balance(\"$a\")" | grep -F '"19,5,0"'
+ query "$realm.CoinSupply()" | grep -F 'v1|20060|0|20060'
+ echo "PASS: 1000 synthetic open orders/barters; signed create/cancel, escrow refund and Coin conservation."
  exit 0
 fi
 if [[ "$mode" == nft-lifecycle ]]; then

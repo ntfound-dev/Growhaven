@@ -27,7 +27,7 @@ func TestMarketSettlement(t *testing.T) {
  if deliverOrder(a,id,104)==""||fb.coins!=8||fb.locked!=12||fa.coins!=20||fa.corn!=2||fb.corn!=0 { t.Fatal("partial failed settlement") }
  fa.corn=3
  if deliverOrder(a,id,105)!=""||deliverOrder(a,id,106)=="" { t.Fatal("delivery/replay") }
- if fa.coins!=32||fb.coins!=8||fb.locked!=0||fa.corn!=0||fb.corn!=3||activeOrders[b]!=0 { t.Fatal("conservation") }
+ if fa.coins!=32||fb.coins!=8||fb.locked!=0||fa.corn!=0||fb.corn!=3||activeOrders.get(b)!=0 { t.Fatal("conservation") }
  id,err=createOrder(b,"eggs",1,4,60,200)
  if err!=""||cancelOrder(a,id,201)==""||cancelOrder(b,id,201)!=""||cancelOrder(b,id,202)==""||fb.coins!=8 { t.Fatal("cancel/refund") }
  id,err=createOrder(b,"eggs",1,4,60,300)

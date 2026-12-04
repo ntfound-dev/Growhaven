@@ -214,3 +214,39 @@ func PlantBatch(cur realm,mask int){must(applyWheatBatch(caller(cur),"plant",mas
 func WaterBatch(cur realm,mask int){must(applyWheatBatch(caller(cur),"water",mask,time.Now().Unix()))}
 func HarvestBatch(cur realm,mask int){must(applyWheatBatch(caller(cur),"harvest",mask,time.Now().Unix()))}
 func WheatBatchLimit()int{return maxWheatBatch}
+
+// Unbounded record indexes use the same balanced storage as farm ownership.
+// Zero-value tables are empty; missing keys preserve native-map defaults.
+type orderTable struct{ tree avl.Tree }
+func (t *orderTable) get(id int)*order{
+ v:=t.tree.Get(strconv.Itoa(id));if v==nil{return nil};return v.(*order)
+}
+func (t *orderTable) set(id int,v *order){t.tree.Set(strconv.Itoa(id),v)}
+type barterTable struct{ tree avl.Tree }
+func (t *barterTable) get(id int)*barter{
+ v:=t.tree.Get(strconv.Itoa(id));if v==nil{return nil};return v.(*barter)
+}
+func (t *barterTable) set(id int,v *barter){t.tree.Set(strconv.Itoa(id),v)}
+type animalTable struct{ tree avl.Tree }
+func (t *animalTable) get(id int)*hen{
+ v:=t.tree.Get(strconv.Itoa(id));if v==nil{return nil};return v.(*hen)
+}
+func (t *animalTable) set(id int,v *hen){t.tree.Set(strconv.Itoa(id),v)}
+type propertyKindTable struct{ tree avl.Tree }
+func (t *propertyKindTable) get(id int)string{
+ v:=t.tree.Get(strconv.Itoa(id));if v==nil{return ""};return v.(string)
+}
+func (t *propertyKindTable) set(id int,v string){t.tree.Set(strconv.Itoa(id),v)}
+type propertyListingTable struct{ tree avl.Tree }
+func (t *propertyListingTable) get(id int)propertyListing{
+ v:=t.tree.Get(strconv.Itoa(id));if v==nil{return propertyListing{}};return v.(propertyListing)
+}
+func (t *propertyListingTable) set(id int,v propertyListing){t.tree.Set(strconv.Itoa(id),v)}
+type activeTradeTable struct{ tree avl.Tree }
+func (t *activeTradeTable) get(id address)int{
+ v:=t.tree.Get(string(id));if v==nil{return 0};return v.(int)
+}
+func (t *activeTradeTable) set(id address,v int){t.tree.Set(string(id),v)}
+func (t *activeTradeTable) add(id address,delta int){
+ n:=t.get(id)+delta;if n==0{t.tree.Remove(string(id));return};t.set(id,n)
+}

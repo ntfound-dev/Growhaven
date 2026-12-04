@@ -6,7 +6,7 @@ import ("strconv"; "time")
 const henCost=12
 const maxHens=3
 type hen struct{ready int64;kind string;listingNonce int;listingPrice int;listingDeadline int64;listingStatus string}
-var hens=make(map[int]*hen)
+var hens animalTable
 var henCount int
 func buyHen(owner address)(int,string){
  f:=farms.get(owner)
@@ -15,22 +15,22 @@ func buyHen(owner address)(int,string){
  if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
  f.coins-=henCost;spendCoin(henCost);f.cashFlows[2].investment+=int64(henCost);f.ownedHens++;henCount++
  f.animalIDs[slot]=henCount;f.achievements|=16
- hens[henCount]=&hen{}
+ hens.set(henCount,&hen{})
  return henCount,""
 }
 func feedHen(owner address,id int,now int64)string{
- h:=hens[id];f:=farms.get(owner)
+ h:=hens.get(id);f:=farms.get(owner)
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready!=0||h.listingPrice!=0||f.corn<1{return "hen feed unavailable"}
  if err:=ranchBatch(f,0);err!=""{return err}
  f.corn--;h.ready=now+workDuration(f,60);work(f);return ""
 }
 func collectHen(owner address,id int,now int64)string{
- h:=hens[id];f:=farms.get(owner)
+ h:=hens.get(id);f:=farms.get(owner)
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,2)||f.eggs>maxBalance-2{return "hen collection unavailable"}
  h.ready=0;f.eggs+=2;recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
 }
 func transferHen(owner,recipient address,id int)string{
- h:=hens[id];a,b:=farms.get(owner),farms.get(recipient)
+ h:=hens.get(id);a,b:=farms.get(owner),farms.get(recipient)
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||h.ready!=0||owner==recipient||a==nil||b==nil||a.ownedHens<1||b.ownedHens>=maxHens{return "hen transfer unavailable"}
  return transferNFT(owner,owner,recipient,id)
 }
@@ -40,7 +40,7 @@ func CollectHen(cur realm,id int){must(collectHen(caller(cur),id,time.Now().Unix
 func TransferAsset(cur realm,id int,recipient address){must(transferProductive(caller(cur),recipient,id))}
 func AssetCount()int{return henCount}
 func Asset(id int)string{
- h:=hens[id];if h==nil{return "missing"}
+ h:=hens.get(id);if h==nil{return "missing"}
  return "v1|"+strconv.Itoa(id)+"|"+assetKind(h)+"|"+string(assetOwner(id))+"|"+strconv.FormatInt(h.ready,10)
 }
 
@@ -50,7 +50,7 @@ func Asset(id int)string{
 func ranchActive(f *farm)int{
  n:=0
  for i:=0;i<maxFacility;i++{if f.animalSlots[i]!=0{n++}}
- for i:=0;i<len(f.animalIDs);i++{id:=f.animalIDs[i];h:=hens[id];if id>0&&h!=nil&&h.ready!=0{n++}}
+ for i:=0;i<len(f.animalIDs);i++{id:=f.animalIDs[i];h:=hens.get(id);if id>0&&h!=nil&&h.ready!=0{n++}}
  return n
 }
 func ranchBatch(f *farm,slot int)string{
@@ -78,7 +78,7 @@ func productiveBatchPreflight(owner address,ids [3]int,feeding bool,now int64)st
   if id==0{ended=true;continue}
   if ended||id<1{return "invalid productive batch IDs"}
   for j:=0;j<i;j++{if ids[j]==id{return "duplicate productive ID"}}
-  h:=hens[id];if h==nil||assetOwner(id)!=owner{return "asset unavailable"}
+  h:=hens.get(id);if h==nil||assetOwner(id)!=owner{return "asset unavailable"}
   count++
   kind:=assetKind(h);if kind!="hen"&&kind!="cow"{return "invalid asset kind"}
   if feeding{
@@ -100,7 +100,7 @@ func productiveBatchPreflight(owner address,ids [3]int,feeding bool,now int64)st
 func applyProductiveBatch(owner address,ids [3]int,feeding bool,now int64)string{
  if err:=productiveBatchPreflight(owner,ids,feeding,now);err!=""{return err}
  for i:=0;i<len(ids)&&ids[i]!=0;i++{
-  id:=ids[i];kind:=assetKind(hens[id])
+  id:=ids[i];kind:=assetKind(hens.get(id))
   if feeding{if kind=="hen"{must(feedHen(owner,id,now))}else{must(feedCow(owner,id,now))}}else{if kind=="hen"{must(collectHen(owner,id,now))}else{must(collectCow(owner,id,now))}}
  }
  return ""

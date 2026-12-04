@@ -6,7 +6,7 @@ func TestProductiveNFTLedgerAndApprovals(cur realm,t *testing.T){
  defer func(){productiveToken=oldToken;productiveLedger=oldLedger;farms=oldFarms;hens=oldHens;henCount=oldCount;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent}()
  productiveToken=nil;productiveLedger=nil
  func(cur realm){initProductive(cur)}(cross(cur))
- farms=farmTable{};hens=make(map[int]*hen);henCount=0;total=0;issuedCoin=0;spentCoin=0
+ farms=farmTable{};hens=animalTable{};henCount=0;total=0;issuedCoin=0;spentCoin=0
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")
  b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
@@ -37,7 +37,7 @@ func TestProductiveAssetListings(cur realm,t *testing.T){
  defer func(){productiveToken=oldToken;productiveLedger=oldLedger;farms=oldFarms;hens=oldHens;henCount=oldCount;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent}()
  productiveToken=nil;productiveLedger=nil
  func(cur realm){initProductive(cur)}(cross(cur))
- farms=farmTable{};hens=make(map[int]*hen);henCount=0;total=0;issuedCoin=0;spentCoin=0
+ farms=farmTable{};hens=animalTable{};henCount=0;total=0;issuedCoin=0;spentCoin=0
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec");c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
  claimFarm(a);claimFarm(b);claimFarm(c);fa,fb:=farms.get(a),farms.get(b);fa.corn=2
  id,e:=buyHen(a);if e!=""{t.Fatal("mint")}
@@ -54,7 +54,7 @@ func TestProductiveAssetListings(cur realm,t *testing.T){
  next,e:=listAsset(a,id,6,60,300)
  if e!=""||next!=2||buyListedAsset(b,id,nonce,6,301)==""{t.Fatal("stale listing nonce")}
  fb.ownedHens=maxHens
- if buyListedAsset(b,id,next,6,301)==""||fa.coins!=8||fb.coins!=20||OwnerOf("1")!=a||hens[id].listingPrice!=6{t.Fatal("capacity rollback")}
+ if buyListedAsset(b,id,next,6,301)==""||fa.coins!=8||fb.coins!=20||OwnerOf("1")!=a||hens.get(id).listingPrice!=6{t.Fatal("capacity rollback")}
  fb.ownedHens=0
  if buyListedAsset(b,id,next,6,301)!=""||buyListedAsset(b,id,next,6,302)==""||OwnerOf("1")!=b||GetApproved("1")!=address("")||fa.coins!=14||fb.coins!=14||TotalSupply()!=1||OwnerAssets(a)!="v1"||OwnerAssets(b)!="v1|1"{t.Fatal("atomic sale")}
  if AssetPortfolio(a)!="v1"||AssetPortfolio(b)!="v1|1,hen,0,2,0,0"||assetMarketPage(1,1,302)!="v1|0"||AssetTerms("hen")!="v1|12|3|1|60|eggs,2"{t.Fatal("settled market read")}
@@ -70,7 +70,7 @@ func TestSharedRanchCapacity(cur realm,t *testing.T){
  defer func(){productiveToken=oldToken;productiveLedger=oldLedger;farms=oldFarms;hens=oldHens;henCount=oldCount;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;board=oldBoard;boardWeek=oldWeek}()
  productiveToken=nil;productiveLedger=nil
  func(cur realm){initProductive(cur)}(cross(cur))
- farms=farmTable{};hens=make(map[int]*hen);henCount=0;total=0;issuedCoin=0;spentCoin=0;board=[3][10]rank{};boardWeek=-1
+ farms=farmTable{};hens=animalTable{};henCount=0;total=0;issuedCoin=0;spentCoin=0;board=[3][10]rank{};boardWeek=-1
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");claimFarm(a)
  f:=farms.get(a);f.coins=200;f.corn=12;f.profession="Farmer"
  hid,e:=buyHen(a);if e!=""{t.Fatal("hen")};cid,e:=buyCow(a);if e!=""{t.Fatal("cow")}
@@ -93,7 +93,7 @@ func TestProductiveAssetBatches(cur realm,t *testing.T){
  defer func(){productiveToken=oldToken;productiveLedger=oldLedger;farms=oldFarms;hens=oldHens;henCount=oldCount;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;board=oldBoard;boardWeek=oldWeek}()
  productiveToken=nil;productiveLedger=nil
  func(cur realm){initProductive(cur)}(cross(cur))
- farms=farmTable{};hens=make(map[int]*hen);henCount=0;total=0;issuedCoin=0;spentCoin=0;board=[3][10]rank{};boardWeek=-1
+ farms=farmTable{};hens=animalTable{};henCount=0;total=0;issuedCoin=0;spentCoin=0;board=[3][10]rank{};boardWeek=-1
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  claimFarm(a);claimFarm(b);f:=farms.get(a);f.coins=200;f.corn=5;f.profession="Farmer";f.secondary="Rancher"
  h,e:=buyHen(a);if e!=""{t.Fatal("hen")};c,e:=buyCow(a);if e!=""{t.Fatal("cow")}
@@ -171,7 +171,7 @@ func TestExpansionPropertyNFTs(cur realm,t *testing.T){
  oldToken,oldLedger,oldSequence,oldKinds:=propertyToken,propertyLedger,propertySequence,propertyKinds
  oldFarms,oldTotal,oldIssued,oldSpent,oldIndex:=farms,total,issuedCoin,spentCoin,farmIndex
  defer func(){propertyToken=oldToken;propertyLedger=oldLedger;propertySequence=oldSequence;propertyKinds=oldKinds;farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;farmIndex=oldIndex}()
- propertyToken=nil;propertyLedger=nil;propertySequence=0;propertyKinds=make(map[int]string);farms=farmTable{};farmIndex=farmOrdinalTable{};total=0;issuedCoin=0;spentCoin=0
+ propertyToken=nil;propertyLedger=nil;propertySequence=0;propertyKinds=propertyKindTable{};farms=farmTable{};farmIndex=farmOrdinalTable{};total=0;issuedCoin=0;spentCoin=0
  func(cur realm){initProperty(cur)}(cross(cur))
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec");c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
  claimFarm(a);claimFarm(b);claimFarm(c);fa,fb:=farms.get(a),farms.get(b);fa.coins=300;issueCoin(280)
@@ -200,7 +200,7 @@ func TestPropertyMarketplace(cur realm,t *testing.T){
  oldToken,oldLedger,oldSequence,oldKinds,oldListings:=propertyToken,propertyLedger,propertySequence,propertyKinds,propertyListings
  oldFarms,oldTotal,oldIssued,oldSpent,oldIndex:=farms,total,issuedCoin,spentCoin,farmIndex
  defer func(){propertyToken=oldToken;propertyLedger=oldLedger;propertySequence=oldSequence;propertyKinds=oldKinds;propertyListings=oldListings;farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;farmIndex=oldIndex}()
- propertyToken=nil;propertyLedger=nil;propertySequence=0;propertyKinds=make(map[int]string);propertyListings=make(map[int]propertyListing)
+ propertyToken=nil;propertyLedger=nil;propertySequence=0;propertyKinds=propertyKindTable{};propertyListings=propertyListingTable{}
  farms=farmTable{};farmIndex=farmOrdinalTable{};total=0;issuedCoin=0;spentCoin=0
  func(cur realm){initProperty(cur)}(cross(cur))
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec");c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")

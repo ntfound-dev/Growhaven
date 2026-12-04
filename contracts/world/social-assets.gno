@@ -60,21 +60,21 @@ func buyCow(owner address)(int,string){
  if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
  f.coins-=cowCost;spendCoin(cowCost);f.cashFlows[2].investment+=int64(cowCost)
  f.ownedCows++;henCount++;f.animalIDs[slot]=henCount;f.achievements|=16
- hens[henCount]=&hen{kind:"cow"};return henCount,""
+ hens.set(henCount,&hen{kind:"cow"});return henCount,""
 }
 func feedCow(owner address,id int,now int64)string{
- h,f:=hens[id],farms.get(owner)
+ h,f:=hens.get(id),farms.get(owner)
  if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready!=0||h.listingPrice!=0||f.corn<2{return "cow feed unavailable"}
  if err:=ranchBatch(f,0);err!=""{return err}
  f.corn-=2;h.ready=now+workDuration(f,120);work(f);return ""
 }
 func collectCow(owner address,id int,now int64)string{
- h,f:=hens[id],farms.get(owner)
+ h,f:=hens.get(id),farms.get(owner)
  if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,3){return "cow collection unavailable"}
  h.ready=0;f.milk+=2;f.fertilizer++;recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
 }
 func transferProductive(owner,recipient address,id int)string{
- h:=hens[id]
+ h:=hens.get(id)
  if h==nil{return "asset missing"}
  if assetKind(h)=="hen"{return transferHen(owner,recipient,id)}
  return transferNFT(owner,owner,recipient,id)
@@ -83,6 +83,6 @@ func BuyCow(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<co
 func FeedCow(cur realm,id int){must(feedCow(caller(cur),id,time.Now().Unix()))}
 func CollectCow(cur realm,id int){must(collectCow(caller(cur),id,time.Now().Unix()))}
 func AssetDetails(id int)string{
- h:=hens[id];if h==nil{return "missing"}
+ h:=hens.get(id);if h==nil{return "missing"}
  return "v1|"+strconv.Itoa(id)+"|"+assetKind(h)+"|"+string(assetOwner(id))+"|1|"+strconv.FormatInt(h.ready,10)
 }

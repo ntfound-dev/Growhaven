@@ -84,7 +84,7 @@ func TestMarketTelemetry(t *testing.T){
  oldFarms,oldOrders,oldCount,oldActive,oldMetrics:=farms,orders,orderCount,activeOrders,marketMetricsByItem
  oldBoard,oldWeek,oldIssued,oldSpent:=board,boardWeek,issuedCoin,spentCoin
  defer func(){farms=oldFarms;orders=oldOrders;orderCount=oldCount;activeOrders=oldActive;marketMetricsByItem=oldMetrics;board=oldBoard;boardWeek=oldWeek;issuedCoin=oldIssued;spentCoin=oldSpent}()
- farms=farmTable{};orders=make(map[int]*order);orderCount=0;activeOrders=make(map[address]int);marketMetricsByItem=make(map[string]*marketMetrics)
+ farms=farmTable{};orders=orderTable{};orderCount=0;activeOrders=activeTradeTable{};marketMetricsByItem=make(map[string]*marketMetrics)
  board=[3][10]rank{};boardWeek=-1
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  farms.set(a,&farm{coins:300});farms.set(b,&farm{corn:30})
@@ -122,7 +122,7 @@ func TestBusinessCashFlowConservation(t *testing.T){
  oldBoard,oldWeek,oldDay,oldPaid,oldCommunity:=board,boardWeek,questDay,questPaid,communityPaid
  defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;orders=oldOrders;orderCount=oldCount;activeOrders=oldActive;marketMetricsByItem=oldMetrics;board=oldBoard;boardWeek=oldWeek;questDay=oldDay;questPaid=oldPaid;communityPaid=oldCommunity}()
  farms=farmTable{};total=0;issuedCoin=0;spentCoin=0
- orders=make(map[int]*order);orderCount=0;activeOrders=make(map[address]int);marketMetricsByItem=make(map[string]*marketMetrics)
+ orders=orderTable{};orderCount=0;activeOrders=activeTradeTable{};marketMetricsByItem=make(map[string]*marketMetrics)
  board=[3][10]rank{};boardWeek=-1;questDay=0;questPaid=0;communityPaid=0
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  claimFarm(a);claimFarm(b);fa,fb:=farms.get(a),farms.get(b)
@@ -148,8 +148,8 @@ func TestMarketPages(t *testing.T){
  oldBarters,oldBarterCount,oldActiveBarters:=barters,barterCount,activeBarters
  oldBoard,oldWeek:=board,boardWeek
  defer func(){farms=oldFarms;orders=oldOrders;orderCount=oldCount;activeOrders=oldActive;marketMetricsByItem=oldMetrics;barters=oldBarters;barterCount=oldBarterCount;activeBarters=oldActiveBarters;board=oldBoard;boardWeek=oldWeek}()
- farms=farmTable{};orders=make(map[int]*order);orderCount=0;activeOrders=make(map[address]int);marketMetricsByItem=make(map[string]*marketMetrics)
- barters=make(map[int]*barter);barterCount=0;activeBarters=make(map[address]int);board=[3][10]rank{};boardWeek=-1
+ farms=farmTable{};orders=orderTable{};orderCount=0;activeOrders=activeTradeTable{};marketMetricsByItem=make(map[string]*marketMetrics)
+ barters=barterTable{};barterCount=0;activeBarters=activeTradeTable{};board=[3][10]rank{};boardWeek=-1
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  farms.set(a,&farm{coins:100,corn:5});farms.set(b,&farm{coins:100,wheat:5})
  id,e:=createOrder(a,"wheat",1,5,60,100);if e!=""||id!=1{t.Fatal("order fixture")}
@@ -171,7 +171,7 @@ func TestCommodityStockAndFarmPages(t *testing.T){
  oldBarters,oldCount,oldActive:=barters,barterCount,activeBarters
  oldBoard,oldWeek:=board,boardWeek
  defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;farmIndex=oldIndex;barters=oldBarters;barterCount=oldCount;activeBarters=oldActive;board=oldBoard;boardWeek=oldWeek}()
- farms=farmTable{};total=0;farmIndex=farmOrdinalTable{};barters=make(map[int]*barter);barterCount=0;activeBarters=make(map[address]int);board=[3][10]rank{};boardWeek=-1
+ farms=farmTable{};total=0;farmIndex=farmOrdinalTable{};barters=barterTable{};barterCount=0;activeBarters=activeTradeTable{};board=[3][10]rank{};boardWeek=-1
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  claimFarm(a);claimFarm(b)
  fa,fb:=farms.get(a),farms.get(b);fa.corn=5;fb.wheat=5;fa.fences=2
@@ -191,8 +191,8 @@ func TestMaximumEconomyCapacity(t *testing.T){
  oldBarters,oldBarterCount,oldActiveBarters:=barters,barterCount,activeBarters
  defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;farmIndex=oldIndex;orders=oldOrders;orderCount=oldOrderCount;activeOrders=oldActiveOrders;marketMetricsByItem=oldMetrics;barters=oldBarters;barterCount=oldBarterCount;activeBarters=oldActiveBarters}()
  farms=farmTable{};total=0;farmIndex=farmOrdinalTable{};issuedCoin=0;spentCoin=0
- orders=make(map[int]*order);orderCount=0;activeOrders=make(map[address]int);marketMetricsByItem=make(map[string]*marketMetrics)
- barters=make(map[int]*barter);barterCount=0;activeBarters=make(map[address]int)
+ orders=orderTable{};orderCount=0;activeOrders=activeTradeTable{};marketMetricsByItem=make(map[string]*marketMetrics)
+ barters=barterTable{};barterCount=0;activeBarters=activeTradeTable{}
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  claimFarm(a);claimFarm(b)
  fa,fb:=farms.get(a),farms.get(b);fa.coins+=2000;issueCoin(2000);fa.cashFlows[0].grants+=2000;fa.profession="Farmer"
@@ -213,11 +213,11 @@ func TestMaximumEconomyCapacity(t *testing.T){
  for i:=1;i<=3;i++{if acceptOrder(b,i,201)!=""{t.Fatal("accepted capacity")}}
  if acceptOrder(b,4,201)==""||fb.acceptedOrders!=3{t.Fatal("accept cap")}
  for i:=1;i<=maxOpenOrders;i++{if expireOrder(i,260)!=""||expireOrder(i,261)==""{t.Fatal("refund once at maximum")}}
- if fa.coins!=before||fa.locked!=0||fa.orderReserved!=0||fb.acceptedOrders!=0||activeOrders[a]!=0{t.Fatal("full order refund")}
+ if fa.coins!=before||fa.locked!=0||fa.orderReserved!=0||fb.acceptedOrders!=0||activeOrders.get(a)!=0{t.Fatal("full order refund")}
  for i:=1;i<=10;i++{id,e:=createBarter(a,"wheat","corn",1,1,60,300);if e!=""||id!=i{t.Fatal("barter capacity")}}
  if _,e:=createBarter(a,"wheat","corn",1,1,60,300);e==""||fa.barterLocked!=10||fa.barterItems["wheat"]!=10{t.Fatal("barter cap")}
  for i:=1;i<=10;i++{if closeBarter(b,i,360,true)!=""||closeBarter(b,i,361,true)==""{t.Fatal("barter refund once")}}
- if fa.barterLocked!=0||fa.barterItems["wheat"]!=0||fa.wheat!=24||inventoryUsed(fa)!=42||activeBarters[a]!=0{t.Fatal("full barter refund")}
+ if fa.barterLocked!=0||fa.barterItems["wheat"]!=0||fa.wheat!=24||inventoryUsed(fa)!=42||activeBarters.get(a)!=0{t.Fatal("full barter refund")}
  fa.parts=maxWarehouse-inventoryUsed(fa)
  if canStore(fa,1)||inventoryUsed(fa)!=maxWarehouse{t.Fatal("warehouse full")}
  if _,e:=createOrder(a,"corn",1,1,60,400);e==""||fa.coins!=before{t.Fatal("full warehouse order rejected")}
@@ -229,8 +229,8 @@ func TestActiveTradeIndexAndBoundedCleanup(t *testing.T){
  oldBarters,oldBarterCount,oldActiveBarters:=barters,barterCount,activeBarters
  oldBoard,oldWeek:=board,boardWeek
  defer func(){farms=oldFarms;orders=oldOrders;orderCount=oldCount;activeOrders=oldActive;marketMetricsByItem=oldMetrics;barters=oldBarters;barterCount=oldBarterCount;activeBarters=oldActiveBarters;board=oldBoard;boardWeek=oldWeek}()
- farms=farmTable{};orders=make(map[int]*order);orderCount=999999;activeOrders=make(map[address]int);marketMetricsByItem=make(map[string]*marketMetrics)
- barters=make(map[int]*barter);barterCount=999999;activeBarters=make(map[address]int);board=[3][10]rank{};boardWeek=-1
+ farms=farmTable{};orders=orderTable{};orderCount=999999;activeOrders=activeTradeTable{};marketMetricsByItem=make(map[string]*marketMetrics)
+ barters=barterTable{};barterCount=999999;activeBarters=activeTradeTable{};board=[3][10]rank{};boardWeek=-1
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  farms.set(a,&farm{coins:30,wheat:5});farms.set(b,&farm{corn:5})
  id,e:=createOrder(a,"corn",1,2,60,100);if e!=""||id!=1000000{t.Fatal("large ID")}

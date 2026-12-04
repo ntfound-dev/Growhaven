@@ -247,17 +247,17 @@ func equipUniqueTool(owner address)string{
  if f==nil||f.tools<1||f.equippedToolID!=0||f.equippedToolUses!=0||toolSequence>=maxBalance||toolLedger==nil{return "tool unavailable"}
  id:=toolSequence+1
  if e:=toolLedger.Mint(owner,assetID(id));e!=nil{return e.Error()}
- must(equipTool(f));toolSequence=id;f.equippedToolID=id
+ must(equipTool(f));toolSequence=id;f.equippedToolID=id;f.toolListingNonce=0;f.toolListingPrice=0;f.toolListingDeadline=0
  return ""
 }
 func consumeToolCharge(f *farm){
- if f.equippedToolUses<1{panic("tool charge unavailable")}
+ if f.equippedToolUses<1||f.toolListingPrice!=0{panic("tool charge unavailable")}
  // Unit-level stock fixtures may call equipTool directly. All public activation
  // paths mint first. A live tool burns at zero, never reuses its ID.
  if f.equippedToolUses==1&&f.equippedToolID!=0{
   if toolLedger==nil||toolOwner(f.equippedToolID)==address(""){panic("tool ledger inconsistent")}
   if e:=toolLedger.Burn(assetID(f.equippedToolID));e!=nil{panic(e.Error())}
-  f.equippedToolID=0
+  f.equippedToolID=0;f.toolListingNonce=0;f.toolListingPrice=0;f.toolListingDeadline=0
  }
  f.equippedToolUses--
 }
@@ -265,11 +265,13 @@ func toolFarmIdle(f *farm)bool{
  for i:=0;i<maxLand;i++{if f.plots[i].ready!=0{return false}}
  return idleRole(f,"Farmer")&&idleRole(f,"Rancher")&&idleRole(f,"Chef")&&idleRole(f,"Craftsman")
 }
-func moveTool(owner,to address,id int)string{
+func moveTool(owner,to address,id int)string{return moveToolForSale(owner,to,id,false)}
+func moveToolForSale(owner,to address,id int,settlement bool)string{
  a,b:=farms[owner],farms[to]
- if toolLedger==nil||a==nil||b==nil||owner==to||toolOwner(id)!=owner||a.equippedToolID!=id||a.equippedToolUses<1||a.equippedToolUses>toolCharges||b.equippedToolID!=0||b.equippedToolUses!=0||!toolFarmIdle(a)||!toolFarmIdle(b){return "tool transfer unavailable"}
+ if toolLedger==nil||a==nil||b==nil||owner==to||toolOwner(id)!=owner||a.equippedToolID!=id||a.equippedToolUses<1||a.equippedToolUses>toolCharges||b.equippedToolID!=0||b.equippedToolUses!=0||(!settlement&&a.toolListingPrice!=0)||!toolFarmIdle(a)||!toolFarmIdle(b){return "tool transfer unavailable"}
  if e:=toolLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{return e.Error()}
- b.equippedToolID=id;b.equippedToolUses=a.equippedToolUses;a.equippedToolID=0;a.equippedToolUses=0
+ b.equippedToolID=id;b.equippedToolUses=a.equippedToolUses;b.toolListingNonce=a.toolListingNonce;b.toolListingPrice=0;b.toolListingDeadline=0
+ a.equippedToolID=0;a.equippedToolUses=0;a.toolListingNonce=0;a.toolListingPrice=0;a.toolListingDeadline=0
  return ""
 }
 func TransferTool(cur realm,to address,tid string){must(moveTool(caller(cur),to,parseTokenID(tid)))}
@@ -293,3 +295,55 @@ func ToolMetadataJSON(tid string)string{
  return `{"name":"Growhaven Tool #`+tid+`","description":"Equipped farm tool with consumable durability. Live charges are read from ToolDurability.","image":"data:image/svg+xml;base64,`+toolImageBase64+`","properties":{"schema":"growhaven.tool.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","collection":"GH_TOOL","token_id":"`+tid+`"},"attributes":[{"trait_type":"Maximum charges","value":10},{"trait_type":"Work reduction seconds","value":10}]}`
 }
 func ToolTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(ToolMetadataJSON(tid)))}
+
+// Listings lock the equipped tool, not the rest of the farm. While listed,
+// production receives no tool bonus and repair is disabled. Expiry does not
+// unlock the tool until cancellation or explicit expiry settlement.
+// The nonce follows the NFT through transfers and never resets for a live ID.
+func listTool(owner address,id,price int,ttl,now int64)(int,string){
+ f:=farms[owner]
+ if f==nil||toolOwner(id)!=owner||f.equippedToolID!=id||f.equippedToolUses<1||f.toolListingPrice!=0||f.toolListingNonce>=maxBalance||!toolFarmIdle(f)||price<1||price>maxAssetPrice||ttl<60||ttl>604800{return 0,"tool listing unavailable"}
+ f.toolListingNonce++;f.toolListingPrice=price;f.toolListingDeadline=now+ttl
+ return f.toolListingNonce,""
+}
+func closeToolListing(actor address,id,nonce int,now int64,expire bool)string{
+ owner:=toolOwner(id);f:=farms[owner]
+ if f==nil||f.equippedToolID!=id||f.toolListingPrice==0||f.toolListingNonce!=nonce{return "tool listing unavailable"}
+ if expire{if now<f.toolListingDeadline{return "tool listing not expired"}}else if actor!=owner{return "tool listing owner required"}
+ f.toolListingPrice=0;f.toolListingDeadline=0;return ""
+}
+func buyListedTool(buyer address,id,nonce,price int,now int64)string{
+ owner:=toolOwner(id);a,b:=farms[owner],farms[buyer]
+ if a==nil||b==nil||owner==buyer||a.equippedToolID!=id||a.toolListingPrice==0||a.toolListingNonce!=nonce||a.toolListingPrice!=price||now>=a.toolListingDeadline||b.coins<price||a.coins+a.locked>maxBalance-price{return "tool purchase unavailable"}
+ if err:=moveToolForSale(owner,buyer,id,true);err!=""{return err}
+ b.coins-=price;a.coins+=price
+ b.cashFlows[4].playerPurchases+=int64(price);a.cashFlows[4].playerSales+=int64(price)
+ return ""
+}
+func ListTool(cur realm,tid string,price int,ttl int64)int{n,e:=listTool(caller(cur),parseTokenID(tid),price,ttl,time.Now().Unix());must(e);return n}
+func CancelToolListing(cur realm,tid string,nonce int){must(closeToolListing(caller(cur),parseTokenID(tid),nonce,time.Now().Unix(),false))}
+func ExpireToolListing(cur realm,tid string,nonce int){must(closeToolListing(caller(cur),parseTokenID(tid),nonce,time.Now().Unix(),true))}
+func BuyListedTool(cur realm,tid string,nonce,price int){must(buyListedTool(caller(cur),parseTokenID(tid),nonce,price,time.Now().Unix()))}
+func ToolMarketTerms()string{return AssetMarketTerms()}
+// v1|owner|charges|nonce|price|deadline. Zero price indicates unlocked.
+func ToolListing(tid string)string{
+ id:=parseTokenID(tid);owner:=toolOwner(id);f:=farms[owner]
+ if f==nil||f.equippedToolID!=id{return "missing"}
+ return "v1|"+string(owner)+"|"+strconv.Itoa(f.equippedToolUses)+"|"+strconv.Itoa(f.toolListingNonce)+"|"+strconv.Itoa(f.toolListingPrice)+"|"+strconv.FormatInt(f.toolListingDeadline,10)
+}
+// At most 25 consecutive IDs, including burned or unlisted IDs. Cursor 0=end.
+func toolMarketPage(start,limit int,now int64)string{
+ if start<1||start>maxBalance||limit<1||limit>25{return "invalid"}
+ if start>toolSequence{return "v1|0"}
+ end:=start+limit-1;if end>toolSequence{end=toolSequence}
+ next:=0;if end<toolSequence{next=end+1}
+ out:="v1|"+strconv.Itoa(next)
+ for id:=start;id<=end;id++{
+  owner:=toolOwner(id);f:=farms[owner]
+  if f!=nil&&f.equippedToolID==id&&f.toolListingPrice>0&&now<f.toolListingDeadline{
+   out+="|"+strconv.Itoa(id)+","+string(owner)+","+strconv.Itoa(f.equippedToolUses)+","+strconv.Itoa(f.toolListingNonce)+","+strconv.Itoa(f.toolListingPrice)+","+strconv.FormatInt(f.toolListingDeadline,10)
+  }
+ }
+ return out
+}
+func ToolMarketPage(start,limit int)string{return toolMarketPage(start,limit,time.Now().Unix())}

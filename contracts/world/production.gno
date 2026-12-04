@@ -16,7 +16,7 @@ func equipTool(f *farm) string {
 func workDuration(f *farm,base int64) int64 {
  duration:=base
  if f.energy<20||f.satiety<20||f.hydration<20{duration+=10}
- if f.equippedToolUses>0{consumeToolCharge(f);duration-=10}
+ if f.equippedToolUses>0&&f.toolListingPrice==0{consumeToolCharge(f);duration-=10}
  return duration
 }
 func EquipTool(cur realm){owner:=caller(cur);f:=requireFarm(owner);if f.tools<1||f.equippedToolUses!=0||f.equippedToolID!=0||toolSequence>=maxBalance{panic("tool unavailable")};initTools(cur);must(equipUniqueTool(owner))}
@@ -128,7 +128,7 @@ func DecorationState(owner address)string{
  return out
 }
 func repairTool(f *farm)string{
- if f.parts<1||f.equippedToolUses<1||f.equippedToolUses>5{return "repair unavailable"}
+ if f.parts<1||f.equippedToolUses<1||f.equippedToolUses>5||f.toolListingPrice!=0{return "repair unavailable"}
  f.parts--;f.equippedToolUses+=5;return ""
 }
 func RepairTool(cur realm){must(repairTool(requireFarm(caller(cur))))}

@@ -133,3 +133,36 @@ func TestUniqueEquippedTools(cur realm,t *testing.T){
  fb.tools=1
  if equipUniqueTool(b)!=""||!ToolExists("3")||ToolExists("1")||ToolTotalSupply()!=2{t.Fatal("monotonic tool identity")}
 }
+
+func TestToolMarketplace(cur realm,t *testing.T){
+ oldToken,oldLedger,oldSequence:=toolToken,toolLedger,toolSequence
+ oldFarms,oldTotal,oldIssued,oldSpent,oldIndex:=farms,total,issuedCoin,spentCoin,farmIndex
+ defer func(){toolToken=oldToken;toolLedger=oldLedger;toolSequence=oldSequence;farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;farmIndex=oldIndex}()
+ toolToken=nil;toolLedger=nil;toolSequence=0;farms=make(map[address]*farm);farmIndex=make(map[int]address);total=0;issuedCoin=0;spentCoin=0
+ func(cur realm){initTools(cur)}(cross(cur))
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec");c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+ claimFarm(a);claimFarm(b);claimFarm(c);fa,fb:=farms[a],farms[b];fa.tools=1;fa.parts=1
+ if equipUniqueTool(a)!=""{t.Fatal("equip")}
+ for i:=0;i<5;i++{workDuration(fa,45)}
+ uri:=ToolTokenURI("1")
+ if _,e:=listTool(b,1,5,60,100);e==""{t.Fatal("foreign listing")}
+ fa.plots[0].ready=100
+ if _,e:=listTool(a,1,5,60,100);e==""{t.Fatal("busy listing")}
+ fa.plots[0].ready=0
+ nonce,e:=listTool(a,1,5,60,100)
+ if e!=""||nonce!=1||ToolListing("1")!="v1|"+string(a)+"|5|1|5|160"||toolMarketPage(1,1,101)!="v1|0|1,"+string(a)+",5,1,5,160"{t.Fatal("listing state")}
+ if workDuration(fa,45)!=45||ToolDurability("1")!=5||repairTool(fa)==""||fa.parts!=1||moveTool(a,b,1)==""{t.Fatal("listed tool lock")}
+ if closeToolListing(c,1,nonce,101,false)==""||closeToolListing(c,1,nonce,159,true)==""||buyListedTool(a,1,nonce,5,101)==""||buyListedTool(b,1,nonce,6,101)==""||buyListedTool(b,1,nonce,5,160)==""{t.Fatal("authorization quote expiry")}
+ if toolMarketPage(1,1,160)!="v1|0"||workDuration(fa,45)!=45||closeToolListing(c,1,nonce,160,true)!=""{t.Fatal("explicit expiry")}
+ next,e:=listTool(a,1,6,60,200)
+ if e!=""||next!=2||buyListedTool(b,1,nonce,6,201)==""{t.Fatal("stale nonce")}
+ fb.tools=1;if equipUniqueTool(b)!=""||buyListedTool(b,1,next,6,201)==""||fa.coins!=20||fb.coins!=20||ToolOwnerOf("1")!=a{t.Fatal("recipient slot rollback")}
+ for i:=0;i<10;i++{workDuration(fb,45)}
+ if buyListedTool(b,1,next,6,201)!=""||buyListedTool(b,1,next,6,202)==""||ToolOwnerOf("1")!=b||ToolDurability("1")!=5||ToolTokenURI("1")!=uri||fa.coins!=26||fb.coins!=14||ToolTotalSupply()!=1{t.Fatal("atomic sale")}
+ if fa.cashFlows[4].playerSales!=6||fb.cashFlows[4].playerPurchases!=6||int64(fa.coins+fb.coins+farms[c].coins)!=issuedCoin-spentCoin{t.Fatal("coin conservation")}
+ third,e:=listTool(b,1,7,60,300)
+ if e!=""||third!=3||closeToolListing(b,1,third,301,false)!=""||moveTool(b,a,1)!=""{t.Fatal("nonce follows token")}
+ fourth,e:=listTool(a,1,8,60,400)
+ if e!=""||fourth!=4||buyListedTool(c,1,third,8,401)==""||closeToolListing(a,1,fourth,402,false)!=""{t.Fatal("relisting after transfer")}
+ if toolMarketPage(1,26,402)!="invalid"||toolMarketPage(1,1,402)!="v1|2"||toolMarketPage(2,1,402)!="v1|0"{t.Fatal("bounded sparse page")}
+}

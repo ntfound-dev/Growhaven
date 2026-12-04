@@ -231,3 +231,42 @@ func TestPropertyMarketplace(cur realm,t *testing.T){
  if buyListedProperty(b,3,n,8,402)!=""||facility(fa,"Chef")!=3||facility(fb,"Chef")!=4||PropertyOwnerOf("3")!=b||PropertyTotalSupply()!=3{t.Fatal("facility sale")}
  if fa.cashFlows[1].playerSales!=6||fb.cashFlows[1].playerPurchases!=6||fa.cashFlows[3].playerSales!=8||fb.cashFlows[3].playerPurchases!=8||int64(fa.coins+fb.coins+farms[c].coins)!=issuedCoin-spentCoin{t.Fatal("coin conservation")}
 }
+
+func TestVehicleNFTAndMarket(cur realm,t *testing.T){
+ oldToken,oldLedger,oldSequence:=vehicleToken,vehicleLedger,vehicleSequence
+ oldFarms,oldTotal,oldIssued,oldSpent,oldIndex:=farms,total,issuedCoin,spentCoin,farmIndex
+ defer func(){vehicleToken=oldToken;vehicleLedger=oldLedger;vehicleSequence=oldSequence;farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;farmIndex=oldIndex}()
+ vehicleToken=nil;vehicleLedger=nil;vehicleSequence=0;farms=make(map[address]*farm);farmIndex=make(map[int]address);total=0;issuedCoin=0;spentCoin=0
+ func(cur realm){initVehicles(cur)}(cross(cur))
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec");c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+ claimFarm(a);claimFarm(b);claimFarm(c);fa,fb:=farms[a],farms[b]
+ fa.wood=8;fa.parts=3
+ if craftVehicle(a,100)==""||fa.wood!=8||VehicleTotalSupply()!=0{t.Fatal("craft preflight")}
+ fa.parts=5
+ if craftVehicle(a,100)!=""||fa.wood!=0||fa.parts!=1||VehicleOwnerOf("1")!=a||VehicleTotalSupply()!=1||craftVehicle(a,100)==""{t.Fatal("craft and ownership")}
+ uri:=VehicleTokenURI("1")
+ fa.equippedToolUses=10
+ if gatherWood(fa,100)!=""||fa.woodReady!=150||fa.vehicleUses!=9||fa.equippedToolUses!=10||gatherWood(fa,101)==""||fa.vehicleUses!=9{t.Fatal("logistics cooldown and no stacking")}
+ if _,e:=listVehicle(a,1,6,60,101);e==""{t.Fatal("active trip listing")}
+ if moveVehicle(a,b,1,101,false)==""||repairVehicle(a,150)==""{t.Fatal("transfer and repair guards")}
+ for i:=0;i<4;i++{if gatherWood(fa,int64(150+i*50))!=""{t.Fatal("wood trip")}}
+ if fa.vehicleUses!=5||repairVehicle(a,350)!=""||fa.vehicleUses!=10||fa.parts!=0{t.Fatal("repair identity")}
+ n,e:=listVehicle(a,1,6,60,350)
+ if e!=""||n!=1||vehicleMarketPage(1,1,351)!="v1|0|1,"+string(a)+",10,1,6,410"{t.Fatal("listing")}
+ if moveVehicle(a,b,1,351,false)==""||buyListedVehicle(b,1,n,7,351)==""||buyListedVehicle(a,1,n,6,351)==""||closeVehicleListing(c,1,n,409,true)==""{t.Fatal("listing guard")}
+ if closeVehicleListing(c,1,n,410,true)!=""||buyListedVehicle(b,1,n,6,410)==""{t.Fatal("expiry")}
+ n,e=listVehicle(a,1,7,60,420)
+ if e!=""||n!=2||buyListedVehicle(b,1,1,7,421)==""||buyListedVehicle(b,1,n,7,421)!=""||VehicleOwnerOf("1")!=b||fb.vehicleUses!=10||VehicleTokenURI("1")!=uri||fa.coins!=27||fb.coins!=13{t.Fatal("atomic purchase")}
+ if buyListedVehicle(b,1,n,7,422)==""||int64(fa.coins+fb.coins+farms[c].coins)!=issuedCoin-spentCoin{t.Fatal("replay and coin conservation")}
+ n,e=listVehicle(b,1,8,60,430)
+ if e!=""||n!=3||closeVehicleListing(b,1,n,431,false)!=""{t.Fatal("nonce follows owner")}
+ for i:=0;i<10;i++{if gatherWood(fb,int64(440+i*50))!=""{t.Fatal("consume charge")}}
+ if VehicleExists("1")||VehicleTotalSupply()!=0||VehicleState(b)!="none"{t.Fatal("burn on exhaustion")}
+}
+func TestCosmeticEntitlementSelection(t *testing.T){
+ old:=farms;defer func(){farms=old}();farms=make(map[address]*farm)
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");f:=&farm{coins:20,energy:100,satiety:100,hydration:100};farms[a]=f
+ if CosmeticState(a)!="v1|default|default"||selectCosmetic(a,"harvest_badge")==""||selectCosmetic(a,"unknown")==""{t.Fatal("entitlement guard")}
+ f.achievements|=1
+ if selectCosmetic(a,"harvest_badge")!=""||CosmeticState(a)!="v1|harvest_badge|default|harvest_badge"||f.coins!=20||f.energy!=100||selectCosmetic(a,"default")!=""{t.Fatal("cosmetic selection only")}
+}

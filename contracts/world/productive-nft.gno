@@ -516,3 +516,120 @@ func propertyMarketPage(start,limit int,now int64)string{
  return out
 }
 func PropertyMarketPage(start,limit int)string{return propertyMarketPage(start,limit,time.Now().Unix())}
+// Farm cart: a specialized logistics asset, not a second general speed boost.
+// One cart per farm. Crafting consumes existing wood and parts; no Coin grant.
+const vehicleWood=8
+const vehicleParts=4
+const vehicleCharges=10
+var vehicleToken *grc721.Token
+var vehicleLedger *grc721.PrivateLedger
+var vehicleSequence int
+const vehicleImageBase64="PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMzIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkZhcm0gdmVoaWNsZSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjZWRmMGRiIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYjhjYzlmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMyMCIgaGVpZ2h0PSIzMjAiIHJ4PSIyNCIgZmlsbD0idXJsKCNiZykiLz48Y2lyY2xlIGN4PSIxNjAiIGN5PSIxMzMiIHI9IjEwNyIgZmlsbD0iI2ZmZjJkMCIgb3BhY2l0eT0iLjQiLz48cGF0aCBkPSJNMCAyMjNxNzctMjEgMTYwIDB0MTYwIDB2OTdIMFoiIGZpbGw9IiNhNmJjODciIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjI4OCIgaGVpZ2h0PSIyODgiIHJ4PSIxMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNmQ5MDY0IiBzdHJva2Utb3BhY2l0eT0iLjQiLz48ZWxsaXBzZSBjeD0iMTYwIiBjeT0iMjI0IiByeD0iMTAwIiByeT0iMTgiIGZpbGw9IiMyMzQ1MmMiIG9wYWNpdHk9Ii4yIi8+PGNpcmNsZSBjeD0iMTAzIiBjeT0iMTkwIiByPSI0MCIgZmlsbD0iIzQzNDgzYiIvPjxjaXJjbGUgY3g9IjEwMyIgY3k9IjE5MCIgcj0iMjMiIGZpbGw9IiNkOGJjN2IiLz48Y2lyY2xlIGN4PSIyMjUiIGN5PSIyMDEiIHI9IjI3IiBmaWxsPSIjNDM0ODNiIi8+PGNpcmNsZSBjeD0iMjI1IiBjeT0iMjAxIiByPSIxNSIgZmlsbD0iI2Q4YmM3YiIvPjxwYXRoIGQ9Ik04OCAxNTFoNzBsMjAtMzJoNjNsMTMgNTVoLTk2bC0xMiAyNmgtMTFxLTEtMzctNDctMzhaIiBmaWxsPSIjNzM5NzViIiBzdHJva2U9IiM0ZjcwNDMiIHN0cm9rZS13aWR0aD0iMyIvPjxwYXRoIGQ9Ik0xNDggMTQ4Vjc4aDU0djUwIiBzdHJva2U9IiM1YzcxNTUiIHN0cm9rZS13aWR0aD0iNyIgZmlsbD0ibm9uZSIvPjxwYXRoIGQ9Ik0xNTUgODloNDB2MzRoLTQwWiIgZmlsbD0iI2JjZDRjNSIvPjxwYXRoIGQ9Ik0xMzMgNzNoODF2MTJoLTgxWiIgZmlsbD0iI2MzYWU3NSIvPjxyZWN0IHg9IjIwNSIgeT0iMTQ0IiB3aWR0aD0iMjgiIGhlaWdodD0iMjIiIHJ4PSI0IiBmaWxsPSIjNDY1ZTQwIi8+PHBhdGggZD0iTTM0IDI3MGgyNTIiIHN0cm9rZT0iIzcxOTI2NCIgc3Ryb2tlLW9wYWNpdHk9Ii42Ii8+PHRleHQgeD0iMTYwIiB5PSIyODkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSIgbGV0dGVyLXNwYWNpbmc9IjMiIGZpbGw9IiMzODVjNDAiPkdST1dIQVZFTjwvdGV4dD48L3N2Zz4K"
+func initVehicles(cur realm){
+ if vehicleToken!=nil{return}
+ vehicleToken,vehicleLedger=grc721.NewToken("Growhaven farm carts","GH_VEHICLE",0,cur)
+}
+func vehicleOwner(id int)address{
+ if vehicleToken==nil||id<1{return address("")}
+ a,e:=vehicleToken.OwnerOf(assetID(id));if e!=nil{return address("")};return a
+}
+func craftVehicle(owner address,now int64)string{
+ f:=farms[owner]
+ if f==nil||vehicleLedger==nil||vehicleSequence>=maxBalance||f.vehicleID!=0||f.vehicleUses!=0||f.wood<vehicleWood||f.parts<vehicleParts||now<f.woodReady{return "vehicle craft unavailable"}
+ id:=vehicleSequence+1
+ if e:=vehicleLedger.Mint(owner,assetID(id));e!=nil{return e.Error()}
+ f.wood-=vehicleWood;f.parts-=vehicleParts;vehicleSequence=id
+ f.vehicleID=id;f.vehicleUses=vehicleCharges;f.vehicleNonce=0;f.vehiclePrice=0;f.vehicleDeadline=0
+ return ""
+}
+func CraftVehicle(cur realm){
+ owner:=caller(cur);f:=requireFarm(owner);now:=time.Now().Unix()
+ if f.vehicleID!=0||f.vehicleUses!=0||f.wood<vehicleWood||f.parts<vehicleParts||now<f.woodReady||vehicleSequence>=maxBalance{panic("vehicle craft unavailable")}
+ initVehicles(cur);must(craftVehicle(owner,now))
+}
+// Apply only to a successful wood gathering action. No stacking with tools.
+func woodTripDuration(f *farm)int64{
+ if f.vehicleID==0||f.vehiclePrice!=0{return workDuration(f,60)}
+ if f.vehicleUses<1||f.vehicleUses>vehicleCharges||vehicleOwner(f.vehicleID)==address(""){panic("vehicle ledger inconsistent")}
+ duration:=int64(50)
+ if f.energy<20||f.satiety<20||f.hydration<20{duration+=10}
+ if f.vehicleUses==1{
+  if e:=vehicleLedger.Burn(assetID(f.vehicleID));e!=nil{panic(e.Error())}
+  f.vehicleID=0;f.vehicleNonce=0;f.vehiclePrice=0;f.vehicleDeadline=0
+ }
+ f.vehicleUses--
+ return duration
+}
+func repairVehicle(owner address,now int64)string{
+ f:=farms[owner]
+ if f==nil||f.vehicleID==0||vehicleOwner(f.vehicleID)!=owner||f.vehiclePrice!=0||f.vehicleUses<1||f.vehicleUses>5||f.parts<1||now<f.woodReady{return "vehicle repair unavailable"}
+ f.parts--;f.vehicleUses+=5;return ""
+}
+func RepairVehicle(cur realm){must(repairVehicle(caller(cur),time.Now().Unix()))}
+func moveVehicle(owner,to address,id int,now int64,settlement bool)string{
+ a,b:=farms[owner],farms[to]
+ if a==nil||b==nil||owner==to||vehicleLedger==nil||vehicleOwner(id)!=owner||a.vehicleID!=id||a.vehicleUses<1||a.vehicleUses>vehicleCharges||b.vehicleID!=0||b.vehicleUses!=0||now<a.woodReady||now<b.woodReady||(!settlement&&a.vehiclePrice!=0){return "vehicle transfer unavailable"}
+ if e:=vehicleLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{return e.Error()}
+ b.vehicleID=id;b.vehicleUses=a.vehicleUses;b.vehicleNonce=a.vehicleNonce;b.vehiclePrice=0;b.vehicleDeadline=0
+ a.vehicleID=0;a.vehicleUses=0;a.vehicleNonce=0;a.vehiclePrice=0;a.vehicleDeadline=0
+ return ""
+}
+func TransferVehicle(cur realm,to address,tid string){must(moveVehicle(caller(cur),to,parseTokenID(tid),time.Now().Unix(),false))}
+func listVehicle(owner address,id,price int,ttl,now int64)(int,string){
+ f:=farms[owner]
+ if f==nil||vehicleOwner(id)!=owner||f.vehicleID!=id||f.vehicleUses<1||f.vehiclePrice!=0||f.vehicleNonce>=maxBalance||now<f.woodReady||price<1||price>maxAssetPrice||ttl<60||ttl>604800{return 0,"vehicle listing unavailable"}
+ f.vehicleNonce++;f.vehiclePrice=price;f.vehicleDeadline=now+ttl;return f.vehicleNonce,""
+}
+func closeVehicleListing(actor address,id,nonce int,now int64,expire bool)string{
+ owner:=vehicleOwner(id);f:=farms[owner]
+ if f==nil||f.vehicleID!=id||f.vehiclePrice==0||f.vehicleNonce!=nonce{return "vehicle listing unavailable"}
+ if expire{if now<f.vehicleDeadline{return "vehicle listing not expired"}}else if actor!=owner{return "vehicle listing owner required"}
+ f.vehiclePrice=0;f.vehicleDeadline=0;return ""
+}
+func buyListedVehicle(buyer address,id,nonce,price int,now int64)string{
+ owner:=vehicleOwner(id);a,b:=farms[owner],farms[buyer]
+ if a==nil||b==nil||owner==buyer||a.vehicleID!=id||a.vehiclePrice==0||a.vehicleNonce!=nonce||a.vehiclePrice!=price||now>=a.vehicleDeadline||b.coins<price||a.coins+a.locked>maxBalance-price{return "vehicle purchase unavailable"}
+ if e:=moveVehicle(owner,buyer,id,now,true);e!=""{return e}
+ b.coins-=price;a.coins+=price
+ b.cashFlows[4].playerPurchases+=int64(price);a.cashFlows[4].playerSales+=int64(price)
+ return ""
+}
+func ListVehicle(cur realm,tid string,price int,ttl int64)int{n,e:=listVehicle(caller(cur),parseTokenID(tid),price,ttl,time.Now().Unix());must(e);return n}
+func CancelVehicleListing(cur realm,tid string,nonce int){must(closeVehicleListing(caller(cur),parseTokenID(tid),nonce,time.Now().Unix(),false))}
+func ExpireVehicleListing(cur realm,tid string,nonce int){must(closeVehicleListing(caller(cur),parseTokenID(tid),nonce,time.Now().Unix(),true))}
+func BuyListedVehicle(cur realm,tid string,nonce,price int){must(buyListedVehicle(caller(cur),parseTokenID(tid),nonce,price,time.Now().Unix()))}
+func VehicleCollectionID()string{if vehicleToken==nil{return ""};return vehicleToken.ID()}
+func VehicleTotalSupply()int64{if vehicleToken==nil{return 0};return vehicleToken.TotalSupply()}
+func VehicleExists(tid string)bool{return vehicleOwner(parseTokenID(tid))!=address("")}
+func VehicleOwnerOf(tid string)address{owner:=vehicleOwner(parseTokenID(tid));if owner==address(""){panic("vehicle missing")};return owner}
+func VehicleTerms()string{return "v1|8|4|10|5|10"}
+func VehicleMarketTerms()string{return AssetMarketTerms()}
+func VehicleState(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ if f.vehicleID==0{return "none"}
+ if vehicleOwner(f.vehicleID)!=owner{panic("vehicle ledger inconsistent")}
+ return "v1|"+strconv.Itoa(f.vehicleID)+"|"+strconv.Itoa(f.vehicleUses)+"|"+strconv.Itoa(f.vehicleNonce)+"|"+strconv.Itoa(f.vehiclePrice)+"|"+strconv.FormatInt(f.vehicleDeadline,10)+"|"+strconv.FormatInt(f.woodReady,10)
+}
+func VehicleListing(tid string)string{
+ id:=parseTokenID(tid);owner:=vehicleOwner(id);f:=farms[owner]
+ if f==nil||f.vehicleID!=id{return "missing"}
+ return "v1|"+string(owner)+"|"+strconv.Itoa(f.vehicleUses)+"|"+strconv.Itoa(f.vehicleNonce)+"|"+strconv.Itoa(f.vehiclePrice)+"|"+strconv.FormatInt(f.vehicleDeadline,10)
+}
+func vehicleMarketPage(start,limit int,now int64)string{
+ if start<1||start>maxBalance||limit<1||limit>25{return "invalid"}
+ if start>vehicleSequence{return "v1|0"}
+ end:=start+limit-1;if end>vehicleSequence{end=vehicleSequence}
+ next:=0;if end<vehicleSequence{next=end+1}
+ out:="v1|"+strconv.Itoa(next)
+ for id:=start;id<=end;id++{
+  owner:=vehicleOwner(id);f:=farms[owner]
+  if f!=nil&&f.vehicleID==id&&f.vehiclePrice>0&&now<f.vehicleDeadline{out+="|"+strconv.Itoa(id)+","+string(owner)+","+strconv.Itoa(f.vehicleUses)+","+strconv.Itoa(f.vehicleNonce)+","+strconv.Itoa(f.vehiclePrice)+","+strconv.FormatInt(f.vehicleDeadline,10)}
+ }
+ return out
+}
+func VehicleMarketPage(start,limit int)string{return vehicleMarketPage(start,limit,time.Now().Unix())}
+func VehicleMetadataJSON(tid string)string{
+ if !VehicleExists(tid){panic("vehicle missing")}
+ return `{"name":"Growhaven Farm Cart #`+tid+`","description":"A durable cart for wood logistics. Live charges and listing are separate realm reads.","image":"data:image/svg+xml;base64,`+vehicleImageBase64+`","properties":{"schema":"growhaven.vehicle.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","collection":"GH_VEHICLE","token_id":"`+tid+`"},"attributes":[{"trait_type":"Maximum charges","value":10},{"trait_type":"Wood cooldown reduction seconds","value":10}]}`
+}
+func VehicleTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(VehicleMetadataJSON(tid)))}

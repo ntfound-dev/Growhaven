@@ -82,6 +82,12 @@ type farm struct {
     tools int
     fences int
     woodReady int64
+    vehicleID int
+    vehicleUses int
+    vehicleNonce int
+    vehiclePrice int
+    vehicleDeadline int64
+    selectedCosmetic string
     recoveryDay int64
     barterLocked int
     dailyQuestDay int64

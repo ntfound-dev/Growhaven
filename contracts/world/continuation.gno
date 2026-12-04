@@ -118,7 +118,7 @@ func recoverSeed(f *farm,now int64)string{
 }
 func gatherWood(f *farm,now int64)string{
  if now<f.woodReady||!canStore(f,2){return "wood unavailable"}
- f.wood+=2;f.woodReady=now+workDuration(f,60);work(f);return ""
+ f.wood+=2;f.woodReady=now+woodTripDuration(f);work(f);return ""
 }
 func startMeal(f *farm,slot int,now int64)string{
  return startRecipe(f,slot,"breakfast",now)

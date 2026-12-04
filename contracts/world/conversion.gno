@@ -31,3 +31,28 @@ func CoinConversionState(owner address)string{
  f:=farms[owner];if f==nil{return "unclaimed"}
  return "v1|"+strconv.FormatInt(f.conversionSpent,10)+"|"+strconv.FormatInt(convertedCoin,10)
 }
+
+// Cosmetics are nontransferable entitlements under GDD sections 07/09/11.
+// No random paid draw, extra NFT supply, production effect or Coin reward.
+// Existing GROW premium ownership is the only authority for paid cosmetics.
+func cosmeticAvailable(owner address,item string)bool{
+ f:=farms[owner];if f==nil{return false}
+ switch item{
+ case "default":return true
+ case "harvest_badge":return f.achievements&1!=0
+ case "garden_theme","farm_banner","festival_decor":return grow.OwnsPremium(owner,item)
+ }
+ return false
+}
+func selectCosmetic(owner address,item string)string{
+ if !cosmeticAvailable(owner,item){return "cosmetic unavailable"}
+ farms[owner].selectedCosmetic=item;return ""
+}
+func SelectCosmetic(cur realm,item string){must(selectCosmetic(caller(cur),item))}
+func CosmeticState(owner address)string{
+ f:=farms[owner];if f==nil{return "unclaimed"}
+ active:=f.selectedCosmetic;if active==""||!cosmeticAvailable(owner,active){active="default"}
+ out:="v1|"+active
+ for _,item:=range [5]string{"default","harvest_badge","garden_theme","farm_banner","festival_decor"}{if cosmeticAvailable(owner,item){out+="|"+item}}
+ return out
+}

@@ -127,3 +127,7 @@ Expanded acceptance to capture secondary routes (network, economy, GROW, asset c
 
 ## 2026-12-04 — Isolated Onyx browser acceptance
 Added real frontend/adapter/parser/browser exercise using an isolated test-only injected provider and intercepted RPC responses on desktop and portrait mobile: unclaimed, claimed, profile dialog, known transaction hash, unknown request, and explicit history review. Fixtures cannot sign transactions and are not shipped in the game. Screenshots carry a fixture prefix; these are UI-state evidence, not live chain or wallet certification. The existing public/read-only and local tests remain. No mainnet/testnet transaction or contract modification. CI pending.
+
+
+## 2026-12-04 — Player journal, live World UI only
+Consolidate the Farm & Character dialog into Satchel, Production and Wellbeing views. Display authoritative Coin, escrow, wheat/corn seeds and produce, eggs, milk and fertilizer as inventory tiles; needs use actual 0–100 values; permanent profession selection appears only when unchosen. Existing production and recovery controls and eligibility are preserved; no new World Full methods or unsupported assets. Tabs remain inside the 3D game; no new pages. Browser fixtures now exercise each view, slot permission and meters. Prior commit 0d221d8 passed desktop/mobile and isolated Onyx scenarios (run 47370721467); production deploy requested for that passing commit. New journal CI pending; no physical wallet proof or contract changes. Owner handles GROW activation separately.

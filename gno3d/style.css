@@ -156,3 +156,36 @@
 
 /* Opt out of browser auto-darkening where supported; raw terrain textures use RGB data. */
 :root{color-scheme:only light}.valley-hud .chain-world-panel{width:min(280px,100%);padding:7px 9px;max-height:min(33dvh,210px)}.chain-world-panel summary{min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#f5e9d2;font-size:12px;font-weight:750;cursor:pointer;pointer-events:auto;list-style:none}.chain-world-panel summary::-webkit-details-marker{display:none}.chain-world-panel summary::after{content:"+";font-size:18px;color:#e6cc8c}.chain-world-panel[open] summary::after{content:"−"}.chain-world-panel:not([open])>*:not(summary){display:none!important}.chain-world-panel.wallet-unresolved{border-color:#dfba75}.valley-hud #chain-review-link:not([hidden]){background:#e8cc8c;color:#273b2c;border-radius:7px;padding:8px 10px;font-weight:750;text-decoration:none;margin-top:5px}.wallet-unresolved #world-actions-link{display:none!important}.entry-screen #entry-connect{color:#233c2e!important}.entry-screen{overflow:auto}.entry-screen #entry-recovery a{min-height:44px}.valley-hud .chain-world-panel button[hidden],.valley-hud .chain-world-panel small[hidden]{display:none!important}
+
+/* In-game journal: tactile parchment, structured inventory, three short views. */
+.world-profile-panel{width:min(540px,94vw);max-height:min(88dvh,720px);padding:0;background:#f5e9d2;border:1px solid #b7a178;border-radius:14px;color:#273b2c;overscroll-behavior:contain;touch-action:pan-y}
+.world-profile-panel .journal-header{padding:17px 20px 12px;background:#273b2c;color:#f5e9d2;gap:12px}
+.world-profile-panel .journal-header h2{color:#f5e9d2;font:400 30px/1.1 Georgia,serif;margin:4px 0}
+.world-profile-panel .journal-header small{color:#d7be83;font-size:9px;letter-spacing:.12em}
+.world-profile-panel .journal-header p{margin:5px 0 0;color:#e8d8b5;font-size:13px}
+.world-profile-panel #world-close-panel{background:#f5e9d2;border-color:#d7be83;font-size:22px;min-width:44px;height:44px;padding:0}
+.journal-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 16px 8px;border-bottom:1px solid #d7c6a4}
+.world-profile-panel .journal-tabs button{min-height:44px;background:transparent;border-color:transparent;font-weight:700;font-size:13px;color:#52664d;touch-action:manipulation}
+.world-profile-panel .journal-tabs button[aria-pressed=true]{background:#365c40;border-color:#365c40;color:#fff8e5}
+.world-profile-panel [data-journal-page]{padding:15px 20px 20px}
+.world-profile-panel [hidden]{display:none!important}
+.journal-section-title{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:5px;margin:0 0 12px}
+.world-profile-panel .journal-section-title h3,.world-profile-panel #journal-profession h3{font:400 22px/1.15 Georgia,serif;margin:0}
+.journal-section-title small{color:#647454;font-size:9px;letter-spacing:.07em}
+.journal-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.journal-item{display:grid;justify-items:center;gap:5px;text-align:center;background:#fff8e9;border:1px solid #d7c6a4;border-radius:9px;padding:10px 5px;min-width:0}
+.journal-item-icon{width:30px;height:30px;color:#66844f}.journal-item-icon svg{width:100%;height:100%}
+.journal-item>span:not(.journal-item-icon){font-size:11px;color:#52664d}.journal-item strong{font-size:19px;font-variant-numeric:tabular-nums}
+#journal-profession{border-top:1px solid #d7c6a4;margin-top:16px;padding-top:14px}
+#journal-profession button{display:grid;gap:3px}.world-profile-panel #journal-profession button small{font-size:10px;letter-spacing:0}
+.world-profile-panel .profile-grid button{min-height:46px;border-color:#a6b29a;background:#e2e6cd;font-size:13px;font-weight:650;touch-action:manipulation}
+.world-profile-panel .profile-grid button:disabled{opacity:.55;background:#e6dfd0}
+.world-profile-panel select{width:100%;min-height:44px;margin:5px 0 0;background:#fff8e9}
+.journal-state{background:#fff8e9;border:1px solid #d7c6a4;border-radius:7px;padding:10px}
+.world-profile-panel h4{font-size:13px;margin:14px 0 7px;color:#53644d}
+.journal-hint{color:#52664d;font-size:12px}.journal-needs{display:grid;gap:12px;margin-bottom:18px}
+.journal-meter{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:13px;font-weight:650}
+.journal-meter meter{grid-column:1/-1;width:100%;height:15px;accent-color:#789552}
+.journal-meter[data-need=hydration] meter{accent-color:#4d8692}.journal-meter[data-need=satiety] meter{accent-color:#bb9655}
+.journal-footer{padding:12px 20px 16px;border-top:1px solid #d7c6a4;font-size:11px;color:#52664d;line-height:1.45}
+@media(max-width:480px){.world-profile-panel{width:94vw;max-height:88dvh}.world-profile-panel [data-journal-page]{padding:13px 14px}.world-profile-panel .journal-header{padding:14px}.world-profile-panel .journal-header h2{font-size:27px}.journal-items{gap:6px}.journal-item{padding:8px 4px}.journal-item strong{font-size:17px}.journal-footer{padding:10px 14px}}

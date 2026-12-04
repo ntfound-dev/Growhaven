@@ -70,6 +70,16 @@ async function worldScenarios(browser,c){
   await page.locator("#world-open-panel").click();
   await page.locator("#world-panel").waitFor({state:"visible"});
   await shot("profile");
+  assert.equal(await page.locator(".journal-item").count(),9);
+  await page.locator('[data-journal-tab="production"]').click();
+  assert.equal(await page.locator("#journal-inventory").isVisible(),false);
+  assert.equal(await page.locator("#world-slot").isVisible(),true);
+  await page.locator("#world-slot").selectOption("2");
+  assert.equal(await page.locator('[data-world-production="Feed"]').isDisabled(),true);
+  await shot("production");
+  await page.locator('[data-journal-tab="needs"]').click();
+  assert.equal(await page.locator(".journal-meter meter").count(),3);
+  await shot("wellbeing");
   await page.locator("#world-close-panel").click();
   await page.locator("#chain-summary").click();
   await shot("claimed");

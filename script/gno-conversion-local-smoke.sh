@@ -22,7 +22,9 @@ trap cleanup EXIT
 python3 "$root/script/prepare-world-full-release.py" "$work/world"
 cat >"$fixture" <<'EOF'
 package grow
-import "time"
+import ("time";"chain/banker")
+func LocalCINativeBalance(owner address)int64{return banker.NewReadonlyBanker().GetCoin(owner,"ugnot")}
+func LocalCIDonate(cur realm){caller(cur)}
 func LocalCISetup(cur realm,a,b address){
  initialize(cur)
  now:=time.Now().Unix()
@@ -34,7 +36,8 @@ func LocalCISetup(cur realm,a,b address){
 EOF
 cat >"$work/world/local_ci_setup.gno" <<'EOF'
 package world_full
-import "gno.land/r/nt/grc20reg/v0"
+import ("gno.land/r/nt/grc20reg/v0"; ciGrow "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow")
+func LocalCIProxyBuy(cur realm,whole,amount int64){ciGrow.BuyPresale(cross(cur),whole,amount)}
 const ciGrowKey = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow.GROW"
 var ciRegistryActor address
 func LocalCIRecordActor(cur realm){ciRegistryActor=cur.Address()}
@@ -53,11 +56,11 @@ func LocalCISetup(cur realm,coins int){
 }
 EOF
 mkdir -p "$home"
-for key in a b c d; do
+for key in a b c d e; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
 done
 address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}'; }
-a="$(address a)";b="$(address b)";c="$(address c)";d="$(address d)"
+a="$(address a)";b="$(address b)";c="$(address c)";d="$(address d)";e="$(address e)"
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
 if [[ "$mode" == controller || "$mode" == presale || "$mode" == presale-refund ]]; then
  # Substitute ONLY the controller address in the disposable copy. Production
@@ -122,6 +125,13 @@ if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
  call a "$grow" AcceptPresaleCouncil
  call c "$grow" AcceptPresaleCouncil
  call d "$grow" AcceptPresaleCouncil
+ if call b "$grow" ConfigurePresale -args 100 -args 100 -args "$closes"; then echo "Treasury acceptance bypass"; exit 1; fi
+ expect_controller_denied a "$grow" ProposePresaleTreasury -args "$e"
+ if call b "$grow" ProposePresaleTreasury -args "$c"; then echo "Council member treasury bypass"; exit 1; fi
+ call b "$grow" ProposePresaleTreasury -args "$e"
+ if call a "$grow" AcceptPresaleTreasury; then echo "Foreign treasury acceptance"; exit 1; fi
+ call e "$grow" AcceptPresaleTreasury
+ query "$grow.PresaleCustodyState()" | grep -F "v1|$e|true|604800|0|0"
  call b "$grow" ConfigurePresale -args 100 -args 100 -args "$closes"
  query "$grow.PresaleQuote(10)" | grep -F '(1000 int64)'
  query "$grow.PresaleQuote(101)" | grep -F '(0 int64)'
@@ -135,6 +145,9 @@ if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
    printf 'Unexpected presale rejection: %s\n' "$output" >&2; exit 1
   fi
  }
+ expect_presale_failure 'invalid presale treasury' b "$grow" ProposePresaleTreasury -args "$a"
+ expect_presale_failure 'direct wallet call required' a "$realm" LocalCIProxyBuy -args 10 -args 1000 -send 1000ugnot
+ expect_presale_failure 'nothing releasable' a "$grow" ReleasePresaleProceeds
  expect_presale_failure 'paid presale only' b "$grow" RegisterSaleGrant -args public_presale -args "$a" -args 10000000
  expect_presale_failure 'invalid presale configuration' b "$grow" ConfigurePresale -args 101 -args 100 -args "$closes"
  expect_presale_failure 'incorrect presale payment' a "$grow" BuyPresale -args 10 -args 1000
@@ -160,6 +173,7 @@ if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
   expect_presale_failure 'presale vote denied' a "$grow" VotePresale -args false
   call b "$grow" LocalCIAdvanceSeason -args 1
   query "$grow.PresaleDecision()" | grep -F '(2 int)'
+  expect_presale_failure 'nothing releasable' a "$grow" ReleasePresaleProceeds
   expect_presale_failure 'nothing releasable' a "$grow" ClaimSale -args public_presale
   expect_presale_failure 'nothing refundable' c "$grow" RefundPresale
   query "$grow.PresaleRefundable(\"$a\")" | grep -F '(1000 int64)'
@@ -182,6 +196,7 @@ if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
  expect_presale_failure 'presale vote denied' a "$grow" VotePresale -args true
  call c "$grow" VotePresale -args true
  query "$grow.PresaleDecision()" | grep -F '(1 int)'
+ expect_presale_failure 'nothing releasable' a "$grow" ReleasePresaleProceeds
  expect_presale_failure 'nothing refundable' a "$grow" RefundPresale
  call b "$grow" LocalCIAdvanceSeason -args 1
  expect_presale_failure 'invalid presale quote' b "$grow" BuyPresale -args 10 -args 1000 -send 1000ugnot
@@ -191,6 +206,17 @@ if [[ "$mode" == presale || "$mode" == presale-refund ]]; then
  query "$grow.PresaleNativeBalance()" | grep -F '(1000 int64)'
  query "$grow.PresaleRefunded()" | grep -F '(0 int64)'
  query "$grow.PresaleDecision()" | grep -F '(1 int)'
+ # Unsolicited native deposits are not counted as sale proceeds.
+ call a "$grow" LocalCIDonate -send 17ugnot
+ query "$grow.PresaleNativeBalance()" | grep -F '(1017 int64)'
+ query "$grow.PresaleProceedsAvailable()" | grep -F '(1000 int64)'
+ before_recipient="$(query "$grow.LocalCINativeBalance(\"$e\")" | sed -nE 's/.*\(([0-9]+) int64\).*/\1/p')"
+ [[ "$before_recipient" =~ ^[0-9]+$ ]]
+ call a "$grow" ReleasePresaleProceeds
+ query "$grow.LocalCINativeBalance(\"$e\")" | grep -F "($((before_recipient+1000)) int64)"
+ query "$grow.PresaleNativeBalance()" | grep -F '(17 int64)'
+ query "$grow.PresaleCustodyState()" | grep -F "v1|$e|true|604800|1000|0"
+ expect_presale_failure 'nothing releasable' b "$grow" ReleasePresaleProceeds
  query "$grow.TotalSupply()" | grep -F '(100000000000000 int64)'
  echo "PASS: signed paid presale, exact payment, duplicate rollback and TGE vesting (local funds only)"
  exit 0

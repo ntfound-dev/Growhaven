@@ -325,7 +325,7 @@ func ReserveState(name string)string{
 
 
 // Paid public presale candidate: testnet only, disabled until configured.
-// No proceeds withdrawal, manual grant bypass or mainnet sale.
+// No arbitrary proceeds withdrawal, manual grant bypass or mainnet sale.
 // Prices are integer ugnot per whole GROW, not an exchange-rate promise.
 const presaleChain = "onyx-1"
 var presalePrice int64
@@ -335,7 +335,7 @@ var presaleProceeds int64
 func configurePresale(price,limit,closes,now int64)string{
  requireReady()
  i:=allocationIndex("public_presale")
- if !presaleCouncilReady()||presalePrice!=0||saleAssigned[i]!=0||launchAt<=now||closes<=now||closes>=launchAt||price<=0||limit<=0||limit>allocations[i].amount/unit{return "invalid presale configuration"}
+ if !presaleCouncilReady()||!presaleTreasuryAccepted||presalePrice!=0||saleAssigned[i]!=0||launchAt<=now||closes<=now||closes>=launchAt||price<=0||limit<=0||limit>allocations[i].amount/unit{return "invalid presale configuration"}
  // Bound total possible proceeds; avoid overflowing multiplication.
  if price>9223372036854775807/(allocations[i].amount/unit){return "presale price overflow"}
  presalePrice=price;presaleWalletLimit=limit;presaleCloses=closes
@@ -376,7 +376,7 @@ func BuyPresale(cur realm,whole,expectedPayment int64){
 
 // Sale-specific 2-of-3 decision council. All members must independently
 // accept before a paid sale is enabled. The bootstrap controller cannot
-// participate; no replacement, delegate, proceeds withdrawal or generic
+// participate; no replacement, delegate, or generic
 // arbitrary-call authority. The actual independence of keys is off-chain.
 var presaleCouncil [3]address
 var presaleAccepted [3]bool
@@ -443,5 +443,42 @@ func RefundPresale(cur realm){
  presaleRefunded+=n
  banker.NewBanker(banker.BankerTypeRealmSend,cur).SendCoins(vault,buyer,chain.Coins{chain.NewCoin("ugnot",n)})
 }
-// Proceeds on a finalized sale remain locked pending independently reviewed
-// native-asset custody. Refunds do not recycle grants or re-open a canceled sale.
+// Refunds do not recycle grants or re-open a canceled sale.
+
+
+// Candidate Onyx proceeds custody. Recipient is fixed before purchases,
+// accepts independently, and is included in the terms the council finalizes.
+// No arbitrary transfer target, withdrawal amount or controller override.
+// External multisig/key independence must still be independently verified.
+const presaleReleaseDelay int64 = 7*86400
+var presaleTreasury address
+var presaleTreasuryAccepted bool
+var presaleWithdrawn int64
+func ProposePresaleTreasury(cur realm,recipient address){
+ requireController(cur);requireReady()
+ if runtime.ChainID()!=presaleChain||!presaleCouncilReady()||presalePrice!=0||presaleTreasury!=address("")||!recipient.IsValid()||recipient==vault||recipient==controller||councilIndex(recipient)>=0{panic("invalid presale treasury")}
+ presaleTreasury=recipient
+}
+func AcceptPresaleTreasury(cur realm){
+ owner:=caller(cur)
+ if runtime.ChainID()!=presaleChain||!cur.Previous().IsUserCall()||owner!=presaleTreasury||presaleTreasury==address("")||presaleTreasuryAccepted||presalePrice!=0{panic("presale treasury acceptance denied")}
+ presaleTreasuryAccepted=true
+}
+func presaleProceedsAvailable(now int64)int64{
+ if !presaleTreasuryAccepted||presalePrice<=0||presaleDecision(now)!=1||launchAt<=0||now<launchAt||now-launchAt<presaleReleaseDelay||presaleRefunded!=0||presaleWithdrawn!=0{return 0}
+ return presaleProceeds
+}
+func PresaleProceedsAvailable()int64{return presaleProceedsAvailable(time.Now().Unix())}
+func PresaleCustodyState()string{
+ return "v1|"+string(presaleTreasury)+"|"+strconv.FormatBool(presaleTreasuryAccepted)+"|"+strconv.FormatInt(presaleReleaseDelay,10)+"|"+strconv.FormatInt(presaleWithdrawn,10)+"|"+strconv.FormatInt(PresaleProceedsAvailable(),10)
+}
+func ReleasePresaleProceeds(cur realm)int64{
+ caller(cur)
+ if runtime.ChainID()!=presaleChain||!cur.Previous().IsUserCall(){panic("direct wallet call required")}
+ n:=PresaleProceedsAvailable()
+ if n<=0{panic("nothing releasable")}
+ if PresaleNativeBalance()<n{panic("presale native balance deficit")}
+ presaleWithdrawn=n
+ banker.NewBanker(banker.BankerTypeRealmSend,cur).SendCoins(vault,presaleTreasury,chain.Coins{chain.NewCoin("ugnot",n)})
+ return n
+}

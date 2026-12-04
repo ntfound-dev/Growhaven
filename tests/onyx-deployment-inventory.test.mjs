@@ -59,3 +59,25 @@ test("World Full rejects uninitialized, unregistered and inconsistent GROW depen
   if(expected==="inconsistent")assert.throws(()=>assertGrowSource(r));
  }
 });
+
+test("live source mismatch and query failure retain distinct public diagnostics",async()=>{
+ const queryFn=async(endpoint,data)=>{
+  if(endpoint==="vm/qpkgmeta_json")return '{"status":"live"}';
+  if(endpoint==="vm/qfile"){
+   if(data.endsWith("/missing.gno"))throw Error("not found");
+   return "different";
+  }
+  throw Error("read unavailable");
+ };
+ const r=await auditTarget("grow",{queryFn,sourceFiles:async()=>[["token.gno","source"],["missing.gno","source"]]});
+ assert.equal(r.status,"live");
+ assert.deepEqual(r.mismatches,["token.gno","missing.gno"]);
+ assert.equal(r.sourceFailures[0].reason,"byte mismatch");
+ assert.equal(r.sourceFailures[0].expectedBytes,6);
+ assert.equal(r.sourceFailures[0].actualBytes,9);
+ assert.equal(r.sourceFailures[1].reason,"qfile unavailable");
+ assert.equal(r.readFailure,"TotalSupply()");
+ assert.throws(()=>assertGrowSource(r),/source proof unavailable/);
+ const inert={status:"inert",source:"not checked",read:"not checked"};
+ assert.throws(()=>assertGrowSource(inert),/package not live: inert/);
+});

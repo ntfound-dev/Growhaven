@@ -1,4 +1,5 @@
 import {readFile,readdir} from "node:fs/promises";
+import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {resolve} from "node:path";
 import {GNO_RPC,GNO_CHAIN_ID,GROW_REALM} from "../gno3d/chain/gno-rpc.mjs";
@@ -23,18 +24,30 @@ export async function auditTarget(name,{queryFn=query,sourceFiles=readSources}={
  const result={name,realm,status:meta.status,source:"not checked",read:"not checked"};
  if(meta.status!=="live")return result;
  const expected=await sourceFiles(targets[name]);
- const mismatches=[];
+ const mismatches=[],sourceFailures=[];
+ const hash=s=>createHash("sha256").update(s,"utf8").digest("hex");
  for(const [file,content] of expected){
-  try{if(await queryFn("vm/qfile",realm+"/"+file)!==content)mismatches.push(file);}
-  catch{mismatches.push(file);}
+  try{
+   const actual=await queryFn("vm/qfile",realm+"/"+file);
+   if(actual!==content){mismatches.push(file);sourceFailures.push({file,reason:"byte mismatch",expectedSha256:hash(content),actualSha256:hash(actual),expectedBytes:Buffer.byteLength(content),actualBytes:Buffer.byteLength(actual)});}
+  }catch{mismatches.push(file);sourceFailures.push({file,reason:"qfile unavailable"});}
  }
  result.source=mismatches.length?"mismatch or unavailable":"listed source bytes match";
  result.mismatches=mismatches;
+ result.sourceFailures=sourceFailures;
  const checks=name==="grow"?[["TotalSupply()",/^\(\d+ int64\)$/],["PresaleState()",/^\("v1\|\d+\|\d+\|\d+\|\d+" string\)$/]]:[["FarmCount()",/^\(\d+ int\)$/],...(name==="world_full"?[["AssetCount()",/^\(\d+ int\)$/],["TotalSupply()",/^\(\d+ int64\)$/]]:[])];
- for(const [expr,pattern] of checks){const value=await queryFn("vm/qeval",realm+"."+expr);if(!pattern.test(value.trim()))throw Error("Unexpected read: "+expr);if(name==="grow"&&expr==="TotalSupply()")result.totalSupply=value.trim();}
+ for(const [expr,pattern] of checks){
+  let value;
+  try{value=(await queryFn("vm/qeval",realm+"."+expr)).trim();}
+  catch{result.read="unavailable";result.readFailure=expr;return result;}
+  if(!pattern.test(value)){result.read="unexpected format";result.readFailure=expr;result.readValue=value.slice(0,200);return result;}
+  if(name==="grow"&&expr==="TotalSupply()")result.totalSupply=value;
+ }
  result.read="verified";
  if(name==="grow"){
-  const key=(await queryFn("vm/qeval",realm+".RegistryKey()")).trim();
+  let key;
+  try{key=(await queryFn("vm/qeval",realm+".RegistryKey()")).trim();}
+  catch{result.read="unavailable";result.readFailure="RegistryKey()";return result;}
   const expectedKey='("'+realm+'.GROW" string)';
   const emptyKey='("" string)';
   const emptySupply="(0 int64)";
@@ -44,7 +57,9 @@ export async function auditTarget(name,{queryFn=query,sourceFiles=readSources}={
   if(result.totalSupply===emptySupply&&key===emptyKey)result.tokenReadiness="uninitialized";
   else if(result.totalSupply===fixedSupply&&key===emptyKey)result.tokenReadiness="unregistered";
   else if(result.totalSupply===fixedSupply&&key===expectedKey){
-   const registeredSupply=(await queryFn("vm/qeval",'gno.land/r/nt/grc20reg/v0.Get("'+realm+'.GROW").TotalSupply()')).trim();
+   let registeredSupply;
+   try{registeredSupply=(await queryFn("vm/qeval",'gno.land/r/nt/grc20reg/v0.Get("'+realm+'.GROW").TotalSupply()')).trim();}
+   catch{result.read="unavailable";result.readFailure="registry.Get().TotalSupply()";return result;}
    result.registeredSupply=registeredSupply;
    result.tokenReadiness=registeredSupply===fixedSupply?"ready":"inconsistent";
   }else result.tokenReadiness="inconsistent";
@@ -62,7 +77,7 @@ async function main(){
  if(status.node_info?.network!==GNO_CHAIN_ID||status.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Onyx");
  const results=[];let errors=0;
  for(const name of Object.keys(targets)){
-  try{results.push(await auditTarget(name));}
+  try{const result=await auditTarget(name);results.push(result);if(result.status==="live"&&(result.source!=="listed source bytes match"||result.read!=="verified"||(name==="grow"&&!["uninitialized","unregistered","ready"].includes(result.tokenReadiness))))errors++;}
   catch(e){errors++;results.push({name,status:"unverified",error:e.message});}
  }
  console.log(JSON.stringify({chain:GNO_CHAIN_ID,height:status.sync_info.latest_block_height,results},null,2));

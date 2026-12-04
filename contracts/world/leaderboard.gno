@@ -29,7 +29,9 @@ func finalizeBoard(now int64){
 // Anyone may finalize an elapsed week; caller cannot choose its winner or time.
 func FinalizeLeaderboard(cur realm){_=caller(cur);finalizeBoard(time.Now().Unix())}
 func award(owner address,kind,points int,now int64) {
- f:=farms.get(owner)
+ awardFarm(owner,farms.get(owner),kind,points,now)
+}
+func awardFarm(owner address,f *farm,kind,points int,now int64){
  if f==nil||kind<0||kind>2||points<1{return}
  f.achievements|=1<<kind
  week:=epoch(now)
@@ -55,7 +57,11 @@ func award(owner address,kind,points int,now int64) {
  }
 }
 func scoreTrade(buyer,seller address,now int64){
- a,b:=farms.get(buyer),farms.get(seller)
+ scoreTradeWithFarms(buyer,seller,farms.get(buyer),farms.get(seller),now)
+}
+// Settlement already has validated participant records. Reuse them rather
+// than traversing the global farm tree again for peer and rank updates.
+func scoreTradeWithFarms(buyer,seller address,a,b *farm,now int64){
  if buyer==seller||a==nil||b==nil{return}
  week:=epoch(now)+1
  if a.tradeWeek!=week{a.tradeWeek=week;a.tradePeers=[10]address{};a.tradePeerCount=0}
@@ -65,7 +71,7 @@ func scoreTrade(buyer,seller address,now int64){
  for i:=0;i<b.tradePeerCount;i++{if b.tradePeers[i]==buyer{return}}
  a.tradePeers[a.tradePeerCount]=seller;a.tradePeerCount++
  b.tradePeers[b.tradePeerCount]=buyer;b.tradePeerCount++
- award(buyer,2,1,now);award(seller,2,1,now)
+ awardFarm(buyer,a,2,1,now);awardFarm(seller,b,2,1,now)
 }
 func scoreKind(category string) int {
  switch category {case "Farmer":return 0;case "Rancher":return 1;case "Community":return 2}

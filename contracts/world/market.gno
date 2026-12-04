@@ -24,7 +24,6 @@ type order struct {
 }
 var orders orderTable
 var orderCount int
-var activeOrders activeTradeTable
 
 func CreateOrder(cur realm,item string,quantity int,reward int,ttl int64) int {
  id,err:=createOrder(caller(cur),item,quantity,reward,ttl,time.Now().Unix())
@@ -39,12 +38,11 @@ func createOrder(buyer address,item string,quantity,reward int,ttl,now int64) (i
  f:=farms.get(buyer)
  if f==nil { return 0,"claim first" }
  if !tradeItem(item)||quantity<1||quantity>maxOrderQty||reward<1||reward>maxOrderReward||ttl<60||ttl>604800 { return 0,"invalid order terms" }
- if f.coins<reward||!canStore(f,quantity)||activeOrders.get(buyer)>=maxOpenOrders||orderCount>=maxOrderID { return 0,"insufficient coin or order limit" }
+ if f.coins<reward||!canStore(f,quantity)||countActiveIDs(f.buyerOrderIDs[:])>=maxOpenOrders||orderCount>=maxOrderID { return 0,"insufficient coin or order limit" }
  f.coins-=reward; f.locked+=reward;f.orderReserved+=quantity
  orderCount++
  insertActiveID(f.buyerOrderIDs[:],orderCount)
  orders.set(orderCount,&order{buyer:buyer,item:item,quantity:quantity,reward:reward,deadline:now+ttl,status:openOrder})
- activeOrders.add(buyer,1)
  marketStat(item).created++
  return orderCount,""
 }
@@ -71,9 +69,9 @@ func deliverOrder(seller address,id int,now int64) string {
  category:=commodityRole(o.item)
  b.cashFlows[category].playerPurchases+=int64(o.reward);s.cashFlows[category].playerSales+=int64(o.reward)
  removeActiveID(b.buyerOrderIDs[:],id);removeActiveID(s.sellerOrderIDs[:],id)
- o.status=completedOrder;activeOrders.add(o.buyer,-1)
+ o.status=completedOrder
  recordMarketSale(o)
- scoreTrade(o.buyer,seller,now)
+ scoreTradeWithFarms(o.buyer,seller,b,s,now)
  return ""
 }
 func refund(id int,o *order,status string) string {
@@ -85,7 +83,7 @@ func refund(id int,o *order,status string) string {
  }
  removeActiveID(b.buyerOrderIDs[:],id)
  b.locked-=o.reward;b.coins+=o.reward;b.orderReserved-=o.quantity
- o.status=status;activeOrders.add(o.buyer,-1)
+ o.status=status
  s:=marketStat(o.item)
  if status==cancelledOrder{s.cancelled++}else if status==expiredOrder{s.expired++}
  return ""
@@ -115,7 +113,7 @@ func releaseAcceptance(seller address,id int,now int64)string{
 func ReleaseAcceptance(cur realm,id int){must(releaseAcceptance(caller(cur),id,time.Now().Unix()))}
 func OrderCapacity(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
- return "v1|"+strconv.Itoa(f.orderReserved)+"|"+strconv.Itoa(activeOrders.get(owner))+"|"+strconv.Itoa(f.acceptedOrders)
+ return "v1|"+strconv.Itoa(f.orderReserved)+"|"+strconv.Itoa(countActiveIDs(f.buyerOrderIDs[:]))+"|"+strconv.Itoa(f.acceptedOrders)
 }
 
 // Bounded per-commodity telemetry: lifetime terminal counts and volume,
@@ -218,6 +216,12 @@ func insertActiveID(ids []int,id int){
 func removeActiveID(ids []int,id int){
  for i:=0;i<len(ids);i++{if ids[i]==id{ids[i]=0;return}}
  panic("active ID missing")
+}
+// Live slots are the sole source of active-count truth (at most ten).
+func countActiveIDs(ids []int)int{
+ n:=0
+ for i:=0;i<len(ids);i++{if ids[i]>0{n++}}
+ return n
 }
 func activeIDString(ids []int)string{
  out:=""

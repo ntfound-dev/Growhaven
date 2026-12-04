@@ -31,12 +31,12 @@ func TestInitialProfessionCooldownAndJobs(t *testing.T){
 
 func TestMarketReservationsAndBarterSafety(t *testing.T){
  oldFarms,oldTotal,oldIssued,oldSpent:=farms,total,issuedCoin,spentCoin
- oldOrders,oldOrderCount,oldActive:=orders,orderCount,activeOrders
- oldBarters,oldBarterCount,oldActiveBarters:=barters,barterCount,activeBarters
+ oldOrders,oldOrderCount:=orders,orderCount
+ oldBarters,oldBarterCount:=barters,barterCount
  oldBoard,oldWeek:=board,boardWeek
- defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;orders=oldOrders;orderCount=oldOrderCount;activeOrders=oldActive;barters=oldBarters;barterCount=oldBarterCount;activeBarters=oldActiveBarters;board=oldBoard;boardWeek=oldWeek}()
- farms=farmTable{};total=0;issuedCoin=0;spentCoin=0;orders=orderTable{};orderCount=0;activeOrders=activeTradeTable{}
- barters=barterTable{};barterCount=0;activeBarters=activeTradeTable{}
+ defer func(){farms=oldFarms;total=oldTotal;issuedCoin=oldIssued;spentCoin=oldSpent;orders=oldOrders;orderCount=oldOrderCount;barters=oldBarters;barterCount=oldBarterCount;board=oldBoard;boardWeek=oldWeek}()
+ farms=farmTable{};total=0;issuedCoin=0;spentCoin=0;orders=orderTable{};orderCount=0
+ barters=barterTable{};barterCount=0
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")
  b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
  c:=address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")

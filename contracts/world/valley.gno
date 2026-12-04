@@ -242,11 +242,3 @@ func (t *propertyListingTable) get(id int)propertyListing{
  v:=t.tree.Get(strconv.Itoa(id));if v==nil{return propertyListing{}};return v.(propertyListing)
 }
 func (t *propertyListingTable) set(id int,v propertyListing){t.tree.Set(strconv.Itoa(id),v)}
-type activeTradeTable struct{ tree avl.Tree }
-func (t *activeTradeTable) get(id address)int{
- v:=t.tree.Get(string(id));if v==nil{return 0};return v.(int)
-}
-func (t *activeTradeTable) set(id address,v int){t.tree.Set(string(id),v)}
-func (t *activeTradeTable) add(id address,delta int){
- n:=t.get(id)+delta;if n==0{t.tree.Remove(string(id));return};t.set(id,n)
-}

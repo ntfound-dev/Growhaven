@@ -5,6 +5,7 @@ import {createWorldReader} from "./chain/world-reader.mjs";
 import {STATIONS,nearestStation,villageDestination} from "./village-layout.mjs";
 import {rect,blocked} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
+import {mountGraphics} from "./assets/graphics.mjs";
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,distantWoodland} from "./assets/environment.mjs";
 const el=id=>document.getElementById(id),reader=createWorldReader();
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
@@ -95,7 +96,7 @@ async function startScene(){
  const T=await import("three");const scene=new T.Scene();scene.background=new T.Color(0xdce7ca);scene.fog=new T.Fog(0xdce7ca,36,102);
  const renderer=new T.WebGLRenderer({antialias:true});const mobileRender=matchMedia("(pointer:coarse)").matches,renderBudget=createRenderBudget(renderer,{mobile:mobileRender,dpr:devicePixelRatio});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.domElement.tabIndex=-1;el("village-scene").append(renderer.domElement);
  const camera=new T.PerspectiveCamera(49,1,.1,150),hemi=new T.HemisphereLight(0xfff1d8,0x657b55,2);scene.add(hemi);
- const sun=new T.DirectionalLight(0xffefd4,2.2);sun.position.set(-26,39,19);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);sun.shadow.bias=-.0004;Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.5,far:100});scene.add(sun);
+ const sun=new T.DirectionalLight(0xffefd4,2.2);sun.position.set(-26,39,19);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);sun.shadow.bias=-.0004;Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.5,far:100});scene.add(sun);mountGraphics(renderBudget,renderer,sun,{mobile:mobileRender});
  const mats=new Map();function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.9}));return mats.get(c);}
  function mesh(parent,g,c,x,y,z){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
  const box=(p,x,y,z,w,h,d,c)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z);
@@ -338,7 +339,7 @@ async function startScene(){
   // Keep the avatar readable even beside tall trees at the outer edge.
   const dx=camera.position.x-avatar.position.x,dz=camera.position.z-avatar.position.z,dd=dx*dx+dz*dz;
   for(const t of treeCrowns){const k=((t.x-avatar.position.x)*dx+(t.z-avatar.position.z)*dz)/Math.max(.001,dd);t.crown.visible=!(k>.02&&k<1.05&&Math.hypot(t.x-avatar.position.x-k*dx,t.z-avatar.position.z-k*dz)<1.55*t.scale);}
-  atmosphere.update(camera,now/1000);renderer.render(scene,camera);
+  atmosphere.update(camera,now/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());
  }
  requestAnimationFrame(frame);
 }

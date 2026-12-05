@@ -163,6 +163,12 @@ try{
    assert.ok(canvas.width>=c.width-1&&canvas.height>=c.height-1);
    assert.ok(Number(await page.locator("#world canvas").getAttribute("data-render-ratio"))>=.8,"valid render budget");
    assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-tufts"))>500,"farm meadow geometry present");
+   await bounds(page,"#graphics-menu summary");
+   await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});
+   console.log(c.name+" farm software-renderer sample: "+await page.locator("#fps-counter").textContent());
+   await page.locator("#graphics-menu summary").click();await page.locator("#graphics-quality").selectOption("low");
+   assert.equal(await page.locator("#world canvas").getAttribute("data-graphics-quality"),"low");
+   await page.locator("#graphics-quality").selectOption("medium");await page.locator("#graphics-menu summary").click();
    const quest=await bounds(page,".quest"),mode=await bounds(page,".mode");
    assert.ok(!intersects(quest,mode),"quest overlaps mode");
    const hud=await bounds(page,".valley-hud"),pad=await bounds(page,"#pad"),action=await bounds(page,"#action");
@@ -213,6 +219,10 @@ try{
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-render-ratio"))>=.8,"valid village render budget");
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-boundary-sides"),"4");
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-meadow-tufts"))>1000,"dense village meadow geometry present");
+   assert.equal(await page.locator("#village-scene canvas").getAttribute("data-graphics-quality"),"medium","quality shared across scenes");
+   await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});
+   console.log(c.name+" village software-renderer sample: "+await page.locator("#fps-counter").textContent());
+   await page.locator("#graphics-menu summary").click();await page.locator("#graphics-quality").selectOption("high");await page.locator("#graphics-quality").selectOption("auto");await page.locator("#graphics-menu summary").click();
    await bounds(page,"#map-toggle");
    await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"true");await bounds(page,"#map-toggle");
    await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"false");

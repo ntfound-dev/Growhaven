@@ -5,6 +5,7 @@ import {itemArt,seedCards,chooseSeed,seedCountLabel,marketCard} from "./crop-ui.
 import {fresh,apply,load,growth,FIELD_COST,MAX_FIELDS,beginWork,advanceWork,transfer,withBasket,basketVisible} from "./farm.mjs";
 import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} from "./build.mjs";
 import {stick,approach,angleDelta,worldInput,createRenderBudget} from "./controls.mjs";
+import {mountGraphics} from "./assets/graphics.mjs";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {ROADS,FENCES,HOUSES,SHOPS,COOP} from "./layout.mjs";
 import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,MEALS,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "./poultry.mjs";
@@ -31,7 +32,7 @@ const mobileRender=matchMedia("(pointer: coarse)").matches,renderBudget=createRe
 const camera=new T.PerspectiveCamera(54,1,.1,145);
 const reducedMotion=matchMedia("(prefers-reduced-motion:reduce)").matches,atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced:reducedMotion});
 scene.add(new T.HemisphereLight(0xfff4dd,0x647e52,1.85));
-const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);
+const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);mountGraphics(renderBudget,renderer,sun,{mobile:mobileRender});
 const mats=new Map();
 function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.88}));return mats.get(c)}
 function mesh(parent,g,c,x,y,z){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -936,7 +937,7 @@ function frame(){
  const now=Date.now();
  if(now-lastUI>100){lastUI=now;
  updateCrops(now);ui()}
- meadowWind(performance.now()/1000);atmosphere.update(camera,performance.now()/1000);renderer.render(scene,camera);
+ meadowWind(performance.now()/1000);atmosphere.update(camera,performance.now()/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());
 }
 if(worldMode){
  const arch=group(VILLAGE_PORTAL.x,VILLAGE_PORTAL.z);

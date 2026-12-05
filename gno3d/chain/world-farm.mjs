@@ -57,6 +57,23 @@ export function worldAction(session,target,now) {
  if(now>=p.ready*1000)return "harvest";
  return p.watered||session.profile?.business?.irrigation.water===0?null:"water";
 }
+// Explicit player-triggered batch, not autosign. Only choose eligible wheat plots
+// within the live contract's three-plot and resource limits.
+export function wheatQuickBatch(session,index,now) {
+ const s=session?.snapshot,b=session?.profile?.business;
+ if(session?.scope?.realm!==WORLD_FULL_REALM||!s?.claimed||!b||session.busy||session.pending||!Number.isInteger(index))return null;
+ const land=b.land;
+ if(!Array.isArray(land)||index<0||index>=land.length)return null;
+ const action=worldAction(session,{type:"plot",i:index},now);
+ if(!["plant","water","harvest"].includes(action))return null;
+ const cap=Math.min(3,action==="plant"?s.seeds:action==="water"?b.irrigation.water:Math.floor((b.capacity-b.used)/2));
+ if(!Number.isFinite(cap)||cap<2)return null;
+ const ids=[index,...land.map((_,i)=>i).filter(i=>i!==index).sort((a,c)=>Math.abs(a-index)-Math.abs(c-index)||a-c)]
+  .filter(i=>i<12&&worldAction(session,{type:"plot",i},now)===action).slice(0,cap).sort((a,c)=>a-c);
+ if(ids.length<2)return null;
+ const mask=ids.reduce((n,i)=>n|(1<<i),0),label=action[0].toUpperCase()+action.slice(1);
+ return {action:label+"Batch",args:[mask],ids,label:label+" "+ids.length+" plots",gesture:action};
+}
 export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,doc=document}) {
  const session=initialSession??createFarmSession(adapter);
  const el=id=>doc.getElementById(id);

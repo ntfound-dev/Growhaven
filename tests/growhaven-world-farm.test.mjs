@@ -40,3 +40,8 @@ test("Profession workspaces prioritize verified primary and secondary without in
 
 
 test("Full direct crop actions animate without optimistic economy writes",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(code,/startChainWork\(c.action,target\)/);assert.match(code,/startChainWork\(a,target\)/);const animation=code.split("}else if(chainWork){")[1].split("}else if(natureWork){")[0];assert.match(animation,/can.visible=w.action==="water"/);assert.match(animation,/sickle.visible=w.action==="harvest"/);assert.doesNotMatch(animation,/\b(?:apply|advanceWork|persist)\s*\(/);});
+
+
+import {wheatQuickBatch} from "../gno3d/chain/world-farm.mjs";
+import {WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
+test("Quick wheat batch uses one typed command and respects resource and pending limits",()=>{const plots=[{ready:0,watered:false},{ready:0,watered:false},{ready:0,watered:false},{ready:200,watered:false},{ready:200,watered:false},{ready:200,watered:true}];const snapshot={claimed:true,coins:20,seeds:2,wheat:0,plots};const business={land:plots,capacity:48,used:44,irrigation:{water:2}};const s={scope:{realm:WORLD_FULL_REALM},snapshot,profile:{business}};assert.deepEqual(wheatQuickBatch(s,1,1000),{action:"PlantBatch",args:[3],ids:[0,1],label:"Plant 2 plots",gesture:"plant"});assert.equal(wheatQuickBatch(s,3,1000).action,"WaterBatch");assert.equal(wheatQuickBatch(s,3,1000).args[0],24);assert.equal(wheatQuickBatch(s,3,201000).action,"HarvestBatch");assert.equal(wheatQuickBatch({...s,pending:{state:"request"}},1,1000),null);assert.equal(wheatQuickBatch({...s,scope:{realm:"other"}},1,1000),null);assert.equal(wheatQuickBatch({...s,snapshot:{...snapshot,seeds:1}},1,1000),null);});

@@ -691,3 +691,7 @@ Added `gno3d/chain/gameplay-session.mjs` as an isolated candidate using the offi
 ## 2026-12-05 — Session gas and receipt gate; browser SDK proof
 
 The isolated browser session candidate now uses unsigned placeholder simulation and node gas price, checks a 30% plus 20k gas margin against a maximum 10M gas and 200k ugnot fee, re-reads account sequence and remaining lifetime budget before signing, and precomputes the signed transaction SHA-256 hash before dispatch. An ambiguous send stays locked until the matching RPC receipt is verified; no automatic retry or master-sign fallback. A separate CI job installs the pinned SDK 4.0.0 and bundles a same-origin module, tests temporary key creation and session_addr encoding in Chromium. This is not yet a live signing or Adena store-build proof; the bundle is not deployed or wired to gameplay. Native on-chain realm-level authority is wider than the UI action allowlist. Production remains manual until end-to-end testnet consent and session receipt proof.
+
+### CI repair — 2026-12-05
+
+Commit 902926c passed all 193 JS tests, but SDK bundling failed on the upstream Node crypto import and the deployment validator had an indentation error. The candidate browser bundle now maps the SDK randomFillSync import to Web Crypto getRandomValues (no insecure fallback), and the Python validation block retains its existing assertions with corrected indentation. Re-run CI to verify. Autosign is still not released to production.

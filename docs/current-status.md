@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — Basket material regression
+
+Physical Mises console reported Three.js undefined material color. Located a missing radius argument in the carried vegetable basket mesh: the crop color was passed as radius, leaving material color undefined. Restored numeric radius and explicit color, with regression assertion. This is independent of Adena request recovery. Mises Ethereum injection warnings are not evidence of a Gno transaction failure. No wallet payload or contract changes. CI and deployment pending.
+
 ## 2026-12-05 — Adena failure diagnostics
 
 Physical phone screenshot showed generic Adena request failed and unresolved request state. Adapter previously discarded unrecognized failure type/code/message. Preserve bounded structured provider diagnostics in local UI and the in-game review dialog for the current session. Explain missing hash does not prove failure; continue only after checking approval and Onyx history. No automatic retry, journal bypass or change to contract payload. Exact underlying phone error remains unknown until reproduced with the new diagnostic. Source reference: https://docs.adena.app/integrations/errors. Prior browser acceptance 47494301568 passed; new CI pending.

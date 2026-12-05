@@ -655,7 +655,7 @@ function eggModel(node,x,y,z){const e=ball(node,x,y,z,.105,0xf5e2be);e.scale.set
 function milkJug(node){mesh(node,new T.CylinderGeometry(.12,.14,.31,10),0xece9d6,0,.15,0);mesh(node,new T.CylinderGeometry(.085,.12,.10,10),0xece9d6,0,.355,0);mesh(node,new T.CylinderGeometry(.086,.086,.045,10),0x6e99a5,0,.425,0);box(node,0,.18,.13,.15,.13,.025,0x8eafbc)}
 const milkCarry=new T.Group();basket.add(milkCarry);milkCarry.position.set(.36,-.16,0);milkJug(milkCarry);
 const carriedEggs=[];for(let i=0;i<4;i++)carriedEggs.push(eggModel(basket,-.14+i*.09,.30,.09));
-const veggieCarry=VEGETABLES.map((id,i)=>{const m=ball(basket,(i%3-1)*.15,.34+Math.floor(i/3)*.065,-.04,CROPS[id].color);m.scale.set(.58,.65,.58);if(id==="carrot"||id==="corn")m.scale.set(.34,1.05,.34);return {id,m}});
+const veggieCarry=VEGETABLES.map((id,i)=>{const m=ball(basket,(i%3-1)*.15,.34+Math.floor(i/3)*.065,-.04,.085,CROPS[id].color);m.scale.set(.58,.65,.58);if(id==="carrot"||id==="corn")m.scale.set(.34,1.05,.34);return {id,m}});
 function updateBasket(){
  const count=carriedWheat(state.wheat,work?.crop&&work.crop!=="wheat"||work?.action==="harvest"&&plotCrop(state.plots[work.index]).id!=="wheat"?null:work);basket.visible=straps.visible=basketVisible(state,work);basket.scale.setScalar(hasGear(state,"basket")?1.15:1);milkCarry.visible=state.milk>0;for(let i=0;i<carriedEggs.length;i++)carriedEggs[i].visible=i<state.eggs;
  for(const {id,m} of veggieCarry)m.visible=state[id]>0;

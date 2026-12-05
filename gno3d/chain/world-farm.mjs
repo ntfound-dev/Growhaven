@@ -88,8 +88,13 @@ export function wheatQuickBatch(session,index,now) {
 export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,doc=document}) {
  const session=initialSession??createFarmSession(adapter);
  const el=id=>doc.getElementById(id);
- let working=false,lastError="",phase="",pendingRead=false;
+ let working=false,lastError="",phase="",pendingRead=false,detailsTimer=null;
  const state=()=>({...session.state(),busy:working||session.state().busy,lastError,phase});
+ function scheduleDetails(){
+  if(detailsTimer!==null)clearTimeout(detailsTimer);detailsTimer=null;
+  if(!state().profile?.detailsPending||state().busy||state().pending||doc.hidden||typeof session.refreshDetails!=="function")return;
+  detailsTimer=setTimeout(async()=>{detailsTimer=null;try{if(await session.refreshDetails())render();}catch{/* Gameplay data stays usable; manual Sync can refresh details. */}},350);
+ }
  function render() {
   const s=state();
   el("chain-account").textContent=s.scope?s.scope.account.slice(0,9)+"…"+s.scope.account.slice(-6):"Wallet disconnected";
@@ -102,7 +107,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   el("chain-check").disabled=s.busy||!s.pending;
   el("chain-hash").textContent=s.pending?.state==="request"?"Wallet request unresolved; review World actions":s.pending?.hash??lastHash;
   const sessionButton=el("gameplay-session-open");if(sessionButton){sessionButton.hidden=!s.gameplay?.available;sessionButton.disabled=s.busy||!!s.pending||!s.snapshot?.claimed;sessionButton.textContent=s.gameplay?.active?"Gameplay session · On":s.gameplay?.unresolved?"Review gameplay session":"Gameplay session";}
-  onUpdate(s);
+  onUpdate(s);scheduleDetails();
  }
  let lastHash="";
  async function refreshWhileAwaiting(){
@@ -127,7 +132,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   await checkSubmitted(await session.submitCommand(command));
  });
  el("chain-switch").addEventListener("click",e=>{if(state().busy||state().pending){e.preventDefault();onMessage("Resolve your wallet request or check the transaction first.");}});
- doc.addEventListener("visibilitychange",()=>{if(!doc.hidden)void refreshWhileAwaiting();});
+ doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){void refreshWhileAwaiting();scheduleDetails();}});
  window.addEventListener("focus",()=>void refreshWhileAwaiting());
  window.addEventListener("beforeunload",e=>{if(state().busy||state().pending){e.preventDefault();e.returnValue="";}});
  el("chain-refresh").onclick=()=>task(async()=>{await session.refresh();onMessage("Chain state refreshed.");});

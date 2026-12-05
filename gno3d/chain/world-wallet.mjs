@@ -39,6 +39,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
    check(s);return {...p,...v,count:v.orderCount,nextBefore:v.nextOrder};
   },
   async profile(s){const current=check(s);const p=await reader.profile(current.account);check(s);return p;},
+  async quickProfile(s,previous){const current=check(s);const p=typeof reader.quickProfile==="function"?await reader.quickProfile(current.account,previous):await reader.profile(current.account);check(s);return p;},
   async submit(s,command){
    const current=check(s);if(busy||journal.read(current))throw Error("Resolve current transaction first");
    const tx=worldCall(current.account,realm,command);
@@ -71,13 +72,21 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
 const farmNames=Object.freeze({claim:"Claim",plant:"Plant",water:"Water",harvest:"Harvest",buySeed:"BuySeed",sellWheat:"SellWheat"});
 // Compatible with the original 3D farm controller. Both pages share the scoped journal.
 export function createWorldSceneSession(api=createWorldWallet()){
- let scope=null,profile=null,displayProfile=null,busy=false,displayRead=null;
+ let scope=null,profile=null,displayProfile=null,busy=false,displayRead=null,revision=0,detailRead=null;
  const pending=()=>scope?api.recovery(scope):null;
  const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:scope?.realm===WORLD_FULL_REALM?displayProfile:null,pending:pending(),busy,gameplay:api.sessionStatus?.()??{available:false}});
- async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
- async function refresh(){profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");profile=await api.profile(scope);displayProfile=profile;return profile.snapshot;}
+ async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;revision++;try{return await fn();}finally{busy=false;}}
+ async function refresh(quick=false,minHeight=0){const previous=displayProfile;profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");const next=quick&&scope?.realm===WORLD_FULL_REALM&&typeof api.quickProfile==="function"?await api.quickProfile(scope,previous):await api.profile(scope);if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Farm RPC has not reached the confirmed block");profile=next;displayProfile=next;return profile.snapshot;}
  return {
-  state,isDelegated:command=>api.isDelegated?.(command)===true,
+  state,
+  refreshDetails:async()=>{
+   const current=scope,base=profile,version=revision;
+   if(!current||busy||pending()||!base?.detailsPending)return false;
+   if(detailRead)return detailRead;
+   const read=(async()=>{const next=await api.profile(current);if(scope!==current||revision!==version||busy||pending()||profile!==base||next.height<base.height)return false;profile=next;displayProfile=next;return true;})();
+   detailRead=read;try{return await read;}finally{if(detailRead===read)detailRead=null;}
+  },
+  isDelegated:command=>api.isDelegated?.(command)===true,
   enableGameplay:confirmed=>task(async()=>{if(!scope||!profile?.snapshot.claimed||pending())throw Error("Claim and sync your farm first");return api.enableGameplay(scope,confirmed);}),
   endGameplay:confirmed=>task(async()=>{if(!scope||pending())throw Error("Resolve the transaction first");return api.endGameplay(scope,confirmed);}),
   connect:()=>task(async()=>{scope=null;profile=null;displayProfile=null;scope=await api.connect();if(!pending())return refresh();}),
@@ -93,7 +102,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
    if(current?.realm!==WORLD_FULL_REALM||!record)throw Error("No pending Full transaction");
    if(displayRead)return displayRead;
    // Concurrent read only: a missing wallet callback must not prevent a chain read.
-   const read=(async()=>{const p=await api.profile(current);const latest=scope===current?pending():null;
+   const version=revision;const read=(async()=>{const p=typeof api.quickProfile==="function"?await api.quickProfile(current,displayProfile):await api.profile(current);const latest=scope===current&&revision===version?pending():null;
     if(latest&&latest.state===record.state&&latest.hash===record.hash)displayProfile=p;
     return p.snapshot;
    })();
@@ -110,7 +119,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
    const record=pending();if(!record)throw Error("No pending transaction");
    if(record.state==="request")throw Error("Open World actions and review Adena history. Do not resend.");
    const r=await api.receipt(scope,record.hash);
-   if(r.status!=="pending"){try{await refresh();}catch{return {...r,refreshFailed:true};}}
+   if(r.status!=="pending"){try{await refresh(true,scope?.realm===WORLD_FULL_REALM?r.height??0:0);}catch{return {...r,refreshFailed:true};}}
    return r;
   })
  };

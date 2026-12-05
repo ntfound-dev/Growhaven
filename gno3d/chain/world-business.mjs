@@ -72,17 +72,17 @@ export function parseCashFlow(raw){const rows=fields(raw,7);const signed=s=>{if(
 export function parseSupply(raw){const [i,s,c]=fields(raw,4).map(v=>number(v));if(i-s!==c)throw Error("Inconsistent Coin supply");return {issued:i,spent:s,circulating:c};}
 export function overviewQueries(raw,query){
  const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid farm overview");const [version,...parts]=m[1].split(";");if(version!=="v1")throw Error("Invalid farm overview version");const map=new Map();for(const part of parts){const i=part.indexOf("=");if(i<1||map.has(part.slice(0,i)))throw Error("Invalid farm overview field");map.set(part.slice(0,i),part.slice(i+1));}
- const keys={BusinessState:"business",ExtendedInventory:"extended",LandState:"land",BusinessTerms:"businessTerms",IrrigationState:"irrigation",ExtendedProduction:"jobs",CropInventory:"crops",CropJobs:"cropJobs",DecorationState:"decor",DailyTask:"daily",QuestState:"quest",TutorialState:"tutorial",Achievements:"achievements",BusinessCashFlow:"cashFlow"};
+ const keys={Inventory:"inventory",Needs:"needs",Happiness:"mood",BusinessState:"business",ExtendedInventory:"extended",LandState:"land",BusinessTerms:"businessTerms",IrrigationState:"irrigation",ExtendedProduction:"jobs",CropInventory:"crops",CropJobs:"cropJobs",DecorationState:"decor",DailyTask:"daily",QuestState:"quest",TutorialState:"tutorial",Achievements:"achievements",BusinessCashFlow:"cashFlow"};
  return async(method,arg)=>{const key=method==="FacilityState"?String(arg[1]).toLowerCase():keys[method];if(!key)return query(method,arg);if(!map.has(key))throw Error("Missing farm overview field: "+key);return '("'+map.get(key)+'" string)';};
 }
-export async function readFullBusiness(query,account){
+export async function readFullBusiness(query,account,{overview=null,quick=false,previousRules=null}={}){
  // Prefer the deployed read facade; only transport failure falls back to individual queries.
- const raw=await query("FarmOverview",account).catch(()=>null);if(raw!==null)query=overviewQueries(raw,query);
- const progressTask=Promise.all([query("DailyTask",account),query("QuestState",account),query("TutorialState",account),query("Achievements",account),query("SeasonalQuest")]).then(v=>parseProgress(...v)).catch(()=>null);
- const accountingTask=Promise.all([query("BusinessCashFlow",account).then(parseCashFlow),query("CoinSupply").then(parseSupply)]).then(([flow,supply])=>({flow,supply})).catch(()=>null);
+ const raw=overview??await query("FarmOverview",account).catch(()=>null);if(raw!==null)query=overviewQueries(raw,query);
+ const progressTask=quick?Promise.resolve(null):Promise.all([query("DailyTask",account),query("QuestState",account),query("TutorialState",account),query("Achievements",account),query("SeasonalQuest")]).then(v=>parseProgress(...v)).catch(()=>null);
+ const accountingTask=quick?Promise.resolve(null):Promise.all([query("BusinessCashFlow",account).then(parseCashFlow),query("CoinSupply").then(parseSupply)]).then(([flow,supply])=>({flow,supply})).catch(()=>null);
  const [business,extended,land,rules,terms,irrigation,mealJobs,crops,cropJobs,decor,...facilities]=await Promise.all([
   query("BusinessState",account).then(parseBusiness),query("ExtendedInventory",account).then(parseExtendedInventory),
-  query("LandState",account).then(parseLand),query("WorldRules").then(parseRules),query("BusinessTerms",account).then(parseTerms),
+  query("LandState",account).then(parseLand),quick&&previousRules?Promise.resolve(previousRules):query("WorldRules").then(parseRules),query("BusinessTerms",account).then(parseTerms),
   query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(parseMealJobs),query("CropInventory",account).then(parseCropStock),query("CropJobs",account).then(parseCropJobs),query("DecorationState",account).then(parseDecoration),
   ...fullRoles.map(r=>query("FacilityState",[account,r]).then(v=>parseFacility(v,r)))
  ]);

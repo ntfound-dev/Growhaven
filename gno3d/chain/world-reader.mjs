@@ -1,7 +1,7 @@
 import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot} from "./gno-rpc.mjs";
 import {parseInventory,parseProduction,parseOrderCount,parseOrder,parseBarter} from "./economy-contract.mjs";
 import {categories,parseNeeds,parseScores,parseAsset,parseLeaderboard,parseHappiness} from "./world-contract.mjs";
-import {readFullBusiness} from "./world-business.mjs";
+import {readFullBusiness,overviewQueries} from "./world-business.mjs";
 const pageSize=10;
 function page(count,before){
  const end=before===undefined?count:before;
@@ -15,6 +15,26 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
  const query=(method,arg)=>rpc.queryRealm(realm,method,arg);
  return Object.freeze({
   realm,
+  // One authoritative FarmOverview read for gameplay; no quest, global supply
+  // or score request on the critical path. The deployed realm is immutable.
+  async quickProfile(account,previous){
+   if(!full||!previous?.business?.rules||!previous.snapshot?.claimed)return this.profile(account);
+   if(!validAddress(account)||previous.account!==account)throw Error("Invalid quick profile scope");
+   const network=await rpc.status();
+   const raw=await query("FarmOverview",account);
+   const local=overviewQueries(raw,()=>{throw Error("Unexpected quick profile network read");});
+   const [inventory,needs,happiness,business,production]=await Promise.all([
+    local("Inventory",account).then(v=>parseInventory(v,realm)),local("Needs",account).then(parseNeeds),local("Happiness",account).then(parseHappiness),
+    readFullBusiness(query,account,{overview:raw,quick:true,previousRules:previous.business.rules}),
+    query("Production",account).then(parseProduction)
+   ]);
+   if(!inventory.claimed||!needs||!happiness||!production||business.primary!==inventory.role)throw Error("Inconsistent quick farm read");
+   // Snapshot and LandState read the same wheat slots on the deployed contract;
+   // use the first six for legacy Snapshot compatibility.
+   const {coins,seeds,wheat}=inventory;
+   const snapshot={claimed:true,coins,seeds,wheat,plots:business.land.slice(0,6)};
+   return {account,height:network.height,snapshot,inventory,production,needs,happiness,scores:null,business,detailsPending:true};
+  },
   async profile(account){
    if(!validAddress(account))throw Error("Invalid Onyx address");
    const network=await rpc.status();

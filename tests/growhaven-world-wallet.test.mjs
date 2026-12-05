@@ -94,3 +94,13 @@ test("A unique committed request can recover before the wallet callback without 
  let scans=0;assert.equal(await waitForWalletHash(new Promise(()=>{}),async()=>++scans===2?hash:null,{interval:1}),hash);assert.equal(scans,2);
  assert.equal(await waitForWalletHash(Promise.resolve(hash),async()=>null,{interval:1}),hash);
 });
+
+
+test("Confirmed Full receipt unlocks with quick profile before deferred details and discards stale enrichment",async()=>{
+ let record=null,coins=20,fullReads=0,quickReads=0,finishDetails;
+ const scope={realm:WORLD_FULL_REALM,account,chainId:"onyx-1"};
+ const api={resume:async()=>scope,recovery:()=>record,profile:async()=>{fullReads++;if(fullReads===1)return {account,height:1,snapshot:{claimed:true,coins}};return new Promise(resolve=>{finishDetails=resolve;});},quickProfile:async(_,previous)=>{assert.equal(previous.account,account);quickReads++;return {account,height:2,snapshot:{claimed:true,coins},detailsPending:true};},submit:async()=>{record={state:"hash",hash};return {hash};},receipt:async()=>{record=null;return {hash,status:"confirmed",height:2};}};
+ const s=createWorldSceneSession(api);await s.resume();await s.submit("plant",0);coins=19;assert.equal((await s.check()).status,"confirmed");
+ assert.equal(s.state().snapshot.coins,19);assert.equal(s.state().busy,false);assert.equal(fullReads,1);assert.equal(quickReads,1);
+ const details=s.refreshDetails();await s.submit("plant",1);finishDetails({account,height:3,snapshot:{claimed:true,coins:999}});assert.equal(await details,false);assert.equal(s.state().snapshot,null);assert.equal(s.state().pending.hash,hash);
+});

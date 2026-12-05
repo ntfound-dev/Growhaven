@@ -240,3 +240,7 @@
 #full-recovery-dialog a{color:#365b3f;font-size:12px}
 #full-recovery-status:empty{display:none}
 @media(max-height:470px) and (orientation:landscape){.full-world #pad{width:94px;height:94px}}
+
+/* Previously verified balances remain visible but are explicitly marked stale while writes are locked. */
+.full-world.chain-syncing #coins,.full-world.chain-syncing #seeds,.full-world.chain-syncing #harvest{opacity:.58}
+.full-world.chain-syncing #full-hud-action{font-variant-numeric:tabular-nums}

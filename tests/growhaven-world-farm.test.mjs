@@ -29,3 +29,5 @@ test("3D mode has explicit storage isolation and no optimistic chain changes",()
 });
 
 test("Full expansion projection uses live land and never a local save",()=>{const plots=Array.from({length:6},()=>({ready:0,watered:false})),snapshot={claimed:true,coins:20,seeds:4,wheat:0,plots};const business={land:[...plots,{ready:0,watered:false}],irrigation:{water:0}};assert.equal(projectFarm(snapshot,business).plots.length,7);assert.equal(worldAction({snapshot,profile:{business}},{type:"plot",i:6},0),"plant");});
+
+test("Full exploration stays responsive during sync but world writes remain blocked",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(code.includes("const walletBusy=!fullMode&&!!chainWorld?.state().busy"));assert.equal(worldAction({snapshot:s,busy:true},{type:"plot",i:0},1000),null);assert.equal(worldAction({snapshot:s,pending:{state:"hash"}},{type:"plot",i:0},1000),null);});

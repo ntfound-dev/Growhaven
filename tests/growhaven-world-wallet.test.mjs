@@ -31,3 +31,6 @@ test("World validates scope and rejects unsupported calls before signing",async(
  await assert.rejects(a.submit(s,{action:"Mint",args:[]}));
  assert.equal(f.writes(),0);assert.equal(a.recovery(s),null);
 });
+
+import {WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
+test("Full retains last verified display while pending, never authorizes another write",async()=>{let record=null,writes=0;const scope={realm:WORLD_FULL_REALM,account,chainId:"onyx-1"};const api={resume:async()=>scope,recovery:()=>record,profile:async()=>({snapshot:{claimed:true,coins:20}}),submit:async()=>{writes++;record={state:"hash",hash};return {hash,status:"pending"};},receipt:async()=>({status:"pending",hash})};const session=createWorldSceneSession(api);await session.resume();await session.submit("plant",0);assert.equal(session.state().snapshot,null);assert.equal(session.state().displayProfile.snapshot.coins,20);await assert.rejects(session.submit("plant",1),/Refresh/);assert.equal(writes,1);});

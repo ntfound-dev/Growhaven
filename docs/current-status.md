@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — Nonblocking Full gameplay during transactions
+
+Player reports both claim and planting succeeded on a physical wallet, but movement appeared frozen during transaction processing. Full previously explicitly disabled joystick, keyboard and frame movement while wallet busy; now exploration remains enabled while all on-chain actions, travel and duplicate writes remain locked. Retain last verified farm display while pending/syncing (dim balances; no optimistic changes; authoritative snapshot stays null until refresh). Check known pending hash up to three times automatically with short gaps; no automatic signing or resubmission. Legacy behavior remains unchanged. Physical latency and FPS not yet measured; reported successes lack independent receipt hashes.
+
 ## 2026-12-05 — Mobile transaction responsiveness
 
 Physical phone reached approval after the Adena payload fix but still displayed Working. Bound the wallet response to 90 seconds (unknown requests remain locked for manual review; no resend), show explicit awaiting/confirming phases, and automatically check the returned Full transaction hash once before refreshing farm state. Use the deployed FarmOverview read facade for the business snapshot (one aggregate call plus three global reads instead of 21 separate business/progression/accounting reads); transport failures fall back to old reads, malformed fields fail closed. Mobile Auto graphics now disables real-time shadows; Medium/High remain selectable. Browser fixture and unit tests added. Real phone latency, FPS and transaction receipt not yet verified.

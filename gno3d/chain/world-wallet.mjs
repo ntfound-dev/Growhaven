@@ -1,4 +1,4 @@
-import {WORLD_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash} from "./gno-rpc.mjs";
+import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
 import {chainScope,scopeKey,networkReceipt,farmCommand} from "./contract.mjs";
 import {worldCall} from "./world-contract.mjs";
@@ -49,15 +49,15 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
 const farmNames=Object.freeze({claim:"Claim",plant:"Plant",water:"Water",harvest:"Harvest",buySeed:"BuySeed",sellWheat:"SellWheat"});
 // Compatible with the original 3D farm controller. Both pages share the scoped journal.
 export function createWorldSceneSession(api=createWorldWallet()){
- let scope=null,profile=null,busy=false;
+ let scope=null,profile=null,displayProfile=null,busy=false;
  const pending=()=>scope?api.recovery(scope):null;
- const state=()=>({scope,snapshot:profile?.snapshot??null,profile,pending:pending(),busy});
+ const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:scope?.realm===WORLD_FULL_REALM?displayProfile:null,pending:pending(),busy});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
- async function refresh(){profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");profile=await api.profile(scope);return profile.snapshot;}
+ async function refresh(){profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");profile=await api.profile(scope);displayProfile=profile;return profile.snapshot;}
  return {
   state,
-  connect:()=>task(async()=>{scope=await api.connect();if(!pending())return refresh();}),
-  resume:()=>task(async()=>{scope=await api.resume();if(!pending())return refresh();}),
+  connect:()=>task(async()=>{scope=null;profile=null;displayProfile=null;scope=await api.connect();if(!pending())return refresh();}),
+  resume:()=>task(async()=>{scope=null;profile=null;displayProfile=null;scope=await api.resume();if(!pending())return refresh();}),
   submitCommand:(command)=>task(async()=>{
    if(!scope||!profile?.snapshot.claimed||pending())throw Error("Refresh a claimed World farm first");
    if(command?.action==="Claim")throw Error("Use the claim action");

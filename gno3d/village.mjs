@@ -44,7 +44,7 @@ function renderViews(){
  el("station-kicker").textContent=merchant?(selected?.id==="quests"?"NOTICEBOARD":"VILLAGE SHOP"):animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
  el("station-kicker").hidden=animal&&!pending;
  el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Animal Shop":"Browse";
- el("station-views").querySelector('[data-station-view="actions"]').hidden=animal&&!full;
+ el("station-views").querySelector('[data-station-view="actions"]').hidden=animal&&!full;el("station-views").querySelector('[data-station-view="actions"]').textContent=animal?"Checkout":"Trade";
  el("station-views").querySelector('[data-station-view="registry"]').hidden=!animal;
  el("station-views").querySelector('[data-station-view="registry"]').textContent="Player Market";
  livestock.render({selected,stationView,data,readError});

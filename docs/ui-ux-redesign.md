@@ -248,3 +248,8 @@ Owner screenshot of release a5eef75 confirms a tree still overlaps a street; shr
 ## Shared player-facing UI
 
 Use warm off-white surfaces, muted forest green, consistent system type, and local faceted item art. Player messages describe the action rather than chain blocks. Graphics diagnostics are available after expanding Graphics > Performance details. Farm management is split into Overview, Fields, Animals, Kitchen, Workshop and Farm settings, with existing contract actions preserved. Quest Board uses the same illustrated request/barter UI as Market instead of legacy forms. Rest Garden shows Energy, Food and Water meters. Legacy and advanced developer tools remain separately accessible; NFT marketplace needs a dedicated interaction redesign. No smart contract changes.
+
+
+### Collection and livestock
+
+Collection uses the shared visual system, separates market/ownership/guide, and displays only validated ownership and listing terms. Internal identifiers are not user-entered. Asset artwork represents type, not unique ownership. Selected animal follows through to checkout, with real Coin affordability and wallet approval. No fabricated listings or simulated ownership. Advanced public lookup remains in Help & account. CI coverage checks guide, owned and browse navigation; live wallet trade testing remains necessary.

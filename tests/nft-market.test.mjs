@@ -24,3 +24,11 @@ test("gated market, stale quote, receipt and journal",async()=>{
  const r=await market.submit(scope,{action:"BuyListedVehicle",args:[1,2,7],expectedOwner:a});assert.equal(r.status,"pending");await assert.rejects(market.submit(scope,{action:"RepairTool",args:[]}),/Resolve/);
  assert.equal((await market.receipt(scope,r.hash)).status,"confirmed");assert.equal(market.recovery(scope),null);assert.equal(signed,1);
 });
+
+test("market resumes authorized account and reads listing without opening wallet approval",async()=>{
+ const storage={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};
+ let reads=0,popups=0;
+ const rpc={status:async()=>({chainId:GNO_CHAIN_ID,height:1}),queryRealm:async(r,m,id)=>{assert.equal(m,"VehicleListing");assert.equal(id,1);return t("v1|"+a+"|9|2|7|600");}};
+ const wallet={account:async()=>{reads++;return b;},connect:async()=>{popups++;return b;}};
+ const market=createNftMarket({rpc,wallet,storage,enabled:true});assert.equal((await market.resume()).account,b);assert.equal(reads,1);assert.equal(popups,0);assert.equal((await market.listing("Vehicle",1)).nonce,2);
+});

@@ -395,3 +395,5 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 #village-review{background:#f1f4ec;border-color:#e1e5d9;border-radius:12px}
 #village-reviewed,#village-receipt{font:700 13px system-ui;border:0;border-radius:10px;background:#315e46;color:white}
 @media(max-width:360px){.station-panel .station-buttons{gap:3px}.station-panel .station-buttons button{min-width:30px;padding:4px 6px}.station-panel.merchant-mode:not(.station-recovery) .station-title h2{font-size:18px}}
+
+.station-panel.livestock-mode .animal-checkout{display:grid;gap:8px;background:#fff;border:1px solid #dce5d8;border-radius:12px;padding:12px}.animal-checkout-art{width:110px;height:100px;object-fit:contain;justify-self:center}.animal-checkout>p{font-size:13px;margin:0}.animal-checkout>button{width:100%;min-height:44px;font:700 13px system-ui;border-radius:10px}.livestock-mode .animal-purchase button{font:700 14px system-ui;border-radius:10px}

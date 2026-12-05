@@ -28,12 +28,12 @@ export function mountLivestockPresentation(trading,{onView=()=>{},doc=document,f
   // No signing path is enabled until the exact deployed World Full adapter and
   // signed purchase/receipt tests have been explicitly wired and reviewed.
   el("animal-buy").disabled=!full;
-  el("animal-lock").textContent=full?"Open purchase actions to review your live Coin balance.":WORLD_FULL_NFT_LIVE?"Purchase integration not verified.":"Planned price · purchases open when World Full is active.";
+  el("animal-lock").textContent=full?"Choose an animal to bring home.":WORLD_FULL_NFT_LIVE?"Purchase integration not verified.":"Planned price · purchases open when World Full is active.";
   for(const button of el("livestock-product").querySelectorAll("[data-animal]"))button.setAttribute("aria-pressed",String(button.dataset.animal===animal));
   void art(animal);
  }
  for(const b of el("livestock-product").querySelectorAll("[data-animal]"))b.onclick=()=>{if(ANIMALS[b.dataset.animal]&&animal!==b.dataset.animal){animal=b.dataset.animal;product();}};
- el("animal-buy").onclick=()=>{if(full)onView("actions");};
+ el("animal-buy").onclick=()=>{if(full){trading.selectAnimal(animal);onView("actions");}};
  el("player-market-shop").onclick=()=>onView("browse");
  for(const b of el("animal-market-filter").querySelectorAll("button"))b.onclick=()=>{marketKind=b.dataset.marketKind;for(const x of el("animal-market-filter").querySelectorAll("button"))x.setAttribute("aria-pressed",String(x.dataset.marketKind===marketKind));if(!full)renderCanonicalAnimalMarket(el("animal-market-content"),null,{kind:marketKind});};
  return {render({selected,stationView}){
@@ -42,6 +42,6 @@ export function mountLivestockPresentation(trading,{onView=()=>{},doc=document,f
   el("livestock-product").hidden=!active||!!pending||view!=="browse";
   el("livestock-trade-note").hidden=!active||!!pending||view!=="registry";
   if(active&&!wasActive){animal="hen";product();}
-  if(active&&!pending&&view==="registry"){const root=el("animal-market-content");if(full){const link=doc.createElement("a");link.href="./asset-catalog.html?realm=full";link.textContent="Open live NFT player market ↗";root.replaceChildren(link);}else renderCanonicalAnimalMarket(root,null,{kind:marketKind});}
+  if(active&&!pending&&view==="registry"){const root=el("animal-market-content");if(full){const link=doc.createElement("a");link.href="./asset-catalog.html?realm=full";link.textContent="Browse player listings";root.replaceChildren(link);}else renderCanonicalAnimalMarket(root,null,{kind:marketKind});}
  }};
 }

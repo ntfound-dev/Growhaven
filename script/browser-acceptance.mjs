@@ -190,7 +190,7 @@ async function worldScenarios(browser,c){
   assert.equal(await page.locator("#chain-claim").isVisible(),false);
   assert.equal(await page.locator("#coins").textContent(),"—");
   assert.equal(await page.locator("#village-travel").isDisabled(),true);
-  assert.equal(await page.locator("#action").textContent(),"Awaiting review");
+  assert.equal(await page.locator("#action").textContent(),"Check last action");
   assert.equal(await page.locator("#action").isDisabled(),true);
   await shot("pending-hash");
   await page.locator("#chain-check").click();
@@ -224,7 +224,7 @@ async function worldScenarios(browser,c){
   await shot("full-compact-claim");
   await page.evaluate(async account=>{const {pendingJournal}=await import("./chain/pending-journal.mjs");const {chainScope}=await import("./chain/contract.mjs");const {WORLD_FULL_REALM,GNO_CHAIN_ID}=await import("./chain/gno-rpc.mjs");pendingJournal(sessionStorage).begin(chainScope(GNO_CHAIN_ID,WORLD_FULL_REALM,account));},account);
   await page.reload({waitUntil:"domcontentloaded"});await page.locator("#full-hud-action").waitFor({state:"visible"});
-  assert.equal(await page.locator("#full-hud-action").textContent(),"Review wallet");
+  assert.equal(await page.locator("#full-hud-action").textContent(),"Check last action");
   assert.equal(await page.locator("#chain-world-panel").getAttribute("open"),null);
   assert.equal(await page.locator("#action").isDisabled(),true);
   assert.equal(await page.locator("#actions").isVisible(),false);
@@ -276,13 +276,13 @@ try{
    assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-tufts"))>1000,"farm meadow geometry present");
    assert.equal(await page.locator("#world canvas").getAttribute("data-turf-style"),"short-v2");
    assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-triangles"))<=60800,"farm grass geometry budget");
-   const fpsBox=await bounds(page,"#graphics-menu summary");
+   const fpsBox=await bounds(page,"#graphics-menu > summary");
    assert.ok(!intersects(fpsBox,await bounds(page,"#zoom"))&&!intersects(fpsBox,await bounds(page,"#turn")),"FPS control overlaps camera buttons");
    await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});
    console.log(c.name+" farm software-renderer sample: "+await page.locator("#fps-counter").textContent());
-   await page.locator("#graphics-menu summary").click();await page.locator("#graphics-quality").selectOption("low");
+   await page.locator("#graphics-menu > summary").click();await page.locator("#graphics-quality").selectOption("low");
    assert.equal(await page.locator("#world canvas").getAttribute("data-graphics-quality"),"low");
-   await page.locator("#graphics-quality").selectOption("medium");await page.locator("#graphics-menu summary").click();
+   await page.locator("#graphics-quality").selectOption("medium");await page.locator("#graphics-menu > summary").click();
    const quest=await bounds(page,".quest"),mode=await bounds(page,".mode");
    assert.ok(!intersects(quest,mode),"quest overlaps mode");
    const hud=await bounds(page,".valley-hud"),pad=await bounds(page,"#pad"),action=await bounds(page,"#action");
@@ -343,7 +343,7 @@ try{
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-graphics-quality"),"medium","quality shared across scenes");
    await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});
    console.log(c.name+" village software-renderer sample: "+await page.locator("#fps-counter").textContent());
-   await page.locator("#graphics-menu summary").click();await page.locator("#graphics-quality").selectOption("high");await page.locator("#graphics-quality").selectOption("auto");await page.locator("#graphics-menu summary").click();
+   await page.locator("#graphics-menu > summary").click();await page.locator("#graphics-quality").selectOption("high");await page.locator("#graphics-quality").selectOption("auto");await page.locator("#graphics-menu > summary").click();
    await bounds(page,"#map-toggle");
    await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"true");await bounds(page,"#map-toggle");
    await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"false");
@@ -416,7 +416,7 @@ try{
     for(const route of ["network.html","economy.html","grow.html","asset-catalog.html","world.html"]){
      const response=await page.goto(base+"/gno3d/"+route,{waitUntil:"domcontentloaded"});
      assert.ok(response?.ok(),"secondary route unavailable: "+route);
-     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow on "+route);
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow on "+route);if(route==="asset-catalog.html"){await page.locator("[data-collection-view=guide]").click();assert.equal(await page.locator("#productive .asset-tile").count(),6);assert.equal(await page.locator("#market-id").count(),0);await page.locator("[data-collection-view=owned]").click();assert.equal(await page.locator("#portfolio-read").isDisabled(),true);await page.locator("[data-collection-view=market]").click();}
      await page.screenshot({path:out+"/"+c.name+"-"+route.replace(".html","")+".png",fullPage:true});
     }
    }

@@ -5,5 +5,7 @@
       "destination": "/gno3d/",
       "permanent": false
     }
-  ]
+  ],
+  "buildCommand": "npm install --no-save --package-lock=false @gnolang/gno-js-client@4.0.0 @gnolang/tm2-js-client@4.0.0 esbuild@0.25.12 buffer@6.0.3 && npx --no-install esbuild gno3d/chain/gameplay-sdk-entry.mjs --bundle --format=esm --platform=browser --target=es2022 --inject:gno3d/chain/gameplay-buffer-shim.mjs --alias:crypto=./gno3d/chain/gameplay-crypto-shim.mjs --outfile=gno3d/assets/gameplay-sdk.mjs",
+  "outputDirectory": "."
 }

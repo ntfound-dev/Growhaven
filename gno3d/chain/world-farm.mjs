@@ -101,6 +101,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   el("chain-claim").disabled=s.busy||!!s.pending||s.snapshot?.claimed!==false;
   el("chain-check").disabled=s.busy||!s.pending;
   el("chain-hash").textContent=s.pending?.state==="request"?"Wallet request unresolved; review World actions":s.pending?.hash??lastHash;
+  const sessionButton=el("gameplay-session-open");if(sessionButton){sessionButton.hidden=!s.gameplay?.available;sessionButton.disabled=s.busy||!!s.pending||!s.snapshot?.claimed;sessionButton.textContent=s.gameplay?.active?"Gameplay session · On":s.gameplay?.unresolved?"Review gameplay session":"Gameplay session";}
   onUpdate(s);
  }
  let lastHash="";
@@ -122,7 +123,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  });
  const actCommand=command=>task(async()=>{
   if(typeof session.submitCommand!=="function")throw Error("World actions are unavailable in Valley");
-  phase="Awaiting Adena…";render();onMessage("Approve the World transaction in Adena.");
+  const delegated=session.isDelegated?.(command)===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":"Approve the World transaction in Adena.");
   await checkSubmitted(await session.submitCommand(command));
  });
  el("chain-switch").addEventListener("click",e=>{if(state().busy||state().pending){e.preventDefault();onMessage("Resolve your wallet request or check the transaction first.");}});
@@ -138,5 +139,16 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  // Do not invoke onUpdate before the caller has assigned the controller.
  const reviewUnknown=confirmed=>task(async()=>{if(typeof session.reviewUnknown!=="function")throw Error("Use World recovery tools");await session.reviewUnknown(confirmed);onMessage("Wallet reviewed · farm refreshed.");});
  const refreshPendingView=()=>task(async()=>{await session.refreshPendingView();onMessage("Farm view refreshed. Review wallet history before another transaction.");});
+ const sessionButton=el("gameplay-session-open"),dialog=el("gameplay-session-dialog");
+ if(sessionButton&&dialog){
+  const consent=el("gameplay-session-consent"),enable=el("gameplay-session-enable"),end=el("gameplay-session-end"),status=el("gameplay-session-status");
+  function updateSessionDialog(){const s=state(),g=s.gameplay;status.textContent=g?.active?"Active · expires "+new Date(g.expiresAt*1000).toLocaleTimeString():g?.unresolved?"Authorization or revocation unresolved. Check Adena history and Manage Sessions.":g?.address?"Session inactive. Revoke before opening another.":"Off · Adena approval required for each action.";enable.disabled=s.busy||!!s.pending||!!g?.address||!consent.checked;end.disabled=s.busy||!!s.pending||!g?.address;}
+  sessionButton.onclick=()=>{consent.checked=false;updateSessionDialog();dialog.showModal();};
+  el("gameplay-session-close").onclick=()=>{if(!state().busy)dialog.close();};
+  dialog.addEventListener("cancel",e=>{if(state().busy)e.preventDefault();});
+  consent.onchange=updateSessionDialog;
+  enable.onclick=async()=>{if(!consent.checked||state().busy)return;enable.disabled=true;await task(async()=>{phase="Awaiting Adena…";render();await session.enableGameplay(true);onMessage("Gameplay session authorized.");});updateSessionDialog();if(state().gameplay.active)dialog.close();};
+  end.onclick=async()=>{end.disabled=true;await task(async()=>{phase="Awaiting Adena…";render();await session.endGameplay(true);onMessage("Gameplay session revoked.");});updateSessionDialog();};
+ }
  return {state,act,actCommand,render,reviewUnknown,refreshPendingView};
 }

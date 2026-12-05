@@ -4,11 +4,23 @@ import {chainScope,scopeKey,networkReceipt,farmCommand} from "./contract.mjs";
 import {worldCall} from "./world-contract.mjs";
 import {createWorldReader} from "./world-reader.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
+import {sessionActionAllowed} from "./gameplay-session.mjs";
 // Source and receipt proof passed at commit 9225146 (run 46922314479).
 // Each session fixes a single verified realm. No native transfer or auto retry.
-export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm)}={}){
+export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm),gameplayFactory=null}={}){
  if(!isWorldRealm(realm)||(reader.realm!==undefined&&reader.realm!==realm))throw Error("Invalid World reader scope");
- const journal=pendingJournal(storage);let scope=null,busy=false;
+ const journal=pendingJournal(storage);let scope=null,busy=false,gameplay=null;
+ const sessionStatus=()=>({available:realm===WORLD_FULL_REALM&&!!gameplayFactory,...gameplay?.status()});
+ const isDelegated=command=>!!gameplay?.status().active&&sessionActionAllowed(command?.action);
+ async function sessionAdmin(s,kind,confirmed){
+  const current=check(s);if(realm!==WORLD_FULL_REALM||!gameplayFactory||busy||journal.read(current))throw Error("Session unavailable or transaction pending");
+  if(confirmed!==true)throw Error("Explicit session consent required");busy=true;
+  try{await rpc.status();if(!gameplay)gameplay=await gameplayFactory();
+   const hooks={expectedMaster:current.account,beforeApproval:()=>journal.begin(current),onHash:hash=>journal.save(current,hash)};
+   const result=await (kind==="enable"?gameplay.enable({...hooks,confirmed:true,minutes:10,budgetUgnot:500000n}):gameplay.end(hooks));
+   if(result?.hash)journal.clear(current);return result;
+  }finally{busy=false;}
+ }
  function check(expected){if(!scope||!expected||scopeKey(expected)!==scopeKey(scope))throw Error("World wallet session changed");return scope;}
  async function open(resume=false){
   if(busy)throw Error("Wallet request in progress");
@@ -18,7 +30,8 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
  }
  function recovery(s){return journal.read(check(s));}
  return {
-  available:true,connect:()=>open(),resume:()=>open(true),recovery,
+  available:true,connect:()=>open(),resume:()=>open(true),recovery,sessionStatus,isDelegated,
+  enableGameplay:(s,confirmed)=>sessionAdmin(s,"enable",confirmed),endGameplay:(s,confirmed)=>sessionAdmin(s,"end",confirmed),
   async read(s,before,assetBefore){
    const current=check(s);
    const [p,v]=await Promise.all([reader.profile(current.account),reader.village({orderBefore:before,assetBefore})]);
@@ -29,7 +42,10 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
    const current=check(s);if(busy||journal.read(current))throw Error("Resolve current transaction first");
    worldCall(current.account,realm,command);
    busy=true;
-   try{await rpc.status();journal.begin(current);const hash=normalizeHash(await wallet.submit(current.account,realm,command));journal.save(current,hash);return networkReceipt(current,hash,"pending");}
+   try{await rpc.status();
+    if(gameplay?.status().unresolved)throw Error("Review or end the gameplay session before another transaction");
+    if(isDelegated(command)){const result=await gameplay.submit(command,{expectedMaster:current.account,beforeBroadcast:hash=>{journal.begin(current);journal.save(current,hash);}});return networkReceipt(current,normalizeHash(result.hash),"pending");}
+    journal.begin(current);const hash=normalizeHash(await wallet.submit(current.account,realm,command));journal.save(current,hash);return networkReceipt(current,hash,"pending");}
    finally{busy=false;}
   },
   async receipt(s,hash){
@@ -39,7 +55,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
    busy=true;
    try{const tx=await rpc.transaction(hash);if(normalizeHash(tx.hash)!==hash)throw Error("Wrong receipt");
     const result=networkReceipt(current,hash,tx.status,tx.height);
-    if(result.status!=="pending")journal.clear(current);
+    if(result.status!=="pending"){if(gameplay?.status().pendingHash===hash)gameplay.settle(result);journal.clear(current);}
     return result;
    }finally{busy=false;}
   },
@@ -51,11 +67,13 @@ const farmNames=Object.freeze({claim:"Claim",plant:"Plant",water:"Water",harvest
 export function createWorldSceneSession(api=createWorldWallet()){
  let scope=null,profile=null,displayProfile=null,busy=false,displayRead=null;
  const pending=()=>scope?api.recovery(scope):null;
- const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:scope?.realm===WORLD_FULL_REALM?displayProfile:null,pending:pending(),busy});
+ const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:scope?.realm===WORLD_FULL_REALM?displayProfile:null,pending:pending(),busy,gameplay:api.sessionStatus?.()??{available:false}});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
  async function refresh(){profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");profile=await api.profile(scope);displayProfile=profile;return profile.snapshot;}
  return {
-  state,
+  state,isDelegated:command=>api.isDelegated?.(command)===true,
+  enableGameplay:confirmed=>task(async()=>{if(!scope||!profile?.snapshot.claimed||pending())throw Error("Claim and sync your farm first");return api.enableGameplay(scope,confirmed);}),
+  endGameplay:confirmed=>task(async()=>{if(!scope||pending())throw Error("Resolve the transaction first");return api.endGameplay(scope,confirmed);}),
   connect:()=>task(async()=>{scope=null;profile=null;displayProfile=null;scope=await api.connect();if(!pending())return refresh();}),
   resume:()=>task(async()=>{scope=null;profile=null;displayProfile=null;scope=await api.resume();if(!pending())return refresh();}),
   submitCommand:(command)=>task(async()=>{

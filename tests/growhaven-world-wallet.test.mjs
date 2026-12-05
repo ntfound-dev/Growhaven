@@ -62,3 +62,18 @@ test("Session gas estimates use bounded fee and remaining lifetime budget",()=>{
  assert.throws(()=>gameplayFee(9000000n,null,200000n),/limit/);
  assert.throws(()=>gameplayFee(100000n,{amount:1000,gas:100000,denom:"bad"},2000n),/price/);
 });
+
+
+test("Opt-in gameplay routes only allowed actions and journals hash before broadcast",async()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ let active=false,delegated=0,manual=0,pendingHash=null;
+ const rpc={status:async()=>({height:1}),transaction:async()=>({hash,status:"confirmed",height:2})};
+ const wallet={account:async()=>account,submit:async()=>{manual++;return hash;}};
+ const reader={profile:async()=>({snapshot:{claimed:true}})};
+ const gameplay={status:()=>({active,pendingHash,unresolved:!!pendingHash}),enable:async(o)=>{assert.equal(o.expectedMaster,account);assert.equal(o.minutes,10);assert.equal(o.budgetUgnot,500000n);o.beforeApproval();o.onHash(hash);active=true;return {hash};},submit:async(command,o)=>{assert.equal(command.action,"Plant");o.beforeBroadcast(hash);assert.ok([...m.values()].some(v=>v.includes(hash)));delegated++;pendingHash=hash;return {hash};},settle:r=>{assert.equal(r.hash,hash);pendingHash=null;}};
+ const api=createWorldWallet({realm:WORLD_FULL_REALM,rpc,wallet,reader,storage,gameplayFactory:async()=>gameplay});
+ const scope=await api.resume();assert.equal(api.sessionStatus().available,true);await api.enableGameplay(scope,true);
+ await api.submit(scope,{action:"Plant",args:[0]});assert.equal(delegated,1);assert.equal(api.recovery(scope).hash,hash);
+ await assert.rejects(api.submit(scope,{action:"Plant",args:[1]}),/Resolve/);await api.receipt(scope,hash);
+ await api.submit(scope,{action:"BuySeed",args:[]});assert.equal(manual,1);
+});

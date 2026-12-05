@@ -695,3 +695,8 @@ The isolated browser session candidate now uses unsigned placeholder simulation 
 ### CI repair — 2026-12-05
 
 Commit 902926c passed all 193 JS tests, but SDK bundling failed on the upstream Node crypto import and the deployment validator had an indentation error. The candidate browser bundle now maps the SDK randomFillSync import to Web Crypto getRandomValues (no insecure fallback), and the Python validation block retains its existing assertions with corrected indentation. Re-run CI to verify. Autosign is still not released to production.
+
+
+## 2026-12-05 — Explicit Onyx browser session trial
+
+World Full now accepts an opt-in URL parameter `session=1` and displays a gameplay session control only in that mode. The trial requests 10 minutes and a lifetime native spend cap of 500000ugnot; grant and revoke fees are separate. The consent screen discloses realm-wide authority, requires a disposable testnet wallet and explains that leaving/reloading drops the local key but does not revoke the chain grant. Allowed crop actions are routed to the delegated signer, other calls remain manual, and the scoped recovery journal records the deterministic hash before broadcast. Admin requests use the same recovery journal. Vercel builds the pinned same-origin SDK bundle. Regular gameplay does not load the SDK. Tests cover routing and journal ordering with injected fixtures; genuine store-extension permission, gas simulation, public RPC/session grant, repeated session-signed farm calls and revocation remain unverified. Do not treat the trial as production-ready. The code does not request master keys or auto-create grants.

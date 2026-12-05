@@ -3,7 +3,9 @@ import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {createWorldWallet,createWorldSceneSession} from "./chain/world-wallet.mjs";
 const mode=new URLSearchParams(location.search).get("mode");
 const full=mode==="world-full";
-const scene=()=>full?createWorldSceneSession(createWorldWallet({realm:WORLD_FULL_REALM})):createWorldSceneSession();
+const sessionTrial=full&&new URLSearchParams(location.search).get("session")==="1";
+const gameplayFactory=sessionTrial?async()=>{const sdk=await import("./assets/gameplay-sdk.mjs");return sdk.createGameplaySession({sdk,adena:globalThis.adena});}:null;
+const scene=()=>full?createWorldSceneSession(createWorldWallet({realm:WORLD_FULL_REALM,gameplayFactory})):createWorldSceneSession();
 const el=id=>document.getElementById(id);
 let busy=false;
 async function enterGame(){

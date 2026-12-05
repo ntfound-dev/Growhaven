@@ -3,7 +3,7 @@ import {worldCall} from "./world-contract.mjs";
 
 // Candidate browser transport. No external scripts, storage, master key or
 // implicit consent. Import the official SDK from a reviewed same-origin bundle.
-// Do not wire this adapter into production until real Onyx acceptance passes.
+// Only the explicitly selected Onyx test mode may load this transport.
 const actions=new Set(["Plant","Water","Harvest","PlantBatch","WaterBatch","HarvestBatch","PlantCorn","PlantVegetables","PlantNamedCrop","WaterFarmerCrop","FertilizeCorn","FertilizeVegetables","HarvestCorn","HarvestVegetables","PlantFarmerBatch","WaterFarmerBatch","FertilizeFarmerBatch","HarvestFarmerBatch","RefillWater"]);
 export const sessionActionAllowed=action=>actions.has(action);
 const b64=bytes=>btoa(String.fromCharCode(...bytes));
@@ -40,12 +40,12 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
  async function verifyNetwork(p){const s=await p.getStatus();if(s.node_info?.network!==GNO_CHAIN_ID||s.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Onyx network");}
  async function readGrant(){if(!session||!signer||!provider||now()>=session.expiresAt)throw Error("Gameplay session expired or inactive");if(await account()!==session.master)throw Error("Wallet account changed");await verifyNetwork(provider);return verifyGameplayGrant(await provider.getSession(session.master,session.address),session,now());}
  function status(){return {active:!!session&&!!signer&&!unresolved&&now()<session.expiresAt,busy,unresolved,expiresAt:session?.expiresAt??null,address:session?.address??null,pendingHash};}
- async function enable({confirmed=false,minutes=60,budgetUgnot=1000000n}={}){
+ async function enable({confirmed=false,minutes=10,budgetUgnot=500000n,expectedMaster,beforeApproval=()=>{},onHash=()=>{}}={}){
   return locked(async()=>{
    if(confirmed!==true||!Number.isInteger(minutes)||minutes<1||minutes>60||typeof budgetUgnot!=="bigint"||budgetUgnot<1n||budgetUgnot>2000000n)throw Error("Explicit bounded session consent is required");
    if(session||unresolved)throw Error("End or review the previous session first");
    if(!sdk?.GnoWallet||!sdk?.GnoJSONRPCProvider||!sdk?.secp256k1PubKeyToAny||!adena?.DoContract)throw Error("Session SDK or Adena unavailable");
-   const master=await account();provider=await sdk.GnoJSONRPCProvider.create(GNO_RPC);await verifyNetwork(provider);
+   const master=await account();if(master!==expectedMaster)throw Error("Wallet account changed");provider=await sdk.GnoJSONRPCProvider.create(GNO_RPC);await verifyNetwork(provider);
    signer=await sdk.GnoWallet.createRandom({addressPrefix:"g"});signer.connect(provider);
    const key=await signer.getSigner().getPublicKey(),address=await signer.getAddress(),expiresAt=now()+minutes*60;
    if(!validAddress(address)||address===master)throw Error("Invalid delegated account");
@@ -54,16 +54,18 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    // Unknown approval outcomes must not trigger another grant.
    unresolved=true;
    try{
+    beforeApproval();
     const result=await adena.DoContract(grant,{withNotification:true,isVisibleResult:true});
     if(result?.status!=="success"||result.code!==0)throw Error("Session authorization not confirmed; review Adena");
-    const hash=normalizeHash(result.data?.hash);
-    const receipt=await rpc.transaction(hash);if(receipt.status!=="confirmed")throw Error("Session authorization receipt not confirmed");await readGrant();unresolved=false;return {hash,...status()};
+    const hash=normalizeHash(result.data?.hash);onHash(hash);
+    const receipt=await waitReceipt(hash);if(receipt.status!=="confirmed")throw Error("Session authorization receipt not confirmed");await readGrant();unresolved=false;return {hash,...status()};
    }catch(e){signer=null;provider=null;throw e;}
   });
  }
- async function submit(command){
+ async function submit(command,{expectedMaster,beforeBroadcast}={}){
   return locked(async()=>{
    if(unresolved||!sessionActionAllowed(command?.action))throw Error("Gameplay action requires manual wallet approval");
+   if(!session||session.master!==expectedMaster||typeof beforeBroadcast!=="function")throw Error("Session scope or recovery journal unavailable");
    const grant=await readGrant();
    const msg=worldCall(session.master,WORLD_FULL_REALM,command).messages[0];
    if(msg.type!=="/vm.m_call"||msg.value.pkg_path!==WORLD_FULL_REALM||msg.value.caller!==session.master||msg.value.send!=="")throw Error("Invalid gameplay transaction scope");
@@ -83,7 +85,8 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    // be reconciled without sending the transaction a second time.
    const bytes=sdk.Tx.encode(signed).finish();
    const hash=b64(new Uint8Array(await cryptoApi.subtle.digest("SHA-256",bytes)));
-   pendingHash=normalizeHash(hash);unresolved=true;
+   const normalized=normalizeHash(hash);beforeBroadcast(normalized);
+   pendingHash=normalized;unresolved=true;
    try{
     const result=await signer.sendTransaction(signed,sdk.TransactionEndpoint.BROADCAST_TX_COMMIT);
     if(normalizeHash(result?.hash)!==pendingHash)throw Error("Unexpected session transaction hash");
@@ -91,6 +94,8 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    return {hash:pendingHash};
   });
  }
+ async function waitReceipt(hash){let r=await rpc.transaction(hash);for(let i=0;i<6&&r.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1200));r=await rpc.transaction(hash);}if(normalizeHash(r.hash)!==hash)throw Error("Wrong session receipt");return r;}
+ function settle(r){if(!pendingHash||normalizeHash(r.hash)!==pendingHash)throw Error("Wrong session receipt");if(r.status==="confirmed"||r.status==="failed"){pendingHash=null;unresolved=false;}return r;}
  async function check(){
   return locked(async()=>{
    if(!pendingHash||!unresolved)throw Error("No delegated transaction to check");
@@ -99,22 +104,23 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    if(r.status!=="confirmed"&&r.status!=="failed")return r;
    // Re-read the authorization and budget before enabling another write.
    // A revoked/expired grant remains blocked; never auto-fallback.
-   await readGrant();pendingHash=null;unresolved=false;return r;
+   return settle(r);
   });
  }
- async function end(){
+ async function end({expectedMaster,beforeApproval=()=>{},onHash=()=>{}}={}){
   return locked(async()=>{
    if(!session){clear();return;}
    if(pendingHash)throw Error("Check the delegated transaction before ending the session");
    // Destroy local signer first even if wallet refuses revocation.
    const record=session;signer=null;provider=null;unresolved=true;
-   if(await account()!==record.master)throw Error("Return to the original Adena account to revoke");
+   if(expectedMaster!==record.master||await account()!==record.master)throw Error("Return to the original Adena account to revoke");
+   beforeApproval();
    const result=await adena.DoContract({messages:[{type:"/auth.m_revoke_session",value:{creator:record.master,session_key:record.wrapped}}]},{withNotification:true,isVisibleResult:true});
    if(result?.status!=="success"||result.code!==0)throw Error("Revoke the session in Adena Manage Sessions");
-   const hash=normalizeHash(result.data?.hash);const receipt=await rpc.transaction(hash);if(receipt.status!=="confirmed")throw Error("Revocation receipt not confirmed; review Adena Manage Sessions");clear();return {hash};
+   const hash=normalizeHash(result.data?.hash);onHash(hash);const receipt=await waitReceipt(hash);if(receipt.status!=="confirmed")throw Error("Revocation receipt not confirmed; review Adena Manage Sessions");clear();return {hash};
   });
  }
  // Local stop discards signer references but retains the public grant for revoke.
  // Page reload loses the key; revoke remaining grants in Adena Manage Sessions.
- return {status,enable,submit,check,end,forgetLocal:()=>{if(busy)throw Error("Request in progress");signer=null;provider=null;}};
+ return {status,enable,submit,check,settle,end,forgetLocal:()=>{if(busy)throw Error("Request in progress");signer=null;provider=null;}};
 }

@@ -17,7 +17,7 @@ export function productionActions(profile,slot,now){
 }
 export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
  const el=id=>doc.getElementById(id),dialog=el("world-panel"),slot=el("world-slot");
- let active="inventory";
+ let active="inventory",selectedRole="";
  const businessRoot=el("world-business-content");
  let businessSignature="",focusFacility="",businessArea="overview";
  const labels={coins:"Coin",seeds:"Wheat seeds",wheat:"Wheat",cornSeeds:"Corn seeds",corn:"Corn",eggs:"Eggs",milk:"Milk",fertilizer:"Fertilizer",locked:"Reserved Coin"};
@@ -110,19 +110,21 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
   for(const b of dialog.querySelectorAll("[data-full-command]"))b.disabled=lock||!full||(b.dataset.fullCommand==="EatMeal"&&!p?.business?.stock.breakfast);
   const i=Number(slot.value),prod=p?.production?.[i],now=Math.floor(Date.now()/1000);
   el("world-slot-state").textContent=prod?"Corn: "+(prod.ready?(prod.ready<=now?"ready":"growing"):"empty")+" · Animals: "+(prod.animalReady?(prod.animalReady<=now?"ready":"feeding"):"idle"):"Not available";
-  for(const b of dialog.querySelectorAll("[data-world-role]"))b.disabled=lock||!!inv?.role||!!waiting||(b.hasAttribute("data-full-only")&&!full);
+  for(const b of dialog.querySelectorAll("[data-world-role]")){b.disabled=lock||!!inv?.role||!!waiting||(b.hasAttribute("data-full-only")&&!full);b.setAttribute("aria-pressed",String(b.dataset.worldRole===selectedRole));}
+  const roleButton=[...dialog.querySelectorAll("[data-world-role]")].find(b=>b.dataset.worldRole===selectedRole);el("profession-confirm").hidden=!selectedRole||!!inv?.role||!roleButton||roleButton.hidden;el("profession-choose").disabled=!roleButton||roleButton.disabled;el("profession-choice").textContent=selectedRole?"Unlock "+selectedRole+" without spending Coin. Your starter farm and shared bag stay yours.":"";el("profession-choose").textContent=selectedRole?"Choose "+selectedRole+" · Free":"Choose profession";
   const actions=productionActions(p,i,now);
   for(const b of dialog.querySelectorAll("[data-world-production]"))b.disabled=lock||!actions.includes(b.dataset.worldProduction);
   for(const b of dialog.querySelectorAll("[data-world-recover]"))b.disabled=lock||(b.dataset.worldRecover==="egg"&&!inv.eggs)||(b.dataset.worldRecover==="milk"&&!inv.milk);
  }
  function submit(action,args){if(controller.state().busy||controller.state().pending)return;dialog.close();void controller.actCommand({action,args});}
- for(const b of dialog.querySelectorAll("[data-world-role]"))b.onclick=()=>{const role=b.dataset.worldRole;if(confirm("Choose "+role+"? This is free. Your shared bag and starter farm stay yours."))submit("SelectProfession",[role]);};
+ for(const b of dialog.querySelectorAll("[data-world-role]"))b.onclick=()=>{selectedRole=b.dataset.worldRole;render();};
+ el("profession-choose").onclick=()=>{const b=[...dialog.querySelectorAll("[data-world-role]")].find(x=>x.dataset.worldRole===selectedRole);if(b&&!b.disabled&&!b.hidden)submit("SelectProfession",[selectedRole]);};
  for(const b of dialog.querySelectorAll("[data-world-production]"))b.onclick=()=>submit(b.dataset.worldProduction,[Number(slot.value)]);
  for(const b of dialog.querySelectorAll("[data-world-recover]"))b.onclick=()=>submit("Recover",[b.dataset.worldRecover]);
  for(const b of dialog.querySelectorAll("[data-full-command]"))b.onclick=()=>{if(controller.state().scope?.realm===WORLD_FULL_REALM)submit(b.dataset.fullCommand,b.dataset.arg?[b.dataset.arg]:[]);};
  for(const a of dialog.querySelectorAll("[data-full-market-link]"))a.onclick=e=>{const s=controller.state();if(s.busy||s.pending||s.scope?.realm!==WORLD_FULL_REALM)e.preventDefault();};
  slot.onchange=render;el("world-close-panel").onclick=()=>dialog.close();
- function open(page="inventory",facility=""){onOpen();focusFacility=facility;businessArea="overview";selectPage(page);if(!dialog.open)dialog.showModal();render();}
+ function open(page="inventory",facility=""){onOpen();selectedRole="";focusFacility=facility;businessArea="overview";selectPage(page);if(!dialog.open)dialog.showModal();render();}
  el("world-open-panel").onclick=()=>open();
  return {render,open};
 }

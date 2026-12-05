@@ -35,7 +35,7 @@ async function worldScenarios(browser,c){
  page.on("pageerror",e=>errors.push(e.message));
  // The contract address is public; this distinct test account is never signed with.
  const account="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
- let state="unclaimed",walletWrites=0;
+ let state="unclaimed",walletWrites=0,livestockFixture=false;
  const hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";
  const typed=v=>'("'+v+'" string)';
  await ctx.addInitScript(({account})=>{
@@ -52,7 +52,7 @@ async function worldScenarios(browser,c){
   else if(u.pathname==="/abci_query"){
    const expr=Buffer.from(u.searchParams.get("data").slice(2),"hex").toString("utf8");
    const method=expr.match(/\.([A-Za-z]+)\(/)?.[1];
-   const values={Snapshot:typed(state==="unclaimed"?"unclaimed":"v1|20,6,0"+"|0,false".repeat(6)),Inventory:typed(state==="unclaimed"?"unclaimed":"v2|Farmer|20,0,6,0,2,0,0,0,0"),Production:typed(state==="unclaimed"?"unclaimed":"v1"+"|0,false,0".repeat(3)),Needs:typed(state==="unclaimed"?"unclaimed":"v1|100,100,100"),Scores:typed(state==="unclaimed"?"unclaimed":"v1|1|0,0,0"),FarmCount:"(1 int)",OrderCount:"(0 int)",AssetCount:"(0 int)",Leaderboard:typed("v1|1")};
+   const values={Snapshot:typed(state==="unclaimed"?"unclaimed":"v1|20,6,0"+"|0,false".repeat(6)),Inventory:typed(state==="unclaimed"?"unclaimed":"v2|Farmer|20,0,6,0,2,0,0,0,0"),Production:typed(state==="unclaimed"?"unclaimed":"v1"+"|0,false,0".repeat(3)),Needs:typed(state==="unclaimed"?"unclaimed":"v1|100,100,100"),Scores:typed(state==="unclaimed"?"unclaimed":"v1|1|0,0,0"),FarmCount:"(1 int)",OrderCount:"(0 int)",AssetCount:livestockFixture?"(2 int)":"(0 int)",Asset:typed("v1|"+(expr.match(/Asset\((\d+)\)/)?.[1]??"1")+"|hen|"+(expr.includes("Asset(2)")?"g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v":account)+"|0"),Leaderboard:typed("v1|1")};
    assert.ok(Object.hasOwn(values,method),"unexpected fixture method "+method);
    result={response:{ResponseBase:{Error:null,Data:Buffer.from(values[method]).toString("base64")}}};
   }else if(u.pathname==="/tx")result={hash,height:"1574174",tx_result:{ResponseBase:{Error:null}}};
@@ -94,6 +94,22 @@ async function worldScenarios(browser,c){
   await page.locator("#village-travel").click();
   await page.waitForURL("**/village.html");
   await page.locator("#village-scene canvas").waitFor({state:"visible"});
+  livestockFixture=true;
+  await page.locator("#station-toggle").click();await page.locator("#directory [data-station=assets]").click();
+  await page.locator("#livestock-product").waitFor({state:"visible"});
+  assert.equal(await page.locator("#livestock-coins").textContent(),"—");
+  await page.locator("#village-connect").click();await page.locator(".hen-buy").waitFor({state:"visible"});
+  assert.equal(await page.locator(".hen-buy").isDisabled(),false);
+  assert.equal(await page.locator("#livestock-coins").textContent(),"20");
+  await shot("livestock-market");
+  await page.locator('[data-station-view="actions"]').click();
+  assert.equal(await page.locator(".hen-buy").isVisible(),false);
+  assert.equal(await page.locator("#livestock-owned").textContent(),"1");
+  assert.equal(await page.locator(".hen-owned:visible").count(),1);
+  assert.equal(await page.locator(".hen-action-list article:visible").count(),1);
+  await shot("livestock-barn");
+  await page.locator('[data-station-view="registry"]').click();assert.equal(await page.locator("#village-trade").isVisible(),false);
+  await page.locator("#station-close").click();livestockFixture=false;
   await page.locator("#return-farm").click();
   await page.waitForURL("**/play.html?mode=world");
   await page.waitForFunction(()=>document.getElementById("coins").textContent==="20");
@@ -286,8 +302,12 @@ try{
     try{await page.waitForFunction(()=>document.getElementById("station-toggle").dataset.facility==="assets",null,{timeout:90000});}finally{await page.keyboard.up("ArrowUp");}
     assert.match(await page.locator("#station-toggle").textContent(),/Interact · Livestock/);
     await page.locator("#station-toggle").click();assert.equal(await page.locator("#station-title").textContent(),"Livestock exchange");
-    await page.locator('[data-station-view="actions"]').click();await page.locator("#village-connect").waitFor({state:"visible"});
-    await page.screenshot({path:out+"/"+c.name+"-livestock-interaction.png"});await page.locator("#station-close").click();
+    assert.equal(await page.locator("#guide-start").isVisible(),false);
+    await page.locator("#livestock-product").waitFor({state:"visible"});
+    assert.equal(await page.locator("#livestock-coins").textContent(),"—");
+    await page.locator("#village-connect").waitFor({state:"visible"});
+    await page.screenshot({path:out+"/"+c.name+"-livestock-interaction.png"});
+    await page.locator('[data-station-view="actions"]').click();await page.locator("#livestock-barn-note").waitFor({state:"visible"});await page.locator("#station-close").click();
    }
    await page.goto(base+"/gno3d/world-play.html",{waitUntil:"domcontentloaded"});
    await page.locator(".play-world-link").waitFor({state:"visible"});

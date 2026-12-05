@@ -6,6 +6,7 @@ import {STATIONS,nearbyFacility,stationApproach,villageDestination} from "./vill
 import {rect,blocked} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
+import {mountLivestockPresentation} from "./assets/livestock-ui.mjs";
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,distantWoodland} from "./assets/environment.mjs";
 const el=id=>document.getElementById(id),reader=createWorldReader();
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
@@ -19,18 +20,24 @@ function moveVillage(x,z,dx,dz,obstacles){
  return {x,z};
 }
 const trading=mountVillageTrade({onSettled:()=>void refresh(),onChange:()=>{if(trading.state().pending){stationView="actions";setPanel(true);}renderViews();updateDock();}});
+const livestock=mountLivestockPresentation(trading);
 const descriptions={market:"Shared market orders and NPC supplies.",quests:"Player-created supply requests with Coin escrow.",ranks:"Weekly on-chain scores by profession.",well:"Recover energy, satiety and hydration here.",assets:"Unique productive hens and their recorded owners.",farm:"Return to your wallet-bound World farm."};
 const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",assets:"◇",farm:"⌂"};
 const stationSub={market:"Buy & sell supplies",quests:"Player requests",ranks:"Weekly scores",well:"Food, water & rest",assets:"Productive hens",farm:"Your own homestead"};
 for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function renderViews(){
- const pending=trading.state().pending,actionable=["market","quests","well","assets"].includes(selected?.id);
- const actions=!!pending||actionable&&stationView==="actions";
+ const pending=trading.state().pending,animal=selected?.id==="assets",actionable=["market","quests","well","assets"].includes(selected?.id);
+ const actions=!!pending||(animal?stationView!=="registry":actionable&&stationView==="actions");
  el("directory").hidden=!!selected||!!pending;
  el("directory-back").hidden=!selected||!!pending;
- el("guide-start").hidden=!selected||!!pending;
+ el("guide-start").hidden=!selected||!!pending||(animal&&near===selected.id);
  el("station-views").hidden=!actionable||!!pending||selected?.id==="well";
  el("station-data").hidden=actions;
+ el("station-kicker").textContent=animal?"GROWHAVEN · ANIMAL HUSBANDRY":"VILLAGE DIRECTORY";
+ el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Market":"Browse";
+ el("station-views").querySelector('[data-station-view="actions"]').textContent=animal?"My Barn":"My actions";
+ el("station-views").querySelector('[data-station-view="registry"]').hidden=!animal;
+ livestock.render({selected,stationView,data,readError});
  // The signed controller owns the hidden state of its root. Only change its presentation via an ancestor class.
  el("station-panel").classList.toggle("show-station-actions",actions);
  el("station-panel").classList.toggle("station-recovery",!!pending);
@@ -88,15 +95,15 @@ function render(){
  }else if(s.id==="ranks"){
   for(const b of data.leaderboards){card(b.category+" · week "+b.week,b.rows.length?"Verified realm scores":"No ranked activity");for(const [i,r] of b.rows.entries())card("#"+(i+1)+" · "+r.points+" points",r.owner);}
  }else{
-  card(data.assetCount+" recorded hens",data.assets.length?"Latest "+data.assets.length+" registered assets.":"No hens registered yet. Open My actions to view purchase and care options.");
-  for(const x of data.assets)card("Hen #"+x.id,x.owner+" · "+(x.ready?"Production active":"Idle"));
+  card(data.assetCount+" registered hens",data.assets.length?"Latest "+data.assets.length+" on-chain records. This is an ownership registry, not a transaction history.":"No hens have been registered on the current World realm.");
+  for(const x of data.assets)card("Hen #"+x.id,x.owner+" · "+(x.ready===0?"Needs feed":x.ready<=Math.floor(Date.now()/1000)?"Eggs ready":"Producing"));
  }
 }
 async function refresh(){
  if(busy)return;busy=true;el("sync").disabled=true;data=null;readError="";render();el("network").textContent="Reading Onyx World…";
  try{data=await reader.village();el("network").textContent=data.farms+" farms · "+data.orderCount+" orders · observed block "+data.height;}
  catch(e){readError=e.message;el("network").textContent="World read unavailable · "+readError;}
- finally{busy=false;el("sync").disabled=false;render();}
+ finally{busy=false;el("sync").disabled=false;render();renderViews();}
 }
 el("sync").onclick=()=>void refresh();mountTownFeed();renderViews();void refresh();
 async function startScene(){

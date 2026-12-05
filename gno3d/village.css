@@ -79,3 +79,46 @@
 
 /* A reachable building gets an explicit action rather than a generic directory label. */
 .village-dock #station-toggle.near-facility{background:#e9c77e;color:#273b2c;border-color:#d4a451;line-height:1.18;min-height:44px}
+
+/* A self-contained animal shop, not a directory or a full-height blank sheet. */
+.station-panel.livestock-mode{bottom:auto;max-height:calc(100dvh - 118px);width:min(430px,calc(100% - 24px));gap:9px;padding:14px;background:#f5e9d2}
+.livestock-mode .station-title{top:-14px;margin:-14px -14px 0;padding:12px 14px;align-items:center}
+.livestock-mode .station-title small{font-size:8px;letter-spacing:.10em;color:#708063}
+.livestock-mode .station-title h2{font-size:clamp(18px,4.8vw,24px);text-transform:capitalize}
+.livestock-mode .station-buttons{gap:4px}.livestock-mode #sync{font-size:11px;padding:6px;min-width:40px}
+.livestock-mode .station-intro,.livestock-mode .community-tools{display:none}
+.livestock-mode #directory-back{font-size:12px;min-height:32px;padding:2px 0}
+.livestock-mode #guide-start{min-height:36px;font-size:11px}
+.livestock-context{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#52674e;padding:0 1px 8px;flex-wrap:wrap}
+.livestock-context i{width:7px;height:7px;border-radius:50%;display:inline-block;background:#748b63;margin-right:2px}
+.livestock-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.livestock-metrics>div{min-width:0;padding:8px 5px;border:1px solid #d3c4a4;background:#fff9eb;border-radius:7px}
+.livestock-metrics small{display:block;color:#63725a;font-size:9px;line-height:1.15;min-height:21px}
+.livestock-metrics strong{font:700 19px/1.2 Georgia,serif;display:block;overflow-wrap:anywhere;color:#304e39}
+.station-panel.livestock-mode #station-views{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px}
+.livestock-mode #station-views button{font-size:12px;padding:6px}
+#livestock-product{border:1px solid #c8b48d;border-radius:11px;overflow:hidden;background:#fff9eb;flex:none}
+.hen-art{position:relative;background:#dbe4c0;height:clamp(100px,22dvh,155px);overflow:hidden}
+.hen-art svg{display:block;height:100%;width:100%;object-fit:contain}
+.hen-art-tag{position:absolute;top:8px;left:8px;border-radius:5px;background:#355c43;color:#fff4d8;padding:4px 6px;font-size:8px;letter-spacing:.09em}
+.hen-product-copy{padding:10px 12px}.hen-product-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.hen-product-title h3{font:700 21px Georgia,serif;margin:0}.hen-product-title strong{font:700 22px Georgia,serif;color:#876323;white-space:nowrap}.hen-product-title strong small{font:600 11px system-ui}
+.hen-product-copy p{font-size:12px;margin:6px 0 8px;color:#52664d}
+.hen-cycle{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#536b43;font-size:10px;font-weight:650}
+.hen-cycle span:nth-child(odd){background:#e9ebd7;padding:5px 6px;border-radius:5px;text-align:center}
+.livestock-mode #village-trade{flex:none}.livestock-mode .village-wallet{padding:9px 10px;background:#e8ead7}
+.livestock-mode .village-wallet h3{font-size:13px;margin:0 0 4px}.livestock-mode .village-wallet p{font-size:11px;margin:4px 0}
+.livestock-mode #village-account{overflow-wrap:anywhere}.livestock-mode #village-connect{min-height:42px}
+.livestock-mode[data-livestock-view="browse"] #village-connect:not(:disabled){background:#365c40;color:#fff8e5}
+.livestock-mode #village-trade-body .hen-action-list>h3,.livestock-mode #village-trade-body .hen-action-list>article:not(.hen-owned){display:none}
+.livestock-mode[data-livestock-view="browse"] .hen-action-list>article,.livestock-mode[data-livestock-view="browse"] .hen-action-list>button:not(.hen-buy){display:none}
+.livestock-mode[data-livestock-view="actions"] .hen-action-list>.hen-buy{display:none}
+.livestock-mode #village-trade-body .hen-buy{width:100%;margin:5px 0 0;min-height:46px;font-weight:750;background:#365c40;color:#fff8e5}
+.livestock-mode #village-trade-body .hen-owned{border:1px solid #d3c4a4;background:#fff9eb;border-radius:9px;padding:10px;margin:6px 0}
+.livestock-mode #village-trade-body .hen-owned>p{font-size:13px;font-weight:650}
+#livestock-barn-note{padding:10px 12px;border-radius:8px;background:#fff9eb;border:1px solid #d3c4a4}
+#livestock-barn-note h3{font:700 19px Georgia,serif;margin:0}#livestock-barn-note p{margin:5px 0;font-size:12px}#livestock-page-note{font-size:10px;color:#65745a}
+.livestock-mode .village-support summary{font-size:11px;min-height:36px}
+.livestock-mode.station-recovery .station-intro{display:flex}
+@media(max-width:700px){.station-panel.livestock-mode{width:calc(100% - 20px);right:10px;top:100px;max-height:calc(100dvh - 110px)}}
+@media(max-height:480px) and (orientation:landscape){.station-panel.livestock-mode{top:8px;width:min(430px,51vw);max-height:calc(100dvh - 16px)}.hen-art{height:92px}}

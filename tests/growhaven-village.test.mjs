@@ -9,6 +9,6 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/location.assign\("\.\/village.html"\)/);
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&!fullMode&&nearPortal/);assert.match(game,/if\(fullMode\)\{notify\("World Full village is not connected yet\."\);return;\}/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode\|\|fullMode/);assert.match(game,/location.assign\("\.\/village.html"\)/);
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });

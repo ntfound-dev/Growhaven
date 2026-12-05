@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — Compact World Full HUD
+
+World Full no longer auto-expands the wallet disclosure for unclaimed or unresolved transaction state. A compact context-aware button exposes Claim farm, Check transaction, Review wallet, Farm journal or Sync wallet without obscuring the player; the optional Wallet disclosure retains detailed state and recovery. Duplicate network label and journal decoration are reduced on mobile. Pending transactions still block chain writes and the scoped recovery page remains reachable directly. Legacy and Local HUD unchanged. Browser fixtures now exercise compact Full claim and unknown-request recovery, without real signing. CI and deployment verification pending.
+
 ### Launcher release correction
 
 The production Vercel alias was inspected and still pointed at `a5eef75` (old village landscape build); GitHub pushes had not created newer Vercel deployments. Browser acceptance on `c3acdb3` failed because the entry regression expected the retired Connect Adena label. Updated the assertion to require the actual World Full main CTA. New CI and production deployment must be independently verified.

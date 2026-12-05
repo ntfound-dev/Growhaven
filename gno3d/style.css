@@ -194,3 +194,22 @@
 .valley-hud #village-travel{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:4px 8px;border-radius:6px;background:#e8cc8c;color:#273b2c;font-size:11px;font-weight:750;touch-action:manipulation}.valley-hud #village-travel svg{width:15px;height:15px}.valley-hud #village-travel[hidden]{display:none!important}.valley-hud #village-travel:disabled{opacity:.45;cursor:not-allowed}@media(max-width:350px){.valley-hud #village-travel{padding:4px 6px;font-size:10px}}
 
 .valley-hud .farm-scope-note{margin:6px 0;padding:7px 8px;border-left:2px solid #d7a34b;color:#e8d8b5;font-size:11px;line-height:1.4}
+
+/* World Full: keep the game center clear; wallet details are an opt-in disclosure. */
+#full-hud-action[hidden]{display:none!important}
+.full-world .valley-hud{gap:5px}
+.full-world .valley-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px}
+.full-world .valley-hud .quest{width:auto;min-height:36px;max-width:100%;padding:5px 9px;flex:0 1 auto;border-radius:8px}
+.full-world .quest .quest-icon,.full-world .quest small,.full-world .mode>i,.full-world #chain-mode-label{display:none}
+.full-world .quest strong{font-size:12px;line-height:1.2}
+.full-world .valley-hud .mode{min-height:40px;padding:0 5px;gap:5px;border-radius:8px}
+.full-world .mode .chain-link{min-height:40px;padding:0 7px;display:inline-flex;align-items:center;border:0}
+.full-world #full-hud-action{min-height:40px;padding:5px 10px;background:#e8cc8c;color:#273b2c;font-size:12px;font-weight:750;border-radius:7px;pointer-events:auto;touch-action:manipulation}
+.full-world #full-hud-action:disabled{opacity:.5}
+.full-world .valley-hud .chain-world-panel:not([open]){width:auto;min-width:100px;max-width:100%;padding:0 8px;max-height:none}
+.full-world .chain-world-panel:not([open]) summary{min-height:36px;font-size:11px}
+.full-world .valley-hud .chain-world-panel[open]{width:min(280px,100%);max-height:min(36dvh,260px);overflow:auto}
+.full-world .chain-world-panel[open] .farm-scope-note{font-size:11px;padding:3px 6px;margin:4px 0}
+.full-world .chain-world-panel[open] button:disabled{display:none}
+.full-world .chain-world-panel[open] #chain-review-link:not([hidden]){margin-top:0}
+@media(max-width:600px){.full-world .valley-hud .quest{min-height:30px;padding:4px 7px}.full-world .quest strong{font-size:11px}.full-world .valley-hud .mode{min-height:38px}.full-world #full-hud-action,.full-world .mode .chain-link{min-height:38px;font-size:11px}.full-world .valley-hud .chain-world-panel[open]{max-height:min(36dvh,230px)}}

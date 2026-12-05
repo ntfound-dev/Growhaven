@@ -59,7 +59,7 @@ async function worldScenarios(browser,c){
   else if(u.pathname==="/abci_query"){
    const expr=Buffer.from(u.searchParams.get("data").slice(2),"hex").toString("utf8");
    const method=expr.match(/\.([A-Za-z]+)\(/)?.[1];
-   const values={Snapshot:typed(state==="unclaimed"?"unclaimed":"v1|20,6,0"+"|0,false".repeat(6)),Inventory:typed(state==="unclaimed"?"unclaimed":"v2|Farmer|20,0,6,0,2,0,0,0,0"),Production:typed(state==="unclaimed"?"unclaimed":"v1"+"|0,false,0".repeat(3)),Needs:typed(state==="unclaimed"?"unclaimed":"v1|100,100,100"),Scores:typed(state==="unclaimed"?"unclaimed":"v1|1|0,0,0"),FarmCount:"(1 int)",OrderCount:"(0 int)",AssetCount:livestockFixture?"(2 int)":"(0 int)",Asset:typed("v1|"+(expr.match(/Asset\((\d+)\)/)?.[1]??"1")+"|hen|"+(expr.includes("Asset(2)")?"g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v":account)+"|0"),Leaderboard:typed("v1|1")};
+   const values={Snapshot:typed(state==="unclaimed"?"unclaimed":"v1|20,6,0"+"|0,false".repeat(6)),Inventory:typed(state==="unclaimed"?"unclaimed":"v2|Farmer|20,0,6,0,2,0,0,0,0"),Production:typed(state==="unclaimed"?"unclaimed":"v1"+"|0,false,0".repeat(3)),Needs:typed(state==="unclaimed"?"unclaimed":"v1|100,100,100"),Scores:typed(state==="unclaimed"?"unclaimed":"v1|1|0,0,0"),Happiness:typed(state==="unclaimed"?"unclaimed":"v1|100|0"),FarmCount:"(1 int)",OrderCount:"(0 int)",AssetCount:livestockFixture?"(2 int)":"(0 int)",Asset:typed("v1|"+(expr.match(/Asset\((\d+)\)/)?.[1]??"1")+"|hen|"+(expr.includes("Asset(2)")?"g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v":account)+"|0"),Leaderboard:typed("v1|1")};
    assert.ok(Object.hasOwn(values,method),"unexpected fixture method "+method);
    result={response:{ResponseBase:{Error:null,Data:Buffer.from(values[method]).toString("base64")}}};
   }else if(u.pathname==="/tx")result={hash,height:"1574174",tx_result:{ResponseBase:{Error:null}}};
@@ -213,6 +213,20 @@ async function worldScenarios(browser,c){
   await page.locator("#reviewed").click();
   await page.locator("#features").waitFor({state:"visible"});
   assert.equal(await page.locator("#unknown-recovery").isVisible(),false);
+  // World Full must never auto-expand a blocking wallet panel.
+  state="unclaimed";await page.goto(base+"/gno3d/play.html?mode=world-full",{waitUntil:"domcontentloaded"});
+  await page.locator("#full-hud-action").waitFor({state:"visible"});
+  assert.equal(await page.locator("#full-hud-action").textContent(),"Claim farm");
+  assert.equal(await page.locator("#chain-world-panel").getAttribute("open"),null);
+  assert.ok((await bounds(page,"#chain-world-panel")).height<=45);
+  await shot("full-compact-claim");
+  await page.evaluate(async account=>{const {pendingJournal}=await import("./chain/pending-journal.mjs");const {chainScope}=await import("./chain/contract.mjs");const {WORLD_FULL_REALM,GNO_CHAIN_ID}=await import("./chain/gno-rpc.mjs");pendingJournal(sessionStorage).begin(chainScope(GNO_CHAIN_ID,WORLD_FULL_REALM,account));},account);
+  await page.reload({waitUntil:"domcontentloaded"});await page.locator("#full-hud-action").waitFor({state:"visible"});
+  assert.equal(await page.locator("#full-hud-action").textContent(),"Review wallet");
+  assert.equal(await page.locator("#chain-world-panel").getAttribute("open"),null);
+  assert.equal(await page.locator("#action").isDisabled(),true);
+  await shot("full-compact-recovery");await page.locator("#full-hud-action").click();await page.waitForURL("**/world-play.html?realm=full");
+  await page.locator("#connect").click();await page.locator("#unknown-recovery").waitFor({state:"visible"});
   assert.equal(await page.evaluate(()=>window.__testWrites||0),0);
   assert.equal(walletWrites,0);
   assert.deepEqual(errors,[],"fixture browser errors");

@@ -2,12 +2,12 @@ import {fresh} from "../farm.mjs";
 import {createGnoAdapter} from "./gno.mjs";
 import {createFarmSession} from "./farm-session.mjs";
 // The scene is a view of the chain, not a second economy. Never persist this projection.
-export function projectFarm(snapshot) {
+export function projectFarm(snapshot,business=null) {
  const view=fresh();
  view.coins=0;view.seeds=0;view.wheat=0;
  if(snapshot?.claimed){
   view.coins=snapshot.coins;view.seeds=snapshot.seeds;view.wheat=snapshot.wheat;
-  view.plots=snapshot.plots.map(p=>p.ready?{ready:p.ready*1000,watered:p.watered,planted:p.ready*1000-45000+(p.watered?15000:0)}:null);
+  view.plots=(business?.land??snapshot.plots).map(p=>p.ready?{ready:p.ready*1000,watered:p.watered,planted:p.ready*1000-45000+(p.watered?15000:0)}:null);
  }
  return view;
 }
@@ -19,11 +19,12 @@ export function worldAction(session,target,now) {
   if(target.shop.id==="produce")return s.wheat>0?"sellWheat":null;
   return null;
  }
- if(target.type!=="plot"||!Number.isInteger(target.i)||target.i<0||target.i>=6)return null;
- const p=s.plots[target.i];
+ const land=session.profile?.business?.land??s.plots;
+ if(target.type!=="plot"||!Number.isInteger(target.i)||target.i<0||target.i>=land.length)return null;
+ const p=land[target.i];
  if(!p.ready)return s.seeds>0?"plant":null;
  if(now>=p.ready*1000)return "harvest";
- return p.watered?null:"water";
+ return p.watered||session.profile?.business?.irrigation.water===0?null:"water";
 }
 export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,doc=document}) {
  const session=initialSession??createFarmSession(adapter);

@@ -1,5 +1,5 @@
 import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,validAddress} from "./gno-rpc.mjs";
-import {worldEconomyCall,fullRoles} from "./economy-contract.mjs";
+import {worldEconomyCall,fullRoles,fullGoods,fullSupplies,namedGoods} from "./economy-contract.mjs";
 export const categories=Object.freeze(["Farmer","Rancher","Community"]);
 export const recoveryActions=Object.freeze(["rest","sleep","water","basicMeal","egg","milk"]);
 const max=1000000000;
@@ -54,14 +54,25 @@ export function worldCall(account,realm,command){
  if(!validAddress(account)||!isWorldRealm(realm))throw Error("Invalid World scope");
  const {action,args}=command??{};if(!Array.isArray(args))throw Error("Invalid World command");
  const full=realm===WORLD_FULL_REALM;
+ const crops=["corn","vegetables",...namedGoods];
+ const mask=(v,limit)=>{const n=uint(v,1,(1<<limit)-1);if(n.toString(2).replace(/0/g,"").length>3)throw Error("Batch limit is three");return n;};
  let values;
  // Extended commands are explicitly restricted to the independently verified Full realm.
  if(full){
   switch(action){
-   case "RefillWater":case "ExpandLand":case "UpgradeWarehouse":case "RecoverCapital":case "GatherWood":case "EatMeal":case "BuyCow":
+   case "CompleteSeasonalQuest":case "FinalizeLeaderboard":case "EquipTool":case "RepairTool":case "CraftVehicle":case "RepairVehicle":case "RefillWater":case "ExpandLand":case "UpgradeWarehouse":case "RecoverCapital":case "GatherWood":case "EatMeal":case "BuyCow":
     if(args.length!==0)throw Error("Unexpected arguments");values=[];break;
    case "UpgradeFacility":case "ChangeProfession":case "OpenSecondBusiness":case "ChangeSecondBusiness":
     if(args.length!==1||!fullRoles.includes(args[0]))throw Error("Invalid profession");values=args;break;
+   case "PlantNamedCrop":if(args.length!==2||!namedGoods.includes(args[1]))throw Error("Invalid named crop");values=[uint(args[0],0,5),args[1]];break;
+   case "WaterFarmerCrop":if(args.length!==1)throw Error("Invalid slot");values=[uint(args[0],0,5)];break;
+   case "PlantBatch":case "WaterBatch":case "HarvestBatch":if(args.length!==1)throw Error("Invalid batch");values=[mask(args[0],12)];break;
+   case "WaterFarmerBatch":case "FertilizeFarmerBatch":case "HarvestFarmerBatch":case "FeedBatch":case "CollectBatch":case "FinishMealBatch":case "FinishCraftBatch":if(args.length!==1)throw Error("Invalid batch");values=[mask(args[0],6)];break;
+   case "PlantFarmerBatch":case "StartRecipeBatch":case "StartCraftBatch":if(args.length!==2||!(action==="PlantFarmerBatch"?crops:action==="StartRecipeBatch"?["breakfast","bread","soup"]:["tool","fence","parts","furniture"]).includes(args[0]))throw Error("Invalid batch item");values=[args[0],mask(args[1],6)];break;
+   case "DiscardStock":if(args.length!==2||![...fullGoods,...fullSupplies].includes(args[0]))throw Error("Invalid stock");values=[args[0],uint(args[1],1,240)];break;
+   case "PlaceDecorationAt":case "RemoveDecorationAt":if(args.length!==2||!["fence","furniture"].includes(args[0]))throw Error("Invalid decoration");values=[args[0],uint(args[1],0,args[0]==="fence"?11:5)];break;
+   case "SetVisitPermission":if(args.length!==1||typeof args[0]!=="boolean")throw Error("Invalid permission");values=args;break;
+   case "CompleteQuest":if(args.length!==1||!["daily","community"].includes(args[0]))throw Error("Invalid quest");values=args;break;
    case "CloseSecondBusiness":
     if(args.length!==0)throw Error("Unexpected arguments");values=[];break;
    case "Leisure":

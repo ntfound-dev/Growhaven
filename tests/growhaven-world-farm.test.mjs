@@ -27,3 +27,5 @@ test("3D mode has explicit storage isolation and no optimistic chain changes",()
  assert.match(code,/if\(networkMode\)\{const a=available\(\);if\(a\)void chainWorld.act/);
  assert.equal((code.match(/localStorage.setItem/g)||[]).length,1);
 });
+
+test("Full expansion projection uses live land and never a local save",()=>{const plots=Array.from({length:6},()=>({ready:0,watered:false})),snapshot={claimed:true,coins:20,seeds:4,wheat:0,plots};const business={land:[...plots,{ready:0,watered:false}],irrigation:{water:0}};assert.equal(projectFarm(snapshot,business).plots.length,7);assert.equal(worldAction({snapshot,profile:{business}},{type:"plot",i:6},0),"plant");});

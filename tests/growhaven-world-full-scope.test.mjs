@@ -79,3 +79,6 @@ test("Named crop stock follows the canonical wire order",()=>{
  assert.equal(parseCropStock(raw).tomato,2);assert.equal(parseCropStock(raw).tomatoSeed,1);
  assert.throws(()=>parseCropStock(raw.replace("tomato,","wheat,")));
 });
+
+import {parseCropJobs,parseDecoration,parseProgress} from "../gno3d/chain/world-business.mjs";
+test("Full production, progression, and batch commands validate exact limits",()=>{const typed=s=>'(" a" string)'.replace(" a",s);assert.equal(parseCropJobs(typed("v1|tomato,100,true,false"))[0].item,"tomato");assert.equal(parseDecoration(typed("v1|100000000000|000000")).fence[0],true);assert.equal(parseProgress(typed("v1|2|2|3|false"),typed("v1|100|10|10|false|false|false"),typed("v1|true|true|true"),typed("v1|first-harvest"),typed("v1|1|wheat|3|6|100|200")).daily.work,2);for(const [action,args] of [["PlantNamedCrop",[5,"tomato"]],["PlantBatch",[2051]],["PlantFarmerBatch",["corn",7]],["CompleteQuest",["daily"]],["SetVisitPermission",[true]],["PlaceDecorationAt",["fence",11]]]){assert.equal(worldCall(account,WORLD_FULL_REALM,{action,args}).messages[0].value.func,action);assert.throws(()=>worldCall(account,WORLD_REALM,{action,args}));}assert.throws(()=>worldCall(account,WORLD_FULL_REALM,{action:"PlantBatch",args:[15]}));});

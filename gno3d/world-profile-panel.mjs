@@ -1,4 +1,4 @@
-import {fullRoles} from "./chain/economy-contract.mjs";
+import {fullRoles,namedGoods} from "./chain/economy-contract.mjs";
 import {recipes} from "./chain/world-business.mjs";
 import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 // Pure eligibility hints; the existing World contract remains authoritative.
@@ -17,7 +17,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
  const el=id=>doc.getElementById(id),dialog=el("world-panel"),slot=el("world-slot");
  let active="inventory";
  const businessRoot=el("world-business-content");
- let businessSignature="";
+ let businessSignature="",focusFacility="";
  const labels={coins:"Coin",seeds:"Wheat seeds",wheat:"Wheat",cornSeeds:"Corn seeds",corn:"Corn",eggs:"Eggs",milk:"Milk",fertilizer:"Fertilizer",locked:"Escrow Coin"};
  const art={coins:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10"/>',seeds:'<path d="M12 20V10m0 5C4 15 3 7 3 7c5 0 9 4 9 8m0-5c0-5 4-8 9-8 0 5-3 8-9 8"/>',wheat:'<path d="M12 22V3m0 6 4-4m-4 8 5-4m-5 8 5-4M12 9 8 5m4 8-5-4m5 8-5-4"/>',cornSeeds:'<path d="M12 20V8m0 7C4 15 4 7 4 7c5 0 8 4 8 8m0-5c0-5 4-8 8-8 0 5-3 8-8 8"/>',corn:'<ellipse cx="12" cy="11" rx="4" ry="8"/><path d="M8 10 5 15l7 7 7-7-3-5M10 6h4m-4 4h4m-4 4h4"/>',eggs:'<path d="M12 3c4 0 8 8 8 12a8 8 0 1 1-16 0c0-4 4-12 8-12Z"/>',milk:'<path d="M9 3h6v5l3 4v9H6v-9l3-4ZM9 3v3h6M6 14h12"/>',fertilizer:'<path d="m8 4 8 0-2 4 5 6v7H5v-7l5-6ZM12 18v-5m-3 1 3 3 3-3"/>',locked:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'
  };
@@ -40,15 +40,16 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
  function renderBusiness(p,lock){
   if(!businessRoot)return;
   const b=p?.business,now=Math.floor(Date.now()/1000);
-  const signature=JSON.stringify([b,p?.inventory,lock,b?.facilities&&Object.values(b.facilities).map(rows=>rows.map(j=>j.ready>0&&j.ready<=now)),b?.land.map(j=>j.ready>0&&j.ready<=now),b?.terms.next<=now]);
+  const signature=JSON.stringify([b,p?.inventory,lock,b?.facilities&&Object.values(b.facilities).map(rows=>rows.map(j=>j.ready>0&&j.ready<=now)),b?.land.map(j=>j.ready>0&&j.ready<=now),b?.terms.next<=now,b?.cropJobs?.map(j=>j.ready>0&&j.ready<=now),focusFacility]);
   if(signature===businessSignature)return;businessSignature=signature;businessRoot.replaceChildren();
   if(!b){businessRoot.textContent="Live business state unavailable. Refresh your farm.";return;}
   const inv=p.inventory,rule=b.rules,coins=inv.coins,free=b.used<b.capacity;
-  const section=(title,detail)=>{const node=doc.createElement("div");node.className="world-business-card";const h=doc.createElement("h4"),d=doc.createElement("p");h.textContent=title;d.textContent=detail;node.append(h,d);businessRoot.append(node);return node;};
+  const section=(title,detail)=>{const node=doc.createElement("div");node.className="world-business-card";node.dataset.facility=title;const h=doc.createElement("h4"),d=doc.createElement("p");h.textContent=title;d.textContent=detail;node.append(h,d);businessRoot.append(node);return node;};
   const action=(node,label,method,args=[],enabled=true)=>{const btn=doc.createElement("button");btn.type="button";btn.textContent=label;btn.disabled=lock||!enabled;btn.onclick=()=>submit(method,args);node.append(btn);};
   const stock=section("Warehouse",b.used+" / "+b.capacity+" units · "+coins+" Coin");
   const items=doc.createElement("p");items.textContent=Object.entries(b.stock).map(([k,v])=>k+": "+v).join(" · ");stock.append(items);
   action(stock,"Upgrade warehouse · "+rule.warehouseCost+" Coin","UpgradeWarehouse",[],b.capacity<rule.maxWarehouse&&coins>=rule.warehouseCost);
+  const progress=b.progress;if(progress){const q=section("Progress & quests","Daily: "+progress.daily.work+"/"+progress.daily.required+" · "+progress.achievements.length+" achievements");action(q,"Claim daily · "+progress.daily.reward+" Coin","CompleteQuest",["daily"],!progress.quest.dailyDone&&progress.daily.work>=progress.daily.required&&progress.quest.daily>=progress.daily.reward);action(q,"Contribute 3 wood · 4 Coin","CompleteQuest",["community"],!progress.quest.communityDone&&b.stock.wood>=3&&progress.quest.community>=4);action(q,"Seasonal: "+progress.season.qty+" "+progress.season.item+" · "+progress.season.reward+" Coin","CompleteSeasonalQuest",[],!progress.quest.seasonDone&&progress.season.remaining>=progress.season.reward&&((b.stock[progress.season.item]??inv[progress.season.item]??0)>=progress.season.qty));const t=doc.createElement("p");t.textContent="Tutorial: "+(progress.tutorial.finished?"Complete":progress.tutorial.harvest?"Sell your first wheat":"Harvest your first wheat")+" · "+progress.achievements.join(", ");q.append(t);}
   const land=section("Land & irrigation",b.land.length+" / "+rule.maxLand+" plots · Water "+b.irrigation.water+" / "+b.irrigation.capacity);
   action(land,"Expand land · "+rule.landCost+" Coin","ExpandLand",[],b.land.length<rule.maxLand&&coins>=rule.landCost);
   action(land,"Refill watering can","RefillWater",[],b.irrigation.water<b.irrigation.capacity);
@@ -57,6 +58,11 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
   }
   const roles=section("Profession & second business",(b.primary||"Not selected")+" · Secondary: "+(b.secondary||"None")+" · "+b.terms.fee+" Coin per secondary commercial batch");
   if(b.primary){for(const r of fullRoles.filter(r=>r!==b.primary&&r!==b.secondary)){action(roles,"Change to "+r,"ChangeProfession",[r]);action(roles,(b.secondary?"Replace secondary with ":"Open secondary ")+r+" · "+b.terms.cost+" Coin",b.secondary?"ChangeSecondBusiness":"OpenSecondBusiness",[r],coins>=b.terms.cost&&now>=b.terms.next&&(!b.secondary||b.terms.idle));}if(b.secondary)action(roles,"Close "+b.secondary,"CloseSecondBusiness",[],b.terms.idle&&now>=b.terms.next);}
+  const crop=section("Farmer crops","Plant corn or vegetables in production slots; harvest depends on actual ready time.");for(const [i,j] of b.cropJobs.entries()){const row=doc.createElement("div");row.className="world-business-slot";const label=doc.createElement("strong");label.textContent="Slot "+(i+1)+" · "+(j.ready?j.item+" · "+(j.ready<=now?"Ready":"Growing"):"Empty");row.append(label);crop.append(row);if(j.ready){if(j.ready<=now)action(row,"Harvest",j.item==="corn"?"HarvestCorn":"HarvestVegetables",[i],free);else{action(row,"Water","WaterFarmerCrop",[i],!j.watered&&b.irrigation.water>0);action(row,"Fertilize",j.item==="corn"?"FertilizeCorn":"FertilizeVegetables",[i],!j.fertilized&&inv.fertilizer>0);}}else{const select=doc.createElement("select");select.setAttribute("aria-label","Crop for slot "+(i+1));for(const k of ["corn","vegetables",...namedGoods]){const o=doc.createElement("option");o.value=k;o.textContent=k;const n=k==="corn"?inv.cornSeeds:k==="vegetables"?b.stock.vegetableSeeds:b.stock[k+"Seed"];o.disabled=!n;select.append(o);}row.append(select);const btn=doc.createElement("button");btn.textContent="Plant selected crop";btn.disabled=lock||![...select.options].some(o=>!o.disabled);btn.onclick=()=>{const k=select.value;if(!k||select.selectedOptions[0]?.disabled)return;submit(k==="corn"?"PlantCorn":k==="vegetables"?"PlantVegetables":"PlantNamedCrop",k==="corn"||k==="vegetables"?[i]:[i,k]);};row.append(btn);}}
+  const ranch=section("Rancher production","Feed and collect actual animal batches.");b.facilities.Rancher.forEach((j,i)=>{action(ranch,(j.ready?"Collect":"Feed")+" slot "+(i+1),j.ready?"Collect":"Feed",[i],j.ready?j.ready<=now&&free:inv.corn>0);});
+  const tools=section("Equipment & decoration","Manage equipped tool and installed decorations.");action(tools,"Equip tool","EquipTool",[],b.stock.tool>0&&!b.stock.equippedToolUses);action(tools,"Repair tool","RepairTool",[],b.stock.parts>0&&b.stock.equippedToolUses>0&&b.stock.equippedToolUses<=5);action(tools,"Craft farm cart","CraftVehicle");action(tools,"Repair farm cart","RepairVehicle");for(const [k,rows] of Object.entries(b.decor)){for(const [i,occupied] of rows.entries())action(tools,(occupied?"Remove ":"Place ")+k+" "+(i+1),occupied?"RemoveDecorationAt":"PlaceDecorationAt",[k,i],occupied?free:b.stock[k]>0);}
+  const privacy=section("Farm permissions","Change on-chain visit permission; visitor travel is not implemented yet.");action(privacy,"Allow visits","SetVisitPermission",[true]);action(privacy,"Keep farm private","SetVisitPermission",[false]);
+  const relief=section("Capital recovery","Contract verifies eligibility.");action(relief,"Recover capital","RecoverCapital");
   for(const r of fullRoles){const slots=b.facilities[r],licensed=b.primary===r||b.secondary===r,node=section(r+" facility",slots.length+" slots · "+(licensed?"Licensed":"Basic access"));
    if(b.primary===r)action(node,"Upgrade · "+rule.facilityCost+" Coin","UpgradeFacility",[r],slots.length<rule.maxFacility&&coins>=rule.facilityCost);
    if(r==="Craftsman")action(node,"Gather wood","GatherWood",[],b.capacity-b.used>=2);
@@ -67,6 +73,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
     const btn=doc.createElement("button");btn.type="button";btn.textContent="Start production";btn.disabled=lock||(b.secondary===r&&i>0&&coins<b.terms.fee);btn.onclick=()=>submit(r==="Chef"?"StartRecipe":"StartCraft",[i,select.value]);row.append(btn);
    });
   }
+  if(focusFacility){const card=[...businessRoot.children].find(n=>n.dataset.facility===focusFacility||n.dataset.facility===focusFacility+" facility"||focusFacility==="Rancher"&&n.dataset.facility==="Rancher production");if(card)businessRoot.prepend(card);}
   const food=section("Meals","Consume actual inventory to recover character needs.");for(const item of ["breakfast","bread","soup"])action(food,"Eat "+item,"EatFood",[item],b.stock[item]>0);
  }
  function render(){
@@ -95,6 +102,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
  for(const b of dialog.querySelectorAll("[data-full-command]"))b.onclick=()=>{if(controller.state().scope?.realm===WORLD_FULL_REALM)submit(b.dataset.fullCommand,b.dataset.arg?[b.dataset.arg]:[]);};
  for(const a of dialog.querySelectorAll("[data-full-market-link]"))a.onclick=e=>{const s=controller.state();if(s.busy||s.pending||s.scope?.realm!==WORLD_FULL_REALM)e.preventDefault();};
  slot.onchange=render;el("world-close-panel").onclick=()=>dialog.close();
- el("world-open-panel").onclick=()=>{onOpen();selectPage("inventory");dialog.showModal();render();};
- return {render};
+ function open(page="inventory",facility=""){onOpen();focusFacility=facility;selectPage(page);if(!dialog.open)dialog.showModal();render();}
+ el("world-open-panel").onclick=()=>open();
+ return {render,open};
 }

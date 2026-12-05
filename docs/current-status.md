@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — Integrated farm and progression batch
+
+Corrected missing BarterCount browser fixture. World Full now projects authoritative expanded land into the 3D scene, uses full-realm signed plot commands for all owned plots, and exposes the water source, woodlot, warehouse, kitchen, tool shed and poultry station as contextual interactions. Barn reads real scoped NFT portfolio with owner-only feed/collect controls; listed animals stay locked. Business journal reads CropJobs, DecorationState and progression (daily/community/seasonal, tutorial and achievements), supports named crops, Rancher slots, equipment/vehicle actions, placement slots, visit permission and capital recovery. Added strictly typed Full-only batch payloads (max three slots), not yet a batch UI. Facilities open focused journal sections; visual decoration/vehicle meshes, per-crop 3D production beds, actual visitor travel, accounting, GROW conversion and multiplayer remain incomplete. No contract changes, tokenomics, automatic signing or production load claims. Exact new CI/public wallet testing pending.
+
 ## 2026-12-05 — World Full Public Village integration
 
 Farm portal and Village button now travel to `village.html?realm=full`; village reads, wallet session and return path pin the same World Full realm. Existing physical market and quest stations expose full commodity supplies, Coin orders and barter actions through Adena. Rest station uses real needs; livestock shop routes to scoped hen/cow purchase actions and the live NFT market link. Legacy World village remains separate. Full animal care, direct NFT listing UI within the scene, expanded farm geometry, real player signing and multiplayer still require work. Browser fixture adds Full village travel and scoped connection, no real writes. CI and deployment pending.

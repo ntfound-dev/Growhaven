@@ -11,12 +11,12 @@ export function animalPhase(asset,now){
  if(asset.ready===0)return "Needs feed";
  return asset.ready<=now?"Ready to collect":"Producing";
 }
-export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/1000)}={}){
+export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/1000),kind:filter=null,onCare=null,corn=0}={}){
  const doc=root.ownerDocument;root.replaceChildren();
  const known=portfolio?.claimed===true;
  if(!known)root.append(notice(doc,portfolio?.claimed===false?"Claim your World Full farm to begin.":"Barn layout preview · ownership unavailable until World Full is active."));
  const owned=known?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&Object.hasOwn(species,a.kind)):[];
- for(const kind of ["hen","cow"]){
+ for(const kind of filter?[filter]:["hen","cow"]){
   const info=species[kind],list=owned.filter(a=>a.kind===kind),section=node(doc,"section","","barn-pen"),head=node(doc,"div","","barn-pen-heading");
   head.append(node(doc,"strong",kind==="hen"?"Chicken coop":"Cow shed"),node(doc,"small",known?list.length+" / "+info.max:info.max+" slots · preview"));section.append(head);
   const grid=node(doc,"div","","barn-slots");
@@ -29,15 +29,15 @@ export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/10
     slot.dataset.assetId=String(a.id);
     const phase=animalPhase(a,now);slot.append(artwork(doc,kind),node(doc,"strong",info.label+" #"+a.id),node(doc,"small",phase,"animal-phase"));
     if(phase==="Producing"){const s=Math.max(0,a.ready-now);slot.append(node(doc,"small",Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+" est."));}
-    else if(phase==="Ready to collect")slot.append(action(doc,"Collect"));
-    else if(phase==="Needs feed")slot.append(action(doc,"Feed"),action(doc,"List"));
+    else if(phase==="Ready to collect"){const b=action(doc,"Collect");if(onCare){b.disabled=false;b.title="Approve in Adena";b.onclick=()=>onCare(kind==="hen"?"CollectHen":"CollectCow",a.id);}slot.append(b);}
+    else if(phase==="Needs feed"){const b=action(doc,"Feed");if(onCare){b.disabled=corn<(kind==="hen"?1:2);b.title=b.disabled?"Not enough corn":"Approve in Adena";b.onclick=()=>onCare(kind==="hen"?"FeedHen":"FeedCow",a.id);}slot.append(b);if(!onCare)slot.append(action(doc,"List"));}
     else slot.append(action(doc,phase==="Listed"?"Cancel listing":"Expire listing"));
    }
    grid.append(slot);
   }
   section.append(grid);root.append(section);
  }
- if(known)root.append(notice(doc,"Preview of care controls. Transactions remain locked; contract capacity and eligibility checks are authoritative."));
+ if(known)root.append(notice(doc,onCare?"Animal care uses live ownership; listed animals remain locked. Trade at the village exchange.":"Preview of care controls. Transactions remain locked; contract capacity and eligibility checks are authoritative."));
 }
 export function renderCanonicalAnimalMarket(root,page,{kind="all",now=Math.floor(Date.now()/1000)}={}){
  const doc=root.ownerDocument;root.replaceChildren();

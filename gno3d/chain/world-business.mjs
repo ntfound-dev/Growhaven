@@ -65,12 +65,16 @@ export function parseCropStock(text){
  rows.forEach((row,i)=>{const p=row.split(",");if(p.length!==3||p[0]!==namedGoods[i])throw Error("Invalid named crop inventory");stock[p[0]+"Seed"]=number(p[1],1000000000);stock[p[0]]=number(p[2],1000000000);});
  return stock;
 }
+export function parseCropJobs(text){const rows=fields(text);if(rows.length<1||rows.length>6)throw Error("Invalid crop jobs");return rows.map(row=>{const a=row.split(",");if(a.length!==4)throw Error("Invalid crop job");const [item,t,f,w]=a,ready=number(t);if(ready?!["corn","vegetables",...namedGoods].includes(item):item!=="")throw Error("Invalid crop kind");const fertilized=bool(f),watered=bool(w);if(!ready&&(fertilized||watered))throw Error("Invalid empty crop");return {item,ready,fertilized,watered};});}
+export function parseProgress(daily,quest,tutorial,achievements,season){const [work,required,reward,claimed]=fields(daily,5),[reset,d,c,day,community,seasonDone]=fields(quest,7),[harvest,sold,finished]=fields(tutorial,4),badges=fields(achievements),[period,item,qty,payout,remaining,end]=fields(season,7);if(!/^[A-Za-z]+$/.test(item)||badges.some(x=>!/^[-a-z]+$/.test(x)))throw Error("Invalid progression labels");return {daily:{work:number(work),required:number(required),reward:number(reward),claimed:bool(claimed)},quest:{reset:number(reset),daily:number(d),community:number(c),dailyDone:bool(day),communityDone:bool(community),seasonDone:bool(seasonDone)},tutorial:{harvest:bool(harvest),sold:bool(sold),finished:bool(finished)},achievements:badges,season:{period:number(period),item,qty:number(qty),reward:number(payout),remaining:number(remaining),end:number(end)}};}
+export function parseDecoration(text){const [fence,furniture]=fields(text,3);if(!/^[01]{12}$/.test(fence)||!/^[01]{6}$/.test(furniture))throw Error("Invalid decoration state");return {fence:[...fence].map(x=>x==="1"),furniture:[...furniture].map(x=>x==="1")};}
 export async function readFullBusiness(query,account){
- const [business,extended,land,rules,terms,irrigation,mealJobs,crops,...facilities]=await Promise.all([
+ const [business,extended,land,rules,terms,irrigation,mealJobs,crops,cropJobs,decor,...facilities]=await Promise.all([
   query("BusinessState",account).then(parseBusiness),query("ExtendedInventory",account).then(parseExtendedInventory),
   query("LandState",account).then(parseLand),query("WorldRules").then(parseRules),query("BusinessTerms",account).then(parseTerms),
-  query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(parseMealJobs),query("CropInventory",account).then(parseCropStock),
+  query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(parseMealJobs),query("CropInventory",account).then(parseCropStock),query("CropJobs",account).then(parseCropJobs),query("DecorationState",account).then(parseDecoration),
   ...fullRoles.map(r=>query("FacilityState",[account,r]).then(v=>parseFacility(v,r)))
  ]);
- return {...business,stock:{...business.stock,...extended,...crops},land,rules,terms,irrigation,mealJobs,facilities:Object.fromEntries(fullRoles.map((r,i)=>[r,facilities[i]]))};
+ const progress=await Promise.all([query("DailyTask",account),query("QuestState",account),query("TutorialState",account),query("Achievements",account),query("SeasonalQuest")]).then(v=>parseProgress(...v)).catch(()=>null);
+ return {...business,progress,cropJobs,decor,stock:{...business.stock,...extended,...crops},land,rules,terms,irrigation,mealJobs,facilities:Object.fromEntries(fullRoles.map((r,i)=>[r,facilities[i]]))};
 }

@@ -105,11 +105,8 @@ async function worldScenarios(browser,c){
   assert.equal(await page.locator("#animal-yield").textContent(),"2 Milk + 1 Fertilizer");
   assert.equal(await page.locator("#animal-buy").isDisabled(),true);
   await shot("livestock-market");
-  await page.locator('[data-station-view="actions"]').click();
-  await page.locator("#livestock-barn-note").waitFor({state:"visible"});
-  assert.equal(await page.locator("#village-trade").isVisible(),false);
-  assert.equal(await page.locator("#barn-content .barn-slot-unassigned").count(),6);
-  await shot("livestock-barn");
+  assert.equal(await page.locator('[data-station-view="actions"]').isVisible(),false);
+  assert.equal(await page.locator("#livestock-barn-note").count(),0);
   await page.locator('[data-station-view="registry"]').click();
   await page.locator("#livestock-trade-note").waitFor({state:"visible"});
   await page.locator('[data-market-kind="cow"]').click();
@@ -129,16 +126,22 @@ async function worldScenarios(browser,c){
   },{account});
   assert.deepEqual(canonical,{animals:3,phases:["Needs feed","Ready to collect","Producing"],allLocked:true,offers:1,more:true});
   assert.equal(await page.locator("#village-trade").isVisible(),false);
-  // Separate explicit access to the already-deployed realm, never canonical balances.
-  await page.locator("#livestock-overview summary").click();
-  await page.locator("#livestock-legacy").click();
-  await page.locator("#village-connect").click();
-  await page.locator("#village-trade-body button").filter({hasText:"Buy hen · 12 Coin"}).waitFor({state:"visible"});
-  assert.equal(await page.locator("#village-trade-body button").filter({hasText:"Buy hen · 12 Coin"}).isDisabled(),false);
+  assert.equal(await page.locator("#livestock-legacy").count(),0);
   await page.locator("#station-close").click();livestockFixture=false;
   await page.locator("#return-farm").click();
   await page.waitForURL("**/play.html?mode=world");
   await page.waitForFunction(()=>document.getElementById("coins").textContent==="20");
+  // Walk to the existing coop approach via the central lane, not a new page.
+  await page.locator("#world canvas").focus();await page.keyboard.down("ArrowDown");
+  try{await page.waitForFunction(()=>Number(document.querySelector("#world canvas")?.dataset.farmZ)>14.3,null,{timeout:90000});}finally{await page.keyboard.up("ArrowDown");}
+  await page.keyboard.down("ArrowLeft");
+  try{await page.waitForFunction(()=>document.getElementById("action").textContent==="Open My Barn",null,{timeout:90000});}finally{await page.keyboard.up("ArrowLeft");}
+  await page.locator("#action").click();
+  await page.locator("#farm-barn-dialog").waitFor({state:"visible"});
+  assert.equal(await page.locator("#farm-barn-title").textContent(),"Chicken Coop");
+  assert.equal(await page.locator("#farm-barn-content .barn-slot-unassigned:visible").count(),3);
+  assert.match(await page.locator("#farm-barn-content").textContent(),/ownership unavailable/);
+  await shot("private-chicken-coop");await page.locator("#farm-barn-close").click();
   // Invoke the real pending journal through its existing module, only in this ephemeral test context.
   await page.evaluate(async ({account,hash})=>{
    const {pendingJournal}=await import("./chain/pending-journal.mjs");
@@ -334,7 +337,8 @@ try{
     assert.equal(await page.locator("#village-trade").isVisible(),false);
     await bounds(page,"#animal-buy");
     await page.screenshot({path:out+"/"+c.name+"-livestock-interaction.png"});
-    await page.locator('[data-station-view="actions"]').click();await page.locator("#livestock-barn-note").waitFor({state:"visible"});await page.locator("#station-close").click();
+    assert.equal(await page.locator('[data-station-view="actions"]').isVisible(),false);
+    await page.locator('[data-station-view="registry"]').click();await page.locator("#livestock-trade-note").waitFor({state:"visible"});await page.locator("#station-close").click();
    }
    await page.goto(base+"/gno3d/world-play.html",{waitUntil:"domcontentloaded"});
    await page.locator(".play-world-link").waitFor({state:"visible"});

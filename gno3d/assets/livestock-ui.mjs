@@ -1,5 +1,5 @@
 import {WORLD_FULL_NFT_LIVE} from "../chain/nft-portfolio.mjs";
-import {renderCanonicalBarn,renderCanonicalAnimalMarket} from "./animal-workspace.mjs";
+import {renderCanonicalAnimalMarket} from "./animal-workspace.mjs";
 // Catalog follows contracts/world/assets.gno and social-assets.gno.
 // It is a design/source catalog, not an on-chain quote or owned inventory.
 export const ANIMALS=Object.freeze({
@@ -33,18 +33,14 @@ export function mountLivestockPresentation(trading,{onView=()=>{},doc=document}=
   void art(animal);
  }
  for(const b of el("livestock-product").querySelectorAll("[data-animal]"))b.onclick=()=>{if(ANIMALS[b.dataset.animal]&&animal!==b.dataset.animal){animal=b.dataset.animal;product();}};
- el("barn-shop").onclick=()=>onView("browse");el("trade-barn").onclick=()=>onView("actions");
- for(const b of el("animal-market-filter").querySelectorAll("button"))b.onclick=()=>{marketKind=b.dataset.marketKind;for(const x of el("animal-market-filter").querySelectorAll("button"))x.setAttribute("aria-pressed",String(x.dataset.marketKind===marketKind));renderCanonicalAnimalMarket(el("animal-market-content"),null,{kind:marketKind});};el("livestock-legacy").onclick=()=>onView(view==="legacy"?"browse":"legacy");
+ for(const b of el("animal-market-filter").querySelectorAll("button"))b.onclick=()=>{marketKind=b.dataset.marketKind;for(const x of el("animal-market-filter").querySelectorAll("button"))x.setAttribute("aria-pressed",String(x.dataset.marketKind===marketKind));renderCanonicalAnimalMarket(el("animal-market-content"),null,{kind:marketKind});};
  return {render({selected,stationView}){
   const wasActive=active;active=selected?.id==="assets";view=stationView;const pending=trading.state().pending;
   panel.classList.toggle("livestock-mode",active);panel.dataset.livestockView=view;
   el("livestock-product").hidden=!active||!!pending||view!=="browse";
-  el("livestock-barn-note").hidden=!active||!!pending||view!=="actions";
   el("livestock-trade-note").hidden=!active||!!pending||view!=="registry";
   el("livestock-overview").hidden=!active||!!pending;
-  el("livestock-legacy").textContent=view==="legacy"?"Back to World Full catalog":"Current test realm actions";
   if(active&&!wasActive){animal="hen";product();}
-  if(active&&!pending&&view==="actions")renderCanonicalBarn(el("barn-content"),null);
   if(active&&!pending&&view==="registry")renderCanonicalAnimalMarket(el("animal-market-content"),null,{kind:marketKind});
  }};
 }

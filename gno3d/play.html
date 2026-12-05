@@ -57,4 +57,30 @@
 <section id="journal-inventory" data-journal-page="inventory"><div class="journal-section-title"><h3>Your harvest &amp; supplies</h3><small>ON-CHAIN INVENTORY</small></div><div id="world-profile-inventory" class="journal-items" aria-live="polite"></div><div id="journal-profession"><h3>Choose your profession</h3><p>This choice is permanent in the live World realm.</p><div class="profile-grid"><button data-world-role="Farmer">Farmer <small>3 crop slots</small></button><button data-world-role="Rancher">Rancher <small>3 animal slots</small></button></div></div></section>
 <section id="journal-production" data-journal-page="production" hidden><div class="journal-section-title"><h3>Production</h3><small>YOUR WORK</small></div><label for="world-slot">Production slot</label><select id="world-slot"><option value="0">Slot 1</option><option value="1">Slot 2</option><option value="2">Slot 3</option></select><p id="world-slot-state" class="journal-state"></p><h4>Crop work</h4><div class="profile-grid"><button data-world-production="PlantCorn">Plant corn</button><button data-world-production="FertilizeCorn">Fertilize</button><button data-world-production="HarvestCorn">Harvest corn</button></div><h4>Animal care</h4><div class="profile-grid"><button data-world-production="Feed">Feed animals</button><button data-world-production="Collect">Collect produce</button></div><p class="journal-hint">Available actions follow your profession, supplies and production status.</p></section>
 <section id="journal-needs" data-journal-page="needs" hidden><div class="journal-section-title"><h3>Care for yourself</h3><small>CHARACTER NEEDS</small></div><div id="world-profile-needs" class="journal-needs"></div><div class="profile-grid"><button data-world-recover="rest">Rest</button><button data-world-recover="sleep">Sleep</button><button data-world-recover="water">Drink water</button><button data-world-recover="basicMeal">Basic meal</button><button data-world-recover="egg">Eat egg</button><button data-world-recover="milk">Drink milk</button></div></section>
-<footer class="journal-footer"><span>Changes require Adena approval. Check the receipt before your next action.</span></footer></dialog></body></html>
+<footer class="journal-footer"><span>Changes require Adena approval. Check the receipt before your next action.</span></footer></dialog><style>
+#farm-barn-dialog{width:min(410px,calc(100vw - 20px));max-height:84dvh;padding:0;background:#f5ead2;color:#304e39;border:1px solid #b9a47c;border-radius:14px;box-shadow:0 12px 40px #243b3080;overflow:auto}
+#farm-barn-dialog::backdrop{background:#263d3026}
+#farm-barn-dialog .farm-barn-header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:#304e39;color:#fff2d7}
+#farm-barn-dialog .farm-barn-header small{font-size:9px;letter-spacing:.12em;color:#e2c994}
+#farm-barn-dialog h2{font:700 24px Georgia,serif;margin:3px 0}
+#farm-barn-dialog #farm-barn-close{min-width:42px;min-height:42px;background:#49644b;color:#fff2d7;border:1px solid #819574;border-radius:9px;font-size:22px}
+#farm-barn-dialog .farm-barn-body{padding:12px;display:grid;gap:10px}
+#farm-barn-dialog .farm-barn-intro{display:flex;gap:10px;align-items:center;background:#e0e7cd;border:1px solid #bec9a4;border-radius:9px;padding:10px}
+#farm-barn-dialog .farm-barn-intro img{width:72px;height:72px;object-fit:contain;border-radius:8px}
+#farm-barn-dialog .farm-barn-intro strong{font:700 19px Georgia,serif}
+#farm-barn-dialog p{font-size:12px;line-height:1.4;margin:5px 0}
+#farm-barn-dialog .animal-state-note{background:#eee3c8;border-radius:6px;padding:8px;color:#725b32}
+#farm-barn-dialog .barn-pen{background:#fdf7e7;border:1px solid #d2bf9a;border-radius:9px;padding:9px}
+#farm-barn-dialog .barn-pen-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-bottom:7px}
+#farm-barn-dialog .barn-pen-heading strong{font:700 16px Georgia,serif}
+#farm-barn-dialog .barn-pen-heading small{font-size:10px;color:#65745a}
+#farm-barn-dialog .barn-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#farm-barn-dialog .barn-slot{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;min-width:0;border:1px solid #c3cbaa;border-radius:7px;background:#e5e9d0;text-align:center}
+#farm-barn-dialog .barn-slot img{width:52px;height:52px;border-radius:7px}
+#farm-barn-dialog .barn-slot small{font-size:10px;color:#51664a}
+#farm-barn-dialog .barn-slot-unassigned{background:#f5ecd6;border:1px dashed #c9b48d}
+#farm-barn-dialog .barn-slot-unassigned img{opacity:.37;filter:saturate(.65)}
+#farm-barn-dialog .animal-care-action{min-height:36px;width:100%;font-size:11px}
+#farm-barn-dialog .farm-barn-footer{font-size:11px;color:#5c6c50}
+#farm-barn-dialog [hidden]{display:none!important}
+</style><dialog id="farm-barn-dialog" aria-labelledby="farm-barn-title"><header class="farm-barn-header"><div><small>PRIVATE FARM · MY BARN</small><h2 id="farm-barn-title">Chicken Coop</h2></div><button type="button" id="farm-barn-close" aria-label="Close barn">×</button></header><div class="farm-barn-body"><div class="farm-barn-intro"><img id="farm-barn-art" src="./assets/nft/hen.svg" alt=""><div><strong>Animal care</strong><p id="farm-barn-purpose"></p></div></div><div id="farm-barn-content"></div><div class="farm-barn-footer">Buy and trade animals at the Public Village Livestock Exchange. Production stays on your farm.</div></div></dialog></body></html>

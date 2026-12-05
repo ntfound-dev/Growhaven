@@ -21,21 +21,22 @@ function moveVillage(x,z,dx,dz,obstacles){
 }
 const trading=mountVillageTrade({onSettled:()=>void refresh(),onChange:()=>{if(trading.state().pending){stationView=selected?.id==="assets"?"legacy":"actions";setPanel(true);}renderViews();updateDock();}});
 const livestock=mountLivestockPresentation(trading,{onView:view=>{stationView=view;renderViews();}});
-const descriptions={market:"Shared market orders and NPC supplies.",quests:"Player-created supply requests with Coin escrow.",ranks:"Weekly on-chain scores by profession.",well:"Recover energy, satiety and hydration here.",assets:"Unique productive hens and their recorded owners.",farm:"Return to your wallet-bound World farm."};
+const descriptions={market:"Shared market orders and NPC supplies.",quests:"Player-created supply requests with Coin escrow.",ranks:"Weekly on-chain scores by profession.",well:"Recover energy, satiety and hydration here.",assets:"Buy and trade productive hens and cows.",farm:"Return to your wallet-bound World farm."};
 const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",assets:"◇",farm:"⌂"};
-const stationSub={market:"Buy & sell supplies",quests:"Player requests",ranks:"Weekly scores",well:"Food, water & rest",assets:"Productive hens",farm:"Your own homestead"};
+const stationSub={market:"Buy & sell supplies",quests:"Player requests",ranks:"Weekly scores",well:"Food, water & rest",assets:"Animal shop & trading",farm:"Your own homestead"};
 for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function renderViews(){
- const pending=trading.state().pending,animal=selected?.id==="assets",actionable=["market","quests","well","assets"].includes(selected?.id);
+ const pending=trading.state().pending,animal=selected?.id==="assets";if(animal&&!pending&&stationView==="actions")stationView="browse";const actionable=["market","quests","well","assets"].includes(selected?.id);
  const actions=!!pending||(animal?stationView==="legacy":actionable&&stationView==="actions");
  el("directory").hidden=!!selected||!!pending;
  el("directory-back").hidden=!selected||!!pending||(animal&&near===selected.id);
  el("guide-start").hidden=!selected||!!pending||(animal&&near===selected.id);
  el("station-views").hidden=!actionable||!!pending||selected?.id==="well";
+ el("station-panel").classList.toggle("animal-trade-only",animal);
  el("station-data").hidden=actions||animal;
- el("station-kicker").textContent=animal?"WORLD FULL · LIVESTOCK":"VILLAGE DIRECTORY";
+ el("station-kicker").textContent=animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
  el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Animals":"Browse";
- el("station-views").querySelector('[data-station-view="actions"]').textContent=animal?"My Barn":"My actions";
+ el("station-views").querySelector('[data-station-view="actions"]').hidden=animal;
  el("station-views").querySelector('[data-station-view="registry"]').hidden=!animal;
  livestock.render({selected,stationView,data,readError});
  // The signed controller owns the hidden state of its root. Only change its presentation via an ancestor class.

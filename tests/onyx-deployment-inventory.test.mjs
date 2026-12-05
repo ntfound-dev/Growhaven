@@ -33,6 +33,11 @@ test("World Full rejects uninitialized, unregistered and inconsistent GROW depen
  const fixed="(100000000000000 int64)",zero="(0 int64)",empty='("" string)',key='("'+realm+'.GROW" string)';
  for(const [supply,registry,registered,expected] of [
   [zero,empty,null,"uninitialized"],
+  [zero,"( string)",null,"uninitialized"],
+  [fixed,"( string)",null,"unregistered"],
+  ["(1 int64)","( string)",null,"inconsistent"],
+  [zero,"(  string)",null,"inconsistent"],
+  [fixed,"(nil string)",null,"inconsistent"],
   [fixed,empty,null,"unregistered"],
   [zero,key,null,"inconsistent"],
   ["(1 int64)",empty,null,"inconsistent"],

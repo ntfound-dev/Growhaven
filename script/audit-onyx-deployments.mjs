@@ -49,13 +49,14 @@ export async function auditTarget(name,{queryFn=query,sourceFiles=readSources}={
   try{key=(await queryFn("vm/qeval",realm+".RegistryKey()")).trim();}
   catch{result.read="unavailable";result.readFailure="RegistryKey()";return result;}
   const expectedKey='("'+realm+'.GROW" string)';
-  const emptyKey='("" string)';
+  // Onyx qeval renders empty strings as "( string)"; some fixtures use quotes.
+  const emptyKey=key==='("" string)'||key==='( string)';
   const emptySupply="(0 int64)";
   const fixedSupply="(100000000000000 int64)";
   // A live source package and an initialized, registered token are separate gates.
   result.registryKey=key;
-  if(result.totalSupply===emptySupply&&key===emptyKey)result.tokenReadiness="uninitialized";
-  else if(result.totalSupply===fixedSupply&&key===emptyKey)result.tokenReadiness="unregistered";
+  if(result.totalSupply===emptySupply&&emptyKey)result.tokenReadiness="uninitialized";
+  else if(result.totalSupply===fixedSupply&&emptyKey)result.tokenReadiness="unregistered";
   else if(result.totalSupply===fixedSupply&&key===expectedKey){
    let registeredSupply;
    try{registeredSupply=(await queryFn("vm/qeval",'gno.land/r/nt/grc20reg/v0.Get("'+realm+'.GROW").TotalSupply()')).trim();}

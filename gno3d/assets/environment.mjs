@@ -101,3 +101,17 @@ export function distantWoodland(T,scene,edge){
  }
  trunks.computeBoundingSphere();crowns.computeBoundingSphere();scene.add(trunks,crowns);
 }
+
+// Distance to the actual rendered pavement footprint, including the square
+// corners and the extra .8 world units at each end of a street plane.
+export function pavementDistance(p,x,z){
+ if("r" in p)return Math.max(0,Math.hypot(x-p.x,z-p.z)-p.r);
+ const dx=p.bx-p.ax,dz=p.bz-p.az,length=Math.hypot(dx,dz);
+ if(!length)return Math.max(0,Math.hypot(x-p.ax,z-p.az)-p.w/2);
+ const u=((x-p.ax)*dx+(z-p.az)*dz)/length;
+ const lateral=Math.abs(((x-p.ax)*dz-(z-p.az)*dx)/length);
+ return Math.hypot(Math.max(0,-u-.8,u-length-.8),Math.max(0,lateral-p.w/2));
+}
+export function overlapsPavement(paved,x,z,radius){
+ return paved.some(p=>pavementDistance(p,x,z)<=radius);
+}

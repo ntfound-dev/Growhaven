@@ -7,7 +7,7 @@ import {rect,blocked} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {mountLivestockPresentation} from "./assets/livestock-ui.mjs";
-import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland} from "./assets/environment.mjs";
+import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland,overlapsPavement} from "./assets/environment.mjs";
 const el=id=>document.getElementById(id),reader=createWorldReader();
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
 const WORLD_SCALE=2.4, EDGE=11*WORLD_SCALE;
@@ -118,7 +118,7 @@ async function startScene(){
  // Physical village: 52.8 x 52.8 walkable units; the old square was 22 x 22.
  let seed=49371;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
- const obstacles=[],animate=[],paved=[],treeCrowns=[];
+ const obstacles=[],animate=[],paved=[],treeCrowns=[],plantFootprints=[];
  const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced});
  const wood=0x79563b,cream=0xe4d0a7,trim=0xc4a06b;
  function tex(kind,repeats){
@@ -155,7 +155,17 @@ async function startScene(){
   }
   treeCrowns.push({crown,x,z,scale,phase:x*.51+z*.72});if(Math.abs(x)<EDGE&&Math.abs(z)<EDGE)obstacles.push(rect(x,z,.65*scale,.65*scale));
  }
- function bush(x,z,k=1){const g=group(x,z),shade=[0x527d42,0x72974e,0x8aac60];for(const [a,b,r,i] of [[-.31,.28,.42,0],[.27,.35,.49,1],[0,.51,.43,2]]){const m=mesh(g,new T.IcosahedronGeometry(r*k,1),shade[i],a*k,b*k,0);m.scale.set(1.1,.82,1);}return g;}
+ function bush(x,z,k=1){
+  // Entire shrub silhouette plus a walking clearance must stay on green land.
+  const radius=.85*k,clearance=radius+.28;
+  const clear=(a,b)=>Math.abs(a)<EDGE-radius&&Math.abs(b)<EDGE-radius&&!overlapsPavement(paved,a,b,clearance)&&!blocked(a,b,obstacles,clearance)&&!plantFootprints.some(p=>Math.hypot(a-p.x,b-p.z)<radius+p.r+.12);
+  let point=clear(x,z)?{x,z}:null;
+  for(let r=.45;!point&&r<=3.6;r+=.45)for(let i=0;i<16&&!point;i++){const a=i*Math.PI/8;const xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;if(clear(xx,zz))point={x:xx,z:zz};}
+  // If no green pocket exists, omit the decoration instead of blocking a route.
+  if(!point)return null;
+  x=point.x;z=point.z;plantFootprints.push({x,z,r:clearance});
+  const g=group(x,z),shade=[0x527d42,0x72974e,0x8aac60];for(const [a,b,r,i] of [[-.31,.28,.42,0],[.27,.35,.49,1],[0,.51,.43,2]]){const m=mesh(g,new T.IcosahedronGeometry(r*k,1),shade[i],a*k,b*k,0);m.scale.set(1.1,.82,1);}return g;
+ }
  function bench(x,z,rot=0){const g=group(x,z);g.rotation.y=rot;for(const a of [-.69,.69]){box(g,a,.25,0,.13,.5,.5,wood);box(g,a,.66,-.24,.11,.78,.12,wood);}for(const a of [-.17,0,.17])box(g,0,.52,a,1.65,.10,.15,trim);box(g,0,.9,-.28,1.65,.14,.1,trim);box(g,0,.72,-.28,1.65,.12,.1,trim);const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,1.75*c+.65*s,1.75*s+.65*c));}
  function lamp(x,z){const g=group(x,z);cyl(g,0,.1,0,.24,.29,.2,0x887b63);cyl(g,0,1.05,0,.055,.09,1.95,wood,8);box(g,0,2.12,0,.28,.34,.28,0xeac57b);box(g,0,2.32,0,.4,.12,.4,wood);box(g,0,1.94,0,.36,.08,.36,wood);obstacles.push(rect(x,z,.42,.42));}
  function flowers(x,z,rot=0,length=1.65){
@@ -194,7 +204,7 @@ async function startScene(){
  renderer.domElement.dataset.plazaSeating="4";
  // Landscaping stays in cohesive garden pockets instead of placing
  // independent furniture across intersections.
- for(const side of [-1,1])for(const z of [-8.7,8.7]){bush(side*9.6,z,.84);bush(side*10.35,z+.38,.62);}
+ // Defer garden shrubs until all facility footprints are registered.
 
  function crate(x,z,k=1){const g=group(x,z);box(g,0,.32*k,0,.72*k,.64*k,.72*k,0x9a754c);for(const a of [-.24,.24])box(g,a*k,.32*k,.375*k,.1*k,.64*k,.05*k,trim);obstacles.push(rect(x,z,.76*k,.76*k));}
  function barrel(x,z){const g=group(x,z);cyl(g,0,.44,0,.32,.34,.88,0x916745,10);for(const y of [.18,.7])cyl(g,0,y,0,.35,.35,.09,0x6b6e62,10);obstacles.push(rect(x,z,.7,.7));}
@@ -246,6 +256,8 @@ async function startScene(){
    signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
  }
+ // Garden shrubs are placed after all building colliders are known.
+ for(const side of [-1,1])for(const z of [-8.7,8.7]){bush(side*9.6,z,.84);bush(side*10.35,z+.38,.62);}
  // Peripheral garden groves, fences and small town silhouettes. No fictitious NPCs.
  for(const [x,z] of [[-22,-20],[-18,-23],[-10,-22],[10,-22],[18,-23],[22,-20],[-23,-10],[23,-10],[-23,4],[23,4],[-22,19],[-18,23],[18,23],[22,19],[-8,20],[8,20]])tree(x,z,.9+rand()*.45);
  for(const [x,z] of [[-10,7],[10,7],[-18,3],[18,3],[-10,-13],[10,-13],[-4,20],[4,20],[-21,7],[21,7],[-19,-15],[19,-15]])bush(x,z,1.2);
@@ -273,16 +285,10 @@ async function startScene(){
  for(const [x,z,c] of [[-12,-31,0xa4694f],[0,-34,0x718454],[13,-31,0xb18d52],[-32,-9,0x8c7253],[32,-8,0x688a73]]){const g=group(x,z);box(g,0,1.6,0,5.5,3.2,4.5,cream);roof(g,6.2,5.1,3.2,c);box(g,0,1,2.27,1.1,2,.1,wood);for(const a of [-1.6,1.6])box(g,a,1.8,2.28,.75,.85,.08,0x83a6a2);}
  // Dense, clustered meadow with GPU wind. Reserve all road and plaza surfaces,
  // building collision footprints, and station approaches.
- function onPaving(x,z,padding=.28){
-  return paved.some(p=>{if("r" in p)return Math.hypot(x-p.x,z-p.z)<p.r+padding;
-   const dx=p.bx-p.ax,dz=p.bz-p.az,t=Math.max(0,Math.min(1,((x-p.ax)*dx+(z-p.az)*dz)/Math.max(.001,dx*dx+dz*dz)));
-   return Math.hypot(x-p.ax-t*dx,z-p.az-t*dz)<p.w/2+padding+.38;
-  });
- }
  const meadowRandom=seeded(7751),tufts=[],blooms=[],gridStep=mobileRender?.57:.46,spreadLimit=EDGE+2.6;
  for(let z0=-spreadLimit;z0<spreadLimit;z0+=gridStep)for(let x0=-spreadLimit;x0<spreadLimit;x0+=gridStep){
   const x=x0+meadowRandom()*gridStep,z=z0+meadowRandom()*gridStep;
-  if(onPaving(x,z)||blocked(x,z,obstacles,.35))continue;
+  if(overlapsPavement(paved,x,z,.62)||blocked(x,z,obstacles,.5)||plantFootprints.some(p=>Math.hypot(x-p.x,z-p.z)<p.r))continue;
   const density=.5+.5*Math.sin(x*.66+Math.sin(z*.52)*1.8)*Math.cos(z*.43);
   if(meadowRandom()>.65+.30*density)continue;
   const edge=Math.max(Math.abs(x),Math.abs(z))>20,scale=.72+meadowRandom()*.52;
@@ -298,6 +304,9 @@ async function startScene(){
   for(let j=0;j<5;j++){const a=j*Math.PI*2/5;dummy.position.set(p.x+Math.cos(a)*.05,p.y,p.z+Math.sin(a)*.05);dummy.scale.set(1,.55,1);dummy.updateMatrix();petalBatch.setMatrixAt(i*5+j,dummy.matrix);petalBatch.setColorAt(i*5+j,grassTint.set(p.c));}
  }
  stemBatch.computeBoundingSphere();petalBatch.computeBoundingSphere();scene.add(stemBatch,petalBatch);
+ // Validate the generated positions, not just the intended placement rule.
+ const encroachments=plantFootprints.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length+tufts.filter(p=>overlapsPavement(paved,p.x,p.z,.62)).length+blooms.filter(p=>overlapsPavement(paved,p.x,p.z,.62)).length;
+ renderer.domElement.dataset.pathVegetationOverlaps=String(encroachments);renderer.domElement.dataset.gardenShrubs=String(plantFootprints.length);
  renderer.domElement.dataset.meadowTufts=String(tufts.length);renderer.domElement.dataset.meadowTriangles=String(tufts.length*8);renderer.domElement.dataset.turfStyle="short-v2";renderer.domElement.dataset.boundarySides="4";
  // Match the farm avatar's hat, shirt, straps, face, arms and two separate boots.
  // Same proportions, face, workwear and hat as the Private Farm avatar.

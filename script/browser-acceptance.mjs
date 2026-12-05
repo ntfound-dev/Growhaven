@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
+import {overlapsPavement} from "../gno3d/assets/environment.mjs";
+// Regression: old rounded segment mask missed corners of the extended road plane.
+const road=[{ax:0,az:0,bx:10,bz:0,w:4}];
+assert.equal(overlapsPavement(road,10.79,1.99,0),true);
+assert.equal(overlapsPavement(road,11.2,2.3,.55),true);
+assert.equal(overlapsPavement(road,12,3,.55),false);
+assert.equal(overlapsPavement([{x:0,z:0,r:9.3}],9.75,0,.62),true);
 
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
 const out="browser-evidence";
@@ -276,6 +283,8 @@ try{
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-plaza-seating"),"4");
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-meadow-tufts"))>2000,"dense village meadow geometry present");
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-turf-style"),"short-v2");
+   assert.equal(await page.locator("#village-scene canvas").getAttribute("data-path-vegetation-overlaps"),"0","no grass, flowers or shrubs inside pavement clearance");
+   assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-garden-shrubs"))>0,"garden shrubs retained");
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-meadow-triangles"))<130000,"village grass geometry budget");
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-graphics-quality"),"medium","quality shared across scenes");
    await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});

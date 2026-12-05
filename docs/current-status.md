@@ -745,3 +745,8 @@ User screenshot confirmed a legacy unresolved request still replaced Explore the
 ## Village preflight + modern merchant UI
 
 Previous recovery CI identified a real mobile pointer overlap between the HUD and station header. Fixed the entry placement. User reports a wallet error followed by an attempted cancellation and no pending transaction shown in Adena. Journaling now begins only immediately before the wallet submission, preventing false locks caused by failed account preflight. Ambiguous TRANSACTION_REJECTED remains subject to recovery because upstream Adena can return it after a successful broadcast. Read-only inventory remains browsable during unresolved requests. Modern UI styling and regression tests added. No contract changes; no assertion of mobile cancellation success.
+
+
+### Recovery confirmation regression
+
+The mobile browser acceptance run 47546788324 failed waiting for the review dialog to close. The review click previously called task(), which rendered the busy state and reset the checkbox before the callback checked it. Capture explicit consent before entering task(); the pending-state guard and existing journal recovery remain intact. Existing browser regression must pass without weakening assertions. No contract change.

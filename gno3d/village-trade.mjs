@@ -165,7 +165,11 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  el("village-receipt").onclick=()=>void task(async()=>{const r=await session.check();msg(r.status+(r.height?" · block "+r.height:"")+(r.refreshFailed?" · refresh required":""));if(r.status!=="pending")onSettled();});
  el("village-header-review").onclick=openRecovery;el("village-wallet-hud").onclick=openRecovery;el("village-recovery-trigger").onclick=openRecovery;el("village-recovery-close").onclick=()=>el("village-recovery-dialog").close();el("village-review-check").onchange=()=>{el("village-reviewed").disabled=working||session.state().busy||!el("village-review-check").checked;};
  doc.addEventListener("visibilitychange",()=>{if(!doc.hidden)scheduleRecovery();});
- el("village-reviewed").onclick=()=>void task(async()=>{if(!el("village-review-check").checked)throw Error("Review Adena activity first.");await session.review();el("village-review-check").checked=false;msg("Wallet reviewed. No transaction resent.");});
+ el("village-reviewed").onclick=()=>{
+  // Capture explicit consent before task() renders the busy state and resets the checkbox.
+  if(working||session.state().busy||session.state().pending?.state!=="request"||!el("village-review-check").checked)return;
+  void task(async()=>{await session.review();msg("Ready to trade.");});
+ };
  window.addEventListener("beforeunload",e=>{if(working||session.state().pending){e.preventDefault();e.returnValue="";}});
  return {select(s){if(selected?.id!==s?.id){marketView="buy";marketItem=null;quantity=1;category="seeds";}selected=s;render();},state:session.state,
   resume:()=>task(async()=>{setPhase("connect","Checking your existing wallet…");try{await session.resume();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");}catch(e){msg(session.state().scope?"Wallet connected. Sync to load your bag.":"Connect Adena to trade.");}}),

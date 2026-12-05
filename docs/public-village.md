@@ -67,3 +67,6 @@ Village no longer forces its directory open when restoring an unresolved journal
 ### Clean merchant UI and preflight journal guard
 
 Adena account/format checks now finish before writing a pending request to storage. The journal is written immediately before DoContract. Genuine ambiguous rejections are still locked: upstream Adena explicitly notes that closing its result popup may report TRANSACTION_REJECTED after successful execution. No automatic clearing of ambiguous requests. An unresolved trade can load read-only inventory and browse the merchant; signed actions remain disabled. The recovery entry moves into the station header while the sheet is open, avoiding pointer interception observed in mobile CI. Modernized the village shell, market cards, board and recovery dialog with consistent system typography, warm white surfaces, muted green and clearer controls. Browser tests exercise recovery navigation and disabled/reenabled checkout. Actual wallet cancellation remains outside the game's control.
+
+
+Recovery confirmation now captures the explicit checkbox consent before the busy render hides and resets the form. The existing mobile acceptance scenario must verify closure, cleared recovery indicator and re-enabled checkout.

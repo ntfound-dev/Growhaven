@@ -148,10 +148,22 @@ async function worldScenarios(browser,c){
   await page.waitForURL("**/play.html?mode=world");
   await page.waitForFunction(()=>document.getElementById("coins").textContent==="20");
   // Walk to the existing coop approach via the central lane, not a new page.
-  await page.locator("#world canvas").focus();await page.keyboard.down("ArrowDown");
-  try{await page.waitForFunction(()=>Number(document.querySelector("#world canvas")?.dataset.farmZ)>14.3,null,{timeout:90000});}finally{await page.keyboard.up("ArrowDown");}
-  await page.keyboard.down("ArrowLeft");
-  try{await page.waitForFunction(()=>document.getElementById("action").textContent==="Open My Barn",null,{timeout:90000});}finally{await page.keyboard.up("ArrowLeft");}
+  await page.locator("#world canvas").focus();
+  // Frame-synchronous release avoids crossing the narrow coop lane on slow
+  // software rendering while waiting for the automation round trip.
+  await page.evaluate(async ()=>{
+   const canvas=document.querySelector("#world canvas"),at=axis=>Number(canvas.dataset[axis]);
+   const move=async(key,until)=>{
+    const send=type=>canvas.dispatchEvent(new KeyboardEvent(type,{key,bubbles:true,cancelable:true}));
+    const start=performance.now();send("keydown");
+    try{while(!until()){if(performance.now()-start>65000)throw Error("Coop walk blocked: "+key+" at "+at("farmX")+", "+at("farmZ"));await new Promise(requestAnimationFrame);}}
+    finally{send("keyup");}
+    for(let i=0;i<12;i++)await new Promise(requestAnimationFrame);
+   };
+   if(at("farmZ")<14.55)await move("ArrowDown",()=>at("farmZ")>=14.55);
+   if(at("farmZ")>15.1)await move("ArrowUp",()=>at("farmZ")<=14.8);
+   await move("ArrowLeft",()=>document.getElementById("action").textContent==="Open My Barn");
+  });
   await page.locator("#action").click();
   await page.locator("#farm-barn-dialog").waitFor({state:"visible"});
   assert.equal(await page.locator("#farm-barn-title").textContent(),"Chicken Coop");
@@ -294,6 +306,8 @@ try{
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-turf-style"),"short-v2");
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-path-vegetation-overlaps"),"0","no grass, flowers or shrubs inside pavement clearance");
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-garden-shrubs"))>0,"garden shrubs retained");
+   assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-garden-trees"))>0,"garden trees retained");
+   assert.equal(await page.locator("#village-scene canvas").getAttribute("data-path-tree-overlaps"),"0","tree canopies clear of roads");
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-meadow-triangles"))<130000,"village grass geometry budget");
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-graphics-quality"),"medium","quality shared across scenes");
    await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});

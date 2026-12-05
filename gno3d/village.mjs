@@ -145,7 +145,17 @@ async function startScene(){
  function group(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;}
  function cyl(p,x,y,z,rt,rb,height,c,n=10){return mesh(p,new T.CylinderGeometry(rt,rb,height,n),c,x,y,z);}
  function roof(p,w,d,y,color){const geo=new T.BufferGeometry();const a=w/2,b=d/2,H=1.2;geo.setAttribute("position",new T.Float32BufferAttribute([-a,0,-b,a,0,-b,0,H,-b,-a,0,b,0,H,b,a,0,b,-a,0,-b,0,H,-b,0,H,b,-a,0,-b,0,H,b,-a,0,b,0,H,-b,a,0,-b,a,0,b,0,H,-b,a,0,b,0,H,b],3));geo.computeVertexNormals();const m=mesh(p,geo,color,0,y,0);m.material=mat(color).clone();m.material.side=T.DoubleSide;return m;}
+ function gardenSpot(x,z,radius,maxSearch){
+  const clearance=radius+.32;
+  const clear=(a,b)=>Math.abs(a)<EDGE-radius&&Math.abs(b)<EDGE-radius&&!overlapsPavement(paved,a,b,clearance)&&!blocked(a,b,obstacles,clearance)&&!plantFootprints.some(p=>Math.hypot(a-p.x,b-p.z)<clearance+p.r+.12);
+  if(clear(x,z))return {x,z,r:clearance};
+  for(let r=.45;r<=maxSearch;r+=.45)for(let i=0;i<24;i++){const a=i*Math.PI/12,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;if(clear(xx,zz))return {x:xx,z:zz,r:clearance};}
+  return null;
+ }
  function tree(x,z,scale=1){
+  // Reserve the whole canopy (including rotation and wind), not just its trunk.
+  const point=gardenSpot(x,z,2.35*scale,6.3);if(!point)return null;
+  x=point.x;z=point.z;plantFootprints.push({...point,kind:"tree"});
   const g=group(x,z),kind=Math.abs(Math.round(x*7+z*3))%3,height=kind===1?2.7:kind===2?1.75:2.1,spread=kind===1?.72:kind===2?1.23:1;
   g.scale.setScalar(scale);g.rotation.y=rand()*6.28;
   cyl(g,0,height*.5,0,.15,.28,height,0x805d3b,8);
@@ -159,13 +169,9 @@ async function startScene(){
  }
  function bush(x,z,k=1){
   // Entire shrub silhouette plus a walking clearance must stay on green land.
-  const radius=.85*k,clearance=radius+.28;
-  const clear=(a,b)=>Math.abs(a)<EDGE-radius&&Math.abs(b)<EDGE-radius&&!overlapsPavement(paved,a,b,clearance)&&!blocked(a,b,obstacles,clearance)&&!plantFootprints.some(p=>Math.hypot(a-p.x,b-p.z)<radius+p.r+.12);
-  let point=clear(x,z)?{x,z}:null;
-  for(let r=.45;!point&&r<=3.6;r+=.45)for(let i=0;i<16&&!point;i++){const a=i*Math.PI/8;const xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;if(clear(xx,zz))point={x:xx,z:zz};}
-  // If no green pocket exists, omit the decoration instead of blocking a route.
+  const point=gardenSpot(x,z,.85*k,3.6);
   if(!point)return null;
-  x=point.x;z=point.z;plantFootprints.push({x,z,r:clearance});
+  x=point.x;z=point.z;plantFootprints.push({...point,kind:"shrub"});
   const g=group(x,z),shade=[0x527d42,0x72974e,0x8aac60];for(const [a,b,r,i] of [[-.31,.28,.42,0],[.27,.35,.49,1],[0,.51,.43,2]]){const m=mesh(g,new T.IcosahedronGeometry(r*k,1),shade[i],a*k,b*k,0);m.scale.set(1.1,.82,1);}return g;
  }
  function bench(x,z,rot=0){const g=group(x,z);g.rotation.y=rot;for(const a of [-.69,.69]){box(g,a,.25,0,.13,.5,.5,wood);box(g,a,.66,-.24,.11,.78,.12,wood);}for(const a of [-.17,0,.17])box(g,0,.52,a,1.65,.10,.15,trim);box(g,0,.9,-.28,1.65,.14,.1,trim);box(g,0,.72,-.28,1.65,.12,.1,trim);const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,1.75*c+.65*s,1.75*s+.65*c));}
@@ -258,15 +264,14 @@ async function startScene(){
    signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
  }
- // Garden shrubs are placed after all building colliders are known.
- for(const side of [-1,1])for(const z of [-8.7,8.7]){bush(side*9.6,z,.84);bush(side*10.35,z+.38,.62);}
- // Peripheral garden groves, fences and small town silhouettes. No fictitious NPCs.
- for(const [x,z] of [[-22,-20],[-18,-23],[-10,-22],[10,-22],[18,-23],[22,-20],[-23,-10],[23,-10],[-23,4],[23,4],[-22,19],[-18,23],[18,23],[22,19],[-8,20],[8,20]])tree(x,z,.9+rand()*.45);
- for(const [x,z] of [[-10,7],[10,7],[-18,3],[18,3],[-10,-13],[10,-13],[-4,20],[4,20],[-21,7],[21,7],[-19,-15],[19,-15]])bush(x,z,1.2);
- for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]]){tree(x,z,.9);bush(x+1.5,z+.6,.68);}
- // Lamps form matched pairs on the farm approach; other districts use
- // the plaza lighting instead of isolated fixtures on walking lines.
+ // Reserve built fixtures first, then larger trees, then shrubs. All
+ // vegetation shares the actual road and plaza geometry clearance.
  for(const [x,z] of [[-3.8,17],[3.8,17],[-21,0],[21,0]])lamp(x,z);
+ for(const [x,z] of [[-22,-20],[-18,-23],[-10,-22],[10,-22],[18,-23],[22,-20],[-23,-10],[23,-10],[-23,4],[23,4],[-22,19],[-18,23],[18,23],[22,19],[-8,20],[8,20]])tree(x,z,.9+rand()*.45);
+ for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]])tree(x,z,.9);
+ for(const side of [-1,1])for(const z of [-8.7,8.7]){bush(side*9.6,z,.84);bush(side*10.35,z+.38,.62);}
+ for(const [x,z] of [[-10,7],[10,7],[-18,3],[18,3],[-10,-13],[10,-13],[-4,20],[4,20],[-21,7],[21,7],[-19,-15],[19,-15]])bush(x,z,1.2);
+ for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]])bush(x+1.5,z+.6,.68);
  // Every walkable edge now has a physical-looking boundary just beyond the
  // avatar's existing center clamp. The farm arch still links to the farm scene.
  const boundary=EDGE+.50,spans=18,postGeo=new T.BoxGeometry(1,1,1),rail=new T.InstancedMesh(postGeo,mat(0xa98956),8),posts=new T.InstancedMesh(postGeo,mat(0x765338),4*(spans+1)),stoneFoot=new T.InstancedMesh(postGeo,mat(0xb8ac8c),4);
@@ -308,7 +313,7 @@ async function startScene(){
  stemBatch.computeBoundingSphere();petalBatch.computeBoundingSphere();scene.add(stemBatch,petalBatch);
  // Validate the generated positions, not just the intended placement rule.
  const encroachments=plantFootprints.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length+tufts.filter(p=>overlapsPavement(paved,p.x,p.z,.62)).length+blooms.filter(p=>overlapsPavement(paved,p.x,p.z,.62)).length;
- renderer.domElement.dataset.pathVegetationOverlaps=String(encroachments);renderer.domElement.dataset.gardenShrubs=String(plantFootprints.length);
+ renderer.domElement.dataset.pathVegetationOverlaps=String(encroachments);renderer.domElement.dataset.gardenShrubs=String(plantFootprints.filter(p=>p.kind==="shrub").length);renderer.domElement.dataset.gardenTrees=String(plantFootprints.filter(p=>p.kind==="tree").length);renderer.domElement.dataset.pathTreeOverlaps=String(plantFootprints.filter(p=>p.kind==="tree"&&overlapsPavement(paved,p.x,p.z,p.r)).length);
  renderer.domElement.dataset.meadowTufts=String(tufts.length);renderer.domElement.dataset.meadowTriangles=String(tufts.length*8);renderer.domElement.dataset.turfStyle="short-v2";renderer.domElement.dataset.boundarySides="4";
  // Match the farm avatar's hat, shirt, straps, face, arms and two separate boots.
  // Same proportions, face, workwear and hat as the Private Farm avatar.

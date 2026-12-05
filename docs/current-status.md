@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+### Launcher release correction
+
+The production Vercel alias was inspected and still pointed at `a5eef75` (old village landscape build); GitHub pushes had not created newer Vercel deployments. Browser acceptance on `c3acdb3` failed because the entry regression expected the retired Connect Adena label. Updated the assertion to require the actual World Full main CTA. New CI and production deployment must be independently verified.
+
 ## 2026-12-05 — World Full primary game entrance
 
 Launcher prioritizes the live World Full ledger: Play Growhaven opens `play.html?mode=world-full`, Local Farm remains optional, and legacy World/Valley/Public Village are available only under Advanced. Explicit legacy URLs and separate ledger data are unchanged. Main tools and NFT links target Full. All wallet buttons lock together during connection; the original button labels are restored. Full claim panel collapses after confirmed claim. This is entry/UI routing, not a contract migration or completed 3D village integration. Browser acceptance now checks the primary/advanced distinction; results pending.

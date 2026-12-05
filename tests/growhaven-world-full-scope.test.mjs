@@ -58,3 +58,24 @@ test("Full production and expansion payloads are scoped and typed",()=>{
  for(const [action,args] of valid){const value=worldCall(account,WORLD_FULL_REALM,{action,args}).messages[0].value;assert.equal(value.pkg_path,WORLD_FULL_REALM);assert.deepEqual(value.args,args.map(String));assert.throws(()=>worldCall(account,WORLD_REALM,{action,args}));}
  for(const [action,args] of [["StartRecipe",[0,"tool"]],["StartCraft",[6,"tool"]],["Plant",[12]],["EatFood",["corn"]]])assert.throws(()=>worldCall(account,WORLD_FULL_REALM,{action,args}));
 });
+
+import {parseBarter,barterAction,fullGoods} from "../gno3d/chain/economy-contract.mjs";
+import {parseCropStock} from "../gno3d/chain/world-business.mjs";
+test("Full barter and profession commodities are typed and legacy-isolated",()=>{
+ const command={action:"CreateBarter",args:["bread","wood",2,3,3600]};
+ assert.deepEqual(worldCall(account,WORLD_FULL_REALM,command).messages[0].value.args,["bread","wood","2","3","3600"]);
+ assert.throws(()=>worldCall(account,WORLD_REALM,command));
+ assert.throws(()=>worldCall(account,WORLD_FULL_REALM,{action:"CreateBarter",args:["bread","bread",2,3,3600]}));
+ assert.ok(fullGoods.includes("tomato"));assert.ok(!fullGoods.includes("tomatoSeed"));
+ const row=parseBarter('("v1|1|OPEN|'+account+'|bread|2|wood|3|100" string)',1);
+ assert.equal(barterAction(row,{claimed:true},account,50),"CancelBarter");
+ assert.equal(barterAction(row,{claimed:true,wood:3},"g1"+"c".repeat(38),50),"AcceptBarter");
+ assert.equal(barterAction(row,{claimed:true,wood:2},"g1"+"c".repeat(38),50),null);
+ assert.equal(barterAction(row,{claimed:true},account,100),"ExpireBarter");
+ assert.equal(worldCall(account,WORLD_FULL_REALM,{action:"CreateOrder",args:["furniture",1,10,60]}).messages[0].value.args[0],"furniture");
+});
+test("Named crop stock follows the canonical wire order",()=>{
+ const raw='("v1|tomato,1,2|cabbage,0,0|carrot,0,0|lettuce,0,0|bellPepper,0,0|pumpkin,0,0" string)';
+ assert.equal(parseCropStock(raw).tomato,2);assert.equal(parseCropStock(raw).tomatoSeed,1);
+ assert.throws(()=>parseCropStock(raw.replace("tomato,","wheat,")));
+});

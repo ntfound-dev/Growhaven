@@ -1,5 +1,9 @@
 # Growhaven NFT artwork and class catalog
 
+## 2026-12-05 — World Full trading and NFT early access
+
+World Full tools now expose canonical NPC supplies, all tradable profession goods and named crops, Coin buy orders and acceptance release, plus direct barter creation/acceptance/cancellation/expiry with bounded real RPC reads. Named crop inventory is decoded from CropInventory. Farm Journal links to the scoped exchange and NFT collection; existing NFT portfolio and nonce/price-checked marketplace are available on `asset-catalog.html?realm=full` only. World Full deployment/source proof permits client integration, but public Adena player receipts and external NFT indexing remain unverified. Legacy World and Local Farm remain separate; no contract changes, redeploy, simulated chain state or economy changes. The market is reached through tools from the farm, not yet a fully integrated walkable Full village. Regression and browser CI pending.
+
 GDD v2.2 §07 distinguishes unique ownership from fungible inventory and Coin. Canonical `contracts/world/productive-nft.gno` implements candidate GRC721 hen/cow ownership. The existing public World still uses its legacy hen schema. Land/facility, tools/vehicles and cosmetics are conditional or optional classes, not deployed NFT collections.
 
 | Class | Artwork | Status |

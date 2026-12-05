@@ -1,6 +1,8 @@
+import {WORLD_FULL_NFT_LIVE} from "./chain/nft-portfolio.mjs";
 import {createNftMarket} from "./chain/nft-market.mjs";
 import {ASSET_CATALOG} from "./asset-catalog.mjs";
-const el=id=>document.getElementById("market-"+id),status=el("status"),list=el("list"),market=createNftMarket();
+const el=id=>document.getElementById("market-"+id),status=el("status"),list=el("list"),market=createNftMarket({enabled:WORLD_FULL_NFT_LIVE&&new URLSearchParams(location.search).get("realm")==="full"});
+if(market.available)status.textContent="World Full marketplace · connect Adena to trade; public wallet verification pending." ;
 let scope=null,next=0,pending=false,running=false,displayGeneration=0;
 const setStatus=value=>status.textContent=value;
 const controls=["collection","load","connect","next","action","id","price","ttl","submit","receipt","review"];

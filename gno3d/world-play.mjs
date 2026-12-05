@@ -1,11 +1,28 @@
 import {renderProductiveAsset} from "./asset-catalog.mjs";
-import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
+import {createWorldReader} from "./chain/world-reader.mjs";
+import {WORLD_FULL_REALM,createRpc} from "./chain/gno-rpc.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
-import {orderAction} from "./chain/economy-contract.mjs";
+import {orderAction,barterAction,fullGoods,fullSupplies} from "./chain/economy-contract.mjs";
 const full=new URLSearchParams(location.search).get("realm")==="full";
 const api=full?createWorldWallet({realm:WORLD_FULL_REALM}):createWorldWallet(),el=id=>document.getElementById(id),set=(id,v)=>{el(id).textContent=String(v);};
-if(full){document.querySelector("header .pill").textContent="World Full · Onyx testnet";document.querySelector("h1").textContent="World Full tools";for(const a of document.querySelectorAll("a[href='./play.html?mode=world']"))a.href="./play.html?mode=world-full";for(const a of document.querySelectorAll("a[href='./village.html']"))a.hidden=true;el("assets-section").hidden=true;}
-let scope=null,data=null,busy=false;
+if(full){document.querySelector("header .pill").textContent="World Full · Onyx testnet";document.querySelector("h1").textContent="World Full tools";for(const a of document.querySelectorAll("a[href='./play.html?mode=world']"))a.href="./play.html?mode=world-full";for(const a of document.querySelectorAll("a[href='./village.html']"))a.hidden=true;el("assets-section").hidden=true;el("full-market-links").hidden=false;}
+const barterReader=full?createWorldReader(createRpc(),WORLD_FULL_REALM):null;
+let scope=null,data=null,busy=false,barters=null;
+if(full){
+ el("barter-section").hidden=false;
+ for(const [id,values] of [["item",fullGoods],["supply",fullSupplies],["sell-item",fullGoods],["barter-give",fullGoods],["barter-want",fullGoods]]){
+  const select=el(id);select.replaceChildren(...values.map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o;}));
+ }
+ el("barter-want").value="eggs";
+}
+function marketInventory(){return {...data?.inventory,...(full?data?.business?.stock:{})};}
+function renderBarter(locked,now){
+ if(!full)return;
+ const inventory=marketInventory();el("barter-count").textContent=barters?barters.count+" offers · "+barters.rows.length+" shown":"Barter data unavailable; refresh";
+ const root=el("barter-list");root.replaceChildren();
+ for(const row of barters?.rows??[]){const card=document.createElement("article");card.className="order-card";const title=document.createElement("strong"),detail=document.createElement("p");title.textContent="#"+row.id+" · "+row.giveQty+" "+row.give+" for "+row.wantQty+" "+row.want;detail.textContent=row.status+" · "+row.maker+" · Expires "+new Date(row.deadline*1000).toLocaleString();card.append(title,detail);const action=barterAction(row,inventory,scope.account,now);if(action){const b=document.createElement("button");b.textContent=({AcceptBarter:"Accept exchange",CancelBarter:"Cancel & return goods",ExpireBarter:"Expire & return goods"})[action];b.disabled=locked;b.onclick=()=>submit(action,[row.id]);card.append(b);}root.append(card);}
+ el("barter-latest").disabled=locked||!scope;el("barter-older").disabled=locked||!barters?.next;el("barter-create").disabled=locked||!inventory.claimed;
+}
 const recovery=()=>scope?api.recovery(scope):null;
 const all=()=>[...document.querySelectorAll("#features button")];
 function render(){
@@ -40,11 +57,12 @@ function render(){
   const title=document.createElement("strong");title.textContent="#"+o.id+" · "+o.quantity+" "+o.item+" · "+o.reward+" Coin";
   const detail=document.createElement("p");detail.textContent=o.status+" · Deadline "+new Date(o.deadline*1000).toLocaleString()+" · Buyer "+o.buyer+(o.seller?" · Seller "+o.seller:"");
   card.append(title,detail);
-  const a=orderAction(o,inv,scope.account,now);
+  const a=orderAction(o,marketInventory(),scope.account,now);
   if(a){const b=document.createElement("button");b.textContent=({AcceptOrder:"Accept",CancelOrder:"Cancel & refund",DeliverOrder:"Deliver",ExpireOrder:"Expire & refund"})[a];b.disabled=locked;b.onclick=()=>submit(a,[o.id]);card.append(b);}
+  if(full&&inv.claimed&&o.status==="ACCEPTED"&&o.seller===scope.account&&now<o.deadline){const b=document.createElement("button");b.textContent="Release acceptance";b.disabled=locked;b.onclick=()=>submit("ReleaseAcceptance",[o.id]);card.append(b);}
   el("orders").append(card);
  }
- renderWorld(inv,locked,now);
+ renderWorld(inv,locked,now);renderBarter(locked,now);
  el("latest").disabled=locked;el("older").disabled=locked||!data.nextBefore;
 }
 async function task(fn){
@@ -52,7 +70,7 @@ async function task(fn){
  try{await fn();}catch(e){set("status",e.message);}
  finally{busy=false;render();}
 }
-async function load(before,assetBefore){data=null;data=await api.read(scope,before,assetBefore);}
+async function load(before,assetBefore){data=null;barters=null;data=await api.read(scope,before,assetBefore);if(full){try{barters=await barterReader.barters();}catch(e){set("barter-count",e.message);}}}
 function submit(action,args){return task(async()=>{
  if(!scope||!data||recovery())throw Error("Refresh chain state first");
  set("status","Approve in Adena. No local balances will change.");
@@ -69,6 +87,7 @@ el("slot").onchange=render;
 el("buy").onclick=()=>submit("BuySupply",[el("supply").value,Number(el("trade-quantity").value)]);
 el("sell").onclick=()=>submit("SellProduce",[el("sell-item").value,Number(el("trade-quantity").value)]);
 el("create-order").onsubmit=e=>{e.preventDefault();void submit("CreateOrder",[el("item").value,Number(el("quantity").value),Number(el("reward").value),Number(el("ttl").value)]);};
+if(full){el("barter-form").onsubmit=e=>{e.preventDefault();void submit("CreateBarter",[el("barter-give").value,el("barter-want").value,Number(el("barter-give-qty").value),Number(el("barter-want-qty").value),Number(el("barter-ttl").value)]);};el("barter-latest").onclick=()=>task(async()=>{barters=await barterReader.barters();});el("barter-older").onclick=()=>task(async()=>{if(barters?.next)barters=await barterReader.barters(barters.next);});}
 el("latest").onclick=()=>task(()=>load());el("older").onclick=()=>task(()=>load(data?.nextBefore));
 window.addEventListener("beforeunload",e=>{if(busy||recovery()){e.preventDefault();e.returnValue="";}});
 if(api.available)set("status","Connect Adena to read the verified World realm.");

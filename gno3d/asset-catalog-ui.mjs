@@ -8,9 +8,10 @@ for(const item of ASSET_CATALOG){
 
 import {WORLD_FULL_NFT_LIVE,readNftPortfolio} from "./chain/nft-portfolio.mjs";
 const form=document.getElementById("portfolio-form"),input=document.getElementById("portfolio-address"),btn=document.getElementById("portfolio-read"),status=document.getElementById("portfolio-status"),list=document.getElementById("portfolio-list");
-if(WORLD_FULL_NFT_LIVE){input.disabled=false;btn.disabled=false;status.textContent="Read the verified World Full portfolio by public address.";}
+const full=WORLD_FULL_NFT_LIVE&&new URLSearchParams(location.search).get("realm")==="full";
+if(full){input.disabled=false;btn.disabled=false;status.textContent="Read the verified World Full portfolio by public address.";}
 form.addEventListener("submit",async e=>{
- e.preventDefault();if(!WORLD_FULL_NFT_LIVE)return;
+ e.preventDefault();if(!full)return;
  btn.disabled=true;list.replaceChildren();status.textContent="Reading Onyx portfolio…";
  try{
   const result=await readNftPortfolio(input.value.trim());

@@ -93,6 +93,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
  for(const b of dialog.querySelectorAll("[data-world-production]"))b.onclick=()=>submit(b.dataset.worldProduction,[Number(slot.value)]);
  for(const b of dialog.querySelectorAll("[data-world-recover]"))b.onclick=()=>submit("Recover",[b.dataset.worldRecover]);
  for(const b of dialog.querySelectorAll("[data-full-command]"))b.onclick=()=>{if(controller.state().scope?.realm===WORLD_FULL_REALM)submit(b.dataset.fullCommand,b.dataset.arg?[b.dataset.arg]:[]);};
+ for(const a of dialog.querySelectorAll("[data-full-market-link]"))a.onclick=e=>{const s=controller.state();if(s.busy||s.pending||s.scope?.realm!==WORLD_FULL_REALM)e.preventDefault();};
  slot.onchange=render;el("world-close-panel").onclick=()=>dialog.close();
  el("world-open-panel").onclick=()=>{onOpen();selectPage("inventory");dialog.showModal();render();};
  return {render};

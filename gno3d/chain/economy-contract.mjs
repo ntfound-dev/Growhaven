@@ -1,7 +1,9 @@
 import {validAddress,validRealm,WORLD_REALM,WORLD_FULL_REALM,isWorldRealm} from "./gno-rpc.mjs";
 const max=1000000000;
 export const goods=Object.freeze(["wheat","corn","eggs","milk","fertilizer"]);
-export const fullGoods=Object.freeze([...goods,"seed","cornSeed","vegetableSeed","vegetables","wood","breakfast","bread","soup","tool","parts","fence","furniture"]);
+export const namedGoods=Object.freeze(["tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]);
+export const fullGoods=Object.freeze([...goods,"vegetables","wood","breakfast","bread","soup","tool","parts","fence","furniture",...namedGoods]);
+export const fullSupplies=Object.freeze(["seed","vegetableSeed","cornSeed","corn","fertilizer","wheat","eggs","milk","vegetables",...namedGoods,...namedGoods.map(x=>x+"Seed")]);
 export const fullRoles=Object.freeze(["Farmer","Rancher","Chef","Craftsman"]);
 const names=["coins","locked","seeds","wheat","cornSeeds","corn","eggs","milk","fertilizer"];
 function integer(v,min=0,limit=max){
@@ -66,9 +68,13 @@ function buildEconomyCall(account,realm,command){
  case "PlantCorn":case "FertilizeCorn":case "HarvestCorn":case "Feed":case "Collect":
   if(args.length!==1)throw Error("Invalid slot");values=[integer(args[0],0,full?5:2)];break;
  case "BuySupply":case "SellProduce":
-  if(args.length!==2)throw Error("Invalid trade");values=[oneOf(args[0],action==="BuySupply"?(full?["seed","vegetableSeed","cornSeed","corn","fertilizer","wheat","eggs","milk","vegetables"]:["cornSeed","corn","fertilizer"]):(full?["vegetables","wheat","corn","eggs","milk","fertilizer","wood","bread","breakfast","soup","tool","fence","parts","furniture"]:goods)),integer(args[1],1,12)];break;
+  if(args.length!==2)throw Error("Invalid trade");values=[oneOf(args[0],action==="BuySupply"?(full?fullSupplies:["cornSeed","corn","fertilizer"]):(full?fullGoods:goods)),integer(args[1],1,12)];break;
  case "CreateOrder":
-  if(args.length!==4)throw Error("Invalid order");values=[oneOf(args[0],goods),integer(args[1],1,100),integer(args[2],1,100000),integer(args[3],60,604800)];break;
+  if(args.length!==4)throw Error("Invalid order");values=[oneOf(args[0],full?fullGoods:goods),integer(args[1],1,100),integer(args[2],1,100000),integer(args[3],60,604800)];break;
+ case "CreateBarter":
+  if(!full||args.length!==5||args[0]===args[1])throw Error("Invalid barter terms");values=[oneOf(args[0],fullGoods),oneOf(args[1],fullGoods),integer(args[2],1,100),integer(args[3],1,100),integer(args[4],60,604800)];break;
+ case "AcceptBarter":case "CancelBarter":case "ExpireBarter":case "ReleaseAcceptance":
+  if(!full||args.length!==1)throw Error("Invalid Full market action");values=[integer(args[0],1)];break;
  case "AcceptOrder":case "DeliverOrder":case "CancelOrder":case "ExpireOrder":
   if(args.length!==1)throw Error("Invalid order ID");values=[integer(args[0],1)];break;
  default:throw Error("Unsupported economy action");
@@ -81,4 +87,17 @@ export function orderAction(order,inventory,account,now){
  if(order.status==="OPEN")return order.buyer===account?"CancelOrder":"AcceptOrder";
  if(order.status==="ACCEPTED"&&order.seller===account&&inventory[order.item]>=order.quantity)return "DeliverOrder";
  return null;
+}
+
+export function parseBarter(text,expected){
+ const value=gnoString(text);if(value==="missing")return null;
+ const p=value.split("|");if(p.length!==9||p[0]!=="v1")throw Error("Invalid barter");
+ const id=integer(p[1],1);if(id!==expected||!validAddress(p[3])||p[4]===p[6])throw Error("Invalid barter participants or goods");
+ return {id,status:oneOf(p[2],["OPEN","COMPLETED","CANCELLED","EXPIRED"]),maker:p[3],give:oneOf(p[4],fullGoods),giveQty:integer(p[5],1,100),want:oneOf(p[6],fullGoods),wantQty:integer(p[7],1,100),deadline:integer(p[8],1,Number.MAX_SAFE_INTEGER)};
+}
+export function barterAction(barter,inventory,account,now){
+ if(!inventory?.claimed||barter?.status!=="OPEN")return null;
+ if(now>=barter.deadline)return "ExpireBarter";
+ if(barter.maker===account)return "CancelBarter";
+ return inventory[barter.want]>=barter.wantQty?"AcceptBarter":null;
 }

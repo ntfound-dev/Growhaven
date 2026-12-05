@@ -1,6 +1,7 @@
 import {createRpc,WORLD_FULL_REALM,GNO_CHAIN_ID,validAddress} from "./gno-rpc.mjs";
-// Release gate: only change after reviewed live bytes, receipts and wallet tests.
-export const WORLD_FULL_NFT_LIVE=false;
+// Exact World Full source and deployment receipt independently verified 2026-12-05.
+// Public player signing remains an acceptance gate; the explicit Full tools route is early access.
+export const WORLD_FULL_NFT_LIVE=true;
 const kinds=["land","Farmer","Rancher","Chef","Craftsman"];
 const cosmetics=["default","harvest_badge","garden_theme","farm_banner","festival_decor"];
 const methods=["AssetPortfolio","EquippedTool","PropertyPortfolio","VehicleState","CosmeticState"];

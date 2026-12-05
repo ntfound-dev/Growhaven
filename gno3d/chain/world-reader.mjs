@@ -1,5 +1,5 @@
 import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot} from "./gno-rpc.mjs";
-import {parseInventory,parseProduction,parseOrderCount,parseOrder} from "./economy-contract.mjs";
+import {parseInventory,parseProduction,parseOrderCount,parseOrder,parseBarter} from "./economy-contract.mjs";
 import {categories,parseNeeds,parseScores,parseAsset,parseLeaderboard,parseHappiness} from "./world-contract.mjs";
 import {readFullBusiness} from "./world-business.mjs";
 const pageSize=10;
@@ -28,6 +28,13 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    const business=full&&snapshot.claimed?await readFullBusiness(query,account):null;
    if(business&&business.primary!==inventory.role)throw Error("World profession changed during reads; refresh");
    return {account,height:network.height,snapshot,inventory,production,needs,scores,...(full?{happiness,business}:{})};
+  },
+  async barters(before){
+   if(!full)throw Error("Barter requires World Full");
+   await rpc.status();const count=await query("BarterCount").then(parseOrderCount),range=page(count,before);
+   const rows=await Promise.all(range.ids.map(id=>query("Barter",id).then(v=>parseBarter(v,id))));
+   if(rows.some(v=>v===null))throw Error("Barter entry missing; refresh");
+   return {count,rows,next:range.next};
   },
   async village({orderBefore,assetBefore}={}){
    const network=await rpc.status();

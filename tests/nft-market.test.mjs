@@ -18,7 +18,7 @@ test("gated market, stale quote, receipt and journal",async()=>{
  const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};let signed=0;
  const rpc={status:async()=>({chainId:GNO_CHAIN_ID,height:1}),queryRealm:async(r,m,arg)=>{assert.equal(r,WORLD_FULL_REALM);assert.equal(m,"VehicleListing");assert.equal(arg,1);return t("v1|"+a+"|9|2|7|600");},transaction:async h=>({hash:h,status:"confirmed",height:2})};
  const wallet={connect:async()=>b,submit:async()=>{signed++;return hash;}};
- await assert.rejects(createNftMarket({rpc,wallet,storage}).connect(),/not verified/);
+ await assert.rejects(createNftMarket({rpc,wallet,storage,enabled:false}).connect(),/not verified/);
  const market=createNftMarket({rpc,wallet,storage,enabled:true}),scope=await market.connect();
  await assert.rejects(market.submit(scope,{action:"BuyListedVehicle",args:[1,2,8],expectedOwner:a}),/changed/);assert.equal(signed,0);
  const r=await market.submit(scope,{action:"BuyListedVehicle",args:[1,2,7],expectedOwner:a});assert.equal(r.status,"pending");await assert.rejects(market.submit(scope,{action:"RepairTool",args:[]}),/Resolve/);

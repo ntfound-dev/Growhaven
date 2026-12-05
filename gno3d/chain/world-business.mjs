@@ -1,4 +1,4 @@
-import {fullRoles} from "./economy-contract.mjs";
+import {fullRoles,namedGoods} from "./economy-contract.mjs";
 const meals=Object.freeze(["breakfast","bread","soup"]);
 const crafts=Object.freeze(["tool","fence","parts","furniture"]);
 export const recipes=Object.freeze({Chef:meals,Craftsman:crafts});
@@ -60,12 +60,17 @@ export function parseMealJobs(text){
  const rows=fields(text,7);
  return rows.map(row=>{const p=row.split(",");if(p.length!==4)throw Error("Invalid meal slot");number(p[0]);bool(p[1]);const ready=number(p[3]);if(ready?!meals.includes(p[2]):p[2]!=="")throw Error("Invalid meal recipe");return {item:p[2],ready};});
 }
+export function parseCropStock(text){
+ const rows=fields(text,7),stock={};
+ rows.forEach((row,i)=>{const p=row.split(",");if(p.length!==3||p[0]!==namedGoods[i])throw Error("Invalid named crop inventory");stock[p[0]+"Seed"]=number(p[1],1000000000);stock[p[0]]=number(p[2],1000000000);});
+ return stock;
+}
 export async function readFullBusiness(query,account){
- const [business,extended,land,rules,terms,irrigation,mealJobs,...facilities]=await Promise.all([
+ const [business,extended,land,rules,terms,irrigation,mealJobs,crops,...facilities]=await Promise.all([
   query("BusinessState",account).then(parseBusiness),query("ExtendedInventory",account).then(parseExtendedInventory),
   query("LandState",account).then(parseLand),query("WorldRules").then(parseRules),query("BusinessTerms",account).then(parseTerms),
-  query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(parseMealJobs),
+  query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(parseMealJobs),query("CropInventory",account).then(parseCropStock),
   ...fullRoles.map(r=>query("FacilityState",[account,r]).then(v=>parseFacility(v,r)))
  ]);
- return {...business,stock:{...business.stock,...extended},land,rules,terms,irrigation,mealJobs,facilities:Object.fromEntries(fullRoles.map((r,i)=>[r,facilities[i]]))};
+ return {...business,stock:{...business.stock,...extended,...crops},land,rules,terms,irrigation,mealJobs,facilities:Object.fromEntries(fullRoles.map((r,i)=>[r,facilities[i]]))};
 }

@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — World Full trading and NFT early access
+
+World Full tools now expose canonical NPC supplies, all tradable profession goods and named crops, Coin buy orders and acceptance release, plus direct barter creation/acceptance/cancellation/expiry with bounded real RPC reads. Named crop inventory is decoded from CropInventory. Farm Journal links to the scoped exchange and NFT collection; existing NFT portfolio and nonce/price-checked marketplace are available on `asset-catalog.html?realm=full` only. World Full deployment/source proof permits client integration, but public Adena player receipts and external NFT indexing remain unverified. Legacy World and Local Farm remain separate; no contract changes, redeploy, simulated chain state or economy changes. The market is reached through tools from the farm, not yet a fully integrated walkable Full village. Regression and browser CI pending.
+
 ### Browser acceptance — coop approach correction
 
 [Browser Acceptance #38](https://github.com/ntfound-dev/Growhaven/actions/runs/47487529608) passed all four visual viewports but failed both Onyx browser shards at the legacy coop approach (`ArrowLeft`, z=15.02/15.09). The route had insufficient clearance for the .44-radius player after key release. The test now uses the center of the corridor, verifies approach clearance before walking west, and retains the actual collision geometry and barn interaction assertions. This corrects the scripted approach, not the production collision system. Public Onyx deployment proof #11 passed. New browser results pending; no smart contract, economy or runtime gameplay changes.

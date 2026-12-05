@@ -27,6 +27,17 @@ export function workspaceAccess(profile,id){
  return b.primary===w.role?"Primary":b.secondary===w.role?"Secondary":"Basic";
 }
 export function orderedWorkspaces(profile){return professionWorkspaces.filter(w=>workspaceAccess(profile,w.id)).slice().sort((a,b)=>["Primary","Secondary","Starter","Basic"].indexOf(workspaceAccess(profile,a.id))-["Primary","Secondary","Starter","Basic"].indexOf(workspaceAccess(profile,b.id)));}
+// Workspace routing is UI-only; contract role/capacity checks remain authoritative.
+export function ownedWorkspaces(profile){return orderedWorkspaces(profile).filter(w=>workspaceAccess(profile,w.id)!=="Basic");}
+export function defaultWorkspace(profile){return ownedWorkspaces(profile).find(w=>workspaceAccess(profile,w.id)==="Primary")?.id??"starter";}
+export function workspaceLayerAllows(workspace,layer){return layer==="shared"||workspace===layer||(layer==="irrigation"||layer==="crop-market")&&["starter","farmer"].includes(workspace);}
+export function workspaceShopLayer(id){return id==="tools"?"craftsman":id==="cafe"?"chef":id==="poultry"?"rancher":"crop-market";}
+export function workspaceRoads(workspace,roads){
+ const shared=["main","farmhouse","warehouse","village-lane"];
+ const local={starter:["farm-gate","seed","produce","pond"],farmer:["seed","produce","pond"],rancher:["cattle","coop-lane","village-shops"],chef:["village-shops"],craftsman:["tools"]};
+ const selected=roads.filter(r=>shared.includes(r.id)||(local[workspace]??[]).includes(r.id));
+ return workspace==="farmer"?[...selected,{id:"garden-lane",x:0,z:-5.6,w:1.5,d:13.2}]:selected;
+}
 export const commercialCrops=Object.freeze(["corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]);
 export const commercialBeds=Object.freeze(Array.from({length:6},(_,i)=>Object.freeze({x:-4.7+(i%3)*4.7,z:-14.5-Math.floor(i/3)*3.4})));
 export function commercialCare(session,index,now,item="corn"){

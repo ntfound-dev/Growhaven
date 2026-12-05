@@ -48,3 +48,8 @@ test("Quick wheat batch uses one typed command and respects resource and pending
 
 
 test("Full fertilizer has a separate gesture, pouch and particles and both field paths animate",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(code.includes('/^Fertilize/i.test(action)?"fertilize"'));assert.ok(code.includes('fertilizerPouch.visible=fertilizing'));assert.ok(code.includes('item.to.set(w.x+(rand()-.5)*1.9'));assert.match(code,/\.find\(x=>x.label==="Fertilize"\);if\(c\)\{startChainWork\(c.action,target\);void chainWorld.actCommand/);});
+
+
+import {ownedWorkspaces,defaultWorkspace,workspaceLayerAllows,workspaceShopLayer,workspaceRoads} from "../gno3d/chain/world-farm.mjs";
+import {ROADS} from "../gno3d/layout.mjs";
+test("Full workspace scene routing follows verified roles and isolates worksite layers",()=>{const p={snapshot:{claimed:true},business:{primary:"Chef",secondary:"Rancher"}};assert.equal(defaultWorkspace(p),"chef");assert.deepEqual(ownedWorkspaces(p).map(w=>w.id),["chef","rancher","starter"]);assert.equal(defaultWorkspace(null),"starter");assert.equal(workspaceLayerAllows("chef","rancher"),false);assert.equal(workspaceLayerAllows("chef","starter"),false);assert.equal(workspaceLayerAllows("farmer","irrigation"),true);assert.equal(workspaceLayerAllows("rancher","irrigation"),false);assert.equal(workspaceShopLayer("tools"),"craftsman");assert.ok(!workspaceRoads("chef",ROADS).some(r=>r.id==="cattle"));const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(code.includes("scene.remove(root)"));assert.ok(code.includes('activeLayer("rancher")&&!currentRoom'));assert.ok(code.includes("switchWorkspace(defaultWorkspace(profile)"));});

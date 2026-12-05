@@ -676,3 +676,8 @@ Session-account research: Gno v1.8.1-rc.1 ADR-001 defines realm-scoped session s
 ## 2026-12-05 — Dedicated fertilizer work animation
 
 World Full commercial beds now use a separate fertilizer gesture: a pouch held in the left hand, a repeated right-hand scattering motion, and visible granules falling into the selected bed. Both the main action and separate Fertilize shortcut trigger the cosmetic animation. The existing chain command, inventory and fertilized flag remain authoritative; no local fertilizer deduction or invented yield. Wheat does not support fertilizer in the deployed realm. CI and real-device animation/transaction acceptance are not yet verified.
+
+
+## 2026-12-05 — Profession-specific 3D worksite layers
+
+World Full uses independently mounted worksite layers for starter wheat, Farmer garden, Rancher homestead, Chef kitchen and Craftsman workshop. Inactive facility meshes are detached from the render scene; road geometry, collision and proximity interaction follow the active location. Home, warehouse, terrain and village travel remain shared scenery. Initial claimed entry and primary-profession changes route to the verified primary worksite; the workspace selector exposes starter, primary and licensed secondary business. Basic-slot contract operations remain available through the farm journal; no new ownership restriction or NFT title is claimed. Switching preserves the verified wallet/realm and does not submit a transaction. This is client scene-layer separation, not independent on-chain parcels or lazy asset allocation; models are currently constructed once and reused. Existing realm, crop actions and pending transaction journal are unchanged. Browser CI and physical-device acceptance remain pending.

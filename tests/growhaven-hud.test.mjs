@@ -14,4 +14,6 @@ test("shared valley HUD preserves live and local controls without duplicate IDs"
  for(const id of ["coins","seeds","harvest"])assert.ok(html.includes('<b id="'+id+'">—</b>'));
 });
 
-test("World Full wallet is an opt-in compact disclosure with a primary recovery shortcut",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(html,/id="full-hud-action"[^>]*hidden disabled/);assert.match(game,/\.open=!fullMode/);assert.match(game,/s\.pending\?\.state==="request"\)\{\$\("chain-review-link"\)\.click\(\)/);assert.match(css,/\.full-world \.valley-hud \.chain-world-panel:not\(\[open\]\)/);});
+test("World Full wallet is an opt-in compact disclosure with a primary recovery shortcut",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(html,/id="full-hud-action"[^>]*hidden disabled/);assert.match(game,/\.open=!fullMode/);assert.match(game,/s\.pending\?\.state==="request"\)\{clearInput\(\)/);assert.match(game,/full-recovery-dialog"\)\.showModal\(\)/);assert.match(css,/\.full-world \.valley-hud \.chain-world-panel:not\(\[open\]\)/);});
+
+test("Full toast stays in the top HUD and unavailable interaction does not occupy the scene",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/\.append\(\$\("notice"\)\)/);assert.match(game,/\$\("actions"\)\.hidden=!a/);assert.match(css,/\.full-world \.valley-hud #notice\{position:static/);assert.match(html,/id="full-recovery-confirm"/);});

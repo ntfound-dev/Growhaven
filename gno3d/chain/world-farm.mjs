@@ -70,5 +70,6 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   onMessage(r.status==="pending"?"Still pending · check again":r.status+" · block "+r.height+(r.refreshFailed?" · refresh required":" · chain state updated"));
  });
  // Do not invoke onUpdate before the caller has assigned the controller.
- return {state,act,actCommand,render};
+ const reviewUnknown=confirmed=>task(async()=>{if(typeof session.reviewUnknown!=="function")throw Error("Use World recovery tools");await session.reviewUnknown(confirmed);onMessage("Wallet reviewed · farm refreshed.");});
+ return {state,act,actCommand,render,reviewUnknown};
 }

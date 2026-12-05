@@ -225,8 +225,13 @@ async function worldScenarios(browser,c){
   assert.equal(await page.locator("#full-hud-action").textContent(),"Review wallet");
   assert.equal(await page.locator("#chain-world-panel").getAttribute("open"),null);
   assert.equal(await page.locator("#action").isDisabled(),true);
-  await shot("full-compact-recovery");await page.locator("#full-hud-action").click();await page.waitForURL("**/world-play.html?realm=full");
-  await page.locator("#connect").click();await page.locator("#unknown-recovery").waitFor({state:"visible"});
+  assert.equal(await page.locator("#actions").isVisible(),false);
+  assert.equal(await page.locator("#chain-switch").isVisible(),false);
+  await shot("full-compact-recovery");await page.locator("#full-hud-action").click();await page.locator("#full-recovery-dialog").waitFor({state:"visible"});
+  assert.equal(await page.locator("#full-recovery-submit").isDisabled(),true);
+  await page.locator("#full-recovery-confirm").check();await page.locator("#full-recovery-submit").click();await page.locator("#full-recovery-dialog").waitFor({state:"hidden"});
+  assert.match(page.url(),/mode=world-full/);assert.equal(await page.locator("#full-hud-action").textContent(),"Claim farm");
+  const toast=await bounds(page,"#notice"),camera=await bounds(page,".camera-tools");assert.ok(!intersects(toast,camera),"Full toast must not overlap camera controls");
   assert.equal(await page.evaluate(()=>window.__testWrites||0),0);
   assert.equal(walletWrites,0);
   assert.deepEqual(errors,[],"fixture browser errors");

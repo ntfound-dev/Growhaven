@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — Clear gameplay HUD and in-game wallet recovery
+
+World Full transient notifications now occupy the top HUD rather than overlapping the lower camera controls. Unavailable interaction, duplicate pending quest text and blocked menu navigation are hidden; the single review/check shortcut remains actionable. The unknown-request recovery opens an in-game dialog with explicit Adena-history confirmation before clearing the scoped journal and reading fresh chain state. No automatic resend, signing or bypass; advanced recovery remains accessible. Browser fixture covers recovery without writes, hidden interaction and toast/camera separation. Contract, legacy UI and economy unchanged. CI and Vercel deployment pending verification.
+
 ## 2026-12-05 — Compact World Full HUD
 
 World Full no longer auto-expands the wallet disclosure for unclaimed or unresolved transaction state. A compact context-aware button exposes Claim farm, Check transaction, Review wallet, Farm journal or Sync wallet without obscuring the player; the optional Wallet disclosure retains detailed state and recovery. Duplicate network label and journal decoration are reduced on mobile. Pending transactions still block chain writes and the scoped recovery page remains reachable directly. Legacy and Local HUD unchanged. Browser fixtures now exercise compact Full claim and unknown-request recovery, without real signing. CI and deployment verification pending.

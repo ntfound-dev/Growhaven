@@ -700,3 +700,8 @@ Commit 902926c passed all 193 JS tests, but SDK bundling failed on the upstream 
 ## 2026-12-05 — Explicit Onyx browser session trial
 
 World Full now accepts an opt-in URL parameter `session=1` and displays a gameplay session control only in that mode. The trial requests 10 minutes and a lifetime native spend cap of 500000ugnot; grant and revoke fees are separate. The consent screen discloses realm-wide authority, requires a disposable testnet wallet and explains that leaving/reloading drops the local key but does not revoke the chain grant. Allowed crop actions are routed to the delegated signer, other calls remain manual, and the scoped recovery journal records the deterministic hash before broadcast. Admin requests use the same recovery journal. Vercel builds the pinned same-origin SDK bundle. Regular gameplay does not load the SDK. Tests cover routing and journal ordering with injected fixtures; genuine store-extension permission, gas simulation, public RPC/session grant, repeated session-signed farm calls and revocation remain unverified. Do not treat the trial as production-ready. The code does not request master keys or auto-create grants.
+
+
+### Vercel build command compatibility
+
+The trial deployment request for a828f8f was rejected before building because Vercel limits buildCommand to 256 characters. Moved the unchanged pinned SDK installation and bundling command into package.json (`build:gameplay-sdk`), with Vercel calling `npm run build:gameplay-sdk`. No gameplay or contract changes. Re-check deployment before testing the trial.

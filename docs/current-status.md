@@ -730,3 +730,8 @@ User verified Village wallet resumes and trade completed; screenshots showed low
 ## 2026-12-06 — Market request and barter UX
 
 Market V3 browser acceptance passed 7/7; player reported buying all seed types successfully on mobile. Request and barter composers upgraded to illustrated cards, quantity steppers, duration presets, escrow review, inventory/balance hints and board filters. Existing BuySupply/SellProduce and contract calls preserved. Added unit and browser fixture coverage. No changes to realm. Real player-to-player creation and settlement are not verified by the seed purchase test.
+
+
+## 2026-12-06 — Village confirmation and wallet delay
+
+Player reports slow Adena authorization and transaction review while confirming. Fixed UI lifecycle separation, preserved verified catalogue during writes, added preflight verified existing account check and delayed extension injection handling, and reduced post-trade RPC reads with a lightweight market profile and reusable board. Added regression tests for no redundant popup, one write and retained display. Previous Request/Barter commit 444caa4 passed 7/7 CI. Actual mobile extension callback behavior remains to be tested; no claim of wallet-internal speedup.

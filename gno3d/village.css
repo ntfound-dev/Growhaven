@@ -326,3 +326,6 @@
 .station-panel.merchant-mode #village-trade .board-item[aria-pressed=true]{background:#dce8c3;border-color:#779355}
 .board-preview{display:grid;gap:6px;background:#e2e8c8;border-color:#a9b584}.board-preview>small{font:700 9px system-ui;letter-spacing:.1em;color:#66724c}.board-preview .board-primary{margin:0!important}.board-error{font:600 11px system-ui;color:#894a35;margin:0}
 @media(max-width:340px){.board-item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.board-pair{gap:3px}.board-pair .board-step{gap:2px}}
+
+/* The normal transaction lifecycle is not a recovery form. Keep catalogue visible but locked. */
+.station-panel .village-wallet.wallet-working{border-color:#a3b58a;background:#e4ead0}.wallet-working #village-wallet-label:before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;border:2px solid #97a581;border-top-color:#3e6543;border-radius:50%;vertical-align:middle;animation:wallet-spin .8s linear infinite}@keyframes wallet-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.wallet-working #village-wallet-label:before{animation:none}}

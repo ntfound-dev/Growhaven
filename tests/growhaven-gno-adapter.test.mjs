@@ -72,3 +72,9 @@ test("Adena correlates a request with its signed memo and accepts the documented
  const wallet=createAdena({GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async req=>{assert.equal(req.memo,memo);return ok({txHash:hash});}});
  assert.equal(await wallet.submit(account,realm,{action:"plant",plot:0},{memo}),hash);
 });
+
+test("Village connect reuses verified Adena authorization without a new popup",async()=>{
+ let popups=0;const provider={GetAccount:async()=>ok({chainId:"onyx-1",address:account}),AddEstablish:async()=>{popups++;return ok({});}};
+ const wallet=createAdena(provider,{preferExisting:true});assert.equal(await wallet.connect(),account);assert.equal(popups,0);
+ let reads=0;provider.GetAccount=async()=>++reads===1?{status:"failure",code:1000,type:"NOT_CONNECTED"}:ok({chainId:"onyx-1",address:account});assert.equal(await wallet.connect(),account);assert.equal(popups,1);
+});

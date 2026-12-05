@@ -37,3 +37,9 @@ test("trade composer builds only existing valid escrow calls",()=>{
  assert.match(draftCommand("barter",{...d,give:"wheat",want:"wheat"},inv,business).error,/different/);
  assert.match(draftCommand("barter",{...d,give:"wheat",want:"corn",giveQty:4},inv,business).error,/goods/);
 });
+
+test("Village preserves last verified display during pending trade and uses lightweight stock refresh",async()=>{
+ let pending=null,reads=0,finish;
+ const scope={account:a};const api={resume:async()=>scope,recovery:()=>pending,readVillage:async(s,o,b,previous)=>{reads++;if(reads===2)assert.ok(previous);return {inventory:{...inv,coins:reads===1?20:16},height:11,orders:[],orderCount:0};},submit:async()=>{pending={state:"request"};return new Promise(resolve=>{finish=()=>{pending={state:"hash",hash:"abc"};resolve({hash:"abc"});};});},receipt:async()=>{pending=null;return {status:"confirmed",height:11};}};
+ let boardReads=0;const s=createVillageSession(api,{barters:async()=>{boardReads++;return {rows:[],next:0};}});await s.resume();const write=s.submit({action:"BuySupply",args:["seed",1]});assert.equal(s.state().displayData.inventory.coins,20);assert.equal(s.state().busy,true);finish();await write;assert.equal(s.state().data,null);assert.equal(s.state().displayData.inventory.coins,20);await s.check();assert.equal(s.state().data.inventory.coins,16);assert.equal(boardReads,1);
+});

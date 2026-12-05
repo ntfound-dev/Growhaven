@@ -1,5 +1,7 @@
 import {createPresence} from "./village-presence.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
+import {createAdena} from "./chain/adena.mjs";
+import {worldCall} from "./chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {mountVillageTrade,createVillageSession} from "./village-trade.mjs";
 import {mountTownFeed} from "./town-feed.mjs";
@@ -23,7 +25,7 @@ function moveVillage(x,z,dx,dz,obstacles){
  for(let i=0;i<steps;i++){const xx=Math.max(-EDGE,Math.min(EDGE,x+dx/steps)),zz=Math.max(-EDGE,Math.min(EDGE,z+dz/steps));if(!blocked(xx,z,obstacles,.38))x=xx;if(!blocked(x,zz,obstacles,.38))z=zz;}
  return {x,z};
 }
-const trading=mountVillageTrade({full,session:full?createVillageSession(createWorldWallet({realm:WORLD_FULL_REALM}),reader):createVillageSession(),onSettled:()=>void refresh(),onChange:()=>{if(trading.state().pending){stationView=selected?.id==="assets"?"legacy":"actions";setPanel(true);}renderViews();updateDock();}});
+const trading=mountVillageTrade({full,session:full?createVillageSession(createWorldWallet({realm:WORLD_FULL_REALM,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader):createVillageSession(),onSettled:()=>void refresh(),onChange:()=>{if(trading.state().pending){stationView=selected?.id==="assets"?"legacy":"actions";setPanel(true);}renderViews();updateDock();}});
 const livestock=mountLivestockPresentation(trading,{full,onView:view=>{stationView=view;renderViews();}});
 const descriptions={market:"Shared market orders and NPC supplies.",quests:"Player-created supply requests with Coin escrow.",ranks:"Weekly on-chain scores by profession.",well:"Recover energy, satiety and hydration here.",assets:"Buy and trade productive hens and cows.",farm:"Return to your wallet-bound World farm."};
 const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",assets:"◇",farm:"⌂"};
@@ -48,7 +50,7 @@ function renderViews(){
  livestock.render({selected,stationView,data,readError});
  // The signed controller owns the hidden state of its root. Only change its presentation via an ancestor class.
  el("station-panel").classList.toggle("show-station-actions",actions);
- el("station-panel").classList.toggle("station-recovery",!!pending);
+ el("station-panel").classList.toggle("station-recovery",!!pending&&!trading.state().busy);
  el("station-emblem").textContent=selected?stationArt[selected.id]:"✦";
  el("quest-note").hidden=selected?.id!=="quests";
  for(const b of el("station-views").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.stationView===stationView));
@@ -113,7 +115,7 @@ async function refresh(){
  catch(e){readError=e.message;el("network").textContent="Village temporarily unavailable";}
  finally{busy=false;el("sync").disabled=false;render();renderViews();}
 }
-el("sync").onclick=()=>{void refresh();if(trading.state().scope&&!trading.state().pending)void trading.sync();};mountTownFeed();renderViews();void refresh();if(full)void trading.resume();
+el("sync").onclick=()=>{void refresh();if(trading.state().scope&&!trading.state().pending)void trading.sync();else if(full&&!trading.state().scope&&!trading.state().busy)void trading.resume();};mountTownFeed();renderViews();void refresh();if(full)void trading.resume();
 async function startScene(){
  const T=await import("three");const scene=new T.Scene();scene.background=new T.Color(0xdce7ca);scene.fog=new T.Fog(0xdce7ca,36,102);
  const renderer=new T.WebGLRenderer({antialias:true});const mobileRender=matchMedia("(pointer:coarse)").matches,renderBudget=createRenderBudget(renderer,{mobile:mobileRender,dpr:devicePixelRatio});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.domElement.tabIndex=-1;el("village-scene").append(renderer.domElement);

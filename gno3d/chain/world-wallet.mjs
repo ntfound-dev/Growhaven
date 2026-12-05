@@ -38,6 +38,11 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
    const [p,v]=await Promise.all([reader.profile(current.account),reader.village({orderBefore:before,assetBefore})]);
    check(s);return {...p,...v,count:v.orderCount,nextBefore:v.nextOrder};
   },
+  async readVillage(s,before,assetBefore,previousBoard=null){
+   const current=check(s);
+   const [p,v]=await Promise.all([typeof reader.marketProfile==="function"?reader.marketProfile(current.account):reader.profile(current.account),previousBoard?Promise.resolve(previousBoard):reader.village({orderBefore:before,assetBefore})]);
+   check(s);return {...v,...p,count:v.orderCount,nextBefore:v.nextOrder};
+  },
   async profile(s){const current=check(s);const p=await reader.profile(current.account);check(s);return p;},
   async quickProfile(s,previous){const current=check(s);const p=typeof reader.quickProfile==="function"?await reader.quickProfile(current.account,previous):await reader.profile(current.account);check(s);return p;},
   async submit(s,command){

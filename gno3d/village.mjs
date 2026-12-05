@@ -7,7 +7,7 @@ import {rect,blocked} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {mountLivestockPresentation} from "./assets/livestock-ui.mjs";
-import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,distantWoodland} from "./assets/environment.mjs";
+import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland} from "./assets/environment.mjs";
 const el=id=>document.getElementById(id),reader=createWorldReader();
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
 const WORLD_SCALE=2.4, EDGE=11*WORLD_SCALE;
@@ -127,7 +127,7 @@ async function startScene(){
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=(y*size+x)*4,cellX=(x+((y>>5)%2)*16)%32,cellY=y%32;const edge=kind==="stone"&&(cellX<2||cellY<2);const variation=edge?-24:kind==="stone"?Math.sin((x>>5)*17+(y>>5)*41)*10+(rand()-.5)*9:Math.sin(x*.07)*Math.cos(y*.06)*7+(rand()-.5)*14;for(let k=0;k<3;k++)bytes[i+k]=Math.max(0,Math.min(255,base[k]+variation));bytes[i+3]=255;}
   const t=new T.DataTexture(bytes,size,size,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeats,repeats);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;
  }
- const grassMat=new T.MeshStandardMaterial({map:tex("grass",27),roughness:1,vertexColors:true});
+ const grassMat=new T.MeshStandardMaterial({map:turfTexture(T,renderer),roughness:1,vertexColors:true});
  const stoneMat=new T.MeshStandardMaterial({map:tex("stone",4),roughness:1});
  const pathMat=new T.MeshStandardMaterial({map:tex("path",5),roughness:1});
  function plane(x,z,w,d,y,material){const m=new T.Mesh(new T.PlaneGeometry(w,d),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;}
@@ -279,26 +279,26 @@ async function startScene(){
    return Math.hypot(x-p.ax-t*dx,z-p.az-t*dz)<p.w/2+padding+.38;
   });
  }
- const meadowRandom=seeded(7751),tufts=[],blooms=[],gridStep=mobileRender?.82:.65,spreadLimit=EDGE+2.6;
+ const meadowRandom=seeded(7751),tufts=[],blooms=[],gridStep=mobileRender?.57:.46,spreadLimit=EDGE+2.6;
  for(let z0=-spreadLimit;z0<spreadLimit;z0+=gridStep)for(let x0=-spreadLimit;x0<spreadLimit;x0+=gridStep){
   const x=x0+meadowRandom()*gridStep,z=z0+meadowRandom()*gridStep;
   if(onPaving(x,z)||blocked(x,z,obstacles,.35))continue;
   const density=.5+.5*Math.sin(x*.66+Math.sin(z*.52)*1.8)*Math.cos(z*.43);
-  if(meadowRandom()>.49+.50*density)continue;
-  const edge=Math.max(Math.abs(x),Math.abs(z))>20,scale=.55+meadowRandom()*.55;
-  tufts.push({x,z,scale,h:(edge?.46:.30)+meadowRandom()*.47,angle:meadowRandom()*6.283,tint:.34+meadowRandom()*.19});
-  if(blooms.length<(mobileRender?150:240)&&meadowRandom()<.075&&density>.25)blooms.push({x,z,y:.18+meadowRandom()*.18,c:[0xf6e5aa,0xf1bf7d,0xe7acc1,0xf6efd8][Math.floor(meadowRandom()*4)]});
+  if(meadowRandom()>.65+.30*density)continue;
+  const edge=Math.max(Math.abs(x),Math.abs(z))>20,scale=.72+meadowRandom()*.52;
+  tufts.push({x,z,scale,h:(edge?.30:.18)+meadowRandom()*.25,angle:meadowRandom()*6.283,tint:.28+meadowRandom()*.12});
+  if(blooms.length<(mobileRender?150:240)&&meadowRandom()<.022&&density>.45)blooms.push({x,z,y:.18+meadowRandom()*.18,c:[0xf6e5aa,0xf1bf7d,0xe7acc1,0xf6efd8][Math.floor(meadowRandom()*4)]});
  }
  const tuftMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:T.DoubleSide,roughness:1}),meadowWind=windGrass(tuftMat,{reduced});
  const blades=new T.InstancedMesh(tuftGeometry(T),tuftMat,tufts.length),dummy=new T.Object3D(),grassTint=new T.Color();
- for(let i=0;i<tufts.length;i++){const p=tufts[i];dummy.position.set(p.x,-.045,p.z);dummy.rotation.set(0,p.angle,0);dummy.scale.set(p.scale,p.h,p.scale);dummy.updateMatrix();blades.setMatrixAt(i,dummy.matrix);blades.setColorAt(i,grassTint.setHSL(.205+.036*(i%4),.56,p.tint));}
+ for(let i=0;i<tufts.length;i++){const p=tufts[i];dummy.position.set(p.x,-.045,p.z);dummy.rotation.set(0,p.angle,0);dummy.scale.set(p.scale,p.h,p.scale);dummy.updateMatrix();blades.setMatrixAt(i,dummy.matrix);blades.setColorAt(i,grassTint.setHSL(.225+.016*(i%4),.49,p.tint));}
  blades.receiveShadow=true;blades.computeBoundingSphere();scene.add(blades);
  const stemBatch=new T.InstancedMesh(new T.CylinderGeometry(.012,.018,1,4),mat(0x598344),blooms.length),petalBatch=new T.InstancedMesh(new T.IcosahedronGeometry(.065,0),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),blooms.length*5);
  for(let i=0;i<blooms.length;i++){const p=blooms[i];dummy.position.set(p.x,p.y/2,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,p.y,1);dummy.updateMatrix();stemBatch.setMatrixAt(i,dummy.matrix);
   for(let j=0;j<5;j++){const a=j*Math.PI*2/5;dummy.position.set(p.x+Math.cos(a)*.05,p.y,p.z+Math.sin(a)*.05);dummy.scale.set(1,.55,1);dummy.updateMatrix();petalBatch.setMatrixAt(i*5+j,dummy.matrix);petalBatch.setColorAt(i*5+j,grassTint.set(p.c));}
  }
  stemBatch.computeBoundingSphere();petalBatch.computeBoundingSphere();scene.add(stemBatch,petalBatch);
- renderer.domElement.dataset.meadowTufts=String(tufts.length);renderer.domElement.dataset.boundarySides="4";
+ renderer.domElement.dataset.meadowTufts=String(tufts.length);renderer.domElement.dataset.meadowTriangles=String(tufts.length*8);renderer.domElement.dataset.turfStyle="short-v2";renderer.domElement.dataset.boundarySides="4";
  // Match the farm avatar's hat, shirt, straps, face, arms and two separate boots.
  // Same proportions, face, workwear and hat as the Private Farm avatar.
  function character(node,shirt){

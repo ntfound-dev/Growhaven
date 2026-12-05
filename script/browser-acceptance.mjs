@@ -214,7 +214,9 @@ try{
    const canvas=await bounds(page,"#world canvas");
    assert.ok(canvas.width>=c.width-1&&canvas.height>=c.height-1);
    assert.ok(Number(await page.locator("#world canvas").getAttribute("data-render-ratio"))>=.8,"valid render budget");
-   assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-tufts"))>500,"farm meadow geometry present");
+   assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-tufts"))>1000,"farm meadow geometry present");
+   assert.equal(await page.locator("#world canvas").getAttribute("data-turf-style"),"short-v2");
+   assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-triangles"))<=60800,"farm grass geometry budget");
    const fpsBox=await bounds(page,"#graphics-menu summary");
    assert.ok(!intersects(fpsBox,await bounds(page,"#zoom"))&&!intersects(fpsBox,await bounds(page,"#turn")),"FPS control overlaps camera buttons");
    await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});
@@ -272,7 +274,9 @@ try{
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-render-ratio"))>=.8,"valid village render budget");
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-boundary-sides"),"4");
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-plaza-seating"),"4");
-   assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-meadow-tufts"))>1000,"dense village meadow geometry present");
+   assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-meadow-tufts"))>2000,"dense village meadow geometry present");
+   assert.equal(await page.locator("#village-scene canvas").getAttribute("data-turf-style"),"short-v2");
+   assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-meadow-triangles"))<130000,"village grass geometry budget");
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-graphics-quality"),"medium","quality shared across scenes");
    await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});
    console.log(c.name+" village software-renderer sample: "+await page.locator("#fps-counter").textContent());

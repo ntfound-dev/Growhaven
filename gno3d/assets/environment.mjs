@@ -48,13 +48,36 @@ export function windGrass(material,{reduced=false}={}){
  }
  return t=>{time.value=t;};
 }
+// Tiled, fine directional grass marks under the instanced blades. Seeded and
+// mipmapped so the turf retains detail at close range without noisy distant pixels.
+export function turfTexture(T,renderer){
+ const size=256,bytes=new Uint8Array(size*size*4),rng=seeded(5317),tau=Math.PI*2;
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const a=x/size*tau,b=y/size*tau,i=(y*size+x)*4;
+  const broad=Math.sin(a*3+Math.cos(b*2))*Math.cos(b*4)*3.8;
+  const fine=Math.sin(a*37+b*13+Math.sin(b*11)*1.8)*2.9+Math.cos(a*53-b*19)*2.2;
+  const n=broad+fine+(rng()-.5)*8;
+  bytes[i]=113+n;bytes[i+1]=151+n;bytes[i+2]=78+n*.85;bytes[i+3]=255;
+ }
+ // Stamp short, overlapping grass strokes with wrapping edges.
+ for(let i=0;i<9000;i++){
+  const x=Math.floor(rng()*size),y=Math.floor(rng()*size),length=2+Math.floor(rng()*5),dx=rng()-.5,light=rng()>.48?8:-9;
+  for(let j=0;j<length;j++){
+   const xx=(x+Math.round(dx*j)+size)%size,yy=(y+j)%size,k=(yy*size+xx)*4;
+   for(let c=0;c<3;c++)bytes[k+c]=Math.max(0,Math.min(255,bytes[k+c]+light*(1-j/length)));
+  }
+ }
+ const t=new T.DataTexture(bytes,size,size,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(70,70);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;
+}
+// Four narrow tapered leaves, eight triangles per tuft rather than eighteen.
+// The lower profile and staggered blades read as grass, not succulent rosettes.
 export function tuftGeometry(T){
  const v=[],indices=[],colors=[];
- for(let i=0;i<6;i++){
-  const a=i*2.39996,x=Math.cos(a)*.11,z=Math.sin(a)*.11,h=.38+(i%4)*.105,w=.045+(i%3)*.013,px=-Math.sin(a),pz=Math.cos(a),dx=Math.cos(a),dz=Math.sin(a),k=v.length/3;
-  v.push(x-px*w,0,z-pz*w,x+px*w,0,z+pz*w,x+dx*.12-px*w*.62,h*.55,z+dz*.12-pz*w*.62,x+dx*.12+px*w*.62,h*.55,z+dz*.12+pz*w*.62,x+dx*.27,h,z+dz*.27);
-  indices.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4);
-  colors.push(.58,.70,.42,.58,.70,.42,.83,.92,.65,.83,.92,.65,1,1,.86);
+ for(let i=0;i<4;i++){
+  const a=i*2.39996,x=Math.cos(a)*(.07+i*.026),z=Math.sin(a)*(.07+i*.026),h=.40+i*.085,w=.021+(i%2)*.008,px=-Math.sin(a),pz=Math.cos(a),dx=Math.cos(a),dz=Math.sin(a),k=v.length/3;
+  v.push(x-px*w,0,z-pz*w,x+px*w,0,z+pz*w,x+dx*.065,h*.58,z+dz*.065,x+dx*.17,h,z+dz*.17);
+  indices.push(k,k+1,k+2,k+1,k+3,k+2);
+  colors.push(.64,.75,.54,.72,.81,.6,.88,.95,.79,1,1,.9);
  }
  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(v,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();return geo;
 }

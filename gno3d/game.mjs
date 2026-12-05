@@ -1,5 +1,5 @@
 import * as T from "three";
-import {meadowColors,makeAtmosphere,windGrass} from "./assets/environment.mjs";
+import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture} from "./assets/environment.mjs";
 import {CROPS,CROP_IDS,VEGETABLES,STORAGE_ITEMS,isSeed,plotCrop,totalSeeds,cropCount,labelItem} from "./crops.mjs";
 import {itemArt,seedCards,chooseSeed,seedCountLabel,marketCard} from "./crop-ui.mjs";
 import {fresh,apply,load,growth,FIELD_COST,MAX_FIELDS,beginWork,advanceWork,transfer,withBasket,basketVisible} from "./farm.mjs";
@@ -50,7 +50,7 @@ function surfaceTexture(kind){
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=(y*size+x)*4,variation=Math.sin(x/size*Math.PI*4)*Math.cos(y/size*Math.PI*6)*9+(r()-.5)*17;for(let k=0;k<3;k++)pixels[i+k]=Math.max(0,Math.min(255,base[k]+variation));pixels[i+3]=255;}
  const tex=new T.DataTexture(pixels,size,size,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;return tex;
 }
-const groundTex=surfaceTexture("grass");groundTex.repeat.set(16,16);
+const groundTex=turfTexture(T,renderer);
 const terrain=new T.Mesh(meadowColors(T,new T.PlaneGeometry(180,180,90,90)),new T.MeshStandardMaterial({map:groundTex,roughness:1,vertexColors:true}));terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;scene.add(terrain);
 const dirt=surfaceTexture("dirt");
 // A single road surface with continuous texture coordinates across every junction.
@@ -165,18 +165,19 @@ function bladeGeometry(){
 const blades=bladeGeometry(),grassMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
 const grassDummy=new T.Object3D(),grassTint=new T.Color(),meadowWind=windGrass(grassMat,{reduced:reducedMotion});
 function instanceAt(m,i,x,y,z,sx,sy,sz,angle,color){grassDummy.position.set(x,y,z);grassDummy.rotation.set(0,angle,0);grassDummy.scale.set(sx,sy,sz);grassDummy.updateMatrix();m.setMatrixAt(i,grassDummy.matrix);m.setColorAt(i,color)}
-const meadow=new T.InstancedMesh(blades,grassMat,4200);let grassN=0;
+const meadow=new T.InstancedMesh(tuftGeometry(T),grassMat,7600);let grassN=0;
 // Jittered grid fills the meadow evenly, with organic clusters. Never covers paths,
 // building footprints, reserved fields, or the mowing patches.
-for(let iz=0;iz<82;iz++)for(let ix=0;ix<82;ix++){
- if(grassN>=4200)continue;const x=-26.5+(ix+rand())*.65,z=-26.5+(iz+rand())*.65;
- if(!inBorderBand(x,z)&&rand()<.68)continue;
+const meadowStep=mobileRender?.49:.43,meadowGrid=Math.floor(53/meadowStep);
+for(let iz=0;iz<meadowGrid;iz++)for(let ix=0;ix<meadowGrid;ix++){
+ if(grassN>=7600)continue;const x=-26.5+(ix+rand())*meadowStep,z=-26.5+(iz+rand())*meadowStep;
+ if(!inBorderBand(x,z)&&rand()<.35)continue;
  if(!landscapeClear(x,z,.38)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<.52)||GRASS_PATCHES.some(t=>Math.hypot(x-t.x,z-t.z)<1.05))continue;
- const cluster=.5+.5*Math.sin(x*.89+Math.cos(z*.71)*2),size=.45+rand()*.38;
- grassTint.setHSL(.205+rand()*.055,.51+rand()*.17,.40+rand()*.13);
- instanceAt(meadow,grassN++,x,.017,z,size,inBorderBand(x,z)?.23+rand()*.30+cluster*.12:.10+rand()*.10,size,rand()*6.283,grassTint);
+ const cluster=.5+.5*Math.sin(x*.89+Math.cos(z*.71)*2),size=.72+rand()*.45;
+ grassTint.setHSL(.225+rand()*.05,.49+rand()*.1,.30+rand()*.12);
+ instanceAt(meadow,grassN++,x,.017,z,size,inBorderBand(x,z)?.24+rand()*.24+cluster*.08:.16+rand()*.16,size,rand()*6.283,grassTint);
 }
-meadow.count=grassN;meadow.receiveShadow=true;scene.add(meadow);renderer.domElement.dataset.meadowTufts=String(grassN);
+meadow.count=grassN;meadow.receiveShadow=true;scene.add(meadow);renderer.domElement.dataset.meadowTufts=String(grassN);renderer.domElement.dataset.meadowTriangles=String(grassN*8);renderer.domElement.dataset.turfStyle="short-v2";
 // Small wildflowers in two instanced meshes, decorative only.
 const bloomGeo=new T.IcosahedronGeometry(.065,0),bloomMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
 const flowers=new T.InstancedMesh(bloomGeo,bloomMat,550),flowerStems=new T.InstancedMesh(new T.CylinderGeometry(.012,.018,.20,4),mat(0x5c873f),110);

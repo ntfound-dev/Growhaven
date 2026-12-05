@@ -705,3 +705,8 @@ World Full now accepts an opt-in URL parameter `session=1` and displays a gamepl
 ### Vercel build command compatibility
 
 The trial deployment request for a828f8f was rejected before building because Vercel limits buildCommand to 256 characters. Moved the unchanged pinned SDK installation and bundling command into package.json (`build:gameplay-sdk`), with Vercel calling `npm run build:gameplay-sdk`. No gameplay or contract changes. Re-check deployment before testing the trial.
+
+
+## 2026-12-05 — Mobile Adena callback recovery
+
+User screenshots show PlantBatch success in Adena (0.014933 GNOT network fee) while the game still shows Awaiting Adena at 61 FPS. World Full manual calls now include a cryptographically random public GH request memo. In parallel with the original single wallet request, bounded read-only block scans compare memo, exact caller, realm, function and arguments using published TM2/Gno protobuf fields; the SHA-256 hash is journaled and the normal receipt gate still applies. The original wallet timeout and unknown-request lock remain, no automatic resubmission and no unlock based solely on visual state. Wallet response hash aliases are accepted. UI pending display polling is 1.8 seconds and the session button uses game HUD styling. Mobile real callback/scan and public RPC block shape are not yet verified; if the wallet strips or edits the memo, normal callback/recovery is required. Autosign trial remains separate and unverified.

@@ -112,13 +112,13 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  async function task(fn){
   if(working)return;
   working=true;lastError="";render();
-  const poll=setInterval(()=>void refreshWhileAwaiting(),2500);
+  const poll=setInterval(()=>void refreshWhileAwaiting(),1800);
   try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);if(state().scope?.realm===WORLD_FULL_REALM&&state().pending?.state==="request"&&typeof session.refreshPendingView==="function"){try{await session.refreshPendingView();}catch{/* Preserve last verified display if RPC is unavailable. */}}}
   finally{clearInterval(poll);working=false;phase="";render();}
  }
  async function checkSubmitted(r){lastHash=r.hash;onMessage("Submitted · verifying transaction on Onyx.");if(state().scope?.realm!==WORLD_FULL_REALM){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}onMessage(receipt.status==="pending"?"Submitted · check transaction again":receipt.status+" · block "+receipt.height+(receipt.refreshFailed?" · refresh required":" · farm updated"));}
  const act=(action,plot)=>task(async()=>{
-  phase="Awaiting Adena…";render();onMessage("Approve the Onyx transaction in Adena.");
+  const delegated=session.isDelegated?.({action:action[0].toUpperCase()+action.slice(1)})===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":"Approve the Onyx transaction in Adena.");
   await checkSubmitted(await session.submit(action,plot));
  });
  const actCommand=command=>task(async()=>{

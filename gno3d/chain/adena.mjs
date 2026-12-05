@@ -57,16 +57,17 @@ export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000,
     if(result?.type!=="ALREADY_CONNECTED"||result.code!==4001)success(result);
     return account();
   }
-  async function submit(expectedAccount,realm,command) {
+  async function submit(expectedAccount,realm,command,{memo}={}) {
     const wallet=getWallet();
     if(await account()!==expectedAccount)throw Error("Wallet account changed; reconnect first");
     if(typeof wallet.DoContract!=="function")throw Error("Wallet transaction API unavailable");
     // Adena prompts for user approval. No key, fee override or native transfer.
     // Adena TransactionParams requires messages at the top level, not {tx: ...}.
     const tx=callBuilder(expectedAccount,realm,command);
+    if(memo!==undefined){if(!/^GH:[0-9a-f]{32}$/.test(memo))throw Error("Invalid request memo");tx.memo=memo;}
     if(!Array.isArray(tx?.messages)||!tx.messages.length)throw Error("Invalid Adena transaction messages");
     const data=success(await readWithTimeout(()=>wallet.DoContract(tx,false),submitTimeout,"Adena has not returned a transaction hash. Review wallet history before retrying; the transaction may already have been sent."));
-    return normalizeHash(data?.hash);
+    return normalizeHash(data?.hash??data?.txhash??data?.txHash??data?.transactionHash);
   }
   return {connect,account,accountInfo,submit};
 }

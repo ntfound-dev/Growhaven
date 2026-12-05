@@ -1,3 +1,4 @@
+import {matchesFarmMemo} from "./receipt-recovery.mjs";
 export const WORLD_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world";
 export const WORLD_FULL_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full";
 export const isWorldRealm = realm => realm === WORLD_REALM || realm === WORLD_FULL_REALM;
@@ -112,5 +113,25 @@ export function createRpc(fetcher=globalThis.fetch) {
     if(!base||!Object.hasOwn(base,"Error"))throw Error("Unrecognized transaction result");
     return {hash,height,status:base.Error===null?"confirmed":"failed"};
   }
-  return {status,readFarm,queryRealm,transaction};
+  // Inspect a small batch of committed blocks after the request start.
+  // The unique signed memo and exact call identify the original request.
+  async function scanFarmRequest({memo,message,afterHeight,limit=4}){
+    if(!Number.isSafeInteger(afterHeight)||afterHeight<1||!Number.isInteger(limit)||limit<1||limit>8)throw Error("Invalid recovery cursor");
+    const {height}=await status();const end=Math.min(height,afterHeight+limit);
+    for(let h=afterHeight+1;h<=end;h++){
+      const r=await request("block",{height:String(h)});
+      if(Number(r.block?.header?.height)!==h||r.block?.header?.chain_id!==GNO_CHAIN_ID)throw Error("Wrong recovery block");
+      const txs=r.block?.data?.txs??[];
+      if(!Array.isArray(txs))throw Error("Invalid block transactions");
+      for(const raw of txs){
+        if(typeof raw!=="string"||raw.length>350000)continue;
+        let bytes;try{bytes=Uint8Array.from(atob(raw),x=>x.charCodeAt(0));}catch{continue;}
+        if(!matchesFarmMemo(bytes,memo,message))continue;
+        const digest=new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256",bytes));
+        return {hash:normalizeHash(btoa(String.fromCharCode(...digest))),height:h};
+      }
+    }
+    return {hash:null,height:Math.max(afterHeight,end)};
+  }
+  return {status,readFarm,queryRealm,transaction,scanFarmRequest};
 }

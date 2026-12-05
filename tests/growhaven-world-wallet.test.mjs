@@ -77,3 +77,20 @@ test("Opt-in gameplay routes only allowed actions and journals hash before broad
  await assert.rejects(api.submit(scope,{action:"Plant",args:[1]}),/Resolve/);await api.receipt(scope,hash);
  await api.submit(scope,{action:"BuySeed",args:[]});assert.equal(manual,1);
 });
+
+
+import {matchesFarmMemo,waitForWalletHash} from "../gno3d/chain/receipt-recovery.mjs";
+test("A unique committed request can recover before the wallet callback without a second write",async()=>{
+ const enc=new TextEncoder(),field=(tag,bytes)=>{assert.ok(bytes.length<128);return [(tag<<3)|2,bytes.length,...bytes];},string=(tag,s)=>field(tag,enc.encode(s));
+ const memo="GH:"+"a".repeat(32),message={type:"/vm.m_call",value:{caller:account,send:"",pkg_path:WORLD_FULL_REALM,func:"PlantBatch",args:["3"]}};
+ const body=Uint8Array.from([...string(1,account),...string(4,WORLD_FULL_REALM),...string(5,"PlantBatch"),...string(6,"3")]);
+ // Any length can exceed 127 bytes; encode length using protobuf varint.
+ const bytesField=(tag,b)=>{let n=b.length;const len=[];while(n>=128){len.push((n&127)|128);n>>=7;}len.push(n);return [(tag<<3)|2,...len,...b];};
+ const any=Uint8Array.from([...string(1,"/vm.m_call"),...bytesField(2,body)]);
+ const bytes=Uint8Array.from([...bytesField(1,any),...field(3,Uint8Array.of(1)),...string(4,memo)]);
+ assert.equal(matchesFarmMemo(bytes,memo,message),true);
+ assert.equal(matchesFarmMemo(bytes,"GH:"+"b".repeat(32),message),false);
+ assert.equal(matchesFarmMemo(bytes,memo,{...message,value:{...message.value,args:["7"]}}),false);
+ let scans=0;assert.equal(await waitForWalletHash(new Promise(()=>{}),async()=>++scans===2?hash:null,{interval:1}),hash);assert.equal(scans,2);
+ assert.equal(await waitForWalletHash(Promise.resolve(hash),async()=>null,{interval:1}),hash);
+});

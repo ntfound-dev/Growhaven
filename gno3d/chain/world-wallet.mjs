@@ -5,6 +5,7 @@ import {worldCall} from "./world-contract.mjs";
 import {createWorldReader} from "./world-reader.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
 import {sessionActionAllowed} from "./gameplay-session.mjs";
+import {requestMemo,waitForWalletHash} from "./receipt-recovery.mjs";
 // Source and receipt proof passed at commit 9225146 (run 46922314479).
 // Each session fixes a single verified realm. No native transfer or auto retry.
 export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm),gameplayFactory=null}={}){
@@ -40,12 +41,17 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
   async profile(s){const current=check(s);const p=await reader.profile(current.account);check(s);return p;},
   async submit(s,command){
    const current=check(s);if(busy||journal.read(current))throw Error("Resolve current transaction first");
-   worldCall(current.account,realm,command);
+   const tx=worldCall(current.account,realm,command);
    busy=true;
-   try{await rpc.status();
+   try{const network=await rpc.status();
     if(gameplay?.status().unresolved)throw Error("Review or end the gameplay session before another transaction");
     if(isDelegated(command)){const result=await gameplay.submit(command,{expectedMaster:current.account,beforeBroadcast:hash=>{journal.begin(current);journal.save(current,hash);}});return networkReceipt(current,normalizeHash(result.hash),"pending");}
-    journal.begin(current);const hash=normalizeHash(await wallet.submit(current.account,realm,command));journal.save(current,hash);return networkReceipt(current,hash,"pending");}
+    const recover=realm===WORLD_FULL_REALM&&typeof rpc.scanFarmRequest==="function"&&Number.isSafeInteger(network.height)&&!!globalThis.crypto?.getRandomValues;
+    const memo=recover?requestMemo():undefined;let cursor=network.height;
+    journal.begin(current);
+    const request=wallet.submit(current.account,realm,command,{memo});
+    const found=recover?await waitForWalletHash(request,async()=>{const r=await rpc.scanFarmRequest({memo,message:tx.messages[0],afterHeight:cursor});cursor=r.height;return r.hash;}):await request;
+    const hash=normalizeHash(found);journal.save(current,hash);return networkReceipt(current,hash,"pending");}
    finally{busy=false;}
   },
   async receipt(s,hash){

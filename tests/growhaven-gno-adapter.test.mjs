@@ -58,3 +58,5 @@ test("connection and account reads time out without signing or auto retry",async
  await assert.rejects(createAdena({GetAccount:never},{accountTimeout:5}).accountInfo(),/timed out/);
  await assert.rejects(createAdena({AddEstablish:async()=>({status:"failure",code:2000,type:"WALLET_LOCKED"})}).connect(),/Unlock Adena/);
 });
+
+test("Adena reports actual structured errors instead of an opaque generic failure",async()=>{const provider={GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async()=>({status:"failure",code:1002,type:"INVALID_FORMAT",message:"Invalid transaction format"})};await assert.rejects(createAdena(provider).submit(account,realm,{action:"claim"}),/INVALID_FORMAT \/ 1002.*Invalid transaction format/);provider.DoContract=async()=>({status:"failure",code:9000,type:"UNEXPECTED_ERROR",message:"RPC unavailable"});await assert.rejects(createAdena(provider).submit(account,realm,{action:"claim"}),/UNEXPECTED_ERROR \/ 9000.*RPC unavailable/);});

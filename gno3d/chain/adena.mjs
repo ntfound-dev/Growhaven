@@ -8,10 +8,22 @@ const walletErrors=Object.freeze({
  CONNECTION_REJECTED:"Connection was declined in Adena.",
  UNRESOLVED_TRANSACTION_EXISTS:"Resolve the existing Adena request first.",
  NETWORK_TIMEOUT:"Adena could not reach the network. Check its wallet balance and RPC.",
- TRANSACTION_REJECTED:"Transaction declined in Adena."
+ TRANSACTION_REJECTED:"Transaction declined in Adena.",
+ INVALID_FORMAT:"Adena rejected the transaction format.",
+ ACCOUNT_MISMATCH:"Adena account does not match the transaction caller.",
+ UNSUPPORTED_TYPE:"Adena does not support this transaction type.",
+ NOT_INITIALIZED_NETWORK:"Initialize Onyx in Adena settings.",
+ UNADDED_NETWORK:"Add the Onyx network to Adena.",
+ UNEXPECTED_ERROR:"Adena reported an unexpected error."
 });
 function success(result) {
-  if(result?.status!=="success"||result.code!==0)throw Error(walletErrors[result?.type]??"Adena request failed. Check the wallet window.");
+  if(result?.status!=="success"||result.code!==0){
+    const type=typeof result?.type==="string"&&/^[A-Z0-9_]{1,64}$/.test(result.type)?result.type:"UNKNOWN";
+    const code=Number.isSafeInteger(result?.code)?String(result.code):"unknown";
+    const detail=typeof result?.message==="string"?result.message.replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,180):"";
+    const description=Object.hasOwn(walletErrors,type)?walletErrors[type]:"Adena request failed.";
+    throw Error(description+" ["+type+" / "+code+"]"+(detail?" "+detail:""));
+  }
   return result.data;
 }
 async function readWithTimeout(request,ms,message) {

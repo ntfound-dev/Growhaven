@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — Adena failure diagnostics
+
+Physical phone screenshot showed generic Adena request failed and unresolved request state. Adapter previously discarded unrecognized failure type/code/message. Preserve bounded structured provider diagnostics in local UI and the in-game review dialog for the current session. Explain missing hash does not prove failure; continue only after checking approval and Onyx history. No automatic retry, journal bypass or change to contract payload. Exact underlying phone error remains unknown until reproduced with the new diagnostic. Source reference: https://docs.adena.app/integrations/errors. Prior browser acceptance 47494301568 passed; new CI pending.
+
 ## 2026-12-05 — Batch controls and accounting
 
 Added explicit three-slot batch selection for wheat, Farmer crops, Rancher, Chef and Craftsman; contract preflight remains authoritative for aggregate stock/fees. Warehouse can discard one selected item with explicit confirmation (irreversible, no refund). Real BusinessCashFlow and CoinSupply read models display per-role receipts/outflows and total supply, never optimistic values. Browser fixtures now include claimed Full farm and seven owned plots, progression, accounting and batches, and fix the legacy-only dispatch assertion. No real player writes or production economy activation. CI pending; GROW conversion quote/season enablement, full 3D named crop representation, visitor travel, NFT/vehicle visual lifecycle, multiplayer and physical testing remain open.

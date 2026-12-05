@@ -1,5 +1,9 @@
 # Growhaven device and wallet compatibility
 
+## 2026-12-05 — Adena failure diagnostics
+
+Physical phone screenshot showed generic Adena request failed and unresolved request state. Adapter previously discarded unrecognized failure type/code/message. Preserve bounded structured provider diagnostics in local UI and the in-game review dialog for the current session. Explain missing hash does not prove failure; continue only after checking approval and Onyx history. No automatic retry, journal bypass or change to contract payload. Exact underlying phone error remains unknown until reproduced with the new diagnostic. Source reference: https://docs.adena.app/integrations/errors. Prior browser acceptance 47494301568 passed; new CI pending.
+
 > **Current status (3 Dec 2026):** see [implementation, deployment and CI evidence](current-status.md). Earlier milestone entries are historical. The signed local continuation and Redis integration passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212); public player signing and configured presence are not verified.
 
 ## Device compatibility and wallet testing — 3 December 2026

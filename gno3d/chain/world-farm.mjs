@@ -29,8 +29,8 @@ export function worldAction(session,target,now) {
 export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,doc=document}) {
  const session=initialSession??createFarmSession(adapter);
  const el=id=>doc.getElementById(id);
- let working=false;
- const state=()=>({...session.state(),busy:working||session.state().busy});
+ let working=false,lastError="";
+ const state=()=>({...session.state(),busy:working||session.state().busy,lastError});
  function render() {
   const s=state();
   el("chain-account").textContent=s.scope?s.scope.account.slice(0,9)+"…"+s.scope.account.slice(-6):"Wallet disconnected";
@@ -47,8 +47,8 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  let lastHash="";
  async function task(fn){
   if(working)return;
-  working=true;render();
-  try{await fn();}catch(e){onMessage(e.message);}
+  working=true;lastError="";render();
+  try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);}
   finally{working=false;render();}
  }
  const act=(action,plot)=>task(async()=>{

@@ -666,23 +666,23 @@ const keys=new Set(),aliases={arrowup:"w",arrowdown:"s",arrowleft:"a",arrowright
 let yaw=0,angle=0,zoom=1,analog={x:0,y:0},stickId=null,dragId=null,lastDrag=0;
 const pad=$("pad"),knob=$("knob"),canvas=renderer.domElement;
 function key(e){return aliases[e.key.toLowerCase()]||e.key.toLowerCase()}
-function resetStick(){stickId=null;analog={x:0,y:0};knob.style.transform="translate(0px,0px)";pad.classList.remove("held")}
+function resetStick(){const id=stickId;stickId=null;analog={x:0,y:0};knob.style.transform="translate(0px,0px)";pad.classList.remove("held");if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id)}
 function moveStick(e){const b=pad.getBoundingClientRect(),radius=b.width*.33;
  const dx=e.clientX-b.left-b.width/2,dy=e.clientY-b.top-b.height/2;
  analog=stick(dx,dy,radius);
  const d=Math.hypot(dx,dy),scale=d>radius?radius/d:1;
  knob.style.transform="translate("+dx*scale+"px,"+dy*scale+"px)";
 }
-pad.addEventListener("pointerdown",e=>{if(stickId!==null)return;e.preventDefault();stickId=e.pointerId;pad.setPointerCapture(e.pointerId);pad.classList.add("held");moveStick(e)});
+pad.addEventListener("pointerdown",e=>{if(stickId!==null||e.button!==0||$("world-panel").open||$("seed-dialog").open||chainWorld?.state().busy)return;e.preventDefault();stickId=e.pointerId;pad.setPointerCapture(e.pointerId);pad.classList.add("held");moveStick(e)});
 pad.addEventListener("pointermove",e=>{if(e.pointerId===stickId)moveStick(e)});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])pad.addEventListener(ev,e=>{if(e.pointerId===stickId)resetStick()});
 canvas.addEventListener("pointerdown",e=>{if(dragId!==null)return;dragId=e.pointerId;lastDrag=e.clientX;canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener("pointermove",e=>{if(dragId===e.pointerId){yaw-=(e.clientX-lastDrag)*.007;lastDrag=e.clientX}});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(ev,e=>{if(dragId===e.pointerId)dragId=null});
 canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom+e.deltaY*.001,.75,1.5)},{passive:false});
-addEventListener("keydown",e=>{const k=key(e);if($("seed-dialog").open)return;if(k==="escape"&&shopOpen){closeShop();return}if(k==="escape"&&storageOpen){closeStorage();return}if(storageOpen||shopOpen)return;if(["w","a","s","d","e","q"].includes(k)){e.preventDefault();if(k==="e"&&!e.repeat)interact();else if(k==="q"&&!e.repeat)yaw+=Math.PI/2;else if("wasd".includes(k))keys.add(k)}});
+addEventListener("keydown",e=>{const k=key(e);if($("seed-dialog").open||$("world-panel").open)return;if(k==="escape"&&shopOpen){closeShop();return}if(k==="escape"&&storageOpen){closeStorage();return}if(storageOpen||shopOpen||chainWorld?.state().busy||["INPUT","SELECT","TEXTAREA","BUTTON","A"].includes(e.target?.tagName))return;if(["w","a","s","d","e","q"].includes(k)){e.preventDefault();if(k==="e"&&!e.repeat)interact();else if(k==="q"&&!e.repeat)yaw+=Math.PI/2;else if("wasd".includes(k))keys.add(k)}});
 addEventListener("keyup",e=>keys.delete(key(e)));
-function clearInput(){keys.clear();resetStick();dragId=null}
+function clearInput(){keys.clear();resetStick();const id=dragId;dragId=null;if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}
 addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInput()});
 $("turn").onclick=()=>yaw+=Math.PI/2;
 let zoomed=false;$("zoom").onclick=()=>{zoomed=!zoomed;zoom=zoomed?1.32:1};
@@ -725,7 +725,7 @@ $("village-travel").onclick=travelVillage;
 function interact(){
  if($("world-panel").open)return;
  if(worldMode&&target?.type==="village"){if(available()==="village")travelVillage();return;}
- if(networkMode){const a=available();if(a)void chainWorld.act(a,target?.type==="plot"?target.i:undefined);return}
+ if(networkMode){const a=available();if(a){clearInput();vx=vz=0;void chainWorld.act(a,target?.type==="plot"?target.i:undefined);}return}
  if($("seed-dialog").open)return;
  const a=available();if(!a)return;
  if(a==="storage"){openStorage();return}
@@ -818,7 +818,7 @@ seedDialog.addEventListener("close",()=>{clearInput();target=nearest();ui();if(!
 seedDialog.addEventListener("click",e=>{if(e.target===seedDialog){const b=seedDialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)seedDialog.close()}});
 
 function ui(){
- if(networkMode){worldPanel?.render();const a=available(),s=chainWorld?.state();$("village-travel").hidden=!worldMode;$("village-travel").disabled=!s?.scope||s.busy||!!s.pending;if(s){const unknown=s.pending?.state==="request";$("chain-check").hidden=!s.pending||unknown;$("chain-review-link").hidden=!unknown;$("chain-hash").hidden=!s.pending||unknown;$("chain-summary").textContent=unknown?"Review wallet history":s.pending?"Transaction pending":s.snapshot?.claimed?"Farm & wallet":s.snapshot?"Claim your farm":"Wallet status";$("chain-world-panel").classList.toggle("wallet-unresolved",!!unknown);if(s.pending||s.snapshot?.claimed===false){const key=unknown?"request":s.pending?"hash":"claim";if($("chain-world-panel").dataset.attention!==key){$("chain-world-panel").open=true;$("chain-world-panel").dataset.attention=key;}}else delete $("chain-world-panel").dataset.attention;}const p=target?.type==="plot"?state.plots[target.i]:null;setText("coins",s?.snapshot?.claimed?s.snapshot.coins:"—");setText("seeds",s?.snapshot?.claimed?s.snapshot.seeds:"—");setText("harvest",s?.snapshot?.claimed?s.snapshot.wheat:"—");setText("location",worldMode?"Onyx World":"Onyx Valley");setText("target",target?.type==="village"?"Public Village portal":target?.type==="shop"?target.shop.name:target?.type==="plot"?"Wheat field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""): "Explore the six wheat fields");setText("action",({plant:"Plant wheat",water:"Water",harvest:"Harvest",buySeed:"Buy seed · 4 Coin",sellWheat:"Sell wheat · 6 / unit",village:"Enter Public Village"})[a]??"Interact");$("action").disabled=!a;setText("quest",s?.pending?.state==="request"?"Review Adena history":s?.pending?"Check transaction":!s?.scope?"Connect Adena":!s?.snapshot?"Refresh chain state":!s.snapshot.claimed?"Claim your farm":"Tend your wheat or visit the market");return}
+ if(networkMode){worldPanel?.render();const a=available(),s=chainWorld?.state();$("village-travel").hidden=!worldMode;$("village-travel").disabled=!s?.scope||s.busy||!!s.pending;if(s){const unknown=s.pending?.state==="request";$("chain-check").hidden=!s.pending||unknown;$("chain-review-link").hidden=!unknown;$("chain-hash").hidden=!s.pending||unknown;$("chain-summary").textContent=unknown?"Review wallet history":s.pending?"Transaction pending":s.snapshot?.claimed?"Farm & wallet":s.snapshot?"Claim your farm":"Wallet status";$("chain-world-panel").classList.toggle("wallet-unresolved",!!unknown);if(s.pending||s.snapshot?.claimed===false){const key=unknown?"request":s.pending?"hash":"claim";if($("chain-world-panel").dataset.attention!==key){$("chain-world-panel").open=true;$("chain-world-panel").dataset.attention=key;}}else delete $("chain-world-panel").dataset.attention;}const p=target?.type==="plot"?state.plots[target.i]:null;setText("coins",s?.snapshot?.claimed?s.snapshot.coins:"—");setText("seeds",s?.snapshot?.claimed?s.snapshot.seeds:"—");setText("harvest",s?.snapshot?.claimed?s.snapshot.wheat:"—");setText("location",worldMode?"Onyx World":"Onyx Valley");setText("target",target?.type==="village"?"Public Village portal":target?.type==="shop"?target.shop.name:target?.type==="plot"?"Wheat field "+(target.i+1)+(p&&p.ready>Date.now()?" · "+Math.ceil((p.ready-Date.now())/1000)+"s":""): "Explore the six wheat fields");setText("action",({plant:"Plant wheat",water:"Water",harvest:"Harvest",buySeed:"Buy seed · 4 Coin",sellWheat:"Sell wheat · 6 / unit",village:"Enter Public Village"})[a]??"Interact");$("action").disabled=!a;if(s?.busy)setText("action","Wallet working…");else if(s?.pending)setText("action","Awaiting review");setText("quest",s?.pending?.state==="request"?"Review Adena history":s?.pending?"Check transaction":s?.busy?"Waiting for wallet or chain":!s?.scope?"Connect Adena":!s?.snapshot?"Refresh chain state":!s.snapshot.claimed?"Claim your farm":"Tend your wheat or visit the market");return}
  const a=available(),p=target?.type==="plot"?state.plots[target.i]:null;
  if(!state[CROPS[selectedCrop].seedKey]&&totalSeeds(state))selectedCrop=CROP_IDS.find(k=>state[CROPS[k].seedKey]>0);const chosen=CROPS[selectedCrop],count=state[chosen.seedKey]??0,ts=selectedCrop+":"+count;if(ts!==triggerSignature){triggerSignature=ts;$("seed-trigger-art").innerHTML=itemArt(selectedCrop);setText("seed-trigger-name",chosen.name);setText("seed-trigger-stock",seedCountLabel(count))}seedPicker.hidden=a!=="plant";if(seedDialog.open&&a!=="plant")seedDialog.close();
  setText("coins",state.coins);setText("seeds",totalSeeds(state));setText("harvest",cropCount(state));setText("nature-count","Grass "+state.nature.grass+" · Wood "+state.nature.wood+" · Milk "+state.milk);setText("poultry-count","Eggs "+state.eggs+" · Feed "+state.poultry.feed);const boost=mealSpeed(state,Date.now());$("meal-status").hidden=boost===1;if(boost>1)setText("meal-status","Meal boost · "+Math.ceil((state.meal.until-Date.now())/1000)+"s");setText("water-count",state.water+"/"+waterCapacity(state));setText("carry-count",produceCount(state)+"/"+basketCapacity(state));$("water-meter").style.width=(state.water/waterCapacity(state)*100)+"%";
@@ -842,7 +842,8 @@ function frame(){
  requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);
  angle=approach(angle,yaw,8,dt);camZoom=approach(camZoom,zoom,5,dt);
  const kx=(keys.has("d")?1:0)-(keys.has("a")?1:0),ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
- const input=work||natureWork||storageOpen||shopOpen||$("seed-dialog").open||$("world-panel").open?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
+ const walletBusy=!!chainWorld?.state().busy;if(walletBusy){if(keys.size||stickId!==null||dragId!==null)clearInput();vx=vz=0;}
+ const input=work||natureWork||storageOpen||shopOpen||$("seed-dialog").open||$("world-panel").open||walletBusy?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
  const maxSpeed=(currentRoom?3.0:4.8)*mealSpeed(state,Date.now());
  vx=approach(vx,input.x*maxSpeed,12,dt);vz=approach(vz,input.z*maxSpeed,12,dt);
  const colliders=obstacles.slice();colliders.push(...gateBlocks(cattleGate.progress));for(const t of woodTrees)colliders.push(rect(t.x,t.z,.48,.48));for(let i=0;i<fences.length;i++)if(state.fences[i])colliders.push(fenceBounds(i));
@@ -923,7 +924,7 @@ function frame(){
  // Hide only crowns that obstruct the avatar from the current camera. Trunks and collision remain.
  for(const t of forest){const cut=woodTrees.findIndex(w=>w.g===t.g);const grown=cut<0||treeGrowth(state.nature.treeCut[cut],Date.now())>.12;t.crown.visible=grown&&!treeOccludes(player.position.x,player.position.z,camera.position.x,camera.position.z,t.g.position.x,t.g.position.z)}
  focus.x=approach(focus.x,player.position.x-Math.sin(angle)*1.0,10,dt);focus.z=approach(focus.z,player.position.z-Math.cos(angle)*1.0,10,dt);camera.lookAt(focus);
- target=nearest();ring.visible=!!target&&!work&&!natureWork;if(target){ring.position.set(target.x,target.type==="door"?.13:target.type==="plot"?.24:.13,target.z);ring.scale.setScalar((target.type==="expand"?1.35:1)*(1+.035*Math.sin(performance.now()*.004)))}
+ target=nearest();ring.visible=!!target&&!work&&!natureWork&&(!networkMode||!!available());if(target){ring.position.set(target.x,target.type==="door"?.13:target.type==="plot"?.24:.13,target.z);ring.scale.setScalar((target.type==="expand"?1.35:1)*(1+.035*Math.sin(performance.now()*.004)))}
  const now=Date.now();
  if(now-lastUI>100){lastUI=now;
  updateCrops(now);ui()}

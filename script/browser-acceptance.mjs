@@ -103,6 +103,8 @@ async function worldScenarios(browser,c){
   assert.equal(await page.locator("#chain-claim").isVisible(),false);
   assert.equal(await page.locator("#coins").textContent(),"—");
   assert.equal(await page.locator("#village-travel").isDisabled(),true);
+  assert.equal(await page.locator("#action").textContent(),"Awaiting review");
+  assert.equal(await page.locator("#action").isDisabled(),true);
   await shot("pending-hash");
   await page.locator("#chain-check").click();
   await page.waitForFunction(()=>document.getElementById("coins").textContent==="20");

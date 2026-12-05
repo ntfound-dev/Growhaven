@@ -218,18 +218,34 @@ async function startScene(){
  const blades=new T.InstancedMesh(new T.ConeGeometry(.09,.27,3),mat(0xadc475),300);const dummy=new T.Object3D();
  for(let i=0;i<300;i++){let x=(rand()-.5)*56,z=(rand()-.5)*56;if(Math.abs(x)<19&&Math.abs(z)<19)x=(x<0?-1:1)*(21+rand()*5);dummy.position.set(x,.13,z);dummy.rotation.set(0,rand()*6.28,.1);dummy.scale.setScalar(.6+rand()*.65);dummy.updateMatrix();blades.setMatrixAt(i,dummy.matrix);}scene.add(blades);
  // Match the farm avatar's hat, shirt, straps, face, arms and two separate boots.
- function character(node,shirt){box(node,0,.89,0,.58,.67,.38,shirt);mesh(node,new T.SphereGeometry(.29,12,10),0xe0ac7e,0,1.42,0);cyl(node,0,1.6,0,.46,.46,.08,0xe0bc76,14);cyl(node,0,1.74,0,.25,.34,.24,0xc99b50,14);
-  for(const a of [-.16,.16]){box(node,a,.9,.205,.065,.65,.035,0xc69e63);box(node,a,1.44,.26,.035,.055,.03,0x574a38);}
-  const legs=[],arms=[];for(const a of [-1,1]){const l=new T.Group();l.position.set(a*.16,.55,0);node.add(l);box(l,0,-.19,0,.23,.39,.25,0x4d5548);box(l,0,-.43,.045,.26,.17,.35,0x604a37);legs.push(l);const arm=new T.Group();arm.position.set(a*.36,1.1,0);node.add(arm);box(arm,0,-.13,0,.19,.31,.22,shirt);box(arm,0,-.34,0,.16,.19,.18,0xe0ac7e);arms.push(arm);}return {legs,arms};
+ // Same proportions, face, workwear and hat as the Private Farm avatar.
+ function character(node,shirt){
+  const body=new T.Group();node.add(body);
+  box(body,0,.88,0,.55,.7,.36,shirt);box(body,0,.73,.195,.43,.41,.04,0x547b76);
+  mesh(body,new T.IcosahedronGeometry(.3,1),0xe0a879,0,1.43,0);
+  cyl(body,0,1.58,0,.48,.48,.08,0xdbb46a,16);cyl(body,0,1.72,0,.27,.34,.24,0xd4a352,16);cyl(body,0,1.635,0,.335,.35,.06,0x8c6643,16);
+  for(const side of [-1,1]){const ear=mesh(body,new T.IcosahedronGeometry(.075,1),0xd99e72,side*.285,1.42,0);ear.scale.set(.58,1.02,.72);box(body,side*.14,1.02,.226,.058,.055,.025,0xd7b46c);box(body,side*.12,1.46,.267,.045,.065,.035,0x47392d);}
+  mesh(body,new T.IcosahedronGeometry(.052,1),0xd49a70,0,1.40,.29);box(body,0,1.33,.266,.09,.023,.024,0x8d634f);
+  box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=mesh(body,new T.IcosahedronGeometry(.065,1),0xb97251,.10,1.13,.25);knot.scale.set(.8,1.05,.7);
+  const legs=[],arms=[];
+  for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.15,.64,0);body.add(leg);box(leg,0,-.24,0,.22,.47,.24,0x344a51);box(leg,0,-.48,.07,.25,.14,.36,0x604936);legs.push(leg);
+   const arm=new T.Group();arm.position.set(side*.39,1.1,0);body.add(arm);box(arm,0,-.16,0,.22,.28,.25,shirt);box(arm,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(arm);}
+  return {body,legs,arms,phase:0};
  }
- const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,6);const {legs,arms}=character(avatar,0x376c70);
+ function gait(rig,node,dx,dz,dt,now){
+  const speed=dt>0?Math.hypot(dx,dz)/dt:0,strength=Math.min(1,speed/5.5);
+  if(speed>.025){node.rotation.y+=angleDelta(node.rotation.y,Math.atan2(dx,dz))*(1-Math.exp(-dt*14));rig.phase+=dt*13*strength;}
+  for(let i=0;i<2;i++){const swing=Math.sin(rig.phase+i*Math.PI)*.65*strength;rig.legs[i].rotation.x=approach(rig.legs[i].rotation.x,swing,18,dt);rig.arms[i].rotation.x=approach(rig.arms[i].rotation.x,-swing*.7,18,dt);}
+  rig.body.position.y=approach(rig.body.position.y,reduced?0:Math.abs(Math.sin(rig.phase))*strength*.049+(speed<.025?.012*Math.sin(now*.0022):0),12,dt);
+ }
+ const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
  const visitors=new Map();
  function updateVisitors(list){
   const ids=new Set(list.map(v=>v.id));
   for(const [id,v] of visitors)if(!ids.has(id)){scene.remove(v.node);v.node.traverse(o=>{if(o.geometry)o.geometry.dispose();});visitors.delete(id);}
   for(const v of list){
    let remote=visitors.get(v.id);
-   if(!remote){const node=new T.Group();character(node,0x798eae);node.position.set(worldPos(v.x),0,worldPos(v.z));scene.add(node);remote={node,x:worldPos(v.x),z:worldPos(v.z)};visitors.set(v.id,remote);}
+   if(!remote){const node=new T.Group(),rig=character(node,0x798eae);node.position.set(worldPos(v.x),0,worldPos(v.z));scene.add(node);remote={node,rig,x:worldPos(v.x),z:worldPos(v.z)};visitors.set(v.id,remote);}
    remote.x=worldPos(v.x);remote.z=worldPos(v.z);
   }
  }
@@ -248,18 +264,15 @@ async function startScene(){
  for(const ev of ["pointerup","pointercancel","lostpointercapture"])pad.addEventListener(ev,e=>{if(e.pointerId===pointer)resetStick();});
  addEventListener("blur",clearMovement);addEventListener("pagehide",clearMovement);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearMovement();});
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
- resize();addEventListener("resize",resize);let last=performance.now(),stride=0;
+ resize();addEventListener("resize",resize);let last=performance.now();
  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
   const paused=el("town-feed").open||!el("station-panel").hidden;if(paused&&(pointer!==null||pressed.size))clearMovement();
   const input=paused?{x:0,z:0}:worldInput(Number(pressed.has("right"))-Number(pressed.has("left"))+analog.x,Number(pressed.has("down"))-Number(pressed.has("up"))+analog.y,0);
   const x=avatar.position.x,z=avatar.position.z,n=moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles);
   avatar.position.x=n.x;avatar.position.z=n.z;
-  const speed=dt>0?Math.hypot(n.x-x,n.z-z)/dt:0,amplitude=Math.min(1,speed/5.5);
-  if(speed>.025){const facing=Math.atan2(n.x-x,n.z-z);avatar.rotation.y+=angleDelta(avatar.rotation.y,facing)*(1-Math.exp(-dt*14));stride+=dt*13*amplitude;}
-  legs.forEach((l,i)=>l.rotation.x=approach(l.rotation.x,Math.sin(stride+i*Math.PI)*.45*amplitude,16,dt));
-  arms.forEach((a,i)=>a.rotation.x=approach(a.rotation.x,-Math.sin(stride+i*Math.PI)*.36*amplitude,16,dt));
+  gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
   void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now);
-  for(const v of visitors.values()){const k=Math.min(1,dt*3);v.node.position.x+=(v.x-v.node.position.x)*k;v.node.position.z+=(v.z-v.node.position.z)*k;}
+  for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);}
   const next=nearestStation(wirePos(avatar.position.x),wirePos(avatar.position.z),1.8);
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;choose(next);}
   for(const {sprite,x,z} of signs)sprite.visible=Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;

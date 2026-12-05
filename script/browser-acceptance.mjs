@@ -160,8 +160,13 @@ async function worldScenarios(browser,c){
     finally{send("keyup");}
     for(let i=0;i<12;i++)await new Promise(requestAnimationFrame);
    };
-   if(at("farmZ")<14.55)await move("ArrowDown",()=>at("farmZ")>=14.55);
-   if(at("farmZ")>15.1)await move("ArrowUp",()=>at("farmZ")<=14.8);
+   // The coop front fence begins at z=15.39; a player of radius .44
+   // needs its center below z=14.95. The old route at 14.55 drifted
+   // into the fence after keyup. Use the middle of the actual corridor
+   // (shop ends at z=12, coop starts at z=15.39), with braking room.
+   if(at("farmZ")<13.4)await move("ArrowDown",()=>at("farmZ")>=13.6);
+   if(at("farmZ")>14.3)await move("ArrowUp",()=>at("farmZ")<=14.1);
+   if(at("farmZ")<12.7||at("farmZ")>14.6)throw Error("Coop approach outside safe corridor: "+at("farmZ"));
    await move("ArrowLeft",()=>document.getElementById("action").textContent==="Open My Barn");
   });
   await page.locator("#action").click();

@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+### Browser acceptance — coop approach correction
+
+[Browser Acceptance #38](https://github.com/ntfound-dev/Growhaven/actions/runs/47487529608) passed all four visual viewports but failed both Onyx browser shards at the legacy coop approach (`ArrowLeft`, z=15.02/15.09). The route had insufficient clearance for the .44-radius player after key release. The test now uses the center of the corridor, verifies approach clearance before walking west, and retains the actual collision geometry and barn interaction assertions. This corrects the scripted approach, not the production collision system. Public Onyx deployment proof #11 passed. New browser results pending; no smart contract, economy or runtime gameplay changes.
+
 ## 2026-12-05 — World Full business journal
 
 The existing 3D Farm Journal now has a Full-only Business section using real BusinessState, ExtendedInventory, LandState, WorldRules, BusinessTerms, IrrigationState, ExtendedProduction and FacilityState reads. It exposes warehouse/land expansion, watering-can refill, expanded wheat plot actions, four facility slot counts, primary and secondary profession controls, Chef recipes (breakfast/bread/soup), Craftsman recipes (tool/fence/parts/furniture), wood gathering and meal consumption via the same scoped Adena journal. Contract validates all eligibility and cooldowns; UI hints are not proofs. Expanded plots beyond six are managed in the journal, not yet rendered in the scene. No new contract source, redeployment, economy changes or local save migration. Marketplace/barter/NFT, full visual facility interactions and multiplayer remain separate next steps. Client regression tests added; browser/CI and public Adena receipts pending.

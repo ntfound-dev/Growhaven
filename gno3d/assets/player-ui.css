@@ -2,7 +2,7 @@
 /* Shared player-facing surfaces. Diagnostics remain available in wallet/graphics help. */
 :root{--player-surface:#fbfaf5;--player-ink:#203e32;--player-muted:#5c7162;--player-accent:#315e46;--player-line:#dce5d8;--player-soft:#edf3e9;--player-radius:14px}
 .full-world .valley-hud .mode{background:#244b39eF;border:1px solid #b8cdb04d;border-radius:12px;padding:4px;gap:4px;box-shadow:0 5px 15px #19382c22}
-.full-world .mode button,.full-world .mode .chain-link{border:0;border-radius:8px;font:650 11px/1.2 system-ui;padding:6px 8px;min-height:36px}
+.full-world .mode button,.full-world .mode .chain-link{border:0;border-radius:8px;font:650 11px/1.2 system-ui;padding:6px 8px;min-height:36px;pointer-events:auto;touch-action:manipulation}
 .full-world #full-hud-action{background:#e3edda;color:#254b34;border-radius:8px}
 .full-world .valley-hud .mode button:not(#full-hud-action){background:#41684f;color:#fff}
 .full-world .valley-hud .quest{background:#244b39eF;border-radius:9px;color:#fff}

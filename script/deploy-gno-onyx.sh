@@ -142,8 +142,11 @@ if [[ "$package" == grow ]]; then max_deposit=35000000; fi
 # source and does not necessarily measure the later EnablePackage deposit.
 # Broadcast remains unconditionally held above; actual storage review required.
 if [[ "$package" == world_full && "$DEPLOY_MODE" == simulate ]]; then
-  max_deposit=200000000
-  echo "World Full simulation only: provisional storage ceiling 200 GNOT; actual activation deposit is unverified."
+  # Run 47482290867 exceeded the historical 160M limit; suggested 200694612.
+  # Local pristine storage probe 145552159395 measured 449607 bytes.
+  gas_wanted=250000000
+  max_deposit=70000000
+  echo "World Full simulation only: gas ceiling 250M, provisional storage ceiling 70 GNOT; actual activation deposit is unverified."
 fi
 printf 'Simulation/broadcast parameters: mode=%s gas=%s fee=1000000ugnot max_deposit=%sugnot\n' "$DEPLOY_MODE" "$gas_wanted" "$max_deposit"
 # Print numeric public balance only, never raw CLI output.

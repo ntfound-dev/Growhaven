@@ -203,6 +203,13 @@ probe = [s for s in signed["steps"] if s.get("name") == "Measure exact productio
 assert len(probe) == 1 and probe[0]["if"] == "matrix.suite == 'state-scale'"
 assert probe[0]["run"] == "bash script/measure-world-storage-local.sh"
 assert 'if [[ "$package" == world_full && "$DEPLOY_MODE" == simulate ]]; then' in deploy_script
-assert 'max_deposit=200000000' in deploy_script
+assert '''if [[ "$package" == world_full && "$DEPLOY_MODE" == simulate ]]; then
+  # Run 47482290867 exceeded the historical 160M limit; suggested 200694612.
+  # Local pristine storage probe 145552159395 measured 449607 bytes.
+  gas_wanted=250000000
+  max_deposit=70000000''' in deploy_script
+assert 'if [[ "$package" == world_full && "$DEPLOY_MODE" == deploy ]]; then' in deploy_script
+assert 'if [[ "$package" == grow ]]; then max_deposit=35000000; fi' in deploy_script
+assert 'simulate=only' in deploy_script
 subprocess.run(["bash", "-n", "script/measure-world-storage-local.sh"], check=True)
 print("World Full simulation and local storage evidence remain separate from broadcast authorization")

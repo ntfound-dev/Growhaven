@@ -1,6 +1,7 @@
 import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot} from "./gno-rpc.mjs";
 import {parseInventory,parseProduction,parseOrderCount,parseOrder} from "./economy-contract.mjs";
 import {categories,parseNeeds,parseScores,parseAsset,parseLeaderboard,parseHappiness} from "./world-contract.mjs";
+import {readFullBusiness} from "./world-business.mjs";
 const pageSize=10;
 function page(count,before){
  const end=before===undefined?count:before;
@@ -24,7 +25,9 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    ]);
    if([inventory.claimed,!!production,!!needs,!!scores,...(full?[!!happiness]:[])].some(x=>x!==snapshot.claimed))throw Error("Inconsistent World reads; refresh");
    if(snapshot.claimed&&["coins","seeds","wheat"].some(k=>snapshot[k]!==inventory[k]))throw Error("World balances changed during reads; refresh");
-   return {account,height:network.height,snapshot,inventory,production,needs,scores,...(full?{happiness}:{})};
+   const business=full&&snapshot.claimed?await readFullBusiness(query,account):null;
+   if(business&&business.primary!==inventory.role)throw Error("World profession changed during reads; refresh");
+   return {account,height:network.height,snapshot,inventory,production,needs,scores,...(full?{happiness,business}:{})};
   },
   async village({orderBefore,assetBefore}={}){
    const network=await rpc.status();

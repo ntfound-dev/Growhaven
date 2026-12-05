@@ -82,7 +82,9 @@ export function createRpc(fetcher=globalThis.fetch) {
     else if(isWorldRealm(realm)&&["FarmCount","AssetCount"].includes(method)&&arg===undefined)args="";
     else if(isWorldRealm(realm)&&method==="Asset"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(isWorldRealm(realm)&&method==="Leaderboard"&&["Farmer","Rancher","Community"].includes(arg))args=JSON.stringify(arg);
-    else if(realm===WORLD_FULL_REALM&&["Happiness","BusinessState","AssetPortfolio","EquippedTool","PropertyPortfolio","VehicleState","CosmeticState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_FULL_REALM&&["Happiness","BusinessState","BusinessTerms","LandState","ExtendedInventory","ExtendedProduction","IrrigationState","AssetPortfolio","EquippedTool","PropertyPortfolio","VehicleState","CosmeticState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_FULL_REALM&&method==="FacilityState"&&Array.isArray(arg)&&arg.length===2&&validAddress(arg[0])&&["Farmer","Rancher","Chef","Craftsman"].includes(arg[1]))args=arg.map(v=>JSON.stringify(v)).join(",");
+    else if(realm===WORLD_FULL_REALM&&method==="WorldRules"&&arg===undefined)args="";
     else if(realm===WORLD_FULL_REALM&&["AssetMarketPage","ToolMarketPage","PropertyMarketPage","VehicleMarketPage"].includes(method)&&Array.isArray(arg)&&arg.length===2&&Number.isSafeInteger(arg[0])&&arg[0]>=1&&arg[0]<=1000000000&&Number.isSafeInteger(arg[1])&&arg[1]>=1&&arg[1]<=25)args=arg.join(",");
     else if(realm===WORLD_FULL_REALM&&["AssetListing","ToolListing","PropertyListing","VehicleListing"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=method==="AssetListing"?String(arg):JSON.stringify(String(arg));
     else if(realm===GROW_REALM&&["TotalSupply","PresaleState","PresaleDecision","PresaleRefunded","PresaleCustodyState"].includes(method)&&arg===undefined)args="";

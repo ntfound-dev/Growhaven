@@ -58,7 +58,7 @@ export function worldCall(account,realm,command){
  // Extended commands are explicitly restricted to the independently verified Full realm.
  if(full){
   switch(action){
-   case "ExpandLand":case "UpgradeWarehouse":case "RecoverCapital":case "GatherWood":case "EatMeal":case "BuyCow":
+   case "RefillWater":case "ExpandLand":case "UpgradeWarehouse":case "RecoverCapital":case "GatherWood":case "EatMeal":case "BuyCow":
     if(args.length!==0)throw Error("Unexpected arguments");values=[];break;
    case "UpgradeFacility":case "ChangeProfession":case "OpenSecondBusiness":case "ChangeSecondBusiness":
     if(args.length!==1||!fullRoles.includes(args[0]))throw Error("Invalid profession");values=args;break;
@@ -66,6 +66,12 @@ export function worldCall(account,realm,command){
     if(args.length!==0)throw Error("Unexpected arguments");values=[];break;
    case "Leisure":
     if(args.length!==1||!["relax","townFeed"].includes(args[0]))throw Error("Invalid leisure");values=args;break;
+   case "StartRecipe":case "StartCraft":
+    if(args.length!==2||!(action==="StartRecipe"?["breakfast","bread","soup"]:["tool","fence","parts","furniture"]).includes(args[1]))throw Error("Invalid recipe");values=[uint(args[0],0,5),args[1]];break;
+   case "FinishMeal":case "FinishCraft":case "PlantVegetables":case "FertilizeVegetables":case "HarvestVegetables":
+    if(args.length!==1)throw Error("Invalid facility slot");values=[uint(args[0],0,5)];break;
+   case "EatFood":
+    if(args.length!==1||!["breakfast","bread","soup"].includes(args[0]))throw Error("Invalid food");values=args;break;
    case "FeedCow":case "CollectCow":
     if(args.length!==1)throw Error("Invalid asset ID");values=[uint(args[0],1)];break;
   }
@@ -73,7 +79,7 @@ export function worldCall(account,realm,command){
  }
  switch(action){
  case "Plant":case "Water":case "Harvest":
-  if(args.length!==1)throw Error("Invalid plot");values=[uint(args[0],0,5)];break;
+  if(args.length!==1)throw Error("Invalid plot");values=[uint(args[0],0,full?11:5)];break;
  case "BuySeed":case "SellWheat":case "BuyHen":
   if(args.length!==0)throw Error("Unexpected arguments");values=[];break;
  case "Recover":

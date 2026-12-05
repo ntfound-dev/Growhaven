@@ -1,5 +1,9 @@
 # World client integration
 
+## 2026-12-05 — World Full business journal
+
+The existing 3D Farm Journal now has a Full-only Business section using real BusinessState, ExtendedInventory, LandState, WorldRules, BusinessTerms, IrrigationState, ExtendedProduction and FacilityState reads. It exposes warehouse/land expansion, watering-can refill, expanded wheat plot actions, four facility slot counts, primary and secondary profession controls, Chef recipes (breakfast/bread/soup), Craftsman recipes (tool/fence/parts/furniture), wood gathering and meal consumption via the same scoped Adena journal. Contract validates all eligibility and cooldowns; UI hints are not proofs. Expanded plots beyond six are managed in the journal, not yet rendered in the scene. No new contract source, redeployment, economy changes or local save migration. Marketplace/barter/NFT, full visual facility interactions and multiplayer remain separate next steps. Client regression tests added; browser/CI and public Adena receipts pending.
+
 ### Early-access regression correction
 
 Browser Acceptance #36 stopped before browser execution: 164 JavaScript tests passed, one legacy village source assertion failed because the portal now explicitly excludes World Full. Updated the regression assertion to require the legacy-only portal, hidden Full travel control and explicit Full navigation guard. No runtime code, deployment, contract or economy changes. New CI and browser results remain pending.

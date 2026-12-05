@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — World Full business journal
+
+The existing 3D Farm Journal now has a Full-only Business section using real BusinessState, ExtendedInventory, LandState, WorldRules, BusinessTerms, IrrigationState, ExtendedProduction and FacilityState reads. It exposes warehouse/land expansion, watering-can refill, expanded wheat plot actions, four facility slot counts, primary and secondary profession controls, Chef recipes (breakfast/bread/soup), Craftsman recipes (tool/fence/parts/furniture), wood gathering and meal consumption via the same scoped Adena journal. Contract validates all eligibility and cooldowns; UI hints are not proofs. Expanded plots beyond six are managed in the journal, not yet rendered in the scene. No new contract source, redeployment, economy changes or local save migration. Marketplace/barter/NFT, full visual facility interactions and multiplayer remain separate next steps. Client regression tests added; browser/CI and public Adena receipts pending.
+
 ## 2026-12-05 — Frontend CI routing
 
 Known browser/client adapter and client-only regression test paths now trigger Browser Acceptance instead of the full Gno VM/signed test matrix when changed alone (including alongside docs). Browser Acceptance still runs `npm run check` and six Chromium acceptance shards. All ten signed Gno suites, canonical-world storage/source tests, aggregate release gate and manual exact-commit full CI remain unchanged; contract, release scripts, toolchain, server/Redis, source-lock tests, CI configuration and unknown changes still trigger full CI. The routing configuration commit itself runs full CI once. No smart contract or economy changes. New workflow results pending.

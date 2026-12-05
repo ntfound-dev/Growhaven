@@ -975,6 +975,6 @@ if(worldMode){
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const label=new T.Sprite(new T.SpriteMaterial({map:texture}));label.position.y=2.8;label.scale.set(3.3,.82,1);arch.add(label);
 }
 if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{state=projectFarm(s.snapshot);if(worldMode){const n=s.profile?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:clearInput});}chainWorld.render();}
-if(fullMode){$("chain-review-link").href="./world-play.html?realm=full";$("world-actions-link").href="./world-play.html?realm=full";$("farm-scope-note").textContent="World Full · live wheat and character actions. Village and expanded facilities are not connected yet.";}
+if(fullMode){$("chain-review-link").href="./world-play.html?realm=full";$("world-actions-link").href="./world-play.html?realm=full";$("farm-scope-note").textContent="World Full · live wheat, wellbeing and business journal. Expanded plots are managed in the journal; village is not connected yet.";}
 $("chain-switch").href="./";$("chain-switch").textContent="Main menu";
 camera.position.set(0,7.6,14.8);frame();

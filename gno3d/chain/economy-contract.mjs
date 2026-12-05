@@ -64,9 +64,9 @@ function buildEconomyCall(account,realm,command){
  case "Claim": if(args.length!==0)throw Error("Unexpected arguments");values=[];break;
  case "SelectProfession":if(args.length!==1)throw Error("Invalid role");values=[oneOf(args[0],full?fullRoles:["Farmer","Rancher"])];break;
  case "PlantCorn":case "FertilizeCorn":case "HarvestCorn":case "Feed":case "Collect":
-  if(args.length!==1)throw Error("Invalid slot");values=[integer(args[0],0,2)];break;
+  if(args.length!==1)throw Error("Invalid slot");values=[integer(args[0],0,full?5:2)];break;
  case "BuySupply":case "SellProduce":
-  if(args.length!==2)throw Error("Invalid trade");values=[oneOf(args[0],action==="BuySupply"?["cornSeed","corn","fertilizer"]:goods),integer(args[1],1,12)];break;
+  if(args.length!==2)throw Error("Invalid trade");values=[oneOf(args[0],action==="BuySupply"?(full?["seed","vegetableSeed","cornSeed","corn","fertilizer","wheat","eggs","milk","vegetables"]:["cornSeed","corn","fertilizer"]):(full?["vegetables","wheat","corn","eggs","milk","fertilizer","wood","bread","breakfast","soup","tool","fence","parts","furniture"]:goods)),integer(args[1],1,12)];break;
  case "CreateOrder":
   if(args.length!==4)throw Error("Invalid order");values=[oneOf(args[0],goods),integer(args[1],1,100),integer(args[2],1,100000),integer(args[3],60,604800)];break;
  case "AcceptOrder":case "DeliverOrder":case "CancelOrder":case "ExpireOrder":

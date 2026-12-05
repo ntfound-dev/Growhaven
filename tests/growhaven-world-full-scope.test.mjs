@@ -36,3 +36,25 @@ test("Full profile uses only the explicit realm and wallet rejects a mismatched 
  assert.ok(methods.includes("Happiness"));
  assert.throws(()=>createWorldWallet({realm:WORLD_REALM,reader,storage:{}}));
 });
+
+import {parseBusiness,parseFacility,parseLand,parseMealJobs,parseRules,parseTerms,parseIrrigation} from "../gno3d/chain/world-business.mjs";
+test("Full business reads validate contract wire formats",()=>{
+ const str=s=>'("'+s+'" string)';
+ const b=parseBusiness(str("v1|Chef|Craftsman|48,12,4,1,0,0"));
+ assert.equal(b.capacity,48);assert.equal(b.stock.wood,4);
+ assert.throws(()=>parseBusiness(str("v1|Chef|Chef|48,12,4,1,0,0")));
+ assert.throws(()=>parseBusiness(str("v1|Chef||48,49,4,1,0,0")));
+ assert.deepEqual(parseFacility(str("v1|2|0,|100,tool"),"Craftsman"),[{ready:0,item:""},{ready:100,item:"tool"}]);
+ assert.throws(()=>parseFacility(str("v1|2|0,"),"Craftsman"));
+ assert.equal(parseLand(str("v1|7"+"|0,false".repeat(7))).length,7);
+ assert.throws(()=>parseLand(str("v1|7"+"|0,false".repeat(6))));
+ assert.equal(parseRules(str("v1|60,12|40,48,240|50,6|86400")).facilityCost,50);
+ assert.equal(parseTerms(str("v1|80|3|2|0|false")).fee,2);
+ assert.deepEqual(parseIrrigation(str("v1|2|6")),{water:2,capacity:6});
+ assert.equal(parseMealJobs(str("v1|0,false,bread,100"+"|0,false,,0".repeat(5)))[0].item,"bread");
+});
+test("Full production and expansion payloads are scoped and typed",()=>{
+ const valid=[["StartRecipe",[5,"soup"]],["StartCraft",[1,"furniture"]],["FinishMeal",[0]],["EatFood",["bread"]],["Plant",[11]],["RefillWater",[]],["Feed",[5]]];
+ for(const [action,args] of valid){const value=worldCall(account,WORLD_FULL_REALM,{action,args}).messages[0].value;assert.equal(value.pkg_path,WORLD_FULL_REALM);assert.deepEqual(value.args,args.map(String));assert.throws(()=>worldCall(account,WORLD_REALM,{action,args}));}
+ for(const [action,args] of [["StartRecipe",[0,"tool"]],["StartCraft",[6,"tool"]],["Plant",[12]],["EatFood",["corn"]]])assert.throws(()=>worldCall(account,WORLD_FULL_REALM,{action,args}));
+});

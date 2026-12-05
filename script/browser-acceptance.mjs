@@ -97,18 +97,27 @@ async function worldScenarios(browser,c){
   livestockFixture=true;
   await page.locator("#station-toggle").click();await page.locator("#directory [data-station=assets]").click();
   await page.locator("#livestock-product").waitFor({state:"visible"});
-  assert.equal(await page.locator("#livestock-coins").textContent(),"—");
-  await page.locator("#village-connect").click();await page.locator(".hen-buy").waitFor({state:"visible"});
-  assert.equal(await page.locator(".hen-buy").isDisabled(),false);
-  assert.equal(await page.locator("#livestock-coins").textContent(),"20");
+  assert.equal(await page.locator("#animal-buy").isDisabled(),true);
+  assert.equal(await page.locator("#village-trade").isVisible(),false);
+  assert.equal(await page.locator("#animal-price").textContent(),"12");
+  await page.locator('[data-animal="cow"]').click();
+  assert.equal(await page.locator("#animal-price").textContent(),"24");
+  assert.equal(await page.locator("#animal-yield").textContent(),"2 Milk + 1 Fertilizer");
+  assert.equal(await page.locator("#animal-buy").isDisabled(),true);
   await shot("livestock-market");
   await page.locator('[data-station-view="actions"]').click();
-  assert.equal(await page.locator(".hen-buy").isVisible(),false);
-  assert.equal(await page.locator("#livestock-owned").textContent(),"1");
-  assert.equal(await page.locator(".hen-owned:visible").count(),1);
-  assert.equal(await page.locator(".hen-action-list article:visible").count(),1);
+  await page.locator("#livestock-barn-note").waitFor({state:"visible"});
+  assert.equal(await page.locator("#village-trade").isVisible(),false);
   await shot("livestock-barn");
-  await page.locator('[data-station-view="registry"]').click();assert.equal(await page.locator("#village-trade").isVisible(),false);
+  await page.locator('[data-station-view="registry"]').click();
+  await page.locator("#livestock-trade-note").waitFor({state:"visible"});
+  assert.equal(await page.locator("#village-trade").isVisible(),false);
+  // Separate explicit access to the already-deployed realm, never canonical balances.
+  await page.locator("#livestock-overview summary").click();
+  await page.locator("#livestock-legacy").click();
+  await page.locator("#village-connect").click();
+  await page.locator("#village-trade-body button").filter({hasText:"Buy hen · 12 Coin"}).waitFor({state:"visible"});
+  assert.equal(await page.locator("#village-trade-body button").filter({hasText:"Buy hen · 12 Coin"}).isDisabled(),false);
   await page.locator("#station-close").click();livestockFixture=false;
   await page.locator("#return-farm").click();
   await page.waitForURL("**/play.html?mode=world");
@@ -304,8 +313,9 @@ try{
     await page.locator("#station-toggle").click();assert.equal(await page.locator("#station-title").textContent(),"Livestock exchange");
     assert.equal(await page.locator("#guide-start").isVisible(),false);
     await page.locator("#livestock-product").waitFor({state:"visible"});
-    assert.equal(await page.locator("#livestock-coins").textContent(),"—");
-    await page.locator("#village-connect").waitFor({state:"visible"});
+    assert.equal(await page.locator("#animal-buy").isDisabled(),true);
+    assert.equal(await page.locator("#village-trade").isVisible(),false);
+    await bounds(page,"#animal-buy");
     await page.screenshot({path:out+"/"+c.name+"-livestock-interaction.png"});
     await page.locator('[data-station-view="actions"]').click();await page.locator("#livestock-barn-note").waitFor({state:"visible"});await page.locator("#station-close").click();
    }

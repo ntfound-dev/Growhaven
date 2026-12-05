@@ -1,44 +1,46 @@
-// Dedicated livestock presentation over the existing signed village controller.
-// No submit calls, state mutation, synthetic balances, or replacement wallet logic.
-export function mountLivestockPresentation(trading,doc=document){
- const el=id=>doc.getElementById(id),body=el("village-trade-body"),panel=el("station-panel");
- let active=false,view="browse",publicData=null,error="";
- function decorate(){
-  if(!active)return;
-  const s=trading.state(),d=s.data,inv=d?.inventory,claimed=inv?.claimed===true,known=claimed&&!s.pending;
-  const own=known?(d.assets??[]).filter(a=>a.owner===s.scope?.account&&a.kind==="hen"):[];
-  el("livestock-count").textContent=publicData?String(publicData.assetCount):"—";
-  el("livestock-chain").textContent=publicData?"Onyx · block "+publicData.height:error?"Onyx read unavailable":"Reading Onyx";
-  el("livestock-wallet-state").textContent=s.pending?"Review transaction":s.busy?"Wallet working":!s.scope?"Wallet not connected":known?"Wallet connected":d?"Farm not claimed":"Profile unavailable";
-  el("livestock-owned").textContent=known?String(own.length):"—";
-  el("livestock-coins").textContent=known?String(inv.coins):"—";
-  el("livestock-feed").textContent=known?String(inv.corn):"—";
-  el("livestock-barn-status").textContent=!s.scope?"Connect your wallet to see your hens.":!known?"Claim or refresh your World farm to load your animals.":own.length?own.length+" owned "+(own.length===1?"hen":"hens")+" on this page.":d.assetCount===0?"Your barn is empty. Buy a hen in Market to begin.":"No hens owned by you on this page.";
-  el("livestock-page-note").textContent=known&&d.assetCount>d.assets.length?"The registry is paginated. Use Latest / Older to browse the remaining records.":"";
-  // The native controller renders and owns these real action buttons. Classify
-  // its presentation using actual decoded records, without replacing handlers.
-  const list=Array.from(body.children).find(e=>e.firstElementChild?.tagName==="H3"&&e.firstElementChild.textContent==="Productive hens");
-  if(!list||!known)return;
-  list.classList.add("hen-action-list");
-  const buy=Array.from(list.children).find(e=>e.tagName==="BUTTON"&&e.textContent.startsWith("Buy hen"));
-  if(buy)buy.classList.add("hen-buy");
-  for(const row of list.querySelectorAll("article")){
-   const p=row.querySelector("p");const id=Number(p?.textContent.match(/^Hen #(\d+) ·/)?.[1]);const a=d.assets.find(r=>r.id===id);
-   if(!a)continue;
-   row.classList.toggle("hen-owned",a.owner===s.scope?.account);
-   const status=a.ready===0?"Needs feed":a.ready<=Math.floor(Date.now()/1000)?"Eggs ready":"Producing";
-   if(p)p.textContent="Hen #"+a.id+" · "+(a.owner===s.scope?.account?"Yours":a.owner)+" · "+status;
-  }
+import {WORLD_FULL_NFT_LIVE} from "../chain/nft-portfolio.mjs";
+// Catalog follows contracts/world/assets.gno and social-assets.gno.
+// It is a design/source catalog, not an on-chain quote or owned inventory.
+export const ANIMALS=Object.freeze({
+ hen:Object.freeze({name:"Hen",price:12,feed:"1 Corn",time:"60s",yield:"2 Eggs",purpose:"Produces eggs for your farm."}),
+ cow:Object.freeze({name:"Cow",price:24,feed:"2 Corn",time:"120s",yield:"2 Milk + 1 Fertilizer",purpose:"Produces milk and fertilizer."})
+});
+export function mountLivestockPresentation(trading,{onView=()=>{},doc=document}={}){
+ const el=id=>doc.getElementById(id),panel=el("station-panel"),preview=el("animal-preview");
+ let animal="hen",active=false,view="browse",generation=0;
+ const images=new Map();
+ async function art(kind){
+  const request=++generation;
+  preview.src="./assets/nft/"+kind+".svg";preview.alt=ANIMALS[kind].name+" catalog preview";
+  if(images.has(kind)){preview.src=images.get(kind);return;}
+  try{
+   const {renderAnimalPreview}=await import("./animal-preview.mjs");
+   const image=renderAnimalPreview(kind);
+   if(image)images.set(kind,image);
+   if(request===generation&&image)preview.src=image;
+  }catch{/* Existing artwork is the accessible fallback if GPU preview fails. */}
  }
- // Observe only controller render replacement, not class/text styling below.
- new MutationObserver(decorate).observe(body,{childList:true});
- return {render({selected,stationView,data,readError}){
-  active=selected?.id==="assets";view=stationView;publicData=data;error=readError;
+ function product(){
+  const a=ANIMALS[animal];el("animal-name").textContent=a.name;el("animal-price").textContent=String(a.price);el("animal-purpose").textContent=a.purpose;
+  el("animal-feed").textContent=a.feed;el("animal-time").textContent=a.time;el("animal-yield").textContent=a.yield;
+  el("animal-buy").textContent="Buy "+animal+" · "+a.price+" Coin";
+  // No signing path is enabled until the exact deployed World Full adapter and
+  // signed purchase/receipt tests have been explicitly wired and reviewed.
+  el("animal-buy").disabled=true;
+  el("animal-lock").textContent=WORLD_FULL_NFT_LIVE?"Purchase integration not verified":"World Full not deployed · purchases locked";
+  for(const button of el("livestock-product").querySelectorAll("[data-animal]"))button.setAttribute("aria-pressed",String(button.dataset.animal===animal));
+  void art(animal);
+ }
+ for(const b of el("livestock-product").querySelectorAll("[data-animal]"))b.onclick=()=>{if(ANIMALS[b.dataset.animal]&&animal!==b.dataset.animal){animal=b.dataset.animal;product();}};
+ el("barn-shop").onclick=()=>onView("browse");el("livestock-legacy").onclick=()=>onView(view==="legacy"?"browse":"legacy");
+ return {render({selected,stationView}){
+  const wasActive=active;active=selected?.id==="assets";view=stationView;const pending=trading.state().pending;
   panel.classList.toggle("livestock-mode",active);panel.dataset.livestockView=view;
-  const pending=trading.state().pending;
-  el("livestock-overview").hidden=!active||!!pending;
   el("livestock-product").hidden=!active||!!pending||view!=="browse";
   el("livestock-barn-note").hidden=!active||!!pending||view!=="actions";
-  if(active)decorate();
+  el("livestock-trade-note").hidden=!active||!!pending||view!=="registry";
+  el("livestock-overview").hidden=!active||!!pending;
+  el("livestock-legacy").textContent=view==="legacy"?"Back to World Full catalog":"Current test realm actions";
+  if(active&&!wasActive){animal="hen";product();}
  }};
 }

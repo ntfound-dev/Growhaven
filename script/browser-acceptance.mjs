@@ -279,6 +279,15 @@ try{
     await page.locator("#village-scene canvas").focus();await page.keyboard.down("ArrowDown");
     try{await page.waitForFunction(()=>Number(document.getElementById("village-position").getAttribute("cy"))>90,null,{timeout:90000});}finally{await page.keyboard.up("ArrowDown");}
     await page.screenshot({path:out+"/"+c.name+"-village-perimeter.png"});
+    // Approach the now-open livestock frontage from the south. No directory shortcut.
+    await page.keyboard.down("ArrowRight");
+    try{await page.waitForFunction(()=>Number(document.getElementById("village-position").getAttribute("cx"))>72.9,null,{timeout:90000});}finally{await page.keyboard.up("ArrowRight");}
+    await page.keyboard.down("ArrowUp");
+    try{await page.waitForFunction(()=>document.getElementById("station-toggle").dataset.facility==="assets",null,{timeout:90000});}finally{await page.keyboard.up("ArrowUp");}
+    assert.match(await page.locator("#station-toggle").textContent(),/Interact · Livestock/);
+    await page.locator("#station-toggle").click();assert.equal(await page.locator("#station-title").textContent(),"Livestock exchange");
+    await page.locator('[data-station-view="actions"]').click();await page.locator("#village-connect").waitFor({state:"visible"});
+    await page.screenshot({path:out+"/"+c.name+"-livestock-interaction.png"});await page.locator("#station-close").click();
    }
    await page.goto(base+"/gno3d/world-play.html",{waitUntil:"domcontentloaded"});
    await page.locator(".play-world-link").waitFor({state:"visible"});

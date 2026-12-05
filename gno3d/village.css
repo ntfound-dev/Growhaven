@@ -76,3 +76,6 @@
 .stick-north{top:10px;left:calc(50% - 2.5px)}.stick-east{right:10px;top:calc(50% - 2.5px)}.stick-south{bottom:10px;left:calc(50% - 2.5px)}.stick-west{left:10px;top:calc(50% - 2.5px)}
 @media(max-width:700px){#village-pad{width:106px;height:106px}#village-knob{width:42px;height:42px}}
 @media(max-height:480px) and (orientation:landscape){#village-pad{width:104px;height:104px}#village-knob{width:40px;height:40px}}
+
+/* A reachable building gets an explicit action rather than a generic directory label. */
+.village-dock #station-toggle.near-facility{background:#e9c77e;color:#273b2c;border-color:#d4a451;line-height:1.18;min-height:44px}

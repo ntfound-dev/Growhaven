@@ -18,3 +18,19 @@ export function villageDestination(id){
  const s=STATIONS.find(x=>x.id===id);if(!s)throw Error("Unknown village station");
  return s.action?"./world-play.html#"+s.action:"./play.html?mode=world";
 }
+
+const FRONT=Object.freeze({market:3.5,quests:2.4,ranks:3.5,well:3.4,assets:3.5,farm:1.5});
+export function stationApproach(s,scale=2.4){
+ return {x:s.x*scale,z:s.z*scale+FRONT[s.id]};
+}
+export function nearbyFacility(x,z,scale=2.4){
+ let best=null,bestDistance=Infinity;
+ for(const s of STATIONS){
+  const p=stationApproach(s,scale);
+  // Kiosk frontage is wide enough to interact at either end of the counter.
+  const half=s.id==="market"||s.id==="assets"||s.id==="ranks"?2.9:s.id==="quests"?1.9:s.id==="well"?2.1:1.2;
+  const distance=Math.hypot(Math.max(0,Math.abs(x-p.x)-half),z-p.z);
+  if(distance<=2.65&&distance<bestDistance){best=s;bestDistance=distance;}
+ }
+ return best;
+}

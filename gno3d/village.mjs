@@ -2,7 +2,7 @@ import {createPresence} from "./village-presence.mjs";
 import {mountVillageTrade} from "./village-trade.mjs";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {STATIONS,nearestStation,villageDestination} from "./village-layout.mjs";
+import {STATIONS,nearbyFacility,stationApproach,villageDestination} from "./village-layout.mjs";
 import {rect,blocked} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -43,29 +43,36 @@ for(const b of el("station-views").querySelectorAll("button"))b.onclick=()=>{sta
 function card(title,detail){const a=document.createElement("article"),h=document.createElement("strong"),p=document.createElement("p");h.textContent=title;p.textContent=detail;a.append(h,p);el("station-data").append(a);}
 function updateDock(){
  const pending=trading.state().pending;
- el("near-station").textContent=pending?"Transaction pending":guide?guideLabel||"Follow map · "+guide.name:selected?.name??"Town square";
+ el("near-station").textContent=pending?"Transaction pending":near?STATIONS.find(s=>s.id===near)?.name:guide?guideLabel||"Follow map · "+guide.name:"Town square";
  el("guide-cancel").hidden=!guide||!!pending;
- el("station-toggle").textContent=pending?"Check request":selected?"Open station":"Directory";
+ el("station-toggle").textContent=pending?"Check request":near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:"Rest",assets:"Livestock",farm:"Farm"}[near]):"Directory";
+ el("station-toggle").classList.toggle("near-facility",!!near&&!pending);
+ el("station-toggle").dataset.facility=near??"";
 }
 const mapX=x=>50+x/11*43;
 function clearGuide(){guide=null;guideLabel="";el("map-guide").style.display="none";updateDock();}
 function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
-el("guide-start").onclick=()=>{if(!selected||trading.state().pending)return;guide=selected;guideLabel="Follow map · "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line");dest.setAttribute("cx",mapX(guide.x));dest.setAttribute("cy",mapX(guide.z));line.setAttribute("x2",mapX(guide.x));line.setAttribute("y2",mapX(guide.z));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
+el("guide-start").onclick=()=>{if(!selected||trading.state().pending)return;guide=selected;guideLabel="Follow map · "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line"),p=stationApproach(guide,WORLD_SCALE);dest.setAttribute("cx",mapX(wirePos(p.x)));dest.setAttribute("cy",mapX(wirePos(p.z)));line.setAttribute("x2",mapX(wirePos(p.x)));line.setAttribute("y2",mapX(wirePos(p.z)));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
 el("guide-cancel").onclick=clearGuide;
 function allowTravel(e){const s=trading.state();if(s.busy||s.pending){e.preventDefault();stationView="actions";renderViews();setPanel(true);updateDock();}}
 el("return-farm").addEventListener("click",allowTravel);
 el("station-action").addEventListener("click",allowTravel);
 function setPanel(open){
  el("station-panel").hidden=!open;el("station-toggle").setAttribute("aria-expanded",String(open));
- if(open)el("station-close").focus();else {if(!trading.state().pending)choose(STATIONS.find(s=>s.id===near)??null);el("village-scene").querySelector("canvas")?.focus();}
+ if(open)el("station-close").focus();else {if(!trading.state().pending&&!trading.state().busy)choose(STATIONS.find(s=>s.id===near)??null);el("village-scene").querySelector("canvas")?.focus();}
 }
-el("station-toggle").onclick=()=>setPanel(el("station-panel").hidden);
+function openNearby(){
+ if(!el("station-panel").hidden){setPanel(false);return;}
+ if(trading.state().pending||trading.state().busy){stationView="actions";renderViews();setPanel(true);return;}
+ choose(STATIONS.find(s=>s.id===near)??null);setPanel(true);
+}
+el("station-toggle").onclick=openNearby;
 el("station-close").onclick=()=>setPanel(false);
 el("map-toggle").onclick=()=>showMap(el("map-toggle").getAttribute("aria-expanded")!=="true");
 el("phone-shortcut").onclick=()=>el("open-feed").click();
 addEventListener("keydown",e=>{
  if(e.key==="Escape"&&!el("town-feed").open&&!el("station-panel").hidden){e.preventDefault();setPanel(false);}
- if(e.key.toLowerCase()==="e"&&el("station-panel").hidden&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();setPanel(true);}
+ if(e.key.toLowerCase()==="e"&&el("station-panel").hidden&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();openNearby();}
 });
 function choose(s){selected=s;stationView=s?.id==="well"?"actions":"browse";trading.select(s);render();renderViews();updateDock();}
 function render(){
@@ -186,9 +193,9 @@ async function startScene(){
  function canopy(x,z,color){const g=group(x,z);for(const a of [-1,1])for(const b of [-.8,.8])box(g,a,1.25,b,.12,2.5,.12,wood);box(g,0,.5,0,1.75,1,.75,0xae885b);for(let i=0;i<6;i++)box(g,-.95+i*.38,2.45,0,.37,.12,2.0,i%2?cream:color);obstacles.push(rect(x,z,2.2,1.9));}
  function fenceLine(ax,az,bx,bz){const g=group(0,0),dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),n=Math.ceil(len/1.4);for(let i=0;i<=n;i++)box(g,ax+dx*i/n,.5,az+dz*i/n,.14,1,.14,wood);for(const y of [.32,.72]){const b=box(g,(ax+bx)/2,y,(az+bz)/2,len,.13,.12,trim);b.rotation.y=-Math.atan2(dz,dx);}obstacles.push(rect((ax+bx)/2,(az+bz)/2,Math.abs(dx)+.18,Math.abs(dz)+.18));}
  // Distinct districts: market hall, notice board, civic hall, rest garden, livestock exchange and farm arch.
- const signs=[];
+ const signs=[],facilityGroups=[];
  for(const s of STATIONS){
-  const x=worldPos(s.x),z=worldPos(s.z),g=group(x,z);
+  const x=worldPos(s.x),z=worldPos(s.z),g=group(x,z);g.userData.stationId=s.id;facilityGroups.push(g);
   if(s.id==="farm"){
    for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);box(g,a,3,0,.6,.2,.75,trim);obstacles.push(rect(x+a,z,.6,.8));}
    box(g,0,3.1,0,3.9,.35,.85,0x557647);roof(g,4.2,1.5,3.3,0x557647);signs.push({sprite:sign("Farm road",x,z,4.9),x,z});
@@ -224,11 +231,9 @@ async function startScene(){
     box(g,0,4.15,.27,.035,.24,.035,0x574d3e);box(g,.13,4.05,.27,.25,.035,.035,0x574d3e);
     flowers(x-3.7,z+2.1);flowers(x+3.7,z+2.1);
    }else{
-    // A real walkable livestock yard facade; decor does not represent owned assets.
-    const left=x-4.6,right=x+4.6,back=z-4.5,front=z+4.1;
-    fenceLine(left,back,left,front);fenceLine(right,back,right,front);fenceLine(left,back,right,back);fenceLine(left,front,x-1.6,front);fenceLine(x+1.6,front,right,front);
+    // Open public livestock counter; no enclosure or fence colliders around the shop.
     for(const a of [-3.5,3.5]){const hay=group(x+a,z-2.7);box(hay,0,.35,0,1,.7,.7,0xc9aa58);for(const b of [-.25,.25])box(hay,b,.36,0,.06,.72,.74,0x94784a);obstacles.push(rect(x+a,z-2.7,1,.7));}
-    crate(x-3.4,z+2.7);barrel(x+3.4,z+2.7);
+    crate(x-3.8,z-1.9);barrel(x+3.8,z-1.9);
    }
    signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
@@ -307,6 +312,7 @@ async function startScene(){
   for(let i=0;i<2;i++){const swing=Math.sin(rig.phase+i*Math.PI)*.65*strength;rig.legs[i].rotation.x=approach(rig.legs[i].rotation.x,swing,18,dt);rig.arms[i].rotation.x=approach(rig.arms[i].rotation.x,-swing*.7,18,dt);}
   rig.body.position.y=approach(rig.body.position.y,reduced?0:Math.abs(Math.sin(rig.phase))*strength*.049+(speed<.025?.012*Math.sin(now*.0022):0),12,dt);
  }
+ const actionRing=new T.Mesh(new T.RingGeometry(.85,1.02,40),new T.MeshBasicMaterial({color:0xe9bf63,side:T.DoubleSide,transparent:true,opacity:.92,depthWrite:false}));actionRing.rotation.x=-Math.PI/2;actionRing.visible=false;scene.add(actionRing);
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
  const visitors=new Map();
  function updateVisitors(list){
@@ -325,6 +331,20 @@ async function startScene(){
  addEventListener("keydown",e=>{const key=mapping[e.key.toLowerCase()];if(key&&el("station-panel").hidden&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(key);}});
  addEventListener("keyup",e=>pressed.delete(mapping[e.key.toLowerCase()]));
  const pad=el("village-pad"),knob=el("village-knob");let pointer=null,analog={x:0,y:0};
+ const ray=new T.Raycaster(),cursor=new T.Vector2();let tap=null;
+ const surface=renderer.domElement;
+ surface.addEventListener("pointerdown",e=>{if(e.button===0)tap={id:e.pointerId,x:e.clientX,y:e.clientY};});
+ surface.addEventListener("pointercancel",()=>{tap=null;});
+ surface.addEventListener("pointerup",e=>{
+  const start=tap;tap=null;
+  if(!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>12||!near||!el("station-panel").hidden||el("town-feed").open)return;
+  const s=trading.state();if(s.busy||s.pending)return;
+  const bounds=surface.getBoundingClientRect();cursor.set((e.clientX-bounds.left)/bounds.width*2-1,1-(e.clientY-bounds.top)/bounds.height*2);
+  ray.setFromCamera(cursor,camera);
+  const hit=ray.intersectObjects(facilityGroups,true)[0];if(!hit)return;
+  let object=hit.object;while(object&&!object.userData.stationId)object=object.parent;
+  if(object?.userData.stationId===near)openNearby();
+ });
  function resetStick(){const id=pointer;pointer=null;analog={x:0,y:0};pad.classList.remove("held");knob.style.transform="translate(0px,0px)";if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id);}
  function clearMovement(){pressed.clear();resetStick();}
  function moveStick(e){const b=pad.getBoundingClientRect(),radius=b.width*.33,dx=e.clientX-b.left-b.width/2,dy=e.clientY-b.top-b.height/2,scale=Math.min(1,radius/Math.max(.001,Math.hypot(dx,dy)));analog=stick(dx,dy,radius);knob.style.transform="translate("+dx*scale+"px,"+dy*scale+"px)";}
@@ -342,12 +362,14 @@ async function startScene(){
   gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
   void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);}
-  const next=nearestStation(wirePos(avatar.position.x),wirePos(avatar.position.z),1.8);
-  if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;choose(next);}
+  const next=nearbyFacility(avatar.position.x,avatar.position.z,WORLD_SCALE);
+  if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;if(!trading.state().pending&&!trading.state().busy)choose(next);else updateDock();}
+  actionRing.visible=!!next&&el("station-panel").hidden&&!trading.state().pending;
+  if(next){const p=stationApproach(next,WORLD_SCALE);actionRing.position.set(p.x,.045,p.z);}
   for(const {sprite,x,z} of signs)sprite.visible=Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;
   if(!reduced){for(const fn of animate)fn(now/1000);for(const t of treeCrowns){t.crown.rotation.z=Math.sin(now*.0009+t.phase)*.026;t.crown.rotation.x=Math.cos(now*.00072+t.phase)*.018;}}meadowWind(now/1000);
   const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));if(mx!==markerX){marker.setAttribute("cx",String(mx));markerX=mx;}if(my!==markerY){marker.setAttribute("cy",String(my));markerY=my;}
-  if(guide){if(next?.id===guide.id){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const distance=Math.ceil(Math.hypot(worldPos(guide.x)-avatar.position.x,worldPos(guide.z)-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
+  if(guide){if(next?.id===guide.id){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const approachPoint=stationApproach(guide,WORLD_SCALE),distance=Math.ceil(Math.hypot(approachPoint.x-avatar.position.x,approachPoint.z-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
   const portrait=camera.aspect<.8;targetCamera.set(avatar.position.x,portrait?12.5:15,avatar.position.z+(portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-2.4);
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);

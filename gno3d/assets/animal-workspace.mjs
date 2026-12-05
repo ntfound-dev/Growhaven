@@ -41,12 +41,13 @@ export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/10
 }
 export function renderCanonicalAnimalMarket(root,page,{kind="all",now=Math.floor(Date.now()/1000)}={}){
  const doc=root.ownerDocument;root.replaceChildren();
- if(page===null){const empty=node(doc,"div","","animal-market-empty");empty.append(node(doc,"span","⌂","market-stall-icon"),node(doc,"strong","Market not open"),node(doc,"p","Animal listings will appear when World Full is active. No offers loaded."));root.append(empty);return;}
+ if(page===null){const empty=node(doc,"div","","animal-market-empty"),icon=artwork(doc,kind==="cow"?"cow":"hen"),copy=node(doc,"div","","animal-market-copy");copy.append(node(doc,"strong","Trading unavailable"),node(doc,"p",(kind==="hen"?"Hen":kind==="cow"?"Cow":"Animal")+" offers will be available after World Full is active. No listings loaded."));empty.append(icon,copy);root.append(empty);return;}
  const rows=page.rows.filter(a=>a.collection==="Asset"&&Object.hasOwn(species,a.kind)&&(kind==="all"||kind===a.kind));
  if(!rows.length)root.append(notice(doc,"No matching offers on this page."));
  for(const a of rows){
   const card=node(doc,"article","","animal-offer");card.dataset.assetId=String(a.id);
-  const text=node(doc,"div","","animal-offer-copy");text.append(node(doc,"strong",species[a.kind].label+" #"+a.id),node(doc,"small",a.deadline<=now?"Expired · refresh":"Seller "+a.owner.slice(0,9)+"…"),node(doc,"strong",a.price+" Coin","offer-price"));
+  const text=node(doc,"div","","animal-offer-copy"),seller=node(doc,"small","Seller "+a.owner.slice(0,9)+"…");seller.title=a.owner;
+  text.append(node(doc,"strong",species[a.kind].label+" #"+a.id),seller,node(doc,"small",a.deadline<=now?"Expired · refresh":"Listed for sale","animal-listing-state"),node(doc,"strong",a.price+" Coin","offer-price"));
   card.append(artwork(doc,a.kind),text,action(doc,"Buy"));root.append(card);
  }
  if(page.next)root.append(notice(doc,"More IDs remain to scan. Empty pages do not mean the entire market is empty."));

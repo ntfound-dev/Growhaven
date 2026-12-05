@@ -6,7 +6,7 @@ export function renderAnimalPreview(kind){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setSize(420,280,false);renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene(),animal=new T.Group();scene.add(animal);
- const camera=new T.PerspectiveCamera(34,1.5,.1,50);camera.position.set(4.3,3.1,6.5);camera.lookAt(0,.88,0);
+ const camera=new T.PerspectiveCamera(34,1.5,.1,50);camera.position.set(4.3,3.1,6.5);camera.lookAt(0,.94,0);camera.zoom=kind==="hen"?1.68:1.45;camera.updateProjectionMatrix();
  scene.add(new T.HemisphereLight(0xfff4df,0x79916d,2.4));
  const key=new T.DirectionalLight(0xffe0b2,2.2);key.position.set(-3,5,4);scene.add(key);
  const geometries=[],materials=[];
@@ -16,7 +16,8 @@ export function renderAnimalPreview(kind){
  const cone=(color,x,y,z,r,h)=>mesh(new T.ConeGeometry(r,h,5),color,x,y,z);
  const cream=0xffedcf,red=0xbb5849,gold=0xd6a34c;
  try{
-  const platform=mesh(new T.CylinderGeometry(1.85,1.95,.22,12),0x78975c,0,-.06,0,1,1,.83,scene);
+  const radius=kind==="hen"?1.12:1.52;
+  const platform=mesh(new T.CylinderGeometry(radius,radius+.12,.15,12),0x78975c,0,-.06,0,1,1,.83,scene);
   mesh(new T.CircleGeometry(1,32),0x597844,0,.061,0,1.05,.6,1,scene).rotation.x=-Math.PI/2;
   if(kind==="hen"){
    ball(cream,-.13,.77,0,.82,.63,.56);ball(0xd5b68e,-.17,.82,.43,.55,.34,.19);

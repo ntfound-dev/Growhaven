@@ -24,22 +24,22 @@ export function mountLivestockPresentation(trading,{onView=()=>{},doc=document}=
  function product(){
   const a=ANIMALS[animal];el("animal-name").textContent=a.name;el("animal-price").textContent=String(a.price);el("animal-purpose").textContent=a.purpose;
   el("animal-feed").textContent=a.feed;el("animal-time").textContent=a.time;el("animal-yield").textContent=a.yield;
-  el("animal-buy").textContent="Buy "+animal+" · "+a.price+" Coin";
+  el("animal-buy").textContent="Buy "+animal;
   // No signing path is enabled until the exact deployed World Full adapter and
   // signed purchase/receipt tests have been explicitly wired and reviewed.
   el("animal-buy").disabled=true;
-  el("animal-lock").textContent=WORLD_FULL_NFT_LIVE?"Purchase integration not verified":"World Full not deployed · purchases locked";
+  el("animal-lock").textContent=WORLD_FULL_NFT_LIVE?"Purchase integration not verified.":"Planned price · purchases open when World Full is active.";
   for(const button of el("livestock-product").querySelectorAll("[data-animal]"))button.setAttribute("aria-pressed",String(button.dataset.animal===animal));
   void art(animal);
  }
  for(const b of el("livestock-product").querySelectorAll("[data-animal]"))b.onclick=()=>{if(ANIMALS[b.dataset.animal]&&animal!==b.dataset.animal){animal=b.dataset.animal;product();}};
+ el("player-market-shop").onclick=()=>onView("browse");
  for(const b of el("animal-market-filter").querySelectorAll("button"))b.onclick=()=>{marketKind=b.dataset.marketKind;for(const x of el("animal-market-filter").querySelectorAll("button"))x.setAttribute("aria-pressed",String(x.dataset.marketKind===marketKind));renderCanonicalAnimalMarket(el("animal-market-content"),null,{kind:marketKind});};
  return {render({selected,stationView}){
   const wasActive=active;active=selected?.id==="assets";view=stationView;const pending=trading.state().pending;
   panel.classList.toggle("livestock-mode",active);panel.dataset.livestockView=view;
   el("livestock-product").hidden=!active||!!pending||view!=="browse";
   el("livestock-trade-note").hidden=!active||!!pending||view!=="registry";
-  el("livestock-overview").hidden=!active||!!pending;
   if(active&&!wasActive){animal="hen";product();}
   if(active&&!pending&&view==="registry")renderCanonicalAnimalMarket(el("animal-market-content"),null,{kind:marketKind});
  }};

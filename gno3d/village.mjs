@@ -35,9 +35,11 @@ function renderViews(){
  el("station-panel").classList.toggle("animal-trade-only",animal);
  el("station-data").hidden=actions||animal;
  el("station-kicker").textContent=animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
- el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Animals":"Browse";
+ el("station-kicker").hidden=animal&&!pending;
+ el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Animal Shop":"Browse";
  el("station-views").querySelector('[data-station-view="actions"]').hidden=animal;
  el("station-views").querySelector('[data-station-view="registry"]').hidden=!animal;
+ el("station-views").querySelector('[data-station-view="registry"]').textContent="Player Market";
  livestock.render({selected,stationView,data,readError});
  // The signed controller owns the hidden state of its root. Only change its presentation via an ancestor class.
  el("station-panel").classList.toggle("show-station-actions",actions);

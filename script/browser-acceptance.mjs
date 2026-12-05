@@ -107,6 +107,11 @@ async function worldScenarios(browser,c){
   assert.equal(await page.locator("#animal-buy").isDisabled(),true);
   assert.equal(await page.locator("#village-trade").isVisible(),false);
   assert.equal(await page.locator("#animal-price").textContent(),"12");
+  assert.equal(await page.locator('[data-station-view="browse"]').textContent(),"Animal Shop");
+  assert.equal(await page.locator('[data-station-view="registry"]').textContent(),"Player Market");
+  assert.equal(await page.locator("#livestock-overview").count(),0);
+  assert.equal(await page.locator("#animal-buy").textContent(),"Buy hen");
+  assert.equal(await page.locator(".animal-selector").textContent().then(s=>s.includes("Coin")),false);
   await page.locator('[data-animal="cow"]').click();
   assert.equal(await page.locator("#animal-price").textContent(),"24");
   assert.equal(await page.locator("#animal-yield").textContent(),"2 Milk + 1 Fertilizer");
@@ -119,6 +124,10 @@ async function worldScenarios(browser,c){
   await page.locator('[data-market-kind="cow"]').click();
   assert.equal(await page.locator('[data-market-kind="cow"]').getAttribute("aria-pressed"),"true");
   assert.equal(await page.locator("#animal-market-content .animal-offer").count(),0);
+  assert.match(await page.locator("#animal-market-content").textContent(),/Cow offers/);
+  await shot("livestock-player-market");
+  await page.locator("#player-market-shop").click();await page.locator("#livestock-product").waitFor({state:"visible"});
+  await page.locator('[data-station-view="registry"]').click();
   // Exercise canonical decoded data in detached DOM nodes. No fixture is exposed in the production UI.
   const canonical=await page.evaluate(async ({account})=>{
    const {parseNftPortfolio}=await import("/gno3d/chain/nft-portfolio.mjs");

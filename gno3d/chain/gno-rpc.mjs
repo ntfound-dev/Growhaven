@@ -1,5 +1,6 @@
 export const WORLD_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world";
 export const WORLD_FULL_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full";
+export const isWorldRealm = realm => realm === WORLD_REALM || realm === WORLD_FULL_REALM;
 export const GROW_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow";
 export const GNO_CHAIN_ID = "onyx-1";
 export const GNO_RPC = "https://rpc.onyx.testnets.gno.land:443";
@@ -77,11 +78,11 @@ export function createRpc(fetcher=globalThis.fetch) {
     if(["Snapshot","Inventory","Production"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(method==="OrderCount"&&arg===undefined)args="";
     else if(method==="Order"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
-    else if(realm===WORLD_REALM&&["Needs","Scores","Profession"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
-    else if(realm===WORLD_REALM&&["FarmCount","AssetCount"].includes(method)&&arg===undefined)args="";
-    else if(realm===WORLD_REALM&&method==="Asset"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
-    else if(realm===WORLD_REALM&&method==="Leaderboard"&&["Farmer","Rancher","Community"].includes(arg))args=JSON.stringify(arg);
-    else if(realm===WORLD_FULL_REALM&&["AssetPortfolio","EquippedTool","PropertyPortfolio","VehicleState","CosmeticState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(isWorldRealm(realm)&&["Needs","Scores","Profession"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(isWorldRealm(realm)&&["FarmCount","AssetCount"].includes(method)&&arg===undefined)args="";
+    else if(isWorldRealm(realm)&&method==="Asset"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
+    else if(isWorldRealm(realm)&&method==="Leaderboard"&&["Farmer","Rancher","Community"].includes(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_FULL_REALM&&["Happiness","BusinessState","AssetPortfolio","EquippedTool","PropertyPortfolio","VehicleState","CosmeticState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(realm===WORLD_FULL_REALM&&["AssetMarketPage","ToolMarketPage","PropertyMarketPage","VehicleMarketPage"].includes(method)&&Array.isArray(arg)&&arg.length===2&&Number.isSafeInteger(arg[0])&&arg[0]>=1&&arg[0]<=1000000000&&Number.isSafeInteger(arg[1])&&arg[1]>=1&&arg[1]<=25)args=arg.join(",");
     else if(realm===WORLD_FULL_REALM&&["AssetListing","ToolListing","PropertyListing","VehicleListing"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=method==="AssetListing"?String(arg):JSON.stringify(String(arg));
     else if(realm===GROW_REALM&&["TotalSupply","PresaleState","PresaleDecision","PresaleRefunded","PresaleCustodyState"].includes(method)&&arg===undefined)args="";

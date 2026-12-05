@@ -1,5 +1,10 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — World Full scoped early-access client
+
+Introduced an explicit World Full early-access entry (`play.html?mode=world-full`) alongside unchanged legacy World, Valley and Local Farm routes. The wallet, reader and RPC query allowlist now bind the selected verified realm; the existing pending journal keys include realm and account. The six-plot 3D farm uses real RPC state and Adena calls; Full inventory accepts four professions, and the character panel reads Happiness and exposes Relax and Eat breakfast. Extended allowlisted calls are Full-only; not all are yet surfaced in UI. Legacy tools remain separate; Full recovery uses `world-play.html?realm=full`. Full village, barn, NFT market, expanded plots, business/facility UI and multiplayer are intentionally not switched yet. No local fallback, migration, tokenomics or contract changes. Public wallet signing, browser and CI verification pending; do not claim completion. The private Master GDD is not in the repository; this increment uses the public documented implementation boundaries.
+
+
 ## 2026-12-05 — World Full deployed and live on Onyx
 
 [CI #210](https://github.com/ntfound-dev/Growhaven/actions/runs/47483747447) passed all 14 jobs at 1da3de0. [Deployment #29, successful retry](https://github.com/ntfound-dev/Growhaven/actions/runs/47483787843/job/145568297291) committed the exact approved 13-file package on onyx-1 at height 1,636,325, 05:55:14 UTC (13:55 WITA), receipt `UqYj0kIFlqmbASowryXqUT9b0S8Jp/H9SoTwroTxAGs=`. GROW precondition ready; gas ceiling 250M, fee 1 GNOT, max deposit 70 GNOT. Metadata became live at 05:55:50 UTC, approximately 36 seconds after addpkg. Independent receipt validation and all 12 public .gno source comparisons passed at 05:55:52 UTC; FarmCount and extended continuation reads succeeded. Actual activation storage cost not yet measured; 44.9607 GNOT is a local estimate, not a receipt.

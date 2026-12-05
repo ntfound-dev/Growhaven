@@ -1,7 +1,10 @@
 import {renderProductiveAsset} from "./asset-catalog.mjs";
+import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {orderAction} from "./chain/economy-contract.mjs";
-const api=createWorldWallet(),el=id=>document.getElementById(id),set=(id,v)=>{el(id).textContent=String(v);};
+const full=new URLSearchParams(location.search).get("realm")==="full";
+const api=full?createWorldWallet({realm:WORLD_FULL_REALM}):createWorldWallet(),el=id=>document.getElementById(id),set=(id,v)=>{el(id).textContent=String(v);};
+if(full){document.querySelector("header .pill").textContent="World Full · Onyx testnet";document.querySelector("h1").textContent="World Full tools";for(const a of document.querySelectorAll("a[href='./play.html?mode=world']"))a.href="./play.html?mode=world-full";for(const a of document.querySelectorAll("a[href='./village.html']"))a.hidden=true;el("assets-section").hidden=true;}
 let scope=null,data=null,busy=false;
 const recovery=()=>scope?api.recovery(scope):null;
 const all=()=>[...document.querySelectorAll("#features button")];
@@ -56,7 +59,7 @@ function submit(action,args){return task(async()=>{
  try{const r=await api.submit(scope,{action,args});data=null;set("hash",r.hash);set("status","Pending. Check transaction before sending another.");}
  catch(e){const rec=recovery();if(rec){data=null;if(rec.state==="hash")set("hash",rec.hash);set("status","Wallet request unresolved. Review Adena history before continuing.");}else throw e;}
 });}
-el("connect").onclick=()=>task(async()=>{scope=null;data=null;scope=await api.connect();set("account",scope.account);const rec=recovery();if(rec){if(rec.state==="hash")set("hash",rec.hash);set("status","Recovered an unresolved wallet request. Check it before sending another.");return}await load();set("status","Onyx World state loaded.");});
+el("connect").onclick=()=>task(async()=>{scope=null;data=null;scope=await api.connect();set("account",scope.account);const rec=recovery();if(rec){if(rec.state==="hash")set("hash",rec.hash);set("status","Recovered an unresolved wallet request. Check it before sending another.");return}await load();set("status",full?"Onyx World Full state loaded.":"Onyx World state loaded.");});
 el("refresh").onclick=()=>task(async()=>{if(recovery())return;await load();set("status","Refreshed.");});
 el("receipt").onclick=()=>task(async()=>{const rec=recovery();if(rec?.state!=="hash")return;const r=await api.receipt(scope,rec.hash);if(r.status==="pending"){set("status","Still pending.");return}set("status","Recovered/submitted hash: "+r.status+" · block "+r.height+". Refreshing authoritative state.");await load();});
 el("reviewed").onclick=()=>task(async()=>{if(!el("review-confirm").checked)throw Error("Confirm that you reviewed Adena history and there is no unresolved transaction.");api.acknowledgeUnknown(scope);await load();set("status","Wallet history reviewed; fresh chain state loaded. No transaction resent.");});
@@ -87,10 +90,10 @@ function renderWorld(inv,locked,now){
   for(const [i,row] of board.rows.entries()){const p=document.createElement("p");p.textContent="#"+(i+1)+" · "+row.points+" points · "+row.owner;ranks.append(p);}
  }
  const assets=el("world-assets");assets.replaceChildren();
- for(const a of data.assets)renderProductiveAsset(assets,a,{account:scope.account});
+ for(const a of data.assets.filter(a=>a.kind==="hen"))renderProductiveAsset(assets,a,{account:scope.account});
  el("older-assets").disabled=locked||!data.nextAsset;
  el("buy-hen").disabled=locked||!inv.claimed||inv.coins<12;
- const selected=data.assets.find(a=>a.id===Number(el("asset-id").value)&&a.owner===scope.account);
+ const selected=data.assets.find(a=>a.kind==="hen"&&a.id===Number(el("asset-id").value)&&a.owner===scope.account);
  el("feed-hen").disabled=locked||!selected||!!selected.ready||!inv.corn;
  el("collect-hen").disabled=locked||!selected||!selected.ready||selected.ready>now;
  el("transfer-hen").disabled=locked||!selected||!!selected.ready;

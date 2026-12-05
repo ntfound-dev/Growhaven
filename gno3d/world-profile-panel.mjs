@@ -1,3 +1,4 @@
+import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 // Pure eligibility hints; the existing World contract remains authoritative.
 export function productionActions(profile,slot,now){
  if(!profile?.inventory.claimed||!Number.isInteger(slot)||slot<0||slot>2)return [];
@@ -30,7 +31,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
  function renderNeeds(n){
   const root=el("world-profile-needs"),signature=JSON.stringify(n);if(root.dataset.signature===signature)return;root.dataset.signature=signature;root.replaceChildren();
   if(!n){root.textContent="Needs unavailable";return;}
-  for(const [key,label] of [["energy","Energy"],["satiety","Food"],["hydration","Water"]]){const row=doc.createElement("div");row.className="journal-meter";const title=doc.createElement("span"),value=doc.createElement("strong"),meter=doc.createElement("meter");title.textContent=label;value.textContent=n[key]+"/100";meter.min=0;meter.max=100;meter.value=n[key];meter.setAttribute("aria-label",label);row.dataset.need=key;row.append(title,value,meter);root.append(row);}
+  for(const [key,label] of [["energy","Energy"],["satiety","Food"],["hydration","Water"],...(n.happiness===undefined?[]:[["happiness","Happiness"]])]){const row=doc.createElement("div");row.className="journal-meter";const title=doc.createElement("span"),value=doc.createElement("strong"),meter=doc.createElement("meter");title.textContent=label;value.textContent=n[key]+"/100";meter.min=0;meter.max=100;meter.value=n[key];meter.setAttribute("aria-label",label);row.dataset.need=key;row.append(title,value,meter);root.append(row);}
  }
  function render(){
   const s=controller.state(),p=s.profile,inv=p?.inventory,lock=s.busy||!!s.pending||!inv?.claimed;
@@ -39,10 +40,13 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
   if(!dialog.open)return;
   el("world-profile-role").textContent=inv?.role||"Choose a profession";
   renderItems(inv);el("journal-profession").hidden=!!inv?.role;
-  renderNeeds(p?.needs??null);
+  const full=s.scope?.realm===WORLD_FULL_REALM;
+  for(const b of dialog.querySelectorAll("[data-full-only]"))b.hidden=!full;
+  renderNeeds(p?.needs?{...p.needs,...(full&&p.happiness?{happiness:p.happiness.happiness}:{})}:null);
+  for(const b of dialog.querySelectorAll("[data-full-command]"))b.disabled=lock||!full;
   const i=Number(slot.value),prod=p?.production?.[i],now=Math.floor(Date.now()/1000);
   el("world-slot-state").textContent=prod?"Corn: "+(prod.ready?(prod.ready<=now?"ready":"growing"):"empty")+" · Animals: "+(prod.animalReady?(prod.animalReady<=now?"ready":"feeding"):"idle"):"Not available";
-  for(const b of dialog.querySelectorAll("[data-world-role]"))b.disabled=lock||!!inv?.role;
+  for(const b of dialog.querySelectorAll("[data-world-role]"))b.disabled=lock||!!inv?.role||(b.hasAttribute("data-full-only")&&!full);
   const actions=productionActions(p,i,now);
   for(const b of dialog.querySelectorAll("[data-world-production]"))b.disabled=lock||!actions.includes(b.dataset.worldProduction);
   for(const b of dialog.querySelectorAll("[data-world-recover]"))b.disabled=lock||(b.dataset.worldRecover==="egg"&&!inv.eggs)||(b.dataset.worldRecover==="milk"&&!inv.milk);
@@ -51,6 +55,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
  for(const b of dialog.querySelectorAll("[data-world-role]"))b.onclick=()=>submit("SelectProfession",[b.dataset.worldRole]);
  for(const b of dialog.querySelectorAll("[data-world-production]"))b.onclick=()=>submit(b.dataset.worldProduction,[Number(slot.value)]);
  for(const b of dialog.querySelectorAll("[data-world-recover]"))b.onclick=()=>submit("Recover",[b.dataset.worldRecover]);
+ for(const b of dialog.querySelectorAll("[data-full-command]"))b.onclick=()=>{if(controller.state().scope?.realm===WORLD_FULL_REALM)submit(b.dataset.fullCommand,b.dataset.arg?[b.dataset.arg]:[]);};
  slot.onchange=render;el("world-close-panel").onclick=()=>dialog.close();
  el("world-open-panel").onclick=()=>{onOpen();selectPage("inventory");dialog.showModal();render();};
  return {render};

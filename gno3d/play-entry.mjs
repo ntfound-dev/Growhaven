@@ -1,6 +1,9 @@
 import {openEntry,clearEntry,openWorldEntry} from "./chain/entry-session.mjs";
-import {createWorldSceneSession} from "./chain/world-wallet.mjs";
+import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
+import {createWorldWallet,createWorldSceneSession} from "./chain/world-wallet.mjs";
 const mode=new URLSearchParams(location.search).get("mode");
+const full=mode==="world-full";
+const scene=()=>full?createWorldSceneSession(createWorldWallet({realm:WORLD_FULL_REALM})):createWorldSceneSession();
 const el=id=>document.getElementById(id);
 let busy=false;
 async function enterGame(){
@@ -14,10 +17,10 @@ async function enterWorld(connect=false){
  el("entry-message").textContent=connect?"Approve Growhaven in Adena.":"Checking your Onyx wallet…";
  try{
   if(connect){
-   const session=createWorldSceneSession();
+   const session=scene();
    // Store a validated, explicitly connected session through the existing entry interface.
    await openWorldEntry({...session,resume:session.connect});
-  }else await openWorldEntry();
+  }else await openWorldEntry(scene());
  }catch(e){
   el("entry-message").textContent=e?.message||"Could not open the Onyx wallet session.";
   el("entry-recovery").hidden=false;return;
@@ -25,7 +28,8 @@ async function enterWorld(connect=false){
  await enterGame();
 }
 async function start(){
- if(mode==="world"){
+ if(mode==="world"||full){
+  if(full)el("entry-recovery").querySelector("a").href="./world-play.html?realm=full";
   el("entry-connect").onclick=()=>void enterWorld(true);
   await enterWorld();return;
  }

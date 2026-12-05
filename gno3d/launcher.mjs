@@ -1,4 +1,5 @@
-import {createWorldSceneSession} from "./chain/world-wallet.mjs";
+import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
+import {createWorldWallet,createWorldSceneSession} from "./chain/world-wallet.mjs";
 import {createGnoAdapter} from "./chain/gno.mjs";
 import {createFarmSession} from "./chain/farm-session.mjs";
 import {rememberEntry,clearEntry} from "./chain/entry-session.mjs";
@@ -26,9 +27,9 @@ async function enter(mode){
  busy=true;el("wallet-start").disabled=true;el("wallet-start").textContent="Waiting for Adena…";
  status("Approve Growhaven in your wallet. No transaction is requested.");
  try{
-   if(mode==="world"){
-    const session=createWorldSceneSession();await session.connect();
-    status("Wallet verified. Entering World…","ready");location.assign("./play.html?mode=world");
+   if(mode==="world"||mode==="world-full"){
+    const session=mode==="world-full"?createWorldSceneSession(createWorldWallet({realm:WORLD_FULL_REALM})):createWorldSceneSession();await session.connect();
+    status("Wallet verified. Entering "+(mode==="world-full"?"World Full":"legacy World")+"…","ready");location.assign("./play.html?mode="+mode);
    }else{
     const session=createFarmSession(createGnoAdapter());await session.connect();rememberEntry(sessionStorage,session.state().scope);
     status("Wallet verified. Entering legacy Valley…","ready");location.assign("./play.html?mode=gno");
@@ -38,4 +39,5 @@ async function enter(mode){
 }
 
 el("wallet-start").onclick=()=>enter("world");
+el("world-full-start").onclick=()=>enter("world-full");
 el("valley-start").onclick=()=>enter("gno");

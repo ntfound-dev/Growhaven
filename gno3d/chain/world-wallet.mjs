@@ -1,18 +1,19 @@
-import {WORLD_REALM,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash} from "./gno-rpc.mjs";
+import {WORLD_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
 import {chainScope,scopeKey,networkReceipt,farmCommand} from "./contract.mjs";
 import {worldCall} from "./world-contract.mjs";
 import {createWorldReader} from "./world-reader.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
 // Source and receipt proof passed at commit 9225146 (run 46922314479).
-// Only existing World methods. No replacement realm, no native transfer, no auto retry.
-export function createWorldWallet({rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc)}={}){
+// Each session fixes a single verified realm. No native transfer or auto retry.
+export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm)}={}){
+ if(!isWorldRealm(realm)||(reader.realm!==undefined&&reader.realm!==realm))throw Error("Invalid World reader scope");
  const journal=pendingJournal(storage);let scope=null,busy=false;
  function check(expected){if(!scope||!expected||scopeKey(expected)!==scopeKey(scope))throw Error("World wallet session changed");return scope;}
  async function open(resume=false){
   if(busy)throw Error("Wallet request in progress");
   busy=true;scope=null;
-  try{const account=await (resume?wallet.account():wallet.connect());if(!validAddress(account))throw Error("Invalid wallet account");await rpc.status();const s=chainScope(GNO_CHAIN_ID,WORLD_REALM,account);journal.read(s);scope=s;return s;}
+  try{const account=await (resume?wallet.account():wallet.connect());if(!validAddress(account))throw Error("Invalid wallet account");await rpc.status();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}
   finally{busy=false;}
  }
  function recovery(s){return journal.read(check(s));}
@@ -26,9 +27,9 @@ export function createWorldWallet({rpc=createRpc(),wallet=createAdena(undefined,
   async profile(s){const current=check(s);const p=await reader.profile(current.account);check(s);return p;},
   async submit(s,command){
    const current=check(s);if(busy||journal.read(current))throw Error("Resolve current transaction first");
-   worldCall(current.account,WORLD_REALM,command);
+   worldCall(current.account,realm,command);
    busy=true;
-   try{await rpc.status();journal.begin(current);const hash=normalizeHash(await wallet.submit(current.account,WORLD_REALM,command));journal.save(current,hash);return networkReceipt(current,hash,"pending");}
+   try{await rpc.status();journal.begin(current);const hash=normalizeHash(await wallet.submit(current.account,realm,command));journal.save(current,hash);return networkReceipt(current,hash,"pending");}
    finally{busy=false;}
   },
   async receipt(s,hash){

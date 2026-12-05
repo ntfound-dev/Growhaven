@@ -1,5 +1,5 @@
-import {WORLD_REALM,validAddress} from "./gno-rpc.mjs";
-import {worldEconomyCall} from "./economy-contract.mjs";
+import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,validAddress} from "./gno-rpc.mjs";
+import {worldEconomyCall,fullRoles} from "./economy-contract.mjs";
 export const categories=Object.freeze(["Farmer","Rancher","Community"]);
 export const recoveryActions=Object.freeze(["rest","sleep","water","basicMeal","egg","milk"]);
 const max=1000000000;
@@ -37,18 +37,40 @@ export function parseLeaderboard(text,category){
  });
  return {category,week,rows};
 }
-export function parseAsset(text,expected){
+export function parseAsset(text,expected,realm=WORLD_REALM){
  const v=typed(text);if(v==="missing")return null;
- const p=v.split("|");if(p.length!==5||p[0]!=="v1"||p[2]!=="hen"||!validAddress(p[3]))throw Error("Invalid productive asset");
+ const p=v.split("|");if(p.length!==5||p[0]!=="v1"||!(realm===WORLD_FULL_REALM?["hen","cow"]:["hen"]).includes(p[2])||!validAddress(p[3]))throw Error("Invalid productive asset");
  const id=uint(p[1],1);if(id!==expected)throw Error("Wrong asset ID");
  return {id,kind:p[2],owner:p[3],ready:uint(p[4],0,Number.MAX_SAFE_INTEGER)};
 }
-// This constructs existing World payloads only. It does not sign or broadcast.
+export function parseHappiness(text){
+ const value=typed(text);if(value==="unclaimed")return null;
+ const p=value.split("|");if(p.length!==3||p[0]!=="v1")throw Error("Invalid happiness");
+ return {happiness:uint(p[1],0,100),nextLeisure:uint(p[2],0,Number.MAX_SAFE_INTEGER)};
+}
+// This constructs allowlisted World payloads only. It does not sign or broadcast.
 // The read-only UI does not import any signer; writes require a separate release gate.
 export function worldCall(account,realm,command){
- if(!validAddress(account)||realm!==WORLD_REALM)throw Error("Invalid World scope");
+ if(!validAddress(account)||!isWorldRealm(realm))throw Error("Invalid World scope");
  const {action,args}=command??{};if(!Array.isArray(args))throw Error("Invalid World command");
+ const full=realm===WORLD_FULL_REALM;
  let values;
+ // Extended commands are explicitly restricted to the independently verified Full realm.
+ if(full){
+  switch(action){
+   case "ExpandLand":case "UpgradeWarehouse":case "RecoverCapital":case "GatherWood":case "EatMeal":case "BuyCow":
+    if(args.length!==0)throw Error("Unexpected arguments");values=[];break;
+   case "UpgradeFacility":case "ChangeProfession":case "OpenSecondBusiness":case "ChangeSecondBusiness":
+    if(args.length!==1||!fullRoles.includes(args[0]))throw Error("Invalid profession");values=args;break;
+   case "CloseSecondBusiness":
+    if(args.length!==0)throw Error("Unexpected arguments");values=[];break;
+   case "Leisure":
+    if(args.length!==1||!["relax","townFeed"].includes(args[0]))throw Error("Invalid leisure");values=args;break;
+   case "FeedCow":case "CollectCow":
+    if(args.length!==1)throw Error("Invalid asset ID");values=[uint(args[0],1)];break;
+  }
+  if(values)return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:action,args:values.map(String)}}]};
+ }
  switch(action){
  case "Plant":case "Water":case "Harvest":
   if(args.length!==1)throw Error("Invalid plot");values=[uint(args[0],0,5)];break;

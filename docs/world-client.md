@@ -1,5 +1,9 @@
 # World client integration
 
+## 2026-12-05 — World Full Public Village integration
+
+Farm portal and Village button now travel to `village.html?realm=full`; village reads, wallet session and return path pin the same World Full realm. Existing physical market and quest stations expose full commodity supplies, Coin orders and barter actions through Adena. Rest station uses real needs; livestock shop routes to scoped hen/cow purchase actions and the live NFT market link. Legacy World village remains separate. Full animal care, direct NFT listing UI within the scene, expanded farm geometry, real player signing and multiplayer still require work. Browser fixture adds Full village travel and scoped connection, no real writes. CI and deployment pending.
+
 ## 2026-12-05 — Clear gameplay HUD and in-game wallet recovery
 
 World Full transient notifications now occupy the top HUD rather than overlapping the lower camera controls. Unavailable interaction, duplicate pending quest text and blocked menu navigation are hidden; the single review/check shortcut remains actionable. The unknown-request recovery opens an in-game dialog with explicit Adena-history confirmation before clearing the scoped journal and reading fresh chain state. No automatic resend, signing or bypass; advanced recovery remains accessible. Browser fixture covers recovery without writes, hidden interaction and toast/camera separation. Contract, legacy UI and economy unchanged. CI and Vercel deployment pending verification.

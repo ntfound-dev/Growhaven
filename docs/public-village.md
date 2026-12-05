@@ -1,5 +1,9 @@
 # Public Village 3D
 
+## 2026-12-05 — World Full Public Village integration
+
+Farm portal and Village button now travel to `village.html?realm=full`; village reads, wallet session and return path pin the same World Full realm. Existing physical market and quest stations expose full commodity supplies, Coin orders and barter actions through Adena. Rest station uses real needs; livestock shop routes to scoped hen/cow purchase actions and the live NFT market link. Legacy World village remains separate. Full animal care, direct NFT listing UI within the scene, expanded farm geometry, real player signing and multiplayer still require work. Browser fixture adds Full village travel and scoped connection, no real writes. CI and deployment pending.
+
 > **Current status (3 Dec 2026):** see [implementation, deployment and CI evidence](current-status.md). Earlier milestone entries are historical. The signed local continuation and Redis integration passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212); public player signing and configured presence are not verified.
 
 P3 implementation: a separate walkable scene for the existing World realm, accessed by a physical portal on the private farm lane. Market, Quest Board, Leaderboard, rest/refreshment and livestock stations read existing World data; signed trade and recovery are available directly in-scene. A directory is available even without WebGL. Station navigation is allowlisted; wallet approval occurs only for explicitly requested supported transactions. A pending transaction prevents using the in-world portal. Returning to the farm revalidates the Adena account.

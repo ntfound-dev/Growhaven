@@ -232,6 +232,7 @@ async function worldScenarios(browser,c){
   await page.locator("#full-recovery-confirm").check();await page.locator("#full-recovery-submit").click();await page.locator("#full-recovery-dialog").waitFor({state:"hidden"});
   assert.match(page.url(),/mode=world-full/);assert.equal(await page.locator("#full-hud-action").textContent(),"Claim farm");
   const toast=await bounds(page,"#notice"),camera=await bounds(page,".camera-tools");assert.ok(!intersects(toast,camera),"Full toast must not overlap camera controls");
+  await page.locator("#village-travel").click();await page.waitForURL("**/village.html?realm=full");await page.locator("#village-scene canvas").waitFor({state:"visible"});assert.match(await page.locator("#return-farm").getAttribute("href"),/mode=world-full/);await page.locator("#station-toggle").click();await page.locator("#directory [data-station=market]").click();await page.locator("#village-connect").click();await page.locator("#village-account").filter({hasText:account}).waitFor({state:"visible"});await shot("full-village");
   assert.equal(await page.evaluate(()=>window.__testWrites||0),0);
   assert.equal(walletWrites,0);
   assert.deepEqual(errors,[],"fixture browser errors");

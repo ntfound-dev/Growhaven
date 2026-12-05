@@ -14,9 +14,9 @@ export function nearestStation(x,z,radius=2.5){
  for(const s of STATIONS){const n=Math.hypot(x-s.x,z-s.z);if(n<=d){d=n;best=s;}}
  return best;
 }
-export function villageDestination(id){
+export function villageDestination(id,full=false){
  const s=STATIONS.find(x=>x.id===id);if(!s)throw Error("Unknown village station");
- return s.action?"./world-play.html#"+s.action:"./play.html?mode=world";
+ return s.action?"./world-play.html"+(full?"?realm=full":"")+"#"+(full&&id==="assets"?"full-market-links":s.action):"./play.html?mode="+(full?"world-full":"world");
 }
 
 const FRONT=Object.freeze({market:3.5,quests:2.4,ranks:3.5,well:3.4,assets:3.5,farm:1.5});

@@ -6,7 +6,7 @@ export const ANIMALS=Object.freeze({
  hen:Object.freeze({name:"Hen",price:12,feed:"1 Corn",time:"60s",yield:"2 Eggs",purpose:"Produces eggs for your farm."}),
  cow:Object.freeze({name:"Cow",price:24,feed:"2 Corn",time:"120s",yield:"2 Milk + 1 Fertilizer",purpose:"Produces milk and fertilizer."})
 });
-export function mountLivestockPresentation(trading,{onView=()=>{},doc=document}={}){
+export function mountLivestockPresentation(trading,{onView=()=>{},doc=document,full=false}={}){
  const el=id=>doc.getElementById(id),panel=el("station-panel"),preview=el("animal-preview");
  let animal="hen",active=false,view="browse",generation=0,marketKind="all";
  const images=new Map();
@@ -27,20 +27,21 @@ export function mountLivestockPresentation(trading,{onView=()=>{},doc=document}=
   el("animal-buy").textContent="Buy "+animal;
   // No signing path is enabled until the exact deployed World Full adapter and
   // signed purchase/receipt tests have been explicitly wired and reviewed.
-  el("animal-buy").disabled=true;
-  el("animal-lock").textContent=WORLD_FULL_NFT_LIVE?"Purchase integration not verified.":"Planned price · purchases open when World Full is active.";
+  el("animal-buy").disabled=!full;
+  el("animal-lock").textContent=full?"Open purchase actions to review your live Coin balance.":WORLD_FULL_NFT_LIVE?"Purchase integration not verified.":"Planned price · purchases open when World Full is active.";
   for(const button of el("livestock-product").querySelectorAll("[data-animal]"))button.setAttribute("aria-pressed",String(button.dataset.animal===animal));
   void art(animal);
  }
  for(const b of el("livestock-product").querySelectorAll("[data-animal]"))b.onclick=()=>{if(ANIMALS[b.dataset.animal]&&animal!==b.dataset.animal){animal=b.dataset.animal;product();}};
+ el("animal-buy").onclick=()=>{if(full)onView("actions");};
  el("player-market-shop").onclick=()=>onView("browse");
- for(const b of el("animal-market-filter").querySelectorAll("button"))b.onclick=()=>{marketKind=b.dataset.marketKind;for(const x of el("animal-market-filter").querySelectorAll("button"))x.setAttribute("aria-pressed",String(x.dataset.marketKind===marketKind));renderCanonicalAnimalMarket(el("animal-market-content"),null,{kind:marketKind});};
+ for(const b of el("animal-market-filter").querySelectorAll("button"))b.onclick=()=>{marketKind=b.dataset.marketKind;for(const x of el("animal-market-filter").querySelectorAll("button"))x.setAttribute("aria-pressed",String(x.dataset.marketKind===marketKind));if(!full)renderCanonicalAnimalMarket(el("animal-market-content"),null,{kind:marketKind});};
  return {render({selected,stationView}){
   const wasActive=active;active=selected?.id==="assets";view=stationView;const pending=trading.state().pending;
   panel.classList.toggle("livestock-mode",active);panel.dataset.livestockView=view;
   el("livestock-product").hidden=!active||!!pending||view!=="browse";
   el("livestock-trade-note").hidden=!active||!!pending||view!=="registry";
   if(active&&!wasActive){animal="hen";product();}
-  if(active&&!pending&&view==="registry")renderCanonicalAnimalMarket(el("animal-market-content"),null,{kind:marketKind});
+  if(active&&!pending&&view==="registry"){const root=el("animal-market-content");if(full){const link=doc.createElement("a");link.href="./asset-catalog.html?realm=full";link.textContent="Open live NFT player market ↗";root.replaceChildren(link);}else renderCanonicalAnimalMarket(root,null,{kind:marketKind});}
  }};
 }

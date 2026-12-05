@@ -1,4 +1,14 @@
 # Canonical World — contract-by-contract functional audit
+
+## 2026-12-05 — World Full deployed and live on Onyx
+
+[CI #210](https://github.com/ntfound-dev/Growhaven/actions/runs/47483747447) passed all 14 jobs at 1da3de0. [Deployment #29, successful retry](https://github.com/ntfound-dev/Growhaven/actions/runs/47483787843/job/145568297291) committed the exact approved 13-file package on onyx-1 at height 1,636,325, 05:55:14 UTC (13:55 WITA), receipt `UqYj0kIFlqmbASowryXqUT9b0S8Jp/H9SoTwroTxAGs=`. GROW precondition ready; gas ceiling 250M, fee 1 GNOT, max deposit 70 GNOT. Metadata became live at 05:55:50 UTC, approximately 36 seconds after addpkg. Independent receipt validation and all 12 public .gno source comparisons passed at 05:55:52 UTC; FarmCount and extended continuation reads succeeded. Actual activation storage cost not yet measured; 44.9607 GNOT is a local estimate, not a receipt.
+
+Live realm: [World Full](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full). GROW remains live, initialized and registered, with 100M supply. Economy is historical/inert and not a dependency. Do not redeploy either live contract. No mainnet, presale, migration or token distribution. Legacy World remains separate.
+
+Client audit: `gno3d/chain/world-wallet.mjs`, `world-reader.mjs`, `world-contract.mjs` and the existing RPC allowlist still target legacy WORLD_REALM. WORLD_FULL_REALM exists as a constant, but replacing the constant globally is not a safe integration. Next implement explicit World Full read/write scope, validate ABI and signed wallet payloads, isolate journals and legacy saves, connect real needs (food/water/energy), four-profession production, market/barter and NFT actions to 3D, then verify public player transactions and browser/mobile gameplay. Male/female selection is local appearance only. No verified public player write or frontend cutover yet. Desktop coop collision remains an open browser-acceptance issue. No new contract bytes or deployment authorization changes in this documentation update.
+
+> The following earlier entries are retained as historical evidence; the latest verified deployment status above supersedes earlier HOLD/inert/absent statements.
 Date: 2026-12-03. Audited source: `43304a96bd5f4172b486656405effd5555b12bd4` ([canonical code](../contracts/world)). Design reference: private Master GDD v2.2, sections 03–08 and 13–16. This is a first-party static functional/security review, not an independent security certification. The private GDD is not published here. [Exact CI 47025565251](https://github.com/ntfound-dev/Growhaven/actions/runs/47025565251) passed browser-logic, presence-redis and gno-realm, including canonical GnoVM tests and real signed two-account local integration. No new public deployment; release guard stays active.
 
 ## Executive result

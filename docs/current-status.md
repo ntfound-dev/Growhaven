@@ -771,3 +771,7 @@ Shared bag shortcut is attached to the visible HUD inventory totals, not the hid
 ## World Full HUD touch regression — 2026-12-06
 
 Browser acceptance run 47558076133: all four visual shards and the session SDK proof passed; Onyx mobile portrait failed because the 3D canvas intercepted clicks on Work areas. The Onyx desktop shard was cancelled. Commit 13636c7 restores pointer events and touch-action manipulation on the actual HUD mode buttons and links, while leaving the surrounding HUD transparent to game input. No contract changes, balance resets, forced test clicks or relaxed assertions. Fresh CI and production/physical-device verification remain pending. The reported 11 Coin balance is still unverified against the player's transaction history.
+
+## Compact mobile World Full HUD — 2026-12-06
+
+Following player screenshot feedback, the full-world HUD now has a full-width, evenly distributed navigation row on narrow screens, consistent 44px touch targets, reduced visual chrome, and a shared status row with the collapsed Wallet control. Wallet details expand below the status row. Existing action IDs, visibility and disabled conditions, keyboard focus and pointer interaction remain unchanged. CSS-only change in 9933487; no contract or inventory mutation. Earlier inventory/touch fix browser acceptance 47581378237 passed; production was still serving 3df3ac5 at the time of this change. New layout CI and physical-device/production verification remain pending.

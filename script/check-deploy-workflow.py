@@ -35,8 +35,8 @@ safe_env = dict(os.environ, GITHUB_REF="refs/heads/main",
     GNO_PACKAGE="world_full")
 held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=safe_env,
     capture_output=True, text=True, timeout=5)
-assert held.returncode != 0 and "World full release held: dual-currency integration" in held.stderr
-print("GROW currency release hold verified before network/signing access")
+assert held.returncode != 0 and "World Full deployment requires manual workflow dispatch" in held.stderr
+print("World Full automatic broadcast denied before network/signing access")
 grow_held = subprocess.run(["bash", "script/deploy-gno-onyx.sh"], env=dict(safe_env, GNO_PACKAGE="grow"), capture_output=True, text=True, timeout=5)
 assert grow_held.returncode != 0 and "GROW deployment requires manual workflow dispatch" in grow_held.stderr
 assert "grow" in doc["on" if "on" in doc else True]["workflow_dispatch"]["inputs"]["package"]["options"]
@@ -104,7 +104,7 @@ for pkg in ("valley", "economy", "world", "world_full", "grow", "unknown"):
     for mode in ("simulate", "deploy", "resubmit", "unknown"):
         for status in ("absent", "inert", "live", "unknown"):
             allowed = ((pkg in ("valley", "economy", "world") and mode in ("simulate", "deploy") and status == "absent")
-                       or (pkg == "world_full" and mode == "simulate" and status == "absent")
+                       or (pkg == "world_full" and mode in ("simulate", "deploy") and status == "absent")
                        or (pkg == "grow" and mode == "simulate" and status in ("absent", "inert"))
                        or (pkg == "grow" and mode == "resubmit" and status == "inert"))
             got = subprocess.run(["bash", "script/check-onyx-package-state.sh", pkg, mode, status], capture_output=True)
@@ -202,14 +202,49 @@ print("Controller operation boundaries verified")
 probe = [s for s in signed["steps"] if s.get("name") == "Measure exact production World Full storage on disposable local node"]
 assert len(probe) == 1 and probe[0]["if"] == "matrix.suite == 'state-scale'"
 assert probe[0]["run"] == "bash script/measure-world-storage-local.sh"
-assert 'if [[ "$package" == world_full && "$DEPLOY_MODE" == simulate ]]; then' in deploy_script
-assert '''if [[ "$package" == world_full && "$DEPLOY_MODE" == simulate ]]; then
-  # Run 47482290867 exceeded the historical 160M limit; suggested 200694612.
-  # Local pristine storage probe 145552159395 measured 449607 bytes.
+assert '''if [[ "$package" == world_full ]]; then
   gas_wanted=250000000
   max_deposit=70000000''' in deploy_script
-assert 'if [[ "$package" == world_full && "$DEPLOY_MODE" == deploy ]]; then' in deploy_script
+assert 'python3 "$root/script/check-world-release-manifest.py" "$work/pkg"' in deploy_script
+assert 'World Full deployment requires exact checked-out CI commit' in deploy_script
 assert 'if [[ "$package" == grow ]]; then max_deposit=35000000; fi' in deploy_script
 assert 'simulate=only' in deploy_script
 subprocess.run(["bash", "-n", "script/measure-world-storage-local.sh"], check=True)
 print("World Full simulation and local storage evidence remain separate from broadcast authorization")
+
+# World Full approval is bound to the exact successful simulation and all 13 files.
+with tempfile.TemporaryDirectory() as tmp:
+    dst = pathlib.Path(tmp) / "world"
+    subprocess.run(["python3", "script/prepare-world-full-release.py", str(dst)], check=True)
+    for f in dst.glob("*_test.gno"):
+        f.unlink()
+    assert len(list(dst.iterdir())) == 13
+    cmd = ["python3", "script/check-world-release-manifest.py", str(dst)]
+    subprocess.run(cmd, check=True)
+    original = (dst/"farm.gno").read_bytes()
+    (dst/"farm.gno").write_bytes(original+b"\n")
+    assert subprocess.run(cmd, capture_output=True).returncode != 0
+    (dst/"farm.gno").write_bytes(original)
+    (dst/"unexpected.gno").write_text("package world_full")
+    assert subprocess.run(cmd, capture_output=True).returncode != 0
+    (dst/"unexpected.gno").unlink()
+    isolated = pathlib.Path(tmp)/"isolated"
+    (isolated/"script").mkdir(parents=True)
+    (isolated/"contracts/release").mkdir(parents=True)
+    checker = isolated/"script/check-world-release-manifest.py"
+    shutil.copyfile("script/check-world-release-manifest.py", checker)
+    for name in ("world-full-onyx-simulation.json", "world-full-onyx-addpkg-approval.json"):
+        shutil.copyfile(pathlib.Path("contracts/release")/name, isolated/"contracts/release"/name)
+    iso = ["python3",str(checker),str(dst)]
+    subprocess.run(iso,check=True)
+    approval=isolated/"contracts/release/world-full-onyx-addpkg-approval.json"
+    approved=approval.read_text()
+    approval.unlink()
+    assert subprocess.run(iso,capture_output=True).returncode != 0
+    approval.write_text(approved.replace("70000000","200000000"))
+    assert subprocess.run(iso,capture_output=True).returncode != 0
+    approval.write_text(approved)
+    manifest=isolated/"contracts/release/world-full-onyx-simulation.json"
+    manifest.write_text(manifest.read_text()+"\n")
+    assert subprocess.run(iso,capture_output=True).returncode != 0
+print("Exact World Full manual approval, source and cap tests passed")

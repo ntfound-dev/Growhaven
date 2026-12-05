@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "chain": "onyx-1",
+  "realm": "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full",
+  "source_commit": "70fbef73e6e52ac6a6bbd93479208dfd8cf50c11",
+  "ci_run": 47482521586,
+  "simulation_run": 47482578704,
+  "toolchain": "v1.8.1-rc.1",
+  "simulation": {
+    "gas_wanted": 250000000,
+    "gas_used": 191137698,
+    "suggested_gas": 200694583,
+    "estimated_gas_fee_ugnot": 200694,
+    "storage_deposit_ugnot": null
+  },
+  "local_storage": {
+    "job": 145556534682,
+    "bytes": 449607,
+    "deposit_ugnot": 44960700,
+    "grow_calibration_bytes": 230788
+  },
+  "broadcast_authorized": false,
+  "files": {
+    "assets.gno": "9af33aba6252514628ba96c9e872196fffb71c8c",
+    "continuation.gno": "d64b8bd998ffd8ba6917e24b98782bcd9dc8e604",
+    "conversion.gno": "461cc35048fc27d6c9f840123372a778e36ed962",
+    "farm.gno": "a3d0a4e5af28b81ceb21cfaebf29435c94db075d",
+    "gnomod.toml": "71d1120e9970deb32029b2e5eeb3119ce284c22a",
+    "leaderboard.gno": "2c92a17f4dadec59abb1153df5d542ef7d61d9d6",
+    "market.gno": "3ae8b36eb1e6d5ec952601db70b57eee4f75eee0",
+    "needs.gno": "46bc2140883e715ec7ff1a488012d9fe37cddcc9",
+    "production.gno": "77ffa5e8aa6835426f0d31f2674fadd9ab1c7f7c",
+    "productive-nft.gno": "45fbc2a722738183a540ad30518d325bac47e737",
+    "profession.gno": "fe9b602e974d43ca08232ff6f4a07dc67a68b8f0",
+    "social-assets.gno": "b0506bdb37d58e6382f728ca5152c3f41d6a6afb",
+    "valley.gno": "9173701b8a457c99539a0bdde5c37be3748915b2"
+  }
+}

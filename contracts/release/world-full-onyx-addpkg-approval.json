@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "chain": "onyx-1",
+  "realm": "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full",
+  "simulation_manifest_blob": "42020a181d32f9924d04bb67cc78f907c214cd3d",
+  "source_commit": "70fbef73e6e52ac6a6bbd93479208dfd8cf50c11",
+  "simulation_run": 47482578704,
+  "ci_run": 47482521586,
+  "mode": "manual-addpkg-only",
+  "required_status": "absent",
+  "gas_wanted": 250000000,
+  "fee_ugnot": 1000000,
+  "max_deposit_ugnot": 70000000
+}

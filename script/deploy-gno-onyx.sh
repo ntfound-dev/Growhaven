@@ -31,15 +31,13 @@ case "${GNO_PACKAGE:-valley}" in
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
 [[ "$DEPLOY_MODE" != resubmit || "$package" == grow ]] || fail "Resubmission is authorized only for GROW."
-# Dual currency introduces a new dependency and changes World source.
-# Previous Coin-only simulation is historical; do not broadcast yet.
-if [[ "$package" == world_full && "$DEPLOY_MODE" == deploy ]]; then
-  fail "World full release held: dual-currency integration and fresh simulation required."
-fi
-# Release authorization is restricted to the exact simulated source manifest.
-# Onyx simulation 47139743617; unchanged canonical source passed CI 47132544934.
+# World Full owner authorization is manual addpkg-only, exact source and caps.
 if [[ "$package" == world_full ]]; then
   [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full ]] || fail "Unexpected World full namespace."
+  if [[ "$DEPLOY_MODE" == deploy ]]; then
+    [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || fail "World Full deployment requires manual workflow dispatch."
+    [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ && "$(git -C "$root" rev-parse HEAD)" == "$GITHUB_SHA" ]] || fail "World Full deployment requires exact checked-out CI commit."
+  fi
 fi
 # The owner approved only manual same-source inert GROW recovery.
 # World Full, initialization, registration and sale remain separate.
@@ -71,8 +69,9 @@ elif [[ "$package" == world_full ]]; then
       printf '%s %s\n' "$(git hash-object --no-filters "$work/pkg/$name")" "$name"
     done
   fi
-  # The historical Coin-only manifest is not authorization. World Full
-  # broadcast is held above until fresh dual-currency simulation and review.
+  if [[ "$DEPLOY_MODE" == deploy ]]; then
+    python3 "$root/script/check-world-release-manifest.py" "$work/pkg"
+  fi
 
 else
 cp "$root/$source_dir/farm.gno" "$root/$source_dir/valley.gno" "$work/pkg/"
@@ -138,15 +137,12 @@ fi
 # GPAS measured 23,078,800 ugnot for the existing GROW submission.
 # Owner approved a 35 GNOT ceiling for same-source recovery only.
 if [[ "$package" == grow ]]; then max_deposit=35000000; fi
-# Simulation-only ceiling, NOT authorization to spend. Onyx addpkg parks the
-# source and does not necessarily measure the later EnablePackage deposit.
-# Broadcast remains unconditionally held above; actual storage review required.
-if [[ "$package" == world_full && "$DEPLOY_MODE" == simulate ]]; then
-  # Run 47482290867 exceeded the historical 160M limit; suggested 200694612.
-  # Local pristine storage probe 145552159395 measured 449607 bytes.
+# Exact-source simulation #28 passed; manual addpkg approval binds these caps.
+# Onyx activation cost remains unknown until GPAS/chain verification.
+if [[ "$package" == world_full ]]; then
   gas_wanted=250000000
   max_deposit=70000000
-  echo "World Full simulation only: gas ceiling 250M, provisional storage ceiling 70 GNOT; actual activation deposit is unverified."
+  echo "World Full: gas ceiling 250M, max storage deposit 70 GNOT; actual activation deposit is unverified."
 fi
 printf 'Simulation/broadcast parameters: mode=%s gas=%s fee=1000000ugnot max_deposit=%sugnot\n' "$DEPLOY_MODE" "$gas_wanted" "$max_deposit"
 # Print numeric public balance only, never raw CLI output.

@@ -67,6 +67,7 @@ async function worldScenarios(browser,c){
   await page.waitForFunction(()=>document.getElementById("coins").textContent==="20");
   assert.equal(await page.locator("#chain-world-panel").getAttribute("open"),null);
   await page.locator("#chain-summary").click();
+  assert.equal(await page.locator("#farm-scope-note").isVisible(),true);
   await page.locator("#world-open-panel").click();
   await page.locator("#world-panel").waitFor({state:"visible"});
   await shot("profile");

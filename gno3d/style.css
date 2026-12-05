@@ -192,3 +192,5 @@
 
 /* World travel shortcut shares the existing HUD; no new route or wallet bypass. */
 .valley-hud #village-travel{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:4px 8px;border-radius:6px;background:#e8cc8c;color:#273b2c;font-size:11px;font-weight:750;touch-action:manipulation}.valley-hud #village-travel svg{width:15px;height:15px}.valley-hud #village-travel[hidden]{display:none!important}.valley-hud #village-travel:disabled{opacity:.45;cursor:not-allowed}@media(max-width:350px){.valley-hud #village-travel{padding:4px 6px;font-size:10px}}
+
+.valley-hud .farm-scope-note{margin:6px 0;padding:7px 8px;border-left:2px solid #d7a34b;color:#e8d8b5;font-size:11px;line-height:1.4}

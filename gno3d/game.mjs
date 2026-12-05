@@ -256,7 +256,7 @@ function cow(i){const stall=STALLS[i],node=group(stall.x,stall.z),body=new T.Gro
  const rope=Array.from({length:5},()=>{const m=mesh(scene,new T.CylinderGeometry(.025,.025,1,6),0xb59a6f,0,0,0);m.castShadow=false;return m});
  cows.push({node,body,torso,head,eyes,ears,jaw,legs,tail,i,phase:i*2.7,tether,rope});
 }
-cow(0);cow(1);
+if(!networkMode){cow(0);cow(1);}
 function updateNature(time,now,dt){
  for(const t of forest){t.crown.rotation.z=Math.sin(time*.9+t.phase)*.025;t.crown.rotation.x=Math.cos(time*.72+t.phase)*.018}
  for(let i=0;i<woodTrees.length;i++){const t=woodTrees[i],k=treeGrowth(state.nature.treeCut[i],now);t.trunk.visible=t.crown.visible=k>.12;t.stump.visible=k<.25;t.trunk.scale.setScalar(.22+.78*k);t.crown.scale.setScalar(.24+.76*k);t.crown.position.y=(2.1+((i+1)%3)*.25)*.72*(.22+.78*k)}
@@ -314,6 +314,16 @@ function cottage(x,z,name,variant){
  for(const s of [-1,1]){const r=box(roof,s*(w/2+.32)/2,h+.64,0,length,.20,d+.65,variant?0x68847a:0xad6244);r.rotation.z=-s*slope}
  box(roof,0,h+1.41,0,.17,.19,d+.68,0x79523e);
  if(!variant)box(roof,1.45,h+.89,-.85,.55,1.55,.55,0x815a46);
+ // Roof shingle detail is instanced: both slopes cost a single extra draw call.
+ const shingles=new T.InstancedMesh(new T.BoxGeometry(.49,.055,.62),new T.MeshStandardMaterial({color:0xffffff,roughness:.95}),154);
+ const tile=new T.Object3D(),shade=new T.Color();let tileN=0;
+ for(const side of [-1,1])for(let row=0;row<7;row++)for(let col=0;col<11;col++){
+  const u=(row-3)*.48;tile.position.set(side*(w/2+.32)/2+u*Math.cos(slope),h+.64-side*u*Math.sin(slope)+.125,-(d+.65)/2+.30+col*.56);
+  tile.rotation.set(0,0,-side*slope);tile.updateMatrix();shingles.setMatrixAt(tileN,tile.matrix);
+  shade.setHex(variant?[0x68847a,0x78958a,0x607c73][(row+col)%3]:[0xad6244,0xbd7650,0xa45d41][(row+col)%3]);shingles.setColorAt(tileN++,shade);
+ }
+ shingles.count=tileN;shingles.castShadow=true;shingles.receiveShadow=true;roof.add(shingles);
+ for(const side of [-1,1])for(const zEdge of [-d/2-.34,d/2+.34]){const fascia=box(roof,side*(w/2+.32)/2,h+.64,zEdge,length+.05,.18,.12,0x805a3f);fascia.rotation.z=-side*slope;}
  // Close the exposed gables with triangular wall panels.
  const shape=new T.Shape();shape.moveTo(-w/2,0);shape.lineTo(w/2,0);shape.lineTo(0,1.38);shape.closePath();
  for(const side of [-1,1]){const panel=mesh(roof,new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false}),variant?0xb28b5e:0xe5cf9b,0,h,side*(d/2)-.06)}
@@ -323,6 +333,16 @@ function cottage(x,z,name,variant){
   const st=new T.CanvasTexture(signCanvas);st.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(1.68,.29),new T.MeshBasicMaterial({map:st}));sign.position.set(0,2.60,front+.27);g.add(sign);
  }
  for(const s of [-1,1]){const win=box(shell,s*1.86,1.65,front+.13,1.02,.86,.10,0x6a99a3);room.walls.push({side:"front",m:win});for(const yy of [-.44,.44])room.walls.push({side:"front",m:box(shell,s*1.86,1.65+yy,front+.19,1.16,.08,.10,0xf0d6a0)});room.walls.push({side:"front",m:box(shell,s*1.86,1.65,front+.19,.08,.86,.10,0xf0d6a0)})}
+ // Window boxes, timber corners and lanterns stay within the facade/roof footprint
+ // and participate in the same camera cutaway as the front wall.
+ for(const side of [-1,1]){
+  const xw=side*1.86;
+  room.walls.push({side:"front",m:box(shell,xw,1.12,front+.18,1.24,.22,.24,0x936b45)});
+  if(!variant)for(let i=0;i<5;i++){const x=xw-.46+i*.23;room.walls.push({side:"front",m:ball(shell,x,1.27,front+.22,.12,i%2?0x7e9d56:0xdcb36d)});}
+  for(const y of [.74,2.44])room.walls.push({side:"front",m:box(shell,side*(w/2-.12),y,front+.11,.19,.26,.12,0x886443)});
+  room.walls.push({side:"front",m:box(shell,side*(doorW/2+.37),2.0,front+.17,.16,.27,.20,0x72543d)});
+  room.walls.push({side:"front",m:box(shell,side*(doorW/2+.37),2.0,front+.28,.10,.17,.06,0xe5b966)});
+ }
  // Interior furniture sits on the same walkable world, with independent collision.
  if(!variant){
  box(furniture,-1.8,.34,-1.6,1.52,.51,1.8,0x805b41);box(furniture,-1.8,.67,-1.6,1.42,.22,1.72,0xf2e6ce);box(furniture,-1.8,.83,-1.97,1.28,.18,.58,0xe7eee4);box(furniture,-1.8,.81,-1.23,1.42,.13,1.04,variant?0x658c84:0xb96c55);box(furniture,-1.8,.85,-2.48,1.55,1.02,.16,0x6c4d38);solid(-2.04,-1.72,1.99,2.05);
@@ -396,7 +416,7 @@ function createShop(s){
  for(let i=0;i<8;i++)box(n,-1.65+i*.47,.64,-1.36,.43,.83,.035,i%2?0xb68a55:0xae8050);
  box(n,0,1.18,-.97,3.92,.15,.89,0xd6b686);
  box(n,0,.37,-1.4,3.87,.10,.08,0x765236);
- shopSign(n,seed?"SEED & SUPPLY":"HARVEST EXCHANGE",seed?"8 SEED VARIETIES":"FRESH CROPS & MILK",seed?"#426e50":"#914f32");
+ shopSign(n,seed?"SEED & SUPPLY":"HARVEST EXCHANGE",networkMode?(seed?"WHEAT SEEDS":"WHEAT PRODUCE"):(seed?"8 SEED VARIETIES":"FRESH CROPS & MILK"),seed?"#426e50":"#914f32");
  for(const y of [.66,1.27,1.89])box(n,-1.28,y,1.01,1.28,.10,.58,0x9e7748);
  for(let i=0;i<3;i++){if(seed){sack(n,-1.68+i*.42,.72,1.01,0xcdb58a);crate(n,-1.28,1.33,1.01,"seed")}
  else {crate(n,-1.28,.72+i*.61,1.01,"wheat")}}
@@ -428,7 +448,7 @@ function createToolShed(s){
  }
  box(n,0,3.42,0,.17,.17,3.46,0x5c5041);
  box(n,0,2.47,-1.39,4.23,.22,.20,0x76543b);
- shopSign(n,"THE TOOL SHED","FARM GEAR  •  WORKSHOP","#555f50");
+ shopSign(n,"THE TOOL SHED",networkMode?"LOCAL FARM ONLY":"FARM GEAR  •  WORKSHOP","#555f50");
  box(n,0,.60,-.95,3.75,1.0,.72,0x966d46);box(n,0,1.15,-.95,3.94,.16,.86,0xcda875);
  for(let i=0;i<8;i++)box(n,-1.63+i*.46,.62,-1.33,.42,.86,.035,i%2?0xaa8156:0xb58d60);
  // Tool rack: actual hoe, axe, sickle silhouettes, a can and milk pail.
@@ -452,7 +472,7 @@ function createVillageShop(s){
  for(const side of [-1,1]){const roof=box(node,side*1.14,3.05,0,2.55,.19,3.35,accent);roof.rotation.z=-side*.30}
  box(node,0,3.45,0,.17,.16,3.4,0x74513b);
  for(let i=0;i<8;i++){const a=box(node,-1.96+i*.56,2.62,-1.53,.56,.10,.91,i%2?accent:0xead9b5);a.rotation.x=.20}
- shopSign(node,cafe?"THE FARM KITCHEN":"EGG & POULTRY",cafe?"FRESH BREAD & STEW":"FRESH EGGS & FEED",cafe?"#8d4939":"#816239");
+ shopSign(node,cafe?"THE FARM KITCHEN":"EGG & POULTRY",networkMode?"LOCAL FARM ONLY":cafe?"FRESH BREAD & STEW":"FRESH EGGS & FEED",cafe?"#8d4939":"#816239");
  box(node,0,.6,-.95,3.75,1,.72,0x986e45);box(node,0,1.15,-.95,3.94,.16,.86,0xd2b27e);
  for(let i=0;i<8;i++)box(node,-1.65+i*.47,.63,-1.33,.43,.83,.035,i%2?0xb58c5b:0xa77b4d);
  if(cafe){
@@ -483,7 +503,7 @@ const ramp=box(coopHouse,0,.22,-.92,.55,.10,.82,0xa47d50);ramp.rotation.x=-.35;
 const nestEggs=[];for(let i=0;i<2;i++)nestEggs.push(eggModel(coopHouse,-.37+i*.74,.72,-.44));
 const feeder=group(-6.7,17.8);mesh(feeder,new T.CylinderGeometry(.31,.27,.17,12),0xb96e49,0,.085,0);mesh(feeder,new T.CylinderGeometry(.15,.21,.42,12),0xd4c5a2,0,.30,0);const feedTop=cone(feeder,0,.57,0,.23,.18,0xa66547,12);
 const hens=[];
-for(let i=0;i<3;i++){const node=group(-5,18),b=new T.Group();node.add(b);const c=[0xf6e9d0,0xc88c53,0xe7c8a0][i];
+for(let i=0;i<(networkMode?0:3);i++){const node=group(-5,18),b=new T.Group();node.add(b);const c=[0xf6e9d0,0xc88c53,0xe7c8a0][i];
  const torso=ball(b,0,.38,0,.29,c);torso.scale.set(.83,.90,1.16);
  const head=new T.Group();b.add(head);head.position.set(0,.58,.23);ball(head,0,.02,0,.16,c);
  const beak=cone(head,0,-.015,.17,.065,.14,0xe9ab43,5);beak.rotation.x=Math.PI/2;
@@ -498,7 +518,7 @@ obstacles.push(...coopColliders());
 function updateHens(t,now){
  const feeding=state.poultry.fedAt>0&&now-state.poultry.fedAt<7000;
  for(const hen of hens){const q=henPose(hen.i,t,feeding);hen.node.position.set(q.x,0,q.z);hen.node.rotation.y=q.yaw;hen.b.position.y=q.bob;hen.head.rotation.x=q.peck?.65+.13*Math.sin(t*13+hen.i):.06*Math.sin(t*4+hen.i);for(let j=0;j<2;j++){hen.legs[j].rotation.x=feeding?0:Math.sin(t*9+j*Math.PI+hen.i)*.30;hen.wings[j].rotation.z=Math.sin(t*2+hen.i+j)*.045}}
- for(const egg of nestEggs)egg.visible=eggReady(state,now);
+ for(const egg of nestEggs)egg.visible=!networkMode&&eggReady(state,now);
 }
 
 
@@ -592,7 +612,11 @@ function updateCrops(now){
 }
 refreshBuild();
 const player=group(0,5);
-const body=new T.Group();player.add(body);box(body,0,.88,0,.55,.7,.36,0x376c70);ball(body,0,1.43,0,.3,0xe0a879);const hat=mesh(body,new T.CylinderGeometry(.48,.48,.08,12),0xdbb46a,0,1.58,0);mesh(body,new T.CylinderGeometry(.27,.34,.24,12),0xd4a352,0,1.72,0);
+const body=new T.Group();player.add(body);const shirt=box(body,0,.88,0,.55,.7,.36,0x376c70);box(body,0,.73,.195,.43,.41,.04,0x547b76);ball(body,0,1.43,0,.3,0xe0a879);
+const hat=mesh(body,new T.CylinderGeometry(.48,.48,.08,16),0xdbb46a,0,1.58,0);mesh(body,new T.CylinderGeometry(.27,.34,.24,16),0xd4a352,0,1.72,0);mesh(body,new T.CylinderGeometry(.335,.35,.06,16),0x8c6643,0,1.635,0);
+for(const side of [-1,1]){const ear=ball(body,side*.285,1.42,0,.075,0xd99e72);ear.scale.set(.58,1.02,.72);box(body,side*.14,1.02,.226,.058,.055,.025,0xd7b46c);}
+ball(body,0,1.40,.29,.052,0xd49a70);box(body,0,1.33,.266,.09,.023,.024,0x8d634f);
+const neckerchief=box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=ball(body,.10,1.13,.25,.065,0xb97251);knot.scale.set(.8,1.05,.7);
 const legs=[],arms=[];
 for(const x of [-.15,.15]){const g=new T.Group();g.position.set(x,.64,0);body.add(g);box(g,0,-.24,0,.22,.47,.24,0x344a51);box(g,0,-.48,.07,.25,.14,.36,0x604936);legs.push(g)}
 for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);box(g,0,-.16,0,.22,.28,.25,0x376c70);box(g,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(g)}
@@ -873,7 +897,7 @@ function frame(){
   if(speed>.08)body.rotation.y+=angleDelta(body.rotation.y,Math.atan2(next.x-oldX,next.z-oldZ))*(1-Math.exp(-dt*14));
   elapsed+=dt*speed*2.8;const stride=Math.min(1,speed/4.8)*.65;
   for(let i=0;i<2;i++){const swing=Math.sin(elapsed+i*Math.PI)*stride;legs[i].rotation.x=approach(legs[i].rotation.x,swing,18,dt);arms[i].rotation.x=approach(arms[i].rotation.x,-swing*.7,18,dt);arms[i].rotation.z=approach(arms[i].rotation.z,0,18,dt)}
-  body.rotation.x=approach(body.rotation.x,0,14,dt);body.position.y=approach(body.position.y,Math.abs(Math.sin(elapsed))*stride*.075,12,dt);
+  body.rotation.x=approach(body.rotation.x,0,14,dt);body.position.y=approach(body.position.y,Math.abs(Math.sin(elapsed))*stride*.075+(speed<.08?.012*Math.sin(performance.now()*.0022):0),12,dt);
  }
  const onBed=plots.slice(0,state.plots.length).some(p=>Math.abs(next.x-p.x)<1.8&&Math.abs(next.z-p.z)<1.65);
  player.position.y=approach(player.position.y,currentRoom?.10:onBed?.18:0,12,dt);
@@ -908,6 +932,8 @@ function frame(){
 if(worldMode){
  const arch=group(VILLAGE_PORTAL.x,VILLAGE_PORTAL.z);
  box(arch,-1.1,1,0,.3,2,.5,0x76583b);box(arch,1.1,1,0,.3,2,.5,0x76583b);box(arch,0,2.1,0,2.5,.35,.65,0x557647);
+ for(const side of [-1,1]){box(arch,side*1.1,.3,0,.48,.55,.65,0xb8a284);box(arch,side*1.1,2.15,0,.45,.16,.72,0xd2b27c);box(arch,side*.9,1.68,.29,.14,.24,.13,0xe5bd6e);}
+ const canopy=box(arch,0,2.37,0,2.85,.16,1.0,0x456a4a);box(arch,0,2.50,0,2.45,.13,.62,0x71945d);
  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");ctx.fillStyle="#f8f0db";ctx.fillRect(0,0,512,128);ctx.font="bold 48px system-ui";ctx.textAlign="center";ctx.fillStyle="#304e39";ctx.fillText("Public Village",256,80);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const label=new T.Sprite(new T.SpriteMaterial({map:texture}));label.position.y=2.8;label.scale.set(3.3,.82,1);arch.add(label);
 }

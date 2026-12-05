@@ -1,6 +1,7 @@
 import {fullRoles,namedGoods} from "./chain/economy-contract.mjs";
 import {recipes} from "./chain/world-business.mjs";
 import {marketArt} from "./assets/market-art.mjs";
+import {worldBag} from "./chain/world-farm.mjs";
 import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 // Pure eligibility hints; the existing World contract remains authoritative.
 export function productionActions(profile,slot,now){
@@ -24,13 +25,16 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
  };
  function selectPage(name){active=name;for(const b of dialog.querySelectorAll("[data-journal-tab]"))b.setAttribute("aria-pressed",String(b.dataset.journalTab===active));for(const p of dialog.querySelectorAll("[data-journal-page]"))p.hidden=p.dataset.journalPage!==active;}
  for(const b of dialog.querySelectorAll("[data-journal-tab]"))b.onclick=()=>{selectPage(b.dataset.journalTab);render();};
- function renderItems(inv){
-  const root=el("world-profile-inventory"),signature=JSON.stringify(inv?Object.keys(labels).map(k=>inv[k]):null);
+ function renderItems(inv,profile,full){
+  const root=el("world-profile-inventory"),bag=full?worldBag(profile):null,signature=JSON.stringify([inv?Object.keys(labels).map(k=>inv[k]):null,bag]);
+  const stock=el("journal-capacity");stock.hidden=!bag||bag.capacity===undefined;if(!stock.hidden)stock.textContent="Shared bag · "+bag.used+" / "+bag.capacity+" items";
   if(root.dataset.signature===signature)return;root.dataset.signature=signature;root.replaceChildren();
   if(!inv?.claimed){root.textContent="Inventory unavailable";return;}
-  for(const [key,label] of Object.entries(labels)){const tile=doc.createElement("div");tile.className="journal-item";
+  const extraLabels={vegetableSeed:"Vegetable seeds",vegetables:"Vegetables",wood:"Wood",breakfast:"Breakfast",bread:"Bread",soup:"Soup",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture",...Object.fromEntries(namedGoods.flatMap(k=>{const name=k==="bellPepper"?"Bell pepper":k[0].toUpperCase()+k.slice(1);return [[k,name],[k+"Seed",name+" seeds"]];}))};
+  const entries=[...Object.entries(labels).map(([key,label])=>[key,label,inv[key]]),...(bag?Object.entries(extraLabels).filter(([key])=>Number.isSafeInteger(bag.items[key])).map(([key,label])=>[key,label,bag.items[key]]):[])];
+  for(const [key,label,n] of entries){const tile=doc.createElement("div");tile.className="journal-item";tile.dataset.bagItem=key;
    const icon=doc.createElement("span");icon.className="journal-item-icon";const item=({seeds:"seed",cornSeeds:"cornSeed"})[key]??key;if(key!=="coins"&&key!=="locked"){const img=doc.createElement("img");img.src=marketArt(item);img.alt="";icon.append(img);}else icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+art[key]+'</svg>';
-   const title=doc.createElement("span");title.textContent=label;const value=doc.createElement("strong");value.textContent=String(inv[key]??"—");tile.append(icon,title,value);root.append(tile);
+   const title=doc.createElement("span");title.textContent=label;const value=doc.createElement("strong");value.textContent=String(n??"—");tile.append(icon,title,value);root.append(tile);
   }
  }
  function renderNeeds(n){
@@ -98,21 +102,21 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
   if((s.pending||s.busy)&&dialog.open)dialog.close();
   if(!dialog.open)return;
   el("world-profile-role").textContent=inv?.role||"Choose a profession";
-  renderItems(inv);el("journal-profession").hidden=!!inv?.role;
-  const full=s.scope?.realm===WORLD_FULL_REALM;
+  const full=s.scope?.realm===WORLD_FULL_REALM;renderItems(inv,p,full);el("journal-profession").hidden=!!inv?.role;
+  const tutorial=p?.business?.progress?.tutorial;const waiting=full&&tutorial&&(!tutorial.harvest||!tutorial.sold);el("profession-hint").textContent=waiting?"Harvest and sell your first wheat to unlock professions.":"Choosing a profession is free. Your Coin, crops and starter farm stay yours.";
   for(const b of dialog.querySelectorAll("[data-full-only]"))b.hidden=!full;
   if(full&&active==="business")renderBusiness(p,lock);
   renderNeeds(p?.needs?{...p.needs,...(full&&p.happiness?{happiness:p.happiness.happiness}:{})}:null);
   for(const b of dialog.querySelectorAll("[data-full-command]"))b.disabled=lock||!full||(b.dataset.fullCommand==="EatMeal"&&!p?.business?.stock.breakfast);
   const i=Number(slot.value),prod=p?.production?.[i],now=Math.floor(Date.now()/1000);
   el("world-slot-state").textContent=prod?"Corn: "+(prod.ready?(prod.ready<=now?"ready":"growing"):"empty")+" · Animals: "+(prod.animalReady?(prod.animalReady<=now?"ready":"feeding"):"idle"):"Not available";
-  for(const b of dialog.querySelectorAll("[data-world-role]"))b.disabled=lock||!!inv?.role||(b.hasAttribute("data-full-only")&&!full);
+  for(const b of dialog.querySelectorAll("[data-world-role]"))b.disabled=lock||!!inv?.role||!!waiting||(b.hasAttribute("data-full-only")&&!full);
   const actions=productionActions(p,i,now);
   for(const b of dialog.querySelectorAll("[data-world-production]"))b.disabled=lock||!actions.includes(b.dataset.worldProduction);
   for(const b of dialog.querySelectorAll("[data-world-recover]"))b.disabled=lock||(b.dataset.worldRecover==="egg"&&!inv.eggs)||(b.dataset.worldRecover==="milk"&&!inv.milk);
  }
  function submit(action,args){if(controller.state().busy||controller.state().pending)return;dialog.close();void controller.actCommand({action,args});}
- for(const b of dialog.querySelectorAll("[data-world-role]"))b.onclick=()=>submit("SelectProfession",[b.dataset.worldRole]);
+ for(const b of dialog.querySelectorAll("[data-world-role]"))b.onclick=()=>{const role=b.dataset.worldRole;if(confirm("Choose "+role+"? This is free. Your shared bag and starter farm stay yours."))submit("SelectProfession",[role]);};
  for(const b of dialog.querySelectorAll("[data-world-production]"))b.onclick=()=>submit(b.dataset.worldProduction,[Number(slot.value)]);
  for(const b of dialog.querySelectorAll("[data-world-recover]"))b.onclick=()=>submit("Recover",[b.dataset.worldRecover]);
  for(const b of dialog.querySelectorAll("[data-full-command]"))b.onclick=()=>{if(controller.state().scope?.realm===WORLD_FULL_REALM)submit(b.dataset.fullCommand,b.dataset.arg?[b.dataset.arg]:[]);};

@@ -253,3 +253,8 @@ Use warm off-white surfaces, muted forest green, consistent system type, and loc
 ### Collection and livestock
 
 Collection uses the shared visual system, separates market/ownership/guide, and displays only validated ownership and listing terms. Internal identifiers are not user-entered. Asset artwork represents type, not unique ownership. Selected animal follows through to checkout, with real Coin affordability and wallet approval. No fabricated listings or simulated ownership. Advanced public lookup remains in Help & account. CI coverage checks guide, owned and browse navigation; live wallet trade testing remains necessary.
+
+
+### Shared bag and profession onboarding
+
+World Full must show a single Coin balance and shared bag across all work areas. Seed totals include wheat, corn, generic vegetables and all six named crops, and harvest counts include all crop stock. The Satchel opens the verified journal, never offline inventory. Profession selection is free, retains starter fields and does not teleport; players travel through Work areas. Only unavailable work areas fall back to starter. Role cards explain tutorial and shared ownership. This is a presentation correction, not a refund or contract change.

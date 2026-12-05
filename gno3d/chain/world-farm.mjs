@@ -1,5 +1,6 @@
 import {WORLD_FULL_REALM} from "./gno-rpc.mjs";
 import {fresh} from "../farm.mjs";
+import {namedGoods} from "./economy-contract.mjs";
 import {createGnoAdapter} from "./gno.mjs";
 import {createFarmSession} from "./farm-session.mjs";
 // The scene is a view of the chain, not a second economy. Never persist this projection.
@@ -12,6 +13,17 @@ export function projectFarm(snapshot,business=null) {
  }
  return view;
 }
+// Shared account inventory, never inferred from the active worksite or offline save.
+export function worldBag(profile){
+ const i=profile?.inventory,s=profile?.business?.stock;
+ if(!i?.claimed)return null;
+ const items={coins:i.coins,locked:i.locked,seed:i.seeds,cornSeed:i.cornSeeds,wheat:i.wheat,corn:i.corn,eggs:i.eggs,milk:i.milk,fertilizer:i.fertilizer};
+ if(s){items.vegetableSeed=s.vegetableSeeds;for(const k of ["vegetables","wood","breakfast","bread","soup","tool","parts","fence","furniture"])items[k]=s[k];for(const k of namedGoods){items[k+"Seed"]=s[k+"Seed"];items[k]=s[k];}}
+ const count=keys=>keys.reduce((n,k)=>Number.isSafeInteger(items[k])&&items[k]>=0?n+items[k]:n,0);
+ return {items,seeds:count(["seed","cornSeed","vegetableSeed",...namedGoods.map(k=>k+"Seed")]),crops:count(["wheat","corn","vegetables",...namedGoods]),used:profile.business?.used,capacity:profile.business?.capacity};
+}
+// Preserve the current location on role selection, unless access is actually lost.
+export function retainWorkspace(profile,current="starter"){return ownedWorkspaces(profile).some(w=>w.id===current)?current:"starter";}
 // Physical work areas are client layout, not independent transferable land titles.
 export const professionWorkspaces=Object.freeze([
  Object.freeze({id:"starter",label:"Starter farm",role:"",x:2.35,z:.8,focus:"Land & irrigation",detail:"Wheat tutorial and expansion"}),

@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — World Full primary game entrance
+
+Launcher prioritizes the live World Full ledger: Play Growhaven opens `play.html?mode=world-full`, Local Farm remains optional, and legacy World/Valley/Public Village are available only under Advanced. Explicit legacy URLs and separate ledger data are unchanged. Main tools and NFT links target Full. All wallet buttons lock together during connection; the original button labels are restored. Full claim panel collapses after confirmed claim. This is entry/UI routing, not a contract migration or completed 3D village integration. Browser acceptance now checks the primary/advanced distinction; results pending.
+
 ## 2026-12-05 — World Full trading and NFT early access
 
 World Full tools now expose canonical NPC supplies, all tradable profession goods and named crops, Coin buy orders and acceptance release, plus direct barter creation/acceptance/cancellation/expiry with bounded real RPC reads. Named crop inventory is decoded from CropInventory. Farm Journal links to the scoped exchange and NFT collection; existing NFT portfolio and nonce/price-checked marketplace are available on `asset-catalog.html?realm=full` only. World Full deployment/source proof permits client integration, but public Adena player receipts and external NFT indexing remain unverified. Legacy World and Local Farm remain separate; no contract changes, redeploy, simulated chain state or economy changes. The market is reached through tools from the farm, not yet a fully integrated walkable Full village. Regression and browser CI pending.

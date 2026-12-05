@@ -24,7 +24,8 @@ el("local-start").addEventListener("click",()=>clearEntry(sessionStorage));
 async function enter(mode){
  if(busy)return;
  if(!detect()){status("Install or enable Adena in a compatible browser, then try again.","error");return}
- busy=true;el("wallet-start").disabled=true;el("wallet-start").textContent="Waiting for Adena…";
+ const buttons=["world-full-start","wallet-start","valley-start"].map(el),active=el(mode==="world-full"?"world-full-start":mode==="world"?"wallet-start":"valley-start"),label=active.textContent;
+ busy=true;for(const button of buttons)button.disabled=true;active.textContent="Waiting for Adena…";
  status("Approve Growhaven in your wallet. No transaction is requested.");
  try{
    if(mode==="world"||mode==="world-full"){
@@ -35,7 +36,7 @@ async function enter(mode){
     status("Wallet verified. Entering legacy Valley…","ready");location.assign("./play.html?mode=gno");
    }
  }catch(e){clearEntry(sessionStorage);status(e.message,"error");}
- finally{busy=false;el("wallet-start").disabled=false;el("wallet-start").textContent="Connect Adena";}
+ finally{busy=false;for(const button of buttons)button.disabled=false;active.textContent=label;}
 }
 
 el("wallet-start").onclick=()=>enter("world");

@@ -230,10 +230,12 @@ try{
   try{
    await page.goto(base+"/gno3d/",{waitUntil:"domcontentloaded"});
    await page.locator("#local-start").waitFor({state:"visible"});
-   await page.locator("#wallet-start").waitFor({state:"visible"});
+   await page.locator("#world-full-start").waitFor({state:"visible"});
+   assert.equal(await page.locator("#wallet-start").isVisible(),false,"legacy World stays in advanced tools");
    assert.equal(await page.locator("#valley-start").isVisible(),false,"advanced tools collapsed");
    await page.locator(".advanced summary").click();
    assert.equal(await page.locator("#valley-start").isVisible(),true,"legacy entry remains accessible");
+   assert.equal(await page.locator("#wallet-start").isVisible(),true,"legacy World remains accessible");
    await page.locator(".advanced summary").click();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"launcher horizontal overflow");
    await page.locator(".hero-cta").click();

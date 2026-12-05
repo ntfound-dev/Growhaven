@@ -24,7 +24,7 @@ test("world actions restricted to eligible chain wheat and shops",()=>{
 test("3D mode has explicit storage isolation and no optimistic chain changes",()=>{
  const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");
  assert.match(code,/if\(networkMode\)return;try\{localStorage.setItem/);
- assert.match(code,/if\(networkMode\)\{const a=available\(\);if\(a\)void chainWorld.act/);
+ assert.match(code,/if\(networkMode\)\{const a=available\(\);if\(fullMode/);assert.match(code,/if\(a\)void chainWorld.act/);assert.match(code,/chainWorld.actCommand\(\{action:\{plant:"Plant",water:"Water",harvest:"Harvest"\}/);
  assert.equal((code.match(/localStorage.setItem/g)||[]).length,1);
 });
 

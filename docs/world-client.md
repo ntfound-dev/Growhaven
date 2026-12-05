@@ -1,5 +1,9 @@
 # World client integration
 
+## 2026-12-05 — Batch controls and accounting
+
+Added explicit three-slot batch selection for wheat, Farmer crops, Rancher, Chef and Craftsman; contract preflight remains authoritative for aggregate stock/fees. Warehouse can discard one selected item with explicit confirmation (irreversible, no refund). Real BusinessCashFlow and CoinSupply read models display per-role receipts/outflows and total supply, never optimistic values. Browser fixtures now include claimed Full farm and seven owned plots, progression, accounting and batches, and fix the legacy-only dispatch assertion. No real player writes or production economy activation. CI pending; GROW conversion quote/season enablement, full 3D named crop representation, visitor travel, NFT/vehicle visual lifecycle, multiplayer and physical testing remain open.
+
 ## 2026-12-05 — Integrated farm and progression batch
 
 Corrected missing BarterCount browser fixture. World Full now projects authoritative expanded land into the 3D scene, uses full-realm signed plot commands for all owned plots, and exposes the water source, woodlot, warehouse, kitchen, tool shed and poultry station as contextual interactions. Barn reads real scoped NFT portfolio with owner-only feed/collect controls; listed animals stay locked. Business journal reads CropJobs, DecorationState and progression (daily/community/seasonal, tutorial and achievements), supports named crops, Rancher slots, equipment/vehicle actions, placement slots, visit permission and capital recovery. Added strictly typed Full-only batch payloads (max three slots), not yet a batch UI. Facilities open focused journal sections; visual decoration/vehicle meshes, per-crop 3D production beds, actual visitor travel, accounting, GROW conversion and multiplayer remain incomplete. No contract changes, tokenomics, automatic signing or production load claims. Exact new CI/public wallet testing pending.

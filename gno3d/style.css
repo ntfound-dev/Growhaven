@@ -244,3 +244,5 @@
 /* Previously verified balances remain visible but are explicitly marked stale while writes are locked. */
 .full-world.chain-syncing #coins,.full-world.chain-syncing #seeds,.full-world.chain-syncing #harvest{opacity:.58}
 .full-world.chain-syncing #full-hud-action{font-variant-numeric:tabular-nums}
+
+#commercial-seed[hidden],#commercial-fertilize[hidden]{display:none!important}.full-world #commercial-seed{max-width:160px;min-height:36px;padding:5px 8px;border-radius:8px;background:#f5ecd7;color:#283d2d;font-size:12px;pointer-events:auto}.full-world #commercial-fertilize{min-height:42px;padding:7px 10px;border-radius:8px;background:#e8cc8c;color:#283d2d;font-weight:700;pointer-events:auto}.full-world .action-row:has(#commercial-fertilize:not([hidden])){gap:6px;flex-wrap:wrap;justify-content:flex-end}

@@ -12,6 +12,21 @@ export function projectFarm(snapshot,business=null) {
  }
  return view;
 }
+export const commercialCrops=Object.freeze(["corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]);
+export const commercialBeds=Object.freeze(Array.from({length:6},(_,i)=>Object.freeze({x:-4.7+(i%3)*4.7,z:-14.5-Math.floor(i/3)*3.4})));
+export function commercialCare(session,index,now,item="corn"){
+ const p=session?.profile,b=p?.business,inv=p?.inventory,j=b?.cropJobs?.[index];
+ if(session?.busy||session?.pending||!session?.snapshot?.claimed||!j||!inv)return [];
+ if(!j.ready){
+  const seeds=item==="corn"?inv.cornSeeds:item==="vegetables"?b.stock.vegetableSeeds:b.stock[item+"Seed"];
+  return commercialCrops.includes(item)&&seeds>0?[{action:item==="corn"?"PlantCorn":item==="vegetables"?"PlantVegetables":"PlantNamedCrop",args:item==="corn"||item==="vegetables"?[index]:[index,item],label:"Plant"}]:[];
+ }
+ if(j.ready*1000<=now)return [{action:j.item==="corn"?"HarvestCorn":"HarvestVegetables",args:[index],label:"Harvest"}];
+ const actions=[];
+ if(!j.watered&&b.irrigation.water>0)actions.push({action:"WaterFarmerCrop",args:[index],label:"Water"});
+ if(!j.fertilized&&inv.fertilizer>0)actions.push({action:j.item==="corn"?"FertilizeCorn":"FertilizeVegetables",args:[index],label:"Fertilize"});
+ return actions;
+}
 export function worldAction(session,target,now) {
  const s=session.snapshot;
  if(session.busy||session.pending||!s?.claimed||!target)return null;

@@ -141,9 +141,13 @@ async function startScene(){
   treeCrowns.push({crown,x,z,scale,phase:x*.51+z*.72});if(Math.abs(x)<EDGE&&Math.abs(z)<EDGE)obstacles.push(rect(x,z,.65*scale,.65*scale));
  }
  function bush(x,z,k=1){const g=group(x,z),shade=[0x527d42,0x72974e,0x8aac60];for(const [a,b,r,i] of [[-.31,.28,.42,0],[.27,.35,.49,1],[0,.51,.43,2]]){const m=mesh(g,new T.IcosahedronGeometry(r*k,1),shade[i],a*k,b*k,0);m.scale.set(1.1,.82,1);}return g;}
- function bench(x,z,rot=0){const g=group(x,z);g.rotation.y=rot;for(const a of [-.69,.69]){box(g,a,.25,0,.13,.5,.5,wood);box(g,a,.66,-.24,.11,.78,.12,wood);}for(const a of [-.17,0,.17])box(g,0,.52,a,1.65,.10,.15,trim);box(g,0,.9,-.28,1.65,.14,.1,trim);box(g,0,.72,-.28,1.65,.12,.1,trim);obstacles.push(rect(x,z,rot? .65:1.75,rot?1.75:.65));}
+ function bench(x,z,rot=0){const g=group(x,z);g.rotation.y=rot;for(const a of [-.69,.69]){box(g,a,.25,0,.13,.5,.5,wood);box(g,a,.66,-.24,.11,.78,.12,wood);}for(const a of [-.17,0,.17])box(g,0,.52,a,1.65,.10,.15,trim);box(g,0,.9,-.28,1.65,.14,.1,trim);box(g,0,.72,-.28,1.65,.12,.1,trim);const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,1.75*c+.65*s,1.75*s+.65*c));}
  function lamp(x,z){const g=group(x,z);cyl(g,0,.1,0,.24,.29,.2,0x887b63);cyl(g,0,1.05,0,.055,.09,1.95,wood,8);box(g,0,2.12,0,.28,.34,.28,0xeac57b);box(g,0,2.32,0,.4,.12,.4,wood);box(g,0,1.94,0,.36,.08,.36,wood);obstacles.push(rect(x,z,.42,.42));}
- function flowers(x,z){const g=group(x,z);box(g,0,.13,0,1.65,.26,.68,wood);box(g,0,.27,0,1.52,.04,.55,0x69523e);for(let i=0;i<9;i++){const a=-.65+i*.16,b=(i%2-.5)*.25;cyl(g,a,.42,b,.016,.024,.29,0x547a3e,5);mesh(g,new T.IcosahedronGeometry(.09,0),[0xf3d18a,0xe6ab88,0xf3e6bf][i%3],a,.6,b);}obstacles.push(rect(x,z,1.7,.7));}
+ function flowers(x,z,rot=0,length=1.65){
+  const g=group(x,z);g.rotation.y=rot;box(g,0,.13,0,length,.26,.68,wood);box(g,0,.27,0,length-.13,.04,.55,0x69523e);
+  const count=Math.round(length*5.45);for(let i=0;i<count;i++){const a=(i+.5)/count*(length-.26)-(length-.26)/2,b=(i%2-.5)*.25;cyl(g,a,.42,b,.016,.024,.29,0x547a3e,5);mesh(g,new T.IcosahedronGeometry(.09,0),[0xf3d18a,0xe6ab88,0xf3e6bf][i%3],a,.6,b);}
+  const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,(length+.05)*c+.7*s,(length+.05)*s+.7*c));
+ }
  function sign(name,x,z,y=3.4){
   const c=document.createElement("canvas");c.width=512;c.height=112;const a=c.getContext("2d");a.fillStyle="#314936";a.fillRect(0,0,512,112);a.strokeStyle="#d7b77a";a.lineWidth=5;a.strokeRect(5,5,502,102);a.fillStyle="#f5e9d2";a.font="bold 37px Georgia";a.textAlign="center";a.fillText(name,256,71,468);
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,depthWrite:false}));sprite.position.set(x,y,z);sprite.scale.set(3.3,.72,1);scene.add(sprite);return sprite;
@@ -163,10 +167,20 @@ async function startScene(){
  const ripples=[];for(let i=0;i<3;i++){const r=mesh(fountain,new T.RingGeometry(.88,.93,40),0xc0e0cc,0,.69+i*.003,0);r.rotation.x=-Math.PI/2;r.material=mat(0xc0e0cc).clone();r.material.side=T.DoubleSide;r.material.transparent=true;r.material.depthWrite=false;ripples.push(r);}
  animate.push(t=>ripples.forEach((r,i)=>{const a=(t*.38+i/3)%1;r.scale.setScalar(.42+a*1.48);r.material.opacity=(1-a)*.65;}));
  const meeting=mesh(scene,new T.RingGeometry(2.3,2.42,48),0xb59a66,0,.029,4.3);meeting.rotation.x=-Math.PI/2;meeting.material=mat(0xb59a66).clone();meeting.material.side=T.DoubleSide;
- for(const [x,z,r] of [[-6,-4,Math.PI/2],[6,-4,Math.PI/2],[-6,4,Math.PI/2],[6,4,Math.PI/2],[-3,-7,0],[3,-7,0]]){bench(x,z,r);flowers(x+(x<0?-.9:.9),z+(z>0?1:-1));}
- for(const [x,z] of [[-5,-8],[5,-8],[-5,8],[5,8],[-9,-3],[9,3]])lamp(x,z);
- // Flower beds and low greenery at the street intersections preserve open routes.
- for(const [x,z] of [[-8,8],[8,8],[-8,-8],[8,-8],[-11,2],[11,2],[-3,11],[3,11]]){flowers(x,z);bush(x+(x<0?-1.3:1.3),z,.8);}
+ // Two mirrored seating alcoves: both benches in each group face the
+ // square, with a single linear planter behind them. The six radial
+ // streets, fountain and gathering floor remain unobstructed.
+ for(const side of [-1,1]){
+  const x=side*7.25,rotation=-side*Math.PI/2;
+  for(const z of [-1.25,1.25])bench(x,z,rotation);
+  flowers(side*8.17,0,Math.PI/2,4.4);
+  lamp(side*8.95,0);
+ }
+ renderer.domElement.dataset.plazaSeating="4";
+ // Landscaping stays in cohesive garden pockets instead of placing
+ // independent furniture across intersections.
+ for(const side of [-1,1])for(const z of [-8.7,8.7]){bush(side*9.6,z,.84);bush(side*10.35,z+.38,.62);}
+
  function crate(x,z,k=1){const g=group(x,z);box(g,0,.32*k,0,.72*k,.64*k,.72*k,0x9a754c);for(const a of [-.24,.24])box(g,a*k,.32*k,.375*k,.1*k,.64*k,.05*k,trim);obstacles.push(rect(x,z,.76*k,.76*k));}
  function barrel(x,z){const g=group(x,z);cyl(g,0,.44,0,.32,.34,.88,0x916745,10);for(const y of [.18,.7])cyl(g,0,y,0,.35,.35,.09,0x6b6e62,10);obstacles.push(rect(x,z,.7,.7));}
  function canopy(x,z,color){const g=group(x,z);for(const a of [-1,1])for(const b of [-.8,.8])box(g,a,1.25,b,.12,2.5,.12,wood);box(g,0,.5,0,1.75,1,.75,0xae885b);for(let i=0;i<6;i++)box(g,-.95+i*.38,2.45,0,.37,.12,2.0,i%2?cream:color);obstacles.push(rect(x,z,2.2,1.9));}
@@ -181,7 +195,7 @@ async function startScene(){
   }else if(s.id==="well"){
    cyl(g,0,.28,0,1.48,1.62,.55,0xa99b82,20);cyl(g,0,.56,0,1.22,1.22,.04,0x6ca5a1,24);cyl(g,0,.81,0,.22,.36,.48,0xb3a68c);
    const pool=mesh(g,new T.RingGeometry(.4,.45,32),0xc8e0c5,0,.6,0);pool.rotation.x=-Math.PI/2;pool.material=mat(0xc8e0c5).clone();pool.material.side=T.DoubleSide;animate.push(t=>{pool.scale.setScalar(1+.7*(.5+.5*Math.sin(t*1.5)));});
-   bench(x-2.8,z,Math.PI/2);bench(x+2.8,z,Math.PI/2);flowers(x,z-2.7);obstacles.push(rect(x,z,3.1,3.1));
+   bench(x-2.8,z,Math.PI/2);bench(x+2.8,z,-Math.PI/2);flowers(x-3.65,z,Math.PI/2,2.2);flowers(x+3.65,z,Math.PI/2,2.2);obstacles.push(rect(x,z,3.1,3.1));
    // Open-air inn terrace, with tables and seats, beside the refreshment station.
    const inn=group(x,z-4.2);for(const a of [-2,2])for(const b of [-1.25,1.25])box(inn,a,1.4,b,.18,2.8,.18,wood);roof(inn,4.6,3.1,2.75,0x688ba2);
    for(const a of [-1.1,1.1]){cyl(inn,a,.55,0,.12,.16,1.1,wood);cyl(inn,a,1.08,0,.53,.53,.12,trim);for(const b of [-.85,.85]){box(inn,a,.35,b,.42,.16,.42,trim);box(inn,a,.15,b,.17,.35,.17,wood);}}
@@ -222,9 +236,10 @@ async function startScene(){
  // Peripheral garden groves, fences and small town silhouettes. No fictitious NPCs.
  for(const [x,z] of [[-22,-20],[-18,-23],[-10,-22],[10,-22],[18,-23],[22,-20],[-23,-10],[23,-10],[-23,4],[23,4],[-22,19],[-18,23],[18,23],[22,19],[-8,20],[8,20]])tree(x,z,.9+rand()*.45);
  for(const [x,z] of [[-10,7],[10,7],[-18,3],[18,3],[-10,-13],[10,-13],[-4,20],[4,20],[-21,7],[21,7],[-19,-15],[19,-15]])bush(x,z,1.2);
- for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]]){tree(x,z,.9);flowers(x+1.5,z+.6);bench(x,z+1.8);}
- for(const [x,z] of [[-11,-4],[11,-4],[-10,12],[10,12],[-5,-13],[5,-13],[-3,17],[3,17],[-21,0],[21,0]])lamp(x,z);
- for(const x of [-20,20])for(const z of [-17,17])flowers(x,z);
+ for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]]){tree(x,z,.9);bush(x+1.5,z+.6,.68);}
+ // Lamps form matched pairs on the farm approach; other districts use
+ // the plaza lighting instead of isolated fixtures on walking lines.
+ for(const [x,z] of [[-3.8,17],[3.8,17],[-21,0],[21,0]])lamp(x,z);
  // Every walkable edge now has a physical-looking boundary just beyond the
  // avatar's existing center clamp. The farm arch still links to the farm scene.
  const boundary=EDGE+.50,spans=18,postGeo=new T.BoxGeometry(1,1,1),rail=new T.InstancedMesh(postGeo,mat(0xa98956),8),posts=new T.InstancedMesh(postGeo,mat(0x765338),4*(spans+1)),stoneFoot=new T.InstancedMesh(postGeo,mat(0xb8ac8c),4);

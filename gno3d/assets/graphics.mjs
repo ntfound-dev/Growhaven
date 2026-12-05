@@ -4,13 +4,15 @@ export function mountGraphics(budget,renderer,sun,{mobile=false,host=document.bo
  const key="growhaven-graphics-v1";
  const root=document.createElement("details");root.className="graphics-menu";root.id="graphics-menu";
  root.innerHTML='<summary><span id="fps-counter">— FPS</span><span aria-hidden="true"> ⚙</span></summary><div class="graphics-content"><label for="graphics-quality">Graphics quality</label><select id="graphics-quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small id="graphics-detail">Measuring…</small><small>FPS is measured in this browser. Lowest is the minimum one-second sample in this session.</small></div>';
- host.append(root);
+ host.prepend(root);
  const select=root.querySelector("select"),counter=root.querySelector("#fps-counter"),detail=root.querySelector("#graphics-detail");
  const style=document.createElement("style");style.textContent=`
 .graphics-menu{position:fixed;right:12px;bottom:calc(174px + env(safe-area-inset-bottom,0px));z-index:5;color:#f5e9d2;background:#273b2cf2;border:1px solid #a7b18c88;border-radius:9px;max-width:210px;font:600 11px system-ui,sans-serif;pointer-events:auto;box-shadow:0 2px 8px #142c2430}
 .graphics-menu summary{display:flex;gap:5px;align-items:center;cursor:pointer;list-style:none;min-height:32px;padding:4px 8px;box-sizing:border-box;font-variant-numeric:tabular-nums}.graphics-menu summary::-webkit-details-marker{display:none}
 .graphics-menu[open]{z-index:12}.graphics-content{display:grid;gap:7px;padding:8px 10px 10px}.graphics-content select{width:100%;min-height:40px;background:#f5e9d2;color:#273b2c;border:1px solid #b3a782;border-radius:5px;font:inherit;padding:6px}.graphics-content small{font-weight:400;line-height:1.35;color:#e2d9c2}
 .graphics-menu:focus-within{outline:1px solid #f5e9d2}.entry-loading .graphics-menu{display:none}
+.camera-tools>.graphics-menu{position:relative;inset:auto;flex:none;min-width:65px;width:max-content;align-self:flex-end;box-shadow:none}.camera-tools>.graphics-menu summary{min-height:40px;white-space:nowrap;justify-content:center}.camera-tools>.graphics-menu .graphics-content{position:absolute;bottom:calc(100% + 6px);right:0;width:min(200px,calc(100vw - 24px));background:#273b2cfb;border:1px solid #a7b18c88;border-radius:9px;box-shadow:0 4px 16px #142c2460}.camera-tools>.graphics-menu[open]{inset:auto;max-height:none;overflow:visible}.camera-tools:has(.graphics-menu[open]){z-index:12}
+body:has(#station-panel:not([hidden]))>.graphics-menu{display:none}
 @media(max-height:480px) and (orientation:landscape){.graphics-menu{bottom:calc(116px + env(safe-area-inset-bottom,0px));max-width:180px}.graphics-menu[open]{bottom:8px;max-height:calc(100dvh - 16px);overflow:auto}}
 `;document.head.append(style);
  budget.bindQuality(mode=>{

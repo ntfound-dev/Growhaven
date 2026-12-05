@@ -2,7 +2,12 @@ import {createWorldSceneSession} from "./chain/world-wallet.mjs";
 import {createGnoAdapter} from "./chain/gno.mjs";
 import {createFarmSession} from "./chain/farm-session.mjs";
 import {rememberEntry,clearEntry} from "./chain/entry-session.mjs";
+import {readAvatar,saveAvatar} from "./assets/player-avatar.mjs";
 const el=id=>document.getElementById(id);
+for(const choice of document.querySelectorAll("input[name=avatar]")){
+ choice.checked=choice.value===readAvatar(localStorage);
+ choice.addEventListener("change",()=>{if(choice.checked)saveAvatar(localStorage,choice.value)});
+}
 let busy=false;
 function status(message,type=""){el("wallet-status").textContent=message;el("wallet-status").dataset.state=type;}
 function detect(){

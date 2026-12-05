@@ -5,6 +5,9 @@ set -euo pipefail
 umask 077
 fail() { printf '%s\n' "$1" >&2; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
+if [[ "${DEPLOY_MODE:-}" == initialize || "${DEPLOY_MODE:-}" == register ]]; then
+  exec bash "$root/script/grow-controller-onyx.sh"
+fi
 [[ "${GITHUB_REF:-}" == refs/heads/main ]] || fail "Deployment requires main."
 [[ "${GITHUB_REPOSITORY:-}" == ntfound-dev/Growhaven ]] || fail "Unexpected repository."
 [[ "${DEPLOY_MODE:-}" == simulate || "${DEPLOY_MODE:-}" == deploy || "${DEPLOY_MODE:-}" == resubmit ]] || fail "Unknown deployment mode."

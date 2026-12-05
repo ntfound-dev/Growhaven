@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {auditTarget} from "../script/audit-onyx-deployments.mjs";
-import {assertGrowSource} from "../script/check-grow-source.mjs";
+import {assertGrowSource,assertGrowStage} from "../script/check-grow-source.mjs";
 test("absent and inert do not execute realm or read source",async()=>{
  for(const status of ["absent","inert"]){
   const result=await auditTarget("grow",{queryFn:async(endpoint)=>{assert.equal(endpoint,"vm/qpkgmeta_json");return JSON.stringify({status});},sourceFiles:()=>{throw Error("unexpected source read");}});
@@ -85,4 +85,13 @@ test("live source mismatch and query failure retain distinct public diagnostics"
  assert.throws(()=>assertGrowSource(r),/source proof unavailable/);
  const inert={status:"inert",source:"not checked",read:"not checked"};
  assert.throws(()=>assertGrowSource(inert),/package not live: inert/);
+});
+
+test("controller pre/post stages cannot be skipped",()=>{
+ for(const state of ["uninitialized","unregistered","ready","inconsistent"]){
+  const r={status:"live",source:"listed source bytes match",read:"verified",tokenReadiness:state};
+  for(const stage of ["uninitialized","unregistered","ready"]){
+   if(stage===state)assertGrowStage(r,stage);else assert.throws(()=>assertGrowStage(r,stage));
+  }
+ }
 });

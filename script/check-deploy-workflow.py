@@ -21,7 +21,7 @@ for s in steps:
         assert s["name"] == expected[-1]
 assert steps[-1]["if"] == "inputs.mode != 'verify'"
 assert steps[-2]["if"] == "inputs.mode == 'verify'"
-assert steps[-4]["if"] == "inputs.mode == 'resubmit' || (inputs.package != 'valley' && inputs.mode == 'deploy')"
+assert steps[-4]["if"] == "inputs.mode == 'initialize' || inputs.mode == 'register' || inputs.mode == 'resubmit' || (inputs.package != 'valley' && inputs.mode == 'deploy')"
 print("Deployment workflow syntax, unique steps and secret boundaries verified")
 
 # The former Coin-only release manifest is historical, not authorization.
@@ -185,3 +185,14 @@ for event in ("push", "pull_request"):
     assert "gno3d/**" not in ignored and "contracts/**" not in ignored
 assert "npm run check" in [step.get("run") for step in ui_doc["jobs"]["chromium"]["steps"]]
 print("Presentation CI routing verified; release workflow remains manual and full")
+
+# Controller writes are manual, fixed method, fixed signer, zero attached funds.
+controller_script = pathlib.Path("script/grow-controller-onyx.sh").read_text()
+assert "maketx call" in controller_script and "-simulate test" in controller_script
+assert "-max-deposit 5000000ugnot" in controller_script and "-gas-wanted 30000000" in controller_script
+assert "-send" not in controller_script
+for mode in ("initialize", "register"):
+    assert mode in doc["on" if "on" in doc else True]["workflow_dispatch"]["inputs"]["mode"]["options"]
+    rejected = subprocess.run(["bash", "script/grow-controller-onyx.sh"], env=dict(safe_env, DEPLOY_MODE=mode, GNO_PACKAGE="world_full"), capture_output=True, text=True, timeout=5)
+    assert rejected.returncode != 0
+print("Controller operation boundaries verified")

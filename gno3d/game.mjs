@@ -1,4 +1,5 @@
 import * as T from "three";
+import {readAvatar,avatarStyle} from "./assets/player-avatar.mjs";
 import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture} from "./assets/environment.mjs";
 import {CROPS,CROP_IDS,VEGETABLES,STORAGE_ITEMS,isSeed,plotCrop,totalSeeds,cropCount,labelItem} from "./crops.mjs";
 import {itemArt,seedCards,chooseSeed,seedCountLabel,marketCard} from "./crop-ui.mjs";
@@ -621,14 +622,19 @@ function updateCrops(now){
 }
 refreshBuild();
 const player=group(0,5);
-const body=new T.Group();player.add(body);const shirt=box(body,0,.88,0,.55,.7,.36,0x376c70);box(body,0,.73,.195,.43,.41,.04,0x547b76);ball(body,0,1.43,0,.3,0xe0a879);
+const avatar=avatarStyle(readAvatar(localStorage));
+renderer.domElement.dataset.avatar=avatar.id;
+const body=new T.Group();player.add(body);const shirt=box(body,0,.88,0,.55,.7,.36,avatar.shirt);box(body,0,.73,.195,.43,.41,.04,avatar.apron);ball(body,0,1.43,0,.3,0xe0a879);
 const hat=mesh(body,new T.CylinderGeometry(.48,.48,.08,16),0xdbb46a,0,1.58,0);mesh(body,new T.CylinderGeometry(.27,.34,.24,16),0xd4a352,0,1.72,0);mesh(body,new T.CylinderGeometry(.335,.35,.06,16),0x8c6643,0,1.635,0);
 for(const side of [-1,1]){const ear=ball(body,side*.285,1.42,0,.075,0xd99e72);ear.scale.set(.58,1.02,.72);box(body,side*.14,1.02,.226,.058,.055,.025,0xd7b46c);}
 ball(body,0,1.40,.29,.052,0xd49a70);box(body,0,1.33,.266,.09,.023,.024,0x8d634f);
+// Shared rig, collision, equipment and animations; only appearance differs.
+const hair=ball(body,0,1.48,-.16,.27,avatar.hair);hair.scale.set(1.03,.85,.72);
+if(avatar.id==="female"){const braid=mesh(body,new T.CapsuleGeometry(.092,.22,3,7),avatar.hair,-.19,1.27,-.24);braid.rotation.z=-.22;ball(body,-.225,1.10,-.24,.073,0x9c5944)}
 const neckerchief=box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=ball(body,.10,1.13,.25,.065,0xb97251);knot.scale.set(.8,1.05,.7);
 const legs=[],arms=[];
 for(const x of [-.15,.15]){const g=new T.Group();g.position.set(x,.64,0);body.add(g);box(g,0,-.24,0,.22,.47,.24,0x344a51);box(g,0,-.48,.07,.25,.14,.36,0x604936);legs.push(g)}
-for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);box(g,0,-.16,0,.22,.28,.25,0x376c70);box(g,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(g)}
+for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);box(g,0,-.16,0,.22,.28,.25,avatar.shirt);box(g,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(g)}
 // Woven harvest basket, attached to the back, with visible bundles tied to inventory.
 const basket=new T.Group();body.add(basket);basket.position.set(0,.79,-.37);
 const basketBody=mesh(basket,new T.CylinderGeometry(.31,.23,.49,12),0xb68a4c,0,0,0);

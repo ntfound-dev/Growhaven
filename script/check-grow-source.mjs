@@ -8,13 +8,19 @@ export function assertGrowSource(result,{requireInitialized=false}={}){
  if(!["uninitialized","unregistered","ready"].includes(result.tokenReadiness))throw Error("GROW supply/registry proof unavailable: "+result.tokenReadiness);
  if(requireInitialized&&result.tokenReadiness!=="ready")throw Error("GROW must be initialized and registered before World Full simulation");
 }
+export function assertGrowStage(result,stage){
+ assertGrowSource(result,{requireInitialized:stage==="ready"});
+ if(!["uninitialized","unregistered","ready"].includes(stage)||result.tokenReadiness!==stage)throw Error("GROW stage mismatch; expected "+stage+", got "+result.tokenReadiness);
+}
 async function main(){
  const args=process.argv.slice(2);
- if(args.length>1||(args.length===1&&args[0]!=="--require-initialized"))throw Error("Unexpected verification option");
+ if(args.length>1||(args.length===1&&!["--require-initialized","--expect-uninitialized","--expect-unregistered"].includes(args[0])))throw Error("Unexpected verification option");
  const result=await auditTarget("grow");
  // Public fields only; print even when the release gate rejects the result.
  console.log("GROW public verification:",JSON.stringify(result));
- assertGrowSource(result,{requireInitialized:args.length===1});
+ if(args[0]==="--expect-uninitialized")assertGrowStage(result,"uninitialized");
+ else if(args[0]==="--expect-unregistered")assertGrowStage(result,"unregistered");
+ else assertGrowSource(result,{requireInitialized:args[0]==="--require-initialized"});
  console.log("GROW listed source bytes and public reads verified; supply:",result.totalSupply);
  console.log("GROW token readiness:",result.tokenReadiness);
  console.log("No deployment receipt, initialization transaction or wallet compatibility inferred.");

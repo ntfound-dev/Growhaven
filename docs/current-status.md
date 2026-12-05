@@ -775,3 +775,7 @@ Browser acceptance run 47558076133: all four visual shards and the session SDK p
 ## Compact mobile World Full HUD — 2026-12-06
 
 Following player screenshot feedback, the full-world HUD now has a full-width, evenly distributed navigation row on narrow screens, consistent 44px touch targets, reduced visual chrome, and a shared status row with the collapsed Wallet control. Wallet details expand below the status row. Existing action IDs, visibility and disabled conditions, keyboard focus and pointer interaction remain unchanged. CSS-only change in 9933487; no contract or inventory mutation. Earlier inventory/touch fix browser acceptance 47581378237 passed; production was still serving 3df3ac5 at the time of this change. New layout CI and physical-device/production verification remain pending.
+
+### Collapsed Wallet height regression — 2026-12-06
+
+Browser run 47582928472 passed all visual shards and session SDK proof but both Onyx shards failed the existing collapsed Wallet height <=45px assertion. The 44px minimum summary plus the containing border exceeded that budget. Commit fb9e4b6 sets the collapsed outer Wallet to a 44px border-box and fits its summary within the available height; the expanded details layout is unchanged. Existing test assertion retained. New CI and production verification pending.

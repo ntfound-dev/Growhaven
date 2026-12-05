@@ -64,3 +64,15 @@
 
 /* Map destination marker shows direct direction, not a computed walkable route. */
 .destination-hint{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:34px}.village-dock #guide-cancel{background:transparent;color:#f5e9d2;border:0;box-shadow:none;min-width:38px;min-height:40px;font-size:19px;padding:0}.station-panel #guide-start{align-self:stretch;background:#e5e7ce;color:#365c40;font-weight:650;border-color:#b8c49e}.village-dock #guide-cancel[hidden]{display:none!important}
+
+/* Same analog input feel as the private farm, with a circular thumbstick. */
+.movement{display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#village-pad{position:relative;width:134px;height:134px;border-radius:50%;border:1.5px solid #fafbe395;background:#263d3047;box-shadow:inset 0 0 0 9px #263d301f,0 5px 18px #10231823;display:grid;place-items:center;touch-action:none;cursor:grab;transition:background .18s;-webkit-tap-highlight-color:transparent}
+#village-pad.held{background:#263d3070;cursor:grabbing}
+#village-pad:focus-visible{outline:2px solid #f5e9d2;outline-offset:4px}
+#village-knob{width:51px;height:51px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#e8efd6,#a8bc91);border:2px solid #fff9;box-shadow:0 4px 12px #18342450;pointer-events:none;position:relative;transition:transform .12s ease-out}
+#village-pad.held #village-knob{transition:none}
+#village-pad>span:not(#village-knob){position:absolute;width:5px;height:5px;border-radius:50%;background:#f5e9d28c;pointer-events:none}
+.stick-north{top:10px;left:calc(50% - 2.5px)}.stick-east{right:10px;top:calc(50% - 2.5px)}.stick-south{bottom:10px;left:calc(50% - 2.5px)}.stick-west{left:10px;top:calc(50% - 2.5px)}
+@media(max-width:700px){#village-pad{width:106px;height:106px}#village-knob{width:42px;height:42px}}
+@media(max-height:480px) and (orientation:landscape){#village-pad{width:104px;height:104px}#village-knob{width:40px;height:40px}}

@@ -231,9 +231,22 @@ try{
    await page.locator("#station-close").click();
    assert.equal(await page.locator("#station-panel").isVisible(),false);
    await page.screenshot({path:out+"/"+c.name+"-village.png"});
-   const marker=await page.locator("#village-position").getAttribute("cx");
-   const move=await bounds(page,'[data-move="right"]');await page.mouse.move(move.x+move.width/2,move.y+move.height/2);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();
-   await page.waitForFunction(initial=>Number(document.getElementById("village-position").getAttribute("cx"))>Number(initial)+.1,marker);
+   const marker=()=>page.locator("#village-position").evaluate(el=>({x:Number(el.getAttribute("cx")),y:Number(el.getAttribute("cy"))}));
+   const initial=await marker(),padBox=await bounds(page,"#village-pad"),x=padBox.x+padBox.width/2,y=padBox.y+padBox.height/2;
+   const moved=()=>page.waitForFunction(start=>{const e=document.getElementById("village-position");return Number(e.getAttribute("cx"))>start.x+.12&&Number(e.getAttribute("cy"))>start.y+.12;},initial,{timeout:15000});
+   if(c.mobile){
+    const cdp=await ctx.newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y,id:1}]});
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+padBox.width*.23,y:y+padBox.width*.23,id:1}]});
+    try{await moved();}finally{await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await cdp.detach();}
+   }else{
+    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+padBox.width*.23,y+padBox.width*.23,{steps:4});
+    try{await moved();}finally{await page.mouse.up();}
+   }
+   await page.waitForFunction(()=>!document.getElementById("village-pad").classList.contains("held"));
+   const stopped=await marker();await page.waitForTimeout(350);const after=await marker();
+   assert.ok(Math.hypot(stopped.x-after.x,stopped.y-after.y)<.06,"joystick movement must stop on release");
+   assert.equal(await page.locator("#village-knob").evaluate(el=>el.style.transform),"translate(0px, 0px)");
    await page.screenshot({path:out+"/"+c.name+"-village-walking.png"});
    await page.goto(base+"/gno3d/world-play.html",{waitUntil:"domcontentloaded"});
    await page.locator(".play-world-link").waitFor({state:"visible"});

@@ -4,6 +4,7 @@ import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
 import {STATIONS,nearestStation,villageDestination} from "./village-layout.mjs";
 import {rect,blocked} from "./rooms.mjs";
+import {stick,worldInput,angleDelta,approach} from "./controls.mjs";
 const el=id=>document.getElementById(id),reader=createWorldReader();
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
 const WORLD_SCALE=2.4, EDGE=11*WORLD_SCALE;
@@ -237,17 +238,26 @@ async function startScene(){
  addEventListener("pagehide",()=>presence.stop());document.addEventListener("visibilitychange",()=>{if(document.hidden&&presence.active())presence.stop();});
  const pressed=new Set(),mapping={w:"up",arrowup:"up",s:"down",arrowdown:"down",a:"left",arrowleft:"left",d:"right",arrowright:"right"};
  addEventListener("keydown",e=>{const key=mapping[e.key.toLowerCase()];if(key&&el("station-panel").hidden&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(key);}});
- addEventListener("keyup",e=>pressed.delete(mapping[e.key.toLowerCase()]));addEventListener("blur",()=>pressed.clear());
- for(const b of document.querySelectorAll("[data-move]")){const k=b.dataset.move;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);pressed.add(k);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>pressed.delete(k);}
+ addEventListener("keyup",e=>pressed.delete(mapping[e.key.toLowerCase()]));
+ const pad=el("village-pad"),knob=el("village-knob");let pointer=null,analog={x:0,y:0};
+ function resetStick(){const id=pointer;pointer=null;analog={x:0,y:0};pad.classList.remove("held");knob.style.transform="translate(0px,0px)";if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id);}
+ function clearMovement(){pressed.clear();resetStick();}
+ function moveStick(e){const b=pad.getBoundingClientRect(),radius=b.width*.33,dx=e.clientX-b.left-b.width/2,dy=e.clientY-b.top-b.height/2,scale=Math.min(1,radius/Math.max(.001,Math.hypot(dx,dy)));analog=stick(dx,dy,radius);knob.style.transform="translate("+dx*scale+"px,"+dy*scale+"px)";}
+ pad.addEventListener("pointerdown",e=>{if(pointer!==null||!el("station-panel").hidden||el("town-feed").open||e.button!==0)return;e.preventDefault();pointer=e.pointerId;pad.setPointerCapture(pointer);pad.classList.add("held");moveStick(e);});
+ pad.addEventListener("pointermove",e=>{if(e.pointerId===pointer)moveStick(e);});
+ for(const ev of ["pointerup","pointercancel","lostpointercapture"])pad.addEventListener(ev,e=>{if(e.pointerId===pointer)resetStick();});
+ addEventListener("blur",clearMovement);addEventListener("pagehide",clearMovement);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearMovement();});
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
  resize();addEventListener("resize",resize);let last=performance.now(),stride=0;
  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
-  const paused=el("town-feed").open||!el("station-panel").hidden;if(paused)pressed.clear();const dx=paused?0:Number(pressed.has("right"))-Number(pressed.has("left")),dz=paused?0:Number(pressed.has("down"))-Number(pressed.has("up")),len=Math.max(1,Math.hypot(dx,dz));
-  const n=moveVillage(avatar.position.x,avatar.position.z,dx/len*dt*5.5,dz/len*dt*5.5,obstacles);
-  avatar.position.x=Math.max(-EDGE,Math.min(EDGE,n.x));avatar.position.z=Math.max(-EDGE,Math.min(EDGE,n.z));
-  if(dx||dz){avatar.rotation.y=Math.atan2(dx,dz);stride+=dt*13;}
-  legs.forEach((l,i)=>l.rotation.x=dx||dz?Math.sin(stride+i*Math.PI)*.45:0);
-  arms.forEach((a,i)=>a.rotation.x=dx||dz?-Math.sin(stride+i*Math.PI)*.36:0);
+  const paused=el("town-feed").open||!el("station-panel").hidden;if(paused&&(pointer!==null||pressed.size))clearMovement();
+  const input=paused?{x:0,z:0}:worldInput(Number(pressed.has("right"))-Number(pressed.has("left"))+analog.x,Number(pressed.has("down"))-Number(pressed.has("up"))+analog.y,0);
+  const x=avatar.position.x,z=avatar.position.z,n=moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles);
+  avatar.position.x=n.x;avatar.position.z=n.z;
+  const speed=dt>0?Math.hypot(n.x-x,n.z-z)/dt:0,amplitude=Math.min(1,speed/5.5);
+  if(speed>.025){const facing=Math.atan2(n.x-x,n.z-z);avatar.rotation.y+=angleDelta(avatar.rotation.y,facing)*(1-Math.exp(-dt*14));stride+=dt*13*amplitude;}
+  legs.forEach((l,i)=>l.rotation.x=approach(l.rotation.x,Math.sin(stride+i*Math.PI)*.45*amplitude,16,dt));
+  arms.forEach((a,i)=>a.rotation.x=approach(a.rotation.x,-Math.sin(stride+i*Math.PI)*.36*amplitude,16,dt));
   void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now);
   for(const v of visitors.values()){const k=Math.min(1,dt*3);v.node.position.x+=(v.x-v.node.position.x)*k;v.node.position.z+=(v.z-v.node.position.z)*k;}
   const next=nearestStation(wirePos(avatar.position.x),wirePos(avatar.position.z),1.8);

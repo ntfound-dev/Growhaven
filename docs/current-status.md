@@ -720,3 +720,8 @@ After the mobile callback audit, World Full receipt processing uses a quick prof
 ## 2026-12-05 — Public Village player UX
 
 Player reports farm transaction delay disappeared after deployment a571b2e. New village issue: already authorized account prompted to connect again and Market exposed stacked developer forms. Added read-only resume on Full village entry, preserved pending journal, compact wallet status, separated market activities, item tiles, quantity/total checkout, player request/barter composer, automatic receipt polling for confirmed village writes, and browser regression coverage. No change to deployed contracts; no new authorization or session key persistence. Source-based fixed NPC prices mirror profession.gno and namedCrop in production.gno. Mobile acceptance and deployment are pending.
+
+
+## Merchant catalogue v3
+
+User verified Village wallet resumes and trade completed; screenshots showed low-contrast prices, all tabs green, cropped nested scroll and emoji art. Replaced merchant art with local faceted vector assets and improved typography, hierarchy, category filters and checkout placement. Existing wallet/receipt logic unchanged. Fixed the previous browser acceptance scenario that expected a catalogue for an unclaimed fixture; now tests unclaimed gating then claimed catalogue. Mobile acceptance and deployment pending.

@@ -42,3 +42,8 @@ Local Farm and public read-only Village do not require Adena. The project owner 
 ## Player-first World Full market (2026-12-05)
 
 Village entry attempts to resume the already authorized Adena account using the verified account/network path without establishing another connection. If authorization is absent, manual connect remains available. Existing pending journals are preserved. The Market sheet has Buy, Sell, Requests and Barter activities; item tiles show the canonical contract's fixed NPC prices and verified inventory. A selected item has quantity controls and a total in Coin. Requests/exchanges use human-readable durations and separate compose mode. Village transaction confirmation checks the existing receipt gate before refreshing; no optimistic balances or automatic resubmission. Technical diagnostics remain under Help & account outside the merchant view. Autosign keys are never persisted or transferred across page navigation. The real mobile wallet and latency still require player verification.
+
+
+### Merchant catalogue v3
+
+Original local faceted SVG merchandise icons replace emoji; each seed packet has a crop color and separate produce artwork. Shop uses three-column parchment tiles with serif item names, gold Coin values, legible owned quantities, category filters, a checkout above the catalogue, and an independently scrollable station sheet (no nested cropped merchandise list). Scoped selector specificity fixes the global green button override; only the active tab and selected item are emphasized. Transaction arguments, wallet checks, and contract prices are unchanged. Browser fixture tests now explicitly distinguish unclaimed from claimed wallets and verify art decoding, active tab contrast, and category filtering.

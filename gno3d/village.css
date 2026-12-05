@@ -241,3 +241,48 @@
 .market-order{background:#f4ecd6;border:1px solid #d8c9a8!important;border-radius:8px;padding:8px!important;margin-top:6px}
 .market-order p:first-child{font-weight:700;font-size:13px}
 @media(max-width:700px){.station-panel.merchant-mode{top:auto;bottom:max(8px,env(safe-area-inset-bottom));right:8px;width:calc(100% - 16px);max-height:calc(100dvh - 16px)}}
+
+
+/* Merchant catalogue v3 — faceted game art, parchment and brass, true active states. */
+.station-navigation{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.station-navigation:not(:has(button:not([hidden]))){display:none}
+.station-navigation #guide-start{flex:1}
+.station-panel.merchant-mode:not(.station-recovery){width:min(480px,calc(100vw - 20px));padding:11px;gap:6px;background:#f4e7ca;border:1px solid #b69b66;box-shadow:0 14px 45px #182d2670;scroll-padding-top:70px}
+.station-panel.merchant-mode:not(.station-recovery) .station-title{position:sticky;top:-11px;margin:-11px -11px 0;padding:10px 13px;background:#294b37;color:#f9ecd0;border-bottom:2px solid #b9a066;border-radius:13px 13px 0 0;z-index:3}
+.merchant-mode .station-title small{display:block;font:600 9px/1.2 system-ui;letter-spacing:.18em;color:#d9c48d;margin-bottom:3px}
+.merchant-mode:not(.station-recovery) .station-title h2{font:700 25px/1 Georgia,"Palatino Linotype",serif;letter-spacing:-.035em;margin:0}
+.merchant-mode .station-buttons{gap:5px}.merchant-mode .station-title button{min-height:36px;min-width:36px;background:#46644a;color:#f8edcf;border:1px solid #83916b;padding:5px 9px;font-size:12px}
+.merchant-mode .station-navigation{padding:0 2px;min-height:32px}
+.merchant-mode .station-navigation #directory-back,.merchant-mode .station-navigation #guide-start{min-height:30px;background:transparent;border:0;color:#536743;font:600 11px system-ui;text-align:left;flex:0 1 auto}
+.station-panel.merchant-mode .wallet-compact{padding:5px 8px;background:#e1e7cd;color:#304a36}
+.merchant-mode .wallet-compact h3,.merchant-mode .wallet-compact p{font-size:10px}
+.station-panel.merchant-mode #village-trade .market-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px;margin:7px 0;background:#ddd0af;border:1px solid #cbb78a;border-radius:9px}
+.station-panel.merchant-mode #village-trade .market-tabs button{min-height:39px;margin:0;padding:5px 2px;background:#f3e8cc;color:#38553d;border:1px solid transparent;font:700 12px/1.2 Georgia,serif;border-radius:6px;box-shadow:none}
+.station-panel.merchant-mode #village-trade .market-tabs button[aria-pressed=true]{background:#365c40;color:#fff1d3;border-color:#567449;box-shadow:0 2px 0 #8a9264}
+.merchant-mode .market-balance{background:#f8efd8;border:1px solid #cbb78a;border-radius:7px;padding:6px 9px}
+.merchant-mode .market-balance p:first-child{font:700 18px/1.3 Georgia,serif;color:#78591f}
+.merchant-mode .market-balance p:last-child{font-size:10px;color:#566444}
+.station-panel.merchant-mode #village-trade-body section{background:#fcf4df;border:1px solid #cdb78b;border-radius:9px;padding:9px;margin-top:7px}
+.station-panel.merchant-mode #village-trade-body section h3{font:700 19px/1.2 Georgia,"Palatino Linotype",serif;color:#304c35;letter-spacing:-.02em;margin:0 0 7px}
+.station-panel.merchant-mode #village-trade .market-categories{display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:0 0 8px}
+.station-panel.merchant-mode #village-trade .market-categories button{min-height:31px;margin:0;padding:4px 9px;background:#eee1c2;color:#4d5f3d;border:1px solid #d1bc91;font:600 11px system-ui;border-radius:20px}
+.station-panel.merchant-mode #village-trade .market-categories button[aria-pressed=true]{background:#cdd9ac;border-color:#778952;color:#2e482d}
+.merchant-mode .market-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:none;overflow:visible;padding:0}
+.station-panel.merchant-mode #village-trade .market-item{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;text-align:center;margin:0;padding:5px 5px 7px;min-height:115px;background:#f8efd9;border:1px solid #cdb78b;border-radius:8px;color:#2f4b35;box-shadow:0 2px 0 #e4d3ac;overflow:hidden}
+.station-panel.merchant-mode #village-trade .market-item[aria-pressed=true]{background:#e7ebd1;border-color:#63834e;box-shadow:0 0 0 1px #63834e,0 2px 0 #a9b38b}
+.market-item-art{display:grid;place-items:center;width:100%;height:59px;background:radial-gradient(ellipse at 50% 44%,#f8efd8,#e5dfbd 87%);border-radius:5px}
+.market-art{display:block;object-fit:contain;width:66px;height:61px;max-width:100%;pointer-events:none}
+.market-item strong{font:700 12px/1.15 Georgia,"Palatino Linotype",serif;min-height:26px;display:grid;place-items:center;color:#2f4b35}
+.market-price{font:700 12px/1.1 Georgia,serif;color:#805b1f}
+.market-owned{font:500 10px/1.2 system-ui;color:#5e694c!important}
+.merchant-mode .market-checkout{background:#e3e9cb;border:1px solid #9bad79;border-radius:8px;margin:0 0 9px;padding:7px;grid-template-columns:minmax(0,1fr) auto}
+.market-checkout-item{display:flex;align-items:center;gap:5px;min-width:0}.market-checkout-item .market-art{width:40px;height:38px;flex:none}.market-checkout-item strong{font:700 14px/1.2 Georgia,serif}
+.station-panel.merchant-mode #village-trade .market-step button{background:#f8efd8;color:#304e39;border:1px solid #b9b58d;min-width:32px;min-height:32px}
+.station-panel.merchant-mode #village-trade .market-checkout>button{font:700 15px Georgia,serif;background:#365c40;color:#fff1d3;border-color:#6b8051;min-height:40px}
+.market-checkout p{grid-column:1/-1;margin:0;font-size:11px;color:#754e2f}
+.market-order .market-art{width:44px;height:42px;float:right}
+.market-exchange-art{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;color:#7a693b}.market-exchange-art .market-art{float:none}
+.merchant-mode .market-board form label{font:600 12px Georgia,serif}.merchant-mode .market-board form select,.merchant-mode .market-board form input{background:#fff8e6}
+@media(max-width:700px){.station-panel.merchant-mode:not(.station-recovery){width:calc(100% - 16px);right:8px;top:auto;bottom:8px;max-height:calc(100dvh - 16px)}}
+@media(max-width:340px){.merchant-mode .market-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:480px) and (orientation:landscape){.station-panel.merchant-mode:not(.station-recovery){top:8px;bottom:8px;width:min(460px,57vw);max-height:calc(100dvh - 16px)}}

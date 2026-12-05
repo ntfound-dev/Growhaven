@@ -1,6 +1,7 @@
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {goods,fullGoods,fullSupplies,orderAction,barterAction} from "./chain/economy-contract.mjs";
 import {validAddress} from "./chain/gno-rpc.mjs";
+import {marketArt,marketCategory} from "./assets/market-art.mjs";
 // The live World contract is authoritative; all displayed permissions are hints.
 export function stationCommands(id,record,inventory,account,now){
  if(!inventory?.claimed)return [];
@@ -30,7 +31,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null){
 const labels={AcceptOrder:"Accept",DeliverOrder:"Deliver",CancelOrder:"Cancel & refund",ExpireOrder:"Expire & refund",FeedHen:"Feed hen",CollectHen:"Collect eggs",TransferAsset:"Transfer idle hen",BuyHen:"Buy hen · 12 Coin"};
 export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,onChange=()=>{},onSettled=()=>{}}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
- let selected=null,working=false,marketView="buy",marketItem=null,quantity=1,compose=false;
+ let selected=null,working=false,marketView="buy",marketItem=null,quantity=1,compose=false,category="seeds";
  const msg=value=>{el("village-wallet-status").textContent=value;};
  function button(title,fn,disabled=false){const b=doc.createElement("button");b.type="button";b.textContent=title;b.disabled=disabled;b.onclick=fn;return b;}
  function section(title){const div=doc.createElement("section"),h=doc.createElement("h3");h.textContent=title;div.append(h);body.append(div);return div;}
@@ -45,30 +46,32 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  const sellPrices={wheat:6,corn:7,eggs:5,milk:6,fertilizer:3,vegetables:4,wood:1,bread:15,breakfast:20,soup:17,tool:6,fence:4,parts:4,furniture:10,tomato:5,cabbage:8,carrot:3,lettuce:5,bellPepper:7,pumpkin:11};
  const itemName=item=>item==="seed"?"Wheat seeds":item.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,s=>s.toUpperCase()).replace(/ seed$/i," seeds");
  const stock=(inv,item)=>Number(inv[({seed:"seeds",cornSeed:"cornSeeds",vegetableSeed:"vegetableSeeds"})[item]??item]??0);
- const itemIcon=item=>item==="seed"||item.endsWith("Seed")?"🌱":({wheat:"🌾",corn:"🌽",eggs:"🥚",milk:"🥛",fertilizer:"🪴",vegetables:"🥬",wood:"🪵",bread:"🍞",breakfast:"🍳",soup:"🥣",tool:"🔧",parts:"⚙",fence:"▥",furniture:"🪑",tomato:"🍅",cabbage:"🥬",carrot:"🥕",lettuce:"🥬",bellPepper:"🫑",pumpkin:"🎃"})[item]??"◇";
+ const artFor=item=>{const img=doc.createElement("img");img.src=marketArt(item);img.alt="";img.width=72;img.height=66;img.decoding="async";img.className="market-art";return img;};
  function compactOrderList(parent,d,inv,account,locked){
   if(!d.orders.length)line(parent,"No requests yet. Post a request for supplies.");
-  for(const o of d.orders){const a=doc.createElement("article");a.className="market-order";line(a,itemIcon(o.item)+" "+o.quantity+" "+itemName(o.item));line(a,o.reward+" Coin · "+o.status.toLowerCase());for(const cmd of stationCommands("market",o,inv,account,Math.floor(Date.now()/1000)))a.append(button(labels[cmd.action],()=>void submit(cmd),locked));parent.append(a);}
+  for(const o of d.orders){const a=doc.createElement("article");a.className="market-order";a.append(artFor(o.item));line(a,o.quantity+" "+itemName(o.item));line(a,o.reward+" Coin · "+o.status.toLowerCase());for(const cmd of stationCommands("market",o,inv,account,Math.floor(Date.now()/1000)))a.append(button(labels[cmd.action],()=>void submit(cmd),locked));parent.append(a);}
   if(d.nextOrder)parent.append(button("More requests",()=>void task(()=>session.refresh(d.nextOrder)),locked));
  }
  function market(s,inv,locked){
   const d=s.data,nav=doc.createElement("nav");nav.className="market-tabs";nav.setAttribute("aria-label","Market activities");
   for(const [id,title] of [["buy","Buy"],["sell","Sell"],["orders","Requests"],["barter","Barter"]]){
-   const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;compose=false;render();});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
+   const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;compose=false;category=id==="buy"?"seeds":"all";render();});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
   }body.append(nav);
   const wallet=doc.createElement("div");wallet.className="market-balance";line(wallet,"◈ "+inv.coins+" Coin");line(wallet,"Bag "+(d.business?d.business.used+" / "+d.business.capacity:"")+" · "+inv.locked+" reserved");body.append(wallet);
   if(marketView==="buy"||marketView==="sell"){
    const buying=marketView==="buy",prices=buying?buyPrices:sellPrices,all=(buying?fullSupplies:fullGoods).filter(i=>prices[i]>0),items=buying?all:all.filter(i=>stock(inv,i)>0);
-   const heading=section(buying?"General store":"Sell from your bag");heading.className="market-shop";
+   const heading=section(buying?"Merchant’s stock":"From your harvest");heading.className="market-shop";
    if(!items.length){line(heading,"Your bag has no produce to sell yet.");return;}
+   const filters=doc.createElement("nav");filters.className="market-categories";filters.setAttribute("aria-label","Goods categories");
+   for(const [key,label] of [["all","All"],["seeds","Seeds"],["produce","Produce"],["supplies","Supplies"]]){if(key!=="all"&&!items.some(i=>marketCategory(i)===key))continue;const b=button(label,()=>{category=key;marketItem=null;quantity=1;render();});b.dataset.marketCategory=key;b.setAttribute("aria-pressed",String(category===key));filters.append(b);}heading.append(filters);
    const grid=doc.createElement("div");grid.className="market-items";
-   for(const item of items){const tile=button("",()=>{marketItem=item;quantity=1;render();});tile.className="market-item";tile.dataset.marketItem=item;tile.setAttribute("aria-pressed",String(marketItem===item));const art=doc.createElement("span"),name=doc.createElement("strong"),price=doc.createElement("small");art.className="market-item-icon";art.textContent=itemIcon(item);art.setAttribute("aria-hidden","true");name.textContent=itemName(item);price.textContent=prices[item]+" Coin · "+stock(inv,item)+" owned";tile.append(art,name,price);grid.append(tile);}heading.append(grid);
+   for(const item of items.filter(i=>category==="all"||marketCategory(i)===category)){const tile=button("",()=>{marketItem=item;quantity=1;render();});tile.className="market-item";tile.dataset.marketItem=item;tile.setAttribute("aria-pressed",String(marketItem===item));const art=doc.createElement("span"),name=doc.createElement("strong"),price=doc.createElement("span"),owned=doc.createElement("small");art.className="market-item-art";art.append(artFor(item));name.textContent=itemName(item);price.className="market-price";price.textContent="◈ "+prices[item]+" Coin";owned.className="market-owned";owned.textContent=stock(inv,item)+" in bag";tile.append(art,name,price,owned);grid.append(tile);}heading.append(grid);
    if(marketItem&&items.includes(marketItem)){
     const item=marketItem,price=prices[item],max=Math.max(0,Math.min(12,buying?Math.floor(inv.coins/price):stock(inv,item),buying&&d.business?d.business.capacity-d.business.used:12));
-    quantity=Math.max(1,Math.min(quantity,max||1));const tray=doc.createElement("div");tray.className="market-checkout";const title=doc.createElement("strong");title.textContent=itemIcon(item)+" "+itemName(item);tray.append(title);
+    quantity=Math.max(1,Math.min(quantity,max||1));const tray=doc.createElement("div");tray.className="market-checkout";const title=doc.createElement("strong");title.textContent=itemName(item);const detail=doc.createElement("div");detail.className="market-checkout-item";detail.append(artFor(item),title);tray.append(detail);
     const step=doc.createElement("div");step.className="market-step";const n=doc.createElement("strong");n.textContent=String(quantity);step.append(button("−",()=>{quantity--;render();},locked||quantity<=1),n,button("+",()=>{quantity++;render();},locked||quantity>=max));tray.append(step);
-    tray.append(button((buying?"Buy":"Sell")+" · "+price*quantity+" Coin",()=>void submit({action:buying?"BuySupply":"SellProduce",args:[item,quantity]}),locked||quantity>max));heading.append(tray);
-    if(!max)line(heading,buying?"Not enough Coin or bag space.":"Nothing available to sell.");
+    tray.append(button((buying?"Buy":"Sell")+" · "+price*quantity+" Coin",()=>void submit({action:buying?"BuySupply":"SellProduce",args:[item,quantity]}),locked||quantity>max));heading.insertBefore(tray,grid);
+    if(!max)line(tray,buying?"Not enough Coin or bag space.":"Nothing available to sell.");
    }else line(heading,"Choose an item to trade.");
    line(heading,"Daily shop limits apply. Review the transaction in Adena.");return;
   }
@@ -82,7 +85,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   }
   if(orders){compactOrderList(sec,d,inv,s.scope.account,locked);return;}
   if(d.barterError)line(sec,"Barter board unavailable. Sync to retry.");else if(!d.barters?.rows.length)line(sec,"No exchanges yet. Offer something from your bag.");
-  for(const b of d.barters?.rows??[]){const row=doc.createElement("article");row.className="market-order";line(row,itemIcon(b.give)+" "+b.giveQty+" "+itemName(b.give)+" ↔ "+b.wantQty+" "+itemName(b.want));line(row,b.status.toLowerCase());const action=barterAction(b,inv,s.scope.account,Math.floor(Date.now()/1000));if(action)row.append(button({AcceptBarter:"Accept exchange",CancelBarter:"Cancel exchange",ExpireBarter:"Expire exchange"}[action],()=>void submit({action,args:[b.id]}),locked));sec.append(row);}
+  for(const b of d.barters?.rows??[]){const row=doc.createElement("article");row.className="market-order";const pair=doc.createElement("div");pair.className="market-exchange-art";pair.append(artFor(b.give),doc.createTextNode("⇄"),artFor(b.want));row.append(pair);line(row,b.giveQty+" "+itemName(b.give)+" ↔ "+b.wantQty+" "+itemName(b.want));line(row,b.status.toLowerCase());const action=barterAction(b,inv,s.scope.account,Math.floor(Date.now()/1000));if(action)row.append(button({AcceptBarter:"Accept exchange",CancelBarter:"Cancel exchange",ExpireBarter:"Expire exchange"}[action],()=>void submit({action,args:[b.id]}),locked));sec.append(row);}
   if(d.barters?.next)sec.append(button("More exchanges",()=>void task(()=>session.olderBarters()),locked));
  }
  function render(){
@@ -136,7 +139,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  el("village-receipt").onclick=()=>void task(async()=>{const r=await session.check();msg(r.status+(r.height?" · block "+r.height:"")+(r.refreshFailed?" · refresh required":""));if(r.status!=="pending")onSettled();});
  el("village-reviewed").onclick=()=>void task(async()=>{if(!el("village-review-check").checked)throw Error("Review Adena activity first.");await session.review();el("village-review-check").checked=false;msg("Wallet reviewed. No transaction resent.");});
  window.addEventListener("beforeunload",e=>{if(working||session.state().pending){e.preventDefault();e.returnValue="";}});
- return {select(s){if(selected?.id!==s?.id){marketView="buy";marketItem=null;quantity=1;compose=false;}selected=s;render();},state:session.state,
+ return {select(s){if(selected?.id!==s?.id){marketView="buy";marketItem=null;quantity=1;compose=false;category="seeds";}selected=s;render();},state:session.state,
   resume:()=>task(async()=>{msg("Checking your existing wallet…");try{await session.resume();msg(session.state().pending?"Review your previous transaction.":"Ready to trade.");}catch(e){msg(session.state().scope?"Wallet connected. Sync to load your bag.":"Connect Adena to trade.");}}),
   sync:()=>task(async()=>{if(session.state().scope&&!session.state().pending){await session.refresh();msg("Bag updated.");}})};
 }

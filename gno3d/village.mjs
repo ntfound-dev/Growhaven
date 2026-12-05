@@ -40,7 +40,7 @@ function renderViews(){
  el("station-panel").classList.toggle("animal-trade-only",animal);
  el("station-data").hidden=actions||animal;
  el("station-kicker").textContent=merchant?"VILLAGE SHOP":animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
- el("station-kicker").hidden=(animal||merchant)&&!pending;
+ el("station-kicker").hidden=animal&&!pending;
  el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Animal Shop":"Browse";
  el("station-views").querySelector('[data-station-view="actions"]').hidden=animal&&!full;
  el("station-views").querySelector('[data-station-view="registry"]').hidden=!animal;
@@ -91,7 +91,7 @@ addEventListener("keydown",e=>{
 });
 function choose(s){selected=s;stationView=s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.select(s);render();renderViews();updateDock();}
 function render(){
- const s=selected;el("station-title").textContent=s?.name??"Explore the square";el("station-detail").textContent=s?descriptions[s.id]:"Walk near a station or use the directory.";
+ const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??"Explore the square";el("station-detail").textContent=s?descriptions[s.id]:"Walk near a station or use the directory.";
  for(const b of el("directory").children)b.setAttribute("aria-pressed",String(b.dataset.station===s?.id));
  const a=el("station-action");a.hidden=s?.id!=="farm";if(s?.id==="farm"){a.href=villageDestination(s.id,full);a.textContent="Return to your farm ↗";}
  el("station-data").replaceChildren();

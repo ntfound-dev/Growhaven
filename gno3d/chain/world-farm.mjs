@@ -49,7 +49,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  async function task(fn){
   if(working)return;
   working=true;lastError="";render();
-  try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);}
+  try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);if(state().scope?.realm===WORLD_FULL_REALM&&state().pending?.state==="request"&&typeof session.refreshPendingView==="function"){try{await session.refreshPendingView();}catch{/* Preserve last verified display if RPC is unavailable. */}}}
   finally{working=false;phase="";render();}
  }
  async function checkSubmitted(r){lastHash=r.hash;onMessage("Submitted · verifying transaction on Onyx.");if(state().scope?.realm!==WORLD_FULL_REALM){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<2&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}onMessage(receipt.status==="pending"?"Submitted · check transaction again":receipt.status+" · block "+receipt.height+(receipt.refreshFailed?" · refresh required":" · farm updated"));}
@@ -72,5 +72,6 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  });
  // Do not invoke onUpdate before the caller has assigned the controller.
  const reviewUnknown=confirmed=>task(async()=>{if(typeof session.reviewUnknown!=="function")throw Error("Use World recovery tools");await session.reviewUnknown(confirmed);onMessage("Wallet reviewed · farm refreshed.");});
- return {state,act,actCommand,render,reviewUnknown};
+ const refreshPendingView=()=>task(async()=>{await session.refreshPendingView();onMessage("Farm view refreshed. Review wallet history before another transaction.");});
+ return {state,act,actCommand,render,reviewUnknown,refreshPendingView};
 }

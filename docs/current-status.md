@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — Adena result callback and crop care
+
+Phone reports harvest succeeds but wallet must be refreshed; screenshot showed missing-hash timeout. Upstream Adena approve-transaction-main returns the response on closing the result screen, with auto-close supported by the backward-compatible boolean false argument. Request automatic result close (`DoContract(tx,false)`) while retaining the approval prompt and receipt verification. If a callback is still missing, refresh the verified Full display automatically, and provide a manual read-only sync in the recovery dialog; unknown requests remain locked until review, no automatic resend. Wheat contract has Plant/Water/Harvest: watering reduces ready time by 15 seconds; watering is optional and no wheat fertilizer action exists. Corn/named crop production supports watering and fertilizer before maturity; clarify the distinction in the journal and wheat target. No contract mutation; physical callback delivery remains unverified. Prior browser acceptance 47496974848 succeeded.
+
 ## 2026-12-05 — Nonblocking Full gameplay during transactions
 
 Player reports both claim and planting succeeded on a physical wallet, but movement appeared frozen during transaction processing. Full previously explicitly disabled joystick, keyboard and frame movement while wallet busy; now exploration remains enabled while all on-chain actions, travel and duplicate writes remain locked. Retain last verified farm display while pending/syncing (dim balances; no optimistic changes; authoritative snapshot stays null until refresh). Check known pending hash up to three times automatically with short gaps; no automatic signing or resubmission. Legacy behavior remains unchanged. Physical latency and FPS not yet measured; reported successes lack independent receipt hashes.

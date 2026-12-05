@@ -29,7 +29,7 @@ test("RPC pending, committed success and committed failure are distinct",async()
 });
 test("wallet action targets only the specified realm with zero native transfer",async()=>{
  let request;
- const wallet=createAdena({AddEstablish:async()=>ok({}),GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async req=>{request=req;assert.ok(Array.isArray(req?.messages),"Adena validateDoContractRequest requires top-level messages");assert.equal(Object.hasOwn(req,"tx"),false);return ok({hash})}});
+ const wallet=createAdena({AddEstablish:async()=>ok({}),GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async (req,visible)=>{assert.equal(visible,false,"Adena auto-close result returns callback");request=req;assert.ok(Array.isArray(req?.messages),"Adena validateDoContractRequest requires top-level messages");assert.equal(Object.hasOwn(req,"tx"),false);return ok({hash})}});
  assert.equal(await wallet.connect(),account);
  assert.equal(await wallet.submit(account,realm,{action:"plant",plot:2}),hash);
  assert.deepEqual(request.messages[0].value,{caller:account,send:"",pkg_path:realm,func:"Plant",args:["2"]});

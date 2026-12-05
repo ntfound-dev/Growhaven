@@ -65,7 +65,7 @@ export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000,
     // Adena TransactionParams requires messages at the top level, not {tx: ...}.
     const tx=callBuilder(expectedAccount,realm,command);
     if(!Array.isArray(tx?.messages)||!tx.messages.length)throw Error("Invalid Adena transaction messages");
-    const data=success(await readWithTimeout(()=>wallet.DoContract(tx),submitTimeout,"Adena has not returned a transaction hash. Review wallet history before retrying; the transaction may already have been sent."));
+    const data=success(await readWithTimeout(()=>wallet.DoContract(tx,false),submitTimeout,"Adena has not returned a transaction hash. Review wallet history before retrying; the transaction may already have been sent."));
     return normalizeHash(data?.hash);
   }
   return {connect,account,accountInfo,submit};

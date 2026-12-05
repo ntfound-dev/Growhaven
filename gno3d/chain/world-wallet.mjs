@@ -64,6 +64,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
    try{return await api.submit(scope,command);}finally{if(pending())profile=null;}
   }),
   refresh:()=>task(refresh),
+  refreshPendingView:()=>task(async()=>{if(scope?.realm!==WORLD_FULL_REALM||!pending())throw Error("No pending Full transaction");displayProfile=await api.profile(scope);return displayProfile.snapshot;}),
   reviewUnknown:(confirmed)=>task(async()=>{if(confirmed!==true||!scope||pending()?.state!=="request")throw Error("Confirm wallet history first");api.acknowledgeUnknown(scope);return refresh();}),
   submit:(action,plot)=>task(async()=>{
    const c=farmCommand(action,plot);if(!scope||!profile||pending())throw Error("Refresh World state first");

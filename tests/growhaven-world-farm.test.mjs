@@ -37,3 +37,6 @@ test("Commercial beds use real crop slots and authorize only valid crop care",()
 
 import {professionWorkspaces,workspaceAccess,orderedWorkspaces} from "../gno3d/chain/world-farm.mjs";
 test("Profession workspaces prioritize verified primary and secondary without inventing exclusive rights",()=>{const p={snapshot:{claimed:true},business:{primary:"Chef",secondary:"Rancher"}};assert.deepEqual(orderedWorkspaces(p).map(w=>w.id),["chef","rancher","starter","farmer","craftsman"]);assert.equal(workspaceAccess(p,"farmer"),"Basic");assert.equal(workspaceAccess(p,"chef"),"Primary");assert.equal(workspaceAccess({snapshot:{claimed:false}},"chef"),null);assert.equal(new Set(professionWorkspaces.map(w=>w.x+","+w.z)).size,5);});
+
+
+test("Full direct crop actions animate without optimistic economy writes",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(code,/startChainWork\(c.action,target\)/);assert.match(code,/startChainWork\(a,target\)/);const animation=code.split("}else if(chainWork){")[1].split("}else if(natureWork){")[0];assert.match(animation,/can.visible=w.action==="water"/);assert.match(animation,/sickle.visible=w.action==="harvest"/);assert.doesNotMatch(animation,/\b(?:apply|advanceWork|persist)\s*\(/);});

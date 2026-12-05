@@ -49,7 +49,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
 const farmNames=Object.freeze({claim:"Claim",plant:"Plant",water:"Water",harvest:"Harvest",buySeed:"BuySeed",sellWheat:"SellWheat"});
 // Compatible with the original 3D farm controller. Both pages share the scoped journal.
 export function createWorldSceneSession(api=createWorldWallet()){
- let scope=null,profile=null,displayProfile=null,busy=false;
+ let scope=null,profile=null,displayProfile=null,busy=false,displayRead=null;
  const pending=()=>scope?api.recovery(scope):null;
  const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:scope?.realm===WORLD_FULL_REALM?displayProfile:null,pending:pending(),busy});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
@@ -64,7 +64,17 @@ export function createWorldSceneSession(api=createWorldWallet()){
    try{return await api.submit(scope,command);}finally{if(pending())profile=null;}
   }),
   refresh:()=>task(refresh),
-  refreshPendingView:()=>task(async()=>{if(scope?.realm!==WORLD_FULL_REALM||!pending())throw Error("No pending Full transaction");displayProfile=await api.profile(scope);return displayProfile.snapshot;}),
+  refreshPendingView:async()=>{
+   const current=scope,record=pending();
+   if(current?.realm!==WORLD_FULL_REALM||!record)throw Error("No pending Full transaction");
+   if(displayRead)return displayRead;
+   // Concurrent read only: a missing wallet callback must not prevent a chain read.
+   const read=(async()=>{const p=await api.profile(current);const latest=scope===current?pending():null;
+    if(latest&&latest.state===record.state&&latest.hash===record.hash)displayProfile=p;
+    return p.snapshot;
+   })();
+   displayRead=read;try{return await read;}finally{if(displayRead===read)displayRead=null;}
+  },
   reviewUnknown:(confirmed)=>task(async()=>{if(confirmed!==true||!scope||pending()?.state!=="request")throw Error("Confirm wallet history first");api.acknowledgeUnknown(scope);return refresh();}),
   submit:(action,plot)=>task(async()=>{
    const c=farmCommand(action,plot);if(!scope||!profile||pending())throw Error("Refresh World state first");

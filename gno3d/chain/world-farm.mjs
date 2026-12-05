@@ -60,7 +60,7 @@ export function worldAction(session,target,now) {
 export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,doc=document}) {
  const session=initialSession??createFarmSession(adapter);
  const el=id=>doc.getElementById(id);
- let working=false,lastError="",phase="";
+ let working=false,lastError="",phase="",pendingRead=false;
  const state=()=>({...session.state(),busy:working||session.state().busy,lastError,phase});
  function render() {
   const s=state();
@@ -76,13 +76,18 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   onUpdate(s);
  }
  let lastHash="";
+ async function refreshWhileAwaiting(){
+  const s=state();if(pendingRead||s.scope?.realm!==WORLD_FULL_REALM||!s.pending||phase!=="Awaiting Adena…"||doc.hidden||typeof session.refreshPendingView!=="function")return;
+  pendingRead=true;try{await session.refreshPendingView();if(working)render();}catch{/* A failed read is not a receipt; keep recovery locked. */}finally{pendingRead=false;}
+ }
  async function task(fn){
   if(working)return;
   working=true;lastError="";render();
+  const poll=setInterval(()=>void refreshWhileAwaiting(),2500);
   try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);if(state().scope?.realm===WORLD_FULL_REALM&&state().pending?.state==="request"&&typeof session.refreshPendingView==="function"){try{await session.refreshPendingView();}catch{/* Preserve last verified display if RPC is unavailable. */}}}
-  finally{working=false;phase="";render();}
+  finally{clearInterval(poll);working=false;phase="";render();}
  }
- async function checkSubmitted(r){lastHash=r.hash;onMessage("Submitted · verifying transaction on Onyx.");if(state().scope?.realm!==WORLD_FULL_REALM){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<2&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}onMessage(receipt.status==="pending"?"Submitted · check transaction again":receipt.status+" · block "+receipt.height+(receipt.refreshFailed?" · refresh required":" · farm updated"));}
+ async function checkSubmitted(r){lastHash=r.hash;onMessage("Submitted · verifying transaction on Onyx.");if(state().scope?.realm!==WORLD_FULL_REALM){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}onMessage(receipt.status==="pending"?"Submitted · check transaction again":receipt.status+" · block "+receipt.height+(receipt.refreshFailed?" · refresh required":" · farm updated"));}
  const act=(action,plot)=>task(async()=>{
   phase="Awaiting Adena…";render();onMessage("Approve the Onyx transaction in Adena.");
   await checkSubmitted(await session.submit(action,plot));
@@ -93,6 +98,8 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   await checkSubmitted(await session.submitCommand(command));
  });
  el("chain-switch").addEventListener("click",e=>{if(state().busy||state().pending){e.preventDefault();onMessage("Resolve your wallet request or check the transaction first.");}});
+ doc.addEventListener("visibilitychange",()=>{if(!doc.hidden)void refreshWhileAwaiting();});
+ window.addEventListener("focus",()=>void refreshWhileAwaiting());
  window.addEventListener("beforeunload",e=>{if(state().busy||state().pending){e.preventDefault();e.returnValue="";}});
  el("chain-refresh").onclick=()=>task(async()=>{await session.refresh();onMessage("Chain state refreshed.");});
  el("chain-claim").onclick=()=>act("claim");

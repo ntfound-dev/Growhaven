@@ -1,4 +1,5 @@
 import * as T from "three";
+import {meadowColors,makeAtmosphere,windGrass} from "./assets/environment.mjs";
 import {CROPS,CROP_IDS,VEGETABLES,STORAGE_ITEMS,isSeed,plotCrop,totalSeeds,cropCount,labelItem} from "./crops.mjs";
 import {itemArt,seedCards,chooseSeed,seedCountLabel,marketCard} from "./crop-ui.mjs";
 import {fresh,apply,load,growth,FIELD_COST,MAX_FIELDS,beginWork,advanceWork,transfer,withBasket,basketVisible} from "./farm.mjs";
@@ -24,10 +25,11 @@ const worldMode=playMode==="world";
 const networkMode=playMode==="gno"||worldMode;
 let state;if(networkMode){state=projectFarm(entrySession()?.state().snapshot);document.body.classList.add("onyx-world")}else{try{state=load(localStorage)}catch{state=fresh()}}
 let chainWorld=null,worldPanel=null;
-const scene=new T.Scene();scene.background=new T.Color(0xb8dcdb);scene.fog=new T.Fog(0xb8dcdb,32,90);
+const scene=new T.Scene();scene.background=new T.Color(0xdce7ca);scene.fog=new T.Fog(0xdce7ca,32,96);
 let renderer;try{renderer=new T.WebGLRenderer({antialias:true});}catch(e){$("failure").hidden=false;throw e;}
 const mobileRender=matchMedia("(pointer: coarse)").matches,renderBudget=createRenderBudget(renderer,{mobile:mobileRender,dpr:devicePixelRatio});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;$("world").append(renderer.domElement);
-const camera=new T.PerspectiveCamera(54,1,.1,120);
+const camera=new T.PerspectiveCamera(54,1,.1,145);
+const reducedMotion=matchMedia("(prefers-reduced-motion:reduce)").matches,atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced:reducedMotion});
 scene.add(new T.HemisphereLight(0xfff4dd,0x647e52,1.85));
 const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);
 const mats=new Map();
@@ -47,7 +49,7 @@ function surfaceTexture(kind){
  const tex=new T.DataTexture(pixels,size,size,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;return tex;
 }
 const groundTex=surfaceTexture("grass");groundTex.repeat.set(16,16);
-const terrain=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshStandardMaterial({map:groundTex,roughness:1}));terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;scene.add(terrain);
+const terrain=new T.Mesh(meadowColors(T,new T.PlaneGeometry(180,180,90,90)),new T.MeshStandardMaterial({map:groundTex,roughness:1,vertexColors:true}));terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;scene.add(terrain);
 const dirt=surfaceTexture("dirt");
 // A single road surface with continuous texture coordinates across every junction.
 const roadData=roadMeshData(),roadGeo=new T.BufferGeometry();
@@ -145,7 +147,7 @@ for(let side=0;side<4;side++){const vertical=side<2,sign=side%2?1:-1;
 }
 borderRails.castShadow=borderPosts.castShadow=true;borderRails.receiveShadow=borderPosts.receiveShadow=true;border.add(borderRails,borderPosts);
 // Distant layered hills and dark forest floor make the outside of the map look continuous.
-for(let i=0;i<18;i++){const angle=i*Math.PI*2/18,r=51+Math.sin(i*2.7)*4;const h=ball(scene,Math.cos(angle)*r,-1.2,Math.sin(angle)*r,9+(i%3)*2,i%2?0x719c69:0x83ae75);h.scale.set(1.7,.55+(i%3)*.14,1.2);h.castShadow=false;}
+// Layered distant hills and clouds are supplied by the shared atmosphere.
 
 // Instanced short grass: one mesh and one draw call instead of thousands of objects.
 function bladeGeometry(){
@@ -159,7 +161,7 @@ function bladeGeometry(){
  const b=new T.BufferGeometry();b.setAttribute("position",new T.Float32BufferAttribute(v,3));b.setAttribute("color",new T.Float32BufferAttribute(colors,3));b.setIndex(indices);b.computeVertexNormals();return b
 }
 const blades=bladeGeometry(),grassMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
-const grassDummy=new T.Object3D(),grassTint=new T.Color();
+const grassDummy=new T.Object3D(),grassTint=new T.Color(),meadowWind=windGrass(grassMat,{reduced:reducedMotion});
 function instanceAt(m,i,x,y,z,sx,sy,sz,angle,color){grassDummy.position.set(x,y,z);grassDummy.rotation.set(0,angle,0);grassDummy.scale.set(sx,sy,sz);grassDummy.updateMatrix();m.setMatrixAt(i,grassDummy.matrix);m.setColorAt(i,color)}
 const meadow=new T.InstancedMesh(blades,grassMat,4200);let grassN=0;
 // Jittered grid fills the meadow evenly, with organic clusters. Never covers paths,
@@ -172,7 +174,7 @@ for(let iz=0;iz<82;iz++)for(let ix=0;ix<82;ix++){
  grassTint.setHSL(.205+rand()*.055,.51+rand()*.17,.40+rand()*.13);
  instanceAt(meadow,grassN++,x,.017,z,size,inBorderBand(x,z)?.23+rand()*.30+cluster*.12:.10+rand()*.10,size,rand()*6.283,grassTint);
 }
-meadow.count=grassN;meadow.receiveShadow=true;scene.add(meadow);
+meadow.count=grassN;meadow.receiveShadow=true;scene.add(meadow);renderer.domElement.dataset.meadowTufts=String(grassN);
 // Small wildflowers in two instanced meshes, decorative only.
 const bloomGeo=new T.IcosahedronGeometry(.065,0),bloomMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
 const flowers=new T.InstancedMesh(bloomGeo,bloomMat,550),flowerStems=new T.InstancedMesh(new T.CylinderGeometry(.012,.018,.20,4),mat(0x5c873f),110);
@@ -180,7 +182,8 @@ let fn=0;
 for(let i=0;i<350&&fn<110;i++){const x=(rand()-.5)*50,z=(rand()-.5)*50;if(!inBorderBand(x,z)&&rand()<.7)continue;if(!landscapeClear(x,z,.5)||GRASS_PATCHES.some(p=>Math.hypot(x-p.x,z-p.z)<1.1)||TREES.some(p=>Math.hypot(x-p.x,z-p.z)<.65))continue;
  const y=.19+rand()*.12;instanceAt(flowerStems,fn,x,y/2,z,1,y/.20,1,0,grassTint.set(0x739d48));for(let j=0;j<5;j++){const ang=j*1.256;instanceAt(flowers,fn*5+j,x+Math.cos(ang)*.05,y,z+Math.sin(ang)*.05,1,.58,1,ang,grassTint.set(i%2?0xf3e8b0:0xf3c956))}fn++}
 flowers.count=fn*5;flowerStems.count=fn;scene.add(flowers,flowerStems);
-const tallGrass=GRASS_PATCHES.map((p,i)=>{const node=group(p.x,p.z),m=new T.InstancedMesh(blades,grassMat,52);for(let j=0;j<52;j++){const angle=j*2.39996,r=.09+Math.sqrt(j/52)*.86;const size=.68+rand()*.34;grassTint.setHSL(.205+(j%5)*.017,.58,.43+(j%4)*.055);instanceAt(m,j,Math.cos(angle)*r,.02,Math.sin(angle)*r,size,.88+rand()*.54,size,angle,grassTint)}m.receiveShadow=true;m.castShadow=true;node.add(m);return {...p,node,i}});
+const cuttableGrassMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
+const tallGrass=GRASS_PATCHES.map((p,i)=>{const node=group(p.x,p.z),m=new T.InstancedMesh(blades,cuttableGrassMat,52);for(let j=0;j<52;j++){const angle=j*2.39996,r=.09+Math.sqrt(j/52)*.86;const size=.68+rand()*.34;grassTint.setHSL(.205+(j%5)*.017,.58,.43+(j%4)*.055);instanceAt(m,j,Math.cos(angle)*r,.02,Math.sin(angle)*r,size,.88+rand()*.54,size,angle,grassTint)}m.receiveShadow=true;m.castShadow=true;node.add(m);return {...p,node,i}});
 const barn=group(BARN.x,BARN.z);
 const penTexture=dirt.clone();penTexture.repeat.set(2,2);penTexture.needsUpdate=true;
 const penFloor=new T.Mesh(new T.PlaneGeometry(8.8,8.8),new T.MeshStandardMaterial({map:penTexture,roughness:1,color:0xe8ddba}));penFloor.rotation.x=-Math.PI/2;penFloor.position.y=.037;penFloor.receiveShadow=true;barn.add(penFloor);
@@ -933,7 +936,7 @@ function frame(){
  const now=Date.now();
  if(now-lastUI>100){lastUI=now;
  updateCrops(now);ui()}
- renderer.render(scene,camera);
+ meadowWind(performance.now()/1000);atmosphere.update(camera,performance.now()/1000);renderer.render(scene,camera);
 }
 if(worldMode){
  const arch=group(VILLAGE_PORTAL.x,VILLAGE_PORTAL.z);

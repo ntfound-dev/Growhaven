@@ -162,6 +162,7 @@ try{
    const canvas=await bounds(page,"#world canvas");
    assert.ok(canvas.width>=c.width-1&&canvas.height>=c.height-1);
    assert.ok(Number(await page.locator("#world canvas").getAttribute("data-render-ratio"))>=.8,"valid render budget");
+   assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-tufts"))>500,"farm meadow geometry present");
    const quest=await bounds(page,".quest"),mode=await bounds(page,".mode");
    assert.ok(!intersects(quest,mode),"quest overlaps mode");
    const hud=await bounds(page,".valley-hud"),pad=await bounds(page,"#pad"),action=await bounds(page,"#action");
@@ -210,6 +211,8 @@ try{
    await page.locator("#village-scene canvas").waitFor({state:"visible",timeout:90000});
    await page.waitForFunction(()=>Number(document.getElementById("village-position").getAttribute("cy"))>59);
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-render-ratio"))>=.8,"valid village render budget");
+   assert.equal(await page.locator("#village-scene canvas").getAttribute("data-boundary-sides"),"4");
+   assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-meadow-tufts"))>1000,"dense village meadow geometry present");
    await bounds(page,"#map-toggle");
    await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"true");await bounds(page,"#map-toggle");
    await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"false");
@@ -252,6 +255,12 @@ try{
    assert.ok(Math.hypot(stopped.x-after.x,stopped.y-after.y)<.06,"joystick movement must stop on release");
    assert.equal(await page.locator("#village-knob").evaluate(el=>el.style.transform),"translate(0px, 0px)");
    await page.screenshot({path:out+"/"+c.name+"-village-walking.png"});
+   // Walk toward the south perimeter in portrait, rather than only testing the spawn view.
+   if(c.name==="mobile-portrait"){
+    await page.locator("#village-scene canvas").focus();await page.keyboard.down("ArrowDown");
+    try{await page.waitForFunction(()=>Number(document.getElementById("village-position").getAttribute("cy"))>90,null,{timeout:90000});}finally{await page.keyboard.up("ArrowDown");}
+    await page.screenshot({path:out+"/"+c.name+"-village-perimeter.png"});
+   }
    await page.goto(base+"/gno3d/world-play.html",{waitUntil:"domcontentloaded"});
    await page.locator(".play-world-link").waitFor({state:"visible"});
    assert.equal(await page.locator("#features").isVisible(),false,"no unsigned World controls");

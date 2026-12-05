@@ -7,7 +7,7 @@ fail() { printf '%s\n' "$1" >&2; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${GITHUB_REF:-}" == refs/heads/main ]] || fail "Deployment requires main."
 [[ "${GITHUB_REPOSITORY:-}" == ntfound-dev/Growhaven ]] || fail "Unexpected repository."
-[[ "${DEPLOY_MODE:-}" == simulate || "${DEPLOY_MODE:-}" == deploy ]] || fail "Unknown deployment mode."
+[[ "${DEPLOY_MODE:-}" == simulate || "${DEPLOY_MODE:-}" == deploy || "${DEPLOY_MODE:-}" == resubmit ]] || fail "Unknown deployment mode."
 [[ "${GNO_CHAIN_ID:-}" == onyx-1 ]] || fail "GNO_CHAIN_ID must be onyx-1."
 [[ "${GNO_RPC_URL:-}" == https://rpc.onyx.testnets.gno.land:443 ]] || fail "GNO_RPC_URL must match the official Onyx endpoint."
 [[ "${GNO_DEPLOYER_ADDRESS:-}" =~ ^g1[02-9ac-hj-np-z]{38}$ ]] || fail "Invalid GNO_DEPLOYER_ADDRESS."
@@ -27,6 +27,7 @@ case "${GNO_PACKAGE:-valley}" in
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"
+[[ "$DEPLOY_MODE" != resubmit || "$package" == grow ]] || fail "Resubmission is authorized only for GROW."
 # Dual currency introduces a new dependency and changes World source.
 # Previous Coin-only simulation is historical; do not broadcast yet.
 if [[ "$package" == world_full && "$DEPLOY_MODE" == deploy ]]; then
@@ -37,13 +38,14 @@ fi
 if [[ "$package" == world_full ]]; then
   [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full ]] || fail "Unexpected World full namespace."
 fi
-# The owner approved only a manual Onyx GROW addpkg for the exact simulated
-# bytes. World Full, initialization, activation and sale remain separate.
+# The owner approved only manual same-source inert GROW recovery.
+# World Full, initialization, registration and sale remain separate.
 if [[ "$package" == grow ]]; then
   [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow ]] || fail "Unexpected GROW namespace."
-  if [[ "$DEPLOY_MODE" == deploy ]]; then
+  if [[ "$DEPLOY_MODE" != simulate ]]; then
     [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || fail "GROW deployment requires manual workflow dispatch."
     [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ && "$(git -C "$root" rev-parse HEAD)" == "$GITHUB_SHA" ]] || fail "GROW deployment requires exact checked-out CI commit."
+    [[ "$DEPLOY_MODE" == resubmit ]] || fail "Original GROW addpkg approval is historical; use explicit resubmit only for the inert package."
   fi
 fi
 # Prepare only the intended package. The source in main remains untouched.
@@ -107,14 +109,14 @@ actual="$(gnokey -home "$home" list 2>/dev/null | awk '$2=="growhaven" {for(i=1;
 if ! gnokey -home "$home" -remote "$rpc" query "bank/balances/$actual" >"$work/balance.log" 2>&1; then
   fail "Could not query Onyx wallet balance."
 fi
-# Metadata, not executable queries, guards against both inert and live duplicates.
+# Metadata, not executable queries, guards live packages and permits only scoped inert GROW recovery.
 if ! gnokey -home "$home" -remote "$rpc" query -data "$realm" vm/qpkgmeta_json >"$work/meta.log" 2>&1; then
-  fail "Cannot verify package absence. Do not deploy."
+  fail "Cannot verify package status. Do not submit."
 fi
 status="$(node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0)process.exit(1);const m=JSON.parse(s.slice(i+6));if(!["live","inert","absent"].includes(m.status))process.exit(1);console.log(m.status)' "$work/meta.log")" || fail "Unrecognized metadata; do not deploy."
-[[ "$status" == absent ]] || fail "Package already exists (live or inert). Run verify instead."
+bash "$root/script/check-onyx-package-state.sh" "$package" "$DEPLOY_MODE" "$status" || fail "Package state does not permit this operation. Run verify instead."
 simulate=only
-if [[ "$DEPLOY_MODE" == deploy ]]; then simulate=test; fi
+if [[ "$DEPLOY_MODE" != simulate ]]; then simulate=test; fi
 # Valley/Economy caps unchanged. World simulation 46875613351 used
 # 26,528,753 gas, suggested 27,855,191; use 35M with headroom.
 # 20 GNOT is a maximum storage-deposit authorization, not measured cost.
@@ -130,6 +132,9 @@ if [[ "$package" == world_full || "$package" == grow ]]; then
   gas_wanted=160000000
   max_deposit=20000000
 fi
+# GPAS measured 23,078,800 ugnot for the existing GROW submission.
+# Owner approved a 35 GNOT ceiling for same-source recovery only.
+if [[ "$package" == grow ]]; then max_deposit=35000000; fi
 printf 'Simulation/broadcast parameters: mode=%s gas=%s fee=1000000ugnot max_deposit=%sugnot\n' "$DEPLOY_MODE" "$gas_wanted" "$max_deposit"
 # Print numeric public balance only, never raw CLI output.
 node "$root/script/onyx-diagnostics.mjs" balance "$work/balance.log"

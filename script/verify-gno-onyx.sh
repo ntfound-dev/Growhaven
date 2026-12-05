@@ -27,8 +27,16 @@ curl --fail --silent --show-error --max-time 20 "$rpc/status" >"$work/status.jso
 node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).result;if(r?.node_info?.network!=="onyx-1"||r?.sync_info?.catching_up!==false)process.exit(1)' "$work/status.json" || fail "Wrong or unsynced Onyx RPC."
 if [[ "$package" == grow ]]; then
   [[ "$realm" == gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow ]] || fail "Unexpected GROW namespace."
-  node "$root/script/check-grow-source.mjs"
-  exit 0
+  # Allow GPAS time to process a committed submission, never retry a write.
+  for attempt in $(seq 1 18); do
+    gnokey -remote "$rpc" query -data "$realm" vm/qpkgmeta_json >"$work/meta.log" 2>&1 || fail "GROW metadata unavailable; inspect receipt before any retry."
+    status="$(node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const i=s.indexOf("data: ");if(i<0)process.exit(1);const m=JSON.parse(s.slice(i+6));if(!["live","inert","absent"].includes(m.status))process.exit(1);console.log(m.status)' "$work/meta.log")" || fail "Unrecognized GROW metadata."
+    echo "GROW package status: $status (check $attempt/18)"
+    if [[ "$status" == live ]]; then node "$root/script/check-grow-source.mjs"; exit 0; fi
+    [[ "$status" == inert ]] || fail "GROW package absent; inspect original receipt."
+    if [[ "$attempt" != 18 ]]; then sleep 5; fi
+  done
+  fail "GROW still inert; check GPAS reason and committed receipt. Do not resubmit blindly."
 fi
 for attempt in $(seq 1 12); do
   if ! gnokey -remote "$rpc" query -data "$realm" vm/qpkgmeta_json >"$work/meta.log" 2>&1; then

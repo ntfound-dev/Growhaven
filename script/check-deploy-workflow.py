@@ -21,7 +21,7 @@ for s in steps:
         assert s["name"] == expected[-1]
 assert steps[-1]["if"] == "inputs.mode != 'verify'"
 assert steps[-2]["if"] == "inputs.mode == 'verify'"
-assert steps[-4]["if"] == "inputs.package != 'valley' && inputs.mode == 'deploy'"
+assert steps[-4]["if"] == "inputs.mode == 'resubmit' || (inputs.package != 'valley' && inputs.mode == 'deploy')"
 print("Deployment workflow syntax, unique steps and secret boundaries verified")
 
 # The former Coin-only release manifest is historical, not authorization.
@@ -53,12 +53,14 @@ with tempfile.TemporaryDirectory() as tmp:
         assert (dst/name).read_bytes() == (pathlib.Path("contracts/grow")/name).read_bytes()
     cmd = ["python3", "script/check-grow-release-manifest.py", str(dst)]
     subprocess.run(cmd, check=True)
-    subprocess.run(cmd + ["deploy"], check=True)
+    subprocess.run(cmd + ["deploy"], check=True)  # Historical manifest evidence only.
+    subprocess.run(cmd + ["resubmit"], check=True)
     token = dst/"token.gno"
     original = token.read_bytes()
     token.write_bytes(original + b"\n")
     assert subprocess.run(cmd, capture_output=True).returncode != 0
     assert subprocess.run(cmd + ["deploy"], capture_output=True).returncode != 0
+    assert subprocess.run(cmd + ["resubmit"], capture_output=True).returncode != 0
     token.write_bytes(original)
     (dst/"unexpected.gno").write_text("package grow")
     assert subprocess.run(cmd, capture_output=True).returncode != 0
@@ -75,7 +77,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (isolated/"contracts/release").mkdir(parents=True)
     checker = isolated/"script/check-grow-release-manifest.py"
     shutil.copyfile("script/check-grow-release-manifest.py", checker)
-    for name in ("grow-onyx-simulation.json", "grow-onyx-addpkg-approval.json"):
+    for name in ("grow-onyx-simulation.json", "grow-onyx-addpkg-approval.json", "grow-onyx-resubmit-approval.json"):
         shutil.copyfile(pathlib.Path("contracts/release")/name, isolated/"contracts/release"/name)
     approval = isolated/"contracts/release/grow-onyx-addpkg-approval.json"
     approved = approval.read_text()
@@ -86,7 +88,33 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(isolated_cmd, check=True)
     approval.write_text(approved.replace("manual-addpkg-only", "other"))
     assert subprocess.run(isolated_cmd + ["deploy"], capture_output=True).returncode != 0
-print("Exact GROW production staging and manual addpkg authorization verified; no fixtures")
+    retry = isolated/"contracts/release/grow-onyx-resubmit-approval.json"
+    retry_original = retry.read_text()
+    subprocess.run(isolated_cmd + ["resubmit"], check=True)
+    retry.unlink()
+    assert subprocess.run(isolated_cmd + ["resubmit"], capture_output=True).returncode != 0
+    retry.write_text(retry_original.replace("35000000", "20000000"))
+    assert subprocess.run(isolated_cmd + ["resubmit"], capture_output=True).returncode != 0
+    retry.write_text(retry_original.replace('"inert"', '"live"'))
+    assert subprocess.run(isolated_cmd + ["resubmit"], capture_output=True).returncode != 0
+print("Exact GROW production staging and scoped inert resubmission authorization verified; no fixtures")
+
+# Exhaustive local state/mode/package matrix, no network or signer.
+for pkg in ("valley", "economy", "world", "world_full", "grow", "unknown"):
+    for mode in ("simulate", "deploy", "resubmit", "unknown"):
+        for status in ("absent", "inert", "live", "unknown"):
+            allowed = ((pkg in ("valley", "economy", "world") and mode in ("simulate", "deploy") and status == "absent")
+                       or (pkg == "world_full" and mode == "simulate" and status == "absent")
+                       or (pkg == "grow" and mode == "simulate" and status in ("absent", "inert"))
+                       or (pkg == "grow" and mode == "resubmit" and status == "inert"))
+            got = subprocess.run(["bash", "script/check-onyx-package-state.sh", pkg, mode, status], capture_output=True)
+            assert (got.returncode == 0) == allowed, (pkg, mode, status, got.stderr)
+assert "resubmit" in doc["on" if "on" in doc else True]["workflow_dispatch"]["inputs"]["mode"]["options"]
+deploy_script = pathlib.Path("script/deploy-gno-onyx.sh").read_text()
+assert 'if [[ "$package" == grow ]]; then max_deposit=35000000; fi' in deploy_script
+assert 'bash "$root/script/check-onyx-package-state.sh" "$package" "$DEPLOY_MODE" "$status"' in deploy_script
+assert 'if [[ "$DEPLOY_MODE" != simulate ]]; then simulate=test; fi' in deploy_script
+print("Resubmission state policy verified; all live targets denied")
 
 # Keep the parallel CI release gate comprehensive: no dropped signed suite,
 # no tolerated failure and no skipped shard counted as a successful Gno check.

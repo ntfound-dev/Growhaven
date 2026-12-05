@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "chain": "onyx-1",
+  "realm": "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow",
+  "simulation_manifest_blob": "f79fe7b5a7c2b150b8f50d61aed23f4ce8ab5a81",
+  "simulation_run": 47283378013,
+  "source_commit": "b1d35eb3f12df0289cc3b1144c88cd4263743f0b",
+  "mode": "manual-inert-resubmit-only",
+  "required_status": "inert",
+  "original_receipt_height": 1617310,
+  "original_receipt_hash": "2OWyApRRQABYr0Tck/LzzmpexxGv+z0bdgEX5HvXxjY=",
+  "gpas_storage_required_ugnot": 23078800,
+  "gas_wanted": 160000000,
+  "fee_ugnot": 1000000,
+  "max_deposit_ugnot": 35000000
+}

@@ -172,7 +172,7 @@ for workflow, binaries in ((p, ("gno", "gnokey")), (pathlib.Path(".github/workfl
 assert source in pathlib.Path("script/stage-grow-dependency.sh").read_text()
 print("Active Gno release, source commit and binary checksum pins aligned")
 
-# Presentation-only pushes may omit the heavy suite, never a contract/deployment change.
+# Explicit frontend/client-test-only pushes may omit the heavy suite, never a contract/deployment change.
 triggers = ci_doc["on" if "on" in ci_doc else True]
 ui_doc = yaml.safe_load(pathlib.Path(".github/workflows/browser-acceptance.yml").read_text())
 ui_triggers = ui_doc["on" if "on" in ui_doc else True]
@@ -181,10 +181,13 @@ for event in ("push", "pull_request"):
     ignored = set(triggers[event]["paths-ignore"])
     frontend = set(ui_triggers[event]["paths"])
     assert ignored == frontend | {"docs/**"}
-    assert ignored == {"gno3d/*.html", "gno3d/*.css", "gno3d/assets/**", "gno3d/game.mjs", "gno3d/controls.mjs", "gno3d/crop-ui.mjs", "gno3d/launcher.mjs", "gno3d/play-entry.mjs", "gno3d/world-profile-panel.mjs", "gno3d/village.mjs", "gno3d/village-layout.mjs", "gno3d/asset-catalog-ui.mjs", "gno3d/nft-market-ui.mjs", "gno3d/economy-ui.mjs", "gno3d/world-ui.mjs", "gno3d/grow-ui.mjs", "gno3d/town-feed.mjs", "gno3d/roads.mjs", "gno3d/layout.mjs", "index.html", "tests/growhaven-hud.test.mjs", "script/browser-acceptance.mjs", ".github/workflows/browser-acceptance.yml", "docs/**"}
+    assert ignored == {"gno3d/*.html", "gno3d/*.css", "gno3d/assets/**", "gno3d/game.mjs", "gno3d/controls.mjs", "gno3d/crop-ui.mjs", "gno3d/launcher.mjs", "gno3d/play-entry.mjs", "gno3d/world-profile-panel.mjs", "gno3d/village.mjs", "gno3d/village-layout.mjs", "gno3d/asset-catalog-ui.mjs", "gno3d/nft-market-ui.mjs", "gno3d/economy-ui.mjs", "gno3d/world-ui.mjs", "gno3d/grow-ui.mjs", "gno3d/town-feed.mjs", "gno3d/roads.mjs", "gno3d/layout.mjs", "index.html", "tests/growhaven-hud.test.mjs", "script/browser-acceptance.mjs", ".github/workflows/browser-acceptance.yml", "docs/**"} | {"gno3d/chain/*.mjs","gno3d/world-play.mjs","gno3d/village-trade.mjs","gno3d/asset-catalog.mjs","gno3d/nft-metadata.mjs","gno3d/grow-view.mjs","tests/growhaven-world-client.test.mjs","tests/growhaven-world-wallet.test.mjs","tests/growhaven-world-full-scope.test.mjs","tests/growhaven-world-panel.test.mjs","tests/growhaven-world-farm.test.mjs","tests/growhaven-village.test.mjs","tests/growhaven-village-trade.test.mjs","tests/growhaven-gno-adapter.test.mjs","tests/growhaven-gno-readiness.test.mjs","tests/growhaven-chain-contract.test.mjs","tests/growhaven-entry.test.mjs","tests/growhaven-farm-session.test.mjs","tests/growhaven-launcher.test.mjs","tests/growhaven-economy.test.mjs","tests/nft-market.test.mjs","tests/nft-portfolio.test.mjs","tests/grow-adapter.test.mjs","tests/grow-contract.test.mjs","tests/grow-view.test.mjs"}
     assert "gno3d/**" not in ignored and "contracts/**" not in ignored
 assert "npm run check" in [step.get("run") for step in ui_doc["jobs"]["chromium"]["steps"]]
-print("Presentation CI routing verified; release workflow remains manual and full")
+    assert "gno3d/realm/**" not in ignored and "contracts/world/**" not in ignored
+    assert "tests/growhaven-world-source-lock.test.mjs" not in ignored
+    assert "script/**" not in ignored and ".github/workflows/ci.yml" not in ignored
+print("Frontend/client CI routing verified; release workflow remains manual and full")
 
 # Controller writes are manual, fixed method, fixed signer, zero attached funds.
 controller_script = pathlib.Path("script/grow-controller-onyx.sh").read_text()

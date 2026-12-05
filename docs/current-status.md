@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — Frontend CI routing
+
+Known browser/client adapter and client-only regression test paths now trigger Browser Acceptance instead of the full Gno VM/signed test matrix when changed alone (including alongside docs). Browser Acceptance still runs `npm run check` and six Chromium acceptance shards. All ten signed Gno suites, canonical-world storage/source tests, aggregate release gate and manual exact-commit full CI remain unchanged; contract, release scripts, toolchain, server/Redis, source-lock tests, CI configuration and unknown changes still trigger full CI. The routing configuration commit itself runs full CI once. No smart contract or economy changes. New workflow results pending.
+
 ### Early-access regression correction
 
 Browser Acceptance #36 stopped before browser execution: 164 JavaScript tests passed, one legacy village source assertion failed because the portal now explicitly excludes World Full. Updated the regression assertion to require the legacy-only portal, hidden Full travel control and explicit Full navigation guard. No runtime code, deployment, contract or economy changes. New CI and browser results remain pending.

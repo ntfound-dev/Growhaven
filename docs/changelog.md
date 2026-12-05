@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-05 — Frontend CI routing
+
+Known browser/client adapter and client-only regression test paths now trigger Browser Acceptance instead of the full Gno VM/signed test matrix when changed alone (including alongside docs). Browser Acceptance still runs `npm run check` and six Chromium acceptance shards. All ten signed Gno suites, canonical-world storage/source tests, aggregate release gate and manual exact-commit full CI remain unchanged; contract, release scripts, toolchain, server/Redis, source-lock tests, CI configuration and unknown changes still trigger full CI. The routing configuration commit itself runs full CI once. No smart contract or economy changes. New workflow results pending.
+
 > **Current status (3 Dec 2026):** see [implementation, deployment and CI evidence](current-status.md). Earlier milestone entries are historical. The signed local continuation and Redis integration passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212); public player signing and configured presence are not verified.
 
 ## 2026-12-02 — Economy V2 candidate

@@ -54,11 +54,22 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
     if(isDelegated(command)){const result=await gameplay.submit(command,{expectedMaster:current.account,beforeBroadcast:hash=>{journal.begin(current);journal.save(current,hash);}});return networkReceipt(current,normalizeHash(result.hash),"pending");}
     const recover=realm===WORLD_FULL_REALM&&typeof rpc.scanFarmRequest==="function"&&Number.isSafeInteger(network.height)&&!!globalThis.crypto?.getRandomValues;
     const memo=recover?requestMemo():undefined;let cursor=network.height;
-    journal.begin(current);
+    journal.begin(current,recover?{memo,height:cursor,command:{action:command.action,args:command.args}}:undefined);
     const request=wallet.submit(current.account,realm,command,{memo});
-    const found=recover?await waitForWalletHash(request,async()=>{const r=await rpc.scanFarmRequest({memo,message:tx.messages[0],afterHeight:cursor});cursor=r.height;return r.hash;}):await request;
+    const found=recover?await waitForWalletHash(request,async()=>{const r=await rpc.scanFarmRequest({memo,message:tx.messages[0],afterHeight:cursor});cursor=r.height;if(!r.hash)journal.advance(current,cursor);return r.hash;}):await request;
     const hash=normalizeHash(found);journal.save(current,hash);return networkReceipt(current,hash,"pending");}
    finally{busy=false;}
+  },
+  // Recovery only reads already committed blocks; never creates a second write.
+  async recoverRequest(s){
+   const current=check(s);if(busy)throw Error("Wallet request in progress");
+   const p=journal.read(current);if(p?.state!=="request"||!p.correlation||typeof rpc.scanFarmRequest!=="function")return false;
+   busy=true;
+   try{const c=p.correlation,tx=worldCall(current.account,realm,c.command);
+    const found=await rpc.scanFarmRequest({memo:c.memo,message:tx.messages[0],afterHeight:c.height,limit:8});
+    if(found.hash){journal.save(current,found.hash);return true;}
+    journal.advance(current,found.height);return false;
+   }finally{busy=false;}
   },
   async receipt(s,hash){
    const current=check(s);hash=normalizeHash(hash);

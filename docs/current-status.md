@@ -735,3 +735,8 @@ Market V3 browser acceptance passed 7/7; player reported buying all seed types s
 ## 2026-12-06 — Village confirmation and wallet delay
 
 Player reports slow Adena authorization and transaction review while confirming. Fixed UI lifecycle separation, preserved verified catalogue during writes, added preflight verified existing account check and delayed extension injection handling, and reduced post-trade RPC reads with a lightweight market profile and reusable board. Added regression tests for no redundant popup, one write and retained display. Previous Request/Barter commit 444caa4 passed 7/7 CI. Actual mobile extension callback behavior remains to be tested; no claim of wallet-internal speedup.
+
+
+## Village recovery UX v2
+
+User screenshot confirmed a legacy unresolved request still replaced Explore the square with a technical form after the previous active-state fix. Previous CI 4ee5aaa passed 7/7. Recovery is now a compact HUD entry and separate on-demand dialog; no auto-open of the station panel, directory remains usable, writes stay locked. Persisted exact memo/command/cursor enables read-only recovery after refresh; known hashes are automatically checked. Old records without a hash or memo still require explicit wallet activity review. New tests cover restored journal and directory accessibility. No contract changes.

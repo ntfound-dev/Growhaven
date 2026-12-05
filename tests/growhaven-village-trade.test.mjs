@@ -43,3 +43,9 @@ test("Village preserves last verified display during pending trade and uses ligh
  const scope={account:a};const api={resume:async()=>scope,recovery:()=>pending,readVillage:async(s,o,b,previous)=>{reads++;if(reads===2)assert.ok(previous);return {inventory:{...inv,coins:reads===1?20:16},height:11,orders:[],orderCount:0};},submit:async()=>{pending={state:"request"};return new Promise(resolve=>{finish=()=>{pending={state:"hash",hash:"abc"};resolve({hash:"abc"});};});},receipt:async()=>{pending=null;return {status:"confirmed",height:11};}};
  let boardReads=0;const s=createVillageSession(api,{barters:async()=>{boardReads++;return {rows:[],next:0};}});await s.resume();const write=s.submit({action:"BuySupply",args:["seed",1]});assert.equal(s.state().displayData.inventory.coins,20);assert.equal(s.state().busy,true);finish();await write;assert.equal(s.state().data,null);assert.equal(s.state().displayData.inventory.coins,20);await s.check();assert.equal(s.state().data.inventory.coins,16);assert.equal(boardReads,1);
 });
+
+test("Village read-only recovery leaves unresolved journal locked until a hash is known",async()=>{
+ let p={state:"request",correlation:{memo:"GH:"+"a".repeat(32)}},writes=0;
+ const s=createVillageSession({resume:async()=>({account:a}),recovery:()=>p,recoverRequest:async()=>{p={state:"hash",hash:"abc"};return true;},receipt:async()=>{p=null;return {status:"confirmed"};},read:async()=>({inventory:inv}),submit:async()=>{writes++;}});
+ await s.resume();await assert.rejects(s.submit({action:"Recover",args:["rest"]}));await s.recover();assert.equal(s.state().pending.state,"hash");await s.check();assert.equal(s.state().data.inventory.claimed,true);assert.equal(writes,0);
+});

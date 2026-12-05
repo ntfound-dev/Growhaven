@@ -329,3 +329,22 @@
 
 /* The normal transaction lifecycle is not a recovery form. Keep catalogue visible but locked. */
 .station-panel .village-wallet.wallet-working{border-color:#a3b58a;background:#e4ead0}.wallet-working #village-wallet-label:before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;border:2px solid #97a581;border-top-color:#3e6543;border-radius:50%;vertical-align:middle;animation:wallet-spin .8s linear infinite}@keyframes wallet-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.wallet-working #village-wallet-label:before{animation:none}}
+
+/* Wallet recovery is a secondary task; never replace the village directory. */
+#village-wallet-hud{position:absolute;z-index:3;top:94px;right:12px;display:flex;align-items:center;gap:7px;max-width:55vw;min-height:35px;padding:6px 10px;background:#344e38;color:#f9ecd0;border:1px solid #a9a375;border-radius:9px;box-shadow:0 3px 12px #203c3045;font:600 11px system-ui}
+.wallet-hud-dot{width:7px;height:7px;border-radius:50%;background:#e2bd68;flex:none}
+#village-wallet-hud:disabled{opacity:1;cursor:default}
+#village-recovery-dialog{padding:0;width:min(390px,calc(100vw - 28px));max-height:85dvh;border:1px solid #bca574;border-radius:13px;background:#f4e8cb;color:#304d36;box-shadow:0 20px 60px #172d2690}
+#village-recovery-dialog::backdrop{background:#172d2677}
+#village-recovery-dialog header{display:flex;align-items:center;justify-content:space-between;background:#294b37;color:#f9ecd0;padding:12px 15px;border-bottom:2px solid #b9a066}
+#village-recovery-dialog header small{font:700 9px system-ui;letter-spacing:.15em;color:#dac58c}
+#village-recovery-dialog h2{font:700 24px Georgia,serif;margin:3px 0 0}
+#village-recovery-close{background:#46644a;color:#fff1d0;border-color:#87946b;min-width:38px;min-height:38px;font-size:21px}
+.recovery-copy{padding:14px;display:grid;gap:10px;font:13px/1.5 system-ui}.recovery-copy p{margin:0}
+.recovery-details{font-size:11px;color:#65734e;border-top:1px solid #d0bd92;padding:8px 0;overflow-wrap:anywhere}.recovery-details summary{cursor:pointer}
+#village-review{display:grid;gap:10px;background:#f9efd8;border:1px solid #d2bf94;border-radius:8px;padding:10px}
+#village-review label{display:flex;align-items:flex-start;gap:8px;font-size:12px}
+#village-review input{width:18px;height:18px;flex:none;accent-color:#365c40;margin:2px 0}
+#village-reviewed,#village-receipt{width:100%;min-height:42px;background:#365c40;color:#fff1d3;border-color:#78915e;font:700 14px Georgia,serif}
+.recovery-footnote{font-size:11px;color:#63724f}
+@media(max-width:700px){#village-wallet-hud{top:84px;right:8px}}

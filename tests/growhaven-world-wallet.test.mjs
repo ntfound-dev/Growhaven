@@ -104,3 +104,15 @@ test("Confirmed Full receipt unlocks with quick profile before deferred details 
  assert.equal(s.state().snapshot.coins,19);assert.equal(s.state().busy,false);assert.equal(fullReads,1);assert.equal(quickReads,1);
  const details=s.refreshDetails();await s.submit("plant",1);finishDetails({account,height:3,snapshot:{claimed:true,coins:999}});assert.equal(await details,false);assert.equal(s.state().snapshot,null);assert.equal(s.state().pending.hash,hash);
 });
+
+test("World Full recovers exact persisted request after reload without another wallet write",async()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ let writes=0,scans=0,originalMemo;
+ const rpc={status:async()=>({height:10}),scanFarmRequest:async opts=>{scans++;assert.equal(opts.message.value.func,"Plant");assert.equal(opts.message.value.caller,account);assert.equal(opts.memo,originalMemo);return {hash:scans>1?hash:null,height:11};},transaction:async()=>({hash,height:11,status:"confirmed"})};
+ const wallet={account:async()=>account,submit:async(a,r,c,o)=>{writes++;originalMemo=o.memo;throw Error("Callback lost");}};
+ const create=()=>createWorldWallet({realm:WORLD_FULL_REALM,rpc,wallet,storage,reader:{realm:WORLD_FULL_REALM}});
+ const first=create(),scope=await first.resume();await assert.rejects(first.submit(scope,{action:"Plant",args:[0]}),/Callback lost/);
+ assert.equal(first.recovery(scope).correlation.memo,originalMemo);
+ const second=create(),restored=await second.resume();for(let i=0;i<3&&second.recovery(restored).state==="request";i++)await second.recoverRequest(restored);
+ assert.equal(second.recovery(restored).hash,hash);await second.receipt(restored,hash);assert.equal(second.recovery(restored),null);assert.equal(writes,1);
+});

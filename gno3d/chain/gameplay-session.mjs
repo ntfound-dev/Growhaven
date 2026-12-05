@@ -1,0 +1,87 @@
+import {GNO_CHAIN_ID,GNO_RPC,WORLD_FULL_REALM,validAddress,normalizeHash} from "./gno-rpc.mjs";
+import {worldCall} from "./world-contract.mjs";
+
+// Candidate browser transport. No external scripts, storage, master key or
+// implicit consent. Import the official SDK from a reviewed same-origin bundle.
+// Do not wire this adapter into production until real Onyx acceptance passes.
+const actions=new Set(["Plant","Water","Harvest","PlantBatch","WaterBatch","HarvestBatch","PlantCorn","PlantVegetables","PlantNamedCrop","WaterFarmerCrop","FertilizeCorn","FertilizeVegetables","HarvestCorn","HarvestVegetables","PlantFarmerBatch","WaterFarmerBatch","FertilizeFarmerBatch","HarvestFarmerBatch","RefillWater"]);
+export const sessionActionAllowed=action=>actions.has(action);
+const b64=bytes=>btoa(String.fromCharCode(...bytes));
+const integer=(v,name)=>{if(typeof v!=="string"||!/^(0|[1-9][0-9]*)$/.test(v))throw Error("Invalid "+name);return v;};
+const amount=v=>{if(v==="")return 0n;if(typeof v!=="string"||!/^([1-9][0-9]*|0)ugnot$/.test(v))throw Error("Invalid session budget");return BigInt(v.slice(0,-5));};
+const pubKeyType="/tm.PubKeySecp256k1";
+export function gameplayGrant(master,publicKey,expiresAt,budget){
+ if(!validAddress(master)||!publicKey||publicKey.type_url!==pubKeyType||!(publicKey.value instanceof Uint8Array)||publicKey.value.length!==35||publicKey.value[0]!==10||publicKey.value[1]!==33||![2,3].includes(publicKey.value[2]))throw Error("Invalid session public key");
+ if(!Number.isSafeInteger(expiresAt)||expiresAt<=0||typeof budget!=="bigint"||budget<1n||budget>2000000n)throw Error("Invalid gameplay grant");
+ return {messages:[{type:"/auth.m_create_session",value:{creator:master,session_key:publicKey,expires_at:String(expiresAt),allow_paths:["vm/exec:"+WORLD_FULL_REALM],spend_limit:budget+"ugnot",spend_period:"0"}}]};
+}
+export function verifyGameplayGrant(record,expected,now){
+ if(!record||record.address!==expected.address||record.master_address!==expected.master||record.public_key?.["@type"]!==pubKeyType||record.public_key?.value!==expected.publicKey||record.expires_at!==expected.expiresAt||record.expires_at<=now||record.spend_period!==0||!Array.isArray(record.allow_paths)||record.allow_paths.length!==1||record.allow_paths[0]!=="vm/exec:"+WORLD_FULL_REALM||amount(record.spend_limit)!==expected.budget)throw Error("On-chain session does not match the approved grant");
+ const used=amount(record.spend_used??"");if(used>expected.budget)throw Error("Invalid session spend");
+ return {accountNumber:integer(record.account_number,"session account number"),sequence:integer(record.sequence,"session sequence"),remaining:expected.budget-used};
+}
+export function createGameplaySession({sdk,adena,now=()=>Math.floor(Date.now()/1000)}){
+ // SDK must be bundled locally and verified before production use.
+ let session=null,signer=null,provider=null,busy=false,unresolved=false;
+ const clear=()=>{session=null;signer=null;provider=null;};
+ async function locked(fn){if(busy)throw Error("Gameplay session request in progress");busy=true;try{return await fn();}finally{busy=false;}}
+ async function account(){const a=await adena.GetAccount();if(a?.status!=="success"||a.code!==0||a.data?.chainId!==GNO_CHAIN_ID||!validAddress(a.data.address))throw Error("Connect Adena to Onyx first");return a.data.address;}
+ async function verifyNetwork(p){const s=await p.getStatus();if(s.node_info?.network!==GNO_CHAIN_ID||s.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Onyx network");}
+ async function readGrant(){if(!session||!signer||!provider||now()>=session.expiresAt)throw Error("Gameplay session expired or inactive");if(await account()!==session.master)throw Error("Wallet account changed");await verifyNetwork(provider);return verifyGameplayGrant(await provider.getSession(session.master,session.address),session,now());}
+ function status(){return {active:!!session&&!!signer&&!unresolved&&now()<session.expiresAt,busy,unresolved,expiresAt:session?.expiresAt??null,address:session?.address??null};}
+ async function enable({confirmed=false,minutes=60,budgetUgnot=1000000n}={}){
+  return locked(async()=>{
+   if(confirmed!==true||!Number.isInteger(minutes)||minutes<1||minutes>60||typeof budgetUgnot!=="bigint"||budgetUgnot<1n||budgetUgnot>2000000n)throw Error("Explicit bounded session consent is required");
+   if(session||unresolved)throw Error("End or review the previous session first");
+   if(!sdk?.GnoWallet||!sdk?.GnoJSONRPCProvider||!sdk?.secp256k1PubKeyToAny||!adena?.DoContract)throw Error("Session SDK or Adena unavailable");
+   const master=await account();provider=await sdk.GnoJSONRPCProvider.create(GNO_RPC);await verifyNetwork(provider);
+   signer=await sdk.GnoWallet.createRandom({addressPrefix:"g"});signer.connect(provider);
+   const key=await signer.getSigner().getPublicKey(),address=await signer.getAddress(),expiresAt=now()+minutes*60;
+   if(!validAddress(address)||address===master)throw Error("Invalid delegated account");
+   const wrapped=sdk.secp256k1PubKeyToAny(key),grant=gameplayGrant(master,wrapped,expiresAt,budgetUgnot);
+   session={master,address,publicKey:b64(key),wrapped,expiresAt,budget:budgetUgnot};
+   // Unknown approval outcomes must not trigger another grant.
+   unresolved=true;
+   try{
+    const result=await adena.DoContract(grant,{withNotification:true,isVisibleResult:true});
+    if(result?.status!=="success"||result.code!==0)throw Error("Session authorization not confirmed; review Adena");
+    const hash=normalizeHash(result.data?.hash);
+    await readGrant();unresolved=false;return {hash,...status()};
+   }catch(e){signer=null;provider=null;throw e;}
+  });
+ }
+ async function submit(command,{gasWanted,gasFeeUgnot}={}){
+  return locked(async()=>{
+   if(unresolved||!sessionActionAllowed(command?.action))throw Error("Gameplay action requires manual wallet approval");
+   if(!Number.isSafeInteger(gasWanted)||gasWanted<1||gasWanted>10000000||typeof gasFeeUgnot!=="bigint"||gasFeeUgnot<1n||gasFeeUgnot>200000n)throw Error("Invalid bounded gas quote");
+   const grant=await readGrant();
+   if(grant.remaining<gasFeeUgnot)throw Error("Gameplay gas budget exhausted");
+   const msg=worldCall(session.master,WORLD_FULL_REALM,command).messages[0];
+   if(msg.type!=="/vm.m_call"||msg.value.pkg_path!==WORLD_FULL_REALM||msg.value.caller!==session.master||msg.value.send!=="")throw Error("Invalid gameplay transaction scope");
+   const tx={messages:[{type_url:msg.type,value:sdk.MsgCall.encode({...msg.value,max_deposit:""}).finish()}],fee:{gas_wanted:BigInt(gasWanted),gas_fee:gasFeeUgnot+"ugnot"},memo:"",signatures:[]};
+   const signed=await signer.signTransaction(tx,sdk.decodeTxMessages,{accountNumber:grant.accountNumber,sequence:grant.sequence});
+   if(signed.signatures?.length!==1||!signed.signatures[0].signature?.length)throw Error("Missing delegated signature");
+   signed.signatures[0].session_addr=session.address;
+   // Never re-submit on ambiguous network response. No fallback after signing.
+   unresolved=true;
+   const result=await signer.sendTransaction(signed,sdk.TransactionEndpoint.BROADCAST_TX_COMMIT);
+   const hash=normalizeHash(result?.hash);
+   // Caller must verify receipt before clearing the gate.
+   return {hash};
+  });
+ }
+ async function end(){
+  return locked(async()=>{
+   if(!session){clear();return;}
+   // Destroy local signer first even if wallet refuses revocation.
+   const record=session;signer=null;provider=null;unresolved=true;
+   if(await account()!==record.master)throw Error("Return to the original Adena account to revoke");
+   const result=await adena.DoContract({messages:[{type:"/auth.m_revoke_session",value:{creator:record.master,session_key:record.wrapped}}]},{withNotification:true,isVisibleResult:true});
+   if(result?.status!=="success"||result.code!==0)throw Error("Revoke the session in Adena Manage Sessions");
+   const hash=normalizeHash(result.data?.hash);return {hash};
+  });
+ }
+ // End/revoke receipts and an independent on-chain absence check are required
+ // before creating a new grant. Releasing the page destroys the local key.
+ return {status,enable,submit,end,forgetLocal:()=>{if(busy)throw Error("Request in progress");clear();}};
+}

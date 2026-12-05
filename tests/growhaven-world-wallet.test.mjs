@@ -39,3 +39,16 @@ test("Full pending view refresh reads verified data without unlocking the unreso
 
 
 test("Full reads committed display while Adena callback is still outstanding without unlocking writes",async()=>{let record=null,coins=20,finish;const scope={realm:WORLD_FULL_REALM,account,chainId:"onyx-1"};const api={resume:async()=>scope,recovery:()=>record,profile:async()=>({snapshot:{claimed:true,coins}}),submit:async()=>{record={state:"request"};return new Promise(resolve=>{finish=()=>{record={state:"hash",hash};resolve({hash,status:"pending"});};});}};const s=createWorldSceneSession(api);await s.resume();const request=s.submit("plant",0);coins=18;await s.refreshPendingView();assert.equal(s.state().displayProfile.snapshot.coins,18);assert.equal(s.state().busy,true);await assert.rejects(s.submit("plant",1),/progress/);finish();await request;assert.equal(s.state().pending.hash,hash);assert.equal(s.state().displayProfile.snapshot.coins,18);});
+
+import {gameplayGrant,verifyGameplayGrant,sessionActionAllowed,createGameplaySession} from "../gno3d/chain/gameplay-session.mjs";
+test("Browser gameplay candidate narrows grants and refuses unapproved commands",async()=>{
+ const master="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",address="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5",key=Uint8Array.from([10,33,2,...Array(32).fill(1)]),wrapped={type_url:"/tm.PubKeySecp256k1",value:key};
+ const msg=gameplayGrant(master,wrapped,2000,1000n).messages[0];
+ assert.equal(msg.type,"/auth.m_create_session");assert.deepEqual(msg.value.allow_paths,["vm/exec:gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full"]);assert.equal(msg.value.spend_period,"0");assert.throws(()=>gameplayGrant(master,wrapped,2000,2000001n));
+ const expected={master,address,publicKey:"key",expiresAt:2000,budget:1000n};
+ const record={address,master_address:master,public_key:{"@type":"/tm.PubKeySecp256k1",value:"key"},expires_at:2000,spend_period:0,allow_paths:msg.value.allow_paths,spend_limit:"1000ugnot",spend_used:"100ugnot",account_number:"4",sequence:"0"};
+ assert.deepEqual(verifyGameplayGrant(record,expected,1000),{accountNumber:"4",sequence:"0",remaining:900n});
+ assert.throws(()=>verifyGameplayGrant({...record,allow_paths:["*"]},expected,1000));assert.throws(()=>verifyGameplayGrant(record,expected,2000));assert.throws(()=>verifyGameplayGrant({...record,spend_period:60},expected,1000));
+ assert.ok(sessionActionAllowed("Plant"));assert.ok(sessionActionAllowed("FertilizeFarmerBatch"));assert.ok(!sessionActionAllowed("TransferAsset"));assert.ok(!sessionActionAllowed("BuyCow"));assert.ok(!sessionActionAllowed("ChangeProfession"));
+ const api=createGameplaySession({sdk:{},adena:{}});await assert.rejects(api.enable(),/consent/);await assert.rejects(api.submit({action:"TransferAsset"}),/manual/);assert.equal(api.status().active,false);
+});

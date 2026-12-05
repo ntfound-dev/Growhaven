@@ -1,5 +1,9 @@
 # World client integration
 
+## 2026-12-05 — Mobile transaction responsiveness
+
+Physical phone reached approval after the Adena payload fix but still displayed Working. Bound the wallet response to 90 seconds (unknown requests remain locked for manual review; no resend), show explicit awaiting/confirming phases, and automatically check the returned Full transaction hash once before refreshing farm state. Use the deployed FarmOverview read facade for the business snapshot (one aggregate call plus three global reads instead of 21 separate business/progression/accounting reads); transport failures fall back to old reads, malformed fields fail closed. Mobile Auto graphics now disables real-time shadows; Medium/High remain selectable. Browser fixture and unit tests added. Real phone latency, FPS and transaction receipt not yet verified.
+
 ## 2026-12-05 — Batch controls and accounting
 
 Added explicit three-slot batch selection for wheat, Farmer crops, Rancher, Chef and Craftsman; contract preflight remains authoritative for aggregate stock/fees. Warehouse can discard one selected item with explicit confirmation (irreversible, no refund). Real BusinessCashFlow and CoinSupply read models display per-role receipts/outflows and total supply, never optimistic values. Browser fixtures now include claimed Full farm and seven owned plots, progression, accounting and batches, and fix the legacy-only dispatch assertion. No real player writes or production economy activation. CI pending; GROW conversion quote/season enablement, full 3D named crop representation, visitor travel, NFT/vehicle visual lifecycle, multiplayer and physical testing remain open.

@@ -16,8 +16,8 @@ body:has(#station-panel:not([hidden]))>.graphics-menu{display:none}
 @media(max-height:480px) and (orientation:landscape){.graphics-menu{bottom:calc(116px + env(safe-area-inset-bottom,0px));max-width:180px}.graphics-menu[open]{bottom:8px;max-height:calc(100dvh - 16px);overflow:auto}}
 `;document.head.append(style);
  budget.bindQuality(mode=>{
-  const size=mode==="low"?512:mode==="medium"?1024:mode==="high"?2048:mobile?1024:1536;
-  renderer.shadowMap.enabled=mode!=="low";
+  const size=mode==="low"?512:mode==="medium"?1024:mode==="high"?2048:mobile?512:1536;
+  renderer.shadowMap.enabled=mode!=="low"&&!(mobile&&mode==="auto");
   if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
   sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
   select.value=mode;

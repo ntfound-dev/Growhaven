@@ -70,14 +70,22 @@ export function parseProgress(daily,quest,tutorial,achievements,season){const [w
 export function parseDecoration(text){const [fence,furniture]=fields(text,3);if(!/^[01]{12}$/.test(fence)||!/^[01]{6}$/.test(furniture))throw Error("Invalid decoration state");return {fence:[...fence].map(x=>x==="1"),furniture:[...furniture].map(x=>x==="1")};}
 export function parseCashFlow(raw){const rows=fields(raw,7);const signed=s=>{if(!/^-?\d+$/.test(s)||!Number.isSafeInteger(Number(s)))throw Error("Invalid cash flow");return Number(s);};const result=rows.slice(0,5).map((r,i)=>{const [role,...values]=r.split(",");if(role!==["General",...fullRoles][i]||values.length!==8)throw Error("Invalid cash flow row");const a=values.map(signed);if(a.slice(0,7).some(n=>n<0)||a[0]+a[1]+a[2]-a[3]-a[4]-a[5]-a[6]!==a[7])throw Error("Inconsistent cash flow");return {role,grants:a[0],npcSales:a[1],playerSales:a[2],npcPurchases:a[3],playerPurchases:a[4],investment:a[5],maintenance:a[6],net:a[7]};});const [net,coins,locked]=rows[5].split(",").map(signed);if(!Number.isSafeInteger(net)||!Number.isSafeInteger(coins)||!Number.isSafeInteger(locked)||coins<0||locked<0||result.reduce((n,r)=>n+r.net,0)!==net)throw Error("Invalid cash totals");return {rows:result,net,coins,locked};}
 export function parseSupply(raw){const [i,s,c]=fields(raw,4).map(v=>number(v));if(i-s!==c)throw Error("Inconsistent Coin supply");return {issued:i,spent:s,circulating:c};}
+export function overviewQueries(raw,query){
+ const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid farm overview");const [version,...parts]=m[1].split(";");if(version!=="v1")throw Error("Invalid farm overview version");const map=new Map();for(const part of parts){const i=part.indexOf("=");if(i<1||map.has(part.slice(0,i)))throw Error("Invalid farm overview field");map.set(part.slice(0,i),part.slice(i+1));}
+ const keys={BusinessState:"business",ExtendedInventory:"extended",LandState:"land",BusinessTerms:"businessTerms",IrrigationState:"irrigation",ExtendedProduction:"jobs",CropInventory:"crops",CropJobs:"cropJobs",DecorationState:"decor",DailyTask:"daily",QuestState:"quest",TutorialState:"tutorial",Achievements:"achievements",BusinessCashFlow:"cashFlow"};
+ return async(method,arg)=>{const key=method==="FacilityState"?String(arg[1]).toLowerCase():keys[method];if(!key)return query(method,arg);if(!map.has(key))throw Error("Missing farm overview field: "+key);return '("'+map.get(key)+'" string)';};
+}
 export async function readFullBusiness(query,account){
+ // Prefer the deployed read facade; only transport failure falls back to individual queries.
+ const raw=await query("FarmOverview",account).catch(()=>null);if(raw!==null)query=overviewQueries(raw,query);
+ const progressTask=Promise.all([query("DailyTask",account),query("QuestState",account),query("TutorialState",account),query("Achievements",account),query("SeasonalQuest")]).then(v=>parseProgress(...v)).catch(()=>null);
+ const accountingTask=Promise.all([query("BusinessCashFlow",account).then(parseCashFlow),query("CoinSupply").then(parseSupply)]).then(([flow,supply])=>({flow,supply})).catch(()=>null);
  const [business,extended,land,rules,terms,irrigation,mealJobs,crops,cropJobs,decor,...facilities]=await Promise.all([
   query("BusinessState",account).then(parseBusiness),query("ExtendedInventory",account).then(parseExtendedInventory),
   query("LandState",account).then(parseLand),query("WorldRules").then(parseRules),query("BusinessTerms",account).then(parseTerms),
   query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(parseMealJobs),query("CropInventory",account).then(parseCropStock),query("CropJobs",account).then(parseCropJobs),query("DecorationState",account).then(parseDecoration),
   ...fullRoles.map(r=>query("FacilityState",[account,r]).then(v=>parseFacility(v,r)))
  ]);
- const progress=await Promise.all([query("DailyTask",account),query("QuestState",account),query("TutorialState",account),query("Achievements",account),query("SeasonalQuest")]).then(v=>parseProgress(...v)).catch(()=>null);
- const accounting=await Promise.all([query("BusinessCashFlow",account).then(parseCashFlow),query("CoinSupply").then(parseSupply)]).then(([flow,supply])=>({flow,supply})).catch(()=>null);
+ const [progress,accounting]=await Promise.all([progressTask,accountingTask]);
  return {...business,progress,cropJobs,decor,accounting,stock:{...business.stock,...extended,...crops},land,rules,terms,irrigation,mealJobs,facilities:Object.fromEntries(fullRoles.map((r,i)=>[r,facilities[i]]))};
 }

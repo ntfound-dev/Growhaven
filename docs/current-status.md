@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — Mobile transaction responsiveness
+
+Physical phone reached approval after the Adena payload fix but still displayed Working. Bound the wallet response to 90 seconds (unknown requests remain locked for manual review; no resend), show explicit awaiting/confirming phases, and automatically check the returned Full transaction hash once before refreshing farm state. Use the deployed FarmOverview read facade for the business snapshot (one aggregate call plus three global reads instead of 21 separate business/progression/accounting reads); transport failures fall back to old reads, malformed fields fail closed. Mobile Auto graphics now disables real-time shadows; Medium/High remain selectable. Browser fixture and unit tests added. Real phone latency, FPS and transaction receipt not yet verified.
+
 ## 2026-12-05 — Adena INVALID_FORMAT (1002) root cause and fix
 
 A physical phone reproduced INVALID_FORMAT / 1002. The upstream extension `inject.ts`, `inject/executor/executor.ts` and `common/validation/validation-message.ts` show that `DoContract` takes TransactionParams directly and rejects when `params.messages` is not an array. Growhaven incorrectly wrapped the built payload as `{tx: ...}`; the old unit fixture repeated that mistake. Fixed the shared adapter to send the built object directly and validate the messages array, and updated regression coverage for Claim, expanded wheat, livestock and barter. References: https://github.com/onbloc/adena-wallet/blob/main/packages/adena-extension/src/common/validation/validation-message.ts and https://docs.adena.app/integrations/transactions/sign-and-send-a-transaction (the sample requests use direct messages; the introductory signature is inconsistent). Existing unknown-request records still require manual review; no auto-resend or journal clearing. No smart-contract changes. Physical approval and receipt remain unverified.

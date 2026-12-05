@@ -85,3 +85,6 @@ test("Full production, progression, and batch commands validate exact limits",()
 
 import {parseCashFlow,parseSupply} from "../gno3d/chain/world-business.mjs";
 test("Coin supply rejects inconsistent counters",()=>{assert.deepEqual(parseSupply('("v1|20|5|15" string)'),{issued:20,spent:5,circulating:15});assert.throws(()=>parseSupply('("v1|20|5|16" string)'));});
+
+import {overviewQueries} from "../gno3d/chain/world-business.mjs";
+test("FarmOverview maps contract fields without additional per-field RPC calls",async()=>{let external=0;const q=overviewQueries('("v1;business=v1|Farmer||48,8,0,0,0,0;farmer=v1|1|0,false" string)',async()=>{external++;return "external";});assert.equal(await q("BusinessState",account),'("v1|Farmer||48,8,0,0,0,0" string)');assert.equal(await q("FacilityState",[account,"Farmer"]),'("v1|1|0,false" string)');assert.equal(external,0);await assert.rejects(q("LandState",account),/Missing farm overview field/);assert.equal(await q("WorldRules"),"external");assert.equal(external,1);assert.throws(()=>overviewQueries('("v1;business=a;business=b" string)',()=>{}));});

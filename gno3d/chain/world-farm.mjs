@@ -1,3 +1,4 @@
+import {WORLD_FULL_REALM} from "./gno-rpc.mjs";
 import {fresh} from "../farm.mjs";
 import {createGnoAdapter} from "./gno.mjs";
 import {createFarmSession} from "./farm-session.mjs";
@@ -29,8 +30,8 @@ export function worldAction(session,target,now) {
 export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,doc=document}) {
  const session=initialSession??createFarmSession(adapter);
  const el=id=>doc.getElementById(id);
- let working=false,lastError="";
- const state=()=>({...session.state(),busy:working||session.state().busy,lastError});
+ let working=false,lastError="",phase="";
+ const state=()=>({...session.state(),busy:working||session.state().busy,lastError,phase});
  function render() {
   const s=state();
   el("chain-account").textContent=s.scope?s.scope.account.slice(0,9)+"…"+s.scope.account.slice(-6):"Wallet disconnected";
@@ -49,18 +50,17 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   if(working)return;
   working=true;lastError="";render();
   try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);}
-  finally{working=false;render();}
+  finally{working=false;phase="";render();}
  }
+ async function checkSubmitted(r){lastHash=r.hash;onMessage("Submitted · verifying transaction on Onyx.");if(state().scope?.realm!==WORLD_FULL_REALM){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();const receipt=await session.check();onMessage(receipt.status==="pending"?"Submitted · check transaction again":receipt.status+" · block "+receipt.height+(receipt.refreshFailed?" · refresh required":" · farm updated"));}
  const act=(action,plot)=>task(async()=>{
-  onMessage("Approve the Onyx transaction in Adena.");
-  const r=await session.submit(action,plot);lastHash=r.hash;
-  onMessage("Pending · check transaction before another action.");
+  phase="Awaiting Adena…";render();onMessage("Approve the Onyx transaction in Adena.");
+  await checkSubmitted(await session.submit(action,plot));
  });
  const actCommand=command=>task(async()=>{
   if(typeof session.submitCommand!=="function")throw Error("World actions are unavailable in Valley");
-  onMessage("Approve the World transaction in Adena.");
-  const r=await session.submitCommand(command);lastHash=r.hash;
-  onMessage("Pending · check transaction before another action.");
+  phase="Awaiting Adena…";render();onMessage("Approve the World transaction in Adena.");
+  await checkSubmitted(await session.submitCommand(command));
  });
  el("chain-switch").addEventListener("click",e=>{if(state().busy||state().pending){e.preventDefault();onMessage("Resolve your wallet request or check the transaction first.");}});
  window.addEventListener("beforeunload",e=>{if(state().busy||state().pending){e.preventDefault();e.returnValue="";}});

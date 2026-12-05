@@ -37,7 +37,7 @@ export function makeCall(account,realm,command) {
   const c=farmCommand(command.action,command.plot);
   return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:functions[c.action],args:c.plot===undefined?[]:[String(c.plot)]}}]};
 }
-export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000,callBuilder=makeCall}={}) {
+export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000,submitTimeout=90000,callBuilder=makeCall}={}) {
   const getWallet=()=>injected??globalThis.adena;
   async function accountInfo() {
     const wallet=getWallet();
@@ -65,7 +65,7 @@ export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000,
     // Adena TransactionParams requires messages at the top level, not {tx: ...}.
     const tx=callBuilder(expectedAccount,realm,command);
     if(!Array.isArray(tx?.messages)||!tx.messages.length)throw Error("Invalid Adena transaction messages");
-    const data=success(await wallet.DoContract(tx));
+    const data=success(await readWithTimeout(()=>wallet.DoContract(tx),submitTimeout,"Adena has not returned a transaction hash. Review wallet history before retrying; the transaction may already have been sent."));
     return normalizeHash(data?.hash);
   }
   return {connect,account,accountInfo,submit};

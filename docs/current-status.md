@@ -750,3 +750,8 @@ Previous recovery CI identified a real mobile pointer overlap between the HUD an
 ### Recovery confirmation regression
 
 The mobile browser acceptance run 47546788324 failed waiting for the review dialog to close. The review click previously called task(), which rendered the busy state and reset the checkbox before the callback checked it. Capture explicit consent before entering task(); the pending-state guard and existing journal recovery remain intact. Existing browser regression must pass without weakening assertions. No contract change.
+
+
+## Player UI consolidation — 2026-12-06
+
+Audit found development terminology in the farm HUD, business journal, village directory, leaderboard, Quest Board, recovery and asset catalog. First implementation pass introduces shared player UI styles, groups business controls by activity, uses local artwork for inventory, moves FPS readings into Graphics performance details, simplifies receipt messages without changing verification, reuses the illustrated Request/Barter board at Quest Board, and makes the Rest Area use needs meters. Farm journal market navigation opens the village station rather than the developer World tools. Full wallet addresses are no longer displayed on ordinary village score cards; short public identifiers are not usernames. The dedicated NFT marketplace remains a separate unfinished UX task. Manual review for uncorrelated wallet requests and explicit session risk disclosures remain mandatory. Browser coverage updated; this commit is not yet certified on physical devices.

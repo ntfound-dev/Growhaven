@@ -121,25 +121,25 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);if(state().scope?.realm===WORLD_FULL_REALM&&state().pending?.state==="request"&&typeof session.refreshPendingView==="function"){try{await session.refreshPendingView();}catch{/* Preserve last verified display if RPC is unavailable. */}}}
   finally{clearInterval(poll);working=false;phase="";render();}
  }
- async function checkSubmitted(r){lastHash=r.hash;onMessage("Submitted · verifying transaction on Onyx.");if(state().scope?.realm!==WORLD_FULL_REALM){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}onMessage(receipt.status==="pending"?"Submitted · check transaction again":receipt.status+" · block "+receipt.height+(receipt.refreshFailed?" · refresh required":" · farm updated"));}
+ async function checkSubmitted(r){lastHash=r.hash;onMessage("Saving your progress…");if(state().scope?.realm!==WORLD_FULL_REALM){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}onMessage(receipt.status==="pending"?"Still saving. Check progress.":receipt.status==="confirmed"?(receipt.refreshFailed?"Saved. Refresh your farm.":"Farm updated!"):"Action could not be completed.");}
  const act=(action,plot)=>task(async()=>{
-  const delegated=session.isDelegated?.({action:action[0].toUpperCase()+action.slice(1)})===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":"Approve the Onyx transaction in Adena.");
+  const delegated=session.isDelegated?.({action:action[0].toUpperCase()+action.slice(1)})===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Saving your progress…":"Confirm in Adena to continue.");
   await checkSubmitted(await session.submit(action,plot));
  });
  const actCommand=command=>task(async()=>{
   if(typeof session.submitCommand!=="function")throw Error("World actions are unavailable in Valley");
-  const delegated=session.isDelegated?.(command)===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":"Approve the World transaction in Adena.");
+  const delegated=session.isDelegated?.(command)===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":"Confirm in Adena to continue.");
   await checkSubmitted(await session.submitCommand(command));
  });
  el("chain-switch").addEventListener("click",e=>{if(state().busy||state().pending){e.preventDefault();onMessage("Resolve your wallet request or check the transaction first.");}});
  doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){void refreshWhileAwaiting();scheduleDetails();}});
  window.addEventListener("focus",()=>void refreshWhileAwaiting());
  window.addEventListener("beforeunload",e=>{if(state().busy||state().pending){e.preventDefault();e.returnValue="";}});
- el("chain-refresh").onclick=()=>task(async()=>{await session.refresh();onMessage("Chain state refreshed.");});
+ el("chain-refresh").onclick=()=>task(async()=>{await session.refresh();onMessage("Farm updated.");});
  el("chain-claim").onclick=()=>act("claim");
  el("chain-check").onclick=()=>task(async()=>{
   const r=await session.check();
-  onMessage(r.status==="pending"?"Still pending · check again":r.status+" · block "+r.height+(r.refreshFailed?" · refresh required":" · chain state updated"));
+  onMessage(r.status==="pending"?"Still saving. Check progress.":r.status==="confirmed"?(r.refreshFailed?"Saved. Refresh your farm.":"Farm updated!"):"Action could not be completed.");
  });
  // Do not invoke onUpdate before the caller has assigned the controller.
  const reviewUnknown=confirmed=>task(async()=>{if(typeof session.reviewUnknown!=="function")throw Error("Use World recovery tools");await session.reviewUnknown(confirmed);onMessage("Wallet reviewed · farm refreshed.");});

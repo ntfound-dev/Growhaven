@@ -14,7 +14,7 @@ import {mountLivestockPresentation} from "./assets/livestock-ui.mjs";
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland,overlapsPavement} from "./assets/environment.mjs";
 const params=new URLSearchParams(location.search),full=params.get("realm")==="full";
 const el=id=>document.getElementById(id),reader=full?createWorldReader(createRpc(),WORLD_FULL_REALM):createWorldReader();
-if(full){el("return-farm").href="./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent="GROWHAVEN · WORLD FULL";document.querySelector(".village-support a").href="./world-play.html?realm=full";}
+if(full){el("return-farm").href="./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent="GROWHAVEN";document.querySelector(".village-support a").href="./world-play.html?realm=full";}
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
 const WORLD_SCALE=2.4, EDGE=11*WORLD_SCALE;
 // Preserve the existing presence wire-coordinate range and logical station layout.
@@ -27,12 +27,12 @@ function moveVillage(x,z,dx,dz,obstacles){
 }
 const trading=mountVillageTrade({full,session:full?createVillageSession(createWorldWallet({realm:WORLD_FULL_REALM,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader):createVillageSession(),onSettled:()=>void refresh(),onChange:()=>{renderViews();updateDock();}});
 const livestock=mountLivestockPresentation(trading,{full,onView:view=>{stationView=view;renderViews();}});
-const descriptions={market:"Shared market orders and NPC supplies.",quests:"Player-created supply requests with Coin escrow.",ranks:"Weekly on-chain scores by profession.",well:"Recover energy, satiety and hydration here.",assets:"Buy and trade productive hens and cows.",farm:"Return to your wallet-bound World farm."};
+const descriptions={market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"Rest, eat and refill your energy.",assets:"Find animals for your farm.",farm:"Return to your homestead."};
 const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",assets:"◇",farm:"⌂"};
 const stationSub={market:"Buy & sell supplies",quests:"Player requests",ranks:"Weekly scores",well:"Food, water & rest",assets:"Animal shop & trading",farm:"Your own homestead"};
 for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function renderViews(){
- const pending=trading.state().pending,animal=selected?.id==="assets",merchant=full&&selected?.id==="market";if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const actionable=["market","quests","well","assets"].includes(selected?.id);
+ const pending=trading.state().pending,animal=selected?.id==="assets",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const actionable=["market","quests","well","assets"].includes(selected?.id);
  const actions=merchant||(animal?(stationView==="legacy"||full&&stationView==="actions"):actionable&&stationView==="actions");
  el("directory").hidden=!!selected;
  el("directory-back").hidden=!selected||(animal&&near===selected.id);
@@ -41,7 +41,7 @@ function renderViews(){
  el("station-panel").classList.toggle("merchant-mode",merchant);
  el("station-panel").classList.toggle("animal-trade-only",animal);
  el("station-data").hidden=actions||animal;
- el("station-kicker").textContent=merchant?"VILLAGE SHOP":animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
+ el("station-kicker").textContent=merchant?(selected?.id==="quests"?"NOTICEBOARD":"VILLAGE SHOP"):animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
  el("station-kicker").hidden=animal&&!pending;
  el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Animal Shop":"Browse";
  el("station-views").querySelector('[data-station-view="actions"]').hidden=animal&&!full;
@@ -93,29 +93,29 @@ addEventListener("keydown",e=>{
 });
 function choose(s){selected=s;stationView=s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.select(s);render();renderViews();updateDock();}
 function render(){
- const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??"Explore the square";el("station-detail").textContent=s?descriptions[s.id]:"Walk near a station or use the directory.";
+ const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??"Explore the village";el("station-detail").textContent=s?descriptions[s.id]:"Walk near a station or use the directory.";
  for(const b of el("directory").children)b.setAttribute("aria-pressed",String(b.dataset.station===s?.id));
  const a=el("station-action");a.hidden=s?.id!=="farm";if(s?.id==="farm"){a.href=villageDestination(s.id,full);a.textContent="Return to your farm ↗";}
  el("station-data").replaceChildren();
  if(!s||!["market","quests","ranks","assets"].includes(s.id))return;
- if(!data){card(readError?"RPC read failed":"Waiting for chain data",readError||"No simulated balances or activity.");return;}
+ if(!data){card(readError?"Connection interrupted":"Opening the village",readError?"Use refresh to try again.":"Loading village activity…");return;}
  if(s.id==="market"||s.id==="quests"){
   card(data.orderCount+" player orders",data.orders.length?"Latest "+data.orders.length+" recorded requests.":"No player orders yet. Open My actions to create a request.");
   for(const o of data.orders)card("#"+o.id+" · "+o.quantity+" "+o.item,o.status+" · "+o.reward+" Coin · "+new Date(o.deadline*1000).toLocaleString());
  }else if(s.id==="ranks"){
-  for(const b of data.leaderboards){card(b.category+" · week "+b.week,b.rows.length?"Verified realm scores":"No ranked activity");for(const [i,r] of b.rows.entries())card("#"+(i+1)+" · "+r.points+" points",r.owner);}
+  for(const b of data.leaderboards){card(b.category+" · week "+b.week,b.rows.length?"This week’s top players":"No scores yet");for(const [i,r] of b.rows.entries())card("#"+(i+1)+" · "+r.points+" points",r.owner===trading.state().scope?.account?"You":"Player "+r.owner.slice(-6));}
  }else{
-  card(data.assetCount+(full?" registered animals":" registered hens"),data.assets.length?"Latest "+data.assets.length+" on-chain records. This is an ownership registry, not a transaction history.":"No hens have been registered on the current World realm.");
-  for(const x of data.assets)card((x.kind==="cow"?"Cow #":"Hen #")+x.id,x.owner+" · "+(x.ready===0?"Needs feed":x.ready<=Math.floor(Date.now()/1000)?"Eggs ready":"Producing"));
+  card(data.assetCount+(full?" registered animals":" registered hens"),data.assets.length?"Meet the village’s animals.":"No animals here yet.");
+  for(const x of data.assets)card((x.kind==="cow"?"Cow #":"Hen #")+x.id,(x.owner===trading.state().scope?.account?"Yours":"Player "+x.owner.slice(-6))+" · "+(x.ready===0?"Needs feed":x.ready<=Math.floor(Date.now()/1000)?"Eggs ready":"Producing"));
  }
 }
 async function refresh(){
- if(busy)return;busy=true;el("sync").disabled=true;data=null;readError="";render();el("network").textContent="Reading Onyx World…";
+ if(busy)return;busy=true;el("sync").disabled=true;readError="";render();el("network").textContent="Refreshing village…";
  try{data=await reader.village();el("network").textContent=data.farms+(data.farms===1?" farm":" farms")+" · "+data.orderCount+" requests";el("network").title="Onyx block "+data.height;}
  catch(e){readError=e.message;el("network").textContent="Village temporarily unavailable";}
  finally{busy=false;el("sync").disabled=false;render();renderViews();}
 }
-el("sync").onclick=()=>{void refresh();if(trading.state().pending)el("village-wallet-hud").click();else if(trading.state().scope)void trading.sync();else if(full&&!trading.state().scope&&!trading.state().busy)void trading.resume();};mountTownFeed();renderViews();void refresh();if(full)void trading.resume();
+el("sync").onclick=()=>{void refresh();if(trading.state().pending)el("village-wallet-hud").click();else if(trading.state().scope)void trading.sync();else if(full&&!trading.state().scope&&!trading.state().busy)void trading.resume();};mountTownFeed();renderViews();void refresh();if(full){void trading.resume();const destination=STATIONS.find(s=>s.id===params.get("station"));if(destination){choose(destination);setPanel(true);}}
 async function startScene(){
  const T=await import("three");const scene=new T.Scene();scene.background=new T.Color(0xdce7ca);scene.fog=new T.Fog(0xdce7ca,36,102);
  const renderer=new T.WebGLRenderer({antialias:true});const mobileRender=matchMedia("(pointer:coarse)").matches,renderBudget=createRenderBudget(renderer,{mobile:mobileRender,dpr:devicePixelRatio});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.domElement.tabIndex=-1;el("village-scene").append(renderer.domElement);

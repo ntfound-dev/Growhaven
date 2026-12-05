@@ -54,9 +54,13 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
     if(isDelegated(command)){const result=await gameplay.submit(command,{expectedMaster:current.account,beforeBroadcast:hash=>{journal.begin(current);journal.save(current,hash);}});return networkReceipt(current,normalizeHash(result.hash),"pending");}
     const recover=realm===WORLD_FULL_REALM&&typeof rpc.scanFarmRequest==="function"&&Number.isSafeInteger(network.height)&&!!globalThis.crypto?.getRandomValues;
     const memo=recover?requestMemo():undefined;let cursor=network.height;
-    journal.begin(current,recover?{memo,height:cursor,command:{action:command.action,args:command.args}}:undefined);
-    const request=wallet.submit(current.account,realm,command,{memo});
-    const found=recover?await waitForWalletHash(request,async()=>{const r=await rpc.scanFarmRequest({memo,message:tx.messages[0],afterHeight:cursor});cursor=r.height;if(!r.hash)journal.advance(current,cursor);return r.hash;}):await request;
+    let started=false;
+    // Preflight errors (account read, format, network) must not create an unresolved write.
+    // Legacy injected test/adapter wallets retain conservative journaling.
+    const begin=()=>{if(started)throw Error("Duplicate wallet request");journal.begin(current,recover?{memo,height:cursor,command:{action:command.action,args:command.args}}:undefined);started=true;};
+    if(wallet.supportsBeforeRequest!==true)begin();
+    const request=wallet.submit(current.account,realm,command,{memo,beforeRequest:begin});
+    const found=recover?await waitForWalletHash(request,async()=>{if(!started)return null;const r=await rpc.scanFarmRequest({memo,message:tx.messages[0],afterHeight:cursor});cursor=r.height;if(!r.hash)journal.advance(current,cursor);return r.hash;}):await request;
     const hash=normalizeHash(found);journal.save(current,hash);return networkReceipt(current,hash,"pending");}
    finally{busy=false;}
   },

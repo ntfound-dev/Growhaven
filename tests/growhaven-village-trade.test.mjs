@@ -49,3 +49,8 @@ test("Village read-only recovery leaves unresolved journal locked until a hash i
  const s=createVillageSession({resume:async()=>({account:a}),recovery:()=>p,recoverRequest:async()=>{p={state:"hash",hash:"abc"};return true;},receipt:async()=>{p=null;return {status:"confirmed"};},read:async()=>({inventory:inv}),submit:async()=>{writes++;}});
  await s.resume();await assert.rejects(s.submit({action:"Recover",args:["rest"]}));await s.recover();assert.equal(s.state().pending.state,"hash");await s.check();assert.equal(s.state().data.inventory.claimed,true);assert.equal(writes,0);
 });
+
+test("Unresolved trade allows read-only inventory preview without unlocking a write",async()=>{
+ const p={state:"request"};let writes=0;const api={resume:async()=>({account:a}),recovery:()=>p,read:async()=>({inventory:{...inv,coins:11}}),submit:async()=>{writes++;}};
+ const s=createVillageSession(api);await s.resume();await s.preview();assert.equal(s.state().displayData.inventory.coins,11);assert.equal(s.state().data,null);await assert.rejects(s.submit({action:"Recover",args:["rest"]}));assert.equal(writes,0);
+});

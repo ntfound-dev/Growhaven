@@ -740,3 +740,8 @@ Player reports slow Adena authorization and transaction review while confirming.
 ## Village recovery UX v2
 
 User screenshot confirmed a legacy unresolved request still replaced Explore the square with a technical form after the previous active-state fix. Previous CI 4ee5aaa passed 7/7. Recovery is now a compact HUD entry and separate on-demand dialog; no auto-open of the station panel, directory remains usable, writes stay locked. Persisted exact memo/command/cursor enables read-only recovery after refresh; known hashes are automatically checked. Old records without a hash or memo still require explicit wallet activity review. New tests cover restored journal and directory accessibility. No contract changes.
+
+
+## Village preflight + modern merchant UI
+
+Previous recovery CI identified a real mobile pointer overlap between the HUD and station header. Fixed the entry placement. User reports a wallet error followed by an attempted cancellation and no pending transaction shown in Adena. Journaling now begins only immediately before the wallet submission, preventing false locks caused by failed account preflight. Ambiguous TRANSACTION_REJECTED remains subject to recovery because upstream Adena can return it after a successful broadcast. Read-only inventory remains browsable during unresolved requests. Modern UI styling and regression tests added. No contract changes; no assertion of mobile cancellation success.

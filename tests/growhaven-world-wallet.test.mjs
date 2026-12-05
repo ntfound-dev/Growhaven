@@ -116,3 +116,15 @@ test("World Full recovers exact persisted request after reload without another w
  const second=create(),restored=await second.resume();for(let i=0;i<3&&second.recovery(restored).state==="request";i++)await second.recoverRequest(restored);
  assert.equal(second.recovery(restored).hash,hash);await second.receipt(restored,hash);assert.equal(second.recovery(restored),null);assert.equal(writes,1);
 });
+
+
+import {createAdena} from "../gno3d/chain/adena.mjs";
+test("World preflight errors never create a pending journal, ambiguous rejection still does",async()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ const ok=data=>({status:"success",code:0,data});let fail=false,writes=0;
+ const provider={GetAccount:async()=>fail?{status:"failure",code:1,type:"WALLET_LOCKED"}:ok({chainId:"onyx-1",address:account}),DoContract:async()=>{writes++;return {status:"failure",code:1,type:"TRANSACTION_REJECTED"};}};
+ const wallet=createAdena(provider,{callBuilder:()=>({messages:[{type:"/vm.m_call"}]})});
+ const api=createWorldWallet({realm:WORLD_FULL_REALM,wallet,storage,rpc:{status:async()=>({height:10})},reader:{realm:WORLD_FULL_REALM}});
+ const scope=await api.resume();fail=true;await assert.rejects(api.submit(scope,{action:"Plant",args:[0]}),/Unlock/);assert.equal(api.recovery(scope),null);assert.equal(writes,0);
+ fail=false;await assert.rejects(api.submit(scope,{action:"Plant",args:[0]}),/TRANSACTION_REJECTED/);assert.equal(api.recovery(scope).state,"request");assert.equal(writes,1);
+});

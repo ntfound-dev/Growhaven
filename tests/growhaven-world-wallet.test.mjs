@@ -52,3 +52,13 @@ test("Browser gameplay candidate narrows grants and refuses unapproved commands"
  assert.ok(sessionActionAllowed("Plant"));assert.ok(sessionActionAllowed("FertilizeFarmerBatch"));assert.ok(!sessionActionAllowed("TransferAsset"));assert.ok(!sessionActionAllowed("BuyCow"));assert.ok(!sessionActionAllowed("ChangeProfession"));
  const api=createGameplaySession({sdk:{},adena:{}});await assert.rejects(api.enable(),/consent/);await assert.rejects(api.submit({action:"TransferAsset"}),/manual/);assert.equal(api.status().active,false);
 });
+
+
+import {gameplayFee} from "../gno3d/chain/gameplay-session.mjs";
+test("Session gas estimates use bounded fee and remaining lifetime budget",()=>{
+ assert.deepEqual(gameplayFee(100000n,{amount:1000,gas:100000,denom:"ugnot"},2000n),{gas_wanted:150000n,gas_fee:"1500ugnot"});
+ assert.deepEqual(gameplayFee(100000n,null,1n),{gas_wanted:150000n,gas_fee:"1ugnot"});
+ assert.throws(()=>gameplayFee(100000n,{amount:1000,gas:100000,denom:"ugnot"},1499n),/budget/);
+ assert.throws(()=>gameplayFee(9000000n,null,200000n),/limit/);
+ assert.throws(()=>gameplayFee(100000n,{amount:1000,gas:100000,denom:"bad"},2000n),/price/);
+});

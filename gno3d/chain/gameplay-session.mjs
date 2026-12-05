@@ -1,4 +1,4 @@
-import {GNO_CHAIN_ID,GNO_RPC,WORLD_FULL_REALM,validAddress,normalizeHash} from "./gno-rpc.mjs";
+import {GNO_CHAIN_ID,GNO_RPC,WORLD_FULL_REALM,validAddress,normalizeHash,createRpc} from "./gno-rpc.mjs";
 import {worldCall} from "./world-contract.mjs";
 
 // Candidate browser transport. No external scripts, storage, master key or
@@ -20,15 +20,26 @@ export function verifyGameplayGrant(record,expected,now){
  const used=amount(record.spend_used??"");if(used>expected.budget)throw Error("Invalid session spend");
  return {accountNumber:integer(record.account_number,"session account number"),sequence:integer(record.sequence,"session sequence"),remaining:expected.budget-used};
 }
-export function createGameplaySession({sdk,adena,now=()=>Math.floor(Date.now()/1000)}){
+// Use the node minimum gas price and a conservative measured gas margin.
+export function gameplayFee(used,price,remaining){
+ if(typeof used!=="bigint"||used<=0n||used>10000000n||typeof remaining!=="bigint")throw Error("Invalid gas estimate");
+ const wanted=(used*130n+99n)/100n+20000n;
+ if(wanted>10000000n)throw Error("Gameplay gas limit exceeded");
+ if(price!==null&&(!Number.isSafeInteger(price?.amount)||price.amount<=0||!Number.isSafeInteger(price.gas)||price.gas<=0||price.denom!=="ugnot"))throw Error("Invalid Onyx gas price");
+ const minimum=price===null?1n:(wanted*BigInt(price.amount)+BigInt(price.gas)-1n)/BigInt(price.gas);
+ const fee=minimum>0n?minimum:1n;
+ if(fee>200000n||fee>remaining)throw Error("Gameplay gas budget exhausted");
+ return {gas_wanted:wanted,gas_fee:fee+"ugnot"};
+}
+export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000)}){
  // SDK must be bundled locally and verified before production use.
- let session=null,signer=null,provider=null,busy=false,unresolved=false;
- const clear=()=>{session=null;signer=null;provider=null;};
+ let session=null,signer=null,provider=null,busy=false,unresolved=false,pendingHash=null;
+ const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;unresolved=false;};
  async function locked(fn){if(busy)throw Error("Gameplay session request in progress");busy=true;try{return await fn();}finally{busy=false;}}
  async function account(){const a=await adena.GetAccount();if(a?.status!=="success"||a.code!==0||a.data?.chainId!==GNO_CHAIN_ID||!validAddress(a.data.address))throw Error("Connect Adena to Onyx first");return a.data.address;}
  async function verifyNetwork(p){const s=await p.getStatus();if(s.node_info?.network!==GNO_CHAIN_ID||s.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Onyx network");}
  async function readGrant(){if(!session||!signer||!provider||now()>=session.expiresAt)throw Error("Gameplay session expired or inactive");if(await account()!==session.master)throw Error("Wallet account changed");await verifyNetwork(provider);return verifyGameplayGrant(await provider.getSession(session.master,session.address),session,now());}
- function status(){return {active:!!session&&!!signer&&!unresolved&&now()<session.expiresAt,busy,unresolved,expiresAt:session?.expiresAt??null,address:session?.address??null};}
+ function status(){return {active:!!session&&!!signer&&!unresolved&&now()<session.expiresAt,busy,unresolved,expiresAt:session?.expiresAt??null,address:session?.address??null,pendingHash};}
  async function enable({confirmed=false,minutes=60,budgetUgnot=1000000n}={}){
   return locked(async()=>{
    if(confirmed!==true||!Number.isInteger(minutes)||minutes<1||minutes>60||typeof budgetUgnot!=="bigint"||budgetUgnot<1n||budgetUgnot>2000000n)throw Error("Explicit bounded session consent is required");
@@ -46,42 +57,64 @@ export function createGameplaySession({sdk,adena,now=()=>Math.floor(Date.now()/1
     const result=await adena.DoContract(grant,{withNotification:true,isVisibleResult:true});
     if(result?.status!=="success"||result.code!==0)throw Error("Session authorization not confirmed; review Adena");
     const hash=normalizeHash(result.data?.hash);
-    await readGrant();unresolved=false;return {hash,...status()};
+    const receipt=await rpc.transaction(hash);if(receipt.status!=="confirmed")throw Error("Session authorization receipt not confirmed");await readGrant();unresolved=false;return {hash,...status()};
    }catch(e){signer=null;provider=null;throw e;}
   });
  }
- async function submit(command,{gasWanted,gasFeeUgnot}={}){
+ async function submit(command){
   return locked(async()=>{
    if(unresolved||!sessionActionAllowed(command?.action))throw Error("Gameplay action requires manual wallet approval");
-   if(!Number.isSafeInteger(gasWanted)||gasWanted<1||gasWanted>10000000||typeof gasFeeUgnot!=="bigint"||gasFeeUgnot<1n||gasFeeUgnot>200000n)throw Error("Invalid bounded gas quote");
    const grant=await readGrant();
-   if(grant.remaining<gasFeeUgnot)throw Error("Gameplay gas budget exhausted");
    const msg=worldCall(session.master,WORLD_FULL_REALM,command).messages[0];
    if(msg.type!=="/vm.m_call"||msg.value.pkg_path!==WORLD_FULL_REALM||msg.value.caller!==session.master||msg.value.send!=="")throw Error("Invalid gameplay transaction scope");
-   const tx={messages:[{type_url:msg.type,value:sdk.MsgCall.encode({...msg.value,max_deposit:""}).finish()}],fee:{gas_wanted:BigInt(gasWanted),gas_fee:gasFeeUgnot+"ugnot"},memo:"",signatures:[]};
-   const signed=await signer.signTransaction(tx,sdk.decodeTxMessages,{accountNumber:grant.accountNumber,sequence:grant.sequence});
+   const messages=[{type_url:msg.type,value:sdk.MsgCall.encode({...msg.value,max_deposit:""}).finish()}];
+   // Only vm/exec is permitted. Simulate with a public-key placeholder, never
+   // hand the RPC a broadcastable signature for gas estimation.
+   const probe={messages,fee:{gas_wanted:10000000n,gas_fee:"1ugnot"},memo:"",signatures:[{pub_key:session.wrapped,signature:new Uint8Array(),session_addr:session.address}]};
+   const [estimate,price]=await Promise.all([provider.simulateTx(probe),provider.getGasPrice()]);
+   const current=await readGrant();
+   if(current.sequence!==grant.sequence||current.accountNumber!==grant.accountNumber)throw Error("Session sequence changed; retry before signing");
+   const fee=gameplayFee(estimate.gas_used,price,current.remaining);
+   const tx={messages,fee,memo:"",signatures:[]};
+   const signed=await signer.signTransaction(tx,sdk.decodeTxMessages,{accountNumber:current.accountNumber,sequence:current.sequence});
    if(signed.signatures?.length!==1||!signed.signatures[0].signature?.length)throw Error("Missing delegated signature");
    signed.signatures[0].session_addr=session.address;
-   // Never re-submit on ambiguous network response. No fallback after signing.
-   unresolved=true;
-   const result=await signer.sendTransaction(signed,sdk.TransactionEndpoint.BROADCAST_TX_COMMIT);
-   const hash=normalizeHash(result?.hash);
-   // Caller must verify receipt before clearing the gate.
-   return {hash};
+   // Compute the deterministic hash before dispatch; a lost response can
+   // be reconciled without sending the transaction a second time.
+   const bytes=sdk.Tx.encode(signed).finish();
+   const hash=b64(new Uint8Array(await cryptoApi.subtle.digest("SHA-256",bytes)));
+   pendingHash=normalizeHash(hash);unresolved=true;
+   try{
+    const result=await signer.sendTransaction(signed,sdk.TransactionEndpoint.BROADCAST_TX_COMMIT);
+    if(normalizeHash(result?.hash)!==pendingHash)throw Error("Unexpected session transaction hash");
+   }catch{/* No retry or manual-sign fallback once signed bytes may have left. */}
+   return {hash:pendingHash};
+  });
+ }
+ async function check(){
+  return locked(async()=>{
+   if(!pendingHash||!unresolved)throw Error("No delegated transaction to check");
+   const r=await rpc.transaction(pendingHash);
+   if(normalizeHash(r.hash)!==pendingHash)throw Error("Wrong session receipt");
+   if(r.status!=="confirmed"&&r.status!=="failed")return r;
+   // Re-read the authorization and budget before enabling another write.
+   // A revoked/expired grant remains blocked; never auto-fallback.
+   await readGrant();pendingHash=null;unresolved=false;return r;
   });
  }
  async function end(){
   return locked(async()=>{
    if(!session){clear();return;}
+   if(pendingHash)throw Error("Check the delegated transaction before ending the session");
    // Destroy local signer first even if wallet refuses revocation.
    const record=session;signer=null;provider=null;unresolved=true;
    if(await account()!==record.master)throw Error("Return to the original Adena account to revoke");
    const result=await adena.DoContract({messages:[{type:"/auth.m_revoke_session",value:{creator:record.master,session_key:record.wrapped}}]},{withNotification:true,isVisibleResult:true});
    if(result?.status!=="success"||result.code!==0)throw Error("Revoke the session in Adena Manage Sessions");
-   const hash=normalizeHash(result.data?.hash);return {hash};
+   const hash=normalizeHash(result.data?.hash);const receipt=await rpc.transaction(hash);if(receipt.status!=="confirmed")throw Error("Revocation receipt not confirmed; review Adena Manage Sessions");clear();return {hash};
   });
  }
- // End/revoke receipts and an independent on-chain absence check are required
- // before creating a new grant. Releasing the page destroys the local key.
- return {status,enable,submit,end,forgetLocal:()=>{if(busy)throw Error("Request in progress");clear();}};
+ // Local stop discards signer references but retains the public grant for revoke.
+ // Page reload loses the key; revoke remaining grants in Adena Manage Sessions.
+ return {status,enable,submit,check,end,forgetLocal:()=>{if(busy)throw Error("Request in progress");signer=null;provider=null;}};
 }

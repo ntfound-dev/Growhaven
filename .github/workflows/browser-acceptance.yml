@@ -107,6 +107,22 @@ concurrency:
   group: browser-acceptance-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
+  session-sdk-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned session SDK and browser bundler
+        run: npm install --no-save --package-lock=false @gnolang/gno-js-client@4.0.0 @gnolang/tm2-js-client@4.0.0 esbuild@0.25.12 buffer@6.0.3 playwright@1.56.1
+      - name: Build same-origin candidate SDK
+        run: npx --no-install esbuild gno3d/chain/gameplay-sdk-entry.mjs --bundle --format=esm --platform=browser --target=es2022 --inject:gno3d/chain/gameplay-buffer-shim.mjs --outfile=/tmp/growhaven-gameplay-sdk.mjs
+      - name: Verify actual SDK in Chromium (no wallet or chain writes)
+        run: |
+          npx playwright install --with-deps chromium
+          node script/gameplay-sdk-proof.mjs /tmp/growhaven-gameplay-sdk.mjs
   chromium:
     runs-on: ubuntu-24.04 # Playwright 1.56.1 supports Noble; latest moved to 26.04
     name: ${{ matrix.suite }} / ${{ matrix.viewport }}

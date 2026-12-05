@@ -12,6 +12,21 @@ export function projectFarm(snapshot,business=null) {
  }
  return view;
 }
+// Physical work areas are client layout, not independent transferable land titles.
+export const professionWorkspaces=Object.freeze([
+ Object.freeze({id:"starter",label:"Starter farm",role:"",x:2.35,z:.8,focus:"Land & irrigation",detail:"Wheat tutorial and expansion"}),
+ Object.freeze({id:"farmer",label:"Farmer garden",role:"Farmer",x:0,z:-12.8,focus:"Farmer crops",detail:"Commercial crops and irrigation"}),
+ Object.freeze({id:"rancher",label:"Rancher homestead",role:"Rancher",x:15,z:6.8,focus:"Rancher",detail:"Cow shed, chicken coop and animal production"}),
+ Object.freeze({id:"chef",label:"Chef kitchen",role:"Chef",x:4,z:8.5,focus:"Chef",detail:"Cooking and food production"}),
+ Object.freeze({id:"craftsman",label:"Craftsman workshop",role:"Craftsman",x:-13.5,z:2.4,focus:"Craftsman",detail:"Tools, components and furniture"})
+]);
+export function workspaceAccess(profile,id){
+ const w=professionWorkspaces.find(v=>v.id===id);if(!w||!profile?.snapshot?.claimed)return null;
+ if(!w.role)return "Starter";
+ const b=profile.business;if(!b)return null;
+ return b.primary===w.role?"Primary":b.secondary===w.role?"Secondary":"Basic";
+}
+export function orderedWorkspaces(profile){return professionWorkspaces.filter(w=>workspaceAccess(profile,w.id)).slice().sort((a,b)=>["Primary","Secondary","Starter","Basic"].indexOf(workspaceAccess(profile,a.id))-["Primary","Secondary","Starter","Basic"].indexOf(workspaceAccess(profile,b.id)));}
 export const commercialCrops=Object.freeze(["corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]);
 export const commercialBeds=Object.freeze(Array.from({length:6},(_,i)=>Object.freeze({x:-4.7+(i%3)*4.7,z:-14.5-Math.floor(i/3)*3.4})));
 export function commercialCare(session,index,now,item="corn"){

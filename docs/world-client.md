@@ -1,5 +1,9 @@
 # World client integration
 
+## 2026-12-05 — Profession-specific work areas
+
+Player requested separated profession locations rather than mixed production. World Full now distinguishes Starter Farm (wheat tutorial/expansion), Farmer Garden (commercial plots), Rancher Homestead (cow shed and poultry), Chef Kitchen and Craftsman Workshop, with worksite signs replacing stale LOCAL FARM ONLY labels and a compact Workspaces chooser ordered by verified primary/secondary roles. Travel moves the local avatar to each existing dedicated worksite entrance; it does not write chain data or cross into another account. Facility entry displays only matching business cards with an All business areas escape. The contract still has one farm per account, shared inventory and basic one-slot access to nonlicensed roles, not independently titled land per profession. No new contract or role restriction; independently ownable parcels, truly separate role maps and new agricultural mechanics remain future contract/design work. New UI and physical navigation require browser/phone verification. Prior browser acceptance 47498403088 passed.
+
 ## 2026-12-05 — Crop care and agricultural roadmap
 
 World Full has on-chain watering for wheat and commercial crops, and fertilizer (+1 yield) for corn, generic vegetables and six named crops. Added a separate six-bed maximum commercial garden north of the wheat fence; only actual CropJobs slots are shown, with live seed selection, water/fertilize/harvest actions, wet-soil and fertilizer marker, and no local writes. Plant growth animation is an approximate view of the authoritative ready timestamp; generic vegetables use a leafy visual. Existing wheat plots and legacy/local routes remain unchanged. Physical gameplay and CI still require verification.

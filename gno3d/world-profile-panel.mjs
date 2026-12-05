@@ -80,7 +80,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{}}){
     const btn=doc.createElement("button");btn.type="button";btn.textContent="Start production";btn.disabled=lock||(b.secondary===r&&i>0&&coins<b.terms.fee);btn.onclick=()=>submit(r==="Chef"?"StartRecipe":"StartCraft",[i,select.value]);row.append(btn);
    });
   }
-  if(focusFacility){const card=[...businessRoot.children].find(n=>n.dataset.facility===focusFacility||n.dataset.facility===focusFacility+" facility"||focusFacility==="Rancher"&&n.dataset.facility==="Rancher production");if(card)businessRoot.prepend(card);}
+  if(focusFacility){const cards=[...businessRoot.children],matching=cards.filter(n=>n.dataset.facility===focusFacility||n.dataset.facility===focusFacility+" facility"||focusFacility==="Rancher"&&n.dataset.facility==="Rancher production");if(matching.length){for(const card of cards)card.hidden=!matching.includes(card);const all=doc.createElement("button");all.type="button";all.textContent="All business areas";all.onclick=()=>{focusFacility="";render();};businessRoot.prepend(all);}}
   const food=section("Meals","Consume actual inventory to recover character needs.");for(const item of ["breakfast","bread","soup"])action(food,"Eat "+item,"EatFood",[item],b.stock[item]>0);
  }
  function render(){

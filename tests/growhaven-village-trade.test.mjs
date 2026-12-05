@@ -17,3 +17,11 @@ test("village session locks writes and reloads authoritative data only after fin
 });
 
 test("Full village barter reads use the explicit reader and remain scoped to the wallet session",async()=>{const api={connect:async()=>({account:a,realm:"full"}),recovery:()=>null,read:async()=>({inventory:inv})};const calls=[];const reader={barters:async before=>{calls.push(before);return {rows:[],next:before?0:4};}};const s=createVillageSession(api,reader);await s.connect();assert.equal(s.state().data.barters.next,4);await s.olderBarters();assert.deepEqual(calls,[undefined,4]);assert.equal(s.state().data.barters.next,0);});
+
+
+test("Village resumes existing Adena authorization without establishing again and preserves recovery",async()=>{
+ let connects=0,resumes=0,reads=0,pending=null;
+ const api={connect:async()=>{connects++;return {account:a};},resume:async()=>{resumes++;return {account:a};},recovery:()=>pending,read:async()=>{reads++;return {inventory:inv};}};
+ const s=createVillageSession(api);await s.resume();assert.equal(connects,0);assert.equal(resumes,1);assert.equal(reads,1);assert.equal(s.state().scope.account,a);
+ pending={state:"request"};const restored=createVillageSession(api);await restored.resume();assert.equal(reads,1);assert.equal(restored.state().pending.state,"request");assert.equal(restored.state().data,null);
+});

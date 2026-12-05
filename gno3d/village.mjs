@@ -10,9 +10,9 @@ import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./control
 import {mountGraphics} from "./assets/graphics.mjs";
 import {mountLivestockPresentation} from "./assets/livestock-ui.mjs";
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland,overlapsPavement} from "./assets/environment.mjs";
-const full=new URLSearchParams(location.search).get("realm")==="full";
+const params=new URLSearchParams(location.search),full=params.get("realm")==="full";
 const el=id=>document.getElementById(id),reader=full?createWorldReader(createRpc(),WORLD_FULL_REALM):createWorldReader();
-if(full){el("return-farm").href="./play.html?mode=world-full";document.querySelector(".village-header small").textContent="GROWHAVEN · WORLD FULL";document.querySelector(".village-support a").href="./world-play.html?realm=full";}
+if(full){el("return-farm").href="./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent="GROWHAVEN · WORLD FULL";document.querySelector(".village-support a").href="./world-play.html?realm=full";}
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
 const WORLD_SCALE=2.4, EDGE=11*WORLD_SCALE;
 // Preserve the existing presence wire-coordinate range and logical station layout.
@@ -30,16 +30,17 @@ const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",assets:"◇",
 const stationSub={market:"Buy & sell supplies",quests:"Player requests",ranks:"Weekly scores",well:"Food, water & rest",assets:"Animal shop & trading",farm:"Your own homestead"};
 for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function renderViews(){
- const pending=trading.state().pending,animal=selected?.id==="assets";if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const actionable=["market","quests","well","assets"].includes(selected?.id);
- const actions=!!pending||(animal?(stationView==="legacy"||full&&stationView==="actions"):actionable&&stationView==="actions");
+ const pending=trading.state().pending,animal=selected?.id==="assets",merchant=full&&selected?.id==="market";if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const actionable=["market","quests","well","assets"].includes(selected?.id);
+ const actions=!!pending||merchant||(animal?(stationView==="legacy"||full&&stationView==="actions"):actionable&&stationView==="actions");
  el("directory").hidden=!!selected||!!pending;
  el("directory-back").hidden=!selected||!!pending||(animal&&near===selected.id);
  el("guide-start").hidden=!selected||!!pending||(animal&&near===selected.id);
- el("station-views").hidden=!actionable||!!pending||selected?.id==="well";
+ el("station-views").hidden=merchant||!actionable||!!pending||selected?.id==="well";
+ el("station-panel").classList.toggle("merchant-mode",merchant);
  el("station-panel").classList.toggle("animal-trade-only",animal);
  el("station-data").hidden=actions||animal;
- el("station-kicker").textContent=animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
- el("station-kicker").hidden=animal&&!pending;
+ el("station-kicker").textContent=merchant?"VILLAGE SHOP":animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
+ el("station-kicker").hidden=(animal||merchant)&&!pending;
  el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Animal Shop":"Browse";
  el("station-views").querySelector('[data-station-view="actions"]').hidden=animal&&!full;
  el("station-views").querySelector('[data-station-view="registry"]').hidden=!animal;
@@ -108,11 +109,11 @@ function render(){
 }
 async function refresh(){
  if(busy)return;busy=true;el("sync").disabled=true;data=null;readError="";render();el("network").textContent="Reading Onyx World…";
- try{data=await reader.village();el("network").textContent=data.farms+" farms · "+data.orderCount+" orders · observed block "+data.height;}
- catch(e){readError=e.message;el("network").textContent="World read unavailable · "+readError;}
+ try{data=await reader.village();el("network").textContent=data.farms+(data.farms===1?" farm":" farms")+" · "+data.orderCount+" requests";el("network").title="Onyx block "+data.height;}
+ catch(e){readError=e.message;el("network").textContent="Village temporarily unavailable";}
  finally{busy=false;el("sync").disabled=false;render();renderViews();}
 }
-el("sync").onclick=()=>void refresh();mountTownFeed();renderViews();void refresh();
+el("sync").onclick=()=>{void refresh();if(trading.state().scope&&!trading.state().pending)void trading.sync();};mountTownFeed();renderViews();void refresh();if(full)void trading.resume();
 async function startScene(){
  const T=await import("three");const scene=new T.Scene();scene.background=new T.Color(0xdce7ca);scene.fog=new T.Fog(0xdce7ca,36,102);
  const renderer=new T.WebGLRenderer({antialias:true});const mobileRender=matchMedia("(pointer:coarse)").matches,renderBudget=createRenderBudget(renderer,{mobile:mobileRender,dpr:devicePixelRatio});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.domElement.tabIndex=-1;el("village-scene").append(renderer.domElement);

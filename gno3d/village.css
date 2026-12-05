@@ -286,3 +286,43 @@
 @media(max-width:700px){.station-panel.merchant-mode:not(.station-recovery){width:calc(100% - 16px);right:8px;top:auto;bottom:8px;max-height:calc(100dvh - 16px)}}
 @media(max-width:340px){.merchant-mode .market-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:480px) and (orientation:landscape){.station-panel.merchant-mode:not(.station-recovery){top:8px;bottom:8px;width:min(460px,57vw);max-height:calc(100dvh - 16px)}}
+
+/* Illustrated noticeboard and barter composer, matching the merchant catalogue. */
+.board-heading{display:grid;gap:2px;margin:0 0 8px}.board-eyebrow{font:700 9px system-ui;letter-spacing:.14em;color:#806a39}
+.station-panel.merchant-mode #village-trade .board-primary{display:block;width:100%;margin:0 0 7px;min-height:42px;font:700 14px Georgia,serif;background:#365c40;color:#fff1d3;border:1px solid #718553;box-shadow:0 2px 0 #b4a476}
+.station-panel.merchant-mode #village-trade .board-back{width:auto;margin:0 0 8px;min-height:34px;background:transparent;border:0;color:#526c43;font:600 12px system-ui;box-shadow:none}
+.board-filters,.board-duration,.board-paging{display:flex;gap:4px;flex-wrap:wrap;margin:7px 0}
+.station-panel.merchant-mode #village-trade .board-filters button,.station-panel.merchant-mode #village-trade .board-duration button,.station-panel.merchant-mode #village-trade .board-paging button{flex:1 1 auto;margin:0;min-height:34px;padding:5px 7px;border:1px solid #cbb78c;border-radius:7px;background:#f0e4c6;color:#445a37;font:600 11px system-ui}
+.station-panel.merchant-mode #village-trade .board-filters button[aria-pressed=true],.station-panel.merchant-mode #village-trade .board-duration button[aria-pressed=true]{background:#d7e2ba;border-color:#85975f;color:#2d4b31}
+.board-empty{display:grid;justify-items:center;text-align:center;background:#f4ead0;border:1px dashed #c8b183;border-radius:8px;padding:14px 8px}
+.board-art{display:block;object-fit:contain;max-width:100%;width:65px;height:60px;pointer-events:none}
+.board-empty strong,.board-goods strong,.board-choice-item strong,.board-preview strong{font:700 14px/1.2 Georgia,serif;color:#304d36}
+.board-empty p,.board-note{font:400 11px/1.4 system-ui;color:#667050;margin:5px 0}
+.station-panel .board-card{padding:9px;border:1px solid #cdb88b;border-radius:8px;margin:7px 0;background:#f8efd9}
+.board-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font:600 10px system-ui;color:#5c6b4d}
+.board-tag{padding:3px 6px;border-radius:4px;background:#e5d8b4;color:#715c2f}.board-status{text-transform:capitalize}.board-time{margin-left:auto;color:#775f36}
+.board-request,.board-exchange{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:5px 0}
+.board-exchange{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.board-goods{display:grid;justify-items:center;text-align:center;gap:2px}.board-goods small,.board-choice-item small{font:600 10px system-ui;color:#65724f}
+.board-reward{font:700 16px Georgia,serif;color:#805b1f;text-align:right}
+.board-arrow{font:700 22px Georgia,serif;color:#9a7c40;align-self:center}
+.station-panel.merchant-mode #village-trade .board-action{width:100%;min-height:36px;margin:4px 0 0;font:700 12px Georgia,serif}
+.board-picker{display:grid;gap:6px}.board-picker.board-pair{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:start}
+.board-choice{min-width:0;padding:6px;background:#f5ebd1;border:1px solid #cdb78b;border-radius:8px}
+.station-panel.merchant-mode #village-trade .board-choice-item{display:flex;align-items:center;gap:5px;width:100%;min-height:68px;margin:0;padding:4px;background:#fdf4de;color:#36543b;border:1px solid #d1bd91;text-align:left}
+.board-choice-item div{min-width:0;display:grid;gap:3px}.board-choice-item .board-art{width:47px;height:44px;flex:none}.board-choice-item strong{overflow-wrap:anywhere}.board-change{font:600 10px system-ui;color:#80662f}
+.board-pair .board-choice-item{flex-direction:column;text-align:center}.board-pair .board-choice-item .board-art{width:55px;height:51px}
+.board-quantity{display:flex;align-items:center;justify-content:space-between;gap:4px;font:600 11px system-ui;color:#586644;margin-top:5px}
+.board-pair .board-quantity{flex-direction:column;align-items:stretch;text-align:center}.board-step{display:flex;align-items:center;gap:3px;min-width:0}
+.station-panel.merchant-mode #village-trade .board-step button{margin:0;min-width:29px;min-height:34px;padding:3px;background:#eee1bf;color:#36543b;border:1px solid #c4b488;font:700 16px Georgia,serif}
+.station-panel.merchant-mode #village-trade input.board-number{min-width:0;width:48px;min-height:34px;padding:3px;text-align:center;border:1px solid #c4b488;background:#fff8e6;font:700 13px Georgia,serif;appearance:textfield}
+.board-number::-webkit-inner-spin-button,.board-number::-webkit-outer-spin-button{appearance:none;margin:0}
+.board-pair .board-number{flex:1;width:30px!important}
+.board-pick-sheet,.board-reward-panel,.board-expiry,.board-preview{margin-top:8px;padding:8px;border:1px solid #cdb78b;border-radius:8px;background:#f5ead0}
+.board-pick-sheet>strong,.board-expiry>strong{font:700 12px Georgia,serif}
+.board-item-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
+.station-panel.merchant-mode #village-trade .board-item{display:grid;justify-items:center;gap:3px;padding:4px;margin:0;background:#fbf2db;color:#304d36;border:1px solid #cdb78b;min-width:0}
+.board-item .board-art{width:47px;height:44px}.board-item strong{font:700 11px Georgia,serif;overflow-wrap:anywhere}.board-item small{font-size:10px;color:#64724e}
+.station-panel.merchant-mode #village-trade .board-item[aria-pressed=true]{background:#dce8c3;border-color:#779355}
+.board-preview{display:grid;gap:6px;background:#e2e8c8;border-color:#a9b584}.board-preview>small{font:700 9px system-ui;letter-spacing:.1em;color:#66724c}.board-preview .board-primary{margin:0!important}.board-error{font:600 11px system-ui;color:#894a35;margin:0}
+@media(max-width:340px){.board-item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.board-pair{gap:3px}.board-pair .board-step{gap:2px}}

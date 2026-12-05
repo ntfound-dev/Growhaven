@@ -725,3 +725,8 @@ Player reports farm transaction delay disappeared after deployment a571b2e. New 
 ## Merchant catalogue v3
 
 User verified Village wallet resumes and trade completed; screenshots showed low-contrast prices, all tabs green, cropped nested scroll and emoji art. Replaced merchant art with local faceted vector assets and improved typography, hierarchy, category filters and checkout placement. Existing wallet/receipt logic unchanged. Fixed the previous browser acceptance scenario that expected a catalogue for an unclaimed fixture; now tests unclaimed gating then claimed catalogue. Mobile acceptance and deployment pending.
+
+
+## 2026-12-06 — Market request and barter UX
+
+Market V3 browser acceptance passed 7/7; player reported buying all seed types successfully on mobile. Request and barter composers upgraded to illustrated cards, quantity steppers, duration presets, escrow review, inventory/balance hints and board filters. Existing BuySupply/SellProduce and contract calls preserved. Added unit and browser fixture coverage. No changes to realm. Real player-to-player creation and settlement are not verified by the seed purchase test.

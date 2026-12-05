@@ -25,3 +25,15 @@ test("Village resumes existing Adena authorization without establishing again an
  const s=createVillageSession(api);await s.resume();assert.equal(connects,0);assert.equal(resumes,1);assert.equal(reads,1);assert.equal(s.state().scope.account,a);
  pending={state:"request"};const restored=createVillageSession(api);await restored.resume();assert.equal(reads,1);assert.equal(restored.state().pending.state,"request");assert.equal(restored.state().data,null);
 });
+
+import {newTradeDraft,draftCommand} from "../gno3d/assets/trade-board.mjs";
+test("trade composer builds only existing valid escrow calls",()=>{
+ const inv={claimed:true,coins:11,wheat:3,corn:1},business={used:14,capacity:48};
+ const d=newTradeDraft("orders",inv);
+ assert.deepEqual(draftCommand("orders",{...d,item:"corn",quantity:2,reward:5,ttl:21600},inv,business).command,{action:"CreateOrder",args:["corn",2,5,21600]});
+ assert.match(draftCommand("orders",{...d,reward:12},inv,business).error,/Coin/);
+ assert.match(draftCommand("orders",{...d,quantity:35},inv,business).error,/space/);
+ assert.deepEqual(draftCommand("barter",{...d,give:"wheat",want:"corn",giveQty:2,wantQty:1},inv,business).command,{action:"CreateBarter",args:["wheat","corn",2,1,3600]});
+ assert.match(draftCommand("barter",{...d,give:"wheat",want:"wheat"},inv,business).error,/different/);
+ assert.match(draftCommand("barter",{...d,give:"wheat",want:"corn",giveQty:4},inv,business).error,/goods/);
+});

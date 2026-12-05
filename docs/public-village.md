@@ -47,3 +47,8 @@ Village entry attempts to resume the already authorized Adena account using the 
 ### Merchant catalogue v3
 
 Original local faceted SVG merchandise icons replace emoji; each seed packet has a crop color and separate produce artwork. Shop uses three-column parchment tiles with serif item names, gold Coin values, legible owned quantities, category filters, a checkout above the catalogue, and an independently scrollable station sheet (no nested cropped merchandise list). Scoped selector specificity fixes the global green button override; only the active tab and selected item are emphasized. Transaction arguments, wallet checks, and contract prices are unchanged. Browser fixture tests now explicitly distinguish unclaimed from claimed wallets and verify art decoding, active tab contrast, and category filtering.
+
+
+### Illustrated requests and barter
+
+The World Full merchant now uses an illustrated noticeboard with Open & active, My posts (on the current fetched page), and All filters, real expiry estimates, escrow status and contract-authorized actions. New requests and exchanges use item artwork, inventory-aware selection, quantity steppers, duration chips and a live review of terms. Posting still requires Adena and the existing confirmed receipt gate. Reward/bag/stock checks are client hints; on-chain limits remain authoritative. No mock offers, balances or automatic signing. User reported all seed purchases successful on mobile in Market V3; actual request and barter settlement remain to be verified.

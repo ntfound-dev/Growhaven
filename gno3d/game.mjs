@@ -3,7 +3,7 @@ import {CROPS,CROP_IDS,VEGETABLES,STORAGE_ITEMS,isSeed,plotCrop,totalSeeds,cropC
 import {itemArt,seedCards,chooseSeed,seedCountLabel,marketCard} from "./crop-ui.mjs";
 import {fresh,apply,load,growth,FIELD_COST,MAX_FIELDS,beginWork,advanceWork,transfer,withBasket,basketVisible} from "./farm.mjs";
 import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} from "./build.mjs";
-import {stick,approach,angleDelta,worldInput} from "./controls.mjs";
+import {stick,approach,angleDelta,worldInput,createRenderBudget} from "./controls.mjs";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {ROADS,FENCES,HOUSES,SHOPS,COOP} from "./layout.mjs";
 import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,MEALS,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "./poultry.mjs";
@@ -26,10 +26,10 @@ let state;if(networkMode){state=projectFarm(entrySession()?.state().snapshot);do
 let chainWorld=null,worldPanel=null;
 const scene=new T.Scene();scene.background=new T.Color(0xb8dcdb);scene.fog=new T.Fog(0xb8dcdb,32,90);
 let renderer;try{renderer=new T.WebGLRenderer({antialias:true});}catch(e){$("failure").hidden=false;throw e;}
-renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer: coarse)").matches?1.35:1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;$("world").append(renderer.domElement);
+const mobileRender=matchMedia("(pointer: coarse)").matches,renderBudget=createRenderBudget(renderer,{mobile:mobileRender,dpr:devicePixelRatio});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;$("world").append(renderer.domElement);
 const camera=new T.PerspectiveCamera(54,1,.1,120);
 scene.add(new T.HemisphereLight(0xfff4dd,0x647e52,1.85));
-const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);
+const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);
 const mats=new Map();
 function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.88}));return mats.get(c)}
 function mesh(parent,g,c,x,y,z){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -594,12 +594,15 @@ function updateCrops(now){
  for(let i=0;i<state.plots.length;i++){
   const p=state.plots[i],v=plots[i],stage=growth(p,now);
   const active=work?.index===i&&work.route?work:null,done=active?workedCount(active):0;
+  // Cache only visual geometry. Preserve exact mature/fruit thresholds and work progress.
+  const id=p?plotCrop(p).id:active?.crop??"wheat",signature=[!!p,p?.ready,p?.watered,id,Math.floor(stage*64),stage>=.45,stage>.45,stage>.50,stage>=.56,stage>.6,stage>.85,stage>=1,active?.action,active?.route.reverse,done].join("|");
+  if(v.visualSignature===signature)continue;v.visualSignature=signature;
   const order=active?cropOrder(active.route.reverse):[];
   const visited=new Set(order.slice(0,done));
   v.soil.material=p?.watered?wetSoil:drySoil;
   for(let r=0;r<v.rows.length;r++)v.rows[r].material=p?.watered||(active?.action==="water"&&order.slice(0,done).some(j=>j%4===r))?wetSoil:drySoil;
   const indices=Array.from({length:16},(_,j)=>j).filter(j=>p?!(active?.action==="harvest"&&visited.has(j)):active?.action==="plant"&&visited.has(j));
-  const id=p?plotCrop(p).id:active?.crop??"wheat";for(const m of Object.values(v.veggies))m.count=0;
+  for(const m of Object.values(v.veggies))m.count=0;
   if(id!=="wheat"){v.stems.count=v.leaves.count=v.grains.count=0;for(const j of indices){const c=v.crops[j];vegetablePlant(v.veggies,id,c.x,c.z,stage,j)}for(const m of Object.values(v.veggies)){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}continue}
   const n=indices.length;v.stems.count=n;v.leaves.count=n*2;v.grains.count=stage>=.56?n*3:0;
   for(let j=0;j<n;j++){const c=v.crops[indices[j]],height=.12+stage*.80;
@@ -683,7 +686,7 @@ canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=T.MathUtils.clamp(zo
 addEventListener("keydown",e=>{const k=key(e);if($("seed-dialog").open||$("world-panel").open)return;if(k==="escape"&&shopOpen){closeShop();return}if(k==="escape"&&storageOpen){closeStorage();return}if(storageOpen||shopOpen||chainWorld?.state().busy||["INPUT","SELECT","TEXTAREA","BUTTON","A"].includes(e.target?.tagName))return;if(["w","a","s","d","e","q"].includes(k)){e.preventDefault();if(k==="e"&&!e.repeat)interact();else if(k==="q"&&!e.repeat)yaw+=Math.PI/2;else if("wasd".includes(k))keys.add(k)}});
 addEventListener("keyup",e=>keys.delete(key(e)));
 function clearInput(){keys.clear();resetStick();const id=dragId;dragId=null;if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}
-addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInput()});
+addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{renderBudget.reset();if(document.hidden)clearInput()});
 $("turn").onclick=()=>yaw+=Math.PI/2;
 let zoomed=false;$("zoom").onclick=()=>{zoomed=!zoomed;zoom=zoomed?1.32:1};
 let noticeUntil=performance.now()+4500;
@@ -841,7 +844,7 @@ addEventListener("resize",resize);resize();
 const clock=new T.Clock(),desired=new T.Vector3(),focus=new T.Vector3(0,1,5);
 let elapsed=0,vx=0,vz=0,camZoom=1,lastUI=0;
 function frame(){
- requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);
+ requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(document.hidden){renderBudget.reset();return;}renderBudget.frame(performance.now());
  angle=approach(angle,yaw,8,dt);camZoom=approach(camZoom,zoom,5,dt);
  const kx=(keys.has("d")?1:0)-(keys.has("a")?1:0),ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
  const walletBusy=!!chainWorld?.state().busy;if(walletBusy){if(keys.size||stickId!==null||dragId!==null)clearInput();vx=vz=0;}

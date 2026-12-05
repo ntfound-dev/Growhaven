@@ -4,7 +4,7 @@ import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
 import {STATIONS,nearestStation,villageDestination} from "./village-layout.mjs";
 import {rect,blocked} from "./rooms.mjs";
-import {stick,worldInput,angleDelta,approach} from "./controls.mjs";
+import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 const el=id=>document.getElementById(id),reader=createWorldReader();
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
 const WORLD_SCALE=2.4, EDGE=11*WORLD_SCALE;
@@ -92,9 +92,9 @@ async function refresh(){
 el("sync").onclick=()=>void refresh();mountTownFeed();renderViews();void refresh();
 async function startScene(){
  const T=await import("three");const scene=new T.Scene();scene.background=new T.Color(0xb8dcdb);scene.fog=new T.Fog(0xb8dcdb,45,112);
- const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer:coarse)").matches?1.35:1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.domElement.tabIndex=-1;el("village-scene").append(renderer.domElement);
+ const renderer=new T.WebGLRenderer({antialias:true});const mobileRender=matchMedia("(pointer:coarse)").matches,renderBudget=createRenderBudget(renderer,{mobile:mobileRender,dpr:devicePixelRatio});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.domElement.tabIndex=-1;el("village-scene").append(renderer.domElement);
  const camera=new T.PerspectiveCamera(49,1,.1,150),hemi=new T.HemisphereLight(0xfff1d8,0x657b55,2);scene.add(hemi);
- const sun=new T.DirectionalLight(0xffefd4,2.2);sun.position.set(-26,39,19);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0004;Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.5,far:100});scene.add(sun);
+ const sun=new T.DirectionalLight(0xffefd4,2.2);sun.position.set(-26,39,19);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);sun.shadow.bias=-.0004;Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.5,far:100});scene.add(sun);
  const mats=new Map();function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.9}));return mats.get(c);}
  function mesh(parent,g,c,x,y,z){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
  const box=(p,x,y,z,w,h,d,c)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z);
@@ -264,8 +264,8 @@ async function startScene(){
  for(const ev of ["pointerup","pointercancel","lostpointercapture"])pad.addEventListener(ev,e=>{if(e.pointerId===pointer)resetStick();});
  addEventListener("blur",clearMovement);addEventListener("pagehide",clearMovement);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearMovement();});
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
- resize();addEventListener("resize",resize);let last=performance.now();
- function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+ resize();addEventListener("resize",resize);let last=performance.now();const targetCamera=new T.Vector3(),targetLook=new T.Vector3();let markerX=null,markerY=null;document.addEventListener("visibilitychange",()=>renderBudget.reset());
+ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(document.hidden){renderBudget.reset();return;}renderBudget.frame(now);
   const paused=el("town-feed").open||!el("station-panel").hidden;if(paused&&(pointer!==null||pressed.size))clearMovement();
   const input=paused?{x:0,z:0}:worldInput(Number(pressed.has("right"))-Number(pressed.has("left"))+analog.x,Number(pressed.has("down"))-Number(pressed.has("up"))+analog.y,0);
   const x=avatar.position.x,z=avatar.position.z,n=moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles);
@@ -277,9 +277,9 @@ async function startScene(){
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;choose(next);}
   for(const {sprite,x,z} of signs)sprite.visible=Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;
   if(!reduced)for(const fn of animate)fn(now/1000);
-  const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));marker.setAttribute("cx",String(mx));marker.setAttribute("cy",String(my));
+  const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));if(mx!==markerX){marker.setAttribute("cx",String(mx));markerX=mx;}if(my!==markerY){marker.setAttribute("cy",String(my));markerY=my;}
   if(guide){if(next?.id===guide.id){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const distance=Math.ceil(Math.hypot(worldPos(guide.x)-avatar.position.x,worldPos(guide.z)-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
-  const portrait=camera.aspect<.8,targetCamera=new T.Vector3(avatar.position.x,portrait?12.5:15,avatar.position.z+(portrait?12:15)),targetLook=new T.Vector3(avatar.position.x,0,avatar.position.z-2.4);
+  const portrait=camera.aspect<.8;targetCamera.set(avatar.position.x,portrait?12.5:15,avatar.position.z+(portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-2.4);
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);renderer.render(scene,camera);
  }

@@ -161,6 +161,7 @@ try{
    assert.equal(await page.locator("#village-travel").isVisible(),false);
    const canvas=await bounds(page,"#world canvas");
    assert.ok(canvas.width>=c.width-1&&canvas.height>=c.height-1);
+   assert.ok(Number(await page.locator("#world canvas").getAttribute("data-render-ratio"))>=.8,"valid render budget");
    const quest=await bounds(page,".quest"),mode=await bounds(page,".mode");
    assert.ok(!intersects(quest,mode),"quest overlaps mode");
    const hud=await bounds(page,".valley-hud"),pad=await bounds(page,"#pad"),action=await bounds(page,"#action");
@@ -208,6 +209,7 @@ try{
    await page.goto(base+"/gno3d/village.html",{waitUntil:"domcontentloaded"});
    await page.locator("#village-scene canvas").waitFor({state:"visible",timeout:90000});
    await page.waitForFunction(()=>Number(document.getElementById("village-position").getAttribute("cy"))>59);
+   assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-render-ratio"))>=.8,"valid village render budget");
    await bounds(page,"#map-toggle");
    await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"true");await bounds(page,"#map-toggle");
    await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"false");

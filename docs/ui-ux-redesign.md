@@ -159,3 +159,7 @@ Align Village avatar geometry with Private Farm work clothes, hat, face, limb le
 
 ## 2026-12-05 — Phase 4 CI regression fix
 Run 47454559823 failed one source-level regression assertion in tests/growhaven-world-farm.test.mjs (159/160 passed), because wallet input reset was inserted inside the expected chain dispatch branch. Move the reset immediately before the existing isolated dispatch. Keep the exact regression checks, chain-only actions, no optimistic local mutations and movement reset; no test suppression or full blockchain workflow changes. Browser acceptance must verify the new commit before deploying.
+
+
+## 2026-12-05 — Phase 5 rendering efficiency
+Phase 4 fixes passed CI 47454795880 (analog CI 47454244266 also passed); production requested for b79f3a8. Add shared rendering-only pixel budget: mobile maximum DPR 1.25, desktop 1.8, bounded floor .8/1.0 or native DPR if lower; adjust after sustained slow/fast frame windows and reset samples when hidden. Mobile shadow map 1024 rather than 1536 (about 56% fewer shadow texels), preserve desktop setting. Cache crop geometry by quantized visual growth, explicit crop thresholds, plot state and work progress; do not change growth or transaction rules. Reuse village camera vectors, avoid unchanged minimap attributes, skip hidden-tab rendering. Browser fixtures check ratio exposure and existing movement/render/pending regressions. No measured physical device FPS improvement yet, no simulated player counts, no contracts or wallet changes. New CI pending.

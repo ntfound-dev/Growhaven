@@ -155,3 +155,7 @@ Private Farm visual CI 47452591753 passed at ac38319; production deployment requ
 
 ## 2026-12-05 — Phase 4 avatar and wallet-aware gameplay polish
 Align Village avatar geometry with Private Farm work clothes, hat, face, limb lengths and proportions. Animate walking/facing/bob for the local avatar and actual remote presence records based on interpolated displacement; no NPCs or invented visitors. Retain anonymous presence protocol and cleanup. Stop and release farm joystick/camera capture when wallet work begins, disable movement during busy work, ignore keyboard input in form/dialog controls, and distinguish pending action label from completed actions. Hide actionable ground ring when the live realm cannot accept the action. No optimistic crop changes, artificial signing, or change to transaction handling. Browser fixtures assert disabled pending action text. Analog CI was still running at implementation time; new combined CI and physical device QA are pending. No contract changes.
+
+
+## 2026-12-05 — Phase 4 CI regression fix
+Run 47454559823 failed one source-level regression assertion in tests/growhaven-world-farm.test.mjs (159/160 passed), because wallet input reset was inserted inside the expected chain dispatch branch. Move the reset immediately before the existing isolated dispatch. Keep the exact regression checks, chain-only actions, no optimistic local mutations and movement reset; no test suppression or full blockchain workflow changes. Browser acceptance must verify the new commit before deploying.

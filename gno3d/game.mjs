@@ -725,7 +725,9 @@ $("village-travel").onclick=travelVillage;
 function interact(){
  if($("world-panel").open)return;
  if(worldMode&&target?.type==="village"){if(available()==="village")travelVillage();return;}
- if(networkMode){const a=available();if(a){clearInput();vx=vz=0;void chainWorld.act(a,target?.type==="plot"?target.i:undefined);}return}
+ // Stop movement before entering the isolated chain-action dispatch path.
+ if(networkMode){clearInput();vx=vz=0;}
+ if(networkMode){const a=available();if(a)void chainWorld.act(a,target?.type==="plot"?target.i:undefined);return}
  if($("seed-dialog").open)return;
  const a=available();if(!a)return;
  if(a==="storage"){openStorage();return}

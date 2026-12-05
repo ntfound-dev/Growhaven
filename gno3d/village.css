@@ -155,3 +155,20 @@
 .livestock-mode.station-recovery .station-title #sync{display:none}
 @media(max-width:700px){.station-panel.livestock-mode{top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 16px);right:8px;max-height:calc(100dvh - 14px)}.animal-stage{min-height:100px}.animal-stage img{max-height:115px}}
 @media(max-height:480px) and (orientation:landscape){.station-panel.livestock-mode{top:8px;bottom:auto;width:min(410px,55vw);max-height:calc(100dvh - 16px)}.animal-stage img{max-height:90px}.animal-stage{min-height:90px}}
+
+.barn-workspace{display:grid;gap:9px;flex:none;min-width:0}
+.barn-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:#dce5c9;border:1px solid #b9c6a0}
+.barn-banner small{font-size:9px;letter-spacing:.09em;color:#647752}.barn-banner h3{font:700 23px Georgia,serif;margin:3px 0}.barn-banner p{font-size:11px;line-height:1.3;margin:4px 0;color:#4e6348}.barn-banner img{width:64px;height:64px;object-fit:contain;border-radius:9px}
+#barn-content,#animal-market-content{display:grid;gap:7px}
+.animal-state-note{font-size:11px!important;color:#735d32;background:#eee3c8;border-radius:6px;padding:7px 9px;margin:0!important;line-height:1.35!important}
+.barn-pen{background:#fdf7e7;border:1px solid #d2bf9a;border-radius:9px;padding:8px}
+.barn-pen-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-bottom:6px}.barn-pen-heading strong{font:700 15px Georgia,serif}.barn-pen-heading small{font-size:10px;color:#65745a}
+.barn-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.station-panel .barn-slot{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;background:#e5e9d0;border:1px solid #c3cbaa;padding:7px 4px;margin:0;border-radius:7px;text-align:center}
+.barn-slot img{width:46px;height:46px;border-radius:7px;object-fit:contain}.barn-slot small{font-size:10px;line-height:1.2;color:#51664a}.barn-slot strong{font-size:11px}
+.station-panel .barn-slot-unassigned{background:#f5ecd6;border:1px dashed #c9b48d}.barn-slot-unassigned img{opacity:.37;filter:saturate(.65)}
+.station-panel .animal-care-action{width:100%;min-height:33px;font-size:10px;padding:4px;background:#dce1cb;border-color:#bec7aa;color:#47583f;opacity:1}
+#animal-market-filter{display:flex;gap:5px}#animal-market-filter button{flex:1;min-height:38px;font-size:12px}#animal-market-filter button[aria-pressed=true]{background:#365c40;color:#fff7e6}
+.animal-market-empty{display:grid;justify-items:center;text-align:center;padding:13px 10px;border:1px dashed #c9b48d;border-radius:9px;background:#fff9ea;gap:4px}.animal-market-empty strong{font:700 19px Georgia,serif}.animal-market-empty p{font-size:11px;color:#5a6b4f;margin:3px 0;max-width:30ch}.market-stall-icon{font:700 30px Georgia,serif;color:#87966c}
+.station-panel .animal-offer{display:flex;gap:8px;align-items:center;background:#fff9ea;border:1px solid #d2bf9a;border-radius:9px;padding:8px;margin:0}.animal-offer img{width:48px;height:48px;border-radius:6px}.animal-offer-copy{flex:1;min-width:0}.animal-offer-copy strong,.animal-offer-copy small{display:block}.animal-offer-copy small{font-size:10px;color:#65745a}.animal-offer-copy .offer-price{color:#876323}.animal-offer .animal-care-action{width:auto;min-width:55px;min-height:40px}
+#barn-shop,#trade-barn{font-weight:650;color:#35553d;background:#e5e8d0;border:1px solid #bcc8a4}

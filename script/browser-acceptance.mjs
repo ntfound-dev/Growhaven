@@ -108,9 +108,26 @@ async function worldScenarios(browser,c){
   await page.locator('[data-station-view="actions"]').click();
   await page.locator("#livestock-barn-note").waitFor({state:"visible"});
   assert.equal(await page.locator("#village-trade").isVisible(),false);
+  assert.equal(await page.locator("#barn-content .barn-slot-unassigned").count(),6);
   await shot("livestock-barn");
   await page.locator('[data-station-view="registry"]').click();
   await page.locator("#livestock-trade-note").waitFor({state:"visible"});
+  await page.locator('[data-market-kind="cow"]').click();
+  assert.equal(await page.locator('[data-market-kind="cow"]').getAttribute("aria-pressed"),"true");
+  assert.equal(await page.locator("#animal-market-content .animal-offer").count(),0);
+  // Exercise canonical decoded data in detached DOM nodes. No fixture is exposed in the production UI.
+  const canonical=await page.evaluate(async ({account})=>{
+   const {parseNftPortfolio}=await import("/gno3d/chain/nft-portfolio.mjs");
+   const {parseMarketPage}=await import("/gno3d/chain/nft-market.mjs");
+   const {renderCanonicalBarn,renderCanonicalAnimalMarket}=await import("/gno3d/assets/animal-workspace.mjs");
+   const typed=x=>'("'+x+'" string)',now=1800000000;
+   const portfolio=parseNftPortfolio(["v1|1,hen,0,0,0,0|2,cow,1800000060,0,0,0|3,hen,1799999999,0,0,0","none","v1","none","v1|default|default"].map(typed));
+   const barn=document.createElement("div");renderCanonicalBarn(barn,portfolio,{now});
+   const market=document.createElement("div"),data=parseMarketPage("Asset",1,25,typed("v1|26|4,cow,"+account+",1,24,1800000600"));
+   renderCanonicalAnimalMarket(market,data,{kind:"cow",now});
+   return {animals:barn.querySelectorAll("[data-asset-id]").length,phases:[...barn.querySelectorAll(".animal-phase")].map(x=>x.textContent),allLocked:[...barn.querySelectorAll("button"),...market.querySelectorAll("button")].every(x=>x.disabled),offers:market.querySelectorAll(".animal-offer").length,more:market.textContent.includes("More IDs")};
+  },{account});
+  assert.deepEqual(canonical,{animals:3,phases:["Needs feed","Ready to collect","Producing"],allLocked:true,offers:1,more:true});
   assert.equal(await page.locator("#village-trade").isVisible(),false);
   // Separate explicit access to the already-deployed realm, never canonical balances.
   await page.locator("#livestock-overview summary").click();

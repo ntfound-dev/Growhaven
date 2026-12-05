@@ -29,10 +29,10 @@ test("RPC pending, committed success and committed failure are distinct",async()
 });
 test("wallet action targets only the specified realm with zero native transfer",async()=>{
  let request;
- const wallet=createAdena({AddEstablish:async()=>ok({}),GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async req=>{request=req;return ok({hash})}});
+ const wallet=createAdena({AddEstablish:async()=>ok({}),GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async req=>{request=req;assert.ok(Array.isArray(req?.messages),"Adena validateDoContractRequest requires top-level messages");assert.equal(Object.hasOwn(req,"tx"),false);return ok({hash})}});
  assert.equal(await wallet.connect(),account);
  assert.equal(await wallet.submit(account,realm,{action:"plant",plot:2}),hash);
- assert.deepEqual(request.tx.messages[0].value,{caller:account,send:"",pkg_path:realm,func:"Plant",args:["2"]});
+ assert.deepEqual(request.messages[0].value,{caller:account,send:"",pkg_path:realm,func:"Plant",args:["2"]});
  assert.throws(()=>makeCall(account,realm,{action:"mint"}));
  await assert.rejects(createAdena({GetAccount:async()=>ok({chainId:"gnoland-1",address:account})}).account(),/Switch/);
 });
@@ -60,3 +60,7 @@ test("connection and account reads time out without signing or auto retry",async
 });
 
 test("Adena reports actual structured errors instead of an opaque generic failure",async()=>{const provider={GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async()=>({status:"failure",code:1002,type:"INVALID_FORMAT",message:"Invalid transaction format"})};await assert.rejects(createAdena(provider).submit(account,realm,{action:"claim"}),/INVALID_FORMAT \/ 1002.*Invalid transaction format/);provider.DoContract=async()=>({status:"failure",code:9000,type:"UNEXPECTED_ERROR",message:"RPC unavailable"});await assert.rejects(createAdena(provider).submit(account,realm,{action:"claim"}),/UNEXPECTED_ERROR \/ 9000.*RPC unavailable/);});
+
+import {worldCall} from "../gno3d/chain/world-contract.mjs";
+import {WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
+test("World Full claim and gameplay use Adena TransactionParams directly",async()=>{let requests=0;const provider={GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async params=>{requests++;if(!Array.isArray(params?.messages))return {status:"failure",code:1002,type:"INVALID_FORMAT"};assert.equal(params.messages.length,1);const msg=params.messages[0];assert.equal(msg.type,"/vm.m_call");assert.equal(msg.value.caller,account);assert.equal(msg.value.pkg_path,WORLD_FULL_REALM);assert.equal(msg.value.send,"");assert.ok(Array.isArray(msg.value.args));return ok({hash});}};const wallet=createAdena(provider,{callBuilder:worldCall});for(const command of [{action:"Claim",args:[]},{action:"Plant",args:[6]},{action:"BuyCow",args:[]},{action:"CreateBarter",args:["bread","wood",1,2,3600]}])assert.equal(await wallet.submit(account,WORLD_FULL_REALM,command),hash);assert.equal(requests,4);});

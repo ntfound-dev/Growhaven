@@ -1,5 +1,9 @@
 # Current implementation status — 5 December 2026
 
+## 2026-12-05 — Adena INVALID_FORMAT (1002) root cause and fix
+
+A physical phone reproduced INVALID_FORMAT / 1002. The upstream extension `inject.ts`, `inject/executor/executor.ts` and `common/validation/validation-message.ts` show that `DoContract` takes TransactionParams directly and rejects when `params.messages` is not an array. Growhaven incorrectly wrapped the built payload as `{tx: ...}`; the old unit fixture repeated that mistake. Fixed the shared adapter to send the built object directly and validate the messages array, and updated regression coverage for Claim, expanded wheat, livestock and barter. References: https://github.com/onbloc/adena-wallet/blob/main/packages/adena-extension/src/common/validation/validation-message.ts and https://docs.adena.app/integrations/transactions/sign-and-send-a-transaction (the sample requests use direct messages; the introductory signature is inconsistent). Existing unknown-request records still require manual review; no auto-resend or journal clearing. No smart-contract changes. Physical approval and receipt remain unverified.
+
 ## 2026-12-05 — Basket material regression
 
 Physical Mises console reported Three.js undefined material color. Located a missing radius argument in the carried vegetable basket mesh: the crop color was passed as radius, leaving material color undefined. Restored numeric radius and explicit color, with regression assertion. This is independent of Adena request recovery. Mises Ethereum injection warnings are not evidence of a Gno transaction failure. No wallet payload or contract changes. CI and deployment pending.

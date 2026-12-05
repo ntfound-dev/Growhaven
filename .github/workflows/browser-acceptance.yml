@@ -53,10 +53,24 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: browser-acceptance-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 jobs:
   chromium:
     runs-on: ubuntu-24.04 # Playwright 1.56.1 supports Noble; latest moved to 26.04
-    timeout-minutes: 12
+    name: ${{ matrix.suite }} / ${{ matrix.viewport }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: visual, viewport: desktop-1440 }
+          - { suite: visual, viewport: desktop-1280 }
+          - { suite: visual, viewport: mobile-portrait }
+          - { suite: visual, viewport: mobile-landscape }
+          - { suite: onyx, viewport: desktop-1440 }
+          - { suite: onyx, viewport: mobile-portrait }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -68,7 +82,10 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright@1.56.1 three@0.170.0
           npx playwright install --with-deps chromium
-      - name: Run desktop and mobile browser acceptance
+      - name: Run selected browser acceptance shard
+        env:
+          GROWHAVEN_TEST_SUITE: ${{ matrix.suite }}
+          GROWHAVEN_TEST_CASE: ${{ matrix.viewport }}
         run: |
           npm run dev > /tmp/growhaven-server.log 2>&1 &
           server=$!
@@ -82,7 +99,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: growhaven-browser-evidence
+          name: growhaven-browser-evidence-${{ matrix.suite }}-${{ matrix.viewport }}
           path: browser-evidence/
           if-no-files-found: warn
           retention-days: 7

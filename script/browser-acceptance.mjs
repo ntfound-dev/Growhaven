@@ -6,13 +6,20 @@ const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
 const out="browser-evidence";
 await mkdir(out,{recursive:true});
 const three=await readFile(new URL("../node_modules/three/build/three.module.js",import.meta.url));
-const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
-const cases=[
+const allCases=[
  {name:"desktop-1440",width:1440,height:900,mobile:false},
  {name:"desktop-1280",width:1280,height:720,mobile:false},
  {name:"mobile-portrait",width:390,height:844,mobile:true},
  {name:"mobile-landscape",width:844,height:390,mobile:true}
 ];
+const suite=process.env.GROWHAVEN_TEST_SUITE||"all",selected=process.env.GROWHAVEN_TEST_CASE||"all";
+assert.ok(["all","visual","onyx"].includes(suite),"invalid browser suite: "+suite);
+assert.ok(selected==="all"||allCases.some(c=>c.name===selected),"invalid browser viewport: "+selected);
+const cases=allCases.filter(c=>selected==="all"||c.name===selected);
+const onyxCases=cases.filter(c=>c.name==="desktop-1440"||c.name==="mobile-portrait");
+assert.ok(suite!=="onyx"||onyxCases.length>0,"Onyx shard must run an eligible viewport");
+const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
+console.log("Browser suite: "+suite+" / "+selected);
 function intersects(a,b){return a.x<b.x+b.width-.5&&a.x+a.width>b.x+.5&&a.y<b.y+b.height-.5&&a.y+a.height>b.y+.5}
 async function bounds(page,selector){
  const b=await page.locator(selector).boundingBox();
@@ -136,7 +143,7 @@ async function worldScenarios(browser,c){
  finally{await ctx.close();}
 }
 try{
- for(const c of cases){
+ if(suite!=="onyx")for(const c of cases){
   const ctx=await browser.newContext({viewport:{width:c.width,height:c.height},deviceScaleFactor:1,isMobile:c.mobile,hasTouch:c.mobile});
   const page=await ctx.newPage();
   const errors=[];
@@ -293,5 +300,5 @@ try{
    throw e;
   }finally{await ctx.close()}
  }
- for(const c of cases.filter(x=>x.name==="desktop-1440"||x.name==="mobile-portrait"))await worldScenarios(browser,c);
+ if(suite!=="visual")for(const c of onyxCases)await worldScenarios(browser,c);
 }finally{await browser.close()}

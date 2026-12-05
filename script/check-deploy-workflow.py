@@ -196,3 +196,13 @@ for mode in ("initialize", "register"):
     rejected = subprocess.run(["bash", "script/grow-controller-onyx.sh"], env=dict(safe_env, DEPLOY_MODE=mode, GNO_PACKAGE="world_full"), capture_output=True, text=True, timeout=5)
     assert rejected.returncode != 0
 print("Controller operation boundaries verified")
+
+# World Full storage probe is a separate read-only local step, not a replacement
+# for the existing state-scale or signed canonical acceptance test.
+probe = [s for s in signed["steps"] if s.get("name") == "Measure exact production World Full storage on disposable local node"]
+assert len(probe) == 1 and probe[0]["if"] == "matrix.suite == 'state-scale'"
+assert probe[0]["run"] == "bash script/measure-world-storage-local.sh"
+assert 'if [[ "$package" == world_full && "$DEPLOY_MODE" == simulate ]]; then' in deploy_script
+assert 'max_deposit=200000000' in deploy_script
+subprocess.run(["bash", "-n", "script/measure-world-storage-local.sh"], check=True)
+print("World Full simulation and local storage evidence remain separate from broadcast authorization")

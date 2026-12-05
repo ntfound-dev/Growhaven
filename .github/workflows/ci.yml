@@ -197,6 +197,10 @@ jobs:
           echo "8298463fe4cdea821d0377239c280eef352867d4522d4a147523006460a6a5b1  $RUNNER_TEMP/gno-bin/gnodev" | sha256sum --check
           echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
           chmod +x "$RUNNER_TEMP/gno-bin/gnodev" "$RUNNER_TEMP/gno-bin/gnokey"
+      - name: Measure exact production World Full storage on disposable local node
+        if: matrix.suite == 'state-scale'
+        timeout-minutes: 3
+        run: bash script/measure-world-storage-local.sh
       - name: Run signed ${{ matrix.suite }} smoke test
         timeout-minutes: ${{ matrix.minutes }}
         run: ${{ matrix.command }}

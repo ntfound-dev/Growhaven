@@ -138,6 +138,13 @@ fi
 # GPAS measured 23,078,800 ugnot for the existing GROW submission.
 # Owner approved a 35 GNOT ceiling for same-source recovery only.
 if [[ "$package" == grow ]]; then max_deposit=35000000; fi
+# Simulation-only ceiling, NOT authorization to spend. Onyx addpkg parks the
+# source and does not necessarily measure the later EnablePackage deposit.
+# Broadcast remains unconditionally held above; actual storage review required.
+if [[ "$package" == world_full && "$DEPLOY_MODE" == simulate ]]; then
+  max_deposit=200000000
+  echo "World Full simulation only: provisional storage ceiling 200 GNOT; actual activation deposit is unverified."
+fi
 printf 'Simulation/broadcast parameters: mode=%s gas=%s fee=1000000ugnot max_deposit=%sugnot\n' "$DEPLOY_MODE" "$gas_wanted" "$max_deposit"
 # Print numeric public balance only, never raw CLI output.
 node "$root/script/onyx-diagnostics.mjs" balance "$work/balance.log"

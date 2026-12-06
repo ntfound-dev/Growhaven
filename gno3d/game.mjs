@@ -945,13 +945,15 @@ function renderFieldControls(action,s){
    option.textContent=fieldCropName(id)+" · "+count;
    option.disabled=!fieldCommands(s,bed,target.i,now,id).length;
   }
-  if(picker.selectedOptions[0]?.disabled){const first=[...picker.options].find(o=>!o.disabled);if(first)picker.value=first.value;}
+  const first=[...picker.options].find(o=>!o.disabled);
+  if(!first)picker.hidden=true;
+  else if(picker.selectedOptions[0]?.disabled)picker.value=first.value;
  }
  const choices=currentFieldCommands();
  const crop=bed.kind==="wheat"?"Wheat":bed.kind==="commercial"?fieldCropName(bed.job.item):"Empty";
  const status=bed.kind==="empty"?"":bed.job.ready*1000<=now?" · Ready":" · "+(bed.job.watered?"Watered":"Growing")+(bed.job.fertilized?" · Fertilized":"");
  setText("target","Field "+(target.i+1)+" · "+crop+status);
- setText("action",choices[0]?.label??(bed.kind==="empty"?"No available seeds":"Growing"));
+ setText("action",choices[0]?.label??(bed.kind==="empty"?"No seeds":"Growing"));
  $("action").disabled=!choices.length;
  fert.hidden=!choices.slice(1).some(x=>x.label==="Fertilize");
  if(fieldView.overflow.length)setText("target","Field "+(target.i+1)+" · "+crop+" · More in journal");

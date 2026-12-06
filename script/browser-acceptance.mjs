@@ -383,7 +383,7 @@ try{
    assert.ok(!intersects(fpsBox,await bounds(page,"#zoom"))&&!intersects(fpsBox,await bounds(page,"#turn")),"FPS control overlaps camera buttons");
    await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});
    console.log(c.name+" farm software-renderer sample: "+await page.locator("#fps-counter").textContent());
-   await page.locator("#graphics-menu > summary").click();await page.locator("#graphics-quality").selectOption("low");
+   await page.locator("#graphics-menu > summary").click();assert.equal(await page.locator("#graphics-quality").evaluate(el=>getComputedStyle(el).colorScheme),"dark");await page.locator("#graphics-quality").selectOption("low");
    assert.equal(await page.locator("#world canvas").getAttribute("data-graphics-quality"),"low");
    await page.locator("#graphics-quality").selectOption("medium");await page.locator("#graphics-menu > summary").click();
    const quest=await bounds(page,".quest"),mode=await bounds(page,".mode");

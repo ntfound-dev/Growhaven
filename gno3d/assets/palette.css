@@ -4,4 +4,11 @@
  --leaf: #72945d;
  --parchment: #f5e9d2;
  --brass: #d7a34b;
+ --hud-control: #304b3b;
+ --hud-control-hover: #3d604a;
+ --hud-control-ink: #f1f4e9;
+ --hud-control-line: #839b79;
+ --hud-action: #52784b;
+ --hud-focus: #e8cc8c;
+ --hud-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23d4e4c7' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }

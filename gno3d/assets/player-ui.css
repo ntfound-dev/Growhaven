@@ -51,7 +51,9 @@
 .full-world .valley-hud .chain-world-panel:not([open]){box-sizing:border-box;height:44px;min-height:0;min-width:0;border:1px solid #dce7cb35;box-shadow:none;padding:0 10px}
 .full-world .valley-hud .chain-world-panel:not([open]) summary{box-sizing:border-box;height:100%;min-height:0;padding:0;gap:10px;font:650 12px/1.2 system-ui,sans-serif;touch-action:manipulation}
 
-.full-world #full-hud-action{background:var(--parchment);color:var(--ink);border-radius:8px}
+.full-world #full-hud-action{background:var(--hud-action);color:var(--hud-control-ink);border-radius:8px;box-shadow:inset 0 0 0 1px #a6c59755}
+.full-world #full-hud-action:hover:not(:disabled){background:var(--hud-control-hover)}
+.full-world #full-hud-action:active:not(:disabled){transform:translateY(1px)}
 .full-world .valley-hud .mode>button[hidden],.full-world .valley-hud .mode>.chain-link[hidden]{display:none!important}
 
 @media (max-width:600px) {
@@ -96,3 +98,8 @@
 }
 #world-panel .quest strong {color:var(--ink);font:600 14px/1.4 system-ui}
 .full-world #chain-world-panel #chain-switch {display:flex;align-items:center;min-height:44px}
+
+/* Full gameplay action cluster: consistent dark surfaces and a clear active action. */
+.full-world .controls .action-row #action{width:96px;max-width:96px;min-height:48px;height:54px;padding:8px 10px;border-radius:13px;border:1px solid var(--hud-control-line);background:var(--hud-action);color:var(--hud-control-ink);font:700 13px/1.2 system-ui,sans-serif;box-shadow:0 3px 0 #263d30,0 5px 12px #17281a33}
+.full-world .controls .action-row #action:disabled{min-height:44px;height:44px;background:var(--hud-control);color:#c5d6bf;border-color:#839b7966;box-shadow:none;opacity:1}
+.full-world .controls .action-row #action:focus-visible{outline:2px solid var(--hud-focus);outline-offset:2px}

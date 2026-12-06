@@ -19,3 +19,15 @@ test("World Full wallet is an opt-in compact disclosure with a primary recovery 
 test("Full toast stays in the top HUD and unavailable interaction does not occupy the scene",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/\.append\(\$\("notice"\)\)/);assert.match(game,/\$\("actions"\)\.hidden=!a/);assert.match(css,/\.full-world \.valley-hud #notice\{position:static/);assert.match(html,/id="full-recovery-confirm"/);});
 
 test("Basket crop geometry receives a numeric radius and explicit color",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(game.includes("ball(basket,(i%3-1)*.15,.34+Math.floor(i/3)*.065,-.04,.085,CROPS[id].color)"));});
+
+test("Gameplay HUD uses themed green controls and suppresses empty seed selection",()=>{
+ const player=readFileSync(new URL("../gno3d/assets/player-ui.css",import.meta.url),"utf8");
+ const palette=readFileSync(new URL("../gno3d/assets/palette.css",import.meta.url),"utf8");
+ const graphics=readFileSync(new URL("../gno3d/assets/graphics.mjs",import.meta.url),"utf8");
+ const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");
+ assert.match(palette,/--hud-control: #304b3b/);
+ assert.match(player,/#full-hud-action\{background:var\(--hud-action\)/);
+ assert.match(css,/#commercial-seed\{appearance:none;color-scheme:dark/);
+ assert.match(graphics,/\.graphics-content select\{appearance:none;color-scheme:dark/);
+ assert.match(game,/if\(!first\)picker.hidden=true/);
+});

@@ -1,14 +1,16 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { resolve, extname, sep } from 'node:path';
-const root=resolve(import.meta.dirname,'..');
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
+import {isFrontendFile} from './frontend-files.mjs';
+import {resolve, relative, extname, sep} from 'node:path';
+const root=resolve(import.meta.dirname,'..',process.env.GROWHAVEN_SERVE_DIST==='1'?'dist':'.');
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.ico':'image/x-icon','.webp':'image/webp'};
 const port=Number(process.env.PORT||4173);
 createServer(async(req,res)=>{
   let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400).end('Bad URL');return;}
   if(pathname==='/'){res.writeHead(302,{location:'/gno3d/','cache-control':'no-store'}).end();return;}
   const safe=resolve(root,'.'+pathname);if(safe!==root && !safe.startsWith(root+sep)){res.writeHead(403).end('Forbidden');return;}
   let file=safe;if(pathname==='/' || pathname.endsWith('/'))file=resolve(safe,'index.html');
+  if(!isFrontendFile(relative(root,file))){res.writeHead(404).end('Not found');return;}
   try{const stats=await stat(file);if(!stats.isFile())throw new Error('not file');const body=await readFile(file);res.writeHead(200,{'content-type':mime[extname(file)]||'application/octet-stream','x-content-type-options':'nosniff','cache-control':'no-cache'});res.end(body);}
   catch{res.writeHead(404).end('Not found');}
 }).listen(port,'0.0.0.0',()=>console.log(`Growhaven: http://localhost:${port} (open in Chrome / browser)`));

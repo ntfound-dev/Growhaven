@@ -180,7 +180,11 @@ assert "workflow_dispatch" in triggers
 for event in ("push", "pull_request"):
     ignored = set(triggers[event]["paths-ignore"])
     frontend = set(ui_triggers[event]["paths"])
-    assert ignored == frontend | {"docs/**"}
+    # Build inputs and shared modules run both the full and browser suites.
+    both = {"gno3d/world-hud.mjs", "gno3d/workpath.mjs", "script/frontend-files.mjs",
+            "script/build-frontend.mjs", "script/serve.mjs", "package.json", "package-lock.json", "vercel.json"}
+    assert both.isdisjoint(ignored)
+    assert frontend == (ignored - {"docs/**"}) | both
     assert ignored == {"gno3d/*.html", "gno3d/*.css", "gno3d/assets/**", "gno3d/game.mjs", "gno3d/controls.mjs", "gno3d/crop-ui.mjs", "gno3d/launcher.mjs", "gno3d/play-entry.mjs", "gno3d/world-profile-panel.mjs", "gno3d/village.mjs", "gno3d/village-layout.mjs", "gno3d/asset-catalog-ui.mjs", "gno3d/nft-market-ui.mjs", "gno3d/economy-ui.mjs", "gno3d/world-ui.mjs", "gno3d/grow-ui.mjs", "gno3d/town-feed.mjs", "gno3d/roads.mjs", "gno3d/layout.mjs", "index.html", "tests/growhaven-hud.test.mjs", "script/browser-acceptance.mjs", ".github/workflows/browser-acceptance.yml", "docs/**"} | {"gno3d/chain/*.mjs","gno3d/world-play.mjs","gno3d/village-trade.mjs","gno3d/asset-catalog.mjs","gno3d/nft-metadata.mjs","gno3d/grow-view.mjs","tests/growhaven-world-client.test.mjs","tests/growhaven-world-wallet.test.mjs","tests/growhaven-world-full-scope.test.mjs","tests/growhaven-world-panel.test.mjs","tests/growhaven-world-farm.test.mjs","tests/growhaven-village.test.mjs","tests/growhaven-village-trade.test.mjs","tests/growhaven-gno-adapter.test.mjs","tests/growhaven-gno-readiness.test.mjs","tests/growhaven-chain-contract.test.mjs","tests/growhaven-entry.test.mjs","tests/growhaven-farm-session.test.mjs","tests/growhaven-launcher.test.mjs","tests/growhaven-economy.test.mjs","tests/nft-market.test.mjs","tests/nft-portfolio.test.mjs","tests/grow-adapter.test.mjs","tests/grow-contract.test.mjs","tests/grow-view.test.mjs"}
     assert "gno3d/**" not in ignored and "contracts/**" not in ignored
     assert "gno3d/realm/**" not in ignored and "contracts/world/**" not in ignored

@@ -51,6 +51,12 @@ on:
       - 'index.html'
       - 'tests/growhaven-hud.test.mjs'
       - 'script/browser-acceptance.mjs'
+      - 'script/frontend-files.mjs'
+      - 'script/serve.mjs'
+      - 'script/build-frontend.mjs'
+      - 'package-lock.json'
+      - 'package.json'
+      - 'vercel.json'
       - '.github/workflows/browser-acceptance.yml'
   pull_request:
     paths:
@@ -103,6 +109,12 @@ on:
       - 'index.html'
       - 'tests/growhaven-hud.test.mjs'
       - 'script/browser-acceptance.mjs'
+      - 'script/frontend-files.mjs'
+      - 'script/serve.mjs'
+      - 'script/build-frontend.mjs'
+      - 'package-lock.json'
+      - 'package.json'
+      - 'vercel.json'
       - '.github/workflows/browser-acceptance.yml'
   workflow_dispatch:
 permissions:
@@ -120,7 +132,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install pinned session SDK and browser bundler
-        run: npm install --no-save --package-lock=false @gnolang/gno-js-client@4.0.0 @gnolang/tm2-js-client@4.0.0 esbuild@0.25.12 buffer@6.0.3 playwright@1.56.1
+        run: npm ci --include=dev
       - name: Build same-origin candidate SDK
         run: npx --no-install esbuild gno3d/chain/gameplay-sdk-entry.mjs --bundle --format=esm --platform=browser --target=es2022 --inject:gno3d/chain/gameplay-buffer-shim.mjs --alias:crypto=./gno3d/chain/gameplay-crypto-shim.mjs --outfile=/tmp/growhaven-gameplay-sdk.mjs
       - name: Verify actual SDK in Chromium (no wallet or chain writes)
@@ -151,14 +163,15 @@ jobs:
         run: npm run check
       - name: Install pinned browser and real Three.js test dependencies
         run: |
-          npm install --no-save --package-lock=false playwright@1.56.1 three@0.170.0
+          npm ci --include=dev
+          npm run build
           npx playwright install --with-deps chromium
       - name: Run selected browser acceptance shard
         env:
           GROWHAVEN_TEST_SUITE: ${{ matrix.suite }}
           GROWHAVEN_TEST_CASE: ${{ matrix.viewport }}
         run: |
-          npm run dev > /tmp/growhaven-server.log 2>&1 &
+          GROWHAVEN_SERVE_DIST=1 npm run dev > /tmp/growhaven-server.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do

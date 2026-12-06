@@ -6,6 +6,7 @@
       "permanent": false
     }
   ],
-  "buildCommand": "npm run build:gameplay-sdk",
-  "outputDirectory": "."
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "installCommand": "npm ci --include=dev"
 }

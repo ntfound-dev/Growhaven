@@ -39,6 +39,7 @@ function renderViews(){
  el("guide-start").hidden=!selected||(animal&&near===selected.id);
  el("station-views").hidden=merchant||!actionable||selected?.id==="well";
  el("station-panel").classList.toggle("merchant-mode",merchant);
+ el("station-panel").classList.toggle("market-surface",full&&selected?.id==="market");
  el("station-panel").classList.toggle("animal-trade-only",animal);
  el("station-data").hidden=actions||animal;
  el("station-kicker").textContent=merchant?(selected?.id==="quests"?"NOTICEBOARD":"VILLAGE SHOP"):animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";

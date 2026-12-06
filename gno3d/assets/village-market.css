@@ -1,0 +1,69 @@
+/* Market-specific design layer; no overrides of quest, animal or wallet recovery flows. */
+.station-panel.market-surface:not(.station-recovery){
+ --market-ink:#173b30;--market-muted:#547063;--market-line:#d6e1d7;--market-base:#f4f7f1;--market-green:#235c46;--market-wash:#e4eee3;
+ background:var(--market-base);color:var(--market-ink);border-color:var(--market-line);border-radius:20px;gap:5px;font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+}
+.station-panel.market-surface:not(.station-recovery) .station-title{background:#173e32;padding:12px 14px;border-radius:19px 19px 0 0}
+.station-panel.market-surface .station-title h2{font:750 23px/1.12 system-ui,sans-serif;letter-spacing:-.045em}
+.station-panel.market-surface .station-title small{font:600 10px/1.3 system-ui,sans-serif;letter-spacing:.09em;color:#b5d5c4}
+.station-panel.market-surface .station-title button{min-width:40px;min-height:40px;border-radius:11px;background:#ffffff12;border:1px solid #ffffff25}
+.station-panel.market-surface .station-navigation{min-height:30px;margin:0}
+.station-panel.market-surface .wallet-compact{padding:5px 8px;background:transparent;border:0;gap:5px}
+.station-panel.market-surface .wallet-compact h3{font:650 11px/1.35 system-ui;color:var(--market-green)}
+.station-panel.market-surface .wallet-compact p{font:500 11px/1.35 system-ui;color:var(--market-muted)}
+.station-panel.market-surface #village-trade .market-tabs{margin:4px 0 10px;padding:4px;background:#dfe9df;gap:4px;border-radius:12px}
+.station-panel.market-surface #village-trade .market-tabs button{min-height:42px;font:700 13px/1 system-ui;letter-spacing:-.01em;border-radius:9px}
+.station-panel.market-surface #village-trade .market-tabs button[aria-pressed=true]{background:var(--market-green);box-shadow:0 2px 5px #193b3026}
+.station-panel.merchant-mode .market-ledger{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#d5e3d8;padding:1px;border:0;border-radius:12px;overflow:hidden}
+.market-metric{display:grid;gap:4px;min-width:0;padding:10px 12px;background:#e7f0e6}
+.market-metric-label{font:600 10px/1.2 system-ui;color:#547063}
+.market-metric-value{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;font:750 20px/1.05 system-ui;color:#173b30;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.market-unit{font:600 11px/1.2 system-ui;color:#547063;letter-spacing:0}
+.market-ledger-note{grid-column:1/-1;padding:6px 10px;background:#edf3ec;font:500 11px system-ui}
+.station-panel.market-surface #village-trade-body section h3{font:750 17px/1.2 system-ui;letter-spacing:-.035em;margin:0 0 8px;color:var(--market-ink)}
+.station-panel.market-surface #village-trade-body section{margin-top:10px}
+.station-panel.market-surface .npc-quota{display:grid;gap:6px;margin-bottom:10px;padding:10px 11px;background:#e3eee1;border:0;border-radius:12px;color:var(--market-ink)}
+.station-panel.market-surface .npc-quota[data-quota="empty"],.station-panel.market-surface .npc-quota[data-quota="unknown"]{background:#f4ebd9;color:#725323}
+.quota-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.quota-heading strong{font:700 12px/1.25 system-ui}
+.quota-count{font:650 11px/1.3 system-ui;font-variant-numeric:tabular-nums}
+.quota-meter{display:block;width:100%;height:7px;appearance:none;border:0;background:transparent}
+.quota-meter::-webkit-meter-bar{height:7px;border:0;border-radius:8px;background:#c6d7c7}
+.quota-meter::-webkit-meter-optimum-value{background:#397d56;border-radius:8px}
+.quota-meter::-moz-meter-bar{background:#397d56;border-radius:8px}
+.npc-quota[data-quota="empty"] .quota-meter::-webkit-meter-bar{background:#ddcbaa}
+.station-panel.market-surface .npc-quota p{margin:0;font:500 11px/1.4 system-ui;color:inherit}
+.station-panel.market-surface .market-categories{gap:5px;margin:0 0 8px}
+.station-panel.market-surface #village-trade .market-categories button{min-height:36px;padding:5px 10px;border:1px solid var(--market-line);background:transparent;border-radius:20px;font:650 11px system-ui;color:var(--market-muted)}
+.station-panel.market-surface #village-trade .market-categories button[aria-pressed=true]{background:var(--market-wash);border-color:#a8c8b3;color:var(--market-green)}
+.station-panel.market-surface .market-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.station-panel.market-surface #village-trade .market-item{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:7px;min-height:83px;padding:8px;text-align:left;border:1px solid #d6e1d7;border-radius:12px;background:#edf2e9;box-shadow:none}
+.station-panel.market-surface #village-trade .market-item[aria-pressed=true]{background:#dcebdd;border-color:#478365;box-shadow:inset 0 0 0 1px #478365}
+.station-panel.market-surface .market-item-art{display:grid;place-items:center;min-width:0;height:49px;background:#dfe9da;border-radius:9px}
+.station-panel.market-surface .market-item-art .market-art{width:45px;height:45px}
+.market-item-info{min-width:0;display:grid;gap:3px;justify-items:start}
+.station-panel.market-surface .market-item-info strong{font:700 12px/1.2 system-ui;overflow-wrap:anywhere;color:var(--market-ink)}
+.station-panel.market-surface .market-item-info .market-price{font:750 12px/1.2 system-ui;color:#326247}
+.station-panel.market-surface .market-item-info .market-owned{font:500 10px/1.2 system-ui;color:var(--market-muted)!important}
+.station-panel.market-surface .market-checkout{background:#dcebdd;border:1px solid #b5cdb9;border-radius:12px;padding:9px;gap:8px}
+.station-panel.market-surface #village-trade .market-step button{min-width:38px;min-height:40px;background:#edf4eb;border:1px solid #b3cbb8;border-radius:9px;color:var(--market-ink);font:700 18px system-ui}
+.station-panel.market-surface #village-trade .market-checkout>button,.station-panel.market-surface #village-trade .conversion-controls>button:first-child{background:var(--market-green);color:white;min-height:44px;border:0;font:700 13px system-ui;border-radius:10px}
+.station-panel.market-surface #village-trade button:disabled{opacity:1;cursor:not-allowed}
+.station-panel.market-surface #village-trade .market-checkout>button:disabled,.station-panel.market-surface #village-trade .conversion-controls>button:disabled{background:#d5e1d5;color:#597264}
+.station-panel.market-surface #village-trade button:focus-visible{outline:2px solid #9d6e29;outline-offset:2px}
+.conversion-summary{display:grid;gap:9px}
+.conversion-pair{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:4px;padding:4px;background:#e0eae0;border-radius:14px}
+.conversion-pair .market-metric{border-radius:10px;padding:13px 10px}
+.conversion-arrow{text-align:center;color:#537762;font-size:20px}
+.conversion-balances{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font:550 11px/1.4 system-ui;color:var(--market-muted)}
+.conversion-status{padding:12px;background:#f0e9d9;border:1px solid #e0d3b8;border-radius:12px;color:#735329}
+.conversion-status[data-ready="true"]{background:#dcebdd;color:#26583c;border-color:#b5cdb9}
+.conversion-status strong{font:750 14px/1.3 system-ui}
+.conversion-status p{margin:4px 0 0;font:500 12px/1.4 system-ui;color:inherit}
+.conversion-controls{display:grid;gap:7px}
+.station-panel.market-surface #village-trade .conversion-controls>button{width:100%;margin:0;min-height:44px;font:650 13px system-ui;border-radius:10px}
+.station-panel.market-surface #village-trade .conversion-controls>button:last-child{background:transparent;color:var(--market-green);border:1px solid #a9c4ae}
+.conversion-note{display:block;color:var(--market-muted);font:500 10px/1.4 system-ui;text-align:center}
+@media(max-width:350px){.station-panel.market-surface #village-trade .market-item{grid-template-columns:38px minmax(0,1fr);gap:5px;padding:6px}.station-panel.market-surface .market-item-art{height:42px}.station-panel.market-surface .market-item-art .market-art{width:38px;height:38px}}
+@media(max-width:700px) and (orientation:portrait){.station-panel.market-surface:not(.station-recovery){top:max(8px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));max-height:none;width:calc(100% - 16px);right:8px}}
+@media(prefers-reduced-motion:no-preference){.station-panel.market-surface #village-trade button{transition:background-color .15s,border-color .15s}.station-panel.market-surface #village-trade .market-item:active{transform:scale(.985)}}

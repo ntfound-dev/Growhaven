@@ -3,6 +3,7 @@ import {goods,fullGoods,fullSupplies,orderAction,barterAction} from "./chain/eco
 import {validAddress,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {npcQuotaLeft,npcTradeMax,npcQuotaError} from "./chain/npc-market.mjs";
 import {conversionCommand,formatGrow} from "./chain/coin-conversion.mjs";
+import {renderMarketBalance,renderMarketQuota,renderConversionSummary} from "./assets/village-market-ui.mjs";
 export const marketTabs=station=>station==="quests"?[["orders","Requests"],["barter","Barter"]]:[["buy","Buy"],["sell","Sell"],["convert","Convert"]];
 import {marketArt,marketCategory} from "./assets/market-art.mjs";
 import {mountTradeBoard} from "./assets/trade-board.mjs";
@@ -86,41 +87,32 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   for(const [id,title] of marketTabs(selected.id)){
    const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;category=id==="buy"?"seeds":"all";render();if(id==="convert"&&!locked)void task(()=>session.readConversion());});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
   }body.append(nav);
-  const wallet=doc.createElement("div");wallet.className="market-balance";line(wallet,"◈ "+inv.coins+" Coin");line(wallet,"Bag "+(d.business?d.business.used+" / "+d.business.capacity:"")+" · "+inv.locked+" reserved"+(s.pending?" · read-only":""));body.append(wallet);
+  body.append(renderMarketBalance(doc,inv,d.business,!!s.pending));
   if(marketView==="convert"){
-   const sec=section("Coin to GROW");sec.className="coin-conversion";const c=s.conversion,cmd=conversionCommand(c);
-   line(sec,"Spendable balance: "+inv.coins+" Coin");
-   if(c){line(sec,"Token balance: "+formatGrow(c.growBalance)+" GROW");
-    if(!c.season)line(sec,"No conversion season is currently open.");
-    else if(!c.policy?.open||!c.policy.rate)line(sec,"Conversion is not enabled for this season.");
-    else if(!c.quote)line(sec,"No approved conversion quote for your account.");
-    else if(c.quote.settled)line(sec,"This season’s quote has already been used.");
-    else{line(sec,"Approved quote · Season "+c.season);const amount=doc.createElement("strong");amount.className="conversion-amount";amount.textContent=c.quote.coins+" Coin → "+formatGrow(c.quote.amount)+" GROW";sec.append(amount);if(!c.eligible)line(sec,"Complete your farming tutorial and choose a profession.");else if(c.coins<c.quote.coins)line(sec,"Not enough spendable Coin.");else if(!cmd)line(sec,"Quote is no longer available.");}
-   }else line(sec,working?"Reading your on-chain conversion status…":"Check your approved on-chain quote.");
-   sec.append(button("Refresh quote",()=>void task(()=>session.readConversion()),locked),button(cmd?"Convert Coin to GROW":"Conversion unavailable",()=>{if(cmd)void submit(cmd);},locked||!cmd));
-   line(sec,"Testnet · Approved seasonal quotes only. No automatic exchange or guaranteed rate.");return;
+   const sec=section("Convert");sec.className="coin-conversion";const c=s.conversion,cmd=conversionCommand(c);
+   sec.append(renderConversionSummary(doc,{state:c,coins:inv.coins,command:cmd,working,formatGrow}));
+   const controls=doc.createElement("div");controls.className="conversion-controls";
+   controls.append(button(cmd?"Convert to GROW":"Conversion unavailable",()=>{if(cmd)void submit(cmd);},locked||!cmd),button("Refresh quote",()=>void task(()=>session.readConversion()),locked));
+   sec.append(controls);
+   const note=doc.createElement("small");note.className="conversion-note";note.textContent="Testnet · Seasonal quotes only";sec.append(note);return;
   }
   if(marketView==="buy"||marketView==="sell"){
    const buying=marketView==="buy",prices=buying?buyPrices:sellPrices,all=(buying?fullSupplies:fullGoods).filter(i=>prices[i]>0),items=buying?all:all.filter(i=>stock(inv,i)>0);
-   const heading=section(buying?"Merchant’s stock":"From your harvest");heading.className="market-shop";
+   const heading=section(buying?"Shop supplies":"Sell harvest");heading.className="market-shop";
    const quota=d.npcQuota,left=npcQuotaLeft(quota,buying);
-   const limit=doc.createElement("div");limit.className="npc-quota";limit.dataset.quota=left===null?"unknown":left===0?"empty":"available";
-   const limitTitle=doc.createElement("strong");limitTitle.textContent=left===null?"Daily limit unavailable":(buying?"Purchase":"Sale")+" allowance · "+left+" / 12 remaining";limit.append(limitTitle);
-   if(left===null)line(limit,"Refresh the market to read today’s allowance.");
-   else{const reset=new Date(quota.reset*1000).toLocaleString(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});line(limit,"Shared across all goods · Resets "+reset+" (local time)");if(left===0)line(limit,buying?"NPC stock allowance used up.":"NPC sale allowance used up. Visit Quest Board for requests and barter.");}
-   heading.append(limit);
-   if(!items.length){line(heading,"Your bag has no produce to sell yet.");return;}
+   heading.append(renderMarketQuota(doc,{quota,left,buying}));
+   if(!items.length){line(heading,"No items to sell.");return;}
    const filters=doc.createElement("nav");filters.className="market-categories";filters.setAttribute("aria-label","Goods categories");
    for(const [key,label] of [["all","All"],["seeds","Seeds"],["produce","Produce"],["supplies","Supplies"]]){if(key!=="all"&&!items.some(i=>marketCategory(i)===key))continue;const b=button(label,()=>{category=key;marketItem=null;quantity=1;render();});b.dataset.marketCategory=key;b.setAttribute("aria-pressed",String(category===key));filters.append(b);}heading.append(filters);
    const grid=doc.createElement("div");grid.className="market-items";
-   for(const item of items.filter(i=>category==="all"||marketCategory(i)===category)){const tile=button("",()=>{marketItem=item;quantity=1;render();});tile.className="market-item";tile.dataset.marketItem=item;tile.setAttribute("aria-pressed",String(marketItem===item));const art=doc.createElement("span"),name=doc.createElement("strong"),price=doc.createElement("span"),owned=doc.createElement("small");art.className="market-item-art";art.append(artFor(item));name.textContent=itemName(item);price.className="market-price";price.textContent="◈ "+prices[item]+" Coin";owned.className="market-owned";owned.textContent=stock(inv,item)+" in bag";tile.append(art,name,price,owned);grid.append(tile);}heading.append(grid);
+   for(const item of items.filter(i=>category==="all"||marketCategory(i)===category)){const tile=button("",()=>{marketItem=item;quantity=1;render();});tile.className="market-item";tile.dataset.marketItem=item;tile.setAttribute("aria-pressed",String(marketItem===item));const art=doc.createElement("span"),name=doc.createElement("strong"),price=doc.createElement("span"),owned=doc.createElement("small");art.className="market-item-art";art.append(artFor(item));name.textContent=itemName(item);price.className="market-price";price.textContent=prices[item]+" Coin";owned.className="market-owned";owned.textContent=stock(inv,item)+" owned";const info=doc.createElement("span");info.className="market-item-info";info.append(name,price,owned);tile.append(art,info);grid.append(tile);}heading.append(grid);
    if(marketItem&&items.includes(marketItem)){
     const item=marketItem,price=prices[item],max=npcTradeMax({quota,buying,price,stock:stock(inv,item),coins:inv.coins,capacity:d.business?.capacity,used:d.business?.used});
     quantity=max===0?0:Math.max(1,Math.min(quantity,max));const tray=doc.createElement("div");tray.className="market-checkout";const title=doc.createElement("strong");title.textContent=itemName(item);const detail=doc.createElement("div");detail.className="market-checkout-item";detail.append(artFor(item),title);tray.append(detail);
-    const step=doc.createElement("div");step.className="market-step";const n=doc.createElement("strong");n.textContent=String(quantity);step.append(button("−",()=>{quantity--;render();},locked||quantity<=1),n,button("+",()=>{quantity++;render();},locked||quantity>=max));tray.append(step);
+    const step=doc.createElement("div");step.className="market-step";const n=doc.createElement("strong");n.textContent=String(quantity);const minus=button("−",()=>{quantity--;render();},locked||quantity<=1),plus=button("+",()=>{quantity++;render();},locked||quantity>=max);minus.setAttribute("aria-label","Decrease quantity");plus.setAttribute("aria-label","Increase quantity");step.append(minus,n,plus);tray.append(step);
     tray.append(button(left===null?"Refresh allowance":left===0?"Daily limit reached":(buying?"Buy":"Sell")+" · "+price*quantity+" Coin",()=>void submit({action:buying?"BuySupply":"SellProduce",args:[item,quantity]}),locked||quantity<1||quantity>max));heading.insertBefore(tray,grid);
-    if(!max)line(tray,left===null?"Refresh to verify allowance.":left===0?"Daily "+(buying?"purchase":"sale")+" limit reached.":buying?"Not enough Coin or bag space.":"Nothing available to sell.");
-   }else line(heading,"Choose an item to trade.");
+    if(!max&&left!==0)line(tray,left===null?"Refresh to check your limit.":buying?"Not enough Coin or bag space.":"No stock.");
+   }
    return;
   }
   const kind=marketView,sec=doc.createElement("section");sec.className="market-board";body.append(sec);

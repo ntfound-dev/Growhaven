@@ -405,10 +405,5 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 .npc-quota[data-quota="empty"],.npc-quota[data-quota="unknown"]{background:#f5eee0;border-color:#e1c99c;color:#765628}
 .npc-quota[data-quota="empty"] p,.npc-quota[data-quota="unknown"] p{color:#765628}
 
-.coin-conversion{display:grid;gap:9px;padding:12px;border:1px solid #cfdece;border-radius:12px;background:#edf4e8;color:#294b36}
-.coin-conversion h3,.coin-conversion p{margin:0}
-.coin-conversion .conversion-amount{font:750 20px/1.3 system-ui;color:#315e46;padding:12px 0}
-.station-panel.merchant-mode #village-trade .coin-conversion>button{min-height:44px;background:#315e46;color:#fff;border-radius:9px}
-
 .station-panel.merchant-mode #village-trade .market-tabs:has([data-market-tab="convert"]){grid-template-columns:repeat(3,minmax(0,1fr))}
 .station-panel.merchant-mode #village-trade .market-tabs:has([data-market-tab="orders"]):not(:has([data-market-tab="buy"])){grid-template-columns:repeat(2,minmax(0,1fr))}

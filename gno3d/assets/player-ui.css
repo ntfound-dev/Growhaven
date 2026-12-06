@@ -1,8 +1,10 @@
 
+@import url("./palette.css");
+
 /* Shared player-facing surfaces. Diagnostics remain available in wallet/graphics help. */
-:root{--player-surface:#fbfaf5;--player-ink:#203e32;--player-muted:#5c7162;--player-accent:#315e46;--player-line:#dce5d8;--player-soft:#edf3e9;--player-radius:14px}
-.world-profile-panel{background:var(--player-surface);color:var(--player-ink);border:1px solid var(--player-line);border-radius:18px}
-.world-profile-panel .journal-header{background:#244b39;color:#fff;padding:14px 16px}
+:root{--player-surface:#faf4e8;--player-ink:var(--ink);--player-muted:#5c7162;--player-accent:var(--forest);--player-line:#dce5d8;--player-soft:#edf3e9;--player-radius:14px}
+.world-profile-panel{background:var(--player-surface);color:var(--player-ink);border:1px solid var(--player-line);border-radius:12px}
+.world-profile-panel .journal-header{background:var(--forest);color:#fff;padding:14px 16px}
 .world-profile-panel .journal-header h2{font:750 24px/1.15 system-ui;color:#fff;letter-spacing:-.04em}
 .world-profile-panel .journal-header small{color:#cfdec4}
 .world-profile-panel .journal-header p{color:#e1ebd9}
@@ -17,10 +19,10 @@
 #world-panel .world-business-slot{background:var(--player-soft);border-radius:9px;padding:9px}
 #world-panel .world-business-card button,#world-panel .profile-grid button{border-radius:9px;font:650 12px system-ui}
 #world-panel .business-areas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:3px}
-#world-panel .business-areas button{min-height:40px;padding:5px 4px;background:var(--player-soft);border:1px solid var(--player-line);color:var(--player-ink);border-radius:9px;font:650 12px system-ui}
+#world-panel .business-areas button{min-height:44px;padding:5px 4px;background:var(--player-soft);border:1px solid var(--player-line);color:var(--player-ink);border-radius:9px;font:650 12px system-ui}
 #world-panel .business-areas button[aria-pressed=true]{background:var(--player-accent);color:#fff}
 #world-panel .journal-footer{background:var(--player-soft);color:var(--player-muted)}
-#full-recovery-dialog,#workspace-dialog{background:var(--player-surface);color:var(--player-ink);border-color:var(--player-line);border-radius:18px}
+#full-recovery-dialog,#workspace-dialog{background:var(--player-surface);color:var(--player-ink);border-color:var(--player-line);border-radius:12px}
 #full-recovery-dialog h2,#workspace-dialog h2{font:750 21px/1.2 system-ui;letter-spacing:-.035em}
 #full-recovery-dialog button,#workspace-dialog button{border-radius:10px}
 .rest-meters{display:grid;gap:10px;margin:10px 0}
@@ -49,7 +51,7 @@
 .full-world .valley-hud .chain-world-panel:not([open]){box-sizing:border-box;height:44px;min-height:0;min-width:0;border:1px solid #dce7cb35;box-shadow:none;padding:0 10px}
 .full-world .valley-hud .chain-world-panel:not([open]) summary{box-sizing:border-box;height:100%;min-height:0;padding:0;gap:10px;font:650 12px/1.2 system-ui,sans-serif;touch-action:manipulation}
 
-.full-world #full-hud-action{background:#e3edda;color:#254b34;border-radius:8px}
+.full-world #full-hud-action{background:var(--parchment);color:var(--ink);border-radius:8px}
 .full-world .valley-hud .mode>button[hidden],.full-world .valley-hud .mode>.chain-link[hidden]{display:none!important}
 
 @media (max-width:600px) {
@@ -59,19 +61,17 @@
  .full-world .valley-hud .brand{padding:5px 7px}
  .full-world .valley-hud .brand strong{font-size:14px}
  .full-world .valley-hud .brand small{font-size:9px;letter-spacing:.04em;white-space:normal}
- .full-world .valley-hud .stats{padding:4px 2px}
+ .full-world .valley-hud .stats{min-height:44px;padding:4px 8px;font-variant-numeric:tabular-nums}
  .full-world .valley-status{display:contents}
- .full-world .valley-hud .mode{grid-row:2;grid-column:1;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;justify-content:stretch;align-items:stretch;padding:0;gap:2px;border:0;box-shadow:none;background:#24392edb;border-radius:9px;flex-wrap:nowrap}
+ .full-world .valley-hud .mode{grid-row:2;grid-column:1;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;justify-content:stretch;align-items:stretch;padding:0;gap:2px;border:0;box-shadow:none;background:var(--forest);border-radius:9px;flex-wrap:nowrap}
  .full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{flex:1 1 0;min-width:0;padding:3px 2px;font-size:11px;overflow-wrap:anywhere;display:flex;align-items:center}
  .full-world .valley-hud .mode>button[hidden],.full-world .valley-hud .mode>.chain-link[hidden]{display:none!important}
  .full-world .valley-hud .mode>#village-travel{gap:2px;font-size:11px;padding:3px 2px}
  .full-world .valley-hud #village-travel svg{display:none}
- .full-world .valley-hud>.chain-world-panel:not([open]){grid-row:2;grid-column:2;justify-self:end;align-self:start;margin:0;background:#24392edb;border-color:#ffffff26;padding:0 7px}
+ .full-world .valley-hud>.chain-world-panel:not([open]){grid-row:2;grid-column:2;justify-self:end;align-self:start;margin:0;background:var(--forest);border-color:#ffffff26;padding:0 7px}
  .full-world .valley-hud .chain-world-panel:not([open]) summary{gap:5px;font-size:11px}
  .full-world .valley-hud>.chain-world-panel[open]{grid-row:3;grid-column:1/-1;width:min(280px,100%);justify-self:end;box-sizing:border-box}
- .full-world .valley-hud .quest{grid-row:4;grid-column:1/-1;min-height:0;padding:2px 4px;width:max-content;max-width:100%;box-sizing:border-box;background:transparent;border:0;box-shadow:none}
- .full-world .valley-hud .quest strong{font-size:11px;color:#fff;text-shadow:0 1px 4px #19382c,0 1px 2px #19382c}
- .full-world .valley-hud>#notice{grid-row:5;grid-column:1/-1;max-width:100%;background:#24392edb;box-shadow:none;padding:4px 7px;font-size:10px}
+ .full-world .valley-hud>#notice{grid-row:4;grid-column:1/-1;max-width:100%;background:var(--forest);box-shadow:none;padding:4px 7px;font-size:10px}
  .full-world .valley-hud>.valley-tools{display:none}
 }
 @media (max-width:350px){
@@ -81,3 +81,18 @@
  .full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{font-size:10px}
 }
 .full-world .chain-world-panel[open] #gameplay-session-open:not([hidden]){display:block;width:100%;margin:6px 0;background:#e5eddb;color:#254b34;border-radius:8px;font-weight:700;min-height:44px}
+
+#world-panel .quest {
+ position:static;
+ width:auto;
+ max-width:none;
+ margin:0;
+ padding:8px 16px;
+ border:0;
+ border-radius:0;
+ background:var(--parchment);
+ color:var(--ink);
+ box-shadow:none;
+}
+#world-panel .quest strong {color:var(--ink);font:600 14px/1.4 system-ui}
+.full-world #chain-world-panel #chain-switch {display:flex;align-items:center;min-height:44px}

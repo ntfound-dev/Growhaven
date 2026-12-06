@@ -31,6 +31,8 @@ on:
       - 'gno3d/*.css'
       - 'gno3d/assets/**'
       - 'gno3d/game.mjs'
+      - 'gno3d/world-hud.mjs'
+      - 'gno3d/workpath.mjs'
       - 'gno3d/controls.mjs'
       - 'gno3d/crop-ui.mjs'
       - 'gno3d/launcher.mjs'
@@ -81,6 +83,8 @@ on:
       - 'gno3d/*.css'
       - 'gno3d/assets/**'
       - 'gno3d/game.mjs'
+      - 'gno3d/world-hud.mjs'
+      - 'gno3d/workpath.mjs'
       - 'gno3d/controls.mjs'
       - 'gno3d/crop-ui.mjs'
       - 'gno3d/launcher.mjs'
@@ -135,6 +139,7 @@ jobs:
           - { suite: visual, viewport: desktop-1280 }
           - { suite: visual, viewport: mobile-portrait }
           - { suite: visual, viewport: mobile-landscape }
+          - { suite: crops, viewport: desktop-1440 }
           - { suite: onyx, viewport: desktop-1440 }
           - { suite: onyx, viewport: mobile-portrait }
     steps:

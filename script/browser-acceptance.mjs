@@ -20,11 +20,11 @@ const allCases=[
  {name:"mobile-landscape",width:844,height:390,mobile:true}
 ];
 const suite=process.env.GROWHAVEN_TEST_SUITE||"all",selected=process.env.GROWHAVEN_TEST_CASE||"all";
-assert.ok(["all","visual","onyx"].includes(suite),"invalid browser suite: "+suite);
+assert.ok(["all","visual","onyx","crops"].includes(suite),"invalid browser suite: "+suite);
 assert.ok(selected==="all"||allCases.some(c=>c.name===selected),"invalid browser viewport: "+selected);
 const cases=allCases.filter(c=>selected==="all"||c.name===selected);
 const onyxCases=cases.filter(c=>c.name==="desktop-1440"||c.name==="mobile-portrait");
-assert.ok(suite!=="onyx"||onyxCases.length>0,"Onyx shard must run an eligible viewport");
+assert.ok(!["onyx","crops"].includes(suite)||onyxCases.length>0,"Onyx shard must run an eligible viewport");
 const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 console.log("Browser suite: "+suite+" / "+selected);
 function intersects(a,b){return a.x<b.x+b.width-.5&&a.x+a.width>b.x+.5&&a.y<b.y+b.height-.5&&a.y+a.height>b.y+.5}
@@ -43,6 +43,7 @@ async function worldScenarios(browser,c){
  // The contract address is public; this distinct test account is never signed with.
  const account="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
  let state="unclaimed",walletWrites=0,livestockFixture=false;
+ let cropAction=null;
  const hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";
  const typed=v=>'("'+v+'" string)';
  await ctx.addInitScript(({account})=>{
@@ -60,6 +61,12 @@ async function worldScenarios(browser,c){
    const expr=Buffer.from(u.searchParams.get("data").slice(2),"hex").toString("utf8");
    const method=expr.match(/\.([A-Za-z]+)\(/)?.[1];
    const values={Snapshot:typed(state==="unclaimed"?"unclaimed":"v1|20,6,0"+"|0,false".repeat(6)),Inventory:typed(state==="unclaimed"?"unclaimed":"v2|Farmer|20,0,6,0,2,0,0,0,0"),Production:typed(state==="unclaimed"?"unclaimed":"v1"+"|0,false,0".repeat(3)),Needs:typed(state==="unclaimed"?"unclaimed":"v1|100,100,100"),Scores:typed(state==="unclaimed"?"unclaimed":"v1|1|0,0,0"),Happiness:typed(state==="unclaimed"?"unclaimed":"v1|100|0"),FarmCount:"(1 int)",OrderCount:"(0 int)",BarterCount:"(0 int)",AssetCount:livestockFixture?"(2 int)":"(0 int)",Asset:typed("v1|"+(expr.match(/Asset\((\d+)\)/)?.[1]??"1")+"|hen|"+(expr.includes("Asset(2)")?"g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v":account)+"|0"),Leaderboard:typed("v1|1"),BusinessState:typed("v1|Farmer||48,8,0,0,0,0"),ExtendedInventory:typed("v1|0,0,0,0,0,0,0,0,0"),LandState:typed("v1|7"+"|0,false".repeat(7)),WorldRules:typed("v1|60,12|40,48,240|50,6|86400"),BusinessTerms:typed("v1|80|3|2|0|false"),IrrigationState:typed("v1|6|6"),ExtendedProduction:typed("v1"+"|0,false,,0".repeat(6)),CropInventory:typed("v1|tomato,2,0|cabbage,1,0|carrot,0,0|lettuce,0,0|bellPepper,0,0|pumpkin,0,0"),CropJobs:typed("v1|,0,false,false|,0,false,false|,0,false,false"),DecorationState:typed("v1|000000000000|000000"),FacilityState:typed(expr.includes('"Farmer"')?"v1|3|0,false|0,false|0,false":expr.includes('"Craftsman"')?"v1|1|0,":"v1|1|0"),DailyTask:typed("v1|0|2|3|false"),QuestState:typed("v1|2000000000|100|100|false|false|false"),TutorialState:typed("v1|false|false|false"),Achievements:typed("v1"),SeasonalQuest:typed("v1|1|wheat|3|6|300|2000000000"),BusinessCashFlow:typed("v1|General,20,0,0,0,0,0,0,20"+"|Farmer,0,0,0,0,0,0,0,0|Rancher,0,0,0,0,0,0,0,0|Chef,0,0,0,0,0,0,0,0|Craftsman,0,0,0,0,0,0,0,0|20,20,0"),CoinSupply:typed("v1|20|0|20")};
+   if(cropAction){
+    const mature=cropAction==="harvest",empty=cropAction==="plant";
+    const ready=mature?1:Math.floor(Date.now()/1000)+3600;
+    values.CropJobs=typed("v1|,0,false,false|"+(empty?",0,false,false":"tomato,"+ready+",false,false")+"|,0,false,false");
+    values.Inventory=typed("v2|Farmer|20,0,6,0,2,0,0,0,1");
+   }
    const overviewFields={inventory:"Inventory",needs:"Needs",mood:"Happiness",business:"BusinessState",extended:"ExtendedInventory",land:"LandState",businessTerms:"BusinessTerms",irrigation:"IrrigationState",jobs:"ExtendedProduction",crops:"CropInventory",cropJobs:"CropJobs",decor:"DecorationState",daily:"DailyTask",quest:"QuestState",tutorial:"TutorialState",achievements:"Achievements",cashFlow:"BusinessCashFlow"};
    values.FarmOverview=typed("v1;"+Object.entries(overviewFields).map(([k,v])=>k+"="+values[v].slice(2,-9)).join(";")+";farmer=v1|3|0,false|0,false|0,false;rancher=v1|1|0;chef=v1|1|0;craftsman=v1|1|0,");
    assert.ok(Object.hasOwn(values,method),"unexpected fixture method "+method);
@@ -68,6 +75,65 @@ async function worldScenarios(browser,c){
   else{walletWrites++;return r.abort();}
   await r.fulfill({json:{result},headers:{"access-control-allow-origin":"*"}});
  });
+ // This read-only probe exists only in the intercepted fixture module.
+ async function cropWorkScenarios(){
+  const source=await readFile(new URL("../gno3d/game.mjs",import.meta.url),"utf8");
+  await page.route("**/gno3d/game.mjs",r=>r.fulfill({
+   contentType:"text/javascript",
+   body:source+`
+    export function workSample(){
+     return {x:player.position.x,z:player.position.z,action:chainWork?.action,
+      pouch:fertilizerPouch.visible,can:can.visible,sickle:sickle.visible,
+      impacts:particles.filter(p=>p.m.visible).map(p=>({x:p.to.x,z:p.to.z}))};
+    }`
+  }));
+  state="claimed";
+  for(const action of ["plant","water","fertilize","harvest"]){
+   cropAction=action;
+   await page.goto(base+"/gno3d/play.html?mode=world-full");
+   await page.locator("#workspace-open").click();
+   await page.getByRole("button",{name:/Farmer garden/i}).click();
+   await page.waitForFunction(()=>document.querySelector("#world canvas").dataset.workspace==="farmer");
+   await page.evaluate(async()=>{
+    const {workSample}=await import("./game.mjs");
+    window.sampleWork=workSample;
+    window.adena.DoContract=()=>new Promise(resolve=>{
+     window.__testWrites=(window.__testWrites||0)+1;
+     window.decline=()=>resolve({status:"fail",type:"TRANSACTION_REJECTED"});
+    });
+   });
+   const trigger=page.locator(action==="fertilize"?"#commercial-fertilize":"#action");
+   await trigger.filter({hasText:new RegExp(action,"i")}).click();
+   await page.waitForFunction(()=>window.__testWrites===1);
+   const captured=await page.waitForFunction(expected=>{
+    const sample=window.sampleWork();
+    if(sample.action!==expected||!sample.impacts.length)return false;
+    return sample;
+   },action,{timeout:60000});
+   const first=await captured.jsonValue();
+   await captured.dispose();
+   assert.equal(first.pouch,action==="fertilize");
+   assert.equal(first.can,action==="water");
+   assert.equal(first.sickle,action==="harvest");
+   await page.waitForFunction(({x,z,action})=>{
+    const sample=window.sampleWork();
+    return sample.action===action && Math.hypot(sample.x-x,sample.z-z)>.55 &&
+     (action==="harvest"||sample.impacts.some(p=>Math.hypot(p.x-sample.x,p.z-sample.z)<.65));
+   },{...first,action},{timeout:60000});
+   await page.screenshot({path:out+"/"+c.name+"-work-"+action+".jpg",type:"jpeg",quality:75});
+   await page.keyboard.press("e");
+   assert.equal(await page.evaluate(()=>window.__testWrites),1);
+   await page.evaluate(()=>window.decline());
+   await page.waitForFunction(()=>!window.sampleWork().action);
+   assert.equal(await page.locator("#coins").textContent(),"20");
+   assert.equal(await page.evaluate(()=>window.__testWrites),1);
+   // Each scenario has a separate disposable browser session journal.
+   await page.evaluate(()=>sessionStorage.clear());
+  }
+  assert.equal(walletWrites,0);
+  assert.deepEqual(errors,[]);
+  console.log(c.name+" crop paths, tools, particle motion and rejected actions passed");
+ }
  async function inspectGameplaySession(){
   const wallet = page.locator("#chain-world-panel");
   const writes = await page.evaluate(() => window.__testWrites || 0);
@@ -77,10 +143,16 @@ async function worldScenarios(browser,c){
   const consent = page.locator("#gameplay-session-consent");
   const enable = page.locator("#gameplay-session-enable");
   assert.equal(await consent.isChecked(), false);
+  const canvas=page.locator("#world canvas");
+  const position=await canvas.evaluate(c=>[c.dataset.farmX,c.dataset.farmZ]);
+  await page.keyboard.down("ArrowDown");
+  try{await page.waitForTimeout(400);}finally{await page.keyboard.up("ArrowDown");}
+  assert.deepEqual(await canvas.evaluate(c=>[c.dataset.farmX,c.dataset.farmZ]),position);
   assert.equal(await enable.isDisabled(), true);
   await consent.check();
   assert.equal(await enable.isEnabled(), true);
   await page.locator("#gameplay-session-close").click();
+  await page.waitForFunction(()=>document.activeElement===document.getElementById("chain-summary"));
   assert.equal(await page.evaluate(() => window.__testWrites || 0), writes);
  }
  async function boot(){
@@ -90,6 +162,7 @@ async function worldScenarios(browser,c){
  }
  async function shot(label){await page.screenshot({path:out+"/"+c.name+"-fixture-"+label+".png"});}
  try{
+  if(suite==="crops"){await cropWorkScenarios();return;}
   await boot();
   await page.locator("#chain-claim").waitFor({state:"visible"});
   assert.equal(await page.locator("#coins").textContent(),"—");
@@ -251,16 +324,17 @@ async function worldScenarios(browser,c){
   const toast=await bounds(page,"#notice"),camera=await bounds(page,".camera-tools");assert.ok(!intersects(toast,camera),"Full toast must not overlap camera controls");
   await page.locator("#village-travel").click();await page.waitForURL("**/village.html?realm=full");await page.locator("#village-scene canvas").waitFor({state:"visible"});assert.match(await page.locator("#return-farm").getAttribute("href"),/mode=world-full/);await page.locator("#station-toggle").click();await page.locator("#directory [data-station=market]").click();await page.getByText("Claim your World farm before trading.",{exact:true}).waitFor({state:"visible"});assert.equal(await page.locator("#village-connect").isVisible(),false);state="claimed";await page.reload({waitUntil:"domcontentloaded"});await page.locator("#village-scene canvas").waitFor({state:"visible"});await page.locator("#station-toggle").click();await page.locator("#directory [data-station=market]").click();await page.locator("[data-market-tab=buy]").waitFor({state:"visible"});assert.equal(await page.locator("#village-connect").isVisible(),false);assert.equal(await page.locator("#village-account").textContent(),account);assert.equal(await page.locator(".market-tabs [aria-pressed=true]").count(),1);const colors=await page.locator(".market-tabs button").evaluateAll(nodes=>nodes.map(x=>getComputedStyle(x).backgroundColor));assert.notEqual(colors[0],colors[1]);assert.equal(await page.locator("[data-market-item=seed] img").evaluate(x=>x.complete&&x.naturalWidth>0),true);await page.locator("[data-market-item=seed]").click();assert.match(await page.locator(".market-checkout").textContent(),/Buy · 4 Coin/);assert.equal(await page.locator(".market-items").evaluate(x=>getComputedStyle(x).overflowY),"visible");await page.locator("[data-market-category=produce]").click();assert.equal(await page.locator("[data-market-item=seed]").count(),0);await page.locator("[data-market-tab=sell]").click();assert.equal(await page.locator("[data-market-item=seed]").count(),0);await page.locator("[data-market-tab=orders]").click();assert.match(await page.locator(".market-board").textContent(),/Post request/);await page.getByRole("button",{name:"＋ Post request",exact:true}).click();await page.locator("[data-pick-trade=item]").click();await page.locator("[data-trade-item=corn]").click();await page.getByRole("button",{name:"Increase quantity",exact:true}).click();await page.locator("[data-trade-ttl='21600']").click();assert.match(await page.locator(".board-preview").textContent(),/2 × Corn/);assert.equal(await page.locator("[data-trade-post=orders]").isEnabled(),true);await shot("request-composer");await page.locator("[data-market-tab=barter]").click();await page.getByRole("button",{name:"＋ Offer exchange",exact:true}).click();assert.equal(await page.locator("[data-trade-post=barter]").isDisabled(),true);assert.match(await page.locator(".board-preview").textContent(),/Not enough goods/);await shot("barter-composer");await page.locator("[data-market-tab=buy]").click();await shot("full-village");
   await page.evaluate(async account=>{const {pendingJournal}=await import("./chain/pending-journal.mjs");const {chainScope}=await import("./chain/contract.mjs");const {WORLD_FULL_REALM,GNO_CHAIN_ID}=await import("./chain/gno-rpc.mjs");pendingJournal(sessionStorage).begin(chainScope(GNO_CHAIN_ID,WORLD_FULL_REALM,account));},account);await page.reload({waitUntil:"domcontentloaded"});await page.locator("#village-wallet-hud").waitFor({state:"visible"});assert.equal(await page.locator("#station-panel").isVisible(),false);await page.locator("#station-toggle").click();await page.locator("#directory [data-station=market]").waitFor({state:"visible"});assert.equal(await page.locator("#village-recovery-dialog").isVisible(),false);await page.locator("#directory [data-station=market]").click();await page.locator("[data-market-tab=buy]").waitFor({state:"visible"});await page.locator("[data-market-item=seed]").click();assert.equal(await page.locator(".market-checkout>button").isDisabled(),true);await page.locator("#village-header-review").click();await page.locator("#village-recovery-dialog").waitFor({state:"visible"});assert.equal(await page.locator("#village-reviewed").isDisabled(),true);await page.locator("#village-review-check").check();await page.locator("#village-reviewed").click();await page.locator("#village-recovery-dialog").waitFor({state:"hidden"});await page.locator("#village-header-review").waitFor({state:"hidden"});await page.locator(".market-checkout>button").waitFor({state:"visible"});assert.equal(await page.locator(".market-checkout>button").isEnabled(),true);
-  state="claimed";await page.goto(base+"/gno3d/play.html?mode=world-full",{waitUntil:"domcontentloaded"});await page.locator("#full-hud-action").filter({hasText:"Farm journal"}).waitFor({state:"visible"});assert.equal(await page.locator("#seeds").textContent(),"11");assert.equal(await page.locator("#coins").textContent(),"20");assert.equal(await page.locator("#world canvas").getAttribute("data-workspace"),"starter");await page.getByRole("button",{name:"Open shared bag",exact:true}).click();assert.equal(await page.locator("[data-bag-item=tomatoSeed] strong").textContent(),"2");assert.equal(await page.locator("[data-bag-item=cabbageSeed] strong").textContent(),"1");await page.locator("#world-close-panel").click();await page.locator("#workspace-open").click();await page.locator("[data-workspace=farmer]").click();assert.equal(await page.locator("#world canvas").getAttribute("data-workspace"),"farmer");assert.equal(await page.locator("#seeds").textContent(),"11");assert.equal(await page.locator("#coins").textContent(),"20");await page.goto(base+"/gno3d/play.html?mode=world-full&session=1",{waitUntil:"domcontentloaded"});await inspectGameplaySession();await page.waitForFunction(()=>document.querySelector("#world canvas")?.dataset.workspace==="farmer");await page.locator("#village-travel").click();await page.waitForURL("**/village.html?realm=full&session=1");await page.locator("#return-farm").click();await page.waitForURL("**/play.html?mode=world-full&session=1");await inspectGameplaySession();await page.waitForFunction(()=>document.querySelector("#world canvas")?.dataset.workspace==="farmer");const beforeMove=await page.locator("#world canvas").evaluate(c=>({x:Number(c.dataset.farmX),z:Number(c.dataset.farmZ)}));await page.keyboard.down("ArrowDown");try{await page.waitForFunction(before=>{const c=document.querySelector("#world canvas");return c&&Math.hypot(Number(c.dataset.farmX)-before.x,Number(c.dataset.farmZ)-before.z)>.35;},beforeMove,{timeout:20000});}finally{await page.keyboard.up("ArrowDown");}assert.equal(await page.locator("#seeds").textContent(),"11");assert.equal(await page.locator("#coins").textContent(),"20");await page.locator("#full-hud-action").click();await page.locator('[data-journal-tab="business"]').click();await page.locator("[data-business-area=fields]").click();await page.getByText("7 / 12 plots",{exact:false}).waitFor({state:"visible"});await page.getByText("Crop batch · max 3",{exact:true}).waitFor({state:"visible"});await shot("full-business");await page.locator("[data-business-area=settings]").click();await page.getByText("Business accounting",{exact:true}).waitFor({state:"visible"});await page.locator("[data-business-area=overview]").click();
+  state="claimed";await page.goto(base+"/gno3d/play.html?mode=world-full",{waitUntil:"domcontentloaded"});await page.locator("#full-hud-action").filter({hasText:"Farm journal"}).waitFor({state:"visible"});assert.equal(await page.locator("#seeds").textContent(),"11");assert.equal(await page.locator("#coins").textContent(),"20");assert.equal(await page.locator("#world canvas").getAttribute("data-workspace"),"starter");await inspectGameplaySession();await page.getByRole("button",{name:"Open shared bag",exact:true}).click();assert.equal(await page.locator("[data-bag-item=tomatoSeed] strong").textContent(),"2");assert.equal(await page.locator("[data-bag-item=cabbageSeed] strong").textContent(),"1");await page.locator("#world-close-panel").click();await page.locator("#workspace-open").click();await page.locator("[data-workspace=farmer]").click();assert.equal(await page.locator("#world canvas").getAttribute("data-workspace"),"farmer");assert.equal(await page.locator("#seeds").textContent(),"11");assert.equal(await page.locator("#coins").textContent(),"20");await page.goto(base+"/gno3d/play.html?mode=world-full&session=1",{waitUntil:"domcontentloaded"});await inspectGameplaySession();await page.waitForFunction(()=>document.querySelector("#world canvas")?.dataset.workspace==="farmer");await page.locator("#village-travel").click();await page.waitForURL("**/village.html?realm=full&session=1");await page.locator("#return-farm").click();await page.waitForURL("**/play.html?mode=world-full&session=1");await inspectGameplaySession();await page.waitForFunction(()=>document.querySelector("#world canvas")?.dataset.workspace==="farmer");const beforeMove=await page.locator("#world canvas").evaluate(c=>({x:Number(c.dataset.farmX),z:Number(c.dataset.farmZ)}));await page.keyboard.down("ArrowDown");try{await page.waitForFunction(before=>{const c=document.querySelector("#world canvas");return c&&Math.hypot(Number(c.dataset.farmX)-before.x,Number(c.dataset.farmZ)-before.z)>.35;},beforeMove,{timeout:20000});}finally{await page.keyboard.up("ArrowDown");}assert.equal(await page.locator("#seeds").textContent(),"11");assert.equal(await page.locator("#coins").textContent(),"20");await page.locator("#full-hud-action").click();await page.locator('[data-journal-tab="business"]').click();await page.locator("[data-business-area=fields]").click();await page.getByText("7 / 12 plots",{exact:false}).waitFor({state:"visible"});await page.getByText("Crop batch · max 3",{exact:true}).waitFor({state:"visible"});await shot("full-business");await page.locator("[data-business-area=settings]").click();await page.getByText("Business accounting",{exact:true}).waitFor({state:"visible"});await page.locator("[data-business-area=overview]").click();
   assert.equal(await page.evaluate(()=>window.__testWrites||0),0);
   assert.equal(walletWrites,0);
   assert.deepEqual(errors,[],"fixture browser errors");
   console.log(c.name+" isolated Onyx scenarios passed (no real signing)");
+  if(suite==="all"&&c.name==="desktop-1440")await cropWorkScenarios();
  }catch(e){await page.screenshot({path:out+"/"+c.name+"-fixture-failure.png"}).catch(()=>{});throw e;}
  finally{await ctx.close();}
 }
 try{
- if(suite!=="onyx")for(const c of cases){
+ if(suite!=="onyx"&&suite!=="crops")for(const c of cases){
   const ctx=await browser.newContext({viewport:{width:c.width,height:c.height},deviceScaleFactor:1,isMobile:c.mobile,hasTouch:c.mobile});
   const page=await ctx.newPage();
   const errors=[];
@@ -277,8 +351,10 @@ try{
    assert.equal(await page.locator("#wallet-start").isVisible(),true,"legacy World remains accessible");
    await page.locator(".advanced summary").click();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"launcher horizontal overflow");
-   await page.locator(".hero-cta").click();
-   await page.waitForFunction(()=>location.hash==="#choose-title");
+   await page.getByRole("radio",{name:"Female"}).check();
+   await page.reload();
+   assert.equal(await page.getByRole("radio",{name:"Female"}).isChecked(),true);
+   assert.equal(await page.locator(".farm-view img").evaluate(img=>img.complete&&img.naturalWidth>0),true);
    await page.screenshot({path:out+"/"+c.name+"-launcher.png",fullPage:true});
    await page.locator("#local-start").click();
    await page.waitForFunction(()=>!document.body.classList.contains("entry-loading")&&!!document.querySelector("#world canvas"),{},{timeout:90000});

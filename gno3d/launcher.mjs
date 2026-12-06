@@ -1,3 +1,4 @@
+import {createAdena} from "./chain/adena.mjs";
 import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {createWorldWallet,createWorldSceneSession} from "./chain/world-wallet.mjs";
 import {createGnoAdapter} from "./chain/gno.mjs";
@@ -17,6 +18,16 @@ function detect(){
  el("wallet-indicator").dataset.state=found?"ready":"";
  return found;
 }
+// Only check a returning player's prior routing hint. Enter always verifies the wallet again.
+async function updatePlayLabel(){
+ const button=el("world-full-start");
+ try{
+  const account=sessionStorage.getItem("growhaven-last-full-farm");
+  if(!account||!globalThis.adena)return;
+  if(await createAdena().account()===account&&!busy)button.textContent="Continue farming";
+ }catch{/* A locked or unavailable wallet keeps the normal Play entry. */}
+}
+void updatePlayLabel();
 const query=new URLSearchParams(location.search);
 if(query.get("entry")==="wallet")status("Your wallet session needs to be verified again.","error");
 detect();window.addEventListener("focus",detect);setTimeout(detect,1000);
@@ -30,6 +41,9 @@ async function enter(mode){
  try{
    if(mode==="world"||mode==="world-full"){
     const session=mode==="world-full"?createWorldSceneSession(createWorldWallet({realm:WORLD_FULL_REALM})):createWorldSceneSession();await session.connect();
+    if(mode==="world-full"&&session.state().snapshot?.claimed){
+     try{sessionStorage.setItem("growhaven-last-full-farm",session.state().scope.account);}catch{/* Optional routing hint. */}
+    }
     status("Wallet verified. Entering "+(mode==="world-full"?"World Full":"legacy World")+"…","ready");location.assign("./play.html?mode="+mode);
    }else{
     const session=createFarmSession(createGnoAdapter());await session.connect();rememberEntry(sessionStorage,session.state().scope);

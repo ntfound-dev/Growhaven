@@ -118,7 +118,22 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   el("chain-claim").disabled=s.busy||!!s.pending||s.snapshot?.claimed!==false;
   el("chain-check").disabled=s.busy||!s.pending;
   el("chain-hash").textContent=s.pending?.state==="request"?"Wallet request unresolved; review World actions":s.pending?.hash??lastHash;
-  const sessionButton=el("gameplay-session-open");if(sessionButton){sessionButton.hidden=!s.gameplay?.available;sessionButton.disabled=s.busy||!!s.pending||!s.snapshot?.claimed;sessionButton.textContent=s.gameplay?.active?"Auto-sign · On":s.gameplay?.unresolved?"Review gameplay session":"Auto-sign · Gameplay session";}
+  const sessionButton=el("gameplay-session-open");
+  if(sessionButton){
+   const gameplay=s.gameplay;
+   sessionButton.hidden=s.scope?.realm!==WORLD_FULL_REALM;
+   sessionButton.disabled=!gameplay?.available||s.busy||!!s.pending||!s.snapshot?.claimed;
+   const label=!gameplay?.available?"Unavailable":gameplay.unresolved?"Review":
+    gameplay.active?"On":gameplay.address&&gameplay.expiresAt*1000<=Date.now()?"Expired":"Gameplay session";
+   sessionButton.textContent="Auto-sign · "+label;
+   const reason=el("gameplay-session-reason");
+   if(reason){
+    reason.textContent=!gameplay?.available?"Gameplay sessions are unavailable here. Use Adena for each action.":
+     s.pending?"Review the pending transaction first.":s.busy?"Wait for the current wallet request.":
+     !s.snapshot?.claimed?"Claim and sync your farm first.":"";
+    reason.hidden=sessionButton.hidden||!reason.textContent;
+   }
+  }
   onUpdate(s);scheduleDetails();
  }
  let lastHash="";
@@ -130,7 +145,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   if(working)return;
   working=true;lastError="";render();
   const poll=setInterval(()=>void refreshWhileAwaiting(),1800);
-  try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);if(state().scope?.realm===WORLD_FULL_REALM&&state().pending?.state==="request"&&typeof session.refreshPendingView==="function"){try{await session.refreshPendingView();}catch{/* Preserve last verified display if RPC is unavailable. */}}}
+  try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);render();if(state().scope?.realm===WORLD_FULL_REALM&&state().pending?.state==="request"&&typeof session.refreshPendingView==="function"){try{await session.refreshPendingView();}catch{/* Preserve last verified display if RPC is unavailable. */}}}
   finally{clearInterval(poll);working=false;phase="";render();}
  }
  async function checkSubmitted(r){lastHash=r.hash;onMessage("Saving your progress…");if(state().scope?.realm!==WORLD_FULL_REALM){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}if(receipt.status==="failed")throw Error("Action could not be completed.");onMessage(receipt.status==="pending"?"Still saving. Check progress.":receipt.status==="confirmed"?(receipt.refreshFailed?"Saved. Refresh your farm.":"Farm updated!"):"Action could not be completed.");}
@@ -159,7 +174,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  const sessionButton=el("gameplay-session-open"),dialog=el("gameplay-session-dialog");
  if(sessionButton&&dialog){
   const consent=el("gameplay-session-consent"),enable=el("gameplay-session-enable"),end=el("gameplay-session-end"),status=el("gameplay-session-status");
-  function updateSessionDialog(){const s=state(),g=s.gameplay;status.textContent=g?.active?"Active · expires "+new Date(g.expiresAt*1000).toLocaleTimeString():g?.unresolved?"Authorization or revocation unresolved. Check Adena history and Manage Sessions.":g?.address?"Session inactive. Revoke before opening another.":"Off · Adena approval required for each action.";enable.disabled=s.busy||!!s.pending||!!g?.address||!consent.checked;end.disabled=s.busy||!!s.pending||!g?.address;}
+  function updateSessionDialog(){const s=state(),g=s.gameplay;status.textContent=g?.active?"Active · expires "+new Date(g.expiresAt*1000).toLocaleTimeString():g?.unresolved?"Authorization or revocation unresolved. Check Adena history and Manage Sessions.":g?.address&&g.expiresAt*1000<=Date.now()?"Expired · use manual signing or revoke the session.":g?.address?"Session inactive. Revoke before opening another.":"Off · Adena approval required for each action.";enable.disabled=s.busy||!!s.pending||!!g?.address||!consent.checked;end.disabled=s.busy||!!s.pending||!g?.address;}
   sessionButton.onclick=()=>{consent.checked=false;updateSessionDialog();el("chain-world-panel").open=false;dialog.showModal();};
   el("gameplay-session-close").onclick=()=>{if(!state().busy)dialog.close();};
   dialog.addEventListener("cancel",e=>{if(state().busy)e.preventDefault();});

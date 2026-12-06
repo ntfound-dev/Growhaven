@@ -118,7 +118,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   el("chain-claim").disabled=s.busy||!!s.pending||s.snapshot?.claimed!==false;
   el("chain-check").disabled=s.busy||!s.pending;
   el("chain-hash").textContent=s.pending?.state==="request"?"Wallet request unresolved; review World actions":s.pending?.hash??lastHash;
-  const sessionButton=el("gameplay-session-open");if(sessionButton){sessionButton.hidden=!s.gameplay?.available;sessionButton.disabled=s.busy||!!s.pending||!s.snapshot?.claimed;sessionButton.textContent=s.gameplay?.active?"Gameplay session · On":s.gameplay?.unresolved?"Review gameplay session":"Gameplay session";}
+  const sessionButton=el("gameplay-session-open");if(sessionButton){sessionButton.hidden=!s.gameplay?.available;sessionButton.disabled=s.busy||!!s.pending||!s.snapshot?.claimed;sessionButton.textContent=s.gameplay?.active?"Auto-sign · On":s.gameplay?.unresolved?"Review gameplay session":"Auto-sign · Gameplay session";}
   onUpdate(s);scheduleDetails();
  }
  let lastHash="";
@@ -160,7 +160,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  if(sessionButton&&dialog){
   const consent=el("gameplay-session-consent"),enable=el("gameplay-session-enable"),end=el("gameplay-session-end"),status=el("gameplay-session-status");
   function updateSessionDialog(){const s=state(),g=s.gameplay;status.textContent=g?.active?"Active · expires "+new Date(g.expiresAt*1000).toLocaleTimeString():g?.unresolved?"Authorization or revocation unresolved. Check Adena history and Manage Sessions.":g?.address?"Session inactive. Revoke before opening another.":"Off · Adena approval required for each action.";enable.disabled=s.busy||!!s.pending||!!g?.address||!consent.checked;end.disabled=s.busy||!!s.pending||!g?.address;}
-  sessionButton.onclick=()=>{consent.checked=false;updateSessionDialog();dialog.showModal();};
+  sessionButton.onclick=()=>{consent.checked=false;updateSessionDialog();el("chain-world-panel").open=false;dialog.showModal();};
   el("gameplay-session-close").onclick=()=>{if(!state().busy)dialog.close();};
   dialog.addEventListener("cancel",e=>{if(state().busy)e.preventDefault();});
   consent.onchange=updateSessionDialog;

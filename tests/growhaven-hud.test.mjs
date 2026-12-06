@@ -34,3 +34,16 @@ test("Gameplay HUD uses themed green controls and suppresses empty seed selectio
  assert.match(game,/if\(first\)\{/);
  assert.match(game,/fieldRefillAvailable\(s,bed,now\)/);
 });
+
+import {installCollapsibleHud} from "../gno3d/world-hud.mjs";
+test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
+ const node=()=>({children:[],attrs:{},hidden:false,open:false,append(...x){this.children.push(...x)},after(...x){this.children.push(...x)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
+ const hud=node(),mode=node(),wallet=node(),camera=node(),header=node(),created=[];
+ hud.querySelector=s=>s===".mode"?mode:header;
+ const doc={querySelector:s=>s===".valley-hud"?hud:camera,getElementById:()=>wallet,createElement:()=>{const n=node();created.push(n);return n;}};
+ const api=installCollapsibleHud(doc),[tools,nav,toggle]=created;
+ assert.deepEqual(nav.children,[mode,wallet]);assert.equal(tools.children[1],camera);
+ api.setExpanded(true);assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
+ wallet.open=true;toggle.click();assert.equal(nav.hidden,true);assert.equal(wallet.open,false);
+ api.revealAttention();assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
+});

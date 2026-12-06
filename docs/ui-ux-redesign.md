@@ -294,3 +294,7 @@ Farm and town Warehouse now share one independent renderer and account-scoped wo
 
 ## 2026-12-07 — Warehouse stock availability and matching UI
 Both warehouse locations share the same cream/wood stock cards, availability summary and tap-to-inspect quantity controls. Replace Android native select with item tile selection and an explicit permanent discard confirmation; no automatic discard. Available units are the sum of recognized owned stock; reserved capacity is the difference from authoritative used capacity (order/barter reservations in the current realm). World Full does not implement separate carried/stored item ledgers or Store/Take commands. Do not simulate these via local storage or escrow orders. A future canonical realm upgrade/migration must add separate balances, validated atomic Store/Take, capacity checks and adapt production/trade/consumption to spend carried stock only. Existing deployed realm and balances unchanged.
+
+
+## 2026-12-07 — Collapsible farm HUD
+Move the original graphics, rotate and zoom controls to the upper dock in World Full, preserving their handlers. Menu toggle collapses Farm Journal, Village, Work areas and Wallet without affecting inventory HUD, joystick or contextual actions. Default expanded for discoverability; new unresolved wallet/claim state reveals navigation. Graphics opens downward within the upper safe area. Legacy worlds unchanged. Added unit and browser collapse coverage; physical mobile verification pending.

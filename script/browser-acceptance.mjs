@@ -99,6 +99,7 @@ async function worldScenarios(browser,c){
    await page.goto(base+"/gno3d/play.html?mode=world-full");
    await page.waitForFunction(()=>document.querySelector("#world canvas")?.dataset.workspace==="starter");
    await page.locator("#full-hud-action").filter({hasText:"Farm journal"}).waitFor({state:"visible"});
+   await page.locator("#farm-menu-toggle").click();assert.equal(await page.locator("#full-hud-action").isVisible(),false);assert.equal(await page.locator("#graphics-menu > summary").isVisible(),true);await page.locator("#farm-menu-toggle").click();assert.equal(await page.locator("#full-hud-action").isVisible(),true);
    assert.equal(await page.locator("#workspace-open").isVisible(),false);
    // Reach the existing inside-fence crop bed using normal movement.
    await page.keyboard.down("ArrowUp");

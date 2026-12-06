@@ -278,20 +278,4 @@
 #station-panel.warehouse-surface #village-trade{padding:12px;background:transparent;border:0;margin:0}
 #station-panel.warehouse-surface #village-trade-body{padding:0;margin:0;background:transparent}
 
-/* Full farm: compact upper control dock; no camera buttons in the central play area. */
-.full-world .valley-hud:has(.farm-top-tools){display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
-.full-world .valley-hud:has(.farm-top-tools)>.hud{grid-row:1;grid-column:1}
-.full-world .farm-top-tools{grid-row:2;grid-column:1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;pointer-events:none}
-.full-world .farm-top-tools .farm-menu-toggle{display:flex;align-items:center;gap:7px;min-height:40px;padding:5px 10px;border:1px solid #d6c6ac55;border-radius:10px;background:#343b30e8;color:#fff8e9;font:650 11px/1.1 system-ui;pointer-events:auto;touch-action:manipulation}
-.full-world .farm-menu-toggle span:first-child{font-size:16px}
-.full-world .farm-top-tools .camera-tools{position:static;inset:auto;transform:none;display:flex;flex-direction:row;align-items:center;gap:5px;pointer-events:none;z-index:auto}
-.full-world .farm-top-tools .camera-tools>button{width:40px;height:40px;min-height:40px;border-radius:10px;background:#343b30e8;border:1px solid #d6c6ac55;pointer-events:auto;touch-action:manipulation}
-.full-world .farm-top-tools .camera-tools>button svg{width:18px;height:18px}
-.full-world .farm-top-navigation{grid-column:1;grid-row:3;display:flex;justify-content:flex-start;align-items:flex-start;gap:5px;flex-wrap:wrap;min-width:0;pointer-events:none}
-.full-world .farm-top-navigation[hidden]{display:none!important}
-.full-world .farm-top-navigation .mode{width:auto;max-width:100%;min-height:40px;flex:0 1 auto;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:2px;padding:2px;background:#343b30e8;border:1px solid #d6c6ac55;border-radius:10px;margin:0;pointer-events:auto}
-.full-world .farm-top-navigation .mode>button{flex:0 0 auto;min-height:40px;padding:4px 9px;font-size:11px;white-space:nowrap}
-.full-world .farm-top-navigation .chain-world-panel:not([open]){width:auto;height:44px;min-width:0;max-width:100%;margin:0;padding:0 9px;background:#343b30e8;border:1px solid #d6c6ac55;border-radius:10px;pointer-events:auto}
-.full-world .farm-top-navigation .chain-world-panel[open]{position:relative;width:min(280px,100%);max-height:min(40dvh,260px);margin:0;pointer-events:auto}
-.full-world .valley-hud:has(.farm-top-tools)>#notice{grid-column:1;grid-row:4;justify-self:start;max-width:min(100%,360px)}
-@media(max-width:350px){.full-world .farm-top-navigation .mode>button{padding:4px 6px;font-size:10px}.full-world .farm-top-tools .camera-tools{gap:4px}.full-world .farm-top-tools .farm-menu-toggle{padding:5px 7px}}
+/* Full farm dock layout is installed with its DOM in world-hud.mjs. */

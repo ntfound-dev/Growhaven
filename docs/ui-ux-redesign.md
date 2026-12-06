@@ -298,3 +298,7 @@ Both warehouse locations share the same cream/wood stock cards, availability sum
 
 ## 2026-12-07 — Collapsible farm HUD
 Move the original graphics, rotate and zoom controls to the upper dock in World Full, preserving their handlers. Menu toggle collapses Farm Journal, Village, Work areas and Wallet without affecting inventory HUD, joystick or contextual actions. Default expanded for discoverability; new unresolved wallet/claim state reveals navigation. Graphics opens downward within the upper safe area. Legacy worlds unchanged. Added unit and browser collapse coverage; physical mobile verification pending.
+
+
+## 2026-12-07 — HUD regression correction
+Mobile screenshot showed browser-default Menu button and clipped camera controls, consistent with JS/CSS mismatch. Ship dock styles in the same module as DOM installation, use explicit IDs (no :has dependency), version the entry/module and stylesheet URLs, and remove redundant dock selectors. Pointer menu interaction restores canvas focus so arrow movement works again. Added viewport bounds/style checks in signed browser fixtures. No contract changes.

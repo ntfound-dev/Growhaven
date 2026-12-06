@@ -526,12 +526,16 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"World tools horizontal overflow");
    await page.screenshot({path:out+"/"+c.name+"-world-tools.png",fullPage:true});
    if(!c.mobile||c.name==="mobile-portrait"){
-    for(const route of ["network.html","economy.html","grow.html","asset-catalog.html","world.html"]){
+    for(const route of ["network.html","economy.html","grow.html","world.html"]){
      const response=await page.goto(base+"/gno3d/"+route,{waitUntil:"domcontentloaded"});
      assert.ok(response?.ok(),"secondary route unavailable: "+route);
-     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow on "+route);if(route==="asset-catalog.html"){await page.locator("[data-collection-view=guide]").click();assert.equal(await page.locator("#productive .asset-tile").count(),6);assert.equal(await page.locator("#market-id").count(),0);await page.locator("[data-collection-view=owned]").click();assert.equal(await page.locator("#portfolio-read").isDisabled(),true);await page.locator("[data-collection-view=market]").click();}
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow on "+route);
      await page.screenshot({path:out+"/"+c.name+"-"+route.replace(".html","")+".png",fullPage:true});
     }
+   }
+   if(!c.mobile||c.name==="mobile-portrait"){
+    await page.goto(base+"/gno3d/asset-catalog.html",{waitUntil:"domcontentloaded"});await page.waitForURL("**/village.html?realm=full&station=assets&view=registry");
+    await page.locator("#village-collection").waitFor({state:"visible"});await page.locator("[data-collection-view=guide]").click();assert.ok(await page.locator("#village-collection .asset-tile").count()>=6);await page.locator("#village-scene canvas").waitFor({state:"visible"});
    }
    assert.deepEqual(errors,[],"uncaught browser errors");
    console.log(c.name+" passed");

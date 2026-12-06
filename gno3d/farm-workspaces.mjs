@@ -1,9 +1,9 @@
 // Client-only location routing. Never changes land, crop slot IDs or account assets.
 export const professionWorkspaces = Object.freeze([
- Object.freeze({id:"starter",label:"Starter farm",role:"",x:2.35,z:.8,focus:"Farm & irrigation",detail:"Wheat, commercial crops, home and warehouse"}),
+ Object.freeze({id:"starter",label:"Starter farm",role:"",x:2.35,z:.8,focus:"Farm & irrigation",detail:"Wheat, commercial crops and home"}),
  Object.freeze({id:"rancher",label:"Rancher homestead",role:"Rancher",x:15,z:6.8,focus:"Rancher",detail:"Cow shed, chicken coop and animal production"}),
- Object.freeze({id:"chef",label:"Chef kitchen",role:"Chef",x:4,z:8.5,focus:"Chef",detail:"Cooking and food production"}),
- Object.freeze({id:"craftsman",label:"Craftsman workshop",role:"Craftsman",x:-13.5,z:2.4,focus:"Craftsman",detail:"Tools, components and furniture"})
+ Object.freeze({id:"chef",label:"Town kitchen",role:"Chef",location:"village",x:4,z:8.5,focus:"Chef",detail:"Cooking and food production"}),
+ Object.freeze({id:"craftsman",label:"Town workshop",role:"Craftsman",location:"village",x:-13.5,z:2.4,focus:"Craftsman",detail:"Tools, components and furniture"})
 ]);
 
 export function workspaceAccess(profile,id) {
@@ -21,7 +21,7 @@ export function orderedWorkspaces(profile) {
   .sort((a,b)=>priority.indexOf(workspaceAccess(profile,a.id))-priority.indexOf(workspaceAccess(profile,b.id)));
 }
 export function ownedWorkspaces(profile) {
- return orderedWorkspaces(profile).filter(w=>workspaceAccess(profile,w.id)!=="Basic");
+ return orderedWorkspaces(profile).filter(w=>w.location!=="village"&&workspaceAccess(profile,w.id)!=="Basic");
 }
 export function defaultWorkspace(profile) {
  return ownedWorkspaces(profile).find(w=>workspaceAccess(profile,w.id)==="Primary")?.id??"starter";

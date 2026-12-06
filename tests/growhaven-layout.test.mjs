@@ -15,7 +15,7 @@ import {pondColliders} from "../gno3d/pond.mjs";
 import {boundaryRects,landscapeClear} from "../gno3d/nature.mjs";
 test("Full farm house is at end of main path and keeps the original door geometry",()=>{
  const [house,storage]=farmHouses(true),roads=farmRoads(true);
- assert.equal(storage,HOUSES[1]);assert.equal(farmHouses(false),HOUSES);
+ assert.equal(storage,undefined);assert.ok(!roads.some(r=>r.id==="warehouse"));assert.equal(farmHouses(false),HOUSES);
  const main=roads.find(r=>r.id==="main"),path=roads.find(r=>r.id==="farmhouse");
  assert.equal(path.x,house.x);assert.ok(house.x<main.x+main.w/2);assert.ok(path.z+path.d/2>=main.z-main.d/2);
  const h={...house,w:6.2,d:5.6,front:2.8,doorW:1.65,progress:1};

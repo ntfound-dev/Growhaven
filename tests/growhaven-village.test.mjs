@@ -18,7 +18,7 @@ import {farmRoads,farmShops} from "../gno3d/layout.mjs";
 import {boundaryRects,landscapeClear,BOUNDARY_CENTER} from "../gno3d/nature.mjs";
 import {moveWithCollision,PLAYER_RADIUS} from "../gno3d/rooms.mjs";
 test("World Full removes duplicate farm market shops and moves gate to reachable perimeter",()=>{
- assert.deepEqual(farmShops(true).map(s=>s.id),["tools","poultry","cafe"]);
+ assert.deepEqual(farmShops(true).map(s=>s.id),["poultry"]);
  assert.ok(farmShops(false).some(s=>s.id==="seed")&&farmShops(false).some(s=>s.id==="produce"));
  assert.equal(villagePortal(false),VILLAGE_PORTAL);assert.equal(villagePortal(true),FULL_VILLAGE_PORTAL);
  assert.equal(nearPortal(0,13.4,true),false);assert.equal(nearPortal(0,24,true),true);
@@ -29,3 +29,7 @@ test("World Full removes duplicate farm market shops and moves gate to reachable
  const p=moveWithCollision(0,1,0,30,boundaryRects(),PLAYER_RADIUS);
  assert.ok(nearPortal(p.x,p.z,true));assert.ok(p.z<=25);
 });
+
+import {CITY_ROOMS,villageStations,cityRoom,cityWorkPoint,insideCityWorkArea,nearbyFacility} from "../gno3d/village-layout.mjs";
+import {roomWalls,blocked} from "../gno3d/rooms.mjs";
+test("Full town facilities are indoor-only and have a walkable entrance",()=>{assert.equal(villageStations(true).length,STATIONS.length+3);assert.equal(villageStations(false),STATIONS);for(const s of CITY_ROOMS){const h=cityRoom(s),p=cityWorkPoint(s);assert.equal(nearbyFacility(p.x,p.z,2.4,true)?.id,s.id);assert.equal(insideCityWorkArea(s,h.x,h.z+h.front+.6),false);assert.equal(insideCityWorkArea(s,h.x+h.w/2+.1,h.z),false);assert.equal(blocked(h.x,h.z+h.front,roomWalls(h),.38),false);assert.equal(blocked(h.x+h.w/2,h.z,roomWalls(h),.38),true);}});

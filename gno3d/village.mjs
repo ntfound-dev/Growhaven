@@ -6,13 +6,13 @@ import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {mountVillageTrade,createVillageSession} from "./village-trade.mjs";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {STATIONS,nearbyFacility,stationApproach,villageDestination} from "./village-layout.mjs";
-import {rect,blocked} from "./rooms.mjs";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint} from "./village-layout.mjs";
+import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {mountLivestockPresentation} from "./assets/livestock-ui.mjs";
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland,overlapsPavement} from "./assets/environment.mjs";
-const params=new URLSearchParams(location.search),full=params.get("realm")==="full";
+const params=new URLSearchParams(location.search),full=params.get("realm")==="full",STATIONS=villageStations(full);
 const el=id=>document.getElementById(id),reader=full?createWorldReader(createRpc(),WORLD_FULL_REALM):createWorldReader();
 if(full){el("return-farm").href="./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent="GROWHAVEN";document.querySelector(".village-support a").href="./world-play.html?realm=full";}
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
@@ -25,25 +25,25 @@ function moveVillage(x,z,dx,dz,obstacles){
  for(let i=0;i<steps;i++){const xx=Math.max(-EDGE,Math.min(EDGE,x+dx/steps)),zz=Math.max(-EDGE,Math.min(EDGE,z+dz/steps));if(!blocked(xx,z,obstacles,.38))x=xx;if(!blocked(x,zz,obstacles,.38))z=zz;}
  return {x,z};
 }
-const trading=mountVillageTrade({full,isAtKitchen:()=>near==="well",session:full?createVillageSession(createWorldWallet({realm:WORLD_FULL_REALM,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader):createVillageSession(),onSettled:()=>void refresh(),onChange:()=>{renderViews();updateDock();}});
+const trading=mountVillageTrade({full,isAtRoom:id=>near===id,session:full?createVillageSession(createWorldWallet({realm:WORLD_FULL_REALM,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader):createVillageSession(),onSettled:()=>void refresh(),onChange:()=>{renderViews();updateDock();}});
 const livestock=mountLivestockPresentation(trading,{full,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
-const descriptions={market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"Rest, eat, refill your energy or cook at the inn.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead."};
-const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",assets:"◇",farm:"⌂"};
-const stationSub={market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Food, water & rest",assets:"Animals, land & trading",farm:"Your own homestead"};
+const descriptions={market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"Rest, eat and refill your energy.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead."};
+const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",kitchen:"♨",workshop:"⚒",warehouse:"▤",assets:"◇",farm:"⌂"};
+const stationSub={market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Food, water & rest",kitchen:"Indoor cooking stations",workshop:"Indoor workbenches",warehouse:"Shared stock & capacity",assets:"Animals, land & trading",farm:"Your own homestead"};
 for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function renderViews(){
- const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const actionable=["market","quests","well","assets"].includes(selected?.id);
+ const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
  const collection=full&&animal&&stationView==="registry";trading.setCollectionView(collection);
- const actions=collection||land||merchant||(animal?(stationView==="legacy"||full&&stationView==="actions"):actionable&&stationView==="actions");
+ const actions=indoor?near===selected.id:collection||land||merchant||(animal?(stationView==="legacy"||full&&stationView==="actions"):actionable&&stationView==="actions");
  el("directory").hidden=!!selected;
  el("directory-back").hidden=!selected||(animal&&near===selected.id);
  el("guide-start").hidden=!selected||(animal&&near===selected.id);
- el("station-views").hidden=merchant||!actionable||selected?.id==="well";
+ el("station-views").hidden=indoor||merchant||!actionable||selected?.id==="well";
  el("station-panel").classList.toggle("merchant-mode",merchant||land||collection);el("station-panel").classList.toggle("land-counter",land);el("station-panel").classList.toggle("asset-counter",collection);
  el("station-panel").classList.toggle("market-surface",full&&(selected?.id==="market"||land||collection));
  el("station-panel").classList.toggle("animal-trade-only",animal);
  el("station-data").hidden=actions||animal;
- el("station-kicker").textContent=merchant?(selected?.id==="quests"?"NOTICEBOARD":"VILLAGE SHOP"):animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
+ el("station-kicker").textContent=indoor?"TOWN · INDOOR FACILITY":merchant?(selected?.id==="quests"?"NOTICEBOARD":"VILLAGE SHOP"):animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
  el("station-kicker").hidden=animal&&!pending;
  el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Animal Shop":"Browse";
  el("station-views").querySelector('[data-station-view="actions"]').hidden=animal&&!full;el("station-views").querySelector('[data-station-view="actions"]').textContent=animal?"Checkout":"Trade";
@@ -64,11 +64,12 @@ function updateDock(){
  const pending=trading.state().pending;
  el("near-station").textContent=near?STATIONS.find(s=>s.id===near)?.name:guide?guideLabel||"Follow map · "+guide.name:"Town square";
  el("guide-cancel").hidden=!guide;
- el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:"Rest",assets:"Livestock",farm:"Farm"}[near]):"Directory";
+ el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:"Rest",kitchen:"Cook",workshop:"Craft",warehouse:"Storage",assets:"Livestock",farm:"Farm"}[near]):"Directory";
  el("station-toggle").classList.toggle("near-facility",!!near);
  el("station-toggle").dataset.facility=near??"";
 }
 const mapX=x=>50+x/11*43;
+if(full){const ns="http://www.w3.org/2000/svg",marker=el("village-position");for(const s of STATIONS.filter(s=>s.room)){const r=document.createElementNS(ns,"rect");r.setAttribute("x",String(mapX(s.x)-3));r.setAttribute("y",String(mapX(s.z)-2));r.setAttribute("width","6");r.setAttribute("height","4");r.setAttribute("rx","1");r.setAttribute("fill","#886a4a");r.setAttribute("stroke","#fff3d9");marker.parentNode.insertBefore(r,marker);}}
 function clearGuide(){guide=null;guideLabel="";el("map-guide").style.display="none";updateDock();}
 function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
 el("guide-start").onclick=()=>{if(!selected)return;guide=selected;guideLabel="Follow map · "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line"),p=stationApproach(guide,WORLD_SCALE);dest.setAttribute("cx",mapX(wirePos(p.x)));dest.setAttribute("cy",mapX(wirePos(p.z)));line.setAttribute("x2",mapX(wirePos(p.x)));line.setAttribute("y2",mapX(wirePos(p.z)));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
@@ -94,7 +95,7 @@ addEventListener("keydown",e=>{
  if(e.key==="Escape"&&!el("town-feed").open&&!el("station-panel").hidden){e.preventDefault();setPanel(false);}
  if(e.key.toLowerCase()==="e"&&el("station-panel").hidden&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();openNearby();}
 });
-function choose(s){selected=s;stationView=s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(s);render();renderViews();updateDock();}
+function choose(s){selected=s;stationView=s?.room||s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(s);render();renderViews();updateDock();}
 function render(){
  const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??"Explore the village";el("station-detail").textContent=s?descriptions[s.id]:"Walk near a station or use the directory.";
  for(const b of el("directory").children)b.setAttribute("aria-pressed",String(b.dataset.station===s?.id));
@@ -229,10 +230,23 @@ async function startScene(){
  function canopy(x,z,color){const g=group(x,z);for(const a of [-1,1])for(const b of [-.8,.8])box(g,a,1.25,b,.12,2.5,.12,wood);box(g,0,.5,0,1.75,1,.75,0xae885b);for(let i=0;i<6;i++)box(g,-.95+i*.38,2.45,0,.37,.12,2.0,i%2?cream:color);obstacles.push(rect(x,z,2.2,1.9));}
  function fenceLine(ax,az,bx,bz){const g=group(0,0),dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),n=Math.ceil(len/1.4);for(let i=0;i<=n;i++)box(g,ax+dx*i/n,.5,az+dz*i/n,.14,1,.14,wood);for(const y of [.32,.72]){const b=box(g,(ax+bx)/2,y,(az+bz)/2,len,.13,.12,trim);b.rotation.y=-Math.atan2(dz,dx);}obstacles.push(rect((ax+bx)/2,(az+bz)/2,Math.abs(dx)+.18,Math.abs(dz)+.18));}
  // Distinct districts: market hall, notice board, civic hall, rest garden, livestock exchange and farm arch.
- const signs=[],facilityGroups=[];
+ const signs=[],facilityGroups=[],cityInteriors=[];
  for(const s of STATIONS){
   const x=worldPos(s.x),z=worldPos(s.z),g=group(x,z);g.userData.stationId=s.id;facilityGroups.push(g);
-  if(s.id==="farm"){
+  if(s.room){
+   const h=cityRoom(s,WORLD_SCALE),w=h.w,d=h.d,front=h.front,fw=(w-h.doorW)/2;const walls=[];
+   box(g,0,.045,0,w,.12,d,0xb38e65);for(let i=0;i<9;i++)box(g,-w/2+(i+.5)*w/9,.12,0,w/9-.025,.025,d-.1,0xc6a17b);
+   const wall=(a,b,c,ww,hh,dd)=>{const m=box(g,a,b,c,ww,hh,dd,cream);walls.push(m);return m;};
+   wall(0,1.35,-d/2,w,2.7,.22);for(const side of [-1,1]){wall(side*w/2,1.35,0,.22,2.7,d);wall(side*(h.doorW/2+fw/2),1.35,front,fw,2.7,.22);}
+   wall(0,2.5,front,h.doorW,.4,.23);const top=roof(g,w+.6,d+.6,2.75,s.color);const ceiling=box(g,0,2.7,0,w,.12,d,wood);
+   // Open arch, physical wall collision and furniture; no movement teleport.
+   obstacles.push(...roomWalls(h));box(g,0,.55,-1.45,3.4,1.1,.85,wood);box(g,0,1.15,-1.45,3.5,.12,.95,trim);obstacles.push(rect(x,z-1.45,3.5,.95));
+   if(s.id==="kitchen"){for(const a of [-1,0,1]){cyl(g,a,1.25,-1.45,.25,.25,.08,0x404740,12);cyl(g,a,1.5,-1.45,.21,.23,.42,0x6d7777,12);}}
+   else if(s.id==="workshop"){for(const a of [-1,0,1])box(g,a,1.3,-1.45,.44,.22,.38,0x747a78);box(g,0,1.6,-1.45,.8,.16,.35,0x525956);}
+   else{for(const a of [-1,0,1]){box(g,a,1.45,-1.45,.7,.5,.55,0x9a754d);for(const y of [1.3,1.57])box(g,a,y,-1.15,.72,.06,.04,trim);}}
+   for(const side of [-1,1]){box(g,side*2.35,1.15,-.6,.55,2.1,1.3,wood);obstacles.push(rect(x+side*2.35,z-.6,.55,1.3));for(const y of [.45,1.05,1.65])box(g,side*2.35,y,-.6,.65,.08,1.4,trim);}
+   cityInteriors.push({h,top,ceiling,walls});signs.push({sprite:sign(s.name,x,z+front,4.2),x,z});
+  }else if(s.id==="farm"){
    for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);box(g,a,3,0,.6,.2,.75,trim);obstacles.push(rect(x+a,z,.6,.8));}
    box(g,0,3.1,0,3.9,.35,.85,0x557647);roof(g,4.2,1.5,3.3,0x557647);signs.push({sprite:sign("Farm road",x,z,4.9),x,z});
   }else if(s.id==="well"){
@@ -276,7 +290,7 @@ async function startScene(){
  }
  // Reserve built fixtures first, then larger trees, then shrubs. All
  // vegetation shares the actual road and plaza geometry clearance.
- for(const [x,z] of [[-3.8,17],[3.8,17],[-21,0],[21,0]])lamp(x,z);
+ for(const [x,z] of (full?[[-3.8,17],[3.8,17]]:[[-3.8,17],[3.8,17],[-21,0],[21,0]]))lamp(x,z);
  for(const [x,z] of [[-22,-20],[-18,-23],[-10,-22],[10,-22],[18,-23],[22,-20],[-23,-10],[23,-10],[-23,4],[23,4],[-22,19],[-18,23],[18,23],[22,19],[-8,20],[8,20]])tree(x,z,.9+rand()*.45);
  for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]])tree(x,z,.9);
  for(const side of [-1,1])for(const z of [-8.7,8.7]){bush(side*9.6,z,.84);bush(side*10.35,z+.38,.62);}
@@ -396,15 +410,16 @@ async function startScene(){
   gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
   void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);}
-  const next=nearbyFacility(avatar.position.x,avatar.position.z,WORLD_SCALE);
+  const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;}
+   const next=nearbyFacility(avatar.position.x,avatar.position.z,WORLD_SCALE,full);
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;if(!trading.state().pending&&!trading.state().busy)choose(next);else updateDock();}
   actionRing.visible=!!next&&el("station-panel").hidden&&!trading.state().pending;
-  if(next){const p=stationApproach(next,WORLD_SCALE);actionRing.position.set(p.x,.045,p.z);}
+  if(next){const p=next.room?cityWorkPoint(next,WORLD_SCALE):stationApproach(next,WORLD_SCALE);actionRing.position.set(p.x,.045,p.z);}
   for(const {sprite,x,z} of signs)sprite.visible=Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;
   if(!reduced){for(const fn of animate)fn(now/1000);for(const t of treeCrowns){t.crown.rotation.z=Math.sin(now*.0009+t.phase)*.026;t.crown.rotation.x=Math.cos(now*.00072+t.phase)*.018;}}meadowWind(now/1000);
   const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));if(mx!==markerX){marker.setAttribute("cx",String(mx));markerX=mx;}if(my!==markerY){marker.setAttribute("cy",String(my));markerY=my;}
-  if(guide){if(next?.id===guide.id){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const approachPoint=stationApproach(guide,WORLD_SCALE),distance=Math.ceil(Math.hypot(approachPoint.x-avatar.position.x,approachPoint.z-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
-  const portrait=camera.aspect<.8;targetCamera.set(avatar.position.x,portrait?12.5:15,avatar.position.z+(portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-2.4);
+  if(guide){if(next?.id===guide.id||guide.room&&Math.hypot(avatar.position.x-stationApproach(guide,WORLD_SCALE).x,avatar.position.z-stationApproach(guide,WORLD_SCALE).z)<1.5){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const approachPoint=stationApproach(guide,WORLD_SCALE),distance=Math.ceil(Math.hypot(approachPoint.x-avatar.position.x,approachPoint.z-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
+  const portrait=camera.aspect<.8;targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);
   // Keep the avatar readable even beside tall trees at the outer edge.

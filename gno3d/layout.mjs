@@ -2,7 +2,7 @@
 export const HOUSES=[{x:-12,z:-6,name:"Farmhouse",variant:false},{x:-19,z:-12,name:"Warehouse",variant:true}];
 // The house faces the road at its eastern end, with the same approach as Storage.
 export const FULL_FARMHOUSE=Object.freeze({...HOUSES[0],x:20.5,z:-6});
-export const farmHouses=full=>full?[FULL_FARMHOUSE,HOUSES[1]]:HOUSES;
+export const farmHouses=full=>full?[FULL_FARMHOUSE]:HOUSES;
 export const SHOPS=[
  {id:"produce",name:"Harvest Exchange",x:8,z:4.8,w:4.4,d:3.0},
  {id:"seed",name:"Seed & Supply",x:-5.5,z:4.8,w:4.4,d:3.0},
@@ -11,7 +11,7 @@ export const SHOPS=[
  {id:"cafe",name:"The Farm Kitchen",x:4,z:10.5,w:4.4,d:3.0}
 ];
 // World Full trades at Village Market; practice and legacy worlds keep local shops.
-export const farmShops=full=>full?SHOPS.filter(s=>s.id!=="seed"&&s.id!=="produce"):SHOPS;
+export const farmShops=full=>full?SHOPS.filter(s=>s.id==="poultry"):SHOPS;
 // Legacy layout reference for existing tests; the active game uses SHOPS.
 export const MARKET=SHOPS[0];
 export const COOP={x:-5,z:18,w:6,d:5};
@@ -51,7 +51,7 @@ export const EAST_MEADOW_LANES=Object.freeze([
  {id:"east-meadow-lane",x:17.4,z:11.1,w:.9,d:18.2},
  {id:"east-meadow-connector",x:13.5,z:17.4,w:8.1,d:.85}
 ].map(Object.freeze));
-export const farmRoads=full=>full?[...ROADS.filter(r=>r.id!=="seed"&&r.id!=="produce").map(r=>{
+export const farmRoads=full=>full?[...ROADS.filter(r=>!["seed","produce","warehouse","tools"].includes(r.id)).map(r=>{
  if(r.id==="village-lane")return FULL_VILLAGE_LANE;
  if(r.id==="main")return {...r,x:.7,w:41.8};
  if(r.id==="farmhouse")return {...r,x:FULL_FARMHOUSE.x};

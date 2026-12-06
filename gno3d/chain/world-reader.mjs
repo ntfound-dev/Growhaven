@@ -52,7 +52,9 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    const [inventory,needs,business,extended,crops,npcQuota]=await Promise.all([local("Inventory",account).then(v=>parseInventory(v,realm)),local("Needs",account).then(parseNeeds),local("BusinessState",account).then(parseBusiness),local("ExtendedInventory",account).then(parseExtendedInventory),local("CropInventory",account).then(parseCropStock),local("NPCQuota",account).then(parseNPCQuota).catch(()=>this.npcQuota(account).catch(()=>null))]);
    if(!inventory.claimed||!needs||business.primary!==inventory.role)throw Error("Inconsistent market profile");
    let kitchen=null;try{const [slots,jobs,terms]=await Promise.all([local("FacilityState",[account,"Chef"]).then(v=>parseFacility(v,"Chef")),local("ExtendedProduction",account).then(parseMealJobs),local("BusinessTerms",account).then(parseTerms)]);kitchen={slots:slots.length,jobs,terms};}catch{/* Market reads remain available if kitchen state is unavailable. */}
-   return {account,height:network.height,inventory,needs,npcQuota,kitchen,business:{...business,stock:{...business.stock,...extended,...crops}}};
+   let workshop=null;try{const [jobs,terms]=await Promise.all([local("FacilityState",[account,"Craftsman"]).then(v=>parseFacility(v,"Craftsman")),local("BusinessTerms",account).then(parseTerms)]);workshop={jobs,terms};}catch{/* No unverified production controls. */}
+   const rules=await query("WorldRules").then(parseRules).catch(()=>null);
+   return {account,height:network.height,inventory,needs,npcQuota,kitchen,workshop,business:{...business,rules,stock:{...business.stock,...extended,...crops}}};
   },
   // One authoritative FarmOverview read for gameplay; no quest, global supply
   // or score request on the critical path. The deployed realm is immutable.

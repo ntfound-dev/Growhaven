@@ -177,3 +177,5 @@
 #world-panel .world-business-card h4{font:700 18px/1.25 Georgia,serif}
 .village-kitchen .recipe-card{display:grid;grid-template-columns:48px 1fr;align-items:center;gap:8px;background:#fffaf0;border:1px solid #d9d6c4;padding:10px;border-radius:12px;margin:7px 0}
 .village-kitchen .recipe-card img{width:46px;height:46px;object-fit:contain}.village-kitchen .recipe-card button{grid-column:1/-1;min-height:44px}.village-kitchen .recipe-card p{margin:3px 0;font-size:12px}
+
+.town-stock-meter{width:100%;height:12px;accent-color:#52784b}.town-stock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.town-stock>div{display:grid;grid-template-columns:34px 1fr auto;gap:5px;align-items:center;background:#fffaf0;border:1px solid #d9d6c4;border-radius:9px;padding:7px;font:600 12px/1.25 system-ui}.town-stock img{width:32px;height:32px;object-fit:contain}.village-kitchen details{margin-top:12px}.village-kitchen details summary{cursor:pointer;font-weight:600}.village-kitchen h4{font:700 17px Georgia,serif;margin:12px 0 5px}

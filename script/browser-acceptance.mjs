@@ -107,7 +107,7 @@ async function worldScenarios(browser,c){
    await page.keyboard.down("ArrowLeft");
    try{await page.waitForFunction(()=>Number(document.querySelector("#world canvas")?.dataset.farmX)<.15,{},{timeout:30000});}
    finally{await page.keyboard.up("ArrowLeft");}
-   if(action==="plant")await page.locator("#commercial-seed").selectOption("tomato");
+   if(action==="plant"){await page.locator("#field-seed-trigger").click();await page.locator("[data-field-seed=tomato]").click();}
    await page.evaluate(async()=>{
     const {workSample}=await import("./game.mjs");
     window.sampleWork=workSample;
@@ -393,9 +393,9 @@ try{
    assert.ok(!intersects(fpsBox,await bounds(page,"#zoom"))&&!intersects(fpsBox,await bounds(page,"#turn")),"FPS control overlaps camera buttons");
    await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});
    console.log(c.name+" farm software-renderer sample: "+await page.locator("#fps-counter").textContent());
-   await page.locator("#graphics-menu > summary").click();assert.equal(await page.locator("#graphics-quality").evaluate(el=>getComputedStyle(el).colorScheme),"dark");await page.locator("#graphics-quality").selectOption("low");
+   await page.locator("#graphics-menu > summary").click();assert.equal(await page.locator("#graphics-quality button").count(),4);await page.locator("[data-quality=low]").click();
    assert.equal(await page.locator("#world canvas").getAttribute("data-graphics-quality"),"low");
-   await page.locator("#graphics-quality").selectOption("medium");await page.locator("#graphics-menu > summary").click();
+   await page.locator("[data-quality=medium]").click();await page.locator("#graphics-menu > summary").click();
    const quest=await bounds(page,".quest"),mode=await bounds(page,".mode");
    assert.ok(!intersects(quest,mode),"quest overlaps mode");
    const hud=await bounds(page,".valley-hud"),pad=await bounds(page,"#pad"),action=await bounds(page,"#action");
@@ -456,7 +456,7 @@ try{
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-graphics-quality"),"medium","quality shared across scenes");
    await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});
    console.log(c.name+" village software-renderer sample: "+await page.locator("#fps-counter").textContent());
-   await page.locator("#graphics-menu > summary").click();await page.locator("#graphics-quality").selectOption("high");await page.locator("#graphics-quality").selectOption("auto");await page.locator("#graphics-menu > summary").click();
+   await page.locator("#graphics-menu > summary").click();await page.locator("[data-quality=high]").click();await page.locator("[data-quality=auto]").click();await page.locator("#graphics-menu > summary").click();
    await bounds(page,"#map-toggle");
    await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"true");await bounds(page,"#map-toggle");
    await page.locator("#map-toggle").click();assert.equal(await page.locator("#map-toggle").getAttribute("aria-expanded"),"false");

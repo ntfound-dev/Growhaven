@@ -140,3 +140,15 @@ test("growing named crop offers independent watering and fertilizer commands usi
  job.fertilized=true;assert.equal(fieldCommands(session,bed,5,1000).length,0);
  assert.deepEqual(fieldCommands(session,bed,5,100000).map(c=>c.action),["HarvestVegetables"]);
 });
+
+import {fieldRefillAvailable} from "../gno3d/unified-fields.mjs";
+test("Dry growing field offers refill, never on empty, watered or mature fields",()=>{
+ const s={snapshot:{claimed:true},profile:{business:{irrigation:{water:0,capacity:6}}}};
+ const bed={kind:"wheat",index:2,job:{ready:100,watered:false}};
+ assert.equal(fieldRefillAvailable(s,bed,1000),true);
+ assert.equal(fieldRefillAvailable(s,{...bed,kind:"empty"},1000),false);
+ assert.equal(fieldRefillAvailable(s,{...bed,job:{...bed.job,watered:true}},1000),false);
+ assert.equal(fieldRefillAvailable(s,bed,100000),false);
+ assert.equal(fieldRefillAvailable({...s,pending:{}},bed,1000),false);
+ assert.equal(fieldRefillAvailable({...s,profile:{business:{irrigation:{water:6,capacity:6}}}},bed,1000),false);
+});

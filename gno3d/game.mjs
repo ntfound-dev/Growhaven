@@ -1,5 +1,5 @@
 import {farmHudInventory,installFarmShortcuts} from "./world-hud.mjs";
-import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,unifiedWheatBatch} from "./unified-fields.mjs";
+import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedWheatBatch} from "./unified-fields.mjs";
 import * as T from "three";
 import {readAvatar,avatarStyle} from "./assets/player-avatar.mjs";
 import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture} from "./assets/environment.mjs";
@@ -863,7 +863,14 @@ function currentFieldCommands(){
 }
 function submitFieldAction(label){
  if(available()!=="field")return;
- const choices=currentFieldCommands(),c=label?choices.find(x=>x.label===label):choices[0];
+ const choices=currentFieldCommands();
+ if(label==="Refill"||(!label&&!choices.length)){
+  if(fieldRefillAvailable(chainWorld.state(),fieldView.beds[target.i],Date.now())){
+   clearInput();vx=vz=0;void chainWorld.actCommand({action:"RefillWater",args:[]});
+  }
+  return;
+ }
+ const c=label?choices.find(x=>x.label===label):choices[0];
  if(!c||!startChainWork(c.action,target))return;
  if(["PlantCorn","PlantVegetables","PlantNamedCrop"].includes(c.action))fieldPlacement[c.args[0]]=target.i;
  const visual=chainWork;
@@ -934,8 +941,8 @@ seedDialog.addEventListener("close",()=>{clearInput();target=nearest();ui();if(!
 seedDialog.addEventListener("click",e=>{if(e.target===seedDialog){const b=seedDialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)seedDialog.close()}});
 
 function renderFieldControls(action,s){
- const picker=$("commercial-seed"),fert=$("commercial-fertilize");
- picker.hidden=true;fert.hidden=true;
+ const picker=$("commercial-seed"),fert=$("commercial-fertilize"),trigger=$("field-seed-trigger"),refill=$("field-refill");
+ picker.hidden=true;fert.hidden=true;trigger.hidden=true;refill.hidden=true;
  if(chainWork){
   const label={plant:"Planting",water:"Watering",fertilize:"Fertilizing",harvest:"Harvesting"}[chainWork.action];
   const progress=chainWork.submitted?Math.round(chainWork.elapsed/chainWork.duration*100):0;
@@ -947,15 +954,16 @@ function renderFieldControls(action,s){
  if(!bed){$("action").disabled=true;setText("target","Field unavailable");return;}
  const now=Date.now();
  if(bed.kind==="empty"){
-  picker.hidden=false;
   for(const option of picker.options){
    const id=option.value,count=fieldSeedCount(s,id);
    option.textContent=fieldCropName(id)+" · "+count;
    option.disabled=!fieldCommands(s,bed,target.i,now,id).length;
   }
   const first=[...picker.options].find(o=>!o.disabled);
-  if(!first)picker.hidden=true;
-  else if(picker.selectedOptions[0]?.disabled)picker.value=first.value;
+  if(first){
+   if(!picker.selectedOptions[0]||picker.selectedOptions[0].disabled)picker.value=first.value;
+   trigger.hidden=false;setText("field-seed-trigger",fieldCropName(picker.value)+" · "+fieldSeedCount(s,picker.value)+"  ⌄");
+  }
  }
  const choices=currentFieldCommands();
  const crop=bed.kind==="wheat"?"Wheat":bed.kind==="commercial"?fieldCropName(bed.job.item):"Empty";
@@ -963,7 +971,10 @@ function renderFieldControls(action,s){
  setText("target","Field "+(target.i+1)+" · "+crop+status);
  setText("action",choices[0]?.label??(bed.kind==="empty"?"No seeds":"Growing"));
  const hint=fieldCareHint(s,bed,now);if(hint)setText("target","Field "+(target.i+1)+" · "+crop+" · "+hint);
- $("action").disabled=!choices.length;
+ const needsWater=fieldRefillAvailable(s,bed,now);
+ if(needsWater&&!choices.length)setText("action","Refill water");
+ $("action").disabled=!choices.length&&!needsWater;
+ refill.hidden=!needsWater||!choices.length;
  fert.hidden=!choices.slice(1).some(x=>x.label==="Fertilize");
  if(fieldView.overflow.length)setText("target","Field "+(target.i+1)+" · "+crop+" · More in journal");
 }
@@ -1151,6 +1162,19 @@ if(fullMode){installFarmShortcuts(document,()=>{
  const s=chainWorld?.state();
  if(s?.snapshot?.claimed&&!s.busy&&!s.pending&&!chainWork)worldPanel?.open("inventory");
  else notify("Your bag is being checked.");
-});const workspaces=$("workspace-dialog"),list=$("workspace-list");$("workspace-open").onclick=()=>{const s=chainWorld.state();if(!s.snapshot?.claimed||!s.profile?.business||s.busy||s.pending)return;const areas=ownedWorkspaces(s.profile);if(areas.length<2)return;clearInput();list.replaceChildren();for(const w of areas){const button=document.createElement("button");button.type="button";button.dataset.workspace=w.id;const label=document.createElement("strong"),detail=document.createElement("small");label.textContent=w.label+(w.id===activeWorkspace?" · Here":"");detail.textContent=w.detail;button.setAttribute("aria-current",w.id===activeWorkspace?"location":"false");button.append(label,detail);button.onclick=()=>{const now=chainWorld.state();if(now.busy||now.pending||!ownedWorkspaces(now.profile).some(v=>v.id===w.id))return;if(switchWorkspace(w.id,now.profile)){saveWorkspace(workspaceStorageKey(now.scope),w.id);workspaces.close();ui();}};list.append(button);}workspaces.showModal();};$("workspace-close").onclick=()=>workspaces.close();$("commercial-fertilize").onclick=()=>submitFieldAction("Fertilize");$("commercial-seed").onchange=()=>ui();const recoveryDialog=$("full-recovery-dialog"),confirmation=$("full-recovery-confirm"),review=$("full-recovery-submit");$("full-recovery-close").onclick=()=>recoveryDialog.close();$("full-recovery-sync").onclick=async()=>{const b=$("full-recovery-sync");b.disabled=true;try{await chainWorld.refreshPendingView();$("full-recovery-status").textContent=chainWorld.state().lastError||"Farm view refreshed. Wallet review is still required before another transaction.";}finally{b.disabled=false;}};confirmation.onchange=()=>{review.disabled=!confirmation.checked||chainWorld.state().busy;};review.onclick=async()=>{if(!confirmation.checked||chainWorld.state().busy)return;review.disabled=true;confirmation.disabled=true;$("full-recovery-close").disabled=true;$("full-recovery-status").textContent="Refreshing verified chain state…";try{await chainWorld.reviewUnknown(true);if(!chainWorld.state().pending){recoveryDialog.close();if(chainWorld.state().lastError)notify(chainWorld.state().lastError);}else{$("full-recovery-status").textContent="Request remains unresolved. Use advanced recovery tools.";}}finally{confirmation.disabled=false;$("full-recovery-close").disabled=false;review.disabled=!confirmation.checked;}};recoveryDialog.addEventListener("cancel",e=>{if(chainWorld.state().busy)e.preventDefault();});$("full-hud-action").onclick=()=>{const s=chainWorld?.state();if(!s||s.busy||!s.scope||chainWork)return;$("chain-world-panel").open=false;if(s.pending?.state==="request"){clearInput();vx=vz=0;$("full-recovery-confirm").checked=false;$("full-recovery-submit").disabled=true;$("full-recovery-status").textContent=s.lastError||"Check your last action in Adena before continuing.";$("full-recovery-dialog").showModal();return;}if(s.pending){$("chain-check").click();return;}if(s.snapshot?.claimed===false){$("chain-claim").click();return;}if(s.snapshot?.claimed){$("world-open-panel").click();return;}$("chain-refresh").click();};$("chain-review-link").href="./world-play.html?realm=full";$("world-actions-link").href="./world-play.html?realm=full";$("farm-scope-note").textContent="Manage your wallet and refresh your farm.";}
+});const workspaces=$("workspace-dialog"),list=$("workspace-list");$("workspace-open").onclick=()=>{const s=chainWorld.state();if(!s.snapshot?.claimed||!s.profile?.business||s.busy||s.pending)return;const areas=ownedWorkspaces(s.profile);if(areas.length<2)return;clearInput();list.replaceChildren();for(const w of areas){const button=document.createElement("button");button.type="button";button.dataset.workspace=w.id;const label=document.createElement("strong"),detail=document.createElement("small");label.textContent=w.label+(w.id===activeWorkspace?" · Here":"");detail.textContent=w.detail;button.setAttribute("aria-current",w.id===activeWorkspace?"location":"false");button.append(label,detail);button.onclick=()=>{const now=chainWorld.state();if(now.busy||now.pending||!ownedWorkspaces(now.profile).some(v=>v.id===w.id))return;if(switchWorkspace(w.id,now.profile)){saveWorkspace(workspaceStorageKey(now.scope),w.id);workspaces.close();ui();}};list.append(button);}workspaces.showModal();};$("workspace-close").onclick=()=>workspaces.close();$("commercial-fertilize").onclick=()=>submitFieldAction("Fertilize");$("field-refill").onclick=()=>submitFieldAction("Refill");$("commercial-seed").onchange=()=>ui();
+const fieldSeedDialog=$("field-seed-dialog");
+$("field-seed-close").onclick=()=>fieldSeedDialog.close();
+$("field-seed-trigger").onclick=()=>{
+ if(available()!=="field"||fieldView.beds[target.i]?.kind!=="empty")return;
+ clearInput();vx=vz=0;const picker=$("commercial-seed"),list=$("field-seed-list");list.replaceChildren();
+ for(const option of picker.options){
+  if(option.disabled)continue;
+  const button=document.createElement("button");button.type="button";button.dataset.fieldSeed=option.value;
+  button.textContent=option.textContent;button.setAttribute("aria-pressed",String(option.value===picker.value));
+  button.onclick=()=>{if(available()==="field"&&fieldView.beds[target.i]?.kind==="empty"&&!option.disabled)picker.value=option.value;fieldSeedDialog.close();ui();};list.append(button);
+ }
+ if(list.children.length)fieldSeedDialog.showModal();
+};const recoveryDialog=$("full-recovery-dialog"),confirmation=$("full-recovery-confirm"),review=$("full-recovery-submit");$("full-recovery-close").onclick=()=>recoveryDialog.close();$("full-recovery-sync").onclick=async()=>{const b=$("full-recovery-sync");b.disabled=true;try{await chainWorld.refreshPendingView();$("full-recovery-status").textContent=chainWorld.state().lastError||"Farm view refreshed. Wallet review is still required before another transaction.";}finally{b.disabled=false;}};confirmation.onchange=()=>{review.disabled=!confirmation.checked||chainWorld.state().busy;};review.onclick=async()=>{if(!confirmation.checked||chainWorld.state().busy)return;review.disabled=true;confirmation.disabled=true;$("full-recovery-close").disabled=true;$("full-recovery-status").textContent="Refreshing verified chain state…";try{await chainWorld.reviewUnknown(true);if(!chainWorld.state().pending){recoveryDialog.close();if(chainWorld.state().lastError)notify(chainWorld.state().lastError);}else{$("full-recovery-status").textContent="Request remains unresolved. Use advanced recovery tools.";}}finally{confirmation.disabled=false;$("full-recovery-close").disabled=false;review.disabled=!confirmation.checked;}};recoveryDialog.addEventListener("cancel",e=>{if(chainWorld.state().busy)e.preventDefault();});$("full-hud-action").onclick=()=>{const s=chainWorld?.state();if(!s||s.busy||!s.scope||chainWork)return;$("chain-world-panel").open=false;if(s.pending?.state==="request"){clearInput();vx=vz=0;$("full-recovery-confirm").checked=false;$("full-recovery-submit").disabled=true;$("full-recovery-status").textContent=s.lastError||"";$("full-recovery-dialog").showModal();return;}if(s.pending){$("chain-check").click();return;}if(s.snapshot?.claimed===false){$("chain-claim").click();return;}if(s.snapshot?.claimed){$("world-open-panel").click();return;}$("chain-refresh").click();};$("chain-review-link").href="./world-play.html?realm=full";$("world-actions-link").href="./world-play.html?realm=full";$("farm-scope-note").textContent="Manage your wallet and refresh your farm.";}
 $("chain-switch").href="./";$("chain-switch").textContent="Main menu";
 if(!fullMode)camera.position.set(0,7.6,14.8);frame();

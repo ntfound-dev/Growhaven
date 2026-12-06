@@ -63,3 +63,8 @@ export function fieldCareHint(session,bed,now){
  if(missing.length)return missing.join(" · ");
  return Math.max(1,Math.ceil((bed.job.ready*1000-now)/1000))+"s"+(bed.job.watered?" · Watered":"")+(bed.job.fertilized?" · Fertilized":"");
 }
+
+export function fieldRefillAvailable(session,bed,now){
+ const water=session?.profile?.business?.irrigation;
+ return !!(session?.snapshot?.claimed&&!session.busy&&!session.pending&&bed&&bed.kind!=="empty"&&bed.job?.ready*1000>now&&!bed.job.watered&&water?.water===0&&water.capacity>0);
+}

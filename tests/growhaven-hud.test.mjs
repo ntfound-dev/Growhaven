@@ -28,6 +28,9 @@ test("Gameplay HUD uses themed green controls and suppresses empty seed selectio
  assert.match(palette,/--hud-control: #304b3b/);
  assert.match(player,/#full-hud-action\{background:var\(--hud-action\)/);
  assert.match(css,/#commercial-seed\{appearance:none;color-scheme:dark/);
- assert.match(graphics,/\.graphics-content select\{appearance:none;color-scheme:dark/);
- assert.match(game,/if\(!first\)picker.hidden=true/);
+ assert.match(graphics,/data-quality="auto"/);
+ assert.doesNotMatch(graphics,/<select/);
+ assert.match(player,/#commercial-seed,\.full-world #field-seed-trigger\[hidden\]/);
+ assert.match(game,/if\(first\)\{/);
+ assert.match(game,/fieldRefillAvailable\(s,bed,now\)/);
 });

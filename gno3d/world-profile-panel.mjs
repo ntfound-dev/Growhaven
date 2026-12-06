@@ -1,3 +1,4 @@
+import {renderWarehouse,warehouseView} from "./assets/warehouse-ui.mjs";
 import {fullRoles,namedGoods} from "./chain/economy-contract.mjs";
 import {recipes} from "./chain/world-business.mjs";
 import {marketArt} from "./assets/market-art.mjs";
@@ -15,7 +16,7 @@ export function productionActions(profile,slot,now){
  if(animal&&p.animalReady>0&&p.animalReady<=now)out.push("Collect");
  return out;
 }
-export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false,onHomeRest=()=>{}}){
+export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false,onHomeRest=()=>{},canUseWarehouse=()=>false}){
  const el=id=>doc.getElementById(id),dialog=el("world-panel"),slot=el("world-slot");
  let active="inventory",selectedRole="";
  const businessRoot=el("world-business-content");
@@ -52,6 +53,8 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  function renderBusiness(p,lock){
   if(!businessRoot)return;
   const b=p?.business,now=Math.floor(Date.now()/1000);
+  if(focusFacility==="Warehouse"){const key=JSON.stringify(["Warehouse",warehouseView(p),lock]);if(key!==businessSignature){businessSignature=key;renderWarehouse(businessRoot,p,{locked:lock,canAct:canUseWarehouse,submit:c=>submit(c.action,c.args),doc});}return;}
+  businessRoot.classList.remove("warehouse-view");
   const signature=JSON.stringify([b,p?.inventory,lock,b?.facilities&&Object.values(b.facilities).map(rows=>rows.map(j=>j.ready>0&&j.ready<=now)),b?.land.map(j=>j.ready>0&&j.ready<=now),b?.terms.next<=now,b?.cropJobs?.map(j=>j.ready>0&&j.ready<=now),focusFacility,businessArea]);
   if(signature===businessSignature)return;businessSignature=signature;businessRoot.replaceChildren();
   if(!b){businessRoot.textContent="Your farm details are loading. Refresh if needed.";return;}
@@ -110,10 +113,10 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   if((s.pending||s.busy)&&dialog.open)dialog.close();
   if(!dialog.open)return;
   el("world-profile-role").textContent=inv?.role||"Choose a profession";
-  const full=s.scope?.realm===WORLD_FULL_REALM;renderItems(inv,p,full);el("journal-profession").hidden=!!inv?.role;
+  const full=s.scope?.realm===WORLD_FULL_REALM;context(full);if(active==="inventory")renderItems(inv,p,full);el("journal-profession").hidden=!!inv?.role;
   const tutorial=p?.business?.progress?.tutorial;const waiting=full&&tutorial&&(!tutorial.harvest||!tutorial.sold);el("profession-hint").textContent=waiting?"Harvest and sell your first wheat to unlock professions.":"Choosing a profession is free. Your Coin, crops and starter farm stay yours.";
   for(const b of dialog.querySelectorAll("[data-full-only]"))b.hidden=!full;
-  context(full);for(const b of dialog.querySelectorAll("[data-world-recover]"))b.hidden=full&&b.dataset.worldRecover!=="rest";dialog.querySelector('[data-full-command="EatMeal"]').hidden=true;el("home-care-hint").hidden=!full;el("home-rest-actions").hidden=!(full&&focusFacility==="Home");for(const b of dialog.querySelectorAll("[data-home-rest]"))b.disabled=lock||!canUseHome();if(full&&active==="business")renderBusiness(p,lock);
+  context(full);if(full&&focusFacility==="Warehouse"&&active==="business"){renderBusiness(p,lock);return;}if(full&&focusFacility==="Home"&&active==="needs"){renderNeeds(p?.needs?{...p.needs,...(p.happiness?{happiness:p.happiness.happiness}:{})}:null);el("home-care-hint").hidden=false;el("home-rest-actions").hidden=false;for(const b of dialog.querySelectorAll("[data-home-rest]"))b.disabled=lock||!canUseHome();return;}for(const b of dialog.querySelectorAll("[data-world-recover]"))b.hidden=full&&b.dataset.worldRecover!=="rest";dialog.querySelector('[data-full-command="EatMeal"]').hidden=true;el("home-care-hint").hidden=!full;el("home-rest-actions").hidden=!(full&&focusFacility==="Home");for(const b of dialog.querySelectorAll("[data-home-rest]"))b.disabled=lock||!canUseHome();if(full&&active==="business")renderBusiness(p,lock);
   renderNeeds(p?.needs?{...p.needs,...(full&&p.happiness?{happiness:p.happiness.happiness}:{})}:null);
   for(const b of dialog.querySelectorAll("[data-full-command]"))b.disabled=lock||!full||(b.dataset.fullCommand==="EatMeal"&&!p?.business?.stock.breakfast);
   const i=Number(slot.value),prod=p?.production?.[i],now=Math.floor(Date.now()/1000);
@@ -124,7 +127,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   for(const b of dialog.querySelectorAll("[data-world-production]"))b.disabled=lock||!actions.includes(b.dataset.worldProduction);
   for(const b of dialog.querySelectorAll("[data-world-recover]"))b.disabled=lock||(b.dataset.worldRecover==="egg"&&!inv.eggs)||(b.dataset.worldRecover==="milk"&&!inv.milk);
  }
- function submit(action,args){const s=controller.state(),homeAction=action==="Recover"||action==="Leisure"||action==="EatMeal";if(s.busy||s.pending)return;if(s.scope?.realm===WORLD_FULL_REALM&&homeAction){if(focusFacility!=="Home"||!canUseHome()||!(action==="Recover"&&args[0]==="rest"||action==="Leisure"&&args[0]==="relax"))return;dialog.close();void onHomeRest(action,args);return;}dialog.close();void controller.actCommand({action,args});}
+ function submit(action,args){const s=controller.state(),homeAction=action==="Recover"||action==="Leisure"||action==="EatMeal";if(s.busy||s.pending)return;if(s.scope?.realm===WORLD_FULL_REALM&&focusFacility==="Warehouse"&&(!canUseWarehouse()||!["UpgradeWarehouse","DiscardStock"].includes(action)))return;if(s.scope?.realm===WORLD_FULL_REALM&&homeAction){if(focusFacility!=="Home"||!canUseHome()||!(action==="Recover"&&args[0]==="rest"||action==="Leisure"&&args[0]==="relax"))return;dialog.close();void onHomeRest(action,args);return;}dialog.close();void controller.actCommand({action,args});}
  for(const b of dialog.querySelectorAll("[data-world-role]"))b.onclick=()=>{selectedRole=b.dataset.worldRole;render();};
  el("profession-choose").onclick=()=>{const b=[...dialog.querySelectorAll("[data-world-role]")].find(x=>x.dataset.worldRole===selectedRole);if(b&&!b.disabled&&!b.hidden)submit("SelectProfession",[selectedRole]);};
  for(const b of dialog.querySelectorAll("[data-world-production]"))b.onclick=()=>submit(b.dataset.worldProduction,[Number(slot.value)]);
@@ -133,7 +136,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  for(const b of dialog.querySelectorAll("[data-full-command]"))b.onclick=()=>{if(controller.state().scope?.realm===WORLD_FULL_REALM)submit(b.dataset.fullCommand,b.dataset.arg?[b.dataset.arg]:[]);};
  for(const a of dialog.querySelectorAll("[data-full-market-link]"))a.onclick=e=>{e.preventDefault();const s=controller.state();if(s.busy||s.pending||s.scope?.realm!==WORLD_FULL_REALM)return;dialog.close();onVillageGuide(a.dataset.fullMarketLink);};
  slot.onchange=render;el("world-close-panel").onclick=()=>dialog.close();
- function open(page="inventory",facility=""){if(controller.state().scope?.realm===WORLD_FULL_REALM&&page==="needs"&&(facility!=="Home"||!canUseHome()))return;onOpen();selectedRole="";focusFacility=facility;businessArea="overview";businessSignature="";selectPage(page);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;render();}
+ function open(page="inventory",facility=""){if(controller.state().scope?.realm===WORLD_FULL_REALM&&facility==="Warehouse"&&!canUseWarehouse())return;if(controller.state().scope?.realm===WORLD_FULL_REALM&&page==="needs"&&(facility!=="Home"||!canUseHome()))return;onOpen();selectedRole="";focusFacility=facility;businessArea="overview";businessSignature="";selectPage(page);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;render();}
  el("world-open-panel").onclick=()=>open(controller.state().scope?.realm===WORLD_FULL_REALM&&controller.state().profile?.inventory?.role?"business":"inventory");
  return {render,open};
 }

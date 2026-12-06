@@ -220,3 +220,34 @@
 #world-panel[data-context="Home"] #home-rest-actions button small{font:500 10px/1.25 system-ui;opacity:.83}
 #world-panel[data-context="Home"] #home-rest-actions button:disabled{opacity:.5}
 #world-panel[data-context="Home"] #home-care-hint{text-align:center;font:500 10px/1.4 system-ui}
+
+/* Warm neutral surfaces for private facilities. Keep green as an accent only. */
+#world-panel[data-context="Home"]:not([data-context="Legacy"]),#world-panel[data-context="Warehouse"]:not([data-context="Legacy"]){background:#fbf8f1;color:#3d352a;border:1px solid #dcd3c4;border-radius:18px;box-shadow:0 14px 40px #2b201b50}
+#world-panel[data-context="Home"]:not([data-context="Legacy"]){width:min(330px,calc(100vw - 28px));max-height:65dvh}
+#world-panel[data-context="Warehouse"]:not([data-context="Legacy"]){width:min(420px,calc(100vw - 24px));max-height:76dvh}
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) .journal-header{background:#f4ecdf;color:#3b3026;border-bottom:1px solid #e2d8c9}
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) .journal-header h2{color:#3b3026;font-family:Georgia,serif;font-weight:700}
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) .journal-header small{color:#8d6b49}
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) #world-close-panel{background:#ece2d4;color:#514437;border-color:#ddcfbc}
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) .quest,#world-panel:is([data-context="Home"],[data-context="Warehouse"]) #world-profile-role,#world-panel:is([data-context="Home"],[data-context="Warehouse"]) .journal-footer{display:none!important}
+#world-panel[data-context="Home"] #home-rest-actions button,#world-panel[data-context="Home"] #home-rest-actions button:first-child{background:#f2e9db;color:#493b2d;border:1px solid #e1d3bf}
+#world-panel[data-context="Home"] #home-rest-actions button svg{color:#997041}
+#world-panel[data-context="Home"] .journal-meter{color:#584c3c;border-color:#e4dbcf}
+#world-panel[data-context="Home"] #home-care-hint{color:#81715f}
+.warehouse-view{display:grid;gap:12px;color:#42382b;font:500 13px/1.4 system-ui}
+.warehouse-summary{display:grid;gap:6px;background:#f1e8da;border:1px solid #e2d4bf;border-radius:12px;padding:12px}
+.warehouse-caption{display:flex;justify-content:space-between;gap:8px;font-weight:650}
+.warehouse-caption strong{font-variant-numeric:tabular-nums}
+.warehouse-view .warehouse-meter{width:100%;height:10px;accent-color:#9d784e}
+.warehouse-view small,.warehouse-shared{color:#786954;font-size:11px;margin:0}
+.warehouse-category h4{font:700 14px Georgia,serif;margin:0 0 6px;color:#59442e}
+.warehouse-stock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.warehouse-item{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:6px;border:1px solid #e6ddd0;background:#fffdf7;padding:7px;border-radius:9px;min-height:48px;font-size:11px;line-height:1.15}
+.warehouse-item img{width:34px;height:34px;object-fit:contain}
+.warehouse-item strong{font-size:13px;font-variant-numeric:tabular-nums}
+.warehouse-view .warehouse-upgrade,.warehouse-view .warehouse-discard{min-height:44px;border-radius:10px;padding:8px 12px;background:#876644;color:#fff;border:0;font-weight:650}
+.warehouse-view button:disabled{opacity:.5}
+.warehouse-disposal{padding:8px 0;color:#77614d}
+.warehouse-disposal select{width:100%;min-height:42px;margin:8px 0;padding:8px;background:#fffdf7;color:#42382b;border:1px solid #dfd3c2;border-radius:8px}
+.warehouse-view .warehouse-discard{background:#975d4f;width:100%}
+.warehouse-empty{padding:10px;color:#857564;text-align:center}

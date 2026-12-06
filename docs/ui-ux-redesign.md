@@ -286,3 +286,7 @@ World Full food and drink actions are now presented at the existing village refr
 
 ## 2026-12-07 — Compact Home care and articulated sitting
 Home care uses a compact two-column needs grid and two action cards; the farm objective and journal chrome are suppressed. Stool position, approach and articulated thigh/knee angles share presentation constants. Sitting has an independent lifecycle, eased sit/stand transitions, camera focus on the avatar and four visible seconds after receipt confirmation. No new contract or balance rules. Device visual verification pending.
+
+
+## 2026-12-07 — Warehouse audit and neutral facility UI
+Farm and town Warehouse now share one independent renderer and account-scoped worldBag projection. Display positive owned stock grouped into seeds, harvest, animal produce, prepared food, and supplies/materials; capacity and Coin come from authoritative reads, not item sums. Upgrade uses UpgradeWarehouse, discarding one item uses DiscardStock with confirmation. No bank balance, extra warehouse, local inventory, or transfer ledger added. The farm counter validates proximity before opening or writing. Separate Home care rendering avoids building unrelated inventory/business cards, and neutral cream/wood palette replaces green-heavy facility headers. Sitting animation unchanged. Visual and live-wallet tests pending.

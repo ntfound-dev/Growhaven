@@ -1,3 +1,4 @@
+import {renderWarehouse} from "./assets/warehouse-ui.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {landOffer} from "./land-market.mjs";
 import {goods,fullGoods,fullSupplies,orderAction,barterAction} from "./chain/economy-contract.mjs";
@@ -223,11 +224,8 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    if(b.primary==="Craftsman"&&b.rules)sec.append(button("Upgrade workshop · "+b.rules.facilityCost+" Coin",()=>{if(isAtRoom("workshop"))void submit({action:"UpgradeFacility",args:["Craftsman"]});},locked||info.jobs.length>=b.rules.maxFacility||inv.coins<b.rules.facilityCost));
   }
   if(full&&selected.id==="warehouse"){
-   const sec=section("Shared inventory");sec.className="village-kitchen";if(!isAtRoom("warehouse")){line(sec,"Walk inside to manage your storage.");return;}const b=d.business;if(!b){line(sec,"Warehouse unavailable. Sync your bag.");return;}
-   const meter=doc.createElement("meter");meter.min=0;meter.max=b.capacity;meter.value=b.used;meter.className="town-stock-meter";meter.setAttribute("aria-label","Warehouse capacity");line(sec,b.used+" / "+b.capacity+" items");sec.append(meter);
-   const grid=doc.createElement("div");grid.className="town-stock";const items=[...new Set([...fullGoods,...fullSupplies])].filter(k=>stock(inv,k)>0);for(const k of items){const card=doc.createElement("div"),img=doc.createElement("img"),name=doc.createElement("span"),n=doc.createElement("strong");img.src=marketArt(k);img.alt="";name.textContent=itemName(k);n.textContent=String(stock(inv,k));card.append(img,name,n);grid.append(card);}if(!items.length)line(sec,"Your warehouse is empty.");sec.append(grid);
-   if(b.rules)sec.append(button("Upgrade storage · "+b.rules.warehouseCost+" Coin",()=>{if(isAtRoom("warehouse"))void submit({action:"UpgradeWarehouse",args:[]});},locked||b.capacity>=b.rules.maxWarehouse||inv.coins<b.rules.warehouseCost));
-   if(items.length){const details=doc.createElement("details"),summary=doc.createElement("summary"),pick=doc.createElement("select");summary.textContent="Manage unwanted items";pick.setAttribute("aria-label","Item to discard");for(const k of items){const opt=doc.createElement("option");opt.value=k;opt.textContent=itemName(k)+" ("+stock(inv,k)+")";pick.append(opt);}details.append(summary,pick,button("Discard one item",()=>{if(isAtRoom("warehouse")&&confirm("Permanently discard one "+itemName(pick.value)+"? No refund."))void submit({action:"DiscardStock",args:[pick.value,1]});},locked));sec.append(details);}
+   const sec=section("Your warehouse");if(!isAtRoom("warehouse")){line(sec,"Walk inside to manage your storage.");return;}
+   const view=doc.createElement("div");sec.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom("warehouse"),submit:c=>void submit(c),doc});
   }
   if(selected.id==="assets"){
    const sec=section(full?"Bring your animal home":"Productive hens");

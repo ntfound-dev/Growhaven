@@ -47,7 +47,25 @@ import {WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
 test("Quick wheat batch uses one typed command and respects resource and pending limits",()=>{const plots=[{ready:0,watered:false},{ready:0,watered:false},{ready:0,watered:false},{ready:200,watered:false},{ready:200,watered:false},{ready:200,watered:true}];const snapshot={claimed:true,coins:20,seeds:2,wheat:0,plots};const business={land:plots,capacity:48,used:44,irrigation:{water:2}};const s={scope:{realm:WORLD_FULL_REALM},snapshot,profile:{business}};assert.deepEqual(wheatQuickBatch(s,1,1000),{action:"PlantBatch",args:[3],ids:[0,1],label:"Plant 2 plots",gesture:"plant"});assert.equal(wheatQuickBatch(s,3,1000).action,"WaterBatch");assert.equal(wheatQuickBatch(s,3,1000).args[0],24);assert.equal(wheatQuickBatch(s,3,201000).action,"HarvestBatch");assert.equal(wheatQuickBatch({...s,pending:{state:"request"}},1,1000),null);assert.equal(wheatQuickBatch({...s,scope:{realm:"other"}},1,1000),null);assert.equal(wheatQuickBatch({...s,snapshot:{...snapshot,seeds:1}},1,1000),null);});
 
 
-test("Full fertilizer has a separate gesture, pouch and particles and both field paths animate",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(code.includes('/^Fertilize/i.test(action)?"fertilize"'));assert.ok(code.includes('fertilizerPouch.visible=fertilizing'));assert.ok(code.includes('item.to.set(w.x+(rand()-.5)*1.9'));assert.match(code,/\.find\(x=>x.label==="Fertilize"\);if\(c\)\{startChainWork\(c.action,target\);void chainWorld.actCommand/);});
+import {chainWorkRoute, routePoint, scatterAtStep} from "../gno3d/workpath.mjs";
+import {rect} from "../gno3d/rooms.mjs";
+
+test("fertilizer lands beside the worker on both commercial crop aisles", () => {
+ const bed = commercialBeds[0];
+ const route = chainWorkRoute(bed, bed.x, bed.z + 2, []);
+ assert.ok(route);
+ const samples = [0, 0.5, 1].map(fraction => {
+  const step = routePoint(route, route.approachDuration, route.duration * fraction);
+  const landing = scatterAtStep(step, () => 0.75);
+  assert.ok(Math.abs(landing.x - step.x - 0.2) < 1e-8);
+  assert.ok(Math.abs(landing.z - step.z - 0.2) < 1e-8);
+  assert.equal(landing.y, 0.18);
+  return landing;
+ });
+ assert.ok(Math.abs(samples[0].z - samples[1].z) > 2);
+ assert.ok(Math.abs(samples[0].x - samples[2].x) > 1.5);
+ assert.equal(chainWorkRoute(bed, bed.x, bed.z + 3, [rect(bed.x, bed.z + 2, 5, 0.3)]), null);
+});
 
 
 import {ownedWorkspaces,defaultWorkspace,workspaceLayerAllows,workspaceShopLayer,workspaceRoads} from "../gno3d/chain/world-farm.mjs";

@@ -41,3 +41,12 @@ export function carriedWheat(wheat,work){return wheat+(work?.action==="harvest"?
 
 // Network visuals reuse the same physically walkable route; no transaction logic here.
 export function chainWorkRoute(plot,x,z,colliders){const first=makeWorkRoute(plot,x,z);if(routeClear(first,colliders))return first;const other=makeWorkRoute(plot,x,z,!first.reverse);return routeClear(other,colliders)?other:null;}
+
+// Sample a landing point around the worker's current step in world coordinates.
+export function scatterAtStep(position, random) {
+ return {
+  x: position.x + (random() - 0.5) * 0.8,
+  y: 0.18,
+  z: position.z + (random() - 0.5) * 0.8
+ };
+}

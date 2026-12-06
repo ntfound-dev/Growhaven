@@ -107,7 +107,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    const limit=doc.createElement("div");limit.className="npc-quota";limit.dataset.quota=left===null?"unknown":left===0?"empty":"available";
    const limitTitle=doc.createElement("strong");limitTitle.textContent=left===null?"Daily limit unavailable":(buying?"Purchase":"Sale")+" allowance · "+left+" / 12 remaining";limit.append(limitTitle);
    if(left===null)line(limit,"Refresh the market to read today’s allowance.");
-   else{const reset=new Date(quota.reset*1000).toLocaleString(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});line(limit,"Shared across all goods · Resets "+reset+" (local time)");if(left===0)line(limit,buying?"NPC stock allowance used up.":"NPC sale allowance used up. Player requests and barter are still available.");}
+   else{const reset=new Date(quota.reset*1000).toLocaleString(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});line(limit,"Shared across all goods · Resets "+reset+" (local time)");if(left===0)line(limit,buying?"NPC stock allowance used up.":"NPC sale allowance used up. Visit Quest Board for requests and barter.");}
    heading.append(limit);
    if(!items.length){line(heading,"Your bag has no produce to sell yet.");return;}
    const filters=doc.createElement("nav");filters.className="market-categories";filters.setAttribute("aria-label","Goods categories");

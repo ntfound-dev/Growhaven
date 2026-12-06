@@ -109,3 +109,22 @@ Canonical GnoVM tests and a real two-signer loopback smoke scenario now cover ne
 ## 2026-12-03 — Canonical World functional audit
 
 Exact CI [47025565251](https://github.com/ntfound-dev/Growhaven/actions/runs/47025565251) passed for `43304a9`. [Contract-by-contract audit](./canonical-world-audit.md) records eleven file reviews, seven finding groups and release acceptance gates. Key gaps: solo warehouse recovery, bounded low-needs efficiency, role first-selection cooldown, item/recipe policy, abuse limits, NFT interoperability and public/frontend evidence. Immutable release remains on hold. Audit is static plus existing test evidence, not independent certification. No gameplay code or deployment change.
+
+## World Full capability evidence, 6 December 2026
+
+Reference client and canonical source at b068b28. Onyx RPC reported onyx-1 at height 1660515 when the source check began. Package metadata reported live. Queries to vm/qfile returned all twelve canonical .gno sources with matching content after trimming outer whitespace. This verifies available code. Each player action below still needs its own receipt to establish execution for a particular wallet.
+
+| Area | Canonical operations present in live source | Client surface | Existing verification and next evidence |
+|---|---|---|---|
+| Farmer | Plant, Water, Harvest, PlantNamedCrop, WaterFarmerCrop, FertilizeVegetables, HarvestVegetables | Starter farm and Farmer garden | Chromium fixture verified four commercial crop actions, displacement, tools, particles and rejection. Obtain player receipt and compare refreshed crop stock. |
+| Rancher | Feed, Collect, FeedCow, CollectCow, FeedHen, CollectHen | Rancher work area and barn | TestSharedRanchCapacity and TestProductiveAssetBatches cover capacity and grouped actions. Verify live ownership, feed debit and collected inventory with a consenting account. |
+| Chef | StartRecipe, FinishMeal, EatFood | Kitchen and farm journal | The local continuation smoke uses ingredients, starts soup and consumes food. Verify production, resale and consumption with two accounts. |
+| Craftsman | GatherWood, StartCraft, FinishCraft, RepairTool | Workshop and farm journal | Local smoke finishes crafts and exchanges corn and a tool. Verify material costs, capacity and output on a real receipt. |
+| Character | Needs, Happiness, Recover, Leisure, EatFood | Wellbeing journal and facilities | TestNeeds and TestRecoveryAndEfficiency cover rule boundaries. Verify free recovery, offline continuity and refreshed values on device. |
+| Economy | CreateOrder, DeliverOrder, CancelOrder, CreateBarter, AcceptBarter, RecoverCapital, CoinSupply | Village market and journal | Settlement, refund reserve, barter safety and cash-flow conservation have canonical tests. Player-reported Coin requires account, realm and transaction history. |
+| World | LandState, WarehouseState, UpgradeFacility, Profession, Leaderboard | Work areas, shared bag and Village stations | UI fixture exercises scoped travel and restoration. Work area selection changes location. Property ownership is resolved by its own reader. |
+| NFT | OwnerOf, Approve, TransferFrom, ListAsset, BuyListedAsset | Collection, barn and Village | Canonical ledger, approval, productive asset listing and capacity tests exist. Verify wallet display and actual ownership after transfer. |
+| Currency | CoinConversionState, ConvertCoin, separate GROW realm | Wallet and treasury | Source verification does not authorize activation, sale, migration or conversion. Reconcile reserve and independent deployment status before release decisions. |
+| Unsupported crop care | No wheat fertilizer, weather, pest or pesticide action in the checked public source | Keep unavailable in production | Requires rule design, balancing, canonical tests and a separate release decision. |
+
+Physical device results, gameplay receipts, and two independent public wallets were unavailable for this check. Historical local smoke and unit scenarios are separately recorded in the canonical audit.

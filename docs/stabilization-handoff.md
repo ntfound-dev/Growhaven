@@ -17,3 +17,17 @@ Checked locally with pinned Playwright and Three.js: commercial planting, wateri
 The local UI checkpoint is ee86ef7 followed by 0d63404 on main. Full CI for 0d63404 identified a path-filter mismatch. The next build explicitly runs both suites for shared modules and packaging changes and validates that routing. The static output now contains the game under dist/gno3d and the root redirect. Vercel still discovers the presence function under api. Development serving uses the same public-path allowlist. Dependencies are pinned in the npm lockfile.
 
 Verified a clean npm ci, 208 passing JavaScript tests, workflow policy checks, two matching SDK bundle hashes, and the bundled SDK in Chromium. Local HTTP returned 200 for the launcher, farm, Village, NFT catalog and SDK. Docs, package lock, contracts and Git metadata returned 404. Direct handler testing returned 405 on GET for presence. These results concern the local build. Check the deployed API and production alias after exact-commit CI.
+
+Additional local Chromium checks exercised Plant, Water and Harvest on starter wheat at 390×844. A temporary obstacle spanning both aisles prevented dispatch for each action. Removing that fixture obstacle allowed movement and exactly one wallet request. The fixture declined each request. Controller input during work did not submit again. Captures are in docs/evidence/world-full-ui/mobile-portrait-work-*.jpg.
+
+## Released frontend · 6 December 2026 WITA
+
+Release SHA b068b2838f46ee6badcf79b6c302574b97b50bbb. Both workflows succeeded at this exact commit. All 14 full-CI jobs and all 8 browser/SDK jobs passed. The browser workflow published seven viewport/scenario evidence archives.
+
+- [Full CI](https://github.com/ntfound-dev/Growhaven/actions/runs/47619816671)
+- [Browser and SDK acceptance](https://github.com/ntfound-dev/Growhaven/actions/runs/47619816676)
+- [Production](https://growhaven-pi.vercel.app/)
+
+Vercel reported deployment dpl_8F2G2pr8Tn8g3zHwayEZowBY2J2f READY on the production alias for that SHA. HTTPS checks returned the new launcher, farm and Village. The deployed gameplay SDK matched the local bundle SHA-256. GET on the presence endpoint returned its expected 405. Docs, lockfile and contract-source URLs returned 404. A Chromium smoke opened Offline Practice, rendered the game canvas and recorded zero page or console errors. The Cloud browser's direct TLS attempt failed local CA trust. The successful check forwarded real HTTPS responses through the system trust store.
+
+Next owner-assisted check: exercise Android with a disposable Onyx account, record account/realm-scoped inventory, grant and revoke receipts, and compare confirmed farm changes. Next engineering check: use the capability table in world-implementation-audit.md to verify a two-player supply, trade and consumption loop. Keep physical and chain results separate from local signed VM and browser fixtures.

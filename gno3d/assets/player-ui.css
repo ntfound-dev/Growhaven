@@ -143,3 +143,20 @@
 #world-panel .batch-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 #world-panel .batch-actions button{padding:5px 3px}
 #world-panel .world-business-card .chain-link{display:flex;align-items:center;min-height:40px;text-decoration:none;color:#315e46;font-weight:700}
+
+/* Local land information: never navigates away from the farm. */
+#land-info-dialog{width:min(360px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;padding:16px;border:1px solid #bfd1bd;border-radius:18px;background:#eff4e9;color:#234535;font:500 13px/1.5 system-ui;box-shadow:0 18px 56px #142f3060}
+#land-info-dialog::backdrop{background:#18362975}
+#land-info-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#land-info-dialog header small{color:#63806b;font:750 10px system-ui;letter-spacing:.12em}
+#land-info-dialog h2{margin:3px 0;font:800 23px/1.1 system-ui;letter-spacing:-.035em}
+#land-info-dialog p{margin:8px 0;color:#52705c}
+#land-info-dialog .land-info-summary{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border-radius:12px;background:#deeadb}
+#land-info-dialog .land-info-summary img{width:76px;height:76px;object-fit:contain;border-radius:9px}
+#land-info-dialog .land-info-summary strong{font:750 19px system-ui}
+#land-info-dialog .land-info-summary p{margin:3px 0;font-size:12px}
+#land-info-dialog .land-info-route{display:grid;gap:4px;padding:10px;margin:12px 0;background:#e0ebdc;border-radius:10px}
+#land-info-dialog .land-info-route span{color:#52705c;font-size:12px}
+#land-info-dialog button{border:0;border-radius:10px;min-height:44px;background:#315e46;color:white;font:700 13px system-ui}
+#land-info-close{min-width:44px;font-size:22px!important}
+#land-info-done{width:100%}

@@ -15,7 +15,7 @@ export function productionActions(profile,slot,now){
  if(animal&&p.animalReady>0&&p.animalReady<=now)out.push("Collect");
  return out;
 }
-export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null}){
+export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{}}){
  const el=id=>doc.getElementById(id),dialog=el("world-panel"),slot=el("world-slot");
  let active="inventory",selectedRole="";
  const businessRoot=el("world-business-content");
@@ -59,7 +59,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   if(b.accounting){const acc=section("Business accounting","Net cash flow: "+b.accounting.flow.net+" Coin · spendable "+b.accounting.flow.coins+" · escrow "+b.accounting.flow.locked);for(const r of b.accounting.flow.rows){const line=doc.createElement("p");line.textContent=r.role+": "+r.net+" net · sales "+(r.npcSales+r.playerSales)+" · purchases "+(r.npcPurchases+r.playerPurchases)+" · investment "+r.investment+" · maintenance "+r.maintenance;acc.append(line);}const supply=doc.createElement("p");supply.textContent="World Coin supply: "+b.accounting.supply.circulating+" circulating · "+b.accounting.supply.issued+" issued · "+b.accounting.supply.spent+" spent";acc.append(supply);}
   const progress=b.progress;if(progress){const q=section("Progress & quests","Daily: "+progress.daily.work+"/"+progress.daily.required+" · "+progress.achievements.length+" achievements");action(q,"Claim daily · "+progress.daily.reward+" Coin","CompleteQuest",["daily"],!progress.quest.dailyDone&&progress.daily.work>=progress.daily.required&&progress.quest.daily>=progress.daily.reward);action(q,"Contribute 3 wood · 4 Coin","CompleteQuest",["community"],!progress.quest.communityDone&&b.stock.wood>=3&&progress.quest.community>=4);action(q,"Seasonal: "+progress.season.qty+" "+progress.season.item+" · "+progress.season.reward+" Coin","CompleteSeasonalQuest",[],!progress.quest.seasonDone&&progress.season.remaining>=progress.season.reward&&((b.stock[progress.season.item]??inv[progress.season.item]??0)>=progress.season.qty));const t=doc.createElement("p");t.textContent="Tutorial: "+(progress.tutorial.finished?"Complete":progress.tutorial.harvest?"Sell your first wheat":"Harvest your first wheat")+" · "+progress.achievements.join(", ");q.append(t);}
   const land=section("Land & irrigation",b.land.length+" / "+rule.maxLand+" plots · Water "+b.irrigation.water+" / "+b.irrigation.capacity);
-  if(onExpand){const link=doc.createElement("button");link.type="button";link.textContent="Visit land market";link.disabled=lock;link.onclick=()=>{dialog.close();onExpand();};land.append(link);}else action(land,"Expand land · "+rule.landCost+" Coin","ExpandLand",[],b.land.length<rule.maxLand&&coins>=rule.landCost);
+  if(onExpand){const link=doc.createElement("button");link.type="button";link.textContent="Land expansion info";link.disabled=lock;link.onclick=()=>{dialog.close();onExpand();};land.append(link);}else action(land,"Expand land · "+rule.landCost+" Coin","ExpandLand",[],b.land.length<rule.maxLand&&coins>=rule.landCost);
   action(land,"Refill watering can","RefillWater",[],b.irrigation.water<b.irrigation.capacity);
   for(let i=6;i<b.land.length;i++){const plot=b.land[i],row=section("Expansion plot "+(i+1),!plot.ready?"Empty":plot.ready<=now?"Ready to harvest":plot.watered?"Growing · watered":"Growing");
    if(!plot.ready)action(row,"Plant wheat","Plant",[i],inv.seeds>0);else if(plot.ready<=now)action(row,"Harvest wheat","Harvest",[i],free);else if(!plot.watered)action(row,"Water wheat","Water",[i],b.irrigation.water>0);
@@ -122,7 +122,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  for(const b of dialog.querySelectorAll("[data-world-production]"))b.onclick=()=>submit(b.dataset.worldProduction,[Number(slot.value)]);
  for(const b of dialog.querySelectorAll("[data-world-recover]"))b.onclick=()=>submit("Recover",[b.dataset.worldRecover]);
  for(const b of dialog.querySelectorAll("[data-full-command]"))b.onclick=()=>{if(controller.state().scope?.realm===WORLD_FULL_REALM)submit(b.dataset.fullCommand,b.dataset.arg?[b.dataset.arg]:[]);};
- for(const a of dialog.querySelectorAll("[data-full-market-link]"))a.onclick=e=>{const s=controller.state();if(s.busy||s.pending||s.scope?.realm!==WORLD_FULL_REALM)e.preventDefault();};
+ for(const a of dialog.querySelectorAll("[data-full-market-link]"))a.onclick=e=>{e.preventDefault();const s=controller.state();if(s.busy||s.pending||s.scope?.realm!==WORLD_FULL_REALM)return;dialog.close();onVillageGuide(a.dataset.fullMarketLink);};
  slot.onchange=render;el("world-close-panel").onclick=()=>dialog.close();
  function open(page="inventory",facility=""){onOpen();selectedRole="";focusFacility=facility;businessArea="overview";selectPage(page);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;render();}
  el("world-open-panel").onclick=()=>open();

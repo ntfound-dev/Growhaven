@@ -184,3 +184,7 @@
 #world-panel .journal-tabs[hidden],#world-panel .journal-tabs button[hidden],#world-panel [data-journal-page][hidden]{display:none!important}
 #world-panel[data-context="Home"] #journal-needs .profile-grid{gap:8px}
 #world-panel[data-context="Home"] [data-world-recover="sleep"]{background:#244b38;color:#fff;font-weight:750}
+
+#world-panel[data-context="Home"] .journal-header{position:static}
+#world-panel[data-context="Home"] #journal-needs{padding-top:12px}
+#world-panel[data-context="Home"] #journal-needs .journal-needs{order:0}

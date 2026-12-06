@@ -274,3 +274,7 @@ Owner requested that the existing farmer Storage building be named Warehouse. Re
 
 ## 2026-12-07 — Farmhouse interior and care
 Exclude fixed tall-grass patches intersecting either cottage footprint while retaining saved grass indices. World Full Care is accessible only near the bed inside the physical farmhouse, not through journal navigation. Sleep uses the existing Recover(sleep) transaction and plays a short bedside sleep pose only after a confirmed receipt; no local needs credit or contract change. Browser and device verification pending.
+
+
+## 2026-12-07 — Direct bed interaction
+The physical bed now submits Recover(sleep) directly instead of opening the care modal. The avatar lies on the mattress during the request and for five visible seconds after a confirmed receipt; failed or unresolved requests do not display a success message or modify energy locally. Other recovery actions are accessible at the farmhouse table. Sleep is hidden in the World Full care panel. Physical device verification pending.

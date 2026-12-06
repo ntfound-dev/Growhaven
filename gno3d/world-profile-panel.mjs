@@ -15,13 +15,13 @@ export function productionActions(profile,slot,now){
  if(animal&&p.animalReady>0&&p.animalReady<=now)out.push("Collect");
  return out;
 }
-export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{}}){
+export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false,onSleepConfirmed=()=>{}}){
  const el=id=>doc.getElementById(id),dialog=el("world-panel"),slot=el("world-slot");
  let active="inventory",selectedRole="";
  const businessRoot=el("world-business-content");
  let businessSignature="",focusFacility="",businessArea="overview";
  const itemLabel=k=>({seed:"Wheat seeds",cornSeed:"Corn seeds",vegetableSeed:"Vegetable seeds",vegetableSeeds:"Vegetable seeds",bellPepper:"Bell pepper",bellPepperSeed:"Bell pepper seeds",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture"})[k]??(k.endsWith("Seed")?k.slice(0,-4).replace(/^./,c=>c.toUpperCase())+" seeds":k.replace(/^./,c=>c.toUpperCase()));
- function context(full){dialog.dataset.context=full?(focusFacility||"Journal"):"Legacy";el("journal-title").textContent=full?({Home:"Farmhouse",Warehouse:"Warehouse",Chef:"Kitchen",Craftsman:"Workshop",Rancher:"Animal care",Bag:"Shared bag"})[focusFacility]??"Farm journal":"Farm journal";el("journal-kicker").textContent=full&&focusFacility?"YOUR HOMESTEAD":"YOUR FARM · PROGRESS";
+ function context(full){dialog.dataset.context=full?(focusFacility||"Journal"):"Legacy";el("journal-title").textContent=full?({Home:"Farmhouse",Warehouse:"Warehouse",Chef:"Kitchen",Craftsman:"Workshop",Rancher:"Animal care",Bag:"Shared bag"})[focusFacility]??"Farm journal":"Farm journal";el("journal-kicker").textContent=full&&focusFacility==="Home"?"REST & WELLBEING":full&&focusFacility?"YOUR HOMESTEAD":"YOUR FARM · PROGRESS";
   const nav=dialog.querySelector(".journal-tabs");nav.hidden=full&&!!focusFacility;
   for(const t of nav.querySelectorAll("[data-journal-tab]"))t.hidden=full?["production","needs"].includes(t.dataset.journalTab):t.hasAttribute("data-full-only");
   el("journal-exchange").hidden=full&&!!focusFacility;
@@ -31,7 +31,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  const art={coins:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10"/>',seeds:'<path d="M12 20V10m0 5C4 15 3 7 3 7c5 0 9 4 9 8m0-5c0-5 4-8 9-8 0 5-3 8-9 8"/>',wheat:'<path d="M12 22V3m0 6 4-4m-4 8 5-4m-5 8 5-4M12 9 8 5m4 8-5-4m5 8-5-4"/>',cornSeeds:'<path d="M12 20V8m0 7C4 15 4 7 4 7c5 0 8 4 8 8m0-5c0-5 4-8 8-8 0 5-3 8-8 8"/>',corn:'<ellipse cx="12" cy="11" rx="4" ry="8"/><path d="M8 10 5 15l7 7 7-7-3-5M10 6h4m-4 4h4m-4 4h4"/>',eggs:'<path d="M12 3c4 0 8 8 8 12a8 8 0 1 1-16 0c0-4 4-12 8-12Z"/>',milk:'<path d="M9 3h6v5l3 4v9H6v-9l3-4ZM9 3v3h6M6 14h12"/>',fertilizer:'<path d="m8 4 8 0-2 4 5 6v7H5v-7l5-6ZM12 18v-5m-3 1 3 3 3-3"/>',locked:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'
  };
  function selectPage(name){active=name;dialog.scrollTop=0;for(const b of dialog.querySelectorAll("[data-journal-tab]"))b.setAttribute("aria-pressed",String(b.dataset.journalTab===active));for(const p of dialog.querySelectorAll("[data-journal-page]"))p.hidden=p.dataset.journalPage!==active;}
- for(const b of dialog.querySelectorAll("[data-journal-tab]"))b.onclick=()=>{selectPage(b.dataset.journalTab);render();};
+ for(const b of dialog.querySelectorAll("[data-journal-tab]"))b.onclick=()=>{if(controller.state().scope?.realm===WORLD_FULL_REALM&&(b.dataset.journalTab==="needs"||b.dataset.journalTab==="production"))return;selectPage(b.dataset.journalTab);render();};
  function renderItems(inv,profile,full){
   const root=el("world-profile-inventory"),bag=full?worldBag(profile):null,signature=JSON.stringify([inv?Object.keys(labels).map(k=>inv[k]):null,bag]);
   const stock=el("journal-capacity");stock.hidden=!bag||bag.capacity===undefined;if(!stock.hidden)stock.textContent="Shared bag · "+bag.used+" / "+bag.capacity+" items";
@@ -124,7 +124,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   for(const b of dialog.querySelectorAll("[data-world-production]"))b.disabled=lock||!actions.includes(b.dataset.worldProduction);
   for(const b of dialog.querySelectorAll("[data-world-recover]"))b.disabled=lock||(b.dataset.worldRecover==="egg"&&!inv.eggs)||(b.dataset.worldRecover==="milk"&&!inv.milk);
  }
- function submit(action,args){if(controller.state().busy||controller.state().pending)return;dialog.close();void controller.actCommand({action,args});}
+ function submit(action,args){const s=controller.state(),homeAction=action==="Recover"||action==="Leisure"||action==="EatMeal";if(s.busy||s.pending)return;if(s.scope?.realm===WORLD_FULL_REALM&&homeAction&&(focusFacility!=="Home"||!canUseHome()))return;dialog.close();void controller.actCommand({action,args},s.scope?.realm===WORLD_FULL_REALM&&action==="Recover"&&args[0]==="sleep"?{onConfirmed:onSleepConfirmed}:undefined);}
  for(const b of dialog.querySelectorAll("[data-world-role]"))b.onclick=()=>{selectedRole=b.dataset.worldRole;render();};
  el("profession-choose").onclick=()=>{const b=[...dialog.querySelectorAll("[data-world-role]")].find(x=>x.dataset.worldRole===selectedRole);if(b&&!b.disabled&&!b.hidden)submit("SelectProfession",[selectedRole]);};
  for(const b of dialog.querySelectorAll("[data-world-production]"))b.onclick=()=>submit(b.dataset.worldProduction,[Number(slot.value)]);
@@ -132,7 +132,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  for(const b of dialog.querySelectorAll("[data-full-command]"))b.onclick=()=>{if(controller.state().scope?.realm===WORLD_FULL_REALM)submit(b.dataset.fullCommand,b.dataset.arg?[b.dataset.arg]:[]);};
  for(const a of dialog.querySelectorAll("[data-full-market-link]"))a.onclick=e=>{e.preventDefault();const s=controller.state();if(s.busy||s.pending||s.scope?.realm!==WORLD_FULL_REALM)return;dialog.close();onVillageGuide(a.dataset.fullMarketLink);};
  slot.onchange=render;el("world-close-panel").onclick=()=>dialog.close();
- function open(page="inventory",facility=""){onOpen();selectedRole="";focusFacility=facility;businessArea="overview";businessSignature="";selectPage(page);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;render();}
+ function open(page="inventory",facility=""){if(controller.state().scope?.realm===WORLD_FULL_REALM&&page==="needs"&&(facility!=="Home"||!canUseHome()))return;onOpen();selectedRole="";focusFacility=facility;businessArea="overview";businessSignature="";selectPage(page);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;render();}
  el("world-open-panel").onclick=()=>open(controller.state().scope?.realm===WORLD_FULL_REALM&&controller.state().profile?.inventory?.role?"business":"inventory");
  return {render,open};
 }

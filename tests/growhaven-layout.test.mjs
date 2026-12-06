@@ -51,7 +51,7 @@ test("Future fields fill vacant side blocks without changing owned slot IDs or b
 
 import {GATE_FIELD_SITES} from "../gno3d/build.mjs";
 import {GATE_FIELD_LANES,COOP} from "../gno3d/layout.mjs";
-import {GRASS_PATCHES,TREES,BARN} from "../gno3d/nature.mjs";
+import {GRASS_PATCHES,TREES,BARN,grassPatchClear} from "../gno3d/nature.mjs";
 test("Gate-side reserve adds seven fields without moving existing sites or blocking village travel",()=>{
  assert.equal(GATE_FIELD_SITES.length,7);
  assert.deepEqual(RESERVED_FIELD_SITES.slice(0,6),[-12.2,12.2].flatMap(x=>[-5.4,-10.2,-15].map(z=>({x,z}))));
@@ -94,3 +94,5 @@ test("Eastern meadow fills the Starter-only lawn and preserves the previous 25 s
  assert.equal(workspaceLayerAllows("rancher","starter"),false);
  for(const role of ["rancher","chef","craftsman"])assert.ok(!workspaceRoads(role,farmRoads(true)).some(r=>r.id.startsWith("east-meadow")));
 });
+
+test("Relocated farmhouse excludes fixed grass patches without changing pasture IDs",()=>{assert.equal(grassPatchClear(GRASS_PATCHES[7],true),false);assert.equal(grassPatchClear(GRASS_PATCHES[7],false),true);assert.equal(grassPatchClear(GRASS_PATCHES[0],true),true);for(const h of farmHouses(true))assert.equal(grassPatchClear(h,true),false);});

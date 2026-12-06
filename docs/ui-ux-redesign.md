@@ -270,3 +270,7 @@ Only Farmer and Rancher use private outdoor land. Warehouse, Chef kitchen and Cr
 
 ## 2026-12-07 — Farmer warehouse naming correction
 Owner requested that the existing farmer Storage building be named Warehouse. Restore its original position, approach road and walkable interior in World Full, rename the exterior sign and interaction labels to Warehouse, and preserve the town warehouse as another access point to the same player-owned on-chain inventory. No new storage ledger, asset, or contract mutation. CI and physical browser verification pending.
+
+
+## 2026-12-07 — Farmhouse interior and care
+Exclude fixed tall-grass patches intersecting either cottage footprint while retaining saved grass indices. World Full Care is accessible only near the bed inside the physical farmhouse, not through journal navigation. Sleep uses the existing Recover(sleep) transaction and plays a short bedside sleep pose only after a confirmed receipt; no local needs credit or contract change. Browser and device verification pending.

@@ -51,6 +51,8 @@ export function barnColliders(){
  rect(11.75,16.25,1.05,1.3),rect(18.25,16.25,1.05,1.3),rect(15,16.96,6.5,.20),...stallBounds()];
  return a;
 }
+// Preserve grass IDs for offline saves while excluding the entire tuft footprint from buildings.
+export const grassPatchClear=(p,full=false)=>!blocked(p.x,p.z,farmHouses(full).map(h=>rect(h.x,h.z,7.4,6.8)),1.25);
 export function landscapeClear(x,z,r=.35,full=false){
  const reserved=[...farmRoads(full).map(v=>rect(v.x,v.z,v.w,v.d)),...farmHouses(full).map(v=>rect(v.x,v.z,7.4,6.8)),...farmFieldSlots(full).map(v=>rect(v.x,v.z,3.95,3.65)),...(full?RESERVED_FIELD_SITES:[]).map(v=>rect(v.x,v.z,3.95,3.65)),...FENCE_SLOTS.map((_,i)=>fenceBounds(i)),...farmShops(full).map(s=>rect(s.x,s.z,s.w+.7,s.d+.7)),rect(-14,10,10.8,7.4),rect(BARN.x,BARN.z,BARN.w+.5,BARN.d+.5),rect(COOP.x,COOP.z,COOP.w+.5,COOP.d+.5)];
  return !blocked(x,z,reserved,r);

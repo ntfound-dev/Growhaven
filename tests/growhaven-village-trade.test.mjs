@@ -99,3 +99,13 @@ test("Convert accepts only a live approved exact seasonal quote",()=>{
  assert.equal(conversionCommand({...state,policy:{...policy,open:false}},now),null);
  assert.equal(conversionCommand({...state,quote:null},now),null);
 });
+
+test("Livestock land checkout rejects stale or unaffordable offers before wallet submission",async()=>{
+ const scope={account:a,realm:WORLD_FULL_REALM};let writes=0,coins=14,owned=6;
+ const api={connect:async()=>scope,recovery:()=>null,readVillage:async()=>({inventory:{...inv,claimed:true}}),submit:async()=>{writes++;return {hash:"abc"};}};
+ const s=createVillageSession(api,{barters:async()=>({rows:[],next:0}),landProfile:async()=>({inventory:{claimed:true,coins},business:{land:Array(owned).fill({}),rules:{maxLand:12,landCost:60}}})});
+ await s.connect();assert.equal((await s.readLand()).missing,46);
+ const cmd={action:"ExpandLand",args:[],expectedCost:60,expectedOwned:6};await assert.rejects(s.submit(cmd),/Land offer changed/);assert.equal(writes,0);
+ coins=60;owned=7;await assert.rejects(s.submit(cmd),/Land offer changed/);assert.equal(writes,0);
+ owned=6;await s.submit(cmd);assert.equal(writes,1);
+});

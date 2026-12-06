@@ -3,7 +3,7 @@ import {createNftMarket} from "./chain/nft-market.mjs";
 import {ASSET_CATALOG} from "./asset-catalog.mjs";
 const $=id=>document.getElementById(id),market=createNftMarket({enabled:WORLD_FULL_NFT_LIVE&&new URLSearchParams(location.search).get("realm")==="full"});
 const list=$("market-list"),owned=$("portfolio-list"),dialog=$("listing-dialog");
-let land=null;let scope=null,collection=new URLSearchParams(location.search).get("collection")==="Property"?"Property":"Asset",next=0,running=false,selected=null,view="market",timer=null,publicAccount=null,rows=[],inventory=[];
+let scope=null,collection=new URLSearchParams(location.search).get("collection")==="Property"?"Property":"Asset",next=0,running=false,selected=null,view="market",timer=null,publicAccount=null,rows=[],inventory=[];
 const map={GH_ASSET:"Asset",GH_PROPERTY:"Property",GH_TOOL:"Tool",GH_VEHICLE:"Vehicle"};
 const node=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
 const button=(label,fn,disabled=false)=>{const b=node("button","",label);b.type="button";b.disabled=disabled;b.onclick=fn;return b;};
@@ -20,14 +20,7 @@ function card(c,item){
 function empty(root,title,detail){const box=node("div","collection-empty");box.append(node("strong","",title),node("p","",detail));root.append(box);}
 function renderMarket(){
  list.replaceChildren();
- if(collection==="Property"){
-  const offer=node("article","land-offer"),img=node("img","");img.src="./assets/nft/land.svg";img.alt="";
-  const body=node("div","land-offer-copy");body.append(node("small","","NEW PROPERTY"),node("strong","","Farmland"),node("p","","Unlock one field · GH_PROPERTY NFT"));
-  if(land){body.append(node("strong","collection-price",land.cost+" Coin"),node("p","",land.owned+" / "+land.max+" fields · "+land.coins+" Coin available"));if(!land.enabled)body.append(node("p","",land.owned>=land.max?"Land limit reached":"Need "+land.missing+" more Coin"));}
-  else body.append(node("p","",scope?"Refresh to check land availability.":"Connect to check your land allowance."));
-  body.append(button("Buy land",()=>{if(!canWrite()||!land?.enabled)return;const offer=land;if(confirm("Unlock one field for "+offer.cost+" Coin?"))void run(()=>write({action:"ExpandLand",args:[],expectedCost:offer.cost,expectedOwned:offer.owned}));},!canWrite()||!land?.enabled));
-  offer.append(img,body);list.append(offer);
- }
+ if(collection==="Property"){const link=node("a","land-offer","Buy new land at Livestock Exchange.");link.href="./village.html?realm=full&station=assets&view=land";list.append(link);}
  if(!rows.length){empty(list,"No listings on this page",next?"Explore more listings using the button below.":"Come back when another player lists an asset.");return;}
  for(const row of rows){const {root,body}=card(row.collection,row),mine=row.owner===scope?.account,expired=row.deadline<=Math.floor(Date.now()/1000);
  body.append(node("span","collection-price","◈ "+row.price+" Coin"),node("small","collection-meta",(mine?"Your listing":"Player "+row.owner.slice(-6))+" · "+(expired?"Expired":new Date(row.deadline*1000).toLocaleString())));
@@ -64,7 +57,7 @@ function sync(){
  renderMarket();if(publicAccount)renderOwned();
 }
 async function run(fn){if(running||!market.available)return;running=true;try{sync();await fn();}catch(e){console.warn("Marketplace:",e);message(record()?"Check your last action before trading again.":"Could not finish. Check your wallet or refresh.");}finally{running=false;sync();schedule();}}
-async function load(start=1){land=null;if(collection==="Property"&&scope){try{land=await market.landOffer(scope);}catch{/* No purchase on unavailable data. */}}const page=await market.page(collection,start);rows=page.rows;next=page.next;message(scope?"Connected · Choose an asset to trade.":"Browse freely. Connect your wallet to trade.");}
+async function load(start=1){const page=await market.page(collection,start);rows=page.rows;next=page.next;message(scope?"Connected · Choose an asset to trade.":"Browse freely. Connect your wallet to trade.");}
 async function portfolio(account){
  $("portfolio-status").textContent="Loading collection…";
  const result=await readNftPortfolio(account);publicAccount=account;

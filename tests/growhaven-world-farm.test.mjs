@@ -164,5 +164,5 @@ test("Land purchase quote uses chain-owned capacity and balance",()=>{
  assert.deepEqual(landOffer(p),{owned:6,max:12,cost:60,coins:14,missing:46,enabled:false});
  assert.equal(landOffer({...p,inventory:{claimed:true,coins:60}}).enabled,true);
  assert.equal(landOffer({...p,business:{...p.business,land:Array(12).fill({})}}).enabled,false);
- assert.equal(landOffer(null),null);assert.match(LAND_MARKET_URL,/collection=Property/);
+ assert.equal(landOffer(null),null);assert.match(LAND_MARKET_URL,/station=assets&view=land/);
 });

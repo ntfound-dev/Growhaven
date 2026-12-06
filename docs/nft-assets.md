@@ -93,3 +93,7 @@ The `asset-catalog.html?realm=full` route now offers Explore, My collection and 
 ## Village-only land purchase UI
 
 World Full ExpandLand calls buyProperty(owner,"land"), minting one GH_PROPERTY paid capacity entitlement. The farm field action and Journal now open the Village property marketplace instead of executing a purchase from the field; the village directory exposes Land & buildings. Property view shows a new-land offer based on the current on-chain owned count, maximum, price and balance. Before wallet submission the adapter re-reads eligibility, expected price and owned count. Existing player property listings and receipt journal remain unchanged. No contract changes or claim of a real new NFT receipt. Journal tabs and batch selections were compacted without changing batch commands. Device acceptance pending.
+
+## Land counter inside Livestock Exchange
+
+Owner clarified that new land purchases must remain in the 3D village at Livestock Exchange, not a separate asset page or a new station. Farm links now target the existing assets station with its Land & buildings tab selected. The tab shares the existing village wallet session, recovery and receipt controller. New land quotes use Inventory, LandState and WorldRules; the same checks are repeated before submitting ExpandLand. External NFT player listings remain accessible separately, but the primary new-land purchase card is removed from that page. No additional building, realm change or live NFT transaction was made. Automated stale-quote regression added; device acceptance pending.

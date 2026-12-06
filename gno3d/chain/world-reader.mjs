@@ -3,7 +3,7 @@ import {parseInventory,parseProduction,parseOrderCount,parseOrder,parseBarter} f
 import {categories,parseNeeds,parseScores,parseAsset,parseLeaderboard,parseHappiness} from "./world-contract.mjs";
 import {parseNPCQuota} from "./npc-market.mjs";
 import {conversionSeasonAt,parseConversionQuote,parseConversionSeason,parseGrowInt} from "./coin-conversion.mjs";
-import {readFullBusiness,overviewQueries,parseBusiness,parseExtendedInventory,parseCropStock} from "./world-business.mjs";
+import {readFullBusiness,overviewQueries,parseBusiness,parseExtendedInventory,parseCropStock,parseLand,parseRules} from "./world-business.mjs";
 const pageSize=10;
 function page(count,before){
  const end=before===undefined?count:before;
@@ -33,6 +33,14 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
   },
   // Market does not need quest, production, global accounting or score reads.
   // The claimed check and all stock fields are scoped to the verified account.
+  async landProfile(account){
+   if(!full||!validAddress(account))throw Error("Invalid land scope");
+   await rpc.status();
+   const inventory=await query("Inventory",account).then(v=>parseInventory(v,realm));
+   if(!inventory.claimed)return {inventory,business:null};
+   const [land,rules]=await Promise.all([query("LandState",account).then(parseLand),query("WorldRules").then(parseRules)]);
+   return {inventory,business:{land,rules}};
+  },
   async marketProfile(account){
    if(!full)return this.profile(account);
    if(!validAddress(account))throw Error("Invalid Onyx address");

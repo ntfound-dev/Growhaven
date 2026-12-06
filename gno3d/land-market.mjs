@@ -1,5 +1,5 @@
 // Paid property rights extend capacity, not ownership of specific map coordinates.
-export const LAND_MARKET_URL="./asset-catalog.html?realm=full&collection=Property";
+export const LAND_MARKET_URL="./village.html?realm=full&station=assets&view=land";
 export function landOffer(profile){
  const b=profile?.business,inv=profile?.inventory;
  if(!inv?.claimed||!Array.isArray(b?.land))return null;

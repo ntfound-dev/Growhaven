@@ -89,3 +89,7 @@ Owner requested continuation with no deployment. Added a path-scoped Onyx simula
 ### Player collection UI
 
 The `asset-catalog.html?realm=full` route now offers Explore, My collection and Asset guide. Existing Adena authorization is read without opening a new permission prompt. Listing management is selected from validated portfolio cards and refreshed listing state, not manual IDs/nonces. Buy/cancel/expire actions use existing strict payload, fresh quote and receipt checks. New listing price and duration are explicitly chosen. Pending hashes are polled; ambiguous requests require wallet review. Actual signed marketplace acceptance is still pending.
+
+## Village-only land purchase UI
+
+World Full ExpandLand calls buyProperty(owner,"land"), minting one GH_PROPERTY paid capacity entitlement. The farm field action and Journal now open the Village property marketplace instead of executing a purchase from the field; the village directory exposes Land & buildings. Property view shows a new-land offer based on the current on-chain owned count, maximum, price and balance. Before wallet submission the adapter re-reads eligibility, expected price and owned count. Existing player property listings and receipt journal remain unchanged. No contract changes or claim of a real new NFT receipt. Journal tabs and batch selections were compacted without changing batch commands. Device acceptance pending.

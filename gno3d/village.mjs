@@ -3,6 +3,7 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
 import {worldCall} from "./chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
+import {LAND_MARKET_URL} from "./land-market.mjs";
 import {mountVillageTrade,createVillageSession} from "./village-trade.mjs";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
@@ -74,6 +75,7 @@ el("guide-start").onclick=()=>{if(!selected)return;guide=selected;guideLabel="Fo
 el("guide-cancel").onclick=clearGuide;
 function allowTravel(e){const s=trading.state();if(s.busy||s.pending){e.preventDefault();if(s.pending)el("village-wallet-hud").click();}}
 el("return-farm").addEventListener("click",allowTravel);
+if(full){const b=document.createElement("button");b.type="button";b.dataset.landMarket="";b.innerHTML='<span class="directory-emblem" aria-hidden="true">◇</span><span><strong>Land &amp; buildings</strong><small>Property NFTs</small></span>';b.onclick=e=>{allowTravel(e);if(!e.defaultPrevented)location.assign(LAND_MARKET_URL);};el("directory").append(b);}
 el("station-action").addEventListener("click",allowTravel);
 function setPanel(open){
  el("station-panel").hidden=!open;el("station-toggle").setAttribute("aria-expanded",String(open));

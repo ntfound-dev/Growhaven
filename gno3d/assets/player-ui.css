@@ -117,3 +117,29 @@
 #full-recovery-dialog{padding:16px}
 #full-recovery-dialog #full-recovery-status:empty{display:none}
 #full-recovery-dialog .recovery-confirm{margin-top:8px}
+
+/* Compact journal: persistent close control and selectable plot tiles. */
+#world-panel{background:#edf3e9;border-color:#c8d9c8;border-radius:17px;font-family:system-ui,sans-serif}
+#world-panel .journal-header{position:sticky;top:0;z-index:3;padding:11px 14px;background:#244b38}
+#world-panel .journal-header h2{font:750 22px/1.2 system-ui;margin:0}
+#world-panel .journal-header p{font-size:11px;margin:3px 0 0}
+#world-panel #world-close-panel{width:44px;height:44px;border:1px solid #ffffff30;border-radius:10px;background:#ffffff16;color:#fff}
+.full-world #world-panel .journal-tabs{grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;gap:4px}
+#world-panel .journal-tabs button{min-height:44px;padding:4px;font:700 12px system-ui}
+#world-panel [data-journal-page]{padding:12px}
+#world-panel .world-business-card{background:#e6eee3;border-color:#d1e0d0;padding:12px}
+#world-panel .world-business-card h4{margin:0;font:750 15px/1.25 system-ui}
+#world-panel .world-business-card p{margin:0;font:500 12px/1.4 system-ui;color:#557362}
+#world-panel .world-business-card button,#world-panel .profile-grid button{min-height:44px;background:#315e46;color:#fff;border-color:#315e46}
+#world-panel .world-business-card button:disabled,#world-panel .profile-grid button:disabled{background:#d3dfd1;color:#54705c;border-color:#d3dfd1;opacity:1}
+#world-panel .journal-batch{display:grid;gap:8px;padding:10px;background:#dce9d9}
+#world-panel .batch-count{font:600 11px system-ui;color:#557362;letter-spacing:0}
+#world-panel .batch-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#world-panel .batch-fields label{position:relative;display:grid;place-items:center;margin:0;min-height:44px;border:1px solid #adc5ad;border-radius:8px;background:#edf3e9;color:#315e46;font:700 13px system-ui;cursor:pointer}
+#world-panel .batch-fields label:has(input:checked){background:#315e46;color:#fff}
+#world-panel .batch-fields label:has(input:disabled){opacity:.55}
+#world-panel .batch-fields label:focus-within{outline:2px solid #9b753d}
+#world-panel .batch-fields input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+#world-panel .batch-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#world-panel .batch-actions button{padding:5px 3px}
+#world-panel .world-business-card .chain-link{display:flex;align-items:center;min-height:40px;text-decoration:none;color:#315e46;font-weight:700}

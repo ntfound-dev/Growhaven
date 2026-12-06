@@ -3,6 +3,8 @@ import {createAdena} from "./adena.mjs";
 import {chainScope,scopeKey,networkReceipt} from "./contract.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
 import {WORLD_FULL_NFT_LIVE} from "./nft-portfolio.mjs";
+import {createWorldReader} from "./world-reader.mjs";
+import {landOffer} from "../land-market.mjs";
 export const collections=Object.freeze(["Asset","Property","Tool","Vehicle"]);
 const roles=["land","Farmer","Rancher","Chef","Craftsman"];
 function kind(c){if(!collections.includes(c))throw Error("Unknown collection");return c;}
@@ -52,7 +54,9 @@ export function createNftMarket({rpc=createRpc(),wallet=createAdena(undefined,{c
  function check(s){gate();if(!scope||!s||scopeKey(s)!==scopeKey(scope))throw Error("Invalid NFT session");return scope;}
  async function task(fn){if(busy)throw Error("NFT operation pending");busy=true;try{return await fn();}finally{busy=false;}}
  const query=(method,arg)=>rpc.queryRealm(WORLD_FULL_REALM,method,arg);
+ const reader=createWorldReader(rpc,WORLD_FULL_REALM);
  return {available:enabled,
+  landOffer:async s=>{const current=check(s);await network();return landOffer(await reader.profile(current.account));},
   page:async(c,start=1,limit=25)=>{gate();kind(c);start=n(start);limit=n(limit,1,25);await network();return parseMarketPage(c,start,limit,await query(c+"MarketPage",[start,limit]));},
   connect:()=>task(async()=>{await network();scope=null;const account=await wallet.connect();if(!validAddress(account))throw Error("Invalid account");const next=chainScope(GNO_CHAIN_ID,WORLD_FULL_REALM,account);journal.read(next);scope=next;return next;}),
   resume:()=>task(async()=>{await network();scope=null;const account=await wallet.account();if(!validAddress(account))throw Error("Invalid account");const next=chainScope(GNO_CHAIN_ID,WORLD_FULL_REALM,account);journal.read(next);scope=next;return next;}),
@@ -64,6 +68,7 @@ export function createNftMarket({rpc=createRpc(),wallet=createAdena(undefined,{c
    const payload=nftCall(current.account,WORLD_FULL_REALM,command).messages[0].value;
    const fixed=Object.freeze({action:payload.func,args:Object.freeze([...payload.args])});
    await network();
+   if(fixed.action==="ExpandLand"){const offer=landOffer(await reader.profile(current.account));if(!offer?.enabled||offer.cost!==command.expectedCost||offer.owned!==command.expectedOwned)throw Error("Land offer changed or unavailable");}
    const m=/^(BuyListed|List|Cancel|Expire)(Asset|Property|Tool|Vehicle)(Listing)?$/.exec(fixed.action);
    if(m){
     const [id,arg,price]=fixed.args.map(Number),fresh=parseListing(m[2],id,await query(m[2]+"Listing",id));

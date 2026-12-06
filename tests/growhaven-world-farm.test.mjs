@@ -157,3 +157,12 @@ test("Full workspaces do not mount crop-market stalls or their dead-end paths",(
  assert.equal(workspaceLayerAllows("starter","crop-market"),false);
  assert.ok(!workspaceRoads("starter",ROADS).some(r=>r.id==="seed"||r.id==="produce"));
 });
+
+import {landOffer,LAND_MARKET_URL} from "../gno3d/land-market.mjs";
+test("Land purchase quote uses chain-owned capacity and balance",()=>{
+ const p={inventory:{claimed:true,coins:14},business:{land:Array(6).fill({}),rules:{maxLand:12,landCost:60}}};
+ assert.deepEqual(landOffer(p),{owned:6,max:12,cost:60,coins:14,missing:46,enabled:false});
+ assert.equal(landOffer({...p,inventory:{claimed:true,coins:60}}).enabled,true);
+ assert.equal(landOffer({...p,business:{...p.business,land:Array(12).fill({})}}).enabled,false);
+ assert.equal(landOffer(null),null);assert.match(LAND_MARKET_URL,/collection=Property/);
+});

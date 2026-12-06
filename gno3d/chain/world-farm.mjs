@@ -126,10 +126,13 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   const delegated=session.isDelegated?.({action:action[0].toUpperCase()+action.slice(1)})===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Saving your progress…":"Confirm in Adena to continue.");
   await checkSubmitted(await session.submit(action,plot));
  });
- const actCommand=command=>task(async()=>{
+ const actCommand=(command,{onSubmitted}={})=>task(async()=>{
   if(typeof session.submitCommand!=="function")throw Error("World actions are unavailable in Valley");
   const delegated=session.isDelegated?.(command)===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":"Confirm in Adena to continue.");
-  await checkSubmitted(await session.submitCommand(command));
+  const result=await session.submitCommand(command);
+  // A returned hash is submission evidence, not final confirmation. Presentation only.
+  if(result?.hash)onSubmitted?.(result);
+  await checkSubmitted(result);
  });
  el("chain-switch").addEventListener("click",e=>{if(state().busy||state().pending){e.preventDefault();onMessage("Resolve your wallet request or check the transaction first.");}});
  doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){void refreshWhileAwaiting();scheduleDetails();}});

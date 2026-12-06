@@ -53,3 +53,13 @@ export function unifiedWheatBatch(session,view,index,now,selected) {
  const batch=wheatQuickBatch(session,bed.index,now);
  return batch&&batch.ids.every(id=>view.beds[id]?.kind!=="commercial")?batch:null;
 }
+
+// Informational care status; it does not grant actions that the deployed realm forbids.
+export function fieldCareHint(session,bed,now){
+ if(!bed||bed.kind==="empty"||!bed.job?.ready||bed.job.ready*1000<=now)return "";
+ const missing=[];
+ if(!bed.job.watered&&session.profile?.business?.irrigation?.water===0)missing.push("Refill water");
+ if(bed.kind==="commercial"&&!bed.job.fertilized&&session.profile?.inventory?.fertilizer===0)missing.push("Need fertilizer");
+ if(missing.length)return missing.join(" · ");
+ return Math.max(1,Math.ceil((bed.job.ready*1000-now)/1000))+"s"+(bed.job.watered?" · Watered":"")+(bed.job.fertilized?" · Fertilized":"");
+}

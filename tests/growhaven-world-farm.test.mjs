@@ -39,7 +39,7 @@ import {professionWorkspaces,workspaceAccess,orderedWorkspaces} from "../gno3d/c
 test("Profession workspaces prioritize verified primary and secondary without inventing exclusive rights",()=>{const p={snapshot:{claimed:true},business:{primary:"Chef",secondary:"Rancher"}};assert.deepEqual(orderedWorkspaces(p).map(w=>w.id),["chef","rancher","starter","craftsman"]);assert.equal(workspaceAccess(p,"farmer"),null);assert.equal(workspaceAccess(p,"chef"),"Primary");assert.equal(workspaceAccess({snapshot:{claimed:false}},"chef"),null);assert.equal(new Set(professionWorkspaces.map(w=>w.x+","+w.z)).size,4);});
 
 
-test("Full direct crop actions animate without optimistic economy writes",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(code,/startChainWork\(c.action,target\)/);assert.match(code,/submitFieldAction\(\)/);const animation=code.split("}else if(chainWork){")[1].split("}else if(natureWork){")[0];assert.match(animation,/can.visible=w.action==="water"/);assert.match(animation,/sickle.visible=w.action==="harvest"/);assert.doesNotMatch(animation,/\b(?:apply|advanceWork|persist)\s*\(/);});
+test("Full direct crop actions animate without optimistic economy writes",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(code,/startChainWork\(c.action,target\)/);assert.match(code,/submitFieldAction\(\)/);const animation=code.split("}else if(chainWork?.submitted){")[1].split("}else if(natureWork){")[0];assert.match(animation,/can.visible=w.action==="water"/);assert.match(animation,/sickle.visible=w.action==="harvest"/);assert.doesNotMatch(animation,/\b(?:apply|advanceWork|persist)\s*\(/);});
 
 
 import {wheatQuickBatch} from "../gno3d/chain/world-farm.mjs";
@@ -111,4 +111,22 @@ test("Unified fields select all seed types without altering native crop IDs or l
  const overflow=projectUnifiedFields(crowded);assert.deepEqual(overflow.overflow,[1]);
  assert.ok(overflow.beds.every(x=>x.kind==="wheat"));
  assert.equal(jobs[1].item,"tomato");
+});
+
+import {fieldCareHint} from "../gno3d/unified-fields.mjs";
+test("Field care shows resource shortages and never offers unsupported wheat fertilizer",()=>{
+ const job={item:"tomato",ready:100,watered:false,fertilized:false};
+ const bed={kind:"commercial",index:0,job};
+ const session={snapshot:{claimed:true},profile:{inventory:{fertilizer:0},business:{cropJobs:[job],irrigation:{water:0}}}};
+ assert.equal(fieldCareHint(session,bed,1000),"Refill water · Need fertilizer");
+ assert.equal(fieldCommands(session,bed,0,1000).length,0);
+ assert.equal(fieldCareHint(session,{kind:"wheat",index:0,job},1000),"Refill water");
+ assert.equal(fieldCareHint(session,bed,100000),"");
+});
+test("Field animation waits for a wallet hash without altering the command or repeating writes",()=>{
+ const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");
+ const controller=readFileSync(new URL("../gno3d/chain/world-farm.mjs",import.meta.url),"utf8");
+ assert.match(code,/const routedWork=work\|\|\(chainWork\?\.submitted\?chainWork:null\)/);
+ assert.match(code,/onSubmitted:\(\)=>\{if\(chainWork===visual\)visual.submitted=true/);
+ assert.ok(controller.indexOf("if(result?.hash)onSubmitted?.(result)")<controller.indexOf("await checkSubmitted(result);"));
 });

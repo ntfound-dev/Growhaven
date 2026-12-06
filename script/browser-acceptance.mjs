@@ -108,7 +108,7 @@ async function worldScenarios(browser,c){
     window.adena.DoContract=params=>new Promise(resolve=>{
      window.__fieldCall=params.messages[0].value;
      window.__testWrites=(window.__testWrites||0)+1;
-     window.decline=()=>resolve({status:"fail",type:"TRANSACTION_REJECTED"});
+     window.approve=hash=>resolve({status:"success",code:0,data:{hash}});
     });
    });
    const trigger=page.locator(action==="fertilize"?"#commercial-fertilize":"#action");
@@ -117,6 +117,9 @@ async function worldScenarios(browser,c){
    const call=await page.evaluate(()=>window.__fieldCall);
    assert.equal(call.func,({plant:"PlantNamedCrop",water:"WaterFarmerCrop",fertilize:"FertilizeVegetables",harvest:"HarvestVegetables"})[action]);
    if(action==="plant")assert.deepEqual(call.args,["1","tomato"]);else assert.deepEqual(call.args,["1"]);
+   const waiting=await page.evaluate(()=>window.sampleWork());
+   assert.equal(waiting.can,false);assert.equal(waiting.pouch,false);assert.equal(waiting.impacts.length,0);
+   await page.evaluate(hash=>window.approve(hash),hash);
    const captured=await page.waitForFunction(expected=>{
     const sample=window.sampleWork();
     if(sample.action!==expected||!sample.impacts.length)return false;
@@ -135,7 +138,6 @@ async function worldScenarios(browser,c){
    await page.screenshot({path:out+"/"+c.name+"-work-"+action+".jpg",type:"jpeg",quality:75});
    await page.keyboard.press("e");
    assert.equal(await page.evaluate(()=>window.__testWrites),1);
-   await page.evaluate(()=>window.decline());
    await page.waitForFunction(()=>!window.sampleWork().action);
    assert.equal(await page.locator("#coins").textContent(),"20");
    assert.equal(await page.evaluate(()=>window.__testWrites),1);
@@ -144,7 +146,7 @@ async function worldScenarios(browser,c){
   }
   assert.equal(walletWrites,0);
   assert.deepEqual(errors,[]);
-  console.log(c.name+" crop paths, tools, particle motion and rejected actions passed");
+  console.log(c.name+" crop paths, tools, particle motion after wallet submission and single request passed");
  }
  async function inspectGameplaySession(){
   const wallet = page.locator("#chain-world-panel");

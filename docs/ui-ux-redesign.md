@@ -278,3 +278,7 @@ Exclude fixed tall-grass patches intersecting either cottage footprint while ret
 
 ## 2026-12-07 — Direct bed interaction
 The physical bed now submits Recover(sleep) directly instead of opening the care modal. The avatar lies on the mattress during the request and for five visible seconds after a confirmed receipt; failed or unresolved requests do not display a success message or modify energy locally. Other recovery actions are accessible at the farmhouse table. Sleep is hidden in the World Full care panel. Physical device verification pending.
+
+
+## 2026-12-07 — Village meals and farmhouse stool
+World Full food and drink actions are now presented at the existing village refreshment terrace, renamed Village Café. The farm home menu permits only Rest and Relax; add a small wooden stool with collision and a seated recovery pose, retaining the independent bed action. Reuse existing Recover and EatMeal commands; do not change economic rules or contract access. The location restrictions are gameplay UI restrictions, not new on-chain checks. Device verification pending.

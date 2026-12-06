@@ -188,3 +188,9 @@
 #world-panel[data-context="Home"] .journal-header{position:static}
 #world-panel[data-context="Home"] #journal-needs{padding-top:12px}
 #world-panel[data-context="Home"] #journal-needs .journal-needs{order:0}
+
+#world-panel[data-context="Home"]{max-width:340px}
+#world-panel[data-context="Home"] #journal-needs{display:flex;flex-direction:column;gap:10px}
+#world-panel[data-context="Home"] #journal-needs .journal-needs{order:-1;margin:0}
+#world-panel[data-context="Home"] #home-care-hint{margin:0;color:#526d5a;font-size:12px}
+#world-panel[data-context="Home"] .profile-grid{grid-template-columns:1fr;margin:0}

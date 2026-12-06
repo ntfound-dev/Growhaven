@@ -6,7 +6,7 @@ export const STATIONS=Object.freeze([
  {id:"market",name:"Market",x:-6,z:-4,color:0x9a6140,action:"trade-section"},
  {id:"quests",name:"Quest Board",x:0,z:-7,color:0xb58a4d,action:"orders-section"},
  {id:"ranks",name:"Leaderboard",x:6,z:-4,color:0x527e70,action:"ranks-section"},
- {id:"well",name:"Rest & refreshments",x:-6,z:5,color:0x688ba2,action:"needs-section"},
+ {id:"well",name:"Village Café",x:-6,z:5,color:0x688ba2,action:"needs-section"},
  {id:"assets",name:"Livestock exchange",x:6,z:5,color:0xa66e53,action:"assets-section"},
  {id:"farm",name:"Your private farm",x:0,z:9,color:0x557647,action:null}
 ].map(Object.freeze));
@@ -35,7 +35,7 @@ export function stationApproach(s,scale=2.4){
  return {x:s.x*scale,z:s.z*scale+(s.room?2.8:FRONT[s.id])};
 }
 export function nearbyFacility(x,z,scale=2.4,full=false){
- if(full){const indoor=CITY_ROOMS.find(s=>insideCityWorkArea(s,x,z,scale));if(indoor)return indoor;}
+ if(full){const indoor=CITY_ROOMS.find(s=>insideCityWorkArea(s,x,z,scale));if(indoor)return indoor;const cafe=STATIONS.find(s=>s.id==="well");if(Math.hypot(x-cafe.x*scale,z-(cafe.z*scale-6.1))<2.3)return cafe;}
  let best=null,bestDistance=Infinity;
  for(const s of STATIONS){
   const p=stationApproach(s,scale);

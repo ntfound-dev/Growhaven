@@ -15,7 +15,7 @@ export function productionActions(profile,slot,now){
  if(animal&&p.animalReady>0&&p.animalReady<=now)out.push("Collect");
  return out;
 }
-export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false}){
+export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false,onHomeRest=()=>{}}){
  const el=id=>doc.getElementById(id),dialog=el("world-panel"),slot=el("world-slot");
  let active="inventory",selectedRole="";
  const businessRoot=el("world-business-content");
@@ -113,7 +113,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   const full=s.scope?.realm===WORLD_FULL_REALM;renderItems(inv,p,full);el("journal-profession").hidden=!!inv?.role;
   const tutorial=p?.business?.progress?.tutorial;const waiting=full&&tutorial&&(!tutorial.harvest||!tutorial.sold);el("profession-hint").textContent=waiting?"Harvest and sell your first wheat to unlock professions.":"Choosing a profession is free. Your Coin, crops and starter farm stay yours.";
   for(const b of dialog.querySelectorAll("[data-full-only]"))b.hidden=!full;
-  context(full);dialog.querySelector('[data-world-recover="sleep"]').hidden=full;if(full&&active==="business")renderBusiness(p,lock);
+  context(full);for(const b of dialog.querySelectorAll("[data-world-recover]"))b.hidden=full&&b.dataset.worldRecover!=="rest";dialog.querySelector('[data-full-command="EatMeal"]').hidden=true;el("home-care-hint").hidden=!full;if(full&&active==="business")renderBusiness(p,lock);
   renderNeeds(p?.needs?{...p.needs,...(full&&p.happiness?{happiness:p.happiness.happiness}:{})}:null);
   for(const b of dialog.querySelectorAll("[data-full-command]"))b.disabled=lock||!full||(b.dataset.fullCommand==="EatMeal"&&!p?.business?.stock.breakfast);
   const i=Number(slot.value),prod=p?.production?.[i],now=Math.floor(Date.now()/1000);
@@ -124,7 +124,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   for(const b of dialog.querySelectorAll("[data-world-production]"))b.disabled=lock||!actions.includes(b.dataset.worldProduction);
   for(const b of dialog.querySelectorAll("[data-world-recover]"))b.disabled=lock||(b.dataset.worldRecover==="egg"&&!inv.eggs)||(b.dataset.worldRecover==="milk"&&!inv.milk);
  }
- function submit(action,args){const s=controller.state(),homeAction=action==="Recover"||action==="Leisure"||action==="EatMeal";if(s.busy||s.pending)return;if(s.scope?.realm===WORLD_FULL_REALM&&homeAction&&(focusFacility!=="Home"||!canUseHome()||(action==="Recover"&&args[0]==="sleep")))return;dialog.close();void controller.actCommand({action,args});}
+ function submit(action,args){const s=controller.state(),homeAction=action==="Recover"||action==="Leisure"||action==="EatMeal";if(s.busy||s.pending)return;if(s.scope?.realm===WORLD_FULL_REALM&&homeAction){if(focusFacility!=="Home"||!canUseHome()||!(action==="Recover"&&args[0]==="rest"||action==="Leisure"&&args[0]==="relax"))return;dialog.close();void onHomeRest(action,args);return;}dialog.close();void controller.actCommand({action,args});}
  for(const b of dialog.querySelectorAll("[data-world-role]"))b.onclick=()=>{selectedRole=b.dataset.worldRole;render();};
  el("profession-choose").onclick=()=>{const b=[...dialog.querySelectorAll("[data-world-role]")].find(x=>x.dataset.worldRole===selectedRole);if(b&&!b.disabled&&!b.hidden)submit("SelectProfession",[selectedRole]);};
  for(const b of dialog.querySelectorAll("[data-world-production]"))b.onclick=()=>submit(b.dataset.worldProduction,[Number(slot.value)]);

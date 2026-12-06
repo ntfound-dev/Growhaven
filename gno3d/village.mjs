@@ -27,9 +27,9 @@ function moveVillage(x,z,dx,dz,obstacles){
 }
 const trading=mountVillageTrade({full,isAtRoom:id=>near===id,session:full?createVillageSession(createWorldWallet({realm:WORLD_FULL_REALM,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader):createVillageSession(),onSettled:()=>void refresh(),onChange:()=>{renderViews();updateDock();}});
 const livestock=mountLivestockPresentation(trading,{full,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
-const descriptions={market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"Rest, eat and refill your energy.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead."};
+const descriptions={market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"Visit the café for meals and drinks.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead."};
 const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",kitchen:"♨",workshop:"⚒",warehouse:"▤",assets:"◇",farm:"⌂"};
-const stationSub={market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Food, water & rest",kitchen:"Indoor cooking stations",workshop:"Indoor workbenches",warehouse:"Shared stock & capacity",assets:"Animals, land & trading",farm:"Your own homestead"};
+const stationSub={market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Meals & drinks",kitchen:"Indoor cooking stations",workshop:"Indoor workbenches",warehouse:"Shared stock & capacity",assets:"Animals, land & trading",farm:"Your own homestead"};
 for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function renderViews(){
  const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
@@ -64,7 +64,7 @@ function updateDock(){
  const pending=trading.state().pending;
  el("near-station").textContent=near?STATIONS.find(s=>s.id===near)?.name:guide?guideLabel||"Follow map · "+guide.name:"Town square";
  el("guide-cancel").hidden=!guide;
- el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:"Rest",kitchen:"Cook",workshop:"Craft",warehouse:"Storage",assets:"Livestock",farm:"Farm"}[near]):"Directory";
+ el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Storage",assets:"Livestock",farm:"Farm"}[near]):"Directory";
  el("station-toggle").classList.toggle("near-facility",!!near);
  el("station-toggle").dataset.facility=near??"";
 }
@@ -256,7 +256,7 @@ async function startScene(){
    // Open-air inn terrace, with tables and seats, beside the refreshment station.
    const inn=group(x,z-4.2);for(const a of [-2,2])for(const b of [-1.25,1.25])box(inn,a,1.4,b,.18,2.8,.18,wood);roof(inn,4.6,3.1,2.75,0x688ba2);
    for(const a of [-1.1,1.1]){cyl(inn,a,.55,0,.12,.16,1.1,wood);cyl(inn,a,1.08,0,.53,.53,.12,trim);for(const b of [-.85,.85]){box(inn,a,.35,b,.42,.16,.42,trim);box(inn,a,.15,b,.17,.35,.17,wood);}}
-   obstacles.push(rect(x,z-4.2,4.2,2.8));signs.push({sprite:sign("Rest garden",x,z,2.9),x,z});
+   obstacles.push(rect(x,z-4.2,4.2,2.8));signs.push({sprite:sign("Village Café",x,z-4.2,3.65),x,z});
   }else if(s.id==="quests"){
    box(g,0,.23,0,4.1,.42,2,0xb39f82);for(const a of [-1.65,1.65])box(g,a,1.4,0,.24,2.6,.3,wood);box(g,0,1.5,0,3.05,1.72,.2,wood);box(g,0,1.5,.13,2.82,1.48,.07,0xa27b4d);
    for(let i=0;i<6;i++){const a=(i%3-1)*.82,b=1.13+Math.floor(i/3)*.72;box(g,a,b,.19,.66,.58,.025,0xf1dfb3);for(let j=0;j<3;j++)box(g,a,b+.1-j*.12,.208,.43,.018,.008,0x8d7657);}

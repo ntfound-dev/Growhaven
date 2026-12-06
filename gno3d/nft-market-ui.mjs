@@ -1,93 +1,47 @@
-import {WORLD_FULL_NFT_LIVE,readNftPortfolio} from "./chain/nft-portfolio.mjs";
 import {createNftMarket} from "./chain/nft-market.mjs";
+import {readNftPortfolio} from "./chain/nft-portfolio.mjs";
 import {ASSET_CATALOG} from "./asset-catalog.mjs";
-const $=id=>document.getElementById(id),market=createNftMarket({enabled:WORLD_FULL_NFT_LIVE&&new URLSearchParams(location.search).get("realm")==="full"});
-const list=$("market-list"),owned=$("portfolio-list"),dialog=$("listing-dialog");
-let scope=null,collection=new URLSearchParams(location.search).get("collection")==="Property"?"Property":"Asset",next=0,running=false,selected=null,view="market",timer=null,publicAccount=null,rows=[],inventory=[];
+const kinds={Asset:"Animals",Property:"Land & buildings",Tool:"Tools",Vehicle:"Vehicles"};
 const map={GH_ASSET:"Asset",GH_PROPERTY:"Property",GH_TOOL:"Tool",GH_VEHICLE:"Vehicle"};
-const node=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
-const button=(label,fn,disabled=false)=>{const b=node("button","",label);b.type="button";b.disabled=disabled;b.onclick=fn;return b;};
-const message=text=>$("market-status").textContent=text;
-function record(){return scope?market.recovery(scope):null;}
-function canWrite(){return market.available&&!!scope&&!running&&!record();}
-function artFor(c,kind){return ASSET_CATALOG.find(x=>x.kind===(c==="Asset"?kind:c==="Property"?kind==="land"?"land":"facility":c.toLowerCase()));}
-function card(c,item){
- const art=artFor(c,item.kind);if(!art)throw Error("Unknown asset artwork");
- const root=node("article","collection-card"),img=node("img","collection-art"),body=node("div","collection-card-body");
- img.src=art.image;img.alt="";img.width=160;img.height=160;img.loading="lazy";
- body.append(node("strong","collection-name",art.name),node("small","collection-meta",(item.kind&&c==="Property"&&item.kind!=="land"?item.kind+" · ":"")+"#"+item.id+(item.uses?" · "+item.uses+"/10 durability":"")));root.append(img,body);return {root,body};
+export function mountNftMarket({doc=document,trading,market=createNftMarket(),readPortfolio=readNftPortfolio}){
+ const root=doc.getElementById("village-collection"),initial=new URLSearchParams(location.search).get("collection");
+ let active=false,view="market",collection=Object.hasOwn(kinds,initial)?initial:"Asset",rows=[],inventory=[],next=0,loading=false,loaded=false,error="",account=null,lastData=null,version=0,listing=null,writing=false;
+ const make=(tag,cls,txt)=>{const x=doc.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x;};
+ const button=(label,fn,disabled=false)=>{const b=make("button","",label);b.type="button";b.disabled=disabled;b.onclick=fn;return b;};
+ const state=()=>trading.state();
+ const canWrite=()=>{const s=state();return market.available&&!!s.scope&&!!s.data?.inventory.claimed&&!s.busy&&!s.pending&&!loading&&!writing;};
+ const artFor=(c,kind)=>ASSET_CATALOG.find(x=>x.kind===(c==="Asset"?kind:c==="Property"?kind==="land"?"land":"facility":c.toLowerCase()));
+ function card(c,item){const art=artFor(c,item.kind),a=make("article","asset-entry"),im=make("img","asset-art"),b=make("div","asset-entry-copy");if(art){im.src=art.image;im.alt="";im.loading="lazy";a.append(im);}b.append(make("strong","",art?.name??kinds[c]),make("small","","#"+item.id+(item.uses?" · "+item.uses+"/10 durability":"")+(c==="Property"&&item.kind!=="land"?" · "+item.kind:"")));a.append(b);return {a,b};}
+ async function load(start=1){
+  if(loading)return;const id=++version,selected=view,c=collection,s=state(),who=s.scope?.account;loading=true;error="";draw();
+  try{
+   if(selected==="market"){const p=await market.page(c,start);if(id===version){rows=p.rows;next=p.next;}}
+   else if(selected==="owned"&&who){const p=await readPortfolio(who);const values=await Promise.all(p.assets.map(async item=>{try{const l=await market.listing(map[item.collection],item.id);return l?.owner===who?{...item,...l,collection:item.collection}:{...item,listingUnknown:true};}catch{return {...item,listingUnknown:true};}}));if(id===version&&state().scope?.account===who)inventory=values;}
+  }catch{if(id===version)error="Could not load assets. Refresh to try again.";}
+  finally{if(id===version){loading=false;loaded=true;draw();}}
+ }
+ function select(v,c=collection){version++;loading=false;loaded=false;error="";view=v;collection=c;listing=null;rows=[];inventory=[];next=0;draw();if(v!=="guide")void load();}
+ async function write(command){if(!canWrite())return;writing=true;listing=null;draw();try{await trading.submitAsset(command);}finally{writing=false;if(active&&!state().pending){loaded=false;await load();}draw();}}
+ function tabs(values,current,handler,cls){const nav=make("nav",cls);for(const [id,label] of values){const b=button(label,()=>handler(id),writing||!!state().busy);b.setAttribute("aria-pressed",String(id===current));nav.append(b);}return nav;}
+ function draw(){
+  root.hidden=!active;if(!active)return;root.replaceChildren();
+  const views=tabs([["market","Player listings"],["owned","My collection"],["guide","Asset guide"]],view,v=>select(v),"asset-view-tabs");[...views.children].forEach((b,i)=>b.dataset.collectionView=["market","owned","guide"][i]);root.append(views);
+  if(view==="guide"){for(const [heading,items] of [["Productive assets",ASSET_CATALOG.filter(i=>i.status==="grc721-candidate")],["Planned cosmetics",ASSET_CATALOG.filter(i=>i.status!=="grc721-candidate")]]){root.append(make("h3","asset-section-title",heading));const grid=make("div","asset-list");for(const item of items){const a=make("article","asset-entry asset-tile"),im=make("img","asset-art"),copy=make("div","asset-entry-copy");im.src=item.image;im.alt="";im.loading="lazy";copy.append(make("strong","",item.name),make("p","",item.description));a.append(im,copy);grid.append(a);}root.append(grid);}return;}
+  if(view==="market"){const cat=tabs(Object.entries(kinds),collection,c=>select("market",c),"asset-category-tabs");[...cat.children].forEach((b,i)=>b.dataset.marketCollection=Object.keys(kinds)[i]);root.append(cat);}
+  const bar=make("div","asset-toolbar"),s=state();bar.append(make("small","",s.scope?"Balance · "+(s.data?.inventory.coins??"—")+" Coin":"Connect Adena to trade"),button("Refresh",()=>void load(),loading||writing||!!s.busy));root.append(bar);
+  if(error){root.append(make("p","asset-empty",error));return;}if(loading){root.append(make("p","asset-empty","Loading assets…"));return;}
+  if(view==="owned"&&!s.scope){root.append(make("p","asset-empty","Connect your wallet to see your assets."));return;}
+  if(listing&&view==="owned"){const form=make("form","asset-listing-form"),price=make("input"),duration=make("div","asset-duration");price.type="number";price.min="1";price.max="100000";price.required=true;price.value=String(listing.price??10);price.setAttribute("aria-label","Price in Coin");price.oninput=()=>{listing.price=price.value;};let ttl=listing.ttl??86400;for(const [seconds,label] of [[3600,"1h"],[21600,"6h"],[86400,"1d"],[259200,"3d"],[604800,"7d"]]){const b=button(label,()=>{ttl=seconds;listing.ttl=seconds;for(const x of duration.children)x.setAttribute("aria-pressed",String(x===b));});b.setAttribute("aria-pressed",String(ttl===seconds));duration.append(b);}const pub=make("button","","Publish listing");pub.type="submit";pub.disabled=!canWrite();form.append(make("strong","","List asset #"+listing.item.id),make("label","","Price in Coin"),price,make("small","","Offer duration"),duration,pub,button("Cancel",()=>{listing=null;draw();}));form.onsubmit=e=>{e.preventDefault();if(!listing||!canWrite()||!form.reportValidity())return;void write({action:"List"+listing.c,args:[listing.item.id,Number(price.value),ttl]});};root.append(form);return;}
+  const grid=make("div","asset-list"),items=view==="market"?rows:inventory;
+  if(!items.length)grid.append(make("p","asset-empty",view==="market"?"No active listings on this page.":"Your collection is empty."));
+  for(const item of items){
+   const c=view==="market"?item.collection:map[item.collection],{a,b}=card(c,item),mine=view==="owned"||item.owner===s.scope?.account,expired=item.price&&item.deadline<=Math.floor(Date.now()/1000);
+   if(item.price)b.append(make("strong","asset-price",item.price+" Coin"),make("small","",expired?"Expired":mine?"Your listing":"Player "+item.owner.slice(-6)));
+   if(item.listingUnknown)b.append(make("small","","Listing unavailable"));
+   else if(view==="owned"&&!item.price)b.append(button("List for sale",()=>{listing={c,item};draw();},!canWrite()));
+   else if(item.price){const op=expired?"Expire":mine?"Cancel":"BuyListed";b.append(button(expired?"Close expired offer":mine?"Cancel listing":"Buy · "+item.price+" Coin",()=>{if(!canWrite())return;if(!globalThis.confirm(expired?"Close expired listing?":mine?"Cancel this listing?":"Buy for "+item.price+" Coin?"))return;void write({action:op+c+(op==="BuyListed"?"":"Listing"),args:op==="BuyListed"?[item.id,item.nonce,item.price]:[item.id,item.nonce],...(op==="BuyListed"?{expectedOwner:item.owner}:{})});},!canWrite()||(op==="BuyListed"&&(s.data?.inventory.coins??0)<item.price)));}
+   grid.append(a);
+  }root.append(grid);if(view==="market"&&next)root.append(button("More listings",()=>void load(next),loading));
+ }
+ return {render(open){const s=state(),who=s.scope?.account??null,changed=who!==account||s.data!==lastData;account=who;lastData=s.data;const entering=open&&!active;active=!!open;if(!active){root.hidden=true;return;}if(changed&&view==="owned"){version++;loading=false;inventory=[];listing=null;loaded=false;}if(entering||changed&&view==="market")loaded=false;draw();if(!loaded&&!loading&&!writing&&view!=="guide"&&!s.busy&&!s.pending)void load();}};
 }
-function empty(root,title,detail){const box=node("div","collection-empty");box.append(node("strong","",title),node("p","",detail));root.append(box);}
-function renderMarket(){
- list.replaceChildren();
- if(collection==="Property"){const link=node("a","land-offer","Buy new land at Livestock Exchange.");link.href="./village.html?realm=full&station=assets&view=land";list.append(link);}
- if(!rows.length){empty(list,"No listings on this page",next?"Explore more listings using the button below.":"Come back when another player lists an asset.");return;}
- for(const row of rows){const {root,body}=card(row.collection,row),mine=row.owner===scope?.account,expired=row.deadline<=Math.floor(Date.now()/1000);
- body.append(node("span","collection-price","◈ "+row.price+" Coin"),node("small","collection-meta",(mine?"Your listing":"Player "+row.owner.slice(-6))+" · "+(expired?"Expired":new Date(row.deadline*1000).toLocaleString())));
- const action=expired?"Expire":mine?"Cancel":"BuyListed";
- body.append(button(expired?"Close expired offer":mine?"Cancel listing":"Buy for "+row.price+" Coin",()=>run(async()=>{if(!scope||record())return;
- if(!confirm(expired?"Close this expired listing?":mine?"Remove this listing?":"Buy this asset for "+row.price+" Coin?"))return;
- await write({action:action+row.collection+(action==="BuyListed"?"":"Listing"),args:action==="BuyListed"?[row.id,row.nonce,row.price]:[row.id,row.nonce],...(action==="BuyListed"?{expectedOwner:row.owner}:{})});
- }),!canWrite()));
- list.append(root);}
-}
-function renderOwned(){
- owned.replaceChildren();if(!inventory.length){empty(owned,"Your collection is empty","Animals, tools and expansions you acquire appear here.");return;}
- const mine=publicAccount===scope?.account;
- for(const item of inventory){const c=map[item.collection],{root,body}=card(c,item);
- body.append(node("small","collection-meta",item.listingUnknown?"Listing status unavailable":item.price?"Listed · "+item.price+" Coin":"Owned"));
- if(mine&&!item.listingUnknown){const expired=item.price&&item.deadline<=Math.floor(Date.now()/1000);
- body.append(button(item.price?(expired?"Close expired offer":"Cancel listing"):"List for sale",()=>{if(!canWrite())return;if(item.price){if(confirm("Remove this listing?"))void run(()=>write({action:(expired?"Expire":"Cancel")+c+"Listing",args:[item.id,item.nonce]}));}else openListing(item,c);},!canWrite()));}
- owned.append(root);}
-}
-function sync(){
- const p=record(),ready=market.available;
- $("collection-enter").hidden=ready;
- $("market-connect").hidden=!!scope;
- $("market-connect").disabled=!ready||running;
- $("market-load").disabled=!ready||running;
- $("market-next").hidden=!next;
- $("market-next").disabled=!ready||running||!next;
- $("market-receipt").hidden=p?.state!=="hash";$("market-receipt").disabled=running||p?.state!=="hash";
- $("market-review").hidden=p?.state!=="request";$("market-review").disabled=running||p?.state!=="request";
- $("portfolio-read").disabled=!ready||running||!scope;
- $("portfolio-address").disabled=!ready||running;$("portfolio-lookup").disabled=!ready||running;
- $("listing-submit").disabled=!canWrite();
- for(const b of $("market-categories").querySelectorAll("button")){b.disabled=!ready||running;b.setAttribute("aria-pressed",String(b.dataset.marketCollection===collection));}
- renderMarket();if(publicAccount)renderOwned();
-}
-async function run(fn){if(running||!market.available)return;running=true;try{sync();await fn();}catch(e){console.warn("Marketplace:",e);message(record()?"Check your last action before trading again.":"Could not finish. Check your wallet or refresh.");}finally{running=false;sync();schedule();}}
-async function load(start=1){const page=await market.page(collection,start);rows=page.rows;next=page.next;message(scope?"Connected · Choose an asset to trade.":"Browse freely. Connect your wallet to trade.");}
-async function portfolio(account){
- $("portfolio-status").textContent="Loading collection…";
- const result=await readNftPortfolio(account);publicAccount=account;
- inventory=await Promise.all(result.assets.map(async item=>{try{const l=await market.listing(map[item.collection],item.id);return l?.owner===account?{...item,...l,collection:item.collection}:{...item,listingUnknown:true};}catch{return {...item,listingUnknown:true};}}));
- $("portfolio-status").textContent=result.claimed?(account===scope?.account?"Your owned assets":"Public collection"):"No farm claimed yet.";
-}
-function openListing(item,c){selected={item,c};$("listing-preview").replaceChildren(card(c,item).root);$("listing-status").textContent="";$("listing-price").value="10";dialog.showModal();}
-async function settle(){
- const p=record();if(p?.state!=="hash")return;
- const result=await market.receipt(scope,p.hash);
- if(result.status==="pending"){message("Saving your trade…");return;}
- message(result.status==="confirmed"?"Trade complete!":"Trade could not be completed.");
- try{await load();if(publicAccount===scope.account||view==="owned")await portfolio(scope.account);}catch{message("Trade checked. Refresh your collection.");}
-}
-function schedule(){clearTimeout(timer);if(record()?.state==="hash"&&!document.hidden)timer=setTimeout(()=>void run(settle),2200);}
-async function write(command){
- message("Confirm in Adena…");const r=await market.submit(scope,command);message("Saving your trade…");
- if(r.hash)await settle();
-}
-function switchView(name){view=name;for(const b of document.querySelectorAll("[data-collection-view]"))b.setAttribute("aria-pressed",String(b.dataset.collectionView===name));for(const p of document.querySelectorAll("[data-collection-page]"))p.hidden=p.dataset.collectionPage!==name;if(name==="owned"&&scope)void run(()=>portfolio(scope.account));}
-for(const b of document.querySelectorAll("[data-collection-view]"))b.onclick=()=>switchView(b.dataset.collectionView);
-for(const b of $("market-categories").querySelectorAll("button"))b.onclick=()=>run(async()=>{collection=b.dataset.marketCollection;rows=[];next=0;await load();});
-$("market-load").onclick=()=>run(()=>load());$("market-next").onclick=()=>run(()=>load(next));
-$("market-connect").onclick=()=>run(async()=>{scope=await market.connect();publicAccount=null;inventory=[];message("Connected.");if(view==="owned")await portfolio(scope.account);else await load();});
-$("portfolio-read").onclick=()=>run(()=>portfolio(scope.account));
-$("portfolio-form").onsubmit=e=>{e.preventDefault();void run(async()=>{await portfolio($("portfolio-address").value.trim());view="owned";for(const b of document.querySelectorAll("[data-collection-view]"))b.setAttribute("aria-pressed",String(b.dataset.collectionView==="owned"));for(const p of document.querySelectorAll("[data-collection-page]"))p.hidden=p.dataset.collectionPage!=="owned";});};
-$("listing-close").onclick=()=>dialog.close();
-$("listing-form").onsubmit=e=>{e.preventDefault();if(!selected||!canWrite())return;const {item,c}=selected,price=Number($("listing-price").value),ttl=Number($("listing-duration").value);dialog.close();void run(()=>write({action:"List"+c,args:[item.id,price,ttl]}));};
-$("market-receipt").onclick=()=>run(settle);
-$("market-review").onclick=()=>run(async()=>{if(confirm("Open Adena and check your activity first. Continue only if no approval or transaction is pending.")){market.acknowledgeUnknown(scope);message("Ready to trade.");}});
-document.addEventListener("visibilitychange",schedule);
-window.addEventListener("beforeunload",e=>{if(running&&record()||record()){e.preventDefault();e.returnValue="";}});
-sync();if(market.available)void run(async()=>{try{scope=await market.resume();}catch{/* Browsing requires no wallet. */}await load();if(record())message("Checking your last trade.");});

@@ -113,7 +113,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   const full=s.scope?.realm===WORLD_FULL_REALM;renderItems(inv,p,full);el("journal-profession").hidden=!!inv?.role;
   const tutorial=p?.business?.progress?.tutorial;const waiting=full&&tutorial&&(!tutorial.harvest||!tutorial.sold);el("profession-hint").textContent=waiting?"Harvest and sell your first wheat to unlock professions.":"Choosing a profession is free. Your Coin, crops and starter farm stay yours.";
   for(const b of dialog.querySelectorAll("[data-full-only]"))b.hidden=!full;
-  context(full);for(const b of dialog.querySelectorAll("[data-world-recover]"))b.hidden=full&&b.dataset.worldRecover!=="rest";dialog.querySelector('[data-full-command="EatMeal"]').hidden=true;el("home-care-hint").hidden=!full;if(full&&active==="business")renderBusiness(p,lock);
+  context(full);for(const b of dialog.querySelectorAll("[data-world-recover]"))b.hidden=full&&b.dataset.worldRecover!=="rest";dialog.querySelector('[data-full-command="EatMeal"]').hidden=true;el("home-care-hint").hidden=!full;el("home-rest-actions").hidden=!(full&&focusFacility==="Home");for(const b of dialog.querySelectorAll("[data-home-rest]"))b.disabled=lock||!canUseHome();if(full&&active==="business")renderBusiness(p,lock);
   renderNeeds(p?.needs?{...p.needs,...(full&&p.happiness?{happiness:p.happiness.happiness}:{})}:null);
   for(const b of dialog.querySelectorAll("[data-full-command]"))b.disabled=lock||!full||(b.dataset.fullCommand==="EatMeal"&&!p?.business?.stock.breakfast);
   const i=Number(slot.value),prod=p?.production?.[i],now=Math.floor(Date.now()/1000);
@@ -129,6 +129,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  el("profession-choose").onclick=()=>{const b=[...dialog.querySelectorAll("[data-world-role]")].find(x=>x.dataset.worldRole===selectedRole);if(b&&!b.disabled&&!b.hidden)submit("SelectProfession",[selectedRole]);};
  for(const b of dialog.querySelectorAll("[data-world-production]"))b.onclick=()=>submit(b.dataset.worldProduction,[Number(slot.value)]);
  for(const b of dialog.querySelectorAll("[data-world-recover]"))b.onclick=()=>submit("Recover",[b.dataset.worldRecover]);
+ for(const b of dialog.querySelectorAll("[data-home-rest]"))b.onclick=()=>{if(!b.disabled)submit(b.dataset.homeRest==="relax"?"Leisure":"Recover",[b.dataset.homeRest]);};
  for(const b of dialog.querySelectorAll("[data-full-command]"))b.onclick=()=>{if(controller.state().scope?.realm===WORLD_FULL_REALM)submit(b.dataset.fullCommand,b.dataset.arg?[b.dataset.arg]:[]);};
  for(const a of dialog.querySelectorAll("[data-full-market-link]"))a.onclick=e=>{e.preventDefault();const s=controller.state();if(s.busy||s.pending||s.scope?.realm!==WORLD_FULL_REALM)return;dialog.close();onVillageGuide(a.dataset.fullMarketLink);};
  slot.onchange=render;el("world-close-panel").onclick=()=>dialog.close();

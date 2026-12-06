@@ -282,3 +282,7 @@ The physical bed now submits Recover(sleep) directly instead of opening the care
 
 ## 2026-12-07 — Village meals and farmhouse stool
 World Full food and drink actions are now presented at the existing village refreshment terrace, renamed Village Café. The farm home menu permits only Rest and Relax; add a small wooden stool with collision and a seated recovery pose, retaining the independent bed action. Reuse existing Recover and EatMeal commands; do not change economic rules or contract access. The location restrictions are gameplay UI restrictions, not new on-chain checks. Device verification pending.
+
+
+## 2026-12-07 — Compact Home care and articulated sitting
+Home care uses a compact two-column needs grid and two action cards; the farm objective and journal chrome are suppressed. Stool position, approach and articulated thigh/knee angles share presentation constants. Sitting has an independent lifecycle, eased sit/stand transitions, camera focus on the avatar and four visible seconds after receipt confirmation. No new contract or balance rules. Device visual verification pending.

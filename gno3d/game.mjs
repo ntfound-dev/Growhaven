@@ -639,7 +639,7 @@ if(fullMode){
 // Separate worksite entrance markers; no extra collisions or on-chain claims.
 if(fullMode){
  const marker=(x,z,label,color)=>{const g=group(x,z),c=document.createElement("canvas");c.width=512;c.height=128;const ctx=c.getContext("2d");ctx.fillStyle=color;ctx.fillRect(0,0,512,128);ctx.strokeStyle="#eadbb6";ctx.lineWidth=6;ctx.strokeRect(9,9,494,110);ctx.font="bold 34px Georgia";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff4da";ctx.fillText(label,256,64,470);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Sprite(new T.SpriteMaterial({map:tex}));sign.position.y=1.2;sign.scale.set(3.1,.78,1);g.add(sign);for(const dx of [-1.30,1.30])box(g,dx,.43,0,.1,.86,.1,0x876b48);};
- buildArea="rancher";marker(15,7.7,"RANCHER HOMESTEAD","#876033");marker(-5,14.7,"RANCHER · POULTRY","#876033");buildArea="starter";marker(-2.5,-2.9,"CROP FIELDS","#74613e");marker(-5.5,2.95,"EXPANSION FIELDS","#74613e");marker(10.2,2.95,"EXPANSION FIELDS","#74613e");marker(-12.2,-2.75,"FUTURE FIELDS","#74613e");marker(12.2,-2.75,"FUTURE FIELDS","#74613e");
+ buildArea="rancher";marker(15,7.7,"RANCHER HOMESTEAD","#876033");marker(-5,14.7,"RANCHER · POULTRY","#876033");buildArea="starter";marker(-2.5,-2.9,"CROP FIELDS","#74613e");marker(-5.5,2.95,"EXPANSION FIELDS","#74613e");marker(10.2,2.95,"EXPANSION FIELDS","#74613e");marker(-12.2,-2.75,"FUTURE FIELDS","#74613e");marker(12.2,-2.75,"FUTURE FIELDS","#74613e");marker(-3.4,19.8,"FUTURE FIELDS","#74613e");marker(3.0,18.3,"FUTURE FIELDS","#74613e");
 }
 function fencePresent(f,i){return !!state.fences[i];}
 function refreshBuild(){

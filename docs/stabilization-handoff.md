@@ -75,3 +75,7 @@ Owner asked to move the house to a road endpoint, following the warehouse approa
 ## Reserved farmland layout
 
 Added six clearly marked Future Fields in the vacant western and eastern strips of the full-mode farm, with two connected pedestrian lanes and terrain exclusion. These are scenery reservations, separate from the twelve authoritative field slots, and cannot submit planting, harvest, or expansion calls. Existing plot coordinates and IDs remain unchanged. Activating additional productive land requires a future smart-contract capacity update and matching frontend integration. Screenshot coordinates are not available; both empty side strips were selected from map data. Offline and legacy layouts are unchanged.
+
+## Gate-side vacant lawn
+
+Owner requested the remaining empty ground along the Village Gate lane be filled, while explicitly retaining the earlier additions. Seven reserve beds and two starter-only pedestrian branches now occupy the gate-side lawn. Existing twelve chain slots and six previous reserve sites are unchanged. Additional beds reuse the presentation-only geometry and terrain exclusion; no planting or expansion calls are enabled for them. The current contract still permits at most twelve productive plots. Exact player coordinates were not visible in the screenshot; the locations were selected from map geometry. Layout tests cover paths, grass/tree positions, facilities and plot overlap. CI and Android validation are pending.

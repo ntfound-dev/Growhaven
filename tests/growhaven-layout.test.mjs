@@ -34,7 +34,7 @@ import {RESERVED_FIELD_SITES} from "../gno3d/build.mjs";
 import {workspaceRoads} from "../gno3d/farm-workspaces.mjs";
 test("Future fields fill vacant side blocks without changing owned slot IDs or blocking roads",()=>{
  const sites=RESERVED_FIELD_SITES,slots=farmFieldSlots(true);
- assert.equal(sites.length,6);assert.equal(slots.length,12);
+ assert.equal(sites.length,13);assert.equal(slots.length,12);
  const existing=slots.map(p=>rect(p.x,p.z,3.72,3.42));
  const roads=workspaceRoads("starter",farmRoads(true));
  const lanes=roads.filter(r=>r.id.startsWith("reserve-lane-"));
@@ -47,4 +47,25 @@ test("Future fields fill vacant side blocks without changing owned slot IDs or b
   assert.equal(landscapeClear(site.x,site.z,.35,true),false);
   assert.ok(Math.abs(site.x)+1.86<25&&Math.abs(site.z)+1.71<25);
  }
+});
+
+import {GATE_FIELD_SITES} from "../gno3d/build.mjs";
+import {GATE_FIELD_LANES,COOP} from "../gno3d/layout.mjs";
+import {GRASS_PATCHES,TREES,BARN} from "../gno3d/nature.mjs";
+test("Gate-side reserve adds seven fields without moving existing sites or blocking village travel",()=>{
+ assert.equal(GATE_FIELD_SITES.length,7);
+ assert.deepEqual(RESERVED_FIELD_SITES.slice(0,6),[-12.2,12.2].flatMap(x=>[-5.4,-10.2,-15].map(z=>({x,z}))));
+ const roads=workspaceRoads("starter",farmRoads(true)),main=roads.find(r=>r.id==="village-lane");
+ const mainBox=rect(main.x,main.z,main.w,main.d);
+ const all=RESERVED_FIELD_SITES.map(p=>rect(p.x,p.z,3.72,3.42));
+ const facilities=[rect(BARN.x,BARN.z,BARN.w,BARN.d),rect(COOP.x,COOP.z,COOP.w,COOP.d)];
+ for(const [i,p] of GATE_FIELD_SITES.entries()){
+  const b=rect(p.x,p.z,3.72,3.42);
+  for(const other of all.filter((_,j)=>j!==i+6))assert.equal(overlaps(b,other),false);
+  for(const other of facilities)assert.equal(overlaps(b,other),false);
+  for(const grass of GRASS_PATCHES)assert.equal(overlaps(b,rect(grass.x,grass.z,1.6,1.6)),false);
+  for(const tree of TREES)assert.equal(overlaps(b,rect(tree.x,tree.z,.8,.8)),false);
+ }
+ for(const lane of GATE_FIELD_LANES)assert.ok(overlaps(mainBox,rect(lane.x,lane.z,lane.w,lane.d)));
+ assert.equal(workspaceRoads("rancher",farmRoads(true)).filter(r=>r.id.startsWith("gate-field-lane")).length,0);
 });

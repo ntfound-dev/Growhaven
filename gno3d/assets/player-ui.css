@@ -160,3 +160,20 @@
 #land-info-dialog button{border:0;border-radius:10px;min-height:44px;background:#315e46;color:white;font:700 13px system-ui}
 #land-info-close{min-width:44px;font-size:22px!important}
 #land-info-done{width:100%}
+
+/* Facility-specific player surfaces; no cross-profession tabs inside buildings. */
+#world-panel[data-context]:not([data-context="Legacy"]){width:min(440px,calc(100vw - 24px));max-height:76dvh;background:#f7f5e9}
+#world-panel[data-context="Journal"] .journal-tabs:not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));}
+#world-panel[data-context="Journal"] .business-areas{grid-template-columns:repeat(3,minmax(0,1fr))}
+#world-panel[data-context="Home"] .journal-needs{order:-1}
+#world-panel .warehouse-meter{width:100%;height:12px;accent-color:#52784b}
+#world-panel .warehouse-stock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:5px 0}
+#world-panel .warehouse-stock>div{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:5px;min-height:52px;padding:6px;background:#fffdf6;border:1px solid #dce5d8;border-radius:9px;font:600 12px/1.25 system-ui}
+#world-panel .warehouse-stock img{width:36px;height:36px;object-fit:contain}
+#world-panel .warehouse-stock strong{font-variant-numeric:tabular-nums;font-size:14px}
+#world-panel details{padding:8px 0}#world-panel details summary{cursor:pointer;font:600 13px system-ui;margin-bottom:8px}
+#world-panel .discard-stock:not(:disabled){background:#765048;border-color:#765048}
+#world-panel .world-business-slot{border:1px solid #dce5d8;background:#fffdf6}
+#world-panel .world-business-card h4{font:700 18px/1.25 Georgia,serif}
+.village-kitchen .recipe-card{display:grid;grid-template-columns:48px 1fr;align-items:center;gap:8px;background:#fffaf0;border:1px solid #d9d6c4;padding:10px;border-radius:12px;margin:7px 0}
+.village-kitchen .recipe-card img{width:46px;height:46px;object-fit:contain}.village-kitchen .recipe-card button{grid-column:1/-1;min-height:44px}.village-kitchen .recipe-card p{margin:3px 0;font-size:12px}

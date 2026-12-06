@@ -3,7 +3,7 @@ import {parseInventory,parseProduction,parseOrderCount,parseOrder,parseBarter} f
 import {categories,parseNeeds,parseScores,parseAsset,parseLeaderboard,parseHappiness} from "./world-contract.mjs";
 import {parseNPCQuota} from "./npc-market.mjs";
 import {conversionSeasonAt,parseConversionQuote,parseConversionSeason,parseGrowInt} from "./coin-conversion.mjs";
-import {readFullBusiness,overviewQueries,parseBusiness,parseExtendedInventory,parseCropStock,parseLand,parseRules} from "./world-business.mjs";
+import {readFullBusiness,overviewQueries,parseBusiness,parseExtendedInventory,parseCropStock,parseLand,parseRules,parseFacility,parseMealJobs,parseTerms} from "./world-business.mjs";
 const pageSize=10;
 function page(count,before){
  const end=before===undefined?count:before;
@@ -51,7 +51,8 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    const local=overviewQueries(raw,()=>{throw Error("Unexpected market RPC read");});
    const [inventory,needs,business,extended,crops,npcQuota]=await Promise.all([local("Inventory",account).then(v=>parseInventory(v,realm)),local("Needs",account).then(parseNeeds),local("BusinessState",account).then(parseBusiness),local("ExtendedInventory",account).then(parseExtendedInventory),local("CropInventory",account).then(parseCropStock),local("NPCQuota",account).then(parseNPCQuota).catch(()=>this.npcQuota(account).catch(()=>null))]);
    if(!inventory.claimed||!needs||business.primary!==inventory.role)throw Error("Inconsistent market profile");
-   return {account,height:network.height,inventory,needs,npcQuota,business:{...business,stock:{...business.stock,...extended,...crops}}};
+   let kitchen=null;try{const [slots,jobs,terms]=await Promise.all([local("FacilityState",[account,"Chef"]).then(v=>parseFacility(v,"Chef")),local("ExtendedProduction",account).then(parseMealJobs),local("BusinessTerms",account).then(parseTerms)]);kitchen={slots:slots.length,jobs,terms};}catch{/* Market reads remain available if kitchen state is unavailable. */}
+   return {account,height:network.height,inventory,needs,npcQuota,kitchen,business:{...business,stock:{...business.stock,...extended,...crops}}};
   },
   // One authoritative FarmOverview read for gameplay; no quest, global supply
   // or score request on the critical path. The deployed realm is immutable.

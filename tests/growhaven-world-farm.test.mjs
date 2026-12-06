@@ -36,7 +36,7 @@ import {commercialBeds,commercialCare} from "../gno3d/chain/world-farm.mjs";
 test("Commercial beds use real crop slots and authorize only valid crop care",()=>{const b={cropJobs:[{item:"tomato",ready:100,watered:false,fertilized:false},{item:"",ready:0}],irrigation:{water:1},stock:{tomatoSeed:1}},state={snapshot:{claimed:true},profile:{business:b,inventory:{cornSeeds:2,fertilizer:1}}};assert.equal(commercialBeds.length,6);assert.deepEqual(commercialCare(state,0,50000).map(x=>x.action),["WaterFarmerCrop","FertilizeVegetables"]);assert.equal(commercialCare(state,0,100000)[0].action,"HarvestVegetables");assert.deepEqual(commercialCare(state,1,50000,"tomato")[0].args,[1,"tomato"]);assert.equal(commercialCare({...state,pending:{}},0,50000).length,0);assert.equal(commercialCare(state,1,50000,"pesticide").length,0);});
 
 import {professionWorkspaces,workspaceAccess,orderedWorkspaces} from "../gno3d/chain/world-farm.mjs";
-test("Profession workspaces prioritize verified primary and secondary without inventing exclusive rights",()=>{const p={snapshot:{claimed:true},business:{primary:"Chef",secondary:"Rancher"}};assert.deepEqual(orderedWorkspaces(p).map(w=>w.id),["chef","rancher","starter","farmer","craftsman"]);assert.equal(workspaceAccess(p,"farmer"),"Basic");assert.equal(workspaceAccess(p,"chef"),"Primary");assert.equal(workspaceAccess({snapshot:{claimed:false}},"chef"),null);assert.equal(new Set(professionWorkspaces.map(w=>w.x+","+w.z)).size,5);});
+test("Profession workspaces prioritize verified primary and secondary without inventing exclusive rights",()=>{const p={snapshot:{claimed:true},business:{primary:"Chef",secondary:"Rancher"}};assert.deepEqual(orderedWorkspaces(p).map(w=>w.id),["chef","rancher","starter","craftsman"]);assert.equal(workspaceAccess(p,"farmer"),null);assert.equal(workspaceAccess(p,"chef"),"Primary");assert.equal(workspaceAccess({snapshot:{claimed:false}},"chef"),null);assert.equal(new Set(professionWorkspaces.map(w=>w.x+","+w.z)).size,4);});
 
 
 test("Full direct crop actions animate without optimistic economy writes",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(code,/startChainWork\(c.action,target\)/);assert.match(code,/startChainWork\(a,target\)/);const animation=code.split("}else if(chainWork){")[1].split("}else if(natureWork){")[0];assert.match(animation,/can.visible=w.action==="water"/);assert.match(animation,/sickle.visible=w.action==="harvest"/);assert.doesNotMatch(animation,/\b(?:apply|advanceWork|persist)\s*\(/);});
@@ -70,7 +70,7 @@ test("fertilizer lands beside the worker on both commercial crop aisles", () => 
 
 import {ownedWorkspaces,defaultWorkspace,workspaceLayerAllows,workspaceShopLayer,workspaceRoads} from "../gno3d/chain/world-farm.mjs";
 import {ROADS} from "../gno3d/layout.mjs";
-test("Full workspace scene routing follows verified roles and isolates worksite layers",()=>{const p={snapshot:{claimed:true},business:{primary:"Chef",secondary:"Rancher"}};assert.equal(defaultWorkspace(p),"chef");assert.deepEqual(ownedWorkspaces(p).map(w=>w.id),["chef","rancher","starter"]);assert.equal(defaultWorkspace(null),"starter");assert.equal(workspaceLayerAllows("chef","rancher"),false);assert.equal(workspaceLayerAllows("chef","starter"),false);assert.equal(workspaceLayerAllows("farmer","irrigation"),true);assert.equal(workspaceLayerAllows("rancher","irrigation"),false);assert.equal(workspaceShopLayer("tools"),"craftsman");assert.ok(!workspaceRoads("chef",ROADS).some(r=>r.id==="cattle"));const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(code.includes("scene.remove(root)"));assert.ok(code.includes('activeLayer("rancher")&&!currentRoom'));assert.ok(code.includes('retainWorkspace(profile,scopeChanged?(savedWorkspace(storageKey)||"starter"):activeWorkspace)'));assert.ok(code.includes('JSON.stringify(["growhaven-workspace-v1",scope.chainId,scope.realm,scope.account])'));assert.ok(code.includes("saveWorkspace(storageKey,next)"));assert.equal(retainWorkspace(p,"rancher"),"rancher");assert.equal(retainWorkspace(p,"farmer"),"starter");assert.equal(retainWorkspace(p,"invalid"),"starter");});
+test("Full workspace scene routing follows verified roles and isolates worksite layers",()=>{const p={snapshot:{claimed:true},business:{primary:"Chef",secondary:"Rancher"}};assert.equal(defaultWorkspace(p),"chef");assert.deepEqual(ownedWorkspaces(p).map(w=>w.id),["chef","rancher","starter"]);assert.equal(defaultWorkspace(null),"starter");assert.equal(workspaceLayerAllows("chef","rancher"),false);assert.equal(workspaceLayerAllows("chef","starter"),false);assert.equal(workspaceLayerAllows("starter","irrigation"),true);assert.equal(workspaceLayerAllows("rancher","irrigation"),false);assert.equal(workspaceShopLayer("tools"),"craftsman");assert.ok(!workspaceRoads("chef",ROADS).some(r=>r.id==="cattle"));const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(code.includes("scene.remove(root)"));assert.ok(code.includes('activeLayer("rancher")&&!currentRoom'));assert.ok(code.includes('retainWorkspace(profile,scopeChanged?(savedWorkspace(storageKey)||"starter"):activeWorkspace)'));assert.ok(code.includes('JSON.stringify(["growhaven-workspace-v1",scope.chainId,scope.realm,scope.account])'));assert.ok(code.includes("saveWorkspace(storageKey,next)"));assert.equal(retainWorkspace(p,"rancher"),"rancher");assert.equal(retainWorkspace(p,"farmer"),"starter");assert.equal(retainWorkspace(p,"invalid"),"starter");});
 
 import {worldBag,retainWorkspace} from "../gno3d/chain/world-farm.mjs";
 test("shared Coin, wheat and every purchased seed survive role selection and work area changes",()=>{
@@ -78,8 +78,24 @@ test("shared Coin, wheat and every purchased seed survive role selection and wor
  const stock={vegetableSeeds:1,tomatoSeed:2,cabbageSeed:1,carrotSeed:1,lettuceSeed:1,bellPepperSeed:1,pumpkinSeed:1,tomato:3,vegetables:2};
  const profile={snapshot:{claimed:true},inventory,business:{primary:"",stock,used:22,capacity:48}};
  const after={...profile,business:{...profile.business,primary:"Farmer"},inventory:{...inventory,role:"Farmer"}};
- assert.equal(retainWorkspace(profile,"starter"),"starter");assert.equal(retainWorkspace(after,"starter"),"starter");assert.equal(retainWorkspace(after,"farmer"),"farmer");
+ assert.equal(retainWorkspace(profile,"starter"),"starter");assert.equal(retainWorkspace(after,"starter"),"starter");assert.equal(retainWorkspace(after,"farmer"),"starter");assert.deepEqual(ownedWorkspaces(after).map(w=>w.id),["starter"]);assert.equal(workspaceAccess(after,"starter"),"Primary");
  assert.deepEqual(worldBag(profile),worldBag(after));assert.equal(worldBag(after).items.coins,11);assert.equal(worldBag(after).seeds,13);assert.equal(worldBag(after).crops,10);assert.equal(worldBag(after).items.tomatoSeed,2);
  assert.equal(retainWorkspace({...after,business:{...after.business,primary:"Chef"}},"farmer"),"starter");
  assert.equal(worldBag(null),null);
+});
+
+import {farmPassageFence,clearFarmPassage} from "../gno3d/farm-workspaces.mjs";
+import {FENCE_SLOTS,fenceBounds} from "../gno3d/build.mjs";
+import {moveWithCollision,PLAYER_RADIUS} from "../gno3d/rooms.mjs";
+test("Unified farm passage is open in Full layout and preserves offline fence indexes",()=>{
+ const opening=FENCE_SLOTS.filter(farmPassageFence);
+ assert.equal(opening.length,2);
+ const fences=FENCE_SLOTS.map((f,i)=>farmPassageFence(f)?null:fenceBounds(i)).filter(Boolean);
+ const moved=moveWithCollision(2.35,.8,0,-13.5,fences,PLAYER_RADIUS);
+ assert.ok(Math.abs(moved.z+12.7)<.05);
+ const local=moveWithCollision(2.35,.8,0,-13.5,FENCE_SLOTS.map((_,i)=>fenceBounds(i)),PLAYER_RADIUS);
+ assert.ok(local.z>-11.8);
+ assert.equal(clearFarmPassage(2.35,-11.8,.4),false);
+ assert.equal(workspaceRoads("starter",ROADS).filter(r=>r.id==="farm-crop-aisle").length,1);
+ assert.equal(workspaceRoads("chef",ROADS).some(r=>r.id==="farm-crop-aisle"),false);
 });

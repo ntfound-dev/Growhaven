@@ -116,7 +116,7 @@ Reference client and canonical source at b068b28. Onyx RPC reported onyx-1 at he
 
 | Area | Canonical operations present in live source | Client surface | Existing verification and next evidence |
 |---|---|---|---|
-| Farmer | Plant, Water, Harvest, PlantNamedCrop, WaterFarmerCrop, FertilizeVegetables, HarvestVegetables | Starter farm and Farmer garden | Chromium fixture verified four commercial crop actions, displacement, tools, particles and rejection. Obtain player receipt and compare refreshed crop stock. |
+| Farmer | Plant, Water, Harvest, PlantNamedCrop, WaterFarmerCrop, FertilizeVegetables, HarvestVegetables | Starter farm (wheat and commercial beds) | Chromium fixture verified four commercial crop actions, displacement, tools, particles and rejection. Obtain player receipt and compare refreshed crop stock. |
 | Rancher | Feed, Collect, FeedCow, CollectCow, FeedHen, CollectHen | Rancher work area and barn | TestSharedRanchCapacity and TestProductiveAssetBatches cover capacity and grouped actions. Verify live ownership, feed debit and collected inventory with a consenting account. |
 | Chef | StartRecipe, FinishMeal, EatFood | Kitchen and farm journal | The local continuation smoke uses ingredients, starts soup and consumes food. Verify production, resale and consumption with two accounts. |
 | Craftsman | GatherWood, StartCraft, FinishCraft, RepairTool | Workshop and farm journal | Local smoke finishes crafts and exchanges corn and a tool. Verify material costs, capacity and output on a real receipt. |

@@ -22,34 +22,8 @@ export function worldBag(profile){
  const count=keys=>keys.reduce((n,k)=>Number.isSafeInteger(items[k])&&items[k]>=0?n+items[k]:n,0);
  return {items,seeds:count(["seed","cornSeed","vegetableSeed",...namedGoods.map(k=>k+"Seed")]),crops:count(["wheat","corn","vegetables",...namedGoods]),used:profile.business?.used,capacity:profile.business?.capacity};
 }
-// Preserve the current location on role selection, unless access is actually lost.
-export function retainWorkspace(profile,current="starter"){return ownedWorkspaces(profile).some(w=>w.id===current)?current:"starter";}
-// Physical work areas are client layout, not independent transferable land titles.
-export const professionWorkspaces=Object.freeze([
- Object.freeze({id:"starter",label:"Starter farm",role:"",x:2.35,z:.8,focus:"Land & irrigation",detail:"Wheat tutorial and expansion"}),
- Object.freeze({id:"farmer",label:"Farmer garden",role:"Farmer",x:0,z:-12.8,focus:"Farmer crops",detail:"Commercial crops and irrigation"}),
- Object.freeze({id:"rancher",label:"Rancher homestead",role:"Rancher",x:15,z:6.8,focus:"Rancher",detail:"Cow shed, chicken coop and animal production"}),
- Object.freeze({id:"chef",label:"Chef kitchen",role:"Chef",x:4,z:8.5,focus:"Chef",detail:"Cooking and food production"}),
- Object.freeze({id:"craftsman",label:"Craftsman workshop",role:"Craftsman",x:-13.5,z:2.4,focus:"Craftsman",detail:"Tools, components and furniture"})
-]);
-export function workspaceAccess(profile,id){
- const w=professionWorkspaces.find(v=>v.id===id);if(!w||!profile?.snapshot?.claimed)return null;
- if(!w.role)return "Starter";
- const b=profile.business;if(!b)return null;
- return b.primary===w.role?"Primary":b.secondary===w.role?"Secondary":"Basic";
-}
-export function orderedWorkspaces(profile){return professionWorkspaces.filter(w=>workspaceAccess(profile,w.id)).slice().sort((a,b)=>["Primary","Secondary","Starter","Basic"].indexOf(workspaceAccess(profile,a.id))-["Primary","Secondary","Starter","Basic"].indexOf(workspaceAccess(profile,b.id)));}
-// Workspace routing is UI-only; contract role/capacity checks remain authoritative.
-export function ownedWorkspaces(profile){return orderedWorkspaces(profile).filter(w=>workspaceAccess(profile,w.id)!=="Basic");}
-export function defaultWorkspace(profile){return ownedWorkspaces(profile).find(w=>workspaceAccess(profile,w.id)==="Primary")?.id??"starter";}
-export function workspaceLayerAllows(workspace,layer){return layer==="shared"||workspace===layer||(layer==="irrigation"||layer==="crop-market")&&["starter","farmer"].includes(workspace);}
-export function workspaceShopLayer(id){return id==="tools"?"craftsman":id==="cafe"?"chef":id==="poultry"?"rancher":"crop-market";}
-export function workspaceRoads(workspace,roads){
- const shared=["main","farmhouse","warehouse","village-lane"];
- const local={starter:["farm-gate","seed","produce","pond"],farmer:["seed","produce","pond"],rancher:["cattle","coop-lane","village-shops"],chef:["village-shops"],craftsman:["tools"]};
- const selected=roads.filter(r=>shared.includes(r.id)||(local[workspace]??[]).includes(r.id));
- return workspace==="farmer"?[...selected,{id:"garden-lane",x:0,z:-5.6,w:1.5,d:13.2}]:selected;
-}
+// Compatibility exports; scene routing and geometry are independent of wallet transactions.
+export {professionWorkspaces,workspaceAccess,orderedWorkspaces,ownedWorkspaces,defaultWorkspace,retainWorkspace,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,farmPassageFence,clearFarmPassage} from "../farm-workspaces.mjs";
 export const commercialCrops=Object.freeze(["corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]);
 export const commercialBeds=Object.freeze(Array.from({length:6},(_,i)=>Object.freeze({x:-4.7+(i%3)*4.7,z:-14.5-Math.floor(i/3)*3.4})));
 export function commercialCare(session,index,now,item="corn"){

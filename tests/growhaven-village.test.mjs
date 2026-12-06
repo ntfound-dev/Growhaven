@@ -12,3 +12,20 @@ test("public village uses real reads, separate scene and no wallet or local bala
  const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
+
+import {FULL_VILLAGE_PORTAL,villagePortal} from "../gno3d/village-layout.mjs";
+import {farmRoads,farmShops} from "../gno3d/layout.mjs";
+import {boundaryRects,landscapeClear,BOUNDARY_CENTER} from "../gno3d/nature.mjs";
+import {moveWithCollision,PLAYER_RADIUS} from "../gno3d/rooms.mjs";
+test("World Full removes duplicate farm market shops and moves gate to reachable perimeter",()=>{
+ assert.deepEqual(farmShops(true).map(s=>s.id),["tools","poultry","cafe"]);
+ assert.ok(farmShops(false).some(s=>s.id==="seed")&&farmShops(false).some(s=>s.id==="produce"));
+ assert.equal(villagePortal(false),VILLAGE_PORTAL);assert.equal(villagePortal(true),FULL_VILLAGE_PORTAL);
+ assert.equal(nearPortal(0,13.4,true),false);assert.equal(nearPortal(0,24,true),true);
+ const roads=farmRoads(true),lane=roads.find(r=>r.id==="village-lane");
+ assert.ok(!roads.some(r=>r.id==="seed"||r.id==="produce"));
+ assert.ok(lane.z-lane.d/2<=2.3&&lane.z+lane.d/2>=BOUNDARY_CENTER-.1);
+ assert.equal(landscapeClear(0,24,.38,true),false);
+ const p=moveWithCollision(0,1,0,30,boundaryRects(),PLAYER_RADIUS);
+ assert.ok(nearPortal(p.x,p.z,true));assert.ok(p.z<=25);
+});

@@ -32,7 +32,7 @@ export function retainWorkspace(profile,current="starter") {
 }
 export function workspaceLayerAllows(workspace,layer) {
  return layer==="shared"||workspace===layer||
-  (workspace==="starter"&&["irrigation","crop-market"].includes(layer));
+  (workspace==="starter"&&layer==="irrigation");
 }
 export function workspaceShopLayer(id) {
  return id==="tools"?"craftsman":id==="cafe"?"chef":id==="poultry"?"rancher":"crop-market";
@@ -42,7 +42,7 @@ export function workspaceShopLayer(id) {
 const FARM_PASSAGE=Object.freeze({id:"farm-inner-aisle",x:2.35,z:-6.8,w:1.0,d:8.4});
 export function workspaceRoads(workspace,roads) {
  const shared=["main","farmhouse","warehouse","village-lane"];
- const local={starter:["farm-gate","seed","produce","pond"],rancher:["cattle","coop-lane","village-shops"],chef:["village-shops"],craftsman:["tools"]};
+ const local={starter:["farm-gate","pond"],rancher:["cattle","coop-lane","village-shops"],chef:["village-shops"],craftsman:["tools"]};
  const selected=roads.filter(r=>shared.includes(r.id)||(local[workspace]??[]).includes(r.id));
  return workspace==="starter"?[...selected,FARM_PASSAGE]:selected;
 }

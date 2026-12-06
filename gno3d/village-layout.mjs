@@ -1,5 +1,7 @@
 // Scene positions and interaction radii share the same data. No economic state here.
 export const VILLAGE_PORTAL=Object.freeze({x:0,z:13.4});
+export const FULL_VILLAGE_PORTAL=Object.freeze({x:0,z:24.65});
+export const villagePortal=full=>full?FULL_VILLAGE_PORTAL:VILLAGE_PORTAL;
 export const STATIONS=Object.freeze([
  {id:"market",name:"Market",x:-6,z:-4,color:0x9a6140,action:"trade-section"},
  {id:"quests",name:"Quest Board",x:0,z:-7,color:0xb58a4d,action:"orders-section"},
@@ -8,7 +10,7 @@ export const STATIONS=Object.freeze([
  {id:"assets",name:"Livestock exchange",x:6,z:5,color:0xa66e53,action:"assets-section"},
  {id:"farm",name:"Your private farm",x:0,z:9,color:0x557647,action:null}
 ].map(Object.freeze));
-export function nearPortal(x,z){return Math.hypot(x-VILLAGE_PORTAL.x,z-VILLAGE_PORTAL.z)<=2.1;}
+export function nearPortal(x,z,full=false){const portal=villagePortal(full);return Math.hypot(x-portal.x,z-portal.z)<=2.1;}
 export function nearestStation(x,z,radius=2.5){
  let best=null,d=radius;
  for(const s of STATIONS){const n=Math.hypot(x-s.x,z-s.z);if(n<=d){d=n;best=s;}}

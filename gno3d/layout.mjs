@@ -7,6 +7,8 @@ export const SHOPS=[
  {id:"poultry",name:"Egg & Poultry",x:-4,z:10.5,w:4.4,d:3.0},
  {id:"cafe",name:"The Farm Kitchen",x:4,z:10.5,w:4.4,d:3.0}
 ];
+// World Full trades at Village Market; practice and legacy worlds keep local shops.
+export const farmShops=full=>full?SHOPS.filter(s=>s.id!=="seed"&&s.id!=="produce"):SHOPS;
 // Legacy layout reference for existing tests; the active game uses SHOPS.
 export const MARKET=SHOPS[0];
 export const COOP={x:-5,z:18,w:6,d:5};
@@ -32,3 +34,7 @@ export const FENCES=[
  {x:-3.225,z:-2.6,length:9.15,vertical:false},
  {x:5.575,z:-2.6,length:4.45,vertical:false}
 ];
+
+// World Full extends the same main lane to the boundary gate.
+export const FULL_VILLAGE_LANE=Object.freeze({id:"village-lane",x:0,z:13.825,w:2.2,d:23.55});
+export const farmRoads=full=>full?ROADS.filter(r=>r.id!=="seed"&&r.id!=="produce").map(r=>r.id==="village-lane"?FULL_VILLAGE_LANE:r):ROADS;

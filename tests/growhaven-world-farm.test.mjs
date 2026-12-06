@@ -152,3 +152,8 @@ test("Dry growing field offers refill, never on empty, watered or mature fields"
  assert.equal(fieldRefillAvailable({...s,pending:{}},bed,1000),false);
  assert.equal(fieldRefillAvailable({...s,profile:{business:{irrigation:{water:6,capacity:6}}}},bed,1000),false);
 });
+
+test("Full workspaces do not mount crop-market stalls or their dead-end paths",()=>{
+ assert.equal(workspaceLayerAllows("starter","crop-market"),false);
+ assert.ok(!workspaceRoads("starter",ROADS).some(r=>r.id==="seed"||r.id==="produce"));
+});

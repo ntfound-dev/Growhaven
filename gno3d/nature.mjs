@@ -1,5 +1,5 @@
 import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "./build.mjs";
-import {ROADS,HOUSES,SHOPS,COOP} from "./layout.mjs";
+import {farmRoads,HOUSES,farmShops,COOP} from "./layout.mjs";
 import {rect,blocked,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {stallBounds,milkReady} from "./cattle.mjs";
 import {hasGear,freeCarry,feedCapacity} from "./gear.mjs";
@@ -51,8 +51,8 @@ export function barnColliders(){
  rect(11.75,16.25,1.05,1.3),rect(18.25,16.25,1.05,1.3),rect(15,16.96,6.5,.20),...stallBounds()];
  return a;
 }
-export function landscapeClear(x,z,r=.35){
- const reserved=[...ROADS.map(v=>rect(v.x,v.z,v.w,v.d)),...HOUSES.map(v=>rect(v.x,v.z,7.4,6.8)),...FIELD_SLOTS.map(v=>rect(v.x,v.z,3.95,3.65)),...FENCE_SLOTS.map((_,i)=>fenceBounds(i)),...SHOPS.map(s=>rect(s.x,s.z,s.w+.7,s.d+.7)),rect(-14,10,10.8,7.4),rect(BARN.x,BARN.z,BARN.w+.5,BARN.d+.5),rect(COOP.x,COOP.z,COOP.w+.5,COOP.d+.5)];
+export function landscapeClear(x,z,r=.35,full=false){
+ const reserved=[...farmRoads(full).map(v=>rect(v.x,v.z,v.w,v.d)),...HOUSES.map(v=>rect(v.x,v.z,7.4,6.8)),...FIELD_SLOTS.map(v=>rect(v.x,v.z,3.95,3.65)),...FENCE_SLOTS.map((_,i)=>fenceBounds(i)),...farmShops(full).map(s=>rect(s.x,s.z,s.w+.7,s.d+.7)),rect(-14,10,10.8,7.4),rect(BARN.x,BARN.z,BARN.w+.5,BARN.d+.5),rect(COOP.x,COOP.z,COOP.w+.5,COOP.d+.5)];
  return !blocked(x,z,reserved,r);
 }
 export function activeFieldCount(state){return Math.min(state.plots.length,FIELD_SLOTS.length)}

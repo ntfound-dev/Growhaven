@@ -6,9 +6,9 @@ function at(points,d){
  for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],l=dist(a,b);if(d<=l&&l>0){const t=Math.max(0,d/l);return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}}d-=l}
  return {...points[points.length-1]};
 }
-export function makeWorkRoute(plot,x,z){
+export function makeWorkRoute(plot,x,z,reverseOverride){
  const corners=[{x:plot.x-.8,z:plot.z+1.13},{x:plot.x-.8,z:plot.z-1.13},{x:plot.x+.8,z:plot.z-1.13},{x:plot.x+.8,z:plot.z+1.13}];
- const start={x,z},reverse=dist(start,corners[3])<dist(start,corners[0]),points=reverse?corners.reverse():corners;
+ const start={x,z},reverse=reverseOverride??(dist(start,corners[3])<dist(start,corners[0])),points=reverse?corners.reverse():corners;
  const approach=[start,points[0]];
  const distance=length(points);
  return {points,approach,reverse,distance,duration:distance/WORK_SPEED,approachDuration:length(approach)/APPROACH_SPEED};
@@ -38,3 +38,6 @@ export function workedCount(work){
  return Math.min(16,8+Math.floor((d-3.86+.35)/.60)*2);
 }
 export function carriedWheat(wheat,work){return wheat+(work?.action==="harvest"?2*workedCount(work)/16:0)}
+
+// Network visuals reuse the same physically walkable route; no transaction logic here.
+export function chainWorkRoute(plot,x,z,colliders){const first=makeWorkRoute(plot,x,z);if(routeClear(first,colliders))return first;const other=makeWorkRoute(plot,x,z,!first.reverse);return routeClear(other,colliders)?other:null;}

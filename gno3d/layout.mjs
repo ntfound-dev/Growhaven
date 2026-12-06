@@ -47,9 +47,13 @@ export const GATE_FIELD_LANES=Object.freeze([
  {id:"gate-field-lane-west",x:-5.75,z:18.7,w:11.5,d:.85},
  {id:"gate-field-lane-east",x:4.95,z:17.4,w:9.9,d:.85}
 ].map(Object.freeze));
+export const EAST_MEADOW_LANES=Object.freeze([
+ {id:"east-meadow-lane",x:17.4,z:11.1,w:.9,d:18.2},
+ {id:"east-meadow-connector",x:13.5,z:17.4,w:8.1,d:.85}
+].map(Object.freeze));
 export const farmRoads=full=>full?[...ROADS.filter(r=>r.id!=="seed"&&r.id!=="produce").map(r=>{
  if(r.id==="village-lane")return FULL_VILLAGE_LANE;
  if(r.id==="main")return {...r,x:.7,w:41.8};
  if(r.id==="farmhouse")return {...r,x:FULL_FARMHOUSE.x};
  return r;
-}),...RESERVE_LANES,...GATE_FIELD_LANES]:ROADS;
+}),...RESERVE_LANES,...GATE_FIELD_LANES,...EAST_MEADOW_LANES]:ROADS;

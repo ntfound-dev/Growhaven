@@ -34,7 +34,7 @@ import {RESERVED_FIELD_SITES} from "../gno3d/build.mjs";
 import {workspaceRoads} from "../gno3d/farm-workspaces.mjs";
 test("Future fields fill vacant side blocks without changing owned slot IDs or blocking roads",()=>{
  const sites=RESERVED_FIELD_SITES,slots=farmFieldSlots(true);
- assert.equal(sites.length,13);assert.equal(slots.length,12);
+ assert.equal(sites.length,19);assert.equal(slots.length,12);
  const existing=slots.map(p=>rect(p.x,p.z,3.72,3.42));
  const roads=workspaceRoads("starter",farmRoads(true));
  const lanes=roads.filter(r=>r.id.startsWith("reserve-lane-"));
@@ -68,4 +68,29 @@ test("Gate-side reserve adds seven fields without moving existing sites or block
  }
  for(const lane of GATE_FIELD_LANES)assert.ok(overlaps(mainBox,rect(lane.x,lane.z,lane.w,lane.d)));
  assert.equal(workspaceRoads("rancher",farmRoads(true)).filter(r=>r.id.startsWith("gate-field-lane")).length,0);
+});
+
+import {EAST_MEADOW_FIELDS} from "../gno3d/build.mjs";
+import {EAST_MEADOW_LANES} from "../gno3d/layout.mjs";
+import {workspaceLayerAllows} from "../gno3d/farm-workspaces.mjs";
+test("Eastern meadow fills the Starter-only lawn and preserves the previous 25 sites",()=>{
+ assert.equal(EAST_MEADOW_FIELDS.length,6);
+ assert.deepEqual(RESERVED_FIELD_SITES.slice(6,13),GATE_FIELD_SITES);
+ assert.deepEqual(RESERVED_FIELD_SITES.slice(13),EAST_MEADOW_FIELDS);
+ const earlier=[...farmFieldSlots(true),...RESERVED_FIELD_SITES.slice(0,13)];
+ const roads=workspaceRoads("starter",farmRoads(true));
+ const newRoads=EAST_MEADOW_LANES.map(r=>rect(r.x,r.z,r.w,r.d));
+ const main=roads.find(r=>r.id==="main"),branch=roads.find(r=>r.id==="gate-field-lane-east");
+ assert.ok(overlaps(newRoads[0],rect(main.x,main.z,main.w,main.d)));
+ assert.ok(overlaps(newRoads[0],newRoads[1]));
+ assert.ok(overlaps(newRoads[1],rect(branch.x,branch.z,branch.w,branch.d)));
+ for(const [i,p] of EAST_MEADOW_FIELDS.entries()){
+  const b=rect(p.x,p.z,3.72,3.42);
+  for(const q of [...earlier,...EAST_MEADOW_FIELDS.filter((_,j)=>i!==j)])assert.equal(overlaps(b,rect(q.x,q.z,3.72,3.42)),false);
+  for(const grass of GRASS_PATCHES)assert.equal(overlaps(b,rect(grass.x,grass.z,1.6,1.6)),false);
+  for(const tree of TREES)assert.equal(overlaps(b,rect(tree.x,tree.z,.8,.8)),false);
+ }
+ assert.ok(workspaceLayerAllows("starter","starter"));
+ assert.equal(workspaceLayerAllows("rancher","starter"),false);
+ for(const role of ["rancher","chef","craftsman"])assert.ok(!workspaceRoads(role,farmRoads(true)).some(r=>r.id.startsWith("east-meadow")));
 });

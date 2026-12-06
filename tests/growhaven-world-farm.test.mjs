@@ -24,7 +24,7 @@ test("world actions restricted to eligible chain wheat and shops",()=>{
 test("3D mode has explicit storage isolation and no optimistic chain changes",()=>{
  const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");
  assert.match(code,/if\(networkMode\)return;try\{localStorage.setItem/);
- assert.match(code,/if\(networkMode\)\{const a=available\(\);if\(fullMode/);assert.match(code,/if\(a\)void chainWorld.act/);assert.match(code,/chainWorld.actCommand\(\{action:\{plant:"Plant",water:"Water",harvest:"Harvest"\}/);
+ assert.match(code,/if\(networkMode\)\{const a=available\(\);if\(fullMode/);assert.match(code,/if\(a\)void chainWorld.act/);assert.match(code,/chainWorld.actCommand\(\{action:c.action,args:c.args\}/);
  assert.equal((code.match(/localStorage.setItem/g)||[]).length,1);
 });
 
@@ -32,14 +32,14 @@ test("Full expansion projection uses live land and never a local save",()=>{cons
 
 test("Full exploration stays responsive during sync but world writes remain blocked",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(code.includes("const walletBusy=!fullMode&&!!chainWorld?.state().busy"));assert.equal(worldAction({snapshot:s,busy:true},{type:"plot",i:0},1000),null);assert.equal(worldAction({snapshot:s,pending:{state:"hash"}},{type:"plot",i:0},1000),null);});
 
-import {commercialBeds,commercialCare} from "../gno3d/chain/world-farm.mjs";
-test("Commercial beds use real crop slots and authorize only valid crop care",()=>{const b={cropJobs:[{item:"tomato",ready:100,watered:false,fertilized:false},{item:"",ready:0}],irrigation:{water:1},stock:{tomatoSeed:1}},state={snapshot:{claimed:true},profile:{business:b,inventory:{cornSeeds:2,fertilizer:1}}};assert.equal(commercialBeds.length,6);assert.deepEqual(commercialCare(state,0,50000).map(x=>x.action),["WaterFarmerCrop","FertilizeVegetables"]);assert.equal(commercialCare(state,0,100000)[0].action,"HarvestVegetables");assert.deepEqual(commercialCare(state,1,50000,"tomato")[0].args,[1,"tomato"]);assert.equal(commercialCare({...state,pending:{}},0,50000).length,0);assert.equal(commercialCare(state,1,50000,"pesticide").length,0);});
+import {commercialCare} from "../gno3d/chain/world-farm.mjs";
+test("Commercial beds use real crop slots and authorize only valid crop care",()=>{const b={cropJobs:[{item:"tomato",ready:100,watered:false,fertilized:false},{item:"",ready:0}],irrigation:{water:1},stock:{tomatoSeed:1}},state={snapshot:{claimed:true},profile:{business:b,inventory:{cornSeeds:2,fertilizer:1}}};assert.deepEqual(commercialCare(state,0,50000).map(x=>x.action),["WaterFarmerCrop","FertilizeVegetables"]);assert.equal(commercialCare(state,0,100000)[0].action,"HarvestVegetables");assert.deepEqual(commercialCare(state,1,50000,"tomato")[0].args,[1,"tomato"]);assert.equal(commercialCare({...state,pending:{}},0,50000).length,0);assert.equal(commercialCare(state,1,50000,"pesticide").length,0);});
 
 import {professionWorkspaces,workspaceAccess,orderedWorkspaces} from "../gno3d/chain/world-farm.mjs";
 test("Profession workspaces prioritize verified primary and secondary without inventing exclusive rights",()=>{const p={snapshot:{claimed:true},business:{primary:"Chef",secondary:"Rancher"}};assert.deepEqual(orderedWorkspaces(p).map(w=>w.id),["chef","rancher","starter","craftsman"]);assert.equal(workspaceAccess(p,"farmer"),null);assert.equal(workspaceAccess(p,"chef"),"Primary");assert.equal(workspaceAccess({snapshot:{claimed:false}},"chef"),null);assert.equal(new Set(professionWorkspaces.map(w=>w.x+","+w.z)).size,4);});
 
 
-test("Full direct crop actions animate without optimistic economy writes",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(code,/startChainWork\(c.action,target\)/);assert.match(code,/startChainWork\(a,target\)/);const animation=code.split("}else if(chainWork){")[1].split("}else if(natureWork){")[0];assert.match(animation,/can.visible=w.action==="water"/);assert.match(animation,/sickle.visible=w.action==="harvest"/);assert.doesNotMatch(animation,/\b(?:apply|advanceWork|persist)\s*\(/);});
+test("Full direct crop actions animate without optimistic economy writes",()=>{const code=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(code,/startChainWork\(c.action,target\)/);assert.match(code,/submitFieldAction\(\)/);const animation=code.split("}else if(chainWork){")[1].split("}else if(natureWork){")[0];assert.match(animation,/can.visible=w.action==="water"/);assert.match(animation,/sickle.visible=w.action==="harvest"/);assert.doesNotMatch(animation,/\b(?:apply|advanceWork|persist)\s*\(/);});
 
 
 import {wheatQuickBatch} from "../gno3d/chain/world-farm.mjs";
@@ -51,7 +51,7 @@ import {chainWorkRoute, routePoint, scatterAtStep} from "../gno3d/workpath.mjs";
 import {rect} from "../gno3d/rooms.mjs";
 
 test("fertilizer lands beside the worker on both commercial crop aisles", () => {
- const bed = commercialBeds[0];
+ const bed = FIELD_SLOTS[0];
  const route = chainWorkRoute(bed, bed.x, bed.z + 2, []);
  assert.ok(route);
  const samples = [0, 0.5, 1].map(fraction => {
@@ -84,18 +84,31 @@ test("shared Coin, wheat and every purchased seed survive role selection and wor
  assert.equal(worldBag(null),null);
 });
 
-import {farmPassageFence,clearFarmPassage} from "../gno3d/farm-workspaces.mjs";
-import {FENCE_SLOTS,fenceBounds} from "../gno3d/build.mjs";
+import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "../gno3d/build.mjs";
 import {moveWithCollision,PLAYER_RADIUS} from "../gno3d/rooms.mjs";
-test("Unified farm passage is open in Full layout and preserves offline fence indexes",()=>{
- const opening=FENCE_SLOTS.filter(farmPassageFence);
- assert.equal(opening.length,2);
- const fences=FENCE_SLOTS.map((f,i)=>farmPassageFence(f)?null:fenceBounds(i)).filter(Boolean);
+import {projectUnifiedFields,fieldCommands,unifiedWheatBatch} from "../gno3d/unified-fields.mjs";
+test("Original rear fence is restored, and inner aisle stays inside the farm",()=>{
+ const fences=FENCE_SLOTS.map((_,i)=>fenceBounds(i));
  const moved=moveWithCollision(2.35,.8,0,-13.5,fences,PLAYER_RADIUS);
- assert.ok(Math.abs(moved.z+12.7)<.05);
- const local=moveWithCollision(2.35,.8,0,-13.5,FENCE_SLOTS.map((_,i)=>fenceBounds(i)),PLAYER_RADIUS);
- assert.ok(local.z>-11.8);
- assert.equal(clearFarmPassage(2.35,-11.8,.4),false);
- assert.equal(workspaceRoads("starter",ROADS).filter(r=>r.id==="farm-crop-aisle").length,1);
- assert.equal(workspaceRoads("chef",ROADS).some(r=>r.id==="farm-crop-aisle"),false);
+ assert.ok(moved.z>-11.8);
+ assert.ok(workspaceRoads("starter",ROADS).some(r=>r.id==="farm-inner-aisle"));
+ assert.ok(!workspaceRoads("chef",ROADS).some(r=>r.id==="farm-inner-aisle"));
+});
+test("Unified fields select all seed types without altering native crop IDs or losing occupied jobs",()=>{
+ const land=Array.from({length:6},()=>({ready:0,watered:false}));
+ const jobs=[{item:"",ready:0},{item:"tomato",ready:100,watered:false,fertilized:false},{item:"",ready:0}];
+ const business={land,cropJobs:jobs,stock:{carrotSeed:2,bellPepperSeed:1},irrigation:{water:2},capacity:48,used:10};
+ const session={snapshot:{claimed:true,seeds:0},profile:{business,inventory:{cornSeeds:0,fertilizer:1}}};
+ const view=projectUnifiedFields(business);
+ assert.equal(view.beds.length,6);assert.equal(view.beds[1].kind,"commercial");
+ assert.deepEqual(fieldCommands(session,view.beds[0],0,0,"carrot")[0].args,[0,"carrot"]);
+ assert.deepEqual(fieldCommands(session,view.beds[4],4,0,"bellPepper")[0].args,[0,"bellPepper"]);
+ assert.equal(fieldCommands(session,view.beds[0],0,0,"wheat").length,0);
+ assert.equal(fieldCommands(session,view.beds[1],1,100000)[0].action,"HarvestVegetables");
+ assert.equal(fieldCommands({...session,pending:{}},view.beds[0],0,0,"carrot").length,0);
+ assert.equal(projectUnifiedFields(business,{1:4}).beds[4].index,1);
+ const crowded={...business,land:land.map(()=>({ready:100,watered:true}))};
+ const overflow=projectUnifiedFields(crowded);assert.deepEqual(overflow.overflow,[1]);
+ assert.ok(overflow.beds.every(x=>x.kind==="wheat"));
+ assert.equal(jobs[1].item,"tomato");
 });

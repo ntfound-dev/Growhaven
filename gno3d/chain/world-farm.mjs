@@ -23,9 +23,8 @@ export function worldBag(profile){
  return {items,seeds:count(["seed","cornSeed","vegetableSeed",...namedGoods.map(k=>k+"Seed")]),crops:count(["wheat","corn","vegetables",...namedGoods]),used:profile.business?.used,capacity:profile.business?.capacity};
 }
 // Compatibility exports; scene routing and geometry are independent of wallet transactions.
-export {professionWorkspaces,workspaceAccess,orderedWorkspaces,ownedWorkspaces,defaultWorkspace,retainWorkspace,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,farmPassageFence,clearFarmPassage} from "../farm-workspaces.mjs";
+export {professionWorkspaces,workspaceAccess,orderedWorkspaces,ownedWorkspaces,defaultWorkspace,retainWorkspace,workspaceLayerAllows,workspaceShopLayer,workspaceRoads} from "../farm-workspaces.mjs";
 export const commercialCrops=Object.freeze(["corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]);
-export const commercialBeds=Object.freeze(Array.from({length:6},(_,i)=>Object.freeze({x:-4.7+(i%3)*4.7,z:-14.5-Math.floor(i/3)*3.4})));
 export function commercialCare(session,index,now,item="corn"){
  const p=session?.profile,b=p?.business,inv=p?.inventory,j=b?.cropJobs?.[index];
  if(session?.busy||session?.pending||!session?.snapshot?.claimed||!j||!inv)return [];

@@ -38,16 +38,8 @@ export function workspaceShopLayer(id) {
  return id==="tools"?"craftsman":id==="cafe"?"chef":id==="poultry"?"rancher":"crop-market";
 }
 
-// Continue the original east aisle through the rear fence to the commercial beds.
-// Only Full mode uses this passage; local practice fences keep their original IDs.
-const FARM_PASSAGE=Object.freeze({id:"farm-crop-aisle",x:2.35,z:-7.55,w:1.2,d:10.1});
-export function farmPassageFence(fence) {
- return !fence.vertical&&fence.z===-11.8&&fence.x>0&&fence.x<5.2;
-}
-export function clearFarmPassage(x,z,r=0) {
- return Math.abs(x-FARM_PASSAGE.x)>FARM_PASSAGE.w/2+r||
-  Math.abs(z-FARM_PASSAGE.z)>FARM_PASSAGE.d/2+r;
-}
+// Inner farm aisle ends inside the original fenced plot grid.
+const FARM_PASSAGE=Object.freeze({id:"farm-inner-aisle",x:2.35,z:-6.8,w:1.0,d:8.4});
 export function workspaceRoads(workspace,roads) {
  const shared=["main","farmhouse","warehouse","village-lane"];
  const local={starter:["farm-gate","seed","produce","pond"],rancher:["cattle","coop-lane","village-shops"],chef:["village-shops"],craftsman:["tools"]};

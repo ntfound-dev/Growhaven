@@ -94,17 +94,19 @@ async function worldScenarios(browser,c){
    await page.waitForFunction(()=>document.querySelector("#world canvas")?.dataset.workspace==="starter");
    await page.locator("#full-hud-action").filter({hasText:"Farm journal"}).waitFor({state:"visible"});
    assert.equal(await page.locator("#workspace-open").isVisible(),false);
-   // Traverse the merged map using the real player movement and collision system.
+   // Reach the existing inside-fence crop bed using normal movement.
    await page.keyboard.down("ArrowUp");
-   try{await page.waitForFunction(()=>Number(document.querySelector("#world canvas")?.dataset.farmZ)<-12.6,{},{timeout:60000});}
+   try{await page.waitForFunction(()=>Number(document.querySelector("#world canvas")?.dataset.farmZ)<-3.5,{},{timeout:60000});}
    finally{await page.keyboard.up("ArrowUp");}
    await page.keyboard.down("ArrowLeft");
    try{await page.waitForFunction(()=>Number(document.querySelector("#world canvas")?.dataset.farmX)<.15,{},{timeout:30000});}
    finally{await page.keyboard.up("ArrowLeft");}
+   if(action==="plant")await page.locator("#commercial-seed").selectOption("tomato");
    await page.evaluate(async()=>{
     const {workSample}=await import("./game.mjs");
     window.sampleWork=workSample;
-    window.adena.DoContract=()=>new Promise(resolve=>{
+    window.adena.DoContract=params=>new Promise(resolve=>{
+     window.__fieldCall=params.messages[0].value;
      window.__testWrites=(window.__testWrites||0)+1;
      window.decline=()=>resolve({status:"fail",type:"TRANSACTION_REJECTED"});
     });
@@ -112,6 +114,9 @@ async function worldScenarios(browser,c){
    const trigger=page.locator(action==="fertilize"?"#commercial-fertilize":"#action");
    await trigger.filter({hasText:new RegExp(action,"i")}).click();
    await page.waitForFunction(()=>window.__testWrites===1);
+   const call=await page.evaluate(()=>window.__fieldCall);
+   assert.equal(call.func,({plant:"PlantNamedCrop",water:"WaterFarmerCrop",fertilize:"FertilizeVegetables",harvest:"HarvestVegetables"})[action]);
+   if(action==="plant")assert.deepEqual(call.args,["1","tomato"]);else assert.deepEqual(call.args,["1"]);
    const captured=await page.waitForFunction(expected=>{
     const sample=window.sampleWork();
     if(sample.action!==expected||!sample.impacts.length)return false;

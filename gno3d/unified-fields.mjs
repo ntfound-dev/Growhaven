@@ -1,0 +1,55 @@
+import {commercialCare,commercialCrops,worldAction,wheatQuickBatch} from "./chain/world-farm.mjs";
+import {CROPS} from "./crops.mjs";
+
+// A render-only projection. Wheat IDs and commercial job IDs are distinct on-chain.
+// Occupied wheat retains its native plot. Commercial jobs fill free physical plots;
+// if an older account has more active jobs than land, the journal retains access.
+export function projectUnifiedFields(business,preferred={}) {
+ const land=business?.land??[],jobs=business?.cropJobs??[];
+ const beds=land.map((job,index)=>({kind:job.ready?"wheat":"empty",index,job}));
+ const active=jobs.map((job,index)=>({job,index})).filter(x=>x.job.ready);
+ const placed=new Set(),placement={},overflow=[];
+ function place(entry,at) {
+  if(!Number.isInteger(at)||beds[at]?.kind!=="empty")return false;
+  beds[at]={kind:"commercial",index:entry.index,job:entry.job};
+  placement[entry.index]=at;placed.add(entry.index);return true;
+ }
+ for(const entry of active)place(entry,preferred[entry.index]);
+ for(const entry of active) {
+  if(placed.has(entry.index))continue;
+  if(!place(entry,entry.index)&&!place(entry,beds.findIndex(b=>b.kind==="empty")))overflow.push(entry.index);
+ }
+ return {beds,placement,overflow};
+}
+
+export const fieldCropIds=Object.freeze(["wheat",...commercialCrops]);
+export function fieldCropName(id) {
+ return id==="bellPepper"?"Bell pepper":id==="vegetables"?"Vegetables":CROPS[id]?.name??id;
+}
+export function fieldVisualCrop(id) {
+ return id==="bellPepper"?"pepper":id==="vegetables"?"lettuce":id;
+}
+export function fieldSeedCount(session,id) {
+ const p=session?.profile,stock=p?.business?.stock;
+ return id==="wheat"?session?.snapshot?.seeds??0:id==="corn"?p?.inventory?.cornSeeds??0:
+  id==="vegetables"?stock?.vegetableSeeds??0:stock?.[id+"Seed"]??0;
+}
+export function fieldCommands(session,bed,physicalIndex,now,selected="wheat") {
+ if(!bed||session?.busy||session?.pending||!session?.snapshot?.claimed)return [];
+ if(bed.kind==="commercial")return commercialCare(session,bed.index,now);
+ if(bed.kind==="empty"&&selected!=="wheat"){
+  const jobs=session.profile?.business?.cropJobs??[];
+  const index=jobs[physicalIndex]&&!jobs[physicalIndex].ready?physicalIndex:jobs.findIndex(j=>!j.ready);
+  return index<0?[]:commercialCare(session,index,now,selected);
+ }
+ const action=worldAction(session,{type:"plot",i:bed.index},now);
+ if(!action)return [];
+ const name={plant:"Plant",water:"Water",harvest:"Harvest"}[action];
+ return name?[{action:name,args:[bed.index],label:name}]:[];
+}
+export function unifiedWheatBatch(session,view,index,now,selected) {
+ const bed=view.beds[index];
+ if(!bed||bed.kind==="commercial"||(bed.kind==="empty"&&selected!=="wheat"))return null;
+ const batch=wheatQuickBatch(session,bed.index,now);
+ return batch&&batch.ids.every(id=>view.beds[id]?.kind!=="commercial")?batch:null;
+}

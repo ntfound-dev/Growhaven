@@ -51,6 +51,7 @@
 .station-panel.market-surface #village-trade button:disabled{opacity:1;cursor:not-allowed}
 .station-panel.market-surface #village-trade .market-checkout>button:disabled,.station-panel.market-surface #village-trade .conversion-controls>button:disabled{background:#d5e1d5;color:#597264}
 .station-panel.market-surface #village-trade button:focus-visible{outline:2px solid #9d6e29;outline-offset:2px}
+.station-panel.market-surface #village-trade-body .coin-conversion{display:grid;gap:12px}
 .conversion-summary{display:grid;gap:9px}
 .conversion-pair{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:4px;padding:4px;background:#e0eae0;border-radius:14px}
 .conversion-pair .market-metric{border-radius:10px;padding:13px 10px}

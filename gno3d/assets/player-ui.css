@@ -251,3 +251,29 @@
 .warehouse-disposal select{width:100%;min-height:42px;margin:8px 0;padding:8px;background:#fffdf7;color:#42382b;border:1px solid #dfd3c2;border-radius:8px}
 .warehouse-view .warehouse-discard{background:#975d4f;width:100%}
 .warehouse-empty{padding:10px;color:#857564;text-align:center}
+
+/* Shared farm and town warehouse: identical item tiles and in-game item picker. */
+.warehouse-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0}
+.warehouse-metrics>div{display:grid;gap:3px;background:#fffaf1;border:1px solid #e4d9c7;border-radius:8px;padding:7px 9px}
+.warehouse-metrics strong{font:750 16px system-ui}
+.warehouse-view .warehouse-item{width:100%;text-align:left;color:#42382b;cursor:pointer;font:600 11px/1.25 system-ui}
+.warehouse-view .warehouse-item[aria-pressed=true]{background:#f2e6d3;border-color:#af8856;box-shadow:inset 0 0 0 1px #af8856}
+.warehouse-item-copy{display:grid;gap:3px;min-width:0}
+.warehouse-item-copy small{font-size:9px;color:#69805e}
+.warehouse-inspect[hidden]{display:none!important}
+.warehouse-inspect{display:grid;gap:8px;padding:11px;border:1px solid #dfd0bb;border-radius:12px;background:#f6eee1}
+.warehouse-inspect-head{display:grid;grid-template-columns:42px 1fr 38px;align-items:center;gap:8px}
+.warehouse-inspect-head img{width:42px;height:42px}.warehouse-inspect-head>div{display:grid;gap:3px}
+.warehouse-view .warehouse-inspect-close{background:#e9ddcb;border:0;border-radius:8px;color:#554434;min-height:38px;font-size:20px}
+.warehouse-quantity{display:grid;grid-template-columns:40px 1fr 40px 54px;gap:6px;align-items:center;margin:8px 0}
+.warehouse-view .warehouse-quantity button{background:#fffaf2;color:#534333;border:1px solid #dfd0bb;border-radius:8px;min-height:40px}
+.warehouse-quantity output{text-align:center;font-weight:750}
+.warehouse-upgrade-note{text-align:center}
+#station-panel.warehouse-surface{width:min(420px,calc(100vw - 24px));max-height:76dvh;background:#fbf8f1;color:#3d352a;border:1px solid #dcd3c4;border-radius:18px;padding:0;overflow:auto}
+#station-panel.warehouse-surface .station-title{padding:14px;background:#f4ecdf;color:#3b3026;border-bottom:1px solid #e2d8c9}
+#station-panel.warehouse-surface #station-title{color:#3b3026;font:700 23px Georgia,serif}
+#station-panel.warehouse-surface #station-kicker{color:#8d6b49}
+#station-panel.warehouse-surface .station-title button{background:#ece2d4;color:#514437;border-color:#ddcfbc}
+#station-panel.warehouse-surface .station-intro,#station-panel.warehouse-surface .station-navigation,#station-panel.warehouse-surface .community-tools,#station-panel.warehouse-surface .village-support{display:none}
+#station-panel.warehouse-surface #village-trade{padding:12px;background:transparent;border:0;margin:0}
+#station-panel.warehouse-surface #village-trade-body{padding:0;margin:0;background:transparent}

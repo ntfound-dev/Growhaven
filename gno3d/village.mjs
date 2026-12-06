@@ -42,8 +42,9 @@ function renderViews(){
  el("station-panel").classList.toggle("merchant-mode",merchant||land||collection);el("station-panel").classList.toggle("land-counter",land);el("station-panel").classList.toggle("asset-counter",collection);
  el("station-panel").classList.toggle("market-surface",full&&(selected?.id==="market"||land||collection));
  el("station-panel").classList.toggle("animal-trade-only",animal);
+ el("station-panel").classList.toggle("warehouse-surface",full&&selected?.id==="warehouse"&&actions);
  el("station-data").hidden=actions||animal;
- el("station-kicker").textContent=indoor?"TOWN · INDOOR FACILITY":merchant?(selected?.id==="quests"?"NOTICEBOARD":"VILLAGE SHOP"):animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
+ el("station-kicker").textContent=full&&selected?.id==="warehouse"?"PERSONAL STORAGE":indoor?"TOWN · INDOOR FACILITY":merchant?(selected?.id==="quests"?"NOTICEBOARD":"VILLAGE SHOP"):animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
  el("station-kicker").hidden=animal&&!pending;
  el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Animal Shop":"Browse";
  el("station-views").querySelector('[data-station-view="actions"]').hidden=animal&&!full;el("station-views").querySelector('[data-station-view="actions"]').textContent=animal?"Checkout":"Trade";
@@ -64,7 +65,7 @@ function updateDock(){
  const pending=trading.state().pending;
  el("near-station").textContent=near?STATIONS.find(s=>s.id===near)?.name:guide?guideLabel||"Follow map · "+guide.name:"Town square";
  el("guide-cancel").hidden=!guide;
- el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Storage",assets:"Livestock",farm:"Farm"}[near]):"Directory";
+ el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm"}[near]):"Directory";
  el("station-toggle").classList.toggle("near-facility",!!near);
  el("station-toggle").dataset.facility=near??"";
 }

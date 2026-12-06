@@ -179,7 +179,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    const refresh=button("Refresh offer",()=>void task(()=>session.readLand()),locked);refresh.className="land-shop-refresh";sec.append(refresh);return;
   }
   if(full&&["market","quests"].includes(selected.id)){market(s,inv,locked);return;}
-  line(body,inv.coins+" Coin · "+inv.locked+" reserved");
+  if(!(full&&selected.id==="warehouse"))line(body,inv.coins+" Coin · "+inv.locked+" reserved");
   if(selected.id==="market"){
    const sec=section("NPC exchange");
    form(sec,[["Supply",full?fullSupplies:["cornSeed","corn","fertilizer"]],["Quantity",null,1,12,1]],"BuySupply",x=>x,locked,"Buy supply");
@@ -224,8 +224,8 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    if(b.primary==="Craftsman"&&b.rules)sec.append(button("Upgrade workshop · "+b.rules.facilityCost+" Coin",()=>{if(isAtRoom("workshop"))void submit({action:"UpgradeFacility",args:["Craftsman"]});},locked||info.jobs.length>=b.rules.maxFacility||inv.coins<b.rules.facilityCost));
   }
   if(full&&selected.id==="warehouse"){
-   const sec=section("Your warehouse");if(!isAtRoom("warehouse")){line(sec,"Walk inside to manage your storage.");return;}
-   const view=doc.createElement("div");sec.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom("warehouse"),submit:c=>void submit(c),doc});
+   if(!isAtRoom("warehouse")){line(body,"Walk inside to manage your storage.");return;}
+   const view=doc.createElement("div");body.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom("warehouse"),submit:c=>void submit(c),doc});
   }
   if(selected.id==="assets"){
    const sec=section(full?"Bring your animal home":"Productive hens");

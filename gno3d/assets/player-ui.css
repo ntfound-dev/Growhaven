@@ -77,3 +77,23 @@
  .full-world .valley-hud .stat{padding:0 4px}
  .full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{font-size:10px}
 }
+
+/* Compact mobile game chrome: no full-width opaque objective or extra wallet row. */
+@media(max-width:600px){
+ .full-world .valley-hud{gap:4px;grid-template-columns:minmax(0,1fr) auto}
+ .full-world .valley-hud .brand,.full-world .valley-hud .stats{background:#24392ed9;border-color:#ffffff26;box-shadow:none;border-radius:9px}
+ .full-world .valley-hud .brand{padding:5px 7px}
+ .full-world .valley-hud .brand strong{font-size:14px}
+ .full-world .valley-hud .mode{grid-column:1;min-height:44px;padding:0;gap:2px;border:0;box-shadow:none;background:#24392edb;border-radius:9px;flex-wrap:nowrap}
+ .full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{padding:3px 2px;min-height:44px;font-size:10px;line-height:1.1}
+ .full-world .valley-hud #village-travel{gap:2px;font-size:10px;padding:3px 2px}
+ .full-world .valley-hud #village-travel svg{display:none}
+ .full-world .valley-hud>.chain-world-panel:not([open]){grid-row:2;grid-column:2;align-self:start;background:#24392edb;border-color:#ffffff26;padding:0 7px}
+ .full-world .valley-hud>.chain-world-panel:not([open]) summary{gap:5px;font-size:11px}
+ .full-world .valley-hud>.chain-world-panel[open]{grid-row:3;grid-column:1/-1}
+ .full-world .valley-hud .quest{grid-row:4;grid-column:1/-1;min-height:0;padding:2px 4px;width:max-content;max-width:100%;background:transparent;border:0;box-shadow:none}
+ .full-world .valley-hud .quest strong{font-size:11px;color:#fff;text-shadow:0 1px 4px #19382c,0 1px 2px #19382c}
+ .full-world .valley-hud>#notice{grid-row:5;grid-column:1/-1;background:#24392edb;box-shadow:none;padding:4px 7px;font-size:10px}
+ .full-world .valley-hud>.valley-tools{display:none}
+}
+.full-world .chain-world-panel[open] #gameplay-session-open:not([hidden]){display:block;width:100%;margin:6px 0;background:#e5eddb;color:#254b34;border-radius:8px;font-weight:700;min-height:44px}

@@ -1,5 +1,8 @@
 import {moveWithCollision,PLAYER_RADIUS} from "./rooms.mjs";
 const WORK_SPEED=1.15,APPROACH_SPEED=2.35;
+// Submitted work is presentation, not a blockchain clock. Preserve normal
+// movement at low FPS while bounding per-frame travel and avoiding a tab-resume jump.
+export function chainVisualDelta(seconds){return Number.isFinite(seconds)?Math.max(0,Math.min(seconds,.25)):0;}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const length=points=>points.slice(1).reduce((sum,p,i)=>sum+dist(points[i],p),0);
 function at(points,d){

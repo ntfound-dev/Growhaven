@@ -130,3 +130,13 @@ test("Field animation waits for a wallet hash without altering the command or re
  assert.match(code,/onSubmitted:\(\)=>\{if\(chainWork===visual\)visual.submitted=true/);
  assert.ok(controller.indexOf("if(result?.hash)onSubmitted?.(result)")<controller.indexOf("await checkSubmitted(result);"));
 });
+
+test("growing named crop offers independent watering and fertilizer commands using its native job ID",()=>{
+ const job={item:"carrot",ready:100,watered:false,fertilized:false};
+ const session={snapshot:{claimed:true},profile:{inventory:{fertilizer:2},business:{cropJobs:[{ready:0},job],irrigation:{water:2}}}};
+ const bed={kind:"commercial",index:1,job};
+ assert.deepEqual(fieldCommands(session,bed,5,1000).map(c=>[c.action,c.args]),[["WaterFarmerCrop",[1]],["FertilizeVegetables",[1]]]);
+ job.watered=true;assert.deepEqual(fieldCommands(session,bed,5,1000).map(c=>c.action),["FertilizeVegetables"]);
+ job.fertilized=true;assert.equal(fieldCommands(session,bed,5,1000).length,0);
+ assert.deepEqual(fieldCommands(session,bed,5,100000).map(c=>c.action),["HarvestVegetables"]);
+});

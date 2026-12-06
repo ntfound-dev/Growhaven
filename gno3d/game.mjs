@@ -18,7 +18,7 @@ import {roadMeshData} from "./roads.mjs";
 import {shopBounds,shopFront,nearShop,maxTrade,trade,offer,SEED_PRICE,WHEAT_PRICE} from "./trade.mjs";
 import {STALLS,gateState,toggleGate,updateGate,gateBlocks,gateClear,cowPose,inPen,milkReady,nearMilking,nearFeed,MILK_DELAY,MILK_PRICE} from "./cattle.mjs";
 import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canFeed,natureAction,barnColliders,gateCollider,landscapeClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees,treeOccludes} from "./nature.mjs";
-import {makeWorkRoute,chainWorkRoute,scatterAtStep,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs";
+import {makeWorkRoute,chainWorkRoute,chainVisualDelta,scatterAtStep,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "./gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
 import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs";
@@ -745,7 +745,8 @@ $("gameplay-session-dialog").addEventListener("close",()=>{
  clearInput();
  $("chain-summary").focus();
 });
-addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{renderBudget.reset();if(document.hidden)clearInput()});
+let resetWorkFrame=false;
+addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{resetWorkFrame=true;renderBudget.reset();if(document.hidden)clearInput()});
 $("turn").onclick=()=>yaw+=Math.PI/2;
 let zoomed=false;$("zoom").onclick=()=>{zoomed=!zoomed;zoom=zoomed?1.32:1};
 let noticeUntil=performance.now()+4500;
@@ -997,7 +998,7 @@ function workCollisionRects(){
  return colliders;
 }
 function frame(){
- requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(document.hidden){renderBudget.reset();return;}renderBudget.frame(performance.now());
+ requestAnimationFrame(frame);const rawDelta=clock.getDelta();if(document.hidden){resetWorkFrame=true;renderBudget.reset();return;}const dt=resetWorkFrame?0:chainWork?.submitted?chainVisualDelta(rawDelta):Math.min(rawDelta,.05);resetWorkFrame=false;renderBudget.frame(performance.now());
  angle=approach(angle,yaw,8,dt);camZoom=approach(camZoom,zoom,5,dt);
  const kx=(keys.has("d")?1:0)-(keys.has("a")?1:0),ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
  const walletBusy=!fullMode&&!!chainWorld?.state().busy;if(walletBusy){if(keys.size||stickId!==null||dragId!==null)clearInput();vx=vz=0;}
@@ -1071,7 +1072,7 @@ function frame(){
     item.age=0;item.life=.45+rand()*.2;item.m.material=mat(w.action==="water"?0x84d6f5:w.action==="harvest"?0xe8c268:fertilizing?0xe0c77c:0xc49657);item.m.scale.setScalar(w.action==="water"?.95:fertilizing?1.15:.65);item.m.visible=true;
    }
   }
-  if(w.elapsed>=w.duration-.00001){chainWork=null;can.visible=sickle.visible=fertilizerPouch.visible=false;}
+  if(w.elapsed>=w.duration-.00001){chainWork=null;vx=vz=0;can.visible=sickle.visible=fertilizerPouch.visible=false;target=nearest();ui();}
  }else if(natureWork){
   const w=natureWork;w.t=Math.min(w.duration,w.t+dt);const swing=Math.sin(w.t*10),face=Math.atan2(w.x-player.position.x,w.z-player.position.z);body.rotation.y+=angleDelta(body.rotation.y,face)*(1-Math.exp(-dt*14));
   body.rotation.x=approach(body.rotation.x,w.action==="collectEggs"?.56:w.action==="feedHens"?.22:w.action==="milk"?.52:w.action==="fillWater"?.48:w.action==="mow"?.34:.14,12,dt);arms[1].rotation.x=approach(arms[1].rotation.x,w.action==="milk"?-.58-.19*swing:w.action==="fillWater"?-.65-.35*Math.sin(w.t*Math.PI):-.85-.75*swing,18,dt);arms[1].rotation.z=approach(arms[1].rotation.z,w.action==="fillWater"?-.12:-.5-.4*swing,18,dt);can.visible=w.action==="fillWater";milkPail.visible=w.action==="milk";if(w.action==="milk"){body.position.y=approach(body.position.y,-.19,12,dt);arms[0].rotation.x=approach(arms[0].rotation.x,-.62+.18*swing,16,dt)}for(const leg of legs)leg.rotation.x=approach(leg.rotation.x,0,14,dt);sickle.visible=w.action==="mow";axe.visible=w.action==="chop";

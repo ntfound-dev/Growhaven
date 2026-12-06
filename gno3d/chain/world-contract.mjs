@@ -60,6 +60,8 @@ export function worldCall(account,realm,command){
  // Extended commands are explicitly restricted to the independently verified Full realm.
  if(full){
   switch(action){
+   case "ConvertCoin":
+    if(args.length!==3)throw Error("Invalid conversion quote");values=[uint(args[0],1,60),uint(args[1],1000,1000000),uint(args[2],1000000,10000000)];if(values[2]%1000000!==0)throw Error("Invalid GROW quote");break;
    case "CompleteSeasonalQuest":case "FinalizeLeaderboard":case "EquipTool":case "RepairTool":case "CraftVehicle":case "RepairVehicle":case "RefillWater":case "ExpandLand":case "UpgradeWarehouse":case "RecoverCapital":case "GatherWood":case "EatMeal":case "BuyCow":
     if(args.length!==0)throw Error("Unexpected arguments");values=[];break;
    case "UpgradeFacility":case "ChangeProfession":case "OpenSecondBusiness":case "ChangeSecondBusiness":

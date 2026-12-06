@@ -1,7 +1,8 @@
-import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot} from "./gno-rpc.mjs";
+import {WORLD_REALM,WORLD_FULL_REALM,GROW_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot} from "./gno-rpc.mjs";
 import {parseInventory,parseProduction,parseOrderCount,parseOrder,parseBarter} from "./economy-contract.mjs";
 import {categories,parseNeeds,parseScores,parseAsset,parseLeaderboard,parseHappiness} from "./world-contract.mjs";
 import {parseNPCQuota} from "./npc-market.mjs";
+import {conversionSeasonAt,parseConversionQuote,parseConversionSeason,parseGrowInt} from "./coin-conversion.mjs";
 import {readFullBusiness,overviewQueries,parseBusiness,parseExtendedInventory,parseCropStock} from "./world-business.mjs";
 const pageSize=10;
 function page(count,before){
@@ -16,6 +17,16 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
  const query=(method,arg)=>rpc.queryRealm(realm,method,arg);
  return Object.freeze({
   realm,
+  async conversion(account){
+   if(!full||!validAddress(account))throw Error("Invalid conversion scope");
+   await rpc.status();
+   const grow=(method,arg)=>rpc.queryRealm(GROW_REALM,method,arg);
+   const [launch,growBalance,inventory,tutorial]=await Promise.all([grow("LaunchAt").then(parseGrowInt),grow("BalanceOf",account).then(parseGrowInt),query("Inventory",account).then(v=>parseInventory(v,realm)),query("TutorialState",account)]);
+   const season=conversionSeasonAt(launch,Math.floor(Date.now()/1000));
+   const eligible=inventory.claimed&&!!inventory.role&&/^\("v1\|true\|true\|(?:true|false)" string\)$/.test(tutorial.trim());
+   const [policy,quote]=season?await Promise.all([grow("ConversionSeason",season).then(parseConversionSeason),grow("ConversionQuote",[season,account]).then(parseConversionQuote)]):[null,null];
+   return {launch,season,policy,quote,coins:inventory.coins??0,growBalance,eligible};
+  },
   async npcQuota(account){
    if(!full||!validAddress(account))throw Error("Invalid NPC quota scope");
    return parseNPCQuota(await query("NPCQuota",account));

@@ -29,7 +29,7 @@ const trading=mountVillageTrade({full,session:full?createVillageSession(createWo
 const livestock=mountLivestockPresentation(trading,{full,onView:view=>{stationView=view;renderViews();}});
 const descriptions={market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"Rest, eat and refill your energy.",assets:"Find animals for your farm.",farm:"Return to your homestead."};
 const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",assets:"◇",farm:"⌂"};
-const stationSub={market:"Buy & sell supplies",quests:"Player requests",ranks:"Weekly scores",well:"Food, water & rest",assets:"Animal shop & trading",farm:"Your own homestead"};
+const stationSub={market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Food, water & rest",assets:"Animal shop & trading",farm:"Your own homestead"};
 for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function renderViews(){
  const pending=trading.state().pending,animal=selected?.id==="assets",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const actionable=["market","quests","well","assets"].includes(selected?.id);

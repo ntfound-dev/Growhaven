@@ -89,8 +89,10 @@ export function createRpc(fetcher=globalThis.fetch) {
     else if(realm===WORLD_FULL_REALM&&method==="Barter"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(realm===WORLD_FULL_REALM&&["AssetMarketPage","ToolMarketPage","PropertyMarketPage","VehicleMarketPage"].includes(method)&&Array.isArray(arg)&&arg.length===2&&Number.isSafeInteger(arg[0])&&arg[0]>=1&&arg[0]<=1000000000&&Number.isSafeInteger(arg[1])&&arg[1]>=1&&arg[1]<=25)args=arg.join(",");
     else if(realm===WORLD_FULL_REALM&&["AssetListing","ToolListing","PropertyListing","VehicleListing"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=method==="AssetListing"?String(arg):JSON.stringify(String(arg));
-    else if(realm===GROW_REALM&&["TotalSupply","PresaleState","PresaleDecision","PresaleRefunded","PresaleCustodyState"].includes(method)&&arg===undefined)args="";
+    else if(realm===GROW_REALM&&["LaunchAt","TotalSupply","PresaleState","PresaleDecision","PresaleRefunded","PresaleCustodyState"].includes(method)&&arg===undefined)args="";
     else if(realm===GROW_REALM&&["BalanceOf","PresaleRefundable"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===GROW_REALM&&method==="ConversionSeason"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=60)args=String(arg);
+    else if(realm===GROW_REALM&&method==="ConversionQuote"&&Array.isArray(arg)&&arg.length===2&&Number.isSafeInteger(arg[0])&&arg[0]>=1&&arg[0]<=60&&validAddress(arg[1]))args=arg[0]+","+JSON.stringify(arg[1]);
     else if(realm===GROW_REALM&&method==="SaleGrant"&&validAddress(arg))args='"public_presale",'+JSON.stringify(arg);
     else if(realm===GROW_REALM&&method==="PresaleQuote"&&typeof arg==="string"&&/^[1-9][0-9]{0,7}$/.test(arg)&&BigInt(arg)<=20000000n)args=arg;
     else throw Error("Unsupported realm read");

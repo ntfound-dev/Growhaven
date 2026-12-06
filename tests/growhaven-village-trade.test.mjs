@@ -78,3 +78,24 @@ test("Full market checks fresh quota before opening wallet, even with stale stoc
  quota={...quota,sell:2};await assert.rejects(s.submit({action:"SellProduce",args:["pumpkin",3]}),/Only 2/);
  await s.submit({action:"SellProduce",args:["corn",1]});assert.equal(writes,1);
 });
+
+import {marketTabs} from "../gno3d/village-trade.mjs";
+import {conversionSeasonAt,parseConversionQuote,parseConversionSeason,parseGrowInt,conversionCommand} from "../gno3d/chain/coin-conversion.mjs";
+import {worldCall} from "../gno3d/chain/world-contract.mjs";
+test("Market and Quest Board expose distinct tabs",()=>{
+ assert.deepEqual(marketTabs("market").map(x=>x[0]),["buy","sell","convert"]);
+ assert.deepEqual(marketTabs("quests").map(x=>x[0]),["orders","barter"]);
+});
+test("Convert accepts only a live approved exact seasonal quote",()=>{
+ const launch=1000,now=launch+30*86400+10;
+ assert.equal(parseGrowInt("(0 int64)"),0);assert.equal(conversionSeasonAt(0,now),0);
+ const quote=parseConversionQuote('("v1|2000|2000000|false" string)');
+ const policy=parseConversionSeason('("v1|10000000|1000|2000000|0|true" string)');
+ const state={launch,season:1,policy,quote,eligible:true,coins:2000};
+ const cmd=conversionCommand(state,now);assert.deepEqual(cmd,{action:"ConvertCoin",args:[1,2000,2000000]});
+ assert.deepEqual(worldCall(a,WORLD_FULL_REALM,cmd).messages[0].value.args,["1","2000","2000000"]);
+ assert.equal(conversionCommand({...state,coins:1999},now),null);
+ assert.equal(conversionCommand({...state,quote:{...quote,settled:true}},now),null);
+ assert.equal(conversionCommand({...state,policy:{...policy,open:false}},now),null);
+ assert.equal(conversionCommand({...state,quote:null},now),null);
+});

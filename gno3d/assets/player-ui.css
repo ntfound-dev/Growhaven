@@ -1,11 +1,6 @@
 
 /* Shared player-facing surfaces. Diagnostics remain available in wallet/graphics help. */
 :root{--player-surface:#fbfaf5;--player-ink:#203e32;--player-muted:#5c7162;--player-accent:#315e46;--player-line:#dce5d8;--player-soft:#edf3e9;--player-radius:14px}
-.full-world .valley-hud .mode{background:#244b39eF;border:1px solid #b8cdb04d;border-radius:12px;padding:4px;gap:4px;box-shadow:0 5px 15px #19382c22}
-.full-world .mode button,.full-world .mode .chain-link{border:0;border-radius:8px;font:650 11px/1.2 system-ui;padding:6px 8px;min-height:36px;pointer-events:auto;touch-action:manipulation}
-.full-world #full-hud-action{background:#e3edda;color:#254b34;border-radius:8px}
-.full-world .valley-hud .mode button:not(#full-hud-action){background:#41684f;color:#fff}
-.full-world .valley-hud .quest{background:#244b39eF;border-radius:9px;color:#fff}
 .world-profile-panel{background:var(--player-surface);color:var(--player-ink);border:1px solid var(--player-line);border-radius:18px}
 .world-profile-panel .journal-header{background:#244b39;color:#fff;padding:14px 16px}
 .world-profile-panel .journal-header h2{font:750 24px/1.15 system-ui;color:#fff;letter-spacing:-.04em}
@@ -35,7 +30,7 @@
 .station-panel #station-data article strong{font:700 14px/1.3 system-ui}
 .station-panel #station-data article p{font:400 12px/1.4 system-ui;color:var(--player-muted)}
 .station-panel.merchant-mode #village-trade .market-tabs:has(button:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:600px){.full-world .valley-hud .mode{flex-wrap:wrap;justify-content:flex-end;max-width:100%}.world-profile-panel .journal-header h2{font-size:22px}}
+@media(max-width:600px){.world-profile-panel .journal-header h2{font-size:22px}}
 
 .shared-bag-note{background:#edf3e9;border-radius:10px;padding:10px;font:650 12px system-ui;color:#315e46;margin:0 0 10px}.profession-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.profession-cards button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;background:#fff;color:#203e32;border:1px solid #dce5d8;border-radius:12px;padding:10px;font:700 14px system-ui}.profession-cards img{width:68px;height:68px;object-fit:contain;background:#edf3e9;border-radius:10px}.profession-cards small{color:#607367;font:500 11px system-ui}.profession-cards button:disabled{opacity:.55}.profession-cards button:focus-visible{outline:2px solid #315e46}#workspace-list button[aria-current=location]{border-color:#7c9a70;background:#e0ead8}
 
@@ -53,47 +48,36 @@
 .full-world .valley-hud .quest{box-shadow:none;border-color:#dce7cb35}
 .full-world .valley-hud .chain-world-panel:not([open]){box-sizing:border-box;height:44px;min-height:0;min-width:0;border:1px solid #dce7cb35;box-shadow:none;padding:0 10px}
 .full-world .valley-hud .chain-world-panel:not([open]) summary{box-sizing:border-box;height:100%;min-height:0;padding:0;gap:10px;font:650 12px/1.2 system-ui,sans-serif;touch-action:manipulation}
+
+.full-world #full-hud-action{background:#e3edda;color:#254b34;border-radius:8px}
+.full-world .valley-hud .mode>button[hidden],.full-world .valley-hud .mode>.chain-link[hidden]{display:none!important}
+
 @media (max-width:600px) {
- .full-world .valley-hud{grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:start}
+ .full-world .valley-hud{grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:start}
  .full-world .valley-hud>.hud{grid-row:1;grid-column:1/-1;gap:6px}
- .full-world .valley-hud .brand{padding:6px 8px}
- .full-world .valley-hud .brand strong{font-size:15px}
+ .full-world .valley-hud .brand,.full-world .valley-hud .stats{background:#24392ed9;border-color:#ffffff26;box-shadow:none;border-radius:9px}
+ .full-world .valley-hud .brand{padding:5px 7px}
+ .full-world .valley-hud .brand strong{font-size:14px}
  .full-world .valley-hud .brand small{font-size:9px;letter-spacing:.04em;white-space:normal}
  .full-world .valley-hud .stats{padding:4px 2px}
  .full-world .valley-status{display:contents}
- .full-world .valley-hud .mode{grid-row:2;grid-column:1/-1;box-sizing:border-box;width:100%;min-width:0;margin:0;justify-content:stretch;align-items:stretch}
- .full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{flex:1 1 0;min-width:0;padding:5px 3px;font-size:11px;overflow-wrap:anywhere;display:flex;align-items:center}
+ .full-world .valley-hud .mode{grid-row:2;grid-column:1;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;justify-content:stretch;align-items:stretch;padding:0;gap:2px;border:0;box-shadow:none;background:#24392edb;border-radius:9px;flex-wrap:nowrap}
+ .full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{flex:1 1 0;min-width:0;padding:3px 2px;font-size:11px;overflow-wrap:anywhere;display:flex;align-items:center}
  .full-world .valley-hud .mode>button[hidden],.full-world .valley-hud .mode>.chain-link[hidden]{display:none!important}
- .full-world .valley-hud #gameplay-session-open:not([hidden]){flex:1 0 100%;order:5}
- .full-world .valley-hud .quest{grid-row:3;grid-column:1;width:100%;min-width:0;box-sizing:border-box;min-height:44px;margin:0;align-self:stretch;display:flex;align-items:center;padding:5px 9px}
- .full-world .valley-hud>.chain-world-panel:not([open]){grid-row:3;grid-column:2;justify-self:end;margin:0}
- .full-world .valley-hud>.chain-world-panel[open]{grid-row:4;grid-column:1/-1;width:min(280px,100%);justify-self:end;box-sizing:border-box}
- .full-world .valley-hud>.valley-tools,.full-world .valley-hud>#notice{grid-column:1/-1}
- .full-world .valley-hud>#notice{max-width:100%;padding:5px 8px;font-size:11px}
+ .full-world .valley-hud .mode>#village-travel{gap:2px;font-size:11px;padding:3px 2px}
+ .full-world .valley-hud #village-travel svg{display:none}
+ .full-world .valley-hud>.chain-world-panel:not([open]){grid-row:2;grid-column:2;justify-self:end;align-self:start;margin:0;background:#24392edb;border-color:#ffffff26;padding:0 7px}
+ .full-world .valley-hud .chain-world-panel:not([open]) summary{gap:5px;font-size:11px}
+ .full-world .valley-hud>.chain-world-panel[open]{grid-row:3;grid-column:1/-1;width:min(280px,100%);justify-self:end;box-sizing:border-box}
+ .full-world .valley-hud .quest{grid-row:4;grid-column:1/-1;min-height:0;padding:2px 4px;width:max-content;max-width:100%;box-sizing:border-box;background:transparent;border:0;box-shadow:none}
+ .full-world .valley-hud .quest strong{font-size:11px;color:#fff;text-shadow:0 1px 4px #19382c,0 1px 2px #19382c}
+ .full-world .valley-hud>#notice{grid-row:5;grid-column:1/-1;max-width:100%;background:#24392edb;box-shadow:none;padding:4px 7px;font-size:10px}
+ .full-world .valley-hud>.valley-tools{display:none}
 }
 @media (max-width:350px){
  .full-world .valley-hud .brand{padding:5px}
  .full-world .valley-hud .brand strong{font-size:13px}
  .full-world .valley-hud .stat{padding:0 4px}
  .full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{font-size:10px}
-}
-
-/* Compact mobile game chrome: no full-width opaque objective or extra wallet row. */
-@media(max-width:600px){
- .full-world .valley-hud{gap:4px;grid-template-columns:minmax(0,1fr) auto}
- .full-world .valley-hud .brand,.full-world .valley-hud .stats{background:#24392ed9;border-color:#ffffff26;box-shadow:none;border-radius:9px}
- .full-world .valley-hud .brand{padding:5px 7px}
- .full-world .valley-hud .brand strong{font-size:14px}
- .full-world .valley-hud .mode{grid-column:1;min-height:44px;padding:0;gap:2px;border:0;box-shadow:none;background:#24392edb;border-radius:9px;flex-wrap:nowrap}
- .full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{padding:3px 2px;min-height:44px;font-size:10px;line-height:1.1}
- .full-world .valley-hud #village-travel{gap:2px;font-size:10px;padding:3px 2px}
- .full-world .valley-hud #village-travel svg{display:none}
- .full-world .valley-hud>.chain-world-panel:not([open]){grid-row:2;grid-column:2;align-self:start;background:#24392edb;border-color:#ffffff26;padding:0 7px}
- .full-world .valley-hud>.chain-world-panel:not([open]) summary{gap:5px;font-size:11px}
- .full-world .valley-hud>.chain-world-panel[open]{grid-row:3;grid-column:1/-1}
- .full-world .valley-hud .quest{grid-row:4;grid-column:1/-1;min-height:0;padding:2px 4px;width:max-content;max-width:100%;background:transparent;border:0;box-shadow:none}
- .full-world .valley-hud .quest strong{font-size:11px;color:#fff;text-shadow:0 1px 4px #19382c,0 1px 2px #19382c}
- .full-world .valley-hud>#notice{grid-row:5;grid-column:1/-1;background:#24392edb;box-shadow:none;padding:4px 7px;font-size:10px}
- .full-world .valley-hud>.valley-tools{display:none}
 }
 .full-world .chain-world-panel[open] #gameplay-session-open:not([hidden]){display:block;width:100%;margin:6px 0;background:#e5eddb;color:#254b34;border-radius:8px;font-weight:700;min-height:44px}

@@ -1,6 +1,6 @@
 // Client-only location routing. Never changes land, crop slot IDs or account assets.
 export const professionWorkspaces = Object.freeze([
- Object.freeze({id:"starter",label:"Starter farm",role:"",x:2.35,z:.8,focus:"Farm & irrigation",detail:"Wheat, commercial crops and home"}),
+ Object.freeze({id:"starter",label:"Starter farm",role:"",x:2.35,z:.8,focus:"Farm & irrigation",detail:"Wheat, commercial crops, home and warehouse"}),
  Object.freeze({id:"rancher",label:"Rancher homestead",role:"Rancher",x:15,z:6.8,focus:"Rancher",detail:"Cow shed, chicken coop and animal production"}),
  Object.freeze({id:"chef",label:"Town kitchen",role:"Chef",location:"village",x:4,z:8.5,focus:"Chef",detail:"Cooking and food production"}),
  Object.freeze({id:"craftsman",label:"Town workshop",role:"Craftsman",location:"village",x:-13.5,z:2.4,focus:"Craftsman",detail:"Tools, components and furniture"})

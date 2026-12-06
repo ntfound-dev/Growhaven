@@ -20,3 +20,14 @@ test("direct Onyx entry requires a valid routing hint and revalidated wallet",as
  clearEntry(storage);assert.equal(readEntry(storage),null);
  assert.throws(()=>rememberEntry(storage,{...scope,chainId:"wrong"}));
 });
+
+import {readFileSync} from "node:fs";
+test("World Full launcher avoids a duplicate profile load and background account request",()=>{
+ const launcher=readFileSync(new URL("../gno3d/launcher.mjs",import.meta.url),"utf8");
+ const full=launcher.split('if(mode==="world-full"){')[1].split('}else if(mode==="world"){')[0];
+ assert.match(full,/preferExisting:true/);
+ assert.doesNotMatch(full,/createWorldSceneSession|\.state\(/);
+ assert.doesNotMatch(launcher,/void updatePlayLabel/);
+ const entry=readFileSync(new URL("../gno3d/play-entry.mjs",import.meta.url),"utf8");
+ assert.match(entry,/await openWorldEntry\(/);
+});

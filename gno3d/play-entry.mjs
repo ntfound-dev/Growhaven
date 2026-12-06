@@ -17,11 +17,13 @@ async function enterWorld(connect=false){
  if(busy)return;busy=true;el("entry-connect").disabled=true;
  el("entry-message").textContent=connect?"Approve Growhaven in Adena.":"Checking your Onyx wallet…";
  try{
-  if(connect){
-   const session=scene();
-   // Store a validated, explicitly connected session through the existing entry interface.
-   await openWorldEntry({...session,resume:session.connect});
-  }else await openWorldEntry(scene());
+  const session=scene();
+  // Revalidate the account and scope on this page, then read the authoritative profile.
+  await openWorldEntry(connect?{...session,resume:session.connect}:session);
+  const state=session.state();
+  if(full&&state.snapshot?.claimed&&state.scope?.account){
+   try{sessionStorage.setItem("growhaven-last-full-farm",state.scope.account);}catch{/* Optional label hint. */}
+  }
  }catch(e){
   el("entry-message").textContent=e?.message||"Could not open the Onyx wallet session.";
   el("entry-recovery").hidden=false;return;

@@ -78,3 +78,16 @@ test("Village connect reuses verified Adena authorization without a new popup",a
  const wallet=createAdena(provider,{preferExisting:true});assert.equal(await wallet.connect(),account);assert.equal(popups,0);
  let reads=0;provider.GetAccount=async()=>++reads===1?{status:"failure",code:1000,type:"NOT_CONNECTED"}:ok({chainId:"onyx-1",address:account});assert.equal(await wallet.connect(),account);assert.equal(popups,1);
 });
+
+test("Full wallet permission propagation retries only the account read, never approval or signing",async()=>{
+ let reads=0,popups=0,writes=0;
+ const provider={GetAccount:async()=>++reads<3?{status:"failure",code:1000,type:"NOT_CONNECTED"}:ok({address:account,chainId:"onyx-1"}),AddEstablish:async()=>{popups++;return ok({});},DoContract:async()=>{writes++;return ok({hash});}};
+ assert.equal(await createAdena(provider,{preferExisting:true,postConnectRetryMs:0}).connect(),account);
+ assert.equal(popups,1);assert.equal(reads,3);assert.equal(writes,0);
+});
+test("A rejected permission does not retry approval",async()=>{
+ let popups=0;
+ const provider={GetAccount:async()=>({status:"failure",code:1000,type:"NOT_CONNECTED"}),AddEstablish:async()=>{popups++;return {status:"failure",code:1000,type:"CONNECTION_REJECTED"};}};
+ await assert.rejects(createAdena(provider,{preferExisting:true}).connect(),/declined/);
+ assert.equal(popups,1);
+});

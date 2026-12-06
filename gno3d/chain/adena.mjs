@@ -37,12 +37,16 @@ export function makeCall(account,realm,command) {
   const c=farmCommand(command.action,command.plot);
   return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:functions[c.action],args:c.plot===undefined?[]:[String(c.plot)]}}]};
 }
-export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000,submitTimeout=90000,callBuilder=makeCall,preferExisting=false,injectionWaitMs=0}={}) {
+export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000,submitTimeout=90000,callBuilder=makeCall,preferExisting=false,injectionWaitMs=0,postConnectRetryMs=400}={}) {
   const getWallet=()=>injected??globalThis.adena;
-  async function accountInfo() {
+  async function waitForWallet() {
     let wallet=getWallet();
-    // Mobile extensions can inject after DOMContentLoaded. This is read-only.
+    // Mobile extensions can inject after DOMContentLoaded.
     for(let waited=0;!wallet&&waited<injectionWaitMs;waited+=200){await new Promise(resolve=>setTimeout(resolve,200));wallet=getWallet();}
+    return wallet;
+  }
+  async function accountInfo() {
+    const wallet=await waitForWallet();
     if(!wallet||typeof wallet.GetAccount!=="function")throw Error("Adena browser wallet is required");
     const data=success(await readWithTimeout(()=>wallet.GetAccount(),accountTimeout,"Adena account read timed out. Open the wallet, check that the account and balance load, then retry."));
     if(data?.chainId!==GNO_CHAIN_ID)throw Error("Switch Adena to Onyx testnet (onyx-1)");
@@ -53,12 +57,18 @@ export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000,
     return (await accountInfo()).address;
   }
   async function connect() {
-    const wallet=getWallet();
+    const wallet=await waitForWallet();
     if(!wallet||typeof wallet.AddEstablish!=="function")throw Error("Adena browser wallet is required");
     if(preferExisting&&typeof wallet.GetAccount==="function"){try{return await account();}catch(e){if(e.walletType!=="NOT_CONNECTED")throw e;}}
     const result=await readWithTimeout(()=>wallet.AddEstablish("Growhaven"),connectTimeout,"Adena did not return a connection decision. Close or resolve the wallet popup, then retry. If it stays blank, try a supported desktop browser.");
     if(result?.type!=="ALREADY_CONNECTED"||result.code!==4001)success(result);
-    return account();
+    // Some mobile providers acknowledge permission before GetAccount sees it.
+    // Retry only this read, once; never reopen approval or resend a transaction.
+    try{return await account();}catch(e){
+      if(e.walletType!=="NOT_CONNECTED")throw e;
+      await new Promise(resolve=>setTimeout(resolve,postConnectRetryMs));
+      return account();
+    }
   }
   async function submit(expectedAccount,realm,command,{memo,beforeRequest=()=>{}}={}) {
     const wallet=getWallet();

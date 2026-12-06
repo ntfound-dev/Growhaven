@@ -8,7 +8,7 @@ import {sessionActionAllowed} from "./gameplay-session.mjs";
 import {requestMemo,waitForWalletHash} from "./receipt-recovery.mjs";
 // Source and receipt proof passed at commit 9225146 (run 46922314479).
 // Each session fixes a single verified realm. No native transfer or auto retry.
-export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm),gameplayFactory=null}={}){
+export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall,preferExisting:realm===WORLD_FULL_REALM,injectionWaitMs:realm===WORLD_FULL_REALM?2000:0}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm),gameplayFactory=null}={}){
  if(!isWorldRealm(realm)||(reader.realm!==undefined&&reader.realm!==realm))throw Error("Invalid World reader scope");
  const journal=pendingJournal(storage);let scope=null,busy=false,gameplay=null;
  const sessionStatus=()=>({available:realm===WORLD_FULL_REALM&&!!gameplayFactory,...gameplay?.status()});

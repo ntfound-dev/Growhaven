@@ -1132,8 +1132,8 @@ function frame(){
 if(worldMode){
  buildArea="shared";
  const arch=group(VILLAGE_PORTAL.x,VILLAGE_PORTAL.z);
- canvas.dataset.villageGateZ=String(VILLAGE_PORTAL.z);
- canvas.dataset.farmShops=SHOPS.map(s=>s.id).join(",");
+ renderer.domElement.dataset.villageGateZ=String(VILLAGE_PORTAL.z);
+ renderer.domElement.dataset.farmShops=SHOPS.map(s=>s.id).join(",");
  box(arch,-1.1,1,0,.3,2,.5,0x76583b);box(arch,1.1,1,0,.3,2,.5,0x76583b);box(arch,0,2.1,0,2.5,.35,.65,0x557647);
  for(const side of [-1,1]){box(arch,side*1.1,.3,0,.48,.55,.65,0xb8a284);box(arch,side*1.1,2.15,0,.45,.16,.72,0xd2b27c);box(arch,side*.9,1.68,.29,.14,.24,.13,0xe5bd6e);}
  const canopy=box(arch,0,2.37,0,2.85,.16,1.0,0x456a4a);box(arch,0,2.50,0,2.45,.13,.62,0x71945d);

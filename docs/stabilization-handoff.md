@@ -65,3 +65,5 @@ Owner screenshots confirmed Wheat with depleted irrigation and a passive Growing
 ## Farm layout: Village-only crop market and perimeter gate
 
 Owner requested removal of the duplicate Seed & Supply and Harvest Exchange kiosks and relocation of Public Village travel to the fence. World Full now excludes both stalls from scene construction, collision, interaction and road branches; Village Market remains the normal location for buying seeds and selling harvest. Offline practice and the legacy World retain their original shops and portal. The shared World Full lane reaches the new Village Gate at (0, 24.65), with a visible fence opening and the existing bounded movement/explicit travel interaction retained. Decorative grass and flowers reserve the extended path. Other profession buildings, wallet state, farm inventory and contract functions are unchanged. Regression tests cover scene configuration, gate reachability, legacy compatibility and the new road. CI, production and manual Android acceptance remain pending at commit time.
+
+The gate diagnostics use the renderer canvas explicitly, separate from the sign texture canvas.

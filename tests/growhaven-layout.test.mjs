@@ -8,3 +8,24 @@ const overlaps=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ
 test("no fence intersects any road; farm entrance is open",()=>{for(const f of fenceRects)for(const r of roadRects)assert.equal(overlaps(f,r),false);const p=moveWithCollision(2.35,1,0,-5,fenceRects,PLAYER_RADIUS);assert.ok(p.z<-3.5)});
 test("both actual house entrances are reachable along unobstructed paths",()=>{for(const house of HOUSES){const h={...house,w:6.2,d:5.6,front:2.8,doorW:1.65,progress:1};const all=[...fenceRects,...roomWalls(h),...doorColliders(h)];const p=moveWithCollision(h.x,1,0,h.z+1-1,all,PLAYER_RADIUS);assert.ok(p.z<h.z+2);assert.equal(p.hitZ,false)}});
 test("actual room walls stop player at all sides; only fully open door permits crossing",()=>{const h={...HOUSES[0],w:6.2,d:5.6,front:2.8,doorW:1.65,progress:0};const all=[...roomWalls(h),...doorColliders(h)];for(const [dx,dz] of [[10,0],[-10,0],[0,10],[0,-10]]){const p=moveWithCollision(h.x,h.z,dx,dz,all,PLAYER_RADIUS);assert.ok(Math.abs(p.x-h.x)<h.w/2-PLAYER_RADIUS);assert.ok(Math.abs(p.z-h.z)<h.d/2-PLAYER_RADIUS)}assert.equal(canCrossRoom(h,h.x,h.z+2.7,h.x,h.z+2.9),false);h.progress=1;assert.equal(canCrossRoom(h,h.x,h.z+2.7,h.x,h.z+2.9),true);assert.equal(canCrossRoom(h,h.x+3,h.z,h.x+3.2,h.z),false);assert.equal(canCrossRoom(h,h.x+1.5,h.z+2.7,h.x+1.5,h.z+2.9),false)});
+
+import {farmHouses,farmRoads} from "../gno3d/layout.mjs";
+import {farmFieldSlots,FIELD_SLOTS} from "../gno3d/build.mjs";
+import {pondColliders} from "../gno3d/pond.mjs";
+import {boundaryRects,landscapeClear} from "../gno3d/nature.mjs";
+test("Full farm house is at end of main path and keeps the original door geometry",()=>{
+ const [house,storage]=farmHouses(true),roads=farmRoads(true);
+ assert.equal(storage,HOUSES[1]);assert.equal(farmHouses(false),HOUSES);
+ const main=roads.find(r=>r.id==="main"),path=roads.find(r=>r.id==="farmhouse");
+ assert.equal(path.x,house.x);assert.ok(house.x<main.x+main.w/2);assert.ok(path.z+path.d/2>=main.z-main.d/2);
+ const h={...house,w:6.2,d:5.6,front:2.8,doorW:1.65,progress:1};
+ const p=moveWithCollision(h.x,1,0,h.z,[...boundaryRects(),...roomWalls(h),...doorColliders(h)],PLAYER_RADIUS);
+ assert.ok(p.z<h.z+2);assert.equal(p.hitZ,false);
+});
+test("Expansion land preserves six base IDs and provides six non-overlapping physical plots clear of pond, house and shared paths",()=>{
+ const slots=farmFieldSlots(true);assert.equal(slots.length,12);assert.deepEqual(slots.slice(0,6),FIELD_SLOTS.slice(0,6));assert.equal(farmFieldSlots(false),FIELD_SLOTS);
+ const boxes=slots.map(p=>rect(p.x,p.z,3.72,3.42));
+ const shared=farmRoads(true).filter(r=>["main","farmhouse","warehouse","village-lane","pond"].includes(r.id)).map(r=>rect(r.x,r.z,r.w,r.d));
+ const houses=farmHouses(true).map(h=>rect(h.x,h.z,7.4,6.8));
+ for(let i=6;i<slots.length;i++){const box=boxes[i];for(let j=0;j<i;j++)assert.equal(overlaps(box,boxes[j]),false);for(const b of [...shared,...houses,...pondColliders()])assert.equal(overlaps(box,b),false);assert.equal(landscapeClear(slots[i].x,slots[i].z,.35,true),false);}
+});

@@ -1,6 +1,7 @@
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {goods,fullGoods,fullSupplies,orderAction,barterAction} from "./chain/economy-contract.mjs";
-import {validAddress} from "./chain/gno-rpc.mjs";
+import {validAddress,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
+import {npcQuotaLeft,npcTradeMax,npcQuotaError} from "./chain/npc-market.mjs";
 import {marketArt,marketCategory} from "./assets/market-art.mjs";
 import {mountTradeBoard} from "./assets/trade-board.mjs";
 // The live World contract is authoritative; all displayed permissions are hints.
@@ -39,7 +40,13 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null){
   resume:()=>task(async()=>{data=null;displayData=null;scope=null;scope=await api.resume();if(!pending())await load();}),
   refresh:(o,a)=>task(()=>load(o,a)),
   olderBarters:()=>task(async()=>{if(!barterReader||!data?.barters?.next||pending())throw Error("No older offers");data={...data,barters:await barterReader.barters(data.barters.next)};displayData=data;}),
-  submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");lastCommand=command.action;try{return await api.submit(scope,command);}finally{if(pending())data=null;}}),
+  submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");if(scope?.realm===WORLD_FULL_REALM&&["BuySupply","SellProduce"].includes(command.action)){
+   const buying=command.action==="BuySupply",quantity=command.args?.[1];
+   // Re-read before asking the wallet, including trades from other tabs.
+   let quota=null;try{quota=await barterReader?.npcQuota(scope.account);}catch{/* Fail closed, never invent quota. */}
+   data={...data,npcQuota:quota};displayData=data;
+   const error=npcQuotaError(quota,buying,quantity);if(error)throw Error(error);
+  }lastCommand=command.action;try{return await api.submit(scope,command);}finally{if(pending())data=null;}}),
   check:()=>task(async()=>{const p=pending();if(p?.state!=="hash")throw Error("No pending hash");const receipt=await api.receipt(scope,p.hash);if(receipt.status!=="pending"){const reuseBoard=["BuySupply","SellProduce","Recover"].includes(lastCommand);lastCommand=null;try{await load(undefined,undefined,{reuseBoard,minHeight:receipt.height??0});}catch{return {...receipt,refreshFailed:true};}}return receipt;}),
   preview:()=>task(preview),
   recover:()=>task(async()=>{if(!scope||pending()?.state!=="request"||typeof api.recoverRequest!=="function")return false;return api.recoverRequest(scope);}),
@@ -76,19 +83,25 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   if(marketView==="buy"||marketView==="sell"){
    const buying=marketView==="buy",prices=buying?buyPrices:sellPrices,all=(buying?fullSupplies:fullGoods).filter(i=>prices[i]>0),items=buying?all:all.filter(i=>stock(inv,i)>0);
    const heading=section(buying?"Merchant’s stock":"From your harvest");heading.className="market-shop";
+   const quota=d.npcQuota,left=npcQuotaLeft(quota,buying);
+   const limit=doc.createElement("div");limit.className="npc-quota";limit.dataset.quota=left===null?"unknown":left===0?"empty":"available";
+   const limitTitle=doc.createElement("strong");limitTitle.textContent=left===null?"Daily limit unavailable":(buying?"Purchase":"Sale")+" allowance · "+left+" / 12 remaining";limit.append(limitTitle);
+   if(left===null)line(limit,"Refresh the market to read today’s allowance.");
+   else{const reset=new Date(quota.reset*1000).toLocaleString(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});line(limit,"Shared across all goods · Resets "+reset+" (local time)");if(left===0)line(limit,buying?"NPC stock allowance used up.":"NPC sale allowance used up. Player requests and barter are still available.");}
+   heading.append(limit);
    if(!items.length){line(heading,"Your bag has no produce to sell yet.");return;}
    const filters=doc.createElement("nav");filters.className="market-categories";filters.setAttribute("aria-label","Goods categories");
    for(const [key,label] of [["all","All"],["seeds","Seeds"],["produce","Produce"],["supplies","Supplies"]]){if(key!=="all"&&!items.some(i=>marketCategory(i)===key))continue;const b=button(label,()=>{category=key;marketItem=null;quantity=1;render();});b.dataset.marketCategory=key;b.setAttribute("aria-pressed",String(category===key));filters.append(b);}heading.append(filters);
    const grid=doc.createElement("div");grid.className="market-items";
    for(const item of items.filter(i=>category==="all"||marketCategory(i)===category)){const tile=button("",()=>{marketItem=item;quantity=1;render();});tile.className="market-item";tile.dataset.marketItem=item;tile.setAttribute("aria-pressed",String(marketItem===item));const art=doc.createElement("span"),name=doc.createElement("strong"),price=doc.createElement("span"),owned=doc.createElement("small");art.className="market-item-art";art.append(artFor(item));name.textContent=itemName(item);price.className="market-price";price.textContent="◈ "+prices[item]+" Coin";owned.className="market-owned";owned.textContent=stock(inv,item)+" in bag";tile.append(art,name,price,owned);grid.append(tile);}heading.append(grid);
    if(marketItem&&items.includes(marketItem)){
-    const item=marketItem,price=prices[item],max=Math.max(0,Math.min(12,buying?Math.floor(inv.coins/price):stock(inv,item),buying&&d.business?d.business.capacity-d.business.used:12));
-    quantity=Math.max(1,Math.min(quantity,max||1));const tray=doc.createElement("div");tray.className="market-checkout";const title=doc.createElement("strong");title.textContent=itemName(item);const detail=doc.createElement("div");detail.className="market-checkout-item";detail.append(artFor(item),title);tray.append(detail);
+    const item=marketItem,price=prices[item],max=npcTradeMax({quota,buying,price,stock:stock(inv,item),coins:inv.coins,capacity:d.business?.capacity,used:d.business?.used});
+    quantity=max===0?0:Math.max(1,Math.min(quantity,max));const tray=doc.createElement("div");tray.className="market-checkout";const title=doc.createElement("strong");title.textContent=itemName(item);const detail=doc.createElement("div");detail.className="market-checkout-item";detail.append(artFor(item),title);tray.append(detail);
     const step=doc.createElement("div");step.className="market-step";const n=doc.createElement("strong");n.textContent=String(quantity);step.append(button("−",()=>{quantity--;render();},locked||quantity<=1),n,button("+",()=>{quantity++;render();},locked||quantity>=max));tray.append(step);
-    tray.append(button((buying?"Buy":"Sell")+" · "+price*quantity+" Coin",()=>void submit({action:buying?"BuySupply":"SellProduce",args:[item,quantity]}),locked||quantity>max));heading.insertBefore(tray,grid);
-    if(!max)line(tray,buying?"Not enough Coin or bag space.":"Nothing available to sell.");
+    tray.append(button(left===null?"Refresh allowance":left===0?"Daily limit reached":(buying?"Buy":"Sell")+" · "+price*quantity+" Coin",()=>void submit({action:buying?"BuySupply":"SellProduce",args:[item,quantity]}),locked||quantity<1||quantity>max));heading.insertBefore(tray,grid);
+    if(!max)line(tray,left===null?"Refresh to verify allowance.":left===0?"Daily "+(buying?"purchase":"sale")+" limit reached.":buying?"Not enough Coin or bag space.":"Nothing available to sell.");
    }else line(heading,"Choose an item to trade.");
-   line(heading,"Daily shop limits apply.");return;
+   return;
   }
   const kind=marketView,sec=doc.createElement("section");sec.className="market-board";body.append(sec);
   mountTradeBoard({doc,container:sec,kind,data:d,inv,account:s.scope.account,locked,ui:boardUI[kind],redraw:render,submit:command=>void submit(command),latest:()=>void task(()=>session.refresh()),older:()=>void task(()=>kind==="orders"?session.refresh(d.nextOrder):session.olderBarters())});

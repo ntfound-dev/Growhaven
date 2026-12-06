@@ -1,6 +1,7 @@
 import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot} from "./gno-rpc.mjs";
 import {parseInventory,parseProduction,parseOrderCount,parseOrder,parseBarter} from "./economy-contract.mjs";
 import {categories,parseNeeds,parseScores,parseAsset,parseLeaderboard,parseHappiness} from "./world-contract.mjs";
+import {parseNPCQuota} from "./npc-market.mjs";
 import {readFullBusiness,overviewQueries,parseBusiness,parseExtendedInventory,parseCropStock} from "./world-business.mjs";
 const pageSize=10;
 function page(count,before){
@@ -15,6 +16,10 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
  const query=(method,arg)=>rpc.queryRealm(realm,method,arg);
  return Object.freeze({
   realm,
+  async npcQuota(account){
+   if(!full||!validAddress(account))throw Error("Invalid NPC quota scope");
+   return parseNPCQuota(await query("NPCQuota",account));
+  },
   // Market does not need quest, production, global accounting or score reads.
   // The claimed check and all stock fields are scoped to the verified account.
   async marketProfile(account){
@@ -23,11 +28,11 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    const network=await rpc.status();
    const [initial,raw]=await Promise.all([query("Inventory",account).then(v=>parseInventory(v,realm)),query("FarmOverview",account).catch(()=>null)]);
    if(!initial.claimed)return {account,height:network.height,inventory:initial,business:null,needs:null};
-   if(raw===null)return this.profile(account);
+   if(raw===null){const [profile,npcQuota]=await Promise.all([this.profile(account),this.npcQuota(account).catch(()=>null)]);return {...profile,npcQuota};}
    const local=overviewQueries(raw,()=>{throw Error("Unexpected market RPC read");});
-   const [inventory,needs,business,extended,crops]=await Promise.all([local("Inventory",account).then(v=>parseInventory(v,realm)),local("Needs",account).then(parseNeeds),local("BusinessState",account).then(parseBusiness),local("ExtendedInventory",account).then(parseExtendedInventory),local("CropInventory",account).then(parseCropStock)]);
+   const [inventory,needs,business,extended,crops,npcQuota]=await Promise.all([local("Inventory",account).then(v=>parseInventory(v,realm)),local("Needs",account).then(parseNeeds),local("BusinessState",account).then(parseBusiness),local("ExtendedInventory",account).then(parseExtendedInventory),local("CropInventory",account).then(parseCropStock),local("NPCQuota",account).then(parseNPCQuota).catch(()=>this.npcQuota(account).catch(()=>null))]);
    if(!inventory.claimed||!needs||business.primary!==inventory.role)throw Error("Inconsistent market profile");
-   return {account,height:network.height,inventory,needs,business:{...business,stock:{...business.stock,...extended,...crops}}};
+   return {account,height:network.height,inventory,needs,npcQuota,business:{...business,stock:{...business.stock,...extended,...crops}}};
   },
   // One authoritative FarmOverview read for gameplay; no quest, global supply
   // or score request on the critical path. The deployed realm is immutable.

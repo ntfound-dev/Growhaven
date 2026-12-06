@@ -70,3 +70,7 @@ Adena account/format checks now finish before writing a pending request to stora
 
 
 Recovery confirmation now captures the explicit checkbox consent before the busy render hides and resets the form. The existing mobile acceptance scenario must verify closure, cleared recovery indicator and re-enabled checkout.
+
+## NPC market allowance visibility — 7 December 2026
+
+Owner screenshots showed Adena rejecting multiple valid sale items with “NPC purchase limit or invalid item”. The canonical sellProduce guard uses a shared 12-unit daily sale allowance; purchases have a separate 12-unit allowance. This is not a per-item quota. The exact player's remaining quota was not inspected. MarketProfile now parses the deployed NPCQuota view from FarmOverview, with a read-only fallback to NPCQuota. Village Market displays verified remaining units and local reset time, caps quantity across all items, and rechecks live quota before requesting wallet approval. Unavailable or expired readings disable NPC checkout until refreshed. Player requests and barter remain unchanged; no economic rule or contract deployment changed. Unit and browser fixtures cover exhausted sale quota, nonzero purchase quota, stale state and no wallet request when the limit is exceeded. Exact-commit CI and physical wallet acceptance remain pending.

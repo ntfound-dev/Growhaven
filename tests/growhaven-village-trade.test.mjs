@@ -54,3 +54,27 @@ test("Unresolved trade allows read-only inventory preview without unlocking a wr
  const p={state:"request"};let writes=0;const api={resume:async()=>({account:a}),recovery:()=>p,read:async()=>({inventory:{...inv,coins:11}}),submit:async()=>{writes++;}};
  const s=createVillageSession(api);await s.resume();await s.preview();assert.equal(s.state().displayData.inventory.coins,11);assert.equal(s.state().data,null);await assert.rejects(s.submit({action:"Recover",args:["rest"]}));assert.equal(writes,0);
 });
+
+import {parseNPCQuota,npcQuotaLeft,npcTradeMax,npcQuotaError} from "../gno3d/chain/npc-market.mjs";
+import {WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
+test("NPC buy and sell limits are separate, shared across all items, and fail closed at reset",()=>{
+ const q=parseNPCQuota('("v1|8|2|86400" string)');
+ assert.deepEqual(q,{buy:8,sell:2,reset:86400});
+ assert.equal(npcTradeMax({quota:q,buying:false,price:11,stock:20,now:100}),2);
+ assert.equal(npcTradeMax({quota:q,buying:true,price:4,coins:100,capacity:48,used:46,now:100}),2);
+ assert.equal(npcTradeMax({quota:{...q,sell:0},buying:false,price:7,stock:11,now:100}),0);
+ assert.equal(npcQuotaLeft(q,false,86400),null);
+ assert.match(npcQuotaError(q,false,3,100),/Only 2/);
+ assert.match(npcQuotaError({...q,sell:0},false,1,100),/sale limit reached/);
+ assert.throws(()=>parseNPCQuota('("v1|13|0|86400" string)'));
+});
+test("Full market checks fresh quota before opening wallet, even with stale stock",async()=>{
+ let writes=0,quota={buy:12,sell:0,reset:(Math.floor(Date.now()/86400000)+1)*86400};
+ const scope={account:a,realm:WORLD_FULL_REALM};
+ const api={connect:async()=>scope,recovery:()=>null,readVillage:async()=>({inventory:inv,npcQuota:{...quota,sell:12}}),submit:async()=>{writes++;return {hash:"abc"};}};
+ const s=createVillageSession(api,{barters:async()=>({rows:[],next:0}),npcQuota:async()=>quota});
+ await s.connect();await assert.rejects(s.submit({action:"SellProduce",args:["corn",1]}),/sale limit reached/);
+ assert.equal(writes,0);assert.equal(s.state().data.npcQuota.sell,0);
+ quota={...quota,sell:2};await assert.rejects(s.submit({action:"SellProduce",args:["pumpkin",3]}),/Only 2/);
+ await s.submit({action:"SellProduce",args:["corn",1]});assert.equal(writes,1);
+});

@@ -40,9 +40,11 @@ export const FENCES=[
 
 // World Full extends the same main lane to the boundary gate.
 export const FULL_VILLAGE_LANE=Object.freeze({id:"village-lane",x:0,z:13.825,w:2.2,d:23.55});
-export const farmRoads=full=>full?ROADS.filter(r=>r.id!=="seed"&&r.id!=="produce").map(r=>{
+// Pedestrian paths for the two reserved field blocks, connected to the main road.
+export const RESERVE_LANES=Object.freeze([-9.7,9.7].map((x,i)=>Object.freeze({id:"reserve-lane-"+i,x,z:-7.65,w:1.0,d:14.7})));
+export const farmRoads=full=>full?[...ROADS.filter(r=>r.id!=="seed"&&r.id!=="produce").map(r=>{
  if(r.id==="village-lane")return FULL_VILLAGE_LANE;
  if(r.id==="main")return {...r,x:.7,w:41.8};
  if(r.id==="farmhouse")return {...r,x:FULL_FARMHOUSE.x};
  return r;
-}):ROADS;
+}),...RESERVE_LANES]:ROADS;

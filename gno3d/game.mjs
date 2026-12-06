@@ -6,7 +6,7 @@ import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture} from "./
 import {CROPS,CROP_IDS,VEGETABLES,STORAGE_ITEMS,isSeed,plotCrop,totalSeeds,cropCount,labelItem} from "./crops.mjs";
 import {itemArt,seedCards,chooseSeed,seedCountLabel,marketCard} from "./crop-ui.mjs";
 import {fresh,apply,load,growth,FIELD_COST,MAX_FIELDS,beginWork,advanceWork,transfer,withBasket,basketVisible} from "./farm.mjs";
-import {farmFieldSlots,FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} from "./build.mjs";
+import {farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} from "./build.mjs";
 import {stick,approach,angleDelta,worldInput,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {readNftPortfolio} from "./chain/nft-portfolio.mjs";
@@ -622,10 +622,24 @@ const plots=FIELD_SLOTS.map((slot,i)=>{
  node.visible=i<state.plots.length;ghost.visible=false;
  return {x,z,g:node,ghost,soil,rows,stems,leaves,grains,crops,veggies:vegetableMeshes(node)};
 });
+// Reserved ground is scenery only until the deployed realm supports more slots.
+// Keep it outside plots[] so no planting or expansion command targets it.
+if(fullMode){
+ buildArea="starter";
+ for(const {x,z} of RESERVED_FIELD_SITES){
+  const g=group(x,z);
+  box(g,0,.045,0,3.72,.09,3.42,0x9b8159);
+  box(g,0,.085,0,3.5,.07,3.2,0xa88f65);
+  for(let j=0;j<4;j++)box(g,-1.2+j*.8,.12,0,.39,.09,2.9,0x91734c);
+  for(const xx of [-1.78,1.78])box(g,xx,.1,0,.10,.13,3.42,0xb29a71);
+  for(const zz of [-1.64,1.64])box(g,0,.1,zz,3.5,.13,.1,0xb29a71);
+ }
+ renderer.domElement.dataset.reservedFields=String(RESERVED_FIELD_SITES.length);
+}
 // Separate worksite entrance markers; no extra collisions or on-chain claims.
 if(fullMode){
  const marker=(x,z,label,color)=>{const g=group(x,z),c=document.createElement("canvas");c.width=512;c.height=128;const ctx=c.getContext("2d");ctx.fillStyle=color;ctx.fillRect(0,0,512,128);ctx.strokeStyle="#eadbb6";ctx.lineWidth=6;ctx.strokeRect(9,9,494,110);ctx.font="bold 34px Georgia";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff4da";ctx.fillText(label,256,64,470);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Sprite(new T.SpriteMaterial({map:tex}));sign.position.y=1.2;sign.scale.set(3.1,.78,1);g.add(sign);for(const dx of [-1.30,1.30])box(g,dx,.43,0,.1,.86,.1,0x876b48);};
- buildArea="rancher";marker(15,7.7,"RANCHER HOMESTEAD","#876033");marker(-5,14.7,"RANCHER · POULTRY","#876033");buildArea="starter";marker(-2.5,-2.9,"CROP FIELDS","#74613e");marker(-5.5,2.95,"EXPANSION FIELDS","#74613e");marker(10.2,2.95,"EXPANSION FIELDS","#74613e");
+ buildArea="rancher";marker(15,7.7,"RANCHER HOMESTEAD","#876033");marker(-5,14.7,"RANCHER · POULTRY","#876033");buildArea="starter";marker(-2.5,-2.9,"CROP FIELDS","#74613e");marker(-5.5,2.95,"EXPANSION FIELDS","#74613e");marker(10.2,2.95,"EXPANSION FIELDS","#74613e");marker(-12.2,-2.75,"FUTURE FIELDS","#74613e");marker(12.2,-2.75,"FUTURE FIELDS","#74613e");
 }
 function fencePresent(f,i){return !!state.fences[i];}
 function refreshBuild(){

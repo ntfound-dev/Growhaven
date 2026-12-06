@@ -42,7 +42,7 @@ export function workspaceShopLayer(id) {
 const FARM_PASSAGE=Object.freeze({id:"farm-inner-aisle",x:2.35,z:-6.8,w:1.0,d:8.4});
 export function workspaceRoads(workspace,roads) {
  const shared=["main","farmhouse","warehouse","village-lane"];
- const local={starter:["farm-gate","pond"],rancher:["cattle","coop-lane","village-shops"],chef:["village-shops"],craftsman:["tools"]};
+ const local={starter:["farm-gate","pond","reserve-lane-0","reserve-lane-1"],rancher:["cattle","coop-lane","village-shops"],chef:["village-shops"],craftsman:["tools"]};
  const selected=roads.filter(r=>shared.includes(r.id)||(local[workspace]??[]).includes(r.id));
  return workspace==="starter"?[...selected,FARM_PASSAGE]:selected;
 }

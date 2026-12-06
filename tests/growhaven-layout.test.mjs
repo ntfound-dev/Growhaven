@@ -29,3 +29,22 @@ test("Expansion land preserves six base IDs and provides six non-overlapping phy
  const houses=farmHouses(true).map(h=>rect(h.x,h.z,7.4,6.8));
  for(let i=6;i<slots.length;i++){const box=boxes[i];for(let j=0;j<i;j++)assert.equal(overlaps(box,boxes[j]),false);for(const b of [...shared,...houses,...pondColliders()])assert.equal(overlaps(box,b),false);assert.equal(landscapeClear(slots[i].x,slots[i].z,.35,true),false);}
 });
+
+import {RESERVED_FIELD_SITES} from "../gno3d/build.mjs";
+import {workspaceRoads} from "../gno3d/farm-workspaces.mjs";
+test("Future fields fill vacant side blocks without changing owned slot IDs or blocking roads",()=>{
+ const sites=RESERVED_FIELD_SITES,slots=farmFieldSlots(true);
+ assert.equal(sites.length,6);assert.equal(slots.length,12);
+ const existing=slots.map(p=>rect(p.x,p.z,3.72,3.42));
+ const roads=workspaceRoads("starter",farmRoads(true));
+ const lanes=roads.filter(r=>r.id.startsWith("reserve-lane-"));
+ assert.equal(lanes.length,2);
+ assert.equal(workspaceRoads("rancher",farmRoads(true)).filter(r=>r.id.startsWith("reserve-lane-")).length,0);
+ const obstacles=[...existing,...roads.map(r=>rect(r.x,r.z,r.w,r.d)),...farmHouses(true).map(h=>rect(h.x,h.z,7.4,6.8)),...fenceRects,...pondColliders()];
+ for(const site of sites){
+  const box=rect(site.x,site.z,3.72,3.42);
+  for(const obstacle of obstacles)assert.equal(overlaps(box,obstacle),false);
+  assert.equal(landscapeClear(site.x,site.z,.35,true),false);
+  assert.ok(Math.abs(site.x)+1.86<25&&Math.abs(site.z)+1.71<25);
+ }
+});

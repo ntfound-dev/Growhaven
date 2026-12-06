@@ -1,5 +1,6 @@
 import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,validAddress} from "./gno-rpc.mjs";
 import {worldEconomyCall,fullRoles,fullGoods,fullSupplies,namedGoods} from "./economy-contract.mjs";
+import {nftCall,isNftListingAction} from "./nft-contract.mjs";
 export const categories=Object.freeze(["Farmer","Rancher","Community"]);
 export const recoveryActions=Object.freeze(["rest","sleep","water","basicMeal","egg","milk"]);
 const max=1000000000;
@@ -54,6 +55,7 @@ export function worldCall(account,realm,command){
  if(!validAddress(account)||!isWorldRealm(realm))throw Error("Invalid World scope");
  const {action,args}=command??{};if(!Array.isArray(args))throw Error("Invalid World command");
  const full=realm===WORLD_FULL_REALM;
+ if(full&&isNftListingAction(action))return nftCall(account,realm,command);
  const crops=["corn","vegetables",...namedGoods];
  const mask=(v,limit)=>{const n=uint(v,1,(1<<limit)-1);if(n.toString(2).replace(/0/g,"").length>3)throw Error("Batch limit is three");return n;};
  let values;

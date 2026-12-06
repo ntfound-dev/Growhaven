@@ -2,6 +2,7 @@ import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAd
 import {createAdena} from "./adena.mjs";
 import {chainScope,scopeKey,networkReceipt,farmCommand} from "./contract.mjs";
 import {worldCall} from "./world-contract.mjs";
+import {isNftListingAction,validateNftListing} from "./nft-contract.mjs";
 import {createWorldReader} from "./world-reader.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
 import {sessionActionAllowed} from "./gameplay-session.mjs";
@@ -50,6 +51,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
    const tx=worldCall(current.account,realm,command);
    busy=true;
    try{const network=await rpc.status();
+    if(realm===WORLD_FULL_REALM&&isNftListingAction(command.action))await validateNftListing(current.account,command,(method,id)=>rpc.queryRealm(realm,method,id));
     if(gameplay?.status().unresolved)throw Error("Review or end the gameplay session before another transaction");
     if(isDelegated(command)){const result=await gameplay.submit(command,{expectedMaster:current.account,beforeBroadcast:hash=>{journal.begin(current);journal.save(current,hash);}});return networkReceipt(current,normalizeHash(result.hash),"pending");}
     const recover=realm===WORLD_FULL_REALM&&typeof rpc.scanFarmRequest==="function"&&Number.isSafeInteger(network.height)&&!!globalThis.crypto?.getRandomValues;

@@ -109,3 +109,12 @@ test("Livestock land checkout rejects stale or unaffordable offers before wallet
  coins=60;owned=7;await assert.rejects(s.submit(cmd),/Land offer changed/);assert.equal(writes,0);
  owned=6;await s.submit(cmd);assert.equal(writes,1);
 });
+
+import {validateNftListing} from "../gno3d/chain/nft-contract.mjs";
+test("Village NFT listing uses exact owner nonce and quote before manual signing",async()=>{
+ const {worldCall}=await import("../gno3d/chain/world-contract.mjs");
+ const cmd={action:"ListProperty",args:[1,60,3600]};
+ assert.equal(worldCall(a,WORLD_FULL_REALM,cmd).messages[0].value.func,"ListProperty");
+ await validateNftListing(a,cmd,async()=> '("v1|land|'+a+'|0|0|0" string)');
+ await assert.rejects(validateNftListing(a,cmd,async()=> '("v1|land|'+a+'|1|60|1800000000" string)'),/not available/);
+});

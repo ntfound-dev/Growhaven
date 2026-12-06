@@ -70,7 +70,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null){
 const labels={AcceptOrder:"Accept",DeliverOrder:"Deliver",CancelOrder:"Cancel & refund",ExpireOrder:"Expire & refund",FeedHen:"Feed hen",CollectHen:"Collect eggs",TransferAsset:"Transfer idle hen",BuyHen:"Buy hen · 12 Coin"};
 export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,onChange=()=>{},onSettled=()=>{}}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
- let landView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds";
+ let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds";
  const boardUI={orders:{compose:false,filter:"active",draft:null,pick:null},barter:{compose:false,filter:"active",draft:null,pick:null}};
  const msg=value=>{el("village-wallet-status").textContent=value;};
  function setPhase(next,message){phase=next;msg(message);render();}
@@ -162,6 +162,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   if(root.hidden||!selected||!s.scope)return;
   if(p&&!d){line(body,"Loading your inventory for browsing. Purchases are paused until your last trade is checked.");return;}
   if(!inv?.claimed){line(body,d?"Claim your World farm before trading.":"Refresh your bag.");return;}
+  if(full&&collectionView&&selected.id==="assets")return;
   if(full&&landView&&selected.id==="assets"){
    const offer=s.land;
    const sec=section("Farmland");sec.className="village-land-shop";
@@ -220,7 +221,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   void task(async()=>{await session.review();msg("Ready to trade.");});
  };
  window.addEventListener("beforeunload",e=>{if(working||session.state().pending){e.preventDefault();e.returnValue="";}});
- return {setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";}selected=s;render();},state:session.state,
+ return {submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";}selected=s;render();},state:session.state,
   resume:()=>task(async()=>{setPhase("connect","Checking your existing wallet…");try{await session.resume();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");}catch(e){msg(session.state().scope?"Wallet connected. Sync to load your bag.":"Connect Adena to trade.");}}),
   sync:()=>task(async()=>{if(session.state().scope&&!session.state().pending){setPhase("sync","Updating your bag…");await session.refresh();msg("Bag updated.");}})};
 }

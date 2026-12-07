@@ -86,3 +86,14 @@ test("World Full field journal renders read-only physical plots and consistent r
  assert.match(panel,/professionIcon\(role\)/);
  assert.doesNotMatch(html,/<button data-world-role="[^"]+"[^>]*><img/);
 });
+
+test("Valley entry has lightweight animated loading and separate wallet recovery",()=>{
+ const entry=readFileSync(new URL("../gno3d/play-entry.mjs",import.meta.url),"utf8");
+ const player=readFileSync(new URL("../gno3d/assets/player-ui.css",import.meta.url),"utf8");
+ assert.match(html,/id="entry-screen"[^>]*data-state="loading"/);
+ assert.match(html,/class="entry-sprout"/);
+ assert.match(entry,/showEntry\("wallet",locked\?"Unlock your wallet"/);
+ assert.match(entry,/showEntry\("error","Unable to enter the valley"/);
+ assert.match(player,/@media\(prefers-reduced-motion:reduce\)/);
+ assert.match(player,/#entry-screen\[data-state="wallet"\] \.entry-progress/);
+});

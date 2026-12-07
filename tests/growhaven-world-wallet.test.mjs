@@ -229,3 +229,29 @@ test("Delegated planting above 10M gas simulates unsigned and broadcasts only th
  fail=false;await api.submit({action:"Plant",args:[0]},opts);assert.equal(signs,1);assert.equal(writes,1);assert.equal(journals,1);assert.equal(api.status().unresolved,true);
  await assert.rejects(api.submit({action:"Plant",args:[0]},opts),/manual wallet/);assert.equal(writes,1);
 });
+
+
+test("Revocation reconciles exact removed session before missing wallet callback deadline",async()=>{
+ const key=Uint8Array.of(2,...Array(32).fill(1)),address="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";let grant,removed=false,height=100,revokes=0;
+ const provider={getStatus:async()=>({node_info:{network:"onyx-1"},sync_info:{catching_up:false,latest_block_height:String(height)}}),getGasPrice:async()=>({amount:1,gas:1000,denom:"ugnot"}),getSession:async()=>({address,master_address:account,public_key:{"@type":"/tm.PubKeySecp256k1",value:btoa(String.fromCharCode(...key))},expires_at:Number(grant.expires_at),allow_paths:grant.allow_paths,spend_limit:grant.spend_limit,account_number:"4",sequence:"0"}),getSessions:async(m,h)=>{assert.equal(m,account);assert.equal(h,height);return removed?[]:[{address,master_address:account}];}};
+ const sdk={GnoJSONRPCProvider:{create:async()=>provider},GnoWallet:{createRandom:async()=>({connect:()=>{},getSigner:()=>({getPublicKey:async()=>key}),getAddress:async()=>address})},secp256k1PubKeyToAny:()=>({type_url:"/tm.PubKeySecp256k1",value:Uint8Array.of(10,33,...key)})};
+ const adena={GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:async req=>{if(req.messages[0].type==="/auth.m_create_session")grant=req.messages[0].value;else{revokes++;assert.equal(req.gasFee,2000);removed=true;height++;}return new Promise(()=>{});}};
+ const api=createGameplaySession({sdk,adena,grantPollMs:5,approvalTimeout:1000,now:()=>1000});
+ await api.enable({confirmed:true,expectedMaster:account});
+ const result=await api.end({expectedMaster:account});assert.equal(result.verifiedEnded,true);assert.equal(api.status().active,false);assert.equal(api.status().address,null);assert.equal(api.status().unresolved,false);assert.equal(revokes,1);
+});
+test("Revoke proof must not treat RPC errors, stale blocks or unrelated records as removal",async()=>{
+ for(const mode of ["rpc-error","stale","present","invalid"]){
+  const key=Uint8Array.of(2,...Array(32).fill(1)),address="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";let grant,requested=false,height=100;
+  const provider={getStatus:async()=>({node_info:{network:"onyx-1"},sync_info:{catching_up:false,latest_block_height:String(height)}}),getGasPrice:async()=>({amount:1,gas:1000,denom:"ugnot"}),getSession:async()=>({address,master_address:account,public_key:{"@type":"/tm.PubKeySecp256k1",value:btoa(String.fromCharCode(...key))},expires_at:Number(grant.expires_at),allow_paths:grant.allow_paths,spend_limit:grant.spend_limit,account_number:"4",sequence:"0"}),getSessions:async()=>{if(!requested||mode==="present")return [{address,master_address:account}];if(mode==="rpc-error")throw Error("RPC unavailable");if(mode==="invalid")return [{address:"invalid"}];return [];}};
+  const sdk={GnoJSONRPCProvider:{create:async()=>provider},GnoWallet:{createRandom:async()=>({connect:()=>{},getSigner:()=>({getPublicKey:async()=>key}),getAddress:async()=>address})},secp256k1PubKeyToAny:()=>({type_url:"/tm.PubKeySecp256k1",value:Uint8Array.of(10,33,...key)})};
+  const adena={GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:async req=>{if(req.messages[0].type==="/auth.m_create_session")grant=req.messages[0].value;else{requested=true;if(mode!=="stale")height++;}return new Promise(()=>{});}};
+  const api=createGameplaySession({sdk,adena,grantPollMs:2,approvalTimeout:40,now:()=>1000});await api.enable({confirmed:true,expectedMaster:account});
+  await assert.rejects(api.end({expectedMaster:account}),/did not return a revocation result/);assert.equal(api.status().active,false);assert.equal(api.status().unresolved,true);assert.equal(api.status().address,address);
+ }
+});
+test("World wallet clears revoke journal after verified ended state",async()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};let active=true;
+ const api=createWorldWallet({realm:WORLD_FULL_REALM,storage,rpc:{status:async()=>({height:1})},wallet:{account:async()=>account},reader:{realm:WORLD_FULL_REALM},gameplayFactory:async()=>({status:()=>({active,address:active?account:null,unresolved:false}),end:async o=>{o.beforeApproval();active=false;return {verifiedEnded:true};}})});
+ const scope=await api.resume();await api.endGameplay(scope,true);assert.equal(api.recovery(scope),null);
+});

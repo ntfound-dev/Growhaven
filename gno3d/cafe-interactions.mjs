@@ -1,8 +1,8 @@
-import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe39";
+import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe40";
 // Local presentation only. No balances, transactions, product or recovery writes.
 export function cafeInteractions(h){
  const points=[],add=(id,label,kind,tab,x,z,faceX,faceZ,extra={})=>points.push({id,label,kind,tab,x:h.x+x,z:h.z+z,yaw:Math.atan2(faceX-x,faceZ-z),...extra});
- for(const [i,x] of [-4.5,-3,-1.5].entries())add("stove"+i,"Stove "+(i+1),"cook","cook",x,-3.25,x,-4.48,{slot:i});
+ for(const [i,x] of [-4.5,-3,-1.5].entries())add("stove"+i,"Stove "+(i+1),"cook","cook",i===0?-4.05:x,-3.30,x,-4.48,{slot:i});
  add("oven","Oven","bake","cook",-4.0,-2.85,-5.05,-2.85);
  add("sink","Sink","wash","cook",-3.85,-.95,-4.95,-.95);
  add("prep","Prep table","chop","cook",-1.30,-2.10,-2.60,-2.10);
@@ -14,7 +14,7 @@ export function cafeInteractions(h){
  const seats=(cx,z,outside,index)=>{
   for(const side of [-1,1]){
    const px=cx+side*1.87,seatX=cx+side*1.01;
-   add((outside?"terrace":"dining")+index+"-"+side,outside?"Terrace chair":"Dining chair","sit","food",px,z,cx,z,{seatX:h.x+seatX,seatZ:h.z+z,seatY:outside?.08:.12,outside});
+   add((outside?"terrace":"dining")+index+"-"+side,outside?"Terrace chair":"Dining chair","sit","food",px,z,cx,z,{seatX:h.x+seatX,seatZ:h.z+z,seatY:.58,outside});
   }
  };
  for(const [i,z] of CAFE_DINING.rows.entries())seats(CAFE_DINING.x,z,false,i);
@@ -35,5 +35,27 @@ export function cafeConfirmedMotion(command){
  if(command.action==="FinishMeal")return "collect";
  if(command.action==="EatFood"||command.action==="EatMeal")return "eat";
  if(command.action==="Recover")return ["water","milk"].includes(command.args[0])?"drink":["basicMeal","egg"].includes(command.args[0])?"eat":null;
+ return null;
+}
+
+// Collision-checked local walking route for confirmed cooking, not an economic action.
+export function planCafeWalk(start,target,h,walkable){
+ const step=.30,limit=2200;
+ const clear=(a,b)=>{const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.12));for(let i=1;i<=n;i++)if(!walkable(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false;return true;};
+ if(!walkable(target.x,target.z))return null;
+ if(clear(start,target))return [target];
+ const q=[{i:0,j:0,x:start.x,z:start.z,parent:-1}],seen=new Set(["0,0"]);
+ for(let k=0;k<q.length&&k<limit;k++){
+  const p=q[k];if(Math.hypot(p.x-target.x,p.z-target.z)<.52&&clear(p,target)){
+   const route=[target];for(let i=k;i>0;i=q[i].parent)route.push({x:q[i].x,z:q[i].z});route.reverse();
+   // Remove unnecessary waypoints, preserving collision clearance.
+   const result=[];let from=start,i=0;while(i<route.length){let j=i;while(j+1<route.length&&clear(from,route[j+1]))j++;result.push(route[j]);from=route[j];i=j+1;}return result;
+  }
+  for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const i=p.i+di,j=p.j+dj,key=i+","+j,x=start.x+i*step,z=start.z+j*step;
+   if(seen.has(key)||Math.abs(x-h.x)>=h.w/2-.4||Math.abs(z-h.z)>=h.d/2-.4||!clear(p,{x,z}))continue;
+   seen.add(key);q.push({i,j,x,z,parent:k});
+  }
+ }
  return null;
 }

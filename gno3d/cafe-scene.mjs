@@ -1,4 +1,4 @@
-import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe39";
+import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe40";
 // Original low-poly cafe furniture and architectural details. All inventory
 // and recipes are owned by the existing World controller, not by these props.
 export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
@@ -63,7 +63,7 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
   for(const side of [-1,1])b(a+side*.29,1.51,-4.48,.15,.065,.09,dark);
  }
  b(-5.05,.66,-2.85,1.05,1.32,1.06,0x8d9691);
- const ovenDoor=new T.Group();ovenDoor.position.set(-5.05,.39,-2.26);g.add(ovenDoor);box(ovenDoor,0,.29,0,.80,.58,.07,0x454845);box(ovenDoor,0,.62,.05,.62,.07,.06,brass);
+ const ovenDoor=new T.Group();const ovenFace=new T.Group();ovenFace.position.set(-4.48,0,-2.85);ovenFace.rotation.y=Math.PI/2;g.add(ovenFace);ovenDoor.position.set(0,.39,0);ovenFace.add(ovenDoor);box(ovenDoor,0,.29,0,.80,.58,.07,0x454845);box(ovenDoor,0,.62,.05,.62,.07,.06,brass);
  for(const a of [-.22,.22])cy(-5.05+a,1.25,-2.25,.075,.075,.07,dark);
  solid(-5.05,-2.85,1.1,1.1);
  cabinet(-4.95,-.60,1.0,2.05);
@@ -146,7 +146,7 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
   }
   solid(sx,dz,.83,1.57);
  }
- b(4.52,.88,-2.54,1.18,1.76,.76,0x8c9d98);const fridgeDoor=new T.Group();fridgeDoor.position.set(3.93,.88,-2.09);g.add(fridgeDoor);box(fridgeDoor,.59,0,0,1.18,1.76,.12,0xa5b8b5);box(fridgeDoor,.59,.28,.07,1.10,.04,.05,dark);box(fridgeDoor,.82,.54,.10,.07,.28,.08,brass);box(fridgeDoor,.82,-.20,.10,.07,.28,.08,brass);solid(4.52,-2.48,1.22,.94);
+ b(4.52,.88,-2.54,1.18,1.76,.76,0x8c9d98);const fridgeDoor=new T.Group();const fridgeFace=new T.Group();fridgeFace.position.set(3.89,0,-1.98);fridgeFace.rotation.y=-Math.PI/2;g.add(fridgeFace);fridgeDoor.position.set(0,.88,0);fridgeFace.add(fridgeDoor);box(fridgeDoor,.50,0,0,1.0,1.76,.12,0xa5b8b5);box(fridgeDoor,.50,.28,.07,.94,.04,.05,dark);box(fridgeDoor,.82,.54,.10,.07,.28,.08,brass);box(fridgeDoor,.82,-.20,.10,.07,.28,.08,brass);solid(4.52,-2.48,1.22,.94);
  for(const dz of [3.92,4.62]){
   b(2.85,.29,dz,.70,.57,.67,oak);for(const a of [-.23,.23])b(2.85+a,.29,dz+.35,.075,.56,.045,cream);
   solid(2.85,dz,.75,.70);

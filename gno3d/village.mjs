@@ -3,12 +3,12 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
 import {worldCall} from "./chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=cafe39";
+import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=cafe40";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads} from "./village-layout.mjs?v=cafe39";
-import {buildCafe} from "./cafe-scene.mjs?v=cafe39";
-import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion} from "./cafe-interactions.mjs?v=cafe39";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads} from "./village-layout.mjs?v=cafe40";
+import {buildCafe} from "./cafe-scene.mjs?v=cafe40";
+import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk} from "./cafe-interactions.mjs?v=cafe40";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -415,10 +415,29 @@ async function startScene(){
  animateConfirmed=command=>{
   const kind=cafeConfirmedMotion(command);if(!full||near!=="well"||!kind)return;
   const label={cook:"Cooking",bake:"Baking",collect:"Collecting",eat:"Eating",drink:"Drinking"}[kind];
-  setPanel(false);startCafeMotion({kind,label,yaw:avatar.rotation.y},true);
+  setPanel(false);
+  if(["cook","bake","collect"].includes(kind)){
+   if(cafeMode?.kind==="sit")stopCafe();
+   const slot=Number(command.args[0])||0,point=cafePoints.find(p=>p.id===(kind==="bake"?"oven":"stove"+slot%3)),h=cityInteriors.find(r=>r.id==="well")?.h;
+   if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));
+    if(route){cafeMode={kind:"walk",label:"Walking to "+point.label,confirmed:true,route,target:{...point,kind,label,slot:slot%3,tab:null}};clearProps();updateDock();return;}
+   }
+   // No teleport or misplaced tool animation when the aisle is obstructed.
+   updateDock();return;
+  }
+  startCafeMotion({kind,label,yaw:avatar.rotation.y},true);
  };
  function cafePose(now,dt){
   const m=cafeMode;if(!m)return;
+  if(m.kind==="walk"){
+   const p=m.route[0];if(!p){startCafeMotion(m.target,true);return;}
+   const x=avatar.position.x,z=avatar.position.z,dx=p.x-x,dz=p.z-z,dist=Math.hypot(dx,dz),step=Math.min(dist,dt*4.2),ratio=dist?step/dist:0;
+   const n=moveVillage(x,z,dx*ratio,dz*ratio,obstacles);
+   avatar.position.x=n.x;avatar.position.z=n.z;gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
+   if(dist<.035||step===dist&&Math.hypot(n.x-p.x,n.z-p.z)<.04)m.route.shift();
+   else if(step>.001&&Math.hypot(n.x-x,n.z-z)<.001)stopCafe();
+   if(cafeMode===m&&!m.route.length)startCafeMotion(m.target,true);return;
+  }
   const elapsed=now-m.start,seat=m.kind==="sit"?m:m.returnSeat;
   const t=reduced?1:Math.min(1,elapsed/320),k=t*t*(3-2*t);
   if(m.kind==="sit"){
@@ -427,7 +446,7 @@ async function startScene(){
   avatar.rotation.y+=angleDelta(avatar.rotation.y,m.yaw??avatar.rotation.y)*(reduced?1:Math.min(1,dt*12));
   const wave=reduced?0:Math.sin(elapsed*.012),mix=reduced?1:Math.min(1,dt*13);
   const rig=avatarRig,kind=m.kind;
-  rig.body.position.y+=((seat?seat.seatY-.065:0)-rig.body.position.y)*mix;
+  rig.body.position.y+=((seat?seat.seatY-.64:0)-rig.body.position.y)*mix;
   rig.body.rotation.x+=((kind==="wash"||kind==="chop"?.12:0)-rig.body.rotation.x)*mix;
   for(let i=0;i<2;i++){
    rig.legs[i].rotation.x+=((seat?-Math.PI/2:0)-rig.legs[i].rotation.x)*mix;

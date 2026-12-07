@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Café collision-aware cooking
+
+- Adjusted the first stove's approach to avoid the oven collider and oriented appliance doors toward service aisles. Corrected seated hip height. Confirmed cooking and collection now find a local collision-checked walk to the relevant stove or oven; if blocked, the signed transaction remains valid but no misplaced animation or teleport is played. The player can interrupt the cosmetic route with movement. Added route regression coverage. Browser acceptance pending.
+
 ## 2026-12-07 — Interactive Café equipment and seats
 
 - Added proximity interactions for three stoves, oven, sink, prep island, beverage machine, service counter, fridge, warehouse shelves/crates and all eight indoor/outdoor chairs. Character has articulated knees, sit/stand transitions, hand props and different local work poses; oven/fridge doors, water and steam respond during practice. The Café menu opens after appliance practice; seats use the same food menu indoors. Confirmed existing cooking/collection/eating/drinking commands trigger their corresponding presentation when immediate confirmation is observed. Walking cancels the local animation. Local practice never modifies inventory, currency or character needs, and no smart contracts were changed. New recipes and appliance-specific production remain pending a contract release. CI and real-device visual acceptance pending.

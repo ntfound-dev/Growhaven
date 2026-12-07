@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe39"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe40"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -77,7 +77,7 @@ test("Café court covers walls and terrace with an outer apron and no rear road"
  assert.ok(villageRoads(false).some(r=>r.bx===h.x&&r.bz===h.z));
 });
 
-import {cafeInteractions,nearestCafeInteraction,cafeConfirmedMotion} from "../gno3d/cafe-interactions.mjs";
+import {cafeInteractions,nearestCafeInteraction,cafeConfirmedMotion,planCafeWalk} from "../gno3d/cafe-interactions.mjs";
 test("Cafe appliances and all eight chairs have scoped local interactions",()=>{
  const h=cityRoom(villageStations(true).find(s=>s.id==="well")),p=cafeInteractions(h);
  assert.equal(p.filter(x=>x.kind==="sit").length,8);assert.equal(p.filter(x=>x.kind==="cook").length,3);
@@ -85,4 +85,10 @@ test("Cafe appliances and all eight chairs have scoped local interactions",()=>{
  for(const chair of p.filter(x=>x.kind==="sit")){assert.ok(Number.isFinite(chair.seatX));assert.equal(nearestCafeInteraction([chair],chair.x,chair.z,!chair.outside)?.id,chair.id);assert.equal(nearestCafeInteraction([chair],chair.x,chair.z,!!chair.outside),null);}
  assert.equal(cafeConfirmedMotion({action:"StartRecipe",args:[0,"bread"]}),"bake");assert.equal(cafeConfirmedMotion({action:"Recover",args:["milk"]}),"drink");assert.equal(cafeConfirmedMotion({action:"BuyNpc",args:[]}),null);
  const scene=file("gno3d/village.mjs");assert.match(scene,/if\(cafeMode\)cafePose/);assert.match(scene,/onConfirmed:command=>animateConfirmed\(command\)/);
+});
+
+test("Confirmed cafe work walks around furniture instead of teleporting",()=>{
+ const h={x:0,z:0,w:12,d:11.2},wall=[{minX:-.6,maxX:.6,minZ:-1,maxZ:1}],walkable=(x,z)=>!blocked(x,z,wall,.38);
+ const path=planCafeWalk({x:-3,z:0},{x:3,z:0},h,walkable);assert.ok(path?.length>1);let a={x:-3,z:0};for(const b of path){const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.12);for(let i=1;i<=n;i++)assert.ok(walkable(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n));a=b;}
+ assert.equal(planCafeWalk({x:-3,z:0},{x:0,z:0},h,walkable),null);
 });

@@ -1,4 +1,4 @@
-import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe41";
+import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe43";
 // Local presentation only. No balances, transactions, product or recovery writes.
 export function cafeInteractions(h){
  const points=[],add=(id,label,kind,tab,x,z,faceX,faceZ,extra={})=>points.push({id,label,kind,tab,x:h.x+x,z:h.z+z,yaw:Math.atan2(faceX-x,faceZ-z),...extra});
@@ -22,10 +22,10 @@ export function cafeInteractions(h){
  return points;
 }
 export function nearestCafeInteraction(points,x,z,inside,walkable=()=>true){
- let best=null,distance=1.02;
+ let best=null,distance=Infinity;
  for(const p of points){
   if(inside===!!p.outside||!walkable(p))continue;
-  const d=Math.hypot(p.x-x,p.z-z);if(d<distance){best=p;distance=d;}
+  const d=Math.hypot(p.x-x,p.z-z);const reach=p.kind==="sit"?1.65:1.02;if(d<reach&&(!best||d<distance)){best=p;distance=d;}
  }
  return best;
 }
@@ -58,4 +58,11 @@ export function planCafeWalk(start,target,h,walkable){
   }
  }
  return null;
+}
+
+// Outdoor chairs have a separate navigation area, not the indoor room bounds.
+export function cafeSeatWalk(start,seat,h,walkable){
+ if(seat.kind!=="sit")return null;
+ const area=seat.outside?{x:h.x,z:h.z+h.front+CAFE_TERRACE.centerZ,w:14.5,d:7.6}:h;
+ return planCafeWalk(start,seat,area,walkable);
 }

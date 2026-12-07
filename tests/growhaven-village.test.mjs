@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe42"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe43"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -77,7 +77,7 @@ test("Café court covers walls and terrace with an outer apron and no rear road"
  assert.ok(villageRoads(false).some(r=>r.bx===h.x&&r.bz===h.z));
 });
 
-import {cafeInteractions,nearestCafeInteraction,cafeConfirmedMotion,planCafeWalk} from "../gno3d/cafe-interactions.mjs";
+import {cafeInteractions,nearestCafeInteraction,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../gno3d/cafe-interactions.mjs";
 test("Cafe appliances and all eight chairs have scoped local interactions",()=>{
  const h=cityRoom(villageStations(true).find(s=>s.id==="well")),p=cafeInteractions(h);
  assert.equal(p.filter(x=>x.kind==="sit").length,8);assert.equal(p.filter(x=>x.kind==="cook").length,3);
@@ -114,7 +114,7 @@ test("All eight chairs and fourteen appliance approaches are reachable using act
   if(seen.has(key)||Math.abs(x-h.x)>7.5||z<h.z-h.d/2||z>h.z+h.front+6||!clear(x,z)||!clear((x+start.x+i*.1)/2,(z+start.z+j*.1)/2))continue;
   seen.add(key);q.push([a,b]);
  }}
- for(const p of cafeInteractions(h)){assert.ok(clear(p.x,p.z),p.id+" approach blocked");assert.ok(q.some(([i,j])=>Math.hypot(start.x+i*.1-p.x,start.z+j*.1-p.z)<.16),p.id+" unreachable");}
+ for(const p of cafeInteractions(h)){assert.ok(clear(p.x,p.z),p.id+" approach blocked");assert.ok(q.some(([i,j])=>Math.hypot(start.x+i*.1-p.x,start.z+j*.1-p.z)<.16),p.id+" unreachable");if(p.kind==="sit"){const origin=p.outside?{x:h.x,z:h.z+h.front+3.2}:start;assert.ok(cafeSeatWalk(origin,p,h,clear),p.id+" actual seating route failed");}}
 });
 
 import {cafeCamera} from "../gno3d/village-layout.mjs";
@@ -123,4 +123,9 @@ test("Chef camera gently zooms and tracks movement within bounded room framing",
  for(const aspect of [.55,1,1.78]){const a=cafeCamera(h,h.x,h.z,aspect),b=cafeCamera(h,h.x,h.z,aspect,49,true),c=cafeCamera(h,h.x+5,h.z-4,aspect);const fit=Math.max(19,(h.w+2)/(2*Math.tan(49*Math.PI/360)*Math.max(.32,aspect)));
  assert.ok(Math.abs(a.y-fit*.84*.82)<1e-8);assert.ok(b.y<a.y);assert.ok(c.x>a.x&&c.x<=h.x+2.1);assert.ok(c.z<a.z&&c.z>=h.z+.2-1.8);}
  assert.match(file("gno3d/village.mjs"),/cafeCamera\(h,avatar.position.x,avatar.position.z/);
+});
+
+test("Tapping a specific chair uses its seat ID and a collision-checked approach",()=>{
+ const scene=file("gno3d/village.mjs"),art=file("gno3d/cafe-scene.mjs");assert.match(art,/cafeSeatId:id/);assert.match(scene,/approachSeat\(seat\)/);assert.match(scene,/cafeSeatWalk\(/);assert.match(scene,/startCafeMotion\(m.target,m.confirmed\)/);
+ const h=cityRoom(villageStations(true).find(s=>s.id==="well")),seat=cafeInteractions(h).find(p=>p.id==="dining0--1");assert.equal(nearestCafeInteraction([seat],seat.x+1.4,seat.z,true)?.id,seat.id);
 });

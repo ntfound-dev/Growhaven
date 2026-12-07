@@ -1,4 +1,4 @@
-import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe41";
+import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe43";
 // Original low-poly cafe furniture and architectural details. All inventory
 // and recipes are owned by the existing World controller, not by these props.
 export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
@@ -76,7 +76,7 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
  for(const [a,c,col] of [[-2.83,-2.21,0xc96b48],[-2.59,-1.98,0x7a994f],[-2.38,-2.24,0xe4ad5a]])mesh(g,new T.IcosahedronGeometry(.11,0),col,a,1.36,c);
  // Low timber planter divider, with a generous passage at its right end.
  const div=CAFE_DINING.divider;b(div.x,.37,div.z,div.w,.74,div.d,oak);b(div.x,.76,div.z,div.w+.05,.08,div.d+.05,dark);solid(div.x,div.z,div.w,div.d);
- for(const a of [-5.25,-4.5,-3.75,-3.0,-2.35]){cy(a,.88,div.z,.12,.105,.19,terracotta);mesh(g,new T.IcosahedronGeometry(.16,0),0x729052,a,1.08,div.z);}
+ for(const a of Array.from({length:5},(_,i)=>div.x-1.3+i*.65)){cy(a,.88,div.z,.12,.105,.19,terracotta);mesh(g,new T.IcosahedronGeometry(.16,0),0x729052,a,1.08,div.z);}
  // Beverage bar: cups, espresso machine, glass jars, serving display.
  cabinet(3.55,-4.48,3.9);
  for(const a of [2.1,2.65,3.2]){
@@ -88,33 +88,35 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
  for(const a of [2.15,2.65,3.15]){cy(a,2.06,-5.18,.14,.15,.31,a===2.65?0xcc8c51:0xbac3a4);cy(a,2.24,-5.18,.15,.15,.06,oak);}
  b(2.65,1.85,-5.19,1.9,.09,.42,oak);
  // Two furnished dining tables, rugs, backed chairs, plates and flowers.
- const chair=(a,c,side)=>{
-  b(a,.46,c,.55,.12,.54,oak);
-  b(a,.54,c,.48,.08,.46,terracotta);
-  for(const dx of [-.20,.20])for(const dz of [-.19,.19])b(a+dx,.22,c+dz,.075,.43,.075,dark);
-  b(a+side*.27,.82,c,.08,.66,.51,oak);b(a+side*.30,.96,c,.09,.13,.53,dark);
+ const chair=(a,c,side,id)=>{
+  const seat=new T.Group();seat.position.set(a,0,c);seat.userData={cafeSeatId:id};g.add(seat);
+  const part=(x,y,z,w,h,d,color)=>box(seat,x,y,z,w,h,d,color);
+  part(0,.46,0,.55,.12,.54,oak);part(0,.54,0,.48,.08,.46,terracotta);
+  for(const dx of [-.20,.20])for(const dz of [-.19,.19])part(dx,.22,dz,.075,.43,.075,dark);
+  part(side*.27,.82,0,.08,.66,.51,oak);part(side*.30,.96,0,.09,.13,.53,dark);
  };
- for(const dz of CAFE_DINING.rows){
-  b(-3.15,.137,dz,2.75,.025,1.66,0xb98165);b(-3.15,.154,dz,2.53,.014,1.43,0xe0bfa4);
-  cy(-3.15,.55,dz,.16,.23,1.1,dark);cy(-3.15,1.07,dz,.74,.74,.13,oak,16);
-  b(-3.15,1.15,dz,.60,.025,1.12,cream);
+ for(const [index,dz] of CAFE_DINING.rows.entries()){
+  const a=CAFE_DINING.x;
+  b(a,.137,dz,2.75,.025,1.66,0xb98165);b(a,.154,dz,2.53,.014,1.43,0xe0bfa4);
+  cy(a,.55,dz,.16,.23,1.1,dark);cy(a,1.07,dz,.74,.74,.13,oak,16);
+  b(a,1.15,dz,.60,.025,1.12,cream);
   for(const side of [-1,1]){
-   chair(-3.15+side*1.01,dz,side);
-   cy(-3.15+side*.43,1.16,dz,.18,.18,.035,cream);
-   cy(-3.15+side*.43,1.183,dz,.13,.13,.012,0xc9d7c2);
+   chair(a+side*1.01,dz,side,"dining"+index+"-"+side);
+   cy(a+side*.43,1.16,dz,.18,.18,.035,cream);
+   cy(a+side*.43,1.183,dz,.13,.13,.012,0xc9d7c2);
   }
-  cy(-3.15,1.29,dz,.10,.12,.23,blue);cy(-3.15,1.44,dz,.02,.024,.20,0x708f52,6);
-  mesh(g,new T.IcosahedronGeometry(.095,0),0xf1d2a2,-3.15,1.58,dz);
-  solid(-3.15,dz,2.70,1.52);
+  cy(a,1.29,dz,.10,.12,.23,blue);cy(a,1.44,dz,.02,.024,.20,0x708f52,6);
+  mesh(g,new T.IcosahedronGeometry(.095,0),0xf1d2a2,a,1.58,dz);
+  solid(a,dz,2.70,1.52);
  }
  // Outdoor seating stays visible from both indoor and outdoor views.
  const terrace=CAFE_TERRACE,tz=front+terrace.centerZ;
  b(0,.035,tz,terrace.width,.07,terrace.depth,0xbca586);
  for(let i=0;i<23;i++)b(-terrace.width/2+.25+i*.5,.079,tz,.475,.018,terrace.depth-.10,0xc9b08b);
- for(const a of terrace.tableX){
+ for(const [index,a] of terrace.tableX.entries()){
   const c=front+terrace.tableZ;
   cy(a,.55,c,.13,.21,1.1,dark);cy(a,1.07,c,.74,.74,.13,oak,16);
-  for(const side of [-1,1]){chair(a+side*1.01,c,side);cy(a+side*.43,1.15,c,.16,.16,.04,cream);}
+  for(const side of [-1,1]){chair(a+side*1.01,c,side,"terrace"+index+"-"+side);cy(a+side*.43,1.15,c,.16,.16,.04,cream);}
   cy(a,1.65,c,.045,.045,3.2,dark);
   const canopy=mesh(g,new T.ConeGeometry(1.22,.42,8),a<0?terracotta:0x768d87,a,2.79,c);
   canopy.rotation.y=Math.PI/8;

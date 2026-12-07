@@ -15,7 +15,9 @@ export const CITY_ROOMS=Object.freeze([
 ].map(Object.freeze));
 const CAFE_ROOM=Object.freeze({...STATIONS.find(s=>s.id==="well"),room:true,color:0xa87554});
 export const canonicalVillageStation=id=>["kitchen","warehouse"].includes(id)?"well":id;
-export const villageStations=full=>full?[...STATIONS.map(s=>s.id==="well"?CAFE_ROOM:s),...CITY_ROOMS]:STATIONS;
+// Move the Civic Hall northeast of the enlarged workshop in World Full only.
+const FULL_CIVIC=Object.freeze({...STATIONS.find(s=>s.id==="ranks"),x:8.3,z:-7.2});
+export const villageStations=full=>full?[...STATIONS.map(s=>s.id==="well"?CAFE_ROOM:s.id==="ranks"?FULL_CIVIC:s),...CITY_ROOMS]:STATIONS;
 export function cityRoom(s,scale=2.4){const cafe=s.id==="well";return {x:s.x*scale,z:s.z*scale,w:cafe?12:10.6,d:cafe?11.2:9.2,front:cafe?5.6:4.6,doorW:3.2,progress:1};}
 export function cityWorkPoint(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z-.25};}
 export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&(s.id==="well"||s.id==="workshop"||Math.hypot(x-p.x,z-p.z)<1.3);}
@@ -37,8 +39,8 @@ export function stationApproach(s,scale=2.4){
 export function nearbyFacility(x,z,scale=2.4,full=false){
  if(full){const indoor=CITY_ROOMS.find(s=>insideCityWorkArea(s,x,z,scale));if(indoor)return indoor;if(insideCityWorkArea(CAFE_ROOM,x,z,scale))return CAFE_ROOM;}
  let best=null,bestDistance=Infinity;
- for(const s of STATIONS){
-  if(full&&s.id==="well")continue;
+ for(const s of villageStations(full)){
+  if(full&&s.room)continue;
   const p=stationApproach(s,scale);
   // Kiosk frontage is wide enough to interact at either end of the counter.
   const half=s.id==="market"||s.id==="assets"||s.id==="ranks"?2.9:s.id==="quests"?1.9:s.id==="well"?2.1:1.2;
@@ -63,6 +65,8 @@ export function villageRoads(full,scale=2.4){
  for(const s of stations){if(full&&s.id==="well")continue;if(full&&s.id==="workshop"){const h=cityRoom(s,scale);add({x:0,z:0},{x:h.x-7.1,z:h.z+2.0},3.8);continue;}add({x:0,z:0},point(s.id),s.id==="farm"?6:4.5);}
  for(const [a,b] of [["market","quests"],["quests","ranks"],["ranks","assets"],["assets","farm"],["farm","well"],["well","market"]]){
   if(full&&a==="well")continue;
+  // Route between Civic Hall and livestock around the west side of the workshop, never through its walls.
+  if(full&&a==="ranks"&&b==="assets"){const h=cityRoom(stations.find(s=>s.id==="workshop"),scale),west=h.x-h.w/2-2.2,north=h.z-h.d/2-3.0,south=h.z+h.front+4.5;const A=point(a),B=point(b);add(A,{x:west,z:north},3.2);add({x:west,z:north},{x:west,z:south},3.2);add({x:west,z:south},B,3.2);continue;}
   if(full&&b==="well"){const h=cityRoom(stations.find(s=>s.id==="well"),scale);add(point("farm"),{x:h.x+8.3,z:h.z+h.front+CAFE_TERRACE.centerZ},3.2);continue;}
   add(point(a),point(b),3.2);
  }

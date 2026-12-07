@@ -3,13 +3,13 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
 import {worldCall} from "./chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=workshop44";
+import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=village45";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt} from "./village-layout.mjs?v=workshop44";
-import {buildCafe} from "./cafe-scene.mjs?v=workshop44";
-import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=workshop44";
-import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=workshop44";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt} from "./village-layout.mjs?v=village45";
+import {buildCafe} from "./cafe-scene.mjs?v=village45";
+import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=village45";
+import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=village45";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -79,7 +79,7 @@ function updateDock(){
  el("station-toggle").dataset.facility=near??"";
 }
 const mapX=x=>50+x/11*43;
-if(full){const ns="http://www.w3.org/2000/svg",marker=el("village-position");for(const s of STATIONS.filter(s=>s.room&&s.id!=="well")){const r=document.createElementNS(ns,"rect");r.setAttribute("x",String(mapX(s.x)-3));r.setAttribute("y",String(mapX(s.z)-2));r.setAttribute("width","6");r.setAttribute("height","4");r.setAttribute("rx","1");r.setAttribute("fill","#886a4a");r.setAttribute("stroke","#fff3d9");marker.parentNode.insertBefore(r,marker);}}
+if(full){const ns="http://www.w3.org/2000/svg",marker=el("village-position"),hall=STATIONS.find(s=>s.id==="ranks"),hallMarker=el("map-civic-hall");hallMarker.setAttribute("x",String(mapX(hall.x)-7.5));hallMarker.setAttribute("y",String(mapX(hall.z)-6));const roadPath=el("map-roads");roadPath.setAttribute("d",villageRoads(true,WORLD_SCALE).map(r=>`M${mapX(wirePos(r.ax))} ${mapX(wirePos(r.az))}L${mapX(wirePos(r.bx))} ${mapX(wirePos(r.bz))}`).join(" "));for(const s of STATIONS.filter(s=>s.room&&s.id!=="well")){const r=document.createElementNS(ns,"rect");r.setAttribute("x",String(mapX(s.x)-3));r.setAttribute("y",String(mapX(s.z)-2));r.setAttribute("width","6");r.setAttribute("height","4");r.setAttribute("rx","1");r.setAttribute("fill","#886a4a");r.setAttribute("stroke","#fff3d9");marker.parentNode.insertBefore(r,marker);}}
 function clearGuide(){guide=null;guideLabel="";el("map-guide").style.display="none";updateDock();}
 function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
 el("guide-start").onclick=()=>{if(!selected)return;guide=selected;guideLabel="Follow map · "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line"),p=stationApproach(guide,WORLD_SCALE);dest.setAttribute("cx",mapX(wirePos(p.x)));dest.setAttribute("cy",mapX(wirePos(p.z)));line.setAttribute("x2",mapX(wirePos(p.x)));line.setAttribute("y2",mapX(wirePos(p.z)));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
@@ -303,7 +303,7 @@ async function startScene(){
     for(const a of [-3.5,3.5]){const hay=group(x+a,z-2.7);box(hay,0,.35,0,1,.7,.7,0xc9aa58);for(const b of [-.25,.25])box(hay,b,.36,0,.06,.72,.74,0x94784a);obstacles.push(rect(x+a,z-2.7,1,.7));}
     crate(x-3.8,z-1.9);barrel(x+3.8,z-1.9);
    }
-   signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
+   signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic Hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
  }
  // Reserve built fixtures first, then larger trees, then shrubs. All

@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-08 — Civic Hall northeast relocation
+
+- Moved the World Full Civic Hall/Leaderboard from (6, -4) to (8.3, -7.2) in village station coordinates, clearing its frontage from the expanded Workshop. Updated proximity detection, live minimap road geometry and hall marker. Routed the Civic Hall-to-livestock path around the workshop rather than across its walls. Legacy layout, leaderboard data and contracts unchanged. Added geometry and interaction regression coverage; mobile visual acceptance pending.
+
 ## 2026-12-07 — Expanded Craftsman Workshop
 
 - Relocated the workshop inward from the east boundary and expanded the interior from 5.8 × 4.4 to 10.6 × 9.2 units with a 3.2-unit entrance and a separate 15.4 × 14.3 stone courtyard. Added timber facade, windows, roof chimney, tool bench, assembly bench, saw table, forge/anvil, furniture bench, material/finished-goods shelves, pickup counter and two outdoor workstations. Props have colliders, proximity practice actions and distinct hand-tool poses/effects. Camera tracks the player with a close interior framing; all walls remain visible and the front fades. Real existing StartCraft/FinishCraft commands drive collision-checked local animations after confirmation. Workshop panel provides Craft, shared Warehouse and informational future Catalog tabs. New equipment recipes, repairs, orders and durability are not implemented on-chain; no contracts, balances or wallet permissions changed. Added layout and access regressions. Real-device visual acceptance pending.

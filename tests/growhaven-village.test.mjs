@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=workshop44"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=village45"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -139,3 +139,15 @@ test("Expanded workshop has an independent apron, clear door and reachable tool 
  assert.deepEqual(workshopMotion({action:"StartCraft",args:[0,"fence"]}),{id:"saw",kind:"saw"});assert.equal(workshopMotion({action:"BuyNpc",args:[]}),null);
  const code=file("gno3d/village-trade.mjs");assert.match(code,/Workshop warehouse/);assert.match(code,/Additional equipment requires the next contract release/);
 });
+
+test("Full Civic Hall is northeast of Workshop with a clear frontage and correct interaction",()=>{
+ const old=STATIONS.find(s=>s.id==="ranks"),hall=villageStations(true).find(s=>s.id==="ranks"),h=cityRoom(CITY_ROOMS[0]);
+ assert.ok(hall.x>old.x&&hall.z<old.z);assert.equal(villageStations(false).find(s=>s.id==="ranks"),old);
+ const p=stationApproach(hall),court=workshopCourt(CITY_ROOMS[0]);
+ assert.ok(p.z+2.65<court.z-court.d/2);assert.ok(hall.x*2.4+5.9<26.4&&hall.z*2.4-5.9>-26.4);
+ assert.equal(nearbyFacility(p.x,p.z,2.4,true)?.id,"ranks");assert.notEqual(nearbyFacility(old.x*2.4,old.z*2.4+3.5,2.4,true)?.id,"ranks");
+ const wall=rect(h.x,h.z,h.w,h.d);for(const r of villageRoads(true)){for(let i=0;i<=100;i++){const t=i/100,x=r.ax+(r.bx-r.ax)*t,z=r.az+(r.bz-r.az)*t;assert.equal(blocked(x,z,[wall],.1),false,"road center crosses workshop");}}
+ assert.match(file("gno3d/village.mjs"),/hallMarker.setAttribute\("x"/);assert.match(file("gno3d/village.html"),/id="map-civic-hall"/);
+});
+
+import {stationApproach} from "../gno3d/village-layout.mjs";

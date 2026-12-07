@@ -20,7 +20,7 @@ import {roadMeshData} from "./roads.mjs";
 import {shopBounds,shopFront,nearShop,maxTrade,trade,offer,SEED_PRICE,WHEAT_PRICE} from "./trade.mjs";
 import {STALLS,gateState,toggleGate,updateGate,gateBlocks,gateClear,cowPose,inPen,milkReady,nearMilking,nearFeed,MILK_DELAY,MILK_PRICE} from "./cattle.mjs";
 import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canFeed,natureAction,barnColliders,gateCollider,landscapeClear,grassPatchClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees,treeOccludes} from "./nature.mjs";
-import {makeWorkRoute,chainWorkRoute,chainVisualDelta,scatterAtStep,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs";
+import {makeWorkRoute,chainWorkRoute,chainVisualDelta,farmWorkPose,fieldWorkTargets,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs?v=work28";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "./gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
 import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=land26";
@@ -661,16 +661,23 @@ function updateCrops(now){
  for(let i=0;i<state.plots.length;i++){
   const bed=fullMode?fieldView.beds[i]:null,j=bed?.kind==="commercial"?bed.job:null;
   const crop=j?fieldVisualCrop(j.item):null;
-  const p=j?{crop,ready:j.ready*1000,planted:j.ready*1000-(CROPS[crop]?.growMs??55000),watered:j.watered}:state.plots[i],v=plots[i],stage=growth(p,now);
-  const active=work?.index===i&&work.route?work:null,done=active?workedCount(active):0;
+  let p=j?{crop,ready:j.ready*1000,planted:j.ready*1000-(CROPS[crop]?.growMs??55000),watered:j.watered}:state.plots[i];
+  const chain=chainWork?.submitted&&chainWork.index===i?chainWork:null;
+  // Reveal confirmed changes along the route without inventing a crop or inventory balance.
+  if(chain?.action==="harvest"&&!p&&chain.prior)p=chain.prior;
+  const v=plots[i],stage=growth(p,now);
+  const active=work?.index===i&&work.route?work:chain,done=active?workedCount(active):0;
+  const revealPlant=!!(chain?.action==="plant"&&p&&!chain.prior);
+  const revealHarvest=!!(chain?.action==="harvest"&&p===chain.prior);
+  const showWet=!(chain?.action==="water"&&chain.prior&&!chain.prior.watered);
   // Cache only visual geometry. Preserve exact mature/fruit thresholds and work progress.
-  const id=p?plotCrop(p).id:active?.crop??"wheat",signature=[!!p,p?.ready,p?.watered,j?.fertilized,id,Math.floor(stage*64),stage>=.45,stage>.45,stage>.50,stage>=.56,stage>.6,stage>.85,stage>=1,active?.action,active?.route.reverse,done].join("|");
+  const id=p?plotCrop(p).id:active?.crop??"wheat",signature=[!!p,p?.ready,p?.watered,j?.fertilized,id,Math.floor(stage*64),stage>=.45,stage>.45,stage>.50,stage>=.56,stage>.6,stage>.85,stage>=1,active?.action,active?.route.reverse,done,revealPlant,revealHarvest,showWet].join("|");
   if(v.visualSignature===signature)continue;v.visualSignature=signature;
   const order=active?cropOrder(active.route.reverse):[];
   const visited=new Set(order.slice(0,done));
-  v.soil.material=p?.watered?wetSoil:drySoil;
-  for(let r=0;r<v.rows.length;r++)v.rows[r].material=p?.watered||(active?.action==="water"&&order.slice(0,done).some(j=>j%4===r))?wetSoil:drySoil;
-  const indices=Array.from({length:16},(_,j)=>j).filter(j=>p?!(active?.action==="harvest"&&visited.has(j)):active?.action==="plant"&&visited.has(j));
+  v.soil.material=p?.watered&&showWet?wetSoil:drySoil;
+  for(let r=0;r<v.rows.length;r++)v.rows[r].material=(p?.watered&&showWet)||(active?.action==="water"&&(!chain||p?.watered)&&order.slice(0,done).some(j=>j%4===r))?wetSoil:drySoil;
+  const indices=Array.from({length:16},(_,j)=>j).filter(j=>p?(!revealPlant||visited.has(j))&&!(active?.action==="harvest"&&(!chain||revealHarvest)&&visited.has(j)):!chain&&active?.action==="plant"&&visited.has(j));
   for(const m of Object.values(v.veggies))m.count=0;
   if(id!=="wheat"){v.stems.count=v.leaves.count=v.grains.count=0;for(const j of indices){const c=v.crops[j];vegetablePlant(v.veggies,id,c.x,c.z,stage,j)}for(const m of Object.values(v.veggies)){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}continue}
   const n=indices.length;v.stems.count=n;v.leaves.count=n*2;v.grains.count=stage>=.56?n*3:0;
@@ -695,9 +702,9 @@ ball(body,0,1.40,.29,.052,0xd49a70);box(body,0,1.33,.266,.09,.023,.024,0x8d634f)
 const hair=ball(body,0,1.48,-.16,.27,avatar.hair);hair.scale.set(1.03,.85,.72);
 if(avatar.id==="female"){const braid=mesh(body,new T.CapsuleGeometry(.092,.22,3,7),avatar.hair,-.19,1.27,-.24);braid.rotation.z=-.22;ball(body,-.225,1.10,-.24,.073,0x9c5944)}
 const neckerchief=box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=ball(body,.10,1.13,.25,.065,0xb97251);knot.scale.set(.8,1.05,.7);
-const legs=[],arms=[],knees=[];
+const legs=[],arms=[],knees=[],elbows=[];
 for(const x of [-.15,.15]){const g=new T.Group();g.position.set(x,SEAT_RIG.hip,0);body.add(g);box(g,0,-SEAT_RIG.thigh/2,0,.22,SEAT_RIG.thigh,.24,0x344a51);const knee=new T.Group();g.add(knee);knee.position.y=-SEAT_RIG.thigh;box(knee,0,-SEAT_RIG.shin/2,0,.20,SEAT_RIG.shin,.22,0x344a51);box(knee,0,-SEAT_RIG.shin,.07,.25,SEAT_RIG.boot,.36,0x604936);legs.push(g);knees.push(knee)}
-for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);box(g,0,-.16,0,.22,.28,.25,avatar.shirt);box(g,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(g)}
+for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);box(g,0,-.125,0,.22,.25,.25,avatar.shirt);const elbow=new T.Group();elbow.position.y=-.25;g.add(elbow);box(elbow,0,-.115,0,.18,.25,.19,0xe2a778);arms.push(g);elbows.push(elbow)}
 // Woven harvest basket, attached to the back, with visible bundles tied to inventory.
 const basket=new T.Group();body.add(basket);basket.position.set(0,.79,-.37);
 const basketBody=mesh(basket,new T.CylinderGeometry(.31,.23,.49,12),0xb68a4c,0,0,0);
@@ -716,19 +723,21 @@ const milkCarry=new T.Group();basket.add(milkCarry);milkCarry.position.set(.36,-
 const carriedEggs=[];for(let i=0;i<4;i++)carriedEggs.push(eggModel(basket,-.14+i*.09,.30,.09));
 const veggieCarry=VEGETABLES.map((id,i)=>{const m=ball(basket,(i%3-1)*.15,.34+Math.floor(i/3)*.065,-.04,.085,CROPS[id].color);m.scale.set(.58,.65,.58);if(id==="carrot"||id==="corn")m.scale.set(.34,1.05,.34);return {id,m}});
 function updateBasket(){
- const count=carriedWheat(state.wheat,work?.crop&&work.crop!=="wheat"||work?.action==="harvest"&&plotCrop(state.plots[work.index]).id!=="wheat"?null:work);basket.visible=straps.visible=basketVisible(state,work);basket.scale.setScalar(hasGear(state,"basket")?1.15:1);milkCarry.visible=state.milk>0;for(let i=0;i<carriedEggs.length;i++)carriedEggs[i].visible=i<state.eggs;
- for(const {id,m} of veggieCarry)m.visible=state[id]>0;
+ const count=carriedWheat(state.wheat,work?.crop&&work.crop!=="wheat"||work?.action==="harvest"&&plotCrop(state.plots[work.index]).id!=="wheat"?null:work);basket.visible=straps.visible=basketVisible(state,work)||!!(chainWork?.submitted&&chainWork.action==="harvest");basket.scale.setScalar(hasGear(state,"basket")?1.15:1);milkCarry.visible=state.milk>0;for(let i=0;i<carriedEggs.length;i++)carriedEggs[i].visible=i<state.eggs;
+ for(const {id,m} of veggieCarry)m.visible=state[id]>0||!!(chainWork?.submitted&&chainWork.action==="harvest"&&chainWork.crop===id&&workedCount(chainWork)>0);
  for(let i=0;i<bundles.length;i++)bundles[i].visible=i<Math.min(7,Math.ceil(count*1.5));
 }
 
 for(const x of [-.12,.12]){box(body,x,1.46,.267,.045,.065,.035,0x47392d)}
 body.rotation.y=Math.PI;
-const tools=new T.Group();arms[1].add(tools);tools.position.set(0,-.48,.02);
+const tools=new T.Group();elbows[1].add(tools);tools.position.set(0,-.23,.02);
 const can=new T.Group();tools.add(can);box(can,0,-.02,.08,.30,.27,.27,0x6593a1);box(can,0,.03,.30,.085,.085,.30,0x6593a1);ball(can,0,.03,.46,.09,0x94b6b9);const handle=mesh(can,new T.TorusGeometry(.12,.025,5,12),0x466b76,0,.15,.06);handle.rotation.y=Math.PI/2;
 const sickle=new T.Group();tools.add(sickle);box(sickle,0,-.07,0,.08,.26,.08,0x765239);const blade=mesh(sickle,new T.TorusGeometry(.17,.035,6,12,Math.PI*1.15),0xd2d9d2,.02,-.22,.10);blade.rotation.z=.5;
+const spout=new T.Object3D();spout.position.set(0,.03,.53);can.add(spout);
+const seedPouch=new T.Group();elbows[0].add(seedPouch);seedPouch.position.set(0,-.23,.08);box(seedPouch,0,-.07,.07,.22,.25,.16,0xc5a16b);box(seedPouch,0,.06,.07,.15,.045,.15,0xe1c694);box(seedPouch,0,-.07,.16,.11,.09,.018,0x728f53);seedPouch.visible=false;
 can.visible=sickle.visible=false;
 // Fertilizer pouch is an animation prop, not an inventory item.
-const fertilizerPouch=new T.Group();arms[0].add(fertilizerPouch);fertilizerPouch.position.set(0,-.48,.10);
+const fertilizerPouch=new T.Group();elbows[0].add(fertilizerPouch);fertilizerPouch.position.set(0,-.23,.10);
 const pouchBody=ball(fertilizerPouch,0,-.13,.07,.23,0xc5ad78);pouchBody.scale.set(.76,1.04,.67);
 mesh(fertilizerPouch,new T.CylinderGeometry(.095,.13,.08,8),0x927342,0,.045,.07);
 box(fertilizerPouch,0,-.12,.23,.15,.14,.025,0x739251);
@@ -741,9 +750,9 @@ const handPos=new T.Vector3();
 function emitWork(a,i,count){tools.getWorldPosition(handPos);const plot=plots[i],order=cropOrder(work.route.reverse),ix=order[Math.min(15,Math.max(0,count-1))],crop=plot.crops[ix];let k=0;for(const item of particles){if(item.m.visible)continue;if(k++>=4)break;
  if(a==="harvest"){item.from.set(plot.x+crop.x,.55,plot.z+crop.z);basket.getWorldPosition(item.to);item.to.y+=.32}
  else{item.from.copy(handPos);item.to.set(plot.x+crop.x+(rand()-.5)*.22,.28,plot.z+crop.z+(rand()-.5)*.25)}
- item.age=0;item.life=.40+rand()*.25;item.m.material=mat(a==="water"?0x72b9e3:a==="harvest"?0xe8c268:0xc49657);item.m.scale.setScalar(a==="water"?.8:1);item.m.visible=true
+ item.kind=a;item.age=0;item.life=.40+rand()*.25;item.m.material=mat(a==="water"?0x72b9e3:a==="harvest"?0xe8c268:0xc49657);item.m.scale.setScalar(a==="water"?.8:1);item.m.visible=true
 }}
-function particleFrame(dt){for(const item of particles){if(!item.m.visible)continue;item.age+=dt;const t=Math.min(1,item.age/item.life);item.m.position.lerpVectors(item.from,item.to,t);item.m.position.y+=Math.sin(t*Math.PI)*.48;if(t===1)item.m.visible=false}}
+function particleFrame(dt){for(const item of particles){if(!item.m.visible)continue;item.age+=dt;const t=Math.min(1,item.age/item.life);item.m.position.lerpVectors(item.from,item.to,t);item.m.position.y=Math.max(.18,item.m.position.y+Math.sin(t*Math.PI)*(item.kind==="water"?-.06:item.kind==="plant"?.12:.32));if(t===1)item.m.visible=false}}
 
 const ring=mesh(scene,new T.TorusGeometry(.30,.032,6,24),0xffe2a0,0,.35,0);ring.rotation.x=-Math.PI/2;ring.visible=false;
 const keys=new Set(),aliases={arrowup:"w",arrowdown:"s",arrowleft:"a",arrowright:"d"};
@@ -913,7 +922,7 @@ function cancelChainWork(){
  chainWork=null;
  can.visible=false;
  sickle.visible=false;
- fertilizerPouch.visible=false;
+ fertilizerPouch.visible=seedPouch.visible=false;
  for(const particle of particles)particle.m.visible=false;
 }
 function startChainWork(action,target){
@@ -923,7 +932,9 @@ function startChainWork(action,target){
  if(!bed)return false;
  const route=chainWorkRoute(bed,player.position.x,player.position.z,workCollisionRects());
  if(!route){notify("Step closer to the crop row");return false;}
- chainWork={action:kind,route,approachElapsed:0,elapsed:0,duration:route.duration,particleStep:-1,submitted:false};clearInput();vx=vz=0;return true;
+ const source=fieldView.beds[target.i],job=source?.kind==="commercial"?source.job:null;
+ const prior=job?{crop:fieldVisualCrop(job.item),ready:job.ready*1000,planted:job.ready*1000-(CROPS[fieldVisualCrop(job.item)]?.growMs??55000),watered:job.watered}:state.plots[target.i];
+ chainWork={action:kind,index:target.i,crop:kind==="plant"?fieldVisualCrop($("commercial-seed").value):prior?plotCrop(prior).id:"wheat",prior:prior?{...prior}:null,route,approachElapsed:0,elapsed:0,duration:route.duration,particleStep:-1,submitted:false};clearInput();vx=vz=0;return true;
 }
 function interact(){
  if(dialogOpen())return;
@@ -1127,6 +1138,9 @@ function frame(){
  const oldX=player.position.x,oldZ=player.position.z;
  let routeTime=0,approachTime=0;
  const routedWork=work||(chainWork?.submitted?chainWork:null);
+ for(const elbow of elbows)elbow.rotation.x=approach(elbow.rotation.x,0,16,dt);
+ for(const knee of knees)knee.rotation.x=approach(knee.rotation.x,0,16,dt);
+ can.rotation.x=approach(can.rotation.x,0,16,dt);sickle.rotation.z=approach(sickle.rotation.z,0,16,dt);seedPouch.visible=false;
  if(routedWork){
   const remaining=Math.max(0,routedWork.route.approachDuration-routedWork.approachElapsed);
   approachTime=Math.min(dt,remaining);routeTime=Math.min((dt-approachTime)*(work?workRate(state,work.action):1),routedWork.duration-routedWork.elapsed);
@@ -1170,26 +1184,42 @@ function frame(){
   const w=chainWork;
   w.approachElapsed+=approachTime;w.elapsed+=routeTime;
   const working=w.approachElapsed>=w.route.approachDuration-.00001;
-  const swing=Math.sin(w.elapsed*9),bend=.5+.5*Math.sin(w.elapsed*7),fertilizing=w.action==="fertilize";
+  const targets=working?fieldWorkTargets(plots[w.index],w.route,w.elapsed):[],tending=targets.length>0;
+  const pose=farmWorkPose(tending?w.action:"idle",w.elapsed);
   if(speed>.015)body.rotation.y+=angleDelta(body.rotation.y,Math.atan2(next.x-oldX,next.z-oldZ))*(1-Math.exp(-dt*16));
   elapsed+=dt*speed*3.2;
   const stride=Math.min(1,speed/2.4)*.58;
-  for(let i=0;i<2;i++)legs[i].rotation.x=approach(legs[i].rotation.x,Math.sin(elapsed+i*Math.PI)*stride,18,dt);
-  body.rotation.x=approach(body.rotation.x,working?(w.action==="harvest"?.28+.22*bend:w.action==="water"?.16:fertilizing?.28+.13*bend:.20+.10*bend):0,14,dt);
-  arms[1].rotation.x=approach(arms[1].rotation.x,working?(w.action==="water"?-.9-.20*swing:fertilizing?-.85-.48*swing:-.70-.55*swing):-Math.sin(elapsed)*stride,18,dt);
-  arms[1].rotation.z=approach(arms[1].rotation.z,working?(fertilizing?-.40-.55*swing:w.action==="plant"?-.48-.30*swing:-.20):0,18,dt);
-  arms[0].rotation.x=approach(arms[0].rotation.x,working?(fertilizing?-.75:w.action==="harvest"?-.45*bend:.16):Math.sin(elapsed)*stride,14,dt);
-  body.position.y=approach(body.position.y,Math.abs(Math.sin(elapsed))*stride*.06-(working&&w.action==="harvest"?.075*bend:0),12,dt);
-  can.visible=w.action==="water"&&working;sickle.visible=w.action==="harvest"&&working;fertilizerPouch.visible=fertilizing&&working;
-  if(working&&Math.floor(w.elapsed*4)>w.particleStep){
-   w.particleStep=Math.floor(w.elapsed*4);tools.getWorldPosition(handPos);
-   let n=0;for(const item of particles){if(item.m.visible)continue;if(n++>=4)break;
-    if(w.action==="harvest"){item.from.set(next.x,.55,next.z);basket.getWorldPosition(item.to);item.to.y+=.32}
-    else{item.from.copy(handPos);const landing=scatterAtStep(next,rand);item.to.set(landing.x,landing.y,landing.z);}
-    item.age=0;item.life=.45+rand()*.2;item.m.material=mat(w.action==="water"?0x84d6f5:w.action==="harvest"?0xe8c268:fertilizing?0xe0c77c:0xc49657);item.m.scale.setScalar(w.action==="water"?.95:fertilizing?1.15:.65);item.m.visible=true;
+  for(let i=0;i<2;i++){
+   const step=Math.sin(elapsed+i*Math.PI);
+   legs[i].rotation.x=approach(legs[i].rotation.x,step*stride-(tending?pose.knee*.55:0),18,dt);
+   knees[i].rotation.x=approach(knees[i].rotation.x,tending?pose.knee+Math.max(0,-step)*.13:0,18,dt);
+  }
+  body.rotation.x=approach(body.rotation.x,pose.lean,14,dt);
+  body.position.y=approach(body.position.y,pose.lower+Math.abs(Math.sin(elapsed))*stride*.04,12,dt);
+  arms[1].rotation.x=approach(arms[1].rotation.x,tending?pose.rightX:-Math.sin(elapsed)*stride,18,dt);
+  arms[1].rotation.z=approach(arms[1].rotation.z,pose.rightZ,18,dt);
+  arms[0].rotation.x=approach(arms[0].rotation.x,tending?pose.leftX:Math.sin(elapsed)*stride,18,dt);
+  arms[0].rotation.z=approach(arms[0].rotation.z,pose.leftZ,18,dt);
+  elbows[1].rotation.x=approach(elbows[1].rotation.x,pose.rightElbow,24,dt);
+  elbows[0].rotation.x=approach(elbows[0].rotation.x,pose.leftElbow,24,dt);
+  can.rotation.x=approach(can.rotation.x,pose.canX,18,dt);
+  sickle.rotation.z=approach(sickle.rotation.z,pose.toolZ,18,dt);
+  can.visible=w.action==="water"&&tending;sickle.visible=w.action==="harvest"&&tending;
+  fertilizerPouch.visible=w.action==="fertilize"&&tending;seedPouch.visible=w.action==="plant"&&tending;
+  const step=Math.floor(w.elapsed*(w.action==="water"?8:4));
+  if(tending&&step>w.particleStep){
+   w.particleStep=step;
+   (w.action==="water"?spout:tools).getWorldPosition(handPos);
+   let n=0;for(const item of particles){if(item.m.visible)continue;if(n>=4)break;
+    const crop=targets[n++%targets.length];
+    if(w.action==="harvest"){item.from.set(crop.x,.43,crop.z);basket.getWorldPosition(item.to);item.to.y+=.30}
+    else{item.from.copy(handPos);item.to.set(crop.x+(rand()-.5)*.12,.20,crop.z+(rand()-.5)*.12);}
+    item.kind=w.action;item.age=0;item.life=w.action==="water"?.25+rand()*.13:.36+rand()*.18;
+    item.m.material=mat(w.action==="water"?0x84d6f5:w.action==="harvest"?(CROPS[w.crop]?.color??0xe8c268):w.action==="fertilize"?0xe0c77c:0xc49657);
+    item.m.scale.set(w.action==="water"?.58:1,w.action==="water"?1.1:1,w.action==="water"?.58:1);item.m.position.copy(item.from);item.m.visible=true;
    }
   }
-  if(w.elapsed>=w.duration-.00001){chainWork=null;vx=vz=0;can.visible=sickle.visible=fertilizerPouch.visible=false;target=nearest();ui();}
+  if(w.elapsed>=w.duration-.00001){chainWork=null;vx=vz=0;can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=false;target=nearest();updateCrops(Date.now());ui();}
  }else if(natureWork){
   const w=natureWork;w.t=Math.min(w.duration,w.t+dt);const swing=Math.sin(w.t*10),face=Math.atan2(w.x-player.position.x,w.z-player.position.z);body.rotation.y+=angleDelta(body.rotation.y,face)*(1-Math.exp(-dt*14));
   body.rotation.x=approach(body.rotation.x,w.action==="collectEggs"?.56:w.action==="feedHens"?.22:w.action==="milk"?.52:w.action==="fillWater"?.48:w.action==="mow"?.34:.14,12,dt);arms[1].rotation.x=approach(arms[1].rotation.x,w.action==="milk"?-.58-.19*swing:w.action==="fillWater"?-.65-.35*Math.sin(w.t*Math.PI):-.85-.75*swing,18,dt);arms[1].rotation.z=approach(arms[1].rotation.z,w.action==="fillWater"?-.12:-.5-.4*swing,18,dt);can.visible=w.action==="fillWater";milkPail.visible=w.action==="milk";if(w.action==="milk"){body.position.y=approach(body.position.y,-.19,12,dt);arms[0].rotation.x=approach(arms[0].rotation.x,-.62+.18*swing,16,dt)}for(const leg of legs)leg.rotation.x=approach(leg.rotation.x,0,14,dt);sickle.visible=w.action==="mow";axe.visible=w.action==="chop";
@@ -1200,7 +1230,6 @@ function frame(){
   for(let i=0;i<2;i++){const swing=Math.sin(elapsed+i*Math.PI)*stride;legs[i].rotation.x=approach(legs[i].rotation.x,swing,18,dt);arms[i].rotation.x=approach(arms[i].rotation.x,-swing*.7,18,dt);arms[i].rotation.z=approach(arms[i].rotation.z,0,18,dt)}
   body.rotation.x=approach(body.rotation.x,0,14,dt);body.position.y=approach(body.position.y,Math.abs(Math.sin(elapsed))*stride*.075+(speed<.08?.012*Math.sin(performance.now()*.0022):0),12,dt);
  }
- for(const knee of knees)knee.rotation.x=0;
  if(seatScene){const a=seatScene,h=a.room;Object.assign(a,advanceSeat(a,dt));if(currentRoom!==h||a.done){seatScene=null;body.position.set(0,0,0);body.rotation.set(0,HOME_SEAT.yaw,0);for(const knee of knees)knee.rotation.x=0;clearInput();if(a.confirmed)notify("Well rested");ui();}else{const p=seatPose(a.amount);body.position.set((h.x+HOME_SEAT.x-player.position.x)*p.blend,(p.bodyY+.10-player.position.y)*p.blend,(h.z+HOME_SEAT.z-player.position.z)*p.blend);body.rotation.set(0,a.startYaw+angleDelta(a.startYaw,HOME_SEAT.yaw)*p.blend,0);for(const leg of legs)leg.rotation.set(p.hipX,0,0);for(const knee of knees)knee.rotation.x=p.kneeX;for(const arm of arms)arm.rotation.set(p.armX,0,0);}}else if(sleepScene){const h=sleepScene.room;if(sleepScene.settled&&sleepScene.confirmed)sleepScene.remaining=Math.max(0,sleepScene.remaining-dt);if(currentRoom!==h||(sleepScene.settled&&sleepScene.remaining<=0)){const confirmed=sleepScene.confirmed;sleepScene=null;body.position.set(0,0,0);body.rotation.set(0,0,0);clearInput();if(confirmed)notify("Well rested");ui();}else{body.position.set(h.x-1.8-player.position.x,.99-player.position.y,h.z-.65-player.position.z);body.rotation.set(-Math.PI/2,0,0);for(const limb of [...arms,...legs])limb.rotation.set(0,0,0);}}canvas.dataset.sleeping=String(!!sleepScene);canvas.dataset.sitting=String(!!seatScene&&seatScene.entering===1&&seatScene.leaving===0);
  const onBed=activeLayer("starter")&&plots.slice(0,state.plots.length).some(p=>Math.abs(next.x-p.x)<1.8&&Math.abs(next.z-p.z)<1.65);
  player.position.y=approach(player.position.y,currentRoom?.10:onBed?.18:0,12,dt);

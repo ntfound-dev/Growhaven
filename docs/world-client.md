@@ -199,3 +199,7 @@ Replaced the plain loading symbol with a lightweight inline SVG farm/sprout anim
 
 ## 2026-12-07 — Slim farm navigation
 The unified farm toolbar uses 32px controls instead of 40px, reduced horizontal padding, and a smaller outer radius. Wallet plus/minus and Graphics gear are hidden only in the farm toolbar; existing disclosure controls, popup contents and transaction guards are unchanged. Regression assertion added; visual and CI verification pending.
+
+
+## 2026-12-07 — Compact camera controls
+World Full HUD now shows one small camera icon (32px) by default. Clicking opens the original Rotate camera and Toggle camera zoom buttons on its left, and clicking again, tapping elsewhere or pressing Escape closes the disclosure. The camera controls remain independent of the main menu; the original button IDs, camera handlers and non-Full layouts are retained. Source and browser regression checks updated; physical mobile and CI verification pending.

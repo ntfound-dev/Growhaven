@@ -306,3 +306,7 @@ Mobile screenshot showed browser-default Menu button and clipped camera controls
 
 ## 2026-12-07 — Graphics inside collapsible menu
 Move the existing Graphics disclosure into the same collapsible navigation as Farm Journal, Village, Work areas and Wallet. Closing Menu also closes and hides Graphics; reopening keeps quality settings. Rotate/zoom remain compact upper-right controls. No change to gameplay, graphics quality logic, or contracts. Browser checks cover nesting, hiding and closing. Versioned entry assets updated to dock3.
+
+
+## 2026-12-07 — Compact Wallet panel
+World Full wallet uses a warm neutral card with account, verified in-game Coin balance, Sync and prominent auto-sign access. Remove redundant farm help and needs from the wallet view. Keep claim, transaction check, unresolved review, disabled state explanations and advanced tools; no change to signing permissions or transaction flows. Graphics and Wallet disclosures close each other. Entry assets versioned to dock4. Added browser style/balance and disclosure tests; device verification pending.

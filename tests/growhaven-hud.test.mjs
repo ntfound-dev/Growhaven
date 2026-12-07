@@ -46,4 +46,5 @@ test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
  api.setExpanded(true);assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
  wallet.open=true;graphics.open=true;toggle.click();assert.equal(nav.hidden,true);assert.equal(wallet.open,false);assert.equal(graphics.open,false);
  api.revealAttention();assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
+ graphics.open=true;wallet.open=true;wallet.toggle();assert.equal(graphics.open,false);graphics.open=true;graphics.toggle();assert.equal(wallet.open,false);
 });

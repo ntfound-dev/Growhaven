@@ -197,6 +197,7 @@ async function worldScenarios(browser,c){
   assert.equal(await page.locator("#chain-world-panel").getAttribute("open"),null);
   await page.locator("#chain-summary").click();
   assert.equal(await page.locator("#farm-scope-note").isVisible(),true);
+  await bounds(page,"#chain-world-panel");assert.ok(await page.locator("#chain-world-panel").evaluate(el=>getComputedStyle(el).backgroundColor==="rgb(251, 248, 240)"),"Wallet must use neutral surface");assert.equal(await page.locator("#wallet-coins").textContent(),await page.locator("#coins").textContent());
   await page.locator("#world-open-panel").click();
   await page.locator("#world-panel").waitFor({state:"visible"});
   await shot("profile");

@@ -70,3 +70,10 @@ test("Player journal groups bag items, shows quest progress and hides technical 
  assert.match(panel,/createElement\("progress"\)/);
  assert.match(panel,/el\("journal-exchange"\)\.hidden=full;/);
 });
+
+test("Player journal exposes only the primary profession management",()=>{
+ const panel=readFileSync(new URL("../gno3d/world-profile-panel.mjs",import.meta.url),"utf8");
+ assert.match(panel,/Current profession/);
+ assert.match(panel,/"ChangeProfession"/);
+ assert.doesNotMatch(panel,/OpenSecondBusiness|ChangeSecondBusiness|CloseSecondBusiness|second business/i);
+});

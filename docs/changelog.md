@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-08 — Compact Workshop interface
+
+- Replaced the full-height Workshop panel with a content-sized warm-neutral sheet, capped to 66% of portrait viewport height; removed redundant description, map navigation and community/account blocks during crafting (still accessible via Village directory). Added readable locked-Adena instructions and reconnect label without changing wallet authorization, plus read-only station previews before wallet connection. Refined connected production tabs, recipe tiles, storage and catalog typography. Added copy/layout regression assertions. No contract changes; device visual acceptance pending.
+
 ## 2026-12-08 — Station-specific Craftsman production
 
 - Workshop proximity interaction now opens the selected indoor tool's recipe menu immediately. Toolmaking, woodworking, assembly and furniture expose only the four currently deployed craft outputs (Tool, Fence, Parts, Furniture); forge and future equipment remain informational. Shared production slots show availability and ingredient requirements. Finished jobs are collected at the pickup counter; warehouse writes require proximity to either stock shelf. Existing outdoor tools retain local practice only, with future recipes listed in the catalog. Confirmed production uses existing walking/animation hooks; contract permissions, economic rules and realm unchanged. Added mapping and UI guard regression coverage. Device acceptance pending.

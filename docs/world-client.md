@@ -227,3 +227,7 @@ World Full property purchase already expands LandState atomically; no separate r
 
 ## 2026-12-07 — Browser acceptance focus correction
 Browser acceptance #253 mobile Onyx timed out at the movement assertion after Village return and Auto-sign inspection. The game canvas now has tabindex=-1 so existing HUD pointer-driven focus restoration works without adding another keyboard tab stop. The browser regression explicitly checks focus after menu interaction and retains the original movement and transaction safety assertions. No changes to gameplay permissions or contract. CI revalidation required.
+
+
+## 2026-12-07 — Articulated field work animation
+World Full work uses elbow and knee joints, distinct sowing, watering, harvesting and fertilizing poses, a seed pouch, tilted watering can with a spout-origin stream, and crop-aligned effects. Effects pause while turning between aisles. Harvest displays a carry basket and crop-colored pickup effects; confirmed crop geometry is revealed or cleared along the route, then reconciled to the latest chain state. The work route, collision guard, wallet request count, receipt authority and Auto-sign permissions remain unchanged. No extra transactions or dependencies. Added pose/target unit checks and browser fixture assertions. Visual verification on a physical device remains pending.

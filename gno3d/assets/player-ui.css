@@ -315,3 +315,46 @@
 #full-recovery-dialog #full-recovery-status:not(:empty){padding:8px 9px;border-radius:8px;background:#f3e5cb;color:#79552c;font:600 11px/1.4 system-ui;overflow-wrap:anywhere}
 #full-recovery-dialog #full-recovery-status:empty{display:none}
 #full-recovery-dialog>a{display:inline-block;margin-top:8px;color:#78644b;font:600 11px/1.4 system-ui;text-underline-offset:2px}
+
+
+/* Farm journal and shared bag: same parchment system as wallet and warehouse. */
+#world-panel:is([data-context="Journal"],[data-context="Bag"]):not([data-context="Legacy"]){width:min(380px,calc(100vw - 28px));max-height:min(76dvh,620px);padding:0;background:#fbf8f0;color:#493a2c;border:1px solid #dcd3c4;border-radius:16px;box-shadow:0 14px 40px #2b201b50}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-header{padding:12px 14px;gap:8px;background:#fbf8f0;color:#493a2c;border-bottom:1px solid #e4d9c7}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-header h2{font:700 22px/1.1 Georgia,serif;color:#493a2c;margin:4px 0}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-header small{color:#8a7459;font:650 9px/1.2 system-ui;letter-spacing:.1em}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) #world-profile-role{color:#78644b;margin:3px 0;font:600 11px/1.3 system-ui}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) #world-close-panel{width:38px;height:38px;min-width:38px;min-height:38px;padding:0;background:#eee4d4;color:#493a2c;border:1px solid #ded3c1;border-radius:9px;font:650 20px system-ui}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .quest,#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-footer{display:none!important}
+#world-panel[data-context="Journal"] .journal-tabs:not([hidden]){position:sticky;top:0;z-index:2;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin:0;padding:5px 10px;background:#f4ecdf;border-bottom:1px solid #e4d9c7}
+#world-panel[data-context="Journal"] .journal-header{position:static}
+#world-panel[data-context="Journal"] .journal-tabs button{min-height:40px;padding:3px;border:0;border-radius:7px;color:#78644b;background:transparent;font:650 11px/1.2 system-ui}
+#world-panel[data-context="Journal"] .journal-tabs button[aria-pressed=true]{background:#876644;color:#fff}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) [data-journal-page]{padding:10px 12px 14px}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-section-title{margin:0 0 8px}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-section-title h3,#world-panel:is([data-context="Journal"],[data-context="Bag"]) #journal-profession h3{font:700 17px/1.2 Georgia,serif;color:#493a2c}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-section-title small{color:#8a7459}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .shared-bag-note{background:#f0e8da;color:#78644b;border:1px solid #e1d5c3;margin:0 0 8px;padding:8px;font:600 11px system-ui}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-items{gap:6px}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-item{background:#fffdf7;color:#493a2c;border:1px solid #e6ddd0;border-radius:9px}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-item strong{color:#493a2c}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .profession-cards button,#world-panel:is([data-context="Journal"],[data-context="Bag"]) #profession-confirm{background:#f4ecdf;color:#493a2c;border:1px solid #e1d5c3}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .profession-cards button[aria-pressed=true]{border-color:#af8856;background:#f2e6d3;box-shadow:inset 0 0 0 1px #af8856}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) #profession-confirm p{color:#78644b}
+#world-panel[data-context="Journal"] .world-business-card{padding:10px;gap:7px;background:#fffdf7;color:#493a2c;border:1px solid #e1d5c3;border-radius:10px}
+#world-panel[data-context="Journal"] .world-business-card h4{font:700 16px/1.2 Georgia,serif;color:#493a2c}
+#world-panel[data-context="Journal"] .world-business-card p{font:500 11px/1.4 system-ui;color:#78644b}
+#world-panel[data-context="Journal"] .world-business-card button{min-height:40px;background:#876644;color:white;border:1px solid #876644;border-radius:8px;font:650 11px/1.2 system-ui;touch-action:manipulation}
+#world-panel[data-context="Journal"] .world-business-card button:disabled{background:#eee7db;color:#8a7c68;border-color:#e1d5c3;opacity:1}
+#world-panel[data-context="Journal"] .world-business-slot{background:#f4ecdf;color:#493a2c;border:1px solid #e1d5c3;padding:8px;font:600 11px/1.3 system-ui}
+#world-panel[data-context="Journal"] .world-business-slot select{background:#fffdf7;color:#493a2c;border-color:#e1d5c3;min-height:40px;font-size:11px}
+#world-panel[data-context="Journal"] .batch-count{color:#78644b}
+#world-panel[data-context="Journal"] .batch-fields label{background:#fffdf7;color:#78644b;border-color:#ded3c1;font-size:12px}
+#world-panel[data-context="Journal"] .batch-fields label:has(input:checked){background:#876644;color:white}
+#world-panel[data-context="Journal"] .journal-quests{background:transparent;border:0;padding:0}
+#world-panel[data-context="Journal"] .journal-quest{display:grid;gap:5px;padding:10px;background:#fffdf7;border:1px solid #e1d5c3;border-radius:10px}
+#world-panel[data-context="Journal"] .journal-quest-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#493a2c;font:650 12px/1.3 system-ui}
+#world-panel[data-context="Journal"] .journal-quest-heading small{color:#876644;font:650 11px/1.2 system-ui;letter-spacing:0;white-space:nowrap}
+#world-panel[data-context="Journal"] .quest-state{font:600 10px/1.3 system-ui;letter-spacing:0;color:#8a7459}
+#world-panel[data-context="Journal"] .quest-state[data-state="ready"],#world-panel[data-context="Journal"] .quest-state[data-state="done"]{color:#315e46}
+#world-panel[data-context="Journal"] .journal-quest button{background:#315e46;border-color:#315e46}
+#world-panel[data-context="Journal"] .journal-achievements{background:#f4ecdf;padding:8px;border-radius:8px}

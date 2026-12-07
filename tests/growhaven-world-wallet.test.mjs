@@ -151,3 +151,20 @@ test("Explicit failed session authorization clears journal; unknown response sta
  for(const price of [null,{amount:0,gas:1000,denom:"ugnot"},{amount:1,gas:0,denom:"ugnot"},{amount:1,gas:1000,denom:"other"}])assert.equal(sessionFeeRate(price),"");
  assert.equal(sessionApprovalError({status:"failure",type:"TRANSACTION_REJECTED",data:{error:"InsufficientFeeError"}}).definitiveSessionFailure,undefined);
 });
+
+
+test("Session approval keeps Adena result visible and unresolved callback cannot resend",async()=>{
+ const key=Uint8Array.of(2,...Array(32).fill(1)),address="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
+ const provider={getStatus:async()=>({node_info:{network:"onyx-1"},sync_info:{catching_up:false}})};
+ const sdk={GnoJSONRPCProvider:{create:async()=>provider},GnoWallet:{createRandom:async()=>({connect:()=>{},getSigner:()=>({getPublicKey:async()=>key}),getAddress:async()=>address})},secp256k1PubKeyToAny:()=>({type_url:"/tm.PubKeySecp256k1",value:Uint8Array.of(10,33,...key)})};
+ let requests=0,started=0;
+ const adena={GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:async(_,visible)=>{requests++;assert.equal(visible,true);return new Promise(()=>{});}};
+ const api=createGameplaySession({sdk,adena,approvalTimeout:10});
+ await assert.rejects(api.enable({confirmed:true,expectedMaster:account,beforeApproval:()=>started++}),/did not return/);
+ assert.equal(started,1);assert.equal(requests,1);assert.equal(api.status().unresolved,true);assert.equal(api.status().active,false);assert.equal(api.status().busy,false);
+ await assert.rejects(api.enable({confirmed:true,expectedMaster:account}),/review/);assert.equal(requests,1);
+});
+test("Session preflight timeout cannot open a wallet request",async()=>{
+ let writes=0;const api=createGameplaySession({networkTimeout:10,sdk:{GnoWallet:{},GnoJSONRPCProvider:{create:()=>new Promise(()=>{})},secp256k1PubKeyToAny:()=>{}},adena:{GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:()=>{writes++;}}});
+ await assert.rejects(api.enable({confirmed:true,expectedMaster:account,beforeApproval:()=>{writes++;}}),/Onyx connection timed out/);assert.equal(writes,0);assert.equal(api.status().busy,false);assert.equal(api.status().unresolved,false);
+});

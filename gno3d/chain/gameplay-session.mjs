@@ -16,7 +16,7 @@ export function gameplayGrant(master,publicKey,expiresAt,budget){
  return {messages:[{type:"/auth.m_create_session",value:{creator:master,session_key:publicKey,expires_at:String(expiresAt),allow_paths:["vm/exec:"+WORLD_FULL_REALM],spend_limit:budget+"ugnot",spend_period:"0"}}]};
 }
 export function verifyGameplayGrant(record,expected,now){
- if(!record||record.address!==expected.address||record.master_address!==expected.master||record.public_key?.["@type"]!==pubKeyType||record.public_key?.value!==expected.publicKey||record.expires_at!==expected.expiresAt||record.expires_at<=now||record.spend_period!==0||!Array.isArray(record.allow_paths)||record.allow_paths.length!==1||record.allow_paths[0]!=="vm/exec:"+WORLD_FULL_REALM||amount(record.spend_limit)!==expected.budget)throw Error("On-chain session does not match the approved grant");
+ if(!record||record.address!==expected.address||record.master_address!==expected.master||record.public_key?.["@type"]!==pubKeyType||record.public_key?.value!==expected.publicKey||record.expires_at!==expected.expiresAt||record.expires_at<=now||(record.spend_period!==undefined&&record.spend_period!==0)||!Array.isArray(record.allow_paths)||record.allow_paths.length!==1||record.allow_paths[0]!=="vm/exec:"+WORLD_FULL_REALM||amount(record.spend_limit)!==expected.budget)throw Error("On-chain session does not match the approved grant");
  const used=amount(record.spend_used??"");if(used>expected.budget)throw Error("Invalid session spend");
  return {accountNumber:integer(record.account_number,"session account number"),sequence:integer(record.sequence,"session sequence"),remaining:expected.budget-used};
 }
@@ -60,7 +60,7 @@ export function sessionAdminFee(price,used=null){
 async function boundedRequest(request,ms,message){
  let timer;try{return await Promise.race([Promise.resolve().then(request),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]);}finally{clearTimeout(timer);}
 }
-export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000}){
+export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000,grantPollMs=1500}){
  // SDK must be bundled locally and verified before production use.
  let session=null,signer=null,provider=null,busy=false,unresolved=false,pendingHash=null,stage="";
  const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;unresolved=false;};
@@ -73,7 +73,31 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
   // Use Adena's documented-in-source fallback rather than a made-up simulation signature.
   return {...request,...sessionAdminFee(price),networkInfo:{chainId:GNO_CHAIN_ID,rpcUrl:GNO_RPC}};
  }
- async function readGrant(){if(!session||!signer||!provider||now()>=session.expiresAt)throw Error("Gameplay session expired or inactive");if(await account()!==session.master)throw Error("Wallet account changed");await verifyNetwork(provider);return verifyGameplayGrant(await boundedRequest(()=>provider.getSession(session.master,session.address),networkTimeout,"Onyx session verification timed out. Review Adena Manage Sessions."),session,now());}
+ async function readGrant(){
+  if(!session||!signer||!provider||now()>=session.expiresAt)throw Error("Gameplay session expired or inactive");
+  await verifyNetwork(provider);
+  const verified=verifyGameplayGrant(await boundedRequest(()=>provider.getSession(session.master,session.address),networkTimeout,"Onyx session verification timed out. Review Adena Manage Sessions."),session,now());
+  if(await account()!==session.master)throw Error("Wallet account changed");
+  if(now()>=session.expiresAt)throw Error("Gameplay session expired");
+  return verified;
+ }
+ // Poll the exact generated grant while the wallet callback is outstanding.
+ // An unsuccessful probe has no side effect, and a late callback cannot mutate state.
+ async function waitForApproval(grant){
+  let timer,reading=false,stopped=false;
+  const proof=new Promise(resolve=>{
+   timer=setInterval(async()=>{
+    if(stopped||reading)return;
+    reading=true;
+    try{await readGrant();if(!stopped)resolve({verifiedGrant:true});}
+    catch{/* Not yet committed, unavailable RPC, or mismatched grant: keep waiting. */}
+    finally{reading=false;}
+   },grantPollMs);
+  });
+  try{
+   return await Promise.race([boundedRequest(()=>adena.DoContract(grant,true),approvalTimeout,"Adena did not return a session result. Review Activity and Manage Sessions; do not approve again yet.").then(result=>({result})),proof]);
+  }finally{stopped=true;clearInterval(timer);}
+ }
  function status(){return {active:!!session&&!!signer&&!unresolved&&now()<session.expiresAt,busy,unresolved,expiresAt:session?.expiresAt??null,address:session?.address??null,pendingHash,stage};}
  async function enable({confirmed=false,minutes=10,budgetUgnot=500000n,expectedMaster,beforeApproval=()=>{},onHash=()=>{}}={}){
   return locked(async()=>{
@@ -94,7 +118,9 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
     beforeApproval();
     stage="Approve in Adena, then close its result screen.";
     // Keep the result visible on mobile: false also disables notification and auto-closes the result.
-    const result=await boundedRequest(()=>adena.DoContract(grant,true),approvalTimeout,"Adena did not return a session result. Review Activity and Manage Sessions; do not approve again yet.");
+    const approval=await waitForApproval(grant);
+    if(approval.verifiedGrant){unresolved=false;return {verifiedGrant:true,...status()};}
+    const result=approval.result;
     if(result?.status!=="success"||result.code!==0)throw sessionApprovalError(result);
     const hash=normalizeHash(result.data?.hash??result.data?.txhash??result.data?.txHash??result.data?.transactionHash);onHash(hash);
     stage="Confirming on Onyx…";const receipt=await waitReceipt(hash);if(receipt.status==="failed"){const error=Error("Session creation failed on-chain. Check the transaction and network fee before retrying.");error.definitiveSessionFailure=true;throw error;}if(receipt.status!=="confirmed")throw Error("Session authorization receipt not confirmed");stage="Verifying session permissions…";await readGrant();unresolved=false;return {hash,...status()};

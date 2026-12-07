@@ -20,11 +20,19 @@ export function verifyGameplayGrant(record,expected,now){
  const used=amount(record.spend_used??"");if(used>expected.budget)throw Error("Invalid session spend");
  return {accountNumber:integer(record.account_number,"session account number"),sequence:integer(record.sequence,"session sequence"),remaining:expected.budget-used};
 }
-// Use the node minimum gas price and a conservative measured gas margin.
-export function gameplayFee(used,price,remaining){
- if(typeof used!=="bigint"||used<=0n||used>10000000n||typeof remaining!=="bigint")throw Error("Invalid gas estimate");
+// A simulation gas ceiling is not a fee authorization. Bound it by consensus
+// and a local resource cap; actual signed fees retain the per-action/lifetime caps.
+const gameplayGasCap=200000000n;
+export function gameplaySimulationLimit(maxGas){
+ if(typeof maxGas!=="string"||!/^(?:-1|[1-9][0-9]*)$/.test(maxGas))throw Error("Cannot verify Onyx block gas limit");
+ const limit=BigInt(maxGas);
+ return limit===-1n||limit>gameplayGasCap?gameplayGasCap:limit;
+}
+export function gameplayFee(used,price,remaining,limit=gameplayGasCap){
+ if(typeof limit!=="bigint"||limit<=0n||limit>gameplayGasCap)throw Error("Invalid gameplay gas limit");
+ if(typeof used!=="bigint"||used<=0n||typeof remaining!=="bigint")throw Error("Invalid gas estimate");
  const wanted=(used*130n+99n)/100n+20000n;
- if(wanted>10000000n)throw Error("Gameplay gas limit exceeded");
+ if(wanted>limit)throw Error("Gameplay gas limit exceeded; no transaction was sent.");
  if(price!==null&&(!Number.isSafeInteger(price?.amount)||price.amount<=0||!Number.isSafeInteger(price.gas)||price.gas<=0||price.denom!=="ugnot"))throw Error("Invalid Onyx gas price");
  const minimum=price===null?1n:(wanted*BigInt(price.amount)+BigInt(price.gas)-1n)/BigInt(price.gas);
  const fee=minimum>0n?minimum:1n;
@@ -66,7 +74,7 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
  const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;unresolved=false;};
  async function locked(fn){if(busy)throw Error("Gameplay session request in progress");busy=true;try{return await fn();}finally{busy=false;stage="";}}
  async function account(){const a=await boundedRequest(()=>adena.GetAccount(),accountTimeout,"Adena account read timed out. Open Adena and check your account.");if(a?.status!=="success"||a.code!==0||a.data?.chainId!==GNO_CHAIN_ID||!validAddress(a.data.address))throw Error("Connect Adena to Onyx first");return a.data.address;}
- async function verifyNetwork(p){const s=await boundedRequest(()=>p.getStatus(),networkTimeout,"Onyx status check timed out. Check your connection.");if(s.node_info?.network!==GNO_CHAIN_ID||s.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Onyx network");}
+ async function verifyNetwork(p){const s=await boundedRequest(()=>p.getStatus(),networkTimeout,"Onyx status check timed out. Check your connection.");if(s.node_info?.network!==GNO_CHAIN_ID||s.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Onyx network");return s;}
  async function adminRequest(p,request){
   stage="Calculating Onyx session fee…";
   const price=await boundedRequest(()=>p.getGasPrice(),networkTimeout,"Onyx gas price unavailable; no wallet request was sent.");
@@ -152,13 +160,19 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    const msg=worldCall(session.master,WORLD_FULL_REALM,command).messages[0];
    if(msg.type!=="/vm.m_call"||msg.value.pkg_path!==WORLD_FULL_REALM||msg.value.caller!==session.master||msg.value.send!=="")throw Error("Invalid gameplay transaction scope");
    const messages=[{type_url:msg.type,value:sdk.MsgCall.encode({...msg.value,max_deposit:""}).finish()}];
-   // Only vm/exec is permitted. Simulate with a public-key placeholder, never
-   // hand the RPC a broadcastable signature for gas estimation.
-   const probe={messages,fee:{gas_wanted:10000000n,gas_fee:"1ugnot"},memo:"",signatures:[{pub_key:session.wrapped,signature:new Uint8Array(),session_addr:session.address}]};
-   const [estimate,price]=await Promise.all([provider.simulateTx(probe),provider.getGasPrice()]);
+   // Match the native Gno CLI strategy: a high consensus-bounded simulation
+   // meter with a blank signature; never broadcast or sign this probe.
+   const s=await verifyNetwork(provider),height=Number(s.sync_info.latest_block_height);
+   if(!Number.isSafeInteger(height)||height<1)throw Error("Invalid Onyx block height");
+   const [consensus,price]=await boundedRequest(()=>Promise.all([provider.getConsensusParams(height),provider.getGasPrice()]),networkTimeout,"Onyx gas configuration unavailable; no transaction was sent.");
+   const limit=gameplaySimulationLimit(consensus?.consensus_params?.Block?.MaxGas);
+   const probe={messages,fee:{gas_wanted:limit,gas_fee:"1ugnot"},memo:"",signatures:[{pub_key:session.wrapped,signature:new Uint8Array(),session_addr:session.address}]};
+   let estimate;
+   try{estimate=await boundedRequest(()=>provider.simulateTx(probe),30000,"Gameplay simulation timed out; no transaction was sent.");}
+   catch(e){if(/out.?of.?gas/i.test(String(e?.message)))throw Error("Gameplay exceeds the simulation gas limit ("+limit+" gas). No transaction was sent.");throw e;}
    const current=await readGrant();
    if(current.sequence!==grant.sequence||current.accountNumber!==grant.accountNumber)throw Error("Session sequence changed; retry before signing");
-   const fee=gameplayFee(estimate.gas_used,price,current.remaining);
+   const fee=gameplayFee(estimate.gas_used,price,current.remaining,limit);
    const tx={messages,fee,memo:"",signatures:[]};
    const signed=await signer.signTransaction(tx,sdk.decodeTxMessages,{accountNumber:current.accountNumber,sequence:current.sequence});
    if(signed.signatures?.length!==1||!signed.signatures[0].signature?.length)throw Error("Missing delegated signature");

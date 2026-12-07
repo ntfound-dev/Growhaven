@@ -110,3 +110,12 @@ test("Camera disclosure keeps original rotate and zoom controls and opens only o
  const api=installCameraDisclosure({createElement:()=>{const n=node();created.push(n);return n;}},camera);
  const [actions,button]=created;assert.deepEqual(actions.children,[turn,zoom]);assert.equal(actions.hidden,true);assert.equal(button.attrs["aria-expanded"],"false");button.click();assert.equal(actions.hidden,false);assert.equal(button.attrs["aria-expanded"],"true");button.click();assert.equal(actions.hidden,true);api.setOpen(true);assert.equal(actions.hidden,false);
 });
+
+test("Auto-sign icon reuses the wallet trigger in the independent camera dock",()=>{
+ assert.match(farmDockCSS,/#farm-camera-dock>#gameplay-session-open\[hidden\]/);
+ assert.match(farmDockCSS,/#farm-camera-dock>#gameplay-session-open\[data-session-state="active"\]/);
+ const hud=readFileSync(new URL("../gno3d/world-hud.mjs",import.meta.url),"utf8");
+ assert.match(hud,/if\(session\)\{camera.append\(session\);if\(reason\)camera.append\(reason\);\}/);
+ const farm=readFileSync(new URL("../gno3d/chain/world-farm.mjs",import.meta.url),"utf8");
+ assert.match(farm,/sessionButton\.dataset\.sessionState=/);
+});

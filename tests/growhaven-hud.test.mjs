@@ -35,7 +35,7 @@ test("Gameplay HUD uses themed green controls and suppresses empty seed selectio
  assert.match(game,/fieldRefillAvailable\(s,bed,now\)/);
 });
 
-import {installCollapsibleHud} from "../gno3d/world-hud.mjs";
+import {installCollapsibleHud,farmDockCSS} from "../gno3d/world-hud.mjs";
 test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
  const node=()=>({children:[],attrs:{},hidden:false,open:false,append(...x){this.children.push(...x)},after(...x){this.children.push(...x)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
  const hud=node(),mode=node(),wallet=node(),camera=node(),graphics=node(),header=node(),created=[];
@@ -47,4 +47,11 @@ test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
  wallet.open=true;graphics.open=true;toggle.click();assert.equal(nav.hidden,true);assert.equal(wallet.open,false);assert.equal(graphics.open,false);
  api.revealAttention();assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
  graphics.open=true;wallet.open=true;wallet.toggle();assert.equal(graphics.open,false);graphics.open=true;graphics.toggle();assert.equal(wallet.open,false);
+});
+
+test("Full farm navigation shares one surface and keeps disclosure bodies floating",()=>{
+ assert.match(farmDockCSS,/#farm-hud-dock>#farm-top-navigation\{[^}]*gap:0;[^}]*background:#343e32ed/);
+ assert.match(farmDockCSS,/#farm-top-navigation>\.mode\{position:static!important;display:contents!important\}/);
+ assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu,#farm-top-navigation>#chain-world-panel\{[^}]*background:transparent!important;[^}]*border:0!important/);
+ assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu\[open\]>\.graphics-content\{position:absolute!important/);
 });

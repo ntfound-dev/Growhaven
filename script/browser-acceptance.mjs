@@ -180,6 +180,11 @@ async function worldScenarios(browser,c){
   assert.equal(await page.locator("#world-actions-link").isVisible(),false);
   await page.locator("#wallet-more").click();assert.equal(await page.locator("#world-actions-link").isVisible(),true);
   await page.locator("#wallet-more").click();
+  assert.equal(await wallet.locator("#gameplay-session-open").count(),0);
+  await wallet.locator("summary").click();
+  assert.equal(await page.locator("#farm-camera-dock > #gameplay-session-open").isVisible(),true);
+  await page.locator("#farm-menu-toggle").click();
+  assert.equal(await page.locator("#gameplay-session-open").isVisible(),true);
   await page.locator("#gameplay-session-open").click();
   const consent = page.locator("#gameplay-session-consent");
   const enable = page.locator("#gameplay-session-enable");
@@ -193,8 +198,9 @@ async function worldScenarios(browser,c){
   await consent.check();
   assert.equal(await enable.isEnabled(), true);
   await page.locator("#gameplay-session-close").click();
-  await page.waitForFunction(()=>document.activeElement===document.getElementById("chain-summary"));
+  await page.waitForFunction(()=>document.activeElement===document.getElementById("gameplay-session-open"));
   assert.equal(await page.evaluate(() => window.__testWrites || 0), writes);
+  await page.locator("#farm-menu-toggle").click();
  }
  async function boot(){
   await page.goto(base+"/gno3d/play.html?mode=world",{waitUntil:"domcontentloaded"});

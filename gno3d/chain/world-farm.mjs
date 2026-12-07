@@ -172,7 +172,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
    adminError="";adminWorking=true;updateSessionDialog();
    const progressTimer=setInterval(()=>{if(dialog.open)updateSessionDialog();},500);
    try{await task(async()=>{phase="Awaiting Adena…";render();if(kind==="enable"){await session.enableGameplay(true);onMessage("Gameplay session authorized.");}else{await session.endGameplay(true);onMessage("Gameplay session revoked.");}});adminError=state().lastError||"";}finally{clearInterval(progressTimer);adminWorking=false;updateSessionDialog();}
-   if(kind==="enable"&&state().gameplay?.active&&dialog.open)dialog.close();
+   // Leave the verified Active state visible until the player dismisses the dialog.
   }
   enable.onclick=()=>void admin("enable");
   end.onclick=()=>void admin("end");

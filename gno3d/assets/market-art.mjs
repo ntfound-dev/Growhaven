@@ -15,6 +15,8 @@ const bottle='<g transform="translate(48 44)">'+p("-10,-24 10,-24 11,-15 18,-6 1
 const sack=(color="#c7a875",mark="")=>'<g>'+p("29,21 36,11 60,11 67,21 61,28 70,39 73,68 63,77 33,77 23,68 26,39 35,28",color)+p("29,21 36,11 60,11 67,21 61,28 35,28","#e0c494")+p("26,39 35,28 36,65 33,77 23,68","#a58756")+p("61,28 70,39 73,68 63,77 61,60","#ae905e")+r(34,24,28,5,"#887149")+r(35,40,26,23,"#f3e5bc",3)+mark+'</g>';
 const seedColors={seed:"#c9a34d",cornSeed:"#d9af44",vegetableSeed:"#7f9c52",tomatoSeed:"#b85b46",cabbageSeed:"#87a95e",carrotSeed:"#e49a43",lettuceSeed:"#9cb969",bellPepperSeed:"#648c48",pumpkinSeed:"#d58c3c"};
 const produce={
+ // Coin uses the same single-stroke symbol as the journal, in the game's warm gold palette.
+ coins:'<circle cx="48" cy="43" r="32" fill="#a7782d"/><circle cx="46" cy="41" r="30" fill="#dfb653" stroke="#f3d68b" stroke-width="3"/><circle cx="46" cy="41" r="23" fill="#edcb72" stroke="#bd903d" stroke-width="2.5"/><path d="M46 25v32" stroke="#9e702e" stroke-width="6" stroke-linecap="round"/><path d="M27 24l6-5" stroke="#fff0b5" stroke-width="3" stroke-linecap="round"/>',
  wheat:grain(32,45,-24)+grain(48,39,0)+grain(63,45,24),
  corn,vegetables:greens(38,47)+greens(59,43),
  tomato:fruit(34,50,"#c65c42","#e98a60","#9d4537")+fruit(61,42,"#d46d4e","#e99a70","#b1523f"),

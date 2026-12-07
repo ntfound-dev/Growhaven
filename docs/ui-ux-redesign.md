@@ -302,3 +302,7 @@ Move the original graphics, rotate and zoom controls to the upper dock in World 
 
 ## 2026-12-07 — HUD regression correction
 Mobile screenshot showed browser-default Menu button and clipped camera controls, consistent with JS/CSS mismatch. Ship dock styles in the same module as DOM installation, use explicit IDs (no :has dependency), version the entry/module and stylesheet URLs, and remove redundant dock selectors. Pointer menu interaction restores canvas focus so arrow movement works again. Added viewport bounds/style checks in signed browser fixtures. No contract changes.
+
+
+## 2026-12-07 — Graphics inside collapsible menu
+Move the existing Graphics disclosure into the same collapsible navigation as Farm Journal, Village, Work areas and Wallet. Closing Menu also closes and hides Graphics; reopening keeps quality settings. Rotate/zoom remain compact upper-right controls. No change to gameplay, graphics quality logic, or contracts. Browser checks cover nesting, hiding and closing. Versioned entry assets updated to dock3.

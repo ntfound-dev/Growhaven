@@ -91,20 +91,20 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
  }
  // Poll the exact generated grant while the wallet callback is outstanding.
  // An unsuccessful probe has no side effect, and a late callback cannot mutate state.
- async function waitForApproval(grant){
+ async function waitForApproval(grant,verify=readGrant,proofResult={verifiedGrant:true},timeoutMessage="Adena did not return a session result. Review Activity and Manage Sessions; do not approve again yet."){
   let timer,deadline,reading=false,stopped=false;
   const proof=new Promise(resolve=>{
    timer=setInterval(async()=>{
     if(stopped||reading)return;
     reading=true;
-    try{await readGrant();if(!stopped)resolve({verifiedGrant:true});}
+    try{await verify();if(!stopped)resolve(proofResult);}
     catch{/* Not yet committed, unavailable RPC, or mismatched grant: keep waiting. */}
     finally{reading=false;}
    },grantPollMs);
   });
   try{
    const wallet=Promise.resolve().then(()=>adena.DoContract(grant,true)).then(result=>({result}));
-   const timeout=new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error("Adena did not return a session result. Review Activity and Manage Sessions; do not approve again yet.")),approvalTimeout);});
+   const timeout=new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error(timeoutMessage)),approvalTimeout);});
    return await Promise.race([wallet,proof,timeout]);
   }finally{stopped=true;clearInterval(timer);clearTimeout(deadline);}
  }
@@ -203,6 +203,15 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    return settle(r);
   });
  }
+ // A successful, height-pinned account session list is authoritative for
+ // whether this exact key still exists. RPC errors and malformed rows are not absence.
+ async function sessionList(p,master){
+  const s=await verifyNetwork(p),height=Number(s.sync_info.latest_block_height);
+  if(!Number.isSafeInteger(height)||height<1)throw Error("Invalid Onyx block height");
+  const rows=await boundedRequest(()=>p.getSessions(master,height),networkTimeout,"Onyx session list unavailable");
+  if(!Array.isArray(rows)||rows.some(row=>!validAddress(row?.address)||row.master_address!==master))throw Error("Invalid Onyx session list");
+  return {height,rows};
+ }
  async function end({expectedMaster,beforeApproval=()=>{},onHash=()=>{}}={}){
   return locked(async()=>{
    if(!session){clear();return;}
@@ -213,10 +222,33 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    const p=await boundedRequest(()=>sdk.GnoJSONRPCProvider.create(GNO_RPC),networkTimeout,"Onyx connection timed out before revocation.");await verifyNetwork(p);
    const revoke=await adminRequest(p,{messages:[{type:"/auth.m_revoke_session",value:{creator:record.master,session_key:record.wrapped}}]});
    if(await account()!==record.master)throw Error("Wallet account changed before revocation");
+   const initial=await sessionList(p,record.master);
+   if(!initial.rows.some(row=>row.address===record.address))throw Error("Session is already absent from Onyx. Review Manage Sessions before another request.");
+   const verifyEnded=async()=>{
+    const current=await sessionList(p,record.master);
+    if(current.height<=initial.height||current.rows.some(row=>row.address===record.address))throw Error("Session removal not confirmed");
+    // Expiry alone is not proof of a committed revoke.
+    if(now()>=record.expiresAt)throw Error("Session expired; review the revocation receipt");
+   };
    beforeApproval();stage="Approve revocation in Adena, then close its result screen.";
-   const result=await boundedRequest(()=>adena.DoContract(revoke,true),approvalTimeout,"Adena did not return a revocation result. Check Manage Sessions before retrying.");
-   if(result?.status!=="success"||result.code!==0)throw sessionApprovalError(result);
-   const hash=normalizeHash(result.data?.hash??result.data?.txhash??result.data?.txHash??result.data?.transactionHash);onHash(hash);const receipt=await waitReceipt(hash);if(receipt.status==="failed"){const error=Error("Revocation failed on-chain. The session grant may still exist; revoke in Adena.");error.definitiveSessionFailure=true;throw error;}if(receipt.status!=="confirmed")throw Error("Revocation receipt not confirmed; review Adena Manage Sessions");clear();return {hash};
+   try{
+    const approval=await waitForApproval(revoke,verifyEnded,{verifiedEnded:true},"Adena did not return a revocation result. Check Manage Sessions before retrying.");
+    if(approval.verifiedEnded){clear();return {verifiedEnded:true};}
+    const result=approval.result;
+    if(result?.status!=="success"||result.code!==0)throw sessionApprovalError(result);
+    const hash=normalizeHash(result.data?.hash??result.data?.txhash??result.data?.txHash??result.data?.transactionHash);onHash(hash);
+    stage="Confirming revocation on Onyx…";
+    const receipt=await waitReceipt(hash);
+    if(receipt.status==="failed"){const error=Error("Revocation failed on-chain. The session grant may still exist; revoke in Adena.");error.definitiveSessionFailure=true;throw error;}
+    if(receipt.status!=="confirmed")throw Error("Revocation receipt not confirmed; review Adena Manage Sessions");
+    clear();return {hash};
+   }catch(e){
+    if(e?.definitiveSessionFailure!==true){
+     stage="Checking session removal on Onyx…";
+     try{await verifyEnded();clear();return {verifiedEnded:true};}catch{/* Uncertain outcome remains locked, without resubmission. */}
+    }
+    throw e;
+   }
   });
  }
  // Local stop discards signer references but retains the public grant for revoke.

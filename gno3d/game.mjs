@@ -24,7 +24,7 @@ import {makeWorkRoute,chainWorkRoute,chainVisualDelta,scatterAtStep,routePoint,r
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "./gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
 import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=session12";
-import {mountWorldPanel} from "./world-profile-panel.mjs";
+import {mountWorldPanel} from "./world-profile-panel.mjs?v=journal14";
 import {entrySession} from "./chain/entry-session.mjs";
 import {villagePortal,nearPortal} from "./village-layout.mjs";
 const $=id=>document.getElementById(id);

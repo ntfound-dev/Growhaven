@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe40"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe41"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -91,4 +91,28 @@ test("Confirmed cafe work walks around furniture instead of teleporting",()=>{
  const h={x:0,z:0,w:12,d:11.2},wall=[{minX:-.6,maxX:.6,minZ:-1,maxZ:1}],walkable=(x,z)=>!blocked(x,z,wall,.38);
  const path=planCafeWalk({x:-3,z:0},{x:3,z:0},h,walkable);assert.ok(path?.length>1);let a={x:-3,z:0};for(const b of path){const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.12);for(let i=1;i<=n;i++)assert.ok(walkable(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n));a=b;}
  assert.equal(planCafeWalk({x:-3,z:0},{x:0,z:0},h,walkable),null);
+});
+
+import {buildCafe} from "../gno3d/cafe-scene.mjs";
+import {rect} from "../gno3d/rooms.mjs";
+test("All eight chairs and fourteen appliance approaches are reachable using actual generated furniture collisions",()=>{
+ // Build the same collision geometry as production; lightweight mesh stand-ins
+ // avoid requiring a GPU or DOM renderer for this navigation regression.
+ const node=()=>({position:{set(){}},rotation:{},scale:{setScalar(){}},material:{clone(){return {...this};}},add(){}});
+ class Obj{constructor(){Object.assign(this,node());}}
+ class Geo{}
+ const T={Group:Obj,Mesh:Obj,MeshBasicMaterial:Geo,CanvasTexture:Geo,PlaneGeometry:Geo,IcosahedronGeometry:Geo,ConeGeometry:Geo,CylinderGeometry:Geo};
+ const previous=globalThis.document;
+ const h=cityRoom(villageStations(true).find(s=>s.id==="well")),obstacles=roomWalls(h);
+ globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},strokeRect(){},fillText(){}})})};
+ try{buildCafe({T,g:node(),box:node,cyl:node,mesh:node,rect,obstacles,h,counter:(x,z,w,d=.95)=>obstacles.push(rect(h.x+x,h.z+z,w,d))});}
+ finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+ const clear=(x,z)=>Math.abs(x)<26.4&&Math.abs(z)<26.4&&!blocked(x,z,obstacles,.38);
+ const start={x:h.x,z:h.z},q=[[0,0]],seen=new Set(["0,0"]);
+ for(let k=0;k<q.length;k++){const [i,j]=q[k];for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const a=i+di,b=j+dj,key=a+","+b,x=start.x+a*.1,z=start.z+b*.1;
+  if(seen.has(key)||Math.abs(x-h.x)>7.5||z<h.z-h.d/2||z>h.z+h.front+6||!clear(x,z)||!clear((x+start.x+i*.1)/2,(z+start.z+j*.1)/2))continue;
+  seen.add(key);q.push([a,b]);
+ }}
+ for(const p of cafeInteractions(h)){assert.ok(clear(p.x,p.z),p.id+" approach blocked");assert.ok(q.some(([i,j])=>Math.hypot(start.x+i*.1-p.x,start.z+j*.1-p.z)<.16),p.id+" unreachable");}
 });

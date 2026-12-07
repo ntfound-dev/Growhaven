@@ -1,4 +1,4 @@
-import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe40";
+import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe41";
 // Local presentation only. No balances, transactions, product or recovery writes.
 export function cafeInteractions(h){
  const points=[],add=(id,label,kind,tab,x,z,faceX,faceZ,extra={})=>points.push({id,label,kind,tab,x:h.x+x,z:h.z+z,yaw:Math.atan2(faceX-x,faceZ-z),...extra});

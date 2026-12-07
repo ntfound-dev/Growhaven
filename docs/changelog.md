@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Café chair access
+
+- Collision audit found both left indoor chair approaches isolated by the planter divider. Moved divider 0.25 units toward the kitchen, preserving the dining separation while opening the side aisle. Added a regression that generates actual furniture collision rectangles and checks reachability of all 22 equipment/chair approaches from the café center. No wallet, economy or contract changes. Device acceptance pending.
+
 ## 2026-12-07 — Café collision-aware cooking
 
 - Adjusted the first stove's approach to avoid the oven collider and oriented appliance doors toward service aisles. Corrected seated hip height. Confirmed cooking and collection now find a local collision-checked walk to the relevant stove or oven; if blocked, the signed transaction remains valid but no misplaced animation or teleport is played. The player can interrupt the cosmetic route with movement. Added route regression coverage. Browser acceptance pending.

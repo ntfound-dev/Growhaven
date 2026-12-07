@@ -73,7 +73,7 @@ export function wheatQuickBatch(session,index,now) {
 export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,doc=document}) {
  const session=initialSession??createFarmSession(adapter);
  const el=id=>doc.getElementById(id);
- let working=false,lastError="",phase="",pendingRead=false,detailsTimer=null;
+ let working=false,lastError="",phase="",pendingRead=false,detailsTimer=null,sessionDialogUpdate=null;
  const state=()=>({...session.state(),busy:working||session.state().busy,lastError,phase});
  function scheduleDetails(){
   if(detailsTimer!==null)clearTimeout(detailsTimer);detailsTimer=null;
@@ -107,7 +107,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
     reason.hidden=sessionButton.hidden||!reason.textContent;
    }
   }
-  onUpdate(s);scheduleDetails();
+  onUpdate(s);if(sessionDialogUpdate)sessionDialogUpdate();scheduleDetails();
  }
  let lastHash="";
  async function refreshWhileAwaiting(){
@@ -150,13 +150,31 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  const sessionButton=el("gameplay-session-open"),dialog=el("gameplay-session-dialog");
  if(sessionButton&&dialog){
   const consent=el("gameplay-session-consent"),enable=el("gameplay-session-enable"),end=el("gameplay-session-end"),status=el("gameplay-session-status");
-  function updateSessionDialog(){const s=state(),g=s.gameplay;status.textContent=g?.active?"Active · expires "+new Date(g.expiresAt*1000).toLocaleTimeString():g?.unresolved?"Authorization or revocation unresolved. Check Adena history and Manage Sessions.":g?.address&&g.expiresAt*1000<=Date.now()?"Expired · use manual signing or revoke the session.":g?.address?"Session inactive. Revoke before opening another.":"Off · Adena approval required for each action.";enable.disabled=s.busy||!!s.pending||!!g?.address||!consent.checked;end.disabled=s.busy||!!s.pending||!g?.address;}
+  const errorBox=el("gameplay-session-error");let adminError="",adminWorking=false;
+  function updateSessionDialog(){
+   const s=state(),g=s.gameplay,waiting=adminWorking||s.busy;
+   status.textContent=waiting?"Awaiting wallet / confirming…":g?.active?"Active · expires "+new Date(g.expiresAt*1000).toLocaleTimeString():s.pending||g?.unresolved?"Review Adena Activity and Manage Sessions. Do not resend.":g?.address&&g.expiresAt*1000<=Date.now()?"Expired · revoke before starting again.":g?.address?"Inactive · revoke before starting again.":"Off · manual approval";
+   status.dataset.state=waiting?"waiting":g?.active?"active":s.pending||g?.unresolved?"review":"off";
+   if(errorBox){errorBox.textContent=adminError;errorBox.hidden=!adminError;}
+   enable.disabled=waiting||!!s.pending||!g?.available||!!g?.address||!!g?.unresolved||!consent.checked;
+   end.disabled=waiting||!!s.pending||!g?.address;
+   consent.disabled=waiting;
+   el("gameplay-session-close").disabled=false;
+  }
+  sessionDialogUpdate=()=>{if(dialog.open)updateSessionDialog();};
   sessionButton.onclick=()=>{consent.checked=false;updateSessionDialog();el("chain-world-panel").open=false;dialog.showModal();};
-  el("gameplay-session-close").onclick=()=>{if(!state().busy)dialog.close();};
-  dialog.addEventListener("cancel",e=>{if(state().busy)e.preventDefault();});
+  // Closing the UI never cancels or retries an outstanding wallet request.
+  el("gameplay-session-close").onclick=()=>dialog.close();
   consent.onchange=updateSessionDialog;
-  enable.onclick=async()=>{if(!consent.checked||state().busy)return;enable.disabled=true;await task(async()=>{phase="Awaiting Adena…";render();await session.enableGameplay(true);onMessage("Gameplay session authorized.");});updateSessionDialog();if(state().gameplay.active)dialog.close();};
-  end.onclick=async()=>{end.disabled=true;await task(async()=>{phase="Awaiting Adena…";render();await session.endGameplay(true);onMessage("Gameplay session revoked.");});updateSessionDialog();};
+  async function admin(kind){
+   if(adminWorking||state().busy||state().pending)return;
+   if(kind==="enable"&&(!consent.checked||enable.disabled))return;if(kind==="end"&&end.disabled)return;
+   adminError="";adminWorking=true;updateSessionDialog();
+   try{await task(async()=>{phase="Awaiting Adena…";render();if(kind==="enable"){await session.enableGameplay(true);onMessage("Gameplay session authorized.");}else{await session.endGameplay(true);onMessage("Gameplay session revoked.");}});adminError=state().lastError||"";}finally{adminWorking=false;updateSessionDialog();}
+   if(kind==="enable"&&state().gameplay?.active&&dialog.open)dialog.close();
+  }
+  enable.onclick=()=>void admin("enable");
+  end.onclick=()=>void admin("end");
  }
  return {state,act,actCommand,render,reviewUnknown,refreshPendingView};
 }

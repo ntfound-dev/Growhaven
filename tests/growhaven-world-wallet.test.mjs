@@ -128,3 +128,18 @@ test("World preflight errors never create a pending journal, ambiguous rejection
  const scope=await api.resume();fail=true;await assert.rejects(api.submit(scope,{action:"Plant",args:[0]}),/Unlock/);assert.equal(api.recovery(scope),null);assert.equal(writes,0);
  fail=false;await assert.rejects(api.submit(scope,{action:"Plant",args:[0]}),/TRANSACTION_REJECTED/);assert.equal(api.recovery(scope).state,"request");assert.equal(writes,1);
 });
+
+import {sessionApprovalError} from "../gno3d/chain/gameplay-session.mjs";
+test("Only explicit structured CheckTx fee rejection unlocks a fresh session request",()=>{
+ const result={status:"failure",type:"TRANSACTION_FAILED",data:{error:"Error: broadcast_tx_sync failed: /std.InsufficientFeeError"}};
+ const error=sessionApprovalError(result);assert.equal(error.definitiveSessionFailure,true);assert.match(error.message,/Network fee/);
+ assert.equal(sessionApprovalError({...result,data:{error:"RPC timeout"}}).definitiveSessionFailure,undefined);
+ assert.equal(sessionApprovalError({message:"InsufficientFeeError"}).definitiveSessionFailure,undefined);
+});
+test("Explicit failed session authorization clears journal; unknown response stays locked",async()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ let failure=true;
+ const api=createWorldWallet({realm:WORLD_FULL_REALM,storage,rpc:{status:async()=>({height:1})},wallet:{account:async()=>account},reader:{realm:WORLD_FULL_REALM},gameplayFactory:async()=>({status:()=>({active:false}),enable:async o=>{o.beforeApproval();if(failure)throw sessionApprovalError({status:"failure",type:"TRANSACTION_FAILED",data:{error:"broadcast_tx_sync failed: /std.InsufficientFeeError"}});throw Error("callback timed out");}})});
+ const scope=await api.resume();await assert.rejects(api.enableGameplay(scope,true),/Network fee/);assert.equal(api.recovery(scope),null);
+ failure=false;await assert.rejects(api.enableGameplay(scope,true),/timed out/);assert.equal(api.recovery(scope).state,"request");await assert.rejects(api.enableGameplay(scope,true),/pending/);
+});

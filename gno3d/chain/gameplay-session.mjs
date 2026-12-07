@@ -31,12 +31,25 @@ export function gameplayFee(used,price,remaining){
  if(fee>200000n||fee>remaining)throw Error("Gameplay gas budget exhausted");
  return {gas_wanted:wanted,gas_fee:fee+"ugnot"};
 }
-export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000)}){
+// Only a structured, explicit CheckTx fee rejection proves that this fresh grant
+// was not accepted. Missing callbacks and generic failures remain unresolved.
+export function sessionApprovalError(result){
+ const detail=typeof result?.data?.error==="string"?result.data.error:typeof result?.data?.error?.message==="string"?result.data.error.message:typeof result?.message==="string"?result.message:"";
+ const fee=/InsufficientFeeError/i.test(detail);
+ const rejected=result?.status==="failure"&&result?.type==="TRANSACTION_FAILED"&&/broadcast_tx_sync failed:\s*\/std\.InsufficientFeeError\b/i.test(detail);
+ const error=Error(fee?"Network fee rejected. Check available testnet GNOT and the fee in Adena; retry only when the wallet request is resolved.":"Session approval not confirmed. Check Adena Activity and Manage Sessions before retrying.");
+ if(rejected)error.definitiveSessionFailure=true;
+ return error;
+}
+async function boundedRequest(request,ms,message){
+ let timer;try{return await Promise.race([Promise.resolve().then(request),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]);}finally{clearTimeout(timer);}
+}
+export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000}){
  // SDK must be bundled locally and verified before production use.
  let session=null,signer=null,provider=null,busy=false,unresolved=false,pendingHash=null;
  const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;unresolved=false;};
  async function locked(fn){if(busy)throw Error("Gameplay session request in progress");busy=true;try{return await fn();}finally{busy=false;}}
- async function account(){const a=await adena.GetAccount();if(a?.status!=="success"||a.code!==0||a.data?.chainId!==GNO_CHAIN_ID||!validAddress(a.data.address))throw Error("Connect Adena to Onyx first");return a.data.address;}
+ async function account(){const a=await boundedRequest(()=>adena.GetAccount(),accountTimeout,"Adena account read timed out. Open Adena and check your account.");if(a?.status!=="success"||a.code!==0||a.data?.chainId!==GNO_CHAIN_ID||!validAddress(a.data.address))throw Error("Connect Adena to Onyx first");return a.data.address;}
  async function verifyNetwork(p){const s=await p.getStatus();if(s.node_info?.network!==GNO_CHAIN_ID||s.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Onyx network");}
  async function readGrant(){if(!session||!signer||!provider||now()>=session.expiresAt)throw Error("Gameplay session expired or inactive");if(await account()!==session.master)throw Error("Wallet account changed");await verifyNetwork(provider);return verifyGameplayGrant(await provider.getSession(session.master,session.address),session,now());}
  function status(){return {active:!!session&&!!signer&&!unresolved&&now()<session.expiresAt,busy,unresolved,expiresAt:session?.expiresAt??null,address:session?.address??null,pendingHash};}
@@ -55,11 +68,11 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    unresolved=true;
    try{
     beforeApproval();
-    const result=await adena.DoContract(grant,{withNotification:true,isVisibleResult:true});
-    if(result?.status!=="success"||result.code!==0)throw Error("Session authorization not confirmed; review Adena");
-    const hash=normalizeHash(result.data?.hash);onHash(hash);
-    const receipt=await waitReceipt(hash);if(receipt.status!=="confirmed")throw Error("Session authorization receipt not confirmed");await readGrant();unresolved=false;return {hash,...status()};
-   }catch(e){signer=null;provider=null;throw e;}
+    const result=await boundedRequest(()=>adena.DoContract(grant,false),approvalTimeout,"Adena did not return a session result. Review Activity and Manage Sessions; do not approve again yet.");
+    if(result?.status!=="success"||result.code!==0)throw sessionApprovalError(result);
+    const hash=normalizeHash(result.data?.hash??result.data?.txhash??result.data?.txHash??result.data?.transactionHash);onHash(hash);
+    const receipt=await waitReceipt(hash);if(receipt.status==="failed"){const error=Error("Session creation failed on-chain. Check the transaction and network fee before retrying.");error.definitiveSessionFailure=true;throw error;}if(receipt.status!=="confirmed")throw Error("Session authorization receipt not confirmed");await readGrant();unresolved=false;return {hash,...status()};
+   }catch(e){if(e?.definitiveSessionFailure===true)clear();else{signer=null;provider=null;}throw e;}
   });
  }
  async function submit(command,{expectedMaster,beforeBroadcast}={}){
@@ -115,9 +128,9 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    const record=session;signer=null;provider=null;unresolved=true;
    if(expectedMaster!==record.master||await account()!==record.master)throw Error("Return to the original Adena account to revoke");
    beforeApproval();
-   const result=await adena.DoContract({messages:[{type:"/auth.m_revoke_session",value:{creator:record.master,session_key:record.wrapped}}]},{withNotification:true,isVisibleResult:true});
-   if(result?.status!=="success"||result.code!==0)throw Error("Revoke the session in Adena Manage Sessions");
-   const hash=normalizeHash(result.data?.hash);onHash(hash);const receipt=await waitReceipt(hash);if(receipt.status!=="confirmed")throw Error("Revocation receipt not confirmed; review Adena Manage Sessions");clear();return {hash};
+   const result=await boundedRequest(()=>adena.DoContract({messages:[{type:"/auth.m_revoke_session",value:{creator:record.master,session_key:record.wrapped}}]},false),approvalTimeout,"Adena did not return a revocation result. Check Manage Sessions before retrying.");
+   if(result?.status!=="success"||result.code!==0)throw sessionApprovalError(result);
+   const hash=normalizeHash(result.data?.hash??result.data?.txhash??result.data?.txHash??result.data?.transactionHash);onHash(hash);const receipt=await waitReceipt(hash);if(receipt.status==="failed"){const error=Error("Revocation failed on-chain. The session grant may still exist; revoke in Adena.");error.definitiveSessionFailure=true;throw error;}if(receipt.status!=="confirmed")throw Error("Revocation receipt not confirmed; review Adena Manage Sessions");clear();return {hash};
   });
  }
  // Local stop discards signer references but retains the public grant for revoke.

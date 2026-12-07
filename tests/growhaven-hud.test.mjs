@@ -125,3 +125,9 @@ test("Full farm graphics popover matches wallet palette and keeps diagnostics co
  assert.match(farmDockCSS,/#farm-top-navigation #graphics-quality button\{[^}]*min-height:32px!important/);
  assert.match(farmDockCSS,/#farm-top-navigation #graphics-menu \.graphics-diagnostics:not\(\[open\]\)>small\{display:none!important\}/);
 });
+
+test("Field HUD reduces seed and status controls while preserving primary action",()=>{
+ const player=readFileSync(new URL("../gno3d/assets/player-ui.css",import.meta.url),"utf8");
+ assert.match(player,/#actions:has\(#field-seed-trigger:not\(\[hidden\]\)\)>#target\{[^}]*padding:4px 7px/);
+ assert.match(player,/#field-seed-trigger:not\(\[hidden\]\)\{[^}]*min-height:32px/);
+});

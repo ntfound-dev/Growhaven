@@ -478,3 +478,8 @@
 .full-world .controls #actions:has(#field-seed-trigger:not([hidden]))>#target{font:550 10px/1.25 system-ui,sans-serif;padding:4px 7px;border-radius:6px;max-width:min(150px,42vw);overflow-wrap:anywhere}
 .full-world .controls #field-seed-trigger:not([hidden]){min-height:32px;height:auto;max-width:min(150px,42vw);width:max-content;padding:5px 8px;border-radius:7px;font:600 11px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
 .full-world .controls #field-seed-trigger:focus-visible{outline:2px solid var(--hud-focus);outline-offset:2px}
+
+/* Resource icons reuse the same faceted artwork as the bag and marketplace. */
+.full-world .valley-hud .stat .hud-resource-art{display:block;flex:0 0 auto;width:24px;height:24px;object-fit:contain;pointer-events:none}
+@media(max-width:440px){.full-world .valley-hud .stat .hud-resource-art{width:20px;height:20px}.full-world .valley-hud .stat{gap:3px}}
+@media(max-width:350px){.full-world .valley-hud .stats{padding:4px 3px}.full-world .valley-hud .stat{padding:0 3px;gap:2px}.full-world .valley-hud .stat .hud-resource-art{width:16px;height:16px}}

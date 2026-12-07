@@ -195,3 +195,7 @@ Journal-only header now uses a single compact title/profession row, removes the 
 
 ## 2026-12-07 — Valley entry presentation
 Replaced the plain loading symbol with a lightweight inline SVG farm/sprout animation and indeterminate loading track. Added distinct loading, approval, wallet recovery and game-load failure states; locked-wallet instructions are concise, raw diagnostics remain available in a collapsed disclosure, and load failures expose a reload button. Animations stop for errors/recovery and respect reduced-motion preferences. No external animation assets, changes to chain reads, wallet approvals, transaction permissions, or Auto-sign. Tests updated; CI and device visual verification outstanding.
+
+
+## 2026-12-07 — Slim farm navigation
+The unified farm toolbar uses 32px controls instead of 40px, reduced horizontal padding, and a smaller outer radius. Wallet plus/minus and Graphics gear are hidden only in the farm toolbar; existing disclosure controls, popup contents and transaction guards are unchanged. Regression assertion added; visual and CI verification pending.

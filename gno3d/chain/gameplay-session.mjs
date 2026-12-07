@@ -222,9 +222,12 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    const p=await boundedRequest(()=>sdk.GnoJSONRPCProvider.create(GNO_RPC),networkTimeout,"Onyx connection timed out before revocation.");await verifyNetwork(p);
    const revoke=await adminRequest(p,{messages:[{type:"/auth.m_revoke_session",value:{creator:record.master,session_key:record.wrapped}}]});
    if(await account()!==record.master)throw Error("Wallet account changed before revocation");
-   const initial=await sessionList(p,record.master);
-   if(!initial.rows.some(row=>row.address===record.address))throw Error("Session is already absent from Onyx. Review Manage Sessions before another request.");
+   // The normal receipt path remains usable even when the list query is unavailable.
+   stage="Checking session on Onyx…";
+   let initial;
+   try{const snapshot=await sessionList(p,record.master);if(snapshot.rows.some(row=>row.address===record.address))initial=snapshot;}catch{/* Cannot use absence proof without prior membership. */}
    const verifyEnded=async()=>{
+    if(!initial)throw Error("Prior session membership not verified");
     const current=await sessionList(p,record.master);
     if(current.height<=initial.height||current.rows.some(row=>row.address===record.address))throw Error("Session removal not confirmed");
     // Expiry alone is not proof of a committed revoke.

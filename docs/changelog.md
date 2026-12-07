@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Fresh village navigation
+
+- Verified production HTML and JavaScript for the unified Café at release cafe34. Versioned the Full village travel URL and farm entry modules, and requested no-store for the village and farm HTML entry points. Wallet state and signed actions remain unchanged. The precise cause of the reported stale device view has not been reproduced.
+
 ## 2026-12-07 — Unified Village Café
 
 - Combined the standalone World Full Kitchen and village Warehouse with the Café in one walk-in 12 × 11.2 scene-unit building. The directory/map no longer list the removed buildings; old station query links map to the Café. One facility panel offers Kitchen, Food, Drinks and Warehouse; existing contract calls and shared inventory remain unchanged and accessible to every profession subject to contract permissions. The interior includes cooking ranges, oven, prep sink, dining, service counter and a walk-in storage area. Legacy World and private farm warehouse are unchanged. Visual and browser acceptance pending.

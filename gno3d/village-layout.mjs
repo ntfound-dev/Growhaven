@@ -68,3 +68,12 @@ export function villageRoads(full,scale=2.4){
  }
  return roads;
 }
+
+// A closer, bounded tracking camera for the shared Chef workplace.
+export function cafeCamera(h,x,z,aspect,fov=49,working=false){
+ const fit=Math.max(19,(h.w+2)/(2*Math.tan(fov*Math.PI/360)*Math.max(.32,aspect)));
+ const distance=fit*(working?.78:.84);
+ const clamp=(n,limit)=>Math.max(-limit,Math.min(limit,n));
+ const cx=h.x+clamp((x-h.x)*.48,2.1),cz=h.z+.2+clamp((z-h.z)*.42,1.8);
+ return {x:cx,z:cz,y:distance*.82,offsetZ:distance*.57};
+}

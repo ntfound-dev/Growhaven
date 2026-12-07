@@ -6,7 +6,7 @@ import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=cafe41";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads} from "./village-layout.mjs?v=cafe41";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera} from "./village-layout.mjs?v=cafe42";
 import {buildCafe} from "./cafe-scene.mjs?v=cafe41";
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk} from "./cafe-interactions.mjs?v=cafe41";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
@@ -524,7 +524,7 @@ async function startScene(){
   if(!reduced){for(const fn of animate)fn(now/1000);for(const t of treeCrowns){t.crown.rotation.z=Math.sin(now*.0009+t.phase)*.026;t.crown.rotation.x=Math.cos(now*.00072+t.phase)*.018;}}meadowWind(now/1000);
   const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));if(mx!==markerX){marker.setAttribute("cx",String(mx));markerX=mx;}if(my!==markerY){marker.setAttribute("cy",String(my));markerY=my;}
   if(guide){if(next?.id===guide.id||guide.room&&Math.hypot(avatar.position.x-stationApproach(guide,WORLD_SCALE).x,avatar.position.z-stationApproach(guide,WORLD_SCALE).z)<1.5){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const approachPoint=stationApproach(guide,WORLD_SCALE),distance=Math.ceil(Math.hypot(approachPoint.x-avatar.position.x,approachPoint.z-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
-  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well";if(kitchenRoom){const h=room.h,fit=Math.max(19,(h.w+2.0)/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.32,camera.aspect)));targetLook.set(h.x,.15,h.z+.2);targetCamera.set(h.x,fit*.82,h.z+.2+fit*.57);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
+  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well";if(kitchenRoom){const h=room.h,c=cafeCamera(h,avatar.position.x,avatar.position.z,camera.aspect,camera.fov,!!cafeMode&&cafeMode.kind!=="walk");targetLook.set(c.x,.15,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);
   // Keep the avatar readable even beside tall trees at the outer edge.

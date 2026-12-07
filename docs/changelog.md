@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Closer Chef workplace camera
+
+- Café interior camera uses 84% of the former fit distance, with a slightly closer 78% distance during work and seating animations. Bounded avatar tracking keeps the active work area visible; existing smooth transitions, wall transparency and outdoor camera remain unchanged. This shared workplace framing applies to all visitors, including Chef players. Added camera regression assertions; device acceptance pending.
+
 ## 2026-12-07 — Café chair access
 
 - Collision audit found both left indoor chair approaches isolated by the planter divider. Moved divider 0.25 units toward the kitchen, preserving the dining separation while opening the side aisle. Added a regression that generates actual furniture collision rectangles and checks reachability of all 22 equipment/chair approaches from the café center. No wallet, economy or contract changes. Device acceptance pending.

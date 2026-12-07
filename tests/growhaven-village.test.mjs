@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe41"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe42"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -115,4 +115,12 @@ test("All eight chairs and fourteen appliance approaches are reachable using act
   seen.add(key);q.push([a,b]);
  }}
  for(const p of cafeInteractions(h)){assert.ok(clear(p.x,p.z),p.id+" approach blocked");assert.ok(q.some(([i,j])=>Math.hypot(start.x+i*.1-p.x,start.z+j*.1-p.z)<.16),p.id+" unreachable");}
+});
+
+import {cafeCamera} from "../gno3d/village-layout.mjs";
+test("Chef camera gently zooms and tracks movement within bounded room framing",()=>{
+ const h=cityRoom(villageStations(true).find(s=>s.id==="well"));
+ for(const aspect of [.55,1,1.78]){const a=cafeCamera(h,h.x,h.z,aspect),b=cafeCamera(h,h.x,h.z,aspect,49,true),c=cafeCamera(h,h.x+5,h.z-4,aspect);const fit=Math.max(19,(h.w+2)/(2*Math.tan(49*Math.PI/360)*Math.max(.32,aspect)));
+ assert.ok(Math.abs(a.y-fit*.84*.82)<1e-8);assert.ok(b.y<a.y);assert.ok(c.x>a.x&&c.x<=h.x+2.1);assert.ok(c.z<a.z&&c.z>=h.z+.2-1.8);}
+ assert.match(file("gno3d/village.mjs"),/cafeCamera\(h,avatar.position.x,avatar.position.z/);
 });

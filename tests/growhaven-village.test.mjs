@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe34"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe36"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -47,4 +47,12 @@ test("Unified café keeps cooking, food, drinks and warehouse in one panel",()=>
  const code=file("gno3d/village-trade.mjs");assert.match(code,/\["cook","Kitchen"\],\["food","Food"\],\["drinks","Drinks"\],\["stock","Warehouse"\]/);
  assert.match(code,/selected.id==="well"&&cafeTab==="cook"/);assert.match(code,/canAct:\(\)=>isAtRoom\("well"\)/);
  assert.doesNotMatch(code,/isAtRoom\("kitchen"\)/);assert.doesNotMatch(code,/isAtRoom\("warehouse"\)/);
+});
+
+import {cafeZone} from "../gno3d/village-layout.mjs";
+test("Café has four physical interaction zones and a clear central aisle",()=>{
+ const s=villageStations(true).find(s=>s.id==="well"),h=cityRoom(s);
+ assert.equal(cafeZone(h.x-3,h.z-3),"cook");assert.equal(cafeZone(h.x+3,h.z-3),"drinks");assert.equal(cafeZone(h.x+3,h.z+1),"stock");assert.equal(cafeZone(h.x,h.z+3),"food");
+ for(let dz=-4;dz<h.front+.7;dz+=.2)assert.equal(blocked(h.x,h.z+dz,roomWalls(h),.38),false);
+ const scene=file("gno3d/village.mjs"),art=file("gno3d/cafe-scene.mjs");assert.match(scene,/trading.setCafeTab\(activeCafeZone\)/);assert.match(art,/WAREHOUSE/);assert.match(art,/KITCHEN/);
 });

@@ -47,3 +47,6 @@ export function nearbyFacility(x,z,scale=2.4,full=false){
  }
  return best;
 }
+
+// Cafe sub-areas share one station and the same signed contract actions.
+export function cafeZone(x,z,scale=2.4){const h=cityRoom(CAFE_ROOM,scale),dx=x-h.x,dz=z-h.z;if(dx<-1.25&&dz<-1.0)return "cook";if(dx>1.5&&dz<-2.6)return "drinks";if(dx>1.5)return "stock";return "food";}

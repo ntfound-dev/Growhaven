@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Furnished Village Café
+
+- Rebuilt the unified café furniture as a dedicated 3D scene module: timber window frames, flower boxes, entry awning, cabinet fronts, oven, sink, prep island, drink machine, fully backed chairs, table settings, warehouse racks, refrigerator and crates. Walkable central aisle retained; room camera fits its width on portrait screens. Walking into the kitchen, beverage bar, dining area or warehouse changes the interaction label and opens that tab. All props are decorative; existing signed actions, shared storage and on-chain economy unchanged. Physical device rendering and full browser acceptance pending.
+
 ## 2026-12-07 — Fresh village navigation
 
 - Verified production HTML and JavaScript for the unified Café at release cafe34. Versioned the Full village travel URL and farm entry modules, and requested no-store for the village and farm HTML entry points. Wallet state and signed actions remain unchanged. The precise cause of the reported stale device view has not been reproduced.

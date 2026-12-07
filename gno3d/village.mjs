@@ -6,7 +6,8 @@ import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=cafe34";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation} from "./village-layout.mjs?v=cafe34";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone} from "./village-layout.mjs?v=cafe36";
+import {buildCafe} from "./cafe-scene.mjs?v=cafe36";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -15,7 +16,7 @@ import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,di
 const params=new URLSearchParams(location.search),full=params.get("realm")==="full",STATIONS=villageStations(full);
 const el=id=>document.getElementById(id),reader=full?createWorldReader(createRpc(),WORLD_FULL_REALM):createWorldReader();
 if(full){el("return-farm").href="./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent="GROWHAVEN";document.querySelector(".village-support a").href="./world-play.html?realm=full";}
-let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="";
+let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="",activeCafeZone="food";
 const WORLD_SCALE=2.4, EDGE=11*WORLD_SCALE;
 // Preserve the existing presence wire-coordinate range and logical station layout.
 const worldPos=n=>n*WORLD_SCALE, wirePos=n=>Math.max(-11,Math.min(11,n/WORLD_SCALE));
@@ -64,9 +65,9 @@ for(const b of el("station-views").querySelectorAll("button"))b.onclick=()=>{sta
 function card(title,detail){const a=document.createElement("article"),h=document.createElement("strong"),p=document.createElement("p");h.textContent=title;p.textContent=detail;a.append(h,p);el("station-data").append(a);}
 function updateDock(){
  const pending=trading.state().pending;
- el("near-station").textContent=near?STATIONS.find(s=>s.id===near)?.name:guide?guideLabel||"Follow map · "+guide.name:"Town square";
+ el("near-station").textContent=near==="well"&&full?("Village Café · "+({cook:"Kitchen",food:"Dining",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone])):near?STATIONS.find(s=>s.id===near)?.name:guide?guideLabel||"Follow map · "+guide.name:"Town square";
  el("guide-cancel").hidden=!guide;
- el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm"}[near]):"Directory";
+ el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:full?({cook:"Cook",food:"Food",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone]):"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm"}[near]):"Directory";
  el("station-toggle").classList.toggle("near-facility",!!near);
  el("station-toggle").dataset.facility=near??"";
 }
@@ -87,7 +88,7 @@ function setPanel(open){
 function openNearby(){
  if(!el("station-panel").hidden){setPanel(false);return;}
  if(trading.state().busy&&!trading.state().pending){setPanel(true);return;}
- choose(STATIONS.find(s=>s.id===near)??null);setPanel(true);
+ choose(STATIONS.find(s=>s.id===near)??null);if(full&&near==="well")trading.setCafeTab(activeCafeZone);setPanel(true);
 }
 el("station-toggle").onclick=openNearby;
 el("station-close").onclick=()=>setPanel(false);
@@ -243,42 +244,14 @@ async function startScene(){
    wall(0,2.5,front,h.doorW,.4,.23);const top=roof(g,w+.6,d+.6,2.75,s.color),ceiling=box(g,0,2.7,0,w,.12,d,wood);
    obstacles.push(...roomWalls(h));
    const counter=(cx,cz,cw,cd=.95)=>{box(g,cx,.55,cz,cw-.08,1.1,cd-.1,wood);box(g,cx,1.15,cz,cw,.12,cd,trim);obstacles.push(rect(x+cx,z+cz,cw,cd));};
-   if(cafe){
-      // Kitchen, three cooking ranges and an oven.
-      counter(-2.75,-4.45,5.5);
-      for(const a of [-4.5,-3,-1.5]){
-        box(g,a,1.22,-4.45,1.08,.12,.73,0x57514a);
-        cyl(g,a,1.30,-4.45,.28,.28,.08,0x404740,12);
-        cyl(g,a,1.51,-4.45,.23,.25,.34,0x8a9292,12);
-        cyl(g,a,1.7,-4.45,.25,.25,.045,0x5c6462,12);
-        box(g,a+.29,1.49,-4.45,.19,.08,.08,0x555d59);
-      }
-      box(g,-5.05,.64,-2.75,1.05,1.28,1.05,0x897666);box(g,-5.05,.7,-2.19,.82,.5,.07,0x524b44);obstacles.push(rect(x-5.05,z-2.75,1.05,1.05));
-      counter(-4.95,-.55,1.0,2.0);box(g,-4.95,1.24,-.95,.68,.08,.65,0xa4aaa2);box(g,-4.95,1.4,-1.26,.08,.27,.08,0x6d7777);box(g,-4.95,1.24,-.1,.65,.07,.60,0xd8b57d);
-      // Service and beverage counter.
-      counter(3.5,-4.45,3.8);for(const a of [2.4,3.1,3.8])cyl(g,a,1.3,-4.45,.16,.13,.18,0xf4e8d4,12);
-      box(g,4.65,1.37,-4.45,.72,.45,.57,0x65564b);
-      // Dining along the left side, leaving the central aisle open.
-      for(const dz of [1.25,3.85]){
-        cyl(g,-3.0,.56,dz,.13,.20,1.1,wood);cyl(g,-3.0,1.06,dz,.72,.72,.13,trim);
-        for(const a of [-.95,.95]){box(g,-3.0+a,.42,dz,.52,.15,.60,wood);box(g,-3.0+a,.20,dz,.18,.4,.18,wood);}
-        obstacles.push(rect(x-3,z+dz,2.5,1.5));
-      }
-      // Walk-in shared warehouse at right.
-      box(g,3.55,.125,.75,4.45,.035,6.4,0xb69a78);
-      for(const dz of [-1.8,0,1.8,3.6]){
-        box(g,5.35,1.0,dz,.62,2,1.35,wood);
-        for(const yy of [.5,1.1,1.7]){box(g,5.30,yy,dz,.72,.07,1.4,trim);for(const zz of [-.35,.35])box(g,5.29,yy+.16,dz+zz,.38,.26,.38,0xb3956d);}
-        obstacles.push(rect(x+5.35,z+dz,.72,1.4));
-      }
-      box(g,1.45,.7,-.7,.16,1.4,2.3,wood);obstacles.push(rect(x+1.45,z-.7,.16,2.3));
-      box(g,4.15,.85,-2.45,1.05,1.7,.85,0xa9b2ac);box(g,4.15,1.15,-1.99,.52,.08,.08,wood);obstacles.push(rect(x+4.15,z-2.45,1.05,.85));
+   let exterior=[];
+   if(cafe){exterior=buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter});
    }else{
       counter(0,-1.45,3.5);
       for(const a of [-1,0,1])box(g,a,1.3,-1.45,.44,.22,.38,0x747a78);box(g,0,1.6,-1.45,.8,.16,.35,0x525956);
       for(const side of [-1,1]){const sx=side*2.35;box(g,sx,1.15,-.6,.55,2.1,1.3,wood);obstacles.push(rect(x+sx,z-.6,.65,1.4));for(const y of [.45,1.05,1.65])box(g,sx,y,-.6,.65,.08,1.4,trim);}
    }
-   const interior={id:s.id,h,top,ceiling,walls};cityInteriors.push(interior);signs.push({sprite:sign(s.name,x,z+front+.12,4.2,{timber:cafe,width:cafe?3.1:3.3}),x,z,interior});
+   const interior={id:s.id,h,top,ceiling,walls,exterior};cityInteriors.push(interior);signs.push({sprite:sign(s.name,x,z+front+.75,cafe?3.28:4.2,{timber:cafe,width:cafe?2.8:3.3}),x,z,interior});
   }else if(s.id==="farm"){
    for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);box(g,a,3,0,.6,.2,.75,trim);obstacles.push(rect(x+a,z,.6,.8));}
    box(g,0,3.1,0,3.9,.35,.85,0x557647);roof(g,4.2,1.5,3.3,0x557647);signs.push({sprite:sign("Farm road",x,z,4.9),x,z});
@@ -443,8 +416,9 @@ async function startScene(){
   gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
   void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);}
-  const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;}
+  const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;for(const detail of r.exterior)detail.visible=!inside;}
    const next=nearbyFacility(avatar.position.x,avatar.position.z,WORLD_SCALE,full);
+  if(full&&next?.id==="well"){const zone=cafeZone(avatar.position.x,avatar.position.z,WORLD_SCALE);if(zone!==activeCafeZone){activeCafeZone=zone;updateDock();}}
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;if(!trading.state().pending&&!trading.state().busy)choose(next);else updateDock();}
   actionRing.visible=!!next&&el("station-panel").hidden&&!trading.state().pending;
   if(next){const p=next.id==="well"&&full?{x:avatar.position.x,z:avatar.position.z}:next.room?cityWorkPoint(next,WORLD_SCALE):stationApproach(next,WORLD_SCALE);actionRing.position.set(p.x,.045,p.z);}
@@ -452,7 +426,7 @@ async function startScene(){
   if(!reduced){for(const fn of animate)fn(now/1000);for(const t of treeCrowns){t.crown.rotation.z=Math.sin(now*.0009+t.phase)*.026;t.crown.rotation.x=Math.cos(now*.00072+t.phase)*.018;}}meadowWind(now/1000);
   const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));if(mx!==markerX){marker.setAttribute("cx",String(mx));markerX=mx;}if(my!==markerY){marker.setAttribute("cy",String(my));markerY=my;}
   if(guide){if(next?.id===guide.id||guide.room&&Math.hypot(avatar.position.x-stationApproach(guide,WORLD_SCALE).x,avatar.position.z-stationApproach(guide,WORLD_SCALE).z)<1.5){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const approachPoint=stationApproach(guide,WORLD_SCALE),distance=Math.ceil(Math.hypot(approachPoint.x-avatar.position.x,approachPoint.z-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
-  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well";targetCamera.set(avatar.position.x,kitchenRoom?(portrait?14:12):room?6.8:portrait?12.5:15,avatar.position.z+(kitchenRoom?(portrait?12:10):room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));
+  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well";if(kitchenRoom){const h=room.h,fit=Math.max(19,(h.w+2.0)/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.32,camera.aspect)));targetLook.set(h.x,.15,h.z+.2);targetCamera.set(h.x,fit*.82,h.z+.2+fit*.57);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);
   // Keep the avatar readable even beside tall trees at the outer edge.

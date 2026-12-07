@@ -129,7 +129,7 @@ test("World preflight errors never create a pending journal, ambiguous rejection
  fail=false;await assert.rejects(api.submit(scope,{action:"Plant",args:[0]}),/TRANSACTION_REJECTED/);assert.equal(api.recovery(scope).state,"request");assert.equal(writes,1);
 });
 
-import {sessionApprovalError} from "../gno3d/chain/gameplay-session.mjs";
+import {sessionApprovalError,sessionFeeRate} from "../gno3d/chain/gameplay-session.mjs";
 test("Only explicit structured CheckTx fee rejection unlocks a fresh session request",()=>{
  const result={status:"failure",type:"TRANSACTION_FAILED",data:{error:"Error: broadcast_tx_sync failed: /std.InsufficientFeeError"}};
  const error=sessionApprovalError(result);assert.equal(error.definitiveSessionFailure,true);assert.match(error.message,/Network fee/);
@@ -142,4 +142,12 @@ test("Explicit failed session authorization clears journal; unknown response sta
  const api=createWorldWallet({realm:WORLD_FULL_REALM,storage,rpc:{status:async()=>({height:1})},wallet:{account:async()=>account},reader:{realm:WORLD_FULL_REALM},gameplayFactory:async()=>({status:()=>({active:false}),enable:async o=>{o.beforeApproval();if(failure)throw sessionApprovalError({status:"failure",type:"TRANSACTION_FAILED",data:{error:"broadcast_tx_sync failed: /std.InsufficientFeeError"}});throw Error("callback timed out");}})});
  const scope=await api.resume();await assert.rejects(api.enableGameplay(scope,true),/Network fee/);assert.equal(api.recovery(scope),null);
  failure=false;await assert.rejects(api.enableGameplay(scope,true),/timed out/);assert.equal(api.recovery(scope).state,"request");await assert.rejects(api.enableGameplay(scope,true),/pending/);
+});
+
+ test("Session fee diagnostics never confuse the network rate with the grant budget",()=>{
+ const error=sessionApprovalError({status:"failure",type:"TRANSACTION_FAILED",data:{error:"broadcast_tx_sync failed: /std.InsufficientFeeError"}});
+ assert.match(error.message,/separate from the 0\.5 GNOT session limit/);
+ assert.match(sessionFeeRate({amount:2,gas:1000,denom:"ugnot"}),/2 ugnot per 1000 gas/);
+ for(const price of [null,{amount:0,gas:1000,denom:"ugnot"},{amount:1,gas:0,denom:"ugnot"},{amount:1,gas:1000,denom:"other"}])assert.equal(sessionFeeRate(price),"");
+ assert.equal(sessionApprovalError({status:"failure",type:"TRANSACTION_REJECTED",data:{error:"InsufficientFeeError"}}).definitiveSessionFailure,undefined);
 });

@@ -3,13 +3,13 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
 import {worldCall} from "./chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=workshop50";
+import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=village51";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt} from "./village-layout.mjs?v=workshop50";
-import {buildCafe} from "./cafe-scene.mjs?v=workshop50";
-import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=workshop50";
-import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=workshop50";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageFountain,villageMapCoordinate,villageMapStations} from "./village-layout.mjs?v=village51";
+import {buildCafe} from "./cafe-scene.mjs?v=village51";
+import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=village51";
+import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=village51";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -79,9 +79,25 @@ function updateDock(){
  el("station-toggle").classList.toggle("near-facility",!!near||!!cafeFocus||!!cafeMode);
  el("station-toggle").dataset.facility=near??"";
 }
-const mapX=x=>50+x/11*43;
-if(full){const ns="http://www.w3.org/2000/svg",marker=el("village-position"),hall=STATIONS.find(s=>s.id==="ranks"),hallMarker=el("map-civic-hall");hallMarker.setAttribute("x",String(mapX(hall.x)-7.5));hallMarker.setAttribute("y",String(mapX(hall.z)-6));const livestock=STATIONS.find(s=>s.id==="assets"),livestockMarker=el("map-livestock");livestockMarker.setAttribute("x",String(mapX(livestock.x)-7.5));livestockMarker.setAttribute("y",String(mapX(livestock.z)-6));const roadPath=el("map-roads");roadPath.setAttribute("d",villageRoads(true,WORLD_SCALE).map(r=>`M${mapX(wirePos(r.ax))} ${mapX(wirePos(r.az))}L${mapX(wirePos(r.bx))} ${mapX(wirePos(r.bz))}`).join(" "));for(const s of STATIONS.filter(s=>s.room&&s.id!=="well")){const r=document.createElementNS(ns,"rect");r.setAttribute("x",String(mapX(s.x)-3));r.setAttribute("y",String(mapX(s.z)-2));r.setAttribute("width","6");r.setAttribute("height","4");r.setAttribute("rx","1");r.setAttribute("fill","#886a4a");r.setAttribute("stroke","#fff3d9");marker.parentNode.insertBefore(r,marker);}}
-function clearGuide(){guide=null;guideLabel="";el("map-guide").style.display="none";updateDock();}
+const mapX=x=>villageMapCoordinate(x*WORLD_SCALE,WORLD_SCALE);
+function renderMinimap(){
+ const ns="http://www.w3.org/2000/svg",node=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
+ const project=n=>villageMapCoordinate(n,WORLD_SCALE),mapScale=43/(11*WORLD_SCALE),f=villageFountain(full);
+ el("map-plaza").setAttribute("r",String(PLAZA_RADIUS*mapScale));
+ el("map-fountain").setAttribute("cx",String(project(f.x)));el("map-fountain").setAttribute("cy",String(project(f.z)));el("map-fountain").setAttribute("r",String(f.r*mapScale));
+ el("map-roads").setAttribute("d",villageRoads(full,WORLD_SCALE).map(r=>`M${project(r.ax)} ${project(r.az)}L${project(r.bx)} ${project(r.bz)}`).join(" "));
+ const shapes=el("map-stations"),labels=el("map-station-labels");shapes.replaceChildren();labels.replaceChildren();
+ for(const s of villageMapStations(full,WORLD_SCALE)){
+  const g=node("g",{"data-map-station":s.id}),id=s.id==="ranks"?"map-civic-hall":s.id==="assets"?"map-livestock":"map-station-"+s.id;
+  if(s.id==="well"&&!s.room)g.append(node("circle",{id,cx:s.x,cy:s.y,r:s.w/2,fill:s.color,stroke:"#fff5df","stroke-width":1.1}));
+  else{
+   g.append(node("rect",{id,x:s.x-s.w/2,y:s.y-s.d/2,width:s.w,height:s.d,rx:1.35,fill:s.color,stroke:"#fff5df","stroke-width":1.1}));
+   if(s.room)g.append(node("path",{d:`M${s.x-s.w/2+.7} ${s.y}H${s.x+s.w/2-.7}M${s.x-1.5} ${s.y+s.d/2}h3`,fill:"none",stroke:"#fff5df","stroke-width":.65,opacity:.8}));
+  }
+  shapes.append(g);const label=node("text",{x:s.x,y:s.y+s.d/2+4.1});label.textContent=s.label;labels.append(label);
+ }
+}
+renderMinimap();
 function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
 el("guide-start").onclick=()=>{if(!selected)return;guide=selected;guideLabel="Follow map · "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line"),p=stationApproach(guide,WORLD_SCALE);dest.setAttribute("cx",mapX(wirePos(p.x)));dest.setAttribute("cy",mapX(wirePos(p.z)));line.setAttribute("x2",mapX(wirePos(p.x)));line.setAttribute("y2",mapX(wirePos(p.z)));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
 el("guide-cancel").onclick=clearGuide;
@@ -173,7 +189,7 @@ async function startScene(){
   else if(full&&s.id==="assets"){const c=livestockCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
   else disc(worldPos(s.x),worldPos(s.z),5.9,.012,stoneMat);
  }
- disc(0,0,9.3,.018,stoneMat);
+ disc(0,0,PLAZA_RADIUS,.018,stoneMat);
  const plazaRim=new T.Mesh(new T.RingGeometry(8.65,9.05,64),mat(0xa58a5d));plazaRim.rotation.x=-Math.PI/2;plazaRim.position.y=.024;plazaRim.material=mat(0xa58a5d).clone();plazaRim.material.side=T.DoubleSide;scene.add(plazaRim);
  function group(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;}
  function cyl(p,x,y,z,rt,rb,height,c,n=10){return mesh(p,new T.CylinderGeometry(rt,rb,height,n),c,x,y,z);}
@@ -218,8 +234,8 @@ async function startScene(){
   const c=document.createElement("canvas");c.width=512;c.height=112;const a=c.getContext("2d");a.fillStyle=timber?"#795a38":"#314936";a.fillRect(0,0,512,112);a.strokeStyle="#d7b77a";a.lineWidth=5;a.strokeRect(5,5,502,102);a.fillStyle="#f5e9d2";a.font="bold 37px Georgia";a.textAlign="center";a.fillText(name,256,71,468);
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,depthWrite:false}));sprite.position.set(x,y,z);sprite.scale.set(width,width*.218,1);scene.add(sprite);return sprite;
  }
- // Landmark is north of the meeting floor, keeping the middle clear for visitors.
- const fountain=group(0,-2.8);
+ // World Full landmark is centered on the town square; legacy retains its layout.
+ const fountainPoint=villageFountain(full),fountain=group(fountainPoint.x,fountainPoint.z);
  cyl(fountain,0,.16,0,2.45,2.65,.32,0xa58c69,24);
  cyl(fountain,0,.4,0,2.15,2.3,.48,0xb8a98d,24);
  cyl(fountain,0,.65,0,1.92,1.92,.04,0x619b9f,32);
@@ -227,9 +243,9 @@ async function startScene(){
  cyl(fountain,0,.96,0,.26,.49,.8,0xe1cda6,16);
  cyl(fountain,0,1.43,0,.7,.3,.22,0xc7b28c,20);
  cyl(fountain,0,1.58,0,.5,.6,.08,0x75b7b1,20);
- const sprout=group(0,-2.8);cyl(sprout,0,1.94,0,.055,.09,.65,0x718f4e,8);
+ const sprout=group(fountainPoint.x,fountainPoint.z);cyl(sprout,0,1.94,0,.055,.09,.65,0x718f4e,8);
  for(const a of [-1,1]){const leaf=mesh(sprout,new T.SphereGeometry(.34,10,8),0x729950,a*.24,2.23,0);leaf.scale.set(1.15,.5,.38);leaf.rotation.z=a*.65;}
- obstacles.push(rect(0,-2.8,4.5,4.5));
+ obstacles.push(rect(fountainPoint.x,fountainPoint.z,full?2*fountainPoint.r:4.5,full?2*fountainPoint.r:4.5));
  const ripples=[];for(let i=0;i<3;i++){const r=mesh(fountain,new T.RingGeometry(.88,.93,40),0xc0e0cc,0,.69+i*.003,0);r.rotation.x=-Math.PI/2;r.material=mat(0xc0e0cc).clone();r.material.side=T.DoubleSide;r.material.transparent=true;r.material.depthWrite=false;ripples.push(r);}
  animate.push(t=>ripples.forEach((r,i)=>{const a=(t*.38+i/3)%1;r.scale.setScalar(.42+a*1.48);r.material.opacity=(1-a)*.65;}));
  const meeting=mesh(scene,new T.RingGeometry(2.3,2.42,48),0xb59a66,0,.029,4.3);meeting.rotation.x=-Math.PI/2;meeting.material=mat(0xb59a66).clone();meeting.material.side=T.DoubleSide;

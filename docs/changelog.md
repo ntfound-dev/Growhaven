@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-08 — Village center and synchronized minimap
+
+- Centered the World Full fountain at (0, 0), including its sprout and collider; legacy fountain stays at its previous position. Shifted Market northwest from (-6,-4) to (-7.3,-6.4) and Café southwest from (-6,5) to (-6.35,5.2); Café shift is constrained by its existing 11-unit courtyard and village boundary. Roads, scenery, interaction positions and guide markers use the updated station data. Rebuilt minimap from actual station footprints and road geometry, with seven district markers, expanded labels and north indicator. Other buildings and contracts remain unchanged. Added geometry tests; mobile rendering pending.
+
 ## 2026-12-08 — Workshop content density correction
 
 - Restored the original shared station panel dimensions and anchoring on desktop and mobile, removing Workshop-specific height/width caps. Compacted only internal typography, header, wallet status, recipe icons, tabs, rows and spacing. Wallet action sits beside its status when space allows, retains 44px touch height, and stacks on narrow screens. No gameplay or contract changes. Device rendering pending.

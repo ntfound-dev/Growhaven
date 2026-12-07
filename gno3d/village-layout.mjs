@@ -13,13 +13,14 @@ export const STATIONS=Object.freeze([
 export const CITY_ROOMS=Object.freeze([
  {id:"workshop",name:"Craftsman Workshop",x:7.5,z:-.25,color:0x596c79,room:true,action:null}
 ].map(Object.freeze));
-const CAFE_ROOM=Object.freeze({...STATIONS.find(s=>s.id==="well"),room:true,color:0xa87554});
+const CAFE_ROOM=Object.freeze({...STATIONS.find(s=>s.id==="well"),x:-6.35,z:5.2,room:true,color:0xa87554});
+const FULL_MARKET=Object.freeze({...STATIONS.find(s=>s.id==="market"),x:-7.3,z:-6.4});
 export const canonicalVillageStation=id=>["kitchen","warehouse"].includes(id)?"well":id;
 // Move the Civic Hall northeast of the enlarged workshop in World Full only.
 const FULL_CIVIC=Object.freeze({...STATIONS.find(s=>s.id==="ranks"),x:8.3,z:-7.2});
 // Give the livestock storefront its own southeast district, away from Workshop.
 const FULL_LIVESTOCK=Object.freeze({...STATIONS.find(s=>s.id==="assets"),x:7,z:7.5});
-export const villageStations=full=>full?[...STATIONS.map(s=>s.id==="well"?CAFE_ROOM:s.id==="ranks"?FULL_CIVIC:s.id==="assets"?FULL_LIVESTOCK:s),...CITY_ROOMS]:STATIONS;
+export const villageStations=full=>full?[...STATIONS.map(s=>s.id==="well"?CAFE_ROOM:s.id==="market"?FULL_MARKET:s.id==="ranks"?FULL_CIVIC:s.id==="assets"?FULL_LIVESTOCK:s),...CITY_ROOMS]:STATIONS;
 export function cityRoom(s,scale=2.4){const cafe=s.id==="well";return {x:s.x*scale,z:s.z*scale,w:cafe?12:10.6,d:cafe?11.2:9.2,front:cafe?5.6:4.6,doorW:3.2,progress:1};}
 export function cityWorkPoint(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z-.25};}
 export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&(s.id==="well"||s.id==="workshop"||Math.hypot(x-p.x,z-p.z)<1.3);}
@@ -89,3 +90,16 @@ export function workshopCourt(s,scale=2.4){const h=cityRoom(s,scale);return {x:h
 
 // Extra paving toward the customer-facing counter, still inside the village fence.
 export function livestockCourt(s,scale=2.4){return {x:s.x*scale,z:s.z*scale+.7,r:6.5};}
+
+// Shared world/minimap geometry: coordinates are in scene units unless marked otherwise.
+export const PLAZA_RADIUS=9.3;
+export const villageFountain=full=>({x:0,z:full?0:-2.8,r:2.65});
+export const villageMapCoordinate=(world,scale=2.4)=>50+world/scale/11*43;
+export function villageMapStations(full,scale=2.4){
+ const names={market:"Market",quests:"Quests",ranks:"Civic Hall",well:"Café",workshop:"Workshop",assets:"Livestock",farm:"Farm"};
+ const sizes={market:[6.4,4.3],quests:[4.1,2.0],ranks:[5.9,4.3],well:[3.24,3.24],assets:[6,4.3],farm:[4.2,1.5]};
+ return villageStations(full).map(s=>{
+  const h=s.room?cityRoom(s,scale):null,[w,d]=h?[h.w+.6,h.d+.6]:sizes[s.id];
+  return {id:s.id,label:names[s.id],x:villageMapCoordinate(s.x*scale,scale),y:villageMapCoordinate(s.z*scale,scale),w:w/scale/11*43,d:d/scale/11*43,color:"#"+s.color.toString(16).padStart(6,"0"),room:!!s.room};
+ });
+}

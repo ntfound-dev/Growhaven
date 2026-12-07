@@ -483,3 +483,12 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 #station-panel.workshop-surface .station-navigation{gap:6px}
 #station-panel.workshop-surface .station-navigation button{font:650 11px system-ui;min-height:36px;padding:5px 8px}
 @media(max-width:330px){#station-panel.workshop-surface .village-wallet:not(.wallet-compact){grid-template-columns:1fr}#station-panel.workshop-surface #village-connect,#station-panel.workshop-surface #village-refresh{grid-column:1;grid-row:auto;justify-self:start}}
+
+/* World-positioned map with unobtrusive collapsed view and legible district labels on expand. */
+.village-map .map-station-labels,.village-map .map-compass{display:none}
+.village-map.map-expanded{width:min(230px,62vw)}
+.village-map.map-expanded .map-station-labels,.village-map.map-expanded .map-compass{display:block}
+.village-map .map-station-labels text{font:700 3.55px system-ui,sans-serif;text-anchor:middle;fill:#354738;paint-order:stroke;stroke:#f0ead6;stroke-width:.8;stroke-linejoin:round}
+.village-map.map-expanded button{padding:5px;background:#283d30f2;border-color:#b8a57a}
+.village-map.map-expanded span{font-size:10px;margin:4px 0 1px;letter-spacing:.04em}
+@media(max-height:480px) and (orientation:landscape){.village-map.map-expanded{width:min(200px,45dvh)}}

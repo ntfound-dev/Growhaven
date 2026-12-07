@@ -62,3 +62,11 @@ test("Farm journal exposes a single navigation level and explicit quest states",
  assert.doesNotMatch(panel,/nav.className="business-areas"/);
  for(const label of ["Completed","Ready to claim","Requirements not met"])assert.ok(panel.includes(label));
 });
+
+test("Player journal groups bag items, shows quest progress and hides technical economy totals",()=>{
+ const panel=readFileSync(new URL("../gno3d/world-profile-panel.mjs",import.meta.url),"utf8");
+ for(const label of ["Harvest & produce","Materials & tools","Commercial crop overview","Farm finances","Transaction breakdown","Show additional farm options"])assert.ok(panel.includes(label),label);
+ assert.doesNotMatch(panel,/World Coin supply:/);
+ assert.match(panel,/createElement\("progress"\)/);
+ assert.match(panel,/el\("journal-exchange"\)\.hidden=full;/);
+});

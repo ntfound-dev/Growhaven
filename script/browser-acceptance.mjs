@@ -168,6 +168,8 @@ async function worldScenarios(browser,c){
   const wallet = page.locator("#chain-world-panel");
   const writes = await page.evaluate(() => window.__testWrites || 0);
   assert.equal(await wallet.getAttribute("open"), null);
+  const dock=page.locator("#farm-top-navigation");
+  assert.ok(await dock.evaluate(el=>{const style=getComputedStyle(el),wallet=el.querySelector("#chain-world-panel"),graphics=el.querySelector("#graphics-menu");return style.backgroundColor.startsWith("rgba(52, 62, 50,")&&style.gap==="0px"&&[wallet,graphics].every(node=>getComputedStyle(node).backgroundColor==="rgba(0, 0, 0, 0)")&&getComputedStyle(el.querySelector(".mode")).display==="contents";}),"Navigation must share a single surface");
   const graphicsBefore=await bounds(page,"#graphics-menu > summary");
   await wallet.locator("summary").click();
   const popup=await bounds(page,"#wallet-popover"),graphicsAfter=await bounds(page,"#graphics-menu > summary");

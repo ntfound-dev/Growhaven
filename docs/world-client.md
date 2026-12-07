@@ -211,3 +211,7 @@ Moved the existing Auto-sign dialog trigger out of Wallet into the camera dock, 
 
 ## 2026-12-07 — Compact Graphics popover
 World Full Graphics now matches the Wallet parchment and brown palette, with a maximum width of 192px, smaller quality controls, and performance diagnostics hidden unless explicitly expanded. Closing Graphics also collapses diagnostics. Existing quality settings, persistence, FPS measurement, render budget, wallet and Auto-sign behavior are unchanged. CSS regression coverage added; visual and CI verification pending.
+
+
+## 2026-12-07 — Compact field HUD
+Reduced the empty-field status badge and seed selector to compact text, padding and spacing; the seed selector minimum height is 32px. Primary Plant and other action controls retain their previous dimensions. No changes to gameplay, crop selection, wallet or Auto-sign. CSS regression checks added; visual device verification pending.

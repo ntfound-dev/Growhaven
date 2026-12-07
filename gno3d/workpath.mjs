@@ -53,3 +53,28 @@ export function scatterAtStep(position, random) {
   z: position.z + (random() - 0.5) * 0.8
  };
 }
+
+
+// Distinct low-poly work gestures. Angles are radians; the avatar faces +Z.
+export function farmWorkPose(action,seconds){
+ const wave=Math.sin(seconds*Math.PI*3.4),pulse=.5+.5*Math.sin(seconds*Math.PI*2.6);
+ switch(action){
+ case "plant": return {lean:.39+.20*pulse,lower:-.11-.055*pulse,rightX:-.25-.42*pulse,rightZ:-.12,rightElbow:-.40-.65*(1-pulse),leftX:-.46,leftZ:.10,leftElbow:-.85,knee:.24+.15*pulse,canX:0,toolZ:0};
+ case "water": return {lean:.15+.035*wave,lower:-.035,rightX:-.70,rightZ:-.12+.08*wave,rightElbow:-.45,leftX:-.31,leftZ:.13,leftElbow:-.65,knee:.10,canX:1.35+.10*wave,toolZ:0};
+ case "harvest": return {lean:.38+.22*pulse,lower:-.10-.07*pulse,rightX:-.44-.38*pulse,rightZ:-.20-.22*wave,rightElbow:-.20-.42*(1-pulse),leftX:-.42-.28*pulse,leftZ:.10,leftElbow:-.48-.40*pulse,knee:.28+.15*pulse,canX:0,toolZ:.25*wave};
+ case "fertilize": return {lean:.27+.08*pulse,lower:-.07,rightX:-.58-.42*pulse,rightZ:-.28-.16*wave,rightElbow:-.38,leftX:-.50,leftZ:.08,leftElbow:-.48,knee:.15,canX:0,toolZ:0};
+ default:return {lean:0,lower:0,rightX:0,rightZ:0,rightElbow:0,leftX:0,leftZ:0,leftElbow:0,knee:0,canX:0,toolZ:0};
+ }
+}
+
+// Select real crop positions along the two aisles; no scattering at the feet.
+export function fieldWorkTargets(plot,route,elapsed){
+ const d=Math.max(0,elapsed)*WORK_SPEED;
+ if(d>=2.26&&d<3.86)return [];
+ const second=d>=3.86,local=second?d-3.86:d;
+ const row=Math.min(3,Math.max(0,Math.round(local/ .7533333333)));
+ const order=cropOrder(route.reverse),offset=(second?8:0)+row*2;
+ return order.slice(offset,offset+2).map(index=>{
+  const p=plot.crops[index];return {index,x:plot.x+p.x,z:plot.z+p.z};
+ });
+}

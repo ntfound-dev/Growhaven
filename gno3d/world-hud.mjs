@@ -36,8 +36,12 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-hud-dock #farm-menu-toggle{appearance:none;display:flex!important;align-items:center;gap:6px;height:40px;min-height:40px;padding:0 10px;border:1px solid #d7c9ae66;border-radius:10px;background:#343e32ed;color:#fff8e8;font:650 11px/1 system-ui,sans-serif;white-space:nowrap;pointer-events:auto;touch-action:manipulation}
 #farm-hud-dock #farm-menu-toggle svg{width:17px;height:17px;flex:none}
 #farm-hud-dock #farm-camera-dock{position:static!important;inset:auto!important;transform:none!important;display:flex!important;flex-direction:row!important;align-items:center;gap:4px;pointer-events:none;z-index:auto;min-width:0}
-#farm-camera-dock>button{width:40px!important;height:40px!important;min-width:40px;min-height:40px;border-radius:10px!important;background:#343e32ed!important;border:1px solid #d7c9ae66!important;color:#fff8e8;pointer-events:auto;touch-action:manipulation}
-#farm-camera-dock>button svg{width:17px;height:17px}
+#farm-camera-dock>button,#farm-camera-dock #farm-camera-actions>button{display:grid;place-items:center;flex:none;width:32px!important;height:32px!important;min-width:32px;min-height:32px;padding:0!important;border-radius:8px!important;background:#343e32ed!important;border:1px solid #d7c9ae66!important;color:#fff8e8;pointer-events:auto;touch-action:manipulation}
+#farm-camera-dock button svg{width:16px;height:16px}
+#farm-camera-dock #farm-camera-actions{display:flex;align-items:center;gap:4px;pointer-events:none}
+#farm-camera-dock #farm-camera-actions[hidden]{display:none!important}
+#farm-camera-dock #farm-camera-toggle[aria-expanded=true]{background:#53634a!important;border-color:#d7c9ae99!important}
+#farm-camera-dock button:focus-visible{outline:2px solid #e8cc8c;outline-offset:2px}
 /* A single navigation surface; the existing menu controls are its segments. */
 #farm-hud-dock>#farm-top-navigation{grid-column:1!important;grid-row:3!important;display:flex!important;align-items:stretch;justify-content:flex-start;justify-self:start;gap:0;flex-wrap:wrap;width:fit-content;max-width:100%;min-width:0;padding:1px;background:#343e32ed;border:1px solid #d7c9ae66;border-radius:8px;box-shadow:0 2px 8px #182c2426;pointer-events:auto;position:relative;z-index:1}
 #farm-hud-dock>#farm-top-navigation[hidden]{display:none!important}
@@ -101,6 +105,23 @@ export function installWalletPopover(doc,wallet){
  return reset;
 }
 
+// Keep camera controls independent from the main menu and retain the game's handlers.
+export function installCameraDisclosure(doc,camera){
+ const actions=doc.createElement("div"),button=doc.createElement("button");
+ actions.id="farm-camera-actions";
+ button.id="farm-camera-toggle";button.type="button";button.title="Camera controls";
+ button.setAttribute("aria-label","Camera controls");button.setAttribute("aria-controls",actions.id);
+ button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>';
+ for(const node of Array.from(camera.children))if(node.id==="turn"||node.id==="zoom")actions.append(node);
+ camera.append(actions,button);
+ const setOpen=open=>{actions.hidden=!open;button.setAttribute("aria-expanded",String(open));};
+ setOpen(false);
+ button.addEventListener("click",()=>setOpen(actions.hidden));
+ doc.addEventListener?.("pointerdown",event=>{if(!actions.hidden&&!camera.contains(event.target))setOpen(false);});
+ doc.addEventListener?.("keydown",event=>{if(event.key==="Escape"&&!actions.hidden){const focusInside=camera.contains(doc.activeElement);setOpen(false);if(focusInside)button.focus();}});
+ return {setOpen};
+}
+
 // Move existing controls, rather than creating duplicate wallet/graphics handlers.
 export function installCollapsibleHud(doc){
  const hud=doc.querySelector(".valley-hud"),mode=hud.querySelector(".mode"),wallet=doc.getElementById("chain-world-panel"),camera=doc.querySelector(".camera-tools"),graphics=doc.getElementById("graphics-menu");
@@ -111,6 +132,7 @@ export function installCollapsibleHud(doc){
  const icon=doc.createElement("span");icon.setAttribute("aria-hidden","true");icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';const label=doc.createElement("span");toggle.append(icon,label);
  tools.append(toggle,camera);nav.append(mode,wallet);if(graphics)nav.append(graphics);hud.querySelector(".hud").after(tools,nav);
  const resetWallet=installWalletPopover(doc,wallet);
+ installCameraDisclosure(doc,camera);
  function setExpanded(expanded){
   nav.hidden=!expanded;toggle.setAttribute("aria-expanded",String(expanded));label.textContent=expanded?"Hide menu":"Menu";
   if(!expanded){wallet.open=false;resetWallet();if(graphics)graphics.open=false;}

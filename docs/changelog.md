@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-08 — Village startup regression fix
+
+- Restored clearGuide, accidentally removed by minimap replacement in village51. Its missing reference at guide-cancel handler assignment prevented module startup and creation of the 3D canvas; CI #286 failed six browser shards waiting for the canvas. Restored Café and Market to their pre-village51 coordinates pending identification of the intended decorative buildings. Preserved centered fountain and synchronized minimap. Added a regression assertion for the guide function and browser page-error logging without relaxing acceptance checks. No contract changes. New CI and production smoke pending.
+
 ## 2026-12-08 — Village center and synchronized minimap
 
 - Centered the World Full fountain at (0, 0), including its sprout and collider; legacy fountain stays at its previous position. Shifted Market northwest from (-6,-4) to (-7.3,-6.4) and Café southwest from (-6,5) to (-6.35,5.2); Café shift is constrained by its existing 11-unit courtyard and village boundary. Roads, scenery, interaction positions and guide markers use the updated station data. Rebuilt minimap from actual station footprints and road geometry, with seven district markers, expanded labels and north indicator. Other buildings and contracts remain unchanged. Added geometry tests; mobile rendering pending.

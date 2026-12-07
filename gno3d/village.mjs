@@ -3,13 +3,13 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
 import {worldCall} from "./chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=village51";
+import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=village52";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageFountain,villageMapCoordinate,villageMapStations} from "./village-layout.mjs?v=village51";
-import {buildCafe} from "./cafe-scene.mjs?v=village51";
-import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=village51";
-import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=village51";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageFountain,villageMapCoordinate,villageMapStations} from "./village-layout.mjs?v=village52";
+import {buildCafe} from "./cafe-scene.mjs?v=village52";
+import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=village52";
+import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=village52";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -98,6 +98,7 @@ function renderMinimap(){
  }
 }
 renderMinimap();
+function clearGuide(){guide=null;guideLabel="";el("map-guide").style.display="none";updateDock();}
 function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
 el("guide-start").onclick=()=>{if(!selected)return;guide=selected;guideLabel="Follow map · "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line"),p=stationApproach(guide,WORLD_SCALE);dest.setAttribute("cx",mapX(wirePos(p.x)));dest.setAttribute("cy",mapX(wirePos(p.z)));line.setAttribute("x2",mapX(wirePos(p.x)));line.setAttribute("y2",mapX(wirePos(p.z)));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
 el("guide-cancel").onclick=clearGuide;

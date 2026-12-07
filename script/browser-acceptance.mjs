@@ -39,7 +39,7 @@ async function bounds(page,selector){
 async function worldScenarios(browser,c){
  const ctx=await browser.newContext({viewport:{width:c.width,height:c.height},deviceScaleFactor:1,isMobile:c.mobile,hasTouch:c.mobile});
  const page=await ctx.newPage(),errors=[];
- page.on("pageerror",e=>errors.push(e.message));
+ page.on("pageerror",e=>{errors.push(e.message);console.error("Browser page error:",e.message);});
  // The contract address is public; this distinct test account is never signed with.
  const account="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
  let state="unclaimed",walletWrites=0,livestockFixture=false;
@@ -390,7 +390,7 @@ try{
   const ctx=await browser.newContext({viewport:{width:c.width,height:c.height},deviceScaleFactor:1,isMobile:c.mobile,hasTouch:c.mobile});
   const page=await ctx.newPage();
   const errors=[];
-  page.on("pageerror",e=>errors.push(e.message));
+  page.on("pageerror",e=>{errors.push(e.message);console.error("Browser page error:",e.message);});
   await page.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
   try{
    await page.goto(base+"/gno3d/",{waitUntil:"domcontentloaded"});

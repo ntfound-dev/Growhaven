@@ -203,3 +203,7 @@ The unified farm toolbar uses 32px controls instead of 40px, reduced horizontal 
 
 ## 2026-12-07 — Compact camera controls
 World Full HUD now shows one small camera icon (32px) by default. Clicking opens the original Rotate camera and Toggle camera zoom buttons on its left, and clicking again, tapping elsewhere or pressing Escape closes the disclosure. The camera controls remain independent of the main menu; the original button IDs, camera handlers and non-Full layouts are retained. Source and browser regression checks updated; physical mobile and CI verification pending.
+
+
+## 2026-12-07 — Auto-sign quick access
+Moved the existing Auto-sign dialog trigger out of Wallet into the camera dock, beside the camera icon. It is a compact 32px lightning icon, highlights active sessions, and remains available when the main menu is collapsed (subject to the existing wallet/session eligibility checks). Its accessible label and tooltip preserve state and disabled reason. Closing the dialog restores focus to the shortcut. Existing activation, consent, permissions, gas, expiry, revocation and transaction handling remain unchanged. Updated source/browser checks; device and CI verification pending.

@@ -1267,10 +1267,10 @@ if(worldMode){
  const arch=group(VILLAGE_PORTAL.x,VILLAGE_PORTAL.z);
  renderer.domElement.dataset.villageGateZ=String(VILLAGE_PORTAL.z);
  renderer.domElement.dataset.farmShops=SHOPS.map(s=>s.id).join(",");
- box(arch,-1.1,1,0,.3,2,.5,0x76583b);box(arch,1.1,1,0,.3,2,.5,0x76583b);box(arch,0,2.1,0,2.5,.35,.65,0x557647);
+ box(arch,-1.1,1,0,.3,2,.5,0x76583b);box(arch,1.1,1,0,.3,2,.5,0x76583b);box(arch,0,2.1,0,2.5,.35,.65,fullMode?0x90683f:0x557647);
  for(const side of [-1,1]){box(arch,side*1.1,.3,0,.48,.55,.65,0xb8a284);box(arch,side*1.1,2.15,0,.45,.16,.72,0xd2b27c);box(arch,side*.9,1.68,.29,.14,.24,.13,0xe5bd6e);}
- const canopy=box(arch,0,2.37,0,2.85,.16,1.0,0x456a4a);box(arch,0,2.50,0,2.45,.13,.62,0x71945d);
- const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");ctx.fillStyle=fullMode?"#294b36":"#f8f0db";ctx.fillRect(0,0,512,128);ctx.font="bold 48px system-ui";ctx.textAlign="center";ctx.fillStyle=fullMode?"#f1f4e9":"#304e39";ctx.fillText(fullMode?"Village Gate":"Public Village",256,80);
+ const canopy=box(arch,0,2.37,0,2.85,.16,1.0,fullMode?0x795231:0x456a4a);box(arch,0,2.50,0,2.45,.13,.62,fullMode?0xb18a58:0x71945d);
+ const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");ctx.fillStyle=fullMode?"#795a38":"#f8f0db";ctx.fillRect(0,0,512,128);if(fullMode){ctx.strokeStyle="#ead7ae";ctx.lineWidth=5;ctx.strokeRect(9,9,494,110);}ctx.font="bold 48px system-ui";ctx.textAlign="center";ctx.fillStyle=fullMode?"#fff0d5":"#304e39";ctx.fillText(fullMode?"Village Gate":"Public Village",256,80);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const label=new T.Sprite(new T.SpriteMaterial({map:texture}));label.position.y=2.8;label.scale.set(3.3,.82,1);arch.add(label);
 }
 // Detach inactive worksite roots from the rendered scene rather than teleporting

@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Village Gate palette
+
+- Recolored the World Full gate beam, canopy and sign to warm natural timber with cream sign lettering and a thin cream border. Gate position, collision, travel interaction, legacy portal colors and wallet logic are unchanged. Physical device visual acceptance pending.
+
 ## 2026-12-07 — Game entry visual refresh
 
 - Reused the local `valley.webp` game artwork for the loading and wallet recovery screens, with compact branding, a readable parchment surface, safe-area spacing, and landscape layout.

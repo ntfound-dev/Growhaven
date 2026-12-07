@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe36"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe37"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -55,4 +55,14 @@ test("Café has four physical interaction zones and a clear central aisle",()=>{
  assert.equal(cafeZone(h.x-3,h.z-3),"cook");assert.equal(cafeZone(h.x+3,h.z-3),"drinks");assert.equal(cafeZone(h.x+3,h.z+1),"stock");assert.equal(cafeZone(h.x,h.z+3),"food");
  for(let dz=-4;dz<h.front+.7;dz+=.2)assert.equal(blocked(h.x,h.z+dz,roomWalls(h),.38),false);
  const scene=file("gno3d/village.mjs"),art=file("gno3d/cafe-scene.mjs");assert.match(scene,/trading.setCafeTab\(activeCafeZone\)/);assert.match(art,/WAREHOUSE/);assert.match(art,/KITCHEN/);
+});
+
+import {CAFE_DINING,CAFE_TERRACE} from "../gno3d/village-layout.mjs";
+test("Café dining is separated from kitchen and terrace leaves entrance clear",()=>{
+ const h=cityRoom(villageStations(true).find(s=>s.id==="well")),t=CAFE_TERRACE,d=CAFE_DINING;
+ assert.ok(d.rows[0]-.76>d.divider.z+d.divider.d/2+.4);
+ assert.ok(d.rows[1]+.76<h.front);assert.ok(h.z+h.front+t.centerZ+t.depth/2<26.4);
+ const seating=t.tableX.map(x=>({minX:h.x+x-1.35,maxX:h.x+x+1.35,minZ:h.z+h.front+t.tableZ-.76,maxZ:h.z+h.front+t.tableZ+.76}));
+ for(let dz=h.front;dz<=h.front+t.centerZ+t.depth/2;dz+=.1)assert.equal(blocked(h.x,h.z+dz,[...roomWalls(h),...seating],.38),false);
+ const scene=file("gno3d/village.mjs");assert.match(scene,/if\(r.id==="well"\)\{for\(const wall of r.walls\)wall.visible=true/);assert.match(scene,/m.material.opacity=faded \? .32 : 1/);
 });

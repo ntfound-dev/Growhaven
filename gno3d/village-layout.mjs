@@ -50,3 +50,7 @@ export function nearbyFacility(x,z,scale=2.4,full=false){
 
 // Cafe sub-areas share one station and the same signed contract actions.
 export function cafeZone(x,z,scale=2.4){const h=cityRoom(CAFE_ROOM,scale),dx=x-h.x,dz=z-h.z;if(dx<-1.25&&dz<-1.0)return "cook";if(dx>1.5&&dz<-2.6)return "drinks";if(dx>1.5)return "stock";return "food";}
+
+// Dining furniture and terrace geometry use the same measured scene units.
+export const CAFE_DINING=Object.freeze({x:-3.15,rows:Object.freeze([2.35,4.35]),divider:Object.freeze({x:-3.85,z:.75,w:3.65,d:.32})});
+export const CAFE_TERRACE=Object.freeze({centerZ:3.2,width:11.6,depth:4.5,tableX:Object.freeze([-3.8,3.8]),tableZ:3.25});

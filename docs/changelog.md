@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Café dining separation and terrace
+
+- Moved prep island rearward and dining tables toward the front; added a low planted divider with an open main aisle. Added two outdoor umbrella tables, four backed chairs, terrace decking and planters with collision boundaries and paved vegetation clearance. All café walls remain visible in interior mode, with only the front facade fading for visibility; roof and ceiling still cut away. Side and rear walls remain opaque. Existing indoor actions, inventory, wallet and contracts unchanged. Outdoor furniture is decorative and has no seating animation yet. Device rendering and CI acceptance pending.
+
 ## 2026-12-07 — Furnished Village Café
 
 - Rebuilt the unified café furniture as a dedicated 3D scene module: timber window frames, flower boxes, entry awning, cabinet fronts, oven, sink, prep island, drink machine, fully backed chairs, table settings, warehouse racks, refrigerator and crates. Walkable central aisle retained; room camera fits its width on portrait screens. Walking into the kitchen, beverage bar, dining area or warehouse changes the interaction label and opens that tab. All props are decorative; existing signed actions, shared storage and on-chain economy unchanged. Physical device rendering and full browser acceptance pending.

@@ -6,8 +6,8 @@ import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=cafe34";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone} from "./village-layout.mjs?v=cafe36";
-import {buildCafe} from "./cafe-scene.mjs?v=cafe36";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,CAFE_TERRACE} from "./village-layout.mjs?v=cafe37";
+import {buildCafe} from "./cafe-scene.mjs?v=cafe37";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -151,7 +151,7 @@ async function startScene(){
  // Continuous radial streets with broad meeting space, not isolated rectangular patches.
  function disc(x,z,r,y,material){paved.push({x,z,r});const m=new T.Mesh(new T.CircleGeometry(r,64),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;}
  let streetLayer=0;function street(ax,az,bx,bz,width){paved.push({ax,az,bx,bz,w:width});const dx=bx-ax,dz=bz-az,m=plane((ax+bx)/2,(az+bz)/2,width,Math.hypot(dx,dz)+1.6,.006+streetLayer++*.00022,pathMat);m.rotation.z=Math.atan2(dx,dz);}
- for(const s of STATIONS){const x=worldPos(s.x),z=worldPos(s.z);street(0,0,x,z,s.id==="farm"?6:4.5);if(s.id!=="farm")disc(x,z,full&&s.id==="well"?8.0:5.9,.012,stoneMat);if(full&&s.id==="well"){const h=cityRoom(s,WORLD_SCALE);street(x+7,z+h.front+.8,x,z+h.front+.8,3.4);}}
+ for(const s of STATIONS){const x=worldPos(s.x),z=worldPos(s.z);street(0,0,x,z,s.id==="farm"?6:4.5);if(s.id!=="farm")disc(x,z,full&&s.id==="well"?8.0:5.9,.012,stoneMat);if(full&&s.id==="well"){const h=cityRoom(s,WORLD_SCALE);street(x+7,z+h.front+.8,x,z+h.front+.8,3.4);const t=CAFE_TERRACE;street(x-t.width/2+.8,z+h.front+t.centerZ,x+t.width/2-.8,z+h.front+t.centerZ,t.depth);}}
  disc(0,0,9.3,.018,stoneMat);
  const plazaRim=new T.Mesh(new T.RingGeometry(8.65,9.05,64),mat(0xa58a5d));plazaRim.rotation.x=-Math.PI/2;plazaRim.position.y=.024;plazaRim.material=mat(0xa58a5d).clone();plazaRim.material.side=T.DoubleSide;scene.add(plazaRim);
  // Link adjacent districts so walking around the hub is just as useful as crossing it.
@@ -251,7 +251,10 @@ async function startScene(){
       for(const a of [-1,0,1])box(g,a,1.3,-1.45,.44,.22,.38,0x747a78);box(g,0,1.6,-1.45,.8,.16,.35,0x525956);
       for(const side of [-1,1]){const sx=side*2.35;box(g,sx,1.15,-.6,.55,2.1,1.3,wood);obstacles.push(rect(x+sx,z-.6,.65,1.4));for(const y of [.45,1.05,1.65])box(g,sx,y,-.6,.65,.08,1.4,trim);}
    }
-   const interior={id:s.id,h,top,ceiling,walls,exterior};cityInteriors.push(interior);signs.push({sprite:sign(s.name,x,z+front+.75,cafe?3.28:4.2,{timber:cafe,width:cafe?2.8:3.3}),x,z,interior});
+   // Cafe walls remain present. Only the roof is cut away; the camera-facing facade fades.
+   const fadeMeshes=cafe?[...walls.filter(m=>m.position.z>front-.05),...exterior.filter(m=>m.position.z>front-.05)]:[];
+   for(const m of fadeMeshes){m.material=m.material.clone();m.userData.facadeFade=true;}
+   const interior={id:s.id,h,top,ceiling,walls,exterior,fadeMeshes};cityInteriors.push(interior);signs.push({sprite:sign(s.name,x,z+front+.75,cafe?3.28:4.2,{timber:cafe,width:cafe?2.8:3.3}),x,z,interior});
   }else if(s.id==="farm"){
    for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);box(g,a,3,0,.6,.2,.75,trim);obstacles.push(rect(x+a,z,.6,.8));}
    box(g,0,3.1,0,3.9,.35,.85,0x557647);roof(g,4.2,1.5,3.3,0x557647);signs.push({sprite:sign("Farm road",x,z,4.9),x,z});
@@ -416,7 +419,7 @@ async function startScene(){
   gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
   void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);}
-  const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;for(const detail of r.exterior)detail.visible=!inside;}
+  const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;if(r.id==="well"){for(const wall of r.walls)wall.visible=true;for(const detail of r.exterior)detail.visible=true;for(const m of r.fadeMeshes){const faded=inside;if(m.material.transparent!==faded){m.material.transparent=faded;m.material.opacity=faded ? .32 : 1;m.material.depthWrite=!faded;m.material.needsUpdate=true;}}}else{for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;for(const detail of r.exterior)detail.visible=!inside;}}
    const next=nearbyFacility(avatar.position.x,avatar.position.z,WORLD_SCALE,full);
   if(full&&next?.id==="well"){const zone=cafeZone(avatar.position.x,avatar.position.z,WORLD_SCALE);if(zone!==activeCafeZone){activeCafeZone=zone;updateDock();}}
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;if(!trading.state().pending&&!trading.state().busy)choose(next);else updateDock();}

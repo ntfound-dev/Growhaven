@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=village46"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=workshop47"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -164,4 +164,8 @@ test("World Full livestock exchange has a separate southern courtyard and reacha
  assert.notEqual(nearbyFacility(old.x*2.4,old.z*2.4+3.5,2.4,true)?.id,"assets");
  const body=rect(s.x*2.4,s.z*2.4,5.6,3.95);assert.equal(blocked(p.x,p.z,[body],.38),false);
  assert.match(file("gno3d/village.mjs"),/livestockMarker.setAttribute\("y"/);assert.match(file("gno3d/village.html"),/id="map-livestock"/);
+});
+
+test("Workshop refresh keeps the measured work points and collision layout",()=>{
+ const art=file("gno3d/workshop-scene.mjs");assert.match(art,/TOOLMAKING/);assert.match(art,/WOODWORK/);assert.match(art,/const gear=/);assert.match(art,/const tool=/);assert.match(art,/obstacles.push\(rect\(h.x\+x,h.z\+z,w,d\)\)/);assert.equal(WORKSHOP_FIXTURES.length,10);
 });

@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-08 — Workshop interior art pass
+
+- Refined existing Craftsman fixtures with differentiated hand tools, pegboard, vise, drawer fronts, timber stacks, assembly gears, a detailed saw, brick forge, chair assembly, mixed material/finished-goods shelves and labelled work zones. Added timber wall trim, pinned blueprint, segmented plank floor and flush zone surfaces. Existing fixture coordinates, collision rectangles, entrances, action points, wallet commands and contracts are preserved. New decoration has no economic effects. Device rendering and CI acceptance pending.
+
 ## 2026-12-08 — Livestock Exchange spacing
 
 - Moved World Full Livestock Exchange from station (6, 5) to (7, 7.5), six world units toward the south and 2.4 units east. Expanded the stone courtyard to radius 6.5 and shifted its center 0.7 units toward the counter. The independent workshop and livestock courtyards now have a 4.4-unit north/south gap. Updated minimap marker, roads, proximity and guide destination via shared station layout. No contract, trade, wallet or other building changes. Added geometry and proximity regression; mobile rendering acceptance pending.

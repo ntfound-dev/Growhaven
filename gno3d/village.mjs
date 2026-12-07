@@ -3,13 +3,13 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
 import {worldCall} from "./chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=village46";
+import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=workshop47";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt} from "./village-layout.mjs?v=village46";
-import {buildCafe} from "./cafe-scene.mjs?v=village46";
-import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=village46";
-import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=village46";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt} from "./village-layout.mjs?v=workshop47";
+import {buildCafe} from "./cafe-scene.mjs?v=workshop47";
+import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=workshop47";
+import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=workshop47";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -252,7 +252,7 @@ async function startScene(){
   const x=worldPos(s.x),z=worldPos(s.z),g=group(x,z);g.userData.stationId=s.id;facilityGroups.push(g);
   if(s.room){
    const h=cityRoom(s,WORLD_SCALE),w=h.w,d=h.d,front=h.front,fw=(w-h.doorW)/2,cafe=s.id==="well",walls=[];
-   box(g,0,.045,0,w,.12,d,0xb38e65);const boards=cafe?20:9;for(let i=0;i<boards;i++)box(g,-w/2+(i+.5)*w/boards,.12,0,w/boards-.025,.025,d-.1,0xc6a17b);
+   box(g,0,.045,0,w,.12,d,0xb38e65);const boards=cafe?20:21;for(let i=0;i<boards;i++){const color=cafe?0xc6a17b:[0xc09b73,0xb9956d,0xc9a47b,0xc5a17a][i%4];if(cafe)box(g,-w/2+(i+.5)*w/boards,.12,0,w/boards-.025,.025,d-.1,color);else for(let j=0;j<4;j++)box(g,-w/2+(i+.5)*w/boards,.12,-d/2+(j+.5)*d/4,w/boards-.018,.025,d/4-.022,color);}
    const wall=(a,b,c,ww,hh,dd)=>{const m=box(g,a,b,c,ww,hh,dd,cream);walls.push(m);return m;};
    wall(0,1.35,-d/2,w,2.7,.22);for(const side of [-1,1]){wall(side*w/2,1.35,0,.22,2.7,d);wall(side*(h.doorW/2+fw/2),1.35,front,fw,2.7,.22);}
    wall(0,2.5,front,h.doorW,.4,.23);const top=roof(g,w+.6,d+.6,2.75,s.color),ceiling=box(g,0,2.7,0,w,.12,d,wood);

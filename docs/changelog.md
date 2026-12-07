@@ -1,5 +1,11 @@
 # Development changelog
 
+## 2026-12-07 — Game entry visual refresh
+
+- Reused the local `valley.webp` game artwork for the loading and wallet recovery screens, with compact branding, a readable parchment surface, safe-area spacing, and landscape layout.
+- Kept indeterminate loading (no fabricated percent), reduced-motion support, existing wallet help/retry/reload actions and collapsed technical details. No changes to wallet, auto-sign, contract calls or the game engine.
+- Source-level regression coverage added; browser CI and physical mobile acceptance remain to be verified.
+
 ## 2026-12-05 — Frontend CI routing
 
 Known browser/client adapter and client-only regression test paths now trigger Browser Acceptance instead of the full Gno VM/signed test matrix when changed alone (including alongside docs). Browser Acceptance still runs `npm run check` and six Chromium acceptance shards. All ten signed Gno suites, canonical-world storage/source tests, aggregate release gate and manual exact-commit full CI remain unchanged; contract, release scripts, toolchain, server/Redis, source-lock tests, CI configuration and unknown changes still trigger full CI. The routing configuration commit itself runs full CI once. No smart contract or economy changes. New workflow results pending.

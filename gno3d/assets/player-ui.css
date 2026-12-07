@@ -439,39 +439,65 @@
 #world-panel[data-context="Journal"] .journal-tabs:not([hidden]){padding:4px 8px}
 
 
-/* Entry screen: lightweight inline artwork; no external image or animation dependency. */
-.entry-loading #entry-screen{box-sizing:border-box;background:radial-gradient(ellipse at 50% 20%,#365440 0%,#243b30 55%,#1e3229 100%);padding:22px 18px;color:#f8f1e2;overflow:auto;justify-content:safe center}
-#entry-screen .entry-shell{width:min(320px,100%);display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto;box-sizing:border-box}
-#entry-screen .entry-brand{display:grid;gap:3px;justify-items:center}
-#entry-screen .entry-brand span{font:700 20px/1.1 Georgia,serif;letter-spacing:.01em}
-#entry-screen .entry-brand small{font:600 9px/1.3 system-ui;letter-spacing:.22em;color:#c0cdb5}
-#entry-screen .entry-emblem{width:116px;height:116px;margin:7px 0 0;flex:none}
-#entry-screen .entry-emblem svg{width:100%;height:100%;overflow:visible}
-#entry-screen .entry-sprout{transform-box:fill-box;transform-origin:50% 100%;animation:entry-sway 2.8s ease-in-out infinite}
-#entry-screen .entry-sun{transform-box:fill-box;transform-origin:center;animation:entry-sun 3s ease-in-out infinite}
-#entry-screen #entry-title{font:700 clamp(22px,5.8vw,30px)/1.15 Georgia,serif;color:#fbf3e2;margin:0}
-#entry-screen #entry-message{font:500 12px/1.5 system-ui;color:#c8d5c2;margin:0;max-width:36ch;overflow-wrap:anywhere}
-#entry-screen .entry-progress{height:4px;width:112px;background:#ffffff1c;border-radius:99px;overflow:hidden;margin:3px 0 5px}
-#entry-screen .entry-progress span{display:block;width:45%;height:100%;border-radius:99px;background:#e5cc91;animation:entry-loading-track 1.5s ease-in-out infinite}
+/* Entry: existing game artwork, accessible loading and wallet recovery. */
+.entry-loading #entry-screen{
+  box-sizing:border-box;display:flex;align-items:stretch;justify-content:flex-start;
+  padding:0;color:#fff8e9;overflow:auto;isolation:isolate;
+  background:#24392d linear-gradient(180deg,rgba(23,37,26,.68),rgba(23,37,26,.08) 30%,rgba(23,37,26,.12) 48%,rgba(23,37,26,.84) 100%);
+  background-image:linear-gradient(180deg,rgba(23,37,26,.68),rgba(23,37,26,.08) 30%,rgba(23,37,26,.12) 48%,rgba(23,37,26,.84) 100%),url("./valley.webp");
+  background-size:cover;background-position:center 48%;background-repeat:no-repeat;text-align:left;
+}
+#entry-screen .entry-shell{
+  box-sizing:border-box;display:flex;flex:1 0 auto;flex-direction:column;justify-content:space-between;
+  align-items:center;gap:clamp(28px,13vh,120px);width:min(1120px,100%);margin:0 auto;
+  padding:calc(18px + env(safe-area-inset-top,0px)) calc(18px + env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) calc(18px + env(safe-area-inset-left,0px));
+}
+#entry-screen .entry-masthead{display:flex;align-items:center;gap:9px;align-self:flex-start;text-shadow:0 1px 9px #14251b}
+#entry-screen .entry-brand{display:grid;gap:2px}
+#entry-screen .entry-brand span{font:700 22px/1.05 Georgia,serif;letter-spacing:-.02em}
+#entry-screen .entry-brand small{font:650 9px/1.2 system-ui;letter-spacing:.2em;color:#fff3d8}
+#entry-screen .entry-emblem{width:48px;height:48px;flex:none}
+#entry-screen .entry-emblem svg{width:100%;height:100%}
+#entry-screen .entry-content{
+  box-sizing:border-box;display:grid;gap:14px;width:min(100%,390px);padding:clamp(16px,4vw,25px);
+  background:#fbf7ec;color:#25392b;border:1px solid #ece2ce;border-radius:18px;
+  box-shadow:0 12px 42px #14201855;text-align:left;
+}
+#entry-screen .entry-heading{display:grid;gap:7px}
+#entry-screen .entry-eyebrow{font:700 10px/1.3 system-ui;letter-spacing:.16em;color:#766344}
+#entry-screen #entry-title{font:700 clamp(23px,5.8vw,32px)/1.08 Georgia,serif;letter-spacing:-.025em;color:#25392b;margin:0}
+#entry-screen #entry-message{font:500 13px/1.5 system-ui;color:#5e6354;margin:0;max-width:40ch;overflow-wrap:anywhere}
+#entry-screen .entry-progress{height:5px;width:100%;background:#e5e5d5;border-radius:99px;overflow:hidden;margin:3px 0 2px}
+#entry-screen .entry-progress span{display:block;width:36%;height:100%;border-radius:99px;background:#64834e;animation:entry-loading-track 1.65s ease-in-out infinite}
 #entry-screen[data-state="wallet"] .entry-progress,#entry-screen[data-state="error"] .entry-progress{display:none}
-#entry-screen[data-state="wallet"] .entry-sprout,#entry-screen[data-state="wallet"] .entry-sun,#entry-screen[data-state="error"] .entry-sprout,#entry-screen[data-state="error"] .entry-sun{animation:none}
-#entry-screen #entry-recovery{box-sizing:border-box;width:100%;max-width:300px;padding:12px;margin:0;background:#f8f2e6;color:#493a2c;border:1px solid #e0d3bc;border-radius:14px}
-#entry-screen #entry-connect,#entry-screen #entry-reload{display:block;box-sizing:border-box;width:100%;min-height:44px;padding:8px 12px;margin:0;border:0;border-radius:9px;background:#e6cc91;color:#263d30!important;font:700 13px/1.3 system-ui;touch-action:manipulation}
-#entry-screen #entry-connect{background:#315e46;color:#fff!important}
-#entry-screen #entry-recovery p{font:500 11px/1.45 system-ui;color:#77634d;margin:8px 0 0}
-#entry-screen #entry-recovery a{color:#795c3a;font:650 12px system-ui;margin:2px 0 0;min-height:40px}
-#entry-screen #entry-error-details{border-top:1px solid #e4d9c7;padding:8px 0 0;text-align:left;color:#78644b;font:500 10px/1.4 system-ui}
-#entry-screen #entry-error-details p{overflow-wrap:anywhere;font-size:10px}
+#entry-screen #entry-recovery{box-sizing:border-box;display:grid;gap:8px;width:100%;max-width:none;padding:0;margin:0;background:none;color:inherit;border:0;border-radius:0}
+#entry-screen #entry-connect,#entry-screen #entry-reload{
+  display:block;box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px;margin:0;border:0;border-radius:9px;
+  background:#315e46;color:#fff!important;font:700 14px/1.3 system-ui;touch-action:manipulation;cursor:pointer
+}
+#entry-screen #entry-recovery p{font:500 11px/1.45 system-ui;color:#626552;margin:0}
+#entry-screen #entry-recovery a{justify-self:start;color:#365b42;font:650 12px system-ui;margin:0;min-height:44px;text-underline-offset:3px}
+#entry-screen #entry-error-details{border-top:1px solid #e1ddcf;padding:8px 0 0;text-align:left;color:#625b4e;font:500 11px/1.4 system-ui}
+#entry-screen #entry-error-details summary{cursor:pointer;min-height:28px}
+#entry-screen #entry-error-details p{overflow-wrap:anywhere;font-size:11px;margin:5px 0 0}
 #entry-screen [hidden]{display:none!important}
-#entry-screen .entry-back{font:550 11px/1.3 system-ui;color:#d3c5a4;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;justify-content:center;margin:0}
+#entry-screen .entry-back{font:650 12px/1.3 system-ui;color:#4d5c43;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;gap:7px;justify-content:flex-start;margin:0;border-top:1px solid #e4e0d3}
 #entry-screen .entry-back:hover{text-decoration:underline}
-#entry-screen :focus-visible{outline:2px solid #e7cc91;outline-offset:3px}
-@keyframes entry-sway{0%,100%{transform:rotate(-3deg) scaleY(.96)}50%{transform:rotate(3deg) scaleY(1.02)}}
-@keyframes entry-sun{0%,100%{opacity:.8}50%{opacity:1}}
-@keyframes entry-loading-track{0%{transform:translateX(-110%)}100%{transform:translateX(245%)}}
-@media(max-height:460px) and (orientation:landscape){#entry-screen .entry-shell{gap:7px}#entry-screen .entry-emblem{width:65px;height:65px;margin:0}#entry-screen .entry-brand small{display:none}}
-@media(prefers-reduced-motion:reduce){#entry-screen .entry-sprout,#entry-screen .entry-sun,#entry-screen .entry-progress span{animation:none}#entry-screen .entry-progress span{width:100%;opacity:.7}}
-
+#entry-screen :focus-visible{outline:2px solid #497042;outline-offset:3px}
+@keyframes entry-loading-track{0%{transform:translateX(-105%)}100%{transform:translateX(285%)}}
+@media(min-width:720px) and (orientation:landscape){
+  .entry-loading #entry-screen{background-image:linear-gradient(90deg,rgba(23,37,26,.60),rgba(23,37,26,.06) 43%,rgba(23,37,26,.48) 100%),url("./valley.webp");background-position:center}
+  #entry-screen .entry-shell{flex-direction:row;align-items:center;gap:24px;padding:calc(20px + env(safe-area-inset-top,0px)) calc(24px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(24px + env(safe-area-inset-left,0px))}
+  #entry-screen .entry-content{flex:0 1 390px}
+}
+@media(max-height:460px) and (orientation:landscape){
+  #entry-screen .entry-shell{flex-direction:row;align-items:flex-start;gap:14px;padding:calc(10px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
+  #entry-screen .entry-content{flex:0 1 360px;margin:auto 0;padding:14px;gap:8px;border-radius:14px}
+  #entry-screen .entry-emblem{width:36px;height:36px}
+  #entry-screen .entry-brand span{font-size:18px}
+  #entry-screen #entry-title{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){#entry-screen .entry-progress span{animation:none;width:100%;opacity:.7}}
 
 /* Compact contextual field HUD; retain full-size primary gameplay action. */
 .full-world .controls #actions:has(#field-seed-trigger:not([hidden])){gap:4px}

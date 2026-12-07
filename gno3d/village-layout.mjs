@@ -56,7 +56,7 @@ export const CAFE_DINING=Object.freeze({x:-3.15,rows:Object.freeze([2.35,4.35]),
 export const CAFE_TERRACE=Object.freeze({centerZ:3.2,width:11.6,depth:4.5,tableX:Object.freeze([-3.8,3.8]),tableZ:3.25});
 
 // Circular cafe court shifted toward the terrace to leave a paved outer margin.
-export function cafeCourt(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z+1.8,r:10.5};}
+export function cafeCourt(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z+2.8,r:11};}
 export function villageRoads(full,scale=2.4){
  const stations=villageStations(full),point=id=>{const s=stations.find(s=>s.id===id);return {x:s.x*scale,z:s.z*scale};},roads=[];
  const add=(a,b,w)=>roads.push({ax:a.x,az:a.z,bx:b.x,bz:b.z,w});

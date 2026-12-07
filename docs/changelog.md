@@ -2,7 +2,7 @@
 
 ## 2026-12-07 — Café courtyard and rear road removal
 
-- Removed the Full-mode road joining Market to the rear of Café and redirected the Farm-to-Café approach to the front-side apron. Removed the radial path entering the Café footprint. Enlarged the circular stone courtyard from radius 8 to 10.5 scene units and shifted it 1.8 units toward the terrace, giving walls and outdoor seating a continuous paved margin. Legacy roads, building interiors, collisions and contracts remain unchanged. Vegetation exclusion uses the new court footprint. Device visual acceptance pending.
+- Removed the Full-mode road joining Market to the rear of Café and redirected the Farm-to-Café approach to the front-side apron. Removed the radial path entering the Café footprint. Enlarged the circular stone courtyard from radius 8 to 11 scene units and shifted it 2.8 units toward the terrace, giving walls and outdoor seating a continuous paved margin. Legacy roads, building interiors, collisions and contracts remain unchanged. Vegetation exclusion uses the new court footprint. Device visual acceptance pending.
 
 ## 2026-12-07 — Café dining separation and terrace
 

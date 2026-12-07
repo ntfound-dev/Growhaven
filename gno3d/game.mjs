@@ -1,5 +1,5 @@
 import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "./home-pose.mjs";
-import {farmHudInventory,installFarmShortcuts,installCollapsibleHud} from "./world-hud.mjs?v=camera21";
+import {farmHudInventory,installFarmShortcuts,installCollapsibleHud} from "./world-hud.mjs?v=autosign22";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedWheatBatch} from "./unified-fields.mjs";
 import * as T from "three";
 import {readAvatar,avatarStyle} from "./assets/player-avatar.mjs";
@@ -23,7 +23,7 @@ import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canF
 import {makeWorkRoute,chainWorkRoute,chainVisualDelta,scatterAtStep,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "./gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
-import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=session12";
+import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=autosign22";
 import {mountWorldPanel} from "./world-profile-panel.mjs?v=journal17";
 import {entrySession} from "./chain/entry-session.mjs";
 import {villagePortal,nearPortal} from "./village-layout.mjs";
@@ -771,7 +771,8 @@ addEventListener("keyup",e=>keys.delete(key(e)));
 function clearInput(){keys.clear();resetStick();const id=dragId;dragId=null;if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}
 $("gameplay-session-dialog").addEventListener("close",()=>{
  clearInput();
- $("chain-summary").focus();
+ const trigger=$("gameplay-session-open");
+ if(fullMode&&!trigger.hidden&&!trigger.disabled)trigger.focus();else if(fullMode)$("farm-camera-toggle")?.focus();else $("chain-summary").focus();
 });
 let resetWorkFrame=false;
 addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{resetWorkFrame=true;renderBudget.reset();if(document.hidden)clearInput()});

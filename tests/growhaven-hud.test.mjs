@@ -119,3 +119,9 @@ test("Auto-sign icon reuses the wallet trigger in the independent camera dock",(
  const farm=readFileSync(new URL("../gno3d/chain/world-farm.mjs",import.meta.url),"utf8");
  assert.match(farm,/sessionButton\.dataset\.sessionState=/);
 });
+
+test("Full farm graphics popover matches wallet palette and keeps diagnostics collapsed",()=>{
+ assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu\[open\]>\.graphics-content\{[^}]*width:min\(192px,100%\)[^}]*background:#fbf8f0/);
+ assert.match(farmDockCSS,/#farm-top-navigation #graphics-quality button\{[^}]*min-height:32px!important/);
+ assert.match(farmDockCSS,/#farm-top-navigation #graphics-menu \.graphics-diagnostics:not\(\[open\]\)>small\{display:none!important\}/);
+});

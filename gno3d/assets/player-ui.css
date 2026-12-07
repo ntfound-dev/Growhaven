@@ -358,3 +358,39 @@
 #world-panel[data-context="Journal"] .quest-state[data-state="ready"],#world-panel[data-context="Journal"] .quest-state[data-state="done"]{color:#315e46}
 #world-panel[data-context="Journal"] .journal-quest button{background:#315e46;border-color:#315e46}
 #world-panel[data-context="Journal"] .journal-achievements{background:#f4ecdf;padding:8px;border-radius:8px}
+
+
+/* Farm journal: concise player views, with optional management details. */
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-categorized{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#world-panel .journal-bag-group{display:grid;gap:6px}
+#world-panel .journal-bag-group h4{margin:0;color:#78644b;font:650 10px/1.2 system-ui;text-transform:uppercase;letter-spacing:.06em}
+#world-panel .journal-bag-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#world-panel .journal-bag-grid .journal-item{grid-template-columns:38px minmax(0,1fr) auto;align-items:center;justify-items:start;gap:5px;text-align:left;padding:6px;min-height:48px}
+#world-panel .journal-bag-grid .journal-item-icon{width:36px;height:36px;border-radius:7px;background:#f3ebdb;color:#9a754b}
+#world-panel .journal-bag-grid .journal-item>span:not(.journal-item-icon){font:600 10px/1.3 system-ui;color:#594a37;overflow-wrap:anywhere}
+#world-panel .journal-bag-grid .journal-item strong{font:750 13px/1 system-ui}
+#world-panel:is([data-context="Journal"],[data-context="Bag"]) #journal-capacity:not([hidden]){display:grid;gap:6px}
+#journal-capacity meter{width:100%;height:9px;accent-color:#92744d}
+#world-panel[data-context="Journal"] .journal-quest progress{width:100%;height:7px;border:0;border-radius:5px;background:#ece3d5;accent-color:#6f8658;overflow:hidden}
+#world-panel[data-context="Journal"] .journal-quest progress::-webkit-progress-bar{background:#ece3d5;border-radius:5px}
+#world-panel[data-context="Journal"] .journal-quest progress::-webkit-progress-value{background:#6f8658;border-radius:5px}
+#world-panel[data-context="Journal"] .journal-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:5px}
+#world-panel[data-context="Journal"] .journal-metrics>div{display:grid;gap:4px;padding:8px 7px;border-radius:8px;background:#f4ecdf;min-width:0}
+#world-panel[data-context="Journal"] .journal-metrics small{color:#8a7459;font:550 10px/1.2 system-ui;letter-spacing:0}
+#world-panel[data-context="Journal"] .journal-metrics strong{font:700 13px/1.2 system-ui;color:#493a2c;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#world-panel[data-context="Journal"] .journal-disclosure{padding:0;border:1px solid #e6dcca;border-radius:8px;background:#f9f3e8;overflow:hidden}
+#world-panel[data-context="Journal"] .journal-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;margin:0;padding:8px 10px;list-style:none;font:650 11px/1.35 system-ui;color:#634f38;touch-action:manipulation}
+#world-panel[data-context="Journal"] .journal-disclosure>summary::-webkit-details-marker{display:none}
+#world-panel[data-context="Journal"] .journal-disclosure>summary::after{content:"+";font-size:17px;color:#9a7952}
+#world-panel[data-context="Journal"] .journal-disclosure[open]>summary::after{content:"−"}
+#world-panel[data-context="Journal"] .journal-disclosure[open]>summary{border-bottom:1px solid #e6dcca}
+#world-panel[data-context="Journal"] .journal-disclosure>:not(summary){margin:7px 8px}
+#world-panel[data-context="Journal"] .journal-disclosure:not([open])>:not(summary){display:none!important}
+#world-panel[data-context="Journal"] .journal-finance-row{display:grid;gap:6px;padding:7px;border:1px solid #e6dcca;background:#fffdf7;border-radius:7px;font:650 11px system-ui}
+#world-panel[data-context="Journal"] .journal-role-options{display:grid;gap:6px}
+#world-panel[data-context="Journal"] .journal-role-option{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;padding:7px;background:#fffdf7;border:1px solid #e6dcca;border-radius:8px}
+#world-panel[data-context="Journal"] .journal-role-option img{width:44px;height:44px;object-fit:contain;background:#f0e8da;border-radius:7px}
+#world-panel[data-context="Journal"] .journal-role-option>div{display:grid;gap:5px;font:650 12px system-ui}
+#world-panel[data-context="Journal"] .journal-role-option button{min-height:38px}
+#world-panel[data-context="Journal"] #journal-exchange{margin-top:10px}
+@media(max-width:330px){#world-panel .journal-bag-grid .journal-item{grid-template-columns:30px minmax(0,1fr) auto;padding:4px;gap:4px}#world-panel .journal-bag-grid .journal-item-icon{width:28px;height:28px}}

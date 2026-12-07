@@ -436,3 +436,5 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 @media(max-height:480px) and (orientation:landscape){#station-panel.chef-surface{top:8px;bottom:8px;max-height:calc(100dvh - 16px);width:min(440px,54vw)}}
 
 #station-panel.chef-surface .chef-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}#station-panel.chef-surface .chef-tabs button{padding:5px 2px;font-size:11px}
+
+.village-dock #cafe-menu{min-height:34px;min-width:48px;padding:4px 7px;background:#f5e9d2;color:#47392d;box-shadow:none;font-size:11px;border-radius:6px}.village-dock #cafe-menu[hidden]{display:none!important}

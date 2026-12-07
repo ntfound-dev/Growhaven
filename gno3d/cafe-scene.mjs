@@ -1,4 +1,4 @@
-import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe38";
+import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe39";
 // Original low-poly cafe furniture and architectural details. All inventory
 // and recipes are owned by the existing World controller, not by these props.
 export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
@@ -63,7 +63,7 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
   for(const side of [-1,1])b(a+side*.29,1.51,-4.48,.15,.065,.09,dark);
  }
  b(-5.05,.66,-2.85,1.05,1.32,1.06,0x8d9691);
- b(-5.05,.68,-2.29,.80,.58,.07,0x454845);b(-5.05,1.05,-2.24,.62,.07,.06,brass);
+ const ovenDoor=new T.Group();ovenDoor.position.set(-5.05,.39,-2.26);g.add(ovenDoor);box(ovenDoor,0,.29,0,.80,.58,.07,0x454845);box(ovenDoor,0,.62,.05,.62,.07,.06,brass);
  for(const a of [-.22,.22])cy(-5.05+a,1.25,-2.25,.075,.075,.07,dark);
  solid(-5.05,-2.85,1.1,1.1);
  cabinet(-4.95,-.60,1.0,2.05);
@@ -146,12 +146,27 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
   }
   solid(sx,dz,.83,1.57);
  }
- b(4.52,.88,-2.48,1.18,1.76,.88,0xa5b8b5);b(4.52,1.16,-2.01,1.10,.04,.05,dark);b(4.75,1.42,-2.0,.07,.28,.08,brass);b(4.75,.68,-2.0,.07,.28,.08,brass);solid(4.52,-2.48,1.22,.94);
+ b(4.52,.88,-2.54,1.18,1.76,.76,0x8c9d98);const fridgeDoor=new T.Group();fridgeDoor.position.set(3.93,.88,-2.09);g.add(fridgeDoor);box(fridgeDoor,.59,0,0,1.18,1.76,.12,0xa5b8b5);box(fridgeDoor,.59,.28,.07,1.10,.04,.05,dark);box(fridgeDoor,.82,.54,.10,.07,.28,.08,brass);box(fridgeDoor,.82,-.20,.10,.07,.28,.08,brass);solid(4.52,-2.48,1.22,.94);
  for(const dz of [3.92,4.62]){
   b(2.85,.29,dz,.70,.57,.67,oak);for(const a of [-.23,.23])b(2.85+a,.29,dz+.35,.075,.56,.045,cream);
   solid(2.85,dz,.75,.70);
  }
  // Warm wall lamps, low enough to preserve an unobstructed cutaway.
  for(const a of [-5.0,0,5.0]){b(a,2.16,-5.33,.23,.24,.16,dark);b(a,2.16,-5.20,.16,.15,.11,0xffd99c);b(a,2.30,-5.18,.32,.07,.22,brass);}
- return exterior;
+ const steam=[];
+ for(const a of [-4.5,-3,-1.5,4.48])for(let i=0;i<3;i++){
+  const m=mesh(g,new T.IcosahedronGeometry(.085,0),0xf8f0df,a,1.9,-4.48);m.material=m.material.clone();m.material.transparent=true;m.material.depthWrite=false;m.visible=false;steam.push({m,a,i});
+ }
+ const water=mesh(g,new T.CylinderGeometry(.027,.027,.32,6),0x82c6d3,-4.95,1.44,-1.13);water.visible=false;
+ function effects(action,t){
+  const kind=action?.kind,open=action?Math.min(1,t*3,Math.max(0,(2-t)*3)):0;
+  ovenDoor.rotation.x=kind==="bake"?open*1.1:0;
+  fridgeDoor.rotation.y=kind==="fridge"?-open*1.15:0;water.visible=kind==="wash";
+  for(const {m,a,i} of steam){
+   const isBar=a===4.48,slot=[-4.5,-3,-1.5].indexOf(a);
+   m.visible=isBar?kind==="brew":kind==="cook"&&(action.slot===undefined||slot===action.slot);
+   if(m.visible){const f=(t*.85+i/3)%1;m.position.y=(isBar?1.68:1.86)+f*.65;m.position.x=a+Math.sin(t*3+i)*.07;m.scale.setScalar(.6+f);m.material.opacity=(1-f)*.55;}
+  }
+ }
+ return {exterior,effects};
 }

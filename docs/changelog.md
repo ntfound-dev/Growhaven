@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Interactive Café equipment and seats
+
+- Added proximity interactions for three stoves, oven, sink, prep island, beverage machine, service counter, fridge, warehouse shelves/crates and all eight indoor/outdoor chairs. Character has articulated knees, sit/stand transitions, hand props and different local work poses; oven/fridge doors, water and steam respond during practice. The Café menu opens after appliance practice; seats use the same food menu indoors. Confirmed existing cooking/collection/eating/drinking commands trigger their corresponding presentation when immediate confirmation is observed. Walking cancels the local animation. Local practice never modifies inventory, currency or character needs, and no smart contracts were changed. New recipes and appliance-specific production remain pending a contract release. CI and real-device visual acceptance pending.
+
 ## 2026-12-07 — Café courtyard and rear road removal
 
 - Removed the Full-mode road joining Market to the rear of Café and redirected the Farm-to-Café approach to the front-side apron. Removed the radial path entering the Café footprint. Enlarged the circular stone courtyard from radius 8 to 11 scene units and shifted it 2.8 units toward the terrace, giving walls and outdoor seating a continuous paved margin. Legacy roads, building interiors, collisions and contracts remain unchanged. Vegetation exclusion uses the new court footprint. Device visual acceptance pending.

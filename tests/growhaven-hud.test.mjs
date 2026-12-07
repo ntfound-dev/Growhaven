@@ -97,3 +97,9 @@ test("Valley entry has lightweight animated loading and separate wallet recovery
  assert.match(player,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(player,/#entry-screen\[data-state="wallet"\] \.entry-progress/);
 });
+
+test("Farm toolbar uses text-only Wallet and Graphics triggers and reduced height",()=>{
+ assert.match(farmDockCSS,/#farm-top-navigation>#chain-world-panel>summary::after[^}]*content:none!important/);
+ assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu>summary>span\[aria-hidden="true"\]\{display:none!important\}/);
+ assert.match(farmDockCSS,/#farm-top-navigation>\.mode>button:not\(\[hidden\]\)\{[^}]*min-height:32px!important/);
+});

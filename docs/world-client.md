@@ -171,3 +171,7 @@ User confirmed Onyx mobile Mises/Adena production commit 2332175 supports activa
 
 ## 2026-12-07 — Unified farm menu toolbar
 Farm Journal, Village, Wallet, Graphics and conditional Work areas now share one compact navigation surface, with transparent individual triggers and consistent height. Wallet and graphics content float under the toolbar without changing its geometry. Existing IDs, menu hide/show, transaction guards and wallet handlers remain intact. Added source and browser assertions; visual device retest and CI remain required. No session or smart-contract changes.
+
+
+## 2026-12-07 — Farm journal clarity and shared visual style
+World Full journal now uses a single navigation row: Bag, Quests, Fields, Settings. Profession and secondary business move to Settings; exchange links appear only there. Quest cards show actual requirements, Coin reward and completed/ready/locked state from existing profile data; eligibility and commands unchanged. Journal and standalone shared bag use compact parchment/brown styling consistent with wallet and warehouse. Redundant objective strip, management heading and generic footer hidden in these contexts. Facility panels and legacy work/care remain unchanged. Tests and browser assertions added, but CI and physical visual retest remain outstanding. No smart-contract, signing or economy changes.

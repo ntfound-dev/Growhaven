@@ -207,3 +207,7 @@ World Full HUD now shows one small camera icon (32px) by default. Clicking opens
 
 ## 2026-12-07 — Auto-sign quick access
 Moved the existing Auto-sign dialog trigger out of Wallet into the camera dock, beside the camera icon. It is a compact 32px lightning icon, highlights active sessions, and remains available when the main menu is collapsed (subject to the existing wallet/session eligibility checks). Its accessible label and tooltip preserve state and disabled reason. Closing the dialog restores focus to the shortcut. Existing activation, consent, permissions, gas, expiry, revocation and transaction handling remain unchanged. Updated source/browser checks; device and CI verification pending.
+
+
+## 2026-12-07 — Compact Graphics popover
+World Full Graphics now matches the Wallet parchment and brown palette, with a maximum width of 192px, smaller quality controls, and performance diagnostics hidden unless explicitly expanded. Closing Graphics also collapses diagnostics. Existing quality settings, persistence, FPS measurement, render budget, wallet and Auto-sign behavior are unchanged. CSS regression coverage added; visual and CI verification pending.

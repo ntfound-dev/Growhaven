@@ -42,9 +42,10 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  for(const b of dialog.querySelectorAll("[data-business-area]:not([data-journal-tab])"))b.onclick=()=>{if(controller.state().scope?.realm!==WORLD_FULL_REALM)return;focusFacility="";businessArea=b.dataset.businessArea;selectPage("business");render();};
  function renderItems(inv,profile,full){
   const root=el("world-profile-inventory"),bag=full?worldBag(profile):null,signature=JSON.stringify([inv?Object.keys(labels).map(k=>inv[k]):null,bag]);
+  if(root.dataset.signature===signature)return;root.dataset.signature=signature;
   const stock=el("journal-capacity");stock.hidden=!bag||bag.capacity===undefined;
   if(!stock.hidden){const caption=doc.createElement("span"),meter=doc.createElement("meter");caption.textContent=bag.used+" / "+bag.capacity+" items in shared storage";meter.min=0;meter.max=Math.max(1,bag.capacity);meter.value=bag.used;meter.setAttribute("aria-label","Shared storage capacity");stock.replaceChildren(caption,meter);}
-  if(root.dataset.signature===signature)return;root.dataset.signature=signature;root.replaceChildren();
+  root.replaceChildren();
   if(!inv?.claimed){root.textContent="Inventory unavailable";return;}
   const extraLabels={vegetableSeed:"Vegetable seeds",vegetables:"Vegetables",wood:"Wood",breakfast:"Breakfast",bread:"Bread",soup:"Soup",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture",...Object.fromEntries(namedGoods.flatMap(k=>{const name=k==="bellPepper"?"Bell pepper":k[0].toUpperCase()+k.slice(1);return [[k,name],[k+"Seed",name+" seeds"]];}))};
   const entries=[...Object.entries(labels).map(([key,label])=>[key,label,inv[key]]),...(bag?Object.entries(extraLabels).filter(([key])=>Number.isSafeInteger(bag.items[key])).map(([key,label])=>[key,label,bag.items[key]]):[])];

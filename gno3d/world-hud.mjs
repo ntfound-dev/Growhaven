@@ -62,7 +62,19 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-top-navigation>details>summary:focus-visible{outline:2px solid #e8cc8c;outline-offset:-2px}
 #farm-top-navigation>#chain-world-panel>summary::after,#farm-top-navigation>#graphics-menu>summary::after{content:none!important;display:none!important}
 #farm-top-navigation>#graphics-menu>summary>svg,#farm-top-navigation>#graphics-menu>summary>.graphics-icon,#farm-top-navigation>#graphics-menu>summary>span[aria-hidden="true"]{display:none!important}
-#farm-top-navigation>#graphics-menu[open]>.graphics-content{position:absolute!important;right:0;top:calc(100% + 5px);z-index:5;box-sizing:border-box;width:min(230px,100%);max-height:min(42dvh,250px);overflow:auto;overscroll-behavior:contain;background:#343e32f5;border:1px solid #d7c9ae66;border-radius:10px;box-shadow:0 8px 24px #17251d44}
+#farm-top-navigation>#graphics-menu[open]>.graphics-content{position:absolute!important;right:0;top:calc(100% + 5px);z-index:5;box-sizing:border-box;display:grid;gap:7px;width:min(192px,100%);max-height:min(40dvh,210px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px;margin:0;background:#fbf8f0;color:#493a2c;border:1px solid #dcd3c4;border-radius:10px;box-shadow:0 8px 24px #17251d44;pointer-events:auto}
+#farm-top-navigation #graphics-menu .graphics-label{color:#78644b;font:650 10px/1.25 system-ui;letter-spacing:.02em}
+#farm-top-navigation #graphics-quality{gap:4px}
+#farm-top-navigation #graphics-quality button{min-height:32px!important;padding:4px 6px!important;border:1px solid #dfd2be;background:#f2e9db;color:#493a2c;border-radius:7px;font:650 11px/1.2 system-ui}
+#farm-top-navigation #graphics-quality button[aria-pressed=true]{background:#876644;color:#fff;border-color:#876644}
+#farm-top-navigation #graphics-quality button:focus-visible{outline:2px solid #a77c4c;outline-offset:1px}
+#farm-top-navigation #graphics-menu .graphics-diagnostics{border-top:1px solid #e7ddcf;gap:3px}
+#farm-top-navigation #graphics-menu .graphics-diagnostics>summary{min-height:26px;padding:4px 1px;border:0;color:#78644b;font:600 10px/1.3 system-ui;justify-content:space-between!important}
+#farm-top-navigation #graphics-menu .graphics-diagnostics>summary::after{content:"+";font-size:13px}
+#farm-top-navigation #graphics-menu .graphics-diagnostics[open]>summary::after{content:"−"}
+#farm-top-navigation #graphics-menu .graphics-diagnostics:not([open])>small{display:none!important}
+#farm-top-navigation #graphics-menu .graphics-diagnostics>small{color:#78644b;font:500 10px/1.35 system-ui;padding:2px 1px}
+
 #farm-top-navigation>#graphics-menu:not([open])>.graphics-content{display:none!important}
 #farm-top-navigation>#chain-world-panel:not([open])>#wallet-popover{display:none!important}
 #farm-top-navigation>#chain-world-panel[open]>#wallet-popover{position:absolute;left:0;top:calc(100% + 5px);z-index:5;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:min(232px,100%);max-height:min(42dvh,230px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:9px;margin:0;background:#fbf8f0;color:#493a2c;border:1px solid #dcd3c4;border-radius:12px;box-shadow:0 8px 24px #17251d44;pointer-events:auto}
@@ -150,7 +162,7 @@ export function installCollapsibleHud(doc){
  }
  toggle.addEventListener("click",event=>{setExpanded(nav.hidden);if(event?.detail>0)doc.querySelector("#world canvas")?.focus();});
  wallet.addEventListener("toggle",()=>{if(wallet.open&&graphics?.open)graphics.open=false;});
- graphics?.addEventListener("toggle",()=>{if(graphics.open&&wallet.open)wallet.open=false;});
+ graphics?.addEventListener("toggle",()=>{if(graphics.open&&wallet.open)wallet.open=false;if(!graphics.open){const details=graphics.querySelector?.(".graphics-diagnostics");if(details)details.open=false;}});
  // Never hide a recovery or claim action that needs the player's attention.
  return {setExpanded, revealAttention:()=>{if(nav.hidden)setExpanded(true);}};
 }

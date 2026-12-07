@@ -471,3 +471,10 @@
 @keyframes entry-loading-track{0%{transform:translateX(-110%)}100%{transform:translateX(245%)}}
 @media(max-height:460px) and (orientation:landscape){#entry-screen .entry-shell{gap:7px}#entry-screen .entry-emblem{width:65px;height:65px;margin:0}#entry-screen .entry-brand small{display:none}}
 @media(prefers-reduced-motion:reduce){#entry-screen .entry-sprout,#entry-screen .entry-sun,#entry-screen .entry-progress span{animation:none}#entry-screen .entry-progress span{width:100%;opacity:.7}}
+
+
+/* Compact contextual field HUD; retain full-size primary gameplay action. */
+.full-world .controls #actions:has(#field-seed-trigger:not([hidden])){gap:4px}
+.full-world .controls #actions:has(#field-seed-trigger:not([hidden]))>#target{font:550 10px/1.25 system-ui,sans-serif;padding:4px 7px;border-radius:6px;max-width:min(150px,42vw);overflow-wrap:anywhere}
+.full-world .controls #field-seed-trigger:not([hidden]){min-height:32px;height:auto;max-width:min(150px,42vw);width:max-content;padding:5px 8px;border-radius:7px;font:600 11px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
+.full-world .controls #field-seed-trigger:focus-visible{outline:2px solid var(--hud-focus);outline-offset:2px}

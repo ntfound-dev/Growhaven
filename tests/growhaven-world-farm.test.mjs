@@ -166,3 +166,13 @@ test("Land purchase quote uses chain-owned capacity and balance",()=>{
  assert.equal(landOffer({...p,business:{...p.business,land:Array(12).fill({})}}).enabled,false);
  assert.equal(landOffer(null),null);assert.match(LAND_MARKET_URL,/station=assets&view=land/);
 });
+
+test("Purchased land is automatically owned, and nearest physical field uses canonical slot",async()=>{
+ const {landFieldAccess,nearestLandSlot}=await import("../gno3d/land-market.mjs");
+ const {FULL_FIELD_SLOTS}=await import("../gno3d/build.mjs");
+ const profile={inventory:{claimed:true,coins:10},business:{land:Array(7).fill({ready:0,watered:false}),rules:{maxLand:12,landCost:60}}};
+ assert.equal(landFieldAccess(profile,6).isOwned,true);assert.equal(landFieldAccess(profile,7).isOwned,false);assert.equal(landFieldAccess(profile,7).latestExpansion,6);
+ for(const i of [6,7]){const p=FULL_FIELD_SLOTS[i];assert.equal(nearestLandSlot(FULL_FIELD_SLOTS,profile,p.x,p.z).i,i);assert.equal(nearestLandSlot(FULL_FIELD_SLOTS,profile,p.x,p.z).owned,i===6);}
+ assert.equal(landFieldAccess(profile,12),null);assert.equal(landFieldAccess(null,6),null);
+ profile.business.land.push({ready:0,watered:false});assert.equal(landFieldAccess(profile,7).isOwned,true);
+});

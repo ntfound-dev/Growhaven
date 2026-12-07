@@ -187,3 +187,7 @@ Remove the second-business summary and open/change/close controls from Farm Jour
 
 ## 2026-12-07 — Journal as a player record, not a transaction console
 World Full Fields is read-only and shares the game's actual physical field projection. Each plot shows its crop artwork, empty/growing/ready state, countdown and recorded water/fertilizer care; unplaced older jobs are explicitly identified and can occupy a freed plot. The player performs work and refills water in the 3D world. Removed the journal's batch and individual transaction controls, finance reports, decoration/equipment commands, capital recovery and unavailable visitor controls. Those removed management controls are not claimed to have new physical interaction routes; the contract and SDK remain unchanged. Settings now shows the current profession and a deliberate two-step profession change, with consistent role-specific SVG emblems also reused during first profession selection. Farm visits remain unavailable. Existing facility-specific production and Warehouse/Home panels are preserved. No Auto-sign or contract changes. Source/browser assertions updated; CI and device retest still outstanding.
+
+
+## 2026-12-07 — Compact Farm Journal header
+Journal-only header now uses a single compact title/profession row, removes the redundant YOUR FARM kicker, reduces title size and vertical padding, and keeps the close button visible. Other facility headers and journal actions remain unchanged. Visual device retest pending.

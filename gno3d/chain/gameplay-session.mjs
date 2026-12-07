@@ -84,7 +84,7 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
  // Poll the exact generated grant while the wallet callback is outstanding.
  // An unsuccessful probe has no side effect, and a late callback cannot mutate state.
  async function waitForApproval(grant){
-  let timer,reading=false,stopped=false;
+  let timer,deadline,reading=false,stopped=false;
   const proof=new Promise(resolve=>{
    timer=setInterval(async()=>{
     if(stopped||reading)return;
@@ -95,8 +95,10 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    },grantPollMs);
   });
   try{
-   return await Promise.race([boundedRequest(()=>adena.DoContract(grant,true),approvalTimeout,"Adena did not return a session result. Review Activity and Manage Sessions; do not approve again yet.").then(result=>({result})),proof]);
-  }finally{stopped=true;clearInterval(timer);}
+   const wallet=Promise.resolve().then(()=>adena.DoContract(grant,true)).then(result=>({result}));
+   const timeout=new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error("Adena did not return a session result. Review Activity and Manage Sessions; do not approve again yet.")),approvalTimeout);});
+   return await Promise.race([wallet,proof,timeout]);
+  }finally{stopped=true;clearInterval(timer);clearTimeout(deadline);}
  }
  function status(){return {active:!!session&&!!signer&&!unresolved&&now()<session.expiresAt,busy,unresolved,expiresAt:session?.expiresAt??null,address:session?.address??null,pendingHash,stage};}
  async function enable({confirmed=false,minutes=10,budgetUgnot=500000n,expectedMaster,beforeApproval=()=>{},onHash=()=>{}}={}){

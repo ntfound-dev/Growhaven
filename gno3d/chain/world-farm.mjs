@@ -142,7 +142,8 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){void refreshWhileAwaiting();scheduleDetails();}});
  window.addEventListener("focus",()=>void refreshWhileAwaiting());
  window.addEventListener("beforeunload",e=>{if(state().busy||state().pending){e.preventDefault();e.returnValue="";}});
- el("chain-refresh").onclick=()=>task(async()=>{await session.refresh();onMessage("Farm updated.");});
+ const refresh=()=>task(async()=>{await session.refresh();onMessage("Farm updated.");});
+ el("chain-refresh").onclick=refresh;
  el("chain-claim").onclick=()=>act("claim");
  el("chain-check").onclick=()=>task(async()=>{
   const r=await session.check();
@@ -181,5 +182,5 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   enable.onclick=()=>void admin("enable");
   end.onclick=()=>void admin("end");
  }
- return {state,act,actCommand,render,reviewUnknown,refreshPendingView};
+ return {state,act,actCommand,render,refresh,reviewUnknown,refreshPendingView};
 }

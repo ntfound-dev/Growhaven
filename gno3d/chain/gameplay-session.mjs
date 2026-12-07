@@ -34,12 +34,16 @@ export function gameplayFee(used,price,remaining){
 // Only a structured, explicit CheckTx fee rejection proves that this fresh grant
 // was not accepted. Missing callbacks and generic failures remain unresolved.
 export function sessionApprovalError(result){
- const detail=typeof result?.data?.error==="string"?result.data.error:typeof result?.data?.error?.message==="string"?result.data.error.message:typeof result?.message==="string"?result.message:"";
+ const detail=[result?.data?.error,result?.data?.error?.message,result?.message].filter(value=>typeof value==="string").join(" ");
  const fee=/InsufficientFeeError/i.test(detail);
  const rejected=result?.status==="failure"&&result?.type==="TRANSACTION_FAILED"&&/broadcast_tx_sync failed:\s*\/std\.InsufficientFeeError\b/i.test(detail);
- const error=Error(fee?"Network fee rejected. Check available testnet GNOT and the fee in Adena; retry only when the wallet request is resolved.":"Session approval not confirmed. Check Adena Activity and Manage Sessions before retrying.");
+ const error=Error(fee?"Network fee rejected (InsufficientFeeError). The Adena approval fee is separate from the 0.5 GNOT session limit. Check the network fee in Adena; retry only after this request is resolved.":"Session approval not confirmed. Check Adena Activity and Manage Sessions before retrying.");
  if(rejected)error.definitiveSessionFailure=true;
  return error;
+}
+export function sessionFeeRate(price){
+ if(!Number.isSafeInteger(price?.amount)||price.amount<=0||!Number.isSafeInteger(price?.gas)||price.gas<=0||price.denom!=="ugnot")return "";
+ return ` Current Onyx minimum: ${price.amount} ugnot per ${price.gas} gas (block rate, not an activation quote).`;
 }
 async function boundedRequest(request,ms,message){
  let timer;try{return await Promise.race([Promise.resolve().then(request),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]);}finally{clearTimeout(timer);}
@@ -72,7 +76,16 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
     if(result?.status!=="success"||result.code!==0)throw sessionApprovalError(result);
     const hash=normalizeHash(result.data?.hash??result.data?.txhash??result.data?.txHash??result.data?.transactionHash);onHash(hash);
     const receipt=await waitReceipt(hash);if(receipt.status==="failed"){const error=Error("Session creation failed on-chain. Check the transaction and network fee before retrying.");error.definitiveSessionFailure=true;throw error;}if(receipt.status!=="confirmed")throw Error("Session authorization receipt not confirmed");await readGrant();unresolved=false;return {hash,...status()};
-   }catch(e){if(e?.definitiveSessionFailure===true)clear();else{signer=null;provider=null;}throw e;}
+   }catch(e){
+    if(e?.definitiveSessionFailure===true){
+     // Diagnose the wallet fee without setting it, resending, or requiring another approval.
+     if(e.message.includes("InsufficientFeeError")&&provider?.getGasPrice){
+      try{const rate=await boundedRequest(()=>provider.getGasPrice(),4000,"Gas price unavailable");e.message+=sessionFeeRate(rate);}catch{/* Keep the original rejection if the read fails. */}
+     }
+     clear();
+    }else{signer=null;provider=null;}
+    throw e;
+   }
   });
  }
  async function submit(command,{expectedMaster,beforeBroadcast}={}){

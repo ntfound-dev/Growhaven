@@ -129,7 +129,7 @@ test("World preflight errors never create a pending journal, ambiguous rejection
  fail=false;await assert.rejects(api.submit(scope,{action:"Plant",args:[0]}),/TRANSACTION_REJECTED/);assert.equal(api.recovery(scope).state,"request");assert.equal(writes,1);
 });
 
-import {sessionApprovalError,sessionFeeRate} from "../gno3d/chain/gameplay-session.mjs";
+import {sessionApprovalError,sessionFeeRate,sessionAdminFee} from "../gno3d/chain/gameplay-session.mjs";
 test("Only explicit structured CheckTx fee rejection unlocks a fresh session request",()=>{
  const result={status:"failure",type:"TRANSACTION_FAILED",data:{error:"Error: broadcast_tx_sync failed: /std.InsufficientFeeError"}};
  const error=sessionApprovalError(result);assert.equal(error.definitiveSessionFailure,true);assert.match(error.message,/Network fee/);
@@ -155,10 +155,10 @@ test("Explicit failed session authorization clears journal; unknown response sta
 
 test("Session approval keeps Adena result visible and unresolved callback cannot resend",async()=>{
  const key=Uint8Array.of(2,...Array(32).fill(1)),address="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
- const provider={getStatus:async()=>({node_info:{network:"onyx-1"},sync_info:{catching_up:false}})};
+ const provider={getStatus:async()=>({node_info:{network:"onyx-1"},sync_info:{catching_up:false}}),getGasPrice:async()=>({amount:1,gas:1000,denom:"ugnot"})};
  const sdk={GnoJSONRPCProvider:{create:async()=>provider},GnoWallet:{createRandom:async()=>({connect:()=>{},getSigner:()=>({getPublicKey:async()=>key}),getAddress:async()=>address})},secp256k1PubKeyToAny:()=>({type_url:"/tm.PubKeySecp256k1",value:Uint8Array.of(10,33,...key)})};
  let requests=0,started=0;
- const adena={GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:async(_,visible)=>{requests++;assert.equal(visible,true);return new Promise(()=>{});}};
+ const adena={GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:async(req,visible)=>{requests++;assert.equal(visible,true);assert.equal(req.gasWanted,2000000);assert.equal(req.gasFee,2000);assert.equal(req.networkInfo.chainId,"onyx-1");assert.equal(req.messages[0].value.spend_limit,"500000ugnot");return new Promise(()=>{});}};
  const api=createGameplaySession({sdk,adena,approvalTimeout:10});
  await assert.rejects(api.enable({confirmed:true,expectedMaster:account,beforeApproval:()=>started++}),/did not return/);
  assert.equal(started,1);assert.equal(requests,1);assert.equal(api.status().unresolved,true);assert.equal(api.status().active,false);assert.equal(api.status().busy,false);
@@ -167,4 +167,26 @@ test("Session approval keeps Adena result visible and unresolved callback cannot
 test("Session preflight timeout cannot open a wallet request",async()=>{
  let writes=0;const api=createGameplaySession({networkTimeout:10,sdk:{GnoWallet:{},GnoJSONRPCProvider:{create:()=>new Promise(()=>{})},secp256k1PubKeyToAny:()=>{}},adena:{GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:()=>{writes++;}}});
  await assert.rejects(api.enable({confirmed:true,expectedMaster:account,beforeApproval:()=>{writes++;}}),/Onyx connection timed out/);assert.equal(writes,0);assert.equal(api.status().busy,false);assert.equal(api.status().unresolved,false);
+});
+
+
+test("Session admin fee follows Onyx rate, rounds up and fails closed above ceiling",()=>{
+ assert.deepEqual(sessionAdminFee({amount:1,gas:1000,denom:"ugnot"}),{gasWanted:2000000,gasFee:2000});
+ assert.deepEqual(sessionAdminFee({amount:1,gas:3000,denom:"ugnot"}),{gasWanted:2000000,gasFee:1000});
+ assert.deepEqual(sessionAdminFee({amount:2,gas:3,denom:"ugnot"},1001n),{gasWanted:1202,gasFee:1000});
+ for(const price of [null,{amount:1,gas:0,denom:"ugnot"},{amount:1,gas:1000,denom:"bad"}])assert.throws(()=>sessionAdminFee(price),/gas price/);
+ assert.throws(()=>sessionAdminFee({amount:1,gas:1,denom:"ugnot"}),/ceiling/);
+});
+test("A lost approval callback recovers only the exact live grant and never resends",async()=>{
+ const key=Uint8Array.of(2,...Array(32).fill(1)),address="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";let requests=0,grant;
+ const provider={getStatus:async()=>({node_info:{network:"onyx-1"},sync_info:{catching_up:false}}),getGasPrice:async()=>({amount:1,gas:1000,denom:"ugnot"}),getSession:async(m,a)=>{assert.equal(m,account);assert.equal(a,address);return {address,master_address:account,public_key:{"@type":"/tm.PubKeySecp256k1",value:btoa(String.fromCharCode(...key))},expires_at:Number(grant.expires_at),spend_period:0,allow_paths:grant.allow_paths,spend_limit:grant.spend_limit,spend_used:"",account_number:"4",sequence:"0"};}};
+ const sdk={GnoJSONRPCProvider:{create:async()=>provider},GnoWallet:{createRandom:async()=>({connect:()=>{},getSigner:()=>({getPublicKey:async()=>key}),getAddress:async()=>address})},secp256k1PubKeyToAny:()=>({type_url:"/tm.PubKeySecp256k1",value:Uint8Array.of(10,33,...key)})};
+ const adena={GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:async req=>{requests++;grant=req.messages[0].value;return new Promise(()=>{});}};
+ const api=createGameplaySession({sdk,adena,approvalTimeout:10,now:()=>1000});
+ const result=await api.enable({confirmed:true,expectedMaster:account});assert.equal(result.verifiedGrant,true);assert.equal(api.status().active,true);assert.equal(requests,1);
+});
+test("World wallet clears unknown journal only after verified live grant",async()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};let active=false;
+ const api=createWorldWallet({realm:WORLD_FULL_REALM,storage,rpc:{status:async()=>({height:1})},wallet:{account:async()=>account},reader:{realm:WORLD_FULL_REALM},gameplayFactory:async()=>({status:()=>({active}),enable:async o=>{o.beforeApproval();active=true;return {verifiedGrant:true};}})});
+ const scope=await api.resume();await api.enableGameplay(scope,true);assert.equal(api.recovery(scope),null);
 });

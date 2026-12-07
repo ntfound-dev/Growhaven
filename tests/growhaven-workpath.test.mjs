@@ -22,3 +22,27 @@ test("submitted work completes at low frame rates without large frame jumps",()=
  assert.ok(elapsed>=route.duration-.00001);assert.ok(frames*.2<10);
  assert.equal(chainVisualDelta(30),.25);assert.equal(chainVisualDelta(NaN),0);assert.equal(chainVisualDelta(-1),0);
 });
+
+
+import {farmWorkPose,fieldWorkTargets} from "../gno3d/workpath.mjs";
+test("Each crop action has a distinct articulated pose and a neutral turning pose",()=>{
+ const actions=["plant","water","harvest","fertilize"];
+ const poses=actions.map(a=>farmWorkPose(a,.3));
+ assert.equal(new Set(poses.map(p=>JSON.stringify(p))).size,4);
+ assert.ok(poses.every(p=>Object.values(p).every(Number.isFinite)));
+ assert.ok(poses[0].lean>poses[1].lean&&poses[2].knee>poses[1].knee);
+ assert.ok(poses[1].canX>1&&poses[1].rightElbow<0);
+ assert.ok(Object.values(farmWorkPose("idle",.3)).every(v=>v===0));
+});
+test("Crop effects target all sixteen plants in both route directions and skip the turn",()=>{
+ const plot={x:5,z:8,crops:Array.from({length:16},(_,i)=>({x:-1.2+i%4*.8,z:-1.16+Math.floor(i/4)*.77}))};
+ for(const reverse of [false,true]){
+  const route=makeWorkRoute(plot,5,10,reverse),indices=[];
+  for(const d of [0,.753333,1.506667,2.259999,3.86,4.613333,5.366667,6.12]){
+   const targets=fieldWorkTargets(plot,route,d/1.15);
+   for(const p of targets){assert.equal(p.x,plot.x+plot.crops[p.index].x);assert.equal(p.z,plot.z+plot.crops[p.index].z);indices.push(p.index);}
+  }
+  assert.equal(new Set(indices).size,16);
+  assert.deepEqual(fieldWorkTargets(plot,route,3/1.15),[]);
+ }
+});

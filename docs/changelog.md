@@ -1,5 +1,10 @@
 # Development changelog
 
+## 2026-12-07 — Chef kitchen interior and economy audit
+
+- Expanded the Chef room from 5.8 × 4.4 to 8 × 7.2 scene units, widened the entrance, retained the physical central aisle and added a larger cooking counter, prep sink and ingredient storage scenery. Interior camera pulls back and the room name is hidden when inside; Chef Kitchen and Village Café signs use warm timber. No additional on-chain stations are implied by decorative props.
+- Current World Full source: Bread (2 wheat, 45s, NPC sell 15), Breakfast (wheat + egg + milk, 60s, sell 20), Soup (2 vegetables + milk, 75s, sell 17). At NPC input prices, margins are -1, -3 and -3 Coin respectively, before gas/maintenance. A future economy release should rebalance prices and inter-player food demand; the existing immutable realm is not modified. Browser and device acceptance pending.
+
 ## 2026-12-07 — Illustrated game splash
 
 - Replaced the cropped game screenshot and large loading card with an inline landscape illustration, centered wordmark, warm paper tones and compact indeterminate loading. The landscape is decorative, self-contained and adapts to portrait/landscape; wallet recovery retains retry, help and technical details without a large card. No wallet, blockchain, transaction or gameplay changes. Source regression assertions updated; visual and physical device validation pending.

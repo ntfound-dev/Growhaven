@@ -33,3 +33,12 @@ test("World Full removes duplicate farm market shops and moves gate to reachable
 import {CITY_ROOMS,villageStations,cityRoom,cityWorkPoint,insideCityWorkArea,nearbyFacility} from "../gno3d/village-layout.mjs";
 import {roomWalls,blocked} from "../gno3d/rooms.mjs";
 test("Full town facilities are indoor-only and have a walkable entrance",()=>{assert.equal(villageStations(true).length,STATIONS.length+3);assert.equal(villageStations(false),STATIONS);for(const s of CITY_ROOMS){const h=cityRoom(s),p=cityWorkPoint(s);assert.equal(nearbyFacility(p.x,p.z,2.4,true)?.id,s.id);assert.equal(insideCityWorkArea(s,h.x,h.z+h.front+.6),false);assert.equal(insideCityWorkArea(s,h.x+h.w/2+.1,h.z),false);assert.equal(blocked(h.x,h.z+h.front,roomWalls(h),.38),false);assert.equal(blocked(h.x+h.w/2,h.z,roomWalls(h),.38),true);}});
+
+test("Chef kitchen has a wider entrance and usable production aisle inside village bounds",()=>{
+ const s=CITY_ROOMS.find(x=>x.id==="kitchen"),h=cityRoom(s),p=cityWorkPoint(s),walls=roomWalls(h);
+ assert.equal(h.w,8);assert.equal(h.d,7.2);assert.equal(h.front,h.d/2);assert.equal(h.doorW,2.8);
+ assert.ok(Math.abs(h.x)+h.w/2<26.4);assert.ok(Math.abs(h.z)+h.d/2<26.4);
+ for(let z=h.z+h.front+.6;z>=p.z;z-=.1)assert.equal(blocked(h.x,z,walls,.38),false);
+ assert.equal(insideCityWorkArea(s,p.x,p.z),true);assert.equal(insideCityWorkArea(s,h.x,h.z+h.front+.1),false);
+ assert.match(file("gno3d/village.mjs"),/interior!==room/);
+});

@@ -6,7 +6,7 @@ import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {mountVillageTrade,createVillageSession} from "./village-trade.mjs";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint} from "./village-layout.mjs";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint} from "./village-layout.mjs?v=chef32";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -193,9 +193,9 @@ async function startScene(){
   const count=Math.round(length*5.45);for(let i=0;i<count;i++){const a=(i+.5)/count*(length-.26)-(length-.26)/2,b=(i%2-.5)*.25;cyl(g,a,.42,b,.016,.024,.29,0x547a3e,5);mesh(g,new T.IcosahedronGeometry(.09,0),[0xf3d18a,0xe6ab88,0xf3e6bf][i%3],a,.6,b);}
   const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,(length+.05)*c+.7*s,(length+.05)*s+.7*c));
  }
- function sign(name,x,z,y=3.4){
-  const c=document.createElement("canvas");c.width=512;c.height=112;const a=c.getContext("2d");a.fillStyle="#314936";a.fillRect(0,0,512,112);a.strokeStyle="#d7b77a";a.lineWidth=5;a.strokeRect(5,5,502,102);a.fillStyle="#f5e9d2";a.font="bold 37px Georgia";a.textAlign="center";a.fillText(name,256,71,468);
-  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,depthWrite:false}));sprite.position.set(x,y,z);sprite.scale.set(3.3,.72,1);scene.add(sprite);return sprite;
+ function sign(name,x,z,y=3.4,{timber=false,width=3.3}={}){
+  const c=document.createElement("canvas");c.width=512;c.height=112;const a=c.getContext("2d");a.fillStyle=timber?"#795a38":"#314936";a.fillRect(0,0,512,112);a.strokeStyle="#d7b77a";a.lineWidth=5;a.strokeRect(5,5,502,102);a.fillStyle="#f5e9d2";a.font="bold 37px Georgia";a.textAlign="center";a.fillText(name,256,71,468);
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,depthWrite:false}));sprite.position.set(x,y,z);sprite.scale.set(width,width*.218,1);scene.add(sprite);return sprite;
  }
  // Landmark is north of the meeting floor, keeping the middle clear for visitors.
  const fountain=group(0,-2.8);
@@ -235,18 +235,36 @@ async function startScene(){
  for(const s of STATIONS){
   const x=worldPos(s.x),z=worldPos(s.z),g=group(x,z);g.userData.stationId=s.id;facilityGroups.push(g);
   if(s.room){
-   const h=cityRoom(s,WORLD_SCALE),w=h.w,d=h.d,front=h.front,fw=(w-h.doorW)/2;const walls=[];
-   box(g,0,.045,0,w,.12,d,0xb38e65);for(let i=0;i<9;i++)box(g,-w/2+(i+.5)*w/9,.12,0,w/9-.025,.025,d-.1,0xc6a17b);
+   const h=cityRoom(s,WORLD_SCALE),w=h.w,d=h.d,front=h.front,fw=(w-h.doorW)/2,kitchen=s.id==="kitchen";const walls=[];
+   box(g,0,.045,0,w,.12,d,0xb38e65);const boards=kitchen?14:9;for(let i=0;i<boards;i++)box(g,-w/2+(i+.5)*w/boards,.12,0,w/boards-.025,.025,d-.1,0xc6a17b);
    const wall=(a,b,c,ww,hh,dd)=>{const m=box(g,a,b,c,ww,hh,dd,cream);walls.push(m);return m;};
    wall(0,1.35,-d/2,w,2.7,.22);for(const side of [-1,1]){wall(side*w/2,1.35,0,.22,2.7,d);wall(side*(h.doorW/2+fw/2),1.35,front,fw,2.7,.22);}
    wall(0,2.5,front,h.doorW,.4,.23);const top=roof(g,w+.6,d+.6,2.75,s.color);const ceiling=box(g,0,2.7,0,w,.12,d,wood);
    // Open arch, physical wall collision and furniture; no movement teleport.
-   obstacles.push(...roomWalls(h));box(g,0,.55,-1.45,3.4,1.1,.85,wood);box(g,0,1.15,-1.45,3.5,.12,.95,trim);obstacles.push(rect(x,z-1.45,3.5,.95));
-   if(s.id==="kitchen"){for(const a of [-1,0,1]){cyl(g,a,1.25,-1.45,.25,.25,.08,0x404740,12);cyl(g,a,1.5,-1.45,.21,.23,.42,0x6d7777,12);}}
+   obstacles.push(...roomWalls(h));const counterZ=kitchen?-2.65:-1.45,counterW=kitchen?5.4:3.5;box(g,0,.55,counterZ,counterW-.1,1.1,.85,wood);box(g,0,1.15,counterZ,counterW,.12,.95,trim);obstacles.push(rect(x,z+counterZ,counterW,.95));
+   if(kitchen){
+      // Three visible cooking ranges, with a clear central aisle; additional stations
+      // remain represented by the existing authoritative recipe book.
+      for(const a of [-1.65,0,1.65]){
+        box(g,a,1.21,counterZ,1.05,.12,.73,0x57514a);
+        cyl(g,a,1.30,counterZ,.28,.28,.08,0x404740,12);
+        cyl(g,a,1.51,counterZ,.23,.25,.34,0x8a9292,12);
+        cyl(g,a,1.7,counterZ,.25,.25,.045,0x5c6462,12);
+        box(g,a+.29,1.49,counterZ,.19,.08,.08,0x555d59);
+      }
+      // Side prep counter, sink and dry ingredient bins are scenery only.
+      const sx=-3.35,sz=.8;box(g,sx,.55,sz,.78,1.1,2.0,wood);box(g,sx,1.15,sz,.88,.12,2.05,trim);
+      box(g,sx,1.23,sz-.45,.62,.08,.58,0xa4aaa2);box(g,sx,1.38,sz-.76,.08,.27,.08,0x6d7777);
+      box(g,sx,1.23,sz+.46,.52,.06,.58,0xd8b57d);
+      obstacles.push(rect(x+sx,z+sz,.88,2.05));
+      const bx=3.35;box(g,bx,.55,.8,.78,1.1,2,wood);box(g,bx,1.15,.8,.88,.12,2.05,trim);
+      for(const t of [.22,.83,1.44]){box(g,bx,1.3,t,.56,.23,.48,0xa17b4e);box(g,bx,1.43,t,.48,.04,.39,0xc9b484);}
+      obstacles.push(rect(x+bx,z+.8,.88,2.05));
+    }
    else if(s.id==="workshop"){for(const a of [-1,0,1])box(g,a,1.3,-1.45,.44,.22,.38,0x747a78);box(g,0,1.6,-1.45,.8,.16,.35,0x525956);}
    else{for(const a of [-1,0,1]){box(g,a,1.45,-1.45,.7,.5,.55,0x9a754d);for(const y of [1.3,1.57])box(g,a,y,-1.15,.72,.06,.04,trim);}}
-   for(const side of [-1,1]){box(g,side*2.35,1.15,-.6,.55,2.1,1.3,wood);obstacles.push(rect(x+side*2.35,z-.6,.55,1.3));for(const y of [.45,1.05,1.65])box(g,side*2.35,y,-.6,.65,.08,1.4,trim);}
-   cityInteriors.push({h,top,ceiling,walls});signs.push({sprite:sign(s.name,x,z+front,4.2),x,z});
+   for(const side of [-1,1]){const sx=side*(kitchen?3.45:2.35),sz=kitchen?-1.55:-.6;box(g,sx,1.15,sz,.55,2.1,1.3,wood);obstacles.push(rect(x+sx,z+sz,.65,1.4));for(const y of [.45,1.05,1.65])box(g,sx,y,sz,.65,.08,1.4,trim);}
+   const interior={id:s.id,h,top,ceiling,walls};cityInteriors.push(interior);signs.push({sprite:sign(kitchen?"Chef Kitchen":s.name,x,z+front+.12,kitchen?3.85:4.2,{timber:kitchen,width:kitchen?2.7:3.3}),x,z,interior});
   }else if(s.id==="farm"){
    for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);box(g,a,3,0,.6,.2,.75,trim);obstacles.push(rect(x+a,z,.6,.8));}
    box(g,0,3.1,0,3.9,.35,.85,0x557647);roof(g,4.2,1.5,3.3,0x557647);signs.push({sprite:sign("Farm road",x,z,4.9),x,z});
@@ -257,7 +275,7 @@ async function startScene(){
    // Open-air inn terrace, with tables and seats, beside the refreshment station.
    const inn=group(x,z-4.2);for(const a of [-2,2])for(const b of [-1.25,1.25])box(inn,a,1.4,b,.18,2.8,.18,wood);roof(inn,4.6,3.1,2.75,0x688ba2);
    for(const a of [-1.1,1.1]){cyl(inn,a,.55,0,.12,.16,1.1,wood);cyl(inn,a,1.08,0,.53,.53,.12,trim);for(const b of [-.85,.85]){box(inn,a,.35,b,.42,.16,.42,trim);box(inn,a,.15,b,.17,.35,.17,wood);}}
-   obstacles.push(rect(x,z-4.2,4.2,2.8));signs.push({sprite:sign("Village Café",x,z-4.2,3.65),x,z});
+   obstacles.push(rect(x,z-4.2,4.2,2.8));signs.push({sprite:sign("Village Café",x,z-2.42,4.2,{timber:true,width:2.6}),x,z});
   }else if(s.id==="quests"){
    box(g,0,.23,0,4.1,.42,2,0xb39f82);for(const a of [-1.65,1.65])box(g,a,1.4,0,.24,2.6,.3,wood);box(g,0,1.5,0,3.05,1.72,.2,wood);box(g,0,1.5,.13,2.82,1.48,.07,0xa27b4d);
    for(let i=0;i<6;i++){const a=(i%3-1)*.82,b=1.13+Math.floor(i/3)*.72;box(g,a,b,.19,.66,.58,.025,0xf1dfb3);for(let j=0;j<3;j++)box(g,a,b+.1-j*.12,.208,.43,.018,.008,0x8d7657);}
@@ -416,11 +434,11 @@ async function startScene(){
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;if(!trading.state().pending&&!trading.state().busy)choose(next);else updateDock();}
   actionRing.visible=!!next&&el("station-panel").hidden&&!trading.state().pending;
   if(next){const p=next.room?cityWorkPoint(next,WORLD_SCALE):stationApproach(next,WORLD_SCALE);actionRing.position.set(p.x,.045,p.z);}
-  for(const {sprite,x,z} of signs)sprite.visible=Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;
+  for(const {sprite,x,z,interior} of signs)sprite.visible=(!interior||interior!==room)&&Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;
   if(!reduced){for(const fn of animate)fn(now/1000);for(const t of treeCrowns){t.crown.rotation.z=Math.sin(now*.0009+t.phase)*.026;t.crown.rotation.x=Math.cos(now*.00072+t.phase)*.018;}}meadowWind(now/1000);
   const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));if(mx!==markerX){marker.setAttribute("cx",String(mx));markerX=mx;}if(my!==markerY){marker.setAttribute("cy",String(my));markerY=my;}
   if(guide){if(next?.id===guide.id||guide.room&&Math.hypot(avatar.position.x-stationApproach(guide,WORLD_SCALE).x,avatar.position.z-stationApproach(guide,WORLD_SCALE).z)<1.5){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const approachPoint=stationApproach(guide,WORLD_SCALE),distance=Math.ceil(Math.hypot(approachPoint.x-avatar.position.x,approachPoint.z-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
-  const portrait=camera.aspect<.8;targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));
+  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="kitchen";targetCamera.set(avatar.position.x,kitchenRoom?(portrait?11:10):room?6.8:portrait?12.5:15,avatar.position.z+(kitchenRoom?(portrait?9.4:8.6):room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);
   // Keep the avatar readable even beside tall trees at the outer edge.

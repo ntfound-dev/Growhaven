@@ -16,9 +16,9 @@ export const CITY_ROOMS=Object.freeze([
  {id:"warehouse",name:"Warehouse",x:0,z:-10,color:0x657f55,room:true,action:null}
 ].map(Object.freeze));
 export const villageStations=full=>full?[...STATIONS,...CITY_ROOMS]:STATIONS;
-export function cityRoom(s,scale=2.4){return {x:s.x*scale,z:s.z*scale,w:5.8,d:4.4,front:2.2,doorW:2,progress:1};}
+export function cityRoom(s,scale=2.4){const kitchen=s.id==="kitchen";return {x:s.x*scale,z:s.z*scale,w:kitchen?8:5.8,d:kitchen?7.2:4.4,front:kitchen?3.6:2.2,doorW:kitchen?2.8:2,progress:1};}
 export function cityWorkPoint(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z-.25};}
-export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&Math.hypot(x-p.x,z-p.z)<1.3;}
+export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&Math.hypot(x-p.x,z-p.z)<(s.id==="kitchen"?2:1.3);}
 export function nearPortal(x,z,full=false){const portal=villagePortal(full);return Math.hypot(x-portal.x,z-portal.z)<=2.1;}
 export function nearestStation(x,z,radius=2.5){
  let best=null,d=radius;
@@ -32,7 +32,7 @@ export function villageDestination(id,full=false){
 
 const FRONT=Object.freeze({market:3.5,quests:2.4,ranks:3.5,well:3.4,assets:3.5,farm:1.5});
 export function stationApproach(s,scale=2.4){
- return {x:s.x*scale,z:s.z*scale+(s.room?2.8:FRONT[s.id])};
+ return {x:s.x*scale,z:s.z*scale+(s.room?cityRoom(s,scale).front+.6:FRONT[s.id])};
 }
 export function nearbyFacility(x,z,scale=2.4,full=false){
  if(full){const indoor=CITY_ROOMS.find(s=>insideCityWorkArea(s,x,z,scale));if(indoor)return indoor;const cafe=STATIONS.find(s=>s.id==="well");if(Math.hypot(x-cafe.x*scale,z-(cafe.z*scale-6.1))<2.3)return cafe;}

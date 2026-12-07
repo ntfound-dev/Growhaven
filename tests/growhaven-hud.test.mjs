@@ -35,7 +35,7 @@ test("Gameplay HUD uses themed green controls and suppresses empty seed selectio
  assert.match(game,/fieldRefillAvailable\(s,bed,now\)/);
 });
 
-import {installCollapsibleHud,farmDockCSS} from "../gno3d/world-hud.mjs";
+import {installCollapsibleHud,installCameraDisclosure,farmDockCSS} from "../gno3d/world-hud.mjs";
 test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
  const node=()=>({children:[],attrs:{},hidden:false,open:false,append(...x){this.children.push(...x)},after(...x){this.children.push(...x)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
  const hud=node(),mode=node(),wallet=node(),camera=node(),graphics=node(),header=node(),created=[];
@@ -102,4 +102,11 @@ test("Farm toolbar uses text-only Wallet and Graphics triggers and reduced heigh
  assert.match(farmDockCSS,/#farm-top-navigation>#chain-world-panel>summary::after[^}]*content:none!important/);
  assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu>summary>span\[aria-hidden="true"\]\{display:none!important\}/);
  assert.match(farmDockCSS,/#farm-top-navigation>\.mode>button:not\(\[hidden\]\)\{[^}]*min-height:32px!important/);
+});
+
+test("Camera disclosure keeps original rotate and zoom controls and opens only on demand",()=>{
+ const node=()=>({children:[],attrs:{},hidden:false,append(...x){this.children.push(...x)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
+ const camera=node(),turn={id:"turn"},zoom={id:"zoom"};camera.children=[turn,zoom];const created=[];
+ const api=installCameraDisclosure({createElement:()=>{const n=node();created.push(n);return n;}},camera);
+ const [actions,button]=created;assert.deepEqual(actions.children,[turn,zoom]);assert.equal(actions.hidden,true);assert.equal(button.attrs["aria-expanded"],"false");button.click();assert.equal(actions.hidden,false);assert.equal(button.attrs["aria-expanded"],"true");button.click();assert.equal(actions.hidden,true);api.setOpen(true);assert.equal(actions.hidden,false);
 });

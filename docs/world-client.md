@@ -223,3 +223,7 @@ World Full resource counters now use the existing faceted item-art renderer: rou
 
 ## 2026-12-07 — Owned farmland discovery and sync
 World Full property purchase already expands LandState atomically; no separate redemption transaction exists. At 7/12 capacity the first paid slot (Field 7, west of village road) is owned, while other expansion slots remain locked. The scene now chooses the closest canonical slot regardless of ownership, exposes its field number, and distinguishes already-owned land from additional purchases. Land information displays owned capacity, optionally verified property NFT IDs, and offers a read-only ownership sync and golden-ring guide to the latest owned expansion (no teleport, purchase or new mint). Dialog matches parchment styling. Contract and Auto-sign unchanged. Device and CI verification pending.
+
+
+## 2026-12-07 — Browser acceptance focus correction
+Browser acceptance #253 mobile Onyx timed out at the movement assertion after Village return and Auto-sign inspection. The game canvas now has tabindex=-1 so existing HUD pointer-driven focus restoration works without adding another keyboard tab stop. The browser regression explicitly checks focus after menu interaction and retains the original movement and transaction safety assertions. No changes to gameplay permissions or contract. CI revalidation required.

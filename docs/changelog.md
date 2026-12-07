@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-08 — Station-specific Craftsman production
+
+- Workshop proximity interaction now opens the selected indoor tool's recipe menu immediately. Toolmaking, woodworking, assembly and furniture expose only the four currently deployed craft outputs (Tool, Fence, Parts, Furniture); forge and future equipment remain informational. Shared production slots show availability and ingredient requirements. Finished jobs are collected at the pickup counter; warehouse writes require proximity to either stock shelf. Existing outdoor tools retain local practice only, with future recipes listed in the catalog. Confirmed production uses existing walking/animation hooks; contract permissions, economic rules and realm unchanged. Added mapping and UI guard regression coverage. Device acceptance pending.
+
 ## 2026-12-08 — Workshop interior art pass
 
 - Refined existing Craftsman fixtures with differentiated hand tools, pegboard, vise, drawer fronts, timber stacks, assembly gears, a detailed saw, brick forge, chair assembly, mixed material/finished-goods shelves and labelled work zones. Added timber wall trim, pinned blueprint, segmented plank floor and flush zone surfaces. Existing fixture coordinates, collision rectangles, entrances, action points, wallet commands and contracts are preserved. New decoration has no economic effects. Device rendering and CI acceptance pending.

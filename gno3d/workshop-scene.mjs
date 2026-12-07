@@ -12,6 +12,20 @@ export const WORKSHOP_FIXTURES=Object.freeze([
  {id:"yard-fence",label:"Fence assembly",kind:"assemble",x:3.65,z:6.45,w:2.5,d:1.05,ax:3.65,az:7.45,outside:true}
 ].map(Object.freeze));
 export function workshopInteractions(h){return WORKSHOP_FIXTURES.map(p=>({...p,id:"workshop-"+p.id,facility:"workshop",x:h.x+p.ax,z:h.z+p.az,yaw:Math.atan2(p.x-p.ax,p.z-p.az)}));}
+// The deployed realm supports exactly four craft outputs; future items are informational.
+const station=(title,live,planned)=>Object.freeze({title,live:Object.freeze(live),planned:Object.freeze(planned)});
+export const WORKSHOP_RECIPES=Object.freeze({
+ tools:station("Tool workbench",["tool"],["Hoe","Sickle","Watering can","Milking tool","Pesticide sprayer"]),
+ saw:station("Woodworking",["fence"],["Wood planks","Gate","Chicken coop","Cattle pen"]),
+ forge:station("Forge & anvil",[],["Iron bar","Nails","Metal fittings"]),
+ parts:station("Assembly bench",["parts"],["Irrigation kit","Harvest cart","Feeder","Oven","Juicer","Coffee machine"]),
+ furniture:station("Furniture bench",["furniture"],["Table","Chair","Storage rack","Cupboard","Café counter"]),
+ "yard-saw":station("Outdoor woodworking",[],["Large timber frames","Building beams"]),
+ "yard-fence":station("Outdoor assembly",[],["Large animal pens","Fence installation"]),
+ materials:station("Material rack",[],[]),storage:station("Finished goods",[],[]),pickup:station("Pickup counter",[],[])
+});
+export function workshopStationId(id){return typeof id==="string"&&Object.hasOwn(WORKSHOP_RECIPES,id.replace(/^workshop-/,""))?id.replace(/^workshop-/,""):null;}
+export function workshopCanCraft(id,item){const key=workshopStationId(id);return !!key&&WORKSHOP_RECIPES[key].live.includes(item);}
 export function workshopMotion(command){if(command.action==="FinishCraft")return {id:"pickup",kind:"collect"};if(command.action!=="StartCraft")return null;return ({tool:{id:"tools",kind:"hammer"},parts:{id:"parts",kind:"assemble"},fence:{id:"saw",kind:"saw"},furniture:{id:"furniture",kind:"assemble"}}[command.args[1]]??null);}
 export function buildWorkshop({T,g,box,cyl,mesh,rect,obstacles,h,top}){
  const oak=0x9d754e,wood=0x694c35,steel=0x59676a,iron=0x39464a,stone=0xb1a89a,sand=0xd0b08a,cream=0xe8d9b9,blue=0x7894a0,brass=0xc9a063;

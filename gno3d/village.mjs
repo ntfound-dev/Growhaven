@@ -3,13 +3,13 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
 import {worldCall} from "./chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=workshop47";
+import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=workshop48";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt} from "./village-layout.mjs?v=workshop47";
-import {buildCafe} from "./cafe-scene.mjs?v=workshop47";
-import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=workshop47";
-import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=workshop47";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt} from "./village-layout.mjs?v=workshop48";
+import {buildCafe} from "./cafe-scene.mjs?v=workshop48";
+import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=workshop48";
+import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=workshop48";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -28,7 +28,7 @@ function moveVillage(x,z,dx,dz,obstacles){
  for(let i=0;i<steps;i++){const xx=Math.max(-EDGE,Math.min(EDGE,x+dx/steps)),zz=Math.max(-EDGE,Math.min(EDGE,z+dz/steps));if(!blocked(xx,z,obstacles,.38))x=xx;if(!blocked(x,zz,obstacles,.38))z=zz;}
  return {x,z};
 }
-const trading=mountVillageTrade({full,isAtRoom:id=>near===id,session:full?createVillageSession(createWorldWallet({realm:WORLD_FULL_REALM,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:command=>animateConfirmed(command),onChange:()=>{renderViews();updateDock();}});
+const trading=mountVillageTrade({full,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,session:full?createVillageSession(createWorldWallet({realm:WORLD_FULL_REALM,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:command=>animateConfirmed(command),onChange:()=>{renderViews();updateDock();}});
 const livestock=mountLivestockPresentation(trading,{full,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
 const descriptions={market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead."};
 const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",kitchen:"♨",workshop:"⚒",warehouse:"▤",assets:"◇",farm:"⌂"};
@@ -74,7 +74,7 @@ function updateDock(){
  el("cafe-menu").hidden=!(full&&["well","workshop"].includes(near)&&(!cafeMode||cafeMode.kind==="sit"));el("cafe-menu").textContent=near==="workshop"?"Recipes":"Menu";
  el("guide-cancel").hidden=!guide;
  el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:full?({cook:"Cook",food:"Food",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone]):"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm"}[near]):"Directory";
- if(cafeMode)el("station-toggle").textContent=cafeMode.kind==="sit"?"Stand":"Stop";else if(cafeFocus)el("station-toggle").textContent=cafeFocus.kind==="sit"?"Sit":"Use · "+cafeFocus.label;
+ if(cafeMode)el("station-toggle").textContent=cafeMode.kind==="sit"?"Stand":"Stop";else if(cafeFocus)el("station-toggle").textContent=cafeFocus.facility==="workshop"&&!cafeFocus.outside?(cafeFocus.kind==="stock"?"Warehouse":cafeFocus.kind==="collect"?"Collect":"Craft · "+cafeFocus.label):cafeFocus.kind==="sit"?"Sit":"Use · "+cafeFocus.label;
  el("station-toggle").classList.toggle("near-facility",!!near||!!cafeFocus||!!cafeMode);
  el("station-toggle").dataset.facility=near??"";
 }
@@ -95,11 +95,15 @@ function setPanel(open){
 function openNearby(){
  if(!el("station-panel").hidden){setPanel(false);return;}
  if(trading.state().busy||trading.state().pending){setPanel(true);return;}
+ if(full&&!cafeMode&&cafeFocus?.facility==="workshop"){
+  if(cafeFocus.outside){activateCafe();return;}
+  choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopStation(cafeFocus.id);setPanel(true);return;
+ }
  if(full&&activateCafe())return;
- choose(STATIONS.find(s=>s.id===near)??null);if(full&&near==="well")trading.setCafeTab(activeCafeZone);setPanel(true);
+ choose(STATIONS.find(s=>s.id===near)??null);if(full&&near==="well")trading.setCafeTab(activeCafeZone);else if(full&&near==="workshop")trading.setWorkshopStation(null);setPanel(true);
 }
 el("station-toggle").onclick=openNearby;
-el("cafe-menu").onclick=()=>{if(!["well","workshop"].includes(near)||trading.state().busy||trading.state().pending)return;choose(STATIONS.find(s=>s.id===near));if(near==="well")trading.setCafeTab(cafeMode?.kind==="sit"?"food":activeCafeZone);else trading.setWorkshopTab(cafeFocus?.tab??"craft");setPanel(true);};
+el("cafe-menu").onclick=()=>{if(!["well","workshop"].includes(near)||trading.state().busy||trading.state().pending)return;choose(STATIONS.find(s=>s.id===near));if(near==="well")trading.setCafeTab(cafeMode?.kind==="sit"?"food":activeCafeZone);else trading.setWorkshopStation(cafeFocus?.facility==="workshop"?cafeFocus.id:null);setPanel(true);};
 el("station-close").onclick=()=>setPanel(false);
 el("map-toggle").onclick=()=>showMap(el("map-toggle").getAttribute("aria-expanded")!=="true");
 el("phone-shortcut").onclick=()=>el("open-feed").click();
@@ -408,7 +412,7 @@ async function startScene(){
   clearProps();cafeEffects?.(null,0);workshopEffects?.(null,0);cafeMode=null;
   if(old.kind==="sit"){avatar.position.x=old.standX;avatar.position.z=old.standZ;}
   if(old.returnSeat){cafeMode=old.returnSeat;}
-  if(open&&old.tab&&near==="workshop"&&old.facility==="workshop"&&!trading.state().busy&&!trading.state().pending){choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopTab(old.tab);setPanel(true);}
+  if(open&&old.tab&&near==="workshop"&&old.facility==="workshop"&&!trading.state().busy&&!trading.state().pending){choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopStation(old.id);setPanel(true);}
   else if(open&&old.tab&&near==="well"&&!trading.state().busy&&!trading.state().pending){
    choose(STATIONS.find(s=>s.id==="well"));trading.setCafeTab(old.tab);if(Number.isInteger(old.slot))trading.setCafeSlot(old.slot);setPanel(true);
   }

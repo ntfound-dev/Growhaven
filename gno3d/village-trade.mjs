@@ -1,3 +1,4 @@
+import {WORKSHOP_RECIPES,workshopStationId,workshopCanCraft} from "./workshop-scene.mjs?v=workshop48";
 import {renderWarehouse} from "./assets/warehouse-ui.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {landOffer} from "./land-market.mjs";
@@ -69,9 +70,9 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null){
  };
 }
 const labels={AcceptOrder:"Accept",DeliverOrder:"Deliver",CancelOrder:"Cancel & refund",ExpireOrder:"Expire & refund",FeedHen:"Feed hen",CollectHen:"Collect eggs",TransferAsset:"Transfer idle hen",BuyHen:"Buy hen · 12 Coin"};
-export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{}}={}){
+export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},atWorkshopStation=()=>null}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
- let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds",cafeTab="food",chefSlot=0,workshopTab="craft";
+ let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds",cafeTab="food",chefSlot=0,workshopTab="craft",workshopStation=null,workshopSlot=0;
  const boardUI={orders:{compose:false,filter:"active",draft:null,pick:null},barter:{compose:false,filter:"active",draft:null,pick:null}};
  const msg=value=>{el("village-wallet-status").textContent=value;};
  function setPhase(next,message){phase=next;msg(message);render();}
@@ -179,7 +180,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    const refresh=button("Refresh offer",()=>void task(()=>session.readLand()),locked);refresh.className="land-shop-refresh";sec.append(refresh);return;
   }
   if(full&&["market","quests"].includes(selected.id)){market(s,inv,locked);return;}
-  if(!(full&&["warehouse","kitchen","well"].includes(selected.id)))line(body,inv.coins+" Coin · "+inv.locked+" reserved");
+  if(!(full&&["warehouse","kitchen","well","workshop"].includes(selected.id)))line(body,inv.coins+" Coin · "+inv.locked+" reserved");
   if(selected.id==="market"){
    const sec=section("NPC exchange");
    form(sec,[["Supply",full?fullSupplies:["cornSeed","corn","fertilizer"]],["Quantity",null,1,12,1]],"BuySupply",x=>x,locked,"Buy supply");
@@ -256,17 +257,41 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    const future=doc.createElement("details"),summary=doc.createElement("summary");summary.textContent="Upcoming food recipes";future.append(summary);futureList(future,plannedFood);kitchen.append(future);
   }
   if(full&&selected.id==="workshop"){
-   if(!isAtRoom("workshop")){line(body,"Walk inside the workshop.");return;}
-   chefNav([["craft","Craft"],["stock","Warehouse"],["catalog","Catalog"]],workshopTab,v=>{workshopTab=v;});
-   if(workshopTab==="stock"){const sec=section("Workshop warehouse");sec.className="chef-content";line(sec,"Shared materials and finished goods.");const view=doc.createElement("div");sec.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom("workshop"),submit:c=>void submit(c),doc});return;}
-   if(workshopTab==="catalog"){const sec=section("Equipment catalogue");sec.className="chef-content";for(const [name,items] of [["Farmer","Fences · hoes · watering cans · irrigation · harvest carts"],["Rancher","Coops · cattle pens · feeders · troughs · milking tools"],["Chef","Tables · chairs · ovens · counters · storage racks"]]){chefTile(sec,null,name,items,null);}line(sec,"Additional equipment requires the next contract release.");return;}
-   const sec=section("Workbench");sec.className="chef-content village-kitchen";
-   const b=d.business,info=d.workshop??(b?.facilities?.Craftsman?{jobs:b.facilities.Craftsman,terms:b.terms}:null);if(!info||!b){line(sec,"Workshop state unavailable. Sync your bag.");return;}
-   const licensed=b.primary==="Craftsman"||b.secondary==="Craftsman",costs={tool:{wood:3},fence:{wood:2},parts:{wood:2},furniture:{wood:3,parts:1}};
-   for(const [i,job] of info.jobs.entries()){const title=doc.createElement("h4");title.textContent="Workbench "+(i+1);sec.append(title);if(job.ready){const ready=job.ready<=Math.floor(Date.now()/1000);line(sec,itemName(job.item)+(ready?" · Ready to collect":" · Crafting"));sec.append(button("Collect "+itemName(job.item),()=>{if(isAtRoom("workshop"))void submit({action:"FinishCraft",args:[i]});},locked||!ready||b.used>=b.capacity));continue;}
-    for(const item of licensed?["tool","fence","parts","furniture"]:["tool","fence","parts"]){const card=doc.createElement("article"),img=doc.createElement("img"),copy=doc.createElement("div"),name=doc.createElement("strong");card.className="recipe-card";img.src=marketArt(item);img.alt="";name.textContent=itemName(item);copy.append(name);const req=Object.entries(costs[item]);line(copy,req.map(([key,n])=>itemName(key)+" "+(inv[key]??0)+"/"+n).join(" · "));const fee=b.secondary==="Craftsman"&&i>0?(info.terms?.fee??Infinity):0;const enough=req.every(([key,n])=>(inv[key]??0)>=n)&&inv.coins>=fee;card.append(img,copy,button(enough?"Craft "+itemName(item):"Missing materials or Coin",()=>{if(isAtRoom("workshop"))void submit({action:"StartCraft",args:[i,item]});},locked||!enough));sec.append(card);}
+   const physical=workshopStationId(atWorkshopStation()),current=physical===workshopStation?physical:null,infoStation=current?WORKSHOP_RECIPES[current]:null;
+   const inside=isAtRoom("workshop"),outdoor=current==="yard-saw"||current==="yard-fence";
+   if(!inside&&!outdoor){line(body,"Walk to a workbench inside the workshop.");return;}
+   const canUse=(id)=>isAtRoom("workshop")&&workshopStationId(atWorkshopStation())===id;
+   const stockPoint=()=>isAtRoom("workshop")&&["materials","storage"].includes(workshopStationId(atWorkshopStation()));
+   const b=d.business,info=d.workshop??(b?.facilities?.Craftsman?{jobs:b.facilities.Craftsman,terms:b.terms}:null);
+   chefNav([["craft","Production"],["stock","Warehouse"],["catalog","Catalog"]],workshopTab,v=>{workshopTab=v;});
+   if(workshopTab==="stock"){const sec=section("Workshop warehouse");sec.className="chef-content";line(sec,stockPoint()?"Shared materials and finished goods.":"Move to the material rack or finished-goods shelf to manage stock.");const view=doc.createElement("div");sec.append(view);renderWarehouse(view,d,{locked,canAct:stockPoint,submit:c=>{if(stockPoint())void submit(c);},doc});return;}
+   if(workshopTab==="catalog"){const sec=section("Equipment catalogue");sec.className="chef-content";line(sec,"Additional equipment requires the next contract release.");for(const [key,station] of Object.entries(WORKSHOP_RECIPES)){if(!station.live.length&&!station.planned.length)continue;const group=doc.createElement("div");group.className="workshop-catalog-group";chefTile(group,null,station.title,[...station.live.map(item=>itemName(item)+" (available)"),...station.planned].join(" · "),null);sec.append(group);}return;}
+   const sec=section(infoStation?.title??"Choose a work station");sec.className="chef-content village-kitchen";
+   if(!info||!b){line(sec,"Workshop state unavailable. Sync your bag.");return;}
+   line(sec,inv.coins+" Coin · "+b.used+"/"+b.capacity+" storage");
+   const jobs=info.jobs;
+   if(current==="pickup"){
+    line(sec,"Collect completed products here.");
+    let active=0;for(const [i,job] of jobs.entries()){if(!job.ready)continue;active++;const ready=job.ready<=Math.floor(Date.now()/1000);chefTile(sec,job.item,itemName(job.item),"Slot "+(i+1)+(ready?" · Ready to collect":" · Crafting"),button(ready?"Collect":"Crafting",()=>{if(canUse("pickup"))void submit({action:"FinishCraft",args:[i]});},locked||!ready||b.used>=b.capacity||!canUse("pickup")));}
+    if(!active)line(sec,"No active production.");return;
    }
-   if(b.primary==="Craftsman"&&b.rules)sec.append(button("Upgrade workshop · "+b.rules.facilityCost+" Coin",()=>{if(isAtRoom("workshop"))void submit({action:"UpgradeFacility",args:["Craftsman"]});},locked||info.jobs.length>=b.rules.maxFacility||inv.coins<b.rules.facilityCost));
+   if(current==="materials"||current==="storage"){line(sec,"Open the Warehouse tab to store or retrieve goods.");sec.append(button("Open warehouse",()=>{workshopTab="stock";render();}));return;}
+   if(!infoStation){line(sec,"Walk to Tools, Woodworking, Assembly or Furniture to start production. Use the Pickup counter to collect completed goods.");
+    for(const [i,job] of jobs.entries())if(job.ready)chefTile(sec,job.item,itemName(job.item),"Slot "+(i+1)+(job.ready<=Math.floor(Date.now()/1000)?" · Ready at pickup":" · Crafting"),null);
+    if(b.primary==="Craftsman"&&b.rules)sec.append(button("Upgrade workshop · "+b.rules.facilityCost+" Coin",()=>{if(isAtRoom("workshop"))void submit({action:"UpgradeFacility",args:["Craftsman"]});},locked||jobs.length>=b.rules.maxFacility||inv.coins<b.rules.facilityCost));return;}
+   const licensed=b.primary==="Craftsman"||b.secondary==="Craftsman",costs={tool:{wood:3},fence:{wood:2},parts:{wood:2},furniture:{wood:3,parts:1}};
+   if(infoStation.live.length){
+    const available=jobs.map((job,i)=>({job,i})).filter(({job})=>!job.ready);if(!available.some(({i})=>i===workshopSlot))workshopSlot=available[0]?.i??0;
+    line(sec,"Choose a free production slot. All stations share your licensed capacity.");
+    const slots=doc.createElement("nav");slots.className="chef-tabs";slots.setAttribute("aria-label","Production slots");
+    for(const [i,job] of jobs.entries()){const btn=button("Slot "+(i+1)+(job.ready?" · Busy":""),()=>{workshopSlot=i;render();},!!job.ready);btn.setAttribute("aria-pressed",String(workshopSlot===i));slots.append(btn);}sec.append(slots);
+    if(!available.length)line(sec,"All slots are occupied. Collect completed goods at Pickup.");
+    for(const item of infoStation.live){const req=Object.entries(costs[item]),fee=b.secondary==="Craftsman"&&workshopSlot>0?(info.terms?.fee??Infinity):0,enough=req.every(([key,n])=>(inv[key]??0)>=n)&&inv.coins>=fee,allowed=item!=="furniture"||licensed;
+     const action=button(!allowed?"Craftsman required":!available.length?"No free slot":!enough?"Missing materials":"Craft",()=>{if(canUse(current)&&workshopCanCraft(current,item)&&!jobs[workshopSlot]?.ready)void submit({action:"StartCraft",args:[workshopSlot,item]});},locked||!enough||!allowed||!available.length||!canUse(current));
+     chefTile(sec,item,itemName(item),req.map(([key,n])=>itemName(key)+" "+(inv[key]??0)+"/"+n).join(" · ")+" · 60s"+(fee>0&&Number.isFinite(fee)?" · "+fee+" Coin":""),action);
+    }
+   }
+   if(infoStation.planned.length){const future=doc.createElement("div");future.className="workshop-catalog-group";line(future,"Planned recipes · not available on the current realm.");for(const name of infoStation.planned)chefTile(future,null,name,"Next contract release",null);sec.append(future);}
   }
   if(selected.id==="assets"){
    const sec=section(full?"Bring your animal home":"Productive hens");
@@ -291,7 +316,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   void task(async()=>{await session.review();msg("Ready to trade.");});
  };
  window.addEventListener("beforeunload",e=>{if(working||session.state().pending){e.preventDefault();e.returnValue="";}});
- return {setWorkshopTab(tab){if(["craft","stock","catalog"].includes(tab)){workshopTab=tab;render();}},setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;workshopTab="craft";}selected=s;render();},state:session.state,
+ return {setWorkshopStation(id){workshopStation=workshopStationId(id);workshopTab=["materials","storage"].includes(workshopStation)?"stock":"craft";render();},setWorkshopTab(tab){if(["craft","stock","catalog"].includes(tab)){workshopTab=tab;render();}},setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;workshopTab="craft";workshopStation=null;workshopSlot=0;}selected=s;render();},state:session.state,
   resume:()=>task(async()=>{setPhase("connect","Checking your existing wallet…");try{await session.resume();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");}catch(e){msg(session.state().scope?"Wallet connected. Sync to load your bag.":"Connect Adena to trade.");}}),
   sync:()=>task(async()=>{if(session.state().scope&&!session.state().pending){setPhase("sync","Updating your bag…");await session.refresh();msg("Bag updated.");}})};
 }

@@ -428,3 +428,12 @@
 #world-panel .journal-profession-confirmation:not([hidden]){display:grid;gap:7px;padding:9px;border-radius:8px;background:#efe5d2;color:#493a2c}
 #world-panel .journal-profession-confirmation p{margin:0;font:500 11px/1.4 system-ui}
 #world-panel .journal-profession-confirmation button{min-height:40px;background:#876644;border-color:#876644;color:#fff;font:650 12px system-ui}
+
+/* Compact journal masthead; keep Bag/Home/Warehouse headers unchanged. */
+#world-panel[data-context="Journal"] .journal-header{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;gap:8px;min-height:0}
+#world-panel[data-context="Journal"] .journal-header>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;min-width:0}
+#world-panel[data-context="Journal"] #journal-kicker{display:none}
+#world-panel[data-context="Journal"] #journal-title{font:700 18px/1.15 Georgia,serif;margin:0;letter-spacing:-.02em}
+#world-panel[data-context="Journal"] #world-profile-role{font:550 10px/1.2 system-ui;margin:0;color:#78644b}
+#world-panel[data-context="Journal"] #world-close-panel{flex:none;width:34px;height:34px;min-width:34px;min-height:34px;font-size:18px;margin:0;padding:0}
+#world-panel[data-context="Journal"] .journal-tabs:not([hidden]){padding:4px 8px}

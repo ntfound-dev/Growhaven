@@ -15,10 +15,11 @@ export const CITY_ROOMS=Object.freeze([
  {id:"workshop",name:"Craftsman workshop",x:9,z:0,color:0x637a8d,room:true,action:null},
  {id:"warehouse",name:"Warehouse",x:0,z:-10,color:0x657f55,room:true,action:null}
 ].map(Object.freeze));
-export const villageStations=full=>full?[...STATIONS,...CITY_ROOMS]:STATIONS;
-export function cityRoom(s,scale=2.4){const kitchen=s.id==="kitchen";return {x:s.x*scale,z:s.z*scale,w:kitchen?8:5.8,d:kitchen?7.2:4.4,front:kitchen?3.6:2.2,doorW:kitchen?2.8:2,progress:1};}
+const CAFE_ROOM=Object.freeze({...STATIONS.find(s=>s.id==="well"),room:true,color:0xa87554});
+export const villageStations=full=>full?[...STATIONS.map(s=>s.id==="well"?CAFE_ROOM:s),...CITY_ROOMS]:STATIONS;
+export function cityRoom(s,scale=2.4){const kitchen=s.id==="kitchen",cafe=s.id==="well";return {x:s.x*scale,z:s.z*scale,w:cafe?9.2:kitchen?8:5.8,d:cafe?8.4:kitchen?7.2:4.4,front:cafe?4.2:kitchen?3.6:2.2,doorW:cafe?3:kitchen?2.8:2,progress:1};}
 export function cityWorkPoint(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z-.25};}
-export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&Math.hypot(x-p.x,z-p.z)<(s.id==="kitchen"?2:1.3);}
+export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&(s.id==="well"||Math.hypot(x-p.x,z-p.z)<(s.id==="kitchen"?2:1.3));}
 export function nearPortal(x,z,full=false){const portal=villagePortal(full);return Math.hypot(x-portal.x,z-portal.z)<=2.1;}
 export function nearestStation(x,z,radius=2.5){
  let best=null,d=radius;
@@ -35,9 +36,10 @@ export function stationApproach(s,scale=2.4){
  return {x:s.x*scale,z:s.z*scale+(s.room?cityRoom(s,scale).front+.6:FRONT[s.id])};
 }
 export function nearbyFacility(x,z,scale=2.4,full=false){
- if(full){const indoor=CITY_ROOMS.find(s=>insideCityWorkArea(s,x,z,scale));if(indoor)return indoor;const cafe=STATIONS.find(s=>s.id==="well");if(Math.hypot(x-cafe.x*scale,z-(cafe.z*scale-6.1))<2.3)return cafe;}
+ if(full){const indoor=CITY_ROOMS.find(s=>insideCityWorkArea(s,x,z,scale));if(indoor)return indoor;if(insideCityWorkArea(CAFE_ROOM,x,z,scale))return CAFE_ROOM;}
  let best=null,bestDistance=Infinity;
  for(const s of STATIONS){
+  if(full&&s.id==="well")continue;
   const p=stationApproach(s,scale);
   // Kiosk frontage is wide enough to interact at either end of the counter.
   const half=s.id==="market"||s.id==="assets"||s.id==="ranks"?2.9:s.id==="quests"?1.9:s.id==="well"?2.1:1.2;

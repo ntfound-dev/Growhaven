@@ -42,3 +42,11 @@ test("Chef kitchen has a wider entrance and usable production aisle inside villa
  assert.equal(insideCityWorkArea(s,p.x,p.z),true);assert.equal(insideCityWorkArea(s,h.x,h.z+h.front+.1),false);
  assert.match(file("gno3d/village.mjs"),/interior!==room/);
 });
+
+test("Full café is a walk-in facility with a shared pantry; legacy café stays outdoors",()=>{
+ const cafe=villageStations(true).find(s=>s.id==="well"),legacy=villageStations(false).find(s=>s.id==="well"),h=cityRoom(cafe);
+ assert.equal(cafe.room,true);assert.equal(legacy.room,undefined);assert.equal(h.w,9.2);assert.equal(h.d,8.4);
+ assert.equal(nearbyFacility(h.x,h.z,2.4,true)?.id,"well");assert.notEqual(nearbyFacility(h.x,h.z+h.front+.65,2.4,true)?.id,"well");
+ assert.equal(blocked(h.x,h.z+h.front,roomWalls(h),.38),false);
+ assert.match(file("gno3d/village-trade.mjs"),/Café pantry/);assert.match(file("gno3d/village-trade.mjs"),/not available on the current realm/);
+});

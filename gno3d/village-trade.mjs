@@ -71,7 +71,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null){
 const labels={AcceptOrder:"Accept",DeliverOrder:"Deliver",CancelOrder:"Cancel & refund",ExpireOrder:"Expire & refund",FeedHen:"Feed hen",CollectHen:"Collect eggs",TransferAsset:"Transfer idle hen",BuyHen:"Buy hen · 12 Coin"};
 export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{}}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
- let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds";
+ let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds",chefTab="recipes",cafeTab="food",chefSlot=0;
  const boardUI={orders:{compose:false,filter:"active",draft:null,pick:null},barter:{compose:false,filter:"active",draft:null,pick:null}};
  const msg=value=>{el("village-wallet-status").textContent=value;};
  function setPhase(next,message){phase=next;msg(message);render();}
@@ -179,7 +179,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    const refresh=button("Refresh offer",()=>void task(()=>session.readLand()),locked);refresh.className="land-shop-refresh";sec.append(refresh);return;
   }
   if(full&&["market","quests"].includes(selected.id)){market(s,inv,locked);return;}
-  if(!(full&&selected.id==="warehouse"))line(body,inv.coins+" Coin · "+inv.locked+" reserved");
+  if(!(full&&["warehouse","kitchen","well"].includes(selected.id)))line(body,inv.coins+" Coin · "+inv.locked+" reserved");
   if(selected.id==="market"){
    const sec=section("NPC exchange");
    form(sec,[["Supply",full?fullSupplies:["cornSeed","corn","fertilizer"]],["Quantity",null,1,12,1]],"BuySupply",x=>x,locked,"Buy supply");
@@ -195,24 +195,66 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    list.append(button("Latest",()=>void task(()=>session.refresh()),locked),button("Older",()=>void task(()=>session.refresh(d.nextOrder)),locked||!d.nextOrder));
    if(full){const exchange=section("Barter exchange");form(exchange,[["Offer",fullGoods],["Request",fullGoods],["Offer quantity",null,1,100,1],["Request quantity",null,1,100,1],["Deadline (seconds)",null,60,604800,3600]],"CreateBarter",x=>x,locked,"Post exchange");if(d.barterError)line(exchange,"Barter read unavailable: "+d.barterError);else if(!d.barters?.rows.length)line(exchange,"No offers in this page.");for(const b of d.barters?.rows??[]){const row=doc.createElement("article");line(row,"#"+b.id+" · "+b.giveQty+" "+b.give+" for "+b.wantQty+" "+b.want+" · "+b.status);const action=barterAction(b,inv,s.scope.account,Math.floor(Date.now()/1000));if(action)row.append(button({AcceptBarter:"Accept exchange",CancelBarter:"Cancel exchange",ExpireBarter:"Expire exchange"}[action],()=>void submit({action,args:[b.id]}),locked));exchange.append(row);}exchange.append(button("Latest offers",()=>void task(()=>session.refresh()),locked),button("Older offers",()=>void task(()=>session.olderBarters()),locked||!d.barters?.next));}
   }
-  if(selected.id==="well"){
+  function chefNav(items,current,change){
+   const nav=doc.createElement("nav");nav.className="chef-tabs";nav.setAttribute("aria-label","Facility views");
+   for(const [id,label] of items){const btn=button(label,()=>{change(id);render();});btn.setAttribute("aria-pressed",String(current===id));btn.dataset.chefTab=id;nav.append(btn);}body.append(nav);
+  }
+  function chefTile(parent,item,title,detail,action){
+   const tile=doc.createElement("article"),copy=doc.createElement("div"),name=doc.createElement("strong");
+   tile.className="chef-tile";if(item)tile.append(artFor(item));name.textContent=title;copy.append(name);line(copy,detail);tile.append(copy);if(action)tile.append(action);parent.append(tile);
+  }
+  const plannedFood=[["Pancake","Wheat · eggs · milk"],["Omelette","Eggs · bell pepper"],["Tomato Soup","Tomato · milk"],["Cabbage Rolls","Cabbage · wheat"],["Carrot Soup","Carrot · milk"],["Garden Salad","Lettuce · tomato · carrot"],["Stuffed Pepper","Bell pepper · corn"],["Pumpkin Pie","Pumpkin · wheat · eggs"],["Corn Soup","Corn · milk"],["Vegetable Stew","Vegetables · carrot · cabbage"],["Pizza","Wheat · tomato · bell pepper · milk"],["Sandwich","Bread · lettuce · eggs"]];
+  const plannedDrinks=[["Carrot Juice","Carrot · water"],["Tomato Juice","Tomato · water"],["Vegetable Smoothie","Lettuce · carrot · tomato"],["Pumpkin Milkshake","Pumpkin · milk"],["Corn Milk","Corn · milk"],["Herbal Tea","Herbs · water"],["Honey Milk","Honey · milk"],["Coffee","Coffee beans · water"]];
+  function futureList(parent,rows){line(parent,"Planned recipes · not available on the current realm.");for(const [name,detail] of rows)chefTile(parent,null,name,detail,null);}
+  if(!full&&selected.id==="well"){
    const sec=section(full?"Café menu":"Take a break");const n=d.needs;const meters=doc.createElement("div");meters.className="rest-meters";for(const [name,key] of [["Energy","energy"],["Food","satiety"],["Water","hydration"]]){const row=doc.createElement("div"),label=doc.createElement("strong"),meter=doc.createElement("meter");label.textContent=name+" · "+n[key]+"/100";meter.min=0;meter.max=100;meter.value=n[key];meter.setAttribute("aria-label",name);row.append(label,meter);meters.append(row);}sec.append(meters);
    for(const [a,title] of [...(!full?[["rest","Rest"],["sleep","Sleep"]]:[]),["water","Drink water"],["basicMeal","Basic meal"],["egg","Eat egg"],["milk","Drink milk"]])sec.append(button(title,()=>{if(!full||isAtRoom("well"))void submit({action:"Recover",args:[a]});},locked||(full&&!isAtRoom("well"))||(a==="egg"&&!inv.eggs)||(a==="milk"&&!inv.milk)));
    if(full){sec.append(button("Eat breakfast",()=>{if(isAtRoom("well"))void submit({action:"EatMeal",args:[]});},locked||!isAtRoom("well")||!(d.business?.stock?.breakfast>0)));line(sec,"Walk to the café to eat or drink. Prepared breakfast is consumed from your shared bag.");}
   }
+  if(full&&selected.id==="well"){
+   if(!isAtRoom("well")){line(body,"Walk inside the café.");return;}
+   chefNav([["food","Food"],["drinks","Drinks"],["stock","Pantry"]],cafeTab,v=>{cafeTab=v;});
+   if(cafeTab==="stock"){
+    const sec=section("Café pantry");sec.className="chef-content";line(sec,"Your shared warehouse. Ingredients and prepared food are available across your workplaces.");
+    const view=doc.createElement("div");sec.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom("well"),submit:c=>void submit(c),doc});return;
+   }
+   const sec=section(cafeTab==="food"?"Today's menu":"Drinks");sec.className="chef-content";
+   const n=d.needs;
+   if(n){const metrics=doc.createElement("div");metrics.className="chef-needs";for(const [label,key] of [["Hunger","satiety"],["Hydration","hydration"]]){const cell=doc.createElement("div"),meter=doc.createElement("meter");meter.min=0;meter.max=100;meter.value=n[key];meter.setAttribute("aria-label",label);line(cell,label+" · "+n[key]+"/100");cell.append(meter);metrics.append(cell);}sec.append(metrics);}
+   if(cafeTab==="food"){
+    chefTile(sec,null,"Basic meal","Free recovery · cooldown applies",button("Eat",()=>{if(isAtRoom("well"))void submit({action:"Recover",args:["basicMeal"]});},locked||!n||n.satiety>=100));
+    for(const [item,benefit] of [["bread","+30 hunger"],["breakfast","+35 hunger · +15 hydration"],["soup","+40 hunger · +30 hydration"]])chefTile(sec,item,itemName(item),stock(inv,item)+" in pantry · "+benefit,button("Eat",()=>{if(isAtRoom("well"))void submit({action:"EatFood",args:[item]});},locked||!stock(inv,item)||!n||(n.satiety>=100&&(item==="bread"||n.hydration>=100))));
+    chefTile(sec,"eggs","Egg","From your pantry · +30 hunger",button("Eat",()=>{if(isAtRoom("well"))void submit({action:"Recover",args:["egg"]});},locked||!inv.eggs||!n||n.satiety>=100));
+   }else{
+    chefTile(sec,null,"Water","Free recovery · cooldown applies",button("Drink",()=>{if(isAtRoom("well"))void submit({action:"Recover",args:["water"]});},locked||!n||n.hydration>=100));
+    chefTile(sec,"milk","Fresh milk",stock(inv,"milk")+" in pantry · +40 hydration",button("Drink",()=>{if(isAtRoom("well"))void submit({action:"Recover",args:["milk"]});},locked||!inv.milk||!n||(n.satiety>=100&&n.hydration>=100)));
+    const future=doc.createElement("details"),summary=doc.createElement("summary");summary.textContent="Upcoming beverage menu";future.append(summary);futureList(future,plannedDrinks);sec.append(future);
+   }
+   line(sec,"Customer orders and café income require the next contract release.");
+  }
   if(full&&selected.id==="kitchen"){
-   const kitchen=section("Recipe book");kitchen.className="village-kitchen";
-   if(!isAtRoom("kitchen")){line(kitchen,"Walk inside the kitchen to cook.");return;}
+   if(!isAtRoom("kitchen")){line(body,"Walk inside the kitchen to cook.");return;}
    const b=d.business,info=d.kitchen??(b?.facilities?.Chef&&b.mealJobs?{slots:b.facilities.Chef.length,jobs:b.mealJobs,terms:b.terms}:null);
-   if(!info||!b){line(kitchen,"Kitchen status unavailable. Sync your bag.");return;}
-   const chef=b.primary==="Chef"||b.secondary==="Chef",stock=b.stock??{},veg=(stock.vegetables??0)+["tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"].reduce((sum,k)=>sum+(stock[k]??0),0);
+   if(!info||!b){line(body,"Kitchen status unavailable. Sync your bag.");return;}
+   chefNav([["recipes","Cook"],["drinks","Drinks"],["stock","Pantry"]],chefTab,v=>{chefTab=v;});
+   if(chefTab==="stock"){const sec=section("Kitchen pantry");sec.className="chef-content";const view=doc.createElement("div");sec.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom("kitchen"),submit:c=>void submit(c),doc});return;}
+   const kitchen=section(chefTab==="drinks"?"Beverage recipes":"Recipe book");kitchen.className="chef-content";
+   if(chefTab==="drinks"){futureList(kitchen,plannedDrinks);return;}
+   const chef=b.primary==="Chef"||b.secondary==="Chef",veg=(b.stock?.vegetables??0)+["tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"].reduce((sum,k)=>sum+(b.stock?.[k]??0),0);
    const costs={breakfast:[["Wheat",1,inv.wheat],["Eggs",1,inv.eggs],["Milk",1,inv.milk]],bread:[["Wheat",2,inv.wheat]],soup:[["Vegetables",2,veg],["Milk",1,inv.milk]]};
-   line(kitchen,chef?"Chef · your cooking stations":"Basic kitchen · choose bread or breakfast");
-   for(let i=0;i<info.slots;i++){const job=info.jobs[i];if(!job)continue;const title=doc.createElement("h4");title.textContent="Cooking station "+(i+1);kitchen.append(title);
-    if(job.ready){const ready=job.ready<=Math.floor(Date.now()/1000);line(kitchen,itemName(job.item)+(ready?" · Ready to collect":" · Cooking"));kitchen.append(button("Collect "+itemName(job.item),()=>{if(isAtRoom("kitchen"))void submit({action:"FinishMeal",args:[i]});},locked||!ready||b.used>=b.capacity));continue;}
-    for(const item of chef?["bread","breakfast","soup"]:["bread","breakfast"]){const card=doc.createElement("article"),img=doc.createElement("img"),copy=doc.createElement("div"),name=doc.createElement("strong");card.className="recipe-card";img.src=marketArt(item);img.alt="";name.textContent=itemName(item);copy.append(name);line(copy,costs[item].map(([label,n,have])=>label+" "+have+"/"+n).join(" · "));const fee=b.secondary==="Chef"&&i>0?(info.terms?.fee??Infinity):0;if(fee>0&&Number.isFinite(fee))line(copy,fee+" Coin maintenance");const enough=costs[item].every(([,n,have])=>have>=n)&&inv.coins>=fee;card.append(img,copy,button(enough?"Cook "+itemName(item):"Missing ingredients or Coin",()=>{if(isAtRoom("kitchen"))void submit({action:"StartRecipe",args:[i,item]});},locked||!enough));kitchen.append(card);}
+   line(kitchen,(chef?"Chef kitchen":"Basic kitchen")+" · "+info.slots+" cooking stations");
+   chefSlot=Math.max(0,Math.min(info.slots-1,chefSlot));
+   const stations=doc.createElement("nav");stations.className="chef-slots";stations.setAttribute("aria-label","Cooking stations");
+   for(let i=0;i<info.slots;i++){const job=info.jobs[i],status=!job?"Unknown":!job.ready?"Empty":job.ready<=Math.floor(Date.now()/1000)?"Ready":"Cooking",btn=button((i+1)+" · "+status,()=>{chefSlot=i;render();});btn.setAttribute("aria-pressed",String(i===chefSlot));stations.append(btn);}kitchen.append(stations);
+   const job=info.jobs[chefSlot],i=chefSlot;
+   if(!job)line(kitchen,"Station status unavailable.");
+   else if(job.ready){const ready=job.ready<=Math.floor(Date.now()/1000);chefTile(kitchen,job.item,itemName(job.item),ready?"Ready to collect":"Cooking",button("Collect",()=>{if(isAtRoom("kitchen"))void submit({action:"FinishMeal",args:[i]});},locked||!ready||b.used>=b.capacity));}
+   else for(const item of chef?["bread","breakfast","soup"]:["bread","breakfast"]){
+    const fee=b.secondary==="Chef"&&i>0?(info.terms?.fee??Infinity):0,enough=costs[item].every(([,n,have])=>have>=n)&&inv.coins>=fee;
+    chefTile(kitchen,item,itemName(item),costs[item].map(([label,n,have])=>label+" "+have+"/"+n).join(" · ")+(Number.isFinite(fee)&&fee?" · "+fee+" Coin fee":""),button(enough?"Cook":"Missing supplies",()=>{if(isAtRoom("kitchen"))void submit({action:"StartRecipe",args:[i,item]});},locked||!enough));
    }
    if(b.primary==="Chef"&&b.rules)kitchen.append(button("Upgrade kitchen · "+b.rules.facilityCost+" Coin",()=>{if(isAtRoom("kitchen"))void submit({action:"UpgradeFacility",args:["Chef"]});},locked||info.slots>=b.rules.maxFacility||inv.coins<b.rules.facilityCost));
+   const future=doc.createElement("details"),summary=doc.createElement("summary");summary.textContent="Upcoming food recipes";future.append(summary);futureList(future,plannedFood);kitchen.append(future);
   }
   if(full&&selected.id==="workshop"){
    const sec=section("Workbench");sec.className="village-kitchen";if(!isAtRoom("workshop")){line(sec,"Walk inside to use the workbench.");return;}
@@ -250,7 +292,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   void task(async()=>{await session.review();msg("Ready to trade.");});
  };
  window.addEventListener("beforeunload",e=>{if(working||session.state().pending){e.preventDefault();e.returnValue="";}});
- return {submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";}selected=s;render();},state:session.state,
+ return {submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";chefTab="recipes";cafeTab="food";chefSlot=0;}selected=s;render();},state:session.state,
   resume:()=>task(async()=>{setPhase("connect","Checking your existing wallet…");try{await session.resume();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");}catch(e){msg(session.state().scope?"Wallet connected. Sync to load your bag.":"Connect Adena to trade.");}}),
   sync:()=>task(async()=>{if(session.state().scope&&!session.state().pending){setPhase("sync","Updating your bag…");await session.refresh();msg("Bag updated.");}})};
 }

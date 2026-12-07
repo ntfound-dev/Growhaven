@@ -1,5 +1,10 @@
 # Development changelog
 
+## 2026-12-07 — Chef UI and Café pantry
+
+- Full-mode Café is now a walk-in 9.2 × 8.4 room with dining tables, service counter, beverage props and an interior pantry nook. The Kitchen recipe book uses selectable cooking stations and compact food/drink/pantry tabs. Existing bread, breakfast, soup, water, milk, and egg actions use existing signed commands; planned recipes are read-only, explicitly unavailable on the current realm.
+- Café and Kitchen pantry tabs reuse the existing authoritative shared warehouse with capacity, stock, discard confirmation and capacity upgrade. There is no independent Café inventory or fabricated sale revenue. Customer sales and new recipe/ingredient contracts remain pending. Legacy outdoor café preserved. Browser and physical device acceptance pending.
+
 ## 2026-12-07 — Chef kitchen interior and economy audit
 
 - Expanded the Chef room from 5.8 × 4.4 to 8 × 7.2 scene units, widened the entrance, retained the physical central aisle and added a larger cooking counter, prep sink and ingredient storage scenery. Interior camera pulls back and the room name is hidden when inside; Chef Kitchen and Village Café signs use warm timber. No additional on-chain stations are implied by decorative props.

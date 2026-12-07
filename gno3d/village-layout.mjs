@@ -17,7 +17,9 @@ const CAFE_ROOM=Object.freeze({...STATIONS.find(s=>s.id==="well"),room:true,colo
 export const canonicalVillageStation=id=>["kitchen","warehouse"].includes(id)?"well":id;
 // Move the Civic Hall northeast of the enlarged workshop in World Full only.
 const FULL_CIVIC=Object.freeze({...STATIONS.find(s=>s.id==="ranks"),x:8.3,z:-7.2});
-export const villageStations=full=>full?[...STATIONS.map(s=>s.id==="well"?CAFE_ROOM:s.id==="ranks"?FULL_CIVIC:s),...CITY_ROOMS]:STATIONS;
+// Give the livestock storefront its own southeast district, away from Workshop.
+const FULL_LIVESTOCK=Object.freeze({...STATIONS.find(s=>s.id==="assets"),x:7,z:7.5});
+export const villageStations=full=>full?[...STATIONS.map(s=>s.id==="well"?CAFE_ROOM:s.id==="ranks"?FULL_CIVIC:s.id==="assets"?FULL_LIVESTOCK:s),...CITY_ROOMS]:STATIONS;
 export function cityRoom(s,scale=2.4){const cafe=s.id==="well";return {x:s.x*scale,z:s.z*scale,w:cafe?12:10.6,d:cafe?11.2:9.2,front:cafe?5.6:4.6,doorW:3.2,progress:1};}
 export function cityWorkPoint(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z-.25};}
 export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&(s.id==="well"||s.id==="workshop"||Math.hypot(x-p.x,z-p.z)<1.3);}
@@ -84,3 +86,6 @@ export function cafeCamera(h,x,z,aspect,fov=49,working=false){
 
 // Distinct rectangular apron: room, outdoor benches and perimeter walking clearance.
 export function workshopCourt(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z+1.25,w:15.4,d:14.3};}
+
+// Extra paving toward the customer-facing counter, still inside the village fence.
+export function livestockCourt(s,scale=2.4){return {x:s.x*scale,z:s.z*scale+.7,r:6.5};}

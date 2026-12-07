@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-08 — Livestock Exchange spacing
+
+- Moved World Full Livestock Exchange from station (6, 5) to (7, 7.5), six world units toward the south and 2.4 units east. Expanded the stone courtyard to radius 6.5 and shifted its center 0.7 units toward the counter. The independent workshop and livestock courtyards now have a 4.4-unit north/south gap. Updated minimap marker, roads, proximity and guide destination via shared station layout. No contract, trade, wallet or other building changes. Added geometry and proximity regression; mobile rendering acceptance pending.
+
 ## 2026-12-08 — Civic Hall northeast relocation
 
 - Moved the World Full Civic Hall/Leaderboard from (6, -4) to (8.3, -7.2) in village station coordinates, clearing its frontage from the expanded Workshop. Updated proximity detection, live minimap road geometry and hall marker. Routed the Civic Hall-to-livestock path around the workshop rather than across its walls. Legacy layout, leaderboard data and contracts unchanged. Added geometry and interaction regression coverage; mobile visual acceptance pending.

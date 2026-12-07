@@ -1,4 +1,4 @@
-import {WORKSHOP_RECIPES,workshopStationId,workshopCanCraft} from "./workshop-scene.mjs?v=workshop49";
+import {WORKSHOP_RECIPES,workshopStationId,workshopCanCraft} from "./workshop-scene.mjs?v=workshop50";
 import {renderWarehouse} from "./assets/warehouse-ui.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {landOffer} from "./land-market.mjs";

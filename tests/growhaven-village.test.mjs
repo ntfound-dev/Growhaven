@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=workshop49"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=workshop50"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -179,7 +179,7 @@ test("Workshop station recipe menus expose only the four deployed outputs and no
 });
 
 import {workshopWalletMessage} from "../gno3d/village-trade.mjs";
-test("Workshop wallet lock has readable copy and the compact sheet preserves the game view",()=>{
+test("Workshop wallet lock has readable copy and the compact content preserves the original panel dimensions",()=>{
  assert.deepEqual(workshopWalletMessage("Unlock Adena and try again. [WALLET_LOCKED / 2000] Adena is Locked."),{locked:true,text:"Open Adena and unlock your wallet, then reconnect."});assert.equal(workshopWalletMessage("Network unavailable").text,"Network unavailable");
- const css=file("gno3d/village.css"),ui=file("gno3d/village-trade.mjs"),scene=file("gno3d/village.mjs");assert.match(css,/#station-panel\.workshop-surface\{[^}]*top:auto[^}]*height:auto/);assert.match(css,/max-height:66dvh/);assert.match(scene,/classList.toggle\("workshop-active",workshop&&actions\)/);assert.match(ui,/if\(!s.scope\)\{if\(workshop&&isAtRoom\("workshop"\)\)/);
+ const css=file("gno3d/village.css"),ui=file("gno3d/village-trade.mjs"),scene=file("gno3d/village.mjs");const workshopRule=css.match(/#station-panel\.workshop-surface\{([^}]*)\}/)?.[1]??"";assert.ok(workshopRule.includes("padding:10px"));assert.doesNotMatch(workshopRule,/(?:^|;)\s*(?:top|bottom|width|height|max-height)\s*:/);assert.match(css,/grid-template-columns:minmax\(0,1fr\) auto;align-items:center;column-gap:8px/);assert.match(css,/\.chef-tile img\{width:32px;height:32px\}/);assert.match(scene,/classList.toggle\("workshop-active",workshop&&actions\)/);assert.match(ui,/if\(!s.scope\)\{if\(workshop&&isAtRoom\("workshop"\)\)/);
 });

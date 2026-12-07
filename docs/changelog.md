@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-08 — Workshop content density correction
+
+- Restored the original shared station panel dimensions and anchoring on desktop and mobile, removing Workshop-specific height/width caps. Compacted only internal typography, header, wallet status, recipe icons, tabs, rows and spacing. Wallet action sits beside its status when space allows, retains 44px touch height, and stacks on narrow screens. No gameplay or contract changes. Device rendering pending.
+
 ## 2026-12-08 — Compact Workshop interface
 
 - Replaced the full-height Workshop panel with a content-sized warm-neutral sheet, capped to 66% of portrait viewport height; removed redundant description, map navigation and community/account blocks during crafting (still accessible via Village directory). Added readable locked-Adena instructions and reconnect label without changing wallet authorization, plus read-only station previews before wallet connection. Refined connected production tabs, recipe tiles, storage and catalog typography. Added copy/layout regression assertions. No contract changes; device visual acceptance pending.

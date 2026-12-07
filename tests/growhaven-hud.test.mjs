@@ -131,3 +131,11 @@ test("Field HUD reduces seed and status controls while preserving primary action
  assert.match(player,/#actions:has\(#field-seed-trigger:not\(\[hidden\]\)\)>#target\{[^}]*padding:4px 7px/);
  assert.match(player,/#field-seed-trigger:not\(\[hidden\]\)\{[^}]*min-height:32px/);
 });
+
+test("Full farm resource icons reuse original item artwork without replacing resource counts",()=>{
+ const hud=readFileSync(new URL("../gno3d/world-hud.mjs",import.meta.url),"utf8");
+ assert.match(hud,/\[\["gold","coins"\],\["seed","seed"\],\["crop","wheat"\]\]/);
+ assert.match(hud,/image.src=marketArt\(item\);previous.replaceWith\(image\)/);
+ assert.match(hud,/installFarmResourceArt\(doc,bag\)/);
+ for(const id of ["coins","seeds","harvest"])assert.ok(html.includes('<b id="'+id+'">—</b>'));
+});

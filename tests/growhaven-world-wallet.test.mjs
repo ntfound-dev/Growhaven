@@ -214,3 +214,18 @@ test("Gameplay simulation follows consensus and signs only measured affordable g
  assert.throws(()=>gameplayFee(180000000n,price,500000n),/limit/);
  assert.throws(()=>gameplayFee(30000000n,{amount:1,gas:100,denom:"ugnot"},500000n),/budget/);
 });
+
+
+test("Delegated planting above 10M gas simulates unsigned and broadcasts only the measured fee once",async()=>{
+ const key=Uint8Array.of(2,...Array(32).fill(1)),address="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";let grant,fail=true,signs=0,writes=0,journals=0;
+ const provider={getStatus:async()=>({node_info:{network:"onyx-1"},sync_info:{catching_up:false,latest_block_height:"100"}}),getGasPrice:async()=>({amount:1,gas:1000,denom:"ugnot"}),getConsensusParams:async height=>{assert.equal(height,100);return {consensus_params:{Block:{MaxGas:"100000000"}}};},getSession:async()=>({address,master_address:account,public_key:{"@type":"/tm.PubKeySecp256k1",value:btoa(String.fromCharCode(...key))},expires_at:Number(grant.expires_at),allow_paths:grant.allow_paths,spend_limit:grant.spend_limit,spend_used:"",account_number:"4",sequence:"0"}),simulateTx:async tx=>{assert.equal(tx.fee.gas_wanted,100000000n);assert.equal(tx.signatures[0].session_addr,address);assert.equal(tx.signatures[0].signature.length,0);if(fail)throw Error("out of gas error");return {gas_used:30000000n};}};
+ const signer={connect:()=>{},getSigner:()=>({getPublicKey:async()=>key}),getAddress:async()=>address,signTransaction:async(tx,_,opts)=>{signs++;assert.deepEqual(tx.fee,{gas_wanted:39020000n,gas_fee:"39020ugnot"});assert.deepEqual(opts,{accountNumber:"4",sequence:"0"});return {...tx,signatures:[{signature:Uint8Array.of(1)}]};},sendTransaction:async tx=>{writes++;assert.equal(journals,1);assert.equal(tx.signatures[0].session_addr,address);return {hash:btoa(String.fromCharCode(...new Uint8Array(32)))};}};
+ const sdk={GnoJSONRPCProvider:{create:async()=>provider},GnoWallet:{createRandom:async()=>signer},secp256k1PubKeyToAny:()=>({type_url:"/tm.PubKeySecp256k1",value:Uint8Array.of(10,33,...key)}),MsgCall:{encode:()=>({finish:()=>Uint8Array.of(1)})},Tx:{encode:()=>({finish:()=>Uint8Array.of(1)})},TransactionEndpoint:{BROADCAST_TX_COMMIT:"commit"}};
+ const adena={GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:async req=>{grant=req.messages[0].value;return new Promise(()=>{});}};
+ const api=createGameplaySession({sdk,adena,grantPollMs:5,approvalTimeout:1000,now:()=>1000,cryptoApi:{subtle:{digest:async()=>new Uint8Array(32).buffer}}});
+ await api.enable({confirmed:true,expectedMaster:account});
+ const opts={expectedMaster:account,beforeBroadcast:()=>journals++};
+ await assert.rejects(api.submit({action:"Plant",args:[0]},opts),/No transaction was sent/);assert.equal(signs,0);assert.equal(writes,0);assert.equal(journals,0);assert.equal(api.status().active,true);
+ fail=false;await api.submit({action:"Plant",args:[0]},opts);assert.equal(signs,1);assert.equal(writes,1);assert.equal(journals,1);assert.equal(api.status().unresolved,true);
+ await assert.rejects(api.submit({action:"Plant",args:[0]},opts),/manual wallet/);assert.equal(writes,1);
+});

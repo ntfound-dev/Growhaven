@@ -20,7 +20,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
   try{await rpc.status();if(!gameplay)gameplay=await gameplayFactory();
    const hooks={expectedMaster:current.account,beforeApproval:()=>journal.begin(current),onHash:hash=>journal.save(current,hash)};
    const result=await (kind==="enable"?gameplay.enable({...hooks,confirmed:true,minutes:10,budgetUgnot:500000n}):gameplay.end(hooks));
-   if(result?.hash)journal.clear(current);return result;
+   if(result?.hash||(kind==="enable"&&result?.verifiedGrant===true&&gameplay.status().active===true))journal.clear(current);return result;
   }catch(error){if(error?.definitiveSessionFailure===true)journal.clear(current);throw error;}finally{busy=false;}
  }
  function check(expected){if(!scope||!expected||scopeKey(expected)!==scopeKey(scope))throw Error("World wallet session changed");return scope;}

@@ -55,3 +55,10 @@ test("Full farm navigation shares one surface and keeps disclosure bodies floati
  assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu,#farm-top-navigation>#chain-world-panel\{[^}]*background:transparent!important;[^}]*border:0!important/);
  assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu\[open\]>\.graphics-content\{position:absolute!important/);
 });
+
+test("Farm journal exposes a single navigation level and explicit quest states",()=>{
+ const panel=readFileSync(new URL("../gno3d/world-profile-panel.mjs",import.meta.url),"utf8");
+ for(const key of ["overview","fields","settings"])assert.equal([...html.matchAll(new RegExp('data-business-area="'+key+'"',"g"))].length,1);
+ assert.doesNotMatch(panel,/nav.className="business-areas"/);
+ for(const label of ["Completed","Ready to claim","Requirements not met"])assert.ok(panel.includes(label));
+});

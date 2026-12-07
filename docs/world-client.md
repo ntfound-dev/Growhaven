@@ -191,3 +191,7 @@ World Full Fields is read-only and shares the game's actual physical field proje
 
 ## 2026-12-07 — Compact Farm Journal header
 Journal-only header now uses a single compact title/profession row, removes the redundant YOUR FARM kicker, reduces title size and vertical padding, and keeps the close button visible. Other facility headers and journal actions remain unchanged. Visual device retest pending.
+
+
+## 2026-12-07 — Valley entry presentation
+Replaced the plain loading symbol with a lightweight inline SVG farm/sprout animation and indeterminate loading track. Added distinct loading, approval, wallet recovery and game-load failure states; locked-wallet instructions are concise, raw diagnostics remain available in a collapsed disclosure, and load failures expose a reload button. Animations stop for errors/recovery and respect reduced-motion preferences. No external animation assets, changes to chain reads, wallet approvals, transaction permissions, or Auto-sign. Tests updated; CI and device visual verification outstanding.

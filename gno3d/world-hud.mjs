@@ -50,7 +50,7 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-top-navigation>.mode>button:not(:disabled):hover,#farm-top-navigation>details>summary:hover,#farm-top-navigation>details[open]>summary{background:#ffffff18!important}
 #farm-top-navigation>details>summary:focus-visible{outline:2px solid #e8cc8c;outline-offset:-2px}
 #farm-top-navigation>#chain-world-panel>summary::after,#farm-top-navigation>#graphics-menu>summary::after{content:none!important;display:none!important}
-#farm-top-navigation>#graphics-menu>summary>svg,#farm-top-navigation>#graphics-menu>summary>.graphics-icon{display:none!important}
+#farm-top-navigation>#graphics-menu>summary>svg,#farm-top-navigation>#graphics-menu>summary>.graphics-icon,#farm-top-navigation>#graphics-menu>summary>span[aria-hidden="true"]{display:none!important}
 #farm-top-navigation>#graphics-menu[open]>.graphics-content{position:absolute!important;right:0;top:calc(100% + 5px);z-index:5;box-sizing:border-box;width:min(230px,100%);max-height:min(42dvh,250px);overflow:auto;overscroll-behavior:contain;background:#343e32f5;border:1px solid #d7c9ae66;border-radius:10px;box-shadow:0 8px 24px #17251d44}
 #farm-top-navigation>#graphics-menu:not([open])>.graphics-content{display:none!important}
 #farm-top-navigation>#chain-world-panel:not([open])>#wallet-popover{display:none!important}

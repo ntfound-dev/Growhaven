@@ -147,3 +147,7 @@ The prior production deployment 005f8e4 was READY; its browser crop shard timed 
 
 ## 2026-12-07 — Mobile Adena result closes immediately
 Physical Mises report: approval/result popup disappears while Growhaven is still waiting. Upstream Adena maps the boolean false to both disabled notification and automatic result close; session grant and revoke now request a visible result (true), while ordinary farm transactions are unchanged. Close the Adena result screen after reviewing it. Added progress labels for account, network, key preparation, approval, receipt and grant verification, and bounded preflight/network/receipt reads. Unknown callback outcomes remain unresolved; no resend, fee override or scope expansion. Added fixture coverage for missing callback, visible result option and preflight timeout. Physical confirmation and CI remain required; immediate popup disappearance before approval could have another cause. Source: https://github.com/onbloc/adena-wallet/blob/main/packages/adena-extension/src/inject.ts and https://github.com/onbloc/adena-wallet/blob/main/packages/adena-extension/src/pages/popup/wallet/approve-transaction-main/index.tsx .
+
+
+## 2026-12-07 — Compact wallet recovery
+The 3D farm Wallet Help / Check your last action dialog now shares the Auto-sign cream surface, brown serif heading, compact close button, typography, controls and muted status colors. Recovery confirmation, read-only sync and pending-transaction safeguards are unchanged. Updated the stylesheet cache version; mobile visual confirmation is still required.

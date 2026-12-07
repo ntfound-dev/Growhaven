@@ -6,8 +6,8 @@ import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=cafe34";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,CAFE_TERRACE} from "./village-layout.mjs?v=cafe37";
-import {buildCafe} from "./cafe-scene.mjs?v=cafe37";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads} from "./village-layout.mjs?v=cafe38";
+import {buildCafe} from "./cafe-scene.mjs?v=cafe38";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -151,11 +151,14 @@ async function startScene(){
  // Continuous radial streets with broad meeting space, not isolated rectangular patches.
  function disc(x,z,r,y,material){paved.push({x,z,r});const m=new T.Mesh(new T.CircleGeometry(r,64),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;}
  let streetLayer=0;function street(ax,az,bx,bz,width){paved.push({ax,az,bx,bz,w:width});const dx=bx-ax,dz=bz-az,m=plane((ax+bx)/2,(az+bz)/2,width,Math.hypot(dx,dz)+1.6,.006+streetLayer++*.00022,pathMat);m.rotation.z=Math.atan2(dx,dz);}
- for(const s of STATIONS){const x=worldPos(s.x),z=worldPos(s.z);street(0,0,x,z,s.id==="farm"?6:4.5);if(s.id!=="farm")disc(x,z,full&&s.id==="well"?8.0:5.9,.012,stoneMat);if(full&&s.id==="well"){const h=cityRoom(s,WORLD_SCALE);street(x+7,z+h.front+.8,x,z+h.front+.8,3.4);const t=CAFE_TERRACE;street(x-t.width/2+.8,z+h.front+t.centerZ,x+t.width/2-.8,z+h.front+t.centerZ,t.depth);}}
+ for(const r of villageRoads(full,WORLD_SCALE))street(r.ax,r.az,r.bx,r.bz,r.w);
+ for(const s of STATIONS){
+  if(s.id==="farm")continue;
+  if(full&&s.id==="well"){const c=cafeCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
+  else disc(worldPos(s.x),worldPos(s.z),5.9,.012,stoneMat);
+ }
  disc(0,0,9.3,.018,stoneMat);
  const plazaRim=new T.Mesh(new T.RingGeometry(8.65,9.05,64),mat(0xa58a5d));plazaRim.rotation.x=-Math.PI/2;plazaRim.position.y=.024;plazaRim.material=mat(0xa58a5d).clone();plazaRim.material.side=T.DoubleSide;scene.add(plazaRim);
- // Link adjacent districts so walking around the hub is just as useful as crossing it.
- for(const [a,b] of [["market","quests"],["quests","ranks"],["ranks","assets"],["assets","farm"],["farm","well"],["well","market"]]){const A=STATIONS.find(s=>s.id===a),B=STATIONS.find(s=>s.id===b);street(worldPos(A.x),worldPos(A.z),worldPos(B.x),worldPos(B.z),3.2);}
  function group(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;}
  function cyl(p,x,y,z,rt,rb,height,c,n=10){return mesh(p,new T.CylinderGeometry(rt,rb,height,n),c,x,y,z);}
  function roof(p,w,d,y,color){const geo=new T.BufferGeometry();const a=w/2,b=d/2,H=1.2;geo.setAttribute("position",new T.Float32BufferAttribute([-a,0,-b,a,0,-b,0,H,-b,-a,0,b,0,H,b,a,0,b,-a,0,-b,0,H,-b,0,H,b,-a,0,-b,0,H,b,-a,0,b,0,H,-b,a,0,-b,a,0,b,0,H,-b,a,0,b,0,H,b],3));geo.computeVertexNormals();const m=mesh(p,geo,color,0,y,0);m.material=mat(color).clone();m.material.side=T.DoubleSide;return m;}

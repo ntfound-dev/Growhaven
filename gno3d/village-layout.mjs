@@ -54,3 +54,17 @@ export function cafeZone(x,z,scale=2.4){const h=cityRoom(CAFE_ROOM,scale),dx=x-h
 // Dining furniture and terrace geometry use the same measured scene units.
 export const CAFE_DINING=Object.freeze({x:-3.15,rows:Object.freeze([2.35,4.35]),divider:Object.freeze({x:-3.85,z:.75,w:3.65,d:.32})});
 export const CAFE_TERRACE=Object.freeze({centerZ:3.2,width:11.6,depth:4.5,tableX:Object.freeze([-3.8,3.8]),tableZ:3.25});
+
+// Circular cafe court shifted toward the terrace to leave a paved outer margin.
+export function cafeCourt(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z+1.8,r:10.5};}
+export function villageRoads(full,scale=2.4){
+ const stations=villageStations(full),point=id=>{const s=stations.find(s=>s.id===id);return {x:s.x*scale,z:s.z*scale};},roads=[];
+ const add=(a,b,w)=>roads.push({ax:a.x,az:a.z,bx:b.x,bz:b.z,w});
+ for(const s of stations){if(full&&s.id==="well")continue;add({x:0,z:0},point(s.id),s.id==="farm"?6:4.5);}
+ for(const [a,b] of [["market","quests"],["quests","ranks"],["ranks","assets"],["assets","farm"],["farm","well"],["well","market"]]){
+  if(full&&a==="well")continue;
+  if(full&&b==="well"){const h=cityRoom(stations.find(s=>s.id==="well"),scale);add(point("farm"),{x:h.x+8.3,z:h.z+h.front+CAFE_TERRACE.centerZ},3.2);continue;}
+  add(point(a),point(b),3.2);
+ }
+ return roads;
+}

@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Café courtyard and rear road removal
+
+- Removed the Full-mode road joining Market to the rear of Café and redirected the Farm-to-Café approach to the front-side apron. Removed the radial path entering the Café footprint. Enlarged the circular stone courtyard from radius 8 to 10.5 scene units and shifted it 1.8 units toward the terrace, giving walls and outdoor seating a continuous paved margin. Legacy roads, building interiors, collisions and contracts remain unchanged. Vegetation exclusion uses the new court footprint. Device visual acceptance pending.
+
 ## 2026-12-07 — Café dining separation and terrace
 
 - Moved prep island rearward and dining tables toward the front; added a low planted divider with an open main aisle. Added two outdoor umbrella tables, four backed chairs, terrace decking and planters with collision boundaries and paved vegetation clearance. All café walls remain visible in interior mode, with only the front facade fading for visibility; roof and ceiling still cut away. Side and rear walls remain opaque. Existing indoor actions, inventory, wallet and contracts unchanged. Outdoor furniture is decorative and has no seating animation yet. Device rendering and CI acceptance pending.

@@ -1,4 +1,5 @@
 import {worldBag} from "./chain/world-farm.mjs";
+import {marketArt} from "./assets/market-art.mjs?v=resource25";
 
 export function farmHudInventory(session, fullMode) {
  const display = fullMode ? session?.displayProfile : null;
@@ -10,8 +11,16 @@ export function farmHudInventory(session, fullMode) {
  return {shown, bag};
 }
 
+export function installFarmResourceArt(doc, bag) {
+ for(const [kind,item] of [["gold","coins"],["seed","seed"],["crop","wheat"]]){
+  const previous=bag.querySelector(".stat."+kind+" svg");
+  if(!previous)continue;
+  const image=doc.createElement("img");image.className="hud-resource-art";image.alt="";image.setAttribute("aria-hidden","true");image.src=marketArt(item);previous.replaceWith(image);
+ }
+}
 export function installFarmShortcuts(doc, openBag) {
  const bag = doc.querySelector(".valley-hud .stats");
+ installFarmResourceArt(doc,bag);
  bag.setAttribute("role", "button");
  bag.tabIndex = 0;
  bag.setAttribute("aria-label", "Open shared bag");

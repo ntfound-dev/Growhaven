@@ -215,3 +215,7 @@ World Full Graphics now matches the Wallet parchment and brown palette, with a m
 
 ## 2026-12-07 — Compact field HUD
 Reduced the empty-field status badge and seed selector to compact text, padding and spacing; the seed selector minimum height is 32px. Primary Plant and other action controls retain their previous dimensions. No changes to gameplay, crop selection, wallet or Auto-sign. CSS regression checks added; visual device verification pending.
+
+
+## 2026-12-07 — Resource HUD artwork
+World Full resource counters now use the existing faceted item-art renderer: round gold Coin with the journal's Coin symbol, a seed bag for Seeds, and bundled wheat for Crops. Icons are compact and adapt to narrow screens. The count elements, live inventory totals, shared-bag shortcut, and offline layout remain unchanged. Source regression check added; mobile visual and CI verification pending.

@@ -163,7 +163,16 @@ async function worldScenarios(browser,c){
   const wallet = page.locator("#chain-world-panel");
   const writes = await page.evaluate(() => window.__testWrites || 0);
   assert.equal(await wallet.getAttribute("open"), null);
+  const graphicsBefore=await bounds(page,"#graphics-menu > summary");
   await wallet.locator("summary").click();
+  const popup=await bounds(page,"#wallet-popover"),graphicsAfter=await bounds(page,"#graphics-menu > summary");
+  assert.ok(popup.width<=233&&popup.height<=231,"Compact wallet exceeds size budget");
+  assert.ok(Math.abs(graphicsBefore.x-graphicsAfter.x)<1&&Math.abs(graphicsBefore.y-graphicsAfter.y)<1,"Wallet must not move Graphics");
+  assert.equal(await page.locator("#wallet-coins").textContent(),await page.locator("#coins").textContent());
+  assert.ok(await page.locator("#wallet-popover").evaluate(el=>getComputedStyle(el).backgroundColor==="rgb(251, 248, 240)"));
+  assert.equal(await page.locator("#world-actions-link").isVisible(),false);
+  await page.locator("#wallet-more").click();assert.equal(await page.locator("#world-actions-link").isVisible(),true);
+  await page.locator("#wallet-more").click();
   await page.locator("#gameplay-session-open").click();
   const consent = page.locator("#gameplay-session-consent");
   const enable = page.locator("#gameplay-session-enable");
@@ -197,7 +206,6 @@ async function worldScenarios(browser,c){
   assert.equal(await page.locator("#chain-world-panel").getAttribute("open"),null);
   await page.locator("#chain-summary").click();
   assert.equal(await page.locator("#farm-scope-note").isVisible(),true);
-  await bounds(page,"#chain-world-panel");assert.ok(await page.locator("#chain-world-panel").evaluate(el=>getComputedStyle(el).backgroundColor==="rgb(251, 248, 240)"),"Wallet must use neutral surface");assert.equal(await page.locator("#wallet-coins").textContent(),await page.locator("#coins").textContent());
   await page.locator("#world-open-panel").click();
   await page.locator("#world-panel").waitFor({state:"visible"});
   await shot("profile");

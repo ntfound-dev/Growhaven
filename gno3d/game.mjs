@@ -1,5 +1,5 @@
 import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "./home-pose.mjs";
-import {farmHudInventory,installFarmShortcuts,installCollapsibleHud} from "./world-hud.mjs?v=dock4";
+import {farmHudInventory,installFarmShortcuts,installCollapsibleHud} from "./world-hud.mjs?v=dock5";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedWheatBatch} from "./unified-fields.mjs";
 import * as T from "three";
 import {readAvatar,avatarStyle} from "./assets/player-avatar.mjs";

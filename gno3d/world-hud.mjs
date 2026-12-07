@@ -49,32 +49,58 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-top-navigation>.mode{position:static!important;display:flex!important;width:auto!important;max-width:100%;min-width:0;min-height:0!important;margin:0!important;padding:2px!important;justify-content:flex-start!important;align-items:center;flex-wrap:wrap!important;gap:3px;background:#343e32ed!important;border:1px solid #d7c9ae66!important;border-radius:10px;pointer-events:auto}
 #farm-top-navigation>.mode>button:not([hidden]){flex:0 0 auto!important;min-width:0;min-height:36px!important;padding:4px 8px!important;font:650 11px/1.1 system-ui!important;white-space:nowrap!important}
 #farm-top-navigation>.mode>button[hidden]{display:none!important}
-#farm-top-navigation>#chain-world-panel{position:relative!important;inset:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;margin:0!important;pointer-events:auto}
-#farm-top-navigation>#chain-world-panel:not([open]){width:auto!important;height:42px!important;min-width:0!important;padding:0 9px!important;background:#343e32ed!important;border:1px solid #d7c9ae66!important;border-radius:10px}
-#farm-top-navigation>#chain-world-panel[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:min(290px,100%)!important;max-height:min(48dvh,310px)!important;padding:0 12px 12px!important;background:#fbf8f0!important;color:#3d352a!important;border:1px solid #dcd3c4!important;border-radius:14px;box-shadow:0 8px 26px #17251d44;overscroll-behavior:contain;touch-action:pan-y}
-#farm-top-navigation>#chain-world-panel[open]>summary{margin:0 -12px;padding:0 12px;min-height:42px;background:#f0e8da;border-bottom:1px solid #e1d5c3;color:#493a2c;font:750 14px/1.2 system-ui;position:sticky;top:0;z-index:1}
-#farm-top-navigation>#chain-world-panel[open]>summary::after{color:#876644}
-#farm-top-navigation>#chain-world-panel[open]>#chain-account{display:block;background:#fffdf8;border:1px solid #e5dbcd;border-radius:9px;padding:9px 10px;color:#493a2c;font:650 12px/1.25 system-ui;overflow-wrap:anywhere}
-#farm-top-navigation>#chain-world-panel[open]>#chain-account::before{content:"ADENA · ONYX TESTNET";display:block;margin-bottom:4px;color:#8a7459;font:650 9px/1.2 system-ui;letter-spacing:.08em}
-#farm-top-navigation>#chain-world-panel[open]>#farm-scope-note{display:none}
-#farm-top-navigation>#chain-world-panel[open]>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
-#farm-top-navigation>#chain-world-panel[open] button{min-height:40px;padding:7px 9px;color:#493a2c;background:#f2e9db;border:1px solid #dfd2be;border-radius:9px;font:650 12px/1.25 system-ui;text-align:center;touch-action:manipulation}
-#farm-top-navigation>#chain-world-panel[open] button[hidden],#farm-top-navigation>#chain-world-panel[open] small[hidden],#farm-top-navigation>#chain-world-panel[open] a[hidden]{display:none!important}
-#farm-top-navigation>#chain-world-panel[open] button:not([hidden]):disabled{display:block;opacity:.55;cursor:not-allowed}
-#farm-top-navigation>#chain-world-panel[open] #chain-refresh:not([hidden]){grid-column:1/-1;background:#f2e9db}
-#farm-top-navigation>#chain-world-panel[open] #chain-claim:not([hidden]),#farm-top-navigation>#chain-world-panel[open] #chain-check:not([hidden]){grid-column:1/-1;background:#876644;color:#fff}
-#farm-top-navigation>#chain-world-panel[open] #gameplay-session-open:not([hidden]){margin:0;min-height:44px;background:#315e46;color:#fff;border-color:#315e46;text-align:left;padding:10px 12px}
-#farm-top-navigation>#chain-world-panel[open] #gameplay-session-reason:not([hidden]),#farm-top-navigation>#chain-world-panel[open] #chain-hash:not([hidden]){color:#8a5e3f;background:#f7efe2;border-radius:7px;padding:7px 9px;font:500 11px/1.35 system-ui;overflow-wrap:anywhere}
-#farm-top-navigation>#chain-world-panel[open]>#world-needs{display:none}
-#farm-top-navigation>#chain-world-panel[open] #world-open-panel:not([hidden]){background:#fffdf8;border:1px solid #e5dbcd;text-align:left;padding:8px 10px}
-#farm-top-navigation>#chain-world-panel[open] a:not([hidden]){min-height:38px;color:#876644;font:600 11px/1.3 system-ui;text-decoration:none;padding:4px 2px}
-#farm-top-navigation>#chain-world-panel[open] #chain-review-link:not([hidden]){background:#f2e0bd;color:#654425;padding:8px;border-radius:8px}
-#farm-top-navigation>#chain-world-panel[open] #chain-switch:not([hidden]){border-top:1px solid #e7ddcf}
-#farm-top-navigation>#chain-world-panel[open] #wallet-coin-balance:not([hidden]){display:flex;justify-content:space-between;align-items:center;padding:0 2px;color:#6e5e4b;font:600 11px/1.3 system-ui}
-#farm-top-navigation>#chain-world-panel[open] #wallet-coin-balance b{font:750 15px/1.1 system-ui;color:#493a2c}
+/* The wallet trigger never grows. Its body floats below the navigation. */
+#farm-top-navigation>#chain-world-panel{position:static!important;inset:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;margin:0!important;pointer-events:auto;box-sizing:border-box;width:auto!important;height:42px!important;min-width:0!important;max-width:100%!important;max-height:none!important;overflow:visible!important;padding:0 9px!important;background:#343e32ed!important;border:1px solid #d7c9ae66!important;border-radius:10px;box-shadow:none}
+#farm-top-navigation>#chain-world-panel[open]>summary,#farm-top-navigation>#chain-world-panel:not([open])>summary{height:40px;min-height:40px;padding:0!important;gap:6px;font:650 11px/1.1 system-ui;color:#fff8e8;touch-action:manipulation}
+#farm-top-navigation>#chain-world-panel[open]>summary::after{color:#ead6aa}
+#farm-top-navigation>#chain-world-panel:not([open])>#wallet-popover{display:none!important}
+#farm-top-navigation>#chain-world-panel[open]>#wallet-popover{position:absolute;left:0;top:calc(100% + 5px);z-index:5;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:min(232px,100%);max-height:min(42dvh,230px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:9px;margin:0;background:#fbf8f0;color:#493a2c;border:1px solid #dcd3c4;border-radius:12px;box-shadow:0 8px 24px #17251d44;pointer-events:auto}
+#wallet-popover #chain-account{display:block;padding:7px 8px;background:#fffdf8;border:1px solid #e5dbcd;border-radius:8px;color:#493a2c;font:650 11px/1.25 system-ui;overflow-wrap:anywhere}
+#wallet-popover #chain-account::before{content:"ADENA · ONYX TESTNET";display:block;margin-bottom:3px;color:#8a7459;font:650 9px/1.2 system-ui;letter-spacing:.06em}
+#wallet-popover #farm-scope-note,#wallet-popover #world-needs{display:none!important}
+#wallet-popover .wallet-balance-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:0}
+#wallet-popover .wallet-balance-row>div{display:flex;flex-wrap:wrap;gap:4px;margin:0;justify-content:flex-end;flex:1 1 auto}
+#wallet-popover #wallet-coin-balance:not([hidden]){display:flex;align-items:baseline;gap:5px;color:#6e5e4b;font:600 10px/1.2 system-ui}
+#wallet-popover #wallet-coin-balance b{font:750 15px/1.1 system-ui;color:#493a2c}
+#farm-top-navigation #wallet-popover button{min-height:36px!important;padding:5px 8px!important;color:#493a2c;background:#f2e9db;border:1px solid #dfd2be;border-radius:8px;font:650 11px/1.2 system-ui;text-align:center;touch-action:manipulation}
+#farm-top-navigation #wallet-popover button[hidden],#farm-top-navigation #wallet-popover small[hidden],#farm-top-navigation #wallet-popover a[hidden],#wallet-popover #wallet-more-content[hidden]{display:none!important}
+#farm-top-navigation #wallet-popover button:not([hidden]):disabled{display:block;opacity:.55;cursor:not-allowed}
+#farm-top-navigation #wallet-popover #chain-claim:not([hidden]),#farm-top-navigation #wallet-popover #chain-check:not([hidden]){background:#876644;color:#fff}
+#farm-top-navigation #wallet-popover #gameplay-session-open:not([hidden]){margin:0;width:100%;min-height:38px!important;background:#315e46;color:#fff;border-color:#315e46;text-align:left;padding:8px 9px!important}
+#wallet-popover #gameplay-session-reason:not([hidden]),#wallet-popover #chain-hash:not([hidden]){color:#8a5e3f;background:#f7efe2;border-radius:7px;padding:6px 8px;font:500 10px/1.3 system-ui;overflow-wrap:anywhere}
+#farm-top-navigation #wallet-popover #wallet-more{display:flex;justify-content:space-between;align-items:center;min-height:32px!important;background:transparent;border:0;padding:2px 3px!important;color:#78644b}
+#wallet-more::after{content:"+";font-size:14px}#wallet-more[aria-expanded=true]::after{content:"−"}
+#wallet-popover #wallet-more-content:not([hidden]){display:grid;gap:4px;margin:0;padding-top:3px;border-top:1px solid #e7ddcf}
+#farm-top-navigation #wallet-popover a:not([hidden]){min-height:32px;color:#876644;font:600 11px/1.3 system-ui;text-decoration:none;padding:4px 2px}
+#farm-top-navigation #wallet-popover #chain-review-link:not([hidden]){background:#f2e0bd;color:#654425;padding:8px;border-radius:8px}
 #farm-hud-dock>#notice{grid-column:1!important;grid-row:4!important;justify-self:start;max-width:min(100%,360px);pointer-events:none}
 @media(max-width:350px){#farm-hud-dock #farm-menu-toggle{padding:0 7px;gap:4px}#farm-top-navigation>#graphics-menu>summary{padding:0 6px!important}#farm-top-navigation>.mode>button:not([hidden]){font-size:10px!important;padding:4px 6px!important}}
 `;
+
+// Reuse the existing buttons, IDs and transaction listeners; only change layout.
+export function installWalletPopover(doc,wallet){
+ const content=Array.from(wallet.children).filter(node=>node.tagName!=="SUMMARY");
+ const body=doc.createElement("div");body.id="wallet-popover";
+ const balanceRow=doc.createElement("div");balanceRow.className="wallet-balance-row";
+ const more=doc.createElement("button");more.id="wallet-more";more.type="button";more.textContent="More options";more.setAttribute("aria-controls","wallet-more-content");more.setAttribute("aria-expanded","false");
+ const extra=doc.createElement("div");extra.id="wallet-more-content";extra.hidden=true;
+ const extraIds=new Set(["world-open-panel","world-actions-link","chain-switch"]);
+ const balance=content.find(el=>el.id==="wallet-coin-balance"),actions=content.find(el=>el.tagName==="DIV");
+ for(const el of content){
+  if(extraIds.has(el.id))extra.append(el);
+  else if(el!==balance&&el!==actions)body.append(el);
+ }
+ if(balance)balanceRow.append(balance);
+ if(actions)balanceRow.append(actions);
+ const account=content.find(el=>el.id==="chain-account");
+ if(account)account.after(balanceRow);else body.append(balanceRow);
+ body.append(more,extra);wallet.append(body);
+ const reset=()=>{extra.hidden=true;more.setAttribute("aria-expanded","false");};
+ more.addEventListener("click",()=>{extra.hidden=!extra.hidden;more.setAttribute("aria-expanded",String(!extra.hidden));});
+ wallet.addEventListener("toggle",()=>{if(!wallet.open)reset();});
+ return reset;
+}
+
 // Move existing controls, rather than creating duplicate wallet/graphics handlers.
 export function installCollapsibleHud(doc){
  const hud=doc.querySelector(".valley-hud"),mode=hud.querySelector(".mode"),wallet=doc.getElementById("chain-world-panel"),camera=doc.querySelector(".camera-tools"),graphics=doc.getElementById("graphics-menu");
@@ -84,9 +110,10 @@ export function installCollapsibleHud(doc){
  toggle.type="button";toggle.id="farm-menu-toggle";toggle.className="farm-menu-toggle";toggle.setAttribute("aria-controls",nav.id);
  const icon=doc.createElement("span");icon.setAttribute("aria-hidden","true");icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';const label=doc.createElement("span");toggle.append(icon,label);
  tools.append(toggle,camera);nav.append(mode,wallet);if(graphics)nav.append(graphics);hud.querySelector(".hud").after(tools,nav);
+ const resetWallet=installWalletPopover(doc,wallet);
  function setExpanded(expanded){
   nav.hidden=!expanded;toggle.setAttribute("aria-expanded",String(expanded));label.textContent=expanded?"Hide menu":"Menu";
-  if(!expanded){wallet.open=false;if(graphics)graphics.open=false;}
+  if(!expanded){wallet.open=false;resetWallet();if(graphics)graphics.open=false;}
  }
  toggle.addEventListener("click",event=>{setExpanded(nav.hidden);if(event?.detail>0)doc.querySelector("#world canvas")?.focus();});
  wallet.addEventListener("toggle",()=>{if(wallet.open&&graphics?.open)graphics.open=false;});

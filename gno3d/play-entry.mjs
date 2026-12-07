@@ -10,7 +10,7 @@ let busy=false;
 async function enterGame(){
  el("entry-recovery").hidden=true;
  el("entry-message").textContent="Preparing your farm…";
- try{await import("./game.mjs?v=dock4");document.body.classList.remove("entry-loading");}
+ try{await import("./game.mjs?v=dock5");document.body.classList.remove("entry-loading");}
  catch(e){el("entry-message").textContent="The valley could not load. Check your internet connection and WebGL support. Reload to retry.";console.error(e);}
 }
 async function enterWorld(connect=false){

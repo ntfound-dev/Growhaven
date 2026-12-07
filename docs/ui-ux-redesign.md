@@ -310,3 +310,7 @@ Move the existing Graphics disclosure into the same collapsible navigation as Fa
 
 ## 2026-12-07 — Compact Wallet panel
 World Full wallet uses a warm neutral card with account, verified in-game Coin balance, Sync and prominent auto-sign access. Remove redundant farm help and needs from the wallet view. Keep claim, transaction check, unresolved review, disabled state explanations and advanced tools; no change to signing permissions or transaction flows. Graphics and Wallet disclosures close each other. Entry assets versioned to dock4. Added browser style/balance and disclosure tests; device verification pending.
+
+
+## 2026-12-07 — Wallet size correction
+Wallet summary stays the same size when opened. Move existing wallet controls into a 232 CSS-pixel floating popover anchored below the menu; balance and Sync share a row; secondary navigation uses a More options disclosure. The popover does not participate in the navigation flex layout, preventing Graphics from being pushed down. Preserve claim, pending review, auto-sign and advanced actions. Restore the legacy-world browser assertion and apply compact-size, no-shift, balance and disclosure checks only to World Full. Version assets to dock5. Real mobile visual verification pending.

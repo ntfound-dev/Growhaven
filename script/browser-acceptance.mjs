@@ -88,7 +88,8 @@ async function worldScenarios(browser,c){
    body:source+`
     export function workSample(){
      return {x:player.position.x,z:player.position.z,action:chainWork?.action,
-      pouch:fertilizerPouch.visible,can:can.visible,sickle:sickle.visible,
+      pouch:fertilizerPouch.visible,can:can.visible,sickle:sickle.visible,seedPouch:seedPouch.visible,basket:basket.visible,
+      elbow:elbows[1].rotation.x,tilt:can.rotation.x,
       impacts:particles.filter(p=>p.m.visible).map(p=>({x:p.to.x,z:p.to.z}))};
     }`
   });});
@@ -144,6 +145,9 @@ async function worldScenarios(browser,c){
    assert.equal(first.pouch,action==="fertilize");
    assert.equal(first.can,action==="water");
    assert.equal(first.sickle,action==="harvest");
+   assert.equal(first.seedPouch,action==="plant");
+   if(action==="water")assert.ok(first.tilt>0&&first.elbow<0,"Watering must tilt the can with a bent elbow");
+   if(action==="harvest")assert.equal(first.basket,true);
    await page.waitForFunction(({x,z,action})=>{
     const sample=window.sampleWork();
     return sample.action===action && Math.hypot(sample.x-x,sample.z-z)>.55 &&
@@ -154,7 +158,7 @@ async function worldScenarios(browser,c){
    assert.equal(await page.evaluate(()=>window.__testWrites),1);
    await page.waitForFunction(()=>!window.sampleWork().action,undefined,{timeout:60000});
    const finished=await page.evaluate(()=>window.sampleWork());
-   assert.equal(finished.can,false);assert.equal(finished.pouch,false);assert.equal(finished.sickle,false);
+   assert.equal(finished.can,false);assert.equal(finished.pouch,false);assert.equal(finished.sickle,false);assert.equal(finished.seedPouch,false);
    assert.equal(await page.locator("#coins").textContent(),"20");
    assert.equal(await page.evaluate(()=>window.__testWrites),1);
    // Each scenario has a separate disposable browser session journal.

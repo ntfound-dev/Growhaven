@@ -81,7 +81,9 @@ async function worldScenarios(browser,c){
  // This read-only probe exists only in the intercepted fixture module.
  async function cropWorkScenarios(){
   const source=await readFile(new URL("../gno3d/game.mjs",import.meta.url),"utf8");
-  await page.route("**/gno3d/game.mjs",r=>r.fulfill({
+  let gameModuleUrl;
+  await page.route(url=>url.pathname.endsWith("/gno3d/game.mjs"),r=>{
+   gameModuleUrl=r.request().url();return r.fulfill({
    contentType:"text/javascript",
    body:source+`
     export function workSample(){
@@ -89,7 +91,7 @@ async function worldScenarios(browser,c){
       pouch:fertilizerPouch.visible,can:can.visible,sickle:sickle.visible,
       impacts:particles.filter(p=>p.m.visible).map(p=>({x:p.to.x,z:p.to.z}))};
     }`
-  }));
+  });});
   state="claimed";
   // Gameplay shard measures movement and tools, not GPU throughput. Visual shards retain their own quality tests.
   await ctx.addInitScript(()=>localStorage.setItem("growhaven-graphics-v1","low"));
@@ -101,7 +103,9 @@ async function worldScenarios(browser,c){
    await page.locator("#full-hud-action").filter({hasText:"Farm journal"}).waitFor({state:"visible"});
    const top=await bounds(page,"#farm-top-tools"),menu=await bounds(page,"#farm-menu-toggle"),graphics=await bounds(page,"#graphics-menu > summary"),rotate=await bounds(page,"#turn"),zoom=await bounds(page,"#zoom");assert.ok(!intersects(menu,graphics)&&!intersects(graphics,rotate)&&!intersects(rotate,zoom),"Upper dock overlaps");assert.ok(top.y+top.height<page.viewportSize().height*.4,"Dock must remain in upper area");assert.ok(await page.locator("#farm-menu-toggle").evaluate(el=>getComputedStyle(el).backgroundColor.startsWith("rgba(52, 62, 50,")),"Menu stylesheet must be active");
    await page.locator("#farm-menu-toggle").click();assert.equal(await page.locator("#full-hud-action").isVisible(),false);assert.equal(await page.locator("#graphics-menu > summary").isVisible(),false);await page.locator("#farm-menu-toggle").click();assert.equal(await page.locator("#full-hud-action").isVisible(),true);assert.equal(await page.locator("#farm-top-navigation > #graphics-menu > summary").isVisible(),true);
-   await page.locator("#world canvas").focus();
+   // The menu button retains focus on desktop; canvas is not natively focusable.
+   await page.locator("#world canvas").evaluate(canvas=>{canvas.tabIndex=0;canvas.focus();});
+   assert.equal(await page.locator("#world canvas").evaluate(canvas=>document.activeElement===canvas),true);
    assert.equal(await page.locator("#workspace-open").isVisible(),false);
    // Reach the existing inside-fence crop bed using normal movement.
    await page.keyboard.down("ArrowUp");
@@ -111,15 +115,16 @@ async function worldScenarios(browser,c){
    try{await page.waitForFunction(()=>Number(document.querySelector("#world canvas")?.dataset.farmX)<.15,{},{timeout:30000});}
    finally{await page.keyboard.up("ArrowLeft");}
    if(action==="plant"){await page.locator("#field-seed-trigger").click();await page.locator("[data-field-seed=tomato]").click();}
-   await page.evaluate(async()=>{
-    const {workSample}=await import("./game.mjs");
+   assert.ok(gameModuleUrl,"Expected the actual versioned game module to load");
+   await page.evaluate(async moduleUrl=>{
+    const {workSample}=await import(moduleUrl);
     window.sampleWork=workSample;
     window.adena.DoContract=params=>new Promise(resolve=>{
      window.__fieldCall=params.messages[0].value;
      window.__testWrites=(window.__testWrites||0)+1;
      window.approve=hash=>resolve({status:"success",code:0,data:{hash}});
     });
-   });
+   },gameModuleUrl);
    const trigger=page.locator(action==="fertilize"?"#commercial-fertilize":"#action");
    await trigger.filter({hasText:new RegExp(action,"i")}).click();
    await page.waitForFunction(()=>window.__testWrites===1);

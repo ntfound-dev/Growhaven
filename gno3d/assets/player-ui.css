@@ -437,3 +437,37 @@
 #world-panel[data-context="Journal"] #world-profile-role{font:550 10px/1.2 system-ui;margin:0;color:#78644b}
 #world-panel[data-context="Journal"] #world-close-panel{flex:none;width:34px;height:34px;min-width:34px;min-height:34px;font-size:18px;margin:0;padding:0}
 #world-panel[data-context="Journal"] .journal-tabs:not([hidden]){padding:4px 8px}
+
+
+/* Entry screen: lightweight inline artwork; no external image or animation dependency. */
+.entry-loading #entry-screen{box-sizing:border-box;background:radial-gradient(ellipse at 50% 20%,#365440 0%,#243b30 55%,#1e3229 100%);padding:22px 18px;color:#f8f1e2;overflow:auto;justify-content:safe center}
+#entry-screen .entry-shell{width:min(320px,100%);display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto;box-sizing:border-box}
+#entry-screen .entry-brand{display:grid;gap:3px;justify-items:center}
+#entry-screen .entry-brand span{font:700 20px/1.1 Georgia,serif;letter-spacing:.01em}
+#entry-screen .entry-brand small{font:600 9px/1.3 system-ui;letter-spacing:.22em;color:#c0cdb5}
+#entry-screen .entry-emblem{width:116px;height:116px;margin:7px 0 0;flex:none}
+#entry-screen .entry-emblem svg{width:100%;height:100%;overflow:visible}
+#entry-screen .entry-sprout{transform-box:fill-box;transform-origin:50% 100%;animation:entry-sway 2.8s ease-in-out infinite}
+#entry-screen .entry-sun{transform-box:fill-box;transform-origin:center;animation:entry-sun 3s ease-in-out infinite}
+#entry-screen #entry-title{font:700 clamp(22px,5.8vw,30px)/1.15 Georgia,serif;color:#fbf3e2;margin:0}
+#entry-screen #entry-message{font:500 12px/1.5 system-ui;color:#c8d5c2;margin:0;max-width:36ch;overflow-wrap:anywhere}
+#entry-screen .entry-progress{height:4px;width:112px;background:#ffffff1c;border-radius:99px;overflow:hidden;margin:3px 0 5px}
+#entry-screen .entry-progress span{display:block;width:45%;height:100%;border-radius:99px;background:#e5cc91;animation:entry-loading-track 1.5s ease-in-out infinite}
+#entry-screen[data-state="wallet"] .entry-progress,#entry-screen[data-state="error"] .entry-progress{display:none}
+#entry-screen[data-state="wallet"] .entry-sprout,#entry-screen[data-state="wallet"] .entry-sun,#entry-screen[data-state="error"] .entry-sprout,#entry-screen[data-state="error"] .entry-sun{animation:none}
+#entry-screen #entry-recovery{box-sizing:border-box;width:100%;max-width:300px;padding:12px;margin:0;background:#f8f2e6;color:#493a2c;border:1px solid #e0d3bc;border-radius:14px}
+#entry-screen #entry-connect,#entry-screen #entry-reload{display:block;box-sizing:border-box;width:100%;min-height:44px;padding:8px 12px;margin:0;border:0;border-radius:9px;background:#e6cc91;color:#263d30!important;font:700 13px/1.3 system-ui;touch-action:manipulation}
+#entry-screen #entry-connect{background:#315e46;color:#fff!important}
+#entry-screen #entry-recovery p{font:500 11px/1.45 system-ui;color:#77634d;margin:8px 0 0}
+#entry-screen #entry-recovery a{color:#795c3a;font:650 12px system-ui;margin:2px 0 0;min-height:40px}
+#entry-screen #entry-error-details{border-top:1px solid #e4d9c7;padding:8px 0 0;text-align:left;color:#78644b;font:500 10px/1.4 system-ui}
+#entry-screen #entry-error-details p{overflow-wrap:anywhere;font-size:10px}
+#entry-screen [hidden]{display:none!important}
+#entry-screen .entry-back{font:550 11px/1.3 system-ui;color:#d3c5a4;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;justify-content:center;margin:0}
+#entry-screen .entry-back:hover{text-decoration:underline}
+#entry-screen :focus-visible{outline:2px solid #e7cc91;outline-offset:3px}
+@keyframes entry-sway{0%,100%{transform:rotate(-3deg) scaleY(.96)}50%{transform:rotate(3deg) scaleY(1.02)}}
+@keyframes entry-sun{0%,100%{opacity:.8}50%{opacity:1}}
+@keyframes entry-loading-track{0%{transform:translateX(-110%)}100%{transform:translateX(245%)}}
+@media(max-height:460px) and (orientation:landscape){#entry-screen .entry-shell{gap:7px}#entry-screen .entry-emblem{width:65px;height:65px;margin:0}#entry-screen .entry-brand small{display:none}}
+@media(prefers-reduced-motion:reduce){#entry-screen .entry-sprout,#entry-screen .entry-sun,#entry-screen .entry-progress span{animation:none}#entry-screen .entry-progress span{width:100%;opacity:.7}}

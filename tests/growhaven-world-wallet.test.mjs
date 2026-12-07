@@ -55,12 +55,12 @@ test("Browser gameplay candidate narrows grants and refuses unapproved commands"
 });
 
 
-import {gameplayFee} from "../gno3d/chain/gameplay-session.mjs";
+import {gameplayFee,gameplaySimulationLimit} from "../gno3d/chain/gameplay-session.mjs";
 test("Session gas estimates use bounded fee and remaining lifetime budget",()=>{
  assert.deepEqual(gameplayFee(100000n,{amount:1000,gas:100000,denom:"ugnot"},2000n),{gas_wanted:150000n,gas_fee:"1500ugnot"});
  assert.deepEqual(gameplayFee(100000n,null,1n),{gas_wanted:150000n,gas_fee:"1ugnot"});
  assert.throws(()=>gameplayFee(100000n,{amount:1000,gas:100000,denom:"ugnot"},1499n),/budget/);
- assert.throws(()=>gameplayFee(9000000n,null,200000n),/limit/);
+ assert.throws(()=>gameplayFee(9000000n,null,200000n,10000000n),/limit/);
  assert.throws(()=>gameplayFee(100000n,{amount:1000,gas:100000,denom:"bad"},2000n),/price/);
 });
 
@@ -199,4 +199,18 @@ test("On-chain grant resolves before the wallet callback deadline, with omitted 
  const adena={GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:async req=>{requests++;grant=req.messages[0].value;return new Promise(()=>{});}};
  const api=createGameplaySession({sdk,adena,approvalTimeout:60000,grantPollMs:5,now:()=>1000});
  const result=await api.enable({confirmed:true,expectedMaster:account});assert.equal(result.verifiedGrant,true);assert.equal(api.status().active,true);assert.equal(requests,1);
+});
+
+
+test("Gameplay simulation follows consensus and signs only measured affordable gas",()=>{
+ assert.equal(gameplaySimulationLimit("250000000"),200000000n);
+ assert.equal(gameplaySimulationLimit("50000000"),50000000n);
+ assert.equal(gameplaySimulationLimit("-1"),200000000n);
+ for(const bad of [undefined,"0","-2",50,"invalid"])assert.throws(()=>gameplaySimulationLimit(bad),/block gas/);
+ const price={amount:1,gas:1000,denom:"ugnot"};
+ assert.deepEqual(gameplayFee(30000000n,price,500000n,50000000n),{gas_wanted:39020000n,gas_fee:"39020ugnot"});
+ assert.throws(()=>gameplayFee(30000000n,price,39019n,50000000n),/budget/);
+ assert.throws(()=>gameplayFee(30000000n,price,500000n,35000000n),/limit/);
+ assert.throws(()=>gameplayFee(180000000n,price,500000n),/limit/);
+ assert.throws(()=>gameplayFee(30000000n,{amount:1,gas:100,denom:"ugnot"},500000n),/budget/);
 });

@@ -11,15 +11,14 @@ export const STATIONS=Object.freeze([
  {id:"farm",name:"Your private farm",x:0,z:9,color:0x557647,action:null}
 ].map(Object.freeze));
 export const CITY_ROOMS=Object.freeze([
- {id:"kitchen",name:"Chef kitchen",x:-9,z:0,color:0xb56b4d,room:true,action:null},
- {id:"workshop",name:"Craftsman workshop",x:9,z:0,color:0x637a8d,room:true,action:null},
- {id:"warehouse",name:"Warehouse",x:0,z:-10,color:0x657f55,room:true,action:null}
+ {id:"workshop",name:"Craftsman workshop",x:9,z:0,color:0x637a8d,room:true,action:null}
 ].map(Object.freeze));
 const CAFE_ROOM=Object.freeze({...STATIONS.find(s=>s.id==="well"),room:true,color:0xa87554});
+export const canonicalVillageStation=id=>["kitchen","warehouse"].includes(id)?"well":id;
 export const villageStations=full=>full?[...STATIONS.map(s=>s.id==="well"?CAFE_ROOM:s),...CITY_ROOMS]:STATIONS;
-export function cityRoom(s,scale=2.4){const kitchen=s.id==="kitchen",cafe=s.id==="well";return {x:s.x*scale,z:s.z*scale,w:cafe?9.2:kitchen?8:5.8,d:cafe?8.4:kitchen?7.2:4.4,front:cafe?4.2:kitchen?3.6:2.2,doorW:cafe?3:kitchen?2.8:2,progress:1};}
+export function cityRoom(s,scale=2.4){const cafe=s.id==="well";return {x:s.x*scale,z:s.z*scale,w:cafe?12:5.8,d:cafe?11.2:4.4,front:cafe?5.6:2.2,doorW:cafe?3.2:2,progress:1};}
 export function cityWorkPoint(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z-.25};}
-export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&(s.id==="well"||Math.hypot(x-p.x,z-p.z)<(s.id==="kitchen"?2:1.3));}
+export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&(s.id==="well"||Math.hypot(x-p.x,z-p.z)<1.3);}
 export function nearPortal(x,z,full=false){const portal=villagePortal(full);return Math.hypot(x-portal.x,z-portal.z)<=2.1;}
 export function nearestStation(x,z,radius=2.5){
  let best=null,d=radius;
@@ -27,7 +26,7 @@ export function nearestStation(x,z,radius=2.5){
  return best;
 }
 export function villageDestination(id,full=false){
- const s=STATIONS.find(x=>x.id===id);if(!s)throw Error("Unknown village station");
+ const s=STATIONS.find(x=>x.id===(full?canonicalVillageStation(id):id));if(!s)throw Error("Unknown village station");
  return s.action?"./world-play.html"+(full?"?realm=full":"")+"#"+(full&&id==="assets"?"full-market-links":s.action):"./play.html?mode="+(full?"world-full":"world");
 }
 

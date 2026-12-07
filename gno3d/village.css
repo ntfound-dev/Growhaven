@@ -434,3 +434,5 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 #station-panel .chef-needs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #station-panel .chef-needs meter{width:100%;accent-color:#9d784e}
 @media(max-height:480px) and (orientation:landscape){#station-panel.chef-surface{top:8px;bottom:8px;max-height:calc(100dvh - 16px);width:min(440px,54vw)}}
+
+#station-panel.chef-surface .chef-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}#station-panel.chef-surface .chef-tabs button{padding:5px 2px;font-size:11px}

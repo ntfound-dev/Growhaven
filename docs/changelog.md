@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Unified Village Café
+
+- Combined the standalone World Full Kitchen and village Warehouse with the Café in one walk-in 12 × 11.2 scene-unit building. The directory/map no longer list the removed buildings; old station query links map to the Café. One facility panel offers Kitchen, Food, Drinks and Warehouse; existing contract calls and shared inventory remain unchanged and accessible to every profession subject to contract permissions. The interior includes cooking ranges, oven, prep sink, dining, service counter and a walk-in storage area. Legacy World and private farm warehouse are unchanged. Visual and browser acceptance pending.
+
 ## 2026-12-07 — Chef UI and Café pantry
 
 - Full-mode Café is now a walk-in 9.2 × 8.4 room with dining tables, service counter, beverage props and an interior pantry nook. The Kitchen recipe book uses selectable cooking stations and compact food/drink/pantry tabs. Existing bread, breakfast, soup, water, milk, and egg actions use existing signed commands; planned recipes are read-only, explicitly unavailable on the current realm.

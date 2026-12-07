@@ -48,6 +48,7 @@ test("Browser gameplay candidate narrows grants and refuses unapproved commands"
  const expected={master,address,publicKey:"key",expiresAt:2000,budget:1000n};
  const record={address,master_address:master,public_key:{"@type":"/tm.PubKeySecp256k1",value:"key"},expires_at:2000,spend_period:0,allow_paths:msg.value.allow_paths,spend_limit:"1000ugnot",spend_used:"100ugnot",account_number:"4",sequence:"0"};
  assert.deepEqual(verifyGameplayGrant(record,expected,1000),{accountNumber:"4",sequence:"0",remaining:900n});
+ assert.deepEqual(verifyGameplayGrant({...record,spend_period:undefined},expected,1000),{accountNumber:"4",sequence:"0",remaining:900n});
  assert.throws(()=>verifyGameplayGrant({...record,allow_paths:["*"]},expected,1000));assert.throws(()=>verifyGameplayGrant(record,expected,2000));assert.throws(()=>verifyGameplayGrant({...record,spend_period:60},expected,1000));
  assert.ok(sessionActionAllowed("Plant"));assert.ok(sessionActionAllowed("FertilizeFarmerBatch"));assert.ok(!sessionActionAllowed("TransferAsset"));assert.ok(!sessionActionAllowed("BuyCow"));assert.ok(!sessionActionAllowed("ChangeProfession"));
  const api=createGameplaySession({sdk:{},adena:{}});await assert.rejects(api.enable(),/consent/);await assert.rejects(api.submit({action:"TransferAsset"}),/manual/);assert.equal(api.status().active,false);
@@ -189,4 +190,13 @@ test("World wallet clears unknown journal only after verified live grant",async(
  const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};let active=false;
  const api=createWorldWallet({realm:WORLD_FULL_REALM,storage,rpc:{status:async()=>({height:1})},wallet:{account:async()=>account},reader:{realm:WORLD_FULL_REALM},gameplayFactory:async()=>({status:()=>({active}),enable:async o=>{o.beforeApproval();active=true;return {verifiedGrant:true};}})});
  const scope=await api.resume();await api.enableGameplay(scope,true);assert.equal(api.recovery(scope),null);
+});
+
+test("On-chain grant resolves before the wallet callback deadline, with omitted lifetime period",async()=>{
+ const key=Uint8Array.of(2,...Array(32).fill(1)),address="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";let requests=0,grant;
+ const provider={getStatus:async()=>({node_info:{network:"onyx-1"},sync_info:{catching_up:false}}),getGasPrice:async()=>({amount:1,gas:1000,denom:"ugnot"}),getSession:async(m,a)=>{assert.equal(m,account);assert.equal(a,address);return {address,master_address:account,public_key:{"@type":"/tm.PubKeySecp256k1",value:btoa(String.fromCharCode(...key))},expires_at:Number(grant.expires_at),allow_paths:grant.allow_paths,spend_limit:grant.spend_limit,spend_used:"",account_number:"4",sequence:"0"};}};
+ const sdk={GnoJSONRPCProvider:{create:async()=>provider},GnoWallet:{createRandom:async()=>({connect:()=>{},getSigner:()=>({getPublicKey:async()=>key}),getAddress:async()=>address})},secp256k1PubKeyToAny:()=>({type_url:"/tm.PubKeySecp256k1",value:Uint8Array.of(10,33,...key)})};
+ const adena={GetAccount:async()=>({status:"success",code:0,data:{chainId:"onyx-1",address:account}}),DoContract:async req=>{requests++;grant=req.messages[0].value;return new Promise(()=>{});}};
+ const api=createGameplaySession({sdk,adena,approvalTimeout:60000,grantPollMs:5,now:()=>1000});
+ const result=await api.enable({confirmed:true,expectedMaster:account});assert.equal(result.verifiedGrant,true);assert.equal(api.status().active,true);assert.equal(requests,1);
 });

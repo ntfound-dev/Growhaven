@@ -31,7 +31,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   }
   const businessTab=nav.querySelector('[data-journal-tab="business"]');
   businessTab.textContent=full?"Quests":"Farm";
-  el("journal-exchange").hidden=full&&(!!focusFacility||businessArea!=="settings");
+  el("journal-exchange").hidden=full;
   el("journal-business-title").hidden=full;
  }
  const labels={coins:"Coin",seeds:"Wheat seeds",wheat:"Wheat",cornSeeds:"Corn seeds",corn:"Corn",eggs:"Eggs",milk:"Milk",fertilizer:"Fertilizer",locked:"Reserved Coin"};
@@ -150,13 +150,13 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   for(const card of cards)card.hidden=matching.length?!matching.includes(card):!belongs(card,businessArea);
   if(!focusFacility&&businessArea==="settings"){
    businessRoot.prepend(roles);
-   for(const card of cards.filter(n=>["Equipment & decoration","Farm permissions","Capital recovery"].includes(n.dataset.facility))){
-    const title=card.querySelector("h4"),description=card.querySelector("p"),children=[...card.children].filter(n=>n!==title&&n!==description);disclose(card,"Manage "+(card.dataset.facility==="Capital recovery"?"recovery":card.dataset.facility==="Farm permissions"?"permissions":"equipment"),children);
-   }
+   const options=section("More farm options","Equipment, privacy and recovery support.");
+   const extra=cards.filter(n=>["Equipment & decoration","Farm permissions","Capital recovery"].includes(n.dataset.facility));
+   disclose(options,"Show additional farm options",extra);
   }
   if(!focusFacility&&businessArea==="fields"){
    const rows=b.cropJobs,ready=rows.filter(j=>j.ready>0&&j.ready<=now).length,growing=rows.filter(j=>j.ready>now).length;
-   const overview=section("Crop overview","Work your fields directly in the valley or manage several plots here.");metrics(overview,[["Ready",ready],["Growing",growing],["Empty",rows.length-ready-growing]]);businessRoot.prepend(overview);
+   const overview=section("Commercial crop overview","Work your fields directly in the valley or manage several crop slots here.");metrics(overview,[["Ready",ready],["Growing",growing],["Empty",rows.length-ready-growing]]);businessRoot.prepend(overview);
    for(const card of [land,crop]){for(const batch of card.querySelectorAll(".journal-batch"))disclose(card,batch.querySelector("strong").textContent+" · select up to 3 plots",[batch]);}
    const plotRows=[...crop.children].filter(n=>n.classList.contains("world-business-slot"));if(plotRows.length)disclose(crop,"Manage individual crops",plotRows);
    const expansions=cards.filter(n=>n.dataset.facility?.startsWith("Expansion plot "));if(expansions.length){const expansion=section("Expanded fields","Manage your additional wheat plots.");disclose(expansion,"View expanded plots",expansions);}

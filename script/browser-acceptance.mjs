@@ -453,6 +453,9 @@ try{
    if(!c.mobile){
     await page.goto(base+"/gno3d/play.html?mode=world",{waitUntil:"domcontentloaded"});
     await page.locator("#entry-connect").waitFor({state:"visible",timeout:30000});
+    assert.equal(await page.locator("#entry-screen").getAttribute("data-state"),"wallet");
+    assert.equal(await page.locator("#entry-screen .entry-progress").isVisible(),false);
+    assert.equal(await page.locator("#entry-error-details").getAttribute("open"),null);
     assert.match(page.url(),/play\.html\?mode=world/);
     assert.equal(await page.locator("#world canvas").count(),0,"wallet-free entry must not create a signed farm");
     await page.locator("#entry-recovery a").click();

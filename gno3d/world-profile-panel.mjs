@@ -4,6 +4,7 @@ import {recipes} from "./chain/world-business.mjs";
 import {marketArt} from "./assets/market-art.mjs";
 import {worldBag} from "./chain/world-farm.mjs";
 import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
+import {projectUnifiedFields,fieldCropName} from "./unified-fields.mjs";
 // Pure eligibility hints; the existing World contract remains authoritative.
 export function productionActions(profile,slot,now){
  if(!profile?.inventory.claimed||!Number.isInteger(slot)||slot<0||slot>2)return [];
@@ -16,11 +17,24 @@ export function productionActions(profile,slot,now){
  if(animal&&p.animalReady>0&&p.animalReady<=now)out.push("Collect");
  return out;
 }
-export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false,onHomeRest=()=>{},canUseWarehouse=()=>false}){
+const professionDetails=Object.freeze({
+ Farmer:{detail:"Grow crops and supply the village.",icon:'<path d="M12 21V3m0 6-4-4m4 8 5-5m-5 8-5-5m5 8 5-5"/>'},
+ Rancher:{detail:"Raise livestock, sell milk and eggs.",icon:'<path d="M6 8 3 5v5l3 2m12-4 3-3v5l-3 2M7 7h10l2 6-2 6H7l-2-6z"/><rect x="8" y="13" width="8" height="5" rx="2"/><path d="M9 10h.01M15 10h.01"/>'},
+ Chef:{detail:"Turn farm produce into nourishing meals.",icon:'<path d="M6 15v5h12v-5M6 15a4 4 0 1 1 2-7 4 4 0 1 1 8 0 4 4 0 1 1 2 7M6 17h12"/>'},
+ Craftsman:{detail:"Craft tools and useful goods.",icon:'<path d="m14 4 6 6-3 3-2-2-9 9-2-2 9-9-2-2zM4 20l-1 1"/>'}
+});
+const professionIcon=role=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(professionDetails[role]?.icon??'<path d="M4 20V9l8-6 8 6v11z"/>')+'</svg>';
+export function journalFieldRows(view,business){
+ const beds=(view?.beds??[]).map((bed,i)=>({label:"Plot "+(i+1),kind:bed.kind,crop:bed.kind==="wheat"?"wheat":bed.kind==="commercial"?bed.job.item:null,job:bed.job}));
+ return {beds,overflow:(view?.overflow??[]).map(i=>({label:"Unplaced crop",kind:"commercial",crop:business.cropJobs[i].item,job:business.cropJobs[i]}))};
+}
+export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false,onHomeRest=()=>{},canUseWarehouse=()=>false,getFieldView=null}){
  const el=id=>doc.getElementById(id),dialog=el("world-panel"),slot=el("world-slot");
  let active="inventory",selectedRole="";
  const businessRoot=el("world-business-content");
  let businessSignature="",focusFacility="",businessArea="overview";
+ for(const button of dialog.querySelectorAll("[data-world-role]")){const icon=button.querySelector(".profession-emblem");if(icon)icon.innerHTML=professionIcon(button.dataset.worldRole);}
+
  const itemLabel=k=>({seed:"Wheat seeds",cornSeed:"Corn seeds",vegetableSeed:"Vegetable seeds",vegetableSeeds:"Vegetable seeds",bellPepper:"Bell pepper",bellPepperSeed:"Bell pepper seeds",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture"})[k]??(k.endsWith("Seed")?k.slice(0,-4).replace(/^./,c=>c.toUpperCase())+" seeds":k.replace(/^./,c=>c.toUpperCase()));
  function context(full){dialog.dataset.context=full?(focusFacility||"Journal"):"Legacy";el("journal-title").textContent=full?({Home:"Home care",Warehouse:"Warehouse",Chef:"Kitchen",Craftsman:"Workshop",Rancher:"Animal care",Bag:"Shared bag"})[focusFacility]??"Farm journal":"Farm journal";el("journal-kicker").textContent=full&&focusFacility==="Home"?"REST & WELLBEING":full&&focusFacility==="Warehouse"?"PERSONAL STORAGE":full&&focusFacility?"YOUR HOMESTEAD":"YOUR FARM";
   const nav=dialog.querySelector(".journal-tabs");nav.hidden=full&&!!focusFacility;
@@ -64,11 +78,68 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   if(!n){root.textContent="Needs unavailable";return;}
   for(const [key,label] of [["energy","Energy"],["satiety","Food"],["hydration","Water"],...(n.happiness===undefined?[]:[["happiness","Happiness"]])]){const row=doc.createElement("div");row.className="journal-meter";const title=doc.createElement("span"),value=doc.createElement("strong"),meter=doc.createElement("meter");title.textContent=label;value.textContent=n[key]+"/100";meter.min=0;meter.max=100;meter.value=n[key];meter.setAttribute("aria-label",label);row.dataset.need=key;row.append(title,value,meter);root.append(row);}
  }
+ function renderFieldJournal(b,view,now){
+  const {beds,overflow}=journalFieldRows(view,b);
+  const stats=doc.createElement("div");stats.className="field-journal-summary";
+  const summary=doc.createElement("strong");summary.textContent=b.land.length+" / "+b.rules.maxLand+" plots";
+  const water=doc.createElement("span");water.textContent="Watering can: "+b.irrigation.water+" / "+b.irrigation.capacity;stats.append(summary,water);
+  const hint=doc.createElement("p");hint.className="field-journal-hint";hint.textContent="Walk to a plot to plant, water or harvest. Visit the water source to refill.";
+  const list=doc.createElement("div");list.className="field-journal-list";
+  const rowFor=entry=>{
+   const row=doc.createElement("article"),art=doc.createElement("span"),copy=doc.createElement("div"),name=doc.createElement("strong"),state=doc.createElement("span");
+   row.className="field-journal-row";art.className="field-journal-art";copy.className="field-journal-copy";
+   if(entry.crop){const img=doc.createElement("img");img.alt="";img.src=marketArt(entry.crop);art.append(img);}else art.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 12 9-6 9 6-9 6zM3 12v4l9 6 9-6v-4M8 9l9 6"/></svg>';
+   name.textContent=entry.label+" · "+(entry.crop?fieldCropName(entry.crop):"Empty");copy.append(name);
+   state.className="field-journal-state";
+   if(entry.crop){state.dataset.ready=String(entry.job.ready);const care=doc.createElement("small");care.textContent=(entry.job.watered?"Watered":"Not watered")+(entry.kind==="commercial"?(entry.job.fertilized?" · Fertilized":" · Not fertilized"):"");copy.append(care);}else state.textContent="Available";
+   row.append(art,copy,state);return row;
+  };
+  for(const entry of beds)list.append(rowFor(entry));
+  businessRoot.append(stats,hint,list);
+  if(overflow.length){const note=doc.createElement("p");note.className="field-journal-hint";note.textContent="Some crops are waiting for an empty physical plot. Harvest a crop to free space.";businessRoot.append(note);for(const entry of overflow)list.append(rowFor(entry));}
+  updateFieldTimes(now);
+ }
+ function updateFieldTimes(now){
+  for(const state of businessRoot.querySelectorAll("[data-ready]")){
+   const left=Math.max(0,Number(state.dataset.ready)-now),label=left===0?"Ready to harvest":left<60?left+"s left":Math.floor(left/60)+"m "+left%60+"s left";
+   if(state.textContent!==label)state.textContent=label;state.dataset.state=left===0?"ready":"growing";
+  }
+ }
+ function renderProfessionSettings(b,lock){
+  const card=doc.createElement("section");card.className="journal-profession-settings";
+  const current=doc.createElement("div"),icon=doc.createElement("span"),copy=doc.createElement("div"),label=doc.createElement("small"),name=doc.createElement("h4"),desc=doc.createElement("p");
+  current.className="journal-current-profession";icon.className="profession-emblem";icon.innerHTML=professionIcon(b.primary);label.textContent="Current profession";name.textContent=b.primary||"Not selected";desc.textContent=professionDetails[b.primary]?.detail??"Finish the starter tutorial to choose your profession.";copy.append(label,name,desc);current.append(icon,copy);card.append(current);
+  if(b.primary){
+   const change=doc.createElement("details"),summary=doc.createElement("summary"),list=doc.createElement("div"),confirmation=doc.createElement("div"),message=doc.createElement("p"),confirm=doc.createElement("button");
+   change.className="journal-disclosure";summary.textContent="Change profession";list.className="journal-profession-choices";confirmation.className="journal-profession-confirmation";confirmation.hidden=true;confirm.type="button";confirm.textContent="Confirm change";confirmation.append(message,confirm);
+   let selected="";
+   const buttons=[];
+   for(const role of fullRoles.filter(role=>role!==b.primary&&role!==b.secondary)){
+    const button=doc.createElement("button"),emblem=doc.createElement("span"),description=doc.createElement("span"),title=doc.createElement("strong"),detail=doc.createElement("small");
+    button.type="button";button.className="journal-profession-choice";button.disabled=lock;button.setAttribute("aria-pressed","false");emblem.className="profession-emblem";emblem.innerHTML=professionIcon(role);title.textContent=role;detail.textContent=professionDetails[role].detail;description.append(title,detail);button.append(emblem,description);
+    button.onclick=()=>{selected=role;for(const item of buttons)item.setAttribute("aria-pressed",String(item===button));message.textContent="Switch to "+role+"? Your current profession will change. Network rules still apply.";confirmation.hidden=false;};buttons.push(button);list.append(button);
+   }
+   confirm.onclick=()=>{if(selected&&!lock)submit("ChangeProfession",[selected]);};
+   change.append(summary,list,confirmation);card.append(change);
+  }
+  const privacy=doc.createElement("p");privacy.className="field-journal-hint";privacy.textContent="Farm visits are not available yet.";card.append(privacy);businessRoot.append(card);
+ }
  function renderBusiness(p,lock){
   if(!businessRoot)return;
   const b=p?.business,now=Math.floor(Date.now()/1000);
   if(focusFacility==="Warehouse"){const key=JSON.stringify(["Warehouse",warehouseView(p),lock]);if(key!==businessSignature){businessSignature=key;renderWarehouse(businessRoot,p,{locked:lock,canAct:canUseWarehouse,submit:c=>submit(c.action,c.args),doc});}return;}
   businessRoot.classList.remove("warehouse-view");
+  if(!focusFacility&&businessArea==="fields"&&b){
+   const view=getFieldView?.()??projectUnifiedFields(b);
+   const key=JSON.stringify(["fields",b.land,b.rules.maxLand,b.irrigation,view]);
+   if(key!==businessSignature){businessSignature=key;businessRoot.replaceChildren();renderFieldJournal(b,view,now);}else updateFieldTimes(now);
+   return;
+  }
+  if(!focusFacility&&businessArea==="settings"&&b){
+   const key=JSON.stringify(["settings",b.primary,b.secondary,lock]);
+   if(key!==businessSignature){businessSignature=key;businessRoot.replaceChildren();renderProfessionSettings(b,lock);}
+   return;
+  }
   const signature=JSON.stringify([b,p?.inventory,lock,b?.facilities&&Object.values(b.facilities).map(rows=>rows.map(j=>j.ready>0&&j.ready<=now)),b?.land.map(j=>j.ready>0&&j.ready<=now),b?.terms.next<=now,b?.cropJobs?.map(j=>j.ready>0&&j.ready<=now),focusFacility,businessArea]);
   if(signature===businessSignature)return;businessSignature=signature;businessRoot.replaceChildren();
   if(!b){businessRoot.textContent="Your farm details are loading. Refresh if needed.";return;}
@@ -110,17 +181,6 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
    if(!plot.ready)action(row,"Plant wheat","Plant",[i],inv.seeds>0);else if(plot.ready<=now)action(row,"Harvest wheat","Harvest",[i],free);else if(!plot.watered)action(row,"Water wheat","Water",[i],b.irrigation.water>0);
   }
   batch(land,"Wheat batch",b.land,[["Plant","PlantBatch",j=>!j.ready&&inv.seeds>0],["Water","WaterBatch",j=>j.ready>now&&!j.watered&&b.irrigation.water>0],["Harvest","HarvestBatch",j=>j.ready>0&&j.ready<=now&&free]]);
-  const roles=section("Profession","Choose how you earn a living in Growhaven.");metrics(roles,[["Current profession",b.primary||"Not selected"]]);
-  if(b.primary){
-   const main=doc.createElement("div");main.className="journal-role-options";
-   const roleImages={Farmer:"land",Rancher:"hen",Chef:"facility",Craftsman:"tool"};
-   for(const r of fullRoles.filter(r=>r!==b.primary&&r!==b.secondary)){
-    const card=doc.createElement("div"),img=doc.createElement("img"),copy=doc.createElement("div"),name=doc.createElement("strong");
-    card.className="journal-role-option";img.src="./assets/nft/"+roleImages[r]+".svg";img.alt="";name.textContent=r;copy.append(name);
-    action(copy,"Change profession","ChangeProfession",[r]);card.append(img,copy);main.append(card);
-   }
-   disclose(roles,"Change profession",[main]);
-  }
   const crop=section("Farmer crops","Water growing crops and fertilize before harvest. Wheat only needs water.");for(const [i,j] of b.cropJobs.entries()){const row=doc.createElement("div");row.className="world-business-slot";const label=doc.createElement("strong");label.textContent="Slot "+(i+1)+" · "+(j.ready?j.item+" · "+(j.ready<=now?"Ready":"Growing"):"Empty");row.append(label);crop.append(row);if(j.ready){if(j.ready<=now)action(row,"Harvest",j.item==="corn"?"HarvestCorn":"HarvestVegetables",[i],free);else{action(row,"Water","WaterFarmerCrop",[i],!j.watered&&b.irrigation.water>0);action(row,"Fertilize",j.item==="corn"?"FertilizeCorn":"FertilizeVegetables",[i],!j.fertilized&&inv.fertilizer>0);}}else{const select=doc.createElement("select");select.setAttribute("aria-label","Crop for slot "+(i+1));for(const k of ["corn","vegetables",...namedGoods]){const o=doc.createElement("option");o.value=k;o.textContent=k;const n=k==="corn"?inv.cornSeeds:k==="vegetables"?b.stock.vegetableSeeds:b.stock[k+"Seed"];o.disabled=!n;select.append(o);}row.append(select);const btn=doc.createElement("button");btn.textContent="Plant selected crop";btn.disabled=lock||![...select.options].some(o=>!o.disabled);btn.onclick=()=>{const k=select.value;if(!k||select.selectedOptions[0]?.disabled)return;submit(k==="corn"?"PlantCorn":k==="vegetables"?"PlantVegetables":"PlantNamedCrop",k==="corn"||k==="vegetables"?[i]:[i,k]);};row.append(btn);}}
   batch(crop,"Crop batch",b.cropJobs,[["Plant","PlantFarmerBatch",(j,i,k)=>!j.ready&&(k==="corn"?inv.cornSeeds:k==="vegetables"?b.stock.vegetableSeeds:b.stock[k+"Seed"])>0,true],["Water","WaterFarmerBatch",j=>j.ready>now&&!j.watered&&b.irrigation.water>0],["Fertilize","FertilizeFarmerBatch",j=>j.ready>now&&!j.fertilized&&inv.fertilizer>0],["Harvest","HarvestFarmerBatch",j=>j.ready>0&&j.ready<=now&&free]],["corn","vegetables",...namedGoods]);
   const ranch=section("Rancher production","Feed your animals and collect their produce.");b.facilities.Rancher.forEach((j,i)=>{action(ranch,(j.ready?"Collect":"Feed")+" slot "+(i+1),j.ready?"Collect":"Feed",[i],j.ready?j.ready<=now&&free:inv.corn>0);});
@@ -142,23 +202,8 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
 
   const food=section("Meals","Eat something from your bag to restore your energy and food.");for(const item of ["breakfast","bread","soup"])action(food,"Eat "+item,"EatFood",[item],b.stock[item]>0);
   const cards=[...businessRoot.children];
-  const groups=[["overview","Quests",["Progress & quests"]],["fields","Fields",["Land & irrigation","Farmer crops","Farmer facility"]],["settings","Settings",["Profession","Farm permissions","Capital recovery","Farm finances","Equipment & decoration"]]];
-  const belongs=(card,key)=>{const names=groups.find(g=>g[0]===key)?.[2]??[];return names.includes(card.dataset.facility)||key==="fields"&&card.dataset.facility?.startsWith("Expansion plot ");};
   const matching=focusFacility?cards.filter(n=>n.dataset.facility===focusFacility||n.dataset.facility===focusFacility+" facility"||focusFacility==="Rancher"&&n.dataset.facility==="Rancher production"):[];
-  for(const card of cards)card.hidden=matching.length?!matching.includes(card):!belongs(card,businessArea);
-  if(!focusFacility&&businessArea==="settings"){
-   businessRoot.prepend(roles);
-   const options=section("More farm options","Equipment, privacy and recovery support.");
-   const extra=cards.filter(n=>["Equipment & decoration","Farm permissions","Capital recovery"].includes(n.dataset.facility));
-   disclose(options,"Show additional farm options",extra);
-  }
-  if(!focusFacility&&businessArea==="fields"){
-   const rows=b.cropJobs,ready=rows.filter(j=>j.ready>0&&j.ready<=now).length,growing=rows.filter(j=>j.ready>now).length;
-   const overview=section("Commercial crop overview","Work your fields directly in the valley or manage several crop slots here.");metrics(overview,[["Ready",ready],["Growing",growing],["Empty",rows.length-ready-growing]]);businessRoot.prepend(overview);
-   for(const card of [land,crop]){for(const batch of card.querySelectorAll(".journal-batch"))disclose(card,batch.querySelector("strong").textContent+" · select up to 3 plots",[batch]);}
-   const plotRows=[...crop.children].filter(n=>n.classList.contains("world-business-slot"));if(plotRows.length)disclose(crop,"Manage individual crops",plotRows);
-   const expansions=cards.filter(n=>n.dataset.facility?.startsWith("Expansion plot "));if(expansions.length){const expansion=section("Expanded fields","Manage your additional wheat plots.");disclose(expansion,"View expanded plots",expansions);}
-  }
+  for(const card of cards)card.hidden=focusFacility?!matching.includes(card):card.dataset.facility!=="Progress & quests";
   if(!focusFacility&&businessArea==="overview"&&!progress){const empty=doc.createElement("p");empty.textContent="Quest information is not available yet.";businessRoot.append(empty);}
 
  }

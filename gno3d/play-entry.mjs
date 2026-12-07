@@ -1,16 +1,16 @@
 import {openEntry,clearEntry,openWorldEntry} from "./chain/entry-session.mjs";
 import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
-import {createWorldWallet,createWorldSceneSession} from "./chain/world-wallet.mjs?v=session7";
+import {createWorldWallet,createWorldSceneSession} from "./chain/world-wallet.mjs?v=session9";
 const mode=new URLSearchParams(location.search).get("mode");
 const full=mode==="world-full";
-const gameplayFactory=full?async()=>{const sdk=await import("./assets/gameplay-sdk.mjs?v=session7");return sdk.createGameplaySession({sdk,adena:globalThis.adena});}:null;
+const gameplayFactory=full?async()=>{const sdk=await import("./assets/gameplay-sdk.mjs?v=session9");return sdk.createGameplaySession({sdk,adena:globalThis.adena});}:null;
 const scene=()=>full?createWorldSceneSession(createWorldWallet({realm:WORLD_FULL_REALM,gameplayFactory})):createWorldSceneSession();
 const el=id=>document.getElementById(id);
 let busy=false;
 async function enterGame(){
  el("entry-recovery").hidden=true;
  el("entry-message").textContent="Preparing your farm…";
- try{await import("./game.mjs?v=session7");document.body.classList.remove("entry-loading");}
+ try{await import("./game.mjs?v=session9");document.body.classList.remove("entry-loading");}
  catch(e){el("entry-message").textContent="The valley could not load. Check your internet connection and WebGL support. Reload to retry.";console.error(e);}
 }
 async function enterWorld(connect=false){

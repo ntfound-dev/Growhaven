@@ -16,15 +16,17 @@ test("retired 2D edition is not shipped",()=>{
  assert.match(readFileSync(file("gno3d/farm.mjs"),"utf8"),/growhaven-3d-v1/);
 });
 
-test("entry screen uses the existing valley artwork and preserves recovery actions",()=>{
+test("entry splash uses inline landscape art and preserves recovery actions",()=>{
  const html=readFileSync(file("gno3d/play.html"),"utf8");
  const css=readFileSync(file("gno3d/assets/player-ui.css"),"utf8");
  assert.match(html,/class="entry-masthead"/);
  assert.match(html,/class="entry-content"/);
  for(const id of ["entry-screen","entry-title","entry-message","entry-recovery","entry-connect","entry-error-details","entry-error-text","entry-reload"])assert.equal(html.split('id="'+id+'"').length,2,id);
  assert.match(html,/role="progressbar" aria-label="Loading farm"/);
- assert.match(css,/url\("\.\/valley\.webp"\)/);
- assert.equal(existsSync(file("gno3d/assets/valley.webp")),true);
+ assert.match(html,/class="entry-landscape" aria-hidden="true"/);
+ assert.match(html,/id="entry-land-clip"/);
+ assert.match(css,/#entry-screen \.entry-content\{[^}]*background:none/);
+ assert.doesNotMatch(css,/url\("\.\/valley\.webp"\)/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/#entry-screen \[hidden\]\{display:none!important\}/);
 });

@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Illustrated game splash
+
+- Replaced the cropped game screenshot and large loading card with an inline landscape illustration, centered wordmark, warm paper tones and compact indeterminate loading. The landscape is decorative, self-contained and adapts to portrait/landscape; wallet recovery retains retry, help and technical details without a large card. No wallet, blockchain, transaction or gameplay changes. Source regression assertions updated; visual and physical device validation pending.
+
 ## 2026-12-07 — Village Gate palette
 
 - Recolored the World Full gate beam, canopy and sign to warm natural timber with cream sign lettering and a thin cream border. Gate position, collision, travel interaction, legacy portal colors and wallet logic are unchanged. Physical device visual acceptance pending.

@@ -749,6 +749,8 @@ const ring=mesh(scene,new T.TorusGeometry(.30,.032,6,24),0xffe2a0,0,.35,0);ring.
 const keys=new Set(),aliases={arrowup:"w",arrowdown:"s",arrowleft:"a",arrowright:"d"};
 let yaw=0,angle=0,zoom=1,analog={x:0,y:0},stickId=null,dragId=null,lastDrag=0;
 const pad=$("pad"),knob=$("knob"),canvas=renderer.domElement;
+// The game surface must accept programmatic focus after a HUD pointer action.
+canvas.tabIndex=-1;
 function key(e){return aliases[e.key.toLowerCase()]||e.key.toLowerCase()}
 function resetStick(){const id=stickId;stickId=null;analog={x:0,y:0};knob.style.transform="translate(0px,0px)";pad.classList.remove("held");if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id)}
 function moveStick(e){const b=pad.getBoundingClientRect(),radius=b.width*.33;

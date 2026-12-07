@@ -7,15 +7,35 @@ const gameplayFactory=full?async()=>{const sdk=await import("./assets/gameplay-s
 const scene=()=>full?createWorldSceneSession(createWorldWallet({realm:WORLD_FULL_REALM,gameplayFactory})):createWorldSceneSession();
 const el=id=>document.getElementById(id);
 let busy=false;
+function showEntry(state,title,message){
+ el("entry-screen").dataset.state=state;
+ el("entry-title").textContent=title;
+ el("entry-message").textContent=message;
+}
+function showWalletError(error){
+ const raw=String(error?.message||"Could not open the Onyx wallet session.");
+ const locked=/WALLET_LOCKED|unlock Adena|Adena is locked/i.test(raw);
+ const rejected=/CONNECTION_REJECTED|declined|rejected/i.test(raw);
+ const missing=/NOT_CONNECTED|not connected|not installed|not found|not available|no account/i.test(raw);
+ showEntry("wallet",locked?"Unlock your wallet":rejected?"Connection declined":missing?"Connect your wallet":"Wallet connection needs attention",
+ locked?"Open Adena, unlock your wallet, then try again.":rejected?"You can reconnect whenever you are ready.":missing?"Open Adena and connect to Growhaven on Onyx.":"Check Adena and your network, then try again.");
+ el("entry-connect").textContent=locked?"Try again":rejected?"Reconnect Adena":"Connect Adena & enter";
+ el("entry-error-text").textContent=raw;
+ el("entry-error-details").open=false;
+ el("entry-error-details").hidden=false;
+ el("entry-recovery").hidden=false;
+}
+el("entry-reload").onclick=()=>location.reload();
 async function enterGame(){
  el("entry-recovery").hidden=true;
- el("entry-message").textContent="Preparing your farm…";
+ showEntry("loading","Preparing your farm","Loading the valley and your game world…");
  try{await import("./game.mjs?v=journal17");document.body.classList.remove("entry-loading");}
- catch(e){el("entry-message").textContent="The valley could not load. Check your internet connection and WebGL support. Reload to retry.";console.error(e);}
+ catch(e){showEntry("error","Unable to enter the valley","Check your internet connection and WebGL support, then reload.");el("entry-reload").hidden=false;console.error(e);}
 }
 async function enterWorld(connect=false){
  if(busy)return;busy=true;el("entry-connect").disabled=true;
- el("entry-message").textContent=connect?"Approve Growhaven in Adena.":"Checking your Onyx wallet…";
+ el("entry-error-details").hidden=true;
+ showEntry(connect?"approval":"loading",connect?"Approve in Adena":"Checking your wallet",connect?"Confirm the connection in your wallet to continue.":"Connecting to Onyx and reading your farm…");
  try{
   const session=scene();
   // Revalidate the account and scope on this page, then read the authoritative profile.
@@ -25,8 +45,7 @@ async function enterWorld(connect=false){
    try{sessionStorage.setItem("growhaven-last-full-farm",state.scope.account);}catch{/* Optional label hint. */}
   }
  }catch(e){
-  el("entry-message").textContent=e?.message||"Could not open the Onyx wallet session.";
-  el("entry-recovery").hidden=false;return;
+  showWalletError(e);return;
  }finally{busy=false;el("entry-connect").disabled=false;}
  await enterGame();
 }

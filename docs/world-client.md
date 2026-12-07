@@ -219,3 +219,7 @@ Reduced the empty-field status badge and seed selector to compact text, padding 
 
 ## 2026-12-07 — Resource HUD artwork
 World Full resource counters now use the existing faceted item-art renderer: round gold Coin with the journal's Coin symbol, a seed bag for Seeds, and bundled wheat for Crops. Icons are compact and adapt to narrow screens. The count elements, live inventory totals, shared-bag shortcut, and offline layout remain unchanged. Source regression check added; mobile visual and CI verification pending.
+
+
+## 2026-12-07 — Owned farmland discovery and sync
+World Full property purchase already expands LandState atomically; no separate redemption transaction exists. At 7/12 capacity the first paid slot (Field 7, west of village road) is owned, while other expansion slots remain locked. The scene now chooses the closest canonical slot regardless of ownership, exposes its field number, and distinguishes already-owned land from additional purchases. Land information displays owned capacity, optionally verified property NFT IDs, and offers a read-only ownership sync and golden-ring guide to the latest owned expansion (no teleport, purchase or new mint). Dialog matches parchment styling. Contract and Auto-sign unchanged. Device and CI verification pending.

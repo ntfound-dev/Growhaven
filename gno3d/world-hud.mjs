@@ -42,6 +42,13 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-camera-dock #farm-camera-actions[hidden]{display:none!important}
 #farm-camera-dock #farm-camera-toggle[aria-expanded=true]{background:#53634a!important;border-color:#d7c9ae99!important}
 #farm-camera-dock button:focus-visible{outline:2px solid #e8cc8c;outline-offset:2px}
+#farm-camera-dock>#gameplay-session-open[hidden],#farm-camera-dock>#gameplay-session-reason{display:none!important}
+#farm-camera-dock>#gameplay-session-open:not([hidden]){position:relative;font-size:0!important;line-height:0!important;overflow:hidden}
+#farm-camera-dock>#gameplay-session-open::before{content:"";display:block;width:17px;height:17px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M13 2 4 14h7l-1 8 10-12h-8z'/%3E%3C/svg%3E") center/contain no-repeat}
+#farm-camera-dock>#gameplay-session-open[data-session-state="active"]{color:#d8f1a9!important;background:#315e46!important;border-color:#a9c98a!important}
+#farm-camera-dock>#gameplay-session-open[data-session-state="review"],#farm-camera-dock>#gameplay-session-open[data-session-state="expired"]{color:#efce91!important}
+#farm-camera-dock>#gameplay-session-open:disabled{opacity:.5;cursor:not-allowed}
+
 /* A single navigation surface; the existing menu controls are its segments. */
 #farm-hud-dock>#farm-top-navigation{grid-column:1!important;grid-row:3!important;display:flex!important;align-items:stretch;justify-content:flex-start;justify-self:start;gap:0;flex-wrap:wrap;width:fit-content;max-width:100%;min-width:0;padding:1px;background:#343e32ed;border:1px solid #d7c9ae66;border-radius:8px;box-shadow:0 2px 8px #182c2426;pointer-events:auto;position:relative;z-index:1}
 #farm-hud-dock>#farm-top-navigation[hidden]{display:none!important}
@@ -70,7 +77,6 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-top-navigation #wallet-popover button[hidden],#farm-top-navigation #wallet-popover small[hidden],#farm-top-navigation #wallet-popover a[hidden],#wallet-popover #wallet-more-content[hidden]{display:none!important}
 #farm-top-navigation #wallet-popover button:not([hidden]):disabled{display:block;opacity:.55;cursor:not-allowed}
 #farm-top-navigation #wallet-popover #chain-claim:not([hidden]),#farm-top-navigation #wallet-popover #chain-check:not([hidden]){background:#876644;color:#fff}
-#farm-top-navigation #wallet-popover #gameplay-session-open:not([hidden]){margin:0;width:100%;min-height:38px!important;background:#315e46;color:#fff;border-color:#315e46;text-align:left;padding:8px 9px!important}
 #wallet-popover #gameplay-session-reason:not([hidden]),#wallet-popover #chain-hash:not([hidden]){color:#8a5e3f;background:#f7efe2;border-radius:7px;padding:6px 8px;font:500 10px/1.3 system-ui;overflow-wrap:anywhere}
 #farm-top-navigation #wallet-popover #wallet-more{display:flex;justify-content:space-between;align-items:center;min-height:32px!important;background:transparent;border:0;padding:2px 3px!important;color:#78644b}
 #wallet-more::after{content:"+";font-size:14px}#wallet-more[aria-expanded=true]::after{content:"−"}
@@ -131,8 +137,13 @@ export function installCollapsibleHud(doc){
  toggle.type="button";toggle.id="farm-menu-toggle";toggle.className="farm-menu-toggle";toggle.setAttribute("aria-controls",nav.id);
  const icon=doc.createElement("span");icon.setAttribute("aria-hidden","true");icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';const label=doc.createElement("span");toggle.append(icon,label);
  tools.append(toggle,camera);nav.append(mode,wallet);if(graphics)nav.append(graphics);hud.querySelector(".hud").after(tools,nav);
+ // Move the same trigger, not a proxy that might accidentally bypass its disabled state.
+ const session=Array.from(wallet.children).find(node=>node.id==="gameplay-session-open");
+ const reason=Array.from(wallet.children).find(node=>node.id==="gameplay-session-reason");
  const resetWallet=installWalletPopover(doc,wallet);
  installCameraDisclosure(doc,camera);
+ if(session){camera.append(session);if(reason)camera.append(reason);}
+
  function setExpanded(expanded){
   nav.hidden=!expanded;toggle.setAttribute("aria-expanded",String(expanded));label.textContent=expanded?"Hide menu":"Menu";
   if(!expanded){wallet.open=false;resetWallet();if(graphics)graphics.open=false;}

@@ -3,12 +3,13 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
 import {worldCall} from "./chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=cafe43";
+import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=workshop44";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera} from "./village-layout.mjs?v=cafe43";
-import {buildCafe} from "./cafe-scene.mjs?v=cafe43";
-import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=cafe43";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt} from "./village-layout.mjs?v=workshop44";
+import {buildCafe} from "./cafe-scene.mjs?v=workshop44";
+import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=workshop44";
+import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=workshop44";
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
@@ -69,8 +70,8 @@ function updateDock(){
  el("near-station").textContent=near==="well"&&full?("Village Café · "+({cook:"Kitchen",food:"Dining",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone])):near?STATIONS.find(s=>s.id===near)?.name:guide?guideLabel||"Follow map · "+guide.name:"Town square";
  if(cafeMode?.kind==="sit")el("near-station").textContent="Village Café · Seated";
  else if(cafeMode)el("near-station").textContent=(cafeMode.confirmed?"":"Practice · ")+cafeMode.label;
- else if(cafeFocus)el("near-station").textContent="Village Café · "+cafeFocus.label;
- el("cafe-menu").hidden=!(full&&near==="well"&&(!cafeMode||cafeMode.kind==="sit"));
+ else if(cafeFocus)el("near-station").textContent=(cafeFocus.facility==="workshop"?"Workshop · ":"Village Café · ")+cafeFocus.label;
+ el("cafe-menu").hidden=!(full&&["well","workshop"].includes(near)&&(!cafeMode||cafeMode.kind==="sit"));el("cafe-menu").textContent=near==="workshop"?"Recipes":"Menu";
  el("guide-cancel").hidden=!guide;
  el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:full?({cook:"Cook",food:"Food",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone]):"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm"}[near]):"Directory";
  if(cafeMode)el("station-toggle").textContent=cafeMode.kind==="sit"?"Stand":"Stop";else if(cafeFocus)el("station-toggle").textContent=cafeFocus.kind==="sit"?"Sit":"Use · "+cafeFocus.label;
@@ -98,7 +99,7 @@ function openNearby(){
  choose(STATIONS.find(s=>s.id===near)??null);if(full&&near==="well")trading.setCafeTab(activeCafeZone);setPanel(true);
 }
 el("station-toggle").onclick=openNearby;
-el("cafe-menu").onclick=()=>{if(near!=="well"||trading.state().busy||trading.state().pending)return;choose(STATIONS.find(s=>s.id==="well"));trading.setCafeTab(cafeMode?.kind==="sit"?"food":activeCafeZone);setPanel(true);};
+el("cafe-menu").onclick=()=>{if(!["well","workshop"].includes(near)||trading.state().busy||trading.state().pending)return;choose(STATIONS.find(s=>s.id===near));if(near==="well")trading.setCafeTab(cafeMode?.kind==="sit"?"food":activeCafeZone);else trading.setWorkshopTab(cafeFocus?.tab??"craft");setPanel(true);};
 el("station-close").onclick=()=>setPanel(false);
 el("map-toggle").onclick=()=>showMap(el("map-toggle").getAttribute("aria-expanded")!=="true");
 el("phone-shortcut").onclick=()=>el("open-feed").click();
@@ -163,6 +164,7 @@ async function startScene(){
  for(const s of STATIONS){
   if(s.id==="farm")continue;
   if(full&&s.id==="well"){const c=cafeCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
+  else if(full&&s.id==="workshop"){const c=workshopCourt(s,WORLD_SCALE);paved.push({ax:c.x,az:c.z-c.d/2+.8,bx:c.x,bz:c.z+c.d/2-.8,w:c.w});plane(c.x,c.z,c.w,c.d,.013,stoneMat);}
   else disc(worldPos(s.x),worldPos(s.z),5.9,.012,stoneMat);
  }
  disc(0,0,9.3,.018,stoneMat);
@@ -244,7 +246,7 @@ async function startScene(){
  function canopy(x,z,color){const g=group(x,z);for(const a of [-1,1])for(const b of [-.8,.8])box(g,a,1.25,b,.12,2.5,.12,wood);box(g,0,.5,0,1.75,1,.75,0xae885b);for(let i=0;i<6;i++)box(g,-.95+i*.38,2.45,0,.37,.12,2.0,i%2?cream:color);obstacles.push(rect(x,z,2.2,1.9));}
  function fenceLine(ax,az,bx,bz){const g=group(0,0),dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),n=Math.ceil(len/1.4);for(let i=0;i<=n;i++)box(g,ax+dx*i/n,.5,az+dz*i/n,.14,1,.14,wood);for(const y of [.32,.72]){const b=box(g,(ax+bx)/2,y,(az+bz)/2,len,.13,.12,trim);b.rotation.y=-Math.atan2(dz,dx);}obstacles.push(rect((ax+bx)/2,(az+bz)/2,Math.abs(dx)+.18,Math.abs(dz)+.18));}
  // Distinct districts: market hall, notice board, civic hall, rest garden, livestock exchange and farm arch.
- const signs=[],facilityGroups=[],cityInteriors=[];let cafePoints=[],cafeEffects=null;
+ const signs=[],facilityGroups=[],cityInteriors=[];let cafePoints=[],cafeEffects=null,workshopPoints=[],workshopEffects=null;
  for(const s of STATIONS){
   const x=worldPos(s.x),z=worldPos(s.z),g=group(x,z);g.userData.stationId=s.id;facilityGroups.push(g);
   if(s.room){
@@ -257,15 +259,11 @@ async function startScene(){
    const counter=(cx,cz,cw,cd=.95)=>{box(g,cx,.55,cz,cw-.08,1.1,cd-.1,wood);box(g,cx,1.15,cz,cw,.12,cd,trim);obstacles.push(rect(x+cx,z+cz,cw,cd));};
    let exterior=[];
    if(cafe){const built=buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter});exterior=built.exterior;cafeEffects=built.effects;cafePoints=cafeInteractions(h);
-   }else{
-      counter(0,-1.45,3.5);
-      for(const a of [-1,0,1])box(g,a,1.3,-1.45,.44,.22,.38,0x747a78);box(g,0,1.6,-1.45,.8,.16,.35,0x525956);
-      for(const side of [-1,1]){const sx=side*2.35;box(g,sx,1.15,-.6,.55,2.1,1.3,wood);obstacles.push(rect(x+sx,z-.6,.65,1.4));for(const y of [.45,1.05,1.65])box(g,sx,y,-.6,.65,.08,1.4,trim);}
-   }
+   }else{const built=buildWorkshop({T,g,box,cyl,mesh,rect,obstacles,h,top});exterior=built.exterior;workshopEffects=built.effects;workshopPoints=workshopInteractions(h);}
    // Cafe walls remain present. Only the roof is cut away; the camera-facing facade fades.
-   const fadeMeshes=cafe?[...walls.filter(m=>m.position.z>front-.05),...exterior.filter(m=>m.position.z>front-.05)]:[];
+   const fadeMeshes=[...walls.filter(m=>m.position.z>front-.05),...exterior.filter(m=>m.position.z>front-.05)];
    for(const m of fadeMeshes){m.material=m.material.clone();m.userData.facadeFade=true;}
-   const interior={id:s.id,h,top,ceiling,walls,exterior,fadeMeshes};cityInteriors.push(interior);signs.push({sprite:sign(s.name,x,z+front+.75,cafe?3.28:4.2,{timber:cafe,width:cafe?2.8:3.3}),x,z,interior});
+   const interior={id:s.id,h,top,ceiling,walls,exterior,fadeMeshes};cityInteriors.push(interior);signs.push({sprite:sign(s.name,x,z+front+.75,cafe?3.28:3.30,{timber:true,width:cafe?2.8:4.6}),x,z,interior});
   }else if(s.id==="farm"){
    for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);box(g,a,3,0,.6,.2,.75,trim);obstacles.push(rect(x+a,z,.6,.8));}
    box(g,0,3.1,0,3.9,.35,.85,0x557647);roof(g,4.2,1.5,3.3,0x557647);signs.push({sprite:sign("Farm road",x,z,4.9),x,z});
@@ -391,7 +389,10 @@ async function startScene(){
  prop("cup",g=>{cyl(g,0,.08,.07,.105,.085,.18,0xf4e4c9,12);cyl(g,0,.176,.07,.09,.09,.015,0x98744e,12);});
  prop("tray",g=>{box(g,0,0,.19,.35,.055,.34,0xbb9866);cyl(g,0,.045,.19,.12,.12,.04,0xf5e8d4,12);});
  prop("crate",g=>{box(g,0,.06,.14,.28,.24,.27,0xb38a5e);});
- const held={cook:"spoon",chop:"knife",brew:"cup",drink:"cup",eat:"spoon",serve:"tray",collect:"tray",bake:"tray",stock:"crate"};
+ prop("hammer",g=>{box(g,0,0,.13,.08,.08,.28,0x9d754e);box(g,0,0,.29,.32,.15,.14,0x59676a);});
+ prop("saw",g=>{box(g,0,0,.08,.13,.12,.18,0x694c35);box(g,0,0,.32,.055,.17,.38,0x9ba5a7);});
+ prop("board",g=>{box(g,0,.04,.18,.30,.10,.38,0xc19b6a);});
+ const held={hammer:"hammer",forge:"hammer",saw:"saw",assemble:"board",cook:"spoon",chop:"knife",brew:"cup",drink:"cup",eat:"spoon",serve:"tray",collect:"tray",bake:"tray",stock:"crate"};
  const clearProps=()=>{for(const p of Object.values(props))p.visible=false;};
  function startCafeMotion(target,confirmed=false){
   if(!target)return false;
@@ -403,10 +404,11 @@ async function startScene(){
  }
  function stopCafe(open=false){
   const old=cafeMode;if(!old)return;
-  clearProps();cafeEffects?.(null,0);cafeMode=null;
+  clearProps();cafeEffects?.(null,0);workshopEffects?.(null,0);cafeMode=null;
   if(old.kind==="sit"){avatar.position.x=old.standX;avatar.position.z=old.standZ;}
   if(old.returnSeat){cafeMode=old.returnSeat;}
-  if(open&&old.tab&&near==="well"&&!trading.state().busy&&!trading.state().pending){
+  if(open&&old.tab&&near==="workshop"&&old.facility==="workshop"&&!trading.state().busy&&!trading.state().pending){choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopTab(old.tab);setPanel(true);}
+  else if(open&&old.tab&&near==="well"&&!trading.state().busy&&!trading.state().pending){
    choose(STATIONS.find(s=>s.id==="well"));trading.setCafeTab(old.tab);if(Number.isInteger(old.slot))trading.setCafeSlot(old.slot);setPanel(true);
   }
   updateDock();
@@ -423,6 +425,7 @@ async function startScene(){
  }
  activateCafe=()=>{if(cafeMode){stopCafe();return true;}if(cafeFocus?.kind==="sit")return approachSeat(cafeFocus);return cafeFocus?startCafeMotion(cafeFocus):false;};
  animateConfirmed=command=>{
+  const work=workshopMotion(command);if(full&&near==="workshop"&&work){const point=workshopPoints.find(p=>p.id==="workshop-"+work.id),h=cityInteriors.find(r=>r.id==="workshop")?.h;setPanel(false);if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));if(route){cafeMode={kind:"walk",label:"Walking to "+point.label,facility:"workshop",confirmed:true,route,target:{...point,kind:work.kind,tab:null}};clearProps();updateDock();}}return;}
   const kind=cafeConfirmedMotion(command);if(!full||near!=="well"||!kind)return;
   const label={cook:"Cooking",bake:"Baking",collect:"Collecting",eat:"Eating",drink:"Drinking"}[kind];
   setPanel(false);
@@ -464,13 +467,16 @@ async function startScene(){
    let arm=seat?-.32:0,spread=0;
    if(kind==="cook"){arm=i?-1.1+wave*.34:-.6;spread=i?.20:-.12;}
    else if(kind==="chop"){arm=i?-1.15+wave*.43:-.85;}
+   else if(kind==="hammer"||kind==="forge"){arm=i?-1.25+wave*.72:-.7;spread=i?.15:-.08;}
+   else if(kind==="saw"){arm=i?-1.15+wave*.38:-.9;}
+   else if(kind==="assemble"){arm=-1.0+wave*.25*(i?1:-1);}
    else if(kind==="wash"){arm=-.95+wave*.19*(i?1:-1);}
    else if(kind==="drink"||kind==="eat"){arm=i?-1.95+wave*.20:seat?-.3:-.45;}
    else if(kind==="brew"||kind==="serve"||kind==="collect"||kind==="bake"){arm=-1.05+(i?wave*.23:0);}
    else if(kind==="fridge"||kind==="stock"){arm=i?-1.1+wave*.42:-.55;}
    rig.arms[i].rotation.x+=(arm-rig.arms[i].rotation.x)*mix;rig.arms[i].rotation.z+=(spread-rig.arms[i].rotation.z)*mix;
   }
-  cafeEffects?.(m,elapsed/1000);
+  if(m.facility==="workshop")workshopEffects?.(m,elapsed/1000);else cafeEffects?.(m,elapsed/1000);
   if(kind!=="sit"&&elapsed>=cafeDuration(kind))stopCafe(!m.confirmed);
  }
  const visitors=new Map();
@@ -515,7 +521,7 @@ async function startScene(){
   }
   const hit=hits[0];if(!hit)return;
   let object=hit.object;while(object&&!object.userData.stationId)object=object.parent;
-  if(object?.userData.stationId===near||(object?.userData.stationId==="well"&&(cafeFocus||cafeMode)))openNearby();
+  if(object?.userData.stationId===near||(["well","workshop"].includes(object?.userData.stationId)&&(cafeFocus||cafeMode)))openNearby();
  });
  function resetStick(){const id=pointer;pointer=null;analog={x:0,y:0};pad.classList.remove("held");knob.style.transform="translate(0px,0px)";if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id);}
  function clearMovement(){pressed.clear();resetStick();}
@@ -535,19 +541,19 @@ async function startScene(){
   if(cafeMode)cafePose(now,dt);else gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
   void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);}
-  const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;if(r.id==="well"){for(const wall of r.walls)wall.visible=true;for(const detail of r.exterior)detail.visible=true;for(const m of r.fadeMeshes){const faded=inside;if(m.material.transparent!==faded){m.material.transparent=faded;m.material.opacity=faded ? .32 : 1;m.material.depthWrite=!faded;m.material.needsUpdate=true;}}}else{for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;for(const detail of r.exterior)detail.visible=!inside;}}
+  const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;if(r.id==="well"||r.id==="workshop"){for(const wall of r.walls)wall.visible=true;for(const detail of r.exterior)detail.visible=true;for(const m of r.fadeMeshes){const faded=inside;if(m.material.transparent!==faded){m.material.transparent=faded;m.material.opacity=faded ? .32 : 1;m.material.depthWrite=!faded;m.material.needsUpdate=true;}}}else{for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;for(const detail of r.exterior)detail.visible=!inside;}}
    const next=nearbyFacility(avatar.position.x,avatar.position.z,WORLD_SCALE,full);
-  const target=full&&!cafeMode?nearestCafeInteraction(cafePoints,avatar.position.x,avatar.position.z,room?.id==="well",p=>!blocked(p.x,p.z,obstacles,.38)):null;
+  const target=full&&!cafeMode?(nearestCafeInteraction(workshopPoints,avatar.position.x,avatar.position.z,room?.id==="workshop",p=>!blocked(p.x,p.z,obstacles,.38))??nearestCafeInteraction(cafePoints,avatar.position.x,avatar.position.z,room?.id==="well",p=>!blocked(p.x,p.z,obstacles,.38))):null;
   if(target?.id!==cafeFocus?.id){cafeFocus=target;updateDock();}
   if(full&&next?.id==="well"){const zone=cafeZone(avatar.position.x,avatar.position.z,WORLD_SCALE);if(zone!==activeCafeZone){activeCafeZone=zone;updateDock();}}
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;if(!trading.state().pending&&!trading.state().busy)choose(next);else updateDock();}
   actionRing.visible=!!(next||cafeFocus)&&!cafeMode&&el("station-panel").hidden&&!trading.state().pending;
-  if(cafeFocus){actionRing.position.set(cafeFocus.x,.045,cafeFocus.z);}else if(next){const p=next.id==="well"&&full?{x:avatar.position.x,z:avatar.position.z}:next.room?cityWorkPoint(next,WORLD_SCALE):stationApproach(next,WORLD_SCALE);actionRing.position.set(p.x,.045,p.z);}
+  if(cafeFocus){actionRing.position.set(cafeFocus.x,.045,cafeFocus.z);}else if(next){const p=next.room&&full?{x:avatar.position.x,z:avatar.position.z}:next.room?cityWorkPoint(next,WORLD_SCALE):stationApproach(next,WORLD_SCALE);actionRing.position.set(p.x,.045,p.z);}
   for(const {sprite,x,z,interior} of signs)sprite.visible=(!interior||interior!==room)&&Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;
   if(!reduced){for(const fn of animate)fn(now/1000);for(const t of treeCrowns){t.crown.rotation.z=Math.sin(now*.0009+t.phase)*.026;t.crown.rotation.x=Math.cos(now*.00072+t.phase)*.018;}}meadowWind(now/1000);
   const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));if(mx!==markerX){marker.setAttribute("cx",String(mx));markerX=mx;}if(my!==markerY){marker.setAttribute("cy",String(my));markerY=my;}
   if(guide){if(next?.id===guide.id||guide.room&&Math.hypot(avatar.position.x-stationApproach(guide,WORLD_SCALE).x,avatar.position.z-stationApproach(guide,WORLD_SCALE).z)<1.5){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const approachPoint=stationApproach(guide,WORLD_SCALE),distance=Math.ceil(Math.hypot(approachPoint.x-avatar.position.x,approachPoint.z-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
-  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well";if(kitchenRoom){const h=room.h,c=cafeCamera(h,avatar.position.x,avatar.position.z,camera.aspect,camera.fov,!!cafeMode&&cafeMode.kind!=="walk");targetLook.set(c.x,.15,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
+  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well"||room?.id==="workshop";if(kitchenRoom){const h=room.h,c=cafeCamera(h,avatar.position.x,avatar.position.z,camera.aspect,camera.fov,!!cafeMode&&cafeMode.kind!=="walk");targetLook.set(c.x,.15,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);
   // Keep the avatar readable even beside tall trees at the outer edge.

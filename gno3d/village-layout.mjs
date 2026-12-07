@@ -11,14 +11,14 @@ export const STATIONS=Object.freeze([
  {id:"farm",name:"Your private farm",x:0,z:9,color:0x557647,action:null}
 ].map(Object.freeze));
 export const CITY_ROOMS=Object.freeze([
- {id:"workshop",name:"Craftsman workshop",x:9,z:0,color:0x637a8d,room:true,action:null}
+ {id:"workshop",name:"Craftsman Workshop",x:7.5,z:-.25,color:0x596c79,room:true,action:null}
 ].map(Object.freeze));
 const CAFE_ROOM=Object.freeze({...STATIONS.find(s=>s.id==="well"),room:true,color:0xa87554});
 export const canonicalVillageStation=id=>["kitchen","warehouse"].includes(id)?"well":id;
 export const villageStations=full=>full?[...STATIONS.map(s=>s.id==="well"?CAFE_ROOM:s),...CITY_ROOMS]:STATIONS;
-export function cityRoom(s,scale=2.4){const cafe=s.id==="well";return {x:s.x*scale,z:s.z*scale,w:cafe?12:5.8,d:cafe?11.2:4.4,front:cafe?5.6:2.2,doorW:cafe?3.2:2,progress:1};}
+export function cityRoom(s,scale=2.4){const cafe=s.id==="well";return {x:s.x*scale,z:s.z*scale,w:cafe?12:10.6,d:cafe?11.2:9.2,front:cafe?5.6:4.6,doorW:3.2,progress:1};}
 export function cityWorkPoint(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z-.25};}
-export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&(s.id==="well"||Math.hypot(x-p.x,z-p.z)<1.3);}
+export function insideCityWorkArea(s,x,z,scale=2.4){if(!s.room)return false;const h=cityRoom(s,scale),p=cityWorkPoint(s,scale);return Math.abs(x-h.x)<h.w/2-.4&&Math.abs(z-h.z)<h.d/2-.4&&(s.id==="well"||s.id==="workshop"||Math.hypot(x-p.x,z-p.z)<1.3);}
 export function nearPortal(x,z,full=false){const portal=villagePortal(full);return Math.hypot(x-portal.x,z-portal.z)<=2.1;}
 export function nearestStation(x,z,radius=2.5){
  let best=null,d=radius;
@@ -60,7 +60,7 @@ export function cafeCourt(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z
 export function villageRoads(full,scale=2.4){
  const stations=villageStations(full),point=id=>{const s=stations.find(s=>s.id===id);return {x:s.x*scale,z:s.z*scale};},roads=[];
  const add=(a,b,w)=>roads.push({ax:a.x,az:a.z,bx:b.x,bz:b.z,w});
- for(const s of stations){if(full&&s.id==="well")continue;add({x:0,z:0},point(s.id),s.id==="farm"?6:4.5);}
+ for(const s of stations){if(full&&s.id==="well")continue;if(full&&s.id==="workshop"){const h=cityRoom(s,scale);add({x:0,z:0},{x:h.x-7.1,z:h.z+2.0},3.8);continue;}add({x:0,z:0},point(s.id),s.id==="farm"?6:4.5);}
  for(const [a,b] of [["market","quests"],["quests","ranks"],["ranks","assets"],["assets","farm"],["farm","well"],["well","market"]]){
   if(full&&a==="well")continue;
   if(full&&b==="well"){const h=cityRoom(stations.find(s=>s.id==="well"),scale);add(point("farm"),{x:h.x+8.3,z:h.z+h.front+CAFE_TERRACE.centerZ},3.2);continue;}
@@ -77,3 +77,6 @@ export function cafeCamera(h,x,z,aspect,fov=49,working=false){
  const cx=h.x+clamp((x-h.x)*.48,2.1),cz=h.z+.2+clamp((z-h.z)*.42,1.8);
  return {x:cx,z:cz,y:distance*.82,offsetZ:distance*.57};
 }
+
+// Distinct rectangular apron: room, outdoor benches and perimeter walking clearance.
+export function workshopCourt(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z+1.25,w:15.4,d:14.3};}

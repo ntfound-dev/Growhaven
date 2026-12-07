@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-07 — Expanded Craftsman Workshop
+
+- Relocated the workshop inward from the east boundary and expanded the interior from 5.8 × 4.4 to 10.6 × 9.2 units with a 3.2-unit entrance and a separate 15.4 × 14.3 stone courtyard. Added timber facade, windows, roof chimney, tool bench, assembly bench, saw table, forge/anvil, furniture bench, material/finished-goods shelves, pickup counter and two outdoor workstations. Props have colliders, proximity practice actions and distinct hand-tool poses/effects. Camera tracks the player with a close interior framing; all walls remain visible and the front fades. Real existing StartCraft/FinishCraft commands drive collision-checked local animations after confirmation. Workshop panel provides Craft, shared Warehouse and informational future Catalog tabs. New equipment recipes, repairs, orders and durability are not implemented on-chain; no contracts, balances or wallet permissions changed. Added layout and access regressions. Real-device visual acceptance pending.
+
 ## 2026-12-07 — Accessible Café seating
 
 - Moved both indoor tables 0.55 scene units toward the center and narrowed/repositioned the planter divider, increasing left chair access. Tagged individual indoor and terrace chair meshes for direct tap selection. The Sit action now plans a collision-checked route to the correct chair before beginning the seated pose; movement cancels the local action and standing returns to the safe approach position. Added route checks against actual generated furniture obstacles for all eight chairs. No changes to wallet, inventory, economy or contracts. Mobile visual acceptance pending.

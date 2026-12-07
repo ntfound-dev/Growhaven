@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=cafe43"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=workshop44"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -64,7 +64,7 @@ test("Café dining is separated from kitchen and terrace leaves entrance clear",
  assert.ok(d.rows[1]+.76<h.front);assert.ok(h.z+h.front+t.centerZ+t.depth/2<26.4);
  const seating=t.tableX.map(x=>({minX:h.x+x-1.35,maxX:h.x+x+1.35,minZ:h.z+h.front+t.tableZ-.76,maxZ:h.z+h.front+t.tableZ+.76}));
  for(let dz=h.front;dz<=h.front+t.centerZ+t.depth/2;dz+=.1)assert.equal(blocked(h.x,h.z+dz,[...roomWalls(h),...seating],.38),false);
- const scene=file("gno3d/village.mjs");assert.match(scene,/if\(r.id==="well"\)\{for\(const wall of r.walls\)wall.visible=true/);assert.match(scene,/m.material.opacity=faded \? .32 : 1/);
+ const scene=file("gno3d/village.mjs");assert.match(scene,/if\(r.id==="well"\|\|r.id==="workshop"\)\{for\(const wall of r.walls\)wall.visible=true/);assert.match(scene,/m.material.opacity=faded \? .32 : 1/);
 });
 
 import {cafeCourt,villageRoads} from "../gno3d/village-layout.mjs";
@@ -128,4 +128,14 @@ test("Chef camera gently zooms and tracks movement within bounded room framing",
 test("Tapping a specific chair uses its seat ID and a collision-checked approach",()=>{
  const scene=file("gno3d/village.mjs"),art=file("gno3d/cafe-scene.mjs");assert.match(art,/cafeSeatId:id/);assert.match(scene,/approachSeat\(seat\)/);assert.match(scene,/cafeSeatWalk\(/);assert.match(scene,/startCafeMotion\(m.target,m.confirmed\)/);
  const h=cityRoom(villageStations(true).find(s=>s.id==="well")),seat=cafeInteractions(h).find(p=>p.id==="dining0--1");assert.equal(nearestCafeInteraction([seat],seat.x+1.4,seat.z,true)?.id,seat.id);
+});
+
+import {workshopCourt} from "../gno3d/village-layout.mjs";
+import {WORKSHOP_FIXTURES,workshopInteractions,workshopMotion} from "../gno3d/workshop-scene.mjs";
+test("Expanded workshop has an independent apron, clear door and reachable tool stations",()=>{
+ const s=CITY_ROOMS.find(s=>s.id==="workshop"),h=cityRoom(s),c=workshopCourt(s);assert.equal(h.w,10.6);assert.equal(h.d,9.2);assert.equal(h.doorW,3.2);assert.ok(c.x+c.w/2<26.4&&c.x-c.w/2>9.3);assert.ok(c.z+c.d/2<9.2&&c.z-c.d/2>-7.5);
+ const obs=[...roomWalls(h),...WORKSHOP_FIXTURES.map(p=>rect(h.x+p.x,h.z+p.z,p.w,p.d)),...[-6.15,6.15].map(x=>rect(h.x+x,h.z+h.front+.55,1.35,1.15))];const walk=(x,z)=>!blocked(x,z,obs,.38);
+ for(const p of workshopInteractions(h)){assert.ok(walk(p.x,p.z),p.id+" blocked");if(!p.outside)assert.ok(planCafeWalk({x:h.x,z:h.z},p,h,walk),p.id+" unreachable");}
+ assert.deepEqual(workshopMotion({action:"StartCraft",args:[0,"fence"]}),{id:"saw",kind:"saw"});assert.equal(workshopMotion({action:"BuyNpc",args:[]}),null);
+ const code=file("gno3d/village-trade.mjs");assert.match(code,/Workshop warehouse/);assert.match(code,/Additional equipment requires the next contract release/);
 });

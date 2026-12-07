@@ -1,4 +1,4 @@
-import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe43";
+import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=workshop44";
 // Original low-poly cafe furniture and architectural details. All inventory
 // and recipes are owned by the existing World controller, not by these props.
 export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){

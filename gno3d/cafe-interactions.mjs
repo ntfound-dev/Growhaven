@@ -1,4 +1,4 @@
-import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=cafe43";
+import {CAFE_DINING,CAFE_TERRACE} from "./village-layout.mjs?v=workshop44";
 // Local presentation only. No balances, transactions, product or recovery writes.
 export function cafeInteractions(h){
  const points=[],add=(id,label,kind,tab,x,z,faceX,faceZ,extra={})=>points.push({id,label,kind,tab,x:h.x+x,z:h.z+z,yaw:Math.atan2(faceX-x,faceZ-z),...extra});
@@ -29,7 +29,7 @@ export function nearestCafeInteraction(points,x,z,inside,walkable=()=>true){
  }
  return best;
 }
-export const cafeDuration=kind=>({cook:2500,bake:2200,wash:2100,chop:2300,brew:2400,serve:1800,fridge:2000,stock:1800,collect:1800,eat:2400,drink:2000}[kind]??1800);
+export const cafeDuration=kind=>({cook:2500,bake:2200,wash:2100,chop:2300,brew:2400,serve:1800,fridge:2000,stock:1800,hammer:2500,forge:2500,saw:2400,assemble:2300,collect:1800,eat:2400,drink:2000}[kind]??1800);
 export function cafeConfirmedMotion(command){
  if(command.action==="StartRecipe")return command.args[1]==="bread"?"bake":"cook";
  if(command.action==="FinishMeal")return "collect";

@@ -71,7 +71,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null){
 const labels={AcceptOrder:"Accept",DeliverOrder:"Deliver",CancelOrder:"Cancel & refund",ExpireOrder:"Expire & refund",FeedHen:"Feed hen",CollectHen:"Collect eggs",TransferAsset:"Transfer idle hen",BuyHen:"Buy hen · 12 Coin"};
 export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{}}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
- let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds",cafeTab="food",chefSlot=0;
+ let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds",cafeTab="food",chefSlot=0,workshopTab="craft";
  const boardUI={orders:{compose:false,filter:"active",draft:null,pick:null},barter:{compose:false,filter:"active",draft:null,pick:null}};
  const msg=value=>{el("village-wallet-status").textContent=value;};
  function setPhase(next,message){phase=next;msg(message);render();}
@@ -256,7 +256,11 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    const future=doc.createElement("details"),summary=doc.createElement("summary");summary.textContent="Upcoming food recipes";future.append(summary);futureList(future,plannedFood);kitchen.append(future);
   }
   if(full&&selected.id==="workshop"){
-   const sec=section("Workbench");sec.className="village-kitchen";if(!isAtRoom("workshop")){line(sec,"Walk inside to use the workbench.");return;}
+   if(!isAtRoom("workshop")){line(body,"Walk inside the workshop.");return;}
+   chefNav([["craft","Craft"],["stock","Warehouse"],["catalog","Catalog"]],workshopTab,v=>{workshopTab=v;});
+   if(workshopTab==="stock"){const sec=section("Workshop warehouse");sec.className="chef-content";line(sec,"Shared materials and finished goods.");const view=doc.createElement("div");sec.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom("workshop"),submit:c=>void submit(c),doc});return;}
+   if(workshopTab==="catalog"){const sec=section("Equipment catalogue");sec.className="chef-content";for(const [name,items] of [["Farmer","Fences · hoes · watering cans · irrigation · harvest carts"],["Rancher","Coops · cattle pens · feeders · troughs · milking tools"],["Chef","Tables · chairs · ovens · counters · storage racks"]]){chefTile(sec,null,name,items,null);}line(sec,"Additional equipment requires the next contract release.");return;}
+   const sec=section("Workbench");sec.className="chef-content village-kitchen";
    const b=d.business,info=d.workshop??(b?.facilities?.Craftsman?{jobs:b.facilities.Craftsman,terms:b.terms}:null);if(!info||!b){line(sec,"Workshop state unavailable. Sync your bag.");return;}
    const licensed=b.primary==="Craftsman"||b.secondary==="Craftsman",costs={tool:{wood:3},fence:{wood:2},parts:{wood:2},furniture:{wood:3,parts:1}};
    for(const [i,job] of info.jobs.entries()){const title=doc.createElement("h4");title.textContent="Workbench "+(i+1);sec.append(title);if(job.ready){const ready=job.ready<=Math.floor(Date.now()/1000);line(sec,itemName(job.item)+(ready?" · Ready to collect":" · Crafting"));sec.append(button("Collect "+itemName(job.item),()=>{if(isAtRoom("workshop"))void submit({action:"FinishCraft",args:[i]});},locked||!ready||b.used>=b.capacity));continue;}
@@ -287,7 +291,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   void task(async()=>{await session.review();msg("Ready to trade.");});
  };
  window.addEventListener("beforeunload",e=>{if(working||session.state().pending){e.preventDefault();e.returnValue="";}});
- return {setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;}selected=s;render();},state:session.state,
+ return {setWorkshopTab(tab){if(["craft","stock","catalog"].includes(tab)){workshopTab=tab;render();}},setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;workshopTab="craft";}selected=s;render();},state:session.state,
   resume:()=>task(async()=>{setPhase("connect","Checking your existing wallet…");try{await session.resume();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");}catch(e){msg(session.state().scope?"Wallet connected. Sync to load your bag.":"Connect Adena to trade.");}}),
   sync:()=>task(async()=>{if(session.state().scope&&!session.state().pending){setPhase("sync","Updating your bag…");await session.refresh();msg("Bag updated.");}})};
 }

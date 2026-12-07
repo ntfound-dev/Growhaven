@@ -42,15 +42,21 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  for(const b of dialog.querySelectorAll("[data-business-area]:not([data-journal-tab])"))b.onclick=()=>{if(controller.state().scope?.realm!==WORLD_FULL_REALM)return;focusFacility="";businessArea=b.dataset.businessArea;selectPage("business");render();};
  function renderItems(inv,profile,full){
   const root=el("world-profile-inventory"),bag=full?worldBag(profile):null,signature=JSON.stringify([inv?Object.keys(labels).map(k=>inv[k]):null,bag]);
-  const stock=el("journal-capacity");stock.hidden=!bag||bag.capacity===undefined;if(!stock.hidden)stock.textContent="Shared bag · "+bag.used+" / "+bag.capacity+" items";
+  const stock=el("journal-capacity");stock.hidden=!bag||bag.capacity===undefined;
+  if(!stock.hidden){const caption=doc.createElement("span"),meter=doc.createElement("meter");caption.textContent=bag.used+" / "+bag.capacity+" items in shared storage";meter.min=0;meter.max=Math.max(1,bag.capacity);meter.value=bag.used;meter.setAttribute("aria-label","Shared storage capacity");stock.replaceChildren(caption,meter);}
   if(root.dataset.signature===signature)return;root.dataset.signature=signature;root.replaceChildren();
   if(!inv?.claimed){root.textContent="Inventory unavailable";return;}
   const extraLabels={vegetableSeed:"Vegetable seeds",vegetables:"Vegetables",wood:"Wood",breakfast:"Breakfast",bread:"Bread",soup:"Soup",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture",...Object.fromEntries(namedGoods.flatMap(k=>{const name=k==="bellPepper"?"Bell pepper":k[0].toUpperCase()+k.slice(1);return [[k,name],[k+"Seed",name+" seeds"]];}))};
   const entries=[...Object.entries(labels).map(([key,label])=>[key,label,inv[key]]),...(bag?Object.entries(extraLabels).filter(([key])=>Number.isSafeInteger(bag.items[key])).map(([key,label])=>[key,label,bag.items[key]]):[])];
-  for(const [key,label,n] of entries){if(full&&key!=="coins"&&key!=="locked"&&!(n>0))continue;const tile=doc.createElement("div");tile.className="journal-item";tile.dataset.bagItem=key;
+  root.classList.toggle("journal-categorized",full);
+  const category=key=>key==="coins"||key==="locked"?"Coin":/seed/i.test(key)?"Seeds":["fertilizer","wood","tool","parts","fence","furniture"].includes(key)?"Materials & tools":["breakfast","bread","soup"].includes(key)?"Meals":"Harvest & produce";
+  const groups=new Map();
+  if(full)for(const name of ["Coin","Seeds","Harvest & produce","Materials & tools","Meals"]){const section=doc.createElement("section"),heading=doc.createElement("h4"),grid=doc.createElement("div");section.className="journal-bag-group";heading.textContent=name;grid.className="journal-bag-grid";section.append(heading,grid);groups.set(name,{section,grid});}
+  for(const [key,label,n] of entries){if(full&&key!=="coins"&&!(n>0))continue;const tile=doc.createElement("div");tile.className="journal-item";tile.dataset.bagItem=key;
    const icon=doc.createElement("span");icon.className="journal-item-icon";const item=({seeds:"seed",cornSeeds:"cornSeed"})[key]??key;if(key!=="coins"&&key!=="locked"){const img=doc.createElement("img");img.src=marketArt(item);img.alt="";icon.append(img);}else icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+art[key]+'</svg>';
-   const title=doc.createElement("span");title.textContent=label;const value=doc.createElement("strong");value.textContent=String(n??"—");tile.append(icon,title,value);root.append(tile);
+   const title=doc.createElement("span");title.textContent=label;const value=doc.createElement("strong");value.textContent=String(n??"—");tile.append(icon,title,value);(full?groups.get(category(key)).grid:root).append(tile);
   }
+  if(full)for(const {section,grid} of groups.values())if(grid.children.length)root.append(section);
  }
  function renderNeeds(n){
   const root=el("world-profile-needs"),signature=JSON.stringify(n);if(root.dataset.signature===signature)return;root.dataset.signature=signature;root.replaceChildren();
@@ -74,35 +80,48 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
    const grid=doc.createElement("div");grid.className="warehouse-stock";for(const [item,n] of Object.entries(bag?.items??{})){if(item==="coins"||item==="locked"||!(n>0))continue;const tile=doc.createElement("div"),img=doc.createElement("img"),label=doc.createElement("span"),amount=doc.createElement("strong");img.src=marketArt(item);img.alt="";label.textContent=itemLabel(item);amount.textContent=String(n);tile.append(img,label,amount);grid.append(tile);}if(!grid.children.length)grid.textContent="Your warehouse is empty.";stock.append(grid);
   action(stock,"Upgrade warehouse · "+rule.warehouseCost+" Coin","UpgradeWarehouse",[],b.capacity<rule.maxWarehouse&&coins>=rule.warehouseCost);
   const availableStock={seed:inv.seeds,cornSeed:inv.cornSeeds,vegetableSeed:b.stock.vegetableSeeds,wheat:inv.wheat,corn:inv.corn,eggs:inv.eggs,milk:inv.milk,fertilizer:inv.fertilizer,...b.stock};const discard=doc.createElement("select");discard.setAttribute("aria-label","Stock to discard");for(const [item,n] of Object.entries(availableStock).filter(([k,n])=>n>0&&!["vegetableSeeds","equippedToolUses","placedFences","placedFurniture"].includes(k))){const option=doc.createElement("option");option.value=item;option.textContent=itemLabel(item)+" ("+n+")";discard.append(option);}const dispose=doc.createElement("button");dispose.className="discard-stock";dispose.textContent="Discard one item";dispose.disabled=lock||!discard.options.length;dispose.onclick=()=>{if(discard.value&&confirm("Permanently discard 1 "+discard.value+"? No Coin refund."))submit("DiscardStock",[discard.value,1]);};const disposal=doc.createElement("details"),disposalLabel=doc.createElement("summary");disposalLabel.textContent="Manage unwanted items";disposal.append(disposalLabel,discard,dispose);stock.append(disposal);
-  if(b.accounting){const acc=section("Business accounting","Net cash flow: "+b.accounting.flow.net+" Coin · spendable "+b.accounting.flow.coins+" · escrow "+b.accounting.flow.locked);for(const r of b.accounting.flow.rows){const line=doc.createElement("p");line.textContent=r.role+": "+r.net+" net · sales "+(r.npcSales+r.playerSales)+" · purchases "+(r.npcPurchases+r.playerPurchases)+" · investment "+r.investment+" · maintenance "+r.maintenance;acc.append(line);}const supply=doc.createElement("p");supply.textContent="World Coin supply: "+b.accounting.supply.circulating+" circulating · "+b.accounting.supply.issued+" issued · "+b.accounting.supply.spent+" spent";acc.append(supply);}
+  const disclose=(node,label,children)=>{const detail=doc.createElement("details"),summary=doc.createElement("summary");detail.className="journal-disclosure";summary.textContent=label;detail.append(summary,...children);node.append(detail);return detail;};
+  const metrics=(node,values)=>{const grid=doc.createElement("div");grid.className="journal-metrics";for(const [label,value] of values){const tile=doc.createElement("div"),name=doc.createElement("small"),amount=doc.createElement("strong");name.textContent=label;amount.textContent=String(value);tile.append(name,amount);grid.append(tile);}node.append(grid);};
+  if(b.accounting){const flow=b.accounting.flow,acc=section("Farm finances","Your Coin balance and business results.");metrics(acc,[["Available",flow.coins+" Coin"],["Net earnings",flow.net+" Coin"],["Reserved",flow.locked+" Coin"]]);const rows=[];for(const r of flow.rows.filter(r=>r.net||r.npcSales||r.playerSales||r.npcPurchases||r.playerPurchases||r.investment||r.maintenance)){const row=doc.createElement("div");row.className="journal-finance-row";const name=doc.createElement("strong");name.textContent=r.role;row.append(name);metrics(row,[["Sales",r.npcSales+r.playerSales],["Purchases",r.npcPurchases+r.playerPurchases],["Investment",r.investment],["Maintenance",r.maintenance],["Net",r.net]]);rows.push(row);}if(rows.length)disclose(acc,"Transaction breakdown",rows);}
   const progress=b.progress;if(progress){
    const q=section("Progress & quests","Complete farm activities to earn Coin.");
    q.classList.add("journal-quests");
-   const quest=(title,detail,reward,done,eligible,method,args)=>{
+   const quest=(title,detail,reward,done,eligible,method,args,current,total)=>{
     const row=doc.createElement("article");row.className="journal-quest";
     const heading=doc.createElement("div");heading.className="journal-quest-heading";
     const name=doc.createElement("strong"),prize=doc.createElement("small");name.textContent=title;prize.textContent="+"+reward+" Coin";heading.append(name,prize);
     const hint=doc.createElement("p");hint.textContent=detail;
     const state=doc.createElement("small");state.className="quest-state";state.dataset.state=done?"done":eligible?"ready":"locked";state.textContent=done?"Completed":eligible?"Ready to claim":"Requirements not met";
-    row.append(heading,hint,state);
+    const meter=doc.createElement("progress");meter.max=Math.max(1,total);meter.value=done?meter.max:Math.min(current,meter.max);meter.setAttribute("aria-label",title+" progress");row.append(heading,hint,meter,state);
     if(!done&&eligible)action(row,"Claim reward",method,args,true);
     q.append(row);
    };
    const daily=progress.daily,questState=progress.quest,season=progress.season,owned=b.stock[season.item]??inv[season.item]??0;
-   quest("Daily work",daily.work+" / "+daily.required+" farm activities"+(questState.daily<daily.reward?" · reward pool unavailable":""),daily.reward,questState.dailyDone,daily.work>=daily.required&&questState.daily>=daily.reward,"CompleteQuest",["daily"]);
-   quest("Community contribution",Math.min(b.stock.wood,3)+" / 3 wood"+(questState.community<4?" · reward pool unavailable":""),4,questState.communityDone,b.stock.wood>=3&&questState.community>=4,"CompleteQuest",["community"]);
-   quest("Seasonal harvest",Math.min(owned,season.qty)+" / "+season.qty+" "+itemLabel(season.item)+(season.remaining<season.reward?" · reward pool unavailable":""),season.reward,questState.seasonDone,season.remaining>=season.reward&&owned>=season.qty,"CompleteSeasonalQuest",[]);
+   quest("Daily work",daily.work+" / "+daily.required+" farm activities"+(questState.daily<daily.reward?" · reward pool unavailable":""),daily.reward,questState.dailyDone,daily.work>=daily.required&&questState.daily>=daily.reward,"CompleteQuest",["daily"],daily.work,daily.required);
+   quest("Community contribution",Math.min(b.stock.wood,3)+" / 3 wood"+(questState.community<4?" · reward pool unavailable":""),4,questState.communityDone,b.stock.wood>=3&&questState.community>=4,"CompleteQuest",["community"],b.stock.wood,3);
+   quest("Seasonal harvest",Math.min(owned,season.qty)+" / "+season.qty+" "+itemLabel(season.item)+(season.remaining<season.reward?" · reward pool unavailable":""),season.reward,questState.seasonDone,season.remaining>=season.reward&&owned>=season.qty,"CompleteSeasonalQuest",[],owned,season.qty);
    const t=doc.createElement("p");t.className="journal-achievements";t.textContent="Tutorial: "+(progress.tutorial.finished?"Complete":progress.tutorial.harvest?"Sell your first wheat":"Harvest your first wheat")+" · "+progress.achievements.length+" achievements"+(progress.achievements.length?" · "+progress.achievements.join(", "):"");q.append(t);
   }
-  const land=section("Land & irrigation",b.land.length+" / "+rule.maxLand+" plots · Water "+b.irrigation.water+" / "+b.irrigation.capacity);
+  const land=section("Land & irrigation","Manage your plots and watering supplies.");metrics(land,[["Land",b.land.length+" / "+rule.maxLand+" plots"],["Water",b.irrigation.water+" / "+b.irrigation.capacity]]);
   if(onExpand){const link=doc.createElement("button");link.type="button";link.textContent="Land expansion info";link.disabled=lock;link.onclick=()=>{dialog.close();onExpand();};land.append(link);}else action(land,"Expand land · "+rule.landCost+" Coin","ExpandLand",[],b.land.length<rule.maxLand&&coins>=rule.landCost);
   action(land,"Refill watering can","RefillWater",[],b.irrigation.water<b.irrigation.capacity);
   for(let i=6;i<b.land.length;i++){const plot=b.land[i],row=section("Expansion plot "+(i+1),!plot.ready?"Empty":plot.ready<=now?"Ready to harvest":plot.watered?"Growing · watered":"Growing");
    if(!plot.ready)action(row,"Plant wheat","Plant",[i],inv.seeds>0);else if(plot.ready<=now)action(row,"Harvest wheat","Harvest",[i],free);else if(!plot.watered)action(row,"Water wheat","Water",[i],b.irrigation.water>0);
   }
   batch(land,"Wheat batch",b.land,[["Plant","PlantBatch",j=>!j.ready&&inv.seeds>0],["Water","WaterBatch",j=>j.ready>now&&!j.watered&&b.irrigation.water>0],["Harvest","HarvestBatch",j=>j.ready>0&&j.ready<=now&&free]]);
-  const roles=section("Profession & second business",(b.primary||"Not selected")+" · Secondary: "+(b.secondary||"None")+" · "+b.terms.fee+" Coin per secondary commercial batch");
-  if(b.primary){for(const r of fullRoles.filter(r=>r!==b.primary&&r!==b.secondary)){action(roles,"Change to "+r,"ChangeProfession",[r]);action(roles,(b.secondary?"Replace secondary with ":"Open secondary ")+r+" · "+b.terms.cost+" Coin",b.secondary?"ChangeSecondBusiness":"OpenSecondBusiness",[r],coins>=b.terms.cost&&now>=b.terms.next&&(!b.secondary||b.terms.idle));}if(b.secondary)action(roles,"Close "+b.secondary,"CloseSecondBusiness",[],b.terms.idle&&now>=b.terms.next);}
+  const roles=section("Profession & second business","Choose how you earn a living in Growhaven.");metrics(roles,[["Main profession",b.primary||"Not selected"],["Second business",b.secondary||"None"]]);
+  if(b.primary){
+   const main=doc.createElement("div"),secondary=doc.createElement("div");main.className=secondary.className="journal-role-options";
+   const roleImages={Farmer:"land",Rancher:"hen",Chef:"facility",Craftsman:"tool"};
+   const roleAction=(root,r,label,method,args,enabled=true)=>{const card=doc.createElement("div"),img=doc.createElement("img"),copy=doc.createElement("div"),name=doc.createElement("strong");card.className="journal-role-option";img.src="./assets/nft/"+roleImages[r]+".svg";img.alt="";name.textContent=r;copy.append(name);action(copy,label,method,args,enabled);card.append(img,copy);root.append(card);};
+   for(const r of fullRoles.filter(r=>r!==b.primary&&r!==b.secondary)){
+    roleAction(main,r,"Change profession","ChangeProfession",[r]);
+    roleAction(secondary,r,(b.secondary?"Replace":"Open")+" · "+b.terms.cost+" Coin",b.secondary?"ChangeSecondBusiness":"OpenSecondBusiness",[r],coins>=b.terms.cost&&now>=b.terms.next&&(!b.secondary||b.terms.idle));
+   }
+   const fee=doc.createElement("p");fee.textContent="Second business: "+b.terms.cost+" Coin to open · "+b.terms.fee+" Coin per commercial batch.";secondary.prepend(fee);
+   if(b.secondary)action(secondary,"Close "+b.secondary,"CloseSecondBusiness",[],b.terms.idle&&now>=b.terms.next);
+   disclose(roles,"Change main profession",[main]);disclose(roles,"Manage second business",[secondary]);
+  }
   const crop=section("Farmer crops","Water growing crops and fertilize before harvest. Wheat only needs water.");for(const [i,j] of b.cropJobs.entries()){const row=doc.createElement("div");row.className="world-business-slot";const label=doc.createElement("strong");label.textContent="Slot "+(i+1)+" · "+(j.ready?j.item+" · "+(j.ready<=now?"Ready":"Growing"):"Empty");row.append(label);crop.append(row);if(j.ready){if(j.ready<=now)action(row,"Harvest",j.item==="corn"?"HarvestCorn":"HarvestVegetables",[i],free);else{action(row,"Water","WaterFarmerCrop",[i],!j.watered&&b.irrigation.water>0);action(row,"Fertilize",j.item==="corn"?"FertilizeCorn":"FertilizeVegetables",[i],!j.fertilized&&inv.fertilizer>0);}}else{const select=doc.createElement("select");select.setAttribute("aria-label","Crop for slot "+(i+1));for(const k of ["corn","vegetables",...namedGoods]){const o=doc.createElement("option");o.value=k;o.textContent=k;const n=k==="corn"?inv.cornSeeds:k==="vegetables"?b.stock.vegetableSeeds:b.stock[k+"Seed"];o.disabled=!n;select.append(o);}row.append(select);const btn=doc.createElement("button");btn.textContent="Plant selected crop";btn.disabled=lock||![...select.options].some(o=>!o.disabled);btn.onclick=()=>{const k=select.value;if(!k||select.selectedOptions[0]?.disabled)return;submit(k==="corn"?"PlantCorn":k==="vegetables"?"PlantVegetables":"PlantNamedCrop",k==="corn"||k==="vegetables"?[i]:[i,k]);};row.append(btn);}}
   batch(crop,"Crop batch",b.cropJobs,[["Plant","PlantFarmerBatch",(j,i,k)=>!j.ready&&(k==="corn"?inv.cornSeeds:k==="vegetables"?b.stock.vegetableSeeds:b.stock[k+"Seed"])>0,true],["Water","WaterFarmerBatch",j=>j.ready>now&&!j.watered&&b.irrigation.water>0],["Fertilize","FertilizeFarmerBatch",j=>j.ready>now&&!j.fertilized&&inv.fertilizer>0],["Harvest","HarvestFarmerBatch",j=>j.ready>0&&j.ready<=now&&free]],["corn","vegetables",...namedGoods]);
   const ranch=section("Rancher production","Feed your animals and collect their produce.");b.facilities.Rancher.forEach((j,i)=>{action(ranch,(j.ready?"Collect":"Feed")+" slot "+(i+1),j.ready?"Collect":"Feed",[i],j.ready?j.ready<=now&&free:inv.corn>0);});
@@ -124,10 +143,23 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
 
   const food=section("Meals","Eat something from your bag to restore your energy and food.");for(const item of ["breakfast","bread","soup"])action(food,"Eat "+item,"EatFood",[item],b.stock[item]>0);
   const cards=[...businessRoot.children];
-  const groups=[["overview","Quests",["Progress & quests"]],["fields","Fields",["Land & irrigation","Farmer crops","Farmer facility"]],["settings","Settings",["Profession & second business","Farm permissions","Capital recovery","Business accounting","Equipment & decoration"]]];
+  const groups=[["overview","Quests",["Progress & quests"]],["fields","Fields",["Land & irrigation","Farmer crops","Farmer facility"]],["settings","Settings",["Profession & second business","Farm permissions","Capital recovery","Farm finances","Equipment & decoration"]]];
   const belongs=(card,key)=>{const names=groups.find(g=>g[0]===key)?.[2]??[];return names.includes(card.dataset.facility)||key==="fields"&&card.dataset.facility?.startsWith("Expansion plot ");};
   const matching=focusFacility?cards.filter(n=>n.dataset.facility===focusFacility||n.dataset.facility===focusFacility+" facility"||focusFacility==="Rancher"&&n.dataset.facility==="Rancher production"):[];
   for(const card of cards)card.hidden=matching.length?!matching.includes(card):!belongs(card,businessArea);
+  if(!focusFacility&&businessArea==="settings"){
+   businessRoot.prepend(roles);
+   for(const card of cards.filter(n=>["Equipment & decoration","Farm permissions","Capital recovery"].includes(n.dataset.facility))){
+    const title=card.querySelector("h4"),description=card.querySelector("p"),children=[...card.children].filter(n=>n!==title&&n!==description);disclose(card,"Manage "+(card.dataset.facility==="Capital recovery"?"recovery":card.dataset.facility==="Farm permissions"?"permissions":"equipment"),children);
+   }
+  }
+  if(!focusFacility&&businessArea==="fields"){
+   const rows=b.cropJobs,ready=rows.filter(j=>j.ready>0&&j.ready<=now).length,growing=rows.filter(j=>j.ready>now).length;
+   const overview=section("Crop overview","Work your fields directly in the valley or manage several plots here.");metrics(overview,[["Ready",ready],["Growing",growing],["Empty",rows.length-ready-growing]]);businessRoot.prepend(overview);
+   for(const card of [land,crop]){for(const batch of card.querySelectorAll(".journal-batch"))disclose(card,batch.querySelector("strong").textContent+" · select up to 3 plots",[batch]);}
+   const plotRows=[...crop.children].filter(n=>n.classList.contains("world-business-slot"));if(plotRows.length)disclose(crop,"Manage individual crops",plotRows);
+   const expansions=cards.filter(n=>n.dataset.facility?.startsWith("Expansion plot "));if(expansions.length){const expansion=section("Expanded fields","Manage your additional wheat plots.");disclose(expansion,"View expanded plots",expansions);}
+  }
   if(!focusFacility&&businessArea==="overview"&&!progress){const empty=doc.createElement("p");empty.textContent="Quest information is not available yet.";businessRoot.append(empty);}
 
  }

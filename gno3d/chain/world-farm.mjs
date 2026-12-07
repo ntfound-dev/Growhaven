@@ -99,12 +99,16 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
    const label=!gameplay?.available?"Unavailable":gameplay.unresolved?"Review":
     gameplay.active?"On":gameplay.address&&gameplay.expiresAt*1000<=Date.now()?"Expired":"Gameplay session";
    sessionButton.textContent="Auto-sign · "+label;
+   sessionButton.setAttribute("aria-label","Auto-sign · "+label);
+   sessionButton.dataset.sessionState=!gameplay?.available?"unavailable":gameplay.unresolved?"review":gameplay.active?"active":label==="Expired"?"expired":"off";
+   sessionButton.title="Auto-sign · "+label;
    const reason=el("gameplay-session-reason");
    if(reason){
     reason.textContent=!gameplay?.available?"Gameplay sessions are unavailable here. Use Adena for each action.":
      s.pending?"Review the pending transaction first.":s.busy?"Wait for the current wallet request.":
      !s.snapshot?.claimed?"Claim and sync your farm first.":"";
     reason.hidden=sessionButton.hidden||!reason.textContent;
+    if(reason.textContent)sessionButton.title+=" — "+reason.textContent;
    }
   }
   onUpdate(s);if(sessionDialogUpdate)sessionDialogUpdate();scheduleDetails();

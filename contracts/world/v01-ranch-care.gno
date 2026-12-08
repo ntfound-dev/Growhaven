@@ -48,7 +48,7 @@ func projectedAnimalCare(c animalCare,now int64)animalCare{
 }
 func refillLivestockWater(f *farm,kind string,amount int)string{
  i:=livestockKindIndex(kind)
- if f.profession!="Rancher"||i<0||amount<1||amount>livestockWaterCap-f.ranchWater[i]{return "trough capacity"}
+ if f.profession!="Rancher"||i<0||amount<1||amount>livestockTroughCapacity(f,i)-f.ranchWater[i]{return "trough capacity"}
  water:=stock(f,"water");if water==nil||*water<amount{return "water unavailable"}
  *water-=amount;f.ranchWater[i]+=amount;return ""
 }

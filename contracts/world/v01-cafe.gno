@@ -114,7 +114,7 @@ func ChefEstateState(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
  if f.profession!="Chef"{return "not-chef"}
  slots:=facility(f,"Chef")
- return "v1|"+strconv.Itoa(landSize(f))+"|"+strconv.Itoa(slots)+"|"+strconv.Itoa(slots*2)+"|"+strconv.Itoa(capacity(f))+"|"+strconv.Itoa(inventoryUsed(f))
+ return "v1|"+strconv.Itoa(landSize(f))+"|"+strconv.Itoa(slots)+"|"+strconv.Itoa(cafeSeatCapacity(f))+"|"+strconv.Itoa(capacity(f))+"|"+strconv.Itoa(inventoryUsed(f))
 }
 
 
@@ -133,7 +133,7 @@ const cafeOrderWait int64=15
 const cafeTicketTTL int64=600
 const cafeDiningDuration int64=60
 func cafeFreeSeat(f *farm,now int64)int{
- seatCapacity:=facility(f,"Chef")*2
+ seatCapacity:=cafeSeatCapacity(f)
  active:=0;free:=-1
  for i:=0;i<len(f.cafe.seats);i++{
   if f.cafe.seats[i].until>now{active++}else if i<seatCapacity&&free<0{free=i}
@@ -159,7 +159,7 @@ func cafeTicketSlot(f *farm,id int,now int64)int{
 }
 func serveCafeTicket(f *farm,id int,now int64)string{
  slot:=cafeTicketSlot(f,id,now)
- if f.profession!="Chef"||slot<0||slot>=facility(f,"Chef")*2{return "cafe ticket unavailable"}
+ if f.profession!="Chef"||slot<0||slot>=cafeSeatCapacity(f){return "cafe ticket unavailable"}
  q:=f.cafe.seats[slot];if q.served||q.guest!=address("")||now<q.ready{return "cafe ticket not ready"}
  if e:=serveCafeNPC(f,q.item,q.price,now);e!=""{return e}
  q.served=true;q.until=now+cafeDiningDuration;f.cafe.seats[slot]=q;return ""
@@ -188,5 +188,5 @@ func CafeQueue(owner address)string{
  now:=time.Now().Unix();active:=0;rows:=""
  for i:=0;i<len(f.cafe.seats);i++{q:=f.cafe.seats[i];if q.until<=now{continue};active++
  rows+="|"+strconv.Itoa(i)+","+strconv.Itoa(q.id)+","+string(q.guest)+","+q.item+","+strconv.Itoa(q.price)+","+strconv.FormatInt(q.ready,10)+","+strconv.FormatInt(q.until,10)+","+strconv.FormatBool(q.served)}
- return "v1|"+strconv.Itoa(facility(f,"Chef")*2)+"|"+strconv.Itoa(active)+"|"+strconv.FormatInt(f.cafe.nextArrival,10)+rows
+ return "v1|"+strconv.Itoa(cafeSeatCapacity(f))+"|"+strconv.Itoa(active)+"|"+strconv.FormatInt(f.cafe.nextArrival,10)+rows
 }

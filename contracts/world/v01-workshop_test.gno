@@ -34,3 +34,20 @@ func TestV01WorkshopEquipmentRecipes(t *testing.T){
   if startCraft(f,1,kind,100)==""{t.Fatal("duplicate NFT job",kind)}
  }
 }
+
+func TestV01WorkshopInstallations(t *testing.T){
+ maker:=&farm{profession:"Craftsman",parts:1,energy:100,satiety:100,hydration:100}
+ *stock(maker,"plank")=4;*stock(maker,"ironIngot")=1;*stock(maker,"stone")=2;*stock(maker,"cloth")=1
+ if startCraft(maker,0,"henTrough",100)!=""||startCraft(maker,1,"cafeTable",100)!=""||finishCraft(maker,0,200)!=""||finishCraft(maker,1,200)!=""{t.Fatal("infrastructure production")}
+ if *stock(maker,"henTrough")!=1||*stock(maker,"cafeTable")!=1||!tradeItem("henTrough")||!tradeItem("cafeTable"){t.Fatal("canonical inventory")}
+ if changeWorkshopInstallation(maker,"henTrough",true,200)==""{t.Fatal("wrong profession")}
+ ranch:=&farm{profession:"Rancher"};*stock(ranch,"henTrough")=1;*stock(ranch,"water")=18
+ if changeWorkshopInstallation(ranch,"henTrough",true,200)!=""||livestockTroughCapacity(ranch,0)!=18||livestockTroughCapacity(ranch,1)!=12||changeWorkshopInstallation(ranch,"henTrough",true,200)==""{t.Fatal("trough install")}
+ if refillLivestockWater(ranch,"hen",18)!=""||changeWorkshopInstallation(ranch,"henTrough",false,200)==""{t.Fatal("water conservation")}
+ ranch.ranchWater[0]=12
+ if changeWorkshopInstallation(ranch,"henTrough",false,200)!=""||*stock(ranch,"henTrough")!=1||livestockTroughCapacity(ranch,0)!=12{t.Fatal("trough removal")}
+ chef:=&farm{profession:"Chef"};*stock(chef,"cafeTable")=1
+ if cafeSeatCapacity(chef)!=6||changeWorkshopInstallation(chef,"cafeTable",true,200)!=""||cafeSeatCapacity(chef)!=8{t.Fatal("table capacity")}
+ chef.cafe.seats[6]=cafeSeat{until:300}
+ if changeWorkshopInstallation(chef,"cafeTable",false,200)==""||changeWorkshopInstallation(chef,"cafeTable",false,300)!=""||cafeSeatCapacity(chef)!=6||*stock(chef,"cafeTable")!=1{t.Fatal("occupied table removal")}
+}

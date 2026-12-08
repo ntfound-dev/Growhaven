@@ -100,3 +100,5 @@ Onyx World simulation run 48071119340 failed for gas (344,764,654 used at 250M w
 World exact-source simulation passed on 95ffc5a (CI 48071660499, simulation 48074518164). Manual World addpkg workflow binds unchanged source to evidence, requires explicit deposit cap, and checks public receipt/source after submission. No actual deployment or approval executed. Market remains dependent on verified live World; remaining game/session and economy gates unchanged.
 
 GPAS rejected initial World activation for storage deposit only (71.2973 GNOT required vs 70 cap). Added separate same-source manual inert recovery workflow, requiring original receipt/source proof and explicit 72–80 GNOT maximum deposit; proposed 80, fixed gas/fee unchanged. No broadcast performed by this change.
+
+V0.1.2 candidate adds one-time primary profession starter assets and consumable materials (no new Coin/GROW issuance). Quantities provisional; transferable assets create multi-wallet farming exposure and starter grants are not proven equal-value. Existing World V0.1 remains live and immutable; new independent ledger requires explicit migration policy. Dedicated signed tests pending.

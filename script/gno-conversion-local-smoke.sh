@@ -5,12 +5,12 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
 mode="${1:-conversion}"
-[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle || "$mode" == state-scale || "$mode" == grow-settlement || "$mode" == grow-market ]] || exit 1
+[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle || "$mode" == state-scale || "$mode" == grow-settlement || "$mode" == grow-market || "$mode" == starter-v012 ]] || exit 1
 # Local CI budget only: reserve headroom for persisted V0.1 state.
 call_gas_wanted=30000000
 if [[ "$mode" == state-scale ]]; then call_gas_wanted=40000000; fi
 # NFT atomic settlement measured 31.7M in local CI; allow local headroom.
-if [[ "$mode" == grow-market ]]; then call_gas_wanted=60000000; fi
+if [[ "$mode" == grow-market || "$mode" == starter-v012 ]]; then call_gas_wanted=60000000; fi
 export SCALE_GAS_LIMIT="$call_gas_wanted"
 work="$(mktemp -d)"
 home="$work/keys"
@@ -148,6 +148,20 @@ func LocalCIClosePresale(cur realm){requireController(cur);if presalePrice<=0{pa
 EOF
 fi
 node_dir="$work/world"
+if [[ "$mode" == starter-v012 ]]; then
+ python3 "$root/script/prepare-v012-release.py" "$work/v012"
+ node_dir="$work/v012/growhaven_market_v0_1_2"
+ realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_2"
+ cat >"$work/v012/growhaven_v0_1_2/local_starter_setup.gno" <<'EOF'
+package growhaven_v0_1_2
+func LocalCIStarterTutorial(cur realm){
+ f:=requireFarm(caller(cur));f.tutorialHarvested=true;f.tutorialSold=true
+}
+func LocalCIStarterFill(cur realm){
+ f:=requireFarm(caller(cur));f.wood+=capacity(f)-inventoryUsed(f)
+}
+EOF
+fi
 if [[ "$mode" == grow-settlement ]]; then
  node_dir="$work/settlement"
  mkdir "$node_dir"
@@ -218,6 +232,49 @@ call(){
  local key="$1" target="$2" fn="$3"; shift 3
  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted "$call_gas_wanted" -pkgpath "$target" -func "$fn" "$@" "$key"
 }
+if [[ "$mode" == starter-v012 ]]; then
+ same(){ query "$1" | grep -F "$2"; }
+ deny(){
+  local reason="$1" output;shift
+  if output="$(call "$@" 2>&1)"; then echo "Unexpected success: $3" >&2;exit 1;fi
+  grep -F "$reason" <<<"$output" || { printf '%s\n' "$output";exit 1; }
+ }
+ deny 'starter requires primary profession' e "$realm" ClaimProfessionStarter
+ for pair in a:Farmer b:Rancher c:Chef d:Craftsman; do
+  key="${pair%%:*}";role="${pair#*:}";owner="$(address "$key")"
+  call "$key" "$realm" Claim
+  deny 'starter requires primary profession' "$key" "$realm" ClaimProfessionStarter
+  call "$key" "$realm" LocalCIStarterTutorial
+  call "$key" "$realm" SelectProfession -args "$role"
+  same "$realm.StarterPackState(\"$owner\")" "v1|AVAILABLE|$role"
+  call "$key" "$realm" ClaimProfessionStarter
+  same "$realm.StarterPackState(\"$owner\")" "v1|CLAIMED|$role"
+  deny 'starter already claimed' "$key" "$realm" ClaimProfessionStarter
+ done
+ same "$realm.ItemStock(\"$a\",\"seed\")" 'v1|12|0|0'
+ same "$realm.ItemStock(\"$a\",\"cornSeed\")" 'v1|5|0|0'
+ same "$realm.ItemStock(\"$a\",\"tomatoSeed\")" 'v1|3|0|0'
+ same "$realm.FarmEquipmentState(\"$a\")" '1,hoe,10,50,false'
+ same "$realm.RanchEquipmentState(\"$b\")" '4,milkBucket,10,50,false'
+ same "$realm.Asset(1)" "v1|1|hen|$b|0"
+ same "$realm.Asset(2)" "v1|2|cow|$b|0"
+ same "$realm.ItemStock(\"$b\",\"cattleFeed\")" 'v1|4|0|0'
+ same "$realm.ChefEquipmentState(\"$c\")" '6,chefKnife,10,50,false'
+ same "$realm.ItemStock(\"$c\",\"eggs\")" 'v1|4|0|0'
+ same "$realm.ToolOwnerOf(\"9\")" "$d"
+ same "$realm.ItemStock(\"$d\",\"wood\")" 'v1|8|0|0'
+ same "$realm.ToolTotalSupply()" '(9 int64)'
+ same "$realm.CoinSupply()" 'v1|80|0|80'
+ call e "$realm" Claim
+ call e "$realm" LocalCIStarterTutorial
+ call e "$realm" SelectProfession -args Farmer
+ call e "$realm" LocalCIStarterFill
+ deny 'starter warehouse capacity' e "$realm" ClaimProfessionStarter
+ same "$realm.StarterPackState(\"$e\")" 'v1|AVAILABLE|Farmer'
+ same "$realm.ToolTotalSupply()" '(9 int64)'
+ echo "PASS: all four starter packs, actual NFT ownership, one-time claim, inventory and failed claim rollback"
+ exit 0
+fi
 if [[ "$mode" == grow-settlement ]]; then
  deny(){
   local output

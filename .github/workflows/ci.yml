@@ -171,6 +171,9 @@ jobs:
           bash script/stage-grow-dependency.sh "$tmp"
           python3 script/prepare-world-full-release.py "$tmp/world_full"
           (cd "$tmp/world_full" && gno test -v .)
+      - name: Compile and test separate fixed-supply GROW candidate
+        working-directory: contracts/grow
+        run: gno test -v .
   gno-signed:
     name: Gno signed / ${{ matrix.suite }}
     runs-on: ubuntu-latest
@@ -187,6 +190,18 @@ jobs:
           - suite: grow-settlement
             minutes: 8
             command: bash script/gno-conversion-local-smoke.sh grow-settlement
+          - suite: conversion
+            minutes: 5
+            command: bash script/gno-conversion-local-smoke.sh
+          - suite: controller
+            minutes: 8
+            command: bash script/gno-conversion-local-smoke.sh controller
+          - suite: presale
+            minutes: 8
+            command: bash script/gno-conversion-local-smoke.sh presale
+          - suite: presale-refund
+            minutes: 8
+            command: bash script/gno-conversion-local-smoke.sh presale-refund
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Gno testnet toolchain

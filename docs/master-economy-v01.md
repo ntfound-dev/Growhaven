@@ -98,3 +98,5 @@ Added strict V0.1 market call builder and RPC allowlist for commodity/NFT/orders
 Onyx World simulation run 48071119340 failed for gas (344,764,654 used at 250M wanted; CLI suggested 362,002,887). Simulation ceiling corrected to 400M, same fee/deposit settings and no broadcast. No gameplay or token source changed.
 
 World exact-source simulation passed on 95ffc5a (CI 48071660499, simulation 48074518164). Manual World addpkg workflow binds unchanged source to evidence, requires explicit deposit cap, and checks public receipt/source after submission. No actual deployment or approval executed. Market remains dependent on verified live World; remaining game/session and economy gates unchanged.
+
+GPAS rejected initial World activation for storage deposit only (71.2973 GNOT required vs 70 cap). Added separate same-source manual inert recovery workflow, requiring original receipt/source proof and explicit 72–80 GNOT maximum deposit; proposed 80, fixed gas/fee unchanged. No broadcast performed by this change.

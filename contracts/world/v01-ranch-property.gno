@@ -19,7 +19,7 @@ func ranchSpeciesCapacity(f *farm,kind string)int{
 }
 func hiveCount(f *farm)int{n:=0;for i:=0;i<len(f.hiveIDs);i++{if f.hiveIDs[i]!=0{n++}};return n}
 func ranchClassUsage(f *farm,k int)int{
- switch k{case 0:return f.ownedHens;case 1:return f.ownedCows;case 2:n:=hiveCount(f);if f.ownedColonies>n{return f.ownedColonies};return n}
+ switch k{case 0:n:=f.ownedHens;if f.breedingJobs[0].ready!=0{n++};return n;case 1:n:=f.ownedCows;if f.breedingJobs[1].ready!=0{n++};return n;case 2:n:=hiveCount(f);if f.ownedColonies>n{return f.ownedColonies};return n}
  return 0
 }
 // While an expansion is listed, its extra capacity is reserved. Owners may

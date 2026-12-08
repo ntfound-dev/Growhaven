@@ -10,7 +10,7 @@ var hens animalTable
 var henCount int
 func buyHen(owner address)(int,string){
  f:=farms.get(owner)
- if f==nil||f.coins<henCost||f.ownedHens>=ranchSpeciesCapacity(f,"hen")||henCount>=maxBalance{return 0,"hen purchase unavailable"}
+ if f==nil||f.coins<henCost||ranchClassUsage(f,0)>=ranchSpeciesCapacity(f,"hen")||henCount>=maxBalance{return 0,"hen purchase unavailable"}
  slot:=freeAnimalSlot(f);if slot<0{return 0,"asset capacity"}
  if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
  f.coins-=henCost;spendCoin(henCost);f.cashFlows[2].investment+=int64(henCost);f.ownedHens++;henCount++
@@ -33,10 +33,10 @@ func collectHen(owner address,id int,now int64)string{
 }
 func transferHen(owner,recipient address,id int)string{
  h:=hens.get(id);a,b:=farms.get(owner),farms.get(recipient)
- if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||h.ready!=0||owner==recipient||a==nil||b==nil||a.ownedHens<1||b.ownedHens>=ranchSpeciesCapacity(b,"hen"){return "hen transfer unavailable"}
+ if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||h.ready!=0||owner==recipient||a==nil||b==nil||a.ownedHens<1||ranchClassUsage(b,0)>=ranchSpeciesCapacity(b,"hen"){return "hen transfer unavailable"}
  return transferNFT(owner,owner,recipient,id)
 }
-func BuyHen(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<henCost||f.ownedHens>=ranchSpeciesCapacity(f,"hen")||henCount>=maxBalance||freeAnimalSlot(f)<0{panic("hen purchase unavailable")};initProductive(cur);id,err:=buyHen(owner);must(err);return id}
+func BuyHen(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<henCost||ranchClassUsage(f,0)>=ranchSpeciesCapacity(f,"hen")||henCount>=maxBalance||freeAnimalSlot(f)<0{panic("hen purchase unavailable")};initProductive(cur);id,err:=buyHen(owner);must(err);return id}
 func FeedHen(cur realm,id int){must(feedHen(caller(cur),id,time.Now().Unix()))}
 func CollectHen(cur realm,id int){must(collectHen(caller(cur),id,time.Now().Unix()))}
 func TransferAsset(cur realm,id int,recipient address){must(transferProductive(caller(cur),recipient,id))}

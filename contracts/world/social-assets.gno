@@ -55,7 +55,7 @@ const maxCows=3
 func assetKind(h *hen)string{if h.kind=="cow"||h.kind=="beeColony"{return h.kind};return "hen"}
 func buyCow(owner address)(int,string){
  f:=farms.get(owner)
- if f==nil||f.ownedCows>=ranchSpeciesCapacity(f,"cow")||henCount>=maxBalance||f.coins<cowCost{return 0,"cow purchase unavailable"}
+ if f==nil||ranchClassUsage(f,1)>=ranchSpeciesCapacity(f,"cow")||henCount>=maxBalance||f.coins<cowCost{return 0,"cow purchase unavailable"}
  slot:=freeAnimalSlot(f);if slot<0{return 0,"asset capacity"}
  if err:=mintProductive(owner,henCount+1);err!=""{return 0,err}
  f.coins-=cowCost;spendCoin(cowCost);f.cashFlows[2].investment+=int64(cowCost)
@@ -81,7 +81,7 @@ func transferProductive(owner,recipient address,id int)string{
  if assetKind(h)=="hen"{return transferHen(owner,recipient,id)}
  return transferNFT(owner,owner,recipient,id)
 }
-func BuyCow(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<cowCost||f.ownedCows>=ranchSpeciesCapacity(f,"cow")||henCount>=maxBalance||freeAnimalSlot(f)<0{panic("cow purchase unavailable")};initProductive(cur);id,err:=buyCow(owner);must(err);return id}
+func BuyCow(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<cowCost||ranchClassUsage(f,1)>=ranchSpeciesCapacity(f,"cow")||henCount>=maxBalance||freeAnimalSlot(f)<0{panic("cow purchase unavailable")};initProductive(cur);id,err:=buyCow(owner);must(err);return id}
 func FeedCow(cur realm,id int){must(feedCow(caller(cur),id,time.Now().Unix()))}
 func CollectCow(cur realm,id int){must(collectCow(caller(cur),id,time.Now().Unix()))}
 func AssetDetails(id int)string{

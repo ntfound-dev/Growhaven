@@ -6,7 +6,9 @@ import ("strconv";"time")
 // enter the care lifecycle only when idle; once enabled, legacy feeding/batch
 // shortcuts are rejected. No separate economic production ledger.
 type animalCare struct{
- enabled bool
+ enabled,male bool
+ matureAt,lastBreed int64
+ growthFeeds int
  started,lastUpdate,fedUntil,wateredUntil,manureReady int64
  health,hunger,thirst,happiness,cleanliness,quality int
  manureAmount int
@@ -69,6 +71,11 @@ func feedLivestock(owner address,id int,feed string,now int64)string{
  if !c.enabled||h.ready!=0||c.manureReady!=0||c.sick||c.health<40||c.thirst>35||now>=c.wateredUntil||now<c.fedUntil||n<1||stocked==nil||*stocked<n{return "livestock feed or care unavailable"}
  if !ranchManagedSlotAvailable(f,kind){return "ranch capacity unavailable"}
  *stocked-=n;c.hunger=0;c.fedUntil=now+120
+ if c.male||!animalMature(c,now)||animalBreedingLocked(f,id){
+  if c.matureAt!=0&&c.growthFeeds<3{c.growthFeeds++}
+  c.manureReady=now+30;c.manureAmount=1;if kind=="cow"{c.manureAmount=2}
+  c.cleanliness=clampNeed(c.cleanliness-8);h.care=c;work(f);return ""
+ }
  c.quality=clampNeed((nutrition+c.health+c.cleanliness+100-c.thirst)/4)
  duration:=int64(60);manure:=1
  if kind=="cow"{duration=120;manure=2}
@@ -79,7 +86,7 @@ func feedLivestock(owner address,id int,feed string,now int64)string{
 func FeedLivestock(cur realm,id int,feed string){must(feedLivestock(caller(cur),id,feed,time.Now().Unix()))}
 func collectManagedAnimal(owner address,id int,kind string,now int64)string{
  f,h,e:=managedAnimal(owner,id);if e!=""{return e}
- if assetKind(h)!=kind||!h.care.enabled||h.ready==0||now<h.ready{return "livestock not ready"}
+ if assetKind(h)!=kind||!h.care.enabled||h.care.male||!animalMature(h.care,now)||h.ready==0||now<h.ready{return "livestock not ready"}
  c:=projectedAnimalCare(h.care,now);n:=2
  if c.sick||c.quality<60||c.health<55{n=1}
  item:="eggs";if kind=="cow"{item="milk"}

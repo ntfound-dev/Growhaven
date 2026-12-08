@@ -31,12 +31,12 @@ func transferNFT(spender,from,to address,id int)string{
 // Only the private, fully validated purchase path may move a listed asset.
 func moveProductive(spender,from,to address,id int,settlement bool)string{
  h:=hens.get(id);a,b:=farms.get(from),farms.get(to)
- if productiveLedger==nil||h==nil||assetOwner(id)!=from||h.ready!=0||h.care.manureReady!=0||h.bee.hive!=0||(!settlement&&h.listingPrice!=0)||from==to||a==nil||b==nil{return "asset transfer unavailable"}
+ if productiveLedger==nil||h==nil||assetOwner(id)!=from||h.ready!=0||h.care.manureReady!=0||h.bee.hive!=0||animalBreedingLocked(a,id)||(!settlement&&h.listingPrice!=0)||from==to||a==nil||b==nil{return "asset transfer unavailable"}
  sourceSlot,destSlot:=animalSlot(a,id),freeAnimalSlot(b)
  if sourceSlot<0||destSlot<0||animalSlot(b,id)>=0{return "asset index unavailable"}
  kind:=assetKind(h)
  if h.care.enabled&&b.profession!="Rancher"{return "managed livestock requires Rancher recipient"}
- switch kind{case "cow":if a.ownedCows<1||b.ownedCows>=ranchSpeciesCapacity(b,"cow"){return "cow capacity"};case "beeColony":if b.profession!="Rancher"||a.ownedColonies<1||b.ownedColonies>=ranchSpeciesCapacity(b,"beeColony"){return "colony capacity"};default:if a.ownedHens<1||b.ownedHens>=ranchSpeciesCapacity(b,"hen"){return "hen capacity"}}
+ switch kind{case "cow":if a.ownedCows<1||ranchClassUsage(b,1)>=ranchSpeciesCapacity(b,"cow"){return "cow capacity"};case "beeColony":if b.profession!="Rancher"||a.ownedColonies<1||b.ownedColonies>=ranchSpeciesCapacity(b,"beeColony"){return "colony capacity"};default:if a.ownedHens<1||ranchClassUsage(b,0)>=ranchSpeciesCapacity(b,"hen"){return "hen capacity"}}
  // Check every gameplay condition before invoking library mutation. Do not
  // publish raw ledger/tellers or rely on post-write panic hooks for locks.
  if err:=productiveLedger.TransferFrom(spender,from,to,assetID(id));err!=nil{return err.Error()}
@@ -149,7 +149,7 @@ func TokenURI(tid string)string{
 const maxAssetPrice = 100000
 func listAsset(owner address,id,price int,ttl,now int64)(int,string){
  h:=hens.get(id)
- if h==nil||farms.get(owner)==nil||assetOwner(id)!=owner||h.ready!=0||h.care.manureReady!=0||h.bee.hive!=0||h.listingPrice!=0||price<1||price>maxAssetPrice||ttl<60||ttl>604800||h.listingNonce>=maxBalance{return 0,"asset listing unavailable"}
+ if h==nil||farms.get(owner)==nil||assetOwner(id)!=owner||h.ready!=0||h.care.manureReady!=0||h.bee.hive!=0||animalBreedingLocked(farms.get(owner),id)||h.listingPrice!=0||price<1||price>maxAssetPrice||ttl<60||ttl>604800||h.listingNonce>=maxBalance{return 0,"asset listing unavailable"}
  h.listingNonce++;h.listingPrice=price;h.listingDeadline=now+ttl;h.listingStatus="OPEN"
  return h.listingNonce,""
 }

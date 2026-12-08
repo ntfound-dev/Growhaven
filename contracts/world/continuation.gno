@@ -84,7 +84,7 @@ func SecondaryTerms(owner address)string{
  return "v1|"+f.secondary+"|"+strconv.Itoa(secondaryMaxSlots)+"|"+strconv.Itoa(secondaryBatchFee)
 }
 func idleRole(f *farm,role string)bool{
- if role=="Rancher"&&(ranchActive(f)>0||f.compostReady!=0||f.ranchFeedJob.ready!=0){return false}
+ if role=="Rancher"&&(ranchActive(f)>0||f.compostReady!=0||f.ranchFeedJob.ready!=0||f.breedingJobs[0].ready!=0||f.breedingJobs[1].ready!=0){return false}
  for i:=0;i<maxFacility;i++{
   if role=="Farmer"&&(f.cornSlots[i].ready!=0||f.vegetableSlots[i].ready!=0){return false}
   if role=="Rancher"&&f.animalSlots[i]!=0{return false}

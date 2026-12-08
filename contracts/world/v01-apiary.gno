@@ -9,7 +9,7 @@ const colonyCost=18
 const hiveCost=20
 type beeCare struct{
  hive int
- lastFeed,wateredUntil,lastTreatment,lastUpdate,lastSmoke,lastSupplement,lastSplit int64
+ lastFeed,wateredUntil,lastTreatment,lastUpdate,lastSmoke,lastSupplement,lastSplit,lastQueen int64
  health,population,hunger,thirst,cleanliness,strength,quality int
  sick,waxReady bool
 }
@@ -180,4 +180,18 @@ func ColonyCareState(id int)string{
  h:=hens.get(id);if h==nil||assetKind(h)!="beeColony"{return "missing"}
  c:=projectBeeCare(h.bee,time.Now().Unix())
  return "v1|"+strconv.Itoa(c.health)+","+strconv.Itoa(c.hunger)+","+strconv.Itoa(c.thirst)+","+strconv.Itoa(c.cleanliness)+","+strconv.Itoa(c.strength)+","+strconv.Itoa(c.quality)+","+strconv.Itoa(c.population)+"|"+strconv.FormatBool(c.sick)+"|"+strconv.FormatInt(c.lastSmoke,10)
+}
+
+// Queen remains part of the colony NFT, not a separately minted token.
+func renewQueen(owner address,id int,now int64)string{
+ f,h,e:=ownedColony(owner,id);if e!=""{return e}
+ c:=projectBeeCare(h.bee,now);i:=hiveSlot(f,c.hive);flowers:=stock(f,"flower")
+ if i<0||f.hiveColonies[i]!=id||h.ready!=0||c.waxReady||c.sick||c.health<50||(c.lastQueen!=0&&now<c.lastQueen+604800)||f.sugarSyrup<2||flowers==nil||*flowers<1||f.coins<8{return "queen renewal unavailable"}
+ f.sugarSyrup-=2;*flowers--;if !pay(f,8){panic("queen payment")};f.cashFlows[2].maintenance+=8
+ c.lastQueen=now;c.strength=clampNeed(c.strength+25);h.bee=c;work(f);return ""
+}
+func RenewQueen(cur realm,id int){must(renewQueen(caller(cur),id,time.Now().Unix()))}
+func QueenState(id int)string{
+ h:=hens.get(id);if h==nil||assetKind(h)!="beeColony"{return "missing"}
+ return "v1|"+strconv.FormatInt(h.bee.lastQueen,10)
 }

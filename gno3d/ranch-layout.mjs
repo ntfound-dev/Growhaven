@@ -15,9 +15,8 @@ export const RANCH_ROADS=Object.freeze([
 ].map(Object.freeze));
 export const ranchRoads=roads=>[...roads.filter(r=>["main","farmhouse","warehouse","village-lane"].includes(r.id)),...RANCH_ROADS];
 export function ranchColliders(){return RANCH_DISTRICTS.map(s=>rect(s.x,s.z,s.w,s.d));}
-export function ranchLandscapeClear(x,z,roads,houses,r=.35){
- return !blocked(x,z,[...ranchColliders(),...ranchRoads(roads).map(v=>rect(v.x,v.z,v.w,v.d)),...houses.map(h=>rect(h.x,h.z,7.4,6.8))],r);
-}
+export const ranchLandscapeRects=(roads,houses)=>[...ranchColliders(),...ranchRoads(roads).map(v=>rect(v.x,v.z,v.w,v.d)),...houses.map(h=>rect(h.x,h.z,7.4,6.8))];
+export function ranchLandscapeClear(x,z,roads,houses,r=.35){return !blocked(x,z,ranchLandscapeRects(roads,houses),r);}
 export function ranchAnimalCounts(portfolio,preview=false){
  if(preview)return {cow:3,hen:3};
  const animals=portfolio?.claimed===true?portfolio.assets.filter(a=>a.collection==="GH_ASSET"):[];

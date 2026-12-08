@@ -217,7 +217,7 @@ func TestMaximumEconomyCapacity(t *testing.T){
  for i:=1;i<=10;i++{id,e:=createBarter(a,"wheat","corn",1,1,60,300);if e!=""||id!=i{t.Fatal("barter capacity")}}
  if _,e:=createBarter(a,"wheat","corn",1,1,60,300);e==""||fa.barterLocked!=10||fa.barterItems["wheat"]!=10{t.Fatal("barter cap")}
  for i:=1;i<=10;i++{if closeBarter(b,i,360,true)!=""||closeBarter(b,i,361,true)==""{t.Fatal("barter refund once")}}
- if fa.barterLocked!=0||fa.barterItems["wheat"]!=0||fa.wheat!=24||inventoryUsed(fa)!=42||countActiveIDs(fa.makerBarterIDs[:])!=0{t.Fatal("full barter refund")}
+ if fa.barterLocked!=0||fa.barterItems["wheat"]!=0||fa.wheat!=maxLand*2||inventoryUsed(fa)!=maxLand*2+18||countActiveIDs(fa.makerBarterIDs[:])!=0{t.Fatal("full barter refund")}
  fa.parts=maxWarehouse-inventoryUsed(fa)
  if canStore(fa,1)||inventoryUsed(fa)!=maxWarehouse{t.Fatal("warehouse full")}
  if _,e:=createOrder(a,"corn",1,1,60,400);e==""||fa.coins!=before{t.Fatal("full warehouse order rejected")}
@@ -307,7 +307,7 @@ func TestOtherBusinessBatches(t *testing.T){
  f.coins=4
  if applyBusinessBatch(a,"Rancher","start","",7,100)!=""||f.corn!=0||f.coins!=0||ranchActive(f)!=3{t.Fatal("ranch start")}
  if applyBusinessBatch(a,"Rancher","finish","",7,159)==""||f.eggs!=0{t.Fatal("early ranch finish")}
- if applyBusinessBatch(a,"Rancher","finish","",7,200)!=""||f.eggs!=6||f.milk!=3||f.fertilizer!=3||f.scores[1]!=3||ranchActive(f)!=0{t.Fatal("ranch finish")}
+ if applyBusinessBatch(a,"Rancher","finish","",7,200)!=""||f.eggs!=6||f.milk!=3||f.fertilizer!=0||f.pendingHenManure!=3||f.pendingCowManure!=3||f.scores[1]!=3||ranchActive(f)!=0{t.Fatal("ranch finish")}
  if applyBusinessBatch(a,"Chef","start","bread",7,201)!=""||f.wheat!=0{t.Fatal("meal start")}
  if applyBusinessBatch(a,"Chef","finish","",7,202)==""||f.bread!=0{t.Fatal("early meal")}
  f.wood=34

@@ -150,7 +150,7 @@ func NPCQuote(item string)string{
 func NPCQuota(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
  now:=time.Now().Unix();bought,sold:=quotas(f,now)
- return "v1|"+strconv.Itoa(npcBuyLimit-bought)+"|"+strconv.Itoa(npcSellLimit-sold)+"|"+strconv.FormatInt((now/86400+1)*86400,10)
+ return "v1|"+strconv.Itoa(npcBuyLimit-bought)+"|"+strconv.Itoa(npcSaleLimit(f)-sold)+"|"+strconv.FormatInt((now/86400+1)*86400,10)
 }
 func ProfessionTerms(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}

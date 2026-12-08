@@ -26,8 +26,8 @@ func feedHen(owner address,id int,now int64)string{
 }
 func collectHen(owner address,id int,now int64)string{
  h:=hens.get(id);f:=farms.get(owner)
- if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,2)||f.eggs>maxBalance-2{return "hen collection unavailable"}
- h.ready=0;f.eggs+=2;recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
+ if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,2)||f.eggs>maxBalance-2||!canAccrueManure(f,1,0){return "hen collection unavailable"}
+ h.ready=0;f.eggs+=2;f.pendingHenManure++;recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
 }
 func transferHen(owner,recipient address,id int)string{
  h:=hens.get(id);a,b:=farms.get(owner),farms.get(recipient)
@@ -71,7 +71,7 @@ func RanchCapacity(owner address)string{
 // sentinel. Mixed hen/cow operations obey the same shared Rancher job cap.
 func productiveBatchPreflight(owner address,ids [3]int,feeding bool,now int64)string{
  f:=farms.get(owner);if f==nil{return "claim first"}
- count,feedCost,eggs,milk,fert:=0,0,0,0,0
+ count,feedCost,eggs,milk,henManure,cowManure:=0,0,0,0,0,0
  ended:=false
  for i:=0;i<len(ids);i++{
   id:=ids[i]
@@ -86,7 +86,7 @@ func productiveBatchPreflight(owner address,ids [3]int,feeding bool,now int64)st
    if kind=="hen"{feedCost++}else{feedCost+=2}
   }else{
    if h.ready==0||h.ready>now{return "asset not ready"}
-   if kind=="hen"{eggs+=2}else{milk+=2;fert++}
+   if kind=="hen"{eggs+=2;henManure++}else{milk+=2;cowManure+=2}
   }
  }
  if count==0{return "empty productive batch"}
@@ -94,7 +94,7 @@ func productiveBatchPreflight(owner address,ids [3]int,feeding bool,now int64)st
   active:=ranchActive(f);if active+count>facility(f,"Rancher")||f.corn<feedCost{return "ranch feed or shared capacity unavailable"}
   fee:=0;if f.secondary=="Rancher"{fee=count;if active==0{fee--};fee*=secondaryBatchFee}
   if f.coins<fee{return "secondary business maintenance requires Coin"}
- }else if !canStore(f,eggs+milk+fert)||f.eggs>maxBalance-eggs||f.milk>maxBalance-milk||f.fertilizer>maxBalance-fert{return "inventory limit"}
+ }else if !canStore(f,eggs+milk)||f.eggs>maxBalance-eggs||f.milk>maxBalance-milk||!canAccrueManure(f,henManure,cowManure){return "inventory limit"}
  return ""
 }
 func applyProductiveBatch(owner address,ids [3]int,feeding bool,now int64)string{

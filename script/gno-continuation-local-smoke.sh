@@ -160,6 +160,12 @@ wait_ready 121 craft-and-livestock "FacilityState(\"$b\",\"Craftsman\")" 2 0 'As
 call farmer-b FinishCraft -args 0
 call farmer-a CollectHen -args 1
 call farmer-b CollectCow -args 2
+if [[ "$mode" == full ]]; then
+  call farmer-a CollectManure -args henManure -args 1
+  call farmer-b CollectManure -args cowManure -args 2
+  call farmer-a StartCompost -args 1 -args 0
+  call farmer-b StartCompost -args 0 -args 2
+fi
 if call farmer-a CollectHen -args 1; then echo "Collection replay succeeded"; exit 1; fi
 call farmer-a CreateBarter -args eggs -args milk -args 1 -args 1 -args 600
 if call farmer-a AcceptBarter -args 1; then echo "Self barter succeeded"; exit 1; fi
@@ -178,10 +184,10 @@ call farmer-a FinishMeal -args 0
 if [[ "$mode" == full ]]; then
   query "BusinessState(\"$a\")" | grep -F 'v1|Chef||48,9,0,1,0,0'
   call farmer-a EatMeal
-  query "BusinessState(\"$b\")" | grep -F 'v1|Craftsman||48,11,1,0,1,0'
+  query "BusinessState(\"$b\")" | grep -F 'v1|Craftsman||48,10,1,0,1,0'
   query 'CoinSupply()' | grep -F 'v1|71|36|35'
   expect_balance "$a" "v2|Chef|20,0,4,1,1,2,0,0,0"
-  expect_balance "$b" "v2|Craftsman|15,0,5,0,1,0,1,1,1"
+  expect_balance "$b" "v2|Craftsman|15,0,5,0,1,0,1,1,0"
 else
   query "BusinessState(\"$a\")" | grep -F 'v1|Chef||48,10,0,1,0,0'
   call farmer-a EatMeal
@@ -384,14 +390,23 @@ EOF
   call farmer-c PlantFarmerBatch -args tomato -args 4
   call farmer-c RefillWater
   call farmer-c WaterFarmerBatch -args 7
-  call farmer-c BuySupply -args fertilizer -args 3
+  if call farmer-c BuySupply -args fertilizer -args 3; then echo "NPC fertilizer mint bypass"; exit 1; fi
+  call farmer-a CollectCompost
+  call farmer-b CollectCompost
+  if call farmer-b CollectCompost; then echo "Compost replay succeeded"; exit 1; fi
+  call farmer-c CreateOrder -args fertilizer -args 1 -args 5 -args 600
+  call farmer-a AcceptOrder -args 3
+  call farmer-a DeliverOrder -args 3
+  call farmer-c CreateOrder -args fertilizer -args 2 -args 10 -args 600
+  call farmer-b AcceptOrder -args 4
+  call farmer-b DeliverOrder -args 4
   call farmer-c FertilizeFarmerBatch -args 7
   wait_ready 58 farmer-batch "CropJobs(\"$c\")" 1 1 "CropJobs(\"$c\")" 2 1 "CropJobs(\"$c\")" 3 1
   call farmer-c HarvestFarmerBatch -args 7
   if call farmer-c HarvestFarmerBatch -args 7; then echo "Farmer batch replay succeeded"; exit 1; fi
   query "CropInventory(\"$c\")" | grep -F 'tomato,0,4'
   query "ItemStock(\"$c\",\"corn\")" | grep -F 'v1|8|0|0'
-  query 'CoinSupply()' | grep -F 'v1|133|66|67'
+  query 'CoinSupply()' | grep -F 'v1|133|51|82'
   echo "PASS: signed mixed corn/tomato Farmer batch, fertilizer, irrigation, replay and Coin conservation."
   # C owns sufficient corn and no Rancher license: one basic slot remains legal.
   call farmer-c FeedBatch -args 1
@@ -410,7 +425,7 @@ EOF
   query "ItemStock(\"$c\",\"eggs\")" | grep -F 'v1|2|0|0'
   query "ItemStock(\"$a\",\"bread\")" | grep -F 'v1|1|0|0'
   query "ItemStock(\"$b\",\"parts\")" | grep -F 'v1|1|0|0'
-  query 'CoinSupply()' | grep -F 'v1|133|66|67'
+  query 'CoinSupply()' | grep -F 'v1|133|51|82'
   echo "PASS: signed Rancher, Chef and Craftsman batch entry points, replay and Coin conservation."
   query "DailyTask(\"$a\")" | grep -F 'v1|2|2|3|true'
   # New NFT collections must be exercised with real signed calls, not just

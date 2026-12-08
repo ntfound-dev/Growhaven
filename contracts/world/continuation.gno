@@ -28,7 +28,7 @@ func capacity(f *farm) int {if f.warehouse==0{return baseWarehouse};return f.war
 func inventoryUsed(f *farm) int {
  extra:=0
  for i:=0;i<len(f.namedSeeds);i++{extra+=f.namedSeeds[i]+f.namedProduce[i]}
- extra+=f.pesticide+f.cropMedicine+f.straw
+ extra+=f.pesticide+f.cropMedicine+f.straw+f.henManure+f.cowManure
  for i:=0;i<len(f.kitchenGoods);i++{extra+=f.kitchenGoods[i]}
  return extra+f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
 }
@@ -83,7 +83,7 @@ func SecondaryTerms(owner address)string{
  return "v1|"+f.secondary+"|"+strconv.Itoa(secondaryMaxSlots)+"|"+strconv.Itoa(secondaryBatchFee)
 }
 func idleRole(f *farm,role string)bool{
- if role=="Rancher"&&ranchActive(f)>0{return false}
+ if role=="Rancher"&&(ranchActive(f)>0||f.compostReady!=0){return false}
  for i:=0;i<maxFacility;i++{
   if role=="Farmer"&&(f.cornSlots[i].ready!=0||f.vegetableSlots[i].ready!=0){return false}
   if role=="Rancher"&&f.animalSlots[i]!=0{return false}
@@ -349,7 +349,7 @@ func commodityRole(item string)int{
  i,_:=namedStockIndex(item);if i>=0{return 1}
  switch item{
  case "seed","wheat","cornSeed","corn","vegetableSeed","vegetables","pesticide","cropMedicine","straw":return 1
- case "eggs","milk","fertilizer":return 2
+ case "eggs","milk","fertilizer","henManure","cowManure":return 2
  case "breakfast","bread","soup":return 3
  case "wood","tool","parts","fence","furniture":return 4
  };return 0
@@ -429,7 +429,7 @@ func businessBatchPreflight(f *farm,role,action,item string,mask int,now int64)s
   case "Craftsman":if f.wood<r.wood*count||f.parts<r.parts*count{return "craft inputs unavailable"}
   }
  }else{
-  amount:=count;if role=="Rancher"{amount=count*4;if f.eggs>maxBalance-count*2||f.milk>maxBalance-count||f.fertilizer>maxBalance-count{return "inventory limit"}}
+  amount:=count;if role=="Rancher"{amount=count*3;if f.eggs>maxBalance-count*2||f.milk>maxBalance-count||!canAccrueManure(f,count,count){return "inventory limit"}}
   if !canStore(f,amount){return "warehouse full"}
  }
  return ""

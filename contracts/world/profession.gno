@@ -6,6 +6,7 @@ const (
  commercialSlots = 3
  npcBuyLimit = 12
  npcSellLimit = 12
+ farmerNPCSellLimit = 24
 )
 
 type cropSlot struct { ready int64; fertilized bool; kind string; watered bool; care cropCare }
@@ -77,8 +78,8 @@ func collect(f *farm,slot int,now int64) string {
  if !validSlot(f,"Rancher",slot) { return "invalid slot" }
  ready:=f.animalSlots[slot]
  if ready==0||ready>now { return "not ready" }
- if !canStore(f,4)||f.eggs>maxBalance-2||f.milk>=maxBalance||f.fertilizer>=maxBalance { return "inventory limit" }
- f.eggs+=2; f.milk++; f.fertilizer++
+ if !canStore(f,3)||f.eggs>maxBalance-2||f.milk>=maxBalance||!canAccrueManure(f,1,1) { return "inventory limit" }
+ f.eggs+=2; f.milk++; f.pendingHenManure++;f.pendingCowManure++
  f.animalSlots[slot]=0
  recordDailyWork(f,now)
  return ""
@@ -94,6 +95,8 @@ func stock(f *farm,item string) *int {
  case "corn": return &f.corn
  case "eggs": return &f.eggs
  case "milk": return &f.milk
+ case "henManure":return &f.henManure
+ case "cowManure":return &f.cowManure
  case "fertilizer": return &f.fertilizer
  case "cornSeed": return &f.cornSeeds
  case "wood": return &f.wood
@@ -111,14 +114,14 @@ func stock(f *farm,item string) *int {
  if i>=0{if seed{return &f.namedSeeds[i]};return &f.namedProduce[i]}
  return nil
 }
-func tradeItem(item string) bool { if item=="pesticide"||item=="cropMedicine"||item=="straw"||kitchenItemIndex(item)>=0{return true};i,seed:=namedStockIndex(item);if i>=0{return !seed};return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
+func tradeItem(item string) bool { if item=="henManure"||item=="cowManure"||item=="pesticide"||item=="cropMedicine"||item=="straw"||kitchenItemIndex(item)>=0{return true};i,seed:=namedStockIndex(item);if i>=0{return !seed};return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
 func npcPrice(item string,buy bool) int {
  i,seed:=namedStockIndex(item)
  if i>=0{r:=namedCrop(i);if seed{if buy{return r.seedPrice};return 0};if r.sellPrice==0{return 0};if buy{return r.sellPrice+2};return r.sellPrice}
  if buy {
-  switch item { case "pesticide":return 3;case "cropMedicine":return 4;case "seed": return 4; case "vegetableSeed": return 5; case "cornSeed": return 7; case "corn": return 9; case "fertilizer": return 5; case "wheat": return 8; case "eggs": return 7; case "milk": return 8; case "vegetables": return 6 }
+  switch item { case "pesticide":return 3;case "cropMedicine":return 4;case "seed": return 4; case "vegetableSeed": return 5; case "cornSeed": return 7; case "corn": return 9; case "wheat": return 8; case "eggs": return 7; case "milk": return 8; case "vegetables": return 6 }
  } else {
-  switch item { case "vegetables": return 4; case "wheat": return 6; case "corn": return 7; case "eggs": return 5; case "milk": return 6; case "fertilizer": return 3; case "wood": return 1; case "bread": return 15; case "breakfast": return 20; case "soup": return 17; case "tool": return 6; case "fence": return 4; case "parts": return 4; case "furniture": return 10 }
+  switch item { case "vegetables": return 4; case "wheat": return 6; case "corn": return 7; case "eggs": return 5; case "milk": return 6; case "wood": return 1; case "bread": return 15; case "breakfast": return 20; case "soup": return 17; case "tool": return 6; case "fence": return 4; case "parts": return 4; case "furniture": return 10 }
  }
  return 0
 }
@@ -137,11 +140,12 @@ func buySupply(f *farm,item string,n int,now int64) string {
  f.npcDay=now/86400; f.npcBought=bought+n; f.npcSold=sold
  return ""
 }
+func npcSaleLimit(f *farm)int{if f.profession=="Farmer"{return farmerNPCSellLimit};return npcSellLimit}
 func sellProduce(f *farm,item string,n int,now int64) string {
  price:=npcPrice(item,false)
  count:=stock(f,item)
  bought,sold:=quotas(f,now)
- if n<=0||n>npcSellLimit-sold||price==0||count==nil { return "NPC purchase limit or invalid item" }
+ if n<=0||n>npcSaleLimit(f)-sold||price==0||count==nil { return "NPC purchase limit or invalid item" }
  if *count<n||f.coins+f.locked>maxBalance-n*price { return "insufficient stock or coin limit" }
  *count-=n; f.coins+=n*price;issueCoin(n*price)
  f.cashFlows[commodityRole(item)].npcSales+=int64(n*price)
@@ -149,7 +153,7 @@ func sellProduce(f *farm,item string,n int,now int64) string {
  f.npcDay=now/86400; f.npcBought=bought; f.npcSold=sold+n
  return ""
 }
-func sellWheatLimited(f *farm,now int64) { _,sold:=quotas(f,now);n:=f.wheat;if n>npcSellLimit-sold{n=npcSellLimit-sold};must(sellProduce(f,"wheat",n,now)) }
+func sellWheatLimited(f *farm,now int64) { _,sold:=quotas(f,now);n:=f.wheat;if n>npcSaleLimit(f)-sold{n=npcSaleLimit(f)-sold};must(sellProduce(f,"wheat",n,now)) }
 
 // Stable read methods for a future adapter; no mutable storage returned.
 func Profession(owner address) string { f:=farms.get(owner);if f==nil{return "unclaimed"};return f.profession }

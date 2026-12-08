@@ -10,7 +10,7 @@ func TestSpecialization(t *testing.T) {
  if plantCorn(a,2,100)!=""||plantCorn(b,2,100)=="" { t.Fatal("commercial corn slots") }
  if feed(a,2,100)==""||feed(b,2,100)!="" { t.Fatal("commercial ranch slots") }
  if harvestCorn(a,2,169)==""||harvestCorn(a,2,170)!=""||a.corn!=3 { t.Fatal("corn output") }
- if collect(b,2,159)==""||collect(b,2,160)!=""||b.corn!=2||b.eggs!=2||b.milk!=1||b.fertilizer!=1 { t.Fatal("animal output") }
+ if collect(b,2,159)==""||collect(b,2,160)!=""||b.corn!=2||b.eggs!=2||b.milk!=1||b.fertilizer!=0||b.pendingHenManure!=1||b.pendingCowManure!=1 { t.Fatal("animal output") }
  a.fertilizer=1
  if plantCorn(a,0,200)!=""||fertilizeCorn(a,0,201)!=""||fertilizeCorn(a,0,202)==""||harvestCorn(a,0,270)!=""||a.corn!=7 { t.Fatal("fertilizer effect") }
 }

@@ -19,6 +19,12 @@ type plot struct {
 }
 
 type farm struct {
+    pendingHenManure int
+    pendingCowManure int
+    henManure int
+    cowManure int
+    compostReady int64
+    compostAmount int
     soil [maxLand+maxFacility]int
     pesticide int
     cropMedicine int

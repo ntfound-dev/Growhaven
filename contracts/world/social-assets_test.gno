@@ -23,7 +23,7 @@ func TestSeasonalMoodAndAssetContinuation(cur realm,t *testing.T){
  id,err:=buyCow(a);if err!=""||id==hid||assetKind(hens.get(id))!="cow"{t.Fatal("unique cow")}
  fa.corn=2
  if feedHen(a,id,100)==""||feedCow(b,id,100)==""||feedCow(a,id,100)!=""||transferProductive(a,b,id)==""{t.Fatal("active ownership")}
- if collectCow(a,id,219)==""||collectCow(a,id,220)!=""||collectCow(a,id,221)==""||fa.milk!=2||fa.fertilizer!=1{t.Fatal("cow output/replay")}
+ if collectCow(a,id,219)==""||collectCow(a,id,220)!=""||collectCow(a,id,221)==""||fa.milk!=2||fa.fertilizer!=0||fa.pendingCowManure!=2{t.Fatal("cow output/replay")}
  if transferProductive(a,b,id)!=""||assetOwner(id)!=b||fa.ownedCows!=0||fb.ownedCows!=1{t.Fatal("owner transfer")}
  if int64(fa.coins+fb.coins+fa.locked+fb.locked)!=issuedCoin-spentCoin{t.Fatal("coin supply")}
 }

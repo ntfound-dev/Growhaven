@@ -126,3 +126,7 @@ Added a 3.2-unit rear doorway aligned to the service aisle and a continuous exte
 ### 2026-12-08 — Interactive cattle gates
 
 Front and rear doors are now closed by default, with two visibly braced timber leaves, metal hinges, open/close contextual buttons and articulated swing animation. Collision uses the same leaf dimensions and angles as rendering, blocks passage until opening completes, and prevents sweeping through the player. Side service opening remains unchanged. Door state is local to the visit; no wallet transaction. CI and device validation pending.
+
+### Rear gate clearance regression
+
+Moved the rear return lane center from z=-20.0 to -20.7 and extended both connecting paths. The fully open 1.565-unit leaf plus collision thickness and player radius requires more than 2.1 units behind the threshold. The route test now derives its center from the actual road data and checks the entire turn and doorway approach. No gate collision or test bypass. Fresh CI pending.

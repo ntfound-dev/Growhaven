@@ -1,7 +1,7 @@
-import {CATTLE_BARN,CATTLE_ROOF,CATTLE_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch10";
-import {createRanchActors} from "./ranch-actors.mjs?v=ranch10";
-import {createManurePiles} from "./ranch-manure.mjs?v=ranch10";
-import {createRanchGates} from "./ranch-gates.mjs?v=ranch10";
+import {CATTLE_BARN,CATTLE_ROOF,CATTLE_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch10fix1";
+import {createRanchActors} from "./ranch-actors.mjs?v=ranch10fix1";
+import {createManurePiles} from "./ranch-manure.mjs?v=ranch10fix1";
+import {createRanchGates} from "./ranch-gates.mjs?v=ranch10fix1";
 
 // Only presentation. Static timber and building meshes are batched by color.
 export function buildRanchScene(T,root){

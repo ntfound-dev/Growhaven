@@ -94,8 +94,12 @@ test("Front and rear barn doors are walkable through the full wall and open leaf
  for(const g of CATTLE_GATES){assert.ok(g.width>2*PLAYER_RADIUS);for(let dz=-1.65;dz<=1.65;dz+=.05){assert.equal(blocked(g.x,g.z+dz,solids,PLAYER_RADIUS),false,g.id+" doorway blocked");if(dz*g.side>=0&&Math.abs(dz)<=1.5)assert.ok(blocked(g.x,g.z+dz,roads,.05));}
  for(const part of cattleGateParts(g))assert.equal(blocked(part.x,part.z,solids,PLAYER_RADIUS),true);}
  for(const wall of cattleRearWallSegments())assert.equal(blocked(wall.x,wall.z,solids,PLAYER_RADIUS),true);
- for(let z=-20;z<=-5;z+=.05)assert.equal(blocked(12.65,z,solids,PLAYER_RADIUS),false);
- for(let x=0;x<=12.65;x+=.05)assert.equal(blocked(x,-20,solids,PLAYER_RADIUS),false);
+ const connector=ranchRoads(farmRoads(true)).find(r=>r.id==="ranch-rear-connector");
+ const rear=CATTLE_GATES.find(g=>g.id==="rear");
+ assert.ok(Math.abs(connector.z-rear.z)>rear.width/2+PLAYER_RADIUS+.15,"road must clear the full opened gate leaf");
+ for(let z=connector.z;z<=-5;z+=.05)assert.equal(blocked(12.65,z,solids,PLAYER_RADIUS),false);
+ for(let x=0;x<=12.65;x+=.05)assert.equal(blocked(x,connector.z,solids,PLAYER_RADIUS),false);
+ for(let z=connector.z;z<=-16.4;z+=.05)assert.equal(blocked(0,z,solids,PLAYER_RADIUS),false);
 });
 
 import {cattleDoorColliders,cattleGateSweepClear,cattleLeafAngle} from "../gno3d/ranch-layout.mjs";

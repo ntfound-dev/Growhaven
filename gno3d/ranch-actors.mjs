@@ -1,7 +1,7 @@
-import {cowLife} from "./ranch-life.mjs?v=ranch10";
-import {createSampleCow,sampleCowPose,sampleCowStatus,applySampleCare} from "./ranch-player.mjs?v=ranch10";
-import {COW_STALLS} from "./ranch-layout.mjs?v=ranch10";
-import {COW_RIG,troughContact} from "./ranch-contact.mjs?v=ranch10";
+import {cowLife} from "./ranch-life.mjs?v=ranch10fix1";
+import {createSampleCow,sampleCowPose,sampleCowStatus,applySampleCare} from "./ranch-player.mjs?v=ranch10fix1";
+import {COW_STALLS} from "./ranch-layout.mjs?v=ranch10fix1";
+import {COW_RIG,troughContact} from "./ranch-contact.mjs?v=ranch10fix1";
 
 // Reused low-poly geometry and material cache, with articulated heads and limbs.
 export function createRanchActors(T,root){

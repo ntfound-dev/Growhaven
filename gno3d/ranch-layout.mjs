@@ -46,10 +46,10 @@ export function cowWorkTarget(slot,action){const s=COW_STALLS[slot];if(!s)return
 export const RANCH_ROADS=Object.freeze([
  {id:"ranch-cattle-aisle",x:0,z:-4.75,w:25,d:2.2},
  {id:"ranch-cattle-link",x:0,z:-1.9,w:2.2,d:5.7},
- {id:"ranch-service-side",x:12.65,z:-12.5,w:2.1,d:16.5},
+ {id:"ranch-service-side",x:12.65,z:-12.85,w:2.1,d:17.2},
  {id:"ranch-front-door",x:0,z:-6,w:3.2,d:3.2},
- {id:"ranch-rear-door",x:0,z:-18.35,w:3.2,d:4.0},
- {id:"ranch-rear-connector",x:6.325,z:-20.0,w:14.75,d:2.1},
+ {id:"ranch-rear-door",x:0,z:-18.75,w:3.2,d:4.8},
+ {id:"ranch-rear-connector",x:6.325,z:-20.7,w:14.75,d:2.1},
  {id:"ranch-service-entry",x:11.9,z:-16.4,w:3.1,d:2.1},
  {id:"ranch-service-rear",x:0,z:-16.4,w:22,d:2.1},
  {id:"ranch-chickens",x:-12,z:3.7,w:2.2,d:6.4},

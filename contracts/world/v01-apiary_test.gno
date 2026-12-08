@@ -13,9 +13,22 @@ func TestV01Apiary(cur realm,t *testing.T){
  if assetOwner(id)!=a||propertyOwner(hive)!=a||f.coins!=62{t.Fatal("NFT ownership and cost")}
  if feedBeeColony(a,id,100)==""||assignColony(b,id,hive)==""||assignColony(a,id,hive)!=""||assignColony(a,id,hive)==""{t.Fatal("assignment")}
  if moveProperty(a,b,hive)==""||transferProductive(a,b,id)==""{t.Fatal("occupied NFT lock")}
+ f.sugarSyrup=1;f.wood=1;f.animalMedicine=1
+ if colonyCareAction(a,id,"supplement",100)!=""||f.sugarSyrup!=0||honeyTestReady(id)!=0||collectHoney(a,id,100)==""{t.Fatal("supplement is not honey production")}
  *stock(f,"flower")=1;f.kitchenGoods[0]=1
  if fillApiaryWater(f,1)!=""||feedBeeColony(a,id,100)!=""||feedBeeColony(a,id,101)==""{t.Fatal("feed and water")}
+ if colonyCareAction(a,id,"smoke",174)==""||colonyCareAction(a,id,"smoke",175)!=""||colonyCareAction(a,id,"smoke",176)==""||f.wood!=0{t.Fatal("single smoke per harvest")}
  if collectHoney(a,id,174)==""||collectHoney(a,id,175)!=""||collectHoney(a,id,176)==""||f.honey!=2{t.Fatal("honey")}
  if unassignColony(a,id)==""||collectBeeswax(a,id)!=""||collectBeeswax(a,id)==""||f.beeswax!=1{t.Fatal("wax")}
  if unassignColony(a,id)!=""||transferProductive(a,b,id)!=""||moveProperty(a,b,hive)!=""{t.Fatal("empty NFT transfer")}
 }
+
+func TestV01BeeCareProjection(t *testing.T){
+ c:=beeCare{hive:1,lastUpdate:100,health:100,population:1000,strength:100,cleanliness:100}
+ next:=projectBeeCare(c,100+86400)
+ if !next.sick||next.hunger!=100||next.thirst!=100||next.population<100||c.health!=100{t.Fatal("bounded lazy care")}
+ dormant:=c;dormant.hive=0
+ if projectBeeCare(dormant,100+86400).health!=100{t.Fatal("dormant colony")}
+}
+
+func honeyTestReady(id int)int64{return hens.get(id).ready}

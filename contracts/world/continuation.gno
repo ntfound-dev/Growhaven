@@ -28,7 +28,7 @@ func capacity(f *farm) int {if f.warehouse==0{return baseWarehouse};return f.war
 func inventoryUsed(f *farm) int {
  extra:=0
  for i:=0;i<len(f.namedSeeds);i++{extra+=f.namedSeeds[i]+f.namedProduce[i]}
- extra+=f.honey+f.beeswax+f.animalMedicine+f.pesticide+f.cropMedicine+f.straw+f.henManure+f.cowManure
+ extra+=f.sugarSyrup+f.honey+f.beeswax+f.animalMedicine+f.pesticide+f.cropMedicine+f.straw+f.henManure+f.cowManure
  for i:=0;i<len(f.kitchenGoods);i++{extra+=f.kitchenGoods[i]}
  return extra+f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
 }
@@ -351,7 +351,7 @@ func commodityRole(item string)int{
  i,_:=namedStockIndex(item);if i>=0{return 1}
  switch item{
  case "seed","wheat","cornSeed","corn","vegetableSeed","vegetables","pesticide","cropMedicine","straw":return 1
- case "eggs","milk","fertilizer","henManure","cowManure","animalMedicine","honey","beeswax":return 2
+ case "eggs","milk","fertilizer","henManure","cowManure","animalMedicine","honey","beeswax","sugarSyrup":return 2
  case "breakfast","bread","soup":return 3
  case "wood","tool","parts","fence","furniture":return 4
  };return 0

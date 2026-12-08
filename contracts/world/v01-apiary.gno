@@ -7,7 +7,12 @@ import ("strconv";"time";"encoding/base64")
 const maxApiaryHives=24
 const colonyCost=18
 const hiveCost=20
-type beeCare struct{hive int;lastFeed,wateredUntil,lastTreatment int64;health,population int;waxReady bool}
+type beeCare struct{
+ hive int
+ lastFeed,wateredUntil,lastTreatment,lastUpdate,lastSmoke,lastSupplement int64
+ health,population,hunger,thirst,cleanliness,strength,quality int
+ sick,waxReady bool
+}
 func freeHiveSlot(f *farm)int{if hiveCount(f)>=ranchSpeciesCapacity(f,"beeColony"){return -1};for i:=0;i<len(f.hiveIDs);i++{if f.hiveIDs[i]==0{return i}};return -1}
 func hiveSlot(f *farm,id int)int{if id<1{return -1};for i:=0;i<len(f.hiveIDs);i++{if f.hiveIDs[i]==id{return i}};return -1}
 func buyBeehive(owner address)(int,string){
@@ -23,7 +28,7 @@ func buyBeeColony(owner address)(int,string){
  slot:=freeAnimalSlot(f);if slot<0{return 0,"asset capacity"}
  id:=henCount+1;if e:=mintProductive(owner,id);e!=""{return 0,e}
  f.coins-=colonyCost;spendCoin(colonyCost);f.cashFlows[2].investment+=int64(colonyCost);f.ownedColonies++;henCount=id;f.animalIDs[slot]=id
- hens.set(id,&hen{kind:"beeColony",bee:beeCare{health:100,population:1000}});return id,""
+ hens.set(id,&hen{kind:"beeColony",bee:beeCare{health:100,population:1000,hunger:20,thirst:20,cleanliness:100,strength:100,quality:100}});return id,""
 }
 func BuyBeeColony(cur realm)int{owner:=caller(cur);initProductive(cur);id,e:=buyBeeColony(owner);must(e);return id}
 func moveBeehive(owner,to address,id int,settlement bool)string{
@@ -68,16 +73,26 @@ func fillApiaryWater(f *farm,amount int)string{
 func FillApiaryWater(cur realm,amount int){must(fillApiaryWater(requireFarm(caller(cur)),amount))}
 func feedBeeColony(owner address,id int,now int64)string{
  f,h,e:=ownedColony(owner,id);if e!=""{return e};i:=hiveSlot(f,h.bee.hive)
- if i<0||f.hiveColonies[i]!=id||h.ready!=0||h.bee.waxReady||f.apiaryWater<1||h.bee.health<40{return "colony production unavailable"}
+ c:=projectBeeCare(h.bee,now)
+ if i<0||f.hiveColonies[i]!=id||h.ready!=0||c.waxReady||c.health<40||c.sick||c.cleanliness<25{return "colony production unavailable"}
+ needsWater:=now>=c.wateredUntil||c.thirst>35
+ if needsWater&&f.apiaryWater<1{return "colony water unavailable"}
  flowers:=stock(f,"flower");if flowers==nil||*flowers<1{return "flower unavailable"}
  if !ranchManagedSlotAvailable(f,"beeColony"){return "apiary capacity unavailable"}
- *flowers--;f.apiaryWater--;h.bee.lastFeed=now;h.bee.wateredUntil=now+300;h.bee.health=clampNeed(h.bee.health-2);h.ready=now+75;work(f);return ""
+ *flowers--
+ if needsWater{f.apiaryWater--;c.thirst=0;c.wateredUntil=now+300}
+ c.lastFeed=now;c.hunger=0;c.cleanliness=clampNeed(c.cleanliness-8)
+ c.quality=clampNeed((c.health+c.strength+c.cleanliness+100-c.thirst)/4)
+ duration:=int64(75);if weatherAt(now)=="heavyRain"||weatherAt(now)=="drought"{duration+=15}
+ h.bee=c;h.ready=now+duration;work(f);return ""
 }
 func FeedBeeColony(cur realm,id int){must(feedBeeColony(caller(cur),id,time.Now().Unix()))}
 func collectHoney(owner address,id int,now int64)string{
  f,h,e:=ownedColony(owner,id);if e!=""{return e}
- if h.ready==0||now<h.ready||h.bee.waxReady||!canStore(f,2)||f.honey>maxBalance-2{return "honey unavailable"}
- f.honey+=2;h.ready=0;h.bee.waxReady=true;recordDailyWork(f,now);work(f);return ""
+ c:=projectBeeCare(h.bee,now);n:=2
+ if c.sick||c.quality<60||c.health<55{n=1}
+ if h.ready==0||now<h.ready||c.waxReady||!canStore(f,n)||f.honey>maxBalance-n{return "honey unavailable"}
+ f.honey+=n;h.ready=0;c.waxReady=true;c.cleanliness=clampNeed(c.cleanliness-5);h.bee=c;recordDailyWork(f,now);work(f);return ""
 }
 func CollectHoney(cur realm,id int){must(collectHoney(caller(cur),id,time.Now().Unix()))}
 func collectBeeswax(owner address,id int)string{
@@ -88,13 +103,15 @@ func collectBeeswax(owner address,id int)string{
 func CollectBeeswax(cur realm,id int){must(collectBeeswax(caller(cur),id))}
 func treatColony(owner address,id int,now int64)string{
  f,h,e:=ownedColony(owner,id);if e!=""{return e}
- if h.bee.health>=100||f.animalMedicine<1||now<h.bee.lastTreatment+60{return "colony treatment unavailable"}
- f.animalMedicine--;h.bee.health=clampNeed(h.bee.health+35);h.bee.lastTreatment=now;work(f);return ""
+ c:=projectBeeCare(h.bee,now)
+ if (!c.sick&&c.health>=100)||f.animalMedicine<1||(c.lastTreatment!=0&&now<c.lastTreatment+60){return "colony treatment unavailable"}
+ f.animalMedicine--;c.health=clampNeed(c.health+35);c.sick=false;c.lastTreatment=now;h.bee=c;work(f);return ""
 }
 func TreatColony(cur realm,id int){must(treatColony(caller(cur),id,time.Now().Unix()))}
 func ColonyStatus(id int)string{
  h:=hens.get(id);if h==nil||assetKind(h)!="beeColony"{return "missing"}
- return "v1|"+strconv.Itoa(h.bee.hive)+"|"+strconv.Itoa(h.bee.health)+"|"+strconv.Itoa(h.bee.population)+"|"+strconv.FormatInt(h.ready,10)+"|"+strconv.FormatBool(h.bee.waxReady)+"|"+strconv.FormatInt(h.bee.lastFeed,10)+"|"+strconv.FormatInt(h.bee.wateredUntil,10)
+ c:=projectBeeCare(h.bee,time.Now().Unix())
+ return "v1|"+strconv.Itoa(c.hive)+"|"+strconv.Itoa(c.health)+"|"+strconv.Itoa(c.population)+"|"+strconv.FormatInt(h.ready,10)+"|"+strconv.FormatBool(c.waxReady)+"|"+strconv.FormatInt(c.lastFeed,10)+"|"+strconv.FormatInt(c.wateredUntil,10)
 }
 func ApiaryState(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
@@ -107,4 +124,57 @@ func apiaryArtBase64(hive bool)string{
  if hive{subject=`<g stroke="#79572e" stroke-width="4"><path d="M124 310h232v-30H124Z" fill="#76543b"/><rect x="138" y="152" width="204" height="133" rx="8" fill="#d6ab6e"/><path d="M139 195h202m-202 45h202" stroke="#9c7449"/><path d="M110 154l130-67 130 67Z" fill="#82966f"/><rect x="206" y="260" width="68" height="15" rx="5" fill="#60452d"/><path d="M170 173h140" stroke="#f6d4a0"/></g>`}
  svg:=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480"><rect width="480" height="480" rx="32" fill="#dfe7c9"/><circle cx="240" cy="190" r="175" fill="#f9edca"/><ellipse cx="240" cy="344" rx="128" ry="18" fill="#a2b58a"/>`+subject+`<text x="240" y="418" text-anchor="middle" font-family="serif" font-size="24" fill="#49654f">GROWHAVEN APIARY</text></svg>`
  return base64.StdEncoding.EncodeToString([]byte(svg))
+}
+
+
+// Bounded lazy colony care. No update transactions per individual bee.
+// Care is initialized on the first action; an unassigned colony is dormant.
+func projectBeeCare(c beeCare,now int64)beeCare{
+ if c.hive==0{return c}
+ if c.lastUpdate==0{c.lastUpdate=now;return c}
+ if now<=c.lastUpdate{return c}
+ elapsed:=now-c.lastUpdate;steps:=int(elapsed/300)
+ if steps<1{return c};if steps>288{steps=288}
+ c.lastUpdate=now-elapsed%300
+ c.hunger=clampNeed(c.hunger+steps*5);c.thirst=clampNeed(c.thirst+steps*7);c.cleanliness=clampNeed(c.cleanliness-steps*2)
+ if c.hunger>=75||c.thirst>=75||c.cleanliness<=25{
+  c.health=clampNeed(c.health-steps*3);c.strength=clampNeed(c.strength-steps*3)
+  c.population-=steps*10;if c.population<100{c.population=100}
+ }else if c.health>=75&&c.hunger<35&&c.thirst<35{
+  c.population+=steps*5;if c.population>2000{c.population=2000}
+ }
+ if c.health<=55||c.cleanliness<=20{c.sick=true}
+ c.quality=clampNeed((c.health+c.strength+c.cleanliness+100-c.thirst)/4)
+ return c
+}
+func colonyCareAction(owner address,id int,action string,now int64)string{
+ f,h,e:=ownedColony(owner,id);if e!=""{return e}
+ i:=hiveSlot(f,h.bee.hive);if i<0||f.hiveColonies[i]!=id{return "assigned hive required"}
+ c:=projectBeeCare(h.bee,now)
+ switch action{
+ case "water":
+  if f.apiaryWater<1||(now<c.wateredUntil&&c.thirst<35){return "water unavailable"}
+  f.apiaryWater--;c.thirst=0;c.wateredUntil=now+300
+ case "supplement":
+  if f.sugarSyrup<1||c.hunger==0||(c.lastSupplement!=0&&now<c.lastSupplement+120){return "supplement unavailable"}
+  f.sugarSyrup--;c.hunger=clampNeed(c.hunger-40);c.strength=clampNeed(c.strength+8);c.lastSupplement=now
+ case "clean":
+  if c.cleanliness>=100{return "already clean"}
+  c.cleanliness=100
+ case "smoke":
+  if f.wood<1||h.ready==0||now<h.ready||(c.lastSmoke!=0&&c.lastSmoke>=h.ready){return "smoke unavailable"}
+  f.wood--;c.lastSmoke=now;c.strength=clampNeed(c.strength+5);c.quality=clampNeed(c.quality+5)
+ default:return "invalid colony action"
+ }
+ h.bee=c;work(f);return ""
+}
+func WaterBeeColony(cur realm,id int){must(colonyCareAction(caller(cur),id,"water",time.Now().Unix()))}
+func SupplementBeeColony(cur realm,id int){must(colonyCareAction(caller(cur),id,"supplement",time.Now().Unix()))}
+func CleanHive(cur realm,id int){must(colonyCareAction(caller(cur),id,"clean",time.Now().Unix()))}
+func SmokeHive(cur realm,id int){must(colonyCareAction(caller(cur),id,"smoke",time.Now().Unix()))}
+// v1|health,hunger,thirst,cleanliness,strength,quality,population|disease|lastSmoke
+func ColonyCareState(id int)string{
+ h:=hens.get(id);if h==nil||assetKind(h)!="beeColony"{return "missing"}
+ c:=projectBeeCare(h.bee,time.Now().Unix())
+ return "v1|"+strconv.Itoa(c.health)+","+strconv.Itoa(c.hunger)+","+strconv.Itoa(c.thirst)+","+strconv.Itoa(c.cleanliness)+","+strconv.Itoa(c.strength)+","+strconv.Itoa(c.quality)+","+strconv.Itoa(c.population)+"|"+strconv.FormatBool(c.sick)+"|"+strconv.FormatInt(c.lastSmoke,10)
 }

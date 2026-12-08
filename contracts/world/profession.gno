@@ -88,6 +88,7 @@ func collect(f *farm,slot int,now int64) string {
 func stock(f *farm,item string) *int {
  if i:=kitchenItemIndex(item);i>=0{return &f.kitchenGoods[i]}
  switch item {
+ case "sugarSyrup":return &f.sugarSyrup
  case "honey":return &f.honey
  case "beeswax":return &f.beeswax
  case "animalMedicine":return &f.animalMedicine
@@ -118,12 +119,12 @@ func stock(f *farm,item string) *int {
  if i>=0{if seed{return &f.namedSeeds[i]};return &f.namedProduce[i]}
  return nil
 }
-func tradeItem(item string) bool { if item=="honey"||item=="beeswax"||item=="animalMedicine"||item=="henManure"||item=="cowManure"||item=="pesticide"||item=="cropMedicine"||item=="straw"||kitchenItemIndex(item)>=0{return true};i,seed:=namedStockIndex(item);if i>=0{return !seed};return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
+func tradeItem(item string) bool { if item=="sugarSyrup"||item=="honey"||item=="beeswax"||item=="animalMedicine"||item=="henManure"||item=="cowManure"||item=="pesticide"||item=="cropMedicine"||item=="straw"||kitchenItemIndex(item)>=0{return true};i,seed:=namedStockIndex(item);if i>=0{return !seed};return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
 func npcPrice(item string,buy bool) int {
  i,seed:=namedStockIndex(item)
  if i>=0{r:=namedCrop(i);if seed{if buy{return r.seedPrice};return 0};if r.sellPrice==0{return 0};if buy{return r.sellPrice+2};return r.sellPrice}
  if buy {
-  switch item { case "animalMedicine":return 4;case "pesticide":return 3;case "cropMedicine":return 4;case "seed": return 4; case "vegetableSeed": return 5; case "cornSeed": return 7; case "corn": return 9; case "wheat": return 8; case "eggs": return 7; case "milk": return 8; case "vegetables": return 6 }
+  switch item { case "sugarSyrup":return 3;case "animalMedicine":return 4;case "pesticide":return 3;case "cropMedicine":return 4;case "seed": return 4; case "vegetableSeed": return 5; case "cornSeed": return 7; case "corn": return 9; case "wheat": return 8; case "eggs": return 7; case "milk": return 8; case "vegetables": return 6 }
  } else {
   switch item { case "vegetables": return 4; case "wheat": return 6; case "corn": return 7; case "eggs": return 5; case "milk": return 6; case "wood": return 1; case "bread": return 15; case "breakfast": return 20; case "soup": return 17; case "tool": return 6; case "fence": return 4; case "parts": return 4; case "furniture": return 10 }
  }

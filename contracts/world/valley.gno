@@ -100,6 +100,7 @@ type farm struct {
     honey int
     beeswax int
     apiaryWater int
+    sugarSyrup int
     nftOperators [8]address
     achievements int
     craftJobs [maxFacility]craftJob

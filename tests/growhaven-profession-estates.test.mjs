@@ -1,0 +1,7 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {WORLD_LIMIT,insideRoom} from "../gno3d/rooms.mjs";
+import {cityRoom} from "../gno3d/village-layout.mjs";
+import {estateDefinition,estateURL,estateCanProduce,professionScene} from "../gno3d/profession-estates.mjs";
+test("both profession estates have same farm boundary and one production room, one exit",()=>{for(const id of ["chef","craftsman"]){const d=estateDefinition(id),s=professionScene(true,true,id);assert.equal(s.edge,WORLD_LIMIT);assert.equal(s.stations.length,2);assert.equal(s.stations.filter(x=>x.room).length,1);const room=cityRoom(d.stations[0]);assert.equal(s.near(room.x,room.z).id,d.facility);assert.equal(s.near(0,24).id,"farm");assert.ok(!insideRoom(room,d.spawn.x,d.spawn.z));assert.match(estateURL(id),/realm=v012&estate=/);assert.equal(estateCanProduce({snapshot:{claimed:true},inventory:{role:d.role},starter:{state:"CLAIMED",role:d.role},propertyId:1},id),true);assert.equal(estateCanProduce({snapshot:{claimed:true},inventory:{role:d.role}},id),false);}});
+test("public village production buildings replaced by gates; legacy remains unchanged",()=>{const publicScene=professionScene(true,true,null);for(const id of ["well","workshop"]){const s=publicScene.stations.find(s=>s.id===id);assert.equal(s.portal,true);assert.equal(!!s.room,false);assert.equal(professionScene(true,false,null).stations.find(s=>s.id===id).room,true);}assert.throws(()=>estateURL("unknown"));});

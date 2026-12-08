@@ -1,0 +1,30 @@
+// Pure layout, routing and access rules; no renderer or wallet dependencies.
+import {WORLD_LIMIT,insideRoom} from "./rooms.mjs";
+import {villageStations,cityRoom,stationApproach,nearbyFacility,villageRoads,villageMapStations,villageFountain,cafeZone} from "./village-layout.mjs";
+export const ESTATE_SCALE=2.4,ESTATE_EDGE=WORLD_LIMIT;
+const gate=(id,name,x,z,color)=>Object.freeze({id,name,x:x/ESTATE_SCALE,z:z/ESTATE_SCALE,color,portal:true});
+const facility=(id,name,x,z,color)=>Object.freeze({id,name,x:x/ESTATE_SCALE,z:z/ESTATE_SCALE,color,room:true});
+const road=(ax,az,bx,bz,w=3)=>Object.freeze({ax,az,bx,bz,w});
+const defs=Object.freeze({
+ chef:Object.freeze({role:"Chef",title:"Culinary Estate",facility:"well",stations:Object.freeze([facility("well","Culinary Kitchen & Café",-8,-8,0xa87554),gate("farm","Village Gate",0,22.5,0x996941)]),roads:Object.freeze([road(0,22.5,0,8,4),road(0,8,-8,8),road(-8,8,-8,-1.8),road(0,8,13,8),road(13,8,13,-9),road(0,8,0,17)]),fountain:Object.freeze({x:8,z:1,r:2.65}),home:Object.freeze({x:13,z:-12}),reserve:Object.freeze({x:13,z:15,w:10,d:8}),spawn:Object.freeze({x:0,z:17})}),
+ craftsman:Object.freeze({role:"Craftsman",title:"Workshop Estate",facility:"workshop",stations:Object.freeze([facility("workshop","Craftsman Workshop",7,-10,0x596c79),gate("farm","Village Gate",0,22.5,0x996941)]),roads:Object.freeze([road(0,22.5,0,6,4),road(0,6,7,6),road(7,6,7,-4.8),road(0,6,-13,6),road(-13,6,-13,-7),road(0,6,0,17)]),fountain:Object.freeze({x:-7,z:13,r:2.65}),home:Object.freeze({x:-13,z:-10}),reserve:Object.freeze({x:13,z:15,w:10,d:8}),spawn:Object.freeze({x:0,z:17})})
+});
+export function estateDefinition(id){return Object.hasOwn(defs,id)?defs[id]:null;}
+export function estateURL(id){if(!estateDefinition(id))throw Error("Unknown profession estate");return "./village.html?realm=v012&estate="+id;}
+export function estateCanProduce(profile,id){const d=estateDefinition(id);return !!(d&&profile?.snapshot?.claimed&&profile?.inventory?.role===d.role&&profile?.starter?.state==="CLAIMED"&&profile.starter.role===d.role&&Number.isSafeInteger(profile.propertyId)&&profile.propertyId>0);}
+export function professionScene(full,v012,id){
+ const estate=v012?estateDefinition(id):null;
+ const publicGates=v012&&!estate;
+ if(!estate&&!publicGates)return {estate:null,stations:villageStations(full),roads:villageRoads(full),map:villageMapStations(full),fountain:villageFountain(full),edge:11*ESTATE_SCALE,near:(x,z)=>nearbyFacility(x,z,ESTATE_SCALE,full),approach:s=>stationApproach(s,ESTATE_SCALE),zone:(x,z)=>cafeZone(x,z,ESTATE_SCALE)};
+ const stations=estate?estate.stations:villageStations(true).map(s=>s.id==="well"?gate("well","Chef Gate",s.x*ESTATE_SCALE,s.z*ESTATE_SCALE,0xa87554):s.id==="workshop"?gate("workshop","Craftsman Gate",s.x*ESTATE_SCALE,s.z*ESTATE_SCALE,0x596c79):s);
+ const approach=s=>s.portal?{x:s.x*ESTATE_SCALE,z:s.z*ESTATE_SCALE+1.5}:stationApproach(s,ESTATE_SCALE);
+ const near=(x,z)=>{
+  for(const s of stations)if(s.room&&insideRoom(cityRoom(s,ESTATE_SCALE),x,z))return s;
+  let best=null,dist=2.65;
+  for(const s of stations){if(s.room)continue;const p=approach(s),d=Math.hypot(x-p.x,z-p.z);if(d<=dist){best=s;dist=d;}}return best;
+ };
+ const roads=estate?estate.roads:villageRoads(true);
+ const map=estate?stations.map(s=>{const h=s.room?cityRoom(s):{w:4.2,d:1.5};return {id:s.id,label:s.id==="farm"?"Village":s.id==="well"?"Kitchen":"Workshop",x:50+s.x*ESTATE_SCALE/ESTATE_EDGE*43,y:50+s.z*ESTATE_SCALE/ESTATE_EDGE*43,w:h.w/ESTATE_EDGE*43,d:h.d/ESTATE_EDGE*43,color:"#"+s.color.toString(16).padStart(6,"0"),room:!!s.room};}):villageMapStations(true).map(s=>["well","workshop"].includes(s.id)?{...s,room:false,label:s.id==="well"?"Chef Gate":"Craftsman Gate",w:7,d:3}:s);
+ const zone=(x,z)=>{if(!estate)return "food";const h=cityRoom(stations[0]),dx=x-h.x,dz=z-h.z;return dx<-1.25&&dz<-1?"cook":dx>1.5&&dz<-2.6?"drinks":dx>1.5?"stock":"food";};
+ return {estate,stations,roads,map,fountain:estate?.fountain??villageFountain(true),edge:estate?ESTATE_EDGE:11*ESTATE_SCALE,near,approach,zone};
+}

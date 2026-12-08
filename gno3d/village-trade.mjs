@@ -1,3 +1,4 @@
+import {estateCanProduce} from "./profession-estates.mjs";
 import {WORKSHOP_RECIPES,workshopStationId,workshopCanCraft} from "./workshop-scene.mjs?v=workshop50";
 import {renderWarehouse} from "./assets/warehouse-ui.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
@@ -20,7 +21,7 @@ export function stationCommands(id,record,inventory,account,now){
  }
  return [];
 }
-export function createVillageSession(api=createWorldWallet(),barterReader=null){
+export function createVillageSession(api=createWorldWallet(),barterReader=null,{estate=null}={}){
  let scope=null,data=null,displayData=null,busy=false,lastCommand=null,conversion=null,land=null;
  const pending=()=>scope?api.recovery(scope):null;
  const state=()=>({scope,data,displayData,busy,conversion,land,pending:pending(),gameplay:api.sessionStatus?.()??{available:false}});
@@ -49,7 +50,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null){
   readLand:()=>task(async()=>{land=null;if(!isFullWorldRealm(scope?.realm)||!data?.inventory.claimed||pending()||!barterReader?.landProfile)throw Error("Land shop unavailable");land=landOffer(await barterReader.landProfile(scope.account));return land;}),
   readConversion:()=>task(async()=>{conversion=null;if(scope?.realm!==WORLD_FULL_REALM||!data?.inventory.claimed||pending()||!barterReader?.conversion)throw Error("Conversion unavailable");conversion=await barterReader.conversion(scope.account);return conversion;}),
   olderBarters:()=>task(async()=>{if(!barterReader||!data?.barters?.next||pending())throw Error("No older offers");data={...data,barters:await barterReader.barters(data.barters.next)};displayData=data;}),
-  submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");if(isFullWorldRealm(scope?.realm)&&["BuySupply","SellProduce"].includes(command.action)){
+  submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");if(estate&&!estateCanProduce(data,estate))throw Error("Claim your profession property NFT before working here.");if(isFullWorldRealm(scope?.realm)&&["BuySupply","SellProduce"].includes(command.action)){
    const buying=command.action==="BuySupply",quantity=command.args?.[1];
    // Re-read before asking the wallet, including trades from other tabs.
    let quota=null;try{quota=await barterReader?.npcQuota(scope.account);}catch{/* Fail closed, never invent quota. */}

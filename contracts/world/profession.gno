@@ -41,7 +41,7 @@ func plantCorn(f *farm,slot int,now int64) string {
  if f.cornSlots[slot].ready!=0||f.vegetableSlots[slot].ready!=0 { return "slot occupied" }
  if err:=secondaryFee(f,"Farmer",slot);err!=""{return err}
  f.cornSeeds--
- f.cornSlots[slot]=cropSlot{ready:now+workDuration(f,70),care:cropCare{started:now}}
+ f.cornSlots[slot]=cropSlot{ready:now+farmPlantDuration(f,70),care:cropCare{started:now}}
  return ""
 }
 func fertilizeCorn(f *farm,slot int,now int64) string {
@@ -87,7 +87,6 @@ func collect(f *farm,slot int,now int64) string {
 func stock(f *farm,item string) *int {
  if i:=kitchenItemIndex(item);i>=0{return &f.kitchenGoods[i]}
  switch item {
- case "irrigationKit":return &f.irrigationKits
  case "pesticide":return &f.pesticide
  case "cropMedicine":return &f.cropMedicine
  case "straw":return &f.straw
@@ -115,7 +114,7 @@ func stock(f *farm,item string) *int {
  if i>=0{if seed{return &f.namedSeeds[i]};return &f.namedProduce[i]}
  return nil
 }
-func tradeItem(item string) bool { if item=="irrigationKit"||item=="henManure"||item=="cowManure"||item=="pesticide"||item=="cropMedicine"||item=="straw"||kitchenItemIndex(item)>=0{return true};i,seed:=namedStockIndex(item);if i>=0{return !seed};return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
+func tradeItem(item string) bool { if item=="henManure"||item=="cowManure"||item=="pesticide"||item=="cropMedicine"||item=="straw"||kitchenItemIndex(item)>=0{return true};i,seed:=namedStockIndex(item);if i>=0{return !seed};return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
 func npcPrice(item string,buy bool) int {
  i,seed:=namedStockIndex(item)
  if i>=0{r:=namedCrop(i);if seed{if buy{return r.seedPrice};return 0};if r.sellPrice==0{return 0};if buy{return r.sellPrice+2};return r.sellPrice}

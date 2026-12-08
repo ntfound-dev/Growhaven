@@ -20,8 +20,7 @@ type plot struct {
 }
 
 type farm struct {
-    irrigationKits int
-    irrigationUses int
+    farmToolIDs [5]int
     pendingHenManure int
     pendingCowManure int
     henManure int

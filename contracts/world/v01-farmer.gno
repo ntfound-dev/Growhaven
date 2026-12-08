@@ -95,10 +95,10 @@ func treatField(f *farm,area string,slot int,action string,now int64) string {
  switch action {
  case "pesticide":
   if f.pesticide<1||care.sprayed{return "pesticide unavailable"}
-  f.pesticide--;care.sprayed=true
+  f.pesticide--;care.sprayed=true;useFarmTool(f,"sprayer")
  case "medicine":
   if f.cropMedicine<1||care.treated{return "crop medicine unavailable"}
-  f.cropMedicine--;care.treated=true
+  f.cropMedicine--;care.treated=true;useFarmTool(f,"sprayer")
  default:return "invalid treatment"
  }
  work(f)
@@ -137,12 +137,12 @@ func HarvestWheatWithStraw(cur realm,slot int) {
 func FarmerExtraInventory(owner address) string {
  f:=farms.get(owner)
  if f==nil{return "unclaimed"}
- out:="v1|irrigationKit,"+strconv.Itoa(f.irrigationKits)+"|straw,"+strconv.Itoa(f.straw)+"|pesticide,"+strconv.Itoa(f.pesticide)+"|cropMedicine,"+strconv.Itoa(f.cropMedicine)
+ out:="v1|straw,"+strconv.Itoa(f.straw)+"|pesticide,"+strconv.Itoa(f.pesticide)+"|cropMedicine,"+strconv.Itoa(f.cropMedicine)
  for i:=6;i<namedCropCount;i++{out+="|"+namedCrop(i).name+","+strconv.Itoa(f.namedSeeds[i])+","+strconv.Itoa(f.namedProduce[i])}
  return out
 }
 func FarmerExtraCatalog() string {
- out:="v1|pesticide,3,0,true|cropMedicine,4,0,true|straw,0,0,true|irrigationKit,0,0,true"
+ out:="v1|pesticide,3,0,true|cropMedicine,4,0,true|straw,0,0,true"
  for i:=6;i<namedCropCount;i++ {
   r:=namedCrop(i)
   out+="|"+r.seed+","+strconv.Itoa(r.seedPrice)+",0,false|"+r.name+",0,0,true"
@@ -184,7 +184,7 @@ func plantLandCrop(f *farm,slot int,kind string,now int64)string{
  *n--
  // Keep wheat's legacy empty kind for identical stored representation.
  if kind=="wheat"{kind=""}
- f.plots[slot]=plot{kind:kind,ready:now+workDuration(f,r.duration),care:cropCare{started:now}}
+ f.plots[slot]=plot{kind:kind,ready:now+farmPlantDuration(f,r.duration),care:cropCare{started:now}}
  return ""
 }
 func PlantLandCrop(cur realm,slot int,kind string){
@@ -224,23 +224,3 @@ func LandCropState(owner address)string{
  return out
 }
 
-// A Craftsman-produced kit is installed once, then wears out through actual
-// watering. Standard watering remains available after it breaks. Water is
-// always consumed from the shared can; never mint water or a second crop.
-const irrigationKitUses=24
-func installIrrigation(f *farm)string{
- if f.profession!="Farmer"||f.irrigationKits<1||f.irrigationUses!=0{return "irrigation installation unavailable"}
- f.irrigationKits--;f.irrigationUses=irrigationKitUses
- return ""
-}
-func InstallIrrigation(cur realm){must(installIrrigation(requireFarm(caller(cur))))}
-func irrigationReduction(f *farm,care *cropCare)int64{
- if f.irrigationUses<=0{return 15}
- f.irrigationUses--;care.irrigated=true
- return 20
-}
-func FarmEquipmentState(owner address)string{
- f:=farms.get(owner)
- if f==nil{return "unclaimed"}
- return "v1|"+strconv.Itoa(f.irrigationKits)+"|"+strconv.Itoa(f.irrigationUses)+"|"+strconv.Itoa(irrigationKitUses)
-}

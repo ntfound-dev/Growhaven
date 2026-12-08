@@ -22,7 +22,7 @@ func plantCrop(f *farm, i int, now int64) {
 	if !validLand(f,i){panic("invalid plot")}
 	if f.seeds<1 || f.plots[i].ready!=0 || propertyLandLocked(f,i) { panic("plant unavailable") }
 	f.seeds--
-	f.plots[i]=plot{ready:now+workDuration(f,45),care:cropCare{started:now}}
+	f.plots[i]=plot{ready:now+farmPlantDuration(f,45),care:cropCare{started:now}}
 }
 
 func waterCrop(f *farm, i int, now int64) {
@@ -47,6 +47,7 @@ func harvestCrop(f *farm, i int, now int64) {
 	finishSoil(f,i,p.fertilized)
 	f.plots[i]=plot{}
 	*out+=amount
+	farmHarvestTool(f)
 	if kind=="wheat"{f.tutorialHarvested=true}
 	recordDailyWork(f,now)
 }

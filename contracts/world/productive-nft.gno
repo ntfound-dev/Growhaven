@@ -267,6 +267,7 @@ func toolFarmIdle(f *farm)bool{
 }
 func moveTool(owner,to address,id int)string{return moveToolForSale(owner,to,id,false)}
 func moveToolForSale(owner,to address,id int,settlement bool)string{
+ if farmToolRecords.get(id)!=nil{return moveFarmTool(owner,to,id,settlement)}
  a,b:=farms.get(owner),farms.get(to)
  if toolLedger==nil||a==nil||b==nil||owner==to||toolOwner(id)!=owner||a.equippedToolID!=id||a.equippedToolUses<1||a.equippedToolUses>toolCharges||b.equippedToolID!=0||b.equippedToolUses!=0||(!settlement&&a.toolListingPrice!=0)||!toolFarmIdle(a)||!toolFarmIdle(b){return "tool transfer unavailable"}
  if e:=toolLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{return e.Error()}
@@ -287,11 +288,13 @@ func EquippedTool(owner address)string{
 }
 func ToolDurability(tid string)int{
  id:=parseTokenID(tid);owner:=toolOwner(id);f:=farms.get(owner)
+ if r:=farmToolRecords.get(id);r!=nil&&owner!=address(""){return r.uses}
  if f==nil||f.equippedToolID!=id{panic("tool missing")}
  return f.equippedToolUses
 }
 func ToolMetadataJSON(tid string)string{
  if !ToolExists(tid){panic("tool missing")}
+ if r:=farmToolRecords.get(parseTokenID(tid));r!=nil{return farmToolMetadata(tid,r)}
  return `{"name":"Growhaven Tool #`+tid+`","description":"Equipped farm tool with consumable durability. Live charges are read from ToolDurability.","image":"data:image/svg+xml;base64,`+toolImageBase64+`","properties":{"schema":"growhaven.tool.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","collection":"GH_TOOL","token_id":"`+tid+`"},"attributes":[{"trait_type":"Maximum charges","value":10},{"trait_type":"Work reduction seconds","value":10}]}`
 }
 func ToolTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(ToolMetadataJSON(tid)))}
@@ -301,18 +304,21 @@ func ToolTokenURI(tid string)string{return "data:application/json;base64,"+base6
 // unlock the tool until cancellation or explicit expiry settlement.
 // The nonce follows the NFT through transfers and never resets for a live ID.
 func listTool(owner address,id,price int,ttl,now int64)(int,string){
+ if r:=farmToolRecords.get(id);r!=nil{return listFarmTool(owner,id,r,price,ttl,now)}
  f:=farms.get(owner)
  if f==nil||toolOwner(id)!=owner||f.equippedToolID!=id||f.equippedToolUses<1||f.toolListingPrice!=0||f.toolListingNonce>=maxBalance||!toolFarmIdle(f)||price<1||price>maxAssetPrice||ttl<60||ttl>604800{return 0,"tool listing unavailable"}
  f.toolListingNonce++;f.toolListingPrice=price;f.toolListingDeadline=now+ttl
  return f.toolListingNonce,""
 }
 func closeToolListing(actor address,id,nonce int,now int64,expire bool)string{
+ if r:=farmToolRecords.get(id);r!=nil{return closeFarmToolListing(actor,id,r,nonce,now,expire)}
  owner:=toolOwner(id);f:=farms.get(owner)
  if f==nil||f.equippedToolID!=id||f.toolListingPrice==0||f.toolListingNonce!=nonce{return "tool listing unavailable"}
  if expire{if now<f.toolListingDeadline{return "tool listing not expired"}}else if actor!=owner{return "tool listing owner required"}
  f.toolListingPrice=0;f.toolListingDeadline=0;return ""
 }
 func buyListedTool(buyer address,id,nonce,price int,now int64)string{
+ if r:=farmToolRecords.get(id);r!=nil{return buyFarmTool(buyer,id,r,nonce,price,now)}
  owner:=toolOwner(id);a,b:=farms.get(owner),farms.get(buyer)
  if a==nil||b==nil||owner==buyer||a.equippedToolID!=id||a.toolListingPrice==0||a.toolListingNonce!=nonce||a.toolListingPrice!=price||now>=a.toolListingDeadline||b.coins<price||a.coins+a.locked>maxBalance-price{return "tool purchase unavailable"}
  if err:=moveToolForSale(owner,buyer,id,true);err!=""{return err}
@@ -328,6 +334,7 @@ func ToolMarketTerms()string{return AssetMarketTerms()}
 // v1|owner|charges|nonce|price|deadline. Zero price indicates unlocked.
 func ToolListing(tid string)string{
  id:=parseTokenID(tid);owner:=toolOwner(id);f:=farms.get(owner)
+ if r:=farmToolRecords.get(id);r!=nil&&owner!=address(""){return "v1|"+string(owner)+"|"+strconv.Itoa(r.uses)+"|"+strconv.Itoa(r.nonce)+"|"+strconv.Itoa(r.price)+"|"+strconv.FormatInt(r.deadline,10)}
  if f==nil||f.equippedToolID!=id{return "missing"}
  return "v1|"+string(owner)+"|"+strconv.Itoa(f.equippedToolUses)+"|"+strconv.Itoa(f.toolListingNonce)+"|"+strconv.Itoa(f.toolListingPrice)+"|"+strconv.FormatInt(f.toolListingDeadline,10)
 }
@@ -340,6 +347,7 @@ func toolMarketPage(start,limit int,now int64)string{
  out:="v1|"+strconv.Itoa(next)
  for id:=start;id<=end;id++{
   owner:=toolOwner(id);f:=farms.get(owner)
+  if r:=farmToolRecords.get(id);r!=nil{if f!=nil&&r.price>0&&now<r.deadline{out+="|"+strconv.Itoa(id)+","+string(owner)+","+strconv.Itoa(r.uses)+","+strconv.Itoa(r.nonce)+","+strconv.Itoa(r.price)+","+strconv.FormatInt(r.deadline,10)};continue}
   if f!=nil&&f.equippedToolID==id&&f.toolListingPrice>0&&now<f.toolListingDeadline{
    out+="|"+strconv.Itoa(id)+","+string(owner)+","+strconv.Itoa(f.equippedToolUses)+","+strconv.Itoa(f.toolListingNonce)+","+strconv.Itoa(f.toolListingPrice)+","+strconv.FormatInt(f.toolListingDeadline,10)
   }

@@ -28,7 +28,7 @@ func capacity(f *farm) int {if f.warehouse==0{return baseWarehouse};return f.war
 func inventoryUsed(f *farm) int {
  extra:=0
  for i:=0;i<len(f.namedSeeds);i++{extra+=f.namedSeeds[i]+f.namedProduce[i]}
- extra+=f.pesticide+f.cropMedicine+f.straw+f.henManure+f.cowManure+f.irrigationKits
+ extra+=f.pesticide+f.cropMedicine+f.straw+f.henManure+f.cowManure
  for i:=0;i<len(f.kitchenGoods);i++{extra+=f.kitchenGoods[i]}
  return extra+f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
 }
@@ -135,6 +135,7 @@ type craftJob struct{ready int64;item string}
 func startCraft(f *farm,slot int,item string,now int64)string{
  r:=recipeFor(item)
  if r.role!="Craftsman"{return "invalid recipe"}
+ if farmToolIndex(item)>=0&&f.profession!="Craftsman"{return "primary Craftsman required"}
  if r.commercial&&!licensed(f,"Craftsman"){return "commercial recipe requires Craftsman"}
  cost,parts:=r.wood,r.parts
  if slot<0||slot>=facility(f,"Craftsman")||f.craftJobs[slot].ready!=0||f.wood<cost||f.parts<parts{return "craft unavailable"}
@@ -145,6 +146,7 @@ func finishCraft(f *farm,slot int,now int64)string{
  if slot<0||slot>=facility(f,"Craftsman"){return "invalid slot"}
  j:=f.craftJobs[slot]
  if j.ready==0||j.ready>now||!canStore(f,1){return "craft not ready or warehouse full"}
+ if farmToolIndex(j.item)>=0{return "use FinishFarmTool for NFT output"}
  out:=stock(f,j.item);if out==nil{return "invalid craft output"};*out++
  f.craftJobs[slot]=craftJob{};f.achievements|=64;recordDailyWork(f,now);work(f);return ""
 }
@@ -351,7 +353,7 @@ func commodityRole(item string)int{
  case "seed","wheat","cornSeed","corn","vegetableSeed","vegetables","pesticide","cropMedicine","straw":return 1
  case "eggs","milk","fertilizer","henManure","cowManure":return 2
  case "breakfast","bread","soup":return 3
- case "wood","tool","parts","fence","furniture","irrigationKit":return 4
+ case "wood","tool","parts","fence","furniture":return 4
  };return 0
 }
 func flowNet(c cashFlow)int64{return c.grants+c.npcSales+c.playerSales-c.npcPurchases-c.playerPurchases-c.investment-c.maintenance}
@@ -417,7 +419,7 @@ func businessBatchPreflight(f *farm,role,action,item string,mask int,now int64)s
   }else{
    if ready==0||ready>now{return "job not ready"}
    if role=="Chef"&&recipeFor(f.chefRecipes[i]).role!="Chef"{return "invalid meal output"}
-   if role=="Craftsman"&&recipeFor(f.craftJobs[i].item).role!="Craftsman"{return "invalid craft output"}
+   if role=="Craftsman"&&(recipeFor(f.craftJobs[i].item).role!="Craftsman"||farmToolIndex(f.craftJobs[i].item)>=0){return "invalid batch output; NFT tools settle individually"}
   }
  }
  if count>maxBusinessBatch{return "business batch limit"}

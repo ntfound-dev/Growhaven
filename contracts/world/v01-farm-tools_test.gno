@@ -1,0 +1,24 @@
+package world_full
+
+import "testing"
+
+func TestV01TypedFarmTools(cur realm,t *testing.T){
+ oldToken,oldLedger,oldSequence,oldRecords,oldFarms:=toolToken,toolLedger,toolSequence,farmToolRecords,farms
+ defer func(){toolToken=oldToken;toolLedger=oldLedger;toolSequence=oldSequence;farmToolRecords=oldRecords;farms=oldFarms}()
+ toolToken=nil;toolLedger=nil;toolSequence=0;farmToolRecords=farmToolTable{};farms=farmTable{}
+ func(cur realm){initTools(cur)}(cross(cur))
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ craft:=&farm{profession:"Craftsman",wood:4,parts:2,energy:100,satiety:100,hydration:100}
+ farmer:=&farm{profession:"Farmer",coins:30,seeds:2,parts:1,irrigationWater:6,energy:100,satiety:100,hydration:100}
+ farms.set(a,craft);farms.set(b,farmer)
+ if startCraft(craft,0,"irrigationKit",100)!=""||finishCraft(craft,0,190)==""||finishFarmTool(a,0,189)==""||finishFarmTool(a,0,190)!=""||finishFarmTool(a,0,191)==""{t.Fatal("single NFT settlement")}
+ if ToolTotalSupply()!=1||toolOwner(1)!=a||ToolDurability("1")!=24||stock(craft,"irrigationKit")!=nil||tradeItem("irrigationKit"){t.Fatal("NFT only")}
+ nonce,e:=listTool(a,1,10,600,200);if e!=""||moveTool(a,b,1)==""||buyListedTool(b,1,nonce,11,201)==""||buyListedTool(b,1,nonce,10,201)!=""||buyListedTool(b,1,nonce,10,202)==""{t.Fatal("market ownership and replay")}
+ if toolOwner(1)!=b||farmer.coins!=20||craft.coins!=10||craft.farmToolIDs[4]!=0{t.Fatal("settlement")}
+ plantCrop(farmer,0,300);waterCrop(farmer,0,301)
+ if farmer.plots[0].ready!=325||!farmer.plots[0].care.irrigated||ToolDurability("1")!=23||farmer.irrigationWater!=5{t.Fatal("water and durability")}
+ r:=farmToolRecords.get(1);r.uses=0
+ plantCrop(farmer,1,400);waterCrop(farmer,1,401)
+ if farmer.plots[1].ready!=430||farmer.plots[1].care.irrigated||ToolTotalSupply()!=1{t.Fatal("broken NFT stays owned, basic fallback")}
+ if repairFarmTool(a,1)==""||repairFarmTool(b,1)!=""||farmer.parts!=0||ToolDurability("1")!=10{t.Fatal("repair ownership and material")}
+}

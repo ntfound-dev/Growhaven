@@ -43,7 +43,7 @@ func harvestVegetables(f *farm,slot int,now int64) string {
  n=fieldYield(f,maxLand+slot,p.ready,p.watered,p.fertilized,p.care,n,now)
  if out==nil||!canStore(f,n){return "warehouse full or invalid crop"}
  finishSoil(f,maxLand+slot,p.fertilized)
- f.vegetableSlots[slot]=cropSlot{};*out+=n;recordDailyWork(f,now)
+ f.vegetableSlots[slot]=cropSlot{};*out+=n;farmHarvestTool(f);recordDailyWork(f,now)
  return ""
 }
 func PlantVegetables(cur realm,slot int){f:=requireFarm(caller(cur));must(plantVegetables(f,slot,time.Now().Unix()));work(f)}
@@ -177,6 +177,8 @@ func recipeFor(item string)recipeSpec{
  case "tool":return recipeSpec{role:"Craftsman",duration:60,wood:3}
  case "fence","parts":return recipeSpec{role:"Craftsman",duration:60,wood:2}
  case "furniture":return recipeSpec{role:"Craftsman",commercial:true,duration:60,wood:3,parts:1}
+ case "hoe","sickle":return recipeSpec{role:"Craftsman",commercial:true,duration:60,wood:3,parts:1}
+ case "wateringCan","sprayer":return recipeSpec{role:"Craftsman",commercial:true,duration:75,wood:3,parts:2}
  case "irrigationKit":return recipeSpec{role:"Craftsman",commercial:true,duration:90,wood:4,parts:2}
  }
  if k:=kitchenRecipeFor(item);k.duration>0{return recipeSpec{role:"Chef",commercial:true,duration:k.duration}}
@@ -245,7 +247,7 @@ func plantVegetableKind(f *farm,slot int,item string,now int64)string{
  }
  if *seed<1{return "seed unavailable"}
  if err:=secondaryFee(f,"Farmer",slot);err!=""{return err}
- *seed--;f.vegetableSlots[slot]=cropSlot{kind:item,ready:now+workDuration(f,duration),care:cropCare{started:now}}
+ *seed--;f.vegetableSlots[slot]=cropSlot{kind:item,ready:now+farmPlantDuration(f,duration),care:cropCare{started:now}}
  return ""
 }
 // Corn and vegetables use the same bounded irrigation can as wheat.

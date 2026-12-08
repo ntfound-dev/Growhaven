@@ -1,6 +1,6 @@
 package world_full
 
-import ("strconv";"time")
+import "strconv"
 
 // Each class has three sequential, tradable expansion rights in GH_PROPERTY.
 // Base 3; rights raise capacity to 6, 12, and 24. The rights are portable;

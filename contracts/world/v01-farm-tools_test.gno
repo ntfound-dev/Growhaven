@@ -35,3 +35,18 @@ func TestV01FarmToolArtwork(t *testing.T){
   if !strings.Contains(meta,"data:image/svg+xml;base64,"+image)||!strings.Contains(meta,kind){t.Fatal("metadata artwork mismatch")}
  }
 }
+
+func TestV01RanchEquipment(cur realm,t *testing.T){
+ oldToken,oldLedger,oldSequence,oldRecords,oldFarms:=toolToken,toolLedger,toolSequence,farmToolRecords,farms
+ defer func(){toolToken=oldToken;toolLedger=oldLedger;toolSequence=oldSequence;farmToolRecords=oldRecords;farms=oldFarms}()
+ toolToken=nil;toolLedger=nil;toolSequence=0;farmToolRecords=farmToolTable{};farms=farmTable{}
+ func(cur realm){initTools(cur)}(cross(cur))
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ craft:=&farm{profession:"Craftsman",wood:3,parts:1,energy:100,satiety:100,hydration:100}
+ ranch:=&farm{profession:"Rancher",coins:20};farms.set(a,craft);farms.set(b,ranch)
+ if startCraft(craft,0,"manureShovel",100)!=""||finishFarmTool(a,0,160)!=""||stock(craft,"manureShovel")!=nil||tradeItem("manureShovel"){t.Fatal("Ranch NFT only")}
+ if useFarmTool(craft,"manureShovel"){t.Fatal("craftsman cannot use ranch tool")}
+ nonce,e:=listTool(a,1,10,60,200);if e!=""||buyListedTool(b,1,nonce,10,201)!=""{t.Fatal("market")}
+ if !useFarmTool(ranch,"manureShovel")||ToolDurability("1")!=49||ToolOwnerOf("1")!=b{t.Fatal("durable ranch equipment")}
+ if !strings.Contains(RanchEquipmentState(b),"manureShovel")||strings.Contains(FarmEquipmentState(b),"manureShovel"){t.Fatal("role portfolio")}
+}

@@ -92,7 +92,9 @@ func collectHoney(owner address,id int,now int64)string{
  c:=projectBeeCare(h.bee,now);n:=2
  if c.sick||c.quality<60||c.health<55{n=1}
  if h.ready==0||now<h.ready||c.waxReady||!canStore(f,n)||f.honey>maxBalance-n{return "honey unavailable"}
- f.honey+=n;h.ready=0;c.waxReady=true;c.cleanliness=clampNeed(c.cleanliness-5);h.bee=c;recordDailyWork(f,now);work(f);return ""
+ f.honey+=n;h.ready=0;c.waxReady=true;c.cleanliness=clampNeed(c.cleanliness-5);h.bee=c;recordDailyWork(f,now);work(f)
+ if useFarmTool(f,"honeyExtractor"){f.energy=clampNeed(f.energy+3)}
+ return ""
 }
 func CollectHoney(cur realm,id int){must(collectHoney(caller(cur),id,time.Now().Unix()))}
 func collectBeeswax(owner address,id int)string{
@@ -164,6 +166,7 @@ func colonyCareAction(owner address,id int,action string,now int64)string{
  case "smoke":
   if f.wood<1||h.ready==0||now<h.ready||(c.lastSmoke!=0&&c.lastSmoke>=h.ready){return "smoke unavailable"}
   f.wood--;c.lastSmoke=now;c.strength=clampNeed(c.strength+5);c.quality=clampNeed(c.quality+5)
+  if useFarmTool(f,"beeSmoker"){c.strength=clampNeed(c.strength+5);c.quality=clampNeed(c.quality+5)}
  default:return "invalid colony action"
  }
  h.bee=c;work(f);return ""

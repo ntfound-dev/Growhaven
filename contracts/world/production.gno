@@ -180,6 +180,9 @@ func recipeFor(item string)recipeSpec{
  case "hoe","sickle":return recipeSpec{role:"Craftsman",commercial:true,duration:60,wood:3,parts:1}
  case "wateringCan","sprayer":return recipeSpec{role:"Craftsman",commercial:true,duration:75,wood:3,parts:2}
  case "irrigationKit":return recipeSpec{role:"Craftsman",commercial:true,duration:90,wood:4,parts:2}
+ case "manureShovel","milkBucket","eggBasket":return recipeSpec{role:"Craftsman",commercial:true,duration:60,wood:3,parts:1}
+ case "beeSmoker":return recipeSpec{role:"Craftsman",commercial:true,duration:75,wood:3,parts:2}
+ case "honeyExtractor":return recipeSpec{role:"Craftsman",commercial:true,duration:120,wood:6,parts:4}
  }
  if k:=kitchenRecipeFor(item);k.duration>0{return recipeSpec{role:"Chef",commercial:true,duration:k.duration}}
  return recipeSpec{}

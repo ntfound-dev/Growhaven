@@ -85,7 +85,10 @@ func collectManagedAnimal(owner address,id int,kind string,now int64)string{
  item:="eggs";if kind=="cow"{item="milk"}
  out:=stock(f,item)
  if out==nil||!canStore(f,n)||*out>maxBalance-n{return "warehouse full"}
- *out+=n;h.ready=0;h.care=c;recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
+ *out+=n;h.ready=0;h.care=c;recordDailyWork(f,now);work(f)
+ tool:="eggBasket";if kind=="cow"{tool="milkBucket"}
+ if useFarmTool(f,tool){f.energy=clampNeed(f.energy+2)}
+ award(owner,1,1,now);return ""
 }
 // Manure has its own timer, can be collected before or after milk/eggs, and
 // consumes the same paid-feed cycle exactly once. Raw manure enters shared stock.
@@ -95,7 +98,9 @@ func collectAnimalManure(owner address,id int,now int64)string{
  if !c.enabled||c.manureReady==0||now<c.manureReady||c.manureAmount<1||c.manureAmount>2||!canStore(f,c.manureAmount){return "animal manure unavailable"}
  item:="henManure";if assetKind(h)=="cow"{item="cowManure"}
  out:=stock(f,item);if out==nil||*out>maxBalance-c.manureAmount{return "inventory limit"}
- *out+=c.manureAmount;c.manureAmount=0;c.manureReady=0;c.cleanliness=clampNeed(c.cleanliness+10);h.care=c;work(f);return ""
+ *out+=c.manureAmount;c.manureAmount=0;c.manureReady=0;c.cleanliness=clampNeed(c.cleanliness+10)
+ if useFarmTool(f,"manureShovel"){c.cleanliness=clampNeed(c.cleanliness+10)}
+ h.care=c;work(f);return ""
 }
 func CollectAnimalManure(cur realm,id int){must(collectAnimalManure(caller(cur),id,time.Now().Unix()))}
 func careLivestock(owner address,id int,action string,now int64)string{

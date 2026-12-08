@@ -63,6 +63,12 @@ func ExpireCommodity(cur realm,id int){
  if o==nil||o.status!="OPEN"||time.Now().Unix()<o.deadline{panic("GROW expiry unavailable")}
  end(o,"EXPIRED")
 }
+// Public idempotent initialization only records the actual realm address.
+func InitializeMarket(cur realm){
+ _=wallet(cur)
+ if actor.IsValid()&&actor!=cur.Address(){panic("market actor mismatch")}
+ actor=cur.Address()
+}
 func MarketActor()string{return string(actor)}
 func ListingCount()int{return sequence}
 func ActiveListings(owner address)int{return active(owner)}

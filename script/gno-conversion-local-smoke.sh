@@ -279,6 +279,11 @@ if [[ "$mode" == grow-market ]]; then
  deadline(){
   query "$realm.Listing($1)" | sed -nE 's/.*\|([0-9]+)".*/\1/p'
  }
+ call a "$realm" InitializeMarket
+ init_actor="$(query "$realm.MarketActor()" | grep -oE 'g1[0-9a-z]{38}' | head -n 1)"
+ [[ "$init_actor" == g1* && "$init_actor" != "$a" && "$init_actor" != "$b" ]]
+ call b "$realm" InitializeMarket
+ same "$realm.MarketActor()" "$init_actor"
  call a "$candidate" Claim
  call b "$candidate" Claim
  call b "$candidate" LocalCIMarketStock

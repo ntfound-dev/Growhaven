@@ -138,3 +138,6 @@ Added separate GROW-funded orders, Craftsman restriction, canonical warehouse re
 
 ## V0.1 client boundary
 Added disabled-by-default manual settlement adapter and exact-realm call/read validators, quote preflight, explicit GROW approval/revoke and pending receipt journal. Not yet connected to production 3D interface. No live grants or deployment.
+
+## Release bundle preparation
+Added deterministic unsigned V0.1 World and Market source bundle generator and verifier, excluding all test-only files and binding committed fingerprints. Added idempotent market actor initialization and signed test. Legacy deployment workflows/approvals unchanged. CI pending; public simulation and authorization remain outstanding.

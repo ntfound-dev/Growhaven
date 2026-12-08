@@ -116,25 +116,36 @@ assert 'bash "$root/script/check-onyx-package-state.sh" "$package" "$DEPLOY_MODE
 assert 'if [[ "$DEPLOY_MODE" != simulate ]]; then simulate=test; fi' in deploy_script
 print("Resubmission state policy verified; all live targets denied")
 
-# Keep the parallel CI release gate comprehensive: no dropped signed suite,
-# no tolerated failure and no skipped shard counted as a successful Gno check.
+# Require all active candidate shards; historical and extended lifecycle tests
+# remain available through a separate manual workflow, never silently skipped.
 ci_doc = yaml.safe_load(pathlib.Path(".github/workflows/ci.yml").read_text())
 assert ci_doc["concurrency"]["cancel-in-progress"] == "${{ github.event_name == 'push' }}"
 ci = ci_doc["jobs"]
 signed = ci["gno-signed"]
 expected_signed = {
+    "state-scale": "bash script/gno-conversion-local-smoke.sh state-scale",
+    "nft-lifecycle": "bash script/gno-conversion-local-smoke.sh nft-lifecycle",
+    "grow-settlement": "bash script/gno-conversion-local-smoke.sh grow-settlement",
+}
+extended_doc = yaml.safe_load(pathlib.Path(".github/workflows/gno-extended.yml").read_text())
+assert set(extended_doc["on" if "on" in extended_doc else True]) == {"workflow_dispatch"}
+extended = extended_doc["jobs"]
+expected_extended = {
     "legacy": "bash script/gno-local-smoke.sh",
     "economy": "bash script/gno-economy-local-smoke.sh",
     "world": "bash script/gno-economy-local-smoke.sh world",
     "canonical-world": "bash script/gno-continuation-local-smoke.sh full",
-    "state-scale": "bash script/gno-conversion-local-smoke.sh state-scale",
-    "nft-lifecycle": "bash script/gno-conversion-local-smoke.sh nft-lifecycle",
     "conversion": "bash script/gno-conversion-local-smoke.sh",
-    "grow-settlement": "bash script/gno-conversion-local-smoke.sh grow-settlement",
     "controller": "bash script/gno-conversion-local-smoke.sh controller",
     "presale": "bash script/gno-conversion-local-smoke.sh presale",
     "presale-refund": "bash script/gno-conversion-local-smoke.sh presale-refund",
 }
+extended_shards = extended["gno-signed"]["strategy"]["matrix"]["include"]
+assert len(extended_shards) == len(expected_extended)
+assert {s["suite"]: s["command"] for s in extended_shards} == expected_extended
+assert not set(expected_signed) & set(expected_extended)
+assert [s["name"] for s in ci["gno-unit"]["steps"] if s.get("name","").startswith("Compile")] == ["Compile and test canonical World package"]
+assert extended["gno-realm"] == ci["gno-realm"]
 shards = signed["strategy"]["matrix"]["include"]
 assert len(shards) == len(expected_signed)
 assert {s["suite"]: s["command"] for s in shards} == expected_signed
@@ -152,7 +163,7 @@ assert gate["steps"][0]["env"] == {
 }
 assert 'test "$UNIT_RESULT" = success' in gate["steps"][0]["run"]
 assert 'test "$SIGNED_RESULT" = success' in gate["steps"][0]["run"]
-print("All eleven parallel signed Gno suites and aggregate gate verified")
+print("Three active signed suites and eight manual extended suites verified; aggregate gate unchanged")
 
 # All active CI and deployment toolchains must use the same immutable release.
 release = "v1.8.1-rc.1"

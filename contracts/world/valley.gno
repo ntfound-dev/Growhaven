@@ -38,6 +38,7 @@ type farm struct {
     straw int
     kitchenGoods [22]int
     cafe cafeState
+    cafeDiningUntil int64
     nextKitchenWater int64
     cashFlows [5]cashFlow
     conversionSpent int64

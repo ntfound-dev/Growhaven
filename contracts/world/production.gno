@@ -66,18 +66,11 @@ func startRecipe(f *farm,slot int,item string,now int64) string {
 }
 func StartRecipe(cur realm,slot int,item string){must(startRecipe(requireFarm(caller(cur)),slot,item,time.Now().Unix()))}
 func consumeFood(f *farm,item string) string {
- sat,hydr:=0,0
- switch item{
- case "bread":sat=30
- case "soup":sat=40;hydr=30
- case "breakfast":return consumeMeal(f)
- default:return consumeKitchenProduct(f,item)
- }
- n:=stock(f,item)
- if n==nil||*n<1||(f.satiety==100&&(hydr==0||f.hydration==100)){return "food unavailable"}
- *n--;f.satiety=clampNeed(f.satiety+sat);f.hydration=clampNeed(f.hydration+hydr)
- return ""
+ n:=stock(f,item);if n==nil||*n<1{return "food unavailable"}
+ if e:=applyMealNeeds(f,item);e!=""{return e}
+ *n--;return ""
 }
+
 func EatFood(cur realm,item string){must(consumeFood(requireFarm(caller(cur)),item))}
 
 // Decorations are private farm improvements, not separately minted NFTs.

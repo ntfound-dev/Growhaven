@@ -12,6 +12,9 @@ type cafeState struct{
  npcCount,npcRevenue,reputation int
  playerOrders int64
  revenue int64
+ seatSequence int
+ nextArrival int64
+ seats [12]cafeSeat
 }
 const cafeNPCDailyLimit=6
 const cafeNPCDailyCoinLimit=60
@@ -80,7 +83,8 @@ func serveCafeNPC(f *farm,item string,price int,now int64)string{
  f.cafe.day=day;f.cafe.npcCount=count+1;f.cafe.npcRevenue=revenue+price;f.cafe.nextNPC=now+cafeNPCInterval
  issueCoin(price);cafeSale(f,price,true);return ""
 }
-func ServeCafeNPC(cur realm,item string,price int){must(serveCafeNPC(requireFarm(caller(cur)),item,price,time.Now().Unix()))}
+// Old direct NPC service ABI is retained only as an explicit rejection.
+func ServeCafeNPC(cur realm,item string,price int){panic("use queued Cafe ticket")}
 func CafeState(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
  now:=time.Now().Unix();day:=now/86400+1;count,revenue:=f.cafe.npcCount,f.cafe.npcRevenue
@@ -111,4 +115,78 @@ func ChefEstateState(owner address)string{
  if f.profession!="Chef"{return "not-chef"}
  slots:=facility(f,"Chef")
  return "v1|"+strconv.Itoa(landSize(f))+"|"+strconv.Itoa(slots)+"|"+strconv.Itoa(slots*2)+"|"+strconv.Itoa(capacity(f))+"|"+strconv.Itoa(inventoryUsed(f))
+}
+
+
+// Fixed 12-seat table; timestamps expire lazily without a background job.
+// NPC tickets are unpaid quotes. Dine-in seats represent completed player sales.
+type cafeSeat struct{
+ id int
+ guest address
+ item string
+ price int
+ ready,until int64
+ served bool
+}
+const cafeArrivalInterval int64=30
+const cafeOrderWait int64=15
+const cafeTicketTTL int64=600
+const cafeDiningDuration int64=60
+func cafeFreeSeat(f *farm,now int64)int{
+ cap:=facility(f,"Chef")*2
+ active:=0;free:=-1
+ for i:=0;i<len(f.cafe.seats);i++{
+  if f.cafe.seats[i].until>now{active++}else if i<cap&&free<0{free=i}
+ }
+ if active>=cap{return -1};return free
+}
+func queueCafeNPC(f *farm,item string,price int,now int64)(int,string){
+ _,e:=cafeQuote(f,item,price);if e!=""{return 0,e}
+ slot:=cafeFreeSeat(f,now)
+ day:=now/86400+1;count:=f.cafe.npcCount;if f.cafe.day!=day{count=0}
+ if slot<0||now<f.cafe.nextArrival||count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance{return 0,"NPC queue unavailable"}
+ // Only one pending ticket per dish is permitted; stock is checked again at service.
+ for i:=0;i<len(f.cafe.seats);i++{q:=f.cafe.seats[i];if q.until>now&&!q.served&&q.item==item{return 0,"dish already queued"}}
+ f.cafe.seatSequence++;id:=f.cafe.seatSequence
+ f.cafe.seats[slot]=cafeSeat{id:id,item:item,price:price,ready:now+cafeOrderWait,until:now+cafeTicketTTL}
+ f.cafe.nextArrival=now+cafeArrivalInterval;return id,""
+}
+func QueueCafeNPC(cur realm,item string,price int)int{id,e:=queueCafeNPC(requireFarm(caller(cur)),item,price,time.Now().Unix());must(e);return id}
+func cafeTicketSlot(f *farm,id int,now int64)int{
+ if id<1{return -1}
+ for i:=0;i<len(f.cafe.seats);i++{q:=f.cafe.seats[i];if q.id==id&&q.until>now{return i}}
+ return -1
+}
+func serveCafeTicket(f *farm,id int,now int64)string{
+ slot:=cafeTicketSlot(f,id,now)
+ if f.profession!="Chef"||slot<0||slot>=facility(f,"Chef")*2{return "cafe ticket unavailable"}
+ q:=f.cafe.seats[slot];if q.served||q.guest!=address("")||now<q.ready{return "cafe ticket not ready"}
+ if e:=serveCafeNPC(f,q.item,q.price,now);e!=""{return e}
+ q.served=true;q.until=now+cafeDiningDuration;f.cafe.seats[slot]=q;return ""
+}
+func ServeCafeTicket(cur realm,id int){must(serveCafeTicket(requireFarm(caller(cur)),id,time.Now().Unix()))}
+func cancelCafeTicket(f *farm,id int,now int64)string{
+ slot:=cafeTicketSlot(f,id,now);if f.profession!="Chef"||slot<0||f.cafe.seats[slot].served{return "cafe cancellation unavailable"}
+ f.cafe.seats[slot]=cafeSeat{};return ""
+}
+func CancelCafeTicket(cur realm,id int){must(cancelCafeTicket(requireFarm(caller(cur)),id,time.Now().Unix()))}
+func dineAtCafe(buyer,chef address,item string,price int,now int64)string{
+ a,b:=farms.get(chef),farms.get(buyer)
+ if a==nil||b==nil||buyer==chef||now<b.cafeDiningUntil{return "invalid or already dining customer"}
+ n,e:=cafeQuote(a,item,price);if e!=""{return e}
+ slot:=cafeFreeSeat(a,now)
+ if slot<0||a.cafe.seatSequence>=maxBalance||b.coins<price||a.coins+a.locked>maxBalance-price{return "cafe dine-in unavailable"}
+ if e:=applyMealNeeds(b,item);e!=""{return e}
+ *n--;b.coins-=price;b.cashFlows[3].playerPurchases+=int64(price);cafeSale(a,price,false)
+ a.cafe.seatSequence++;b.cafeDiningUntil=now+cafeDiningDuration
+ a.cafe.seats[slot]=cafeSeat{id:a.cafe.seatSequence,guest:buyer,item:item,price:price,ready:now,until:b.cafeDiningUntil,served:true};return ""
+}
+func DineAtCafe(cur realm,chef address,item string,price int){must(dineAtCafe(caller(cur),chef,item,price,time.Now().Unix()))}
+// v1|capacity|occupied|nextArrival|seat,id,guest,item,price,ready,until,served...
+func CafeQueue(owner address)string{
+ f:=farms.get(owner);if f==nil{return "unclaimed"};if f.profession!="Chef"{return "not-chef"}
+ now:=time.Now().Unix();active:=0;rows:=""
+ for i:=0;i<len(f.cafe.seats);i++{q:=f.cafe.seats[i];if q.until<=now{continue};active++
+ rows+="|"+strconv.Itoa(i)+","+strconv.Itoa(q.id)+","+string(q.guest)+","+q.item+","+strconv.Itoa(q.price)+","+strconv.FormatInt(q.ready,10)+","+strconv.FormatInt(q.until,10)+","+strconv.FormatBool(q.served)}
+ return "v1|"+strconv.Itoa(facility(f,"Chef")*2)+"|"+strconv.Itoa(active)+"|"+strconv.FormatInt(f.cafe.nextArrival,10)+rows
 }

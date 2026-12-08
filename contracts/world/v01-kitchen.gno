@@ -66,19 +66,27 @@ func startKitchenRecipe(f *farm,slot int,item string,r kitchenRecipe,now int64) 
  work(f)
  return ""
 }
-func consumeKitchenProduct(f *farm,item string) string {
+// The same needs effects are used by inventory consumption and Cafe dine-in.
+func applyMealNeeds(f *farm,item string)string{
  r:=kitchenRecipeFor(item)
+ switch item{
+ case "breakfast":r=kitchenRecipe{duration:1,satiety:35,hydration:15}
+ case "bread":r=kitchenRecipe{duration:1,satiety:30}
+ case "soup":r=kitchenRecipe{duration:1,satiety:40,hydration:30}
+ }
  if r.duration==0{return "invalid food"}
- n:=stock(f,item)
- if n==nil||*n<1{return "food unavailable"}
  if (r.satiety==0||f.satiety>=100)&&(r.hydration==0||f.hydration>=100)&&(r.energy==0||f.energy>=100)&&(r.happiness==0||f.happiness>=100){return "needs already full"}
- *n--
  f.satiety=clampNeed(f.satiety+r.satiety)
  f.hydration=clampNeed(f.hydration+r.hydration)
  f.energy=clampNeed(f.energy+r.energy)
  f.happiness=clampNeed(f.happiness+r.happiness)
  return ""
 }
+func consumeKitchenProduct(f *farm,item string)string{
+ if kitchenRecipeFor(item).duration==0{return "invalid food"}
+ return consumeFood(f,item)
+}
+
 // Water for recipes is distinct from the player's free hydration recovery and
 // the watering can. A bounded gather action, no NPC sale or automatic accrual.
 func gatherKitchenWater(f *farm,now int64) string {

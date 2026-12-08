@@ -287,3 +287,16 @@ test("V0.1 Rancher session candidate bounds livestock and rejects payment or old
  assert.throws(()=>rancherV01Call(account,WORLD_FULL_REALM,{action:"CollectHoney",args:[1]}));
  assert.ok(rancherV01ActionAllowed("CollectAnimalManure"));
 });
+
+import {chefV01ActionAllowed,chefV01Call} from "../gno3d/chain/chef-v01-contract.mjs";
+test("V0.1 Chef unsigned actions scope and bounds",()=>{
+ const realm="gno.land/r/"+account+"/growhaven_v0_1";
+ const make=(action,args)=>chefV01Call(account,realm,{action,args});
+ assert.deepEqual(make("StartRecipe",[2,"coffeeDrink"]).messages[0].value.args,["2","coffeeDrink"]);
+ assert.deepEqual(make("ServeCafeTicket",[12]).messages[0].value.args,["12"]);
+ assert.throws(()=>make("StartRecipe",[6,"bread"]));
+ assert.throws(()=>make("StartRecipeBatch",["bread",15]));
+ assert.throws(()=>make("EatFood",["unknown"]));
+ for(const action of ["BuyCafeMeal","DineAtCafe","SetCafeMenu","SetCafeOpen","QueueCafeNPC","ServeCafeNPC","UpgradeFacility","TransferAsset","RepairFarmTool"])assert.ok(!chefV01ActionAllowed(action));
+ assert.throws(()=>chefV01Call(account,WORLD_FULL_REALM,{action:"FinishMeal",args:[0]}));
+});

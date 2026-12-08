@@ -21,16 +21,18 @@ diff -qr "$work/bundle" "$work/recheck"
 node "$root/script/check-grow-source.mjs" --require-initialized
 node "$root/script/check-v012-public.mjs" "$work/bundle" growhaven_v0_1_2 live "0od4YLIeczxe+bTYUzN6jXIwNmVuSDWYBrfbmEtjogM="
 node "$root/script/check-v012-public.mjs" "$work/bundle" "$V012_PACKAGE" live "W9ostHhH0ZG5uLb7m90juliruDW4aVf2VFgoqr4UWTM="
-# Read only, before importing wallet keys. Existing initialized actor is a no-op.
-query(){ gnokey -remote "$rpc" query -data "$realm.$1" vm/qeval; }
-before="$(query 'MarketActor()')"
-if grep -Eq '"g1[0-9a-z]{38}"' <<<"$before"; then
- query 'ConversionPoolState()'
- query 'GrowCustodyState()'
+# Query decoded RPC data directly, not gnokey's human-facing output.
+# InitializeMarket is idempotent and verifies the actor itself. A successful
+# RPC read without a valid actor is not a reason to reject the authorized call.
+query(){ node "$root/script/read-v012-market-init.mjs" "$1"; }
+before="$(query actor)"
+if [[ "$before" =~ ^g1[0-9a-z]{38}$ ]]; then
+ printf 'Market actor: %s\n' "$before"
+ query state
  printf 'Market already initialized; no transaction sent.\n'
  exit 0
 fi
-grep -Fq '("" string)' <<<"$before" || fail "Unexpected MarketActor read; no transaction sent"
+[[ "$before" == uninitialized ]] || fail "Unexpected MarketActor read; no transaction sent"
 mkdir "$work/keybase"
 if ! printf '%s\n%s\n%s\n' "$GNO_MNEMONIC" "$GNO_KEY_PASSWORD" "$GNO_KEY_PASSWORD" | env -u GNO_MNEMONIC -u GNO_KEY_PASSWORD gnokey -home "$work/keybase" -insecure-password-stdin add -recover growhaven >"$work/import.log" 2>&1; then
  fail "Wallet import failed; raw output withheld"
@@ -50,9 +52,8 @@ hash="$(awk '/^TX HASH:/ {print $3}' "$work/result.log" | tail -n1)"
 [[ "$height" =~ ^[1-9][0-9]*$ && "$hash" =~ ^([A-Za-z0-9+/]{43}=|[A-Fa-f0-9]{64})$ ]] || fail "Missing receipt; inspect MarketActor"
 printf 'Committed initialization receipt: %s\nHeight: %s\n' "$hash" "$height"
 node "$root/script/onyx-diagnostics.mjs" success "$work/result.log"
-after="$(query 'MarketActor()')"
-grep -Eq '"g1[0-9a-z]{38}"' <<<"$after" || fail "Market actor not verified"
-printf '%s\n' "$after"
-query 'ConversionPoolState()'
-query 'GrowCustodyState()'
+after="$(query actor)"
+[[ "$after" =~ ^g1[0-9a-z]{38}$ && "$after" != "$GNO_DEPLOYER_ADDRESS" ]] || fail "Market actor not verified"
+printf 'Market actor: %s\n' "$after"
+query state
 printf '### Market V0.1.2 initialized\n\n- Tx: `%s`\n- Height: %s\n- No GROW funding or approval.\n' "$hash" "$height" >> "$GITHUB_STEP_SUMMARY"

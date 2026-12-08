@@ -135,3 +135,6 @@ Implemented player Cafe takeaway/dine-in, Craftsman paid typed-NFT repair and se
 
 ## GROW order escrow
 Added separate GROW-funded orders, Craftsman restriction, canonical warehouse reservation, bounded active indexes, atomic delivery/refund and shared custody invariant with conversion funds. Signed market CI coverage added; pending verification. No historical Coin order state or live contract changed.
+
+## V0.1 client boundary
+Added disabled-by-default manual settlement adapter and exact-realm call/read validators, quote preflight, explicit GROW approval/revoke and pending receipt journal. Not yet connected to production 3D interface. No live grants or deployment.

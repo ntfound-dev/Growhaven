@@ -14,6 +14,7 @@ const (
 type plot struct {
 	ready int64
 	watered bool
+	fertilized bool
 }
 
 type farm struct {

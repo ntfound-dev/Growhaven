@@ -40,9 +40,10 @@ func harvestCrop(f *farm, i int, now int64) {
 	if !validLand(f,i){panic("invalid plot")}
 	p:=f.plots[i]
 	if p.ready==0 || p.ready>now { panic("not ready") }
-	if !canStore(f,2)||f.wheat>maxBalance-2 { panic("inventory limit exceeded") }
+	amount:=wheatYield(p)
+	if !canStore(f,amount)||f.wheat>maxBalance-amount { panic("inventory limit exceeded") }
 	f.plots[i]=plot{}
-	f.wheat+=2
+	f.wheat+=amount
 	f.tutorialHarvested=true
 	recordDailyWork(f,now)
 }
@@ -62,8 +63,8 @@ func refillIrrigation(f *farm){f.irrigationWater=irrigationCapacity}
 const maxWheatBatch = 3
 func wheatBatch(f *farm,action string,mask int,now int64)string{
  if mask<=0||mask>=(1<<landSize(f)){return "invalid plot mask"}
- if action!="plant"&&action!="water"&&action!="harvest"{return "invalid batch action"}
- count:=0
+ if action!="plant"&&action!="water"&&action!="fertilize"&&action!="harvest"{return "invalid batch action"}
+ count,yield:=0,0
  for i:=0;i<landSize(f);i++{
   if mask&(1<<i)==0{continue}
   count++
@@ -71,14 +72,16 @@ func wheatBatch(f *farm,action string,mask int,now int64)string{
   switch action{
   case "plant":if p.ready!=0||propertyLandLocked(f,i){return "plant unavailable"}
   case "water":if p.ready<=now||p.watered{return "watering unavailable"}
-  case "harvest":if p.ready==0||p.ready>now{return "not ready"}
+  case "fertilize":if p.ready<=now||p.fertilized{return "fertilizer unavailable"}
+  case "harvest":if p.ready==0||p.ready>now{return "not ready"};yield+=wheatYield(p)
   }
  }
  if count>maxWheatBatch{return "batch limit"}
  switch action{
  case "plant":if f.seeds<count{return "insufficient seeds"}
  case "water":if f.irrigationWater<count{return "refill watering can"}
- case "harvest":if !canStore(f,count*2)||f.wheat>maxBalance-count*2{return "inventory limit exceeded"}
+ case "fertilize":if f.fertilizer<count{return "fertilizer unavailable"}
+ case "harvest":if !canStore(f,yield)||f.wheat>maxBalance-yield{return "inventory limit exceeded"}
  }
  return ""
 }
@@ -90,6 +93,7 @@ func applyWheatBatch(owner address,action string,mask int,now int64)string{
   switch action{
   case "plant":plantCrop(f,i,now);work(f)
   case "water":waterCrop(f,i,now);work(f)
+  case "fertilize":must(fertilizeWheat(f,i,now));work(f)
   case "harvest":harvestCrop(f,i,now);work(f);award(owner,0,2,now)
   }
  }

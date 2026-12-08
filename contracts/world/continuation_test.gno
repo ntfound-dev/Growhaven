@@ -7,9 +7,10 @@ func TestContinuationBusinessAndCapacity(t *testing.T){
  if f.breakfast!=1||f.wheat!=1||f.eggs!=0||f.milk!=0{t.Fatal("recipe conservation")}
  if expandLand(f)!=""||landSize(f)!=7||upgradeWarehouse(f)!=""||capacity(f)!=72{t.Fatal("expansion")}
  if upgradeFacility(f,"Farmer")!=""||facility(f,"Farmer")!=4{t.Fatal("facility")}
- if changeRole(f,"Craftsman",roleCooldown)!=""||changeRole(f,"Rancher",roleCooldown+1)==""{t.Fatal("role cooldown")}
- if startCraft(f,2,"tool",100)!=""||finishCraft(f,2,160)!=""||f.tools!=1||f.wood!=0{t.Fatal("craft")}
- if changeRole(f,"Rancher",2*roleCooldown)!=""{t.Fatal("role switch")}
+ if changeRole(f,"Craftsman",roleCooldown)==""||changeRole(f,"Rancher",roleCooldown+1)==""||f.profession!="Farmer"{t.Fatal("primary profession locked")}
+ craft:=&farm{profession:"Craftsman",wood:3,energy:100,satiety:100,hydration:100}
+ if startCraft(craft,2,"tool",100)!=""||finishCraft(craft,2,160)!=""||craft.tools!=1||craft.wood!=0{t.Fatal("craft")}
+ if changeRole(f,"Rancher",2*roleCooldown)==""||f.profession!="Farmer"{t.Fatal("role remains locked")}
  full:=&farm{energy:100,satiety:100,hydration:100,wheat:baseWarehouse};if canStore(full,1){t.Fatal("warehouse cap")}
  empty:=&farm{};if recoverSeed(empty,100)!=""||recoverSeed(empty,101)==""||empty.seeds!=1{t.Fatal("recovery")}
 }

@@ -654,3 +654,43 @@ func VehicleMetadataJSON(tid string)string{
  return `{"name":"Growhaven Farm Cart #`+tid+`","description":"A durable cart for wood logistics. Live charges and listing are separate realm reads.","image":"data:image/svg+xml;base64,`+vehicleImageBase64+`","properties":{"schema":"growhaven.vehicle.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","collection":"GH_VEHICLE","token_id":"`+tid+`"},"attributes":[{"trait_type":"Maximum charges","value":10},{"trait_type":"Wood cooldown reduction seconds","value":10}]}`
 }
 func VehicleTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(VehicleMetadataJSON(tid)))}
+
+// V0.1 GROW NFT sale uses canonical ownership and transfer rules.
+// Noncustodial snapshot: no Coin listing lock is bypassed. A changed
+// owner, listing nonce, tool/vehicle durability or asset readiness rejects.
+func GrowNFTQuote(owner address,collection string,id int)string{
+ if id<1||id>maxBalance||!owner.IsValid()||farms.get(owner)==nil{return "unavailable"}
+ f:=farms.get(owner)
+ switch collection{
+ case "GH_ASSET":
+  h:=hens.get(id)
+  if h==nil||assetOwner(id)!=owner||h.listingPrice!=0||h.ready!=0||h.care.manureReady!=0||h.bee.hive!=0||animalBreedingLocked(f,id){return "unavailable"}
+  return assetKind(h)+","+strconv.Itoa(h.listingNonce)
+ case "GH_TOOL":
+  if toolOwner(id)!=owner{return "unavailable"}
+  if r:=farmToolRecords.get(id);r!=nil{
+   if r.price!=0{return "unavailable"}
+   return r.kind+","+strconv.Itoa(r.nonce)+","+strconv.Itoa(r.uses)+","+strconv.Itoa(r.repairNonce)
+  }
+  if f.equippedToolID!=id||f.toolListingPrice!=0||f.equippedToolUses<1||!toolFarmIdle(f){return "unavailable"}
+  return "tool,"+strconv.Itoa(f.toolListingNonce)+","+strconv.Itoa(f.equippedToolUses)
+ case "GH_PROPERTY":
+  if propertyOwner(id)!=owner||propertyListings.get(id).price!=0{return "unavailable"}
+  return propertyKinds.get(id)+","+strconv.Itoa(propertyListings.get(id).nonce)
+ case "GH_VEHICLE":
+  if vehicleOwner(id)!=owner||f.vehicleID!=id||f.vehiclePrice!=0||f.vehicleUses<1||time.Now().Unix()<f.woodReady{return "unavailable"}
+  return "vehicle,"+strconv.Itoa(f.vehicleNonce)+","+strconv.Itoa(f.vehicleUses)
+ }
+ return "unavailable"
+}
+func MarketDeliverNFT(cur realm,buyer,seller address,collection string,id int,snapshot string){
+ if !cur.IsCurrent()||cur.PkgPath()!=growMarketWorld||cur.Previous().PkgPath()!=growMarketRealm{panic("unauthorized GROW market")}
+ if buyer==seller||snapshot=="unavailable"||GrowNFTQuote(seller,collection,id)!=snapshot{panic("GROW NFT changed or unavailable")}
+ switch collection{
+ case "GH_ASSET":must(moveProductive(seller,seller,buyer,id,false))
+ case "GH_TOOL":must(moveTool(seller,buyer,id))
+ case "GH_PROPERTY":must(moveProperty(seller,buyer,id))
+ case "GH_VEHICLE":must(moveVehicle(seller,buyer,id,time.Now().Unix(),false))
+ default:panic("invalid NFT collection")
+ }
+}

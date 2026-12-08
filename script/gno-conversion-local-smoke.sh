@@ -166,7 +166,7 @@ if [[ "$mode" == grow-market ]]; then
  python3 "$root/script/prepare-world-v01-local.py" "$work/candidate"
  node_dir="$work/market"
  mkdir "$node_dir"
- cp "$root/contracts/settlement/"{gnomod.toml,market.gno,conversion.gno} "$node_dir/"
+ cp "$root/contracts/settlement/"{gnomod.toml,market.gno,conversion.gno,nft.gno} "$node_dir/"
  cat >>"$fixture" <<'EOF'
 func LocalCIMarketFund(cur realm,owner address){
  initialize(cur)
@@ -326,6 +326,34 @@ if [[ "$mode" == grow-market ]]; then
  same "$grow.BalanceOf(\"$actor\")" '(17 int64)'
  same "$grow.TotalSupply()" '(100000000000000 int64)'
  echo "PASS: funded candidate conversion, quota, stale quote, empty pool, unauthorized debit, Coin sink and GROW conservation"
+ call b "$candidate" ExpandLand
+ same "$candidate.PropertyOwnerOf(\"1\")" "$b"
+ call b "$realm" ListNFT -args GH_PROPERTY -args 1 -args 100000 -args 600
+ call b "$realm" ListNFT -args GH_PROPERTY -args 1 -args 100000 -args 600
+ q1="$(query "$realm.NFTListing(1)")";q2="$(query "$realm.NFTListing(2)")"
+ snapshot="$(sed -nE 's/.*\|GH_PROPERTY\|1\|([^|]+)\|100000\|[0-9]+".*/\1/p' <<<"$q1")"
+ nd1="$(sed -nE 's/.*\|([0-9]+)".*/\1/p' <<<"$q1")";nd2="$(sed -nE 's/.*\|([0-9]+)".*/\1/p' <<<"$q2")"
+ [[ -n "$snapshot" && "$nd1" =~ ^[0-9]+$ && "$nd2" =~ ^[0-9]+$ ]]
+ deny 'unauthorized GROW market' a "$candidate" MarketDeliverNFT -args "$a" -args "$b" -args GH_PROPERTY -args 1 -args "$snapshot"
+ call a "$grow" Approve -args "$actor" -args 100000
+ deny 'GROW NFT quote unavailable' a "$realm" BuyNFT -args 1 -args "$b" -args GH_PROPERTY -args 1 -args "$snapshot" -args 99999 -args "$nd1"
+ call a "$realm" BuyNFT -args 1 -args "$b" -args GH_PROPERTY -args 1 -args "$snapshot" -args 100000 -args "$nd1"
+ same "$candidate.PropertyOwnerOf(\"1\")" "$a"
+ same "$realm.NFTListing(1)" 'v1|1|SOLD|'
+ same "$grow.BalanceOf(\"$a\")" '(599983 int64)'
+ same "$grow.BalanceOf(\"$b\")" '(400000 int64)'
+ deny 'GROW NFT quote unavailable' a "$realm" BuyNFT -args 1 -args "$b" -args GH_PROPERTY -args 1 -args "$snapshot" -args 100000 -args "$nd1"
+ call a "$grow" Approve -args "$actor" -args 100000
+ deny 'GROW NFT changed or unavailable' a "$realm" BuyNFT -args 2 -args "$b" -args GH_PROPERTY -args 1 -args "$snapshot" -args 100000 -args "$nd2"
+ same "$grow.Allowance(\"$a\",\"$actor\")" '(100000 int64)'
+ same "$grow.BalanceOf(\"$a\")" '(599983 int64)'
+ same "$grow.BalanceOf(\"$b\")" '(400000 int64)'
+ same "$candidate.PropertyOwnerOf(\"1\")" "$a"
+ call b "$realm" CancelNFT -args 2
+ same "$realm.ActiveListings(\"$b\")" '(0 int)'
+ same "$candidate.CoinSupply()" 'v1|11020|2060|8960'
+ same "$grow.TotalSupply()" '(100000000000000 int64)'
+ echo "PASS: GROW NFT property purchase, canonical ownership, stale seller rollback, replay and supply conservation"
  exit 0
 fi
 # Exercise the exported production authorization guards with actual signed

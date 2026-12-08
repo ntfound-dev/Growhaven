@@ -126,3 +126,6 @@ Added separate `contracts/settlement` and guarded World commodity callback plus 
 
 ## Coin/GROW conversion compatibility
 Implemented a provisional funded candidate conversion route in the separate manual settlement realm, using existing GROW and the authenticated World Coin debit. No modification to immutable GROW or old realm. Quotas, supply, stale quote and unfunded behavior included in signed grow-market test. Pending CI. Do not deploy or fund before release review.
+
+## NFT commerce candidate
+Separate settlement NFT listings now use the authenticated World NFT transfer callback and canonical ledger. The signed GROW market test exercises property sale and stale owner rollback; CI pending. Tool, vehicle and productive animal sale coverage and the client remain outstanding.

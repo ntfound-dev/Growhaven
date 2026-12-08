@@ -5,12 +5,12 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
 mode="${1:-conversion}"
-[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle || "$mode" == state-scale || "$mode" == grow-settlement || "$mode" == grow-market || "$mode" == starter-v012 ]] || exit 1
+[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle || "$mode" == state-scale || "$mode" == grow-settlement || "$mode" == grow-market || "$mode" == starter-v012 || "$mode" == market-v012 ]] || exit 1
 # Local CI budget only: reserve headroom for persisted V0.1 state.
 call_gas_wanted=30000000
 if [[ "$mode" == state-scale ]]; then call_gas_wanted=40000000; fi
 # NFT atomic settlement measured 31.7M in local CI; allow local headroom.
-if [[ "$mode" == grow-market || "$mode" == starter-v012 ]]; then call_gas_wanted=60000000; fi
+if [[ "$mode" == grow-market || "$mode" == starter-v012 || "$mode" == market-v012 ]]; then call_gas_wanted=60000000; fi
 export SCALE_GAS_LIMIT="$call_gas_wanted"
 work="$(mktemp -d)"
 home="$work/keys"
@@ -179,13 +179,22 @@ func LocalCISettlementFund(cur realm,owner address){
 }
 EOF
 fi
-if [[ "$mode" == grow-market ]]; then
- candidate="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1"
- realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_market_v0_1"
- python3 "$root/script/prepare-world-v01-local.py" "$work/candidate"
- node_dir="$work/market"
- mkdir "$node_dir"
- cp "$root/contracts/settlement/"{gnomod.toml,market.gno,conversion.gno,nft.gno,services.gno,telemetry.gno,orders.gno} "$node_dir/"
+if [[ "$mode" == grow-market || "$mode" == market-v012 ]]; then
+ if [[ "$mode" == market-v012 ]]; then
+  python3 "$root/script/prepare-v012-release.py" "$work/v012-market"
+  candidate="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_2"
+  realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_market_v0_1_2"
+  candidate_dir="$work/v012-market/growhaven_v0_1_2"
+  node_dir="$work/v012-market/growhaven_market_v0_1_2"
+ else
+  candidate="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1"
+  realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_market_v0_1"
+  candidate_dir="$work/candidate"
+  python3 "$root/script/prepare-world-v01-local.py" "$candidate_dir"
+  node_dir="$work/market"
+  mkdir "$node_dir"
+  cp "$root/contracts/settlement/"{gnomod.toml,market.gno,conversion.gno,nft.gno,services.gno,telemetry.gno,orders.gno} "$node_dir/"
+ fi
  cat >>"$fixture" <<'EOF'
 func LocalCIMarketFund(cur realm,owner address){
  initialize(cur)
@@ -193,7 +202,7 @@ func LocalCIMarketFund(cur realm,owner address){
  check(ledger.Transfer(vault,owner,1000000))
 }
 EOF
- cat >"$work/candidate/local_market_setup.gno" <<'EOF'
+ cat >"$candidate_dir/local_market_setup.gno" <<'EOF'
 package growhaven_v0_1
 func LocalCIMarketStock(cur realm){
  f:=requireFarm(caller(cur));if f.corn!=0||!canStore(f,3){panic("fixture stock unavailable")};f.corn=3
@@ -217,6 +226,10 @@ func LocalCIWearTool(cur realm,id int){
  r:=farmToolRecords.get(id);if r==nil||r.kind!="hoe"{panic("fixture tool unavailable")};r.uses=35
 }
 EOF
+ if [[ "$mode" == market-v012 ]]; then
+  # Disposable fixtures only; preserve published World source bytes.
+  sed -i '1s/^package growhaven_v0_1$/package growhaven_v0_1_2/;s/case "Craftsman":f.parts=2;/case "Craftsman":f.parts=0;/' "$candidate_dir/local_market_setup.gno"
+ fi
 fi
 gnodev local -C "$node_dir" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
@@ -224,7 +237,7 @@ query(){ gnokey -home "$home" -remote "$rpc" query -data "$1" vm/qeval; }
 ready=false
 ready_query="$realm.FarmCount()"
 if [[ "$mode" == grow-settlement ]]; then ready_query="$realm.ProofCount()"; fi
-if [[ "$mode" == grow-market ]]; then ready_query="$realm.ListingCount()"; fi
+if [[ "$mode" == grow-market || "$mode" == market-v012 ]]; then ready_query="$realm.ListingCount()"; fi
 for _ in $(seq 1 90); do
  if ! kill -0 "$node_pid" 2>/dev/null; then echo "Local node stopped; raw log withheld"; exit 1; fi
  if curl -fsS "$rpc/status" 2>/dev/null | grep -q "$chain" && query "$ready_query" 2>/dev/null | grep -Fq '(0 int)'; then ready=true; break; fi
@@ -392,7 +405,7 @@ if [[ "$mode" == grow-settlement ]]; then
  echo "PASS: separate realm direct GROW allowance, rollback, custody, buyer release/refund, replay and surplus isolation"
  exit 0
 fi
-if [[ "$mode" == grow-market ]]; then
+if [[ "$mode" == grow-market || "$mode" == market-v012 ]]; then
  same(){ query "$1" | grep -F "$2"; }
  deny(){
   local reason="$1" output;shift
@@ -407,6 +420,10 @@ if [[ "$mode" == grow-market ]]; then
  [[ "$init_actor" == g1* && "$init_actor" != "$a" && "$init_actor" != "$b" ]]
  call b "$realm" InitializeMarket
  same "$realm.MarketActor()" "$init_actor"
+ if [[ "$mode" == market-v012 ]]; then
+  call a "$candidate" CreateCharacter -args MarketFarmer -args male -args 1
+  call b "$candidate" CreateCharacter -args MarketRancher -args female -args 1
+ fi
  call a "$candidate" Claim
  call b "$candidate" Claim
  call b "$candidate" LocalCIMarketStock
@@ -498,11 +515,25 @@ if [[ "$mode" == grow-market ]]; then
  same "$candidate.CoinSupply()" 'v1|11020|2060|8960'
  same "$grow.TotalSupply()" '(100000000000000 int64)'
  echo "PASS: GROW NFT property purchase, canonical ownership, stale seller rollback, replay and supply conservation"
+ if [[ "$mode" == market-v012 ]]; then
+  call c "$candidate" CreateCharacter -args MarketChef -args female -args 1
+  call d "$candidate" CreateCharacter -args MarketCraftsman -args male -args 1
+ fi
  call c "$candidate" Claim
  call d "$candidate" Claim
  call a "$candidate" LocalCIServiceSetup -args Farmer
  call c "$candidate" LocalCIServiceSetup -args Chef
  call d "$candidate" LocalCIServiceSetup -args Craftsman
+ tool_id=1
+ if [[ "$mode" == market-v012 ]]; then
+  call c "$candidate" ClaimProfessionStarter
+  call d "$candidate" ClaimProfessionStarter
+  same "$candidate.StarterPropertyID(\"$c\")" '(2 int)'
+  same "$candidate.StarterPropertyID(\"$d\")" '(3 int)'
+  deny 'GROW NFT unavailable' c "$realm" ListNFT -args GH_PROPERTY -args 2 -args 100000 -args 600
+  deny 'GROW NFT unavailable' d "$realm" ListNFT -args GH_PROPERTY -args 3 -args 100000 -args 600
+  tool_id=7
+ fi
  call c "$candidate" SetCafeOpen -args true
  call c "$realm" SetGrowCafeMenu -args bread -args 50000 -args 600
  cafeq="$(query "$realm.GrowServiceOffer(\"$c\",\"bread\")")"
@@ -522,20 +553,20 @@ if [[ "$mode" == grow-market ]]; then
  same "$grow.Allowance(\"$a\",\"$actor\")" '(50000 int64)'
  same "$grow.BalanceOf(\"$c\")" '(100000 int64)'
  call d "$candidate" FinishFarmTool -args 0
- call d "$candidate" TransferTool -args "$a" -args 1
- call a "$candidate" LocalCIWearTool -args 1
+ call d "$candidate" TransferTool -args "$a" -args "$tool_id"
+ call a "$candidate" LocalCIWearTool -args "$tool_id"
  call d "$realm" SetGrowRepairOffer -args 70000 -args 600
  rq="$(query "$realm.GrowServiceOffer(\"$d\",\"repair\")")"
  rd="$(sed -nE 's/.*v1\|70000\|([0-9]+)\|1".*/\1/p' <<<"$rq")"
  [[ "$rd" =~ ^[0-9]+$ ]]
- same "$candidate.GrowRepairSnapshot(\"$a\",1)" 'hoe,35,0'
+ same "$candidate.GrowRepairSnapshot(\"$a\",$tool_id)" 'hoe,35,0'
  call a "$grow" Approve -args "$actor" -args 70000
- deny 'unauthorized GROW market' a "$candidate" MarketRepairTool -args "$a" -args "$d" -args 1 -args hoe,35,0
- call a "$realm" BuyGrowRepair -args "$d" -args 1 -args hoe,35,0 -args 70000 -args "$rd" -args 1
- same "$candidate.ToolDurability(\"1\")" '(45 int)'
+ deny 'unauthorized GROW market' a "$candidate" MarketRepairTool -args "$a" -args "$d" -args "$tool_id" -args hoe,35,0
+ call a "$realm" BuyGrowRepair -args "$d" -args "$tool_id" -args hoe,35,0 -args 70000 -args "$rd" -args 1
+ same "$candidate.ToolDurability(\"$tool_id\")" '(45 int)'
  same "$candidate.ItemStock(\"$d\",\"parts\")" 'v1|1|0|0'
  call a "$grow" Approve -args "$actor" -args 70000
- deny 'GROW repair quote unavailable' a "$realm" BuyGrowRepair -args "$d" -args 1 -args hoe,35,0 -args 70000 -args "$rd" -args 1
+ deny 'GROW repair quote unavailable' a "$realm" BuyGrowRepair -args "$d" -args "$tool_id" -args hoe,35,0 -args 70000 -args "$rd" -args 1
  same "$grow.Allowance(\"$a\",\"$actor\")" '(70000 int64)'
  same "$grow.BalanceOf(\"$a\")" '(429983 int64)'
  same "$grow.BalanceOf(\"$d\")" '(70000 int64)'

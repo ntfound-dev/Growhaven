@@ -63,7 +63,7 @@ export function validateMarketQuote(command,raw,now){
  let ok=false;
  switch(c.action){
  case "BuyCommodity":ok=p.length===8&&p[1]===a[0]&&p[2]==="OPEN"&&p.slice(3).join("|")===a.slice(1).join("|");break;
- case "BuyNFT":ok=p.length===10&&p[1]===a[0]&&p[2]==="OPEN"&&p.slice(3).join("|")===a.slice(1).join("|");break;
+ case "BuyNFT":ok=p.length===9&&p[1]===a[0]&&p[2]==="OPEN"&&p.slice(3).join("|")===a.slice(1).join("|");break;
  case "AcceptGrowOrder":ok=p.length===10&&p[1]===a[0]&&p[2]==="OPEN"&&p[4]===""&&[p[3],...p.slice(5)].join("|")===a.slice(1).join("|");break;
  case "BuyGrowCafeMeal":case "BuyGrowRepair":ok=p.length===4&&p.slice(1).join("|")===a.slice(3).join("|");break;
  default:bad();

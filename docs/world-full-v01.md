@@ -147,3 +147,6 @@ Separate exact-main CI-gated simulation-only workflow for candidate World and Ma
 
 ## Onyx simulation gas correction
 Run 48071119340 (source 15dfc4e) failed at 250M gas; measured 344,764,654 and suggested 362,002,887. Increase simulation-only ceiling to 400M, keeping 1 GNOT fee and 70 GNOT deposit ceiling unchanged. The automatic exact-main CI-gated simulation also triggers after changes to the simulation script. No broadcast, no actual deployment costs verified. New run pending.
+
+## World simulation passed and manual release gate
+Exact source 95ffc5a passed 13/13 CI (48071660499) and Onyx simulation (48074518164): gas 344,764,654; suggested 362,002,887; estimated fee 362,003 ugnot. Storage/activation cost not measured. `deploy-v01-world.yml` permits only manual World addpkg, requiring exact approval phrase and explicit maximum storage deposit 1–70 testnet GNOT plus fixed 1 GNOT fee. It checks both historical successful run IDs and unchanged source/packaging bytes, exact namespace and absent status, and uses one preflight/broadcast with receipt/source verification. No automatic broadcast, resubmission, Marketplace deployment, funding or frontend activation. Workflow untested at creation; manual run required.

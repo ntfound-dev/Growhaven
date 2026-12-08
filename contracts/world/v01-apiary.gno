@@ -9,7 +9,7 @@ const colonyCost=18
 const hiveCost=20
 type beeCare struct{
  hive int
- lastFeed,wateredUntil,lastTreatment,lastUpdate,lastSmoke,lastSupplement int64
+ lastFeed,wateredUntil,lastTreatment,lastUpdate,lastSmoke,lastSupplement,lastSplit int64
  health,population,hunger,thirst,cleanliness,strength,quality int
  sick,waxReady bool
 }
@@ -52,20 +52,20 @@ func ownedColony(owner address,id int)(*farm,*hen,string){
  if f==nil||f.profession!="Rancher"||h==nil||assetKind(h)!="beeColony"||assetOwner(id)!=owner||h.listingPrice!=0{return nil,nil,"colony unavailable"}
  return f,h,""
 }
-func assignColony(owner address,id,hive int)string{
+func assignColony(owner address,id,hive int,now int64)string{
  f,h,e:=ownedColony(owner,id);if e!=""{return e}
  i:=hiveSlot(f,hive)
  if i<0||propertyOwner(hive)!=owner||propertyListings.get(hive).price!=0||h.bee.hive!=0||f.hiveColonies[i]!=0||h.ready!=0||h.bee.waxReady{return "hive assignment unavailable"}
- h.bee.hive=hive;f.hiveColonies[i]=id;return ""
+ h.bee.hive=hive;h.bee.lastUpdate=now;f.hiveColonies[i]=id;return ""
 }
-func AssignColony(cur realm,id,hive int){must(assignColony(caller(cur),id,hive))}
-func unassignColony(owner address,id int)string{
+func AssignColony(cur realm,id,hive int){must(assignColony(caller(cur),id,hive,time.Now().Unix()))}
+func unassignColony(owner address,id int,now int64)string{
  f,h,e:=ownedColony(owner,id);if e!=""{return e}
  i:=hiveSlot(f,h.bee.hive)
  if i<0||f.hiveColonies[i]!=id||h.ready!=0||h.bee.waxReady{return "colony busy or unassigned"}
- f.hiveColonies[i]=0;h.bee.hive=0;return ""
+ c:=projectBeeCare(h.bee,now);c.hive=0;c.lastUpdate=now;h.bee=c;f.hiveColonies[i]=0;return ""
 }
-func UnassignColony(cur realm,id int){must(unassignColony(caller(cur),id))}
+func UnassignColony(cur realm,id int){must(unassignColony(caller(cur),id,time.Now().Unix()))}
 func fillApiaryWater(f *farm,amount int)string{
  if f.profession!="Rancher"||amount<1||amount>12-f.apiaryWater{return "apiary water capacity"}
  water:=stock(f,"water");if water==nil||*water<amount{return "water unavailable"};*water-=amount;f.apiaryWater+=amount;return ""

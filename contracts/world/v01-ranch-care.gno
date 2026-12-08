@@ -59,8 +59,8 @@ func waterLivestock(owner address,id int,now int64)string{
 }
 func WaterLivestock(cur realm,id int){must(waterLivestock(caller(cur),id,time.Now().Unix()))}
 func livestockFeedTerms(kind,feed string)(int,int){
- if kind=="hen"{switch feed{case "corn":return 1,100;case "wheat":return 2,85}}
- if kind=="cow"{switch feed{case "corn":return 2,100;case "grass":return 2,90;case "straw":return 3,75}}
+ if kind=="hen"{switch feed{case "corn":return 1,100;case "wheat":return 2,85;case "poultryFeed":return 1,100}}
+ if kind=="cow"{switch feed{case "corn":return 2,100;case "grass":return 2,90;case "straw":return 3,75;case "hay":return 2,90;case "cattleFeed":return 1,100}}
  return 0,0
 }
 func feedLivestock(owner address,id int,feed string,now int64)string{

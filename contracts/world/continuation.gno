@@ -28,7 +28,7 @@ func capacity(f *farm) int {if f.warehouse==0{return baseWarehouse};return f.war
 func inventoryUsed(f *farm) int {
  extra:=0
  for i:=0;i<len(f.namedSeeds);i++{extra+=f.namedSeeds[i]+f.namedProduce[i]}
- extra+=f.pesticide+f.cropMedicine+f.straw+f.henManure+f.cowManure
+ extra+=f.pesticide+f.cropMedicine+f.straw+f.henManure+f.cowManure+f.irrigationKits
  for i:=0;i<len(f.kitchenGoods);i++{extra+=f.kitchenGoods[i]}
  return extra+f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
 }
@@ -351,7 +351,7 @@ func commodityRole(item string)int{
  case "seed","wheat","cornSeed","corn","vegetableSeed","vegetables","pesticide","cropMedicine","straw":return 1
  case "eggs","milk","fertilizer","henManure","cowManure":return 2
  case "breakfast","bread","soup":return 3
- case "wood","tool","parts","fence","furniture":return 4
+ case "wood","tool","parts","fence","furniture","irrigationKit":return 4
  };return 0
 }
 func flowNet(c cashFlow)int64{return c.grants+c.npcSales+c.playerSales-c.npcPurchases-c.playerPurchases-c.investment-c.maintenance}

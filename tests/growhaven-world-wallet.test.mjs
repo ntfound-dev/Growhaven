@@ -255,3 +255,19 @@ test("World wallet clears revoke journal after verified ended state",async()=>{
  const api=createWorldWallet({realm:WORLD_FULL_REALM,storage,rpc:{status:async()=>({height:1})},wallet:{account:async()=>account},reader:{realm:WORLD_FULL_REALM},gameplayFactory:async()=>({status:()=>({active,address:active?account:null,unresolved:false}),end:async o=>{o.beforeApproval();active=false;return {verifiedEnded:true};}})});
  const scope=await api.resume();await api.endGameplay(scope,true);assert.equal(api.recovery(scope),null);
 });
+
+import {farmerV01ActionAllowed,farmerV01Call} from "../gno3d/chain/farmer-v01-contract.mjs";
+test("V0.1 Farmer unsigned session ABI is bounded and rejects the live old realms",()=>{
+ const realm="gno.land/r/"+account+"/growhaven_v0_1";
+ const make=(action,args)=>farmerV01Call(account,realm,{action,args});
+ assert.deepEqual(make("PlantLandCrop",[23,"tomato"]).messages[0].value,{caller:account,send:"",pkg_path:realm,func:"PlantLandCrop",args:["23","tomato"]});
+ assert.equal(make("HarvestBatch",[1<<23]).messages[0].value.args[0],String(1<<23));
+ assert.throws(()=>make("PlantLandCrop",[24,"tomato"]));
+ assert.throws(()=>make("PlantLandCropBatch",["corn",15]));
+ assert.throws(()=>make("SprayCrop",["commercial",6]));
+ assert.throws(()=>make("BuySupply",["fertilizer",1]));
+ assert.throws(()=>make("TransferAsset",[1,account]));
+ assert.throws(()=>farmerV01Call(account,WORLD_REALM,{action:"Harvest",args:[0]}));
+ assert.throws(()=>farmerV01Call(account,"gno.land/r/"+account+"/world_full",{action:"Harvest",args:[0]}));
+ assert.ok(farmerV01ActionAllowed("TreatCrop"));assert.ok(!farmerV01ActionAllowed("ExpandLand"));assert.ok(!farmerV01ActionAllowed("InstallIrrigation"));
+});

@@ -12,6 +12,7 @@ type cropCare struct {
  started int64
  sprayed bool
  treated bool
+ irrigated bool
 }
 func weatherAt(now int64) string {
  switch (now/weatherPeriod)%4 {
@@ -58,7 +59,7 @@ func fieldEnvironment(f *farm,index int,ready int64,watered bool,care cropCare,n
  weather:=weatherAt(effective)
  moisture:=(weatherMoisture(weatherAt(care.started))+weatherMoisture(weather))/2
  moisture-=int(elapsed/60)*2
- if watered{moisture+=35}
+ if watered{moisture+=35};if care.irrigated{moisture+=10}
  moisture=clampNeed(moisture)
  // Short legacy jobs have a care grace period. Neglected mature crops or
  // longer crops can lose yield. No repeated minting or unbounded offline decay.
@@ -136,12 +137,12 @@ func HarvestWheatWithStraw(cur realm,slot int) {
 func FarmerExtraInventory(owner address) string {
  f:=farms.get(owner)
  if f==nil{return "unclaimed"}
- out:="v1|straw,"+strconv.Itoa(f.straw)+"|pesticide,"+strconv.Itoa(f.pesticide)+"|cropMedicine,"+strconv.Itoa(f.cropMedicine)
+ out:="v1|irrigationKit,"+strconv.Itoa(f.irrigationKits)+"|straw,"+strconv.Itoa(f.straw)+"|pesticide,"+strconv.Itoa(f.pesticide)+"|cropMedicine,"+strconv.Itoa(f.cropMedicine)
  for i:=6;i<namedCropCount;i++{out+="|"+namedCrop(i).name+","+strconv.Itoa(f.namedSeeds[i])+","+strconv.Itoa(f.namedProduce[i])}
  return out
 }
 func FarmerExtraCatalog() string {
- out:="v1|pesticide,3,0,true|cropMedicine,4,0,true|straw,0,0,true"
+ out:="v1|pesticide,3,0,true|cropMedicine,4,0,true|straw,0,0,true|irrigationKit,0,0,true"
  for i:=6;i<namedCropCount;i++ {
   r:=namedCrop(i)
   out+="|"+r.seed+","+strconv.Itoa(r.seedPrice)+",0,false|"+r.name+",0,0,true"
@@ -221,4 +222,25 @@ func LandCropState(owner address)string{
   out+="|"+kind+","+strconv.FormatInt(p.ready,10)+","+strconv.FormatBool(p.watered)+","+strconv.FormatBool(p.fertilized)
  }
  return out
+}
+
+// A Craftsman-produced kit is installed once, then wears out through actual
+// watering. Standard watering remains available after it breaks. Water is
+// always consumed from the shared can; never mint water or a second crop.
+const irrigationKitUses=24
+func installIrrigation(f *farm)string{
+ if f.profession!="Farmer"||f.irrigationKits<1||f.irrigationUses!=0{return "irrigation installation unavailable"}
+ f.irrigationKits--;f.irrigationUses=irrigationKitUses
+ return ""
+}
+func InstallIrrigation(cur realm){must(installIrrigation(requireFarm(caller(cur))))}
+func irrigationReduction(f *farm,care *cropCare)int64{
+ if f.irrigationUses<=0{return 15}
+ f.irrigationUses--;care.irrigated=true
+ return 20
+}
+func FarmEquipmentState(owner address)string{
+ f:=farms.get(owner)
+ if f==nil{return "unclaimed"}
+ return "v1|"+strconv.Itoa(f.irrigationKits)+"|"+strconv.Itoa(f.irrigationUses)+"|"+strconv.Itoa(irrigationKitUses)
 }

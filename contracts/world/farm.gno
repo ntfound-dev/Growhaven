@@ -32,7 +32,7 @@ func waterCrop(f *farm, i int, now int64) {
 	if f.irrigationWater<1 { panic("refill watering can") }
 	f.irrigationWater--
 	p.watered=true
-	p.ready-=15
+	p.ready-=irrigationReduction(f,&p.care)
 	if p.ready<now { p.ready=now }
 }
 
@@ -40,8 +40,8 @@ func harvestCrop(f *farm, i int, now int64) {
 	if !validLand(f,i){panic("invalid plot")}
 	p:=f.plots[i]
 	if p.ready==0 || p.ready>now { panic("not ready") }
-	amount:=landCropYield(f,i,p,now)
-	kind:=landCropKind(p)
+	amount:=landCropYield(f,i,&p,now)
+	kind:=landCropKind(&p)
 	out:=stock(f,kind)
 	if out==nil||amount<1||!canStore(f,amount)||*out>maxBalance-amount { panic("inventory limit exceeded") }
 	finishSoil(f,i,p.fertilized)

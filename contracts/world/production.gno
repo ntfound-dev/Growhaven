@@ -177,6 +177,7 @@ func recipeFor(item string)recipeSpec{
  case "tool":return recipeSpec{role:"Craftsman",duration:60,wood:3}
  case "fence","parts":return recipeSpec{role:"Craftsman",duration:60,wood:2}
  case "furniture":return recipeSpec{role:"Craftsman",commercial:true,duration:60,wood:3,parts:1}
+ case "irrigationKit":return recipeSpec{role:"Craftsman",commercial:true,duration:90,wood:4,parts:2}
  }
  if k:=kitchenRecipeFor(item);k.duration>0{return recipeSpec{role:"Chef",commercial:true,duration:k.duration}}
  return recipeSpec{}
@@ -252,7 +253,7 @@ func waterFarmerCrop(f *farm,slot int,now int64)string{
  if !validSlot(f,"Farmer",slot)||f.irrigationWater<1{return "watering unavailable"}
  p:=&f.vegetableSlots[slot];if p.ready==0{p=&f.cornSlots[slot]}
  if p.ready<=now||p.watered{return "watering unavailable"}
- f.irrigationWater--;p.watered=true;p.ready-=15;if p.ready<now{p.ready=now}
+ f.irrigationWater--;p.watered=true;p.ready-=irrigationReduction(f,&p.care);if p.ready<now{p.ready=now}
  return ""
 }
 func PlantNamedCrop(cur realm,slot int,item string){f:=requireFarm(caller(cur));must(plantVegetableKind(f,slot,item,time.Now().Unix()));work(f)}

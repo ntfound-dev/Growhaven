@@ -45,3 +45,19 @@ func TestV01UnifiedLand(t *testing.T){
  if plantLandCrop(&farm{profession:"Chef",namedSeeds:[namedCropCount]int{1}},0,"tomato",100)==""{t.Fatal("Farmer role")}
  if plantLandCrop(f,24,"tomato",200)==""{t.Fatal("land bound")}
 }
+
+func TestV01IrrigationEquipment(t *testing.T){
+ craft:=&farm{profession:"Craftsman",wood:4,parts:2,energy:100,satiety:100,hydration:100}
+ if startCraft(craft,0,"irrigationKit",100)!=""||craft.wood!=0||craft.parts!=0||finishCraft(craft,0,189)==""||finishCraft(craft,0,190)!=""||craft.irrigationKits!=1||!tradeItem("irrigationKit"){t.Fatal("Craftsman recipe and stock")}
+ if installIrrigation(craft)==""{t.Fatal("Farmer-only installation")}
+ farmer:=&farm{profession:"Farmer",irrigationKits:2,seeds:3,irrigationWater:6,energy:100,satiety:100,hydration:100}
+ if installIrrigation(farmer)!=""||installIrrigation(farmer)==""||farmer.irrigationKits!=1{t.Fatal("one installation")}
+ plantCrop(farmer,0,100)
+ waterCrop(farmer,0,101)
+ if farmer.plots[0].ready!=125||!farmer.plots[0].care.irrigated||farmer.irrigationUses!=23||farmer.irrigationWater!=5{t.Fatal("water and equipment usage")}
+ farmer.irrigationUses=1
+ plantCrop(farmer,1,100);waterCrop(farmer,1,101)
+ plantCrop(farmer,2,100);waterCrop(farmer,2,101)
+ if farmer.irrigationUses!=0||farmer.plots[2].ready!=130||farmer.plots[2].care.irrigated||farmer.irrigationWater!=3{t.Fatal("fallback after wear")}
+ if installIrrigation(farmer)!=""||farmer.irrigationKits!=0{t.Fatal("replacement")}
+}

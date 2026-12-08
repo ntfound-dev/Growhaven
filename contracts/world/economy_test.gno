@@ -8,9 +8,11 @@ func TestSpecialization(t *testing.T) {
  if selectProfession(a,"Farmer",100)!=""||selectProfession(b,"Rancher",100)!="" { t.Fatal("select role") }
  if selectProfession(a,"Rancher",100)=="" { t.Fatal("role changed") }
  if plantCorn(a,2,100)!=""||plantCorn(b,2,100)=="" { t.Fatal("commercial corn slots") }
- if feed(a,2,100)==""||feed(b,2,100)!="" { t.Fatal("commercial ranch slots") }
+ if feed(a,2,100)==""||feed(b,2,100)==""||b.corn!=3 { t.Fatal("primary Rancher must use managed NFT; no legacy feed charge") }
+ // A paid generic job inherited from a previous version may still settle once.
+ b.corn--;b.animalSlots[2]=160
  if harvestCorn(a,2,169)==""||harvestCorn(a,2,170)!=""||a.corn!=3 { t.Fatal("corn output") }
- if collect(b,2,159)==""||collect(b,2,160)!=""||b.corn!=2||b.eggs!=2||b.milk!=1||b.fertilizer!=0||b.pendingHenManure!=0||b.pendingCowManure!=0 { t.Fatal("animal output") }
+ if collect(b,2,159)==""||collect(b,2,160)!=""||b.corn!=2||b.eggs!=2||b.milk!=1||b.fertilizer!=0||b.pendingHenManure!=0||b.pendingCowManure!=0||collect(b,2,161)=="" { t.Fatal("legacy paid animal output and replay") }
  a.fertilizer=1
  if plantCorn(a,0,200)!=""||fertilizeCorn(a,0,201)!=""||fertilizeCorn(a,0,202)==""||harvestCorn(a,0,270)!=""||a.corn!=7 { t.Fatal("fertilizer effect") }
 }

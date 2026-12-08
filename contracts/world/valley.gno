@@ -20,6 +20,8 @@ type plot struct {
 }
 
 type farm struct {
+    ranchWater [2]int
+    animalMedicine int
     farmToolIDs [5]int
     pendingHenManure int
     pendingCowManure int

@@ -5,7 +5,7 @@ import ("strconv"; "time")
 // Productive animal state. Ownership is exclusively in the GRC721-backed ledger.
 const henCost=12
 const maxHens=3
-type hen struct{ready int64;kind string;listingNonce int;listingPrice int;listingDeadline int64;listingStatus string}
+type hen struct{care animalCare;ready int64;kind string;listingNonce int;listingPrice int;listingDeadline int64;listingStatus string}
 var hens animalTable
 var henCount int
 func buyHen(owner address)(int,string){
@@ -21,11 +21,13 @@ func buyHen(owner address)(int,string){
 func feedHen(owner address,id int,now int64)string{
  h:=hens.get(id);f:=farms.get(owner)
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready!=0||h.listingPrice!=0||f.corn<1{return "hen feed unavailable"}
+ if h.care.enabled{return "use FeedLivestock for managed animal"}
  if err:=ranchBatch(f,0);err!=""{return err}
  f.corn--;h.ready=now+workDuration(f,60);work(f);return ""
 }
 func collectHen(owner address,id int,now int64)string{
  h:=hens.get(id);f:=farms.get(owner)
+ if h!=nil&&h.care.enabled{return collectManagedAnimal(owner,id,"hen",now)}
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,2)||f.eggs>maxBalance-2||!canAccrueManure(f,1,0){return "hen collection unavailable"}
  h.ready=0;f.eggs+=2;accrueManure(f,1,0);recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
 }
@@ -79,6 +81,7 @@ func productiveBatchPreflight(owner address,ids [3]int,feeding bool,now int64)st
   if ended||id<1{return "invalid productive batch IDs"}
   for j:=0;j<i;j++{if ids[j]==id{return "duplicate productive ID"}}
   h:=hens.get(id);if h==nil||assetOwner(id)!=owner{return "asset unavailable"}
+  if h.care.enabled{return "managed animals use individual care actions"}
   count++
   kind:=assetKind(h);if kind!="hen"&&kind!="cow"{return "invalid asset kind"}
   if feeding{

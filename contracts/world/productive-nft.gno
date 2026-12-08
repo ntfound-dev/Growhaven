@@ -31,7 +31,7 @@ func transferNFT(spender,from,to address,id int)string{
 // Only the private, fully validated purchase path may move a listed asset.
 func moveProductive(spender,from,to address,id int,settlement bool)string{
  h:=hens.get(id);a,b:=farms.get(from),farms.get(to)
- if productiveLedger==nil||h==nil||assetOwner(id)!=from||h.ready!=0||(!settlement&&h.listingPrice!=0)||from==to||a==nil||b==nil{return "asset transfer unavailable"}
+ if productiveLedger==nil||h==nil||assetOwner(id)!=from||h.ready!=0||h.care.manureReady!=0||(!settlement&&h.listingPrice!=0)||from==to||a==nil||b==nil{return "asset transfer unavailable"}
  sourceSlot,destSlot:=animalSlot(a,id),freeAnimalSlot(b)
  if sourceSlot<0||destSlot<0||animalSlot(b,id)>=0{return "asset index unavailable"}
  cow:=assetKind(h)=="cow"

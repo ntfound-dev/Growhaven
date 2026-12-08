@@ -65,11 +65,13 @@ func buyCow(owner address)(int,string){
 func feedCow(owner address,id int,now int64)string{
  h,f:=hens.get(id),farms.get(owner)
  if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready!=0||h.listingPrice!=0||f.corn<2{return "cow feed unavailable"}
+ if h.care.enabled{return "use FeedLivestock for managed animal"}
  if err:=ranchBatch(f,0);err!=""{return err}
  f.corn-=2;h.ready=now+workDuration(f,120);work(f);return ""
 }
 func collectCow(owner address,id int,now int64)string{
  h,f:=hens.get(id),farms.get(owner)
+ if h!=nil&&h.care.enabled{return collectManagedAnimal(owner,id,"cow",now)}
  if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,2)||f.milk>maxBalance-2||!canAccrueManure(f,0,2){return "cow collection unavailable"}
  h.ready=0;f.milk+=2;accrueManure(f,0,2);recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
 }

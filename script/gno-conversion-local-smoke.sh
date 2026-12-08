@@ -9,6 +9,8 @@ mode="${1:-conversion}"
 # Local CI budget only: reserve headroom for persisted V0.1 state.
 call_gas_wanted=30000000
 if [[ "$mode" == state-scale ]]; then call_gas_wanted=40000000; fi
+# NFT atomic settlement measured 31.7M in local CI; allow local headroom.
+if [[ "$mode" == grow-market ]]; then call_gas_wanted=60000000; fi
 export SCALE_GAS_LIMIT="$call_gas_wanted"
 work="$(mktemp -d)"
 home="$work/keys"
@@ -166,7 +168,7 @@ if [[ "$mode" == grow-market ]]; then
  python3 "$root/script/prepare-world-v01-local.py" "$work/candidate"
  node_dir="$work/market"
  mkdir "$node_dir"
- cp "$root/contracts/settlement/"{gnomod.toml,market.gno,conversion.gno,nft.gno} "$node_dir/"
+ cp "$root/contracts/settlement/"{gnomod.toml,market.gno,conversion.gno,nft.gno,services.gno,telemetry.gno} "$node_dir/"
  cat >>"$fixture" <<'EOF'
 func LocalCIMarketFund(cur realm,owner address){
  initialize(cur)
@@ -182,6 +184,20 @@ func LocalCIMarketStock(cur realm){
 func LocalCIConversionCoins(cur realm){
  f:=requireFarm(caller(cur));if f.coins!=20||f.profession!=""{panic("fixture progression unavailable")}
  f.coins+=10980;issueCoin(10980);f.cashFlows[0].grants+=10980;f.tutorialHarvested=true;f.tutorialSold=true;f.profession="Rancher"
+}
+func LocalCIServiceSetup(cur realm,role string){
+ f:=requireFarm(caller(cur));if f.profession!=""{panic("fixture role unavailable")}
+ f.profession=role;f.tutorialHarvested=true;f.tutorialSold=true
+ switch role{
+ case "Farmer":f.satiety=30
+ case "Chef":f.bread=2
+ case "Craftsman":f.parts=2;f.craftJobs[0]=craftJob{ready:1,item:"hoe"}
+ default:panic("fixture role unavailable")
+ }
+}
+func LocalCIWearTool(cur realm,id int){
+ if toolOwner(id)!=caller(cur){panic("fixture owner unavailable")}
+ r:=farmToolRecords.get(id);if r==nil||r.kind!="hoe"{panic("fixture tool unavailable")};r.uses=35
 }
 EOF
 fi
@@ -354,6 +370,54 @@ if [[ "$mode" == grow-market ]]; then
  same "$candidate.CoinSupply()" 'v1|11020|2060|8960'
  same "$grow.TotalSupply()" '(100000000000000 int64)'
  echo "PASS: GROW NFT property purchase, canonical ownership, stale seller rollback, replay and supply conservation"
+ call c "$candidate" Claim
+ call d "$candidate" Claim
+ call a "$candidate" LocalCIServiceSetup -args Farmer
+ call c "$candidate" LocalCIServiceSetup -args Chef
+ call d "$candidate" LocalCIServiceSetup -args Craftsman
+ call c "$candidate" SetCafeOpen -args true
+ call c "$realm" SetGrowCafeMenu -args bread -args 50000 -args 600
+ cafeq="$(query "$realm.GrowServiceOffer(\"$c\",\"bread\")")"
+ cd1="$(sed -nE 's/.*v1\|50000\|([0-9]+)\|1".*/\1/p' <<<"$cafeq")"
+ [[ "$cd1" =~ ^[0-9]+$ ]]
+ deny 'unauthorized GROW market' a "$candidate" MarketServeCafe -args "$a" -args "$c" -args bread -args false
+ call a "$grow" Approve -args "$actor" -args 50000
+ deny 'GROW service quote unavailable' a "$realm" BuyGrowCafeMeal -args "$c" -args bread -args false -args 50000 -args "$cd1" -args 0
+ call a "$realm" BuyGrowCafeMeal -args "$c" -args bread -args false -args 50000 -args "$cd1" -args 1
+ same "$candidate.ItemStock(\"$a\",\"bread\")" 'v1|1|0|0'
+ same "$candidate.ItemStock(\"$c\",\"bread\")" 'v1|1|0|0'
+ call a "$grow" Approve -args "$actor" -args 50000
+ call a "$realm" BuyGrowCafeMeal -args "$c" -args bread -args true -args 50000 -args "$cd1" -args 1
+ same "$candidate.ItemStock(\"$c\",\"bread\")" 'v1|0|0|0'
+ call a "$grow" Approve -args "$actor" -args 50000
+ deny 'GROW cafe sold out' a "$realm" BuyGrowCafeMeal -args "$c" -args bread -args false -args 50000 -args "$cd1" -args 1
+ same "$grow.Allowance(\"$a\",\"$actor\")" '(50000 int64)'
+ same "$grow.BalanceOf(\"$c\")" '(100000 int64)'
+ call d "$candidate" FinishFarmTool -args 0
+ call d "$candidate" TransferTool -args "$a" -args 1
+ call a "$candidate" LocalCIWearTool -args 1
+ call d "$realm" SetGrowRepairOffer -args 70000 -args 600
+ rq="$(query "$realm.GrowServiceOffer(\"$d\",\"repair\")")"
+ rd="$(sed -nE 's/.*v1\|70000\|([0-9]+)\|1".*/\1/p' <<<"$rq")"
+ [[ "$rd" =~ ^[0-9]+$ ]]
+ same "$candidate.GrowRepairSnapshot(\"$a\",1)" 'hoe,35,0'
+ call a "$grow" Approve -args "$actor" -args 70000
+ deny 'unauthorized GROW market' a "$candidate" MarketRepairTool -args "$a" -args "$d" -args 1 -args hoe,35,0
+ call a "$realm" BuyGrowRepair -args "$d" -args 1 -args hoe,35,0 -args 70000 -args "$rd" -args 1
+ same "$candidate.ToolDurability(\"1\")" '(45 int)'
+ same "$candidate.ItemStock(\"$d\",\"parts\")" 'v1|1|0|0'
+ call a "$grow" Approve -args "$actor" -args 70000
+ deny 'GROW repair quote unavailable' a "$realm" BuyGrowRepair -args "$d" -args 1 -args hoe,35,0 -args 70000 -args "$rd" -args 1
+ same "$grow.Allowance(\"$a\",\"$actor\")" '(70000 int64)'
+ same "$grow.BalanceOf(\"$a\")" '(429983 int64)'
+ same "$grow.BalanceOf(\"$d\")" '(70000 int64)'
+ same "$realm.GrowTradeCashFlow(\"$a\")" 'v1|100000,0|100000,0|100000,0|70000,0'
+ same "$realm.GrowTradeCashFlow(\"$b\")" 'v1|0,100000|0,100000|0,0|0,0'
+ same "$realm.GrowTradeCashFlow(\"$c\")" 'v1|0,0|0,0|0,100000|0,0'
+ same "$realm.GrowTradeCashFlow(\"$d\")" 'v1|0,0|0,0|0,0|0,70000'
+ same "$candidate.CoinSupply()" 'v1|11060|2060|9000'
+ same "$grow.TotalSupply()" '(100000000000000 int64)'
+ echo "PASS: GROW Cafe takeaway and dine-in, typed NFT repair, rollback, separate cashflow and supply"
  exit 0
 fi
 # Exercise the exported production authorization guards with actual signed

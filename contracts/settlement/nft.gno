@@ -34,6 +34,7 @@ func BuyNFT(cur realm,id int,seller address,collection string,tokenID int,snapsh
  if grow.Allowance(buyer,cur.Address())!=amount||grow.BalanceOf(buyer)<amount{panic("exact GROW allowance required")}
  grow.TransferFrom(cross(cur),buyer,seller,amount)
  world.MarketDeliverNFT(cross(cur),buyer,seller,collection,tokenID,snapshot)
+ recordGrowTrade(buyer,seller,amount,1)
  endNFT(o,"SOLD")
 }
 func CancelNFT(cur realm,id int){

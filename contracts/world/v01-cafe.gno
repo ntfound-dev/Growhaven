@@ -191,3 +191,25 @@ func CafeQueue(owner address)string{
  rows+="|"+strconv.Itoa(i)+","+strconv.Itoa(q.id)+","+string(q.guest)+","+q.item+","+strconv.Itoa(q.price)+","+strconv.FormatInt(q.ready,10)+","+strconv.FormatInt(q.until,10)+","+strconv.FormatBool(q.served)}
  return "v1|"+strconv.Itoa(cafeSeatCapacity(f))+"|"+strconv.Itoa(active)+"|"+strconv.FormatInt(f.cafe.nextArrival,10)+rows
 }
+
+// GROW player meals do not touch the NPC Coin menu or revenue counters.
+func GrowCafeEligible(owner address,item string)bool{
+ f:=farms.get(owner);return f!=nil&&f.profession=="Chef"&&cafeItemIndex(item)>=0
+}
+func MarketServeCafe(cur realm,buyer,chef address,item string,dine bool){
+ if !cur.IsCurrent()||cur.PkgPath()!=growMarketWorld||cur.Previous().PkgPath()!=growMarketRealm{panic("unauthorized GROW market")}
+ a,b:=farms.get(chef),farms.get(buyer)
+ if buyer==chef||b==nil||!GrowCafeEligible(chef,item)||!a.cafe.open{panic("GROW cafe unavailable")}
+ n:=stock(a,item);if n==nil||*n<1{panic("GROW cafe sold out")}
+ if !dine{
+  out:=stock(b,item);if out==nil||*out>=maxBalance||!canStore(b,1){panic("GROW cafe capacity unavailable")}
+  *n--;*out++;return
+ }
+ now:=time.Now().Unix();slot:=cafeFreeSeat(a,now)
+ if slot<0||now<b.cafeDiningUntil||a.cafe.seatSequence>=maxBalance{panic("GROW cafe seat unavailable")}
+ must(applyMealNeeds(b,item));*n--
+ a.cafe.seatSequence++;b.cafeDiningUntil=now+cafeDiningDuration
+ // Zero Coin price denotes a paid GROW seat; actual GROW price is logged
+ // in the settlement realm, never in Coin-denominated CafeQueue.
+ a.cafe.seats[slot]=cafeSeat{id:a.cafe.seatSequence,guest:buyer,item:item,ready:now,until:b.cafeDiningUntil,served:true}
+}

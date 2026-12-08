@@ -162,3 +162,22 @@ func WorkshopOrder(id int)string{
  o:=orders.get(id);if o==nil||!o.workshop{return "missing"}
  return Order(id)
 }
+
+// GROW repairs restore the same canonical professional NFT.
+func GrowRepairEligible(owner address)bool{
+ f:=farms.get(owner);return f!=nil&&f.profession=="Craftsman"
+}
+func GrowRepairSnapshot(owner address,id int)string{
+ if id<1||id>maxBalance{return "unavailable"}
+ r:=farmToolRecords.get(id)
+ if r==nil||toolOwner(id)!=owner||r.price!=0||r.uses<0||r.uses>=farmToolMax(r.kind)||r.repairNonce>=maxBalance{return "unavailable"}
+ return r.kind+","+strconv.Itoa(r.uses)+","+strconv.Itoa(r.repairNonce)
+}
+func MarketRepairTool(cur realm,buyer,maker address,id int,snapshot string){
+ if !cur.IsCurrent()||cur.PkgPath()!=growMarketWorld||cur.Previous().PkgPath()!=growMarketRealm{panic("unauthorized GROW market")}
+ if buyer==maker||farms.get(buyer)==nil||!GrowRepairEligible(maker)||snapshot=="unavailable"||GrowRepairSnapshot(buyer,id)!=snapshot{panic("GROW repair quote unavailable")}
+ f:=farms.get(maker);r:=farmToolRecords.get(id)
+ if f.parts<1{panic("GROW repair parts unavailable")}
+ f.parts--;r.uses+=10;if r.uses>farmToolMax(r.kind){r.uses=farmToolMax(r.kind)}
+ r.repairNonce++
+}

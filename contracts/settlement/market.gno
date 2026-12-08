@@ -50,6 +50,7 @@ func BuyCommodity(cur realm,id int,seller address,item string,quantity int,amoun
  // rolls back payment, allowance and listing state in the same transaction.
  grow.TransferFrom(cross(cur),buyer,seller,amount)
  world.MarketDeliverCommodity(cross(cur),buyer,seller,item,quantity)
+ recordGrowTrade(buyer,seller,amount,0)
  end(o,"SOLD")
 }
 func CancelCommodity(cur realm,id int){

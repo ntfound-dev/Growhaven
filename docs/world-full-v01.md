@@ -129,3 +129,6 @@ Implemented a provisional funded candidate conversion route in the separate manu
 
 ## NFT commerce candidate
 Separate settlement NFT listings now use the authenticated World NFT transfer callback and canonical ledger. The signed GROW market test exercises property sale and stale owner rollback; CI pending. Tool, vehicle and productive animal sale coverage and the client remain outstanding.
+
+## GROW services and cashflow
+Implemented player Cafe takeaway/dine-in, Craftsman paid typed-NFT repair and separate GROW settlement telemetry. Local market CI gas budget increased following a measured 31.7M NFT sale simulation. No live changes. New signed service coverage pending CI.

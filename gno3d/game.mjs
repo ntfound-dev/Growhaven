@@ -12,11 +12,11 @@ import {farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,fenceBounds,canRestoreFe
 import {stick,approach,angleDelta,worldInput,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {readNftPortfolio} from "./chain/nft-portfolio.mjs";
-import {renderCanonicalBarn} from "./assets/animal-workspace.mjs?v=ranch12";
-import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget,henWorkTarget} from "./ranch-layout.mjs?v=ranch12";
-import {buildRanchScene} from "./ranch-scene.mjs?v=ranch12";
-import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "./ranch-player.mjs?v=ranch12";
-import {createRanchProps} from "./ranch-props.mjs?v=ranch12";
+import {renderCanonicalBarn} from "./assets/animal-workspace.mjs?v=ranch13";
+import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget,henWorkTarget} from "./ranch-layout.mjs?v=ranch13";
+import {buildRanchScene} from "./ranch-scene.mjs?v=ranch13";
+import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "./ranch-player.mjs?v=ranch13";
+import {createRanchProps} from "./ranch-props.mjs?v=ranch13";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {farmRoads,FENCES,farmHouses,farmShops,COOP} from "./layout.mjs";
 import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,MEALS,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "./poultry.mjs";
@@ -27,7 +27,7 @@ import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canF
 import {makeWorkRoute,chainWorkRoute,chainVisualDelta,farmWorkPose,fieldWorkTargets,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs?v=work28";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "./gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
-import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=ranch12";
+import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=ranch13";
 import {mountWorldPanel} from "./world-profile-panel.mjs?v=journal17";
 import {entrySession} from "./chain/entry-session.mjs";
 import {villagePortal,nearPortal} from "./village-layout.mjs";
@@ -827,6 +827,7 @@ function renderSampleCow(root,point){
 }
 function renderSampleHens(root,point){
  root.replaceChildren();
+ if(point.zone==="feed"||point.zone==="water"){const action=point.zone,button=document.createElement("button");button.type="button";button.className="animal-care-action";button.textContent=action==="feed"?"Feed the flock":"Fill drinking trough";button.onclick=()=>{if(startRanchWork(action,{...point,slot:0},{preview:true}))barnDialog.close();};root.append(button);}
  const slots=point.zone==="eggs"?[point.slot]:[0,1,2];
  for(const slot of slots){
   const info=ranchScene.status(slot,"hen");if(!info)continue;
@@ -834,7 +835,7 @@ function renderSampleHens(root,point){
   const title=document.createElement("strong");title.textContent="Hen "+(slot+1)+" · "+(info.sick?"Needs care":info.eggs?"Eggs ready":"No eggs");section.append(title);
   const note=document.createElement("p");note.className="animal-state-note";note.textContent="Practice only · Hunger "+info.hunger+"% · Thirst "+info.thirst+"%";section.append(note);
   const grid=document.createElement("div");grid.className="ranch-care-grid";
-  const actions=point.zone==="eggs"?["eggs"]:point.zone==="water"?["water"]:point.zone==="feed"?["feed","treat"]:[];
+  const actions=point.zone==="eggs"?["eggs"]:point.zone==="feed"?["treat"]:[];
   for(const action of actions){const button=document.createElement("button");button.type="button";button.className="animal-care-action";button.textContent=RANCH_ACTIONS[action].label;button.disabled=action==="eggs"?!info.eggs:action==="treat"?!info.sick:false;button.onclick=()=>{if(startRanchWork(action,{...point,slot},{preview:true}))barnDialog.close();};grid.append(button);}
   section.append(grid);root.append(section);
  }
@@ -975,9 +976,9 @@ function startRanchWork(action,point,{preview=false,command=null,scope=null}={})
 function finishRanchWork(w){
  clearRanchWork();clearInput();vx=vz=0;const s=chainWorld?.state();
  if(activeWorkspace!=="rancher"||w.preview!==ranchPreview||Math.hypot(player.position.x-w.point.x,player.position.z-w.point.z)>1.95)return;
- if(w.preview){const ok=ranchScene.care(w.point.slot,w.action,w.point.kind);notify(ok?({feed:w.point.kind==="hen"?"Hen fed":"Cow fed",water:"Water filled",milk:"Milking practice complete",clean:"Manure collected",treat:"Animal recovering",eggs:"Eggs collected"}[w.action]+" · practice only"):"Cow does not need this care now.");return;}
+ if(w.preview){const ok=ranchScene.care(w.point.slot,w.action,w.point.kind);notify(ok?({feed:w.point.kind==="hen"?"Flock fed":"Cow fed",water:"Water filled",milk:"Milking practice complete",clean:"Manure collected",treat:"Animal recovering",eggs:"Eggs collected"}[w.action]+" · practice only"):"Cow does not need this care now.");return;}
  if(!s?.scope||s.scope.account!==w.scope.account||s.scope.realm!==w.scope.realm||s.busy||s.pending||!ownedWorkspaces(s.profile).some(v=>v.id==="rancher")){notify("Care canceled · account or wallet state changed.");return;}
- void chainWorld.actCommand(w.command,{onConfirmed:()=>void refreshRanchAnimals(s.profile,s.scope)});
+ void chainWorld.actCommand(w.command,{onConfirmed:()=>void refreshRanchAnimals(s.profile,s.scope).then(()=>{if(activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===s.scope.account&&w.point.kind==="hen")ranchScene.cueHen(w.action);})});
 }
 function cancelChainWork(){
  chainWork=null;
@@ -999,7 +1000,7 @@ function startChainWork(action,target){
 }
 function interact(){
  if(dialogOpen()||ranchWork)return;
- if(fullMode&&target?.type==="ranch-gate"){const a=available();if(!a)return;clearInput();vx=vz=0;if(!ranchScene.gates.toggle(target.id,player.position.x,player.position.z)){notify("Step clear of the gate swing");return;}notify(a==="openRanchGate"?"Gate opening":"Gate closing");ui();return;}
+ if(fullMode&&target?.type==="ranch-gate"){const a=available();if(!a)return;clearInput();vx=vz=0;if(!ranchScene.gates.toggle(target.id,player.position.x,player.position.z)){notify(target.id==="chicken"?"Step away from the gate track":"Step clear of the gate swing");return;}notify(a==="openRanchGate"?"Gate opening":"Gate closing");ui();return;}
  if(fullMode&&target?.type==="apiary"){notify("Apiary · honey production requires the next contract release.");return;}
  if(worldMode&&target?.type==="barn"){if(available()==="barn")openBarn(target.kind);return;}
  if(worldMode&&target?.type==="village"){if(available()==="village")travelVillage();return;}

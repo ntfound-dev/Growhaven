@@ -15,10 +15,12 @@ export const CATTLE_GATES=Object.freeze([
 // Open timber leaves and posts share geometry with the collision map.
 export function cattleGateParts(g){return [-1,1].flatMap(dir=>{const x=g.x+dir*g.width/2;return [{x,z:g.z,w:.24,d:.24,post:true},{x,z:g.z+g.side*.67,w:.14,d:1.34,post:false}];});}
 export const cattleLeafLength=g=>g.width/2-.035;
-export const cattleLeafAngle=(g,dir,progress)=>dir*g.side*progress*Math.PI/2;
+export const cattleLeafAngle=(g,dir,progress)=>g.slide?0:dir*g.side*progress*Math.PI/2;
+export const gateLeafX=(g,dir,progress)=>g.x+dir*(g.width/2+(g.slide?(cattleLeafLength(g)+.14)*progress:0));
 export function cattleLeafRects(g,progress){
  const list=[],length=cattleLeafLength(g);
- for(const dir of [-1,1]){const a=cattleLeafAngle(g,dir,progress),hx=g.x+dir*g.width/2;
+ if(g.slide)return [-1,1].map(dir=>rect(gateLeafX(g,dir,progress)-dir*length/2,g.z,length,.16));
+ for(const dir of [-1,1]){const a=cattleLeafAngle(g,dir,progress),hx=gateLeafX(g,dir,progress);
   for(let i=0;i<12;i++){const t=(i+.5)*length/12,x=hx-dir*t*Math.cos(a),z=g.z+dir*t*Math.sin(a);list.push(rect(x,z,.19+Math.abs(Math.cos(a))*length/12,.19+Math.abs(Math.sin(a))*length/12));}
  }
  return list;
@@ -28,7 +30,7 @@ export function cattleDoorColliders(g,progress){
  return [...posts,...cattleLeafRects(g,progress),...(progress<.97?[rect(g.x,g.z,g.width,.18)]:[])];
 }
 export function cattleGateSweepClear(g,x,z,r=.44){
- for(let i=0;i<=24;i++)if(blocked(x,z,cattleLeafRects(g,i/24),r+.02))return false;
+ for(let i=0;i<=24;i++)if(blocked(x,z,cattleLeafRects(g,i/24),r+(g.slide?0:.02)))return false;
  return true;
 }
 export function cattleRearWallSegments(){const b=CATTLE_BARN,w=(b.w-b.rearGate)/2;return [-1,1].map(dir=>({x:b.x+dir*(b.rearGate+w)/2,z:b.z-b.d/2+.18,w,d:.14}));}
@@ -36,7 +38,7 @@ export const COW_PENS=Object.freeze([CATTLE_BARN]);
 export const CATTLE_CARE=Object.freeze({type:"barn",kind:"cow",x:0,z:-8.5});
 export const CHICKEN_CARE=Object.freeze({type:"barn",kind:"hen",x:-12,z:9.2});
 export const CHICKEN_RUN=Object.freeze({id:"chicken",x:-12,z:12,w:12,d:9,kind:"hen",gate:2.8});
-export const CHICKEN_GATE=Object.freeze({id:"chicken",x:-12,z:7.5,width:2.8,side:-1});
+export const CHICKEN_GATE=Object.freeze({id:"chicken",x:-12,z:7.5,width:2.8,side:-1,slide:true});
 export const RANCH_GATES=Object.freeze([...CATTLE_GATES,CHICKEN_GATE]);
 export const HEN_HOUSE=Object.freeze({x:-12,z:14.65,w:9.8,d:2.8});
 export const HEN_FEED=Object.freeze({x:-15.4,z:10.8,w:1.8,d:.8,y:.25});

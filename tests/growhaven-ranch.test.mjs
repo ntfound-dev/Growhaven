@@ -140,3 +140,28 @@ test("Hen climbs its ramp, settles on the eggs, then returns to the yard",()=>{
  for(let i=0;i<300&&b.phase!=="yard";i++)pose=henNestMotion(b,n,false,.025);
  assert.equal(b.phase,"yard");assert.ok(Math.abs(pose.y)<.04);
 });
+
+import {henRoutine,henYardTarget,henTroughSpot,careFlock} from "../gno3d/ranch-hen-nest.mjs";
+import {HEN_FEED,HEN_WATER,gateLeafX} from "../gno3d/ranch-layout.mjs";
+test("Chicken sliding gate opens from the normal outside approach and allows passage",()=>{
+ const g=CHICKEN_GATE;
+ for(const side of [-1,1]){
+  assert.equal(cattleGateSweepClear(g,g.x,g.z+side*.56,PLAYER_RADIUS),true);
+  assert.equal(blocked(g.x,g.z+side*.56,ranchColliders({front:1,rear:1,chicken:0}),PLAYER_RADIUS),false);
+ }
+ assert.equal(cattleGateSweepClear(g,g.x,g.z,PLAYER_RADIUS),false);
+ assert.ok(gateLeafX(g,1,1)>gateLeafX(g,1,0));
+ for(let z=g.z-1;z<=g.z+1;z+=.05)assert.equal(blocked(g.x,z,ranchColliders(),PLAYER_RADIUS),false);
+});
+test("Hen routines cycle through the yard, both troughs and brooding; player care takes precedence",()=>{
+ const seen=new Set();for(let t=0;t<54;t+=.2)seen.add(henRoutine(t,0,"idle",4));
+ for(const a of ["walk","eat","drink","brood"])assert.ok(seen.has(a));
+ assert.equal(henRoutine(36,0,"idle",4,"eat"),"eat");
+ assert.equal(henRoutine(36,0,"idle",4,"drink"),"drink");
+ assert.equal(henRoutine(36,0,"sick",4),"rest");
+ const h=[0,1,2].map(createHenState);
+ assert.equal(careFlock(h,"feed",1,henCare),true);assert.ok(h.every(v=>v.hunger===10&&v.action==="eat"));
+ assert.equal(careFlock(h,"water",2,henCare),true);assert.ok(h.every(v=>v.thirst===8&&v.action==="drink"));
+ for(let t=0;t<18;t+=3)for(let i=0;i<3;i++){const q=henYardTarget(t,i);assert.ok(q.z>=11.65&&q.z<=12.05&&q.x>-17&&q.x< -7);}
+ for(const v of [HEN_FEED,HEN_WATER])for(let i=0;i<3;i++){const q=henTroughSpot(v,i);assert.ok(Math.abs(q.x-v.x)<v.w/2&&q.z>v.z+v.d/2);}
+});

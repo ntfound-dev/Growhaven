@@ -1,4 +1,4 @@
-import {RANCH_GATES,cattleLeafLength,cattleLeafAngle,cattleGateSweepClear,cattleLeafRects} from "./ranch-layout.mjs?v=ranch11";
+import {RANCH_GATES,gateLeafX,cattleLeafLength,cattleLeafAngle,cattleGateSweepClear,cattleLeafRects} from "./ranch-layout.mjs?v=ranch13";
 import {blocked,doorStep,PLAYER_RADIUS} from "./rooms.mjs";
 // Local doors are physical world interactions, not contract or wallet actions.
 export function createRanchGates(T,root){
@@ -25,7 +25,7 @@ export function createRanchGates(T,root){
   toggle(id,x,z){const e=find(id);if(!e||Math.abs(e.progress-Number(e.open))>.001)return false;if(!cattleGateSweepClear(e.g,x,z,PLAYER_RADIUS))return false;e.open=!e.open;return true;},
   update(dt,player){for(const e of entries){const next=doorStep(e.progress,e.open,dt);
     if(!player||next===e.progress||!blocked(player.x,player.z,cattleLeafRects(e.g,next),PLAYER_RADIUS))e.progress=next;
-    for(const l of e.leaves)l.hinge.rotation.y=cattleLeafAngle(e.g,l.dir,e.progress);
+    for(const l of e.leaves){l.hinge.rotation.y=cattleLeafAngle(e.g,l.dir,e.progress);l.hinge.position.x=gateLeafX(e.g,l.dir,e.progress);}
   }}
  };
 }

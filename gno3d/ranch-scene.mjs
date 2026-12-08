@@ -1,8 +1,8 @@
-import {CATTLE_BARN,CATTLE_ROOF,RANCH_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch12";
-import {createRanchActors} from "./ranch-actors.mjs?v=ranch12";
-import {createManurePiles} from "./ranch-manure.mjs?v=ranch12";
-import {createRanchGates} from "./ranch-gates.mjs?v=ranch12";
-import {buildChickenCoop} from "./ranch-hens.mjs?v=ranch12";
+import {CATTLE_BARN,CATTLE_ROOF,RANCH_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch13";
+import {createRanchActors} from "./ranch-actors.mjs?v=ranch13";
+import {createManurePiles} from "./ranch-manure.mjs?v=ranch13";
+import {createRanchGates} from "./ranch-gates.mjs?v=ranch13";
+import {buildChickenCoop} from "./ranch-hens.mjs?v=ranch13";
 
 // Only presentation. Static timber and building meshes are batched by color.
 export function buildRanchScene(T,root){
@@ -108,7 +108,7 @@ export function buildRanchScene(T,root){
  const actors=createRanchActors(T,root);
  function setAnimals(portfolio,preview=false){isPreview=preview;const counts=ranchAnimalCounts(portfolio,preview);liveManure=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="cow"):[];actors.setAnimals(counts.cow,preview);chickens.setAnimals(counts.hen,preview,portfolio);}
  setAnimals(null);
- return {gates,setAnimals,status:(slot,kind="cow")=>kind==="hen"?chickens.status(slot):actors.status(slot),care:(slot,action,kind="cow")=>kind==="hen"?chickens.care(slot,action):actors.care(slot,action),setMilking:actors.setMilking,update(t,player,camera){
+ return {gates,setAnimals,status:(slot,kind="cow")=>kind==="hen"?chickens.status(slot):actors.status(slot),care:(slot,action,kind="cow")=>kind==="hen"?chickens.care(slot,action):actors.care(slot,action),setMilking:actors.setMilking,cueHen:chickens.cue,update(t,player,camera){
   // Fade only the roof when the camera looks through it, preserving the structure and shadow.
   const inside=player&&Math.abs(player.x)<11.4&&player.z>-18.5&&player.z<-5.8;
   const obstructed=player&&camera&&player.z<-5.5&&camera.z<-9.3&&Math.abs(camera.x)<13;

@@ -138,3 +138,7 @@ Replaced closed-front sheds with a shaded open-front three-nest hen house, grain
 ### 2026-12-08 — Hen brooding and egg proportions
 
 Smaller eggs, four in each sample nest (canonical production remains two), and a staggered hen routine with approach, ramp climb, seated brooding and descent. Active feeding, drinking, illness and empty nests take precedence. Animation runs locally without generating rewards or changing the NFT/contract. Regression tests cover elevation and return to the yard. CI and device verification pending.
+
+### 2026-12-08 — Active hens and accessible chicken gate
+
+Chicken entrance uses two sliding leaves with matching collision, avoiding the outward swing obstruction at the normal player approach. Healthy hens cycle through a wide yard lane, feed, water and brooding; preview sick hens rest until treated or given care. Filling the shared troughs in preview attracts all three hens for fourteen seconds, taking priority over nest visits; they descend the ramp before moving to the trough. The player performs the existing feed/water animation. Live feed remains one contract-authorized animal action, with a visual flock response only after confirmation; no extra production or inventory rewards. CI and device verification pending.

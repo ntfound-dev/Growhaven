@@ -1,5 +1,5 @@
-import {HEN_HOUSE,HEN_FEED,HEN_WATER,HEN_NESTS} from "./ranch-layout.mjs?v=ranch12";
-import {PREVIEW_EGGS,EGG_SCALE,EGG_OFFSETS,NEST_HEIGHT,NEST_RAMP_START,NEST_RAMP_END,wantsNest,henNestMotion} from "./ranch-hen-nest.mjs?v=ranch12";
+import {HEN_HOUSE,HEN_FEED,HEN_WATER,HEN_NESTS} from "./ranch-layout.mjs?v=ranch13";
+import {PREVIEW_EGGS,EGG_SCALE,EGG_OFFSETS,NEST_HEIGHT,NEST_RAMP_START,NEST_RAMP_END,wantsNest,henNestMotion,henRoutine,henYardTarget,henTroughSpot,careFlock} from "./ranch-hen-nest.mjs?v=ranch13";
 const clamp=v=>Math.max(0,Math.min(100,v));
 export function createHenState(i){return {hunger:[45,36,62][i],thirst:[25,82,40][i],sick:i===2,last:0,action:null,until:0,eggAt:0,eggs:PREVIEW_EGGS};}
 export function henStatus(h,t){
@@ -55,28 +55,29 @@ export function buildChickenCoop(T,root,block){
   const feet=[-1,1].map(side=>{const leg=group(body,side*.10,.21,0);shape(leg,0xd5a34b,0,-.09,0,.035,.12,.035);shape(leg,0xd5a34b,0,-.19,.05,.085,.025,.095);return leg;});
   return {g,body,head,feet,n,i,nest:{x:n.x,z:11.9,phase:"yard"}};
  });
- let preview=false,samples=[],assets=[],start=null,now=0;
- function setAnimals(count,p,portfolio){preview=p;start=null;now=0;samples=birds.map((_,i)=>createHenState(i));assets=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="hen"):[];birds.forEach((b,i)=>{b.g.visible=i<count;b.g.position.set(b.n.x,0,11.9);b.nest={x:b.n.x,z:11.9,phase:"yard"};});eggs.forEach(e=>e.visible=false);}
+ let preview=false,samples=[],assets=[],start=null,now=0,flock=null,flockUntil=0;
+ function setAnimals(count,p,portfolio){preview=p;start=null;now=0;flock=null;flockUntil=0;samples=birds.map((_,i)=>createHenState(i));assets=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="hen"):[];birds.forEach((b,i)=>{b.g.visible=i<count;b.g.position.set(b.n.x,0,11.9);b.nest={x:b.n.x,z:11.9,phase:"yard"};});eggs.forEach(e=>e.visible=false);}
  function status(i){return preview&&samples[i]?henStatus(samples[i],now):null;}
- function care(i,a){return preview&&samples[i]?henCare(samples[i],a,now):false;}
+ function care(i,a){if(!preview||!samples[i])return false;if(a==="feed"||a==="water"){flock=a==="feed"?"eat":"drink";flockUntil=now+14;return careFlock(samples,a,now,henCare);}return henCare(samples[i],a,now);}
+ function cue(action){if(action==="feed"){flock="eat";flockUntil=now+14;}}
  function update(t){
-  if(start===null)start=t;const next=t-start,dt=Math.min(.05,Math.max(0,next-now));now=next;
+  if(start===null)start=t;const next=t-start,dt=Math.min(.12,Math.max(0,next-now));now=next;if(now>=flockUntil)flock=null;
   let food=false,water=false;
   for(const b of birds){const i=b.i,a=assets[i],s=status(i);const count=preview?s?.eggs??0:a&&a.price===0&&a.ready>0&&a.ready<=Date.now()/1000?2:0;eggs[i].visible=b.g.visible&&count>0;eggs[i].children.forEach((e,j)=>e.visible=j<count);if(!b.g.visible)continue;
-   const mode=preview?s.state:"idle";food=food||!preview||s.hunger<72||mode==="eat";water=water||!preview||s.thirst<72||mode==="drink";
-   const target=mode==="eat"?HEN_FEED:mode==="drink"?HEN_WATER:null;
+   const mode=preview?s.state:"idle",routine=henRoutine(now,i,mode,count,flock);food=food||!preview||s.hunger<72||routine==="eat";water=water||!preview||s.thirst<72||routine==="drink";
+   const target=routine==="eat"?HEN_FEED:routine==="drink"?HEN_WATER:null;
    if(b.nest.phase==="yard"){b.nest.x=b.g.position.x;b.nest.z=b.g.position.z;}
-   const nest=henNestMotion(b.nest,b.n,wantsNest(now,i,mode,count),dt);
-   if(nest){b.g.position.set(nest.x,nest.y,nest.z);b.g.rotation.y=nest.yaw;b.body.position.y=nest.brood?-.17:.025*Math.abs(Math.sin(now*12));b.head.rotation.x=nest.brood?.14+.035*Math.sin(now*2):.06;b.feet.forEach((l,j)=>{l.visible=!nest.brood;l.rotation.x=nest.walking?.38*Math.sin(now*12+j*Math.PI):0;});continue;}
+   const nest=henNestMotion(b.nest,b.n,routine==="brood",dt);
+   if(nest){b.g.position.set(nest.x,nest.y,nest.z);b.g.rotation.y=nest.yaw;b.body.position.y=nest.brood?-.17:.025*Math.abs(Math.sin(now*12));b.head.position.y=.54;b.head.rotation.x=nest.brood?.14+.035*Math.sin(now*2):.06;b.feet.forEach((l,j)=>{l.visible=!nest.brood;l.rotation.x=nest.walking?.38*Math.sin(now*12+j*Math.PI):0;});continue;}
    b.g.position.y=0;b.feet.forEach(l=>l.visible=true);
-   const x=target?target.x+(i-1)*.45:b.n.x+Math.sin(now*.36+i)*.65,z=target?target.z+.65:11.65+.36*Math.cos(now*.45+i);
-   const dx=x-b.g.position.x,dz=z-b.g.position.z,dist=Math.hypot(dx,dz),step=Math.min(1,dist<.04?1:1.8*dt/dist);
+   const destination=target?henTroughSpot(target,i):routine==="rest"?{x:b.g.position.x,z:b.g.position.z}:henYardTarget(now,i);
+   const dx=destination.x-b.g.position.x,dz=destination.z-b.g.position.z,dist=Math.hypot(dx,dz),step=Math.min(1,dist<.04?1:1.8*dt/dist);
    b.g.position.x+=dx*step;b.g.position.z+=dz*step;
-   if(dist>.07)b.g.rotation.y=Math.atan2(dx,dz);else if(target)b.g.rotation.y=Math.atan2(target.x-b.g.position.x,target.z-b.g.position.z);
-   const peck=target&&dist<.10;b.head.rotation.x=peck?.85+.16*Math.sin(now*9):.12*Math.sin(now*3+i);b.body.position.y=mode==="sick"?-.12:dist>.1?.025*Math.abs(Math.sin(now*12)):0;
+   if(dist>.07)b.g.rotation.y=Math.atan2(dx,dz);else if(target)b.g.rotation.y=Math.PI;
+   const peck=target&&dist<.10,down=peck?(routine==="drink"?.86+.14*Math.sin(now*5):.84+.20*Math.sin(now*10)):0;b.head.position.y=.54-(peck?.14:0);b.head.rotation.x=peck?down:.12*Math.sin(now*3+i);b.body.position.y=routine==="rest"?-.10:dist>.1?.035*Math.abs(Math.sin(now*12)):0;
    b.feet.forEach((l,j)=>l.rotation.x=dist>.10?.40*Math.sin(now*12+j*Math.PI):0);
   }
   contents[0].visible=food;contents[1].visible=water;
  }
- setAnimals(0,false,null);return {setAnimals,status,care,update};
+ setAnimals(0,false,null);return {setAnimals,status,care,cue,update};
 }

@@ -86,3 +86,7 @@ Owner screenshots showed oversized three-column cards, repetitive paragraphs, a 
 ## 2026-12-08 — West Ranch Gate
 
 Public Village now has a continuous west road, timber Ranch Gate, a matching fence opening and minimap/directory destination. Directory selection only guides the player; travel requires proximity and explicit interaction. World Full preserves the session flag and checks owned Rancher workspace access against the loaded account profile; otherwise it opens Starter Farm with an access explanation. Legacy World uses its existing cow-shed approach without changing realms. No contract or inventory changes. Browser and CI verification pending.
+
+## 2026-12-08 — Full-size Rancher Homestead
+
+Ranch Gate opens a separate World Full workspace with the same movement bounds as Starter Farm. Three long cattle pens, a chicken run, six planned apiary boxes, shared home/warehouse and connected dirt lanes use separate data and scene modules. Only canonical owned cows and hens appear in production mode (up to three each). A claimed non-Rancher can visit an explicitly labeled read-only sample-animal preview from the physical gate; no animal care, ownership changes or honey writes are enabled there. Honey remains planned until the contract implements it. Practice and legacy layouts remain unchanged. CI and physical mobile validation pending.

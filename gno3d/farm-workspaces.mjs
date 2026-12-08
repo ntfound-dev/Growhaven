@@ -1,7 +1,8 @@
+import {RANCH_SPAWN,ranchRoads} from "./ranch-layout.mjs";
 // Client-only location routing. Never changes land, crop slot IDs or account assets.
 export const professionWorkspaces = Object.freeze([
  Object.freeze({id:"starter",label:"Starter farm",role:"",x:2.35,z:.8,focus:"Farm & irrigation",detail:"Wheat, commercial crops, home and warehouse"}),
- Object.freeze({id:"rancher",label:"Rancher homestead",role:"Rancher",x:15,z:6.8,focus:"Rancher",detail:"Cow shed, chicken coop and animal production"}),
+ Object.freeze({id:"rancher",label:"Rancher homestead",role:"Rancher",...RANCH_SPAWN,focus:"Rancher",detail:"Cattle pens, chicken coop, apiary, home and warehouse"}),
  Object.freeze({id:"chef",label:"Town kitchen",role:"Chef",location:"village",x:4,z:8.5,focus:"Chef",detail:"Cooking and food production"}),
  Object.freeze({id:"craftsman",label:"Town workshop",role:"Craftsman",location:"village",x:-13.5,z:2.4,focus:"Craftsman",detail:"Tools, components and furniture"})
 ]);
@@ -41,6 +42,7 @@ export function workspaceShopLayer(id) {
 // Inner farm aisle ends inside the original fenced plot grid.
 const FARM_PASSAGE=Object.freeze({id:"farm-inner-aisle",x:2.35,z:-6.8,w:1.0,d:8.4});
 export function workspaceRoads(workspace,roads) {
+ if(workspace==="rancher")return ranchRoads(roads);
  const shared=["main","farmhouse","warehouse","village-lane"];
  const local={starter:["farm-gate","pond","reserve-lane-0","reserve-lane-1","gate-field-lane-west","gate-field-lane-east","east-meadow-lane","east-meadow-connector"],rancher:["cattle","coop-lane","village-shops"],chef:["village-shops"],craftsman:["tools"]};
  const selected=roads.filter(r=>shared.includes(r.id)||(local[workspace]??[]).includes(r.id));

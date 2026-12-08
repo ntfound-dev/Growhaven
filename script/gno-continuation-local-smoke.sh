@@ -389,23 +389,35 @@ EOF
   call farmer-c SelectProfession -args Farmer
   # Actual Rancher with two NFT animals produces the fertilizer; no NPC mint.
   call rancher-d Claim
+  call rancher-d GatherKitchenWater
   call rancher-d PlantBatch -args 3
   call rancher-d WaterBatch -args 3
   call rancher-d PlantCorn -args 0
   wait_ready 71 rancher-tutorial "LandState(\"$d\")" 2 0 "LandState(\"$d\")" 3 0 "CropJobs(\"$d\")" 1 1
   call rancher-d HarvestBatch -args 3
   call rancher-d HarvestCorn -args 0
+  call rancher-d GatherKitchenWater
   call rancher-d SellWheat
   call rancher-d SelectProfession -args Rancher
   call rancher-d BuyHen
   call rancher-d BuyCow
   query 'OwnerOf("3")' | grep -F "$d"
   query 'OwnerOf("4")' | grep -F "$d"
-  call rancher-d FeedAssetsBatch -args 3 -args 4 -args 0
+  if call rancher-d FeedAssetsBatch -args 3 -args 4 -args 0; then echo "Primary Rancher legacy NFT feed bypass"; exit 1; fi
+  if call rancher-d FeedBatch -args 1; then echo "Primary Rancher generic feed bypass"; exit 1; fi
+  if call rancher-d FeedLivestock -args 3 -args corn; then echo "Livestock water bypass"; exit 1; fi
+  call rancher-d FillLivestockWater -args hen -args 1
+  call rancher-d FillLivestockWater -args cow -args 1
+  call rancher-d WaterLivestock -args 3
+  call rancher-d WaterLivestock -args 4
+  call rancher-d FeedLivestock -args 3 -args corn
+  call rancher-d FeedLivestock -args 4 -args corn
   wait_ready 121 rancher-manure 'Asset(3)' 4 0 'Asset(4)' 4 0
-  call rancher-d CollectAssetsBatch -args 3 -args 4 -args 0
-  call rancher-d CollectManure -args henManure -args 1
-  call rancher-d CollectManure -args cowManure -args 2
+  call rancher-d CollectAnimalManure -args 3
+  call rancher-d CollectAnimalManure -args 4
+  if call rancher-d CollectAnimalManure -args 3; then echo "Managed manure replay succeeded"; exit 1; fi
+  call rancher-d CollectHen -args 3
+  call rancher-d CollectCow -args 4
   call rancher-d StartCompost -args 1 -args 2
   wait_ready 61 compost "CompostState(\"$d\")" 5 0
   call rancher-d CollectCompost

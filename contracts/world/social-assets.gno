@@ -65,7 +65,7 @@ func buyCow(owner address)(int,string){
 func feedCow(owner address,id int,now int64)string{
  h,f:=hens.get(id),farms.get(owner)
  if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready!=0||h.listingPrice!=0||f.corn<2{return "cow feed unavailable"}
- if h.care.enabled{return "use FeedLivestock for managed animal"}
+ if f.profession=="Rancher"||h.care.enabled{return "use FeedLivestock for managed animal"}
  if err:=ranchBatch(f,0);err!=""{return err}
  f.corn-=2;h.ready=now+workDuration(f,120);work(f);return ""
 }
@@ -81,7 +81,7 @@ func transferProductive(owner,recipient address,id int)string{
  if assetKind(h)=="hen"{return transferHen(owner,recipient,id)}
  return transferNFT(owner,owner,recipient,id)
 }
-func BuyCow(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<cowCost||ranchClassUsage(f,1)>=ranchSpeciesCapacity(f,"cow")||henCount>=maxBalance||freeAnimalSlot(f)<0{panic("cow purchase unavailable")};initProductive(cur);id,err:=buyCow(owner);must(err);return id}
+func BuyCow(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<cowCost||ranchClassUsage(f,1)>=ranchSpeciesCapacity(f,"cow")||henCount>=maxBalance||freeAnimalSlot(f)<0{panic("cow purchase unavailable")};initProductive(cur);id,err:=buyCow(owner);must(err);if f.profession=="Rancher"{must(enableLivestockCare(owner,id,time.Now().Unix()))};return id}
 func FeedCow(cur realm,id int){must(feedCow(caller(cur),id,time.Now().Unix()))}
 func CollectCow(cur realm,id int){must(collectCow(caller(cur),id,time.Now().Unix()))}
 func AssetDetails(id int)string{

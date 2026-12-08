@@ -271,3 +271,19 @@ test("V0.1 Farmer unsigned session ABI is bounded and rejects the live old realm
  assert.throws(()=>farmerV01Call(account,"gno.land/r/"+account+"/world_full",{action:"Harvest",args:[0]}));
  assert.ok(farmerV01ActionAllowed("TreatCrop"));assert.ok(!farmerV01ActionAllowed("ExpandLand"));assert.ok(!farmerV01ActionAllowed("InstallIrrigation"));
 });
+
+import {rancherV01ActionAllowed,rancherV01Call} from "../gno3d/chain/rancher-v01-contract.mjs";
+test("V0.1 Rancher session candidate bounds livestock and rejects payment or old realm calls",()=>{
+ const realm="gno.land/r/"+account+"/growhaven_v0_1";
+ const make=(action,args)=>rancherV01Call(account,realm,{action,args});
+ assert.deepEqual(make("FeedLivestock",[12,"cattleFeed"]).messages[0].value,{caller:account,send:"",pkg_path:realm,func:"FeedLivestock",args:["12","cattleFeed"]});
+ assert.deepEqual(make("StartCompost",[2,4]).messages[0].value.args,["2","4"]);
+ assert.throws(()=>make("WaterLivestock",[0]));
+ assert.throws(()=>make("FeedLivestock",[1,"unknown"]));
+ assert.throws(()=>make("StartCompost",[4,3]));
+ assert.throws(()=>make("FillLivestockWater",["hen",13]));
+ assert.throws(()=>make("StartRanchFeed",["hay",4]));
+ for(const action of ["BuyCow","BuyBeehive","StartLivestockBreeding","FinishLivestockBreeding","RenewQueen","SplitColony","TransferAsset","BuyListedAsset","RepairFarmTool","FeedAssetsBatch","FeedBatch"])assert.ok(!rancherV01ActionAllowed(action));
+ assert.throws(()=>rancherV01Call(account,WORLD_FULL_REALM,{action:"CollectHoney",args:[1]}));
+ assert.ok(rancherV01ActionAllowed("CollectAnimalManure"));
+});

@@ -68,6 +68,7 @@ func harvestCorn(f *farm,slot int,now int64) string {
  return ""
 }
 func feed(f *farm,slot int,now int64) string {
+ if f.profession=="Rancher"{return "primary Rancher requires owned livestock NFT"}
  if !validSlot(f,"Rancher",slot)||f.corn<1 { return "feed unavailable" }
  if f.animalSlots[slot]!=0 { return "slot occupied" }
  if err:=ranchBatch(f,slot);err!=""{return err}

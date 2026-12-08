@@ -21,7 +21,7 @@ func buyHen(owner address)(int,string){
 func feedHen(owner address,id int,now int64)string{
  h:=hens.get(id);f:=farms.get(owner)
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready!=0||h.listingPrice!=0||f.corn<1{return "hen feed unavailable"}
- if h.care.enabled{return "use FeedLivestock for managed animal"}
+ if f.profession=="Rancher"||h.care.enabled{return "use FeedLivestock for managed animal"}
  if err:=ranchBatch(f,0);err!=""{return err}
  f.corn--;h.ready=now+workDuration(f,60);work(f);return ""
 }
@@ -36,7 +36,7 @@ func transferHen(owner,recipient address,id int)string{
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||h.ready!=0||owner==recipient||a==nil||b==nil||a.ownedHens<1||ranchClassUsage(b,0)>=ranchSpeciesCapacity(b,"hen"){return "hen transfer unavailable"}
  return transferNFT(owner,owner,recipient,id)
 }
-func BuyHen(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<henCost||ranchClassUsage(f,0)>=ranchSpeciesCapacity(f,"hen")||henCount>=maxBalance||freeAnimalSlot(f)<0{panic("hen purchase unavailable")};initProductive(cur);id,err:=buyHen(owner);must(err);return id}
+func BuyHen(cur realm)int{owner:=caller(cur);f:=requireFarm(owner);if f.coins<henCost||ranchClassUsage(f,0)>=ranchSpeciesCapacity(f,"hen")||henCount>=maxBalance||freeAnimalSlot(f)<0{panic("hen purchase unavailable")};initProductive(cur);id,err:=buyHen(owner);must(err);if f.profession=="Rancher"{must(enableLivestockCare(owner,id,time.Now().Unix()))};return id}
 func FeedHen(cur realm,id int){must(feedHen(caller(cur),id,time.Now().Unix()))}
 func CollectHen(cur realm,id int){must(collectHen(caller(cur),id,time.Now().Unix()))}
 func TransferAsset(cur realm,id int,recipient address){must(transferProductive(caller(cur),recipient,id))}
@@ -94,6 +94,7 @@ func productiveBatchPreflight(owner address,ids [3]int,feeding bool,now int64)st
  }
  if count==0{return "empty productive batch"}
  if feeding{
+  if f.profession=="Rancher"{return "use FeedLivestock for managed animal"}
   active:=ranchActive(f);if active+count>facility(f,"Rancher")||f.corn<feedCost{return "ranch feed or shared capacity unavailable"}
   fee:=0;if f.secondary=="Rancher"{fee=count;if active==0{fee--};fee*=secondaryBatchFee}
   if f.coins<fee{return "secondary business maintenance requires Coin"}

@@ -404,6 +404,7 @@ const maxBusinessBatch=3
 func businessBatchPreflight(f *farm,role,action,item string,mask int,now int64)string{
  if role!="Rancher"&&role!="Chef"&&role!="Craftsman"{return "invalid batch role"}
  if action!="start"&&action!="finish"{return "invalid business action"}
+ if role=="Rancher"&&action=="start"&&f.profession=="Rancher"{return "primary Rancher requires owned livestock NFT"}
  slots:=facility(f,role)
  if mask<=0||mask>=(1<<slots){return "invalid business mask"}
  count,fee:=0,0

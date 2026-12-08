@@ -10,6 +10,7 @@ func TestV01ManagedLivestock(cur realm,t *testing.T){
  f:=&farm{profession:"Rancher",coins:100,corn:4,animalMedicine:1,energy:100,satiety:100,hydration:100,happiness:100}
  farms.set(a,f);farms.set(b,&farm{profession:"Farmer"})
  h,e:=buyHen(a);if e!=""{t.Fatal(e)};c,e:=buyCow(a);if e!=""{t.Fatal(e)}
+ if feedHen(a,h,100)==""||feedCow(a,c,100)==""||applyProductiveBatch(a,[3]int{h,c,0},true,100)==""||feed(f,0,100)==""||businessBatchPreflight(f,"Rancher","start","",1,100)==""||f.corn!=4{t.Fatal("primary Rancher legacy start blocked")}
  if enableLivestockCare(b,h,100)==""||enableLivestockCare(a,h,100)!=""||enableLivestockCare(a,c,100)!=""{t.Fatal("care owner")}
  if feedHen(a,h,100)==""||feedLivestock(a,h,"corn",100)==""{t.Fatal("water required and legacy blocked")}
  f.kitchenGoods[0]=2

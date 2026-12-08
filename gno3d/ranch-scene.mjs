@@ -1,6 +1,6 @@
-import {CATTLE_BARN,CATTLE_ROOF,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch7";
-import {createRanchActors} from "./ranch-actors.mjs?v=ranch7";
-import {createManurePiles} from "./ranch-manure.mjs?v=ranch8";
+import {CATTLE_BARN,CATTLE_ROOF,CATTLE_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch9";
+import {createRanchActors} from "./ranch-actors.mjs?v=ranch9";
+import {createManurePiles} from "./ranch-manure.mjs?v=ranch9";
 
 // Only presentation. Static timber and building meshes are batched by color.
 export function buildRanchScene(T,root){
@@ -16,7 +16,7 @@ export function buildRanchScene(T,root){
    for(const y of [.32,.77])block(e.x,y,e.z,e.w,.13,e.d,rail);
    for(let j=0;j<=n;j++){const k=-len/2+j*len/n;block(e.x+(vertical?0:k),.55,e.z+(vertical?k:0),.2,1.1,.2,wood);}
   }
-  if(s.gate){const z=s.z+(s.kind==="cow"?1:-1)*s.d/2;for(const side of [-1,1]){block(s.x+side*s.gate/2,.77,z,.25,1.54,.25,wood);block(s.x+side*(s.gate/2+.64),.65,z,1.28,.14,.13,wood);block(s.x+side*(s.gate/2+.64),.32,z,1.28,.14,.13,wood);}}
+  if(s.gate&&s.kind!=="cow"){const z=s.z+(s.kind==="cow"?1:-1)*s.d/2;for(const side of [-1,1]){block(s.x+side*s.gate/2,.77,z,.25,1.54,.25,wood);block(s.x+side*(s.gate/2+.64),.65,z,1.28,.14,.13,wood);block(s.x+side*(s.gate/2+.64),.32,z,1.28,.14,.13,wood);}}
  }
  function floor(s,color){block(s.x,.025,s.z,s.w-.12,.06,s.d-.12,color);}
  function shelter(x,z,w,d){
@@ -39,12 +39,24 @@ export function buildRanchScene(T,root){
  const bladeGeo=new T.BoxGeometry(1,1,1),bladeMats=[0x688941,0x86a252,0xa7b65b,0xb9a45e].map(color=>new T.MeshStandardMaterial({color,roughness:1}));
  const barn=CATTLE_BARN;
  floor(barn,0xb59c69);fence(barn);
+ for(const g of CATTLE_GATES){
+  for(const part of cattleGateParts(g)){
+   if(part.post){block(part.x,.83,part.z,part.w,1.66,part.d,wood);block(part.x,1.68,part.z,.32,.12,.32,rail);}
+   else{for(const y of [.34,.78])block(part.x,y,part.z,part.w,.14,part.d,rail);block(part.x,.54,part.z+g.side*.58,.18,1.08,.17,wood);block(part.x,.57,part.z+g.side*.16,.19,.16,.14,0x65716b);}
+  }
+  // The lintel is above avatar height; the two leaves are swung out of the walkway.
+  block(g.x,2.56,g.z,g.width+.48,.22,.27,wood);
+  for(const dir of [-1,1])block(g.x+dir*g.width/2,2.04,g.z,.24,.78,.24,wood);
+ }
  // Ventilated continuous roof covers every cow and both troughs.
  const {z:rearZ,w:roofWidth,d:roofDepth}=CATTLE_ROOF;
  for(const x of [-10.65,-7,-3.5,0,3.5,7,10.65]){
-  for(const z of [-17.82,-9.72])block(x,1.65,z,.23,3.3,.23,wood);
+  block(x,1.65,-9.72,.23,3.3,.23,wood);
+  if(x!==0)block(x,1.65,-17.82,.23,3.3,.23,wood);
  }
- for(let i=0;i<7;i++)block(0,.22+i*.35,-17.82,22,.31,.14,i%2?0xb89062:0xc6a172);
+ for(const wall of cattleRearWallSegments())for(let i=0;i<7;i++)block(wall.x,.22+i*.35,wall.z,wall.w,.31,wall.d,i%2?0xb89062:0xc6a172);
+ // Rear doorway has its own high header instead of a central blocking post.
+ block(0,3.19,-17.82,barn.rearGate+.45,.22,.24,wood);
  for(const x of [-10.65,10.65])for(const y of [2.84,3.15])block(x,y,rearZ,.18,.16,8.1,wood);
  buildingRoof=true;
  for(const side of [-1,1]){
@@ -74,6 +86,7 @@ export function buildRanchScene(T,root){
   block(s.x-.85,.31,s.z-2.15,.72,.58,.8,0xd7b15c);
  }
  sign("CATTLE BARN",barn.x+5.9,barn.z+barn.d/2-.18);
+ sign("MILK & MANURE",barn.x+5.9,barn.z-barn.d/2-.35);
  const c=CHICKEN_RUN;floor(c,0xc2aa7c);fence(c);
  for(const x of [c.x-3,c.x+3]){shelter(x,c.z+2.35,3.9,3);block(x,.48,c.z+2.4,3.5,.8,2.5,0xb08a55);block(x,.62,c.z+1.08,2.7,.5,.16,wood);for(const a of [-1,1])block(x+a*.75,.34,c.z+.65,.65,.14,.9,rail,.0);}
  block(c.x,.22,c.z-.6,2,.38,.7,wood);block(c.x,.43,c.z-.6,1.8,.08,.5,0xc5a25b);sign("CHICKEN COOP",c.x,c.z-c.d/2+.18);

@@ -2,12 +2,19 @@ import {rect,blocked} from "./rooms.mjs";
 // World Full only. Same 50 x 50 walkable boundary as Starter Farm.
 export const RANCH_SPAWN=Object.freeze({x:0,z:20.5});
 // One long communal shed, six aligned stalls and a walkable front aisle.
-export const CATTLE_BARN=Object.freeze({id:"cattle",x:0,z:-12,w:22,d:12,kind:"cow",gate:3.2,serviceGate:2.8,serviceZ:-16.4});
+export const CATTLE_BARN=Object.freeze({id:"cattle",x:0,z:-12,w:22,d:12,kind:"cow",gate:3.2,rearGate:3.2,serviceGate:2.8,serviceZ:-16.4});
 export const COW_STALLS=Object.freeze([-8.75,-5.25,-1.75,1.75,5.25,8.75].map((x,i)=>Object.freeze({id:"stall-"+(i+1),x,z:-12.3,w:3.3,d:5.5})));
 export const CATTLE_ROOF=Object.freeze({x:0,z:-13.65,w:23,d:9.8});
 export const STALL_FEED=Object.freeze({x:-.72,z:2.25,w:1.32,d:.7,surface:.64});
 export const STALL_WATER=Object.freeze({x:.72,z:2.25,w:1.32,d:.7,surface:.55});
 export function ranchTrough(slot,action){const s=COW_STALLS[slot],v=action==="feed"?STALL_FEED:action==="water"?STALL_WATER:null;return s&&v?{x:s.x+v.x,y:v.surface,z:s.z+v.z}:null;}
+export const CATTLE_GATES=Object.freeze([
+ Object.freeze({id:"front",x:CATTLE_BARN.x,z:CATTLE_BARN.z+CATTLE_BARN.d/2,width:CATTLE_BARN.gate,side:1}),
+ Object.freeze({id:"rear",x:CATTLE_BARN.x,z:CATTLE_BARN.z-CATTLE_BARN.d/2,width:CATTLE_BARN.rearGate,side:-1})
+]);
+// Open timber leaves and posts share geometry with the collision map.
+export function cattleGateParts(g){return [-1,1].flatMap(dir=>{const x=g.x+dir*g.width/2;return [{x,z:g.z,w:.24,d:.24,post:true},{x,z:g.z+g.side*.67,w:.14,d:1.34,post:false}];});}
+export function cattleRearWallSegments(){const b=CATTLE_BARN,w=(b.w-b.rearGate)/2;return [-1,1].map(dir=>({x:b.x+dir*(b.rearGate+w)/2,z:b.z-b.d/2+.18,w,d:.14}));}
 export const COW_PENS=Object.freeze([CATTLE_BARN]);
 export const CATTLE_CARE=Object.freeze({type:"barn",kind:"cow",x:0,z:-8.5});
 export const CHICKEN_CARE=Object.freeze({type:"barn",kind:"hen",x:-12,z:9.2});
@@ -22,7 +29,10 @@ export function cowWorkTarget(slot,action){const s=COW_STALLS[slot];if(!s)return
 export const RANCH_ROADS=Object.freeze([
  {id:"ranch-cattle-aisle",x:0,z:-4.75,w:25,d:2.2},
  {id:"ranch-cattle-link",x:0,z:-1.9,w:2.2,d:5.7},
- {id:"ranch-service-side",x:12.65,z:-10.55,w:2.1,d:12.6},
+ {id:"ranch-service-side",x:12.65,z:-12.5,w:2.1,d:16.5},
+ {id:"ranch-front-door",x:0,z:-6,w:3.2,d:3.2},
+ {id:"ranch-rear-door",x:0,z:-18.35,w:3.2,d:4.0},
+ {id:"ranch-rear-connector",x:6.325,z:-20.0,w:14.75,d:2.1},
  {id:"ranch-service-entry",x:11.9,z:-16.4,w:3.1,d:2.1},
  {id:"ranch-service-rear",x:0,z:-16.4,w:22,d:2.1},
  {id:"ranch-chickens",x:-12,z:3.7,w:2.2,d:6.4},
@@ -36,8 +46,8 @@ export function ranchFenceSegments(s){
  for(const side of [-1,1]){
   if(side===1&&s.serviceGate){const lo=s.z-s.d/2,hi=s.z+s.d/2,glo=s.serviceZ-s.serviceGate/2,ghi=s.serviceZ+s.serviceGate/2;add(s.x+s.w/2,(lo+glo)/2,.16,glo-lo);add(s.x+s.w/2,(ghi+hi)/2,.16,hi-ghi);}
   else add(s.x+side*s.w/2,s.z,.16,s.d);
-  const z=s.z+side*s.d/2,entrance=s.gate&&side===(s.kind==="cow"?1:-1);
-  if(entrance){const len=(s.w-s.gate)/2;for(const dir of [-1,1])add(s.x+dir*(s.gate+len)/2,z,len,.16);}
+  const z=s.z+side*s.d/2,width=s.kind==="cow"?(side===1?s.gate:s.rearGate):(side===-1?s.gate:0);
+  if(width){const len=(s.w-width)/2;for(const dir of [-1,1])add(s.x+dir*(width+len)/2,z,len,.16);}
   else add(s.x,z,s.w,.16);
  }
  return edges;
@@ -46,7 +56,7 @@ export function ranchFenceSegments(s){
 export const cattleStallBlocks=()=>COW_STALLS.map(s=>rect(s.x,s.z+.40,s.w,s.d-.80));
 export const chickenFixtures=()=>[rect(CHICKEN_RUN.x,CHICKEN_RUN.z-.6,2,.7),...[-3,3].map(x=>rect(CHICKEN_RUN.x+x,CHICKEN_RUN.z+2.35,3.9,3))];
 export function ranchColliders(){
- return [...RANCH_DISTRICTS.flatMap(s=>ranchFenceSegments(s).map(e=>rect(e.x,e.z,e.w,e.d))),...cattleStallBlocks(),...chickenFixtures(),rect(APIARY.x,APIARY.z,APIARY.w,APIARY.d)];
+ return [...RANCH_DISTRICTS.flatMap(s=>ranchFenceSegments(s).map(e=>rect(e.x,e.z,e.w,e.d))),...CATTLE_GATES.flatMap(g=>cattleGateParts(g).map(e=>rect(e.x,e.z,e.w,e.d))),...cattleRearWallSegments().map(e=>rect(e.x,e.z,e.w,e.d)),...cattleStallBlocks(),...chickenFixtures(),rect(APIARY.x,APIARY.z,APIARY.w,APIARY.d)];
 }
 export function ranchInteraction(x,z){
  const points=[...RANCH_CARE_POINTS,RANCH_APPROACHES.find(p=>p.kind==="honey")];

@@ -12,11 +12,11 @@ import {farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,fenceBounds,canRestoreFe
 import {stick,approach,angleDelta,worldInput,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {readNftPortfolio} from "./chain/nft-portfolio.mjs";
-import {renderCanonicalBarn} from "./assets/animal-workspace.mjs?v=ranch7";
-import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget} from "./ranch-layout.mjs?v=ranch7";
-import {buildRanchScene} from "./ranch-scene.mjs?v=ranch8";
-import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "./ranch-player.mjs?v=ranch7";
-import {createRanchProps} from "./ranch-props.mjs?v=ranch7";
+import {renderCanonicalBarn} from "./assets/animal-workspace.mjs?v=ranch9";
+import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget} from "./ranch-layout.mjs?v=ranch9";
+import {buildRanchScene} from "./ranch-scene.mjs?v=ranch9";
+import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "./ranch-player.mjs?v=ranch9";
+import {createRanchProps} from "./ranch-props.mjs?v=ranch9";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {farmRoads,FENCES,farmHouses,farmShops,COOP} from "./layout.mjs";
 import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,MEALS,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "./poultry.mjs";
@@ -27,7 +27,7 @@ import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canF
 import {makeWorkRoute,chainWorkRoute,chainVisualDelta,farmWorkPose,fieldWorkTargets,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs?v=work28";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "./gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
-import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=ranch7";
+import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=ranch9";
 import {mountWorldPanel} from "./world-profile-panel.mjs?v=journal17";
 import {entrySession} from "./chain/entry-session.mjs";
 import {villagePortal,nearPortal} from "./village-layout.mjs";

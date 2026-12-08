@@ -118,3 +118,7 @@ A right-side entrance and rear service aisle provide individual milk/manure stat
 ### 2026-12-08 — More visible manure
 
 Replaced each tiny four-pebble model with three larger, irregular flattened manure pats on the ground, using shared geometry/materials in ranch-manure.mjs. Shovel collection now includes brown scoop particles. Clusters disappear on the existing collection state and return on the existing production cycle; cosmetic quantity does not increase rewards, capacity or contract output. CI and physical-device appearance pending.
+
+### 2026-12-08 — Front and rear cattle entrances
+
+Added a 3.2-unit rear doorway aligned to the service aisle and a continuous exterior return path linking the rear gate to the right-side lane. Both front and rear have visible timber gate leaves fixed in the open position, matching collision posts and overhead headers. Rear wall planks are split around the opening and the blocking central column is removed. No changes to cows, production, or contract state. Regression tests use actual player radius. CI and device validation pending.

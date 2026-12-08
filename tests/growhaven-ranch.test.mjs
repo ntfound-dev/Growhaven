@@ -85,3 +85,15 @@ test("Manure is a visible cluster of three ground-level pats without adding prod
  const c=createSampleCow(0);assert.equal(applySampleCare(c,"clean",0),true);assert.equal(applySampleCare(c,"clean",1),false);
  const scene=readFileSync(new URL("../gno3d/ranch-scene.mjs",import.meta.url),"utf8");assert.match(scene,/createManurePiles\(T,root,COW_STALLS.map/);
 });
+
+import {CATTLE_GATES,cattleGateParts,cattleRearWallSegments} from "../gno3d/ranch-layout.mjs";
+import {PLAYER_RADIUS} from "../gno3d/rooms.mjs";
+test("Front and rear barn doors are walkable through the full wall and open leaf assemblies",()=>{
+ const solids=ranchColliders(),roads=ranchRoads(farmRoads(true)).map(r=>rect(r.x,r.z,r.w,r.d));
+ assert.equal(CATTLE_GATES.length,2);
+ for(const g of CATTLE_GATES){assert.ok(g.width>2*PLAYER_RADIUS);for(let dz=-1.65;dz<=1.65;dz+=.05){assert.equal(blocked(g.x,g.z+dz,solids,PLAYER_RADIUS),false,g.id+" doorway blocked");if(dz*g.side>=0&&Math.abs(dz)<=1.5)assert.ok(blocked(g.x,g.z+dz,roads,.05));}
+ for(const part of cattleGateParts(g))assert.equal(blocked(part.x,part.z,solids,PLAYER_RADIUS),true);}
+ for(const wall of cattleRearWallSegments())assert.equal(blocked(wall.x,wall.z,solids,PLAYER_RADIUS),true);
+ for(let z=-20;z<=-5;z+=.05)assert.equal(blocked(12.65,z,solids,PLAYER_RADIUS),false);
+ for(let x=0;x<=12.65;x+=.05)assert.equal(blocked(x,-20,solids,PLAYER_RADIUS),false);
+});

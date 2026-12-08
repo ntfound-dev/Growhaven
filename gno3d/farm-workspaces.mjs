@@ -1,4 +1,4 @@
-import {RANCH_SPAWN,ranchRoads} from "./ranch-layout.mjs?v=ranch7";
+import {RANCH_SPAWN,ranchRoads} from "./ranch-layout.mjs?v=ranch9";
 // Client-only location routing. Never changes land, crop slot IDs or account assets.
 export const professionWorkspaces = Object.freeze([
  Object.freeze({id:"starter",label:"Starter farm",role:"",x:2.35,z:.8,focus:"Farm & irrigation",detail:"Wheat, commercial crops, home and warehouse"}),

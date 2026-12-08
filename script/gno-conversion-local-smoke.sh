@@ -5,7 +5,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
 mode="${1:-conversion}"
-[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle || "$mode" == state-scale || "$mode" == grow-settlement ]] || exit 1
+[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle || "$mode" == state-scale || "$mode" == grow-settlement || "$mode" == grow-market ]] || exit 1
 # Local CI budget only: reserve headroom for persisted V0.1 state.
 call_gas_wanted=30000000
 if [[ "$mode" == state-scale ]]; then call_gas_wanted=40000000; fi
@@ -160,12 +160,34 @@ func LocalCISettlementFund(cur realm,owner address){
 }
 EOF
 fi
+if [[ "$mode" == grow-market ]]; then
+ candidate="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1"
+ realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_market_v0_1"
+ python3 "$root/script/prepare-world-v01-local.py" "$work/candidate"
+ node_dir="$work/market"
+ mkdir "$node_dir"
+ cp "$root/contracts/settlement/"{gnomod.toml,market.gno} "$node_dir/"
+ cat >>"$fixture" <<'EOF'
+func LocalCIMarketFund(cur realm,owner address){
+ initialize(cur)
+ if !owner.IsValid()||owner==vault{panic("invalid fixture owner")}
+ check(ledger.Transfer(vault,owner,1000000))
+}
+EOF
+ cat >"$work/candidate/local_market_setup.gno" <<'EOF'
+package growhaven_v0_1
+func LocalCIMarketStock(cur realm){
+ f:=requireFarm(caller(cur));if f.corn!=0||!canStore(f,3){panic("fixture stock unavailable")};f.corn=3
+}
+EOF
+fi
 gnodev local -C "$node_dir" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
 query(){ gnokey -home "$home" -remote "$rpc" query -data "$1" vm/qeval; }
 ready=false
 ready_query="$realm.FarmCount()"
 if [[ "$mode" == grow-settlement ]]; then ready_query="$realm.ProofCount()"; fi
+if [[ "$mode" == grow-market ]]; then ready_query="$realm.ListingCount()"; fi
 for _ in $(seq 1 90); do
  if ! kill -0 "$node_pid" 2>/dev/null; then echo "Local node stopped; raw log withheld"; exit 1; fi
  if curl -fsS "$rpc/status" 2>/dev/null | grep -q "$chain" && query "$ready_query" 2>/dev/null | grep -Fq '(0 int)'; then ready=true; break; fi
@@ -225,6 +247,52 @@ if [[ "$mode" == grow-settlement ]]; then
  same "$realm.Liability()" '(0 int64)'
  same "$grow.TotalSupply()" '(100000000000000 int64)'
  echo "PASS: separate realm direct GROW allowance, rollback, custody, buyer release/refund, replay and surplus isolation"
+ exit 0
+fi
+if [[ "$mode" == grow-market ]]; then
+ same(){ query "$1" | grep -F "$2"; }
+ deny(){
+  local reason="$1" output;shift
+  if output="$(call "$@" 2>&1)"; then echo "Unexpected success: $3" >&2;exit 1;fi
+  grep -F "$reason" <<<"$output" || { printf '%s\n' "$output";exit 1; }
+ }
+ deadline(){
+  query "$realm.Listing($1)" | sed -nE 's/.*\|([0-9]+)".*/\1/p'
+ }
+ call a "$candidate" Claim
+ call b "$candidate" Claim
+ call b "$candidate" LocalCIMarketStock
+ call a "$grow" LocalCIMarketFund -args "$a"
+ deny 'unauthorized GROW market' a "$candidate" MarketDeliverCommodity -args "$a" -args "$b" -args corn -args 1
+ call b "$realm" ListCommodity -args corn -args 2 -args 100000 -args 600
+ call b "$realm" ListCommodity -args corn -args 2 -args 100000 -args 600
+ actor="$(query "$realm.MarketActor()" | grep -oE 'g1[0-9a-z]{38}' | head -n 1)"
+ [[ "$actor" == g1* && "$actor" != "$a" && "$actor" != "$b" ]]
+ d1="$(deadline 1)";d2="$(deadline 2)"
+ [[ "$d1" =~ ^[0-9]+$ && "$d2" =~ ^[0-9]+$ ]]
+ deny 'exact GROW allowance required' a "$realm" BuyCommodity -args 1 -args "$b" -args corn -args 2 -args 100000 -args "$d1"
+ call a "$grow" Approve -args "$actor" -args 100000
+ deny 'GROW quote unavailable' a "$realm" BuyCommodity -args 1 -args "$b" -args corn -args 2 -args 99999 -args "$d1"
+ call a "$realm" BuyCommodity -args 1 -args "$b" -args corn -args 2 -args 100000 -args "$d1"
+ same "$grow.BalanceOf(\"$a\")" '(900000 int64)'
+ same "$grow.BalanceOf(\"$b\")" '(100000 int64)'
+ same "$grow.Allowance(\"$a\",\"$actor\")" '(0 int64)'
+ same "$candidate.ItemStock(\"$a\",\"corn\")" 'v1|2|0|0'
+ same "$candidate.ItemStock(\"$b\",\"corn\")" 'v1|1|0|0'
+ same "$realm.Listing(1)" 'v1|1|SOLD|'
+ deny 'GROW quote unavailable' a "$realm" BuyCommodity -args 1 -args "$b" -args corn -args 2 -args 100000 -args "$d1"
+ call a "$grow" Approve -args "$actor" -args 100000
+ deny 'GROW goods or capacity unavailable' a "$realm" BuyCommodity -args 2 -args "$b" -args corn -args 2 -args 100000 -args "$d2"
+ same "$grow.BalanceOf(\"$a\")" '(900000 int64)'
+ same "$grow.BalanceOf(\"$b\")" '(100000 int64)'
+ same "$grow.Allowance(\"$a\",\"$actor\")" '(100000 int64)'
+ same "$realm.Listing(2)" 'v1|2|OPEN|'
+ deny 'GROW cancellation unavailable' a "$realm" CancelCommodity -args 2
+ call b "$realm" CancelCommodity -args 2
+ same "$realm.ActiveListings(\"$b\")" '(0 int)'
+ same "$candidate.CoinSupply()" 'v1|40|0|40'
+ same "$grow.TotalSupply()" '(100000000000000 int64)'
+ echo "PASS: renamed candidate atomic GROW commodity sale, stale stock rollback, quote, caller, replay and conservation"
  exit 0
 fi
 # Exercise the exported production authorization guards with actual signed

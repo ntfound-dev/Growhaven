@@ -187,6 +187,9 @@ jobs:
           - suite: nft-lifecycle
             minutes: 5
             command: bash script/gno-conversion-local-smoke.sh nft-lifecycle
+          - suite: grow-market
+            minutes: 8
+            command: bash script/gno-conversion-local-smoke.sh grow-market
           - suite: grow-settlement
             minutes: 8
             command: bash script/gno-conversion-local-smoke.sh grow-settlement

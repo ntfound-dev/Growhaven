@@ -261,3 +261,27 @@ func ExpireActiveTrades(cur realm,owner address,limit int)int{_=caller(cur);retu
 
 // Full bounded ledger page for a read-only external indexer, including terminal rows.
 func OrderLedgerPage(start,limit int)string{return orderLedgerPage(start,limit,"",address(""),0,true)}
+
+// V0.1-only callback. The manual GROW market is the sole authorized caller;
+// never grant a gameplay session access to that separate realm. Legacy Coin
+// records and statistics are not used for GROW settlement.
+const growMarketRealm = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_market_v0_1"
+const growMarketWorld = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1"
+func marketDeliverCommodity(buyer,seller address,item string,quantity int)string{
+ if buyer==seller||!tradeItem(item)||quantity<1||quantity>maxOrderQty{return "invalid GROW goods"}
+ b,s:=farms.get(buyer),farms.get(seller)
+ if b==nil||s==nil{return "claim first"}
+ from,to:=stock(s,item),stock(b,item)
+ if from==nil||to==nil||*from<quantity||*to>maxBalance-quantity||!canStore(b,quantity){return "GROW goods or capacity unavailable"}
+ *from-=quantity;*to+=quantity
+ return ""
+}
+func MarketDeliverCommodity(cur realm,buyer,seller address,item string,quantity int){
+ if !cur.IsCurrent()||cur.PkgPath()!=growMarketWorld||cur.Previous().PkgPath()!=growMarketRealm{panic("unauthorized GROW market")}
+ must(marketDeliverCommodity(buyer,seller,item,quantity))
+}
+func GrowCommodityAvailable(owner address,item string,quantity int)bool{
+ f:=farms.get(owner)
+ if f==nil||!tradeItem(item)||quantity<1||quantity>maxOrderQty{return false}
+ n:=stock(f,item);return n!=nil&&*n>=quantity
+}

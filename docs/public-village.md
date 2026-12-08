@@ -90,3 +90,7 @@ Public Village now has a continuous west road, timber Ranch Gate, a matching fen
 ## 2026-12-08 — Full-size Rancher Homestead
 
 Ranch Gate opens a separate World Full workspace with the same movement bounds as Starter Farm. Three long cattle pens, a chicken run, six planned apiary boxes, shared home/warehouse and connected dirt lanes use separate data and scene modules. Only canonical owned cows and hens appear in production mode (up to three each). A claimed non-Rancher can visit an explicitly labeled read-only sample-animal preview from the physical gate; no animal care, ownership changes or honey writes are enabled there. Honey remains planned until the contract implements it. Practice and legacy layouts remain unchanged. CI and physical mobile validation pending.
+
+### 2026-12-08 — Walk-in cattle barn
+
+Replaced the three individual sheds with one 22 × 12 cattle barn, a continuous timber/clay roof, three aligned cow stalls and a clear covered-edge service aisle. Cattle and chicken gates now have actual openings driven by the same fence segments used for collision. Care interactions are inside the enclosures. Canonical three-cow capacity and read-only sample mode are unchanged. Browser validation pending.

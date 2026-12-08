@@ -154,3 +154,7 @@ Moved the general Chicken Coop care point to z=10.4 and narrowed its radius; chi
 ### 2026-12-08 — Chicken manure pickup
 
 Added proximity-based individual chicken dropping interaction, shovel and separate waste bucket props, scoop particles and one-time local pickup IDs. Gate interaction retains priority. Cleanup is cosmetic in preview and owned ranch visits; no inventory or on-chain manure reward until a dedicated contract action exists. Existing 18-object pool is reused. Regression tests cover pickup, distance, ID reuse and bounded litter. CI/device verification pending.
+
+### 2026-12-08 — Apiary practice gameplay
+
+Six individual hives, a sliding gate, walkable service lanes, flower beds and a shallow water station replace the blocked planned apiary. Eighteen low-poly bees fly between hives and flowers. Per-hive local nectar and health, inspection/care, smoker calming, and honey harvest with lid, frame and jar animations use a 75-second base practice cycle; no honey assets, currency or on-chain actions are created. Existing cattle/hen state is unchanged. CI and device validation pending.

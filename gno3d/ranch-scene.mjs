@@ -1,8 +1,9 @@
-import {CATTLE_BARN,CATTLE_ROOF,RANCH_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch16";
-import {createRanchActors} from "./ranch-actors.mjs?v=ranch16";
-import {createManurePiles} from "./ranch-manure.mjs?v=ranch16";
-import {createRanchGates} from "./ranch-gates.mjs?v=ranch16";
-import {buildChickenCoop} from "./ranch-hens.mjs?v=ranch16";
+import {CATTLE_BARN,CATTLE_ROOF,RANCH_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch17";
+import {createRanchActors} from "./ranch-actors.mjs?v=ranch17";
+import {createManurePiles} from "./ranch-manure.mjs?v=ranch17";
+import {createRanchGates} from "./ranch-gates.mjs?v=ranch17";
+import {buildChickenCoop} from "./ranch-hens.mjs?v=ranch17";
+import {buildApiary} from "./ranch-apiary.mjs?v=ranch17";
 
 // Only presentation. Static timber and building meshes are batched by color.
 export function buildRanchScene(T,root){
@@ -18,7 +19,7 @@ export function buildRanchScene(T,root){
    for(const y of [.32,.77])block(e.x,y,e.z,e.w,.13,e.d,rail);
    for(let j=0;j<=n;j++){const k=-len/2+j*len/n;block(e.x+(vertical?0:k),.55,e.z+(vertical?k:0),.2,1.1,.2,wood);}
   }
-  if(s.gate&&s.kind!=="cow"&&s.kind!=="hen"){const z=s.z+(s.kind==="cow"?1:-1)*s.d/2;for(const side of [-1,1]){block(s.x+side*s.gate/2,.77,z,.25,1.54,.25,wood);block(s.x+side*(s.gate/2+.64),.65,z,1.28,.14,.13,wood);block(s.x+side*(s.gate/2+.64),.32,z,1.28,.14,.13,wood);}}
+  if(s.gate&&s.kind!=="cow"&&s.kind!=="hen"&&s.kind!=="honey"){const z=s.z+(s.kind==="cow"?1:-1)*s.d/2;for(const side of [-1,1]){block(s.x+side*s.gate/2,.77,z,.25,1.54,.25,wood);block(s.x+side*(s.gate/2+.64),.65,z,1.28,.14,.13,wood);block(s.x+side*(s.gate/2+.64),.32,z,1.28,.14,.13,wood);}}
  }
  function floor(s,color){block(s.x,.025,s.z,s.w-.12,.06,s.d-.12,color);}
  function shelter(x,z,w,d){
@@ -96,15 +97,15 @@ export function buildRanchScene(T,root){
  const cc=coopCanvas.getContext("2d");cc.fillStyle="#795733";cc.fillRect(0,0,512,96);cc.strokeStyle="#e4cda2";cc.lineWidth=4;cc.strokeRect(5,5,502,86);cc.fillStyle="#fff0d6";cc.font="bold 36px Georgia";cc.textAlign="center";cc.textBaseline="middle";cc.fillText("CHICKEN COOP",256,48);
  const coopMap=new T.CanvasTexture(coopCanvas);coopMap.colorSpace=T.SRGBColorSpace;
  const coopBoard=new T.Mesh(new T.PlaneGeometry(2.42,.45),new T.MeshBasicMaterial({map:coopMap}));coopBoard.position.set(c.x,2.56,c.z-c.d/2-.155);coopBoard.rotation.y=Math.PI;root.add(coopBoard);
- const a=APIARY;floor(a,0xa6ad70);fence(a);
- for(const dx of [-3.6,0,3.6])for(const dz of [-1.8,1.8]){
-  const x=a.x+dx,z=a.z+dz;
-  for(const side of [-1,1])block(x+side*.39,.25,z,.13,.5,.75,wood);
-  for(let i=0;i<3;i++)block(x,.65+i*.32,z,1.12,.31,.82,i%2?cream:0xd6a94e);
-  block(x,1.47,z,1.25,.15,.95,roof);block(x,.62,z-.425,.42,.08,.07,wood);
-  for(const k of [-1,1]){block(x+k*.75,.17,z+.45,.07,.34,.07,0x617d3d);block(x+k*.75,.36,z+.45,.22,.10,.22,0xe9c65d);}
- }
- sign("APIARY · PLANNED",a.x,a.z-a.d/2+.18);
+ const a=APIARY;floor(a,0xa7b379);fence(a);
+ const apiary=buildApiary(T,root,block);
+ // Low paths between the rows and small fixed sign above the gate.
+ block(a.x,.066,11.96,10.4,.025,1.65,0xd2c29a);
+ block(a.x,.066,15.25,10.4,.025,1.42,0xd2c29a);
+ for(const x of [10.2,13.8])block(x,.066,11.9,1.45,.025,7.9,0xd2c29a);
+ const apiCanvas=document.createElement("canvas");apiCanvas.width=512;apiCanvas.height=96;
+ const ac=apiCanvas.getContext("2d");ac.fillStyle="#795733";ac.fillRect(0,0,512,96);ac.strokeStyle="#e4cda2";ac.lineWidth=4;ac.strokeRect(5,5,502,86);ac.fillStyle="#fff0d6";ac.font="bold 36px Georgia";ac.textAlign="center";ac.textBaseline="middle";ac.fillText("APIARY",256,48);
+ const apiMap=new T.CanvasTexture(apiCanvas);apiMap.colorSpace=T.SRGBColorSpace;const apiBoard=new T.Mesh(new T.PlaneGeometry(2.42,.45),new T.MeshBasicMaterial({map:apiMap}));apiBoard.position.set(a.x,2.56,a.z-a.d/2-.155);apiBoard.rotation.y=Math.PI;root.add(apiBoard);
  for(const [batch,isRoof] of [[batches,false],[roofBatches,true]])for(const [color,matrices] of batch){const mesh=new T.InstancedMesh(unit,new T.MeshStandardMaterial({color,roughness:.88}),matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();root.add(mesh);if(isRoof)roofMeshes.push(mesh);}
  const gates=createRanchGates(T,root);
  const manurePiles=createManurePiles(T,root,COW_STALLS.map((_,i)=>cowWorkTarget(i,"clean")));
@@ -112,11 +113,11 @@ export function buildRanchScene(T,root){
  const actors=createRanchActors(T,root);
  function setAnimals(portfolio,preview=false){isPreview=preview;const counts=ranchAnimalCounts(portfolio,preview);liveManure=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="cow"):[];actors.setAnimals(counts.cow,preview);chickens.setAnimals(counts.hen,preview,portfolio);}
  setAnimals(null);
- return {gates,setAnimals,status:(slot,kind="cow")=>kind==="hen"?chickens.status(slot):actors.status(slot),care:(slot,action,kind="cow")=>kind==="hen"?chickens.care(slot,action):actors.care(slot,action),setMilking:actors.setMilking,cueHen:chickens.cue,nearestHenLitter:chickens.nearestLitter,getHenLitter:chickens.getLitter,collectHenLitter:chickens.collectLitter,henLitterCount:chickens.litterCount,update(t,player,camera){
+ return {gates,apiary,setAnimals,status:(slot,kind="cow")=>kind==="hen"?chickens.status(slot):actors.status(slot),care:(slot,action,kind="cow")=>kind==="hen"?chickens.care(slot,action):actors.care(slot,action),setMilking:actors.setMilking,cueHen:chickens.cue,nearestHenLitter:chickens.nearestLitter,getHenLitter:chickens.getLitter,collectHenLitter:chickens.collectLitter,henLitterCount:chickens.litterCount,update(t,player,camera){
   // Fade only the roof when the camera looks through it, preserving the structure and shadow.
   const inside=player&&Math.abs(player.x)<11.4&&player.z>-18.5&&player.z<-5.8;
   const obstructed=player&&camera&&player.z<-5.5&&camera.z<-9.3&&Math.abs(camera.x)<13;
   const fade=!!(inside||obstructed);for(const m of roofMeshes){if(m.material.transparent!==fade){m.material.transparent=fade;m.material.opacity=fade?.19:1;m.material.depthWrite=!fade;m.material.needsUpdate=true;}}
-  actors.update(t);for(let i=0;i<manurePiles.length;i++){const info=isPreview?actors.status(i):null,a=liveManure[i];manurePiles[i].visible=isPreview?!!info?.manureReady:!!(a&&a.price===0&&a.ready>0&&a.ready<=Date.now()/1000);}for(let i=0;i<feedPiles.length;i++){const s=isPreview?actors.status(i):null;feedPiles[i].visible=!s||s.hunger<72||s.state==="eat";waterSurfaces[i].visible=!s||s.thirst<72||s.state==="drink";}chickens.update(t);
+  actors.update(t);for(let i=0;i<manurePiles.length;i++){const info=isPreview?actors.status(i):null,a=liveManure[i];manurePiles[i].visible=isPreview?!!info?.manureReady:!!(a&&a.price===0&&a.ready>0&&a.ready<=Date.now()/1000);}for(let i=0;i<feedPiles.length;i++){const s=isPreview?actors.status(i):null;feedPiles[i].visible=!s||s.hunger<72||s.state==="eat";waterSurfaces[i].visible=!s||s.thirst<72||s.state==="drink";}chickens.update(t);apiary.update(t);
  }};
 }

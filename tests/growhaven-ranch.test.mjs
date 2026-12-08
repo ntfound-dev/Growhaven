@@ -199,3 +199,21 @@ test("Chicken litter can be collected once, only within range, with stable IDs a
  const b=litter.drop({x:-12,z:11.8}).entry;litter.reset();const c=litter.drop({x:-12,z:11.8}).entry;assert.notEqual(b.id,c.id);assert.equal(litter.get(b.id),null);
  litter.drop({x:-13,z:11.8});litter.drop({x:-14,z:11.8});assert.equal(litter.count(),2);assert.equal(litter.get(c.id),null);
 });
+
+import {APIARY_GATE,BEE_HIVES,BEE_STATIONS} from "../gno3d/ranch-layout.mjs";
+import {createHiveState,hiveStatus,hiveCare,beeFlight,HONEY_CYCLE} from "../gno3d/ranch-apiary.mjs";
+test("Apiary has an operable gate and accessible individual hive stations",()=>{
+ const g=APIARY_GATE,solids=ranchColliders();
+ assert.equal(blocked(g.x,g.z,ranchColliders({front:1,rear:1,chicken:1,apiary:0}),PLAYER_RADIUS),true);
+ for(let z=g.z-1;z<=g.z+1;z+=.05)assert.equal(blocked(g.x,z,solids,PLAYER_RADIUS),false);
+ assert.equal(BEE_HIVES.length,6);
+ for(const s of BEE_STATIONS){assert.equal(blocked(s.x,s.z,solids,PLAYER_RADIUS),false);assert.equal(ranchInteraction(s.x,s.z,true)?.slot,s.slot);}
+ for(const h of BEE_HIVES)assert.equal(blocked(h.x,h.z,solids,PLAYER_RADIUS),true);
+});
+test("Practice honey requires a ripe hive and calming the bees; harvesting cannot replay",()=>{
+ const h=createHiveState(0);assert.equal(hiveStatus(h,0).ready,true);assert.equal(hiveCare(h,"honey",0),false);
+ assert.equal(hiveCare(h,"smokeHive",1),true);assert.equal(hiveCare(h,"honey",2),true);assert.equal(hiveCare(h,"honey",2),false);
+ assert.equal(hiveStatus(h,3).ready,false);assert.equal(hiveCare(h,"beeCare",4),true);assert.equal(hiveStatus(h,4).health,100);
+ assert.equal(hiveStatus(h,HONEY_CYCLE+10).ready,true);
+ const p=beeFlight(BEE_HIVES[0],{x:6.65,z:10.1},0,0),q=beeFlight(BEE_HIVES[0],{x:6.65,z:10.1},2,0);assert.notDeepEqual(p,q);
+});

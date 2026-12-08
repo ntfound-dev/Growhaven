@@ -39,7 +39,8 @@ export const CATTLE_CARE=Object.freeze({type:"barn",kind:"cow",x:0,z:-8.5});
 export const CHICKEN_CARE=Object.freeze({type:"barn",kind:"hen",x:-12,z:10.4});
 export const CHICKEN_RUN=Object.freeze({id:"chicken",x:-12,z:12,w:12,d:9,kind:"hen",gate:2.8});
 export const CHICKEN_GATE=Object.freeze({id:"chicken",x:-12,z:7.5,width:2.8,side:-1,slide:true});
-export const RANCH_GATES=Object.freeze([...CATTLE_GATES,CHICKEN_GATE]);
+export const APIARY_GATE=Object.freeze({id:"apiary",x:12,z:7.5,width:2.8,side:-1,slide:true});
+export const RANCH_GATES=Object.freeze([...CATTLE_GATES,CHICKEN_GATE,APIARY_GATE]);
 export const HEN_HOUSE=Object.freeze({x:-12,z:14.65,w:9.8,d:2.8});
 export const HEN_FEED=Object.freeze({x:-15.4,z:10.8,w:1.8,d:.8,y:.25});
 export const HEN_WATER=Object.freeze({x:-8.6,z:10.8,w:1.8,d:.8,y:.23});
@@ -50,7 +51,12 @@ export const HEN_STATIONS=Object.freeze([
  ...HEN_NESTS.map(n=>Object.freeze({type:"barn",kind:"hen",zone:"eggs",slot:n.slot,x:n.x,z:12.45}))
 ]);
 export function henWorkTarget(point,action){return action==="feed"||action==="treat"?HEN_FEED:action==="water"?HEN_WATER:action==="eggs"?HEN_NESTS[point.slot??1]:null;}
-export const APIARY=Object.freeze({id:"apiary",x:12,z:12,w:12,d:9,kind:"honey"});
+export const APIARY=Object.freeze({id:"apiary",x:12,z:12,w:12,d:9,kind:"honey",gate:2.8});
+export const BEE_HIVES=Object.freeze([10.2,13.8].flatMap(z=>[8.4,12,15.6].map(x=>({x,z,w:1.25,d:.96}))).map((v,slot)=>Object.freeze({...v,slot})));
+export const BEE_WATER=Object.freeze({x:17,z:8.8,w:1.15,d:.75});
+export const BEE_STATIONS=Object.freeze(BEE_HIVES.map(h=>Object.freeze({type:"apiary",kind:"honey",slot:h.slot,x:h.x,z:h.z+1.45})));
+export const BEE_FLOWERS=Object.freeze([6.65,17.35].flatMap(x=>[10.1,11.8,13.7,15.4].map(z=>Object.freeze({x,z}))));
+export function beeWorkTarget(slot){const h=BEE_HIVES[slot];return h?{x:h.x,y:1.15,z:h.z}:null;}
 export const RANCH_DISTRICTS=Object.freeze([...COW_PENS,CHICKEN_RUN,APIARY]);
 export const RANCH_APPROACHES=Object.freeze(RANCH_DISTRICTS.map(s=>Object.freeze({type:s.kind==="honey"?"apiary":"barn",kind:s.kind,x:s.x,z:s.z+(s.kind==="cow"?s.d/2+1.25:-s.d/2-1.25)})));
 export const COW_CARE_POINTS=Object.freeze(COW_STALLS.map((s,i)=>Object.freeze({type:"barn",kind:"cow",slot:i,x:s.x,z:CATTLE_CARE.z})));
@@ -86,15 +92,15 @@ export function ranchFenceSegments(s){
 // Animal bays are fenced off from the public service aisle. The front gate is open.
 export const cattleStallBlocks=()=>COW_STALLS.map(s=>rect(s.x,s.z+.40,s.w,s.d-.80));
 export const chickenFixtures=()=>[HEN_HOUSE,HEN_FEED,HEN_WATER].map(s=>rect(s.x,s.z,s.w,s.d));
-export function ranchColliders(gateProgress={front:1,rear:1,chicken:1}){
- return [...RANCH_DISTRICTS.flatMap(s=>ranchFenceSegments(s).map(e=>rect(e.x,e.z,e.w,e.d))),...RANCH_GATES.flatMap(g=>cattleDoorColliders(g,gateProgress[g.id]??0)),...cattleRearWallSegments().map(e=>rect(e.x,e.z,e.w,e.d)),...cattleStallBlocks(),...chickenFixtures(),rect(APIARY.x,APIARY.z,APIARY.w,APIARY.d)];
+export function ranchColliders(gateProgress={front:1,rear:1,chicken:1,apiary:1}){
+ return [...RANCH_DISTRICTS.flatMap(s=>ranchFenceSegments(s).map(e=>rect(e.x,e.z,e.w,e.d))),...RANCH_GATES.flatMap(g=>cattleDoorColliders(g,gateProgress[g.id]??0)),...cattleRearWallSegments().map(e=>rect(e.x,e.z,e.w,e.d)),...cattleStallBlocks(),...chickenFixtures(),...BEE_HIVES.map(h=>rect(h.x,h.z,h.w,h.d)),rect(BEE_WATER.x,BEE_WATER.z,BEE_WATER.w,BEE_WATER.d)];
 }
 export function ranchInteraction(x,z,includeGates=false){
- const points=[...RANCH_CARE_POINTS,RANCH_APPROACHES.find(p=>p.kind==="honey"),...(includeGates?RANCH_GATES.map(g=>({type:"ranch-gate",id:g.id,x:g.x,z:g.z})):[])];
+ const points=[...RANCH_CARE_POINTS,...BEE_STATIONS,...(includeGates?RANCH_GATES.map(g=>({type:"ranch-gate",id:g.id,x:g.x,z:g.z})):[])];
  const candidates=points.map(p=>({p,d:Math.hypot(x-p.x,z-p.z)})).filter(v=>v.d<(v.p.type==="ranch-gate"?2.35:v.p.kind==="cow"?1.9:v.p===CHICKEN_CARE?1.15:1.55));
  // Prioritize the coop gate on both sides of its threshold, without stealing
  // the feed/water/nest interactions deeper inside the enclosure.
- const gate=candidates.find(v=>v.p.type==="ranch-gate"&&v.p.id==="chicken"&&v.d<=2.1);
+ const gate=candidates.find(v=>v.p.type==="ranch-gate"&&["chicken","apiary"].includes(v.p.id)&&v.d<=2.1);
  return gate?.p??candidates.sort((a,b)=>a.d-b.d)[0]?.p??null;
 }
 export const ranchLandscapeRects=(roads,houses)=>[...RANCH_DISTRICTS.map(s=>rect(s.x,s.z,s.w,s.d)),...ranchRoads(roads).map(v=>rect(v.x,v.z,v.w,v.d)),...houses.map(h=>rect(h.x,h.z,7.4,6.8))];

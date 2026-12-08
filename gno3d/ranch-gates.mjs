@@ -1,4 +1,4 @@
-import {RANCH_GATES,gateLeafX,cattleLeafLength,cattleLeafAngle,cattleGateSweepClear,cattleLeafRects} from "./ranch-layout.mjs?v=ranch13";
+import {RANCH_GATES,gateLeafX,cattleLeafLength,cattleLeafAngle,cattleGateSweepClear,cattleLeafRects} from "./ranch-layout.mjs?v=ranch17";
 import {blocked,doorStep,PLAYER_RADIUS} from "./rooms.mjs";
 // Local doors are physical world interactions, not contract or wallet actions.
 export function createRanchGates(T,root){

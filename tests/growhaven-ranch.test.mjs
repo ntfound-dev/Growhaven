@@ -63,3 +63,5 @@ test("Cow mouth contacts the actual feed and water surface, not the ground or ad
  for(let i=0;i<COW_STALLS.length;i++)for(const action of ["feed","water"]){const t=ranchTrough(i,action),v=action==="feed"?STALL_FEED:STALL_WATER;assert.equal(t.x,COW_STALLS[i].x+v.x);assert.equal(t.z,COW_STALLS[i].z+v.z);}
  const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/ranchProps.show\(w.action/);assert.match(game,/can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=axe.visible=false/);
 });
+
+test("Legacy Onyx keeps the original barn interaction label while World Full uses individual animal care",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(game.includes('barn:!fullMode?"Open My Barn":ranchPreview?"Care for cow":"Animal care"'));});

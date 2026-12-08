@@ -106,3 +106,7 @@ Removed the autonomous ranch worker. The existing player avatar performs feed, f
 ### 2026-12-08 — Trough contact and ranch equipment
 
 Cow muzzle positioning is derived from actual stall food/water coordinates and articulated neck rig, shared via ranch-contact.mjs. The animal shifts and lowers its head into the intended trough, not the adjacent ground. Preview food is visible green forage, with empty hungry/thirsty troughs and replenishment through player care. Dedicated ranch-props.mjs gives players a grass bundle in preview, grain for canonical corn feeding, and a metal water bucket; crop watering can, sickle and fertilizer pouch are explicitly hidden during ranch care. Particles travel to the selected trough. Canonical feed still consumes corn, not grass. CI/device validation pending.
+
+### Legacy Onyx regression fix
+
+Restored the legacy Open My Barn action label, which the coop walking acceptance scenario uses to stop at its interaction point. World Full keeps individual animal care labels. No collision, contract or transaction behavior changed. Fresh CI pending.

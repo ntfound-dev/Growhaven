@@ -6,7 +6,7 @@ import {createRpc,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
 import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=village53";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageFountain,villageMapCoordinate,villageMapStations} from "./village-layout.mjs?v=village53";
+import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageFountain,villageMapCoordinate,villageMapStations} from "./village-layout.mjs?v=ranchgate1";
 import {buildCafe} from "./cafe-scene.mjs?v=village53";
 import {buildWorkshop,workshopInteractions,workshopMotion} from "./workshop-scene.mjs?v=village53";
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "./cafe-interactions.mjs?v=village53";
@@ -30,9 +30,9 @@ function moveVillage(x,z,dx,dz,obstacles){
 }
 const trading=mountVillageTrade({full,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,session:full?createVillageSession(createWorldWallet({realm:WORLD_FULL_REALM,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:command=>animateConfirmed(command),onChange:()=>{renderViews();updateDock();}});
 const livestock=mountLivestockPresentation(trading,{full,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
-const descriptions={market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead."};
-const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",kitchen:"♨",workshop:"⚒",warehouse:"▤",assets:"◇",farm:"⌂"};
-const stationSub={market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Kitchen · dining · warehouse",kitchen:"Indoor cooking stations",workshop:"Indoor workbenches",warehouse:"Shared stock & capacity",assets:"Animals, land & trading",farm:"Your own homestead"};
+const descriptions={market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to the gate. Enter your ranch to care for cows and chickens."};
+const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",kitchen:"♨",workshop:"⚒",warehouse:"▤",assets:"◇",farm:"⌂",ranch:"↗"};
+const stationSub={market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Kitchen · dining · warehouse",kitchen:"Indoor cooking stations",workshop:"Indoor workbenches",warehouse:"Shared stock & capacity",assets:"Animals, land & trading",farm:"Your own homestead",ranch:"Road to the animal homestead"};
 for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function renderViews(){
  const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
@@ -74,7 +74,8 @@ function updateDock(){
  else if(cafeFocus)el("near-station").textContent=(cafeFocus.facility==="workshop"?"Workshop · ":"Village Café · ")+cafeFocus.label;
  el("cafe-menu").hidden=!(full&&["well","workshop"].includes(near)&&(!cafeMode||cafeMode.kind==="sit"));el("cafe-menu").textContent=near==="workshop"?"Recipes":"Menu";
  el("guide-cancel").hidden=!guide;
- el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:full?({cook:"Cook",food:"Food",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone]):"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm"}[near]):"Directory";
+ el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:full?({cook:"Cook",food:"Food",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone]):"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm",ranch:"Ranch Gate"}[near]):"Directory";
+ if(near==="ranch")el("station-toggle").textContent="Enter ranch";
  if(cafeMode)el("station-toggle").textContent=cafeMode.kind==="sit"?"Stand":"Stop";else if(cafeFocus)el("station-toggle").textContent=cafeFocus.facility==="workshop"&&!cafeFocus.outside?(cafeFocus.kind==="stock"?"Warehouse":cafeFocus.kind==="collect"?"Collect":"Craft · "+cafeFocus.label):cafeFocus.kind==="sit"?"Sit":"Use · "+cafeFocus.label;
  el("station-toggle").classList.toggle("near-facility",!!near||!!cafeFocus||!!cafeMode);
  el("station-toggle").dataset.facility=near??"";
@@ -113,6 +114,7 @@ function setPanel(open){
 function openNearby(){
  if(!el("station-panel").hidden){setPanel(false);return;}
  if(trading.state().busy||trading.state().pending){setPanel(true);return;}
+ if(near==="ranch"){location.assign(villageDestination("ranch",full)+(full&&params.get("session")==="1"?"&session=1":""));return;}
  if(full&&!cafeMode&&cafeFocus?.facility==="workshop"){
   if(cafeFocus.outside){activateCafe();return;}
   choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopStation(cafeFocus.id);setPanel(true);return;
@@ -184,7 +186,7 @@ async function startScene(){
  let streetLayer=0;function street(ax,az,bx,bz,width){paved.push({ax,az,bx,bz,w:width});const dx=bx-ax,dz=bz-az,m=plane((ax+bx)/2,(az+bz)/2,width,Math.hypot(dx,dz)+1.6,.006+streetLayer++*.00022,pathMat);m.rotation.z=Math.atan2(dx,dz);}
  for(const r of villageRoads(full,WORLD_SCALE))street(r.ax,r.az,r.bx,r.bz,r.w);
  for(const s of STATIONS){
-  if(s.id==="farm")continue;
+  if(s.id==="farm"||s.id==="ranch")continue;
   if(full&&s.id==="well"){const c=cafeCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
   else if(full&&s.id==="workshop"){const c=workshopCourt(s,WORLD_SCALE);paved.push({ax:c.x,az:c.z-c.d/2+.8,bx:c.x,bz:c.z+c.d/2-.8,w:c.w});plane(c.x,c.z,c.w,c.d,.013,stoneMat);}
   else if(full&&s.id==="assets"){const c=livestockCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
@@ -287,7 +289,13 @@ async function startScene(){
    const fadeMeshes=[...walls.filter(m=>m.position.z>front-.05),...exterior.filter(m=>m.position.z>front-.05)];
    for(const m of fadeMeshes){m.material=m.material.clone();m.userData.facadeFade=true;}
    const interior={id:s.id,h,top,ceiling,walls,exterior,fadeMeshes};cityInteriors.push(interior);signs.push({sprite:sign(s.name,x,z+front+.75,cafe?3.28:3.30,{timber:true,width:cafe?2.8:4.6}),x,z,interior});
-  }else if(s.id==="farm"){
+  }else if(s.id==="ranch"){
+    // West-facing timber arch: the center remains open to the road.
+    g.rotation.y=Math.PI/2;
+    for(const a of [-1.8,1.8]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.32,0,.72,.64,.8,0xb5a38a);box(g,a,3,0,.62,.2,.76,trim);obstacles.push(rect(x,z-a,.8,.72));}
+    box(g,0,3.05,0,4.2,.48,.82,0x966438);roof(g,4.5,1.4,3.3,0x936237);
+    signs.push({sprite:sign("Ranch Gate",x+.35,z,4.9,{timber:true,width:3.8}),x,z});
+   }else if(s.id==="farm"){
    for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);box(g,a,3,0,.6,.2,.75,trim);obstacles.push(rect(x+a,z,.6,.8));}
    box(g,0,3.1,0,3.9,.35,.85,0x557647);roof(g,4.2,1.5,3.3,0x557647);signs.push({sprite:sign("Farm road",x,z,4.9),x,z});
   }else if(s.id==="well"){
@@ -339,20 +347,28 @@ async function startScene(){
  for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]])bush(x+1.5,z+.6,.68);
  // Every walkable edge now has a physical-looking boundary just beyond the
  // avatar's existing center clamp. The farm arch still links to the farm scene.
- const boundary=EDGE+.50,spans=18,postGeo=new T.BoxGeometry(1,1,1),rail=new T.InstancedMesh(postGeo,mat(0xa98956),8),posts=new T.InstancedMesh(postGeo,mat(0x765338),4*(spans+1)),stoneFoot=new T.InstancedMesh(postGeo,mat(0xb8ac8c),4);
- const postDummy=new T.Object3D();let ri=0,pi=0;
+ const boundary=EDGE+.50,spans=18,postGeo=new T.BoxGeometry(1,1,1),rail=new T.InstancedMesh(postGeo,mat(0xa98956),10),posts=new T.InstancedMesh(postGeo,mat(0x765338),4*(spans+1)+2),stoneFoot=new T.InstancedMesh(postGeo,mat(0xb8ac8c),5);
+ const postDummy=new T.Object3D();let ri=0,pi=0,fi=0;
  function fencePart(obj,i,x,y,z,w,h,d){postDummy.position.set(x,y,z);postDummy.scale.set(w,h,d);postDummy.updateMatrix();obj.setMatrixAt(i,postDummy.matrix);}
  for(let side=0;side<4;side++){const vertical=side<2,sign=side%2?1:-1;
-  fencePart(stoneFoot,side,vertical?sign*boundary:0,.14,vertical?0:sign*boundary,vertical?.56:boundary*2+.56,.28,vertical?boundary*2+.56:.56);
+  if(side===0){
+   const gap=2.5,len=boundary-gap,center=(boundary+gap)/2;
+   for(const dir of [-1,1]){fencePart(stoneFoot,fi++,-boundary,.14,dir*center,.56,.28,len);
+    for(const y of [.55,1.02])fencePart(rail,ri++,-boundary,y,dir*center,.19,.17,len);
+    for(let i=0;i<=spans/2;i++)fencePart(posts,pi++,-boundary,.73,dir*(gap+len*i/(spans/2)),.27,1.46,.27);}
+   continue;
+  }
+  fencePart(stoneFoot,fi++,vertical?sign*boundary:0,.14,vertical?0:sign*boundary,vertical?.56:boundary*2+.56,.28,vertical?boundary*2+.56:.56);
   for(const y of [.55,1.02])fencePart(rail,ri++,vertical?sign*boundary:0,y,vertical?0:sign*boundary,vertical?.19:boundary*2,.17,vertical?boundary*2:.19);
   for(let i=0;i<=spans;i++){const p=-boundary+i*2*boundary/spans;fencePart(posts,pi++,vertical?sign*boundary:p,.73,vertical?p:sign*boundary,.27,1.46,.27);}
  }
+ rail.count=ri;posts.count=pi;stoneFoot.count=fi;
  for(const m of [rail,posts,stoneFoot]){m.castShadow=true;m.receiveShadow=true;m.computeBoundingSphere();scene.add(m);}
  distantWoodland(T,scene,EDGE);
  // Bushes outside the perimeter make the fence read as a garden edge, not an
  // invisible collision plane. Scenery outside the map has no interaction.
  const hedge=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),100),hc=new T.Color();
- let hi=0;for(let side=0;side<4;side++)for(let i=0;i<25;i++){const along=-EDGE+i*EDGE*2/24,outer=boundary+1.3+(i%3)*.25,vertical=side<2,sign=side%2?1:-1;postDummy.position.set(vertical?sign*outer:along,.56,vertical?along:sign*outer);postDummy.scale.set(.95,.72+(i%3)*.12,.95);postDummy.updateMatrix();hedge.setMatrixAt(hi,postDummy.matrix);hedge.setColorAt(hi++,hc.set([0x638c4c,0x769b56,0x4f8146][i%3]));}hedge.computeBoundingSphere();scene.add(hedge);
+ let hi=0;for(let side=0;side<4;side++)for(let i=0;i<25;i++){const along=-EDGE+i*EDGE*2/24,outer=boundary+1.3+(i%3)*.25,vertical=side<2,sign=side%2?1:-1;if(side===0&&Math.abs(along)<3.8)continue;postDummy.position.set(vertical?sign*outer:along,.56,vertical?along:sign*outer);postDummy.scale.set(.95,.72+(i%3)*.12,.95);postDummy.updateMatrix();hedge.setMatrixAt(hi,postDummy.matrix);hedge.setColorAt(hi++,hc.set([0x638c4c,0x769b56,0x4f8146][i%3]));}hedge.count=hi;hedge.computeBoundingSphere();scene.add(hedge);
  // Background buildings sit beyond the walkable bounds; scenery, not inaccessible shops.
  for(const [x,z,c] of [[-12,-31,0xa4694f],[0,-34,0x718454],[13,-31,0xb18d52],[-32,-9,0x8c7253],[32,-8,0x688a73]]){const g=group(x,z);box(g,0,1.6,0,5.5,3.2,4.5,cream);roof(g,6.2,5.1,3.2,c);box(g,0,1,2.27,1.1,2,.1,wood);for(const a of [-1.6,1.6])box(g,a,1.8,2.28,.75,.85,.08,0x83a6a2);}
  // Dense, clustered meadow with GPU wind. Reserve all road and plaza surfaces,

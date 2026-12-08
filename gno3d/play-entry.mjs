@@ -29,7 +29,7 @@ el("entry-reload").onclick=()=>location.reload();
 async function enterGame(){
  el("entry-recovery").hidden=true;
  showEntry("loading","Preparing your farm","Loading the valley and your game world…");
- try{await import("./game.mjs?v=village53");document.body.classList.remove("entry-loading");}
+ try{await import("./game.mjs?v=ranchgate1");document.body.classList.remove("entry-loading");}
  catch(e){showEntry("error","Unable to enter the valley","Check your internet connection and WebGL support, then reload.");el("entry-reload").hidden=false;console.error(e);}
 }
 async function enterWorld(connect=false){

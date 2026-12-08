@@ -82,3 +82,7 @@ World Full Village Market exposes Buy, Sell and Convert only. Requests and Barte
 ## Mobile Village Market visual refresh
 
 Owner screenshots showed oversized three-column cards, repetitive paragraphs, a tall quota message and a plain conversion form. Market now has compact two-column horizontal item tiles, a two-metric balance strip, a daily allowance meter, concise English copy, a clear spend/receive conversion summary and primary/secondary actions. Existing crop art is reused. Market-specific rendering helpers and stylesheet are isolated from Quest Board, wallet recovery and chain adapters; no price, quota, settlement or signing changes. Mobile portrait uses a consistent full-height sheet; desktop retains the village side panel. Added browser assertions for the two-column layout, allowance meter and conversion summary. CI and physical-device visual acceptance pending.
+
+## 2026-12-08 — West Ranch Gate
+
+Public Village now has a continuous west road, timber Ranch Gate, a matching fence opening and minimap/directory destination. Directory selection only guides the player; travel requires proximity and explicit interaction. World Full preserves the session flag and checks owned Rancher workspace access against the loaded account profile; otherwise it opens Starter Farm with an access explanation. Legacy World uses its existing cow-shed approach without changing realms. No contract or inventory changes. Browser and CI verification pending.

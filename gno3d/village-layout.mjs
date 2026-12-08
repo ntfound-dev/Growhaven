@@ -8,7 +8,8 @@ export const STATIONS=Object.freeze([
  {id:"ranks",name:"Leaderboard",x:6,z:-4,color:0x527e70,action:"ranks-section"},
  {id:"well",name:"Village Café",x:-6,z:5,color:0x688ba2,action:"needs-section"},
  {id:"assets",name:"Livestock exchange",x:6,z:5,color:0xa66e53,action:"assets-section"},
- {id:"farm",name:"Your private farm",x:0,z:9,color:0x557647,action:null}
+ {id:"farm",name:"Your private farm",x:0,z:9,color:0x557647,action:null},
+ {id:"ranch",name:"Ranch Gate",x:-10.2,z:0,color:0x966438,action:null}
 ].map(Object.freeze));
 export const CITY_ROOMS=Object.freeze([
  {id:"workshop",name:"Craftsman Workshop",x:7.5,z:-.25,color:0x596c79,room:true,action:null}
@@ -33,11 +34,13 @@ export function nearestStation(x,z,radius=2.5){
 }
 export function villageDestination(id,full=false){
  const s=STATIONS.find(x=>x.id===(full?canonicalVillageStation(id):id));if(!s)throw Error("Unknown village station");
+ if(s.id==="ranch")return "./play.html?mode="+(full?"world-full":"world")+"&workspace=rancher";
  return s.action?"./world-play.html"+(full?"?realm=full":"")+"#"+(full&&id==="assets"?"full-market-links":s.action):"./play.html?mode="+(full?"world-full":"world");
 }
 
 const FRONT=Object.freeze({market:3.5,quests:2.4,ranks:3.5,well:3.4,assets:3.5,farm:1.5});
 export function stationApproach(s,scale=2.4){
+ if(s.id==="ranch")return {x:s.x*scale+1.6,z:s.z*scale};
  return {x:s.x*scale,z:s.z*scale+(s.room?cityRoom(s,scale).front+.6:FRONT[s.id])};
 }
 export function nearbyFacility(x,z,scale=2.4,full=false){
@@ -48,7 +51,7 @@ export function nearbyFacility(x,z,scale=2.4,full=false){
   const p=stationApproach(s,scale);
   // Kiosk frontage is wide enough to interact at either end of the counter.
   const half=s.id==="market"||s.id==="assets"||s.id==="ranks"?2.9:s.id==="quests"?1.9:s.id==="well"?2.1:1.2;
-  const distance=Math.hypot(Math.max(0,Math.abs(x-p.x)-half),z-p.z);
+  const distance=s.id==="ranch"?Math.hypot(x-p.x,z-p.z):Math.hypot(Math.max(0,Math.abs(x-p.x)-half),z-p.z);
   if(distance<=2.65&&distance<bestDistance){best=s;bestDistance=distance;}
  }
  return best;
@@ -66,7 +69,7 @@ export function cafeCourt(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z
 export function villageRoads(full,scale=2.4){
  const stations=villageStations(full),point=id=>{const s=stations.find(s=>s.id===id);return {x:s.x*scale,z:s.z*scale};},roads=[];
  const add=(a,b,w)=>roads.push({ax:a.x,az:a.z,bx:b.x,bz:b.z,w});
- for(const s of stations){if(full&&s.id==="well")continue;if(full&&s.id==="workshop"){const h=cityRoom(s,scale);add({x:0,z:0},{x:h.x-7.1,z:h.z+2.0},3.8);continue;}add({x:0,z:0},point(s.id),s.id==="farm"?6:4.5);}
+ for(const s of stations){if(s.id==="ranch"){add({x:0,z:0},{x:-11*scale-.5,z:0},4);continue;}if(full&&s.id==="well")continue;if(full&&s.id==="workshop"){const h=cityRoom(s,scale);add({x:0,z:0},{x:h.x-7.1,z:h.z+2.0},3.8);continue;}add({x:0,z:0},point(s.id),s.id==="farm"?6:4.5);}
  for(const [a,b] of [["market","quests"],["quests","ranks"],["ranks","assets"],["assets","farm"],["farm","well"],["well","market"]]){
   if(full&&a==="well")continue;
   // Route between Civic Hall and livestock around the west side of the workshop, never through its walls.
@@ -97,8 +100,8 @@ export const PLAZA_RADIUS=9.3;
 export const villageFountain=full=>({x:0,z:full?0:-2.8,r:2.65});
 export const villageMapCoordinate=(world,scale=2.4)=>50+world/scale/11*43;
 export function villageMapStations(full,scale=2.4){
- const names={market:"Market",quests:"Quests",ranks:"Civic Hall",well:"Café",workshop:"Workshop",assets:"Livestock",farm:"Farm"};
- const sizes={market:[6.4,4.3],quests:[4.1,2.0],ranks:[5.9,4.3],well:[3.24,3.24],assets:[6,4.3],farm:[4.2,1.5]};
+ const names={market:"Market",quests:"Quests",ranks:"Civic Hall",well:"Café",workshop:"Workshop",assets:"Livestock",farm:"Farm",ranch:"Ranch"};
+ const sizes={market:[6.4,4.3],quests:[4.1,2.0],ranks:[5.9,4.3],well:[3.24,3.24],assets:[6,4.3],farm:[4.2,1.5],ranch:[1.5,4.2]};
  return villageStations(full).map(s=>{
   const h=s.room?cityRoom(s,scale):null,[w,d]=h?[h.w+.6,h.d+.6]:sizes[s.id];
   return {id:s.id,label:names[s.id],x:villageMapCoordinate(s.x*scale,scale),y:villageMapCoordinate(s.z*scale,scale),w:w/scale/11*43,d:d/scale/11*43,color:"#"+s.color.toString(16).padStart(6,"0"),room:!!s.room};

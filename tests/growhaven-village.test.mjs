@@ -4,7 +4,7 @@ const file=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("World portal and distinct village stations resolve to scoped pages",()=>{
  assert.equal(nearPortal(VILLAGE_PORTAL.x,VILLAGE_PORTAL.z),true);assert.equal(nearPortal(0,0),false);
  assert.equal(nearestStation(0,-7).id,"quests");assert.equal(nearestStation(0,0),null);
- for(const s of STATIONS){const d=villageDestination(s.id);if(s.action)assert.ok(file("gno3d/world-play.html").includes('id="'+s.action+'"'));else assert.equal(d,"./play.html?mode=world");}
+ for(const s of STATIONS){const d=villageDestination(s.id);if(s.action)assert.ok(file("gno3d/world-play.html").includes('id="'+s.action+'"'));else assert.equal(d,s.id==="ranch"?"./play.html?mode=world&workspace=rancher":"./play.html?mode=world");}
  assert.throws(()=>villageDestination("https://evil.example"));
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
@@ -185,9 +185,9 @@ test("Workshop wallet lock has readable copy and the compact content preserves t
 });
 
 import {villageFountain,villageMapStations,villageMapCoordinate,PLAZA_RADIUS} from "../gno3d/village-layout.mjs";
-test("Full village fountain and minimap share a true center and all seven district markers",()=>{
+test("Full village fountain and minimap share a true center and all eight district markers",()=>{
  const f=villageFountain(true);assert.deepEqual([f.x,f.z],[0,0]);assert.equal(villageMapCoordinate(f.x),50);assert.equal(villageMapCoordinate(f.z),50);assert.ok(f.r<PLAZA_RADIUS);
- const full=villageStations(true),markers=villageMapStations(true);assert.equal(markers.length,7);
+ const full=villageStations(true),markers=villageMapStations(true);assert.equal(markers.length,8);
  for(const s of full){const m=markers.find(m=>m.id===s.id);assert.equal(m.x,villageMapCoordinate(s.x*2.4));assert.equal(m.y,villageMapCoordinate(s.z*2.4));assert.ok(m.x-m.w/2>1&&m.x+m.w/2<99&&m.y-m.d/2>1&&m.y+m.d/2+4.1<99);}
  for(const id of ["market","well"]){const old=STATIONS.find(s=>s.id===id),s=full.find(s=>s.id===id);assert.equal(s.x,old.x);assert.equal(s.z,id==="market"?-6.4:old.z);assert.equal(villageStations(false).find(s=>s.id===id),old);}
  const cafe=cafeCourt(full.find(s=>s.id==="well"));assert.ok(Math.abs(cafe.x)+cafe.r<26.4&&Math.abs(cafe.z)+cafe.r<26.4);
@@ -207,3 +207,6 @@ test("Market moves north without changing its lateral alignment or Cafe location
  assert.ok(villageRoads(true).some(r=>r.bx===market.x*2.4&&r.bz===market.z*2.4));
  const marker=villageMapStations(true).find(m=>m.id==="market");assert.equal(marker.y,villageMapCoordinate(market.z*2.4));
 });
+
+
+test("West ranch road and gate share the map, interaction and realm-preserving destination",()=>{for(const full of [false,true]){const s=villageStations(full).find(s=>s.id==="ranch"),p=stationApproach(s);assert.ok(s.x< -10&&s.z===0);assert.equal(nearbyFacility(p.x,p.z,2.4,full)?.id,"ranch");assert.notEqual(nearbyFacility(0,0,2.4,full)?.id,"ranch");assert.ok(villageRoads(full).some(r=>r.ax===0&&r.az===0&&r.bx<s.x*2.4&&r.bz===0));assert.ok(villageMapStations(full).some(m=>m.id==="ranch"));assert.equal(villageDestination("ranch",full),"./play.html?mode="+(full?"world-full":"world")+"&workspace=rancher");}const scene=file("gno3d/village.mjs");assert.match(scene,/if\(near==="ranch"\)\{location.assign/);assert.match(scene,/if\(side===0\)/);assert.match(file("gno3d/game.mjs"),/ownedWorkspaces\(profile\).some\(w=>w.id==="rancher"\)/);});

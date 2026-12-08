@@ -45,6 +45,8 @@ def patch_world_source(target):
     replace("v01-workshop.gno", " case \"hoe\",\"sickle\":return workshopRecipe{60,[3]string{\"plank\",\"ironIngot\",\"parts\"},[3]int{1,1,1}}", " case \"hoe\",\"sickle\",\"hammer\",\"saw\":return workshopRecipe{60,[3]string{\"plank\",\"ironIngot\",\"parts\"},[3]int{1,1,1}}\n case \"anvil\":return workshopRecipe{90,[3]string{\"ironIngot\",\"stone\",\"parts\"},[3]int{3,2,2}}")
     replace("v01-tool-art.gno", " default:return toolImageBase64", " case \"hammer\":subject=`<g transform=\"rotate(30 240 235)\"><rect x=\"226\" y=\"150\" width=\"28\" height=\"202\" rx=\"12\" fill=\"url(#wood)\"/><rect x=\"145\" y=\"105\" width=\"190\" height=\"72\" rx=\"12\" fill=\"url(#metal)\" stroke=\"#394b4b\" stroke-width=\"5\"/></g>`;footer=`<text x=\"240\" y=\"415\" text-anchor=\"middle\" font-family=\"Georgia\" font-size=\"26\" fill=\"#2e493c\">HAMMER</text>`\n case \"saw\":subject=`<g transform=\"rotate(-26 240 235)\"><path d=\"M112 162H343L325 255L310 241L295 259L280 245L265 263L250 249L235 267L220 253L205 271L190 257L175 275L160 261L145 279Z\" fill=\"url(#metal)\" stroke=\"#394b4b\" stroke-width=\"4\"/><path d=\"M340 167h49v84h-58l12-21h25v-39h-29Z\" fill=\"url(#wood)\" stroke=\"#68472e\" stroke-width=\"5\"/></g>`;footer=`<text x=\"240\" y=\"415\" text-anchor=\"middle\" font-family=\"Georgia\" font-size=\"26\" fill=\"#2e493c\">SAW</text>`\n case \"anvil\":subject=`<g fill=\"url(#metal)\" stroke=\"#394b4b\" stroke-width=\"5\"><path d=\"M94 159H350L392 190L323 211L283 226V292L326 313V339H152V313L196 291V227L145 210L94 184Z\"/><rect x=\"136\" y=\"143\" width=\"202\" height=\"28\" rx=\"7\"/></g>`;footer=`<text x=\"240\" y=\"415\" text-anchor=\"middle\" font-family=\"Georgia\" font-size=\"26\" fill=\"#2e493c\">ANVIL</text>`\n default:return toolImageBase64")
 
+    replace("valley.gno", "\tclaimFarm(cur.Previous().Address())", "\trequireCharacter(cur.Previous().Address())\n\tclaimFarm(cur.Previous().Address())")
+
 def build(dst):
     dst=Path(dst).resolve()
     if dst.exists() or ROOT==dst or ROOT in dst.parents:
@@ -70,7 +72,8 @@ def build(dst):
                     s=s.replace("package "+expected+"\n","package "+name+"\n",1)
                 (target/p.name).write_text(s)
             if name==WORLD:
-                shutil.copyfile(ROOT/"contracts/v012/starter.gno",target/"starter.gno")
+                for name in ("starter.gno","character.gno"):
+                    shutil.copyfile(ROOT/"contracts/v012"/name,target/name)
                 patch_world_source(target)
             if (target/"gnomod.toml").read_text()!=f'module = "{PREFIX+name}"\ngno = "0.9"\n':
                 raise ValueError("Unexpected realm")

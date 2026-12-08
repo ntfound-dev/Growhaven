@@ -160,6 +160,9 @@ func LocalCIStarterTutorial(cur realm){
 func LocalCIStarterFill(cur realm){
  f:=requireFarm(caller(cur));f.wood+=capacity(f)-inventoryUsed(f)
 }
+func LocalCICharacterRenameReady(cur realm){
+ p:=profileFor(caller(cur));if p==nil{panic("fixture profile missing")};p.renamedAt-=usernameCooldown
+}
 EOF
 fi
 if [[ "$mode" == grow-settlement ]]; then
@@ -240,6 +243,30 @@ if [[ "$mode" == starter-v012 ]]; then
   grep -F "$reason" <<<"$output" || { printf '%s\n' "$output";exit 1; }
  }
  deny 'starter requires primary profession' e "$realm" ClaimProfessionStarter
+ deny 'create character first' a "$realm" Claim
+ deny 'invalid username' a "$realm" CreateCharacter -args ab -args male -args 1
+ deny 'invalid username' a "$realm" CreateCharacter -args 'bad|name' -args male -args 1
+ deny 'invalid username' a "$realm" CreateCharacter -args Admin -args male -args 1
+ deny 'invalid character appearance' a "$realm" CreateCharacter -args GreenFarm -args unknown -args 1
+ deny 'invalid character appearance' a "$realm" CreateCharacter -args GreenFarm -args male -args 2
+ call a "$realm" CreateCharacter -args GreenFarm -args male -args 1
+ deny 'username unavailable' b "$realm" CreateCharacter -args greenfarm -args female -args 1
+ deny 'character already created' a "$realm" CreateCharacter -args AnotherFarm -args female -args 1
+ deny 'username cooldown' a "$realm" RenameCharacter -args FreshFarm
+ same "$realm.CharacterProfile(\"$a\")" "v1|1|$a|GreenFarm|male|1|"
+ same "$realm.UsernameOwner(\"GREENFARM\")" "$a"
+ same "$realm.CharacterOwner(1)" "$a"
+ call a "$realm" LocalCICharacterRenameReady
+ call a "$realm" RenameCharacter -args FreshFarm
+ same "$realm.CharacterProfile(\"$a\")" "v1|1|$a|FreshFarm|male|1|"
+ same "$realm.UsernameAvailable(\"greenfarm\")" '(true bool)'
+ deny 'username cooldown' a "$realm" RenameCharacter -args GreenFarm
+ call b "$realm" CreateCharacter -args GreenFarm -args female -args 1
+ call c "$realm" CreateCharacter -args KitchenStar -args female -args 1
+ call d "$realm" CreateCharacter -args WoodWorks -args male -args 1
+ same "$realm.CharacterProfile(\"$b\")" "v1|2|$b|GreenFarm|female|1|"
+ same "$realm.CharacterCount()" '(4 int)'
+ same "$realm.FarmCount()" '(0 int)'
  for pair in a:Farmer b:Rancher c:Chef d:Craftsman; do
   key="${pair%%:*}";role="${pair#*:}";owner="$(address "$key")"
   call "$key" "$realm" Claim
@@ -301,6 +328,7 @@ if [[ "$mode" == starter-v012 ]]; then
  call a "$realm" Plant -args 0
  same "$realm.ItemStock(\"$a\",\"seed\")" 'v1|11|0|0'
  same "$realm.CoinSupply()" 'v1|80|0|80'
+ call e "$realm" CreateCharacter -args TestFarmer -args female -args 1
  call e "$realm" Claim
  call e "$realm" LocalCIStarterTutorial
  call e "$realm" SelectProfession -args Farmer

@@ -106,3 +106,5 @@ V0.1.2 candidate adds one-time primary profession starter assets and consumable 
 Farmer starter includes one non-transferable GH_PROPERTY title for existing six base plots, not six extra plots or new Coin. Paid land expansion remains tradable. Farmer planting after profession selection requires the base title. New CI pending; no migration/deployment.
 
 All four starter packs include their own permanent base production title; Craftsman receives three repairable tools. This provides comparable access, not proven profit parity. Starting capacities and supplies still require real matched-time net-profit testing; no new Coin/GROW issued. V0.1 remains unchanged.
+
+Character identity in V0.1.2 is separate from game economy: public wallet-bound profile, stable ID, case-insensitive username and cosmetic male/female presets; no added issuance, rewards or capacity advantage. Google/Telegram/Discord identity and OAuth credentials remain private backend concerns, not proof of unique human ownership. New profile required before initial claim, dedicated signed CI pending.

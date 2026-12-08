@@ -219,15 +219,17 @@ assert 'simulate=only' in deploy_script
 subprocess.run(["bash", "-n", "script/measure-world-storage-local.sh"], check=True)
 print("World Full simulation and local storage evidence remain separate from broadcast authorization")
 
-# World Full approval is bound to the exact successful simulation and all 13 files.
+# Historical World Full approval is immutable. V0.1 candidate must NOT inherit it.
 with tempfile.TemporaryDirectory() as tmp:
     dst = pathlib.Path(tmp) / "world"
     subprocess.run(["python3", "script/prepare-world-full-release.py", str(dst)], check=True)
     for f in dst.glob("*_test.gno"):
         f.unlink()
-    assert len(list(dst.iterdir())) == 13
+    canonical = pathlib.Path('contracts/world')
+    assert {p.name for p in dst.iterdir()} == {p.name for p in canonical.iterdir() if p.name == 'gnomod.toml' or (p.suffix == '.gno' and not p.name.endswith('_test.gno'))}
     cmd = ["python3", "script/check-world-release-manifest.py", str(dst)]
-    subprocess.run(cmd, check=True)
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    assert result.returncode != 0 and 'staged file set differs' in result.stderr
     original = (dst/"farm.gno").read_bytes()
     (dst/"farm.gno").write_bytes(original+b"\n")
     assert subprocess.run(cmd, capture_output=True).returncode != 0
@@ -243,7 +245,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in ("world-full-onyx-simulation.json", "world-full-onyx-addpkg-approval.json"):
         shutil.copyfile(pathlib.Path("contracts/release")/name, isolated/"contracts/release"/name)
     iso = ["python3",str(checker),str(dst)]
-    subprocess.run(iso,check=True)
+    assert subprocess.run(iso,capture_output=True).returncode != 0
     approval=isolated/"contracts/release/world-full-onyx-addpkg-approval.json"
     approved=approval.read_text()
     approval.unlink()
@@ -254,4 +256,4 @@ with tempfile.TemporaryDirectory() as tmp:
     manifest=isolated/"contracts/release/world-full-onyx-simulation.json"
     manifest.write_text(manifest.read_text()+"\n")
     assert subprocess.run(iso,capture_output=True).returncode != 0
-print("Exact World Full manual approval, source and cap tests passed")
+print("Historical World Full approval rejects changed V0.1 source; no broadcast authorized")

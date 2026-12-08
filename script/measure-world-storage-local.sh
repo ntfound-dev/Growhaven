@@ -17,7 +17,7 @@ trap cleanup EXIT
 bash "$root/script/stage-grow-dependency.sh" "$work"
 python3 "$root/script/prepare-world-full-release.py" "$work/world"
 find "$work/world" -maxdepth 1 -name '*_test.gno' -type f -delete
-[[ "$(find "$work/world" -maxdepth 1 -type f | wc -l)" == 13 ]]
+[[ "$(find "$work/world" -maxdepth 1 -type f | wc -l)" == "$(find "$root/contracts/world" -maxdepth 1 -type f ! -name '*_test.gno' \( -name '*.gno' -o -name gnomod.toml \) | wc -l)" ]]
 printf 'Storage probe source commit: %s\n' "$(git -C "$root" rev-parse HEAD)"
 for file in "$work/world/"*; do printf '%s %s\n' "$(git hash-object --no-filters "$file")" "$(basename "$file")"; done
 mkdir -p "$home"

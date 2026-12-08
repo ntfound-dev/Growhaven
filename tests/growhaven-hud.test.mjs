@@ -65,7 +65,7 @@ test("Farm journal exposes a single navigation level and explicit quest states",
 
 test("Player journal groups bag items, shows quest progress and hides technical economy totals",()=>{
  const panel=readFileSync(new URL("../gno3d/world-profile-panel.mjs",import.meta.url),"utf8");
- for(const label of ["Harvest & produce","Materials & tools","field-journal-list","Ready to harvest","Current profession","Confirm change"])assert.ok(panel.includes(label),label);
+ for(const label of ["Harvest & produce","Materials & tools","field-journal-list","Ready to harvest","Current profession","Your primary profession is locked"])assert.ok(panel.includes(label),label);
  assert.doesNotMatch(panel,/World Coin supply:/);
  assert.match(panel,/createElement\("progress"\)/);
  assert.match(panel,/el\("journal-exchange"\)\.hidden=full;/);
@@ -84,7 +84,7 @@ test("World Full field journal renders read-only physical plots and consistent r
  const fields=panel.slice(panel.indexOf("function renderFieldJournal"),panel.indexOf("function renderProfessionSettings"));
  assert.doesNotMatch(fields,/submit\(|actCommand\(|createElement\("button"\)/);
  assert.doesNotMatch(panel,/section\("Farm finances"|section\("Equipment & decoration"|section\("Farmer crops"/);
- assert.match(panel,/professionIcon\(role\)/);
+ assert.match(panel,/professionIcon\(b\.primary\)/);
  assert.doesNotMatch(html,/<button data-world-role="[^"]+"[^>]*><img/);
 });
 

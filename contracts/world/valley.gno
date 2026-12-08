@@ -15,9 +15,14 @@ type plot struct {
 	ready int64
 	watered bool
 	fertilized bool
+	care cropCare
 }
 
 type farm struct {
+    soil [maxLand+maxFacility]int
+    pesticide int
+    cropMedicine int
+    straw int
     kitchenGoods [19]int
     nextKitchenWater int64
     cashFlows [5]cashFlow
@@ -51,8 +56,8 @@ type farm struct {
     chefJobs [maxFacility]int64
     chefRecipes [maxFacility]string
     vegetableSlots [maxFacility]cropSlot
-    namedSeeds [6]int
-    namedProduce [6]int
+    namedSeeds [namedCropCount]int
+    namedProduce [namedCropCount]int
     vegetableSeeds int
     vegetables int
     bread int

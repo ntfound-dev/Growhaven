@@ -46,7 +46,7 @@ func TestOverviewAndCatalog(t *testing.T){
  overview:=FarmOverview(a)
  if len(strings.Split(overview,";"))!=32||!strings.Contains(overview,";inventory=v2||20,0,6,0,2,0,0,0,0")||!strings.Contains(overview,";visit=false;"){t.Fatal("overview schema")}
  if len(strings.Split(ItemCatalog(),"|"))!=30||!strings.Contains(ItemCatalog(),"|seed,4,0,false")||!strings.Contains(ItemCatalog(),"|bread,0,15,true"){t.Fatal("catalog schema")}
- if WorldRules()!="v1|60,12|40,48,240|50,6|86400"{t.Fatal("world rules")}
+ if WorldRules()!="v1|60,24|40,48,240|50,6|86400"{t.Fatal("world rules")}
 }
 
 func TestTutorialUnlock(t *testing.T){
@@ -200,14 +200,14 @@ func TestMaximumEconomyCapacity(t *testing.T){
  for i:=baseWarehouse;i<maxWarehouse;i+=24{if upgradeWarehouse(fa)!=""{t.Fatal("warehouse capacity")}}
  for i:=3;i<maxFacility;i++{if upgradeFacility(fa,"Farmer")!=""{t.Fatal("facility capacity")}}
  before:=fa.coins
- if expandLand(fa)==""||upgradeWarehouse(fa)==""||upgradeFacility(fa,"Farmer")==""||fa.coins!=before||landSize(fa)!=12||capacity(fa)!=240||facility(fa,"Farmer")!=6{t.Fatal("upgrade caps preserve Coin")}
- fa.seeds=12;fa.cornSeeds=6
+ if expandLand(fa)==""||upgradeWarehouse(fa)==""||upgradeFacility(fa,"Farmer")==""||fa.coins!=before||landSize(fa)!=maxLand||capacity(fa)!=240||facility(fa,"Farmer")!=6{t.Fatal("upgrade caps preserve Coin")}
+ fa.seeds=maxLand;fa.cornSeeds=6
  for i:=0;i<maxLand;i++{plantCrop(fa,i,100)}
  for i:=0;i<maxFacility;i++{if plantCorn(fa,i,100)!=""{t.Fatal("max facility slots")}}
  if plantCorn(fa,6,100)==""{t.Fatal("invalid extra slot")}
  for i:=0;i<maxLand;i++{harvestCrop(fa,i,145)}
  for i:=0;i<maxFacility;i++{if harvestCorn(fa,i,170)!=""{t.Fatal("harvest max slots")}}
- if fa.wheat!=24||fa.corn!=18||inventoryUsed(fa)!=42{t.Fatal("maximum production output")}
+ if fa.wheat!=maxLand*2||fa.corn!=18||inventoryUsed(fa)!=maxLand*2+18{t.Fatal("maximum production output")}
  for i:=1;i<=maxOpenOrders;i++{id,e:=createOrder(a,"corn",1,2,60,200);if e!=""||id!=i{t.Fatal("order capacity")}}
  if _,e:=createOrder(a,"corn",1,2,60,200);e==""{t.Fatal("order limit")}
  for i:=1;i<=3;i++{if acceptOrder(b,i,201)!=""{t.Fatal("accepted capacity")}}

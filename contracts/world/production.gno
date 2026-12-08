@@ -40,7 +40,9 @@ func harvestVegetables(f *farm,slot int,now int64) string {
  n:=2;out:=stock(f,kind)
  if i,seed:=namedStockIndex(kind);i>=0&&!seed{n=namedCrop(i).yield}
  if p.fertilized{n++}
+ n=fieldYield(f,maxLand+slot,p.ready,p.watered,p.fertilized,p.care,n,now)
  if out==nil||!canStore(f,n){return "warehouse full or invalid crop"}
+ finishSoil(f,maxLand+slot,p.fertilized)
  f.vegetableSlots[slot]=cropSlot{};*out+=n;recordDailyWork(f,now)
  return ""
 }
@@ -210,7 +212,8 @@ func ItemCatalog()string{
 
 // Six named vegetable classes supplement the existing generic vegetable API.
 // Local v20 baseline timings/yields are provisional on-chain balancing values.
-type cropSpec struct{name string;seed string;seedPrice int;sellPrice int;duration int64;yield int}
+const namedCropCount=11
+ type cropSpec struct{name string;seed string;seedPrice int;sellPrice int;duration int64;yield int}
 func namedCrop(i int)cropSpec{
  switch i{
  case 0:return cropSpec{"tomato","tomatoSeed",6,5,60,3}
@@ -219,11 +222,16 @@ func namedCrop(i int)cropSpec{
  case 3:return cropSpec{"lettuce","lettuceSeed",4,5,35,2}
  case 4:return cropSpec{"bellPepper","bellPepperSeed",6,7,60,2}
  case 5:return cropSpec{"pumpkin","pumpkinSeed",8,11,80,2}
+ case 6:return cropSpec{"herbal","herbalSeed",5,0,120,3}
+ case 7:return cropSpec{"coffee","coffeeSeed",8,0,180,3}
+ case 8:return cropSpec{"grass","grassSeed",4,0,90,4}
+ case 9:return cropSpec{"flower","flowerSeed",5,0,120,3}
+ case 10:return cropSpec{"fiber","fiberSeed",6,0,140,3}
  }
  return cropSpec{}
 }
 func namedStockIndex(item string)(int,bool){
- for i:=0;i<6;i++{r:=namedCrop(i);if item==r.name{return i,false};if item==r.seed{return i,true}}
+ for i:=0;i<namedCropCount;i++{r:=namedCrop(i);if item==r.name{return i,false};if item==r.seed{return i,true}}
  return -1,false
 }
 func plantVegetableKind(f *farm,slot int,item string,now int64)string{
@@ -236,7 +244,7 @@ func plantVegetableKind(f *farm,slot int,item string,now int64)string{
  }
  if *seed<1{return "seed unavailable"}
  if err:=secondaryFee(f,"Farmer",slot);err!=""{return err}
- *seed--;f.vegetableSlots[slot]=cropSlot{kind:item,ready:now+workDuration(f,duration)}
+ *seed--;f.vegetableSlots[slot]=cropSlot{kind:item,ready:now+workDuration(f,duration),care:cropCare{started:now}}
  return ""
 }
 // Corn and vegetables use the same bounded irrigation can as wheat.
@@ -358,7 +366,7 @@ func farmerBatchPreflight(f *farm,action,item string,mask int,now int64)string{
     if veg.kind!=""&&veg.kind!="vegetables"{j,seed:=namedStockIndex(veg.kind);if j<0||seed{return "invalid crop state"};n=namedCrop(j).yield}
    }
    if p.fertilized{n++}
-   yield+=n
+   yield+=fieldYield(f,maxLand+i,p.ready,p.watered,p.fertilized,p.care,n,now)
   }
  }
  if count>maxFarmerBatch{return "Farmer batch limit"}

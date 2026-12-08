@@ -3,7 +3,7 @@ package world_full
 import ("strconv"; "time")
 
 // Canonical fresh-state World economy. Prices and timers are provisional.
-const maxLand = 12
+const maxLand = 24
 const maxFacility = 6
 const baseWarehouse = 48
 const maxWarehouse = 240
@@ -27,7 +27,8 @@ func landSize(f *farm) int {if f.land==0{return 6};return f.land}
 func capacity(f *farm) int {if f.warehouse==0{return baseWarehouse};return f.warehouse}
 func inventoryUsed(f *farm) int {
  extra:=0
- for i:=0;i<6;i++{extra+=f.namedSeeds[i]+f.namedProduce[i]}
+ for i:=0;i<len(f.namedSeeds);i++{extra+=f.namedSeeds[i]+f.namedProduce[i]}
+ extra+=f.pesticide+f.cropMedicine+f.straw
  for i:=0;i<len(f.kitchenGoods);i++{extra+=f.kitchenGoods[i]}
  return extra+f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
 }
@@ -347,7 +348,7 @@ func commodityRole(item string)int{
  if kitchenItemIndex(item)>=0 {if item=="water"{return 0};return 3}
  i,_:=namedStockIndex(item);if i>=0{return 1}
  switch item{
- case "seed","wheat","cornSeed","corn","vegetableSeed","vegetables":return 1
+ case "seed","wheat","cornSeed","corn","vegetableSeed","vegetables","pesticide","cropMedicine","straw":return 1
  case "eggs","milk","fertilizer":return 2
  case "breakfast","bread","soup":return 3
  case "wood","tool","parts","fence","furniture":return 4

@@ -59,6 +59,7 @@ if [[ "$package" == grow ]]; then
   for file in "$work/pkg/"*; do printf '%s %s\n' "$(git hash-object --no-filters "$file")" "$(basename "$file")"; done
 elif [[ "$package" == world_full ]]; then
   python3 "$root/script/prepare-world-full-release.py" "$work/prepared"
+  [[ "$(find "$work/prepared" -maxdepth 1 -type f ! -name '*_test.gno' | wc -l)" == 13 ]] || fail "V0.1 candidate requires a new realm and release approval; old World Full deployment is disabled."
   for name in farm valley profession market leaderboard needs assets continuation social-assets productive-nft production conversion; do cp "$work/prepared/$name.gno" "$work/pkg/"; done
   cp "$work/prepared/gnomod.toml" "$work/pkg/gnomod.toml"
   # Safe public source fingerprints for reviewing this exact simulation.

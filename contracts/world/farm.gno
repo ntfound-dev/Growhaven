@@ -22,7 +22,7 @@ func plantCrop(f *farm, i int, now int64) {
 	if !validLand(f,i){panic("invalid plot")}
 	if f.seeds<1 || f.plots[i].ready!=0 || propertyLandLocked(f,i) { panic("plant unavailable") }
 	f.seeds--
-	f.plots[i]=plot{ready:now+workDuration(f,45)}
+	f.plots[i]=plot{ready:now+workDuration(f,45),care:cropCare{started:now}}
 }
 
 func waterCrop(f *farm, i int, now int64) {
@@ -40,8 +40,9 @@ func harvestCrop(f *farm, i int, now int64) {
 	if !validLand(f,i){panic("invalid plot")}
 	p:=f.plots[i]
 	if p.ready==0 || p.ready>now { panic("not ready") }
-	amount:=wheatYield(p)
+	amount:=fieldYield(f,i,p.ready,p.watered,p.fertilized,p.care,wheatYield(p),now)
 	if !canStore(f,amount)||f.wheat>maxBalance-amount { panic("inventory limit exceeded") }
+	finishSoil(f,i,p.fertilized)
 	f.plots[i]=plot{}
 	f.wheat+=amount
 	f.tutorialHarvested=true
@@ -73,7 +74,7 @@ func wheatBatch(f *farm,action string,mask int,now int64)string{
   case "plant":if p.ready!=0||propertyLandLocked(f,i){return "plant unavailable"}
   case "water":if p.ready<=now||p.watered{return "watering unavailable"}
   case "fertilize":if p.ready<=now||p.fertilized{return "fertilizer unavailable"}
-  case "harvest":if p.ready==0||p.ready>now{return "not ready"};yield+=wheatYield(p)
+  case "harvest":if p.ready==0||p.ready>now{return "not ready"};yield+=fieldYield(f,i,p.ready,p.watered,p.fertilized,p.care,wheatYield(p),now)
   }
  }
  if count>maxWheatBatch{return "batch limit"}

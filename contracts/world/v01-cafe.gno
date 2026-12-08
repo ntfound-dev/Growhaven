@@ -103,3 +103,12 @@ func ChefMenuCatalog()string{
  for i:=0;i<len(cafeItems);i++{kind:="food";if i>=14{kind="drink"};out+="|"+cafeItems[i]+","+kind+","+strconv.Itoa(cafeNPCPriceCap(cafeItems[i]))}
  return out
 }
+
+// Chef Estate uses existing GH_PROPERTY land and Chef facility rights.
+// Each kitchen facility supports two cafe seats. The existing warehouse is shared.
+func ChefEstateState(owner address)string{
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
+ if f.profession!="Chef"{return "not-chef"}
+ slots:=facility(f,"Chef")
+ return "v1|"+strconv.Itoa(landSize(f))+"|"+strconv.Itoa(slots)+"|"+strconv.Itoa(slots*2)+"|"+strconv.Itoa(capacity(f))+"|"+strconv.Itoa(inventoryUsed(f))
+}

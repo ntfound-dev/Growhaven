@@ -25,7 +25,7 @@ type farm struct {
     ranchFeedJob ranchFeedJob
     ranchWater [2]int
     animalMedicine int
-    farmToolIDs [10]int
+    farmToolIDs [15]int
     pendingHenManure int
     pendingCowManure int
     henManure int

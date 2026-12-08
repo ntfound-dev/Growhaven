@@ -61,7 +61,7 @@ func startRecipe(f *farm,slot int,item string,now int64) string {
  if slot<0||slot>=facility(f,"Chef")||f.chefJobs[slot]!=0||f.wheat<wheat||f.eggs<eggs||f.milk<milk||vegetableTotal(f)<veg{return "meal unavailable"}
  if err:=secondaryFee(f,"Chef",slot);err!=""{return err}
  f.wheat-=wheat;f.eggs-=eggs;f.milk-=milk;consumeVegetableInputs(f,veg)
- f.chefRecipes[slot]=item;f.chefJobs[slot]=now+workDuration(f,duration);work(f)
+ f.chefRecipes[slot]=item;f.chefJobs[slot]=now+chefWorkDuration(f,item,duration);work(f)
  return ""
 }
 func StartRecipe(cur realm,slot int,item string){must(startRecipe(requireFarm(caller(cur)),slot,item,time.Now().Unix()))}
@@ -183,6 +183,9 @@ func recipeFor(item string)recipeSpec{
  case "manureShovel","milkBucket","eggBasket":return recipeSpec{role:"Craftsman",commercial:true,duration:60,wood:3,parts:1}
  case "beeSmoker":return recipeSpec{role:"Craftsman",commercial:true,duration:75,wood:3,parts:2}
  case "honeyExtractor":return recipeSpec{role:"Craftsman",commercial:true,duration:120,wood:6,parts:4}
+ case "chefKnife","cookingPot":return recipeSpec{role:"Craftsman",commercial:true,duration:60,wood:3,parts:1}
+ case "blender":return recipeSpec{role:"Craftsman",commercial:true,duration:90,wood:4,parts:2}
+ case "oven","coffeeMachine":return recipeSpec{role:"Craftsman",commercial:true,duration:120,wood:6,parts:4}
  }
  if k:=kitchenRecipeFor(item);k.duration>0{return recipeSpec{role:"Chef",commercial:true,duration:k.duration}}
  return recipeSpec{}

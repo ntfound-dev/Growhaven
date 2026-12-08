@@ -9,7 +9,7 @@ import (
 // The existing GH_TOOL GRC721 ledger and ID sequence are shared with legacy
 // generic equipped tools. Each typed tool has its own durable NFT record.
 // One owned NFT per type per farm bounds the owner index and market access.
-var farmToolKinds=[10]string{"hoe","sickle","wateringCan","sprayer","irrigationKit","manureShovel","milkBucket","eggBasket","beeSmoker","honeyExtractor"}
+var farmToolKinds=[15]string{"hoe","sickle","wateringCan","sprayer","irrigationKit","manureShovel","milkBucket","eggBasket","beeSmoker","honeyExtractor","chefKnife","cookingPot","oven","blender","coffeeMachine"}
 type farmToolRecord struct{kind string;uses,nonce,price int;deadline int64}
 type farmToolTable struct{tree avl.Tree}
 func(t *farmToolTable)get(id int)*farmToolRecord{
@@ -18,7 +18,8 @@ func(t *farmToolTable)get(id int)*farmToolRecord{
 func(t *farmToolTable)set(id int,r *farmToolRecord){t.tree.Set(strconv.Itoa(id),r)}
 var farmToolRecords farmToolTable
 func farmToolIndex(kind string)int{for i:=0;i<len(farmToolKinds);i++{if farmToolKinds[i]==kind{return i}};return -1}
-func farmToolMax(kind string)int{switch kind{case "hoe","sickle","wateringCan","sprayer":return 50;case "irrigationKit":return 24;case "manureShovel","milkBucket","eggBasket","beeSmoker":return 50;case "honeyExtractor":return 100};return 0}
+func typedToolRole(i int)string{if i<0||i>=len(farmToolKinds){return ""};if i<5{return "Farmer"};if i<10{return "Rancher"};return "Chef"}
+func farmToolMax(kind string)int{switch kind{case "hoe","sickle","wateringCan","sprayer":return 50;case "irrigationKit":return 24;case "manureShovel","milkBucket","eggBasket","beeSmoker":return 50;case "honeyExtractor","oven","coffeeMachine":return 100;case "chefKnife","cookingPot","blender":return 50};return 0}
 
 func finishFarmTool(owner address,slot int,now int64)string{
  f:=farms.get(owner)
@@ -35,7 +36,7 @@ func FinishFarmTool(cur realm,slot int){owner:=caller(cur);initTools(cur);must(f
 
 func useFarmTool(f *farm,kind string)bool{
  i:=farmToolIndex(kind);if i<0{return false}
- if (i<5&&f.profession!="Farmer")||(i>=5&&f.profession!="Rancher"){return false}
+ if f.profession!=typedToolRole(i){return false}
  id:=f.farmToolIDs[i];if id==0{return false}
  r:=farmToolRecords.get(id)
  if r==nil||r.kind!=kind||farms.get(toolOwner(id))!=f{panic("farm tool ledger inconsistent")}
@@ -84,11 +85,12 @@ func buyFarmTool(buyer address,id int,r *farmToolRecord,nonce,price int,now int6
  owner:=toolOwner(id);a,b:=farms.get(owner),farms.get(buyer)
  if a==nil||b==nil||buyer==owner||r.price<1||r.price!=price||r.nonce!=nonce||now>=r.deadline||b.coins<price||a.coins+a.locked>maxBalance-price{return "NFT tool purchase unavailable"}
  if e:=moveFarmTool(owner,buyer,id,true);e!=""{return e}
- b.coins-=price;a.coins+=price;role:=1;if farmToolIndex(r.kind)>=5{role=2};b.cashFlows[role].playerPurchases+=int64(price);a.cashFlows[4].playerSales+=int64(price)
+ b.coins-=price;a.coins+=price;role:=roleIndex(typedToolRole(farmToolIndex(r.kind)));b.cashFlows[role].playerPurchases+=int64(price);a.cashFlows[4].playerSales+=int64(price)
  return ""
 }
 func FarmEquipmentState(owner address)string{return typedEquipmentState(owner,0,5)}
 func RanchEquipmentState(owner address)string{return typedEquipmentState(owner,5,10)}
+func ChefEquipmentState(owner address)string{return typedEquipmentState(owner,10,15)}
 func typedEquipmentState(owner address,start,end int)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v2"
@@ -100,5 +102,5 @@ func typedEquipmentState(owner address,start,end int)string{
  return out
 }
 func farmToolMetadata(tid string,r *farmToolRecord)string{
- return `{"name":"Growhaven `+r.kind+` #`+tid+`","description":"Repairable farm equipment. Live durability is read from ToolDurability.","image":"data:image/svg+xml;base64,` +farmToolArtBase64(r.kind)+`","properties":{"schema":"growhaven.tool.v2","collection":"GH_TOOL","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"`+r.kind+`"},{"trait_type":"Maximum charges","value":`+strconv.Itoa(farmToolMax(r.kind))+`}]}`
+ return `{"name":"Growhaven `+r.kind+` #`+tid+`","description":"Repairable professional equipment. Live durability is read from ToolDurability.","image":"data:image/svg+xml;base64,` +farmToolArtBase64(r.kind)+`","properties":{"schema":"growhaven.tool.v2","collection":"GH_TOOL","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"`+r.kind+`"},{"trait_type":"Maximum charges","value":`+strconv.Itoa(farmToolMax(r.kind))+`}]}`
 }

@@ -62,7 +62,7 @@ func startKitchenRecipe(f *farm,slot int,item string,r kitchenRecipe,now int64) 
   if r.inputs[i]!=""{n:=stock(f,r.inputs[i]);*n--}
  }
  f.chefRecipes[slot]=item
- f.chefJobs[slot]=now+workDuration(f,r.duration)
+ f.chefJobs[slot]=now+chefWorkDuration(f,item,r.duration)
  work(f)
  return ""
 }
@@ -113,4 +113,25 @@ func KitchenInventory(owner address) string {
  out:="v1|"+strconv.FormatInt(f.nextKitchenWater,10)
  for i:=0;i<len(kitchenItems);i++{out+="|"+kitchenItems[i]+","+strconv.Itoa(f.kitchenGoods[i])}
  return out
+}
+
+// One optional equipment charge per meal. Basic equipment always remains usable.
+func chefToolFor(item string)string{
+ switch item{
+ case "gardenSalad","sandwich","omelette":return "chefKnife"
+ case "soup","tomatoSoup","carrotSoup","cornSoup","cabbageRolls","stuffedPepper","cornMilk","herbalTea":return "cookingPot"
+ case "bread","breakfast","pancake","pumpkinPie","pizza":return "oven"
+ case "carrotJuice","tomatoJuice","vegetableSmoothie","pumpkinMilkshake","honeyDrink":return "blender"
+ case "coffeeDrink":return "coffeeMachine"
+ }
+ return ""
+}
+func chefWorkDuration(f *farm,item string,base int64)int64{
+ n:=workDuration(f,base)
+ if useFarmTool(f,chefToolFor(item)){n-=5;if n<10{n=10}}
+ return n
+}
+func ChefEquipmentTerms(item string)string{
+ if cafeItemIndex(item)<0{return "invalid"}
+ return "v1|"+item+"|"+chefToolFor(item)+"|5"
 }

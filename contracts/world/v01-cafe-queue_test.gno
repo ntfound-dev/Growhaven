@@ -21,3 +21,17 @@ func TestV01CafeQueueAndDining(t *testing.T){
  for i:=0;i<6;i++{chef.cafe.seats[i]=cafeSeat{until:1100}}
  if cafeFreeSeat(chef,1000)!=-1||dineAtCafe(b,a,"bread",10,1000)==""||buyer.coins!=20{t.Fatal("full cafe")}
 }
+
+func TestV01CafeTicketSurvivesCapacityReduction(t *testing.T){
+ oldIssued,oldDay,oldPaid:=issuedCoin,cafeBudgetDay,cafeBudgetPaid
+ defer func(){issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
+ issuedCoin=0;cafeBudgetDay=0;cafeBudgetPaid=0
+ chef:=&farm{profession:"Chef",bread:1,chefSlots:4}
+ setCafeMenu(chef,"bread",10);setCafeOpen(chef,true)
+ for i:=0;i<6;i++{chef.cafe.seats[i]=cafeSeat{until:300,served:true}}
+ id,e:=queueCafeNPC(chef,"bread",10,100)
+ if e!=""||chef.cafe.seats[6].id!=id{t.Fatal("expanded seat")}
+ chef.chefSlots=3
+ if cafeSeatCapacity(chef)!=6||cafeFreeSeat(chef,115)!=-1{t.Fatal("capacity admission")}
+ if serveCafeTicket(chef,id,115)!=""||chef.bread!=0||chef.coins!=10||serveCafeTicket(chef,id,116)==""{t.Fatal("existing ticket must settle once")}
+}

@@ -159,7 +159,8 @@ func cafeTicketSlot(f *farm,id int,now int64)int{
 }
 func serveCafeTicket(f *farm,id int,now int64)string{
  slot:=cafeTicketSlot(f,id,now)
- if f.profession!="Chef"||slot<0||slot>=cafeSeatCapacity(f){return "cafe ticket unavailable"}
+ // Capacity limits new admissions; a valid existing ticket survives a later property reduction.
+ if f.profession!="Chef"||slot<0{return "cafe ticket unavailable"}
  q:=f.cafe.seats[slot];if q.served||q.guest!=address("")||now<q.ready{return "cafe ticket not ready"}
  if e:=serveCafeNPC(f,q.item,q.price,now);e!=""{return e}
  q.served=true;q.until=now+cafeDiningDuration;f.cafe.seats[slot]=q;return ""

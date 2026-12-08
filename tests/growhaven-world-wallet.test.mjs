@@ -281,7 +281,9 @@ test("V0.1 Rancher session candidate bounds livestock and rejects payment or old
  assert.throws(()=>make("WaterLivestock",[0]));
  assert.throws(()=>make("FeedLivestock",[1,"unknown"]));
  assert.throws(()=>make("StartCompost",[4,3]));
- assert.throws(()=>make("FillLivestockWater",["hen",13]));
+ assert.deepEqual(make("FillLivestockWater",["hen",18]).messages[0].value.args,["hen","18"]);
+ assert.throws(()=>make("FillLivestockWater",["hen",19]));
+ assert.throws(()=>make("FillApiaryWater",[13]));
  assert.throws(()=>make("StartRanchFeed",["hay",4]));
  for(const action of ["BuyCow","BuyBeehive","StartLivestockBreeding","FinishLivestockBreeding","RenewQueen","SplitColony","TransferAsset","BuyListedAsset","RepairFarmTool","FeedAssetsBatch","FeedBatch"])assert.ok(!rancherV01ActionAllowed(action));
  assert.throws(()=>rancherV01Call(account,WORLD_FULL_REALM,{action:"CollectHoney",args:[1]}));
@@ -302,7 +304,7 @@ test("V0.1 Chef unsigned actions scope and bounds",()=>{
 });
 
 test("Candidate Craftsman session grant is exact realm scoped and rejects financial actions",async()=>{
- const realm=WORLD_FULL_REALM.replace(/world_full$/,"growhavenv01");
+ const realm=WORLD_FULL_REALM.replace(/world_full$/,"growhaven_v0_1");
  const wrapped={type_url:"/tm.PubKeySecp256k1",value:Uint8Array.from([10,33,2,...Array(32).fill(1)])};
  const master=account,address="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
  const msg=gameplayGrant(master,wrapped,2000,1000n,realm).messages[0];
@@ -313,8 +315,21 @@ test("Candidate Craftsman session grant is exact realm scoped and rejects financ
  assert.throws(()=>verifyGameplayGrant({...record,allow_paths:["vm/exec:"+WORLD_FULL_REALM]},expected,1000));
  assert.throws(()=>gameplayGrant(master,wrapped,2000,1000n,WORLD_REALM));
  assert.throws(()=>gameplayGrant(master,wrapped,2000,1000n,realm+"/child"));
- const api=createGameplaySession({realm,sdk:{},adena:{}});
+ const api=createGameplaySession({realm,candidateRole:"Craftsman",sdk:{},adena:{}});
  for(const action of ["BuyWorkshopRepair","CreateWorkshopOrder","TransferTool","AcceptOrder","DeliverOrder"])await assert.rejects(api.submit({action,args:[]}),/manual/);
  await assert.rejects(api.submit({action:"StartCraft",args:[0,"plank"]}),/scope/);
  assert.equal(api.status().active,false);
+});
+
+test("Candidate sessions use explicit profession policy and reject unrelated realm grants",async()=>{
+ const realm=WORLD_FULL_REALM.replace(/world_full$/,"growhaven_v0_1");
+ assert.throws(()=>createGameplaySession({realm,sdk:{},adena:{}}),/profession/);
+ assert.throws(()=>createGameplaySession({realm,candidateRole:"__proto__",sdk:{},adena:{}}),/profession/);
+ assert.throws(()=>createGameplaySession({realm:realm.replace(/growhaven_v0_1$/,"grow"),candidateRole:"Farmer",sdk:{},adena:{}}),/realm/);
+ for(const [candidateRole,action,args,other] of [["Farmer","Plant",[0],"StartCraft"],["Rancher","FillLivestockWater",["hen",18],"Plant"],["Chef","StartRecipe",[0,"bread"],"WaterLivestock"],["Craftsman","StartCraft",[0,"plank"],"StartRecipe"]]){
+  const api=createGameplaySession({realm,candidateRole,sdk:{},adena:{}});
+  await assert.rejects(api.submit({action,args}),/scope/);
+  await assert.rejects(api.submit({action:other,args:[]}),/manual/);
+  await assert.rejects(api.submit({action:"BuyListedTool",args:[]}),/manual/);
+ }
 });

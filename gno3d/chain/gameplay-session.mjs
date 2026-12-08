@@ -1,6 +1,9 @@
-import {GNO_CHAIN_ID,GNO_RPC,WORLD_FULL_REALM,WORLD_REALM,validRealm,validAddress,normalizeHash,createRpc} from "./gno-rpc.mjs";
+import {GNO_CHAIN_ID,GNO_RPC,WORLD_FULL_REALM,validAddress,normalizeHash,createRpc} from "./gno-rpc.mjs";
 import {worldCall} from "./world-contract.mjs";
 import {craftsmanV01ActionAllowed,craftsmanV01Call} from "./craftsman-v01-contract.mjs";
+import {farmerV01ActionAllowed,farmerV01Call} from "./farmer-v01-contract.mjs";
+import {rancherV01ActionAllowed,rancherV01Call} from "./rancher-v01-contract.mjs";
+import {chefV01ActionAllowed,chefV01Call} from "./chef-v01-contract.mjs";
 
 // Candidate browser transport. No external scripts, storage, master key or
 // implicit consent. Import the official SDK from a reviewed same-origin bundle.
@@ -11,12 +14,22 @@ const b64=bytes=>btoa(String.fromCharCode(...bytes));
 const integer=(v,name)=>{if(typeof v!=="string"||!/^(0|[1-9][0-9]*)$/.test(v))throw Error("Invalid "+name);return v;};
 const amount=v=>{if(v==="")return 0n;if(typeof v!=="string"||!/^([1-9][0-9]*|0)ugnot$/.test(v))throw Error("Invalid session budget");return BigInt(v.slice(0,-5));};
 const pubKeyType="/tm.PubKeySecp256k1";
-// Only an explicit sibling realm can be selected for the candidate transport.
+// Explicit candidate namespace, not a deployed or approved release claim.
+export const CANDIDATE_GAMEPLAY_REALM=WORLD_FULL_REALM.replace(/world_full$/,"growhaven_v0_1");
 function sessionRealm(realm){
- if(realm===WORLD_FULL_REALM)return realm;
- const prefix=WORLD_FULL_REALM.slice(0,WORLD_FULL_REALM.lastIndexOf("/")+1);
- if(!validRealm(realm)||realm===WORLD_REALM||!realm.startsWith(prefix)||realm.slice(prefix.length).includes("/"))throw Error("Invalid gameplay session realm");
+ if(realm!==WORLD_FULL_REALM&&realm!==CANDIDATE_GAMEPLAY_REALM)throw Error("Invalid gameplay session realm");
  return realm;
+}
+const candidateValidators=new Map([
+ ["Farmer",[farmerV01ActionAllowed,farmerV01Call]],
+ ["Rancher",[rancherV01ActionAllowed,rancherV01Call]],
+ ["Chef",[chefV01ActionAllowed,chefV01Call]],
+ ["Craftsman",[craftsmanV01ActionAllowed,craftsmanV01Call]]
+]);
+function candidatePolicy(role){
+ const policy=candidateValidators.get(role);
+ if(!policy)throw Error("Explicit candidate profession required");
+ return policy;
 }
 export function gameplayGrant(master,publicKey,expiresAt,budget,realm=WORLD_FULL_REALM){
  realm=sessionRealm(realm);
@@ -77,10 +90,9 @@ export function sessionAdminFee(price,used=null){
 async function boundedRequest(request,ms,message){
  let timer;try{return await Promise.race([Promise.resolve().then(request),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]);}finally{clearTimeout(timer);}
 }
-export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000,grantPollMs=1500,realm=WORLD_FULL_REALM}){
+export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000,grantPollMs=1500,realm=WORLD_FULL_REALM,candidateRole=null}){
  realm=sessionRealm(realm);
- const allowed=realm===WORLD_FULL_REALM?sessionActionAllowed:craftsmanV01ActionAllowed;
- const buildCall=realm===WORLD_FULL_REALM?worldCall:craftsmanV01Call;
+ const [allowed,buildCall]=realm===WORLD_FULL_REALM?[sessionActionAllowed,worldCall]:candidatePolicy(candidateRole);
  // SDK must be bundled locally and verified before production use.
  let session=null,signer=null,provider=null,busy=false,unresolved=false,pendingHash=null,stage="";
  const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;unresolved=false;};

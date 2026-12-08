@@ -4,11 +4,11 @@ import ("strconv";"time";"encoding/base64")
 
 // Colony is one GH_ASSET NFT. A hive is one GH_PROPERTY NFT, not an
 // individual bee. Both reuse existing ownership, IDs, and marketplace.
-const maxApiaryHives=6
+const maxApiaryHives=24
 const colonyCost=18
 const hiveCost=20
 type beeCare struct{hive int;lastFeed,wateredUntil,lastTreatment int64;health,population int;waxReady bool}
-func freeHiveSlot(f *farm)int{for i:=0;i<len(f.hiveIDs);i++{if f.hiveIDs[i]==0{return i}};return -1}
+func freeHiveSlot(f *farm)int{if hiveCount(f)>=ranchSpeciesCapacity(f,"beeColony"){return -1};for i:=0;i<len(f.hiveIDs);i++{if f.hiveIDs[i]==0{return i}};return -1}
 func hiveSlot(f *farm,id int)int{if id<1{return -1};for i:=0;i<len(f.hiveIDs);i++{if f.hiveIDs[i]==id{return i}};return -1}
 func buyBeehive(owner address)(int,string){
  f:=farms.get(owner);if f==nil||f.profession!="Rancher"||f.coins<hiveCost||propertyLedger==nil||propertySequence>=maxBalance{return 0,"hive purchase unavailable"}
@@ -19,7 +19,7 @@ func buyBeehive(owner address)(int,string){
 func mustPayHive(f *farm){if !pay(f,hiveCost){panic("hive cost unavailable")};f.cashFlows[2].investment+=int64(hiveCost)}
 func BuyBeehive(cur realm)int{owner:=caller(cur);initProperty(cur);id,e:=buyBeehive(owner);must(e);return id}
 func buyBeeColony(owner address)(int,string){
- f:=farms.get(owner);if f==nil||f.profession!="Rancher"||f.coins<colonyCost||f.ownedColonies>=maxApiaryHives||henCount>=maxBalance{return 0,"colony purchase unavailable"}
+ f:=farms.get(owner);if f==nil||f.profession!="Rancher"||f.coins<colonyCost||f.ownedColonies>=ranchSpeciesCapacity(f,"beeColony")||henCount>=maxBalance{return 0,"colony purchase unavailable"}
  slot:=freeAnimalSlot(f);if slot<0{return 0,"asset capacity"}
  id:=henCount+1;if e:=mintProductive(owner,id);e!=""{return 0,e}
  f.coins-=colonyCost;spendCoin(colonyCost);f.cashFlows[2].investment+=int64(colonyCost);f.ownedColonies++;henCount=id;f.animalIDs[slot]=id
@@ -70,7 +70,7 @@ func feedBeeColony(owner address,id int,now int64)string{
  f,h,e:=ownedColony(owner,id);if e!=""{return e};i:=hiveSlot(f,h.bee.hive)
  if i<0||f.hiveColonies[i]!=id||h.ready!=0||h.bee.waxReady||f.apiaryWater<1||h.bee.health<40{return "colony production unavailable"}
  flowers:=stock(f,"flower");if flowers==nil||*flowers<1{return "flower unavailable"}
- if e:=ranchBatch(f,0);e!=""{return e}
+ if !ranchManagedSlotAvailable(f,"beeColony"){return "apiary capacity unavailable"}
  *flowers--;f.apiaryWater--;h.bee.lastFeed=now;h.bee.wateredUntil=now+300;h.bee.health=clampNeed(h.bee.health-2);h.ready=now+75;work(f);return ""
 }
 func FeedBeeColony(cur realm,id int){must(feedBeeColony(caller(cur),id,time.Now().Unix()))}

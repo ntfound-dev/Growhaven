@@ -67,7 +67,7 @@ func feedLivestock(owner address,id int,feed string,now int64)string{
  f,h,e:=managedAnimal(owner,id);if e!=""{return e}
  c:=projectedAnimalCare(h.care,now);kind:=assetKind(h);n,nutrition:=livestockFeedTerms(kind,feed);stocked:=stock(f,feed)
  if !c.enabled||h.ready!=0||c.manureReady!=0||c.sick||c.health<40||c.thirst>35||now>=c.wateredUntil||now<c.fedUntil||n<1||stocked==nil||*stocked<n{return "livestock feed or care unavailable"}
- if e:=ranchBatch(f,0);e!=""{return e}
+ if !ranchManagedSlotAvailable(f,kind){return "ranch capacity unavailable"}
  *stocked-=n;c.hunger=0;c.fedUntil=now+120
  c.quality=clampNeed((nutrition+c.health+c.cleanliness+100-c.thirst)/4)
  duration:=int64(60);manure:=1

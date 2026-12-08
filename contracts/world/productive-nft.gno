@@ -36,7 +36,7 @@ func moveProductive(spender,from,to address,id int,settlement bool)string{
  if sourceSlot<0||destSlot<0||animalSlot(b,id)>=0{return "asset index unavailable"}
  kind:=assetKind(h)
  if h.care.enabled&&b.profession!="Rancher"{return "managed livestock requires Rancher recipient"}
- switch kind{case "cow":if a.ownedCows<1||b.ownedCows>=maxCows{return "cow capacity"};case "beeColony":if b.profession!="Rancher"||a.ownedColonies<1||b.ownedColonies>=maxApiaryHives{return "colony capacity"};default:if a.ownedHens<1||b.ownedHens>=maxHens{return "hen capacity"}}
+ switch kind{case "cow":if a.ownedCows<1||b.ownedCows>=ranchSpeciesCapacity(b,"cow"){return "cow capacity"};case "beeColony":if b.profession!="Rancher"||a.ownedColonies<1||b.ownedColonies>=ranchSpeciesCapacity(b,"beeColony"){return "colony capacity"};default:if a.ownedHens<1||b.ownedHens>=ranchSpeciesCapacity(b,"hen"){return "hen capacity"}}
  // Check every gameplay condition before invoking library mutation. Do not
  // publish raw ledger/tellers or rely on post-write panic hooks for locks.
  if err:=productiveLedger.TransferFrom(spender,from,to,assetID(id));err!=nil{return err.Error()}
@@ -199,7 +199,8 @@ func ID()string{return CollectionID()}
 func AssetTerms(kind string)string{
  switch kind{
  case "hen":return "v1|"+strconv.Itoa(henCost)+"|"+strconv.Itoa(maxHens)+"|1|60|eggs,2"
- case "cow":return "v1|"+strconv.Itoa(cowCost)+"|"+strconv.Itoa(maxCows)+"|2|120|milk,2;fertilizer,1"
+ case "cow":return "v1|"+strconv.Itoa(cowCost)+"|"+strconv.Itoa(maxCows)+"|2|120|milk,2;cowManure,2"
+ case "beeColony":return "v1|"+strconv.Itoa(colonyCost)+"|"+strconv.Itoa(maxApiaryHives)+"|1|75|honey,2;beeswax,1"
  };return "invalid"
 }
 // v1|id,kind,ready,listingNonce,listingPrice,listingDeadline|...
@@ -417,6 +418,7 @@ func moveProperty(owner,to address,id int)string{return movePropertyForSale(owne
 func movePropertyForSale(owner,to address,id int,settlement bool)string{
  a,b:=farms.get(owner),farms.get(to);kind:=propertyKinds.get(id);base,limit:=propertyBounds(kind)
  if kind=="beehive"{return moveBeehive(owner,to,id,settlement)}
+ if ranchExpansionIndex(kind)>=0{return moveRanchExpansion(owner,to,id,settlement)}
  if a==nil||b==nil||owner==to||base==0||propertyLedger==nil||propertyOwner(id)!=owner{return "property transfer unavailable"}
  an,bn:=propertyCapacity(a,kind),propertyCapacity(b,kind)
  if an<=base||an>limit||bn<base||bn>=limit||(!settlement&&propertyListings.get(id).price!=0)||propertyTailListed(b,kind){return "property capacity"}
@@ -443,6 +445,7 @@ func PropertyOwnerOf(tid string)address{a:=propertyOwner(parseTokenID(tid));if a
 func PropertyState(tid string)string{
  id:=parseTokenID(tid);owner:=propertyOwner(id);kind:=propertyKinds.get(id);f:=farms.get(owner);base,limit:=propertyBounds(kind)
  if kind=="beehive"{return beehivePropertyState(owner,id)}
+ if ranchExpansionIndex(kind)>=0{return ranchExpansionState(owner,id,kind)}
  if f==nil||base==0{return "missing"}
  for i:=0;i<limit-base;i++{
   slot:=propertySlot(f,kind,i)
@@ -455,6 +458,7 @@ func PropertyState(tid string)string{
 func PropertyPortfolio(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
+ for k:=0;k<len(ranchExpansionKinds);k++{for i:=0;i<3;i++{id:=f.ranchExpansion[k][i];if id!=0{if propertyOwner(id)!=owner{panic("ranch expansion index inconsistent")};out+="|"+strconv.Itoa(id)+","+ranchExpansionKinds[k]+","+strconv.Itoa(i+2)}}}
  for i:=0;i<len(f.hiveIDs);i++{id:=f.hiveIDs[i];if id!=0{if propertyOwner(id)!=owner{panic("hive index inconsistent")};out+="|"+strconv.Itoa(id)+",beehive,"+strconv.Itoa(i)}}
  for _,kind:=range [5]string{"land","Farmer","Rancher","Chef","Craftsman"}{
   base,limit:=propertyBounds(kind)
@@ -465,7 +469,7 @@ func PropertyPortfolio(owner address)string{
 func PropertyMetadataJSON(tid string)string{
  id:=parseTokenID(tid);if propertyOwner(id)==address(""){panic("property missing")}
  kind:=propertyKinds.get(id);name,image:="Farmland expansion",landImageBase64
- if kind=="beehive"{name="Beehive";image=apiaryArtBase64(true)}else if kind!="land"{if !validRole(kind){panic("invalid property class")};name=kind+" facility expansion";image=facilityImageBase64}
+ if kind=="beehive"{name="Beehive";image=apiaryArtBase64(true)}else if ranchExpansionIndex(kind)>=0{name=ranchExpansionName(kind);image=facilityImageBase64}else if kind!="land"{if !validRole(kind){panic("invalid property class")};name=kind+" facility expansion";image=facilityImageBase64}
  return `{"name":"Growhaven `+name+" #"+tid+`","description":"One portable paid expansion right, subject to gameplay capacity and transfer limits.","image":"data:image/svg+xml;base64,`+image+`","properties":{"schema":"growhaven.property.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","collection":"GH_PROPERTY","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"`+kind+`"},{"trait_type":"Capacity units","value":1}]}`
 }
 func PropertyTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(PropertyMetadataJSON(tid)))}
@@ -484,6 +488,7 @@ func propertyLandLocked(f *farm,slot int)bool{return slot==landSize(f)-1&&proper
 func listProperty(owner address,id,price int,ttl,now int64)(int,string){
  f:=farms.get(owner);kind:=propertyKinds.get(id);base,limit:=propertyBounds(kind);r:=propertyListings.get(id)
  if kind=="beehive"{return listBeehive(owner,id,price,ttl,now)}
+ if ranchExpansionIndex(kind)>=0{return listRanchExpansion(owner,id,price,ttl,now)}
  if f==nil||base==0||propertyOwner(id)!=owner||r.price!=0||r.nonce>=maxBalance||price<1||price>maxAssetPrice||ttl<60||ttl>604800{return 0,"property listing unavailable"}
  n:=propertyCapacity(f,kind);if n<=base||n>limit{return 0,"property capacity"}
  slot:=propertySlot(f,kind,n-base-1);if slot==nil||*slot!=id{return 0,"only last expansion may list"}
@@ -502,7 +507,7 @@ func buyListedProperty(buyer address,id,nonce,price int,now int64)string{
  if a==nil||b==nil||owner==buyer||r.price==0||r.nonce!=nonce||r.price!=price||now>=r.deadline||b.coins<price||a.coins+a.locked>maxBalance-price{return "property purchase unavailable"}
  if err:=movePropertyForSale(owner,buyer,id,true);err!=""{return err}
  b.coins-=price;a.coins+=price
- role:=1;if propertyKinds.get(id)=="beehive"{role=2}else if propertyKinds.get(id)!="land"{role=roleIndex(propertyKinds.get(id))}
+ role:=1;if propertyKinds.get(id)=="beehive"||ranchExpansionIndex(propertyKinds.get(id))>=0{role=2}else if propertyKinds.get(id)!="land"{role=roleIndex(propertyKinds.get(id))}
  b.cashFlows[role].playerPurchases+=int64(price);a.cashFlows[role].playerSales+=int64(price)
  return ""
 }

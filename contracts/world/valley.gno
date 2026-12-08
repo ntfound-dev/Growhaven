@@ -92,10 +92,11 @@ type farm struct {
     tradeWeek int64
     tradePeers [10]address
     tradePeerCount int
-    animalIDs [12]int
+    animalIDs [72]int
+    ranchExpansion [3][3]int
     ownedColonies int
-    hiveIDs [6]int
-    hiveColonies [6]int
+    hiveIDs [24]int
+    hiveColonies [24]int
     honey int
     beeswax int
     apiaryWater int

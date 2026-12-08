@@ -12,6 +12,7 @@ const (
 )
 
 type plot struct {
+	kind string
 	ready int64
 	watered bool
 	fertilized bool

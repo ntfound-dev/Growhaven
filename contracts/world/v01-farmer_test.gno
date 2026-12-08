@@ -28,3 +28,20 @@ func TestV01FarmerWeatherAndGoods(t *testing.T) {
  full:=&farm{wood:46,plots:[maxLand]plot{{ready:100}}}
  if harvestWheatWithStraw(full,0,100)==""||full.plots[0].ready!=100||full.straw!=0{t.Fatal("combined warehouse cap")}
 }
+
+func TestV01UnifiedLand(t *testing.T){
+ f:=&farm{profession:"Farmer",land:maxLand,energy:100,satiety:100,hydration:100,irrigationWater:6,fertilizer:1,seeds:1}
+ f.namedSeeds[0]=2
+ if landPlantBatch(f,"tomato",1<<22|1<<23,100)!=""||f.namedSeeds[0]!=0{t.Fatal("expanded mixed land")}
+ if plantLandCrop(f,23,"wheat",101)==""||f.seeds!=1{t.Fatal("shared occupancy")}
+ if fertilizeWheat(f,23,101)!=""||f.fertilizer!=0{t.Fatal("shared fertilizer")}
+ waterCrop(f,22,102)
+ if wheatBatch(f,"harvest",1<<22|1<<23,150)==""{t.Fatal("early mixed harvest")}
+ if harvestWheatWithStraw(f,23,160)==""||f.straw!=0{t.Fatal("wrong crop straw")}
+ if wheatBatch(f,"harvest",1<<22|1<<23,160)!=""{t.Fatal("aggregate harvest")}
+ harvestCrop(f,22,160);harvestCrop(f,23,160)
+ if f.namedProduce[0]!=7||f.wheat!=0||f.tutorialHarvested||f.plots[23].ready!=0{t.Fatal("typed output only")}
+ if wheatBatch(f,"harvest",1<<23,161)==""{t.Fatal("replay")}
+ if plantLandCrop(&farm{profession:"Chef",namedSeeds:[namedCropCount]int{1}},0,"tomato",100)==""{t.Fatal("Farmer role")}
+ if plantLandCrop(f,24,"tomato",200)==""{t.Fatal("land bound")}
+}

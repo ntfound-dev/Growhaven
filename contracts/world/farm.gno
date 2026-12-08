@@ -40,12 +40,14 @@ func harvestCrop(f *farm, i int, now int64) {
 	if !validLand(f,i){panic("invalid plot")}
 	p:=f.plots[i]
 	if p.ready==0 || p.ready>now { panic("not ready") }
-	amount:=fieldYield(f,i,p.ready,p.watered,p.fertilized,p.care,wheatYield(p),now)
-	if !canStore(f,amount)||f.wheat>maxBalance-amount { panic("inventory limit exceeded") }
+	amount:=landCropYield(f,i,p,now)
+	kind:=landCropKind(p)
+	out:=stock(f,kind)
+	if out==nil||amount<1||!canStore(f,amount)||*out>maxBalance-amount { panic("inventory limit exceeded") }
 	finishSoil(f,i,p.fertilized)
 	f.plots[i]=plot{}
-	f.wheat+=amount
-	f.tutorialHarvested=true
+	*out+=amount
+	if kind=="wheat"{f.tutorialHarvested=true}
 	recordDailyWork(f,now)
 }
 
@@ -73,8 +75,8 @@ func wheatBatch(f *farm,action string,mask int,now int64)string{
   switch action{
   case "plant":if p.ready!=0||propertyLandLocked(f,i){return "plant unavailable"}
   case "water":if p.ready<=now||p.watered{return "watering unavailable"}
-  case "fertilize":if p.ready<=now||p.fertilized{return "fertilizer unavailable"}
-  case "harvest":if p.ready==0||p.ready>now{return "not ready"};yield+=fieldYield(f,i,p.ready,p.watered,p.fertilized,p.care,wheatYield(p),now)
+  case "fertilize":if p.ready<=now||p.fertilized||propertyLandLocked(f,i){return "fertilizer unavailable"}
+  case "harvest":if p.ready==0||p.ready>now{return "not ready"};n:=landCropYield(f,i,&p,now);if n<1{return "invalid land crop"};yield+=n
   }
  }
  if count>maxWheatBatch{return "batch limit"}
@@ -82,7 +84,9 @@ func wheatBatch(f *farm,action string,mask int,now int64)string{
  case "plant":if f.seeds<count{return "insufficient seeds"}
  case "water":if f.irrigationWater<count{return "refill watering can"}
  case "fertilize":if f.fertilizer<count{return "fertilizer unavailable"}
- case "harvest":if !canStore(f,yield)||f.wheat>maxBalance-yield{return "inventory limit exceeded"}
+ case "harvest":
+  if !canStore(f,yield){return "inventory limit exceeded"}
+  for i:=0;i<landSize(f);i++{if mask&(1<<i)!=0{n:=stock(f,landCropKind(&f.plots[i]));if n==nil||*n>maxBalance-yield{return "inventory limit exceeded"}}}
  }
  return ""
 }

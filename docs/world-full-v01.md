@@ -28,3 +28,6 @@ Rancher nutrition, health, sanitation, compost, colony NFT and honey; Farmer wea
 
 ## Farmer/Rancher boundary
 Only primary Rancher accrues raw manure from NFT-backed hen and cow production, collects raw manure and starts/settles compost. Farmer (including a secondary Rancher license or livestock NFT ownership) cannot process it and only receives or trades finished fertilizer and applies it. Legacy generic animal jobs preserve eggs/milk but no longer produce manure or fertilizer. Non-Rancher legacy NFT output does not fill manure buffers. Signed local smoke now uses a dedicated Rancher and the player market. No deployment.
+
+## Unified Farmer land
+Every owned land plot (up to 24) now supports wheat, corn, vegetables and all named crops under the primary Farmer profession. PlantLandCrop / PlantLandCropBatch consume the actual seed, reuse the existing plot and GH_PROPERTY bounds, and share watering, fertilizer, treatment, weather, harvest and warehouse capacity. Existing Harvest / HarvestBatch settle the stored crop identity rather than blindly minting wheat. LandCropState adds a typed read for the future frontend. Legacy six commercial facility slots remain separate for compatibility; final migration and visual layout must reconcile both. Straw recovery is wheat-only. No deployment.

@@ -77,7 +77,7 @@ func fieldYield(f *farm,index int,ready int64,watered,fertilized bool,care cropC
 }
 // The same crop record is updated; never create a second production slot.
 func fieldCare(f *farm,area string,slot int)(*cropCare,int64,bool,int,string) {
- if area=="wheat"{
+ if area=="wheat"||area=="land"{
   if !validLand(f,slot)||propertyLandLocked(f,slot){return nil,0,false,0,"invalid wheat plot"}
   p:=&f.plots[slot]
   return &p.care,p.ready,p.watered,slot,""
@@ -119,6 +119,7 @@ func FieldCareState(owner address,area string,slot int) string {
 func harvestWheatWithStraw(f *farm,slot int,now int64) string {
  if !validLand(f,slot){return "invalid plot"}
  p:=f.plots[slot]
+ if landCropKind(&p)!="wheat"{return "straw requires wheat"}
  if p.ready==0||p.ready>now{return "not ready"}
  n:=fieldYield(f,slot,p.ready,p.watered,p.fertilized,p.care,wheatYield(p),now)
  if !canStore(f,n+1)||f.wheat>maxBalance-n||f.straw>=maxBalance{return "inventory limit"}
@@ -144,6 +145,80 @@ func FarmerExtraCatalog() string {
  for i:=6;i<namedCropCount;i++ {
   r:=namedCrop(i)
   out+="|"+r.seed+","+strconv.Itoa(r.seedPrice)+",0,false|"+r.name+",0,0,true"
+ }
+ return out
+}
+
+// Unified land plots: an expansion right can host any supported crop, using
+// the same existing plot, ownership, care, harvest and warehouse authority.
+// The old separate commercial facilities remain a compatibility path.
+func landCropSpec(kind string)cropSpec{
+ switch kind {
+ case "","wheat":return cropSpec{"wheat","seed",4,6,45,2}
+ case "corn":return cropSpec{"corn","cornSeed",7,7,70,3}
+ case "vegetables":return cropSpec{"vegetables","vegetableSeed",5,4,55,2}
+ }
+ i,isSeed:=namedStockIndex(kind)
+ if i<0||isSeed{return cropSpec{}}
+ return namedCrop(i)
+}
+func landCropKind(p *plot)string{
+ if p.kind==""{return "wheat"}
+ return p.kind
+}
+func landCropYield(f *farm,slot int,p *plot,now int64)int{
+ r:=landCropSpec(p.kind)
+ if r.yield==0{return 0}
+ n:=r.yield
+ if p.fertilized{n++}
+ return fieldYield(f,slot,p.ready,p.watered,p.fertilized,p.care,n,now)
+}
+func plantLandCrop(f *farm,slot int,kind string,now int64)string{
+ if f.profession!="Farmer"{return "primary Farmer required"}
+ if !validLand(f,slot)||propertyLandLocked(f,slot)||f.plots[slot].ready!=0{return "plant unavailable"}
+ r:=landCropSpec(kind)
+ if kind==""||r.duration==0{return "invalid crop"}
+ n:=stock(f,r.seed)
+ if n==nil||*n<1{return "seed unavailable"}
+ *n--
+ // Keep wheat's legacy empty kind for identical stored representation.
+ if kind=="wheat"{kind=""}
+ f.plots[slot]=plot{kind:kind,ready:now+workDuration(f,r.duration),care:cropCare{started:now}}
+ return ""
+}
+func PlantLandCrop(cur realm,slot int,kind string){
+ f:=requireFarm(caller(cur))
+ must(plantLandCrop(f,slot,kind,time.Now().Unix()))
+ work(f)
+}
+func landPlantBatch(f *farm,kind string,mask int,now int64)string{
+ if f.profession!="Farmer"||kind==""||mask<=0||mask>=(1<<landSize(f)){return "invalid land batch"}
+ r:=landCropSpec(kind)
+ if r.duration==0{return "invalid crop"}
+ count:=0
+ for i:=0;i<landSize(f);i++{
+  if mask&(1<<i)==0{continue}
+  count++
+  if f.plots[i].ready!=0||propertyLandLocked(f,i){return "plant unavailable"}
+ }
+ n:=stock(f,r.seed)
+ if count>maxWheatBatch||n==nil||*n<count{return "batch limit or seed unavailable"}
+ for i:=0;i<landSize(f);i++{
+  if mask&(1<<i)!=0{must(plantLandCrop(f,i,kind,now));work(f)}
+ }
+ return ""
+}
+func PlantLandCropBatch(cur realm,kind string,mask int){must(landPlantBatch(requireFarm(caller(cur)),kind,mask,time.Now().Unix()))}
+// v1|capacity|kind,ready,watered,fertilized; one row per owned plot.
+func LandCropState(owner address)string{
+ f:=farms.get(owner)
+ if f==nil{return "unclaimed"}
+ out:="v1|"+strconv.Itoa(landSize(f))
+ for i:=0;i<landSize(f);i++{
+  p:=&f.plots[i]
+  kind:=""
+  if p.ready!=0{kind=landCropKind(p)}
+  out+="|"+kind+","+strconv.FormatInt(p.ready,10)+","+strconv.FormatBool(p.watered)+","+strconv.FormatBool(p.fertilized)
  }
  return out
 }

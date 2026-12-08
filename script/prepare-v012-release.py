@@ -72,8 +72,8 @@ def build(dst):
                     s=s.replace("package "+expected+"\n","package "+name+"\n",1)
                 (target/p.name).write_text(s)
             if name==WORLD:
-                for name in ("starter.gno","character.gno"):
-                    shutil.copyfile(ROOT/"contracts/v012"/name,target/name)
+                for module_file in ("starter.gno","character.gno"):
+                    shutil.copyfile(ROOT/"contracts/v012"/module_file,target/module_file)
                 patch_world_source(target)
             if (target/"gnomod.toml").read_text()!=f'module = "{PREFIX+name}"\ngno = "0.9"\n':
                 raise ValueError("Unexpected realm")

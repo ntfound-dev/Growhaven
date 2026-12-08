@@ -1,7 +1,7 @@
 import {HEN_HOUSE,HEN_FEED,HEN_WATER,HEN_NESTS} from "./ranch-layout.mjs?v=ranch12";
 import {PREVIEW_EGGS,EGG_SCALE,EGG_OFFSETS,NEST_HEIGHT,NEST_RAMP_START,NEST_RAMP_END,wantsNest,henNestMotion} from "./ranch-hen-nest.mjs?v=ranch12";
 const clamp=v=>Math.max(0,Math.min(100,v));
-export function createHenState(i){return {hunger:[79,36,62][i],thirst:[25,82,40][i],sick:i===2,last:0,action:null,until:0,eggAt:0,eggs:PREVIEW_EGGS};}
+export function createHenState(i){return {hunger:[45,36,62][i],thirst:[25,82,40][i],sick:i===2,last:0,action:null,until:0,eggAt:0,eggs:PREVIEW_EGGS};}
 export function henStatus(h,t){
  const dt=Math.max(0,t-h.last);h.last=Math.max(h.last,t);h.hunger=clamp(h.hunger+dt*.32);h.thirst=clamp(h.thirst+dt*.4);
  if(h.hunger>=98&&h.thirst>=98)h.sick=true;

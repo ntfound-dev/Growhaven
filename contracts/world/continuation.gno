@@ -31,6 +31,7 @@ func inventoryUsed(f *farm) int {
  for i:=0;i<len(f.ranchFeedGoods);i++{extra+=f.ranchFeedGoods[i]}
  extra+=f.sugarSyrup+f.honey+f.beeswax+f.animalMedicine+f.pesticide+f.cropMedicine+f.straw+f.henManure+f.cowManure
  for i:=0;i<len(f.kitchenGoods);i++{extra+=f.kitchenGoods[i]}
+ for i:=0;i<len(f.workshopGoods);i++{extra+=f.workshopGoods[i]}
  return extra+f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
 }
 func canStore(f *farm,n int)bool{return n>=0&&inventoryUsed(f)<=capacity(f)-n}
@@ -138,17 +139,17 @@ func startCraft(f *farm,slot int,item string,now int64)string{
  if r.role!="Craftsman"{return "invalid recipe"}
  if farmToolIndex(item)>=0&&f.profession!="Craftsman"{return "primary Craftsman required"}
  if r.commercial&&!licensed(f,"Craftsman"){return "commercial recipe requires Craftsman"}
- cost,parts:=r.wood,r.parts
- if slot<0||slot>=facility(f,"Craftsman")||f.craftJobs[slot].ready!=0||f.wood<cost||f.parts<parts{return "craft unavailable"}
+ if slot<0||slot>=facility(f,"Craftsman")||f.craftJobs[slot].ready!=0||!craftInputsAvailable(f,item,1){return "craft unavailable"}
  if err:=secondaryFee(f,"Craftsman",slot);err!=""{return err}
- f.wood-=cost;f.parts-=parts;f.craftJobs[slot]=craftJob{ready:now+workDuration(f,r.duration),item:item};work(f);return ""
+ consumeCraftInputs(f,item)
+ f.craftJobs[slot]=craftJob{ready:now+workDuration(f,r.duration),item:item};work(f);return ""
 }
 func finishCraft(f *farm,slot int,now int64)string{
  if slot<0||slot>=facility(f,"Craftsman"){return "invalid slot"}
  j:=f.craftJobs[slot]
  if j.ready==0||j.ready>now||!canStore(f,1){return "craft not ready or warehouse full"}
  if farmToolIndex(j.item)>=0{return "use FinishFarmTool for NFT output"}
- out:=stock(f,j.item);if out==nil{return "invalid craft output"};*out++
+ out:=stock(f,j.item);if out==nil||*out>=maxBalance{return "invalid craft output"};*out++
  f.craftJobs[slot]=craftJob{};f.achievements|=64;recordDailyWork(f,now);work(f);return ""
 }
 func consumeMeal(f *farm)string{
@@ -348,6 +349,7 @@ func roleIndex(role string)int{
  switch role{case "Farmer":return 1;case "Rancher":return 2;case "Chef":return 3;case "Craftsman":return 4};return 0
 }
 func commodityRole(item string)int{
+ if workshopItemIndex(item)>=0{return 4}
  if ranchFeedIndex(item)>=0{return 2}
  if kitchenItemIndex(item)>=0 {if item=="water"{return 0};return 3}
  i,_:=namedStockIndex(item);if i>=0{return 1}
@@ -431,7 +433,7 @@ func businessBatchPreflight(f *farm,role,action,item string,mask int,now int64)s
   switch role{
   case "Rancher":if active+count>slots||f.corn<count{return "ranch feed or shared capacity unavailable"}
   case "Chef":if k:=kitchenRecipeFor(item);k.duration>0{if !kitchenInputsAvailable(f,k,count){return "meal inputs unavailable"}}else if f.wheat<r.wheat*count||f.eggs<r.eggs*count||f.milk<r.milk*count||vegetableTotal(f)<r.vegetables*count{return "meal inputs unavailable"}
-  case "Craftsman":if f.wood<r.wood*count||f.parts<r.parts*count{return "craft inputs unavailable"}
+  case "Craftsman":if !craftInputsAvailable(f,item,count){return "craft inputs unavailable"}
   }
  }else{
   amount:=count;if role=="Rancher"{amount=count*3;if f.eggs>maxBalance-count*2||f.milk>maxBalance-count{return "inventory limit"}}

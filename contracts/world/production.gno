@@ -180,10 +180,12 @@ func recipeFor(item string)recipeSpec{
  case "blender":return recipeSpec{role:"Craftsman",commercial:true,duration:90,wood:4,parts:2}
  case "oven","coffeeMachine":return recipeSpec{role:"Craftsman",commercial:true,duration:120,wood:6,parts:4}
  }
+ if w:=workshopRecipeFor(item);w.seconds>0{return recipeSpec{role:"Craftsman",commercial:true,duration:w.seconds}}
  if k:=kitchenRecipeFor(item);k.duration>0{return recipeSpec{role:"Chef",commercial:true,duration:k.duration}}
  return recipeSpec{}
 }
 func RecipeTerms(item string)string{
+ if w:=workshopRecipeFor(item);w.seconds>0{return WorkshopRecipeTerms(item)}
  if k:=kitchenRecipeFor(item);k.duration>0{return KitchenRecipeTerms(item)}
  r:=recipeFor(item);if r.role==""{return "invalid"}
  return "v1|"+item+"|"+r.role+"|"+strconv.FormatBool(r.commercial)+"|"+strconv.FormatInt(r.duration,10)+"|"+strconv.Itoa(r.wheat)+","+strconv.Itoa(r.eggs)+","+strconv.Itoa(r.milk)+","+strconv.Itoa(r.vegetables)+","+strconv.Itoa(r.wood)+","+strconv.Itoa(r.parts)+"|1"

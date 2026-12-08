@@ -26,6 +26,18 @@ export function modelProfit({sellThroughBps=10000,inputCostBps=10000,coinShadow=
   return {role,gross,growInputs,coinInputs,coinCost,otherCost,profit:gross-growInputs-coinCost-otherCost};
  });
 }
+// One session per role, no invented counterparties. Quantities are physical
+// stock flows, independent of hypothetical prices. Positive balances require
+// additional consumers/storage; negative balances require additional suppliers
+// or opening stock. This is not a closed-market simulation.
+export function materialBalance(){
+ const balances=new Map();
+ for(const {outputs,inputs} of fixtures){
+  for(const [item,n] of Object.entries(outputs))balances.set(item,(balances.get(item)??0)+n);
+  for(const [item,n] of Object.entries(inputs))balances.set(item,(balances.get(item)??0)-n);
+ }
+ return Object.fromEntries([...balances].sort(([a],[b])=>a.localeCompare(b)));
+}
 export function parity(rows,toleranceBps=1000){
  bounded(toleranceBps,0,10000,"parity tolerance");
  if(!Array.isArray(rows)||rows.length!==4||new Set(rows.map(r=>r.role)).size!==4||rows.some(r=>!Number.isSafeInteger(r.profit)))throw new TypeError("Four role profits required");
@@ -33,6 +45,7 @@ export function parity(rows,toleranceBps=1000){
  return {median,withinTarget:median>0&&rows.every(r=>Math.abs(r.profit-median)*10000<=median*toleranceBps)};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ console.log("Physical material balance (one illustrative session per role):",materialBalance());
  for(const [label,settings] of [["calibrated baseline",{}],["80% sold",{sellThroughBps:8000}],["GROW inputs +20%",{inputCostBps:12000}],["Coin shadow +50%",{coinShadow:3000}]]){
   const rows=modelProfit(settings);console.log(label,"(micro-GROW, scenario only)");console.table(rows);console.log(parity(rows));
  }

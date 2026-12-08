@@ -123,6 +123,7 @@ assert ci_doc["concurrency"]["cancel-in-progress"] == "${{ github.event_name == 
 ci = ci_doc["jobs"]
 signed = ci["gno-signed"]
 expected_signed = {
+    "canonical-world": "bash script/gno-continuation-local-smoke.sh full",
     "state-scale": "bash script/gno-conversion-local-smoke.sh state-scale",
     "nft-lifecycle": "bash script/gno-conversion-local-smoke.sh nft-lifecycle",
     "grow-settlement": "bash script/gno-conversion-local-smoke.sh grow-settlement",
@@ -138,7 +139,6 @@ expected_extended = {
     "legacy": "bash script/gno-local-smoke.sh",
     "economy": "bash script/gno-economy-local-smoke.sh",
     "world": "bash script/gno-economy-local-smoke.sh world",
-    "canonical-world": "bash script/gno-continuation-local-smoke.sh full",
 }
 extended_shards = extended["gno-signed"]["strategy"]["matrix"]["include"]
 assert len(extended_shards) == len(expected_extended)
@@ -163,7 +163,7 @@ assert gate["steps"][0]["env"] == {
 }
 assert 'test "$UNIT_RESULT" = success' in gate["steps"][0]["run"]
 assert 'test "$SIGNED_RESULT" = success' in gate["steps"][0]["run"]
-print("Seven active signed suites and four manual extended suites verified; aggregate gate unchanged")
+print("Eight active signed suites and three manual legacy suites verified; aggregate gate unchanged")
 
 # All active CI and deployment toolchains must use the same immutable release.
 release = "v1.8.1-rc.1"

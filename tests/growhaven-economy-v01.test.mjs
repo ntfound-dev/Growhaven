@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {modelProfit,parity} from "../script/economy-v01-model.mjs";
+import {modelProfit,parity,materialBalance} from "../script/economy-v01-model.mjs";
 
 test("Illustrative equal-profit calibration preserves separate currency costs",()=>{
  const rows=modelProfit();
@@ -17,4 +17,8 @@ test("Market stress exposes disparities instead of promising equal income",()=>{
  assert.equal(parity(modelProfit({sellThroughBps:0})).withinTarget,false);
  assert.throws(()=>modelProfit({sellThroughBps:10001}),RangeError);
  assert.throws(()=>modelProfit({coinShadow:-1}),RangeError);
+});
+
+test("Equal profit fixture is not a closed material market",()=>{
+ assert.deepEqual(materialBalance(),{bread:12,corn:21,eggs:30,henManure:15,parts:12,wheat:-24,wood:-24});
 });

@@ -51,10 +51,6 @@ jobs:
           - suite: world
             minutes: 8
             command: bash script/gno-economy-local-smoke.sh world
-          - suite: canonical-world
-            # Full lifecycle now includes real managed livestock and compost timers.
-            minutes: 22
-            command: bash script/gno-continuation-local-smoke.sh full
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Gno testnet toolchain

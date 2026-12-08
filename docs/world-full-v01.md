@@ -132,3 +132,6 @@ Separate settlement NFT listings now use the authenticated World NFT transfer ca
 
 ## GROW services and cashflow
 Implemented player Cafe takeaway/dine-in, Craftsman paid typed-NFT repair and separate GROW settlement telemetry. Local market CI gas budget increased following a measured 31.7M NFT sale simulation. No live changes. New signed service coverage pending CI.
+
+## GROW order escrow
+Added separate GROW-funded orders, Craftsman restriction, canonical warehouse reservation, bounded active indexes, atomic delivery/refund and shared custody invariant with conversion funds. Signed market CI coverage added; pending verification. No historical Coin order state or live contract changed.

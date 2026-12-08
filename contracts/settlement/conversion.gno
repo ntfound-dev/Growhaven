@@ -44,10 +44,11 @@ func FundConversion(cur realm,amount int64){
  sponsor:=wallet(cur)
  if amount<1||amount>conversionPoolCap-conversionPool||conversionFunded>9223372036854775807-amount{panic("invalid conversion funding")}
  if grow.Allowance(sponsor,cur.Address())!=amount||grow.BalanceOf(sponsor)<amount{panic("exact GROW allowance required")}
+ requireCustody(cur.Address())
  grow.TransferFrom(cross(cur),sponsor,cur.Address(),amount)
  actor=cur.Address()
  conversionPool+=amount;conversionFunded+=amount
- if grow.BalanceOf(actor)<conversionPool{panic("conversion pool invariant")}
+ requireCustody(actor)
 }
 // Explicit expected epoch, amount and previously used quota prevent stale
 // or duplicate quotes. No mutation survives a failed cross-realm transfer.
@@ -57,14 +58,14 @@ func ConvertCoinV01(cur realm,coins int,expectedGrow,expectedPeriod,expectedUsed
  used:=walletUsage(owner,period);paid:=currentUsed(conversionBudget,period)
  if amount==0||expectedGrow!=amount||expectedPeriod!=period||expectedUsed!=used{panic("conversion quote unavailable")}
  if amount>conversionWalletCap-used||amount>conversionPeriodCap-paid{panic("conversion quota unavailable")}
- if amount>conversionPool||grow.BalanceOf(cur.Address())<conversionPool{panic("conversion pool unavailable")}
+ if amount>conversionPool||!custodyValid(cur.Address()){panic("conversion pool unavailable")}
  if conversionPaid>9223372036854775807-amount{panic("conversion accounting limit")}
  world.MarketDebitConversion(cross(cur),owner,coins)
  conversionWallets.Set(string(owner),conversionUsage{period:period,paid:used+amount})
  conversionBudget=conversionUsage{period:period,paid:paid+amount}
  conversionPool-=amount;conversionPaid+=amount
  grow.Transfer(cross(cur),owner,amount)
- if grow.BalanceOf(cur.Address())<conversionPool{panic("conversion pool invariant")}
+ requireCustody(cur.Address())
 }
 // v1|period|trackedAvailable|globalRemaining|lifetimeFunded|lifetimePaid
 func ConversionPoolState()string{

@@ -285,3 +285,32 @@ func GrowCommodityAvailable(owner address,item string,quantity int)bool{
  if f==nil||!tradeItem(item)||quantity<1||quantity>maxOrderQty{return false}
  n:=stock(f,item);return n!=nil&&*n>=quantity
 }
+
+// GROW custom orders share warehouse capacity, not Coin escrow or Coin IDs.
+// Only the authenticated settlement realm can change these reservations.
+func GrowOrderTermsValid(item string,quantity int,workshop bool)bool{
+ return tradeItem(item)&&quantity>=1&&quantity<=maxOrderQty&&(!workshop||(quantity<=maxBusinessBatch&&recipeFor(item).role=="Craftsman"))
+}
+func GrowOrderSellerEligible(owner address,workshop bool)bool{
+ f:=farms.get(owner);return f!=nil&&(!workshop||f.profession=="Craftsman")
+}
+func MarketReserveOrder(cur realm,buyer address,item string,quantity int,workshop bool){
+ if !cur.IsCurrent()||cur.PkgPath()!=growMarketWorld||cur.Previous().PkgPath()!=growMarketRealm{panic("unauthorized GROW market")}
+ f:=farms.get(buyer)
+ if f==nil||!GrowOrderTermsValid(item,quantity,workshop)||!canStore(f,quantity){panic("GROW order capacity unavailable")}
+ f.orderReserved+=quantity
+}
+func MarketReleaseOrder(cur realm,buyer address,quantity int){
+ if !cur.IsCurrent()||cur.PkgPath()!=growMarketWorld||cur.Previous().PkgPath()!=growMarketRealm{panic("unauthorized GROW market")}
+ f:=farms.get(buyer);if f==nil||quantity<1||f.orderReserved<quantity{panic("GROW order reservation unavailable")}
+ f.orderReserved-=quantity
+}
+func MarketDeliverOrder(cur realm,buyer,seller address,item string,quantity int,workshop bool){
+ if !cur.IsCurrent()||cur.PkgPath()!=growMarketWorld||cur.Previous().PkgPath()!=growMarketRealm{panic("unauthorized GROW market")}
+ b,s:=farms.get(buyer),farms.get(seller)
+ if buyer==seller||b==nil||s==nil||!GrowOrderTermsValid(item,quantity,workshop)||!GrowOrderSellerEligible(seller,workshop)||b.orderReserved<quantity{panic("GROW order delivery unavailable")}
+ // Release exactly this order's capacity before canonical stock transfer.
+ // A failure rolls back the reservation and all cross-realm writes.
+ b.orderReserved-=quantity
+ must(marketDeliverCommodity(buyer,seller,item,quantity))
+}

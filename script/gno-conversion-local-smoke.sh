@@ -168,7 +168,7 @@ if [[ "$mode" == grow-market ]]; then
  python3 "$root/script/prepare-world-v01-local.py" "$work/candidate"
  node_dir="$work/market"
  mkdir "$node_dir"
- cp "$root/contracts/settlement/"{gnomod.toml,market.gno,conversion.gno,nft.gno,services.gno,telemetry.gno} "$node_dir/"
+ cp "$root/contracts/settlement/"{gnomod.toml,market.gno,conversion.gno,nft.gno,services.gno,telemetry.gno,orders.gno} "$node_dir/"
  cat >>"$fixture" <<'EOF'
 func LocalCIMarketFund(cur realm,owner address){
  initialize(cur)
@@ -418,6 +418,52 @@ if [[ "$mode" == grow-market ]]; then
  same "$candidate.CoinSupply()" 'v1|11060|2060|9000'
  same "$grow.TotalSupply()" '(100000000000000 int64)'
  echo "PASS: GROW Cafe takeaway and dine-in, typed NFT repair, rollback, separate cashflow and supply"
+ # Hold a distinct conversion reserve alongside the order escrow.
+ call a "$grow" Approve -args "$actor" -args 100000
+ call a "$realm" FundConversion -args 100000
+ call a "$grow" Approve -args "$actor" -args 40000
+ deny 'unauthorized GROW market' a "$candidate" MarketReserveOrder -args "$a" -args parts -args 1 -args true
+ call a "$realm" CreateGrowOrder -args parts -args 1 -args 40000 -args 600 -args true
+ same "$realm.GrowCustodyState()" 'v1|100000|40000|140017|17'
+ same "$realm.ActiveGrowOrders(\"$a\")" 'v1|1|'
+ same "$candidate.OrderCapacity(\"$a\")" 'v1|1|0|0'
+ oq="$(query "$realm.GrowOrder(1)")"
+ od="$(sed -nE 's/.*\|40000\|([0-9]+)\|true".*/\1/p' <<<"$oq")"
+ [[ "$od" =~ ^[0-9]+$ ]]
+ deny 'GROW order acceptance unavailable' b "$realm" AcceptGrowOrder -args 1 -args "$a" -args parts -args 1 -args 40000 -args "$od" -args true
+ call d "$realm" AcceptGrowOrder -args 1 -args "$a" -args parts -args 1 -args 40000 -args "$od" -args true
+ deny 'GROW order cancellation unavailable' a "$realm" CancelGrowOrder -args 1
+ deny 'GROW order expiry unavailable' b "$realm" ExpireGrowOrder -args 1
+ call d "$realm" ReleaseGrowOrder -args 1
+ call d "$realm" AcceptGrowOrder -args 1 -args "$a" -args parts -args 1 -args 40000 -args "$od" -args true
+ call d "$realm" DeliverGrowOrder -args 1
+ deny 'GROW order delivery unavailable' d "$realm" DeliverGrowOrder -args 1
+ same "$realm.GrowCustodyState()" 'v1|100000|0|100017|17'
+ same "$candidate.ItemStock(\"$a\",\"parts\")" 'v1|1|0|0'
+ same "$candidate.ItemStock(\"$d\",\"parts\")" 'v1|0|0|0'
+ same "$candidate.OrderCapacity(\"$a\")" 'v1|0|0|0'
+ same "$grow.BalanceOf(\"$d\")" '(110000 int64)'
+ call a "$grow" Approve -args "$actor" -args 30000
+ call a "$realm" CreateGrowOrder -args parts -args 1 -args 30000 -args 600 -args true
+ oq="$(query "$realm.GrowOrder(2)")"
+ od="$(sed -nE 's/.*\|30000\|([0-9]+)\|true".*/\1/p' <<<"$oq")"
+ [[ "$od" =~ ^[0-9]+$ ]]
+ call d "$realm" AcceptGrowOrder -args 2 -args "$a" -args parts -args 1 -args 30000 -args "$od" -args true
+ deny 'GROW goods or capacity unavailable' d "$realm" DeliverGrowOrder -args 2
+ same "$realm.GrowCustodyState()" 'v1|100000|30000|130017|17'
+ same "$candidate.OrderCapacity(\"$a\")" 'v1|1|0|0'
+ call d "$realm" ReleaseGrowOrder -args 2
+ call a "$realm" CancelGrowOrder -args 2
+ deny 'GROW order cancellation unavailable' a "$realm" CancelGrowOrder -args 2
+ same "$realm.GrowCustodyState()" 'v1|100000|0|100017|17'
+ same "$realm.ActiveGrowOrders(\"$a\")" 'v1||'
+ same "$candidate.OrderCapacity(\"$a\")" 'v1|0|0|0'
+ same "$grow.BalanceOf(\"$a\")" '(289983 int64)'
+ same "$realm.GrowTradeCashFlow(\"$a\")" 'v1|140000,0|100000,0|100000,0|70000,0'
+ same "$realm.GrowTradeCashFlow(\"$d\")" 'v1|0,40000|0,0|0,0|0,70000'
+ same "$candidate.CoinSupply()" 'v1|11060|2060|9000'
+ same "$grow.TotalSupply()" '(100000000000000 int64)'
+ echo "PASS: GROW custom order, shared warehouse reservation, profession guard, delivery and refund, custody separation"
  exit 0
 fi
 # Exercise the exported production authorization guards with actual signed

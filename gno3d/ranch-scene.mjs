@@ -1,6 +1,7 @@
-import {CATTLE_BARN,CATTLE_ROOF,CATTLE_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch9";
-import {createRanchActors} from "./ranch-actors.mjs?v=ranch9";
-import {createManurePiles} from "./ranch-manure.mjs?v=ranch9";
+import {CATTLE_BARN,CATTLE_ROOF,CATTLE_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch10";
+import {createRanchActors} from "./ranch-actors.mjs?v=ranch10";
+import {createManurePiles} from "./ranch-manure.mjs?v=ranch10";
+import {createRanchGates} from "./ranch-gates.mjs?v=ranch10";
 
 // Only presentation. Static timber and building meshes are batched by color.
 export function buildRanchScene(T,root){
@@ -42,9 +43,9 @@ export function buildRanchScene(T,root){
  for(const g of CATTLE_GATES){
   for(const part of cattleGateParts(g)){
    if(part.post){block(part.x,.83,part.z,part.w,1.66,part.d,wood);block(part.x,1.68,part.z,.32,.12,.32,rail);}
-   else{for(const y of [.34,.78])block(part.x,y,part.z,part.w,.14,part.d,rail);block(part.x,.54,part.z+g.side*.58,.18,1.08,.17,wood);block(part.x,.57,part.z+g.side*.16,.19,.16,.14,0x65716b);}
+   // Moving leaves are rendered separately by createRanchGates.
   }
-  // The lintel is above avatar height; the two leaves are swung out of the walkway.
+  // The lintel is above avatar height; hinged leaves are attached to the posts.
   block(g.x,2.56,g.z,g.width+.48,.22,.27,wood);
   for(const dir of [-1,1])block(g.x+dir*g.width/2,2.04,g.z,.24,.78,.24,wood);
  }
@@ -106,12 +107,13 @@ export function buildRanchScene(T,root){
   const m=new T.Mesh(animalGeo,materials.get(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
  }
  function hen(i){const g=new T.Group();g.position.set(c.x-2+i*2,0,c.z-.25);root.add(g);const color=[0xf4e8d1,0xba7c45,0xe2c19a][i];shape(g,color,0,.35,0,.25,.3,.36);const head=new T.Group();head.position.set(0,.57,.19);g.add(head);shape(head,color,0,0,0,.15,.16,.15);shape(head,0xd29a36,0,-.025,.16,.07,.045,.12);shape(head,0xb94f35,0,.15,0,.06,.09,.1);for(const side of [-1,1]){shape(g,color,side*.18,.36,0,.1,.17,.24);shape(g,0xcc963e,side*.09,.12,0,.035,.12,.04);}return {g,head};}
+ const gates=createRanchGates(T,root);
  const manurePiles=createManurePiles(T,root,COW_STALLS.map((_,i)=>cowWorkTarget(i,"clean")));
  let isPreview=false,liveManure=[];
  const actors=createRanchActors(T,root),hens=Array.from({length:3},(_,i)=>hen(i));
  function setAnimals(portfolio,preview=false){isPreview=preview;const counts=ranchAnimalCounts(portfolio,preview);liveManure=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="cow"):[];actors.setAnimals(counts.cow,preview);hens.forEach((v,i)=>v.g.visible=i<counts.hen);}
  setAnimals(null);
- return {setAnimals,status:actors.status,care:actors.care,setMilking:actors.setMilking,update(t,player,camera){
+ return {gates,setAnimals,status:actors.status,care:actors.care,setMilking:actors.setMilking,update(t,player,camera){
   // Fade only the roof when the camera looks through it, preserving the structure and shadow.
   const inside=player&&Math.abs(player.x)<11.4&&player.z>-18.5&&player.z<-5.8;
   const obstructed=player&&camera&&player.z<-5.5&&camera.z<-9.3&&Math.abs(camera.x)<13;

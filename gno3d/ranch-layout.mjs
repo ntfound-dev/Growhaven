@@ -14,6 +14,23 @@ export const CATTLE_GATES=Object.freeze([
 ]);
 // Open timber leaves and posts share geometry with the collision map.
 export function cattleGateParts(g){return [-1,1].flatMap(dir=>{const x=g.x+dir*g.width/2;return [{x,z:g.z,w:.24,d:.24,post:true},{x,z:g.z+g.side*.67,w:.14,d:1.34,post:false}];});}
+export const cattleLeafLength=g=>g.width/2-.035;
+export const cattleLeafAngle=(g,dir,progress)=>dir*g.side*progress*Math.PI/2;
+export function cattleLeafRects(g,progress){
+ const list=[],length=cattleLeafLength(g);
+ for(const dir of [-1,1]){const a=cattleLeafAngle(g,dir,progress),hx=g.x+dir*g.width/2;
+  for(let i=0;i<12;i++){const t=(i+.5)*length/12,x=hx-dir*t*Math.cos(a),z=g.z+dir*t*Math.sin(a);list.push(rect(x,z,.19+Math.abs(Math.cos(a))*length/12,.19+Math.abs(Math.sin(a))*length/12));}
+ }
+ return list;
+}
+export function cattleDoorColliders(g,progress){
+ const posts=cattleGateParts(g).filter(p=>p.post).map(p=>rect(p.x,p.z,p.w,p.d));
+ return [...posts,...cattleLeafRects(g,progress),...(progress<.97?[rect(g.x,g.z,g.width,.18)]:[])];
+}
+export function cattleGateSweepClear(g,x,z,r=.44){
+ for(let i=0;i<=24;i++)if(blocked(x,z,cattleLeafRects(g,i/24),r+.02))return false;
+ return true;
+}
 export function cattleRearWallSegments(){const b=CATTLE_BARN,w=(b.w-b.rearGate)/2;return [-1,1].map(dir=>({x:b.x+dir*(b.rearGate+w)/2,z:b.z-b.d/2+.18,w,d:.14}));}
 export const COW_PENS=Object.freeze([CATTLE_BARN]);
 export const CATTLE_CARE=Object.freeze({type:"barn",kind:"cow",x:0,z:-8.5});
@@ -55,12 +72,12 @@ export function ranchFenceSegments(s){
 // Animal bays are fenced off from the public service aisle. The front gate is open.
 export const cattleStallBlocks=()=>COW_STALLS.map(s=>rect(s.x,s.z+.40,s.w,s.d-.80));
 export const chickenFixtures=()=>[rect(CHICKEN_RUN.x,CHICKEN_RUN.z-.6,2,.7),...[-3,3].map(x=>rect(CHICKEN_RUN.x+x,CHICKEN_RUN.z+2.35,3.9,3))];
-export function ranchColliders(){
- return [...RANCH_DISTRICTS.flatMap(s=>ranchFenceSegments(s).map(e=>rect(e.x,e.z,e.w,e.d))),...CATTLE_GATES.flatMap(g=>cattleGateParts(g).map(e=>rect(e.x,e.z,e.w,e.d))),...cattleRearWallSegments().map(e=>rect(e.x,e.z,e.w,e.d)),...cattleStallBlocks(),...chickenFixtures(),rect(APIARY.x,APIARY.z,APIARY.w,APIARY.d)];
+export function ranchColliders(gateProgress={front:1,rear:1}){
+ return [...RANCH_DISTRICTS.flatMap(s=>ranchFenceSegments(s).map(e=>rect(e.x,e.z,e.w,e.d))),...CATTLE_GATES.flatMap(g=>cattleDoorColliders(g,gateProgress[g.id]??0)),...cattleRearWallSegments().map(e=>rect(e.x,e.z,e.w,e.d)),...cattleStallBlocks(),...chickenFixtures(),rect(APIARY.x,APIARY.z,APIARY.w,APIARY.d)];
 }
-export function ranchInteraction(x,z){
- const points=[...RANCH_CARE_POINTS,RANCH_APPROACHES.find(p=>p.kind==="honey")];
- return points.map(p=>({p,d:Math.hypot(x-p.x,z-p.z)})).filter(v=>v.d<(v.p.kind==="cow"?1.9:1.55)).sort((a,b)=>a.d-b.d)[0]?.p??null;
+export function ranchInteraction(x,z,includeGates=false){
+ const points=[...RANCH_CARE_POINTS,RANCH_APPROACHES.find(p=>p.kind==="honey"),...(includeGates?CATTLE_GATES.map(g=>({type:"ranch-gate",id:g.id,x:g.x,z:g.z})):[])];
+ return points.map(p=>({p,d:Math.hypot(x-p.x,z-p.z)})).filter(v=>v.d<(v.p.type==="ranch-gate"?2.35:v.p.kind==="cow"?1.9:1.55)).sort((a,b)=>a.d-b.d)[0]?.p??null;
 }
 export const ranchLandscapeRects=(roads,houses)=>[...RANCH_DISTRICTS.map(s=>rect(s.x,s.z,s.w,s.d)),...ranchRoads(roads).map(v=>rect(v.x,v.z,v.w,v.d)),...houses.map(h=>rect(h.x,h.z,7.4,6.8))];
 export function ranchLandscapeClear(x,z,roads,houses,r=.35){return !blocked(x,z,ranchLandscapeRects(roads,houses),r);}

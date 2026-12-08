@@ -97,3 +97,17 @@ test("Front and rear barn doors are walkable through the full wall and open leaf
  for(let z=-20;z<=-5;z+=.05)assert.equal(blocked(12.65,z,solids,PLAYER_RADIUS),false);
  for(let x=0;x<=12.65;x+=.05)assert.equal(blocked(x,-20,solids,PLAYER_RADIUS),false);
 });
+
+import {cattleDoorColliders,cattleGateSweepClear,cattleLeafAngle} from "../gno3d/ranch-layout.mjs";
+test("Both cattle gates close physically and reopen without obstructing the doorway",()=>{
+ for(const g of CATTLE_GATES){
+  const closed=ranchColliders({front:0,rear:0}),open=ranchColliders({front:1,rear:1});
+  assert.equal(blocked(g.x,g.z,closed,PLAYER_RADIUS),true);
+  assert.equal(blocked(g.x,g.z,open,PLAYER_RADIUS),false);
+  assert.equal(blocked(g.x,g.z,cattleDoorColliders(g,.5),PLAYER_RADIUS),true);
+  assert.equal(cattleGateSweepClear(g,g.x,g.z),false);
+  assert.equal(cattleGateSweepClear(g,g.x,g.z+g.side*2.2),true);
+  assert.equal(ranchInteraction(g.x,g.z+g.side*1.5,true)?.id,g.id);
+  for(const dir of [-1,1])assert.ok(Math.abs(cattleLeafAngle(g,dir,1))===Math.PI/2);
+ }
+});

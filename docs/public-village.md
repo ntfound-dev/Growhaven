@@ -122,3 +122,7 @@ Replaced each tiny four-pebble model with three larger, irregular flattened manu
 ### 2026-12-08 — Front and rear cattle entrances
 
 Added a 3.2-unit rear doorway aligned to the service aisle and a continuous exterior return path linking the rear gate to the right-side lane. Both front and rear have visible timber gate leaves fixed in the open position, matching collision posts and overhead headers. Rear wall planks are split around the opening and the blocking central column is removed. No changes to cows, production, or contract state. Regression tests use actual player radius. CI and device validation pending.
+
+### 2026-12-08 — Interactive cattle gates
+
+Front and rear doors are now closed by default, with two visibly braced timber leaves, metal hinges, open/close contextual buttons and articulated swing animation. Collision uses the same leaf dimensions and angles as rendering, blocks passage until opening completes, and prevents sweeping through the player. Side service opening remains unchanged. Door state is local to the visit; no wallet transaction. CI and device validation pending.

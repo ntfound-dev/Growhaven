@@ -1,4 +1,4 @@
-import {STALL_FEED,STALL_WATER} from "./ranch-layout.mjs?v=ranch9";
+import {STALL_FEED,STALL_WATER} from "./ranch-layout.mjs?v=ranch10";
 // Cow model neck pivot and lower muzzle contact in neck-local coordinates.
 // The same rig values are used by the meshes, inverse pose and regression tests.
 export const COW_RIG=Object.freeze({neckY:1.27,neckZ:.55,mouthY:-.29,mouthZ:1.0});

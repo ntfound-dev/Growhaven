@@ -46,3 +46,11 @@ test("real Redis source limiter blocks token rotation and request flooding with 
   const ttl=Number(execFileSync("redis-cli",["PTTL",keys[0]],{encoding:"utf8"}));assert.ok(ttl>0&&ttl<=60000);
  }finally{execFileSync("redis-cli",["DEL",...keys]);}
 });
+
+import {presenceNamespace} from "../../server/village-presence.mjs";
+test("Redis V0.1.2 and legacy village visibility stays isolated",()=>{
+ const legacy=presenceNamespace("preview","legacy"),current=presenceNamespace("preview","v012"),keys=[...roomKeys(legacy,0),...roomKeys(current,0)];
+ const tok=["1".repeat(64),"2".repeat(64),"3".repeat(64)];
+ const send=(namespace,token)=>parsePresence(JSON.parse(execFileSync("redis-cli",["--json",...presenceCommand({op:"update",token,x:0,z:0},{namespace,roomCount:1,now:1000}).map(String)],{encoding:"utf8"})));
+ execFileSync("redis-cli",["DEL",...keys]);try{assert.equal(send(legacy,tok[0]).visitors.length,0);assert.equal(send(current,tok[1]).visitors.length,0);assert.deepEqual(send(current,tok[2]).visitors.map(v=>v.id),[presenceRoom(tok[1],1).id]);}finally{execFileSync("redis-cli",["DEL",...keys]);}
+});

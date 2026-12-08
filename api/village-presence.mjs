@@ -1,4 +1,4 @@
-import {presenceCommand,parsePresence,createRedisRest,presenceRoom,parseRoomCount,sourceRateCommand} from "../server/village-presence.mjs";
+import {presenceCommand,parsePresence,createRedisRest,presenceRoom,parseRoomCount,sourceRateCommand,presenceNamespace} from "../server/village-presence.mjs";
 // Inject a local store and clock for isolated integration/load tests only.
 export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN}),getSource=req=>req.headers["x-vercel-forwarded-for"]}={}){
  return async function handler(req,res){
@@ -15,7 +15,7 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
   if(typeof input==="string"){if(input.length>1024)return reply(413,{error:"Request too large"});input=JSON.parse(input);}
   if(JSON.stringify(input??null).length>1024)return reply(413,{error:"Request too large"});
   const environment=env.VERCEL_ENV==="production"?"production":"preview";
-  const namespace="growhaven:presence:"+environment;
+  const namespace=presenceNamespace(environment,input?.world===undefined?"legacy":input.world);
   command=presenceCommand(input,{namespace,roomCount,now:clock()});
   room=presenceRoom(input.token,roomCount).room;
  }catch{return reply(400,{error:"Invalid visitor request"});}

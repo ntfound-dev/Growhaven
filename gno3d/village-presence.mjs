@@ -2,11 +2,13 @@
 export function createPresence({send=async body=>{
  const response=await fetch("/api/village-presence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(4500),keepalive:body.op==="leave"});
  const value=await response.json();if(!response.ok)throw Error(value.error??"Village presence busy");return value;
-},makeToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join(""),onStatus=()=>{},onVisitors=()=>{}}={}){
+},makeToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join(""),onStatus=()=>{},onVisitors=()=>{},world="legacy"}={}){
+ if(!["legacy","v012"].includes(world))throw Error("Invalid village world");
+ const scoped=body=>send(world==="legacy"?body:{...body,world});
  let token=null,inflight=false,nextAt=0,generation=0;
  function stop(notify=true){
   const old=token;token=null;generation++;nextAt=0;onVisitors([]);
-  if(old)void Promise.resolve().then(()=>send({op:"leave",token:old})).catch(()=>{});
+  if(old)void Promise.resolve().then(()=>scoped({op:"leave",token:old})).catch(()=>{});
   if(notify)onStatus("Solo · presence off");
  }
  function start(){if(token)return;token=makeToken();generation++;nextAt=0;onStatus("Joining shared village…");}
@@ -14,7 +16,7 @@ export function createPresence({send=async body=>{
   if(!token||inflight||now<nextAt)return;
   const current=token,stamp=generation;inflight=true;nextAt=now+5000;
   try{
-   const data=await send({op:"update",token:current,x,z});
+   const data=await scoped({op:"update",token:current,x,z});
    if(stamp!==generation)return;
    if(data?.state!=="ok"||!Array.isArray(data.visitors)||data.visitors.length>39)throw Error("Invalid presence response");
    const seen=new Set();

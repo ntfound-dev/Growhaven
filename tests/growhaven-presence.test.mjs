@@ -35,3 +35,13 @@ test("source limiter groups IPv6 addresses, hides raw addresses and ignores malf
  const c=sourceRateCommand({namespace,ip:"192.0.2.1",secret,token});
  assert.equal(c[3],k);assert.notEqual(c[4],token);assert.equal(c.at(-1),60000);
 });
+
+import {presenceNamespace} from "../server/village-presence.mjs";
+import {createPresenceHandler} from "../api/village-presence.mjs";
+test("V0.1.2 presence uses fixed isolated room keys, shared source limiter, rejects arbitrary namespaces",async()=>{
+ const calls=[];const handler=createPresenceHandler({env:{VERCEL_ENV:"production",VILLAGE_ROOM_COUNT:"1",PRESENCE_RATE_SECRET:"ci-test-secret-long"},getSource:()=>"192.0.2.10",makeStore:()=>async c=>{calls.push(c);return c[2]===1?1:["ok"];}});
+ async function invoke(world){let code,value;const res={setHeader(){},status(n){code=n;return this;},json(v){value=v;return v;}};await handler({method:"POST",headers:{host:"example.test",origin:"https://example.test"},body:{op:"update",token,x:0,z:0,...(world===undefined?{}:{world})}},res);return {code,value};}
+ assert.equal((await invoke(undefined)).code,200);assert.equal((await invoke("v012")).code,200);assert.equal(calls[0][3],calls[2][3]);assert.notEqual(calls[1][3],calls[3][3]);assert.equal((await invoke("arbitrary")).code,400);assert.equal(calls.length,4);
+ assert.notEqual(presenceNamespace("preview","v012"),presenceNamespace("production","v012"));
+ const writes=[];const p=createPresence({world:"v012",makeToken:()=>token,send:async b=>{writes.push(b);return {state:"ok",visitors:[]};}});p.start();await p.tick(0,0,0);p.stop();await Promise.resolve();assert.equal(writes[0].world,"v012");assert.equal(writes[1].world,"v012");assert.equal(writes[1].op,"leave");
+});

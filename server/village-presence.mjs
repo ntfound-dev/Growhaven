@@ -110,3 +110,9 @@ export function sourceRateCommand({namespace,ip,secret,token}){
  const {id}=presenceRoom(token,1);
  return ["EVAL",SOURCE_RATE_SCRIPT,1,sourceRateKey(namespace,ip,secret),id,SOURCE_REQUEST_LIMIT,SOURCE_SESSION_LIMIT,SOURCE_WINDOW_MS];
 }
+
+// Only two fixed worlds; never let callers choose arbitrary Redis namespaces.
+export function presenceNamespace(environment,world){
+ if(!["production","preview"].includes(environment)||!["legacy","v012"].includes(world))throw Error("Invalid presence scope");
+ return "growhaven:presence:"+environment+(world==="v012"?":v012":"");
+}

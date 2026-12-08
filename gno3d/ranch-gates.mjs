@@ -1,10 +1,10 @@
-import {CATTLE_GATES,cattleLeafLength,cattleLeafAngle,cattleGateSweepClear,cattleLeafRects} from "./ranch-layout.mjs?v=ranch10fix1";
+import {RANCH_GATES,cattleLeafLength,cattleLeafAngle,cattleGateSweepClear,cattleLeafRects} from "./ranch-layout.mjs?v=ranch11";
 import {blocked,doorStep,PLAYER_RADIUS} from "./rooms.mjs";
 // Local doors are physical world interactions, not contract or wallet actions.
 export function createRanchGates(T,root){
  const geo=new T.BoxGeometry(1,1,1),materials=new Map();
  function part(parent,x,y,z,w,h,d,color){if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.85}));const mesh=new T.Mesh(geo,materials.get(color));mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
- const entries=CATTLE_GATES.map(g=>{
+ const entries=RANCH_GATES.map(g=>{
   const leaves=[-1,1].map(dir=>{
    const hinge=new T.Group(),len=cattleLeafLength(g);hinge.position.set(g.x+dir*g.width/2,0,g.z);root.add(hinge);
    const center=-dir*len/2,tip=-dir*(len-.085);

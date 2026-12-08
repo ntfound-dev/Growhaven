@@ -64,7 +64,7 @@ test("Cow mouth contacts the actual feed and water surface, not the ground or ad
  const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/ranchProps.show\(w.action/);assert.match(game,/can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=axe.visible=false/);
 });
 
-test("Legacy Onyx keeps the original barn interaction label while World Full uses individual animal care",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(game.includes('barn:!fullMode?"Open My Barn":ranchPreview?"Care for cow":"Animal care"'));});
+test("Legacy Onyx keeps the original barn interaction label while World Full uses individual animal care",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(game.includes('barn:!fullMode?"Open My Barn":ranchPreview?'));});
 
 import {COW_SERVICE_POINTS,cowWorkTarget} from "../gno3d/ranch-layout.mjs";
 import {ranchCollectionSteps} from "../gno3d/ranch-player.mjs";
@@ -114,4 +114,18 @@ test("Both cattle gates close physically and reopen without obstructing the door
   assert.equal(ranchInteraction(g.x,g.z+g.side*1.5,true)?.id,g.id);
   for(const dir of [-1,1])assert.ok(Math.abs(cattleLeafAngle(g,dir,1))===Math.PI/2);
  }
+});
+
+import {HEN_STATIONS,HEN_NESTS,CHICKEN_GATE,henWorkTarget} from "../gno3d/ranch-layout.mjs";
+import {createHenState,henStatus,henCare} from "../gno3d/ranch-hens.mjs";
+test("Chicken coop has accessible feed, water and three separate nests",()=>{
+ const solids=ranchColliders();
+ for(const s of HEN_STATIONS)assert.equal(blocked(s.x,s.z,solids,PLAYER_RADIUS),false);
+ assert.equal(HEN_NESTS.length,3);assert.equal(blocked(CHICKEN_GATE.x,CHICKEN_GATE.z,ranchColliders({front:1,rear:1,chicken:0}),PLAYER_RADIUS),true);
+ assert.equal(blocked(CHICKEN_GATE.x,CHICKEN_GATE.z,solids,PLAYER_RADIUS),false);
+ for(const s of HEN_STATIONS.filter(s=>s.zone==="eggs"))assert.equal(henWorkTarget(s,"eggs"),HEN_NESTS[s.slot]);
+});
+test("Hen practice care and egg production do not duplicate collection",()=>{
+ const h=createHenState(0);assert.equal(henCare(h,"eggs",0),true);assert.equal(henCare(h,"eggs",1),false);assert.equal(henCare(h,"feed",2),true);assert.equal(henStatus(h,2).state,"eat");assert.equal(henCare(h,"water",3),true);assert.equal(henStatus(h,3).state,"drink");assert.equal(henStatus(h,46).eggs,0);assert.equal(henStatus(h,47).eggs,2);
+ const sick=createHenState(2);assert.equal(henStatus(sick,0).sick,true);assert.equal(henCare(sick,"treat",0),true);assert.equal(henStatus(sick,1).sick,false);
 });

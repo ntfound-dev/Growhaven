@@ -130,3 +130,7 @@ Front and rear doors are now closed by default, with two visibly braced timber l
 ### Rear gate clearance regression
 
 Moved the rear return lane center from z=-20.0 to -20.7 and extended both connecting paths. The fully open 1.565-unit leaf plus collision thickness and player radius requires more than 2.1 units behind the threshold. The route test now derives its center from the actual road data and checks the entire turn and doorway approach. No gate collision or test bypass. Fresh CI pending.
+
+### 2026-12-08 — Chicken coop redesign
+
+Replaced closed-front sheds with a shaded open-front three-nest hen house, grain and water troughs, articulated walking/pecking hens, visible eggs, and a working hinged entrance. Player care at the corresponding station supports preview feed, water, treatment and egg collection with local-only state and a 45-second practice production cycle. Live FeedHen/CollectHen continue to use canonical ownership and transaction checks; water and illness are preview only. Capacity remains three hens. CI and device verification pending.

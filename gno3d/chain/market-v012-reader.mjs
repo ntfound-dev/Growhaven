@@ -18,3 +18,25 @@ export async function readMarketPageV012(mode,start=1,rpc=createRpc()){
  if(!modes[mode]||!Number.isSafeInteger(start)||start<1)invalid();await rpc.status();if(parseMarketActor(await rpc.queryRealm(MARKET_V012_REALM,"MarketActor"))!==MARKET_V012_ACTOR)invalid();
  return parseMarketPageV012(await rpc.queryRealm(MARKET_V012_REALM,modes[mode][0],[start,25]),mode);
 }
+
+export function activeOrderActions(raw,account,now=Math.floor(Date.now()/1000)){
+ if(!validAddress(account)||!Number.isSafeInteger(now))invalid();
+ const p=readString(raw).split("|");if(p.length!==10||p[0]!=="v1"||!validAddress(p[3])||!["OPEN","ACCEPTED"].includes(p[2])||p[2]==="OPEN"&&p[4]!==""||p[2]==="ACCEPTED"&&(!validAddress(p[4])||p[3]===p[4]))invalid();
+ if(account!==p[3]&&account!==p[4])invalid();
+ const id=integer(p[1]);if(id<1)invalid();
+ marketCommand({action:"AcceptGrowOrder",args:[id,p[3],...p.slice(5)]});
+ const actions=BigInt(p[8])<=BigInt(now)?["ExpireGrowOrder"]:p[2]==="OPEN"?["CancelGrowOrder"]:account===p[4]?["DeliverGrowOrder","ReleaseGrowOrder"]:[];
+ return {id,label:p[5]+" × "+p[6],amount:p[7],status:p[2],actions:actions.map(action=>({action,args:[id]}))};
+}
+export async function readActiveOrders(account,rpc=createRpc()){
+ if(!validAddress(account))invalid();const p=readString(await rpc.queryRealm(MARKET_V012_REALM,"ActiveGrowOrders",account)).split("|");if(p.length!==3||p[0]!=="v1")invalid();
+ const groups=p.slice(1).map(s=>s?s.split(",").map(v=>integer(v)):[]);if(groups[0].length>10||groups[1].length>3)invalid();const ids=groups.flat();if(ids.some(i=>i<1)||new Set(ids).size!==ids.length)invalid();
+ return Promise.all(ids.map(async id=>{const result=activeOrderActions(await rpc.queryRealm(MARKET_V012_REALM,"GrowOrder",id),account);if(result.id!==id)invalid();return result;}));
+}
+export async function serviceQuote(account,provider,item,{dine=false,toolId=0,rpc=createRpc()}={}){
+ if(!validAddress(account)||!validAddress(provider)||provider===account||!/^[A-Za-z][A-Za-z0-9]{0,31}$/.test(item))invalid();
+ const p=readString(await rpc.queryRealm(MARKET_V012_REALM,"GrowServiceOffer",[provider,item])).split("|");
+ if(p.length!==4||p[0]!=="v1"||p.slice(1).some(x=>!/^\d+$/.test(x))||BigInt(p[1])===0n||BigInt(p[2])<=BigInt(Math.floor(Date.now()/1000)))throw Error("Service not available");
+ if(item==="repair"){if(!Number.isSafeInteger(toolId)||toolId<1)invalid();const snap=readString(await rpc.queryRealm(WORLD_V012_REALM,"GrowRepairSnapshot",[account,toolId]));return marketCommand({action:"BuyGrowRepair",args:[provider,toolId,snap,...p.slice(1)]});}
+ return marketCommand({action:"BuyGrowCafeMeal",args:[provider,item,dine,...p.slice(1)]});
+}

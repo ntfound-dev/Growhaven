@@ -44,3 +44,20 @@ func TestNPCQuotaAndRefundReserve(t *testing.T) {
  f.coins=100;f.locked=0
  if buySupply(f,"cornSeed",2,86501)!=""||f.cornSeeds!=2 { t.Fatal("NPC fallback") }
 }
+
+func TestV01EconomyAuditAndNPCPriceSpread(t *testing.T){
+ items:=[]string{"seed","cornSeed","vegetableSeed","wheat","corn","eggs","milk","vegetables","wood","bread","breakfast","soup","tool","fence","parts","furniture","stone","ironOre","leather","sugarSyrup","animalMedicine","pesticide","cropMedicine","water","fertilizer"}
+ for i:=0;i<namedCropCount;i++{r:=namedCrop(i);items=append(items,r.name,r.seed)}
+ for _,item:=range items{
+  buy,sell:=npcPrice(item,true),npcPrice(item,false)
+  if buy>0&&sell>0&&buy<=sell{t.Fatal("NPC round-trip arbitrage",item)}
+ }
+ if maxNPCSalePrice()!=20||npcSaleLimit(&farm{profession:"Farmer"})!=24||npcSaleLimit(&farm{profession:"Craftsman"})!=12{t.Fatal("NPC exposure assumptions")}
+ oldIssued,oldSpent,oldConverted,oldTotal:=issuedCoin,spentCoin,convertedCoin,total
+ defer func(){issuedCoin=oldIssued;spentCoin=oldSpent;convertedCoin=oldConverted;total=oldTotal}()
+ issuedCoin=1000;spentCoin=400;convertedCoin=100;total=10
+ if EconomySupplyAudit()!="v1|1000|400|600|100|300"||NPCEconomyExposure()!="v1|20|480|240|4800"{t.Fatal("audit projections")}
+ if recycleAvailable(25,0)!=75||recycleAvailable(15,0)!=45||recycleAvailable(10,0)!=30{t.Fatal("converted Coin must not finance recycled rewards")}
+ f:=&farm{profession:"Farmer",coins:100}
+ if buySupply(f,"wheat",2,100)!=""||sellProduce(f,"wheat",2,101)!=""||f.coins!=96||issuedCoin!=1012||spentCoin!=416{t.Fatal("round-trip costs Coin")}
+}

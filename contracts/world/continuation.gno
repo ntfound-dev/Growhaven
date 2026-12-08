@@ -471,3 +471,26 @@ func FinishCraftBatch(cur realm,mask int){must(applyBusinessBatch(caller(cur),"C
 func BusinessBatchLimit()int{return maxBusinessBatch}
 
 func BarterLedgerPage(start,limit int)string{return barterLedgerPage(start,limit,"",address(""),0,true)}
+
+// Economy diagnostics are derived from canonical supply counters and current
+// prices. These are exposure bounds, not automatic emission authorizations.
+func maxNPCSalePrice()int{
+ n:=0
+ for _,item:=range []string{"vegetables","wheat","corn","eggs","milk","wood","bread","breakfast","soup","tool","fence","parts","furniture"}{
+  if p:=npcPrice(item,false);p>n{n=p}
+ }
+ for i:=0;i<namedCropCount;i++{if p:=npcPrice(namedCrop(i).name,false);p>n{n=p}}
+ return n
+}
+// v1|issued|spent|circulating|converted|eligibleRecycling
+func EconomySupplyAudit()string{
+ eligible:=spentCoin-convertedCoin;if eligible<0{eligible=0}
+ return "v1|"+strconv.FormatInt(issuedCoin,10)+"|"+strconv.FormatInt(spentCoin,10)+"|"+strconv.FormatInt(issuedCoin-spentCoin,10)+"|"+strconv.FormatInt(convertedCoin,10)+"|"+strconv.FormatInt(eligible,10)
+}
+// v1|maxUnitSalePrice|farmerDailyUpperBound|otherDailyUpperBound|worldDailyUpperBound
+// The final field conservatively assumes every existing farm has Farmer quota.
+// New farms and other faucets are excluded; this is NOT a global hard cap.
+func NPCEconomyExposure()string{
+ p:=maxNPCSalePrice()
+ return "v1|"+strconv.Itoa(p)+"|"+strconv.Itoa(p*farmerNPCSellLimit)+"|"+strconv.Itoa(p*npcSellLimit)+"|"+strconv.FormatInt(int64(total)*int64(p)*int64(farmerNPCSellLimit),10)
+}

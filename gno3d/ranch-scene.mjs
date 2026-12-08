@@ -1,12 +1,13 @@
-import {CATTLE_BARN,COW_STALLS,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch3";
+import {CATTLE_BARN,CATTLE_ROOF,COW_STALLS,STALL_FEED,STALL_WATER,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch4";
+import {createRanchActors} from "./ranch-actors.mjs?v=ranch4";
 
 // Only presentation. Static timber and building meshes are batched by color.
 export function buildRanchScene(T,root){
- const batches=new Map(),dummy=new T.Object3D(),unit=new T.BoxGeometry(1,1,1);
+ const batches=new Map(),roofBatches=new Map(),dummy=new T.Object3D(),unit=new T.BoxGeometry(1,1,1);let buildingRoof=false;const roofMeshes=[];
  const wood=0x88623d,rail=0xc5a16b,roof=0xa36a46,cream=0xe4cda2;
  function block(x,y,z,w,h,d,color,tilt=0,tiltX=0){
-  if(!batches.has(color))batches.set(color,[]);
-  dummy.position.set(x,y,z);dummy.rotation.set(tiltX,0,tilt);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(color).push(dummy.matrix.clone());
+  const batch=buildingRoof?roofBatches:batches;if(!batch.has(color))batch.set(color,[]);
+  dummy.position.set(x,y,z);dummy.rotation.set(tiltX,0,tilt);dummy.scale.set(w,h,d);dummy.updateMatrix();batch.get(color).push(dummy.matrix.clone());
  }
  function fence(s){
   for(const e of ranchFenceSegments(s)){
@@ -35,39 +36,36 @@ export function buildRanchScene(T,root){
  }
  const barn=CATTLE_BARN;
  floor(barn,0xb59c69);fence(barn);
- // Continuous long roof across the three stalls; front service aisle stays uncovered.
- const rearZ=barn.z-3.9,roofWidth=barn.w-1.1,roofDepth=4.1;
- for(const x of [-10,-7,-3.5,0,3.5,7,10]){
-  for(const z of [rearZ-roofDepth/2+.18,rearZ+roofDepth/2-.18])block(x,1.55,z,.24,3.1,.24,wood);
+ // Ventilated continuous roof covers every cow and both troughs.
+ const {z:rearZ,w:roofWidth,d:roofDepth}=CATTLE_ROOF;
+ for(const x of [-10.65,-7,-3.5,0,3.5,7,10.65]){
+  for(const z of [-17.82,-9.72])block(x,1.65,z,.23,3.3,.23,wood);
  }
- for(let i=0;i<8;i++)block(0,.22+i*.34,rearZ-roofDepth/2,roofWidth,.31,.16,i%2?0xb89062:0xc6a172);
- // Slope along the depth, ridge along the length.
+ for(let i=0;i<7;i++)block(0,.22+i*.35,-17.82,22,.31,.14,i%2?0xb89062:0xc6a172);
+ for(const x of [-10.65,10.65])for(const y of [2.84,3.15])block(x,y,rearZ,.18,.16,8.1,wood);
+ buildingRoof=true;
  for(const side of [-1,1]){
-  const z=rearZ+side*roofDepth/4;
-  const color=side<0?0x9f6242:0xb8794b;
-  // Individual long overlapping strips create a more finished timber/clay roof.
-  for(let j=0;j<7;j++){
-   const zz=z+(j-3)*.31,y=3.42-Math.abs(zz-rearZ)*.34;
-   // block supports X tilt through its own world transform below.
-   block(0,y,zz,roofWidth+.7,.16,.4,color,0,side*.31);
+  for(let j=0;j<15;j++){const off=(j+.5)*roofDepth/30,zz=rearZ+side*off;
+   block(0,4.35-off*.22,zz,roofWidth,.16,.37,(j%3===0?0xb87a4e:side<0?0xa86a47:0xb3734b),0,side*.216);
   }
-  block(0,2.62,rearZ+side*(roofDepth/2+.16),roofWidth+.85,.18,.18,wood);
+  block(0,3.26,rearZ+side*roofDepth/2,roofWidth+.1,.22,.20,wood);
  }
- block(0,3.52,rearZ,roofWidth+.8,.22,.21,wood);
- // Walkway is entirely clear; bedding, partitions and troughs remain inside stall boundaries.
+ block(0,4.40,rearZ,roofWidth+.1,.22,.25,wood);
+ buildingRoof=false;
+ // Front service aisle is unobstructed; six individual cow bays have feed and water.
  block(0,.067,-8.35,20.9,.035,3.1,0xd6c19a);
- for(const [i,s] of COW_STALLS.entries()){
+ function trough(s,v,water){
+  const x=s.x+v.x,z=s.z+v.z;block(x,.28,z,v.w,.44,v.d,water?0x8c9c9b:wood);
+  for(const side of [-1,1]){block(x,.54,z+side*(v.d/2-.045),v.w,.22,.09,water?0xc4c9b9:rail);block(x+side*(v.w/2-.05),.54,z,.1,.22,v.d,water?0xc4c9b9:rail);}
+  block(x,.53,z,v.w-.20,.045,v.d-.18,water?0x539db4:0xa6a04b);
+  if(water)block(x-.16,.56,z+.07,.43,.012,.055,0xa3d4d6);
+  else for(const dx of [-.35,0,.35])block(x+dx,.57,z,.14,.035,.31,0xd3bb69);
+ }
+ for(const s of COW_STALLS){
   block(s.x,.10,s.z,s.w-.15,.13,s.d-.18,0xc7aa70);
-  for(const side of [-1,1]){
-   block(s.x+side*(s.w/2-.12),.60,s.z,.16,.13,s.d,rail);
-   for(const dz of [-2.6,0,2.6])block(s.x+side*(s.w/2-.12),.55,s.z+dz,.18,1.1,.18,wood);
-  }
-  const tz=s.z+2.35;
-  block(s.x,.28,tz,4.9,.44,.65,wood);
-  block(s.x,.54,tz,4.65,.10,.43,0x9da04d);
-  for(const side of [-1,1])block(s.x,.54,tz+side*.27,4.9,.22,.09,rail);
-  for(const dx of [-2.35,2.35])block(s.x+dx,.54,tz,.13,.22,.62,rail);
-  block(s.x-2.1,.32,s.z-2.05,.9,.62,.85,0xd7b15c);
+  for(const side of [-1,1]){block(s.x+side*(s.w/2-.10),.6,s.z,.14,.13,s.d,rail);for(const dz of [-2.6,0,2.6])block(s.x+side*(s.w/2-.10),.55,s.z+dz,.16,1.1,.16,wood);}
+  trough(s,STALL_FEED,false);trough(s,STALL_WATER,true);
+  block(s.x-.85,.31,s.z-2.15,.72,.58,.8,0xd7b15c);
  }
  sign("CATTLE BARN",barn.x+5.9,barn.z+barn.d/2-.18);
  const c=CHICKEN_RUN;floor(c,0xc2aa7c);fence(c);
@@ -82,22 +80,21 @@ export function buildRanchScene(T,root){
   for(const k of [-1,1]){block(x+k*.75,.17,z+.45,.07,.34,.07,0x617d3d);block(x+k*.75,.36,z+.45,.22,.10,.22,0xe9c65d);}
  }
  sign("APIARY · PLANNED",a.x,a.z-a.d/2+.18);
- for(const [color,matrices] of batches){const mesh=new T.InstancedMesh(unit,new T.MeshStandardMaterial({color,roughness:.88}),matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();root.add(mesh);}
+ for(const [batch,isRoof] of [[batches,false],[roofBatches,true]])for(const [color,matrices] of batch){const mesh=new T.InstancedMesh(unit,new T.MeshStandardMaterial({color,roughness:.88}),matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();root.add(mesh);if(isRoof)roofMeshes.push(mesh);}
  const animalGeo=new T.IcosahedronGeometry(1,1),materials=new Map();
  function shape(parent,color,x,y,z,sx,sy,sz){
   if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.9}));
   const m=new T.Mesh(animalGeo,materials.get(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
  }
- function cow(s){
-  const g=new T.Group();g.position.set(s.x,0,s.z);root.add(g);const white=0xf3e8d5,dark=0x59483b;
-  shape(g,white,0,1,0,.7,.65,1.15);shape(g,dark,.58,1,-.2,.16,.4,.49);shape(g,dark,-.58,1,.26,.16,.39,.42);
-  const head=new T.Group();head.position.set(0,1.12,.95);g.add(head);shape(head,white,0,0,0,.43,.44,.39);shape(head,0xe2a89d,0,-.14,.26,.34,.20,.22);
-  for(const side of [-1,1]){shape(head,dark,side*.43,.1,-.03,.21,.09,.13);shape(head,dark,side*.26,.06,.25,.045,.045,.045);shape(head,cream,side*.22,.41,-.08,.085,.18,.085);for(const z of [-.62,.59]){shape(g,white,side*.42,.43,z,.15,.41,.15);shape(g,dark,side*.42,.12,z,.18,.11,.19);}}
-  shape(g,dark,0,.8,-1.03,.07,.32,.07);return {g,head};
- }
  function hen(i){const g=new T.Group();g.position.set(c.x-2+i*2,0,c.z-.25);root.add(g);const color=[0xf4e8d1,0xba7c45,0xe2c19a][i];shape(g,color,0,.35,0,.25,.3,.36);const head=new T.Group();head.position.set(0,.57,.19);g.add(head);shape(head,color,0,0,0,.15,.16,.15);shape(head,0xd29a36,0,-.025,.16,.07,.045,.12);shape(head,0xb94f35,0,.15,0,.06,.09,.1);for(const side of [-1,1]){shape(g,color,side*.18,.36,0,.1,.17,.24);shape(g,0xcc963e,side*.09,.12,0,.035,.12,.04);}return {g,head};}
- const cows=COW_STALLS.map(cow),hens=Array.from({length:3},(_,i)=>hen(i));
- function setAnimals(portfolio,preview=false){const counts=ranchAnimalCounts(portfolio,preview);for(const [list,count] of [[cows,counts.cow],[hens,counts.hen]])list.forEach((v,i)=>v.g.visible=i<count);}
+ const actors=createRanchActors(T,root),hens=Array.from({length:3},(_,i)=>hen(i));
+ function setAnimals(portfolio,preview=false){const counts=ranchAnimalCounts(portfolio,preview);actors.setAnimals(counts.cow,preview);hens.forEach((v,i)=>v.g.visible=i<counts.hen);}
  setAnimals(null);
- return {setAnimals,update(t){cows.forEach((v,i)=>{if(v.g.visible)v.head.rotation.x=.07*Math.sin(t+i);});hens.forEach((v,i)=>{if(v.g.visible){v.head.rotation.x=.18*Math.sin(t*3+i);v.g.rotation.y=.35*Math.sin(t+i);}});}};
+ return {setAnimals,update(t,player,camera){
+  // Fade only the roof when the camera looks through it, preserving the structure and shadow.
+  const inside=player&&Math.abs(player.x)<11.4&&player.z>-18.5&&player.z<-5.8;
+  const obstructed=player&&camera&&player.z<-5.5&&camera.z<-9.3&&Math.abs(camera.x)<13;
+  const fade=!!(inside||obstructed);for(const m of roofMeshes){if(m.material.transparent!==fade){m.material.transparent=fade;m.material.opacity=fade?.19:1;m.material.depthWrite=!fade;m.material.needsUpdate=true;}}
+  actors.update(t);hens.forEach((v,i)=>{if(v.g.visible){v.head.rotation.x=.18*Math.sin(t*3+i);v.g.rotation.y=.35*Math.sin(t+i);}});
+ }};
 }

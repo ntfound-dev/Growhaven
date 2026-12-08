@@ -1,9 +1,12 @@
 import {rect,blocked} from "./rooms.mjs";
 // World Full only. Same 50 x 50 walkable boundary as Starter Farm.
 export const RANCH_SPAWN=Object.freeze({x:0,z:20.5});
-// One long communal shed, three aligned stalls and a walkable front aisle.
+// One long communal shed, six aligned stalls and a walkable front aisle.
 export const CATTLE_BARN=Object.freeze({id:"cattle",x:0,z:-12,w:22,d:12,kind:"cow",gate:3.2});
-export const COW_STALLS=Object.freeze([-7,0,7].map((x,i)=>Object.freeze({id:"stall-"+(i+1),x,z:-12.3,w:5.8,d:5.5})));
+export const COW_STALLS=Object.freeze([-8.75,-5.25,-1.75,1.75,5.25,8.75].map((x,i)=>Object.freeze({id:"stall-"+(i+1),x,z:-12.3,w:3.3,d:5.5})));
+export const CATTLE_ROOF=Object.freeze({x:0,z:-13.65,w:23,d:9.8});
+export const STALL_FEED=Object.freeze({x:-.72,z:2.25,w:1.32,d:.7});
+export const STALL_WATER=Object.freeze({x:.72,z:2.25,w:1.32,d:.7});
 export const COW_PENS=Object.freeze([CATTLE_BARN]);
 export const CATTLE_CARE=Object.freeze({type:"barn",kind:"cow",x:0,z:-8.5});
 export const CHICKEN_CARE=Object.freeze({type:"barn",kind:"hen",x:-12,z:9.2});
@@ -44,7 +47,7 @@ export function ranchInteraction(x,z){
 export const ranchLandscapeRects=(roads,houses)=>[...RANCH_DISTRICTS.map(s=>rect(s.x,s.z,s.w,s.d)),...ranchRoads(roads).map(v=>rect(v.x,v.z,v.w,v.d)),...houses.map(h=>rect(h.x,h.z,7.4,6.8))];
 export function ranchLandscapeClear(x,z,roads,houses,r=.35){return !blocked(x,z,ranchLandscapeRects(roads,houses),r);}
 export function ranchAnimalCounts(portfolio,preview=false){
- if(preview)return {cow:3,hen:3};
+ if(preview)return {cow:COW_STALLS.length,hen:3};
  const animals=portfolio?.claimed===true?portfolio.assets.filter(a=>a.collection==="GH_ASSET"):[];
  return {cow:Math.min(3,animals.filter(a=>a.kind==="cow").length),hen:Math.min(3,animals.filter(a=>a.kind==="hen").length)};
 }

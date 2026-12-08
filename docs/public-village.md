@@ -94,3 +94,7 @@ Ranch Gate opens a separate World Full workspace with the same movement bounds a
 ### 2026-12-08 — Walk-in cattle barn
 
 Replaced the three individual sheds with one 22 × 12 cattle barn, a continuous timber/clay roof, three aligned cow stalls and a clear covered-edge service aisle. Cattle and chicken gates now have actual openings driven by the same fence segments used for collision. Care interactions are inside the enclosures. Canonical three-cow capacity and read-only sample mode are unchanged. Browser validation pending.
+
+### 2026-12-08 — Shaded six-stall cattle barn and ranch life
+
+The communal barn now has six aligned preview slots, continuous ventilated roof over each cow and both separate feed/water troughs, and a collision-safe service aisle. Roof fades when viewed from inside for mobile visibility. Articulated cow models include redesigned head, neck, muzzle, ears, horns, legs, udder and tail. Local animation module provides idle, feed, drink, hunger, thirst, illness and recovery cycles; health labels are visible only for explicitly marked sample animals. A ranch worker NPC walks the aisle, performs feed/water/inspection animations with props; these are visual only. Live ownership remains capped by the deployed contract (three cows); no fabricated health, medicine, honey or additional assets are written on-chain. Regression tests cover shade, behavior and aisle safety. CI and device validation pending.

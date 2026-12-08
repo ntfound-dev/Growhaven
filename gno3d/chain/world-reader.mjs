@@ -44,6 +44,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
   },
   async marketProfile(account){
    if(!full)return this.profile(account);
+   if(realm===WORLD_V012_REALM){const [profile,npcQuota]=await Promise.all([this.profile(account),this.npcQuota(account).catch(()=>null)]);const b=profile.business;return {...profile,npcQuota,kitchen:b?{slots:b.facilities.Chef.length,jobs:b.mealJobs,terms:b.terms}:null,workshop:b?{jobs:b.facilities.Craftsman,terms:b.terms}:null};}
    if(!validAddress(account))throw Error("Invalid Onyx address");
    const network=await rpc.status();
    const [initial,raw]=await Promise.all([query("Inventory",account).then(v=>parseInventory(v,realm)),query("FarmOverview",account).catch(()=>null)]);

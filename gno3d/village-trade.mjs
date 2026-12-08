@@ -3,7 +3,7 @@ import {renderWarehouse} from "./assets/warehouse-ui.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {landOffer} from "./land-market.mjs";
 import {goods,fullGoods,fullSupplies,orderAction,barterAction} from "./chain/economy-contract.mjs";
-import {validAddress,WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
+import {validAddress,WORLD_FULL_REALM,WORLD_V012_REALM,isFullWorldRealm} from "./chain/gno-rpc.mjs";
 import {npcQuotaLeft,npcTradeMax,npcQuotaError} from "./chain/npc-market.mjs";
 import {conversionCommand,formatGrow} from "./chain/coin-conversion.mjs";
 import {renderMarketBalance,renderMarketQuota,renderConversionSummary} from "./assets/village-market-ui.mjs";
@@ -45,10 +45,10 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null){
   connect:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.connect();if(!pending())await load();}),
   resume:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.resume();if(!pending())await load();}),
   refresh:(o,a)=>task(()=>load(o,a)),
-  readLand:()=>task(async()=>{land=null;if(scope?.realm!==WORLD_FULL_REALM||!data?.inventory.claimed||pending()||!barterReader?.landProfile)throw Error("Land shop unavailable");land=landOffer(await barterReader.landProfile(scope.account));return land;}),
+  readLand:()=>task(async()=>{land=null;if(!isFullWorldRealm(scope?.realm)||!data?.inventory.claimed||pending()||!barterReader?.landProfile)throw Error("Land shop unavailable");land=landOffer(await barterReader.landProfile(scope.account));return land;}),
   readConversion:()=>task(async()=>{conversion=null;if(scope?.realm!==WORLD_FULL_REALM||!data?.inventory.claimed||pending()||!barterReader?.conversion)throw Error("Conversion unavailable");conversion=await barterReader.conversion(scope.account);return conversion;}),
   olderBarters:()=>task(async()=>{if(!barterReader||!data?.barters?.next||pending())throw Error("No older offers");data={...data,barters:await barterReader.barters(data.barters.next)};displayData=data;}),
-  submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");if(scope?.realm===WORLD_FULL_REALM&&["BuySupply","SellProduce"].includes(command.action)){
+  submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");if(isFullWorldRealm(scope?.realm)&&["BuySupply","SellProduce"].includes(command.action)){
    const buying=command.action==="BuySupply",quantity=command.args?.[1];
    // Re-read before asking the wallet, including trades from other tabs.
    let quota=null;try{quota=await barterReader?.npcQuota(scope.account);}catch{/* Fail closed, never invent quota. */}
@@ -59,7 +59,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null){
    conversion=await barterReader.conversion(scope.account);const fresh=conversionCommand(conversion);
    if(!fresh||JSON.stringify(fresh.args)!==JSON.stringify(command.args))throw Error("Conversion quote changed or unavailable. Refresh quote.");
   }if(command.action==="ExpandLand"){
-   if(scope?.realm!==WORLD_FULL_REALM||!barterReader?.landProfile)throw Error("Land shop unavailable");
+   if(!isFullWorldRealm(scope?.realm)||!barterReader?.landProfile)throw Error("Land shop unavailable");
    land=landOffer(await barterReader.landProfile(scope.account));
    if(!land?.enabled||land.cost!==command.expectedCost||land.owned!==command.expectedOwned)throw Error("Land offer changed. Review the current price and capacity.");
   }lastCommand=command.action;try{return await api.submit(scope,command);}finally{if(pending())data=null;}}),
@@ -72,7 +72,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null){
 const labels={AcceptOrder:"Accept",DeliverOrder:"Deliver",CancelOrder:"Cancel & refund",ExpireOrder:"Expire & refund",FeedHen:"Feed hen",CollectHen:"Collect eggs",TransferAsset:"Transfer idle hen",BuyHen:"Buy hen · 12 Coin"};
 // User-facing copy for the locked wallet state; signing still requires Adena.
 export function workshopWalletMessage(value){const raw=String(value??"");return /WALLET_LOCKED|Adena is Locked|Unlock Adena/i.test(raw)?{locked:true,text:"Open Adena and unlock your wallet, then reconnect."}:{locked:false,text:raw};}
-export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},atWorkshopStation=()=>null}={}){
+export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,v012=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},atWorkshopStation=()=>null}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
  let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds",cafeTab="food",chefSlot=0,workshopTab="craft",workshopStation=null,workshopSlot=0;
  const boardUI={orders:{compose:false,filter:"active",draft:null,pick:null},barter:{compose:false,filter:"active",draft:null,pick:null}};
@@ -99,9 +99,11 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  function market(s,inv,locked){
   const d=s.data??s.displayData,nav=doc.createElement("nav");nav.className="market-tabs";nav.setAttribute("aria-label","Market activities");
   for(const [id,title] of marketTabs(selected.id)){
-   const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;category=id==="buy"?"seeds":"all";render();if(id==="convert"&&!locked)void task(()=>session.readConversion());});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
+   const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;category=id==="buy"?"seeds":"all";render();if(id==="convert"&&!locked&&!v012)void task(()=>session.readConversion());});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
   }body.append(nav);
   body.append(renderMarketBalance(doc,inv,d.business,!!s.pending));
+  if(v012){const link=doc.createElement("a");link.className="market-link";link.textContent="Open GROW player market →";link.href="./market-v012.html";if(locked)link.onclick=e=>e.preventDefault();body.append(link);}
+  if(v012&&marketView==="convert"){const sec=section("Coin to GROW");line(sec,"Use the GROW player market for a live reserve and quota quote. No legacy seasonal conversion.");return;}
   if(marketView==="convert"){
    const sec=section("Convert");sec.className="coin-conversion";const c=s.conversion,cmd=conversionCommand(c);
    sec.append(renderConversionSummary(doc,{state:c,coins:inv.coins,command:cmd,working,formatGrow}));

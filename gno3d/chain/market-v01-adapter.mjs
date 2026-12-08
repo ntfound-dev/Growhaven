@@ -18,6 +18,7 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
  async function live(s){
   const current=check(s),network=await rpc.status();
   if(network.chainId!==GNO_CHAIN_ID)throw Error("Wrong market network");
+  if(typeof wallet.account==="function"&&await wallet.account()!==current.account)throw Error("Wallet account changed; reconnect");
   const actor= parseMarketActor(await query("MarketActor"));
   if(actor!==verifiedActor)throw Error("Market actor mismatch");
   check(s);return current;

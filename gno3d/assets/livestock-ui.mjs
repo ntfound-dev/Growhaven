@@ -7,10 +7,10 @@ export const ANIMALS=Object.freeze({
  hen:Object.freeze({name:"Hen",price:12,feed:"1 Corn",time:"60s",yield:"2 Eggs",purpose:"Produces eggs for your farm."}),
  cow:Object.freeze({name:"Cow",price:24,feed:"2 Corn",time:"120s",yield:"2 Milk + 1 Fertilizer",purpose:"Produces milk and fertilizer."})
 });
-export function mountLivestockPresentation(trading,{onView=()=>{},doc=document,full=false}={}){
+export function mountLivestockPresentation(trading,{onView=()=>{},doc=document,full=false,v012=false}={}){
  const el=id=>doc.getElementById(id),panel=el("station-panel"),preview=el("animal-preview");
  let animal="hen",active=false,view="browse",generation=0,marketKind="all";
- const images=new Map(),collection=full?mountNftMarket({doc,trading}):null;
+ const images=new Map(),collection=full&&!v012?mountNftMarket({doc,trading}):null;
  async function art(kind){
   const request=++generation;
   preview.src="./assets/nft/"+kind+".svg";preview.alt=ANIMALS[kind].name+" catalog preview";
@@ -45,6 +45,7 @@ export function mountLivestockPresentation(trading,{onView=()=>{},doc=document,f
   if(active&&!wasActive){animal="hen";product();}
   el("animal-market-filter").hidden=full;el("legacy-animal-market-intro").hidden=full;el("legacy-animal-market-footer").hidden=full;el("animal-market-content").hidden=full;
   collection?.render(active&&!pending&&view==="registry");
+  if(v012){const root=el("village-collection");root.hidden=!active||!!pending||view!=="registry";root.replaceChildren();if(!root.hidden){const a=doc.createElement("a");a.href="./market-v012.html?tab=nft";a.textContent="Trade NFTs with GROW →";root.append(a);}}
   if(!full&&active&&!pending&&view==="registry")renderCanonicalAnimalMarket(el("animal-market-content"),null,{kind:marketKind});
  }};
 }

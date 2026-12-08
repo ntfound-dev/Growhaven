@@ -94,3 +94,5 @@ Added strict V0.1 market call builder and RPC allowlist for commodity/NFT/orders
 
 ## Public simulation tooling
 `onyx-v01-simulation.yml` and `simulate-v01-onyx.sh` only invoke `maketx addpkg -simulate only`, gated by exact successful main push CI and scoped to the two candidate realms. Public verifier checks absent/live metadata, listed source files, optional receipt and canonical count reads. No deployment approval, no funding, no auto-sign activation. World must be live before the Market can be simulated on public Onyx. Simulation result must be reviewed before adding an explicitly authorized broadcast workflow.
+
+Onyx World simulation run 48071119340 failed for gas (344,764,654 used at 250M wanted; CLI suggested 362,002,887). Simulation ceiling corrected to 400M, same fee/deposit settings and no broadcast. No gameplay or token source changed.

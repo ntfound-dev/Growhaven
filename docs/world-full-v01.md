@@ -144,3 +144,6 @@ Added deterministic unsigned V0.1 World and Market source bundle generator and v
 
 ## Onyx simulation gate
 Separate exact-main CI-gated simulation-only workflow for candidate World and Market. The automatic run is one-shot on the push that changes its own workflow after successful CI; subsequent explicit manual simulation is available. World must be absent, GROW exact live initialized dependency verified. Market simulation also requires exact live World. No deployment option or broadcast path. Provisional simulation caps 250M gas / 70 GNOT deposit, not authorized fees; review actual diagnostics. No secret printed. CI and public simulation evidence pending.
+
+## Onyx simulation gas correction
+Run 48071119340 (source 15dfc4e) failed at 250M gas; measured 344,764,654 and suggested 362,002,887. Increase simulation-only ceiling to 400M, keeping 1 GNOT fee and 70 GNOT deposit ceiling unchanged. The automatic exact-main CI-gated simulation also triggers after changes to the simulation script. No broadcast, no actual deployment costs verified. New run pending.

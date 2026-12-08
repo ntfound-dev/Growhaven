@@ -30,7 +30,9 @@ unset GNO_MNEMONIC
 actual="$(gnokey -home "$work/keybase" list 2>/dev/null | awk '$2=="growhaven" {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}')"
 [[ "$actual" == "$GNO_DEPLOYER_ADDRESS" ]] || fail "Derived wallet mismatch"
 # Provisional simulation limits only; measured results inform later approval.
-gas=250000000
+# Run 48071119340: measured 344764654, suggested 362002887.
+# Simulation-only headroom; no change to fee or deposit authorization.
+gas=400000000
 deposit=70000000
 printf 'Source commit: %s\nRealm: %s\nSimulation gas ceiling: %s\nSimulation deposit ceiling: %s ugnot\n' "$REVIEW_COMMIT" "$realm" "$gas" "$deposit"
 cat "$work/bundle/manifest.json"

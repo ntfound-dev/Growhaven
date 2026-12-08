@@ -8,7 +8,7 @@ import (
 // Typed products reuse canonical stock, jobs, capacity and market settlement.
 // Fixed catalog prevents unbounded item keys. No new NPC Coin minting until
 // recipe input costs and demand are balanced.
-var kitchenItems = [19]string{"water","pancake","omelette","tomatoSoup","cabbageRolls","carrotSoup","gardenSalad","stuffedPepper","pumpkinPie","cornSoup","pizza","sandwich","mineralWater","freshMilk","carrotJuice","tomatoJuice","vegetableSmoothie","pumpkinMilkshake","cornMilk"}
+var kitchenItems = [22]string{"water","pancake","omelette","tomatoSoup","cabbageRolls","carrotSoup","gardenSalad","stuffedPepper","pumpkinPie","cornSoup","pizza","sandwich","mineralWater","freshMilk","carrotJuice","tomatoJuice","vegetableSmoothie","pumpkinMilkshake","cornMilk","herbalTea","coffeeDrink","honeyDrink"}
 
 type kitchenRecipe struct {
  duration int64
@@ -39,6 +39,9 @@ func kitchenRecipeFor(item string) kitchenRecipe {
  case "vegetableSmoothie":return kitchenRecipe{45,[4]string{"lettuce","carrot","tomato"},15,30,8,2}
  case "pumpkinMilkshake":return kitchenRecipe{45,[4]string{"pumpkin","milk"},15,30,10,3}
  case "cornMilk":return kitchenRecipe{40,[4]string{"corn","milk"},15,30,8,2}
+ case "herbalTea":return kitchenRecipe{35,[4]string{"herbal","water"},0,35,5,5}
+ case "coffeeDrink":return kitchenRecipe{45,[4]string{"coffee","water"},0,20,20,3}
+ case "honeyDrink":return kitchenRecipe{35,[4]string{"honey","water"},8,35,10,5}
  }
  return kitchenRecipe{}
 }

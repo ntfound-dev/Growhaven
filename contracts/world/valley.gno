@@ -36,7 +36,8 @@ type farm struct {
     pesticide int
     cropMedicine int
     straw int
-    kitchenGoods [19]int
+    kitchenGoods [22]int
+    cafe cafeState
     nextKitchenWater int64
     cashFlows [5]cashFlow
     conversionSpent int64

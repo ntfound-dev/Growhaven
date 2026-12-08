@@ -78,8 +78,8 @@ func collect(f *farm,slot int,now int64) string {
  if !validSlot(f,"Rancher",slot) { return "invalid slot" }
  ready:=f.animalSlots[slot]
  if ready==0||ready>now { return "not ready" }
- if !canStore(f,3)||f.eggs>maxBalance-2||f.milk>=maxBalance||!canAccrueManure(f,1,1) { return "inventory limit" }
- f.eggs+=2; f.milk++; f.pendingHenManure++;f.pendingCowManure++
+ if !canStore(f,3)||f.eggs>maxBalance-2||f.milk>=maxBalance { return "inventory limit" }
+ f.eggs+=2; f.milk++
  f.animalSlots[slot]=0
  recordDailyWork(f,now)
  return ""

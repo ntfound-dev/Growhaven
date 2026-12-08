@@ -71,7 +71,7 @@ func feedCow(owner address,id int,now int64)string{
 func collectCow(owner address,id int,now int64)string{
  h,f:=hens.get(id),farms.get(owner)
  if h==nil||assetKind(h)!="cow"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,2)||f.milk>maxBalance-2||!canAccrueManure(f,0,2){return "cow collection unavailable"}
- h.ready=0;f.milk+=2;f.pendingCowManure+=2;recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
+ h.ready=0;f.milk+=2;accrueManure(f,0,2);recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
 }
 func transferProductive(owner,recipient address,id int)string{
  h:=hens.get(id)

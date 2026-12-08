@@ -11,9 +11,16 @@ const manureCapacity = 24
 const compostBatchLimit = 6
 const compostSeconds int64 = 60
 func canAccrueManure(f *farm,hen,cow int)bool{
+ if f.profession!="Rancher"{return true}
  return hen>=0&&cow>=0&&f.pendingHenManure<=manureCapacity-hen&&f.pendingCowManure<=manureCapacity-cow
 }
+func accrueManure(f *farm,hen,cow int){
+ if f.profession!="Rancher"{return}
+ if !canAccrueManure(f,hen,cow){panic("manure buffer full")}
+ f.pendingHenManure+=hen;f.pendingCowManure+=cow
+}
 func collectManure(f *farm,kind string,amount int)string{
+ if f.profession!="Rancher"{return "primary Rancher required"}
  if amount<1||amount>compostBatchLimit||!canStore(f,amount){return "manure collection unavailable"}
  var pending,stored *int
  switch kind {
@@ -27,10 +34,9 @@ func collectManure(f *farm,kind string,amount int)string{
 }
 func CollectManure(cur realm,kind string,amount int){must(collectManure(requireFarm(caller(cur)),kind,amount))}
 
-// Basic productive NFT owners retain access to their legacy ranch loop.
-// Licensed Ranchers may also compost without owning an animal NFT.
+// Only the primary Rancher profession produces organic fertilizer.
 func startCompost(f *farm,hen,cow int,now int64)string{
- if !licensed(f,"Rancher")&&f.ownedHens+f.ownedCows==0{return "Rancher or livestock owner required"}
+ if f.profession!="Rancher"{return "primary Rancher required"}
  if hen<0||cow<0||hen>compostBatchLimit||cow>compostBatchLimit||hen+cow<1||hen+cow>compostBatchLimit||f.compostReady!=0{return "compost unavailable"}
  if f.henManure<hen||f.cowManure<cow{return "insufficient manure"}
  f.henManure-=hen;f.cowManure-=cow
@@ -39,6 +45,7 @@ func startCompost(f *farm,hen,cow int,now int64)string{
  return ""
 }
 func collectCompost(f *farm,now int64)string{
+ if f.profession!="Rancher"{return "primary Rancher required"}
  n:=f.compostAmount
  if n<1||n>compostBatchLimit||f.compostReady==0||now<f.compostReady||!canStore(f,n)||f.fertilizer>maxBalance-n{return "compost not ready or warehouse full"}
  f.compostAmount=0;f.compostReady=0;f.fertilizer+=n

@@ -16,9 +16,13 @@ func TestV01CompostConservation(t *testing.T){
  if collectManure(f,"henManure",1)!=""||collectManure(f,"henManure",1)==""||collectManure(f,"cowManure",2)!=""||inventoryUsed(f)!=3{t.Fatal("manure settlement")}
  if startCompost(f,1,2,100)!=""||startCompost(f,1,2,101)==""||inventoryUsed(f)!=0||f.fertilizer!=0{t.Fatal("input conservation")}
  if collectCompost(f,159)==""||collectCompost(f,160)!=""||collectCompost(f,161)==""||f.fertilizer!=3||inventoryUsed(f)!=3{t.Fatal("compost settlement")}
- f.seeds=1;plantCrop(f,0,200)
- if fertilizeWheat(f,0,201)!=""||f.fertilizer!=2{t.Fatal("Farmer-compatible fertilizer")}
- full:=&farm{wood:48,compostAmount:2,compostReady:100,pendingCowManure:1}
+ farmer:=&farm{profession:"Farmer",secondary:"Rancher",ownedHens:1,henManure:1,cowManure:2,pendingHenManure:1,compostReady:100,compostAmount:1,seeds:1,fertilizer:1}
+ if collectManure(farmer,"henManure",1)==""||startCompost(farmer,1,2,100)==""||collectCompost(farmer,160)==""{t.Fatal("Farmer cannot process manure even with a secondary license or NFT")}
+ plantCrop(farmer,0,200)
+ if fertilizeWheat(farmer,0,201)!=""||farmer.fertilizer!=0{t.Fatal("Farmer applies fertilizer")}
+ accrueManure(farmer,1,2)
+ if farmer.pendingHenManure!=1||farmer.pendingCowManure!=0{t.Fatal("non-Rancher output does not accrue manure")}
+ full:=&farm{profession:"Rancher",wood:48,compostAmount:2,compostReady:100,pendingCowManure:1}
  if collectCompost(full,100)==""||full.compostAmount!=2||collectManure(full,"cowManure",1)==""||full.pendingCowManure!=1{t.Fatal("full warehouse preserves outputs")}
- if canAccrueManure(&farm{pendingHenManure:24},1,0){t.Fatal("bounded manure buffer")}
+ if canAccrueManure(&farm{profession:"Rancher",pendingHenManure:24},1,0){t.Fatal("bounded manure buffer")}
 }

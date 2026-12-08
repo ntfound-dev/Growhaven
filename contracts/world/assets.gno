@@ -27,7 +27,7 @@ func feedHen(owner address,id int,now int64)string{
 func collectHen(owner address,id int,now int64)string{
  h:=hens.get(id);f:=farms.get(owner)
  if h==nil||assetKind(h)!="hen"||assetOwner(id)!=owner||f==nil||h.ready==0||h.ready>now||!canStore(f,2)||f.eggs>maxBalance-2||!canAccrueManure(f,1,0){return "hen collection unavailable"}
- h.ready=0;f.eggs+=2;f.pendingHenManure++;recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
+ h.ready=0;f.eggs+=2;accrueManure(f,1,0);recordDailyWork(f,now);work(f);award(owner,1,1,now);return ""
 }
 func transferHen(owner,recipient address,id int)string{
  h:=hens.get(id);a,b:=farms.get(owner),farms.get(recipient)

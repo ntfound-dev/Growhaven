@@ -106,7 +106,7 @@ func TestProductiveAssetBatches(cur realm,t *testing.T){
  if applyProductiveBatch(a,[3]int{h,c,0},true,103)!=""||f.coins!=before-2||f.corn!=2||ranchActive(f)!=2{t.Fatal("mixed feed and fee")}
  if applyBusinessBatch(a,"Rancher","start","",3,104)==""||f.corn!=2{t.Fatal("shared capacity")}
  if applyProductiveBatch(a,[3]int{h,c,0},false,164)==""||f.eggs!=0{t.Fatal("mixed maturity")}
- if applyProductiveBatch(a,[3]int{h,c,0},false,240)!=""||f.eggs!=2||f.milk!=2||f.fertilizer!=0||f.pendingHenManure!=1||f.pendingCowManure!=2||ranchActive(f)!=0{t.Fatal("mixed collection")}
+ if applyProductiveBatch(a,[3]int{h,c,0},false,240)!=""||f.eggs!=2||f.milk!=2||f.fertilizer!=0||f.pendingHenManure!=0||f.pendingCowManure!=0||ranchActive(f)!=0{t.Fatal("mixed collection")}
  if applyProductiveBatch(a,[3]int{h,c,0},false,241)==""||OwnerOf("1")!=a||TotalSupply()!=3{t.Fatal("replay or ownership")}
 }
 

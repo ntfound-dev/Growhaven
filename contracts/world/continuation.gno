@@ -429,7 +429,7 @@ func businessBatchPreflight(f *farm,role,action,item string,mask int,now int64)s
   case "Craftsman":if f.wood<r.wood*count||f.parts<r.parts*count{return "craft inputs unavailable"}
   }
  }else{
-  amount:=count;if role=="Rancher"{amount=count*3;if f.eggs>maxBalance-count*2||f.milk>maxBalance-count||!canAccrueManure(f,count,count){return "inventory limit"}}
+  amount:=count;if role=="Rancher"{amount=count*3;if f.eggs>maxBalance-count*2||f.milk>maxBalance-count{return "inventory limit"}}
   if !canStore(f,amount){return "warehouse full"}
  }
  return ""

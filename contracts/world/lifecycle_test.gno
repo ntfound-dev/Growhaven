@@ -307,10 +307,10 @@ func TestOtherBusinessBatches(t *testing.T){
  f.coins=4
  if applyBusinessBatch(a,"Rancher","start","",7,100)!=""||f.corn!=0||f.coins!=0||ranchActive(f)!=3{t.Fatal("ranch start")}
  if applyBusinessBatch(a,"Rancher","finish","",7,159)==""||f.eggs!=0{t.Fatal("early ranch finish")}
- if applyBusinessBatch(a,"Rancher","finish","",7,200)!=""||f.eggs!=6||f.milk!=3||f.fertilizer!=0||f.pendingHenManure!=3||f.pendingCowManure!=3||f.scores[1]!=3||ranchActive(f)!=0{t.Fatal("ranch finish")}
+ if applyBusinessBatch(a,"Rancher","finish","",7,200)!=""||f.eggs!=6||f.milk!=3||f.fertilizer!=0||f.pendingHenManure!=0||f.pendingCowManure!=0||f.scores[1]!=3||ranchActive(f)!=0{t.Fatal("ranch finish")}
  if applyBusinessBatch(a,"Chef","start","bread",7,201)!=""||f.wheat!=0{t.Fatal("meal start")}
  if applyBusinessBatch(a,"Chef","finish","",7,202)==""||f.bread!=0{t.Fatal("early meal")}
- f.wood=34
+ f.wood=37
  if applyBusinessBatch(a,"Chef","finish","",7,300)==""||f.bread!=0{t.Fatal("aggregate output cap")}
  f.wood=0
  if applyBusinessBatch(a,"Chef","finish","",7,300)!=""||f.bread!=3||f.achievements&8==0{t.Fatal("meal batch finish")}

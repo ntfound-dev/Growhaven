@@ -1,5 +1,9 @@
 # Development changelog
 
+## 2026-12-08 — Market Hall northward adjustment
+
+- Moved only the World Full Market Hall from (-6,-4) to (-6,-6.4), 5.76 scene units north. Kept Café, other facilities, centered fountain and their layouts unchanged. Shared station geometry updates its paving, roads, props, collision, minimap and interaction/guide positions. Legacy layout and contracts unchanged. Added market geometry regression coverage; browser/device acceptance pending.
+
 ## 2026-12-08 — Village startup regression fix
 
 - Restored clearGuide, accidentally removed by minimap replacement in village51. Its missing reference at guide-cancel handler assignment prevented module startup and creation of the 3D canvas; CI #286 failed six browser shards waiting for the canvas. Restored Café and Market to their pre-village51 coordinates pending identification of the intended decorative buildings. Preserved centered fountain and synchronized minimap. Added a regression assertion for the guide function and browser page-error logging without relaxing acceptance checks. No contract changes. New CI and production smoke pending.

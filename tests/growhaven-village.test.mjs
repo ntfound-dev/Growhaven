@@ -9,7 +9,7 @@ test("World portal and distinct village stations resolve to scoped pages",()=>{
 });
 test("public village uses real reads, separate scene and no wallet or local balance writes",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/reader.village\(\)/);assert.match(code,/new T.WebGLRenderer/);assert.doesNotMatch(code,/localStorage|\.submit\(|Math.random/);
- const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=village52"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
+ const game=file("gno3d/game.mjs");assert.match(game,/worldMode&&nearPortal/);assert.match(game,/\$\("village-travel"\)\.hidden=!worldMode/);assert.ok(game.includes('location.assign(fullMode?"./village.html?realm=full&v=village53"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html")'));const village=file("gno3d/village.mjs");assert.ok(village.includes('"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"")'));assert.equal(villageDestination("farm",true),"./play.html?mode=world-full");assert.equal(villageDestination("market",true),"./world-play.html?realm=full#trade-section");
  assert.match(game,/s\?\.scope&&!s.busy&&!s.pending\?"village"/);
 });
 
@@ -189,7 +189,7 @@ test("Full village fountain and minimap share a true center and all seven distri
  const f=villageFountain(true);assert.deepEqual([f.x,f.z],[0,0]);assert.equal(villageMapCoordinate(f.x),50);assert.equal(villageMapCoordinate(f.z),50);assert.ok(f.r<PLAZA_RADIUS);
  const full=villageStations(true),markers=villageMapStations(true);assert.equal(markers.length,7);
  for(const s of full){const m=markers.find(m=>m.id===s.id);assert.equal(m.x,villageMapCoordinate(s.x*2.4));assert.equal(m.y,villageMapCoordinate(s.z*2.4));assert.ok(m.x-m.w/2>1&&m.x+m.w/2<99&&m.y-m.d/2>1&&m.y+m.d/2+4.1<99);}
- for(const id of ["market","well"]){const old=STATIONS.find(s=>s.id===id),s=full.find(s=>s.id===id);assert.equal(s.x,old.x);assert.equal(s.z,old.z);assert.equal(villageStations(false).find(s=>s.id===id),old);}
+ for(const id of ["market","well"]){const old=STATIONS.find(s=>s.id===id),s=full.find(s=>s.id===id);assert.equal(s.x,old.x);assert.equal(s.z,id==="market"?-6.4:old.z);assert.equal(villageStations(false).find(s=>s.id===id),old);}
  const cafe=cafeCourt(full.find(s=>s.id==="well"));assert.ok(Math.abs(cafe.x)+cafe.r<26.4&&Math.abs(cafe.z)+cafe.r<26.4);
  const market=full.find(s=>s.id==="market"),approach=stationApproach(market);assert.equal(nearbyFacility(approach.x,approach.z,2.4,true)?.id,"market");
  assert.match(file("gno3d/village.mjs"),/fountain=group\(fountainPoint.x,fountainPoint.z\)/);assert.match(file("gno3d/village.mjs"),/villageMapStations\(full,WORLD_SCALE\)/);
@@ -197,4 +197,13 @@ test("Full village fountain and minimap share a true center and all seven distri
 
 test("Village guide cancellation remains defined after minimap initialization",()=>{
  const code=file("gno3d/village.mjs");assert.match(code,/function clearGuide\(\)\{guide=null;guideLabel="";el\("map-guide"\)\.style\.display="none";updateDock\(\);\}/);assert.match(code,/el\("guide-cancel"\)\.onclick=clearGuide;/);
+});
+
+test("Market moves north without changing its lateral alignment or Cafe location",()=>{
+ const old=STATIONS.find(s=>s.id==="market"),market=villageStations(true).find(s=>s.id==="market"),cafe=villageStations(true).find(s=>s.id==="well");
+ assert.equal(market.x,old.x);assert.ok(Math.abs((old.z-market.z)*2.4-5.76)<1e-8);
+ assert.equal(cafe.x,-6);assert.equal(cafe.z,5);assert.ok(Math.abs(market.z*2.4)+5.9<26.4);
+ const approach=stationApproach(market);assert.equal(nearbyFacility(approach.x,approach.z,2.4,true)?.id,"market");
+ assert.ok(villageRoads(true).some(r=>r.bx===market.x*2.4&&r.bz===market.z*2.4));
+ const marker=villageMapStations(true).find(m=>m.id==="market");assert.equal(marker.y,villageMapCoordinate(market.z*2.4));
 });

@@ -8,7 +8,10 @@ export const RANCH_ACTIONS=Object.freeze({
  eggs:Object.freeze({label:"Collect eggs",duration:2.2,prop:null}),
  beeCare:Object.freeze({label:"Care for hive",duration:2.6,prop:"beeTool"}),
  smokeHive:Object.freeze({label:"Calm bees",duration:2.8,prop:"smoker"}),
- honey:Object.freeze({label:"Collect honey",duration:3.8,prop:"honey"})
+ honey:Object.freeze({label:"Collect honey",duration:3.8,prop:"honey"}),
+ beeFeed:Object.freeze({label:"Refill syrup feeder",duration:2.8,prop:"syrup"}),
+ beeWater:Object.freeze({label:"Refill bee water",duration:3,prop:"water"}),
+ beeTreat:Object.freeze({label:"Treat colony",duration:3,prop:"medicine"})
 });
 const clamp=(v,min=0,max=100)=>Math.min(max,Math.max(min,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -24,10 +27,13 @@ export function ranchWorkPose(action,t){
   eggs:[.55,-.6,-1.05+.15*wave,.33,.40,.20],
   beeCare:[.22,-.65,-1.02+.12*wave,.26,.16,.08],
   smokeHive:[.12,-.60,-1.05+.18*wave,.20,.12,.04],
-  honey:[.25,-.82-.10*wave,-1.08+.13*wave,.30,.19,.09]
+  honey:[.25,-.82-.10*wave,-1.08+.13*wave,.30,.19,.09],
+  beeFeed:[.30,-.45,-1.14,.19,.22,.08],
+  beeWater:[.35,-.45,-1.18,.18,.24,.08],
+  beeTreat:[.24,-.72,-1.02+.10*wave,.24,.18,.07]
  };
  const [lean,left,right,elbow,knee,lower]=poses[action];
- return {lean:lean*blend,left:left*blend,right:right*blend,elbow:-elbow*blend,knee:knee*blend,lower:-lower*blend,prop:spec.prop,tilt:action==="water"?.8*blend:0};
+ return {lean:lean*blend,left:left*blend,right:right*blend,elbow:-elbow*blend,knee:knee*blend,lower:-lower*blend,prop:spec.prop,tilt:["water","beeFeed","beeWater"].includes(action)?.8*blend:0};
 }
 export function createSampleCow(i,t=0){
  return {hunger:[84,36,64,45,77,20][i%6],thirst:[30,90,49,80,25,42][i%6],sick:i%6===2,action:null,until:0,last:t,milkReady:true,manureReady:true,manureAt:0};

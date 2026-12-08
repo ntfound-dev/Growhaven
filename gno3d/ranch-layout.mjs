@@ -56,7 +56,9 @@ export const BEE_HIVES=Object.freeze([10.2,13.8].flatMap(z=>[8.4,12,15.6].map(x=
 export const BEE_WATER=Object.freeze({x:17,z:8.8,w:1.15,d:.75});
 export const BEE_STATIONS=Object.freeze(BEE_HIVES.map(h=>Object.freeze({type:"apiary",kind:"honey",slot:h.slot,x:h.x,z:h.z+1.45})));
 export const BEE_FLOWERS=Object.freeze([6.65,17.35].flatMap(x=>[10.1,11.8,13.7,15.4].map(z=>Object.freeze({x,z}))));
-export function beeWorkTarget(slot){const h=BEE_HIVES[slot];return h?{x:h.x,y:1.15,z:h.z}:null;}
+export const BEE_WATER_STATION=Object.freeze({type:"apiary",kind:"honey",zone:"water",slot:-1,x:15.65,z:8.8});
+export function beeFeeder(slot){const h=BEE_HIVES[slot];return h?{x:h.x,y:.82,z:h.z+.60}:null;}
+export function beeWorkTarget(slot,action){if(action==="beeWater")return {...BEE_WATER,y:.28};if(action==="beeFeed")return beeFeeder(slot);const h=BEE_HIVES[slot];return h?{x:h.x,y:1.15,z:h.z}:null;}
 export const RANCH_DISTRICTS=Object.freeze([...COW_PENS,CHICKEN_RUN,APIARY]);
 export const RANCH_APPROACHES=Object.freeze(RANCH_DISTRICTS.map(s=>Object.freeze({type:s.kind==="honey"?"apiary":"barn",kind:s.kind,x:s.x,z:s.z+(s.kind==="cow"?s.d/2+1.25:-s.d/2-1.25)})));
 export const COW_CARE_POINTS=Object.freeze(COW_STALLS.map((s,i)=>Object.freeze({type:"barn",kind:"cow",slot:i,x:s.x,z:CATTLE_CARE.z})));
@@ -96,7 +98,7 @@ export function ranchColliders(gateProgress={front:1,rear:1,chicken:1,apiary:1})
  return [...RANCH_DISTRICTS.flatMap(s=>ranchFenceSegments(s).map(e=>rect(e.x,e.z,e.w,e.d))),...RANCH_GATES.flatMap(g=>cattleDoorColliders(g,gateProgress[g.id]??0)),...cattleRearWallSegments().map(e=>rect(e.x,e.z,e.w,e.d)),...cattleStallBlocks(),...chickenFixtures(),...BEE_HIVES.map(h=>rect(h.x,h.z,h.w,h.d)),rect(BEE_WATER.x,BEE_WATER.z,BEE_WATER.w,BEE_WATER.d)];
 }
 export function ranchInteraction(x,z,includeGates=false){
- const points=[...RANCH_CARE_POINTS,...BEE_STATIONS,...(includeGates?RANCH_GATES.map(g=>({type:"ranch-gate",id:g.id,x:g.x,z:g.z})):[])];
+ const points=[...RANCH_CARE_POINTS,...BEE_STATIONS,BEE_WATER_STATION,...(includeGates?RANCH_GATES.map(g=>({type:"ranch-gate",id:g.id,x:g.x,z:g.z})):[])];
  const candidates=points.map(p=>({p,d:Math.hypot(x-p.x,z-p.z)})).filter(v=>v.d<(v.p.type==="ranch-gate"?2.35:v.p.kind==="cow"?1.9:v.p===CHICKEN_CARE?1.15:1.55));
  // Prioritize the coop gate on both sides of its threshold, without stealing
  // the feed/water/nest interactions deeper inside the enclosure.

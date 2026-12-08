@@ -158,3 +158,7 @@ Added proximity-based individual chicken dropping interaction, shovel and separa
 ### 2026-12-08 — Apiary practice gameplay
 
 Six individual hives, a sliding gate, walkable service lanes, flower beds and a shallow water station replace the blocked planned apiary. Eighteen low-poly bees fly between hives and flowers. Per-hive local nectar and health, inspection/care, smoker calming, and honey harvest with lid, frame and jar animations use a 75-second base practice cycle; no honey assets, currency or on-chain actions are created. Existing cattle/hen state is unchanged. CI and device validation pending.
+
+### 2026-12-08 — Bee nutrition, water and colony health
+
+Added a shared refillable drinking station, individual supplemental syrup feeders, hunger/thirst, health deterioration, a sample sick colony with visible marker, and a timed treatment/recovery state. Bee flight routes alternate flowers, water, feeder and near-hive rest. Honey slows under resource stress and stops while ill/recovering. Player uses syrup bottle, water bucket and treatment kit with existing animation rig. All amounts and timers are local practice values only; no SC or wallet inventory changes. Tests added; CI and mobile appearance pending.

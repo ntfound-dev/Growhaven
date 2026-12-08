@@ -217,3 +217,19 @@ test("Practice honey requires a ripe hive and calming the bees; harvesting canno
  assert.equal(hiveStatus(h,HONEY_CYCLE+10).ready,true);
  const p=beeFlight(BEE_HIVES[0],{x:6.65,z:10.1},0,0),q=beeFlight(BEE_HIVES[0],{x:6.65,z:10.1},2,0);assert.notDeepEqual(p,q);
 });
+
+import {createApiaryWater,updateApiaryWater,refillApiaryWater,beeVisit} from "../gno3d/ranch-bee-health.mjs";
+import {BEE_WATER_STATION,beeWorkTarget} from "../gno3d/ranch-layout.mjs";
+test("Bee colony nutrition, shared water and illness are independent from honey harvest",()=>{
+ const h=createHiveState(1);const initial=hiveStatus(h,0);
+ assert.ok(hiveStatus(h,20,false).thirst>initial.thirst);
+ assert.equal(hiveCare(h,"beeFeed",20,false),true);assert.ok(hiveStatus(h,40,false).hunger<initial.hunger);
+ const w=createApiaryWater();assert.equal(updateApiaryWater(w,300),0);assert.equal(refillApiaryWater(w,301),true);assert.equal(w.level,100);
+ const sick=createHiveState(5);assert.equal(hiveStatus(sick,0).sick,true);assert.equal(hiveCare(sick,"honey",0),false);
+ assert.equal(hiveCare(sick,"beeTreat",1),true);assert.equal(hiveCare(sick,"beeTreat",2),false);
+ assert.equal(hiveStatus(sick,12).recovering,true);assert.equal(hiveStatus(sick,13).sick,false);
+ assert.equal(beeVisit({sick:true},0,0,100),"rest");assert.equal(beeVisit({thirst:80,syrup:0},1,1,80),"water");assert.equal(beeVisit({thirst:10,syrup:50,hunger:70},1,1,80),"feed");
+ assert.equal(blocked(BEE_WATER_STATION.x,BEE_WATER_STATION.z,ranchColliders(),PLAYER_RADIUS),false);
+ assert.equal(ranchInteraction(BEE_WATER_STATION.x,BEE_WATER_STATION.z,true)?.slot,-1);
+ assert.ok(beeWorkTarget(-1,"beeWater"));
+});

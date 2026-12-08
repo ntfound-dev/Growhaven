@@ -5,7 +5,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
 mode="${1:-conversion}"
-[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle || "$mode" == state-scale ]] || exit 1
+[[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle || "$mode" == state-scale || "$mode" == grow-settlement ]] || exit 1
 # Local CI budget only: reserve headroom for persisted V0.1 state.
 call_gas_wanted=30000000
 if [[ "$mode" == state-scale ]]; then call_gas_wanted=40000000; fi
@@ -145,13 +145,30 @@ func LocalCIAdvanceSeason(cur realm,season int){
 func LocalCIClosePresale(cur realm){requireController(cur);if presalePrice<=0{panic("not configured")};presaleCloses=time.Now().Unix()-1}
 EOF
 fi
-gnodev local -C "$work/world" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
+node_dir="$work/world"
+if [[ "$mode" == grow-settlement ]]; then
+ node_dir="$work/settlement"
+ mkdir "$node_dir"
+ cp "$root/script/fixtures/grow-settlement/"{gnomod.toml,proof.gno} "$node_dir/"
+ realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/settlement_proof"
+ cat >>"$fixture" <<'EOF'
+ // Loopback-only funding, not a public GROW issuance or reward method.
+func LocalCISettlementFund(cur realm,owner address){
+ initialize(cur)
+ if !owner.IsValid()||owner==vault{panic("invalid fixture owner")}
+ check(ledger.Transfer(vault,owner,1000000))
+}
+EOF
+fi
+gnodev local -C "$node_dir" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
 query(){ gnokey -home "$home" -remote "$rpc" query -data "$1" vm/qeval; }
 ready=false
+ready_query="$realm.FarmCount()"
+if [[ "$mode" == grow-settlement ]]; then ready_query="$realm.ProofCount()"; fi
 for _ in $(seq 1 90); do
  if ! kill -0 "$node_pid" 2>/dev/null; then echo "Local node stopped; raw log withheld"; exit 1; fi
- if curl -fsS "$rpc/status" 2>/dev/null | grep -q "$chain" && query "$realm.FarmCount()" 2>/dev/null | grep -Fq '(0 int)'; then ready=true; break; fi
+ if curl -fsS "$rpc/status" 2>/dev/null | grep -q "$chain" && query "$ready_query" 2>/dev/null | grep -Fq '(0 int)'; then ready=true; break; fi
  sleep 1
 done
 [[ "$ready" == true ]] || { echo "Local node not ready"; exit 1; }
@@ -159,6 +176,57 @@ call(){
  local key="$1" target="$2" fn="$3"; shift 3
  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted "$call_gas_wanted" -pkgpath "$target" -func "$fn" "$@" "$key"
 }
+if [[ "$mode" == grow-settlement ]]; then
+ deny(){
+  local output
+  if output="$(call "$@" 2>&1)"; then echo "Unexpected success: $3" >&2; exit 1; fi
+  printf '%s\n' "$output"
+ }
+ same(){
+  local expr="$1" expected="$2"
+  query "$expr" | grep -F "$expected"
+ }
+ call a "$grow" LocalCISettlementFund -args "$a"
+ call a "$realm" RecordActor
+ actor="$(query "$realm.Actor()" | grep -oE 'g1[0-9a-z]{38}' | head -n 1)"
+ [[ "$actor" == g1* && "$actor" != "$a" && "$actor" != "$b" ]]
+ same "$grow.TotalSupply()" '(100000000000000 int64)'
+ deny a "$realm" OpenProof -args "$b" -args 100000
+ call a "$grow" Approve -args "$b" -args 100000
+ deny a "$realm" OpenProof -args "$b" -args 100000
+ call a "$grow" Approve -args "$actor" -args 100001
+ deny a "$realm" OpenProof -args "$b" -args 100000
+ call a "$grow" Approve -args "$actor" -args 100000
+ deny a "$realm" RejectAfterPull -args 100000
+ same "$grow.BalanceOf(\"$a\")" '(1000000 int64)'
+ same "$grow.BalanceOf(\"$actor\")" '(0 int64)'
+ same "$grow.Allowance(\"$a\",\"$actor\")" '(100000 int64)'
+ same "$realm.ProofCount()" '(0 int)'
+ call a "$realm" OpenProof -args "$b" -args 100000
+ same "$grow.Allowance(\"$a\",\"$actor\")" '(0 int64)'
+ same "$realm.Liability()" '(100000 int64)'
+ same "$grow.BalanceOf(\"$actor\")" '(100000 int64)'
+ deny b "$realm" RefundProof -args 1
+ deny c "$realm" ReleaseProof -args 1
+ call a "$realm" ReleaseProof -args 1
+ same "$grow.BalanceOf(\"$b\")" '(100000 int64)'
+ same "$realm.Liability()" '(0 int64)'
+ deny a "$realm" ReleaseProof -args 1
+ deny a "$realm" RefundProof -args 1
+ call a "$grow" Approve -args "$actor" -args 200000
+ call a "$realm" OpenProof -args "$b" -args 200000
+ call a "$grow" Transfer -args "$actor" -args 17
+ same "$realm.Liability()" '(200000 int64)'
+ call a "$realm" RefundProof -args 2
+ deny a "$realm" RefundProof -args 2
+ same "$grow.BalanceOf(\"$a\")" '(899983 int64)'
+ same "$grow.BalanceOf(\"$b\")" '(100000 int64)'
+ same "$grow.BalanceOf(\"$actor\")" '(17 int64)'
+ same "$realm.Liability()" '(0 int64)'
+ same "$grow.TotalSupply()" '(100000000000000 int64)'
+ echo "PASS: separate realm direct GROW allowance, rollback, custody, buyer release/refund, replay and surplus isolation"
+ exit 0
+fi
 # Exercise the exported production authorization guards with actual signed
 # transactions, before any synthetic initialization. Check the rejection
 # reason, not just a nonzero exit (which could be an RPC or gas failure).

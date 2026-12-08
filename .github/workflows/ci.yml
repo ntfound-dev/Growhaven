@@ -220,6 +220,9 @@ jobs:
           - suite: conversion
             minutes: 5
             command: bash script/gno-conversion-local-smoke.sh
+          - suite: grow-settlement
+            minutes: 8
+            command: bash script/gno-conversion-local-smoke.sh grow-settlement
           - suite: controller
             minutes: 8
             command: bash script/gno-conversion-local-smoke.sh controller

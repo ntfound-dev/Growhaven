@@ -1,4 +1,4 @@
-import {validAddress,GROW_REALM,MARKET_V01_REALM} from "./gno-rpc.mjs";
+import {validAddress,GROW_REALM,MARKET_V01_REALM,MARKET_V012_REALM,MARKET_V012_ACTOR} from "./gno-rpc.mjs";
 const MAX=1000000000000n,I64=9223372036854775807n;
 const bad=()=>{throw Error("Invalid V0.1 market terms");};
 const amount=(v,min=1n,max=MAX)=>{if(typeof v!=="string"||!/^(0|[1-9][0-9]{0,18})$/.test(v))bad();const n=BigInt(v);if(n<min||n>max)bad();return v;};
@@ -46,7 +46,7 @@ export function marketCall(account,realm,command){
   c={action:"Approve",args:[addr(command.args[0]),amount(command.args[1],0n)]};
   if(c.args[0]===account)bad();
  }else{
-  if(realm!==MARKET_V01_REALM)bad();c=marketCommand(command);
+  if(realm!==MARKET_V01_REALM&&realm!==MARKET_V012_REALM)bad();c=marketCommand(command);
   const index={BuyCommodity:1,BuyNFT:1,BuyGrowCafeMeal:0,BuyGrowRepair:0,AcceptGrowOrder:1}[c.action];
   if(index!==undefined&&c.args[index]===account)bad();
  }

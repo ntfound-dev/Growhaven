@@ -1,0 +1,81 @@
+import {WORLD_V012_REALM,WORLD_FULL_REALM,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash,parseSnapshot} from "./gno-rpc.mjs";
+import {createAdena} from "./adena.mjs";
+import {worldCall} from "./world-contract.mjs";
+import {parseInventory,fullRoles} from "./economy-contract.mjs";
+import {chainScope,scopeKey,networkReceipt} from "./contract.mjs";
+import {pendingJournal} from "./pending-journal.mjs";
+const reserved=new Set(["admin","administrator","growhaven","moderator","support","system","official"]);
+export const validUsername=s=>typeof s==="string"&&/^[A-Za-z0-9_]{3,20}$/.test(s)&&!reserved.has(s.toLowerCase());
+const fail=()=>{throw Error("Invalid character profile or command");};
+const typed=raw=>{const m=/^\("([^"\\]*)" string\)$/.exec(String(raw).trim());if(!m)fail();return m[1];};
+const integer=s=>{if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s)))fail();return Number(s);};
+export function parseCharacter(raw,owner){
+ if(!validAddress(owner))fail();
+ const v=typed(raw);if(v==="uncreated")return null;
+ const p=v.split("|");if(p.length!==8||p[0]!=="v1"||p[2]!==owner||!validUsername(p[3])||!["male","female"].includes(p[4])||p[5]!=="1")fail();
+ const id=integer(p[1]),createdAt=integer(p[6]),renameAvailableAt=integer(p[7]);
+ if(id<1||id>1000000000||createdAt<1||renameAvailableAt<createdAt+2592000)fail();
+ return {id,owner,username:p[3],gender:p[4],appearance:1,createdAt,renameAvailableAt};
+}
+export function parseStarter(raw){
+ const v=typed(raw);if(v==="unclaimed")return {state:"unclaimed",role:""};
+ const p=v.split("|");if(p.length!==3||p[0]!=="v1"||!["LOCKED","AVAILABLE","CLAIMED"].includes(p[1])||(p[1]==="LOCKED"?p[2]!=="":!fullRoles.includes(p[2])))fail();
+ return {state:p[1],role:p[2]};
+}
+const tutorialActions=new Set(["Claim","Plant","Water","Harvest","BuySeed","SellWheat","SelectProfession"]);
+export function characterV012Call(account,realm,c){
+ if(realm!==WORLD_V012_REALM||!validAddress(account)||!Array.isArray(c?.args))fail();
+ const {action,args}=c;let values;
+ if(action==="CreateCharacter"){
+  if(args.length!==3||!validUsername(args[0])||!["male","female"].includes(args[1])||args[2]!==1)fail();
+  values=args.map(String);
+ }else if(action==="RenameCharacter"){
+  if(args.length!==1||!validUsername(args[0]))fail();values=args;
+ }else if(action==="ClaimProfessionStarter"){
+  if(args.length!==0)fail();values=[];
+ }else if(tutorialActions.has(action)){
+  // Reuse strict legacy argument schema only, never the legacy destination.
+  const v=worldCall(account,WORLD_FULL_REALM,c).messages[0].value;values=v.args;
+ }else fail();
+ return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:action,args:values}}]};
+}
+export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:characterV012Call,preferExisting:true,injectionWaitMs:2000}),storage=globalThis.sessionStorage}={}){
+ let scope=null,busy=false;const journal=pendingJournal(storage);
+ const check=s=>{if(!scope||!s||scopeKey(scope)!==scopeKey(s))throw Error("Wallet changed");return scope;};
+ const task=async fn=>{if(busy)throw Error("Another wallet request is in progress");busy=true;try{return await fn();}finally{busy=false;}};
+ const query=(fn,arg)=>rpc.queryRealm(WORLD_V012_REALM,fn,arg);
+ async function live(s){const c=check(s);const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)throw Error("Wrong network");if(await wallet.account()!==c.account)throw Error("Wallet account changed; reconnect");return c;}
+ async function profile(s){
+  const c=await live(s),owner=c.account;
+  const [character,snapshot,inventory,starter,tutorial,property]=await Promise.all([
+   query("CharacterProfile",owner).then(v=>parseCharacter(v,owner)),
+   query("Snapshot",owner).then(parseSnapshot),
+   query("Inventory",owner).then(v=>parseInventory(v,WORLD_FULL_REALM)),
+   query("StarterPackState",owner).then(parseStarter),
+   query("TutorialState",owner).then(typed),query("StarterPropertyID",owner)
+  ]);
+  const p=/^\((\d+) int\)$/.exec(property.trim());if(!p)fail();
+  if(snapshot.claimed!==inventory.claimed||snapshot.claimed&&!character||starter.role&&starter.role!==inventory.role||starter.state==="CLAIMED"&&Number(p[1])===0)throw Error("Inconsistent World reads; sync again");
+  check(s);return {character,snapshot,inventory,starter,tutorial,propertyId:integer(p[1])};
+ }
+ return {
+  connect:()=>task(async()=>{scope=null;const account=await wallet.connect();if(!validAddress(account))fail();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)fail();const s=chainScope(GNO_CHAIN_ID,WORLD_V012_REALM,account);journal.read(s);scope=s;return s;}),
+  profile, pending:s=>journal.read(check(s)),
+  async usernameAvailable(name){if(!validUsername(name))return false;return (await query("UsernameAvailable",name)).trim()==="(true bool)";},
+  submit:(s,c,confirmed)=>task(async()=>{
+   const current=await live(s);if(confirmed!==true||journal.read(current))throw Error("Resolve pending transaction or confirm the action");
+   characterV012Call(current.account,current.realm,c);
+   const p=await profile(s);
+   if(c.action==="CreateCharacter"&&(p.character||!await (async()=>((await query("UsernameAvailable",c.args[0])).trim()==="(true bool)"))()))throw Error("Username unavailable or character already exists");
+   if(c.action==="Claim"&&(!p.character||p.snapshot.claimed))throw Error("Create your character first, or farm already claimed");
+   if(c.action==="ClaimProfessionStarter"&&p.starter.state!=="AVAILABLE")throw Error("Starter pack not available");
+   if(c.action==="RenameCharacter"&&(!p.character||Date.now()/1000<p.character.renameAvailableAt))throw Error("Username cooldown");
+   if(tutorialActions.has(c.action)&&c.action!=="Claim"&&!p.snapshot.claimed)throw Error("Claim your farm first");
+   let started=false;const begin=()=>{if(started)throw Error("Duplicate request");journal.begin(current);started=true;};
+   if(wallet.supportsBeforeRequest!==true)begin();
+   const hash=normalizeHash(await wallet.submit(current.account,current.realm,c,{beforeRequest:begin}));journal.save(current,hash);return networkReceipt(current,hash,"pending");
+  }),
+  receipt:(s)=>task(async()=>{const current=await live(s),p=journal.read(current);if(p?.state!=="hash")throw Error("Review wallet history; no confirmed hash");const r=await rpc.transaction(p.hash);if(normalizeHash(r.hash)!==p.hash)throw Error("Wrong receipt");const result=networkReceipt(current,p.hash,r.status,r.height);if(r.status!=="pending"){if(!Number.isSafeInteger(r.height)||r.height<1)throw Error("Missing committed block");journal.clear(current);}return result;}),
+  acknowledgeUnknown:(s,confirmed)=>{const c=check(s);if(busy||confirmed!==true||journal.read(c)?.state!=="request")throw Error("Review Adena history first");journal.clear(c);}
+ };
+}

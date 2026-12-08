@@ -141,3 +141,6 @@ Added disabled-by-default manual settlement adapter and exact-realm call/read va
 
 ## Release bundle preparation
 Added deterministic unsigned V0.1 World and Market source bundle generator and verifier, excluding all test-only files and binding committed fingerprints. Added idempotent market actor initialization and signed test. Legacy deployment workflows/approvals unchanged. CI pending; public simulation and authorization remain outstanding.
+
+## Onyx simulation gate
+Separate exact-main CI-gated simulation-only workflow for candidate World and Market. The automatic run is one-shot on the push that changes its own workflow after successful CI; subsequent explicit manual simulation is available. World must be absent, GROW exact live initialized dependency verified. Market simulation also requires exact live World. No deployment option or broadcast path. Provisional simulation caps 250M gas / 70 GNOT deposit, not authorized fees; review actual diagnostics. No secret printed. CI and public simulation evidence pending.

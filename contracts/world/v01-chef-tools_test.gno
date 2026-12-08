@@ -7,7 +7,8 @@ func TestV01ChefEquipment(cur realm,t *testing.T){
  toolToken=nil;toolLedger=nil;toolSequence=0;farmToolRecords=farmToolTable{};farms=farmTable{}
  func(cur realm){initTools(cur)}(cross(cur))
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
- craft:=&farm{profession:"Craftsman",wood:6,parts:4,energy:100,satiety:100,hydration:100}
+ craft:=&farm{profession:"Craftsman",parts:4,energy:100,satiety:100,hydration:100}
+ *stock(craft,"plank")=2;*stock(craft,"ironIngot")=3
  chef:=&farm{profession:"Chef",coins:30,energy:100,satiety:100,hydration:100,parts:1}
  *stock(chef,"coffee")=2;*stock(chef,"water")=2;farms.set(a,craft);farms.set(b,chef)
  if startCraft(craft,0,"coffeeMachine",100)!=""||finishFarmTool(a,0,219)==""||finishFarmTool(a,0,220)!=""||tradeItem("coffeeMachine"){t.Fatal("NFT craft only")}

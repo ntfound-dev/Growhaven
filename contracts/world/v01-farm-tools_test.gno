@@ -8,7 +8,8 @@ func TestV01TypedFarmTools(cur realm,t *testing.T){
  toolToken=nil;toolLedger=nil;toolSequence=0;farmToolRecords=farmToolTable{};farms=farmTable{}
  func(cur realm){initTools(cur)}(cross(cur))
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
- craft:=&farm{profession:"Craftsman",wood:4,parts:2,energy:100,satiety:100,hydration:100}
+ craft:=&farm{profession:"Craftsman",parts:2,energy:100,satiety:100,hydration:100}
+ *stock(craft,"plank")=2;*stock(craft,"ironIngot")=2
  farmer:=&farm{profession:"Farmer",coins:30,seeds:2,parts:1,irrigationWater:6,energy:100,satiety:100,hydration:100}
  farms.set(a,craft);farms.set(b,farmer)
  if startCraft(craft,0,"irrigationKit",100)!=""||finishCraft(craft,0,190)==""||finishFarmTool(a,0,189)==""||finishFarmTool(a,0,190)!=""||finishFarmTool(a,0,191)==""{t.Fatal("single NFT settlement")}
@@ -42,7 +43,8 @@ func TestV01RanchEquipment(cur realm,t *testing.T){
  toolToken=nil;toolLedger=nil;toolSequence=0;farmToolRecords=farmToolTable{};farms=farmTable{}
  func(cur realm){initTools(cur)}(cross(cur))
  a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
- craft:=&farm{profession:"Craftsman",wood:3,parts:1,energy:100,satiety:100,hydration:100}
+ craft:=&farm{profession:"Craftsman",parts:1,energy:100,satiety:100,hydration:100}
+ *stock(craft,"plank")=1;*stock(craft,"ironIngot")=1
  ranch:=&farm{profession:"Rancher",coins:20};farms.set(a,craft);farms.set(b,ranch)
  if startCraft(craft,0,"manureShovel",100)!=""||finishFarmTool(a,0,160)!=""||stock(craft,"manureShovel")!=nil||tradeItem("manureShovel"){t.Fatal("Ranch NFT only")}
  if useFarmTool(craft,"manureShovel"){t.Fatal("craftsman cannot use ranch tool")}

@@ -21,6 +21,18 @@ func workshopRecipeFor(item string)workshopRecipe{
  case "ironIngot":return workshopRecipe{90,[3]string{"ironOre","wood"},[3]int{2,1}}
  case "cloth":return workshopRecipe{60,[3]string{"fiber"},[3]int{2}}
  case "leatherStrap":return workshopRecipe{45,[3]string{"leather"},[3]int{1}}
+ // Professional equipment uses processed materials and the shared GH_TOOL ledger.
+ case "hoe","sickle":return workshopRecipe{60,[3]string{"plank","ironIngot","parts"},[3]int{1,1,1}}
+ case "wateringCan","sprayer":return workshopRecipe{75,[3]string{"ironIngot","leatherStrap","parts"},[3]int{1,1,2}}
+ case "irrigationKit":return workshopRecipe{90,[3]string{"plank","ironIngot","parts"},[3]int{2,2,2}}
+ case "manureShovel":return workshopRecipe{60,[3]string{"plank","ironIngot","parts"},[3]int{1,1,1}}
+ case "milkBucket":return workshopRecipe{60,[3]string{"ironIngot","leatherStrap","parts"},[3]int{1,1,1}}
+ case "eggBasket":return workshopRecipe{60,[3]string{"plank","cloth","parts"},[3]int{1,1,1}}
+ case "beeSmoker":return workshopRecipe{75,[3]string{"ironIngot","leatherStrap","parts"},[3]int{1,1,2}}
+ case "honeyExtractor":return workshopRecipe{120,[3]string{"plank","ironIngot","parts"},[3]int{2,3,4}}
+ case "chefKnife","cookingPot":return workshopRecipe{60,[3]string{"plank","ironIngot","parts"},[3]int{1,1,1}}
+ case "blender":return workshopRecipe{90,[3]string{"plank","ironIngot","parts"},[3]int{1,2,2}}
+ case "oven","coffeeMachine":return workshopRecipe{120,[3]string{"plank","ironIngot","parts"},[3]int{2,3,4}}
  }
  return workshopRecipe{}
 }

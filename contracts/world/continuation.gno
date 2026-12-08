@@ -137,7 +137,11 @@ type craftJob struct{ready int64;item string}
 func startCraft(f *farm,slot int,item string,now int64)string{
  r:=recipeFor(item)
  if r.role!="Craftsman"{return "invalid recipe"}
- if farmToolIndex(item)>=0&&f.profession!="Craftsman"{return "primary Craftsman required"}
+ if i:=farmToolIndex(item);i>=0{
+  if f.profession!="Craftsman"{return "primary Craftsman required"}
+  if f.farmToolIDs[i]!=0{return "tool portfolio full"}
+  for j:=0;j<facility(f,"Craftsman");j++{if f.craftJobs[j].ready!=0&&f.craftJobs[j].item==item{return "tool already in production"}}
+ }
  if r.commercial&&!licensed(f,"Craftsman"){return "commercial recipe requires Craftsman"}
  if slot<0||slot>=facility(f,"Craftsman")||f.craftJobs[slot].ready!=0||!craftInputsAvailable(f,item,1){return "craft unavailable"}
  if err:=secondaryFee(f,"Craftsman",slot);err!=""{return err}
@@ -428,6 +432,7 @@ func businessBatchPreflight(f *farm,role,action,item string,mask int,now int64)s
   }
  }
  if count>maxBusinessBatch{return "business batch limit"}
+ if action=="start"&&role=="Craftsman"&&farmToolIndex(item)>=0&&(f.profession!="Craftsman"||count!=1){return "NFT tools require one primary Craftsman job"}
  if action=="start"{
   if f.coins<fee{return "secondary business maintenance requires Coin"}
   switch role{

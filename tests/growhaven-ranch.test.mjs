@@ -77,3 +77,11 @@ test("Manure practice is collected once per cycle and live collection remains on
  const c=createSampleCow(0);assert.equal(sampleCowStatus(c,0).manureReady,true);assert.equal(applySampleCare(c,"clean",0),true);assert.equal(applySampleCare(c,"clean",1),false);assert.equal(sampleCowStatus(c,59).manureReady,false);assert.equal(sampleCowStatus(c,60).manureReady,true);
  assert.deepEqual(ranchCollectionSteps("CollectCow"),["milk","clean"]);assert.deepEqual(ranchCollectionSteps("FeedCow"),[]);
 });
+
+import {MANURE_PATCHES} from "../gno3d/ranch-manure.mjs";
+test("Manure is a visible cluster of three ground-level pats without adding production rewards",()=>{
+ assert.equal(MANURE_PATCHES.length,3);
+ for(const p of MANURE_PATCHES){assert.ok(p.w>=.25&&p.d>=.20);assert.ok(p.h<=.2);assert.ok(Math.abs(p.x)+p.w<.7&&Math.abs(p.z)+p.d<.55);}
+ const c=createSampleCow(0);assert.equal(applySampleCare(c,"clean",0),true);assert.equal(applySampleCare(c,"clean",1),false);
+ const scene=readFileSync(new URL("../gno3d/ranch-scene.mjs",import.meta.url),"utf8");assert.match(scene,/createManurePiles\(T,root,COW_STALLS.map/);
+});

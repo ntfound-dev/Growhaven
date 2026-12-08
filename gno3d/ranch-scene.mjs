@@ -1,5 +1,6 @@
 import {CATTLE_BARN,CATTLE_ROOF,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch7";
 import {createRanchActors} from "./ranch-actors.mjs?v=ranch7";
+import {createManurePiles} from "./ranch-manure.mjs?v=ranch8";
 
 // Only presentation. Static timber and building meshes are batched by color.
 export function buildRanchScene(T,root){
@@ -92,8 +93,7 @@ export function buildRanchScene(T,root){
   const m=new T.Mesh(animalGeo,materials.get(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
  }
  function hen(i){const g=new T.Group();g.position.set(c.x-2+i*2,0,c.z-.25);root.add(g);const color=[0xf4e8d1,0xba7c45,0xe2c19a][i];shape(g,color,0,.35,0,.25,.3,.36);const head=new T.Group();head.position.set(0,.57,.19);g.add(head);shape(head,color,0,0,0,.15,.16,.15);shape(head,0xd29a36,0,-.025,.16,.07,.045,.12);shape(head,0xb94f35,0,.15,0,.06,.09,.1);for(const side of [-1,1]){shape(g,color,side*.18,.36,0,.1,.17,.24);shape(g,0xcc963e,side*.09,.12,0,.035,.12,.04);}return {g,head};}
- const manureGeo=new T.IcosahedronGeometry(1,1),manureMat=new T.MeshStandardMaterial({color:0x715039,roughness:1});
- const manurePiles=COW_STALLS.map((s,i)=>{const q=cowWorkTarget(i,"clean"),g=new T.Group();g.position.set(q.x,.13,q.z);for(let j=0;j<4;j++){const m=new T.Mesh(manureGeo,manureMat);m.position.set((j%2-.5)*.16,.035+(j%3)*.025,(Math.floor(j/2)-.5)*.18);m.scale.set(.13,.07+(j%3)*.025,.12);m.castShadow=true;g.add(m);}root.add(g);g.visible=false;return g;});
+ const manurePiles=createManurePiles(T,root,COW_STALLS.map((_,i)=>cowWorkTarget(i,"clean")));
  let isPreview=false,liveManure=[];
  const actors=createRanchActors(T,root),hens=Array.from({length:3},(_,i)=>hen(i));
  function setAnimals(portfolio,preview=false){isPreview=preview;const counts=ranchAnimalCounts(portfolio,preview);liveManure=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="cow"):[];actors.setAnimals(counts.cow,preview);hens.forEach((v,i)=>v.g.visible=i<counts.hen);}

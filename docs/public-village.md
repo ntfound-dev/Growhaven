@@ -114,3 +114,7 @@ Restored the legacy Open My Barn action label, which the coop walking acceptance
 ### 2026-12-08 — Rear cattle service and manure collection
 
 A right-side entrance and rear service aisle provide individual milk/manure stations behind the six cattle bays. Preview has visible manure piles, shovel cleaning, an independent 60-second local manure cycle, and milking animation near the udder; no inventory rewards are simulated. Canonical ready cows use one CollectCow transaction after milking and cleaning animations, awarding the contract-defined 2 Milk and 1 Fertilizer. The existing contract does not expose separate manure collection. Tests cover side access and collection replay. CI and device validation pending.
+
+### 2026-12-08 — More visible manure
+
+Replaced each tiny four-pebble model with three larger, irregular flattened manure pats on the ground, using shared geometry/materials in ranch-manure.mjs. Shovel collection now includes brown scoop particles. Clusters disappear on the existing collection state and return on the existing production cycle; cosmetic quantity does not increase rewards, capacity or contract output. CI and physical-device appearance pending.

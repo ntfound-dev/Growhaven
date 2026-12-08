@@ -14,7 +14,7 @@ import {mountGraphics} from "./assets/graphics.mjs";
 import {readNftPortfolio} from "./chain/nft-portfolio.mjs";
 import {renderCanonicalBarn} from "./assets/animal-workspace.mjs?v=ranch7";
 import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget} from "./ranch-layout.mjs?v=ranch7";
-import {buildRanchScene} from "./ranch-scene.mjs?v=ranch7";
+import {buildRanchScene} from "./ranch-scene.mjs?v=ranch8";
 import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "./ranch-player.mjs?v=ranch7";
 import {createRanchProps} from "./ranch-props.mjs?v=ranch7";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
@@ -1275,6 +1275,7 @@ function frame(){
   can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=axe.visible=false;
   const source=ranchProps.show(w.action,w.preview,w.point.kind,pose.tilt);milkPail.visible=pose.prop==="milk";medicineKit.visible=pose.prop==="medicine";
   const step=Math.floor(w.t*10);if(source&&trough&&w.t>.65&&w.t<w.duration-.35&&step>w.particleStep){w.particleStep=step;source.getWorldPosition(handPos);let n=0;for(const item of particles){if(item.m.visible)continue;if(n++>=3)break;item.kind=w.action==="water"?"water":"ranch-feed";item.from.copy(handPos);item.to.set(trough.x+(rand()-.5)*.35,trough.y,trough.z+(rand()-.5)*.24);item.age=0;item.life=.30+rand()*.15;item.m.material=mat(w.action==="water"?0x83c8e4:w.preview?0x799b44:0xcaa34d);item.m.scale.set(w.action==="water"?.55:.62,w.action==="water"?1.2:.65,w.action==="water"?.55:1.7);item.m.position.copy(item.from);item.m.visible=true;}}
+  if(w.action==="clean"&&source&&service&&w.t>.65&&w.t<w.duration-.35){const scoopStep=Math.floor(w.t*4);if(scoopStep>w.particleStep){w.particleStep=scoopStep;source.getWorldPosition(handPos);let n=0;for(const item of particles){if(item.m.visible)continue;if(n++>=2)break;item.kind="ranch-manure";item.from.set(service.x+(rand()-.5)*.65,.14,service.z+(rand()-.5)*.42);item.to.copy(handPos);item.age=0;item.life=.38+rand()*.15;item.m.material=mat(0x795039);item.m.scale.set(.9,.55,.8);item.m.position.copy(item.from);item.m.visible=true;}}}
   canvas.dataset.ranchAction=w.action;if(w.t>=w.duration){if(w.steps.length>1){w.steps.shift();w.action=w.steps[0];w.t=0;w.duration=RANCH_ACTIONS[w.action].duration;w.particleStep=-1;notify(RANCH_ACTIONS[w.action].label+"…");}else{finishRanchWork(w);delete canvas.dataset.ranchAction;ui();}}
  }else if(natureWork){
   const w=natureWork;w.t=Math.min(w.duration,w.t+dt);const swing=Math.sin(w.t*10),face=Math.atan2(w.x-player.position.x,w.z-player.position.z);body.rotation.y+=angleDelta(body.rotation.y,face)*(1-Math.exp(-dt*14));

@@ -110,3 +110,7 @@ Cow muzzle positioning is derived from actual stall food/water coordinates and a
 ### Legacy Onyx regression fix
 
 Restored the legacy Open My Barn action label, which the coop walking acceptance scenario uses to stop at its interaction point. World Full keeps individual animal care labels. No collision, contract or transaction behavior changed. Fresh CI pending.
+
+### 2026-12-08 — Rear cattle service and manure collection
+
+A right-side entrance and rear service aisle provide individual milk/manure stations behind the six cattle bays. Preview has visible manure piles, shovel cleaning, an independent 60-second local manure cycle, and milking animation near the udder; no inventory rewards are simulated. Canonical ready cows use one CollectCow transaction after milking and cleaning animations, awarding the contract-defined 2 Milk and 1 Fertilizer. The existing contract does not expose separate manure collection. Tests cover side access and collection replay. CI and device validation pending.

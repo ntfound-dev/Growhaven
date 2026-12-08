@@ -65,3 +65,15 @@ test("Cow mouth contacts the actual feed and water surface, not the ground or ad
 });
 
 test("Legacy Onyx keeps the original barn interaction label while World Full uses individual animal care",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(game.includes('barn:!fullMode?"Open My Barn":ranchPreview?"Care for cow":"Animal care"'));});
+
+import {COW_SERVICE_POINTS,cowWorkTarget} from "../gno3d/ranch-layout.mjs";
+import {ranchCollectionSteps} from "../gno3d/ranch-player.mjs";
+test("Rear aisle and side gate allow player access to milk and manure stations",()=>{
+ const solids=ranchColliders();
+ for(let x=12.5;x>=-9;x-=.05)assert.equal(blocked(x,-16.4,solids,.38),false);
+ for(const point of COW_SERVICE_POINTS){assert.equal(blocked(point.x,point.z,solids,.38),false);assert.equal(ranchInteraction(point.x,point.z)?.zone,"rear");assert.ok(cowWorkTarget(point.slot,"clean").z< -14.5);}
+});
+test("Manure practice is collected once per cycle and live collection remains one command",()=>{
+ const c=createSampleCow(0);assert.equal(sampleCowStatus(c,0).manureReady,true);assert.equal(applySampleCare(c,"clean",0),true);assert.equal(applySampleCare(c,"clean",1),false);assert.equal(sampleCowStatus(c,59).manureReady,false);assert.equal(sampleCowStatus(c,60).manureReady,true);
+ assert.deepEqual(ranchCollectionSteps("CollectCow"),["milk","clean"]);assert.deepEqual(ranchCollectionSteps("FeedCow"),[]);
+});

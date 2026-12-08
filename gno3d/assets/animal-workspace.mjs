@@ -11,7 +11,7 @@ export function animalPhase(asset,now){
  if(asset.ready===0)return "Needs feed";
  return asset.ready<=now?"Ready to collect":"Producing";
 }
-export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/1000),kind:filter=null,onCare=null,corn=0,slotIndex=null}={}){
+export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/1000),kind:filter=null,onCare=null,corn=0,slotIndex=null,careZone=null}={}){
  const doc=root.ownerDocument;root.replaceChildren();
  const known=portfolio?.claimed===true;
  if(!known)root.append(notice(doc,portfolio?.claimed===false?"Claim your World Full farm to begin.":"Barn layout preview · ownership unavailable until World Full is active."));
@@ -30,8 +30,8 @@ export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/10
     slot.dataset.assetId=String(a.id);
     const phase=animalPhase(a,now);slot.append(artwork(doc,kind),node(doc,"strong",info.label+" #"+a.id),node(doc,"small",phase,"animal-phase"));
     if(phase==="Producing"){const s=Math.max(0,a.ready-now);slot.append(node(doc,"small",Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+" est."));}
-    else if(phase==="Ready to collect"){const b=action(doc,"Collect");if(onCare){b.disabled=false;b.title="Approve in Adena";b.onclick=()=>onCare(kind==="hen"?"CollectHen":"CollectCow",a.id);}slot.append(b);}
-    else if(phase==="Needs feed"){const b=action(doc,"Feed");if(onCare){b.disabled=corn<(kind==="hen"?1:2);b.title=b.disabled?"Not enough corn":"Approve in Adena";b.onclick=()=>onCare(kind==="hen"?"FeedHen":"FeedCow",a.id);}slot.append(b);if(!onCare)slot.append(action(doc,"List"));}
+    else if(phase==="Ready to collect"){const b=action(doc,kind==="cow"&&careZone!==null?"Collect milk + manure":"Collect");if(onCare&&(kind!=="cow"||careZone!=="front")){b.disabled=false;b.title="Approve in Adena";b.onclick=()=>onCare(kind==="hen"?"CollectHen":"CollectCow",a.id);}slot.append(b);if(kind==="cow"&&careZone==="front")slot.append(node(doc,"small","Use the rear service aisle to collect."));}
+    else if(phase==="Needs feed"){const b=action(doc,"Feed");if(onCare&&(kind!=="cow"||careZone!=="rear")){b.disabled=corn<(kind==="hen"?1:2);b.title=b.disabled?"Not enough corn":"Approve in Adena";b.onclick=()=>onCare(kind==="hen"?"FeedHen":"FeedCow",a.id);}slot.append(b);if(!onCare)slot.append(action(doc,"List"));}
     else slot.append(action(doc,phase==="Listed"?"Cancel listing":"Expire listing"));
    }
    grid.append(slot);

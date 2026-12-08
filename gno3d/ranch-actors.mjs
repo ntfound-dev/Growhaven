@@ -1,7 +1,7 @@
-import {cowLife} from "./ranch-life.mjs?v=ranch6";
-import {createSampleCow,sampleCowPose,sampleCowStatus,applySampleCare} from "./ranch-player.mjs?v=ranch6";
-import {COW_STALLS} from "./ranch-layout.mjs?v=ranch6";
-import {COW_RIG,troughContact} from "./ranch-contact.mjs?v=ranch6";
+import {cowLife} from "./ranch-life.mjs?v=ranch7";
+import {createSampleCow,sampleCowPose,sampleCowStatus,applySampleCare} from "./ranch-player.mjs?v=ranch7";
+import {COW_STALLS} from "./ranch-layout.mjs?v=ranch7";
+import {COW_RIG,troughContact} from "./ranch-contact.mjs?v=ranch7";
 
 // Reused low-poly geometry and material cache, with articulated heads and limbs.
 export function createRanchActors(T,root){
@@ -44,14 +44,15 @@ export function createRanchActors(T,root){
   return {g,body,neck,head,torso,jaw,tail,legs,label,s,i};
  }
  const cows=COW_STALLS.map(cow);
- let preview=false,clockStart=null,now=0,samples=[];
- function setAnimals(count,p){preview=p;clockStart=null;now=0;samples=preview?cows.map((_,i)=>createSampleCow(i)):[];cows.forEach((c,i)=>{c.g.visible=i<count;c.label.visible=false;});}
+ let preview=false,clockStart=null,now=0,samples=[],workingSlot=-1,workBlend=0;
+ function setMilking(slot,blend=0){workingSlot=slot;workBlend=Math.max(0,Math.min(1,blend));}
+ function setAnimals(count,p){setMilking(-1);preview=p;clockStart=null;now=0;samples=preview?cows.map((_,i)=>createSampleCow(i)):[];cows.forEach((c,i)=>{c.g.visible=i<count;c.label.visible=false;});}
  function status(i){return preview&&samples[i]?sampleCowStatus(samples[i],now):null;}
  function care(i,action){return preview&&samples[i]?applySampleCare(samples[i],action,now):false;}
  function update(t){
   if(clockStart===null)clockStart=t;const elapsed=Math.max(0,t-clockStart);now=elapsed;
   for(const c of cows){if(!c.g.visible)continue;const q=preview?sampleCowPose(samples[c.i],elapsed,c.i):cowLife(elapsed,c.i,false),w=elapsed+c.i;
-   const contact=troughContact(q.state,q.blend),pose=contact??q,ill=contact?0:q.sick;
+   const milking=workingSlot===c.i&&workBlend>0;const contact=milking?null:troughContact(q.state,q.blend),pose=milking?{x:0,z:-workBlend,pitch:0}:contact??q,ill=milking||contact?0:q.sick;
    c.g.position.set(c.s.x+pose.x,0,c.s.z+pose.z);
    c.body.position.y=-ill*.24;c.body.rotation.z=.055*ill*Math.sin(w);c.torso.scale.y=.62*(1+.025*Math.sin(w*1.7));
    c.neck.rotation.x=pose.pitch+(contact?0:.025*Math.sin(w*1.1));c.head.rotation.y=contact?0:q.state==="hungry"?.16*Math.sin(w*3):.035*Math.sin(w);
@@ -61,5 +62,5 @@ export function createRanchActors(T,root){
    if(c.label.visible)c.label.material=statusMaterial(q.state);
   }
  }
- setAnimals(0,false);return {setAnimals,update,status,care};
+ setAnimals(0,false);return {setAnimals,update,status,care,setMilking};
 }

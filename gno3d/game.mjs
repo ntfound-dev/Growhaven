@@ -1,5 +1,6 @@
 import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "./home-pose.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud} from "./world-hud.mjs?v=resource25";
+import {mountGameViewport} from "./visible-viewport.mjs?v=ranch15";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedWheatBatch} from "./unified-fields.mjs";
 import * as T from "three";
 import {readAvatar,avatarStyle} from "./assets/player-avatar.mjs";
@@ -12,11 +13,11 @@ import {farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,fenceBounds,canRestoreFe
 import {stick,approach,angleDelta,worldInput,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {readNftPortfolio} from "./chain/nft-portfolio.mjs";
-import {renderCanonicalBarn} from "./assets/animal-workspace.mjs?v=ranch14";
-import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget,henWorkTarget} from "./ranch-layout.mjs?v=ranch14";
-import {buildRanchScene} from "./ranch-scene.mjs?v=ranch14";
-import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "./ranch-player.mjs?v=ranch14";
-import {createRanchProps} from "./ranch-props.mjs?v=ranch14";
+import {renderCanonicalBarn} from "./assets/animal-workspace.mjs?v=ranch15";
+import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget,henWorkTarget} from "./ranch-layout.mjs?v=ranch15";
+import {buildRanchScene} from "./ranch-scene.mjs?v=ranch15";
+import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "./ranch-player.mjs?v=ranch15";
+import {createRanchProps} from "./ranch-props.mjs?v=ranch15";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {farmRoads,FENCES,farmHouses,farmShops,COOP} from "./layout.mjs";
 import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,MEALS,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "./poultry.mjs";
@@ -27,7 +28,7 @@ import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canF
 import {makeWorkRoute,chainWorkRoute,chainVisualDelta,farmWorkPose,fieldWorkTargets,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs?v=work28";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "./gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
-import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=ranch14";
+import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=ranch15";
 import {mountWorldPanel} from "./world-profile-panel.mjs?v=journal17";
 import {entrySession} from "./chain/entry-session.mjs";
 import {villagePortal,nearPortal} from "./village-layout.mjs";
@@ -1176,8 +1177,7 @@ function ui(){
  setText("quest",state.plots.some(p=>p&&!p.watered&&p.ready>Date.now())&&!state.water?"Refill water at the pond":state.eggs?"Trade eggs at Egg & Poultry":cropCount(state)||state.milk?"Trade your harvest at the Exchange":state.plots.some(Boolean)?"Tend your growing crops":totalSeeds(state)?"Sow a new crop":totalSeeds(state.storage)?"Collect seeds from storage":"Visit Seed & Supply for seeds");
  if(performance.now()>noticeUntil)$("notice").classList.remove("visible");
 }
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.8?65:54;camera.updateProjectionMatrix()}
-addEventListener("resize",resize);resize();
+mountGameViewport(window,document.body,(width,height)=>{renderer.setSize(width,height,false);camera.aspect=width/height;camera.fov=camera.aspect<.8?65:54;camera.updateProjectionMatrix();});
 const clock=new T.Clock(),desired=new T.Vector3(),focus=new T.Vector3(0,1,5);
 let elapsed=0,vx=0,vz=0,camZoom=1,lastUI=0;
 function workCollisionRects(){

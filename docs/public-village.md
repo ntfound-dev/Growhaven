@@ -146,3 +146,7 @@ Chicken entrance uses two sliding leaves with matching collision, avoiding the o
 ### 2026-12-08 — Chicken coop visual cleanup and litter
 
 All sample hens begin healthy rather than forcing the third hen into permanent sickness. Sick hens can still move intermittently; flock care takes precedence. Added a bounded 18-patch cosmetic chicken litter pool with a short dropping pose, kept away from troughs and the door. Refined timber framing, continuous roof panels, ramp access, and a smaller physical gate-header sign instead of a large floating label. No new contract rewards or cleaning action. CI and device appearance pending.
+
+### 2026-12-08 — Mobile viewport and chicken gate interaction
+
+Moved the general Chicken Coop care point to z=10.4 and narrowed its radius; chicken gate interaction takes precedence within 2.1 units. Separate feed, water, and nest stations are preserved. Added visual-viewport-driven game sizing, renderer/camera updates, compact shrinkable HUD columns and bottom safe-area padding for mobile browsers. Browser zoom is not disabled. No contract changes. Regression tests added; physical device and CI validation pending.

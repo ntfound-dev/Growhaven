@@ -36,7 +36,7 @@ export function cattleGateSweepClear(g,x,z,r=.44){
 export function cattleRearWallSegments(){const b=CATTLE_BARN,w=(b.w-b.rearGate)/2;return [-1,1].map(dir=>({x:b.x+dir*(b.rearGate+w)/2,z:b.z-b.d/2+.18,w,d:.14}));}
 export const COW_PENS=Object.freeze([CATTLE_BARN]);
 export const CATTLE_CARE=Object.freeze({type:"barn",kind:"cow",x:0,z:-8.5});
-export const CHICKEN_CARE=Object.freeze({type:"barn",kind:"hen",x:-12,z:9.2});
+export const CHICKEN_CARE=Object.freeze({type:"barn",kind:"hen",x:-12,z:10.4});
 export const CHICKEN_RUN=Object.freeze({id:"chicken",x:-12,z:12,w:12,d:9,kind:"hen",gate:2.8});
 export const CHICKEN_GATE=Object.freeze({id:"chicken",x:-12,z:7.5,width:2.8,side:-1,slide:true});
 export const RANCH_GATES=Object.freeze([...CATTLE_GATES,CHICKEN_GATE]);
@@ -91,7 +91,11 @@ export function ranchColliders(gateProgress={front:1,rear:1,chicken:1}){
 }
 export function ranchInteraction(x,z,includeGates=false){
  const points=[...RANCH_CARE_POINTS,RANCH_APPROACHES.find(p=>p.kind==="honey"),...(includeGates?RANCH_GATES.map(g=>({type:"ranch-gate",id:g.id,x:g.x,z:g.z})):[])];
- return points.map(p=>({p,d:Math.hypot(x-p.x,z-p.z)})).filter(v=>v.d<(v.p.type==="ranch-gate"?2.35:v.p.kind==="cow"?1.9:1.55)).sort((a,b)=>a.d-b.d)[0]?.p??null;
+ const candidates=points.map(p=>({p,d:Math.hypot(x-p.x,z-p.z)})).filter(v=>v.d<(v.p.type==="ranch-gate"?2.35:v.p.kind==="cow"?1.9:v.p===CHICKEN_CARE?1.15:1.55));
+ // Prioritize the coop gate on both sides of its threshold, without stealing
+ // the feed/water/nest interactions deeper inside the enclosure.
+ const gate=candidates.find(v=>v.p.type==="ranch-gate"&&v.p.id==="chicken"&&v.d<=2.1);
+ return gate?.p??candidates.sort((a,b)=>a.d-b.d)[0]?.p??null;
 }
 export const ranchLandscapeRects=(roads,houses)=>[...RANCH_DISTRICTS.map(s=>rect(s.x,s.z,s.w,s.d)),...ranchRoads(roads).map(v=>rect(v.x,v.z,v.w,v.d)),...houses.map(h=>rect(h.x,h.z,7.4,6.8))];
 export function ranchLandscapeClear(x,z,roads,houses,r=.35){return !blocked(x,z,ranchLandscapeRects(roads,houses),r);}

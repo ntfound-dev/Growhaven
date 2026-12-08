@@ -174,3 +174,19 @@ test("All three sample hens start healthy and have varied routines; sick hens st
 test("Hen manure stays in the yard and has a fixed rendering budget",()=>{
  assert.equal(MAX_HEN_DROPPINGS,18);assert.ok(henDroppingPoint(-12,11.95,Math.PI/2));assert.equal(henDroppingPoint(-12,7.5,0),null);assert.equal(henDroppingPoint(-12,14,0),null);
 });
+
+import {CHICKEN_CARE} from "../gno3d/ranch-layout.mjs";
+import {gameViewport} from "../gno3d/visible-viewport.mjs";
+test("Chicken gate keeps priority from both approaches while care is deeper inside",()=>{
+ const g=CHICKEN_GATE;
+ for(const z of [g.z-1.2,g.z+.6,g.z+1.2,g.z+2])assert.equal(ranchInteraction(g.x,z,true)?.id,"chicken");
+ assert.equal(ranchInteraction(CHICKEN_CARE.x,CHICKEN_CARE.z,true)?.kind,"hen");
+ assert.equal(ranchInteraction(CHICKEN_CARE.x,CHICKEN_CARE.z,true)?.type,"barn");
+ assert.equal(blocked(CHICKEN_CARE.x,CHICKEN_CARE.z,ranchColliders(),PLAYER_RADIUS),false);
+ for(const station of HEN_STATIONS)assert.equal(ranchInteraction(station.x,station.z,true)?.zone,station.zone);
+});
+test("Visible viewport uses browser toolbar-adjusted dimensions and safe fallback",()=>{
+ assert.deepEqual(gameViewport(390,844,{width:390,height:672,offsetLeft:0,offsetTop:0}),{width:390,height:672,left:0,top:0});
+ assert.deepEqual(gameViewport(390,844,{width:360.9,height:610.7,offsetLeft:3,offsetTop:8}),{width:360,height:610,left:3,top:8});
+ assert.deepEqual(gameViewport(1280,720,null),{width:1280,height:720,left:0,top:0});
+});

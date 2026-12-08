@@ -250,6 +250,13 @@ if [[ "$mode" == starter-v012 ]]; then
   if [[ "$role" == Farmer ]]; then
    deny 'claim Farmer land NFT first' "$key" "$realm" Plant -args 0
    deny 'claim Farmer land NFT first' "$key" "$realm" PlantCorn -args 0
+  elif [[ "$role" == Rancher ]]; then
+   deny 'claim profession property NFT first' "$key" "$realm" StartRanchFeed -args poultryFeed -args 1
+  elif [[ "$role" == Chef ]]; then
+   deny 'claim profession property NFT first' "$key" "$realm" StartRecipe -args 0 -args bread
+   deny 'claim profession property NFT first' "$key" "$realm" SetCafeOpen -args true
+  else
+   deny 'claim profession property NFT first' "$key" "$realm" StartCraft -args 0 -args parts
   fi
   call "$key" "$realm" ClaimProfessionStarter
   same "$realm.StarterPackState(\"$owner\")" "v1|CLAIMED|$role"
@@ -265,18 +272,32 @@ if [[ "$mode" == starter-v012 ]]; then
  same "$realm.ItemStock(\"$b\",\"cattleFeed\")" 'v1|4|0|0'
  same "$realm.ChefEquipmentState(\"$c\")" '6,chefKnife,10,50,false'
  same "$realm.ItemStock(\"$c\",\"eggs\")" 'v1|4|0|0'
+ same "$realm.CraftsmanEquipmentState(\"$d\")" '9,hammer,10,50,false'
+ same "$realm.CraftsmanEquipmentState(\"$d\")" '10,saw,10,50,false'
+ same "$realm.CraftsmanEquipmentState(\"$d\")" '11,anvil,10,50,false'
  same "$realm.ToolOwnerOf(\"9\")" "$d"
  same "$realm.ItemStock(\"$d\",\"wood\")" 'v1|8|0|0'
- same "$realm.ToolTotalSupply()" '(9 int64)'
- same "$realm.PropertyTotalSupply()" '(1 int64)'
+ same "$realm.ToolTotalSupply()" '(11 int64)'
+ same "$realm.PropertyTotalSupply()" '(4 int64)'
  same "$realm.StarterLandID(\"$a\")" '(1 int)'
  same "$realm.StarterLandID(\"$b\")" '(0 int)'
  same "$realm.PropertyOwnerOf(\"1\")" "$a"
  same "$realm.PropertyPortfolio(\"$a\")" 'v1|1,starterLand,0'
  same "$realm.PropertyState(\"1\")" "v1|1|starterLand|$a|0|true"
+ for entry in "2:$b:starterRanch" "3:$c:starterCafe" "4:$d:starterWorkshop"; do
+  id="${entry%%:*}";rest="${entry#*:}";owner="${rest%%:*}";kind="${rest#*:}"
+  same "$realm.StarterPropertyID(\"$owner\")" "($id int)"
+  same "$realm.PropertyOwnerOf(\"$id\")" "$owner"
+  same "$realm.PropertyState(\"$id\")" "v1|$id|$kind|$owner|0|true"
+  same "$realm.GrowNFTQuote(\"$owner\",\"GH_PROPERTY\",$id)" 'unavailable'
+ done
+ call c "$realm" SetCafeOpen -args true
+ call c "$realm" StartRecipe -args 0 -args bread
+ call d "$realm" StartCraft -args 0 -args parts
+ same "$realm.CraftsmanEquipmentState(\"$d\")" '9,hammer,9,50,false'
  same "$realm.GrowNFTQuote(\"$a\",\"GH_PROPERTY\",1)" 'unavailable'
- deny 'starter land non-transferable' a "$realm" TransferProperty -args "$b" -args 1
- deny 'starter land non-transferable' a "$realm" ListProperty -args 1 -args 10 -args 600
+ deny 'starter property non-transferable' a "$realm" TransferProperty -args "$b" -args 1
+ deny 'starter property non-transferable' a "$realm" ListProperty -args 1 -args 10 -args 600
  call a "$realm" Plant -args 0
  same "$realm.ItemStock(\"$a\",\"seed\")" 'v1|11|0|0'
  same "$realm.CoinSupply()" 'v1|80|0|80'
@@ -287,8 +308,8 @@ if [[ "$mode" == starter-v012 ]]; then
  deny 'starter warehouse capacity' e "$realm" ClaimProfessionStarter
  same "$realm.StarterPackState(\"$e\")" 'v1|AVAILABLE|Farmer'
  same "$realm.StarterLandID(\"$e\")" '(0 int)'
- same "$realm.PropertyTotalSupply()" '(1 int64)'
- same "$realm.ToolTotalSupply()" '(9 int64)'
+ same "$realm.PropertyTotalSupply()" '(4 int64)'
+ same "$realm.ToolTotalSupply()" '(11 int64)'
  echo "PASS: all four starter packs, actual NFT ownership, one-time claim, inventory and failed claim rollback"
  exit 0
 fi

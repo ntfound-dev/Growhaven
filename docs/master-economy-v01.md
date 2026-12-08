@@ -104,3 +104,5 @@ GPAS rejected initial World activation for storage deposit only (71.2973 GNOT re
 V0.1.2 candidate adds one-time primary profession starter assets and consumable materials (no new Coin/GROW issuance). Quantities provisional; transferable assets create multi-wallet farming exposure and starter grants are not proven equal-value. Existing World V0.1 remains live and immutable; new independent ledger requires explicit migration policy. Dedicated signed tests pending.
 
 Farmer starter includes one non-transferable GH_PROPERTY title for existing six base plots, not six extra plots or new Coin. Paid land expansion remains tradable. Farmer planting after profession selection requires the base title. New CI pending; no migration/deployment.
+
+All four starter packs include their own permanent base production title; Craftsman receives three repairable tools. This provides comparable access, not proven profit parity. Starting capacities and supplies still require real matched-time net-profit testing; no new Coin/GROW issued. V0.1 remains unchanged.

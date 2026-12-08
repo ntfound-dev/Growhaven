@@ -1,5 +1,6 @@
-import {GNO_CHAIN_ID,GNO_RPC,WORLD_FULL_REALM,validAddress,normalizeHash,createRpc} from "./gno-rpc.mjs";
+import {GNO_CHAIN_ID,GNO_RPC,WORLD_FULL_REALM,WORLD_REALM,validRealm,validAddress,normalizeHash,createRpc} from "./gno-rpc.mjs";
 import {worldCall} from "./world-contract.mjs";
+import {craftsmanV01ActionAllowed,craftsmanV01Call} from "./craftsman-v01-contract.mjs";
 
 // Candidate browser transport. No external scripts, storage, master key or
 // implicit consent. Import the official SDK from a reviewed same-origin bundle.
@@ -10,13 +11,21 @@ const b64=bytes=>btoa(String.fromCharCode(...bytes));
 const integer=(v,name)=>{if(typeof v!=="string"||!/^(0|[1-9][0-9]*)$/.test(v))throw Error("Invalid "+name);return v;};
 const amount=v=>{if(v==="")return 0n;if(typeof v!=="string"||!/^([1-9][0-9]*|0)ugnot$/.test(v))throw Error("Invalid session budget");return BigInt(v.slice(0,-5));};
 const pubKeyType="/tm.PubKeySecp256k1";
-export function gameplayGrant(master,publicKey,expiresAt,budget){
+// Only an explicit sibling realm can be selected for the candidate transport.
+function sessionRealm(realm){
+ if(realm===WORLD_FULL_REALM)return realm;
+ const prefix=WORLD_FULL_REALM.slice(0,WORLD_FULL_REALM.lastIndexOf("/")+1);
+ if(!validRealm(realm)||realm===WORLD_REALM||!realm.startsWith(prefix)||realm.slice(prefix.length).includes("/"))throw Error("Invalid gameplay session realm");
+ return realm;
+}
+export function gameplayGrant(master,publicKey,expiresAt,budget,realm=WORLD_FULL_REALM){
+ realm=sessionRealm(realm);
  if(!validAddress(master)||!publicKey||publicKey.type_url!==pubKeyType||!(publicKey.value instanceof Uint8Array)||publicKey.value.length!==35||publicKey.value[0]!==10||publicKey.value[1]!==33||![2,3].includes(publicKey.value[2]))throw Error("Invalid session public key");
  if(!Number.isSafeInteger(expiresAt)||expiresAt<=0||typeof budget!=="bigint"||budget<1n||budget>2000000n)throw Error("Invalid gameplay grant");
- return {messages:[{type:"/auth.m_create_session",value:{creator:master,session_key:publicKey,expires_at:String(expiresAt),allow_paths:["vm/exec:"+WORLD_FULL_REALM],spend_limit:budget+"ugnot",spend_period:"0"}}]};
+ return {messages:[{type:"/auth.m_create_session",value:{creator:master,session_key:publicKey,expires_at:String(expiresAt),allow_paths:["vm/exec:"+realm],spend_limit:budget+"ugnot",spend_period:"0"}}]};
 }
 export function verifyGameplayGrant(record,expected,now){
- if(!record||record.address!==expected.address||record.master_address!==expected.master||record.public_key?.["@type"]!==pubKeyType||record.public_key?.value!==expected.publicKey||record.expires_at!==expected.expiresAt||record.expires_at<=now||(record.spend_period!==undefined&&record.spend_period!==0)||!Array.isArray(record.allow_paths)||record.allow_paths.length!==1||record.allow_paths[0]!=="vm/exec:"+WORLD_FULL_REALM||amount(record.spend_limit)!==expected.budget)throw Error("On-chain session does not match the approved grant");
+ if(!record||record.address!==expected.address||record.master_address!==expected.master||record.public_key?.["@type"]!==pubKeyType||record.public_key?.value!==expected.publicKey||record.expires_at!==expected.expiresAt||record.expires_at<=now||(record.spend_period!==undefined&&record.spend_period!==0)||!Array.isArray(record.allow_paths)||record.allow_paths.length!==1||record.allow_paths[0]!=="vm/exec:"+sessionRealm(expected.realm??WORLD_FULL_REALM)||amount(record.spend_limit)!==expected.budget)throw Error("On-chain session does not match the approved grant");
  const used=amount(record.spend_used??"");if(used>expected.budget)throw Error("Invalid session spend");
  return {accountNumber:integer(record.account_number,"session account number"),sequence:integer(record.sequence,"session sequence"),remaining:expected.budget-used};
 }
@@ -68,7 +77,10 @@ export function sessionAdminFee(price,used=null){
 async function boundedRequest(request,ms,message){
  let timer;try{return await Promise.race([Promise.resolve().then(request),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]);}finally{clearTimeout(timer);}
 }
-export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000,grantPollMs=1500}){
+export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000,grantPollMs=1500,realm=WORLD_FULL_REALM}){
+ realm=sessionRealm(realm);
+ const allowed=realm===WORLD_FULL_REALM?sessionActionAllowed:craftsmanV01ActionAllowed;
+ const buildCall=realm===WORLD_FULL_REALM?worldCall:craftsmanV01Call;
  // SDK must be bundled locally and verified before production use.
  let session=null,signer=null,provider=null,busy=false,unresolved=false,pendingHash=null,stage="";
  const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;unresolved=false;};
@@ -119,9 +131,9 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    stage="Preparing gameplay key…";signer=await boundedRequest(()=>sdk.GnoWallet.createRandom({addressPrefix:"g"}),networkTimeout,"Gameplay key preparation timed out.");signer.connect(provider);
    const [key,address]=await boundedRequest(()=>Promise.all([signer.getSigner().getPublicKey(),signer.getAddress()]),networkTimeout,"Gameplay key read timed out.");const expiresAt=now()+minutes*60;
    if(!validAddress(address)||address===master)throw Error("Invalid delegated account");
-   const wrapped=sdk.secp256k1PubKeyToAny(key),grant=await adminRequest(provider,gameplayGrant(master,wrapped,expiresAt,budgetUgnot));
+   const wrapped=sdk.secp256k1PubKeyToAny(key),grant=await adminRequest(provider,gameplayGrant(master,wrapped,expiresAt,budgetUgnot,realm));
    if(await account()!==master)throw Error("Wallet account changed before approval");
-   session={master,address,publicKey:b64(key),wrapped,expiresAt,budget:budgetUgnot};
+   session={master,address,publicKey:b64(key),wrapped,expiresAt,budget:budgetUgnot,realm};
    // Unknown approval outcomes must not trigger another grant.
    unresolved=true;
    try{
@@ -154,11 +166,11 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
  }
  async function submit(command,{expectedMaster,beforeBroadcast}={}){
   return locked(async()=>{
-   if(unresolved||!sessionActionAllowed(command?.action))throw Error("Gameplay action requires manual wallet approval");
+   if(unresolved||!allowed(command?.action))throw Error("Gameplay action requires manual wallet approval");
    if(!session||session.master!==expectedMaster||typeof beforeBroadcast!=="function")throw Error("Session scope or recovery journal unavailable");
    const grant=await readGrant();
-   const msg=worldCall(session.master,WORLD_FULL_REALM,command).messages[0];
-   if(msg.type!=="/vm.m_call"||msg.value.pkg_path!==WORLD_FULL_REALM||msg.value.caller!==session.master||msg.value.send!=="")throw Error("Invalid gameplay transaction scope");
+   const msg=buildCall(session.master,realm,command).messages[0];
+   if(msg.type!=="/vm.m_call"||msg.value.pkg_path!==realm||msg.value.caller!==session.master||msg.value.send!=="")throw Error("Invalid gameplay transaction scope");
    const messages=[{type_url:msg.type,value:sdk.MsgCall.encode({...msg.value,max_deposit:""}).finish()}];
    // Match the native Gno CLI strategy: a high consensus-bounded simulation
    // meter with a blank signature; never broadcast or sign this probe.

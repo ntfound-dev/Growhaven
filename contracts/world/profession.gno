@@ -87,7 +87,7 @@ func collect(f *farm,slot int,now int64) string {
  return ""
 }
 func stock(f *farm,item string) *int {
- if i:=workshopItemIndex(item);i>=0{return &f.workshopGoods[i]}
+ if i:=workshopItemIndex(item);i>=0{return &f.workshop.goods[i]}
  if i:=kitchenItemIndex(item);i>=0{return &f.kitchenGoods[i]}
  if i:=ranchFeedIndex(item);i>=0{return &f.ranchFeedGoods[i]}
  switch item {

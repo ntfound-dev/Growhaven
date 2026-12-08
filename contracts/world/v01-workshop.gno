@@ -6,6 +6,7 @@ import ("strconv"; "time")
 // Raw stone/ore/leather are limited NPC imports until their supply chains exist.
 // Fiber is grown by Farmer; wood comes from the existing GatherWood action.
 var workshopItems=[10]string{"stone","ironOre","leather","plank","ironIngot","cloth","leatherStrap","henTrough","cowTrough","cafeTable"}
+type workshopState struct{goods [10]int; installed [3]bool; repairPrice int}
 type workshopRecipe struct{
  seconds int64
  inputs [3]string
@@ -67,7 +68,7 @@ func WorkshopRecipeTerms(item string)string{
 func WorkshopInventory(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1|wood,"+strconv.Itoa(f.wood)+"|parts,"+strconv.Itoa(f.parts)+"|fiber,"+strconv.Itoa(*stock(f,"fiber"))
- for i:=0;i<len(workshopItems);i++{out+="|"+workshopItems[i]+","+strconv.Itoa(f.workshopGoods[i])}
+ for i:=0;i<len(workshopItems);i++{out+="|"+workshopItems[i]+","+strconv.Itoa(f.workshop.goods[i])}
  return out
 }
 func WorkshopCatalog()string{
@@ -86,23 +87,23 @@ func installationIndex(item string)int{
  switch item{case "henTrough":return 0;case "cowTrough":return 1;case "cafeTable":return 2};return -1
 }
 func livestockTroughCapacity(f *farm,i int)int{
- if i>=0&&i<2&&f.profession=="Rancher"&&f.workshopInstalled[i]{return livestockWaterCap+6}
+ if i>=0&&i<2&&f.profession=="Rancher"&&f.workshop.installed[i]{return livestockWaterCap+6}
  return livestockWaterCap
 }
 func cafeSeatCapacity(f *farm)int{
  n:=facility(f,"Chef")*2
- if f.profession=="Chef"&&f.workshopInstalled[2]&&n<12{n+=2}
+ if f.profession=="Chef"&&f.workshop.installed[2]&&n<12{n+=2}
  if n>12{return 12};return n
 }
 func changeWorkshopInstallation(f *farm,item string,install bool,now int64)string{
  i:=installationIndex(item)
  if i<0{return "invalid installation"}
  role:="Rancher";if i==2{role="Chef"}
- if f.profession!=role||f.workshopInstalled[i]==install{return "installation unavailable"}
+ if f.profession!=role||f.workshop.installed[i]==install{return "installation unavailable"}
  n:=stock(f,item)
  if install{
   if *n<1{return "installation item unavailable"}
-  *n--;f.workshopInstalled[i]=true;return ""
+  *n--;f.workshop.installed[i]=true;return ""
  }
  if !canStore(f,1)||*n>=maxBalance{return "warehouse full"}
  if i<2&&f.ranchWater[i]>livestockWaterCap{return "drain excess trough water first"}
@@ -110,14 +111,14 @@ func changeWorkshopInstallation(f *farm,item string,install bool,now int64)strin
   limit:=facility(f,"Chef")*2
   for j:=limit;j<len(f.cafe.seats);j++{if f.cafe.seats[j].until>now{return "extra cafe seats occupied"}}
  }
- f.workshopInstalled[i]=false;*n++;return ""
+ f.workshop.installed[i]=false;*n++;return ""
 }
 func InstallWorkshopItem(cur realm,item string){must(changeWorkshopInstallation(requireFarm(caller(cur)),item,true,time.Now().Unix()))}
 func RemoveWorkshopItem(cur realm,item string){must(changeWorkshopInstallation(requireFarm(caller(cur)),item,false,time.Now().Unix()))}
 // v1|hen installed,capacity|cow installed,capacity|cafe installed,capacity
 func WorkshopInstallationState(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
- return "v1|"+strconv.FormatBool(f.workshopInstalled[0])+","+strconv.Itoa(livestockTroughCapacity(f,0))+"|"+strconv.FormatBool(f.workshopInstalled[1])+","+strconv.Itoa(livestockTroughCapacity(f,1))+"|"+strconv.FormatBool(f.workshopInstalled[2])+","+strconv.Itoa(cafeSeatCapacity(f))
+ return "v1|"+strconv.FormatBool(f.workshop.installed[0])+","+strconv.Itoa(livestockTroughCapacity(f,0))+"|"+strconv.FormatBool(f.workshop.installed[1])+","+strconv.Itoa(livestockTroughCapacity(f,1))+"|"+strconv.FormatBool(f.workshop.installed[2])+","+strconv.Itoa(cafeSeatCapacity(f))
 }
 
  // Repair service uses the existing NFT record; the owner explicitly pays for
@@ -125,13 +126,13 @@ func WorkshopInstallationState(owner address)string{
 const maxWorkshopRepairPrice=100
 func setWorkshopRepairPrice(f *farm,price int)string{
  if f.profession!="Craftsman"||price<0||price>maxWorkshopRepairPrice{return "invalid repair price"}
- f.workshopRepairPrice=price;return ""
+ f.workshop.repairPrice=price;return ""
 }
 func SetWorkshopRepairPrice(cur realm,price int){must(setWorkshopRepairPrice(requireFarm(caller(cur)),price))}
 func repairToolWithCraftsman(owner,maker address,id,price,nonce,uses int)string{
  b,s:=farms.get(owner),farms.get(maker);r:=farmToolRecords.get(id)
  if owner==maker||b==nil||s==nil||r==nil||toolOwner(id)!=owner||s.profession!="Craftsman"{return "repair participants unavailable"}
- if price<1||price!=s.workshopRepairPrice||price>maxWorkshopRepairPrice||nonce!=r.repairNonce||nonce>=maxBalance||uses!=r.uses||r.price!=0||r.uses<0||r.uses>=farmToolMax(r.kind){return "repair quote unavailable"}
+ if price<1||price!=s.workshop.repairPrice||price>maxWorkshopRepairPrice||nonce!=r.repairNonce||nonce>=maxBalance||uses!=r.uses||r.price!=0||r.uses<0||r.uses>=farmToolMax(r.kind){return "repair quote unavailable"}
  if b.coins<price||s.coins+s.locked>maxBalance-price||s.parts<1{return "repair balance or parts unavailable"}
  s.parts--;b.coins-=price;s.coins+=price
  r.uses+=10;if r.uses>farmToolMax(r.kind){r.uses=farmToolMax(r.kind)}
@@ -143,8 +144,8 @@ func repairToolWithCraftsman(owner,maker address,id,price,nonce,uses int)string{
 func BuyWorkshopRepair(cur realm,maker address,tid string,price,nonce,uses int){must(repairToolWithCraftsman(caller(cur),maker,parseTokenID(tid),price,nonce,uses))}
 func WorkshopRepairQuote(maker address,tid string)string{
  f:=farms.get(maker);id:=parseTokenID(tid);r:=farmToolRecords.get(id)
- if f==nil||f.profession!="Craftsman"||f.workshopRepairPrice<1||f.parts<1||r==nil||r.price!=0||r.uses>=farmToolMax(r.kind)||r.repairNonce>=maxBalance||toolOwner(id)==maker||toolOwner(id)==address(""){return "unavailable"}
- return "v1|"+string(maker)+"|"+tid+"|"+strconv.Itoa(f.workshopRepairPrice)+"|"+strconv.Itoa(r.repairNonce)+"|"+strconv.Itoa(r.uses)+"|"+strconv.Itoa(farmToolMax(r.kind))
+ if f==nil||f.profession!="Craftsman"||f.workshop.repairPrice<1||f.parts<1||r==nil||r.price!=0||r.uses>=farmToolMax(r.kind)||r.repairNonce>=maxBalance||toolOwner(id)==maker||toolOwner(id)==address(""){return "unavailable"}
+ return "v1|"+string(maker)+"|"+tid+"|"+strconv.Itoa(f.workshop.repairPrice)+"|"+strconv.Itoa(r.repairNonce)+"|"+strconv.Itoa(r.uses)+"|"+strconv.Itoa(farmToolMax(r.kind))
 }
  // Custom orders share the existing market IDs, escrow, limits and indexes.
  // Professional NFTs remain traded through the GH_TOOL marketplace.

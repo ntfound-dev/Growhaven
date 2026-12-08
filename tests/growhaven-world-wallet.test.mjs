@@ -300,3 +300,21 @@ test("V0.1 Chef unsigned actions scope and bounds",()=>{
  for(const action of ["BuyCafeMeal","DineAtCafe","SetCafeMenu","SetCafeOpen","QueueCafeNPC","ServeCafeNPC","UpgradeFacility","TransferAsset","RepairFarmTool"])assert.ok(!chefV01ActionAllowed(action));
  assert.throws(()=>chefV01Call(account,WORLD_FULL_REALM,{action:"FinishMeal",args:[0]}));
 });
+
+test("Candidate Craftsman session grant is exact realm scoped and rejects financial actions",async()=>{
+ const realm=WORLD_FULL_REALM.replace(/world_full$/,"growhavenv01");
+ const wrapped={type_url:"/tm.PubKeySecp256k1",value:Uint8Array.from([10,33,2,...Array(32).fill(1)])};
+ const master=account,address="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
+ const msg=gameplayGrant(master,wrapped,2000,1000n,realm).messages[0];
+ assert.deepEqual(msg.value.allow_paths,["vm/exec:"+realm]);
+ const expected={master,address,publicKey:"key",expiresAt:2000,budget:1000n,realm};
+ const record={address,master_address:master,public_key:{"@type":"/tm.PubKeySecp256k1",value:"key"},expires_at:2000,spend_period:0,allow_paths:msg.value.allow_paths,spend_limit:"1000ugnot",account_number:"4",sequence:"0"};
+ assert.equal(verifyGameplayGrant(record,expected,1000).remaining,1000n);
+ assert.throws(()=>verifyGameplayGrant({...record,allow_paths:["vm/exec:"+WORLD_FULL_REALM]},expected,1000));
+ assert.throws(()=>gameplayGrant(master,wrapped,2000,1000n,WORLD_REALM));
+ assert.throws(()=>gameplayGrant(master,wrapped,2000,1000n,realm+"/child"));
+ const api=createGameplaySession({realm,sdk:{},adena:{}});
+ for(const action of ["BuyWorkshopRepair","CreateWorkshopOrder","TransferTool","AcceptOrder","DeliverOrder"])await assert.rejects(api.submit({action,args:[]}),/manual/);
+ await assert.rejects(api.submit({action:"StartCraft",args:[0,"plank"]}),/scope/);
+ assert.equal(api.status().active,false);
+});

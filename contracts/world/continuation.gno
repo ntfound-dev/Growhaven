@@ -31,7 +31,7 @@ func inventoryUsed(f *farm) int {
  for i:=0;i<len(f.ranchFeedGoods);i++{extra+=f.ranchFeedGoods[i]}
  extra+=f.sugarSyrup+f.honey+f.beeswax+f.animalMedicine+f.pesticide+f.cropMedicine+f.straw+f.henManure+f.cowManure
  for i:=0;i<len(f.kitchenGoods);i++{extra+=f.kitchenGoods[i]}
- for i:=0;i<len(f.workshopGoods);i++{extra+=f.workshopGoods[i]}
+ for i:=0;i<len(f.workshop.goods);i++{extra+=f.workshop.goods[i]}
  return extra+f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
 }
 func canStore(f *farm,n int)bool{return n>=0&&inventoryUsed(f)<=capacity(f)-n}

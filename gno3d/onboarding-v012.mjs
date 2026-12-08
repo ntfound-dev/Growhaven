@@ -14,6 +14,7 @@ function render(){
  for(const b of el("create").querySelectorAll("button,input"))b.disabled=lock;
  el("tutorial").hidden=!p?.snapshot.claimed;
  el("profession").hidden=!p?.snapshot.claimed;
+ el("enter").hidden=lock||!p?.snapshot.claimed||!!p.inventory?.role&&p.starter?.state!=="CLAIMED";
  if(!p?.snapshot.claimed)return;
  const plot=p.snapshot.plots[0],now=Math.floor(Date.now()/1000);
  el("balance").textContent=p.snapshot.coins+" Coin · "+p.snapshot.seeds+" seeds · "+p.snapshot.wheat+" wheat";

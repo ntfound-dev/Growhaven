@@ -1,4 +1,4 @@
-import {GNO_CHAIN_ID,GNO_RPC,WORLD_FULL_REALM,validAddress,normalizeHash,createRpc} from "./gno-rpc.mjs";
+import {GNO_CHAIN_ID,GNO_RPC,WORLD_FULL_REALM,validAddress,normalizeHash,createRpc,WORLD_V012_REALM} from "./gno-rpc.mjs";
 import {worldCall} from "./world-contract.mjs";
 import {craftsmanV01ActionAllowed,craftsmanV01Call} from "./craftsman-v01-contract.mjs";
 import {farmerV01ActionAllowed,farmerV01Call} from "./farmer-v01-contract.mjs";
@@ -10,6 +10,9 @@ import {chefV01ActionAllowed,chefV01Call} from "./chef-v01-contract.mjs";
 // Only the explicitly selected Onyx test mode may load this transport.
 const actions=new Set(["Plant","Water","Harvest","PlantBatch","WaterBatch","HarvestBatch","PlantCorn","PlantVegetables","PlantNamedCrop","WaterFarmerCrop","FertilizeCorn","FertilizeVegetables","HarvestCorn","HarvestVegetables","PlantFarmerBatch","WaterFarmerBatch","FertilizeFarmerBatch","HarvestFarmerBatch","RefillWater"]);
 export const sessionActionAllowed=action=>actions.has(action);
+// App-level production allowlist. The on-chain grant is realm-wide, not function-wide.
+const v012Production=new Set(["FertilizeWheat","FertilizeWheatBatch","HarvestWheatWithStraw","PlantLandCrop","PlantLandCropBatch","SprayCrop","TreatCrop","FeedLivestock","WaterLivestock","CleanLivestock","TreatLivestock","CollectHen","CollectCow","CollectAnimalManure","FeedBeeColony","CollectHoney","CollectBeeswax","FillLivestockWater","FillApiaryWater","StartRanchFeed","CollectRanchFeed","StartCompost","CollectCompost","GatherKitchenWater","StartRecipe","StartRecipeBatch","FinishMeal","FinishMealBatch","GatherWood","StartCraft","StartCraftBatch","FinishCraft","FinishCraftBatch","FinishFarmTool"]);
+export const v012SessionActionAllowed=action=>sessionActionAllowed(action)||v012Production.has(action);
 const b64=bytes=>btoa(String.fromCharCode(...bytes));
 const integer=(v,name)=>{if(typeof v!=="string"||!/^(0|[1-9][0-9]*)$/.test(v))throw Error("Invalid "+name);return v;};
 const amount=v=>{if(v==="")return 0n;if(typeof v!=="string"||!/^([1-9][0-9]*|0)ugnot$/.test(v))throw Error("Invalid session budget");return BigInt(v.slice(0,-5));};
@@ -17,7 +20,7 @@ const pubKeyType="/tm.PubKeySecp256k1";
 // Explicit candidate namespace, not a deployed or approved release claim.
 export const CANDIDATE_GAMEPLAY_REALM=WORLD_FULL_REALM.replace(/world_full$/,"growhaven_v0_1");
 function sessionRealm(realm){
- if(realm!==WORLD_FULL_REALM&&realm!==CANDIDATE_GAMEPLAY_REALM)throw Error("Invalid gameplay session realm");
+ if(realm!==WORLD_FULL_REALM&&realm!==CANDIDATE_GAMEPLAY_REALM&&realm!==WORLD_V012_REALM)throw Error("Invalid gameplay session realm");
  return realm;
 }
 const candidateValidators=new Map([
@@ -92,7 +95,7 @@ async function boundedRequest(request,ms,message){
 }
 export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000,grantPollMs=1500,realm=WORLD_FULL_REALM,candidateRole=null}){
  realm=sessionRealm(realm);
- const [allowed,buildCall]=realm===WORLD_FULL_REALM?[sessionActionAllowed,worldCall]:candidatePolicy(candidateRole);
+ const [allowed,buildCall]=realm===WORLD_V012_REALM?[v012SessionActionAllowed,worldCall]:realm===WORLD_FULL_REALM?[sessionActionAllowed,worldCall]:candidatePolicy(candidateRole);
  // SDK must be bundled locally and verified before production use.
  let session=null,signer=null,provider=null,busy=false,unresolved=false,pendingHash=null,stage="";
  const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;unresolved=false;};

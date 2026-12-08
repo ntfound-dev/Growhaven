@@ -1,4 +1,8 @@
-import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,validAddress} from "./gno-rpc.mjs";
+import {farmerV01ActionAllowed,farmerV01Call} from "./farmer-v01-contract.mjs";
+import {rancherV01ActionAllowed,rancherV01Call} from "./rancher-v01-contract.mjs";
+import {chefV01ActionAllowed,chefV01Call} from "./chef-v01-contract.mjs";
+import {craftsmanV01ActionAllowed,craftsmanV01Call} from "./craftsman-v01-contract.mjs";
+import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,validAddress,isFullWorldRealm,WORLD_V012_REALM} from "./gno-rpc.mjs";
 import {worldEconomyCall,fullRoles,fullGoods,fullSupplies,namedGoods} from "./economy-contract.mjs";
 import {nftCall,isNftListingAction} from "./nft-contract.mjs";
 export const categories=Object.freeze(["Farmer","Rancher","Community"]);
@@ -40,7 +44,7 @@ export function parseLeaderboard(text,category){
 }
 export function parseAsset(text,expected,realm=WORLD_REALM){
  const v=typed(text);if(v==="missing")return null;
- const p=v.split("|");if(p.length!==5||p[0]!=="v1"||!(realm===WORLD_FULL_REALM?["hen","cow"]:["hen"]).includes(p[2])||!validAddress(p[3]))throw Error("Invalid productive asset");
+ const p=v.split("|");if(p.length!==5||p[0]!=="v1"||!(isFullWorldRealm(realm)?["hen","cow"]:["hen"]).includes(p[2])||!validAddress(p[3]))throw Error("Invalid productive asset");
  const id=uint(p[1],1);if(id!==expected)throw Error("Wrong asset ID");
  return {id,kind:p[2],owner:p[3],ready:uint(p[4],0,Number.MAX_SAFE_INTEGER)};
 }
@@ -54,7 +58,16 @@ export function parseHappiness(text){
 export function worldCall(account,realm,command){
  if(!validAddress(account)||!isWorldRealm(realm))throw Error("Invalid World scope");
  const {action,args}=command??{};if(!Array.isArray(args))throw Error("Invalid World command");
- const full=realm===WORLD_FULL_REALM;
+ const full=isFullWorldRealm(realm);
+ if(realm===WORLD_V012_REALM){
+  if(["ConvertCoin","ChangeProfession"].includes(action))throw Error("Use the V0.1.2 Marketplace or profession rules");
+  if(action==="ClaimProfessionStarter"){
+   if(args.length)throw Error("Unexpected arguments");
+   return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:action,args:[]}}]};
+  }
+  // New production ABIs are validated before constructing calls to this exact realm.
+  for(const [allowed,builder] of [[farmerV01ActionAllowed,farmerV01Call],[rancherV01ActionAllowed,rancherV01Call],[chefV01ActionAllowed,chefV01Call],[craftsmanV01ActionAllowed,craftsmanV01Call]])if(allowed(action))return builder(account,realm,command);
+ }
  if(full&&isNftListingAction(action))return nftCall(account,realm,command);
  const crops=["corn","vegetables",...namedGoods];
  const mask=(v,limit)=>{const n=uint(v,1,(1<<limit)-1);if(n.toString(2).replace(/0/g,"").length>3)throw Error("Batch limit is three");return n;};

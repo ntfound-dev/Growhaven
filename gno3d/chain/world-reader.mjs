@@ -1,4 +1,5 @@
-import {WORLD_REALM,WORLD_FULL_REALM,GROW_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot} from "./gno-rpc.mjs";
+import {parseCharacter,parseStarter} from "./character-v012.mjs";
+import {WORLD_REALM,WORLD_FULL_REALM,GROW_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot,isFullWorldRealm,WORLD_V012_REALM} from "./gno-rpc.mjs";
 import {parseInventory,parseProduction,parseOrderCount,parseOrder,parseBarter} from "./economy-contract.mjs";
 import {categories,parseNeeds,parseScores,parseAsset,parseLeaderboard,parseHappiness} from "./world-contract.mjs";
 import {parseNPCQuota} from "./npc-market.mjs";
@@ -13,12 +14,12 @@ function page(count,before){
 // Public read-only adapter. No wallet, local balances, simulated state, or automatic writes.
 export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
  if(!isWorldRealm(realm))throw Error("Invalid World scope");
- const full=realm===WORLD_FULL_REALM;
+ const full=isFullWorldRealm(realm);
  const query=(method,arg)=>rpc.queryRealm(realm,method,arg);
  return Object.freeze({
   realm,
   async conversion(account){
-   if(!full||!validAddress(account))throw Error("Invalid conversion scope");
+   if(!full||realm===WORLD_V012_REALM||!validAddress(account))throw Error("Use the V0.1.2 Marketplace conversion");
    await rpc.status();
    const grow=(method,arg)=>rpc.queryRealm(GROW_REALM,method,arg);
    const [launch,growBalance,inventory,tutorial]=await Promise.all([grow("LaunchAt").then(parseGrowInt),grow("BalanceOf",account).then(parseGrowInt),query("Inventory",account).then(v=>parseInventory(v,realm)),query("TutorialState",account)]);
@@ -38,7 +39,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    await rpc.status();
    const inventory=await query("Inventory",account).then(v=>parseInventory(v,realm));
    if(!inventory.claimed)return {inventory,business:null};
-   const [land,rules]=await Promise.all([query("LandState",account).then(parseLand),query("WorldRules").then(parseRules)]);
+   const [land,rules]=await Promise.all([query("LandState",account).then(v=>parseLand(v,realm===WORLD_V012_REALM?24:12)),query("WorldRules").then(parseRules)]);
    return {inventory,business:{land,rules}};
   },
   async marketProfile(account){
@@ -59,7 +60,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
   // One authoritative FarmOverview read for gameplay; no quest, global supply
   // or score request on the critical path. The deployed realm is immutable.
   async quickProfile(account,previous){
-   if(!full||!previous?.business?.rules||!previous.snapshot?.claimed)return this.profile(account);
+   if(!full||realm===WORLD_V012_REALM||!previous?.business?.rules||!previous.snapshot?.claimed)return this.profile(account);
    if(!validAddress(account)||previous.account!==account)throw Error("Invalid quick profile scope");
    const network=await rpc.status();
    const raw=await query("FarmOverview",account);
@@ -86,9 +87,15 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    ]);
    if([inventory.claimed,!!production,!!needs,!!scores,...(full?[!!happiness]:[])].some(x=>x!==snapshot.claimed))throw Error("Inconsistent World reads; refresh");
    if(snapshot.claimed&&["coins","seeds","wheat"].some(k=>snapshot[k]!==inventory[k]))throw Error("World balances changed during reads; refresh");
-   const business=full&&snapshot.claimed?await readFullBusiness(query,account):null;
+   const business=full&&snapshot.claimed?await readFullBusiness(query,account,{maxLand:realm===WORLD_V012_REALM?24:12}):null;
    if(business&&business.primary!==inventory.role)throw Error("World profession changed during reads; refresh");
-   return {account,height:network.height,snapshot,inventory,production,needs,scores,...(full?{happiness,business}:{})};
+   let identity={};
+   if(realm===WORLD_V012_REALM){
+    const [character,starter,property]=await Promise.all([query("CharacterProfile",account).then(v=>parseCharacter(v,account)),query("StarterPackState",account).then(parseStarter),query("StarterPropertyID",account)]);
+    const m=/^\((\d+) int\)$/.exec(property.trim());if(!m||snapshot.claimed&&!character||starter.state==="CLAIMED"&&Number(m[1])===0)throw Error("Inconsistent V0.1.2 profile");
+    identity={character,starter,propertyId:Number(m[1])};
+   }
+   return {account,height:network.height,snapshot,inventory,production,needs,scores,...(full?{happiness,business}:{}),...identity};
   },
   async barters(before){
    if(!full)throw Error("Barter requires World Full");

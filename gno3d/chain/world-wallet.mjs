@@ -1,21 +1,21 @@
-import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash} from "./gno-rpc.mjs";
+import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash,isFullWorldRealm,WORLD_V012_REALM} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
 import {chainScope,scopeKey,networkReceipt,farmCommand} from "./contract.mjs";
 import {worldCall} from "./world-contract.mjs";
 import {isNftListingAction,validateNftListing} from "./nft-contract.mjs";
 import {createWorldReader} from "./world-reader.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
-import {sessionActionAllowed} from "./gameplay-session.mjs";
+import {sessionActionAllowed,v012SessionActionAllowed} from "./gameplay-session.mjs";
 import {requestMemo,waitForWalletHash} from "./receipt-recovery.mjs";
 // Source and receipt proof passed at commit 9225146 (run 46922314479).
 // Each session fixes a single verified realm. No native transfer or auto retry.
-export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall,preferExisting:realm===WORLD_FULL_REALM,injectionWaitMs:realm===WORLD_FULL_REALM?2000:0}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm),gameplayFactory=null}={}){
+export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall,preferExisting:isFullWorldRealm(realm),injectionWaitMs:isFullWorldRealm(realm)?2000:0}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm),gameplayFactory=null}={}){
  if(!isWorldRealm(realm)||(reader.realm!==undefined&&reader.realm!==realm))throw Error("Invalid World reader scope");
  const journal=pendingJournal(storage);let scope=null,busy=false,gameplay=null;
- const sessionStatus=()=>({available:realm===WORLD_FULL_REALM&&!!gameplayFactory,...gameplay?.status()});
- const isDelegated=command=>!!gameplay?.status().active&&sessionActionAllowed(command?.action);
+ const sessionStatus=()=>({available:isFullWorldRealm(realm)&&!!gameplayFactory,...gameplay?.status()});
+ const isDelegated=command=>!!gameplay?.status().active&&(realm===WORLD_V012_REALM?v012SessionActionAllowed:sessionActionAllowed)(command?.action);
  async function sessionAdmin(s,kind,confirmed){
-  const current=check(s);if(realm!==WORLD_FULL_REALM||!gameplayFactory||busy||journal.read(current))throw Error("Session unavailable or transaction pending");
+  const current=check(s);if(!isFullWorldRealm(realm)||!gameplayFactory||busy||journal.read(current))throw Error("Session unavailable or transaction pending");
   if(confirmed!==true)throw Error("Explicit session consent required");busy=true;
   try{await rpc.status();if(!gameplay)gameplay=await gameplayFactory();
    const hooks={expectedMaster:current.account,beforeApproval:()=>journal.begin(current),onHash:hash=>journal.save(current,hash)};
@@ -52,10 +52,10 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
    const tx=worldCall(current.account,realm,command);
    busy=true;
    try{const network=await rpc.status();
-    if(realm===WORLD_FULL_REALM&&isNftListingAction(command.action))await validateNftListing(current.account,command,(method,id)=>rpc.queryRealm(realm,method,id));
+    if(isFullWorldRealm(realm)&&isNftListingAction(command.action))await validateNftListing(current.account,command,(method,id)=>rpc.queryRealm(realm,method,id));
     if(gameplay?.status().unresolved)throw Error("Review or end the gameplay session before another transaction");
     if(isDelegated(command)){const result=await gameplay.submit(command,{expectedMaster:current.account,beforeBroadcast:hash=>{journal.begin(current);journal.save(current,hash);}});return networkReceipt(current,normalizeHash(result.hash),"pending");}
-    const recover=realm===WORLD_FULL_REALM&&typeof rpc.scanFarmRequest==="function"&&Number.isSafeInteger(network.height)&&!!globalThis.crypto?.getRandomValues;
+    const recover=isFullWorldRealm(realm)&&typeof rpc.scanFarmRequest==="function"&&Number.isSafeInteger(network.height)&&!!globalThis.crypto?.getRandomValues;
     const memo=recover?requestMemo():undefined;let cursor=network.height;
     let started=false;
     // Preflight errors (account read, format, network) must not create an unresolved write.
@@ -97,9 +97,9 @@ const farmNames=Object.freeze({claim:"Claim",plant:"Plant",water:"Water",harvest
 export function createWorldSceneSession(api=createWorldWallet()){
  let scope=null,profile=null,displayProfile=null,busy=false,displayRead=null,revision=0,detailRead=null;
  const pending=()=>scope?api.recovery(scope):null;
- const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:scope?.realm===WORLD_FULL_REALM?displayProfile:null,pending:pending(),busy,gameplay:api.sessionStatus?.()??{available:false}});
+ const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:isFullWorldRealm(scope?.realm)?displayProfile:null,pending:pending(),busy,gameplay:api.sessionStatus?.()??{available:false}});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;revision++;try{return await fn();}finally{busy=false;}}
- async function refresh(quick=false,minHeight=0){const previous=displayProfile;profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");const next=quick&&scope?.realm===WORLD_FULL_REALM&&typeof api.quickProfile==="function"?await api.quickProfile(scope,previous):await api.profile(scope);if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Farm RPC has not reached the confirmed block");profile=next;displayProfile=next;return profile.snapshot;}
+ async function refresh(quick=false,minHeight=0){const previous=displayProfile;profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");const next=quick&&isFullWorldRealm(scope?.realm)&&typeof api.quickProfile==="function"?await api.quickProfile(scope,previous):await api.profile(scope);if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Farm RPC has not reached the confirmed block");profile=next;displayProfile=next;return profile.snapshot;}
  return {
   state,
   refreshDetails:async()=>{
@@ -122,7 +122,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
   refresh:()=>task(refresh),
   refreshPendingView:async()=>{
    const current=scope,record=pending();
-   if(current?.realm!==WORLD_FULL_REALM||!record)throw Error("No pending Full transaction");
+   if(!isFullWorldRealm(current?.realm)||!record)throw Error("No pending Full transaction");
    if(displayRead)return displayRead;
    // Concurrent read only: a missing wallet callback must not prevent a chain read.
    const version=revision;const read=(async()=>{const p=typeof api.quickProfile==="function"?await api.quickProfile(current,displayProfile):await api.profile(current);const latest=scope===current&&revision===version?pending():null;
@@ -142,7 +142,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
    const record=pending();if(!record)throw Error("No pending transaction");
    if(record.state==="request")throw Error("Open World actions and review Adena history. Do not resend.");
    const r=await api.receipt(scope,record.hash);
-   if(r.status!=="pending"){try{await refresh(true,scope?.realm===WORLD_FULL_REALM?r.height??0:0);}catch{return {...r,refreshFailed:true};}}
+   if(r.status!=="pending"){try{await refresh(true,isFullWorldRealm(scope?.realm)?r.height??0:0);}catch{return {...r,refreshFailed:true};}}
    return r;
   })
  };

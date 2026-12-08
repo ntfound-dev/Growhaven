@@ -34,7 +34,8 @@ import {entrySession} from "./chain/entry-session.mjs";
 import {villagePortal,nearPortal} from "./village-layout.mjs";
 const $=id=>document.getElementById(id);
 const playMode=new URLSearchParams(location.search).get("mode");
-const fullMode=playMode==="world-full";
+const v012Mode=playMode==="world-v012";
+const fullMode=playMode==="world-full"||v012Mode;
  let requestedRanch=new URLSearchParams(location.search).get("workspace")==="rancher";
 const SHOPS=farmShops(fullMode),ROADS=farmRoads(fullMode),HOUSES=farmHouses(fullMode),FIELD_SLOTS=farmFieldSlots(fullMode),VILLAGE_PORTAL=villagePortal(fullMode);
 const worldMode=playMode==="world"||fullMode;
@@ -700,7 +701,7 @@ function updateCrops(now){
 refreshBuild();
 buildArea="shared";
 const player=group(0,5);
-const avatar=avatarStyle(readAvatar(localStorage));
+const avatar=avatarStyle(v012Mode?(entrySession()?.state().profile?.character?.gender??"male"):readAvatar(localStorage));
 renderer.domElement.dataset.avatar=avatar.id;
 const body=new T.Group();player.add(body);const shirt=box(body,0,.88,0,.55,.7,.36,avatar.shirt);box(body,0,.73,.195,.43,.41,.04,avatar.apron);ball(body,0,1.43,0,.3,0xe0a879);
 const hat=mesh(body,new T.CylinderGeometry(.48,.48,.08,16),0xdbb46a,0,1.58,0);mesh(body,new T.CylinderGeometry(.27,.34,.24,16),0xd4a352,0,1.72,0);mesh(body,new T.CylinderGeometry(.335,.35,.06,16),0x8c6643,0,1.635,0);
@@ -867,7 +868,7 @@ async function openBarn(kind){
  const pens=root.querySelectorAll(".barn-pen");pens.forEach((pen,i)=>pen.hidden=i!==(kind==="hen"?0:1));
  barnDialog.showModal();$("farm-barn-close").focus();
  if(fullMode){root.textContent="Loading your owned animals…";try{
-  const portfolio=await readNftPortfolio(s.scope.account);
+  const portfolio=await readNftPortfolio(s.scope.account,{realm:s.scope.realm});
   if(!barnDialog.open||barnDialog.dataset.kind!==kind||chainWorld.state().scope?.account!==s.scope.account||chainWorld.state().pending)return;
   renderCanonicalBarn(root,portfolio,{kind,slotIndex:kind==="cow"?point?.slot??null:point?.zone==="eggs"?point.slot:null,careZone:kind==="cow"?point?.zone??"front":point?.zone??"overview",onCare:(action,id)=>{
    const current=chainWorld.state();if(ranchPreview||current.scope?.account!==s.scope.account||!ownedWorkspaces(current.profile).some(w=>w.id==="rancher"))return;
@@ -967,7 +968,7 @@ function updateLandGuide(){
 function villageDirections(destination="Public Village"){
  notify("Follow the road to Village Gate · "+destination);clearInput();canvas.focus();
 }
-function travelVillage(){if(fullMode&&!nearPortal(player.position.x,player.position.z,true)){villageDirections();return;}const s=chainWorld?.state();if(!worldMode||!s?.scope||s.busy||s.pending||chainWork){notify("Resolve your wallet request before traveling.");return;}clearInput();location.assign(fullMode?"./village.html?realm=full&v=village53"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html");}
+function travelVillage(){if(v012Mode){notify("V0.1.2 village integration is not enabled yet. Stay in this world.");return;}if(fullMode&&!nearPortal(player.position.x,player.position.z,true)){villageDirections();return;}const s=chainWorld?.state();if(!worldMode||!s?.scope||s.busy||s.pending||chainWork){notify("Resolve your wallet request before traveling.");return;}clearInput();location.assign(fullMode?"./village.html?realm=full&v=village53"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html");}
 $("village-travel").onclick=()=>fullMode?villageDirections():travelVillage();
 let chainWork=null,sleepScene=null,seatScene=null,ranchWork=null;
 const homeBusy=()=>!!(sleepScene||seatScene||ranchWork);
@@ -1373,7 +1374,7 @@ const ranchScene=fullMode?buildRanchScene(T,(()=>{buildArea="rancher";const root
 async function refreshRanchAnimals(profile,scope){
  const request=++ranchRead;if(!ranchScene)return;ranchScene.setAnimals(null,ranchPreview);
  if(ranchPreview||activeWorkspace!=="rancher"||!scope||!ownedWorkspaces(profile).some(w=>w.id==="rancher"))return;
- try{const portfolio=await readNftPortfolio(scope.account);if(request===ranchRead&&activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===scope.account)ranchScene.setAnimals(portfolio);}catch{/* Unknown ownership remains empty; the barn shows the read error. */}
+ try{const portfolio=await readNftPortfolio(scope.account,{realm:scope.realm});if(request===ranchRead&&activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===scope.account)ranchScene.setAnimals(portfolio);}catch{/* Unknown ownership remains empty; the barn shows the read error. */}
 }
 // Detach inactive worksite roots from the rendered scene rather than teleporting
 // through a combined map. Shared terrain, home, storage and travel stay mounted.
@@ -1401,7 +1402,7 @@ if(fullMode){
  switchWorkspace("starter",null,false);
 }
 let collapsibleHud=null;
-if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{if(chainWork&&s.lastError)cancelChainWork();const p=(fullMode&&s.pending?s.displayProfile:s.profile)??(fullMode?s.displayProfile:null);state=projectFarm(p?.snapshot??s.snapshot,p?.business);if(fullMode)syncUnifiedFields(p,s.scope);refreshBuild();target=nearest();if(fullMode&&s.profile&&!s.pending&&!s.busy)syncWorkspace(s.profile,s.scope);if(worldMode){const n=p?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:()=>{clearInput();vx=vz=0;},onExpand:visitLandMarket,onVillageGuide:villageDirections,canUseHome,onHomeRest:restAtSeat,canUseWarehouse:nearStorage,getFieldView:()=>fieldView});}chainWorld.render();}
+if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;if(v012Mode)$("world-actions-link").href="./onboarding-v012.html";$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{if(chainWork&&s.lastError)cancelChainWork();const p=(fullMode&&s.pending?s.displayProfile:s.profile)??(fullMode?s.displayProfile:null);state=projectFarm(p?.snapshot??s.snapshot,p?.business);if(fullMode)syncUnifiedFields(p,s.scope);refreshBuild();target=nearest();if(fullMode&&s.profile&&!s.pending&&!s.busy)syncWorkspace(s.profile,s.scope);if(worldMode){const n=p?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:()=>{clearInput();vx=vz=0;},onExpand:visitLandMarket,onVillageGuide:villageDirections,canUseHome,onHomeRest:restAtSeat,canUseWarehouse:nearStorage,getFieldView:()=>fieldView});}chainWorld.render();}
 if(fullMode){installFarmShortcuts(document,()=>{
  const s=chainWorld?.state();
  if(s?.snapshot?.claimed&&!s.busy&&!s.pending&&!chainWork)worldPanel?.open("inventory","Bag");

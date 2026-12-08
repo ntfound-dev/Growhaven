@@ -1,4 +1,4 @@
-import {validAddress,validRealm,WORLD_REALM,WORLD_FULL_REALM,isWorldRealm} from "./gno-rpc.mjs";
+import {validAddress,validRealm,WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,isFullWorldRealm,WORLD_V012_REALM} from "./gno-rpc.mjs";
 const max=1000000000;
 export const goods=Object.freeze(["wheat","corn","eggs","milk","fertilizer"]);
 export const namedGoods=Object.freeze(["tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]);
@@ -21,7 +21,7 @@ export function parseInventory(text,realm=WORLD_REALM){
  const value=gnoString(text);
  if(value==="unclaimed")return {claimed:false};
  const p=value.split("|");if(p.length!==3||p[0]!=="v2")throw Error("Unsupported inventory");
- const role=oneOf(p[1],realm===WORLD_FULL_REALM?["",...fullRoles]:["","Farmer","Rancher"]);
+ const role=oneOf(p[1],isFullWorldRealm(realm)?["",...fullRoles]:["","Farmer","Rancher"]);
  const values=p[2].split(",");if(values.length!==names.length)throw Error("Invalid inventory");
  const result={claimed:true,role,...Object.fromEntries(names.map((k,i)=>[k,integer(values[i])]))};
  if(result.coins+result.locked>max)throw Error("Invalid Coin total");
@@ -47,7 +47,7 @@ export function parseOrder(text,expected,realm=WORLD_REALM){
  const status=oneOf(p[2],["OPEN","ACCEPTED","COMPLETED","CANCELLED","EXPIRED"]);
  const buyer=p[3],seller=p[4];
  if(!validAddress(buyer)||(seller&&!validAddress(seller))||buyer===seller||(["ACCEPTED","COMPLETED"].includes(status)&&!seller)||(["OPEN","CANCELLED"].includes(status)&&seller))throw Error("Invalid order participants");
- return {id,status,buyer,seller,item:oneOf(p[5],realm===WORLD_FULL_REALM?fullGoods:goods),quantity:integer(p[6],1,100),reward:integer(p[7],1,100000),deadline:integer(p[8],1,Number.MAX_SAFE_INTEGER)};
+ return {id,status,buyer,seller,item:oneOf(p[5],isFullWorldRealm(realm)?fullGoods:goods),quantity:integer(p[6],1,100),reward:integer(p[7],1,100000),deadline:integer(p[8],1,Number.MAX_SAFE_INTEGER)};
 }
 export function economyCall(account,realm,command){
  if(!validAddress(account)||!validRealm(realm)||!realm.endsWith("/economy"))throw Error("Invalid economy scope");
@@ -60,7 +60,7 @@ export function worldEconomyCall(account,realm,command){
 function buildEconomyCall(account,realm,command){
  const {action,args}=command??{};
  if(!Array.isArray(args))throw Error("Invalid command");
- const full=realm===WORLD_FULL_REALM;
+ const full=isFullWorldRealm(realm);
  let values;
  switch(action){
  case "Claim": if(args.length!==0)throw Error("Unexpected arguments");values=[];break;

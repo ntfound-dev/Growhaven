@@ -1,4 +1,4 @@
-import {WORLD_FULL_REALM,validAddress} from "./gno-rpc.mjs";
+import {WORLD_FULL_REALM,validAddress,isFullWorldRealm,WORLD_V012_REALM} from "./gno-rpc.mjs";
 export const collections=Object.freeze(["Asset","Property","Tool","Vehicle"]);
 const roles=["land","Farmer","Rancher","Chef","Craftsman"];
 function kind(c){if(!collections.includes(c))throw Error("Unknown collection");return c;}
@@ -26,7 +26,7 @@ export function parseListing(collection,id,raw){
  return {collection,id,uses:n(a[1],1,10),...listing(a[0],a[2],a[3],a[4])};
 }
 export function nftCall(account,realm,command){
- if(!validAddress(account)||realm!==WORLD_FULL_REALM||!Array.isArray(command?.args))throw Error("Invalid NFT scope");
+ if(!validAddress(account)||!isFullWorldRealm(realm)||!Array.isArray(command?.args))throw Error("Invalid NFT scope");
  const {action,args}=command;let values;
  const match=/^(List|Cancel|Expire|BuyListed)(Asset|Property|Tool|Vehicle)(Listing)?$/.exec(action);
  if(match){

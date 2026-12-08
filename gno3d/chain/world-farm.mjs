@@ -1,4 +1,4 @@
-import {WORLD_FULL_REALM} from "./gno-rpc.mjs";
+import {WORLD_FULL_REALM,isFullWorldRealm,WORLD_V012_REALM} from "./gno-rpc.mjs";
 import {fresh} from "../farm.mjs";
 import {namedGoods} from "./economy-contract.mjs";
 import {createGnoAdapter} from "./gno.mjs";
@@ -57,7 +57,7 @@ export function worldAction(session,target,now) {
 // within the live contract's three-plot and resource limits.
 export function wheatQuickBatch(session,index,now) {
  const s=session?.snapshot,b=session?.profile?.business;
- if(session?.scope?.realm!==WORLD_FULL_REALM||!s?.claimed||!b||session.busy||session.pending||!Number.isInteger(index))return null;
+ if(!isFullWorldRealm(session?.scope?.realm)||!s?.claimed||!b||session.busy||session.pending||!Number.isInteger(index))return null;
  const land=b.land;
  if(!Array.isArray(land)||index<0||index>=land.length)return null;
  const action=worldAction(session,{type:"plot",i:index},now);
@@ -94,7 +94,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
   const sessionButton=el("gameplay-session-open");
   if(sessionButton){
    const gameplay=s.gameplay;
-   sessionButton.hidden=s.scope?.realm!==WORLD_FULL_REALM;
+   sessionButton.hidden=!isFullWorldRealm(s.scope?.realm);
    sessionButton.disabled=!gameplay?.available||s.busy||!!s.pending||!s.snapshot?.claimed;
    const label=!gameplay?.available?"Unavailable":gameplay.unresolved?"Review":
     gameplay.active?"On":gameplay.address&&gameplay.expiresAt*1000<=Date.now()?"Expired":"Gameplay session";
@@ -115,17 +115,17 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  }
  let lastHash="";
  async function refreshWhileAwaiting(){
-  const s=state();if(pendingRead||s.scope?.realm!==WORLD_FULL_REALM||!s.pending||phase!=="Awaiting Adena…"||doc.hidden||typeof session.refreshPendingView!=="function")return;
+  const s=state();if(pendingRead||!isFullWorldRealm(s.scope?.realm)||!s.pending||phase!=="Awaiting Adena…"||doc.hidden||typeof session.refreshPendingView!=="function")return;
   pendingRead=true;try{await session.refreshPendingView();if(working)render();}catch{/* A failed read is not a receipt; keep recovery locked. */}finally{pendingRead=false;}
  }
  async function task(fn){
   if(working)return;
   working=true;lastError="";render();
   const poll=setInterval(()=>void refreshWhileAwaiting(),1800);
-  try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);render();if(state().scope?.realm===WORLD_FULL_REALM&&state().pending?.state==="request"&&typeof session.refreshPendingView==="function"){try{await session.refreshPendingView();}catch{/* Preserve last verified display if RPC is unavailable. */}}}
+  try{await fn();}catch(e){lastError=String(e.message||"Wallet request failed.");onMessage(lastError);render();if(isFullWorldRealm(state().scope?.realm)&&state().pending?.state==="request"&&typeof session.refreshPendingView==="function"){try{await session.refreshPendingView();}catch{/* Preserve last verified display if RPC is unavailable. */}}}
   finally{clearInterval(poll);working=false;phase="";render();}
  }
- async function checkSubmitted(r){lastHash=r.hash;onMessage("Saving your progress…");if(state().scope?.realm!==WORLD_FULL_REALM){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}if(receipt.status==="failed")throw Error("Action could not be completed.");onMessage(receipt.status==="pending"?"Still saving. Check progress.":receipt.status==="confirmed"?(receipt.refreshFailed?"Saved. Refresh your farm.":"Farm updated!") : "Action could not be completed.");return receipt;}
+ async function checkSubmitted(r){lastHash=r.hash;onMessage("Saving your progress…");if(!isFullWorldRealm(state().scope?.realm)){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}if(receipt.status==="failed")throw Error("Action could not be completed.");onMessage(receipt.status==="pending"?"Still saving. Check progress.":receipt.status==="confirmed"?(receipt.refreshFailed?"Saved. Refresh your farm.":"Farm updated!") : "Action could not be completed.");return receipt;}
  const act=(action,plot)=>task(async()=>{
   const delegated=session.isDelegated?.({action:action[0].toUpperCase()+action.slice(1)})===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Saving your progress…":"Confirm in Adena to continue.");
   await checkSubmitted(await session.submit(action,plot));

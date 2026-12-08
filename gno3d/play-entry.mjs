@@ -1,10 +1,12 @@
 import {openEntry,clearEntry,openWorldEntry} from "./chain/entry-session.mjs";
-import {WORLD_FULL_REALM} from "./chain/gno-rpc.mjs";
+import {WORLD_FULL_REALM,WORLD_V012_REALM} from "./chain/gno-rpc.mjs";
 import {createWorldWallet,createWorldSceneSession} from "./chain/world-wallet.mjs?v=session12";
 const mode=new URLSearchParams(location.search).get("mode");
-const full=mode==="world-full";
-const gameplayFactory=full?async()=>{const sdk=await import("./assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena});}:null;
-const scene=()=>full?createWorldSceneSession(createWorldWallet({realm:WORLD_FULL_REALM,gameplayFactory})):createWorldSceneSession();
+const v012=mode==="world-v012";
+const full=mode==="world-full"||v012;
+const realm=v012?WORLD_V012_REALM:WORLD_FULL_REALM;
+const gameplayFactory=full?async()=>{const sdk=await import("./assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});}:null;
+const scene=()=>full?createWorldSceneSession(createWorldWallet({realm,gameplayFactory})):createWorldSceneSession();
 const el=id=>document.getElementById(id);
 let busy=false;
 function showEntry(state,title,message){
@@ -42,7 +44,8 @@ async function enterWorld(connect=false){
   // Revalidate the account and scope on this page, then read the authoritative profile.
   await openWorldEntry(connect?{...session,resume:session.connect}:session);
   const state=session.state();
-  if(full&&state.snapshot?.claimed&&state.scope?.account){
+  if(v012&&!state.pending&&(!state.profile?.character||!state.snapshot?.claimed||(state.profile?.inventory?.role&&state.profile?.starter?.state!=="CLAIMED"))){location.replace("./onboarding-v012.html");return;}
+  if(full&&!v012&&state.snapshot?.claimed&&state.scope?.account){
    try{sessionStorage.setItem("growhaven-last-full-farm",state.scope.account);}catch{/* Optional label hint. */}
   }
  }catch(e){
@@ -52,7 +55,7 @@ async function enterWorld(connect=false){
 }
 async function start(){
  if(mode==="world"||full){
-  if(full)el("entry-recovery").querySelector("a").href="./world-play.html?realm=full";
+  if(full)el("entry-recovery").querySelector("a").href=v012?"./onboarding-v012.html":"./world-play.html?realm=full";
   el("entry-connect").onclick=()=>void enterWorld(true);
   await enterWorld();return;
  }

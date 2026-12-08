@@ -51,3 +51,20 @@ func TestV01WorkshopInstallations(t *testing.T){
  chef.cafe.seats[6]=cafeSeat{until:300}
  if changeWorkshopInstallation(chef,"cafeTable",false,200)==""||changeWorkshopInstallation(chef,"cafeTable",false,300)!=""||cafeSeatCapacity(chef)!=6||*stock(chef,"cafeTable")!=1{t.Fatal("occupied table removal")}
 }
+
+func TestV01WorkshopCustomOrders(t *testing.T){
+ oldFarms,oldOrders,oldOrderCount,oldMetrics:=farms,orders,orderCount,marketMetricsByItem
+ defer func(){farms=oldFarms;orders=oldOrders;orderCount=oldOrderCount;marketMetricsByItem=oldMetrics}()
+ farms=farmTable{};orders=orderTable{};orderCount=0;marketMetricsByItem=make(map[string]*marketMetrics)
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ buyer:=&farm{profession:"Rancher",coins:20};maker:=&farm{profession:"Craftsman"}
+ farms.set(a,buyer);farms.set(b,maker)
+ for _,item:=range []string{"hoe","stone","wheat"}{if _,e:=createWorkshopOrder(a,item,1,10,60,100);e==""{t.Fatal("invalid order",item)}}
+ if _,e:=createWorkshopOrder(a,"henTrough",4,10,60,100);e==""{t.Fatal("quantity limit")}
+ id,e:=createWorkshopOrder(a,"henTrough",1,10,60,100)
+ if e!=""||buyer.coins!=10||buyer.locked!=10||buyer.orderReserved!=1||!orders.get(id).workshop{t.Fatal("shared escrow")}
+ maker.profession="Farmer";if acceptOrder(b,id,101)==""{t.Fatal("wrong profession")}
+ maker.profession="Craftsman";if acceptOrder(b,id,101)!=""||maker.acceptedOrders!=1{t.Fatal("accept")}
+ if expireOrder(id,159)==""||expireOrder(id,160)!=""||buyer.coins!=20||buyer.locked!=0||buyer.orderReserved!=0||maker.acceptedOrders!=0||expireOrder(id,161)==""{t.Fatal("expiry refund")}
+ id,e=createWorkshopOrder(a,"cafeTable",1,5,60,200);if e!=""||cancelOrder(a,id,201)!=""||buyer.coins!=20{t.Fatal("cancel refund")}
+}

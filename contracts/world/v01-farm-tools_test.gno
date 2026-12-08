@@ -52,3 +52,25 @@ func TestV01RanchEquipment(cur realm,t *testing.T){
  if !useFarmTool(ranch,"manureShovel")||ToolDurability("1")!=49||ToolOwnerOf("1")!=b{t.Fatal("durable ranch equipment")}
  if !strings.Contains(RanchEquipmentState(b),"manureShovel")||strings.Contains(FarmEquipmentState(b),"manureShovel"){t.Fatal("role portfolio")}
 }
+
+func TestV01WorkshopPaidRepair(cur realm,t *testing.T){
+ oldToken,oldLedger,oldSequence,oldRecords,oldFarms:=toolToken,toolLedger,toolSequence,farmToolRecords,farms
+ defer func(){toolToken=oldToken;toolLedger=oldLedger;toolSequence=oldSequence;farmToolRecords=oldRecords;farms=oldFarms}()
+ toolToken=nil;toolLedger=nil;toolSequence=0;farmToolRecords=farmToolTable{};farms=farmTable{}
+ func(cur realm){initTools(cur)}(cross(cur))
+ a:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v");b:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ maker:=&farm{profession:"Craftsman",parts:3,energy:100,satiety:100,hydration:100}
+ owner:=&farm{profession:"Farmer",coins:30}
+ *stock(maker,"plank")=1;*stock(maker,"ironIngot")=1
+ farms.set(a,maker);farms.set(b,owner)
+ if startCraft(maker,0,"hoe",100)!=""||finishFarmTool(a,0,160)!=""||moveTool(a,b,1)!=""{t.Fatal("setup")}
+ r:=farmToolRecords.get(1);r.uses=45
+ if setWorkshopRepairPrice(maker,101)==""||setWorkshopRepairPrice(maker,7)!=""||setWorkshopRepairPrice(owner,7)==""{t.Fatal("repair service pricing")}
+ if repairToolWithCraftsman(b,a,1,6,0,45)==""||repairToolWithCraftsman(b,a,1,7,0,44)==""||owner.coins!=30||maker.parts!=2{t.Fatal("stale quote")}
+ if repairToolWithCraftsman(b,a,1,7,0,45)!=""||r.uses!=50||r.repairNonce!=1||owner.coins!=23||maker.coins!=7||maker.parts!=1||toolOwner(1)!=b||ToolTotalSupply()!=1{t.Fatal("atomic repair")}
+ r.uses=45
+ if repairToolWithCraftsman(b,a,1,7,0,45)==""||repairToolWithCraftsman(a,a,1,7,1,45)==""{t.Fatal("replay or self payment")}
+ nonce,e:=listTool(b,1,10,60,200);if e!=""||repairToolWithCraftsman(b,a,1,7,1,45)==""||closeToolListing(b,1,nonce,201,false)!=""{t.Fatal("listed tool repair")}
+ if owner.cashFlows[1].playerPurchases!=7||maker.cashFlows[4].playerSales!=7{t.Fatal("repair accounting")}
+ if setWorkshopRepairPrice(maker,0)!=""||repairToolWithCraftsman(b,a,1,7,1,45)==""{t.Fatal("service closed")}
+}

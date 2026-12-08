@@ -10,7 +10,7 @@ import (
 // generic equipped tools. Each typed tool has its own durable NFT record.
 // One owned NFT per type per farm bounds the owner index and market access.
 var farmToolKinds=[15]string{"hoe","sickle","wateringCan","sprayer","irrigationKit","manureShovel","milkBucket","eggBasket","beeSmoker","honeyExtractor","chefKnife","cookingPot","oven","blender","coffeeMachine"}
-type farmToolRecord struct{kind string;uses,nonce,price int;deadline int64}
+type farmToolRecord struct{kind string;uses,nonce,price,repairNonce int;deadline int64}
 type farmToolTable struct{tree avl.Tree}
 func(t *farmToolTable)get(id int)*farmToolRecord{
  v:=t.tree.Get(strconv.Itoa(id));if v==nil{return nil};return v.(*farmToolRecord)

@@ -21,6 +21,7 @@ type order struct {
  reward int
  deadline int64
  status string
+ workshop bool
 }
 var orders orderTable
 var orderCount int
@@ -50,6 +51,7 @@ func acceptOrder(seller address,id int,now int64) string {
  o:=orders.get(id)
  if o==nil||o.status!=openOrder||now>=o.deadline||seller==o.buyer||farms.get(seller)==nil { return "accept unavailable" }
  f:=farms.get(seller)
+ if o.workshop&&f.profession!="Craftsman"{return "primary Craftsman required"}
  if f.acceptedOrders>=3{return "accepted order limit"}
  insertActiveID(f.sellerOrderIDs[:],id)
  f.acceptedOrders++
@@ -61,6 +63,7 @@ func deliverOrder(seller address,id int,now int64) string {
  if o==nil||o.status!=acceptedOrder||o.seller!=seller||now>=o.deadline { return "delivery unavailable" }
  b:=farms.get(o.buyer);s:=farms.get(seller)
  if b==nil||s==nil { return "missing participant" }
+ if o.workshop&&s.profession!="Craftsman"{return "primary Craftsman required"}
  from:=stock(s,o.item);to:=stock(b,o.item)
  if from==nil||to==nil||*from<o.quantity||b.orderReserved<o.quantity||inventoryUsed(b)>capacity(b)||s.acceptedOrders<1||*to>maxBalance-o.quantity||b.locked<o.reward||s.coins+s.locked>maxBalance-o.reward { return "insufficient stock or balance limit" }
  // All validation precedes any mutation. Settlement changes neither total Coin nor item supply.

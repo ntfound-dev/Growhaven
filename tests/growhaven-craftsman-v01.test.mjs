@@ -11,6 +11,6 @@ test("Craftsman candidate builds only bounded own gameplay calls",()=>{
  assert.deepEqual(call("InstallWorkshopItem",["henTrough"]).args,["henTrough"]);
  assert.deepEqual(call("PlaceDecorationAt",["fence",11]).args,["fence","11"]);
  for(const [action,args] of [["StartCraftBatch",["hoe",3]],["StartCraftBatch",["plank",15]],["StartCraft",[6,"hoe"]],["StartCraft",[0,"stone"]],["FinishFarmTool",[-1]],["RemoveWorkshopItem",["wood"]],["PlaceDecorationAt",["furniture",6]],["GatherWood",[1]]])assert.throws(()=>call(action,args));
- for(const action of ["BuyNPC","SellNPC","TransferTool","ListTool","BuyListedTool","RepairFarmTool","ConvertCoin","UpgradeFacility"]){assert.equal(craftsmanV01ActionAllowed(action),false);assert.throws(()=>call(action,[]));}
+ for(const action of ["BuyNPC","SellNPC","TransferTool","ListTool","BuyListedTool","RepairFarmTool","BuyWorkshopRepair","SetWorkshopRepairPrice","CreateWorkshopOrder","AcceptOrder","DeliverOrder","ConvertCoin","UpgradeFacility"]){assert.equal(craftsmanV01ActionAllowed(action),false);assert.throws(()=>call(action,[]));}
  for(const old of [WORLD_REALM,WORLD_FULL_REALM])assert.throws(()=>craftsmanV01Call(account,old,{action:"GatherWood",args:[]}));
 });

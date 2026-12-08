@@ -28,6 +28,7 @@ type farm struct {
     farmToolIDs [15]int
     workshopGoods [10]int
     workshopInstalled [3]bool
+    workshopRepairPrice int
     pendingHenManure int
     pendingCowManure int
     henManure int

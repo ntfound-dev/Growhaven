@@ -119,3 +119,45 @@ func WorkshopInstallationState(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
  return "v1|"+strconv.FormatBool(f.workshopInstalled[0])+","+strconv.Itoa(livestockTroughCapacity(f,0))+"|"+strconv.FormatBool(f.workshopInstalled[1])+","+strconv.Itoa(livestockTroughCapacity(f,1))+"|"+strconv.FormatBool(f.workshopInstalled[2])+","+strconv.Itoa(cafeSeatCapacity(f))
 }
+
+ // Repair service uses the existing NFT record; the owner explicitly pays for
+ // an atomic ten-charge restoration. No custody, mint, or Coin issuance.
+const maxWorkshopRepairPrice=100
+func setWorkshopRepairPrice(f *farm,price int)string{
+ if f.profession!="Craftsman"||price<0||price>maxWorkshopRepairPrice{return "invalid repair price"}
+ f.workshopRepairPrice=price;return ""
+}
+func SetWorkshopRepairPrice(cur realm,price int){must(setWorkshopRepairPrice(requireFarm(caller(cur)),price))}
+func repairToolWithCraftsman(owner,maker address,id,price,nonce,uses int)string{
+ b,s:=farms.get(owner),farms.get(maker);r:=farmToolRecords.get(id)
+ if owner==maker||b==nil||s==nil||r==nil||toolOwner(id)!=owner||s.profession!="Craftsman"{return "repair participants unavailable"}
+ if price<1||price!=s.workshopRepairPrice||price>maxWorkshopRepairPrice||nonce!=r.repairNonce||nonce>=maxBalance||uses!=r.uses||r.price!=0||r.uses<0||r.uses>=farmToolMax(r.kind){return "repair quote unavailable"}
+ if b.coins<price||s.coins+s.locked>maxBalance-price||s.parts<1{return "repair balance or parts unavailable"}
+ s.parts--;b.coins-=price;s.coins+=price
+ r.uses+=10;if r.uses>farmToolMax(r.kind){r.uses=farmToolMax(r.kind)}
+ r.repairNonce++
+ b.cashFlows[roleIndex(typedToolRole(farmToolIndex(r.kind)))].playerPurchases+=int64(price)
+ s.cashFlows[4].playerSales+=int64(price)
+ return ""
+}
+func BuyWorkshopRepair(cur realm,maker address,tid string,price,nonce,uses int){must(repairToolWithCraftsman(caller(cur),maker,parseTokenID(tid),price,nonce,uses))}
+func WorkshopRepairQuote(maker address,tid string)string{
+ f:=farms.get(maker);id:=parseTokenID(tid);r:=farmToolRecords.get(id)
+ if f==nil||f.profession!="Craftsman"||f.workshopRepairPrice<1||f.parts<1||r==nil||r.price!=0||r.uses>=farmToolMax(r.kind)||r.repairNonce>=maxBalance||toolOwner(id)==maker||toolOwner(id)==address(""){return "unavailable"}
+ return "v1|"+string(maker)+"|"+tid+"|"+strconv.Itoa(f.workshopRepairPrice)+"|"+strconv.Itoa(r.repairNonce)+"|"+strconv.Itoa(r.uses)+"|"+strconv.Itoa(farmToolMax(r.kind))
+}
+ // Custom orders share the existing market IDs, escrow, limits and indexes.
+ // Professional NFTs remain traded through the GH_TOOL marketplace.
+func createWorkshopOrder(buyer address,item string,quantity,reward int,ttl,now int64)(int,string){
+ if !tradeItem(item)||recipeFor(item).role!="Craftsman"||quantity>maxBusinessBatch{return 0,"invalid custom workshop order"}
+ id,e:=createOrder(buyer,item,quantity,reward,ttl,now)
+ if e!=""{return 0,e}
+ orders.get(id).workshop=true;return id,""
+}
+func CreateWorkshopOrder(cur realm,item string,quantity,reward int,ttl int64)int{
+ id,e:=createWorkshopOrder(caller(cur),item,quantity,reward,ttl,time.Now().Unix());must(e);return id
+}
+func WorkshopOrder(id int)string{
+ o:=orders.get(id);if o==nil||!o.workshop{return "missing"}
+ return Order(id)
+}

@@ -52,7 +52,7 @@ func SeasonalQuest()string{
 // Cows and hens share one unique ID space; ownership is held only in the GRC721 ledger.
 const cowCost=24
 const maxCows=3
-func assetKind(h *hen)string{if h.kind=="cow"{return "cow"};return "hen"}
+func assetKind(h *hen)string{if h.kind=="cow"||h.kind=="beeColony"{return h.kind};return "hen"}
 func buyCow(owner address)(int,string){
  f:=farms.get(owner)
  if f==nil||f.ownedCows>=maxCows||henCount>=maxBalance||f.coins<cowCost{return 0,"cow purchase unavailable"}

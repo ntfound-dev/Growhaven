@@ -92,7 +92,13 @@ type farm struct {
     tradeWeek int64
     tradePeers [10]address
     tradePeerCount int
-    animalIDs [6]int
+    animalIDs [12]int
+    ownedColonies int
+    hiveIDs [6]int
+    hiveColonies [6]int
+    honey int
+    beeswax int
+    apiaryWater int
     nftOperators [8]address
     achievements int
     craftJobs [maxFacility]craftJob

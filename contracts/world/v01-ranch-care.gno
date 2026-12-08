@@ -17,7 +17,7 @@ const livestockWaterCap=12
 func livestockKindIndex(kind string)int{if kind=="hen"{return 0};if kind=="cow"{return 1};return -1}
 func managedAnimal(owner address,id int)(*farm,*hen,string){
  f,h:=farms.get(owner),hens.get(id)
- if f==nil||f.profession!="Rancher"||h==nil||assetOwner(id)!=owner||h.listingPrice!=0{return nil,nil,"Rancher-owned unlisted animal required"}
+ if f==nil||f.profession!="Rancher"||h==nil||assetKind(h)=="beeColony"||assetOwner(id)!=owner||h.listingPrice!=0{return nil,nil,"Rancher-owned unlisted animal required"}
  return f,h,""
 }
 func enableLivestockCare(owner address,id int,now int64)string{

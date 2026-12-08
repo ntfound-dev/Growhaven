@@ -5,7 +5,7 @@ import ("strconv"; "time")
 // Productive animal state. Ownership is exclusively in the GRC721-backed ledger.
 const henCost=12
 const maxHens=3
-type hen struct{care animalCare;ready int64;kind string;listingNonce int;listingPrice int;listingDeadline int64;listingStatus string}
+type hen struct{bee beeCare;care animalCare;ready int64;kind string;listingNonce int;listingPrice int;listingDeadline int64;listingStatus string}
 var hens animalTable
 var henCount int
 func buyHen(owner address)(int,string){

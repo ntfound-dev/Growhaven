@@ -31,16 +31,17 @@ func transferNFT(spender,from,to address,id int)string{
 // Only the private, fully validated purchase path may move a listed asset.
 func moveProductive(spender,from,to address,id int,settlement bool)string{
  h:=hens.get(id);a,b:=farms.get(from),farms.get(to)
- if productiveLedger==nil||h==nil||assetOwner(id)!=from||h.ready!=0||h.care.manureReady!=0||(!settlement&&h.listingPrice!=0)||from==to||a==nil||b==nil{return "asset transfer unavailable"}
+ if productiveLedger==nil||h==nil||assetOwner(id)!=from||h.ready!=0||h.care.manureReady!=0||h.bee.hive!=0||(!settlement&&h.listingPrice!=0)||from==to||a==nil||b==nil{return "asset transfer unavailable"}
  sourceSlot,destSlot:=animalSlot(a,id),freeAnimalSlot(b)
  if sourceSlot<0||destSlot<0||animalSlot(b,id)>=0{return "asset index unavailable"}
- cow:=assetKind(h)=="cow"
- if cow{if a.ownedCows<1||b.ownedCows>=maxCows{return "cow capacity"}}else{if a.ownedHens<1||b.ownedHens>=maxHens{return "hen capacity"}}
+ kind:=assetKind(h)
+ if h.care.enabled&&b.profession!="Rancher"{return "managed livestock requires Rancher recipient"}
+ switch kind{case "cow":if a.ownedCows<1||b.ownedCows>=maxCows{return "cow capacity"};case "beeColony":if b.profession!="Rancher"||a.ownedColonies<1||b.ownedColonies>=maxApiaryHives{return "colony capacity"};default:if a.ownedHens<1||b.ownedHens>=maxHens{return "hen capacity"}}
  // Check every gameplay condition before invoking library mutation. Do not
  // publish raw ledger/tellers or rely on post-write panic hooks for locks.
  if err:=productiveLedger.TransferFrom(spender,from,to,assetID(id));err!=nil{return err.Error()}
  a.animalIDs[sourceSlot]=0;b.animalIDs[destSlot]=id
- if cow{a.ownedCows--;b.ownedCows++}else{a.ownedHens--;b.ownedHens++}
+ switch kind{case "cow":a.ownedCows--;b.ownedCows++;case "beeColony":a.ownedColonies--;b.ownedColonies++;default:a.ownedHens--;b.ownedHens++}
  return ""
 }
 func approveNFT(owner,to address,id int)string{
@@ -105,7 +106,8 @@ func RevokeApproval(cur realm,tid string){must(approveNFT(caller(cur),address(""
 // Deterministic metadata: no external URL, mutable user-provided metadata or raw ledger access.
 func AssetMetadata(tid string)string{
  id:=parseTokenID(tid);h:=hens.get(id);if h==nil{return "missing"}
- if assetKind(h)=="cow"{return "v1|cow|1|2 corn|120|2 milk,1 fertilizer"}
+ if assetKind(h)=="beeColony"{return "v1|beeColony|1|flowers,water|75|honey,beeswax"}
+ if assetKind(h)=="cow"{return "v1|cow|1|2 corn|120|2 milk,2 cowManure"}
  return "v1|hen|1|1 corn|60|2 eggs"
 }
 
@@ -120,6 +122,7 @@ func Exists(tid string)bool{return assetOwner(parseTokenID(tid))!=address("")}
 func AssetImageURI(tid string)string{
  id:=parseTokenID(tid);h:=hens.get(id)
  if h==nil||assetOwner(id)==address(""){panic("asset missing")}
+ if assetKind(h)=="beeColony"{return "data:image/svg+xml;base64,"+apiaryArtBase64(false)}
  if assetKind(h)=="cow"{return "data:image/svg+xml;base64,"+cowImageBase64}
  return "data:image/svg+xml;base64,"+henImageBase64
 }
@@ -130,7 +133,8 @@ func TokenMetadataJSON(tid string)string{
  id:=parseTokenID(tid);h:=hens.get(id)
  if h==nil||assetOwner(id)==address(""){panic("asset missing")}
  kind,name,feed,seconds,output:="hen","Hen","1 corn","60","2 eggs"
- if assetKind(h)=="cow"{kind,name,feed,seconds,output="cow","Cow","2 corn","120","2 milk,1 fertilizer"}
+ if assetKind(h)=="cow"{kind,name,feed,seconds,output="cow","Cow","2 corn","120","2 milk,2 cowManure"}
+ if assetKind(h)=="beeColony"{kind,name,feed,seconds,output="beeColony","Bee Colony","flowers,water","75","honey,beeswax"}
  return `{"name":"Growhaven `+name+" #"+tid+`","description":"Growhaven productive `+kind+`. Class artwork; production and ownership are governed by the realm.","image":"`+AssetImageURI(tid)+`","properties":{"schema":"growhaven.productive.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"`+kind+`"},{"trait_type":"Level","value":1},{"trait_type":"Feed","value":"`+feed+`"},{"trait_type":"Production seconds","value":`+seconds+`},{"trait_type":"Output","value":"`+output+`"}]}`
 }
 // Read-only URI facade; no arbitrary URI setter, external callback or mutable
@@ -145,7 +149,7 @@ func TokenURI(tid string)string{
 const maxAssetPrice = 100000
 func listAsset(owner address,id,price int,ttl,now int64)(int,string){
  h:=hens.get(id)
- if h==nil||farms.get(owner)==nil||assetOwner(id)!=owner||h.ready!=0||h.listingPrice!=0||price<1||price>maxAssetPrice||ttl<60||ttl>604800||h.listingNonce>=maxBalance{return 0,"asset listing unavailable"}
+ if h==nil||farms.get(owner)==nil||assetOwner(id)!=owner||h.ready!=0||h.care.manureReady!=0||h.bee.hive!=0||h.listingPrice!=0||price<1||price>maxAssetPrice||ttl<60||ttl>604800||h.listingNonce>=maxBalance{return 0,"asset listing unavailable"}
  h.listingNonce++;h.listingPrice=price;h.listingDeadline=now+ttl;h.listingStatus="OPEN"
  return h.listingNonce,""
 }
@@ -412,6 +416,7 @@ func buyProperty(owner address,kind string)string{
 func moveProperty(owner,to address,id int)string{return movePropertyForSale(owner,to,id,false)}
 func movePropertyForSale(owner,to address,id int,settlement bool)string{
  a,b:=farms.get(owner),farms.get(to);kind:=propertyKinds.get(id);base,limit:=propertyBounds(kind)
+ if kind=="beehive"{return moveBeehive(owner,to,id,settlement)}
  if a==nil||b==nil||owner==to||base==0||propertyLedger==nil||propertyOwner(id)!=owner{return "property transfer unavailable"}
  an,bn:=propertyCapacity(a,kind),propertyCapacity(b,kind)
  if an<=base||an>limit||bn<base||bn>=limit||(!settlement&&propertyListings.get(id).price!=0)||propertyTailListed(b,kind){return "property capacity"}
@@ -437,6 +442,7 @@ func PropertyOwnerOf(tid string)address{a:=propertyOwner(parseTokenID(tid));if a
 // v1|id|class|owner|installed slot (zero-based)|usable under current license.
 func PropertyState(tid string)string{
  id:=parseTokenID(tid);owner:=propertyOwner(id);kind:=propertyKinds.get(id);f:=farms.get(owner);base,limit:=propertyBounds(kind)
+ if kind=="beehive"{return beehivePropertyState(owner,id)}
  if f==nil||base==0{return "missing"}
  for i:=0;i<limit-base;i++{
   slot:=propertySlot(f,kind,i)
@@ -449,6 +455,7 @@ func PropertyState(tid string)string{
 func PropertyPortfolio(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
  out:="v1"
+ for i:=0;i<len(f.hiveIDs);i++{id:=f.hiveIDs[i];if id!=0{if propertyOwner(id)!=owner{panic("hive index inconsistent")};out+="|"+strconv.Itoa(id)+",beehive,"+strconv.Itoa(i)}}
  for _,kind:=range [5]string{"land","Farmer","Rancher","Chef","Craftsman"}{
   base,limit:=propertyBounds(kind)
   for i:=0;i<limit-base;i++{slot:=propertySlot(f,kind,i);if slot!=nil&&*slot!=0{if propertyOwner(*slot)!=owner{panic("property index inconsistent")};out+="|"+strconv.Itoa(*slot)+","+kind+","+strconv.Itoa(base+i)}}
@@ -458,7 +465,7 @@ func PropertyPortfolio(owner address)string{
 func PropertyMetadataJSON(tid string)string{
  id:=parseTokenID(tid);if propertyOwner(id)==address(""){panic("property missing")}
  kind:=propertyKinds.get(id);name,image:="Farmland expansion",landImageBase64
- if kind!="land"{if !validRole(kind){panic("invalid property class")};name=kind+" facility expansion";image=facilityImageBase64}
+ if kind=="beehive"{name="Beehive";image=apiaryArtBase64(true)}else if kind!="land"{if !validRole(kind){panic("invalid property class")};name=kind+" facility expansion";image=facilityImageBase64}
  return `{"name":"Growhaven `+name+" #"+tid+`","description":"One portable paid expansion right, subject to gameplay capacity and transfer limits.","image":"data:image/svg+xml;base64,`+image+`","properties":{"schema":"growhaven.property.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full","collection":"GH_PROPERTY","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"`+kind+`"},{"trait_type":"Capacity units","value":1}]}`
 }
 func PropertyTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(PropertyMetadataJSON(tid)))}
@@ -476,6 +483,7 @@ func propertyTailListed(f *farm,kind string)bool{
 func propertyLandLocked(f *farm,slot int)bool{return slot==landSize(f)-1&&propertyTailListed(f,"land")}
 func listProperty(owner address,id,price int,ttl,now int64)(int,string){
  f:=farms.get(owner);kind:=propertyKinds.get(id);base,limit:=propertyBounds(kind);r:=propertyListings.get(id)
+ if kind=="beehive"{return listBeehive(owner,id,price,ttl,now)}
  if f==nil||base==0||propertyOwner(id)!=owner||r.price!=0||r.nonce>=maxBalance||price<1||price>maxAssetPrice||ttl<60||ttl>604800{return 0,"property listing unavailable"}
  n:=propertyCapacity(f,kind);if n<=base||n>limit{return 0,"property capacity"}
  slot:=propertySlot(f,kind,n-base-1);if slot==nil||*slot!=id{return 0,"only last expansion may list"}
@@ -494,7 +502,7 @@ func buyListedProperty(buyer address,id,nonce,price int,now int64)string{
  if a==nil||b==nil||owner==buyer||r.price==0||r.nonce!=nonce||r.price!=price||now>=r.deadline||b.coins<price||a.coins+a.locked>maxBalance-price{return "property purchase unavailable"}
  if err:=movePropertyForSale(owner,buyer,id,true);err!=""{return err}
  b.coins-=price;a.coins+=price
- role:=1;if propertyKinds.get(id)!="land"{role=roleIndex(propertyKinds.get(id))}
+ role:=1;if propertyKinds.get(id)=="beehive"{role=2}else if propertyKinds.get(id)!="land"{role=roleIndex(propertyKinds.get(id))}
  b.cashFlows[role].playerPurchases+=int64(price);a.cashFlows[role].playerSales+=int64(price)
  return ""
 }

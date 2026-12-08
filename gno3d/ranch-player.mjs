@@ -1,0 +1,52 @@
+// Pure player animation and ephemeral sample-animal care; never changes wallet balances.
+export const RANCH_ACTIONS=Object.freeze({
+ feed:Object.freeze({label:"Give feed",duration:2.6,prop:"feed"}),
+ water:Object.freeze({label:"Fill water",duration:3,prop:"water"}),
+ milk:Object.freeze({label:"Milk cow",duration:3.4,prop:"milk"}),
+ treat:Object.freeze({label:"Treat illness",duration:3,prop:"medicine"}),
+ eggs:Object.freeze({label:"Collect eggs",duration:2.2,prop:null})
+});
+const clamp=(v,min=0,max=100)=>Math.min(max,Math.max(min,v));
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+export function ranchWorkPose(action,t){
+ const spec=RANCH_ACTIONS[action];if(!spec)return null;
+ const blend=smooth(Math.min(t,spec.duration-t)/.28),wave=Math.sin(t*9);
+ const poses={
+  feed:[.25,-.55-.22*wave,-1.03+.2*wave,.22,.17,.08],
+  water:[.29,-.5,-1.13,.15,.22,.06],
+  milk:[.58,-.85-.18*wave,-.85+.18*wave,.38,.43,.23],
+  treat:[.34,-.8,-1.12+.10*wave,.25,.30,.09],
+  eggs:[.55,-.6,-1.05+.15*wave,.33,.40,.20]
+ };
+ const [lean,left,right,elbow,knee,lower]=poses[action];
+ return {lean:lean*blend,left:left*blend,right:right*blend,elbow:-elbow*blend,knee:knee*blend,lower:-lower*blend,prop:spec.prop,tilt:action==="water"?.8*blend:0};
+}
+export function createSampleCow(i,t=0){
+ return {hunger:[84,36,64,45,77,20][i%6],thirst:[30,90,49,80,25,42][i%6],sick:i%6===2,action:null,until:0,last:t,milkReady:true};
+}
+export function tickSampleCow(c,t){
+ const dt=Math.max(0,t-c.last);
+ if(dt){c.hunger=clamp(c.hunger+dt*.65);c.thirst=clamp(c.thirst+dt*.8);if(c.hunger>=98&&c.thirst>=98)c.sick=true;c.last=t;}
+ if(c.action&&t>=c.until)c.action=null;
+ return c;
+}
+export function sampleCowStatus(c,t){
+ tickSampleCow(c,t);
+ const state=c.action??(c.sick?"sick":c.thirst>=72?"thirsty":c.hunger>=72?"hungry":"idle");
+ return {state,hunger:Math.round(c.hunger),thirst:Math.round(c.thirst),sick:c.sick,milkReady:c.milkReady};
+}
+export function applySampleCare(c,action,t){
+ tickSampleCow(c,t);
+ if(action==="feed"){c.hunger=12;c.action="eat";c.until=t+6;c.milkReady=true;}
+ else if(action==="water"){c.thirst=8;c.action="drink";c.until=t+6;}
+ else if(action==="treat"){if(!c.sick)return false;c.sick=false;c.action="recover";c.until=t+6;}
+ else if(action==="milk"){if(c.sick||!c.milkReady)return false;c.milkReady=false;}
+ else return false;
+ return true;
+}
+export function sampleCowPose(c,t,i){
+ const status=sampleCowStatus(c,t),state=status.state,b=state==="eat"||state==="drink"?smooth(Math.min(1,(c.until-t)/.65,(t-(c.until-6))/.65)):1;
+ const eat=state==="eat"?b:0,drink=state==="drink"?b:0,sick=c.sick?1:0;
+ return {...status,sick,blend:b,x:.72*(drink-eat),z:.46*(eat+drink),pitch:.68*eat+.82*drink+.27*sick,chew:eat*(.5+.5*Math.sin((t+i)*7)),energy:1-.72*sick};
+}
+export function ranchCommandAction(command){return ({FeedCow:"feed",CollectCow:"milk",FeedHen:"feed",CollectHen:"eggs"})[command]??null;}

@@ -32,7 +32,7 @@ test("Open cattle and chicken gates are walkable in both directions; care is ins
  assert.equal(ranchInteraction(0,-4.75),null);
 });
 
-import {cowLife,workerLife,RANCH_LIFE_PERIOD} from "../gno3d/ranch-life.mjs";
+import {cowLife,RANCH_LIFE_PERIOD} from "../gno3d/ranch-life.mjs";
 test("Every cow and both troughs fit under the extended roof; preview never raises canonical capacity",()=>{
  for(const s of COW_STALLS){for(const v of [STALL_FEED,STALL_WATER]){assert.ok(Math.abs(s.x+v.x-CATTLE_ROOF.x)+v.w/2<CATTLE_ROOF.w/2);assert.ok(Math.abs(s.z+v.z-CATTLE_ROOF.z)+v.d/2<CATTLE_ROOF.d/2);}assert.ok(Math.abs(s.z-CATTLE_ROOF.z)+s.d/2<CATTLE_ROOF.d/2);}
  assert.equal(ranchAnimalCounts({claimed:true,assets:Array.from({length:6},()=>({collection:"GH_ASSET",kind:"cow"}))}).cow,3);
@@ -43,8 +43,15 @@ test("Local cow behavior includes feed, water, hunger, illness and recovery with
  for(const state of ["idle","eat","drink","hungry","thirsty","sick","recover","rest"])assert.ok(states.has(state));
  for(const state of ["sick","recover","hungry","thirsty"])assert.equal(live.has(state),false);
 });
-test("Animated worker follows the unblocked service aisle and cycles through care motions",()=>{
- const xs=COW_STALLS.map(s=>s.x),solids=ranchColliders(),seen=new Set();
- for(let t=0;t<120;t+=.1){const q=workerLife(t,xs);seen.add(q.action);assert.equal(blocked(q.x,q.z,solids,.38),false);}
- for(const action of ["walk","feed","water","check"])assert.ok(seen.has(action));
+import {RANCH_ACTIONS,ranchWorkPose,createSampleCow,sampleCowStatus,applySampleCare,ranchCommandAction} from "../gno3d/ranch-player.mjs";
+test("Player care replaces the autonomous worker and uses explicit, local sample actions",()=>{
+ const c=createSampleCow(2);assert.equal(sampleCowStatus(c,0).sick,true);
+ assert.equal(applySampleCare(c,"milk",0),false);assert.equal(applySampleCare(c,"treat",0),true);assert.equal(sampleCowStatus(c,0).state,"recover");
+ assert.equal(applySampleCare(c,"feed",1),true);assert.equal(sampleCowStatus(c,1).state,"eat");assert.equal(sampleCowStatus(c,1).hunger,12);
+ assert.equal(applySampleCare(c,"water",2),true);assert.equal(sampleCowStatus(c,2).state,"drink");assert.equal(sampleCowStatus(c,2).thirst,8);
+ assert.equal(applySampleCare(c,"milk",3),true);assert.equal(applySampleCare(c,"milk",4),false);
+ for(const [id,spec] of Object.entries(RANCH_ACTIONS)){const pose=ranchWorkPose(id,spec.duration/2);assert.ok(pose.lean>0);assert.equal(pose.prop,spec.prop);assert.ok(Math.abs(ranchWorkPose(id,spec.duration).lean)<.001);}
+ assert.equal(ranchCommandAction("FeedCow"),"feed");assert.equal(ranchCommandAction("CollectCow"),"milk");assert.equal(ranchCommandAction("TreatCow"),null);
+ const actors=readFileSync(new URL("../gno3d/ranch-actors.mjs",import.meta.url),"utf8");assert.doesNotMatch(actors,/workerLife|const npc=/);
+ const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/else if\(ranchWork\)/);assert.match(game,/if\(w.preview\)\{const ok=ranchScene.care/);
 });

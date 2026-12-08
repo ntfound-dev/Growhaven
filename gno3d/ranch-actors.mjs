@@ -1,5 +1,6 @@
-import {cowLife,workerLife} from "./ranch-life.mjs?v=ranch4";
-import {COW_STALLS} from "./ranch-layout.mjs?v=ranch4";
+import {cowLife} from "./ranch-life.mjs?v=ranch5";
+import {createSampleCow,sampleCowPose,sampleCowStatus,applySampleCare} from "./ranch-player.mjs?v=ranch5";
+import {COW_STALLS} from "./ranch-layout.mjs?v=ranch5";
 
 // Reused low-poly geometry and material cache, with articulated heads and limbs.
 export function createRanchActors(T,root){
@@ -42,23 +43,13 @@ export function createRanchActors(T,root){
   return {g,body,neck,head,torso,jaw,tail,legs,label,s,i};
  }
  const cows=COW_STALLS.map(cow);
- const npc=group(root,0,0,-8.45),hips=group(npc,0,.83,0),chest=group(hips),shirt=0x557b66,skin=0xd4a078,pants=0x67533d;
- shape(chest,shirt,0,.33,0,.32,.40,.23,cube);shape(chest,0xb68b5c,0,.29,.23,.25,.30,.035,cube);
- shape(chest,skin,0,.88,0,.25,.27,.23);shape(chest,0x946d40,0,1.06,0,.37,.045,.34,cylinder);shape(chest,0xc3a16a,0,1.16,0,.25,.14,.24,cylinder);
- for(const x of [-.09,.09])shape(chest,0x40372e,x,.91,.21,.025,.031,.02);
- const arms=[],legs=[];
- for(const side of [-1,1]){
-  const arm=group(chest,side*.38,.58,0);shape(arm,shirt,0,-.15,0,.11,.20,.12,cube);shape(arm,skin,0,-.42,0,.10,.14,.105,cube);arms.push(arm);
-  const leg=group(hips,side*.16,-.03,0);shape(leg,pants,0,-.26,0,.14,.29,.14,cube);shape(leg,0x584333,0,-.65,.09,.16,.13,.23,cube);legs.push(leg);
- }
- const bucket=group(arms[1],0,-.53,.13);shape(bucket,0x859c9d,0,-.14,0,.15,.16,.15,cylinder);shape(bucket,0x426f85,0,.025,0,.13,.025,.13,cylinder);
- const feed=group(arms[0],0,-.52,.12);shape(feed,0xc8ae71,0,-.12,0,.16,.19,.17,cube);
- const care=group(arms[1],0,-.52,.1);shape(care,0xe5dec9,0,-.13,0,.14,.15,.12,cube);shape(care,0xa05245,0,-.13,.126,.075,.026,.012,cube);shape(care,0xa05245,0,-.13,.128,.025,.075,.012,cube);
- let preview=false,clockStart=null;
- function setAnimals(count,p){preview=p;clockStart=null;cows.forEach((c,i)=>{c.g.visible=i<count;c.label.visible=false;});npc.visible=count>0;}
+ let preview=false,clockStart=null,now=0,samples=[];
+ function setAnimals(count,p){preview=p;clockStart=null;now=0;samples=preview?cows.map((_,i)=>createSampleCow(i)):[];cows.forEach((c,i)=>{c.g.visible=i<count;c.label.visible=false;});}
+ function status(i){return preview&&samples[i]?sampleCowStatus(samples[i],now):null;}
+ function care(i,action){return preview&&samples[i]?applySampleCare(samples[i],action,now):false;}
  function update(t){
-  if(clockStart===null)clockStart=t;const elapsed=Math.max(0,t-clockStart);
-  for(const c of cows){if(!c.g.visible)continue;const q=cowLife(elapsed,c.i,preview),w=elapsed+c.i;
+  if(clockStart===null)clockStart=t;const elapsed=Math.max(0,t-clockStart);now=elapsed;
+  for(const c of cows){if(!c.g.visible)continue;const q=preview?sampleCowPose(samples[c.i],elapsed,c.i):cowLife(elapsed,c.i,false),w=elapsed+c.i;
    c.g.position.set(c.s.x+q.x,0,c.s.z+q.z);
    c.body.position.y=-q.sick*.24;c.body.rotation.z=.055*q.sick*Math.sin(w);c.torso.scale.y=.62*(1+.025*Math.sin(w*1.7));
    c.neck.rotation.x=q.pitch+.025*Math.sin(w*1.1);c.head.rotation.y=q.state==="hungry"?.16*Math.sin(w*3):.035*Math.sin(w);
@@ -67,13 +58,6 @@ export function createRanchActors(T,root){
    c.label.visible=preview&&["hungry","thirsty","sick","recover"].includes(q.state);
    if(c.label.visible)c.label.material=statusMaterial(q.state);
   }
-  if(!npc.visible)return;
-  const route=COW_STALLS.filter((_,i)=>cows[i].g.visible).map(s=>s.x);if(!route.length)return;
-  const q=workerLife(elapsed,route),walking=q.action==="walk",step=Math.sin(q.phase*8.5);
-  npc.position.set(q.x,0,q.z);npc.rotation.y=q.yaw;hips.position.y=.83+(walking?Math.abs(step)*.035:0);chest.rotation.x=q.work*.21;
-  for(let i=0;i<2;i++){legs[i].rotation.x=walking?step*.53*(i?1:-1):0;arms[i].rotation.x=walking?step*.35*(i?-1:1):-q.work*(q.action==="check"?.75:1.15)+q.work*.15*Math.sin(q.phase*5);}
-  bucket.visible=q.action==="water";feed.visible=q.action==="feed";care.visible=q.action==="check";
-  bucket.rotation.x=q.work*.55;
  }
- setAnimals(0,false);return {setAnimals,update};
+ setAnimals(0,false);return {setAnimals,update,status,care};
 }

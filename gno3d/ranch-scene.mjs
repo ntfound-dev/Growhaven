@@ -1,5 +1,5 @@
-import {CATTLE_BARN,CATTLE_ROOF,COW_STALLS,STALL_FEED,STALL_WATER,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch4";
-import {createRanchActors} from "./ranch-actors.mjs?v=ranch4";
+import {CATTLE_BARN,CATTLE_ROOF,COW_STALLS,STALL_FEED,STALL_WATER,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch5";
+import {createRanchActors} from "./ranch-actors.mjs?v=ranch5";
 
 // Only presentation. Static timber and building meshes are batched by color.
 export function buildRanchScene(T,root){
@@ -90,7 +90,7 @@ export function buildRanchScene(T,root){
  const actors=createRanchActors(T,root),hens=Array.from({length:3},(_,i)=>hen(i));
  function setAnimals(portfolio,preview=false){const counts=ranchAnimalCounts(portfolio,preview);actors.setAnimals(counts.cow,preview);hens.forEach((v,i)=>v.g.visible=i<counts.hen);}
  setAnimals(null);
- return {setAnimals,update(t,player,camera){
+ return {setAnimals,status:actors.status,care:actors.care,update(t,player,camera){
   // Fade only the roof when the camera looks through it, preserving the structure and shadow.
   const inside=player&&Math.abs(player.x)<11.4&&player.z>-18.5&&player.z<-5.8;
   const obstructed=player&&camera&&player.z<-5.5&&camera.z<-9.3&&Math.abs(camera.x)<13;

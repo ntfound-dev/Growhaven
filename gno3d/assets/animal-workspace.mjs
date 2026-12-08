@@ -11,7 +11,7 @@ export function animalPhase(asset,now){
  if(asset.ready===0)return "Needs feed";
  return asset.ready<=now?"Ready to collect":"Producing";
 }
-export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/1000),kind:filter=null,onCare=null,corn=0}={}){
+export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/1000),kind:filter=null,onCare=null,corn=0,slotIndex=null}={}){
  const doc=root.ownerDocument;root.replaceChildren();
  const known=portfolio?.claimed===true;
  if(!known)root.append(notice(doc,portfolio?.claimed===false?"Claim your World Full farm to begin.":"Barn layout preview · ownership unavailable until World Full is active."));
@@ -20,7 +20,8 @@ export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/10
   const info=species[kind],list=owned.filter(a=>a.kind===kind),section=node(doc,"section","","barn-pen"),head=node(doc,"div","","barn-pen-heading");
   head.append(node(doc,"strong",kind==="hen"?"Chicken coop":"Cow shed"),node(doc,"small",known?list.length+" / "+info.max:info.max+" slots · preview"));section.append(head);
   const grid=node(doc,"div","","barn-slots");
-  for(let i=0;i<info.max;i++){
+  for(let i=0;i<(slotIndex===null?info.max:6);i++){
+   if(slotIndex!==null&&i!==slotIndex)continue;
    const a=list[i],slot=node(doc,"article","","barn-slot");
    if(!a){
     slot.classList.add("barn-slot-unassigned");

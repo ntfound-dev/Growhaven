@@ -14,7 +14,8 @@ export const CHICKEN_RUN=Object.freeze({id:"chicken",x:-12,z:12,w:12,d:9,kind:"h
 export const APIARY=Object.freeze({id:"apiary",x:12,z:12,w:12,d:9,kind:"honey"});
 export const RANCH_DISTRICTS=Object.freeze([...COW_PENS,CHICKEN_RUN,APIARY]);
 export const RANCH_APPROACHES=Object.freeze(RANCH_DISTRICTS.map(s=>Object.freeze({type:s.kind==="honey"?"apiary":"barn",kind:s.kind,x:s.x,z:s.z+(s.kind==="cow"?s.d/2+1.25:-s.d/2-1.25)})));
-export const RANCH_CARE_POINTS=Object.freeze([CATTLE_CARE,CHICKEN_CARE]);
+export const COW_CARE_POINTS=Object.freeze(COW_STALLS.map((s,i)=>Object.freeze({type:"barn",kind:"cow",slot:i,x:s.x,z:CATTLE_CARE.z})));
+export const RANCH_CARE_POINTS=Object.freeze([...COW_CARE_POINTS,CHICKEN_CARE]);
 export const RANCH_ROADS=Object.freeze([
  {id:"ranch-cattle-aisle",x:0,z:-4.75,w:25,d:2.2},
  {id:"ranch-cattle-link",x:0,z:-1.9,w:2.2,d:5.7},
@@ -42,7 +43,7 @@ export function ranchColliders(){
 }
 export function ranchInteraction(x,z){
  const points=[...RANCH_CARE_POINTS,RANCH_APPROACHES.find(p=>p.kind==="honey")];
- return points.find(p=>Math.hypot(x-p.x,z-p.z)<1.55)??null;
+ return points.map(p=>({p,d:Math.hypot(x-p.x,z-p.z)})).filter(v=>v.d<(v.p.kind==="cow"?1.9:1.55)).sort((a,b)=>a.d-b.d)[0]?.p??null;
 }
 export const ranchLandscapeRects=(roads,houses)=>[...RANCH_DISTRICTS.map(s=>rect(s.x,s.z,s.w,s.d)),...ranchRoads(roads).map(v=>rect(v.x,v.z,v.w,v.d)),...houses.map(h=>rect(h.x,h.z,7.4,6.8))];
 export function ranchLandscapeClear(x,z,roads,houses,r=.35){return !blocked(x,z,ranchLandscapeRects(roads,houses),r);}

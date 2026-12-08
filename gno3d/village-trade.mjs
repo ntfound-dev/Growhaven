@@ -172,12 +172,17 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   el("village-review-summary").textContent=p?.state==="hash"?"Checking your last trade. You won’t be charged twice by this check.":p?.correlation?"Looking for your last trade. Check Adena if you need to continue manually.":"We could not confirm your last trade. Check your Adena activity before continuing.";
   el("village-recovery-trigger").hidden=true;
   if(!p&&dialog.open)dialog.close();
-  root.hidden=!selected||!["market","quests","well","assets","kitchen","workshop","warehouse"].includes(selected.id);
+  root.hidden=!selected||!["market","quests","well","assets","kitchen","workshop","warehouse","home"].includes(selected.id);
   body.replaceChildren();
   if(root.hidden||!selected)return;
   if(!s.scope){if(workshop&&isAtRoom("workshop")){const key=workshopStationId(atWorkshopStation()),station=key?WORKSHOP_RECIPES[key]:null,preview=section(station?.title??"Your workshop");preview.className="workshop-preview";line(preview,station?.live.length?"Available recipes":key==="pickup"?"Collect completed products after connecting.":key==="materials"||key==="storage"?"Connect to view your shared stock.":"Explore tools and their recipes before connecting.");if(station?.live.length){for(const item of station.live){const row=doc.createElement("div"),name=doc.createElement("strong");row.className="workshop-preview-item";row.append(artFor(item));name.textContent=itemName(item);row.append(name);preview.append(row);}}else if(!station){for(const title of ["Toolmaking","Woodworking","Assembly","Furniture"]){const row=doc.createElement("span");row.className="workshop-preview-label";row.textContent=title;preview.append(row);}}}return;}
   if(p&&!d){line(body,"Loading your inventory for browsing. Purchases are paused until your last trade is checked.");return;}
   if(!inv?.claimed){line(body,d?"Claim your World farm before trading.":"Refresh your bag.");return;}
+  if(selected.id==="home"){const sec=section("Your home"),n=d.needs;if(!n||!isAtRoom("home")){line(sec,"Walk inside to use your home.");return;}
+   const meters=doc.createElement("div");meters.className="rest-meters";for(const [name,key] of [["Energy","energy"],["Hunger","satiety"],["Hydration","hydration"]]){const row=doc.createElement("div"),label=doc.createElement("strong"),meter=doc.createElement("meter");label.textContent=name+" · "+n[key]+"/100";meter.min=0;meter.max=100;meter.value=n[key];meter.setAttribute("aria-label",name);row.append(label,meter);meters.append(row);}sec.append(meters);
+   for(const [action,title,key] of [["sleep","Sleep","energy"],["rest","Rest","energy"],["basicMeal","Eat basic meal","satiety"],["water","Drink water","hydration"]])sec.append(button(title,()=>{if(isAtRoom("home"))void submit({action:"Recover",args:[action]});},locked||n[key]>=100));
+   line(sec,"Recovery is confirmed on-chain and subject to cooldowns.");return;
+  }
   if(full&&collectionView&&selected.id==="assets")return;
   if(full&&landView&&selected.id==="assets"){
    const offer=s.land;

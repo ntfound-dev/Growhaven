@@ -1,4 +1,5 @@
 import {professionScene,estateURL,estateCanProduce} from "./profession-estates.mjs";
+import {buildEstateHome} from "./estate-home.mjs";
 import {buildEstateDecor} from "./estate-decor.mjs";
 import {createPresence} from "./village-presence.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
@@ -35,9 +36,9 @@ function moveVillage(x,z,dx,dz,obstacles){
 }
 const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,session:full?createVillageSession(createWorldWallet({realm,gameplayFactory:v012?async()=>{const sdk=await import("./assets/gameplay-sdk.mjs?v=v012");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});}:null,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:command=>animateConfirmed(command),onChange:()=>{renderViews();updateDock();}});
 const livestock=mountLivestockPresentation(trading,{full,v012,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
-const descriptions={market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
-const stationArt={market:"▤",quests:"▧",ranks:"♜",well:"◉",kitchen:"♨",workshop:"⚒",warehouse:"▤",assets:"◇",farm:"⌂",ranch:"↗"};
-const stationSub={market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Kitchen · dining · warehouse",kitchen:"Indoor cooking stations",workshop:"Indoor workbenches",warehouse:"Shared stock & capacity",assets:"Animals, land & trading",farm:"Your own homestead",ranch:"Road to the animal homestead"};
+const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
+const stationArt={home:"⌂",market:"▤",quests:"▧",ranks:"♜",well:"◉",kitchen:"♨",workshop:"⚒",warehouse:"▤",assets:"◇",farm:"⌂",ranch:"↗"};
+const stationSub={home:"Sleep · meals · water",market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Kitchen · dining · warehouse",kitchen:"Indoor cooking stations",workshop:"Indoor workbenches",warehouse:"Shared stock & capacity",assets:"Animals, land & trading",farm:"Your own homestead",ranch:"Road to the animal homestead"};
 for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function renderViews(){
  const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
@@ -54,7 +55,7 @@ function renderViews(){
  el("station-panel").classList.toggle("chef-surface",full&&selected?.id==="well"&&actions);
  const workshop=full&&selected?.id==="workshop";el("station-panel").classList.toggle("workshop-surface",workshop);el("station-panel").classList.toggle("workshop-active",workshop&&actions);
  el("station-data").hidden=actions||animal;
- el("station-kicker").textContent=workshop?"VILLAGE · CRAFTING":full&&selected?.id==="warehouse"?"PERSONAL STORAGE":indoor?"TOWN · INDOOR FACILITY":merchant?(selected?.id==="quests"?"NOTICEBOARD":"VILLAGE SHOP"):animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
+ el("station-kicker").textContent=selected?.id==="home"?"PRIVATE HOME":workshop?(estate?"ESTATE · CRAFTING":"VILLAGE · CRAFTING"):full&&selected?.id==="warehouse"?"PERSONAL STORAGE":indoor?"TOWN · INDOOR FACILITY":merchant?(selected?.id==="quests"?"NOTICEBOARD":"VILLAGE SHOP"):animal?"VILLAGE · ANIMAL MARKET":"VILLAGE DIRECTORY";
  el("station-kicker").hidden=animal&&!pending;
  el("station-views").querySelector('[data-station-view="browse"]').textContent=animal?"Animal Shop":"Browse";
  el("station-views").querySelector('[data-station-view="actions"]').hidden=animal&&!full;el("station-views").querySelector('[data-station-view="actions"]').textContent=animal?"Checkout":"Trade";
@@ -77,10 +78,12 @@ function updateDock(){
  if(cafeMode?.kind==="sit")el("near-station").textContent="Village Café · Seated";
  else if(cafeMode)el("near-station").textContent=(cafeMode.confirmed?"":"Practice · ")+cafeMode.label;
  else if(cafeFocus)el("near-station").textContent=(cafeFocus.facility==="workshop"?"Workshop · ":"Village Café · ")+cafeFocus.label;
- el("cafe-menu").hidden=!(full&&["well","workshop"].includes(near)&&(!cafeMode||cafeMode.kind==="sit"));el("cafe-menu").textContent=near==="workshop"?"Recipes":"Menu";
+ el("cafe-menu").hidden=!!portalEstate(STATIONS.find(s=>s.id===near))||!(full&&["well","workshop"].includes(near)&&(!cafeMode||cafeMode.kind==="sit"));el("cafe-menu").textContent=near==="workshop"?"Recipes":"Menu";
  el("guide-cancel").hidden=!guide;
- el("station-toggle").textContent=near?"Interact · "+({market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:full?({cook:"Cook",food:"Food",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone]):"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm",ranch:"Ranch Gate"}[near]):"Directory";
+ el("station-toggle").textContent=near?"Interact · "+({home:"Home",market:"Market",quests:"Quest Board",ranks:"Leaderboard",well:full?({cook:"Cook",food:"Food",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone]):"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm",ranch:"Ranch Gate"}[near]):"Directory";
  if(near==="ranch")el("station-toggle").textContent="Enter ranch";
+ if(estate&&near==="farm")el("station-toggle").textContent="Enter village";
+ if(portalEstate(STATIONS.find(s=>s.id===near)))el("station-toggle").textContent="Enter "+STATIONS.find(s=>s.id===near).name;
  if(cafeMode)el("station-toggle").textContent=cafeMode.kind==="sit"?"Stand":"Stop";else if(cafeFocus)el("station-toggle").textContent=cafeFocus.facility==="workshop"&&!cafeFocus.outside?(cafeFocus.kind==="stock"?"Warehouse":cafeFocus.kind==="collect"?"Collect":"Craft · "+cafeFocus.label):cafeFocus.kind==="sit"?"Sit":"Use · "+cafeFocus.label;
  el("station-toggle").classList.toggle("near-facility",!!near||!!cafeFocus||!!cafeMode);
  el("station-toggle").dataset.facility=near??"";
@@ -89,7 +92,7 @@ const mapX=x=>estate?50+x*WORLD_SCALE/EDGE*43:villageMapCoordinate(x*WORLD_SCALE
 function renderMinimap(){
  const ns="http://www.w3.org/2000/svg",node=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
  const project=n=>estate?50+n/EDGE*43:villageMapCoordinate(n,WORLD_SCALE),mapScale=43/EDGE,f=layout.fountain;
- el("map-plaza").setAttribute("r",String(PLAZA_RADIUS*mapScale));
+ el("map-plaza").setAttribute("r",String((estate?4.5:PLAZA_RADIUS)*mapScale));el("map-plaza").setAttribute("cx",String(project(f.x)));el("map-plaza").setAttribute("cy",String(project(f.z)));
  el("map-fountain").setAttribute("cx",String(project(f.x)));el("map-fountain").setAttribute("cy",String(project(f.z)));el("map-fountain").setAttribute("r",String(f.r*mapScale));
  el("map-roads").setAttribute("d",layout.roads.map(r=>`M${project(r.ax)} ${project(r.az)}L${project(r.bx)} ${project(r.bz)}`).join(" "));
  const shapes=el("map-stations"),labels=el("map-station-labels");shapes.replaceChildren();labels.replaceChildren();
@@ -130,7 +133,7 @@ function openNearby(){
  choose(STATIONS.find(s=>s.id===near)??null);if(full&&near==="well")trading.setCafeTab(activeCafeZone);else if(full&&near==="workshop")trading.setWorkshopStation(null);setPanel(true);
 }
 el("station-toggle").onclick=openNearby;
-el("cafe-menu").onclick=()=>{if(!["well","workshop"].includes(near)||trading.state().busy||trading.state().pending)return;choose(STATIONS.find(s=>s.id===near));if(near==="well")trading.setCafeTab(cafeMode?.kind==="sit"?"food":activeCafeZone);else trading.setWorkshopStation(cafeFocus?.facility==="workshop"?cafeFocus.id:null);setPanel(true);};
+el("cafe-menu").onclick=()=>{if(portalEstate(STATIONS.find(s=>s.id===near))||!["well","workshop"].includes(near)||trading.state().busy||trading.state().pending)return;choose(STATIONS.find(s=>s.id===near));if(near==="well")trading.setCafeTab(cafeMode?.kind==="sit"?"food":activeCafeZone);else trading.setWorkshopStation(cafeFocus?.facility==="workshop"?cafeFocus.id:null);setPanel(true);};
 el("station-close").onclick=()=>setPanel(false);
 el("map-toggle").onclick=()=>showMap(el("map-toggle").getAttribute("aria-expanded")!=="true");
 el("phone-shortcut").onclick=()=>el("open-feed").click();
@@ -194,6 +197,7 @@ async function startScene(){
  for(const r of layout.roads)street(r.ax,r.az,r.bx,r.bz,r.w);
  for(const s of STATIONS){
   if(s.id==="farm"||s.id==="ranch"||s.portal)continue;
+  if(s.home){plane(worldPos(s.x),worldPos(s.z),7.6,6.6,.014,stoneMat);paved.push({ax:worldPos(s.x),az:worldPos(s.z)-3,bx:worldPos(s.x),bz:worldPos(s.z)+3,w:7.6});continue;}
   if(full&&s.id==="well"){const c=cafeCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
   else if(full&&s.id==="workshop"){const c=workshopCourt(s,WORLD_SCALE);paved.push({ax:c.x,az:c.z-c.d/2+.8,bx:c.x,bz:c.z+c.d/2-.8,w:c.w});plane(c.x,c.z,c.w,c.d,.013,stoneMat);}
   else if(full&&s.id==="assets"){const c=livestockCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
@@ -281,7 +285,8 @@ async function startScene(){
  const signs=[],facilityGroups=[],cityInteriors=[];let cafePoints=[],cafeEffects=null,workshopPoints=[],workshopEffects=null;
  for(const s of STATIONS){
   const x=worldPos(s.x),z=worldPos(s.z),g=group(x,z);g.userData.stationId=s.id;facilityGroups.push(g);
-  if(s.portal){
+  if(s.home){const interior=buildEstateHome({station:s,g,box,roof,rect,obstacles,chef:estate.role==="Chef"});cityInteriors.push(interior);signs.push({sprite:sign("Home",x,z+3.5,4.2,{timber:true,width:3}),x,z,interior});}
+  else if(s.portal){
    for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);obstacles.push(rect(x+a,z,.7,.8));}
    box(g,0,3.1,0,4,.4,.85,s.color);roof(g,4.4,1.5,3.3,s.color);signs.push({sprite:sign(s.name,x,z,4.9,{timber:true,width:3.8}),x,z});
   }else if(s.room){

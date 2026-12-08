@@ -190,3 +190,12 @@ test("Visible viewport uses browser toolbar-adjusted dimensions and safe fallbac
  assert.deepEqual(gameViewport(390,844,{width:360.9,height:610.7,offsetLeft:3,offsetTop:8}),{width:360,height:610,left:3,top:8});
  assert.deepEqual(gameViewport(1280,720,null),{width:1280,height:720,left:0,top:0});
 });
+
+import {createLitterState} from "../gno3d/ranch-hen-droppings.mjs";
+test("Chicken litter can be collected once, only within range, with stable IDs across resets",()=>{
+ const litter=createLitterState(2),a=litter.drop({x:-12,z:11.8}).entry;
+ assert.equal(litter.nearest(-12,11.1)?.id,a.id);assert.equal(litter.nearest(-12,9),null);
+ assert.equal(litter.collect(a.id),true);assert.equal(litter.collect(a.id),false);assert.equal(litter.count(),0);
+ const b=litter.drop({x:-12,z:11.8}).entry;litter.reset();const c=litter.drop({x:-12,z:11.8}).entry;assert.notEqual(b.id,c.id);assert.equal(litter.get(b.id),null);
+ litter.drop({x:-13,z:11.8});litter.drop({x:-14,z:11.8});assert.equal(litter.count(),2);assert.equal(litter.get(c.id),null);
+});

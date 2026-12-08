@@ -150,3 +150,7 @@ All sample hens begin healthy rather than forcing the third hen into permanent s
 ### 2026-12-08 — Mobile viewport and chicken gate interaction
 
 Moved the general Chicken Coop care point to z=10.4 and narrowed its radius; chicken gate interaction takes precedence within 2.1 units. Separate feed, water, and nest stations are preserved. Added visual-viewport-driven game sizing, renderer/camera updates, compact shrinkable HUD columns and bottom safe-area padding for mobile browsers. Browser zoom is not disabled. No contract changes. Regression tests added; physical device and CI validation pending.
+
+### 2026-12-08 — Chicken manure pickup
+
+Added proximity-based individual chicken dropping interaction, shovel and separate waste bucket props, scoop particles and one-time local pickup IDs. Gate interaction retains priority. Cleanup is cosmetic in preview and owned ranch visits; no inventory or on-chain manure reward until a dedicated contract action exists. Existing 18-object pool is reused. Regression tests cover pickup, distance, ID reuse and bounded litter. CI/device verification pending.

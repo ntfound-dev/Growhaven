@@ -14,7 +14,8 @@ export function createRanchProps(T,leftHand,rightHand){
  const outlet=group(bucket,0,-.055,.145);
  const shovel=group(rightHand,0,-.10,.08);mesh(shovel,boxGeo,0x9d774b,0,-.34,0,.065,.76,.065);const blade=mesh(shovel,boxGeo,0x89999a,0,-.79,.035,.25,.29,.045);blade.rotation.x=-.18;mesh(shovel,boxGeo,0x647678,0,.04,0,.20,.065,.07);const scoop=group(shovel,0,-.81,.07);
  const eggs=group(leftHand,0,-.20,.12);mesh(eggs,boxGeo,0xb18b55,0,-.10,0,.32,.16,.24);const eggGeo=new T.SphereGeometry(1,10,8);for(const x of [-.08,.08])mesh(eggs,eggGeo,0xf5e6c9,x,.035,0,.048,.066,.048);
- function hide(){feed.visible=grain.visible=bucket.visible=shovel.visible=eggs.visible=false;bucket.rotation.x=0;}
- function show(action,preview,kind,tilt){hide();if(action==="feed"){const p=preview&&kind==="cow"?feed:grain;p.visible=true;return p;}if(action==="water"){bucket.visible=true;bucket.rotation.x=tilt;return outlet;}if(action==="clean"){shovel.visible=true;return scoop;}if(action==="eggs"){eggs.visible=true;return eggs;}return null;}
- hide();return {hide,show};
+ const manure=group(leftHand,0,-.17,.12);mesh(manure,new T.CylinderGeometry(.16,.12,.25,12,1,true),0x89735c,0,-.14,0,1,1,1);mesh(manure,cyl,0x79563c,0,-.25,0,.12,.03,.12);const manureHandle=mesh(manure,new T.TorusGeometry(.16,.014,6,14,Math.PI),0x5d5447,0,-.015,0,1,1,1);manureHandle.rotation.z=Math.PI;const manureTop=group(manure,0,-.035,0);
+ function hide(){feed.visible=grain.visible=bucket.visible=shovel.visible=eggs.visible=manure.visible=false;bucket.rotation.x=0;}
+ function show(action,preview,kind,tilt){hide();if(action==="feed"){const p=preview&&kind==="cow"?feed:grain;p.visible=true;return p;}if(action==="water"){bucket.visible=true;bucket.rotation.x=tilt;return outlet;}if(action==="clean"){shovel.visible=true;manure.visible=kind==="hen";return scoop;}if(action==="eggs"){eggs.visible=true;return eggs;}return null;}
+ hide();return {hide,show,manureDestination(out){return manureTop.getWorldPosition(out);}};
 }

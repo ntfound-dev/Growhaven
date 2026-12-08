@@ -1,5 +1,6 @@
 // Private cottage interior, uses existing collision geometry and scene helpers.
 import {estateHomeRoom} from "./profession-estates.mjs";
+import {HOME_FURNITURE} from "./estate-home-motion.mjs";
 import {roomWalls} from "./rooms.mjs";
 export function buildEstateHome({station,g,box,roof,rect,obstacles,chef}){
  const h=estateHomeRoom(station),{x,z,w,d,front,doorW}=h,wood=0x805a3a,cream=0xe7d8b7,trim=0xb58b5d,walls=[];
@@ -12,11 +13,11 @@ export function buildEstateHome({station,g,box,roof,rect,obstacles,chef}){
  obstacles.push(...roomWalls(h));
  const furniture=(cx,cz,cw,cd)=>obstacles.push(rect(x+cx,z+cz,cw,cd));
  // Bed with headboard, linens and a clear aisle.
- box(g,-1.9,.29,-1.25,1.5,.42,2.25,wood);box(g,-1.9,.57,-1.25,1.38,.2,2.12,0xf1e5c8);box(g,-1.9,.69,-1.02,1.35,.09,1.55,chef?0xc48060:0x68878a);box(g,-1.9,.73,-2.03,1.08,.15,.46,0xfff3df);box(g,-1.9,.82,-2.37,1.58,1.1,.13,wood);furniture(-1.9,-1.25,1.6,2.3);
+ box(g,HOME_FURNITURE.bed.x,.29,HOME_FURNITURE.bed.z,1.5,.42,2.25,wood);box(g,-1.9,.57,-1.25,1.38,.2,2.12,0xf1e5c8);box(g,-1.9,.69,-1.02,1.35,.09,1.55,chef?0xc48060:0x68878a);box(g,-1.9,.73,-2.03,1.08,.15,.46,0xfff3df);box(g,-1.9,.82,-2.37,1.58,1.1,.13,wood);furniture(-1.9,-1.25,1.6,2.3);
  // Dining table and seats. Actual needs recovery is handled by World actions.
  for(const a of [-.53,.53])for(const b of [-.38,.38])box(g,1.72+a,.39,.7+b,.1,.78,.1,wood);
- box(g,1.72,.84,.7,1.35,.14,1.05,trim);furniture(1.72,.7,1.35,1.05);
- for(const b of [-.98,.98]){box(g,1.72,.44,.7+b,.56,.12,.56,trim);box(g,1.72,.75,.7+b+Math.sign(b)*.23,.56,.58,.1,wood);furniture(1.72,.7+b,.64,.62);}
+ box(g,HOME_FURNITURE.table.x,.84,HOME_FURNITURE.table.z,1.35,.14,1.05,trim);furniture(1.72,.7,1.35,1.05);
+ for(const b of [-.98,.98]){const seat=box(g,1.72,.44,.7+b,.56,.12,.56,trim);seat.userData.homeSeatId="home-chair-"+Math.sign(b);const back=box(g,1.72,.75,.7+b+Math.sign(b)*.23,.56,.58,.1,wood);back.userData.homeSeatId=seat.userData.homeSeatId;furniture(1.72,.7+b,.64,.62);}
  box(g,2.55,.69,-1.85,1.1,1.38,.8,wood);box(g,2.55,1.41,-1.85,1.2,.1,.9,trim);furniture(2.55,-1.85,1.2,.9);
  for(const a of [-2.3,2.3]){box(g,a,1.74,2.89,1.2,.85,.04,0x8cb0ae);box(g,a,1.74,2.86,.06,.85,.05,cream);}
  box(g,0,.13,1.5,1.2,.035,1.9,chef?0xc79d76:0x9ca898);

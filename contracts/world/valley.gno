@@ -18,6 +18,8 @@ type plot struct {
 }
 
 type farm struct {
+    kitchenGoods [19]int
+    nextKitchenWater int64
     cashFlows [5]cashFlow
     conversionSpent int64
     barterItems map[string]int

@@ -54,6 +54,7 @@ func startRecipe(f *farm,slot int,item string,now int64) string {
  r:=recipeFor(item)
  if r.role!="Chef"{return "invalid meal recipe"}
  if r.commercial&&!licensed(f,"Chef"){return "commercial recipe requires Chef"}
+ if k:=kitchenRecipeFor(item);k.duration>0{return startKitchenRecipe(f,slot,item,k,now)}
  wheat,eggs,milk,veg,duration:=r.wheat,r.eggs,r.milk,r.vegetables,r.duration
  if slot<0||slot>=facility(f,"Chef")||f.chefJobs[slot]!=0||f.wheat<wheat||f.eggs<eggs||f.milk<milk||vegetableTotal(f)<veg{return "meal unavailable"}
  if err:=secondaryFee(f,"Chef",slot);err!=""{return err}
@@ -68,7 +69,7 @@ func consumeFood(f *farm,item string) string {
  case "bread":sat=30
  case "soup":sat=40;hydr=30
  case "breakfast":return consumeMeal(f)
- default:return "invalid food"
+ default:return consumeKitchenProduct(f,item)
  }
  n:=stock(f,item)
  if n==nil||*n<1||(f.satiety==100&&(hydr==0||f.hydration==100)){return "food unavailable"}
@@ -175,9 +176,11 @@ func recipeFor(item string)recipeSpec{
  case "fence","parts":return recipeSpec{role:"Craftsman",duration:60,wood:2}
  case "furniture":return recipeSpec{role:"Craftsman",commercial:true,duration:60,wood:3,parts:1}
  }
+ if k:=kitchenRecipeFor(item);k.duration>0{return recipeSpec{role:"Chef",commercial:true,duration:k.duration}}
  return recipeSpec{}
 }
 func RecipeTerms(item string)string{
+ if k:=kitchenRecipeFor(item);k.duration>0{return KitchenRecipeTerms(item)}
  r:=recipeFor(item);if r.role==""{return "invalid"}
  return "v1|"+item+"|"+r.role+"|"+strconv.FormatBool(r.commercial)+"|"+strconv.FormatInt(r.duration,10)+"|"+strconv.Itoa(r.wheat)+","+strconv.Itoa(r.eggs)+","+strconv.Itoa(r.milk)+","+strconv.Itoa(r.vegetables)+","+strconv.Itoa(r.wood)+","+strconv.Itoa(r.parts)+"|1"
 }

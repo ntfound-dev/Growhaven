@@ -82,6 +82,7 @@ func collect(f *farm,slot int,now int64) string {
  return ""
 }
 func stock(f *farm,item string) *int {
+ if i:=kitchenItemIndex(item);i>=0{return &f.kitchenGoods[i]}
  switch item {
  case "seed": return &f.seeds
  case "wheat": return &f.wheat
@@ -105,7 +106,7 @@ func stock(f *farm,item string) *int {
  if i>=0{if seed{return &f.namedSeeds[i]};return &f.namedProduce[i]}
  return nil
 }
-func tradeItem(item string) bool { i,seed:=namedStockIndex(item);if i>=0{return !seed};return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
+func tradeItem(item string) bool { if kitchenItemIndex(item)>=0{return true};i,seed:=namedStockIndex(item);if i>=0{return !seed};return item=="wheat"||item=="corn"||item=="eggs"||item=="milk"||item=="fertilizer"||item=="wood"||item=="breakfast"||item=="tool"||item=="fence"||item=="vegetables"||item=="bread"||item=="soup"||item=="parts"||item=="furniture" }
 func npcPrice(item string,buy bool) int {
  i,seed:=namedStockIndex(item)
  if i>=0{r:=namedCrop(i);if seed{if buy{return r.seedPrice};return 0};if buy{return r.sellPrice+2};return r.sellPrice}

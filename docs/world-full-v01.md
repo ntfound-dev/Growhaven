@@ -12,3 +12,6 @@ Status: development source only; no deployment or state migration. Existing pack
 
 ## Remaining work
 Rancher nutrition, health, sanitation, compost, colony NFT and honey; Farmer weather/pests, land and crop expansion; Chef full recipes and café orders; Craftsman specific equipment, installations and repair orders; private estate construction; SDK and UI integration; migration and release audit. Keep the existing source of ownership, inventory, accounting and production, avoiding duplicate claims.
+
+## Kitchen source extension
+18 additional recipes (11 foods and 7 drinks) share Chef production slots, bounded batches, warehouse, player orders/barter and character needs. Three legacy recipes remain; honey milk, herbal tea and coffee require upstream commodity production. New goods use a separate additive KitchenCatalog and KitchenInventory read ABI; RecipeTerms emits v2 for new recipes. NPC pricing remains disabled for new products until balancing. Durations, portions, recovery and 60-second water gathering are provisional. Kitchen equipment gating and café orders still pending. The primary profession switch UI is removed; the previous deployed immutable realm is unchanged.

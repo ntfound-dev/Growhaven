@@ -74,7 +74,8 @@ test("Player journal groups bag items, shows quest progress and hides technical 
 test("Player journal exposes only the primary profession management",()=>{
  const panel=readFileSync(new URL("../gno3d/world-profile-panel.mjs",import.meta.url),"utf8");
  assert.match(panel,/Current profession/);
- assert.match(panel,/"ChangeProfession"/);
+ assert.doesNotMatch(panel,/"ChangeProfession"/);
+ assert.match(panel,/Your primary profession is locked/);
  assert.doesNotMatch(panel,/OpenSecondBusiness|ChangeSecondBusiness|CloseSecondBusiness|second business/i);
 });
 

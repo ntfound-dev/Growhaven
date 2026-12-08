@@ -109,19 +109,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   const card=doc.createElement("section");card.className="journal-profession-settings";
   const current=doc.createElement("div"),icon=doc.createElement("span"),copy=doc.createElement("div"),label=doc.createElement("small"),name=doc.createElement("h4"),desc=doc.createElement("p");
   current.className="journal-current-profession";icon.className="profession-emblem";icon.innerHTML=professionIcon(b.primary);label.textContent="Current profession";name.textContent=b.primary||"Not selected";desc.textContent=professionDetails[b.primary]?.detail??"Finish the starter tutorial to choose your profession.";copy.append(label,name,desc);current.append(icon,copy);card.append(current);
-  if(b.primary){
-   const change=doc.createElement("details"),summary=doc.createElement("summary"),list=doc.createElement("div"),confirmation=doc.createElement("div"),message=doc.createElement("p"),confirm=doc.createElement("button");
-   change.className="journal-disclosure";summary.textContent="Change profession";list.className="journal-profession-choices";confirmation.className="journal-profession-confirmation";confirmation.hidden=true;confirm.type="button";confirm.textContent="Confirm change";confirmation.append(message,confirm);
-   let selected="";
-   const buttons=[];
-   for(const role of fullRoles.filter(role=>role!==b.primary&&role!==b.secondary)){
-    const button=doc.createElement("button"),emblem=doc.createElement("span"),description=doc.createElement("span"),title=doc.createElement("strong"),detail=doc.createElement("small");
-    button.type="button";button.className="journal-profession-choice";button.disabled=lock;button.setAttribute("aria-pressed","false");emblem.className="profession-emblem";emblem.innerHTML=professionIcon(role);title.textContent=role;detail.textContent=professionDetails[role].detail;description.append(title,detail);button.append(emblem,description);
-    button.onclick=()=>{selected=role;for(const item of buttons)item.setAttribute("aria-pressed",String(item===button));message.textContent="Switch to "+role+"? Your current profession will change. Network rules still apply.";confirmation.hidden=false;};buttons.push(button);list.append(button);
-   }
-   confirm.onclick=()=>{if(selected&&!lock)submit("ChangeProfession",[selected]);};
-   change.append(summary,list,confirmation);card.append(change);
-  }
+  if(b.primary){const note=doc.createElement("p");note.className="field-journal-hint";note.textContent="Your primary profession is locked.";card.append(note);}
   const privacy=doc.createElement("p");privacy.className="field-journal-hint";privacy.textContent="Farm visits are not available yet.";card.append(privacy);businessRoot.append(card);
  }
  function renderBusiness(p,lock){

@@ -28,6 +28,7 @@ func capacity(f *farm) int {if f.warehouse==0{return baseWarehouse};return f.war
 func inventoryUsed(f *farm) int {
  extra:=0
  for i:=0;i<6;i++{extra+=f.namedSeeds[i]+f.namedProduce[i]}
+ for i:=0;i<len(f.kitchenGoods);i++{extra+=f.kitchenGoods[i]}
  return extra+f.seeds+f.wheat+f.cornSeeds+f.corn+f.eggs+f.milk+f.fertilizer+f.wood+f.breakfast+f.tools+f.fences+f.vegetableSeeds+f.vegetables+f.bread+f.soup+f.parts+f.furniture+f.barterLocked+f.orderReserved
 }
 func canStore(f *farm,n int)bool{return n>=0&&inventoryUsed(f)<=capacity(f)-n}
@@ -343,6 +344,7 @@ func roleIndex(role string)int{
  switch role{case "Farmer":return 1;case "Rancher":return 2;case "Chef":return 3;case "Craftsman":return 4};return 0
 }
 func commodityRole(item string)int{
+ if kitchenItemIndex(item)>=0 {if item=="water"{return 0};return 3}
  i,_:=namedStockIndex(item);if i>=0{return 1}
  switch item{
  case "seed","wheat","cornSeed","corn","vegetableSeed","vegetables":return 1
@@ -422,7 +424,7 @@ func businessBatchPreflight(f *farm,role,action,item string,mask int,now int64)s
   if f.coins<fee{return "secondary business maintenance requires Coin"}
   switch role{
   case "Rancher":if active+count>slots||f.corn<count{return "ranch feed or shared capacity unavailable"}
-  case "Chef":if f.wheat<r.wheat*count||f.eggs<r.eggs*count||f.milk<r.milk*count||vegetableTotal(f)<r.vegetables*count{return "meal inputs unavailable"}
+  case "Chef":if k:=kitchenRecipeFor(item);k.duration>0{if !kitchenInputsAvailable(f,k,count){return "meal inputs unavailable"}}else if f.wheat<r.wheat*count||f.eggs<r.eggs*count||f.milk<r.milk*count||vegetableTotal(f)<r.vegetables*count{return "meal inputs unavailable"}
   case "Craftsman":if f.wood<r.wood*count||f.parts<r.parts*count{return "craft inputs unavailable"}
   }
  }else{

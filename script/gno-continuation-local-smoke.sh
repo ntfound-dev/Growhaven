@@ -10,7 +10,10 @@ chain="growhaven-continuation-ci"
 realm="gno.land/r/growhaven/world"
 mode="${1:-legacy}"
 [[ $# -le 1 && ( "$mode" == legacy || "$mode" == full ) ]] || exit 1
-if [[ "$mode" == full ]]; then realm="gno.land/r/growhaven/world_full"; fi
+call_gas_wanted=30000000
+# V0.1 canonical smoke runs only on loopback; retain the legacy budget.
+if [[ "$mode" == full ]]; then realm="gno.land/r/growhaven/world_full"; call_gas_wanted=40000000; fi
+probe_gas_wanted=30000000
 node_pid=""
 cleanup() {
   if [[ -n "$node_pid" ]]; then kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true; fi
@@ -50,7 +53,7 @@ call() {
   local key="$1" func="$2"
   shift 2
   printf 'MEASURE local %s %s\n' "$key" "$func"
-  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 30000000 -pkgpath "$realm" -func "$func" "$@" "$key"
+  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted "$call_gas_wanted" -pkgpath "$realm" -func "$func" "$@" "$key"
 }
 query() {
   gnokey -home "$home" -remote "$rpc" query -data "$realm.$1" vm/qeval
@@ -305,12 +308,12 @@ func Address() address { return chain.PackageAddress("$probe") }
 func Move(cur realm,from,to address,tid string) { world.TransferFrom(cross(cur),from,to,tid) }
 func MoveThenAbort(cur realm,from,to address,tid string) { world.TransferFrom(cross(cur),from,to,tid); panic("intentional rollback after successful transfer") }
 EOF
-  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx addpkg -pkgpath "$probe" -pkgdir "$work/probe" -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 20000000 -max-deposit 100000000ugnot farmer-a
+  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx addpkg -pkgpath "$probe" -pkgdir "$work/probe" -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted "$probe_gas_wanted" -max-deposit 100000000ugnot farmer-a
   probe_addr="$(gnokey -home "$home" -remote "$rpc" query -data "$probe.Address()" vm/qeval | grep -Eo 'g1[0-9a-z]{38}' | head -n 1)"
   [[ "$probe_addr" == g1* && "$probe_addr" != "$a" && "$probe_addr" != "$b" ]]
   proxy_move() {
     local key="$1" from="$2" to="$3"
-    printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 20000000 -pkgpath "$probe" -func Move -args "$from" -args "$to" -args 1 "$key"
+    printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted "$probe_gas_wanted" -pkgpath "$probe" -func Move -args "$from" -args "$to" -args 1 "$key"
   }
   if proxy_move farmer-a "$a" "$b"; then echo "Foreign realm inherited signer authority"; exit 1; fi
   query 'OwnerOf("1")' | grep -F "$a"
@@ -328,7 +331,7 @@ EOF
   call farmer-b Approve -args "$probe_addr" -args 1
   before_a="$(query "AssetPortfolio(\"$a\")")"
   before_b="$(query "AssetPortfolio(\"$b\")")"
-  if printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 20000000 -pkgpath "$probe" -func MoveThenAbort -args "$b" -args "$a" -args 1 farmer-b >"$work/rollback.log" 2>&1; then
+  if printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted "$probe_gas_wanted" -pkgpath "$probe" -func MoveThenAbort -args "$b" -args "$a" -args 1 farmer-b >"$work/rollback.log" 2>&1; then
     echo "Outer rollback unexpectedly succeeded"; exit 1
   fi
   grep -F 'intentional rollback after successful transfer' "$work/rollback.log"

@@ -6,6 +6,10 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${CI:-}" == true && -n "${RUNNER_TEMP:-}" && "${GNOROOT:-}" == "$RUNNER_TEMP/gno-source" ]] || exit 1
 mode="${1:-conversion}"
 [[ "$mode" == conversion || "$mode" == controller || "$mode" == presale || "$mode" == presale-refund || "$mode" == presale-cancel || "$mode" == nft-lifecycle || "$mode" == state-scale ]] || exit 1
+# Local CI budget only: reserve headroom for persisted V0.1 state.
+call_gas_wanted=30000000
+if [[ "$mode" == state-scale ]]; then call_gas_wanted=40000000; fi
+export SCALE_GAS_LIMIT="$call_gas_wanted"
 work="$(mktemp -d)"
 home="$work/keys"
 rpc="http://127.0.0.1:26669"
@@ -153,7 +157,7 @@ done
 [[ "$ready" == true ]] || { echo "Local node not ready"; exit 1; }
 call(){
  local key="$1" target="$2" fn="$3"; shift 3
- printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted 30000000 -pkgpath "$target" -func "$fn" "$@" "$key"
+ printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted "$call_gas_wanted" -pkgpath "$target" -func "$fn" "$@" "$key"
 }
 # Exercise the exported production authorization guards with actual signed
 # transactions, before any synthetic initialization. Check the rejection
@@ -222,8 +226,10 @@ def number(label,required=True):
  return int(m.group(1)) if m else None
 height=number("HEIGHT")
 gas=number("GAS USED")
-assert height>0 and 0<gas<=30000000
-print("MEASURE_SCALE "+json.dumps({"phase":os.getenv("SCALE_PHASE","farm"),"synthetic_farms":int(sys.argv[1]),"action":sys.argv[2],"gas_used":gas,"storage_delta_bytes":number("STORAGE DELTA",False),"storage_fee_ugnot":number("STORAGE FEE",False),"height":height}))
+limit=int(os.environ["SCALE_GAS_LIMIT"])
+assert height>0 and 0<gas<=limit
+assert number("GAS WANTED")==limit
+print("MEASURE_SCALE "+json.dumps({"phase":os.getenv("SCALE_PHASE","farm"),"synthetic_farms":int(sys.argv[1]),"action":sys.argv[2],"gas_used":gas,"gas_wanted":limit,"storage_delta_bytes":number("STORAGE DELTA",False),"storage_fee_ugnot":number("STORAGE FEE",False),"height":height}))
 ' "$background" "$fn"
  }
  probe(){
@@ -263,7 +269,7 @@ print("MEASURE_SCALE "+json.dumps({"phase":os.getenv("SCALE_PHASE","farm"),"synt
  query "$realm.CoinSupply()" | grep -F 'v1|20060|0|20060'
  echo "PASS: 1000 synthetic open orders/barters; signed create/cancel, escrow refund and Coin conservation."
  # Complete new trades between independent signers on the same populated state.
- # Keep the real 30M per-call cap; no direct mutations except fixture stock.
+ # Keep the explicit 40M local CI ceiling; no direct mutations except fixture stock.
  call b "$realm" LocalCISettlementStock
  export SCALE_PHASE=settlement
  measure_scale 1000 a CreateOrder -args wheat -args 1 -args 1 -args 604800

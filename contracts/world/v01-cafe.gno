@@ -133,12 +133,12 @@ const cafeOrderWait int64=15
 const cafeTicketTTL int64=600
 const cafeDiningDuration int64=60
 func cafeFreeSeat(f *farm,now int64)int{
- cap:=facility(f,"Chef")*2
+ seatCapacity:=facility(f,"Chef")*2
  active:=0;free:=-1
  for i:=0;i<len(f.cafe.seats);i++{
-  if f.cafe.seats[i].until>now{active++}else if i<cap&&free<0{free=i}
+  if f.cafe.seats[i].until>now{active++}else if i<seatCapacity&&free<0{free=i}
  }
- if active>=cap{return -1};return free
+ if active>=seatCapacity{return -1};return free
 }
 func queueCafeNPC(f *farm,item string,price int,now int64)(int,string){
  _,e:=cafeQuote(f,item,price);if e!=""{return 0,e}

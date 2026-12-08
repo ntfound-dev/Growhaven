@@ -123,3 +123,6 @@ Canonical-world is required, not legacy: its full mode stages current contracts/
 
 ## GROW commodity sale candidate
 Added separate `contracts/settlement` and guarded World commodity callback plus renamed local staging and mandatory signed grow-market suite. Candidate path only; live immutable World is untouched. No release authorization. See master economy design for remaining gates.
+
+## Coin/GROW conversion compatibility
+Implemented a provisional funded candidate conversion route in the separate manual settlement realm, using existing GROW and the authenticated World Coin debit. No modification to immutable GROW or old realm. Quotas, supply, stale quote and unfunded behavior included in signed grow-market test. Pending CI. Do not deploy or fund before release review.

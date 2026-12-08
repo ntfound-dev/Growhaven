@@ -16,7 +16,7 @@ func conversionDebit(f *farm,coins int)string{
  f.cashFlows[0].investment+=int64(coins)
  return ""
 }
-// The only public Coin conversion write. Immediate caller owns the farm
+// Historical Coin conversion entry point. Immediate caller owns the farm
 // and receives GROW. If settlement panics, the entire transaction rolls back,
 // including Coin supply, investment and conversion counters.
 func ConvertCoin(cur realm,season,coins int,expectedGrow int64)int64{
@@ -55,4 +55,11 @@ func CosmeticState(owner address)string{
  out:="v1|"+active
  for _,item:=range [5]string{"default","harvest_badge","garden_theme","farm_banner","festival_decor"}{if cosmeticAvailable(owner,item){out+="|"+item}}
  return out
+}
+
+// The funded candidate pool uses the same canonical debit and accounting.
+// The immutable historical GROW conversion authority is not changed.
+func MarketDebitConversion(cur realm,owner address,coins int){
+ if !cur.IsCurrent()||cur.PkgPath()!=growMarketWorld||cur.Previous().PkgPath()!=growMarketRealm{panic("unauthorized GROW market")}
+ must(conversionDebit(requireFarm(owner),coins))
 }

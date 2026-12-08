@@ -9,7 +9,8 @@ import (
 )
 
 // Candidate: manually authorized, fixed-price, whole-lot commodity sales.
-// No custody of GROW, no mint, no admin sweep, no NFT or Coin accounting.
+// Commodity purchases use direct payment; conversion funding is separately
+// accounted in conversion.gno. No mint, admin sweep or NFT settlement.
 const maxListingID=1000000000
 const maxListingAmount int64=1000000000000
 const maxSellerListings=10

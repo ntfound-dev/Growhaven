@@ -166,7 +166,7 @@ if [[ "$mode" == grow-market ]]; then
  python3 "$root/script/prepare-world-v01-local.py" "$work/candidate"
  node_dir="$work/market"
  mkdir "$node_dir"
- cp "$root/contracts/settlement/"{gnomod.toml,market.gno} "$node_dir/"
+ cp "$root/contracts/settlement/"{gnomod.toml,market.gno,conversion.gno} "$node_dir/"
  cat >>"$fixture" <<'EOF'
 func LocalCIMarketFund(cur realm,owner address){
  initialize(cur)
@@ -178,6 +178,10 @@ EOF
 package growhaven_v0_1
 func LocalCIMarketStock(cur realm){
  f:=requireFarm(caller(cur));if f.corn!=0||!canStore(f,3){panic("fixture stock unavailable")};f.corn=3
+}
+func LocalCIConversionCoins(cur realm){
+ f:=requireFarm(caller(cur));if f.coins!=20||f.profession!=""{panic("fixture progression unavailable")}
+ f.coins+=10980;issueCoin(10980);f.cashFlows[0].grants+=10980;f.tutorialHarvested=true;f.tutorialSold=true;f.profession="Rancher"
 }
 EOF
 fi
@@ -293,6 +297,35 @@ if [[ "$mode" == grow-market ]]; then
  same "$candidate.CoinSupply()" 'v1|40|0|40'
  same "$grow.TotalSupply()" '(100000000000000 int64)'
  echo "PASS: renamed candidate atomic GROW commodity sale, stale stock rollback, quote, caller, replay and conservation"
+ period="$(query "$realm.ConversionPeriod()" | sed -nE 's/.*\(([0-9]+) int64\).*/\1/p')"
+ [[ "$period" =~ ^[0-9]+$ ]]
+ call b "$candidate" LocalCIConversionCoins
+ deny 'unauthorized GROW market' b "$candidate" MarketDebitConversion -args "$b" -args 1000
+ deny 'conversion pool unavailable' b "$realm" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 0
+ call a "$grow" Transfer -args "$actor" -args 17
+ same "$realm.ConversionPoolState()" "v1|$period|0|100000000|0|0"
+ call a "$grow" Approve -args "$actor" -args 200000
+ call a "$realm" FundConversion -args 200000
+ same "$realm.ConversionPoolState()" "v1|$period|200000|100000000|200000|0"
+ deny 'conversion quote unavailable' b "$realm" ConvertCoinV01 -args 1000 -args 100001 -args "$period" -args 0
+ deny 'conversion debit unavailable' a "$realm" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 0
+ same "$candidate.CoinSupply()" 'v1|11020|0|11020'
+ call b "$realm" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 0
+ deny 'conversion quote unavailable' b "$realm" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 0
+ deny 'conversion quote unavailable' b "$realm" ConvertCoinV01 -args 1000 -args 100000 -args "$((period-1))" -args 100000
+ deny 'conversion quota unavailable' b "$realm" ConvertCoinV01 -args 10000 -args 1000000 -args "$period" -args 100000
+ call b "$realm" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 100000
+ deny 'conversion pool unavailable' b "$realm" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 200000
+ same "$candidate.CoinSupply()" 'v1|11020|2000|9020'
+ same "$candidate.CoinConversionState(\"$b\")" 'v1|2000|2000'
+ same "$candidate.RewardTreasury()" 'v1|2000|0,0,0|0,0,0'
+ same "$realm.ConversionPoolState()" "v1|$period|0|99800000|200000|200000"
+ same "$realm.ConversionWalletState(\"$b\")" "v1|$period|200000|800000|1000|100000"
+ same "$grow.BalanceOf(\"$a\")" '(699983 int64)'
+ same "$grow.BalanceOf(\"$b\")" '(300000 int64)'
+ same "$grow.BalanceOf(\"$actor\")" '(17 int64)'
+ same "$grow.TotalSupply()" '(100000000000000 int64)'
+ echo "PASS: funded candidate conversion, quota, stale quote, empty pool, unauthorized debit, Coin sink and GROW conservation"
  exit 0
 fi
 # Exercise the exported production authorization guards with actual signed

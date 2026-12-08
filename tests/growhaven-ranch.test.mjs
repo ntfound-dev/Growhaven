@@ -126,6 +126,17 @@ test("Chicken coop has accessible feed, water and three separate nests",()=>{
  for(const s of HEN_STATIONS.filter(s=>s.zone==="eggs"))assert.equal(henWorkTarget(s,"eggs"),HEN_NESTS[s.slot]);
 });
 test("Hen practice care and egg production do not duplicate collection",()=>{
- const h=createHenState(0);assert.equal(henCare(h,"eggs",0),true);assert.equal(henCare(h,"eggs",1),false);assert.equal(henCare(h,"feed",2),true);assert.equal(henStatus(h,2).state,"eat");assert.equal(henCare(h,"water",3),true);assert.equal(henStatus(h,3).state,"drink");assert.equal(henStatus(h,46).eggs,0);assert.equal(henStatus(h,47).eggs,2);
+ const h=createHenState(0);assert.equal(henCare(h,"eggs",0),true);assert.equal(henCare(h,"eggs",1),false);assert.equal(henCare(h,"feed",2),true);assert.equal(henStatus(h,2).state,"eat");assert.equal(henCare(h,"water",3),true);assert.equal(henStatus(h,3).state,"drink");assert.equal(henStatus(h,46).eggs,0);assert.equal(henStatus(h,47).eggs,4);
  const sick=createHenState(2);assert.equal(henStatus(sick,0).sick,true);assert.equal(henCare(sick,"treat",0),true);assert.equal(henStatus(sick,1).sick,false);
+});
+
+import {PREVIEW_EGGS,EGG_SCALE,EGG_OFFSETS,NEST_HEIGHT,henNestMotion,wantsNest} from "../gno3d/ranch-hen-nest.mjs";
+test("Hen climbs its ramp, settles on the eggs, then returns to the yard",()=>{
+ const n=HEN_NESTS[0],b={x:n.x,z:11.9,phase:"yard"};
+ assert.equal(PREVIEW_EGGS,4);assert.equal(EGG_OFFSETS.length,4);assert.ok(EGG_SCALE[1]<.12);
+ assert.equal(wantsNest(0,0,"idle",4),true);assert.equal(wantsNest(0,0,"eat",4),false);
+ let pose;for(let i=0;i<300;i++)pose=henNestMotion(b,n,true,.025);
+ assert.equal(pose.brood,true);assert.ok(Math.abs(pose.y-NEST_HEIGHT)<1e-6);
+ for(let i=0;i<300&&b.phase!=="yard";i++)pose=henNestMotion(b,n,false,.025);
+ assert.equal(b.phase,"yard");assert.ok(Math.abs(pose.y)<.04);
 });

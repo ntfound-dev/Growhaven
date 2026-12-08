@@ -134,3 +134,7 @@ Moved the rear return lane center from z=-20.0 to -20.7 and extended both connec
 ### 2026-12-08 — Chicken coop redesign
 
 Replaced closed-front sheds with a shaded open-front three-nest hen house, grain and water troughs, articulated walking/pecking hens, visible eggs, and a working hinged entrance. Player care at the corresponding station supports preview feed, water, treatment and egg collection with local-only state and a 45-second practice production cycle. Live FeedHen/CollectHen continue to use canonical ownership and transaction checks; water and illness are preview only. Capacity remains three hens. CI and device verification pending.
+
+### 2026-12-08 — Hen brooding and egg proportions
+
+Smaller eggs, four in each sample nest (canonical production remains two), and a staggered hen routine with approach, ramp climb, seated brooding and descent. Active feeding, drinking, illness and empty nests take precedence. Animation runs locally without generating rewards or changing the NFT/contract. Regression tests cover elevation and return to the yard. CI and device verification pending.

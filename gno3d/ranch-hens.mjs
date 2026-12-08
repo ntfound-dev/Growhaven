@@ -1,11 +1,12 @@
-import {HEN_HOUSE,HEN_FEED,HEN_WATER,HEN_NESTS} from "./ranch-layout.mjs?v=ranch11";
+import {HEN_HOUSE,HEN_FEED,HEN_WATER,HEN_NESTS} from "./ranch-layout.mjs?v=ranch12";
+import {PREVIEW_EGGS,EGG_SCALE,EGG_OFFSETS,NEST_HEIGHT,NEST_RAMP_START,NEST_RAMP_END,wantsNest,henNestMotion} from "./ranch-hen-nest.mjs?v=ranch12";
 const clamp=v=>Math.max(0,Math.min(100,v));
-export function createHenState(i){return {hunger:[79,36,62][i],thirst:[25,82,40][i],sick:i===2,last:0,action:null,until:0,eggAt:0,eggs:2};}
+export function createHenState(i){return {hunger:[79,36,62][i],thirst:[25,82,40][i],sick:i===2,last:0,action:null,until:0,eggAt:0,eggs:PREVIEW_EGGS};}
 export function henStatus(h,t){
  const dt=Math.max(0,t-h.last);h.last=Math.max(h.last,t);h.hunger=clamp(h.hunger+dt*.32);h.thirst=clamp(h.thirst+dt*.4);
  if(h.hunger>=98&&h.thirst>=98)h.sick=true;
  if(h.action&&t>=h.until)h.action=null;
- if(!h.eggs&&h.eggAt>0&&t>=h.eggAt&&!h.sick){h.eggs=2;h.eggAt=0;}
+ if(!h.eggs&&h.eggAt>0&&t>=h.eggAt&&!h.sick){h.eggs=PREVIEW_EGGS;h.eggAt=0;}
  return {hunger:Math.round(h.hunger),thirst:Math.round(h.thirst),sick:h.sick,eggs:h.eggs,state:h.action??(h.sick?"sick":h.thirst>=72?"thirsty":h.hunger>=72?"hungry":"idle")};
 }
 export function henCare(h,action,t){
@@ -31,10 +32,10 @@ export function buildChickenCoop(T,root,block){
   for(const side of [-1,1])block(n.x+side*1.22,.65,n.z,.12,.52,1.0,wood);
   block(n.x,.49,n.z-.48,2.5,.24,.10,wood);
   for(let j=0;j<10;j++)block(n.x+(j%5-2)*.40,.53,n.z+((j*7%5)-2)*.12,.32,.025,.045,0xe1c37b,0,.12);
-  const group=new T.Group();group.position.set(n.x,n.y+.10,n.z);root.add(group);
-  for(const dx of [-.24,.24]){const egg=new T.Mesh(eggGeo,eggMat);egg.position.x=dx;egg.scale.set(.13,.18,.13);egg.rotation.z=dx;egg.castShadow=true;group.add(egg);}eggs.push(group);
-  block(n.x,.20,n.z-.88,.72,.11,.87,wood,0,-.33);
-  for(let j=0;j<4;j++)block(n.x,.08+j*.055,n.z-1.19+j*.19,.76,.055,.06,cream);
+  const group=new T.Group();group.position.set(n.x,n.y+.025,n.z);root.add(group);
+  for(const [dx,dz] of EGG_OFFSETS){const egg=new T.Mesh(eggGeo,eggMat);egg.position.set(dx,EGG_SCALE[0],dz);egg.scale.set(...EGG_SCALE);egg.rotation.set(.48,dx,dx*2);egg.castShadow=true;group.add(egg);}eggs.push(group);
+  const run=NEST_RAMP_START-NEST_RAMP_END,angle=Math.atan2(NEST_HEIGHT,run);block(n.x,NEST_HEIGHT/2-.035,n.z-(NEST_RAMP_START+NEST_RAMP_END)/2,.72,.07,Math.hypot(run,NEST_HEIGHT),wood,0,-angle);
+  for(let j=0;j<6;j++){const u=(j+.5)/6;block(n.x,NEST_HEIGHT*u+.025,n.z-NEST_RAMP_START+run*u,.76,.045,.07,cream,0,-angle);}
  }
  for(const [v,water] of [[HEN_FEED,false],[HEN_WATER,true]]){
   block(v.x,.11,v.z,v.w,.18,v.d,water?0x82999b:wood);
@@ -52,19 +53,23 @@ export function buildChickenCoop(T,root,block){
   for(const side of [-1,1]){shape(head,0x302b25,side*.126,.12,.10,.028,.035,.026);shape(body,dark,side*.22,.38,-.02,.13,.19,.27);}
   for(let j=0;j<3;j++)shape(head,0xb84e3f,0,.25+j%2*.04,-.05+j*.065,.065,.10,.055);
   const feet=[-1,1].map(side=>{const leg=group(body,side*.10,.21,0);shape(leg,0xd5a34b,0,-.09,0,.035,.12,.035);shape(leg,0xd5a34b,0,-.19,.05,.085,.025,.095);return leg;});
-  return {g,body,head,feet,n,i};
+  return {g,body,head,feet,n,i,nest:{x:n.x,z:11.9,phase:"yard"}};
  });
  let preview=false,samples=[],assets=[],start=null,now=0;
- function setAnimals(count,p,portfolio){preview=p;start=null;now=0;samples=birds.map((_,i)=>createHenState(i));assets=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="hen"):[];birds.forEach((b,i)=>b.g.visible=i<count);eggs.forEach(e=>e.visible=false);}
+ function setAnimals(count,p,portfolio){preview=p;start=null;now=0;samples=birds.map((_,i)=>createHenState(i));assets=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="hen"):[];birds.forEach((b,i)=>{b.g.visible=i<count;b.g.position.set(b.n.x,0,11.9);b.nest={x:b.n.x,z:11.9,phase:"yard"};});eggs.forEach(e=>e.visible=false);}
  function status(i){return preview&&samples[i]?henStatus(samples[i],now):null;}
  function care(i,a){return preview&&samples[i]?henCare(samples[i],a,now):false;}
  function update(t){
   if(start===null)start=t;const next=t-start,dt=Math.min(.05,Math.max(0,next-now));now=next;
   let food=false,water=false;
-  for(const b of birds){const i=b.i,a=assets[i],s=status(i);eggs[i].visible=b.g.visible&&(preview?!!s?.eggs:!!(a&&a.price===0&&a.ready>0&&a.ready<=Date.now()/1000));if(!b.g.visible)continue;
+  for(const b of birds){const i=b.i,a=assets[i],s=status(i);const count=preview?s?.eggs??0:a&&a.price===0&&a.ready>0&&a.ready<=Date.now()/1000?2:0;eggs[i].visible=b.g.visible&&count>0;eggs[i].children.forEach((e,j)=>e.visible=j<count);if(!b.g.visible)continue;
    const mode=preview?s.state:"idle";food=food||!preview||s.hunger<72||mode==="eat";water=water||!preview||s.thirst<72||mode==="drink";
    const target=mode==="eat"?HEN_FEED:mode==="drink"?HEN_WATER:null;
-   const x=target?target.x+(i-1)*.45:b.n.x+Math.sin(now*.45+i)*.42,z=target?target.z+.65:11.9+.28*Math.cos(now*.55+i);
+   if(b.nest.phase==="yard"){b.nest.x=b.g.position.x;b.nest.z=b.g.position.z;}
+   const nest=henNestMotion(b.nest,b.n,wantsNest(now,i,mode,count),dt);
+   if(nest){b.g.position.set(nest.x,nest.y,nest.z);b.g.rotation.y=nest.yaw;b.body.position.y=nest.brood?-.17:.025*Math.abs(Math.sin(now*12));b.head.rotation.x=nest.brood?.14+.035*Math.sin(now*2):.06;b.feet.forEach((l,j)=>{l.visible=!nest.brood;l.rotation.x=nest.walking?.38*Math.sin(now*12+j*Math.PI):0;});continue;}
+   b.g.position.y=0;b.feet.forEach(l=>l.visible=true);
+   const x=target?target.x+(i-1)*.45:b.n.x+Math.sin(now*.36+i)*.65,z=target?target.z+.65:11.65+.36*Math.cos(now*.45+i);
    const dx=x-b.g.position.x,dz=z-b.g.position.z,dist=Math.hypot(dx,dz),step=Math.min(1,dist<.04?1:1.8*dt/dist);
    b.g.position.x+=dx*step;b.g.position.z+=dz*step;
    if(dist>.07)b.g.rotation.y=Math.atan2(dx,dz);else if(target)b.g.rotation.y=Math.atan2(target.x-b.g.position.x,target.z-b.g.position.z);

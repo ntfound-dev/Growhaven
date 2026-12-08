@@ -24,6 +24,7 @@ func starterTools(role string)[]string{
 func StarterPackTerms(role string)string{
  if !validRole(role){return "invalid"}
  out:="v1|"+role+"|";for i,kind:=range starterTools(role){if i>0{out+=","};out+=kind}
+ if role=="Farmer"{out+=",starterLand"}
  if role=="Rancher"{out+=",hen,cow"}
  if role=="Craftsman"{out+="tool"}
  out+="|";for i,g:=range starterSupplies(role){if i>0{out+=";"};out+=g.item+","+strconv.Itoa(g.quantity)}
@@ -52,6 +53,7 @@ func starterPreflight(owner address)string{
  for _,kind:=range tools{
   i:=farmToolIndex(kind);if i<0||f.farmToolIDs[i]!=0{return "starter equipment slot occupied"}
  }
+ if f.profession=="Farmer"&&(propertySequence>=maxBalance||f.workshop.starterLand!=0){return "starter land unavailable"}
  if f.profession=="Rancher"{
   if henCount>maxBalance-2||ranchClassUsage(f,0)>=ranchSpeciesCapacity(f,"hen")||ranchClassUsage(f,1)>=ranchSpeciesCapacity(f,"cow"){return "starter animal capacity"}
   slots:=0;for _,id:=range f.animalIDs{if id==0{slots++}}
@@ -89,10 +91,34 @@ func ClaimProfessionStarter(cur realm){
  if f.profession=="Craftsman"{mintStarterWorkshopTool(owner)}else{
   for _,kind:=range starterTools(f.profession){mintStarterTool(owner,kind)}
  }
+ if f.profession=="Farmer"{initProperty(cur);mintStarterLand(owner)}
  if f.profession=="Rancher"{
   initProductive(cur);now:=time.Now().Unix()
   mintStarterAnimal(owner,"hen",now);mintStarterAnimal(owner,"cow",now)
  }
  for _,g:=range starterSupplies(f.profession){p:=stock(f,g.item);*p+=g.quantity}
  starterClaims.Set(string(owner),f.profession)
+}
+
+// Base six tutorial plots become a permanent, wallet-bound productive
+// title on first Farmer starter claim. Paid expansion NFTs stay tradable.
+func mintStarterLand(owner address){
+ f:=requireFarm(owner)
+ if f.profession!="Farmer"||f.workshop.starterLand!=0||propertyLedger==nil||propertySequence>=maxBalance{panic("starter land unavailable")}
+ id:=propertySequence+1
+ if e:=propertyLedger.Mint(owner,assetID(id));e!=nil{panic(e.Error())}
+ propertySequence=id;propertyKinds.set(id,"starterLand");f.workshop.starterLand=id
+}
+func hasStarterLand(f *farm)bool{
+ id:=f.workshop.starterLand
+ return id>0&&propertyKinds.get(id)=="starterLand"&&farms.get(propertyOwner(id))==f
+}
+func requireFarmerLand(f *farm){
+ if f.profession=="Farmer"&&!hasStarterLand(f){panic("claim Farmer land NFT first")}
+}
+func StarterLandID(owner address)int{
+ f:=farms.get(owner);if f==nil||!hasStarterLand(f){return 0};return f.workshop.starterLand
+}
+func starterLandMetadata(tid string)string{
+ return `{"name":"Growhaven Starter Farmland #`+tid+`","description":"Permanent title to the six base farming plots. Non-transferable starter entitlement; paid expansion rights are transferable.","image":"data:image/svg+xml;base64,`+landImageBase64+`","properties":{"schema":"growhaven.property.v1","realm":"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_2","collection":"GH_PROPERTY","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"starterLand"},{"trait_type":"Capacity units","value":6},{"trait_type":"Transferable","value":false}]}`
 }

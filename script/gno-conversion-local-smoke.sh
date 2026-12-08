@@ -247,6 +247,10 @@ if [[ "$mode" == starter-v012 ]]; then
   call "$key" "$realm" LocalCIStarterTutorial
   call "$key" "$realm" SelectProfession -args "$role"
   same "$realm.StarterPackState(\"$owner\")" "v1|AVAILABLE|$role"
+  if [[ "$role" == Farmer ]]; then
+   deny 'claim Farmer land NFT first' "$key" "$realm" Plant -args 0
+   deny 'claim Farmer land NFT first' "$key" "$realm" PlantCorn -args 0
+  fi
   call "$key" "$realm" ClaimProfessionStarter
   same "$realm.StarterPackState(\"$owner\")" "v1|CLAIMED|$role"
   deny 'starter already claimed' "$key" "$realm" ClaimProfessionStarter
@@ -264,6 +268,17 @@ if [[ "$mode" == starter-v012 ]]; then
  same "$realm.ToolOwnerOf(\"9\")" "$d"
  same "$realm.ItemStock(\"$d\",\"wood\")" 'v1|8|0|0'
  same "$realm.ToolTotalSupply()" '(9 int64)'
+ same "$realm.PropertyTotalSupply()" '(1 int64)'
+ same "$realm.StarterLandID(\"$a\")" '(1 int)'
+ same "$realm.StarterLandID(\"$b\")" '(0 int)'
+ same "$realm.PropertyOwnerOf(\"1\")" "$a"
+ same "$realm.PropertyPortfolio(\"$a\")" 'v1|1,starterLand,0'
+ same "$realm.PropertyState(\"1\")" "v1|1|starterLand|$a|0|true"
+ same "$realm.GrowNFTQuote(\"$a\",\"GH_PROPERTY\",1)" 'unavailable'
+ deny 'starter land non-transferable' a "$realm" TransferProperty -args "$b" -args 1
+ deny 'starter land non-transferable' a "$realm" ListProperty -args 1 -args 10 -args 600
+ call a "$realm" Plant -args 0
+ same "$realm.ItemStock(\"$a\",\"seed\")" 'v1|11|0|0'
  same "$realm.CoinSupply()" 'v1|80|0|80'
  call e "$realm" Claim
  call e "$realm" LocalCIStarterTutorial
@@ -271,6 +286,8 @@ if [[ "$mode" == starter-v012 ]]; then
  call e "$realm" LocalCIStarterFill
  deny 'starter warehouse capacity' e "$realm" ClaimProfessionStarter
  same "$realm.StarterPackState(\"$e\")" 'v1|AVAILABLE|Farmer'
+ same "$realm.StarterLandID(\"$e\")" '(0 int)'
+ same "$realm.PropertyTotalSupply()" '(1 int64)'
  same "$realm.ToolTotalSupply()" '(9 int64)'
  echo "PASS: all four starter packs, actual NFT ownership, one-time claim, inventory and failed claim rollback"
  exit 0

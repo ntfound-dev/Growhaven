@@ -5,8 +5,9 @@ export const RANCH_SPAWN=Object.freeze({x:0,z:20.5});
 export const CATTLE_BARN=Object.freeze({id:"cattle",x:0,z:-12,w:22,d:12,kind:"cow",gate:3.2});
 export const COW_STALLS=Object.freeze([-8.75,-5.25,-1.75,1.75,5.25,8.75].map((x,i)=>Object.freeze({id:"stall-"+(i+1),x,z:-12.3,w:3.3,d:5.5})));
 export const CATTLE_ROOF=Object.freeze({x:0,z:-13.65,w:23,d:9.8});
-export const STALL_FEED=Object.freeze({x:-.72,z:2.25,w:1.32,d:.7});
-export const STALL_WATER=Object.freeze({x:.72,z:2.25,w:1.32,d:.7});
+export const STALL_FEED=Object.freeze({x:-.72,z:2.25,w:1.32,d:.7,surface:.64});
+export const STALL_WATER=Object.freeze({x:.72,z:2.25,w:1.32,d:.7,surface:.55});
+export function ranchTrough(slot,action){const s=COW_STALLS[slot],v=action==="feed"?STALL_FEED:action==="water"?STALL_WATER:null;return s&&v?{x:s.x+v.x,y:v.surface,z:s.z+v.z}:null;}
 export const COW_PENS=Object.freeze([CATTLE_BARN]);
 export const CATTLE_CARE=Object.freeze({type:"barn",kind:"cow",x:0,z:-8.5});
 export const CHICKEN_CARE=Object.freeze({type:"barn",kind:"hen",x:-12,z:9.2});

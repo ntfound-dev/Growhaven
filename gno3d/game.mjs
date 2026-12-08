@@ -12,10 +12,11 @@ import {farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,fenceBounds,canRestoreFe
 import {stick,approach,angleDelta,worldInput,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {readNftPortfolio} from "./chain/nft-portfolio.mjs";
-import {renderCanonicalBarn} from "./assets/animal-workspace.mjs?v=ranch5";
-import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction} from "./ranch-layout.mjs?v=ranch5";
-import {buildRanchScene} from "./ranch-scene.mjs?v=ranch5";
-import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction} from "./ranch-player.mjs?v=ranch5";
+import {renderCanonicalBarn} from "./assets/animal-workspace.mjs?v=ranch6";
+import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough} from "./ranch-layout.mjs?v=ranch6";
+import {buildRanchScene} from "./ranch-scene.mjs?v=ranch6";
+import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction} from "./ranch-player.mjs?v=ranch6";
+import {createRanchProps} from "./ranch-props.mjs?v=ranch6";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
 import {farmRoads,FENCES,farmHouses,farmShops,COOP} from "./layout.mjs";
 import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,MEALS,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "./poultry.mjs";
@@ -26,7 +27,7 @@ import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canF
 import {makeWorkRoute,chainWorkRoute,chainVisualDelta,farmWorkPose,fieldWorkTargets,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "./workpath.mjs?v=work28";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "./gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "./pond.mjs";
-import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=ranch5";
+import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "./chain/world-farm.mjs?v=ranch6";
 import {mountWorldPanel} from "./world-profile-panel.mjs?v=journal17";
 import {entrySession} from "./chain/entry-session.mjs";
 import {villagePortal,nearPortal} from "./village-layout.mjs";
@@ -750,6 +751,7 @@ box(fertilizerPouch,0,-.12,.23,.15,.14,.025,0x739251);
 fertilizerPouch.visible=false;
 const milkPail=new T.Group();tools.add(milkPail);mesh(milkPail,new T.CylinderGeometry(.16,.12,.25,12),0x8d9d9d,0,-.09,.04);mesh(milkPail,new T.CylinderGeometry(.145,.145,.02,12),0xf6efda,0,.036,.04);const pailHandle=mesh(milkPail,new T.TorusGeometry(.145,.018,5,16,Math.PI),0x5e6e6d,0,.03,.04);milkPail.visible=false;
 const medicineKit=new T.Group();tools.add(medicineKit);box(medicineKit,0,-.08,.08,.29,.24,.22,0xe7ddc6);box(medicineKit,0,-.08,.20,.13,.045,.015,0xa45448);box(medicineKit,0,-.08,.205,.045,.13,.015,0xa45448);medicineKit.visible=false;
+const ranchProps=createRanchProps(T,elbows[0],tools);
 const particles=Array.from({length:18},()=>{const m=ball(scene,0,0,0,.045,0xdab16a);m.castShadow=false;m.visible=false;return {m,age:0,life:0,from:new T.Vector3(),to:new T.Vector3()}});
 let work=null,burst=-1,natureWork=null;
 const axe=new T.Group();tools.add(axe);box(axe,0,-.09,0,.07,.46,.07,0x795638);box(axe,.11,-.30,0,.24,.15,.08,0xa6aba2);axe.visible=false;
@@ -945,13 +947,13 @@ function canUseHome(){return !!currentRoom&&!currentRoom.warehouse&&!homeBusy()&
 async function restAtSeat(action,args){if(!canUseHome()||chainWorld?.state().busy||chainWorld?.state().pending)return;clearInput();vx=vz=0;const pose={room:currentRoom,entering:0,leaving:0,hold:4,settled:false,confirmed:false,startYaw:body.rotation.y};seatScene=pose;notify("Taking a break…");ui();try{await chainWorld.actCommand({action,args},{onConfirmed:()=>{pose.confirmed=true;}});}finally{pose.settled=true;if(!pose.confirmed)pose.hold=0;}}
 async function sleepAtBed(){const h=currentRoom,s=chainWorld?.state();if(!h||h.warehouse||homeBusy()||s?.busy||s?.pending||!s?.snapshot?.claimed||Math.hypot(player.position.x-(h.x-.65),player.position.z-(h.z-1.6))>=1.45)return;clearInput();vx=vz=0;const pose={room:h,remaining:5,settled:false,confirmed:false};sleepScene=pose;notify("Going to sleep…");ui();try{await chainWorld.actCommand({action:"Recover",args:["sleep"]},{onConfirmed:()=>{pose.confirmed=true;}});}finally{pose.settled=true;if(!pose.confirmed)pose.remaining=0;}}
 
-function clearRanchWork(){ranchWork=null;can.visible=milkPail.visible=fertilizerPouch.visible=medicineKit.visible=false;can.rotation.x=0;}
+function clearRanchWork(){ranchWork=null;ranchProps.hide();can.visible=milkPail.visible=fertilizerPouch.visible=medicineKit.visible=false;can.rotation.x=0;}
 function startRanchWork(action,point,{preview=false,command=null,scope=null}={}){
  const spec=RANCH_ACTIONS[action],s=chainWorld?.state();if(!spec||!point||ranchWork||chainWork||homeBusy()||activeWorkspace!=="rancher"||s?.busy||s?.pending||preview!==ranchPreview)return false;
  if(Math.hypot(player.position.x-point.x,player.position.z-point.z)>1.95)return false;
  if(preview&&(!Number.isInteger(point.slot)||point.kind!=="cow"||!ranchScene.status(point.slot)))return false;
  if(!preview&&(!command||!scope||s?.scope?.account!==scope.account||s.scope.realm!==scope.realm||!ownedWorkspaces(s.profile).some(w=>w.id==="rancher")))return false;
- ranchWork={action,point,preview,command,scope,t:0,duration:spec.duration};clearInput();vx=vz=0;notify(spec.label+"…");return true;
+ ranchWork={action,point,preview,command,scope,t:0,duration:spec.duration,particleStep:-1};clearInput();vx=vz=0;notify(spec.label+"…");return true;
 }
 function finishRanchWork(w){
  clearRanchWork();clearInput();vx=vz=0;const s=chainWorld?.state();
@@ -1264,10 +1266,13 @@ function frame(){
   }
   if(w.elapsed>=w.duration-.00001){chainWork=null;vx=vz=0;can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=false;target=nearest();updateCrops(Date.now());ui();}
  }else if(ranchWork){
-  const w=ranchWork;w.t=Math.min(w.duration,w.t+dt);const pose=ranchWorkPose(w.action,w.t),face=Math.atan2(w.point.x-player.position.x,(w.point.kind==="cow"?w.point.z-1.5:w.point.z+1.4)-player.position.z);
+  const w=ranchWork;w.t=Math.min(w.duration,w.t+dt);const pose=ranchWorkPose(w.action,w.t),trough=w.point.kind==="cow"?ranchTrough(w.point.slot,w.action):null,aim=trough??{x:w.point.x,z:w.point.z+(w.point.kind==="cow"?-1.5:1.4)},face=Math.atan2(aim.x-player.position.x,aim.z-player.position.z);
   body.rotation.y+=angleDelta(body.rotation.y,face)*(1-Math.exp(-dt*16));body.rotation.x=pose.lean;body.position.y=pose.lower;
   arms[0].rotation.set(pose.left,0,.10);arms[1].rotation.set(pose.right,0,-.10);for(let i=0;i<2;i++){elbows[i].rotation.x=pose.elbow;legs[i].rotation.x=-pose.knee*.52;knees[i].rotation.x=pose.knee;}
-  can.visible=pose.prop==="water";can.rotation.x=pose.tilt;fertilizerPouch.visible=pose.prop==="feed";milkPail.visible=pose.prop==="milk";medicineKit.visible=pose.prop==="medicine";
+  // Explicitly hide farm implements; ranch feed is grass/forage in practice and grain on-chain.
+  can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=axe.visible=false;
+  const source=ranchProps.show(w.action,w.preview,w.point.kind,pose.tilt);milkPail.visible=pose.prop==="milk";medicineKit.visible=pose.prop==="medicine";
+  const step=Math.floor(w.t*10);if(source&&trough&&w.t>.65&&w.t<w.duration-.35&&step>w.particleStep){w.particleStep=step;source.getWorldPosition(handPos);let n=0;for(const item of particles){if(item.m.visible)continue;if(n++>=3)break;item.kind=w.action==="water"?"water":"ranch-feed";item.from.copy(handPos);item.to.set(trough.x+(rand()-.5)*.35,trough.y,trough.z+(rand()-.5)*.24);item.age=0;item.life=.30+rand()*.15;item.m.material=mat(w.action==="water"?0x83c8e4:w.preview?0x799b44:0xcaa34d);item.m.scale.set(w.action==="water"?.55:.62,w.action==="water"?1.2:.65,w.action==="water"?.55:1.7);item.m.position.copy(item.from);item.m.visible=true;}}
   canvas.dataset.ranchAction=w.action;if(w.t>=w.duration){finishRanchWork(w);delete canvas.dataset.ranchAction;ui();}
  }else if(natureWork){
   const w=natureWork;w.t=Math.min(w.duration,w.t+dt);const swing=Math.sin(w.t*10),face=Math.atan2(w.x-player.position.x,w.z-player.position.z);body.rotation.y+=angleDelta(body.rotation.y,face)*(1-Math.exp(-dt*14));

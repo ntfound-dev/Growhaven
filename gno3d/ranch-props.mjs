@@ -1,0 +1,18 @@
+// Dedicated ranch tools, not crop tools. Shared blade geometry keeps mobile cost low.
+export function createRanchProps(T,leftHand,rightHand){
+ const group=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;};
+ const materials=new Map(),boxGeo=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(1,1,1,12);
+ const mesh=(p,geo,color,x,y,z,sx,sy,sz)=>{if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.85}));const m=new T.Mesh(geo,materials.get(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;p.add(m);return m;};
+ const feed=group(leftHand,0,-.23,.12),grain=group(leftHand,0,-.23,.12),bucket=group(rightHand,0,-.10,.12);
+ for(let i=0;i<26;i++){const a=i*2.39996,r=.035+.105*Math.sqrt((i+1)/26),blade=mesh(feed,boxGeo,[0x668438,0x81994a,0xa6b55c,0xc0a757][i%4],Math.cos(a)*r,.02+(i%5)*.012,Math.sin(a)*r,.035,.34+(i%4)*.065,.022);blade.rotation.set(Math.sin(a)*.4, a,Math.cos(a)*.5);}
+ const tie=mesh(feed,cyl,0xb18c51,0,-.055,0,.125,.055,.125);
+ mesh(grain,boxGeo,0xb98c51,0,-.09,0,.29,.20,.27);mesh(grain,boxGeo,0xe1c27e,0,.025,0,.27,.035,.25);
+ for(let i=0;i<12;i++)mesh(grain,boxGeo,0xcfa443,(i%4-1.5)*.055,.053,(Math.floor(i/4)-1)*.07,.045,.025,.045);
+ mesh(bucket,new T.CylinderGeometry(.17,.135,.29,12,1,true),0x879e9f,0,-.17,0,1,1,1);mesh(bucket,cyl,0x748889,0,-.31,0,.135,.035,.135);
+ mesh(bucket,cyl,0x72b3c9,0,-.08,0,.153,.025,.153);
+ const handle=mesh(bucket,new T.TorusGeometry(.168,.016,6,14,Math.PI),0x596f70,0,-.025,0,1,1,1);handle.rotation.z=Math.PI;
+ const outlet=group(bucket,0,-.055,.145);
+ function hide(){feed.visible=grain.visible=bucket.visible=false;bucket.rotation.x=0;}
+ function show(action,preview,kind,tilt){hide();if(action==="feed"){const p=preview&&kind==="cow"?feed:grain;p.visible=true;return p;}if(action==="water"){bucket.visible=true;bucket.rotation.x=tilt;return outlet;}return null;}
+ hide();return {hide,show};
+}

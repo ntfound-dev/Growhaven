@@ -1,6 +1,7 @@
-import {cowLife} from "./ranch-life.mjs?v=ranch5";
-import {createSampleCow,sampleCowPose,sampleCowStatus,applySampleCare} from "./ranch-player.mjs?v=ranch5";
-import {COW_STALLS} from "./ranch-layout.mjs?v=ranch5";
+import {cowLife} from "./ranch-life.mjs?v=ranch6";
+import {createSampleCow,sampleCowPose,sampleCowStatus,applySampleCare} from "./ranch-player.mjs?v=ranch6";
+import {COW_STALLS} from "./ranch-layout.mjs?v=ranch6";
+import {COW_RIG,troughContact} from "./ranch-contact.mjs?v=ranch6";
 
 // Reused low-poly geometry and material cache, with articulated heads and limbs.
 export function createRanchActors(T,root){
@@ -20,7 +21,7 @@ export function createRanchActors(T,root){
   const g=group(root,s.x,0,s.z),body=group(g),white=0xf5ecda,dark=i%3===1?0x80503a:0x383833,pink=0xdca49a,cream=0xe6d0a9;
   const torso=shape(body,white,0,1.12,-.13,.64,.62,1.03);shape(body,white,0,1.04,.54,.52,.55,.67);
   for(const [x,y,z,sx,sy,sz] of [[.53,1.18,-.34,.18,.37,.48],[-.52,1.1,.1,.19,.34,.46],[.1,1.66,-.25,.32,.08,.38],[-.21,1.35,-.95,.27,.29,.16]])shape(body,dark,x,y,z,sx,sy,sz,low);
-  const neck=group(body,0,1.27,.55);shape(neck,white,0,.02,.27,.36,.48,.58);shape(neck,dark,0,.12,.05,.37,.13,.27);
+  const neck=group(body,0,COW_RIG.neckY,COW_RIG.neckZ);shape(neck,white,0,.02,.27,.36,.48,.58);shape(neck,dark,0,.12,.05,.37,.13,.27);
   const head=group(neck,0,.02,.53);shape(head,white,0,0,0,.36,.40,.40);
   shape(head,dark,-.17,.13,.18,.20,.24,.20,low);const muzzle=shape(head,pink,0,-.22,.30,.34,.19,.24);
   const jaw=shape(head,white,0,-.30,.21,.25,.09,.24);
@@ -50,11 +51,12 @@ export function createRanchActors(T,root){
  function update(t){
   if(clockStart===null)clockStart=t;const elapsed=Math.max(0,t-clockStart);now=elapsed;
   for(const c of cows){if(!c.g.visible)continue;const q=preview?sampleCowPose(samples[c.i],elapsed,c.i):cowLife(elapsed,c.i,false),w=elapsed+c.i;
-   c.g.position.set(c.s.x+q.x,0,c.s.z+q.z);
-   c.body.position.y=-q.sick*.24;c.body.rotation.z=.055*q.sick*Math.sin(w);c.torso.scale.y=.62*(1+.025*Math.sin(w*1.7));
-   c.neck.rotation.x=q.pitch+.025*Math.sin(w*1.1);c.head.rotation.y=q.state==="hungry"?.16*Math.sin(w*3):.035*Math.sin(w);
+   const contact=troughContact(q.state,q.blend),pose=contact??q,ill=contact?0:q.sick;
+   c.g.position.set(c.s.x+pose.x,0,c.s.z+pose.z);
+   c.body.position.y=-ill*.24;c.body.rotation.z=.055*ill*Math.sin(w);c.torso.scale.y=.62*(1+.025*Math.sin(w*1.7));
+   c.neck.rotation.x=pose.pitch+(contact?0:.025*Math.sin(w*1.1));c.head.rotation.y=contact?0:q.state==="hungry"?.16*Math.sin(w*3):.035*Math.sin(w);
    c.jaw.position.y=-.30-.045*q.chew;c.tail.rotation.z=(q.state==="hungry"?.5:.20)*Math.sin(w*2.3)*q.energy;
-   c.legs.forEach((l,i)=>{l.rotation.x=q.sick*(i%2?.26:-.26)+(q.state==="hungry"?.07*Math.sin(w*4+i):0);});
+   c.legs.forEach((l,i)=>{const stepping=contact&&q.blend<.98?.13*Math.sin(w*11+i*Math.PI):0;l.rotation.x=ill*(i%2?.26:-.26)+stepping+(q.state==="hungry"?.07*Math.sin(w*4+i):0);});
    c.label.visible=preview&&["hungry","thirsty","sick","recover"].includes(q.state);
    if(c.label.visible)c.label.material=statusMaterial(q.state);
   }

@@ -55,3 +55,11 @@ test("Player care replaces the autonomous worker and uses explicit, local sample
  const actors=readFileSync(new URL("../gno3d/ranch-actors.mjs",import.meta.url),"utf8");assert.doesNotMatch(actors,/workerLife|const npc=/);
  const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/else if\(ranchWork\)/);assert.match(game,/if\(w.preview\)\{const ok=ranchScene.care/);
 });
+
+import {troughContact,mouthPosition} from "../gno3d/ranch-contact.mjs";
+import {ranchTrough} from "../gno3d/ranch-layout.mjs";
+test("Cow mouth contacts the actual feed and water surface, not the ground or adjacent stall",()=>{
+ for(const state of ["eat","drink"]){const v=state==="eat"?STALL_FEED:STALL_WATER,p=troughContact(state,1),m=mouthPosition(p);assert.ok(Math.abs(m.x-v.x)<1e-8);assert.ok(Math.abs(m.y-v.surface)<1e-8);assert.ok(Math.abs(m.z-v.z)<1e-8);assert.ok(p.z<1.2);assert.ok(Math.abs(p.x)+.65<COW_STALLS[0].w/2);assert.ok(Object.values(troughContact(state,0)).every(v=>Math.abs(v)<1e-8));}
+ for(let i=0;i<COW_STALLS.length;i++)for(const action of ["feed","water"]){const t=ranchTrough(i,action),v=action==="feed"?STALL_FEED:STALL_WATER;assert.equal(t.x,COW_STALLS[i].x+v.x);assert.equal(t.z,COW_STALLS[i].z+v.z);}
+ const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/ranchProps.show\(w.action/);assert.match(game,/can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=axe.visible=false/);
+});

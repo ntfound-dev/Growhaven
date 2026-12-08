@@ -102,3 +102,7 @@ The communal barn now has six aligned preview slots, continuous ventilated roof 
 ### 2026-12-08 — Player-driven ranch care
 
 Removed the autonomous ranch worker. The existing player avatar performs feed, fill-water, milking, treatment and supported hen-care animation through the existing rig. Walk to an individual cow from the service aisle and open its care panel. Preview cows retain local hunger, thirst, sickness and recovery during the visit and respond to player actions; preview milk yields no inventory. Live FeedCow/CollectCow and FeedHen/CollectHen remain contract-authoritative, with one guarded submission after the selected animation; water and medicine remain preview-only until the contract supports them. No extra NPC, fake blockchain balances or automatic transactions. CI/device validation pending.
+
+### 2026-12-08 — Trough contact and ranch equipment
+
+Cow muzzle positioning is derived from actual stall food/water coordinates and articulated neck rig, shared via ranch-contact.mjs. The animal shifts and lowers its head into the intended trough, not the adjacent ground. Preview food is visible green forage, with empty hungry/thirsty troughs and replenishment through player care. Dedicated ranch-props.mjs gives players a grass bundle in preview, grain for canonical corn feeding, and a metal water bucket; crop watering can, sickle and fertilizer pouch are explicitly hidden during ranch care. Particles travel to the selected trough. Canonical feed still consumes corn, not grass. CI/device validation pending.

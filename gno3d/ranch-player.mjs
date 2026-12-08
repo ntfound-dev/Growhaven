@@ -12,8 +12,8 @@ export function ranchWorkPose(action,t){
  const spec=RANCH_ACTIONS[action];if(!spec)return null;
  const blend=smooth(Math.min(t,spec.duration-t)/.28),wave=Math.sin(t*9);
  const poses={
-  feed:[.25,-.55-.22*wave,-1.03+.2*wave,.22,.17,.08],
-  water:[.29,-.5,-1.13,.15,.22,.06],
+  feed:[.28,-.88-.10*wave,-.93+.10*wave,.22,.17,.08],
+  water:[.32,-.45,-1.18,.18,.22,.06],
   milk:[.58,-.85-.18*wave,-.85+.18*wave,.38,.43,.23],
   treat:[.34,-.8,-1.12+.10*wave,.25,.30,.09],
   eggs:[.55,-.6,-1.05+.15*wave,.33,.40,.20]

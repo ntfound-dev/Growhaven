@@ -30,18 +30,19 @@ export function henNestMotion(b,n,wants,dt){
 export function henRoutine(t,i,mode,eggs,flock=null){
  if(flock==="eat"||flock==="drink")return flock;
  if(mode==="eat"||mode==="drink")return mode;
- if(mode==="sick")return "rest";
+ if(mode==="sick")return (Math.max(0,t)%12)<8?"rest":"walk";
  if(mode==="recover")return "walk";
  const phase=(Math.max(0,t)+i*13)%54;
- if(phase<8)return "walk";
+ if(phase<10)return "walk";
  if(phase<20)return "eat";
- if(phase<32)return "drink";
+ if(phase<24)return "walk";
+ if(phase<34)return "drink";
  if(phase<49&&eggs>0)return "brood";
  return "walk";
 }
 // Wide unobstructed lane behind the two troughs. Keeps paths clear of the house.
 export function henYardTarget(t,i){
- const points=[[-16.2,11.9],[-13.3,11.65],[-10.7,11.9],[-7.8,11.65],[-12,12.05]];
+ const points=[[-16.2,11.9],[-13.3,11.85],[-10.7,11.9],[-7.8,11.85],[-12,12.05]];
  const [x,z]=points[(Math.floor(Math.max(0,t)/3)+i*2)%points.length];
  return {x,z};
 }

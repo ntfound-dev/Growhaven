@@ -1,8 +1,8 @@
-import {CATTLE_BARN,CATTLE_ROOF,RANCH_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch13";
-import {createRanchActors} from "./ranch-actors.mjs?v=ranch13";
-import {createManurePiles} from "./ranch-manure.mjs?v=ranch13";
-import {createRanchGates} from "./ranch-gates.mjs?v=ranch13";
-import {buildChickenCoop} from "./ranch-hens.mjs?v=ranch13";
+import {CATTLE_BARN,CATTLE_ROOF,RANCH_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch14";
+import {createRanchActors} from "./ranch-actors.mjs?v=ranch14";
+import {createManurePiles} from "./ranch-manure.mjs?v=ranch14";
+import {createRanchGates} from "./ranch-gates.mjs?v=ranch14";
+import {buildChickenCoop} from "./ranch-hens.mjs?v=ranch14";
 
 // Only presentation. Static timber and building meshes are batched by color.
 export function buildRanchScene(T,root){
@@ -91,7 +91,11 @@ export function buildRanchScene(T,root){
  sign("MILK & MANURE",barn.x+5.9,barn.z-barn.d/2-.35);
  const c=CHICKEN_RUN;floor(c,0xc2aa7c);fence(c);
  const chickens=buildChickenCoop(T,root,block);
- sign("CHICKEN COOP",c.x+3.5,c.z-c.d/2+.18);
+ // Small physical sign fixed to the gate header, rather than a floating billboard.
+ const coopCanvas=document.createElement("canvas");coopCanvas.width=512;coopCanvas.height=96;
+ const cc=coopCanvas.getContext("2d");cc.fillStyle="#795733";cc.fillRect(0,0,512,96);cc.strokeStyle="#e4cda2";cc.lineWidth=4;cc.strokeRect(5,5,502,86);cc.fillStyle="#fff0d6";cc.font="bold 36px Georgia";cc.textAlign="center";cc.textBaseline="middle";cc.fillText("CHICKEN COOP",256,48);
+ const coopMap=new T.CanvasTexture(coopCanvas);coopMap.colorSpace=T.SRGBColorSpace;
+ const coopBoard=new T.Mesh(new T.PlaneGeometry(2.42,.45),new T.MeshBasicMaterial({map:coopMap}));coopBoard.position.set(c.x,2.56,c.z-c.d/2-.155);coopBoard.rotation.y=Math.PI;root.add(coopBoard);
  const a=APIARY;floor(a,0xa6ad70);fence(a);
  for(const dx of [-3.6,0,3.6])for(const dz of [-1.8,1.8]){
   const x=a.x+dx,z=a.z+dz;

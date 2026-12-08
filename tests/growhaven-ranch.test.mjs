@@ -127,7 +127,7 @@ test("Chicken coop has accessible feed, water and three separate nests",()=>{
 });
 test("Hen practice care and egg production do not duplicate collection",()=>{
  const h=createHenState(0);assert.equal(henCare(h,"eggs",0),true);assert.equal(henCare(h,"eggs",1),false);assert.equal(henCare(h,"feed",2),true);assert.equal(henStatus(h,2).state,"eat");assert.equal(henCare(h,"water",3),true);assert.equal(henStatus(h,3).state,"drink");assert.equal(henStatus(h,46).eggs,0);assert.equal(henStatus(h,47).eggs,4);
- const sick=createHenState(2);assert.equal(henStatus(sick,0).sick,true);assert.equal(henCare(sick,"treat",0),true);assert.equal(henStatus(sick,1).sick,false);
+ const sick=createHenState(2);sick.sick=true;assert.equal(henStatus(sick,0).sick,true);assert.equal(henCare(sick,"treat",0),true);assert.equal(henStatus(sick,1).sick,false);
 });
 
 import {PREVIEW_EGGS,EGG_SCALE,EGG_OFFSETS,NEST_HEIGHT,henNestMotion,wantsNest} from "../gno3d/ranch-hen-nest.mjs";
@@ -164,4 +164,13 @@ test("Hen routines cycle through the yard, both troughs and brooding; player car
  assert.equal(careFlock(h,"water",2,henCare),true);assert.ok(h.every(v=>v.thirst===8&&v.action==="drink"));
  for(let t=0;t<18;t+=3)for(let i=0;i<3;i++){const q=henYardTarget(t,i);assert.ok(q.z>=11.65&&q.z<=12.05&&q.x>-17&&q.x< -7);}
  for(const v of [HEN_FEED,HEN_WATER])for(let i=0;i<3;i++){const q=henTroughSpot(v,i);assert.ok(Math.abs(q.x-v.x)<v.w/2&&q.z>v.z+v.d/2);}
+});
+
+import {MAX_HEN_DROPPINGS,henDroppingPoint} from "../gno3d/ranch-hen-droppings.mjs";
+test("All three sample hens start healthy and have varied routines; sick hens still occasionally move",()=>{
+ for(let i=0;i<3;i++){const h=createHenState(i);assert.equal(h.sick,false);const seen=new Set();for(let t=0;t<54;t+=.25)seen.add(henRoutine(t,i,"idle",4));for(const a of ["walk","eat","drink","brood"])assert.ok(seen.has(a));}
+ assert.equal(henRoutine(10,2,"sick",4),"walk");assert.equal(henRoutine(2,2,"sick",4),"rest");
+});
+test("Hen manure stays in the yard and has a fixed rendering budget",()=>{
+ assert.equal(MAX_HEN_DROPPINGS,18);assert.ok(henDroppingPoint(-12,11.95,Math.PI/2));assert.equal(henDroppingPoint(-12,7.5,0),null);assert.equal(henDroppingPoint(-12,14,0),null);
 });

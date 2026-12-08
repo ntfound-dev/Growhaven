@@ -142,3 +142,7 @@ Smaller eggs, four in each sample nest (canonical production remains two), and a
 ### 2026-12-08 — Active hens and accessible chicken gate
 
 Chicken entrance uses two sliding leaves with matching collision, avoiding the outward swing obstruction at the normal player approach. Healthy hens cycle through a wide yard lane, feed, water and brooding; preview sick hens rest until treated or given care. Filling the shared troughs in preview attracts all three hens for fourteen seconds, taking priority over nest visits; they descend the ramp before moving to the trough. The player performs the existing feed/water animation. Live feed remains one contract-authorized animal action, with a visual flock response only after confirmation; no extra production or inventory rewards. CI and device verification pending.
+
+### 2026-12-08 — Chicken coop visual cleanup and litter
+
+All sample hens begin healthy rather than forcing the third hen into permanent sickness. Sick hens can still move intermittently; flock care takes precedence. Added a bounded 18-patch cosmetic chicken litter pool with a short dropping pose, kept away from troughs and the door. Refined timber framing, continuous roof panels, ramp access, and a smaller physical gate-header sign instead of a large floating label. No new contract rewards or cleaning action. CI and device appearance pending.

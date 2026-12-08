@@ -1,3 +1,4 @@
+import {professionScene} from "../gno3d/profession-estates.mjs";
 import test from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";
 import {VILLAGE_PORTAL,STATIONS,nearPortal,nearestStation,villageDestination} from "../gno3d/village-layout.mjs";
 const file=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
@@ -192,7 +193,7 @@ test("Full village fountain and minimap share a true center and all eight distri
  for(const id of ["market","well"]){const old=STATIONS.find(s=>s.id===id),s=full.find(s=>s.id===id);assert.equal(s.x,old.x);assert.equal(s.z,id==="market"?-6.4:old.z);assert.equal(villageStations(false).find(s=>s.id===id),old);}
  const cafe=cafeCourt(full.find(s=>s.id==="well"));assert.ok(Math.abs(cafe.x)+cafe.r<26.4&&Math.abs(cafe.z)+cafe.r<26.4);
  const market=full.find(s=>s.id==="market"),approach=stationApproach(market);assert.equal(nearbyFacility(approach.x,approach.z,2.4,true)?.id,"market");
- assert.match(file("gno3d/village.mjs"),/fountain=group\(fountainPoint.x,fountainPoint.z\)/);assert.match(file("gno3d/village.mjs"),/villageMapStations\(full,WORLD_SCALE\)/);
+ assert.match(file("gno3d/village.mjs"),/fountain=group\(fountainPoint.x,fountainPoint.z\)/);assert.match(file("gno3d/village.mjs"),/for\(const s of layout.map\)/);assert.deepEqual(professionScene(true,false,null).map,markers);assert.deepEqual(professionScene(true,false,null).fountain,f);
 });
 
 test("Village guide cancellation remains defined after minimap initialization",()=>{

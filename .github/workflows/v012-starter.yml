@@ -1,12 +1,5 @@
 name: V0.1.2 starter signed CI
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'contracts/v012/**'
-      - 'script/prepare-v012-release.py'
-      - 'script/gno-conversion-local-smoke.sh'
-      - '.github/workflows/v012-starter.yml'
   workflow_dispatch:
 permissions:
   contents: read

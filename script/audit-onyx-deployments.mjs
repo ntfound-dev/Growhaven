@@ -16,6 +16,14 @@ async function query(endpoint,data){
  if(!b||b.Error!==null||typeof b.Data!=="string")throw Error("Query failed: "+endpoint);
  return Buffer.from(b.Data,"base64").toString("utf8");
 }
+const gitBlob=bytes=>{const b=Buffer.from(bytes,"utf8");return createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");};
+async function historicalWorldManifest(){
+ const raw=await readFile(new URL("../contracts/release/world-full-onyx-simulation.json",import.meta.url),"utf8");
+ if(gitBlob(raw)!=="42020a181d32f9924d04bb67cc78f907c214cd3d")throw Error("Historical World Full manifest changed");
+ const m=JSON.parse(raw);
+ if(m.realm!==prefix+"/world_full"||m.chain!==GNO_CHAIN_ID||m.source_commit!=="70fbef73e6e52ac6a6bbd93479208dfd8cf50c11"||Object.keys(m.files).length!==13)throw Error("Invalid historical World Full manifest");
+ return m;
+}
 export async function auditTarget(name,{queryFn=query,sourceFiles=readSources}={}){
  if(!Object.hasOwn(targets,name))throw Error("Unknown deployment target");
  const realm=prefix+"/"+name;
@@ -23,13 +31,18 @@ export async function auditTarget(name,{queryFn=query,sourceFiles=readSources}={
  if(!["absent","inert","live"].includes(meta.status))throw Error("Unrecognized package status");
  const result={name,realm,status:meta.status,source:"not checked",read:"not checked"};
  if(meta.status!=="live")return result;
- const expected=await sourceFiles(targets[name]);
+ const historical=name==="world_full"?await historicalWorldManifest():null;
+ const expected=historical?Object.entries(historical.files).filter(([file])=>file.endsWith(".gno")):await sourceFiles(targets[name]);
+ if(historical){result.sourceBaseline="historical deployed World Full manifest";result.sourceCommit=historical.source_commit;result.candidateSourceNotCompared=true;}
  const mismatches=[],sourceFailures=[];
  const hash=s=>createHash("sha256").update(s,"utf8").digest("hex");
  for(const [file,content] of expected){
   try{
    const actual=await queryFn("vm/qfile",realm+"/"+file);
-   if(actual!==content){mismatches.push(file);sourceFailures.push({file,reason:"byte mismatch",expectedSha256:hash(content),actualSha256:hash(actual),expectedBytes:Buffer.byteLength(content),actualBytes:Buffer.byteLength(actual)});}
+   if(historical?gitBlob(actual)!==content:actual!==content){
+    mismatches.push(file);
+    sourceFailures.push(historical?{file,reason:"historical blob mismatch",expectedBlob:content,actualBlob:gitBlob(actual),actualBytes:Buffer.byteLength(actual)}:{file,reason:"byte mismatch",expectedSha256:hash(content),actualSha256:hash(actual),expectedBytes:Buffer.byteLength(content),actualBytes:Buffer.byteLength(actual)});
+   }
   }catch{mismatches.push(file);sourceFailures.push({file,reason:"qfile unavailable"});}
  }
  result.source=mismatches.length?"mismatch or unavailable":"listed source bytes match";

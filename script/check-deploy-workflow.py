@@ -130,6 +130,7 @@ expected_signed = {
     "state-scale": "bash script/gno-conversion-local-smoke.sh state-scale",
     "nft-lifecycle": "bash script/gno-conversion-local-smoke.sh nft-lifecycle",
     "conversion": "bash script/gno-conversion-local-smoke.sh",
+    "grow-settlement": "bash script/gno-conversion-local-smoke.sh grow-settlement",
     "controller": "bash script/gno-conversion-local-smoke.sh controller",
     "presale": "bash script/gno-conversion-local-smoke.sh presale",
     "presale-refund": "bash script/gno-conversion-local-smoke.sh presale-refund",
@@ -151,7 +152,7 @@ assert gate["steps"][0]["env"] == {
 }
 assert 'test "$UNIT_RESULT" = success' in gate["steps"][0]["run"]
 assert 'test "$SIGNED_RESULT" = success' in gate["steps"][0]["run"]
-print("All ten parallel signed Gno suites and aggregate gate verified")
+print("All eleven parallel signed Gno suites and aggregate gate verified")
 
 # All active CI and deployment toolchains must use the same immutable release.
 release = "v1.8.1-rc.1"

@@ -95,3 +95,23 @@ test("controller pre/post stages cannot be skipped",()=>{
   }
  }
 });
+
+test("World Full checks immutable historical manifest, never candidate source",async()=>{
+ const files=[];
+ const result=await auditTarget("world_full",{
+  sourceFiles:()=>{throw Error("candidate source must not be used");},
+  queryFn:async(endpoint,data)=>{
+   if(endpoint==="vm/qpkgmeta_json")return '{"status":"live"}';
+   if(endpoint==="vm/qfile"){files.push(data.split("/").at(-1));return "tampered";}
+   if(data.endsWith(".TotalSupply()"))return "(0 int64)";
+   return "(0 int)";
+  }
+ });
+ assert.equal(result.sourceBaseline,"historical deployed World Full manifest");
+ assert.equal(result.candidateSourceNotCompared,true);
+ assert.equal(files.length,12);
+ assert.ok(!files.some(f=>f.startsWith("v01-")));
+ assert.equal(result.mismatches.length,12);
+ assert.equal(result.sourceFailures[0].reason,"historical blob mismatch");
+ assert.equal(result.source,"mismatch or unavailable");
+});

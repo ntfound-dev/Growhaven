@@ -112,3 +112,6 @@ Critical deployment blocker: contracts/grow/conversion.gno authorizes only the e
 
 ## Economy design decision
 See [Master Economy Design V0.1](master-economy-v01.md) for the proposed GROW-primary peer commerce / Coin-operations split, parity target, sensitivity model, settlement and auto-sign release gates. No live contract or prices changed.
+
+## CI settlement proof and historical inventory
+Signed local grow-settlement shard 48044323845 / 147401624630 passed (exact allowance, rollback, custody, refund, replay, surplus and fixed supply). Updated deployment workflow regression validator to require all eleven signed suites. Onyx inventory now checks live World Full qfile source against the pinned historical deployment manifest blob instead of the evolving candidate directory; true historical mismatches remain fatal. This is read-only and does not approve or deploy V0.1. Candidate source is intentionally not compared to the live old realm. New CI verification pending.

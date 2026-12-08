@@ -63,6 +63,7 @@ func harvestCorn(f *farm,slot int,now int64) string {
  f.corn+=amount
  finishSoil(f,maxLand+slot,p.fertilized)
  f.cornSlots[slot]=cropSlot{}
+ farmHarvestTool(f)
  recordDailyWork(f,now)
  return ""
 }

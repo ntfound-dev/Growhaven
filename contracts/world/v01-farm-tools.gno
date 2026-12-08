@@ -13,7 +13,7 @@ var farmToolKinds=[5]string{"hoe","sickle","wateringCan","sprayer","irrigationKi
 type farmToolRecord struct{kind string;uses,nonce,price int;deadline int64}
 type farmToolTable struct{tree avl.Tree}
 func(t *farmToolTable)get(id int)*farmToolRecord{
- v,ok:=t.tree.Get(strconv.Itoa(id));if !ok{return nil};return v.(*farmToolRecord)
+ v:=t.tree.Get(strconv.Itoa(id));if v==nil{return nil};return v.(*farmToolRecord)
 }
 func(t *farmToolTable)set(id int,r *farmToolRecord){t.tree.Set(strconv.Itoa(id),r)}
 var farmToolRecords farmToolTable
@@ -98,5 +98,5 @@ func FarmEquipmentState(owner address)string{
  return out
 }
 func farmToolMetadata(tid string,r *farmToolRecord)string{
- return `{"name":"Growhaven `+r.kind+` #`+tid+`","description":"Repairable farm equipment. Live durability is read from ToolDurability.","image":"data:image/svg+xml;base64,`+toolImageBase64+`","properties":{"schema":"growhaven.tool.v2","collection":"GH_TOOL","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"`+r.kind+`"},{"trait_type":"Maximum charges","value":`+strconv.Itoa(farmToolMax(r.kind))+`}]}`
+ return `{"name":"Growhaven `+r.kind+` #`+tid+`","description":"Repairable farm equipment. Live durability is read from ToolDurability.","image":"data:image/svg+xml;base64,` +farmToolArtBase64(r.kind)+`","properties":{"schema":"growhaven.tool.v2","collection":"GH_TOOL","token_id":"`+tid+`"},"attributes":[{"trait_type":"Kind","value":"`+r.kind+`"},{"trait_type":"Maximum charges","value":`+strconv.Itoa(farmToolMax(r.kind))+`}]}`
 }

@@ -1,6 +1,6 @@
 package world_full
 
-import "testing"
+import ("testing";"strings";"encoding/base64")
 
 func TestV01TypedFarmTools(cur realm,t *testing.T){
  oldToken,oldLedger,oldSequence,oldRecords,oldFarms:=toolToken,toolLedger,toolSequence,farmToolRecords,farms
@@ -21,4 +21,17 @@ func TestV01TypedFarmTools(cur realm,t *testing.T){
  plantCrop(farmer,1,400);waterCrop(farmer,1,401)
  if farmer.plots[1].ready!=430||farmer.plots[1].care.irrigated||ToolTotalSupply()!=1{t.Fatal("broken NFT stays owned, basic fallback")}
  if repairFarmTool(a,1)==""||repairFarmTool(b,1)!=""||farmer.parts!=0||ToolDurability("1")!=10{t.Fatal("repair ownership and material")}
+}
+
+func TestV01FarmToolArtwork(t *testing.T){
+ seen:=map[string]bool{}
+ for _,kind:=range farmToolKinds{
+  image:=farmToolArtBase64(kind)
+  if image==toolImageBase64||seen[image]{t.Fatal("distinct artwork required")}
+  seen[image]=true
+  decoded,e:=base64.StdEncoding.DecodeString(image)
+  if e!=nil||!strings.HasPrefix(string(decoded),"<svg ")||!strings.HasSuffix(string(decoded),"</svg>"){t.Fatal("invalid SVG artwork")}
+  meta:=farmToolMetadata("1",&farmToolRecord{kind:kind})
+  if !strings.Contains(meta,"data:image/svg+xml;base64,"+image)||!strings.Contains(meta,kind){t.Fatal("metadata artwork mismatch")}
+ }
 }

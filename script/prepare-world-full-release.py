@@ -14,7 +14,7 @@ if dst.exists() or dst == root or root in dst.parents:
     raise SystemExit("Use a new temporary directory outside the repository")
 expected = {"farm.gno", "valley.gno", "profession.gno", "market.gno",
             "leaderboard.gno", "needs.gno", "assets.gno", "continuation.gno",
-            "social-assets.gno", "productive-nft.gno", "production.gno", "conversion.gno", "v01-foundation.gno", "v01-kitchen.gno", "v01-farmer.gno", "v01-compost.gno", "v01-farm-tools.gno"}
+            "social-assets.gno", "productive-nft.gno", "production.gno", "conversion.gno", "v01-foundation.gno", "v01-kitchen.gno", "v01-farmer.gno", "v01-compost.gno", "v01-farm-tools.gno", "v01-tool-art.gno"}
 files = {p.name for p in source.glob("*.gno") if not p.name.endswith("_test.gno")}
 if files != expected:
     raise SystemExit("Unexpected canonical source files")

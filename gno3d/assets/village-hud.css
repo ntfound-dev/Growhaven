@@ -57,3 +57,8 @@ body[data-shared-hud] #village-map:not(.map-expanded){display:none}
 body[data-shared-hud] #village-map.map-expanded{top:97px;left:auto;right:max(8px,env(safe-area-inset-right));width:min(210px,58vw,42dvh);padding:0}
 body[data-shared-hud] #network{font:500 11px system-ui;color:#665841;margin:0}
 @media(max-width:350px){body[data-shared-hud] #village-game-hud button{min-width:30px;min-height:32px}body[data-shared-hud] #village-game-hud>div>button{width:30px}}
+
+/* Keep the four zoom corners and every toolbar icon inside its viewBox. */
+body[data-shared-hud] #village-game-hud svg{display:block;flex:0 0 17px;width:17px;height:17px;overflow:visible}
+body[data-shared-hud] #village-game-hud>div,body[data-shared-hud] #village-camera-actions{flex-shrink:0}
+body[data-shared-hud] #village-camera-actions button{box-sizing:border-box;flex-shrink:0}

@@ -237,3 +237,6 @@ Camera parity correction: Public Village, Chef and Craftsman now use exactly two
 
 
 Village HUD polish: compact title/gate and single icon toolbar, map closed by default, live village counts moved into Menu. Removed yellow meeting circle, decorative plaza ring and interaction ground ring; destination hints and walking remain intact. Replaced sprout fountain with tiered hollow stone basin, flowing jets and lightweight ripple animation, same center and collision footprint. Shared with Chef/Craftsman estates. No smart contract changes.
+
+
+Profession gates are positioned at the west (Chef) and east (Craftsman) boundary, facing their straight entry roads; rotated collision posts, paving, fence gaps, guide and minimap share the gate coordinates. Fixed clipped zoom SVG corner path and prevented toolbar icon shrinkage. Existing farm/ranch routes retained. Frontend only.

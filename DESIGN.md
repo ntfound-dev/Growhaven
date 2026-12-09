@@ -35,14 +35,14 @@ A warm, stylized farming and village game, not a SaaS dashboard. Think of the ha
 | paper-backdrop | #161B15B8 | Dialog backdrop |
 | paper-frame-shadow | #3B2A1466 | Timber depth |
 | HUD surface | #6B4A2B (paper-wood) | All Village and estate HUD buttons |
-| HUD text | #FFF6E4 (paper-on-wood) | 14px labels under icons |
+| HUD text | #FFF6E4 (paper-on-wood) | 12px Public Village labels; 14px estate labels |
 | HUD edge | #3B2A14 (paper-ink) | 2px border, 4px lower edge |
 | HUD active | #F2C14E (paper-gold) | Gold Auto-sign icon and dot; selected toggle edge |
-| HUD location | #FBEFC9 (paper-paper) | Passive pinned location plaque, never a button |
+| HUD location | #FBEFC9 (paper-paper) | Passive pinned location and objective plaques; Public Village has a 2px wood outline |
 
 The previous green HUD design is superseded. Existing green variables remain temporarily for out-of-scope farm, ranch and wallet code; they are not the HUD design standard and must not be used for new HUD controls.
 
-Typography: `--paper-display: Georgia, serif`; `--paper-body: system-ui, sans-serif`. Target 12px minimum in stations, 14px in HUD controls and dialogs; 16px on mobile text inputs; headings 22–24px and 17px primary action. Body line-height 1.35–1.5; keep copy under 80 characters per line where practical. Radius 10px, primary radius 14px, primary minimum height 54px, content gutter 12px, bottom 16px.
+Typography: `--paper-display: Georgia, serif`; `--paper-body: system-ui, sans-serif`. Target 12px minimum in stations, 12px in Public Village HUD controls, 14px in estate HUD controls and dialogs; 16px on mobile text inputs; headings 22–24px and 17px primary action. Body line-height 1.35–1.5; keep copy under 80 characters per line where practical. Radius 10px, primary radius 14px, primary minimum height 54px, content gutter 12px, bottom 16px.
 
 Calculated WCAG contrast (opaque token pairs, not a rendered accessibility audit): ink/paper 11.98:1; muted/paper 8.25:1; cream/wood 7.41:1; cream/primary 4.95:1; danger/paper 6.27:1; HUD cream/wood 7.41:1.
 
@@ -53,7 +53,7 @@ Calculated WCAG contrast (opaque token pairs, not a rendered accessibility audit
 | Timber header | 3px wood frame, cream text, 22–24px Georgia, 52–54px header minimum; Quest Board uses an 80px header grid | Close button 34–36px minimum; visible focus; keep header sticky where useful |
 | Paper | One surface, thin row separators, no nested decorative cards | Scroll content rather than horizontal overflow |
 | Chip | Neutral chip or paper-tab, rounded | Active gold, explicit aria-pressed, fine-pointer hover paper-tab |
-| HUD control | Timber, 2px ink border with 4px lower edge, cream 14px labels below icons | Active Auto-sign: gold icon and dot; directory and phone use circular controls. Location plaque is non-interactive; keep the center clear. |
+| HUD control | Timber, 2px ink border with 4px lower edge, cream labels below icons | Public Village: 44px high actions, 20px icons and 12px labels; Directory/Phone circles 56px with 22px icons and 12px labels below. Active Auto-sign: gold icon and dot. Location and objective plaques are non-interactive; keep the center clear. |
 | Icon tab | Quest Board 40px circle, 24px icon, 2px wood edge, 12px label | Gold on selection; no decorative animations |
 | Primary | 54px minimum, 2px dark border, 6px lower edge, 14px radius, cream Georgia 17px | Active shifts 4px, hover hud-action where used, disabled .55; keep one emphasized action per decision |
 | Destructive | Transparent, danger text and 2px danger edge, 44px minimum | Explicit confirmation if destructive; no preselected consent |

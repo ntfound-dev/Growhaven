@@ -6,7 +6,57 @@ const three=await readFile(new URL("../node_modules/three/build/three.module.js"
 await mkdir("browser-evidence",{recursive:true});
 async function captureDialog(page,id,name){const modal=page.locator(id);await modal.waitFor({state:"visible"});const layout=await modal.evaluate(e=>{const r=e.getBoundingClientRect(),header=e.querySelector("header"),style=getComputedStyle(e),primary=[...e.querySelectorAll(".game-primary,.game-primary-fallback")].filter(b=>b.getClientRects().length&&getComputedStyle(b).backgroundColor==="rgb(86, 115, 75)");return {width:innerWidth,left:r.left,right:r.right,scroll:e.scrollWidth,client:e.clientWidth,font:style.fontSize,header:getComputedStyle(header).backgroundColor,backdrop:getComputedStyle(e,"::backdrop").backgroundColor,modal:e.matches(":modal"),primary:primary.length,primaryHeight:primary[0]?.getBoundingClientRect().height??0};});assert.equal(layout.width,360);assert.ok(layout.left>=0&&layout.right<=360&&layout.scroll<=layout.client+1,JSON.stringify(layout));assert.equal(layout.font,"14px");assert.equal(layout.header,"rgb(107, 74, 43)");assert.match(layout.backdrop,/^rgba\(22, 27, 21, 0\.72/);assert.equal(layout.modal,true);assert.ok(layout.primary<=1);if(layout.primary)assert.ok(layout.primaryHeight>=54);await page.screenshot({path:"browser-evidence/round1-"+name+"-360.png"});}
 
-async function captureHud(page,name){const info=await page.locator("#village-game-hud").evaluate(e=>{const buttons=[...e.querySelectorAll("button")].filter(b=>b.getClientRects().length&&getComputedStyle(b).visibility!=="hidden"),dock=document.querySelector(".village-dock"),d=dock.getBoundingClientRect();return {width:innerWidth,buttons:buttons.map(b=>{const s=getComputedStyle(b),r=b.getBoundingClientRect();return {id:b.id,left:r.left,right:r.right,top:r.top,bottom:r.bottom,bg:s.backgroundColor,border:s.borderTopWidth,edge:s.borderBottomWidth,font:s.fontSize};}),dock:{left:d.left,right:d.right}};});assert.equal(info.width,360);for(const b of info.buttons){assert.equal(b.bg,"rgb(107, 74, 43)");assert.equal(b.border,"2px");assert.equal(b.edge,"4px");assert.equal(b.font,"14px");assert.ok(b.left>=0&&b.right<=360&&b.bottom<=800,JSON.stringify(b));}assert.ok(info.dock.left>=0&&info.dock.right<=360);assert.equal(await page.locator("#near-station").evaluate(e=>e.closest("button")===null),true);for(const selector of ["#station-toggle:not(.near-facility)","#phone-shortcut"]){const control=page.locator(selector);if(await control.isVisible()){const dimensions=await control.evaluate(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height,radius:getComputedStyle(e).borderTopLeftRadius}));assert.ok(Math.abs(dimensions.w-dimensions.h)<=1,JSON.stringify(dimensions));assert.equal(dimensions.radius,"999px");}}await page.screenshot({path:"browser-evidence/round2-hud-"+name+"-360.png"});}
+async function captureHud(page,name){
+ const info=await page.locator("#village-game-hud").evaluate(e=>{
+  const visible=b=>b.getClientRects().length&&getComputedStyle(b).visibility!=="hidden";
+  const rect=b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+  const buttons=[...e.querySelectorAll("button")].filter(visible).map(b=>{
+   const s=getComputedStyle(b),icon=b.querySelector("svg");
+   return {id:b.id,...rect(b),bg:s.backgroundColor,border:s.borderTopWidth,edge:s.borderBottomWidth,font:s.fontSize,icon:icon?rect(icon):null};
+  });
+  const title=document.querySelector(".village-header>div"),heading=title.querySelector("h1"),titleStyle=getComputedStyle(title);
+  const plaques=[...document.querySelectorAll(".destination-hint,#village-next-hint")].filter(visible).map(b=>{const s=getComputedStyle(b);return {bg:s.backgroundColor,border:s.borderTopWidth,edge:s.borderTopColor};});
+  const wallet=document.querySelector("#village-wallet-hud");
+  return {width:innerWidth,height:innerHeight,compact:!document.body.hasAttribute("data-estate"),walletVisible:!!wallet&&visible(wallet),buttons,dock:rect(document.querySelector(".village-dock")),title:{bg:titleStyle.backgroundColor,border:titleStyle.borderTopWidth,edge:titleStyle.borderTopColor,font:getComputedStyle(heading).fontSize},plaques};
+ });
+ // Preserve real browser evidence even if a design invariant fails.
+ await page.screenshot({path:"browser-evidence/round2-hud-"+name+"-360.png"});
+ assert.equal(info.width,360);
+ for(const b of info.buttons){
+  assert.equal(b.bg,"rgb(107, 74, 43)");assert.equal(b.border,"2px");assert.equal(b.edge,"4px");
+  assert.equal(b.font,info.compact?"12px":"14px");
+  assert.ok(b.left>=0&&b.right<=360&&b.bottom<=800,JSON.stringify(b));
+  if(info.compact){assert.equal(b.height,44);assert.equal(b.icon?.width,20);assert.equal(b.icon?.height,20);}
+ }
+ assert.ok(info.dock.left>=0&&info.dock.right<=360);
+ assert.equal(await page.locator("#near-station").evaluate(e=>e.closest("button")===null),true);
+ if(info.compact){
+  const top=info.buttons.filter(b=>["village-menu-toggle","village-map-trigger","village-camera-toggle","village-session-toggle"].includes(b.id));
+  assert.equal(top.length,4);
+  assert.ok(top.every(b=>b.top===top[0].top),"HUD actions must share one row");
+  assert.ok(top.every((b,i)=>i===0||b.left>=top[i-1].right),"HUD actions must not overlap");
+  if(!info.walletVisible)assert.ok(top[0].bottom<info.height*0.15,"HUD must leave 85% of the viewport height clear");
+  assert.deepEqual(info.title,{bg:"rgb(107, 74, 43)",border:"2px",edge:"rgb(59, 42, 20)",font:"18px"});
+  for(const plaque of info.plaques)assert.deepEqual(plaque,{bg:"rgb(251, 239, 201)",border:"2px",edge:"rgb(107, 74, 43)"});
+ }
+ for(const selector of ["#station-toggle:not(.near-facility)","#phone-shortcut"]){
+  const control=page.locator(selector);
+  if(await control.isVisible()){
+   const dimensions=await control.evaluate(e=>{
+    const r=e.getBoundingClientRect(),s=getComputedStyle(e),icon=getComputedStyle(e,"::before");
+    const node=[...e.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());
+    const range=document.createRange();if(node)range.selectNodeContents(node);
+    const label=node?range.getBoundingClientRect():null;
+    return {w:r.width,h:r.height,radius:s.borderTopLeftRadius,bottom:r.bottom,font:s.fontSize,icon:icon.width,label:label?{top:label.top,bottom:label.bottom,left:label.left,right:label.right}:null};
+   });
+   assert.ok(Math.abs(dimensions.w-dimensions.h)<=1,JSON.stringify(dimensions));assert.equal(dimensions.radius,"999px");
+   if(info.compact){
+    assert.equal(dimensions.w,56);assert.equal(dimensions.h,56);assert.equal(dimensions.font,"12px");assert.equal(dimensions.icon,"22px");
+    assert.ok(dimensions.label&&dimensions.label.top>=dimensions.bottom-1&&dimensions.label.bottom<=info.height&&dimensions.label.left>=0&&dimensions.label.right<=info.width,JSON.stringify(dimensions));
+   }
+  }
+ }
+}
 const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 try{
  // Real village panel at 360 CSS pixels, with an isolated locked wallet.

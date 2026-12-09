@@ -33,7 +33,7 @@ func qualifyReferralV013(owner address,now int64)string{
  if !reviewFresh(p.id,now){return "fresh referral risk review required"}
  parent:=characterOwners.get(rec.parent);a:=farms.get(parent)
  if parent==owner||!starterComplete(a)||profileFor(parent)==nil{return "referrer unavailable"}
- v:=&a.referralRewards
+ v:=&a.v013.referralRewards
  if v.valid>=maxBalance||v.points>=maxBalance{return "referral count limit"}
  week:=epoch(now);if v.week!=week{v.week=week;v.weekly=0}
  rec.qualifiedAt=now
@@ -53,19 +53,19 @@ func QualifyReferral(cur realm){
 func ReferralRewards(owner address)string{
  p:=profileFor(owner);if p==nil{return "uncreated"}
  f:=farms.get(owner);if f==nil{return "unclaimed"}
- v:=f.referralRewards;weekly:=0;if v.week==epoch(time.Now().Unix()){weekly=v.weekly}
+ v:=f.v013.referralRewards;weekly:=0;if v.week==epoch(time.Now().Unix()){weekly=v.weekly}
  return "v1|"+strconv.Itoa(v.valid)+"|"+strconv.Itoa(weekly)+"|"+strconv.Itoa(v.points)+"|"+strconv.FormatBool(v.achievements&1!=0)+"|"+strconv.Itoa(v.cosmetics[0])+"|"+strconv.Itoa(v.cosmetics[1])+"|"+strconv.FormatBool(RankedWins(owner,"Weekly Referral")>0)+"|"+strconv.FormatBool(referralQualificationEnabled)+"|"+strconv.FormatBool(referralRewardEnabled)
 }
 func hasReferralCosmetic(owner address,kind string)bool{
  f:=farms.get(owner);i:=referralCosmeticIndex(kind)
  if f==nil||i<0{return false}
- id:=f.referralRewards.cosmetics[i]
+ id:=f.v013.referralRewards.cosmetics[i]
  return id>0&&propertyOwner(id)==owner&&propertyKinds.get(id)==kind
 }
 func mintReferralCosmetic(owner address,kind string)(int,string){
  f:=farms.get(owner);i:=referralCosmeticIndex(kind)
  if !starterComplete(f)||i<0||propertyLedger==nil||propertySequence>=maxBalance{return 0,"cosmetic unavailable"}
- v:=&f.referralRewards
+ v:=&f.v013.referralRewards
  if v.valid<referralMilestone(kind)||v.cosmetics[i]!=0{return 0,"milestone unavailable"}
  id:=propertySequence+1
  if e:=propertyLedger.Mint(owner,assetID(id));e!=nil{return 0,e.Error()}
@@ -79,7 +79,7 @@ func ClaimReferralCosmetic(cur realm,kind string)int{
 }
 func referralCosmeticRows(owner address,f *farm)string{
  out:=""
- for i,id:=range f.referralRewards.cosmetics{
+ for i,id:=range f.v013.referralRewards.cosmetics{
   if id==0{continue}
   kind:="referral_banner";if i==1{kind="referral_crest"}
   if !hasReferralCosmetic(owner,kind){panic("referral cosmetic index inconsistent")}
@@ -88,7 +88,7 @@ func referralCosmeticRows(owner address,f *farm)string{
  return out
 }
 func referralCosmeticState(owner address,id int,kind string)string{
- if !hasReferralCosmetic(owner,kind)||farms.get(owner).referralRewards.cosmetics[referralCosmeticIndex(kind)]!=id{return "missing"}
+ if !hasReferralCosmetic(owner,kind)||farms.get(owner).v013.referralRewards.cosmetics[referralCosmeticIndex(kind)]!=id{return "missing"}
  return "v1|"+strconv.Itoa(id)+"|"+kind+"|"+string(owner)+"|0|true"
 }
 func referralCosmeticMetadata(tid,kind string)string{

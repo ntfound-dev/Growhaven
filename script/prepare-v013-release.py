@@ -59,7 +59,7 @@ def patch_fence(target):
         if s.count(old) != 1:
             raise ValueError("Unexpected V0.1.3 fence hook: " + name + ": " + old[:80])
         p.write_text(s.replace(old, new, 1))
-    replace("valley.gno", "    fenceSlots [12]bool", "    fenceSlots [12]bool\n    fenceNFTs [24]int\n    installedFenceIDs [12]int")
+    replace("valley.gno", "    fenceSlots [12]bool", "    fenceSlots [12]bool\n    v013 playerStateV013")
     replace("continuation.gno", "func startCraft(f *farm,slot int,item string,now int64)string{\n requireStarterProperty(f,\"Craftsman\")", "func startCraft(f *farm,slot int,item string,now int64)string{\n requireStarterProperty(f,\"Craftsman\")\n if item==\"fence\"&&(f.profession!=\"Craftsman\"||!hasStarterProperty(f)){return \"primary Craftsman title required\"}")
     replace("continuation.gno", "if farmToolIndex(j.item)>=0{return \"use FinishFarmTool for NFT output\"}", "if j.item==\"fence\"{return \"use FinishFenceNFT\"}\n if farmToolIndex(j.item)>=0{return \"use FinishFarmTool for NFT output\"}")
     replace("continuation.gno", "farmToolIndex(f.craftJobs[i].item)>=0){return \"invalid batch output; NFT tools settle individually\"}", "(farmToolIndex(f.craftJobs[i].item)>=0||f.craftJobs[i].item==\"fence\")){return \"invalid batch output; NFTs settle individually\"}")
@@ -81,7 +81,6 @@ def patch_activity(target):
         if s.count(old) != 1:
             raise ValueError("Unexpected V0.1.3 activity hook: " + name + ": " + old[:80])
         p.write_text(s.replace(old, new, 1))
-    replace("valley.gno", "    fenceNFTs [24]int", "    fenceNFTs [24]int\n    activityV013 productionActivityV013")
     replace("farm.gno", "\tif kind==\"wheat\"{f.tutorialHarvested=true}\n\trecordDailyWork(f,now)", "\tif kind==\"wheat\"{f.tutorialHarvested=true}\n\trecordPrimaryProduction(f,\"Farmer\",now)\n\trecordDailyWork(f,now)")
     replace("continuation.gno", "*out++;f.achievements|=8;f.chefJobs[slot]=0;f.chefRecipes[slot]=\"\";recordDailyWork(f,now)", "*out++;f.achievements|=8;f.chefJobs[slot]=0;f.chefRecipes[slot]=\"\";recordPrimaryProduction(f,\"Chef\",now);recordDailyWork(f,now)")
     replace("continuation.gno", "f.craftJobs[slot]=craftJob{};f.achievements|=64;recordDailyWork(f,now);work(f);return \"\"", "f.craftJobs[slot]=craftJob{};f.achievements|=64;recordPrimaryProduction(f,\"Craftsman\",now);recordDailyWork(f,now);work(f);return \"\"")
@@ -100,8 +99,7 @@ def patch_ranking(target):
         if value.count(old) != count:
             raise ValueError("Unexpected V0.1.3 ranking hook: " + name + ": " + old[:80])
         path.write_text(value.replace(old, new))
-    replace("valley.gno", "    activityV013 productionActivityV013", "    activityV013 productionActivityV013\n    rankingOwner address\n    rankingEntries [7]rankEntryV013\n    operatingWeek int64\n    operatingCash int64")
-    replace("farm.gno", "total++;farmIndex.set(total,owner);issueCoin(20)", "total++;farmIndex.set(total,owner);issueCoin(20)\n\tf:=farms.get(owner);f.rankingOwner=owner;syncWealthRank(f)")
+    replace("farm.gno", "total++;farmIndex.set(total,owner);issueCoin(20)", "total++;farmIndex.set(total,owner);issueCoin(20)\n\tf:=farms.get(owner);f.v013.rankingOwner=owner;syncWealthRank(f)")
     replace("leaderboard.gno", "f.scores[kind]+=points", "f.scores[kind]+=points\n setRankV013(f,kind,week,int64(f.scores[kind]))")
     replace("leaderboard.gno", "_=caller(cur);finalizeBoard(time.Now().Unix())", "_=caller(cur);now:=time.Now().Unix();finalizeBoard(now);finalizeRankWeeks(now)")
     replace("continuation.gno", "f.coins-=n;spendCoin(n);return true", "f.coins-=n;spendCoin(n);syncWealthRank(f);return true")
@@ -130,7 +128,6 @@ def patch_referral_rewards(target):
         if value.count(old) != 1:
             raise ValueError("Unexpected V0.1.3 referral reward hook: " + name + ": " + old[:80])
         path.write_text(value.replace(old, new, 1))
-    replace("valley.gno", "    rankingEntries [7]rankEntryV013", "    rankingEntries [rankCategoryCountV013]rankEntryV013\n    referralRewards referralRewardsV013")
     replace("productive-nft.gno", "if kind==\"fence\"{return moveFenceNFT(owner,to,id,settlement)}", "if referralCosmeticKind(kind){return \"referral cosmetic non-transferable\"}\n if kind==\"fence\"{return moveFenceNFT(owner,to,id,settlement)}")
     replace("productive-nft.gno", "if kind==\"fence\"{return listFenceNFT(owner,id,price,ttl,now)}", "if referralCosmeticKind(kind){return 0,\"referral cosmetic non-transferable\"}\n if kind==\"fence\"{return listFenceNFT(owner,id,price,ttl,now)}")
     replace("productive-nft.gno", "if kind==\"fence\"{return fencePropertyState(owner,id)}", "if referralCosmeticKind(kind){return referralCosmeticState(owner,id,kind)}\n if kind==\"fence\"{return fencePropertyState(owner,id)}")
@@ -170,7 +167,7 @@ def build(dst):
                 patch_activity(target)
                 patch_ranking(target)
                 patch_referral_rewards(target)
-                for module in ("referral.gno", "equipment.gno", "fence.gno", "activity.gno", "ranking.gno", "referral-rewards.gno", "identity-review.gno"):
+                for module in ("referral.gno", "equipment.gno", "fence.gno", "activity.gno", "ranking.gno", "referral-rewards.gno", "identity-review.gno", "player-state.gno"):
                     (target / module).write_text((ROOT / "contracts/v013" / module).read_text())
             packages.append({"realm": PREFIX + new, "files": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
         manifest = {"schema": 1, "release": "growhavenV0.1.3", "stage": "development-incomplete",

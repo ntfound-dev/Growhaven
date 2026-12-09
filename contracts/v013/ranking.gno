@@ -112,17 +112,17 @@ func advanceRankV013(kind int,week int64){
 }
 func finalizeRankWeeks(now int64){for k:=0;k<rankCategoryCountV013;k++{if !lifetimeRankV013(k){advanceRankV013(k,epoch(now))}}}
 func setRankV013(f *farm,kind int,week,points int64){
- if f==nil||!f.rankingOwner.IsValid()||kind<0||kind>=rankCategoryCountV013{return}
+ if f==nil||!f.v013.rankingOwner.IsValid()||kind<0||kind>=rankCategoryCountV013{return}
  advanceRankV013(kind,week);b:=&rankedBoards[kind]
  if b.week!=week{return}
- old:=&f.rankingEntries[kind]
+ old:=&f.v013.rankingEntries[kind]
  if old.active&&old.week==week{
   if old.points==points{return}
-  k:=rankKeyV013{owner:f.rankingOwner,points:old.points}
+  k:=rankKeyV013{owner:f.v013.rankingOwner,points:old.points}
   if rankPositionV013(b.root,k)==0{panic("rank index inconsistent")}
   b.root=rankDeleteV013(b.root,k)
  }
- b.root=rankInsertV013(b.root,rankKeyV013{owner:f.rankingOwner,points:points})
+ b.root=rankInsertV013(b.root,rankKeyV013{owner:f.v013.rankingOwner,points:points})
  *old=rankEntryV013{active:true,week:week,points:points}
 }
 // Wealth includes reserved Coin escrow, excludes GROW and NFT valuations.
@@ -130,11 +130,11 @@ func syncWealthRank(f *farm){if f!=nil{setRankV013(f,5,0,int64(f.coins)+int64(f.
 // Candidate cash-basis operating flow, not audited inventory-cost profit.
 // No grants, personal transfers, capital assets, escrow locks or GROW.
 func recordOperatingCash(f *farm,delta,now int64){
- if f==nil||!f.rankingOwner.IsValid()||delta==0{return}
+ if f==nil||!f.v013.rankingOwner.IsValid()||delta==0{return}
  week:=epoch(now)
- if f.operatingWeek!=week{f.operatingWeek=week;f.operatingCash=0}
- if delta>0&&f.operatingCash>9223372036854775807-delta||delta<0&&f.operatingCash< -9223372036854775807-delta{panic("operating accounting limit")}
- f.operatingCash+=delta;setRankV013(f,6,week,f.operatingCash)
+ if f.v013.operatingWeek!=week{f.v013.operatingWeek=week;f.v013.operatingCash=0}
+ if delta>0&&f.v013.operatingCash>9223372036854775807-delta||delta<0&&f.v013.operatingCash< -9223372036854775807-delta{panic("operating accounting limit")}
+ f.v013.operatingCash+=delta;setRankV013(f,6,week,f.v013.operatingCash)
 }
 // New candidate ABI. Rows: owner,points,playerID,username,gender,appearance,role.
 // Legacy Leaderboard and Scores remain unchanged for the existing frontend.
@@ -148,7 +148,7 @@ func RankedLeaderboard(category string)string{
 // v1|period|position|points|participants. Zero rank = not entered this period.
 func RankedPlayer(owner address,category string)string{
  kind:=rankCategoryV013(category);f:=farms.get(owner);if kind<0{return "invalid"};if f==nil{return "unclaimed"}
- week:=rankWeekV013(kind,rankNow());b:=&rankedBoards[kind];e:=f.rankingEntries[kind]
+ week:=rankWeekV013(kind,rankNow());b:=&rankedBoards[kind];e:=f.v013.rankingEntries[kind]
  position,points,count:=0,int64(0),0
  if b.active&&b.week==week{
   count=rankSizeV013(b.root)

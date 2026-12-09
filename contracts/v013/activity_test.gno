@@ -16,5 +16,5 @@ func TestV013NoProductionBeforeStarter(t *testing.T){
  f:=&farm{profession:"Chef"}
  recordPrimaryProduction(f,"Chef",100)
  recordPrimaryProduction(f,"Craftsman",100)
- if f.activityV013.completed!=0||f.activityV013.weekly!=0{t.Fatal("unclaimed production counted")}
+ if f.v013.activityV013.completed!=0||f.v013.activityV013.weekly!=0{t.Fatal("unclaimed production counted")}
 }

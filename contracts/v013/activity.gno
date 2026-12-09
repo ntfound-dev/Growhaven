@@ -19,7 +19,7 @@ func starterComplete(f *farm)bool{
 }
 func recordPrimaryProduction(f *farm,role string,now int64){
  if f==nil||f.profession!=role||!starterComplete(f){return}
- a:=&f.activityV013
+ a:=&f.v013.activityV013
  if a.completed<maxBalance{a.completed++}
  week:=epoch(now)
  if a.week!=week{a.week=week;a.weekly=0}
@@ -44,28 +44,28 @@ func recordDistinctReferralPeer(a *productionActivityV013,id int){
 // transfers, NPC purchases, barter, or GROW volume counts here. A matching
 // commodity role is necessary, but fungible stock provenance is not proven.
 func recordReferralOrder(buyer,seller address,b,s *farm,item string,quantity,reward int){
- if buyer==seller||quantity<1||reward<1||!starterComplete(b)||!starterComplete(s)||s.activityV013.completed<1||commodityRole(item)!=roleIndex(s.profession){return}
+ if buyer==seller||quantity<1||reward<1||!starterComplete(b)||!starterComplete(s)||s.v013.activityV013.completed<1||commodityRole(item)!=roleIndex(s.profession){return}
  sp,bp:=profileFor(seller),profileFor(buyer)
  if sp==nil||bp==nil{return}
  rec:=referralRecord(sp.id)
  if rec==nil||rec.parent==0||!independentReferralPeers(sp.id,bp.id){return}
- recordDistinctReferralPeer(&s.activityV013,bp.id)
+ recordDistinctReferralPeer(&s.v013.activityV013,bp.id)
 }
 // Read-only progress. The two distinct peers are a provisional evidence
 // threshold, not authorization to qualify or issue points.
 func referralEvidenceReady(f *farm)bool{
- return starterComplete(f)&&f.activityV013.completed>0&&f.activityV013.tradePeerCount==2
+ return starterComplete(f)&&f.v013.activityV013.completed>0&&f.v013.activityV013.tradePeerCount==2
 }
 func ReferralActivity(owner address)string{
  p:=profileFor(owner);if p==nil{return "uncreated"}
  f:=farms.get(owner);if f==nil{return "unclaimed"}
- a:=f.activityV013
+ a:=f.v013.activityV013
  return "v1|"+strconv.FormatBool(f.tutorialHarvested&&f.tutorialSold)+"|"+f.profession+"|"+strconv.FormatBool(starterComplete(f))+"|"+strconv.Itoa(a.completed)+"|"+strconv.Itoa(a.tradePeerCount)+"|"+strconv.FormatBool(referralEvidenceReady(f))
 }
 // Raw completed primary jobs for Chef/Craftsman and other roles. Separate
 // versioned read leaves legacy Scores ABI unchanged. Not leaderboard ranks.
 func PrimaryProductionActivity(owner address)string{
  f:=farms.get(owner);if f==nil{return "unclaimed"}
- a:=f.activityV013;week:=epoch(time.Now().Unix());n:=0;if a.week==week{n=a.weekly}
+ a:=f.v013.activityV013;week:=epoch(time.Now().Unix());n:=0;if a.week==week{n=a.weekly}
  return "v1|"+f.profession+"|"+strconv.FormatInt(week,10)+"|"+strconv.Itoa(n)+"|"+strconv.Itoa(a.completed)
 }

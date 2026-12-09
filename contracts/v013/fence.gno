@@ -6,17 +6,17 @@ import ("strconv";"time";"encoding/base64")
 // owner index is not a second ownership ledger. Zero means an empty slot.
 func fenceOwnedIndex(f *farm,id int)int{
  if f==nil||id<=0{return -1}
- for i,v:=range f.fenceNFTs{if v==id{return i}}
+ for i,v:=range f.v013.fenceNFTs{if v==id{return i}}
  return -1
 }
 func freeFenceIndex(f *farm)int{
  if f==nil{return -1}
- for i,v:=range f.fenceNFTs{if v==0{return i}}
+ for i,v:=range f.v013.fenceNFTs{if v==0{return i}}
  return -1
 }
 func fenceInstalledSlot(f *farm,id int)int{
  if f==nil||id<=0{return -1}
- for i,v:=range f.installedFenceIDs{if v==id{return i}}
+ for i,v:=range f.v013.installedFenceIDs{if v==id{return i}}
  return -1
 }
 func finishFenceNFT(owner address,slot int,now int64)(int,string){
@@ -26,7 +26,7 @@ func finishFenceNFT(owner address,slot int,now int64)(int,string){
  if j.item!="fence"||j.ready<=0||j.ready>now||index<0{return 0,"fence not ready or portfolio full"}
  id:=propertySequence+1
  if e:=propertyLedger.Mint(owner,assetID(id));e!=nil{return 0,e.Error()}
- propertySequence=id;propertyKinds.set(id,"fence");f.fenceNFTs[index]=id
+ propertySequence=id;propertyKinds.set(id,"fence");f.v013.fenceNFTs[index]=id
  f.craftJobs[slot]=craftJob{};f.achievements|=64;recordPrimaryProduction(f,"Craftsman",now);recordDailyWork(f,now);work(f)
  return id,""
 }
@@ -38,11 +38,11 @@ func changeFenceNFT(owner address,id,slot int,install bool)string{
  if !hasStarterLand(f)||id<1||slot<0||slot>=12||propertyKinds.get(id)!="fence"||propertyOwner(id)!=owner||fenceOwnedIndex(f,id)<0||propertyListings.get(id).price!=0{return "fence ownership or slot unavailable"}
  current:=fenceInstalledSlot(f,id)
  if install{
-  if current>=0||f.installedFenceIDs[slot]!=0||f.fenceSlots[slot]||f.placedFences>=12{return "fence already installed or slot occupied"}
-  f.installedFenceIDs[slot]=id;f.fenceSlots[slot]=true;f.placedFences++
+  if current>=0||f.v013.installedFenceIDs[slot]!=0||f.fenceSlots[slot]||f.placedFences>=12{return "fence already installed or slot occupied"}
+  f.v013.installedFenceIDs[slot]=id;f.fenceSlots[slot]=true;f.placedFences++
  }else{
-  if current!=slot||f.installedFenceIDs[slot]!=id||!f.fenceSlots[slot]||f.placedFences<1{return "fence not installed at slot"}
-  f.installedFenceIDs[slot]=0;f.fenceSlots[slot]=false;f.placedFences--
+  if current!=slot||f.v013.installedFenceIDs[slot]!=id||!f.fenceSlots[slot]||f.placedFences<1{return "fence not installed at slot"}
+  f.v013.installedFenceIDs[slot]=0;f.fenceSlots[slot]=false;f.placedFences--
  }
  return ""
 }
@@ -59,7 +59,7 @@ func moveFenceNFT(owner,to address,id int,settlement bool)string{
  from,index:=fenceOwnedIndex(a,id),freeFenceIndex(b)
  if from<0||index<0||fenceOwnedIndex(b,id)>=0{return "fence portfolio unavailable"}
  if e:=propertyLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{return e.Error()}
- a.fenceNFTs[from]=0;b.fenceNFTs[index]=id;r.price=0;r.deadline=0;propertyListings.set(id,r)
+ a.v013.fenceNFTs[from]=0;b.v013.fenceNFTs[index]=id;r.price=0;r.deadline=0;propertyListings.set(id,r)
  return ""
 }
 // Slot encoding: 0 = stored, 1..12 = installed physical slot + 1.
@@ -71,7 +71,7 @@ func fencePropertyState(owner address,id int)string{
 }
 func fencePortfolioRows(owner address,f *farm)string{
  out:=""
- for _,id:=range f.fenceNFTs{
+ for _,id:=range f.v013.fenceNFTs{
   if id==0{continue}
   if propertyOwner(id)!=owner||propertyKinds.get(id)!="fence"{panic("fence index inconsistent")}
   out+="|"+strconv.Itoa(id)+",fence,"+strconv.Itoa(fenceInstalledSlot(f,id)+1)

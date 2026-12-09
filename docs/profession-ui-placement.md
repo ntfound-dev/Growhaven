@@ -26,3 +26,5 @@ Rancher, Chef and Craftsman now use one lightweight model builder for their own 
 
 ## Live ranch visuals
 V0.1.2 apiary uses confirmed owned hives and colonies. The six physical hive stands remain fixtures; missing hive NFTs do not show boxes or bees, and occupied hive interactions are bound to the displayed NFT ID. Water levels, health marks, cattle manure and feed/water props use the last successful chain read. Practice remains isolated. Additional hive ownership beyond six physical stands remains accessible through the general apiary panel but needs physical expansion planning. Cow/hen animations are cosmetic; no local rewards or live health simulation. Device/wallet checks pending.
+
+Product-specific icons added for the new Chef recipes and Craftsman outputs, plus five extra farm crops. Spray now has a dedicated in-hand model and particle source rather than sharing the watering can. Browser/wallet validation remains the release gate.

@@ -776,6 +776,7 @@ const tools=new T.Group();elbows[1].add(tools);tools.position.set(0,-.23,.02);
 const can=new T.Group();tools.add(can);box(can,0,-.02,.08,.30,.27,.27,0x6593a1);box(can,0,.03,.30,.085,.085,.30,0x6593a1);ball(can,0,.03,.46,.09,0x94b6b9);const handle=mesh(can,new T.TorusGeometry(.12,.025,5,12),0x466b76,0,.15,.06);handle.rotation.y=Math.PI/2;
 const sickle=new T.Group();tools.add(sickle);box(sickle,0,-.07,0,.08,.26,.08,0x765239);const blade=mesh(sickle,new T.TorusGeometry(.17,.035,6,12,Math.PI*1.15),0xd2d9d2,.02,-.22,.10);blade.rotation.z=.5;
 const spout=new T.Object3D();spout.position.set(0,.03,.53);can.add(spout);
+const sprayerProp=new T.Group();tools.add(sprayerProp);box(sprayerProp,0,-.11,.05,.24,.33,.25,0x799d5d);box(sprayerProp,0,.075,.05,.20,.065,.20,0x879b95);box(sprayerProp,0,.10,.25,.055,.055,.39,0x4b6156);box(sprayerProp,0,.10,.47,.095,.065,.10,0xbfa260);const sprayNozzle=new T.Object3D();sprayNozzle.position.set(0,.10,.53);sprayerProp.add(sprayNozzle);sprayerProp.visible=false;
 const seedPouch=new T.Group();elbows[0].add(seedPouch);seedPouch.position.set(0,-.23,.08);box(seedPouch,0,-.07,.07,.22,.25,.16,0xc5a16b);box(seedPouch,0,.06,.07,.15,.045,.15,0xe1c694);box(seedPouch,0,-.07,.16,.11,.09,.018,0x728f53);seedPouch.visible=false;
 can.visible=sickle.visible=false;
 // Fertilizer pouch is an animation prop, not an inventory item.
@@ -1082,7 +1083,7 @@ function cancelChainWork(){
  chainWork=null;
  can.visible=false;
  sickle.visible=false;
- fertilizerPouch.visible=seedPouch.visible=medicineKit.visible=false;
+ fertilizerPouch.visible=seedPouch.visible=medicineKit.visible=sprayerProp.visible=false;
  for(const particle of particles)particle.m.visible=false;
 }
 function startChainWork(action,target){
@@ -1368,11 +1369,11 @@ function frame(){
   can.rotation.x=approach(can.rotation.x,pose.canX,18,dt);
   sickle.rotation.z=approach(sickle.rotation.z,pose.toolZ,18,dt);
   can.visible=w.action==="water"&&tending;sickle.visible=w.action==="harvest"&&tending;
-  fertilizerPouch.visible=w.action==="fertilize"&&tending;seedPouch.visible=w.action==="plant"&&tending;medicineKit.visible=w.action==="treat"&&tending;can.visible=(w.action==="water"||w.action==="spray")&&tending;
+  fertilizerPouch.visible=w.action==="fertilize"&&tending;seedPouch.visible=w.action==="plant"&&tending;medicineKit.visible=w.action==="treat"&&tending;can.visible=w.action==="water"&&tending;sprayerProp.visible=w.action==="spray"&&tending;
   const step=Math.floor(w.elapsed*(w.action==="water"?8:4));
   if(tending&&step>w.particleStep){
    w.particleStep=step;
-   (w.action==="water"?spout:tools).getWorldPosition(handPos);
+   (w.action==="water"?spout:w.action==="spray"?sprayNozzle:tools).getWorldPosition(handPos);
    let n=0;for(const item of particles){if(item.m.visible)continue;if(n>=4)break;
     const crop=targets[n++%targets.length];
     if(w.action==="harvest"){item.from.set(crop.x,.43,crop.z);basket.getWorldPosition(item.to);item.to.y+=.30}
@@ -1382,7 +1383,7 @@ function frame(){
     item.m.scale.set(w.action==="water"?.58:1,w.action==="water"?1.1:1,w.action==="water"?.58:1);item.m.position.copy(item.from);item.m.visible=true;
    }
   }
-  if(w.elapsed>=w.duration-.00001){chainWork=null;vx=vz=0;can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=medicineKit.visible=false;target=nearest();updateCrops(Date.now());ui();}
+  if(w.elapsed>=w.duration-.00001){chainWork=null;vx=vz=0;can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=medicineKit.visible=sprayerProp.visible=false;target=nearest();updateCrops(Date.now());ui();}
  }else if(ranchWork){
   const w=ranchWork;w.t=Math.min(w.duration,w.t+dt);const pose=ranchWorkPose(w.action,w.t),trough=w.point.kind==="cow"?ranchTrough(w.point.slot,w.action):["feed","water"].includes(w.action)?henWorkTarget(w.point,w.action):null,service=w.point.type==="apiary"?beeWorkTarget(w.point.slot,w.action):w.point.type==="hen-litter"?{x:w.point.x,y:.09,z:w.point.z}:w.point.kind==="cow"?cowWorkTarget(w.point.slot,w.action):henWorkTarget(w.point,w.action),aim=trough??service??{x:w.point.x,z:w.point.z+(w.point.kind==="cow"?-1.5:1.4)},face=Math.atan2(aim.x-player.position.x,aim.z-player.position.z);
   ranchScene.apiary.setWork(w.point.type==="apiary"&&["beeCare","beeTreat","honey"].includes(w.action)?w.point.slot:-1,Math.min(1,w.t/.55,(w.duration-w.t)/.45));

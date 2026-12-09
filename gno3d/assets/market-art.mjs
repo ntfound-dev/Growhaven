@@ -35,13 +35,54 @@ const produce={
  fence:r(19,24,9,50,"#a77e4d")+r(44,20,9,55,"#bb9360")+r(69,24,9,50,"#a77e4d")+r(16,35,65,8,"#d1ae7b")+r(16,53,65,8,"#c39a65"),
  furniture:p("27,27 64,18 72,45 36,55 27,47","#a87a4c")+p("27,27 64,18 72,45 36,55","#d1a46b")+r(32,48,7,24,"#946b45")+r(65,43,7,24,"#946b45")+r(46,53,7,21,"#b18452")
 };
+// Product-specific silhouettes and ingredients, using the existing vector
+// primitives and warm palette. No external art or extra texture requests.
+const bowl=(fill,toppings)=>e(48,49,31,19,"#8d9e91")+p("17,47 25,67 38,74 59,74 72,66 79,47","#b78d66")+e(48,45,29,14,"#eee0be")+e(48,45,25,10,fill)+toppings;
+const plate=food=>e(48,50,34,22,"#a4b4a3")+e(48,47,30,19,"#f0e5cc")+food;
+const drink=(fill,foam,mark="")=>p("30,22 66,22 61,72 35,72","#c6d7d2")+p("34,30 62,30 58,67 38,67",fill)+e(48,30,14,4,foam)+r(35,31,3,26,"#ffffff",1)+mark;
+const chunks=(color,coords)=>coords.map(([x,y])=>r(x,y,6,4,color,1)).join("");
+const artExtras={
+ herbal:leaf(45,62,-30,"#608e4d")+leaf(48,63,0,"#91ac5d")+leaf(51,62,31,"#739755"),
+ coffee:fruit(36,46,"#9f483b","#d77555","#773c36")+fruit(59,48,"#b15a42","#de8b69","#834333"),
+ grass:leaf(45,67,-30,"#78a34d")+leaf(48,67,0,"#8bae52")+leaf(51,67,30,"#5f8841"),
+ flower:r(46,45,4,29,"#6d964c")+leaf(48,68,38,"#7e9d52")+[0,1,2,3,4].map(i=>e(48+Math.cos(i*1.256)*12,36+Math.sin(i*1.256)*12,9,9,"#c48eb8")).join("")+e(48,36,7,7,"#dfbc60"),
+ fiber:r(46,40,4,32,"#9a8858")+leaf(48,67,-32)+e(39,37,12,12,"#eee4cf")+e(57,35,12,12,"#e4d9be")+e(48,27,11,12,"#f4ead7"),
+ pancake:plate(e(48,51,22,11,"#b37b3d")+e(48,44,22,10,"#e4b767")+e(48,39,20,8,"#f0c984")+r(43,33,10,5,"#f6df90")),
+ omelette:plate(e(48,49,24,12,"#edc263")+p("26,45 38,35 65,36 71,48 57,53 30,51","#f5d984")+chunks("#70984e",[[39,43],[53,46],[61,39]])),
+ tomatoSoup:bowl("#c65f43",chunks("#f4d5a5",[[34,43],[52,46],[45,39]])+leaf(48,48,75,"#6b9449")),
+ cabbageRolls:plate(r(29,39,17,29,"#a5bd6a",7)+r(50,34,17,29,"#87a752",7)+r(32,49,13,3,"#cad68a")+r(52,44,13,3,"#c9d389")),
+ carrotSoup:bowl("#df923b",chunks("#f5bd72",[[33,42],[50,45],[58,39]])+leaf(48,49,70,"#6b9449")),
+ gardenSalad:plate(greens(39,46)+greens(58,45)+e(41,41,6,5,"#d96b4f")+e(57,53,7,5,"#d96b4f")+chunks("#e9a64e",[[44,50],[61,41]])),
+ stuffedPepper:plate(fruit(37,50,"#ad5440","#db8060","#964634")+fruit(61,47,"#819946","#aac05d","#63813e")+e(37,38,8,5,"#e8bf75")+e(61,35,8,5,"#e6bc72")),
+ pumpkinPie:plate(p("23,57 67,32 76,63 35,70","#b17c43")+p("23,49 67,25 76,55 35,62","#df9b4d")+p("23,49 35,62 76,55 67,25","#efb76a")+e(60,43,8,5,"#f7e8ca")),
+ cornSoup:bowl("#e4b84f",chunks("#fae1a0",[[33,40],[40,46],[52,39],[57,47]])),
+ pizza:plate(e(48,47,27,20,"#b78347")+e(48,45,24,17,"#efc77c")+e(36,40,6,5,"#bf5a43")+e(57,39,6,5,"#bf5a43")+e(51,52,6,5,"#bf5a43")+chunks("#74964c",[[29,47],[60,48],[44,38]])),
+ sandwich:plate(p("24,45 68,35 74,55 30,66","#cda263")+p("24,40 66,30 73,49 31,60","#72974c")+p("24,32 65,22 74,41 30,52","#edca83")+p("30,52 74,41 73,48 31,59","#bb7f46")),
+ mineralWater:drink("#92c7d6","#c8e6e6",e(52,53,2,3,"#d8edf0")),
+ freshMilk:drink("#f3e9d0","#fff4df"),
+ carrotJuice:drink("#e69a4b","#efbd75"),
+ tomatoJuice:drink("#c86a50","#e89a7d"),
+ vegetableSmoothie:drink("#8ba65d","#b5ca83"),
+ pumpkinMilkshake:drink("#dfa878","#f3d4a0"),
+ cornMilk:drink("#e8ce85","#f4e6b6"),
+ herbalTea:drink("#b4b96e","#dfdcad",leaf(49,50,55,"#6f954e")),
+ coffeeDrink:drink("#936447","#ddbd90"),
+ honeyDrink:drink("#cf9a49","#edc76f"),
+ plank:r(21,27,56,16,"#c89a62",2)+r(19,47,58,16,"#a77948",2),
+ ironIngot:p("21,43 31,28 66,28 77,43 68,61 28,61","#87999a")+p("21,43 31,28 66,28 77,43 34,48","#bdc9c4"),
+ cloth:p("21,32 69,26 77,59 30,67","#b8b28e")+p("21,32 69,26 62,48 30,67","#e6dac0"),
+ leatherStrap:r(25,37,46,19,"#986b49",5)+r(27,41,39,4,"#c18d59")+r(63,34,12,25,"#b1aaa0",3),
+ henTrough:r(19,38,58,27,"#b38c5e")+r(24,40,48,10,"#d8ba77")+r(24,59,5,11,"#805f40")+r(67,59,5,11,"#805f40"),
+ cowTrough:r(17,32,62,34,"#8c9e9b")+r(22,36,52,13,"#6b919a")+r(22,64,7,8,"#6a7773")+r(67,64,7,8,"#6a7773"),
+ cafeTable:e(48,36,28,13,"#ba8c5e")+r(44,43,8,27,"#926c4a")+e(48,71,17,5,"#9d784e"),
+};
 const cache=new Map();
 export function marketArt(item){
  if(cache.has(item))return cache.get(item);
  const mark=seedColors[item];
  const nft=farmerToolArt(item);if(nft){cache.set(item,nft);return nft;}
  const fallback=Object.hasOwn(chefRecipes,item)?(chefRecipes[item].station==="drink"?"milk":"breakfast"):Object.hasOwn(craftsmanRecipes,item)?(craftsmanRecipes[item].nft?"tool":"parts"):({water:"milk",herbal:"vegetables",coffee:"seed",flower:"vegetables",grass:"vegetables",fiber:"wood",straw:"wheat",pesticide:"fertilizer",cropMedicine:"fertilizer",stone:"parts",ironOre:"parts",leather:"parts",honey:"milk",beeswax:"parts",manure:"fertilizer",syrup:"milk",animalMedicine:"fertilizer",beeMedicine:"fertilizer"})[item];
- const body=mark?sack("#c6a775",e(47,51,6,9,mark)+e(55,56,4,6,mark)+leaf(47,52,30,"#6f924d")):produce[item]??produce[fallback]??(item==="coffee"?produce.wheat:undefined);
+ const body=mark?sack("#c6a775",e(47,51,6,9,mark)+e(55,56,4,6,mark)+leaf(47,52,30,"#6f924d")):produce[item]??artExtras[item]??produce[fallback]??(item==="coffee"?produce.wheat:undefined);
  if(!body)throw Error("Unknown market artwork");
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 88"><ellipse cx="48" cy="76" rx="30" ry="6" fill="#776a49" opacity=".15"/>'+body+'</svg>';
  const uri="data:image/svg+xml,"+encodeURIComponent(svg);cache.set(item,uri);return uri;

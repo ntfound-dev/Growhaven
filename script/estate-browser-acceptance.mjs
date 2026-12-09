@@ -36,6 +36,38 @@ try{
    await page.screenshot({path:"browser-evidence/quest-"+name+"-360.png"});
   }
  }finally{await lockedContext.close();}
+ // Render the genuine v012 Quest UI with a read-only wallet session fixture.
+ // The fixture supplies inventory only; no write method can submit a transaction.
+ const connectedContext=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ try{
+  await connectedContext.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
+  await connectedContext.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
+  await connectedContext.route(/\/village-trade\.mjs\?v=village53$/,r=>r.fulfill({contentType:"text/javascript",body:`
+   export * from "./village-trade.mjs?fixture-original";
+   import {createVillageSession as original} from "./village-trade.mjs?fixture-original";
+   export function createVillageSession(){
+    const scope={account:"g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",realm:"fixture"};
+    const data={inventory:{claimed:true,coins:56,wheat:8,corn:12},business:{used:20,capacity:48,stock:{}},orders:[],barters:{rows:[]}};
+    return original({resume:async()=>scope,connect:async()=>scope,recovery:()=>null,read:async()=>data,sessionStatus:()=>({available:false}),submit:async()=>{throw Error("Read-only fixture");}});
+   }
+  `}));
+  const page=await connectedContext.newPage();await page.goto(base+"/gno3d/village.html?realm=v012&station=quests",{waitUntil:"domcontentloaded"});
+  await page.locator("#quest-header-balance").waitFor({state:"visible",timeout:45000});
+  assert.equal(await page.locator("#quest-header-balance").textContent(),"56 Coin · Bag 20/48");
+  for(const [view,name] of [["orders","requests"],["barter","barter"],["rankings","leaderboard"],["referral","referral"]]){
+   await page.locator('[data-quest-view="'+view+'"]').click();
+   const panel=page.locator("#station-panel");
+   await panel.evaluate(e=>{e.scrollTop=0;});
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   if(view==="orders"||view==="barter"){
+    const action=page.locator(".market-board .board-primary").first();await action.waitFor({state:"visible"});
+    assert.match(await action.textContent(),view==="orders"?/Post request/:/Create barter/);
+    const layout=await action.evaluate(e=>{const r=e.getBoundingClientRect(),p=e.closest("#station-panel"),bounds=p.getBoundingClientRect(),tabs=p.querySelector("#quest-board-tabs").getBoundingClientRect(),title=p.querySelector(".board-heading").getBoundingClientRect();return {actionTop:r.top,actionBottom:r.bottom,headingTop:title.top,tabsBottom:tabs.bottom,panelBottom:bounds.bottom,scrollTop:p.scrollTop,viewport:innerHeight};});
+    assert.ok(layout.scrollTop===0&&layout.headingTop>=layout.tabsBottom-1&&layout.actionTop>=layout.tabsBottom&&layout.actionBottom<=Math.min(layout.panelBottom-6,layout.viewport),"Primary action and heading must be fully visible at 360px: "+JSON.stringify(layout));
+   }
+   await page.screenshot({path:"browser-evidence/quest-connected-"+name+"-360.png"});
+  }
+ }finally{await connectedContext.close();}
  for(const viewport of [{name:"desktop",width:1440,height:900},{name:"mobile",width:844,height:390}]){
   const ctx=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},isMobile:viewport.name==="mobile",hasTouch:viewport.name==="mobile",deviceScaleFactor:1});
   await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));

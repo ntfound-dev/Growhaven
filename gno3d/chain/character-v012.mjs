@@ -4,6 +4,7 @@ import {worldCall} from "./world-contract.mjs";
 import {parseInventory,fullRoles} from "./economy-contract.mjs";
 import {chainScope,scopeKey,networkReceipt} from "./contract.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
+import {requestMemo,waitForWalletHash} from "./receipt-recovery.mjs";
 const reserved=new Set(["admin","administrator","growhaven","moderator","support","system","official"]);
 export const validUsername=s=>typeof s==="string"&&/^[A-Za-z0-9_]{3,20}$/.test(s)&&!reserved.has(s.toLowerCase());
 const fail=()=>{throw Error("Invalid character profile or command");};
@@ -65,17 +66,24 @@ export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(u
   async usernameAvailable(name){if(!validUsername(name))return false;return (await query("UsernameAvailable",name)).trim()==="(true bool)";},
   submit:(s,c,confirmed)=>task(async()=>{
    const current=await live(s);if(confirmed!==true||journal.read(current))throw Error("Resolve pending transaction or confirm the action");
-   characterV012Call(current.account,current.realm,c);
+   const tx=characterV012Call(current.account,current.realm,c);
    const p=await profile(s);
    if(c.action==="CreateCharacter"&&(p.character||!await (async()=>((await query("UsernameAvailable",c.args[0])).trim()==="(true bool)"))()))throw Error("Username unavailable or character already exists");
    if(c.action==="Claim"&&(!p.character||p.snapshot.claimed))throw Error("Create your character first, or farm already claimed");
    if(c.action==="ClaimProfessionStarter"&&p.starter.state!=="AVAILABLE")throw Error("Starter pack not available");
    if(c.action==="RenameCharacter"&&(!p.character||Date.now()/1000<p.character.renameAvailableAt))throw Error("Username cooldown");
    if(tutorialActions.has(c.action)&&c.action!=="Claim"&&!p.snapshot.claimed)throw Error("Claim your farm first");
-   let started=false;const begin=()=>{if(started)throw Error("Duplicate request");journal.begin(current);started=true;};
+   const network=await rpc.status();if(network.chainId!==GNO_CHAIN_ID)throw Error("Wrong network");
+   const recover=typeof rpc.scanFarmRequest==="function"&&Number.isSafeInteger(network.height)&&network.height>0&&!!globalThis.crypto?.getRandomValues;
+   const memo=recover?requestMemo():undefined;let cursor=network.height,started=false,finished=false;
+   const begin=()=>{if(started)throw Error("Duplicate request");journal.begin(current,recover?{memo,height:cursor,command:{action:c.action,args:c.args}}:undefined);started=true;};
    if(wallet.supportsBeforeRequest!==true)begin();
-   const hash=normalizeHash(await wallet.submit(current.account,current.realm,c,{beforeRequest:begin}));journal.save(current,hash);return networkReceipt(current,hash,"pending");
+   const request=wallet.submit(current.account,current.realm,c,{memo,beforeRequest:begin});
+   let found;
+   try{found=recover?await waitForWalletHash(request,async()=>{if(!started||finished)return null;const r=await rpc.scanFarmRequest({memo,message:tx.messages[0],afterHeight:cursor});if(finished)return null;cursor=r.height;if(!r.hash)journal.advance(current,cursor);return r.hash;}):await request;}finally{finished=true;}
+   const hash=normalizeHash(found);journal.save(current,hash);return networkReceipt(current,hash,"pending");
   }),
+  recoverRequest:s=>task(async()=>{const current=await live(s),p=journal.read(current);if(p?.state!=="request"||!p.correlation||typeof rpc.scanFarmRequest!=="function")return false;const c=p.correlation,tx=characterV012Call(current.account,current.realm,c.command);const r=await rpc.scanFarmRequest({memo:c.memo,message:tx.messages[0],afterHeight:c.height,limit:8});if(r.hash){journal.save(current,r.hash);return true;}journal.advance(current,r.height);return false;}),
   receipt:(s)=>task(async()=>{const current=await live(s),p=journal.read(current);if(p?.state!=="hash")throw Error("Review wallet history; no confirmed hash");const r=await rpc.transaction(p.hash);if(normalizeHash(r.hash)!==p.hash)throw Error("Wrong receipt");const result=networkReceipt(current,p.hash,r.status,r.height);if(r.status!=="pending"){if(!Number.isSafeInteger(r.height)||r.height<1)throw Error("Missing committed block");journal.clear(current);}return result;}),
   acknowledgeUnknown:(s,confirmed)=>{const c=check(s);if(busy||confirmed!==true||journal.read(c)?.state!=="request")throw Error("Review Adena history first");journal.clear(c);}
  };

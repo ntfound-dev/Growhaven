@@ -213,3 +213,6 @@ V0.1.2 integration phase: canonical LandCropState and FarmerExtraInventory reads
 
 
 Home account flow: V0.1.2 character creation, read-only wallet resume, starter farm, starter entitlement and Play now share the home launcher. Existing onboarding links redirect to the home account section; existing on-chain profiles and pending journals are reused, no migration or re-claim. Social account linking (Google, Telegram, Discord) is a planned off-chain feature: provider OAuth/OIDC or signed Telegram identity, verified wallet challenge, server-side unique provider/account mapping, secure sessions and explicit link/unlink; no social identifiers on-chain, no fake login buttons, no automatic wallet or starter grants. Provider configuration, backend and security tests not implemented. Frontend only.
+
+
+Home transaction recovery: character setup now reuses unique signed memo and exact-call committed-block scanning from gameplay wallet recovery; single submission, scoped journal, receipt checks after wallet focus/visibility or on reconnect, periodic read-only recovery while visible, explicit confirmed-versus-profile-sync-failed status. Old unresolved requests without correlation still require manual Adena Activity review; do not resend. Added frontend regression for a missing wallet callback with committed receipt. No SC changes.

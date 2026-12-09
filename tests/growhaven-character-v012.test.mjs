@@ -24,3 +24,12 @@ test("V0.1.2 market exact actor and NFT nine field quote",async()=>{
  assert.equal(marketCall(a,MARKET_V012_REALM,c).messages[0].value.pkg_path,MARKET_V012_REALM);
  assert.equal(validateMarketQuote(c,raw("v1|1|OPEN|"+b+"|GH_PROPERTY|2|land,0|100000|2000"),1000).action,"BuyNFT");
 });
+
+import {createCharacterV012Adapter} from "../gno3d/chain/character-v012.mjs";
+test("character onboarding recovers a committed transaction even if Adena never returns its hash",async()=>{
+ const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ const hash=btoa(String.fromCharCode(...Array(32).fill(9)));let calls=0,memo,scanCount=0;
+ const rpc={status:async()=>({chainId:"onyx-1",height:100}),queryRealm:async(_realm,method)=>({CharacterProfile:raw("uncreated"),Snapshot:raw("unclaimed"),Inventory:raw("unclaimed"),StarterPackState:raw("unclaimed"),TutorialState:raw("unclaimed"),StarterPropertyID:"(0 int)",UsernameAvailable:"(true bool)"})[method],scanFarmRequest:async request=>{scanCount++;assert.equal(request.memo,memo);assert.equal(request.message.value.func,"CreateCharacter");assert.equal(request.message.value.caller,a);assert.equal(request.message.value.pkg_path,WORLD_V012_REALM);return {hash,height:101};},transaction:async h=>({hash:h,status:"confirmed",height:101})};
+ const wallet={connect:async()=>a,account:async()=>a,supportsBeforeRequest:true,submit:(_a,_r,_c,o)=>{calls++;memo=o.memo;o.beforeRequest();return new Promise(()=>{});}};
+ const api=createCharacterV012Adapter({rpc,wallet,storage});const scope=await api.connect();const result=await api.submit(scope,{action:"CreateCharacter",args:["GreenFarm","male",1]},true);assert.equal(result.hash,hash);assert.equal(result.status,"pending");assert.equal(calls,1);assert.equal(scanCount,1);assert.equal(api.pending(scope).state,"hash");assert.equal((await api.receipt(scope)).status,"confirmed");assert.equal(api.pending(scope),null);
+});

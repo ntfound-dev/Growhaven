@@ -6,7 +6,7 @@ const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed · "+p
 function render(){
  const pending=scope?api.pending(scope):null;
  el("connect").disabled=busy||!!pending;el("connect").textContent=scope?"Switch / reconnect wallet":"Connect Adena";el("account").hidden=!scope;el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
- el("receipt").hidden=pending?.state!=="hash";el("receipt").disabled=busy;
+ el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
  el("character").hidden=!p;
  const lock=busy||!!pending;
@@ -30,10 +30,24 @@ function render(){
 }
 async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){status(e.message,"error");}finally{busy=false;render();}}
 async function sync(){p=await api.profile(scope);if(p.starter.state==="AVAILABLE")el("starter-progress").open=true;status("Onyx state synced.");}
-function submit(action,args=[]){return run(async()=>{if(!scope)return;if(!confirm("Approve "+action+" in Adena?"))return;await api.submit(scope,{action,args},true);status("Transaction submitted. Checking Onyx…");for(let i=0;i<4;i++){const r=await api.receipt(scope);if(r.status!=="pending"){await sync();status(r.status==="confirmed"?"Confirmed on Onyx.":"Transaction failed. State synced.",r.status==="confirmed"?"":"error");return;}await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});}
+async function checkPending(){
+ const pending=api.pending(scope);if(!pending)return false;
+ if(pending.state==="request"){
+  if(!pending.correlation){status("Wallet response missing. Review Adena Activity, then sync. Do not resend.");return false;}
+  if(!await api.recoverRequest(scope)){status("Checking Onyx for your wallet request. Do not resend.");return false;}
+ }
+ const r=await api.receipt(scope);
+ if(r.status==="pending"){status("Waiting for Onyx confirmation. Do not resend.");return false;}
+ p=null;render();
+ try{await sync();status(r.status==="confirmed"?"Confirmed on Onyx.":"Transaction failed. State synced.",r.status==="confirmed"?"":"error");}
+ catch(e){status((r.status==="confirmed"?"Transaction confirmed.":"Transaction failed.")+" Profile sync unavailable. Tap Sync to refresh; do not resend.","error");}
+ return true;
+}
+function submit(action,args=[]){return run(async()=>{if(!scope||api.pending(scope))return;if(!confirm("Approve "+action+" in Adena?"))return;status("Confirm in Adena. Checking Onyx for your transaction…");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
+ for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});}
 el("connect").onclick=()=>run(async()=>{p=null;scope=null;scope=await api.connect();el("account").textContent=scope.account;await sync();});
 el("sync").onclick=()=>run(sync);
-el("receipt").onclick=()=>run(async()=>{const r=await api.receipt(scope);if(r.status==="pending")status("Waiting for Onyx confirmation.");else{await sync();status(r.status==="confirmed"?"Confirmed on Onyx.":"Transaction failed. State synced.");}});
+el("receipt").onclick=()=>run(checkPending);
 el("recover").onclick=()=>run(async()=>{if(confirm("Only continue after reviewing Adena Activity and confirming the unknown request is resolved. Clear local recovery record?")){api.acknowledgeUnknown(scope,true);await sync();}});
 el("create").onsubmit=e=>{e.preventDefault();submit("CreateCharacter",[el("username").value,el("create").elements.gender.value,1]);};
 el("claim").onclick=()=>submit("Claim");
@@ -42,4 +56,8 @@ for(const b of document.querySelectorAll("[data-act]"))b.onclick=()=>submit(b.da
 for(const b of document.querySelectorAll("[data-role]"))b.onclick=()=>submit("SelectProfession",[b.dataset.role]);
 setInterval(render,1000);render();
 // Read-only resume: never request wallet permission or submit a transaction automatically.
-void run(async()=>{try{scope=await api.resume();}catch{return;}el("account").textContent=scope.account;await sync();});
+void run(async()=>{try{scope=await api.resume();}catch{return;}el("account").textContent=scope.account;if(api.pending(scope)){await checkPending();if(api.pending(scope)){p=await api.profile(scope);render();}}else await sync();});
+function resumePending(){if(busy||!scope||document.hidden)return;const pending=api.pending(scope);if(pending?.state==="hash"||pending?.correlation)void run(checkPending);}
+window.addEventListener("focus",resumePending);
+document.addEventListener("visibilitychange",resumePending);
+setInterval(resumePending,5000);

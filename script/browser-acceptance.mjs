@@ -177,7 +177,8 @@ async function worldScenarios(browser,c){
   const graphicsBefore=await bounds(page,"#graphics-menu > summary");
   await wallet.locator("summary").click();
   const popup=await bounds(page,"#wallet-popover"),graphicsAfter=await bounds(page,"#graphics-menu > summary");
-  assert.ok(popup.width<=233&&popup.height<=231,"Compact wallet exceeds size budget");
+  assert.ok(popup.width<=233&&popup.height<=231,`Compact wallet exceeds size budget: ${popup.width} × ${popup.height}`);
+  assert.ok(await page.locator("#wallet-popover").evaluate(el=>el.scrollWidth<=el.clientWidth+1),"Compact wallet horizontal overflow");
   assert.ok(Math.abs(graphicsBefore.x-graphicsAfter.x)<1&&Math.abs(graphicsBefore.y-graphicsAfter.y)<1,"Wallet must not move Graphics");
   assert.equal(await page.locator("#wallet-coins").textContent(),await page.locator("#coins").textContent());
   assert.ok(await page.locator("#wallet-popover").evaluate(el=>getComputedStyle(el).backgroundColor==="rgb(251, 239, 201)"));

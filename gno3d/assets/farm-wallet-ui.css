@@ -31,11 +31,11 @@
 :is(#gameplay-session-close,#full-recovery-close):focus-visible{outline-color:var(--paper-gold)}
 /* Compact wallet anchored to the existing navigation, never a second HUD. */
 #farm-top-navigation>#chain-world-panel:not([open])>#wallet-popover{display:none!important}
-#farm-top-navigation>#chain-world-panel[open]>#wallet-popover{position:absolute;left:0;top:calc(100% + 5px);z-index:5;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:min(252px,100%);max-height:min(48dvh,260px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px;margin:0;background:var(--paper-paper);color:var(--paper-ink);border:2px solid var(--paper-wood);border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);pointer-events:auto}
-#wallet-popover #chain-account{display:block;padding:0 0 8px;border-bottom:1px solid var(--paper-line);color:var(--paper-ink);font:650 12px/1.35 var(--paper-body);overflow-wrap:anywhere}
+#farm-top-navigation>#chain-world-panel[open]>#wallet-popover{position:absolute;left:0;top:calc(100% + 5px);z-index:5;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;box-sizing:border-box;width:min(232px,100%);max-height:min(42dvh,230px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px;margin:0;background:var(--paper-paper);color:var(--paper-ink);border:2px solid var(--paper-wood);border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);pointer-events:auto}
+#wallet-popover #chain-account{display:block;padding:0 0 6px;border-bottom:1px solid var(--paper-line);color:var(--paper-ink);font:650 12px/1.35 var(--paper-body);overflow-wrap:anywhere}
 #wallet-popover #chain-account::before{content:"Adena testnet";display:block;margin-bottom:4px;color:var(--paper-muted);font:500 12px var(--paper-body)}
 #wallet-popover #farm-scope-note,#wallet-popover #world-needs{display:none!important}
-#wallet-popover .wallet-balance-row{display:grid;gap:6px;margin:0}
+#wallet-popover .wallet-balance-row{display:grid;gap:4px;margin:0}
 #wallet-popover .wallet-balance-row>div{display:flex;flex-wrap:wrap;gap:4px;margin:0}
 #wallet-popover #wallet-coin-balance:not([hidden]){display:flex;align-items:baseline;justify-content:space-between;gap:5px;color:var(--paper-muted);font:600 12px var(--paper-body)}
 #wallet-popover #wallet-coin-balance b{font:700 18px var(--paper-display);color:var(--paper-ink);background:var(--paper-gold);padding:3px 7px;border-radius:999px}

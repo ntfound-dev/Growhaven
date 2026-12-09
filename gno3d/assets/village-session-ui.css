@@ -2,6 +2,7 @@
 .village-game-dialog.auto-sign-dialog{
  --paper-primary:var(--paper-wood);--paper-primary-line:var(--paper-ink);
  --hud-action:#805936;--paper-forest:var(--paper-ink);
+ --session-progress-fill:#56734B;--session-progress-track:#D9C9A4;
  --paper-primary-height:54px;--paper-primary-radius:9px;--game-action-edge:4px;--game-action-press:2px;
  width:min(300px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow-wrap:normal;
 }
@@ -40,10 +41,10 @@
 .village-game-dialog.auto-sign-dialog .session-active-summary h3{grid-area:title;align-self:end;margin:0;color:var(--paper-forest);font:700 14px/1.2 var(--paper-display)}
 .village-game-dialog.auto-sign-dialog .session-countdown{grid-area:time;justify-self:end;font:700 25px/1.15 var(--paper-body);font-variant-numeric:tabular-nums;letter-spacing:-.7px;color:var(--paper-wood)}
 .village-game-dialog.auto-sign-dialog .session-time-caption{grid-area:caption;align-self:start;font:500 12px/1.25 var(--paper-body);color:var(--paper-muted)}
-.village-game-dialog.auto-sign-dialog progress{grid-area:bar;appearance:none;width:100%;height:5px;margin:5px 0 0;border:0;border-radius:999px;overflow:hidden;background:var(--paper-line);color:var(--paper-reward)}
-.village-game-dialog.auto-sign-dialog progress::-webkit-progress-bar{background:var(--paper-line)}
-.village-game-dialog.auto-sign-dialog progress::-webkit-progress-value{background:var(--paper-reward);border-radius:999px}
-.village-game-dialog.auto-sign-dialog progress::-moz-progress-bar{background:var(--paper-reward);border-radius:999px}
+.village-game-dialog.auto-sign-dialog progress{grid-area:bar;appearance:none;width:100%;height:5px;margin:5px 0 0;border:0;border-radius:999px;overflow:hidden;background:var(--session-progress-track);color:var(--session-progress-fill)}
+.village-game-dialog.auto-sign-dialog progress::-webkit-progress-bar{background:var(--session-progress-track)}
+.village-game-dialog.auto-sign-dialog progress::-webkit-progress-value{background:var(--session-progress-fill);border-radius:999px}
+.village-game-dialog.auto-sign-dialog progress::-moz-progress-bar{background:var(--session-progress-fill);border-radius:999px}
 .village-game-dialog.auto-sign-dialog .session-security-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:1px solid var(--paper-line);border-radius:0;background:transparent;color:var(--paper-muted);font:650 14px/1.3 var(--paper-body);text-align:left;box-shadow:none}
 .village-game-dialog.auto-sign-dialog .session-chevron{margin-left:auto;width:16px;height:16px}
 .village-game-dialog.auto-sign-dialog .session-security-toggle[aria-expanded=true] .session-chevron{transform:rotate(180deg)}
@@ -66,7 +67,8 @@
  .village-game-dialog.auto-sign-dialog .session-chevron{transition:transform 150ms ease}
  .auto-sign-dialog[data-session-active=true] .session-active-mark{animation:auto-sign-confirm 220ms ease-out both}
 }
-@keyframes auto-sign-enter{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
+/* Fade without scaling interactive controls or changing their measured hit targets. */
+@keyframes auto-sign-enter{from{opacity:0}to{opacity:1}}
 @keyframes auto-sign-confirm{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
 @media(max-height:480px) and (orientation:landscape){
  .village-game-dialog.auto-sign-dialog{max-height:calc(100dvh - 16px)}

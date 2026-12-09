@@ -44,12 +44,12 @@ export function mountLeaderboard(root,{extended=false,separateReferral=false}={}
    for(const row of rows){const tr=make("tr");if(row.self)tr.dataset.self="true";
     const rank=make("td","rank-position"),number=make("span","rank-number",String(row.rank));if(row.rank<=3)number.dataset.medal=String(row.rank);rank.append(number);
     tr.append(rank,make("td","rank-player",row.name),make("td","rank-points",String(row.points)));body.append(tr);}
-   if(!rows.length&&empty){const tr=make("tr"),td=make("td"),state=make("div","rank-empty rank-unreleased");td.colSpan=3;state.append(stationIcon(doc,"quests"),make("strong","",empty.title),make("p","",empty.detail));td.append(state);tr.append(td);body.append(tr);}
+   if(!rows.length&&empty){const tr=make("tr"),td=make("td"),state=make("div","rank-empty rank-unreleased");td.colSpan=3;state.append(stationIcon(doc,"home"),make("strong","",empty.title),make("p","",empty.detail));td.append(state);tr.append(td);body.append(tr);}
    table.append(body);return table;
   }
   if(category==="Referral"){
    const model=getReferralView({account,period,view:referralView});
-   if(!model.available){const state=make("div","rank-empty rank-unreleased");state.append(stationIcon(doc,"quests"),make("strong","","Invitations coming soon"),make("p","","Bring friends to the village and see who welcomes the most new neighbours."));frame.append(state);root.replaceChildren(frame);if(tabs.isConnected)updateFade();return;}
+   if(!model.available){const state=make("div","rank-empty rank-unreleased");state.append(stationIcon(doc,"home"),make("strong","","Invitations coming soon"),make("p","","Bring friends to the village and see who welcomes the most new neighbours."));frame.append(state);root.replaceChildren(frame);if(tabs.isConnected)updateFade();return;}
    function segment(label,choices,active,change){const row=make("div","rank-subtabs");row.dataset.referralControl=label==="Referral period"?"period":"view";row.setAttribute("role","group");row.setAttribute("aria-label",label);for(const [id,copy] of choices)row.append(button(copy,id===active,()=>{change(id);render(snapshot);}));return row;}
    frame.append(segment("Referral view",[["rank","Rankings"],["mine","My invitations"]],referralView,id=>referralView=id));
    frame.append(segment("Referral period",[["Weekly","Weekly"],["All time","All time"]],period,id=>period=id));

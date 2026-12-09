@@ -19,8 +19,9 @@
 .rank-period-label{font:700 17px/1.15 Georgia,serif}.rank-week{font:500 12px/1.2 system-ui;color:var(--rank-muted)}
 .rank-tabs-wrap{position:relative;margin:0 0 10px;min-width:0}
 .rank-tabs{display:flex;gap:5px;margin:0;padding:2px 0 6px;min-width:0}
-.rank-tabs[data-extended=true]{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#b6a584 transparent}
-.rank-tabs-wrap[data-more=true]::after{content:"";position:absolute;top:0;bottom:6px;right:0;width:25px;background:linear-gradient(90deg,transparent,var(--rank-paper));pointer-events:none}
+.rank-tabs[data-extended=true]{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none}
+.rank-tabs[data-extended=true]::-webkit-scrollbar{display:none}
+.rank-tabs-wrap[data-more=true] .rank-tabs{mask-image:linear-gradient(to right,#000 0, #000 calc(100% - 24px),transparent 100%)}
 .rank-subtabs{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;padding:0;background:none;border:0}
 #station-panel.leaderboard-mode :is(.rank-tabs .rank-tab,.rank-subtabs button[aria-pressed]){
  flex:0 0 auto;min-width:0;min-height:32px;padding:5px 11px;border:1px solid transparent;border-radius:999px;background:#e4d2a9;color:#574229;font:650 12px/1.2 system-ui;white-space:nowrap;box-shadow:none;

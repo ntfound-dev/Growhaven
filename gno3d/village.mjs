@@ -75,8 +75,9 @@ function renderViews(){
  const growRequests=el("grow-requests");growRequests.hidden=!(v012&&selected?.id==="quests"&&stationView==="orders");
  const service=el("grow-service");service.hidden=!(v012&&estate&&["well","workshop"].includes(selected?.id));service.textContent=selected?.id==="well"?"Café offers · GROW":"Tool repair · GROW";
  const questTabs=el("quest-board-tabs");questTabs.hidden=!(v012&&selected?.id==="quests");for(const b of questTabs.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.questView===stationView));
- el("directory-back").hidden=!selected||(animal&&near===selected.id);
+ el("directory-back").hidden=questOpen||!selected||(animal&&near===selected.id);
  el("guide-start").hidden=!selected||(animal&&near===selected.id);
+ el("guide-start").setAttribute("aria-label","Show on map");el("guide-start").title="Show on map";
  el("station-views").hidden=indoor||merchant||isRanking()||!actionable||selected?.id==="well";
  el("station-panel").classList.toggle("merchant-mode",merchant||land||collection);el("station-panel").classList.toggle("land-counter",land);el("station-panel").classList.toggle("asset-counter",collection);
  el("station-panel").classList.toggle("market-surface",full&&(selected?.id==="market"||land||collection));

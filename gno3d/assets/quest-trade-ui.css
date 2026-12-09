@@ -1,5 +1,5 @@
 /* Quest-only paper notices and item slots. Legacy merchant surfaces are unchanged. */
-#station-panel.quest-surface #village-trade{padding:9px 12px 12px;margin:0}
+#station-panel.quest-surface #village-trade{padding:9px 12px 16px;margin:0;box-sizing:border-box}
 #station-panel.quest-surface #village-wallet-card{padding:4px 0;margin:0;border:0;background:transparent;box-shadow:none}
 #station-panel.quest-surface #village-wallet-card[hidden]{display:none!important}
 #station-panel.quest-surface #village-wallet-card.quest-wallet-locked{

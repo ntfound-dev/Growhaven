@@ -26,6 +26,31 @@ def patch_character(target):
     replace("characterOwners.set(p.id,owner)","characterOwners.set(p.id,owner);registerReferral(p.id,parent,now)")
     p.write_text(s)
 
+def patch_land_equipment(target):
+    """Candidate-only changes. Fresh realm layout; migration remains blocked."""
+    def replace(name, old, new):
+        p = target / name
+        s = p.read_text()
+        if s.count(old) != 1:
+            raise ValueError("Unexpected V0.1.3 hook: " + name + ": " + old[:80])
+        p.write_text(s.replace(old, new, 1))
+    replace("continuation.gno", "func landSize(f *farm) int {if f.land==0{return 6};return f.land}", "func landSize(f *farm) int {if f.land==0{return 1};return f.land}")
+    replace("valley.gno", "landExpansionIDs [maxLand-6]int", "landExpansionIDs [maxLand-1]int")
+    replace("productive-nft.gno", "if kind==\"land\"{return 6,maxLand}", "if kind==\"land\"{return 1,maxLand}")
+    replace("starter.gno", "name,image,units:=\"Starter Farmland\",landImageBase64,6", "name,image,units:=\"Starter Farmland\",landImageBase64,1")
+    replace("continuation.gno", "func expandLand(f *farm)string{", "func expandLand(f *farm)string{\n if !hasStarterLand(f){return \"claim Farmer land NFT first\"}")
+    replace("productive-nft.gno", "price:=landCost\n if kind!=\"land\"", "if kind==\"land\"&&!hasStarterLand(f){return \"claim Farmer land NFT first\"}\n price:=landCost\n if kind!=\"land\"")
+    replace("productive-nft.gno", "if a.plots[an-1].ready!=0||b.plots[bn].ready!=0{return \"plot occupied\"}", "if !hasStarterLand(a)||!hasStarterLand(b){return \"Farmer land title required\"}\n  if a.plots[an-1].ready!=0||b.plots[bn].ready!=0{return \"plot occupied\"}")
+    replace("profession.gno", "func plantCorn(f *farm,slot int,now int64) string {", "func plantCorn(f *farm,slot int,now int64) string {\n if f.profession==\"Farmer\"{return \"use PlantLandCrop on NFT farmland\"}")
+    replace("production.gno", "func plantVegetableKind(f *farm,slot int,item string,now int64)string{", "func plantVegetableKind(f *farm,slot int,item string,now int64)string{\n if f.profession==\"Farmer\"{return \"use PlantLandCrop on NFT farmland\"}")
+    replace("production.gno", "func farmerBatchPreflight(f *farm,action,item string,mask int,now int64)string{", "func farmerBatchPreflight(f *farm,action,item string,mask int,now int64)string{\n if f.profession==\"Farmer\"&&action==\"plant\"{return \"use PlantLandCropBatch on NFT farmland\"}")
+    replace("v01-farm-tools.gno", "type farmToolRecord struct{kind string;uses,nonce,price,repairNonce int;deadline int64}", "type farmToolRecord struct{kind string;uses,nonce,price,repairNonce int;deadline int64;equipped bool}")
+    replace("v01-farm-tools.gno", "if r.uses<=0||r.price!=0{return false}\n r.uses--;return true", "if r.uses<=0||r.price!=0||!r.equipped{return false}\n r.uses--;if r.uses==0{r.equipped=false};return true")
+    replace("v01-farm-tools.gno", "a.farmToolIDs[i]=0;b.farmToolIDs[i]=id;r.price=0;r.deadline=0", "a.farmToolIDs[i]=0;b.farmToolIDs[i]=id;r.price=0;r.deadline=0;r.equipped=false")
+    replace("v01-farm-tools.gno", "if toolOwner(id)!=owner||r.price!=0||r.nonce>=maxBalance", "if toolOwner(id)!=owner||r.equipped||r.price!=0||r.nonce>=maxBalance")
+    replace("v01-farm-tools.gno", "r==nil||owner==to||toolOwner(id)!=owner||(!settlement&&r.price!=0)", "r==nil||owner==to||toolOwner(id)!=owner||r.equipped||(!settlement&&r.price!=0)")
+    replace("starter.gno", "farmToolRecords.set(id,&farmToolRecord{kind:kind,uses:uses});f.farmToolIDs[i]=id", "farmToolRecords.set(id,&farmToolRecord{kind:kind,uses:uses,equipped:true});f.farmToolIDs[i]=id")
+
 def build(dst):
     dst = Path(dst).resolve()
     if dst.exists() or ROOT == dst or ROOT in dst.parents:
@@ -51,14 +76,16 @@ def build(dst):
                 (target / p.name).write_text(s)
             if old == "growhaven_v0_1_2":
                 patch_character(target)
-                (target / "referral.gno").write_text((ROOT / "contracts/v013/referral.gno").read_text())
+                patch_land_equipment(target)
+                for module in ("referral.gno", "equipment.gno"):
+                    (target / module).write_text((ROOT / "contracts/v013" / module).read_text())
             packages.append({"realm": PREFIX + new, "files": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
         manifest = {"schema": 1, "release": "growhavenV0.1.3", "stage": "development-incomplete",
                     "broadcast_authorized": False, "chain": "onyx-1",
                     "source_commit": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
                     "packages": packages, "existing_dependency": PREFIX + "grow",
-                    "implemented": ["referral-registration-only"],
-                    "blocked": ["qualification", "rewards", "leaderboards", "land", "fence-nft", "equip", "migration", "audit"]}
+                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip"],
+                    "blocked": ["qualification", "rewards", "leaderboards", "land-migration", "fence-nft", "equipment-migration", "migration", "audit"]}
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned incomplete V0.1.3 development candidate. Do not deploy.")
 

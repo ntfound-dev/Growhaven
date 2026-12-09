@@ -49,3 +49,6 @@ World and Market without modifying legacy sources. Registration-only
 candidate module `contracts/v013/referral.gno` is the first implementation;
 not built or tested yet. All other SC changes remain open. Manifest explicitly
 marks incomplete and broadcast_authorized=false. Do not deploy this candidate.
+
+## Land/equipment checkpoint
+Candidate generator now stages [single-base land and typed NFT equipment](v013-land-equipment.md). This is fresh-realm logic only; existing V0.1.2 migration and all VM tests remain open. No deployment.

@@ -404,9 +404,14 @@ try{
    assert.equal(await page.locator("#wallet-start").isVisible(),true,"legacy World remains accessible");
    await page.locator(".advanced summary").click();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"launcher horizontal overflow");
-   await page.getByRole("radio",{name:"Female"}).check();
+   const appearance=page.locator(".legacy-appearance");
+   await appearance.locator("summary").click();
+   const female=appearance.locator('input[name="avatar"][value="female"]');
+   await female.check();
    await page.reload();
-   assert.equal(await page.getByRole("radio",{name:"Female"}).isChecked(),true);
+   await appearance.locator("summary").click();
+   assert.equal(await female.isChecked(),true,"offline avatar preference persists across reload");
+   await appearance.locator("summary").click();
    assert.equal(await page.locator(".farm-view img").evaluate(img=>img.complete&&img.naturalWidth>0),true);
    await page.screenshot({path:out+"/"+c.name+"-launcher.png",fullPage:true});
    await page.locator("#local-start").click();

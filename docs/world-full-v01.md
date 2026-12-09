@@ -258,3 +258,10 @@ Directory second pass: two category tabs limit the visible destinations to four 
 
 
 Civic Hall leaderboard uses a dedicated compact ranking table and Farmer/Rancher/Community tabs, preserves the reader’s exact weekly order and points, highlights the connected player, and shows honest loading, empty and error states. Removed generic ranking cards. Existing refresh, map guide, recovery and navigation preserved. Only isolated leaderboard styles and rendering changed; no score, contract, wallet or gameplay changes. Added unit and browser coverage.
+
+
+## Next contract release backlog — weekly profession rankings
+
+V0.1.2 retains the three existing score categories Farmer, Rancher, Community (bounded top ten and weekly score cap); Chef and Craftsman have no independent score storage or ranking endpoint. Do not fabricate ranks in the frontend or query unsupported categories. For a future audited release, add two independent score categories, award points only on successful eligible Chef meal production and Craftsman goods/tool production, handle batches consistently, preserve existing category indices, review weekly cap/anti-abuse rules and nonmonetary winner achievement bits, and update score ABI, RPC validators, frontend categories and fixtures together. Decide scoring weights, migration and deployment separately; no contract changes or deployment authorized by this note.
+
+Browser acceptance #352: fix invalid unquoted numeric CSS attribute selectors for directory tabs and open the collapsed legacy appearance disclosure before checking the scoped offline avatar radio, including after reload. Keep persistence assertions and navigation checks intact. No SC tests or production behavior changed by these CI fixes.

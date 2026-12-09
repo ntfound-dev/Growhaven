@@ -105,6 +105,18 @@ try{
    assert.equal(await page.locator("[data-map-station=home]").count(),1);
    assert.equal(await page.locator("#map-stations [data-map-station]").count(),3);
    await page.locator("#village-menu-toggle").click();assert.equal(await page.locator("#village-game-menu").isVisible(),true);assert.equal(await page.locator("#village-game-menu #graphics-menu").count(),1);await page.locator("#village-game-menu [data-close]").click();
+   await page.emulateMedia({reducedMotion:"reduce"});
+   await page.locator("#village-menu-toggle").click();
+   await page.locator("#village-menu-feed").click();
+   const feed=page.locator("#town-feed");await feed.waitFor({state:"visible"});
+   assert.equal(await feed.locator("header").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(107, 74, 43)");
+   assert.equal(await feed.locator("#feed-play").textContent(),"View illustration");
+   assert.equal(await feed.locator("#feed-prev").isDisabled(),true);
+   await feed.locator("#feed-next").click();assert.equal(await feed.locator("#feed-count").textContent(),"2 / 3");
+   await feed.locator("#feed-next").click();assert.equal(await feed.locator("#feed-next").isDisabled(),true);
+   assert.ok(await feed.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await feed.locator("#feed-close").click();await page.emulateMedia({reducedMotion:"no-preference"});
+
    await page.locator("#village-camera-toggle").click();const actions=page.locator("#village-camera-actions");assert.equal(await actions.isVisible(),true);assert.equal(await actions.locator("button").count(),2);assert.equal(await page.locator("#village-camera-zoom svg path").getAttribute("d"),"M9 3H3v6M15 3h6v6M3 15v6h6M15 21h6v-6");assert.equal(await page.locator("#village-camera-dialog").count(),0);await page.locator("#village-camera-turn").click();await page.locator("#village-camera-zoom").click();await page.waitForFunction(()=>Number(document.querySelector("#village-scene canvas").dataset.cameraYaw)>1.5&&Number(document.querySelector("#village-scene canvas").dataset.cameraZoom)<.8);assert.equal(await actions.isVisible(),true);await page.locator("#village-camera-zoom").click();await page.locator("#village-camera-toggle").click();assert.equal(await actions.isVisible(),false);
    await page.locator("#village-session-toggle").click();assert.equal(await page.locator("#village-session-dialog").isVisible(),true);assert.equal(await page.locator("#v012-session-enable").isDisabled(),true);await page.locator("#village-session-dialog [data-close]").click();
    await page.screenshot({path:"browser-evidence/"+viewport.name+"-"+role+".png"});

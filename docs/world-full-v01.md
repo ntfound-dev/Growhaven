@@ -234,3 +234,6 @@ Shared Village/Chef/Craftsman camera UI: replaced blocking modal with compact li
 
 
 Camera parity correction: Public Village, Chef and Craftsman now use exactly two inline icon actions beside the camera trigger (90-degree rotation and toggle wide/default zoom), matching the farm interaction. Removed the floating camera dialog and its unused styles; graphics remain under Menu. Browser checks verify the inline controls and live changes.
+
+
+Village HUD polish: compact title/gate and single icon toolbar, map closed by default, live village counts moved into Menu. Removed yellow meeting circle, decorative plaza ring and interaction ground ring; destination hints and walking remain intact. Replaced sprout fountain with tiered hollow stone basin, flowing jets and lightweight ripple animation, same center and collision footprint. Shared with Chef/Craftsman estates. No smart contract changes.

@@ -1,3 +1,4 @@
+import {buildVillageFountain} from "./assets/village-fountain.mjs";
 import {mountVillageHUD} from "./assets/village-hud.mjs";
 import {chefRecipes,craftsmanRecipes} from "./chain/production-v012-catalog.mjs";
 import {professionScene,estateURL,estateCanProduce} from "./profession-estates.mjs";
@@ -43,7 +44,7 @@ function moveVillage(x,z,dx,dz,obstacles){
 }
 const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,session:full?createVillageSession(createWorldWallet({realm,gameplayFactory:full?async()=>{const sdk=await import("./assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});}:null,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:command=>animateConfirmed(command),onChange:()=>{renderViews();updateDock();hud.refresh();}});
 const hud=mountVillageHUD({full,v012,estate,trading,openDirectory:()=>{choose(null);setPanel(true);},openMap:()=>showMap(true),showFeed:()=>el("open-feed").click(),guideToExit:()=>{choose(STATIONS.find(s=>s.id==="farm"));setPanel(true);}});
-if(full)document.body.dataset.sharedHud="true";
+if(full){document.body.dataset.sharedHud="true";el("village-menu-wallet-status").after(el("network"));if(!estate)el("return-farm").textContent="Farm Gate";}
 const livestock=mountLivestockPresentation(trading,{full,v012,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
 const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
 const stationArt={home:"⌂",market:"▤",quests:"▧",ranks:"♜",well:"◉",kitchen:"♨",workshop:"⚒",warehouse:"▤",assets:"◇",farm:"⌂",ranch:"↗"};
@@ -117,7 +118,8 @@ function renderMinimap(){
 }
 renderMinimap();
 function clearGuide(){guide=null;guideLabel="";el("map-guide").style.display="none";updateDock();}
-function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
+function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map-trigger").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
+el("village-map-trigger").onclick=()=>showMap(el("village-map-trigger").getAttribute("aria-expanded")!=="true");
 el("guide-start").onclick=()=>{if(!selected)return;guide=selected;guideLabel="Follow map · "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line"),p=layout.approach(guide);dest.setAttribute("cx",mapX(wirePos(p.x)));dest.setAttribute("cy",mapX(wirePos(p.z)));line.setAttribute("x2",mapX(wirePos(p.x)));line.setAttribute("y2",mapX(wirePos(p.z)));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
 el("guide-cancel").onclick=clearGuide;
 function allowTravel(e){if((estate||v012)&&near!=="farm"){e.preventDefault();choose(STATIONS.find(s=>s.id==="farm"));setPanel(true);return;}const s=trading.state();if(s.busy||s.pending){e.preventDefault();if(s.pending)el("village-wallet-hud").click();}}
@@ -214,7 +216,6 @@ async function startScene(){
   else disc(worldPos(s.x),worldPos(s.z),5.9,.012,stoneMat);
  }
  disc(estate?layout.fountain.x:0,estate?layout.fountain.z:0,estate?4.5:PLAZA_RADIUS,.018,stoneMat);
- const plazaRim=new T.Mesh(new T.RingGeometry(8.65,9.05,64),mat(0xa58a5d));plazaRim.rotation.x=-Math.PI/2;plazaRim.position.y=.024;if(estate)plazaRim.visible=false;plazaRim.material=mat(0xa58a5d).clone();plazaRim.material.side=T.DoubleSide;scene.add(plazaRim);
  function group(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;}
  function cyl(p,x,y,z,rt,rb,height,c,n=10){return mesh(p,new T.CylinderGeometry(rt,rb,height,n),c,x,y,z);}
  function roof(p,w,d,y,color){const geo=new T.BufferGeometry();const a=w/2,b=d/2,H=1.2;geo.setAttribute("position",new T.Float32BufferAttribute([-a,0,-b,a,0,-b,0,H,-b,-a,0,b,0,H,b,a,0,b,-a,0,-b,0,H,-b,0,H,b,-a,0,-b,0,H,b,-a,0,b,0,H,-b,a,0,-b,a,0,b,0,H,-b,a,0,b,0,H,b],3));geo.computeVertexNormals();const m=mesh(p,geo,color,0,y,0);m.material=mat(color).clone();m.material.side=T.DoubleSide;return m;}
@@ -260,19 +261,11 @@ async function startScene(){
  }
  // World Full landmark is centered on the town square; legacy retains its layout.
  const fountainPoint=layout.fountain,fountain=group(fountainPoint.x,fountainPoint.z);
- cyl(fountain,0,.16,0,2.45,2.65,.32,0xa58c69,24);
- cyl(fountain,0,.4,0,2.15,2.3,.48,0xb8a98d,24);
- cyl(fountain,0,.65,0,1.92,1.92,.04,0x619b9f,32);
- const basinRim=mesh(fountain,new T.TorusGeometry(2.11,.15,8,36),0xe1cda6,0,.66,0);basinRim.rotation.x=Math.PI/2;
- cyl(fountain,0,.96,0,.26,.49,.8,0xe1cda6,16);
- cyl(fountain,0,1.43,0,.7,.3,.22,0xc7b28c,20);
- cyl(fountain,0,1.58,0,.5,.6,.08,0x75b7b1,20);
- const sprout=group(fountainPoint.x,fountainPoint.z);cyl(sprout,0,1.94,0,.055,.09,.65,0x718f4e,8);
- for(const a of [-1,1]){const leaf=mesh(sprout,new T.SphereGeometry(.34,10,8),0x729950,a*.24,2.23,0);leaf.scale.set(1.15,.5,.38);leaf.rotation.z=a*.65;}
+ const fountainAnimation=buildVillageFountain(T,fountain,{mobile:mobileRender,reduced,radius:fountainPoint.r});
  obstacles.push(rect(fountainPoint.x,fountainPoint.z,full?2*fountainPoint.r:4.5,full?2*fountainPoint.r:4.5));
- const ripples=[];for(let i=0;i<3;i++){const r=mesh(fountain,new T.RingGeometry(.88,.93,40),0xc0e0cc,0,.69+i*.003,0);r.rotation.x=-Math.PI/2;r.material=mat(0xc0e0cc).clone();r.material.side=T.DoubleSide;r.material.transparent=true;r.material.depthWrite=false;ripples.push(r);}
- animate.push(t=>ripples.forEach((r,i)=>{const a=(t*.38+i/3)%1;r.scale.setScalar(.42+a*1.48);r.material.opacity=(1-a)*.65;}));
- const meeting=mesh(scene,new T.RingGeometry(2.3,2.42,48),0xb59a66,0,.029,4.3);meeting.rotation.x=-Math.PI/2;meeting.material=mat(0xb59a66).clone();meeting.material.side=T.DoubleSide;if(estate)meeting.visible=false;
+ animate.push(fountainAnimation.update);
+ renderer.domElement.dataset.fountainStyle="stone-cascade";
+ renderer.domElement.dataset.fountainJets=String(fountainAnimation.jets);
  // Two mirrored seating alcoves: both benches in each group face the
  // square, with a single linear planter behind them. The six radial
  // streets, fountain and gathering floor remain unobstructed.
@@ -446,7 +439,6 @@ async function startScene(){
   for(let i=0;i<2;i++){const swing=Math.sin(rig.phase+i*Math.PI)*.65*strength;rig.legs[i].rotation.x=approach(rig.legs[i].rotation.x,swing,18,dt);rig.knees[i].rotation.x=approach(rig.knees[i].rotation.x,0,18,dt);rig.arms[i].rotation.x=approach(rig.arms[i].rotation.x,-swing*.7,18,dt);rig.arms[i].rotation.z=approach(rig.arms[i].rotation.z,0,18,dt);}
   rig.body.rotation.x=approach(rig.body.rotation.x,0,12,dt);rig.body.position.y=approach(rig.body.position.y,reduced?0:Math.abs(Math.sin(rig.phase))*strength*.049+(speed<.025?.012*Math.sin(now*.0022):0),12,dt);
  }
- const actionRing=new T.Mesh(new T.RingGeometry(.85,1.02,40),new T.MeshBasicMaterial({color:0xe9bf63,side:T.DoubleSide,transparent:true,opacity:.92,depthWrite:false}));actionRing.rotation.x=-Math.PI/2;actionRing.visible=false;scene.add(actionRing);
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(estate?.spawn.x??0,0,estate?.spawn.z??6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
  // Hand props exist only while the local presentation is playing.
  const hand=new T.Group();hand.position.set(0,-.43,.10);avatarRig.arms[1].add(hand);
@@ -618,8 +610,6 @@ async function startScene(){
   if(target?.id!==cafeFocus?.id){cafeFocus=target;updateDock();}
   if(full&&next?.id==="well"){const zone=layout.zone(avatar.position.x,avatar.position.z);if(zone!==activeCafeZone){activeCafeZone=zone;updateDock();}}
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;if(!trading.state().pending&&!trading.state().busy)choose(next);else updateDock();}
-  actionRing.visible=!!(next||cafeFocus)&&!cafeMode&&el("station-panel").hidden&&!trading.state().pending;
-  if(cafeFocus){actionRing.position.set(cafeFocus.x,.045,cafeFocus.z);}else if(next){const p=next.room&&full?{x:avatar.position.x,z:avatar.position.z}:next.room?cityWorkPoint(next,WORLD_SCALE):layout.approach(next);actionRing.position.set(p.x,.045,p.z);}
   for(const {sprite,x,z,interior} of signs)sprite.visible=(!interior||interior!==room)&&Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;
   if(!reduced){for(const fn of animate)fn(now/1000);for(const t of treeCrowns){t.crown.rotation.z=Math.sin(now*.0009+t.phase)*.026;t.crown.rotation.x=Math.cos(now*.00072+t.phase)*.018;}}meadowWind(now/1000);
   const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));if(mx!==markerX){marker.setAttribute("cx",String(mx));markerX=mx;}if(my!==markerY){marker.setAttribute("cy",String(my));markerY=my;}

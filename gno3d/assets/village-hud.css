@@ -4,7 +4,7 @@
 #village-game-hud button{display:inline-flex;gap:7px;align-items:center;justify-content:center;pointer-events:auto;background:#273b2cf0;color:#fff7e7;border:1px solid #9ba68b75;border-radius:10px;min-width:44px;min-height:44px;padding:8px 11px;font:600 13px system-ui;box-shadow:0 2px 8px #1e342530}
 #village-game-hud svg{width:20px;height:20px}
 #village-session-toggle[data-active="true"]{background:#62834e;border-color:#d8e7b2}
-body[data-shared-hud] .village-map{top:138px}
+body[data-shared-hud] .village-map{top:102px}
 body[data-shared-hud] .village-header>div{max-width:72%}
 body[data-shared-hud]:has(#station-panel:not([hidden])) #village-game-hud{visibility:hidden}
 .village-game-dialog{width:min(350px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px;border:1px solid #ccbea4;border-radius:16px;background:#fbf5e8;color:#463f31;box-sizing:border-box;font:13px/1.45 system-ui;box-shadow:0 16px 48px #24362950}
@@ -39,3 +39,21 @@ body[data-shared-hud]:has(#station-panel:not([hidden])) #village-game-hud{visibi
 #village-game-hud #village-camera-actions svg{width:17px;height:17px}
 #village-camera-zoom[aria-pressed=true]{background:#53634a}
 @media(max-width:350px){#village-game-hud>div{gap:4px}#village-game-hud #village-camera-actions button{width:32px;min-width:32px}}
+
+/* Compact shared world HUD, with map folded into the same top tools as Farm. */
+body[data-shared-hud] .village-header{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));align-items:center;gap:6px}
+body[data-shared-hud] .village-header>div{background:#343e32ed;color:#fff8e8;border:1px solid #d7c9ae66;border-radius:9px;box-shadow:none;padding:5px 9px;max-width:70%}
+body[data-shared-hud] .village-header h1{font:700 16px/1.1 Georgia,serif;margin:1px 0 0}
+body[data-shared-hud] .village-header small{display:block;font:600 8px/1.2 system-ui;letter-spacing:.08em;color:#e8dcc1}
+body[data-shared-hud] .village-header a{background:#343e32ed;border:1px solid #d7c9ae66;border-radius:8px;min-height:32px;padding:3px 9px;font:600 11px system-ui;box-shadow:none}
+body[data-shared-hud] #village-game-hud{top:55px;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+body[data-shared-hud] #village-game-hud>div{gap:4px;align-items:center}
+body[data-shared-hud] #village-game-hud button{background:#343e32ed;border:1px solid #d7c9ae66;border-radius:8px;min-height:34px;min-width:34px;padding:0 7px;font:650 11px/1 system-ui;box-shadow:none}
+body[data-shared-hud] #village-game-hud svg{width:17px;height:17px}
+body[data-shared-hud] #village-game-hud>div>button{width:34px;padding:0}
+body[data-shared-hud] #village-session-toggle[data-active=true]{background:#315e46;color:#d8f1a9;border-color:#a9c98a}
+body[data-shared-hud] #village-camera-toggle[aria-expanded=true],body[data-shared-hud] #village-map-trigger[aria-expanded=true]{background:#53634a}
+body[data-shared-hud] #village-map:not(.map-expanded){display:none}
+body[data-shared-hud] #village-map.map-expanded{top:97px;left:auto;right:max(8px,env(safe-area-inset-right));width:min(210px,58vw,42dvh);padding:0}
+body[data-shared-hud] #network{font:500 11px system-ui;color:#665841;margin:0}
+@media(max-width:350px){body[data-shared-hud] #village-game-hud button{min-width:30px;min-height:32px}body[data-shared-hud] #village-game-hud>div>button{width:30px}}

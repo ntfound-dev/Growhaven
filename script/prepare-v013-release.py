@@ -92,6 +92,36 @@ def patch_activity(target):
     replace("social-assets.gno", "h.ready=0;f.milk+=2;accrueManure(f,0,2);recordDailyWork(f,now)", "h.ready=0;f.milk+=2;accrueManure(f,0,2);recordPrimaryProduction(f,\"Rancher\",now);recordDailyWork(f,now)")
     replace("market.gno", "recordMarketSale(o)\n scoreTradeWithFarms(o.buyer,seller,b,s,now)", "recordMarketSale(o)\n recordReferralOrder(o.buyer,seller,b,s,o.item,o.quantity,o.reward)\n scoreTradeWithFarms(o.buyer,seller,b,s,now)")
 
+def patch_ranking(target):
+    """Candidate-only indexes; legacy score ABI remains readable."""
+    def replace(name, old, new, count=1):
+        path = target / name
+        value = path.read_text()
+        if value.count(old) != count:
+            raise ValueError("Unexpected V0.1.3 ranking hook: " + name + ": " + old[:80])
+        path.write_text(value.replace(old, new))
+    replace("valley.gno", "    activityV013 productionActivityV013", "    activityV013 productionActivityV013\n    rankingOwner address\n    rankingEntries [7]rankEntryV013\n    operatingWeek int64\n    operatingCash int64")
+    replace("farm.gno", "total++;farmIndex.set(total,owner);issueCoin(20)", "total++;farmIndex.set(total,owner);issueCoin(20)\n\tf:=farms.get(owner);f.rankingOwner=owner;syncWealthRank(f)")
+    replace("leaderboard.gno", "f.scores[kind]+=points", "f.scores[kind]+=points\n setRankV013(f,kind,week,int64(f.scores[kind]))")
+    replace("leaderboard.gno", "_=caller(cur);finalizeBoard(time.Now().Unix())", "_=caller(cur);now:=time.Now().Unix();finalizeBoard(now);finalizeRankWeeks(now)")
+    replace("continuation.gno", "f.coins-=n;spendCoin(n);return true", "f.coins-=n;spendCoin(n);syncWealthRank(f);return true")
+    replace("continuation.gno", "f.cashFlows[roleIndex(role)].maintenance+=int64(secondaryBatchFee)", "f.cashFlows[roleIndex(role)].maintenance+=int64(secondaryBatchFee);recordOperatingCash(f,-int64(secondaryBatchFee),rankNow())")
+    replace("continuation.gno", "f.coins+=reward;issueCoin(reward);f.cashFlows[0].grants+=int64(reward)", "f.coins+=reward;issueCoin(reward);f.cashFlows[0].grants+=int64(reward);syncWealthRank(f)")
+    replace("profession.gno", "f.cashFlows[commodityRole(item)].npcPurchases+=int64(n*price)", "f.cashFlows[commodityRole(item)].npcPurchases+=int64(n*price);recordOperatingCash(f,-int64(n*price),now);syncWealthRank(f)")
+    replace("profession.gno", "f.cashFlows[commodityRole(item)].npcSales+=int64(n*price)", "f.cashFlows[commodityRole(item)].npcSales+=int64(n*price);recordOperatingCash(f,int64(n*price),now);syncWealthRank(f)")
+    replace("market.gno", "recordMarketSale(o)\n recordReferralOrder", "recordMarketSale(o)\n syncWealthRank(b);syncWealthRank(s);recordOperatingCash(b,-int64(o.reward),now);recordOperatingCash(s,int64(o.reward),now)\n recordReferralOrder")
+    replace("assets.gno", "f.coins-=henCost;spendCoin(henCost);", "f.coins-=henCost;spendCoin(henCost);syncWealthRank(f);")
+    replace("social-assets.gno", "f.coins-=cowCost;spendCoin(cowCost);", "f.coins-=cowCost;spendCoin(cowCost);syncWealthRank(f);")
+    replace("social-assets.gno", "f.coins+=reward;issueCoin(reward);f.cashFlows[0].grants+=int64(reward);", "f.coins+=reward;issueCoin(reward);f.cashFlows[0].grants+=int64(reward);syncWealthRank(f);")
+    replace("productive-nft.gno", "b.coins-=price;s.coins+=price", "b.coins-=price;s.coins+=price;syncWealthRank(b);syncWealthRank(s)")
+    replace("productive-nft.gno", "b.coins-=price;a.coins+=price", "b.coins-=price;a.coins+=price;syncWealthRank(b);syncWealthRank(a)", 3)
+    replace("v01-farm-tools.gno", "b.coins-=price;a.coins+=price;role:=", "b.coins-=price;a.coins+=price;syncWealthRank(b);syncWealthRank(a);role:=")
+    replace("v01-apiary.gno", "f.coins-=colonyCost;spendCoin(colonyCost);", "f.coins-=colonyCost;spendCoin(colonyCost);syncWealthRank(f);")
+    replace("conversion.gno", "f.coins-=coins\n spendCoin(coins)", "f.coins-=coins\n syncWealthRank(f)\n spendCoin(coins)")
+    replace("v01-cafe.gno", "f.coins+=price;f.cafe.revenue+=int64(price)", "f.coins+=price;f.cafe.revenue+=int64(price);syncWealthRank(f);recordOperatingCash(f,int64(price),rankNow())")
+    replace("v01-cafe.gno", "b.coins-=price;b.cashFlows[3].playerPurchases+=int64(price);cafeSale(a,price,false)", "b.coins-=price;b.cashFlows[3].playerPurchases+=int64(price);syncWealthRank(b);recordOperatingCash(b,-int64(price),rankNow());cafeSale(a,price,false)", 2)
+    replace("v01-workshop.gno", "s.parts--;b.coins-=price;s.coins+=price", "s.parts--;b.coins-=price;s.coins+=price;syncWealthRank(b);syncWealthRank(s);recordOperatingCash(b,-int64(price),rankNow());recordOperatingCash(s,int64(price),rankNow())")
+
 def build(dst):
     dst = Path(dst).resolve()
     if dst.exists() or ROOT == dst or ROOT in dst.parents:
@@ -120,15 +150,16 @@ def build(dst):
                 patch_land_equipment(target)
                 patch_fence(target)
                 patch_activity(target)
-                for module in ("referral.gno", "equipment.gno", "fence.gno", "activity.gno"):
+                patch_ranking(target)
+                for module in ("referral.gno", "equipment.gno", "fence.gno", "activity.gno", "ranking.gno"):
                     (target / module).write_text((ROOT / "contracts/v013" / module).read_text())
             packages.append({"realm": PREFIX + new, "files": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
         manifest = {"schema": 1, "release": "growhavenV0.1.3", "stage": "development-incomplete",
                     "broadcast_authorized": False, "chain": "onyx-1",
                     "source_commit": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
                     "packages": packages, "existing_dependency": PREFIX + "grow",
-                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft", "primary-production-evidence", "referral-order-evidence"],
-                    "blocked": ["qualification-policy-and-anti-wash-audit", "rewards", "leaderboards", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
+                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft", "primary-production-evidence", "referral-order-evidence", "rank-index-candidate", "wealth-index-candidate", "operating-cash-candidate"],
+                    "blocked": ["qualification-policy-and-anti-wash-audit", "rewards", "ranking-policy-and-benchmark", "earnings-accounting-audit", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned incomplete V0.1.3 development candidate. Do not deploy.")
 

@@ -58,3 +58,6 @@ Candidate generator now stages [single-base land and typed NFT equipment](v013-l
 
 ## Activity checkpoint
 `activity.gno` records terminal primary production and bounded referral trade evidence. All qualification, referral rewards and expanded ranks remain disabled pending policy and anti-wash audit. Existing V0.1.2 realm stays unchanged.
+
+## Indexed ranking checkpoint
+Candidate `ranking.gno` adds seven order-statistic boards, public identity rows, history, exact personal rank, Wealth and provisional operating cash. No token rewards, approved earnings policy or VM verification. See [Leaderboard](v013-leaderboard.md).

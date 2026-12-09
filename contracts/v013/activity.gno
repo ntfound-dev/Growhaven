@@ -24,6 +24,7 @@ func recordPrimaryProduction(f *farm,role string,now int64){
  week:=epoch(now)
  if a.week!=week{a.week=week;a.weekly=0}
  if a.weekly<maxBalance{a.weekly++}
+ if role=="Chef"||role=="Craftsman"{kind:=3;if role=="Craftsman"{kind=4};points:=a.weekly;if points>scoreLimit{points=scoreLimit};setRankV013(f,kind,week,int64(points))}
 }
 // Prevent direct referral relationships and siblings from supplying candidate
 // trade evidence. This does not establish unique humans or rule out collusion.

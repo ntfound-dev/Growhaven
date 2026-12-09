@@ -55,8 +55,10 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
   default:return c;
   }
  }
+ async function bindAccount(account){if(!validAddress(account))throw Error("Invalid wallet account");const next=chainScope(GNO_CHAIN_ID,marketRealm,account);journal.read(next);scope=next;try{await live(next);return next;}catch(e){scope=null;throw e;}}
  return {
   available,
+  resume:expected=>task(async()=>{if(!available||typeof wallet.account!=="function")throw Error("Market wallet unavailable");scope=null;const account=await wallet.account();if(account!==expected)throw Error("Wallet account changed; reconnect in game");return bindAccount(account);}),
   connect:()=>task(async()=>{if(!available)throw Error("V0.1 deployment not verified");scope=null;
    const account=await wallet.connect();if(!validAddress(account))throw Error("Invalid wallet account");
    const next=chainScope(GNO_CHAIN_ID,marketRealm,account);journal.read(next);scope=next;

@@ -1,0 +1,14 @@
+/* Listing, service and confirmation forms. */
+.grow-exchange .exchange-form,.grow-exchange .exchange-review{padding:10px;border:1px solid #e0d3ba;border-radius:10px;background:#fffaf0}
+.grow-exchange .exchange-form summary{cursor:pointer;font-weight:700;color:#594830}
+.grow-exchange .exchange-form form{display:grid;gap:8px;margin:8px 0 0}
+.grow-exchange .exchange-form h3,.grow-exchange .exchange-review h3{font-size:14px;margin:0}
+.grow-exchange .exchange-form label{display:grid;gap:4px;font-size:11px;font-weight:650;color:#685941}
+.grow-exchange .exchange-form input:not([type=checkbox]),.grow-exchange .exchange-form select{box-sizing:border-box;width:100%;min-width:0;min-height:38px;margin:0;padding:7px 9px;border:1px solid #ccbea4;border-radius:7px;background:#fcf8ee;color:#463b2d;font:13px system-ui}
+.grow-exchange .exchange-form .exchange-check{display:flex;align-items:center;gap:7px;min-height:30px}
+.grow-exchange .exchange-check input{width:17px;height:17px;margin:0;accent-color:#46664a}
+.grow-exchange .exchange-form small{font-size:10px;color:#7d6b52}
+.grow-exchange .exchange-form form>button,.grow-exchange .exchange-review [data-field=submit]{background:#46664a;color:#fff9e9;border-color:#46664a}
+.grow-exchange .exchange-form details{margin-top:10px;border-top:1px solid #e4d8c2;padding-top:9px}
+.grow-exchange .exchange-review{display:grid;gap:7px;border-color:#a9b39a}
+.grow-exchange .exchange-review p{margin:0;font-size:12px;overflow-wrap:anywhere}

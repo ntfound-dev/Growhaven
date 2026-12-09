@@ -9,7 +9,7 @@ import {validAddress,WORLD_FULL_REALM,WORLD_V012_REALM,isFullWorldRealm} from ".
 import {npcQuotaLeft,npcTradeMax,npcQuotaError} from "./chain/npc-market.mjs";
 import {conversionCommand,formatGrow} from "./chain/coin-conversion.mjs";
 import {renderMarketBalance,renderMarketQuota,renderConversionSummary} from "./assets/village-market-ui.mjs";
-export const marketTabs=station=>station==="quests"?[["orders","Requests"],["barter","Barter"]]:[["buy","Buy"],["sell","Sell"],["convert","Convert"]];
+export const marketTabs=(station,v012=false)=>station==="quests"?[["orders","Requests"],["barter","Barter"]]:[["buy","Buy"],["sell","Sell"],...(!v012?[["convert","Convert"]]:[])];
 import {marketArt,marketCategory} from "./assets/market-art.mjs";
 import {mountTradeBoard} from "./assets/trade-board.mjs";
 // The live World contract is authoritative; all displayed permissions are hints.
@@ -101,11 +101,10 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  const artFor=item=>{const img=doc.createElement("img");img.src=marketArt(item);img.alt="";img.width=72;img.height=66;img.decoding="async";img.className="market-art";return img;};
  function market(s,inv,locked){
   const d=s.data??s.displayData,nav=doc.createElement("nav");nav.className="market-tabs";nav.setAttribute("aria-label","Market activities");
-  for(const [id,title] of marketTabs(selected.id)){
+  for(const [id,title] of marketTabs(selected.id,v012)){
    const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;category=id==="buy"?"seeds":"all";render();if(id==="convert"&&!locked&&!v012)void task(()=>session.readConversion());});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
   }if(!(v012&&selected.id==="quests"))body.append(nav);
   if(v012&&selected.id==="quests"){const balance=doc.createElement("p");balance.className="quest-wallet-line";balance.textContent=inv.coins+" Coin · Bag "+(d.business?d.business.used+"/"+d.business.capacity:"—")+(inv.locked?" · "+inv.locked+" reserved":"")+(s.pending?" · Read-only":"");body.append(balance);}else body.append(renderMarketBalance(doc,inv,d.business,!!s.pending));
-  if(v012&&marketView==="convert"){const sec=section("Coin to GROW");line(sec,"Visit Civic Hall for the GROW player market and live conversion quotes.");return;}
   if(marketView==="convert"){
    const sec=section("Convert");sec.className="coin-conversion";const c=s.conversion,cmd=conversionCommand(c);
    sec.append(renderConversionSummary(doc,{state:c,coins:inv.coins,command:cmd,working,formatGrow}));
@@ -327,7 +326,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   }
  }
  if(full){el("village-session-consent").onchange=()=>render();el("v012-session-enable").onclick=()=>void task(async()=>{if(!el("village-session-consent").checked)return;msg("Approve session in Adena…");render();await session.gameplayAdmin(true,true);msg("Gameplay session authorized.");});el("v012-session-end").onclick=()=>void task(async()=>{if(confirm("Revoke this gameplay session in Adena?")){msg("Revoking in Adena…");render();await session.gameplayAdmin(false,true);el("village-session-consent").checked=false;msg("Session revoked.");}});}
- el("village-connect").onclick=()=>void task(async()=>{setPhase("connect","Checking Adena…");await session.connect();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");});
+ const connect=()=>task(async()=>{setPhase("connect","Checking Adena…");await session.connect();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");});el("village-connect").onclick=()=>void connect();
  el("village-refresh").onclick=()=>void task(async()=>{await session.refresh();msg("World profile refreshed.");});
  el("village-receipt").onclick=()=>void task(async()=>{const r=await session.check();msg(r.status==="confirmed"?(r.refreshFailed?"Trade complete. Refresh your bag.":"Trade complete.") :r.status==="failed"?"Trade could not be completed.":"Still checking your trade.");if(r.status!=="pending")onSettled();});
  el("village-header-review").onclick=openRecovery;el("village-wallet-hud").onclick=openRecovery;el("village-recovery-trigger").onclick=openRecovery;el("village-recovery-close").onclick=()=>el("village-recovery-dialog").close();el("village-review-check").onchange=()=>{el("village-reviewed").disabled=working||session.state().busy||!el("village-review-check").checked;};
@@ -338,7 +337,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   void task(async()=>{await session.review();msg("Ready to trade.");});
  };
  window.addEventListener("beforeunload",e=>{if(working||session.state().pending){e.preventDefault();e.returnValue="";}});
- return {setQuestView(id){if(selected?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},setWorkshopStation(id){workshopStation=workshopStationId(id);workshopTab=["materials","storage"].includes(workshopStation)?"stock":"craft";render();},setWorkshopTab(tab){if(["craft","stock","catalog"].includes(tab)){workshopTab=tab;render();}},setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;workshopTab="craft";workshopStation=null;workshopSlot=0;}selected=s;render();},state:session.state,
+ return {connect,setQuestView(id){if(selected?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},setWorkshopStation(id){workshopStation=workshopStationId(id);workshopTab=["materials","storage"].includes(workshopStation)?"stock":"craft";render();},setWorkshopTab(tab){if(["craft","stock","catalog"].includes(tab)){workshopTab=tab;render();}},setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;workshopTab="craft";workshopStation=null;workshopSlot=0;}selected=s;render();},state:session.state,
   resume:()=>task(async()=>{setPhase("connect","Checking your existing wallet…");try{await session.resume();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");}catch(e){msg(session.state().scope?"Wallet connected. Sync to load your bag.":workshopWalletMessage(e.message).locked?e.message:"Connect Adena to trade.");}}),
   sync:()=>task(async()=>{if(session.state().scope&&!session.state().pending){setPhase("sync","Updating your bag…");await session.refresh();msg("Bag updated.");}})};
 }

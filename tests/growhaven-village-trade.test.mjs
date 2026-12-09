@@ -83,7 +83,7 @@ import {marketTabs} from "../gno3d/village-trade.mjs";
 import {conversionSeasonAt,parseConversionQuote,parseConversionSeason,parseGrowInt,conversionCommand} from "../gno3d/chain/coin-conversion.mjs";
 import {worldCall} from "../gno3d/chain/world-contract.mjs";
 test("Market and Quest Board expose distinct tabs",()=>{
- assert.deepEqual(marketTabs("market").map(x=>x[0]),["buy","sell","convert"]);
+ assert.deepEqual(marketTabs("market").map(x=>x[0]),["buy","sell","convert"]);assert.deepEqual(marketTabs("market",true).map(x=>x[0]),["buy","sell"]);
  assert.deepEqual(marketTabs("quests").map(x=>x[0]),["orders","barter"]);
 });
 test("Convert accepts only a live approved exact seasonal quote",()=>{

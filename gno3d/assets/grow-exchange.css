@@ -1,0 +1,40 @@
+/* In-world exchange shell; no global game styles. */
+.grow-exchange{box-sizing:border-box;width:min(390px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;margin:auto 12px auto auto;overflow:hidden;border:1px solid #c8b79a;border-radius:16px;background:#fcf6e8;color:#3e392e;box-shadow:0 14px 48px #29271f50;font:13px/1.4 system-ui,sans-serif}
+.grow-exchange[open]{display:flex;flex-direction:column}
+.grow-exchange::backdrop{background:#211e1829}
+.grow-exchange [hidden],.station-exchange-links [hidden]{display:none!important}
+body:has(.grow-exchange[open]) #station-panel{visibility:hidden}
+.exchange-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #e5d9c3;background:#f6edd9}
+.exchange-header small{font-size:9px;letter-spacing:.12em;color:#78634a}
+.exchange-header h2{font:600 21px/1.15 Georgia,serif;margin:2px 0 0}
+.grow-exchange button{appearance:none;box-sizing:border-box;border:1px solid #c7bba4;border-radius:8px;background:#f1e6d1;color:#493c2a;font:650 12px/1.25 system-ui;padding:8px 10px;min-height:36px;cursor:pointer}
+.grow-exchange .exchange-header button{width:34px;min-height:34px;font-size:20px;padding:0}
+.grow-exchange button:disabled{opacity:.48;cursor:default}
+.grow-exchange button:focus-visible,.grow-exchange summary:focus-visible{outline:2px solid #78634a;outline-offset:2px}
+.exchange-body{overflow:auto;overscroll-behavior:contain;min-height:0;padding:12px 14px;display:grid;gap:10px}
+.exchange-wallet{display:flex;align-items:center;gap:7px;padding:9px;background:#efe5d1;border-radius:9px}
+.exchange-wallet>div{flex:1;min-width:0;display:grid;gap:2px}
+.exchange-wallet strong{font-size:13px;overflow-wrap:anywhere}
+.exchange-wallet small,.grow-exchange footer{font-size:11px;color:#796a55}
+.exchange-body>p{margin:0;font-size:11px;color:#685941;overflow-wrap:anywhere}
+.exchange-recovery,.exchange-actions{display:flex;gap:6px;flex-wrap:wrap}
+.exchange-recovery:has(>button:not([hidden])){padding:6px;background:#f4e6cd;border-radius:8px}
+.exchange-recovery:not(:has(>button:not([hidden]))){display:none}
+.exchange-tabs{display:flex;gap:4px;padding:3px;border-radius:9px;background:#eee2cc}
+.exchange-tabs button{flex:1;border:0;background:transparent}
+.exchange-tabs button[aria-pressed=true]{background:#46664a;color:#fff9e9}
+.exchange-content{display:grid;gap:7px}
+.exchange-content h2,.exchange-content h3{font:650 15px/1.25 system-ui;margin:0}
+.exchange-content p{margin:0;color:#71624d;overflow-wrap:anywhere}
+.exchange-listing,.exchange-order{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #e0d3ba;border-radius:9px;background:#fffaf0}
+.exchange-listing img{width:40px;height:40px;object-fit:contain}
+.exchange-listing div{flex:1;min-width:0;overflow-wrap:anywhere}
+.exchange-listing p,.exchange-order p{font-size:11px}
+.exchange-order{align-items:flex-start;flex-wrap:wrap}
+.exchange-order strong{flex-basis:100%}
+.exchange-listing button,.exchange-content>button{background:#46664a;color:#fff9e9;border-color:#46664a}
+.station-exchange-links{display:flex;gap:6px;margin:0 0 6px}
+.station-exchange-links:not(:has(>button:not([hidden]))){display:none}
+.station-exchange-links button,#civic-market-link{width:100%;min-height:40px}
+@media(max-width:520px) and (orientation:portrait){.grow-exchange{margin:auto auto 12px;max-height:min(76dvh,650px)}}
+@media(max-height:480px){.grow-exchange{width:min(355px,calc(100vw - 24px))}.exchange-header{padding:8px 12px}.exchange-body{padding:9px 12px;gap:7px}}

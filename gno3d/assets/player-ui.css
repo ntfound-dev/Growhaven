@@ -141,8 +141,6 @@
 
 /* Facility-specific player surfaces; no cross-profession tabs inside buildings. */
 #world-panel[data-context]:not([data-context="Legacy"]){width:min(440px,calc(100vw - 24px));max-height:76dvh;background:#f7f5e9}
-#world-panel[data-context="Journal"] .journal-tabs:not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));}
-#world-panel[data-context="Journal"] .business-areas{grid-template-columns:repeat(3,minmax(0,1fr))}
 #world-panel[data-context="Home"] .journal-needs{order:-1}
 #world-panel .warehouse-meter{width:100%;height:12px;accent-color:#52784b}
 #world-panel .warehouse-stock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:5px 0}
@@ -219,82 +217,10 @@
 
 
 /* Farm journal and shared bag: same parchment system as wallet and warehouse. */
-#world-panel:is([data-context="Journal"],[data-context="Bag"]):not([data-context="Legacy"]){width:min(380px,calc(100vw - 28px));max-height:min(76dvh,620px);padding:0;background:#fbf8f0;color:#493a2c;border:1px solid #dcd3c4;border-radius:16px;box-shadow:0 14px 40px #2b201b50}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-header{padding:12px 14px;gap:8px;background:#fbf8f0;color:#493a2c;border-bottom:1px solid #e4d9c7}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-header h2{font:700 22px/1.1 Georgia,serif;color:#493a2c;margin:4px 0}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-header small{color:#8a7459;font:650 9px/1.2 system-ui;letter-spacing:.1em}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) #world-profile-role{color:#78644b;margin:3px 0;font:600 11px/1.3 system-ui}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) #world-close-panel{width:38px;height:38px;min-width:38px;min-height:38px;padding:0;background:#eee4d4;color:#493a2c;border:1px solid #ded3c1;border-radius:9px;font:650 20px system-ui}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .quest,#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-footer{display:none!important}
-#world-panel[data-context="Journal"] .journal-tabs:not([hidden]){position:sticky;top:0;z-index:2;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin:0;padding:5px 10px;background:#f4ecdf;border-bottom:1px solid #e4d9c7}
-#world-panel[data-context="Journal"] .journal-header{position:static}
-#world-panel[data-context="Journal"] .journal-tabs button{min-height:40px;padding:3px;border:0;border-radius:7px;color:#78644b;background:transparent;font:650 11px/1.2 system-ui}
-#world-panel[data-context="Journal"] .journal-tabs button[aria-pressed=true]{background:#876644;color:#fff}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) [data-journal-page]{padding:10px 12px 14px}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-section-title{margin:0 0 8px}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-section-title h3,#world-panel:is([data-context="Journal"],[data-context="Bag"]) #journal-profession h3{font:700 17px/1.2 Georgia,serif;color:#493a2c}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-section-title small{color:#8a7459}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .shared-bag-note{background:#f0e8da;color:#78644b;border:1px solid #e1d5c3;margin:0 0 8px;padding:8px;font:600 11px system-ui}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-items{gap:6px}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-item{background:#fffdf7;color:#493a2c;border:1px solid #e6ddd0;border-radius:9px}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-item strong{color:#493a2c}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .profession-cards button,#world-panel:is([data-context="Journal"],[data-context="Bag"]) #profession-confirm{background:#f4ecdf;color:#493a2c;border:1px solid #e1d5c3}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .profession-cards button[aria-pressed=true]{border-color:#af8856;background:#f2e6d3;box-shadow:inset 0 0 0 1px #af8856}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) #profession-confirm p{color:#78644b}
-#world-panel[data-context="Journal"] .world-business-card{padding:10px;gap:7px;background:#fffdf7;color:#493a2c;border:1px solid #e1d5c3;border-radius:10px}
-#world-panel[data-context="Journal"] .world-business-card h4{font:700 16px/1.2 Georgia,serif;color:#493a2c}
-#world-panel[data-context="Journal"] .world-business-card p{font:500 11px/1.4 system-ui;color:#78644b}
-#world-panel[data-context="Journal"] .world-business-card button{min-height:40px;background:#876644;color:white;border:1px solid #876644;border-radius:8px;font:650 11px/1.2 system-ui;touch-action:manipulation}
-#world-panel[data-context="Journal"] .world-business-card button:disabled{background:#eee7db;color:#8a7c68;border-color:#e1d5c3;opacity:1}
-#world-panel[data-context="Journal"] .world-business-slot{background:#f4ecdf;color:#493a2c;border:1px solid #e1d5c3;padding:8px;font:600 11px/1.3 system-ui}
-#world-panel[data-context="Journal"] .world-business-slot select{background:#fffdf7;color:#493a2c;border-color:#e1d5c3;min-height:40px;font-size:11px}
-#world-panel[data-context="Journal"] .batch-count{color:#78644b}
-#world-panel[data-context="Journal"] .batch-fields label{background:#fffdf7;color:#78644b;border-color:#ded3c1;font-size:12px}
-#world-panel[data-context="Journal"] .batch-fields label:has(input:checked){background:#876644;color:white}
-#world-panel[data-context="Journal"] .journal-quests{background:transparent;border:0;padding:0}
-#world-panel[data-context="Journal"] .journal-quest{display:grid;gap:5px;padding:10px;background:#fffdf7;border:1px solid #e1d5c3;border-radius:10px}
-#world-panel[data-context="Journal"] .journal-quest-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#493a2c;font:650 12px/1.3 system-ui}
-#world-panel[data-context="Journal"] .journal-quest-heading small{color:#876644;font:650 11px/1.2 system-ui;letter-spacing:0;white-space:nowrap}
-#world-panel[data-context="Journal"] .quest-state{font:600 10px/1.3 system-ui;letter-spacing:0;color:#8a7459}
-#world-panel[data-context="Journal"] .quest-state[data-state="ready"],#world-panel[data-context="Journal"] .quest-state[data-state="done"]{color:#315e46}
-#world-panel[data-context="Journal"] .journal-quest button{background:#315e46;border-color:#315e46}
-#world-panel[data-context="Journal"] .journal-achievements{background:#f4ecdf;padding:8px;border-radius:8px}
 
 
 /* Farm journal: concise player views, with optional management details. */
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) .journal-categorized{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-#world-panel .journal-bag-group{display:grid;gap:6px}
-#world-panel .journal-bag-group h4{margin:0;color:#78644b;font:650 10px/1.2 system-ui;text-transform:uppercase;letter-spacing:.06em}
-#world-panel .journal-bag-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#world-panel .journal-bag-grid .journal-item{grid-template-columns:38px minmax(0,1fr) auto;align-items:center;justify-items:start;gap:5px;text-align:left;padding:6px;min-height:48px}
-#world-panel .journal-bag-grid .journal-item-icon{width:36px;height:36px;border-radius:7px;background:#f3ebdb;color:#9a754b}
-#world-panel .journal-bag-grid .journal-item>span:not(.journal-item-icon){font:600 10px/1.3 system-ui;color:#594a37;overflow-wrap:anywhere}
-#world-panel .journal-bag-grid .journal-item strong{font:750 13px/1 system-ui}
-#world-panel:is([data-context="Journal"],[data-context="Bag"]) #journal-capacity:not([hidden]){display:grid;gap:6px}
 #journal-capacity meter{width:100%;height:9px;accent-color:#92744d}
-#world-panel[data-context="Journal"] .journal-quest progress{width:100%;height:7px;border:0;border-radius:5px;background:#ece3d5;accent-color:#6f8658;overflow:hidden}
-#world-panel[data-context="Journal"] .journal-quest progress::-webkit-progress-bar{background:#ece3d5;border-radius:5px}
-#world-panel[data-context="Journal"] .journal-quest progress::-webkit-progress-value{background:#6f8658;border-radius:5px}
-#world-panel[data-context="Journal"] .journal-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:5px}
-#world-panel[data-context="Journal"] .journal-metrics>div{display:grid;gap:4px;padding:8px 7px;border-radius:8px;background:#f4ecdf;min-width:0}
-#world-panel[data-context="Journal"] .journal-metrics small{color:#8a7459;font:550 10px/1.2 system-ui;letter-spacing:0}
-#world-panel[data-context="Journal"] .journal-metrics strong{font:700 13px/1.2 system-ui;color:#493a2c;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-#world-panel[data-context="Journal"] .journal-disclosure{padding:0;border:1px solid #e6dcca;border-radius:8px;background:#f9f3e8;overflow:hidden}
-#world-panel[data-context="Journal"] .journal-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;margin:0;padding:8px 10px;list-style:none;font:650 11px/1.35 system-ui;color:#634f38;touch-action:manipulation}
-#world-panel[data-context="Journal"] .journal-disclosure>summary::-webkit-details-marker{display:none}
-#world-panel[data-context="Journal"] .journal-disclosure>summary::after{content:"+";font-size:17px;color:#9a7952}
-#world-panel[data-context="Journal"] .journal-disclosure[open]>summary::after{content:"−"}
-#world-panel[data-context="Journal"] .journal-disclosure[open]>summary{border-bottom:1px solid #e6dcca}
-#world-panel[data-context="Journal"] .journal-disclosure>:not(summary){margin:7px 8px}
-#world-panel[data-context="Journal"] .journal-disclosure:not([open])>:not(summary){display:none!important}
-#world-panel[data-context="Journal"] .journal-finance-row{display:grid;gap:6px;padding:7px;border:1px solid #e6dcca;background:#fffdf7;border-radius:7px;font:650 11px system-ui}
-#world-panel[data-context="Journal"] .journal-role-options{display:grid;gap:6px}
-#world-panel[data-context="Journal"] .journal-role-option{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;padding:7px;background:#fffdf7;border:1px solid #e6dcca;border-radius:8px}
-#world-panel[data-context="Journal"] .journal-role-option img{width:44px;height:44px;object-fit:contain;background:#f0e8da;border-radius:7px}
-#world-panel[data-context="Journal"] .journal-role-option>div{display:grid;gap:5px;font:650 12px system-ui}
-#world-panel[data-context="Journal"] .journal-role-option button{min-height:38px}
-#world-panel[data-context="Journal"] #journal-exchange{margin-top:10px}
-@media(max-width:330px){#world-panel .journal-bag-grid .journal-item{grid-template-columns:30px minmax(0,1fr) auto;padding:4px;gap:4px}#world-panel .journal-bag-grid .journal-item-icon{width:28px;height:28px}}
 
 
 /* A player journal records the actual physical field view, never submits farm actions. */
@@ -302,29 +228,8 @@
 #world-panel .profession-emblem svg{width:27px;height:27px}
 #world-panel .profession-cards .profession-emblem{width:60px;height:60px}
 #world-panel .profession-cards .profession-emblem svg{width:32px;height:32px}
-#world-panel .journal-profession-settings{display:grid;gap:10px}
-#world-panel .journal-current-profession{display:flex;gap:10px;align-items:center;padding:11px;border:1px solid #e4d9c7;background:#fffdf7;border-radius:11px}
-#world-panel .journal-current-profession h4{font:700 20px/1.2 Georgia,serif;color:#493a2c;margin:3px 0}
-#world-panel .journal-current-profession small{font:650 10px system-ui;color:#8a7459;letter-spacing:0}
-#world-panel .journal-current-profession p{margin:0;font:500 11px/1.3 system-ui;color:#78644b}
-#world-panel .journal-profession-choices{display:grid;gap:6px}
-#world-panel .journal-profession-choice{display:flex;align-items:center;gap:9px;text-align:left;min-height:56px;padding:7px;background:#fffdf7;border:1px solid #e4d9c7;border-radius:9px;color:#493a2c;touch-action:manipulation}
-#world-panel .journal-profession-choice[aria-pressed=true]{background:#f2e6d3;border-color:#af8856}
-#world-panel .journal-profession-choice>span:last-child{display:grid;gap:4px}
-#world-panel .journal-profession-choice strong{font:700 13px system-ui}
-#world-panel .journal-profession-choice small{font:500 11px/1.3 system-ui;letter-spacing:0;color:#78644b}
-#world-panel .journal-profession-confirmation:not([hidden]){display:grid;gap:7px;padding:9px;border-radius:8px;background:#efe5d2;color:#493a2c}
-#world-panel .journal-profession-confirmation p{margin:0;font:500 11px/1.4 system-ui}
-#world-panel .journal-profession-confirmation button{min-height:40px;background:#876644;border-color:#876644;color:#fff;font:650 12px system-ui}
 
 /* Compact journal masthead; keep Bag/Home/Warehouse headers unchanged. */
-#world-panel[data-context="Journal"] .journal-header{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;gap:8px;min-height:0}
-#world-panel[data-context="Journal"] .journal-header>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;min-width:0}
-#world-panel[data-context="Journal"] #journal-kicker{display:none}
-#world-panel[data-context="Journal"] #journal-title{font:700 18px/1.15 Georgia,serif;margin:0;letter-spacing:-.02em}
-#world-panel[data-context="Journal"] #world-profile-role{font:550 10px/1.2 system-ui;margin:0;color:#78644b}
-#world-panel[data-context="Journal"] #world-close-panel{flex:none;width:34px;height:34px;min-width:34px;min-height:34px;font-size:18px;margin:0;padding:0}
-#world-panel[data-context="Journal"] .journal-tabs:not([hidden]){padding:4px 8px}
 
 
 /* Entry splash: illustrated editorial landscape, no cropped gameplay screenshot or loading card. */

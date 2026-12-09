@@ -1,4 +1,5 @@
 import {renderWarehouse,warehouseView} from "./assets/warehouse-ui.mjs";
+import {mountEquippedToolView} from "./assets/equipped-tool-ui.mjs";
 import {fullRoles,namedGoods} from "./chain/economy-contract.mjs";
 import {recipes} from "./chain/world-business.mjs";
 import {marketArt} from "./assets/market-art.mjs";
@@ -33,6 +34,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  let active="inventory",selectedRole="";
  const businessRoot=el("world-business-content");
  let businessSignature="",focusFacility="",businessArea="overview";
+ const equippedTool=mountEquippedToolView({doc,dialog,controller});
  for(const button of dialog.querySelectorAll("[data-world-role]")){const icon=button.querySelector(".profession-emblem");if(icon)icon.innerHTML=professionIcon(button.dataset.worldRole);}
 
  const itemLabel=k=>({seed:"Wheat seeds",cornSeed:"Corn seeds",vegetableSeed:"Vegetable seeds",vegetableSeeds:"Vegetable seeds",bellPepper:"Bell pepper",bellPepperSeed:"Bell pepper seeds",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture"})[k]??(k.endsWith("Seed")?k.slice(0,-4).replace(/^./,c=>c.toUpperCase())+" seeds":k.replace(/^./,c=>c.toUpperCase()));
@@ -61,10 +63,10 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   if(!stock.hidden){const caption=doc.createElement("span"),meter=doc.createElement("meter");caption.textContent=bag.used+" / "+bag.capacity+" items in shared storage";meter.min=0;meter.max=Math.max(1,bag.capacity);meter.value=bag.used;meter.setAttribute("aria-label","Shared storage capacity");stock.replaceChildren(caption,meter);}
   root.replaceChildren();
   if(!inv?.claimed){root.textContent="Inventory unavailable";return;}
-  const extraLabels={vegetableSeed:"Vegetable seeds",vegetables:"Vegetables",wood:"Wood",breakfast:"Breakfast",bread:"Bread",soup:"Soup",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture",...Object.fromEntries(namedGoods.flatMap(k=>{const name=k==="bellPepper"?"Bell pepper":k[0].toUpperCase()+k.slice(1);return [[k,name],[k+"Seed",name+" seeds"]];}))};
+  const extraLabels={vegetableSeed:"Vegetable seeds",vegetables:"Vegetables",wood:"Wood",breakfast:"Breakfast",bread:"Bread",soup:"Soup",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture",straw:"Straw",pesticide:"Pesticide",cropMedicine:"Crop medicine",...Object.fromEntries([...namedGoods,"herbal","coffee","grass","flower","fiber"].flatMap(k=>{const name=k==="bellPepper"?"Bell pepper":k[0].toUpperCase()+k.slice(1);return [[k,name],[k+"Seed",name+" seeds"]];}))};
   const entries=[...Object.entries(labels).map(([key,label])=>[key,label,inv[key]]),...(bag?Object.entries(extraLabels).filter(([key])=>Number.isSafeInteger(bag.items[key])).map(([key,label])=>[key,label,bag.items[key]]):[])];
   root.classList.toggle("journal-categorized",full);
-  const category=key=>key==="coins"||key==="locked"?"Coin":/seed/i.test(key)?"Seeds":["fertilizer","wood","tool","parts","fence","furniture"].includes(key)?"Materials & tools":["breakfast","bread","soup"].includes(key)?"Meals":"Harvest & produce";
+  const category=key=>key==="coins"||key==="locked"?"Coin":/seed/i.test(key)?"Seeds":["fertilizer","wood","tool","parts","fence","furniture","straw","pesticide","cropMedicine"].includes(key)?"Materials & tools":["breakfast","bread","soup"].includes(key)?"Meals":"Harvest & produce";
   const groups=new Map();
   if(full)for(const name of ["Coin","Seeds","Harvest & produce","Materials & tools","Meals"]){const section=doc.createElement("section"),heading=doc.createElement("h4"),grid=doc.createElement("div");section.className="journal-bag-group";heading.textContent=name;grid.className="journal-bag-grid";section.append(heading,grid);groups.set(name,{section,grid});}
   for(const [key,label,n] of entries){if(full&&key!=="coins"&&!(n>0))continue;const tile=doc.createElement("div");tile.className="journal-item";tile.dataset.bagItem=key;
@@ -149,10 +151,10 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
     q.append(row);
    };
    const daily=progress.daily,questState=progress.quest,season=progress.season,owned=b.stock[season.item]??inv[season.item]??0;
-   quest("Daily work",daily.work+" / "+daily.required+" farm activities"+(questState.daily<daily.reward?" · reward pool unavailable":""),daily.reward,questState.dailyDone,daily.work>=daily.required&&questState.daily>=daily.reward,"CompleteQuest",["daily"],daily.work,daily.required);
-   quest("Community contribution",Math.min(b.stock.wood,3)+" / 3 wood"+(questState.community<4?" · reward pool unavailable":""),4,questState.communityDone,b.stock.wood>=3&&questState.community>=4,"CompleteQuest",["community"],b.stock.wood,3);
-   quest("Seasonal harvest",Math.min(owned,season.qty)+" / "+season.qty+" "+itemLabel(season.item)+(season.remaining<season.reward?" · reward pool unavailable":""),season.reward,questState.seasonDone,season.remaining>=season.reward&&owned>=season.qty,"CompleteSeasonalQuest",[],owned,season.qty);
-   const t=doc.createElement("p");t.className="journal-achievements";t.textContent="Tutorial: "+(progress.tutorial.finished?"Complete":progress.tutorial.harvest?"Sell your first wheat":"Harvest your first wheat")+" · "+progress.achievements.length+" achievements"+(progress.achievements.length?" · "+progress.achievements.join(", "):"");q.append(t);
+   quest("Daily work",daily.work+" / "+daily.required+" farm activities"+(questState.daily<daily.reward?". Reward pool unavailable":""),daily.reward,questState.dailyDone,daily.work>=daily.required&&questState.daily>=daily.reward,"CompleteQuest",["daily"],daily.work,daily.required);
+   quest("Community contribution",Math.min(b.stock.wood,3)+" / 3 wood"+(questState.community<4?". Reward pool unavailable":""),4,questState.communityDone,b.stock.wood>=3&&questState.community>=4,"CompleteQuest",["community"],b.stock.wood,3);
+   quest("Seasonal harvest",Math.min(owned,season.qty)+" / "+season.qty+" "+itemLabel(season.item)+(season.remaining<season.reward?". Reward pool unavailable":""),season.reward,questState.seasonDone,season.remaining>=season.reward&&owned>=season.qty,"CompleteSeasonalQuest",[],owned,season.qty);
+   const t=doc.createElement("p");t.className="journal-achievements";t.textContent="Tutorial: "+(progress.tutorial.finished?"Complete":progress.tutorial.harvest?"Sell your first wheat":"Harvest your first wheat")+". "+progress.achievements.length+" achievements"+(progress.achievements.length?": "+progress.achievements.join(", "):"");q.append(t);
   }
   if(!focusFacility){if(!progress){const empty=doc.createElement("p");empty.textContent="Quest information is not available yet.";businessRoot.append(empty);}return;}
   if(focusFacility==="Rancher"){const ranch=section("Rancher production","Feed your animals and collect their produce.");b.facilities.Rancher.forEach((j,i)=>{action(ranch,(j.ready?"Collect":"Feed")+" slot "+(i+1),j.ready?"Collect":"Feed",[i],j.ready?j.ready<=now&&free:inv.corn>0);});
@@ -177,8 +179,8 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   el("world-open-panel").disabled=s.busy||!!s.pending||!inv?.claimed;
   if((s.pending||s.busy)&&dialog.open)dialog.close();
   if(!dialog.open)return;
-  el("world-profile-role").textContent=(p?.character?p.character.username+" · ":"")+(inv?.role||"Choose a profession");
-  const full=isFullWorldRealm(s.scope?.realm);context(full);if(active==="inventory")renderItems(inv,p,full);el("journal-profession").hidden=!!inv?.role;
+  el("world-profile-role").textContent=(p?.character?p.character.username+": ":"")+(inv?.role||"Choose a profession");
+  const full=isFullWorldRealm(s.scope?.realm);context(full);equippedTool.update(full&&active==="inventory"&&!!inv?.claimed);if(active==="inventory")renderItems(inv,p,full);el("journal-profession").hidden=!!inv?.role;
   const tutorial=p?.business?.progress?.tutorial;const waiting=full&&tutorial&&(!tutorial.harvest||!tutorial.sold);el("profession-hint").textContent=waiting?"Harvest and sell your first wheat to unlock professions.":"Choosing a profession is free. Your Coin, crops and starter farm stay yours.";
   for(const b of dialog.querySelectorAll("[data-full-only]"))b.hidden=!full;
   context(full);if(full&&focusFacility==="Warehouse"&&active==="business"){renderBusiness(p,lock);return;}if(full&&focusFacility==="Home"&&active==="needs"){renderNeeds(p?.needs?{...p.needs,...(p.happiness?{happiness:p.happiness.happiness}:{})}:null);el("home-care-hint").hidden=false;el("home-rest-actions").hidden=false;for(const b of dialog.querySelectorAll("[data-home-rest]"))b.disabled=lock||!canUseHome();return;}for(const b of dialog.querySelectorAll("[data-world-recover]"))b.hidden=full&&b.dataset.worldRecover!=="rest";dialog.querySelector('[data-full-command="EatMeal"]').hidden=true;el("home-care-hint").hidden=!full;el("home-rest-actions").hidden=!(full&&focusFacility==="Home");for(const b of dialog.querySelectorAll("[data-home-rest]"))b.disabled=lock||!canUseHome();if(full&&active==="business")renderBusiness(p,lock);
@@ -187,7 +189,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   const i=Number(slot.value),prod=p?.production?.[i],now=Math.floor(Date.now()/1000);
   el("world-slot-state").textContent=prod?"Corn: "+(prod.ready?(prod.ready<=now?"ready":"growing"):"empty")+" · Animals: "+(prod.animalReady?(prod.animalReady<=now?"ready":"feeding"):"idle"):"Not available";
   for(const b of dialog.querySelectorAll("[data-world-role]")){b.disabled=lock||!!inv?.role||!!waiting||(b.hasAttribute("data-full-only")&&!full);b.setAttribute("aria-pressed",String(b.dataset.worldRole===selectedRole));}
-  const roleButton=[...dialog.querySelectorAll("[data-world-role]")].find(b=>b.dataset.worldRole===selectedRole);el("profession-confirm").hidden=!selectedRole||!!inv?.role||!roleButton||roleButton.hidden;el("profession-choose").disabled=!roleButton||roleButton.disabled;el("profession-choice").textContent=selectedRole?"Unlock "+selectedRole+" without spending Coin. Your starter farm and shared bag stay yours.":"";el("profession-choose").textContent=selectedRole?"Choose "+selectedRole+" · Free":"Choose profession";
+  const roleButton=[...dialog.querySelectorAll("[data-world-role]")].find(b=>b.dataset.worldRole===selectedRole);el("profession-confirm").hidden=!selectedRole||!!inv?.role||!roleButton||roleButton.hidden;el("profession-choose").disabled=!roleButton||roleButton.disabled;el("profession-choice").textContent=selectedRole?"Unlock "+selectedRole+" without spending Coin. Your starter farm and shared bag stay yours.":"";el("profession-choose").textContent=selectedRole?"Choose "+selectedRole:"Choose profession";
   const actions=productionActions(p,i,now);
   for(const b of dialog.querySelectorAll("[data-world-production]"))b.disabled=lock||!actions.includes(b.dataset.worldProduction);
   for(const b of dialog.querySelectorAll("[data-world-recover]"))b.disabled=lock||(b.dataset.worldRecover==="egg"&&!inv.eggs)||(b.dataset.worldRecover==="milk"&&!inv.milk);

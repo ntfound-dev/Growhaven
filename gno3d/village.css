@@ -349,15 +349,7 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 .station-panel.merchant-mode #village-trade .market-tabs:has([data-market-tab="convert"]){grid-template-columns:repeat(3,minmax(0,1fr))}
 .station-panel.merchant-mode #village-trade .market-tabs:has([data-market-tab="orders"]):not(:has([data-market-tab="buy"])){grid-template-columns:repeat(2,minmax(0,1fr))}
 
-/* Chef and café: compact, warm neutral recipe and pantry surfaces. */
-#station-panel.chef-surface{width:min(440px,calc(100vw - 20px));max-height:78dvh;padding:12px;background:#fbf8f0;color:#46392d;border:1px solid #ded2bd;border-radius:16px}
-#station-panel.chef-surface .station-title{position:sticky;top:-12px;z-index:3;background:#f4ecdf;margin:-12px -12px 0;padding:12px;color:#46392d;border-bottom:1px solid #e5dac6}
-#station-panel.chef-surface #station-title{color:#46392d;font:700 22px/1.15 Georgia,serif}
-#station-panel.chef-surface #station-kicker{color:#8b7255}
-#station-panel.chef-surface .station-intro,#station-panel.chef-surface .station-navigation,#station-panel.chef-surface .community-tools,#station-panel.chef-surface .village-support{display:none}
-#station-panel.chef-surface .station-title button{background:#eee4d5;color:#594631;border:0}
-#station-panel.chef-surface #village-trade-body .chef-content{background:none;border:0;padding:0;margin:8px 0;display:grid;gap:7px}
-#station-panel.chef-surface #village-trade-body .chef-content h3{margin:0;font:700 18px Georgia,serif;color:#46392d}
+/* Legacy shared production controls (Craftsman migration follows). */
 #station-panel .chef-tabs,#station-panel .chef-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#eee5d6;padding:4px;border-radius:9px;margin:4px 0}
 #station-panel .chef-tabs button,#station-panel .chef-slots button{min-height:40px;background:transparent;color:#6a573f;border:0;border-radius:7px;font:650 12px system-ui;margin:0;padding:5px;box-shadow:none}
 #station-panel .chef-tabs button[aria-pressed=true],#station-panel .chef-slots button[aria-pressed=true]{background:#8b6949;color:#fff}
@@ -374,9 +366,6 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 #station-panel .chef-content details .chef-tile{margin-top:5px}
 #station-panel .chef-needs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #station-panel .chef-needs meter{width:100%;accent-color:#9d784e}
-@media(max-height:480px) and (orientation:landscape){#station-panel.chef-surface{top:8px;bottom:8px;max-height:calc(100dvh - 16px);width:min(440px,54vw)}}
-
-#station-panel.chef-surface .chef-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}#station-panel.chef-surface .chef-tabs button{padding:5px 2px;font-size:11px}
 
 .village-dock #cafe-menu{min-height:34px;min-width:48px;padding:4px 7px;background:#f5e9d2;color:#47392d;box-shadow:none;font-size:11px;border-radius:6px}.village-dock #cafe-menu[hidden]{display:none!important}
 

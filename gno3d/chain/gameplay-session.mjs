@@ -110,11 +110,11 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
  }
  async function readGrant(){
   if(!session||!signer||!provider||now()>=session.expiresAt)throw Error("Gameplay session expired or inactive");
-  await verifyNetwork(provider);
-  const verified=verifyGameplayGrant(await boundedRequest(()=>provider.getSession(session.master,session.address),networkTimeout,"Onyx session verification timed out. Review Adena Manage Sessions."),session,now());
-  if(await account()!==session.master)throw Error("Wallet account changed");
+  const [network,raw,master]=await Promise.all([verifyNetwork(provider),boundedRequest(()=>provider.getSession(session.master,session.address),networkTimeout,"Onyx session verification timed out. Review Adena Manage Sessions."),account()]);
+  const verified=verifyGameplayGrant(raw,session,now());
+  if(master!==session.master)throw Error("Wallet account changed");
   if(now()>=session.expiresAt)throw Error("Gameplay session expired");
-  return verified;
+  return {...verified,network};
  }
  // Poll the exact generated grant while the wallet callback is outstanding.
  // An unsuccessful probe has no side effect, and a late callback cannot mutate state.
@@ -189,7 +189,7 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    const messages=[{type_url:msg.type,value:sdk.MsgCall.encode({...msg.value,max_deposit:""}).finish()}];
    // Match the native Gno CLI strategy: a high consensus-bounded simulation
    // meter with a blank signature; never broadcast or sign this probe.
-   const s=await verifyNetwork(provider),height=Number(s.sync_info.latest_block_height);
+   const height=Number(grant.network.sync_info.latest_block_height);
    if(!Number.isSafeInteger(height)||height<1)throw Error("Invalid Onyx block height");
    const [consensus,price]=await boundedRequest(()=>Promise.all([provider.getConsensusParams(height),provider.getGasPrice()]),networkTimeout,"Onyx gas configuration unavailable; no transaction was sent.");
    const limit=gameplaySimulationLimit(consensus?.consensus_params?.Block?.MaxGas);

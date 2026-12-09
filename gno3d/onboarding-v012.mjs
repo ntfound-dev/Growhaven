@@ -2,16 +2,16 @@ import {createCharacterV012Adapter} from "./chain/character-v012.mjs";
 const api=createCharacterV012Adapter(),el=id=>document.getElementById(id);
 let scope=null,p=null,busy=false;
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
-const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed · "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Starter pack unlocks after first harvest and profession":"Claim your starter farm to begin";
+const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed · "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Your adventure has begun":"Your first homestead awaits";
 function render(){
  const pending=scope?api.pending(scope):null;
- el("connect").disabled=busy||!!pending;el("connect").textContent=scope?"Switch / reconnect wallet":"Connect Adena";el("account").hidden=!scope;el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
+ el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
  el("character").hidden=!p;
  const lock=busy||!!pending;
  el("create").hidden=!!p?.character;el("identity-card").hidden=!p?.character;el("identity").textContent=p?.character?p.character.username+" · Player #"+p.character.id:"";el("starter-summary").textContent=starterLabel(p);if(p?.character)el("character-avatar").src="./assets/farmer-"+p.character.gender+".webp";
- el("claim").hidden=!p?.character||p?.snapshot.claimed;el("claim").disabled=lock;
+ el("claim").hidden=!p?.character||p?.snapshot.claimed;el("claim-card").hidden=el("claim").hidden;el("claim").disabled=lock;el("claim").textContent=lock?"Preparing your farm…":"Claim my farm";
  for(const b of el("create").querySelectorAll("button,input"))b.disabled=lock;
  el("starter-progress").hidden=!p?.snapshot.claimed;el("tutorial").hidden=!p?.snapshot.claimed||p?.starter?.state==="CLAIMED";
  el("profession").hidden=!p?.snapshot.claimed;
@@ -29,7 +29,7 @@ function render(){
  el("property").textContent=p.propertyId?"Starter property NFT #"+p.propertyId:"";
 }
 async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){status(e.message,"error");}finally{busy=false;render();}}
-async function sync(){p=await api.profile(scope);if(p.starter.state==="AVAILABLE")el("starter-progress").open=true;status("Onyx state synced.");}
+async function sync(){p=await api.profile(scope);if(p.starter.state==="AVAILABLE")el("starter-progress").open=true;status("Welcome to Growhaven.","ready");}
 async function checkPending(){
  const pending=api.pending(scope);if(!pending)return false;
  if(pending.state==="request"){
@@ -43,9 +43,10 @@ async function checkPending(){
  catch(e){status((r.status==="confirmed"?"Transaction confirmed.":"Transaction failed.")+" Profile sync unavailable. Tap Sync to refresh; do not resend.","error");}
  return true;
 }
-function submit(action,args=[]){return run(async()=>{if(!scope||api.pending(scope))return;if(!confirm("Approve "+action+" in Adena?"))return;status("Confirm in Adena. Checking Onyx for your transaction…");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
+function submit(action,args=[]){return run(async()=>{if(!scope||api.pending(scope))return;if(!confirm("Approve "+action+" in Adena?"))return;status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
  for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});}
 el("connect").onclick=()=>run(async()=>{p=null;scope=null;scope=await api.connect();el("account").textContent=scope.account;await sync();});
+el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);
 el("recover").onclick=()=>run(async()=>{if(confirm("Only continue after reviewing Adena Activity and confirming the unknown request is resolved. Clear local recovery record?")){api.acknowledgeUnknown(scope,true);await sync();}});

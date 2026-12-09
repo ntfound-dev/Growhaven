@@ -51,10 +51,11 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
    const current=check(s);if(busy||journal.read(current))throw Error("Resolve current transaction first");
    const tx=worldCall(current.account,realm,command);
    busy=true;
-   try{const network=await rpc.status();
+   try{
     if(isFullWorldRealm(realm)&&isNftListingAction(command.action))await validateNftListing(current.account,command,(method,id)=>rpc.queryRealm(realm,method,id));
     if(gameplay?.status().unresolved)throw Error("Review or end the gameplay session before another transaction");
     if(isDelegated(command)){const result=await gameplay.submit(command,{expectedMaster:current.account,beforeBroadcast:hash=>{journal.begin(current);journal.save(current,hash);}});return networkReceipt(current,normalizeHash(result.hash),"pending");}
+    const network=await rpc.status();
     const recover=isFullWorldRealm(realm)&&typeof rpc.scanFarmRequest==="function"&&Number.isSafeInteger(network.height)&&!!globalThis.crypto?.getRandomValues;
     const memo=recover?requestMemo():undefined;let cursor=network.height;
     let started=false;

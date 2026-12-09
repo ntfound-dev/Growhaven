@@ -639,7 +639,7 @@ const plots=FIELD_SLOTS.map((slot,i)=>{
 });
 // Reserved ground is scenery only until the deployed realm supports more slots.
 // Keep it outside plots[] so no planting or expansion command targets it.
-if(fullMode){
+if(fullMode&&!v012Mode){
  buildArea="starter";
  for(const {x,z} of RESERVED_FIELD_SITES){
   const g=group(x,z);
@@ -654,15 +654,16 @@ if(fullMode){
 // Separate worksite entrance markers; no extra collisions or on-chain claims.
 if(fullMode){
  const marker=(x,z,label,color)=>{const g=group(x,z),c=document.createElement("canvas");c.width=512;c.height=128;const ctx=c.getContext("2d");ctx.fillStyle=color;ctx.fillRect(0,0,512,128);ctx.strokeStyle="#eadbb6";ctx.lineWidth=6;ctx.strokeRect(9,9,494,110);ctx.font="bold 34px Georgia";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff4da";ctx.fillText(label,256,64,470);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Sprite(new T.SpriteMaterial({map:tex}));sign.position.y=1.2;sign.scale.set(3.1,.78,1);g.add(sign);for(const dx of [-1.30,1.30])box(g,dx,.43,0,.1,.86,.1,0x876b48);};
- buildArea="starter";marker(-2.5,-2.9,"CROP FIELDS","#74613e");marker(-5.5,2.95,"EXPANSION FIELDS","#74613e");marker(10.2,2.95,"EXPANSION FIELDS","#74613e");marker(-12.2,-2.75,"FUTURE FIELDS","#74613e");marker(12.2,-2.75,"FUTURE FIELDS","#74613e");marker(-3.4,19.8,"FUTURE FIELDS","#74613e");marker(3.0,18.3,"FUTURE FIELDS","#74613e");
+ buildArea="starter";marker(-2.5,-2.9,v012Mode?"STARTER FARMLAND":"CROP FIELDS","#74613e");if(!v012Mode){marker(-5.5,2.95,"EXPANSION FIELDS","#74613e");marker(10.2,2.95,"EXPANSION FIELDS","#74613e");marker(-12.2,-2.75,"FUTURE FIELDS","#74613e");marker(12.2,-2.75,"FUTURE FIELDS","#74613e");marker(-3.4,19.8,"FUTURE FIELDS","#74613e");marker(3.0,18.3,"FUTURE FIELDS","#74613e");}
 }
 function fencePresent(f,i){return !!state.fences[i];}
 function refreshBuild(){
  fences.forEach((f,i)=>{f.node.visible=fencePresent(f,i);f.ghost.visible=!networkMode&&buildMode==="fence"&&!state.fences[i]});
  const profile=chainWorld?.state().profile??entrySession()?.state().profile;
  const maxLand=profile?.business?.rules?.maxLand??0;
- plots.forEach((p,i)=>{p.g.visible=i<state.plots.length;p.ghost.visible=fullMode?!!(profile?.snapshot?.claimed&&i>=state.plots.length&&i<maxLand&&i>=6):buildMode==="field"&&i===state.plots.length});
+ plots.forEach((p,i)=>{p.g.visible=i<state.plots.length;p.ghost.visible=fullMode?!v012Mode&&!!(profile?.snapshot?.claimed&&i>=state.plots.length&&i<maxLand&&i>=6):buildMode==="field"&&i===state.plots.length});
  if(fullMode)renderer.domElement.dataset.ownedFields=String(state.plots.length);
+ if(v012Mode){renderer.domElement.dataset.starterProperty=String(profile?.starter?.state==="CLAIMED"&&profile?.starter?.role==="Farmer"&&profile?.propertyId?1:0);renderer.domElement.dataset.reservedFields="0";}
 }
 function setInstance(obj,index,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
  dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();obj.setMatrixAt(index,dummy.matrix);
@@ -930,8 +931,8 @@ function renderLandInfo(){
  if(!info){setText("land-info-title","Checking farmland");setText("land-info-price","Ownership unavailable");setText("land-info-capacity","Refresh your farm to check your land.");setText("land-info-balance","");setText("land-info-description","No purchase is required to sync an existing property.");return;}
  setText("land-info-title","Field "+info.field+(info.isOwned?" · Owned":" · Locked"));
  setText("land-info-price",info.isOwned?"Already unlocked":info.cost+" Coin");
- setText("land-info-capacity",info.owned+" / "+info.max+" fields owned");
- setText("land-info-balance",info.paidCount?info.paidCount+" paid expansion"+(info.paidCount===1?"":"s")+" included":"6 starter fields included");
+ setText("land-info-capacity",v012Mode?info.owned+" productive plots":info.owned+" / "+info.max+" fields owned");
+ setText("land-info-balance",info.paidCount?info.paidCount+" paid expansion"+(info.paidCount===1?"":"s")+" included":v012Mode?(s.profile?.starter?.role==="Farmer"&&s.profile?.starter?.state==="CLAIMED"?"1 starter farmland NFT · 6 plots":"Tutorial farm · 6 plots"):"6 starter fields included");
  setText("land-info-description",info.isOwned?"Your property is already active. Walk to the field to plant.":info.paidCount?"Your purchased fields are already unlocked (Field 7"+(info.owned>7?"–"+info.owned:"")+"). This is a different field.":"Buy one expansion at the Livestock Exchange to unlock the next field.");
  $("land-info-route").hidden=info.isOwned;
  setText("land-info-next",info.missing>0?"Next expansion: "+info.missing+" more Coin needed.":"Next expansion: "+info.cost+" Coin at Livestock Exchange.");
@@ -942,7 +943,7 @@ async function checkLandPortfolio(){
  const s=chainWorld?.state(),account=s?.scope?.account,request=++landInfoRequest;
  const output=$("land-info-nfts");output.hidden=true;
  if(!account)return;
- try{const portfolio=await readNftPortfolio(account);if(request!==landInfoRequest||!landInfoDialog.open||chainWorld.state().scope?.account!==account)return;
+ try{const portfolio=await readNftPortfolio(account,{realm:s.scope.realm});if(request!==landInfoRequest||!landInfoDialog.open||chainWorld.state().scope?.account!==account)return;
   const ids=portfolio.assets.filter(x=>x.collection==="GH_PROPERTY"&&x.kind==="land").map(x=>"#"+x.id+" · Field "+(x.slot+1));
   if(ids.length){output.textContent="Land NFT: "+ids.join(", ");output.hidden=false;}
  }catch{/* Capacity remains authoritative even if the optional portfolio read fails. */}
@@ -1201,7 +1202,7 @@ function ui(){
  setText("location",currentRoom?currentRoom.name:"The Valley");
  setText("basket-toggle",state.basketEquipped?"Unequip basket":"Equip basket");$("basket-toggle").disabled=!!work||!!natureWork||storageOpen||!!shopOpen||produceCount(state)>0;$("basket-toggle").title=produceCount(state)>0?"Store or sell produce before removing basket":"";
  $("tether-toggle").hidden=target?.type!=="feed"||!!work||!!natureWork||storageOpen||!!shopOpen;if(target?.type==="feed")setText("tether-toggle",state.nature.tied[target.i]?"Untie cow":"Tie cow");renderStorage();
- $("build-toggle").disabled=!!work||!!natureWork||!!shopOpen||storageOpen;setText("land-count",state.plots.length+"/"+MAX_FIELDS+" fields");renderShop();
+ $("build-toggle").disabled=!!work||!!natureWork||!!shopOpen||storageOpen;setText("land-count",v012Mode?state.plots.length+" plots":state.plots.length+"/"+MAX_FIELDS+" fields");renderShop();
  $("actions").classList.toggle("near",!!target);
  setText("quest",state.plots.some(p=>p&&!p.watered&&p.ready>Date.now())&&!state.water?"Refill water at the pond":state.eggs?"Trade eggs at Egg & Poultry":cropCount(state)||state.milk?"Trade your harvest at the Exchange":state.plots.some(Boolean)?"Tend your growing crops":totalSeeds(state)?"Sow a new crop":totalSeeds(state.storage)?"Collect seeds from storage":"Visit Seed & Supply for seeds");
  if(performance.now()>noticeUntil)$("notice").classList.remove("visible");

@@ -91,6 +91,7 @@ export function overviewQueries(raw,query){
 export async function readFullBusiness(query,account,{overview=null,quick=false,previousRules=null,maxLand=12,v012=false}={}){
  // Prefer the deployed read facade; only transport failure falls back to individual queries.
  const raw=overview??await query("FarmOverview",account).catch(()=>null);if(raw!==null)query=overviewQueries(raw,query);
+ const extrasTask=v012?Promise.all([query("KitchenInventory",account).then(v=>parseProductionStock(v,"Chef")).catch(()=>null),query("WorkshopInventory",account).then(v=>parseProductionStock(v,"Craftsman")).catch(()=>null),query("LandCropState",account).then(parseLandCrops).catch(()=>null),query("FarmerExtraInventory",account).then(parseFarmerExtra).catch(()=>null)]):[null,null,null,null];
  const progressTask=quick?Promise.resolve(null):Promise.all([query("DailyTask",account),query("QuestState",account),query("TutorialState",account),query("Achievements",account),query("SeasonalQuest")]).then(v=>parseProgress(...v)).catch(()=>null);
  const accountingTask=quick?Promise.resolve(null):Promise.all([query("BusinessCashFlow",account).then(parseCashFlow),query("CoinSupply").then(parseSupply)]).then(([flow,supply])=>({flow,supply})).catch(()=>null);
  const [business,extended,land,rules,terms,irrigation,mealJobs,crops,cropJobs,decor,...facilities]=await Promise.all([
@@ -99,8 +100,7 @@ export async function readFullBusiness(query,account,{overview=null,quick=false,
   query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(v=>parseMealJobs(v,v012)),query("CropInventory",account).then(parseCropStock),query("CropJobs",account).then(parseCropJobs),query("DecorationState",account).then(parseDecoration),
   ...fullRoles.map(r=>query("FacilityState",[account,r]).then(v=>parseFacility(v,r,v012)))
  ]);
- const [progress,accounting]=await Promise.all([progressTask,accountingTask]);
- const [kitchenStock,workshopStock,landCrops,farmerExtra]=v012?await Promise.all([query("KitchenInventory",account).then(v=>parseProductionStock(v,"Chef")).catch(()=>null),query("WorkshopInventory",account).then(v=>parseProductionStock(v,"Craftsman")).catch(()=>null),query("LandCropState",account).then(parseLandCrops).catch(()=>null),query("FarmerExtraInventory",account).then(parseFarmerExtra).catch(()=>null)]):[null,null,null,null];
+ const [progress,accounting,[kitchenStock,workshopStock,landCrops,farmerExtra]]=await Promise.all([progressTask,accountingTask,extrasTask]);
  const verifiedLand=landCrops?.length===land.length&&landCrops.every((p,i)=>p.ready===land[i].ready&&p.watered===land[i].watered)?landCrops:null;
  return {...business,progress,cropJobs,decor,accounting,stock:{...business.stock,...extended,...crops,...kitchenStock?.stock,...workshopStock?.stock,...farmerExtra},...(v012?{kitchenStock,workshopStock,landCrops:verifiedLand}:{}),land:verifiedLand??land,rules,terms,irrigation,mealJobs,facilities:Object.fromEntries(fullRoles.map((r,i)=>[r,facilities[i]]))};
 }

@@ -88,11 +88,11 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    ]);
    if([inventory.claimed,!!production,!!needs,!!scores,...(full?[!!happiness]:[])].some(x=>x!==snapshot.claimed))throw Error("Inconsistent World reads; refresh");
    if(snapshot.claimed&&["coins","seeds","wheat"].some(k=>snapshot[k]!==inventory[k]))throw Error("World balances changed during reads; refresh");
-   const business=full&&snapshot.claimed?await readFullBusiness(query,account,{maxLand:realm===WORLD_V012_REALM?24:12,v012:realm===WORLD_V012_REALM}):null;
+   const [business,identityRows]=await Promise.all([full&&snapshot.claimed?readFullBusiness(query,account,{maxLand:realm===WORLD_V012_REALM?24:12,v012:realm===WORLD_V012_REALM}):null,realm===WORLD_V012_REALM?Promise.all([query("CharacterProfile",account).then(v=>parseCharacter(v,account)),query("StarterPackState",account).then(parseStarter),query("StarterPropertyID",account)]):null]);
    if(business&&business.primary!==inventory.role)throw Error("World profession changed during reads; refresh");
    let identity={};
    if(realm===WORLD_V012_REALM){
-    const [character,starter,property]=await Promise.all([query("CharacterProfile",account).then(v=>parseCharacter(v,account)),query("StarterPackState",account).then(parseStarter),query("StarterPropertyID",account)]);
+    const [character,starter,property]=identityRows;
     const m=/^\((\d+) int\)$/.exec(property.trim());if(!m||snapshot.claimed&&!character||starter.state==="CLAIMED"&&Number(m[1])===0)throw Error("Inconsistent V0.1.2 profile");
     identity={character,starter,propertyId:Number(m[1])};
    }

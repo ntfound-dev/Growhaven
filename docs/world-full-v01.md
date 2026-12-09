@@ -231,3 +231,6 @@ Farm minimap: compact toggle beside camera and auto-sign, north-up and live avat
 
 
 Shared Village/Chef/Craftsman camera UI: replaced blocking modal with compact live-view disclosure below top controls; rotation and zoom update visible scene while open. Graphics moved into collapsed Menu section. Browser estate checks assert non-modal camera, compact width, separate graphics and live camera changes. No blockchain changes.
+
+
+Camera parity correction: Public Village, Chef and Craftsman now use exactly two inline icon actions beside the camera trigger (90-degree rotation and toggle wide/default zoom), matching the farm interaction. Removed the floating camera dialog and its unused styles; graphics remain under Menu. Browser checks verify the inline controls and live changes.

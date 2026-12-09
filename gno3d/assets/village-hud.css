@@ -17,9 +17,6 @@ body[data-shared-hud]:has(#station-panel:not([hidden])) #village-game-hud{visibi
 .village-menu-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
 .village-menu-wallet{background:#eae3d3;padding:10px;border-radius:10px;display:grid;gap:5px}
 #village-menu-account{overflow-wrap:anywhere;font-size:10px}
-#village-camera-dialog label{display:flex;justify-content:space-between;margin-top:10px}
-#village-camera-zoom{width:100%;accent-color:#657d55}
-#village-camera-reset{width:100%;margin:7px 0}
 #village-graphics-host>.graphics-menu{position:static!important;max-width:none!important;width:100%;margin-top:12px;box-shadow:none}
 #village-graphics-host .graphics-content{position:static!important;width:auto!important}
 .village-session-limits{display:flex;gap:8px}.village-session-limits span{flex:1;background:#e9e4d2;border-radius:8px;padding:9px;text-align:center;font-weight:600}
@@ -29,16 +26,16 @@ body[data-shared-hud]:has(#station-panel:not([hidden])) #village-game-hud{visibi
 #v012-session-enable:not(:disabled){background:#617f50;color:white}
 @media(max-height:480px) and (orientation:landscape){#village-game-hud{top:76px}body[data-shared-hud] .village-map{top:126px}.village-game-dialog{padding:12px;width:min(330px,calc(100vw - 24px))}}
 
-/* Camera is a non-modal, compact live-view tool; graphics stay in Menu. */
-#village-camera-dialog{position:fixed;inset:138px max(10px,env(safe-area-inset-right)) auto auto;margin:0;z-index:7;width:min(184px,calc(100vw - 24px));max-height:calc(100dvh - 152px);padding:9px;border:1px solid #d4c4a6;border-radius:11px;background:#fbf5e8f5;box-shadow:0 4px 16px #24362938;font-size:11px}
-#village-camera-dialog header{margin:0 0 5px}#village-camera-dialog h2{font-size:15px;margin:0}#village-camera-dialog header button{min-width:28px;min-height:28px;font-size:18px;padding:0}
-#village-camera-dialog .camera-rotation{display:grid;grid-template-columns:36px 1fr 36px;gap:5px;align-items:center;text-align:center}
-#village-camera-dialog .camera-rotation button{min-height:34px;padding:5px}#village-camera-dialog svg{width:17px;height:17px}
-#village-camera-dialog label{margin-top:7px}#village-camera-zoom{margin:3px 0;display:block;min-height:24px}
-#village-camera-reset{min-height:30px;margin:2px 0 0;padding:4px;font-size:11px}
 #village-camera-toggle[aria-expanded=true]{background:#53634a}
 #village-game-menu #village-graphics-host>.graphics-menu{background:#f0e5d0!important;color:#4b402f!important;border-color:#cabda3!important;margin-top:6px}
 #village-game-menu #village-graphics-host .graphics-content{background:transparent!important;padding:7px}
 #village-game-menu #village-graphics-host .graphics-label,#village-game-menu #village-graphics-host small,#village-game-menu #village-graphics-host .graphics-diagnostics summary{color:#665841!important}
 #village-game-menu #graphics-quality button{min-height:34px;background:#f8f1e3;color:#4b402f;border-color:#cabda3}#village-game-menu #graphics-quality button[aria-pressed=true]{background:#647752;color:white;border-color:#647752}
-@media(max-height:480px) and (orientation:landscape){#village-camera-dialog{top:126px;max-height:calc(100dvh - 138px);width:174px}}
+
+/* Same inline camera disclosure as the farm. */
+#village-game-hud #village-camera-actions{display:flex;align-items:center;gap:4px;pointer-events:none}
+#village-game-hud #village-camera-actions[hidden]{display:none!important}
+#village-game-hud #village-camera-actions button{width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:8px}
+#village-game-hud #village-camera-actions svg{width:17px;height:17px}
+#village-camera-zoom[aria-pressed=true]{background:#53634a}
+@media(max-width:350px){#village-game-hud>div{gap:4px}#village-game-hud #village-camera-actions button{width:32px;min-width:32px}}

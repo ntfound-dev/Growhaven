@@ -5,9 +5,9 @@ import {workspaceRoads} from "./farm-workspaces.mjs";
 const S=220,margin=12,span=S-2*margin;
 export const mapCoordinate=n=>margin+(Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,n))+WORLD_LIMIT)*span/(2*WORLD_LIMIT);
 const size=n=>n*span/(2*WORLD_LIMIT);
-export function farmMapModel({workspace,roads,houses,plots,owned,portal,starterOnly=false}){
+export function farmMapModel({workspace,roads,houses,plots,owned,portal,starterOnly=false,activePlots=null}){
  const ranch=workspace==="rancher";
- return {title:ranch?"Rancher homestead":"Starter farmland",roads:workspaceRoads(workspace,roads),plots:ranch?[]:plots.slice(0,Math.max(0,owned)),places:[
+ return {title:ranch?"Rancher homestead":"Starter farmland",roads:workspaceRoads(workspace,roads,activePlots),plots:ranch?[]:plots.slice(0,Math.max(0,owned)),places:[
  ...houses.map(h=>({id:h.warehouse?"warehouse":"home",name:h.warehouse?"Warehouse":"Home",x:h.x,z:h.z,w:h.w,d:h.d,kind:"house"})),
  ...(ranch?[{...CATTLE_BARN,name:"Cattle barn",kind:"barn"},{...CHICKEN_RUN,name:"Chicken coop",kind:"barn"},{...APIARY,name:"Apiary",kind:"barn"}]:[{id:"pond",name:"Pond",x:POND.x,z:POND.z,w:POND.rx*2,d:POND.rz*2,kind:"water"}]),
  {id:"village",name:"Village gate",x:portal.x,z:portal.z,w:5,d:1.8,kind:"gate"}]};

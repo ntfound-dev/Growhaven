@@ -19,11 +19,6 @@ body[data-shared-hud]:has(#station-panel:not([hidden])) #village-game-hud{visibi
 #village-menu-account{overflow-wrap:anywhere;font-size:10px}
 #village-graphics-host>.graphics-menu{position:static!important;max-width:none!important;width:100%;margin-top:12px;box-shadow:none}
 #village-graphics-host .graphics-content{position:static!important;width:auto!important}
-.village-session-limits{display:flex;gap:8px}.village-session-limits span{flex:1;background:#e9e4d2;border-radius:8px;padding:9px;text-align:center;font-weight:600}
-.village-session-warning{padding:10px;border-radius:8px;background:#efe6d4;font-size:11px}
-.village-session-consent{display:flex;align-items:flex-start;gap:6px;margin:10px 0}
-#village-session-message{font-size:11px;overflow-wrap:anywhere}
-#v012-session-enable:not(:disabled){background:#617f50;color:white}
 @media(max-height:480px) and (orientation:landscape){#village-game-hud{top:76px}body[data-shared-hud] .village-map{top:126px}.village-game-dialog{padding:12px;width:min(330px,calc(100vw - 24px))}}
 
 #village-camera-toggle[aria-expanded=true]{background:#53634a}

@@ -87,7 +87,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
  let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds",cafeTab="food",chefSlot=0,workshopTab="craft",workshopStation=null,workshopSlot=0;
  const boardUI={orders:{compose:false,filter:"active",draft:null,pick:null},barter:{compose:false,filter:"active",draft:null,pick:null}};
- let walletMessage="Connect Adena to act here.";
+ let walletMessage="Connect Adena to act here.",sessionMessage="";
  const msg=value=>{
   const raw=String(value?.message??value??"");
   walletMessage=isWalletLocked(value)&&!isWalletLocked(raw)?"WALLET_LOCKED: "+raw:raw;
@@ -100,7 +100,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  function line(parent,text){const p=doc.createElement("p");p.textContent=text;parent.append(p);}
  function field(parent,label,values,min,max,initial){const l=doc.createElement("label");l.textContent=label;const input=doc.createElement(values?"select":"input");if(values)for(const v of values){const o=doc.createElement("option");o.value=v;o.textContent=fullGoods.includes(v)||fullSupplies.includes(v)?itemName(v):v;input.append(o);}else{input.type="number";input.min=min;input.max=max;input.step=1;input.value=initial;input.required=true;}l.append(input);parent.append(l);return input;}
  function form(parent,fields,action,make,locked,title){const f=doc.createElement("form"),inputs=fields.map(x=>field(f,...x));const b=doc.createElement("button");b.type="submit";b.textContent=title;b.disabled=locked;f.append(b);f.onsubmit=e=>{e.preventDefault();try{void submit({action,args:make(inputs.map(x=>x.type==="number"?Number(x.value):x.value))});}catch(e){msg(e.message);}};parent.append(f);}
- async function task(fn){if(working)return;working=true;render();try{await fn();}catch(e){msg(e);}finally{
+ async function task(fn,reportSession=false){if(working)return;if(reportSession)sessionMessage="";working=true;render();try{await fn();}catch(e){msg(e);if(reportSession)sessionMessage=questWalletMessage(e).text;}finally{
   const s=session.state();if(full&&landView&&selected?.id==="assets"&&s.data?.inventory.claimed&&!s.pending&&!s.land){try{await session.readLand();}catch{/* No write without an authoritative offer. */}}
   working=false;phase="";render();onChange();scheduleRecovery();
  }}
@@ -160,7 +160,16 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  function openRecovery(){if(session.state().pending&&!el("village-recovery-dialog").open)el("village-recovery-dialog").showModal();}
  function render(){
   const s=session.state(),p=s.pending,active=working||s.busy,tradeActive=active&&["approve","confirm"].includes(phase),d=s.data??(p||tradeActive?s.displayData:null),inv=d?{...d.inventory,...(full?d.business?.stock:{})}:null,locked=active||!!p||!s.data||!inv?.claimed;
-  if(full){const g=s.gameplay??{},enable=el("v012-session-enable"),end=el("v012-session-end");el("v012-session").hidden=!s.scope;el("v012-session-state").textContent=g.stage|| (g.unresolved?"Review Adena session":g.active?"Active until "+new Date(g.expiresAt*1000).toLocaleTimeString():g.address?"Inactive · revoke first":"Manual approval");enable.disabled=locked||!g.available||!!g.address||!!g.unresolved||!el("village-session-consent").checked;end.disabled=active||!!p||!g.address;el("village-session-consent").disabled=active||!!p||!!g.address;el("village-session-message").textContent=questWalletMessage(walletMessage).text;}
+  if(full){
+   const g=s.gameplay??{},enable=el("v012-session-enable"),end=el("v012-session-end"),consent=el("village-session-consent"),state=el("v012-session-state"),hint=el("village-session-hint"),notice=el("village-session-message"),grant=!!g.address||!!g.active;
+   el("v012-session").hidden=!s.scope;
+   state.textContent=g.stage||(g.unresolved?"Review Adena session":g.active?"Active until "+new Date(g.expiresAt*1000).toLocaleTimeString():g.address?"Inactive · revoke first":"");
+   state.hidden=!state.textContent;
+   enable.hidden=grant;enable.disabled=locked||!g.available||grant||!!g.unresolved||!consent.checked;
+   end.hidden=!grant;end.disabled=active||!!p||!g.address;
+   consent.disabled=active||!!p||grant;hint.hidden=grant||consent.checked||!s.scope;
+   notice.textContent=sessionMessage;notice.hidden=!sessionMessage;
+  }
   el("village-connect").hidden=!!s.scope||active;el("village-connect").disabled=working||s.busy||!!p;
   el("village-refresh").hidden=!!d||!s.scope||!!p||active;el("village-refresh").disabled=working||s.busy||!!p||!s.scope;
   el("village-receipt").hidden=active||p?.state!=="hash";el("village-receipt").disabled=working||s.busy;
@@ -346,8 +355,12 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    if(!full)sec.append(button("Latest",()=>void task(()=>session.refresh()),locked),button("Older",()=>void task(()=>session.refresh(undefined,d.nextAsset)),locked||!d.nextAsset));
   }
  }
- if(full){el("village-session-consent").onchange=()=>render();el("v012-session-enable").onclick=()=>void task(async()=>{if(!el("village-session-consent").checked)return;msg("Approve session in Adena…");render();await session.gameplayAdmin(true,true);msg("Gameplay session authorized.");});el("v012-session-end").onclick=()=>void task(async()=>{if(confirm("Revoke this gameplay session in Adena?")){msg("Revoking in Adena…");render();await session.gameplayAdmin(false,true);el("village-session-consent").checked=false;msg("Session revoked.");}});}
- const connect=()=>task(async()=>{setPhase("connect","Checking Adena…");await session.connect();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");});el("village-connect").onclick=()=>void connect();
+ if(full){
+  el("village-session-consent").onchange=()=>render();
+  el("v012-session-enable").onclick=()=>{if(el("v012-session-enable").disabled||!el("village-session-consent").checked)return;void task(async()=>{sessionMessage="Approve session in Adena…";msg(sessionMessage);render();await session.gameplayAdmin(true,true);sessionMessage="Gameplay session authorized.";msg(sessionMessage);},true);};
+  el("v012-session-end").onclick=()=>{if(el("v012-session-end").disabled)return;if(confirm("Revoke this gameplay session in Adena?"))void task(async()=>{sessionMessage="Revoking in Adena…";msg(sessionMessage);render();await session.gameplayAdmin(false,true);el("village-session-consent").checked=false;sessionMessage="Session revoked.";msg(sessionMessage);},true);};
+ }
+ const connect=(reportSession=false)=>task(async()=>{setPhase("connect","Checking Adena…");await session.connect();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");},reportSession);el("village-connect").onclick=()=>void connect();
  el("village-refresh").onclick=()=>void task(async()=>{await session.refresh();msg("World profile refreshed.");});
  el("village-receipt").onclick=()=>void task(async()=>{const r=await session.check();msg(r.status==="confirmed"?(r.refreshFailed?"Trade complete. Refresh your bag.":"Trade complete.") :r.status==="failed"?"Trade could not be completed.":"Still checking your trade.");if(r.status!=="pending")onSettled();});
  el("village-header-review").onclick=openRecovery;el("village-wallet-hud").onclick=openRecovery;el("village-recovery-trigger").onclick=openRecovery;el("village-recovery-close").onclick=()=>el("village-recovery-dialog").close();el("village-review-check").onchange=()=>{el("village-reviewed").disabled=working||session.state().busy||!el("village-review-check").checked;};

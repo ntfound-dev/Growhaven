@@ -46,9 +46,9 @@ try{
    export * from "./village-trade.mjs?fixture-original";
    import {createVillageSession as original} from "./village-trade.mjs?fixture-original";
    export function createVillageSession(){
-    const scope={account:"g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",realm:"fixture"};
+    const scope={account:"g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",realm:"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_2"};
     const data={inventory:{claimed:true,coins:56,wheat:8,corn:12},business:{used:20,capacity:48,stock:{}},orders:[],barters:{rows:[]}};
-    return original({resume:async()=>scope,connect:async()=>scope,recovery:()=>null,read:async()=>data,sessionStatus:()=>({available:false}),submit:async()=>{throw Error("Read-only fixture");}});
+    let grant=false;return original({resume:async()=>scope,connect:async()=>scope,recovery:()=>null,read:async()=>data,sessionStatus:()=>grant?{available:true,active:true,address:"fixture-session",expiresAt:Date.now()/1000+600}:{available:true},enableGameplay:async()=>{grant=true;},endGameplay:async()=>{grant=false;},submit:async()=>{throw Error("Read-only fixture");}});
    }
   `}));
   const page=await connectedContext.newPage();await page.goto(base+"/gno3d/village.html?realm=v012&station=quests",{waitUntil:"domcontentloaded"});
@@ -67,6 +67,16 @@ try{
    }
    await page.screenshot({path:"browser-evidence/quest-connected-"+name+"-360.png"});
   }
+  // Close Quest Board before opening the real Auto-sign dialog with the simulated grant.
+  await page.locator("#station-close").click();await page.locator("#village-session-toggle").click();
+  const dialog=page.locator("#village-session-dialog"),consent=page.locator("#village-session-consent"),enable=page.locator("#v012-session-enable"),revoke=page.locator("#v012-session-end");
+  assert.equal(await dialog.isVisible(),true);assert.equal(await enable.isDisabled(),true);assert.equal(await revoke.isVisible(),false);assert.equal(await dialog.locator(".village-session-warning li").count(),5);
+  assert.equal(await consent.evaluate(e=>e.getBoundingClientRect().width),28);assert.equal(await page.locator("#village-session-hint").isVisible(),true);
+  const captureSession=async name=>{assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.equal(await dialog.locator(".village-session-warning").isVisible(),true);await page.screenshot({path:"browser-evidence/auto-sign-"+name+"-360.png"});};
+  await captureSession("unchecked");await consent.check();assert.equal(await enable.isEnabled(),true);assert.equal(await page.locator("#village-session-hint").isVisible(),false);await captureSession("checked");
+  await enable.click();await revoke.waitFor({state:"visible"});assert.equal(await enable.isVisible(),false);assert.match(await page.locator("#v012-session-state").textContent(),/Active until/);await captureSession("active");
+  page.once("dialog",d=>d.accept());await revoke.click();await enable.waitFor({state:"visible"});assert.equal(await enable.isDisabled(),true);
+  assert.doesNotMatch(await dialog.textContent(),/Manual approval|Bag updated\./);
  }finally{await connectedContext.close();}
  for(const viewport of [{name:"desktop",width:1440,height:900},{name:"mobile",width:844,height:390}]){
   const ctx=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},isMobile:viewport.name==="mobile",hasTouch:viewport.name==="mobile",deviceScaleFactor:1});

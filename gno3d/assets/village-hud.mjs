@@ -37,8 +37,8 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
   const trigger=el("village-session-toggle");trigger.dataset.active=String(!!g.active);trigger.setAttribute("aria-label",g.active?"Auto-sign active":"Auto-sign");
   el("village-session-connect").hidden=!!s.scope;
   el("village-session-connect").disabled=!!s.busy||!!s.pending;
-  el("village-session-message").textContent=el("village-wallet-status").textContent;
+  // Session feedback is rendered by the signed controller, never copied from bag status.
  }
- el("village-session-connect").onclick=()=>el("village-connect").click();
+ el("village-session-connect").onclick=()=>void trading.connect(true);
  return {refresh,dialogsOpen:()=>menu.open||session.open,camera:indoors=>cameraSettings(yaw,zoom,indoors),graphicsHost:full?el("village-graphics-host"):doc.body};
 }

@@ -1,0 +1,29 @@
+/* The existing valley illustration is the loading screen's focal point. No fabricated progress percentage. */
+.entry-screen{display:none}
+.entry-loading>:not(.entry-screen){visibility:hidden}
+.entry-loading #entry-screen{position:fixed;inset:0;z-index:100;display:flex;align-items:stretch;justify-content:center;background:var(--paper-paper);color:var(--paper-ink);overflow:auto;isolation:isolate;text-align:center}
+#entry-screen .entry-shell{box-sizing:border-box;display:grid;grid-template-rows:auto auto auto;justify-items:center;align-content:center;gap:clamp(8px,2vh,20px);width:min(900px,100%);min-height:100%;margin:auto;padding:calc(12px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
+#entry-screen .entry-masthead img{display:block;width:clamp(132px,30vw,220px);height:auto}
+#entry-screen .entry-landscape{width:min(100%,560px);display:grid;place-items:center;min-height:0}
+#entry-screen .entry-landscape svg{display:block;width:100%;height:auto;max-height:36dvh}
+#entry-screen .entry-content{display:grid;justify-items:center;gap:10px;width:min(100%,330px);text-align:center}
+#entry-screen .entry-heading{display:grid;gap:6px}
+#entry-screen #entry-title{font:700 24px/1.2 var(--paper-display);margin:0}
+#entry-screen #entry-message{font:400 14px/1.45 var(--paper-body);color:var(--paper-muted);margin:0;overflow-wrap:anywhere}
+#entry-screen .entry-progress{height:6px;width:min(240px,80%);background:var(--paper-chip);border-radius:99px;overflow:hidden}
+#entry-screen .entry-progress span{display:block;width:38%;height:100%;border-radius:99px;background:var(--paper-primary);animation:entry-loading-track 1.8s ease-in-out infinite}
+#entry-screen:is([data-state="wallet"],[data-state="error"],[data-state="approval"]) .entry-progress{display:none}
+#entry-screen:is([data-state="wallet"],[data-state="error"]) .entry-landscape svg{max-height:18dvh}
+#entry-screen #entry-recovery{display:grid;justify-items:center;gap:8px;width:100%;padding:0;margin:0}
+#entry-screen :is(#entry-connect,#entry-reload){width:100%;min-height:var(--paper-primary-height);margin:0 0 4px;padding:8px 12px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);background:var(--paper-primary);color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display);cursor:pointer}
+#entry-screen button:disabled{opacity:.55;cursor:wait}
+#entry-screen #entry-recovery p,#entry-screen #entry-error-details{font:400 14px/1.4 var(--paper-body);color:var(--paper-muted);margin:0;overflow-wrap:anywhere}
+#entry-screen :is(#entry-recovery a,.entry-back){display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:var(--paper-forest);font:650 14px/1.35 var(--paper-body);text-decoration:underline;text-underline-offset:3px;margin:0}
+#entry-screen #entry-error-details{width:100%;text-align:left;border-top:1px solid var(--paper-line);padding:6px 0 0}
+#entry-screen #entry-error-details summary{cursor:pointer;min-height:44px}
+#entry-screen [hidden]{display:none!important}
+#entry-screen :focus-visible{outline:2px solid var(--paper-focus);outline-offset:3px}
+@keyframes entry-loading-track{0%{transform:translateX(-110%)}100%{transform:translateX(275%)}}
+@media(orientation:landscape) and (min-width:600px){#entry-screen .entry-shell{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto;column-gap:24px}#entry-screen .entry-masthead{grid-column:2;grid-row:1}#entry-screen .entry-landscape{grid-column:1;grid-row:1/3;width:100%}#entry-screen .entry-landscape svg,#entry-screen:is([data-state="wallet"],[data-state="error"]) .entry-landscape svg{max-height:70dvh}#entry-screen .entry-content{grid-column:2;grid-row:2;align-self:start}}
+@media(max-height:460px) and (orientation:landscape){#entry-screen .entry-masthead img{width:132px}#entry-screen .entry-content{gap:6px}#entry-screen #entry-title{font-size:20px}}
+@media(prefers-reduced-motion:reduce){#entry-screen .entry-progress span{animation:none;width:100%;opacity:.7}}

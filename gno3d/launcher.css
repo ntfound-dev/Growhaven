@@ -1,56 +1,64 @@
 @import url("./assets/palette.css");
-* {box-sizing:border-box}
-html {color-scheme:light}
-body {margin:0;background:#f7f2e7;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-a {color:inherit}
-button,input {font:inherit}
-.shell {max-width:1160px;margin:auto;padding:0 clamp(16px,4vw,56px) 24px}
-.top,footer {display:flex;align-items:center;justify-content:space-between;gap:16px}
-.top {min-height:80px}
-.brand-logo {display:block;width:132px;height:auto}
-.docs,footer a {display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
-.entry {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);border:1px solid #b6b8a0;border-radius:12px;overflow:hidden;background:var(--parchment)}
-.farm-view {min-width:0;position:relative;background:var(--leaf)}
-.farm-view img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
-.farm-entry {padding:clamp(20px,3vw,44px)}
-h1 {margin:0;font:500 clamp(36px,5vw,64px)/1.04 Georgia,serif;letter-spacing:-.04em}
-.intro {margin:12px 0 20px;max-width:36ch}
-.primary {width:100%;min-height:48px;border:0;border-radius:8px;background:var(--forest);color:white;font-weight:700;cursor:pointer}
-.primary:disabled {opacity:.68}
-.current-world {display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
-.legacy-world-start {width:100%;min-height:44px;margin-top:12px;border:1px solid #a9ae96;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
-.legacy-world-start:disabled {opacity:.68}
-.world-info,#wallet-status {font-size:13px;margin:8px 0 0}
-#wallet-status {margin-top:0}
-#wallet-status[data-state=error] {color:#843619;font-weight:650}
-fieldset {border:0;padding:0;margin:24px 0 16px}
-legend {padding:0 0 8px;font-weight:650}
-.avatars {display:flex;gap:8px}
-.avatars label {position:relative;display:flex;align-items:center;gap:8px;flex:1;border:1px solid #a4aa96;border-radius:8px;cursor:pointer;overflow:hidden;background:#f9f4e9;font-weight:600}
-.avatars label:has(:checked) {box-shadow:inset 0 0 0 2px var(--forest);border-color:var(--forest)}
-.avatars img {width:48px;height:52px;object-fit:cover}
-.avatars input {order:3;margin:0 8px 0 auto;accent-color:var(--forest)}
-:focus-visible,.avatars label:focus-within {outline:3px solid #8b571a;outline-offset:3px}
-#local-start {display:flex;align-items:center;justify-content:space-between;min-height:44px;border-top:1px solid #c0bda6;font-weight:650;text-decoration:none}
-#local-start span,footer {font-size:13px;font-weight:400}
-.advanced {border-bottom:1px solid #c0bda6}
-.advanced summary {padding:16px 0;cursor:pointer;font-weight:650}
-.links {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 12px;padding-bottom:12px}
-.links a,.links button {display:flex;align-items:center;min-height:44px;padding:6px 8px;background:none;color:var(--forest);border:0;cursor:pointer;font:inherit;text-decoration:underline;text-align:left}
-footer {padding-top:12px}
-@media(max-width:720px){
- .entry {grid-template-columns:1fr}
- .top {min-height:64px}
- .brand-logo {width:108px}
- .farm-view {height:clamp(142px,22vh,224px)}
- .farm-view img {object-position:center 51%}
- .farm-entry {padding:20px}
- fieldset {margin-top:16px}
-}
-
-.player-account{margin:18px 0;padding:16px;border:1px solid #c6cbb7;border-radius:12px;background:#fffdf6}
-.account-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.account-heading h2{font:600 1.25rem Georgia,serif;margin:0}.account-tag,.account-muted{font-size:12px;color:#62715b}.account-tag{white-space:nowrap}
-.player-account p{margin:8px 0;font-size:13px;overflow-wrap:anywhere}.player-account [hidden]{display:none!important}.account-primary,.account-actions button{min-height:42px;border:1px solid #84977b;border-radius:8px;padding:8px 12px;color:var(--forest);background:#edf0e4;font-weight:600;cursor:pointer}.account-primary{width:100%;background:var(--forest);color:white;border-color:var(--forest)}.player-account button:disabled{opacity:.5;cursor:default}.account-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.player-account input:not([type=radio]){display:block;width:100%;margin:5px 0 12px;padding:10px;border:1px solid #a4aa96;border-radius:8px;background:white;color:inherit}.character-choice{margin:12px 0}.identity-card{display:flex;gap:12px;align-items:center;padding:10px 0}.identity-card img{border-radius:8px;object-fit:cover}.identity-card p{margin:2px 0}.starter-progress{margin:12px 0;border-top:1px solid #d8dbc9;padding-top:10px}.starter-progress summary,.legacy-appearance summary{cursor:pointer;font-size:13px;font-weight:650}.starter-progress h3{font-size:14px;margin:12px 0 4px}.legacy-appearance{margin:12px 0}#enter{margin-top:12px}#status[data-state=error]{color:#843619}
-
-/* Player-facing claim flow. */
-.player-account{padding:16px;background:#fffdf6;border-color:#d9d3bc}.account-heading h2{font-size:1.1rem}.identity-card{padding:12px 0;gap:12px}.identity-card img{width:64px;height:64px;border:1px solid #d0c4a5}.identity-card strong{font-family:Georgia,serif;font-size:1.35rem;font-weight:600}.identity-card p{color:#59694e}.claim-card{overflow:hidden;border:1px solid #c8c3a8;border-radius:12px;background:#f3ead3;margin:8px 0 12px}.claim-art{height:110px;overflow:hidden}.claim-art img{width:100%;height:100%;object-fit:cover;object-position:center 55%}.claim-copy{padding:14px}.claim-kicker{font-size:10px;letter-spacing:.14em;color:#796b45;font-weight:700}.claim-copy h3{font:600 1.45rem/1.15 Georgia,serif;margin:6px 0}.claim-copy p{line-height:1.5;color:#516049}.claim-perks{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}.claim-perks span{font-size:11px;border:1px solid #d2c7a8;border-radius:5px;background:#fff8e7;padding:4px 7px}.claim-copy .account-primary,#enter-link{min-height:48px;border-radius:9px}.wallet-details{margin-top:12px;border-top:1px solid #ded9c5;padding-top:9px}.wallet-details summary{cursor:pointer;font-size:12px;color:#5e6d57}.player-account #status[data-state=ready]{display:none}.player-account #status[data-state=working]{color:#796b45}.player-account #status[data-state=error]{padding:8px;border-left:2px solid #a86f4e;background:#f7eadf}.player-account .starter-progress{font-size:13px}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--paper-paper);color:var(--paper-ink);font:16px/1.45 var(--paper-body)}
+a{color:inherit}
+button,input{font:inherit}
+[hidden]{display:none!important}
+.shell{max-width:1120px;margin:auto;padding:0 clamp(12px,4vw,44px) 24px}
+.top,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top{min-height:72px}
+.brand-logo{display:block;width:142px;height:auto}
+.docs,footer a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+.entry{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);border:3px solid var(--paper-wood);border-radius:var(--paper-radius);overflow:hidden;background:var(--paper-paper);box-shadow:0 4px 0 var(--paper-frame-shadow)}
+.farm-view{min-width:0;position:relative;background:var(--paper-forest)}
+.farm-view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.farm-entry{padding:clamp(16px,3vw,32px);min-width:0}
+h1{margin:0;font:700 clamp(32px,4vw,48px)/1.1 var(--paper-display)}
+.intro{margin:8px 0 16px;max-width:38ch;color:var(--paper-muted)}
+.player-account{display:grid;gap:10px;padding:12px 0;margin:0;border-block:1px solid var(--paper-line);min-width:0}
+.account-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:5px 8px}
+.account-heading h2{font:700 22px/1.2 var(--paper-display);margin:0}
+.account-tag,.account-muted{font-size:14px;color:var(--paper-muted)}
+.player-account p{margin:0;font-size:14px;overflow-wrap:anywhere}
+.account-primary,.primary{display:flex;align-items:center;justify-content:center;width:100%;min-height:var(--paper-primary-height);padding:8px 12px;margin:0 0 4px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);background:var(--paper-primary);color:var(--paper-on-wood);font:700 19px/1.2 var(--paper-display);text-decoration:none;cursor:pointer}
+:is(.account-primary,.primary):not(:disabled):active{transform:translateY(4px)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.account-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.account-actions button,.legacy-world-start{min-height:44px;border:1px solid var(--paper-line);border-radius:7px;background:none;color:var(--paper-ink);padding:7px 10px;font:650 14px/1.3 var(--paper-body);cursor:pointer}
+.legacy-world-start{width:100%}
+.player-account input:not([type=radio]){display:block;width:100%;min-height:44px;margin:5px 0 10px;padding:8px 10px;border:1px solid var(--paper-line);border-radius:7px;background:var(--paper-paper);color:inherit;font-size:16px}
+fieldset{border:0;padding:0;margin:12px 0}
+legend{padding:0 0 6px;font-weight:650}
+.avatars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.avatars label{display:flex;align-items:center;gap:5px;min-width:0;border:1px solid var(--paper-line);border-radius:7px;cursor:pointer;padding:5px 4px;font:650 14px/1.2 var(--paper-body)}
+.avatars label:has(:checked){background:var(--paper-chip);border-color:var(--paper-gold-line)}
+.avatars img{width:40px;height:44px;object-fit:contain}
+.avatars input{order:3;margin:0 2px 0 auto;accent-color:var(--paper-primary)}
+.avatars label span{overflow-wrap:anywhere;min-width:0}
+:focus-visible,.avatars label:focus-within{outline:2px solid var(--paper-focus);outline-offset:3px}
+.identity-card{display:flex;gap:10px;align-items:center;padding:6px 0;min-width:0}
+.identity-card img{width:60px;height:60px;object-fit:contain}
+.identity-card>div{min-width:0;overflow-wrap:anywhere}
+.identity-card strong{font:700 20px/1.2 var(--paper-display)}
+.claim-card{margin-top:6px;border-top:1px solid var(--paper-line)}
+.claim-copy{display:grid;gap:9px;padding:10px 0 0}
+.claim-copy h3,.starter-progress h3{margin:0;font:700 20px/1.2 var(--paper-display)}
+.claim-copy p{color:var(--paper-muted)}
+.starter-progress,.wallet-details,.legacy-appearance,.advanced{border-top:1px solid var(--paper-line);padding:8px 0}
+.starter-progress summary,.wallet-details summary,.legacy-appearance summary,.advanced summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font:650 14px/1.4 var(--paper-body)}
+:is(.starter-progress,.wallet-details,.legacy-appearance,.advanced) summary::before{content:"+";font-size:17px}
+:is(.starter-progress,.wallet-details,.legacy-appearance,.advanced)[open] summary::before{content:"−"}
+.starter-progress h3{margin:8px 0 4px}
+.player-account #status[data-state=ready]{display:none}
+.player-account #status[data-state=working]{color:var(--paper-muted)}
+.player-account #status[data-state=error],#wallet-status[data-state=error]{padding:8px;border:1px solid var(--paper-warning-line);border-radius:7px;background:var(--paper-warning);color:var(--paper-warning-ink)}
+#local-start{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-weight:650;text-decoration:none}
+#local-start span,footer{font-size:14px;font-weight:400;color:var(--paper-muted)}
+.world-info,#wallet-status{font-size:14px;margin:8px 0}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:4px 12px;padding-bottom:8px}
+.links a,.links button{display:flex;align-items:center;min-height:44px;padding:6px 0;background:none;color:var(--paper-forest);border:0;cursor:pointer;font:inherit;text-decoration:underline;text-align:left}
+footer{padding-top:8px;border-top:1px solid var(--paper-line)}
+@media(max-width:720px){.entry{grid-template-columns:1fr}.top{min-height:60px}.brand-logo{width:114px}.farm-view{height:clamp(112px,22dvh,216px)}.farm-view img{object-position:center 51%}.farm-entry{padding:14px}.intro{margin-bottom:10px}}
+@media(max-height:480px) and (orientation:landscape) and (min-width:600px){.entry{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.farm-view{height:auto;min-height:220px}.farm-entry{padding:12px}.top{min-height:52px}.brand-logo{width:100px}}
+@media(prefers-reduced-motion:reduce){:is(.primary,.account-primary){transition:none}}

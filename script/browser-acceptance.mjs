@@ -403,7 +403,7 @@ try{
     assert.equal(await page.locator("#valley-start").isVisible(),true,"legacy entry remains accessible");
    assert.equal(await page.locator("#wallet-start").isVisible(),true,"legacy World remains accessible");
    await page.locator(".advanced summary").click();
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"launcher horizontal overflow");
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"launcher horizontal overflow");assert.equal(await page.locator("#connect").evaluate(e=>getComputedStyle(e).minHeight),"54px");
    const appearance=page.locator(".legacy-appearance");
    await appearance.locator("summary").click();
    const female=appearance.locator('input[name="avatar"][value="female"]');
@@ -471,7 +471,7 @@ try{
     await page.goto(base+"/gno3d/play.html?mode=world",{waitUntil:"domcontentloaded"});
     await page.locator("#entry-connect").waitFor({state:"visible",timeout:30000});
     assert.equal(await page.locator("#entry-screen").getAttribute("data-state"),"wallet");
-    assert.equal(await page.locator("#entry-screen .entry-progress").isVisible(),false);
+    assert.equal(await page.locator("#entry-screen .entry-progress").isVisible(),false);assert.equal(await page.locator("#entry-connect").evaluate(e=>getComputedStyle(e).minHeight),"54px");assert.ok(await page.locator("#entry-screen").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     assert.equal(await page.locator("#entry-error-details").getAttribute("open"),null);
     assert.match(page.url(),/play\.html\?mode=world/);
     assert.equal(await page.locator("#world canvas").count(),0,"wallet-free entry must not create a signed farm");

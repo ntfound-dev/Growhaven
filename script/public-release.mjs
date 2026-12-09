@@ -16,7 +16,7 @@ export function publicReleaseHtml(path,html){
   remove(/<a id="local-start"[\s\S]*?<\/a>/);
   remove(/<details class="advanced">[\s\S]*?<\/details>/);
   remove(/<script type="module" src="\.\/launcher\.mjs"><\/script>/);
-  html=html.replace(" Previous World Full progress is separate.","").replace(" · New-world gates and map; separate blockchain progress.","").replace("</section>\n <p><a href=\"./village.html?realm=v012\">","</section>\n <p><a href=\"./village.html?realm=v012\">");
+  html=html.replace(" Previous World Full progress is separate.","").replace(". New-world gates and map; separate blockchain progress.","").replace("</section>\n <p><a href=\"./village.html?realm=v012\">","</section>\n <p><a href=\"./village.html?realm=v012\">");
   html=html.replace("<footer>","<details class=\"advanced\"><summary>Wallet help</summary><div class=\"links\"><a href=\"https://adena.app/\" target=\"_blank\" rel=\"noopener noreferrer\">Get Adena</a><a href=\"https://faucet.gno.land/\" target=\"_blank\" rel=\"noopener noreferrer\">Testnet faucet</a></div></details><footer>");
  }
  if(["gno3d/play.html","gno3d/village.html"].includes(path)){

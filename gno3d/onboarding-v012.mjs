@@ -2,7 +2,7 @@ import {createCharacterV012Adapter} from "./chain/character-v012.mjs";
 const api=createCharacterV012Adapter(),el=id=>document.getElementById(id);
 let scope=null,p=null,busy=false;
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
-const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed · "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Your adventure has begun":"Your first homestead awaits";
+const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed: "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Your adventure has begun":"Your first homestead awaits";
 function render(){
  const pending=scope?api.pending(scope):null;
  el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
@@ -10,7 +10,7 @@ function render(){
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
  el("character").hidden=!p;
  const lock=busy||!!pending;
- el("create").hidden=!!p?.character;el("identity-card").hidden=!p?.character;el("identity").textContent=p?.character?p.character.username+" · Player #"+p.character.id:"";el("starter-summary").textContent=starterLabel(p);if(p?.character)el("character-avatar").src="./assets/farmer-"+p.character.gender+".webp";
+ el("create").hidden=!!p?.character;el("identity-card").hidden=!p?.character;el("identity").textContent=p?.character?p.character.username+" (Player #"+p.character.id+")":"";el("starter-summary").textContent=starterLabel(p);if(p?.character)el("character-avatar").src="./assets/farmer-"+p.character.gender+".webp";
  el("claim").hidden=!p?.character||p?.snapshot.claimed;el("claim-card").hidden=el("claim").hidden;el("claim").disabled=lock;el("claim").textContent=lock?"Preparing your farm…":"Claim my farm";
  for(const b of el("create").querySelectorAll("button,input"))b.disabled=lock;
  el("starter-progress").hidden=!p?.snapshot.claimed;el("tutorial").hidden=!p?.snapshot.claimed||p?.starter?.state==="CLAIMED";
@@ -18,8 +18,8 @@ function render(){
  el("enter").hidden=lock||!p?.snapshot.claimed||!!p.inventory?.role&&p.starter?.state!=="CLAIMED";
  if(!p?.snapshot.claimed)return;
  const plot=p.snapshot.plots[0],now=Math.floor(Date.now()/1000);
- el("balance").textContent=p.snapshot.coins+" Coin · "+p.snapshot.seeds+" seeds · "+p.snapshot.wheat+" wheat";
- el("crop").textContent=plot.ready===0?"Plot 1 · empty":plot.ready<=now?"Plot 1 · ready to harvest":"Plot 1 · growing until "+new Date(plot.ready*1000).toLocaleTimeString();
+ el("balance").textContent=p.snapshot.coins+" Coin, "+p.snapshot.seeds+" seeds, "+p.snapshot.wheat+" wheat";
+ el("crop").textContent=plot.ready===0?"Plot 1: empty":plot.ready<=now?"Plot 1: ready to harvest":"Plot 1: growing until "+new Date(plot.ready*1000).toLocaleTimeString();
  for(const b of document.querySelectorAll("[data-act]")){const a=b.dataset.act;b.disabled=lock||!(a==="Plant"?plot.ready===0&&p.snapshot.seeds>0:a==="Water"?plot.ready>now&&!plot.watered:a==="Harvest"?plot.ready>0&&plot.ready<=now:a==="SellWheat"?p.snapshot.wheat>0:p.snapshot.coins>=4);}
  const tutorialDone=/^v1\|true\|true\|(?:true|false)$/.test(p.tutorial);
  el("roles").hidden=!!p.inventory.role;

@@ -1,5 +1,10 @@
 import {worldBag} from "./chain/world-farm.mjs";
 import {marketArt} from "./assets/market-art.mjs?v=resource25";
+import {farmResources,renderResourceMetrics} from "./assets/profession-resources.mjs";
+
+export function updateFarmResourceHud(doc,workspace,shown,bag){
+ renderResourceMetrics(doc.querySelectorAll(".valley-hud .stats .stat"),farmResources(workspace,shown,bag));
+}
 
 export function farmHudInventory(session, fullMode) {
  const display = fullMode ? session?.displayProfile : null;

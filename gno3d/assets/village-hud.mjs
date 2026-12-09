@@ -1,9 +1,13 @@
 // Shared controls for Village and both profession estates. Presentation only.
+import {professionResources,renderResourceMetrics} from "./profession-resources.mjs";
 export const cameraSettings=(yaw,zoom,indoors=false)=>({yaw:indoors?0:yaw,zoom:Math.max(.75,Math.min(indoors?1.15:1.35,zoom))});
 export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirectory,openMap,showFeed,guideToExit}){
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-actions"),session=el("village-session-dialog");
  let yaw=0,zoom=1;
  root.hidden=!full;
+ const resources=el("estate-resource-hud");
+ resources.hidden=!full||!estate;
+ const resourceCells=resources.querySelectorAll(".estate-resource");
  const nextHint=el("village-next-hint"),hintKey="growhaven:quest-board-visited";
  let questVisited=false;
  try{questVisited=doc.defaultView?.sessionStorage?.getItem(hintKey)==="1";}catch{/* Storage may be unavailable. */}
@@ -40,6 +44,7 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
   el("village-menu-sync").disabled=!s.scope||!!s.busy||!!s.pending;
   el("village-menu-wallet-review").hidden=!s.pending;
   el("village-menu-coins").textContent=inv?.claimed?String(inv.coins):"—";
+  if(estate){const profile=(s.pending?s.displayData:null)??s.data??s.displayData;renderResourceMetrics(resourceCells,professionResources(estate.role,!!profile?.inventory?.claimed,profile?.inventory,profile?.business?.stock));}
   const trigger=el("village-session-toggle");trigger.dataset.active=String(!!g.active);trigger.setAttribute("aria-label",g.active?"Auto-sign active":"Auto-sign");
   el("village-session-connect").hidden=!!s.scope;
   el("village-session-connect").disabled=!!s.busy||!!s.pending;

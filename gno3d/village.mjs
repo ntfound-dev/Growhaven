@@ -107,11 +107,10 @@ for(const b of el("quest-board-tabs").querySelectorAll("button"))b.onclick=()=>{
 for(const b of el("station-views").querySelectorAll("button"))b.onclick=()=>{stationView=b.dataset.stationView;trading.setLandView(full&&selected?.id==="assets"&&stationView==="land");renderViews();};
 function card(title,detail){const a=document.createElement("article"),h=document.createElement("strong"),p=document.createElement("p");h.textContent=title;p.textContent=detail;a.append(h,p);el("station-data").append(a);}
 function updateDock(){
- const pending=trading.state().pending;
- el("near-station").textContent=near==="well"&&full?("Village Café · "+({cook:"Kitchen",food:"Dining",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone])):near?STATIONS.find(s=>s.id===near)?.name:guide?guideLabel||"Follow map · "+guide.name:"Town square";
- if(cafeMode?.kind==="sit")el("near-station").textContent=cafeMode.facility==="home"?"Home · Seated":"Village Café · Seated";
- else if(cafeMode)el("near-station").textContent=(cafeMode.confirmed?"":"Practice · ")+cafeMode.label;
- else if(cafeFocus)el("near-station").textContent=(cafeFocus.facility==="workshop"?"Workshop · ":"Village Café · ")+cafeFocus.label;
+ el("near-station").textContent=near==="well"&&full?("Village Café: "+({cook:"Kitchen",food:"Dining",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone])):near?STATIONS.find(s=>s.id===near)?.name:guide?guideLabel||"Follow map: "+guide.name:"Town square";
+ if(cafeMode?.kind==="sit")el("near-station").textContent=cafeMode.facility==="home"?"Home: Seated":"Village Café: Seated";
+ else if(cafeMode)el("near-station").textContent=(cafeMode.confirmed?"":"Practice: ")+cafeMode.label;
+ else if(cafeFocus)el("near-station").textContent=(cafeFocus.facility==="workshop"?"Workshop: ":"Village Café: ")+cafeFocus.label;
  el("cafe-menu").hidden=!!portalEstate(STATIONS.find(s=>s.id===near))||!(full&&["well","workshop"].includes(near)&&(!cafeMode||cafeMode.kind==="sit"));el("cafe-menu").textContent=near==="workshop"?"Recipes":"Menu";
  el("guide-cancel").hidden=!guide;
  el("station-toggle").textContent=near?"Interact · "+({home:"Home",market:"Market",quests:"Quest Board",ranks:v012?"Civic Hall":"Leaderboard",well:full?({cook:"Cook",food:"Food",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone]):"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm",ranch:"Ranch Gate"}[near]):"Directory";
@@ -144,7 +143,7 @@ renderMinimap();
 function clearGuide(){guide=null;guideLabel="";el("map-guide").style.display="none";updateDock();}
 function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map-trigger").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
 el("village-map-trigger").onclick=()=>showMap(el("village-map-trigger").getAttribute("aria-expanded")!=="true");
-el("guide-start").onclick=()=>{if(!selected)return;guide=selected;guideLabel="Follow map · "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line"),p=layout.approach(guide);dest.setAttribute("cx",mapX(wirePos(p.x)));dest.setAttribute("cy",mapX(wirePos(p.z)));line.setAttribute("x2",mapX(wirePos(p.x)));line.setAttribute("y2",mapX(wirePos(p.z)));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
+el("guide-start").onclick=()=>{if(!selected)return;guide=selected;guideLabel="Follow map: "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line"),p=layout.approach(guide);dest.setAttribute("cx",mapX(wirePos(p.x)));dest.setAttribute("cy",mapX(wirePos(p.z)));line.setAttribute("x2",mapX(wirePos(p.x)));line.setAttribute("y2",mapX(wirePos(p.z)));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
 el("guide-cancel").onclick=clearGuide;
 function allowTravel(e){if((estate||v012)&&near!=="farm"){e.preventDefault();choose(STATIONS.find(s=>s.id==="farm"));setPanel(true);return;}const s=trading.state();if(s.busy||s.pending){e.preventDefault();if(s.pending)el("village-wallet-hud").click();}}
 el("return-farm").addEventListener("click",allowTravel);
@@ -152,6 +151,7 @@ el("return-farm").addEventListener("click",allowTravel);
 el("station-action").addEventListener("click",allowTravel);
 function setPanel(open){
  el("station-panel").hidden=!open;el("station-toggle").setAttribute("aria-expanded",String(open));
+ if(open&&selected?.id==="quests")hud.updateQuestHint(true);
  if(open){const panel=el("station-panel");if(!selected)directory.reset();panel.scrollTop=0;el("station-close").focus({preventScroll:true});}else {if(!trading.state().busy)choose(STATIONS.find(s=>s.id===near)??null);el("village-scene").querySelector("canvas")?.focus();}
 }
 function openNearby(){
@@ -655,7 +655,7 @@ async function startScene(){
   for(const {sprite,x,z,interior} of signs)sprite.visible=(!interior||interior!==room)&&Math.hypot(x-avatar.position.x,z-avatar.position.z)<12;
   if(!reduced){for(const fn of animate)fn(now/1000);for(const t of treeCrowns){t.crown.rotation.z=Math.sin(now*.0009+t.phase)*.026;t.crown.rotation.x=Math.cos(now*.00072+t.phase)*.018;}}meadowWind(now/1000);
   const marker=el("village-position");const mx=mapX(wirePos(avatar.position.x)),my=mapX(wirePos(avatar.position.z));if(mx!==markerX){marker.setAttribute("cx",String(mx));markerX=mx;}if(my!==markerY){marker.setAttribute("cy",String(my));markerY=my;}
-  if(guide){if(next?.id===guide.id||guide.room&&Math.hypot(avatar.position.x-layout.approach(guide).x,avatar.position.z-layout.approach(guide).z)<1.5){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const approachPoint=layout.approach(guide),distance=Math.ceil(Math.hypot(approachPoint.x-avatar.position.x,approachPoint.z-avatar.position.z));const label=guide.name+" · "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
+  if(guide){if(next?.id===guide.id||guide.room&&Math.hypot(avatar.position.x-layout.approach(guide).x,avatar.position.z-layout.approach(guide).z)<1.5){clearGuide();showMap(false);}else{const l=el("map-guide-line");l.setAttribute("x1",mx);l.setAttribute("y1",my);const approachPoint=layout.approach(guide),distance=Math.ceil(Math.hypot(approachPoint.x-avatar.position.x,approachPoint.z-avatar.position.z));const label=guide.name+": "+distance+" steps away";if(guideLabel!==label){guideLabel=label;updateDock();}}}
   const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well"||room?.id==="workshop";if(kitchenRoom){const h=room.h,c=cafeCamera(h,avatar.position.x,avatar.position.z,camera.aspect,camera.fov,!!cafeMode&&cafeMode.kind!=="walk");targetLook.set(c.x,.15,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
   const view=hud.camera(!!room);viewYaw=view.yaw;if(!room){const dx=targetCamera.x-avatar.position.x,dz=targetCamera.z-avatar.position.z,lx=targetLook.x-avatar.position.x,lz=targetLook.z-avatar.position.z,cs=Math.cos(viewYaw),sn=Math.sin(viewYaw);targetCamera.x=avatar.position.x+dx*cs+dz*sn;targetCamera.z=avatar.position.z-dx*sn+dz*cs;targetLook.x=avatar.position.x+lx*cs+lz*sn;targetLook.z=avatar.position.z-lx*sn+lz*cs;}if(camera.zoom!==view.zoom){camera.zoom=view.zoom;camera.updateProjectionMatrix();}renderer.domElement.dataset.cameraYaw=String(viewYaw);renderer.domElement.dataset.cameraZoom=String(view.zoom);
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}

@@ -4,6 +4,12 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-actions"),session=el("village-session-dialog");
  let yaw=0,zoom=1;
  root.hidden=!full;
+ const nextHint=el("village-next-hint"),hintKey="growhaven:quest-board-visited";
+ let questVisited=false;
+ try{questVisited=doc.defaultView?.sessionStorage?.getItem(hintKey)==="1";}catch{/* Storage may be unavailable. */}
+ function updateQuestHint(visited=false){if(visited&&!questVisited){questVisited=true;try{doc.defaultView?.sessionStorage?.setItem(hintKey,"1");}catch{/* Presentation only. */}}nextHint.hidden=!v012||!!estate||questVisited;}
+ updateQuestHint();
+ if(full)el("phone-shortcut").hidden=!!estate;
  const dialogs=[menu,session],cameraTrigger=el("village-camera-toggle");
  const setCameraOpen=open=>{camera.hidden=!open;cameraTrigger.setAttribute("aria-expanded",String(open));};
  const open=d=>{setCameraOpen(false);for(const other of dialogs)if(other!==d&&other.open)other.close();if(!d.open)d.showModal();};
@@ -40,5 +46,5 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
   // Session feedback is rendered by the signed controller, never copied from bag status.
  }
  el("village-session-connect").onclick=()=>void trading.connect(true);
- return {refresh,dialogsOpen:()=>menu.open||session.open,camera:indoors=>cameraSettings(yaw,zoom,indoors),graphicsHost:full?el("village-graphics-host"):doc.body};
+ return {refresh,updateQuestHint,dialogsOpen:()=>menu.open||session.open,camera:indoors=>cameraSettings(yaw,zoom,indoors),graphicsHost:full?el("village-graphics-host"):doc.body};
 }

@@ -31,6 +31,12 @@ export function retainWorkspace(profile,current="starter") {
  // Previously saved "farmer" preferences resolve to the unified farm.
  return ownedWorkspaces(profile).some(w=>w.id===current)?current:"starter";
 }
+// Explicit gate requests take precedence over account-scoped saved preferences.
+export function resolveWorkspaceEntry(profile,{requestedRanch=false,requestedStarter=false,v012=false,scopeChanged=false,saved=null,current="starter"}={}){
+ const permitted=ownedWorkspaces(profile).some(w=>w.id==="rancher");
+ const next=requestedRanch?"rancher":requestedStarter?"starter":retainWorkspace(profile,scopeChanged?(saved||(v012&&permitted?"rancher":"starter")):current);
+ return {next,preview:requestedRanch&&!permitted};
+}
 export function workspaceLayerAllows(workspace,layer) {
  return layer==="shared"||workspace===layer||
   (workspace==="starter"&&layer==="irrigation");

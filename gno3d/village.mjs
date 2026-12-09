@@ -33,8 +33,8 @@ if(!params.has("realm")){params.set("realm","v012");history.replaceState(null,""
 const v012=params.get("realm")==="v012",full=params.get("realm")==="full"||v012,realm=v012?WORLD_V012_REALM:WORLD_FULL_REALM;
 const layout=professionScene(full,v012,params.get("estate")),estate=layout.estate,STATIONS=layout.stations;
 const el=id=>document.getElementById(id),reader=full?createWorldReader(createRpc(),realm):createWorldReader();
-if(full){el("return-farm").href=v012?"./play.html?mode=world-v012&workspace=starter":"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent=v012?"GROWHAVEN · V0.1.2":"WORLD FULL · LEGACY";document.querySelector(".village-support a").href=v012?"./onboarding-v012.html":"./world-play.html?realm=full";}
-if(!full)document.querySelector(".village-header small").textContent="WORLD · LEGACY";
+if(full){el("return-farm").href=v012?"./play.html?mode=world-v012&workspace=starter":"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent=v012?"Testnet":"Legacy world";document.querySelector(".village-support a").href=v012?"./onboarding-v012.html":"./world-play.html?realm=full";}
+if(!full)document.querySelector(".village-header small").textContent="Legacy world";
 document.body.dataset.worldVersion=v012?"v012":full?"full":"legacy";
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="",activeCafeZone="food",cafeFocus=null,cafeMode=null,activateCafe=()=>false,animateConfirmed=()=>{};
 const WORLD_SCALE=2.4, EDGE=layout.edge;

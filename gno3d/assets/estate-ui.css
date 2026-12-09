@@ -1,5 +1,5 @@
 /* Scope private estate styling so existing village and farm surfaces stay untouched. */
-body[data-estate] .village-header>div{background:#f6efdcf2;color:#493f32;border:1px solid #c9bda5;border-radius:12px;padding:8px 12px;box-shadow:0 4px 18px #41362420}
-body[data-estate] .village-header small,body[data-estate] .village-header p{color:#746956}
-body[data-estate] .village-header h1{font-size:clamp(16px,3vw,23px);font-weight:600}
-body[data-estate] .village-header a{background:#7d6145;color:#fff7e7;border-color:#92765b}
+body[data-estate]:not([data-shared-hud]) .village-header>div{background:#f6efdcf2;color:#493f32;border:1px solid #c9bda5;border-radius:12px;padding:8px 12px;box-shadow:0 4px 18px #41362420}
+body[data-estate]:not([data-shared-hud]) .village-header small,body[data-estate]:not([data-shared-hud]) .village-header p{color:#746956}
+body[data-estate]:not([data-shared-hud]) .village-header h1{font-size:clamp(16px,3vw,23px);font-weight:600}
+body[data-estate]:not([data-shared-hud]) .village-header a{background:#7d6145;color:#fff7e7;border-color:#92765b}

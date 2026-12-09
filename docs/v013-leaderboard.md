@@ -61,3 +61,6 @@ require explicit final decisions, no invented production scores.
 Latest owner placement supersedes old Quest Board ranking/referral placeholder:
 Civic Hall owns rankings; Home/profile owns personal referral. Quest Board
 retains requests, barter and quests. No duplicate ranking panels.
+
+## Production evidence checkpoint
+`PrimaryProductionActivity` exposes bounded raw weekly and lifetime completed primary jobs after starter claim, including successful Chef meals/drinks, ordinary Craftsman goods, tool NFT and fence NFT finishes. Single and batch paths use the same terminal hooks. Counts are not approved leaderboard weights and do not modify legacy Scores or rankings. Exact rank index, history, Wealth, Weekly Earnings, Community audit and final score weights remain open.

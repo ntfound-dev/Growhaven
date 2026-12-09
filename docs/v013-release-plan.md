@@ -55,3 +55,6 @@ Candidate generator now stages [single-base land and typed NFT equipment](v013-l
 
 ## Fence checkpoint
 [GH_PROPERTY fence NFT candidate](v013-fence.md) adds mint, install, remove, listing and transfer hooks using existing marketplace. 24-owned/12-installed limits are provisional. No VM compile or migration yet.
+
+## Activity checkpoint
+`activity.gno` records terminal primary production and bounded referral trade evidence. All qualification, referral rewards and expanded ranks remain disabled pending policy and anti-wash audit. Existing V0.1.2 realm stays unchanged.

@@ -27,7 +27,7 @@ func finishFenceNFT(owner address,slot int,now int64)(int,string){
  id:=propertySequence+1
  if e:=propertyLedger.Mint(owner,assetID(id));e!=nil{return 0,e.Error()}
  propertySequence=id;propertyKinds.set(id,"fence");f.fenceNFTs[index]=id
- f.craftJobs[slot]=craftJob{};f.achievements|=64;recordDailyWork(f,now);work(f)
+ f.craftJobs[slot]=craftJob{};f.achievements|=64;recordPrimaryProduction(f,"Craftsman",now);recordDailyWork(f,now);work(f)
  return id,""
 }
 func FinishFenceNFT(cur realm,slot int)int{

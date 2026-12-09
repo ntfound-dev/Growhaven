@@ -1,7 +1,6 @@
 # Growhaven Referral — V0.1.3
 
-Status: registration foundation in development candidate; qualification, rewards,
-leaderboards, social identity and frontend not implemented. No deployment.
+Status: registration and activity-evidence foundation in development candidate; final qualification, rewards, leaderboards, social identity and frontend not implemented. No deployment.
 
 ## Registration and lifecycle
 One immutable optional referrer selected at character creation; unique public
@@ -63,3 +62,6 @@ The source is uncompiled/unverified until candidate build and VM tests run.
 - [ ] Final audit
 
 Combine with all V0.1.3 changes; do not deploy separate referral contract.
+
+## Activity evidence checkpoint
+The candidate records primary profession completion only after claiming the matching starter title, and seller-side completed Coin escrow orders with matching commodity role. Two distinct buyers who have completed their own starter requirements are provisionally collected; self, direct parent/child and shared-referrer peers are excluded. No credit for starting jobs, starter supplies, transfers or cancelled orders. `ReferralActivity` exposes progress without qualifying or rewarding anyone. Fungible provenance, indirect referral rings, price/value thresholds, timing, social attestation and multi-wallet/wash trading remain unresolved. Two peers is a provisional development threshold, not an approved rule. Final qualification remains blocked; no mint or payout. Candidate tests added, not run.

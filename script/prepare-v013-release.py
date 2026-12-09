@@ -73,6 +73,25 @@ def patch_fence(target):
     replace("productive-nft.gno", "if r.price!=0{return \"unavailable\"}\n   return r.kind+", "if r.price!=0||r.equipped{return \"unavailable\"}\n   return r.kind+")
     replace("productive-nft.gno", "role:=1;if propertyKinds.get(id)==\"beehive\"", "role:=1;if propertyKinds.get(id)==\"fence\"{role=1}else if propertyKinds.get(id)==\"beehive\"")
 
+def patch_activity(target):
+    """Count only successful terminal production and Coin order settlement."""
+    def replace(name, old, new):
+        p = target / name
+        s = p.read_text()
+        if s.count(old) != 1:
+            raise ValueError("Unexpected V0.1.3 activity hook: " + name + ": " + old[:80])
+        p.write_text(s.replace(old, new, 1))
+    replace("valley.gno", "    fenceNFTs [24]int", "    fenceNFTs [24]int\n    activityV013 productionActivityV013")
+    replace("farm.gno", "\tif kind==\"wheat\"{f.tutorialHarvested=true}\n\trecordDailyWork(f,now)", "\tif kind==\"wheat\"{f.tutorialHarvested=true}\n\trecordPrimaryProduction(f,\"Farmer\",now)\n\trecordDailyWork(f,now)")
+    replace("continuation.gno", "*out++;f.achievements|=8;f.chefJobs[slot]=0;f.chefRecipes[slot]=\"\";recordDailyWork(f,now)", "*out++;f.achievements|=8;f.chefJobs[slot]=0;f.chefRecipes[slot]=\"\";recordPrimaryProduction(f,\"Chef\",now);recordDailyWork(f,now)")
+    replace("continuation.gno", "f.craftJobs[slot]=craftJob{};f.achievements|=64;recordDailyWork(f,now);work(f);return \"\"", "f.craftJobs[slot]=craftJob{};f.achievements|=64;recordPrimaryProduction(f,\"Craftsman\",now);recordDailyWork(f,now);work(f);return \"\"")
+    replace("v01-farm-tools.gno", "f.farmToolIDs[i]=id;f.craftJobs[slot]=craftJob{};f.achievements|=64;recordDailyWork(f,now);work(f)", "f.farmToolIDs[i]=id;f.craftJobs[slot]=craftJob{};f.achievements|=64;recordPrimaryProduction(f,\"Craftsman\",now);recordDailyWork(f,now);work(f)")
+    replace("v01-ranch-care.gno", "*out+=n;h.ready=0;h.care=c;recordDailyWork(f,now);work(f)", "*out+=n;h.ready=0;h.care=c;recordPrimaryProduction(f,\"Rancher\",now);recordDailyWork(f,now);work(f)")
+    replace("v01-apiary.gno", "f.honey+=n;h.ready=0;c.waxReady=true;c.cleanliness=clampNeed(c.cleanliness-5);h.bee=c;recordDailyWork(f,now);work(f)", "f.honey+=n;h.ready=0;c.waxReady=true;c.cleanliness=clampNeed(c.cleanliness-5);h.bee=c;recordPrimaryProduction(f,\"Rancher\",now);recordDailyWork(f,now);work(f)")
+    replace("assets.gno", "h.ready=0;f.eggs+=2;accrueManure(f,1,0);recordDailyWork(f,now)", "h.ready=0;f.eggs+=2;accrueManure(f,1,0);recordPrimaryProduction(f,\"Rancher\",now);recordDailyWork(f,now)")
+    replace("social-assets.gno", "h.ready=0;f.milk+=2;accrueManure(f,0,2);recordDailyWork(f,now)", "h.ready=0;f.milk+=2;accrueManure(f,0,2);recordPrimaryProduction(f,\"Rancher\",now);recordDailyWork(f,now)")
+    replace("market.gno", "recordMarketSale(o)\n scoreTradeWithFarms(o.buyer,seller,b,s,now)", "recordMarketSale(o)\n recordReferralOrder(o.buyer,seller,b,s,o.item,o.quantity,o.reward)\n scoreTradeWithFarms(o.buyer,seller,b,s,now)")
+
 def build(dst):
     dst = Path(dst).resolve()
     if dst.exists() or ROOT == dst or ROOT in dst.parents:
@@ -100,15 +119,16 @@ def build(dst):
                 patch_character(target)
                 patch_land_equipment(target)
                 patch_fence(target)
-                for module in ("referral.gno", "equipment.gno", "fence.gno"):
+                patch_activity(target)
+                for module in ("referral.gno", "equipment.gno", "fence.gno", "activity.gno"):
                     (target / module).write_text((ROOT / "contracts/v013" / module).read_text())
             packages.append({"realm": PREFIX + new, "files": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
         manifest = {"schema": 1, "release": "growhavenV0.1.3", "stage": "development-incomplete",
                     "broadcast_authorized": False, "chain": "onyx-1",
                     "source_commit": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
                     "packages": packages, "existing_dependency": PREFIX + "grow",
-                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft"],
-                    "blocked": ["qualification", "rewards", "leaderboards", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
+                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft", "primary-production-evidence", "referral-order-evidence"],
+                    "blocked": ["qualification-policy-and-anti-wash-audit", "rewards", "leaderboards", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned incomplete V0.1.3 development candidate. Do not deploy.")
 

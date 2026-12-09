@@ -2,8 +2,8 @@ package growhaven_v0_1_3
 
 import ("strconv"; "gno.land/p/nt/avl/v0")
 
-// Registration only. Qualification and rewards are intentionally disabled
-// until production, trade, identity and anti-abuse policies are audited.
+// Registration and read-only activity evidence. Qualification and rewards
+// remain disabled until production, trade, identity and anti-abuse policies are audited.
 // Character IDs increase monotonically; a parent must already exist.
 type referralRegistration struct {
  parent int

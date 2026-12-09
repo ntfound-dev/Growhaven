@@ -22,6 +22,9 @@ try{
    assert.ok(Number(await canvas.getAttribute("data-estate-fixtures"))>=3);
    assert.equal(await page.locator("[data-map-station=home]").count(),1);
    assert.equal(await page.locator("#map-stations [data-map-station]").count(),3);
+   await page.locator("#village-menu-toggle").click();assert.equal(await page.locator("#village-game-menu").isVisible(),true);await page.locator("#village-game-menu [data-close]").click();
+   await page.locator("#village-camera-toggle").click();await page.locator("#village-camera-right").click();await page.locator("#village-camera-zoom").fill("1.2");await page.locator("#village-camera-dialog [data-close]").click();await page.waitForFunction(()=>Number(document.querySelector("#village-scene canvas").dataset.cameraYaw)>.7&&Number(document.querySelector("#village-scene canvas").dataset.cameraZoom)>1.1);await page.locator("#village-camera-toggle").click();await page.locator("#village-camera-reset").click();await page.locator("#village-camera-dialog [data-close]").click();
+   await page.locator("#village-session-toggle").click();assert.equal(await page.locator("#village-session-dialog").isVisible(),true);assert.equal(await page.locator("#v012-session-enable").isDisabled(),true);await page.locator("#village-session-dialog [data-close]").click();
    await page.screenshot({path:"browser-evidence/"+viewport.name+"-"+role+".png"});
    const z=Number(await canvas.getAttribute("data-estate-z"));await canvas.focus();await page.keyboard.down("ArrowUp");
    try{await page.waitForFunction(z=>Number(document.querySelector("#village-scene canvas")?.dataset.estateZ)<z-1,z,{timeout:30000});}finally{await page.keyboard.up("ArrowUp");}

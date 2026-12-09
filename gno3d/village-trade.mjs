@@ -44,7 +44,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
   data={...next,...extra};displayData=data;return data;
  }
  return {state,
-  gameplayAdmin:(enable,confirmed)=>task(async()=>{if(scope?.realm!==WORLD_V012_REALM||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true):api.endGameplay(scope,true));}),
+  gameplayAdmin:(enable,confirmed)=>task(async()=>{if(!isFullWorldRealm(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true):api.endGameplay(scope,true));}),
   connect:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.connect();if(!pending())await load();}),
   resume:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.resume();if(!pending())await load();}),
   refresh:(o,a)=>task(()=>load(o,a)),
@@ -149,7 +149,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  function openRecovery(){if(session.state().pending&&!el("village-recovery-dialog").open)el("village-recovery-dialog").showModal();}
  function render(){
   const s=session.state(),p=s.pending,active=working||s.busy,tradeActive=active&&["approve","confirm"].includes(phase),d=s.data??(p||tradeActive?s.displayData:null),inv=d?{...d.inventory,...(full?d.business?.stock:{})}:null,locked=active||!!p||!s.data||!inv?.claimed;
-  if(v012){const g=s.gameplay,enable=el("v012-session-enable"),end=el("v012-session-end");el("v012-session").hidden=!s.scope;el("v012-session-state").textContent=g.unresolved?"Review Adena session":g.active?"Active until "+new Date(g.expiresAt*1000).toLocaleTimeString():g.address?"Inactive · revoke first":"Manual approval";enable.disabled=locked||!g.available||!!g.address||!!g.unresolved;end.disabled=active||!!p||!g.address;}
+  if(full){const g=s.gameplay??{},enable=el("v012-session-enable"),end=el("v012-session-end");el("v012-session").hidden=!s.scope;el("v012-session-state").textContent=g.stage|| (g.unresolved?"Review Adena session":g.active?"Active until "+new Date(g.expiresAt*1000).toLocaleTimeString():g.address?"Inactive · revoke first":"Manual approval");enable.disabled=locked||!g.available||!!g.address||!!g.unresolved||!el("village-session-consent").checked;end.disabled=active||!!p||!g.address;el("village-session-consent").disabled=active||!!p||!!g.address;el("village-session-message").textContent=walletMessage;}
   el("village-connect").hidden=!!s.scope||active;el("village-connect").disabled=working||s.busy||!!p;
   el("village-refresh").hidden=!!d||!s.scope||!!p||active;el("village-refresh").disabled=working||s.busy||!!p||!s.scope;
   el("village-receipt").hidden=active||p?.state!=="hash";el("village-receipt").disabled=working||s.busy;
@@ -327,7 +327,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    if(!full)sec.append(button("Latest",()=>void task(()=>session.refresh()),locked),button("Older",()=>void task(()=>session.refresh(undefined,d.nextAsset)),locked||!d.nextAsset));
   }
  }
- if(v012){el("v012-session-enable").onclick=()=>void task(async()=>{if(confirm("Authorize 10 minutes and 0.5 GNOT native spending for the entire V0.1.2 World realm? A compromised key can affect Coin and NFTs. Testnet wallet only. GROW and Market excluded.")){await session.gameplayAdmin(true,true);msg("Gameplay session authorized.");}});el("v012-session-end").onclick=()=>void task(async()=>{if(confirm("Revoke this gameplay session in Adena?")){await session.gameplayAdmin(false,true);msg("Session revoked.");}});}
+ if(full){el("village-session-consent").onchange=()=>render();el("v012-session-enable").onclick=()=>void task(async()=>{if(!el("village-session-consent").checked)return;msg("Approve session in Adena…");render();await session.gameplayAdmin(true,true);msg("Gameplay session authorized.");});el("v012-session-end").onclick=()=>void task(async()=>{if(confirm("Revoke this gameplay session in Adena?")){msg("Revoking in Adena…");render();await session.gameplayAdmin(false,true);el("village-session-consent").checked=false;msg("Session revoked.");}});}
  el("village-connect").onclick=()=>void task(async()=>{setPhase("connect","Checking Adena…");await session.connect();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");});
  el("village-refresh").onclick=()=>void task(async()=>{await session.refresh();msg("World profile refreshed.");});
  el("village-receipt").onclick=()=>void task(async()=>{const r=await session.check();msg(r.status==="confirmed"?(r.refreshFailed?"Trade complete. Refresh your bag.":"Trade complete.") :r.status==="failed"?"Trade could not be completed.":"Still checking your trade.");if(r.status!=="pending")onSettled();});

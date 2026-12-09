@@ -6,8 +6,8 @@ import "testing"
 func TestV013BaseLand(t *testing.T){
  f:=&farm{}
  if landSize(f)!=1||!validLand(f,0)||validLand(f,1){t.Fatal("one base plot")}
- base,cap:=propertyBounds("land")
- if base!=1||cap!=maxLand||len(f.landExpansionIDs)!=maxLand-1{t.Fatal("land index capacity")}
+ base,capacity:=propertyBounds("land")
+ if base!=1||capacity!=maxLand||len(f.landExpansionIDs)!=maxLand-1{t.Fatal("land index capacity")}
  if expandLand(f)==""{t.Fatal("expansion before Farmer title")}
  f.profession="Farmer"
  if plantCorn(f,0,100)==""||plantVegetableKind(f,0,"tomato",100)==""||farmerBatchPreflight(f,"plant","corn",1,100)==""{t.Fatal("legacy planting bypass")}

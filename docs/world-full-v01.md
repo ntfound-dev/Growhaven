@@ -216,3 +216,6 @@ Home account flow: V0.1.2 character creation, read-only wallet resume, starter f
 
 
 Home transaction recovery: character setup now reuses unique signed memo and exact-call committed-block scanning from gameplay wallet recovery; single submission, scoped journal, receipt checks after wallet focus/visibility or on reconnect, periodic read-only recovery while visible, explicit confirmed-versus-profile-sync-failed status. Old unresolved requests without correlation still require manual Adena Activity review; do not resend. Added frontend regression for a missing wallet callback with committed receipt. No SC changes.
+
+
+Village entry correction: a bare village.html now canonicalizes to realm=v012, including bookmarks and links without a realm. Legacy and previous World Full keep explicit realm=legacy and realm=full links and separate balances. Previous World Full launcher moved under advanced legacy settings. Village header identifies active world and canvas exposes world version for browser checks. Existing legacy tests explicitly target legacy; V0.1.2 gate browser test starts from bare URL. No migration or SC changes.

@@ -241,7 +241,7 @@ async function worldScenarios(browser,c){
   await page.locator("#chain-summary").click();
   await shot("claimed");
   await page.locator("#village-travel").click();
-  await page.waitForURL("**/village.html");
+  await page.waitForURL("**/village.html?realm=legacy");
   await page.locator("#village-scene canvas").waitFor({state:"visible"});
   livestockFixture=true;
   await page.locator("#station-toggle").click();await page.locator("#directory [data-station=assets]").click();
@@ -473,7 +473,7 @@ try{
     await page.locator("#connect").waitFor({state:"visible"});
     assert.equal(await page.locator("#features").isVisible(),false,"wallet-free visit must not expose signed state");
    }
-   await page.goto(base+"/gno3d/village.html",{waitUntil:"domcontentloaded"});
+   await page.goto(base+"/gno3d/village.html?realm=legacy",{waitUntil:"domcontentloaded"});
    await page.locator("#village-scene canvas").waitFor({state:"visible",timeout:90000});
    await page.waitForFunction(()=>Number(document.getElementById("village-position").getAttribute("cy"))>59);
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-render-ratio"))>=.8,"valid village render budget");

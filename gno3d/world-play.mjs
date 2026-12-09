@@ -5,7 +5,7 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {orderAction,barterAction,fullGoods,fullSupplies} from "./chain/economy-contract.mjs";
 const full=new URLSearchParams(location.search).get("realm")==="full";
 const api=full?createWorldWallet({realm:WORLD_FULL_REALM}):createWorldWallet(),el=id=>document.getElementById(id),set=(id,v)=>{el(id).textContent=String(v);};
-if(full){document.querySelector("header .pill").textContent="World Full · Onyx testnet";document.querySelector("h1").textContent="World Full tools";for(const a of document.querySelectorAll("a[href='./play.html?mode=world']"))a.href="./play.html?mode=world-full";for(const a of document.querySelectorAll("a[href='./village.html']"))a.hidden=true;el("assets-section").hidden=true;el("full-market-links").hidden=false;}
+if(full){document.querySelector("header .pill").textContent="World Full · Onyx testnet";document.querySelector("h1").textContent="World Full tools";for(const a of document.querySelectorAll("a[href='./play.html?mode=world']"))a.href="./play.html?mode=world-full";for(const a of document.querySelectorAll("a[href='./village.html?realm=legacy']"))a.hidden=true;el("assets-section").hidden=true;el("full-market-links").hidden=false;}
 const barterReader=full?createWorldReader(createRpc(),WORLD_FULL_REALM):null;
 let scope=null,data=null,busy=false,barters=null;
 if(full){

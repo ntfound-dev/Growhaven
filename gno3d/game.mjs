@@ -979,7 +979,7 @@ function updateLandGuide(){
 function villageDirections(destination="Public Village"){
  notify("Follow the road to Village Gate · "+destination);clearInput();canvas.focus();
 }
-function travelVillage(){if(fullMode&&!nearPortal(player.position.x,player.position.z,true)){villageDirections();return;}const s=chainWorld?.state();if(!worldMode||!s?.scope||s.busy||s.pending||chainWork){notify("Resolve your wallet request before traveling.");return;}clearInput();if(v012Mode)location.assign("./village.html?realm=v012");else location.assign(fullMode?"./village.html?realm=full&v=village53"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html");}
+function travelVillage(){if(fullMode&&!nearPortal(player.position.x,player.position.z,true)){villageDirections();return;}const s=chainWorld?.state();if(!worldMode||!s?.scope||s.busy||s.pending||chainWork){notify("Resolve your wallet request before traveling.");return;}clearInput();if(v012Mode)location.assign("./village.html?realm=v012");else location.assign(fullMode?"./village.html?realm=full&v=village53"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html?realm=legacy");}
 $("village-travel").onclick=()=>fullMode?villageDirections():travelVillage();
 let chainWork=null,sleepScene=null,seatScene=null,ranchWork=null;
 const homeBusy=()=>!!(sleepScene||seatScene||ranchWork);

@@ -14,11 +14,11 @@ export function animalPhase(asset,now){
 export function renderCanonicalBarn(root,portfolio,{now=Math.floor(Date.now()/1000),kind:filter=null,onCare=null,corn=0,slotIndex=null,careZone=null}={}){
  const doc=root.ownerDocument;root.replaceChildren();
  const known=portfolio?.claimed===true;
- if(!known)root.append(notice(doc,portfolio?.claimed===false?"Claim your World Full farm to begin.":"Barn layout preview · ownership unavailable until World Full is active."));
+ if(!known)root.append(notice(doc,portfolio?.claimed===false?"Claim your World Full farm to begin.":"Barn layout preview. Ownership unavailable until World Full is active."));
  const owned=known?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&Object.hasOwn(species,a.kind)):[];
  for(const kind of filter?[filter]:["hen","cow"]){
   const info=species[kind],list=owned.filter(a=>a.kind===kind),section=node(doc,"section","","barn-pen"),head=node(doc,"div","","barn-pen-heading");
-  head.append(node(doc,"strong",kind==="hen"?"Chicken coop":"Cow shed"),node(doc,"small",known?list.length+" / "+info.max:info.max+" slots · preview"));section.append(head);
+  head.append(node(doc,"strong",kind==="hen"?"Chicken coop":"Cow shed"),node(doc,"small",known?list.length+" / "+info.max:info.max+" slots (preview)"));section.append(head);
   const grid=node(doc,"div","","barn-slots");
   for(let i=0;i<(slotIndex===null?info.max:6);i++){
    if(slotIndex!==null&&i!==slotIndex)continue;
@@ -48,7 +48,7 @@ export function renderCanonicalAnimalMarket(root,page,{kind="all",now=Math.floor
  for(const a of rows){
   const card=node(doc,"article","","animal-offer");card.dataset.assetId=String(a.id);
   const text=node(doc,"div","","animal-offer-copy"),seller=node(doc,"small","Seller "+a.owner.slice(0,9)+"…");seller.title=a.owner;
-  text.append(node(doc,"strong",species[a.kind].label+" #"+a.id),seller,node(doc,"small",a.deadline<=now?"Expired · refresh":"Listed for sale","animal-listing-state"),node(doc,"strong",a.price+" Coin","offer-price"));
+  text.append(node(doc,"strong",species[a.kind].label+" #"+a.id),seller,node(doc,"small",a.deadline<=now?"Expired. Refresh offers.":"Listed for sale","animal-listing-state"),node(doc,"strong",a.price+" Coin","offer-price"));
   card.append(artwork(doc,a.kind),text,action(doc,"Buy"));root.append(card);
  }
  if(page.next)root.append(notice(doc,"More IDs remain to scan. Empty pages do not mean the entire market is empty."));

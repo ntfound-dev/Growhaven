@@ -1,0 +1,43 @@
+/* Shared ranch dialog for live, legacy and practice care. */
+#farm-barn-dialog{
+ box-sizing:border-box;width:min(374px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+ padding:0;margin:auto;overflow:auto;overscroll-behavior:contain;scroll-padding-top:56px;
+ border:3px solid var(--paper-wood);border-radius:var(--paper-radius);background:var(--paper-paper);color:var(--paper-ink);
+ font:14px/1.4 var(--paper-body);box-shadow:0 4px 0 var(--paper-frame-shadow)
+}
+#farm-barn-dialog::backdrop{background:var(--paper-backdrop)}
+#farm-barn-dialog .farm-barn-header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2;gap:8px;min-height:52px;padding:7px 12px;background:var(--paper-wood);color:var(--paper-on-wood)}
+#farm-barn-dialog h2{font:700 22px/1.2 var(--paper-display);margin:0;color:inherit}
+#farm-barn-dialog #farm-barn-close{min-width:36px;min-height:36px;margin:0;padding:0;border:0;background:none;color:inherit;box-shadow:none;font:600 24px/1 var(--paper-body)}
+#farm-barn-dialog .farm-barn-body,#farm-barn-content{display:grid;gap:10px;min-width:0}
+#farm-barn-dialog .farm-barn-body{padding:12px var(--paper-content-gutter) var(--paper-content-bottom)}
+#farm-barn-dialog .farm-barn-intro{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:center;gap:10px;padding:0 0 8px;border-bottom:1px solid var(--paper-line)}
+#farm-barn-dialog .farm-barn-intro img{width:68px;height:68px;object-fit:contain}
+#farm-barn-dialog p,#farm-barn-dialog small{font:400 14px/1.4 var(--paper-body);margin:0;color:var(--paper-muted);overflow-wrap:anywhere;letter-spacing:0}
+#farm-barn-dialog .barn-pen{display:grid;gap:8px;padding:8px 0;border-bottom:1px solid var(--paper-line);min-width:0}
+#farm-barn-dialog .barn-pen>strong,#farm-barn-dialog .barn-pen-heading strong{font:700 20px/1.2 var(--paper-display)}
+#farm-barn-dialog .barn-pen-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+#farm-barn-dialog .barn-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#farm-barn-dialog .barn-slot{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 2px;min-width:0;border-bottom:1px solid var(--paper-line);text-align:center}
+#farm-barn-dialog .barn-slot img{width:52px;height:52px;object-fit:contain}
+#farm-barn-dialog .barn-slot strong{font:700 16px/1.2 var(--paper-display);overflow-wrap:anywhere}
+#farm-barn-dialog .barn-slot-unassigned img{opacity:.45}
+#farm-barn-dialog .animal-phase,#farm-barn-dialog .ranch-production-state{color:var(--paper-forest);font-weight:650}
+#farm-barn-dialog .ranch-care-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:0}
+#farm-barn-dialog .ranch-care-stat{display:flex;justify-content:space-between;gap:4px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--paper-line);font:14px/1.35 var(--paper-body)}
+#farm-barn-dialog .ranch-care-stat dt{color:var(--paper-muted)}
+#farm-barn-dialog .ranch-care-stat dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+#farm-barn-dialog .ranch-care-warning{padding:8px;background:var(--paper-warning);color:var(--paper-warning-ink);border:1px solid var(--paper-warning-line);border-radius:7px}
+#farm-barn-dialog .ranch-water-level{display:grid;gap:5px}
+#farm-barn-dialog .ranch-water-level strong{font:700 18px/1.2 var(--paper-display)}
+#farm-barn-dialog meter{width:100%;height:12px;accent-color:var(--paper-primary)}
+#farm-barn-dialog .ranch-care-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#farm-barn-dialog .animal-care-action{width:100%;min-height:44px;padding:6px 5px;margin:0;border:1px solid var(--paper-line);border-radius:7px;background:none;color:var(--paper-ink);font:650 14px/1.25 var(--paper-body);box-shadow:none;overflow-wrap:anywhere}
+#farm-barn-dialog .animal-care-action.ranch-primary{grid-column:1/-1;order:-1;min-height:var(--paper-primary-height);margin-bottom:4px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);background:var(--paper-primary);color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display)}
+#farm-barn-dialog .animal-care-action.ranch-primary:not(:disabled):active{transform:translateY(4px)}
+#farm-barn-dialog button:disabled{opacity:.55;cursor:not-allowed}
+#farm-barn-dialog button:focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
+#farm-barn-dialog #farm-barn-close:focus-visible{outline-color:var(--paper-gold)}
+#farm-barn-dialog .farm-barn-footer{color:var(--paper-muted);font:400 14px/1.4 var(--paper-body)}
+#farm-barn-dialog [hidden]{display:none!important}
+@media(max-height:480px) and (orientation:landscape){#farm-barn-dialog{width:min(374px,46vw);margin:auto 12px auto auto;max-height:calc(100dvh - 16px)}}

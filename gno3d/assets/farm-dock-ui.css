@@ -53,3 +53,6 @@ body.full-world #farm-hud-dock>#notice{
 }
 body.full-world #farm-hud-dock>#notice:not(.visible){display:none}
 body.full-world #farm-hud-dock>#notice.visible{transform:none}
+
+/* The existing build control moves into the compact menu for V0.1.2. */
+#farm-top-navigation>.mode>#build-toggle[aria-pressed="true"]{background:#ffffff24!important;color:var(--paper-gold)}

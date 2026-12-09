@@ -19,7 +19,10 @@ export const RESERVED_FIELD_SITES=Object.freeze([
  ...[-12.2,12.2].flatMap(x=>[-5.4,-10.2,-15].map(z=>Object.freeze({x,z}))),
  ...GATE_FIELD_SITES,...EAST_MEADOW_FIELDS
 ]);
-export const FENCE_SLOTS=FENCES.flatMap(f=>{const n=Math.ceil(f.length/2.6),l=f.length/n;return Array.from({length:n},(_,i)=>({...f,length:l,x:f.x+(f.vertical?0:(i+.5)*l-f.length/2),z:f.z+(f.vertical?(i+.5)*l-f.length/2:0)}))});
-export function fenceBounds(i){const f=FENCE_SLOTS[i];if(!f)throw Error("Invalid fence");return rect(f.x,f.z,f.vertical?.24:f.length+.16,f.vertical?f.length+.16:.24)}
-export function canRestoreFence(i,x,z){return !blocked(x,z,[fenceBounds(i)],PLAYER_RADIUS+.10)}
+function splitFences(count){return FENCES.flatMap((f,index)=>{const n=count(f,index),l=f.length/n;return Array.from({length:n},(_,i)=>({...f,length:l,x:f.x+(f.vertical?0:(i+.5)*l-f.length/2),z:f.z+(f.vertical?(i+.5)*l-f.length/2:0)}));});}
+export const FENCE_SLOTS=splitFences(f=>Math.ceil(f.length/2.6));
+// Stable canonical IDs 0–11 cover the existing perimeter without closing the gate.
+export const V012_FENCE_SLOTS=Object.freeze(splitFences((_,i)=>[4,2,2,3,1][i]).map(Object.freeze));
+export function fenceBounds(i,slots=FENCE_SLOTS){const f=slots[i];if(!f)throw Error("Invalid fence");return rect(f.x,f.z,f.vertical?.24:f.length+.16,f.vertical?f.length+.16:.24)}
+export function canRestoreFence(i,x,z,slots=FENCE_SLOTS){return !blocked(x,z,[fenceBounds(i,slots)],PLAYER_RADIUS+.10)}
 export function segmentDistance(f,x,z){const dx=Math.abs(x-f.x),dz=Math.abs(z-f.z);return f.vertical?Math.hypot(dx,Math.max(0,dz-f.length/2)):Math.hypot(Math.max(0,dx-f.length/2),dz)}

@@ -13,7 +13,7 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
  const dialogs=[menu,session],cameraTrigger=el("village-camera-toggle");
  const setCameraOpen=open=>{camera.hidden=!open;cameraTrigger.setAttribute("aria-expanded",String(open));};
  const open=d=>{setCameraOpen(false);for(const other of dialogs)if(other!==d&&other.open)other.close();if(!d.open)d.showModal();};
- for(const [id,d] of [["village-menu-toggle",menu],["village-session-toggle",session]])el(id).onclick=()=>{refresh();if(d===menu){for(const detail of menu.querySelectorAll("details"))detail.open=false;menu.scrollTop=0;}open(d);};
+ for(const [id,d] of [["village-menu-toggle",menu],["village-session-toggle",session]])el(id).onclick=()=>{refresh();if(d===menu){for(const detail of menu.querySelectorAll("details"))detail.open=false;menu.scrollTop=0;}else{trading.refreshSession?.();session.scrollTop=0;}open(d);};
  for(const d of dialogs){d.querySelector("[data-close]").onclick=()=>d.close();d.addEventListener("close",()=>root.querySelector('[aria-controls="'+d.id+'"]')?.focus());}
  cameraTrigger.onclick=()=>setCameraOpen(camera.hidden);
  doc.addEventListener("pointerdown",e=>{if(!camera.hidden&&!camera.contains(e.target)&&!cameraTrigger.contains(e.target))setCameraOpen(false);});

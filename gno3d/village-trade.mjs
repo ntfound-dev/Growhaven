@@ -1,3 +1,4 @@
+import {mountAutoSignPresentation} from "./assets/auto-sign-ui.mjs";
 import {renderEstateProduction} from "./assets/estate-production-ui.mjs";
 import {estateCanProduce} from "./profession-estates.mjs";
 import {WORKSHOP_RECIPES,workshopStationId,workshopCanCraft} from "./workshop-scene.mjs?v=workshop50";
@@ -167,27 +168,14 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   });},2500);
  }
  function openRecovery(){if(session.state().pending&&!el("village-recovery-dialog").open)el("village-recovery-dialog").showModal();}
+ const sessionPresentation=full?mountAutoSignPresentation(el("village-session-dialog"),el("village-session-consent")):null;
  function renderSession(s,locked,workingNow){
-  const g=s.gameplay??{},grant=!!g.address||!!g.active,live=!!g.active&&!g.unresolved&&Number.isFinite(g.expiresAt)&&g.expiresAt*1000>Date.now();
-  const dialog=el("village-session-dialog"),enable=el("v012-session-enable"),end=el("v012-session-end"),consent=el("village-session-consent"),state=el("v012-session-state"),hint=el("village-session-hint"),notice=el("village-session-message");
-  const warning=el("village-session-warning"),security=el("village-session-security-toggle"),summary=el("village-session-active-summary");
-  if(dialog.dataset.sessionActive!==String(live)){
-   dialog.dataset.sessionActive=String(live);
-   warning.hidden=live;security.setAttribute("aria-expanded","false");
-   if(!live&&grant)consent.checked=false;
-  }
-  summary.hidden=!live;security.hidden=!live;consent.closest("label").hidden=live;
-  if(!live)warning.hidden=false;
-  if(live){
-   const seconds=Math.max(0,Math.ceil(g.expiresAt-Date.now()/1000));
-   const countdown=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
-   if(el("village-session-countdown").textContent!==countdown)el("village-session-countdown").textContent=countdown;
-   el("village-session-progress").value=Math.min(600,seconds);
-  }
+  const g=s.gameplay??{},enable=el("v012-session-enable"),end=el("v012-session-end"),consent=el("village-session-consent"),state=el("v012-session-state"),hint=el("village-session-hint"),notice=el("village-session-message");
+  const {live,grant}=sessionPresentation.update(g);
   el("v012-session").hidden=!s.scope;
   const status=g.stage||(g.unresolved?"Review Adena session":live?"":g.address?"Inactive. Revoke the previous grant first.":"");
   if(state.textContent!==status)state.textContent=status;
-  state.hidden=!status;
+  state.hidden=!status;state.dataset.state=g.unresolved?"review":workingNow?"waiting":"off";
   enable.hidden=grant;enable.disabled=locked||!g.available||grant||!!g.unresolved||!consent.checked;
   end.hidden=!grant;end.disabled=workingNow||!!s.pending||!g.address;end.classList.toggle("game-danger",!!g.active);
   consent.disabled=workingNow||!!s.pending||grant;hint.hidden=grant||consent.checked||!s.scope;
@@ -394,8 +382,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   }
  }
  if(full){
-  const sessionDialog=el("village-session-dialog"),security=el("village-session-security-toggle"),warning=el("village-session-warning");
-  security.onclick=()=>{if(security.hidden)return;warning.hidden=!warning.hidden;security.setAttribute("aria-expanded",String(!warning.hidden));};
+  const sessionDialog=el("village-session-dialog");
   // Refresh presentation only; no RPC, signing or trade redraw.
   doc.defaultView?.setInterval(()=>{
    if(!sessionDialog.open)return;
@@ -417,7 +404,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   void task(async()=>{await session.review();msg("Ready to trade.");});
  };
  window.addEventListener("beforeunload",e=>{if(working||session.state().pending){e.preventDefault();e.returnValue="";}});
- return {connect,setQuestView(id){if(selected?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},setWorkshopStation(id){const next=workshopStationId(id);if(next!==workshopStation)workshopChoice=null;workshopStation=next;workshopTab=["materials","storage"].includes(workshopStation)?"stock":"craft";render();},setWorkshopTab(tab){if(["craft","stock","catalog"].includes(tab)){workshopTab=tab;workshopChoice=null;render();}},setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;chefChoice=null;workshopTab="craft";workshopStation=null;workshopSlot=0;workshopChoice=null;}selected=s;render();},state:session.state,
+ return {connect,refreshSession(){if(full){const s=session.state(),busy=working||s.busy;renderSession(s,busy||!!s.pending||!s.data||!s.data.inventory?.claimed,busy);}},setQuestView(id){if(selected?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},setWorkshopStation(id){const next=workshopStationId(id);if(next!==workshopStation)workshopChoice=null;workshopStation=next;workshopTab=["materials","storage"].includes(workshopStation)?"stock":"craft";render();},setWorkshopTab(tab){if(["craft","stock","catalog"].includes(tab)){workshopTab=tab;workshopChoice=null;render();}},setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;chefChoice=null;workshopTab="craft";workshopStation=null;workshopSlot=0;workshopChoice=null;}selected=s;render();},state:session.state,
   resume:()=>task(async()=>{setPhase("connect","Checking your existing wallet…");try{await session.resume();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");}catch(e){msg(isWalletLocked(e)?e:session.state().scope?"Wallet connected. Sync to load your bag.":"Connect Adena to trade.");}}),
   sync:()=>task(async()=>{if(session.state().scope&&!session.state().pending){setPhase("sync","Updating your bag…");await session.refresh();msg("Bag updated.");}})};
 }

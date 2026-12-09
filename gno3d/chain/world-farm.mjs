@@ -1,3 +1,4 @@
+import {mountAutoSignPresentation} from "../assets/auto-sign-ui.mjs";
 import {WORLD_FULL_REALM,isFullWorldRealm,WORLD_V012_REALM} from "./gno-rpc.mjs";
 import {fresh} from "../farm.mjs";
 import {namedGoods} from "./economy-contract.mjs";
@@ -155,19 +156,21 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  const sessionButton=el("gameplay-session-open"),dialog=el("gameplay-session-dialog");
  if(sessionButton&&dialog){
   const consent=el("gameplay-session-consent"),enable=el("gameplay-session-enable"),end=el("gameplay-session-end"),status=el("gameplay-session-status");
-  const errorBox=el("gameplay-session-error");let adminError="",adminWorking=false,adminKind="";
+  const errorBox=el("gameplay-session-error"),hint=el("gameplay-session-hint"),presentation=mountAutoSignPresentation(dialog,consent);let adminError="",adminWorking=false,adminKind="";
   function updateSessionDialog(){
-   const s=state(),g=s.gameplay,waiting=adminWorking||s.busy;
-   status.textContent=waiting?(g?.stage||(adminKind==="end"?"Ending session…":"Preparing wallet session…")) :g?.active?"Active · expires "+new Date(g.expiresAt*1000).toLocaleTimeString():s.pending||g?.unresolved?"Review Adena Activity and Manage Sessions. Do not resend.":g?.address&&g.expiresAt*1000<=Date.now()?"Expired · revoke before starting again.":g?.address?"Inactive · revoke before starting again.":"Off · manual approval";
-   status.dataset.state=waiting?"waiting":g?.active?"active":s.pending||g?.unresolved?"review":"off";
-   if(errorBox){errorBox.textContent=adminError;errorBox.hidden=!adminError;}
-   enable.disabled=waiting||!!s.pending||!g?.available||!!g?.address||!!g?.unresolved||!consent.checked;
-   end.disabled=waiting||!!s.pending||!g?.address;
-   consent.disabled=waiting;
+   const s=state(),g=s.gameplay??{},waiting=adminWorking||s.busy,{live,grant}=presentation.update(g);
+   const message=waiting?(g.stage||(adminKind==="end"?"Ending session…":"Preparing wallet session…")):s.pending||g.unresolved?"Review Adena Activity and Manage Sessions. Do not resend.":live?"":g.address&&g.expiresAt*1000<=Date.now()?"Expired · revoke before starting again.":g.address?"Inactive · revoke before starting again.":"";
+   if(status.textContent!==message)status.textContent=message;
+   status.hidden=!message;status.dataset.state=waiting?"waiting":s.pending||g.unresolved?"review":live?"active":"off";
+   if(errorBox){if(errorBox.textContent!==adminError)errorBox.textContent=adminError;errorBox.hidden=!adminError;}
+   enable.hidden=grant;enable.disabled=waiting||!!s.pending||!g.available||grant||!!g.unresolved||!consent.checked;
+   end.hidden=!grant;end.disabled=waiting||!!s.pending||!g.address;end.classList.toggle("game-danger",!!g.active);
+   consent.disabled=waiting||grant;hint.hidden=grant||consent.checked;
    el("gameplay-session-close").disabled=false;
   }
   sessionDialogUpdate=()=>{if(dialog.open)updateSessionDialog();};
-  sessionButton.onclick=()=>{consent.checked=false;updateSessionDialog();el("chain-world-panel").open=false;dialog.showModal();};
+  sessionButton.onclick=()=>{consent.checked=false;updateSessionDialog();el("chain-world-panel").open=false;dialog.scrollTop=0;dialog.showModal();};
+  doc.defaultView?.setInterval(()=>{if(dialog.open)updateSessionDialog();},1000);
   // Closing the UI never cancels or retries an outstanding wallet request.
   el("gameplay-session-close").onclick=()=>dialog.close();
   consent.onchange=updateSessionDialog;
@@ -176,7 +179,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
    if(kind==="enable"&&(!consent.checked||enable.disabled))return;if(kind==="end"&&end.disabled)return;
    adminError="";adminWorking=true;adminKind=kind;updateSessionDialog();
    const progressTimer=setInterval(()=>{if(dialog.open)updateSessionDialog();},500);
-   try{await task(async()=>{phase="Awaiting Adena…";render();if(kind==="enable"){await session.enableGameplay(true);onMessage("Gameplay session authorized.");}else{await session.endGameplay(true);onMessage("Gameplay session revoked.");}});adminError=state().lastError||"";}finally{clearInterval(progressTimer);adminWorking=false;adminKind="";updateSessionDialog();}
+   try{await task(async()=>{phase="Awaiting Adena…";render();if(kind==="enable"){await session.enableGameplay(true);onMessage("Gameplay session authorized.");}else{await session.endGameplay(true);consent.checked=false;onMessage("Gameplay session revoked.");}});adminError=state().lastError||"";}finally{clearInterval(progressTimer);adminWorking=false;adminKind="";updateSessionDialog();}
    // Leave the verified Active state visible until the player dismisses the dialog.
   }
   enable.onclick=()=>void admin("enable");

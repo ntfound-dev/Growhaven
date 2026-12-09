@@ -194,6 +194,7 @@ async function worldScenarios(browser,c){
   const consent = page.locator("#gameplay-session-consent");
   const enable = page.locator("#gameplay-session-enable");
   assert.equal(await consent.isChecked(), false);assert.equal(await consent.evaluate(e=>getComputedStyle(e).width),"28px");assert.equal(await enable.evaluate(e=>getComputedStyle(e).minHeight),"54px");
+  const sessionModal=page.locator("#gameplay-session-dialog");assert.equal(await sessionModal.locator(".game-risk-list li").count(),5);assert.equal(await sessionModal.locator(".session-active-summary").isVisible(),false);assert.ok(await sessionModal.evaluate(e=>e.getBoundingClientRect().width<=320&&e.scrollWidth<=e.clientWidth+1));await shot("farm-auto-sign-approval");
   const canvas=page.locator("#world canvas");
   const position=await canvas.evaluate(c=>[c.dataset.farmX,c.dataset.farmZ]);
   await page.keyboard.down("ArrowDown");

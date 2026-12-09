@@ -2,6 +2,10 @@ import {createRpc,WORLD_V012_REALM} from "../chain/gno-rpc.mjs";
 import {singleStarterPlot} from "../land-market.mjs";
 export const farmerRackKinds=Object.freeze(["hoe","sickle","wateringCan","sprayer","irrigationKit"]);
 export function ownedRackTools(tools){return new Map((tools??[]).filter(t=>farmerRackKinds.includes(t.kind)&&Number.isSafeInteger(t.id)&&t.id>0).map(t=>[t.kind,t]));}
+// Carry selection is presentation only. V0.1.2 consumes owned tool durability automatically.
+export function carriedFarmerTool(tools,id){
+ return (tools??[]).find(t=>t.id===id&&farmerRackKinds.includes(t.kind)&&!t.listed&&t.uses>0)??null;
+}
 // Props are built once. No RPC or geometry allocation in the render loop.
 export function buildFarmerToolRack({T,parent,box,mesh}){
  const root=new T.Group();parent.add(root);
@@ -24,8 +28,13 @@ export function buildFarmerToolRack({T,parent,box,mesh}){
    p.position.set(0,.93,-2.06);const coil=mesh(p,new T.TorusGeometry(.26,.075,7,18),green,0,.10,0);coil.rotation.x=Math.PI/2;box(p,.26,.09,.1,.16,.12,.11,brass);box(p,-.23,.10,-.08,.13,.13,.19,metal);
   }
  }
- function update(tools){const owned=ownedRackTools(tools);for(const [kind,prop] of props){const t=owned.get(kind);prop.visible=!!t;prop.userData.nftId=t?.id??null;prop.userData.durability=t?.uses??null;}}
- return {root,update};
+ function update(tools,carriedId=null){const owned=ownedRackTools(tools);for(const [kind,prop] of props){const t=owned.get(kind);prop.visible=!!t&&t.id!==carriedId;prop.userData.nftId=t?.id??null;prop.userData.durability=t?.uses??null;}}
+ function attachCarry(hand){
+  const models=new Map();
+  for(const [kind,prop] of props){const copy=prop.clone(true);copy.position.set(0,-.26,.08);copy.scale.setScalar(kind==="hoe"||kind==="sickle"?.65:.7);if(kind==="hoe"||kind==="sickle"){copy.position.y=-.55;copy.rotation.z=.22;}copy.visible=false;hand.add(copy);models.set(kind,copy);}
+  return (tool,visible)=>{for(const [kind,model] of models)model.visible=!!visible&&tool?.kind===kind;};
+ }
+ return {root,update,attachCarry};
 }
 // Scope/account/height cache; stale reads cannot repaint another player's rack.
 export function createFarmerRackReader({rpc=createRpc(),parse}){

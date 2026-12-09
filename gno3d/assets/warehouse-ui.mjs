@@ -24,7 +24,7 @@ export function renderWarehouse(root,profile,{locked=false,canAct=()=>true,submi
  const metrics=node("div","warehouse-metrics");for(const [name,n] of [["Available",model.available],["Reserved",model.reserved]]){const cell=node("div");cell.append(node("small","",name),node("strong","",String(n)));metrics.append(cell);}head.append(metrics,node("p","warehouse-shared","Items are ready to use from your shared bag."));root.append(head);
  if(equipment){
   const section=node("section","warehouse-category"),grid=node("div","warehouse-nft-grid");
-  section.append(node("h4","","Farmer equipment · NFTs"));
+  section.append(node("h4","","Farmer equipment · NFTs"),node("p","warehouse-shared","Carry or store an owned tool. V0.1.2 applies tool benefits automatically, even when stored."));
   if(equipment.tools===null)section.append(node("p","warehouse-empty","Equipment not yet available. Refresh your farm."));
   else if(!equipment.tools.length)section.append(node("p","warehouse-empty","No equipment NFTs owned."));
   for(const tool of equipment.tools??[]){
@@ -34,6 +34,7 @@ export function renderWarehouse(root,profile,{locked=false,canAct=()=>true,submi
    copy.append(node("strong","",label(tool.kind)),node("small","","GH_TOOL #"+tool.id));
    const meter=node("meter");meter.min=0;meter.max=tool.max;meter.value=tool.uses;meter.setAttribute("aria-label","Remaining durability");
    copy.append(meter,node("small","",tool.uses+" / "+tool.max+" durability"+(tool.listed?" · Listed":"")));
+   const carry=node("button","warehouse-nft-carry",equipment.carriedId===tool.id?"Store tool":"Carry tool");carry.type="button";carry.disabled=locked||!canAct()||(! (equipment.carriedId===tool.id)&&(tool.listed||tool.uses<=0));carry.setAttribute("aria-pressed",String(equipment.carriedId===tool.id));carry.onclick=()=>{if(!carry.disabled&&canAct())equipment.onCarry?.(tool.id);};copy.append(carry);
    card.append(img,copy);grid.append(card);
   }
   section.append(grid);root.append(section);

@@ -1,3 +1,5 @@
+import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
+import {farmerToolArt} from "./farmer-tool-art.mjs";
 // Original faceted SVG item art. Same warm, low-poly palette as the game scene.
 // No remote image service or emoji/font dependency.
 const p=(points,fill)=>'<polygon points="'+points+'" fill="'+fill+'"/>';
@@ -37,7 +39,9 @@ const cache=new Map();
 export function marketArt(item){
  if(cache.has(item))return cache.get(item);
  const mark=seedColors[item];
- const body=mark?sack("#c6a775",e(47,51,6,9,mark)+e(55,56,4,6,mark)+leaf(47,52,30,"#6f924d")):produce[item];
+ const nft=farmerToolArt(item);if(nft){cache.set(item,nft);return nft;}
+ const fallback=Object.hasOwn(chefRecipes,item)?(chefRecipes[item].station==="drink"?"milk":"breakfast"):Object.hasOwn(craftsmanRecipes,item)?(craftsmanRecipes[item].nft?"tool":"parts"):({water:"milk",herbal:"vegetables",coffee:"seed",flower:"vegetables",grass:"vegetables",fiber:"wood",straw:"wheat",pesticide:"fertilizer",cropMedicine:"fertilizer",stone:"parts",ironOre:"parts",leather:"parts",honey:"milk",beeswax:"parts",manure:"fertilizer",syrup:"milk",animalMedicine:"fertilizer",beeMedicine:"fertilizer"})[item];
+ const body=mark?sack("#c6a775",e(47,51,6,9,mark)+e(55,56,4,6,mark)+leaf(47,52,30,"#6f924d")):produce[item]??produce[fallback]??(item==="coffee"?produce.wheat:undefined);
  if(!body)throw Error("Unknown market artwork");
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 88"><ellipse cx="48" cy="76" rx="30" ry="6" fill="#776a49" opacity=".15"/>'+body+'</svg>';
  const uri="data:image/svg+xml,"+encodeURIComponent(svg);cache.set(item,uri);return uri;

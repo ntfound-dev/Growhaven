@@ -15,3 +15,5 @@ test("unavailable or unclaimed data is not fabricated",()=>{
  assert.deepEqual(view(professionResources("Chef",true,{coins:0},{})),[["Coin","0"],["Ingredients","—"],["Meals","—"]]);
  assert.deepEqual(professionResources("village",true,inv,stock),[]);
 });
+
+test("V012 recipe outputs count without including NFT ownership or drinks in meals",()=>{const stock={tomatoSoup:3,coffeeDrink:2,plank:4,hoe:1};assert.equal(professionResources("Chef",true,inv,stock)[2].value,"3");assert.equal(professionResources("Craftsman",true,inv,stock)[2].value,"4");});

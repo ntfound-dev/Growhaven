@@ -1,6 +1,7 @@
 // Read-only HUD projection: all professions share the same account balance and bag.
 import {marketArt} from "./market-art.mjs?v=resource25";
 import {namedGoods} from "../chain/economy-contract.mjs";
+import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
 
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
 const metric=(label,art,value)=>({label,art,value:valid(value)?String(value):"—"});
@@ -11,8 +12,8 @@ export function professionResources(role,claimed,inventory={},stock={}){
  const coin=metric("Coin","coins",read("coins"));
  switch(role?.toLowerCase()){
   case "rancher":return [coin,metric("Eggs","eggs",read("eggs")),metric("Milk","milk",read("milk"))];
-  case "chef":return [coin,metric("Ingredients","wheat",sum(["wheat","corn","eggs","milk","vegetables",...namedGoods])),metric("Meals","bread",sum(["breakfast","bread","soup"]))];
-  case "craftsman":return [coin,metric("Wood","wood",read("wood")),metric("Goods","tool",sum(["tool","parts","fence","furniture"]))];
+  case "chef":return [coin,metric("Ingredients","wheat",sum([...new Set([...Object.values(chefRecipes).flatMap(r=>Object.keys(r.inputs)).filter(k=>!Object.hasOwn(chefRecipes,k)),...namedGoods])])),metric("Meals","bread",sum(Object.keys(chefRecipes).filter(k=>chefRecipes[k].station!=="drink")))];
+  case "craftsman":return [coin,metric("Wood","wood",read("wood")),metric("Goods","tool",sum(Object.keys(craftsmanRecipes).filter(k=>!craftsmanRecipes[k].nft)))];
   default:return [];
  }
 }

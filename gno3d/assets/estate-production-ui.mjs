@@ -14,7 +14,7 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  if(!b||!(chef?b.kitchenStock:b.workshopStock)){line("Production inventory unavailable. Refresh your bag.");return;}
  const jobs=chef?(b.mealJobs??[]).slice(0,b.facilities?.Chef?.length??0):b.facilities?.Craftsman??[];
  const station=workshopStationId(atStation()),now=Math.floor(Date.now()/1000);
- const stats=make("div",undefined,"estate-production-stats");stats.append(make("span",inv.coins+" Coin"),make("span",b.used+"/"+b.capacity+" storage"));section.append(stats);
+ if(tab!=="stock"){const stats=make("div",undefined,"estate-production-stats");stats.append(make("span",b.used+"/"+b.capacity+" storage"));section.append(stats);}
  const choices=[];
  const tile=(item,description,action,req=[],type="",key=item)=>{
   const row=make("article",undefined,"estate-recipe"),copy=make("div",undefined,"estate-recipe-copy"),top=make("div",undefined,"estate-recipe-title");
@@ -34,9 +34,8 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
   section.insertBefore(bar,choices[0].row);
  };
  if(tab==="stock"){
-  heading(chef?"Ingredients and prepared food":"Material storage");const keys=chef?Object.keys(b.kitchenStock.stock):Object.keys(b.workshopStock.stock);
-  const grid=make("div",undefined,"estate-stock-grid");for(const k of keys){const cell=make("div");cell.append(artFor(k),make("span",human(k)),make("strong",String(inv[k]??0)));grid.append(cell);}section.append(grid);
-  const view=make("div");section.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom(room)&&(chef||["materials","storage"].includes(workshopStationId(atStation()))),submit,doc});return;
+  heading(chef?"Pantry":"Workshop storage");
+  const view=make("div");section.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom(room)&&(chef||["materials","storage"].includes(workshopStationId(atStation()))),submit,doc,role});return;
  }
  if(chef&&(tab==="food"||tab==="drinks")){
   heading(tab==="food"?"Meals from your pantry":"Drinks from your pantry");

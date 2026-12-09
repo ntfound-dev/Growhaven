@@ -1,6 +1,7 @@
 import {worldBag} from "../chain/world-farm.mjs";
 import {marketArt} from "./market-art.mjs";
 import {farmerToolArt} from "./farmer-tool-art.mjs";
+import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
 const categories=[
  ["Seeds",["seed","cornSeed","vegetableSeed","tomatoSeed","cabbageSeed","carrotSeed","lettuceSeed","bellPepperSeed","pumpkinSeed"]],
  ["Harvest",["wheat","corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]],
@@ -9,15 +10,22 @@ const categories=[
  ["Supplies & materials",["fertilizer","wood","tool","parts","fence","furniture"]]
 ];
 const label=k=>({seed:"Wheat seeds",tool:"Tools",fence:"Fences",bellPepper:"Bell pepper",bellPepperSeed:"Bell pepper seeds"})[k]??k.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,s=>s.toUpperCase()).replace(/ seed$/i," seeds");
-export function warehouseView(profile){
+const unique=keys=>[...new Set(keys)];
+const ingredients=unique(Object.values(chefRecipes).flatMap(r=>Object.keys(r.inputs))).filter(k=>!Object.hasOwn(chefRecipes,k));
+const outputs=Object.keys(chefRecipes);
+const materials=unique(Object.values(craftsmanRecipes).flatMap(r=>Object.keys(r.inputs)));
+const goods=Object.keys(craftsmanRecipes).filter(k=>!craftsmanRecipes[k].nft&&!materials.includes(k));
+const roleCategories={Chef:[["Ingredients",ingredients],["Meals",outputs.filter(k=>chefRecipes[k].station!=="drink")],["Drinks",outputs.filter(k=>chefRecipes[k].station==="drink")]],Craftsman:[["Materials & components",materials],["Finished goods",goods]],Rancher:[["Feed & care",["corn","grass","flower","syrup","animalMedicine","beeMedicine"]],["Animal produce",["eggs","milk","honey","beeswax","manure"]]]};
+export function warehouseView(profile,role=null){
  const bag=worldBag(profile),b=profile?.business;
  if(!bag||!b||!Number.isSafeInteger(bag.capacity)||!Number.isSafeInteger(bag.used))return null;
- const groups=categories.map(([name,keys])=>({name,items:keys.filter(k=>Number.isSafeInteger(bag.items[k])&&bag.items[k]>0).map(k=>({key:k,label:label(k),count:bag.items[k]}))})).filter(g=>g.items.length);
- const available=groups.flatMap(g=>g.items).reduce((n,item)=>n+item.count,0);
+ const allGroups=categories.map(([name,keys])=>({name,items:keys.filter(k=>Number.isSafeInteger(bag.items[k])&&bag.items[k]>0).map(k=>({key:k,label:label(k),count:bag.items[k]}))})).filter(g=>g.items.length);
+ const available=Object.entries(bag.items).filter(([k,n])=>!["coins","locked"].includes(k)&&Number.isSafeInteger(n)&&n>0).reduce((n,[,v])=>n+v,0);
+ const groups=roleCategories[role]?roleCategories[role].map(([name,keys])=>({name,items:keys.filter(k=>Number.isSafeInteger(bag.items[k])&&bag.items[k]>0).map(k=>({key:k,label:label(k),count:bag.items[k]}))})).filter(g=>g.items.length):allGroups;
  return {used:bag.used,capacity:bag.capacity,free:Math.max(0,bag.capacity-bag.used),available,reserved:Math.max(0,bag.used-available),coins:bag.items.coins,groups,cost:b.rules?.warehouseCost??null,max:b.rules?.maxWarehouse??null};
 }
-export function renderWarehouse(root,profile,{locked=false,canAct=()=>true,submit=()=>{},doc=root.ownerDocument,equipment=null}={}){
- const model=warehouseView(profile);root.replaceChildren();root.classList.add("warehouse-view");
+export function renderWarehouse(root,profile,{locked=false,canAct=()=>true,submit=()=>{},doc=root.ownerDocument,equipment=null,role=null}={}){
+ const model=warehouseView(profile,role);root.replaceChildren();root.classList.add("warehouse-view");
  const node=(tag,cls,txt)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
  if(!model){root.append(node("p","warehouse-empty","Warehouse stock unavailable. Refresh your farm to try again."));return;}
  const head=node("div","warehouse-summary"),caption=node("div","warehouse-caption");caption.append(node("span","","Storage capacity"),node("strong","",model.used+" / "+model.capacity));const meter=node("meter","warehouse-meter");meter.min=0;meter.max=model.capacity;meter.value=model.used;meter.setAttribute("aria-label","Warehouse capacity");head.append(caption,meter,node("small","",model.free+" slots free. "+model.coins+" Coin"));
@@ -46,6 +54,6 @@ export function renderWarehouse(root,profile,{locked=false,canAct=()=>true,submi
  function renderItem(){inspect.replaceChildren();inspect.hidden=!selected;if(!selected)return;const h=node("div","warehouse-inspect-head"),img=node("img"),info=node("div"),close=node("button","warehouse-inspect-close","×");img.src=marketArt(selected.key);img.alt="";info.append(node("strong","",selected.label),node("small","",selected.count+" available in your bag"));close.type="button";close.setAttribute("aria-label","Close item details");close.onclick=()=>{selected=null;inspect.hidden=true;upgradeArea.hidden=false;for(const b of root.querySelectorAll("[data-stock-item]"))b.setAttribute("aria-pressed","false");};h.append(img,info,close);inspect.append(h,node("p","warehouse-shared","Ready to use in farming, crafting, cooking or trading where applicable."));
  const details=node("details","warehouse-disposal");details.append(node("summary","","Discard stock (permanent)"));const controls=node("div","warehouse-quantity"),minus=node("button","","−"),value=node("output","",String(qty)),plus=node("button","","+"),max=node("button","","Max");for(const b of [minus,plus,max])b.type="button";minus.setAttribute("aria-label","Decrease discard quantity");plus.setAttribute("aria-label","Increase discard quantity");const discard=node("button","warehouse-discard","Discard "+qty);discard.type="button";function sync(){value.textContent=String(qty);minus.disabled=locked||qty<=1;plus.disabled=locked||qty>=Math.min(240,selected.count);max.disabled=locked||qty>=Math.min(240,selected.count);discard.disabled=locked;discard.textContent="Discard "+qty;}minus.onclick=()=>{qty=Math.max(1,qty-1);sync();};plus.onclick=()=>{qty=Math.min(240,selected.count,qty+1);sync();};max.onclick=()=>{qty=Math.min(240,selected.count);sync();};discard.onclick=()=>{if(!discard.disabled&&canAct()&&qty>=1&&qty<=Math.min(240,selected.count)&&confirm("Permanently discard "+qty+" × "+selected.label+"? No Coin refund."))submit({action:"DiscardStock",args:[selected.key,qty]});};controls.append(minus,value,plus,max);details.append(controls,discard);inspect.append(details);sync();}
  for(const g of equipment?[]:model.groups){const section=node("section","warehouse-category"),grid=node("div","warehouse-stock-grid");section.append(node("h4","",g.name));for(const item of g.items){const tile=node("button","warehouse-item"),img=node("img"),copy=node("span","warehouse-item-copy");tile.type="button";tile.dataset.stockItem=item.key;tile.setAttribute("aria-pressed","false");tile.setAttribute("aria-label",item.label+", "+item.count+" available");img.src=marketArt(item.key);img.alt="";copy.append(node("span","",item.label));tile.append(img,copy,node("strong","",String(item.count)));tile.onclick=()=>selectItem(item);grid.append(tile);}section.append(grid);root.append(section);}
- if(!equipment&&!list.length)root.append(node("p","warehouse-empty","Your warehouse is empty. Harvest or produce goods to fill it."));
+ if(!equipment&&!list.length)root.append(node("p","warehouse-empty",role?"No relevant stock in your shared bag.":"Your warehouse is empty. Harvest or produce goods to fill it."));
  const upgrade=node("button","warehouse-upgrade",model.max!==null&&model.capacity>=model.max?"Maximum capacity":model.cost===null?"Upgrade unavailable":"Upgrade for "+model.cost+" Coin");upgrade.type="button";upgrade.disabled=locked||model.cost===null||model.max===null||model.capacity>=model.max||model.coins<model.cost;upgrade.onclick=()=>{if(!upgrade.disabled&&canAct())submit({action:"UpgradeWarehouse",args:[]});};const upgradeArea=node("div","warehouse-upgrade-area");upgradeArea.append(upgrade);if(model.cost!==null&&model.coins<model.cost&&model.capacity<model.max)upgradeArea.append(node("small","warehouse-upgrade-note","Need "+(model.cost-model.coins)+" more Coin to upgrade."));head.after(upgradeArea,inspect);
 }

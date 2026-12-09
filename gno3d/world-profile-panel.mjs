@@ -30,7 +30,7 @@ export function journalFieldRows(view,business,profile=null){
  const beds=(view?.beds??[]).map((bed,i)=>({label:"Plot "+(i+1),kind:bed.kind,crop:bed.kind==="wheat"?"wheat":bed.kind==="commercial"?bed.job.item:null,job:bed.job})).filter((_,i)=>!singleStarterPlot(profile)||farmlandVisible(profile,i,view.beds[i]));
  return {beds,overflow:(view?.overflow??[]).map(i=>({label:"Unplaced crop",kind:"commercial",crop:business.cropJobs[i].item,job:business.cropJobs[i]}))};
 }
-export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false,onHomeRest=()=>{},canUseWarehouse=()=>false,getFarmerEquipment=()=>null,getFieldView=null}){
+export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false,onHomeRest=()=>{},canUseWarehouse=()=>false,getFarmerEquipment=()=>null,getWarehouseRole=()=>null,getFieldView=null}){
  const el=id=>doc.getElementById(id),dialog=el("world-panel"),slot=el("world-slot");
  let active="inventory",selectedRole="";
  const businessRoot=el("world-business-content");
@@ -118,7 +118,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  function renderBusiness(p,lock){
   if(!businessRoot)return;
   const b=p?.business,now=Math.floor(Date.now()/1000);
-  if(focusFacility==="Warehouse"){const equipment=getFarmerEquipment(),key=JSON.stringify(["Warehouse",warehouseView(p),lock,equipment]);if(key!==businessSignature){businessSignature=key;renderWarehouse(businessRoot,p,{locked:lock,canAct:canUseWarehouse,submit:c=>submit(c.action,c.args),doc,equipment});}return;}
+  if(focusFacility==="Warehouse"){const equipment=getFarmerEquipment(),role=getWarehouseRole(),key=JSON.stringify(["Warehouse",warehouseView(p,role),lock,equipment,role]);if(key!==businessSignature){businessSignature=key;renderWarehouse(businessRoot,p,{locked:lock,canAct:canUseWarehouse,submit:c=>submit(c.action,c.args),doc,equipment,role});}return;}
   businessRoot.classList.remove("warehouse-view");
   if(!focusFacility&&businessArea==="fields"&&b){
    const view=getFieldView?.()??projectUnifiedFields(b);

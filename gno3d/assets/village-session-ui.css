@@ -1,13 +1,35 @@
-/* Security copy, session states and limits only. Signing stays with the controller. */
-#village-session-dialog h2{display:flex;align-items:center;gap:6px;flex:1;font-size:22px;white-space:nowrap}
+/* Session presentation only; signing and consent gates remain with the controller. */
+#village-session-dialog{width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+#village-session-dialog>header{min-height:44px;padding:4px 12px;gap:8px}
+#village-session-dialog>header button{min-width:44px;min-height:44px}
+#village-session-dialog h2{display:flex;align-items:center;gap:6px;flex:1;font-size:20px;white-space:nowrap}
 #village-session-dialog svg{display:block;width:20px;height:20px;flex:none}
 #village-session-dialog h2 svg{width:22px;height:22px;color:var(--paper-gold)}
-#village-session-dialog .session-testnet{font:600 14px/1.2 var(--paper-body);color:var(--paper-on-wood)}
-#village-session-dialog .session-intro{font:400 14px/1.4 var(--paper-body)}
+#village-session-dialog .session-testnet{font:600 12px/1.2 var(--paper-body);color:var(--paper-on-wood)}
+#village-session-dialog .session-paper{gap:9px;padding:12px}
+#village-session-dialog .session-intro{font:400 14px/1.35 var(--paper-body)}
 #village-session-dialog .village-session-limits svg{color:var(--paper-reward)}
-#village-session-dialog .village-session-warning h3{display:flex;align-items:center;gap:6px;margin:0 0 6px;font:700 17px/1.2 var(--paper-display)}
+#village-session-dialog .village-session-warning{padding:9px;font:13px/1.4 var(--paper-body)}
+#village-session-dialog .village-session-warning h3{display:flex;align-items:center;gap:6px;margin:0 0 7px;font:700 16px/1.2 var(--paper-display)}
+#village-session-dialog .game-risk-list{gap:6px;padding-left:16px;list-style:disc}
+#village-session-dialog .game-risk-list li{display:list-item}
+#village-session-dialog .game-risk-list li::before{display:none}
+#village-session-dialog .session-active-summary{display:grid;justify-items:center;gap:5px;text-align:center;padding:5px 6px 12px}
+#village-session-dialog .session-active-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#DDE6CB;color:var(--paper-primary)}
+#village-session-dialog .session-active-mark svg{width:26px;height:26px}
+#village-session-dialog .session-active-summary h3{margin:2px 0 0;color:var(--paper-primary);font:700 20px/1.2 var(--paper-display)}
+#village-session-dialog #village-session-countdown{font:700 34px/1.15 var(--paper-body);font-variant-numeric:tabular-nums;letter-spacing:-1px}
+#village-session-dialog .session-time-caption{font:500 13px/1.3 var(--paper-body);color:var(--paper-muted)}
+#village-session-dialog progress{appearance:none;width:100%;height:6px;margin:6px 0 0;border:0;border-radius:999px;overflow:hidden;background:var(--paper-line);color:var(--paper-primary)}
+#village-session-dialog progress::-webkit-progress-bar{background:var(--paper-line)}
+#village-session-dialog progress::-webkit-progress-value{background:var(--paper-primary);border-radius:999px}
+#village-session-dialog progress::-moz-progress-bar{background:var(--paper-primary);border-radius:999px}
+#village-session-dialog .session-security-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:1px solid var(--paper-line);border-radius:0;background:transparent;color:var(--paper-muted);font:650 14px/1.3 var(--paper-body);text-align:left;box-shadow:none}
+#village-session-dialog .session-chevron{margin-left:auto;width:16px;height:16px}
+#village-session-dialog .session-security-toggle[aria-expanded=true] .session-chevron{transform:rotate(180deg)}
+#village-session-dialog[data-session-active=true] :is(.session-intro,.village-session-limits>div:first-child){display:none}
 #village-session-dialog #v012-session{display:grid;gap:7px;margin:0}
-#village-session-dialog #v012-session-end{width:100%}
-#village-session-dialog #village-session-hint{margin:0;text-align:center;font:500 14px/1.3 var(--paper-body);color:var(--paper-muted)}
+#village-session-dialog #v012-session-end{width:100%;min-height:44px}
+#village-session-dialog #village-session-hint{margin:0;text-align:center;font:500 13px/1.3 var(--paper-body);color:var(--paper-muted)}
 #village-session-dialog #v012-session-state{margin:0;padding:5px 0;border-block:1px solid var(--paper-line);font:700 14px/1.4 var(--paper-body);overflow-wrap:anywhere}
-#village-session-dialog #village-session-message{margin:0;font:500 14px/1.4 var(--paper-body);color:var(--paper-muted);overflow-wrap:anywhere}
+#village-session-dialog #village-session-message{margin:0;font:500 13px/1.4 var(--paper-body);color:var(--paper-muted);overflow-wrap:anywhere}

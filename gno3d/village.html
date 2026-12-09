@@ -8,11 +8,19 @@
  <header><h2 id="village-session-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/></svg>Auto-sign</h2><span class="session-testnet">Testnet</span><button type="button" data-close aria-label="Close auto-sign">×</button></header>
  <div class="session-paper game-dialog-content">
   <p class="session-intro">Approve once for supported game actions. Other actions still need Adena.</p>
+  <section id="village-session-active-summary" class="session-active-summary" hidden aria-label="Active gameplay session">
+   <div class="session-active-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4 3 7 8 9 5-2 8-5 8-9V6l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg></div>
+   <h3>Session active</h3>
+   <p id="village-session-countdown" role="timer" aria-live="off">--:--</p>
+   <p class="session-time-caption">Time remaining</p>
+   <progress id="village-session-progress" max="600" value="0" aria-label="Session time remaining"></progress>
+  </section>
   <div class="village-session-limits game-info-rows">
    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Session duration</span><strong>10 min</strong></div>
    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9"/></svg><span>Spending limit</span><strong>0.5 GNOT limit</strong></div>
   </div>
-  <section class="village-session-warning game-warning" aria-label="Security warning">
+  <button class="session-security-toggle" id="village-session-security-toggle" type="button" aria-expanded="false" aria-controls="village-session-warning" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3ZM12 9v5M12 17v.1"/></svg><span>Security &amp; permissions</span><svg class="session-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  <section id="village-session-warning" class="village-session-warning game-warning" aria-label="Security warning">
    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3ZM12 9v5M12 17v.1"/></svg>Security warning</h3>
    <ul class="game-risk-list"><li>The grant covers this entire World realm, not just game actions.</li><li>A leaked session key can move your assets and Coin.</li><li>GROW and Marketplace are not covered.</li><li>Use a disposable testnet wallet. Grant and revoke fees are separate.</li><li>Leaving or reloading removes the local key. The grant lasts until expiry or revocation in Adena.</li></ul>
   </section>

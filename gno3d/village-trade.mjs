@@ -167,18 +167,37 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   });},2500);
  }
  function openRecovery(){if(session.state().pending&&!el("village-recovery-dialog").open)el("village-recovery-dialog").showModal();}
+ function renderSession(s,locked,workingNow){
+  const g=s.gameplay??{},grant=!!g.address||!!g.active,live=!!g.active&&!g.unresolved&&Number.isFinite(g.expiresAt)&&g.expiresAt*1000>Date.now();
+  const dialog=el("village-session-dialog"),enable=el("v012-session-enable"),end=el("v012-session-end"),consent=el("village-session-consent"),state=el("v012-session-state"),hint=el("village-session-hint"),notice=el("village-session-message");
+  const warning=el("village-session-warning"),security=el("village-session-security-toggle"),summary=el("village-session-active-summary");
+  if(dialog.dataset.sessionActive!==String(live)){
+   dialog.dataset.sessionActive=String(live);
+   warning.hidden=live;security.setAttribute("aria-expanded","false");
+   if(!live&&grant)consent.checked=false;
+  }
+  summary.hidden=!live;security.hidden=!live;consent.closest("label").hidden=live;
+  if(!live)warning.hidden=false;
+  if(live){
+   const seconds=Math.max(0,Math.ceil(g.expiresAt-Date.now()/1000));
+   const countdown=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
+   if(el("village-session-countdown").textContent!==countdown)el("village-session-countdown").textContent=countdown;
+   el("village-session-progress").value=Math.min(600,seconds);
+  }
+  el("v012-session").hidden=!s.scope;
+  const status=g.stage||(g.unresolved?"Review Adena session":live?"":g.address?"Inactive. Revoke the previous grant first.":"");
+  if(state.textContent!==status)state.textContent=status;
+  state.hidden=!status;
+  enable.hidden=grant;enable.disabled=locked||!g.available||grant||!!g.unresolved||!consent.checked;
+  end.hidden=!grant;end.disabled=workingNow||!!s.pending||!g.address;end.classList.toggle("game-danger",!!g.active);
+  consent.disabled=workingNow||!!s.pending||grant;hint.hidden=grant||consent.checked||!s.scope;
+  const feedback=!live&&sessionMessage==="Gameplay session authorized."?"":sessionMessage;
+  if(notice.textContent!==feedback)notice.textContent=feedback;
+  notice.hidden=!feedback;
+ }
  function render(){
   const s=session.state(),p=s.pending,active=working||s.busy,tradeActive=active&&["approve","confirm"].includes(phase),d=s.data??(p||tradeActive?s.displayData:null),inv=d?{...d.inventory,...(full?d.business?.stock:{})}:null,locked=active||!!p||!s.data||!inv?.claimed;
-  if(full){
-   const g=s.gameplay??{},enable=el("v012-session-enable"),end=el("v012-session-end"),consent=el("village-session-consent"),state=el("v012-session-state"),hint=el("village-session-hint"),notice=el("village-session-message"),grant=!!g.address||!!g.active;
-   el("v012-session").hidden=!s.scope;
-   state.textContent=g.stage||(g.unresolved?"Review Adena session":g.active?"Active until "+new Date(g.expiresAt*1000).toLocaleTimeString():g.address?"Inactive. Revoke the previous grant first.":"");
-   state.hidden=!state.textContent;
-   enable.hidden=grant;enable.disabled=locked||!g.available||grant||!!g.unresolved||!consent.checked;
-   end.hidden=!grant;end.disabled=active||!!p||!g.address;end.classList.toggle("game-danger",!!g.active);
-   consent.disabled=active||!!p||grant;hint.hidden=grant||consent.checked||!s.scope;
-   notice.textContent=sessionMessage;notice.hidden=!sessionMessage;
-  }
+  if(full)renderSession(s,locked,active);
   el("village-connect").hidden=!!s.scope||active;el("village-connect").disabled=working||s.busy||!!p;
   el("village-refresh").hidden=!!d||!s.scope||!!p||active;el("village-refresh").disabled=working||s.busy||!!p||!s.scope;
   el("village-receipt").hidden=active||p?.state!=="hash";el("village-receipt").disabled=working||s.busy;
@@ -375,6 +394,14 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   }
  }
  if(full){
+  const sessionDialog=el("village-session-dialog"),security=el("village-session-security-toggle"),warning=el("village-session-warning");
+  security.onclick=()=>{if(security.hidden)return;warning.hidden=!warning.hidden;security.setAttribute("aria-expanded",String(!warning.hidden));};
+  // Refresh presentation only; no RPC, signing or trade redraw.
+  doc.defaultView?.setInterval(()=>{
+   if(!sessionDialog.open)return;
+   const s=session.state(),busy=working||s.busy,locked=busy||!!s.pending||!s.data||!s.data.inventory?.claimed;
+   renderSession(s,locked,busy);
+  },1000);
   el("village-session-consent").onchange=()=>render();
   el("v012-session-enable").onclick=()=>{if(el("v012-session-enable").disabled||!el("village-session-consent").checked)return;void task(async()=>{sessionMessage="Approve session in Adena…";msg(sessionMessage);render();await session.gameplayAdmin(true,true);sessionMessage="Gameplay session authorized.";msg(sessionMessage);},true);};
   el("v012-session-end").onclick=()=>{if(el("v012-session-end").disabled)return;if(confirm("Revoke this gameplay session in Adena?"))void task(async()=>{sessionMessage="Revoking in Adena…";msg(sessionMessage);render();await session.gameplayAdmin(false,true);el("village-session-consent").checked=false;sessionMessage="Session revoked.";msg(sessionMessage);},true);};

@@ -7,7 +7,7 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
  const dialogs=[menu,session],cameraTrigger=el("village-camera-toggle");
  const setCameraOpen=open=>{camera.hidden=!open;cameraTrigger.setAttribute("aria-expanded",String(open));};
  const open=d=>{setCameraOpen(false);for(const other of dialogs)if(other!==d&&other.open)other.close();if(!d.open)d.showModal();};
- for(const [id,d] of [["village-menu-toggle",menu],["village-session-toggle",session]])el(id).onclick=()=>{refresh();open(d);};
+ for(const [id,d] of [["village-menu-toggle",menu],["village-session-toggle",session]])el(id).onclick=()=>{refresh();if(d===menu){for(const detail of menu.querySelectorAll("details"))detail.open=false;menu.scrollTop=0;}open(d);};
  for(const d of dialogs){d.querySelector("[data-close]").onclick=()=>d.close();d.addEventListener("close",()=>root.querySelector('[aria-controls="'+d.id+'"]')?.focus());}
  cameraTrigger.onclick=()=>setCameraOpen(camera.hidden);
  doc.addEventListener("pointerdown",e=>{if(!camera.hidden&&!camera.contains(e.target)&&!cameraTrigger.contains(e.target))setCameraOpen(false);});
@@ -21,13 +21,15 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
  el("village-camera-turn").onclick=()=>{yaw=(yaw+Math.PI/2)%(2*Math.PI);};
  const zoomButton=el("village-camera-zoom");
  zoomButton.onclick=()=>{zoom=zoom===1?.75:1;zoomButton.setAttribute("aria-pressed",String(zoom!==1));};
- el("village-menu-exit").textContent=estate?"Village Gate":"Farm Gate";
+ el("village-menu-exit").querySelector("span").textContent=estate?"Village Gate":"Farm Gate";
  el("village-menu-help").href=v012?"./onboarding-v012.html":"./world-play.html?realm=full";
  function refresh(){
   const s=trading.state(),g=s.gameplay??{},inv=s.data?.inventory??s.displayData?.inventory;
   const text=s.scope?(s.busy?"Working…":s.pending?"Review pending transaction":inv?.claimed?"Wallet connected":"Claim or sync your farm"):"Connect Adena";
   el("village-menu-wallet-status").textContent=text;
-  el("village-menu-account").textContent=s.scope?s.scope.account:"";
+  el("village-menu-account").textContent=s.scope?s.scope.account:"Not connected";
+  el("village-menu-wallet-status").dataset.connected=String(!!s.scope&&!s.pending&&!s.busy);
+  el("village-wallet-details").hidden=false;
   el("village-menu-connect").hidden=!!s.scope;el("village-menu-connect").disabled=!!s.busy||!!s.pending;
   el("village-menu-sync").disabled=!s.scope||!!s.busy||!!s.pending;
   el("village-menu-wallet-review").hidden=!s.pending;

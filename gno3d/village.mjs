@@ -107,6 +107,7 @@ for(const b of el("quest-board-tabs").querySelectorAll("button"))b.onclick=()=>{
 for(const b of el("station-views").querySelectorAll("button"))b.onclick=()=>{stationView=b.dataset.stationView;trading.setLandView(full&&selected?.id==="assets"&&stationView==="land");renderViews();};
 function card(title,detail){const a=document.createElement("article"),h=document.createElement("strong"),p=document.createElement("p");h.textContent=title;p.textContent=detail;a.append(h,p);el("station-data").append(a);}
 function updateDock(){
+ if(selected?.id==="quests"&&!el("station-panel").hidden)hud.updateQuestHint(true);
  el("near-station").textContent=near==="well"&&full?("Village Café: "+({cook:"Kitchen",food:"Dining",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone])):near?STATIONS.find(s=>s.id===near)?.name:guide?guideLabel||"Follow map: "+guide.name:"Town square";
  if(cafeMode?.kind==="sit")el("near-station").textContent=cafeMode.facility==="home"?"Home: Seated":"Village Café: Seated";
  else if(cafeMode)el("near-station").textContent=(cafeMode.confirmed?"":"Practice: ")+cafeMode.label;

@@ -1,6 +1,7 @@
 import {commercialCare,commercialCrops,worldAction,wheatQuickBatch} from "./chain/world-farm.mjs";
 import {CROPS} from "./crops.mjs";
 import {WORLD_V012_REALM} from "./chain/gno-rpc.mjs";
+import {farmlandPlantable} from "./land-market.mjs";
 
 // A render-only projection. Wheat IDs and commercial job IDs are distinct on-chain.
 // Occupied wheat retains its native plot. Commercial jobs fill free physical plots;
@@ -41,7 +42,7 @@ export function fieldCommands(session,bed,physicalIndex,now,selected="wheat") {
  if(v012&&p?.business?.primary==="Farmer"){
   if(!p.business.landCrops||p.starter?.state!=="CLAIMED"||!p.propertyId)return [];
   if(bed.source==="land"){
-   if(bed.kind==="empty")return fieldCropIds.includes(selected)&&fieldSeedCount(session,selected)>0?[{action:"PlantLandCrop",args:[bed.index,selected],label:"Plant"}]:[];
+   if(bed.kind==="empty")return farmlandPlantable(p,bed.index)&&fieldCropIds.includes(selected)&&fieldSeedCount(session,selected)>0?[{action:"PlantLandCrop",args:[bed.index,selected],label:"Plant"}]:[];
    if(bed.job.ready*1000<=now)return [{action:"Harvest",args:[bed.index],label:"Harvest"}];
    const actions=[];
    if(!bed.job.watered&&p.business.irrigation.water>0)actions.push({action:"Water",args:[bed.index],label:"Water"});

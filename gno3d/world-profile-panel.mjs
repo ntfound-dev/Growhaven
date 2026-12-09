@@ -6,6 +6,7 @@ import {marketArt} from "./assets/market-art.mjs";
 import {worldBag} from "./chain/world-farm.mjs";
 import {WORLD_FULL_REALM,isFullWorldRealm,WORLD_V012_REALM} from "./chain/gno-rpc.mjs";
 import {projectUnifiedFields,fieldCropName} from "./unified-fields.mjs";
+import {singleStarterPlot,farmlandVisible,farmlandPlotCount} from "./land-market.mjs";
 // Pure eligibility hints; the existing World contract remains authoritative.
 export function productionActions(profile,slot,now){
  if(!profile?.inventory.claimed||!Number.isInteger(slot)||slot<0||slot>2)return [];
@@ -25,8 +26,8 @@ const professionDetails=Object.freeze({
  Craftsman:{detail:"Craft tools and useful goods.",icon:'<path d="m14 4 6 6-3 3-2-2-9 9-2-2 9-9-2-2zM4 20l-1 1"/>'}
 });
 const professionIcon=role=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(professionDetails[role]?.icon??'<path d="M4 20V9l8-6 8 6v11z"/>')+'</svg>';
-export function journalFieldRows(view,business){
- const beds=(view?.beds??[]).map((bed,i)=>({label:"Plot "+(i+1),kind:bed.kind,crop:bed.kind==="wheat"?"wheat":bed.kind==="commercial"?bed.job.item:null,job:bed.job}));
+export function journalFieldRows(view,business,profile=null){
+ const beds=(view?.beds??[]).map((bed,i)=>({label:"Plot "+(i+1),kind:bed.kind,crop:bed.kind==="wheat"?"wheat":bed.kind==="commercial"?bed.job.item:null,job:bed.job})).filter((_,i)=>!singleStarterPlot(profile)||farmlandVisible(profile,i,view.beds[i]));
  return {beds,overflow:(view?.overflow??[]).map(i=>({label:"Unplaced crop",kind:"commercial",crop:business.cropJobs[i].item,job:business.cropJobs[i]}))};
 }
 export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=null,onVillageGuide=()=>{},canUseHome=()=>false,onHomeRest=()=>{},canUseWarehouse=()=>false,getFieldView=null}){
@@ -80,10 +81,10 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   if(!n){root.textContent="Needs unavailable";return;}
   for(const [key,label] of [["energy","Energy"],["satiety","Food"],["hydration","Water"],...(n.happiness===undefined?[]:[["happiness","Happiness"]])]){const row=doc.createElement("div");row.className="journal-meter";const title=doc.createElement("span"),value=doc.createElement("strong"),meter=doc.createElement("meter");title.textContent=label;value.textContent=n[key]+"/100";meter.min=0;meter.max=100;meter.value=n[key];meter.setAttribute("aria-label",label);row.dataset.need=key;row.append(title,value,meter);root.append(row);}
  }
- function renderFieldJournal(b,view,now){
-  const {beds,overflow}=journalFieldRows(view,b);
+ function renderFieldJournal(b,view,now,profile){
+  const {beds,overflow}=journalFieldRows(view,b,profile);
   const stats=doc.createElement("div");stats.className="field-journal-summary";
-  const summary=doc.createElement("strong");summary.textContent=b.land.length+" / "+b.rules.maxLand+" plots";
+  const summary=doc.createElement("strong");summary.textContent=singleStarterPlot(profile)?farmlandPlotCount(profile)+" NFT-backed plots":b.land.length+" / "+b.rules.maxLand+" plots";
   const water=doc.createElement("span");water.textContent="Watering can: "+b.irrigation.water+" / "+b.irrigation.capacity;stats.append(summary,water);
   const hint=doc.createElement("p");hint.className="field-journal-hint";hint.textContent="Walk to a plot to plant, water or harvest. Visit the water source to refill.";
   const list=doc.createElement("div");list.className="field-journal-list";
@@ -121,8 +122,8 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   businessRoot.classList.remove("warehouse-view");
   if(!focusFacility&&businessArea==="fields"&&b){
    const view=getFieldView?.()??projectUnifiedFields(b);
-   const key=JSON.stringify(["fields",b.land,b.rules.maxLand,b.irrigation,view]);
-   if(key!==businessSignature){businessSignature=key;businessRoot.replaceChildren();renderFieldJournal(b,view,now);}else updateFieldTimes(now);
+   const key=JSON.stringify(["fields",b.land,b.rules.maxLand,b.irrigation,view,p.starter,p.propertyId]);
+   if(key!==businessSignature){businessSignature=key;businessRoot.replaceChildren();renderFieldJournal(b,view,now,p);}else updateFieldTimes(now);
    return;
   }
   if(!focusFacility&&businessArea==="settings"&&b){

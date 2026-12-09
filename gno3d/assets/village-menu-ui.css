@@ -1,0 +1,48 @@
+/* Village menu: coin purse and direct navigation, independent of world HUD. */
+#village-game-menu{
+ box-sizing:border-box;width:min(322px,calc(100vw - 24px));max-height:min(420px,70dvh);
+ padding:0;margin:auto;background:var(--paper-paper);color:var(--paper-ink);
+ border:3px solid var(--paper-wood);border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);
+ font:14px/1.4 var(--paper-body);overflow:auto;overscroll-behavior:contain;
+}
+#village-game-menu::backdrop{background:var(--paper-backdrop)}
+#village-game-menu header{position:sticky;top:0;z-index:2;min-height:50px;margin:0;padding:7px 12px;background:var(--paper-wood);color:var(--paper-on-wood);border-radius:7px 7px 0 0}
+#village-game-menu h2{font:700 24px/1.2 var(--paper-display);margin:0}
+#village-game-menu header button{min-width:36px;min-height:36px;padding:0;border:0;background:transparent;color:inherit;font:600 24px/1 var(--paper-body)}
+#village-game-menu [hidden]{display:none!important}
+#village-game-menu svg{width:20px;height:20px;flex:none}
+#village-game-menu .village-menu-wallet{display:grid;gap:8px;margin:0 12px;padding:12px 0;border-bottom:1px solid var(--paper-line)}
+.menu-wallet-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#village-menu-wallet-status{font:650 14px/1.4 var(--paper-body);overflow-wrap:anywhere}
+.menu-coin{display:flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:var(--paper-gold);color:var(--paper-ink);font:600 14px var(--paper-body);white-space:nowrap}
+.menu-coin b{font:700 22px/1.1 var(--paper-display)}
+.menu-coin svg{width:18px!important;height:18px!important}
+#village-game-menu summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 0;cursor:pointer;list-style:none;color:var(--paper-muted);font:650 14px/1.4 var(--paper-body)}
+#village-game-menu summary::-webkit-details-marker{display:none}
+#village-game-menu summary::after{content:"+";font-size:18px;margin-left:auto}
+#village-game-menu details[open]>summary::after{content:"−"}
+#village-game-menu :is(#network,#village-menu-account){display:block;margin:0 0 4px;font:14px/1.4 var(--paper-body);color:var(--paper-muted);overflow-wrap:anywhere}
+#village-game-menu .menu-wallet-actions{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 0}
+#village-game-menu .menu-wallet-actions>*{min-height:44px;padding:6px 8px;background:transparent;border:1px solid var(--paper-line);border-radius:7px;color:var(--paper-ink);font:600 14px/1.3 var(--paper-body)}
+#village-game-menu :is(#village-menu-connect,#village-menu-wallet-review){width:100%;min-height:var(--paper-primary-height);margin:0 0 4px;padding:8px 12px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);background:var(--paper-primary);color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display)}
+#village-game-menu :is(#village-menu-connect,#village-menu-wallet-review):not(:disabled):active{transform:translateY(4px)}
+#village-game-menu .menu-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:6px 12px;margin:0}
+#village-game-menu .menu-destinations button{justify-content:flex-start;gap:8px;min-height:44px;padding:7px 2px;border:0;border-radius:0;background:transparent;color:var(--paper-ink);font:600 14px/1.3 var(--paper-body);text-align:left;box-shadow:none}
+#village-game-menu .menu-destinations svg{color:var(--paper-forest)}
+#village-game-menu .menu-settings{margin:0 12px;border-top:1px solid var(--paper-line)}
+#village-menu-community .community-tools{margin:0;padding:0;border:0}
+#village-menu-community:has(.community-tools[hidden]){display:none}
+#village-menu-community .presence-card{margin:0 0 8px;border:0;padding:0}
+#village-menu-community :is(.presence-card h3,.presence-card p,.note){font-size:14px;line-height:1.4;margin:4px 0}
+#village-menu-community .presence-card button{min-height:44px;background:transparent;color:var(--paper-ink);border:1px solid var(--paper-line);border-radius:7px;font-size:14px}
+#village-game-menu #village-graphics-host>.graphics-menu{position:static!important;width:100%;max-width:none!important;margin:0;background:transparent!important;color:var(--paper-ink)!important;border:0!important;border-radius:0;box-shadow:none;font:14px/1.4 var(--paper-body)}
+#village-game-menu #village-graphics-host .graphics-content{position:static!important;width:auto!important;padding:0 0 8px;background:transparent!important}
+#village-game-menu #village-graphics-host :is(.graphics-label,small,summary){color:var(--paper-muted)!important;font-size:14px}
+#village-game-menu #graphics-quality button{min-height:44px;background:var(--paper-chip);color:var(--paper-muted);border:1px solid transparent;border-radius:999px;font:650 14px/1.2 var(--paper-body)}
+#village-game-menu #graphics-quality button[aria-pressed=true]{background:var(--paper-gold);color:var(--paper-ink);border-color:var(--paper-gold-line)}
+#village-game-menu .menu-exit{justify-content:flex-start;min-height:44px;margin:0 12px;padding:7px 0;border:0;border-top:1px solid var(--paper-line);border-radius:0;background:transparent;color:var(--paper-muted);font:600 14px var(--paper-body)}
+#village-game-menu :is(button,a,summary):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
+#village-game-menu header button:focus-visible{outline-color:var(--paper-gold)}
+#village-game-menu button:disabled{opacity:.55;cursor:not-allowed}
+@media(hover:hover) and (pointer:fine){#village-game-menu .menu-destinations button:hover{background:var(--paper-chip)}#village-game-menu :is(#village-menu-connect,#village-menu-wallet-review):not(:disabled):hover{background:var(--hud-action)}}
+@media(max-height:480px) and (orientation:landscape){#village-game-menu{max-height:calc(100dvh - 24px);width:min(322px,45vw);margin:auto 12px auto auto}}

@@ -1,0 +1,28 @@
+/* Transaction review: a single paper surface. Controller owns all consent and pending guards. */
+#village-recovery-dialog{
+ box-sizing:border-box;width:min(354px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+ padding:0;margin:auto;overflow:auto;overscroll-behavior:contain;
+ border:3px solid var(--paper-wood);border-radius:var(--paper-radius);background:var(--paper-paper);
+ color:var(--paper-ink);font:14px/1.5 var(--paper-body);box-shadow:0 4px 0 var(--paper-frame-shadow);
+}
+#village-recovery-dialog::backdrop{background:var(--paper-backdrop)}
+#village-recovery-dialog header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 12px;min-height:54px;background:var(--paper-wood);color:var(--paper-on-wood);border-radius:7px 7px 0 0}
+#village-recovery-dialog h2{margin:0;font:700 24px/1.2 var(--paper-display)}
+#village-recovery-close{min-width:36px;min-height:36px;padding:0;border:0;background:transparent;color:inherit;font:600 24px/1 var(--paper-body)}
+#village-recovery-dialog .recovery-copy{display:grid;gap:12px;padding:14px var(--paper-content-gutter) var(--paper-content-bottom)}
+#village-recovery-dialog p{margin:0}
+#village-review-summary{font-weight:650}
+#village-recovery-dialog .recovery-details{border-block-start:1px solid var(--paper-line);padding-block-start:8px;color:var(--paper-muted);overflow-wrap:anywhere}
+#village-recovery-dialog .recovery-details summary{cursor:pointer;font-weight:650;min-height:32px}
+#village-pending{font-size:14px;overflow-wrap:anywhere}
+#village-review{display:grid;gap:12px}
+#village-review label{display:flex;align-items:flex-start;gap:9px;font:650 14px/1.4 var(--paper-body);cursor:pointer}
+#village-review input{appearance:auto;width:28px;height:28px;flex:none;margin:0;accent-color:var(--paper-primary)}
+#village-recovery-dialog :is(#village-reviewed,#village-receipt){width:100%;min-height:var(--paper-primary-height);padding:8px 12px;margin:0 0 4px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);background:var(--paper-primary);color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display)}
+#village-recovery-dialog :is(#village-reviewed,#village-receipt):not(:disabled):active{transform:translateY(4px)}
+#village-recovery-dialog button:disabled{opacity:.55;cursor:not-allowed}
+#village-recovery-dialog .recovery-footnote{display:flex;align-items:flex-start;gap:8px;padding:10px;background:var(--paper-warning);border:1px solid var(--paper-warning-line);border-radius:7px;color:var(--paper-warning-ink);font:14px/1.4 var(--paper-body)}
+#village-recovery-dialog .recovery-footnote svg{width:20px;height:20px;flex:none}
+#village-recovery-dialog :is(button,input,summary):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
+#village-recovery-close:focus-visible{outline-color:var(--paper-gold)}
+@media(hover:hover) and (pointer:fine){#village-recovery-dialog :is(#village-reviewed,#village-receipt):not(:disabled):hover{background:var(--hud-action)}}

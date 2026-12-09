@@ -180,7 +180,7 @@ async function worldScenarios(browser,c){
   assert.ok(popup.width<=233&&popup.height<=231,"Compact wallet exceeds size budget");
   assert.ok(Math.abs(graphicsBefore.x-graphicsAfter.x)<1&&Math.abs(graphicsBefore.y-graphicsAfter.y)<1,"Wallet must not move Graphics");
   assert.equal(await page.locator("#wallet-coins").textContent(),await page.locator("#coins").textContent());
-  assert.ok(await page.locator("#wallet-popover").evaluate(el=>getComputedStyle(el).backgroundColor==="rgb(251, 248, 240)"));
+  assert.ok(await page.locator("#wallet-popover").evaluate(el=>getComputedStyle(el).backgroundColor==="rgb(251, 239, 201)"));
   assert.equal(await page.locator("#world-actions-link").isVisible(),false);
   await page.locator("#wallet-more").click();assert.equal(await page.locator("#world-actions-link").isVisible(),true);
   await page.locator("#wallet-more").click();
@@ -192,7 +192,7 @@ async function worldScenarios(browser,c){
   await page.locator("#gameplay-session-open").click();
   const consent = page.locator("#gameplay-session-consent");
   const enable = page.locator("#gameplay-session-enable");
-  assert.equal(await consent.isChecked(), false);
+  assert.equal(await consent.isChecked(), false);assert.equal(await consent.evaluate(e=>getComputedStyle(e).width),"28px");assert.equal(await enable.evaluate(e=>getComputedStyle(e).minHeight),"54px");
   const canvas=page.locator("#world canvas");
   const position=await canvas.evaluate(c=>[c.dataset.farmX,c.dataset.farmZ]);
   await page.keyboard.down("ArrowDown");

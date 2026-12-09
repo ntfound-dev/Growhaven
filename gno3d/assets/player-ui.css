@@ -22,9 +22,9 @@
 #world-panel .business-areas button{min-height:44px;padding:5px 4px;background:var(--player-soft);border:1px solid var(--player-line);color:var(--player-ink);border-radius:9px;font:650 12px system-ui}
 #world-panel .business-areas button[aria-pressed=true]{background:var(--player-accent);color:#fff}
 #world-panel .journal-footer{background:var(--player-soft);color:var(--player-muted)}
-#full-recovery-dialog,#workspace-dialog{background:var(--player-surface);color:var(--player-ink);border-color:var(--player-line);border-radius:12px}
-#full-recovery-dialog h2,#workspace-dialog h2{font:750 21px/1.2 system-ui;letter-spacing:-.035em}
-#full-recovery-dialog button,#workspace-dialog button{border-radius:10px}
+#workspace-dialog{background:var(--player-surface);color:var(--player-ink);border-color:var(--player-line);border-radius:12px}
+#workspace-dialog h2{font:750 21px/1.2 system-ui;letter-spacing:-.035em}
+#workspace-dialog button{border-radius:10px}
 .rest-meters{display:grid;gap:10px;margin:10px 0}
 .rest-meters>div{display:grid;gap:5px;font:600 12px system-ui;color:var(--player-ink)}
 .rest-meters meter{width:100%;height:12px;accent-color:var(--player-accent)}
@@ -107,9 +107,6 @@
 /* In-game controls, not Android native select sheets. */
 .full-world #commercial-seed,.full-world #field-seed-trigger[hidden],.full-world #field-refill[hidden],.full-world #commercial-fertilize[hidden],.full-world #quick-batch[hidden]{display:none!important}
 .full-world #field-seed-trigger,.full-world #field-refill{pointer-events:auto;min-height:44px;padding:8px 12px;border:1px solid var(--hud-control-line);border-radius:10px;background:var(--hud-control);color:var(--hud-control-ink);font:650 12px/1.3 system-ui,sans-serif}
-#full-recovery-dialog{padding:16px}
-#full-recovery-dialog #full-recovery-status:empty{display:none}
-#full-recovery-dialog .recovery-confirm{margin-top:8px}
 
 /* Compact journal: persistent close control and selectable plot tiles. */
 #world-panel{background:#edf3e9;border-color:#c8d9c8;border-radius:17px;font-family:system-ui,sans-serif}
@@ -180,39 +177,9 @@
 /* Full farm dock layout is installed with its DOM in world-hud.mjs. */
 
 /* Wallet dialogs share the same compact surface, typography and controls. */
-#gameplay-session-dialog,#full-recovery-dialog{box-sizing:border-box;width:min(340px,calc(100vw - 28px));max-height:76dvh;padding:14px;border:1px solid #dcd3c4;border-radius:16px;background:#fbf8f0;color:#493a2c;font:500 12px/1.4 system-ui;overflow:auto;overscroll-behavior:contain}
-#gameplay-session-dialog header,#full-recovery-dialog header{gap:8px;margin-bottom:8px}
-#gameplay-session-dialog header small,#full-recovery-dialog header small{font:650 9px/1.2 system-ui;letter-spacing:.1em;color:#8a7459}
-#gameplay-session-dialog h2,#full-recovery-dialog h2{font:700 22px/1.1 Georgia,serif;color:#493a2c;margin:4px 0}
-#gameplay-session-dialog p,#full-recovery-dialog p{margin:6px 0}
-#gameplay-session-dialog #gameplay-session-close,#full-recovery-dialog #full-recovery-close{min-width:38px;min-height:38px;padding:0;margin:0;border:1px solid #ded3c1;background:#eee4d4;color:#493a2c;font:650 20px system-ui}
-#gameplay-session-dialog .session-intro,#full-recovery-dialog>p:first-of-type{color:#6e5e4b}
-.session-metrics{display:grid;grid-template-columns:1fr 1.3fr;gap:6px;margin:9px 0}
 .session-metrics>div{display:grid;gap:3px;padding:8px;background:#f0e8da;border:1px solid #e1d5c3;border-radius:9px}
-.session-metrics small{font-size:10px;color:#78644b}.session-metrics strong{font:750 16px/1.2 system-ui}
-.session-warning{padding:8px 9px;border-radius:9px;background:#f4ebdd;border-left:3px solid #b28753;font:500 11px/1.4 system-ui}
-.session-warning strong{font-size:11px}.session-warning p:last-child{margin-bottom:0!important}
-.session-consent{display:flex;align-items:flex-start;gap:8px;margin:9px 0;font:600 11px/1.35 system-ui}
-.session-consent input{width:17px;height:17px;flex:none;margin:0;accent-color:#315e46}
-#gameplay-session-status{padding:7px 9px;border-radius:8px;background:#ede8de;font:650 11px/1.3 system-ui}
-#gameplay-session-status[data-state="active"]{background:#e1ebdb;color:#315e46}
-#gameplay-session-status[data-state="review"],#gameplay-session-status[data-state="waiting"]{background:#f3e5cb;color:#79552c}
-#gameplay-session-error:not([hidden]){padding:8px 9px;border-radius:8px;background:#f5e2dd;color:#8a3c31;font:600 11px/1.4 system-ui;overflow-wrap:anywhere}
-#gameplay-session-error[hidden]{display:none!important}
-#gameplay-session-dialog .session-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#gameplay-session-dialog .session-actions button,#full-recovery-dialog #full-recovery-sync,#full-recovery-dialog #full-recovery-submit{min-height:42px;padding:7px 8px;margin:0;border-radius:9px;background:#f1e8da;border:1px solid #ded3c1;color:#493a2c;font:650 11px/1.2 system-ui}
-#gameplay-session-dialog #gameplay-session-enable,#full-recovery-dialog #full-recovery-submit{background:#315e46;border-color:#315e46;color:#fff}
-#gameplay-session-dialog .session-actions button:disabled,#full-recovery-dialog button:disabled{opacity:.45}
 
 /* Wallet help: compact recovery controls without changing the review requirement. */
-#full-recovery-dialog::backdrop{background:#17281ab0}
-#full-recovery-dialog p{font-size:12px;line-height:1.4}
-#full-recovery-dialog #full-recovery-sync{width:100%;margin:4px 0 0}
-#full-recovery-dialog .recovery-confirm{display:flex;align-items:flex-start;gap:8px;margin:9px 0;padding:8px 9px;border:1px solid #e1d5c3;border-radius:9px;background:#f4ebdd;font:600 11px/1.35 system-ui}
-#full-recovery-dialog .recovery-confirm input{width:17px;height:17px;flex:none;margin:0;accent-color:#315e46}
-#full-recovery-dialog #full-recovery-submit{width:100%;margin:0}
-#full-recovery-dialog #full-recovery-status:not(:empty){padding:8px 9px;border-radius:8px;background:#f3e5cb;color:#79552c;font:600 11px/1.4 system-ui;overflow-wrap:anywhere}
-#full-recovery-dialog #full-recovery-status:empty{display:none}
 #full-recovery-dialog>a{display:inline-block;margin-top:8px;color:#78644b;font:600 11px/1.4 system-ui;text-underline-offset:2px}
 
 

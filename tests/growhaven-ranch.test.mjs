@@ -19,7 +19,7 @@ test("Only canonical animal ownership appears outside the explicit read-only pre
  assert.deepEqual(ranchAnimalCounts({claimed:true,assets:[{collection:"GH_ASSET",kind:"cow"},{collection:"GH_ASSET",kind:"hen"},{collection:"GH_PROPERTY",kind:"cow"}]}),{cow:1,hen:1});
  const farmer={snapshot:{claimed:true},business:{primary:"Farmer",secondary:""}};
  assert.equal(ownedWorkspaces(farmer).some(w=>w.id==="rancher"),false);
- const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/if\(ranchPreview\|\|current.scope/);assert.match(game,/honey production requires the next contract release/);
+ const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/if\(ranchPreview\|\|current.scope/);assert.match(game,/Practice only\. No blockchain honey or rewards\./);assert.match(game,/if\(v012Mode&&!ranchPreview\)/);
 });
 
 test("Open cattle and chicken gates are walkable in both directions; care is inside the enclosure",()=>{

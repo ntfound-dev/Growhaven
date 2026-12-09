@@ -85,25 +85,6 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-top-navigation #graphics-menu .graphics-diagnostics>small{color:#78644b;font:500 10px/1.35 system-ui;padding:2px 1px}
 
 #farm-top-navigation>#graphics-menu:not([open])>.graphics-content{display:none!important}
-#farm-top-navigation>#chain-world-panel:not([open])>#wallet-popover{display:none!important}
-#farm-top-navigation>#chain-world-panel[open]>#wallet-popover{position:absolute;left:0;top:calc(100% + 5px);z-index:5;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:min(232px,100%);max-height:min(42dvh,230px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:9px;margin:0;background:#fbf8f0;color:#493a2c;border:1px solid #dcd3c4;border-radius:12px;box-shadow:0 8px 24px #17251d44;pointer-events:auto}
-#wallet-popover #chain-account{display:block;padding:7px 8px;background:#fffdf8;border:1px solid #e5dbcd;border-radius:8px;color:#493a2c;font:650 11px/1.25 system-ui;overflow-wrap:anywhere}
-#wallet-popover #chain-account::before{content:"ADENA · ONYX TESTNET";display:block;margin-bottom:3px;color:#8a7459;font:650 9px/1.2 system-ui;letter-spacing:.06em}
-#wallet-popover #farm-scope-note,#wallet-popover #world-needs{display:none!important}
-#wallet-popover .wallet-balance-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:0}
-#wallet-popover .wallet-balance-row>div{display:flex;flex-wrap:wrap;gap:4px;margin:0;justify-content:flex-end;flex:1 1 auto}
-#wallet-popover #wallet-coin-balance:not([hidden]){display:flex;align-items:baseline;gap:5px;color:#6e5e4b;font:600 10px/1.2 system-ui}
-#wallet-popover #wallet-coin-balance b{font:750 15px/1.1 system-ui;color:#493a2c}
-#farm-top-navigation #wallet-popover button{min-height:36px!important;padding:5px 8px!important;color:#493a2c;background:#f2e9db;border:1px solid #dfd2be;border-radius:8px;font:650 11px/1.2 system-ui;text-align:center;touch-action:manipulation}
-#farm-top-navigation #wallet-popover button[hidden],#farm-top-navigation #wallet-popover small[hidden],#farm-top-navigation #wallet-popover a[hidden],#wallet-popover #wallet-more-content[hidden]{display:none!important}
-#farm-top-navigation #wallet-popover button:not([hidden]):disabled{display:block;opacity:.55;cursor:not-allowed}
-#farm-top-navigation #wallet-popover #chain-claim:not([hidden]),#farm-top-navigation #wallet-popover #chain-check:not([hidden]){background:#876644;color:#fff}
-#wallet-popover #gameplay-session-reason:not([hidden]),#wallet-popover #chain-hash:not([hidden]){color:#8a5e3f;background:#f7efe2;border-radius:7px;padding:6px 8px;font:500 10px/1.3 system-ui;overflow-wrap:anywhere}
-#farm-top-navigation #wallet-popover #wallet-more{display:flex;justify-content:space-between;align-items:center;min-height:32px!important;background:transparent;border:0;padding:2px 3px!important;color:#78644b}
-#wallet-more::after{content:"+";font-size:14px}#wallet-more[aria-expanded=true]::after{content:"−"}
-#wallet-popover #wallet-more-content:not([hidden]){display:grid;gap:4px;margin:0;padding-top:3px;border-top:1px solid #e7ddcf}
-#farm-top-navigation #wallet-popover a:not([hidden]){min-height:32px;color:#876644;font:600 11px/1.3 system-ui;text-decoration:none;padding:4px 2px}
-#farm-top-navigation #wallet-popover #chain-review-link:not([hidden]){background:#f2e0bd;color:#654425;padding:8px;border-radius:8px}
 #farm-hud-dock>#notice{grid-column:1!important;grid-row:4!important;justify-self:start;max-width:min(100%,360px);pointer-events:none}
 @media(max-width:350px){#farm-hud-dock #farm-menu-toggle{padding:0 7px;gap:4px}#farm-top-navigation>details>summary{padding:0 6px!important;font-size:10px!important}#farm-top-navigation>.mode>button:not([hidden]){font-size:10px!important;padding:2px 6px!important}}
 `;

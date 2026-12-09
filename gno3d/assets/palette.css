@@ -33,6 +33,11 @@
  --game-action-edge: 6px;
  --game-action-press: 4px;
  --game-control-height: 44px;
+ /* Compact gameplay toolbar (Village, Farmer and Rancher). */
+ --game-hud-height: 38px;
+ --game-hud-icon: 16px;
+ --game-hud-min-width: 44px;
+ --game-hud-label: 12px;
  --game-consent-size: 28px;
  --game-dialog-font-size: 14px;
  --game-dialog-width: 354px;

@@ -14,7 +14,7 @@ export function farmMapModel({workspace,roads,houses,plots,owned,portal,starterO
 }
 const NS="http://www.w3.org/2000/svg";
 const css=`
-#farm-camera-dock #farm-map-toggle[aria-expanded=true]{background:#53634a!important;border-color:#d7c9ae99!important}
+#farm-camera-dock #farm-map-toggle[aria-expanded=true]{border-color:var(--paper-gold)!important}
 #farm-map-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:7;box-sizing:border-box;width:min(216px,58vw,39dvh);padding:7px;background:#343e32f5;border:1px solid #e7d8b9a0;border-radius:12px;color:#fff8e8;box-shadow:0 4px 18px #17251d44;pointer-events:auto;touch-action:manipulation}
 #farm-map-panel[hidden]{display:none!important}#farm-map-panel header{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:0 1px 4px;font:650 11px/1.2 system-ui}
 #farm-map-panel header button{width:30px;min-height:30px;padding:0;border:1px solid #e7d8b96a;border-radius:7px;background:transparent;color:inherit;font:20px/1 system-ui}

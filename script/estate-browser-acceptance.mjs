@@ -26,7 +26,7 @@ async function captureHud(page,name,viewport={width:360,height:800}){
   assert.equal(b.bg,"rgb(107, 74, 43)");assert.equal(b.border,"2px");assert.equal(b.edge,"4px");
   assert.equal(b.font,info.compact?"12px":"14px");
   assert.ok(b.left>=0&&b.right<=info.width&&b.bottom<=info.height,JSON.stringify(b));
-  if(info.compact){assert.equal(b.height,44);assert.equal(b.icon?.width,20);assert.equal(b.icon?.height,20);}
+  if(info.compact){assert.equal(b.height,38);assert.equal(b.icon?.width,16);assert.equal(b.icon?.height,16);}
  }
  assert.ok(info.dock.left>=0&&info.dock.right<=info.width);
  assert.equal(await page.locator("#near-station").evaluate(e=>e.closest("button")===null),true);

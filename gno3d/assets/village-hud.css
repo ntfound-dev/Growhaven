@@ -54,14 +54,16 @@ body[data-shared-hud] :is(#village-game-hud,.village-header,.village-map,.villag
 
 /* Compact Public Village HUD. Estate, wallet and interaction styles stay unchanged. */
 body[data-shared-hud]:not([data-estate]){
- --village-hud-button-height:44px;
+ --village-hud-button-height:var(--game-hud-height);
  --village-hud-round-size:56px;
  --village-hud-plaque:#FBEFC9;
 }
 body[data-shared-hud]:not([data-estate]) #village-game-hud button{
  height:var(--village-hud-button-height);min-height:var(--village-hud-button-height);
- padding:1px 7px;gap:1px;font:650 12px/1.1 var(--paper-body)
+ min-width:var(--game-hud-min-width);padding:1px 5px;gap:0;font:650 var(--game-hud-label)/1.1 var(--paper-body)
 }
+body[data-shared-hud]:not([data-estate]) #village-game-hud svg{width:var(--game-hud-icon);height:var(--game-hud-icon)}
+body[data-shared-hud]:not([data-estate]) #village-game-hud #village-camera-actions button{min-height:var(--game-hud-height)}
 body[data-shared-hud]:not([data-estate]) #village-game-hud #village-session-toggle[data-active=true]::after{
  top:3px;right:4px;width:8px;height:8px
 }
@@ -77,7 +79,7 @@ body[data-shared-hud]:not([data-estate]) .village-header h1{
  font:650 10px/1.2 var(--paper-body);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap
 }
 body[data-shared-hud]:not([data-estate]) .village-header a{font-size:12px;min-height:36px;padding:4px 8px}
-body[data-shared-hud]:not([data-estate]) #village-map.map-expanded{top:103px}
+body[data-shared-hud]:not([data-estate]) #village-map.map-expanded{top:97px}
 body[data-shared-hud]:not([data-estate]):has(#village-wallet-hud:not([hidden])) #village-map.map-expanded{top:184px}
 body[data-shared-hud]:not([data-estate]) :is(.destination-hint,#village-next-hint){
  background:var(--village-hud-plaque);border:2px solid #6B4A2B;border-radius:5px;
@@ -94,7 +96,7 @@ body[data-shared-hud]:not([data-estate]) .village-dock :is(#station-toggle:not(.
  width:22px;height:22px;margin:15px 0 20px;background:#FBEFC9
 }
 @media(max-width:350px){
- body[data-shared-hud]:not([data-estate]) #village-game-hud button{min-width:50px;padding-inline:5px}
+ body[data-shared-hud]:not([data-estate]) #village-game-hud button{min-width:var(--game-hud-min-width);padding-inline:4px}
 }
 
 /* Short, wide screens: keep title and actions on one row instead of covering the plaza. */

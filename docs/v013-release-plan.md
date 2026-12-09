@@ -52,3 +52,6 @@ marks incomplete and broadcast_authorized=false. Do not deploy this candidate.
 
 ## Land/equipment checkpoint
 Candidate generator now stages [single-base land and typed NFT equipment](v013-land-equipment.md). This is fresh-realm logic only; existing V0.1.2 migration and all VM tests remain open. No deployment.
+
+## Fence checkpoint
+[GH_PROPERTY fence NFT candidate](v013-fence.md) adds mint, install, remove, listing and transfer hooks using existing marketplace. 24-owned/12-installed limits are provisional. No VM compile or migration yet.

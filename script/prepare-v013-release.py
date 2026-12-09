@@ -51,6 +51,28 @@ def patch_land_equipment(target):
     replace("v01-farm-tools.gno", "r==nil||owner==to||toolOwner(id)!=owner||(!settlement&&r.price!=0)", "r==nil||owner==to||toolOwner(id)!=owner||r.equipped||(!settlement&&r.price!=0)")
     replace("starter.gno", "farmToolRecords.set(id,&farmToolRecord{kind:kind,uses:uses});f.farmToolIDs[i]=id", "farmToolRecords.set(id,&farmToolRecord{kind:kind,uses:uses,equipped:true});f.farmToolIDs[i]=id")
 
+def patch_fence(target):
+    """Reuse GH_PROPERTY and its existing transfer/listing settlement."""
+    def replace(name, old, new):
+        p = target / name
+        s = p.read_text()
+        if s.count(old) != 1:
+            raise ValueError("Unexpected V0.1.3 fence hook: " + name + ": " + old[:80])
+        p.write_text(s.replace(old, new, 1))
+    replace("valley.gno", "    fenceSlots [12]bool", "    fenceSlots [12]bool\n    fenceNFTs [24]int\n    installedFenceIDs [12]int")
+    replace("continuation.gno", "func startCraft(f *farm,slot int,item string,now int64)string{\n requireStarterProperty(f,\"Craftsman\")", "func startCraft(f *farm,slot int,item string,now int64)string{\n requireStarterProperty(f,\"Craftsman\")\n if item==\"fence\"&&(f.profession!=\"Craftsman\"||!hasStarterProperty(f)){return \"primary Craftsman title required\"}")
+    replace("continuation.gno", "if farmToolIndex(j.item)>=0{return \"use FinishFarmTool for NFT output\"}", "if j.item==\"fence\"{return \"use FinishFenceNFT\"}\n if farmToolIndex(j.item)>=0{return \"use FinishFarmTool for NFT output\"}")
+    replace("continuation.gno", "farmToolIndex(f.craftJobs[i].item)>=0){return \"invalid batch output; NFT tools settle individually\"}", "(farmToolIndex(f.craftJobs[i].item)>=0||f.craftJobs[i].item==\"fence\")){return \"invalid batch output; NFTs settle individually\"}")
+    replace("production.gno", "func changeDecorationAt(f *farm,item string,slot int,place bool)string{", "func changeDecorationAt(f *farm,item string,slot int,place bool)string{\n if item==\"fence\"{return \"use InstallFenceNFT or RemoveFenceNFT\"}")
+    replace("productive-nft.gno", "if kind==\"beehive\"{return moveBeehive(owner,to,id,settlement)}", "if kind==\"fence\"{return moveFenceNFT(owner,to,id,settlement)}\n if kind==\"beehive\"{return moveBeehive(owner,to,id,settlement)}")
+    replace("productive-nft.gno", "if kind==\"beehive\"{return listBeehive(owner,id,price,ttl,now)}", "if kind==\"fence\"{return listFenceNFT(owner,id,price,ttl,now)}\n if kind==\"beehive\"{return listBeehive(owner,id,price,ttl,now)}")
+    replace("productive-nft.gno", "if kind==\"beehive\"{return beehivePropertyState(owner,id)}", "if kind==\"fence\"{return fencePropertyState(owner,id)}\n if kind==\"beehive\"{return beehivePropertyState(owner,id)}")
+    replace("productive-nft.gno", " for k:=0;k<len(ranchExpansionKinds);k++{for i:=0;i<3;i++{id:=f.ranchExpansion[k][i];", " out+=fencePortfolioRows(owner,f)\n for k:=0;k<len(ranchExpansionKinds);k++{for i:=0;i<3;i++{id:=f.ranchExpansion[k][i];")
+    replace("productive-nft.gno", "if isStarterProperty(kind){return starterPropertyMetadata(tid,kind)};name,image:=", "if isStarterProperty(kind){return starterPropertyMetadata(tid,kind)};if kind==\"fence\"{return fenceMetadata(tid)};name,image:=")
+    replace("productive-nft.gno", "if isStarterProperty(propertyKinds.get(id))||propertyOwner(id)!=owner||propertyListings.get(id).price!=0{return \"unavailable\"}", "if isStarterProperty(propertyKinds.get(id))||propertyOwner(id)!=owner||propertyListings.get(id).price!=0{return \"unavailable\"}\n  if propertyKinds.get(id)==\"fence\"&&fenceInstalledSlot(f,id)>=0{return \"unavailable\"}")
+    replace("productive-nft.gno", "if r.price!=0{return \"unavailable\"}\n   return r.kind+", "if r.price!=0||r.equipped{return \"unavailable\"}\n   return r.kind+")
+    replace("productive-nft.gno", "role:=1;if propertyKinds.get(id)==\"beehive\"", "role:=1;if propertyKinds.get(id)==\"fence\"{role=1}else if propertyKinds.get(id)==\"beehive\"")
+
 def build(dst):
     dst = Path(dst).resolve()
     if dst.exists() or ROOT == dst or ROOT in dst.parents:
@@ -77,15 +99,16 @@ def build(dst):
             if old == "growhaven_v0_1_2":
                 patch_character(target)
                 patch_land_equipment(target)
-                for module in ("referral.gno", "equipment.gno"):
+                patch_fence(target)
+                for module in ("referral.gno", "equipment.gno", "fence.gno"):
                     (target / module).write_text((ROOT / "contracts/v013" / module).read_text())
             packages.append({"realm": PREFIX + new, "files": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
         manifest = {"schema": 1, "release": "growhavenV0.1.3", "stage": "development-incomplete",
                     "broadcast_authorized": False, "chain": "onyx-1",
                     "source_commit": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
                     "packages": packages, "existing_dependency": PREFIX + "grow",
-                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip"],
-                    "blocked": ["qualification", "rewards", "leaderboards", "land-migration", "fence-nft", "equipment-migration", "migration", "audit"]}
+                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft"],
+                    "blocked": ["qualification", "rewards", "leaderboards", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned incomplete V0.1.3 development candidate. Do not deploy.")
 

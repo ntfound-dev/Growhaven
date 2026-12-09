@@ -12,24 +12,3 @@ body[data-estate] .estate-home-actions button{margin:0!important;padding:10px 6p
 body[data-estate] .estate-home-actions button:disabled{opacity:.5}
 @media(max-width:700px) and (orientation:landscape){body[data-estate] .home-surface{max-height:68dvh;width:min(300px,42vw)}}
 @media(max-width:540px) and (orientation:portrait){body[data-estate] .home-surface{width:min(92vw,340px);max-height:54dvh}}
-
-/* Production book: narrow, scrollable and distinct from the world HUD. */
-body[data-estate]:not([data-estate="chef"]) .estate-production{display:flex;flex-direction:column;gap:10px;padding:2px 0}
-body[data-estate]:not([data-estate="chef"]) .estate-production h3{font:600 17px/1.25 Georgia,serif;margin:4px 0;color:#56412c}
-body[data-estate]:not([data-estate="chef"]) .estate-production-tabs,body[data-estate]:not([data-estate="chef"]) .estate-production-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0}
-body[data-estate]:not([data-estate="chef"]) .estate-production-tabs button,body[data-estate]:not([data-estate="chef"]) .estate-production-slots button{margin:0!important;font-size:11px;padding:7px}
-body[data-estate]:not([data-estate="chef"]) .estate-production-stats{display:flex;justify-content:space-between;background:#eee6d2;padding:8px;border-radius:8px;font-size:12px}
-body[data-estate]:not([data-estate="chef"]) .estate-recipe{display:grid;grid-template-columns:42px minmax(0,1fr);gap:7px;padding:9px;background:#fffaf0;border:1px solid #ded3bb;border-radius:10px}
-body[data-estate]:not([data-estate="chef"]) .estate-recipe>img{width:42px;height:42px;object-fit:contain}
-body[data-estate]:not([data-estate="chef"]) .estate-recipe>button{grid-column:1/-1;margin:0!important;background:#7d6145;color:#fff5df;border-color:#7d6145;min-height:32px}
-body[data-estate="craftsman"] .estate-recipe>button{background:#566c70;border-color:#566c70}
-body[data-estate]:not([data-estate="chef"]) .estate-recipe-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
-body[data-estate]:not([data-estate="chef"]) .estate-recipe-tag{font-size:9px;color:#73593b;background:#eae0c5;padding:2px 5px;border-radius:4px}
-body[data-estate]:not([data-estate="chef"]) .estate-recipe-copy p{font-size:11px;margin:3px 0}
-body[data-estate]:not([data-estate="chef"]) .estate-ingredients{display:flex;gap:3px;flex-wrap:wrap;font-size:10px}
-body[data-estate]:not([data-estate="chef"]) .estate-ingredients span{border:1px solid #cfc5ae;padding:2px 5px;border-radius:4px}
-body[data-estate]:not([data-estate="chef"]) .estate-ingredients [data-available="false"]{color:#9a4e3b;border-color:#d5ae9b}
-body[data-estate]:not([data-estate="chef"]) .estate-stock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-body[data-estate]:not([data-estate="chef"]) .estate-stock-grid>div{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:4px;font-size:10px;background:#f1e8d8;padding:5px;border-radius:7px}
-body[data-estate]:not([data-estate="chef"]) .estate-stock-grid img{width:28px;height:28px;object-fit:contain}
-body[data-estate]:not([data-estate="chef"]) .estate-market-link{font-size:12px;text-align:center}

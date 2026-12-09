@@ -16,19 +16,20 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  const station=workshopStationId(atStation()),now=Math.floor(Date.now()/1000);
  const stats=make("div",undefined,"estate-production-stats");stats.append(make("span",inv.coins+" Coin"),make("span",b.used+"/"+b.capacity+" storage"));section.append(stats);
  const choices=[];
- const tile=(item,description,action,req=[],type="")=>{
+ const tile=(item,description,action,req=[],type="",key=item)=>{
   const row=make("article",undefined,"estate-recipe"),copy=make("div",undefined,"estate-recipe-copy"),top=make("div",undefined,"estate-recipe-title");
   if(item)row.append(artFor(item));top.append(make("strong",human(item)));if(type)top.append(make("small",type,"estate-recipe-tag"));copy.append(top,make("p",description));
   if(req.length){const needs=make("div",undefined,"estate-ingredients");for(const r of req){const chip=make("span",human(r.item)+" "+r.owned+"/"+r.required);chip.dataset.available=String(r.owned>=r.required);needs.append(chip);}copy.append(needs);}
   row.append(copy);
-  if(chef&&action){const pick=button("Choose "+human(item),()=>setChoice(item));pick.className="estate-recipe-select";pick.setAttribute("aria-pressed",String(choice===item));row.append(pick);choices.push({item,action,row});}
-  else if(action)row.append(action);section.append(row);
+  if(action){const pick=button("Choose "+human(item),()=>setChoice(key));pick.className="estate-recipe-select";pick.setAttribute("aria-pressed",String(choice===key));row.append(pick);choices.push({key,item,action,row});}
+  section.append(row);
  };
  // One selected recipe gets the main action. Original handlers and disabled checks are retained.
  const showChoice=()=>{
-  if(!chef||!choices.length)return;
-  const selected=choices.find(x=>x.item===choice)??choices.find(x=>!x.action.disabled)??choices[0];
+  if(!choices.length)return;
+  const selected=choices.find(x=>x.key===choice)??choices.find(x=>!x.action.disabled)??choices[0];
   for(const entry of choices){entry.row.dataset.selected=String(entry===selected);entry.row.querySelector(".estate-recipe-select").setAttribute("aria-pressed",String(entry===selected));}
+  if(choices.length===1)selected.row.querySelector(".estate-recipe-select").hidden=true;
   const bar=make("div",undefined,"estate-choice-action");bar.append(make("strong",human(selected.item)));selected.action.classList.add("estate-primary");bar.append(selected.action);
   section.insertBefore(bar,choices[0].row);
  };
@@ -44,13 +45,16 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
   for(const item of names)tile(item,(inv[item]??0)+" available",button(tab==="food"?"Eat":"Drink",()=>{if(isAtRoom(room))submit({action:"EatFood",args:[item]});},locked));
   const recovery=tab==="food"?"basicMeal":"water",fallback=button(tab==="food"?"Eat basic meal":"Drink water",()=>{if(isAtRoom(room))submit({action:"Recover",args:[recovery]});},locked);if(!choices.length)fallback.classList.add("estate-primary");showChoice();section.append(fallback);return;
  }
- if(!chef&&tab==="catalog"){heading("Equipment catalogue");for(const [item,r] of Object.entries(catalog))tile(item,r.seconds+"s · "+human(r.station),null,recipeInputs(r,inv),r.nft?"NFT":"");return;}
+ if(!chef&&tab==="catalog"){heading("Equipment catalogue");for(const [item,r] of Object.entries(catalog))tile(item,r.seconds+"s at "+human(r.station),null,recipeInputs(r,inv),r.nft?"NFT":"");return;}
  heading(chef?"Cooking stations":station==="pickup"?"Pickup counter":station?human(station)+" bench":"Production");
  if(!jobs.length){line("Production stations unavailable.");return;}
- const slots=make("nav",undefined,"estate-production-slots");for(const [i,j] of jobs.entries()){const a=button("Station "+(i+1)+": "+(!j.ready?"Free":j.ready<=now?"Ready":"Working"),()=>setSlot(i));a.setAttribute("aria-pressed",String(i===slot));slots.append(a);}section.append(slots);
  if(!chef&&station==="pickup"){
-  for(const [i,j] of jobs.entries())if(j.ready)tile(j.item,j.ready<=now?"Ready to collect":"In production",button("Collect",()=>{if(workshopStationId(atStation())==="pickup"&&isAtRoom(room))submit(collectProduction(role,j.item,i));},locked||j.ready>now||(!catalog[j.item]?.nft&&b.used>=b.capacity)),[],catalog[j.item]?.nft?"NFT":"");return;
+  for(const [i,j] of jobs.entries())if(j.ready)tile(j.item,"Slot "+(i+1)+": "+(j.ready<=now?"Ready to collect":"In production"),button("Collect",()=>{if(workshopStationId(atStation())==="pickup"&&isAtRoom(room))submit(collectProduction(role,j.item,i));},locked||j.ready>now||(!catalog[j.item]?.nft&&b.used>=b.capacity)),[],catalog[j.item]?.nft?"NFT":"","pickup:"+i);
+  if(!choices.length)line("Nothing to collect yet. Start crafting at a workbench.");
+  showChoice();return;
  }
+ const slots=make("nav",undefined,"estate-production-slots");for(const [i,j] of jobs.entries()){const a=button("Station "+(i+1)+": "+(!j.ready?"Free":j.ready<=now?"Ready":"Working"),()=>setSlot(i));a.setAttribute("aria-pressed",String(i===slot));slots.append(a);}section.append(slots);
+
  const job=jobs[slot];if(!job){line("Select a station.");return;}
  if(job.ready){tile(job.item,job.ready<=now?"Ready to collect":"Finishes in "+Math.max(0,job.ready-now)+"s",chef?button("Collect",()=>{if(isAtRoom(room))submit(collectProduction(role,job.item,slot));},locked||job.ready>now||b.used>=b.capacity):null,[],catalog[job.item]?.nft?"NFT":"");if(!chef)line("Collect finished goods at Pickup.");else showChoice();return;}
  if(chef){const next=b.kitchenStock.nextWater;section.append(button("Gather recipe water",()=>{if(isAtRoom(room))submit({action:"GatherKitchenWater",args:[]});},locked||now<next||b.used>=b.capacity));}

@@ -69,7 +69,13 @@ body[data-shared-hud]:not([data-estate]) .village-header>div{
  background:#6B4A2B;color:#FBEFC9;border:2px solid #3B2A14;border-radius:6px;
  padding:4px 8px;text-shadow:none
 }
-body[data-shared-hud]:not([data-estate]) .village-header h1{font-size:18px}
+.village-header .village-brand{display:none}
+body[data-shared-hud]:not([data-estate]) .village-header .village-brand{
+ display:block;font:700 15px/1.1 var(--paper-display);letter-spacing:-.025em;white-space:nowrap
+}
+body[data-shared-hud]:not([data-estate]) .village-header h1{
+ font:650 10px/1.2 var(--paper-body);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap
+}
 body[data-shared-hud]:not([data-estate]) .village-header a{font-size:12px;min-height:36px;padding:4px 8px}
 body[data-shared-hud]:not([data-estate]) #village-map.map-expanded{top:103px}
 body[data-shared-hud]:not([data-estate]):has(#village-wallet-hud:not([hidden])) #village-map.map-expanded{top:184px}

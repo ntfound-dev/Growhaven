@@ -14,10 +14,10 @@ async function captureHud(page,name,viewport={width:360,height:800}){
    const s=getComputedStyle(b),icon=b.querySelector("svg");
    return {id:b.id,...rect(b),bg:s.backgroundColor,border:s.borderTopWidth,edge:s.borderBottomWidth,font:s.fontSize,icon:icon?rect(icon):null};
   });
-  const title=document.querySelector(".village-header>div"),heading=title.querySelector("h1"),titleStyle=getComputedStyle(title);
+  const title=document.querySelector(".village-header>div"),heading=title.querySelector("h1"),brand=title.querySelector(".village-brand"),titleStyle=getComputedStyle(title);
   const plaques=[...document.querySelectorAll(".destination-hint,#village-next-hint")].filter(visible).map(b=>{const s=getComputedStyle(b);return {bg:s.backgroundColor,border:s.borderTopWidth,edge:s.borderTopColor};});
   const wallet=document.querySelector("#village-wallet-hud");
-  return {width:innerWidth,height:innerHeight,compact:!document.body.hasAttribute("data-estate"),walletVisible:!!wallet&&visible(wallet),buttons,dock:rect(document.querySelector(".village-dock")),header:rect(document.querySelector(".village-header")),gate:rect(document.querySelector("#return-farm")),titleRect:rect(title),title:{bg:titleStyle.backgroundColor,border:titleStyle.borderTopWidth,edge:titleStyle.borderTopColor,font:getComputedStyle(heading).fontSize},plaques};
+  return {width:innerWidth,height:innerHeight,compact:!document.body.hasAttribute("data-estate"),walletVisible:!!wallet&&visible(wallet),buttons,dock:rect(document.querySelector(".village-dock")),header:rect(document.querySelector(".village-header")),gate:rect(document.querySelector("#return-farm")),titleRect:rect(title),title:{bg:titleStyle.backgroundColor,border:titleStyle.borderTopWidth,edge:titleStyle.borderTopColor,font:getComputedStyle(heading).fontSize,brand:brand?.textContent,brandVisible:!!brand&&!!visible(brand),brandFont:brand?getComputedStyle(brand).fontSize:null,brandAbove:!!brand&&rect(brand).bottom<=rect(heading).top},plaques};
  });
  // Preserve real browser evidence even if a design invariant fails.
  await page.screenshot({path:"browser-evidence/round2-hud-"+name+"-"+viewport.width+".png"});
@@ -43,7 +43,7 @@ async function captureHud(page,name,viewport={width:360,height:800}){
     assert.ok(info.header.bottom<=info.height*0.15,"Landscape header must leave the scene clear");
    }
   }
-  assert.deepEqual(info.title,{bg:"rgb(107, 74, 43)",border:"2px",edge:"rgb(59, 42, 20)",font:"18px"});
+  assert.deepEqual(info.title,{bg:"rgb(107, 74, 43)",border:"2px",edge:"rgb(59, 42, 20)",font:"10px",brand:"Growhaven",brandVisible:true,brandFont:"15px",brandAbove:true});
   for(const plaque of info.plaques)assert.deepEqual(plaque,{bg:"rgb(251, 239, 201)",border:"2px",edge:"rgb(107, 74, 43)"});
  }
  for(const selector of ["#station-toggle:not(.near-facility)","#phone-shortcut"]){

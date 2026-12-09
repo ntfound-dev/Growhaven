@@ -46,3 +46,14 @@ export function professionScene(full,v012,id){
  const zone=(x,z)=>{if(!estate)return publicGates?"food":cafeZone(x,z,ESTATE_SCALE);const h=cityRoom(stations[0]),dx=x-h.x,dz=z-h.z;return dx<-1.25&&dz<-1?"cook":dx>1.5&&dz<-2.6?"drinks":dx>1.5?"stock":"food";};
  return {estate,stations,roads,map,fountain:estate?.fountain??villageFountain(true),edge:estate?ESTATE_EDGE:11*ESTATE_SCALE,near,approach,zone};
 }
+
+// Seating pockets occupy the north-west and north-east plaza quadrants, not the radial streets.
+export function publicPlazaDecor(){return [-1,1].flatMap(side=>[
+ {kind:"bench",x:side*3.9,z:-4.9,rotation:0,w:1.75,d:.65},
+ {kind:"bench",x:side*5.9,z:-4.9,rotation:0,w:1.75,d:.65},
+ {kind:"flowers",x:side*4.9,z:-5.9,rotation:0,length:3.9,w:3.95,d:.7},
+ {kind:"lamp",x:side*4.9,z:-6.85,w:.58,d:.58}
+]);}
+export function plazaDecorRoadOverlaps(decor,roads,clearance=.6){
+ return decor.filter(f=>roads.some(r=>{const dx=r.bx-r.ax,dz=r.bz-r.az,len=Math.hypot(dx,dz);if(!len)return false;const ux=dx/len,uz=dz/len,along=(f.x-r.ax)*ux+(f.z-r.az)*uz,across=Math.abs((f.x-r.ax)*uz-(f.z-r.az)*ux);const alongHalf=(Math.abs(ux)*f.w+Math.abs(uz)*f.d)/2,acrossHalf=(Math.abs(uz)*f.w+Math.abs(ux)*f.d)/2;return along+alongHalf+clearance>=-.8&&along-alongHalf-clearance<=len+.8&&across-acrossHalf-clearance<=r.w/2;}));
+}

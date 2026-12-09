@@ -243,3 +243,6 @@ Profession gates are positioned at the west (Chef) and east (Craftsman) boundary
 
 
 Public Village alignment: Ranch Gate shares the west fence line with Chef Gate, with the same rotated gate geometry and single fence opening. Market and Civic Hall are symmetric, moved back to a common northern row with Quest Board; approach roads are generated from current station positions instead of legacy building coordinates. Minimap positions reflect all moved buildings and edge labels face inward to avoid clipping. Old legacy layout retained for tests. Updated obsolete fence assertion and added geometric regression coverage; no SC changes.
+
+
+Public Village plaza circulation: moved both seating groups away from the east/west gateway corridors into mirrored northern plaza pockets. Four benches, two flower planters and two lamps retained. Geometry checks include rendered road end extensions, furniture footprints and 0.6-unit walking clearance; conflicting furniture is not instantiated. Collision remains attached to actual furniture locations. Added unit/browser checks. No SC changes.

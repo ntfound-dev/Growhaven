@@ -1,4 +1,4 @@
-import {gatePost} from "./profession-estates.mjs";
+import {gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "./profession-estates.mjs";
 import {buildVillageFountain} from "./assets/village-fountain.mjs";
 import {mountVillageHUD} from "./assets/village-hud.mjs";
 import {chefRecipes,craftsmanRecipes} from "./chain/production-v012-catalog.mjs";
@@ -270,13 +270,18 @@ async function startScene(){
  // Two mirrored seating alcoves: both benches in each group face the
  // square, with a single linear planter behind them. The six radial
  // streets, fountain and gathering floor remain unobstructed.
- if(!estate)for(const side of [-1,1]){
+ if(v012&&!estate){
+  const decor=publicPlazaDecor(),conflicts=plazaDecorRoadOverlaps(decor,layout.roads);
+  for(const f of decor){if(conflicts.includes(f))continue;if(f.kind==="bench")bench(f.x,f.z,f.rotation);else if(f.kind==="flowers")flowers(f.x,f.z,f.rotation,f.length);else lamp(f.x,f.z);}
+  renderer.domElement.dataset.plazaDecorRoadOverlaps=String(conflicts.length);
+  renderer.domElement.dataset.plazaSeating=String(decor.filter(f=>f.kind==="bench"&&!conflicts.includes(f)).length);
+ }else if(!estate)for(const side of [-1,1]){
   const x=side*7.25,rotation=-side*Math.PI/2;
   for(const z of [-1.25,1.25])bench(x,z,rotation);
   flowers(side*8.17,0,Math.PI/2,4.4);
   lamp(side*8.95,0);
  }
- renderer.domElement.dataset.plazaSeating=estate?"0":"4";
+ if(!v012||estate)renderer.domElement.dataset.plazaSeating=estate?"0":"4";
  renderer.domElement.dataset.worldVersion=v012?"v012":full?"full":"legacy";
  renderer.domElement.dataset.professionGates=STATIONS.filter(s=>portalEstate(s)).map(s=>portalEstate(s)).join(",");
  // Landscaping stays in cohesive garden pockets instead of placing

@@ -60,6 +60,7 @@ export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(u
  }
  return {
   connect:()=>task(async()=>{scope=null;const account=await wallet.connect();if(!validAddress(account))fail();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)fail();const s=chainScope(GNO_CHAIN_ID,WORLD_V012_REALM,account);journal.read(s);scope=s;return s;}),
+  resume:()=>task(async()=>{scope=null;const account=await wallet.account();if(!validAddress(account))fail();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)fail();const s=chainScope(GNO_CHAIN_ID,WORLD_V012_REALM,account);journal.read(s);scope=s;return s;}),
   profile, pending:s=>journal.read(check(s)),
   async usernameAvailable(name){if(!validUsername(name))return false;return (await query("UsernameAvailable",name)).trim()==="(true bool)";},
   submit:(s,c,confirmed)=>task(async()=>{

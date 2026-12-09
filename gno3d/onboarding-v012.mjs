@@ -1,18 +1,19 @@
 import {createCharacterV012Adapter} from "./chain/character-v012.mjs";
 const api=createCharacterV012Adapter(),el=id=>document.getElementById(id);
 let scope=null,p=null,busy=false;
-const status=s=>el("status").textContent=s;
+const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
+const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed · "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Starter pack unlocks after first harvest and profession":"Claim your starter farm to begin";
 function render(){
  const pending=scope?api.pending(scope):null;
- el("connect").disabled=busy;el("sync").disabled=busy||!scope;
+ el("connect").disabled=busy||!!pending;el("connect").textContent=scope?"Switch / reconnect wallet":"Connect Adena";el("account").hidden=!scope;el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=pending?.state!=="hash";el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
  el("character").hidden=!p;
  const lock=busy||!!pending;
- el("create").hidden=!!p?.character;el("identity").textContent=p?.character?"#"+p.character.id+" · "+p.character.username+" · "+p.character.gender:"";
+ el("create").hidden=!!p?.character;el("identity-card").hidden=!p?.character;el("identity").textContent=p?.character?p.character.username+" · Player #"+p.character.id:"";el("starter-summary").textContent=starterLabel(p);if(p?.character)el("character-avatar").src="./assets/farmer-"+p.character.gender+".webp";
  el("claim").hidden=!p?.character||p?.snapshot.claimed;el("claim").disabled=lock;
  for(const b of el("create").querySelectorAll("button,input"))b.disabled=lock;
- el("tutorial").hidden=!p?.snapshot.claimed;
+ el("starter-progress").hidden=!p?.snapshot.claimed;el("tutorial").hidden=!p?.snapshot.claimed||p?.starter?.state==="CLAIMED";
  el("profession").hidden=!p?.snapshot.claimed;
  el("enter").hidden=lock||!p?.snapshot.claimed||!!p.inventory?.role&&p.starter?.state!=="CLAIMED";
  if(!p?.snapshot.claimed)return;
@@ -27,10 +28,10 @@ function render(){
  el("pack").hidden=p.starter.state!=="AVAILABLE";el("pack").disabled=lock;
  el("property").textContent=p.propertyId?"Starter property NFT #"+p.propertyId:"";
 }
-async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){status(e.message);}finally{busy=false;render();}}
-async function sync(){p=await api.profile(scope);status("Onyx state synced.");}
-function submit(action,args=[]){return run(async()=>{if(!scope)return;if(!confirm("Approve "+action+" in Adena?"))return;await api.submit(scope,{action,args},true);status("Transaction submitted. Check confirmation before continuing.");});}
-el("connect").onclick=()=>run(async()=>{scope=await api.connect();p=null;el("account").textContent=scope.account;await sync();});
+async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){status(e.message,"error");}finally{busy=false;render();}}
+async function sync(){p=await api.profile(scope);if(p.starter.state==="AVAILABLE")el("starter-progress").open=true;status("Onyx state synced.");}
+function submit(action,args=[]){return run(async()=>{if(!scope)return;if(!confirm("Approve "+action+" in Adena?"))return;await api.submit(scope,{action,args},true);status("Transaction submitted. Checking Onyx…");for(let i=0;i<4;i++){const r=await api.receipt(scope);if(r.status!=="pending"){await sync();status(r.status==="confirmed"?"Confirmed on Onyx.":"Transaction failed. State synced.",r.status==="confirmed"?"":"error");return;}await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});}
+el("connect").onclick=()=>run(async()=>{p=null;scope=null;scope=await api.connect();el("account").textContent=scope.account;await sync();});
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(async()=>{const r=await api.receipt(scope);if(r.status==="pending")status("Waiting for Onyx confirmation.");else{await sync();status(r.status==="confirmed"?"Confirmed on Onyx.":"Transaction failed. State synced.");}});
 el("recover").onclick=()=>run(async()=>{if(confirm("Only continue after reviewing Adena Activity and confirming the unknown request is resolved. Clear local recovery record?")){api.acknowledgeUnknown(scope,true);await sync();}});
@@ -40,3 +41,5 @@ el("pack").onclick=()=>submit("ClaimProfessionStarter");
 for(const b of document.querySelectorAll("[data-act]"))b.onclick=()=>submit(b.dataset.act,["Plant","Water","Harvest"].includes(b.dataset.act)?[0]:[]);
 for(const b of document.querySelectorAll("[data-role]"))b.onclick=()=>submit("SelectProfession",[b.dataset.role]);
 setInterval(render,1000);render();
+// Read-only resume: never request wallet permission or submit a transaction automatically.
+void run(async()=>{try{scope=await api.resume();}catch{return;}el("account").textContent=scope.account;await sync();});

@@ -10,19 +10,29 @@
  <div class="farm-entry">
   <h1 id="farm-title">Your farm</h1>
   <p class="intro">Tend your fields, raise animals and trade in the village.</p>
-  <a class="primary current-world" href="./onboarding-v012.html">Play Growhaven V0.1.2</a>
-  <p class="world-info">New world · Chef and Craftsman estates · Separate progress</p>
+  <section class="player-account" id="account-setup" aria-labelledby="account-title">
+   <div class="account-heading"><h2 id="account-title">Your character</h2><span class="account-tag">ONYX · V0.1.2</span></div>
+   <button type="button" id="connect" class="account-primary">Connect Adena</button><p id="account" class="account-muted" hidden></p><p id="status" role="status" aria-live="polite">Connect your wallet to create or load your character.</p>
+   <div class="account-actions"><button id="sync" type="button" disabled hidden>Sync</button><button id="receipt" type="button" hidden>Check transaction</button><button id="recover" type="button" hidden>Review wallet history</button></div>
+   <div id="character" hidden><form id="create"><label for="username">Username</label><input id="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" placeholder="Your character name" required><fieldset class="character-choice"><legend>Appearance</legend><div class="avatars"><label><img src="./assets/farmer-male.webp" alt="" width="52" height="52"><span>Male</span><input type="radio" name="gender" value="male" checked></label><label><img src="./assets/farmer-female.webp" alt="" width="52" height="52"><span>Female</span><input type="radio" name="gender" value="female"></label></div></fieldset><button class="account-primary" type="submit">Create character</button></form>
+   <div id="identity-card" class="identity-card" hidden><img id="character-avatar" src="./assets/farmer-male.webp" alt="" width="52" height="52"><div><strong id="identity"></strong><p class="account-muted" id="starter-summary"></p></div></div><button id="claim" class="account-primary" type="button" hidden>Claim starter farm</button></div>
+   <div id="enter" hidden><a href="./play.html?mode=world-v012" class="primary current-world" id="enter-link">Play Growhaven</a></div>
+   <details id="starter-progress" class="starter-progress" hidden><summary>Starter pack &amp; first harvest</summary>
+   <div id="tutorial" hidden><h3>First harvest</h3><p id="balance"></p><p id="crop"></p><div class="account-actions"><button data-act="Plant">Plant wheat</button><button data-act="Water">Water</button><button data-act="Harvest">Harvest</button><button data-act="SellWheat">Sell wheat</button><button data-act="BuySeed">Buy seed</button></div></div>
+   <div id="profession" hidden><h3>Your profession</h3><p id="starter-status"></p><div class="account-actions" id="roles"><button data-role="Farmer">Farmer</button><button data-role="Rancher">Rancher</button><button data-role="Chef">Chef</button><button data-role="Craftsman">Craftsman</button></div><button id="pack" class="account-primary" hidden>Claim profession starter pack</button><p id="property" class="account-muted"></p></div></details>
+   <p class="account-muted">One character and profession starter pack per wallet. Previous World Full progress is separate.</p>
+  </section>
   <button class="legacy-world-start" id="world-full-start" type="button">Play Growhaven — previous World Full</button>
   <p class="world-info">Previous World Full · Onyx testnet · <span id="wallet-indicator">Wallet required</span></p>
   <p id="wallet-status" role="status" aria-live="polite">Transactions use test GNOT.</p>
-  <fieldset><legend>Character appearance</legend><div class="avatars">
+  <details class="legacy-appearance"><summary>Offline &amp; legacy appearance</summary><fieldset><legend>Character appearance</legend><div class="avatars">
    <label><input type="radio" name="avatar" value="male" checked><img src="./assets/farmer-male.webp" alt="" width="52" height="52"><span>Male</span></label>
    <label><input type="radio" name="avatar" value="female"><img src="./assets/farmer-female.webp" alt="" width="52" height="52"><span>Female</span></label>
-  </div></fieldset>
+  </div></fieldset></details>
   <a id="local-start" href="./play.html?mode=local">Offline practice <span>Saved on this device</span></a>
  </div>
 </section>
  <p><a href="./village.html?realm=v012">Explore V0.1.2 Public Village ↗</a> · New-world gates and map; separate blockchain progress.</p>
  <details class="advanced"><summary>Settings, wallet help &amp; legacy worlds</summary><div class="links"><a href="./play.html?mode=world-full&amp;session=1">Gameplay session trial (test wallet only) ↗</a><a href="./world-play.html?realm=full">World Full tools ↗</a><a href="./village.html?realm=full&amp;station=assets&amp;view=registry">World Full NFT market ↗</a><button id="wallet-start" type="button">Legacy World (separate progress)</button><a href="./village.html">Legacy Public Village ↗</a><a href="./world-play.html">Legacy World tools ↗</a><button id="valley-start" type="button">Legacy Valley (separate progress)</button><a href="https://adena.app/" target="_blank" rel="noopener noreferrer">Get Adena ↗</a><a href="https://faucet.gno.land/" target="_blank" rel="noopener noreferrer">Testnet faucet ↗</a><a href="./grow.html">GROW treasury</a><a href="./network.html">Network diagnostics</a></div></details>
 <footer><span>Growhaven <span class="dot">·</span> A DXJ Labs project</span><a href="https://github.com/ntfound-dev/Growhaven">Source code ↗</a></footer>
-</main><script type="module" src="./launcher.mjs"></script></body></html>
+</main><script type="module" src="./launcher.mjs"></script><script type="module" src="./onboarding-v012.mjs"></script></body></html>

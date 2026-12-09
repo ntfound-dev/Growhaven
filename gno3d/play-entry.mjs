@@ -44,7 +44,7 @@ async function enterWorld(connect=false){
   // Revalidate the account and scope on this page, then read the authoritative profile.
   await openWorldEntry(connect?{...session,resume:session.connect}:session);
   const state=session.state();
-  if(v012&&!state.pending&&(!state.profile?.character||!state.snapshot?.claimed||(state.profile?.inventory?.role&&state.profile?.starter?.state!=="CLAIMED"))){location.replace("./onboarding-v012.html");return;}
+  if(v012&&!state.pending&&(!state.profile?.character||!state.snapshot?.claimed||(state.profile?.inventory?.role&&state.profile?.starter?.state!=="CLAIMED"))){location.replace("./#account-setup");return;}
   if(full&&!v012&&state.snapshot?.claimed&&state.scope?.account){
    try{sessionStorage.setItem("growhaven-last-full-farm",state.scope.account);}catch{/* Optional label hint. */}
   }
@@ -55,7 +55,7 @@ async function enterWorld(connect=false){
 }
 async function start(){
  if(mode==="world"||full){
-  if(full)el("entry-recovery").querySelector("a").href=v012?"./onboarding-v012.html":"./world-play.html?realm=full";
+  if(full)el("entry-recovery").querySelector("a").href=v012?"./#account-setup":"./world-play.html?realm=full";
   el("entry-connect").onclick=()=>void enterWorld(true);
   await enterWorld();return;
  }

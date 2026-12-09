@@ -90,3 +90,10 @@
 :is(.warehouse-view,.estate-home-content,#world-panel[data-context="Home"],#station-panel.home-surface,#station-panel.warehouse-surface) :is(button,summary):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
 @media(min-width:701px){#station-panel:is(.home-surface,.warehouse-surface):not(.station-recovery){top:105px;bottom:auto;max-height:calc(100dvh - 120px)}}
 @media(max-height:480px) and (orientation:landscape){#station-panel:is(.home-surface,.warehouse-surface):not(.station-recovery){top:8px;bottom:auto;width:min(354px,46vw);max-height:calc(100dvh - 16px)}#world-panel:is([data-context="Home"],[data-context="Warehouse"]){max-height:calc(100dvh - 16px)}}
+
+.warehouse-nft-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.warehouse-nft-card{min-width:0;border:1px solid var(--paper-line);border-radius:8px;overflow:hidden;background:var(--paper-chip)}
+.warehouse-nft-card img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.warehouse-nft-copy{display:grid;gap:3px;padding:7px;overflow-wrap:anywhere}
+.warehouse-nft-copy strong{font:700 15px/1.2 var(--paper-display)}
+.warehouse-nft-copy meter{width:100%;height:9px;accent-color:var(--paper-primary)}

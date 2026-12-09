@@ -38,7 +38,7 @@ export function createFarmerRackReader({rpc=createRpc(),parse}){
   const previous=key;key=next;const ticket=++generation;
   if(!previous||JSON.parse(previous)[0]!==scope.account)render([]);
   try{const tools=parse(await rpc.queryRealm(scope.realm,"FarmEquipmentState",scope.account));if(ticket===generation)render(tools);}
-  catch{if(ticket===generation){key="";render([]);}}
+  catch{if(ticket===generation){key="";render(null);}}
  }
  return {read,reset};
 }

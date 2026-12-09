@@ -1,5 +1,6 @@
 import {worldBag} from "../chain/world-farm.mjs";
 import {marketArt} from "./market-art.mjs";
+import {farmerToolArt} from "./farmer-tool-art.mjs";
 const categories=[
  ["Seeds",["seed","cornSeed","vegetableSeed","tomatoSeed","cabbageSeed","carrotSeed","lettuceSeed","bellPepperSeed","pumpkinSeed"]],
  ["Harvest",["wheat","corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]],
@@ -15,17 +16,34 @@ export function warehouseView(profile){
  const available=groups.flatMap(g=>g.items).reduce((n,item)=>n+item.count,0);
  return {used:bag.used,capacity:bag.capacity,free:Math.max(0,bag.capacity-bag.used),available,reserved:Math.max(0,bag.used-available),coins:bag.items.coins,groups,cost:b.rules?.warehouseCost??null,max:b.rules?.maxWarehouse??null};
 }
-export function renderWarehouse(root,profile,{locked=false,canAct=()=>true,submit=()=>{},doc=root.ownerDocument}={}){
+export function renderWarehouse(root,profile,{locked=false,canAct=()=>true,submit=()=>{},doc=root.ownerDocument,equipment=null}={}){
  const model=warehouseView(profile);root.replaceChildren();root.classList.add("warehouse-view");
  const node=(tag,cls,txt)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
  if(!model){root.append(node("p","warehouse-empty","Warehouse stock unavailable. Refresh your farm to try again."));return;}
  const head=node("div","warehouse-summary"),caption=node("div","warehouse-caption");caption.append(node("span","","Storage capacity"),node("strong","",model.used+" / "+model.capacity));const meter=node("meter","warehouse-meter");meter.min=0;meter.max=model.capacity;meter.value=model.used;meter.setAttribute("aria-label","Warehouse capacity");head.append(caption,meter,node("small","",model.free+" slots free. "+model.coins+" Coin"));
  const metrics=node("div","warehouse-metrics");for(const [name,n] of [["Available",model.available],["Reserved",model.reserved]]){const cell=node("div");cell.append(node("small","",name),node("strong","",String(n)));metrics.append(cell);}head.append(metrics,node("p","warehouse-shared","Items are ready to use from your shared bag."));root.append(head);
+ if(equipment){
+  const section=node("section","warehouse-category"),grid=node("div","warehouse-nft-grid");
+  section.append(node("h4","","Farmer equipment · NFTs"));
+  if(equipment.tools===null)section.append(node("p","warehouse-empty","Equipment not yet available. Refresh your farm."));
+  else if(!equipment.tools.length)section.append(node("p","warehouse-empty","No equipment NFTs owned."));
+  for(const tool of equipment.tools??[]){
+   const art=farmerToolArt(tool.kind);if(!art)continue;
+   const card=node("article","warehouse-nft-card"),img=node("img"),copy=node("div","warehouse-nft-copy");
+   img.src=art;img.alt="";img.loading="lazy";
+   copy.append(node("strong","",label(tool.kind)),node("small","","GH_TOOL #"+tool.id));
+   const meter=node("meter");meter.min=0;meter.max=tool.max;meter.value=tool.uses;meter.setAttribute("aria-label","Remaining durability");
+   copy.append(meter,node("small","",tool.uses+" / "+tool.max+" durability"+(tool.listed?" · Listed":"")));
+   card.append(img,copy);grid.append(card);
+  }
+  section.append(grid);root.append(section);
+  root.append(node("p","warehouse-shared","Seeds, crops and materials remain available in your Shared Bag."));
+ }
  const list=model.groups.flatMap(g=>g.items),inspect=node("section","warehouse-inspect");inspect.hidden=true;let selected=null,qty=1;
  function selectItem(item){selected=item;qty=1;upgradeArea.hidden=true;for(const b of root.querySelectorAll("[data-stock-item]"))b.setAttribute("aria-pressed",String(b.dataset.stockItem===item.key));renderItem();inspect.scrollIntoView?.({block:"nearest",behavior:"auto"});}
  function renderItem(){inspect.replaceChildren();inspect.hidden=!selected;if(!selected)return;const h=node("div","warehouse-inspect-head"),img=node("img"),info=node("div"),close=node("button","warehouse-inspect-close","×");img.src=marketArt(selected.key);img.alt="";info.append(node("strong","",selected.label),node("small","",selected.count+" available in your bag"));close.type="button";close.setAttribute("aria-label","Close item details");close.onclick=()=>{selected=null;inspect.hidden=true;upgradeArea.hidden=false;for(const b of root.querySelectorAll("[data-stock-item]"))b.setAttribute("aria-pressed","false");};h.append(img,info,close);inspect.append(h,node("p","warehouse-shared","Ready to use in farming, crafting, cooking or trading where applicable."));
  const details=node("details","warehouse-disposal");details.append(node("summary","","Discard stock (permanent)"));const controls=node("div","warehouse-quantity"),minus=node("button","","−"),value=node("output","",String(qty)),plus=node("button","","+"),max=node("button","","Max");for(const b of [minus,plus,max])b.type="button";minus.setAttribute("aria-label","Decrease discard quantity");plus.setAttribute("aria-label","Increase discard quantity");const discard=node("button","warehouse-discard","Discard "+qty);discard.type="button";function sync(){value.textContent=String(qty);minus.disabled=locked||qty<=1;plus.disabled=locked||qty>=Math.min(240,selected.count);max.disabled=locked||qty>=Math.min(240,selected.count);discard.disabled=locked;discard.textContent="Discard "+qty;}minus.onclick=()=>{qty=Math.max(1,qty-1);sync();};plus.onclick=()=>{qty=Math.min(240,selected.count,qty+1);sync();};max.onclick=()=>{qty=Math.min(240,selected.count);sync();};discard.onclick=()=>{if(!discard.disabled&&canAct()&&qty>=1&&qty<=Math.min(240,selected.count)&&confirm("Permanently discard "+qty+" × "+selected.label+"? No Coin refund."))submit({action:"DiscardStock",args:[selected.key,qty]});};controls.append(minus,value,plus,max);details.append(controls,discard);inspect.append(details);sync();}
- for(const g of model.groups){const section=node("section","warehouse-category"),grid=node("div","warehouse-stock-grid");section.append(node("h4","",g.name));for(const item of g.items){const tile=node("button","warehouse-item"),img=node("img"),copy=node("span","warehouse-item-copy");tile.type="button";tile.dataset.stockItem=item.key;tile.setAttribute("aria-pressed","false");tile.setAttribute("aria-label",item.label+", "+item.count+" available");img.src=marketArt(item.key);img.alt="";copy.append(node("span","",item.label));tile.append(img,copy,node("strong","",String(item.count)));tile.onclick=()=>selectItem(item);grid.append(tile);}section.append(grid);root.append(section);}
- if(!list.length)root.append(node("p","warehouse-empty","Your warehouse is empty. Harvest or produce goods to fill it."));
+ for(const g of equipment?[]:model.groups){const section=node("section","warehouse-category"),grid=node("div","warehouse-stock-grid");section.append(node("h4","",g.name));for(const item of g.items){const tile=node("button","warehouse-item"),img=node("img"),copy=node("span","warehouse-item-copy");tile.type="button";tile.dataset.stockItem=item.key;tile.setAttribute("aria-pressed","false");tile.setAttribute("aria-label",item.label+", "+item.count+" available");img.src=marketArt(item.key);img.alt="";copy.append(node("span","",item.label));tile.append(img,copy,node("strong","",String(item.count)));tile.onclick=()=>selectItem(item);grid.append(tile);}section.append(grid);root.append(section);}
+ if(!equipment&&!list.length)root.append(node("p","warehouse-empty","Your warehouse is empty. Harvest or produce goods to fill it."));
  const upgrade=node("button","warehouse-upgrade",model.max!==null&&model.capacity>=model.max?"Maximum capacity":model.cost===null?"Upgrade unavailable":"Upgrade for "+model.cost+" Coin");upgrade.type="button";upgrade.disabled=locked||model.cost===null||model.max===null||model.capacity>=model.max||model.coins<model.cost;upgrade.onclick=()=>{if(!upgrade.disabled&&canAct())submit({action:"UpgradeWarehouse",args:[]});};const upgradeArea=node("div","warehouse-upgrade-area");upgradeArea.append(upgrade);if(model.cost!==null&&model.coins<model.cost&&model.capacity<model.max)upgradeArea.append(node("small","warehouse-upgrade-note","Need "+(model.cost-model.coins)+" more Coin to upgrade."));head.after(upgradeArea,inspect);
 }

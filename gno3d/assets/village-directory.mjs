@@ -23,7 +23,9 @@ export function directoryGroups(stations,{estate=false}={}){
  const order=(list,ids)=>list.slice().sort((a,b)=>(ids.includes(a.id)?ids.indexOf(a.id):ids.length)-(ids.includes(b.id)?ids.indexOf(b.id):ids.length));
  return [{label:estate?"Your estate":"Village services",stations:order(stations.filter(s=>!isGate(s)),serviceOrder)},{label:estate?"Travel":"Profession gates",stations:order(stations.filter(isGate),gateOrder)}].filter(g=>g.stations.length);
 }
-export function directoryCopy(s,{estate=false}={}){
+export function directoryCopy(s,{estate=false,v012=false}={}){
+ if(v012&&s.id==="ranks")return ["Civic Hall","Future village services"];
+ if(v012&&s.id==="quests")return ["Quest Board","Requests, rankings & referrals"];
  if(s.id==="farm")return estate?["Village Gate","Return to Public Village"]:copy.farm;
  if(s.portal&&s.id==="well")return ["Chef Gate","Culinary estate"];
  if(s.portal&&s.id==="workshop")return ["Craftsman Gate","Workshop estate"];

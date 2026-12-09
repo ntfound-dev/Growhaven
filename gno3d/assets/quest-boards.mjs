@@ -1,14 +1,14 @@
-// Two physical noticeboards on the existing Civic Hall counter. No extra footprint,
+// Two inset notices mounted on the existing Quest Board. No extra footprint,
 // road collider, floating HUD, wallet operation, or new contract call.
-export const CIVIC_BOARDS=Object.freeze([
- Object.freeze({id:"leaderboard",x:-1.15,z:1.48,width:2.12,height:1.12}),
- Object.freeze({id:"referral",x:1.12,z:1.48,width:1.92,height:1.12})
+export const QUEST_BOARDS=Object.freeze([
+ Object.freeze({id:"leaderboard",x:-.70,z:.25,width:1.33,height:.79}),
+ Object.freeze({id:"referral",x:.70,z:.25,width:1.33,height:.79})
 ]);
-export function buildCivicBoards(T,parent){
+export function buildQuestBoards(T,parent){
  const wood=new T.MeshStandardMaterial({color:0x795438,roughness:.95});
  const brass=new T.MeshStandardMaterial({color:0xb99a5f,roughness:.6});
- const boards=CIVIC_BOARDS.map(def=>{
-  const g=new T.Group();g.userData.civicBoard=def.id;g.position.set(def.x,1.56,def.z);g.rotation.x=-Math.PI/6;parent.add(g);
+ const boards=QUEST_BOARDS.map(def=>{
+  const g=new T.Group();g.userData.questBoard=def.id;g.position.set(def.x,1.81,def.z);parent.add(g);
   const block=(x,y,z,w,h,d,material)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
   block(0,0,0,def.width,def.height,.14,wood);
   for(const x of [-def.width/2+.07,def.width/2-.07])block(x,0,.09,.11,def.height,.07,brass);

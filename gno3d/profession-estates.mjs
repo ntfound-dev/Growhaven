@@ -23,7 +23,7 @@ export function professionScene(full,v012,id){
  const estate=v012?estateDefinition(id):null;
  const publicGates=v012&&!estate;
  if(!estate&&!publicGates)return {estate:null,stations:villageStations(full),roads:villageRoads(full),map:villageMapStations(full),fountain:villageFountain(full),edge:11*ESTATE_SCALE,near:(x,z)=>nearbyFacility(x,z,ESTATE_SCALE,full),approach:s=>stationApproach(s,ESTATE_SCALE),zone:(x,z)=>cafeZone(x,z,ESTATE_SCALE)};
- const stations=estate?estate.stations:villageStations(true).map(s=>publicProfessionGates.find(g=>g.id===s.id)??(["market","quests","ranks"].includes(s.id)?Object.freeze({...s,x:s.id==="market"?-7:s.id==="ranks"?7:0,z:-8.5}):s));
+ const stations=estate?estate.stations:villageStations(true).map(s=>publicProfessionGates.find(g=>g.id===s.id)??(["market","quests","ranks"].includes(s.id)?Object.freeze({...s,name:s.id==="ranks"?"Civic Hall":s.name,x:s.id==="market"?-7:s.id==="ranks"?7:0,z:-8.5}):s));
  const approach=s=>s.portal?gateApproach(s, s.yaw?1.7:1.5):s.home?{x:s.x*ESTATE_SCALE,z:s.z*ESTATE_SCALE+3.6}:stationApproach(s,ESTATE_SCALE);
  const near=(x,z)=>{
   for(const s of stations)if(s.room&&insideRoom(roomFor(s),x,z))return s;

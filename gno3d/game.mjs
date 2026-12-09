@@ -1,5 +1,6 @@
 import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "./home-pose.mjs";
 import {mountFarmMap} from "./farm-map.mjs";
+import {createGameNotice} from "./assets/game-notice.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud,updateFarmResourceHud} from "./world-hud.mjs?v=resource26";
 import {mountGameViewport} from "./visible-viewport.mjs?v=ranch18";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedWheatBatch} from "./unified-fields.mjs";
@@ -805,8 +806,9 @@ let resetWorkFrame=false;
 addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{resetWorkFrame=true;renderBudget.reset();if(document.hidden)clearInput()});
 $("turn").onclick=()=>yaw+=Math.PI/2;
 let zoomed=false;$("zoom").onclick=()=>{zoomed=!zoomed;zoom=zoomed?1.32:1};
-let noticeUntil=performance.now()+4500;
-function notify(message){$("notice").textContent=message;$("notice").classList.add("visible");noticeUntil=performance.now()+3200}
+const gameNotice=createGameNotice($("notice"));
+function notify(message){gameNotice.show(message);}
+if($("notice").classList.contains("visible"))gameNotice.show($("notice").textContent,4500);
 let selectedCrop="wheat";
 let target=null,currentRoom=null,storageOpen=false,shopOpen=null,tradeQty=1,tradeItem="wheat",gearFilter="All",gearSignature="";
 const warehouse=houses.find(h=>h.warehouse);
@@ -1207,7 +1209,6 @@ function ui(){
  $("build-toggle").disabled=!!work||!!natureWork||!!shopOpen||storageOpen;setText("land-count",v012Mode?state.plots.length+" plots":state.plots.length+"/"+MAX_FIELDS+" fields");renderShop();
  $("actions").classList.toggle("near",!!target);
  setText("quest",state.plots.some(p=>p&&!p.watered&&p.ready>Date.now())&&!state.water?"Refill water at the pond":state.eggs?"Trade eggs at Egg & Poultry":cropCount(state)||state.milk?"Trade your harvest at the Exchange":state.plots.some(Boolean)?"Tend your growing crops":totalSeeds(state)?"Sow a new crop":totalSeeds(state.storage)?"Collect seeds from storage":"Visit Seed & Supply for seeds");
- if(performance.now()>noticeUntil)$("notice").classList.remove("visible");
 }
 mountGameViewport(window,document.body,(width,height)=>{renderer.setSize(width,height,false);camera.aspect=width/height;camera.fov=camera.aspect<.8?65:54;camera.updateProjectionMatrix();});
 const clock=new T.Clock(),desired=new T.Vector3(),focus=new T.Vector3(0,1,5);

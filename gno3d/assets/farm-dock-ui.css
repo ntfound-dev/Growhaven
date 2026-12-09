@@ -45,4 +45,8 @@ body.full-world #farm-hud-dock .brand strong{color:var(--paper-on-wood);text-sha
 body.full-world #farm-hud-dock :is(.brand small,.stat small){color:var(--paper-paper)}
 body.full-world #farm-hud-dock .stat b{color:var(--paper-on-wood)}
 body.full-world #farm-hud-dock .stat{border-color:#fff6e433}
-body.full-world #farm-hud-dock>#notice{background:var(--paper-paper);color:var(--paper-ink);border:1px solid var(--paper-wood);border-radius:5px;box-shadow:none}
+body.full-world #farm-hud-dock>#notice{
+ background:var(--paper-paper);color:var(--paper-ink);border:1px solid var(--paper-wood);border-radius:5px;box-shadow:none;
+ box-sizing:border-box;max-width:min(280px,100%);max-height:min(100px,22dvh);overflow:auto;overscroll-behavior:contain;
+ padding:5px 8px;font:500 11px/1.35 var(--paper-body);white-space:normal;overflow-wrap:anywhere;pointer-events:auto;touch-action:pan-y
+}

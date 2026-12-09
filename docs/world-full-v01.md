@@ -255,3 +255,6 @@ Village Directory redesign: one compact paper surface with grouped services and 
 
 
 Directory second pass: two category tabs limit the visible destinations to four at a time, no long vertical scroll on normal portrait screens. Centered compact bottom sheet, distinct profession icons, no duplicate heading or sync control. Community/presence settings relocated into shared Menu, with feed and account actions preserved. Dedicated stylesheet replaces the first-pass directory rules, and browser checks verify tab switching, compact size and guide navigation. No SC changes.
+
+
+Civic Hall leaderboard uses a dedicated compact ranking table and Farmer/Rancher/Community tabs, preserves the reader’s exact weekly order and points, highlights the connected player, and shows honest loading, empty and error states. Removed generic ranking cards. Existing refresh, map guide, recovery and navigation preserved. Only isolated leaderboard styles and rendering changed; no score, contract, wallet or gameplay changes. Added unit and browser coverage.

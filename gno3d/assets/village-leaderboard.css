@@ -1,0 +1,37 @@
+/* Isolated Civic Hall board. No rules affect trades, wallet or other stations. */
+#station-panel.leaderboard-mode:not(.station-recovery){
+ --rank-ink:#304537;--rank-muted:#697360;--rank-line:#dcd4c1;--rank-paper:#f8f4e9;
+ top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);
+ width:min(348px,calc(100vw - 28px));max-height:min(440px,calc(100dvh - 100px));padding:0;gap:0;
+ background:var(--rank-paper);color:var(--rank-ink);border:1px solid #d3c8b0;border-radius:12px;box-shadow:0 8px 28px #263a3033;overflow:auto;
+}
+#station-panel.leaderboard-mode .station-title{position:sticky;top:0;margin:0;padding:11px 14px;background:#354d3b;color:#f9f2de;border:0;border-radius:11px 11px 0 0;z-index:2}
+#station-panel.leaderboard-mode .station-title h2{font:700 20px/1.15 Georgia,serif;letter-spacing:0;margin:0}
+#station-panel.leaderboard-mode #station-kicker,#station-panel.leaderboard-mode .station-intro,#station-panel.leaderboard-mode .community-tools,#station-panel.leaderboard-mode .village-support{display:none}
+#station-panel.leaderboard-mode .station-buttons button{background:transparent;border:0;color:#f9f2de;min-width:36px;min-height:36px;padding:3px}
+#station-panel.leaderboard-mode #sync{font-size:19px}
+#station-panel.leaderboard-mode #station-close{font-size:23px}
+#station-panel.leaderboard-mode .station-navigation{padding:4px 14px;border-bottom:1px solid var(--rank-line);gap:12px}
+#station-panel.leaderboard-mode .station-navigation button{border:0;background:transparent;color:#52684e;min-height:34px;padding:5px 0;font:600 11px system-ui}
+#station-panel.leaderboard-mode #guide-start{flex:0 1 auto}
+.rank-board{padding:12px 14px 14px}
+.rank-period{display:flex;align-items:baseline;justify-content:space-between;gap:5px;margin-bottom:9px}
+.rank-period-label{font:650 13px/1.2 system-ui}.rank-week{font:500 10px/1.2 system-ui;color:var(--rank-muted)}
+.rank-tabs{display:flex;border-bottom:1px solid var(--rank-line);margin-bottom:10px}
+#station-panel.leaderboard-mode .rank-tab{flex:1;min-height:38px;padding:5px 2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--rank-muted);font:600 12px/1.2 system-ui}
+#station-panel.leaderboard-mode .rank-tab[aria-pressed=true]{color:var(--rank-ink);border-bottom-color:#64805a}
+.rank-table{width:100%;border-collapse:collapse;font:500 12px/1.35 system-ui;font-variant-numeric:tabular-nums}
+.rank-table th{font:600 10px/1.3 system-ui;color:var(--rank-muted);text-align:left;padding:6px 7px;border-bottom:1px solid var(--rank-line)}
+.rank-table td{padding:10px 7px;border-bottom:1px solid var(--rank-line)}
+.rank-table th:first-child,.rank-position{width:48px;text-align:center}
+.rank-table th:last-child,.rank-points{text-align:right;font-weight:700}
+.rank-table tr:last-child td{border-bottom:0}
+.rank-table tr[data-self=true]{background:#e7ebd9}
+.rank-position{color:#6e603e;font-weight:700}
+.rank-player{overflow-wrap:anywhere}
+.rank-empty{min-height:104px;display:grid;justify-items:center;align-content:center;gap:5px;text-align:center;padding:12px 6px;color:var(--rank-muted)}
+.rank-empty svg{width:26px;height:26px;color:#879276}
+.rank-empty strong{font:650 13px system-ui;color:var(--rank-ink)}
+#station-panel.leaderboard-mode .rank-empty p{font:400 11px/1.4 system-ui;margin:0}
+@media(min-width:701px){#station-panel.leaderboard-mode:not(.station-recovery){top:105px;bottom:auto;right:14px;transform:none}}
+@media(max-height:480px) and (orientation:landscape){#station-panel.leaderboard-mode:not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;width:min(348px,46vw);max-height:calc(100dvh - 16px)}}

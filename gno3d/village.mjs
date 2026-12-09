@@ -21,6 +21,7 @@ import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
+import {mountLeaderboard} from "./assets/village-leaderboard.mjs";
 import {mountVillageDirectory,stationIcon} from "./assets/village-directory.mjs";
 import {mountLivestockPresentation} from "./assets/livestock-ui.mjs";
 import {createVillagePaving,alignPavingUV,roundedStreetGeometry} from "./assets/village-paving.mjs";
@@ -51,12 +52,14 @@ if(full){document.body.dataset.sharedHud="true";el("village-menu-wallet-status")
 const livestock=mountLivestockPresentation(trading,{full,v012,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
 const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
 const directory=mountVillageDirectory(el("directory"),STATIONS,choose,{estate:!!estate});
+const leaderboard=mountLeaderboard(el("station-data"));
 function renderViews(){
  const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
  const collection=full&&animal&&stationView==="registry";trading.setCollectionView(collection);
  const actions=portalEstate(selected)?false:indoor?near===selected.id:collection||land||merchant||(animal?(stationView==="legacy"||full&&stationView==="actions"):actionable&&stationView==="actions");
  el("directory").hidden=!!selected;
  el("station-panel").classList.toggle("directory-mode",!selected);
+ el("station-panel").classList.toggle("leaderboard-mode",selected?.id==="ranks");
  el("directory-back").hidden=!selected||(animal&&near===selected.id);
  el("guide-start").hidden=!selected||(animal&&near===selected.id);
  el("station-views").hidden=indoor||merchant||!actionable||selected?.id==="well";
@@ -154,19 +157,18 @@ addEventListener("keydown",e=>{
  if(e.key==="Escape"&&!el("town-feed").open&&!el("station-panel").hidden){e.preventDefault();setPanel(false);}
  if(e.key.toLowerCase()==="e"&&el("station-panel").hidden&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();openNearby();}
 });
-function choose(s){selected=s;stationView=s?.room||s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(portalEstate(s)?null:s);render();renderViews();updateDock();}
+function choose(s){if(s?.id==="ranks"&&selected?.id!=="ranks")leaderboard.reset();selected=s;stationView=s?.room||s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(portalEstate(s)?null:s);render();renderViews();updateDock();}
 function render(){
  const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??(estate?"Your estate":"Village directory");el("station-detail").textContent=s?descriptions[s.id]:"Choose a destination to find your way.";
  directory.select(s?.id);
  const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?"./play.html?mode=world-v012&workspace=starter":villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href="./village.html?realm=v012";a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
- if(!s||!["market","quests","ranks","assets"].includes(s.id))return;
+ if(s?.id==="ranks"){leaderboard.render({boards:data?.leaderboards??null,account:trading.state().scope?.account,error:!!readError,loading:busy});return;}
+ if(!s||!["market","quests","assets"].includes(s.id))return;
  if(!data){card(readError?"Connection interrupted":"Opening the village",readError?"Use refresh to try again.":"Loading village activity…");return;}
  if(s.id==="market"||s.id==="quests"){
   card(data.orderCount+" player orders",data.orders.length?"Latest "+data.orders.length+" recorded requests.":"No player orders yet. Open My actions to create a request.");
   for(const o of data.orders)card("#"+o.id+" · "+o.quantity+" "+o.item,o.status+" · "+o.reward+" Coin · "+new Date(o.deadline*1000).toLocaleString());
- }else if(s.id==="ranks"){
-  for(const b of data.leaderboards){card(b.category+" · week "+b.week,b.rows.length?"This week’s top players":"No scores yet");for(const [i,r] of b.rows.entries())card("#"+(i+1)+" · "+r.points+" points",r.owner===trading.state().scope?.account?"You":"Player "+r.owner.slice(-6));}
  }else{
   card(data.assetCount+(full?" registered animals":" registered hens"),data.assets.length?"Meet the village’s animals.":"No animals here yet.");
   for(const x of data.assets)card((x.kind==="cow"?"Cow #":"Hen #")+x.id,(x.owner===trading.state().scope?.account?"Yours":"Player "+x.owner.slice(-6))+" · "+(x.ready===0?"Needs feed":x.ready<=Math.floor(Date.now()/1000)?"Eggs ready":"Producing"));

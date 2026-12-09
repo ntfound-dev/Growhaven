@@ -1,0 +1,78 @@
+/* Quest-only paper notices and item slots. Legacy merchant surfaces are unchanged. */
+#station-panel.quest-surface #village-trade{padding:9px 12px 12px;margin:0}
+#station-panel.quest-surface #village-wallet-card{padding:4px 0;margin:0;border:0;background:transparent;box-shadow:none}
+#station-panel.quest-surface #village-wallet-card[hidden]{display:none!important}
+#station-panel.quest-surface .wallet-compact h3{font:650 11px system-ui;margin:0}
+#station-panel.quest-surface .wallet-compact p{font:400 10px/1.3 system-ui;margin:0}
+#station-panel.quest-surface .quest-wallet-line{font:600 11px/1.4 system-ui;color:var(--rank-muted);padding:0;margin:0 0 8px;border:0}
+#station-panel.quest-surface #village-trade-body .market-board{padding:0;border:0;background:none;margin:5px 0 0;box-shadow:none}
+#station-panel.quest-surface .board-heading{margin:0 0 7px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+#station-panel.quest-surface .board-eyebrow{display:none}
+#station-panel.quest-surface #village-trade-body .board-heading h3{font:700 21px/1.15 Georgia,serif;letter-spacing:-.025em;margin:0;color:var(--quest-green)}
+#station-panel.quest-surface #village-trade .board-primary{display:block;width:100%;min-height:39px;margin:0;padding:8px 10px;border:1px solid #2b432f;border-radius:6px;background:#354d3b;color:#fff6e4;box-shadow:0 2px 0 #26392a;font:700 14px/1.2 Georgia,serif}
+#station-panel.quest-surface #village-trade .board-primary:disabled{opacity:.5;box-shadow:none}
+#station-panel.quest-surface #village-trade .board-back{width:auto;min-height:29px;margin:0;padding:2px 0;background:transparent;border:0;box-shadow:none;color:var(--rank-muted);font:600 11px system-ui}
+#station-panel.quest-surface .station-exchange-links{padding:3px 12px 0;margin:0;justify-content:flex-end}
+#station-panel.quest-surface .station-exchange-links #grow-requests{width:auto;min-height:26px;padding:2px 0;background:transparent;color:var(--quest-green);border:0;box-shadow:none;text-decoration:underline;text-underline-offset:3px;font:600 11px system-ui}
+#station-panel.quest-surface:has([data-trade-post]) .station-exchange-links{display:none}
+#station-panel.quest-surface #village-trade .board-filters,#station-panel.quest-surface #village-trade .board-paging{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:12px;margin:5px 0 8px}
+#station-panel.quest-surface #village-trade .board-filters button,#station-panel.quest-surface #village-trade .board-paging button{flex:0 0 auto;min-height:30px;margin:0;padding:3px 0;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--rank-muted);background:transparent;box-shadow:none;font:600 11px/1.2 system-ui}
+#station-panel.quest-surface #village-trade .board-filters button[aria-pressed=true]{color:var(--quest-green);border-bottom-color:#667c53;font-weight:750}
+#station-panel.quest-surface .board-empty{border:0;background:none;border-radius:0;padding:12px 4px 14px;gap:4px;min-height:0;text-align:center}
+#station-panel.quest-surface .board-empty-art{display:flex;align-items:center;justify-content:center;gap:5px;margin:0 auto}
+#station-panel.quest-surface .board-empty .board-art{width:62px;height:57px}
+#station-panel.quest-surface .board-empty strong{font:700 17px/1.2 Georgia,serif;color:var(--quest-green)}
+#station-panel.quest-surface .board-empty p{max-width:250px;margin:0 auto;font:400 12px/1.4 system-ui;color:var(--rank-muted)}
+#station-panel.quest-surface .board-card{margin:0;padding:10px 0;border:0;border-bottom:1px dashed var(--rank-line);border-radius:0;background:none;box-shadow:none}
+#station-panel.quest-surface .board-meta{font-size:10px;gap:7px;color:var(--rank-muted)}
+#station-panel.quest-surface .board-tag{padding:0;background:none;color:var(--quest-green);font-weight:700}
+#station-panel.quest-surface .board-status{color:var(--rank-muted)}
+#station-panel.quest-surface .board-time{color:var(--rank-muted)}
+#station-panel.quest-surface .board-request,#station-panel.quest-surface .board-exchange{gap:6px;padding:5px 0}
+#station-panel.quest-surface .board-request .board-goods{justify-items:start;text-align:left}
+#station-panel.quest-surface .board-goods{position:relative}
+#station-panel.quest-surface .board-goods .board-art{width:60px;height:55px}
+#station-panel.quest-surface .board-goods strong{font:700 13px/1.15 Georgia,serif}
+#station-panel.quest-surface .board-goods small{font:600 10px/1.2 system-ui;color:var(--rank-muted)}
+#station-panel.quest-surface .board-reward{display:flex;align-items:center;gap:3px;color:var(--quest-gold);font:700 22px/1 Georgia,serif;white-space:nowrap}
+#station-panel.quest-surface .board-reward .board-art{width:25px;height:24px}
+#station-panel.quest-surface .board-arrow{font:700 25px/1 Georgia,serif;color:#876e4f;align-self:center;text-align:center}
+#station-panel.quest-surface #village-trade .board-action{display:block;width:auto;min-height:29px;margin:5px 0 0 auto;padding:4px 9px;border:1px solid #9bab8a;border-radius:5px;background:transparent;color:var(--quest-green);box-shadow:none;font:650 11px/1.2 system-ui}
+#station-panel.quest-surface .board-picker{gap:7px;padding:4px 0}
+#station-panel.quest-surface .board-picker.board-pair{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center}
+#station-panel.quest-surface .board-choice{position:relative;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+#station-panel.quest-surface #village-trade .board-choice-item{position:relative;width:100%;min-height:0;margin:0;padding:7px 5px;border:0;border-radius:8px;background:#ede1c5;color:var(--quest-green);box-shadow:none;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px}
+#station-panel.quest-surface #village-trade .board-choice-item[aria-expanded=true]{outline:2px solid #9b9c6e;outline-offset:1px;background:#e3dec3}
+#station-panel.quest-surface .board-choice-item .board-art{width:76px;height:70px}
+#station-panel.quest-surface .board-choice-item div{display:grid;justify-items:center;gap:2px;min-width:0}
+#station-panel.quest-surface .board-choice-item small{order:-1;color:var(--rank-muted);font:700 10px/1.2 system-ui;text-transform:uppercase;letter-spacing:.08em}
+#station-panel.quest-surface .board-choice-item strong{font:700 16px/1.1 Georgia,serif;overflow-wrap:anywhere}
+#station-panel.quest-surface .board-change{font:400 10px/1.1 system-ui;color:var(--rank-muted);margin-top:2px}
+#station-panel.quest-surface .board-qty-badge{position:absolute;top:6px;right:6px;min-width:24px;padding:3px 5px;border-radius:4px;background:#4a3525;color:#fff6e4;font:700 11px/1 system-ui}
+#station-panel.quest-surface .board-goods .board-qty-badge{top:0;right:0}
+#station-panel.quest-surface .board-quantity{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;margin:4px 0 0}
+#station-panel.quest-surface .board-quantity>span{font:600 11px/1.2 system-ui;color:var(--rank-muted)}
+#station-panel.quest-surface .board-choice .board-quantity>span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#station-panel.quest-surface .board-step{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0}
+#station-panel.quest-surface #village-trade .board-step button{width:29px;min-width:29px;min-height:32px;padding:0;margin:0;border:0;border-radius:5px;background:#e9ddc0;color:var(--quest-green);box-shadow:none;font:700 17px/1 system-ui}
+#station-panel.quest-surface #village-trade input.board-number{flex:0 1 42px;min-width:26px;width:42px!important;min-height:32px;padding:1px;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--quest-green);font:700 15px/1 Georgia,serif;text-align:center}
+#station-panel.quest-surface .board-pick-sheet,#station-panel.quest-surface .board-reward-panel,#station-panel.quest-surface .board-expiry,#station-panel.quest-surface .board-preview{padding:0;margin:9px 0 0;background:none;border:0;border-radius:0;box-shadow:none}
+#station-panel.quest-surface .board-pick-sheet{padding-top:7px;border-top:1px dashed var(--rank-line)}
+#station-panel.quest-surface .board-pick-sheet>strong{font:700 13px Georgia,serif;color:var(--quest-green)}
+#station-panel.quest-surface .board-item-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#station-panel.quest-surface #village-trade .board-item{padding:4px 2px;background:none;border:0;border-radius:5px;box-shadow:none}
+#station-panel.quest-surface #village-trade .board-item[aria-pressed=true]{background:#e3e5ce}
+#station-panel.quest-surface .board-item .board-art{width:47px;height:43px}
+#station-panel.quest-surface .board-reward-panel .board-quantity{justify-content:space-between}
+#station-panel.quest-surface .board-reward-panel .board-number{color:var(--quest-gold)}
+#station-panel.quest-surface .board-note{font:400 11px/1.4 system-ui;color:var(--rank-muted);margin:5px 0}
+#station-panel.quest-surface .board-expiry{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px}
+#station-panel.quest-surface .board-expiry>strong{font:600 11px/1.2 system-ui;color:var(--rank-muted)}
+#station-panel.quest-surface .board-duration{display:flex;flex-wrap:wrap;gap:3px;margin:0}
+#station-panel.quest-surface #village-trade .board-duration button{flex:0 0 auto;min-height:28px;margin:0;padding:3px 6px;border:0;border-radius:4px;background:transparent;color:var(--rank-muted);box-shadow:none;font:600 11px/1.2 system-ui}
+#station-panel.quest-surface #village-trade .board-duration button[aria-pressed=true]{background:#e1e3cb;color:var(--quest-green);font-weight:750}
+#station-panel.quest-surface .board-preview{display:grid;gap:8px;padding-top:8px;border-top:1px dashed var(--rank-line)}
+#station-panel.quest-surface .board-preview>small{display:none}
+#station-panel.quest-surface .board-preview>strong{font:600 12px/1.35 system-ui;color:var(--quest-green)}
+#station-panel.quest-surface .board-error{font:600 11px/1.4 system-ui;color:#9c4937;margin:0}
+@media(max-height:480px) and (orientation:landscape){#station-panel.quest-surface .board-choice-item .board-art{width:60px;height:55px}#station-panel.quest-surface .board-empty{padding:7px 4px 10px}}

@@ -27,7 +27,7 @@ export function mountLeaderboard(root,{extended=false,separateReferral=false}={}
   snapshot={boards,account,error,loading};
   const def=options.find(c=>c.id===category),board=def.available?boards?.find(b=>b.category===category):null;
   const frame=make("section","rank-board"),head=make("div","rank-period");
-  head.append(make("span","rank-period-label",def.detail),make("span","rank-week",board?"Week "+board.week:def.period));
+  head.append(make("span","rank-period-label",category==="Referral"?"Welcome neighbours":def.detail),make("span","rank-week",category==="Referral"?"Coming soon":board?"Week "+board.week:def.period));
   frame.append(head);
   const tabs=make("div","rank-tabs");tabs.dataset.extended=String(extended);tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Ranking category");
   for(const c of options.filter(c=>!separateReferral||c.id!=="Referral")){
@@ -42,30 +42,30 @@ export function mountLeaderboard(root,{extended=false,separateReferral=false}={}
    for(const row of rows){const tr=make("tr");if(row.self)tr.dataset.self="true";
     const rank=make("td","rank-position"),number=make("span","rank-number",String(row.rank));if(row.rank<=3)number.dataset.medal=String(row.rank);rank.append(number);
     tr.append(rank,make("td","rank-player",row.name),make("td","rank-points",String(row.points)));body.append(tr);}
-   if(!rows.length&&empty){const tr=make("tr"),td=make("td"),state=make("div","rank-empty rank-unreleased");td.colSpan=3;state.append(make("strong","",empty.title),make("p","",empty.detail));td.append(state);tr.append(td);body.append(tr);}
+   if(!rows.length&&empty){const tr=make("tr"),td=make("td"),state=make("div","rank-empty rank-unreleased");td.colSpan=3;state.append(stationIcon(doc,"quests"),make("strong","",empty.title),make("p","",empty.detail));td.append(state);tr.append(td);body.append(tr);}
    table.append(body);return table;
   }
   if(category==="Referral"){
    const model=getReferralView({account,period,view:referralView});
-   function segment(label,choices,active,change){const row=make("div","rank-subtabs");row.setAttribute("role","group");row.setAttribute("aria-label",label);for(const [id,copy] of choices)row.append(button(copy,id===active,()=>{change(id);render(snapshot);}));return row;}
+   function segment(label,choices,active,change){const row=make("div","rank-subtabs");row.dataset.referralControl=label==="Referral period"?"period":"view";row.setAttribute("role","group");row.setAttribute("aria-label",label);for(const [id,copy] of choices)row.append(button(copy,id===active,()=>{change(id);render(snapshot);}));return row;}
    frame.append(segment("Referral view",[["rank","Rankings"],["mine","My invitations"]],referralView,id=>referralView=id));
    frame.append(segment("Referral period",[["Weekly","Weekly"],["All time","All time"]],period,id=>period=id));
    if(referralView==="mine"){
-    const section=make("div","rank-invitations");section.append(make("h3","","Invite a neighbour"));
+    const section=make("div","rank-invitations");section.append(make("h3","","Your invite link"));
     const stats=make("dl","rank-invite-stats");for(const [label,key] of [["Registered","registered"],["Pending","pending"],["Qualified","qualified"]]){const cell=make("div");cell.append(make("dt","",label),make("dd","",String(model.invite[key]??"—")));stats.append(cell);}section.append(stats);
-    section.append(make("div","rank-code",model.invite.code??model.invite.link??"Referral code not issued"));
-    const actions=make("div","rank-subtabs");actions.setAttribute("role","group");actions.setAttribute("aria-label","Invite actions");
+    section.append(make("div","rank-code",model.invite.link??model.invite.code??"Your link is coming soon"));
+    const actions=make("div","rank-subtabs");actions.dataset.referralControl="actions";actions.setAttribute("role","group");actions.setAttribute("aria-label","Invite actions");
     const copy=make("button","","Copy link");copy.type="button";copy.disabled=!model.invite.link||!globalThis.navigator?.clipboard;copy.onclick=()=>void globalThis.navigator.clipboard.writeText(model.invite.link);
     const share=make("button","","Share");share.type="button";share.disabled=!model.invite.link||!globalThis.navigator?.share;share.onclick=()=>void globalThis.navigator.share({url:model.invite.link}).catch(()=>{});
     actions.append(copy,share);section.append(actions);frame.append(section);
    }
    frame.append(rankingTable(model.rows,"Qualified","Referral "+period,model.empty));
   }else if(!def.available){
-   const state=make("div","rank-empty rank-unreleased");state.append(stationIcon(doc,"ranks"),make("strong","","Not available yet"),make("p","","Requires a future World contract update. No ranking data is available."));frame.append(state);
+   const state=make("div","rank-empty rank-unreleased");state.append(stationIcon(doc,"ranks"),make("strong","","Coming soon"),make("p","","The village is preparing this ranking. Check back after the next update."));frame.append(state);
   }else if(error||!board||!board.rows.length){
    const state=make("div","rank-empty");state.append(stationIcon(doc,"ranks"));
-   state.append(make("strong","",error?"Rankings unavailable":!board&&loading?"Loading rankings":!board?"Rankings unavailable":"No scores yet"));
-   state.append(make("p","",error||(!board&&!loading)?"Use refresh to try again.":!board?"Reading weekly standings…":"Be the first to earn points this week."));frame.append(state);
+   state.append(make("strong","",error?"Rankings unavailable":!board&&loading?"Loading rankings":!board?"Rankings unavailable":"The board is waiting"));
+   state.append(make("p","",error||(!board&&!loading)?"Use refresh to try again.":!board?"Reading weekly standings…":"Make your mark in the village this week."));frame.append(state);
   }else{
    frame.append(rankingTable(rankingRows(board,account),def.metric,category+" weekly rankings"));
   }

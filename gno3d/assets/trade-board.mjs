@@ -24,30 +24,31 @@ export function draftCommand(kind,d,inv,business){
  return {command:{action:"CreateBarter",args:[d.give,d.want,d.giveQty,d.wantQty,d.ttl]}};
 }
 function remaining(deadline,now){const n=deadline-now;if(n<=0)return "Time expired";if(n<60)return "Under 1 min left";if(n<3600)return Math.floor(n/60)+" min left";if(n<86400)return Math.floor(n/3600)+" h left";return Math.floor(n/86400)+" d "+Math.floor(n%86400/3600)+" h left";}
-const labels={AcceptOrder:"Accept request",DeliverOrder:"Deliver goods",CancelOrder:"Cancel & refund",ExpireOrder:"Release escrow",AcceptBarter:"Accept exchange",CancelBarter:"Cancel & return goods",ExpireBarter:"Return expired goods"};
+const labels={AcceptOrder:"Accept request",DeliverOrder:"Deliver goods",CancelOrder:"Cancel & refund",ExpireOrder:"Release escrow",AcceptBarter:"Accept barter",CancelBarter:"Cancel barter",ExpireBarter:"Reclaim goods"};
 export function mountTradeBoard({doc,container,kind,data,inv,account,locked,ui,redraw,submit,latest,older}){
  const orders=kind==="orders",d=ui.draft,now=Math.floor(Date.now()/1000);
  const node=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
  const button=(label,fn,disabled=false,cls="")=>{const b=node("button",cls,label);b.type="button";b.disabled=disabled;b.onclick=fn;return b;};
  const art=item=>{const img=node("img","board-art");img.src=marketArt(item);img.alt="";img.width=68;img.height=62;return img;};
  const change=fn=>{fn();redraw();};
- const head=node("div","board-heading");head.append(node("div","board-eyebrow",orders?"VILLAGE NOTICEBOARD":"TRADING POST"),node("h3","",ui.compose?(orders?"New request":"New exchange"):(orders?"Village requests":"Barter board")));container.append(head);
+ const head=node("div","board-heading");head.append(node("div","board-eyebrow",orders?"VILLAGE NOTICEBOARD":"TRADING POST"),node("h3","",ui.compose?(orders?"New request":"New barter"):(orders?"Village requests":"Barter board")));container.append(head);
  if(!ui.compose){
   const rows=(orders?data.orders:data.barters?.rows)??[];
   const mine=x=>orders?x.buyer===account||x.seller===account:x.maker===account;
   const active=x=>["OPEN","ACCEPTED"].includes(x.status);
   const filters=node("div","board-filters");
   for(const [id,label] of [["active","Open & active"],["mine","My posts"],["all","All"]]){const b=button(label,()=>change(()=>ui.filter=id));b.dataset.boardFilter=id;b.setAttribute("aria-pressed",String(ui.filter===id));filters.append(b);}
-  container.append(button(orders?"＋ Post request":"＋ Offer exchange",()=>change(()=>{ui.compose=true;ui.draft=newTradeDraft(kind,inv);ui.pick=null;}),locked,"board-primary"),filters);
-  if(!orders&&data.barterError){container.append(node("p","board-note","Barter board unavailable. Sync to retry."));return;}
+  const create=button(orders?"+ Post request":"+ Create barter",()=>change(()=>{ui.compose=true;ui.draft=newTradeDraft(kind,inv);ui.pick=null;}),locked,"board-primary");
+  container.append(filters);
+  if(!orders&&data.barterError){container.append(node("p","board-note","The notice board is unavailable. Refresh to try again."));return;}
   const visible=rows.filter(x=>ui.filter==="all"||ui.filter==="mine"&&mine(x)||ui.filter==="active"&&active(x));
-  if(!visible.length){const empty=node("div","board-empty");empty.append(art(orders?"coins":"corn"),node("strong","",orders?"No Coin requests":"No barter offers"),node("p","",rows.length?"Try another filter.":orders?"Post a request with a Coin reward, or deliver goods to earn Coin.":"Give goods from your bag → Get the goods you need."));container.append(empty);}
+  if(!visible.length){const empty=node("div","board-empty"),visual=node("div","board-empty-art");visual.append(art(orders?"coins":"corn"));if(!orders)visual.append(node("span","board-arrow","→"),art("milk"));empty.append(visual,node("strong","",orders?"No requests posted":"The barter board is quiet"),node("p","",rows.length?"Try another filter.":orders?"Help a neighbour earn Coin, or post a request with your own reward.":"Trade something from your bag for a neighbour’s goods."));container.append(empty,create);}else container.append(create);
   for(const x of visible){
    const card=node("article","board-card");card.dataset.boardId=String(x.id);
-   const meta=node("div","board-meta");meta.append(node("span","board-tag",mine(x)?"Your trade":"Village trade"),node("span","board-status",x.status.toLowerCase()),node("span","board-time",active(x)?remaining(x.deadline,now):"Closed"));card.append(meta);
+   const meta=node("div","board-meta");meta.append(node("span","board-tag",mine(x)?"Your post":"Player "+String(orders?x.buyer:x.maker).slice(-6)),node("span","board-status",x.status.toLowerCase()),node("span","board-time",active(x)?remaining(x.deadline,now):"Closed"));card.append(meta);
    const summary=node("div",orders?"board-request":"board-exchange");
-   function itemBlock(item,qty,label){const box=node("div","board-goods");box.append(art(item),node("small","",label),node("strong","",qty+" × "+nameOf(item)));return box;}
-   if(orders){summary.append(itemBlock(x.item,x.quantity,"Deliver"),node("div","board-reward",x.reward+" Coin"));}
+   function itemBlock(item,qty,label){const box=node("div","board-goods");box.append(art(item),node("span","board-qty-badge","×"+qty),node("small","",label),node("strong","",nameOf(item)));box.setAttribute("aria-label",label+" "+qty+" "+nameOf(item));return box;}
+   if(orders){const reward=node("div","board-reward");reward.append(art("coins"),node("span","",x.reward+" Coin"));summary.append(itemBlock(x.item,x.quantity,"Deliver"),reward);}
    else {const own=mine(x);summary.append(itemBlock(own?x.give:x.want,own?x.giveQty:x.wantQty,"Give"),node("span","board-arrow","→"),itemBlock(own?x.want:x.give,own?x.wantQty:x.giveQty,"Get"));}
    card.append(summary);
    const action=orders?orderAction(x,inv,account,now):barterAction(x,inv,account,now);
@@ -60,7 +61,7 @@ export function mountTradeBoard({doc,container,kind,data,inv,account,locked,ui,r
  container.append(button("← Back to board",()=>change(()=>{ui.compose=false;ui.pick=null;}),locked,"board-back"));
  const picker=node("div","board-picker");
  function chooseTile(key,label,qtyKey,max){
-  const block=node("div","board-choice");const b=button("",()=>change(()=>ui.pick=ui.pick===key?null:key),locked,"board-choice-item");b.dataset.pickTrade=key;b.setAttribute("aria-expanded",String(ui.pick===key));const text=node("div","");text.append(node("small","",label),node("strong","",nameOf(d[key])),node("span","board-change","Change item ›"));b.append(art(d[key]),text);block.append(b);
+  const block=node("div","board-choice");const b=button("",()=>change(()=>ui.pick=ui.pick===key?null:key),locked,"board-choice-item");b.dataset.pickTrade=key;b.setAttribute("aria-expanded",String(ui.pick===key));const text=node("div","");text.append(node("small","",label),node("strong","",nameOf(d[key])),node("span","board-change","Change item ›"));b.append(art(d[key]),text);if(qtyKey)b.append(node("span","board-qty-badge","×"+d[qtyKey]));b.setAttribute("aria-label",label+" "+(qtyKey?d[qtyKey]+" ":"")+nameOf(d[key])+"; change item");block.append(b);
   if(qtyKey)block.append(stepper(qtyKey,"Quantity",max,100));return block;
  }
  function stepper(key,label,max,hardMax){
@@ -79,10 +80,10 @@ export function mountTradeBoard({doc,container,kind,data,inv,account,locked,ui,r
   for(const item of items){const b=button("",()=>change(()=>{d[key]=item;if(key==="give")d.giveQty=1;ui.pick=null;}),locked,"board-item");b.dataset.tradeItem=item;b.setAttribute("aria-pressed",String(item===d[key]));b.append(art(item),node("strong","",nameOf(item)),node("small","",owned(inv,item)+" in bag"));grid.append(b);}
   if(!items.length)sheet.append(node("p","board-note","No eligible goods in your bag yet."));sheet.append(grid);container.append(sheet);
  }
- if(orders){const reward=node("div","board-reward-panel");reward.append(stepper("reward","Total reward · Coin",inv.coins,100000),node("p","board-note","Reward and bag space are reserved until delivery or refund."));container.append(reward);}
- else container.append(node("p","board-note","Offered goods are held in escrow until exchanged or returned."));
+ if(orders){const reward=node("div","board-reward-panel");reward.append(stepper("reward","Total reward · Coin",inv.coins,100000),node("p","board-note","Your Coin pays the player who delivers your request."));container.append(reward);}
+ else container.append(node("p","board-note","Your offered goods are kept safe until the trade is settled."));
  const expiry=node("div","board-expiry");expiry.append(node("strong","","Expires in"));const chips=node("div","board-duration");
  for(const [value,label] of durations){const b=button(label,()=>change(()=>d.ttl=value),locked);b.dataset.tradeTtl=String(value);b.setAttribute("aria-pressed",String(d.ttl===value));chips.append(b);}expiry.append(chips);container.append(expiry);
  const preview=node("div","board-preview");preview.append(node("small","","REVIEW YOUR POST"),node("strong","",orders?d.reward+" Coin · "+d.quantity+" × "+nameOf(d.item):"Give "+d.giveQty+" × "+nameOf(d.give)+" → Get "+d.wantQty+" × "+nameOf(d.want)));
- const checked=draftCommand(kind,d,inv,data.business);if(checked.error)preview.append(node("p","board-error",checked.error));const post=button(orders?"Post request":"Post exchange",()=>{const fresh=draftCommand(kind,d,inv,data.business);if(fresh.command)submit(fresh.command);},locked||!checked.command,"board-primary");post.dataset.tradePost=kind;preview.append(post);container.append(preview);
+ const checked=draftCommand(kind,d,inv,data.business);if(checked.error)preview.append(node("p","board-error",checked.error));const post=button(orders?"Post request":"Post barter",()=>{const fresh=draftCommand(kind,d,inv,data.business);if(fresh.command)submit(fresh.command);},locked||!checked.command,"board-primary");post.dataset.tradePost=kind;preview.append(post);container.append(preview);
 }

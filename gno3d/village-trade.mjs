@@ -156,6 +156,8 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   el("village-wallet-label").textContent=tradeActive?(phase==="approve"?"Approve in Adena":"Finishing trade"):p?"Trade needs checking":active?"Connecting…":s.scope?"Connected":"Connect wallet";
   el("village-wallet-card").classList.toggle("wallet-compact",!!s.scope&&!!d);
   el("village-wallet-card").classList.toggle("wallet-working",active);
+  const normalWalletMessage=["Ready to trade.","World profile refreshed.","Bag updated.","Trade complete.","Trade complete. Bag updated.","Gameplay session authorized.","Session revoked."].includes(walletMessage);
+  el("village-wallet-card").hidden=v012&&selected?.id==="quests"&&!!s.scope&&!!d&&!active&&!p&&normalWalletMessage;
   const workshop=full&&selected?.id==="workshop",friendly=workshopWalletMessage(walletMessage),walletLocked=workshop&&!s.scope&&!active&&!p&&friendly.locked;
   el("village-wallet-card").classList.toggle("workshop-wallet-locked",walletLocked);
   el("village-wallet-status").textContent=workshop?(!s.scope&&!active&&!p?(friendly.locked?friendly.text:"Connect Adena to craft and manage your materials."):friendly.text):walletMessage;

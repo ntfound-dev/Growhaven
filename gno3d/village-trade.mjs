@@ -1,6 +1,7 @@
 import {mountAutoSignPresentation} from "./assets/auto-sign-ui.mjs";
 import {renderEstateProduction} from "./assets/estate-production-ui.mjs";
 import {createProfessionEquipmentReader,canReadEquipment} from "./chain/profession-equipment.mjs";
+import {usableEquipment} from "./assets/profession-tool-scene.mjs";
 import {estateCanProduce} from "./profession-estates.mjs";
 import {WORKSHOP_RECIPES,workshopStationId,workshopCanCraft} from "./workshop-scene.mjs?v=workshop50";
 import {renderWarehouse} from "./assets/warehouse-ui.mjs";
@@ -185,16 +186,18 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   notice.hidden=!feedback;
  }
  const estateEquipmentReaders={Chef:createProfessionEquipmentReader({role:"Chef"}),Craftsman:createProfessionEquipmentReader({role:"Craftsman"})};
- let equipmentKey="",equipmentItems=null;
+ let equipmentKey="",equipmentItems=null,equipmentCarry=null,equipmentScope="",equipmentRole=null;
+ function selectEquipmentCarry(id){const s=session.state(),role=equipmentRole;if(!role||working||s.busy||s.pending||s.scope?.account!==equipmentScope||!isAtRoom(role==="Chef"?"well":"workshop"))return;if(id===equipmentCarry)equipmentCarry=null;else if(usableEquipment(equipmentItems,id,role))equipmentCarry=id;else return;render();}
  function equipmentFor(d,scope,role,enabled){
+  if(scope?.account!==equipmentScope||role!==equipmentRole){equipmentScope=scope?.account??"";equipmentRole=role;equipmentCarry=null;}
   const next=enabled&&canReadEquipment(d,scope,role)?JSON.stringify([scope.account,d.height,role]):"";
-  if(next!==equipmentKey){equipmentKey=next;equipmentItems=null;for(const reader of Object.values(estateEquipmentReaders))reader.reset();if(next)void Promise.resolve().then(()=>{if(next!==equipmentKey)return;return estateEquipmentReaders[role].read(d,scope,items=>{if(next!==equipmentKey||session.state().scope?.account!==scope.account)return;equipmentItems=items;if(items!==null)render();});});}
-  return next?{role,tools:equipmentItems}:null;
+  if(next!==equipmentKey){equipmentKey=next;equipmentItems=null;for(const reader of Object.values(estateEquipmentReaders))reader.reset();if(next)void Promise.resolve().then(()=>{if(next!==equipmentKey)return;return estateEquipmentReaders[role].read(d,scope,items=>{if(next!==equipmentKey||session.state().scope?.account!==scope.account)return;equipmentItems=items;if(items!==null){if(!usableEquipment(items,equipmentCarry,role))equipmentCarry=null;render();}});});}
+  return next?{role,tools:equipmentItems,carriedId:equipmentCarry,onCarry:selectEquipmentCarry}:null;
  }
  function render(){
   const s=session.state(),p=s.pending,active=working||s.busy,tradeActive=active&&["approve","confirm"].includes(phase),d=s.data??(p||tradeActive?s.displayData:null),inv=d?{...d.inventory,...(full?d.business?.stock:{})}:null,locked=active||!!p||!s.data||!inv?.claimed;
-  const eqRole=selected?.id==="well"?"Chef":"Craftsman",eqStock=eqRole==="Chef"?cafeTab==="stock":workshopTab==="stock";
-  const equipment=equipmentFor(d,s.scope,eqRole,v012&&["well","workshop"].includes(selected?.id)&&eqStock&&!locked);
+  const eqRole=doc.body.dataset.estate==="chef"?"Chef":doc.body.dataset.estate==="craftsman"?"Craftsman":selected?.id==="well"?"Chef":"Craftsman";
+  const equipment=equipmentFor(d??s.displayData,s.scope,eqRole,v012&&!!doc.body.dataset.estate||v012&&["well","workshop"].includes(selected?.id));
   if(full)renderSession(s,locked,active);
   el("village-connect").hidden=!!s.scope||active;el("village-connect").disabled=working||s.busy||!!p;
   el("village-refresh").hidden=!!d||!s.scope||!!p||active;el("village-refresh").disabled=working||s.busy||!!p||!s.scope;
@@ -414,7 +417,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   void task(async()=>{await session.review();msg("Ready to trade.");});
  };
  window.addEventListener("beforeunload",e=>{if(working||session.state().pending){e.preventDefault();e.returnValue="";}});
- return {connect,refreshSession(){if(full){const s=session.state(),busy=working||s.busy;renderSession(s,busy||!!s.pending||!s.data||!s.data.inventory?.claimed,busy);}},setQuestView(id){if(selected?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},setWorkshopStation(id){const next=workshopStationId(id);if(next!==workshopStation)workshopChoice=null;workshopStation=next;workshopTab=["materials","storage"].includes(workshopStation)?"stock":"craft";render();},setWorkshopTab(tab){if(["craft","stock","catalog"].includes(tab)){workshopTab=tab;workshopChoice=null;render();}},setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;chefChoice=null;workshopTab="craft";workshopStation=null;workshopSlot=0;workshopChoice=null;}selected=s;render();},state:session.state,
+ return {equipmentPresentation:()=>({role:equipmentRole,items:equipmentItems,id:equipmentCarry}),connect,refreshSession(){if(full){const s=session.state(),busy=working||s.busy;renderSession(s,busy||!!s.pending||!s.data||!s.data.inventory?.claimed,busy);}},setQuestView(id){if(selected?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},setWorkshopStation(id){const next=workshopStationId(id);if(next!==workshopStation)workshopChoice=null;workshopStation=next;workshopTab=["materials","storage"].includes(workshopStation)?"stock":"craft";render();},setWorkshopTab(tab){if(["craft","stock","catalog"].includes(tab)){workshopTab=tab;workshopChoice=null;render();}},setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;chefChoice=null;workshopTab="craft";workshopStation=null;workshopSlot=0;workshopChoice=null;}selected=s;render();},state:session.state,
   resume:()=>task(async()=>{setPhase("connect","Checking your existing wallet…");try{await session.resume();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");}catch(e){msg(isWalletLocked(e)?e:session.state().scope?"Wallet connected. Sync to load your bag.":"Connect Adena to trade.");}}),
   sync:()=>task(async()=>{if(session.state().scope&&!session.state().pending){setPhase("sync","Updating your bag…");await session.refresh();msg("Bag updated.");}})};
 }

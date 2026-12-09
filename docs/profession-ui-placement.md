@@ -20,3 +20,6 @@ next audited realm. Do not claim these outstanding features are complete.
 
 ## Equipment integration
 All 18 typed NFTs now share one validated parser. Rancher warehouse, Chef pantry and Craftsman storage use the existing equipment cards and live role-specific RPC reads. Repair uses the existing manual approval path; carry/store visuals remain Farmer-only, since V0.1.2 has no canonical equip flag. The other professions display actual ownership, not simulated models. Device and signed transaction acceptance remain pending.
+
+## 3D equipment and animal targeting
+Rancher, Chef and Craftsman now use one lightweight model builder for their own NFT equipment; carry/store is a presentation selection, not a ledger write. Large machines are scaled down only when carried. Ranch cattle and hen care points use the scene portfolio ordering and freshly validate the exact NFT ID before showing actions. The shared flock feed point continues to list animals. Hive/colony 3D ownership mapping still needs a dedicated pass; no invented ownership or local production. Browser/real wallet checks are still required.

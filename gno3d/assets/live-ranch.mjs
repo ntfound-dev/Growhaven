@@ -42,7 +42,8 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
    act(g,"Collect beeswax","CollectBeeswax",[id],!c.wax);
   }if(!data.slots.length)add(root,"p","No owned hive NFTs. Acquire and assign a colony before producing.");
  }else{
-  for(const a of data.animals){const s=section((data.kind==="hen"?"Hen":"Cow")+" #"+a.id),c=a.status,id=a.id;if(a.price>0){add(s,"p","Listed for sale. Care is locked.");continue;}if(c.legacy){const g=grid(s);add(s,"p","Care not enabled. Complete an existing production cycle before enabling care.");act(g,"Enable care","EnableLivestockCare",[id],!!a.ready);if(a.ready)act(g,"Collect",data.kind==="hen"?"CollectHen":"CollectCow",[id],a.ready>now);continue;}
+  const animals=point?.animalId===undefined?data.animals:data.animals.filter(a=>a.id===point.animalId);
+  for(const a of animals){const s=section((data.kind==="hen"?"Hen":"Cow")+" #"+a.id),c=a.status,id=a.id;if(a.price>0){add(s,"p","Listed for sale. Care is locked.");continue;}if(c.legacy){const g=grid(s);add(s,"p","Care not enabled. Complete an existing production cycle before enabling care.");act(g,"Enable care","EnableLivestockCare",[id],!!a.ready);if(a.ready)act(g,"Collect",data.kind==="hen"?"CollectHen":"CollectCow",[id],a.ready>now);continue;}
    careStats(s,c);production(s,c,data.kind==="hen"?"Eggs":"Milk");const g=grid(s);
    act(g,"Give water","WaterLivestock",[id],!data.water||now<c.watered);
    act(g,"Feed corn","FeedLivestock",[id,"corn"],!!c.ready||!!c.manure||c.sick||c.health<40||c.thirst>35||now>=c.watered||now<c.fed);
@@ -50,7 +51,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
    act(g,"Treat","TreatLivestock",[id],!c.sick&&c.health===100);
    act(g,data.kind==="hen"?"Collect eggs":"Collect milk",data.kind==="hen"?"CollectHen":"CollectCow",[id],!c.ready||c.ready>now);
    act(g,"Collect manure","CollectAnimalManure",[id],!c.manure||c.manure>now||!c.amount);
-  }if(!data.animals.length)add(root,"p","No owned animal NFTs in this enclosure.");
+  }if(!animals.length)add(root,"p","No owned animal NFT at this point. Sync your ranch if ownership changed.");
  }
  const priorities=["TreatLivestock","TreatColony","CollectHen","CollectCow","CollectHoney","CollectBeeswax","CollectAnimalManure","WaterLivestock","WaterBeeColony","FeedLivestock","FeedBeeColony","CleanLivestock","CleanHive","SmokeHive","FillLivestockWater","FillApiaryWater"];
  const eligible=[...root.querySelectorAll(".animal-care-action:not(:disabled)")];const featured=priorities.map(name=>eligible.find(b=>b.dataset.careAction===name)).find(Boolean)??eligible[0];featured?.classList.add("ranch-primary");

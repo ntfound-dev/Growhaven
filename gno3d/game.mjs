@@ -3,6 +3,7 @@ import {mountFarmMap} from "./farm-map.mjs";
 import {createGameNotice} from "./assets/game-notice.mjs";
 import {mountFarmerCare,starterLandTitle,parseFarmEquipment} from "./assets/farmer-care.mjs";
 import {createProfessionEquipmentReader} from "./chain/profession-equipment.mjs";
+import {buildProfessionToolRack,usableEquipment} from "./assets/profession-tool-scene.mjs";
 import {mountFarmWeather} from "./assets/farm-weather.mjs";
 import {buildFarmerToolRack,createFarmerRackReader,carriedFarmerTool} from "./assets/farmer-warehouse-scene.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud,updateFarmResourceHud} from "./world-hud.mjs?v=resource26";
@@ -446,7 +447,7 @@ function cottage(x,z,name,variant){
    const seedBag=ball(furniture,x,.28,z,.095,0xd9be8b);seedBag.scale.set(.85,1.2,.85);stored[c.seedKey].push(seedBag);
   }
   room.storagePoint={x,z:z-.77};
-  if(v012Mode){room.farmerRack=buildFarmerToolRack({T,parent:furniture,box,mesh});}
+  if(v012Mode){room.farmerRack=buildFarmerToolRack({T,parent:furniture,box,mesh});room.ranchRack=buildProfessionToolRack({T,parent:furniture,box,mesh,role:"Rancher",positions:[[-2.17,.22,-2.05],[-2.17,1.2,-1.35],[2.17,.65,-1.95],[2.17,.2,-.75],[0,.93,-2.06]]});room.ranchRack.root.visible=false;}
  }
  const lamp=new T.PointLight(0xffd6a0,6,8,2);lamp.position.set(0,2.2,-.6);lamp.visible=false;g.add(lamp);room.lamp=lamp;
  houses.push(room);obstacles.push(...room.colliders);
@@ -834,7 +835,9 @@ const warehouse=houses.find(h=>h.warehouse);
 const farmerRackReader=v012Mode?createFarmerRackReader({parse:parseFarmEquipment}):null;
 let farmerEquipment=null,carriedFarmerId=null,farmerEquipmentAccount="";
 const ranchEquipmentReader=v012Mode?createProfessionEquipmentReader({role:"Rancher"}):null;
-let ranchEquipment=null,ranchEquipmentScope="";
+let ranchEquipment=null,ranchEquipmentScope="",carriedRanchId=null;
+warehouse?.ranchRack?.attachCarry(tools);
+function selectRanchCarry(id){const s=chainWorld?.state();if(!v012Mode||activeWorkspace!=="rancher"||!nearStorage()||!s?.scope||s.busy||s.pending||ranchWork||ranchEquipmentScope!==s.scope.account)return;if(id===carriedRanchId)carriedRanchId=null;else if(usableEquipment(ranchEquipment,id,"Rancher"))carriedRanchId=id;else return;worldPanel?.render();}
 const updateCarriedModel=warehouse?.farmerRack?.attachCarry(tools);
 function updateFarmerRack(){warehouse?.farmerRack?.update(farmerEquipment,carriedFarmerId);}
 function selectFarmerCarry(id){
@@ -847,8 +850,9 @@ function syncFarmerWarehouse(profile,scope){
  if(!warehouse?.farmerRack)return;
  const farmer=activeWorkspace==="starter";
  const ranchKey=activeWorkspace==="rancher"?(scope?.account??""):"";
- if(ranchKey!==ranchEquipmentScope){ranchEquipmentReader.reset();ranchEquipment=null;ranchEquipmentScope=ranchKey;}
- if(ranchKey&&currentRoom===warehouse)void ranchEquipmentReader.read(profile,scope,items=>{ranchEquipment=items;worldPanel?.render();});
+ if(ranchKey!==ranchEquipmentScope){ranchEquipmentReader.reset();ranchEquipment=null;carriedRanchId=null;ranchEquipmentScope=ranchKey;}
+ if(ranchKey&&(currentRoom===warehouse||carriedRanchId!==null))void ranchEquipmentReader.read(profile,scope,items=>{ranchEquipment=items;if(!usableEquipment(items,carriedRanchId,"Rancher"))carriedRanchId=null;worldPanel?.render();});
+ warehouse.ranchRack.root.visible=!farmer;
  for(const items of Object.values(warehouse.stored))for(const obj of items)obj.visible=!farmer;
  warehouse.farmerRack.root.visible=farmer;
  if(!farmer||farmerEquipmentAccount!==(scope?.account??"")){farmerRackReader.reset();farmerEquipment=null;carriedFarmerId=null;farmerEquipmentAccount=scope?.account??"";updateFarmerRack();if(!farmer)return;}
@@ -898,7 +902,8 @@ async function openLiveRanch(kind,point){
  clearInput();vx=vz=0;barnDialog.dataset.kind=kind;$("farm-barn-title").textContent=kind==="apiary"?"Apiary":kind==="hen"?"Chicken Coop":"Cattle Barn";$("farm-barn-art").src=kind==="apiary"?"./assets/apiary.svg":"./assets/nft/"+kind+".svg";$("farm-barn-purpose").textContent="Care for your owned animals. Changes require confirmed transactions.";
  const root=$("farm-barn-content");root.textContent="Reading owned assets and care status…";barnDialog.showModal();$("farm-barn-close").focus();
  const current=()=>{const n=chainWorld.state();return barnDialog.open&&barnDialog.dataset.kind===kind&&n.scope?.account===s.scope.account&&n.scope.realm===s.scope.realm&&!n.busy&&!n.pending&&activeWorkspace==="rancher"&&Math.hypot(player.position.x-point.x,player.position.z-point.z)<=2.2;};
- try{const data=await readLiveRanch(s.scope,kind);if(!current())return;renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});},Math.floor(Date.now()/1000),point);}catch(e){if(current()){console.warn("Ranch care read",e);root.textContent="Could not load care status. Check your connection, then reopen the barn.";}}
+ const animalId=kind!=="apiary"&&Number.isInteger(point.slot)?ranchScene.animalId(kind,point.slot):undefined;
+ try{const data=await readLiveRanch(s.scope,kind);if(!current())return;renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});},Math.floor(Date.now()/1000),{...point,animalId});}catch(e){if(current()){console.warn("Ranch care read",e);root.textContent="Could not load care status. Check your connection, then reopen the barn.";}}
 }
 function openApiary(){
  if(v012Mode&&!ranchPreview){if(!barnDialog.open&&target)void openLiveRanch("apiary",{...target});return;}
@@ -1398,6 +1403,7 @@ function frame(){
  if(seatScene){const a=seatScene,h=a.room;Object.assign(a,advanceSeat(a,dt));if(currentRoom!==h||a.done){seatScene=null;body.position.set(0,0,0);body.rotation.set(0,HOME_SEAT.yaw,0);for(const knee of knees)knee.rotation.x=0;clearInput();if(a.confirmed)notify("Well rested");ui();}else{const p=seatPose(a.amount);body.position.set((h.x+HOME_SEAT.x-player.position.x)*p.blend,(p.bodyY+.10-player.position.y)*p.blend,(h.z+HOME_SEAT.z-player.position.z)*p.blend);body.rotation.set(0,a.startYaw+angleDelta(a.startYaw,HOME_SEAT.yaw)*p.blend,0);for(const leg of legs)leg.rotation.set(p.hipX,0,0);for(const knee of knees)knee.rotation.x=p.kneeX;for(const arm of arms)arm.rotation.set(p.armX,0,0);}}else if(sleepScene){const h=sleepScene.room;if(sleepScene.settled&&sleepScene.confirmed)sleepScene.remaining=Math.max(0,sleepScene.remaining-dt);if(currentRoom!==h||(sleepScene.settled&&sleepScene.remaining<=0)){const confirmed=sleepScene.confirmed;sleepScene=null;body.position.set(0,0,0);body.rotation.set(0,0,0);clearInput();if(confirmed)notify("Well rested");ui();}else{body.position.set(h.x-1.8-player.position.x,.99-player.position.y,h.z-.65-player.position.z);body.rotation.set(-Math.PI/2,0,0);for(const limb of [...arms,...legs])limb.rotation.set(0,0,0);}}canvas.dataset.sleeping=String(!!sleepScene);canvas.dataset.sitting=String(!!seatScene&&seatScene.entering===1&&seatScene.leaving===0);
  const onBed=activeLayer("starter")&&plots.slice(0,state.plots.length).some(p=>Math.abs(next.x-p.x)<1.8&&Math.abs(next.z-p.z)<1.65);
  player.position.y=approach(player.position.y,currentRoom?.10:onBed?.18:0,12,dt);
+ warehouse?.ranchRack?.update(ranchEquipment,carriedRanchId,activeWorkspace==="rancher"&&!ranchWork&&!homeBusy());
  updateCarriedModel?.(carriedFarmerTool(farmerEquipment,carriedFarmerId),activeWorkspace==="starter"&&!work&&!chainWork&&!natureWork&&!ranchWork&&!homeBusy());
  updateBasket();if(homeBusy()){basket.visible=false;straps.visible=false;}particleFrame(dt);updateNature(performance.now()/1000,Date.now(),dt);if(activeLayer("irrigation"))updatePond(performance.now()/1000);if(activeLayer("rancher")){if(fullMode)ranchScene.update(performance.now()/1000,player.position,camera.position);else updateHens(performance.now()/1000,Date.now());}for(let i=0;i<merchants.length;i++)merchants[i].rotation.z=Math.sin(performance.now()*.0013+i)*.012;
  const portrait=camera.aspect<.8,dist=(currentRoom?6.0:portrait?9.8:8.8)*camZoom,height=(currentRoom?6.8:portrait?7.6:6.2)*camZoom;
@@ -1472,7 +1478,7 @@ if(fullMode){
  switchWorkspace("starter",null,false);
 }
 let collapsibleHud=null;
-if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;if(v012Mode)$("world-actions-link").href="./onboarding-v012.html";$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{if(chainWork&&s.lastError)cancelChainWork();const p=(fullMode&&s.pending?s.displayProfile:s.profile)??(fullMode?s.displayProfile:null);state=projectFarm(p?.snapshot??s.snapshot,p?.business);if(fullMode)syncUnifiedFields(p,s.scope);refreshBuild();if(v012Mode)syncFarmerWarehouse(p,s.scope);target=nearest();if(fullMode&&s.profile&&!s.pending&&!s.busy)syncWorkspace(s.profile,s.scope);if(worldMode){const n=p?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:()=>{clearInput();vx=vz=0;},onExpand:visitLandMarket,onVillageGuide:villageDirections,canUseHome,onHomeRest:restAtSeat,canUseWarehouse:nearStorage,getWarehouseRole:()=>v012Mode&&activeWorkspace==="rancher"?"Rancher":null,getFarmerEquipment:()=>!v012Mode?null:activeWorkspace==="starter"?{role:"Farmer",tools:farmerEquipment,carriedId:carriedFarmerId,onCarry:selectFarmerCarry}:activeWorkspace==="rancher"?{role:"Rancher",tools:ranchEquipment}:null,getFieldView:()=>fieldView});}chainWorld.render();}
+if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;if(v012Mode)$("world-actions-link").href="./onboarding-v012.html";$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{if(chainWork&&s.lastError)cancelChainWork();const p=(fullMode&&s.pending?s.displayProfile:s.profile)??(fullMode?s.displayProfile:null);state=projectFarm(p?.snapshot??s.snapshot,p?.business);if(fullMode)syncUnifiedFields(p,s.scope);refreshBuild();if(v012Mode)syncFarmerWarehouse(p,s.scope);target=nearest();if(fullMode&&s.profile&&!s.pending&&!s.busy)syncWorkspace(s.profile,s.scope);if(worldMode){const n=p?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:()=>{clearInput();vx=vz=0;},onExpand:visitLandMarket,onVillageGuide:villageDirections,canUseHome,onHomeRest:restAtSeat,canUseWarehouse:nearStorage,getWarehouseRole:()=>v012Mode&&activeWorkspace==="rancher"?"Rancher":null,getFarmerEquipment:()=>!v012Mode?null:activeWorkspace==="starter"?{role:"Farmer",tools:farmerEquipment,carriedId:carriedFarmerId,onCarry:selectFarmerCarry}:activeWorkspace==="rancher"?{role:"Rancher",tools:ranchEquipment,carriedId:carriedRanchId,onCarry:selectRanchCarry}:null,getFieldView:()=>fieldView});}chainWorld.render();}
 if(fullMode){installFarmShortcuts(document,()=>{
  const s=chainWorld?.state();
  if(s?.snapshot?.claimed&&!s.busy&&!s.pending&&!chainWork)worldPanel?.open("inventory","Bag");

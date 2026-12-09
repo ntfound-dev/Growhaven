@@ -12,7 +12,8 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
 import {worldCall} from "./chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM,WORLD_V012_REALM} from "./chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=village53";
+import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=village54";
+import {buildProfessionToolRack} from "./assets/profession-tool-scene.mjs";
 import {mountTownFeed} from "./town-feed.mjs";
 import {createWorldReader} from "./chain/world-reader.mjs";
 import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageFountain,villageMapCoordinate,villageMapStations} from "./village-layout.mjs?v=ranchgate1";
@@ -481,6 +482,7 @@ async function startScene(){
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(estate?.spawn.x??0,0,estate?.spawn.z??6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
  // Hand props exist only while the local presentation is playing.
  const hand=new T.Group();hand.position.set(0,-.43,.10);avatarRig.arms[1].add(hand);
+ const estateRack=estate&&["Chef","Craftsman"].includes(estate.role)?(()=>{const room=cityInteriors.find(r=>r.id===(estate.role==="Chef"?"well":"workshop"));if(!room)return null;const rack=buildProfessionToolRack({T,parent:scene,box,mesh,role:estate.role,positions:Object.keys(estate.role==="Chef"?{a:1,b:1,c:1,d:1,e:1}:{a:1,b:1,c:1}).map((_,i)=>[room.h.x+room.h.w/2-.45,.95,room.h.z-room.h.d/2+.75+i*.7])});rack.attachCarry(hand);return rack;})():null;
  const props={};
  const prop=(name,draw)=>{const g=new T.Group();hand.add(g);draw(g);g.visible=false;props[name]=g;};
  prop("spoon",g=>{box(g,0,-.02,.16,.045,.045,.36,0x916c48);cyl(g,0,0,.34,.095,.095,.04,0xa6aaa4,10);});
@@ -664,6 +666,7 @@ async function startScene(){
   // Keep the avatar readable even beside tall trees at the outer edge.
   const dx=camera.position.x-avatar.position.x,dz=camera.position.z-avatar.position.z,dd=dx*dx+dz*dz;
   for(const t of treeCrowns){const k=((t.x-avatar.position.x)*dx+(t.z-avatar.position.z)*dz)/Math.max(.001,dd);t.crown.visible=!(k>.02&&k<1.05&&Math.hypot(t.x-avatar.position.x-k*dx,t.z-avatar.position.z-k*dz)<1.55*t.scale);}
+  if(estateRack){const gear=trading.equipmentPresentation();estateRack.update(gear.items,gear.id,!cafeMode);}
   atmosphere.update(camera,now/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());
  }
  requestAnimationFrame(frame);

@@ -36,8 +36,19 @@ try{
    await page.locator("#village-camera-toggle").click();const actions=page.locator("#village-camera-actions");assert.equal(await actions.isVisible(),true);assert.equal(await actions.locator("button").count(),2);assert.equal(await page.locator("#village-camera-zoom svg path").getAttribute("d"),"M9 3H3v6M15 3h6v6M3 15v6h6M15 21h6v-6");assert.equal(await page.locator("#village-camera-dialog").count(),0);await page.locator("#village-camera-turn").click();await page.locator("#village-camera-zoom").click();await page.waitForFunction(()=>Number(document.querySelector("#village-scene canvas").dataset.cameraYaw)>1.5&&Number(document.querySelector("#village-scene canvas").dataset.cameraZoom)<.8);assert.equal(await actions.isVisible(),true);await page.locator("#village-camera-zoom").click();await page.locator("#village-camera-toggle").click();assert.equal(await actions.isVisible(),false);
    await page.locator("#village-session-toggle").click();assert.equal(await page.locator("#village-session-dialog").isVisible(),true);assert.equal(await page.locator("#v012-session-enable").isDisabled(),true);await page.locator("#village-session-dialog [data-close]").click();
    await page.screenshot({path:"browser-evidence/"+viewport.name+"-"+role+".png"});
-   const z=Number(await canvas.getAttribute("data-estate-z"));await canvas.focus();await page.keyboard.down("ArrowUp");
-   try{await page.waitForFunction(z=>Number(document.querySelector("#village-scene canvas")?.dataset.estateZ)<z-1,z,{timeout:30000});}finally{await page.keyboard.up("ArrowUp");}
+   // Movement is camera-relative: after the 90-degree turn, screen-right is world north.
+   const yaw=Number(await canvas.getAttribute("data-camera-yaw"));
+   assert.ok(Math.abs(yaw-Math.PI/2)<.001,"camera remains rotated before walking");
+   const z=Number(await canvas.getAttribute("data-estate-z"));
+   console.log(viewport.name+" "+role+" walking north with rotated camera; yaw="+yaw+" z="+z);
+   await canvas.focus();await page.keyboard.down("ArrowRight");
+   try{
+    await page.waitForFunction(z=>Number(document.querySelector("#village-scene canvas")?.dataset.estateZ)<z-1,z,{timeout:30000});
+   }catch(error){
+    console.error("Movement evidence",await canvas.evaluate(e=>({x:e.dataset.estateX,z:e.dataset.estateZ,yaw:e.dataset.cameraYaw,focus:document.activeElement?.tagName,panelOpen:!document.getElementById("station-panel").hidden,sessionOpen:document.getElementById("village-session-dialog").open})));
+    await page.screenshot({path:"browser-evidence/"+viewport.name+"-"+role+"-walking-failed.png"});
+    throw error;
+   }finally{await page.keyboard.up("ArrowRight");}
    await page.screenshot({path:"browser-evidence/"+viewport.name+"-"+role+"-walking.png"});
   }assert.deepEqual(errors,[]);}finally{await ctx.close();}
  }

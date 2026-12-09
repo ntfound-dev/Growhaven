@@ -1,6 +1,7 @@
 import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "./home-pose.mjs";
 import {mountFarmMap} from "./farm-map.mjs";
 import {createGameNotice} from "./assets/game-notice.mjs";
+import {mountFarmerCare,starterLandTitle} from "./assets/farmer-care.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud,updateFarmResourceHud} from "./world-hud.mjs?v=resource26";
 import {mountGameViewport} from "./visible-viewport.mjs?v=ranch18";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedWheatBatch} from "./unified-fields.mjs";
@@ -655,9 +656,10 @@ if(fullMode&&!v012Mode){
  renderer.domElement.dataset.reservedFields=String(RESERVED_FIELD_SITES.length);
 }
 // Separate worksite entrance markers; no extra collisions or on-chain claims.
+let updateStarterSign=null;
 if(fullMode){
- const marker=(x,z,label,color)=>{const g=group(x,z),c=document.createElement("canvas");c.width=512;c.height=128;const ctx=c.getContext("2d");ctx.fillStyle=color;ctx.fillRect(0,0,512,128);ctx.strokeStyle="#eadbb6";ctx.lineWidth=6;ctx.strokeRect(9,9,494,110);ctx.font="bold 34px Georgia";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff4da";ctx.fillText(label,256,64,470);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Sprite(new T.SpriteMaterial({map:tex}));sign.position.y=1.2;sign.scale.set(3.1,.78,1);g.add(sign);for(const dx of [-1.30,1.30])box(g,dx,.43,0,.1,.86,.1,0x876b48);};
- buildArea="starter";marker(-2.5,-2.9,v012Mode?"STARTER FARMLAND":"CROP FIELDS","#74613e");if(!v012Mode){marker(-5.5,2.95,"EXPANSION FIELDS","#74613e");marker(10.2,2.95,"EXPANSION FIELDS","#74613e");marker(-12.2,-2.75,"FUTURE FIELDS","#74613e");marker(12.2,-2.75,"FUTURE FIELDS","#74613e");marker(-3.4,19.8,"FUTURE FIELDS","#74613e");marker(3.0,18.3,"FUTURE FIELDS","#74613e");}
+ const marker=(x,z,label,color)=>{const g=group(x,z),c=document.createElement("canvas");c.width=512;c.height=128;const ctx=c.getContext("2d");ctx.fillStyle=color;ctx.fillRect(0,0,512,128);ctx.strokeStyle="#eadbb6";ctx.lineWidth=6;ctx.strokeRect(9,9,494,110);ctx.font="bold 34px Georgia";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff4da";ctx.fillText(label,256,64,470);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Sprite(new T.SpriteMaterial({map:tex}));sign.position.y=1.2;sign.scale.set(3.1,.78,1);g.add(sign);for(const dx of [-1.30,1.30])box(g,dx,.43,0,.1,.86,.1,0x876b48);let current=label;return next=>{if(next===current)return;current=next;ctx.fillStyle=color;ctx.fillRect(10,10,492,108);ctx.fillStyle="#fff4da";ctx.font="bold 30px Georgia";ctx.fillText(next,256,64,470);tex.needsUpdate=true;};};
+ buildArea="starter";updateStarterSign=marker(-2.5,-2.9,v012Mode?"TUTORIAL FARM":"CROP FIELDS","#74613e");if(!v012Mode){marker(-5.5,2.95,"EXPANSION FIELDS","#74613e");marker(10.2,2.95,"EXPANSION FIELDS","#74613e");marker(-12.2,-2.75,"FUTURE FIELDS","#74613e");marker(12.2,-2.75,"FUTURE FIELDS","#74613e");marker(-3.4,19.8,"FUTURE FIELDS","#74613e");marker(3.0,18.3,"FUTURE FIELDS","#74613e");}
 }
 function fencePresent(f,i){return !!state.fences[i];}
 function refreshBuild(){
@@ -666,7 +668,7 @@ function refreshBuild(){
  const maxLand=profile?.business?.rules?.maxLand??0;
  plots.forEach((p,i)=>{p.g.visible=i<state.plots.length;p.ghost.visible=fullMode?!v012Mode&&!!(profile?.snapshot?.claimed&&i>=state.plots.length&&i<maxLand&&i>=6):buildMode==="field"&&i===state.plots.length});
  if(fullMode)renderer.domElement.dataset.ownedFields=String(state.plots.length);
- if(v012Mode){renderer.domElement.dataset.starterProperty=String(profile?.starter?.state==="CLAIMED"&&profile?.starter?.role==="Farmer"&&profile?.propertyId?1:0);renderer.domElement.dataset.reservedFields="0";}
+ if(v012Mode){const title=starterLandTitle(profile);renderer.domElement.dataset.starterProperty=String(title?1:0);updateStarterSign?.(title?"FARMLAND NFT #"+title.id:"TUTORIAL FARM");renderer.domElement.dataset.reservedFields="0";}
 }
 function setInstance(obj,index,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
  dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();obj.setMatrixAt(index,dummy.matrix);
@@ -928,12 +930,12 @@ let landInfoIndex=null,landGuideIndex=null,landGuideAccount=null,landInfoRefresh
 const landGuide=fullMode?mesh(scene,new T.TorusGeometry(1.65,.065,8,48),0xf4d477,0,.26,0):null;
 if(landGuide){landGuide.rotation.x=-Math.PI/2;landGuide.visible=false;landGuide.material=new T.MeshBasicMaterial({color:0xffdb78,transparent:true,opacity:.9});}
 function renderLandInfo(){
- const s=chainWorld?.state(),info=landFieldAccess(s?.profile,landInfoIndex);
+ const s=chainWorld?.state(),info=landFieldAccess(s?.profile,landInfoIndex),title=v012Mode?starterLandTitle(s?.profile):null;
  const find=$("land-info-find"),refresh=$("land-info-refresh");
  find.hidden=true;refresh.disabled=landInfoRefreshing||!!s?.busy||!!s?.pending;
  $("land-info-route").hidden=true;
  if(!info){setText("land-info-title","Checking farmland");setText("land-info-price","Ownership unavailable");setText("land-info-capacity","Refresh your farm to check your land.");setText("land-info-balance","");setText("land-info-description","No purchase is required to sync an existing property.");return;}
- setText("land-info-title","Field "+info.field+(info.isOwned?": Owned":": Locked"));
+ setText("land-info-title",title&&info.index<6?"Starter Farmland · Field "+info.field:"Field "+info.field+(info.isOwned?": Owned":": Locked"));
  setText("land-info-price",info.isOwned?"Already unlocked":info.cost+" Coin");
  setText("land-info-capacity",v012Mode?info.owned+" productive plots":info.owned+" / "+info.max+" fields owned");
  setText("land-info-balance",info.paidCount?info.paidCount+" paid expansion"+(info.paidCount===1?"":"s")+" included":v012Mode?(s.profile?.starter?.role==="Farmer"&&s.profile?.starter?.state==="CLAIMED"?"1 starter farmland NFT (6 plots)":"Tutorial farm (6 plots)"):"6 starter fields included");
@@ -945,23 +947,24 @@ function renderLandInfo(){
 }
 async function checkLandPortfolio(){
  const s=chainWorld?.state(),account=s?.scope?.account,request=++landInfoRequest;
- const output=$("land-info-nfts");output.hidden=true;
+ const output=$("land-info-nfts"),title=v012Mode?starterLandTitle(s?.profile):null;output.hidden=!title;if(title)output.textContent="GH_PROPERTY #"+title.id+" · Owned · 6 base plots · Non-transferable";
  if(!account)return;
  try{const portfolio=await readNftPortfolio(account,{realm:s.scope.realm});if(request!==landInfoRequest||!landInfoDialog.open||chainWorld.state().scope?.account!==account)return;
   const ids=portfolio.assets.filter(x=>x.collection==="GH_PROPERTY"&&x.kind==="land").map(x=>"#"+x.id+" · Field "+(x.slot+1));
-  if(ids.length){output.textContent="Land NFT: "+ids.join(", ");output.hidden=false;}
+  if(ids.length){output.textContent=(title?"GH_PROPERTY #"+title.id+" · Starter (6 plots). ":"")+"Expansion NFTs: "+ids.join(", ");output.hidden=false;}
  }catch{/* Capacity remains authoritative even if the optional portfolio read fails. */}
 }
+const farmerCare=mountFarmerCare({root:$("farmer-care"),dialog:landInfoDialog,getState:()=>chainWorld?.state(),getIndex:()=>landInfoIndex,getBed:i=>fieldView.beds[i],submit:command=>{landInfoDialog.close();clearInput();vx=vz=0;void chainWorld.actCommand(command);}});
 function visitLandMarket(){
  const s=chainWorld?.state();if(!fullMode||!s?.scope||s.busy||s.pending||chainWork||landInfoDialog.open)return;
- landInfoIndex=target?.facility==="Land & irrigation"?target.i:Math.min(s.profile?.business?.land?.length??6,(s.profile?.business?.rules?.maxLand??12)-1);
- renderLandInfo();clearInput();landInfoDialog.showModal();$("land-info-close").focus();void checkLandPortfolio();
+ landInfoIndex=target?.type==="field"||target?.facility==="Land & irrigation"?target.i:Math.min(s.profile?.business?.land?.length??6,(s.profile?.business?.rules?.maxLand??12)-1);
+ renderLandInfo();clearInput();landInfoDialog.showModal();$("land-info-close").focus();void checkLandPortfolio();void farmerCare.refresh();
 }
 $("land-info-refresh").onclick=async()=>{
  if(landInfoRefreshing||!landInfoDialog.open)return;
  const s=chainWorld?.state();if(!s?.scope||s.busy||s.pending)return;
  landInfoRefreshing=true;renderLandInfo();
- try{await chainWorld.refresh();}finally{landInfoRefreshing=false;if(landInfoDialog.open){renderLandInfo();void checkLandPortfolio();}}
+ try{await chainWorld.refresh();}finally{landInfoRefreshing=false;if(landInfoDialog.open){renderLandInfo();void checkLandPortfolio();void farmerCare.refresh();}}
 };
 $("land-info-find").onclick=()=>{
  const s=chainWorld?.state(),index=Number($("land-info-find").dataset.index);
@@ -971,7 +974,8 @@ $("land-info-find").onclick=()=>{
 };
 $("land-info-close").onclick=()=>landInfoDialog.close();
 $("land-info-done").onclick=()=>landInfoDialog.close();
-landInfoDialog.addEventListener("close",()=>{landInfoRequest++;clearInput();canvas.focus();});
+landInfoDialog.addEventListener("close",()=>{landInfoRequest++;farmerCare.reset();clearInput();canvas.focus();});
+$("field-info-open").onclick=()=>{if(available()==="field")visitLandMarket();};
 function updateLandGuide(){
  if(!landGuide)return;
  const s=chainWorld?.state(),p=plots[landGuideIndex];
@@ -1158,7 +1162,7 @@ seedDialog.addEventListener("click",e=>{if(e.target===seedDialog){const b=seedDi
 
 function renderFieldControls(action,s){
  const picker=$("commercial-seed"),fert=$("commercial-fertilize"),trigger=$("field-seed-trigger"),refill=$("field-refill");
- picker.hidden=true;fert.hidden=true;trigger.hidden=true;refill.hidden=true;
+ picker.hidden=true;fert.hidden=true;trigger.hidden=true;refill.hidden=true;$("field-info-open").hidden=true;
  if(chainWork){
   const label={plant:"Planting",water:"Watering",fertilize:"Fertilizing",harvest:"Harvesting"}[chainWork.action];
   const progress=chainWork.submitted?Math.round(chainWork.elapsed/chainWork.duration*100):0;
@@ -1167,6 +1171,7 @@ function renderFieldControls(action,s){
  }
  if(action!=="field")return;
  const bed=fieldView.beds[target.i];
+ $("field-info-open").hidden=!(v012Mode&&starterLandTitle(s?.profile));
  if(!bed){$("action").disabled=true;setText("target","Field unavailable");return;}
  const now=Date.now();
  if(bed.kind==="empty"){

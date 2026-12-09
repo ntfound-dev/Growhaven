@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {starterLandTitle,parseWeather,parseFieldCare,parseFarmEquipment,careCommands} from "../gno3d/assets/farmer-care.mjs";
+import {worldCall} from "../gno3d/chain/world-contract.mjs";
+import {WORLD_V012_REALM,WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
+const typed=s=>'("'+s+'" string)';
+test("starter title represents one NFT with six plots, not tutorial ownership",()=>{assert.deepEqual(starterLandTitle({starter:{state:"CLAIMED",role:"Farmer"},propertyId:8}),{id:8,plots:6});assert.equal(starterLandTitle({starter:{state:"AVAILABLE",role:"Farmer"},propertyId:8}),null);});
+test("Farmer reads validate live schema and reject duplicate tools",()=>{assert.equal(parseWeather(typed("v1|heavyRain|900")).kind,"heavyRain");const care=parseFieldCare(typed("v1|10|25|70|true|false|false|false"));assert.equal(care.pests,true);assert.throws(()=>parseFieldCare(typed("v1|10|101|70|true|false|false|false")));assert.deepEqual(parseFarmEquipment(typed("v2|1,hoe,0,50,false")),[{id:1,kind:"hoe",uses:0,max:50,listed:false}]);assert.throws(()=>parseFarmEquipment(typed("v2|1,hoe,0,50,false|1,sickle,1,50,false")));});
+test("field actions require same authoritative crop and inventory",()=>{const care=parseFieldCare(typed("v1|10|25|70|true|false|false|false")),bed={kind:"wheat",source:"land",job:{ready:10}};assert.deepEqual(careCommands({care,bed,stock:{pesticide:1,cropMedicine:1},now:11000,index:2}).map(x=>x.action),["SprayCrop","TreatCrop","HarvestWheatWithStraw"]);assert.deepEqual(careCommands({care,bed:{...bed,job:{ready:20}},stock:{pesticide:1},now:11000,index:2}),[]);});
+test("typed repair only encodes a bounded manual V0.1.2 call",()=>{const account="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v";assert.equal(worldCall(account,WORLD_V012_REALM,{action:"RepairFarmTool",args:[12]}).messages[0].value.args[0],"12");assert.throws(()=>worldCall(account,WORLD_FULL_REALM,{action:"RepairFarmTool",args:[12]}));});

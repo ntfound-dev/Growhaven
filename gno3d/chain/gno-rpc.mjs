@@ -85,7 +85,7 @@ export function createRpc(fetcher=globalThis.fetch) {
     if(["Snapshot","Inventory","Production"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(method==="OrderCount"&&arg===undefined)args="";
     else if(method==="Order"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
-    else if(realm===WORLD_V012_REALM&&["CharacterProfile","StarterPackState","StarterPropertyID","TutorialState","PropertyPortfolio","Needs","Profession","KitchenInventory","WorkshopInventory","LandCropState","FarmerExtraInventory","LivestockWaterState","ApiaryState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_V012_REALM&&["CharacterProfile","StarterPackState","StarterPropertyID","TutorialState","PropertyPortfolio","Needs","Profession","KitchenInventory","WorkshopInventory","LandCropState","FarmerExtraInventory","FarmEquipmentState","LivestockWaterState","ApiaryState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(realm===WORLD_V012_REALM&&["LivestockStatus","ColonyStatus","ColonyCareState"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(realm===WORLD_V012_REALM&&method==="UsernameAvailable"&&typeof arg==="string"&&/^[A-Za-z0-9_]{3,20}$/.test(arg))args=JSON.stringify(arg);
     else if(realm===WORLD_V012_REALM&&method==="StarterPackTerms"&&["Farmer","Rancher","Chef","Craftsman"].includes(arg))args=JSON.stringify(arg);
@@ -94,6 +94,8 @@ export function createRpc(fetcher=globalThis.fetch) {
     else if(isWorldRealm(realm)&&method==="Asset"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(isWorldRealm(realm)&&method==="Leaderboard"&&["Farmer","Rancher","Community"].includes(arg))args=JSON.stringify(arg);
     else if(isFullWorldRealm(realm)&&["NPCQuota","FarmOverview","Happiness","CropJobs","DailyTask","QuestState","TutorialState","Achievements","DecorationState","BusinessCashFlow","CoinConversionState","CropInventory","BusinessState","BusinessTerms","LandState","ExtendedInventory","ExtendedProduction","IrrigationState","AssetPortfolio","EquippedTool","PropertyPortfolio","VehicleState","CosmeticState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_V012_REALM&&["WeatherState","FarmerExtraCatalog"].includes(method)&&arg===undefined)args="";
+    else if(realm===WORLD_V012_REALM&&method==="FieldCareState"&&Array.isArray(arg)&&arg.length===3&&validAddress(arg[0])&&["land","wheat","commercial"].includes(arg[1])&&Number.isSafeInteger(arg[2])&&arg[2]>=0&&arg[2]<(arg[1]==="commercial"?6:24))args=JSON.stringify(arg[0])+","+JSON.stringify(arg[1])+","+arg[2];
     else if(isFullWorldRealm(realm)&&method==="FacilityState"&&Array.isArray(arg)&&arg.length===2&&validAddress(arg[0])&&["Farmer","Rancher","Chef","Craftsman"].includes(arg[1]))args=arg.map(v=>JSON.stringify(v)).join(",");
     else if(isFullWorldRealm(realm)&&["WorldRules","BarterCount","SeasonalQuest","CoinSupply"].includes(method)&&arg===undefined)args="";
     else if(isFullWorldRealm(realm)&&method==="Barter"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);

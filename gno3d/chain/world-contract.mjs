@@ -61,6 +61,11 @@ export function worldCall(account,realm,command){
  const full=isFullWorldRealm(realm);
  if(realm===WORLD_V012_REALM){
   if(["ConvertCoin","ChangeProfession"].includes(action))throw Error("Use the V0.1.2 Marketplace or profession rules");
+  // Repair spends owned Parts and requires ordinary wallet approval, never a delegated grant.
+  if(action==="RepairFarmTool"){
+   if(args.length!==1)throw Error("Invalid equipment repair");
+   return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:action,args:[String(uint(args[0],1))]}}]};
+  }
   if(action==="ClaimProfessionStarter"){
    if(args.length)throw Error("Unexpected arguments");
    return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:action,args:[]}}]};

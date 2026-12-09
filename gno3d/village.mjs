@@ -22,6 +22,7 @@ import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {mountLeaderboard} from "./assets/village-leaderboard.mjs";
+import {buildCivicBoards} from "./assets/civic-boards.mjs";
 import {mountVillageDirectory,stationIcon} from "./assets/village-directory.mjs";
 import {mountLivestockPresentation} from "./assets/livestock-ui.mjs";
 import {createVillagePaving,alignPavingUV,roundedStreetGeometry} from "./assets/village-paving.mjs";
@@ -52,7 +53,8 @@ if(full){document.body.dataset.sharedHud="true";el("village-menu-wallet-status")
 const livestock=mountLivestockPresentation(trading,{full,v012,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
 const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
 const directory=mountVillageDirectory(el("directory"),STATIONS,choose,{estate:!!estate});
-const leaderboard=mountLeaderboard(el("station-data"));
+const leaderboard=mountLeaderboard(el("station-data"),{extended:v012});
+let civicBoards=null;
 function renderViews(){
  const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
  const collection=full&&animal&&stationView==="registry";trading.setCollectionView(collection);
@@ -178,7 +180,7 @@ async function refresh(){
  if(busy)return;busy=true;el("sync").disabled=true;readError="";render();el("network").textContent="Refreshing village…";
  try{data=await reader.village();el("network").textContent=data.farms+(data.farms===1?" farm":" farms")+" · "+data.orderCount+" requests";el("network").title="Onyx block "+data.height;}
  catch(e){readError=e.message;el("network").textContent="Village temporarily unavailable";}
- finally{busy=false;el("sync").disabled=false;render();renderViews();}
+ finally{busy=false;el("sync").disabled=false;civicBoards?.update(data?.leaderboards??null,!!readError);render();renderViews();}
 }
 el("sync").onclick=()=>{void refresh();if(trading.state().pending)el("village-wallet-hud").click();else if(trading.state().scope)void trading.sync();else if(full&&!trading.state().scope&&!trading.state().busy)void trading.resume();};mountTownFeed();renderViews();void refresh();if(full){void trading.resume();const requested=params.get("station"),destination=STATIONS.find(s=>s.id===canonicalVillageStation(requested));if(destination){choose(destination);if(requested==="kitchen"||requested==="warehouse")trading.setCafeTab(requested==="kitchen"?"cook":"stock");if(destination.id==="assets"&&["land","registry"].includes(params.get("view"))){stationView=params.get("view");trading.setLandView(stationView==="land");renderViews();}setPanel(true);}}
 async function startScene(){
@@ -356,7 +358,10 @@ async function startScene(){
    for(let i=0;i<9;i++){const a=-w/2+(i+.5)*w/9;box(g,a,2.39,d/2+.24,w/9-.02,.12,.8,i%2?cream:s.color);box(g,a,2.25,d/2+.61,w/9-.02,.24,.08,i%2?cream:s.color);}
    for(const a of [-w/2+.35,w/2-.35])box(g,a,1.8,d/2-.23,.12,1.25,.15,wood);
    if(isMarket){for(let i=0;i<5;i++){const a=-1.8+i*.88;box(g,a,1.28,d/2-.28,.72,.19,.6,0x8c6642);for(let j=0;j<5;j++)mesh(g,new T.IcosahedronGeometry(.105,0),[0xe5ba69,0x87a153,0xbc7352][i%3],a+(j%3-1)*.16,1.44,d/2-.37+Math.floor(j/3)*.2);}}
-   else if(isRank){for(let i=0;i<3;i++){const a=(i-1)*1.2,y=i===1?1.9:1.65;box(g,a,1.38,d/2-.25,.7,.3,.65,0x9b7a50);cyl(g,a,y,d/2-.25,.18,.1,.42,0xd8b56d,10);cyl(g,a,y-.28,d/2-.25,.07,.07,.18,0x866746,8);}}
+   else if(isRank){
+    if(v012&&!estate){civicBoards=buildCivicBoards(T,g);civicBoards.update(data?.leaderboards??null,!!readError);renderer.domElement.dataset.civicBoards="leaderboard,referral";}
+    else for(let i=0;i<3;i++){const a=(i-1)*1.2,y=i===1?1.9:1.65;box(g,a,1.38,d/2-.25,.7,.3,.65,0x9b7a50);cyl(g,a,y,d/2-.25,.18,.1,.42,0xd8b56d,10);cyl(g,a,y-.28,d/2-.25,.07,.07,.18,0x866746,8);}
+   }
    else{for(const a of [-1.4,0,1.4]){box(g,a,1.4,d/2-.28,.72,.36,.65,0x9b794f);for(const b of [-.25,.25])box(g,a+b,1.48,d/2-.6,.08,.48,.08,trim);}}
    obstacles.push(rect(x,z,w+.4,d+.35));
    if(isMarket){canopy(x-4,z+1.6,0xa76d46);canopy(x+4,z+1.6,0x758c54);crate(x-3.6,z-1.2);crate(x+3.6,z-1.2);barrel(x-3.5,z+3.1);flowers(x+3.8,z+3.5);}
@@ -597,6 +602,10 @@ async function startScene(){
    }
   }
   const hit=hits[0];if(!hit)return;
+  if(v012&&near==="ranks"){
+   let board=hit.object;while(board&&!board.userData.civicBoard)board=board.parent;
+   if(board?.userData.civicBoard){choose(STATIONS.find(s=>s.id==="ranks"));if(board.userData.civicBoard==="referral")leaderboard.openInvitations();setPanel(true);return;}
+  }
   let object=hit.object;while(object&&!object.userData.stationId)object=object.parent;
   if(object?.userData.stationId===near||(["well","workshop"].includes(object?.userData.stationId)&&(cafeFocus||cafeMode)))openNearby();
  });

@@ -18,6 +18,23 @@
 .rank-period{display:flex;align-items:baseline;justify-content:space-between;gap:5px;margin-bottom:9px}
 .rank-period-label{font:650 13px/1.2 system-ui}.rank-week{font:500 10px/1.2 system-ui;color:var(--rank-muted)}
 .rank-tabs{display:flex;border-bottom:1px solid var(--rank-line);margin-bottom:10px}
+.rank-tabs[data-extended=true]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding-bottom:6px}
+#station-panel.leaderboard-mode .rank-tabs[data-extended=true] .rank-tab{min-width:0;min-height:34px;padding:4px 1px;font-size:11px;border:1px solid transparent;border-radius:5px}
+#station-panel.leaderboard-mode .rank-tabs[data-extended=true] .rank-tab[aria-pressed=true]{background:#e5ead9;border-color:#aebd99}
+.rank-subtabs{display:flex;gap:5px;margin:5px 0 8px}
+#station-panel.leaderboard-mode .rank-subtabs button{flex:1;min-height:34px;border:1px solid var(--rank-line);border-radius:5px;background:transparent;color:var(--rank-ink);font:600 11px system-ui}
+#station-panel.leaderboard-mode .rank-subtabs button[aria-pressed=true]{background:#e5ead9;border-color:#9bab88}
+#station-panel.leaderboard-mode .rank-subtabs button:disabled{opacity:.5;cursor:not-allowed}
+.rank-number{display:inline-grid;place-items:center;min-width:25px;height:25px;border-radius:50%}
+.rank-number[data-medal="1"]{background:#ecd8a6;color:#71551f}
+.rank-number[data-medal="2"]{background:#e1e4df;color:#505b57}
+.rank-number[data-medal="3"]{background:#e5cbb5;color:#805334}
+.rank-invitations h3{font:700 17px Georgia,serif;margin:12px 0 4px}
+#station-panel.leaderboard-mode .rank-invitations p{font:400 11px/1.4 system-ui;margin:6px 0;color:var(--rank-muted)}
+.rank-invite-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-block:1px solid var(--rank-line);padding:10px 0;margin:12px 0;text-align:center}
+.rank-invite-stats dt{font:500 10px system-ui;color:var(--rank-muted)}
+.rank-invite-stats dd{font:700 20px Georgia,serif;margin:3px 0}
+.rank-code{padding:9px;border:1px dashed var(--rank-line);font:600 11px system-ui;color:var(--rank-muted);text-align:center}
 #station-panel.leaderboard-mode .rank-tab{flex:1;min-height:38px;padding:5px 2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--rank-muted);font:600 12px/1.2 system-ui}
 #station-panel.leaderboard-mode .rank-tab[aria-pressed=true]{color:var(--rank-ink);border-bottom-color:#64805a}
 .rank-table{width:100%;border-collapse:collapse;font:500 12px/1.35 system-ui;font-variant-numeric:tabular-nums}

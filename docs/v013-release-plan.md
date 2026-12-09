@@ -64,3 +64,6 @@ Candidate `ranking.gno` adds seven order-statistic boards, public identity rows,
 
 ## Referral reward checkpoint
 `referral-rewards.gno` adds gated qualification, point/achievement milestones, two referral rank categories and two proposed cosmetic GH_PROPERTY classes. Both public write entry points remain disabled by compile-time constants. No payout, deployment or frontend switch. Final anti-abuse policy, migration and compilation remain blockers.
+
+## Security checkpoint
+[Security audit](v013-security-audit.md): server-only social binding primitive, disabled on-chain risk-review gate, replay/expiry checks, candidate verification staging and 1k/10k index fixtures. No live OAuth, configured reviewer, measured gas/storage, migration or deployment. See blockers before enabling reward.

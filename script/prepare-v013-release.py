@@ -170,15 +170,15 @@ def build(dst):
                 patch_activity(target)
                 patch_ranking(target)
                 patch_referral_rewards(target)
-                for module in ("referral.gno", "equipment.gno", "fence.gno", "activity.gno", "ranking.gno", "referral-rewards.gno"):
+                for module in ("referral.gno", "equipment.gno", "fence.gno", "activity.gno", ranking.gno", "referral-rewards.gno", "identity-review.gno"):
                     (target / module).write_text((ROOT / "contracts/v013" / module).read_text())
             packages.append({"realm": PREFIX + new, "files": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
         manifest = {"schema": 1, "release": "growhavenV0.1.3", "stage": "development-incomplete",
                     "broadcast_authorized": False, "chain": "onyx-1",
                     "source_commit": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
                     "packages": packages, "existing_dependency": PREFIX + "grow",
-                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft", "primary-production-evidence", "referral-order-evidence", "rank-index-candidate", "wealth-index-candidate", "operating-cash-candidate", "referral-qualification-and-points-disabled", "referral-rankings", "referral-cosmetic-rewards-disabled"],
-                    "blocked": ["qualification-policy-and-anti-wash-audit", "reward-policy-budget-and-enablement", "ranking-policy-and-benchmark", "earnings-accounting-audit", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
+                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft", "primary-production-evidence", "referral-order-evidence", "rank-index-candidate", "wealth-index-candidate", "operating-cash-candidate", "referral-qualification-and-points-disabled", "referral-rankings", "referral-cosmetic-rewards-disabled", "referral-review-disabled"],
+                    "blocked": ["social-provider-verification-and-wallet-proof", "qualification-policy-and-anti-wash-audit", "reward-policy-budget-and-enablement", "ranking-policy-and-benchmark", "earnings-accounting-audit", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned incomplete V0.1.3 development candidate. Do not deploy.")
 

@@ -52,6 +52,7 @@ func referralStatus(id int)string{
  rec:=referralRecord(id);if rec==nil{return "unregistered"}
  if rec.rewarded{return "Rewarded"}
  if rec.qualifiedAt>0{return "Qualified"}
+ if review:=referralReviewFor(id);review!=nil&&review.decision=="invalid"{return "Invalid"}
  if farms.get(characterOwners.get(id))==nil{return "Registered"}
  return "Pending"
 }

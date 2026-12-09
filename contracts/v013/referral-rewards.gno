@@ -30,6 +30,7 @@ func qualifyReferralV013(owner address,now int64)string{
  if p==nil||!referralEvidenceReady(f)||now<=0{return "referral evidence incomplete"}
  rec:=referralRecord(p.id)
  if rec==nil||rec.parent<=0||rec.parent>=p.id||rec.qualifiedAt!=0||rec.rewarded{return "referral unavailable"}
+ if !reviewFresh(p.id,now){return "fresh referral risk review required"}
  parent:=characterOwners.get(rec.parent);a:=farms.get(parent)
  if parent==owner||!starterComplete(a)||profileFor(parent)==nil{return "referrer unavailable"}
  v:=&a.referralRewards

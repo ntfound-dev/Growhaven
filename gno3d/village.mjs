@@ -589,7 +589,7 @@ async function startScene(){
    remote.x=worldPos(v.x);remote.z=worldPos(v.z);
   }
  }
- const presence=createPresence({world:v012?"v012":"legacy",onVisitors:updateVisitors,onStatus:message=>{el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";}});
+ const presence=createPresence({world:v012?"v012":"legacy",onVisitors:updateVisitors,onStatus:message=>{el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
  el("presence-toggle").disabled=!!estate;el("presence-toggle").onclick=()=>{if(!estate)return presence.active()?presence.stop():presence.start();};
  addEventListener("pagehide",()=>presence.stop());document.addEventListener("visibilitychange",()=>{if(document.hidden&&presence.active())presence.stop();});
  const pressed=new Set(),mapping={w:"up",arrowup:"up",s:"down",arrowdown:"down",a:"left",arrowleft:"left",d:"right",arrowright:"right"};

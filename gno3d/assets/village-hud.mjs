@@ -25,7 +25,7 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
  el("village-menu-help").href=v012?"./onboarding-v012.html":"./world-play.html?realm=full";
  function refresh(){
   const s=trading.state(),g=s.gameplay??{},inv=s.data?.inventory??s.displayData?.inventory;
-  const text=s.scope?(s.busy?"Working…":s.pending?"Review pending transaction":inv?.claimed?"Wallet connected":"Claim or sync your farm"):"Connect Adena";
+  const text=s.scope?(s.busy?"Working…":s.pending?"Review pending transaction":inv?.claimed?"Wallet connected":"Claim or sync your farm"):"Wallet not connected";
   el("village-menu-wallet-status").textContent=text;
   el("village-menu-account").textContent=s.scope?s.scope.account:"Not connected";
   el("village-menu-wallet-status").dataset.connected=String(!!s.scope&&!s.pending&&!s.busy);

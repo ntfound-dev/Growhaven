@@ -4,6 +4,8 @@ import {chromium} from "playwright";
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
 const three=await readFile(new URL("../node_modules/three/build/three.module.js",import.meta.url));
 await mkdir("browser-evidence",{recursive:true});
+async function captureDialog(page,id,name){const modal=page.locator(id);await modal.waitFor({state:"visible"});const layout=await modal.evaluate(e=>{const r=e.getBoundingClientRect(),header=e.querySelector("header"),style=getComputedStyle(e),primary=[...e.querySelectorAll(".game-primary,.game-primary-fallback")].filter(b=>b.getClientRects().length&&getComputedStyle(b).backgroundColor==="rgb(86, 115, 75)");return {width:innerWidth,left:r.left,right:r.right,scroll:e.scrollWidth,client:e.clientWidth,font:style.fontSize,header:getComputedStyle(header).backgroundColor,backdrop:getComputedStyle(e,"::backdrop").backgroundColor,modal:e.matches(":modal"),primary:primary.length,primaryHeight:primary[0]?.getBoundingClientRect().height??0};});assert.equal(layout.width,360);assert.ok(layout.left>=0&&layout.right<=360&&layout.scroll<=layout.client+1,JSON.stringify(layout));assert.equal(layout.font,"14px");assert.equal(layout.header,"rgb(107, 74, 43)");assert.match(layout.backdrop,/^rgba\(22, 27, 21, 0\.72/);assert.equal(layout.modal,true);assert.ok(layout.primary<=1);if(layout.primary)assert.ok(layout.primaryHeight>=54);await page.screenshot({path:"browser-evidence/round1-"+name+"-360.png"});}
+
 const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 try{
  // Real village panel at 360 CSS pixels, with an isolated locked wallet.
@@ -35,6 +37,7 @@ try{
    if(view==="rankings"){assert.equal(await page.locator(".rank-tab").count(),7);assert.equal(await page.locator('.rank-tab[aria-pressed=true]').evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(242, 193, 78)");}
    await page.screenshot({path:"browser-evidence/quest-"+name+"-360.png"});
   }
+  await page.locator("#station-close").click();await page.locator("#village-menu-toggle").click();await captureDialog(page,"#village-game-menu","menu-locked");await page.locator("#village-wallet-details summary").click();await captureDialog(page,"#village-game-menu","menu-locked-details");await page.locator("#village-game-menu [data-close]").click();await page.locator("#village-session-toggle").click();await captureDialog(page,"#village-session-dialog","auto-sign-locked");await page.locator("#village-session-dialog [data-close]").click();
  }finally{await lockedContext.close();}
  // Render the genuine v012 Quest UI with a read-only wallet session fixture.
  // The fixture supplies inventory only; no write method can submit a transaction.
@@ -48,7 +51,7 @@ try{
    export function createVillageSession(){
     const scope={account:"g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",realm:"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_2"};
     const data={inventory:{claimed:true,coins:56,wheat:8,corn:12},business:{used:20,capacity:48,stock:{}},orders:[],barters:{rows:[]}};
-    let grant=false;return original({resume:async()=>scope,connect:async()=>scope,recovery:()=>null,read:async()=>data,sessionStatus:()=>grant?{available:true,active:true,address:"fixture-session",expiresAt:Date.now()/1000+600}:{available:true},enableGameplay:async()=>{grant=true;},endGameplay:async()=>{grant=false;},submit:async()=>{throw Error("Read-only fixture");}});
+    let grant=false;const state=new URLSearchParams(location.search).get("fixturePending"),pending=state==="hash"?{state:"hash",hash:"A".repeat(64)}:state==="request"?{state:"request"}:null;const expired=new URLSearchParams(location.search).has("fixtureExpired");if(expired)grant=true;return original({resume:async()=>scope,connect:async()=>scope,recovery:()=>pending,read:async()=>data,receipt:async()=>({status:"pending",hash:pending?.hash}),sessionStatus:()=>grant?{available:true,active:!expired,address:"fixture-session",expiresAt:Date.now()/1000+(expired?-60:600)}:{available:true},enableGameplay:async()=>{grant=true;},endGameplay:async()=>{grant=false;},submit:async()=>{throw Error("Read-only fixture");}});
    }
   `}));
   const page=await connectedContext.newPage();await page.goto(base+"/gno3d/village.html?realm=v012&station=quests",{waitUntil:"domcontentloaded"});
@@ -68,15 +71,28 @@ try{
    await page.screenshot({path:"browser-evidence/quest-connected-"+name+"-360.png"});
   }
   // Close Quest Board before opening the real Auto-sign dialog with the simulated grant.
-  await page.locator("#station-close").click();await page.locator("#village-session-toggle").click();
+  await page.locator("#station-close").click();await page.locator("#village-menu-toggle").click();await captureDialog(page,"#village-game-menu","menu-connected");await page.locator("#village-wallet-details summary").click();await captureDialog(page,"#village-game-menu","menu-connected-details");await page.locator("#village-wallet-details summary").click();await page.locator("#village-menu-feed").click();await captureDialog(page,"#town-feed","feed-first");await page.locator("#feed-play").click();await captureDialog(page,"#town-feed","feed-playing");await page.locator("#feed-play").filter({hasText:"Replay clip"}).waitFor({state:"visible",timeout:12000});await captureDialog(page,"#town-feed","feed-replay");await page.locator("#feed-next").click();await captureDialog(page,"#town-feed","feed-middle");await page.locator("#feed-next").click();await captureDialog(page,"#town-feed","feed-last");await page.emulateMedia({reducedMotion:"reduce"});await captureDialog(page,"#town-feed","feed-reduced-motion");await page.locator("#feed-close").click();await page.emulateMedia({reducedMotion:"no-preference"});await page.locator("#village-session-toggle").click();
   const dialog=page.locator("#village-session-dialog"),consent=page.locator("#village-session-consent"),enable=page.locator("#v012-session-enable"),revoke=page.locator("#v012-session-end");
   assert.equal(await dialog.isVisible(),true);assert.equal(await enable.isDisabled(),true);assert.equal(await revoke.isVisible(),false);assert.equal(await dialog.locator(".village-session-warning li").count(),5);
   assert.equal(await consent.evaluate(e=>e.getBoundingClientRect().width),28);assert.equal(await page.locator("#village-session-hint").isVisible(),true);
-  const captureSession=async name=>{assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.equal(await dialog.locator(".village-session-warning").isVisible(),true);await page.screenshot({path:"browser-evidence/auto-sign-"+name+"-360.png"});};
+  const captureSession=async name=>{assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.equal(await dialog.locator(".village-session-warning").isVisible(),true);await page.screenshot({path:"browser-evidence/auto-sign-"+name+"-360.png"});await captureDialog(page,"#village-session-dialog","auto-sign-"+name);};
   await captureSession("unchecked");await consent.check();assert.equal(await enable.isEnabled(),true);assert.equal(await page.locator("#village-session-hint").isVisible(),false);await captureSession("checked");
-  await enable.click();await revoke.waitFor({state:"visible"});assert.equal(await enable.isVisible(),false);assert.match(await page.locator("#v012-session-state").textContent(),/Active until/);await captureSession("active");
+  await enable.click();await revoke.waitFor({state:"visible"});assert.equal(await enable.isVisible(),false);assert.match(await page.locator("#v012-session-state").textContent(),/Active until/);await captureSession("active");assert.equal(await revoke.evaluate(e=>getComputedStyle(e).borderColor),"rgb(163, 68, 50)");
   page.once("dialog",d=>d.accept());await revoke.click();await enable.waitFor({state:"visible"});assert.equal(await enable.isDisabled(),true);
   assert.doesNotMatch(await dialog.textContent(),/Manual approval|Bag updated\./);
+  await captureSession("revoked");await page.locator("#village-session-dialog [data-close]").click();
+  // A recovery dialog is not an empty modal when there is no unresolved trade.
+  assert.equal(await page.locator("#village-recovery-dialog").isVisible(),false);assert.equal(await page.locator("#village-wallet-hud").isVisible(),false);
+  for(const state of ["request","hash"]){
+   await page.goto(base+"/gno3d/village.html?realm=v012&fixturePending="+state,{waitUntil:"domcontentloaded"});
+   await page.locator("#village-wallet-hud").waitFor({state:"visible",timeout:45000});
+   await page.locator("#village-menu-toggle").click();await captureDialog(page,"#village-game-menu","menu-pending-"+state);
+   await page.locator("#village-menu-wallet-review").click();await captureDialog(page,"#village-recovery-dialog","recovery-"+state);
+   if(state==="request"){assert.equal(await page.locator("#village-reviewed").isDisabled(),true);await page.locator("#village-review-check").check();assert.equal(await page.locator("#village-reviewed").isEnabled(),true);await captureDialog(page,"#village-recovery-dialog","recovery-checked");}
+   else{assert.equal(await page.locator("#village-receipt").isVisible(),true);await page.locator(".recovery-details summary").click();await captureDialog(page,"#village-recovery-dialog","recovery-hash-details");}
+   await page.locator("#village-recovery-close").click();
+  }
+  await page.goto(base+"/gno3d/village.html?realm=v012&fixtureExpired=1",{waitUntil:"domcontentloaded"});await page.locator("#village-session-toggle").click();await page.locator("#v012-session-end").waitFor({state:"visible"});assert.equal(await page.locator("#v012-session-end").evaluate(e=>e.classList.contains("game-danger")),false);await captureDialog(page,"#village-session-dialog","auto-sign-expired");
  }finally{await connectedContext.close();}
  for(const viewport of [{name:"desktop",width:1440,height:900},{name:"mobile",width:844,height:390}]){
   const ctx=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},isMobile:viewport.name==="mobile",hasTouch:viewport.name==="mobile",deviceScaleFactor:1});

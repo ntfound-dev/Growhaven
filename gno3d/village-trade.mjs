@@ -83,6 +83,15 @@ export function questWalletMessage(value){
  const raw=String(value?.message??value??"");
  return isWalletLocked(value)?{locked:true,title:"Your wallet is locked",text:"Unlock Adena to see village requests."}:{locked:false,text:raw.replace(/\s*\[[A-Z0-9_]+\s*\/\s*(?:\d+|unknown)\]/gi,"").trim()};
 }
+// UI-only error copy. Never treats an uncertain approval as failed or safe to resend.
+function sessionFeedback(error){
+ const raw=String(error?.message??error??"");
+ if(isWalletLocked(error))return "Unlock Adena, then check your session before trying again.";
+ if(/InsufficientFee|fee rejected|network fee/i.test(raw))return "Adena rejected or could not verify the fee. Check the original request and network fee before trying again.";
+ if(/wallet account changed|original Adena account/i.test(raw))return "Your wallet account changed. Return to the original Adena account and check the session.";
+ if(/wrong or unsynced|connect Adena to Onyx/i.test(raw))return "Check that Adena is connected to Onyx and the network is synced.";
+ return "Session request needs checking. Open Adena Activity and Manage Sessions before trying again. Do not resend an unresolved request.";
+}
 export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,v012=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},atWorkshopStation=()=>null}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
  let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds",cafeTab="food",chefSlot=0,chefChoice=null,workshopTab="craft",workshopStation=null,workshopSlot=0,workshopChoice=null;
@@ -100,7 +109,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  function line(parent,text){const p=doc.createElement("p");p.textContent=text;parent.append(p);}
  function field(parent,label,values,min,max,initial){const l=doc.createElement("label");l.textContent=label;const input=doc.createElement(values?"select":"input");if(values)for(const v of values){const o=doc.createElement("option");o.value=v;o.textContent=fullGoods.includes(v)||fullSupplies.includes(v)?itemName(v):v;input.append(o);}else{input.type="number";input.min=min;input.max=max;input.step=1;input.value=initial;input.required=true;}l.append(input);parent.append(l);return input;}
  function form(parent,fields,action,make,locked,title){const f=doc.createElement("form"),inputs=fields.map(x=>field(f,...x));const b=doc.createElement("button");b.type="submit";b.textContent=title;b.disabled=locked;f.append(b);f.onsubmit=e=>{e.preventDefault();try{void submit({action,args:make(inputs.map(x=>x.type==="number"?Number(x.value):x.value))});}catch(e){msg(e.message);}};parent.append(f);}
- async function task(fn,reportSession=false){if(working)return;if(reportSession)sessionMessage="";working=true;render();try{await fn();}catch(e){msg(e);if(reportSession)sessionMessage=questWalletMessage(e).text;}finally{
+ async function task(fn,reportSession=false){if(working)return;if(reportSession)sessionMessage="";working=true;render();try{await fn();}catch(e){msg(e);if(reportSession)sessionMessage=sessionFeedback(e);}finally{
   const s=session.state();if(full&&landView&&selected?.id==="assets"&&s.data?.inventory.claimed&&!s.pending&&!s.land){try{await session.readLand();}catch{/* No write without an authoritative offer. */}}
   working=false;phase="";render();onChange();scheduleRecovery();
  }}
@@ -163,10 +172,10 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   if(full){
    const g=s.gameplay??{},enable=el("v012-session-enable"),end=el("v012-session-end"),consent=el("village-session-consent"),state=el("v012-session-state"),hint=el("village-session-hint"),notice=el("village-session-message"),grant=!!g.address||!!g.active;
    el("v012-session").hidden=!s.scope;
-   state.textContent=g.stage||(g.unresolved?"Review Adena session":g.active?"Active until "+new Date(g.expiresAt*1000).toLocaleTimeString():g.address?"Inactive · revoke first":"");
+   state.textContent=g.stage||(g.unresolved?"Review Adena session":g.active?"Active until "+new Date(g.expiresAt*1000).toLocaleTimeString():g.address?"Inactive. Revoke the previous grant first.":"");
    state.hidden=!state.textContent;
    enable.hidden=grant;enable.disabled=locked||!g.available||grant||!!g.unresolved||!consent.checked;
-   end.hidden=!grant;end.disabled=active||!!p||!g.address;
+   end.hidden=!grant;end.disabled=active||!!p||!g.address;end.classList.toggle("game-danger",!!g.active);
    consent.disabled=active||!!p||grant;hint.hidden=grant||consent.checked||!s.scope;
    notice.textContent=sessionMessage;notice.hidden=!sessionMessage;
   }

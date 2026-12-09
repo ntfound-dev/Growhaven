@@ -1,0 +1,45 @@
+/* Shared village dialogs. Other screen groups remain out of scope until their round. */
+.village-game-dialog{
+ box-sizing:border-box;width:min(var(--game-dialog-width),calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);
+ margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;scroll-padding-top:var(--game-header-height);
+ background:var(--paper-paper);color:var(--paper-ink);border:var(--game-frame-border) solid var(--paper-wood);
+ border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);font:var(--game-dialog-font-size)/1.4 var(--paper-body)
+}
+.village-game-dialog::backdrop{background:var(--paper-backdrop)}
+.village-game-dialog [hidden]{display:none!important}
+.village-game-dialog>header{
+ position:sticky;top:0;z-index:2;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--game-header-height);
+ margin:0;padding:7px var(--paper-content-gutter);background:var(--paper-wood);color:var(--paper-on-wood);border:0;border-radius:7px 7px 0 0
+}
+.village-game-dialog>header h2{font:700 24px/1.2 var(--paper-display);margin:0;color:inherit;min-width:0;letter-spacing:0}
+.village-game-dialog>header button{flex:none;min-width:36px;min-height:36px;padding:0;margin:0;background:none;color:inherit;border:0;box-shadow:none;font:600 24px/1 var(--paper-body)}
+.village-game-dialog .game-dialog-content{display:grid;gap:10px;padding:12px var(--paper-content-gutter) var(--paper-content-bottom)}
+.village-game-dialog p{margin:0}
+.village-game-dialog :is(button,a,summary){box-sizing:border-box;touch-action:manipulation}
+.village-game-dialog .game-primary,.village-game-dialog:not(:has(.game-primary:not([hidden]))) .game-primary-fallback{
+ display:flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;width:100%;min-height:var(--paper-primary-height);
+ padding:8px 12px;margin:0 0 var(--game-action-press);border:var(--game-action-border) solid var(--paper-primary-line);border-bottom-width:var(--game-action-edge);
+ border-radius:var(--paper-primary-radius);background:var(--paper-primary);color:var(--paper-on-wood);box-shadow:none;font:700 17px/1.2 var(--paper-display);text-decoration:none;cursor:pointer
+}
+.village-game-dialog .game-primary:not(:disabled):active,.village-game-dialog:not(:has(.game-primary:not([hidden]))) .game-primary-fallback:not(:disabled):active{transform:translateY(var(--game-action-press))}
+.village-game-dialog .game-secondary{min-height:var(--game-control-height);padding:7px 10px;border:1px solid var(--paper-line);border-radius:7px;background:transparent;color:var(--paper-ink);font:650 14px/1.3 var(--paper-body);box-shadow:none}
+.village-game-dialog .game-danger{border:2px solid var(--paper-danger-line);border-radius:var(--paper-radius);color:var(--paper-danger);background:transparent;font-weight:700}
+.village-game-dialog .game-chip{min-height:var(--game-control-height);padding:6px 11px;border:1px solid transparent;border-radius:999px;background:var(--paper-chip);color:var(--paper-muted);font:650 14px/1.3 var(--paper-body)}
+.village-game-dialog .game-chip[aria-pressed=true]{background:var(--paper-gold);border-color:var(--paper-gold-line);color:var(--paper-ink)}
+.village-game-dialog .game-warning{padding:9px;border:1px solid var(--paper-warning-line);border-radius:7px;background:var(--paper-warning);color:var(--paper-warning-ink);font:14px/1.35 var(--paper-body)}
+.village-game-dialog .game-risk-list{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.village-game-dialog .game-risk-list li{display:grid;grid-template-columns:17px minmax(0,1fr);align-items:start;gap:6px}
+.village-game-dialog .game-risk-list li::before{content:"";display:block;width:17px;height:17px;margin-top:1px;background:currentColor;mask:var(--game-warning-mark) center/contain no-repeat}
+.village-game-dialog .game-info-rows{display:grid;gap:0}
+.village-game-dialog .game-info-rows>div{display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid var(--paper-line);font:14px/1.35 var(--paper-body)}
+.village-game-dialog .game-info-rows strong{margin-left:auto;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.village-game-dialog .game-consent{display:flex;align-items:flex-start;gap:9px;margin:0;font:650 14px/1.35 var(--paper-body);cursor:pointer}
+.village-game-dialog .game-consent input{appearance:auto;width:var(--game-consent-size);height:var(--game-consent-size);flex:none;margin:0;accent-color:var(--paper-primary);cursor:pointer}
+.village-game-dialog :is(button,input,a,summary):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
+.village-game-dialog>header button:focus-visible{outline-color:var(--paper-gold)}
+.village-game-dialog button:disabled{opacity:.55;cursor:not-allowed}
+@media(hover:hover) and (pointer:fine){
+ .village-game-dialog .game-primary:not(:disabled):hover,.village-game-dialog:not(:has(.game-primary:not([hidden]))) .game-primary-fallback:not(:disabled):hover{background:var(--hud-action)}
+ .village-game-dialog .game-chip:not([aria-pressed=true]):not(:disabled):hover{background:var(--paper-tab)}
+}
+@media(prefers-reduced-motion:reduce){.village-game-dialog button{transition:none}}

@@ -27,6 +27,16 @@
  --paper-radius: 10px;
  --paper-primary-radius: 14px;
  --paper-primary-height: 54px;
+ --game-frame-border: 3px;
+ --game-header-height: 54px;
+ --game-action-border: 2px;
+ --game-action-edge: 6px;
+ --game-action-press: 4px;
+ --game-control-height: 44px;
+ --game-consent-size: 28px;
+ --game-dialog-font-size: 14px;
+ --game-dialog-width: 354px;
+ --game-warning-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2 1.5 17h17L10 2ZM10 7v4m0 3v.1'/%3E%3C/svg%3E");
  --paper-content-gutter: 12px;
  --paper-content-bottom: 16px;
  --ink: #273b2c;

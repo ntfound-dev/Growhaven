@@ -67,6 +67,41 @@ export function unifiedWheatBatch(session,view,index,now,selected) {
  return batch&&batch.ids.every(id=>view.beds[id]?.kind!=="commercial")?batch:null;
 }
 
+// V0.1.2 uses the same canonical land records for every crop. Legacy worlds
+// retain their original wheat-only batch policy. One user click, one command.
+export function unifiedFieldBatch(session,view,index,now,selected="wheat"){
+ const p=session?.profile,b=p?.business;
+ if(session?.scope?.realm!==WORLD_V012_REALM||b?.primary!=="Farmer")return unifiedWheatBatch(session,view,index,now,selected);
+ if(!b.landCrops||p.starter?.state!=="CLAIMED"||!p.propertyId||!Number.isInteger(index)||index<0||index>=24)return null;
+ const first=view.beds[index];if(first?.source!=="land"||first.index!==index)return null;
+ const options=fieldCommands(session,first,index,now,selected);
+ const specs={
+  Plant:{action:"PlantLandCropBatch",gesture:"plant",limit:fieldSeedCount(session,selected)},
+  Water:{action:"WaterBatch",gesture:"water",limit:b.irrigation?.water},
+  Fertilize:{action:"FertilizeWheatBatch",gesture:"fertilize",limit:p.inventory?.fertilizer},
+  Harvest:{action:"HarvestBatch",gesture:"harvest",limit:3}
+ };
+ const order=[index,...view.beds.map((_,i)=>i).filter(i=>i!==index).sort((a,c)=>Math.abs(a-index)-Math.abs(c-index)||a-c)];
+ // Conservative upper bound from the deployed crop specs (grass 4 + fertilizer 1).
+ // Actual yields and storage checks remain the contract's authority.
+ const maxYield=bed=>{const item=bed.job?.item||"wheat";const base=item==="grass"?4:["corn","tomato","carrot","herbal","coffee","flower","fiber"].includes(item)?3:2;return base+(bed.job?.fertilized?1:0);};
+ for(const {label} of options){
+  const spec=specs[label];if(!spec||!Number.isFinite(spec.limit)||spec.limit<2)continue;
+  let free=b.capacity-b.used;const ids=[];
+  for(const i of order){
+   if(ids.length>=Math.min(3,spec.limit))break;
+   const bed=view.beds[i];if(i>=24||bed?.source!=="land"||bed.index!==i)continue;
+   if(!fieldCommands(session,bed,i,now,selected).some(cmd=>cmd.label===label))continue;
+   if(label==="Harvest"){const amount=maxYield(bed);if(!Number.isFinite(free)||free<amount){if(i===index)break;continue;}free-=amount;}
+   ids.push(i);
+  }
+  if(ids.length<2)continue;
+  ids.sort((a,c)=>a-c);const mask=ids.reduce((m,i)=>m|(1<<i),0);
+  return {action:spec.action,args:label==="Plant"?[selected,mask]:[mask],ids,label:label+" "+ids.length+" plots",gesture:spec.gesture};
+ }
+ return null;
+}
+
 // Informational care status; it does not grant actions that the deployed realm forbids.
 export function fieldCareHint(session,bed,now){
  if(!bed||bed.kind==="empty"||!bed.job?.ready||bed.job.ready*1000<=now)return "";

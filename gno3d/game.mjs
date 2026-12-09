@@ -4,7 +4,7 @@ import {createGameNotice} from "./assets/game-notice.mjs";
 import {mountFarmerCare,starterLandTitle} from "./assets/farmer-care.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud,updateFarmResourceHud} from "./world-hud.mjs?v=resource26";
 import {mountGameViewport} from "./visible-viewport.mjs?v=ranch18";
-import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedWheatBatch} from "./unified-fields.mjs";
+import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedFieldBatch} from "./unified-fields.mjs";
 import * as T from "three";
 import {readAvatar,avatarStyle} from "./assets/player-avatar.mjs";
 import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture} from "./assets/environment.mjs";
@@ -1097,7 +1097,7 @@ function submitFieldAction(label){
  void chainWorld.actCommand({action:c.action,args:c.args},{onSubmitted:()=>{if(chainWork===visual)visual.submitted=true;}});
 }
 function currentFieldBatch(s){
- return fullMode&&!chainWork&&target?.type==="field"?unifiedWheatBatch(s,fieldView,target.i,Date.now(),$("commercial-seed").value):null;
+ return fullMode&&!chainWork&&target?.type==="field"?unifiedFieldBatch(s,fieldView,target.i,Date.now(),$("commercial-seed").value):null;
 }
 $("quick-batch").onclick=()=>{if(available()!=="field")return;const batch=currentFieldBatch(chainWorld.state());if(!batch||!startChainWork(batch.gesture,target))return;const visual=chainWork;void chainWorld.actCommand({action:batch.action,args:batch.args},{onSubmitted:()=>{if(chainWork===visual)visual.submitted=true;}});};
 $("tether-toggle").onclick=()=>{if(work||natureWork||shopOpen||storageOpen||target?.type!=="feed"||!nearFeed(target.i,player.position.x,player.position.z))return;state=natureAction(state,"toggleTether",target.i);persist();notify(state.nature.tied[target.i]?"Cow tethered":"Tether removed · cow stays in stall");ui()};

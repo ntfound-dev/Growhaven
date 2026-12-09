@@ -48,3 +48,5 @@ body.visible-game-viewport #farm-hud-dock .stat b{overflow-wrap:anywhere}
 @media(max-height:480px) and (orientation:landscape){
  body.visible-game-viewport .controls #pad{width:90px;height:90px}
 }
+
+@media(pointer:coarse){body.visible-game-viewport .keyboard{display:none!important}}

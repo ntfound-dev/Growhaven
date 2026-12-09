@@ -26,3 +26,6 @@ body[data-shared-hud] .village-dock #cafe-menu{font-size:12px}
 :is(#village-game-hud,.village-header,.village-map,.village-dock) :is(button,a):focus-visible{outline:2px solid var(--hud-focus);outline-offset:2px}
 @media(max-width:350px){#village-game-hud>div{gap:3px}#village-game-hud>div>button,#village-game-hud #village-camera-actions button{width:36px;min-width:36px;min-height:36px}}
 @media(hover:hover) and (pointer:fine){#village-game-hud button:not(:disabled):hover{background:var(--hud-control-hover)}}
+
+/* Touch users already have an analog stick; retain hints for keyboard users. */
+@media(pointer:coarse){.keyboard{display:none!important}}

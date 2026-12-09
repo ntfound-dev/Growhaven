@@ -35,7 +35,8 @@ test("Gameplay HUD uses themed green controls and suppresses empty seed selectio
  assert.match(game,/fieldRefillAvailable\(s,bed,now\)/);
 });
 
-import {installCollapsibleHud,installCameraDisclosure,farmDockCSS} from "../gno3d/world-hud.mjs";
+import {installCollapsibleHud,installCameraDisclosure} from "../gno3d/world-hud.mjs";
+const farmDockCSS=readFileSync(new URL("../gno3d/assets/farm-dock-ui.css",import.meta.url),"utf8")+"\n"+readFileSync(new URL("../gno3d/assets/farm-graphics-ui.css",import.meta.url),"utf8");
 test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
  const node=()=>({children:[],attrs:{},hidden:false,open:false,append(...x){this.children.push(...x)},after(...x){this.children.push(...x)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
  const hud=node(),mode=node(),wallet=node(),camera=node(),graphics=node(),header=node(),created=[];
@@ -122,7 +123,7 @@ test("Auto-sign icon reuses the wallet trigger in the independent camera dock",(
 });
 
 test("Full farm graphics popover matches wallet palette and keeps diagnostics collapsed",()=>{
- assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu\[open\]>\.graphics-content\{[^}]*width:min\(192px,100%\)[^}]*background:#fbf8f0/);
+ assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu\[open\]>\.graphics-content\{[^}]*width:min\(192px,100%\)[^}]*background:var\(--paper-paper\)/);
  assert.match(farmDockCSS,/#farm-top-navigation #graphics-quality button\{[^}]*min-height:32px!important/);
  assert.match(farmDockCSS,/#farm-top-navigation #graphics-menu \.graphics-diagnostics:not\(\[open\]\)>small\{display:none!important\}/);
 });

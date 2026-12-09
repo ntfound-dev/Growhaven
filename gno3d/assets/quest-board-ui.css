@@ -15,7 +15,7 @@
  border:3px solid var(--paper-wood);border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);
  scrollbar-width:thin;scrollbar-color:#936b44 #e4c79b;touch-action:pan-x pan-y;
  font-size:12px;
- --quest-frame-inset:0px;--quest-header-height:80px;--quest-tabs-height:74px;
+ --quest-frame-inset:0px;--quest-header-height:72px;--quest-tabs-height:74px;
  scroll-padding-top:calc(var(--quest-frame-inset) + var(--quest-header-height) + var(--quest-tabs-height));scroll-padding-bottom:16px;
 }
 #station-panel.quest-surface:not(.station-recovery)>*{flex-shrink:0;min-width:0}
@@ -76,7 +76,7 @@
 /* Two-row header; tab and scroll offsets come from the shell. */
 #station-panel.quest-surface:not(.station-recovery) .station-title{
  position:sticky;top:var(--quest-frame-inset);box-sizing:border-box;display:grid;
- grid-template-columns:minmax(0,1fr) auto;grid-template-rows:34px 30px;gap:4px;
+ grid-template-columns:minmax(0,1fr) auto;grid-template-rows:32px 24px;gap:4px;
  height:var(--quest-header-height);min-height:var(--quest-header-height);padding:6px 9px;box-shadow:none;border-radius:7px 7px 0 0;
 }
 #station-panel.quest-surface .station-title>div:first-child{grid-column:1;grid-row:1;min-width:0}
@@ -85,7 +85,7 @@
 #station-panel.quest-surface .station-title .station-navigation{grid-column:2;grid-row:2;display:flex;justify-content:flex-end;gap:0;padding:0;margin:0;min-height:0;border:0}
 #station-panel.quest-surface .station-title #directory-back{display:none}
 #station-panel.quest-surface .station-title #guide-start{
- display:grid;place-items:center;box-sizing:border-box;width:30px;min-width:30px;height:30px;min-height:30px;
+ display:grid;place-items:center;box-sizing:border-box;width:28px;min-width:28px;height:26px;min-height:26px;
  margin:0;padding:0;border:1px solid #d6b98b;border-radius:7px;background:#50361e;color:var(--paper-on-wood);font-size:0;box-shadow:none;
 }
 #station-panel.quest-surface .station-title #guide-start::before{
@@ -100,3 +100,17 @@
 #station-panel.quest-surface :is(button,input,select):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
 #station-panel.quest-surface .station-title button:focus-visible{outline-color:var(--paper-gold)}
 @media(hover:hover) and (pointer:fine){#station-panel.quest-surface #quest-board-tabs button:not([aria-pressed=true]):hover::before{background-color:var(--paper-paper)}}
+
+/* An unconnected board has no balance row. Keep the map, sync and close controls available. */
+#station-panel.quest-surface:not(.station-recovery):not(:has(.quest-header-balance:not([hidden]))){--quest-header-height:48px}
+#station-panel.quest-surface:not(.station-recovery):not(:has(.quest-header-balance:not([hidden]))) .station-title{grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:34px;gap:4px;padding:5px 8px;align-items:center}
+#station-panel.quest-surface:not(.station-recovery):not(:has(.quest-header-balance:not([hidden]))) .station-title .station-buttons{grid-column:3;grid-row:1}
+#station-panel.quest-surface:not(.station-recovery):not(:has(.quest-header-balance:not([hidden]))) .station-title .station-navigation{grid-column:2;grid-row:1;align-self:center}
+#station-panel.quest-surface:not(.station-recovery):not(:has(.quest-header-balance:not([hidden]))) .station-title h2{font-size:20px;white-space:normal;overflow-wrap:anywhere}
+@media(max-height:480px) and (orientation:landscape){
+ #station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){width:min(324px,46vw)}
+ #station-panel.quest-surface:not(.station-recovery){--quest-tabs-height:60px}
+ #station-panel.quest-surface #quest-board-tabs{padding:4px 3px;gap:2px}
+ #station-panel.quest-surface #quest-board-tabs button{min-height:50px;gap:3px}
+ #station-panel.quest-surface #quest-board-tabs button::before{width:32px;height:32px;background-size:20px}
+}

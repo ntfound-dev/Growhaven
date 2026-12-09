@@ -36,58 +36,7 @@ export function installFarmShortcuts(doc, openBag) {
  doc.getElementById("chain-world-panel").append(doc.getElementById("chain-switch"));
 }
 
-// Styles travel with the DOM changes, so a cached external stylesheet cannot break the dock.
-export const farmDockCSS=`
-body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto;gap:5px!important;align-items:start!important;align-content:start;pointer-events:none;overflow:visible}
-#farm-hud-dock>.hud{grid-column:1!important;grid-row:1!important;min-width:0}
-#farm-hud-dock>.valley-status{display:none!important}
-#farm-hud-dock>#farm-top-tools{grid-column:1!important;grid-row:2!important;display:flex!important;align-items:center;justify-content:space-between;gap:6px;min-width:0;pointer-events:none;position:relative;z-index:2}
-#farm-hud-dock #farm-menu-toggle{appearance:none;display:flex!important;align-items:center;gap:6px;height:40px;min-height:40px;padding:0 10px;border:1px solid #d7c9ae66;border-radius:10px;background:#343e32ed;color:#fff8e8;font:650 11px/1 system-ui,sans-serif;white-space:nowrap;pointer-events:auto;touch-action:manipulation}
-#farm-hud-dock #farm-menu-toggle svg{width:17px;height:17px;flex:none}
-#farm-hud-dock #farm-camera-dock{position:static!important;inset:auto!important;transform:none!important;display:flex!important;flex-direction:row!important;align-items:center;gap:4px;pointer-events:none;z-index:auto;min-width:0}
-#farm-camera-dock>button,#farm-camera-dock #farm-camera-actions>button{display:grid;place-items:center;flex:none;width:32px!important;height:32px!important;min-width:32px;min-height:32px;padding:0!important;border-radius:8px!important;background:#343e32ed!important;border:1px solid #d7c9ae66!important;color:#fff8e8;pointer-events:auto;touch-action:manipulation}
-#farm-camera-dock button svg{width:16px;height:16px}
-#farm-camera-dock #farm-camera-actions{display:flex;align-items:center;gap:4px;pointer-events:none}
-#farm-camera-dock #farm-camera-actions[hidden]{display:none!important}
-#farm-camera-dock #farm-camera-toggle[aria-expanded=true]{background:#53634a!important;border-color:#d7c9ae99!important}
-#farm-camera-dock button:focus-visible{outline:2px solid #e8cc8c;outline-offset:2px}
-#farm-camera-dock>#gameplay-session-open[hidden],#farm-camera-dock>#gameplay-session-reason{display:none!important}
-#farm-camera-dock>#gameplay-session-open:not([hidden]){position:relative;font-size:0!important;line-height:0!important;overflow:hidden}
-#farm-camera-dock>#gameplay-session-open::before{content:"";display:block;width:17px;height:17px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M13 2 4 14h7l-1 8 10-12h-8z'/%3E%3C/svg%3E") center/contain no-repeat}
-#farm-camera-dock>#gameplay-session-open[data-session-state="active"]{color:#d8f1a9!important;background:#315e46!important;border-color:#a9c98a!important}
-#farm-camera-dock>#gameplay-session-open[data-session-state="review"],#farm-camera-dock>#gameplay-session-open[data-session-state="expired"]{color:#efce91!important}
-#farm-camera-dock>#gameplay-session-open:disabled{opacity:.5;cursor:not-allowed}
 
-/* A single navigation surface; the existing menu controls are its segments. */
-#farm-hud-dock>#farm-top-navigation{grid-column:1!important;grid-row:3!important;display:flex!important;align-items:stretch;justify-content:flex-start;justify-self:start;gap:0;flex-wrap:wrap;width:fit-content;max-width:100%;min-width:0;padding:1px;background:#343e32ed;border:1px solid #d7c9ae66;border-radius:8px;box-shadow:0 2px 8px #182c2426;pointer-events:auto;position:relative;z-index:1}
-#farm-hud-dock>#farm-top-navigation[hidden]{display:none!important}
-#farm-top-navigation>.mode{position:static!important;display:contents!important}
-#farm-top-navigation>.mode>button:not([hidden]){flex:1 0 auto!important;min-width:0;min-height:32px!important;margin:0!important;padding:2px 7px!important;font:600 11px/1.15 system-ui!important;white-space:nowrap!important;background:transparent!important;border:0!important;border-radius:6px!important;box-shadow:none!important;color:#fff8e8}
-#farm-top-navigation>.mode>#full-hud-action:not([hidden]){background:#ffffff12!important}
-#farm-top-navigation>.mode>button[hidden]{display:none!important}
-#farm-top-navigation>#graphics-menu,#farm-top-navigation>#chain-world-panel{position:static!important;inset:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;align-self:stretch!important;flex:1 0 auto;box-sizing:border-box;margin:0!important;width:auto!important;height:32px!important;min-width:0!important;max-width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;background:transparent!important;border:0!important;border-radius:6px!important;box-shadow:none;pointer-events:auto}
-#farm-top-navigation>#graphics-menu>summary,#farm-top-navigation>#chain-world-panel>summary{box-sizing:border-box;min-height:32px!important;height:32px!important;padding:0 7px!important;gap:5px;white-space:nowrap;justify-content:center;font:600 11px/1.15 system-ui;color:#fff8e8;touch-action:manipulation;border-radius:6px}
-#farm-top-navigation>.mode>button:not(:disabled):hover,#farm-top-navigation>details>summary:hover,#farm-top-navigation>details[open]>summary{background:#ffffff18!important}
-#farm-top-navigation>details>summary:focus-visible{outline:2px solid #e8cc8c;outline-offset:-2px}
-#farm-top-navigation>#chain-world-panel>summary::after,#farm-top-navigation>#graphics-menu>summary::after{content:none!important;display:none!important}
-#farm-top-navigation>#graphics-menu>summary>svg,#farm-top-navigation>#graphics-menu>summary>.graphics-icon,#farm-top-navigation>#graphics-menu>summary>span[aria-hidden="true"]{display:none!important}
-#farm-top-navigation>#graphics-menu[open]>.graphics-content{position:absolute!important;right:0;top:calc(100% + 5px);z-index:5;box-sizing:border-box;display:grid;gap:7px;width:min(192px,100%);max-height:min(40dvh,210px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px;margin:0;background:#fbf8f0;color:#493a2c;border:1px solid #dcd3c4;border-radius:10px;box-shadow:0 8px 24px #17251d44;pointer-events:auto}
-#farm-top-navigation #graphics-menu .graphics-label{color:#78644b;font:650 10px/1.25 system-ui;letter-spacing:.02em}
-#farm-top-navigation #graphics-quality{gap:4px}
-#farm-top-navigation #graphics-quality button{min-height:32px!important;padding:4px 6px!important;border:1px solid #dfd2be;background:#f2e9db;color:#493a2c;border-radius:7px;font:650 11px/1.2 system-ui}
-#farm-top-navigation #graphics-quality button[aria-pressed=true]{background:#876644;color:#fff;border-color:#876644}
-#farm-top-navigation #graphics-quality button:focus-visible{outline:2px solid #a77c4c;outline-offset:1px}
-#farm-top-navigation #graphics-menu .graphics-diagnostics{border-top:1px solid #e7ddcf;gap:3px}
-#farm-top-navigation #graphics-menu .graphics-diagnostics>summary{min-height:26px;padding:4px 1px;border:0;color:#78644b;font:600 10px/1.3 system-ui;justify-content:space-between!important}
-#farm-top-navigation #graphics-menu .graphics-diagnostics>summary::after{content:"+";font-size:13px}
-#farm-top-navigation #graphics-menu .graphics-diagnostics[open]>summary::after{content:"−"}
-#farm-top-navigation #graphics-menu .graphics-diagnostics:not([open])>small{display:none!important}
-#farm-top-navigation #graphics-menu .graphics-diagnostics>small{color:#78644b;font:500 10px/1.35 system-ui;padding:2px 1px}
-
-#farm-top-navigation>#graphics-menu:not([open])>.graphics-content{display:none!important}
-#farm-hud-dock>#notice{grid-column:1!important;grid-row:4!important;justify-self:start;max-width:min(100%,360px);pointer-events:none}
-@media(max-width:350px){#farm-hud-dock #farm-menu-toggle{padding:0 7px;gap:4px}#farm-top-navigation>details>summary{padding:0 6px!important;font-size:10px!important}#farm-top-navigation>.mode>button:not([hidden]){font-size:10px!important;padding:2px 6px!important}}
-`;
 
 // Reuse the existing buttons, IDs and transaction listeners; only change layout.
 export function installWalletPopover(doc,wallet){
@@ -135,7 +84,6 @@ export function installCollapsibleHud(doc){
  const hud=doc.querySelector(".valley-hud"),mode=hud.querySelector(".mode"),wallet=doc.getElementById("chain-world-panel"),camera=doc.querySelector(".camera-tools"),graphics=doc.getElementById("graphics-menu");
  const tools=doc.createElement("div"),nav=doc.createElement("div"),toggle=doc.createElement("button");
  hud.id="farm-hud-dock";tools.id="farm-top-tools";tools.className="farm-top-tools";camera.id="farm-camera-dock";nav.className="farm-top-navigation";nav.id="farm-top-navigation";
- const style=doc.createElement("style");style.id="farm-dock-layout";style.textContent=farmDockCSS;doc.head.append(style);
  toggle.type="button";toggle.id="farm-menu-toggle";toggle.className="farm-menu-toggle";toggle.setAttribute("aria-controls",nav.id);
  const icon=doc.createElement("span");icon.setAttribute("aria-hidden","true");icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';const label=doc.createElement("span");toggle.append(icon,label);
  tools.append(toggle,camera);nav.append(mode,wallet);if(graphics)nav.append(graphics);hud.querySelector(".hud").after(tools,nav);

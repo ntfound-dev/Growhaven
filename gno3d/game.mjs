@@ -2,6 +2,7 @@ import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "./home-pose.mjs";
 import {mountFarmMap} from "./farm-map.mjs";
 import {createGameNotice} from "./assets/game-notice.mjs";
 import {mountFarmerCare,starterLandTitle,parseFarmEquipment} from "./assets/farmer-care.mjs";
+import {createProfessionEquipmentReader} from "./chain/profession-equipment.mjs";
 import {mountFarmWeather} from "./assets/farm-weather.mjs";
 import {buildFarmerToolRack,createFarmerRackReader,carriedFarmerTool} from "./assets/farmer-warehouse-scene.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud,updateFarmResourceHud} from "./world-hud.mjs?v=resource26";
@@ -832,6 +833,8 @@ let target=null,currentRoom=null,storageOpen=false,shopOpen=null,tradeQty=1,trad
 const warehouse=houses.find(h=>h.warehouse);
 const farmerRackReader=v012Mode?createFarmerRackReader({parse:parseFarmEquipment}):null;
 let farmerEquipment=null,carriedFarmerId=null,farmerEquipmentAccount="";
+const ranchEquipmentReader=v012Mode?createProfessionEquipmentReader({role:"Rancher"}):null;
+let ranchEquipment=null,ranchEquipmentScope="";
 const updateCarriedModel=warehouse?.farmerRack?.attachCarry(tools);
 function updateFarmerRack(){warehouse?.farmerRack?.update(farmerEquipment,carriedFarmerId);}
 function selectFarmerCarry(id){
@@ -843,6 +846,9 @@ function selectFarmerCarry(id){
 function syncFarmerWarehouse(profile,scope){
  if(!warehouse?.farmerRack)return;
  const farmer=activeWorkspace==="starter";
+ const ranchKey=activeWorkspace==="rancher"?(scope?.account??""):"";
+ if(ranchKey!==ranchEquipmentScope){ranchEquipmentReader.reset();ranchEquipment=null;ranchEquipmentScope=ranchKey;}
+ if(ranchKey&&currentRoom===warehouse)void ranchEquipmentReader.read(profile,scope,items=>{ranchEquipment=items;worldPanel?.render();});
  for(const items of Object.values(warehouse.stored))for(const obj of items)obj.visible=!farmer;
  warehouse.farmerRack.root.visible=farmer;
  if(!farmer||farmerEquipmentAccount!==(scope?.account??"")){farmerRackReader.reset();farmerEquipment=null;carriedFarmerId=null;farmerEquipmentAccount=scope?.account??"";updateFarmerRack();if(!farmer)return;}
@@ -1466,7 +1472,7 @@ if(fullMode){
  switchWorkspace("starter",null,false);
 }
 let collapsibleHud=null;
-if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;if(v012Mode)$("world-actions-link").href="./onboarding-v012.html";$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{if(chainWork&&s.lastError)cancelChainWork();const p=(fullMode&&s.pending?s.displayProfile:s.profile)??(fullMode?s.displayProfile:null);state=projectFarm(p?.snapshot??s.snapshot,p?.business);if(fullMode)syncUnifiedFields(p,s.scope);refreshBuild();if(v012Mode)syncFarmerWarehouse(p,s.scope);target=nearest();if(fullMode&&s.profile&&!s.pending&&!s.busy)syncWorkspace(s.profile,s.scope);if(worldMode){const n=p?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:()=>{clearInput();vx=vz=0;},onExpand:visitLandMarket,onVillageGuide:villageDirections,canUseHome,onHomeRest:restAtSeat,canUseWarehouse:nearStorage,getWarehouseRole:()=>v012Mode&&activeWorkspace==="rancher"?"Rancher":null,getFarmerEquipment:()=>v012Mode&&activeWorkspace==="starter"?{tools:farmerEquipment,carriedId:carriedFarmerId,onCarry:selectFarmerCarry}:null,getFieldView:()=>fieldView});}chainWorld.render();}
+if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;if(v012Mode)$("world-actions-link").href="./onboarding-v012.html";$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{if(chainWork&&s.lastError)cancelChainWork();const p=(fullMode&&s.pending?s.displayProfile:s.profile)??(fullMode?s.displayProfile:null);state=projectFarm(p?.snapshot??s.snapshot,p?.business);if(fullMode)syncUnifiedFields(p,s.scope);refreshBuild();if(v012Mode)syncFarmerWarehouse(p,s.scope);target=nearest();if(fullMode&&s.profile&&!s.pending&&!s.busy)syncWorkspace(s.profile,s.scope);if(worldMode){const n=p?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:()=>{clearInput();vx=vz=0;},onExpand:visitLandMarket,onVillageGuide:villageDirections,canUseHome,onHomeRest:restAtSeat,canUseWarehouse:nearStorage,getWarehouseRole:()=>v012Mode&&activeWorkspace==="rancher"?"Rancher":null,getFarmerEquipment:()=>!v012Mode?null:activeWorkspace==="starter"?{role:"Farmer",tools:farmerEquipment,carriedId:carriedFarmerId,onCarry:selectFarmerCarry}:activeWorkspace==="rancher"?{role:"Rancher",tools:ranchEquipment}:null,getFieldView:()=>fieldView});}chainWorld.render();}
 if(fullMode){installFarmShortcuts(document,()=>{
  const s=chainWorld?.state();
  if(s?.snapshot?.claimed&&!s.busy&&!s.pending&&!chainWork)worldPanel?.open("inventory","Bag");

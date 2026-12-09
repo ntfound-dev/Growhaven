@@ -2,7 +2,7 @@
 import {chefRecipes,craftsmanRecipes,recipeInputs,collectProduction} from "../chain/production-v012-catalog.mjs";
 import {workshopStationId} from "../workshop-scene.mjs";
 const human=item=>item.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
-export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,isAtRoom,submit,artFor,button,renderWarehouse,render,choice=null,setChoice=()=>{}}){
+export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,isAtRoom,submit,artFor,button,renderWarehouse,render,choice=null,setChoice=()=>{},equipment=null}){
  const chef=role==="Chef",room=chef?"well":"workshop",catalog=chef?chefRecipes:craftsmanRecipes,b=d.business;
  const section=doc.createElement("section");section.className="estate-production";
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -35,7 +35,7 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  };
  if(tab==="stock"){
   heading(chef?"Pantry":"Workshop storage");
-  const view=make("div");section.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom(room)&&(chef||["materials","storage"].includes(workshopStationId(atStation()))),submit,doc,role});return;
+  const view=make("div");section.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom(room)&&(chef||["materials","storage"].includes(workshopStationId(atStation()))),submit,doc,role,equipment});return;
  }
  if(chef&&(tab==="food"||tab==="drinks")){
   heading(tab==="food"?"Meals from your pantry":"Drinks from your pantry");

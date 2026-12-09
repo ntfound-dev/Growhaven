@@ -17,3 +17,6 @@ No contract writes, new equipment semantics or changes to existing SC.
 Remaining: live wallet/browser validation, per-animal physical slot mapping,
 Rancher/Chef/Craftsman NFT equipment inventory and actual equip/unequip in the
 next audited realm. Do not claim these outstanding features are complete.
+
+## Equipment integration
+All 18 typed NFTs now share one validated parser. Rancher warehouse, Chef pantry and Craftsman storage use the existing equipment cards and live role-specific RPC reads. Repair uses the existing manual approval path; carry/store visuals remain Farmer-only, since V0.1.2 has no canonical equip flag. The other professions display actual ownership, not simulated models. Device and signed transaction acceptance remain pending.

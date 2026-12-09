@@ -1,5 +1,6 @@
 import {mountAutoSignPresentation} from "./assets/auto-sign-ui.mjs";
 import {renderEstateProduction} from "./assets/estate-production-ui.mjs";
+import {createProfessionEquipmentReader,canReadEquipment} from "./chain/profession-equipment.mjs";
 import {estateCanProduce} from "./profession-estates.mjs";
 import {WORKSHOP_RECIPES,workshopStationId,workshopCanCraft} from "./workshop-scene.mjs?v=workshop50";
 import {renderWarehouse} from "./assets/warehouse-ui.mjs";
@@ -183,8 +184,17 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   if(notice.textContent!==feedback)notice.textContent=feedback;
   notice.hidden=!feedback;
  }
+ const estateEquipmentReaders={Chef:createProfessionEquipmentReader({role:"Chef"}),Craftsman:createProfessionEquipmentReader({role:"Craftsman"})};
+ let equipmentKey="",equipmentItems=null;
+ function equipmentFor(d,scope,role,enabled){
+  const next=enabled&&canReadEquipment(d,scope,role)?JSON.stringify([scope.account,d.height,role]):"";
+  if(next!==equipmentKey){equipmentKey=next;equipmentItems=null;for(const reader of Object.values(estateEquipmentReaders))reader.reset();if(next)void Promise.resolve().then(()=>{if(next!==equipmentKey)return;return estateEquipmentReaders[role].read(d,scope,items=>{if(next!==equipmentKey||session.state().scope?.account!==scope.account)return;equipmentItems=items;if(items!==null)render();});});}
+  return next?{role,tools:equipmentItems}:null;
+ }
  function render(){
   const s=session.state(),p=s.pending,active=working||s.busy,tradeActive=active&&["approve","confirm"].includes(phase),d=s.data??(p||tradeActive?s.displayData:null),inv=d?{...d.inventory,...(full?d.business?.stock:{})}:null,locked=active||!!p||!s.data||!inv?.claimed;
+  const eqRole=selected?.id==="well"?"Chef":"Craftsman",eqStock=eqRole==="Chef"?cafeTab==="stock":workshopTab==="stock";
+  const equipment=equipmentFor(d,s.scope,eqRole,v012&&["well","workshop"].includes(selected?.id)&&eqStock&&!locked);
   if(full)renderSession(s,locked,active);
   el("village-connect").hidden=!!s.scope||active;el("village-connect").disabled=working||s.busy||!!p;
   el("village-refresh").hidden=!!d||!s.scope||!!p||active;el("village-refresh").disabled=working||s.busy||!!p||!s.scope;
@@ -287,7 +297,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    for(const [a,title] of [...(!full?[["rest","Rest"],["sleep","Sleep"]]:[]),["water","Drink water"],["basicMeal","Basic meal"],["egg","Eat egg"],["milk","Drink milk"]])sec.append(button(title,()=>{if(!full||isAtRoom("well"))void submit({action:"Recover",args:[a]});},locked||(full&&!isAtRoom("well"))||(a==="egg"&&!inv.eggs)||(a==="milk"&&!inv.milk)));
    if(full){sec.append(button("Eat breakfast",()=>{if(isAtRoom("well"))void submit({action:"EatMeal",args:[]});},locked||!isAtRoom("well")||!(d.business?.stock?.breakfast>0)));line(sec,"Walk to the café to eat or drink. Prepared breakfast is consumed from your shared bag.");}
   }
-  if(v012&&["well","workshop"].includes(selected.id)){const chef=selected.id==="well";renderEstateProduction({doc,body,d,inv,role:chef?"Chef":"Craftsman",tab:chef?cafeTab:workshopTab,slot:chef?chefSlot:workshopSlot,setSlot:i=>{if(chef){chefSlot=i;chefChoice=null;}else{workshopSlot=i;workshopChoice=null;}render();},setTab:t=>{if(chef){cafeTab=t;chefChoice=null;}else{workshopTab=t;workshopChoice=null;}render();},choice:chef?chefChoice:workshopChoice,setChoice:key=>{if(chef)chefChoice=key;else workshopChoice=key;render();},locked:locked||!estateCanProduce(d,chef?"chef":"craftsman"),atStation:atWorkshopStation,isAtRoom,submit:c=>void submit(c),artFor,button,renderWarehouse,render});return;}
+  if(v012&&["well","workshop"].includes(selected.id)){const chef=selected.id==="well";renderEstateProduction({doc,body,d,inv,role:chef?"Chef":"Craftsman",tab:chef?cafeTab:workshopTab,slot:chef?chefSlot:workshopSlot,setSlot:i=>{if(chef){chefSlot=i;chefChoice=null;}else{workshopSlot=i;workshopChoice=null;}render();},setTab:t=>{if(chef){cafeTab=t;chefChoice=null;}else{workshopTab=t;workshopChoice=null;}render();},choice:chef?chefChoice:workshopChoice,setChoice:key=>{if(chef)chefChoice=key;else workshopChoice=key;render();},locked:locked||!estateCanProduce(d,chef?"chef":"craftsman"),atStation:atWorkshopStation,isAtRoom,submit:c=>void submit(c),artFor,button,renderWarehouse,render,equipment});return;}
   if(full&&selected.id==="well"){
    if(!isAtRoom("well")){line(body,"Walk inside the café.");return;}
    chefNav([["cook","Kitchen"],["food","Food"],["drinks","Drinks"],["stock","Warehouse"]],cafeTab,v=>{cafeTab=v;});

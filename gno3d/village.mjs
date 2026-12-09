@@ -21,6 +21,7 @@ import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion
 import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
+import {mountVillageDirectory,stationIcon} from "./assets/village-directory.mjs";
 import {mountLivestockPresentation} from "./assets/livestock-ui.mjs";
 import {createVillagePaving,alignPavingUV,roundedStreetGeometry} from "./assets/village-paving.mjs";
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland,overlapsPavement} from "./assets/environment.mjs";
@@ -49,14 +50,13 @@ const hud=mountVillageHUD({full,v012,estate,trading,openDirectory:()=>{choose(nu
 if(full){document.body.dataset.sharedHud="true";el("village-menu-wallet-status").after(el("network"));if(!estate)el("return-farm").textContent="Farm Gate";}
 const livestock=mountLivestockPresentation(trading,{full,v012,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
 const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
-const stationArt={home:"⌂",market:"▤",quests:"▧",ranks:"♜",well:"◉",kitchen:"♨",workshop:"⚒",warehouse:"▤",assets:"◇",farm:"⌂",ranch:"↗"};
-const stationSub={home:"Sleep · meals · water",market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Kitchen · dining · warehouse",kitchen:"Indoor cooking stations",workshop:"Indoor workbenches",warehouse:"Shared stock & capacity",assets:"Animals, land & trading",farm:"Your own homestead",ranch:"Road to the animal homestead"};
-for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=s.portal&&s.id!=="farm"?"Walk to enter the estate":stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
+const directory=mountVillageDirectory(el("directory"),STATIONS,choose,{estate:!!estate});
 function renderViews(){
  const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
  const collection=full&&animal&&stationView==="registry";trading.setCollectionView(collection);
  const actions=portalEstate(selected)?false:indoor?near===selected.id:collection||land||merchant||(animal?(stationView==="legacy"||full&&stationView==="actions"):actionable&&stationView==="actions");
  el("directory").hidden=!!selected;
+ el("station-panel").classList.toggle("directory-mode",!selected);
  el("directory-back").hidden=!selected||(animal&&near===selected.id);
  el("guide-start").hidden=!selected||(animal&&near===selected.id);
  el("station-views").hidden=indoor||merchant||!actionable||selected?.id==="well";
@@ -77,7 +77,7 @@ function renderViews(){
  // The signed controller owns the hidden state of its root. Only change its presentation via an ancestor class.
  el("station-panel").classList.toggle("show-station-actions",actions);
  el("station-panel").classList.toggle("home-surface",selected?.id==="home"&&actions);el("station-panel").classList.toggle("station-recovery",false);
- el("station-emblem").textContent=selected?stationArt[selected.id]:"✦";
+ el("station-emblem").replaceChildren(stationIcon(document,selected?.portal?"gate":selected?.id));
  el("quest-note").hidden=selected?.id!=="quests";
  for(const b of el("station-views").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.stationView===stationView));
 }
@@ -156,8 +156,8 @@ addEventListener("keydown",e=>{
 });
 function choose(s){selected=s;stationView=s?.room||s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(portalEstate(s)?null:s);render();renderViews();updateDock();}
 function render(){
- const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??"Explore the village";el("station-detail").textContent=s?descriptions[s.id]:"Walk near a station or use the directory.";
- for(const b of el("directory").children)b.setAttribute("aria-pressed",String(b.dataset.station===s?.id));
+ const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??(estate?"Your estate":"Explore the village");el("station-detail").textContent=s?descriptions[s.id]:"Choose a destination to find your way.";
+ directory.select(s?.id);
  const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?"./play.html?mode=world-v012&workspace=starter":villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href="./village.html?realm=v012";a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
  if(!s||!["market","quests","ranks","assets"].includes(s.id))return;

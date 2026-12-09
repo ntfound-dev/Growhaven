@@ -249,3 +249,6 @@ Public Village plaza circulation: moved both seating groups away from the east/w
 
 
 Public Village road finish: connected sandstone paving replaces the stretched dirt texture. All street segments, plaza and station courts use one world-space UV grid, so paver scale and pattern align at intersections. Road ends are softly rounded within existing road footprints; no new obstacles or change to station routes. Legacy and private estates retain existing surfaces. Shared texture/material and lightweight geometry; no SC changes.
+
+
+Village Directory redesign: one compact paper surface with grouped services and profession gates, thin separators, consistent SVG icons and plain navigation hint. Shared directory module supports public and private estates; destination selection, signed station actions, recovery and map guide remain unchanged. Removed previous card-list CSS. Browser regression checks group count, all eight destinations and guide interaction. No smart contract changes.

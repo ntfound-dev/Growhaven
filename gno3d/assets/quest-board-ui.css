@@ -11,9 +11,9 @@
  --rank-paper:#fbefc9;--rank-ink:#3b2a14;--rank-muted:#574229;--rank-line:#a58657;
  --quest-gold:#946021;--quest-green:#354d3b;--station-heading:#6B4A2B;--station-heading-size:24px;
  height:auto;max-height:min(540px,calc(100dvh - 104px));min-height:0;
- /* Only the 6px frame has wood grain. */
- background:linear-gradient(#FBEFC9,#FBEFC9) content-box,repeating-linear-gradient(0deg,#b38c5e 0 25px,#966c43 25px 27px,#c49e70 27px 54px,#966c43 54px 56px) padding-box;
- padding:6px;
+ /* One flush timber edge: no inset parchment strip or duplicate outline. */
+ background:var(--rank-paper);padding:0;
+ border:3px solid #6B4A2B;border-radius:10px;box-shadow:0 4px 0 #3b2a1466;
  scrollbar-width:thin;scrollbar-color:#936b44 #e4c79b;touch-action:pan-x pan-y;
  font-size:12px;
 }
@@ -73,13 +73,13 @@
 
 /* Two measured sticky rows. Include frame padding in the sticky inset. */
 #station-panel.quest-surface:not(.station-recovery){
- --quest-frame-inset:6px;--quest-header-height:80px;--quest-tabs-height:74px;
+ --quest-frame-inset:0px;--quest-header-height:80px;--quest-tabs-height:74px;
  scroll-padding-top:calc(var(--quest-frame-inset) + var(--quest-header-height) + var(--quest-tabs-height));scroll-padding-bottom:16px;
 }
 #station-panel.quest-surface:not(.station-recovery) .station-title{
  position:sticky;top:var(--quest-frame-inset);box-sizing:border-box;display:grid;
  grid-template-columns:minmax(0,1fr) auto;grid-template-rows:34px 30px;gap:4px;
- height:var(--quest-header-height);min-height:var(--quest-header-height);padding:6px 9px;box-shadow:none;
+ height:var(--quest-header-height);min-height:var(--quest-header-height);padding:6px 9px;box-shadow:none;border-radius:7px 7px 0 0;
 }
 #station-panel.quest-surface .station-title>div:first-child{grid-column:1;grid-row:1;min-width:0}
 #station-panel.quest-surface .station-title .station-buttons{grid-column:2;grid-row:1;gap:2px}

@@ -62,8 +62,8 @@ try{
    if(view==="orders"||view==="barter"){
     const action=page.locator(".market-board .board-primary").first();await action.waitFor({state:"visible"});
     assert.match(await action.textContent(),view==="orders"?/Post request/:/Create barter/);
-    const layout=await action.evaluate(e=>{const r=e.getBoundingClientRect(),p=e.closest("#station-panel"),bounds=p.getBoundingClientRect(),tabs=p.querySelector("#quest-board-tabs").getBoundingClientRect(),title=p.querySelector(".board-heading").getBoundingClientRect();return {actionTop:r.top,actionBottom:r.bottom,headingTop:title.top,tabsBottom:tabs.bottom,panelBottom:bounds.bottom,scrollTop:p.scrollTop,viewport:innerHeight};});
-    assert.ok(layout.scrollTop===0&&layout.headingTop>=layout.tabsBottom-1&&layout.actionTop>=layout.tabsBottom&&layout.actionBottom<=Math.min(layout.panelBottom-6,layout.viewport),"Primary action and heading must be fully visible at 360px: "+JSON.stringify(layout));
+    const layout=await action.evaluate(e=>{const r=e.getBoundingClientRect(),p=e.closest("#station-panel"),bounds=p.getBoundingClientRect(),tabs=p.querySelector("#quest-board-tabs").getBoundingClientRect(),title=p.querySelector(".board-filters").getBoundingClientRect();return {actionTop:r.top,actionBottom:r.bottom,headingTop:title.top,tabsBottom:tabs.bottom,panelBottom:bounds.bottom,scrollTop:p.scrollTop,viewport:innerHeight};});
+    assert.ok(layout.scrollTop===0&&layout.headingTop>=layout.tabsBottom-1&&layout.actionTop>=layout.tabsBottom&&layout.actionBottom<=Math.min(layout.panelBottom-6,layout.viewport),"Primary action and filters must be fully visible at 360px: "+JSON.stringify(layout));
    }
    await page.screenshot({path:"browser-evidence/quest-connected-"+name+"-360.png"});
   }

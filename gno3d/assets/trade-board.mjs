@@ -31,7 +31,7 @@ export function mountTradeBoard({doc,container,kind,data,inv,account,locked,ui,r
  const button=(label,fn,disabled=false,cls="")=>{const b=node("button",cls,label);b.type="button";b.disabled=disabled;b.onclick=fn;return b;};
  const art=item=>{const img=node("img","board-art");img.src=marketArt(item);img.alt="";img.width=68;img.height=62;return img;};
  const change=fn=>{fn();redraw();};
- const head=node("div","board-heading");head.append(node("div","board-eyebrow",orders?"VILLAGE NOTICEBOARD":"TRADING POST"),node("h3","",ui.compose?(orders?"New request":"New barter"):(orders?"Village requests":"Barter board")));container.append(head);
+ if(ui.compose||!container.closest(".quest-surface")){const head=node("div","board-heading");head.append(node("h3","",ui.compose?(orders?"New request":"New barter"):(orders?"Village requests":"Barter board")));container.append(head);}
  if(!ui.compose){
   const rows=(orders?data.orders:data.barters?.rows)??[];
   const mine=x=>orders?x.buyer===account||x.seller===account:x.maker===account;
@@ -42,7 +42,7 @@ export function mountTradeBoard({doc,container,kind,data,inv,account,locked,ui,r
   container.append(filters);
   if(!orders&&data.barterError){container.append(node("p","board-note","The notice board is unavailable. Refresh to try again."));return;}
   const visible=rows.filter(x=>ui.filter==="all"||ui.filter==="mine"&&mine(x)||ui.filter==="active"&&active(x));
-  if(!visible.length){const empty=node("div","board-empty"),visual=node("div","board-empty-art");visual.append(art(orders?"coins":"corn"));if(!orders)visual.append(node("span","board-arrow","→"),art("milk"));empty.append(visual,node("strong","",orders?"No requests posted":"The barter board is quiet"),node("p","",rows.length?"Try another filter.":orders?"Help a neighbour earn Coin, or post a request with your own reward.":"Trade something from your bag for a neighbour’s goods."));container.append(empty,create);}else container.append(create);
+  if(!visible.length){const empty=node("div","board-empty"),visual=node("div","board-empty-art");visual.append(art(orders?"coins":"corn"));if(!orders)visual.append(node("span","board-arrow","→"),art("milk"));empty.append(visual,node("strong","",orders?"No requests yet":"No offers yet"),node("p","",rows.length?"Try another filter.":orders?"Help a neighbour earn Coin, or post a request with your own reward.":"Trade something from your bag for a neighbour’s goods."));container.append(empty,create);}else container.append(create);
   for(const x of visible){
    const card=node("article","board-card");card.dataset.boardId=String(x.id);
    const meta=node("div","board-meta");meta.append(node("span","board-tag",mine(x)?"Your post":"Player "+String(orders?x.buyer:x.maker).slice(-6)),node("span","board-status",x.status.toLowerCase()),node("span","board-time",active(x)?remaining(x.deadline,now):"Closed"));card.append(meta);

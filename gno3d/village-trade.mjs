@@ -182,8 +182,16 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   el("village-wallet-card").hidden=v012&&selected?.id==="quests"&&!!s.scope&&!!d&&!active&&!p&&normalWalletMessage;
   const workshop=full&&selected?.id==="workshop",friendly=workshopWalletMessage(walletMessage),walletLocked=workshop&&!s.scope&&!active&&!p&&friendly.locked;
   const quest=v012&&selected?.id==="quests",questMessage=questWalletMessage(walletMessage),questLocked=quest&&!s.scope&&!active&&!p&&questMessage.locked;
-  let balance=el("quest-header-balance");if(!balance){balance=doc.createElement("span");balance.id="quest-header-balance";balance.className="quest-header-balance";balance.hidden=true;el("station-title").closest(".station-title").append(balance);}
-  balance.hidden=!(quest&&s.scope&&inv?.claimed);balance.textContent=balance.hidden?"":inv.coins+" Coin · Bag "+(d.business?d.business.used+"/"+d.business.capacity:"—");balance.title=balance.hidden?"":(inv.locked?inv.locked+" Coin reserved":"Shared inventory")+(p?" · Read-only":"");
+  let balance=el("quest-header-balance");
+  if(!balance){
+   balance=doc.createElement("span");balance.id="quest-header-balance";balance.className="quest-header-balance";balance.hidden=true;
+   for(const type of ["coin","bag"]){const part=doc.createElement("span");part.className="quest-balance-"+type;balance.append(part);}
+   el("station-title").closest(".station-title").append(balance);
+  }
+  balance.hidden=!(quest&&s.scope&&inv?.claimed);
+  balance.children[0].textContent=balance.hidden?"":inv.coins+" Coin";
+  balance.children[1].textContent=balance.hidden?"":"Bag "+(d.business?d.business.used+"/"+d.business.capacity:"—");
+  balance.title=balance.hidden?"":(inv.locked?inv.locked+" Coin reserved":"Shared inventory")+(p?". Read-only.":"");
   el("village-wallet-card").classList.toggle("workshop-wallet-locked",walletLocked);
   el("village-wallet-card").classList.toggle("quest-wallet-locked",questLocked);
   el("village-wallet-status").textContent=quest?questMessage.text:workshop?(!s.scope&&!active&&!p?(friendly.locked?friendly.text:"Connect Adena to craft and manage your materials."):friendly.text):walletMessage;

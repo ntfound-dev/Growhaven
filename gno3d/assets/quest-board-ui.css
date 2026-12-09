@@ -1,36 +1,37 @@
 /* Quest Board shell. Civic Hall retains its separate green treatment. */
 #station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){
  --rank-paper:#faf7ee;--rank-ink:#344737;--rank-muted:#6d7464;--rank-line:#ded9ca;
- --station-heading:#354d3b;--station-heading-size:19px;
+ --station-heading:var(--paper-forest);--station-heading-size:19px;
  top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);
  box-sizing:border-box;width:min(354px,calc(100vw - 24px));height:min(430px,65dvh);max-height:calc(100dvh - 24px);
- padding:0;gap:0;background:var(--rank-paper);color:var(--rank-ink);border:var(--quest-frame,1px solid #d8cfbb);border-radius:12px;box-shadow:var(--quest-shadow,0 8px 28px #24392f44);overflow:auto;scroll-padding-top:54px;
+ padding:0;gap:0;background:var(--rank-paper);color:var(--rank-ink);border:1px solid #d8cfbb;border-radius:12px;box-shadow:0 8px 28px #24392f44;overflow:auto;scroll-padding-top:54px;
 }
 #station-panel.quest-surface:not(.station-recovery){
- --quest-frame:3px solid #4A3525;--quest-shadow:0 6px 0 rgba(35,24,16,.45);
- --rank-paper:#fbefc9;--rank-ink:#3b2a14;--rank-muted:#574229;--rank-line:#a58657;
- --quest-gold:#946021;--quest-green:#354d3b;--station-heading:#6B4A2B;--station-heading-size:24px;
+ --rank-paper:var(--paper-paper);--rank-ink:var(--paper-ink);--rank-muted:var(--paper-muted);--rank-line:var(--paper-line);
+ --quest-gold:var(--paper-reward);--quest-green:var(--paper-forest);--station-heading:var(--paper-wood);--station-heading-size:24px;
  height:auto;max-height:min(540px,calc(100dvh - 104px));min-height:0;
  /* One flush timber edge: no inset parchment strip or duplicate outline. */
  background:var(--rank-paper);padding:0;
- border:3px solid #6B4A2B;border-radius:10px;box-shadow:0 4px 0 #3b2a1466;
+ border:3px solid var(--paper-wood);border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);
  scrollbar-width:thin;scrollbar-color:#936b44 #e4c79b;touch-action:pan-x pan-y;
  font-size:12px;
+ --quest-frame-inset:0px;--quest-header-height:80px;--quest-tabs-height:74px;
+ scroll-padding-top:calc(var(--quest-frame-inset) + var(--quest-header-height) + var(--quest-tabs-height));scroll-padding-bottom:16px;
 }
 #station-panel.quest-surface:not(.station-recovery)>*{flex-shrink:0;min-width:0}
 #station-panel:is(.quest-surface,.civic-surface):not(.station-recovery) .station-title{
- position:sticky;top:0;margin:0;min-height:54px;padding:6px 12px;background:var(--station-heading);color:#fff6e4;border:0;border-radius:8px 8px 0 0;z-index:3;box-shadow:0 3px 0 #38271855;
+ position:sticky;top:0;margin:0;min-height:var(--paper-primary-height);padding:6px 12px;background:var(--station-heading);color:var(--paper-on-wood);border:0;border-radius:8px 8px 0 0;z-index:3;box-shadow:0 3px 0 #38271855;
 }
 #station-panel:is(.quest-surface,.civic-surface):not(.station-recovery) .station-title h2{font:700 var(--station-heading-size)/1.15 Georgia,serif;letter-spacing:-.02em;margin:0;color:inherit}
 #station-panel.quest-surface :is(#station-kicker,.station-intro,.community-tools,.village-support,#quest-note),#station-panel.civic-surface :is(#station-kicker,.station-intro){display:none}
-#station-panel:is(.quest-surface,.civic-surface) .station-buttons button{color:#fff6e4;background:transparent;border:0;min-width:34px;min-height:34px;padding:3px;font:600 16px system-ui;box-shadow:none}
+#station-panel:is(.quest-surface,.civic-surface) .station-buttons button{color:var(--paper-on-wood);background:transparent;border:0;min-width:34px;min-height:34px;padding:3px;font:600 16px system-ui;box-shadow:none}
 #station-panel:is(.quest-surface,.civic-surface) #station-close{font-size:23px}
 #station-panel:is(.quest-surface,.civic-surface) .station-navigation{margin:0;padding:0 12px;gap:8px;min-height:0;border:0}
 #station-panel:is(.quest-surface,.civic-surface) .station-navigation button{flex:0 1 auto;min-height:32px;padding:3px 0;border:0;color:var(--rank-muted);background:transparent;font:600 12px system-ui;box-shadow:none}
 #quest-board-tabs[hidden]{display:none!important}
 #station-panel.quest-surface #quest-board-tabs{
  position:sticky;top:calc(var(--quest-frame-inset) + var(--quest-header-height));z-index:2;display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:2px;padding:7px 6px 5px;margin:0;box-sizing:border-box;height:var(--quest-tabs-height);
- background:#FBEFC9;border:0;border-bottom:1px solid #d5bc87;border-radius:0;
+ background:var(--paper-paper);border:0;border-bottom:1px solid #d5bc87;border-radius:0;
 }
 #station-panel.quest-surface #quest-board-tabs button{
  flex:1 1 0;min-width:0;min-height:58px;margin:0;padding:0 1px;
@@ -39,11 +40,11 @@
 }
 #station-panel.quest-surface #quest-board-tabs button::before{
  content:"";display:block;box-sizing:border-box;flex:none;width:40px;height:40px;
- border:2px solid #6b4a2b;border-radius:50%;background:#f4dfac var(--tab-icon,none) center/24px 24px no-repeat;
+ border:2px solid var(--paper-wood);border-radius:50%;background:var(--paper-tab) var(--tab-icon,none) center/24px 24px no-repeat;
  box-shadow:0 3px 0 #795636;transition:transform .14s ease,background-color .14s ease;
 }
 #station-panel.quest-surface #quest-board-tabs button[aria-pressed=true]{color:#382611;font-weight:800}
-#station-panel.quest-surface #quest-board-tabs button[aria-pressed=true]::before{background-color:#F2C14E;transform:scale(1.1);border-color:#3B2A14;box-shadow:0 3px 0 #835b28}
+#station-panel.quest-surface #quest-board-tabs button[aria-pressed=true]::before{background-color:var(--paper-gold);transform:scale(1.1);border-color:var(--paper-ink);box-shadow:0 3px 0 #835b28}
 #quest-board-tabs [data-quest-view="orders"]{--tab-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%233b2a14' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23fff1ce' d='M7 4h13l5 5v19H7z'/%3E%3Cpath d='M20 4v6h5M11 15h10M11 20h7'/%3E%3C/svg%3E")}
 #quest-board-tabs [data-quest-view="barter"]{--tab-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%233b2a14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h22l-6-6M27 21H5l6 6'/%3E%3C/svg%3E")}
 #quest-board-tabs [data-quest-view="rankings"]{--tab-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%233b2a14' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23d3a14c' d='M9 5h14v8a7 7 0 0 1-14 0z'/%3E%3Cpath d='M9 7H4v3c0 4 3 6 6 6M23 7h5v3c0 4-3 6-6 6M16 20v7M10 27h12'/%3E%3C/svg%3E")}
@@ -71,11 +72,7 @@
 
 @media(max-width:390px){#station-panel.quest-surface #quest-board-tabs{padding-inline:2px}}
 
-/* Two measured sticky rows. Include frame padding in the sticky inset. */
-#station-panel.quest-surface:not(.station-recovery){
- --quest-frame-inset:0px;--quest-header-height:80px;--quest-tabs-height:74px;
- scroll-padding-top:calc(var(--quest-frame-inset) + var(--quest-header-height) + var(--quest-tabs-height));scroll-padding-bottom:16px;
-}
+/* Two-row header; tab and scroll offsets come from the shell. */
 #station-panel.quest-surface:not(.station-recovery) .station-title{
  position:sticky;top:var(--quest-frame-inset);box-sizing:border-box;display:grid;
  grid-template-columns:minmax(0,1fr) auto;grid-template-rows:34px 30px;gap:4px;
@@ -88,15 +85,17 @@
 #station-panel.quest-surface .station-title #directory-back{display:none}
 #station-panel.quest-surface .station-title #guide-start{
  display:grid;place-items:center;box-sizing:border-box;width:30px;min-width:30px;height:30px;min-height:30px;
- margin:0;padding:0;border:1px solid #d6b98b;border-radius:7px;background:#50361e;color:#fff6e4;font-size:0;box-shadow:none;
+ margin:0;padding:0;border:1px solid #d6b98b;border-radius:7px;background:#50361e;color:var(--paper-on-wood);font-size:0;box-shadow:none;
 }
 #station-panel.quest-surface .station-title #guide-start::before{
  content:"";width:18px;height:18px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 #station-panel.quest-surface .station-title .station-navigation button[hidden]{display:none!important}
-#station-panel.quest-surface .quest-header-balance{
- grid-column:1;grid-row:2;justify-self:start;align-self:center;display:inline-flex;align-items:center;gap:6px;
- padding:3px 9px;border-radius:999px;background:#F2C14E;color:#3b2a14;font:750 12px/1.25 system-ui;max-width:100%;box-sizing:border-box;
-}
+#station-panel.quest-surface .quest-header-balance{grid-column:1;grid-row:2;justify-self:start;align-self:center;display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;font:650 12px/1.25 system-ui;color:var(--paper-on-wood)}
 .quest-header-balance[hidden]{display:none!important}
-.quest-header-balance::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#f8d97a 45%,#c89431 48% 61%,#f8d97a 64%);border:1px solid #8f622a;box-sizing:border-box}
+.quest-balance-coin{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--paper-gold);color:var(--paper-ink);font-weight:750;white-space:nowrap}
+.quest-balance-coin::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;background:#f8d97a;border:2px solid #8f622a;box-sizing:border-box}
+.quest-balance-bag{min-width:0;white-space:nowrap}
+#station-panel.quest-surface :is(button,input,select):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
+#station-panel.quest-surface .station-title button:focus-visible{outline-color:var(--paper-gold)}
+@media(hover:hover) and (pointer:fine){#station-panel.quest-surface #quest-board-tabs button:not([aria-pressed=true]):hover::before{background-color:var(--paper-paper)}}

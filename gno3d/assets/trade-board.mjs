@@ -38,11 +38,11 @@ export function mountTradeBoard({doc,container,kind,data,inv,account,locked,ui,r
   const active=x=>["OPEN","ACCEPTED"].includes(x.status);
   const filters=node("div","board-filters");
   for(const [id,label] of [["active","Open & active"],["mine","My posts"],["all","All"]]){const b=button(label,()=>change(()=>ui.filter=id));b.dataset.boardFilter=id;b.setAttribute("aria-pressed",String(ui.filter===id));filters.append(b);}
-  const create=button(orders?"+ Post request":"+ Create barter",()=>change(()=>{ui.compose=true;ui.draft=newTradeDraft(kind,inv);ui.pick=null;}),locked,"board-primary");
+  const create=button(orders?"Post request":"Create barter",()=>change(()=>{ui.compose=true;ui.draft=newTradeDraft(kind,inv);ui.pick=null;}),locked,"board-primary");
   container.append(filters);
   if(!orders&&data.barterError){container.append(node("p","board-note","The notice board is unavailable. Refresh to try again."));return;}
   const visible=rows.filter(x=>ui.filter==="all"||ui.filter==="mine"&&mine(x)||ui.filter==="active"&&active(x));
-  if(!visible.length){const empty=node("div","board-empty"),visual=node("div","board-empty-art");visual.append(art(orders?"coins":"corn"));if(!orders)visual.append(node("span","board-arrow","→"),art("milk"));empty.append(visual,node("strong","",orders?"No requests yet":"No offers yet"),node("p","",rows.length?"Try another filter.":orders?"Help a neighbour earn Coin, or post a request with your own reward.":"Trade something from your bag for a neighbour’s goods."));container.append(empty,create);}else container.append(create);
+  if(!visible.length){const empty=node("div","board-empty"),visual=node("div","board-empty-art");visual.append(art(orders?"coins":"corn"));if(!orders)visual.append(node("span","board-arrow","→"),art("milk"));empty.append(visual,node("strong","",orders?"No requests yet":"No offers yet"),node("p","",rows.length?"Try another filter.":orders?"Offer Coin for goods you need.":"Offer goods from your bag."));container.append(empty,create);}else container.append(create);
   for(const x of visible){
    const card=node("article","board-card");card.dataset.boardId=String(x.id);
    const meta=node("div","board-meta");meta.append(node("span","board-tag",mine(x)?"Your post":"Player "+String(orders?x.buyer:x.maker).slice(-6)),node("span","board-status",x.status.toLowerCase()),node("span","board-time",active(x)?remaining(x.deadline,now):"Closed"));card.append(meta);

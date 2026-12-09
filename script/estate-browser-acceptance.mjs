@@ -53,7 +53,7 @@ try{
   `}));
   const page=await connectedContext.newPage();await page.goto(base+"/gno3d/village.html?realm=v012&station=quests",{waitUntil:"domcontentloaded"});
   await page.locator("#quest-header-balance").waitFor({state:"visible",timeout:45000});
-  assert.equal(await page.locator("#quest-header-balance").textContent(),"56 Coin · Bag 20/48");
+  assert.equal(await page.locator(".quest-balance-coin").textContent(),"56 Coin");assert.equal(await page.locator(".quest-balance-bag").textContent(),"Bag 20/48");assert.doesNotMatch(await page.locator("#quest-header-balance").textContent(),/·/);
   for(const [view,name] of [["orders","requests"],["barter","barter"],["rankings","leaderboard"],["referral","referral"]]){
    await page.locator('[data-quest-view="'+view+'"]').click();
    const panel=page.locator("#station-panel");

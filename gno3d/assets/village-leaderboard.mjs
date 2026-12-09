@@ -49,7 +49,7 @@ export function mountLeaderboard(root,{extended=false,separateReferral=false}={}
   }
   if(category==="Referral"){
    const model=getReferralView({account,period,view:referralView});
-   if(!model.available){const state=make("div","rank-empty rank-unreleased");state.append(stationIcon(doc,"home"),make("strong","","Invitations coming soon"),make("p","","Bring friends to the village and see who welcomes the most new neighbours."));frame.append(state);root.replaceChildren(frame);if(tabs.isConnected)updateFade();return;}
+   if(!model.available){const state=make("div","rank-empty rank-unreleased");state.append(stationIcon(doc,"home"),make("strong","","Invitations coming soon"),make("p","","Invite friends when invitations open."));frame.append(state);root.replaceChildren(frame);if(tabs.isConnected)updateFade();return;}
    function segment(label,choices,active,change){const row=make("div","rank-subtabs");row.dataset.referralControl=label==="Referral period"?"period":"view";row.setAttribute("role","group");row.setAttribute("aria-label",label);for(const [id,copy] of choices)row.append(button(copy,id===active,()=>{change(id);render(snapshot);}));return row;}
    frame.append(segment("Referral view",[["rank","Rankings"],["mine","My invitations"]],referralView,id=>referralView=id));
    frame.append(segment("Referral period",[["Weekly","Weekly"],["All time","All time"]],period,id=>period=id));

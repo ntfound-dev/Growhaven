@@ -56,3 +56,6 @@ transactions at each scale (claim, registration, production, settlement,
 qualification, leaderboard reads and updates). These source fixtures are not
 measured gas/storage benchmarks or real network throughput. Do not enable
 review/reward flags or publish until all release blockers are resolved.
+
+## Extended scale and temporary automated CI
+Owner requested 1,000 / 10,000 / 100,000 / 1,000,000 players and temporary automatic candidate testing. The rank/referral fixtures insert every synthetic record at each size; rank and referral lookups exhaustively verify up to 10,000, then sample 10,000 evenly spaced positions plus boundary cases. AVL height ceilings 16/20/25/30. Separate jobs exercise each size and index; core job stages only V0.1.3 tests and checks the candidate market. Pinned Gno toolchain and local GROW source, no signing or broadcast. Logs include elapsed time and peak runner RSS (not chain gas or persistent storage). A failed/OOM/timed-out job is a failure, not a pass. The workflow automatically disables itself via GitHub Actions API only after every shard succeeds; if GitHub denies token permissions, disable manually. Failed runs stay enabled for repairs. No canonical legacy SC tests are added. Actual signed gas/storage and full player-state load remain separate release gates.

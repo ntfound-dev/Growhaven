@@ -67,3 +67,6 @@ Candidate `ranking.gno` adds seven order-statistic boards, public identity rows,
 
 ## Security checkpoint
 [Security audit](v013-security-audit.md): server-only social binding primitive, disabled on-chain risk-review gate, replay/expiry checks, candidate verification staging and 1k/10k index fixtures. No live OAuth, configured reviewer, measured gas/storage, migration or deployment. See blockers before enabling reward.
+
+## Extended scale gate
+Target sizes now 1k, 10k, 100k and 1M. Temporary `v013-candidate.yml` automatically tests candidate-only source on relevant main pushes, disables itself after all required jobs succeed, and does not deploy. See security audit for workload scope and limitations.

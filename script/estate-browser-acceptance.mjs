@@ -6,6 +6,21 @@ const three=await readFile(new URL("../node_modules/three/build/three.module.js"
 await mkdir("browser-evidence",{recursive:true});
 const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 try{
+ // Real village panel at 360 CSS pixels, with an isolated locked wallet.
+ const lockedContext=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ try{
+  await lockedContext.addInitScript(()=>{const failure=()=>({status:"failure",code:2000,type:"WALLET_LOCKED",message:"Adena is Locked."});globalThis.adena={GetAccount:async()=>failure(),AddEstablish:async()=>failure()};});
+  await lockedContext.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
+  await lockedContext.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
+  const page=await lockedContext.newPage();await page.goto(base+"/gno3d/village.html?realm=v012&station=quests",{waitUntil:"domcontentloaded"});
+  const card=page.locator("#village-wallet-card.quest-wallet-locked");await card.waitFor({state:"visible",timeout:45000});
+  assert.equal(await page.locator("#village-wallet-label").textContent(),"Your wallet is locked");assert.equal(await page.locator("#village-wallet-status").textContent(),"Unlock Adena to see village requests.");
+  assert.equal(await page.locator("#village-connect").isEnabled(),true);
+  const geometry=await card.evaluate(e=>{const button=e.querySelector("#village-connect"),panel=e.closest("#station-panel"),rect=panel.getBoundingClientRect(),style=getComputedStyle(button);return {icon:getComputedStyle(e,"::before").width,height:button.getBoundingClientRect().height,width:button.getBoundingClientRect().width,card:e.clientWidth,border:style.borderBottomWidth,radius:style.borderTopLeftRadius,left:rect.left,right:rect.right,viewport:innerWidth,scroll:panel.scrollWidth,client:panel.clientWidth};});
+  assert.equal(geometry.icon,"56px");assert.equal(geometry.height,54);assert.ok(Math.abs(geometry.width-geometry.card)<=1);assert.equal(geometry.border,"6px");assert.equal(geometry.radius,"14px");assert.equal(geometry.viewport,360);assert.ok(geometry.left>=0&&geometry.right<=360&&geometry.scroll<=geometry.client+1);
+  await page.screenshot({path:"browser-evidence/quest-wallet-locked-360.png"});
+  await page.locator("#village-connect").click();await card.waitFor({state:"visible"});assert.doesNotMatch(await card.textContent(),/WALLET_LOCKED|2000/);
+ }finally{await lockedContext.close();}
  for(const viewport of [{name:"desktop",width:1440,height:900},{name:"mobile",width:844,height:390}]){
   const ctx=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},isMobile:viewport.name==="mobile",hasTouch:viewport.name==="mobile",deviceScaleFactor:1});
   await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));

@@ -179,7 +179,13 @@ test("Workshop station recipe menus expose only the four deployed outputs and no
  const ui=file("gno3d/village-trade.mjs"),scene=file("gno3d/village.mjs");assert.match(ui,/canUse\(current\)&&workshopCanCraft\(current,item\)/);assert.match(ui,/canUse\("pickup"\)/);assert.match(ui,/atWorkshopStation/);assert.match(scene,/trading.setWorkshopStation\(cafeFocus.id\)/);
 });
 
-import {workshopWalletMessage} from "../gno3d/village-trade.mjs";
+import {workshopWalletMessage,questWalletMessage,isWalletLocked} from "../gno3d/village-trade.mjs";
+test("Quest Board wallet lock copy never exposes provider error codes",()=>{
+ for(const value of ["Unlock Adena and try again. [WALLET_LOCKED / 2000] Adena is Locked.","[UNKNOWN / 2000]",2000,{code:2000,message:"Provider locked"},{walletType:"WALLET_LOCKED",message:"Provider locked"}]){
+  assert.equal(isWalletLocked(value),true);assert.deepEqual(questWalletMessage(value),{locked:true,title:"Your wallet is locked",text:"Unlock Adena to see village requests."});
+ }
+ assert.deepEqual(questWalletMessage("Network unavailable [NETWORK_TIMEOUT / 9000]"),{locked:false,text:"Network unavailable"});
+});
 test("Workshop wallet lock has readable copy and the compact content preserves the original panel dimensions",()=>{
  assert.deepEqual(workshopWalletMessage("Unlock Adena and try again. [WALLET_LOCKED / 2000] Adena is Locked."),{locked:true,text:"Open Adena and unlock your wallet, then reconnect."});assert.equal(workshopWalletMessage("Network unavailable").text,"Network unavailable");
  const css=file("gno3d/village.css"),ui=file("gno3d/village-trade.mjs"),scene=file("gno3d/village.mjs");const workshopRule=css.match(/#station-panel\.workshop-surface\{([^}]*)\}/)?.[1]??"";assert.ok(workshopRule.includes("padding:10px"));assert.doesNotMatch(workshopRule,/(?:^|;)\s*(?:top|bottom|width|height|max-height)\s*:/);assert.match(css,/grid-template-columns:minmax\(0,1fr\) auto;align-items:center;column-gap:8px/);assert.match(css,/\.chef-tile img\{width:32px;height:32px\}/);assert.match(scene,/classList.toggle\("workshop-active",workshop&&actions\)/);assert.match(ui,/if\(!s.scope\)\{if\(workshop&&isAtRoom\("workshop"\)\)/);

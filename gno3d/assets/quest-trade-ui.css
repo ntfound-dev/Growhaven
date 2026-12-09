@@ -2,6 +2,23 @@
 #station-panel.quest-surface #village-trade{padding:9px 12px 12px;margin:0}
 #station-panel.quest-surface #village-wallet-card{padding:4px 0;margin:0;border:0;background:transparent;box-shadow:none}
 #station-panel.quest-surface #village-wallet-card[hidden]{display:none!important}
+#station-panel.quest-surface #village-wallet-card.quest-wallet-locked{
+ display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:center;gap:8px;
+ padding:12px 0 6px;background:#FBEFC9;text-align:center;
+}
+#station-panel.quest-surface #village-wallet-card.quest-wallet-locked::before{
+ content:"";display:block;width:56px;height:56px;margin:0 auto 2px;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56' fill='none'%3E%3Cpath d='M17 25V17a11 11 0 0 1 22 0v8' stroke='%235d4229' stroke-width='5' stroke-linecap='round'/%3E%3Crect x='9' y='22' width='38' height='29' rx='6' fill='%23d5ab54' stroke='%236b4a2b' stroke-width='2.5'/%3E%3Cpath d='M12 26h32v6H12z' fill='%23ebca7b'/%3E%3Ccircle cx='28' cy='35' r='3.5' fill='%235d4229'/%3E%3Cpath d='M28 37v6' stroke='%235d4229' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#station-panel.quest-surface #village-wallet-card.quest-wallet-locked #village-wallet-label{margin:0;font:700 22px/1.2 Georgia,serif;color:#3b2a14}
+#station-panel.quest-surface #village-wallet-card.quest-wallet-locked #village-wallet-status{max-width:240px;margin:0 0 4px;font:400 14px/1.45 system-ui;color:#574229}
+#station-panel.quest-surface #village-wallet-card.quest-wallet-locked #village-connect:not([hidden]){
+ display:block;box-sizing:border-box;width:100%;height:54px;min-height:54px;padding:8px 10px;margin:4px 0;
+ border:2px solid #1F3A16;border-bottom:6px solid #1F3A16;border-radius:14px;background:#56734b;color:#fff6e4;box-shadow:none;
+ font:700 17px/1.2 Georgia,serif;transition:transform .1s ease;
+}
+#station-panel.quest-surface #village-wallet-card.quest-wallet-locked #village-connect:not(:disabled):active{transform:translateY(4px)}
+#station-panel.quest-surface #village-wallet-card.quest-wallet-locked [hidden]{display:none!important}
 #station-panel.quest-surface .wallet-compact h3{font:650 12px system-ui;margin:0}
 #station-panel.quest-surface .wallet-compact p{font:400 12px/1.3 system-ui;margin:0}
 #station-panel.quest-surface .quest-wallet-line{font:600 12px/1.4 system-ui;color:var(--rank-muted);padding:0;margin:0 0 8px;border:0}
@@ -13,8 +30,16 @@
 #station-panel.quest-surface #village-trade .board-primary:not(:disabled):active{transform:translateY(4px);box-shadow:none}
 #station-panel.quest-surface #village-trade .board-primary:disabled{opacity:.55;box-shadow:none}
 #station-panel.quest-surface #village-trade .board-back{width:auto;min-height:29px;margin:0;padding:2px 0;background:transparent;border:0;box-shadow:none;color:var(--rank-muted);font:600 12px system-ui}
-#station-panel.quest-surface .station-exchange-links{padding:3px 12px 0;margin:0;justify-content:flex-end}
-#station-panel.quest-surface .station-exchange-links #grow-requests{width:auto;min-height:26px;padding:2px 0;background:transparent;color:var(--quest-green);border:0;box-shadow:none;text-decoration:underline;text-underline-offset:3px;font:600 12px system-ui}
+#station-panel.quest-surface .station-exchange-links{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:7px 12px 2px;margin:0}
+#station-panel.quest-surface .station-exchange-links:not(:has(button:not([hidden]))){display:none}
+#station-panel.quest-surface .station-exchange-links #grow-requests:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:32px;margin:0;padding:4px 9px;
+ background:#e8e4bb;color:#354d3b;border:1px solid #78845a;border-bottom:2px solid #78845a;border-radius:7px;box-shadow:none;text-decoration:none;font:700 12px/1.2 system-ui;
+}
+#station-panel.quest-surface .station-exchange-links #grow-requests::before{
+ content:"";width:17px;height:17px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23354d3b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21v-9M12 15C3 15 3 7 3 7c7 0 9 3 9 8ZM12 12c0-6 3-9 9-9 0 6-3 9-9 9Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#station-panel.quest-surface .station-exchange-links #grow-requests:disabled{opacity:.55;cursor:not-allowed}
 #station-panel.quest-surface:has([data-trade-post]) .station-exchange-links{display:none}
 #station-panel.quest-surface #village-trade .board-filters,#station-panel.quest-surface #village-trade .board-paging{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:10px;margin:5px 0 8px;overflow-x:auto}
 #station-panel.quest-surface #village-trade .board-filters button,#station-panel.quest-surface #village-trade .board-paging button{flex:0 0 auto;min-height:30px;margin:0;padding:3px 0;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--rank-muted);background:transparent;box-shadow:none;font:600 12px/1.2 system-ui}
@@ -81,4 +106,4 @@
 @media(max-height:480px) and (orientation:landscape){#station-panel.quest-surface .board-choice-item .board-art{width:60px;height:55px}#station-panel.quest-surface .board-empty{padding:7px 4px 10px}}
 
 #station-panel.quest-surface .board-item small,#station-panel.quest-surface .board-item strong{font-size:12px}
-@media(prefers-reduced-motion:reduce){#station-panel.quest-surface #village-trade .board-primary{transition:none}}
+@media(prefers-reduced-motion:reduce){#station-panel.quest-surface #village-trade .board-primary,#station-panel.quest-surface #village-wallet-card.quest-wallet-locked #village-connect{transition:none}}

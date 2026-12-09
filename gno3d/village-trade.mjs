@@ -74,20 +74,33 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
 }
 const labels={AcceptOrder:"Accept",DeliverOrder:"Deliver",CancelOrder:"Cancel & refund",ExpireOrder:"Expire & refund",FeedHen:"Feed hen",CollectHen:"Collect eggs",TransferAsset:"Transfer idle hen",BuyHen:"Buy hen · 12 Coin"};
 // User-facing copy for the locked wallet state; signing still requires Adena.
-export function workshopWalletMessage(value){const raw=String(value??"");return /WALLET_LOCKED|Adena is Locked|Unlock Adena/i.test(raw)?{locked:true,text:"Open Adena and unlock your wallet, then reconnect."}:{locked:false,text:raw};}
+export function isWalletLocked(value){
+ const raw=String(value?.message??value??"");
+ return value?.walletType==="WALLET_LOCKED"||value?.code===2000||/\bWALLET_LOCKED\b|Adena is Locked|Unlock Adena|\[\s*(?:[A-Z0-9_]+\s*\/\s*)?2000\s*\]|^\s*2000\s*$/i.test(raw);
+}
+export function workshopWalletMessage(value){const raw=String(value?.message??value??"");return isWalletLocked(value)?{locked:true,text:"Open Adena and unlock your wallet, then reconnect."}:{locked:false,text:raw};}
+export function questWalletMessage(value){
+ const raw=String(value?.message??value??"");
+ return isWalletLocked(value)?{locked:true,title:"Your wallet is locked",text:"Unlock Adena to see village requests."}:{locked:false,text:raw.replace(/\s*\[[A-Z0-9_]+\s*\/\s*(?:\d+|unknown)\]/gi,"").trim()};
+}
 export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,v012=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},atWorkshopStation=()=>null}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
  let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds",cafeTab="food",chefSlot=0,workshopTab="craft",workshopStation=null,workshopSlot=0;
  const boardUI={orders:{compose:false,filter:"active",draft:null,pick:null},barter:{compose:false,filter:"active",draft:null,pick:null}};
  let walletMessage="Connect Adena to act here.";
- const msg=value=>{walletMessage=String(value??"");el("village-wallet-status").textContent=walletMessage;};
+ const msg=value=>{
+  const raw=String(value?.message??value??"");
+  walletMessage=isWalletLocked(value)&&!isWalletLocked(raw)?"WALLET_LOCKED: "+raw:raw;
+  if(isWalletLocked(value)||/\[[A-Z0-9_]+\s*\/\s*(?:\d+|unknown)\]/i.test(raw))console.warn("[Growhaven] Adena:",raw);
+  el("village-wallet-status").textContent=v012&&selected?.id==="quests"?questWalletMessage(walletMessage).text:walletMessage;
+ };
  function setPhase(next,message){phase=next;msg(message);render();}
  function button(title,fn,disabled=false){const b=doc.createElement("button");b.type="button";b.textContent=title;b.disabled=disabled;b.onclick=fn;return b;}
  function section(title){const div=doc.createElement("section"),h=doc.createElement("h3");h.textContent=title;div.append(h);body.append(div);return div;}
  function line(parent,text){const p=doc.createElement("p");p.textContent=text;parent.append(p);}
  function field(parent,label,values,min,max,initial){const l=doc.createElement("label");l.textContent=label;const input=doc.createElement(values?"select":"input");if(values)for(const v of values){const o=doc.createElement("option");o.value=v;o.textContent=fullGoods.includes(v)||fullSupplies.includes(v)?itemName(v):v;input.append(o);}else{input.type="number";input.min=min;input.max=max;input.step=1;input.value=initial;input.required=true;}l.append(input);parent.append(l);return input;}
  function form(parent,fields,action,make,locked,title){const f=doc.createElement("form"),inputs=fields.map(x=>field(f,...x));const b=doc.createElement("button");b.type="submit";b.textContent=title;b.disabled=locked;f.append(b);f.onsubmit=e=>{e.preventDefault();try{void submit({action,args:make(inputs.map(x=>x.type==="number"?Number(x.value):x.value))});}catch(e){msg(e.message);}};parent.append(f);}
- async function task(fn){if(working)return;working=true;render();try{await fn();}catch(e){msg(e.message);}finally{
+ async function task(fn){if(working)return;working=true;render();try{await fn();}catch(e){msg(e);}finally{
   const s=session.state();if(full&&landView&&selected?.id==="assets"&&s.data?.inventory.claimed&&!s.pending&&!s.land){try{await session.readLand();}catch{/* No write without an authoritative offer. */}}
   working=false;phase="";render();onChange();scheduleRecovery();
  }}
@@ -147,7 +160,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  function openRecovery(){if(session.state().pending&&!el("village-recovery-dialog").open)el("village-recovery-dialog").showModal();}
  function render(){
   const s=session.state(),p=s.pending,active=working||s.busy,tradeActive=active&&["approve","confirm"].includes(phase),d=s.data??(p||tradeActive?s.displayData:null),inv=d?{...d.inventory,...(full?d.business?.stock:{})}:null,locked=active||!!p||!s.data||!inv?.claimed;
-  if(full){const g=s.gameplay??{},enable=el("v012-session-enable"),end=el("v012-session-end");el("v012-session").hidden=!s.scope;el("v012-session-state").textContent=g.stage|| (g.unresolved?"Review Adena session":g.active?"Active until "+new Date(g.expiresAt*1000).toLocaleTimeString():g.address?"Inactive · revoke first":"Manual approval");enable.disabled=locked||!g.available||!!g.address||!!g.unresolved||!el("village-session-consent").checked;end.disabled=active||!!p||!g.address;el("village-session-consent").disabled=active||!!p||!!g.address;el("village-session-message").textContent=walletMessage;}
+  if(full){const g=s.gameplay??{},enable=el("v012-session-enable"),end=el("v012-session-end");el("v012-session").hidden=!s.scope;el("v012-session-state").textContent=g.stage|| (g.unresolved?"Review Adena session":g.active?"Active until "+new Date(g.expiresAt*1000).toLocaleTimeString():g.address?"Inactive · revoke first":"Manual approval");enable.disabled=locked||!g.available||!!g.address||!!g.unresolved||!el("village-session-consent").checked;end.disabled=active||!!p||!g.address;el("village-session-consent").disabled=active||!!p||!!g.address;el("village-session-message").textContent=questWalletMessage(walletMessage).text;}
   el("village-connect").hidden=!!s.scope||active;el("village-connect").disabled=working||s.busy||!!p;
   el("village-refresh").hidden=!!d||!s.scope||!!p||active;el("village-refresh").disabled=working||s.busy||!!p||!s.scope;
   el("village-receipt").hidden=active||p?.state!=="hash";el("village-receipt").disabled=working||s.busy;
@@ -159,10 +172,14 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   const normalWalletMessage=["Ready to trade.","World profile refreshed.","Bag updated.","Trade complete.","Trade complete. Bag updated.","Gameplay session authorized.","Session revoked."].includes(walletMessage);
   el("village-wallet-card").hidden=v012&&selected?.id==="quests"&&!!s.scope&&!!d&&!active&&!p&&normalWalletMessage;
   const workshop=full&&selected?.id==="workshop",friendly=workshopWalletMessage(walletMessage),walletLocked=workshop&&!s.scope&&!active&&!p&&friendly.locked;
+  const quest=v012&&selected?.id==="quests",questMessage=questWalletMessage(walletMessage),questLocked=quest&&!s.scope&&!active&&!p&&questMessage.locked;
   el("village-wallet-card").classList.toggle("workshop-wallet-locked",walletLocked);
-  el("village-wallet-status").textContent=workshop?(!s.scope&&!active&&!p?(friendly.locked?friendly.text:"Connect Adena to craft and manage your materials."):friendly.text):walletMessage;
+  el("village-wallet-card").classList.toggle("quest-wallet-locked",questLocked);
+  el("village-wallet-status").textContent=quest?questMessage.text:workshop?(!s.scope&&!active&&!p?(friendly.locked?friendly.text:"Connect Adena to craft and manage your materials."):friendly.text):walletMessage;
   el("village-connect").textContent=walletLocked?"Reconnect Adena":"Connect Adena";
   if(walletLocked)el("village-wallet-label").textContent="Wallet locked";
+  if(questLocked)el("village-wallet-label").textContent=questMessage.title;
+  const growRequests=el("grow-requests");if(growRequests)growRequests.disabled=questLocked||quest&&active;
   el("village-pending").textContent=p?.state==="hash"?p.hash:"";
   const hud=el("village-wallet-hud"),dialog=el("village-recovery-dialog");
   hud.hidden=!p&&!tradeActive;
@@ -340,6 +357,6 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  };
  window.addEventListener("beforeunload",e=>{if(working||session.state().pending){e.preventDefault();e.returnValue="";}});
  return {connect,setQuestView(id){if(selected?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},setWorkshopStation(id){workshopStation=workshopStationId(id);workshopTab=["materials","storage"].includes(workshopStation)?"stock":"craft";render();},setWorkshopTab(tab){if(["craft","stock","catalog"].includes(tab)){workshopTab=tab;render();}},setCafeSlot(slot){if(Number.isInteger(slot)&&slot>=0){chefSlot=slot;render();}},setCafeTab(tab){if(["cook","food","drinks","stock"].includes(tab)){cafeTab=tab;render();}},submitAsset:command=>submit(command),setCollectionView(open){const next=!!open;if(next!==collectionView){collectionView=next;render();}},setLandView(open){landView=!!open;render();if(full&&landView&&selected?.id==="assets"&&!working&&session.state().data?.inventory.claimed&&!session.state().pending)void task(()=>session.readLand());},selectAnimal(kind){if(kind!=="hen"&&kind!=="cow")return;selectedAnimal=kind;render();},select(s){if(selected?.id!==s?.id){marketView=s?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";cafeTab="food";chefSlot=0;workshopTab="craft";workshopStation=null;workshopSlot=0;}selected=s;render();},state:session.state,
-  resume:()=>task(async()=>{setPhase("connect","Checking your existing wallet…");try{await session.resume();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");}catch(e){msg(session.state().scope?"Wallet connected. Sync to load your bag.":workshopWalletMessage(e.message).locked?e.message:"Connect Adena to trade.");}}),
+  resume:()=>task(async()=>{setPhase("connect","Checking your existing wallet…");try{await session.resume();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");}catch(e){msg(isWalletLocked(e)?e:session.state().scope?"Wallet connected. Sync to load your bag.":"Connect Adena to trade.");}}),
   sync:()=>task(async()=>{if(session.state().scope&&!session.state().pending){setPhase("sync","Updating your bag…");await session.refresh();msg("Bag updated.");}})};
 }

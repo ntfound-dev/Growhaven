@@ -11,7 +11,9 @@
  --rank-paper:#fbefc9;--rank-ink:#3b2a14;--rank-muted:#574229;--rank-line:#a58657;
  --quest-gold:#946021;--quest-green:#354d3b;--station-heading:#6B4A2B;--station-heading-size:24px;
  height:auto;max-height:min(540px,calc(100dvh - 104px));min-height:0;
- background:repeating-linear-gradient(0deg,#78553525 0 1px,transparent 1px 27px,#78553518 27px 29px,transparent 29px 56px),repeating-linear-gradient(0deg,#e0c295 0 56px,#c9a577 56px 58px,#e8cea3 58px 115px,#c9a577 115px 117px);
+ /* Only the 6px frame has wood grain. */
+ background:linear-gradient(#FBEFC9,#FBEFC9) content-box,repeating-linear-gradient(0deg,#b38c5e 0 25px,#966c43 25px 27px,#c49e70 27px 54px,#966c43 54px 56px) padding-box;
+ padding:6px;
  scrollbar-width:thin;scrollbar-color:#936b44 #e4c79b;touch-action:pan-x pan-y;
  font-size:12px;
 }
@@ -28,12 +30,12 @@
 #quest-board-tabs[hidden]{display:none!important}
 #station-panel.quest-surface #quest-board-tabs{
  display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:2px;padding:10px 6px 8px;margin:0;
- background:#f8e6bd55;border:0;border-bottom:2px solid #a582544d;border-radius:0;
+ background:#FBEFC9;border:0;border-bottom:1px solid #d5bc87;border-radius:0;
 }
 #station-panel.quest-surface #quest-board-tabs button{
  flex:1 1 0;min-width:0;min-height:66px;margin:0;padding:0 1px;
  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;
- border:0;border-radius:0;color:#49351f;background:none;font:700 12px/1.15 system-ui;box-shadow:none;white-space:nowrap;
+ border:0;border-radius:0;color:#49351f;background:none;font:700 12px/1.15 system-ui;box-shadow:none;white-space:normal;overflow-wrap:normal;
 }
 #station-panel.quest-surface #quest-board-tabs button::before{
  content:"";display:block;box-sizing:border-box;flex:none;width:46px;height:46px;
@@ -66,3 +68,5 @@
 @media(max-height:480px) and (orientation:landscape){#station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;width:min(354px,46vw);max-height:calc(100dvh - 16px)}#station-panel.civic-surface:not(.station-recovery){height:calc(100dvh - 16px)}}
 @media(max-width:700px) and (orientation:portrait){#station-panel.quest-surface:not(.station-recovery){max-height:min(520px,67dvh)}}
 @media(prefers-reduced-motion:reduce){#quest-board-tabs button::before{transition:none}}
+
+@media(max-width:390px){#station-panel.quest-surface #quest-board-tabs{padding-inline:2px}}

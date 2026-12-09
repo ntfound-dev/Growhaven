@@ -4,9 +4,12 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-dialog"),session=el("village-session-dialog");
  let yaw=0,zoom=1;
  root.hidden=!full;
- const dialogs=[menu,camera,session],open=d=>{for(const other of dialogs)if(other!==d&&other.open)other.close();if(!d.open)d.showModal();};
+ const dialogs=[menu,camera,session],cameraTrigger=el("village-camera-toggle");
+ const open=d=>{for(const other of dialogs)if(other!==d&&other.open)other.close();if(d.open){if(d===camera)d.close();return;}if(d===camera){d.show();cameraTrigger.setAttribute("aria-expanded","true");}else d.showModal();};
  for(const [id,d] of [["village-menu-toggle",menu],["village-camera-toggle",camera],["village-session-toggle",session]])el(id).onclick=()=>{refresh();open(d);};
- for(const d of dialogs){d.querySelector("[data-close]").onclick=()=>d.close();d.addEventListener("close",()=>root.querySelector('[aria-controls="'+d.id+'"]')?.focus());}
+ for(const d of dialogs){d.querySelector("[data-close]").onclick=()=>d.close();d.addEventListener("close",()=>{if(d===camera)cameraTrigger.setAttribute("aria-expanded","false");else root.querySelector('[aria-controls="'+d.id+'"]')?.focus();});}
+ doc.addEventListener("pointerdown",e=>{if(camera.open&&!camera.contains(e.target)&&!cameraTrigger.contains(e.target))camera.close();});
+ doc.addEventListener("keydown",e=>{if(e.key==="Escape"&&camera.open){camera.close();cameraTrigger.focus();}});
  const go=(id,fn)=>{el(id).onclick=()=>{menu.close();fn();};};
  go("village-menu-directory",openDirectory);go("village-menu-map",openMap);go("village-menu-exit",guideToExit);go("village-menu-feed",showFeed);
  el("village-menu-feed").hidden=!!estate;
@@ -35,5 +38,5 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
   el("village-session-message").textContent=el("village-wallet-status").textContent;
  }
  el("village-session-connect").onclick=()=>el("village-connect").click();
- return {refresh,dialogsOpen:()=>dialogs.some(d=>d.open),camera:indoors=>cameraSettings(yaw,zoom,indoors),graphicsHost:full?el("village-graphics-host"):doc.body};
+ return {refresh,dialogsOpen:()=>menu.open||session.open,camera:indoors=>cameraSettings(yaw,zoom,indoors),graphicsHost:full?el("village-graphics-host"):doc.body};
 }

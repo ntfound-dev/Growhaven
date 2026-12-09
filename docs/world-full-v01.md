@@ -228,3 +228,6 @@ Starter Farm polish: claim card uses existing farm artwork and player-facing cop
 
 
 Farm minimap: compact toggle beside camera and auto-sign, north-up and live avatar marker; follows Starter/Farmer and Rancher workspace, real roads, house, warehouse, pond or animal facilities and Village Gate. Plots are derived from available capacity and not reserved scenery. Closed by default, close button/Escape/menu toggle; no movement, wallet or SC action. Shared standalone module farm-map.mjs.
+
+
+Shared Village/Chef/Craftsman camera UI: replaced blocking modal with compact live-view disclosure below top controls; rotation and zoom update visible scene while open. Graphics moved into collapsed Menu section. Browser estate checks assert non-modal camera, compact width, separate graphics and live camera changes. No blockchain changes.

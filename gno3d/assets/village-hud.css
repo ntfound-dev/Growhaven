@@ -28,3 +28,17 @@ body[data-shared-hud]:has(#station-panel:not([hidden])) #village-game-hud{visibi
 #village-session-message{font-size:11px;overflow-wrap:anywhere}
 #v012-session-enable:not(:disabled){background:#617f50;color:white}
 @media(max-height:480px) and (orientation:landscape){#village-game-hud{top:76px}body[data-shared-hud] .village-map{top:126px}.village-game-dialog{padding:12px;width:min(330px,calc(100vw - 24px))}}
+
+/* Camera is a non-modal, compact live-view tool; graphics stay in Menu. */
+#village-camera-dialog{position:fixed;inset:138px max(10px,env(safe-area-inset-right)) auto auto;margin:0;z-index:7;width:min(184px,calc(100vw - 24px));max-height:calc(100dvh - 152px);padding:9px;border:1px solid #d4c4a6;border-radius:11px;background:#fbf5e8f5;box-shadow:0 4px 16px #24362938;font-size:11px}
+#village-camera-dialog header{margin:0 0 5px}#village-camera-dialog h2{font-size:15px;margin:0}#village-camera-dialog header button{min-width:28px;min-height:28px;font-size:18px;padding:0}
+#village-camera-dialog .camera-rotation{display:grid;grid-template-columns:36px 1fr 36px;gap:5px;align-items:center;text-align:center}
+#village-camera-dialog .camera-rotation button{min-height:34px;padding:5px}#village-camera-dialog svg{width:17px;height:17px}
+#village-camera-dialog label{margin-top:7px}#village-camera-zoom{margin:3px 0;display:block;min-height:24px}
+#village-camera-reset{min-height:30px;margin:2px 0 0;padding:4px;font-size:11px}
+#village-camera-toggle[aria-expanded=true]{background:#53634a}
+#village-game-menu #village-graphics-host>.graphics-menu{background:#f0e5d0!important;color:#4b402f!important;border-color:#cabda3!important;margin-top:6px}
+#village-game-menu #village-graphics-host .graphics-content{background:transparent!important;padding:7px}
+#village-game-menu #village-graphics-host .graphics-label,#village-game-menu #village-graphics-host small,#village-game-menu #village-graphics-host .graphics-diagnostics summary{color:#665841!important}
+#village-game-menu #graphics-quality button{min-height:34px;background:#f8f1e3;color:#4b402f;border-color:#cabda3}#village-game-menu #graphics-quality button[aria-pressed=true]{background:#647752;color:white;border-color:#647752}
+@media(max-height:480px) and (orientation:landscape){#village-camera-dialog{top:126px;max-height:calc(100dvh - 138px);width:174px}}

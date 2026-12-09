@@ -53,8 +53,3 @@
 @media(min-width:701px){#station-panel.leaderboard-mode:not(.station-recovery){top:105px;bottom:auto;right:14px;transform:none}}
 @media(max-height:480px) and (orientation:landscape){#station-panel.leaderboard-mode:not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;width:min(348px,46vw);max-height:calc(100dvh - 16px)}}
 
-#quest-board-tabs{display:flex;gap:4px;padding:4px;background:#e8e0ce;border-radius:7px;margin:0 0 4px}
-#quest-board-tabs[hidden]{display:none!important}
-#station-panel.leaderboard-mode #quest-board-tabs{margin:8px 14px 0}
-#station-panel #quest-board-tabs button{flex:1;min-height:35px;min-width:0;font:650 11px/1.2 system-ui;color:#495a40;background:transparent;border:1px solid transparent;border-radius:5px;padding:5px 4px;box-shadow:none}
-#station-panel #quest-board-tabs button[aria-pressed=true]{color:#f9efd7;background:#456047;border-color:#456047}

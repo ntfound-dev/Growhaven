@@ -15,7 +15,7 @@ export const rankingCategories=Object.freeze([
 export function rankingRows(board,account){
  return (board?.rows??[]).map((row,index)=>({rank:index+1,points:row.points,name:row.owner===account?"You":"Player "+row.owner.slice(-6),self:row.owner===account}));
 }
-export function mountLeaderboard(root,{extended=false}={}){
+export function mountLeaderboard(root,{extended=false,separateReferral=false}={}){
  const doc=root.ownerDocument,options=rankingCategories.filter(c=>extended||c.available);
  let category=options[0].id,snapshot={},period="Weekly",referralView="rank";
  const make=(tag,cls,copy)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(copy!==undefined)node.textContent=copy;return node;};
@@ -28,11 +28,11 @@ export function mountLeaderboard(root,{extended=false}={}){
   head.append(make("span","rank-period-label",def.detail),make("span","rank-week",board?"Week "+board.week:def.period));
   frame.append(head);
   const tabs=make("div","rank-tabs");tabs.dataset.extended=String(extended);tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Ranking category");
-  for(const c of options){
+  for(const c of options.filter(c=>!separateReferral||c.id!=="Referral")){
    const b=button(c.label,c.id===category,()=>{select(c.id);root.querySelector('[data-rank-category="'+c.id+'"]')?.focus({preventScroll:true});});
    b.className="rank-tab";b.dataset.rankCategory=c.id;b.dataset.available=String(c.available);tabs.append(b);
   }
-  frame.append(tabs);
+  if(!separateReferral||category!=="Referral")frame.append(tabs);
   if(!def.available){
    if(category==="Referral"){
     const views=make("div","rank-subtabs");views.setAttribute("aria-label","Referral view");views.setAttribute("role","group");

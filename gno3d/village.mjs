@@ -51,11 +51,11 @@ const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStat
 const hud=mountVillageHUD({full,v012,estate,trading,openDirectory:()=>{choose(null);setPanel(true);},openMap:()=>showMap(true),showFeed:()=>el("open-feed").click(),guideToExit:()=>{choose(STATIONS.find(s=>s.id==="farm"));setPanel(true);}});
 if(full){document.body.dataset.sharedHud="true";el("village-menu-wallet-status").after(el("network"));const community=document.querySelector(".community-tools");el("village-menu-community").append(community);community.open=false;community.hidden=!!estate;document.querySelector(".village-support").hidden=true;el("open-feed").addEventListener("click",()=>{if(el("village-game-menu").open)el("village-game-menu").close();},{capture:true});if(!estate)el("return-farm").textContent="Farm Gate";}
 const livestock=mountLivestockPresentation(trading,{full,v012,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
-const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:v012?"Requests, barter, village rankings and invitations.":"Help your neighbours and earn Coin.",ranks:v012?"Reserved for future village services.":"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
+const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:v012?"Requests, barter, village rankings and invitations.":"Help your neighbours and earn Coin.",ranks:v012?"Visit the GROW player market and exchange Coin.":"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
 const directory=mountVillageDirectory(el("directory"),STATIONS,choose,{estate:!!estate,v012});
-const leaderboard=mountLeaderboard(el("station-data"),{extended:v012});
+const leaderboard=mountLeaderboard(el("station-data"),{extended:v012,separateReferral:v012});
 let questBoards=null;
-const isQuestRanking=()=>v012&&selected?.id==="quests"&&stationView==="rankings";
+const isQuestRanking=()=>v012&&selected?.id==="quests"&&["rankings","referral"].includes(stationView);
 const isRanking=()=>isQuestRanking()||(!v012&&selected?.id==="ranks");
 function renderViews(){
  const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id)&&!isQuestRanking();if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
@@ -64,7 +64,9 @@ function renderViews(){
  el("directory").hidden=!!selected;
  el("station-panel").classList.toggle("directory-mode",!selected);
  el("station-panel").classList.toggle("leaderboard-mode",isRanking());
- const questTabs=el("quest-board-tabs");questTabs.hidden=!(v012&&selected?.id==="quests");for(const b of questTabs.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.questView===(isQuestRanking()?"rankings":"actions")));
+ el("station-panel").classList.toggle("quest-surface",v012&&selected?.id==="quests");
+ el("station-panel").classList.toggle("civic-surface",v012&&selected?.id==="ranks");
+ const questTabs=el("quest-board-tabs");questTabs.hidden=!(v012&&selected?.id==="quests");for(const b of questTabs.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.questView===stationView));
  el("directory-back").hidden=!selected||(animal&&near===selected.id);
  el("guide-start").hidden=!selected||(animal&&near===selected.id);
  el("station-views").hidden=indoor||merchant||isRanking()||!actionable||selected?.id==="well";
@@ -90,8 +92,8 @@ function renderViews(){
  for(const b of el("station-views").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.stationView===stationView));
 }
 el("directory-back").onclick=()=>choose(null);
-function showQuestRankings(invite=false){if(!v012||selected?.id!=="quests")return;stationView="rankings";leaderboard.reset();render();if(invite)leaderboard.openInvitations();renderViews();}
-for(const b of el("quest-board-tabs").querySelectorAll("button"))b.onclick=()=>{if(b.dataset.questView==="rankings")showQuestRankings();else{stationView="actions";render();renderViews();}};
+function showQuestRankings(invite=false,referral=false){if(!v012||selected?.id!=="quests")return;stationView=invite||referral?"referral":"rankings";leaderboard.reset();if(stationView==="referral")leaderboard.select("Referral");render();if(invite)leaderboard.openInvitations();renderViews();}
+for(const b of el("quest-board-tabs").querySelectorAll("button"))b.onclick=()=>{const view=b.dataset.questView;if(view==="rankings"||view==="referral")showQuestRankings(false,view==="referral");else{stationView=view;trading.setQuestView(view);render();renderViews();}};
 for(const b of el("station-views").querySelectorAll("button"))b.onclick=()=>{stationView=b.dataset.stationView;trading.setLandView(full&&selected?.id==="assets"&&stationView==="land");renderViews();};
 function card(title,detail){const a=document.createElement("article"),h=document.createElement("strong"),p=document.createElement("p");h.textContent=title;p.textContent=detail;a.append(h,p);el("station-data").append(a);}
 function updateDock(){
@@ -164,12 +166,13 @@ addEventListener("keydown",e=>{
  if(e.key==="Escape"&&!el("town-feed").open&&!el("station-panel").hidden){e.preventDefault();setPanel(false);}
  if(e.key.toLowerCase()==="e"&&el("station-panel").hidden&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();openNearby();}
 });
-function choose(s){if(s?.id!==selected?.id)leaderboard.reset();selected=s;stationView=s?.room||s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(portalEstate(s)?null:s);render();renderViews();updateDock();}
+function choose(s){if(s?.id!==selected?.id)leaderboard.reset();selected=s;stationView=v012&&s?.id==="quests"?"orders":s?.room||s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(portalEstate(s)?null:s);if(v012&&s?.id==="quests")trading.setQuestView("orders");render();renderViews();updateDock();}
 function render(){
  const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??(estate?"Your estate":"Village directory");el("station-detail").textContent=s?descriptions[s.id]:"Choose a destination to find your way.";
  directory.select(s?.id);
  const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?"./play.html?mode=world-v012&workspace=starter":villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href="./village.html?realm=v012";a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
+ if(v012&&s?.id==="ranks"){const link=document.createElement("a");link.id="civic-market-link";link.href="./market-v012.html";link.textContent="Open GROW player market →";link.addEventListener("click",allowTravel);const heading=document.createElement("h3");heading.textContent="GROW exchange";const copy=document.createElement("p");copy.textContent="Trade with players and view live Coin to GROW conversion quotes.";el("station-data").append(heading,copy,link);return;}
  if(isRanking()){leaderboard.render({boards:data?.leaderboards??null,account:trading.state().scope?.account,error:!!readError,loading:busy});return;}
  if(!s||!["market","quests","assets"].includes(s.id))return;
  if(!data){card(readError?"Connection interrupted":"Opening the village",readError?"Use refresh to try again.":"Loading village activity…");return;}

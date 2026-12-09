@@ -225,3 +225,6 @@ Public release is V0.1.2 only. Production build removes legacy/offline launcher 
 
 
 Starter Farm polish: claim card uses existing farm artwork and player-facing copy; wallet address and recovery diagnostics are collapsed under Wallet settings. V0.1.2 hides future decorative fields and locked plot ghosts; one Farmer starter property NFT includes six base plots, while paid expansion rights unlock additional plots. Tutorial farm before profession is not a minted starter NFT. Auto-sign parallelizes account/network/grant verification, reuses initial verified height, removes redundant wallet RPC status before delegated signing, and parallelizes profile identity and business reads. Simulation, post-simulation grant validation, budget, receipt, and no-resend checks remain. No SC change or measured speed claim. Legacy visual fixture assertions updated for collapsed old-world menu.
+
+
+Farm minimap: compact toggle beside camera and auto-sign, north-up and live avatar marker; follows Starter/Farmer and Rancher workspace, real roads, house, warehouse, pond or animal facilities and Village Gate. Plots are derived from available capacity and not reserved scenery. Closed by default, close button/Escape/menu toggle; no movement, wallet or SC action. Shared standalone module farm-map.mjs.

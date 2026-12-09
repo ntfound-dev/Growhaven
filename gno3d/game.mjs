@@ -1,4 +1,5 @@
 import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "./home-pose.mjs";
+import {mountFarmMap} from "./farm-map.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud} from "./world-hud.mjs?v=resource25";
 import {mountGameViewport} from "./visible-viewport.mjs?v=ranch18";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedWheatBatch} from "./unified-fields.mjs";
@@ -45,7 +46,7 @@ const worldLabel=fullMode?"My homestead":"Onyx World";
 if(fullMode){document.body.classList.add("full-world");document.querySelector(".valley-hud").append($("notice"));$("notice").classList.remove("visible");}
 const networkMode=playMode==="gno"||worldMode;
 let state;if(networkMode){state=projectFarm(entrySession()?.state().snapshot,entrySession()?.state().profile?.business);document.body.classList.add("onyx-world")}else{try{state=load(localStorage)}catch{state=fresh()}}
-let chainWorld=null,worldPanel=null;
+let chainWorld=null,worldPanel=null,farmMap=null;
 let fieldView=projectUnifiedFields(entrySession()?.state().profile?.business),fieldPlacement={},fieldScope=null;
 function syncUnifiedFields(profile,scope){
  if(!profile?.business||!scope)return;
@@ -1367,7 +1368,7 @@ function frame(){
  focus.x=approach(focus.x,viewX-Math.sin(angle)*1.0,10,dt);focus.z=approach(focus.z,viewZ-Math.cos(angle)*1.0,10,dt);camera.lookAt(focus);
  target=nearest();ring.visible=!!target&&!work&&!natureWork&&(!networkMode||!!available());if(target){ring.position.set(target.x,target.type==="door"?.13:target.type==="plot"?.24:.13,target.z);ring.scale.setScalar((target.type==="expand"?1.35:1)*(1+.035*Math.sin(performance.now()*.004)))}
  const now=Date.now();
- if(now-lastUI>100){lastUI=now;updateLandGuide();
+ if(now-lastUI>100){lastUI=now;updateLandGuide();farmMap?.update();
  updateCrops(now);ui()}
  meadowWind(performance.now()/1000);atmosphere.update(camera,performance.now()/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());
 }
@@ -1419,7 +1420,7 @@ if(fullMode){installFarmShortcuts(document,()=>{
  const s=chainWorld?.state();
  if(s?.snapshot?.claimed&&!s.busy&&!s.pending&&!chainWork)worldPanel?.open("inventory","Bag");
  else notify("Your bag is being checked.");
-});collapsibleHud=installCollapsibleHud(document);collapsibleHud.setExpanded(true);const workspaces=$("workspace-dialog"),list=$("workspace-list");$("workspace-open").onclick=()=>{const s=chainWorld.state();if(!s.snapshot?.claimed||!s.profile?.business||s.busy||s.pending)return;const areas=ownedWorkspaces(s.profile);if(areas.length<2)return;clearInput();list.replaceChildren();for(const w of areas){const button=document.createElement("button");button.type="button";button.dataset.workspace=w.id;const label=document.createElement("strong"),detail=document.createElement("small");label.textContent=w.label+(w.id===activeWorkspace?" · Here":"");detail.textContent=w.detail;button.setAttribute("aria-current",w.id===activeWorkspace?"location":"false");button.append(label,detail);button.onclick=()=>{const now=chainWorld.state();if(now.busy||now.pending||!ownedWorkspaces(now.profile).some(v=>v.id===w.id))return;if(switchWorkspace(w.id,now.profile)){saveWorkspace(workspaceStorageKey(now.scope),w.id);workspaces.close();ui();}};list.append(button);}workspaces.showModal();};$("workspace-close").onclick=()=>workspaces.close();$("commercial-fertilize").onclick=()=>submitFieldAction("Fertilize");$("field-refill").onclick=()=>submitFieldAction("Refill");$("commercial-seed").onchange=()=>ui();
+});collapsibleHud=installCollapsibleHud(document);collapsibleHud.setExpanded(true);farmMap=mountFarmMap(document,()=>({workspace:activeWorkspace,roads:ROADS,houses,plots:FIELD_SLOTS,owned:Math.min(state.plots.length,FIELD_SLOTS.length),portal:VILLAGE_PORTAL,player:player.position}));const workspaces=$("workspace-dialog"),list=$("workspace-list");$("workspace-open").onclick=()=>{const s=chainWorld.state();if(!s.snapshot?.claimed||!s.profile?.business||s.busy||s.pending)return;const areas=ownedWorkspaces(s.profile);if(areas.length<2)return;clearInput();list.replaceChildren();for(const w of areas){const button=document.createElement("button");button.type="button";button.dataset.workspace=w.id;const label=document.createElement("strong"),detail=document.createElement("small");label.textContent=w.label+(w.id===activeWorkspace?" · Here":"");detail.textContent=w.detail;button.setAttribute("aria-current",w.id===activeWorkspace?"location":"false");button.append(label,detail);button.onclick=()=>{const now=chainWorld.state();if(now.busy||now.pending||!ownedWorkspaces(now.profile).some(v=>v.id===w.id))return;if(switchWorkspace(w.id,now.profile)){saveWorkspace(workspaceStorageKey(now.scope),w.id);workspaces.close();ui();}};list.append(button);}workspaces.showModal();};$("workspace-close").onclick=()=>workspaces.close();$("commercial-fertilize").onclick=()=>submitFieldAction("Fertilize");$("field-refill").onclick=()=>submitFieldAction("Refill");$("commercial-seed").onchange=()=>ui();
 const fieldSeedDialog=$("field-seed-dialog");
 $("field-seed-close").onclick=()=>fieldSeedDialog.close();
 $("field-seed-trigger").onclick=()=>{

@@ -5,7 +5,7 @@ func TestV013RankIndex10000(t *testing.T){verifyV013RankScale(t,10000)}
 func verifyV013RankScale(t *testing.T,count int){
  var root *rankNodeV013
  for i:=1;i<=count;i++{root=rankInsertV013(root,rankKeyV013{owner:address("fixture"+strconv.Itoa(i)),points:int64(i)})}
- if rankSizeV013(root)!=count||rankHeightV013(root)>20{t.Fatal("AVL size or height")}
+ if rankSizeV013(root)!=count||rankHeightV013(root)>(16+4*(count/10000)){t.Fatal("AVL size or height")}
  mid:=count/2;key:=rankKeyV013{owner:address("fixture"+strconv.Itoa(mid)),points:int64(mid)}
  if rankPositionV013(root,key)!=count-mid+1{t.Fatal("exact outside-top-10 rank")}
  first:=rankAtV013(root,1).key

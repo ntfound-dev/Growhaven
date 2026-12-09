@@ -24,11 +24,11 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-camera-dock>#gameplay-session-open:disabled{opacity:.5;cursor:not-allowed}
 
 /* A single navigation surface; the existing menu controls are its segments. */
-#farm-hud-dock>#farm-top-navigation{grid-column:1!important;grid-row:3!important;display:flex!important;align-items:stretch;justify-content:flex-start;justify-self:start;gap:0;flex-wrap:wrap;width:fit-content;max-width:100%;min-width:0;padding:1px;background:#343e32ed;border:1px solid #d7c9ae66;border-radius:8px;box-shadow:0 2px 8px #182c2426;pointer-events:auto;position:relative;z-index:1}
+#farm-hud-dock>#farm-top-navigation{grid-column:1!important;grid-row:3!important;display:flex!important;align-items:stretch;justify-content:flex-start;justify-self:start;gap:0;flex-wrap:wrap;width:fit-content;max-width:100%;min-width:0;padding:1px;background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:8px;box-shadow:none;pointer-events:auto;position:relative;z-index:1}
 #farm-hud-dock>#farm-top-navigation[hidden]{display:none!important}
 #farm-top-navigation>.mode{position:static!important;display:contents!important}
 #farm-top-navigation>.mode>button:not([hidden]){flex:1 0 auto!important;min-width:0;min-height:32px!important;margin:0!important;padding:2px 7px!important;font:600 12px/1.15 var(--paper-body)!important;white-space:nowrap!important;background:transparent!important;border:0!important;border-radius:6px!important;box-shadow:none!important;color:#fff8e8}
-#farm-top-navigation>.mode>#full-hud-action:not([hidden]){background:#ffffff12!important}
+#farm-top-navigation>.mode>#full-hud-action:not([hidden]){background:#ffffff12!important;box-shadow:none!important}
 #farm-top-navigation>.mode>button[hidden]{display:none!important}
 #farm-top-navigation>#graphics-menu,#farm-top-navigation>#chain-world-panel{position:static!important;inset:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;align-self:stretch!important;flex:1 0 auto;box-sizing:border-box;margin:0!important;width:auto!important;height:32px!important;min-width:0!important;max-width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;background:transparent!important;border:0!important;border-radius:6px!important;box-shadow:none;pointer-events:auto}
 #farm-top-navigation>#graphics-menu>summary,#farm-top-navigation>#chain-world-panel>summary{box-sizing:border-box;min-height:32px!important;height:32px!important;padding:0 7px!important;gap:5px;white-space:nowrap;justify-content:center;font:600 12px/1.15 var(--paper-body);color:#fff8e8;touch-action:manipulation;border-radius:6px}
@@ -38,3 +38,11 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-top-navigation>#graphics-menu>summary>svg,#farm-top-navigation>#graphics-menu>summary>.graphics-icon,#farm-top-navigation>#graphics-menu>summary>span[aria-hidden="true"]{display:none!important}
 #farm-hud-dock>#notice{grid-column:1!important;grid-row:4!important;justify-self:start;max-width:min(100%,360px);pointer-events:none}
 @media(max-width:350px){#farm-hud-dock #farm-menu-toggle{padding:1px 4px;gap:0}#farm-top-navigation>details>summary{padding:0 6px!important;font-size:12px!important}#farm-top-navigation>.mode>button:not([hidden]){font-size:12px!important;padding:2px 6px!important}}
+
+/* Shared farm/ranch identity, inventory and transient HUD messages. */
+body.full-world #farm-hud-dock :is(.brand,.stats){background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:8px;box-shadow:none;color:var(--paper-on-wood)}
+body.full-world #farm-hud-dock .brand strong{color:var(--paper-on-wood);text-shadow:none}
+body.full-world #farm-hud-dock :is(.brand small,.stat small){color:var(--paper-paper)}
+body.full-world #farm-hud-dock .stat b{color:var(--paper-on-wood)}
+body.full-world #farm-hud-dock .stat{border-color:#fff6e433}
+body.full-world #farm-hud-dock>#notice{background:var(--paper-paper);color:var(--paper-ink);border:1px solid var(--paper-wood);border-radius:5px;box-shadow:none}

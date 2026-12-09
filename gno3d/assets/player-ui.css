@@ -100,8 +100,8 @@
 .full-world #chain-world-panel #chain-switch {display:flex;align-items:center;min-height:44px}
 
 /* Full gameplay action cluster: consistent dark surfaces and a clear active action. */
-.full-world .controls .action-row #action{width:96px;max-width:96px;min-height:48px;height:54px;padding:8px 10px;border-radius:13px;border:1px solid var(--hud-control-line);background:var(--hud-action);color:var(--hud-control-ink);font:700 13px/1.2 system-ui,sans-serif;box-shadow:0 3px 0 #263d30,0 5px 12px #17281a33}
-.full-world .controls .action-row #action:disabled{min-height:44px;height:44px;background:var(--hud-control);color:#c5d6bf;border-color:#839b7966;box-shadow:none;opacity:1}
+.full-world .controls .action-row #action{width:96px;max-width:96px;min-height:48px;height:54px;padding:8px 10px;border-radius:8px;border:2px solid var(--paper-ink);border-bottom-width:4px;background:var(--paper-wood);color:var(--paper-on-wood);font:700 13px/1.2 system-ui,sans-serif;box-shadow:none}
+.full-world .controls .action-row #action:disabled{min-height:44px;height:44px;background:var(--paper-chip);color:var(--paper-muted);border-color:var(--paper-line);box-shadow:none;opacity:1}
 .full-world .controls .action-row #action:focus-visible{outline:2px solid var(--hud-focus);outline-offset:2px}
 
 /* In-game controls, not Android native select sheets. */
@@ -210,3 +210,8 @@
 @media(max-width:350px){.full-world .valley-hud .stats{padding:4px 3px}.full-world .valley-hud .stat{padding:0 3px;gap:2px}.full-world .valley-hud .stat .hud-resource-art{width:16px;height:16px}}
 
 /* Compact farmland information, matching the journal and wallet. */
+
+/* Contextual gameplay actions share the timber HUD without changing availability. */
+.full-world .controls #actions>#target{background:var(--paper-paper);color:var(--paper-ink);border:1px solid var(--paper-wood);border-radius:5px;box-shadow:none;text-shadow:none}
+.full-world .controls :is(#field-seed-trigger,#field-refill,#commercial-fertilize,#quick-batch,#tether-toggle,#seed-picker,#buy){background:var(--paper-wood);color:var(--paper-on-wood);border-color:var(--paper-ink);box-shadow:none}
+.full-world .controls :is(#field-seed-trigger,#field-refill,#commercial-fertilize,#quick-batch,#tether-toggle,#seed-picker,#buy):disabled{background:var(--paper-chip);color:var(--paper-muted);border-color:var(--paper-line)}

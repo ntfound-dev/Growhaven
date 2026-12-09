@@ -51,7 +51,7 @@ test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
 });
 
 test("Full farm navigation shares one surface and keeps disclosure bodies floating",()=>{
- assert.match(farmDockCSS,/#farm-hud-dock>#farm-top-navigation\{[^}]*gap:0;[^}]*background:#343e32ed/);
+ assert.match(farmDockCSS,/#farm-hud-dock>#farm-top-navigation\{[^}]*gap:0;[^}]*background:var\(--paper-wood\)/);
  assert.match(farmDockCSS,/#farm-top-navigation>\.mode\{position:static!important;display:contents!important\}/);
  assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu,#farm-top-navigation>#chain-world-panel\{[^}]*background:transparent!important;[^}]*border:0!important/);
  assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu\[open\]>\.graphics-content\{position:absolute!important/);

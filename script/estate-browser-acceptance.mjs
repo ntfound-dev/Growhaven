@@ -103,7 +103,7 @@ try{
  try{
   await connectedContext.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
   await connectedContext.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
-  await connectedContext.route(/\/village-trade\.mjs\?v=village53$/,r=>r.fulfill({contentType:"text/javascript",body:`
+  await connectedContext.route(/\/village-trade\.mjs\?v=village\d+$/,r=>r.fulfill({contentType:"text/javascript",body:`
    export * from "./village-trade.mjs?fixture-original";
    import {createVillageSession as original} from "./village-trade.mjs?fixture-original";
    export function createVillageSession(){

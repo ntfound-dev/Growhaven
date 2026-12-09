@@ -8,7 +8,8 @@ type rankKeyV013 struct{owner address;points int64}
 type rankNodeV013 struct{key rankKeyV013;left,right *rankNodeV013;height,size int}
 type rankEntryV013 struct{active bool;week,points int64}
 type rankBoardV013 struct{active bool;week int64;root *rankNodeV013}
-var rankedBoards [7]rankBoardV013
+const rankCategoryCountV013=9
+var rankedBoards [rankCategoryCountV013]rankBoardV013
 var rankedHistory avl.Tree
 var rankedWinnerCount avl.Tree
 func rankNow()int64{return time.Now().Unix()}
@@ -74,10 +75,11 @@ func rankAtV013(n *rankNodeV013,i int)*rankNodeV013{
  return nil
 }
 func rankCategoryV013(category string)int{
- switch category{case "Farmer":return 0;case "Rancher":return 1;case "Community":return 2;case "Chef":return 3;case "Craftsman":return 4;case "Wealth":return 5;case "Weekly Earnings":return 6}
+ switch category{case "Farmer":return 0;case "Rancher":return 1;case "Community":return 2;case "Chef":return 3;case "Craftsman":return 4;case "Wealth":return 5;case "Weekly Earnings":return 6;case "Weekly Referral":return 7;case "All-time Referral":return 8}
  return -1
 }
-func rankWeekV013(kind int,now int64)int64{if kind==5{return 0};return epoch(now)}
+func lifetimeRankV013(kind int)bool{return kind==5||kind==8}
+func rankWeekV013(kind int,now int64)int64{if lifetimeRankV013(kind){return 0};return epoch(now)}
 func rankHistoryKeyV013(kind int,week int64)string{return strconv.Itoa(kind)+":"+strconv.FormatInt(week,10)}
 func rankRowsV013(root *rankNodeV013,identity bool)string{
  out:=""
@@ -96,7 +98,7 @@ func rankRowsV013(root *rankNodeV013,identity bool)string{
 func advanceRankV013(kind int,week int64){
  b:=&rankedBoards[kind]
  if b.active&&b.week>=week{return}
- if b.active&&kind!=5&&b.root!=nil{
+ if b.active&&!lifetimeRankV013(kind)&&b.root!=nil{
   key:=rankHistoryKeyV013(kind,b.week)
   rankedHistory.Set(key,"v1|"+strconv.FormatInt(b.week,10)+rankRowsV013(b.root,false))
   winner:=rankAtV013(b.root,1)
@@ -108,9 +110,9 @@ func advanceRankV013(kind int,week int64){
  }
  b.active=true;b.week=week;b.root=nil
 }
-func finalizeRankWeeks(now int64){for k:=0;k<7;k++{if k!=5{advanceRankV013(k,epoch(now))}}}
+func finalizeRankWeeks(now int64){for k:=0;k<rankCategoryCountV013;k++{if !lifetimeRankV013(k){advanceRankV013(k,epoch(now))}}}
 func setRankV013(f *farm,kind int,week,points int64){
- if f==nil||!f.rankingOwner.IsValid()||kind<0||kind>=7{return}
+ if f==nil||!f.rankingOwner.IsValid()||kind<0||kind>=rankCategoryCountV013{return}
  advanceRankV013(kind,week);b:=&rankedBoards[kind]
  if b.week!=week{return}
  old:=&f.rankingEntries[kind]
@@ -155,13 +157,13 @@ func RankedPlayer(owner address,category string)string{
  return "v1|"+strconv.FormatInt(week,10)+"|"+strconv.Itoa(position)+"|"+strconv.FormatInt(points,10)+"|"+strconv.Itoa(count)
 }
 func RankedWeekHistory(category string,week int64)string{
- kind:=rankCategoryV013(category);if kind<0||kind==5||week<0||week>=epoch(rankNow()){return "invalid"}
+ kind:=rankCategoryV013(category);if kind<0||lifetimeRankV013(kind)||week<0||week>=epoch(rankNow()){return "invalid"}
  b:=&rankedBoards[kind];if b.active&&b.week==week{return "v1|"+strconv.FormatInt(week,10)+rankRowsV013(b.root,false)}
  if v:=rankedHistory.Get(rankHistoryKeyV013(kind,week));v!=nil{return v.(string)}
  return "v1|"+strconv.FormatInt(week,10)
 }
 func RankedWins(owner address,category string)int{
- kind:=rankCategoryV013(category);if kind<0||kind==5{return 0}
+ kind:=rankCategoryV013(category);if kind<0||lifetimeRankV013(kind){return 0}
  if v:=rankedWinnerCount.Get(strconv.Itoa(kind)+":"+string(owner));v!=nil{return v.(int)}
  return 0
 }

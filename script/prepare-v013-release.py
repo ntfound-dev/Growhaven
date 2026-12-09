@@ -122,6 +122,24 @@ def patch_ranking(target):
     replace("v01-cafe.gno", "b.coins-=price;b.cashFlows[3].playerPurchases+=int64(price);cafeSale(a,price,false)", "b.coins-=price;b.cashFlows[3].playerPurchases+=int64(price);syncWealthRank(b);recordOperatingCash(b,-int64(price),rankNow());cafeSale(a,price,false)", 2)
     replace("v01-workshop.gno", "s.parts--;b.coins-=price;s.coins+=price", "s.parts--;b.coins-=price;s.coins+=price;syncWealthRank(b);syncWealthRank(s);recordOperatingCash(b,-int64(price),rankNow());recordOperatingCash(s,int64(price),rankNow())")
 
+def patch_referral_rewards(target):
+    """Reward entry points remain compile-time disabled pending release audit."""
+    def replace(name, old, new):
+        path = target / name
+        value = path.read_text()
+        if value.count(old) != 1:
+            raise ValueError("Unexpected V0.1.3 referral reward hook: " + name + ": " + old[:80])
+        path.write_text(value.replace(old, new, 1))
+    replace("valley.gno", "    rankingEntries [7]rankEntryV013", "    rankingEntries [rankCategoryCountV013]rankEntryV013\n    referralRewards referralRewardsV013")
+    replace("productive-nft.gno", "if kind==\"fence\"{return moveFenceNFT(owner,to,id,settlement)}", "if referralCosmeticKind(kind){return \"referral cosmetic non-transferable\"}\n if kind==\"fence\"{return moveFenceNFT(owner,to,id,settlement)}")
+    replace("productive-nft.gno", "if kind==\"fence\"{return listFenceNFT(owner,id,price,ttl,now)}", "if referralCosmeticKind(kind){return 0,\"referral cosmetic non-transferable\"}\n if kind==\"fence\"{return listFenceNFT(owner,id,price,ttl,now)}")
+    replace("productive-nft.gno", "if kind==\"fence\"{return fencePropertyState(owner,id)}", "if referralCosmeticKind(kind){return referralCosmeticState(owner,id,kind)}\n if kind==\"fence\"{return fencePropertyState(owner,id)}")
+    replace("productive-nft.gno", "out+=fencePortfolioRows(owner,f)", "out+=fencePortfolioRows(owner,f)+referralCosmeticRows(owner,f)")
+    replace("productive-nft.gno", "if kind==\"fence\"{return fenceMetadata(tid)};name,image:=", "if kind==\"fence\"{return fenceMetadata(tid)};if referralCosmeticKind(kind){return referralCosmeticMetadata(tid,kind)};name,image:=")
+    replace("productive-nft.gno", "if propertyKinds.get(id)==\"fence\"&&fenceInstalledSlot(f,id)>=0{return \"unavailable\"}", "if referralCosmeticKind(propertyKinds.get(id)){return \"unavailable\"}\n  if propertyKinds.get(id)==\"fence\"&&fenceInstalledSlot(f,id)>=0{return \"unavailable\"}")
+    replace("conversion.gno", "case \"harvest_badge\":return f.achievements&1!=0", "case \"harvest_badge\":return f.achievements&1!=0\n case \"referral_banner\",\"referral_crest\":return hasReferralCosmetic(owner,item)\n case \"referral_weekly_badge\":return RankedWins(owner,\"Weekly Referral\")>0")
+    replace("conversion.gno", "[5]string{\"default\",\"harvest_badge\",\"garden_theme\",\"farm_banner\",\"festival_decor\"}", "[8]string{\"default\",\"harvest_badge\",\"garden_theme\",\"farm_banner\",\"festival_decor\",\"referral_banner\",\"referral_crest\",\"referral_weekly_badge\"}")
+
 def build(dst):
     dst = Path(dst).resolve()
     if dst.exists() or ROOT == dst or ROOT in dst.parents:
@@ -151,15 +169,16 @@ def build(dst):
                 patch_fence(target)
                 patch_activity(target)
                 patch_ranking(target)
-                for module in ("referral.gno", "equipment.gno", "fence.gno", "activity.gno", "ranking.gno"):
+                patch_referral_rewards(target)
+                for module in ("referral.gno", "equipment.gno", "fence.gno", "activity.gno", "ranking.gno", "referral-rewards.gno"):
                     (target / module).write_text((ROOT / "contracts/v013" / module).read_text())
             packages.append({"realm": PREFIX + new, "files": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
         manifest = {"schema": 1, "release": "growhavenV0.1.3", "stage": "development-incomplete",
                     "broadcast_authorized": False, "chain": "onyx-1",
                     "source_commit": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
                     "packages": packages, "existing_dependency": PREFIX + "grow",
-                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft", "primary-production-evidence", "referral-order-evidence", "rank-index-candidate", "wealth-index-candidate", "operating-cash-candidate"],
-                    "blocked": ["qualification-policy-and-anti-wash-audit", "rewards", "ranking-policy-and-benchmark", "earnings-accounting-audit", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
+                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft", "primary-production-evidence", "referral-order-evidence", "rank-index-candidate", "wealth-index-candidate", "operating-cash-candidate", "referral-qualification-and-points-disabled", "referral-rankings", "referral-cosmetic-rewards-disabled"],
+                    "blocked": ["qualification-policy-and-anti-wash-audit", "reward-policy-budget-and-enablement", "ranking-policy-and-benchmark", "earnings-accounting-audit", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned incomplete V0.1.3 development candidate. Do not deploy.")
 

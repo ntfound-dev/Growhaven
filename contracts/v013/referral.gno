@@ -8,6 +8,8 @@ import ("strconv"; "gno.land/p/nt/avl/v0")
 type referralRegistration struct {
  parent int
  registeredAt int64
+ qualifiedAt int64
+ rewarded bool
 }
 var referralRegistrations avl.Tree
 var referralChildren avl.Tree
@@ -47,7 +49,9 @@ func registerReferral(id,parent int,now int64){
  referralCounts.Set(strconv.Itoa(parent),n)
 }
 func referralStatus(id int)string{
- if referralRecord(id)==nil{return "unregistered"}
+ rec:=referralRecord(id);if rec==nil{return "unregistered"}
+ if rec.rewarded{return "Rewarded"}
+ if rec.qualifiedAt>0{return "Qualified"}
  if farms.get(characterOwners.get(id))==nil{return "Registered"}
  return "Pending"
 }

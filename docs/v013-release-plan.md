@@ -61,3 +61,6 @@ Candidate generator now stages [single-base land and typed NFT equipment](v013-l
 
 ## Indexed ranking checkpoint
 Candidate `ranking.gno` adds seven order-statistic boards, public identity rows, history, exact personal rank, Wealth and provisional operating cash. No token rewards, approved earnings policy or VM verification. See [Leaderboard](v013-leaderboard.md).
+
+## Referral reward checkpoint
+`referral-rewards.gno` adds gated qualification, point/achievement milestones, two referral rank categories and two proposed cosmetic GH_PROPERTY classes. Both public write entry points remain disabled by compile-time constants. No payout, deployment or frontend switch. Final anti-abuse policy, migration and compilation remain blockers.

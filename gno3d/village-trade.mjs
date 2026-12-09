@@ -1,3 +1,4 @@
+import {renderEstateProduction} from "./assets/estate-production-ui.mjs";
 import {estateCanProduce} from "./profession-estates.mjs";
 import {WORKSHOP_RECIPES,workshopStationId,workshopCanCraft} from "./workshop-scene.mjs?v=workshop50";
 import {renderWarehouse} from "./assets/warehouse-ui.mjs";
@@ -232,6 +233,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    for(const [a,title] of [...(!full?[["rest","Rest"],["sleep","Sleep"]]:[]),["water","Drink water"],["basicMeal","Basic meal"],["egg","Eat egg"],["milk","Drink milk"]])sec.append(button(title,()=>{if(!full||isAtRoom("well"))void submit({action:"Recover",args:[a]});},locked||(full&&!isAtRoom("well"))||(a==="egg"&&!inv.eggs)||(a==="milk"&&!inv.milk)));
    if(full){sec.append(button("Eat breakfast",()=>{if(isAtRoom("well"))void submit({action:"EatMeal",args:[]});},locked||!isAtRoom("well")||!(d.business?.stock?.breakfast>0)));line(sec,"Walk to the café to eat or drink. Prepared breakfast is consumed from your shared bag.");}
   }
+  if(v012&&["well","workshop"].includes(selected.id)){const chef=selected.id==="well";renderEstateProduction({doc,body,d,inv,role:chef?"Chef":"Craftsman",tab:chef?cafeTab:workshopTab,slot:chef?chefSlot:workshopSlot,setSlot:i=>{if(chef)chefSlot=i;else workshopSlot=i;render();},setTab:t=>{if(chef)cafeTab=t;else workshopTab=t;render();},locked:locked||!estateCanProduce(d,chef?"chef":"craftsman"),atStation:atWorkshopStation,isAtRoom,submit:c=>void submit(c),artFor,button,renderWarehouse,render});return;}
   if(full&&selected.id==="well"){
    if(!isAtRoom("well")){line(body,"Walk inside the café.");return;}
    chefNav([["cook","Kitchen"],["food","Food"],["drinks","Drinks"],["stock","Warehouse"]],cafeTab,v=>{cafeTab=v;});

@@ -1,3 +1,4 @@
+import {chefRecipes,craftsmanRecipes,parseProductionStock} from "./production-v012-catalog.mjs";
 import {fullRoles,namedGoods} from "./economy-contract.mjs";
 const meals=Object.freeze(["breakfast","bread","soup"]);
 const crafts=Object.freeze(["tool","fence","parts","furniture"]);
@@ -28,14 +29,14 @@ export function parseExtendedInventory(text){
  const names=["vegetableSeeds","vegetables","bread","soup","parts","furniture","equippedToolUses","placedFences","placedFurniture"];
  return Object.fromEntries(numbers(fields(text,2)[0],names.length).map((v,i)=>[names[i],v]));
 }
-export function parseFacility(text,roleName){
+export function parseFacility(text,roleName,v012=false){
  if(!fullRoles.includes(roleName))throw Error("Invalid facility");
  const [n,...rows]=fields(text),count=number(n,6);
  if(count<1||rows.length!==count)throw Error("Invalid facility slots");
  return rows.map(row=>{
   const p=row.split(","),ready=number(p[0]);
   if(roleName==="Farmer"){if(p.length!==2)throw Error("Invalid crop slot");return {ready,fertilized:bool(p[1])};}
-  if(roleName==="Craftsman"){if(p.length!==2||(ready?!crafts.includes(p[1]):p[1]!==""))throw Error("Invalid craft slot");return {ready,item:p[1]};}
+  if(roleName==="Craftsman"){if(p.length!==2||(ready?!(v012?Object.hasOwn(craftsmanRecipes,p[1]):crafts.includes(p[1])):p[1]!==""))throw Error("Invalid craft slot");return {ready,item:p[1]};}
   if(p.length!==1)throw Error("Invalid production slot");return {ready};
  });
 }
@@ -56,9 +57,9 @@ export function parseTerms(text){
 export function parseIrrigation(text){
  const [a,b]=fields(text,3),water=number(a),capacity=number(b);if(water>capacity||capacity===0)throw Error("Invalid irrigation");return {water,capacity};
 }
-export function parseMealJobs(text){
+export function parseMealJobs(text,v012=false){
  const rows=fields(text,7);
- return rows.map(row=>{const p=row.split(",");if(p.length!==4)throw Error("Invalid meal slot");number(p[0]);bool(p[1]);const ready=number(p[3]);if(ready?!meals.includes(p[2]):p[2]!=="")throw Error("Invalid meal recipe");return {item:p[2],ready};});
+ return rows.map(row=>{const p=row.split(",");if(p.length!==4)throw Error("Invalid meal slot");number(p[0]);bool(p[1]);const ready=number(p[3]);if(ready?!(v012?Object.hasOwn(chefRecipes,p[2]):meals.includes(p[2])):p[2]!=="")throw Error("Invalid meal recipe");return {item:p[2],ready};});
 }
 export function parseCropStock(text){
  const rows=fields(text,7),stock={};
@@ -75,7 +76,7 @@ export function overviewQueries(raw,query){
  const keys={NPCQuota:"npc",Inventory:"inventory",Needs:"needs",Happiness:"mood",BusinessState:"business",ExtendedInventory:"extended",LandState:"land",BusinessTerms:"businessTerms",IrrigationState:"irrigation",ExtendedProduction:"jobs",CropInventory:"crops",CropJobs:"cropJobs",DecorationState:"decor",DailyTask:"daily",QuestState:"quest",TutorialState:"tutorial",Achievements:"achievements",BusinessCashFlow:"cashFlow"};
  return async(method,arg)=>{const key=method==="FacilityState"?String(arg[1]).toLowerCase():keys[method];if(!key)return query(method,arg);if(!map.has(key))throw Error("Missing farm overview field: "+key);return '("'+map.get(key)+'" string)';};
 }
-export async function readFullBusiness(query,account,{overview=null,quick=false,previousRules=null,maxLand=12}={}){
+export async function readFullBusiness(query,account,{overview=null,quick=false,previousRules=null,maxLand=12,v012=false}={}){
  // Prefer the deployed read facade; only transport failure falls back to individual queries.
  const raw=overview??await query("FarmOverview",account).catch(()=>null);if(raw!==null)query=overviewQueries(raw,query);
  const progressTask=quick?Promise.resolve(null):Promise.all([query("DailyTask",account),query("QuestState",account),query("TutorialState",account),query("Achievements",account),query("SeasonalQuest")]).then(v=>parseProgress(...v)).catch(()=>null);
@@ -83,9 +84,10 @@ export async function readFullBusiness(query,account,{overview=null,quick=false,
  const [business,extended,land,rules,terms,irrigation,mealJobs,crops,cropJobs,decor,...facilities]=await Promise.all([
   query("BusinessState",account).then(parseBusiness),query("ExtendedInventory",account).then(parseExtendedInventory),
   query("LandState",account).then(v=>parseLand(v,maxLand)),quick&&previousRules?Promise.resolve(previousRules):query("WorldRules").then(parseRules),query("BusinessTerms",account).then(parseTerms),
-  query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(parseMealJobs),query("CropInventory",account).then(parseCropStock),query("CropJobs",account).then(parseCropJobs),query("DecorationState",account).then(parseDecoration),
-  ...fullRoles.map(r=>query("FacilityState",[account,r]).then(v=>parseFacility(v,r)))
+  query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(v=>parseMealJobs(v,v012)),query("CropInventory",account).then(parseCropStock),query("CropJobs",account).then(parseCropJobs),query("DecorationState",account).then(parseDecoration),
+  ...fullRoles.map(r=>query("FacilityState",[account,r]).then(v=>parseFacility(v,r,v012)))
  ]);
  const [progress,accounting]=await Promise.all([progressTask,accountingTask]);
- return {...business,progress,cropJobs,decor,accounting,stock:{...business.stock,...extended,...crops},land,rules,terms,irrigation,mealJobs,facilities:Object.fromEntries(fullRoles.map((r,i)=>[r,facilities[i]]))};
+ const [kitchenStock,workshopStock]=v012?await Promise.all([query("KitchenInventory",account).then(v=>parseProductionStock(v,"Chef")).catch(()=>null),query("WorkshopInventory",account).then(v=>parseProductionStock(v,"Craftsman")).catch(()=>null)]):[null,null];
+ return {...business,progress,cropJobs,decor,accounting,stock:{...business.stock,...extended,...crops,...kitchenStock?.stock,...workshopStock?.stock},...(v012?{kitchenStock,workshopStock}:{}),land,rules,terms,irrigation,mealJobs,facilities:Object.fromEntries(fullRoles.map((r,i)=>[r,facilities[i]]))};
 }

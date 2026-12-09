@@ -1,6 +1,6 @@
 // Unsigned candidate for the new realm; not a live Adena authorization.
 import {validAddress,validRealm,WORLD_FULL_REALM,WORLD_REALM} from "./gno-rpc.mjs";
-const tools=new Set(["hoe","sickle","wateringCan","sprayer","irrigationKit","manureShovel","milkBucket","eggBasket","beeSmoker","honeyExtractor","chefKnife","cookingPot","oven","blender","coffeeMachine"]);
+const tools=new Set(["hoe","sickle","wateringCan","sprayer","irrigationKit","manureShovel","milkBucket","eggBasket","beeSmoker","honeyExtractor","chefKnife","cookingPot","oven","blender","coffeeMachine","hammer","saw","anvil"]);
 const installations=new Set(["henTrough","cowTrough","cafeTable"]);
 const goods=new Set(["tool","fence","parts","furniture","plank","ironIngot","cloth","leatherStrap",...installations]);
 const actions=new Set(["GatherWood","StartCraft","FinishCraft","StartCraftBatch","FinishCraftBatch","FinishFarmTool","InstallWorkshopItem","RemoveWorkshopItem","PlaceDecorationAt","RemoveDecorationAt"]);

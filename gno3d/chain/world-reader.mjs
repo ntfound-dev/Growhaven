@@ -88,7 +88,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    ]);
    if([inventory.claimed,!!production,!!needs,!!scores,...(full?[!!happiness]:[])].some(x=>x!==snapshot.claimed))throw Error("Inconsistent World reads; refresh");
    if(snapshot.claimed&&["coins","seeds","wheat"].some(k=>snapshot[k]!==inventory[k]))throw Error("World balances changed during reads; refresh");
-   const business=full&&snapshot.claimed?await readFullBusiness(query,account,{maxLand:realm===WORLD_V012_REALM?24:12}):null;
+   const business=full&&snapshot.claimed?await readFullBusiness(query,account,{maxLand:realm===WORLD_V012_REALM?24:12,v012:realm===WORLD_V012_REALM}):null;
    if(business&&business.primary!==inventory.role)throw Error("World profession changed during reads; refresh");
    let identity={};
    if(realm===WORLD_V012_REALM){

@@ -1,3 +1,4 @@
+import {chefRecipes,craftsmanRecipes} from "./chain/production-v012-catalog.mjs";
 import {professionScene,estateURL,estateCanProduce} from "./profession-estates.mjs";
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "./estate-home-motion.mjs";
 import {buildEstateHome} from "./estate-home.mjs";
@@ -483,13 +484,13 @@ async function startScene(){
  activateCafe=()=>{if(cafeMode){stopCafe();return true;}if(cafeFocus?.kind==="sit")return approachSeat(cafeFocus);if(cafeFocus?.facility==="home")return false;return cafeFocus?startCafeMotion(cafeFocus):false;};
  animateConfirmed=command=>{
   if(near==="home"){if(cafeMode)stopCafe();const h=cityInteriors.find(r=>r.id==="home")?.h;if(!h)return;const m=homeRecoveryMotion(command,homePoints,{x:avatar.position.x,z:avatar.position.z},h,(x,z)=>!blocked(x,z,obstacles,.38));if(!m)return;setPanel(false);if(m.route.length){cafeMode={kind:"walk",label:"Walking to "+m.target.label,facility:"home",confirmed:true,route:m.route,target:m.target};clearProps();updateDock();}else startCafeMotion({...m.target,yaw:avatar.rotation.y},true);return;}
-  const work=workshopMotion(command);if(full&&near==="workshop"&&work){const point=workshopPoints.find(p=>p.id==="workshop-"+work.id),h=cityInteriors.find(r=>r.id==="workshop")?.h;setPanel(false);if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));if(route){cafeMode={kind:"walk",label:"Walking to "+point.label,facility:"workshop",confirmed:true,route,target:{...point,kind:work.kind,tab:null}};clearProps();updateDock();}}return;}
-  const kind=cafeConfirmedMotion(command);if(!full||near!=="well"||!kind)return;
-  const label={cook:"Cooking",bake:"Baking",collect:"Collecting",eat:"Eating",drink:"Drinking"}[kind];
+  const craftRecipe=v012&&command.action==="StartCraft"?craftsmanRecipes[command.args[1]]:null;const work=v012&&command.action==="FinishFarmTool"?{id:"pickup",kind:"collect"}:craftRecipe?{id:craftRecipe.station,kind:({tools:"hammer",forge:"forge",saw:"saw",parts:"assemble",furniture:"assemble"})[craftRecipe.station]}:workshopMotion(command);if(full&&near==="workshop"&&work){const point=workshopPoints.find(p=>p.id==="workshop-"+work.id),h=cityInteriors.find(r=>r.id==="workshop")?.h;setPanel(false);if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));if(route){cafeMode={kind:"walk",label:"Walking to "+point.label,facility:"workshop",confirmed:true,route,target:{...point,kind:work.kind,tab:null}};clearProps();updateDock();}}return;}
+  const recipe=v012&&command.action==="StartRecipe"?chefRecipes[command.args[1]]:null;const kind=recipe?({oven:"bake",prep:"chop",drink:"brew",stove:"cook"})[recipe.station]:cafeConfirmedMotion(command);if(!full||near!=="well"||!kind)return;
+  const label={cook:"Cooking",bake:"Baking",collect:"Collecting",eat:"Eating",drink:"Drinking",chop:"Preparing",brew:"Brewing"}[kind];
   setPanel(false);
-  if(["cook","bake","collect"].includes(kind)){
+  if(["cook","bake","collect","chop","brew"].includes(kind)){
    if(cafeMode?.kind==="sit")stopCafe();
-   const slot=Number(command.args[0])||0,point=cafePoints.find(p=>p.id===(kind==="bake"?"oven":"stove"+slot%3)),h=cityInteriors.find(r=>r.id==="well")?.h;
+   const slot=Number(command.args[0])||0,point=cafePoints.find(p=>p.id===(kind==="bake"?"oven":kind==="chop"?"prep":kind==="brew"?"coffee":"stove"+slot%3)),h=cityInteriors.find(r=>r.id==="well")?.h;
    if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));
     if(route){cafeMode={kind:"walk",label:"Walking to "+point.label,confirmed:true,route,target:{...point,kind,label,slot:slot%3,tab:null}};clearProps();updateDock();return;}
    }

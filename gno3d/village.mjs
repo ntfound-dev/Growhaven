@@ -22,6 +22,7 @@ import {rect,blocked,roomWalls,insideRoom} from "./rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {mountLivestockPresentation} from "./assets/livestock-ui.mjs";
+import {createVillagePaving,alignPavingUV,roundedStreetGeometry} from "./assets/village-paving.mjs";
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland,overlapsPavement} from "./assets/environment.mjs";
 const params=new URLSearchParams(location.search);
 if(!params.has("realm")){params.set("realm","v012");history.replaceState(null,"",location.pathname+"?"+params.toString()+location.hash);}
@@ -199,13 +200,20 @@ async function startScene(){
   const t=new T.DataTexture(bytes,size,size,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeats,repeats);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;
  }
  const grassMat=new T.MeshStandardMaterial({map:turfTexture(T,renderer),roughness:1,vertexColors:true});
- const stoneMat=new T.MeshStandardMaterial({map:tex("stone",4),roughness:1});
- const pathMat=new T.MeshStandardMaterial({map:tex("path",5),roughness:1});
- function plane(x,z,w,d,y,material){const m=new T.Mesh(new T.PlaneGeometry(w,d),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;}
+ const oldStoneMat=new T.MeshStandardMaterial({map:tex("stone",4),roughness:1});
+ const oldPathMat=new T.MeshStandardMaterial({map:tex("path",5),roughness:1});
+ const publicPaving=v012&&!estate?createVillagePaving(T,renderer):null;
+ const stoneMat=publicPaving??oldStoneMat,pathMat=publicPaving??oldPathMat;
+ const finishPaving=m=>{if(publicPaving&&m.material===publicPaving)alignPavingUV(T,m);return m;};
+ function plane(x,z,w,d,y,material){const m=new T.Mesh(new T.PlaneGeometry(w,d),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return finishPaving(m);}
  const terrain=new T.Mesh(meadowColors(T,new T.PlaneGeometry(180,180,90,90)),grassMat);terrain.rotation.x=-Math.PI/2;terrain.position.y=-.06;terrain.receiveShadow=true;scene.add(terrain);
  // Continuous radial streets with broad meeting space, not isolated rectangular patches.
- function disc(x,z,r,y,material){paved.push({x,z,r});const m=new T.Mesh(new T.CircleGeometry(r,64),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;}
- let streetLayer=0;function street(ax,az,bx,bz,width){paved.push({ax,az,bx,bz,w:width});const dx=bx-ax,dz=bz-az,m=plane((ax+bx)/2,(az+bz)/2,width,Math.hypot(dx,dz)+1.6,.006+streetLayer++*.00022,pathMat);m.rotation.z=Math.atan2(dx,dz);}
+ function disc(x,z,r,y,material){paved.push({x,z,r});const m=new T.Mesh(new T.CircleGeometry(r,64),material);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return finishPaving(m);}
+ let streetLayer=0;function street(ax,az,bx,bz,width){paved.push({ax,az,bx,bz,w:width});const dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz)+1.6,y=.006+streetLayer++*.00022;
+  if(publicPaving){const m=new T.Mesh(roundedStreetGeometry(T,width,length),pathMat);m.rotation.set(-Math.PI/2,0,Math.atan2(dx,dz));m.position.set((ax+bx)/2,y,(az+bz)/2);m.receiveShadow=true;scene.add(m);finishPaving(m);}
+  else{const m=plane((ax+bx)/2,(az+bz)/2,width,length,y,pathMat);m.rotation.z=Math.atan2(dx,dz);}
+ }
+ if(publicPaving)renderer.domElement.dataset.roadStyle="continuous-sandstone";
  for(const r of layout.roads)street(r.ax,r.az,r.bx,r.bz,r.w);
  for(const s of STATIONS){
   if(s.id==="farm"||(s.id==="ranch"&&!s.portal))continue;

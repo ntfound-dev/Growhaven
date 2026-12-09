@@ -246,3 +246,6 @@ Public Village alignment: Ranch Gate shares the west fence line with Chef Gate, 
 
 
 Public Village plaza circulation: moved both seating groups away from the east/west gateway corridors into mirrored northern plaza pockets. Four benches, two flower planters and two lamps retained. Geometry checks include rendered road end extensions, furniture footprints and 0.6-unit walking clearance; conflicting furniture is not instantiated. Collision remains attached to actual furniture locations. Added unit/browser checks. No SC changes.
+
+
+Public Village road finish: connected sandstone paving replaces the stretched dirt texture. All street segments, plaza and station courts use one world-space UV grid, so paver scale and pattern align at intersections. Road ends are softly rounded within existing road footprints; no new obstacles or change to station routes. Legacy and private estates retain existing surfaces. Shared texture/material and lightweight geometry; no SC changes.

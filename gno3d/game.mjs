@@ -13,6 +13,7 @@ import {farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,fenceBounds,canRestoreFe
 import {stick,approach,angleDelta,worldInput,createRenderBudget} from "./controls.mjs";
 import {mountGraphics} from "./assets/graphics.mjs";
 import {readNftPortfolio} from "./chain/nft-portfolio.mjs";
+import {readLiveRanch,renderLiveRanch} from "./assets/live-ranch.mjs";
 import {renderCanonicalBarn} from "./assets/animal-workspace.mjs?v=ranch18";
 import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget,henWorkTarget,beeWorkTarget} from "./ranch-layout.mjs?v=ranch18";
 import {buildRanchScene} from "./ranch-scene.mjs?v=ranch18";
@@ -36,7 +37,7 @@ const $=id=>document.getElementById(id);
 const playMode=new URLSearchParams(location.search).get("mode");
 const v012Mode=playMode==="world-v012";
 const fullMode=playMode==="world-full"||v012Mode;
- let requestedRanch=new URLSearchParams(location.search).get("workspace")==="rancher";
+ let requestedRanch=new URLSearchParams(location.search).get("workspace")==="rancher",requestedStarter=new URLSearchParams(location.search).get("workspace")==="starter";
 const SHOPS=farmShops(fullMode),ROADS=farmRoads(fullMode),HOUSES=farmHouses(fullMode),FIELD_SLOTS=farmFieldSlots(fullMode),VILLAGE_PORTAL=villagePortal(fullMode);
 const worldMode=playMode==="world"||fullMode;
 const worldLabel=fullMode?"My homestead":"Onyx World";
@@ -667,7 +668,7 @@ function setInstance(obj,index,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
 }
 function updateCrops(now){
  if(!activeLayer("starter"))return;
- for(let i=0;i<state.plots.length;i++){
+ for(let i=0;i<Math.min(state.plots.length,plots.length);i++){
   const bed=fullMode?fieldView.beds[i]:null,j=bed?.kind==="commercial"?bed.job:null;
   const crop=j?fieldVisualCrop(j.item):null;
   let p=j?{crop,ready:j.ready*1000,planted:j.ready*1000-(CROPS[crop]?.growMs??55000),watered:j.watered}:state.plots[i];
@@ -843,7 +844,15 @@ function renderSampleHens(root,point){
  }
  if(!point.zone){const note=document.createElement("p");note.textContent="Walk to the grain trough, water trough or individual nests to care for hens.";root.prepend(note);}
 }
+async function openLiveRanch(kind,point){
+ const s=chainWorld?.state();if(!s?.scope||s.busy||s.pending||ranchPreview||activeWorkspace!=="rancher"||s.profile?.inventory?.role!=="Rancher"||s.profile?.starter?.state!=="CLAIMED"||!s.profile?.propertyId)return;
+ clearInput();vx=vz=0;barnDialog.dataset.kind=kind;$("farm-barn-title").textContent=kind==="apiary"?"Apiary":kind==="hen"?"Chicken Coop":"Cattle Barn";$("farm-barn-art").src=kind==="apiary"?"./assets/apiary.svg":"./assets/nft/"+kind+".svg";$("farm-barn-purpose").textContent="Live V0.1.2 · owned NFTs · confirmed transactions only.";
+ const root=$("farm-barn-content");root.textContent="Reading owned assets and care status…";barnDialog.showModal();$("farm-barn-close").focus();
+ const current=()=>{const n=chainWorld.state();return barnDialog.open&&barnDialog.dataset.kind===kind&&n.scope?.account===s.scope.account&&n.scope.realm===s.scope.realm&&!n.busy&&!n.pending&&activeWorkspace==="rancher"&&Math.hypot(player.position.x-point.x,player.position.z-point.z)<=2.2;};
+ try{const data=await readLiveRanch(s.scope,kind);if(!current())return;renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});});}catch(e){if(current())root.textContent="Live care unavailable · "+e.message;}
+}
 function openApiary(){
+ if(v012Mode&&!ranchPreview){if(!barnDialog.open&&target)void openLiveRanch("apiary",{...target});return;}
  const point=target?{...target}:null,info=ranchScene.apiary.status(point?.slot);if(!info||barnDialog.open||ranchWork)return;
  clearInput();vx=vz=0;barnDialog.dataset.kind="honey";$("farm-barn-title").textContent=point.zone==="water"?"Apiary water":"Beehive "+(point.slot+1);$("farm-barn-art").src="./assets/apiary.svg";
  $("farm-barn-purpose").textContent="Practice only · honey production requires the next contract release.";
@@ -863,6 +872,7 @@ async function openBarn(kind){
  $("farm-barn-art").src="./assets/nft/"+kind+".svg";
  $("farm-barn-purpose").textContent=ranchPreview?"Practice care with your own character. No blockchain items or rewards.":kind==="hen"?"Feed your hens and collect eggs.":"Care for your owned cows.";
  const root=$("farm-barn-content");
+ if(v012Mode&&!ranchPreview){if(point)await openLiveRanch(kind,point);return;}
  if(fullMode&&ranchPreview){if(kind==="cow"&&Number.isInteger(point?.slot)){renderSampleCow(root,point);barnDialog.showModal();$("farm-barn-close").focus();}else if(kind==="hen"&&point){renderSampleHens(root,point);barnDialog.showModal();$("farm-barn-close").focus();}return;}
  renderCanonicalBarn(root,null);
  const pens=root.querySelectorAll(".barn-pen");pens.forEach((pen,i)=>pen.hidden=i!==(kind==="hen"?0:1));
@@ -905,7 +915,7 @@ function nearest(){
  for(let i=0;i<tallGrass.length;i++)if(tallGrass[i].node.visible)consider("grass",tallGrass[i],i,1.5);
  for(let i=0;i<woodTrees.length;i++)consider("tree",woodTrees[i],i,1.75);
  return best}
-function available(){if(chainWork||ranchWork||homeBusy())return null;if(fullMode&&target?.type==="hen-litter"){const s=chainWorld?.state();return !s?.busy&&!s?.pending&&ranchScene.getHenLitter(target.id)?"cleanHenLitter":null;}if(fullMode&&target?.type==="ranch-gate"){if(ranchScene.gates.moving(target.id))return null;return ranchScene.gates.isOpen(target.id)?"closeRanchGate":"openRanchGate";}if(fullMode&&target?.type==="apiary"){const s=chainWorld?.state();return !s?.busy&&!s?.pending?"apiaryInfo":null;}if(fullMode&&target?.type==="door")return target.house.open?"closeDoor":"openDoor";if(fullMode&&target?.type==="field"){const s=chainWorld?.state();return !s?.snapshot?.claimed||s.busy||s.pending?null:"field";}if(fullMode&&target?.type?.startsWith("full-")){const s=chainWorld?.state();if(!s?.snapshot?.claimed||s.busy||s.pending)return null;if(target.type==="full-refill")return s.profile?.business?.irrigation.water<s.profile?.business?.irrigation.capacity?"refill":null;if(target.type==="full-wood")return "gatherWood";return "facility";}if(worldMode&&target?.type==="barn"){const s=chainWorld?.state();return s?.scope&&!s.busy&&!s.pending?"barn":null;}if(worldMode&&target?.type==="village"){const s=chainWorld?.state();return s?.scope&&!s.busy&&!s.pending?"village":null;}if(networkMode)return chainWorld?worldAction(chainWorld.state(),target,Date.now()):null;if(work||natureWork||storageOpen||shopOpen||!target)return null;if(target.type==="shop")return "trade";if(target.type==="hens")return "feedHens";if(target.type==="eggs")return "collectEggs";if(target.type==="pond")return state.water<waterCapacity(state)?"fillWater":null;if(target.type==="grass")return grassGrowth(state.nature.grassCut[target.i],Date.now())>=.8?"mow":null;if(target.type==="tree")return treeGrowth(state.nature.treeCut[target.i],Date.now())>=1?"chop":null;if(target.type==="gate")return cattleGate.open?"closeGate":"openGate";if(target.type==="feed")return "feed";if(target.type==="milk")return "milk";if(target.type==="storage")return "storage";if(target.type==="fence")return state.fences[target.i]?"removeFence":"restoreFence";if(target.type==="expand")return "expand";if(target.type==="door")return target.house.open?"closeDoor":"openDoor";const p=state.plots[target.i];return !p?"plant":Date.now()>=p.ready?"harvest":!p.watered?"water":null}
+function available(){if(chainWork||ranchWork||homeBusy())return null;if(fullMode&&target?.type==="hen-litter"){if(v012Mode&&!ranchPreview)return null;const s=chainWorld?.state();return !s?.busy&&!s?.pending&&ranchScene.getHenLitter(target.id)?"cleanHenLitter":null;}if(fullMode&&target?.type==="ranch-gate"){if(ranchScene.gates.moving(target.id))return null;return ranchScene.gates.isOpen(target.id)?"closeRanchGate":"openRanchGate";}if(fullMode&&target?.type==="apiary"){const s=chainWorld?.state();return !s?.busy&&!s?.pending?"apiaryInfo":null;}if(fullMode&&target?.type==="door")return target.house.open?"closeDoor":"openDoor";if(fullMode&&target?.type==="field"){const s=chainWorld?.state();return !s?.snapshot?.claimed||s.busy||s.pending?null:"field";}if(fullMode&&target?.type?.startsWith("full-")){const s=chainWorld?.state();if(!s?.snapshot?.claimed||s.busy||s.pending)return null;if(target.type==="full-refill")return s.profile?.business?.irrigation.water<s.profile?.business?.irrigation.capacity?"refill":null;if(target.type==="full-wood")return "gatherWood";return "facility";}if(worldMode&&target?.type==="barn"){const s=chainWorld?.state();return s?.scope&&!s.busy&&!s.pending?"barn":null;}if(worldMode&&target?.type==="village"){const s=chainWorld?.state();return s?.scope&&!s.busy&&!s.pending?"village":null;}if(networkMode)return chainWorld?worldAction(chainWorld.state(),target,Date.now()):null;if(work||natureWork||storageOpen||shopOpen||!target)return null;if(target.type==="shop")return "trade";if(target.type==="hens")return "feedHens";if(target.type==="eggs")return "collectEggs";if(target.type==="pond")return state.water<waterCapacity(state)?"fillWater":null;if(target.type==="grass")return grassGrowth(state.nature.grassCut[target.i],Date.now())>=.8?"mow":null;if(target.type==="tree")return treeGrowth(state.nature.treeCut[target.i],Date.now())>=1?"chop":null;if(target.type==="gate")return cattleGate.open?"closeGate":"openGate";if(target.type==="feed")return "feed";if(target.type==="milk")return "milk";if(target.type==="storage")return "storage";if(target.type==="fence")return state.fences[target.i]?"removeFence":"restoreFence";if(target.type==="expand")return "expand";if(target.type==="door")return target.house.open?"closeDoor":"openDoor";const p=state.plots[target.i];return !p?"plant":Date.now()>=p.ready?"harvest":!p.watered?"water":null}
 function change(a,i){if(networkMode)return;try{state=apply(state,a,i);persist();notify({plant:"Wheat planted",water:"Watered · growth accelerated",harvest:"+2 wheat harvested",sell:"Harvest sold at the market",buy:"Seed purchased",removeFence:"Fence removed",restoreFence:"Fence rebuilt",expand:"New field unlocked"}[a])}catch(e){notify(e.message)}}
 const landInfoDialog=$("land-info-dialog");
 let landInfoIndex=null,landGuideIndex=null,landGuideAccount=null,landInfoRefreshing=false,landInfoRequest=0;
@@ -1395,7 +1405,7 @@ function syncWorkspace(profile,scope){
  const key=profile?.snapshot?.claimed&&profile.business?profile.business.primary+"|"+profile.business.secondary:null;
  if(key===null||!scope)return;
  const storageKey=workspaceStorageKey(scope),scopeChanged=storageKey!==workspaceScopeKey;
- if(scopeChanged||key!==workspaceRoleKey){const oldPrimary=scopeChanged?undefined:workspaceRoleKey?.split("|")[0];workspaceScopeKey=storageKey;workspaceRoleKey=key;const requested=requestedRanch;requestedRanch=false;const permitted=ownedWorkspaces(profile).some(w=>w.id==="rancher");const next=requested?"rancher":retainWorkspace(profile,scopeChanged?(savedWorkspace(storageKey)||"starter"):activeWorkspace);const preview=requested&&!permitted;if(next!==activeWorkspace||preview!==ranchPreview)switchWorkspace(next,profile,false,preview);if(preview)notify("Ranch preview · sample health and animals. Choose Rancher to unlock production.");if(preview)saveWorkspace(storageKey,"starter");else saveWorkspace(storageKey,next);if(oldPrimary!==undefined&&oldPrimary!==profile.business.primary&&profile.business.primary)notify(profile.business.primary==="Farmer"?"Farmer unlocked! Your commercial crops are on this farm.":profile.business.primary+" unlocked! "+(["Chef","Craftsman"].includes(profile.business.primary)?"Walk to Village Gate for your town workplace.":"Visit Work areas when ready."));}
+ if(scopeChanged||key!==workspaceRoleKey){const oldPrimary=scopeChanged?undefined:workspaceRoleKey?.split("|")[0];workspaceScopeKey=storageKey;workspaceRoleKey=key;const requested=requestedRanch,starter=requestedStarter;requestedRanch=requestedStarter=false;const permitted=ownedWorkspaces(profile).some(w=>w.id==="rancher");const next=requested?"rancher":starter?"starter":retainWorkspace(profile,scopeChanged?(savedWorkspace(storageKey)||(v012Mode&&permitted?"rancher":"starter")):activeWorkspace);const preview=requested&&!permitted;if(next!==activeWorkspace||preview!==ranchPreview)switchWorkspace(next,profile,false,preview);if(preview)notify("Ranch preview · sample health and animals. Choose Rancher to unlock production.");if(preview)saveWorkspace(storageKey,"starter");else saveWorkspace(storageKey,next);if(oldPrimary!==undefined&&oldPrimary!==profile.business.primary&&profile.business.primary)notify(profile.business.primary==="Farmer"?"Farmer unlocked! Your commercial crops are on this farm.":profile.business.primary+" unlocked! "+(["Chef","Craftsman"].includes(profile.business.primary)?"Walk to Village Gate for your town workplace.":"Visit Work areas when ready."));}
 }
 if(fullMode){
  for(const node of [...scene.children]){const layer=node.userData.workspaceLayer;if(!layer||layer==="shared")continue;let root=layerRoots.get(layer);if(!root){root=new T.Group();root.name="workspace:"+layer;layerRoots.set(layer,root);}root.add(node);}

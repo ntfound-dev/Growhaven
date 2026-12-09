@@ -85,7 +85,8 @@ export function createRpc(fetcher=globalThis.fetch) {
     if(["Snapshot","Inventory","Production"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(method==="OrderCount"&&arg===undefined)args="";
     else if(method==="Order"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
-    else if(realm===WORLD_V012_REALM&&["CharacterProfile","StarterPackState","StarterPropertyID","TutorialState","PropertyPortfolio","Needs","Profession","KitchenInventory","WorkshopInventory"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_V012_REALM&&["CharacterProfile","StarterPackState","StarterPropertyID","TutorialState","PropertyPortfolio","Needs","Profession","KitchenInventory","WorkshopInventory","LandCropState","FarmerExtraInventory","LivestockWaterState","ApiaryState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_V012_REALM&&["LivestockStatus","ColonyStatus","ColonyCareState"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(realm===WORLD_V012_REALM&&method==="UsernameAvailable"&&typeof arg==="string"&&/^[A-Za-z0-9_]{3,20}$/.test(arg))args=JSON.stringify(arg);
     else if(realm===WORLD_V012_REALM&&method==="StarterPackTerms"&&["Farmer","Rancher","Chef","Craftsman"].includes(arg))args=JSON.stringify(arg);
     else if(isWorldRealm(realm)&&["Needs","Scores","Profession"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);

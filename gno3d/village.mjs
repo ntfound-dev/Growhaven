@@ -24,7 +24,7 @@ import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,di
 const params=new URLSearchParams(location.search),v012=params.get("realm")==="v012",full=params.get("realm")==="full"||v012,realm=v012?WORLD_V012_REALM:WORLD_FULL_REALM;
 const layout=professionScene(full,v012,params.get("estate")),estate=layout.estate,STATIONS=layout.stations;
 const el=id=>document.getElementById(id),reader=full?createWorldReader(createRpc(),realm):createWorldReader();
-if(full){el("return-farm").href=v012?"./play.html?mode=world-v012":"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent="GROWHAVEN";document.querySelector(".village-support a").href=v012?"./onboarding-v012.html":"./world-play.html?realm=full";}
+if(full){el("return-farm").href=v012?"./play.html?mode=world-v012&workspace=starter":"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent="GROWHAVEN";document.querySelector(".village-support a").href=v012?"./onboarding-v012.html":"./world-play.html?realm=full";}
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="",activeCafeZone="food",cafeFocus=null,cafeMode=null,activateCafe=()=>false,animateConfirmed=()=>{};
 const WORLD_SCALE=2.4, EDGE=layout.edge;
 const portalEstate=s=>v012&&!estate&&s?.portal?({well:"chef",workshop:"craftsman"})[s.id]:null;
@@ -116,7 +116,7 @@ function clearGuide(){guide=null;guideLabel="";el("map-guide").style.display="no
 function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
 el("guide-start").onclick=()=>{if(!selected)return;guide=selected;guideLabel="Follow map · "+guide.name;const dest=el("map-guide-destination"),line=el("map-guide-line"),p=layout.approach(guide);dest.setAttribute("cx",mapX(wirePos(p.x)));dest.setAttribute("cy",mapX(wirePos(p.z)));line.setAttribute("x2",mapX(wirePos(p.x)));line.setAttribute("y2",mapX(wirePos(p.z)));el("map-guide").style.display="";showMap(true);setPanel(false);updateDock();};
 el("guide-cancel").onclick=clearGuide;
-function allowTravel(e){if(estate&&near!=="farm"){e.preventDefault();choose(STATIONS.find(s=>s.id==="farm"));setPanel(true);return;}const s=trading.state();if(s.busy||s.pending){e.preventDefault();if(s.pending)el("village-wallet-hud").click();}}
+function allowTravel(e){if((estate||v012)&&near!=="farm"){e.preventDefault();choose(STATIONS.find(s=>s.id==="farm"));setPanel(true);return;}const s=trading.state();if(s.busy||s.pending){e.preventDefault();if(s.pending)el("village-wallet-hud").click();}}
 el("return-farm").addEventListener("click",allowTravel);
 
 el("station-action").addEventListener("click",allowTravel);
@@ -150,7 +150,7 @@ function choose(s){selected=s;stationView=s?.room||s?.id==="well"||full&&["marke
 function render(){
  const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??"Explore the village";el("station-detail").textContent=s?descriptions[s.id]:"Walk near a station or use the directory.";
  for(const b of el("directory").children)b.setAttribute("aria-pressed",String(b.dataset.station===s?.id));
- const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?"./play.html?mode=world-v012":villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href="./village.html?realm=v012";a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
+ const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?"./play.html?mode=world-v012&workspace=starter":villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href="./village.html?realm=v012";a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
  if(!s||!["market","quests","ranks","assets"].includes(s.id))return;
  if(!data){card(readError?"Connection interrupted":"Opening the village",readError?"Use refresh to try again.":"Loading village activity…");return;}

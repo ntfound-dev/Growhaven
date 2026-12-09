@@ -18,9 +18,9 @@ export function worldBag(profile){
  const i=profile?.inventory,s=profile?.business?.stock;
  if(!i?.claimed)return null;
  const items={coins:i.coins,locked:i.locked,seed:i.seeds,cornSeed:i.cornSeeds,wheat:i.wheat,corn:i.corn,eggs:i.eggs,milk:i.milk,fertilizer:i.fertilizer};
- if(s){items.vegetableSeed=s.vegetableSeeds;for(const k of ["vegetables","wood","breakfast","bread","soup","tool","parts","fence","furniture"])items[k]=s[k];for(const k of namedGoods){items[k+"Seed"]=s[k+"Seed"];items[k]=s[k];}}
+ if(s){items.vegetableSeed=s.vegetableSeeds;for(const k of ["vegetables","wood","breakfast","bread","soup","tool","parts","fence","furniture"])items[k]=s[k];for(const k of namedGoods){items[k+"Seed"]=s[k+"Seed"];items[k]=s[k];}for(const k of ["straw","pesticide","cropMedicine","herbal","coffee","grass","flower","fiber"]){if(Number.isSafeInteger(s[k]))items[k]=s[k];if(Number.isSafeInteger(s[k+"Seed"]))items[k+"Seed"]=s[k+"Seed"];}}
  const count=keys=>keys.reduce((n,k)=>Number.isSafeInteger(items[k])&&items[k]>=0?n+items[k]:n,0);
- return {items,seeds:count(["seed","cornSeed","vegetableSeed",...namedGoods.map(k=>k+"Seed")]),crops:count(["wheat","corn","vegetables",...namedGoods]),used:profile.business?.used,capacity:profile.business?.capacity};
+ return {items,seeds:count(["seed","cornSeed","vegetableSeed",...namedGoods.map(k=>k+"Seed"),"herbalSeed","coffeeSeed","grassSeed","flowerSeed","fiberSeed"]),crops:count(["wheat","corn","vegetables",...namedGoods,"herbal","coffee","grass","flower","fiber"]),used:profile.business?.used,capacity:profile.business?.capacity};
 }
 // Compatibility exports; scene routing and geometry are independent of wallet transactions.
 export {professionWorkspaces,workspaceAccess,orderedWorkspaces,ownedWorkspaces,defaultWorkspace,retainWorkspace,workspaceLayerAllows,workspaceShopLayer,workspaceRoads} from "../farm-workspaces.mjs?v=ranch10fix1";

@@ -21,7 +21,7 @@ function detect(){
 // A local label hint only. The actual account and chain are verified on entry.
 try {
  const account=sessionStorage.getItem("growhaven-last-full-farm");
- if(validAddress(account))el("world-full-start").textContent="Continue farming";
+ if(validAddress(account))el("world-full-start").textContent="Continue previous World Full";
 }catch{/* Storage is optional. */}
 const query=new URLSearchParams(location.search);
 if(query.get("entry")==="wallet")status("Your wallet session needs to be verified again.","error");

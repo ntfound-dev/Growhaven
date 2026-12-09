@@ -1,12 +1,13 @@
 import {commercialCare,commercialCrops,worldAction,wheatQuickBatch} from "./chain/world-farm.mjs";
 import {CROPS} from "./crops.mjs";
+import {WORLD_V012_REALM} from "./chain/gno-rpc.mjs";
 
 // A render-only projection. Wheat IDs and commercial job IDs are distinct on-chain.
 // Occupied wheat retains its native plot. Commercial jobs fill free physical plots;
 // if an older account has more active jobs than land, the journal retains access.
 export function projectUnifiedFields(business,preferred={}) {
  const land=business?.land??[],jobs=business?.cropJobs??[];
- const beds=land.map((job,index)=>({kind:job.ready?"wheat":"empty",index,job}));
+ const beds=land.map((job,index)=>({kind:job.ready?(job.item&&job.item!=="wheat"?"commercial":"wheat"):"empty",index,job,...(business?.landCrops?{source:"land"}:{})}));
  const active=jobs.map((job,index)=>({job,index})).filter(x=>x.job.ready);
  const placed=new Set(),placement={},overflow=[];
  function place(entry,at) {
@@ -36,6 +37,18 @@ export function fieldSeedCount(session,id) {
 }
 export function fieldCommands(session,bed,physicalIndex,now,selected="wheat") {
  if(!bed||session?.busy||session?.pending||!session?.snapshot?.claimed)return [];
+ const v012=session.scope?.realm===WORLD_V012_REALM,p=session.profile;
+ if(v012&&p?.business?.primary==="Farmer"){
+  if(!p.business.landCrops||p.starter?.state!=="CLAIMED"||!p.propertyId)return [];
+  if(bed.source==="land"){
+   if(bed.kind==="empty")return fieldCropIds.includes(selected)&&fieldSeedCount(session,selected)>0?[{action:"PlantLandCrop",args:[bed.index,selected],label:"Plant"}]:[];
+   if(bed.job.ready*1000<=now)return [{action:"Harvest",args:[bed.index],label:"Harvest"}];
+   const actions=[];
+   if(!bed.job.watered&&p.business.irrigation.water>0)actions.push({action:"Water",args:[bed.index],label:"Water"});
+   if(!bed.job.fertilized&&p.inventory.fertilizer>0)actions.push({action:"FertilizeWheat",args:[bed.index],label:"Fertilize"});
+   return actions;
+  }
+ }
  if(bed.kind==="commercial")return commercialCare(session,bed.index,now);
  if(bed.kind==="empty"&&selected!=="wheat"){
   const jobs=session.profile?.business?.cropJobs??[];
@@ -49,7 +62,7 @@ export function fieldCommands(session,bed,physicalIndex,now,selected="wheat") {
 }
 export function unifiedWheatBatch(session,view,index,now,selected) {
  const bed=view.beds[index];
- if(!bed||bed.kind==="commercial"||(bed.kind==="empty"&&selected!=="wheat"))return null;
+ if(!bed||bed.kind==="commercial"||(bed.kind==="empty"&&selected!=="wheat")||(session.scope?.realm===WORLD_V012_REALM&&session.profile?.business?.primary==="Farmer"&&(!session.profile.business.landCrops||session.profile.starter?.state!=="CLAIMED"||!session.profile.propertyId)))return null;
  const batch=wheatQuickBatch(session,bed.index,now);
  return batch&&batch.ids.every(id=>view.beds[id]?.kind!=="commercial")?batch:null;
 }

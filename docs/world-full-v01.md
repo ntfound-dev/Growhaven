@@ -207,3 +207,6 @@ Shared village/estate HUD: compact Menu, Camera and Auto-sign controls on full/v
 
 
 Portal navigation correction: launcher highlights V0.1.2 onboarding and direct Public Village exploration; previous World Full remains an explicitly labeled separate entry, without asset migration or realm switching. V0.1.2 Chef/Craftsman gates have paved approaches, directory labels and regression coverage of map, guide, and rendered gate presence. Frontend only; no SC changes.
+
+
+V0.1.2 integration phase: canonical LandCropState and FarmerExtraInventory reads; owned land crop IDs drive planting, watering, fertilizing and harvesting; legacy commercial jobs remain separately accessible. Live Rancher NFT care and apiary read panels replace local simulated production in V0.1.2; exact realm/account checks, no local reward, manual approval for nondelegated actions. Old realm remains separate. Rancher initial workspace and explicit farm return corrected. Live signed transactions, pest/weather UI, new crop art, plots beyond existing map, animal animations and full production/warehouse integration still pending. No SC changes.

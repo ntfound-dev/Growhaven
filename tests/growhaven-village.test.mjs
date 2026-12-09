@@ -186,9 +186,13 @@ test("Quest Board wallet lock copy never exposes provider error codes",()=>{
  }
  assert.deepEqual(questWalletMessage("Network unavailable [NETWORK_TIMEOUT / 9000]"),{locked:false,text:"Network unavailable"});
 });
-test("Workshop wallet lock has readable copy and the compact content preserves the original panel dimensions",()=>{
+test("Workshop wallet lock and shared production paper surface preserve routing",()=>{
  assert.deepEqual(workshopWalletMessage("Unlock Adena and try again. [WALLET_LOCKED / 2000] Adena is Locked."),{locked:true,text:"Open Adena and unlock your wallet, then reconnect."});assert.equal(workshopWalletMessage("Network unavailable").text,"Network unavailable");
- const css=file("gno3d/village.css"),ui=file("gno3d/village-trade.mjs"),scene=file("gno3d/village.mjs");const workshopRule=css.match(/#station-panel\.workshop-surface\{([^}]*)\}/)?.[1]??"";assert.ok(workshopRule.includes("padding:10px"));assert.doesNotMatch(workshopRule,/(?:^|;)\s*(?:top|bottom|width|height|max-height)\s*:/);assert.match(css,/grid-template-columns:minmax\(0,1fr\) auto;align-items:center;column-gap:8px/);assert.match(css,/\.chef-tile img\{width:32px;height:32px\}/);assert.match(scene,/classList.toggle\("workshop-active",workshop&&actions\)/);assert.match(ui,/if\(!s.scope\)\{if\(workshop&&isAtRoom\("workshop"\)\)/);
+ const css=file("gno3d/assets/estate-production-ui.css"),wallet=file("gno3d/assets/quest-trade-ui.css"),ui=file("gno3d/village-trade.mjs"),scene=file("gno3d/village.mjs");
+ const shell=css.match(/#station-panel:is\(\.chef-surface,\.workshop-surface\):not\(\.station-recovery\)\{([^}]*)\}/)?.[1]??"";
+ assert.match(shell,/background:var\(--paper-paper\)/);assert.match(shell,/border:3px solid var\(--paper-wood\)/);assert.match(shell,/max-height:78dvh/);
+ assert.match(css,/min-height:var\(--paper-primary-height\)/);assert.match(wallet,/\.workshop-wallet-locked/);assert.match(scene,/classList.toggle\("workshop-active",workshop&&actions\)/);assert.match(ui,/if\(!s.scope\)\{if\(workshop&&isAtRoom\("workshop"\)\)/);
+
 });
 
 import {villageFountain,villageMapStations,villageMapCoordinate,PLAZA_RADIUS} from "../gno3d/village-layout.mjs";

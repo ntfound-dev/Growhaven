@@ -1,0 +1,92 @@
+/* Shared private facilities. One stock renderer, one paper palette. */
+#station-panel:is(.home-surface,.warehouse-surface):not(.station-recovery),
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]){
+ box-sizing:border-box;width:min(354px,calc(100vw - 24px));height:auto;max-height:78dvh;padding:0;gap:0;
+ overflow:auto;overscroll-behavior:contain;scroll-padding-top:58px;scroll-padding-bottom:16px;
+ background:var(--paper-paper);color:var(--paper-ink);border:3px solid var(--paper-wood);border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);
+}
+#station-panel:is(.home-surface,.warehouse-surface):not(.station-recovery){top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:12px;font:12px/1.4 var(--paper-body)}
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]){font:14px/1.4 var(--paper-body)}
+#world-panel:is([data-context="Home"],[data-context="Warehouse"])::backdrop{background:var(--paper-backdrop)}
+#station-panel:is(.home-surface,.warehouse-surface) .station-title,
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) .journal-header{
+ position:sticky;top:0;z-index:3;margin:0;padding:8px 12px;min-height:54px;gap:8px;background:var(--paper-wood);color:var(--paper-on-wood);border:0;border-radius:7px 7px 0 0;
+}
+#station-panel:is(.home-surface,.warehouse-surface) #station-title,
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) .journal-header h2{font:700 22px/1.2 var(--paper-display);letter-spacing:0;color:inherit;margin:0}
+#station-panel:is(.home-surface,.warehouse-surface) :is(#station-kicker,.station-intro,.station-navigation,.community-tools,.village-support),
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) .journal-header small{display:none}
+#station-panel:is(.home-surface,.warehouse-surface) .station-title button,
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) #world-close-panel{min-width:36px;min-height:36px;padding:3px;border:0;background:transparent;color:inherit;box-shadow:none;font-size:22px}
+#station-panel:is(.home-surface,.warehouse-surface) #village-trade{padding:12px;margin:0;background:none;border:0}
+#station-panel:is(.home-surface,.warehouse-surface) #village-trade-body{padding:0;margin:0;background:none}
+#station-panel:is(.home-surface,.warehouse-surface) #village-wallet-card{padding:0;margin:0 0 8px;background:none;border:0;box-shadow:none}
+#station-panel:is(.home-surface,.warehouse-surface) #village-wallet-card :is(h3,p){font:600 12px/1.4 var(--paper-body);color:var(--paper-muted);margin:0}
+#station-panel.home-surface #village-trade-body .estate-home-content{display:grid;gap:12px;padding:0;margin:0;border:0;background:none}
+.estate-home-content h3{font:700 22px/1.2 var(--paper-display);margin:0;color:var(--paper-ink)}
+.estate-home-content p{font:400 12px/1.4 var(--paper-body);margin:0;color:var(--paper-muted)}
+.estate-home-content .rest-meters{display:grid;gap:10px;margin:0}
+.estate-home-content .rest-meters>div{display:grid;gap:4px;font:600 12px/1.4 var(--paper-body);color:var(--paper-ink)}
+.estate-home-content meter{width:100%;height:12px;accent-color:var(--paper-primary)}
+.estate-home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#station-panel .estate-home-actions button{min-height:44px;margin:0;padding:8px 6px;background:none;color:var(--paper-ink);border:1px solid var(--paper-line);border-radius:7px;font:650 12px/1.3 var(--paper-body);box-shadow:none}
+#station-panel .estate-home-actions .home-primary{grid-column:1/-1;order:-1}
+#world-panel[data-context="Home"] #journal-needs{padding:12px;gap:12px}
+#world-panel[data-context="Home"] #world-profile-needs{display:grid;grid-template-columns:1fr;gap:7px}
+#world-panel[data-context="Home"] .journal-meter{padding:4px 0;border:0;border-bottom:1px solid var(--paper-line);border-radius:0;background:none;gap:5px;font:600 14px/1.3 var(--paper-body);color:var(--paper-ink)}
+#world-panel[data-context="Home"] .journal-meter strong{font:750 14px/1.3 var(--paper-body)}
+#world-panel[data-context="Home"] .journal-meter meter{height:10px;accent-color:var(--paper-primary)}
+#world-panel[data-context="Home"] #home-rest-actions{gap:8px}
+#world-panel[data-context="Home"] #home-rest-actions button{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:10px;min-height:54px;padding:8px 10px;margin:0;background:none;border:1px solid var(--paper-line);border-radius:7px;text-align:left;color:var(--paper-ink);box-shadow:none}
+#world-panel[data-context="Home"] #home-rest-actions button svg{width:24px;height:24px;color:inherit}
+#world-panel[data-context="Home"] #home-rest-actions button span{display:grid;gap:3px}
+#world-panel[data-context="Home"] #home-rest-actions button strong{font:700 16px/1.2 var(--paper-display)}
+#world-panel[data-context="Home"] #home-rest-actions button small{font:400 14px/1.35 var(--paper-body)}
+#world-panel[data-context="Home"] #home-rest-actions button b{display:none}
+#world-panel[data-context="Home"] #home-care-hint{font:400 14px/1.4 var(--paper-body);color:var(--paper-muted);text-align:center;margin:0}
+.warehouse-view{display:grid;gap:12px;color:var(--paper-ink);font:12px/1.4 var(--paper-body);min-width:0}
+.warehouse-summary{display:grid;gap:6px;padding:0 0 8px;border:0;border-bottom:1px solid var(--paper-line);background:none}
+.warehouse-caption{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:650}
+.warehouse-caption strong{font:700 24px/1.15 var(--paper-display);font-variant-numeric:tabular-nums}
+.warehouse-view .warehouse-meter{width:100%;height:12px;accent-color:var(--paper-primary)}
+.warehouse-view small,.warehouse-shared{color:var(--paper-muted);font:400 12px/1.4 var(--paper-body);margin:0}
+.warehouse-metrics{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.warehouse-metrics>div{display:flex;align-items:baseline;gap:5px}
+.warehouse-metrics strong{font:700 17px/1.2 var(--paper-display)}
+.warehouse-category{padding:0;background:none;border:0}
+.warehouse-category h4{font:700 18px/1.2 var(--paper-display);margin:0 0 6px;color:var(--paper-ink)}
+.warehouse-stock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.warehouse-view button.warehouse-item{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:5px;width:100%;min-height:48px;padding:5px 3px;margin:0;border:1px solid transparent;border-bottom-color:var(--paper-line);border-radius:4px;background:none;color:var(--paper-ink);font:600 12px/1.3 var(--paper-body);text-align:left;box-shadow:none}
+.warehouse-view button.warehouse-item[aria-pressed=true]{background:var(--paper-chip);border-color:var(--paper-gold-line)}
+.warehouse-item img{width:34px;height:34px;object-fit:contain}
+.warehouse-item strong{font:700 16px/1.2 var(--paper-display);font-variant-numeric:tabular-nums}
+.warehouse-item-copy{min-width:0;overflow-wrap:anywhere}
+.warehouse-inspect[hidden],.warehouse-upgrade-area[hidden]{display:none!important}
+.warehouse-inspect{display:grid;gap:8px;padding:8px 0;border:0;border-block:1px solid var(--paper-line);background:none}
+.warehouse-inspect-head{display:grid;grid-template-columns:42px minmax(0,1fr) 38px;align-items:center;gap:8px}
+.warehouse-inspect-head img{width:42px;height:42px;object-fit:contain}
+.warehouse-inspect-head>div{display:grid;gap:3px}
+.warehouse-inspect-head strong{font:700 18px/1.2 var(--paper-display)}
+.warehouse-view .warehouse-inspect-close{min-height:38px;margin:0;padding:0;border:0;background:none;color:var(--paper-ink);font-size:22px}
+.warehouse-disposal{padding:6px 0;color:var(--paper-danger)}
+.warehouse-disposal summary{cursor:pointer;min-height:32px;font-weight:650}
+.warehouse-quantity{display:grid;grid-template-columns:40px minmax(0,1fr) 40px 54px;gap:6px;align-items:center;margin:8px 0}
+.warehouse-view .warehouse-quantity button{min-height:40px;padding:3px;margin:0;border:1px solid var(--paper-line);background:transparent;color:var(--paper-ink);border-radius:7px;font:650 14px var(--paper-body)}
+.warehouse-quantity output{text-align:center;font-weight:750}
+.warehouse-view button.warehouse-discard{width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--paper-danger-line);border-radius:10px;background:none;color:var(--paper-danger);font:700 14px var(--paper-body);box-shadow:none}
+.warehouse-empty{padding:12px 0;color:var(--paper-muted);text-align:center}
+.warehouse-upgrade-area{display:grid;gap:4px}
+.warehouse-upgrade-note{text-align:center}
+#station-panel .estate-home-actions button.home-primary,.warehouse-view button.warehouse-upgrade,
+#world-panel[data-context="Home"] #home-rest-actions button[data-home-rest="rest"],
+#station-panel:is(.home-surface,.warehouse-surface) :is(#village-connect,#village-refresh){
+ width:100%;min-height:var(--paper-primary-height);margin:0 0 4px;padding:8px 10px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);
+ background:var(--paper-primary);color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display);box-shadow:none;
+}
+#station-panel .estate-home-actions button.home-primary:not(:disabled):active,.warehouse-view button.warehouse-upgrade:not(:disabled):active,#world-panel[data-context="Home"] #home-rest-actions button[data-home-rest="rest"]:not(:disabled):active{transform:translateY(4px)}
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) .warehouse-view :is(small,p,button,summary,span,output){font-size:14px}
+#world-panel:is([data-context="Home"],[data-context="Warehouse"]) .warehouse-view button.warehouse-upgrade{font-size:17px}
+:is(.warehouse-view,.estate-home-content,#world-panel[data-context="Home"]) button:disabled{opacity:.55;cursor:not-allowed}
+:is(.warehouse-view,.estate-home-content,#world-panel[data-context="Home"],#station-panel.home-surface,#station-panel.warehouse-surface) :is(button,summary):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
+@media(min-width:701px){#station-panel:is(.home-surface,.warehouse-surface):not(.station-recovery){top:105px;bottom:auto;max-height:calc(100dvh - 120px)}}
+@media(max-height:480px) and (orientation:landscape){#station-panel:is(.home-surface,.warehouse-surface):not(.station-recovery){top:8px;bottom:auto;width:min(354px,46vw);max-height:calc(100dvh - 16px)}#world-panel:is([data-context="Home"],[data-context="Warehouse"]){max-height:calc(100dvh - 16px)}}

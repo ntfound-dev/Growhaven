@@ -1,4 +1,7 @@
-import {cp, mkdir, readdir, rm} from "node:fs/promises";
+import {cp, mkdir, readdir, rm, readFile, writeFile} from "node:fs/promises";
+import {publicReleaseHtml} from "./public-release.mjs";
+const legacyRegression=process.argv.includes("--legacy-regression");
+if(legacyRegression&&process.env.VERCEL)throw Error("Legacy regression build cannot be deployed on Vercel");
 import {resolve, dirname} from "node:path";
 import {build} from "esbuild";
 import {isFrontendFile} from "./frontend-files.mjs";
@@ -16,7 +19,8 @@ for (const dir of ["gno3d", "gno3d/chain", "gno3d/assets", "gno3d/assets/nft"]) 
 for (const path of files) {
  const target = resolve(output, path);
  await mkdir(dirname(target), {recursive:true});
- await cp(resolve(root, path), target);
+ if(!legacyRegression&&path.endsWith(".html"))await writeFile(target,publicReleaseHtml(path,await readFile(resolve(root,path),"utf8")));
+ else await cp(resolve(root, path), target);
 }
 await build({
  absWorkingDir:root, entryPoints:["gno3d/chain/gameplay-sdk-entry.mjs"],

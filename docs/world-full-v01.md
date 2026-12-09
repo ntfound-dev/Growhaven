@@ -219,3 +219,6 @@ Home transaction recovery: character setup now reuses unique signed memo and exa
 
 
 Village entry correction: a bare village.html now canonicalizes to realm=v012, including bookmarks and links without a realm. Legacy and previous World Full keep explicit realm=legacy and realm=full links and separate balances. Previous World Full launcher moved under advanced legacy settings. Village header identifies active world and canvas exposes world version for browser checks. Existing legacy tests explicitly target legacy; V0.1.2 gate browser test starts from bare URL. No migration or SC changes.
+
+
+Public release is V0.1.2 only. Production build removes legacy/offline launcher options, canonicalizes old play/village URLs before any wallet or RPC initialization, and redirects old tools pages to current Home or V0.1.2 exchange. Old contracts, assets and source remain intact; no migration or deletion. Existing browser fixture matrix uses explicit non-deployable legacy regression build, while estate-visual tests the actual default public build including old URL normalization. Vercel rejects the legacy regression build flag.

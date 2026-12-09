@@ -70,7 +70,7 @@ jobs:
       - name: Install pinned browser and real Three.js test dependencies
         run: |
           npm ci --include=dev
-          npm run build
+          npm run build -- --legacy-regression
           npx playwright install --with-deps chromium
       - name: Run selected browser acceptance shard
         env:

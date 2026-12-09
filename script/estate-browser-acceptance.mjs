@@ -6,7 +6,7 @@ const three=await readFile(new URL("../node_modules/three/build/three.module.js"
 await mkdir("browser-evidence",{recursive:true});
 async function captureDialog(page,id,name){const modal=page.locator(id);await modal.waitFor({state:"visible"});const layout=await modal.evaluate(e=>{const r=e.getBoundingClientRect(),header=e.querySelector("header"),style=getComputedStyle(e),primary=[...e.querySelectorAll(".game-primary,.game-primary-fallback")].filter(b=>b.getClientRects().length&&getComputedStyle(b).backgroundColor==="rgb(86, 115, 75)");return {width:innerWidth,left:r.left,right:r.right,scroll:e.scrollWidth,client:e.clientWidth,font:style.fontSize,header:getComputedStyle(header).backgroundColor,backdrop:getComputedStyle(e,"::backdrop").backgroundColor,modal:e.matches(":modal"),primary:primary.length,primaryHeight:primary[0]?.getBoundingClientRect().height??0};});assert.equal(layout.width,360);assert.ok(layout.left>=0&&layout.right<=360&&layout.scroll<=layout.client+1,JSON.stringify(layout));assert.equal(layout.font,"14px");assert.equal(layout.header,"rgb(107, 74, 43)");assert.match(layout.backdrop,/^rgba\(22, 27, 21, 0\.72/);assert.equal(layout.modal,true);assert.ok(layout.primary<=1);if(layout.primary)assert.ok(layout.primaryHeight>=54);await page.screenshot({path:"browser-evidence/round1-"+name+"-360.png"});}
 
-async function captureHud(page,name){
+async function captureHud(page,name,viewport={width:360,height:800}){
  const info=await page.locator("#village-game-hud").evaluate(e=>{
   const visible=b=>b.getClientRects().length&&getComputedStyle(b).visibility!=="hidden";
   const rect=b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
@@ -17,25 +17,32 @@ async function captureHud(page,name){
   const title=document.querySelector(".village-header>div"),heading=title.querySelector("h1"),titleStyle=getComputedStyle(title);
   const plaques=[...document.querySelectorAll(".destination-hint,#village-next-hint")].filter(visible).map(b=>{const s=getComputedStyle(b);return {bg:s.backgroundColor,border:s.borderTopWidth,edge:s.borderTopColor};});
   const wallet=document.querySelector("#village-wallet-hud");
-  return {width:innerWidth,height:innerHeight,compact:!document.body.hasAttribute("data-estate"),walletVisible:!!wallet&&visible(wallet),buttons,dock:rect(document.querySelector(".village-dock")),title:{bg:titleStyle.backgroundColor,border:titleStyle.borderTopWidth,edge:titleStyle.borderTopColor,font:getComputedStyle(heading).fontSize},plaques};
+  return {width:innerWidth,height:innerHeight,compact:!document.body.hasAttribute("data-estate"),walletVisible:!!wallet&&visible(wallet),buttons,dock:rect(document.querySelector(".village-dock")),header:rect(document.querySelector(".village-header")),gate:rect(document.querySelector("#return-farm")),titleRect:rect(title),title:{bg:titleStyle.backgroundColor,border:titleStyle.borderTopWidth,edge:titleStyle.borderTopColor,font:getComputedStyle(heading).fontSize},plaques};
  });
  // Preserve real browser evidence even if a design invariant fails.
- await page.screenshot({path:"browser-evidence/round2-hud-"+name+"-360.png"});
- assert.equal(info.width,360);
+ await page.screenshot({path:"browser-evidence/round2-hud-"+name+"-"+viewport.width+".png"});
+ assert.equal(info.width,viewport.width);assert.equal(info.height,viewport.height);
  for(const b of info.buttons){
   assert.equal(b.bg,"rgb(107, 74, 43)");assert.equal(b.border,"2px");assert.equal(b.edge,"4px");
   assert.equal(b.font,info.compact?"12px":"14px");
-  assert.ok(b.left>=0&&b.right<=360&&b.bottom<=800,JSON.stringify(b));
+  assert.ok(b.left>=0&&b.right<=info.width&&b.bottom<=info.height,JSON.stringify(b));
   if(info.compact){assert.equal(b.height,44);assert.equal(b.icon?.width,20);assert.equal(b.icon?.height,20);}
  }
- assert.ok(info.dock.left>=0&&info.dock.right<=360);
+ assert.ok(info.dock.left>=0&&info.dock.right<=info.width);
  assert.equal(await page.locator("#near-station").evaluate(e=>e.closest("button")===null),true);
  if(info.compact){
   const top=info.buttons.filter(b=>["village-menu-toggle","village-map-trigger","village-camera-toggle","village-session-toggle"].includes(b.id));
   assert.equal(top.length,4);
   assert.ok(top.every(b=>b.top===top[0].top),"HUD actions must share one row");
   assert.ok(top.every((b,i)=>i===0||b.left>=top[i-1].right),"HUD actions must not overlap");
-  if(!info.walletVisible)assert.ok(top[0].bottom<info.height*0.15,"HUD must leave 85% of the viewport height clear");
+  if(!info.walletVisible){
+   assert.ok(top[0].bottom<info.height*0.15,"HUD must leave 85% of the viewport height clear");
+   if(info.width>=640&&info.height<=480){
+    assert.ok(info.titleRect.left>=top[0].right&&info.gate.right<=top[1].left,"Landscape title and gate must fit between controls");
+    assert.ok(info.titleRect.right<=info.gate.left,"Landscape title and gate must not overlap");
+    assert.ok(info.header.bottom<=info.height*0.15,"Landscape header must leave the scene clear");
+   }
+  }
   assert.deepEqual(info.title,{bg:"rgb(107, 74, 43)",border:"2px",edge:"rgb(59, 42, 20)",font:"18px"});
   for(const plaque of info.plaques)assert.deepEqual(plaque,{bg:"rgb(251, 239, 201)",border:"2px",edge:"rgb(107, 74, 43)"});
  }
@@ -52,7 +59,7 @@ async function captureHud(page,name){
    assert.ok(Math.abs(dimensions.w-dimensions.h)<=1,JSON.stringify(dimensions));assert.equal(dimensions.radius,"999px");
    if(info.compact){
     assert.equal(dimensions.w,56);assert.equal(dimensions.h,56);assert.equal(dimensions.font,"12px");assert.equal(dimensions.icon,"22px");
-    assert.ok(dimensions.label&&dimensions.label.top>=dimensions.bottom-1&&dimensions.label.bottom<=info.height&&dimensions.label.left>=0&&dimensions.label.right<=info.width,JSON.stringify(dimensions));
+    assert.ok(dimensions.label&&dimensions.label.top>=dimensions.bottom&&dimensions.label.bottom<=info.height&&dimensions.label.left>=0&&dimensions.label.right<=info.width,JSON.stringify(dimensions));
    }
   }
  }
@@ -65,7 +72,7 @@ try{
   await lockedContext.addInitScript(()=>{const failure=()=>({status:"failure",code:2000,type:"WALLET_LOCKED",message:"Adena is Locked."});globalThis.adena={GetAccount:async()=>failure(),AddEstablish:async()=>failure()};});
   await lockedContext.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
   await lockedContext.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
-  const page=await lockedContext.newPage();await page.goto(base+"/gno3d/village.html?realm=v012",{waitUntil:"domcontentloaded"});await page.locator("#village-scene canvas").waitFor({state:"visible",timeout:45000});await page.locator("#village-next-hint").waitFor({state:"visible"});assert.equal(await page.locator("#village-next-hint").textContent(),"Next: visit the Quest Board");await captureHud(page,"first-visit");await page.locator("#village-map-trigger").click();await captureHud(page,"map-open");await page.locator("#village-map-trigger").click();await page.locator("#village-camera-toggle").click();await captureHud(page,"photo-open");await page.locator("#village-camera-toggle").click();await page.locator("#phone-shortcut").click();await page.locator("#town-feed").waitFor({state:"visible"});await page.locator("#feed-close").click();await page.locator("#station-toggle").click();await page.locator("#station-panel").waitFor({state:"visible"});await page.locator("#station-close").click();await page.goto(base+"/gno3d/village.html?realm=v012&station=quests",{waitUntil:"domcontentloaded"});
+  const page=await lockedContext.newPage();await page.goto(base+"/gno3d/village.html?realm=v012",{waitUntil:"domcontentloaded"});await page.locator("#village-scene canvas").waitFor({state:"visible",timeout:45000});await page.locator("#village-next-hint").waitFor({state:"visible"});assert.equal(await page.locator("#village-next-hint").textContent(),"Next: visit the Quest Board");await captureHud(page,"first-visit");await page.locator("#village-map-trigger").click();await captureHud(page,"map-open");await page.locator("#village-map-trigger").click();await page.locator("#village-camera-toggle").click();await captureHud(page,"photo-open");await page.locator("#village-camera-toggle").click();await page.setViewportSize({width:844,height:390});await captureHud(page,"landscape",{width:844,height:390});await page.locator("#village-map-trigger").click();await captureHud(page,"landscape-map",{width:844,height:390});await page.locator("#village-map-trigger").click();await page.setViewportSize({width:360,height:800});await page.locator("#phone-shortcut").click();await page.locator("#town-feed").waitFor({state:"visible"});await page.locator("#feed-close").click();await page.locator("#station-toggle").click();await page.locator("#station-panel").waitFor({state:"visible"});await page.locator("#station-close").click();await page.goto(base+"/gno3d/village.html?realm=v012&station=quests",{waitUntil:"domcontentloaded"});
   const card=page.locator("#village-wallet-card.quest-wallet-locked");await card.waitFor({state:"visible",timeout:45000});
   assert.equal(await page.locator("#village-wallet-label").textContent(),"Your wallet is locked");assert.equal(await page.locator("#village-wallet-status").textContent(),"Unlock Adena to see village requests.");
   assert.equal(await page.locator("#village-connect").isEnabled(),true);

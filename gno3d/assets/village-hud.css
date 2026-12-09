@@ -85,8 +85,22 @@ body[data-shared-hud]:not([data-estate]) .village-dock :is(#station-toggle:not(.
  text-shadow:0 1px 1px #FBEFC9,0 -1px 1px #FBEFC9,1px 0 1px #FBEFC9,-1px 0 1px #FBEFC9
 }
 body[data-shared-hud]:not([data-estate]) .village-dock :is(#station-toggle:not(.near-facility),#phone-shortcut)::before{
- width:22px;height:22px;margin:15px 0 18px;background:#FBEFC9
+ width:22px;height:22px;margin:15px 0 20px;background:#FBEFC9
 }
 @media(max-width:350px){
  body[data-shared-hud]:not([data-estate]) #village-game-hud button{min-width:50px;padding-inline:5px}
+}
+
+/* Short, wide screens: keep title and actions on one row instead of covering the plaza. */
+@media (orientation:landscape) and (max-height:480px) and (min-width:640px){
+ body[data-shared-hud]:not([data-estate]):not(:has(#village-wallet-hud:not([hidden]))) #village-game-hud{
+  top:max(8px,env(safe-area-inset-top))
+ }
+ body[data-shared-hud]:not([data-estate]):not(:has(#village-wallet-hud:not([hidden]))) .village-header{
+  left:max(72px,calc(env(safe-area-inset-left) + 64px));
+  right:max(220px,calc(env(safe-area-inset-right) + 212px));
+  justify-content:center;min-height:44px;gap:8px
+ }
+ body[data-shared-hud]:not([data-estate]):not(:has(#village-wallet-hud:not([hidden]))) .village-header>div{max-width:none;white-space:nowrap}
+ body[data-shared-hud]:not([data-estate]):not(:has(#village-wallet-hud:not([hidden]))) #village-map.map-expanded{top:max(57px,calc(env(safe-area-inset-top) + 49px))}
 }

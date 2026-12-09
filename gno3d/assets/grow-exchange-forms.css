@@ -1,14 +1,19 @@
-/* Listing, service and confirmation forms. */
-.grow-exchange .exchange-form,.grow-exchange .exchange-review{padding:10px;border:1px solid #e0d3ba;border-radius:10px;background:#fffaf0}
-.grow-exchange .exchange-form summary{cursor:pointer;font-weight:700;color:#594830}
-.grow-exchange .exchange-form form{display:grid;gap:8px;margin:8px 0 0}
-.grow-exchange .exchange-form h3,.grow-exchange .exchange-review h3{font-size:14px;margin:0}
-.grow-exchange .exchange-form label{display:grid;gap:4px;font-size:11px;font-weight:650;color:#685941}
-.grow-exchange .exchange-form input:not([type=checkbox]),.grow-exchange .exchange-form select{box-sizing:border-box;width:100%;min-width:0;min-height:38px;margin:0;padding:7px 9px;border:1px solid #ccbea4;border-radius:7px;background:#fcf8ee;color:#463b2d;font:13px system-ui}
-.grow-exchange .exchange-form .exchange-check{display:flex;align-items:center;gap:7px;min-height:30px}
-.grow-exchange .exchange-check input{width:17px;height:17px;margin:0;accent-color:#46664a}
-.grow-exchange .exchange-form small{font-size:10px;color:#7d6b52}
-.grow-exchange .exchange-form form>button,.grow-exchange .exchange-review [data-field=submit]{background:#46664a;color:#fff9e9;border-color:#46664a}
-.grow-exchange .exchange-form details{margin-top:10px;border-top:1px solid #e4d8c2;padding-top:9px}
-.grow-exchange .exchange-review{display:grid;gap:7px;border-color:#a9b39a}
-.grow-exchange .exchange-review p{margin:0;font-size:12px;overflow-wrap:anywhere}
+/* Listing and confirmation fields are part of the paper, not nested cards. */
+.grow-exchange .exchange-form,.grow-exchange .exchange-review{padding:0;min-width:0}
+.grow-exchange .exchange-form summary,.grow-exchange .exchange-review summary{cursor:pointer;font:650 14px/1.4 var(--paper-body);color:var(--paper-ink);padding:8px 0;border-block-start:1px solid var(--paper-line)}
+.grow-exchange .exchange-form form{display:grid;gap:10px;margin:8px 0 0}
+.grow-exchange .exchange-form h3,.grow-exchange .exchange-review h3{font:700 22px/1.2 var(--paper-display);margin:0}
+.grow-exchange .exchange-form label{display:grid;gap:4px;font:650 14px/1.4 var(--paper-body);color:var(--paper-ink)}
+.grow-exchange .exchange-form input:not([type=checkbox]),.grow-exchange .exchange-form select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:7px 9px;border:1px solid var(--paper-line);border-radius:7px;background:var(--paper-paper);color:var(--paper-ink);font:14px var(--paper-body)}
+.grow-exchange .exchange-form .exchange-check{display:flex;align-items:center;gap:9px;min-height:32px}
+.grow-exchange .exchange-check input{width:28px;height:28px;flex:none;margin:0;accent-color:var(--paper-primary)}
+.grow-exchange .exchange-form small{font:14px/1.4 var(--paper-body);color:var(--paper-muted)}
+.grow-exchange .exchange-form details{margin-top:10px}
+.grow-exchange .exchange-review{display:grid;gap:10px}
+.grow-exchange .exchange-review p{margin:0;font-size:14px;overflow-wrap:anywhere}
+.grow-exchange .exchange-review dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;margin:0;font-size:14px}
+.grow-exchange .exchange-review dt{color:var(--paper-muted)}
+.grow-exchange .exchange-review dd{margin:0;text-align:right;overflow-wrap:anywhere;font-weight:650}
+.grow-exchange .exchange-review [data-field=terms]{white-space:pre-line}
+.grow-exchange .exchange-review .exchange-warning{padding:10px;border:1px solid var(--paper-warning-line);border-radius:7px;background:var(--paper-warning);color:var(--paper-warning-ink)}
+.grow-exchange .exchange-review pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.4 var(--paper-body);margin:0}

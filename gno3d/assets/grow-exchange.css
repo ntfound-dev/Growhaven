@@ -1,40 +1,58 @@
-/* In-world exchange shell; no global game styles. */
-.grow-exchange{box-sizing:border-box;width:min(390px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;margin:auto 12px auto auto;overflow:hidden;border:1px solid #c8b79a;border-radius:16px;background:#fcf6e8;color:#3e392e;box-shadow:0 14px 48px #29271f50;font:13px/1.4 system-ui,sans-serif}
+/* In-world GROW exchange. The wallet adapter owns all authorization. */
+.grow-exchange{
+ box-sizing:border-box;width:min(390px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;margin:auto 12px auto auto;overflow:hidden;
+ border:3px solid var(--paper-wood);border-radius:var(--paper-radius);background:var(--paper-paper);color:var(--paper-ink);
+ box-shadow:0 4px 0 var(--paper-frame-shadow);font:14px/1.4 var(--paper-body);
+}
 .grow-exchange[open]{display:flex;flex-direction:column}
-.grow-exchange::backdrop{background:#211e1829}
+.grow-exchange::backdrop{background:var(--paper-backdrop)}
 .grow-exchange [hidden],.station-exchange-links [hidden]{display:none!important}
 body:has(.grow-exchange[open]) #station-panel{visibility:hidden}
-.exchange-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #e5d9c3;background:#f6edd9}
-.exchange-header small{font-size:9px;letter-spacing:.12em;color:#78634a}
-.exchange-header h2{font:600 21px/1.15 Georgia,serif;margin:2px 0 0}
-.grow-exchange button{appearance:none;box-sizing:border-box;border:1px solid #c7bba4;border-radius:8px;background:#f1e6d1;color:#493c2a;font:650 12px/1.25 system-ui;padding:8px 10px;min-height:36px;cursor:pointer}
-.grow-exchange .exchange-header button{width:34px;min-height:34px;font-size:20px;padding:0}
-.grow-exchange button:disabled{opacity:.48;cursor:default}
-.grow-exchange button:focus-visible,.grow-exchange summary:focus-visible{outline:2px solid #78634a;outline-offset:2px}
-.exchange-body{overflow:auto;overscroll-behavior:contain;min-height:0;padding:12px 14px;display:grid;gap:10px}
-.exchange-wallet{display:flex;align-items:center;gap:7px;padding:9px;background:#efe5d1;border-radius:9px}
-.exchange-wallet>div{flex:1;min-width:0;display:grid;gap:2px}
-.exchange-wallet strong{font-size:13px;overflow-wrap:anywhere}
-.exchange-wallet small,.grow-exchange footer{font-size:11px;color:#796a55}
-.exchange-body>p{margin:0;font-size:11px;color:#685941;overflow-wrap:anywhere}
-.exchange-recovery,.exchange-actions{display:flex;gap:6px;flex-wrap:wrap}
-.exchange-recovery:has(>button:not([hidden])){padding:6px;background:#f4e6cd;border-radius:8px}
+.exchange-header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:7px 12px;background:var(--paper-wood);color:var(--paper-on-wood);border-radius:7px 7px 0 0}
+.exchange-header h2{font:700 24px/1.2 var(--paper-display);margin:0}
+.grow-exchange button{appearance:none;box-sizing:border-box;min-height:44px;padding:6px 9px;border:1px solid var(--paper-line);border-radius:7px;background:transparent;color:var(--paper-ink);font:650 14px/1.3 var(--paper-body);cursor:pointer}
+.grow-exchange .exchange-header button{width:36px;min-height:36px;font-size:24px;padding:0;background:transparent;border:0;color:inherit}
+.grow-exchange button:disabled{opacity:.55;cursor:not-allowed}
+.grow-exchange :is(button,summary,input,select):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
+.grow-exchange .exchange-header button:focus-visible{outline-color:var(--paper-gold)}
+.exchange-body{overflow:auto;overscroll-behavior:contain;min-height:0;padding:12px var(--paper-content-gutter) var(--paper-content-bottom);display:grid;gap:12px}
+.exchange-wallet{display:flex;align-items:center;gap:7px;padding:0 0 8px;border-bottom:1px solid var(--paper-line)}
+.exchange-wallet>div{flex:1;min-width:0;display:grid;gap:4px}
+.exchange-wallet strong{font:700 22px/1.2 var(--paper-display);color:var(--paper-reward);overflow-wrap:anywhere}
+.exchange-wallet small,.grow-exchange footer{font:14px/1.4 var(--paper-body);color:var(--paper-muted);overflow-wrap:anywhere}
+.exchange-wallet [data-field=sync]{width:44px;flex:none;font-size:20px}
+.exchange-body>p{margin:0;font-size:14px;color:var(--paper-muted);overflow-wrap:anywhere}
+.exchange-body>p:empty{display:none}
+.exchange-recovery,.exchange-actions{display:grid;gap:8px}
 .exchange-recovery:not(:has(>button:not([hidden]))){display:none}
-.exchange-tabs{display:flex;gap:4px;padding:3px;border-radius:9px;background:#eee2cc}
-.exchange-tabs button{flex:1;border:0;background:transparent}
-.exchange-tabs button[aria-pressed=true]{background:#46664a;color:#fff9e9}
-.exchange-content{display:grid;gap:7px}
-.exchange-content h2,.exchange-content h3{font:650 15px/1.25 system-ui;margin:0}
-.exchange-content p{margin:0;color:#71624d;overflow-wrap:anywhere}
-.exchange-listing,.exchange-order{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #e0d3ba;border-radius:9px;background:#fffaf0}
-.exchange-listing img{width:40px;height:40px;object-fit:contain}
+.exchange-recovery [data-field=revoke]{border:2px solid var(--paper-danger-line);color:var(--paper-danger);background:transparent}
+.exchange-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0}
+.exchange-tabs button{flex:1;min-height:40px;border:1px solid transparent;border-radius:999px;background:var(--paper-chip);color:var(--paper-muted)}
+.exchange-tabs button[aria-pressed=true]{background:var(--paper-gold);color:var(--paper-ink);border-color:var(--paper-gold-line)}
+.exchange-content{display:grid;gap:8px;min-width:0}
+.exchange-content h2,.exchange-content h3{font:700 22px/1.2 var(--paper-display);margin:0}
+.exchange-content p{margin:0;color:var(--paper-muted);overflow-wrap:anywhere}
+.exchange-listing,.exchange-order{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--paper-line);background:none}
+.exchange-listing img{width:48px;height:48px;object-fit:contain;flex:none}
 .exchange-listing div{flex:1;min-width:0;overflow-wrap:anywhere}
-.exchange-listing p,.exchange-order p{font-size:11px}
+.exchange-listing strong{font:700 16px/1.25 var(--paper-display)}
+.exchange-listing p,.exchange-order p{font-size:14px}
+.exchange-listing .exchange-price{font:700 18px/1.25 var(--paper-display);color:var(--paper-reward)}
 .exchange-order{align-items:flex-start;flex-wrap:wrap}
-.exchange-order strong{flex-basis:100%}
-.exchange-listing button,.exchange-content>button{background:#46664a;color:#fff9e9;border-color:#46664a}
+.exchange-order strong,.exchange-order p{flex-basis:100%}
+.exchange-empty{display:grid;justify-items:center;gap:6px;text-align:center;padding:12px 0}
+.exchange-empty img{width:64px;height:64px;object-fit:contain}
+.exchange-empty strong{font:700 22px/1.2 var(--paper-display)}
+.grow-exchange button.exchange-primary{
+ width:100%;min-height:var(--paper-primary-height);margin-bottom:4px;padding:8px 10px;
+ border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);
+ background:var(--paper-primary);color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display);
+}
+.grow-exchange button.exchange-primary:not(:disabled):active{transform:translateY(4px)}
+.grow-exchange .exchange-wallet button.exchange-primary{width:auto;min-width:112px}
 .station-exchange-links{display:flex;gap:6px;margin:0 0 6px}
 .station-exchange-links:not(:has(>button:not([hidden]))){display:none}
 .station-exchange-links button,#civic-market-link{width:100%;min-height:40px}
-@media(max-width:520px) and (orientation:portrait){.grow-exchange{margin:auto auto 12px;max-height:min(76dvh,650px)}}
-@media(max-height:480px){.grow-exchange{width:min(355px,calc(100vw - 24px))}.exchange-header{padding:8px 12px}.exchange-body{padding:9px 12px;gap:7px}}
+@media(hover:hover) and (pointer:fine){.grow-exchange button.exchange-primary:not(:disabled):hover{background:var(--hud-action)}.exchange-tabs button[aria-pressed=false]:not(:disabled):hover{background:var(--paper-tab)}}
+@media(max-width:520px) and (orientation:portrait){.grow-exchange{margin:auto;max-height:calc(100dvh - 24px)}}
+@media(max-height:480px){.grow-exchange{width:min(354px,calc(100vw - 24px))}.exchange-header{padding:6px 10px}.exchange-body{gap:8px}}

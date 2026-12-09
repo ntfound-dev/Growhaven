@@ -73,7 +73,7 @@ function renderViews(){
  else if(!questOpen&&stationNavigation.parentElement===stationHeader)el("station-detail").closest(".station-intro").after(stationNavigation);
  el("station-panel").classList.toggle("civic-surface",v012&&selected?.id==="ranks");
  const growRequests=el("grow-requests");growRequests.hidden=!(v012&&selected?.id==="quests"&&stationView==="orders");
- const service=el("grow-service");service.hidden=!(v012&&estate&&["well","workshop"].includes(selected?.id));service.textContent=selected?.id==="well"?"Café offers · GROW":"Tool repair · GROW";
+ const service=el("grow-service");service.hidden=!(v012&&estate&&["well","workshop"].includes(selected?.id));service.textContent=selected?.id==="well"?"Café offers in GROW":"Tool repair in GROW";
  const questTabs=el("quest-board-tabs");questTabs.hidden=!(v012&&selected?.id==="quests");for(const b of questTabs.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.questView===stationView));
  el("directory-back").hidden=questOpen||!selected||(animal&&near===selected.id);
  el("guide-start").hidden=!selected||(animal&&near===selected.id);
@@ -183,7 +183,7 @@ function render(){
  directory.select(s?.id);
  const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?"./play.html?mode=world-v012&workspace=starter":villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href="./village.html?realm=v012";a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
- if(v012&&s?.id==="ranks"){const link=document.createElement("button");link.type="button";link.id="civic-market-link";link.textContent="Open GROW player market";link.onclick=()=>openExchange("ranks");const heading=document.createElement("h3");heading.textContent="GROW exchange";const copy=document.createElement("p");copy.textContent="Trade with players and view live Coin to GROW conversion quotes.";el("station-data").append(heading,copy,link);return;}
+ if(v012&&s?.id==="ranks"){const link=document.createElement("button");link.type="button";link.id="civic-market-link";link.textContent="Browse GROW market";link.onclick=()=>openExchange("ranks");const heading=document.createElement("h3");heading.textContent="GROW exchange";const copy=document.createElement("p");copy.textContent="Trade goods with neighbours or convert your Coin to GROW.";el("station-data").append(heading,copy,link);return;}
  if(isRanking()){leaderboard.render({boards:data?.leaderboards??null,account:trading.state().scope?.account,error:!!readError,loading:busy});return;}
  if(!s||!["market","quests","assets"].includes(s.id))return;
  if(!data){card(readError?"Connection interrupted":"Opening the village",readError?"Use refresh to try again.":"Loading village activity…");return;}

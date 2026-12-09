@@ -1,10 +1,10 @@
-/* Quest Board shell. Civic Hall retains its separate green treatment. */
+/* Quest Board and Civic Hall share the timber station shell. */
 #station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){
- --rank-paper:#faf7ee;--rank-ink:#344737;--rank-muted:#6d7464;--rank-line:#ded9ca;
- --station-heading:var(--paper-forest);--station-heading-size:19px;
+ --rank-paper:var(--paper-paper);--rank-ink:var(--paper-ink);--rank-muted:var(--paper-muted);--rank-line:var(--paper-line);
+ --station-heading:var(--paper-wood);--station-heading-size:24px;
  top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);
- box-sizing:border-box;width:min(354px,calc(100vw - 24px));height:min(430px,65dvh);max-height:calc(100dvh - 24px);
- padding:0;gap:0;background:var(--rank-paper);color:var(--rank-ink);border:1px solid #d8cfbb;border-radius:12px;box-shadow:0 8px 28px #24392f44;overflow:auto;scroll-padding-top:54px;
+ box-sizing:border-box;width:min(354px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 24px);
+ padding:0;gap:0;background:var(--rank-paper);color:var(--rank-ink);border:3px solid var(--paper-wood);border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);overflow:auto;scroll-padding-top:54px;
 }
 #station-panel.quest-surface:not(.station-recovery){
  --rank-paper:var(--paper-paper);--rank-ink:var(--paper-ink);--rank-muted:var(--paper-muted);--rank-line:var(--paper-line);
@@ -61,12 +61,13 @@
 #station-panel.quest-surface .rank-table,#station-panel.quest-surface .rank-empty{font-size:12px}
 #station-panel.quest-surface .rank-table{background:transparent;border-radius:0}
 #station-panel.quest-surface .rank-table td,#station-panel.quest-surface .rank-table th{overflow-wrap:anywhere}
-#station-panel.civic-surface #station-data{padding:14px}
-#station-panel.civic-surface #station-data h3{font:700 18px Georgia,serif;margin:0 0 8px}
+#station-panel.civic-surface #station-data{padding:12px 12px 16px;background:none;border:0;border-radius:0}
+#station-panel.civic-surface #station-data h3{font:700 22px/1.2 var(--paper-display);margin:0 0 8px}
 #station-panel.civic-surface #station-data p{font:400 12px/1.5 system-ui;color:var(--rank-muted);margin:0 0 12px}
-#station-panel.civic-surface #civic-market-link{display:block;text-align:center;font:650 12px system-ui;min-height:40px;padding:11px;border-radius:7px;background:#3c5b40;color:#fff9e9}
+#station-panel.civic-surface #civic-market-link{display:block;width:100%;text-align:center;font:700 17px/1.2 var(--paper-display);min-height:var(--paper-primary-height);padding:8px 10px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);background:var(--paper-primary);color:var(--paper-on-wood);margin:0 0 4px}
+#station-panel.civic-surface #civic-market-link:not(:disabled):active{transform:translateY(4px)}
 @media(min-width:701px){#station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){top:105px;bottom:auto;right:14px;transform:none;max-height:calc(100dvh - 120px)}}
-@media(max-height:480px) and (orientation:landscape){#station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;width:min(354px,46vw);max-height:calc(100dvh - 16px)}#station-panel.civic-surface:not(.station-recovery){height:calc(100dvh - 16px)}}
+@media(max-height:480px) and (orientation:landscape){#station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;width:min(354px,46vw);max-height:calc(100dvh - 16px)}}
 @media(max-width:700px) and (orientation:portrait){#station-panel.quest-surface:not(.station-recovery){max-height:78dvh}}
 @media(prefers-reduced-motion:reduce){#quest-board-tabs button::before{transition:none}}
 

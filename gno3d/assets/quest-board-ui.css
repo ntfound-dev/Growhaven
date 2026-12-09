@@ -29,17 +29,17 @@
 #station-panel:is(.quest-surface,.civic-surface) .station-navigation button{flex:0 1 auto;min-height:32px;padding:3px 0;border:0;color:var(--rank-muted);background:transparent;font:600 12px system-ui;box-shadow:none}
 #quest-board-tabs[hidden]{display:none!important}
 #station-panel.quest-surface #quest-board-tabs{
- display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:2px;padding:10px 6px 8px;margin:0;
+ position:sticky;top:var(--quest-header-height);z-index:2;display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:2px;padding:7px 6px 5px;margin:0;
  background:#FBEFC9;border:0;border-bottom:1px solid #d5bc87;border-radius:0;
 }
 #station-panel.quest-surface #quest-board-tabs button{
- flex:1 1 0;min-width:0;min-height:66px;margin:0;padding:0 1px;
+ flex:1 1 0;min-width:0;min-height:58px;margin:0;padding:0 1px;
  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;
  border:0;border-radius:0;color:#49351f;background:none;font:700 12px/1.15 system-ui;box-shadow:none;white-space:normal;overflow-wrap:normal;
 }
 #station-panel.quest-surface #quest-board-tabs button::before{
- content:"";display:block;box-sizing:border-box;flex:none;width:46px;height:46px;
- border:2px solid #6b4a2b;border-radius:50%;background:#f4dfac var(--tab-icon,none) center/27px 27px no-repeat;
+ content:"";display:block;box-sizing:border-box;flex:none;width:40px;height:40px;
+ border:2px solid #6b4a2b;border-radius:50%;background:#f4dfac var(--tab-icon,none) center/24px 24px no-repeat;
  box-shadow:0 3px 0 #795636;transition:transform .14s ease,background-color .14s ease;
 }
 #station-panel.quest-surface #quest-board-tabs button[aria-pressed=true]{color:#382611;font-weight:800}
@@ -58,7 +58,7 @@
 #station-panel.quest-surface .rank-invite-stats dt,#station-panel.quest-surface .rank-code,#station-panel.quest-surface .rank-table th{font-size:12px}
 #station-panel.quest-surface .rank-invite-stats dd{font-size:22px}
 #station-panel.quest-surface .rank-table,#station-panel.quest-surface .rank-empty{font-size:12px}
-#station-panel.quest-surface .rank-table{background:var(--rank-paper);border-radius:6px}
+#station-panel.quest-surface .rank-table{background:transparent;border-radius:0}
 #station-panel.quest-surface .rank-table td,#station-panel.quest-surface .rank-table th{overflow-wrap:anywhere}
 #station-panel.civic-surface #station-data{padding:14px}
 #station-panel.civic-surface #station-data h3{font:700 18px Georgia,serif;margin:0 0 8px}
@@ -70,3 +70,22 @@
 @media(prefers-reduced-motion:reduce){#quest-board-tabs button::before{transition:none}}
 
 @media(max-width:390px){#station-panel.quest-surface #quest-board-tabs{padding-inline:2px}}
+
+#station-panel.quest-surface:has(.quest-header-balance[hidden]):not(.station-recovery){--quest-header-height:78px}
+#station-panel.quest-surface:has(.quest-header-balance[hidden]) .station-title{grid-template-rows:32px 0 27px}
+.quest-header-balance[hidden]{display:none!important}
+
+#station-panel.quest-surface:not(.station-recovery){--quest-header-height:106px;scroll-padding-top:calc(var(--quest-header-height) + 64px)}
+#station-panel.quest-surface:not(.station-recovery) .station-title{
+ box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:32px 25px 27px;column-gap:4px;row-gap:3px;
+ height:var(--quest-header-height);min-height:var(--quest-header-height);padding:6px 9px;box-shadow:none;
+}
+#station-panel.quest-surface .station-title>div:first-child{grid-column:1;grid-row:1;min-width:0}
+#station-panel.quest-surface .station-title .station-buttons{grid-column:2;grid-row:1;gap:2px}
+#station-panel.quest-surface:not(.station-recovery) .station-title h2{font-size:22px;white-space:nowrap}
+#station-panel.quest-surface .station-title .station-navigation{grid-column:1/-1;grid-row:3;display:flex;justify-content:space-between;gap:8px;padding:0;margin:0;min-height:0}
+#station-panel.quest-surface .station-title .station-navigation button{flex:0 0 auto;min-height:27px;padding:2px 4px;color:#fff6e4;font-size:12px;text-decoration:none}
+#station-panel.quest-surface .station-title .station-navigation button[hidden]{display:none!important}
+#station-panel.quest-surface .quest-header-balance{grid-column:1/-1;grid-row:2;justify-self:start;display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:#F2C14E;color:#3b2a14;font:750 12px/1.25 system-ui;max-width:100%;box-sizing:border-box}
+#station-panel.quest-surface .quest-header-balance[hidden]{display:none!important}
+.quest-header-balance::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#f8d97a 45%,#c89431 48% 61%,#f8d97a 64%);border:1px solid #8f622a;box-sizing:border-box}

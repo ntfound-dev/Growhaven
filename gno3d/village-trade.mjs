@@ -117,7 +117,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   for(const [id,title] of marketTabs(selected.id,v012)){
    const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;category=id==="buy"?"seeds":"all";render();if(id==="convert"&&!locked&&!v012)void task(()=>session.readConversion());});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
   }if(!(v012&&selected.id==="quests"))body.append(nav);
-  if(v012&&selected.id==="quests"){const balance=doc.createElement("p");balance.className="quest-wallet-line";balance.textContent=inv.coins+" Coin · Bag "+(d.business?d.business.used+"/"+d.business.capacity:"—")+(inv.locked?" · "+inv.locked+" reserved":"")+(s.pending?" · Read-only":"");body.append(balance);}else body.append(renderMarketBalance(doc,inv,d.business,!!s.pending));
+  if(!(v012&&selected.id==="quests"))body.append(renderMarketBalance(doc,inv,d.business,!!s.pending));
   if(marketView==="convert"){
    const sec=section("Convert");sec.className="coin-conversion";const c=s.conversion,cmd=conversionCommand(c);
    sec.append(renderConversionSummary(doc,{state:c,coins:inv.coins,command:cmd,working,formatGrow}));
@@ -173,6 +173,8 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   el("village-wallet-card").hidden=v012&&selected?.id==="quests"&&!!s.scope&&!!d&&!active&&!p&&normalWalletMessage;
   const workshop=full&&selected?.id==="workshop",friendly=workshopWalletMessage(walletMessage),walletLocked=workshop&&!s.scope&&!active&&!p&&friendly.locked;
   const quest=v012&&selected?.id==="quests",questMessage=questWalletMessage(walletMessage),questLocked=quest&&!s.scope&&!active&&!p&&questMessage.locked;
+  let balance=el("quest-header-balance");if(!balance){balance=doc.createElement("span");balance.id="quest-header-balance";balance.className="quest-header-balance";balance.hidden=true;el("station-title").closest(".station-title").append(balance);}
+  balance.hidden=!(quest&&s.scope&&inv?.claimed);balance.textContent=balance.hidden?"":inv.coins+" Coin · Bag "+(d.business?d.business.used+"/"+d.business.capacity:"—");balance.title=balance.hidden?"":(inv.locked?inv.locked+" Coin reserved":"Shared inventory")+(p?" · Read-only":"");
   el("village-wallet-card").classList.toggle("workshop-wallet-locked",walletLocked);
   el("village-wallet-card").classList.toggle("quest-wallet-locked",questLocked);
   el("village-wallet-status").textContent=quest?questMessage.text:workshop?(!s.scope&&!active&&!p?(friendly.locked?friendly.text:"Connect Adena to craft and manage your materials."):friendly.text):walletMessage;

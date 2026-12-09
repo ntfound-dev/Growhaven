@@ -67,7 +67,10 @@ function renderViews(){
  el("directory").hidden=!!selected;
  el("station-panel").classList.toggle("directory-mode",!selected);
  el("station-panel").classList.toggle("leaderboard-mode",isRanking());
- el("station-panel").classList.toggle("quest-surface",v012&&selected?.id==="quests");
+ const questOpen=v012&&selected?.id==="quests",stationNavigation=el("directory-back").parentElement,stationHeader=el("station-title").closest(".station-title");
+ el("station-panel").classList.toggle("quest-surface",questOpen);
+ if(questOpen&&stationNavigation.parentElement!==stationHeader)stationHeader.append(stationNavigation);
+ else if(!questOpen&&stationNavigation.parentElement===stationHeader)el("station-detail").closest(".station-intro").after(stationNavigation);
  el("station-panel").classList.toggle("civic-surface",v012&&selected?.id==="ranks");
  const growRequests=el("grow-requests");growRequests.hidden=!(v012&&selected?.id==="quests"&&stationView==="orders");
  const service=el("grow-service");service.hidden=!(v012&&estate&&["well","workshop"].includes(selected?.id));service.textContent=selected?.id==="well"?"Café offers · GROW":"Tool repair · GROW";

@@ -27,14 +27,16 @@ export function mountLeaderboard(root,{extended=false,separateReferral=false}={}
   snapshot={boards,account,error,loading};
   const def=options.find(c=>c.id===category),board=def.available?boards?.find(b=>b.category===category):null;
   const frame=make("section","rank-board"),head=make("div","rank-period");
-  head.append(make("span","rank-period-label",category==="Referral"?"Welcome neighbours":def.detail),make("span","rank-week",category==="Referral"?"Coming soon":board?"Week "+board.week:def.period));
-  frame.append(head);
+  if(category!=="Referral"){head.append(make("span","rank-period-label",def.detail),make("span","rank-week",board?"Week "+board.week:def.period));frame.append(head);}
   const tabs=make("div","rank-tabs");tabs.dataset.extended=String(extended);tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Ranking category");
   for(const c of options.filter(c=>!separateReferral||c.id!=="Referral")){
    const b=button(c.label,c.id===category,()=>{select(c.id);root.querySelector('[data-rank-category="'+c.id+'"]')?.focus({preventScroll:true});});
    b.className="rank-tab";b.dataset.rankCategory=c.id;b.dataset.available=String(c.available);tabs.append(b);
   }
-  if(!separateReferral||category!=="Referral")frame.append(tabs);
+  const tabWrap=make("div","rank-tabs-wrap");tabWrap.append(tabs);
+  const updateFade=()=>{tabWrap.dataset.more=String(tabs.scrollWidth-tabs.clientWidth-tabs.scrollLeft>2);};
+  tabs.addEventListener("scroll",updateFade,{passive:true});
+  if(!separateReferral||category!=="Referral")frame.append(tabWrap);
   function rankingTable(rows,metric,label,empty){
    const table=make("table","rank-table");table.setAttribute("aria-label",label);
    const th=make("thead"),hr=make("tr");for(const name of ["Rank","Player",metric]){const h=make("th","",name);h.scope="col";hr.append(h);}th.append(hr);table.append(th);
@@ -47,6 +49,7 @@ export function mountLeaderboard(root,{extended=false,separateReferral=false}={}
   }
   if(category==="Referral"){
    const model=getReferralView({account,period,view:referralView});
+   if(!model.available){const state=make("div","rank-empty rank-unreleased");state.append(stationIcon(doc,"quests"),make("strong","","Invitations coming soon"),make("p","","Bring friends to the village and see who welcomes the most new neighbours."));frame.append(state);root.replaceChildren(frame);if(tabs.isConnected)updateFade();return;}
    function segment(label,choices,active,change){const row=make("div","rank-subtabs");row.dataset.referralControl=label==="Referral period"?"period":"view";row.setAttribute("role","group");row.setAttribute("aria-label",label);for(const [id,copy] of choices)row.append(button(copy,id===active,()=>{change(id);render(snapshot);}));return row;}
    frame.append(segment("Referral view",[["rank","Rankings"],["mine","My invitations"]],referralView,id=>referralView=id));
    frame.append(segment("Referral period",[["Weekly","Weekly"],["All time","All time"]],period,id=>period=id));
@@ -70,7 +73,7 @@ export function mountLeaderboard(root,{extended=false,separateReferral=false}={}
    frame.append(rankingTable(rankingRows(board,account),def.metric,category+" weekly rankings"));
   }
   root.replaceChildren(frame);
-  if(tabs.isConnected){tabs.scrollLeft=scrollLeft;const active=tabs.querySelector('[aria-pressed="true"]');if(active){const left=active.offsetLeft-tabs.offsetLeft,right=left+active.offsetWidth;if(left<tabs.scrollLeft)tabs.scrollLeft=left;else if(right>tabs.scrollLeft+tabs.clientWidth)tabs.scrollLeft=right-tabs.clientWidth;}}
+  if(tabs.isConnected){tabs.scrollLeft=scrollLeft;const active=tabs.querySelector('[aria-pressed="true"]');if(active){const left=active.offsetLeft-tabs.offsetLeft,right=left+active.offsetWidth;if(left<tabs.scrollLeft)tabs.scrollLeft=left;else if(right>tabs.scrollLeft+tabs.clientWidth)tabs.scrollLeft=right-tabs.clientWidth;}updateFade();}
  }
  return {render,select,openInvitations:()=>{if(!extended)return;category="Referral";referralView="mine";render(snapshot);},reset:()=>{category=options[0].id;period="Weekly";referralView="rank";}};
 }

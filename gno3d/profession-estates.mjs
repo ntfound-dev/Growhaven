@@ -4,7 +4,7 @@ import {villageStations,cityRoom,stationApproach,nearbyFacility,villageRoads,vil
 export const ESTATE_SCALE=2.4,ESTATE_EDGE=WORLD_LIMIT;
 const gate=(id,name,x,z,color,yaw=0)=>Object.freeze({id,name,x:x/ESTATE_SCALE,z:z/ESTATE_SCALE,color,portal:true,yaw});
 export const PUBLIC_GATE_EDGE=11*ESTATE_SCALE;
-export const publicProfessionGates=Object.freeze([gate("well","Chef Gate",-(PUBLIC_GATE_EDGE-.6),12,0xa87554,Math.PI/2),gate("workshop","Craftsman Gate",PUBLIC_GATE_EDGE-.6,0,0x596c79,-Math.PI/2)]);
+export const publicProfessionGates=Object.freeze([gate("well","Chef Gate",-(PUBLIC_GATE_EDGE-.6),12,0xa87554,Math.PI/2),gate("workshop","Craftsman Gate",PUBLIC_GATE_EDGE-.6,0,0x596c79,-Math.PI/2),gate("ranch","Ranch Gate",-(PUBLIC_GATE_EDGE-.6),0,0x966438,Math.PI/2)]);
 export function gateApproach(s,distance=1.7){const yaw=s.yaw??0;return {x:s.x*ESTATE_SCALE+Math.sin(yaw)*distance,z:s.z*ESTATE_SCALE+Math.cos(yaw)*distance};}
 export function gatePost(s,offset){const yaw=s.yaw??0;return {x:s.x*ESTATE_SCALE+Math.cos(yaw)*offset,z:s.z*ESTATE_SCALE-Math.sin(yaw)*offset};}
 const facility=(id,name,x,z,color)=>Object.freeze({id,name,x:x/ESTATE_SCALE,z:z/ESTATE_SCALE,color,room:true});
@@ -23,16 +23,26 @@ export function professionScene(full,v012,id){
  const estate=v012?estateDefinition(id):null;
  const publicGates=v012&&!estate;
  if(!estate&&!publicGates)return {estate:null,stations:villageStations(full),roads:villageRoads(full),map:villageMapStations(full),fountain:villageFountain(full),edge:11*ESTATE_SCALE,near:(x,z)=>nearbyFacility(x,z,ESTATE_SCALE,full),approach:s=>stationApproach(s,ESTATE_SCALE),zone:(x,z)=>cafeZone(x,z,ESTATE_SCALE)};
- const stations=estate?estate.stations:villageStations(true).map(s=>publicProfessionGates.find(g=>g.id===s.id)??s);
+ const stations=estate?estate.stations:villageStations(true).map(s=>publicProfessionGates.find(g=>g.id===s.id)??(["market","quests","ranks"].includes(s.id)?Object.freeze({...s,x:s.id==="market"?-7:s.id==="ranks"?7:0,z:-8.5}):s));
  const approach=s=>s.portal?gateApproach(s, s.yaw?1.7:1.5):s.home?{x:s.x*ESTATE_SCALE,z:s.z*ESTATE_SCALE+3.6}:stationApproach(s,ESTATE_SCALE);
  const near=(x,z)=>{
   for(const s of stations)if(s.room&&insideRoom(roomFor(s),x,z))return s;
-  if(!estate){const legacy=nearbyFacility(x,z,ESTATE_SCALE,true);if(legacy&&!["well","workshop"].includes(legacy.id))return stations.find(s=>s.id===legacy.id);}
   let best=null,dist=2.65;
-  for(const s of stations){if(s.room)continue;const p=approach(s),d=Math.hypot(x-p.x,z-p.z);if(d<=dist){best=s;dist=d;}}return best;
+  for(const s of stations){if(s.room)continue;const p=approach(s),half=!estate&&["market","ranks","assets"].includes(s.id)?2.7:!estate&&s.id==="quests"?1.8:0,d=Math.hypot(Math.max(0,Math.abs(x-p.x)-half),z-p.z);if(d<=dist){best=s;dist=d;}}return best;
  };
- const roads=estate?estate.roads:[...villageRoads(true).filter(r=>!(r.ax===0&&r.az===0&&Math.abs(r.bx-10.9)<.01&&Math.abs(r.bz-1.4)<.01)&&!(Math.abs(r.bx+6.1)<.01&&Math.abs(r.bz-20.8)<.01)),...publicProfessionGates.flatMap(s=>{const p=approach(s),end={x:Math.sign(s.x)*PUBLIC_GATE_EDGE,z:s.z*ESTATE_SCALE};const bend=s.id==="well"?{x:-12,z:12}:{x:0,z:0};return [...(s.id==="well"?[road(0,0,bend.x,bend.z,3.6)]:[]),road(bend.x,bend.z,p.x,p.z,3.6),road(p.x,p.z,end.x,end.z,3.6)];})];
- const map=estate?stations.map(s=>{const h=s.room?roomFor(s):{w:4.2,d:1.5};return {id:s.id,label:s.id==="farm"?"Village":s.id==="home"?"Home":s.id==="well"?"Kitchen":"Workshop",x:50+s.x*ESTATE_SCALE/ESTATE_EDGE*43,y:50+s.z*ESTATE_SCALE/ESTATE_EDGE*43,w:h.w/ESTATE_EDGE*43,d:h.d/ESTATE_EDGE*43,color:"#"+s.color.toString(16).padStart(6,"0"),room:!!s.room};}):villageMapStations(true).map(s=>["well","workshop"].includes(s.id)?{...s,room:false,label:s.id==="well"?"Chef Gate":"Craftsman Gate",x:50+publicProfessionGates.find(g=>g.id===s.id).x/11*43,y:50+publicProfessionGates.find(g=>g.id===s.id).z/11*43,w:3,d:7}:s);
+ const point=id=>approach(stations.find(s=>s.id===id));
+ const roads=estate?estate.roads:(()=>{
+  const market=point("market"),civic=point("ranks"),quest=point("quests"),farm=point("farm"),assets=point("assets");
+  const list=[road(0,0,0,quest.z,4),road(market.x,market.z,civic.x,civic.z,3.6),road(0,0,0,farm.z,6),road(0,assets.z,assets.x,assets.z,3.6),road(10.5,0,10.5,assets.z,3.6)];
+  for(const s of publicProfessionGates){
+   const p=approach(s),end={x:Math.sign(s.x)*PUBLIC_GATE_EDGE,z:s.z*ESTATE_SCALE};
+   const bend=s.id==="well"?{x:-12,z:p.z}:{x:0,z:0};
+   if(s.id==="well")list.push(road(0,0,bend.x,bend.z,3.6));
+   list.push(road(bend.x,bend.z,p.x,p.z,3.6),road(p.x,p.z,end.x,end.z,3.6));
+  }
+  return list;
+ })();
+ const map=estate?stations.map(s=>{const h=s.room?roomFor(s):{w:4.2,d:1.5};return {id:s.id,label:s.id==="farm"?"Village":s.id==="home"?"Home":s.id==="well"?"Kitchen":"Workshop",x:50+s.x*ESTATE_SCALE/ESTATE_EDGE*43,y:50+s.z*ESTATE_SCALE/ESTATE_EDGE*43,w:h.w/ESTATE_EDGE*43,d:h.d/ESTATE_EDGE*43,color:"#"+s.color.toString(16).padStart(6,"0"),room:!!s.room};}):villageMapStations(true).map(m=>{const s=stations.find(s=>s.id===m.id);return {...m,x:50+s.x/11*43,y:50+s.z/11*43,...(s.portal?{room:false,portal:true,label:s.name,w:3,d:7}:{} )};});
  const zone=(x,z)=>{if(!estate)return publicGates?"food":cafeZone(x,z,ESTATE_SCALE);const h=cityRoom(stations[0]),dx=x-h.x,dz=z-h.z;return dx<-1.25&&dz<-1?"cook":dx>1.5&&dz<-2.6?"drinks":dx>1.5?"stock":"food";};
  return {estate,stations,roads,map,fountain:estate?.fountain??villageFountain(true),edge:estate?ESTATE_EDGE:11*ESTATE_SCALE,near,approach,zone};
 }

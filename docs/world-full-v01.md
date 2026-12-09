@@ -240,3 +240,6 @@ Village HUD polish: compact title/gate and single icon toolbar, map closed by de
 
 
 Profession gates are positioned at the west (Chef) and east (Craftsman) boundary, facing their straight entry roads; rotated collision posts, paving, fence gaps, guide and minimap share the gate coordinates. Fixed clipped zoom SVG corner path and prevented toolbar icon shrinkage. Existing farm/ranch routes retained. Frontend only.
+
+
+Public Village alignment: Ranch Gate shares the west fence line with Chef Gate, with the same rotated gate geometry and single fence opening. Market and Civic Hall are symmetric, moved back to a common northern row with Quest Board; approach roads are generated from current station positions instead of legacy building coordinates. Minimap positions reflect all moved buildings and edge labels face inward to avoid clipping. Old legacy layout retained for tests. Updated obsolete fence assertion and added geometric regression coverage; no SC changes.

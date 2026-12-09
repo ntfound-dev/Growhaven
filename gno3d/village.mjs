@@ -109,12 +109,12 @@ function renderMinimap(){
  const shapes=el("map-stations"),labels=el("map-station-labels");shapes.replaceChildren();labels.replaceChildren();
  for(const s of layout.map){
   const g=node("g",{"data-map-station":s.id}),id=s.id==="ranks"?"map-civic-hall":s.id==="assets"?"map-livestock":"map-station-"+s.id;
-  if(s.id==="well"&&!s.room)g.append(node("circle",{id,cx:s.x,cy:s.y,r:s.w/2,fill:s.color,stroke:"#fff5df","stroke-width":1.1}));
+  if(s.id==="well"&&!s.room&&!s.portal)g.append(node("circle",{id,cx:s.x,cy:s.y,r:s.w/2,fill:s.color,stroke:"#fff5df","stroke-width":1.1}));
   else{
    g.append(node("rect",{id,x:s.x-s.w/2,y:s.y-s.d/2,width:s.w,height:s.d,rx:1.35,fill:s.color,stroke:"#fff5df","stroke-width":1.1}));
    if(s.room)g.append(node("path",{d:`M${s.x-s.w/2+.7} ${s.y}H${s.x+s.w/2-.7}M${s.x-1.5} ${s.y+s.d/2}h3`,fill:"none",stroke:"#fff5df","stroke-width":.65,opacity:.8}));
   }
-  shapes.append(g);const label=node("text",{x:s.x,y:s.y+s.d/2+4.1});label.textContent=s.label;labels.append(label);
+  shapes.append(g);const x=s.x<18?8:s.x>82?92:s.x;const label=node("text",{x,y:s.y+s.d/2+4.1});if(s.x<18)label.style.textAnchor="start";else if(s.x>82)label.style.textAnchor="end";label.textContent=s.label;labels.append(label);
  }
 }
 renderMinimap();
@@ -208,7 +208,7 @@ async function startScene(){
  let streetLayer=0;function street(ax,az,bx,bz,width){paved.push({ax,az,bx,bz,w:width});const dx=bx-ax,dz=bz-az,m=plane((ax+bx)/2,(az+bz)/2,width,Math.hypot(dx,dz)+1.6,.006+streetLayer++*.00022,pathMat);m.rotation.z=Math.atan2(dx,dz);}
  for(const r of layout.roads)street(r.ax,r.az,r.bx,r.bz,r.w);
  for(const s of STATIONS){
-  if(s.id==="farm"||s.id==="ranch")continue;
+  if(s.id==="farm"||(s.id==="ranch"&&!s.portal))continue;
    if(s.portal){const x=worldPos(s.x),z=worldPos(s.z),sideways=!!s.yaw,w=sideways?3.6:4.6,d=sideways?4.6:3.6;const p=layout.approach(s);const cx=(x+p.x)/2,cz=(z+p.z)/2;paved.push({ax:sideways?cx-w/2+.4:cx,az:sideways?cz:cz-d/2+.4,bx:sideways?cx+w/2-.4:cx,bz:sideways?cz:cz+d/2-.4,w:sideways?d:w});plane(cx,cz,w,d,.014,stoneMat);continue;}
   if(s.home){plane(worldPos(s.x),worldPos(s.z),7.6,6.6,.014,stoneMat);paved.push({ax:worldPos(s.x),az:worldPos(s.z)-3,bx:worldPos(s.x),bz:worldPos(s.z)+3,w:7.6});continue;}
   if(full&&s.id==="well"){const c=cafeCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
@@ -371,7 +371,7 @@ async function startScene(){
  // Every walkable edge now has a physical-looking boundary just beyond the
  // avatar's existing center clamp. The farm arch still links to the farm scene.
  const boundary=EDGE+.50,spans=18,postGeo=new T.BoxGeometry(1,1,1),rail=new T.InstancedMesh(postGeo,mat(0xa98956),20),posts=new T.InstancedMesh(postGeo,mat(0x765338),110),stoneFoot=new T.InstancedMesh(postGeo,mat(0xb8ac8c),10);
- const fenceGaps=side=>{const gaps=[];if((!estate&&side===0)||(estate&&side===3))gaps.push({center:0,half:2.5});if(v012&&!estate&&side<2)for(const s of STATIONS.filter(s=>s.portal&&s.yaw&&Math.sign(s.x)===(side===0?-1:1)))gaps.push({center:worldPos(s.z),half:2.5});return gaps.sort((a,b)=>a.center-b.center);};
+ const fenceGaps=side=>{const gaps=[];if((!estate&&!v012&&side===0)||(estate&&side===3))gaps.push({center:0,half:2.5});if(v012&&!estate&&side<2)for(const s of STATIONS.filter(s=>s.portal&&s.yaw&&Math.sign(s.x)===(side===0?-1:1)))gaps.push({center:worldPos(s.z),half:2.5});return gaps.sort((a,b)=>a.center-b.center);};
  const postDummy=new T.Object3D();let ri=0,pi=0,fi=0;
  function fencePart(obj,i,x,y,z,w,h,d){postDummy.position.set(x,y,z);postDummy.scale.set(w,h,d);postDummy.updateMatrix();obj.setMatrixAt(i,postDummy.matrix);}
  for(let side=0;side<4;side++){const vertical=side<2,sign=side%2?1:-1;

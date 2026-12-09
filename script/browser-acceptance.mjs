@@ -115,7 +115,7 @@ async function worldScenarios(browser,c){
    await page.keyboard.down("ArrowLeft");
    try{await page.waitForFunction(()=>Number(document.querySelector("#world canvas")?.dataset.farmX)<.15,{},{timeout:30000});}
    finally{await page.keyboard.up("ArrowLeft");}
-   if(action==="plant"){await page.locator("#field-seed-trigger").click();await page.locator("[data-field-seed=tomato]").click();}
+   if(action==="plant"){await page.locator("#field-seed-trigger").click();const seedDialog=page.locator("#field-seed-dialog");assert.equal(await seedDialog.locator("header").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(107, 74, 43)");assert.ok(await seedDialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.equal(await page.locator("[data-field-seed=tomato] img").count(),1);await page.locator("[data-field-seed=tomato]").click();}
    assert.ok(gameModuleUrl,"Expected the actual versioned game module to load");
    await page.evaluate(async moduleUrl=>{
     const {workSample}=await import(moduleUrl);

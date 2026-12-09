@@ -89,9 +89,9 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
    const row=doc.createElement("article"),art=doc.createElement("span"),copy=doc.createElement("div"),name=doc.createElement("strong"),state=doc.createElement("span");
    row.className="field-journal-row";art.className="field-journal-art";copy.className="field-journal-copy";
    if(entry.crop){const img=doc.createElement("img");img.alt="";img.src=marketArt(entry.crop);art.append(img);}else art.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 12 9-6 9 6-9 6zM3 12v4l9 6 9-6v-4M8 9l9 6"/></svg>';
-   name.textContent=entry.label+" · "+(entry.crop?fieldCropName(entry.crop):"Empty");copy.append(name);
+   name.textContent=entry.label+": "+(entry.crop?fieldCropName(entry.crop):"Empty");copy.append(name);
    state.className="field-journal-state";
-   if(entry.crop){state.dataset.ready=String(entry.job.ready);const care=doc.createElement("small");care.textContent=(entry.job.watered?"Watered":"Not watered")+(entry.kind==="commercial"?(entry.job.fertilized?" · Fertilized":" · Not fertilized"):"");copy.append(care);}else state.textContent="Available";
+   if(entry.crop){state.dataset.ready=String(entry.job.ready);const care=doc.createElement("small");care.textContent=(entry.job.watered?"Watered":"Not watered")+(entry.kind==="commercial"?(entry.job.fertilized?". Fertilized":". Not fertilized"):"");copy.append(care);}else state.textContent="Available";
    row.append(art,copy,state);return row;
   };
   for(const entry of beds)list.append(rowFor(entry));

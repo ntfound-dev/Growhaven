@@ -8,6 +8,7 @@ import {readAvatar,avatarStyle} from "./assets/player-avatar.mjs";
 import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture} from "./assets/environment.mjs";
 import {CROPS,CROP_IDS,VEGETABLES,STORAGE_ITEMS,isSeed,plotCrop,totalSeeds,cropCount,labelItem} from "./crops.mjs";
 import {itemArt,seedCards,chooseSeed,seedCountLabel,marketCard} from "./crop-ui.mjs";
+import {marketArt as fieldItemArt} from "./assets/market-art.mjs";
 import {fresh,apply,load,growth,FIELD_COST,MAX_FIELDS,beginWork,advanceWork,transfer,withBasket,basketVisible} from "./farm.mjs";
 import {landOffer,landFieldAccess,nearestLandSlot} from "./land-market.mjs?v=land26";
 import {farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} from "./build.mjs";
@@ -930,10 +931,10 @@ function renderLandInfo(){
  find.hidden=true;refresh.disabled=landInfoRefreshing||!!s?.busy||!!s?.pending;
  $("land-info-route").hidden=true;
  if(!info){setText("land-info-title","Checking farmland");setText("land-info-price","Ownership unavailable");setText("land-info-capacity","Refresh your farm to check your land.");setText("land-info-balance","");setText("land-info-description","No purchase is required to sync an existing property.");return;}
- setText("land-info-title","Field "+info.field+(info.isOwned?" · Owned":" · Locked"));
+ setText("land-info-title","Field "+info.field+(info.isOwned?": Owned":": Locked"));
  setText("land-info-price",info.isOwned?"Already unlocked":info.cost+" Coin");
  setText("land-info-capacity",v012Mode?info.owned+" productive plots":info.owned+" / "+info.max+" fields owned");
- setText("land-info-balance",info.paidCount?info.paidCount+" paid expansion"+(info.paidCount===1?"":"s")+" included":v012Mode?(s.profile?.starter?.role==="Farmer"&&s.profile?.starter?.state==="CLAIMED"?"1 starter farmland NFT · 6 plots":"Tutorial farm · 6 plots"):"6 starter fields included");
+ setText("land-info-balance",info.paidCount?info.paidCount+" paid expansion"+(info.paidCount===1?"":"s")+" included":v012Mode?(s.profile?.starter?.role==="Farmer"&&s.profile?.starter?.state==="CLAIMED"?"1 starter farmland NFT (6 plots)":"Tutorial farm (6 plots)"):"6 starter fields included");
  setText("land-info-description",info.isOwned?"Your property is already active. Walk to the field to plant.":info.paidCount?"Your purchased fields are already unlocked (Field 7"+(info.owned>7?"–"+info.owned:"")+"). This is a different field.":"Buy one expansion at the Livestock Exchange to unlock the next field.");
  $("land-info-route").hidden=info.isOwned;
  setText("land-info-next",info.missing>0?"Next expansion: "+info.missing+" more Coin needed.":"Next expansion: "+info.cost+" Coin at Livestock Exchange.");
@@ -1169,13 +1170,13 @@ function renderFieldControls(action,s){
  if(bed.kind==="empty"){
   for(const option of picker.options){
    const id=option.value,count=fieldSeedCount(s,id);
-   option.textContent=fieldCropName(id)+" · "+count;
+   option.textContent=fieldCropName(id)+" ("+count+" seeds)";
    option.disabled=!fieldCommands(s,bed,target.i,now,id).length;
   }
   const first=[...picker.options].find(o=>!o.disabled);
   if(first){
    if(!picker.selectedOptions[0]||picker.selectedOptions[0].disabled)picker.value=first.value;
-   trigger.hidden=false;setText("field-seed-trigger",fieldCropName(picker.value)+" · "+fieldSeedCount(s,picker.value)+"  ⌄");
+   trigger.hidden=false;setText("field-seed-trigger",fieldCropName(picker.value)+" ("+fieldSeedCount(s,picker.value)+")");
   }
  }
  const choices=currentFieldCommands();
@@ -1429,7 +1430,8 @@ $("field-seed-trigger").onclick=()=>{
  for(const option of picker.options){
   if(option.disabled)continue;
   const button=document.createElement("button");button.type="button";button.dataset.fieldSeed=option.value;
-  button.textContent=option.textContent;button.setAttribute("aria-pressed",String(option.value===picker.value));
+  const icon=document.createElement("img"),copy=document.createElement("span"),name=document.createElement("strong"),stock=document.createElement("small");
+  icon.src=fieldItemArt(option.value);icon.alt="";name.textContent=fieldCropName(option.value);stock.textContent=fieldSeedCount(chainWorld.state(),option.value)+" seeds";copy.append(name,stock);button.append(icon,copy);button.setAttribute("aria-pressed",String(option.value===picker.value));
   button.onclick=()=>{if(available()==="field"&&fieldView.beds[target.i]?.kind==="empty"&&!option.disabled)picker.value=option.value;fieldSeedDialog.close();ui();};list.append(button);
  }
  if(list.children.length)fieldSeedDialog.showModal();

@@ -107,13 +107,6 @@
 /* In-game controls, not Android native select sheets. */
 .full-world #commercial-seed,.full-world #field-seed-trigger[hidden],.full-world #field-refill[hidden],.full-world #commercial-fertilize[hidden],.full-world #quick-batch[hidden]{display:none!important}
 .full-world #field-seed-trigger,.full-world #field-refill{pointer-events:auto;min-height:44px;padding:8px 12px;border:1px solid var(--hud-control-line);border-radius:10px;background:var(--hud-control);color:var(--hud-control-ink);font:650 12px/1.3 system-ui,sans-serif}
-#field-seed-dialog{width:min(340px,calc(100vw - 28px));max-height:75dvh;overflow:auto;padding:14px;border:1px solid #839b79;border-radius:16px;background:#243f32;color:#f1f4e9}
-#field-seed-dialog::backdrop{background:#14271d70}
-#field-seed-dialog header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
-#field-seed-dialog h2{font:750 19px/1.2 system-ui;margin:0}
-#field-seed-dialog button{min-height:44px;padding:8px 12px;border-radius:10px;background:#304b3b;border:1px solid #839b79;color:#f1f4e9;font:650 13px system-ui}
-#field-seed-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-#field-seed-list button[aria-pressed=true]{background:#52784b;border-color:#b6d4a9}
 #full-recovery-dialog{padding:16px}
 #full-recovery-dialog #full-recovery-status:empty{display:none}
 #full-recovery-dialog .recovery-confirm{margin-top:8px}
@@ -145,21 +138,6 @@
 #world-panel .world-business-card .chain-link{display:flex;align-items:center;min-height:40px;text-decoration:none;color:#315e46;font-weight:700}
 
 /* Local land information: never navigates away from the farm. */
-#land-info-dialog{width:min(360px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;padding:16px;border:1px solid #bfd1bd;border-radius:18px;background:#eff4e9;color:#234535;font:500 13px/1.5 system-ui;box-shadow:0 18px 56px #142f3060}
-#land-info-dialog::backdrop{background:#18362975}
-#land-info-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-#land-info-dialog header small{color:#63806b;font:750 10px system-ui;letter-spacing:.12em}
-#land-info-dialog h2{margin:3px 0;font:800 23px/1.1 system-ui;letter-spacing:-.035em}
-#land-info-dialog p{margin:8px 0;color:#52705c}
-#land-info-dialog .land-info-summary{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border-radius:12px;background:#deeadb}
-#land-info-dialog .land-info-summary img{width:76px;height:76px;object-fit:contain;border-radius:9px}
-#land-info-dialog .land-info-summary strong{font:750 19px system-ui}
-#land-info-dialog .land-info-summary p{margin:3px 0;font-size:12px}
-#land-info-dialog .land-info-route{display:grid;gap:4px;padding:10px;margin:12px 0;background:#e0ebdc;border-radius:10px}
-#land-info-dialog .land-info-route span{color:#52705c;font-size:12px}
-#land-info-dialog button{border:0;border-radius:10px;min-height:44px;background:#315e46;color:white;font:700 13px system-ui}
-#land-info-close{min-width:44px;font-size:22px!important}
-#land-info-done{width:100%}
 
 /* Facility-specific player surfaces; no cross-profession tabs inside buildings. */
 #world-panel[data-context]:not([data-context="Legacy"]){width:min(440px,calc(100vw - 24px));max-height:76dvh;background:#f7f5e9}
@@ -324,19 +302,6 @@
 #world-panel .profession-emblem svg{width:27px;height:27px}
 #world-panel .profession-cards .profession-emblem{width:60px;height:60px}
 #world-panel .profession-cards .profession-emblem svg{width:32px;height:32px}
-#world-panel[data-context="Journal"] .field-journal-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:#f0e8da;color:#493a2c;font:600 11px/1.3 system-ui}
-#world-panel .field-journal-summary strong{font:700 14px/1.2 system-ui}
-#world-panel .field-journal-hint{font:500 11px/1.4 system-ui;color:#78644b;margin:0;padding:2px 3px}
-#world-panel .field-journal-list{display:grid;gap:6px}
-#world-panel .field-journal-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px;border:1px solid #e4d9c7;border-radius:10px;background:#fffdf7;padding:7px;min-height:50px}
-#world-panel .field-journal-art{display:grid;place-items:center;width:42px;height:42px;background:#f0e8da;color:#9a754b;border-radius:8px}
-#world-panel .field-journal-art img{width:42px;height:42px;object-fit:contain}
-#world-panel .field-journal-copy{display:grid;gap:4px;min-width:0}
-#world-panel .field-journal-copy strong{font:650 12px/1.2 system-ui;color:#493a2c;overflow-wrap:anywhere}
-#world-panel .field-journal-copy small{font:500 10px/1.3 system-ui;color:#78644b;letter-spacing:0}
-#world-panel .field-journal-state{color:#88775e;font:650 10px/1.3 system-ui;text-align:right;max-width:92px}
-#world-panel .field-journal-state[data-state="ready"]{color:#315e46}
-#world-panel .field-journal-state[data-state="growing"]{color:#946c3a;font-variant-numeric:tabular-nums}
 #world-panel .journal-profession-settings{display:grid;gap:10px}
 #world-panel .journal-current-profession{display:flex;gap:10px;align-items:center;padding:11px;border:1px solid #e4d9c7;background:#fffdf7;border-radius:11px}
 #world-panel .journal-current-profession h4{font:700 20px/1.2 Georgia,serif;color:#493a2c;margin:3px 0}
@@ -437,7 +402,3 @@
 @media(max-width:350px){.full-world .valley-hud .stats{padding:4px 3px}.full-world .valley-hud .stat{padding:0 3px;gap:2px}.full-world .valley-hud .stat .hud-resource-art{width:16px;height:16px}}
 
 /* Compact farmland information, matching the journal and wallet. */
-#land-info-dialog{width:min(320px,calc(100vw - 28px));padding:12px;background:#fbf8f0;color:#493a2c;border-color:#dcd3c4;border-radius:14px;font:500 12px/1.4 system-ui}
-#land-info-dialog header{margin-bottom:8px}#land-info-dialog header small{color:#8a7459}#land-info-dialog h2{font:700 19px/1.15 Georgia,serif;letter-spacing:0}#land-info-dialog p{color:#78644b}
-#land-info-dialog .land-info-summary{grid-template-columns:58px minmax(0,1fr);gap:8px;padding:8px;background:#f0e8da}#land-info-dialog .land-info-summary img{width:58px;height:58px}#land-info-dialog .land-info-summary strong{font:700 15px system-ui}#land-info-dialog .land-info-summary p{font-size:11px}
-#land-info-dialog .land-info-route{margin:8px 0;padding:8px;background:#f0e8da}#land-info-dialog .land-info-route span{color:#78644b;font-size:11px}#land-info-dialog button{min-height:38px;background:#876644;color:#fff;font:650 11px system-ui}#land-info-dialog #land-info-close{width:34px;height:34px;min-height:34px;background:#eee4d4;color:#493a2c;font-size:18px}#land-info-dialog .land-info-actions{display:flex;gap:6px;margin:8px 0}#land-info-dialog .land-info-actions button{flex:1;min-width:0;padding:5px 8px}#land-info-dialog #land-info-find{background:#315e46}#land-info-dialog #land-info-refresh,#land-info-dialog #land-info-done{background:#eee4d4;color:#493a2c}#land-info-dialog [hidden]{display:none!important}

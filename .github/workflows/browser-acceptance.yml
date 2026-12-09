@@ -93,3 +93,30 @@ jobs:
           path: browser-evidence/
           if-no-files-found: warn
           retention-days: 7
+
+  estate-visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --include=dev && npm run build && npx playwright install --with-deps chromium
+      - name: Verify both private estates without wallet or chain writes
+        run: |
+          GROWHAVEN_SERVE_DIST=1 npm run dev > /tmp/growhaven-estate.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/gno3d/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node script/estate-browser-acceptance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: growhaven-estate-visual-evidence
+          path: browser-evidence/
+          if-no-files-found: warn
+          retention-days: 7

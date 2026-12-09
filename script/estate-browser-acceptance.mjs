@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {mkdir,readFile} from "node:fs/promises";
+import {chromium} from "playwright";
+const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
+const three=await readFile(new URL("../node_modules/three/build/three.module.js",import.meta.url));
+await mkdir("browser-evidence",{recursive:true});
+const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
+try{
+ for(const viewport of [{name:"desktop",width:1440,height:900},{name:"mobile",width:844,height:390}]){
+  const ctx=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},isMobile:viewport.name==="mobile",hasTouch:viewport.name==="mobile",deviceScaleFactor:1});
+  await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
+  await ctx.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
+  const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+  try{for(const role of ["chef","craftsman"]){
+   await page.goto(base+"/gno3d/village.html?realm=v012&estate="+role,{waitUntil:"domcontentloaded"});
+   const canvas=page.locator("#village-scene canvas[data-estate]");
+   await canvas.waitFor({state:"visible",timeout:45000});
+   await page.waitForFunction(()=>document.querySelector("#village-scene canvas")?.dataset.estateZ!==undefined,null,{timeout:45000});
+   assert.equal(await canvas.getAttribute("data-world-size"),"50");
+   assert.equal(await canvas.getAttribute("data-path-vegetation-overlaps"),"0");
+   assert.equal(await canvas.getAttribute("data-estate-path-fixture-overlaps"),"0");
+   assert.ok(Number(await canvas.getAttribute("data-estate-fixtures"))>=3);
+   assert.equal(await page.locator("[data-map-station=home]").count(),1);
+   assert.equal(await page.locator("#map-stations [data-map-station]").count(),3);
+   await page.screenshot({path:"browser-evidence/"+viewport.name+"-"+role+".png"});
+   const z=Number(await canvas.getAttribute("data-estate-z"));await canvas.focus();await page.keyboard.down("ArrowUp");
+   try{await page.waitForFunction(z=>Number(document.querySelector("#village-scene canvas")?.dataset.estateZ)<z-1,z,{timeout:30000});}finally{await page.keyboard.up("ArrowUp");}
+   await page.screenshot({path:"browser-evidence/"+viewport.name+"-"+role+"-walking.png"});
+  }assert.deepEqual(errors,[]);}finally{await ctx.close();}
+ }
+}finally{await browser.close();}

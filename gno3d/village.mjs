@@ -273,7 +273,7 @@ async function startScene(){
   flowers(side*8.17,0,Math.PI/2,4.4);
   lamp(side*8.95,0);
  }
- renderer.domElement.dataset.plazaSeating="4";
+ renderer.domElement.dataset.plazaSeating=estate?"0":"4";
  // Landscaping stays in cohesive garden pockets instead of placing
  // independent furniture across intersections.
  // Defer garden shrubs until all facility footprints are registered.
@@ -353,7 +353,7 @@ async function startScene(){
    signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic Hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
  }
- if(estate)buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved});
+ if(estate){const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved});renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
  // Reserve built fixtures first, then larger trees, then shrubs. All
  // vegetation shares the actual road and plaza geometry clearance.
  for(const [x,z] of (full?[[-3.8,17],[3.8,17]]:[[-3.8,17],[3.8,17],[-21,0],[21,0]]))lamp(x,z);
@@ -368,11 +368,12 @@ async function startScene(){
  const postDummy=new T.Object3D();let ri=0,pi=0,fi=0;
  function fencePart(obj,i,x,y,z,w,h,d){postDummy.position.set(x,y,z);postDummy.scale.set(w,h,d);postDummy.updateMatrix();obj.setMatrixAt(i,postDummy.matrix);}
  for(let side=0;side<4;side++){const vertical=side<2,sign=side%2?1:-1;
-  if(side===0){
+  let gateSide=false;if(side===0)gateSide=!estate;else if(side===3)gateSide=!!estate;
+  if(gateSide){
    const gap=2.5,len=boundary-gap,center=(boundary+gap)/2;
-   for(const dir of [-1,1]){fencePart(stoneFoot,fi++,-boundary,.14,dir*center,.56,.28,len);
-    for(const y of [.55,1.02])fencePart(rail,ri++,-boundary,y,dir*center,.19,.17,len);
-    for(let i=0;i<=spans/2;i++)fencePart(posts,pi++,-boundary,.73,dir*(gap+len*i/(spans/2)),.27,1.46,.27);}
+   for(const dir of [-1,1]){fencePart(stoneFoot,fi++,vertical?sign*boundary:dir*center,.14,vertical?dir*center:sign*boundary,vertical?.56:len,.28,vertical?len:.56);
+    for(const y of [.55,1.02])fencePart(rail,ri++,vertical?sign*boundary:dir*center,y,vertical?dir*center:sign*boundary,vertical?.19:len,.17,vertical?len:.19);
+    for(let i=0;i<=spans/2;i++){const p=dir*(gap+len*i/(spans/2));fencePart(posts,pi++,vertical?sign*boundary:p,.73,vertical?p:sign*boundary,.27,1.46,.27);}}
    continue;
   }
   fencePart(stoneFoot,fi++,vertical?sign*boundary:0,.14,vertical?0:sign*boundary,vertical?.56:boundary*2+.56,.28,vertical?boundary*2+.56:.56);
@@ -385,9 +386,9 @@ async function startScene(){
  // Bushes outside the perimeter make the fence read as a garden edge, not an
  // invisible collision plane. Scenery outside the map has no interaction.
  const hedge=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),100),hc=new T.Color();
- let hi=0;for(let side=0;side<4;side++)for(let i=0;i<25;i++){const along=-EDGE+i*EDGE*2/24,outer=boundary+1.3+(i%3)*.25,vertical=side<2,sign=side%2?1:-1;if(side===0&&Math.abs(along)<3.8)continue;postDummy.position.set(vertical?sign*outer:along,.56,vertical?along:sign*outer);postDummy.scale.set(.95,.72+(i%3)*.12,.95);postDummy.updateMatrix();hedge.setMatrixAt(hi,postDummy.matrix);hedge.setColorAt(hi++,hc.set([0x638c4c,0x769b56,0x4f8146][i%3]));}hedge.count=hi;hedge.computeBoundingSphere();scene.add(hedge);
+ let hi=0;for(let side=0;side<4;side++)for(let i=0;i<25;i++){const along=-EDGE+i*EDGE*2/24,outer=boundary+1.3+(i%3)*.25,vertical=side<2,sign=side%2?1:-1;if((estate?side===3:side===0)&&Math.abs(along)<3.8)continue;postDummy.position.set(vertical?sign*outer:along,.56,vertical?along:sign*outer);postDummy.scale.set(.95,.72+(i%3)*.12,.95);postDummy.updateMatrix();hedge.setMatrixAt(hi,postDummy.matrix);hedge.setColorAt(hi++,hc.set([0x638c4c,0x769b56,0x4f8146][i%3]));}hedge.count=hi;hedge.computeBoundingSphere();scene.add(hedge);
  // Background buildings sit beyond the walkable bounds; scenery, not inaccessible shops.
- for(const [x,z,c] of [[-12,-31,0xa4694f],[0,-34,0x718454],[13,-31,0xb18d52],[-32,-9,0x8c7253],[32,-8,0x688a73]]){const g=group(x,z);box(g,0,1.6,0,5.5,3.2,4.5,cream);roof(g,6.2,5.1,3.2,c);box(g,0,1,2.27,1.1,2,.1,wood);for(const a of [-1.6,1.6])box(g,a,1.8,2.28,.75,.85,.08,0x83a6a2);}
+ if(!estate)for(const [x,z,c] of [[-12,-31,0xa4694f],[0,-34,0x718454],[13,-31,0xb18d52],[-32,-9,0x8c7253],[32,-8,0x688a73]]){const g=group(x,z);box(g,0,1.6,0,5.5,3.2,4.5,cream);roof(g,6.2,5.1,3.2,c);box(g,0,1,2.27,1.1,2,.1,wood);for(const a of [-1.6,1.6])box(g,a,1.8,2.28,.75,.85,.08,0x83a6a2);}
  // Dense, clustered meadow with GPU wind. Reserve all road and plaza surfaces,
  // building collision footprints, and station approaches.
  const meadowRandom=seeded(7751),tufts=[],blooms=[],gridStep=mobileRender?.57:.46,spreadLimit=EDGE+2.6;
@@ -601,7 +602,7 @@ async function startScene(){
   void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);}
   const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;if(r.id==="well"||r.id==="workshop"){for(const wall of r.walls)wall.visible=true;for(const detail of r.exterior)detail.visible=true;for(const m of r.fadeMeshes){const faded=inside;if(m.material.transparent!==faded){m.material.transparent=faded;m.material.opacity=faded ? .32 : 1;m.material.depthWrite=!faded;m.material.needsUpdate=true;}}}else{for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;for(const detail of r.exterior)detail.visible=!inside;}}
-   const next=layout.near(avatar.position.x,avatar.position.z);
+   const next=layout.near(avatar.position.x,avatar.position.z);if(estate){renderer.domElement.dataset.estateX=avatar.position.x.toFixed(2);renderer.domElement.dataset.estateZ=avatar.position.z.toFixed(2);}
   const target=full&&!cafeMode?(room?.id==="home"?nearestHomePoint(homePoints,avatar.position.x,avatar.position.z,(x,z)=>!blocked(x,z,obstacles,.38)):nearestCafeInteraction(workshopPoints,avatar.position.x,avatar.position.z,room?.id==="workshop",p=>!blocked(p.x,p.z,obstacles,.38))??nearestCafeInteraction(cafePoints,avatar.position.x,avatar.position.z,room?.id==="well",p=>!blocked(p.x,p.z,obstacles,.38))):null;
   if(target?.id!==cafeFocus?.id){cafeFocus=target;updateDock();}
   if(full&&next?.id==="well"){const zone=layout.zone(avatar.position.x,avatar.position.z);if(zone!==activeCafeZone){activeCafeZone=zone;updateDock();}}

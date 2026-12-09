@@ -32,3 +32,20 @@ unresolved. Preserve main, avoid force pushes and retain existing tests.
 These are release requirements, not a deployed contract. Create and audit
 a new release package only after the frontend gate is satisfied; update the
 frontend ABI/realm and run signed integration tests before switching players.
+
+## Added owner requirements
+- [Referral system](v013-referral.md): optional immutable referral at character
+  creation, qualification gates, bounded rewards, weekly/all-time ranks,
+  backend social verification and anti-abuse review.
+- [Leaderboard](v013-leaderboard.md): Farmer, Rancher, Chef, Craftsman,
+  Community, Wealth, Weekly Earnings; history, exact personal ranking.
+- One combined release only. All rewards, score weights, accounting, social
+  verification, migration and equipment policy require review. No separate
+  deployment, no automatic token minting, no frontend realm switch.
+
+## Development checkpoint
+Unsigned generator `script/prepare-v013-release.py` extends staged V0.1.2
+World and Market without modifying legacy sources. Registration-only
+candidate module `contracts/v013/referral.gno` is the first implementation;
+not built or tested yet. All other SC changes remain open. Manifest explicitly
+marks incomplete and broadcast_authorized=false. Do not deploy this candidate.

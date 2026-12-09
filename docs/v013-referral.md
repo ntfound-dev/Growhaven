@@ -1,0 +1,65 @@
+# Growhaven Referral — V0.1.3
+
+Status: registration foundation in development candidate; qualification, rewards,
+leaderboards, social identity and frontend not implemented. No deployment.
+
+## Registration and lifecycle
+One immutable optional referrer selected at character creation; unique public
+code derived from Player ID, shareable link. Adena wallet remains the ownership
+identity. Registered = character created; Pending = activities incomplete;
+Qualified = verified activity requirements met; Rewarded = award issued;
+Invalid = violation. Registering alone never grants points or rewards.
+
+Qualification requires character, Claim Starter Farm, tutorial (own harvest and
+sale), profession selection, Claim Profession Starter Pack, genuine production
+for the chosen profession, and qualifying trade. Existing character, tutorial
+and starter data are reused; thresholds and trade eligibility need review.
+
+## Rewards (proposals, not enabled)
+1 valid: Referral Points; 5: Achievement; 10: Cosmetic NFT; 25: Exclusive
+Cosmetic NFT; weekly top: Special Badge. Optional Coin/GROW rewards only from
+explicit capped funding, never unrestricted minting. Final point values,
+eligibility, budget, cosmetic supply and reward claim rules remain open.
+
+## Rankings
+Weekly (new qualifications during current week) and all-time. Top 10, username,
+Player ID, avatar, valid count, self rank outside top 10. Reuse common ranking
+engine with deterministic ties and appropriate ordered index. History pages
+must not scan all players. Weekly achievements, no automatic token rewards.
+
+## Identity and abuse
+Public Player ID, username, wallet. Google, Telegram and Discord verification
+through backend; never store emails, access tokens or personal details on
+chain. No self-referral, duplicate, circular graph or duplicate award. Backend
+risk controls for bot/multi-wallet accounts are supplementary; SC checks
+activity and eligibility. Wash trades must not satisfy qualification. Require
+audited thresholds, counterparties, value and settlement event deduplication.
+An on-chain identity by itself cannot prove unique human ownership.
+
+## Foundation
+Candidate `contracts/v013/referral.gno` and `script/prepare-v013-release.py`
+add optional CreateCharacterWithReferral while retaining CreateCharacter.
+Codes are GH-<PlayerID> (chosen development convention). Only already-created
+lower IDs can refer, so self/circular edges are structurally impossible.
+AVL-backed immutable registration, per-parent count and bounded history
+(25 rows/page) avoid global scans. Current counts are registrations, not valid
+referrals; no referral points, qualification, mint or reward action exists.
+The source is uncompiled/unverified until candidate build and VM tests run.
+
+## Checklist
+- [x] Registration code (candidate source only)
+- [x] Player ID linkage (candidate source only)
+- [ ] Activity qualification
+- [ ] Referral Points
+- [ ] Rewards and Achievement
+- [ ] Cosmetic NFT rewards
+- [ ] Weekly Referral Leaderboard
+- [ ] All-time Referral Leaderboard
+- [ ] Social account integration
+- [ ] Anti-manipulation and security audit
+- [ ] Gas/storage benchmarks at 1,000 and 10,000 players
+- [ ] Frontend: Home and profile (code, copy/share, stats, milestones, history);
+  Referral Leaderboard at Civic Hall
+- [ ] Final audit
+
+Combine with all V0.1.3 changes; do not deploy separate referral contract.

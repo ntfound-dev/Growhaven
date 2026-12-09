@@ -51,3 +51,42 @@ body[data-shared-hud] :is(#village-game-hud,.village-header,.village-map,.villag
 @media(max-width:350px){#village-game-hud>div{gap:3px}#village-game-hud button{min-width:50px;padding:4px 5px}}
 @media(hover:hover) and (pointer:fine){body[data-shared-hud] :is(#village-game-hud button,.village-header a,.village-map button,.village-dock button):not(:disabled):hover{border-color:var(--paper-gold-line)}}
 @media(pointer:coarse){.keyboard{display:none!important}}
+
+/* Compact Public Village HUD. Estate, wallet and interaction styles stay unchanged. */
+body[data-shared-hud]:not([data-estate]){
+ --village-hud-button-height:44px;
+ --village-hud-round-size:56px;
+ --village-hud-plaque:#FBEFC9;
+}
+body[data-shared-hud]:not([data-estate]) #village-game-hud button{
+ height:var(--village-hud-button-height);min-height:var(--village-hud-button-height);
+ padding:1px 7px;gap:1px;font:650 12px/1.1 var(--paper-body)
+}
+body[data-shared-hud]:not([data-estate]) #village-game-hud #village-session-toggle[data-active=true]::after{
+ top:3px;right:4px;width:8px;height:8px
+}
+body[data-shared-hud]:not([data-estate]) .village-header>div{
+ background:#6B4A2B;color:#FBEFC9;border:2px solid #3B2A14;border-radius:6px;
+ padding:4px 8px;text-shadow:none
+}
+body[data-shared-hud]:not([data-estate]) .village-header h1{font-size:18px}
+body[data-shared-hud]:not([data-estate]) .village-header a{font-size:12px;min-height:36px;padding:4px 8px}
+body[data-shared-hud]:not([data-estate]) #village-map.map-expanded{top:103px}
+body[data-shared-hud]:not([data-estate]):has(#village-wallet-hud:not([hidden])) #village-map.map-expanded{top:184px}
+body[data-shared-hud]:not([data-estate]) :is(.destination-hint,#village-next-hint){
+ background:var(--village-hud-plaque);border:2px solid #6B4A2B;border-radius:5px;
+ padding:4px 6px;font:650 12px/1.25 var(--paper-body)
+}
+body[data-shared-hud]:not([data-estate]) .destination-hint strong{font:inherit}
+body[data-shared-hud]:not([data-estate]) .village-dock :is(#station-toggle:not(.near-facility),#phone-shortcut){
+ width:var(--village-hud-round-size);height:var(--village-hud-round-size);min-height:var(--village-hud-round-size);
+ padding:0;gap:0;justify-content:flex-start;overflow:visible;margin-bottom:18px;
+ font:650 12px/14px var(--paper-body);white-space:nowrap;color:#3B2A14;
+ text-shadow:0 1px 1px #FBEFC9,0 -1px 1px #FBEFC9,1px 0 1px #FBEFC9,-1px 0 1px #FBEFC9
+}
+body[data-shared-hud]:not([data-estate]) .village-dock :is(#station-toggle:not(.near-facility),#phone-shortcut)::before{
+ width:22px;height:22px;margin:15px 0 18px;background:#FBEFC9
+}
+@media(max-width:350px){
+ body[data-shared-hud]:not([data-estate]) #village-game-hud button{min-width:50px;padding-inline:5px}
+}

@@ -17,6 +17,9 @@ h1 {margin:0;font:500 clamp(36px,5vw,64px)/1.04 Georgia,serif;letter-spacing:-.0
 .intro {margin:12px 0 20px;max-width:36ch}
 .primary {width:100%;min-height:48px;border:0;border-radius:8px;background:var(--forest);color:white;font-weight:700;cursor:pointer}
 .primary:disabled {opacity:.68}
+.current-world {display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.legacy-world-start {width:100%;min-height:44px;margin-top:12px;border:1px solid #a9ae96;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.legacy-world-start:disabled {opacity:.68}
 .world-info,#wallet-status {font-size:13px;margin:8px 0 0}
 #wallet-status {margin-top:0}
 #wallet-status[data-state=error] {color:#843619;font-weight:650}

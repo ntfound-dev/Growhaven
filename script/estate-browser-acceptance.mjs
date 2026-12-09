@@ -11,7 +11,14 @@ try{
   await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
   await ctx.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
-  try{for(const role of ["chef","craftsman"]){
+  try{
+   await page.goto(base+"/gno3d/village.html?realm=v012",{waitUntil:"domcontentloaded"});
+   const village=page.locator("#village-scene canvas[data-profession-gates]");await village.waitFor({state:"visible",timeout:45000});assert.equal(await village.getAttribute("data-profession-gates"),"chef,craftsman");
+   await page.locator("#village-menu-toggle").click();await page.locator("#village-menu-directory").click();
+   assert.match(await page.locator("#directory [data-station=well]").textContent(),/Chef Gate/);assert.match(await page.locator("#directory [data-station=workshop]").textContent(),/Craftsman Gate/);
+   await page.locator("#directory [data-station=well]").click();await page.locator("#guide-start").click();assert.match(page.url(),/realm=v012$/);
+   await page.screenshot({path:"browser-evidence/"+viewport.name+"-profession-gates.png"});
+   for(const role of ["chef","craftsman"]){
    await page.goto(base+"/gno3d/village.html?realm=v012&estate="+role,{waitUntil:"domcontentloaded"});
    const canvas=page.locator("#village-scene canvas[data-estate]");
    await canvas.waitFor({state:"visible",timeout:45000});

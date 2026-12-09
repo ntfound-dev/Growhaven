@@ -27,7 +27,7 @@ export function professionScene(full,v012,id){
   let best=null,dist=2.65;
   for(const s of stations){if(s.room)continue;const p=approach(s),d=Math.hypot(x-p.x,z-p.z);if(d<=dist){best=s;dist=d;}}return best;
  };
- const roads=estate?estate.roads:villageRoads(true);
+ const roads=estate?estate.roads:[...villageRoads(true),...stations.filter(s=>s.portal).map(s=>{const p=approach(s);return road(0,0,p.x,p.z,3.6);})];
  const map=estate?stations.map(s=>{const h=s.room?roomFor(s):{w:4.2,d:1.5};return {id:s.id,label:s.id==="farm"?"Village":s.id==="home"?"Home":s.id==="well"?"Kitchen":"Workshop",x:50+s.x*ESTATE_SCALE/ESTATE_EDGE*43,y:50+s.z*ESTATE_SCALE/ESTATE_EDGE*43,w:h.w/ESTATE_EDGE*43,d:h.d/ESTATE_EDGE*43,color:"#"+s.color.toString(16).padStart(6,"0"),room:!!s.room};}):villageMapStations(true).map(s=>["well","workshop"].includes(s.id)?{...s,room:false,label:s.id==="well"?"Chef Gate":"Craftsman Gate",w:7,d:3}:s);
  const zone=(x,z)=>{if(!estate)return publicGates?"food":cafeZone(x,z,ESTATE_SCALE);const h=cityRoom(stations[0]),dx=x-h.x,dz=z-h.z;return dx<-1.25&&dz<-1?"cook":dx>1.5&&dz<-2.6?"drinks":dx>1.5?"stock":"food";};
  return {estate,stations,roads,map,fountain:estate?.fountain??villageFountain(true),edge:estate?ESTATE_EDGE:11*ESTATE_SCALE,near,approach,zone};

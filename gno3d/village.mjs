@@ -44,7 +44,7 @@ const livestock=mountLivestockPresentation(trading,{full,v012,onView:view=>{stat
 const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
 const stationArt={home:"⌂",market:"▤",quests:"▧",ranks:"♜",well:"◉",kitchen:"♨",workshop:"⚒",warehouse:"▤",assets:"◇",farm:"⌂",ranch:"↗"};
 const stationSub={home:"Sleep · meals · water",market:"Buy, sell & convert",quests:"Player requests & barter",ranks:"Weekly scores",well:"Kitchen · dining · warehouse",kitchen:"Indoor cooking stations",workshop:"Indoor workbenches",warehouse:"Shared stock & capacity",assets:"Animals, land & trading",farm:"Your own homestead",ranch:"Road to the animal homestead"};
-for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
+for(const s of STATIONS){const b=document.createElement("button"),icon=document.createElement("span"),copy=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");b.type="button";icon.className="directory-emblem";icon.textContent=stationArt[s.id];icon.setAttribute("aria-hidden","true");title.textContent=s.name;sub.textContent=s.portal&&s.id!=="farm"?"Walk to enter the estate":stationSub[s.id];copy.append(title,sub);b.append(icon,copy);b.dataset.station=s.id;b.setAttribute("aria-pressed","false");b.onclick=()=>choose(s);el("directory").append(b);}
 function renderViews(){
  const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id);if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
  const collection=full&&animal&&stationView==="registry";trading.setCollectionView(collection);
@@ -201,7 +201,8 @@ async function startScene(){
  let streetLayer=0;function street(ax,az,bx,bz,width){paved.push({ax,az,bx,bz,w:width});const dx=bx-ax,dz=bz-az,m=plane((ax+bx)/2,(az+bz)/2,width,Math.hypot(dx,dz)+1.6,.006+streetLayer++*.00022,pathMat);m.rotation.z=Math.atan2(dx,dz);}
  for(const r of layout.roads)street(r.ax,r.az,r.bx,r.bz,r.w);
  for(const s of STATIONS){
-  if(s.id==="farm"||s.id==="ranch"||s.portal)continue;
+  if(s.id==="farm"||s.id==="ranch")continue;
+   if(s.portal){const p=layout.approach(s);paved.push({ax:p.x,az:p.z-2.3,bx:p.x,bz:p.z+1.6,w:5});plane(p.x,p.z-.35,5,4.1,.014,stoneMat);continue;}
   if(s.home){plane(worldPos(s.x),worldPos(s.z),7.6,6.6,.014,stoneMat);paved.push({ax:worldPos(s.x),az:worldPos(s.z)-3,bx:worldPos(s.x),bz:worldPos(s.z)+3,w:7.6});continue;}
   if(full&&s.id==="well"){const c=cafeCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
   else if(full&&s.id==="workshop"){const c=workshopCourt(s,WORLD_SCALE);paved.push({ax:c.x,az:c.z-c.d/2+.8,bx:c.x,bz:c.z+c.d/2-.8,w:c.w});plane(c.x,c.z,c.w,c.d,.013,stoneMat);}
@@ -278,6 +279,7 @@ async function startScene(){
   lamp(side*8.95,0);
  }
  renderer.domElement.dataset.plazaSeating=estate?"0":"4";
+ renderer.domElement.dataset.professionGates=STATIONS.filter(s=>portalEstate(s)).map(s=>portalEstate(s)).join(",");
  // Landscaping stays in cohesive garden pockets instead of placing
  // independent furniture across intersections.
  // Defer garden shrubs until all facility footprints are registered.

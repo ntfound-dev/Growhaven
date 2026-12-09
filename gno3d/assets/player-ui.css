@@ -73,7 +73,6 @@
  .full-world .valley-hud>.chain-world-panel:not([open]){grid-row:2;grid-column:2;justify-self:end;align-self:start;margin:0;background:var(--forest);border-color:#ffffff26;padding:0 7px}
  .full-world .valley-hud .chain-world-panel:not([open]) summary{gap:5px;font-size:11px}
  .full-world .valley-hud>.chain-world-panel[open]{grid-row:3;grid-column:1/-1;width:min(280px,100%);justify-self:end;box-sizing:border-box}
- .full-world .valley-hud>#notice{grid-row:4;grid-column:1/-1;max-width:100%;background:var(--forest);box-shadow:none;padding:4px 7px;font-size:10px}
  .full-world .valley-hud>.valley-tools{display:none}
 }
 @media (max-width:350px){

@@ -16,7 +16,7 @@ test("shared valley HUD preserves live and local controls without duplicate IDs"
 
 test("World Full wallet is an opt-in compact disclosure with a primary recovery shortcut",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(html,/id="full-hud-action"[^>]*hidden disabled/);assert.match(game,/\.open=!fullMode/);assert.match(game,/s\.pending\?\.state==="request"\)\{clearInput\(\)/);assert.match(game,/full-recovery-dialog"\)\.showModal\(\)/);assert.match(css,/\.full-world \.valley-hud \.chain-world-panel:not\(\[open\]\)/);});
 
-test("Full toast stays in the top HUD and unavailable interaction does not occupy the scene",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/\.append\(\$\("notice"\)\)/);assert.match(game,/\$\("actions"\)\.hidden=!a/);assert.match(css,/\.full-world \.valley-hud #notice\{position:static/);assert.match(html,/id="full-recovery-confirm"/);});
+test("Full toast stays in the top HUD and unavailable interaction does not occupy the scene",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.match(game,/\.append\(\$\("notice"\)\)/);assert.match(game,/\$\("actions"\)\.hidden=!a/);const dock=readFileSync(new URL("../gno3d/assets/farm-dock-ui.css",import.meta.url),"utf8");const player=readFileSync(new URL("../gno3d/assets/player-ui.css",import.meta.url),"utf8");assert.match(dock,/body\.full-world #farm-hud-dock>#notice\{\s*position:static/);assert.doesNotMatch(css,/\.full-world[^{}]*#notice/);assert.doesNotMatch(player,/#notice/);assert.match(html,/id="full-recovery-confirm"/);});
 
 test("Basket crop geometry receives a numeric radius and explicit color",()=>{const game=readFileSync(new URL("../gno3d/game.mjs",import.meta.url),"utf8");assert.ok(game.includes("ball(basket,(i%3-1)*.15,.34+Math.floor(i/3)*.065,-.04,.085,CROPS[id].color)"));});
 
@@ -140,4 +140,9 @@ test("Full farm resource icons reuse original item artwork without replacing res
  assert.match(hud,/image.src=marketArt\(item\);previous.replaceWith\(image\)/);
  assert.match(hud,/installFarmResourceArt\(doc,bag\)/);
  for(const id of ["coins","seeds","harvest"])assert.ok(html.includes('<b id="'+id+'">—</b>'));
+});
+
+test("Farm and village have unique static IDs and stylesheet imports",()=>{
+ for(const path of ["play.html","village.html"]){const source=readFileSync(new URL("../gno3d/"+path,import.meta.url),"utf8");const ids=[...source.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);const links=[...source.matchAll(/<link[^>]*href="([^"]+\.css(?:\?[^"]*)?)"/g)].map(m=>m[1].split("?")[0]);assert.equal(new Set(ids).size,ids.length,path+" IDs");assert.equal(new Set(links).size,links.length,path+" stylesheets");}
+ assert.equal([...html.matchAll(/\bid="notice"/g)].length,1);
 });

@@ -207,10 +207,6 @@
 .full-world .chain-world-panel[open] #chain-review-link:not([hidden]){margin-top:0}
 @media(max-width:600px){.full-world .valley-hud .quest{min-height:30px;padding:4px 7px}.full-world .quest strong{font-size:11px}.full-world .valley-hud .mode{min-height:38px}.full-world #full-hud-action,.full-world .mode .chain-link{min-height:38px;font-size:11px}.full-world .valley-hud .chain-world-panel[open]{max-height:min(36dvh,230px)}}
 
-/* Full HUD: the toast belongs to the upper safe area, not the camera/joystick lane. */
-.full-world .valley-hud #notice{position:static;justify-self:start;transform:none;max-width:min(100%,360px);width:fit-content;margin:0;padding:7px 10px;border-radius:8px;font-size:11px;line-height:1.35;text-align:left;overflow-wrap:anywhere}
-.full-world .valley-hud #notice:not(.visible){display:none}
-.full-world .valley-hud #notice.visible{transform:none}
 .full-world .controls .actions[hidden],.full-world .valley-hud .quest[hidden]{display:none!important}
 .full-world .valley-hud .chain-link[hidden]{display:none!important}
 .full-world .valley-hud .mode{margin-left:auto}

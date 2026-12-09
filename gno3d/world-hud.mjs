@@ -20,7 +20,7 @@ export function installFarmResourceArt(doc, bag) {
  for(const [kind,item] of [["gold","coins"],["seed","seed"],["crop","wheat"]]){
   const previous=bag.querySelector(".stat."+kind+" svg");
   if(!previous)continue;
-  const image=doc.createElement("img");image.className="hud-resource-art";image.alt="";image.setAttribute("aria-hidden","true");image.src=marketArt(item);previous.replaceWith(image);
+  const image=doc.createElement("img");image.className="hud-resource-art";image.alt="";image.setAttribute("aria-hidden","true");image.dataset.hudArt=item;image.src=marketArt(item);previous.replaceWith(image);
  }
 }
 export function installFarmShortcuts(doc, openBag) {

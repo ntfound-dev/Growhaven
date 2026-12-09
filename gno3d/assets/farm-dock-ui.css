@@ -36,7 +36,6 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-top-navigation>details>summary:focus-visible{outline:2px solid #e8cc8c;outline-offset:-2px}
 #farm-top-navigation>#chain-world-panel>summary::after,#farm-top-navigation>#graphics-menu>summary::after{content:none!important;display:none!important}
 #farm-top-navigation>#graphics-menu>summary>svg,#farm-top-navigation>#graphics-menu>summary>.graphics-icon,#farm-top-navigation>#graphics-menu>summary>span[aria-hidden="true"]{display:none!important}
-#farm-hud-dock>#notice{grid-column:1!important;grid-row:4!important;justify-self:start;max-width:min(100%,360px);pointer-events:none}
 @media(max-width:350px){#farm-hud-dock #farm-menu-toggle{padding:1px 4px;gap:0}#farm-top-navigation>details>summary{padding:0 6px!important;font-size:12px!important}#farm-top-navigation>.mode>button:not([hidden]){font-size:12px!important;padding:2px 6px!important}}
 
 /* Shared farm/ranch identity, inventory and transient HUD messages. */
@@ -45,8 +44,12 @@ body.full-world #farm-hud-dock .brand strong{color:var(--paper-on-wood);text-sha
 body.full-world #farm-hud-dock :is(.brand small,.stat small){color:var(--paper-paper)}
 body.full-world #farm-hud-dock .stat b{color:var(--paper-on-wood)}
 body.full-world #farm-hud-dock .stat{border-color:#fff6e433}
+/* One owner for the blockchain HUD notice; the base style handles offline play. */
 body.full-world #farm-hud-dock>#notice{
+ position:static;grid-column:1;grid-row:4;justify-self:start;transform:none;width:fit-content;margin:0;text-align:left;
  background:var(--paper-paper);color:var(--paper-ink);border:1px solid var(--paper-wood);border-radius:5px;box-shadow:none;
  box-sizing:border-box;max-width:min(280px,100%);max-height:min(100px,22dvh);overflow:auto;overscroll-behavior:contain;
  padding:5px 8px;font:500 11px/1.35 var(--paper-body);white-space:normal;overflow-wrap:anywhere;pointer-events:auto;touch-action:pan-y
 }
+body.full-world #farm-hud-dock>#notice:not(.visible){display:none}
+body.full-world #farm-hud-dock>#notice.visible{transform:none}

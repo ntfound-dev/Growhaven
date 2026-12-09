@@ -8,7 +8,7 @@ import {mountFarmWeather} from "./assets/farm-weather.mjs";
 import {buildFarmerToolRack,createFarmerRackReader,carriedFarmerTool} from "./assets/farmer-warehouse-scene.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud,updateFarmResourceHud} from "./world-hud.mjs?v=resource26";
 import {mountGameViewport} from "./visible-viewport.mjs?v=ranch18";
-import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedFieldBatch} from "./unified-fields.mjs";
+import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedFieldBatch,extraLandCrops} from "./unified-fields.mjs";
 import * as T from "three";
 import {readAvatar,avatarStyle} from "./assets/player-avatar.mjs";
 import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture} from "./assets/environment.mjs";
@@ -48,7 +48,7 @@ const playMode=new URLSearchParams(location.search).get("mode");
 const v012Mode=playMode==="world-v012";
 const fullMode=playMode==="world-full"||v012Mode;
  let requestedRanch=new URLSearchParams(location.search).get("workspace")==="rancher",requestedStarter=new URLSearchParams(location.search).get("workspace")==="starter";
-const SHOPS=farmShops(fullMode),ROADS=farmRoads(fullMode),HOUSES=farmHouses(fullMode),FIELD_SLOTS=farmFieldSlots(fullMode),VILLAGE_PORTAL=villagePortal(fullMode);
+const SHOPS=farmShops(fullMode),ROADS=farmRoads(fullMode),HOUSES=farmHouses(fullMode),FIELD_SLOTS=farmFieldSlots(fullMode,v012Mode),VILLAGE_PORTAL=villagePortal(fullMode);
 const worldMode=playMode==="world"||fullMode;
 const worldLabel=fullMode?"My homestead":"Onyx World";
 if(fullMode){document.body.classList.add("full-world");document.querySelector(".valley-hud").append($("notice"));$("notice").classList.remove("visible");}
@@ -625,7 +625,14 @@ function vegetablePart(v,k,x,y,z,sx,sy,sz,color,rx=0,ry=0,rz=0){
 function vegetablePlant(v,id,x,z,stage,j){
  const s=Math.max(.13,stage),base=.19,h=s*(id==="corn"?1.35:id==="tomato"?.95:id==="pepper"?.72:.34),green=0x528d3e,leaf=0x75a849;
  const add=(k,xx,y,zz,sx,sy,sz,c,rx=0,ry=0,rz=0)=>vegetablePart(v,k,x+xx,base+y,z+zz,sx,sy,sz,c,rx,ry,rz);
- if(["cabbage","lettuce","pumpkin"].includes(id)){
+ if(extraLandCrops.includes(id)){
+  const tall=s*(id==="coffee"?.75:id==="fiber"?.85:id==="flower"?.56:.32);
+  add("stem",0,tall/2,0,.65,tall,.65,green);
+  for(let k=0;k<5;k++){const ang=k*2.4+j*.43;add("leaf",Math.cos(ang)*.10*s,tall*(.25+k*.14),Math.sin(ang)*.10*s,.66*s,id==="grass"?.9*s:.26*s,.35*s,k%2?leaf:green,0,ang,.28);}
+  if(stage>.55&&id==="flower"){for(let k=0;k<5;k++){const ang=k*Math.PI*2/5;add("fruit",Math.cos(ang)*.075*s,tall,Math.sin(ang)*.075*s,.075*s,.045*s,.075*s,0xc994cd);}add("fruit",0,tall+.025*s,0,.055*s,.04*s,.055*s,0xe6ba59);}
+  if(stage>.55&&id==="coffee"){for(let k=0;k<3;k++){const ang=k*2.1;add("fruit",Math.cos(ang)*.10*s,tall*.7,Math.sin(ang)*.10*s,.065*s,.065*s,.065*s,stage>=1?0xa94735:0x799749);}}
+  if(stage>.55&&id==="fiber")add("fruit",0,tall+.03,0,.13*s,.12*s,.13*s,0xe9e2c9);
+ }else if(["cabbage","lettuce","pumpkin"].includes(id)){
   for(let k=0;k<5;k++){const a=k*6.283/5+j*.27;add("leaf",Math.cos(a)*.16*s,.08*s,Math.sin(a)*.16*s,1.05*s,.35*s,.80*s,k%2?leaf:green,0,-a,.27)}
   if(id==="cabbage"||id==="lettuce"){add("fruit",0,.16*s,0,.23*s,.20*s,.23*s,id==="cabbage"?0x9dbd71:0xb3d77b);if(stage>.6)add("leaf",0,.24*s,0,.8*s,.36*s,.85*s,0x8bb95b)}
   else if(stage>.45){add("fruit",0,.14*s,0,.29*s,.21*s,.29*s,stage>.85?0xdd8736:0x749647);add("stem",0,.36*s,0,.75,.10*s,.75,0x6d8142)}
@@ -706,7 +713,7 @@ function updateCrops(now){
   const revealHarvest=!!(chain?.action==="harvest"&&p===chain.prior);
   const showWet=!(chain?.action==="water"&&chain.prior&&!chain.prior.watered);
   // Cache only visual geometry. Preserve exact mature/fruit thresholds and work progress.
-  const id=p?plotCrop(p).id:active?.crop??"wheat",signature=[!!p,p?.ready,p?.watered,j?.fertilized,id,Math.floor(stage*64),stage>=.45,stage>.45,stage>.50,stage>=.56,stage>.6,stage>.85,stage>=1,active?.action,active?.route.reverse,done,revealPlant,revealHarvest,showWet].join("|");
+  const id=p?(v012Mode&&extraLandCrops.includes(p.crop)?p.crop:plotCrop(p).id):active?.crop??"wheat",signature=[!!p,p?.ready,p?.watered,j?.fertilized,id,Math.floor(stage*64),stage>=.45,stage>.45,stage>.50,stage>=.56,stage>.6,stage>.85,stage>=1,active?.action,active?.route.reverse,done,revealPlant,revealHarvest,showWet].join("|");
   if(v.visualSignature===signature)continue;v.visualSignature=signature;
   const order=active?cropOrder(active.route.reverse):[];
   const visited=new Set(order.slice(0,done));
@@ -1005,7 +1012,7 @@ async function checkLandPortfolio(){
   if(ids.length){output.textContent=(title?"GH_PROPERTY #"+title.id+" · Starter (1 gameplay plot). ":"")+"Expansion NFTs: "+ids.join(", ");output.hidden=false;}
  }catch{/* Capacity remains authoritative even if the optional portfolio read fails. */}
 }
-const farmerCare=mountFarmerCare({root:$("farmer-care"),dialog:landInfoDialog,getState:()=>chainWorld?.state(),getIndex:()=>landInfoIndex,getBed:i=>fieldView.beds[i],submit:command=>{landInfoDialog.close();clearInput();vx=vz=0;void chainWorld.actCommand(command);}});
+const farmerCare=mountFarmerCare({root:$("farmer-care"),dialog:landInfoDialog,getState:()=>chainWorld?.state(),getIndex:()=>landInfoIndex,getBed:i=>fieldView.beds[i],submit:command=>{const index=landInfoIndex;landInfoDialog.close();clearInput();vx=vz=0;if(!startChainWork(command.action,{i:index}))return;const visual=chainWork;void chainWorld.actCommand(command,{onSubmitted:()=>{if(chainWork===visual)visual.submitted=true;}});}});
 let landOverview=false;
 function visitLandMarket(overview=false){
  const s=chainWorld?.state();if(!fullMode||!s?.scope||s.busy||s.pending||chainWork||landInfoDialog.open)return;
@@ -1075,11 +1082,11 @@ function cancelChainWork(){
  chainWork=null;
  can.visible=false;
  sickle.visible=false;
- fertilizerPouch.visible=seedPouch.visible=false;
+ fertilizerPouch.visible=seedPouch.visible=medicineKit.visible=false;
  for(const particle of particles)particle.m.visible=false;
 }
 function startChainWork(action,target){
- const kind=/^Plant/i.test(action)?"plant":/^Water/i.test(action)?"water":/^Harvest/i.test(action)?"harvest":/^Fertilize/i.test(action)?"fertilize":null;
+ const kind=/^Plant/i.test(action)?"plant":/^Water/i.test(action)?"water":/^Harvest/i.test(action)?"harvest":/^Fertilize/i.test(action)?"fertilize":/^Spray/i.test(action)?"spray":/^Treat/i.test(action)?"treat":null;
  if(!kind||chainWork)return false;
  const bed=plots[target.i];
  if(!bed)return false;
@@ -1087,7 +1094,7 @@ function startChainWork(action,target){
  if(!route){notify("Step closer to the crop row");return false;}
  const source=fieldView.beds[target.i],job=source?.kind==="commercial"?source.job:null;
  const prior=job?{crop:fieldVisualCrop(job.item),ready:job.ready*1000,planted:job.ready*1000-(CROPS[fieldVisualCrop(job.item)]?.growMs??55000),watered:job.watered}:state.plots[target.i];
- chainWork={action:kind,index:target.i,crop:kind==="plant"?fieldVisualCrop($("commercial-seed").value):prior?plotCrop(prior).id:"wheat",prior:prior?{...prior}:null,route,approachElapsed:0,elapsed:0,duration:route.duration,particleStep:-1,submitted:false};clearInput();vx=vz=0;return true;
+ chainWork={action:kind,index:target.i,crop:kind==="plant"?fieldVisualCrop($("commercial-seed").value):prior?(v012Mode&&extraLandCrops.includes(prior.crop)?prior.crop:plotCrop(prior).id):"wheat",prior:prior?{...prior}:null,route,approachElapsed:0,elapsed:0,duration:route.duration,particleStep:-1,submitted:false};clearInput();vx=vz=0;return true;
 }
 function interact(){
  if(dialogOpen()||ranchWork)return;
@@ -1217,7 +1224,7 @@ function renderFieldControls(action,s){
  const picker=$("commercial-seed"),fert=$("commercial-fertilize"),trigger=$("field-seed-trigger"),refill=$("field-refill");
  picker.hidden=true;fert.hidden=true;trigger.hidden=true;refill.hidden=true;$("field-info-open").hidden=true;
  if(chainWork){
-  const label={plant:"Planting",water:"Watering",fertilize:"Fertilizing",harvest:"Harvesting"}[chainWork.action];
+  const label={plant:"Planting",water:"Watering",fertilize:"Fertilizing",harvest:"Harvesting",spray:"Spraying",treat:"Treating"}[chainWork.action];
   const progress=chainWork.submitted?Math.round(chainWork.elapsed/chainWork.duration*100):0;
   setText("target",chainWork.submitted?label+" · "+progress+"%":"Awaiting wallet");
   setText("action",chainWork.submitted?label+"…":"Confirm");$("action").disabled=true;return;
@@ -1361,7 +1368,7 @@ function frame(){
   can.rotation.x=approach(can.rotation.x,pose.canX,18,dt);
   sickle.rotation.z=approach(sickle.rotation.z,pose.toolZ,18,dt);
   can.visible=w.action==="water"&&tending;sickle.visible=w.action==="harvest"&&tending;
-  fertilizerPouch.visible=w.action==="fertilize"&&tending;seedPouch.visible=w.action==="plant"&&tending;
+  fertilizerPouch.visible=w.action==="fertilize"&&tending;seedPouch.visible=w.action==="plant"&&tending;medicineKit.visible=w.action==="treat"&&tending;can.visible=(w.action==="water"||w.action==="spray")&&tending;
   const step=Math.floor(w.elapsed*(w.action==="water"?8:4));
   if(tending&&step>w.particleStep){
    w.particleStep=step;
@@ -1371,11 +1378,11 @@ function frame(){
     if(w.action==="harvest"){item.from.set(crop.x,.43,crop.z);basket.getWorldPosition(item.to);item.to.y+=.30}
     else{item.from.copy(handPos);item.to.set(crop.x+(rand()-.5)*.12,.20,crop.z+(rand()-.5)*.12);}
     item.kind=w.action;item.age=0;item.life=w.action==="water"?.25+rand()*.13:.36+rand()*.18;
-    item.m.material=mat(w.action==="water"?0x84d6f5:w.action==="harvest"?(CROPS[w.crop]?.color??0xe8c268):w.action==="fertilize"?0xe0c77c:0xc49657);
+    item.m.material=mat(w.action==="water"?0x84d6f5:w.action==="harvest"?(CROPS[w.crop]?.color??0xe8c268):w.action==="fertilize"?0xe0c77c:w.action==="spray"?0x9ad8af:w.action==="treat"?0xe9dfc4:0xc49657);
     item.m.scale.set(w.action==="water"?.58:1,w.action==="water"?1.1:1,w.action==="water"?.58:1);item.m.position.copy(item.from);item.m.visible=true;
    }
   }
-  if(w.elapsed>=w.duration-.00001){chainWork=null;vx=vz=0;can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=false;target=nearest();updateCrops(Date.now());ui();}
+  if(w.elapsed>=w.duration-.00001){chainWork=null;vx=vz=0;can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=medicineKit.visible=false;target=nearest();updateCrops(Date.now());ui();}
  }else if(ranchWork){
   const w=ranchWork;w.t=Math.min(w.duration,w.t+dt);const pose=ranchWorkPose(w.action,w.t),trough=w.point.kind==="cow"?ranchTrough(w.point.slot,w.action):["feed","water"].includes(w.action)?henWorkTarget(w.point,w.action):null,service=w.point.type==="apiary"?beeWorkTarget(w.point.slot,w.action):w.point.type==="hen-litter"?{x:w.point.x,y:.09,z:w.point.z}:w.point.kind==="cow"?cowWorkTarget(w.point.slot,w.action):henWorkTarget(w.point,w.action),aim=trough??service??{x:w.point.x,z:w.point.z+(w.point.kind==="cow"?-1.5:1.4)},face=Math.atan2(aim.x-player.position.x,aim.z-player.position.z);
   ranchScene.apiary.setWork(w.point.type==="apiary"&&["beeCare","beeTreat","honey"].includes(w.action)?w.point.slot:-1,Math.min(1,w.t/.55,(w.duration-w.t)/.45));
@@ -1483,7 +1490,7 @@ if(fullMode){installFarmShortcuts(document,()=>{
  const s=chainWorld?.state();
  if(s?.snapshot?.claimed&&!s.busy&&!s.pending&&!chainWork)worldPanel?.open("inventory","Bag");
  else notify("Your bag is being checked.");
-});collapsibleHud=installCollapsibleHud(document);if(v012Mode){const build=$("build-toggle");build.hidden=true;build.textContent="Fences";const menu=document.querySelector("#farm-top-navigation>.mode");const land=document.createElement("button");land.id="farmland-menu";land.type="button";land.textContent="Farmland";land.hidden=true;land.onclick=()=>visitLandMarket(true);menu.append(land,build);}collapsibleHud.setExpanded(true);farmMap=mountFarmMap(document,()=>({workspace:activeWorkspace,roads:ROADS,houses,plots:currentFarmPlots(chainWorld.state().profile)??FIELD_SLOTS,owned:currentFarmPlots(chainWorld.state().profile)?.length??Math.min(state.plots.length,FIELD_SLOTS.length),activePlots:currentFarmPlots(chainWorld.state().profile),portal:VILLAGE_PORTAL,player:player.position}));const workspaces=$("workspace-dialog"),list=$("workspace-list");$("workspace-open").onclick=()=>{const s=chainWorld.state();if(!s.snapshot?.claimed||!s.profile?.business||s.busy||s.pending)return;const areas=ownedWorkspaces(s.profile);if(areas.length<2)return;clearInput();list.replaceChildren();for(const w of areas){const button=document.createElement("button");button.type="button";button.dataset.workspace=w.id;const label=document.createElement("strong"),detail=document.createElement("small");label.textContent=w.label+(w.id===activeWorkspace?" · Here":"");detail.textContent=w.detail;button.setAttribute("aria-current",w.id===activeWorkspace?"location":"false");button.append(label,detail);button.onclick=()=>{const now=chainWorld.state();if(now.busy||now.pending||!ownedWorkspaces(now.profile).some(v=>v.id===w.id))return;if(switchWorkspace(w.id,now.profile)){saveWorkspace(workspaceStorageKey(now.scope),w.id);workspaces.close();ui();}};list.append(button);}workspaces.showModal();};$("workspace-close").onclick=()=>workspaces.close();$("commercial-fertilize").onclick=()=>submitFieldAction("Fertilize");$("field-refill").onclick=()=>submitFieldAction("Refill");$("commercial-seed").onchange=()=>ui();
+});collapsibleHud=installCollapsibleHud(document);if(v012Mode){const picker=$("commercial-seed");for(const id of extraLandCrops){const o=document.createElement("option");o.value=id;o.textContent=fieldCropName(id);picker.append(o);}const build=$("build-toggle");build.hidden=true;build.textContent="Fences";const menu=document.querySelector("#farm-top-navigation>.mode");const land=document.createElement("button");land.id="farmland-menu";land.type="button";land.textContent="Farmland";land.hidden=true;land.onclick=()=>visitLandMarket(true);menu.append(land,build);}collapsibleHud.setExpanded(true);farmMap=mountFarmMap(document,()=>({workspace:activeWorkspace,roads:ROADS,houses,plots:currentFarmPlots(chainWorld.state().profile)??FIELD_SLOTS,owned:currentFarmPlots(chainWorld.state().profile)?.length??Math.min(state.plots.length,FIELD_SLOTS.length),activePlots:currentFarmPlots(chainWorld.state().profile),portal:VILLAGE_PORTAL,player:player.position}));const workspaces=$("workspace-dialog"),list=$("workspace-list");$("workspace-open").onclick=()=>{const s=chainWorld.state();if(!s.snapshot?.claimed||!s.profile?.business||s.busy||s.pending)return;const areas=ownedWorkspaces(s.profile);if(areas.length<2)return;clearInput();list.replaceChildren();for(const w of areas){const button=document.createElement("button");button.type="button";button.dataset.workspace=w.id;const label=document.createElement("strong"),detail=document.createElement("small");label.textContent=w.label+(w.id===activeWorkspace?" · Here":"");detail.textContent=w.detail;button.setAttribute("aria-current",w.id===activeWorkspace?"location":"false");button.append(label,detail);button.onclick=()=>{const now=chainWorld.state();if(now.busy||now.pending||!ownedWorkspaces(now.profile).some(v=>v.id===w.id))return;if(switchWorkspace(w.id,now.profile)){saveWorkspace(workspaceStorageKey(now.scope),w.id);workspaces.close();ui();}};list.append(button);}workspaces.showModal();};$("workspace-close").onclick=()=>workspaces.close();$("commercial-fertilize").onclick=()=>submitFieldAction("Fertilize");$("field-refill").onclick=()=>submitFieldAction("Refill");$("commercial-seed").onchange=()=>ui();
 const fieldSeedDialog=$("field-seed-dialog");
 $("field-seed-close").onclick=()=>fieldSeedDialog.close();
 $("field-seed-trigger").onclick=()=>{

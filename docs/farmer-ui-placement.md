@@ -19,3 +19,5 @@ Keep the existing warm timber HUD and English game UI. No new floating panels.
 Remaining: test real devices and wallet transactions, complete physical map
 positions for all native expansion indices, review Rancher/Chef/Craftsman
 independently before adding any more UI. No SC changes in this revision.
+
+V0.1.2 frontend now allocates all 24 native coordinates, keeps the original twelve positions, and shows the five extra crops only in the V0.1.2 seed picker. Treatment and spray use the existing field work route and wallet-submission guard. Spray currently reuses the watering prop with a different pose/particles; a unique sprayer model is still desirable. Browser and signed-wallet acceptance remain required.

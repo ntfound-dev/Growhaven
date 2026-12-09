@@ -25,8 +25,10 @@ export function projectUnifiedFields(business,preferred={}) {
 }
 
 export const fieldCropIds=Object.freeze(["wheat",...commercialCrops]);
+export const extraLandCrops=Object.freeze(["herbal","coffee","grass","flower","fiber"]);
+export const v012FieldCropIds=Object.freeze([...fieldCropIds,...extraLandCrops]);
 export function fieldCropName(id) {
- return id==="bellPepper"?"Bell pepper":id==="vegetables"?"Vegetables":CROPS[id]?.name??id;
+ return id==="bellPepper"?"Bell pepper":id==="vegetables"?"Vegetables":CROPS[id]?.name??(extraLandCrops.includes(id)?id[0].toUpperCase()+id.slice(1):id);
 }
 export function fieldVisualCrop(id) {
  return id==="bellPepper"?"pepper":id==="vegetables"?"lettuce":id;
@@ -42,7 +44,7 @@ export function fieldCommands(session,bed,physicalIndex,now,selected="wheat") {
  if(v012&&p?.business?.primary==="Farmer"){
   if(!p.business.landCrops||p.starter?.state!=="CLAIMED"||!p.propertyId)return [];
   if(bed.source==="land"){
-   if(bed.kind==="empty")return farmlandPlantable(p,bed.index)&&fieldCropIds.includes(selected)&&fieldSeedCount(session,selected)>0?[{action:"PlantLandCrop",args:[bed.index,selected],label:"Plant"}]:[];
+   if(bed.kind==="empty")return farmlandPlantable(p,bed.index)&&v012FieldCropIds.includes(selected)&&fieldSeedCount(session,selected)>0?[{action:"PlantLandCrop",args:[bed.index,selected],label:"Plant"}]:[];
    if(bed.job.ready*1000<=now)return [{action:"Harvest",args:[bed.index],label:"Harvest"}];
    const actions=[];
    if(!bed.job.watered&&p.business.irrigation.water>0)actions.push({action:"Water",args:[bed.index],label:"Water"});

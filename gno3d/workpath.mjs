@@ -62,6 +62,8 @@ export function farmWorkPose(action,seconds){
  case "plant": return {lean:.39+.20*pulse,lower:-.11-.055*pulse,rightX:-.25-.42*pulse,rightZ:-.12,rightElbow:-.40-.65*(1-pulse),leftX:-.46,leftZ:.10,leftElbow:-.85,knee:.24+.15*pulse,canX:0,toolZ:0};
  case "water": return {lean:.15+.035*wave,lower:-.035,rightX:-.70,rightZ:-.12+.08*wave,rightElbow:-.45,leftX:-.31,leftZ:.13,leftElbow:-.65,knee:.10,canX:1.35+.10*wave,toolZ:0};
  case "harvest": return {lean:.38+.22*pulse,lower:-.10-.07*pulse,rightX:-.44-.38*pulse,rightZ:-.20-.22*wave,rightElbow:-.20-.42*(1-pulse),leftX:-.42-.28*pulse,leftZ:.10,leftElbow:-.48-.40*pulse,knee:.28+.15*pulse,canX:0,toolZ:.25*wave};
+ case "spray": return {lean:.14,lower:-.035,rightX:-.86,rightZ:-.24+.12*wave,rightElbow:-.32,leftX:-.40,leftZ:.12,leftElbow:-.55,knee:.08,canX:.55+.10*wave,toolZ:0};
+ case "treat": return {lean:.30+.08*pulse,lower:-.08,rightX:-.48-.38*pulse,rightZ:-.18,rightElbow:-.55,leftX:-.36,leftZ:.10,leftElbow:-.62,knee:.20,canX:0,toolZ:0};
  case "fertilize": return {lean:.27+.08*pulse,lower:-.07,rightX:-.58-.42*pulse,rightZ:-.28-.16*wave,rightElbow:-.38,leftX:-.50,leftZ:.08,leftElbow:-.48,knee:.15,canX:0,toolZ:0};
  default:return {lean:0,lower:0,rightX:0,rightZ:0,rightElbow:0,leftX:0,leftZ:0,leftElbow:0,knee:0,canX:0,toolZ:0};
  }

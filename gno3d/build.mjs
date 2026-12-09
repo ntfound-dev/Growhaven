@@ -7,7 +7,7 @@ export const FIELD_SLOTS=[
 // Existing slot IDs 0–5 stay in their original fenced grid. The six paid
 // expansion IDs occupy the vacant land on either side of the village lane.
 export const FULL_FIELD_SLOTS=Object.freeze([...FIELD_SLOTS.slice(0,6),{x:-5.5,z:5.4},{x:5.5,z:5.4},{x:-5.5,z:10.4},{x:10.2,z:5.4},{x:-5.5,z:15.4},{x:14.9,z:5.4}].map(Object.freeze));
-export const farmFieldSlots=full=>full?FULL_FIELD_SLOTS:FIELD_SLOTS;
+export const farmFieldSlots=(full,v012=false)=>v012?V012_FIELD_SLOTS:full?FULL_FIELD_SLOTS:FIELD_SLOTS;
 // Future expansion land has no slot IDs or write capability under the current realm.
 export const GATE_FIELD_SITES=Object.freeze([
  {x:-10.5,z:16.4},{x:-10.5,z:21},{x:-5.5,z:22.4},
@@ -19,6 +19,9 @@ export const RESERVED_FIELD_SITES=Object.freeze([
  ...[-12.2,12.2].flatMap(x=>[-5.4,-10.2,-15].map(z=>Object.freeze({x,z}))),
  ...GATE_FIELD_SITES,...EAST_MEADOW_FIELDS
 ]);
+// Native V0.1.2 expansion IDs 12–23. All positions were reserved from
+// vegetation by landscapeClear; the older twelve coordinates stay unchanged.
+export const V012_FIELD_SLOTS=Object.freeze([...FULL_FIELD_SLOTS,...RESERVED_FIELD_SITES.slice(0,6),...EAST_MEADOW_FIELDS]);
 function splitFences(count){return FENCES.flatMap((f,index)=>{const n=count(f,index),l=f.length/n;return Array.from({length:n},(_,i)=>({...f,length:l,x:f.x+(f.vertical?0:(i+.5)*l-f.length/2),z:f.z+(f.vertical?(i+.5)*l-f.length/2:0)}));});}
 export const FENCE_SLOTS=splitFences(f=>Math.ceil(f.length/2.6));
 // Stable canonical IDs 0–11 cover the existing perimeter without closing the gate.

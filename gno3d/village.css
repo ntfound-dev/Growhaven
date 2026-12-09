@@ -42,21 +42,6 @@
 .station-emblem{display:grid;place-items:center;flex:none;width:42px;height:42px;border:1px solid #c7b186;border-radius:8px;background:#e5e7ce;color:#456142;font:700 23px Georgia,serif}
 .station-intro p{margin:0;color:#52664d;font-size:12px}
 .station-emblem svg{width:24px;height:24px;display:block}
-.station-panel #directory{display:block;margin:0}
-.directory-group{margin:0;padding:0}
-.directory-group+.directory-group{margin-top:12px}
-.directory-group h3{margin:0;padding:3px 0 5px;font:650 10px/1.2 system-ui;letter-spacing:.09em;text-transform:uppercase;color:#68725e}
-.station-panel #directory .directory-row{display:grid;grid-template-columns:28px minmax(0,1fr) 16px;align-items:center;gap:9px;width:100%;min-height:43px;padding:6px 2px;text-align:left;border:0;border-bottom:1px solid #e2dfd2;border-radius:0;background:transparent;color:#2e4435;box-shadow:none}
-.station-panel #directory .directory-row:last-child{border-bottom:0}
-.directory-emblem,.directory-chevron{display:grid;place-items:center;color:#687c5e}
-.directory-emblem svg{display:block;width:21px;height:21px}
-.directory-chevron svg{display:block;width:14px;height:14px}
-.directory-copy{min-width:0}
-.directory-copy strong,.directory-copy small{display:block}
-.directory-copy strong{font:650 13px/1.2 system-ui;color:#263e30}
-.directory-copy small{font:400 11px/1.3 system-ui;color:#667160;margin-top:2px}
-.station-panel #directory .directory-row:focus-visible{outline:2px solid #758a65;outline-offset:-2px;border-radius:5px}
-@media(hover:hover){.station-panel #directory .directory-row:hover{background:#eeeee2;border-radius:5px}}
 .station-panel #directory-back{align-self:flex-start;background:transparent;color:#456142;border:0;font-weight:650;padding:6px 2px}
 .station-panel #station-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:6px;padding:4px;background:#e7dcc3;border-radius:9px}
 .station-panel #station-views button{background:transparent;border:0;font-weight:700}
@@ -505,17 +490,3 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 .village-map.map-expanded span{font-size:10px;margin:4px 0 1px;letter-spacing:.04em}
 @media(max-height:480px) and (orientation:landscape){.village-map.map-expanded{width:min(200px,45dvh)}}
 
-/* Directory surface: one paper sheet, quiet dividers, distinct from transaction panels. */
-#station-panel.directory-mode:not(.station-recovery){--directory-pad:12px;top:100px;bottom:auto;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 112px);padding:var(--directory-pad);gap:8px;background:#faf6eb;color:#2c4032;border:1px solid #d7cdb7;border-radius:13px}
-#station-panel.directory-mode .station-title{top:calc(-1 * var(--directory-pad));margin:calc(-1 * var(--directory-pad)) calc(-1 * var(--directory-pad)) 0;padding:10px var(--directory-pad);background:#f5efdf;border-bottom:1px solid #ded4bd;border-radius:12px 12px 0 0}
-#station-panel.directory-mode .station-title h2{font:700 19px/1.14 Georgia,serif;letter-spacing:-.02em;margin:2px 0}
-#station-panel.directory-mode .station-title small{font:600 9px/1.2 system-ui;color:#67735f;letter-spacing:.08em}
-#station-panel.directory-mode .station-buttons button{min-width:36px;min-height:36px;background:transparent;border:0;border-radius:7px;padding:4px;color:#52674e}
-#station-panel.directory-mode #station-close{font-size:23px}
-#station-panel.directory-mode .station-intro{padding:0;background:transparent;border:0;border-radius:0}
-#station-panel.directory-mode .station-emblem,#station-panel.directory-mode .station-navigation{display:none}
-#station-panel.directory-mode .station-intro p{font:400 11px/1.35 system-ui;color:#697361}
-#station-panel.directory-mode .community-tools,#station-panel.directory-mode .village-support{margin:0;border-color:#e2dfd2;padding:0}
-#station-panel.directory-mode .community-tools summary,#station-panel.directory-mode .village-support summary{min-height:30px;font:500 11px system-ui;color:#667160}
-@media(max-width:700px){#station-panel.directory-mode:not(.station-recovery){top:auto;bottom:max(10px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right));max-height:min(78dvh,570px)}}
-@media(max-height:480px) and (orientation:landscape){#station-panel.directory-mode:not(.station-recovery){top:8px;bottom:8px;max-height:none;width:min(340px,48vw)}}

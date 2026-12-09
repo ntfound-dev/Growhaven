@@ -62,3 +62,8 @@ body[data-shared-hud] #network{font:500 11px system-ui;color:#665841;margin:0}
 body[data-shared-hud] #village-game-hud svg{display:block;flex:0 0 17px;width:17px;height:17px;overflow:visible}
 body[data-shared-hud] #village-game-hud>div,body[data-shared-hud] #village-camera-actions{flex-shrink:0}
 body[data-shared-hud] #village-camera-actions button{box-sizing:border-box;flex-shrink:0}
+
+#village-menu-community .community-tools{border-top:1px solid #d5c8b3;padding:8px 0}
+#village-menu-community summary{cursor:pointer;font-weight:650;padding:6px 0}
+#village-menu-community .presence-card{margin:8px 0 0}
+#village-menu-community .note{font-size:11px;line-height:1.4}

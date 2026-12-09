@@ -1,0 +1,38 @@
+/* Directory only. Trade, recovery and profession sheets keep their own styles. */
+#station-panel.directory-mode:not(.station-recovery){
+ --dir-paper:#f8f3e8;--dir-ink:#314638;--dir-muted:#687364;--dir-line:#e1d9c9;
+ top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);
+ width:min(336px,calc(100vw - 28px));max-height:min(410px,calc(100dvh - 110px));
+ padding:0;gap:0;background:var(--dir-paper);color:var(--dir-ink);
+ border:1px solid #d4c9b3;border-radius:14px;box-shadow:0 8px 28px #263a3040;
+ overflow:auto;
+}
+#station-panel.directory-mode .station-title{
+ position:static;margin:0;padding:12px 14px 10px;background:transparent;border:0;
+}
+#station-panel.directory-mode .station-title h2{font:700 20px/1.15 Georgia,serif;letter-spacing:-.02em;margin:0}
+#station-panel.directory-mode #station-kicker,#station-panel.directory-mode #sync,
+#station-panel.directory-mode .station-intro,#station-panel.directory-mode .station-navigation,
+#station-panel.directory-mode .community-tools,#station-panel.directory-mode .village-support,
+#station-panel.directory-mode #station-data:empty{display:none}
+#station-panel.directory-mode .station-buttons button{min-width:34px;min-height:34px;padding:0;border:0;background:transparent;color:var(--dir-ink)}
+#station-panel.directory-mode #station-close{font-size:23px}
+.station-panel #directory{display:block;margin:0;padding:0 14px 10px}
+.directory-tabs{display:flex;gap:0;border-bottom:1px solid #ded7c8;margin-bottom:5px}
+.station-panel #directory .directory-tabs button{flex:1;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#687364;min-height:36px;padding:6px;font:600 12px/1.1 system-ui}
+.station-panel #directory .directory-tabs button[aria-pressed=true]{border-bottom-color:#4f6b4b;color:#314638;background:transparent}
+.directory-group{margin:0;padding:0}
+.station-panel #directory .directory-row{display:grid;grid-template-columns:32px minmax(0,1fr) 16px;align-items:center;gap:9px;width:100%;min-height:48px;padding:7px 0;text-align:left;border:0;border-bottom:1px solid #e1d9c9;border-radius:0;background:transparent;color:#314638;box-shadow:none}
+.station-panel #directory .directory-row:last-child{border-bottom:0}
+.directory-emblem,.directory-chevron{display:grid;place-items:center;color:#647b5b}
+.directory-emblem{width:30px;height:30px;background:#e8eadb;border-radius:7px}
+.directory-emblem svg{display:block;width:19px;height:19px}
+.directory-chevron svg{display:block;width:15px;height:15px}
+.directory-copy{min-width:0}
+.directory-copy strong,.directory-copy small{display:block}
+.directory-copy strong{font:650 13px/1.2 system-ui;color:#314638}
+.directory-copy small{font:400 11px/1.3 system-ui;color:#687364;margin-top:2px}
+.station-panel #directory button:focus-visible{outline:2px solid #758a65;outline-offset:-2px}
+@media(hover:hover){.station-panel #directory .directory-row:hover{background:#eeeee2}}
+@media(min-width:701px){#station-panel.directory-mode:not(.station-recovery){top:105px;bottom:auto;right:14px;transform:none}}
+@media(max-height:480px) and (orientation:landscape){#station-panel.directory-mode:not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;max-height:calc(100dvh - 16px);width:min(336px,46vw)}}

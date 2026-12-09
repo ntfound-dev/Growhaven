@@ -32,16 +32,21 @@ export function directoryCopy(s,{estate=false}={}){
 }
 export function stationIcon(doc,key){const svg=doc.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.6");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("aria-hidden","true");const path=doc.createElementNS(NS,"path");path.setAttribute("d",icons[key]??icons.pin);svg.append(path);return svg;}
 export function mountVillageDirectory(root,stations,choose,options={}){
- const doc=root.ownerDocument;
- const buttons=[];
- for(const group of directoryGroups(stations,options)){
-  const section=doc.createElement("section"),heading=doc.createElement("h3");section.className="directory-group";heading.textContent=group.label;section.append(heading);
+ const doc=root.ownerDocument,groups=directoryGroups(stations,options);
+ const tabs=doc.createElement("div");tabs.className="directory-tabs";tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Destination categories");
+ const buttons=[],sections=[],tabButtons=[];
+ const activate=index=>{for(let i=0;i<sections.length;i++){sections[i].hidden=i!==index;tabButtons[i].setAttribute("aria-pressed",String(i===index));}root.dataset.category=String(index);};
+ root.replaceChildren(tabs);
+ for(const [index,group] of groups.entries()){
+  const tab=doc.createElement("button");tab.type="button";tab.dataset.directoryTab=String(index);tab.textContent=index===0?(options.estate?"Estate":"Village"):(options.estate?"Travel":"Gates");tab.setAttribute("aria-controls","directory-group-"+index);tab.onclick=()=>activate(index);tabs.append(tab);tabButtons.push(tab);
+  const section=doc.createElement("section");section.className="directory-group";section.id="directory-group-"+index;section.setAttribute("aria-label",group.label);
   for(const s of group.stations){const b=doc.createElement("button"),icon=doc.createElement("span"),copy=doc.createElement("span"),title=doc.createElement("strong"),sub=doc.createElement("small"),arrow=doc.createElement("span");
    b.type="button";b.className="directory-row";b.dataset.station=s.id;b.setAttribute("aria-pressed","false");
-   icon.className="directory-emblem";icon.append(stationIcon(doc,isGate(s)?"gate":s.id));copy.className="directory-copy";[title.textContent,sub.textContent]=directoryCopy(s,options);copy.append(title,sub);
+   icon.className="directory-emblem";icon.append(stationIcon(doc,s.id));copy.className="directory-copy";[title.textContent,sub.textContent]=directoryCopy(s,options);copy.append(title,sub);
    arrow.className="directory-chevron";arrow.append(stationIcon(doc,"arrow"));b.append(icon,copy,arrow);b.onclick=()=>choose(s);section.append(b);buttons.push(b);
   }
-  root.append(section);
+  root.append(section);sections.push(section);
  }
- return {select:id=>{for(const b of buttons)b.setAttribute("aria-pressed",String(b.dataset.station===id));}};
+ tabs.hidden=groups.length<2;activate(0);
+ return {reset:()=>activate(0),select:id=>{for(const b of buttons)b.setAttribute("aria-pressed",String(b.dataset.station===id));}};
 }

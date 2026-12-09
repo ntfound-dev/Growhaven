@@ -47,7 +47,7 @@ function moveVillage(x,z,dx,dz,obstacles){
 }
 const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,session:full?createVillageSession(createWorldWallet({realm,gameplayFactory:full?async()=>{const sdk=await import("./assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});}:null,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:command=>animateConfirmed(command),onChange:()=>{renderViews();updateDock();hud.refresh();}});
 const hud=mountVillageHUD({full,v012,estate,trading,openDirectory:()=>{choose(null);setPanel(true);},openMap:()=>showMap(true),showFeed:()=>el("open-feed").click(),guideToExit:()=>{choose(STATIONS.find(s=>s.id==="farm"));setPanel(true);}});
-if(full){document.body.dataset.sharedHud="true";el("village-menu-wallet-status").after(el("network"));if(!estate)el("return-farm").textContent="Farm Gate";}
+if(full){document.body.dataset.sharedHud="true";el("village-menu-wallet-status").after(el("network"));const community=document.querySelector(".community-tools");el("village-menu-community").append(community);community.open=false;community.hidden=!!estate;document.querySelector(".village-support").hidden=true;el("open-feed").addEventListener("click",()=>{if(el("village-game-menu").open)el("village-game-menu").close();},{capture:true});if(!estate)el("return-farm").textContent="Farm Gate";}
 const livestock=mountLivestockPresentation(trading,{full,v012,onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
 const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:"Help your neighbours and earn Coin.",ranks:"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
 const directory=mountVillageDirectory(el("directory"),STATIONS,choose,{estate:!!estate});
@@ -130,7 +130,7 @@ el("return-farm").addEventListener("click",allowTravel);
 el("station-action").addEventListener("click",allowTravel);
 function setPanel(open){
  el("station-panel").hidden=!open;el("station-toggle").setAttribute("aria-expanded",String(open));
- if(open)el("station-close").focus();else {if(!trading.state().busy)choose(STATIONS.find(s=>s.id===near)??null);el("village-scene").querySelector("canvas")?.focus();}
+ if(open){const panel=el("station-panel");if(!selected)directory.reset();panel.scrollTop=0;el("station-close").focus({preventScroll:true});}else {if(!trading.state().busy)choose(STATIONS.find(s=>s.id===near)??null);el("village-scene").querySelector("canvas")?.focus();}
 }
 function openNearby(){
  if(!el("station-panel").hidden){setPanel(false);return;}
@@ -156,7 +156,7 @@ addEventListener("keydown",e=>{
 });
 function choose(s){selected=s;stationView=s?.room||s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(portalEstate(s)?null:s);render();renderViews();updateDock();}
 function render(){
- const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??(estate?"Your estate":"Explore the village");el("station-detail").textContent=s?descriptions[s.id]:"Choose a destination to find your way.";
+ const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??(estate?"Your estate":"Village directory");el("station-detail").textContent=s?descriptions[s.id]:"Choose a destination to find your way.";
  directory.select(s?.id);
  const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?"./play.html?mode=world-v012&workspace=starter":villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href="./village.html?realm=v012";a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();

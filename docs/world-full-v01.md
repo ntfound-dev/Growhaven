@@ -252,3 +252,6 @@ Public Village road finish: connected sandstone paving replaces the stretched di
 
 
 Village Directory redesign: one compact paper surface with grouped services and profession gates, thin separators, consistent SVG icons and plain navigation hint. Shared directory module supports public and private estates; destination selection, signed station actions, recovery and map guide remain unchanged. Removed previous card-list CSS. Browser regression checks group count, all eight destinations and guide interaction. No smart contract changes.
+
+
+Directory second pass: two category tabs limit the visible destinations to four at a time, no long vertical scroll on normal portrait screens. Centered compact bottom sheet, distinct profession icons, no duplicate heading or sync control. Community/presence settings relocated into shared Menu, with feed and account actions preserved. Dedicated stylesheet replaces the first-pass directory rules, and browser checks verify tab switching, compact size and guide navigation. No SC changes.

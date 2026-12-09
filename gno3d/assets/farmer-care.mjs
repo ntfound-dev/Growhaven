@@ -1,6 +1,5 @@
 import {createRpc,WORLD_V012_REALM} from "../chain/gno-rpc.mjs";
 const toolKinds=["hoe","sickle","wateringCan","sprayer","irrigationKit"];
-const label=s=>s.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,x=>x.toUpperCase());
 function parts(raw,version){const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid Farmer response");const p=m[1].split("|");if(p.shift()!==version)throw Error("Unsupported Farmer response");return p;}
 function integer(s,max=Number.MAX_SAFE_INTEGER){if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))||Number(s)>max)throw Error("Invalid Farmer number");return Number(s);}
 function bool(s){if(!["true","false"].includes(s))throw Error("Invalid Farmer flag");return s==="true";}
@@ -17,20 +16,17 @@ export function mountFarmerCare({root,dialog,getState,getIndex,getBed,submit,rpc
   if(scope?.realm!==WORLD_V012_REALM||!starterLandTitle(s.profile))return;
   const ticket=request,doc=root.ownerDocument;root.hidden=false;
   const add=(tag,text,parent=root)=>{const el=doc.createElement(tag);el.textContent=text;parent.append(el);return el;};
-  add("h3","Field care & equipment");add("p","Reading Onyx…");
+  add("h3","Field care");add("p","Reading Onyx…");
   const query=(method,arg)=>rpc.queryRealm(scope.realm,method,arg);
-  const results=await Promise.allSettled([query("WeatherState").then(parseWeather),bed?.source==="land"?query("FieldCareState",[scope.account,"land",index]).then(parseFieldCare):Promise.resolve(null),query("FarmEquipmentState",scope.account).then(parseFarmEquipment)]);
+  const results=await Promise.allSettled([bed?.source==="land"?query("FieldCareState",[scope.account,"land",index]).then(parseFieldCare):Promise.resolve(null)]);
   const current=getState();if(ticket!==request||!dialog.open||current?.scope?.account!==scope.account||current.scope.realm!==scope.realm||getIndex()!==index)return;
-  const value=i=>results[i].status==="fulfilled"?results[i].value:null,weather=value(0),care=value(1),tools=value(2);root.replaceChildren();
-  add("h3","Field care");add("p",weather?"Weather: "+label(weather.kind):"Weather unavailable");
+  const value=i=>results[i].status==="fulfilled"?results[i].value:null,care=value(0);root.replaceChildren();
+  add("h3","Field care");
   if(care){add("p","Moisture "+care.moisture+"% · Fertility "+care.fertility+"%");add("p",care.ready?(care.pests?"Pests detected":"No pests")+" · "+(care.disease?"Disease detected":"No disease"):"Empty field");}else add("p","Field care unavailable");
   const stock=current.profile?.business?.stock;
-  function button(command,parent=root){const b=add("button",command.label,parent);b.type="button";b.disabled=!!current.busy||!!current.pending;b.onclick=()=>{const latest=getState();if(ticket!==request||!dialog.open||latest?.scope?.account!==scope.account||latest.scope.realm!==scope.realm||latest.busy||latest.pending||!starterLandTitle(latest.profile)||getIndex()!==index)return;if(command.action!=="RepairFarmTool"&&getBed(index)?.job?.ready!==care?.ready)return;submit({action:command.action,args:command.args});};}
+  function button(command,parent=root){const b=add("button",command.label,parent);b.type="button";b.disabled=!!current.busy||!!current.pending;b.onclick=()=>{const latest=getState();if(ticket!==request||!dialog.open||latest?.scope?.account!==scope.account||latest.scope.realm!==scope.realm||latest.busy||latest.pending||!starterLandTitle(latest.profile)||getIndex()!==index)return;if(getBed(index)?.job?.ready!==care?.ready)return;submit({action:command.action,args:command.args});};}
   for(const cmd of careCommands({care,bed,stock,index,now:Date.now()}))button(cmd);
-  add("h3","Equipment NFTs");
-  if(!tools){add("p","Equipment unavailable");return;}
-  if(!tools.length)add("p","No Farmer equipment owned");
-  for(const t of tools){const row=add("div","");row.className="farmer-care-row";add("span",label(t.kind)+" #"+t.id+" · "+t.uses+"/"+t.max+(t.listed?" · Listed":""),row);if(!t.listed&&t.uses<t.max&&stock?.parts>0)button({label:"Repair · 1 Parts",action:"RepairFarmTool",args:[t.id]},row);}
+
  }
  return {refresh,reset};
 }

@@ -56,3 +56,10 @@ body.full-world #farm-hud-dock>#notice.visible{transform:none}
 
 /* The existing build control moves into the compact menu for V0.1.2. */
 #farm-top-navigation>.mode>#build-toggle[aria-pressed="true"]{background:#ffffff24!important;color:var(--paper-gold)}
+
+/* Weather belongs to the existing location plaque, not a floating panel. */
+#farm-weather[hidden]{display:none!important}
+#farm-weather{display:flex;align-items:center;gap:3px;min-width:0;margin-top:2px;color:var(--paper-on-wood);font:600 10px/1.15 var(--paper-body);letter-spacing:0;white-space:normal;overflow-wrap:normal}
+#farm-weather svg{width:13px;height:13px;flex:none;color:#efd18a}
+#farm-weather[data-weather="rain"] svg,#farm-weather[data-weather="heavyRain"] svg{color:#b9d8e6}
+#farm-weather[data-weather="drought"] svg{color:#efb477}

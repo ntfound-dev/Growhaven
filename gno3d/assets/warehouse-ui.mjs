@@ -35,6 +35,7 @@ export function renderWarehouse(root,profile,{locked=false,canAct=()=>true,submi
    const meter=node("meter");meter.min=0;meter.max=tool.max;meter.value=tool.uses;meter.setAttribute("aria-label","Remaining durability");
    copy.append(meter,node("small","",tool.uses+" / "+tool.max+" durability"+(tool.listed?" · Listed":"")));
    const carry=node("button","warehouse-nft-carry",equipment.carriedId===tool.id?"Store tool":"Carry tool");carry.type="button";carry.disabled=locked||!canAct()||(! (equipment.carriedId===tool.id)&&(tool.listed||tool.uses<=0));carry.setAttribute("aria-pressed",String(equipment.carriedId===tool.id));carry.onclick=()=>{if(!carry.disabled&&canAct())equipment.onCarry?.(tool.id);};copy.append(carry);
+   if(!tool.listed&&tool.uses<tool.max){const repair=node("button","warehouse-nft-carry","Repair · 1 Parts");repair.type="button";repair.disabled=locked||!canAct()||!(profile.business?.stock?.parts>0);repair.onclick=()=>{if(!repair.disabled&&canAct())submit({action:"RepairFarmTool",args:[tool.id]});};copy.append(repair);}
    card.append(img,copy);grid.append(card);
   }
   section.append(grid);root.append(section);

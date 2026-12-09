@@ -1,0 +1,107 @@
+# Growhaven — Design system
+
+Status: implementation baseline, 9 December 2026. Source reviewed at `cc523ebdee783b3cd8f881e410a6c085cd43e469`. The current public release is V0.1.2. This file records the actual Quest Board-derived palette and the acceptance rules; it does not assert that every viewport or wallet flow has passed. See [world-first UI/UX specification](docs/ui-ux-redesign.md) for earlier research and [current status](docs/current-status.md) for release context. No private GDD content is included.
+
+## A. Visual direction
+
+A warm, stylized farming and village game, not a SaaS dashboard. Think of the handcrafted warmth of Stardew Valley and Animal Crossing as inspiration, not assets to copy. The actual Growhaven scene, timber signboards, paper records, crops, animals, sacks, coins and tools determine the UI. Keep the player visible during ordinary gameplay. One memorable focal point per screen: the item, illustration, reward or main action. English player-facing copy, sentence case, with consistent action and completion verbs.
+
+## B. Source of truth
+
+`gno3d/assets/palette.css` owns the shared tokens. The Quest Board is the reference (`quest-board-ui.css`, `quest-trade-ui.css`).
+
+| Token | Exact value | Use |
+|---|---|---|
+| paper-wood | #6B4A2B | Timber header/frame |
+| paper-paper | #FBEFC9 | Paper surface |
+| paper-ink | #3B2A14 | Primary text |
+| paper-muted | #574229 | Secondary text |
+| paper-line | #A58657 | Row separators |
+| paper-on-wood | #FFF6E4 | Header/button text |
+| paper-gold | #F2C14E | Selected tab/coin |
+| paper-gold-line | #B58A36 | Gold outline |
+| paper-chip | #E4D2A9 | Neutral chip |
+| paper-tab | #F4DFAC | Inactive tab |
+| paper-forest | #354D3B | Section emphasis |
+| paper-primary | #56734B | Main action |
+| paper-primary-line | #1F3A16 | Button edge |
+| paper-reward | #946021 | Reward text |
+| paper-focus | #91672C | Keyboard focus |
+| paper-warning | #F8DEA0 | Warning fill |
+| paper-warning-line | #BA8C32 | Warning edge |
+| paper-warning-ink | #4D3516 | Warning text |
+| paper-danger | #943B2A | Destructive action |
+| paper-danger-line | #A34432 | Destructive edge |
+| paper-backdrop | #161B15B8 | Dialog backdrop |
+| paper-frame-shadow | #3B2A1466 | Timber depth |
+| hud-control | #304B3B | Compact world controls |
+| hud-control-hover | #3D604A | Control hover |
+| hud-control-ink | #F1F4E9 | HUD text |
+| hud-control-line | #839B79 | HUD edge |
+| hud-action | #52784B | Active HUD control |
+| hud-focus | #E8CC8C | HUD focus |
+
+Typography: `--paper-display: Georgia, serif`; `--paper-body: system-ui, sans-serif`. Target 12px minimum in stations/HUD, 14px in dialogs; 16px on mobile text inputs; headings 22–24px and 17px primary action. Body line-height 1.35–1.5; keep copy under 80 characters per line where practical. Radius 10px, primary radius 14px, primary minimum height 54px, content gutter 12px, bottom 16px.
+
+Calculated WCAG contrast (opaque token pairs, not a rendered accessibility audit): ink/paper 11.98:1; muted/paper 8.25:1; cream/wood 7.41:1; cream/primary 4.95:1; danger/paper 6.27:1; HUD ink/control 8.59:1.
+
+## C. Component contracts
+
+| Component | Default | Interaction |
+|---|---|---|
+| Timber header | 3px wood frame, cream text, 22–24px Georgia, 52–54px header minimum; Quest Board uses an 80px header grid | Close button 34–36px minimum; visible focus; keep header sticky where useful |
+| Paper | One surface, thin row separators, no nested decorative cards | Scroll content rather than horizontal overflow |
+| Chip | Neutral chip or paper-tab, rounded | Active gold, explicit aria-pressed, fine-pointer hover paper-tab |
+| Icon tab | Quest Board 40px circle, 24px icon, 2px wood edge, 12px label | Gold on selection; no decorative animations |
+| Primary | 54px minimum, 2px dark border, 6px lower edge, 14px radius, cream Georgia 17px | Active shifts 4px, hover hud-action where used, disabled .55; keep one emphasized action per decision |
+| Destructive | Transparent, danger text and 2px danger edge, 44px minimum | Explicit confirmation if destructive; no preselected consent |
+| Warning | Warning fill, warning ink, 1px warning edge, 7px radius | Actionable message; technical details disclosed separately |
+| Empty | Transparent surface, existing item art when helpful, 22px heading, short copy | One relevant action only if actually supported |
+| Coin | Gold or reward text, tabular quantity | Authoritative balance only, never invent a missing balance |
+| Modal | Paper, 3px wood, dark backdrop, 14px body | Focus return, block conflicting movement, reduced motion; max-height based on viewport |
+
+Navigation controls are not transaction CTAs. Disabled actions remain disabled according to the actual controller. Do not move or duplicate listeners to make a panel look functional.
+
+## D. Acceptance rules
+
+- At 360px width and short landscape, no horizontal overflow. A primary action must be fully visible in the initial decision view where possible; if required security text makes scrolling unavoidable, keep it accessible without hiding warnings. Test actual bounding rectangles, not only source CSS.
+- Every decision screen has one visually dominant action or focal element. Do not use layered decorative cards, gradients as decoration, identical shadowed rounded cards, spaced ALL CAPS kickers, middle-dot metadata, trailing arrows, split-colored/italic titles, meaningless numbers or motion on every surface.
+- Text is readable at the minimum sizes above. Visible keyboard focus and reduced-motion support. Text or icon plus text conveys status, not color alone.
+- Use game vocabulary and consistent verbs. Never display raw errors as the primary message. Preserve technical details separately when useful. Distinguish pending, confirmed, failed and unavailable. Never promise a reward or inventory item before confirmation.
+- Verify actual screenshots at portrait 360px, desktop and short landscape. Review composition against the scene, remove at least one nonfunctional accessory during redesign, and check controls with actual browser input. Automated CI screenshots are evidence, not a substitute for human visual review.
+
+## E. Surface inventory and audit
+
+All entries below refer to existing source. "Migrated" means CSS ownership moved, not visual acceptance.
+
+| Surface | Source owner | Status / outstanding |
+|---|---|---|
+| Quest Board, ranks, referral | assets/quest-board-ui.css, quest-trade-ui.css, village-leaderboard.css | Reference; validate primary action and scroll on 360px |
+| NPC Market | assets/village-market.css | Migrated; corrected four remaining 10–11px declarations; verify computed cascade |
+| Livestock Exchange | assets/village-livestock-ui.css | Migrated; validate NFT and checkout states |
+| Civic Hall, GROW | assets/grow-exchange.css, grow-exchange-forms.css, grow-exchange-review.mjs | Migrated; manual approval and exact allowance tests required |
+| Chef and Craftsman | assets/estate-production-ui.css, estate-production-ui.mjs | Shared production book; verify slot selection and pickup |
+| Home and Warehouse | assets/home-warehouse-ui.css, warehouse-ui.mjs | Shared stock view; do not invent transfer ledger |
+| Directory and HUD | assets/village-directory.css, village-hud.css, village-menu-ui.css, graphics-ui.css, world-hud.mjs | Migrated in part; farm dock CSS remains in JS |
+| Town Feed | assets/town-feed-ui.css, town-feed.mjs | Fictional clips; hidden in private estates |
+| Farmer | assets/farmer-fields-ui.css, farm-journal-ui.css, equipped-tool-ui.mjs | Migrated; verify actual NFT reader and field actions |
+| Rancher | assets/ranch-care-ui.css, live-ranch.mjs, animal-workspace.mjs | Migrated; live/practice separation, verify selected care action |
+| Wallet and Recovery | assets/farm-wallet-ui.css, village-session-ui.css, village-recovery-ui.css | Migrated; safety review and real Adena tests still required |
+| Launcher/loading | launcher.css, assets/entry-ui.css | Migrated; original art and real loading status, no fake percentage |
+| Base and legacy | style.css, village.css, assets/player-ui.css | **Open**: old cascade and compact text remain; migrate by actual visible surface, not global search/replace |
+
+Static audit at the baseline: declarations below 12px found in 74 rules in style.css, 81 in village.css, 13 in player-ui.css and 4 in village-market.css (simple regex scan, includes legacy and overridden rules, not computed styles). This checkpoint fixes four market rules, two field HUD rules and a redundant recovery link. Remaining declarations must be traced by mode and viewport before removal. Identical rules can be intentional inside different media queries; do not delete blindly.
+
+## F. Verification order and release gate
+
+1. Keep the Quest Board reference and common palette stable.
+2. Verify CI on the latest main commit, not a prior SHA. Fix actual regressions; update obsolete copy/style assertions without dropping safety assertions.
+3. Capture rendered screenshots at 360px, landscape, desktop and each profession; inspect them. Verify menu, empty, disabled, pending, recovery, checkout and confirmed states.
+4. Audit remaining base/legacy CSS by computed style and usage; consolidate by surface. No broad replacements, no contract changes.
+5. Test live testnet wallet and movement/production on physical devices with explicit user authorization. Report which actions were actually exercised.
+
+Evidence before this checkpoint: [frontend #58](https://github.com/ntfound-dev/Growhaven/actions/runs/48282739689) passed. [browser #384](https://github.com/ntfound-dev/Growhaven/actions/runs/48282739657) had seven successful jobs and two failed Onyx jobs due to case-sensitive ownership copy. [frontend #59](https://github.com/ntfound-dev/Growhaven/actions/runs/48283731171) failed two obsolete loading-source assertions. The checkpoint updates these assertions and retains the recovery and ownership guards. Latest CI and production status must be checked again. Screenshot artifacts were not personally inspected during this source audit; no physical-device or live signing verification is claimed.
+
+## G. Auto-sign security
+
+Source: `gno3d/chain/gameplay-session.mjs`, `world-wallet.mjs`, farm/village session dialogs. Default duration 10 minutes, budget 500000 ugnot (0.5 GNOT); grant and revoke fees separate. Grant is realm-wide (`vm/exec:<realm>`), not an on-chain per-function restriction. The application allowlist limits delegated production actions; do not imply that the on-chain grant is restricted to those functions. Marketplace and GROW remain outside the grant. Use disposable testnet wallets. A compromised key can transfer game assets and Coin. Consent must be explicit and unchecked initially, not hidden. Do not expand realm, duration, spending limit, allowlist, or transaction retries for UI reasons. Reload discards the local key but does not revoke the grant. Revoke in Adena; expiry alone is not evidence of confirmed revocation. An unresolved request blocks further writes; recovery must verify the original request before enabling play. Never auto-resubmit or replace manual approval with a styling workaround.

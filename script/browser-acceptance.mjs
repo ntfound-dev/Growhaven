@@ -315,7 +315,7 @@ async function worldScenarios(browser,c){
   await page.locator("#farm-barn-dialog").waitFor({state:"visible"});
   assert.equal(await page.locator("#farm-barn-title").textContent(),"Chicken Coop");assert.equal(await page.locator("#farm-barn-dialog header").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(107, 74, 43)");assert.ok(await page.locator("#farm-barn-dialog").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   assert.equal(await page.locator("#farm-barn-content .barn-slot-unassigned:visible").count(),3);
-  assert.match(await page.locator("#farm-barn-content").textContent(),/ownership unavailable/);
+  assert.match(await page.locator("#farm-barn-content").textContent(),/ownership unavailable/i);
   await shot("private-chicken-coop");await page.locator("#farm-barn-close").click();
   // Invoke the real pending journal through its existing module, only in this ephemeral test context.
   await page.evaluate(async ({account,hash})=>{

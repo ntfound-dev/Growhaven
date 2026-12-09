@@ -6,7 +6,7 @@
 #entry-screen .entry-masthead img{display:block;width:clamp(132px,30vw,220px);height:auto}
 #entry-screen .entry-landscape{width:min(100%,560px);display:grid;place-items:center;min-height:0}
 #entry-screen .entry-landscape svg{display:block;width:100%;height:auto;max-height:36dvh}
-#entry-screen .entry-content{display:grid;justify-items:center;gap:10px;width:min(100%,330px);text-align:center}
+#entry-screen .entry-content{display:grid;justify-items:center;gap:10px;width:min(100%,330px);text-align:center;background:none;border:0;box-shadow:none}
 #entry-screen .entry-heading{display:grid;gap:6px}
 #entry-screen #entry-title{font:700 24px/1.2 var(--paper-display);margin:0}
 #entry-screen #entry-message{font:400 14px/1.45 var(--paper-body);color:var(--paper-muted);margin:0;overflow-wrap:anywhere}

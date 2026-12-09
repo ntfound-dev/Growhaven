@@ -18,8 +18,8 @@ test("retired 2D edition is not shipped",()=>{
 
 test("entry splash uses inline landscape art and preserves recovery actions",()=>{
  const html=readFileSync(file("gno3d/play.html"),"utf8");
- const css=readFileSync(file("gno3d/assets/player-ui.css"),"utf8");
- assert.match(html,/class="entry-masthead"/);
+ const css=readFileSync(file("gno3d/assets/entry-ui.css"),"utf8");
+ assert.match(html,/class="entry-masthead"/);assert.match(html,/src="\.\/assets\/growhaven-logo\.webp"/);assert.match(html,/href="\.\/assets\/entry-ui\.css"/);
  assert.match(html,/class="entry-content"/);
  for(const id of ["entry-screen","entry-title","entry-message","entry-recovery","entry-connect","entry-error-details","entry-error-text","entry-reload"])assert.equal(html.split('id="'+id+'"').length,2,id);
  assert.match(html,/role="progressbar" aria-label="Loading farm"/);

@@ -179,8 +179,7 @@
 /* Wallet dialogs share the same compact surface, typography and controls. */
 .session-metrics>div{display:grid;gap:3px;padding:8px;background:#f0e8da;border:1px solid #e1d5c3;border-radius:9px}
 
-/* Wallet help: compact recovery controls without changing the review requirement. */
-#full-recovery-dialog>a{display:inline-block;margin-top:8px;color:#78644b;font:600 11px/1.4 system-ui;text-underline-offset:2px}
+
 
 
 /* Farm journal and shared bag: same parchment system as wallet and warehouse. */
@@ -201,8 +200,8 @@
 
 /* Compact contextual field HUD; retain full-size primary gameplay action. */
 .full-world .controls #actions:has(#field-seed-trigger:not([hidden])){gap:4px}
-.full-world .controls #actions:has(#field-seed-trigger:not([hidden]))>#target{font:550 10px/1.25 system-ui,sans-serif;padding:4px 7px;border-radius:6px;max-width:min(150px,42vw);overflow-wrap:anywhere}
-.full-world .controls #field-seed-trigger:not([hidden]){min-height:32px;height:auto;max-width:min(150px,42vw);width:max-content;padding:5px 8px;border-radius:7px;font:600 11px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
+.full-world .controls #actions:has(#field-seed-trigger:not([hidden]))>#target{font:550 12px/1.25 system-ui,sans-serif;padding:4px 7px;border-radius:6px;max-width:min(150px,42vw);overflow-wrap:anywhere}
+.full-world .controls #field-seed-trigger:not([hidden]){min-height:32px;height:auto;max-width:min(150px,42vw);width:max-content;padding:5px 8px;border-radius:7px;font:600 12px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
 .full-world .controls #field-seed-trigger:focus-visible{outline:2px solid var(--hud-focus);outline-offset:2px}
 
 /* Resource icons reuse the same faceted artwork as the bag and marketplace. */

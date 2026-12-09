@@ -23,3 +23,6 @@ All 18 typed NFTs now share one validated parser. Rancher warehouse, Chef pantry
 
 ## 3D equipment and animal targeting
 Rancher, Chef and Craftsman now use one lightweight model builder for their own NFT equipment; carry/store is a presentation selection, not a ledger write. Large machines are scaled down only when carried. Ranch cattle and hen care points use the scene portfolio ordering and freshly validate the exact NFT ID before showing actions. The shared flock feed point continues to list animals. Hive/colony 3D ownership mapping still needs a dedicated pass; no invented ownership or local production. Browser/real wallet checks are still required.
+
+## Live ranch visuals
+V0.1.2 apiary uses confirmed owned hives and colonies. The six physical hive stands remain fixtures; missing hive NFTs do not show boxes or bees, and occupied hive interactions are bound to the displayed NFT ID. Water levels, health marks, cattle manure and feed/water props use the last successful chain read. Practice remains isolated. Additional hive ownership beyond six physical stands remains accessible through the general apiary panel but needs physical expansion planning. Cow/hen animations are cosmetic; no local rewards or live health simulation. Device/wallet checks pending.

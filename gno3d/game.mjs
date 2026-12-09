@@ -909,8 +909,8 @@ async function openLiveRanch(kind,point){
  clearInput();vx=vz=0;barnDialog.dataset.kind=kind;$("farm-barn-title").textContent=kind==="apiary"?"Apiary":kind==="hen"?"Chicken Coop":"Cattle Barn";$("farm-barn-art").src=kind==="apiary"?"./assets/apiary.svg":"./assets/nft/"+kind+".svg";$("farm-barn-purpose").textContent="Care for your owned animals. Changes require confirmed transactions.";
  const root=$("farm-barn-content");root.textContent="Reading owned assets and care status…";barnDialog.showModal();$("farm-barn-close").focus();
  const current=()=>{const n=chainWorld.state();return barnDialog.open&&barnDialog.dataset.kind===kind&&n.scope?.account===s.scope.account&&n.scope.realm===s.scope.realm&&!n.busy&&!n.pending&&activeWorkspace==="rancher"&&Math.hypot(player.position.x-point.x,player.position.z-point.z)<=2.2;};
- const animalId=kind!=="apiary"&&Number.isInteger(point.slot)?ranchScene.animalId(kind,point.slot):undefined;
- try{const data=await readLiveRanch(s.scope,kind);if(!current())return;renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});},Math.floor(Date.now()/1000),{...point,animalId});}catch(e){if(current()){console.warn("Ranch care read",e);root.textContent="Could not load care status. Check your connection, then reopen the barn.";}}
+ const animalId=kind!=="apiary"&&Number.isInteger(point.slot)?ranchScene.animalId(kind,point.slot):undefined,hiveId=kind==="apiary"&&point.slot>=0?ranchScene.apiary.hiveId(point.slot):undefined;
+ try{const data=await readLiveRanch(s.scope,kind);if(!current())return;ranchScene.setLiveCare(kind,data);renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});},Math.floor(Date.now()/1000),{...point,animalId,hiveId});}catch(e){if(current()){console.warn("Ranch care read",e);root.textContent="Could not load care status. Check your connection, then reopen the barn.";}}
 }
 function openApiary(){
  if(v012Mode&&!ranchPreview){if(!barnDialog.open&&target)void openLiveRanch("apiary",{...target});return;}
@@ -1457,7 +1457,10 @@ const ranchScene=fullMode?buildRanchScene(T,(()=>{buildArea="rancher";const root
 async function refreshRanchAnimals(profile,scope){
  const request=++ranchRead;if(!ranchScene)return;ranchScene.setAnimals(null,ranchPreview);
  if(ranchPreview||activeWorkspace!=="rancher"||!scope||!ownedWorkspaces(profile).some(w=>w.id==="rancher"))return;
- try{const portfolio=await readNftPortfolio(scope.account,{realm:scope.realm});if(request===ranchRead&&activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===scope.account)ranchScene.setAnimals(portfolio);}catch{/* Unknown ownership remains empty; the barn shows the read error. */}
+ const current=()=>request===ranchRead&&activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===scope.account;
+ try{const portfolio=await readNftPortfolio(scope.account,{realm:scope.realm});if(!current())return;ranchScene.setAnimals(portfolio);
+  if(v012Mode)await Promise.allSettled(["cow","hen","apiary"].map(async kind=>{const data=await readLiveRanch(scope,kind,undefined,portfolio);if(current())ranchScene.setLiveCare(kind,data);}));
+ }catch{/* Unknown ownership remains empty; the barn shows the read error. */}
 }
 // Detach inactive worksite roots from the rendered scene rather than teleporting
 // through a combined map. Shared terrain, home, storage and travel stay mounted.

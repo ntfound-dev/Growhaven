@@ -44,23 +44,25 @@ export function createRanchActors(T,root){
   return {g,body,neck,head,torso,jaw,tail,legs,label,s,i};
  }
  const cows=COW_STALLS.map(cow);
- let preview=false,clockStart=null,now=0,samples=[],workingSlot=-1,workBlend=0;
+ let preview=false,clockStart=null,now=0,samples=[],workingSlot=-1,workBlend=0,liveCare=null;
+ function setLiveCare(data){liveCare=data;}
  function setMilking(slot,blend=0){workingSlot=slot;workBlend=Math.max(0,Math.min(1,blend));}
- function setAnimals(count,p){setMilking(-1);preview=p;clockStart=null;now=0;samples=preview?cows.map((_,i)=>createSampleCow(i)):[];cows.forEach((c,i)=>{c.g.visible=i<count;c.label.visible=false;});}
+ function setAnimals(count,p){setMilking(-1);preview=p;liveCare=null;clockStart=null;now=0;samples=preview?cows.map((_,i)=>createSampleCow(i)):[];cows.forEach((c,i)=>{c.g.visible=i<count;c.label.visible=false;});}
  function status(i){return preview&&samples[i]?sampleCowStatus(samples[i],now):null;}
  function care(i,action){return preview&&samples[i]?applySampleCare(samples[i],action,now):false;}
  function update(t){
   if(clockStart===null)clockStart=t;const elapsed=Math.max(0,t-clockStart);now=elapsed;
-  for(const c of cows){if(!c.g.visible)continue;const q=preview?sampleCowPose(samples[c.i],elapsed,c.i):cowLife(elapsed,c.i,false),w=elapsed+c.i;
+  for(const c of cows){if(!c.g.visible)continue;const q=preview?sampleCowPose(samples[c.i],elapsed,c.i):cowLife(elapsed,c.i,false),w=elapsed+c.i,care=liveCare?.animals?.[c.i]?.status;
+   if(!preview){const valid=care&&!care.legacy;const fed=valid&&care.fed>Date.now()/1000,water=(liveCare?.water??0)>0;if(q.state==="eat"&&!fed||q.state==="drink"&&!water){Object.assign(q,{state:"idle",x:0,z:0,pitch:0,chew:0,blend:0});}if(valid&&care.sick)Object.assign(q,{state:"sick",sick:1,energy:.3,x:0,z:0,pitch:.27,chew:0});}
    const milking=workingSlot===c.i&&workBlend>0;const contact=milking?null:troughContact(q.state,q.blend),pose=milking?{x:0,z:-workBlend,pitch:0}:contact??q,ill=milking||contact?0:q.sick;
    c.g.position.set(c.s.x+pose.x,0,c.s.z+pose.z);
    c.body.position.y=-ill*.24;c.body.rotation.z=.055*ill*Math.sin(w);c.torso.scale.y=.62*(1+.025*Math.sin(w*1.7));
    c.neck.rotation.x=pose.pitch+(contact?0:.025*Math.sin(w*1.1));c.head.rotation.y=contact?0:q.state==="hungry"?.16*Math.sin(w*3):.035*Math.sin(w);
    c.jaw.position.y=-.30-.045*q.chew;c.tail.rotation.z=(q.state==="hungry"?.5:.20)*Math.sin(w*2.3)*q.energy;
    c.legs.forEach((l,i)=>{const stepping=contact&&q.blend<.98?.13*Math.sin(w*11+i*Math.PI):0;l.rotation.x=ill*(i%2?.26:-.26)+stepping+(q.state==="hungry"?.07*Math.sin(w*4+i):0);});
-   c.label.visible=preview&&["hungry","thirsty","sick","recover"].includes(q.state);
-   if(c.label.visible)c.label.material=statusMaterial(q.state);
+   const status=preview?q.state:care?.sick?"sick":!care||care.legacy?"idle":care.thirst>70?"thirsty":care.hunger>70?"hungry":"idle";c.label.visible=["hungry","thirsty","sick","recover"].includes(status);
+   if(c.label.visible)c.label.material=statusMaterial(status);
   }
  }
- setAnimals(0,false);return {setAnimals,update,status,care,setMilking};
+ setAnimals(0,false);return {setAnimals,setLiveCare,update,status,care,setMilking};
 }

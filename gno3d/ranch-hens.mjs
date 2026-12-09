@@ -58,22 +58,23 @@ export function buildChickenCoop(T,root,block){
   const feet=[-1,1].map(side=>{const leg=group(body,side*.10,.21,0);shape(leg,0xd5a34b,0,-.09,0,.035,.12,.035);shape(leg,0xd5a34b,0,-.19,.05,.085,.025,.095);return leg;});
   return {g,body,head,feet,n,i,nest:{x:n.x,z:11.9,phase:"yard"},dropAt:8+i*4,squatUntil:0};
  });
- let preview=false,samples=[],assets=[],start=null,now=0,flock=null,flockUntil=0;
- function setAnimals(count,p,portfolio){preview=p;start=null;now=0;flock=null;flockUntil=0;litter.reset();samples=birds.map((_,i)=>createHenState(i));assets=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="hen"):[];birds.forEach((b,i)=>{b.g.visible=i<count;b.g.position.set(b.n.x,0,11.9);b.nest={x:b.n.x,z:11.9,phase:"yard"};b.dropAt=8+i*4;b.squatUntil=0;});eggs.forEach(e=>e.visible=false);}
+ let preview=false,samples=[],assets=[],start=null,now=0,flock=null,flockUntil=0,liveCare=null;
+ function setLiveCare(data){liveCare=data;}
+ function setAnimals(count,p,portfolio){preview=p;liveCare=null;start=null;now=0;flock=null;flockUntil=0;litter.reset();samples=birds.map((_,i)=>createHenState(i));assets=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="hen"):[];birds.forEach((b,i)=>{b.g.visible=i<count;b.g.position.set(b.n.x,0,11.9);b.nest={x:b.n.x,z:11.9,phase:"yard"};b.dropAt=8+i*4;b.squatUntil=0;});eggs.forEach(e=>e.visible=false);}
  function status(i){return preview&&samples[i]?henStatus(samples[i],now):null;}
  function care(i,a){if(!preview||!samples[i])return false;if(a==="feed"||a==="water"){flock=a==="feed"?"eat":"drink";flockUntil=now+14;return careFlock(samples,a,now,henCare);}return henCare(samples[i],a,now);}
  function cue(action){if(action==="feed"){flock="eat";flockUntil=now+14;}}
  function update(t){
   if(start===null)start=t;const next=t-start,dt=Math.min(.12,Math.max(0,next-now));now=next;if(now>=flockUntil)flock=null;
   let food=false,water=false;
-  for(const b of birds){const i=b.i,a=assets[i],s=status(i);const count=preview?s?.eggs??0:a&&a.price===0&&a.ready>0&&a.ready<=Date.now()/1000?2:0;eggs[i].visible=b.g.visible&&count>0;eggs[i].children.forEach((e,j)=>e.visible=j<count);if(!b.g.visible)continue;
-   const mode=preview?s.state:"idle",routine=henRoutine(now,i,mode,count,flock);food=food||!preview||s.hunger<72||routine==="eat";water=water||!preview||s.thirst<72||routine==="drink";
+  for(const b of birds){const i=b.i,a=assets[i],s=status(i);const care=liveCare?.animals?.find(x=>x.id===a?.id)?.status;const count=preview?s?.eggs??0:a&&a.price===0&&a.ready>0&&a.ready<=Date.now()/1000?(care?.legacy?2:care?2:0):0;eggs[i].visible=b.g.visible&&count>0;eggs[i].children.forEach((e,j)=>e.visible=j<count);if(!b.g.visible)continue;
+   const mode=preview?s.state:"idle",routine=henRoutine(now,i,mode,count,flock);food=food||(preview?s.hunger<72||routine==="eat":!!care&&care.fed>Date.now()/1000);water=water||(preview?s.thirst<72||routine==="drink":(liveCare?.water??0)>0);
    const target=routine==="eat"?HEN_FEED:routine==="drink"?HEN_WATER:null;
    if(b.nest.phase==="yard"){b.nest.x=b.g.position.x;b.nest.z=b.g.position.z;}
    const nest=henNestMotion(b.nest,b.n,routine==="brood",dt);
    if(nest){b.g.position.set(nest.x,nest.y,nest.z);b.g.rotation.y=nest.yaw;b.body.position.y=nest.brood?-.17:.025*Math.abs(Math.sin(now*12));b.head.position.y=.54;b.head.rotation.x=nest.brood?.14+.035*Math.sin(now*2):.06;b.feet.forEach((l,j)=>{l.visible=!nest.brood;l.rotation.x=nest.walking?.38*Math.sin(now*12+j*Math.PI):0;});continue;}
    b.g.position.y=0;b.feet.forEach(l=>l.visible=true);
-   if(!flock&&routine==="walk"&&now>=b.dropAt){const spot=henDroppingPoint(b.g.position.x,b.g.position.z,b.g.rotation.y);if(spot){litter.drop(spot);b.squatUntil=now+.48;b.dropAt=now+18+i*3;}}
+   if(preview&&!flock&&routine==="walk"&&now>=b.dropAt){const spot=henDroppingPoint(b.g.position.x,b.g.position.z,b.g.rotation.y);if(spot){litter.drop(spot);b.squatUntil=now+.48;b.dropAt=now+18+i*3;}}
    if(!flock&&now<b.squatUntil){b.body.position.y=-.075;b.head.rotation.x=.10;b.feet.forEach(l=>l.rotation.x=-.20);continue;}
    const destination=target?henTroughSpot(target,i):routine==="rest"?{x:b.g.position.x,z:b.g.position.z}:henYardTarget(now,i);
    const dx=destination.x-b.g.position.x,dz=destination.z-b.g.position.z,dist=Math.hypot(dx,dz),step=Math.min(1,dist<.04?1:1.8*dt/dist);
@@ -84,5 +85,5 @@ export function buildChickenCoop(T,root,block){
   }
   contents[0].visible=food;contents[1].visible=water;
  }
- setAnimals(0,false,null);return {setAnimals,status,care,cue,update,nearestLitter:litter.nearest,getLitter:litter.get,collectLitter:litter.collect,litterCount:litter.count};
+ setAnimals(0,false,null);return {setAnimals,setLiveCare,status,care,cue,update,nearestLitter:litter.nearest,getLitter:litter.get,collectLitter:litter.collect,litterCount:litter.count};
 }

@@ -8,11 +8,11 @@ function meters(raw,count){const a=raw.split(",");if(a.length!==count)throw Erro
 export function parseLivestock(raw){if(rows(raw).join("|")==="legacy")return {legacy:true};const [kind,m,sick,ready,manure,amount,fed,watered]=v1(raw,8);if(!["hen","cow"].includes(kind))throw Error("Invalid livestock kind");const [health,hunger,thirst,happiness,cleanliness,quality]=meters(m,6);return {kind,health,hunger,thirst,happiness,cleanliness,quality,sick:flag(sick),ready:n(ready),manure:n(manure),amount:n(amount,2),fed:n(fed),watered:n(watered)};}
 export function parseApiary(raw){const [water,honey,wax,...slots]=v1(raw);if(slots.length>24)throw Error("Invalid hive capacity");const seen=new Set(),colonies=new Set();return {water:n(water,12),honey:n(honey,1000000000),wax:n(wax,1000000000),slots:slots.map(s=>{const p=s.split(",");if(p.length!==2)throw Error("Invalid hive");const hive=n(p[0],1000000000),colony=n(p[1],1000000000);if(!hive||seen.has(hive)||colony&&colonies.has(colony))throw Error("Invalid hive ownership");seen.add(hive);if(colony)colonies.add(colony);return {hive,colony};})};}
 export function parseColony(raw,care){const [hive,health,population,ready,wax,lastFeed,watered]=v1(raw,7),[m,sick,smoke]=v1(care,3);const [,hunger,thirst,cleanliness,strength,quality]=meters(m,7);return {hive:n(hive,1000000000),health:n(health,100),population:n(population,2000),ready:n(ready),wax:flag(wax),lastFeed:n(lastFeed),watered:n(watered),hunger,thirst,cleanliness,strength,quality,sick:flag(sick),smoke:n(smoke)};}
-export async function readLiveRanch(scope,kind,rpc=createRpc()){
+export async function readLiveRanch(scope,kind,rpc=createRpc(),ownedPortfolio=null){
  if(scope?.realm!==WORLD_V012_REALM||!validAddress(scope.account)||!["hen","cow","apiary"].includes(kind))throw Error("Invalid V0.1.2 ranch scope");
  const query=(method,arg)=>rpc.queryRealm(scope.realm,method,arg);
  if(kind==="apiary"){const state=parseApiary(await query("ApiaryState",scope.account));const slots=await Promise.all(state.slots.map(async s=>{if(!s.colony)return s;const c=parseColony(...await Promise.all([query("ColonyStatus",s.colony),query("ColonyCareState",s.colony)]));if(c.hive!==s.hive)throw Error("Hive assignment changed; sync again");return {...s,status:c};}));return {kind,...state,slots};}
- const [portfolio,waterRaw]=await Promise.all([readNftPortfolio(scope.account,{realm:scope.realm,rpc}),query("LivestockWaterState",scope.account)]);if(!portfolio.claimed)throw Error("Claim your ranch first");const [hen,cow,capacity]=v1(waterRaw,3).map(v=>n(v,18));
+ const [portfolio,waterRaw]=await Promise.all([ownedPortfolio??readNftPortfolio(scope.account,{realm:scope.realm,rpc}),query("LivestockWaterState",scope.account)]);if(!portfolio.claimed)throw Error("Claim your ranch first");const [hen,cow,capacity]=v1(waterRaw,3).map(v=>n(v,18));
  const animals=await Promise.all(portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind===kind).map(async a=>{const status=parseLivestock(await query("LivestockStatus",a.id));if(!status.legacy&&status.kind!==kind)throw Error("Animal kind changed");return {...a,status};}));
  return {kind,water:kind==="hen"?hen:cow,capacity,animals};
 }
@@ -31,7 +31,8 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
  if(waterOnly){add(root,"p","Visit an animal or hive to provide care.","animal-state-note");return;}
  if(data.kind==="apiary"){
   add(shared,"p","Honey: "+data.honey+". Beeswax: "+data.wax,"animal-state-note");
-  for(const slot of data.slots){const s=section("Hive #"+slot.hive);if(!slot.status){add(s,"p","No assigned colony NFT.");continue;}const c=slot.status,id=slot.colony;add(s,"p","Colony NFT #"+id,"animal-state-note");careStats(s,c);if(c.wax)add(s,"p","Beeswax ready","ranch-production-state");else production(s,c,"Honey");const g=grid(s);
+  const slots=point?.hiveId===undefined?data.slots:data.slots.filter(s=>s.hive===point.hiveId);
+  for(const slot of slots){const s=section("Hive #"+slot.hive);if(!slot.status){add(s,"p","No assigned colony NFT.");continue;}const c=slot.status,id=slot.colony;add(s,"p","Colony NFT #"+id,"animal-state-note");careStats(s,c);if(c.wax)add(s,"p","Beeswax ready","ranch-production-state");else production(s,c,"Honey");const g=grid(s);
    act(g,"Feed flowers","FeedBeeColony",[id],!!c.ready||c.wax||c.sick||c.health<40||c.cleanliness<25);
    act(g,"Water colony","WaterBeeColony",[id],!data.water||(now<c.watered&&c.thirst<35));
    act(g,"Give syrup","SupplementBeeColony",[id],c.hunger===0);
@@ -40,7 +41,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
    act(g,"Smoke hive","SmokeHive",[id],!c.ready||c.ready>now||c.smoke>=c.ready);
    act(g,"Collect honey","CollectHoney",[id],!c.ready||c.ready>now||c.wax);
    act(g,"Collect beeswax","CollectBeeswax",[id],!c.wax);
-  }if(!data.slots.length)add(root,"p","No owned hive NFTs. Acquire and assign a colony before producing.");
+  }if(!slots.length)add(root,"p","No owned hive NFT at this point. Acquire and assign a colony before producing.");
  }else{
   const animals=point?.animalId===undefined?data.animals:data.animals.filter(a=>a.id===point.animalId);
   for(const a of animals){const s=section((data.kind==="hen"?"Hen":"Cow")+" #"+a.id),c=a.status,id=a.id;if(a.price>0){add(s,"p","Listed for sale. Care is locked.");continue;}if(c.legacy){const g=grid(s);add(s,"p","Care not enabled. Complete an existing production cycle before enabling care.");act(g,"Enable care","EnableLivestockCare",[id],!!a.ready);if(a.ready)act(g,"Collect",data.kind==="hen"?"CollectHen":"CollectCow",[id],a.ready>now);continue;}

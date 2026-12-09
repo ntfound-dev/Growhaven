@@ -1,16 +1,3 @@
-/* Legacy asset/land station shell. Migrate separately from the NPC market. */
-.station-panel.market-surface:is(.land-counter,.asset-counter):not(.station-recovery){
- --market-ink:#173b30;--market-muted:#547063;--market-line:#d6e1d7;--market-base:#f4f7f1;--market-green:#235c46;--market-wash:#e4eee3;
- background:var(--market-base);color:var(--market-ink);border-color:var(--market-line);border-radius:20px;gap:5px;font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
-}
-.station-panel.market-surface:is(.land-counter,.asset-counter):not(.station-recovery) .station-title{background:#173e32;padding:12px 14px;border-radius:19px 19px 0 0}
-.station-panel.market-surface:is(.land-counter,.asset-counter) .station-title h2{font:750 23px/1.12 system-ui,sans-serif;letter-spacing:-.045em}
-.station-panel.market-surface:is(.land-counter,.asset-counter) .station-title small{font:600 10px/1.3 system-ui,sans-serif;letter-spacing:.09em;color:#b5d5c4}
-.station-panel.market-surface:is(.land-counter,.asset-counter) .station-title button{min-width:40px;min-height:40px;border-radius:11px;background:#ffffff12;border:1px solid #ffffff25}
-.station-panel.market-surface:is(.land-counter,.asset-counter) .station-navigation{min-height:30px;margin:0}
-.station-panel.market-surface:is(.land-counter,.asset-counter) .wallet-compact{padding:5px 8px;background:transparent;border:0;gap:5px}
-.station-panel.market-surface:is(.land-counter,.asset-counter) .wallet-compact h3{font:650 11px/1.35 system-ui;color:var(--market-green)}
-.station-panel.market-surface:is(.land-counter,.asset-counter) .wallet-compact p{font:500 11px/1.35 system-ui;color:var(--market-muted)}
 .station-panel.merchant-mode .market-ledger{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#d5e3d8;padding:1px;border:0;border-radius:12px;overflow:hidden}
 .market-metric{display:grid;gap:4px;min-width:0;padding:10px 12px;background:#e7f0e6}
 .market-metric-label{font:600 10px/1.2 system-ui;color:#547063}
@@ -102,32 +89,3 @@
 @media(min-width:701px){#station-panel.market-surface:not(.land-counter,.asset-counter,.station-recovery){top:105px;bottom:auto;max-height:calc(100dvh - 120px)}}
 @media(max-height:480px) and (orientation:landscape){#station-panel.market-surface:not(.land-counter,.asset-counter,.station-recovery){top:8px;bottom:auto;right:8px;width:min(354px,46vw);max-height:calc(100dvh - 16px)}}
 @media(max-width:350px){#station-panel.market-surface:not(.land-counter,.asset-counter,.station-recovery) #village-trade .market-item{grid-template-columns:38px minmax(0,1fr);gap:4px}#station-panel.market-surface:not(.land-counter,.asset-counter,.station-recovery) .market-item-art,#station-panel.market-surface:not(.land-counter,.asset-counter,.station-recovery) .market-item-art .market-art{width:38px}}
-
-.station-panel.land-counter #station-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.station-panel.land-counter #station-views button{min-height:44px;font:700 12px system-ui}.station-panel.land-counter #station-views button[aria-pressed=true]{background:#235c46;color:#fff}.village-land-shop{display:grid;gap:10px;padding:12px;border-radius:14px;background:#e4eee3;color:#173b30}.land-shop-hero{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}.land-shop-hero img{width:96px;height:96px;object-fit:contain;border-radius:10px;background:#d4e3d2}.land-shop-hero strong{display:block;font:750 16px/1.3 system-ui}.land-shop-hero .land-shop-price{font-size:23px;color:#235c46;margin-top:5px}.village-land-shop p{margin:0;font:500 12px/1.4 system-ui;color:#547063}.village-land-shop meter{width:100%;height:10px}.station-panel.land-counter #village-trade .village-land-shop>button{min-height:44px;background:#235c46;color:#fff;border:0;border-radius:10px;font:700 13px system-ui}.station-panel.land-counter #village-trade .village-land-shop>button:disabled{background:#ceddce;color:#547063}.station-panel.land-counter #village-trade .village-land-shop>button.land-shop-refresh{background:transparent;color:#235c46;border:1px solid #aac3ad}
-
-/* Shared 3D station sheet, not a separate catalog page. */
-#village-collection[hidden],#livestock-trade-note [hidden]{display:none!important}
-.station-panel.asset-counter #station-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.station-panel.asset-counter #livestock-trade-note{background:transparent;border:0;padding:0;margin:0;order:5}
-.station-panel.asset-counter #village-trade{order:4}
-#village-collection{display:grid;gap:10px;color:#173b30;font:500 13px/1.4 system-ui}
-#village-collection .asset-view-tabs,#village-collection .asset-category-tabs,#village-collection .asset-duration{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#dfe9df;border-radius:11px}
-#village-collection .asset-category-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
-#village-collection .asset-duration{grid-template-columns:repeat(5,minmax(0,1fr))}
-#village-collection button{min-height:44px;margin:0;padding:7px;background:#315e46;color:white;border:0;box-shadow:none;border-radius:9px;font:650 12px system-ui}
-#village-collection button:disabled{background:#d2dfd0;color:#526c5a;opacity:1}
-#village-collection nav button,#village-collection .asset-duration button{background:transparent;color:#315e46}
-#village-collection button[aria-pressed=true]{background:#235c46;color:white}
-#village-collection .asset-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#village-collection .asset-toolbar button{background:#e3ede1;color:#315e46}
-#village-collection .asset-list{display:grid;gap:8px}
-#village-collection .asset-entry{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:10px;background:#e7efe3;border:1px solid #ceddce;border-radius:12px;margin:0;align-items:start}
-#village-collection .asset-art{width:76px;height:76px;object-fit:contain;background:#dce8da;border-radius:9px}
-#village-collection .asset-entry-copy{display:grid;gap:5px;min-width:0}
-#village-collection strong{font:750 14px/1.25 system-ui}
-#village-collection small,#village-collection p{color:#526f5e;font:500 12px/1.4 system-ui;margin:0}
-#village-collection .asset-price{color:#235c46;font-size:18px}
-#village-collection .asset-empty{padding:14px;background:#e7efe3;border-radius:10px}
-#village-collection .asset-listing-form{display:grid;gap:8px;padding:12px;background:#e7efe3;border-radius:12px}
-#village-collection input{width:100%;min-height:44px;border:1px solid #aac3ad;border-radius:9px;padding:8px;background:#f4f7f1;color:#173b30}
-#village-collection .asset-section-title{font:750 16px system-ui;margin:4px 0}

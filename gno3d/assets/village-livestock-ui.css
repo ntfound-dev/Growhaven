@@ -1,0 +1,87 @@
+/* Livestock and property catalogues. Shared market tokens live in palette.css. */
+#station-panel.livestock-mode:not(.station-recovery){
+ width:min(354px,calc(100vw - 24px));top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:12px;height:auto;max-height:78dvh;
+ padding:0;gap:0;overflow:auto;scroll-padding-top:60px;scroll-padding-bottom:16px;
+ background:var(--paper-paper);color:var(--paper-ink);border:3px solid var(--paper-wood);border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);
+ font:12px/1.4 var(--paper-body);
+}
+#station-panel.livestock-mode:not(.station-recovery) .station-title{position:sticky;top:0;z-index:3;margin:0;padding:8px 10px;min-height:54px;background:var(--paper-wood);color:var(--paper-on-wood);border:0;border-radius:7px 7px 0 0}
+#station-panel.livestock-mode:not(.station-recovery) .station-title h2{font:700 22px/1.15 var(--paper-display);letter-spacing:0;text-transform:none;color:inherit;margin:0}
+#station-panel.livestock-mode:not(.station-recovery) .station-title #station-close{min-height:34px;min-width:34px;padding:0;border:0;background:transparent;color:inherit;box-shadow:none;font-size:23px}
+#station-panel.livestock-mode:not(.station-recovery) #station-kicker{display:none}
+#station-panel.livestock-mode:not(.station-recovery) .station-navigation{padding:4px 12px;margin:0;min-height:0}
+#station-panel.livestock-mode:not(.station-recovery) .station-navigation button{font:650 12px/1.3 var(--paper-body);min-height:30px;color:var(--paper-muted)}
+#station-panel.livestock-mode:not(.station-recovery) #station-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;padding:8px 12px;background:none;border:0;border-radius:0;flex:none}
+#station-panel.livestock-mode:not(.station-recovery) #station-views button,#station-panel.livestock-mode:not(.station-recovery) .animal-selector button,#station-panel.livestock-mode:not(.station-recovery) #animal-market-filter button,#station-panel.livestock-mode:not(.station-recovery) #village-collection :is(nav,.asset-duration) button{
+ min-height:34px;margin:0;padding:5px 9px;border:1px solid transparent;border-radius:999px;
+ background:var(--paper-chip);color:var(--paper-muted);font:650 12px/1.3 var(--paper-body);box-shadow:none;
+}
+#station-panel.livestock-mode:not(.station-recovery) :is(#station-views,.animal-selector,#animal-market-filter,#village-collection nav,#village-collection .asset-duration) button[aria-pressed=true]{background:var(--paper-gold);color:var(--paper-ink);border-color:var(--paper-gold-line);box-shadow:none}
+#station-panel.livestock-mode:not(.station-recovery) #livestock-product{display:grid;gap:10px;padding:8px 12px 16px;margin:0;background:none;border:0;border-radius:0;overflow:visible;flex:none}
+#station-panel.livestock-mode:not(.station-recovery) .animal-selector{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#station-panel.livestock-mode:not(.station-recovery) .animal-selector button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px}
+#station-panel.livestock-mode:not(.station-recovery) .animal-selector img{width:28px;height:28px;object-fit:contain;flex:none}
+#station-panel.livestock-mode:not(.station-recovery) .animal-selector strong{font-size:13px}
+#station-panel.livestock-mode:not(.station-recovery) .animal-showcase{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:10px;background:none;border:0;border-radius:0;overflow:visible}
+#station-panel.livestock-mode:not(.station-recovery) .animal-stage{display:grid;place-items:center;min-width:0;height:136px;background:none}
+#station-panel.livestock-mode:not(.station-recovery) .animal-stage img{width:100%;height:100%;object-fit:contain}
+#station-panel.livestock-mode:not(.station-recovery) .animal-copy{min-width:0;padding:0}
+#station-panel.livestock-mode:not(.station-recovery) .animal-copy h3{margin:0 0 4px;font:700 24px/1.2 var(--paper-display);color:var(--paper-ink)}
+#station-panel.livestock-mode:not(.station-recovery) .animal-copy p{font:400 12px/1.4 var(--paper-body);color:var(--paper-muted);margin:0 0 8px}
+#station-panel.livestock-mode:not(.station-recovery) .animal-price{display:flex;align-items:center;gap:5px;color:var(--paper-reward);font-size:12px}
+#station-panel.livestock-mode:not(.station-recovery) .animal-price strong{font:700 24px/1.15 var(--paper-display)}
+#station-panel.livestock-mode:not(.station-recovery) .animal-price i{font-style:normal;color:var(--paper-gold-line)}
+#station-panel.livestock-mode:not(.station-recovery) .animal-cycle{display:grid;gap:0;border-top:1px solid var(--paper-line)}
+#station-panel.livestock-mode:not(.station-recovery) .animal-cycle>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0;padding:5px 0;border:0;border-bottom:1px solid var(--paper-line);border-radius:0;background:none}
+#station-panel.livestock-mode:not(.station-recovery) .animal-cycle small,#station-panel.livestock-mode:not(.station-recovery) .animal-cycle strong{font:600 12px/1.4 var(--paper-body);margin:0;color:var(--paper-ink)}
+#station-panel.livestock-mode:not(.station-recovery) .animal-cycle small{color:var(--paper-muted)}
+#station-panel.livestock-mode:not(.station-recovery) .animal-purchase{display:grid;gap:6px}
+#station-panel.livestock-mode:not(.station-recovery) .animal-purchase p{font:400 12px/1.4 var(--paper-body);color:var(--paper-muted);text-align:center;margin:0}
+#station-panel.livestock-mode:not(.station-recovery) #village-trade{padding:8px 12px 16px;margin:0}
+#station-panel.livestock-mode:not(.station-recovery) #village-wallet-card{padding:0 0 8px;margin:0;background:none;border:0;box-shadow:none;gap:4px}
+#station-panel.livestock-mode:not(.station-recovery) #village-wallet-card :is(h3,p){font:600 12px/1.4 var(--paper-body);margin:0;color:var(--paper-ink)}
+#station-panel.livestock-mode:not(.station-recovery) #village-wallet-card.wallet-compact h3::before{content:none}
+#station-panel.livestock-mode:not(.station-recovery) #village-trade-body :is(.animal-checkout,.village-land-shop){display:grid;gap:10px;margin:8px 0 0;padding:0;background:none;border:0;border-radius:0}
+#station-panel.livestock-mode:not(.station-recovery) #village-trade-body :is(.animal-checkout,.village-land-shop) h3{font:700 22px/1.2 var(--paper-display);color:var(--paper-ink);margin:0}
+#station-panel.livestock-mode:not(.station-recovery) .animal-checkout-art{width:110px;height:100px;object-fit:contain;justify-self:center}
+#station-panel.livestock-mode:not(.station-recovery) .animal-checkout>p,#station-panel.livestock-mode:not(.station-recovery) .village-land-shop p{font:500 12px/1.4 var(--paper-body);margin:0;color:var(--paper-muted)}
+#station-panel.livestock-mode:not(.station-recovery) :is(#animal-buy,#village-connect,#village-refresh,.animal-checkout>button,.village-land-shop>button:not(.land-shop-refresh),#village-collection>button:only-child,#village-collection .asset-listing-form button[type=submit]){
+ width:100%;min-height:var(--paper-primary-height);margin:0 0 4px;padding:8px 10px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);
+ background:var(--paper-primary);color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display);box-shadow:none;
+}
+#station-panel.livestock-mode:not(.station-recovery) :is(#animal-buy,#village-connect,#village-refresh,.animal-checkout>button,.village-land-shop>button:not(.land-shop-refresh),#village-collection>button:only-child,#village-collection .asset-listing-form button[type=submit]):not(:disabled):active{transform:translateY(4px)}
+#station-panel.livestock-mode:not(.station-recovery) button:disabled{opacity:.55;cursor:not-allowed}
+#station-panel.livestock-mode:not(.station-recovery) .land-shop-hero{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+#station-panel.livestock-mode:not(.station-recovery) .land-shop-hero img{width:96px;height:96px;object-fit:contain;background:none}
+#station-panel.livestock-mode:not(.station-recovery) .land-shop-hero strong{display:block;font:700 18px/1.25 var(--paper-display)}
+#station-panel.livestock-mode:not(.station-recovery) .land-shop-hero .land-shop-price{font-size:24px;color:var(--paper-reward);margin-top:5px}
+#station-panel.livestock-mode:not(.station-recovery) .village-land-shop meter{width:100%;height:10px;accent-color:var(--paper-primary)}
+#station-panel.livestock-mode:not(.station-recovery) .land-shop-refresh{width:100%;min-height:40px;background:transparent;color:var(--paper-ink);border:1px solid var(--paper-line);border-radius:7px;font:650 12px var(--paper-body)}
+#station-panel.livestock-mode:not(.station-recovery) #livestock-trade-note{padding:8px 12px 16px;margin:0;background:none;border:0;border-radius:0}
+#station-panel.livestock-mode:not(.station-recovery) #animal-market-filter{display:flex;gap:5px}
+#station-panel.livestock-mode:not(.station-recovery) .animal-market-empty{display:flex;align-items:center;gap:8px;padding:10px 0;background:none;border:0;border-radius:0;text-align:left}
+#station-panel.livestock-mode:not(.station-recovery) .animal-market-empty img{width:56px;height:56px;object-fit:contain;flex:none}
+#station-panel.livestock-mode:not(.station-recovery) .animal-market-empty strong{font:700 18px/1.2 var(--paper-display)}
+#station-panel.livestock-mode:not(.station-recovery) .animal-market-empty p,#station-panel.livestock-mode:not(.station-recovery) .player-market-footer p{font:400 12px/1.4 var(--paper-body);margin:4px 0;color:var(--paper-muted)}
+#station-panel.livestock-mode:not(.station-recovery) .player-market-footer{display:flex;align-items:center;gap:8px;border-top:1px solid var(--paper-line);padding-top:8px}
+#station-panel.livestock-mode:not(.station-recovery) #player-market-shop{min-height:40px;border:1px solid var(--paper-line);background:transparent;color:var(--paper-ink);font-size:12px}
+#village-collection[hidden],#livestock-trade-note [hidden]{display:none!important}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection{display:grid;gap:10px;color:var(--paper-ink);font:12px/1.4 var(--paper-body)}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection :is(.asset-view-tabs,.asset-category-tabs,.asset-duration){display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;background:none}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection button{min-height:36px;padding:5px 8px;margin:0;border:1px solid var(--paper-line);border-radius:7px;background:transparent;color:var(--paper-ink);font:650 12px/1.3 var(--paper-body);box-shadow:none}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection .asset-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection .asset-list{display:grid;gap:0}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection .asset-entry{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:10px 0;margin:0;border:0;border-bottom:1px solid var(--paper-line);border-radius:0;background:none}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection .asset-art{width:76px;height:76px;object-fit:contain;background:none}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection .asset-entry-copy{display:grid;gap:5px;min-width:0}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection strong{font:700 16px/1.25 var(--paper-display)}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection :is(small,p,label){font:500 12px/1.4 var(--paper-body);color:var(--paper-muted);margin:0}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection .asset-price{font-size:22px;color:var(--paper-reward)}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection .asset-empty{padding:14px 0;text-align:center}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection .asset-listing-form{display:grid;gap:8px;padding:0;background:none;border:0}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection input{width:100%;min-height:44px;padding:8px;background:var(--paper-paper);color:var(--paper-ink);border:1px solid var(--paper-line);border-radius:7px;font:14px var(--paper-body)}
+#station-panel.livestock-mode:not(.station-recovery) #village-collection .asset-section-title{font:700 20px/1.2 var(--paper-display);margin:4px 0}
+#station-panel.livestock-mode:not(.station-recovery) :is(button,input,select):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
+#station-panel.livestock-mode:not(.station-recovery) .station-title button:focus-visible{outline-color:var(--paper-gold)}
+@media(min-width:701px){#station-panel.livestock-mode:not(.station-recovery){top:105px;bottom:auto;max-height:calc(100dvh - 120px)}}
+@media(max-height:480px) and (orientation:landscape){#station-panel.livestock-mode:not(.station-recovery){top:8px;bottom:auto;right:8px;width:min(354px,46vw);max-height:calc(100dvh - 16px)}#station-panel.livestock-mode:not(.station-recovery) .animal-stage{height:96px}}

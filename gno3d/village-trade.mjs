@@ -230,10 +230,10 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    const detail=doc.createElement("div"),title=doc.createElement("strong");title.textContent="One extra field";detail.append(title);line(detail,"Property NFT");hero.append(art,detail);sec.append(hero);
    if(offer){
     const price=doc.createElement("strong");price.className="land-shop-price";price.textContent=offer.cost+" Coin";detail.append(price);
-    const meter=doc.createElement("meter");meter.min=0;meter.max=offer.max;meter.value=offer.owned;meter.setAttribute("aria-label","Owned fields");line(sec,offer.owned+" / "+offer.max+" fields owned");sec.append(meter);line(sec,"Balance · "+offer.coins+" Coin");
+    const meter=doc.createElement("meter");meter.min=0;meter.max=offer.max;meter.value=offer.owned;meter.setAttribute("aria-label","Owned fields");line(sec,offer.owned+" / "+offer.max+" fields owned");sec.append(meter);line(sec,"Balance: "+offer.coins+" Coin");
     if(!offer.enabled)line(sec,offer.owned>=offer.max?"All fields unlocked":"Need "+offer.missing+" more Coin");
    }else line(sec,"Refresh to check your land allowance.");
-   sec.append(button(offer?.enabled?"Buy land · "+offer.cost+" Coin":offer&&offer.owned>=offer.max?"Land limit reached":offer?"Not enough Coin":"Buy land",()=>{if(offer?.enabled)void submit({action:"ExpandLand",args:[],expectedCost:offer.cost,expectedOwned:offer.owned});},locked||!offer?.enabled));
+   sec.append(button(offer?.enabled?"Buy land for "+offer.cost+" Coin":offer&&offer.owned>=offer.max?"Land limit reached":offer?"Not enough Coin":"Buy land",()=>{if(offer?.enabled)void submit({action:"ExpandLand",args:[],expectedCost:offer.cost,expectedOwned:offer.owned});},locked||!offer?.enabled));
    const refresh=button("Refresh offer",()=>void task(()=>session.readLand()),locked);refresh.className="land-shop-refresh";sec.append(refresh);return;
   }
   if(full&&["market","quests"].includes(selected.id)){market(s,inv,locked);return;}
@@ -353,7 +353,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   }
   if(selected.id==="assets"){
    const sec=section(full?"Bring your animal home":"Productive hens");
-   if(full){const cow=selectedAnimal==="cow",price=cow?24:12,art=doc.createElement("img");art.className="animal-checkout-art";art.src="./assets/nft/"+selectedAnimal+".svg";art.alt="";sec.className="animal-checkout";sec.append(art);line(sec,(cow?"Cow":"Hen")+" · "+price+" Coin");line(sec,"Your balance: "+inv.coins+" Coin");sec.append(button("Buy "+selectedAnimal+" · "+price+" Coin",()=>void submit({action:cow?"BuyCow":"BuyHen",args:[]}),locked||inv.coins<price));line(sec,"Care for your animals back at your farm.");}
+   if(full){const cow=selectedAnimal==="cow",price=cow?24:12,art=doc.createElement("img");art.className="animal-checkout-art";art.src="./assets/nft/"+selectedAnimal+".svg";art.alt="";sec.className="animal-checkout";sec.append(art);line(sec,(cow?"Cow":"Hen")+" for "+price+" Coin");line(sec,"Your balance: "+inv.coins+" Coin");sec.append(button("Buy "+selectedAnimal+" for "+price+" Coin",()=>void submit({action:cow?"BuyCow":"BuyHen",args:[]}),locked||inv.coins<price));line(sec,"Care for your animals back at your farm.");}
    else sec.append(button(labels.BuyHen,()=>void submit({action:"BuyHen",args:[]}),locked||inv.coins<12));
    for(const a of full?[]:d.assets){const row=doc.createElement("article");line(row,"Hen #"+a.id+" · "+(a.owner===s.scope.account?"Yours":a.owner)+" · "+(a.ready?"Production active":"Idle"));
     for(const c of stationCommands("assets",a,inv,s.scope.account,Math.floor(Date.now()/1000))){

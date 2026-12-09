@@ -29,7 +29,7 @@ export function mountLivestockPresentation(trading,{onView=()=>{},onExchange=()=
   // No signing path is enabled until the exact deployed World Full adapter and
   // signed purchase/receipt tests have been explicitly wired and reviewed.
   el("animal-buy").disabled=!full;
-  el("animal-lock").textContent=full?"Choose an animal to bring home.":WORLD_FULL_NFT_LIVE?"Purchase integration not verified.":"Planned price · purchases open when World Full is active.";
+  el("animal-lock").textContent=full?"Review your purchase before bringing an animal home.":WORLD_FULL_NFT_LIVE?"Purchases are not available here yet.":"Purchases open when World Full is active.";
   for(const button of el("livestock-product").querySelectorAll("[data-animal]"))button.setAttribute("aria-pressed",String(button.dataset.animal===animal));
   void art(animal);
  }

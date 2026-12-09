@@ -248,7 +248,7 @@ async function worldScenarios(browser,c){
   await page.locator("#livestock-product").waitFor({state:"visible"});
   assert.equal(await page.locator("#animal-buy").isDisabled(),true);
   assert.equal(await page.locator("#village-trade").isVisible(),false);
-  assert.equal(await page.locator("#animal-price").textContent(),"12");
+  assert.equal(await page.locator("#animal-price").textContent(),"12");assert.equal(await page.locator("#animal-buy").evaluate(e=>getComputedStyle(e).minHeight),"54px");assert.equal(await page.locator("#station-panel .station-title").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(107, 74, 43)");assert.ok(await page.locator("#station-panel").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   assert.equal(await page.locator('[data-station-view="browse"]').textContent(),"Animal Shop");
   assert.equal(await page.locator('[data-station-view="registry"]').textContent(),"Player Market");
   assert.equal(await page.locator("#livestock-overview").count(),0);

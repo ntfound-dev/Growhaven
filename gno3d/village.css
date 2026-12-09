@@ -129,29 +129,29 @@
 .station-panel.livestock-mode #station-views{margin:0;background:#e1d5b9;padding:3px;flex:none}
 .livestock-mode #station-views button{min-height:40px;font-weight:650;font-size:12px}
 .livestock-mode #livestock-product{display:grid;gap:8px;background:transparent;border:0;border-radius:0;overflow:visible}
-.animal-selector{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.animal-selector button{display:flex;align-items:center;gap:7px;min-width:0;text-align:left;padding:5px 7px;background:#fff9ea;border:1px solid #c9b58e;min-height:55px;color:#304e39}
-.animal-selector button[aria-pressed=true]{color:#304e39;background:#e4e9cf;border:1.5px solid #72885b;box-shadow:inset 0 0 0 1px #72885b35}
-.animal-selector img{height:39px;width:39px;border-radius:6px;flex:none}
-.animal-selector strong,.animal-selector small{display:block}.animal-selector small{font-size:10px;color:#84632e;margin-top:2px}
-.animal-showcase{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7px;background:#fff9ea;border:1px solid #cdbb99;border-radius:10px;overflow:hidden;min-height:105px}
-.animal-stage{position:relative;align-self:stretch;display:grid;place-items:center;min-width:0;min-height:108px;background:radial-gradient(ellipse at 55% 40%,#f4e6bc,#c5d3a7 75%);overflow:hidden}
-.animal-stage img{display:block;width:100%;height:100%;max-height:135px;object-fit:contain}.animal-stage>span{position:absolute;bottom:4px;left:6px;font-size:8px;color:#4b6347;background:#f4efdaaa;border-radius:3px;padding:2px 4px}
-.animal-copy{padding:9px 8px 9px 2px}.animal-copy>small{font-size:8px;letter-spacing:.10em;color:#6f805f}.animal-copy h3{font:700 24px/1.05 Georgia,serif;margin:4px 0;color:#304e39}.animal-copy p{font-size:11px;line-height:1.35;margin:5px 0;color:#53654d}.animal-price{color:#805e28;font-size:12px;display:flex;align-items:center;gap:3px}.animal-price strong{font:700 23px Georgia,serif}.animal-price i{font-style:normal;color:#c79b4c;font-size:15px}
-.animal-cycle{display:grid;grid-template-columns:1fr .8fr 1.4fr;gap:5px}
-.animal-cycle>div{padding:7px 6px;border:1px solid #d5c6a6;background:#fdf7e7;border-radius:7px;min-width:0}
-.animal-cycle small{display:block;font-size:9px;color:#6d795d;margin-bottom:3px}.animal-cycle strong{display:block;font-size:11px;line-height:1.22;color:#304e39}
-.animal-purchase{display:grid;gap:3px}.animal-purchase button{width:100%;min-height:45px;font-weight:750;background:#365c40;color:#fff7e6;border-color:#537448;border-radius:9px;box-shadow:0 2px 0 #9f885a}
-.animal-purchase button:disabled{opacity:1;background:#d9dbc4;color:#54624b;border-color:#b8bba2;cursor:not-allowed;box-shadow:none}
-.animal-purchase p{font-size:10px;line-height:1.3;margin:2px 0;text-align:center;color:#80632d}
+
+
+
+
+.animal-selector small{font-size:10px;color:#84632e;margin-top:2px}
+
+
+.animal-stage>span{position:absolute;bottom:4px;left:6px;font-size:8px;color:#4b6347;background:#f4efdaaa;border-radius:3px;padding:2px 4px}
+.animal-copy>small{font-size:8px;letter-spacing:.10em;color:#6f805f}.animal-copy p{font-size:11px;line-height:1.35;margin:5px 0;color:#53654d}.animal-price strong{font:700 23px Georgia,serif}
+
+
+.animal-cycle strong{display:block;font-size:11px;line-height:1.22;color:#304e39}
+.animal-purchase button{width:100%;min-height:45px;font-weight:750;background:#365c40;color:#fff7e6;border-color:#537448;border-radius:9px;box-shadow:0 2px 0 #9f885a}
+
+
 .animal-empty{display:grid;grid-template-columns:65px 1fr;gap:10px;align-items:center;padding:12px;background:#fff9ea;border:1px solid #cdbb99;border-radius:10px}
 .animal-empty img{width:65px;border-radius:8px}.animal-empty h3{font:700 19px Georgia,serif;margin:0}.animal-empty p{font-size:11px;margin:5px 0}.animal-empty .animal-lock-line{color:#80632d}.animal-empty button{grid-column:1/-1}
 .station-panel.livestock-mode .animal-details{border-top:1px solid #d1c19d;padding:2px 0;flex:none}.animal-details summary{cursor:pointer;font-size:11px;min-height:30px;display:flex;align-items:center;color:#5b694f}.animal-details p{font-size:11px;margin:5px 0}.animal-details button{width:100%}
 .livestock-mode:not(.station-recovery) .village-support{display:none}
 .livestock-mode[data-livestock-view="legacy"] .station-title small{color:#e2c994}
 .livestock-mode.station-recovery .station-title #sync{display:none}
-@media(max-width:700px){.station-panel.livestock-mode{top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 16px);right:8px;max-height:calc(100dvh - 14px)}.animal-stage{min-height:100px}.animal-stage img{max-height:115px}}
-@media(max-height:480px) and (orientation:landscape){.station-panel.livestock-mode{top:8px;bottom:auto;width:min(410px,55vw);max-height:calc(100dvh - 16px)}.animal-stage img{max-height:90px}.animal-stage{min-height:90px}}
+@media(max-width:700px){.station-panel.livestock-mode{top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 16px);right:8px;max-height:calc(100dvh - 14px)}.animal-stage img{max-height:115px}}
+@media(max-height:480px) and (orientation:landscape){.station-panel.livestock-mode{top:8px;bottom:auto;width:min(410px,55vw);max-height:calc(100dvh - 16px)}.animal-stage{min-height:90px}}
 
 .barn-workspace{display:grid;gap:9px;flex:none;min-width:0}
 .barn-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:#dce5c9;border:1px solid #b9c6a0}
@@ -169,44 +169,6 @@
 .animal-market-empty{display:grid;justify-items:center;text-align:center;padding:13px 10px;border:1px dashed #c9b48d;border-radius:9px;background:#fff9ea;gap:4px}.animal-market-empty strong{font:700 19px Georgia,serif}.animal-market-empty p{font-size:11px;color:#5a6b4f;margin:3px 0;max-width:30ch}.market-stall-icon{font:700 30px Georgia,serif;color:#87966c}
 .station-panel .animal-offer{display:flex;gap:8px;align-items:center;background:#fff9ea;border:1px solid #d2bf9a;border-radius:9px;padding:8px;margin:0}.animal-offer img{width:48px;height:48px;border-radius:6px}.animal-offer-copy{flex:1;min-width:0}.animal-offer-copy strong,.animal-offer-copy small{display:block}.animal-offer-copy small{font-size:10px;color:#65745a}.animal-offer-copy .offer-price{color:#876323}.animal-offer .animal-care-action{width:auto;min-width:55px;min-height:40px}
 #barn-shop,#trade-barn{font-weight:650;color:#35553d;background:#e5e8d0;border:1px solid #bcc8a4}
-
-/* Compact merchant layout: merchandise takes priority over metadata. */
-.station-panel.livestock-mode:not(.station-recovery){gap:8px;padding:10px}
-.livestock-mode:not(.station-recovery) .station-title{margin:-10px -10px 0;padding:6px 12px;top:-10px;min-height:48px}
-.livestock-mode:not(.station-recovery) .station-title h2{font:700 clamp(19px,4.8vw,22px)/1.12 Georgia,serif;margin:0}
-.livestock-mode:not(.station-recovery) #station-close{min-height:36px;min-width:36px;font-size:19px;padding:4px}
-.livestock-mode #station-views button{min-height:40px;font-size:13px}
-.livestock-mode .animal-selector{gap:6px}
-.livestock-mode .animal-selector button{min-height:44px;padding:4px 9px;justify-content:center;gap:8px}
-.livestock-mode .animal-selector img{width:32px;height:32px;border-radius:5px}
-.livestock-mode .animal-selector strong{font-size:13px}
-.livestock-mode .animal-showcase{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0;border-color:#cfbe9e}
-.livestock-mode .animal-stage{height:144px;min-height:144px;background:radial-gradient(ellipse at 50% 44%,#f6e8c4,#c6d6a8 83%)}
-.livestock-mode .animal-stage img{width:100%;height:100%;max-height:none;object-fit:contain}
-.livestock-mode .animal-stage>span{left:5px;bottom:4px;font-size:9px}
-.livestock-mode .animal-copy{padding:10px 9px 10px 11px}
-.livestock-mode .animal-copy h3{font-size:26px;margin:0 0 5px}
-.livestock-mode .animal-copy p{font-size:12px;line-height:1.35;margin:4px 0 10px}
-.livestock-mode .animal-price{font-size:12px}.livestock-mode .animal-price strong{font-size:25px}
-.livestock-mode .animal-cycle>div{padding:7px 8px}
-.livestock-mode .animal-cycle small{font-size:10px}
-.livestock-mode .animal-cycle strong{font-size:12px}
-.livestock-mode .animal-purchase p{font-size:11px;line-height:1.3;padding:1px 4px}
-.livestock-mode #animal-buy{min-height:44px}
-.livestock-mode .player-market-intro{margin:0;font-size:12px;color:#52654a;line-height:1.4;padding:2px}
-.livestock-mode #animal-market-filter{gap:5px}
-.livestock-mode #animal-market-filter button{min-height:40px;font-weight:600}
-.livestock-mode .animal-market-empty{display:flex;align-items:center;text-align:left;gap:10px;padding:12px 10px;border:1px solid #d3c3a1;background:#fff9ea;min-height:82px}
-.livestock-mode .animal-market-empty img{flex:none;width:48px;height:48px;border-radius:7px}
-.livestock-mode .animal-market-copy{min-width:0}
-.livestock-mode .animal-market-empty strong{font:700 17px/1.2 Georgia,serif}
-.livestock-mode .animal-market-empty p{font-size:12px;margin:4px 0 0;max-width:none}
-.livestock-mode .player-market-footer{display:flex;align-items:center;gap:8px;border-top:1px solid #d2c1a0;padding-top:8px}
-.livestock-mode .player-market-footer p{flex:1;margin:0;color:#5d6e53;font-size:11px;line-height:1.35}
-.livestock-mode #player-market-shop{min-height:42px;max-width:47%;font-size:11px;font-weight:650;background:#e3e7d0;border-color:#b5c19e}
-.livestock-mode .animal-listing-state{color:#6b7955}
-@media(max-height:480px) and (orientation:landscape){.livestock-mode .animal-stage{height:108px;min-height:108px}.livestock-mode .animal-copy h3{font-size:22px}.livestock-mode .animal-selector img{width:26px;height:26px}}
-
 
 /* Player-first World Full merchant sheet: one task, no developer dashboard. */
 .station-panel.merchant-mode:not(.station-recovery){gap:8px;padding:12px}
@@ -375,7 +337,7 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 .board-eyebrow{letter-spacing:.09em;color:#617d61}
 @media(max-width:360px){.station-panel .station-buttons{gap:3px}.station-panel .station-buttons button{min-width:30px;padding:4px 6px}.station-panel.merchant-mode:not(.station-recovery) .station-title h2{font-size:18px}}
 
-.station-panel.livestock-mode .animal-checkout{display:grid;gap:8px;background:#fff;border:1px solid #dce5d8;border-radius:12px;padding:12px}.animal-checkout-art{width:110px;height:100px;object-fit:contain;justify-self:center}.animal-checkout>p{font-size:13px;margin:0}.animal-checkout>button{width:100%;min-height:44px;font:700 13px system-ui;border-radius:10px}.livestock-mode .animal-purchase button{font:700 14px system-ui;border-radius:10px}
+.animal-checkout-art{width:110px;height:100px;object-fit:contain;justify-self:center}.animal-checkout>button{width:100%;min-height:44px;font:700 13px system-ui;border-radius:10px}
 
 /* Verified daily allowance sits above checkout rather than in an off-screen footer. */
 .npc-quota{display:grid;gap:4px;margin:0 0 9px;padding:10px 12px;border:1px solid #c8d9c5;border-radius:10px;background:#eaf1e7;color:#284b36}

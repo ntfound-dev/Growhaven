@@ -1,3 +1,4 @@
+import {WORLD_V015_REALM,MARKET_V015_REALM,candidateReleaseReady} from "./onboarding-v015.mjs";
 import {createRpc,GNO_CHAIN_ID,GROW_REALM,MARKET_V01_REALM,WORLD_V01_REALM,MARKET_V012_REALM,WORLD_V012_REALM,MARKET_V012_ACTOR,MARKET_V013_REALM,WORLD_V013_REALM,MARKET_V013_ACTOR,normalizeHash,validAddress} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
 import {chainScope,scopeKey,networkReceipt} from "./contract.mjs";
@@ -8,19 +9,23 @@ import {preflightGrowV013} from "./grow-market-preflight-v013.mjs";
 // Candidate only: no production enable flag until both immutable source
 // manifests, actor address and public signed execution are verified.
 export const MARKET_V01_LIVE=false;
-export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:marketCall,preferExisting:true,injectionWaitMs:2000}),storage=globalThis.sessionStorage,enabled=MARKET_V01_LIVE,verifiedActor=null,marketRealm=MARKET_V01_REALM,now=()=>Math.floor(Date.now()/1000)}={}){
+export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:marketCall,preferExisting:true,injectionWaitMs:2000}),storage=globalThis.sessionStorage,enabled=MARKET_V01_LIVE,verifiedActor=null,marketRealm=MARKET_V01_REALM,readiness=async()=>null,now=()=>Math.floor(Date.now()/1000)}={}){
  const journal=pendingJournal(storage);let scope=null,busy=false;
  const v012=marketRealm===MARKET_V012_REALM;
  const v013=marketRealm===MARKET_V013_REALM;
- const worldRealm=v013?WORLD_V013_REALM:v012?WORLD_V012_REALM:WORLD_V01_REALM;
- const available=enabled===true&&validAddress(verifiedActor)&&(v013?verifiedActor===MARKET_V013_ACTOR:v012?verifiedActor===MARKET_V012_ACTOR:marketRealm===MARKET_V01_REALM);
+ const v015=marketRealm===MARKET_V015_REALM;
+ const worldRealm=v015?WORLD_V015_REALM:v013?WORLD_V013_REALM:v012?WORLD_V012_REALM:WORLD_V01_REALM;
+ const available=enabled===true&&validAddress(verifiedActor)&&(v013?verifiedActor===MARKET_V013_ACTOR:v012?verifiedActor===MARKET_V012_ACTOR:v015?true:marketRealm===MARKET_V01_REALM);
  const query=(fn,arg)=>rpc.queryRealm(marketRealm,fn,arg);
  function check(s){if(!available||!scope||!s||scopeKey(s)!==scopeKey(scope))throw Error("V0.1 market unavailable");return scope;}
  async function task(fn){if(busy)throw Error("Market request in progress");busy=true;try{return await fn();}finally{busy=false;}}
  async function live(s){
-  const current=check(s),network=await rpc.status();
+  const current=check(s);
+  if(v015&&!candidateReleaseReady(await readiness()))throw Error("Verified V015 release required");
+  const network=await rpc.status();
   if(network.chainId!==GNO_CHAIN_ID)throw Error("Wrong market network");
   if(typeof wallet.account==="function"&&await wallet.account()!==current.account)throw Error("Wallet account changed; reconnect");
+  if(current.account===verifiedActor)throw Error("Market actor cannot trade");
   const actor= parseMarketActor(await query("MarketActor"));
   if(actor!==verifiedActor)throw Error("Market actor mismatch");
   check(s);return current;
@@ -45,14 +50,14 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
  async function freshQuote(c,current){
   const a=c.args;
   switch(c.action){
-  case "BuyCommodity":return validateMarketQuote(c,await query("Listing",Number(a[0])),now());
-  case "BuyNFT":return validateMarketQuote(c,await query("NFTListing",Number(a[0])),now());
-  case "AcceptGrowOrder":return validateMarketQuote(c,await query("GrowOrder",Number(a[0])),now());
-  case "BuyGrowCafeMeal":return validateMarketQuote(c,await query("GrowServiceOffer",[a[0],a[1]]),now());
+  case "BuyCommodity":return validateMarketQuote(c,await query("Listing",Number(a[0])),now(),marketRealm);
+  case "BuyNFT":return validateMarketQuote(c,await query("NFTListing",Number(a[0])),now(),marketRealm);
+  case "AcceptGrowOrder":return validateMarketQuote(c,await query("GrowOrder",Number(a[0])),now(),marketRealm);
+  case "BuyGrowCafeMeal":return validateMarketQuote(c,await query("GrowServiceOffer",[a[0],a[1]]),now(),marketRealm);
   case "BuyGrowRepair":{
    const [quote,snapshot]=await Promise.all([query("GrowServiceOffer",[a[0],"repair"]),rpc.queryRealm(worldRealm,"GrowRepairSnapshot",[current.account,Number(a[1])])]);
    if(parseMarketString(snapshot)!==a[2])throw Error("Tool condition changed");
-   return validateMarketQuote(c,quote,now());
+   return validateMarketQuote(c,quote,now(),marketRealm);
   }
   default:return c;
   }
@@ -60,8 +65,9 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
  async function bindAccount(account){if(!validAddress(account))throw Error("Invalid wallet account");const next=chainScope(GNO_CHAIN_ID,marketRealm,account);journal.read(next);scope=next;try{await live(next);return next;}catch(e){scope=null;throw e;}}
  return {
   available,
-  resume:expected=>task(async()=>{if(!available||typeof wallet.account!=="function")throw Error("Market wallet unavailable");scope=null;const account=await wallet.account();if(account!==expected)throw Error("Wallet account changed; reconnect in game");return bindAccount(account);}),
+  resume:expected=>task(async()=>{if(!available||typeof wallet.account!=="function")throw Error("Market wallet unavailable");scope=null;if(v015&&!candidateReleaseReady(await readiness()))throw Error("Verified V015 release required");const account=await wallet.account();if(account!==expected)throw Error("Wallet account changed; reconnect in game");return bindAccount(account);}),
   connect:()=>task(async()=>{if(!available)throw Error("V0.1 deployment not verified");scope=null;
+   if(v015&&!candidateReleaseReady(await readiness()))throw Error("Verified V015 release required");
    const account=await wallet.connect();if(!validAddress(account))throw Error("Invalid wallet account");
    const next=chainScope(GNO_CHAIN_ID,marketRealm,account);journal.read(next);scope=next;
    try{await live(next);return next;}catch(e){scope=null;throw e;}
@@ -71,8 +77,9 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
   acknowledgeUnknown(s,confirmed){const current=check(s);if(confirmed!==true||busy||journal.read(current)?.state!=="request")throw Error("Review wallet history first");journal.clear(current);},
   approve:(s,command,confirmed)=>task(async()=>{
    const current=check(s);if(confirmed!==true||journal.read(current))throw Error("Explicit approval required");
-   const c=marketCommand(command),required=marketPayment(c);if(!required)throw Error("No payment required");
-   await freshQuote(c,current);if(v013)await preflightGrowV013(rpc,current.account,c);const f=await funds(s);if(f.balance<required)throw Error("Insufficient GROW");
+   if(v015)await live(s);
+   const c=marketCommand(command,marketRealm),required=marketPayment(c,marketRealm);if(!required)throw Error("No payment required");
+   await freshQuote(c,current);if(v013||v015)await preflightGrowV013(rpc,current.account,c,worldRealm);const f=await funds(s);if(f.balance<required)throw Error("Insufficient GROW");
    if(f.allowance!==0n)throw Error("Revoke existing allowance before approving again");
    return submitManual(s,GROW_REALM,{action:"ApproveMarket",args:[verifiedActor,String(required)]});
   }),
@@ -82,8 +89,8 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
   }),
   submit:(s,command,confirmed)=>task(async()=>{
    const current=check(s);if(confirmed!==true||journal.read(current))throw Error("Explicit manual approval required");
-   const c=marketCommand(command);await live(s);await freshQuote(c,current);if(v013)await preflightGrowV013(rpc,current.account,c);
-   const required=marketPayment(c);
+   const c=marketCommand(command,marketRealm);await live(s);await freshQuote(c,current);if(v013||v015)await preflightGrowV013(rpc,current.account,c,worldRealm);
+   const required=marketPayment(c,marketRealm);
    if(required){const f=await funds(s);if(f.allowance!==required||f.balance<required)throw Error("Exact confirmed allowance required");}
    return submitManual(s,marketRealm,c);
   }),
@@ -102,3 +109,6 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
 export function createMarketV012Adapter(options={}){return createMarketV01Adapter({...options,marketRealm:MARKET_V012_REALM,verifiedActor:MARKET_V012_ACTOR,enabled:true});}
 
 export function createMarketV013Adapter(options={}){return createMarketV01Adapter({...options,marketRealm:MARKET_V013_REALM,verifiedActor:MARKET_V013_ACTOR,enabled:true});}
+
+// Candidate factory requires explicit verified actor AND readiness on every operation.
+export function createMarketV015Adapter(options={}){return createMarketV01Adapter({...options,marketRealm:MARKET_V015_REALM,enabled:options.enabled===true});}

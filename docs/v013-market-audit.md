@@ -19,3 +19,6 @@ World receipt bYdBWaqkIER8bpZtNFpUJPZqr2+Cv7wUel+YQUz2k1I= height 1749522, gas 4
 
 ## Initialization read correction
 Run 48473144570 passed deployment/source/GROW verification but failed before signer import and before any transaction because the empty actor output did not match a single exact string representation. Restore V0.1.2 proven no-address handling only after a successful fixed RPC query; print public pre-initialization raw representation, retain ambiguous/multiple/deployer address rejection, fixed idempotent no-send InitializeMarket and mandatory valid post-call actor check. No SC or frontend changes; manual approval required for corrected run.
+
+## Conversion funding
+Market initialization 48473745017, block 1749836, actor g1yk8hgwgtrqr5pnvp3hx3cdtf2ae74f7pte0n0l; custody and conversion pool zero. Owner requests a 100 GROW testnet reserve. Read-only funding preflight checks current wallet spendable balance, allowance, launch and vault accounting plus live Market pool/custody. No secrets or broadcasts. Existing GROW allocation schedules are immutable; no unauthorized launch, artificial grant, vault withdrawal or mint to fund the pool. Actual funding requires legitimately released GROW in a wallet and exact allowance then FundConversion; do not use direct Transfer to Market as it does not credit the pool. No source or frontend changes.

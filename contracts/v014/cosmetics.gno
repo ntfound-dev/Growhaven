@@ -1,6 +1,6 @@
 package growhaven_v0_1_4
 
-import ("strconv";"encoding/base64";"gno.land/p/nt/avl/v0";"gno.land/p/nt/grc721/v0")
+import ("strconv";"encoding/base64";"gno.land/p/nt/avl/v0";"gno.land/p/nt/grc721/v0";grow "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow")
 
 const cosmeticOwnerLimit=64
 const cosmeticSlotCount=6
@@ -116,3 +116,37 @@ func CosmeticMetadataJSON(tid string)string{
  return `{"name":"Growhaven `+k+` #`+strconv.Itoa(id)+`","description":"Wearable cosmetic, no production bonus.","image":"data:image/svg+xml;base64,`+cosmeticArtBase64(k)+`","properties":{"collection":"GH_COS","kind":"`+k+`","slot":"`+cosmeticSlotName(slot)+`","transferable":`+strconv.FormatBool(k!="founderBadge")+`}}`
 }
 func CosmeticTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(CosmeticMetadataJSON(tid)))}
+
+
+// Internal paid cosmetic settlement. No public buyer entry point or treasury
+// configuration until a fixed, reviewed revenue recipient is approved.
+var growPackReceipts avl.Tree
+var growPackPaidCount int64
+var growPackGross int64
+
+func growPackReceiptKey(owner address,pack string)string{return string(owner)+"|"+pack}
+func GrowPackReceipt(owner address,pack string)string{
+ v:=growPackReceipts.Get(growPackReceiptKey(owner,pack))
+ if v==nil{return "missing"}
+ return "v1|"+pack+"|"+strconv.FormatInt(v.(int64),10)
+}
+func GrowPackSales()string{
+ return "v1|"+strconv.FormatInt(growPackPaidCount,10)+"|"+strconv.FormatInt(growPackGross,10)
+}
+func settleCosmeticPack(cur realm,treasury address,pack string,version int,amount int64){
+ buyer:=profileActor(cur)
+ p:=growPackFind(pack)
+ if p.category!="cosmetic"||version!=growPackCatalogVersion||amount<=0||amount!=p.price{panic("stale GROW pack quote")}
+ must(cosmeticPackPreflight(buyer,pack))
+ if !treasury.IsValid()||treasury==buyer||treasury==cur.Address()||treasury==grow.Vault(){panic("invalid pack treasury")}
+ key:=growPackReceiptKey(buyer,pack)
+ if growPackReceipts.Get(key)!=nil{panic("pack receipt already exists")}
+ if growPackPaidCount>=9223372036854775807||growPackGross>9223372036854775807-amount{panic("pack revenue limit")}
+ if grow.Allowance(buyer,cur.Address())!=amount||grow.BalanceOf(buyer)<amount{panic("exact GROW allowance and balance required")}
+ // Any delivery failure must revert payment, allowance and receipt together.
+ grow.TransferFrom(cross(cur),buyer,treasury,amount)
+ mintCosmeticPack(cur,buyer,pack)
+ growPackReceipts.Set(key,amount)
+ growPackPaidCount++
+ growPackGross+=amount
+}

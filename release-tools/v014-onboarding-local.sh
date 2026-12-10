@@ -66,15 +66,15 @@ tx c "$world" CreateCharacter -args V014Chef -args male -args 1
 tx d "$world" CreateCharacterWithReferral -args V014Crafter -args female -args 1 -args GH-1
 # Registration and identity NFT are atomic, including referral registration.
 same "$world.CharacterCount()" '(4 int)'
-same "$world.CharacterNFTSymbol()" 'GH_CHARACTER'
+same "$world.CharacterNFTSymbol()" 'GH_CHAR'
 for pair in a:1 b:2 c:3 d:4; do
  key="${pair%:*}"; id="${pair#*:}"; owner="${!key}"
  same "$world.CharacterNFTID(\"$owner\")" "($id int)"
  same "$world.CharacterNFTBalanceOf(\"$owner\")" '(1 int)'
  same "$world.CharacterNFTOwnerOf(\"$id\")" "$owner"
 done
-same "$world.CharacterNFTMetadataJSON(\"1\")" 'farmer-male.webp'
-same "$world.CharacterNFTMetadataJSON(\"2\")" 'farmer-female.webp'
+same "$world.CharacterNFTMetadataJSON(\"1\")" 'data:image/webp;base64,'
+same "$world.CharacterNFTMetadataJSON(\"2\")" 'data:image/webp;base64,'
 same "$world.CharacterNFTID(\"$e\")" '(0 int)'
 deny 'character already created' a "$world" CreateCharacter -args Again -args female -args 1
 deny 'username unavailable' e "$world" CreateCharacter -args V014Farmer -args male -args 1
@@ -102,6 +102,46 @@ same "$world.PropertyOwnerOf(\"1\")" "$a"
 same "$world.PropertyOwnerOf(\"2\")" "$b"
 same "$world.PropertyOwnerOf(\"3\")" "$c"
 same "$world.PropertyOwnerOf(\"4\")" "$d"
+# Read actual TokenURI from signed registrations and property claims; decode and validate artwork.
+for id in 1 2 3 4; do
+ query "$world.PropertyTokenURI(\"$id\")" >"$report/property-$id.txt"
+done
+for id in 1 2; do
+ query "$world.CharacterNFTTokenURI(\"$id\")" >"$report/character-$id.txt"
+done
+python3 - "$report" <<'PY'
+import base64,json,re,sys,xml.etree.ElementTree as ET
+from pathlib import Path
+root=Path(sys.argv[1])
+def metadata(name):
+    raw=(root/(name+".txt")).read_text()
+    m=re.search(r'data:application/json;base64,([A-Za-z0-9+/=]+)',raw)
+    assert m, raw
+    return json.loads(base64.b64decode(m[1],validate=True))
+images=set()
+for i,kind,units in [(1,"starterLand",1),(2,"starterRanch",3),(3,"starterCafe",3),(4,"starterWorkshop",3)]:
+    m=metadata("property-"+str(i))
+    attrs={x["trait_type"]:x["value"] for x in m["attributes"]}
+    assert attrs["Kind"]==kind and attrs["Capacity units"]==units and attrs["Transferable"] is False
+    prefix,encoded=m["image"].split(",",1)
+    assert prefix=="data:image/svg+xml;base64"
+    svg=base64.b64decode(encoded,validate=True)
+    assert ET.fromstring(svg).tag.endswith("svg")
+    assert svg not in images
+    images.add(svg)
+    (root/(kind+".svg")).write_bytes(svg)
+portraits=set()
+for i,gender in [(1,"male"),(2,"female")]:
+    m=metadata("character-"+str(i))
+    assert m["properties"]["gender"]==gender and m["properties"]["collection"]=="GH_CHAR"
+    prefix,encoded=m["image"].split(",",1)
+    assert prefix=="data:image/webp;base64"
+    data=base64.b64decode(encoded,validate=True)
+    assert data[:4]==b"RIFF" and data[8:12]==b"WEBP" and data not in portraits
+    portraits.add(data)
+    (root/(gender+".webp")).write_bytes(data)
+print("PASS embedded distinct property and character metadata artwork")
+PY
 # Chef purchases actual eggs from Rancher. Open and accepted orders do not count.
 # Rancher must acquire an egg via ordinary production or NPC first.
 tx b "$world" BuySupply -args eggs -args 1

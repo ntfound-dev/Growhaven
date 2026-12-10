@@ -65,6 +65,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   root.replaceChildren();
   if(!inv?.claimed){root.textContent="Inventory unavailable";return;}
   const extraLabels={vegetableSeed:"Vegetable seeds",vegetables:"Vegetables",wood:"Wood",breakfast:"Breakfast",bread:"Bread",soup:"Soup",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture",straw:"Straw",pesticide:"Pesticide",cropMedicine:"Crop medicine",...Object.fromEntries([...namedGoods,"herbal","coffee","grass","flower","fiber"].flatMap(k=>{const name=k==="bellPepper"?"Bell pepper":k[0].toUpperCase()+k.slice(1);return [[k,name],[k+"Seed",name+" seeds"]];}))};
+  if(profile?.realm===WORLD_V013_REALM&&bag)for(const key of Object.keys(bag.items))if(!Object.hasOwn(labels,key)&&!Object.hasOwn(extraLabels,key)&&!["seed","cornSeed"].includes(key))extraLabels[key]=key.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
   const entries=[...Object.entries(labels).map(([key,label])=>[key,label,inv[key]]),...(bag?Object.entries(extraLabels).filter(([key])=>Number.isSafeInteger(bag.items[key])).map(([key,label])=>[key,label,bag.items[key]]):[])];
   root.classList.toggle("journal-categorized",full);
   const category=key=>key==="coins"||key==="locked"?"Coin":/seed/i.test(key)?"Seeds":["fertilizer","wood","tool","parts","fence","furniture","straw","pesticide","cropMedicine"].includes(key)?"Materials & tools":["breakfast","bread","soup"].includes(key)?"Meals":"Harvest & produce";

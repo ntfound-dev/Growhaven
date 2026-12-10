@@ -12,6 +12,6 @@ export async function readColonySplit(scope,slots,assets,coins,rpc=createRpc()){
  const parents=slots.filter(s=>s.colony&&colonySplitEligible(s.status)&&colonies.some(a=>a.id===s.colony&&a.price===0&&a.ready===0)).map(s=>s.colony);
  if(coins<10||colonies.length>=capacity.capacity||!parents.length)return {parents:[],hives:[]};
  const candidates=slots.filter(s=>!s.colony);
- const listings=await Promise.all(candidates.map(async s=>{try{const l=parseListing("Property",s.hive,await rpc.queryRealm(scope.realm,"PropertyListing",s.hive));return l?.owner===scope.account&&l.kind==="beehive"&&l.price===0?s.hive:null;}catch{return null;}}));
+ const listings=await Promise.all(candidates.map(async s=>{try{const l=parseListing("Property",s.hive,await rpc.queryRealm(scope.realm,"PropertyListing",s.hive),scope.realm);return l?.owner===scope.account&&l.kind==="beehive"&&l.price===0?s.hive:null;}catch{return null;}}));
  return {parents,hives:listings.filter(Boolean)};
 }

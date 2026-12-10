@@ -1,5 +1,6 @@
 import {chefRecipes,craftsmanRecipes,parseProductionStock} from "./production-v012-catalog.mjs";
 import {fullRoles,namedGoods} from "./economy-contract.mjs";
+import {readSupplementalStock} from "./inventory-v013.mjs";
 const meals=Object.freeze(["breakfast","bread","soup"]);
 const crafts=Object.freeze(["tool","fence","parts","furniture"]);
 export const recipes=Object.freeze({Chef:meals,Craftsman:crafts});
@@ -88,10 +89,11 @@ export function overviewQueries(raw,query){
  const keys={NPCQuota:"npc",Inventory:"inventory",Needs:"needs",Happiness:"mood",BusinessState:"business",ExtendedInventory:"extended",LandState:"land",BusinessTerms:"businessTerms",IrrigationState:"irrigation",ExtendedProduction:"jobs",CropInventory:"crops",CropJobs:"cropJobs",DecorationState:"decor",DailyTask:"daily",QuestState:"quest",TutorialState:"tutorial",Achievements:"achievements",BusinessCashFlow:"cashFlow"};
  return async(method,arg)=>{const key=method==="FacilityState"?String(arg[1]).toLowerCase():keys[method];if(!key)return query(method,arg);if(!map.has(key))throw Error("Missing farm overview field: "+key);return '("'+map.get(key)+'" string)';};
 }
-export async function readFullBusiness(query,account,{overview=null,quick=false,previousRules=null,maxLand=12,v012=false,minLand=6}={}){
+export async function readFullBusiness(query,account,{overview=null,quick=false,previousRules=null,maxLand=12,v012=false,minLand=6,v013=false}={}){
  // Prefer the deployed read facade; only transport failure falls back to individual queries.
  const raw=overview??await query("FarmOverview",account).catch(()=>null);if(raw!==null)query=overviewQueries(raw,query);
  const extrasTask=v012?Promise.all([query("KitchenInventory",account).then(v=>parseProductionStock(v,"Chef")).catch(()=>null),query("WorkshopInventory",account).then(v=>parseProductionStock(v,"Craftsman")).catch(()=>null),query("LandCropState",account).then(v=>parseLandCrops(v,minLand)).catch(()=>null),query("FarmerExtraInventory",account).then(parseFarmerExtra).catch(()=>null)]):[null,null,null,null];
+ const supplementalTask=v013?readSupplementalStock(query,account):null;
  const progressTask=quick?Promise.resolve(null):Promise.all([query("DailyTask",account),query("QuestState",account),query("TutorialState",account),query("Achievements",account),query("SeasonalQuest")]).then(v=>parseProgress(...v)).catch(()=>null);
  const accountingTask=quick?Promise.resolve(null):Promise.all([query("BusinessCashFlow",account).then(parseCashFlow),query("CoinSupply").then(parseSupply)]).then(([flow,supply])=>({flow,supply})).catch(()=>null);
  const [business,extended,land,rules,terms,irrigation,mealJobs,crops,cropJobs,decor,...facilities]=await Promise.all([
@@ -100,7 +102,7 @@ export async function readFullBusiness(query,account,{overview=null,quick=false,
   query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(v=>parseMealJobs(v,v012)),query("CropInventory",account).then(parseCropStock),query("CropJobs",account).then(parseCropJobs),query("DecorationState",account).then(parseDecoration),
   ...fullRoles.map(r=>query("FacilityState",[account,r]).then(v=>parseFacility(v,r,v012)))
  ]);
- const [progress,accounting,[kitchenStock,workshopStock,landCrops,farmerExtra]]=await Promise.all([progressTask,accountingTask,extrasTask]);
+ const [progress,accounting,[kitchenStock,workshopStock,landCrops,farmerExtra],supplemental]=await Promise.all([progressTask,accountingTask,extrasTask,supplementalTask]);
  const verifiedLand=landCrops?.length===land.length&&landCrops.every((p,i)=>p.ready===land[i].ready&&p.watered===land[i].watered)?landCrops:null;
- return {...business,progress,cropJobs,decor,accounting,stock:{...business.stock,...extended,...crops,...kitchenStock?.stock,...workshopStock?.stock,...farmerExtra},...(v012?{kitchenStock,workshopStock,landCrops:verifiedLand}:{}),land:verifiedLand??land,rules,terms,irrigation,mealJobs,facilities:Object.fromEntries(fullRoles.map((r,i)=>[r,facilities[i]]))};
+ return {...business,progress,cropJobs,decor,accounting,stock:{...business.stock,...extended,...crops,...kitchenStock?.stock,...workshopStock?.stock,...farmerExtra,...supplemental?.stock},...(v013?{warehouse:supplemental?.warehouse,extraStockComplete:supplemental?.complete}:{}),...(v012?{kitchenStock,workshopStock,landCrops:verifiedLand}:{}),land:verifiedLand??land,rules,terms,irrigation,mealJobs,facilities:Object.fromEntries(fullRoles.map((r,i)=>[r,facilities[i]]))};
 }

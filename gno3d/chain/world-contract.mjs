@@ -1,5 +1,6 @@
 import {chefRecipes} from "./production-v012-catalog.mjs";
 import {workshopOrderItems} from "./estate-services-v013.mjs";
+import {v013ExtraDiscardKeys} from "./inventory-v013.mjs";
 import {farmerV01ActionAllowed,farmerV01Call} from "./farmer-v01-contract.mjs";
 import {rancherV01ActionAllowed,rancherV01Call} from "./rancher-v01-contract.mjs";
 import {chefV01ActionAllowed,chefV01Call} from "./chef-v01-contract.mjs";
@@ -119,7 +120,7 @@ export function worldCall(account,realm,command){
    case "PlantBatch":case "WaterBatch":case "HarvestBatch":if(args.length!==1)throw Error("Invalid batch");values=[mask(args[0],12)];break;
    case "WaterFarmerBatch":case "FertilizeFarmerBatch":case "HarvestFarmerBatch":case "FeedBatch":case "CollectBatch":case "FinishMealBatch":case "FinishCraftBatch":if(args.length!==1)throw Error("Invalid batch");values=[mask(args[0],6)];break;
    case "PlantFarmerBatch":case "StartRecipeBatch":case "StartCraftBatch":if(args.length!==2||!(action==="PlantFarmerBatch"?crops:action==="StartRecipeBatch"?["breakfast","bread","soup"]:["tool","fence","parts","furniture"]).includes(args[0]))throw Error("Invalid batch item");values=[args[0],mask(args[1],6)];break;
-   case "DiscardStock":if(args.length!==2||![...fullGoods,...fullSupplies].includes(args[0]))throw Error("Invalid stock");values=[args[0],uint(args[1],1,240)];break;
+   case "DiscardStock":if(args.length!==2||![...fullGoods,...fullSupplies,...(realm===WORLD_V013_REALM?v013ExtraDiscardKeys:[])].includes(args[0]))throw Error("Invalid stock");values=[args[0],uint(args[1],1,240)];break;
    case "PlaceDecorationAt":case "RemoveDecorationAt":if(args.length!==2||!["fence","furniture"].includes(args[0]))throw Error("Invalid decoration");values=[args[0],uint(args[1],0,args[0]==="fence"?11:5)];break;
    case "SetVisitPermission":if(args.length!==1||typeof args[0]!=="boolean")throw Error("Invalid permission");values=args;break;
    case "CompleteQuest":if(args.length!==1||!["daily","community"].includes(args[0]))throw Error("Invalid quest");values=args;break;

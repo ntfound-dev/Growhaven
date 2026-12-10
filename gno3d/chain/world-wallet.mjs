@@ -52,7 +52,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
    const tx=worldCall(current.account,realm,command);
    busy=true;
    try{
-    if(isFullWorldRealm(realm)&&isNftListingAction(command.action))await validateNftListing(current.account,command,(method,id)=>rpc.queryRealm(realm,method,id));
+    if(isFullWorldRealm(realm)&&isNftListingAction(command.action))await validateNftListing(current.account,command,(method,id)=>rpc.queryRealm(realm,method,id),realm);
     if(gameplay?.status().unresolved)throw Error("Review or end the gameplay session before another transaction");
     if(isDelegated(command)){const result=await gameplay.submit(command,{expectedMaster:current.account,beforeBroadcast:hash=>{journal.begin(current);journal.save(current,hash);}});return networkReceipt(current,normalizeHash(result.hash),"pending");}
     const network=await rpc.status();

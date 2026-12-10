@@ -4,6 +4,7 @@ import {fresh} from "../farm.mjs";
 import {assertFarmlandPlantCommand} from "../land-market.mjs";
 import {namedGoods} from "./economy-contract.mjs";
 import {kitchenStockKeys,workshopStockKeys} from "./production-v012-catalog.mjs";
+import {supplementalStockKeys} from "./inventory-v013.mjs";
 import {createGnoAdapter} from "./gno.mjs";
 import {createFarmSession} from "./farm-session.mjs";
 // The scene is a view of the chain, not a second economy. Never persist this projection.
@@ -22,7 +23,7 @@ export function worldBag(profile){
  if(!i?.claimed)return null;
  const items={coins:i.coins,locked:i.locked,seed:i.seeds,cornSeed:i.cornSeeds,wheat:i.wheat,corn:i.corn,eggs:i.eggs,milk:i.milk,fertilizer:i.fertilizer};
  if(s){items.vegetableSeed=s.vegetableSeeds;for(const k of ["vegetables","wood","breakfast","bread","soup","tool","parts","fence","furniture"])items[k]=s[k];for(const k of namedGoods){items[k+"Seed"]=s[k+"Seed"];items[k]=s[k];}for(const k of ["straw","pesticide","cropMedicine","herbal","coffee","grass","flower","fiber"]){if(Number.isSafeInteger(s[k]))items[k]=s[k];if(Number.isSafeInteger(s[k+"Seed"]))items[k+"Seed"]=s[k+"Seed"];}}
- if(s)for(const k of [...kitchenStockKeys,...workshopStockKeys,"honey","beeswax","manure","syrup","animalMedicine","beeMedicine"])if(Number.isSafeInteger(s[k])&&s[k]>=0)items[k]=s[k];
+ if(s)for(const k of [...kitchenStockKeys,...workshopStockKeys,...supplementalStockKeys,"manure","syrup","beeMedicine"])if(Number.isSafeInteger(s[k])&&s[k]>=0)items[k]=s[k];
  const count=keys=>keys.reduce((n,k)=>Number.isSafeInteger(items[k])&&items[k]>=0?n+items[k]:n,0);
  return {items,seeds:count(["seed","cornSeed","vegetableSeed",...namedGoods.map(k=>k+"Seed"),"herbalSeed","coffeeSeed","grassSeed","flowerSeed","fiberSeed"]),crops:count(["wheat","corn","vegetables",...namedGoods,"herbal","coffee","grass","flower","fiber"]),used:profile.business?.used,capacity:profile.business?.capacity};
 }

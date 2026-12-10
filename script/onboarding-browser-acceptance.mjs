@@ -20,6 +20,7 @@ async function proof(page,width,label,primary){
  assert.ok(info.scroll<=info.viewport[0]+1,JSON.stringify(info));
  assert.ok(info.button[0]>=0&&info.button[1]>=0&&info.button[2]<=info.viewport[0]+1&&info.button[3]<=info.viewport[1]+1&&info.button[4]>=54&&!info.blocked,JSON.stringify(info));
  assert.equal(info.edge,"6px");
+ if(!primary.startsWith("#entry")&&!primary.startsWith("#confirmation")&&!primary.startsWith("#social"))assert.ok(await page.locator(".secondary-links").evaluate(e=>[...e.children].every(c=>{const r=c.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;})),"Secondary navigation is clipped");
 }
 try{
  for(const viewport of [{width:360,height:800},{width:768,height:1024},{width:1440,height:900}]){
@@ -56,7 +57,7 @@ try{
   assert.equal(await page.locator("#create button").evaluate(e=>e===document.activeElement),true);
   stage="created";await home();await page.locator("#identity").filter({hasText:"Kiwkiw"}).waitFor({state:"visible"});
   assert.equal(await page.locator("#identity").textContent(),"Kiwkiw");await proof(page,viewport.width,"created","#claim");
-  await page.locator("#social-open").click();assert.equal(await page.locator("#social-sheet button:disabled").count(),3);await proof(page,viewport.width,"link-accounts","#social-sheet .account-primary");await page.locator("#social-sheet .account-primary").click();
+  await page.locator("#social-open").click();await page.waitForFunction(()=>[...document.querySelectorAll("#social-sheet img")].every(i=>i.complete&&i.naturalWidth>0));assert.equal(await page.locator("#social-sheet button:disabled").count(),3);await proof(page,viewport.width,"link-accounts","#social-sheet .account-primary");await page.locator("#social-sheet .account-primary").click();
   stage="harvest";await home();await page.locator('[data-act="Harvest"]').waitFor({state:"visible"});assert.equal(await page.locator("#harvest-count").textContent(),"2 of 4");await proof(page,viewport.width,"first-harvest",'[data-act="Harvest"]');
   stage="locked";await home();await page.locator('[data-act="Plant"]').waitFor({state:"visible"});assert.equal(await page.locator("#roles button:disabled").count(),4);await proof(page,viewport.width,"profession-locked",'[data-act="Plant"]');
   stage="unlocked";await home();await page.locator('[data-role="Rancher"]:enabled').waitFor({state:"visible"});await page.locator('[data-role="Rancher"]').click();assert.equal(writes,0);assert.equal(await page.locator("#choose-role").textContent(),"Choose Rancher");await proof(page,viewport.width,"profession-open","#choose-role");

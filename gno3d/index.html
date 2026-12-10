@@ -10,7 +10,7 @@
    <form id="create"><label for="username">Username</label><input id="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" placeholder="Your character name" required autocomplete="off">
    <fieldset class="character-choice"><legend>Appearance</legend><div class="avatars">
     <label><img src="./assets/farmer-male.webp" alt="" width="90" height="90"><span>Male</span><input type="radio" name="gender" value="male" checked></label>
-    <label><img src="./assets/farmer-female-preview.svg" alt="" width="90" height="90"><span>Female</span><input type="radio" name="gender" value="female"></label>
+    <label><img src="./assets/farmer-female.webp" alt="" width="90" height="90"><span>Female</span><input type="radio" name="gender" value="female"></label>
    </div></fieldset>
    <details id="referral-field" hidden><summary>Have an invite code?</summary><label for="referral-code">Invitation code (optional)</label><input id="referral-code" maxlength="13" pattern="GH-[1-9][0-9]{0,9}" placeholder="GH-123" autocomplete="off"></details>
    <button class="account-primary flow-primary" type="submit">Create character</button></form>
@@ -39,7 +39,7 @@
  <footer><span id="release-label">Onyx testnet</span><span>Growhaven by DXJ Labs</span></footer>
   <details class="legacy-appearance"><summary>Offline &amp; legacy appearance</summary><fieldset><legend>Character appearance</legend><div class="avatars">
    <label><input type="radio" name="avatar" value="male" checked><img src="./assets/farmer-male.webp" alt="" width="52" height="52"><span>Male</span></label>
-   <label><input type="radio" name="avatar" value="female"><img src="./assets/farmer-female-preview.svg" alt="" width="52" height="52"><span>Female</span></label>
+   <label><input type="radio" name="avatar" value="female"><img src="./assets/farmer-female.webp" alt="" width="52" height="52"><span>Female</span></label>
   </div></fieldset></details>
   <a id="local-start" href="./play.html?mode=local">Offline practice <span>Saved on this device</span></a>
 
@@ -49,6 +49,6 @@
 
  </div></section></main>
  <dialog id="confirmation-sheet" class="onboarding-sheet" aria-labelledby="confirmation-title"><form method="dialog"><h2 id="confirmation-title">Confirm in Adena</h2><p id="confirmation-message"></p><button id="confirmation-approve" value="approve" class="account-primary" type="submit">Open Adena</button><button id="confirmation-cancel" value="cancel" class="text-action" type="submit" autofocus>Not now</button></form></dialog>
- <dialog id="social-sheet" class="onboarding-sheet" aria-labelledby="social-title"><h2 id="social-title">Link your accounts</h2><p>Optional. We record linked accounts to count players.</p><div class="provider-list"><div><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" loading="lazy" referrerpolicy="no-referrer"><strong>Google</strong><small>Coming soon</small><button disabled>Link</button></div><div><img src="https://telegram.org/img/t_logo.png" alt="" loading="lazy" referrerpolicy="no-referrer"><strong>Telegram</strong><small>Coming soon</small><button disabled>Link</button></div><div><img src="https://cdn.prod.website-files.com/6257adef93867e50d84d30e2/66e3d7f4ef6498ac018f2c55_Symbol.svg" alt="" loading="lazy" referrerpolicy="no-referrer"><strong>Discord</strong><small>Coming soon</small><button disabled>Link</button></div><div><img src="https://about.x.com/content/dam/about-twitter/x/brand-toolkit/logo-black.png.twimg.1920.png" alt="" loading="lazy" referrerpolicy="no-referrer"><strong>X</strong><small>Soon</small></div></div><form method="dialog"><button class="account-primary" value="skip">Skip</button></form></dialog>
+ <dialog id="social-sheet" class="onboarding-sheet" aria-labelledby="social-title"><h2 id="social-title">Link your accounts</h2><p>Optional. We record linked accounts to count players.</p><div class="provider-list"><div><img src="./assets/provider-google.svg" alt=""><strong>Google</strong><small>Coming soon</small><button disabled>Link</button></div><div><img src="./assets/provider-telegram.svg" alt=""><strong>Telegram</strong><small>Coming soon</small><button disabled>Link</button></div><div><img src="./assets/provider-discord.svg" alt=""><strong>Discord</strong><small>Coming soon</small><button disabled>Link</button></div><div><img src="./assets/provider-x.svg" alt=""><strong>X</strong><small>Soon</small></div></div><form method="dialog"><button class="account-primary" value="skip">Skip</button></form></dialog>
  <dialog id="wallet-help-sheet" class="onboarding-sheet" aria-labelledby="wallet-help-title"><h2 id="wallet-help-title">Wallet help</h2><p>Use Adena on the Onyx testnet. You approve every onboarding transaction in your wallet.</p><p><a href="https://adena.app/" target="_blank" rel="noopener noreferrer">Get Adena</a> &nbsp; <a href="https://faucet.gno.land/" target="_blank" rel="noopener noreferrer">Testnet faucet</a></p><form method="dialog"><button class="account-primary">Close</button></form></dialog>
 <script type="module" src="./launcher.mjs"></script><script type="module" src="./onboarding-v012.mjs"></script></body></html>

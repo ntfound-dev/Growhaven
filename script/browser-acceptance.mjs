@@ -416,7 +416,7 @@ try{
    await appearance.locator("summary").click();
    assert.equal(await female.isChecked(),true,"offline avatar preference persists across reload");
    await appearance.locator("summary").click();
-   assert.equal(await page.locator(".farm-view img").evaluate(img=>img.complete&&img.naturalWidth>0),true);
+   assert.equal(await page.locator(".farm-view .scene-image").evaluate(img=>img.complete&&img.naturalWidth>0),true);
    await page.screenshot({path:out+"/"+c.name+"-launcher.png",fullPage:true});
    await page.locator("#local-start").click();
    await page.waitForFunction(()=>!document.body.classList.contains("entry-loading")&&!!document.querySelector("#world canvas"),{},{timeout:90000});

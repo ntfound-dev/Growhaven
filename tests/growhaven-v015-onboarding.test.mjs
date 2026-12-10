@@ -105,13 +105,14 @@ test("V015 manual pack wallet refuses inactive release and requires separate con
  const api=createCandidatePackWallet({rpc,verifiedWorldActor:actor,readiness:async()=>live?ready:{...ready,world:"inert"},storage,wallet});
  await assert.rejects(api.connect(),/Verified/);assert.equal(connected,0);
  live=true;await api.connect();
- await assert.rejects(api.purchase(id,true),/allowance/);
- await assert.rejects(api.approve(id,false),/approval/);
- await api.approve(id,true);
+ await assert.rejects(api.purchase(id,true,15000000n),/allowance/);
+ await assert.rejects(api.approve(id,false,15000000n),/approval/);
+ await assert.rejects(api.approve(id,true,14999999n),/price changed/);
+ await api.approve(id,true,15000000n);
  assert.equal(calls[0].realm,GROW_REALM);assert.deepEqual(calls[0].command,{action:"Approve",args:[actor,"15000000"]});
- await assert.rejects(api.purchase(id,true),/approval/);
+ await assert.rejects(api.purchase(id,true,15000000n),/approval/);
  await api.receipt();allowance=15000000n;
- await api.purchase(id,true);
+ await api.purchase(id,true,15000000n);
  assert.equal(calls[1].realm,WORLD_V015_REALM);assert.deepEqual(calls[1].command,{action:"BuyGrowPack",args:[id,"1","15000000"]});
  const result=await api.receipt();
  await assert.rejects(api.verifyDelivery(id,15000000n,result),/not verified/);
@@ -187,4 +188,8 @@ test("V015 surfaces use existing game pages, not a standalone HTML preview",()=>
  assert.match(source("gno3d/onboarding-v012.mjs"),/mountCandidateOnboarding\(el\("v015-account"\)\)/);
  assert.match(source("gno3d/world-profile-panel.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
  assert.match(source("gno3d/assets/village-hud.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
+});
+
+test("V015 missing readiness never enables an action",()=>{
+ for(const proof of [undefined,null,{},false])assert.equal(candidateReleaseReady(proof),false);
 });

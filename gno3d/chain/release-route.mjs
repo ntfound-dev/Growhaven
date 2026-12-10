@@ -1,9 +1,22 @@
+import {WORLD_V015_REALM,candidateReleaseReady} from "./onboarding-v015.mjs";
 import {WORLD_V012_REALM,WORLD_V013_REALM} from "./gno-rpc.mjs";
 // Beta default; explicit V012 remains for isolated historical regression tests.
 export const defaultRelease="v013";
-export function releaseVersion(value){return value==="v013"?"v013":value==="v012"?"v012":defaultRelease;}
-export const releaseRealm=version=>releaseVersion(version)==="v013"?WORLD_V013_REALM:WORLD_V012_REALM;
-export const releaseMode=version=>"world-"+releaseVersion(version);
-export const releaseHome=version=>"./?release="+releaseVersion(version)+"#account-setup";
-export const releaseFarm=(version,workspace)=>"./play.html?mode="+releaseMode(version)+(workspace?"&workspace="+encodeURIComponent(workspace):"");
-export const releaseVillage=(version,estate)=>"./village.html?realm="+releaseVersion(version)+(estate?"&estate="+encodeURIComponent(estate):"");
+export function releaseVersion(value,proof=null){return value==="v015"&&candidateReleaseReady(proof)?"v015":value==="v013"?"v013":value==="v012"?"v012":defaultRelease;}
+export const releaseRealm=(version,proof)=>({v012:WORLD_V012_REALM,v013:WORLD_V013_REALM,v015:WORLD_V015_REALM})[releaseVersion(version,proof)];
+export const releaseMode=(version,proof)=>"world-"+releaseVersion(version,proof);
+export const releaseHome=(version,proof)=>"./?release="+releaseVersion(version,proof)+"#account-setup";
+export const releaseFarm=(version,workspace,proof)=>"./play.html?mode="+releaseMode(version,proof)+(workspace?"&workspace="+encodeURIComponent(workspace):"");
+export const releaseVillage=(version,estate,proof)=>"./village.html?realm="+releaseVersion(version,proof)+(estate?"&estate="+encodeURIComponent(estate):"");
+
+ // Direct entry is selected only after confirmed permanent profession.
+ export function professionEntryV015(profession,proof){
+  if(releaseVersion("v015",proof)!=="v015"||profession?.state!=="CLAIMED"||profession.claimed!==true)return null;
+  switch(profession.role){
+   case "Farmer":return releaseFarm("v015","starter",proof);
+   case "Rancher":return releaseFarm("v015","rancher",proof);
+   case "Chef":return releaseVillage("v015","chef",proof);
+   case "Craftsman":return releaseVillage("v015","craftsman",proof);
+   default:return null;
+  }
+ }

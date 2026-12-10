@@ -190,8 +190,8 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  function selectEquipmentCarry(id){const s=session.state(),role=equipmentRole;if(!role||working||s.busy||s.pending||s.scope?.account!==equipmentScope||!isAtRoom(role==="Chef"?"well":"workshop"))return;if(id===equipmentCarry)equipmentCarry=null;else if(usableEquipment(equipmentItems,id,role))equipmentCarry=id;else return;render();}
  function equipmentFor(d,scope,role,enabled){
   if(scope?.account!==equipmentScope||role!==equipmentRole){equipmentScope=scope?.account??"";equipmentRole=role;equipmentCarry=null;}
-  const next=enabled&&canReadEquipment(d,scope,role)?JSON.stringify([scope.account,d.height,role]):"";
-  if(next!==equipmentKey){equipmentKey=next;equipmentItems=null;for(const reader of Object.values(estateEquipmentReaders))reader.reset();if(next)void Promise.resolve().then(()=>{if(next!==equipmentKey)return;return estateEquipmentReaders[role].read(d,scope,items=>{if(next!==equipmentKey||session.state().scope?.account!==scope.account)return;equipmentItems=items;if(items!==null){if(!usableEquipment(items,equipmentCarry,role))equipmentCarry=null;render();}});});}
+  const next=enabled&&canReadEquipment(d,scope,role)?JSON.stringify([scope.account,scope.realm,d.height,role]):"";
+  if(next!==equipmentKey){equipmentKey=next;equipmentItems=null;for(const reader of Object.values(estateEquipmentReaders))reader.reset();if(next)void Promise.resolve().then(()=>{if(next!==equipmentKey)return;return estateEquipmentReaders[role].read(d,scope,items=>{if(next!==equipmentKey||(session.state().scope?.account!==scope.account||session.state().scope?.realm!==scope.realm))return;equipmentItems=items;if(items!==null){if(!usableEquipment(items,equipmentCarry,role))equipmentCarry=null;render();}});});}
   return next?{role,tools:equipmentItems,carriedId:equipmentCarry,onCarry:selectEquipmentCarry}:null;
  }
  function render(){

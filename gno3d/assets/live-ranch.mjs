@@ -1,4 +1,4 @@
-import {createRpc,WORLD_V012_REALM,validAddress} from "../chain/gno-rpc.mjs";
+import {createRpc,WORLD_V012_REALM,isStarterWorldRealm,validAddress} from "../chain/gno-rpc.mjs";
 import {readNftPortfolio} from "../chain/nft-portfolio.mjs";
 function rows(raw){const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid care state");return m[1].split("|");}
 function n(s,max=Number.MAX_SAFE_INTEGER){if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))||Number(s)>max)throw Error("Invalid care value");return Number(s);}
@@ -9,7 +9,7 @@ export function parseLivestock(raw){if(rows(raw).join("|")==="legacy")return {le
 export function parseApiary(raw){const [water,honey,wax,...slots]=v1(raw);if(slots.length>24)throw Error("Invalid hive capacity");const seen=new Set(),colonies=new Set();return {water:n(water,12),honey:n(honey,1000000000),wax:n(wax,1000000000),slots:slots.map(s=>{const p=s.split(",");if(p.length!==2)throw Error("Invalid hive");const hive=n(p[0],1000000000),colony=n(p[1],1000000000);if(!hive||seen.has(hive)||colony&&colonies.has(colony))throw Error("Invalid hive ownership");seen.add(hive);if(colony)colonies.add(colony);return {hive,colony};})};}
 export function parseColony(raw,care){const [hive,health,population,ready,wax,lastFeed,watered]=v1(raw,7),[m,sick,smoke]=v1(care,3);const [,hunger,thirst,cleanliness,strength,quality]=meters(m,7);return {hive:n(hive,1000000000),health:n(health,100),population:n(population,2000),ready:n(ready),wax:flag(wax),lastFeed:n(lastFeed),watered:n(watered),hunger,thirst,cleanliness,strength,quality,sick:flag(sick),smoke:n(smoke)};}
 export async function readLiveRanch(scope,kind,rpc=createRpc(),ownedPortfolio=null){
- if(scope?.realm!==WORLD_V012_REALM||!validAddress(scope.account)||!["hen","cow","apiary"].includes(kind))throw Error("Invalid V0.1.2 ranch scope");
+ if(!isStarterWorldRealm(scope?.realm)||!validAddress(scope.account)||!["hen","cow","apiary"].includes(kind))throw Error("Invalid live ranch scope");
  const query=(method,arg)=>rpc.queryRealm(scope.realm,method,arg);
  if(kind==="apiary"){const state=parseApiary(await query("ApiaryState",scope.account));const slots=await Promise.all(state.slots.map(async s=>{if(!s.colony)return s;const c=parseColony(...await Promise.all([query("ColonyStatus",s.colony),query("ColonyCareState",s.colony)]));if(c.hive!==s.hive)throw Error("Hive assignment changed; sync again");return {...s,status:c};}));return {kind,...state,slots};}
  const [portfolio,waterRaw]=await Promise.all([ownedPortfolio??readNftPortfolio(scope.account,{realm:scope.realm,rpc}),query("LivestockWaterState",scope.account)]);if(!portfolio.claimed)throw Error("Claim your ranch first");const [hen,cow,capacity]=v1(waterRaw,3).map(v=>n(v,18));

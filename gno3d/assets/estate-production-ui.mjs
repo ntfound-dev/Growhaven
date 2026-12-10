@@ -18,6 +18,7 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  if(tab!=="stock"){const stats=make("div",undefined,"estate-production-stats");stats.append(make("span",b.used+"/"+b.capacity+" storage"));section.append(stats);}
  const choices=[];
  const isNFT=item=>!!catalog[item]?.nft||d.realm===WORLD_V013_REALM&&!chef&&item==="fence";
+ const nftFence=item=>d.realm===WORLD_V013_REALM&&!chef&&item==="fence";
  const tile=(item,description,action,req=[],type="",key=item)=>{
   const row=make("article",undefined,"estate-recipe"),copy=make("div",undefined,"estate-recipe-copy"),top=make("div",undefined,"estate-recipe-title");
   if(item)row.append(artFor(item));top.append(make("strong",human(item)));if(type)top.append(make("small",type,"estate-recipe-tag"));copy.append(top,make("p",description));
@@ -62,7 +63,7 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  const entries=Object.entries(catalog).filter(([,r])=>chef||r.station===station);
  if(!entries.length){line("Walk to a marked production bench to craft equipment.");return;}
  heading(chef?"Choose a recipe":"Recipes at this bench");
- for(const [item,r] of entries){const req=recipeInputs(r,inv),enough=req.every(x=>x.owned>=x.required),duplicate=r.nft&&jobs.some(j=>j.ready&&j.item===item);
+ for(const [item,r] of entries){const req=recipeInputs(r,inv),enough=req.every(x=>x.owned>=x.required),duplicate=!nftFence(item)&&r.nft&&jobs.some(j=>j.ready&&j.item===item);
   tile(item,r.seconds+"s base time",button(duplicate?"In progress":!enough?"Missing items":chef?"Cook":"Craft",()=>{if(isAtRoom(room)&&(chef||workshopStationId(atStation())===r.station))submit({action:chef?"StartRecipe":"StartCraft",args:[slot,item]});},locked||!enough||duplicate),req,isNFT(item)?"NFT":"");
  }
  showChoice();

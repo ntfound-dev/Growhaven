@@ -11,7 +11,7 @@ test("V013 routes preserve fresh realm across profession portals",()=>{
  assert.equal(releaseVillage("v013"),"./village.html?realm=v013");
  assert.equal(estateURL("chef","v013"),"./village.html?realm=v013&estate=chef");
  assert.equal(estateURL("craftsman","v013"),"./village.html?realm=v013&estate=craftsman");
- assert.equal(releaseVersion(null),"v012");
+ assert.equal(releaseVersion(null),"v013");
 });
 test("weather queries active realm without falling back",async()=>{
  let weather;const reader=createWeatherReader({realm:WORLD_V013_REALM,rpc:{queryRealm:async(realm,method)=>{assert.equal(realm,WORLD_V013_REALM);assert.equal(method,"WeatherState");return '("v1|sunny|100" string)';}},publish:v=>weather=v});

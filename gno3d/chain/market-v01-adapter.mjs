@@ -4,6 +4,7 @@ import {chainScope,scopeKey,networkReceipt} from "./contract.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
 import {parseGrowAmount,GROW_MAX} from "./grow-contract.mjs";
 import {marketCall,marketCommand,marketPayment,parseMarketString,parseMarketActor,validateMarketQuote} from "./market-v01-contract.mjs";
+import {preflightGrowV013} from "./grow-market-preflight-v013.mjs";
 // Candidate only: no production enable flag until both immutable source
 // manifests, actor address and public signed execution are verified.
 export const MARKET_V01_LIVE=false;
@@ -71,7 +72,7 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
   approve:(s,command,confirmed)=>task(async()=>{
    const current=check(s);if(confirmed!==true||journal.read(current))throw Error("Explicit approval required");
    const c=marketCommand(command),required=marketPayment(c);if(!required)throw Error("No payment required");
-   await freshQuote(c,current);const f=await funds(s);if(f.balance<required)throw Error("Insufficient GROW");
+   await freshQuote(c,current);if(v013)await preflightGrowV013(rpc,current.account,c);const f=await funds(s);if(f.balance<required)throw Error("Insufficient GROW");
    if(f.allowance!==0n)throw Error("Revoke existing allowance before approving again");
    return submitManual(s,GROW_REALM,{action:"ApproveMarket",args:[verifiedActor,String(required)]});
   }),
@@ -81,7 +82,7 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
   }),
   submit:(s,command,confirmed)=>task(async()=>{
    const current=check(s);if(confirmed!==true||journal.read(current))throw Error("Explicit manual approval required");
-   const c=marketCommand(command);await live(s);await freshQuote(c,current);
+   const c=marketCommand(command);await live(s);await freshQuote(c,current);if(v013)await preflightGrowV013(rpc,current.account,c);
    const required=marketPayment(c);
    if(required){const f=await funds(s);if(f.allowance!==required||f.balance<required)throw Error("Exact confirmed allowance required");}
    return submitManual(s,marketRealm,c);

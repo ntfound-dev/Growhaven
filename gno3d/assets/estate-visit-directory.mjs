@@ -1,4 +1,5 @@
 import {findEstateVisitV015,readEstateSceneV015} from "../chain/estate-visit-v015.mjs";
+import {mountVisitScene,validVisitScene} from "./estate-visit-scene.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 // Public directory preview only. Never substitutes a host's inventory or
 // wallet for the viewer's own scope, and never signs or changes profession.
@@ -7,8 +8,39 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
  label.textContent="Player username or wallet";input.required=true;input.maxLength=64;input.autocomplete="off";label.append(input);
  button.type="submit";button.textContent="Find estate";status.setAttribute("role","status");
  const heading=doc.createElement("summary");heading.textContent="Visit a player";form.append(label,button);root.replaceChildren(heading,form,status,result);
- let owner=null,epoch=0,busy=false,visible=false;
- function reset(){epoch++;busy=false;input.value="";status.textContent="";result.replaceChildren();root.open=false;}
+ let owner=null,epoch=0,busy=false,visible=false,activeVisit=null;
+ const closeVisit=()=>{const visit=activeVisit;activeVisit=null;if(visit){visit.renderer?.destroy();clearInterval(visit.timer);if(visit.dialog.open)visit.dialog.close();visit.dialog.remove();}};
+ async function openVisit(view,account,token){
+  if(activeVisit||busy||token!==epoch||scope()?.account!==account||!visible)return;
+  busy=true;sync(visible);status.textContent="Checking visit permission…";
+  try{
+   const scene=await readScene({account,owner:view.owner});
+   if(token!==epoch||scope()?.account!==account||!visible)return;
+   if(!validVisitScene(scene,account,view.owner)||scene.role!==view.role)throw Error("Invalid estate scene");
+   const dialog=doc.createElement("dialog");dialog.className="estate-visit-scene";
+   const header=doc.createElement("header"),title=doc.createElement("strong"),exit=doc.createElement("button"),note=doc.createElement("p"),canvas=doc.createElement("div"),pad=doc.createElement("button");
+   title.textContent=scene.username+" · "+scene.role;exit.type="button";exit.textContent="Return to village";
+   note.textContent="Read-only property snapshot · block "+scene.height+" · WASD / arrows or joystick. Not live multiplayer.";
+   canvas.className="visit-canvas";pad.className="visit-pad";pad.type="button";pad.textContent="✥";pad.setAttribute("aria-label","Move visitor with joystick");
+   header.append(title,exit);dialog.append(header,note,canvas,pad);doc.body.append(dialog);
+   const visit={dialog,renderer:null,timer:null};activeVisit=visit;
+   const current=()=>activeVisit===visit&&token===epoch&&scope()?.account===account&&visible&&dialog.open;
+   const invalidate=()=>{if(activeVisit===visit){closeVisit();status.textContent="Visit ended · permission or wallet changed."; }};
+   exit.onclick=closeVisit;dialog.addEventListener("close",()=>{if(activeVisit===visit)closeVisit();});
+   dialog.showModal();exit.focus();
+   const renderer=await mountVisitScene(dialog,scene,{isCurrent:current,onInvalid:invalidate});
+   if(!current()){renderer?.destroy();return;}visit.renderer=renderer;
+   // A revoked permission or lost RPC closes the snapshot rather than showing stale access.
+   let checking=false;visit.timer=setInterval(async()=>{if(checking||!current())return;checking=true;
+    try{const next=await readScene({account,owner:view.owner});if(current()&&(!validVisitScene(next,account,view.owner)||next.role!==scene.role))invalidate();}
+    catch{invalidate();}finally{checking=false;}
+   },30000);
+   status.textContent="Estate snapshot · block "+scene.height;
+  }catch(e){closeVisit();if(token===epoch)status.textContent=String(e.message||"3D estate unavailable");}
+  finally{if(token===epoch){busy=false;sync(visible);}}
+ }
+
+ function reset(){closeVisit();epoch++;busy=false;input.value="";status.textContent="";result.replaceChildren();root.open=false;}
  function scope(){const s=worldState?.();return s?.scope?.realm===WORLD_V015_REALM&&!s.busy&&!s.pending?s.scope:null;}
  function sync(show=true){
   const current=scope(),next=current?.account??null;
@@ -35,7 +67,7 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
    }
    if(!entries.length){const li=doc.createElement("li");li.textContent="No production assets yet.";list.append(li);}
    if(typeof scene.visual.cafeOpen==="boolean"){const li=doc.createElement("li");li.textContent=scene.visual.cafeOpen?"Café open":"Café closed";list.append(li);}
-   result.append(title,copy,list);status.textContent="Estate snapshot · block "+scene.height+". Live 3D visit not connected yet.";
+   const enter=doc.createElement("button");enter.type="button";enter.textContent="Visit estate in 3D";enter.onclick=()=>void openVisit(view,current.account,token);result.append(title,copy,list,enter);status.textContent="Estate snapshot · block "+scene.height;
   }catch(e){if(token===epoch)status.textContent=String(e.message||"Estate unavailable");}
   finally{if(token===epoch){busy=false;sync(visible);}}
  };

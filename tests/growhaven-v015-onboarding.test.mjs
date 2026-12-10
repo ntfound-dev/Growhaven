@@ -215,3 +215,29 @@ test("V015 permanent professions keep production separate but share care and com
   assert.throws(()=>gameplayV015Call({account,profession,command:own,readiness:{...ready,world:"inert"}}),/Verified/);
  }
 });
+
+import {createWorldReader} from "../gno3d/chain/world-reader.mjs";
+import {createRpc,isMarketRealm} from "../gno3d/chain/gno-rpc.mjs";
+import {MARKET_V015_REALM} from "../gno3d/chain/onboarding-v015.mjs";
+test("V015 inherited read methods target only the exact new realm",async()=>{
+ const calls=[];
+ const rpc=createRpc(async url=>{
+  const u=new URL(url);
+  const raw=u.searchParams.get("data");
+  assert.equal(u.pathname,"/abci_query");
+  const expression=Buffer.from(raw.slice(2),"hex").toString("utf8");
+  calls.push(expression);
+  return {ok:true,json:async()=>({result:{response:{ResponseBase:{Error:null,Data:Buffer.from('(0 int)').toString("base64")}}}})};
+ });
+ await rpc.queryRealm(WORLD_V015_REALM,"BusinessState",account);
+ await rpc.queryRealm(MARKET_V015_REALM,"ListingCount");
+ assert.deepEqual(calls,[WORLD_V015_REALM+'.BusinessState("'+account+'")',MARKET_V015_REALM+".ListingCount()"]);
+ assert.equal(isWorldRealm(WORLD_V015_REALM),false);
+ assert.equal(isMarketRealm(MARKET_V015_REALM),false);
+ await assert.rejects(rpc.queryRealm(WORLD_V015_REALM,"StartProfession","Farmer"),/Unsupported realm read/);
+ const reads=[];
+ const reader=createWorldReader({status:async()=>({height:10}),queryRealm:async(realm,method,arg)=>{reads.push({realm,method,arg});return '("unclaimed" string)';}},WORLD_V015_REALM);
+ const profile=await reader.landProfile(account);
+ assert.equal(profile.inventory.claimed,false);
+ assert.deepEqual(reads,[{realm:WORLD_V015_REALM,method:"Inventory",arg:account}]);
+});

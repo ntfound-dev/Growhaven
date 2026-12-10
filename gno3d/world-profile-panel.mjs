@@ -1,3 +1,4 @@
+import {mountGameWardrobe} from "./game-wardrobe-v015.mjs";
 import {renderWarehouse,warehouseView} from "./assets/warehouse-ui.mjs";
 import {mountEquippedToolView} from "./assets/equipped-tool-ui.mjs";
 import {fullRoles,namedGoods} from "./chain/economy-contract.mjs";
@@ -36,6 +37,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  const businessRoot=el("world-business-content");
  let businessSignature="",focusFacility="",businessArea="overview";
  const equippedTool=mountEquippedToolView({doc,dialog,controller});
+ const wardrobe=mountGameWardrobe(el("game-wardrobe-v015"));
  for(const button of dialog.querySelectorAll("[data-world-role]")){const icon=button.querySelector(".profession-emblem");if(icon)icon.innerHTML=professionIcon(button.dataset.worldRole);}
 
  const itemLabel=k=>({seed:"Wheat seeds",cornSeed:"Corn seeds",vegetableSeed:"Vegetable seeds",vegetableSeeds:"Vegetable seeds",bellPepper:"Bell pepper",bellPepperSeed:"Bell pepper seeds",tool:"Tools",parts:"Parts",fence:"Fences",furniture:"Furniture"})[k]??(k.endsWith("Seed")?k.slice(0,-4).replace(/^./,c=>c.toUpperCase())+" seeds":k.replace(/^./,c=>c.toUpperCase()));
@@ -178,9 +180,10 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
  }
  function render(){
   const s=controller.state(),p=s.profile,inv=p?.inventory,lock=s.busy||!!s.pending||!inv?.claimed;
+  wardrobe.sync({scope:s.scope,height:p?.height,busy:s.busy,pending:!!s.pending});
   el("world-open-panel").disabled=s.busy||!!s.pending||!inv?.claimed;
   if((s.pending||s.busy)&&dialog.open)dialog.close();
-  if(!dialog.open)return;
+  if(!dialog.open){wardrobe.destroy();return;}
   el("world-profile-role").textContent=(p?.character?p.character.username+": ":"")+(inv?.role||"Choose a profession");
   const full=isFullWorldRealm(s.scope?.realm);context(full);equippedTool.update(full&&active==="inventory"&&!!inv?.claimed);if(active==="inventory")renderItems(inv,p,full);el("journal-profession").hidden=!!inv?.role;
   const tutorial=p?.business?.progress?.tutorial;const waiting=full&&tutorial&&(!tutorial.harvest||!tutorial.sold);el("profession-hint").textContent=waiting?"Harvest and sell your first wheat to unlock professions.":"Choosing a profession is free. Your Coin, crops and starter farm stay yours.";

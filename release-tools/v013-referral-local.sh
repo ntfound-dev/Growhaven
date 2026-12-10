@@ -44,6 +44,13 @@ func LocalGasCropReady(cur realm){
 func LocalGasTutorial(cur realm){
  f:=requireFarm(caller(cur));f.tutorialHarvested=true;f.tutorialSold=true
 }
+// Boundary-only fixture, never staged in public source. It does not
+// establish that ten or twenty-five genuine referrals were qualified.
+func LocalReferralMilestone(cur realm,n int){
+ f:=requireFarm(caller(cur));v:=&f.v013.referralRewards
+ if (n!=10&&n!=25)||v.valid>=n||v.valid<1{panic("invalid milestone fixture")}
+ v.valid=n;v.points=n;v.achievements|=1
+}
 func LocalGasCorn(cur realm){
  f:=requireFarm(caller(cur));if f.corn!=0||!canStore(f,3){panic("fixture stock")}
  f.corn=3
@@ -88,7 +95,7 @@ storage(){
  if ! output="$(gnokey -home "$home" -remote "$rpc" query -data "$target" vm/qstorage 2>/dev/null)"; then echo NA;return;fi
  python3 -c 'import re,sys; m=re.search(r"storage:\s*(\d+),\s*deposit:\s*(\d+)",sys.stdin.read()); print(m[1] if m else "NA")' <<<"$output"
 }
-phase=baseline
+phase=referral
 measure(){
  local key="$1" target="$2" fn="$3" before after output
  shift 3
@@ -147,4 +154,17 @@ same "$world.ReferralRewards(\"$a\")" 'v1|1|1|1|false|0|0|false|true|true'
 reject b QualifyReferral "referral unavailable"
 reject a ClaimReferralCosmetic "milestone unavailable" -args referral_banner
 same "$world.RankedLeaderboard(\"All-time Referral\")" "$a,1,1,ReferralPeer_a"
+# Boundary state is accelerated locally; actual mint and ownership checks are signed.
+for pair in 10:referral_banner 25:referral_crest; do
+ n="${pair%%:*}";kind="${pair#*:}"
+ setup a "$world" LocalReferralMilestone -args "$n"
+ measure a "$world" ClaimReferralCosmetic -args "$kind"
+ tid="$(query "$world.PropertyTotalSupply()" | sed -nE 's/.*\(([0-9]+) int64\).*/\1/p')"
+ [[ "$tid" =~ ^[1-9][0-9]*$ ]]
+ same "$world.PropertyOwnerOf(\"$tid\")" "$a"
+ same "$world.PropertyPortfolio(\"$a\")" "$tid,$kind,0"
+ reject a ClaimReferralCosmetic "milestone unavailable" -args "$kind"
+ reject a TransferProperty "referral cosmetic non-transferable" -args "$c" -args "$tid"
+ reject a ListProperty "referral cosmetic non-transferable" -args "$tid" -args 1 -args 600
+done
 python3 "$root/script/parse-v013-gas-receipt.py" --summary "$report/transactions.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"

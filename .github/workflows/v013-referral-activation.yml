@@ -10,6 +10,10 @@ on:
       - '.github/workflows/v013-referral-activation.yml'
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: growhaven-onyx-deployment
+  cancel-in-progress: false
 jobs:
   signed-referral:
     runs-on: ubuntu-latest
@@ -41,4 +45,54 @@ jobs:
           name: v013-referral-activation
           path: ${{ runner.temp }}/v013-referral-report/
           if-no-files-found: warn
+          retention-days: 7
+
+  simulate:
+    needs: signed-referral
+    if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.before == '1fcdd2d181fb1453a33b356fbc7357b618104ab0' && contains(github.event.head_commit.message, '[simulate:referral]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: GNO_MNEMONIC
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact reviewed SC source and previous World simulation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          git diff --exit-code 1fcdd2d181fb1453a33b356fbc7357b618104ab0 HEAD -- contracts script/prepare-v013-release.py script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py script/v013-grow-live-proof.mjs script/v013-unsigned-preflight.mjs release-tools/simulate-v013-world.sh
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48463410555" | jq -e '.head_sha=="8305a9d68e51c35e837fcb1d763f902768cc9347" and .status=="completed" and .conclusion=="success"' >/dev/null
+      - name: Install pinned official Gno toolchain
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gno-bin"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnokey_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "88d7064a54eb1e177b6c369f3a09e1f02c8cae331a147d596092917f5c0b5b60  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
+          echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gno" "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "$RUNNER_TEMP/gno-bin" >> "$GITHUB_PATH"
+          git clone --depth 1 --branch v1.8.1-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
+          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "296f29ac3a70e2110bdc84c0975aa43625b31132"
+          echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
+      - name: Simulate only (never broadcast)
+        env:
+          REVIEW_COMMIT: ${{ github.sha }}
+          SIMULATION_ONLY: 'true'
+          V013_PACKAGE: growhaven_v0_1_3
+          GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
+          GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
+          GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
+          GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
+          GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
+        run: bash release-tools/simulate-v013-world.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v013-world-simulation-numeric-report
+          path: ${{ runner.temp }}/v013-world-simulation.txt
           retention-days: 7

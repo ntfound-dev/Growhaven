@@ -1,6 +1,6 @@
 package growhaven_v0_1_4
 
-import ("strconv";"time";"encoding/base64";"gno.land/p/nt/avl/v0";"gno.land/p/nt/grc721/v0";grow "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow")
+import ("strconv";"time";"chain/runtime";"encoding/base64";"gno.land/p/nt/avl/v0";"gno.land/p/nt/grc721/v0";grow "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow")
 
 const cosmeticOwnerLimit=64
 const cosmeticSlotCount=6
@@ -120,17 +120,42 @@ func CosmeticMetadataJSON(tid string)string{
 func CosmeticTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(CosmeticMetadataJSON(tid)))}
 
 
-// Owner-approved pack revenue recipient (2026-12-10). Fixed in the V014
-// candidate; no buyer-selected recipient or mutable treasury setter.
+// Owner-approved Onyx testnet pack revenue recipient (2026-12-10).
+// No buyer-selected recipient or mutable treasury setter. Mainnet requires
+// a separate reviewed release and treasury; this entry point is Onyx-only.
 const growPackTreasury = address("g1l5kva07u4nvgltzv7hvjtpemnku8fr9lxr3p0t")
 func GrowPackTreasury()address{return growPackTreasury}
+const growPackChain="onyx-1"
+func requirePackCheckout(){
+ if !growPackPurchasesEnabled{panic("GROW pack purchases disabled")}
+ if runtime.ChainID()!=growPackChain{panic("GROW pack testnet only")}
+}
+// Single wallet entry point. No amount or recipient override is accepted.
+func BuyGrowPack(cur realm,pack string,version int,amount int64){
+ requirePackCheckout()
+ p:=growPackFind(pack)
+ switch p.category{
+ case "cosmetic":settleCosmeticPack(cur,growPackTreasury,pack,version,amount)
+ case "productive":settleProductivePack(cur,growPackTreasury,pack,version,amount)
+ default:panic("invalid GROW pack")
+ }
+}
+// Full preflight of asset/stock eligibility, independent of wallet balance.
+// This read is not authorization to purchase while checkout is disabled.
+func GrowPackEligibility(owner address,pack string)string{
+ p:=growPackFind(pack)
+ var e string
+ switch p.category{
+ case "cosmetic":e=cosmeticPackPreflight(owner,pack)
+ case "productive":e=productivePackPreflight(owner,p)
+ default:return "invalid"
+ }
+ if e!=""{return e};return "eligible"
+}
 
 // Public purchases remain disabled until full package delivery and release audit.
 // The eventual public entry point must use this fixed-recipient wrapper.
-func settleApprovedCosmeticPack(cur realm,pack string,version int,amount int64){
- if !growPackPurchasesEnabled{panic("GROW pack purchases disabled")}
- settleCosmeticPack(cur,growPackTreasury,pack,version,amount)
-}
+
 
 // Internal paid cosmetic settlement; alternate recipients are exercised only
 // by disposable local fixtures, never through a public buyer entry point.
@@ -152,17 +177,10 @@ func settleCosmeticPack(cur realm,treasury address,pack string,version int,amoun
  p:=growPackFind(pack)
  if p.category!="cosmetic"||version!=growPackCatalogVersion||amount<=0||amount!=p.price{panic("stale GROW pack quote")}
  must(cosmeticPackPreflight(buyer,pack))
- if !treasury.IsValid()||treasury==buyer||treasury==cur.Address()||treasury==grow.Vault(){panic("invalid pack treasury")}
- key:=growPackReceiptKey(buyer,pack)
- if growPackReceipts.Get(key)!=nil{panic("pack receipt already exists")}
- if growPackPaidCount>=9223372036854775807||growPackGross>9223372036854775807-amount{panic("pack revenue limit")}
- if grow.Allowance(buyer,cur.Address())!=amount||grow.BalanceOf(buyer)<amount{panic("exact GROW allowance and balance required")}
+ payGrowPack(cur,buyer,treasury,pack,amount)
  // Any delivery failure must revert payment, allowance and receipt together.
- grow.TransferFrom(cross(cur),buyer,treasury,amount)
  mintCosmeticPack(cur,buyer,pack)
- growPackReceipts.Set(key,amount)
- growPackPaidCount++
- growPackGross+=amount
+ recordPackSale(buyer,pack,amount)
 }
 
 
@@ -225,10 +243,7 @@ func settleFarmerPack(cur realm,treasury address,pack string,version int,amount 
  if growPackFind(pack).role!="Farmer"{panic("stale GROW pack quote")}
  settleProductivePack(cur,treasury,pack,version,amount)
 }
-func settleApprovedFarmerPack(cur realm,pack string,version int,amount int64){
- if !growPackPurchasesEnabled{panic("GROW pack purchases disabled")}
- settleFarmerPack(cur,growPackTreasury,pack,version,amount)
-}
+
 
 
 // Evaluate the whole Rancher bundle before payment, including the capacity
@@ -353,24 +368,16 @@ func settleProductivePack(cur realm,treasury address,pack string,version int,amo
  buyer:=profileActor(cur);p:=growPackFind(pack)
  if p.category!="productive"||version!=growPackCatalogVersion||amount<=0||amount!=p.price{panic("stale GROW pack quote")}
  must(productivePackPreflight(buyer,p))
- if !treasury.IsValid()||treasury==buyer||treasury==cur.Address()||treasury==grow.Vault(){panic("invalid pack treasury")}
- key:=growPackReceiptKey(buyer,pack)
- if growPackReceipts.Get(key)!=nil{panic("pack receipt already exists")}
- if growPackPaidCount>=9223372036854775807||growPackGross>9223372036854775807-amount{panic("pack revenue limit")}
- if grow.Allowance(buyer,cur.Address())!=amount||grow.BalanceOf(buyer)<amount{panic("exact GROW allowance and balance required")}
- grow.TransferFrom(cross(cur),buyer,treasury,amount)
+ payGrowPack(cur,buyer,treasury,pack,amount)
  deliverProductivePack(buyer,p,time.Now().Unix())
- growPackReceipts.Set(key,amount);growPackPaidCount++;growPackGross+=amount
+ recordPackSale(buyer,pack,amount)
 }
 // Read-only full productive eligibility (not a promise of public availability).
 func ProductivePackEligibility(owner address,pack string)string{
  p:=growPackFind(pack);if p.category!="productive"{return "invalid"}
  if e:=productivePackPreflight(owner,p);e!=""{return e};return "eligible"
 }
-func settleApprovedProductivePack(cur realm,pack string,version int,amount int64){
- if !growPackPurchasesEnabled{panic("GROW pack purchases disabled")}
- settleProductivePack(cur,growPackTreasury,pack,version,amount)
-}
+
 
 
 // A market snapshot cannot become valid again after a transfer or equip cycle.
@@ -387,4 +394,20 @@ func cosmeticMarketQuote(owner address,id int)string{
  if id<1||id>maxBalance||slot<0||k=="founderBadge"||cosmeticOwner(id)!=owner||cosmeticIndex(p,id)<0||CharacterNFTID(owner)==0{return "unavailable"}
  if p.equipped[slot]==id||cosmeticRevision(id)>=maxBalance{return "unavailable"}
  return k+","+strconv.Itoa(cosmeticRevision(id))
+}
+
+// Shared payment invariant for every fixed-price bundle. No caller-supplied
+// recipient is exposed through the public purchase route.
+func payGrowPack(cur realm,buyer,treasury address,pack string,amount int64){
+ if amount<=0{panic("invalid pack amount")}
+ if !treasury.IsValid()||treasury==buyer||treasury==cur.Address()||treasury==grow.Vault(){panic("invalid pack treasury")}
+ key:=growPackReceiptKey(buyer,pack)
+ if growPackReceipts.Get(key)!=nil{panic("pack receipt already exists")}
+ if growPackPaidCount>=9223372036854775807||growPackGross>9223372036854775807-amount{panic("pack revenue limit")}
+ if grow.Allowance(buyer,cur.Address())!=amount||grow.BalanceOf(buyer)<amount{panic("exact GROW allowance and balance required")}
+ grow.TransferFrom(cross(cur),buyer,treasury,amount)
+}
+func recordPackSale(buyer address,pack string,amount int64){
+ growPackReceipts.Set(growPackReceiptKey(buyer,pack),amount)
+ growPackPaidCount++;growPackGross+=amount
 }

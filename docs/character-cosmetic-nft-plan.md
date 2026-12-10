@@ -45,13 +45,16 @@ Existing profession pack (current source):
 | Chef | Knife, pot, oven | Starter kitchen/cafe | 6 wheat, 4 eggs, 4 milk, 4 vegetables, 4 water |
 | Craftsman | Hammer, saw, anvil | Starter workshop | 8 wood, 4 stone, 4 iron ore, 2 cloth, 2 parts |
 
-Separate optional welcome pack offer after registration (also accessible from wardrobe/shop later). Proposed prices and contents, not approved:
-| Pack | Price (GROW) | Cosmetic contents |
-|---|---:|---|
-| Free | 0 | Standard character and default outfit; normal gameplay and profession starter |
-| Village Style | 5 | Outfit and hat |
-| Adventurer | 15 | Outfit set, boots, backpack and accessory |
-| Founder | 30 | Exclusive outfit, hat, boots, accessory and commemorative cosmetic badge |
+Separate optional welcome pack offer after registration (also accessible from wardrobe/shop later). Initial catalogue pricing/counts selected under owner's delegated design decision on 10 December 2026; implementation and treasury activation still pending.
+
+| Pack | Price (GROW) | Cosmetic NFTs | Character NFT + cosmetic NFTs | Fixed contents (each item is one NFT) |
+|---|---:|---:|---:|---|
+| Free | 0 | 0 | 1 | Character NFT and standard non-NFT default clothing |
+| Village Style | 5 | 3 | 4 | Village shirt, village trousers/skirt, straw hat |
+| Adventurer | 15 | 6 | 7 | Adventurer jacket, trousers, boots, hat, backpack, glasses |
+| Founder | 30 | 9 | 10 | Founder jacket, trousers/skirt, boots, hat, backpack, glasses, hairstyle, commemorative badge, alternate founder cape |
+
+The Character NFT is minted once regardless of pack choice, not sold again in each pack. The totals exclude the separate profession starter NFTs: Farmer 4, Rancher 5, Chef 4, Craftsman 4. Default clothing is not a separate NFT. Every paid item has its own fixed catalogue ID and metadata; male/female model variants do not mint two tokens. Backpack, glasses, badge and cape are wardrobe accessory alternatives unless separate slots are explicitly implemented; no promise that all nine items can be worn at once. Each tier has distinct item designs. Purchase at most once per tier per Player ID; buying another tier grants its own items only, not the free starter again. Paid wearables are intended to be transferable except the commemorative Founder badge, proposed identity-bound; final trade rules require verification. Founder is a cosmetic theme, not investment, equity or entitlement to project profits. No artificial scarcity or time limit assumed. All prices are testnet catalogue starting prices in GROW, not fiat or market-value estimates.
 
 All players retain the free starter regardless of paid choice. Paid packs add wearable NFTs only under this proposed non-pay-to-win policy; no extra Coin, production assets, farming plots, referral reward, or power. Show actual male/female-compatible models and item preview, clearly show fixed contents and cost, allow Skip, avoid random paid loot. A pack purchase need not be a prerequisite for character creation. Purchase/retry must never cause duplicate base entitlement. One purchase of each one-time pack per Player ID; limits/supply/availability to be decided.
 
@@ -59,3 +62,6 @@ All players retain the free starter regardless of paid choice. Paid packs add we
 Existing immutable GROW BuyPremium catalog only supports garden_theme, farm_banner and festival_decor. Its revenue is held locked in the GROW vault, with no general revenue withdrawal path. It cannot simply be reused as a wearable-pack revenue withdrawal mechanism. New pack settlement requires a reviewed separate shop or market extension using existing GROW TransferFrom, exact allowance, expected price/version, mint eligibility and atomic rollback. Proposed recipient is a dedicated revenue treasury with explicitly approved address, separate from vesting vault, conversion pool and order escrow; no arbitrary recipient, mint of GROW or hidden fees. Record sales, gross GROW revenue and pack IDs. Treasury control, refund policy, revenue use and pricing require owner approval. Revenue in GROW is not guaranteed fiat revenue; at observed block 1746841 all 100M GROW remained in vault, and actual sales require distribution/available player balances. No launch/distribution or payment is authorized by this plan.
 
 Implementation proposed for the next release following V0.1.3, subject to owner scope decision. No SC changes, purchases, deployment or CI benchmark reruns.
+
+### Catalogue revenue example
+At 10,000 players and 6% purchasing exactly one paid pack, 600 sales result in 3,000 GROW if all buy Village Style, 9,000 GROW if all buy Adventurer, or 18,000 GROW if all buy Founder. These are hypothetical gross receipts, not projected profit or a guarantee of token demand. Catalogue revision v1; store prices as 5,000,000 / 15,000,000 / 30,000,000 micro-GROW (6 decimals). Validate fixed item counts and atomically mint all pack contents or revert payment. No contract changes in this documentation commit.

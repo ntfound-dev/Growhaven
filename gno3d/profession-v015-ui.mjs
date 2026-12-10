@@ -23,7 +23,7 @@ export function mountProfessionV015(root,{onStart,onClaim,onReviewPack}={}){
    b.setAttribute("aria-pressed",String(selected===role));b.disabled=busy||state.state==="uncreated"||!!state.role&&state.role!==role;
    const art=el("span",icon,"v015-role-art");art.setAttribute("aria-hidden","true");
    b.append(art,el("strong",role),el("small",description));
-   b.onclick=()=>{selected=role;render({state,catalog,ready,busy});group.querySelector("[aria-pressed=true]")?.focus();};
+   b.onclick=()=>{selected=role;render({state,catalog,ready,busy});root.querySelector(".v015-role[aria-pressed=true]")?.focus();};
    group.append(b);
   }
   root.append(group);

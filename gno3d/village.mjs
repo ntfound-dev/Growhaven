@@ -1,3 +1,4 @@
+import {mountEstateVisitDirectory} from "./assets/estate-visit-directory.mjs";
 import {bindSceneCosmetics} from "./assets/scene-cosmetics-v015.mjs";
 import {releaseHome,releaseFarm,releaseVillage} from "./chain/release-route.mjs";
 import {mountGrowExchange} from "./market-v012.mjs";
@@ -61,6 +62,7 @@ if(full){document.body.dataset.sharedHud="true";el("village-wallet-details").que
 const livestock=mountLivestockPresentation(trading,{full,v012,onExchange:()=>openExchange("assets"),onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
 const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:v012?"Requests, barter, village rankings and invitations.":"Help your neighbours and earn Coin.",ranks:v012?"Visit the GROW player market and exchange Coin.":"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
 const directory=mountVillageDirectory(el("directory"),STATIONS,choose,{estate:!!estate,v012});
+const estateVisits=mountEstateVisitDirectory(el("estate-visit-directory"),{worldState:()=>trading.state()});
 const leaderboard=mountLeaderboard(el("station-data"),{extended:v012,separateReferral:v012,realm,submit:command=>trading.submitAsset(command),canSubmit:()=>{const s=trading.state();return !!s.scope&&!s.busy&&!s.pending;}});
 let questBoards=null;
 const isQuestRanking=()=>v012&&selected?.id==="quests"&&["rankings","referral"].includes(stationView);
@@ -186,7 +188,7 @@ addEventListener("keydown",e=>{
 function choose(s){if(s?.id!==selected?.id)leaderboard.reset();selected=s;stationView=v012&&s?.id==="quests"?"orders":s?.room||s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(portalEstate(s)?null:s);if(v012&&s?.id==="quests")trading.setQuestView("orders");render();renderViews();updateDock();}
 function render(){
  const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??(estate?"Your estate":"Village directory");el("station-detail").textContent=s?descriptions[s.id]:"Choose a destination to find your way.";
- directory.select(s?.id);
+ directory.select(s?.id);estateVisits.sync(!estate&&!s);
  const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?releaseFarm(release,"starter"):villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href=releaseVillage(release);a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
  if(v012&&s?.id==="ranks"){const link=document.createElement("button");link.type="button";link.id="civic-market-link";link.textContent="Browse GROW market";link.onclick=()=>openExchange("ranks");const heading=document.createElement("h3");heading.textContent="GROW exchange";const copy=document.createElement("p");copy.textContent="Trade goods with neighbours or convert your Coin to GROW.";el("station-data").append(heading,copy,link);return;}

@@ -1,18 +1,18 @@
 import {mountCandidateOnboarding} from "./candidate-v015-page.mjs";
 import {freeStartPack} from "./assets/onboarding-packs.mjs";
-import {releaseVersion,releaseFarm,releaseVillage} from "./chain/release-route.mjs";
-import {createCharacterV012Adapter,createCharacterV013Adapter,validReferralCode,renameCharacterError} from "./chain/character-v012.mjs";
-const params=new URLSearchParams(location.search),version=releaseVersion(params.get("ref")?"v013":params.get("release"));
-const v013=version==="v013";
-const api=v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>document.getElementById(id);
-if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent="Onyx · V0.1.3";el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code)){el("referral-code").value=code;el("referral-field").open=true;}}
+import {releaseVersion,releaseFarm,releaseVillage,professionEntryV015,verifiedV015Release,v015Readiness} from "./chain/release-route.mjs";
+import {createCharacterV012Adapter,createCharacterV013Adapter,createCharacterV015Adapter,validReferralCode,renameCharacterError} from "./chain/character-v012.mjs";
+const params=new URLSearchParams(location.search),version=releaseVersion(params.get("release")??(params.get("ref")?"v013":null));
+const v015=version==="v015",v013=v015||version==="v013";
+const api=v015?createCharacterV015Adapter({readiness:v015Readiness}):v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>document.getElementById(id);
+if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent=v015?"Onyx · V0.1.5":"Onyx · V0.1.3";el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code)){el("referral-code").value=code;el("referral-field").open=true;}}
 for(const item of freeStartPack.items){const row=document.createElement("li");row.textContent=item.quantity+" "+item.name;el("start-free-items").append(row);}
 let scope=null,p=null,busy=false,selectedRole="";
-const candidate=mountCandidateOnboarding(el("v015-account"));
+const candidate=mountCandidateOnboarding(el("v015-account"),{onStart:role=>submit("StartProfession",[role]),onClaim:()=>submit("ClaimProfessionStarter")});
 const avatarImage=gender=>gender==="female"?"./assets/farmer-female.webp":"./assets/farmer-male.webp";
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;if(type!=="error")el("onboarding-error").hidden=true;};
 function report(error){const raw=String(error?.message||error);console.warn("Onboarding",raw);const friendly=/locked/i.test(raw)?"Unlock Adena and try again.":/declin|reject|cancel/i.test(raw)?"You cancelled the wallet request.":/username/i.test(raw)?"Choose a different username.":/network/i.test(raw)?"Connect to the Onyx testnet and try again.":"We could not complete this step. Check your wallet and try again.";status(friendly,"error");el("onboarding-error-text").textContent=raw;el("onboarding-error").hidden=false;el("onboarding-error").open=false;}
-const actionText=(action,args)=>({CreateCharacter:"creating "+args[0],CreateCharacterWithReferral:"creating "+args[0],RenameCharacter:"changing your name to "+args[0],Claim:"claiming your farm",ClaimProfessionStarter:"claiming your profession starter pack",Plant:"planting wheat",Water:"watering wheat",Harvest:"harvesting wheat",SellWheat:"selling wheat",BuySeed:"buying seed",SelectProfession:"choosing "+args[0]+" as your permanent profession"})[action]||"this action";
+const actionText=(action,args)=>({CreateCharacter:"creating "+args[0],CreateCharacterWithReferral:"creating "+args[0],RenameCharacter:"changing your name to "+args[0],Claim:"claiming your farm",ClaimProfessionStarter:"claiming your profession starter pack",Plant:"planting wheat",Water:"watering wheat",Harvest:"harvesting wheat",SellWheat:"selling wheat",BuySeed:"buying seed",StartProfession:"choosing "+args[0]+" as your permanent profession",SelectProfession:"choosing "+args[0]+" as your permanent profession"})[action]||"this action";
 function confirmSheet(message,{title="Confirm in Adena",approve="Open Adena"}={}){const sheet=el("confirmation-sheet");el("confirmation-title").textContent=title;el("confirmation-message").textContent=message;el("confirmation-approve").textContent=approve;sheet.returnValue="cancel";return new Promise(resolve=>{sheet.addEventListener("close",()=>resolve(sheet.returnValue==="approve"),{once:true});sheet.showModal();el("confirmation-cancel").focus();});}
 el("confirmation-sheet").addEventListener("cancel",()=>{el("confirmation-sheet").returnValue="cancel";});
 el("social-open").onclick=()=>el("social-sheet").showModal();
@@ -22,7 +22,7 @@ el("copy-account").onclick=async()=>{if(!scope)return;try{await navigator.clipbo
 const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed: "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Your adventure has begun":"Your first homestead awaits";
 function render(){
  const pending=scope?api.pending(scope):null;
- candidate.sync({scope,height:p?.height,busy,pending:!!pending});
+ candidate.sync({scope,height:p?.height,readiness:verifiedV015Release,busy,pending:!!pending});
  el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
@@ -53,6 +53,14 @@ function render(){
  el("property").textContent=p?.propertyId&&p.starter.state!=="CLAIMED"?"Starter property NFT #"+p.propertyId:"";
  el("starter-progress").hidden=el("tutorial").hidden&&el("profession").hidden;
  el("enter-link").classList.toggle("flow-primary",!!role&&p?.starter?.state==="CLAIMED");
+ if(v015){
+  el("claim").hidden=true;el("claim-card").hidden=true;el("starter-progress").hidden=true;el("tutorial").hidden=true;el("profession").hidden=true;
+  el("account-title").hidden=false;el("account-title").textContent=!character?"Create your character":p?.profession?.claimed?"Your adventure":"Choose your profession";
+  el("account-subtitle").hidden=true;
+  const destination=professionEntryV015(p?.profession,verifiedV015Release);
+  el("enter").hidden=lock||!destination;if(destination)el("enter-link").href=destination;
+  return;
+ }
  if(!claimed)return;
  const plot=p.snapshot.plots[0],now=Math.floor(Date.now()/1000);
  el("balance").textContent=p.snapshot.coins+" Coin   "+p.snapshot.seeds+" seeds   "+p.snapshot.wheat+" wheat";

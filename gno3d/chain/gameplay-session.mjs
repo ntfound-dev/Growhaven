@@ -13,6 +13,8 @@ export const sessionActionAllowed=action=>actions.has(action);
 // App-level production allowlist. The on-chain grant is realm-wide, not function-wide.
 const v012Production=new Set(["FertilizeWheat","FertilizeWheatBatch","HarvestWheatWithStraw","PlantLandCrop","PlantLandCropBatch","SprayCrop","TreatCrop","FeedLivestock","WaterLivestock","CleanLivestock","TreatLivestock","CollectHen","CollectCow","CollectAnimalManure","FeedBeeColony","CollectHoney","CollectBeeswax","FillLivestockWater","FillApiaryWater","StartRanchFeed","CollectRanchFeed","StartCompost","CollectCompost","GatherKitchenWater","StartRecipe","StartRecipeBatch","FinishMeal","FinishMealBatch","GatherWood","StartCraft","StartCraftBatch","FinishCraft","FinishCraftBatch","FinishFarmTool"]);
 export const v012SessionActionAllowed=action=>sessionActionAllowed(action)||v012Production.has(action);
+export const v013SessionActionAllowed=action=>v012SessionActionAllowed(action)||action==="CollectManure";
+export const worldSessionActionAllowed=(realm,action)=>realm===WORLD_V013_REALM?v013SessionActionAllowed(action):isStarterWorldRealm(realm)?v012SessionActionAllowed(action):realm===WORLD_FULL_REALM&&sessionActionAllowed(action);
 const b64=bytes=>btoa(String.fromCharCode(...bytes));
 const integer=(v,name)=>{if(typeof v!=="string"||!/^(0|[1-9][0-9]*)$/.test(v))throw Error("Invalid "+name);return v;};
 const amount=v=>{if(v==="")return 0n;if(typeof v!=="string"||!/^([1-9][0-9]*|0)ugnot$/.test(v))throw Error("Invalid session budget");return BigInt(v.slice(0,-5));};
@@ -95,7 +97,7 @@ async function boundedRequest(request,ms,message){
 }
 export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000,grantPollMs=1500,realm=WORLD_FULL_REALM,candidateRole=null}){
  realm=sessionRealm(realm);
- const [allowed,buildCall]=isStarterWorldRealm(realm)?[v012SessionActionAllowed,worldCall]:realm===WORLD_FULL_REALM?[sessionActionAllowed,worldCall]:candidatePolicy(candidateRole);
+ const [allowed,buildCall]=isStarterWorldRealm(realm)||realm===WORLD_FULL_REALM?[action=>worldSessionActionAllowed(realm,action),worldCall]:candidatePolicy(candidateRole);
  // SDK must be bundled locally and verified before production use.
  let session=null,signer=null,provider=null,busy=false,unresolved=false,pendingHash=null,stage="";
  const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;unresolved=false;};

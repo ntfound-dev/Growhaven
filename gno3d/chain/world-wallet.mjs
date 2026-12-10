@@ -5,7 +5,7 @@ import {worldCall} from "./world-contract.mjs";
 import {isNftListingAction,validateNftListing} from "./nft-contract.mjs";
 import {createWorldReader} from "./world-reader.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
-import {sessionActionAllowed,v012SessionActionAllowed} from "./gameplay-session.mjs";
+import {worldSessionActionAllowed} from "./gameplay-session.mjs";
 import {requestMemo,waitForWalletHash} from "./receipt-recovery.mjs";
 // Source and receipt proof passed at commit 9225146 (run 46922314479).
 // Each session fixes a single verified realm. No native transfer or auto retry.
@@ -13,7 +13,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
  if(!isWorldRealm(realm)||(reader.realm!==undefined&&reader.realm!==realm))throw Error("Invalid World reader scope");
  const journal=pendingJournal(storage);let scope=null,busy=false,gameplay=null;
  const sessionStatus=()=>({available:isFullWorldRealm(realm)&&!!gameplayFactory,...gameplay?.status()});
- const isDelegated=command=>!!gameplay?.status().active&&(isStarterWorldRealm(realm)?v012SessionActionAllowed:sessionActionAllowed)(command?.action);
+ const isDelegated=command=>!!gameplay?.status().active&&worldSessionActionAllowed(realm,command?.action);
  async function sessionAdmin(s,kind,confirmed){
   const current=check(s);if(!isFullWorldRealm(realm)||!gameplayFactory||busy||journal.read(current))throw Error("Session unavailable or transaction pending");
   if(confirmed!==true)throw Error("Explicit session consent required");busy=true;

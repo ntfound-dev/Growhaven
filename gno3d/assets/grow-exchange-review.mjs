@@ -10,7 +10,7 @@ export function exchangeReview(command){
  let title;
  switch(command.action){
  case "BuyCommodity":title="Buy goods";add("Item",human(a[2]));add("Quantity",a[3]);add("Seller",a[1]);add("Listing",a[0]);add("Expires",deadline(a[5]));break;
- case "BuyNFT":title="Buy NFT";add("Asset",(names[a[2]]??a[2])+" #"+a[3]);add("Seller",a[1]);add("Listing",a[0]);add("Expires",deadline(a[6]));break;
+ case "BuyNFT":title="Buy NFT";add("Asset",human(a[4].split(",")[0])+" #"+a[3]);add("Collection",names[a[2]]??a[2]);add("Snapshot",a[4]);add("Seller",a[1]);add("Listing",a[0]);add("Expires",deadline(a[6]));break;
  case "ListCommodity":title="List goods for sale";add("Item",human(a[0]));add("Quantity",a[1]);add("Price",grow(a[2]));add("Duration",a[3]+" seconds");break;
  case "ListNFT":title="List NFT for sale";add("Asset",(names[a[0]]??a[0])+" #"+a[1]);add("Price",grow(a[2]));add("Duration",a[3]+" seconds");break;
  case "CreateGrowOrder":title="Post request";add("Item",human(a[0]));add("Quantity",a[1]);add("Reward",grow(a[2]));add("Duration",a[3]+" seconds");add("Craftsman only",a[4]==="true"?"Yes":"No");break;

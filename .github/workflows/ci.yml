@@ -15,6 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Install pinned JavaScript dependencies
+        run: npm ci --include=dev
       - name: Check source syntax and run JavaScript tests
         run: npm run check
       - name: Validate deployment workflow structure and CI gate

@@ -4,7 +4,7 @@ import {fullRoles,namedGoods} from "./chain/economy-contract.mjs";
 import {recipes} from "./chain/world-business.mjs";
 import {marketArt} from "./assets/market-art.mjs";
 import {worldBag} from "./chain/world-farm.mjs";
-import {WORLD_FULL_REALM,isFullWorldRealm,WORLD_V012_REALM} from "./chain/gno-rpc.mjs";
+import {WORLD_FULL_REALM,isFullWorldRealm,WORLD_V012_REALM,WORLD_V013_REALM} from "./chain/gno-rpc.mjs";
 import {projectUnifiedFields,fieldCropName} from "./unified-fields.mjs";
 import {singleStarterPlot,farmlandVisible,farmlandPlotCount} from "./land-market.mjs";
 // Pure eligibility hints; the existing World contract remains authoritative.

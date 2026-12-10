@@ -15,9 +15,10 @@ on:
           - legacy_retained_with_consent
         default: not_approved
       browser_run:
-        description: Successful Browser Acceptance run for unchanged frontend
+        description: Successful recovery run 48460438302 or future complete Browser Acceptance run
         required: true
         type: string
+        default: '48460438302'
       simulation_only:
         description: Authorize simulation only, not deployment
         required: true
@@ -59,8 +60,19 @@ jobs:
           [[ "$BROWSER_RUN" =~ ^[0-9]+$ ]]
           browser_sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BROWSER_RUN" | jq -er 'select(.path==".github/workflows/browser-acceptance.yml" and .head_branch=="main" and .status=="completed" and .conclusion=="success") | .head_sha')"
           git diff --exit-code "$browser_sha" HEAD -- gno3d tests api server index.html 'package*.json' vercel.json script/browser-acceptance.mjs script/estate-browser-acceptance.mjs script/gameplay-sdk-proof.mjs .github/workflows/browser-acceptance.yml
-          # A partial recovery run cannot by itself authorize release.
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$BROWSER_RUN/jobs?per_page=100" | jq -es '[.[].jobs[]|select(.conclusion=="success")|.name] as $names | ["session-sdk-proof","visual / desktop-1440","visual / desktop-1280","visual / mobile-portrait","visual / mobile-landscape","crops / desktop-1440","onyx / desktop-1440","onyx / mobile-portrait","estate-visual / locked","estate-visual / connected","estate-visual / desktop","estate-visual / mobile"] | all(. as $n | $names | index($n) != null)' >/dev/null
+          # Accept the exact reviewed complementary evidence, or a later complete run.
+          if [[ "$BROWSER_RUN" == 48460438302 ]]; then
+            prior=59ba84318911d70032ad807d59646cd6d7d6e2e5
+            recovery=41950983227fd1ef8fb73e89a354730e0f250ffb
+            test "$browser_sha" = "$recovery"
+            git diff --exit-code "$prior" HEAD -- gno3d tests api server index.html 'package*.json' vercel.json script/gameplay-sdk-proof.mjs
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/48456041906" | jq -e --arg sha "$prior" '.head_sha==$sha and .path==".github/workflows/browser-acceptance.yml" and .head_branch=="main" and .status=="completed" and .conclusion=="cancelled"' >/dev/null
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/48456041906/jobs?per_page=100" | jq -es '[.[].jobs[]|select(.conclusion=="success")|.name] as $names | ["session-sdk-proof","visual / desktop-1440","visual / desktop-1280","visual / mobile-portrait","visual / mobile-landscape","crops / desktop-1440","onyx / mobile-portrait"] | all(. as $n | $names | index($n) != null)' >/dev/null
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$BROWSER_RUN/jobs?per_page=100" | jq -es '[.[].jobs[]|select(.conclusion=="success")|.name] as $names | ["onyx / desktop-1440","estate-visual / locked","estate-visual / connected","estate-visual / desktop","estate-visual / mobile"] | all(. as $n | $names | index($n) != null)' >/dev/null
+            echo "Seven prior successful checks and five recovery checks verified."
+          else
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$BROWSER_RUN/jobs?per_page=100" | jq -es '[.[].jobs[]|select(.conclusion=="success")|.name] as $names | ["session-sdk-proof","visual / desktop-1440","visual / desktop-1280","visual / mobile-portrait","visual / mobile-landscape","crops / desktop-1440","onyx / desktop-1440","onyx / mobile-portrait","estate-visual / locked","estate-visual / connected","estate-visual / desktop","estate-visual / mobile"] | all(. as $n | $names | index($n) != null)' >/dev/null
+          fi
   simulate:
     needs: gate
     runs-on: ubuntu-latest

@@ -9,3 +9,8 @@ Recovery changes:
 - Push marker [browser:recovery] selects only Onyx desktop and estate shards, skips SDK and other six previously passing browser jobs. Normal pushes keep all coverage. No production code, SC, assertion or gas benchmark changes. Prior full browser workflow evidence remains necessary alongside successful targeted recovery; a green targeted run alone is not full browser acceptance or release authorization.
 
 No deployment. Results pending.
+
+
+## Verified 10 December 2026
+
+Run [48460438302](https://github.com/ntfound-dev/Growhaven/actions/runs/48460438302) SUCCESS at 41950983227fd1ef8fb73e89a354730e0f250ffb. All five targeted checks passed: Onyx desktop and estate locked, connected, desktop, mobile. Prior run [48456041906](https://github.com/ntfound-dev/Growhaven/actions/runs/48456041906) supplies seven successful checks despite overall cancellation. Combined coverage: 12 successful checks (original estate job split into four). Frontend CI [48460438266](https://github.com/ntfound-dev/Growhaven/actions/runs/48460438266) SUCCESS. No new smart contract changes. Release simulation gate now explicitly checks these two exact run IDs and source SHAs, required successful jobs and unchanged production frontend/source; any other browser run must provide full coverage. This is browser fixture evidence, not live V0.1.3 integration. Manual migration decision and simulation-only authorization still required. No deployment.

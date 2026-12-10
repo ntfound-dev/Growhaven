@@ -1,4 +1,5 @@
-import {createMarketV012Adapter,createMarketV013Adapter} from "./chain/market-v01-adapter.mjs";
+import {WORLD_V015_REALM,MARKET_V015_REALM,candidateReleaseReady} from "./chain/onboarding-v015.mjs";
+import {createMarketV012Adapter,createMarketV013Adapter,createMarketV015Adapter} from "./chain/market-v01-adapter.mjs";
 import {marketCommand,marketPayment} from "./chain/market-v01-contract.mjs";
 import {readMarketPageV012,readConversionV012,formatMicro,readActiveOrders,serviceQuote} from "./chain/market-v012-reader.mjs";
 import {exchangeStation,exchangeAllows} from "./assets/grow-exchange-policy.mjs";
@@ -13,17 +14,18 @@ import {WORLD_V012_REALM,WORLD_V013_REALM,MARKET_V012_REALM,MARKET_V013_REALM,is
 import {marketArt} from "./assets/market-art.mjs";
 import {nftMarketVisual} from "./assets/nft-market-art-v013.mjs";
 const human=v=>String(v).replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
-export function mountGrowExchange({doc=document,worldState,connectWorld,syncWorld,canPublishService=()=>false,realm=WORLD_V012_REALM,rpc=createRpc(),api=realm===WORLD_V013_REALM?createMarketV013Adapter({rpc}):createMarketV012Adapter({rpc})}){
-if(!isStarterWorldRealm(realm))throw Error("Unsupported exchange world");
-const marketRealm=realm===WORLD_V013_REALM?MARKET_V013_REALM:MARKET_V012_REALM;
+export function mountGrowExchange({doc=document,worldState,connectWorld,syncWorld,canPublishService=()=>false,realm=WORLD_V012_REALM,rpc=createRpc(),verifiedActor=null,readiness=async()=>null,api=realm===WORLD_V015_REALM?createMarketV015Adapter({rpc,verifiedActor,readiness,enabled:true}):realm===WORLD_V013_REALM?createMarketV013Adapter({rpc}):createMarketV012Adapter({rpc})}){
+if(realm!==WORLD_V015_REALM&&!isStarterWorldRealm(realm))throw Error("Unsupported exchange world");
+const v015=realm===WORLD_V015_REALM;
+const marketRealm=v015?MARKET_V015_REALM:realm===WORLD_V013_REALM?MARKET_V013_REALM:MARKET_V012_REALM;
 const dialog=doc.createElement("dialog");
 dialog.id="grow-exchange";dialog.className="grow-exchange";dialog.setAttribute("aria-labelledby","grow-exchange-title");dialog.innerHTML=exchangeTemplate();doc.body.append(dialog);
 const el=id=>dialog.querySelector('[data-field="'+id+'"]'),tabs=[...dialog.querySelectorAll("[data-tab]")];
-let station="ranks",tab="goods",scope=null,funds=null,rows=[],next=0,command=null,busy=false,conversion=null,activeOrders=[],portfolio=[],loaded=false,changed=false;
+let releaseReady=!v015,station="ranks",tab="goods",scope=null,funds=null,rows=[],next=0,command=null,busy=false,conversion=null,activeOrders=[],portfolio=[],loaded=false,changed=false;
 const sameAccount=()=>!!scope&&scope.account===worldState()?.scope?.account&&worldState()?.scope?.realm===realm;
 const serviceKind=()=>exchangeStation(station)?.service;
-const hasWriteAccess=()=>sameAccount()&&!worldState()?.busy&&!worldState()?.pending;
-const v013=realm===WORLD_V013_REALM,goods=v013?v013CoinGoods:[...new Set([...fullGoods,...fullSupplies])];
+const hasWriteAccess=()=>releaseReady&&sameAccount()&&!worldState()?.busy&&!worldState()?.pending;
+const v013=v015||realm===WORLD_V013_REALM,goods=v013?v013CoinGoods:[...new Set([...fullGoods,...fullSupplies])];
 function ownedStock(item){const p=worldState()?.data??worldState()?.displayData??worldState()?.profile;const n=p?.business?.stock?.[item]??p?.inventory?.[item];return Number.isSafeInteger(n)&&n>=0?n:0;}
 function configure(){
  const rule=exchangeStation(station);el("title").textContent=rule.title;
@@ -47,7 +49,7 @@ const report=e=>{console.warn("GROW exchange",e);status(exchangeError(e));};
 const pending=()=>scope?api.recovery(scope):null;
 function node(tag,text){const n=doc.createElement(tag);n.textContent=text;return n;}
 function button(label,fn,disabled){const b=node("button",label);b.type="button";b.onclick=fn;b.disabled=!!disabled;return b;}
-function render(){const lock=busy||!!pending()||!hasWriteAccess(),root=el("content");el("connect").hidden=sameAccount();el("connect").disabled=busy||!!pending();el("back").disabled=busy||!!pending();el("sync").disabled=busy||!!pending();el("check").hidden=pending()?.state!=="hash";el("check").disabled=busy;el("recover").hidden=pending()?.state!=="request";el("recover").disabled=busy;el("revoke").hidden=!funds||funds.allowance===0n;el("revoke").disabled=lock;
+function render(){const lock=busy||!!pending()||!hasWriteAccess(),root=el("content");el("connect").hidden=sameAccount();el("connect").disabled=busy||!!pending()||!releaseReady;el("back").disabled=busy||!!pending();el("sync").disabled=busy||!!pending();el("check").hidden=pending()?.state!=="hash";el("check").disabled=busy;el("recover").hidden=pending()?.state!=="request";el("recover").disabled=busy;el("revoke").hidden=!funds||funds.allowance===0n;el("revoke").disabled=lock;
  el("funds").textContent=funds?formatMicro(funds.balance)+" GROW":"GROW balance unavailable";
  el("allowance").textContent=funds?"Approved allowance: "+formatMicro(funds.allowance)+" GROW":"";
  for(const b of tabs){b.disabled=busy||!!pending();b.setAttribute("aria-pressed",String(b.dataset.tab===tab));}
@@ -62,7 +64,7 @@ function render(){const lock=busy||!!pending()||!hasWriteAccess(),root=el("conte
  root.hidden=!!command;dialog.querySelector("nav").hidden=!!command||exchangeStation(station).tabs.length===1;
  el("services").hidden=!!command||tab!=="services";el("publish").hidden=!!command||tab==="convert"||tab==="services";
  if(command){
-  const required=marketPayment(command),model=exchangeReview(command),approved=required===0n||funds?.allowance===required;
+  const required=marketPayment(command,marketRealm),model=exchangeReview(command,marketRealm),approved=required===0n||funds?.allowance===required;
   el("terms").textContent=model.title;el("exact-terms").textContent=model.exact;
   const details=el("review-details");details.replaceChildren();for(const [key,value] of model.rows)details.append(node("dt",key),node("dd",value));
   el("review-warning").textContent=required>0n?"Approve exactly "+formatMicro(required)+" GROW. Confirm only after approval. Revoke any unused allowance.":"Review the exact terms before approving in Adena.";
@@ -72,21 +74,21 @@ function render(){const lock=busy||!!pending()||!hasWriteAccess(),root=el("conte
  const primary=command?(!el("approve").hidden?el("approve"):el("submit")):!el("connect").hidden?el("connect"):tab==="convert"?root.querySelector("button"):tab==="services"?el("service-form").querySelector("button"):el("publish").open?el("form").querySelector("button"):null;
  for(const btn of dialog.querySelectorAll("button"))btn.classList.toggle("exchange-primary",btn===primary);
 }
-async function load(start=1){if(sameAccount())funds=await api.funds(scope);else funds=null;if(tab==="convert"){conversion=scope?await readConversionV012(scope.account,rpc,marketRealm):null;rows=[];next=0;}else if(tab==="services"){rows=[];next=0;}else{const p=await readMarketPageV012(tab,start,rpc,marketRealm);rows=p.rows;next=p.next;}activeOrders=tab==="orders"&&sameAccount()?await readActiveOrders(scope.account,rpc,marketRealm):[];if(tab==="nft"&&sameAccount()){portfolio=(await readNftPortfolio(scope.account,{realm,rpc})).assets;}else portfolio=[];configure();loaded=true;status("Synced with Onyx.");}
+async function load(start=1){if(v015){releaseReady=candidateReleaseReady(await readiness())&&api.available===true;if(!releaseReady){rows=[];portfolio=[];funds=null;status("Marketplace is awaiting release verification.");return;}}if(sameAccount())funds=await api.funds(scope);else funds=null;if(tab==="convert"){conversion=scope?await readConversionV012(scope.account,rpc,marketRealm):null;rows=[];next=0;}else if(tab==="services"){rows=[];next=0;}else{const p=await readMarketPageV012(tab,start,rpc,marketRealm,verifiedActor);rows=p.rows;next=p.next;}activeOrders=tab==="orders"&&sameAccount()?await readActiveOrders(scope.account,rpc,marketRealm):[];if(tab==="nft"&&sameAccount()){portfolio=(await readNftPortfolio(scope.account,{realm,rpc})).assets;}else portfolio=[];configure();loaded=true;status("Synced with Onyx.");}
 async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){report(e);}finally{busy=false;render();}}
-function review(c){try{if(!hasWriteAccess()||pending())throw Error("Connect the active wallet before trading.");command=marketCommand(c);render();el("review").scrollIntoView({block:"nearest"});}catch(e){report(e);}}
-async function attach(){const world=worldState()?.scope;if(!world||world.realm!==realm)return;const account=world.account;scope=await api.resume(account);el("account").textContent=scope.account.slice(0,8)+"…"+scope.account.slice(-5);if(pending()){status("Resolve the previous GROW transaction.");return;}await load();}
-el("connect").onclick=()=>run(async()=>{await connectWorld();if(!worldState()?.scope)throw Error("Connect Adena to continue.");await attach();});
+function review(c){try{if(!hasWriteAccess()||pending())throw Error("Connect the active wallet before trading.");command=marketCommand(c,marketRealm);render();el("review").scrollIntoView({block:"nearest"});}catch(e){report(e);}}
+async function attach(){if(v015){releaseReady=candidateReleaseReady(await readiness())&&api.available===true;if(!releaseReady){status("Marketplace is awaiting release verification.");return;}}const world=worldState()?.scope;if(!world||world.realm!==realm)return;const account=world.account;scope=await api.resume(account);el("account").textContent=scope.account.slice(0,8)+"…"+scope.account.slice(-5);if(pending()){status("Resolve the previous GROW transaction.");return;}await load();}
+el("connect").onclick=()=>run(async()=>{if(v015&&!candidateReleaseReady(await readiness()))throw Error("Marketplace is awaiting release verification");await connectWorld();if(!worldState()?.scope)throw Error("Connect Adena to continue.");await attach();});
 el("sync").onclick=()=>run(()=>sameAccount()?load():worldState()?.scope?attach():load());el("check").onclick=()=>run(async()=>{const p=pending(),r=await api.receipt(scope,p.hash);if(r.status==="pending"){status("Pending on Onyx.");return;}if(r.status==="confirmed")changed=true;await load();status(r.status==="confirmed"?"Confirmed. Review the next step.":"Failed on-chain.");});
 el("recover").onclick=()=>run(async()=>{if(confirm("Only clear after checking Adena Activity and resolving the unknown request.")){api.acknowledgeUnknown(scope,true);await load();}});
 el("revoke").onclick=()=>run(async()=>{if(confirm("Revoke remaining GROW allowance?")){await api.revoke(scope,true);status("Submitted. Check transaction.");}});
-el("approve").onclick=()=>run(async()=>{if(confirm("Approve exactly "+formatMicro(marketPayment(command))+" GROW to the verified marketplace?")){await api.approve(scope,command,true);status("Approval submitted. Check confirmation before purchase.");}});
-el("submit").onclick=()=>run(async()=>{if(confirm(exchangeReview(command).title+"? Confirm the exact transaction in Adena.")){await api.submit(scope,command,true);command=null;status("Submitted. Check transaction.");}});
+el("approve").onclick=()=>run(async()=>{if(confirm("Approve exactly "+formatMicro(marketPayment(command,marketRealm))+" GROW to the verified marketplace?")){await api.approve(scope,command,true);status("Approval submitted. Check confirmation before purchase.");}});
+el("submit").onclick=()=>run(async()=>{if(confirm(exchangeReview(command,marketRealm).title+"? Confirm the exact transaction in Adena.")){await api.submit(scope,command,true);command=null;status("Submitted. Check transaction.");}});
 el("cancel").onclick=()=>{command=null;render();};
 el("publish").addEventListener("toggle",()=>{const btn=el("form").querySelector("button");btn.classList.toggle("exchange-primary",el("publish").open&&!command&&sameAccount());});
 for(const b of tabs)b.onclick=()=>run(async()=>{if(!exchangeAllows(station,b.dataset.tab)||pending())return;tab=b.dataset.tab;command=null;rows=[];next=0;conversion=null;loaded=false;el("publish").open=false;configure();await load();});
-el("form").onsubmit=e=>{e.preventDefault();try{const price=el("price").value;if(!/^\d{1,7}(?:\.\d{1,6})?$/.test(price))throw Error("Enter a GROW amount with up to six decimal places.");const [whole,frac=""]=price.split("."),amount=String(BigInt(whole)*1000000n+BigInt(frac.padEnd(6,"0")));let item=el("item").value.trim(),qty=Number(el("quantity").value);if(tab==="nft"){const [collection,id]=item.split(":");item=collection;qty=Number(id);if(!portfolio.some(x=>x.collection===item&&x.id===qty&&x.transferable!==false))throw Error("Select a transferable owned NFT.");}const draft={action:tab==="goods"?"ListCommodity":tab==="nft"?"ListNFT":"CreateGrowOrder",args:[item,qty,amount,3600,...(tab==="orders"?[el("workshop").checked]:[])]};if(v013){if(!scope||!hasWriteAccess())throw Error("Connect wallet first.");const owner=scope.account;void run(async()=>{await preflightGrowV013(rpc,owner,draft);if(scope?.account!==owner||!hasWriteAccess())throw Error("Wallet changed.");review(draft);});}else review(draft);}catch(e){report(e);}};
-el("service-form").onsubmit=e=>{e.preventDefault();void run(async()=>{if(!scope||!hasWriteAccess())throw Error("Connect wallet first.");const account=scope.account,search=el("provider").value.trim(),repair=serviceKind()==="repair",provider=v013?(await resolveServicePlayer({account,realm},search,repair?"Craftsman":"Chef",rpc)).owner:search;const quote=await serviceQuote(account,provider,repair?"repair":el("service-item").value.trim(),{dine:!repair&&el("dine").checked,toolId:repair?Number(el("tool-id").value):0,rpc,marketRealm});if(v013)await preflightGrowV013(rpc,account,quote);review(quote);});};
+el("form").onsubmit=e=>{e.preventDefault();try{const price=el("price").value;if(!/^\d{1,7}(?:\.\d{1,6})?$/.test(price))throw Error("Enter a GROW amount with up to six decimal places.");const [whole,frac=""]=price.split("."),amount=String(BigInt(whole)*1000000n+BigInt(frac.padEnd(6,"0")));let item=el("item").value.trim(),qty=Number(el("quantity").value);if(tab==="nft"){const [collection,id]=item.split(":");item=collection;qty=Number(id);if(!portfolio.some(x=>x.collection===item&&x.id===qty&&x.transferable!==false))throw Error("Select a transferable owned NFT.");}const draft={action:tab==="goods"?"ListCommodity":tab==="nft"?"ListNFT":"CreateGrowOrder",args:[item,qty,amount,3600,...(tab==="orders"?[el("workshop").checked]:[])]};if(v013){if(!scope||!hasWriteAccess())throw Error("Connect wallet first.");const owner=scope.account;void run(async()=>{await preflightGrowV013(rpc,owner,draft,realm);if(scope?.account!==owner||!hasWriteAccess())throw Error("Wallet changed.");review(draft);});}else review(draft);}catch(e){report(e);}};
+el("service-form").onsubmit=e=>{e.preventDefault();void run(async()=>{if(!scope||!hasWriteAccess())throw Error("Connect wallet first.");const account=scope.account,search=el("provider").value.trim(),repair=serviceKind()==="repair",provider=v013?(await resolveServicePlayer({account,realm},search,repair?"Craftsman":"Chef",rpc)).owner:search;const quote=await serviceQuote(account,provider,repair?"repair":el("service-item").value.trim(),{dine:!repair&&el("dine").checked,toolId:repair?Number(el("tool-id").value):0,rpc,marketRealm});if(v013)await preflightGrowV013(rpc,account,quote,realm);review(quote);});};
 el("service-publish").onsubmit=e=>{e.preventDefault();try{const value=el("offer-price").value;if(!/^\d{1,7}(?:\.\d{1,6})?$/.test(value))throw Error("Invalid GROW price");const [whole,frac=""]=value.split("."),amount=String(BigInt(whole)*1000000n+BigInt(frac.padEnd(6,"0"))),item=serviceKind()==="repair"?"repair":el("offer-item").value.trim(),ttl=amount==="0"?0:3600;if(!canPublishService(station)||!hasWriteAccess())throw Error("Only your active profession can publish offers.");review({action:item==="repair"?"SetGrowRepairOffer":"SetGrowCafeMenu",args:item==="repair"?[amount,ttl]:[item,amount,ttl]});}catch(e){report(e);}};
 function close(){if(busy||pending()){status("Resolve the wallet request before leaving.");return;}dialog.close();}
 el("back").onclick=close;dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
@@ -94,7 +96,7 @@ dialog.addEventListener("close",()=>{if(changed){changed=false;void syncWorld();
 window.addEventListener("beforeunload",e=>{if(busy||pending()){e.preventDefault();e.returnValue="";}});
 return {isOpen:()=>dialog.open,open(id){
  if(!exchangeStation(id)||dialog.open||busy||worldState()?.busy||worldState()?.pending)return;
- station=id;tab=exchangeStation(id).tabs[0];scope=null;funds=null;rows=[];next=0;command=null;conversion=null;activeOrders=[];portfolio=[];loaded=false;
+ releaseReady=!v015;station=id;tab=exchangeStation(id).tabs[0];scope=null;funds=null;rows=[];next=0;command=null;conversion=null;activeOrders=[];portfolio=[];loaded=false;
  el("account").textContent="";el("publish").open=false;el("service-offer").open=false;el("review").querySelector("details").open=false;
  for(const form of dialog.querySelectorAll("form"))form.reset();
  configure();dialog.showModal();void run(async()=>{if(worldState()?.scope)await attach();else await load();});

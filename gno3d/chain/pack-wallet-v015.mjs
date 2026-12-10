@@ -6,7 +6,7 @@ import {chainScope,networkReceipt} from "./contract.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
 import {parseGrowAmount,GROW_MAX} from "./grow-contract.mjs";
 import {createCandidateReader,decodeCandidateString} from "./reader-v015.mjs";
-import {WORLD_V015_REALM,candidateReleaseReady} from "./onboarding-v015.mjs";
+import {WORLD_V015_REALM,candidateReleaseReady,candidateWorldCall} from "./onboarding-v015.mjs";
 import {verifyPackReceipt,PACK_TREASURY} from "./pack-checkout-v015.mjs";
 export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=null,readiness=async()=>null,storage=globalThis.sessionStorage,wallet:injected}={}){
  let scope=null,busy=false,authorized=null;
@@ -42,6 +42,21 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
  async function allowance(owner){return parseGrowAmount(await rpc.queryRealm(GROW_REALM,"Allowance",[owner,verifiedWorldActor]),GROW_MAX);}
  return {
   connect:()=>task(async()=>{scope=null;await checkRelease();const account=await wallet.connect();if(!validAddress(account)||account===verifiedWorldActor||account===PACK_TREASURY)throw Error("Invalid pack buyer");scope=chainScope(GNO_CHAIN_ID,WORLD_V015_REALM,account);journal.read(scope);return scope;}),
+  resume:expected=>task(async()=>{scope=null;await checkRelease();const account=await wallet.account();if(account!==expected||!validAddress(account)||account===verifiedWorldActor||account===PACK_TREASURY)throw Error("Wallet account changed; reconnect");scope=chainScope(GNO_CHAIN_ID,WORLD_V015_REALM,account);journal.read(scope);return scope;}),
+  worldAction:(action,args,confirmed)=>task(async()=>{
+   const c=await live();
+   if(confirmed!==true||journal.read(c))throw Error("Explicit manual approval required");
+   const tx=candidateWorldCall({account:c.account,action,args,readiness:await readiness()});
+   const profile=await reader.profile(c.account),p=profile.profession,items=profile.wardrobe.items;
+   if(action==="StartProfession"&&p.state!=="AVAILABLE")throw Error("Profession already selected or character missing");
+   if(action==="ClaimProfessionStarter"&&p.state!=="SELECTED")throw Error("Starter unavailable");
+   if(action==="CosmeticEquip"&&!items.some(x=>x.id===args[0]&&!x.equipped))throw Error("Cosmetic not available");
+   if(action==="CosmeticUnequip"&&!items.some(x=>x.equipped&&["hair","head","top","bottom","feet","accessory"][args[0]]===x.slot))throw Error("Slot already default");
+   if(action==="CosmeticRestoreDefault"&&!items.some(x=>x.equipped))throw Error("Outfit already default");
+   if(action==="CosmeticTransfer")throw Error("Use verified NFT trade flow");
+   const value=tx.messages[0].value;
+   return submit(c,WORLD_V015_REALM,{action:value.func,args:value.args});
+  }),
   quote:id=>task(async()=>reader.quote((await live()).account,id)),
   approve:(id,confirmed)=>task(async()=>{const c=await live();if(confirmed!==true||journal.read(c))throw Error("Explicit approval required");const q=await reader.quote(c.account,id);if(q.status!=="review-approval")throw Error("Exact quote and zero allowance required");return submit(c,GROW_REALM,{action:"Approve",args:[verifiedWorldActor,String(q.amount)]});}),
   revoke:confirmed=>task(async()=>{const c=await live();if(confirmed!==true||journal.read(c))throw Error("Explicit approval required");if(await allowance(c.account)===0n)throw Error("No allowance to revoke");return submit(c,GROW_REALM,{action:"Approve",args:[verifiedWorldActor,"0"]});}),

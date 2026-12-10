@@ -94,11 +94,13 @@ export function createRpc(fetcher=globalThis.fetch) {
     else if(isStarterWorldRealm(realm)&&["LivestockStatus","ColonyStatus","ColonyCareState"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(isStarterWorldRealm(realm)&&method==="UsernameAvailable"&&typeof arg==="string"&&/^[A-Za-z0-9_]{3,20}$/.test(arg))args=JSON.stringify(arg);
     else if(isStarterWorldRealm(realm)&&method==="StarterPackTerms"&&["Farmer","Rancher","Chef","Craftsman"].includes(arg))args=JSON.stringify(arg);
-    else if(realm===WORLD_V013_REALM&&["ReferralProfile","ProfessionalEquipmentState","FencePortfolio"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_V013_REALM&&["ReferralProfile","ReferralRewards","ProfessionalEquipmentState","FencePortfolio"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(realm===WORLD_V013_REALM&&method==="ReferralHistory"&&Array.isArray(arg)&&arg.length===3&&validAddress(arg[0])&&Number.isSafeInteger(arg[1])&&arg[1]>=0&&arg[1]<=1000000000&&Number.isSafeInteger(arg[2])&&arg[2]>=1&&arg[2]<=25)args=JSON.stringify(arg[0])+","+arg[1]+","+arg[2];
     else if(isWorldRealm(realm)&&["Needs","Scores","Profession"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(isWorldRealm(realm)&&["FarmCount","AssetCount"].includes(method)&&arg===undefined)args="";
     else if(isWorldRealm(realm)&&method==="Asset"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
+    else if(realm===WORLD_V013_REALM&&method==="RankedLeaderboard"&&["Farmer","Rancher","Chef","Craftsman","Community","Wealth","Weekly Earnings","Weekly Referral","All-time Referral"].includes(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_V013_REALM&&method==="RankedPlayer"&&Array.isArray(arg)&&arg.length===2&&validAddress(arg[0])&&["Farmer","Rancher","Chef","Craftsman","Community","Wealth","Weekly Earnings","Weekly Referral","All-time Referral"].includes(arg[1]))args=arg.map(v=>JSON.stringify(v)).join(",");
     else if(isWorldRealm(realm)&&method==="Leaderboard"&&["Farmer","Rancher","Community"].includes(arg))args=JSON.stringify(arg);
     else if(isFullWorldRealm(realm)&&["NPCQuota","FarmOverview","Happiness","CropJobs","DailyTask","QuestState","TutorialState","Achievements","DecorationState","BusinessCashFlow","CoinConversionState","CropInventory","BusinessState","BusinessTerms","LandState","ExtendedInventory","ExtendedProduction","IrrigationState","AssetPortfolio","EquippedTool","PropertyPortfolio","VehicleState","CosmeticState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(isStarterWorldRealm(realm)&&["WeatherState","FarmerExtraCatalog"].includes(method)&&arg===undefined)args="";

@@ -1,4 +1,4 @@
-import {createMarketV012Adapter} from "./chain/market-v01-adapter.mjs";
+import {createMarketV012Adapter,createMarketV013Adapter} from "./chain/market-v01-adapter.mjs";
 import {marketCommand,marketPayment} from "./chain/market-v01-contract.mjs";
 import {readMarketPageV012,readConversionV012,formatMicro,readActiveOrders,serviceQuote} from "./chain/market-v012-reader.mjs";
 import {exchangeStation,exchangeAllows} from "./assets/grow-exchange-policy.mjs";
@@ -6,15 +6,17 @@ import {exchangeTemplate} from "./assets/grow-exchange-template.mjs";
 import {exchangeReview,exchangeError} from "./assets/grow-exchange-review.mjs";
 import {fullGoods,fullSupplies} from "./chain/economy-contract.mjs";
 import {readNftPortfolio} from "./chain/nft-portfolio.mjs";
-import {WORLD_V012_REALM} from "./chain/gno-rpc.mjs";
+import {WORLD_V012_REALM,WORLD_V013_REALM,MARKET_V012_REALM,MARKET_V013_REALM,isStarterWorldRealm,createRpc} from "./chain/gno-rpc.mjs";
 import {marketArt} from "./assets/market-art.mjs";
 const human=v=>String(v).replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
-export function mountGrowExchange({doc=document,worldState,connectWorld,syncWorld,canPublishService=()=>false,api=createMarketV012Adapter()}){
+export function mountGrowExchange({doc=document,worldState,connectWorld,syncWorld,canPublishService=()=>false,realm=WORLD_V012_REALM,rpc=createRpc(),api=realm===WORLD_V013_REALM?createMarketV013Adapter({rpc}):createMarketV012Adapter({rpc})}){
+if(!isStarterWorldRealm(realm))throw Error("Unsupported exchange world");
+const marketRealm=realm===WORLD_V013_REALM?MARKET_V013_REALM:MARKET_V012_REALM;
 const dialog=doc.createElement("dialog");
 dialog.id="grow-exchange";dialog.className="grow-exchange";dialog.setAttribute("aria-labelledby","grow-exchange-title");dialog.innerHTML=exchangeTemplate();doc.body.append(dialog);
 const el=id=>dialog.querySelector('[data-field="'+id+'"]'),tabs=[...dialog.querySelectorAll("[data-tab]")];
 let station="ranks",tab="goods",scope=null,funds=null,rows=[],next=0,command=null,busy=false,conversion=null,activeOrders=[],portfolio=[],loaded=false,changed=false;
-const sameAccount=()=>!!scope&&scope.account===worldState()?.scope?.account;
+const sameAccount=()=>!!scope&&scope.account===worldState()?.scope?.account&&worldState()?.scope?.realm===realm;
 const serviceKind=()=>exchangeStation(station)?.service;
 const hasWriteAccess=()=>sameAccount()&&!worldState()?.busy&&!worldState()?.pending;
 const goods=[...new Set([...fullGoods,...fullSupplies])];
@@ -45,7 +47,7 @@ function render(){const lock=busy||!!pending()||!hasWriteAccess(),root=el("conte
  el("allowance").textContent=funds?"Approved allowance: "+formatMicro(funds.allowance)+" GROW":"";
  for(const b of tabs){b.disabled=busy||!!pending();b.setAttribute("aria-pressed",String(b.dataset.tab===tab));}
  root.replaceChildren();
- if(tab==="convert"){root.append(node("p",conversion?"Pool: "+formatMicro(conversion.reserve)+" GROW. Your balance: "+conversion.coins+" Coin":"Connect and refresh to read the pool."));root.append(button(conversion?.command?"Convert 1,000 Coin to 0.1 GROW":"Conversion unavailable",()=>review(conversion.command),lock||!conversion?.command));}
+ if(tab==="convert"){root.append(node("p",conversion?"Pool: "+formatMicro(conversion.reserve)+" GROW. Your balance: "+conversion.coins+" Coin":"Connect and refresh to read the pool."));if(conversion&&BigInt(conversion.reserve)===0n)root.append(node("p","The conversion reserve is empty. Coin remains in your bag until GROW is funded."));root.append(button(conversion?.command?"Convert 1,000 Coin to 0.1 GROW":"Conversion unavailable",()=>review(conversion.command),lock||!conversion?.command));}
  else if(tab==="services"){root.replaceChildren();root.append(node("p",serviceKind()==="repair"?"Choose a provider and the tool to repair.":"Find a player’s meal offer and check its price."));}
  else{if(!rows.length){const empty=node("div","");empty.className="exchange-empty";empty.append(node("strong",busy?"Loading offers…":loaded?"No offers yet":"Refresh to load offers"));if(loaded&&!busy)empty.append(node("p",tab==="orders"?"Post a request for goods you need.":"Create a listing to offer something you own."));root.append(empty);}for(const r of rows){const card=node("article","");card.className="exchange-listing";if(tab==="goods"||tab==="orders"){const image=doc.createElement("img");image.src=marketArt(r.command.args[2]);image.alt="";card.append(image);}const info=node("div","");const price=node("p",formatMicro(r.amount)+" GROW");price.className="exchange-price";info.append(node("strong",r.label),price,node("p","Player "+r.owner.slice(-6)));card.append(info);const mine=scope?.account===r.owner;card.append(button(mine?"Cancel":tab==="orders"?"Accept request":"Buy",()=>review(mine?r.cancel:r.command),lock||!scope));root.append(card);}if(next)root.append(button("Next page",()=>run(()=>load(next)),busy||!!pending()));}
  if(tab==="orders"&&scope){root.append(node("h2","My active requests"));for(const r of activeOrders){const card=node("article","");card.className="exchange-order";card.append(node("strong",r.label),node("p",human(r.status.toLowerCase())+": "+formatMicro(r.amount)+" GROW"));for(const c of r.actions)card.append(button(({DeliverGrowOrder:"Deliver & receive GROW",ReleaseGrowOrder:"Release request",CancelGrowOrder:"Cancel & refund",ExpireGrowOrder:"Expire & refund"})[c.action],()=>review(c),lock));root.append(card);}}
@@ -65,10 +67,10 @@ function render(){const lock=busy||!!pending()||!hasWriteAccess(),root=el("conte
  const primary=command?(!el("approve").hidden?el("approve"):el("submit")):!el("connect").hidden?el("connect"):tab==="convert"?root.querySelector("button"):tab==="services"?el("service-form").querySelector("button"):el("publish").open?el("form").querySelector("button"):null;
  for(const btn of dialog.querySelectorAll("button"))btn.classList.toggle("exchange-primary",btn===primary);
 }
-async function load(start=1){if(sameAccount())funds=await api.funds(scope);else funds=null;if(tab==="convert"){conversion=scope?await readConversionV012(scope.account):null;rows=[];next=0;}else if(tab==="services"){rows=[];next=0;}else{const p=await readMarketPageV012(tab,start);rows=p.rows;next=p.next;}activeOrders=tab==="orders"&&sameAccount()?await readActiveOrders(scope.account):[];if(tab==="nft"&&sameAccount()){portfolio=(await readNftPortfolio(scope.account,{realm:WORLD_V012_REALM})).assets;}else portfolio=[];configure();loaded=true;status("Synced with Onyx.");}
+async function load(start=1){if(sameAccount())funds=await api.funds(scope);else funds=null;if(tab==="convert"){conversion=scope?await readConversionV012(scope.account,rpc,marketRealm):null;rows=[];next=0;}else if(tab==="services"){rows=[];next=0;}else{const p=await readMarketPageV012(tab,start,rpc,marketRealm);rows=p.rows;next=p.next;}activeOrders=tab==="orders"&&sameAccount()?await readActiveOrders(scope.account,rpc,marketRealm):[];if(tab==="nft"&&sameAccount()){portfolio=(await readNftPortfolio(scope.account,{realm,rpc})).assets;}else portfolio=[];configure();loaded=true;status("Synced with Onyx.");}
 async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){report(e);}finally{busy=false;render();}}
 function review(c){try{if(!hasWriteAccess()||pending())throw Error("Connect the active wallet before trading.");command=marketCommand(c);render();el("review").scrollIntoView({block:"nearest"});}catch(e){report(e);}}
-async function attach(){const account=worldState()?.scope?.account;if(!account)return;scope=await api.resume(account);el("account").textContent=scope.account.slice(0,8)+"…"+scope.account.slice(-5);if(pending()){status("Resolve the previous GROW transaction.");return;}await load();}
+async function attach(){const world=worldState()?.scope;if(!world||world.realm!==realm)return;const account=world.account;scope=await api.resume(account);el("account").textContent=scope.account.slice(0,8)+"…"+scope.account.slice(-5);if(pending()){status("Resolve the previous GROW transaction.");return;}await load();}
 el("connect").onclick=()=>run(async()=>{await connectWorld();if(!worldState()?.scope)throw Error("Connect Adena to continue.");await attach();});
 el("sync").onclick=()=>run(()=>sameAccount()?load():worldState()?.scope?attach():load());el("check").onclick=()=>run(async()=>{const p=pending(),r=await api.receipt(scope,p.hash);if(r.status==="pending"){status("Pending on Onyx.");return;}if(r.status==="confirmed")changed=true;await load();status(r.status==="confirmed"?"Confirmed. Review the next step.":"Failed on-chain.");});
 el("recover").onclick=()=>run(async()=>{if(confirm("Only clear after checking Adena Activity and resolving the unknown request.")){api.acknowledgeUnknown(scope,true);await load();}});
@@ -79,7 +81,7 @@ el("cancel").onclick=()=>{command=null;render();};
 el("publish").addEventListener("toggle",()=>{const btn=el("form").querySelector("button");btn.classList.toggle("exchange-primary",el("publish").open&&!command&&sameAccount());});
 for(const b of tabs)b.onclick=()=>run(async()=>{if(!exchangeAllows(station,b.dataset.tab)||pending())return;tab=b.dataset.tab;command=null;rows=[];next=0;conversion=null;loaded=false;el("publish").open=false;configure();await load();});
 el("form").onsubmit=e=>{e.preventDefault();try{const price=el("price").value;if(!/^\d{1,7}(?:\.\d{1,6})?$/.test(price))throw Error("Enter a GROW amount with up to six decimal places.");const [whole,frac=""]=price.split("."),amount=String(BigInt(whole)*1000000n+BigInt(frac.padEnd(6,"0")));let item=el("item").value.trim(),qty=Number(el("quantity").value);if(tab==="nft"){const [collection,id]=item.split(":");item=collection;qty=Number(id);if(!portfolio.some(x=>x.collection===item&&x.id===qty&&x.transferable!==false))throw Error("Select a transferable owned NFT.");}review({action:tab==="goods"?"ListCommodity":tab==="nft"?"ListNFT":"CreateGrowOrder",args:[item,qty,amount,3600,...(tab==="orders"?[el("workshop").checked]:[])]});}catch(e){report(e);}};
-el("service-form").onsubmit=e=>{e.preventDefault();void run(async()=>review(await serviceQuote(scope.account,el("provider").value.trim(),serviceKind()==="repair"?"repair":el("service-item").value.trim(),{dine:serviceKind()==="cafe"&&el("dine").checked,toolId:serviceKind()==="repair"?Number(el("tool-id").value):0})));};
+el("service-form").onsubmit=e=>{e.preventDefault();void run(async()=>review(await serviceQuote(scope.account,el("provider").value.trim(),serviceKind()==="repair"?"repair":el("service-item").value.trim(),{dine:serviceKind()==="cafe"&&el("dine").checked,toolId:serviceKind()==="repair"?Number(el("tool-id").value):0,rpc,marketRealm})));};
 el("service-publish").onsubmit=e=>{e.preventDefault();try{const value=el("offer-price").value;if(!/^\d{1,7}(?:\.\d{1,6})?$/.test(value))throw Error("Invalid GROW price");const [whole,frac=""]=value.split("."),amount=String(BigInt(whole)*1000000n+BigInt(frac.padEnd(6,"0"))),item=serviceKind()==="repair"?"repair":el("offer-item").value.trim(),ttl=amount==="0"?0:3600;if(!canPublishService(station)||!hasWriteAccess())throw Error("Only your active profession can publish offers.");review({action:item==="repair"?"SetGrowRepairOffer":"SetGrowCafeMenu",args:item==="repair"?[amount,ttl]:[item,amount,ttl]});}catch(e){report(e);}};
 function close(){if(busy||pending()){status("Resolve the wallet request before leaving.");return;}dialog.close();}
 el("back").onclick=close;dialog.addEventListener("cancel",e=>{e.preventDefault();close();});

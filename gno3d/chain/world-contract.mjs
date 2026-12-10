@@ -44,7 +44,7 @@ export function parseLeaderboard(text,category){
 }
 export function parseAsset(text,expected,realm=WORLD_REALM){
  const v=typed(text);if(v==="missing")return null;
- const p=v.split("|");if(p.length!==5||p[0]!=="v1"||!(isFullWorldRealm(realm)?["hen","cow"]:["hen"]).includes(p[2])||!validAddress(p[3]))throw Error("Invalid productive asset");
+ const p=v.split("|");if(p.length!==5||p[0]!=="v1"||!(realm===WORLD_V013_REALM?["hen","cow","beeColony"]:isFullWorldRealm(realm)?["hen","cow"]:["hen"]).includes(p[2])||!validAddress(p[3]))throw Error("Invalid productive asset");
  const id=uint(p[1],1);if(id!==expected)throw Error("Wrong asset ID");
  return {id,kind:p[2],owner:p[3],ready:uint(p[4],0,Number.MAX_SAFE_INTEGER)};
 }

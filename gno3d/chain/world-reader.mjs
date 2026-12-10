@@ -1,3 +1,4 @@
+import {rankedCategories,parseRankedLeaderboard} from "./ranking-v013.mjs";
 import {parseFencePortfolio} from "./farmer-fences.mjs";
 import {parseCharacter,parseStarter} from "./character-v012.mjs";
 import {WORLD_REALM,WORLD_FULL_REALM,GROW_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot,isFullWorldRealm,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
@@ -111,7 +112,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    const network=await rpc.status();
    const [farms,orderCount,assetCount,...leaderboards]=await Promise.all([
     query("FarmCount").then(parseOrderCount),query("OrderCount").then(parseOrderCount),query("AssetCount").then(parseOrderCount),
-    ...categories.map(c=>query("Leaderboard",c).then(v=>parseLeaderboard(v,c)))
+    ...(realm===WORLD_V013_REALM?rankedCategories.map(c=>query("RankedLeaderboard",c).then(v=>parseRankedLeaderboard(v,c))):categories.map(c=>query("Leaderboard",c).then(v=>parseLeaderboard(v,c))))
    ]);
    const op=page(orderCount,orderBefore),ap=page(assetCount,assetBefore);
    const [orders,assets]=await Promise.all([

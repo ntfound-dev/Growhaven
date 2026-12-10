@@ -29,3 +29,14 @@ export async function readReferral(account,{rpc=createRpc(),cursor=0}={}){
  if(!profile)return {profile:null,total:0,next:0,rows:[]};
  return {profile,...parseReferralHistory(await rpc.queryRealm(WORLD_V013_REALM,"ReferralHistory",[account,cursor,25]),cursor)};
 }
+
+export function parseReferralRewards(raw){
+ const value=typed(raw);if(["uncreated","unclaimed"].includes(value))return null;
+ const p=value.split("|");if(p.length!==10||p[0]!=="v1")fail();
+ const [valid,weekly,points]=p.slice(1,4).map(v=>integer(v));
+ if(weekly>valid||points!==valid||[p[4],p[7],p[8],p[9]].some(v=>!["true","false"].includes(v)))fail();
+ return {valid,weekly,points,achievement:p[4]==="true",banner:integer(p[5]),crest:integer(p[6]),weeklyBadge:p[7]==="true",qualificationEnabled:p[8]==="true",rewardsEnabled:p[9]==="true"};
+}
+export async function readReferralRewards(account,rpc=createRpc()){
+ if(!validAddress(account))fail();return parseReferralRewards(await rpc.queryRealm(WORLD_V013_REALM,"ReferralRewards",account));
+}

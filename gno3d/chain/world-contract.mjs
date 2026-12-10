@@ -1,4 +1,5 @@
 import {chefRecipes} from "./production-v012-catalog.mjs";
+import {workshopOrderItems} from "./estate-services-v013.mjs";
 import {farmerV01ActionAllowed,farmerV01Call} from "./farmer-v01-contract.mjs";
 import {rancherV01ActionAllowed,rancherV01Call} from "./rancher-v01-contract.mjs";
 import {chefV01ActionAllowed,chefV01Call} from "./chef-v01-contract.mjs";
@@ -65,6 +66,10 @@ export function worldCall(account,realm,command){
   if(action==="SetCafeOpen"&&args.length===1&&typeof args[0]==="boolean")values=[String(args[0])];
   else if(["SetCafeMenu","QueueCafeNPC"].includes(action)&&args.length===2&&Object.hasOwn(chefRecipes,args[0]))values=[args[0],String(uint(args[1],action==="QueueCafeNPC"?1:0,100))];
   else if(action==="SetWorkshopRepairPrice"&&args.length===1)values=[String(uint(args[0],0,100))];
+  else if(["BuyCafeMeal","DineAtCafe"].includes(action)&&args.length===3&&validAddress(args[0])&&args[0]!==account&&Object.hasOwn(chefRecipes,args[1]))values=[args[0],args[1],String(uint(args[2],1,100))];
+  else if(action==="BuyWorkshopRepair"&&args.length===5&&validAddress(args[0])&&args[0]!==account)values=[args[0],String(uint(args[1],1)),String(uint(args[2],1,100)),String(uint(args[3],0,999999999)),String(uint(args[4],0))];
+  else if(action==="CreateWorkshopOrder"&&args.length===4&&workshopOrderItems.includes(args[0]))values=[args[0],String(uint(args[1],1,3)),String(uint(args[2],1,100000)),String(uint(args[3],60,604800))];
+  else if(["BuyCafeMeal","DineAtCafe","BuyWorkshopRepair","CreateWorkshopOrder"].includes(action))throw Error("Invalid Coin service command");
   else if(["SetCafeOpen","SetCafeMenu","QueueCafeNPC","SetWorkshopRepairPrice"].includes(action))throw Error("Invalid estate management command");
   else if(["BuyBreedingMale","FinishLivestockBreeding"].includes(action)&&args.length===1&&["hen","cow"].includes(args[0]))values=[args[0]];
   else if(action==="StartLivestockBreeding"&&args.length===2&&String(args[0])!==String(args[1]))values=args.map(v=>String(uint(v,1,1000000000)));

@@ -19,3 +19,18 @@ export async function readEstateServices(query,account,role){
 }
 export function canQueueCafe(cafe,row,now){const {state,queue,demand}=cafe;return state.open&&row.stock>0&&row.price<=row.cap&&state.npcCount<demand.limit&&queue.occupied<queue.capacity&&now>=queue.nextArrival&&!queue.tickets.some(t=>!t.served&&t.item===row.item&&t.until>now);}
 export function canServeCafe(cafe,t,now){const row=cafe.menu.find(r=>r.item===t.item),{state,demand}=cafe;return state.open&&!t.served&&!t.guest&&now>=t.ready&&now<t.until&&now>=state.nextNPC&&!!row&&row.price===t.price&&row.stock>0&&t.price<=row.cap&&state.npcCount<demand.limit&&state.npcRevenue+t.price<=demand.coinLimit&&demand.remaining>=t.price;}
+
+ // Only fungible workshop recipe outputs; professional equipment and V013 NFT fences use the NFT market.
+export const workshopOrderItems=Object.freeze(["tool","parts","furniture","plank","ironIngot","cloth","leatherStrap","henTrough","cowTrough","cafeTable"]);
+export function parseWorkshopRepairQuote(raw,maker,id){
+ if(!validAddress(maker)||!Number.isSafeInteger(id)||id<1||id>1000000000)fail();
+ if(String(raw).trim()==='("unavailable" string)')return null;
+ const p=rows(raw);if(p.length!==6||p[0]!==maker||n(p[1],1000000000)!==id)fail();
+ const price=n(p[2],100),nonce=n(p[3],999999999),uses=n(p[4],1000000000),maxUses=n(p[5],1000000000);
+ if(!price||!maxUses||uses>=maxUses)fail();
+ return {maker,id,price,nonce,uses,maxUses};
+}
+export function repairQuoteCommand(quote){
+ if(!quote)fail();
+ return {action:"BuyWorkshopRepair",args:[quote.maker,quote.id,quote.price,quote.nonce,quote.uses]};
+}

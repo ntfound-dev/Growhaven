@@ -1,3 +1,5 @@
+import {WORLD_V015_REALM,parseCosmeticPortfolio} from "./onboarding-v015.mjs";
+import {decodeCandidateString} from "./reader-v015.mjs";
 import {professionEquipment,parseProfessionEquipment,parseProfessionalEquipmentState,mergeProfessionalEquipment} from "./profession-equipment.mjs";
 import {createRpc,WORLD_FULL_REALM,GNO_CHAIN_ID,validAddress,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
 // Exact World Full source and deployment receipt independently verified 2026-12-05.
@@ -11,7 +13,7 @@ function num(v,min=0,max=1000000000){if(!/^(0|[1-9]\d*)$/.test(v))throw Error("I
 function v1(s){const p=s.split("|");if(p.shift()!=="v1")throw Error("Invalid NFT schema");return p;}
 function listing(n,p,d){const nonce=num(n),price=num(p,0,100000),deadline=num(d,0,Number.MAX_SAFE_INTEGER);if((price===0)!==(deadline===0)||price>0&&nonce===0)throw Error("Invalid listing");return {nonce,price,deadline};}
 export function parseNftPortfolio(values,{realm=WORLD_FULL_REALM}={}){
- const v013=realm===WORLD_V013_REALM,v012=isStarterWorldRealm(realm);
+ const v013=realm===WORLD_V013_REALM||realm===WORLD_V015_REALM,v012=v013||isStarterWorldRealm(realm);
  if(!Array.isArray(values)||values.length!==5)throw Error("Incomplete NFT state");
  const [a,t,p,v,c]=values.map(typed);
  if([a,t,p,v,c].every(x=>x==="unclaimed"))return {claimed:false,assets:[]};
@@ -35,17 +37,22 @@ export function parseNftPortfolio(values,{realm=WORLD_FULL_REALM}={}){
  return {claimed:true,assets,cosmetics:{active,owned}};
 }
 export async function readNftPortfolio(account,{rpc=createRpc(),enabled=WORLD_FULL_NFT_LIVE,realm=WORLD_FULL_REALM}={}){
- if(!enabled||!(realm===WORLD_FULL_REALM||isStarterWorldRealm(realm)))throw Error("World NFT deployment not verified");
+ if(!enabled||!(realm===WORLD_FULL_REALM||realm===WORLD_V015_REALM||isStarterWorldRealm(realm)))throw Error("World NFT deployment not verified");
  if(!validAddress(account))throw Error("Invalid Onyx address");
  const net=await rpc.status();if(net.chainId!==GNO_CHAIN_ID||!Number.isSafeInteger(net.height)||net.height<1)throw Error("Wrong network");
  const values=await Promise.all(methods.map(method=>rpc.queryRealm(realm,method,account)));
  const portfolio=parseNftPortfolio(values,{realm});
- if(realm===WORLD_V013_REALM&&portfolio.claimed){
+ if((realm===WORLD_V013_REALM||realm===WORLD_V015_REALM)&&portfolio.claimed){
   const roles=Object.keys(professionEquipment);
   const [state,...rows]=await Promise.all([rpc.queryRealm(realm,"ProfessionalEquipmentState",account),...roles.map(role=>rpc.queryRealm(realm,({Farmer:"Farm",Rancher:"Ranch",Chef:"Chef",Craftsman:"Craftsman"})[role]+"EquipmentState",account))]);
   const equipment=mergeProfessionalEquipment(rows.flatMap((raw,i)=>parseProfessionEquipment(raw,roles[i])),parseProfessionalEquipmentState(state));
   const ids=new Set(portfolio.assets.filter(a=>a.collection==="GH_TOOL").map(a=>a.id));
   for(const tool of equipment){if(ids.has(tool.id))throw Error("Duplicate tool NFT");ids.add(tool.id);portfolio.assets.push({collection:"GH_TOOL",id:tool.id,label:tool.kind+" #"+tool.id,...tool,...(tool.equipped||tool.listed?{transferable:false}:{})});}
+ }
+ if(realm===WORLD_V015_REALM&&portfolio.claimed){
+  const wardrobe=parseCosmeticPortfolio(decodeCandidateString(await rpc.queryRealm(realm,"CosmeticPortfolio",account)));
+  if(!wardrobe.created)throw Error("Missing V015 character identity");
+  for(const item of wardrobe.items)portfolio.assets.push({collection:"GH_COS",id:item.id,kind:item.kind,label:item.kind+" #"+item.id,equipped:item.equipped,transferable:!item.equipped&&item.kind!=="founderBadge"});
  }
  return {...portfolio,height:net.height};
 }

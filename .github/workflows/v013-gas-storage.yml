@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   retire-heap-run:
-    if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main'
+    if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main' && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[gas:roles]'))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -48,7 +48,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        suite: ${{ fromJSON(inputs.suite == 'world' && '["world"]' || inputs.suite == 'roles' && '["roles"]' || inputs.suite == 'market' && '["market"]' || '["world","roles","market"]') }}
+        suite: ${{ fromJSON(inputs.suite == 'world' && '["world"]' || (inputs.suite == 'roles' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gas:roles]'))) && '["roles"]' || inputs.suite == 'market' && '["market"]' || '["world","roles","market"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Gno testnet toolchain

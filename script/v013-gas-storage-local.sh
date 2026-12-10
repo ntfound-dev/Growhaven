@@ -176,7 +176,10 @@ elif [[ "$suite" == roles ]]; then
   measure "$key" "$world" ClaimProfessionStarter
   same "$world.StarterPackState(\"$owner\")" "v1|CLAIMED|$role"
   case "$role" in
-   Rancher) measure "$key" "$world" WaterLivestock -args 1;measure "$key" "$world" FeedLivestock -args 1 -args poultryFeed;;
+   Rancher)
+    measure "$key" "$world" FillLivestockWater -args hen -args 1
+    measure "$key" "$world" WaterLivestock -args 1
+    measure "$key" "$world" FeedLivestock -args 1 -args poultryFeed;;
    Chef) measure "$key" "$world" SetCafeOpen -args true;measure "$key" "$world" StartRecipe -args 0 -args bread;;
    Craftsman) measure "$key" "$world" StartCraft -args 0 -args parts;;
   esac

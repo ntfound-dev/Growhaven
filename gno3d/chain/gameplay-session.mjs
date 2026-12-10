@@ -1,3 +1,5 @@
+import {WORLD_V015_REALM,candidateReleaseReady} from "./onboarding-v015.mjs";
+import {gameplayV015Call,gameplayV015Allowed} from "./gameplay-v015.mjs";
 import {GNO_CHAIN_ID,GNO_RPC,WORLD_FULL_REALM,validAddress,normalizeHash,createRpc,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
 import {worldCall} from "./world-contract.mjs";
 import {craftsmanV01ActionAllowed,craftsmanV01Call} from "./craftsman-v01-contract.mjs";
@@ -15,6 +17,10 @@ const v012Production=new Set(["FertilizeWheat","FertilizeWheatBatch","HarvestWhe
 export const v012SessionActionAllowed=action=>sessionActionAllowed(action)||v012Production.has(action);
 export const v013SessionActionAllowed=action=>v012SessionActionAllowed(action)||action==="CollectManure";
 export const worldSessionActionAllowed=(realm,action)=>realm===WORLD_V013_REALM?v013SessionActionAllowed(action):isStarterWorldRealm(realm)?v012SessionActionAllowed(action):realm===WORLD_FULL_REALM&&sessionActionAllowed(action);
+// V015 delegated operations must satisfy both production-only and permanent role policies.
+export function v015SessionActionAllowed(profession,command){
+ return v013SessionActionAllowed(command?.action)&&gameplayV015Allowed(profession,command);
+}
 const b64=bytes=>btoa(String.fromCharCode(...bytes));
 const integer=(v,name)=>{if(typeof v!=="string"||!/^(0|[1-9][0-9]*)$/.test(v))throw Error("Invalid "+name);return v;};
 const amount=v=>{if(v==="")return 0n;if(typeof v!=="string"||!/^([1-9][0-9]*|0)ugnot$/.test(v))throw Error("Invalid session budget");return BigInt(v.slice(0,-5));};
@@ -22,7 +28,7 @@ const pubKeyType="/tm.PubKeySecp256k1";
 // Explicit candidate namespace, not a deployed or approved release claim.
 export const CANDIDATE_GAMEPLAY_REALM=WORLD_FULL_REALM.replace(/world_full$/,"growhaven_v0_1");
 function sessionRealm(realm){
- if(realm!==WORLD_FULL_REALM&&realm!==CANDIDATE_GAMEPLAY_REALM&&!isStarterWorldRealm(realm))throw Error("Invalid gameplay session realm");
+ if(realm!==WORLD_FULL_REALM&&realm!==CANDIDATE_GAMEPLAY_REALM&&realm!==WORLD_V015_REALM&&!isStarterWorldRealm(realm))throw Error("Invalid gameplay session realm");
  return realm;
 }
 const candidateValidators=new Map([
@@ -95,9 +101,19 @@ export function sessionAdminFee(price,used=null){
 async function boundedRequest(request,ms,message){
  let timer;try{return await Promise.race([Promise.resolve().then(request),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]);}finally{clearTimeout(timer);}
 }
-export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000,grantPollMs=1500,realm=WORLD_FULL_REALM,candidateRole=null}){
+export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000,grantPollMs=1500,realm=WORLD_FULL_REALM,candidateRole=null,candidateReadiness=async()=>null,readProfession=null}){
  realm=sessionRealm(realm);
- const [allowed,buildCall]=isStarterWorldRealm(realm)||realm===WORLD_FULL_REALM?[action=>worldSessionActionAllowed(realm,action),worldCall]:candidatePolicy(candidateRole);
+ const v015=realm===WORLD_V015_REALM;
+ const [allowed,buildCall]=v015?[v013SessionActionAllowed,null]:isStarterWorldRealm(realm)||realm===WORLD_FULL_REALM?[action=>worldSessionActionAllowed(realm,action),worldCall]:candidatePolicy(candidateRole);
+ async function checkedProfession(master){
+  const readiness=await candidateReadiness();
+  // The chain's grant is realm-wide, not per-function. An explicit release
+  // audit must verify delegated behavior before enabling this transport.
+  if(!candidateReleaseReady(readiness)||readiness.sessionPolicyVerified!==true||typeof readProfession!=="function")throw Error("Verified V015 session release required");
+  const profession=await readProfession(master);
+  if(profession?.state!=="CLAIMED"||profession.claimed!==true||!candidateValidators.has(profession.role))throw Error("Claim your permanent profession first");
+  return {profession,readiness};
+ }
  // SDK must be bundled locally and verified before production use.
  let session=null,signer=null,provider=null,busy=false,unresolved=false,pendingHash=null,stage="";
  const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;unresolved=false;};
@@ -144,6 +160,7 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    if(session||unresolved)throw Error("End or review the previous session first");
    if(!sdk?.GnoWallet||!sdk?.GnoJSONRPCProvider||!sdk?.secp256k1PubKeyToAny||!adena?.DoContract)throw Error("Session SDK or Adena unavailable");
    stage="Checking Adena account…";const master=await account();if(master!==expectedMaster)throw Error("Wallet account changed");
+   if(v015)await checkedProfession(master);
    stage="Connecting to Onyx…";provider=await boundedRequest(()=>sdk.GnoJSONRPCProvider.create(GNO_RPC),networkTimeout,"Onyx connection timed out before wallet approval.");await verifyNetwork(provider);
    stage="Preparing gameplay key…";signer=await boundedRequest(()=>sdk.GnoWallet.createRandom({addressPrefix:"g"}),networkTimeout,"Gameplay key preparation timed out.");signer.connect(provider);
    const [key,address]=await boundedRequest(()=>Promise.all([signer.getSigner().getPublicKey(),signer.getAddress()]),networkTimeout,"Gameplay key read timed out.");const expiresAt=now()+minutes*60;
@@ -186,7 +203,13 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    if(unresolved||!allowed(command?.action))throw Error("Gameplay action requires manual wallet approval");
    if(!session||session.master!==expectedMaster||typeof beforeBroadcast!=="function")throw Error("Session scope or recovery journal unavailable");
    const grant=await readGrant();
-   const msg=buildCall(session.master,realm,command).messages[0];
+   let call;
+   if(v015){
+    const {profession,readiness}=await checkedProfession(session.master);
+    if(!v015SessionActionAllowed(profession,command))throw Error("Gameplay action requires manual wallet approval");
+    call=gameplayV015Call({account:session.master,profession,command,readiness});
+   }else call=buildCall(session.master,realm,command);
+   const msg=call.messages[0];
    if(msg.type!=="/vm.m_call"||msg.value.pkg_path!==realm||msg.value.caller!==session.master||msg.value.send!=="")throw Error("Invalid gameplay transaction scope");
    const messages=[{type_url:msg.type,value:sdk.MsgCall.encode({...msg.value,max_deposit:""}).finish()}];
    // Match the native Gno CLI strategy: a high consensus-bounded simulation

@@ -37,7 +37,9 @@ actual="$(gnokey -home "$work/keybase" list 2>/dev/null | awk '$2=="growhaven" {
 # Provisional simulation limits only; measured results inform later approval.
 # V0.1 used 350142694 gas on resubmit and GPAS required 71.2973 GNOT.
 # V0.1.4 adds character art and all package ledgers. Simulation only.
-gas=450000000
+# Onyx simulation #1 exhausted 450M gas; reported usage 485885011.
+# Increase the simulation-only ceiling, not a broadcast authorization.
+gas=650000000
 deposit=90000000
 printf 'Source commit: %s\nRealm: %s\nSimulation gas ceiling: %s\nSimulation deposit ceiling: %s ugnot\n' "$REVIEW_COMMIT" "$realm" "$gas" "$deposit"
 cat "$work/bundle/manifest.json"

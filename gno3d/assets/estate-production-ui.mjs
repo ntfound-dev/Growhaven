@@ -1,3 +1,4 @@
+import {renderEstateManagement} from "./estate-management-ui.mjs";
 import {WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
 // Render V0.1.2 production only. All writes go through the existing wallet/session controller.
 import {chefRecipes,craftsmanRecipes,recipeInputs,collectProduction} from "../chain/production-v012-catalog.mjs";
@@ -8,10 +9,11 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  const section=doc.createElement("section");section.className="estate-production";
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const nav=make("nav",undefined,"estate-production-tabs");
- for(const [id,label] of chef?[["cook","Recipes"],["food","Meals"],["drinks","Drinks"],["stock","Pantry"]]:[["craft","Workshop"],["stock","Materials"],["catalog","Catalogue"]]){const a=button(label,()=>setTab(id));a.setAttribute("aria-pressed",String(tab===id));nav.append(a);}section.append(nav);body.append(section);
+ for(const [id,label] of [...(chef?[["cook","Recipes"],["food","Meals"],["drinks","Drinks"],["stock","Pantry"]]:[["craft","Workshop"],["stock","Materials"],["catalog","Catalogue"]]),...(d.realm===WORLD_V013_REALM?[["manage","Manage"]]:[])]){const a=button(label,()=>setTab(id));a.setAttribute("aria-pressed",String(tab===id));nav.append(a);}section.append(nav);body.append(section);
  const line=(text,cls)=>section.append(make("p",text,cls));
  const heading=(text)=>section.append(make("h3",text));
  if(!isAtRoom(room)){line("Walk inside to use your workplace.");return;}
+ if(tab==="manage"&&d.realm===WORLD_V013_REALM){renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,submit,button});return;}
  if(!b||!(chef?b.kitchenStock:b.workshopStock)){line("Production inventory unavailable. Refresh your bag.");return;}
  const jobs=chef?(b.mealJobs??[]).slice(0,b.facilities?.Chef?.length??0):b.facilities?.Craftsman??[];
  const station=workshopStationId(atStation()),now=Math.floor(Date.now()/1000);

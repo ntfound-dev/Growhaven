@@ -1,0 +1,9 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {parseCafeState,parseCafeMenu,parseCafeQueue,parseCafeDemand,parseInstallations,canQueueCafe,canServeCafe} from "../gno3d/chain/estate-services-v013.mjs";
+import {worldCall} from "../gno3d/chain/world-contract.mjs";
+import {WORLD_V013_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {v012SessionActionAllowed} from "../gno3d/chain/gameplay-session.mjs";
+const raw=s=>"("+JSON.stringify(s)+" string)",owner="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
+test("cafe queue eligibility uses authoritative stock, quote and demand",()=>{const cafe={state:parseCafeState(raw("v1|true|5|100|2|0|0|100")),menu:parseCafeMenu(raw("v1|bread,5,2,10")),queue:parseCafeQueue(raw("v1|6|1|100|0,1,,bread,5,110,700,false")),demand:parseCafeDemand(raw("v1|6|60|240|120"))};assert.equal(canQueueCafe(cafe,cafe.menu[0],120),false);assert.equal(canServeCafe(cafe,cafe.queue.tickets[0],109),false);assert.equal(canServeCafe(cafe,cafe.queue.tickets[0],120),true);assert.equal(canServeCafe({...cafe,demand:{...cafe.demand,remaining:0}},cafe.queue.tickets[0],120),false);assert.equal(parseInstallations(raw("v1|false,12|true,18|true,8")).cafeTable.capacity,8);});
+test("cafe and repair management stays manual and scoped",()=>{for(const [action,args] of [["SetCafeOpen",[true]],["SetCafeMenu",["bread",0]],["QueueCafeNPC",["bread",5]],["SetWorkshopRepairPrice",[10]],["ServeCafeTicket",[1]],["CancelCafeTicket",[1]],["InstallWorkshopItem",["cafeTable"]],["UpgradeFacility",["Chef"]]]){const tx=worldCall(owner,WORLD_V013_REALM,{action,args}).messages[0].value;assert.equal(tx.pkg_path,WORLD_V013_REALM);assert.equal(tx.func,action);assert.equal(v012SessionActionAllowed(action),false);}assert.throws(()=>worldCall(owner,WORLD_V013_REALM,{action:"SetCafeMenu",args:["bread",101]}));assert.throws(()=>worldCall(owner,WORLD_V013_REALM,{action:"QueueCafeNPC",args:["bread",0]}));});

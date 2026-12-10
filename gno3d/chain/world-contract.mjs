@@ -1,3 +1,4 @@
+import {chefRecipes} from "./production-v012-catalog.mjs";
 import {farmerV01ActionAllowed,farmerV01Call} from "./farmer-v01-contract.mjs";
 import {rancherV01ActionAllowed,rancherV01Call} from "./rancher-v01-contract.mjs";
 import {chefV01ActionAllowed,chefV01Call} from "./chef-v01-contract.mjs";
@@ -61,7 +62,11 @@ export function worldCall(account,realm,command){
  const full=isFullWorldRealm(realm);
  if(realm===WORLD_V013_REALM){
   let values;
-  if(["BuyBreedingMale","FinishLivestockBreeding"].includes(action)&&args.length===1&&["hen","cow"].includes(args[0]))values=[args[0]];
+  if(action==="SetCafeOpen"&&args.length===1&&typeof args[0]==="boolean")values=[String(args[0])];
+  else if(["SetCafeMenu","QueueCafeNPC"].includes(action)&&args.length===2&&Object.hasOwn(chefRecipes,args[0]))values=[args[0],String(uint(args[1],action==="QueueCafeNPC"?1:0,100))];
+  else if(action==="SetWorkshopRepairPrice"&&args.length===1)values=[String(uint(args[0],0,100))];
+  else if(["SetCafeOpen","SetCafeMenu","QueueCafeNPC","SetWorkshopRepairPrice"].includes(action))throw Error("Invalid estate management command");
+  else if(["BuyBreedingMale","FinishLivestockBreeding"].includes(action)&&args.length===1&&["hen","cow"].includes(args[0]))values=[args[0]];
   else if(action==="StartLivestockBreeding"&&args.length===2&&String(args[0])!==String(args[1]))values=args.map(v=>String(uint(v,1,1000000000)));
   else if(["RenewQueen","UnassignColony"].includes(action)&&args.length===1)values=[String(uint(args[0],1,1000000000))];
   else if(action==="AssignColony"&&args.length===2)values=args.map(v=>String(uint(v,1,1000000000)));

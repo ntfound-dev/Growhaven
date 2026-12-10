@@ -91,10 +91,11 @@ export function createRpc(fetcher=globalThis.fetch) {
     else if(method==="OrderCount"&&arg===undefined)args="";
     else if(method==="Order"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(isStarterWorldRealm(realm)&&["CharacterProfile","StarterPackState","StarterPropertyID","TutorialState","PropertyPortfolio","Needs","Profession","KitchenInventory","WorkshopInventory","LandCropState","FarmerExtraInventory","FarmEquipmentState","RanchEquipmentState","ChefEquipmentState","CraftsmanEquipmentState","LivestockWaterState","ApiaryState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_V013_REALM&&["AnimalGrowthState","QueenState"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(isStarterWorldRealm(realm)&&["LivestockStatus","ColonyStatus","ColonyCareState"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(isStarterWorldRealm(realm)&&method==="UsernameAvailable"&&typeof arg==="string"&&/^[A-Za-z0-9_]{3,20}$/.test(arg))args=JSON.stringify(arg);
     else if(isStarterWorldRealm(realm)&&method==="StarterPackTerms"&&["Farmer","Rancher","Chef","Craftsman"].includes(arg))args=JSON.stringify(arg);
-    else if(realm===WORLD_V013_REALM&&["ReferralProfile","ReferralRewards","ProfessionalEquipmentState","FencePortfolio"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_V013_REALM&&["ReferralProfile","ReferralRewards","ProfessionalEquipmentState","FencePortfolio","BreedingState","RanchEstateCapacity"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(realm===WORLD_V013_REALM&&method==="ReferralHistory"&&Array.isArray(arg)&&arg.length===3&&validAddress(arg[0])&&Number.isSafeInteger(arg[1])&&arg[1]>=0&&arg[1]<=1000000000&&Number.isSafeInteger(arg[2])&&arg[2]>=1&&arg[2]<=25)args=JSON.stringify(arg[0])+","+arg[1]+","+arg[2];
     else if(isWorldRealm(realm)&&["Needs","Scores","Profession"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(isWorldRealm(realm)&&["FarmCount","AssetCount"].includes(method)&&arg===undefined)args="";

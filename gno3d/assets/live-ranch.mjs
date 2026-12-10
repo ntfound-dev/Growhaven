@@ -1,4 +1,4 @@
-import {createRpc,WORLD_V012_REALM,isStarterWorldRealm,validAddress} from "../chain/gno-rpc.mjs";
+import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm,validAddress} from "../chain/gno-rpc.mjs";
 import {readNftPortfolio} from "../chain/nft-portfolio.mjs";
 function rows(raw){const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid care state");return m[1].split("|");}
 function n(s,max=Number.MAX_SAFE_INTEGER){if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))||Number(s)>max)throw Error("Invalid care value");return Number(s);}
@@ -8,13 +8,17 @@ function meters(raw,count){const a=raw.split(",");if(a.length!==count)throw Erro
 export function parseLivestock(raw){if(rows(raw).join("|")==="legacy")return {legacy:true};const [kind,m,sick,ready,manure,amount,fed,watered]=v1(raw,8);if(!["hen","cow"].includes(kind))throw Error("Invalid livestock kind");const [health,hunger,thirst,happiness,cleanliness,quality]=meters(m,6);return {kind,health,hunger,thirst,happiness,cleanliness,quality,sick:flag(sick),ready:n(ready),manure:n(manure),amount:n(amount,2),fed:n(fed),watered:n(watered)};}
 export function parseApiary(raw){const [water,honey,wax,...slots]=v1(raw);if(slots.length>24)throw Error("Invalid hive capacity");const seen=new Set(),colonies=new Set();return {water:n(water,12),honey:n(honey,1000000000),wax:n(wax,1000000000),slots:slots.map(s=>{const p=s.split(",");if(p.length!==2)throw Error("Invalid hive");const hive=n(p[0],1000000000),colony=n(p[1],1000000000);if(!hive||seen.has(hive)||colony&&colonies.has(colony))throw Error("Invalid hive ownership");seen.add(hive);if(colony)colonies.add(colony);return {hive,colony};})};}
 export function parseColony(raw,care){const [hive,health,population,ready,wax,lastFeed,watered]=v1(raw,7),[m,sick,smoke]=v1(care,3);const [,hunger,thirst,cleanliness,strength,quality]=meters(m,7);return {hive:n(hive,1000000000),health:n(health,100),population:n(population,2000),ready:n(ready),wax:flag(wax),lastFeed:n(lastFeed),watered:n(watered),hunger,thirst,cleanliness,strength,quality,sick:flag(sick),smoke:n(smoke)};}
+export function parseBreeding(raw,kind){const p=v1(raw,2);if(!["hen","cow"].includes(kind))throw Error("Invalid species");const jobs=p.map(row=>{const a=row.split(",");if(a.length!==3)throw Error("Invalid breeding job");const [mother,father,ready]=a.map((v,i)=>n(v,i===2?Number.MAX_SAFE_INTEGER:1000000000));if(ready?(!mother||!father||mother===father):(mother||father))throw Error("Invalid breeding reservation");return {mother,father,ready};});return jobs[kind==="hen"?0:1];}
+export function parseGrowth(raw){const [sex,stage,mature,feeds,last]=v1(raw,5);if(!["female","male"].includes(sex)||!["adult","juvenile"].includes(stage))throw Error("Invalid growth state");return {sex,stage,matureAt:n(mature),feeds:n(feeds,1000000000),lastBreed:n(last)};}
+export function breedingEligible(a,now,kind){const c=a.status,g=a.growth,cooldown=kind==="hen"?86400:604800;return !!g&&g.stage==="adult"&&!a.price&&!a.ready&&!c.legacy&&!c.ready&&!c.manure&&!c.sick&&c.health>=80&&c.hunger<=35&&c.thirst<=35&&c.cleanliness>=50&&(!g.lastBreed||now>=g.lastBreed+cooldown);}
 export async function readLiveRanch(scope,kind,rpc=createRpc(),ownedPortfolio=null){
  if(!isStarterWorldRealm(scope?.realm)||!validAddress(scope.account)||!["hen","cow","apiary"].includes(kind))throw Error("Invalid live ranch scope");
  const query=(method,arg)=>rpc.queryRealm(scope.realm,method,arg);
- if(kind==="apiary"){const state=parseApiary(await query("ApiaryState",scope.account));const slots=await Promise.all(state.slots.map(async s=>{if(!s.colony)return s;const c=parseColony(...await Promise.all([query("ColonyStatus",s.colony),query("ColonyCareState",s.colony)]));if(c.hive!==s.hive)throw Error("Hive assignment changed; sync again");return {...s,status:c};}));return {kind,...state,slots};}
+ if(kind==="apiary"){const state=parseApiary(await query("ApiaryState",scope.account));const slots=await Promise.all(state.slots.map(async s=>{if(!s.colony)return s;const c=parseColony(...await Promise.all([query("ColonyStatus",s.colony),query("ColonyCareState",s.colony)]));if(c.hive!==s.hive)throw Error("Hive assignment changed; sync again");if(scope.realm===WORLD_V013_REALM)c.lastQueen=n(v1(await query("QueenState",s.colony),1)[0]);return {...s,status:c};}));return {kind,...state,slots};}
  const [portfolio,waterRaw]=await Promise.all([ownedPortfolio??readNftPortfolio(scope.account,{realm:scope.realm,rpc}),query("LivestockWaterState",scope.account)]);if(!portfolio.claimed)throw Error("Claim your ranch first");const [hen,cow,capacity]=v1(waterRaw,3).map(v=>n(v,18));
- const animals=await Promise.all(portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind===kind).map(async a=>{const status=parseLivestock(await query("LivestockStatus",a.id));if(!status.legacy&&status.kind!==kind)throw Error("Animal kind changed");return {...a,status};}));
- return {kind,water:kind==="hen"?hen:cow,capacity,animals};
+ const animals=await Promise.all(portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind===kind).map(async a=>{const status=parseLivestock(await query("LivestockStatus",a.id));if(!status.legacy&&status.kind!==kind)throw Error("Animal kind changed");const growth=scope.realm===WORLD_V013_REALM?parseGrowth(await query("AnimalGrowthState",a.id)):null;return {...a,status,...(growth?{growth}:{})};}));
+ const breeding=scope.realm===WORLD_V013_REALM?parseBreeding(await query("BreedingState",scope.account),kind):null;
+ return {kind,water:kind==="hen"?hen:cow,capacity,animals,...(breeding?{breeding}:{})};
 }
 export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000),point=null){
  const doc=root.ownerDocument;root.replaceChildren();
@@ -41,16 +45,19 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
    act(g,"Smoke hive","SmokeHive",[id],!c.ready||c.ready>now||c.smoke>=c.ready);
    act(g,"Collect honey","CollectHoney",[id],!c.ready||c.ready>now||c.wax);
    act(g,"Collect beeswax","CollectBeeswax",[id],!c.wax);
+   if(c.lastQueen!==undefined){add(s,"p","Queen renewal: 8 Coin, 2 syrup, 1 flower · 7-day cooldown","animal-state-note");act(g,"Renew queen","RenewQueen",[id],!!c.ready||c.wax||c.sick||c.health<50||!!c.lastQueen&&now<c.lastQueen+604800);}
   }if(!slots.length)add(root,"p","No owned hive NFT at this point. Acquire and assign a colony before producing.");
  }else{
+  if(data.breeding){const b=data.breeding,s=section("Breeding"),g=grid(s);if(b.ready){add(s,"p",b.ready<=now?"Offspring ready":"Breeding in progress · "+new Date(b.ready*1000).toLocaleString());act(g,"Collect offspring","FinishLivestockBreeding",[data.kind],b.ready>now);}else{add(s,"p",data.kind==="hen"?"Incubation: 6 Coin + 1 egg · 1 hour":"Gestation: 12 Coin + 1 cattle feed · 24 hours","animal-state-note");const eligible=data.animals.filter(a=>breedingEligible(a,now,data.kind));const mother=add(s,"select",""),father=add(s,"select","");mother.setAttribute("aria-label","Mother");father.setAttribute("aria-label","Father");for(const [select,sex] of [[mother,"female"],[father,"male"]])for(const a of eligible.filter(a=>a.growth.sex===sex)){const o=add(select,"option",sex+" #"+a.id);o.value=String(a.id);}const btn=add(g,"button","Start breeding","animal-care-action");btn.type="button";btn.disabled=!mother.options.length||!father.options.length;btn.onclick=()=>{if(!btn.disabled)submit({action:"StartLivestockBreeding",args:[Number(mother.value),Number(father.value)]});};act(g,data.kind==="hen"?"Buy rooster":"Buy bull","BuyBreedingMale",[data.kind]);add(s,"p","Requires healthy adult parents, free capacity and sufficient supplies. Confirm in Adena.","animal-state-note");}}
   const animals=point?.animalId===undefined?data.animals:data.animals.filter(a=>a.id===point.animalId);
   for(const a of animals){const s=section((data.kind==="hen"?"Hen":"Cow")+" #"+a.id),c=a.status,id=a.id;if(a.price>0){add(s,"p","Listed for sale. Care is locked.");continue;}if(c.legacy){const g=grid(s);add(s,"p","Care not enabled. Complete an existing production cycle before enabling care.");act(g,"Enable care","EnableLivestockCare",[id],!!a.ready);if(a.ready)act(g,"Collect",data.kind==="hen"?"CollectHen":"CollectCow",[id],a.ready>now);continue;}
-   careStats(s,c);production(s,c,data.kind==="hen"?"Eggs":"Milk");const g=grid(s);
+   if(a.growth)add(s,"p",a.growth.sex+" · "+a.growth.stage+(a.growth.stage==="juvenile"?" · growth feeds "+a.growth.feeds+"/3":""),"animal-state-note");
+   careStats(s,c);if(!a.growth||a.growth.sex==="female"&&a.growth.stage==="adult")production(s,c,data.kind==="hen"?"Eggs":"Milk");const g=grid(s);
    act(g,"Give water","WaterLivestock",[id],!data.water||now<c.watered);
    act(g,"Feed corn","FeedLivestock",[id,"corn"],!!c.ready||!!c.manure||c.sick||c.health<40||c.thirst>35||now>=c.watered||now<c.fed);
    act(g,"Clean","CleanLivestock",[id],c.cleanliness===100||!!c.manure);
    act(g,"Treat","TreatLivestock",[id],!c.sick&&c.health===100);
-   act(g,data.kind==="hen"?"Collect eggs":"Collect milk",data.kind==="hen"?"CollectHen":"CollectCow",[id],!c.ready||c.ready>now);
+   act(g,data.kind==="hen"?"Collect eggs":"Collect milk",data.kind==="hen"?"CollectHen":"CollectCow",[id],!c.ready||c.ready>now||!!a.growth&&(a.growth.sex==="male"||a.growth.stage!=="adult"));
    act(g,"Collect manure","CollectAnimalManure",[id],!c.manure||c.manure>now||!c.amount);
   }if(!animals.length)add(root,"p","No owned animal NFT at this point. Sync your ranch if ownership changed.");
  }

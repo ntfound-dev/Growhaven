@@ -61,7 +61,14 @@ export function worldCall(account,realm,command){
  const full=isFullWorldRealm(realm);
  if(realm===WORLD_V013_REALM){
   let values;
-  if(["EquipProfessionalTool","UnequipProfessionalTool"].includes(action)&&args.length===1)values=[String(uint(args[0],1))];
+  if(["BuyBreedingMale","FinishLivestockBreeding"].includes(action)&&args.length===1&&["hen","cow"].includes(args[0]))values=[args[0]];
+  else if(action==="StartLivestockBreeding"&&args.length===2&&String(args[0])!==String(args[1]))values=args.map(v=>String(uint(v,1,1000000000)));
+  else if(["RenewQueen","UnassignColony"].includes(action)&&args.length===1)values=[String(uint(args[0],1,1000000000))];
+  else if(action==="AssignColony"&&args.length===2)values=args.map(v=>String(uint(v,1,1000000000)));
+  else if(["BuyBeehive","BuyBeeColony"].includes(action)&&args.length===0)values=[];
+  else if(action==="BuyRanchExpansion"&&args.length===1&&["coopExpansion","barnExpansion","apiaryLand"].includes(args[0]))values=[args[0]];
+  else if(["BuyBreedingMale","FinishLivestockBreeding","StartLivestockBreeding","RenewQueen","UnassignColony","AssignColony","BuyBeehive","BuyBeeColony","BuyRanchExpansion"].includes(action))throw Error("Invalid ranch NFT command");
+  else if(["EquipProfessionalTool","UnequipProfessionalTool"].includes(action)&&args.length===1)values=[String(uint(args[0],1))];
   else if(["InstallFenceNFT","RemoveFenceNFT"].includes(action)&&args.length===2)values=[String(uint(args[0],1)),String(uint(args[1],0,11))];
   else if(action==="FinishFenceNFT"&&args.length===1)values=[String(uint(args[0],0,23))];
   else if(action==="QualifyReferral"&&args.length===0)values=[];

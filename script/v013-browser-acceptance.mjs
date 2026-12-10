@@ -24,7 +24,7 @@ try{
   else if(u.pathname==="/abci_query"){
    const expr=Buffer.from(u.searchParams.get("data").slice(2),"hex").toString("utf8"),match=expr.match(/^(.+)\.([A-Za-z]+)\((.*)\)$/);
    if(!match||![WORLD_V013_REALM,MARKET_V013_REALM].includes(match[1])){unexpected.push(expr);return r.abort();}
-   queries.push(expr);const method=match[2],values={CharacterProfile:typed(created?"v1|2|"+account+"|GreenFarm|male|1|100|2592100":"uncreated"),Snapshot:typed("unclaimed"),Inventory:typed("unclaimed"),StarterPackState:typed("unclaimed"),TutorialState:typed("unclaimed"),StarterPropertyID:"(0 int)",UsernameAvailable:"(true bool)",FarmCount:"(0 int)",OrderCount:"(0 int)",AssetCount:"(0 int)",RankedLeaderboard:typed("v1|"+(/Wealth|All-time Referral/.test(expr)?"0":"1")),ReferralProfile:typed("v1|2|GH-2|1|Registered|0"),ReferralRewards:typed("unclaimed"),ReferralHistory:typed("v1|0|0")};
+   queries.push(expr);const method=match[2],values={CharacterProfile:typed(created?"v1|2|"+account+"|GreenFarm|male|1|100|2592100":"uncreated"),Snapshot:typed("unclaimed"),Inventory:typed("unclaimed"),Production:typed("unclaimed"),Needs:typed("unclaimed"),Scores:typed("unclaimed"),Happiness:typed("unclaimed"),NPCQuota:typed("unclaimed"),BarterCount:"(0 int)",StarterPackState:typed("unclaimed"),TutorialState:typed("unclaimed"),StarterPropertyID:"(0 int)",UsernameAvailable:"(true bool)",FarmCount:"(0 int)",OrderCount:"(0 int)",AssetCount:"(0 int)",RankedLeaderboard:typed("v1|"+(/Wealth|All-time Referral/.test(expr)?"0":"1")),ReferralProfile:typed("v1|2|GH-2|1|Registered|0"),ReferralRewards:typed("unclaimed"),ReferralHistory:typed("v1|0|0")};
    if(!Object.hasOwn(values,method)){unexpected.push(expr);return r.abort();}
    result={response:{ResponseBase:{Error:null,Data:Buffer.from(values[method]).toString("base64")}}};
   }else{unexpected.push(u.pathname);return r.abort();}
@@ -40,7 +40,7 @@ try{
  await page.screenshot({path:"browser-evidence/v013-character.png"});
  // The production build guard must not normalize candidate routes back to V012.
  await page.goto(base+"/gno3d/play.html?mode=world-v013");
- await page.waitForURL(url=>url.searchParams.get("release")==="v013"&&url.hash==="#account-setup");
+ try{await page.waitForURL(url=>url.searchParams.get("release")==="v013"&&url.hash==="#account-setup");}catch(e){console.error("Entry diagnostic",page.url(),await page.locator("#entry-error-text").textContent().catch(()=>""),{unexpected,queries,errors});throw e;}
  for(const estate of ["chef","craftsman"]){
   await page.goto(base+"/gno3d/village.html?realm=v013&estate="+estate,{waitUntil:"domcontentloaded"});
   await page.locator("body[data-world-version=v013][data-estate="+estate+"]").waitFor({state:"attached"});

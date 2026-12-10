@@ -1,0 +1,55 @@
+// Manual-only candidate checkout. The default configuration is disabled.
+// A release must supply independently verified World actor and readiness proof.
+import {createAdena} from "./adena.mjs";
+import {createRpc,validAddress,GNO_CHAIN_ID,GROW_REALM,normalizeHash} from "./gno-rpc.mjs";
+import {chainScope,networkReceipt} from "./contract.mjs";
+import {pendingJournal} from "./pending-journal.mjs";
+import {parseGrowAmount,GROW_MAX} from "./grow-contract.mjs";
+import {createCandidateReader,decodeCandidateString} from "./reader-v015.mjs";
+import {WORLD_V015_REALM,candidateReleaseReady} from "./onboarding-v015.mjs";
+import {verifyPackReceipt,PACK_TREASURY} from "./pack-checkout-v015.mjs";
+export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=null,readiness=async()=>null,storage=globalThis.sessionStorage,wallet:injected}={}){
+ let scope=null,busy=false,authorized=null;
+ const reader=createCandidateReader({rpc,verifiedWorldActor,readiness});
+ const journal=pendingJournal(storage);
+ const wallet=injected??createAdena(undefined,{preferExisting:true,injectionWaitMs:2400,callBuilder(account,realm,command){
+  if(!authorized||authorized.account!==account||authorized.realm!==realm||authorized.command!==command)throw Error("No reviewed package transaction");
+  const {action,args}=command;
+  return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:action,args}}]};
+ }});
+ async function checkRelease(){
+  if(!validAddress(verifiedWorldActor)||verifiedWorldActor===PACK_TREASURY||!candidateReleaseReady(await readiness()))throw Error("Verified V0.1.5 release required");
+  const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)throw Error("Wrong network");
+ }
+ async function live(){
+  await checkRelease();
+  if(!scope||await wallet.account()!==scope.account)throw Error("Wallet account changed; reconnect");
+  return scope;
+ }
+ const task=async fn=>{if(busy)throw Error("Another wallet request is in progress");busy=true;try{return await fn();}finally{busy=false;}};
+ async function submit(current,realm,command){
+  if(journal.read(current))throw Error("Resolve pending transaction first");
+  let started=false;
+  const beforeRequest=()=>{if(started)throw Error("Duplicate request");journal.begin(current);started=true;};
+  authorized={account:current.account,realm,command};
+  try{
+   if(wallet.supportsBeforeRequest!==true)beforeRequest();
+   const hash=normalizeHash(await wallet.submit(current.account,realm,command,{beforeRequest}));
+   journal.save(current,hash);
+   return networkReceipt(current,hash,"pending");
+  }finally{authorized=null;}
+ }
+ async function allowance(owner){return parseGrowAmount(await rpc.queryRealm(GROW_REALM,"Allowance",[owner,verifiedWorldActor]),GROW_MAX);}
+ return {
+  connect:()=>task(async()=>{scope=null;await checkRelease();const account=await wallet.connect();if(!validAddress(account)||account===verifiedWorldActor||account===PACK_TREASURY)throw Error("Invalid pack buyer");scope=chainScope(GNO_CHAIN_ID,WORLD_V015_REALM,account);journal.read(scope);return scope;}),
+  quote:id=>task(async()=>reader.quote((await live()).account,id)),
+  approve:(id,confirmed)=>task(async()=>{const c=await live();if(confirmed!==true||journal.read(c))throw Error("Explicit approval required");const q=await reader.quote(c.account,id);if(q.status!=="review-approval")throw Error("Exact quote and zero allowance required");return submit(c,GROW_REALM,{action:"Approve",args:[verifiedWorldActor,String(q.amount)]});}),
+  revoke:confirmed=>task(async()=>{const c=await live();if(confirmed!==true||journal.read(c))throw Error("Explicit approval required");if(await allowance(c.account)===0n)throw Error("No allowance to revoke");return submit(c,GROW_REALM,{action:"Approve",args:[verifiedWorldActor,"0"]});}),
+  purchase:(id,confirmed)=>task(async()=>{const c=await live();if(confirmed!==true||journal.read(c))throw Error("Explicit payment approval required");const q=await reader.quote(c.account,id);if(q.status!=="review-payment")throw Error("Exact confirmed allowance required");return submit(c,WORLD_V015_REALM,{action:"BuyGrowPack",args:[q.pack.id,"1",String(q.amount)]});}),
+  pending:()=>scope?journal.read(scope):null,
+  receipt:()=>task(async()=>{const c=await live(),p=journal.read(c);if(p?.state!=="hash")throw Error("Review wallet history first");const r=await rpc.transaction(p.hash);if(normalizeHash(r.hash)!==p.hash)throw Error("Wrong receipt");const result=networkReceipt(c,p.hash,r.status,r.height);if(r.status!=="pending"){if(!Number.isSafeInteger(r.height)||r.height<1)throw Error("Missing committed height");journal.clear(c);}return result;}),
+  // A confirmed transaction alone is not proof of pack delivery.
+  verifyDelivery:(id,amount,result)=>task(async()=>{const c=await live();if(result?.scope?.account!==c.account||result?.scope?.realm!==c.realm||result?.scope?.chainId!==c.chainId||result?.status!=="confirmed")throw Error("Confirmed scoped receipt required");const chain=await rpc.transaction(normalizeHash(result.hash));if(chain.status!=="confirmed")throw Error("Transaction not confirmed");const [receipt,remaining]=await Promise.all([rpc.queryRealm(WORLD_V015_REALM,"GrowPackReceipt",[c.account,id]).then(decodeCandidateString),allowance(c.account)]);return verifyPackReceipt({id,amount,receipt,allowance:remaining,transactionConfirmed:true});}),
+  acknowledgeUnknown:confirmed=>task(async()=>{const c=await live();if(confirmed!==true||journal.read(c)?.state!=="request")throw Error("Review Adena history first");journal.clear(c);})
+ };
+}

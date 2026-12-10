@@ -1,3 +1,4 @@
+import {readRanchAssets,unassignedColonies} from "./chain/ranch-estate-v013.mjs";
 import {releaseHome,releaseVillage,releaseRealm} from "./chain/release-route.mjs";
 import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "./home-pose.mjs";
 import {mountFarmMap} from "./farm-map.mjs";
@@ -913,7 +914,7 @@ async function openLiveRanch(kind,point){
  const root=$("farm-barn-content");root.textContent="Reading owned assets and care status…";barnDialog.showModal();$("farm-barn-close").focus();
  const current=()=>{const n=chainWorld.state();return barnDialog.open&&barnDialog.dataset.kind===kind&&n.scope?.account===s.scope.account&&n.scope.realm===s.scope.realm&&!n.busy&&!n.pending&&activeWorkspace==="rancher"&&Math.hypot(player.position.x-point.x,player.position.z-point.z)<=2.2;};
  const animalId=kind!=="apiary"&&Number.isInteger(point.slot)?ranchScene.animalId(kind,point.slot):undefined,hiveId=kind==="apiary"&&point.slot>=0?ranchScene.apiary.hiveId(point.slot):undefined;
- try{const data=await readLiveRanch(s.scope,kind);if(!current())return;ranchScene.setLiveCare(kind,data);renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});},Math.floor(Date.now()/1000),{...point,animalId,hiveId});}catch(e){if(current()){console.warn("Ranch care read",e);root.textContent="Could not load care status. Check your connection, then reopen the barn.";}}
+ try{const data=await readLiveRanch(s.scope,kind);if(v013Mode&&kind==="apiary")data.unassigned=unassignedColonies(await readRanchAssets(s.scope.account),data.slots);if(!current())return;ranchScene.setLiveCare(kind,data);renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});},Math.floor(Date.now()/1000),{...point,animalId,hiveId});}catch(e){if(current()){console.warn("Ranch care read",e);root.textContent="Could not load care status. Check your connection, then reopen the barn.";}}
 }
 function openApiary(){
  if(v012Mode&&!ranchPreview){if(!barnDialog.open&&target)void openLiveRanch("apiary",{...target});return;}
@@ -995,7 +996,7 @@ function renderLandInfo(){
  $("land-info-route").hidden=true;
  if(!info){setText("land-info-title","Checking farmland");setText("land-info-price","Ownership unavailable");setText("land-info-capacity","Refresh your farm to check your land.");setText("land-info-balance","");setText("land-info-description","No purchase is required to sync an existing property.");return;}
  setText("land-info-title",title&&info.index===0?"Starter Farmland · Field 1":"Field "+info.field+(info.isOwned?": Owned":": Locked"));
- const recovery=!!title&&info.index>0&&info.index<6;
+ const recovery=!v013Mode&&!!title&&info.index>0&&info.index<6;
  setText("land-info-price",recovery?"Legacy crop recovery":info.isOwned?"Already unlocked":info.cost+" Coin");
  setText("land-info-capacity",title?farmlandPlotCount(s.profile)+" NFT-backed gameplay plots":v012Mode?info.owned+" productive plots":info.owned+" / "+info.max+" fields owned");
  setText("land-info-balance",info.paidCount?info.paidCount+" paid expansion"+(info.paidCount===1?"":"s")+" included":v012Mode?(s.profile?.starter?.role==="Farmer"&&s.profile?.starter?.state==="CLAIMED"?"1 starter farmland NFT (1 gameplay plot)":(v013Mode?"Tutorial farm (1 plot)":"Tutorial farm (6 plots)")):"6 starter fields included");

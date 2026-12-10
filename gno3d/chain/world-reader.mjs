@@ -1,3 +1,4 @@
+import {readRanchEstate} from "./ranch-estate-v013.mjs";
 import {rankedCategories,parseRankedLeaderboard} from "./ranking-v013.mjs";
 import {parseFencePortfolio} from "./farmer-fences.mjs";
 import {parseCharacter,parseStarter} from "./character-v012.mjs";
@@ -46,7 +47,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
   },
   async marketProfile(account){
    if(!full)return this.profile(account);
-   if(isStarterWorldRealm(realm)){const [profile,npcQuota]=await Promise.all([this.profile(account),this.npcQuota(account).catch(()=>null)]);const b=profile.business;return {...profile,npcQuota,kitchen:b?{slots:b.facilities.Chef.length,jobs:b.mealJobs,terms:b.terms}:null,workshop:b?{jobs:b.facilities.Craftsman,terms:b.terms}:null};}
+   if(isStarterWorldRealm(realm)){const [profile,npcQuota]=await Promise.all([this.profile(account),this.npcQuota(account).catch(()=>null)]);const b=profile.business,ranchEstate=realm===WORLD_V013_REALM&&profile.inventory?.role==="Rancher"&&profile.starter?.state==="CLAIMED"?await readRanchEstate(account,rpc).catch(()=>null):null;return {...profile,npcQuota,...(realm===WORLD_V013_REALM?{ranchEstate}:{}),kitchen:b?{slots:b.facilities.Chef.length,jobs:b.mealJobs,terms:b.terms}:null,workshop:b?{jobs:b.facilities.Craftsman,terms:b.terms}:null};}
    if(!validAddress(account))throw Error("Invalid Onyx address");
    const network=await rpc.status();
    const [initial,raw]=await Promise.all([query("Inventory",account).then(v=>parseInventory(v,realm)),query("FarmOverview",account).catch(()=>null)]);

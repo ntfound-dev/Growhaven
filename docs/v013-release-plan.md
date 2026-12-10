@@ -73,3 +73,7 @@ Target sizes now 1k, 10k, 100k and 1M. Temporary `v013-candidate.yml` automatica
 
 ## Migration preflight
 [Migration & GROW adoption review](v013-migration-grow-review.md): scope, asset reconciliation, blockers and read-only live inventory. No migration or release authorization.
+
+## Additional owner idea: Character and Cosmetic NFT
+
+[Character & Cosmetic NFT plan](character-cosmetic-nft-plan.md): male/female character models, wardrobe and GROW cosmetic utility. Proposed later release; no V0.1.3 source/scope change without owner approval.

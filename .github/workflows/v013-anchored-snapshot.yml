@@ -1,0 +1,42 @@
+name: V0.1.3 height-pinned migration snapshot probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/v013-anchored-snapshot.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Probe height-pinned public reads
+        id: snapshot
+        run: |
+          set +e
+          node script/v013-individual-reconciliation.mjs --anchored
+          status=$?
+          set -e
+          test -s v013-anchored-public-snapshot.json
+          if [ "$status" -ne 0 ]; then
+            echo "Snapshot not verified; historical query support or state consistency needs review." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::No verified height-pinned snapshot; migration remains blocked."
+          else
+            jq -e '.reconciled==true and .heightPinned==true and .verifiedHeightResponses>0' v013-anchored-public-snapshot.json >/dev/null
+            echo "Public height-pinned read reconciliation completed; no private state proof or migration authorization." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v013-anchored-public-snapshot
+          path: v013-anchored-public-snapshot.json
+          if-no-files-found: error
+          retention-days: 7

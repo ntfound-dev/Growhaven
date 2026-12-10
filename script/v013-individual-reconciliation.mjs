@@ -4,7 +4,10 @@ const rpcURL="https://rpc.onyx.testnets.gno.land:443";
 const chain="onyx-1";
 const prefix="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/";
 const world=prefix+"growhaven_v0_1_2", market=prefix+"growhaven_market_v0_1_2";
-const result={chain,mode:"bounded individual reconciliation, not migration authorization",players:[],errors:[]};
+const anchored=process.argv.includes("--anchored");
+const result={chain,mode:anchored?"height-pinned public snapshot probe; not migration authorization":"bounded individual reconciliation, not migration authorization",players:[],errors:[]};
+let queryHeight=0;
+let verifiedHeightResponses=0;
 async function rpc(method,params={}){
  const res=await fetch(rpcURL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(12000)});
  if(!res.ok)throw Error("HTTP "+res.status);
@@ -15,7 +18,12 @@ async function height(){
  const n=Number(s.sync_info.latest_block_height);if(!Number.isSafeInteger(n)||n<1)throw Error("Invalid height");return n;
 }
 async function query(path,data){
- const r=await rpc("abci_query",{path,data:Buffer.from(data).toString("base64"),height:"0",prove:false});
+ const r=await rpc("abci_query",{path,data:Buffer.from(data).toString("base64"),height:String(queryHeight),prove:false});
+ if(anchored){
+  const reported=r.response?.Height??r.response?.height??r.response?.ResponseBase?.Height;
+  if(String(reported)!==String(queryHeight))throw Error("Historical response height not independently confirmed");
+  verifiedHeightResponses++;
+ }
  const b=r.response?.ResponseBase;
  if(!b||b.Error!==null||typeof b.Data!=="string")throw Error("Query rejected: "+path);
  return Buffer.from(b.Data,"base64").toString("utf8").trim();
@@ -53,6 +61,12 @@ function tuple(v,version,min){
 const q=JSON.stringify;
 async function run(){
  result.startHeight=await height();
+ if(anchored){
+  queryHeight=result.startHeight;
+  const block=await rpc("block",{height:String(queryHeight)});
+  if(String(block.block?.header?.height)!==String(queryHeight)||!block.block_id?.hash)throw Error("Snapshot block identity unavailable");
+  result.anchor={height:queryHeight,blockHash:block.block_id.hash};
+ }
  for(const realm of [world,market]){
   if(JSON.parse(await query("vm/qpkgmeta_json",realm)).status!=="live")throw Error("Source not live");
  }
@@ -116,11 +130,17 @@ async function run(){
  if(result.custody!=="v1|0|0|0|0")throw Error("Nonzero market custody");
  result.endHeight=await height();
  result.stableHeight=result.startHeight===result.endHeight;
+ if(anchored){
+  const block=await rpc("block",{height:String(queryHeight)});
+  if(String(block.block?.header?.height)!==String(queryHeight)||block.block_id?.hash!==result.anchor.blockHash)throw Error("Anchor changed");
+  result.verifiedHeightResponses=verifiedHeightResponses;
+  result.heightPinned=true;
+ }
  result.reconciled=true;
  // No automatic import. Multiple latest-state queries are not a state proof,
  // even if both height observations are equal. Full private state not exposed.
 }
 try{await run();}catch(e){result.errors.push(e.message);}
-await writeFile("v013-individual-reconciliation.json",JSON.stringify(result,null,2)+"\n");
-console.log(JSON.stringify({startHeight:result.startHeight,endHeight:result.endHeight,stableHeight:result.stableHeight,totals:result.totals,reconciled:result.reconciled===true,errors:result.errors},null,2));
+await writeFile(anchored?"v013-anchored-public-snapshot.json":"v013-individual-reconciliation.json",JSON.stringify(result,null,2)+"\n");
+console.log(JSON.stringify({startHeight:result.startHeight,endHeight:result.endHeight,stableHeight:result.stableHeight,anchor:result.anchor,heightPinned:result.heightPinned===true,verifiedHeightResponses,totals:result.totals,reconciled:result.reconciled===true,errors:result.errors},null,2));
 if(result.errors.length||result.reconciled!==true)process.exitCode=1;

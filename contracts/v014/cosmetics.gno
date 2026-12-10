@@ -1,6 +1,6 @@
 package growhaven_v0_1_4
 
-import ("strconv";"encoding/base64";"gno.land/p/nt/avl/v0";"gno.land/p/nt/grc721/v0";grow "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow")
+import ("strconv";"time";"encoding/base64";"gno.land/p/nt/avl/v0";"gno.land/p/nt/grc721/v0";grow "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow")
 
 const cosmeticOwnerLimit=64
 const cosmeticSlotCount=6
@@ -220,22 +220,152 @@ func mintPackFence(owner address){
  propertySequence=id;propertyKinds.set(id,"fence");f.v013.fenceNFTs[index]=id
 }
 func settleFarmerPack(cur realm,treasury address,pack string,version int,amount int64){
+ if growPackFind(pack).role!="Farmer"{panic("stale GROW pack quote")}
+ settleProductivePack(cur,treasury,pack,version,amount)
+}
+func settleApprovedFarmerPack(cur realm,pack string,version int,amount int64){
+ if !growPackPurchasesEnabled{panic("GROW pack purchases disabled")}
+ settleFarmerPack(cur,growPackTreasury,pack,version,amount)
+}
+
+
+// Evaluate the whole Rancher bundle before payment, including the capacity
+// contributed by its expansion rights. Hives and colonies have separate slots.
+func ranchPackPreflight(owner address,p growPackSpec)string{
+ f:=requireFarm(owner)
+ if propertyLedger==nil||productiveLedger==nil{return "ranch NFT ledger unavailable"}
+ var extraTier [3]int
+ var extraAnimal [3]int
+ extraHive,props,animals:=0,0,0
+ for _,item:=range p.nfts{
+  if item.quantity<1{return "invalid Rancher pack item"}
+  k:=ranchExpansionIndex(item.kind)
+  if k>=0{extraTier[k]+=item.quantity;props+=item.quantity;continue}
+  k=ranchClass(item.kind)
+  if k>=0{extraAnimal[k]+=item.quantity;animals+=item.quantity;continue}
+  if item.kind=="beehive"{extraHive+=item.quantity;props+=item.quantity;continue}
+  return "invalid Rancher pack item"
+ }
+ if propertySequence>maxBalance-props||henCount>maxBalance-animals{return "ranch NFT supply unavailable"}
+ freeAnimals:=0;for _,id:=range f.animalIDs{if id==0{freeAnimals++}}
+ freeHives:=0;for _,id:=range f.hiveIDs{if id==0{freeHives++}}
+ if animals>freeAnimals||extraHive>freeHives{return "ranch portfolio capacity"}
+ for k:=0;k<3;k++{
+  tier:=ranchTier(f,k)
+  limit:=ranchUsableCapacity(f,k)
+  if extraTier[k]>0{
+   if extraTier[k]>3-tier||(tier>0&&propertyListings.get(f.ranchExpansion[k][tier-1]).price!=0){return "ranch expansion capacity"}
+   for i:=tier;i<tier+extraTier[k];i++{if f.ranchExpansion[k][i]!=0{return "ranch expansion index unavailable"}}
+   limit=ranchTierCapacity[tier+extraTier[k]]
+  }
+  if k<2{if ranchClassUsage(f,k)+extraAnimal[k]>limit{return "animal capacity"}}else{
+   if f.ownedColonies+extraAnimal[k]>limit||hiveCount(f)+extraHive>limit{return "apiary capacity"}
+  }
+ }
+ return ""
+}
+func facilityPackPreflight(owner address,p growPackSpec)string{
+ f:=requireFarm(owner);props,tools:=0,0
+ for _,item:=range p.nfts{
+  if item.quantity<1{return "invalid facility pack item"}
+  if item.kind==p.role{
+   if e:=packExpansionPreflight(f,p.role,item.quantity);e!=""{return e}
+   props+=item.quantity
+  }else if p.role=="Chef"&&(item.kind=="blender"||item.kind=="coffeeMachine"){
+   i:=farmToolIndex(item.kind)
+   if i<0||item.quantity!=1||f.farmToolIDs[i]!=0||farmToolMax(item.kind)<1{return "paid tool slot unavailable"}
+   tools++
+  }else{return "invalid facility pack item"}
+ }
+ if propertyLedger==nil||propertySequence>maxBalance-props{return "property supply unavailable"}
+ if tools>0&&(toolLedger==nil||toolSequence>maxBalance-tools){return "tool supply unavailable"}
+ return ""
+}
+func productivePackPreflight(owner address,p growPackSpec)string{
+ f:=farms.get(owner)
+ if p.category!="productive"||CharacterNFTID(owner)==0||!starterComplete(f)||f.profession!=p.role{return "matching free profession starter required"}
+ if ProductivePackClaim(owner)!="missing"{return "productive pack already claimed"}
+ if p.role=="Farmer"{return farmerPackPreflight(owner,p)}
+ if e:=packStockPreflight(f,p);e!=""{return e}
+ switch p.role{
+ case "Rancher":return ranchPackPreflight(owner,p)
+ case "Chef","Craftsman":return facilityPackPreflight(owner,p)
+ }
+ return "invalid productive role"
+}
+func mintPackRanchExpansion(owner address,kind string){
+ f:=requireFarm(owner);k:=ranchExpansionIndex(kind)
+ if k<0||f.profession!="Rancher"||propertyLedger==nil||propertySequence>=maxBalance{panic("ranch expansion unavailable")}
+ tier:=ranchTier(f,k)
+ if tier>=3||f.ranchExpansion[k][tier]!=0||(tier>0&&propertyListings.get(f.ranchExpansion[k][tier-1]).price!=0){panic("ranch expansion capacity")}
+ id:=propertySequence+1
+ if e:=propertyLedger.Mint(owner,assetID(id));e!=nil{panic(e.Error())}
+ propertySequence=id;propertyKinds.set(id,kind);f.ranchExpansion[k][tier]=id
+}
+func mintPackHive(owner address){
+ f:=requireFarm(owner);slot:=freeHiveSlot(f)
+ if f.profession!="Rancher"||slot<0||propertyLedger==nil||propertySequence>=maxBalance{panic("hive capacity")}
+ id:=propertySequence+1
+ if e:=propertyLedger.Mint(owner,assetID(id));e!=nil{panic(e.Error())}
+ propertySequence=id;propertyKinds.set(id,"beehive");f.hiveIDs[slot]=id
+}
+func mintPackAnimal(owner address,kind string,now int64){
+ f:=requireFarm(owner);k:=ranchClass(kind)
+ if f.profession!="Rancher"||k<0||henCount>=maxBalance||productiveLedger==nil{panic("animal unavailable")}
+ if k<2{
+  if ranchClassUsage(f,k)>=ranchSpeciesCapacity(f,kind){panic("animal capacity")}
+  mintStarterAnimal(owner,kind,now);f.achievements|=16;return
+ }
+ slot:=freeAnimalSlot(f)
+ if slot<0||f.ownedColonies>=ranchSpeciesCapacity(f,kind){panic("colony capacity")}
+ id:=henCount+1;must(mintProductive(owner,id))
+ henCount=id;f.ownedColonies++;f.animalIDs[slot]=id
+ hens.set(id,&hen{kind:"beeColony",bee:beeCare{health:100,population:1000,hunger:20,thirst:20,cleanliness:100,strength:100,quality:100}})
+}
+func mintPackChefTool(owner address,kind string){
+ f:=requireFarm(owner);i:=farmToolIndex(kind);uses:=farmToolMax(kind)
+ if f.profession!="Chef"||(kind!="blender"&&kind!="coffeeMachine")||i<0||uses<1||f.farmToolIDs[i]!=0||toolLedger==nil||toolSequence>=maxBalance{panic("paid tool slot unavailable")}
+ id:=toolSequence+1
+ if e:=toolLedger.Mint(owner,assetID(id));e!=nil{panic(e.Error())}
+ toolSequence=id;farmToolRecords.set(id,&farmToolRecord{kind:kind,uses:uses});f.farmToolIDs[i]=id
+}
+func deliverProductivePack(owner address,p growPackSpec,now int64){
+ f:=requireFarm(owner)
+ for _,item:=range p.nfts{
+  for i:=0;i<item.quantity;i++{
+   switch item.kind{
+   case "land","Chef","Craftsman":mintPackExpansion(owner,item.kind)
+   case "fence":mintPackFence(owner)
+   case "coopExpansion","barnExpansion","apiaryLand":mintPackRanchExpansion(owner,item.kind)
+   case "beehive":mintPackHive(owner)
+   case "hen","cow","beeColony":mintPackAnimal(owner,item.kind,now)
+   case "blender","coffeeMachine":mintPackChefTool(owner,item.kind)
+   default:panic("invalid productive pack item")
+   }
+  }
+ }
+ for _,item:=range p.stock{v:=stock(f,item.kind);*v+=item.quantity}
+ productivePackClaims.Set(string(owner),p.id)
+}
+func settleProductivePack(cur realm,treasury address,pack string,version int,amount int64){
  buyer:=profileActor(cur);p:=growPackFind(pack)
- if p.category!="productive"||p.role!="Farmer"||version!=growPackCatalogVersion||amount<=0||amount!=p.price{panic("stale GROW pack quote")}
- must(farmerPackPreflight(buyer,p))
+ if p.category!="productive"||version!=growPackCatalogVersion||amount<=0||amount!=p.price{panic("stale GROW pack quote")}
+ must(productivePackPreflight(buyer,p))
  if !treasury.IsValid()||treasury==buyer||treasury==cur.Address()||treasury==grow.Vault(){panic("invalid pack treasury")}
  key:=growPackReceiptKey(buyer,pack)
  if growPackReceipts.Get(key)!=nil{panic("pack receipt already exists")}
  if growPackPaidCount>=9223372036854775807||growPackGross>9223372036854775807-amount{panic("pack revenue limit")}
  if grow.Allowance(buyer,cur.Address())!=amount||grow.BalanceOf(buyer)<amount{panic("exact GROW allowance and balance required")}
  grow.TransferFrom(cross(cur),buyer,treasury,amount)
- for _,item:=range p.nfts{for i:=0;i<item.quantity;i++{if item.kind=="land"{mintPackExpansion(buyer,"land")}else{mintPackFence(buyer)}}}
- f:=requireFarm(buyer)
- for _,item:=range p.stock{v:=stock(f,item.kind);*v+=item.quantity}
- productivePackClaims.Set(string(buyer),pack)
+ deliverProductivePack(buyer,p,time.Now().Unix())
  growPackReceipts.Set(key,amount);growPackPaidCount++;growPackGross+=amount
 }
-func settleApprovedFarmerPack(cur realm,pack string,version int,amount int64){
+// Read-only full productive eligibility (not a promise of public availability).
+func ProductivePackEligibility(owner address,pack string)string{
+ p:=growPackFind(pack);if p.category!="productive"{return "invalid"}
+ if e:=productivePackPreflight(owner,p);e!=""{return e};return "eligible"
+}
+func settleApprovedProductivePack(cur realm,pack string,version int,amount int64){
  if !growPackPurchasesEnabled{panic("GROW pack purchases disabled")}
- settleFarmerPack(cur,growPackTreasury,pack,version,amount)
+ settleProductivePack(cur,growPackTreasury,pack,version,amount)
 }

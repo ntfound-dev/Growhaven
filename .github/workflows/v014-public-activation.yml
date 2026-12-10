@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Verify original receipt and read package activation metadata
+      - name: Verify resubmit receipt and read package activation metadata
         run: |
           set -euo pipefail
           git diff --exit-code a7d2de9df1524889c4adac709320963834273ff5 HEAD -- contracts script/prepare-v014-release.py script/prepare-v013-release.py script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py
@@ -30,7 +30,7 @@ jobs:
           import {createHash} from "node:crypto";
           const dir=process.argv[2], name="growhaven_v0_1_4";
           const owner="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v", realm="gno.land/r/"+owner+"/"+name;
-          const hash="7Ei42gFZpS3x7uWqPHhpevuVjElGgkog+7TnNCF9fIw=";
+          const hash="4MpqL4nBGrP2di6DsbsJgmbeMGqyNs5yU1QXrYzo3tg=";
           async function rpc(method,params={}){
             const r=await fetch("https://rpc.onyx.testnets.gno.land:443",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(20000)});
             if(!r.ok)throw Error("HTTP "+r.status);
@@ -44,7 +44,7 @@ jobs:
           const status=await rpc("status");
           if(status.node_info?.network!=="onyx-1"||status.sync_info?.catching_up!==false)throw Error("Wrong or unsynced network");
           const tx=await rpc("tx",{hash,prove:false});
-          if(Number(tx.height)!==1759853||tx.tx_result?.ResponseBase?.Error!==null||typeof tx.tx!=="string")throw Error("Original receipt not verified");
+          if(Number(tx.height)!==1760050||tx.tx_result?.ResponseBase?.Error!==null||typeof tx.tx!=="string")throw Error("Resubmit receipt not verified");
           const bytes=Buffer.from(tx.tx,"base64");
           if(createHash("sha256").update(bytes).digest("base64")!==hash||!bytes.includes(Buffer.from(realm)))throw Error("Receipt hash mismatch");
           const manifest=JSON.parse(await readFile(join(dir,"manifest.json"),"utf8"));
@@ -55,7 +55,7 @@ jobs:
             if(createHash("sha256").update(source).digest("hex")!==digest||file.endsWith(".gno")&&!bytes.includes(source))throw Error("Receipt source mismatch "+file);
           }
           const meta=JSON.parse(await query("vm/qpkgmeta_json",realm));
-          console.log("Verified original addpkg source, height and hash");
+          console.log("Verified resubmit addpkg source, height and hash");
           console.log("Current block:",status.sync_info.latest_block_height);
           console.log("Package metadata:",JSON.stringify(meta,null,2));
           console.log("Public receipt result:",JSON.stringify(tx.tx_result,null,2));

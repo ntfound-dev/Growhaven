@@ -1,12 +1,12 @@
 // Presentation only. The contract adapter validates and signs the original command.
 import {formatMicro} from "../chain/market-v012-reader.mjs";
 import {marketPayment} from "../chain/market-v01-contract.mjs";
-const names={GH_ASSET:"Animal",GH_TOOL:"Tool",GH_PROPERTY:"Property",GH_VEHICLE:"Vehicle"};
+const names={GH_ASSET:"Animal",GH_TOOL:"Tool",GH_PROPERTY:"Property",GH_VEHICLE:"Vehicle",GH_COS:"Cosmetic"};
 const human=v=>String(v).replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
 const grow=v=>formatMicro(v)+" GROW";
 const deadline=v=>new Date(Number(v)*1000).toLocaleString();
-export function exchangeReview(command){
- const a=command.args,rows=[],add=(key,value)=>rows.push([key,String(value)]),pay=marketPayment(command);
+export function exchangeReview(command,marketRealm){
+ const a=command.args,rows=[],add=(key,value)=>rows.push([key,String(value)]),pay=marketPayment(command,marketRealm);
  let title;
  switch(command.action){
  case "BuyCommodity":title="Buy goods";add("Item",human(a[2]));add("Quantity",a[3]);add("Seller",a[1]);add("Listing",a[0]);add("Expires",deadline(a[5]));break;

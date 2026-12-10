@@ -1,3 +1,4 @@
+import {WORLD_V015_REALM,candidateReleaseReady,parseProfessionStart} from "./onboarding-v015.mjs";
 import {WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm,WORLD_FULL_REALM,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash,parseSnapshot} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
 import {worldCall} from "./world-contract.mjs";
@@ -33,16 +34,19 @@ export function renameCharacterError(character,name,now){
 const tutorialActions=new Set(["Claim","Plant","Water","Harvest","BuySeed","SellWheat","SelectProfession"]);
 export const validReferralCode=s=>typeof s==="string"&&/^GH-[1-9][0-9]{0,9}$/.test(s)&&Number(s.slice(3))<=1000000000;
 export function characterV012Call(account,realm,c){
- if(!isStarterWorldRealm(realm)||!validAddress(account)||!Array.isArray(c?.args))fail();
+ if((realm!==WORLD_V015_REALM&&!isStarterWorldRealm(realm))||!validAddress(account)||!Array.isArray(c?.args))fail();
  const {action,args}=c;let values;
+ if(realm===WORLD_V015_REALM&&!["CreateCharacter","CreateCharacterWithReferral","RenameCharacter","StartProfession","ClaimProfessionStarter"].includes(action))fail();
  if(action==="CreateCharacter"){
   if(args.length!==3||!validUsername(args[0])||!["male","female"].includes(args[1])||args[2]!==1)fail();
   values=args.map(String);
- }else if(action==="CreateCharacterWithReferral"&&realm===WORLD_V013_REALM){
+ }else if(action==="CreateCharacterWithReferral"&&[WORLD_V013_REALM,WORLD_V015_REALM].includes(realm)){
   if(args.length!==4||!validUsername(args[0])||!["male","female"].includes(args[1])||args[2]!==1||!validReferralCode(args[3]))fail();
   values=args.map(String);
  }else if(action==="RenameCharacter"){
   if(args.length!==1||!validUsername(args[0]))fail();values=args;
+ }else if(action==="StartProfession"&&realm===WORLD_V015_REALM){
+  if(args.length!==1||!fullRoles.includes(args[0]))fail();values=args;
  }else if(action==="ClaimProfessionStarter"){
   if(args.length!==0)fail();values=[];
  }else if(tutorialActions.has(action)){
@@ -51,29 +55,33 @@ export function characterV012Call(account,realm,c){
  }else fail();
  return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:action,args:values}}]};
 }
-export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:characterV012Call,preferExisting:true,injectionWaitMs:2000}),storage=globalThis.sessionStorage,realm=WORLD_V012_REALM}={}){
- if(!isStarterWorldRealm(realm))fail();
+export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:characterV012Call,preferExisting:true,injectionWaitMs:2000}),storage=globalThis.sessionStorage,realm=WORLD_V012_REALM,readiness=async()=>null}={}){
+ const v015=realm===WORLD_V015_REALM;
+ if(!v015&&!isStarterWorldRealm(realm))fail();
+ async function releaseGate(){if(v015&&!candidateReleaseReady(await readiness()))throw Error("Verified V015 release required");}
  let scope=null,busy=false;const journal=pendingJournal(storage);
  const check=s=>{if(!scope||!s||scopeKey(scope)!==scopeKey(s))throw Error("Wallet changed");return scope;};
  const task=async fn=>{if(busy)throw Error("Another wallet request is in progress");busy=true;try{return await fn();}finally{busy=false;}};
  const query=(fn,arg)=>rpc.queryRealm(realm,fn,arg);
- async function live(s){const c=check(s);const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)throw Error("Wrong network");if(await wallet.account()!==c.account)throw Error("Wallet account changed; reconnect");return c;}
+ async function live(s){const c=check(s);await releaseGate();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)throw Error("Wrong network");if(await wallet.account()!==c.account)throw Error("Wallet account changed; reconnect");return c;}
  async function profile(s){
   const c=await live(s),owner=c.account;
-  const [character,snapshot,inventory,starter,tutorial,property]=await Promise.all([
+  const network=await rpc.status();
+  const [character,snapshot,inventory,starter,tutorial,property,profession]=await Promise.all([
    query("CharacterProfile",owner).then(v=>parseCharacter(v,owner)),
    query("Snapshot",owner).then(parseSnapshot),
    query("Inventory",owner).then(v=>parseInventory(v,WORLD_FULL_REALM)),
    query("StarterPackState",owner).then(parseStarter),
-   query("TutorialState",owner).then(typed),query("StarterPropertyID",owner)
+   query("TutorialState",owner).then(typed),query("StarterPropertyID",owner),v015?query("ProfessionStartState",owner).then(typed).then(parseProfessionStart):null
   ]);
   const p=/^\((\d+) int\)$/.exec(property.trim());if(!p)fail();
   if(snapshot.claimed!==inventory.claimed||snapshot.claimed&&!character||starter.role&&starter.role!==inventory.role||starter.state==="CLAIMED"&&Number(p[1])===0)throw Error("Inconsistent World reads; sync again");
-  check(s);return {character,snapshot,inventory,starter,tutorial,propertyId:integer(p[1])};
+  if(v015&&((profession.state==="uncreated")!==!character||profession.role!==(inventory.role||null)))throw Error("Inconsistent permanent profession");
+  check(s);return {character,snapshot,inventory,starter,tutorial,propertyId:integer(p[1]),height:network.height,...(v015?{profession}:{})};
  }
  return {
-  connect:()=>task(async()=>{scope=null;const account=await wallet.connect();if(!validAddress(account))fail();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)fail();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}),
-  resume:()=>task(async()=>{scope=null;const account=await wallet.account();if(!validAddress(account))fail();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)fail();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}),
+  connect:()=>task(async()=>{scope=null;await releaseGate();const account=await wallet.connect();if(!validAddress(account))fail();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)fail();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}),
+  resume:()=>task(async()=>{scope=null;await releaseGate();const account=await wallet.account();if(!validAddress(account))fail();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)fail();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}),
   profile, pending:s=>journal.read(check(s)),
   async usernameAvailable(name){if(!validUsername(name))return false;return (await query("UsernameAvailable",name)).trim()==="(true bool)";},
   submit:(s,c,confirmed)=>task(async()=>{
@@ -82,7 +90,8 @@ export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(u
    const p=await profile(s);
    if(["CreateCharacter","CreateCharacterWithReferral"].includes(c.action)&&(p.character||!await (async()=>((await query("UsernameAvailable",c.args[0])).trim()==="(true bool)"))()))throw Error("Username unavailable or character already exists");
    if(c.action==="Claim"&&(!p.character||p.snapshot.claimed))throw Error("Create your character first, or farm already claimed");
-   if(c.action==="ClaimProfessionStarter"&&p.starter.state!=="AVAILABLE")throw Error("Starter pack not available");
+   if(c.action==="StartProfession"&&p.profession?.state!=="AVAILABLE")throw Error("Choose your permanent profession only once");
+   if(c.action==="ClaimProfessionStarter"&&(v015?p.profession?.state!=="SELECTED":p.starter.state!=="AVAILABLE"))throw Error("Starter pack not available");
    if(c.action==="RenameCharacter"){const error=renameCharacterError(p.character,c.args[0],Math.floor(Date.now()/1000));if(error)throw Error(error);if((await query("UsernameAvailable",c.args[0])).trim()!=="(true bool)")throw Error("Username unavailable.");}
    if(tutorialActions.has(c.action)&&c.action!=="Claim"&&!p.snapshot.claimed)throw Error("Claim your farm first");
    const network=await rpc.status();if(network.chainId!==GNO_CHAIN_ID)throw Error("Wrong network");
@@ -102,3 +111,5 @@ export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(u
 }
 
 export function createCharacterV013Adapter(options={}){return createCharacterV012Adapter({...options,realm:WORLD_V013_REALM});}
+
+export function createCharacterV015Adapter(options={}){return createCharacterV012Adapter({...options,realm:WORLD_V015_REALM});}

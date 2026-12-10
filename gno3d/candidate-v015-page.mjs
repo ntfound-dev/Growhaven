@@ -1,42 +1,30 @@
 import {mountProfessionV015,renderPackCard} from "./profession-v015-ui.mjs";
-import {mountWardrobeV015} from "./wardrobe-v015-ui.mjs";
-import {parseGrowPackCatalog} from "./chain/onboarding-v015.mjs";
-import {previewCatalog} from "./chain/catalog-preview-v015.mjs";
+import {WORLD_V015_REALM,candidateReleaseReady} from "./chain/onboarding-v015.mjs";
 import {createCandidateReader} from "./chain/reader-v015.mjs";
-import {createAdena} from "./chain/adena.mjs";
-// This route is intentionally read-only. No adapter with submit methods
-// is constructed. A future release must use a separate verified controller.
-const $=id=>document.getElementById(id);
-const reader=createCandidateReader(),wallet=createAdena(undefined,{preferExisting:true,injectionWaitMs:2000});
-const profession=mountProfessionV015($("candidate-profession"));
-const wardrobe=mountWardrobeV015($("candidate-wardrobe"),{readMetadata:reader.metadata});
-let profile=null,catalog=parseGrowPackCatalog(previewCatalog),active="profession",busy=false;
-const tabs=[...document.querySelectorAll("[data-view]")];
-function render(){
- for(const t of tabs){t.setAttribute("aria-pressed",String(t.dataset.view===active));$("candidate-"+t.dataset.view).hidden=t.dataset.view!==active;}
- if(active==="profession"){
-  const state=profile?.profession??{state:"AVAILABLE",role:null,claimed:false};
-  profession.render({state,catalog,ready:false,busy});
- }else if(active==="cosmetics"){
-  const root=$("candidate-cosmetics");root.replaceChildren();root.classList.add("profession-v015");
-  const h=document.createElement("h2");h.textContent="Cosmetic packs";
-  const note=document.createElement("p");note.textContent="Optional outfits only. Default clothing is always free. No passive Coin bonus.";
-  root.append(h,note);
-  for(const pack of catalog.packs.filter(p=>p.category==="cosmetic"))root.append(renderPackCard(pack));
- }else{
-  wardrobe.render({portfolio:profile?.wardrobe??{created:false,items:[]},characterId:profile?.characterId??0,ready:false,busy});
+// Mount in the existing account setup, never a new page or separate wallet.
+// The release controller supplies its confirmed scope and manual actions.
+export function mountCandidateOnboarding(root,{reader=createCandidateReader(),onStart,onClaim,onReviewPack}={}){
+ const profession=root.querySelector("[data-v015-profession]"),cosmetics=root.querySelector("[data-v015-cosmetics]"),status=root.querySelector("[data-v015-status]");
+ const panel=mountProfessionV015(profession,{onStart,onClaim,onReviewPack});
+ let revision=0,key=null,profile=null;
+ function render(ready,busy){
+  if(!profile)return;
+  panel.render({state:profile.profession,catalog:profile.catalog,ready,busy});
+  cosmetics.replaceChildren();
+  for(const pack of profile.catalog.packs.filter(p=>p.category==="cosmetic"))cosmetics.append(renderPackCard(pack,{enabled:ready&&!busy&&profile.characterId>0&&profile.catalog.availability==="AVAILABLE",onReview:onReviewPack}));
  }
+ function reset(){revision++;key=null;profile=null;root.hidden=true;panel.destroy();cosmetics.replaceChildren();status.textContent="";}
+ return {
+  sync({scope,height,readiness,busy=false,pending=false}={}){
+   if(scope?.realm!==WORLD_V015_REALM){if(!root.hidden)reset();return;}
+   root.hidden=false;
+   const ready=candidateReleaseReady(readiness);
+   const next=scope.account+":"+height;
+   if(key===next){render(ready,busy||pending);return;}
+   if(busy||pending||!Number.isSafeInteger(height)||height<1)return;
+   key=next;profile=null;panel.destroy();cosmetics.replaceChildren();status.textContent="Reading your adventure…";
+   const token=++revision;
+   void reader.profile(scope.account).then(value=>{if(token!==revision)return;profile=value;status.textContent=ready?"":"The new World is awaiting release verification.";render(ready,false);}).catch(()=>{if(token===revision){key=null;status.textContent="Your V0.1.5 profile is unavailable. Refresh your account."; }});
+  },destroy:reset
+ };
 }
-for(const t of tabs)t.onclick=()=>{if(active==="wardrobe")wardrobe.destroy();active=t.dataset.view;render();};
-$("read-account").onclick=async()=>{
- if(busy)return;
- busy=true;profile=null;$("read-account").disabled=true;$("account-status").textContent="Reading account and V0.1.5 profile…";render();
- try{
-  const owner=await wallet.connect();const next=await reader.profile(owner);
-  if(await wallet.account()!==owner)throw Error("Wallet changed");
-  profile=next;catalog=next.catalog;$("account-status").textContent=next.characterId?"Profile read from Onyx. Transactions remain disabled.":"No character in this realm yet.";
- }catch{
-  catalog=parseGrowPackCatalog(previewCatalog);$("account-status").textContent="Profile unavailable. Check Adena and World activation. Showing contract catalogue preview only.";
- }finally{busy=false;$("read-account").disabled=false;render();}
-};
-render();

@@ -59,11 +59,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Install pinned JavaScript dependencies
+        run: npm ci --include=dev
       - name: Check JavaScript syntax and regression tests
         run: npm run check
-      - name: Install pinned browser and real Three.js test dependencies
+      - name: Build and install Chromium
         run: |
-          npm ci --include=dev
           npm run build -- --legacy-regression
           npx playwright install --with-deps chromium
       - name: Run selected browser acceptance shard

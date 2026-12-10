@@ -21,7 +21,7 @@ async function query(path,data){
  return Buffer.from(b.Data,"base64").toString("utf8").trim();
 }
 
-const read=(realm,expr)=>query("vm/qeval",realm+"."+expr);
+const read=async(realm,expr)=>{try{return await query("vm/qeval",realm+"."+expr);}catch(e){throw Error("Read failed: "+expr.split("(")[0]+": "+e.message);}};
 function scalar(v,type){
  const m=v.match(new RegExp("^\\((\\d+) "+type+"\\)$"));
  if(!m||!Number.isSafeInteger(Number(m[1])))throw Error("Invalid scalar: "+type);
@@ -31,9 +31,21 @@ function str(v){
  const m=v.match(/^\("(.*)" string\)$/s);
  if(!m)throw Error("Unexpected string response");return m[1];
 }
+// qeval can render named address types differently from ordinary strings.
+ // Accept one and only one complete, checksummed Onyx address; profile/ledger
+ // ownership is independently compared by the caller.
 function address(v){
- const m=v.match(/^\("?((?:g1)[a-z0-9]{38})"? (?:address|std\.Address)\)$/);
- if(!m)throw Error("Invalid address response");return m[1];
+ const matches=v.match(/(?<![a-z0-9])g1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{38}(?![a-z0-9])/g)||[];
+ if(matches.length!==1)throw Error("Invalid address response shape: "+v.replace(/[a-z0-9]{20,}/gi,"[redacted]").slice(0,120));
+ const value=matches[0], alphabet="qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+ let chk=1;
+ for(const x of [3,0,7,...[...value.slice(2)].map(c=>alphabet.indexOf(c))]){
+  const top=chk>>>25;
+  chk=((chk&0x1ffffff)<<5)^x;
+  for(let i=0;i<5;i++)if((top>>>i)&1)chk^=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3][i];
+ }
+ if(chk!==1)throw Error("Invalid address checksum");
+ return value;
 }
 function tuple(v,version,min){
  const a=v.split("|");if(a[0]!==version||a.length<min)throw Error("Invalid "+version+" response");return a;

@@ -1,3 +1,6 @@
+import {parseLandCrops,parseFacility,parseMealJobs} from "./world-business.mjs";
+import {readRanchAssets} from "./ranch-estate-v013.mjs";
+import {parseCafeState} from "./estate-services-v013.mjs";
 // Visiting another player's estate is a read-only view. The active wallet
 // remains the visitor; the host never becomes a transaction caller.
 import {createRpc,validAddress,GNO_CHAIN_ID} from "./gno-rpc.mjs";
@@ -33,4 +36,36 @@ export async function findEstateVisitV015({account,search,rpc=createRpc()}={}){
  const view=await readEstateVisitV015({account,owner,rpc});
  if(!validAddress(name)&&view.username.toLowerCase()!==name.toLowerCase())throw Error("Player identity changed; search again");
  return view;
+}
+
+// Visual state only: no host wallet, stock counts, revenue, NFT transfer
+// controls or profile usable by a signing controller. Timers are chain state,
+// not evidence that a remote player is currently online or animating.
+export async function readEstateSceneV015({account,owner,rpc=createRpc()}={}){
+ const view=await readEstateVisitV015({account,owner,rpc});
+ const query=(method,arg=owner)=>rpc.queryRealm(WORLD_V015_REALM,method,arg);
+ let visual;
+ switch(view.role){
+ case "Farmer":{
+  const crops=parseLandCrops(await query("LandCropState"),1);
+  visual={plots:crops.map((c,slot)=>({slot,item:c.item,ready:c.ready,watered:c.watered,fertilized:c.fertilized}))};break;
+ }
+ case "Rancher":{
+  const animals=await readRanchAssets(owner,rpc,WORLD_V015_REALM);
+  visual={animals:animals.map(({id,kind,ready})=>({id,kind,ready}))};break;
+ }
+ case "Chef":{
+  const [jobs,cafe]=await Promise.all([query("ExtendedProduction").then(raw=>parseMealJobs(raw,true)),query("CafeState").then(parseCafeState)]);
+  visual={jobs:jobs.map(({item,ready},slot)=>({slot,item,ready})),cafeOpen:cafe.open};break;
+ }
+ case "Craftsman":{
+  const jobs=parseFacility(await query("FacilityState",[owner,"Craftsman"]),"Craftsman",true);
+  visual={jobs:jobs.map(({item,ready},slot)=>({slot,item,ready}))};break;
+ }
+ default:throw Error("Unknown estate profession");
+ }
+ if(String(await query("CanVisit")).trim()!=="(true bool)")throw Error("This estate is closed to visitors");
+ const confirmed=await rpc.status();
+ if(confirmed.chainId!==GNO_CHAIN_ID||!Number.isSafeInteger(confirmed.height)||confirmed.height<view.height)throw Error("Estate network changed");
+ return Object.freeze({...view,height:confirmed.height,visual});
 }

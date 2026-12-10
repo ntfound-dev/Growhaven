@@ -10,6 +10,14 @@ const roles=[
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
 const pretty=s=>s.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
 const price=n=>new Intl.NumberFormat("en",{maximumFractionDigits:6}).format(n/1000000)+" GROW";
+export function renderPackCard(pack,{enabled=false,onReview}={}){
+ const details=el("details",null,"v015-pack"),summary=el("summary");
+ summary.append(el("strong",pack.title),el("span",price(pack.microGrow),"v015-price"));details.append(summary);
+ const list=el("ul");for(const item of pack.nfts)list.append(el("li",item.quantity+" × "+pretty(item.kind)+" NFT"));
+ for(const item of pack.stock)list.append(el("li",item.quantity+" × "+pretty(item.kind)));
+ details.append(list);
+ const review=el("button","Review purchase","v015-action");review.type="button";review.disabled=!enabled||typeof onReview!=="function";review.onclick=()=>onReview?.(pack.id);details.append(review);return details;
+}
 export function mountProfessionV015(root,{onStart,onClaim,onReviewPack}={}){
  let selected=null;
  function render({state,catalog,ready=false,busy=false}){
@@ -40,12 +48,7 @@ export function mountProfessionV015(root,{onStart,onClaim,onReviewPack}={}){
   const paid=el("section",null,"v015-choice");
   paid.append(el("h3","GROW packages"),el("p","Optional upgrades after your free starter. No extra profession or passive Coin bonus."));
   for(const pack of option.upgrades){
-   const details=el("details",null,"v015-pack");const summary=el("summary");summary.append(el("strong",pack.title),el("span",price(pack.microGrow),"v015-price"));details.append(summary);
-   const list=el("ul");
-   for(const item of pack.nfts)list.append(el("li",item.quantity+" × "+pretty(item.kind)+" NFT"));
-   for(const item of pack.stock)list.append(el("li",item.quantity+" × "+pretty(item.kind)));
-   details.append(list);
-   const review=el("button","Review purchase","v015-action");review.type="button";review.disabled=busy||!ready||!pack.available||typeof onReviewPack!=="function";review.onclick=()=>onReviewPack?.(pack.id);details.append(review);paid.append(details);
+   paid.append(renderPackCard(pack,{enabled:!busy&&ready&&pack.available,onReview:onReviewPack}));
   }
   choices.append(free,paid);root.append(choices);
   const note=el("p",!ready?"This release is awaiting activation. No transaction can be submitted.":option.free.claimed?"Paid packs are optional. Check your inventory capacity before buying.":"Confirm your permanent role in your wallet before buying upgrades.","v015-muted");note.setAttribute("role","status");root.append(note);

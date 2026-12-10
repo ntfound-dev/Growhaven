@@ -40,3 +40,15 @@ test("Coin buyer reads use exact provider, owned NFT and realm",async()=>{
  assert.equal((await readCoinRepair(scope,other,5,rpc,read)).price,7);
  await assert.rejects(readCoinRepair(scope,other,6,rpc,read));await assert.rejects(readCoinCafe(scope,owner,rpc));
 });
+
+import {resolveServicePlayer,parseUsernameOwner} from "../gno3d/chain/player-directory-v013.mjs";
+test("player service directory verifies exact username, role, property claim and realm",async()=>{
+ const other="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",scope={account:owner,realm:WORLD_V013_REALM};
+ let role="Chef",starter="CLAIMED",name="GreenFarm";
+ const rpc={queryRealm:async(realm,method,arg)=>{assert.equal(realm,WORLD_V013_REALM);if(method==="UsernameOwner"){assert.equal(arg.toLowerCase(),"greenfarm");return '("'+other+'" address)';}assert.equal(arg,other);return {CharacterProfile:raw("v1|2|"+other+"|"+name+"|male|1|100|2592100"),Inventory:raw("v2|"+role+"|20,0,0,0,0,0,0,0,0"),StarterPackState:raw("v1|"+starter+"|"+role)}[method];}};
+ const p=await resolveServicePlayer(scope,"gReEnFaRm","Chef",rpc);assert.equal(p.owner,other);assert.equal(p.username,"GreenFarm");
+ assert.equal((await resolveServicePlayer(scope,other,"Chef",rpc)).id,2);
+ await assert.rejects(resolveServicePlayer(scope,"GreenFarm","Craftsman",rpc));await assert.rejects(resolveServicePlayer(scope,owner,"Chef",rpc));
+ name="RenamedFarm";await assert.rejects(resolveServicePlayer(scope,"GreenFarm","Chef",rpc));name="GreenFarm";starter="AVAILABLE";await assert.rejects(resolveServicePlayer(scope,"GreenFarm","Chef",rpc));
+ assert.throws(()=>parseUsernameOwner('("" address)'));assert.throws(()=>parseUsernameOwner(other+" "+other));
+});

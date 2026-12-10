@@ -2,6 +2,7 @@ import {createRpc,validAddress,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
 import {parseCafeState,parseCafeMenu,parseCafeQueue,parseWorkshopRepairQuote,repairQuoteCommand} from "../chain/estate-services-v013.mjs";
 import {readNftPortfolio} from "../chain/nft-portfolio.mjs";
 import {marketArt} from "./market-art.mjs";
+import {resolveServicePlayer} from "../chain/player-directory-v013.mjs";
 const human=s=>s.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
 export async function readCoinCafe(scope,provider,rpc=createRpc()){
  if(scope?.realm!==WORLD_V013_REALM||!validAddress(scope.account)||!validAddress(provider)||provider===scope.account)throw Error("Choose another player's valid address.");
@@ -25,24 +26,26 @@ export function mountCoinServices({doc,container,scope,inv,business,locked,submi
  const live=()=>section.isConnected&&!locked&&canSubmit();
  function show(mode){generation++;panel.replaceChildren();for(const b of nav.children)b.setAttribute("aria-pressed",String(b.dataset.service===mode));
   el("strong","",mode==="cafe"?"Visit a player cafe":"Repair your equipment NFT",panel);
-  const provider=input(panel,mode==="cafe"?"Chef wallet address":"Craftsman wallet address","g1…");
+  const provider=input(panel,mode==="cafe"?"Chef username or wallet":"Craftsman username or wallet","Player name or g1…");provider.autocomplete="off";provider.maxLength=40;
   const id=mode==="repair"?input(panel,"Your tool NFT ID","1","number"):null;
-  const results=el("div","",undefined,panel),notice=el("p","board-note","Load the current on-chain quote first.",results);
+  const results=el("div","",undefined,panel);el("p","board-note","Search by exact username (case-insensitive) to load a live quote.",results);
   function invalidate(){generation++;results.replaceChildren();el("p","board-note","Load a fresh quote.",results);load.disabled=locked;}
   provider.oninput=invalidate;if(id)id.oninput=invalidate;
   const load=button(panel,mode==="cafe"?"Load menu":"Get repair quote",async()=>{
-   if(!live())return;const token=++generation,owner=provider.value.trim(),tool=Number(id?.value);results.replaceChildren();el("p","board-note","Reading blockchain…",results);load.disabled=true;
-   const current=()=>token===generation&&live()&&provider.value.trim()===owner&&(!id||Number(id.value)===tool);
+   if(!live())return;const token=++generation,search=provider.value.trim(),tool=Number(id?.value);results.replaceChildren();el("p","board-note","Reading blockchain…",results);load.disabled=true;
+   const current=()=>token===generation&&live()&&provider.value.trim()===search&&(!id||Number(id.value)===tool);
    const pay=(command)=>{if(!current())return;generation++;for(const b of results.querySelectorAll("button"))b.disabled=true;submit(command);};
    try{
-    if(mode==="cafe"){const cafe=await readCoinCafe(scope,owner,rpc);if(!current())return;results.replaceChildren();el("p","board-note",cafe.state.open?"Open · "+cafe.queue.occupied+"/"+cafe.queue.capacity+" seats":"Cafe closed",results);
+    const player=await resolveServicePlayer(scope,search,mode==="cafe"?"Chef":"Craftsman",rpc);if(!current())return;const owner=player.owner;
+    const identity=()=>{const label=el("strong","",player.username+" · Player #"+player.id,results);label.title=owner;el("p","board-note",player.role+" · "+owner.slice(0,8)+"…"+owner.slice(-6),results);};
+    if(mode==="cafe"){const cafe=await readCoinCafe(scope,owner,rpc);if(!current())return;results.replaceChildren();identity();el("p","board-note",cafe.state.open?"Open · "+cafe.queue.occupied+"/"+cafe.queue.capacity+" seats":"Cafe closed",results);
      if(!cafe.menu.length)el("p","board-note","No priced dishes.",results);
      for(const row of cafe.menu){const card=el("article","board-card",undefined,results),summary=el("div","board-request",undefined,card),img=el("img","board-art",undefined,summary);img.src=marketArt(row.item);img.alt="";img.width=68;img.height=62;el("strong","",human(row.item)+" · "+row.price+" Coin",summary);el("p","board-note",row.stock+" available",card);
       const unavailable=!cafe.state.open||row.stock<1||inv.coins<row.price;
       button(card,"Buy to bag",()=>pay({action:"BuyCafeMeal",args:[owner,row.item,row.price]}),unavailable||!business||business.used>=business.capacity);
       button(card,"Dine in",()=>pay({action:"DineAtCafe",args:[owner,row.item,row.price]}),unavailable||cafe.queue.occupied>=cafe.queue.capacity);
      }
-    }else{const quote=await readCoinRepair(scope,owner,tool,rpc);if(!current())return;results.replaceChildren();if(!quote){el("p","board-note","Repair unavailable. Check maker parts, tool condition and service price.",results);return;}
+    }else{const quote=await readCoinRepair(scope,owner,tool,rpc);if(!current())return;results.replaceChildren();identity();if(!quote){el("p","board-note","Repair unavailable. Check maker parts, tool condition and service price.",results);return;}
      el("strong","","Tool #"+quote.id+" · "+quote.price+" Coin",results);el("p","board-note",quote.uses+"/"+quote.maxUses+" → "+Math.min(quote.maxUses,quote.uses+10)+"/"+quote.maxUses+" charges",results);button(results,"Confirm repair",()=>pay(repairQuoteCommand(quote)),inv.coins<quote.price);
     }
    }catch(e){if(current()){results.replaceChildren();el("p","board-note",e.message||"Service unavailable. Refresh the quote.",results);}}finally{if(current())load.disabled=locked;}

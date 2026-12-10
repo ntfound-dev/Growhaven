@@ -38,6 +38,8 @@ async function bounds(page,selector){
 // Browser-only wallet/RPC fixtures. No production code or real network writes.
 async function worldScenarios(browser,c){
  const ctx=await browser.newContext({viewport:{width:c.width,height:c.height},deviceScaleFactor:1,isMobile:c.mobile,hasTouch:c.mobile});
+ // This suite validates wallet/contract behavior, not visual fidelity. Desktop visual shards retain their existing graphics settings.
+ if(suite==="onyx"&&c.name==="desktop-1440")await ctx.addInitScript(()=>localStorage.setItem("growhaven-graphics-v1","low"));
  const page=await ctx.newPage(),errors=[];
  page.on("pageerror",e=>{errors.push(e.message);console.error("Browser page error:",e.message);});
  // The contract address is public; this distinct test account is never signed with.
@@ -214,7 +216,7 @@ async function worldScenarios(browser,c){
   await page.waitForFunction(()=>!document.body.classList.contains("entry-loading")&&!!document.querySelector("#world canvas"),{},{timeout:90000});
   await page.locator("#chain-summary").waitFor({state:"visible"});
  }
- async function shot(label){await page.screenshot({path:out+"/"+c.name+"-fixture-"+label+".png"});}
+ async function shot(label){await page.screenshot({path:out+"/"+c.name+"-fixture-"+label+".png"});console.log("Fixture checkpoint: "+c.name+" / "+label);}
  try{
   if(suite==="crops"){await cropWorkScenarios();return;}
   await boot();

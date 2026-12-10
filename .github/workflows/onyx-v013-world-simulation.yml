@@ -59,6 +59,8 @@ jobs:
           [[ "$BROWSER_RUN" =~ ^[0-9]+$ ]]
           browser_sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BROWSER_RUN" | jq -er 'select(.path==".github/workflows/browser-acceptance.yml" and .head_branch=="main" and .status=="completed" and .conclusion=="success") | .head_sha')"
           git diff --exit-code "$browser_sha" HEAD -- gno3d tests api server index.html 'package*.json' vercel.json script/browser-acceptance.mjs script/estate-browser-acceptance.mjs script/gameplay-sdk-proof.mjs .github/workflows/browser-acceptance.yml
+          # A partial recovery run cannot by itself authorize release.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$BROWSER_RUN/jobs?per_page=100" | jq -es '[.[].jobs[]|select(.conclusion=="success")|.name] as $names | ["session-sdk-proof","visual / desktop-1440","visual / desktop-1280","visual / mobile-portrait","visual / mobile-landscape","crops / desktop-1440","onyx / desktop-1440","onyx / mobile-portrait","estate-visual / locked","estate-visual / connected","estate-visual / desktop","estate-visual / mobile"] | all(. as $n | $names | index($n) != null)' >/dev/null
   simulate:
     needs: gate
     runs-on: ubuntu-latest

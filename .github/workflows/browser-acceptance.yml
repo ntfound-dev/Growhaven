@@ -30,6 +30,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   session-sdk-proof:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[browser:recovery]')
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -52,14 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { suite: visual, viewport: desktop-1440 }
-          - { suite: visual, viewport: desktop-1280 }
-          - { suite: visual, viewport: mobile-portrait }
-          - { suite: visual, viewport: mobile-landscape }
-          - { suite: crops, viewport: desktop-1440 }
-          - { suite: onyx, viewport: desktop-1440 }
-          - { suite: onyx, viewport: mobile-portrait }
+        include: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[browser:recovery]') && '[{"suite":"onyx","viewport":"desktop-1440"}]' || '[{"suite":"visual","viewport":"desktop-1440"},{"suite":"visual","viewport":"desktop-1280"},{"suite":"visual","viewport":"mobile-portrait"},{"suite":"visual","viewport":"mobile-landscape"},{"suite":"crops","viewport":"desktop-1440"},{"suite":"onyx","viewport":"desktop-1440"},{"suite":"onyx","viewport":"mobile-portrait"}]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,9 +75,10 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/gno3d/ >/dev/null; then break; fi
+            if curl -fsS --max-time 3 http://127.0.0.1:4173/gno3d/ >/dev/null 2>&1; then break; fi
             sleep 1
           done
+          curl -fsS --max-time 5 http://127.0.0.1:4173/gno3d/ >/dev/null || { cat /tmp/growhaven-server.log; exit 1; }
           node script/browser-acceptance.mjs
       - name: Upload browser evidence
         if: always()
@@ -95,28 +90,36 @@ jobs:
           retention-days: 7
 
   estate-visual:
+    name: estate-visual / ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [locked, connected, desktop, mobile]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm ci --include=dev && npm run build && npx playwright install --with-deps chromium
-      - name: Verify both private estates without wallet or chain writes
+      - name: Verify selected estate shard without wallet or chain writes
+        env:
+          GROWHAVEN_ESTATE_SHARD: ${{ matrix.shard }}
         run: |
           GROWHAVEN_SERVE_DIST=1 npm run dev > /tmp/growhaven-estate.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/gno3d/ >/dev/null; then break; fi
+            if curl -fsS --max-time 3 http://127.0.0.1:4173/gno3d/ >/dev/null 2>&1; then break; fi
             sleep 1
           done
+          curl -fsS --max-time 5 http://127.0.0.1:4173/gno3d/ >/dev/null || { cat /tmp/growhaven-estate.log; exit 1; }
           node script/estate-browser-acceptance.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: growhaven-estate-visual-evidence
+          name: growhaven-estate-visual-evidence-${{ matrix.shard }}
           path: browser-evidence/
           if-no-files-found: warn
           retention-days: 7

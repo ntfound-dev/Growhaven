@@ -64,8 +64,12 @@ async function captureHud(page,name,viewport={width:360,height:800}){
   }
  }
 }
+const shard=process.env.GROWHAVEN_ESTATE_SHARD||"all";
+assert.ok(["all","locked","connected","desktop","mobile"].includes(shard),"Invalid estate shard");
+console.log("Estate shard: "+shard);
 const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 try{
+ if(shard==="all"||shard==="locked"){
  // Real village panel at 360 CSS pixels, with an isolated locked wallet.
  const lockedContext=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  try{
@@ -97,6 +101,9 @@ try{
   }
   await page.locator("#station-close").click();await page.locator("#village-menu-toggle").click();await captureDialog(page,"#village-game-menu","menu-locked");await page.locator("#village-wallet-details summary").click();await captureDialog(page,"#village-game-menu","menu-locked-details");await page.locator("#village-game-menu [data-close]").click();await page.locator("#village-session-toggle").click();await captureDialog(page,"#village-session-dialog","auto-sign-locked");await page.locator("#village-session-dialog [data-close]").click();
  }finally{await lockedContext.close();}
+ console.log("PASS locked estate and HUD");
+ }
+ if(shard==="all"||shard==="connected"){
  // Render the genuine v012 Quest UI with a read-only wallet session fixture.
  // The fixture supplies inventory only; no write method can submit a transaction.
  const connectedContext=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -155,7 +162,10 @@ try{
   }
   await page.goto(base+"/gno3d/village.html?realm=v012&fixtureExpired=1",{waitUntil:"domcontentloaded"});await page.locator("#village-session-toggle").click();await page.locator("#v012-session-end").waitFor({state:"visible"});assert.equal(await page.locator("#v012-session-end").evaluate(e=>e.classList.contains("game-danger")),false);assert.equal(await page.locator("#village-session-active-summary").isVisible(),false);assert.equal(await page.locator(".village-session-warning").isVisible(),true);await captureDialog(page,"#village-session-dialog","auto-sign-expired");await page.locator("#village-session-dialog [data-close]").click();await captureHud(page,"auto-sign-expired");
  }finally{await connectedContext.close();}
- for(const viewport of [{name:"desktop",width:1440,height:900},{name:"mobile",width:844,height:390}]){
+ console.log("PASS connected estate and session");
+ }
+ for(const viewport of [{name:"desktop",width:1440,height:900},{name:"mobile",width:844,height:390}].filter(v=>shard==="all"||shard===v.name)){
+  console.log("Estate viewport: "+viewport.name);
   const ctx=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},isMobile:viewport.name==="mobile",hasTouch:viewport.name==="mobile",deviceScaleFactor:1});
   await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
   await ctx.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
@@ -214,6 +224,6 @@ try{
     throw error;
    }finally{await page.keyboard.up("ArrowRight");}
    await page.screenshot({path:"browser-evidence/"+viewport.name+"-"+role+"-walking.png"});
-  }assert.deepEqual(errors,[]);}finally{await ctx.close();}
+  }assert.deepEqual(errors,[]);console.log("PASS estate "+viewport.name);}finally{await ctx.close();}
  }
 }finally{await browser.close();}

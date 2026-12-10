@@ -1,0 +1,79 @@
+name: V0.1.3 signed gas and storage
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/v013-gas-storage.yml'
+      - 'script/v013-gas-storage-local.sh'
+      - 'script/parse-v013-gas-receipt.py'
+  workflow_dispatch:
+    inputs:
+      suite:
+        type: choice
+        description: Run only the affected suite
+        default: all
+        options: [all, world, roles, market]
+permissions:
+  contents: read
+concurrency:
+  group: v013-gas-storage-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  retire-heap-run:
+    if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Stop superseded heap-only run, keep its results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="repos/$GITHUB_REPOSITORY/actions/runs/48440320153"
+          data="$(gh api "$run")"
+          jq -e '.head_sha=="4133e070194882a6570a9a5b9a51e5dee4d702a3" and .path==".github/workflows/v013-million-indexes.yml"' <<<"$data" >/dev/null
+          if [[ "$(jq -r .status <<<"$data")" != completed ]]; then
+            if ! gh api --method POST "$run/cancel"; then
+              test "$(gh api "$run" --jq .status)" = completed
+            fi
+          fi
+  measure:
+    name: Signed gas / ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        suite: ${{ fromJSON(inputs.suite == 'world' && '["world"]' || inputs.suite == 'roles' && '["roles"]' || inputs.suite == 'market' && '["market"]' || '["world","roles","market"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Gno testnet toolchain
+        run: |
+          mkdir -p "$RUNNER_TEMP/gno-bin"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
+          echo "88d7064a54eb1e177b6c369f3a09e1f02c8cae331a147d596092917f5c0b5b60  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gno"
+          echo "$RUNNER_TEMP/gno-bin" >> "$GITHUB_PATH"
+          git clone --depth 1 --branch v1.8.1-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
+          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "296f29ac3a70e2110bdc84c0975aa43625b31132"
+          echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
+      - name: Install local Gno node and signer
+        run: |
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnokey_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "8298463fe4cdea821d0377239c280eef352867d4522d4a147523006460a6a5b1  $RUNNER_TEMP/gno-bin/gnodev" | sha256sum --check
+          echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gnodev" "$RUNNER_TEMP/gno-bin/gnokey"
+      - name: Measure signed local transactions and persisted storage
+        run: bash script/v013-gas-storage-local.sh "${{ matrix.suite }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v013-gas-storage-${{ matrix.suite }}
+          path: ${{ runner.temp }}/v013-gas-report/
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,3 +1,4 @@
+import {mountGameWardrobe} from "../game-wardrobe-v015.mjs";
 // Shared controls for Village and both profession estates. Presentation only.
 import {professionResources,renderResourceMetrics} from "./profession-resources.mjs";
 import {releaseHome} from "../chain/release-route.mjs";
@@ -5,6 +6,8 @@ export const cameraSettings=(yaw,zoom,indoors=false)=>({yaw:indoors?0:yaw,zoom:M
 export function mountVillageHUD({doc=document,full,v012,release,estate,trading,openDirectory,openMap,showFeed,guideToExit}){
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-actions"),session=el("village-session-dialog");
  let yaw=0,zoom=1;
+ const wardrobe=mountGameWardrobe(el("game-wardrobe-v015"));
+ menu.addEventListener("close",()=>wardrobe.destroy());
  root.hidden=!full;
  const resources=el("estate-resource-hud");
  resources.hidden=!full||!estate;
@@ -36,6 +39,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  el("village-menu-help").href=v012?releaseHome(release):"./world-play.html?realm=full";
  function refresh(){
   const s=trading.state(),g=s.gameplay??{},inv=s.data?.inventory??s.displayData?.inventory;
+  wardrobe.sync({scope:s.scope,height:s.data?.height,busy:s.busy,pending:!!s.pending});
   const text=s.scope?(s.busy?"Working…":s.pending?"Review pending transaction":inv?.claimed?"Wallet connected":"Claim or sync your farm"):"Wallet not connected";
   el("village-menu-wallet-status").textContent=text;
   el("village-menu-account").textContent=s.scope?s.scope.account:"Not connected";

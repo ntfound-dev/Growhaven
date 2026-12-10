@@ -2,6 +2,7 @@ import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {validAddress} from "../chain/gno-rpc.mjs";
 import {CROPS} from "../crops.mjs";
 import {worldInput,stick} from "../controls.mjs";
+import {visitLayout,visitPositions,visitObstacles,visitCollision} from "./estate-visit-layout.mjs";
 
 const fields={Farmer:"plots",Rancher:"animals",Chef:"jobs",Craftsman:"jobs"};
 export function validVisitScene(view,account,owner){
@@ -9,8 +10,7 @@ export function validVisitScene(view,account,owner){
 }
 // Stable grid of public snapshot markers; no production or wallet actions.
 export function visitCells(view){
- const entries=view.visual[fields[view.role]];
- return entries.map((entry,i)=>({entry,x:(i%5-2)*2.8,z:Math.floor(i/5)*2.8-5}));
+ return visitPositions(view);
 }
 export function visitMove(position,input,dt,edge){
  const {x,z}=worldInput(input.x,input.y,0),step=Math.min(.05,Math.max(0,dt))*4;
@@ -26,15 +26,35 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid}){
  const camera=new T.PerspectiveCamera(46,1,.1,100);
  scene.add(new T.HemisphereLight(0xfff1d8,0x657b55,2.2));
  const light=new T.DirectionalLight(0xffefd4,2);light.position.set(8,16,12);scene.add(light);
- const cells=visitCells(view),edge=Math.max(12,Math.ceil(cells.length/5)*2.8+5);
+ const cells=visitCells(view),layout=visitLayout(view.role),edge=layout.edge,obstacles=visitObstacles(layout);
  function mesh(geo,color,x,y,z,parent=scene){
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}));m.position.set(x,y,z);parent.add(m);return m;
  }
  const box=(w,h,d,c,x,y,z,parent)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z,parent);
  const ball=(r,c,x,y,z,parent)=>mesh(new T.SphereGeometry(r,10,8),c,x,y,z,parent);
  box(edge*2+1,.2,edge*2+1,0x8da96c,0,-.12,0);
- box(2.2,.03,edge*2,0xd4bc8d,0,.01,0);
- // A neutral schematic of the confirmed property snapshot, not the host's live avatar.
+ for(const r of layout.roads){const road=box(r.w,.035,r.d,0xd4bc8d,r.x,.015,r.z);road.rotation.y=r.yaw??0;}
+ for(const b of layout.buildings){
+  const work=b.kind==="chef"||b.kind==="craftsman";
+  box(b.w,.18,b.d,0xb99b73,b.x,.09,b.z);
+  if(work){
+   box(b.w,1.8,.2,0xd8bc93,b.x,.9,b.z-b.d/2);
+   for(const side of [-1,1])box(.2,1.8,b.d,0xd8bc93,b.x+side*b.w/2,.9,b.z);
+  }else{
+   box(b.w,2.6,b.d,0xe7d3af,b.x,1.3,b.z);
+   const roof=mesh(new T.CylinderGeometry(0,1,1,4),b.kind==="warehouse"?0x657b79:0xa56b4a,b.x,3.1,b.z);
+   roof.rotation.y=Math.PI/4;roof.scale.set(b.w/Math.SQRT2+.4,1.4,b.d/Math.SQRT2+.4);
+   box(1.1,1.8,.12,0x805a3a,b.x,.9,b.z+b.d/2+.07);
+  }
+ }
+ for(const d of layout.districts){
+  box(d.w,.06,d.d,0xb6c38a,d.x,.03,d.z);
+  for(const side of [-1,1]){
+   box(d.w,.35,.12,0x9a704a,d.x,.7,d.z+side*d.d/2);
+   box(.12,.35,d.d,0x9a704a,d.x+side*d.w/2,.7,d.z);
+  }
+ }
+ // Confirmed snapshot markers on shared map coordinates, not live host activity.
  const jobRole=view.role==="Chef"||view.role==="Craftsman";
  for(const {entry,x,z} of cells){
   if(view.role==="Farmer"){
@@ -61,7 +81,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid}){
  const player=new T.Group();scene.add(player);
  box(.46,.63,.32,0x497f78,0,.77,0,player);ball(.27,0xe1b28a,0,1.34,0,player);
  const legs=[-.14,.14].map(x=>box(.19,.44,.23,0x6c513a,x,.24,0,player));
- player.position.set(0,0,Math.min(edge-1,Math.max(7,Math.ceil(cells.length/5)*2.8)));
+ player.position.set(layout.spawn.x,0,layout.spawn.z);
  const keys=new Set();let analog={x:0,y:0},pointer=null,frame=0,last=performance.now(),disposed=false;
  const keyMap={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
  const key=(e,down)=>{const k=keyMap[e.key];if(!k)return;e.preventDefault();e.stopPropagation();down?keys.add(k):keys.delete(k);};
@@ -75,7 +95,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid}){
   if(!isCurrent()){onInvalid();return;}
   const dt=(now-last)/1000;last=now;
   const input={x:Number(keys.has("right"))-Number(keys.has("left"))+analog.x,y:Number(keys.has("down"))-Number(keys.has("up"))+analog.y};
-  const next=visitMove(player.position,input,dt,edge-.5),moving=Math.hypot(input.x,input.y)>.01;
+  const next=visitCollision(player.position,visitMove(player.position,input,dt,edge-.5),obstacles),moving=Math.hypot(next.x-player.position.x,next.z-player.position.z)>.0001;
   player.position.x=next.x;player.position.z=next.z;
   if(moving)player.rotation.y=Math.atan2(input.x,input.y);
   legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(now/95+i*Math.PI)*.55:0);

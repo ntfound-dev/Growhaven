@@ -20,7 +20,7 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
    const dialog=doc.createElement("dialog");dialog.className="estate-visit-scene";
    const header=doc.createElement("header"),title=doc.createElement("strong"),exit=doc.createElement("button"),note=doc.createElement("p"),canvas=doc.createElement("div"),pad=doc.createElement("button");
    title.textContent=scene.username+" · "+scene.role;exit.type="button";exit.textContent="Return to village";
-   note.textContent="Read-only property snapshot · block "+scene.height+" · WASD / arrows or joystick. Not live multiplayer.";
+   note.textContent="Read-only property snapshot · block "+scene.height+" · WASD / arrows or joystick. Shared layout preview; extra assets remain in the directory. Not live multiplayer.";
    canvas.className="visit-canvas";pad.className="visit-pad";pad.type="button";pad.textContent="✥";pad.setAttribute("aria-label","Move visitor with joystick");
    header.append(title,exit);dialog.append(header,note,canvas,pad);doc.body.append(dialog);
    const visit={dialog,renderer:null,timer:null};activeVisit=visit;

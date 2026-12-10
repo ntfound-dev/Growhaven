@@ -1,0 +1,27 @@
+name: V0.1.3 individual migration reconciliation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'script/v013-individual-reconciliation.mjs'
+      - '.github/workflows/v013-individual-reconciliation.yml'
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node script/v013-individual-reconciliation.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v013-individual-reconciliation
+          path: v013-individual-reconciliation.json
+          retention-days: 7
+          if-no-files-found: warn

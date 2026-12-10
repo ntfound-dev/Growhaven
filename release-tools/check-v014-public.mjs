@@ -6,7 +6,7 @@ import {GNO_RPC,GNO_CHAIN_ID,normalizeHash} from "../gno3d/chain/gno-rpc.mjs";
 const [dir,name,expected,receipt]=process.argv.slice(2);
 const prefix="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/";
 const realms={growhaven_v0_1_4:prefix+"growhaven_v0_1_4",growhaven_market_v0_1_4:prefix+"growhaven_market_v0_1_4"};
-if(!dir||!Object.hasOwn(realms,name)||!["absent","live"].includes(expected)||(receipt&&expected!=="live"))throw Error("Invalid V0.1.4 proof scope");
+if(!dir||!Object.hasOwn(realms,name)||!["absent","live","inert"].includes(expected)||(receipt&&expected==="absent")|| (expected==="inert"&&(!receipt||name!=="growhaven_v0_1_4"||receipt!=="7Ei42gFZpS3x7uWqPHhpevuVjElGgkog+7TnNCF9fIw=")))throw Error("Invalid V0.1.4 proof scope");
 const realm=realms[name],manifest=JSON.parse(await readFile(join(dir,"manifest.json"),"utf8"));
 const pkg=manifest.packages.find(x=>x.realm===realm);
 if(!pkg||manifest.release!=="growhavenV0.1.4"||manifest.chain!==GNO_CHAIN_ID||manifest.broadcast_authorized!==false||manifest.source_commit!==process.env.GITHUB_SHA)throw Error("Invalid review manifest");
@@ -24,11 +24,18 @@ const status=await rpc("status");
 if(status.node_info?.network!==GNO_CHAIN_ID||status.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Onyx");
 const meta=JSON.parse(await query("vm/qpkgmeta_json",realm));
 if(meta.status!==expected)throw Error("Unexpected candidate package status: "+meta.status);
-if(expected==="live"){
+if(expected==="inert"){
+ if(meta.creator!==prefix.split("/")[2]||Number(meta.height)!==1759853||meta.max_deposit!=="90000000ugnot"||meta.pending!==true)throw Error("Original pending package metadata mismatch; inspect before resubmit");
+ const balance=await query("bank/balances/"+meta.creator,"");
+ const m=balance.match(/^"?([0-9]+)ugnot"?$/);
+ if(!m||BigInt(m[1])<151000000n)throw Error("Unable to verify balance covers 150 GNOT deposit plus fee");
+ console.log("Original pending metadata and sufficient balance verified");
+}
+if(expected==="live"||expected==="inert"){
  let bytes;
  if(receipt){
   const hash=normalizeHash(receipt),tx=await rpc("tx",{hash,prove:false});
-  if(normalizeHash(tx.hash)!==hash||!Number.isSafeInteger(Number(tx.height))||Number(tx.height)<1||tx.tx_result?.ResponseBase?.Error!==null||typeof tx.tx!=="string")throw Error("Receipt not verified");
+  if(normalizeHash(tx.hash)!==hash||!Number.isSafeInteger(Number(tx.height))||Number(tx.height)<1||(expected==="inert"&&Number(tx.height)!==1759853)||tx.tx_result?.ResponseBase?.Error!==null||typeof tx.tx!=="string")throw Error("Receipt not verified");
   bytes=Buffer.from(tx.tx,"base64");if(createHash("sha256").update(bytes).digest("base64")!==hash||!bytes.includes(Buffer.from(realm)))throw Error("Receipt mismatch");
  }
  for(const [file,digest] of Object.entries(pkg.files)){
@@ -37,10 +44,13 @@ if(expected==="live"){
   if(createHash("sha256").update(source).digest("hex")!==digest)throw Error("Local fingerprint mismatch");
   if(!file.endsWith(".gno"))continue;
   if(bytes&&!bytes.includes(source))throw Error("Receipt source mismatch: "+file);
+  if(expected==="inert")continue;
   const live=await query("vm/qfile",realm+"/"+file);
   if(live.trim()!==source.toString("utf8").trim())throw Error("Published source mismatch: "+file);
  }
+ if(expected==="live"){
  const read=await query("vm/qeval",realm+(name==="growhaven_v0_1_4"?".FarmCount()":".ListingCount()"));
  if(!/^\(\d+ int\)$/.test(read.trim()))throw Error("Candidate read unavailable");
+ }
 }
-console.log("Candidate public status:",realm,expected,expected==="live"?"listed sources verified":"no package deployed");
+console.log("Candidate public status:",realm,expected,expected==="live"?"listed sources verified":expected==="inert"?"original receipt and source verified":"no package deployed");

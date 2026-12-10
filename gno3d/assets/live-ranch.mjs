@@ -1,5 +1,6 @@
 import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm,validAddress} from "../chain/gno-rpc.mjs";
 import {readNftPortfolio} from "../chain/nft-portfolio.mjs";
+import {parseInstallations} from "../chain/estate-services-v013.mjs";
 function rows(raw){const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid care state");return m[1].split("|");}
 function n(s,max=Number.MAX_SAFE_INTEGER){if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))||Number(s)>max)throw Error("Invalid care value");return Number(s);}
 function flag(s){if(s!=="true"&&s!=="false")throw Error("Invalid care flag");return s==="true";}
@@ -17,8 +18,10 @@ export async function readLiveRanch(scope,kind,rpc=createRpc(),ownedPortfolio=nu
  if(kind==="apiary"){const state=parseApiary(await query("ApiaryState",scope.account));const slots=await Promise.all(state.slots.map(async s=>{if(!s.colony)return s;const c=parseColony(...await Promise.all([query("ColonyStatus",s.colony),query("ColonyCareState",s.colony)]));if(c.hive!==s.hive)throw Error("Hive assignment changed; sync again");if(scope.realm===WORLD_V013_REALM)c.lastQueen=n(v1(await query("QueenState",s.colony),1)[0]);return {...s,status:c};}));return {kind,...state,slots};}
  const [portfolio,waterRaw]=await Promise.all([ownedPortfolio??readNftPortfolio(scope.account,{realm:scope.realm,rpc}),query("LivestockWaterState",scope.account)]);if(!portfolio.claimed)throw Error("Claim your ranch first");const [hen,cow,capacity]=v1(waterRaw,3).map(v=>n(v,18));
  const animals=await Promise.all(portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind===kind).map(async a=>{const status=parseLivestock(await query("LivestockStatus",a.id));if(!status.legacy&&status.kind!==kind)throw Error("Animal kind changed");const growth=scope.realm===WORLD_V013_REALM?parseGrowth(await query("AnimalGrowthState",a.id)):null;return {...a,status,...(growth?{growth}:{})};}));
- const breeding=scope.realm===WORLD_V013_REALM?parseBreeding(await query("BreedingState",scope.account),kind):null;
- return {kind,water:kind==="hen"?hen:cow,capacity,animals,...(breeding?{breeding}:{})};
+ const v013=scope.realm===WORLD_V013_REALM;
+ const [breeding,installations]=v013?await Promise.all([query("BreedingState",scope.account).then(raw=>parseBreeding(raw,kind)),query("WorkshopInstallationState",scope.account).then(parseInstallations).catch(()=>null)]):[null,null];
+ const installation=installations?.[kind==="hen"?"henTrough":"cowTrough"]??null;
+ return {kind,water:kind==="hen"?hen:cow,capacity:installation?.capacity??capacity,animals,...(breeding?{breeding,trough:installation}:{})};
 }
 export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000),point=null){
  const doc=root.ownerDocument;root.replaceChildren();
@@ -32,6 +35,11 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
  const shared=section(data.kind==="apiary"?"Apiary water":"Drinking trough");
  const water=add(shared,"div","","ranch-water-level"),capacity=data.kind==="apiary"?12:data.capacity;add(water,"strong",data.water+" / "+capacity+" water");const meter=add(water,"meter","");meter.min=0;meter.max=Math.max(1,capacity);meter.value=data.water;meter.setAttribute("aria-label","Available water");
  if(!separateWater)act(grid(shared),"Refill 1 water",data.kind==="apiary"?"FillApiaryWater":"FillLivestockWater",data.kind==="apiary"?[1]:[data.kind,1],data.water>=(data.kind==="apiary"?12:data.capacity));
+ if(!separateWater&&Object.hasOwn(data,"trough")){
+  const t=data.trough;
+  if(!t)add(shared,"p","Trough upgrade status unavailable. Reopen to sync.","animal-state-note");
+  else {const item=data.kind==="hen"?"henTrough":"cowTrough";add(shared,"p",t.installed?"Upgraded trough installed.":"Install a crafted trough to increase water capacity from 12 to 18.","animal-state-note");act(grid(shared),t.installed?"Remove upgraded trough":"Install upgraded trough",t.installed?"RemoveWorkshopItem":"InstallWorkshopItem",[item],t.installed&&data.water>12);add(shared,"p",t.installed&&data.water>12?"Use excess water before removing the trough.":"Requires manual Adena approval. Installation requires the crafted item in your bag.","animal-state-note");}
+ }
  if(waterOnly){add(root,"p","Visit an animal or hive to provide care.","animal-state-note");return;}
  if(data.kind==="apiary"){
   add(shared,"p","Honey: "+data.honey+". Beeswax: "+data.wax,"animal-state-note");

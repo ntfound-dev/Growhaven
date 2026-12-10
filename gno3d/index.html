@@ -15,7 +15,13 @@
    <details id="referral-field" hidden><summary>Have an invite code?</summary><label for="referral-code">Invitation code (optional)</label><input id="referral-code" maxlength="13" pattern="GH-[1-9][0-9]{0,9}" placeholder="GH-123" autocomplete="off"></details>
    <button class="account-primary flow-primary" type="submit">Create character</button></form>
    <div id="identity-card" class="identity-card" hidden><img id="character-avatar" src="./assets/farmer-male.webp" alt="" width="60" height="60"><div><strong id="identity"></strong><p class="account-muted" id="starter-summary"></p></div></div>
-   <section id="claim-card" class="claim-card" hidden><p>Claim a starter farm and sell your first harvest to unlock a profession.</p><button id="claim" class="account-primary flow-primary" type="button" hidden>Claim my farm</button></section>
+   <section id="claim-card" class="claim-card" hidden>
+    <fieldset class="start-pack-field"><legend>Choose your start</legend><div class="start-pack-grid">
+     <article class="start-pack-card" id="start-free-card"><label for="start-free"><input id="start-free" type="radio" name="start-package" value="free" checked><strong lang="id">Gratis</strong></label><ul id="start-free-items" aria-label="Free starting items"></ul><p class="start-pack-price">Free</p></article>
+     <article class="start-pack-card" id="start-grow-card"><label id="start-grow-label" for="start-grow"><input id="start-grow" type="radio" name="start-package" value="grow" disabled aria-describedby="start-grow-status"><strong lang="id">Paket GROW</strong></label><p class="start-pack-description" id="start-grow-status">Package details and price are not available yet.</p><p class="start-pack-price" lang="id">Segera hadir</p></article>
+    </div></fieldset><p class="account-muted start-pack-note">No GROW needed for the free start. Network fees apply. Sell your first harvest to unlock a profession.</p>
+    <button id="claim" class="account-primary flow-primary" type="button" hidden>Claim my farm</button>
+   </section>
   </div>
   <section id="starter-progress" class="starter-progress">
    <div id="tutorial" hidden><div class="step-heading"><h2>First harvest</h2><span id="harvest-count">0 of 4</span></div><progress id="harvest-progress" max="4" value="0" aria-label="First harvest steps"></progress>

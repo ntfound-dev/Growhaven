@@ -1,9 +1,11 @@
+import {freeStartPack} from "./assets/onboarding-packs.mjs";
 import {releaseVersion,releaseFarm,releaseVillage} from "./chain/release-route.mjs";
 import {createCharacterV012Adapter,createCharacterV013Adapter,validReferralCode,renameCharacterError} from "./chain/character-v012.mjs";
 const params=new URLSearchParams(location.search),version=releaseVersion(params.get("ref")?"v013":params.get("release"));
 const v013=version==="v013";
 const api=v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>document.getElementById(id);
 if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent="Onyx · V0.1.3";el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code)){el("referral-code").value=code;el("referral-field").open=true;}}
+for(const item of freeStartPack.items){const row=document.createElement("li");row.textContent=item.quantity+" "+item.name;el("start-free-items").append(row);}
 let scope=null,p=null,busy=false,selectedRole="";
 const avatarImage=gender=>gender==="female"?"./assets/farmer-female.webp":"./assets/farmer-male.webp";
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;if(type!=="error")el("onboarding-error").hidden=true;};

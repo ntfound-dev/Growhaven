@@ -1,6 +1,6 @@
 // UI evidence from real production HTML and isolated RPC/wallet fixtures. No blockchain writes.
 import assert from "node:assert/strict";
-import {mkdir} from "node:fs/promises";
+import {mkdir,writeFile} from "node:fs/promises";
 import {chromium} from "playwright";
 import {WORLD_V013_REALM} from "../gno3d/chain/gno-rpc.mjs";
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
@@ -9,6 +9,34 @@ const typed=s=>"("+JSON.stringify(s)+" string)";
 const out="browser-evidence/onboarding";
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true});
+const metrics=[];
+async function inspectTextAndLayout(page,width,label,primary=null){
+ const detail=await page.evaluate(({primary})=>{
+  const root=document.querySelector("dialog[open]")??(document.body.classList.contains("entry-loading")?document.querySelector("#entry-screen"):document.querySelector(".shell"));
+  const visible=e=>e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=="hidden"&&getComputedStyle(e).display!=="none"&&!e.closest("[hidden]");
+  const texts=[],walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n=walker.nextNode();n;n=walker.nextNode()){
+   const e=n.parentElement;if(!n.textContent.trim()||!visible(e)||e.closest("script,style,svg"))continue;
+   const range=document.createRange();range.selectNodeContents(n);if(!range.getClientRects().length)continue;
+   texts.push({text:n.textContent.trim().slice(0,75),px:parseFloat(getComputedStyle(e).fontSize)});
+  }
+  for(const e of root.querySelectorAll('input:not([type=radio])'))if(visible(e))texts.push({text:e.id||e.placeholder,px:parseFloat(getComputedStyle(e).fontSize)});
+  const rect=e=>{if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+  const left=document.querySelector(".farm-view"),right=document.querySelector(".farm-entry"),button=primary?document.querySelector(primary):null,screen=document.querySelector("#entry-screen");
+  return {viewport:[innerWidth,innerHeight],minFont:Math.min(...texts.map(t=>t.px)),fontViolations:texts.filter(t=>t.px<12),dialogMin:root.tagName==="DIALOG"?Math.min(...texts.map(t=>t.px)):null,columns:left&&right?{left:rect(left),right:rect(right),display:getComputedStyle(document.querySelector(".entry")).display}:null,primary:button?{rect:rect(button),position:getComputedStyle(button).position}:null,loading:screen&&document.body.classList.contains("entry-loading")?{board:rect(screen.querySelector(".entry-shell")),background:getComputedStyle(screen).backgroundImage,innerBackground:getComputedStyle(screen.querySelector(".entry-content")).backgroundColor,progressValue:screen.querySelector(".entry-progress").getAttribute("aria-valuenow")}:null};
+ },{primary});
+ metrics.push({width,label,...detail});
+ console.log("UI METRIC "+JSON.stringify({width,label,...detail}));
+ assert.ok(Number.isFinite(detail.minFont)&&detail.fontViolations.length===0,JSON.stringify(detail));
+ if(detail.dialogMin!==null)assert.ok(detail.dialogMin>=14,JSON.stringify(detail));
+ if(detail.columns){
+  if(width>=900){assert.equal(detail.columns.display,"grid");assert.ok(detail.columns.left.right<=detail.columns.right.x+1&&detail.columns.left.height>=detail.viewport[1]-1&&detail.columns.right.width<=440,JSON.stringify(detail));}
+  else assert.ok(detail.columns.left.height<=96,JSON.stringify(detail));
+ }
+ if(detail.primary&&width<900&&await page.locator(primary).evaluate(e=>e.classList.contains("flow-primary")))assert.equal(detail.primary.position,"fixed");
+ if(detail.loading){assert.ok(detail.loading.board.width<=420&&detail.loading.background.includes("valley.webp")&&detail.loading.progressValue===null,JSON.stringify(detail));assert.equal(detail.loading.innerBackground,"rgba(0, 0, 0, 0)");}
+ return detail;
+}
 async function proof(page,width,label,primary){
  const actual=page.locator(primary);
  await actual.waitFor({state:"visible"});
@@ -20,6 +48,7 @@ async function proof(page,width,label,primary){
  assert.ok(info.scroll<=info.viewport[0]+1,JSON.stringify(info));
  assert.ok(info.button[0]>=0&&info.button[1]>=0&&info.button[2]<=info.viewport[0]+1&&info.button[3]<=info.viewport[1]+1&&info.button[4]>=54&&!info.blocked,JSON.stringify(info));
  assert.equal(info.edge,"6px");
+ await inspectTextAndLayout(page,width,label,primary);
  if(!primary.startsWith("#entry")&&!primary.startsWith("#confirmation")&&!primary.startsWith("#social"))assert.ok(await page.locator(".secondary-links").evaluate(e=>[...e.children].every(c=>{const r=c.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;})),"Secondary navigation is clipped");
 }
 try{
@@ -48,6 +77,7 @@ try{
   await home();await page.locator("#create").waitFor({state:"visible"});
   assert.equal(await page.locator("#roles button:disabled").count(),4);
   assert.notEqual(await page.locator("#create .avatars img").nth(0).getAttribute("src"),await page.locator("#create .avatars img").nth(1).getAttribute("src"));
+  await page.waitForFunction(()=>[...document.querySelectorAll("#create .avatars img")].every(i=>i.complete&&i.naturalWidth>0));
   await page.locator("#create .avatars input[value=female]").check();
   await page.locator("#username").fill("Kiwkiw");await proof(page,viewport.width,"create","#create button[type=submit]");
   await page.locator("#create button[type=submit]").click();await proof(page,viewport.width,"confirm","#confirmation-approve");
@@ -56,7 +86,17 @@ try{
   await page.waitForFunction(()=>!document.querySelector("#create button").disabled);
   assert.equal(await page.locator("#create button").evaluate(e=>e===document.activeElement),true);
   stage="created";await home();await page.locator("#identity").filter({hasText:"Kiwkiw"}).waitFor({state:"visible"});
-  assert.equal(await page.locator("#identity").textContent(),"Kiwkiw");await proof(page,viewport.width,"created","#claim");
+  assert.equal(await page.locator("#identity").textContent(),"Kiwkiw");
+  assert.equal(await page.locator("#start-free").isChecked(),true);assert.equal(await page.locator("#start-grow").isDisabled(),true);
+  assert.deepEqual(await page.locator("#start-free-items li").allTextContents(),["20 Coin","6 wheat seeds","2 corn seeds"]);
+  assert.match(await page.locator("#start-grow-card").textContent(),/Segera hadir/);
+  await page.locator("#start-grow-label").click();assert.equal(await page.locator("#start-free").isChecked(),true);assert.equal(writes,0);assert.equal(await page.locator("#confirmation-sheet").isVisible(),false);
+  const cards=await page.locator(".start-pack-card").evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect(),label=e.querySelector("strong"),s=getComputedStyle(e),t=getComputedStyle(label);return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom,font:t.fontSize,ink:s.color,bg:s.backgroundColor,opacity:s.opacity};}));
+  assert.equal(cards.length,2);assert.ok(Math.abs(cards[0].w-cards[1].w)<=1&&Math.abs(cards[0].h-cards[1].h)<=1,JSON.stringify(cards));assert.equal(cards[0].font,cards[1].font);assert.equal(cards[0].ink,cards[1].ink);assert.equal(cards[0].bg,cards[1].bg);assert.equal(cards[0].opacity,cards[1].opacity);
+  if(viewport.width<600)assert.ok(cards[0].bottom<=cards[1].y);else assert.ok(cards[0].right<=cards[1].x);
+  console.log("PACK METRIC "+JSON.stringify({width:viewport.width,cards}));
+  await proof(page,viewport.width,"created","#claim");
+  await page.locator("#claim").click();await page.locator("#confirmation-sheet").waitFor({state:"visible"});assert.match(await page.locator("#confirmation-message").textContent(),/claiming your farm on the Onyx testnet/);assert.equal(writes,0);await page.keyboard.press("Escape");await page.locator("#confirmation-sheet").waitFor({state:"hidden"});assert.equal(writes,0);await page.waitForFunction(()=>!document.querySelector("#claim").disabled);
   await page.locator("#social-open").click();await page.waitForFunction(()=>[...document.querySelectorAll("#social-sheet img")].every(i=>i.complete&&i.naturalWidth>0));assert.equal(await page.locator("#social-sheet button:disabled").count(),3);await proof(page,viewport.width,"link-accounts","#social-sheet .account-primary");await page.locator("#social-sheet .account-primary").click();
   stage="harvest";await home();await page.locator('[data-act="Harvest"]').waitFor({state:"visible"});assert.equal(await page.locator("#harvest-count").textContent(),"2 of 4");await proof(page,viewport.width,"first-harvest",'[data-act="Harvest"]');
   stage="locked";await home();await page.locator('[data-act="Plant"]').waitFor({state:"visible"});assert.equal(await page.locator("#roles button:disabled").count(),4);await proof(page,viewport.width,"profession-locked",'[data-act="Plant"]');
@@ -70,6 +110,7 @@ try{
   const ep=await entry.newPage();await ep.goto(base+"/gno3d/play.html?mode=world-v013",{waitUntil:"domcontentloaded"});
   await ep.locator('#entry-screen[data-state="loading"]').waitFor({state:"visible"});
   await ep.screenshot({path:out+"/"+viewport.width+"-loading.png",animations:"disabled"});
+  await inspectTextAndLayout(ep,viewport.width,"loading");
   assert.equal(await ep.locator(".entry-progress").getAttribute("aria-valuenow"),null);
   await ep.locator('#entry-screen[data-state="wallet"]').waitFor({state:"visible"});
   assert.match(await ep.locator("#entry-title").textContent(),/Unlock your wallet/);await proof(ep,viewport.width,"wallet-locked","#entry-connect");
@@ -78,4 +119,4 @@ try{
   await entry.close();
   console.log("PASS onboarding "+viewport.width+" CSS px: loading, wallet, character, confirmation, harvest, professions, account links; zero writes");
  }
-}finally{await browser.close();}
+}finally{await writeFile(out+"/layout-metrics.json",JSON.stringify(metrics,null,2));await browser.close();}

@@ -7,19 +7,19 @@ export function mountGameWardrobe(root,{reader=createCandidateReader(),onEquip,o
  if(!root)return {sync(){},destroy(){}};
  const content=root.querySelector("[data-v015-wardrobe]"),status=root.querySelector("[data-v015-wardrobe-status]");
  const panel=mountWardrobeV015(content,{readMetadata:reader.metadata,onEquip,onUnequip,onRestore});
- let current=null,owner=null,key=null,epoch=0,profile=null;
- function clear(){epoch++;key=null;profile=null;panel.destroy();status.textContent="";}
+ let current=null,owner=null,key=null,epoch=0,profile=null,signature="";
+ function clear(){epoch++;key=null;profile=null;signature="";panel.destroy();status.textContent="";}
  function draw(){
   if(!root.open||!current)return;
   const {scope,height,busy,pending,readiness}=current;
   const ready=candidateReleaseReady(readiness);
   const next=scope.account+":"+height;
-  if(profile&&key===next){panel.render({portfolio:profile.wardrobe,characterId:profile.characterId,ready,busy:busy||pending});return;}
+  if(profile&&key===next){const sig=JSON.stringify([next,ready,!!busy||!!pending]);if(sig!==signature){signature=sig;panel.render({portfolio:profile.wardrobe,characterId:profile.characterId,ready,busy:busy||pending});}return;}
   if(busy||pending||!Number.isSafeInteger(height)||height<1||key===next)return;
-  key=next;const token=++epoch;status.textContent="Reading your wardrobe…";
+  key=next;profile=null;signature="";panel.destroy();const token=++epoch;status.textContent="Reading your wardrobe…";
   void reader.profile(scope.account).then(value=>{
    if(token!==epoch||!root.open)return;
-   profile=value;status.textContent="";panel.render({portfolio:value.wardrobe,characterId:value.characterId,ready:candidateReleaseReady(current?.readiness),busy:!!current?.busy||!!current?.pending});
+   profile=value;status.textContent="";draw();
   }).catch(()=>{if(token===epoch){key=null;status.textContent="Wardrobe unavailable. Refresh your profile."; }});
  }
  root.addEventListener("toggle",()=>{if(root.open)draw();else clear();});

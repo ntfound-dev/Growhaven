@@ -7,6 +7,7 @@ on:
       - 'gno3d/**'
       - 'script/public-release.mjs'
       - 'script/v013-browser-acceptance.mjs'
+      - 'script/v013-panel-acceptance.mjs'
       - '.github/workflows/v013-browser-acceptance.yml'
 permissions:
   contents: read
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   route-proof:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +34,7 @@ jobs:
             sleep 1
           done
           node script/v013-browser-acceptance.mjs
+          node script/v013-panel-acceptance.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

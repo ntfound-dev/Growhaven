@@ -5,6 +5,7 @@ import {parseFencePortfolio} from "./farmer-fences.mjs";
 import {parseCharacter,parseStarter} from "./character-v012.mjs";
 import {WORLD_REALM,WORLD_FULL_REALM,GROW_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot,isFullWorldRealm,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
 import {parseInventory,parseProduction,parseOrderCount,parseOrder,parseBarter} from "./economy-contract.mjs";
+import {parseNpcQuote} from "./coin-catalog-v013.mjs";
 import {categories,parseNeeds,parseScores,parseAsset,parseLeaderboard,parseHappiness} from "./world-contract.mjs";
 import {parseNPCQuota} from "./npc-market.mjs";
 import {conversionSeasonAt,parseConversionQuote,parseConversionSeason,parseGrowInt} from "./coin-conversion.mjs";
@@ -32,6 +33,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    const [policy,quote]=season?await Promise.all([grow("ConversionSeason",season).then(parseConversionSeason),grow("ConversionQuote",[season,account]).then(parseConversionQuote)]):[null,null];
    return {launch,season,policy,quote,coins:inventory.coins??0,growBalance,eligible};
   },
+  async npcQuote(item){if(realm!==WORLD_V013_REALM)throw Error("V013 NPC quote required");return parseNpcQuote(await query("NPCQuote",item));},
   async npcQuota(account){
    if(!full||!validAddress(account))throw Error("Invalid NPC quota scope");
    return parseNPCQuota(await query("NPCQuota",account));
@@ -106,7 +108,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
   async barters(before){
    if(!full)throw Error("Barter requires World Full");
    await rpc.status();const count=await query("BarterCount").then(parseOrderCount),range=page(count,before);
-   const rows=await Promise.all(range.ids.map(id=>query("Barter",id).then(v=>parseBarter(v,id))));
+   const rows=await Promise.all(range.ids.map(id=>query("Barter",id).then(v=>parseBarter(v,id,realm))));
    if(rows.some(v=>v===null))throw Error("Barter entry missing; refresh");
    return {count,rows,next:range.next};
   },

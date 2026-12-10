@@ -1,4 +1,4 @@
-import {fullGoods,orderAction,barterAction} from "../chain/economy-contract.mjs";
+import {fullGoods,coinGoodsFor,orderAction,barterAction} from "../chain/economy-contract.mjs";
 import {marketArt} from "./market-art.mjs";
 import {WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
 import {workshopOrderItems} from "../chain/estate-services-v013.mjs";
@@ -6,22 +6,24 @@ import {workshopOrderItems} from "../chain/estate-services-v013.mjs";
 export const durations=Object.freeze([[3600,"1h"],[21600,"6h"],[86400,"1 day"],[259200,"3 days"],[604800,"7 days"]]);
 export const nameOf=item=>item.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,s=>s.toUpperCase());
 const owned=(inv,item)=>Number.isSafeInteger(inv[item])?Math.max(0,inv[item]):0;
-export function newTradeDraft(kind,inv){
- const give=fullGoods.find(i=>owned(inv,i)>0)??"wheat";
- return {item:"wheat",give,want:fullGoods.find(i=>i!==give),quantity:1,giveQty:1,wantQty:1,reward:Math.max(1,Math.min(5,inv.coins??0)),ttl:3600};
+export function newTradeDraft(kind,inv,realm){
+ const goods=realm===WORLD_V013_REALM?coinGoodsFor(realm):fullGoods;
+ const give=goods.find(i=>owned(inv,i)>0)??"wheat";
+ return {item:"wheat",give,want:goods.find(i=>i!==give),quantity:1,giveQty:1,wantQty:1,reward:Math.max(1,Math.min(5,inv.coins??0)),ttl:3600};
 }
 export function draftCommand(kind,d,inv,business,realm){
+ const tradeGoods=realm===WORLD_V013_REALM?coinGoodsFor(realm):fullGoods;
  const validQty=n=>Number.isInteger(n)&&n>=1&&n<=100;
  if(!inv?.claimed)return {error:"Claim your farm first."};
  if(!durations.some(([n])=>n===d.ttl))return {error:"Choose an expiry."};
  if(kind==="orders"){
   const custom=d.workshop===true;if(custom&&realm!==WORLD_V013_REALM)return {error:"Workshop requests require V0.1.3."};
-  if(!(custom?workshopOrderItems:fullGoods).includes(d.item)||!validQty(d.quantity)||custom&&d.quantity>3||!Number.isInteger(d.reward)||d.reward<1||d.reward>100000)return {error:"Choose valid request terms."};
+  if(!(custom?workshopOrderItems:tradeGoods).includes(d.item)||!validQty(d.quantity)||custom&&d.quantity>3||!Number.isInteger(d.reward)||d.reward<1||d.reward>100000)return {error:"Choose valid request terms."};
   if(d.reward>inv.coins)return {error:"Not enough Coin for the reward."};
   if(business&&d.quantity>business.capacity-business.used)return {error:"Not enough space in your bag."};
   return {command:{action:custom?"CreateWorkshopOrder":"CreateOrder",args:[d.item,d.quantity,d.reward,d.ttl]}};
  }
- if(kind!=="barter"||!fullGoods.includes(d.give)||!fullGoods.includes(d.want)||d.give===d.want||!validQty(d.giveQty)||!validQty(d.wantQty))return {error:"Choose two different goods and valid quantities."};
+ if(kind!=="barter"||!tradeGoods.includes(d.give)||!tradeGoods.includes(d.want)||d.give===d.want||!validQty(d.giveQty)||!validQty(d.wantQty))return {error:"Choose two different goods and valid quantities."};
  if(d.giveQty>owned(inv,d.give))return {error:"Not enough goods in your bag."};
  if(business&&business.used-d.giveQty+d.wantQty>business.capacity)return {error:"Not enough bag space when the exchange settles."};
  return {command:{action:"CreateBarter",args:[d.give,d.want,d.giveQty,d.wantQty,d.ttl]}};
@@ -41,7 +43,7 @@ export function mountTradeBoard({doc,container,kind,data,inv,account,locked,ui,r
   const active=x=>["OPEN","ACCEPTED"].includes(x.status);
   const filters=node("div","board-filters");
   for(const [id,label] of [["active","Open & active"],["mine","My posts"],["all","All"]]){const b=button(label,()=>change(()=>ui.filter=id));b.dataset.boardFilter=id;b.setAttribute("aria-pressed",String(ui.filter===id));filters.append(b);}
-  const create=button(orders?"Post request":"Create barter",()=>change(()=>{ui.compose=true;ui.draft=newTradeDraft(kind,inv);ui.pick=null;}),locked,"board-primary");
+  const create=button(orders?"Post request":"Create barter",()=>change(()=>{ui.compose=true;ui.draft=newTradeDraft(kind,inv,data.realm);ui.pick=null;}),locked,"board-primary");
   container.append(filters);
   if(!orders&&data.barterError){container.append(node("p","board-note","The notice board is unavailable. Refresh to try again."));return;}
   const visible=rows.filter(x=>ui.filter==="all"||ui.filter==="mine"&&mine(x)||ui.filter==="active"&&active(x));
@@ -81,7 +83,7 @@ export function mountTradeBoard({doc,container,kind,data,inv,account,locked,ui,r
  else {picker.classList.add("board-pair");picker.append(chooseTile("give","Give","giveQty",owned(inv,d.give)),node("span","board-arrow","→"),chooseTile("want","Get","wantQty",100));}
  container.append(picker);
  if(ui.pick){
-  const key=ui.pick,items=(orders&&d.workshop?workshopOrderItems:fullGoods).filter(i=>key!=="give"||owned(inv,i)>0).filter(i=>key==="give"?i!==d.want:key==="want"?i!==d.give:true);
+  const key=ui.pick,items=(orders&&d.workshop?workshopOrderItems:v013?coinGoodsFor(data.realm):fullGoods).filter(i=>key!=="give"||owned(inv,i)>0).filter(i=>key==="give"?i!==d.want:key==="want"?i!==d.give:true);
   const sheet=node("div","board-pick-sheet");sheet.append(node("strong","",key==="give"?"Choose from your bag":"Choose goods"));const grid=node("div","board-item-grid");
   for(const item of items){const b=button("",()=>change(()=>{d[key]=item;if(key==="give")d.giveQty=1;ui.pick=null;}),locked,"board-item");b.dataset.tradeItem=item;b.setAttribute("aria-pressed",String(item===d[key]));b.append(art(item),node("strong","",nameOf(item)),node("small","",owned(inv,item)+" in bag"));grid.append(b);}
   if(!items.length)sheet.append(node("p","board-note","No eligible goods in your bag yet."));sheet.append(grid);container.append(sheet);

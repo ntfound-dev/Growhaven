@@ -11,6 +11,7 @@ import {landOffer} from "./land-market.mjs";
 import {goods,fullGoods,fullSupplies,orderAction,barterAction} from "./chain/economy-contract.mjs";
 import {validAddress,WORLD_FULL_REALM,WORLD_V012_REALM,WORLD_V013_REALM,isFullWorldRealm} from "./chain/gno-rpc.mjs";
 import {npcQuotaLeft,npcTradeMax,npcQuotaError} from "./chain/npc-market.mjs";
+import {v013NpcBuy,v013NpcSell,assertNpcPrice} from "./chain/coin-catalog-v013.mjs";
 import {conversionCommand,formatGrow} from "./chain/coin-conversion.mjs";
 import {renderMarketBalance,renderMarketQuota,renderConversionSummary} from "./assets/village-market-ui.mjs";
 export const marketTabs=(station,v012=false)=>station==="quests"?[["orders","Requests"],["barter","Barter"]]:[["buy","Buy"],["sell","Sell"],...(!v012?[["convert","Convert"]]:[])];
@@ -62,6 +63,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
    let quota=null;try{quota=await barterReader?.npcQuota(scope.account);}catch{/* Fail closed, never invent quota. */}
    data={...data,npcQuota:quota};displayData=data;
    const error=npcQuotaError(quota,buying,quantity);if(error)throw Error(error);
+   if(scope.realm===WORLD_V013_REALM){if(typeof barterReader?.npcQuote!=="function")throw Error("NPC quote unavailable");const item=command.args[0];assertNpcPrice(item,buying,await barterReader.npcQuote(item),command.expectedPrice);}
   }if(command.action==="ConvertCoin"){
    if(scope?.realm!==WORLD_FULL_REALM||!barterReader?.conversion)throw Error("Conversion unavailable");
    conversion=await barterReader.conversion(scope.account);const fresh=conversionCommand(conversion);
@@ -143,7 +145,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    const note=doc.createElement("small");note.className="conversion-note";note.textContent="Seasonal testnet quotes only";sec.append(note);return;
   }
   if(marketView==="buy"||marketView==="sell"){
-   const buying=marketView==="buy",prices=buying?buyPrices:sellPrices,all=(buying?fullSupplies:fullGoods).filter(i=>prices[i]>0),items=buying?all:all.filter(i=>stock(inv,i)>0);
+   const buying=marketView==="buy",v013=s.scope?.realm===WORLD_V013_REALM,prices=v013?(buying?v013NpcBuy:v013NpcSell):(buying?buyPrices:sellPrices),all=(v013?Object.keys(prices):buying?fullSupplies:fullGoods).filter(i=>prices[i]>0),items=buying?all:all.filter(i=>stock(inv,i)>0);
    const heading=doc.createElement("section");heading.className="market-shop";heading.setAttribute("aria-label",buying?"Shop supplies":"Sell harvest");body.append(heading);
    const quota=d.npcQuota,left=npcQuotaLeft(quota,buying);
    heading.append(renderMarketQuota(doc,{quota,left,buying}));
@@ -156,7 +158,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
     const item=marketItem,price=prices[item],max=npcTradeMax({quota,buying,price,stock:stock(inv,item),coins:inv.coins,capacity:d.business?.capacity,used:d.business?.used});
     quantity=max===0?0:Math.max(1,Math.min(quantity,max));const tray=doc.createElement("div");tray.className="market-checkout";const title=doc.createElement("strong");title.textContent=itemName(item);const detail=doc.createElement("div");detail.className="market-checkout-item";detail.append(artFor(item),title);tray.append(detail);
     const step=doc.createElement("div");step.className="market-step";const n=doc.createElement("strong");n.textContent=String(quantity);const minus=button("−",()=>{quantity--;render();},locked||quantity<=1),plus=button("+",()=>{quantity++;render();},locked||quantity>=max);minus.setAttribute("aria-label","Decrease quantity");plus.setAttribute("aria-label","Increase quantity");step.append(minus,n,plus);tray.append(step);
-    tray.append(button(left===null?"Refresh allowance":left===0?"Daily limit reached":(buying?"Buy for ":"Sell for ")+price*quantity+" Coin",()=>void submit({action:buying?"BuySupply":"SellProduce",args:[item,quantity]}),locked||quantity<1||quantity>max));heading.insertBefore(tray,grid);
+    tray.append(button(left===null?"Refresh allowance":left===0?"Daily limit reached":(buying?"Buy for ":"Sell for ")+price*quantity+" Coin",()=>void submit({action:buying?"BuySupply":"SellProduce",args:[item,quantity],...(v013?{expectedPrice:price}:{})}),locked||quantity<1||quantity>max));heading.insertBefore(tray,grid);
     if(!max&&left!==0)line(tray,left===null?"Refresh to check your limit.":buying?"Not enough Coin or bag space.":"No stock.");
    }
    return;

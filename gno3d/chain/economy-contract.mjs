@@ -1,10 +1,12 @@
 import {validAddress,validRealm,WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,isFullWorldRealm,WORLD_V012_REALM,WORLD_V013_REALM} from "./gno-rpc.mjs";
 import {workshopOrderItems} from "./estate-services-v013.mjs";
+import {v013CoinGoods,v013NpcBuy,v013NpcSell} from "./coin-catalog-v013.mjs";
 const max=1000000000;
 export const goods=Object.freeze(["wheat","corn","eggs","milk","fertilizer"]);
 export const namedGoods=Object.freeze(["tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]);
 export const fullGoods=Object.freeze([...goods,"vegetables","wood","breakfast","bread","soup","tool","parts","fence","furniture",...namedGoods]);
 export const fullSupplies=Object.freeze(["seed","vegetableSeed","cornSeed","corn","fertilizer","wheat","eggs","milk","vegetables",...namedGoods,...namedGoods.map(x=>x+"Seed")]);
+export const coinGoodsFor=realm=>realm===WORLD_V013_REALM?v013CoinGoods:isFullWorldRealm(realm)?fullGoods:goods;
 export const fullRoles=Object.freeze(["Farmer","Rancher","Chef","Craftsman"]);
 const names=["coins","locked","seeds","wheat","cornSeeds","corn","eggs","milk","fertilizer"];
 function integer(v,min=0,limit=max){
@@ -48,7 +50,7 @@ export function parseOrder(text,expected,realm=WORLD_REALM){
  const status=oneOf(p[2],["OPEN","ACCEPTED","COMPLETED","CANCELLED","EXPIRED"]);
  const buyer=p[3],seller=p[4];
  if(!validAddress(buyer)||(seller&&!validAddress(seller))||buyer===seller||(["ACCEPTED","COMPLETED"].includes(status)&&!seller)||(["OPEN","CANCELLED"].includes(status)&&seller))throw Error("Invalid order participants");
- return {id,status,buyer,seller,item:oneOf(p[5],realm===WORLD_V013_REALM?[...fullGoods,...workshopOrderItems]:isFullWorldRealm(realm)?fullGoods:goods),quantity:integer(p[6],1,100),reward:integer(p[7],1,100000),deadline:integer(p[8],1,Number.MAX_SAFE_INTEGER)};
+ return {id,status,buyer,seller,item:oneOf(p[5],realm===WORLD_V013_REALM?[...v013CoinGoods,"fence"]:coinGoodsFor(realm)),quantity:integer(p[6],1,100),reward:integer(p[7],1,100000),deadline:integer(p[8],1,Number.MAX_SAFE_INTEGER)};
 }
 export function economyCall(account,realm,command){
  if(!validAddress(account)||!validRealm(realm)||!realm.endsWith("/economy"))throw Error("Invalid economy scope");
@@ -69,11 +71,11 @@ function buildEconomyCall(account,realm,command){
  case "PlantCorn":case "FertilizeCorn":case "HarvestCorn":case "Feed":case "Collect":
   if(args.length!==1)throw Error("Invalid slot");values=[integer(args[0],0,full?5:2)];break;
  case "BuySupply":case "SellProduce":
-  if(args.length!==2)throw Error("Invalid trade");values=[oneOf(args[0],action==="BuySupply"?(full?fullSupplies:["cornSeed","corn","fertilizer"]):(full?fullGoods:goods)),integer(args[1],1,12)];break;
+  if(args.length!==2)throw Error("Invalid trade");values=[oneOf(args[0],realm===WORLD_V013_REALM?Object.keys(action==="BuySupply"?v013NpcBuy:v013NpcSell):action==="BuySupply"?(full?fullSupplies:["cornSeed","corn","fertilizer"]):(full?fullGoods:goods)),integer(args[1],1,12)];break;
  case "CreateOrder":
-  if(args.length!==4)throw Error("Invalid order");values=[oneOf(args[0],full?fullGoods:goods),integer(args[1],1,100),integer(args[2],1,100000),integer(args[3],60,604800)];break;
+  if(args.length!==4)throw Error("Invalid order");values=[oneOf(args[0],coinGoodsFor(realm)),integer(args[1],1,100),integer(args[2],1,100000),integer(args[3],60,604800)];break;
  case "CreateBarter":
-  if(!full||args.length!==5||args[0]===args[1])throw Error("Invalid barter terms");values=[oneOf(args[0],fullGoods),oneOf(args[1],fullGoods),integer(args[2],1,100),integer(args[3],1,100),integer(args[4],60,604800)];break;
+  if(!full||args.length!==5||args[0]===args[1])throw Error("Invalid barter terms");values=[oneOf(args[0],coinGoodsFor(realm)),oneOf(args[1],coinGoodsFor(realm)),integer(args[2],1,100),integer(args[3],1,100),integer(args[4],60,604800)];break;
  case "AcceptBarter":case "CancelBarter":case "ExpireBarter":case "ReleaseAcceptance":
   if(!full||args.length!==1)throw Error("Invalid Full market action");values=[integer(args[0],1)];break;
  case "AcceptOrder":case "DeliverOrder":case "CancelOrder":case "ExpireOrder":
@@ -90,11 +92,11 @@ export function orderAction(order,inventory,account,now){
  return null;
 }
 
-export function parseBarter(text,expected){
+export function parseBarter(text,expected,realm=WORLD_FULL_REALM){
  const value=gnoString(text);if(value==="missing")return null;
  const p=value.split("|");if(p.length!==9||p[0]!=="v1")throw Error("Invalid barter");
  const id=integer(p[1],1);if(id!==expected||!validAddress(p[3])||p[4]===p[6])throw Error("Invalid barter participants or goods");
- return {id,status:oneOf(p[2],["OPEN","COMPLETED","CANCELLED","EXPIRED"]),maker:p[3],give:oneOf(p[4],fullGoods),giveQty:integer(p[5],1,100),want:oneOf(p[6],fullGoods),wantQty:integer(p[7],1,100),deadline:integer(p[8],1,Number.MAX_SAFE_INTEGER)};
+ return {id,status:oneOf(p[2],["OPEN","COMPLETED","CANCELLED","EXPIRED"]),maker:p[3],give:oneOf(p[4],realm===WORLD_V013_REALM?[...v013CoinGoods,"fence"]:fullGoods),giveQty:integer(p[5],1,100),want:oneOf(p[6],realm===WORLD_V013_REALM?[...v013CoinGoods,"fence"]:fullGoods),wantQty:integer(p[7],1,100),deadline:integer(p[8],1,Number.MAX_SAFE_INTEGER)};
 }
 export function barterAction(barter,inventory,account,now){
  if(!inventory?.claimed||barter?.status!=="OPEN")return null;

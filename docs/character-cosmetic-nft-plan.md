@@ -32,3 +32,30 @@ Katalog memiliki ID model/asset 3D, metadata NFT, thumbnail, rarity jika diperlu
 
 ## Technical gates
 Gunakan satu ownership ledger canonical per collection, indeks AVL untuk ID/owner, per-slot bounded state, paginated portfolio dan metadata referensi asset. Hindari menyimpan model 3D lengkap per token. Audit mint, replay, transfer, marketplace atomicity, approvals, wardrobe, slot conflict, ownership, migration and gas/storage. Uji hanya source yang berkaitan; benchmark lama tetap berlaku untuk source yang tidak berubah. Rilis terpisah dari V0.1.3 kecuali owner menyetujui perubahan scope.
+
+## Owner addition: optional paid welcome packs (GROW revenue)
+
+The current free onboarding and profession starter are retained. Player connects wallet, enters username, chooses male/female character and optionally a referral, then creates character. The proposed character NFT and default outfit are free in item price, not a promise of sponsored gas. Existing Claim grants 20 Coin and initial tutorial state. Complete tutorial and choose primary profession before the existing one-time ClaimProfessionStarter; do not advance that claim or grant it twice via a paid pack.
+
+Existing profession pack (current source):
+| Role | Tools with 10 initial charges | Base property / productive NFT | Consumables |
+|---|---|---|---|
+| Farmer | Hoe, watering can, sickle | Starter farmland (1 productive plot in V0.1.3) | 6 wheat seed, 3 corn seed, 3 tomato seed, 3 fertilizer |
+| Rancher | Milk bucket, egg basket | Starter ranch, hen, cow | 4 poultry feed, 4 cattle feed, 8 water, 2 animal medicine |
+| Chef | Knife, pot, oven | Starter kitchen/cafe | 6 wheat, 4 eggs, 4 milk, 4 vegetables, 4 water |
+| Craftsman | Hammer, saw, anvil | Starter workshop | 8 wood, 4 stone, 4 iron ore, 2 cloth, 2 parts |
+
+Separate optional welcome pack offer after registration (also accessible from wardrobe/shop later). Proposed prices and contents, not approved:
+| Pack | Price (GROW) | Cosmetic contents |
+|---|---:|---|
+| Free | 0 | Standard character and default outfit; normal gameplay and profession starter |
+| Village Style | 5 | Outfit and hat |
+| Adventurer | 15 | Outfit set, boots, backpack and accessory |
+| Founder | 30 | Exclusive outfit, hat, boots, accessory and commemorative cosmetic badge |
+
+All players retain the free starter regardless of paid choice. Paid packs add wearable NFTs only under this proposed non-pay-to-win policy; no extra Coin, production assets, farming plots, referral reward, or power. Show actual male/female-compatible models and item preview, clearly show fixed contents and cost, allow Skip, avoid random paid loot. A pack purchase need not be a prerequisite for character creation. Purchase/retry must never cause duplicate base entitlement. One purchase of each one-time pack per Player ID; limits/supply/availability to be decided.
+
+### Revenue settlement
+Existing immutable GROW BuyPremium catalog only supports garden_theme, farm_banner and festival_decor. Its revenue is held locked in the GROW vault, with no general revenue withdrawal path. It cannot simply be reused as a wearable-pack revenue withdrawal mechanism. New pack settlement requires a reviewed separate shop or market extension using existing GROW TransferFrom, exact allowance, expected price/version, mint eligibility and atomic rollback. Proposed recipient is a dedicated revenue treasury with explicitly approved address, separate from vesting vault, conversion pool and order escrow; no arbitrary recipient, mint of GROW or hidden fees. Record sales, gross GROW revenue and pack IDs. Treasury control, refund policy, revenue use and pricing require owner approval. Revenue in GROW is not guaranteed fiat revenue; at observed block 1746841 all 100M GROW remained in vault, and actual sales require distribution/available player balances. No launch/distribution or payment is authorized by this plan.
+
+Implementation proposed for the next release following V0.1.3, subject to owner scope decision. No SC changes, purchases, deployment or CI benchmark reruns.

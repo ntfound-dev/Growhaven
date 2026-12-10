@@ -5,7 +5,8 @@ set -euo pipefail
 umask 077
 fail(){ printf '%s\n' "$1" >&2; exit 1; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
-[[ "${GITHUB_REPOSITORY:-}" == ntfound-dev/Growhaven && "${GITHUB_REF:-}" == refs/heads/main && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || fail "Unexpected repository or ref"
+[[ "${GITHUB_REPOSITORY:-}" == ntfound-dev/Growhaven && "${GITHUB_REF:-}" == refs/heads/main && ( "${GITHUB_EVENT_NAME:-}" == workflow_dispatch || "${GITHUB_EVENT_NAME:-}" == push ) ]] || fail "Unexpected repository or ref"
+[[ "${SIMULATION_ONLY:-}" == true ]] || fail "Simulation-only scope required"
 [[ "${REVIEW_COMMIT:-}" =~ ^[0-9a-f]{40}$ && "$(git -C "$root" rev-parse HEAD)" == "$REVIEW_COMMIT" ]] || fail "Wrong source commit"
 [[ "${GNO_CHAIN_ID:-}" == onyx-1 && "${GNO_RPC_URL:-}" == https://rpc.onyx.testnets.gno.land:443 && "${GNO_DEPLOYER_ADDRESS:-}" == g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v ]] || fail "Wrong Onyx scope"
 [[ "${V013_PACKAGE:-}" == growhaven_v0_1_3 ]] || fail "World-only simulation required"

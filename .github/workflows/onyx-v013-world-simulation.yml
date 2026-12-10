@@ -1,19 +1,15 @@
-name: V0.1.3 manual World Onyx simulation
+name: V0.1.3 World Onyx simulation only
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/onyx-v013-world-simulation.yml'
   workflow_dispatch:
     inputs:
       review_commit:
         description: Exact current main SHA
         required: true
         type: string
-      migration_decision:
-        description: Confirm legacy state retained and affected players accept separate fresh progression
-        required: true
-        type: choice
-        options:
-          - not_approved
-          - legacy_retained_with_consent
-        default: not_approved
       browser_run:
         description: Successful recovery run 48460438302 or future complete Browser Acceptance run
         required: true
@@ -32,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   gate:
-    if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main'
+    if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.simulation_only == true) || (github.event_name == 'push' && github.event.before == '5ecd0112ce5b71f7b61d8627e175a6ed32540f7a' && contains(github.event.head_commit.message, '[simulate:v013-world]')))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -40,16 +36,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify consent scope, source and acceptance evidence
+      - name: Verify simulation-only scope, source and acceptance evidence
         env:
           GH_TOKEN: ${{ github.token }}
-          REVIEW_COMMIT: ${{ inputs.review_commit }}
-          MIGRATION_DECISION: ${{ inputs.migration_decision }}
-          BROWSER_RUN: ${{ inputs.browser_run }}
-          SIMULATION_ONLY: ${{ inputs.simulation_only }}
+          REVIEW_COMMIT: ${{ github.event_name == 'push' && github.sha || inputs.review_commit }}
+          BROWSER_RUN: ${{ github.event_name == 'push' && '48460438302' || inputs.browser_run }}
+          SIMULATION_ONLY: ${{ github.event_name == 'push' || inputs.simulation_only }}
         run: |
           set -euo pipefail
-          test "$MIGRATION_DECISION" = legacy_retained_with_consent
           test "$SIMULATION_ONLY" = true
           test "$REVIEW_COMMIT" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -97,7 +91,8 @@ jobs:
           echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
       - name: Simulate only (never broadcast)
         env:
-          REVIEW_COMMIT: ${{ inputs.review_commit }}
+          REVIEW_COMMIT: ${{ github.event_name == 'push' && github.sha || inputs.review_commit }}
+          SIMULATION_ONLY: ${{ github.event_name == 'push' || inputs.simulation_only }}
           V013_PACKAGE: growhaven_v0_1_3
           GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
           GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}

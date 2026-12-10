@@ -11,7 +11,7 @@
 #entry-screen #entry-message{font:400 14px/1.45 var(--paper-body);color:var(--paper-on-wood);margin:0;overflow-wrap:anywhere}
 #entry-screen .entry-progress{height:8px;width:min(280px,90%);background:var(--paper-ink);border-radius:99px;overflow:hidden}
 #entry-screen .entry-progress span{display:block;width:38%;height:100%;border-radius:99px;background:var(--paper-gold);animation:entry-loading-track 1.8s ease-in-out infinite}
-#entry-screen:is([data-state="wallet"],[data-state="error"]) .entry-progress{display:none}
+#entry-screen:is([data-state="wallet"],[data-state="error"],[data-state="approval"]) .entry-progress{display:none}
 #entry-screen #entry-recovery{display:grid;justify-items:center;gap:8px;width:100%;padding:0;margin:0}
 #entry-screen :is(#entry-connect,#entry-reload){width:100%;min-height:54px;margin:0;padding:8px 12px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:14px;background:var(--paper-primary);color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display);cursor:pointer}
 #entry-screen button:disabled{opacity:.55;cursor:wait}

@@ -20,7 +20,7 @@ export function publicReleaseHtml(path,html,{version="v013"}={}){
   remove(/<script type="module" src="\.\/launcher\.mjs"><\/script>/);
   html=html.replace(". New-world gates and map; separate blockchain progress.","");
   html=html.replaceAll("mode=world-v012","mode=world-"+version).replaceAll("realm=v012","realm="+version);
-  if(version==="v013")html=html.replace('id="release-label">Onyx testnet','id="release-label">Onyx · V0.1.3').replace("V0.1.3 starts a new character and farm. Previous progress remains in the previous world.","Welcome to the beta world. Create a character if you are new here.");
+  if(version==="v013")html=html.replace('id="release-label">Onyx testnet','id="release-label">Onyx · V0.1.3');
   // The launcher supplies its own wallet help dialog and secondary navigation.
  }
  if(["gno3d/index.html","gno3d/play.html","gno3d/village.html"].includes(path)){

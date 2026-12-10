@@ -38,7 +38,8 @@ async function enterGame(){
 async function enterWorld(connect=false){
  if(busy)return;busy=true;el("entry-connect").disabled=true;
  el("entry-error-details").hidden=true;
- el("entry-recovery").hidden=true;
+ el("entry-recovery").hidden=!connect;
+ if(connect)el("entry-connect").textContent="Waiting for Adena…";
  showEntry(connect?"approval":"loading",connect?"Approve in Adena":"Checking your wallet",connect?"Confirm the connection in your wallet to continue.":"Reading your farm on the Onyx testnet…");
  try{
   const session=scene();

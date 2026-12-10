@@ -37,7 +37,8 @@ function render(){
  el("tutorial").hidden=!claimed||tutorialDone||!!role;
  el("profession").hidden=role&&p.starter.state==="CLAIMED";
  el("profession-title").textContent=role?role:tutorialDone?"Choose your profession":"Your future profession";
- if(tutorialDone&&!role)el("account-title").textContent="Your adventure";
+ el("account-title").hidden=claimed&&!role;
+ if(claimed&&!role)el("account-subtitle").hidden=true;
  el("starter-status").textContent=role?"Claim your free profession starter pack.":tutorialDone?"This is permanent.":"Unlocks after your first sale";
  el("roles").hidden=!!role;el("choose-role").hidden=!claimed||!tutorialDone||!!role;
  if(!tutorialDone||role)selectedRole="";
@@ -78,9 +79,9 @@ async function checkPending(){
  catch(e){status((r.status==="confirmed"?"Transaction confirmed.":"Transaction failed.")+" Profile sync unavailable. Tap Sync to refresh; do not resend.","error");}
  return true;
 }
-function submit(action,args=[]){return run(async()=>{if(!scope||api.pending(scope))return;if(!await confirmSheet("Adena will ask you to approve "+actionText(action,args)+" on the Onyx testnet."))return;status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
- for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});}
-el("connect").onclick=()=>run(async()=>{p=null;scope=null;scope=await api.connect();await sync();});
+async function submit(action,args=[]){const trigger=document.activeElement;await run(async()=>{if(!scope||api.pending(scope))return;if(!await confirmSheet("Adena will ask you to approve "+actionText(action,args)+" on the Onyx testnet."))return;console.info("Onboarding action",action);status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
+ for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});if(trigger?.isConnected&&!trigger.disabled&&trigger.getClientRects().length)trigger.focus();}
+el("connect").onclick=()=>run(async()=>{p=null;scope=null;selectedRole="";scope=await api.connect();await sync();});
 el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);

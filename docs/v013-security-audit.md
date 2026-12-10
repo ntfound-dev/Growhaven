@@ -62,3 +62,7 @@ Owner requested 1,000 / 10,000 / 100,000 / 1,000,000 players and temporary autom
 
 ## First candidate CI failure
 Run 48431187372 failed before scale tests: farm had 129 effective fields (limit 128). Grouped all eight V0.1.3 fields in named playerStateV013; legacy source and workload unchanged. Rerun pending.
+
+## Review ekonomi 10 Desember 2026
+
+Lihat [Security & Economy Review](v013-security-economy-review.md) untuk checkpoint source dan temuan E01–E06. Core dan signed gas/roles/market telah memiliki bukti lulus; migrasi, accounting, anti-abuse dan frontend acceptance masih menjadi gate. Bagian checkpoint lama di atas adalah catatan historis, bukan status CI terbaru.

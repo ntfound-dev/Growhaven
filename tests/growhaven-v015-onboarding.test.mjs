@@ -68,3 +68,53 @@ test("V015 pack checkout requires exact quote, treasury, allowance and committed
  assert.throws(()=>verifyPackReceipt({...settled,transactionConfirmed:false}));
  assert.throws(()=>verifyPackReceipt({...settled,allowance:1n}));
 });
+
+import {createCandidateReader,decodeCandidateString,parseCandidateMetadata} from "../gno3d/chain/reader-v015.mjs";
+import {createCandidatePackWallet} from "../gno3d/chain/pack-wallet-v015.mjs";
+import {GROW_REALM,GNO_CHAIN_ID,isWorldRealm} from "../gno3d/chain/gno-rpc.mjs";
+test("V015 typed reads and metadata do not enable production realm",()=>{
+ assert.equal(decodeCandidateString('("v1|AVAILABLE\\nrow" string)'),"v1|AVAILABLE\nrow");
+ assert.equal(isWorldRealm(WORLD_V015_REALM),false);
+ const meta={name:"Straw hat",image:"data:image/svg+xml;base64,PHN2Zy8+",properties:{collection:"GH_COS",kind:"strawHat",slot:"head",transferable:true}};
+ const typed=x=>"("+JSON.stringify(x)+" string)";
+ assert.equal(parseCandidateMetadata(typed(JSON.stringify(meta)),"GH_COS",1).name,"Straw hat");
+ assert.throws(()=>parseCandidateMetadata(typed(JSON.stringify({...meta,image:"https://example.com/hat.svg"})),"GH_COS",1));
+ assert.throws(()=>parseCandidateMetadata(typed(JSON.stringify(meta)),"GH_CHAR",1));
+});
+test("V015 manual pack wallet refuses inactive release and requires separate confirmed exact approval",async()=>{
+ const actor="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",id="farmer-basic",catalog=catalogResponse();
+ const terms="v1|AVAILABLE|"+catalog.split("\n").find(x=>x.startsWith(id+"|"));
+ const typed=x=>"("+JSON.stringify(x)+" string)";
+ let allowance=0n,receipt="missing",live=false,connected=0;const calls=[];
+ const hash="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+ const rpc={status:async()=>({chainId:GNO_CHAIN_ID}),transaction:async()=>({hash,status:"confirmed",height:1}),queryRealm:async(realm,fn,arg)=>{
+  if(realm===GROW_REALM){
+   if(fn==="BalanceOf")return "(60000000 int64)";
+   if(fn==="Allowance"){assert.deepEqual(arg,[account,actor]);return "("+allowance+" int64)";}
+  }else if(realm===WORLD_V015_REALM){
+   if(fn==="GrowPackCatalog")return typed(catalog);
+   if(fn==="GrowPackTerms")return typed(terms);
+   if(fn==="GrowPackTreasury")return "("+PACK_TREASURY+" address)";
+   if(fn==="GrowPackPreview")return typed("eligible");
+   if(fn==="GrowPackReceipt")return typed(receipt);
+  }
+  throw Error("Unexpected query "+fn);
+ }};
+ const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const wallet={connect:async()=>{connected++;return account;},account:async()=>account,supportsBeforeRequest:true,submit:async(owner,realm,command,{beforeRequest})=>{beforeRequest();calls.push({owner,realm,command});return hash;}};
+ const api=createCandidatePackWallet({rpc,verifiedWorldActor:actor,readiness:async()=>live?ready:{...ready,world:"inert"},storage,wallet});
+ await assert.rejects(api.connect(),/Verified/);assert.equal(connected,0);
+ live=true;await api.connect();
+ await assert.rejects(api.purchase(id,true),/allowance/);
+ await assert.rejects(api.approve(id,false),/approval/);
+ await api.approve(id,true);
+ assert.equal(calls[0].realm,GROW_REALM);assert.deepEqual(calls[0].command,{action:"Approve",args:[actor,"15000000"]});
+ await assert.rejects(api.purchase(id,true),/approval/);
+ await api.receipt();allowance=15000000n;
+ await api.purchase(id,true);
+ assert.equal(calls[1].realm,WORLD_V015_REALM);assert.deepEqual(calls[1].command,{action:"BuyGrowPack",args:[id,"1","15000000"]});
+ const result=await api.receipt();
+ await assert.rejects(api.verifyDelivery(id,15000000n,result),/not verified/);
+ allowance=0n;receipt="v1|"+id+"|15000000";
+ assert.equal(await api.verifyDelivery(id,15000000n,result),true);
+});

@@ -1,0 +1,87 @@
+name: V0.1.5 World Onyx simulation only
+on:
+  workflow_dispatch:
+    inputs:
+      review_commit:
+        description: Exact current main SHA
+        required: true
+        type: string
+      simulation_only:
+        description: Authorize simulation only (no broadcast)
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: growhaven-onyx-deployment
+  cancel-in-progress: false
+jobs:
+  gate:
+    if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main' && inputs.simulation_only == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact source and signed candidate CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_COMMIT: ${{ inputs.review_commit }}
+        run: |
+          set -euo pipefail
+          test "$REVIEW_COMMIT" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          # Select only a successful push run whose source and signed tests are
+          # byte-identical to the checked-out release inputs.
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/v015-onboarding.yml/runs?branch=main&event=push&status=success&per_page=30")"
+          approved=""
+          for sha in $(jq -r '.workflow_runs[] | select(.status=="completed" and .conclusion=="success" and .head_branch=="main") | .head_sha' <<<"$runs"); do
+            if git diff --quiet "$sha" HEAD -- contracts script release-tools/v015-onboarding-local.sh .github/workflows/v015-onboarding.yml; then approved="$sha"; break; fi
+          done
+          test -n "$approved" || { echo "Exact-source signed CI has not passed"; exit 1; }
+          run_id="$(jq -r --arg sha "$approved" '.workflow_runs[] | select(.head_sha==$sha and .conclusion=="success") | .id' <<<"$runs" | head -n1)"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" | jq -e '([.jobs[]|select(.conclusion=="success")|.name]) as $n | ($n|index("signed-onboarding"))!=null and ($n|index("unsigned-preflight"))!=null' >/dev/null
+          echo "Exact release source CI $run_id verified."
+  simulate:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: GNO_MNEMONIC
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned official Gno toolchain
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gno-bin"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnokey_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "88d7064a54eb1e177b6c369f3a09e1f02c8cae331a147d596092917f5c0b5b60  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
+          echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gno" "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "$RUNNER_TEMP/gno-bin" >> "$GITHUB_PATH"
+          git clone --depth 1 --branch v1.8.1-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
+          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "296f29ac3a70e2110bdc84c0975aa43625b31132"
+          echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
+      - name: Simulate only (never broadcast)
+        env:
+          REVIEW_COMMIT: ${{ inputs.review_commit }}
+          SIMULATION_ONLY: ${{ inputs.simulation_only }}
+          V015_PACKAGE: growhaven_v0_1_5
+          GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
+          GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
+          GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
+          GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
+          GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
+        run: bash release-tools/simulate-v015-world.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v015-world-simulation-numeric-report
+          path: ${{ runner.temp }}/v015-world-simulation.txt
+          retention-days: 7

@@ -92,6 +92,7 @@ export function createRpc(fetcher=globalThis.fetch) {
     let args;
     if(["Snapshot","Inventory","Production"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(method==="OrderCount"&&arg===undefined)args="";
+    else if(realm===WORLD_V015_REALM&&method==="CanVisit"&&validAddress(arg))args=JSON.stringify(arg);
     else if(method==="Order"&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=String(arg);
     else if(isStarterWorldRealm(readRealm)&&["CharacterProfile","StarterPackState","StarterPropertyID","TutorialState","PropertyPortfolio","Needs","Profession","KitchenInventory","WorkshopInventory","LandCropState","FarmerExtraInventory","FarmEquipmentState","RanchEquipmentState","ChefEquipmentState","CraftsmanEquipmentState","LivestockWaterState","ApiaryState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(readRealm===WORLD_V013_REALM&&method==="CafeDemand"&&arg===undefined)args="";

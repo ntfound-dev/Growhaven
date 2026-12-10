@@ -433,6 +433,10 @@ for spec in f:farmer-plus:35000000 g:farmer-pro:60000000 h:rancher-basic:1500000
  before="$(query "$world.LocalTestPackState(\"$owner\",\"$pack\")")"
  before_bal="$(query "$grow.BalanceOf(\"$owner\")")"
  before_earnings="$(query "$world.ProfessionEarnings(\"$owner\")")"
+ before_supply="$(query "$world.CoinSupply()")"
+ before_activity="$(query "$world.ReferralActivity(\"$owner\")")"
+ before_rewards="$(query "$world.ReferralRewards(\"$owner\")")"
+ before_tasks="$(query "$world.ProfessionTaskState(\"$owner\")")"
  terms="$(query "$world.GrowPackTerms(\"$pack\")")"
  same "$world.ProductivePackClaim(\"$owner\")" 'missing'
  if [[ "$pack" == *-pro ]]; then
@@ -471,6 +475,10 @@ PY
  same "$world.GrowPackReceipt(\"$owner\",\"$pack\")" "v1|$pack|$amount"
  same "$world.ProductivePackClaim(\"$owner\")" "$pack"
  [[ "$(query "$world.ProfessionEarnings(\"$owner\")")" == "$before_earnings" ]]
+ [[ "$(query "$world.CoinSupply()")" == "$before_supply" ]]
+ [[ "$(query "$world.ReferralActivity(\"$owner\")")" == "$before_activity" ]]
+ [[ "$(query "$world.ReferralRewards(\"$owner\")")" == "$before_rewards" ]]
+ [[ "$(query "$world.ProfessionTaskState(\"$owner\")")" == "$before_tasks" ]]
  deny 'productive pack already claimed' "$key" "$world" LocalTestPaidProductive -args "$e" -args "$pack" -args 1 -args "$amount"
 done
 echo "PASS all twelve productive GROW offers, exact ownership and stock, no Coin issuance, one-tier guard and Pro rollback"
@@ -555,3 +563,16 @@ same "$grow.Allowance(\"$b\",\"$pack_actor\")" '(0 int64)'
 same "$world.GrowPackReceipt(\"$b\",\"founder\")" 'v1|founder|30000000'
 same "$world.GrowPackEligibility(\"$b\",\"founder\")" 'cosmetic pack already claimed'
 echo "PASS fixed treasury local receipt, guarded public checkout and full eligibility"
+
+# The referred Craftsman d bought Pro but did not complete a production job.
+# Paid stock and property never replace production or independent trade evidence.
+same "$world.ReferralProfile(\"$d\")" 'v1|4|GH-4|1|Pending|0'
+same "$world.ReferralReview(\"$d\")" 'v1|pending|0|0'
+same "$world.ReferralRewards(\"$a\")" 'v1|0|0|0|false|0|0|false|true|true'
+before_ref="$(query "$world.ReferralRewards(\"$a\")")"
+before_supply="$(query "$world.CoinSupply()")"
+deny 'unauthorized referral reviewer' d "$world" RecordReferralReview -args 4 -args 1 -args approved -args 2000000000
+deny 'referral evidence incomplete' d "$world" QualifyReferral
+deny 'milestone unavailable' a "$world" ClaimReferralCosmetic -args referral_banner
+[[ "$(query "$world.ReferralRewards(\"$a\")")" == "$before_ref" && "$(query "$world.CoinSupply()")" == "$before_supply" ]]
+echo "PASS paid packs do not award referral points, produce Coin, count as work or bypass reviewer"

@@ -193,3 +193,25 @@ test("V015 surfaces use existing game pages, not a standalone HTML preview",()=>
 test("V015 missing readiness never enables an action",()=>{
  for(const proof of [undefined,null,{},false])assert.equal(candidateReleaseReady(proof),false);
 });
+
+import {gameplayV015Allowed,gameplayV015Call} from "../gno3d/chain/gameplay-v015.mjs";
+test("V015 permanent professions keep production separate but share care and commerce",()=>{
+ const cases=[
+  ["Farmer",{action:"PlantLandCrop",args:[0,"wheat"]}],
+  ["Rancher",{action:"FeedLivestock",args:[1,"corn"]}],
+  ["Chef",{action:"StartRecipe",args:[0,"breakfast"]}],
+  ["Craftsman",{action:"StartCraft",args:[0,"fence"]}]
+ ];
+ for(const [role,own] of cases){
+  const profession={state:"CLAIMED",claimed:true,role};
+  const call=command=>gameplayV015Call({account,profession,command,readiness:ready});
+  assert.equal(call(own).messages[0].value.pkg_path,WORLD_V015_REALM);
+  assert.equal(call({action:"Recover",args:["water"]}).messages[0].value.func,"Recover");
+  assert.equal(call({action:"EatFood",args:["bread"]}).messages[0].value.func,"EatFood");
+  assert.equal(call({action:"BuySupply",args:["cornSeed",1]}).messages[0].value.pkg_path,WORLD_V015_REALM);
+  for(const [other,command] of cases)if(other!==role)assert.throws(()=>call(command),/permanent profession/);
+  for(const action of ["ChangeProfession","OpenSecondBusiness","ChangeSecondBusiness","CloseSecondBusiness","SelectProfession","BuyGrowPack","CosmeticEquip"])assert.equal(gameplayV015Allowed(profession,{action,args:[]}),false);
+  assert.equal(gameplayV015Allowed({...profession,state:"SELECTED",claimed:false},own),false);
+  assert.throws(()=>gameplayV015Call({account,profession,command:own,readiness:{...ready,world:"inert"}}),/Verified/);
+ }
+});

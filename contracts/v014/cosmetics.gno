@@ -118,8 +118,20 @@ func CosmeticMetadataJSON(tid string)string{
 func CosmeticTokenURI(tid string)string{return "data:application/json;base64,"+base64.StdEncoding.EncodeToString([]byte(CosmeticMetadataJSON(tid)))}
 
 
-// Internal paid cosmetic settlement. No public buyer entry point or treasury
-// configuration until a fixed, reviewed revenue recipient is approved.
+// Owner-approved pack revenue recipient (2026-12-10). Fixed in the V014
+// candidate; no buyer-selected recipient or mutable treasury setter.
+const growPackTreasury = address("g1l5kva07u4nvgltzv7hvjtpemnku8fr9lxr3p0t")
+func GrowPackTreasury()address{return growPackTreasury}
+
+// Public purchases remain disabled until full package delivery and release audit.
+// The eventual public entry point must use this fixed-recipient wrapper.
+func settleApprovedCosmeticPack(cur realm,pack string,version int,amount int64){
+ if !growPackPurchasesEnabled{panic("GROW pack purchases disabled")}
+ settleCosmeticPack(cur,growPackTreasury,pack,version,amount)
+}
+
+// Internal paid cosmetic settlement; alternate recipients are exercised only
+// by disposable local fixtures, never through a public buyer entry point.
 var growPackReceipts avl.Tree
 var growPackPaidCount int64
 var growPackGross int64

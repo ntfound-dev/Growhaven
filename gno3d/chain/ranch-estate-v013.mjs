@@ -1,3 +1,4 @@
+import {WORLD_V015_REALM} from "./onboarding-v015.mjs";
 import {createRpc,WORLD_V013_REALM,validAddress} from "./gno-rpc.mjs";
 import {parseApiary} from "../assets/live-ranch.mjs";
 const specs=Object.freeze([
@@ -28,14 +29,14 @@ export function unassignedColonies(assets,slots){
  if([...assigned].some(id=>!assets.some(a=>a.kind==="beeColony"&&a.id===id)))fail();
  return assets.filter(a=>a.kind==="beeColony"&&!assigned.has(a.id)&&!a.price&&!a.ready);
 }
-export async function readRanchAssets(account,rpc=createRpc()){
- if(!validAddress(account))fail();return parseRanchAssets(await rpc.queryRealm(WORLD_V013_REALM,"AssetPortfolio",account));
+export async function readRanchAssets(account,rpc=createRpc(),realm=WORLD_V013_REALM){
+ if(!validAddress(account)||![WORLD_V013_REALM,WORLD_V015_REALM].includes(realm))fail();return parseRanchAssets(await rpc.queryRealm(realm,"AssetPortfolio",account));
 }
-export async function readRanchEstate(account,rpc=createRpc()){
- if(!validAddress(account))fail();const [capacity,apiary,assets]=await Promise.all([
- rpc.queryRealm(WORLD_V013_REALM,"RanchEstateCapacity",account).then(parseRanchCapacity),
- rpc.queryRealm(WORLD_V013_REALM,"ApiaryState",account).then(parseApiary),
- readRanchAssets(account,rpc)]);
+export async function readRanchEstate(account,rpc=createRpc(),realm=WORLD_V013_REALM){
+ if(!validAddress(account)||![WORLD_V013_REALM,WORLD_V015_REALM].includes(realm))fail();const [capacity,apiary,assets]=await Promise.all([
+ rpc.queryRealm(realm,"RanchEstateCapacity",account).then(parseRanchCapacity),
+ rpc.queryRealm(realm,"ApiaryState",account).then(parseApiary),
+ readRanchAssets(account,rpc,realm)]);
  const colonies=assets.filter(a=>a.kind==="beeColony").length;
  if(capacity[0].used<assets.filter(a=>a.kind==="hen").length||capacity[1].used<assets.filter(a=>a.kind==="cow").length||capacity[2].used!==Math.max(apiary.slots.length,colonies))fail();
  return {capacity,hives:apiary.slots.length,colonies};

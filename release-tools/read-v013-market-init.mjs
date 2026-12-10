@@ -20,7 +20,13 @@ if(mode==="actor"){
  const raw=await read("MarketActor");
  const matches=raw.match(/g1[0-9a-z]{38}/g)??[];
  if(matches.length===1&&matches[0]!==deployer)console.log(matches[0]);
- else if(raw==='("" string)')console.log("uninitialized");
+ else if(matches.length===0){
+  // Match the proven V0.1.2 initialization flow. A successful qeval
+  // may render the zero address differently. InitializeMarket is a
+  // fixed, idempotent no-send call; the post-call actor must be valid.
+  console.error("MarketActor before initialization:",JSON.stringify(raw));
+  console.log("uninitialized");
+ }
  else throw Error("Invalid Market actor");
 }else if(mode==="state"){
  for(const fn of ["ConversionPoolState","GrowCustodyState"]){

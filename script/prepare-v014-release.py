@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Stage isolated V014 candidate. Never broadcast or migrate."""
+import hashlib, json, subprocess, sys, tempfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parent.parent
+PREFIX="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/"
+NAMES={"growhaven_v0_1_3":"growhaven_v0_1_4","growhaven_market_v0_1_3":"growhaven_market_v0_1_4"}
+
+def replace(target,name,old,new):
+    p=target/name
+    s=p.read_text()
+    if s.count(old)!=1:
+        raise ValueError("Unexpected V014 source hook: "+name+": "+old[:80])
+    p.write_text(s.replace(old,new,1))
+
+def patch(target):
+    replace(target,"profession.gno",' if !f.tutorialHarvested||!f.tutorialSold { return "complete first wheat harvest and sale" }\n','')
+    replace(target,"starter.gno",'if !validRole(f.profession)||!f.tutorialHarvested||!f.tutorialSold{return "v1|LOCKED|"}','if !validRole(f.profession){return "v1|LOCKED|"}')
+    replace(target,"starter.gno",'if f==nil||!validRole(f.profession)||!f.tutorialHarvested||!f.tutorialSold{return "starter requires primary profession"}','if f==nil||!validRole(f.profession){return "starter requires primary profession"}')
+    replace(target,"starter.gno",' owner:=caller(cur);must(starterPreflight(owner));f:=requireFarm(owner)\n initTools(cur)',' claimProfessionStarter(cur,caller(cur))\n}\nfunc claimProfessionStarter(cur realm,owner address){\n must(starterPreflight(owner));f:=requireFarm(owner)\n initTools(cur)')
+    replace(target,"activity.gno",'if f==nil||!f.tutorialHarvested||!f.tutorialSold||!validRole(f.profession)||!hasStarterProperty(f){return false}','if f==nil||!validRole(f.profession)||!hasStarterProperty(f){return false}')
+    # Preserve old tutorial ABI as actual wheat milestones; V014 has a separate eligibility read.
+    replace(target,"activity.gno",'strconv.FormatBool(f.tutorialHarvested&&f.tutorialSold)+"|"+f.profession','strconv.FormatBool(starterComplete(f))+"|"+f.profession')
+    replace(target,"player-state.gno"," activityV013 productionActivityV013"," activityV013 productionActivityV013\n professionTaskBits int")
+    replace(target,"market.gno"," recordReferralOrder(o.buyer,seller,b,s,o.item,o.quantity,o.reward)"," recordReferralOrder(o.buyer,seller,b,s,o.item,o.quantity,o.reward)\n recordProfessionTrade(b,s,o.item)")
+    for name in ("onboarding.gno","profession-tasks.gno"):
+        (target/name).write_text((ROOT/"contracts/v014"/name).read_text())
+
+def build(dst):
+    dst=Path(dst).resolve()
+    if dst.exists() or dst==ROOT or ROOT in dst.parents: raise ValueError("Use new disposable directory")
+    with tempfile.TemporaryDirectory(prefix="gh-v014-") as temp:
+        src=Path(temp)/"v013"
+        subprocess.run([sys.executable,str(ROOT/"script/prepare-v013-release.py"),str(src)],check=True)
+        dst.mkdir(parents=True)
+        packages=[]
+        for old,new in NAMES.items():
+            target=dst/new
+            target.mkdir()
+            for p in sorted((src/old).iterdir()):
+                if p.is_symlink() or not p.is_file() or p.suffix not in (".gno",".toml") or p.name.endswith("_test.gno"): raise ValueError("Unexpected source")
+                s=p.read_text()
+                for before,after in NAMES.items(): s=s.replace(PREFIX+before,PREFIX+after)
+                if p.suffix==".gno":
+                    if not s.startswith("package "+old+"\n"): raise ValueError("Unexpected package")
+                    s=s.replace("package "+old+"\n","package "+new+"\n",1)
+                (target/p.name).write_text(s)
+            if old=="growhaven_v0_1_3": patch(target)
+            packages.append({"realm":PREFIX+new,"files":{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
+        manifest={"schema":1,"release":"growhavenV0.1.4","stage":"development-incomplete","broadcast_authorized":False,"chain":"onyx-1","source_commit":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),"packages":packages,"existing_dependency":PREFIX+"grow","implemented":["direct-profession","atomic-free-starter","profession-trade-tasks"],"blocked":["character-nft","paid-packs","social-verification","migration","frontend-v014","public-simulation","release-audit"]}
+        (dst/"manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n")
+    print("Unsigned incomplete V014 candidate. Do not deploy.")
+
+if __name__=="__main__":
+    if len(sys.argv)!=2: raise SystemExit("Specify new output directory")
+    build(sys.argv[1])

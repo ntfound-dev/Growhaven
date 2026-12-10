@@ -1,0 +1,7 @@
+# V0.1.4 candidate: direct professions and cooperation
+
+Create character, choose a permanent profession, claim the existing free starter in the same signed call, then begin role-specific activities. Wheat tutorial is no longer an eligibility gate. The old wheat milestones remain truthful. StartProfession cannot be replayed; existing primary profession cannot change.
+
+Initial cooperation tasks: complete own production, receive a relevant commodity from a different primary profession and deliver a relevant commodity to another profession. Farmer supplies wheat/corn/vegetables to Rancher/Chef; Rancher supplies eggs/milk/honey to Chef and fertilizer to Farmer; Chef supplies meals to other roles; Craftsman supplies tools/parts/furniture to other roles. Completion only on settled Coin orders, no new rewards or currency issuance. Fungible stock provenance is not proven; these are cooperation milestones, not proof of unique humans or referral qualification. Barter, GROW orders, equipment NFT sales and role-specific detailed quests remain follow-ups.
+
+The new candidate is assembled from V013, without modifying deployed packages. Public deployment and frontend switch remain blocked pending paid-pack settlement and approved treasury, Character NFT, social verification, migration/reconciliation, compatibility tests and release audit. Do not deploy this unsigned candidate. Existing production is unchanged.

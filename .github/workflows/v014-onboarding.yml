@@ -1,0 +1,47 @@
+name: V014 onboarding candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/v014/**'
+      - 'script/prepare-v014-release.py'
+      - 'release-tools/v014-onboarding-local.sh'
+      - '.github/workflows/v014-onboarding.yml'
+permissions:
+  contents: read
+jobs:
+  signed-onboarding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Gno testnet toolchain
+        run: |
+          mkdir -p "$RUNNER_TEMP/gno-bin"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
+          echo "88d7064a54eb1e177b6c369f3a09e1f02c8cae331a147d596092917f5c0b5b60  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gno"
+          echo "$RUNNER_TEMP/gno-bin" >> "$GITHUB_PATH"
+          git clone --depth 1 --branch v1.8.1-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
+          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "296f29ac3a70e2110bdc84c0975aa43625b31132"
+          echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
+      - name: Install local Gno node and signer
+        run: |
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnokey_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "8298463fe4cdea821d0377239c280eef352867d4522d4a147523006460a6a5b1  $RUNNER_TEMP/gno-bin/gnodev" | sha256sum --check
+          echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gnodev" "$RUNNER_TEMP/gno-bin/gnokey"
+      - name: Test signed onboarding and trade tasks against disposable localhost
+        run: |
+          set -o pipefail
+          bash release-tools/v014-onboarding-local.sh | tee "$RUNNER_TEMP/v014-onboarding.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v014-onboarding
+          path: |
+            ${{ runner.temp }}/v014-onboarding.log
+            ${{ runner.temp }}/v014-onboarding/manifest.json
+          if-no-files-found: warn

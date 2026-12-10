@@ -1,0 +1,21 @@
+@import url("./assets/palette.css");
+.profession-v015{color:var(--paper-ink,#3B2A14);background:var(--paper-paper,#FBEFC9);border:3px solid var(--paper-wood,#6B4A2B);border-radius:10px;padding:clamp(12px,3vw,24px);font:14px/1.45 system-ui,sans-serif;min-width:0}
+.profession-v015 h2,.profession-v015 h3{font-family:Georgia,serif;margin:0 0 8px}
+.profession-v015 h2{font-size:24px}.profession-v015 h3{font-size:20px}
+.profession-v015 p{margin:0 0 12px}
+.v015-muted{color:var(--paper-muted,#574229)}
+.v015-roles,.v015-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.v015-role{min-width:0;padding:12px 8px;background:var(--paper-tab,#F4DFAC);color:inherit;border:2px solid var(--paper-wood,#6B4A2B);border-bottom-width:4px;border-radius:10px;font:inherit;text-align:left;cursor:pointer}
+.v015-role[aria-pressed=true]{background:var(--paper-gold,#F2C14E);border-color:var(--paper-ink,#3B2A14)}
+.v015-role-art{font-size:27px;display:block}
+.v015-role strong,.v015-role small{display:block}.v015-role strong{font:700 17px Georgia,serif}.v015-role small{font-size:12px;margin-top:4px}
+.v015-choice{min-width:0;border-top:2px solid var(--paper-line,#A58657);padding:12px 0}
+.v015-price{font-weight:700;color:var(--paper-reward,#946021);font-variant-numeric:tabular-nums}
+.v015-pack{border-top:1px solid var(--paper-line,#A58657);padding:8px 0}
+.v015-pack summary{display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;min-height:44px}
+.v015-pack summary::before{content:"+";font-weight:bold}.v015-pack[open] summary::before{content:"−"}
+.v015-pack ul{padding-left:22px;margin:4px 0 12px;overflow-wrap:anywhere}
+.v015-action{width:100%;min-height:54px;border:2px solid var(--paper-ink,#3B2A14);border-bottom-width:6px;border-radius:14px;background:var(--paper-wood,#6B4A2B);color:var(--paper-on-wood,#FFF6E4);font:700 17px Georgia,serif;padding:9px;cursor:pointer}
+.profession-v015 button:disabled{opacity:.62;cursor:default}.profession-v015 :focus-visible{outline:3px solid var(--paper-focus,#91672C);outline-offset:3px}
+@media(max-width:550px){.v015-choices{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:800px){.v015-roles{grid-template-columns:repeat(4,minmax(0,1fr))}}

@@ -1,3 +1,4 @@
+import {gameplayV015Call} from "./gameplay-v015.mjs";
 // Manual-only candidate checkout. The default configuration is disabled.
 // A release must supply independently verified World actor and readiness proof.
 import {createAdena} from "./adena.mjs";
@@ -54,6 +55,15 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
    if(action==="CosmeticUnequip"&&!items.some(x=>x.equipped&&["hair","head","top","bottom","feet","accessory"][args[0]]===x.slot))throw Error("Slot already default");
    if(action==="CosmeticRestoreDefault"&&!items.some(x=>x.equipped))throw Error("Outfit already default");
    if(action==="CosmeticTransfer")throw Error("Use verified NFT trade flow");
+   const value=tx.messages[0].value;
+   return submit(c,WORLD_V015_REALM,{action:value.func,args:value.args});
+  }),
+  scope:()=>scope,
+  gameplay:(command,confirmed)=>task(async()=>{
+   const c=await live();
+   if(confirmed!==true||journal.read(c))throw Error("Explicit manual approval required");
+   const {profession}=await reader.profile(c.account);
+   const tx=gameplayV015Call({account:c.account,profession,command,readiness:await readiness()});
    const value=tx.messages[0].value;
    return submit(c,WORLD_V015_REALM,{action:value.func,args:value.args});
   }),

@@ -63,7 +63,24 @@ deny 'create character first' e "$world" StartProfession -args Farmer
 tx a "$world" CreateCharacter -args V014Farmer -args male -args 1
 tx b "$world" CreateCharacter -args V014Rancher -args female -args 1
 tx c "$world" CreateCharacter -args V014Chef -args male -args 1
-tx d "$world" CreateCharacter -args V014Crafter -args female -args 1
+tx d "$world" CreateCharacterWithReferral -args V014Crafter -args female -args 1 -args GH-1
+# Registration and identity NFT are atomic, including referral registration.
+same "$world.CharacterCount()" '(4 int)'
+same "$world.CharacterNFTSymbol()" 'GH_CHARACTER'
+for pair in a:1 b:2 c:3 d:4; do
+ key="${pair%:*}"; id="${pair#*:}"; owner="${!key}"
+ same "$world.CharacterNFTID(\"$owner\")" "($id int)"
+ same "$world.CharacterNFTBalanceOf(\"$owner\")" '(1 int)'
+ same "$world.CharacterNFTOwnerOf(\"$id\")" "$owner"
+done
+same "$world.CharacterNFTMetadataJSON(\"1\")" 'farmer-male.webp'
+same "$world.CharacterNFTMetadataJSON(\"2\")" 'farmer-female.webp'
+same "$world.CharacterNFTID(\"$e\")" '(0 int)'
+deny 'character already created' a "$world" CreateCharacter -args Again -args female -args 1
+deny 'username unavailable' e "$world" CreateCharacter -args V014Farmer -args male -args 1
+deny 'invalid character appearance' e "$world" CreateCharacter -args V014Extra -args female -args 2
+same "$world.CharacterCount()" '(4 int)'
+same "$world.CharacterNFTID(\"$e\")" '(0 int)'
 deny 'invalid profession' a "$world" StartProfession -args Invalid
 same "$world.FarmCount()" '(0 int)'
 same "$world.ProfessionStartState(\"$a\")" 'v1|AVAILABLE||false'

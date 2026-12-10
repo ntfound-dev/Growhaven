@@ -26,7 +26,12 @@ def patch(target):
     # Count completed Cafe takeaways and dine-in, including drinks; never NPC visits.
     replace(target,"v01-cafe.gno",'cafeSale(a,price,false);return ""','cafeSale(a,price,false);recordProfessionTrade(b,a,item);return ""')
     replace(target,"v01-cafe.gno","cafeSale(a,price,false)\n a.cafe.seatSequence++","cafeSale(a,price,false);recordProfessionTrade(b,a,item)\n a.cafe.seatSequence++")
-    for name in ("onboarding.gno","profession-tasks.gno"):
+    # Mint the identity-bound NFT only as part of successful registration.
+    replace(target,"character.gno",'createCharacterWithReferral(profileActor(cur),username,gender,appearance,"")','createCharacterWithReferral(cur,profileActor(cur),username,gender,appearance,"")')
+    replace(target,"character.gno","createCharacterWithReferral(profileActor(cur),username,gender,appearance,code)","createCharacterWithReferral(cur,profileActor(cur),username,gender,appearance,code)")
+    replace(target,"character.gno","func createCharacterWithReferral(owner address,","func createCharacterWithReferral(cur realm,owner address,")
+    replace(target,"character.gno","registerReferral(p.id,parent,now)","registerReferral(p.id,parent,now);mintCharacterNFT(cur,owner,p.id)")
+    for name in ("onboarding.gno","profession-tasks.gno","character-nft.gno"):
         (target/name).write_text((ROOT/"contracts/v014"/name).read_text())
 
 def build(dst):
@@ -50,7 +55,7 @@ def build(dst):
                 (target/p.name).write_text(s)
             if old=="growhaven_v0_1_3": patch(target)
             packages.append({"realm":PREFIX+new,"files":{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
-        manifest={"schema":1,"release":"growhavenV0.1.4","stage":"development-incomplete","broadcast_authorized":False,"chain":"onyx-1","source_commit":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),"packages":packages,"existing_dependency":PREFIX+"grow","implemented":["direct-profession","atomic-free-starter","profession-trade-tasks","character-needs-retained","cafe-cooperation"],"blocked":["character-nft","paid-packs","social-verification","migration","frontend-v014","public-simulation","release-audit"]}
+        manifest={"schema":1,"release":"growhavenV0.1.4","stage":"development-incomplete","broadcast_authorized":False,"chain":"onyx-1","source_commit":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),"packages":packages,"existing_dependency":PREFIX+"grow","implemented":["direct-profession","atomic-free-starter","profession-trade-tasks","character-needs-retained","cafe-cooperation","character-nft-identity-bound"],"blocked":["paid-packs","social-verification","migration","frontend-v014","public-simulation","release-audit"]}
         (dst/"manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n")
     print("Unsigned incomplete V014 candidate. Do not deploy.")
 

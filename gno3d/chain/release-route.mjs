@@ -2,7 +2,11 @@ import {WORLD_V015_REALM,candidateReleaseReady} from "./onboarding-v015.mjs";
 import {WORLD_V012_REALM,WORLD_V013_REALM} from "./gno-rpc.mjs";
 // Beta default; explicit V012 remains for isolated historical regression tests.
 export const defaultRelease="v013";
-export function releaseVersion(value,proof=null){return value==="v015"&&candidateReleaseReady(proof)?"v015":value==="v013"?"v013":value==="v012"?"v012":defaultRelease;}
+// Replace only after exact public World/Market activation, actor and release audit.
+// Never derive a deployment proof from query parameters or browser storage.
+export const verifiedV015Release=null;
+export const v015Readiness=async()=>verifiedV015Release;
+export function releaseVersion(value,proof=verifiedV015Release){return value==="v015"&&candidateReleaseReady(proof)?"v015":value==="v013"?"v013":value==="v012"?"v012":defaultRelease;}
 export const releaseRealm=(version,proof)=>({v012:WORLD_V012_REALM,v013:WORLD_V013_REALM,v015:WORLD_V015_REALM})[releaseVersion(version,proof)];
 export const releaseMode=(version,proof)=>"world-"+releaseVersion(version,proof);
 export const releaseHome=(version,proof)=>"./?release="+releaseVersion(version,proof)+"#account-setup";

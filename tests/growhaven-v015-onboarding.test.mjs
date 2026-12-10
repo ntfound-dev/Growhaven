@@ -294,3 +294,16 @@ test("V015 delegated production excludes paid, ownership and permanent role oper
   assert.equal(v015SessionActionAllowed({...profile,claimed:false},{action,args}),false);
  }
 });
+
+import {parseMarketPageV012 as parseV015MarketPage} from "../gno3d/chain/market-v012-reader.mjs";
+import {exchangeReview as reviewV015Exchange} from "../gno3d/assets/grow-exchange-review.mjs";
+test("V015 existing exchange parses and reviews cosmetic NFTs without changing legacy scope",()=>{
+ const raw=JSON.stringify("v1|0\nv1|1|OPEN|"+account+"|GH_COS|3|strawHat,0|5000000|2000000000");
+ const typed="("+raw+" string)";
+ assert.throws(()=>parseV015MarketPage(typed,"nft"));
+ const page=parseV015MarketPage(typed,"nft",MARKET_V015_REALM);
+ assert.equal(page.rows.length,1);
+ const review=reviewV015Exchange(page.rows[0].command,MARKET_V015_REALM);
+ assert.ok(review.rows.some(([k,v])=>k==="Collection"&&v==="Cosmetic"));
+ assert.ok(review.rows.some(([k,v])=>k==="Total payment"&&v==="5.0 GROW"));
+});

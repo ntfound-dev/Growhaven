@@ -21,6 +21,12 @@ bash "$root/script/stage-grow-dependency.sh" "$work"
 python3 "$root/script/prepare-v014-release.py" "$work/candidate"
 cp "$work/candidate/manifest.json" "$report/manifest.json"
 candidate="$work/candidate/growhaven_v0_1_4"
+# Disposable-only delivery test fixture, written AFTER manifest creation.
+# Never included in public release package. No GROW payment is simulated.
+cat >"$candidate/local_cosmetic_fixture.gno" <<'GNO'
+package growhaven_v0_1_4
+func LocalTestCosmeticDelivery(cur realm,pack string){mintCosmeticPack(cur,profileActor(cur),pack)}
+GNO
 node_dir="$work/candidate/growhaven_market_v0_1_4"
 for key in a b c d e; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
@@ -218,4 +224,50 @@ same "$world.GrowPackPreview(\"$a\",\"village-style\")" 'coming soon'
 same "$world.GrowPackPreview(\"$d\",\"craftsman-pro\")" 'warehouse capacity'
 same "$world.ProfessionEarnings(\"$c\")" 'v1|Chef|20|0|7|5|0|0|2|2|22|0'
 echo "PASS fifteen exact GROW quotes, preview restrictions, no payment or mutation"
+# Test actual private mint primitive through disposable local fixture only.
+same "$world.CosmeticWardrobe(\"$a\")" 'v1|hair,0|head,0|top,0|bottom,0|feet,0|accessory,0'
+tx a "$world" LocalTestCosmeticDelivery -args village-style
+same "$world.CosmeticOwnerOf(\"1\")" "$a"
+same "$world.CosmeticPortfolio(\"$a\")" 'v1|1,villageShirt,top,false|2,villageBottom,bottom,false|3,strawHat,head,false'
+deny 'cosmetic pack already claimed' a "$world" LocalTestCosmeticDelivery -args village-style
+deny 'cosmetic not owned' b "$world" CosmeticEquip -args 1
+tx a "$world" CosmeticEquip -args 1
+same "$world.CosmeticWardrobe(\"$a\")" 'v1|hair,0|head,0|top,1|bottom,0|feet,0|accessory,0'
+deny 'unequip cosmetic first' a "$world" CosmeticTransfer -args "$b" -args 1
+tx a "$world" CosmeticUnequip -args 2
+tx a "$world" CosmeticTransfer -args "$b" -args 1
+same "$world.CosmeticOwnerOf(\"1\")" "$b"
+deny 'cosmetic not owned' a "$world" CosmeticEquip -args 1
+tx b "$world" CosmeticEquip -args 1
+tx b "$world" CosmeticRestoreDefault
+same "$world.CosmeticWardrobe(\"$b\")" 'v1|hair,0|head,0|top,0|bottom,0|feet,0|accessory,0'
+tx a "$world" LocalTestCosmeticDelivery -args founder
+# Founder badge ID 11 (eighth NFT following the 3 Village items).
+same "$world.CosmeticOwnerOf(\"11\")" "$a"
+deny 'cosmetic transfer unavailable' a "$world" CosmeticTransfer -args "$b" -args 11
+tx a "$world" CosmeticEquip -args 8
+tx a "$world" CosmeticEquip -args 12
+same "$world.CosmeticWardrobe(\"$a\")" 'v1|hair,0|head,0|top,0|bottom,0|feet,0|accessory,12'
+tx a "$world" LocalTestCosmeticDelivery -args adventurer
+for id in $(seq 1 18); do query "$world.CosmeticTokenURI(\"$id\")" >"$report/cosmetic-$id.txt"; done
+python3 - "$report" <<'PY'
+import base64,json,re,sys,xml.etree.ElementTree as ET
+from pathlib import Path
+root=Path(sys.argv[1]);images=set();kinds=set()
+for i in range(1,19):
+    raw=(root/("cosmetic-"+str(i)+".txt")).read_text()
+    m=re.search(r'data:application/json;base64,([A-Za-z0-9+/=]+)',raw)
+    assert m,raw
+    obj=json.loads(base64.b64decode(m[1],validate=True));p=obj["properties"]
+    assert p["collection"]=="GH_COS" and p["kind"] not in kinds
+    assert p["transferable"]==(p["kind"]!="founderBadge")
+    prefix,encoded=obj["image"].split(",",1)
+    assert prefix=="data:image/svg+xml;base64"
+    svg=base64.b64decode(encoded,validate=True)
+    assert ET.fromstring(svg).tag.endswith("svg") and svg not in images
+    images.add(svg);kinds.add(p["kind"])
+    (root/(p["kind"]+".svg")).write_bytes(svg)
+print("PASS eighteen distinct embedded cosmetic images")
+PY
+echo "PASS cosmetic ownership, slots, transfer, bound badge and pack replay"
 echo "PASS V014 direct onboarding, four free starters, replay guards, cross-profession tasks and real food/drink recovery"

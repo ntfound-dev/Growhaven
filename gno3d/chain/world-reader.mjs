@@ -1,4 +1,5 @@
-import {WORLD_V015_REALM} from "./onboarding-v015.mjs";
+import {WORLD_V015_REALM,parseProfessionStart} from "./onboarding-v015.mjs";
+import {decodeCandidateString} from "./reader-v015.mjs";
 import {readEstateServices} from "./estate-services-v013.mjs";
 import {readRanchEstate} from "./ranch-estate-v013.mjs";
 import {rankedCategories,parseRankedLeaderboard} from "./ranking-v013.mjs";
@@ -18,6 +19,16 @@ function page(count,before){
  return {ids:Array.from({length:Math.min(pageSize,end)},(_,i)=>end-i),next:Math.max(0,end-pageSize)};
 }
 // Public read-only adapter. No wallet, local balances, simulated state, or automatic writes.
+// The legacy inventory and the permanent profession must agree before any
+// candidate profile reaches production controls. Keep selected-but-unclaimed
+// characters on onboarding rather than projecting an owned property.
+export function validateV015SceneProfile(profile,profession){
+ if(!profession||!["uncreated","AVAILABLE","SELECTED","CLAIMED"].includes(profession.state))throw Error("Invalid permanent profession");
+ const claimed=profession.state==="CLAIMED"&&profession.claimed===true;
+ if(claimed!==!!profile.snapshot?.claimed||claimed!==!!profile.inventory?.claimed)throw Error("V015 starter state changed; refresh");
+ if(claimed&&(!profile.character||profile.inventory.role!==profession.role||profile.business?.primary!==profession.role||profile.business?.secondary||profile.starter?.state!=="CLAIMED"||profile.starter.role!==profession.role||!Number.isSafeInteger(profile.propertyId)||profile.propertyId<1))throw Error("V015 permanent profession mismatch; refresh");
+ return {...profile,profession};
+}
 export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
  const candidate=realm===WORLD_V015_REALM;
  if(!candidate&&!isWorldRealm(realm))throw Error("Invalid World scope");
@@ -108,7 +119,10 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
     identity={character,starter,propertyId:Number(m[1])};
    }
    const [fenceNFTs,estateServices]=schemaRealm===WORLD_V013_REALM&&snapshot.claimed?await Promise.all([query("FencePortfolio",account).then(parseFencePortfolio).catch(()=>null),["Chef","Rancher","Craftsman"].includes(inventory.role)?readEstateServices(query,account,inventory.role).catch(()=>null):null]):[null,null];
-   return {account,height:network.height,snapshot,inventory,production,needs,scores,...(full?{happiness,business}:{}),...identity,...(schemaRealm===WORLD_V013_REALM?{realm,fenceNFTs,estateServices}:{})};
+   const profile={account,height:network.height,snapshot,inventory,production,needs,scores,...(full?{happiness,business}:{}),...identity,...(schemaRealm===WORLD_V013_REALM?{realm,fenceNFTs,estateServices}:{})};
+   if(!candidate)return profile;
+   const profession=parseProfessionStart(decodeCandidateString(await query("ProfessionStartState",account)));
+   return validateV015SceneProfile(profile,profession);
   },
   async barters(before){
    if(!full)throw Error("Barter requires World Full");

@@ -474,3 +474,63 @@ PY
  deny 'productive pack already claimed' "$key" "$world" LocalTestPaidProductive -args "$e" -args "$pack" -args 1 -args "$amount"
 done
 echo "PASS all twelve productive GROW offers, exact ownership and stock, no Coin issuance, one-tier guard and Pro rollback"
+
+# GH_COS uses the existing market's fixed-price, manually signed GROW path.
+# Character title, founder badge and currently equipped assets are not tradable.
+tx c "$market" InitializeMarket
+market_actor="$(query "$market.MarketActor()" | grep -oE 'g1[0-9a-z]{38}' | head -n 1)"
+[[ "$market_actor" == g1* && "$market_actor" != "$pack_actor" ]]
+same "$world.GrowNFTQuote(\"$a\",\"GH_CHAR\",1)" 'unavailable'
+deny 'GROW NFT unavailable' a "$market" ListNFT -args GH_CHAR -args 1 -args 1000000 -args 600
+deny 'GROW NFT unavailable' a "$market" ListNFT -args GH_COS -args 11 -args 1000000 -args 600
+tx b "$world" CosmeticEquip -args 19
+deny 'GROW NFT unavailable' b "$market" ListNFT -args GH_COS -args 19 -args 1000000 -args 600
+tx b "$world" CosmeticUnequip -args 2
+tx b "$market" ListNFT -args GH_COS -args 19 -args 1000000 -args 600
+q="$(query "$market.NFTListing(1)")"
+snapshot="$(sed -nE 's/.*\|GH_COS\|19\|([^|]+)\|1000000\|[0-9]+".*/\1/p' <<<"$q")"
+deadline="$(sed -nE 's/.*\|([0-9]+)".*/\1/p' <<<"$q")"
+[[ -n "$snapshot" && "$deadline" =~ ^[0-9]+$ ]]
+deny 'unauthorized GROW market' c "$world" MarketDeliverNFT -args "$c" -args "$b" -args GH_COS -args 19 -args "$snapshot"
+tx e "$grow" LocalCIPackTopUp -args "$c" -args 2000000
+deny 'exact GROW allowance required' c "$market" BuyNFT -args 1 -args "$b" -args GH_COS -args 19 -args "$snapshot" -args 1000000 -args "$deadline"
+tx c "$grow" Approve -args "$market_actor" -args 1000000
+before_b="$(query "$grow.BalanceOf(\"$b\")")"
+before_c="$(query "$grow.BalanceOf(\"$c\")")"
+# Equip then unequip invalidates the historical quote even after it looks idle.
+tx b "$world" CosmeticEquip -args 19
+tx b "$world" CosmeticUnequip -args 2
+deny 'GROW NFT changed or unavailable' c "$market" BuyNFT -args 1 -args "$b" -args GH_COS -args 19 -args "$snapshot" -args 1000000 -args "$deadline"
+[[ "$(query "$grow.BalanceOf(\"$b\")")" == "$before_b" && "$(query "$grow.BalanceOf(\"$c\")")" == "$before_c" ]]
+same "$grow.Allowance(\"$c\",\"$market_actor\")" '(1000000 int64)'
+same "$world.CosmeticOwnerOf(\"19\")" "$b"
+same "$market.NFTListing(1)" '|OPEN|'
+tx b "$market" CancelNFT -args 1
+tx b "$market" ListNFT -args GH_COS -args 19 -args 1000000 -args 600
+q="$(query "$market.NFTListing(2)")"
+snapshot2="$(sed -nE 's/.*\|GH_COS\|19\|([^|]+)\|1000000\|[0-9]+".*/\1/p' <<<"$q")"
+deadline2="$(sed -nE 's/.*\|([0-9]+)".*/\1/p' <<<"$q")"
+[[ -n "$snapshot2" && "$snapshot2" != "$snapshot" && "$deadline2" =~ ^[0-9]+$ ]]
+before_sales="$(query "$world.GrowPackSales()")"
+before_treasury="$(query "$grow.BalanceOf(\"$e\")")"
+tx c "$market" BuyNFT -args 2 -args "$b" -args GH_COS -args 19 -args "$snapshot2" -args 1000000 -args "$deadline2"
+same "$market.NFTListing(2)" '|SOLD|'
+same "$world.CosmeticOwnerOf(\"19\")" "$c"
+same "$world.CosmeticPortfolio(\"$c\")" '19,villageShirt,top,false'
+same "$grow.Allowance(\"$c\",\"$market_actor\")" '(0 int64)'
+after_b="$(query "$grow.BalanceOf(\"$b\")")"
+after_c="$(query "$grow.BalanceOf(\"$c\")")"
+python3 - "$before_b" "$after_b" "$before_c" "$after_c" <<'PY'
+import re,sys
+def balance(s):
+    m=re.search(r'\((\d+) int64\)',s)
+    assert m,s
+    return int(m[1])
+b0,b1,c0,c1=map(balance,sys.argv[1:])
+assert b1-b0==c0-c1==1000000
+PY
+[[ "$(query "$world.GrowPackSales()")" == "$before_sales" && "$(query "$grow.BalanceOf(\"$e\")")" == "$before_treasury" ]]
+deny 'GROW NFT quote unavailable' c "$market" BuyNFT -args 2 -args "$b" -args GH_COS -args 19 -args "$snapshot2" -args 1000000 -args "$deadline2"
+tx c "$world" CosmeticEquip -args 19
+same "$world.CosmeticWardrobe(\"$c\")" 'top,19'
+echo "PASS signed GH_COS market settlement, stale quote rollback, bound NFT restrictions, seller revenue and buyer equip"

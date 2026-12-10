@@ -256,3 +256,29 @@ test("V015 controller reuses one transport and rejects writes from other realms"
  assert.deepEqual(calls,[{command,confirmed:true}]);
  await assert.rejects(adapter.receipt(scope,"00".repeat(32)),/Unknown V015 transaction/);
 });
+
+import {marketCommand as marketV015Command,marketCall as marketV015Call,marketPayment as marketV015Payment,validateMarketQuote as validateV015MarketQuote} from "../gno3d/chain/market-v01-contract.mjs";
+import {preflightGrowV013 as preflightV015Market} from "../gno3d/chain/grow-market-preflight-v013.mjs";
+import {createMarketV015Adapter} from "../gno3d/chain/market-v01-adapter.mjs";
+test("V015 cosmetic market validates exact collection, ownership snapshot and realm",async()=>{
+ const listing={action:"ListNFT",args:["GH_COS",1,"5000000",3600]};
+ assert.throws(()=>marketV015Command(listing));
+ assert.equal(marketV015Call(account,MARKET_V015_REALM,listing).messages[0].value.pkg_path,MARKET_V015_REALM);
+ assert.throws(()=>marketV015Command({...listing,args:["GH_CHAR",1,"5000000",3600]},MARKET_V015_REALM));
+ const seller=PACK_TREASURY,command={action:"BuyNFT",args:[1,seller,"GH_COS",1,"strawHat,0","5000000","2000000000"]};
+ assert.equal(marketV015Payment(command,MARKET_V015_REALM),5000000n);
+ const raw='("v1|1|OPEN|'+seller+'|GH_COS|1|strawHat,0|5000000|2000000000" string)';
+ assert.equal(validateV015MarketQuote(command,raw,100,MARKET_V015_REALM).action,"BuyNFT");
+ const calls=[];
+ const rpc={queryRealm:async(realm,method,args)=>{calls.push({realm,method,args});return '("strawHat,0" string)';}};
+ await preflightV015Market(rpc,account,command,WORLD_V015_REALM);
+ assert.deepEqual(calls,[{realm:WORLD_V015_REALM,method:"GrowNFTQuote",args:[seller,"GH_COS",1]}]);
+ await assert.rejects(preflightV015Market({queryRealm:async()=> '("founderBadge,0" string)'},account,listing,WORLD_V015_REALM),/Non-transferable/);
+ await assert.rejects(preflightV015Market({queryRealm:async()=> '("strawHat,1" string)'},account,command,WORLD_V015_REALM),/changed/);
+});
+test("V015 market cannot connect before verified readiness",async()=>{
+ let connected=false;
+ const adapter=createMarketV015Adapter({enabled:true,verifiedActor:PACK_TREASURY,storage:{},wallet:{connect:async()=>{connected=true;return account;}},readiness:async()=>null});
+ await assert.rejects(adapter.connect(),/Verified V015/);
+ assert.equal(connected,false);
+});

@@ -1,0 +1,87 @@
+name: V0.1.3 Market targeted audit and simulation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/onyx-v013-market-audit.yml'
+      - 'release-tools/v013-market-nft-local.sh'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: growhaven-onyx-deployment
+  cancel-in-progress: false
+jobs:
+  signed-nft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Gno testnet toolchain
+        run: |
+          mkdir -p "$RUNNER_TEMP/gno-bin"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
+          echo "88d7064a54eb1e177b6c369f3a09e1f02c8cae331a147d596092917f5c0b5b60  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gno"
+          echo "$RUNNER_TEMP/gno-bin" >> "$GITHUB_PATH"
+          git clone --depth 1 --branch v1.8.1-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
+          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "296f29ac3a70e2110bdc84c0975aa43625b31132"
+          echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
+      - name: Install local Gno node and signer
+        run: |
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnokey_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "8298463fe4cdea821d0377239c280eef352867d4522d4a147523006460a6a5b1  $RUNNER_TEMP/gno-bin/gnodev" | sha256sum --check
+          echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gnodev" "$RUNNER_TEMP/gno-bin/gnokey"
+      - name: Verify signed NFT guards and settlement
+        run: bash release-tools/v013-market-nft-local.sh
+  simulate:
+    needs: signed-nft
+    if: github.repository == 'ntfound-dev/Growhaven' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.before == 'ce113874faf45cfc6b1803b2df8ab512f80eb6a5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: GNO_MNEMONIC
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact deployed World and unchanged Market source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code ce113874faf45cfc6b1803b2df8ab512f80eb6a5 HEAD -- contracts script/prepare-v013-release.py script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py script/v013-grow-live-proof.mjs release-tools/check-v013-public.mjs
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48471284862" | jq -e '.head_sha=="ce113874faf45cfc6b1803b2df8ab512f80eb6a5" and .conclusion=="success" and .status=="completed"' >/dev/null
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Install pinned official Gno toolchain
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gno-bin"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnokey_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "88d7064a54eb1e177b6c369f3a09e1f02c8cae331a147d596092917f5c0b5b60  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
+          echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gno" "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "$RUNNER_TEMP/gno-bin" >> "$GITHUB_PATH"
+          git clone --depth 1 --branch v1.8.1-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
+          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "296f29ac3a70e2110bdc84c0975aa43625b31132"
+          echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
+      - name: Simulate only (never broadcast)
+        env:
+          REVIEW_COMMIT: ${{ github.sha }}
+          SIMULATION_ONLY: 'true'
+          V013_PACKAGE: growhaven_market_v0_1_3
+          GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
+          GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}
+          GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
+          GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
+          GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
+        run: bash release-tools/simulate-v013-market.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v013-market-simulation-numeric-report
+          path: ${{ runner.temp }}/v013-market-simulation.txt
+          retention-days: 7

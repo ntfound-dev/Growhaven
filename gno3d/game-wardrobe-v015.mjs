@@ -1,0 +1,36 @@
+import {mountWardrobeV015} from "./wardrobe-v015-ui.mjs";
+import {createCandidateReader} from "./chain/reader-v015.mjs";
+import {WORLD_V015_REALM,candidateReleaseReady} from "./chain/onboarding-v015.mjs";
+// Same wardrobe component inside Farm Journal and Village Menu. Never opens
+// another page, connects another wallet or reads a legacy realm.
+export function mountGameWardrobe(root,{reader=createCandidateReader(),onEquip,onUnequip,onRestore}={}){
+ if(!root)return {sync(){},destroy(){}};
+ const content=root.querySelector("[data-v015-wardrobe]"),status=root.querySelector("[data-v015-wardrobe-status]");
+ const panel=mountWardrobeV015(content,{readMetadata:reader.metadata,onEquip,onUnequip,onRestore});
+ let current=null,owner=null,key=null,epoch=0,profile=null;
+ function clear(){epoch++;key=null;profile=null;panel.destroy();status.textContent="";}
+ function draw(){
+  if(!root.open||!current)return;
+  const {scope,height,busy,pending,readiness}=current;
+  const ready=candidateReleaseReady(readiness);
+  const next=scope.account+":"+height;
+  if(profile&&key===next){panel.render({portfolio:profile.wardrobe,characterId:profile.characterId,ready,busy:busy||pending});return;}
+  if(busy||pending||!Number.isSafeInteger(height)||height<1||key===next)return;
+  key=next;const token=++epoch;status.textContent="Reading your wardrobe…";
+  void reader.profile(scope.account).then(value=>{
+   if(token!==epoch||!root.open)return;
+   profile=value;status.textContent="";panel.render({portfolio:value.wardrobe,characterId:value.characterId,ready:candidateReleaseReady(current?.readiness),busy:!!current?.busy||!!current?.pending});
+  }).catch(()=>{if(token===epoch){key=null;status.textContent="Wardrobe unavailable. Refresh your profile."; }});
+ }
+ root.addEventListener("toggle",()=>{if(root.open)draw();else clear();});
+ return {
+  sync(state={}){
+   const valid=state.scope?.realm===WORLD_V015_REALM;
+   if(!valid){if(owner!==null)clear();current=null;owner=null;root.hidden=true;root.open=false;return;}
+   if(owner!==state.scope.account){clear();owner=state.scope.account;}
+   current=state;root.hidden=false;
+   if(root.open)draw();
+  },
+  destroy(){clear();owner=null;current=null;root.hidden=true;root.open=false;}
+ };
+}

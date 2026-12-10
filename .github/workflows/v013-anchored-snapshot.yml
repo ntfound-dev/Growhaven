@@ -21,18 +21,9 @@ jobs:
       - name: Probe height-pinned public reads
         id: snapshot
         run: |
-          set +e
           node script/v013-individual-reconciliation.mjs --anchored
-          status=$?
-          set -e
-          test -s v013-anchored-public-snapshot.json
-          if [ "$status" -ne 0 ]; then
-            echo "Snapshot not verified; historical query support or state consistency needs review." >> "$GITHUB_STEP_SUMMARY"
-            echo "::warning::No verified height-pinned snapshot; migration remains blocked."
-          else
-            jq -e '.reconciled==true and .heightPinned==true and .verifiedHeightResponses>0' v013-anchored-public-snapshot.json >/dev/null
-            echo "Public height-pinned read reconciliation completed; no private state proof or migration authorization." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          jq -e '.reconciled==true and .heightPinned==true and .verifiedHeightResponses>0' v013-anchored-public-snapshot.json >/dev/null
+          echo "Public height-pinned read reconciliation completed; no private state proof or migration authorization." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

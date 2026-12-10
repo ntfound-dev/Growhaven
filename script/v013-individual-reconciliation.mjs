@@ -17,6 +17,15 @@ async function height(){
  const s=await rpc("status");if(s.node_info?.network!==chain||s.sync_info?.catching_up!==false)throw Error("Wrong or unsynced network");
  const n=Number(s.sync_info.latest_block_height);if(!Number.isSafeInteger(n)||n<1)throw Error("Invalid height");return n;
 }
+// Gno ResultBlock places the block ID under block_meta, unlike newer Tendermint RPCs.
+async function blockIdentity(height){
+ const b=await rpc("block",{height:String(height)});
+ const header=b.block_meta?.header??b.block?.header;
+ const hash=b.block_meta?.block_id?.hash??b.block_id?.hash;
+ if(String(header?.height)!==String(height)||header?.chain_id!==chain||typeof hash!=="string"||!hash)throw Error("Snapshot block identity unavailable: Gno block metadata");
+ if(b.block?.header&&String(b.block.header.height)!==String(height))throw Error("Inconsistent block headers");
+ return {height,blockHash:hash};
+}
 async function query(path,data){
  const r=await rpc("abci_query",{path,data:Buffer.from(data).toString("base64"),height:String(queryHeight),prove:false});
  if(anchored){
@@ -63,9 +72,7 @@ async function run(){
  result.startHeight=await height();
  if(anchored){
   queryHeight=result.startHeight;
-  const block=await rpc("block",{height:String(queryHeight)});
-  if(String(block.block?.header?.height)!==String(queryHeight)||!block.block_id?.hash)throw Error("Snapshot block identity unavailable");
-  result.anchor={height:queryHeight,blockHash:block.block_id.hash};
+  result.anchor=await blockIdentity(queryHeight);
  }
  for(const realm of [world,market]){
   if(JSON.parse(await query("vm/qpkgmeta_json",realm)).status!=="live")throw Error("Source not live");
@@ -131,8 +138,8 @@ async function run(){
  result.endHeight=await height();
  result.stableHeight=result.startHeight===result.endHeight;
  if(anchored){
-  const block=await rpc("block",{height:String(queryHeight)});
-  if(String(block.block?.header?.height)!==String(queryHeight)||block.block_id?.hash!==result.anchor.blockHash)throw Error("Anchor changed");
+  const block=await blockIdentity(queryHeight);
+  if(block.blockHash!==result.anchor.blockHash)throw Error("Anchor changed");
   result.verifiedHeightResponses=verifiedHeightResponses;
   result.heightPinned=true;
  }

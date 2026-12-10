@@ -1,8 +1,8 @@
 // Public release only. Legacy fixtures are retained in the source tree for regression tests.
 export function canonicalPublicSearch(path,search){
  const p=new URLSearchParams(search);
- if(path==="gno3d/play.html"){p.delete("mode");p.set("mode","world-v012");}
- else if(path==="gno3d/village.html"){p.delete("realm");p.set("realm","v012");}
+ if(path==="gno3d/play.html"){const mode=p.get("mode")==="world-v013"?"world-v013":"world-v012";p.delete("mode");p.set("mode",mode);}
+ else if(path==="gno3d/village.html"){const realm=p.get("realm")==="v013"?"v013":"v012";p.delete("realm");p.set("realm",realm);}
  return p.toString();
 }
 const home="./#account-setup";
@@ -17,7 +17,7 @@ export function publicReleaseHtml(path,html){
   remove(/<details class="advanced">[\s\S]*?<\/details>/);
   remove(/<script type="module" src="\.\/launcher\.mjs"><\/script>/);
   html=html.replace(" Previous World Full progress is separate.","").replace(". New-world gates and map; separate blockchain progress.","").replace("</section>\n <p><a href=\"./village.html?realm=v012\">","</section>\n <p><a href=\"./village.html?realm=v012\">");
-  html=html.replace("<footer>","<details class=\"advanced\"><summary>Wallet help</summary><div class=\"links\"><a href=\"https://adena.app/\" target=\"_blank\" rel=\"noopener noreferrer\">Get Adena</a><a href=\"https://faucet.gno.land/\" target=\"_blank\" rel=\"noopener noreferrer\">Testnet faucet</a></div></details><footer>");
+  html=html.replace("<footer>","<details class=\"advanced\"><summary>Wallet help</summary><div class=\"links\"><a href=\"./?release=v013#account-setup\">Try V0.1.3 (new world)</a><a href=\"./?release=v012#account-setup\">V0.1.2 character and farm</a><a href=\"https://adena.app/\" target=\"_blank\" rel=\"noopener noreferrer\">Get Adena</a><a href=\"https://faucet.gno.land/\" target=\"_blank\" rel=\"noopener noreferrer\">Testnet faucet</a></div></details><footer>");
  }
  if(["gno3d/play.html","gno3d/village.html"].includes(path)){
   // Synchronous, before any module or RPC runs. No legacy realm reads or writes.

@@ -45,7 +45,7 @@ async function enterWorld(connect=false){
   // Revalidate the account and scope on this page, then read the authoritative profile.
   await openWorldEntry(connect?{...session,resume:session.connect}:session);
   const state=session.state();
-  if(v012&&!state.pending&&(!state.profile?.character||!state.snapshot?.claimed||(state.profile?.inventory?.role&&state.profile?.starter?.state!=="CLAIMED"))){location.replace(v013?releaseHome("v013"):"./#account-setup");return;}
+  if(v012&&!state.pending&&(!state.profile?.character||!state.snapshot?.claimed||(state.profile?.inventory?.role&&state.profile?.starter?.state!=="CLAIMED"))){if(v013)location.replace(releaseHome("v013"));else location.replace("./#account-setup");return;}
   if(full&&!v012&&state.snapshot?.claimed&&state.scope?.account){
    try{sessionStorage.setItem("growhaven-last-full-farm",state.scope.account);}catch{/* Optional label hint. */}
   }

@@ -32,12 +32,13 @@ import {createVillagePaving,alignPavingUV,roundedStreetGeometry} from "./assets/
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland,overlapsPavement} from "./assets/environment.mjs";
 const params=new URLSearchParams(location.search);
 if(!params.has("realm")){params.set("realm","v012");history.replaceState(null,"",location.pathname+"?"+params.toString()+location.hash);}
-const v013=params.get("realm")==="v013",v012=params.get("realm")==="v012"||v013,full=params.get("realm")==="full"||v012,realm=v013?WORLD_V013_REALM:v012?WORLD_V012_REALM:WORLD_FULL_REALM,release=v013?"v013":"v012";
+const v013=params.get("realm")==="v013",v012=params.get("realm")==="v012"||v013,full=params.get("realm")==="full"||v012,release=v013?"v013":"v012";
+let realm=v012?WORLD_V012_REALM:WORLD_FULL_REALM;if(v013)realm=WORLD_V013_REALM;
 const layout=professionScene(full,v012,params.get("estate")),estate=layout.estate,STATIONS=layout.stations;
 const el=id=>document.getElementById(id),reader=full?createWorldReader(createRpc(),realm):createWorldReader();
-if(full){el("return-farm").href=v012?releaseFarm(release,"starter"):"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent=v013?"V0.1.3 · Testnet":v012?"Testnet":"Legacy world";document.querySelector(".village-support a").href=v012?(v013?releaseHome(release):"./onboarding-v012.html"):"./world-play.html?realm=full";}
+if(full){el("return-farm").href=v012?"./play.html?mode=world-v012&workspace=starter":"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");if(v013)el("return-farm").href=releaseFarm(release,"starter");document.querySelector(".village-header small").textContent=v013?"V0.1.3 · Testnet":v012?"Testnet":"Legacy world";document.querySelector(".village-support a").href=v012?(v013?releaseHome(release):"./onboarding-v012.html"):"./world-play.html?realm=full";}
 if(!full)document.querySelector(".village-header small").textContent="Legacy world";
-document.body.dataset.worldVersion=v012?release:full?"full":"legacy";
+document.body.dataset.worldVersion=v012?"v012":full?"full":"legacy";if(v013)document.body.dataset.worldVersion="v013";
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="",activeCafeZone="food",cafeFocus=null,cafeMode=null,activateCafe=()=>false,animateConfirmed=()=>{};
 const WORLD_SCALE=2.4, EDGE=layout.edge;
 const portalEstate=s=>v012&&!estate&&s?.portal?({well:"chef",workshop:"craftsman"})[s.id]:null;
@@ -316,7 +317,7 @@ async function startScene(){
   lamp(side*8.95,0);
  }
  if(!v012||estate)renderer.domElement.dataset.plazaSeating=estate?"0":"4";
- renderer.domElement.dataset.worldVersion=v012?release:full?"full":"legacy";
+ renderer.domElement.dataset.worldVersion=v012?"v012":full?"full":"legacy";if(v013)renderer.domElement.dataset.worldVersion="v013";
  renderer.domElement.dataset.professionGates=STATIONS.filter(s=>portalEstate(s)).map(s=>portalEstate(s)).join(",");
  // Landscaping stays in cohesive garden pockets instead of placing
  // independent furniture across intersections.

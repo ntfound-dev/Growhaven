@@ -6,6 +6,7 @@ on:
     paths:
       - 'contracts/v014/**'
       - 'script/prepare-v014-release.py'
+      - 'script/v014-unsigned-preflight.mjs'
       - 'release-tools/v014-onboarding-local.sh'
       - '.github/workflows/v014-onboarding.yml'
 permissions:
@@ -45,3 +46,23 @@ jobs:
             ${{ runner.temp }}/v014-onboarding.log
             ${{ runner.temp }}/v014-onboarding/manifest.json
           if-no-files-found: warn
+  unsigned-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check exact bundle and public Onyx metadata (read only)
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          python3 script/prepare-v014-release.py "$work/candidate"
+          node script/v014-unsigned-preflight.mjs "$work/candidate"
+          mkdir -p "$RUNNER_TEMP/v014-preflight"
+          cp "$work/candidate/"{manifest,preflight}.json "$RUNNER_TEMP/v014-preflight/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v014-unsigned-preflight
+          path: ${{ runner.temp }}/v014-preflight/

@@ -188,4 +188,11 @@ tx a "$world" DineAtCafe -args "$c" -args mineralWater -args 3
 same "$world.Needs(\"$a\")" 'v1|97,100,100'
 same "$world.ProfessionTaskState(\"$a\")" 'v1|Farmer|false|true|false'
 same "$world.ProfessionTaskState(\"$c\")" 'v1|Chef|true|true|true'
+# All figures derive from actual settled transactions: Chef earned 7, spent 5.
+# Starter grant 20 is not operating income; Farmer spent 7 on food/drink.
+same "$world.ProfessionEarnings(\"$c\")" 'v1|Chef|20|0|7|5|0|0|2|2|22|0'
+same "$world.ProfessionEarnings(\"$a\")" 'v1|Farmer|20|0|0|7|0|0|-7|-7|13|0'
+same "$world.ProfessionEarnings(\"$d\")" 'v1|Craftsman|20|0|0|0|0|0|0|0|20|0'
+same "$world.ProfessionEarnings(\"$e\")" 'unclaimed'
+echo "PASS actual Coin earnings, grant separation and net cash-flow"
 echo "PASS V014 direct onboarding, four free starters, replay guards, cross-profession tasks and real food/drink recovery"

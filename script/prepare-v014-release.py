@@ -38,7 +38,7 @@ def patch(target):
     replace(target,"productive-nft.gno",'name,image:="Farmland expansion",landImageBase64','name,image:="Farmland expansion",estateArtBase64("land")')
     replace(target,"productive-nft.gno",'name=ranchExpansionName(kind);image=facilityImageBase64','name=ranchExpansionName(kind);image=estateArtBase64(kind)')
     replace(target,"productive-nft.gno",'name=kind+" facility expansion";image=facilityImageBase64','name=kind+" facility expansion";image=estateArtBase64(kind)')
-    for name in ("onboarding.gno","profession-tasks.gno","character-nft.gno","character-art.gno","estate-art.gno"):
+    for name in ("onboarding.gno","profession-tasks.gno","character-nft.gno","character-art.gno","estate-art.gno","earnings.gno"):
         (target/name).write_text((ROOT/"contracts/v014"/name).read_text())
 
 def build(dst):
@@ -62,7 +62,7 @@ def build(dst):
                 (target/p.name).write_text(s)
             if old=="growhaven_v0_1_3": patch(target)
             packages.append({"realm":PREFIX+new,"files":{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
-        manifest={"schema":1,"release":"growhavenV0.1.4","stage":"development-incomplete","broadcast_authorized":False,"chain":"onyx-1","source_commit":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),"packages":packages,"existing_dependency":PREFIX+"grow","implemented":["direct-profession","atomic-free-starter","profession-trade-tasks","character-needs-retained","cafe-cooperation","character-nft-identity-bound","embedded-character-and-estate-art"],"blocked":["paid-packs","social-verification","migration","frontend-v014","public-simulation","release-audit"]}
+        manifest={"schema":1,"release":"growhavenV0.1.4","stage":"development-incomplete","broadcast_authorized":False,"chain":"onyx-1","source_commit":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),"packages":packages,"existing_dependency":PREFIX+"grow","implemented":["direct-profession","atomic-free-starter","profession-trade-tasks","character-needs-retained","cafe-cooperation","character-nft-identity-bound","embedded-character-and-estate-art","coin-earnings-summary"],"blocked":["paid-packs","social-verification","migration","frontend-v014","public-simulation","release-audit"]}
         (dst/"manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n")
     print("Unsigned incomplete V014 candidate. Do not deploy.")
 

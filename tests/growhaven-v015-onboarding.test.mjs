@@ -307,3 +307,15 @@ test("V015 existing exchange parses and reviews cosmetic NFTs without changing l
  assert.ok(review.rows.some(([k,v])=>k==="Collection"&&v==="Cosmetic"));
  assert.ok(review.rows.some(([k,v])=>k==="Total payment"&&v==="5.0 GROW"));
 });
+
+import {characterV012Call,createCharacterV015Adapter} from "../gno3d/chain/character-v012.mjs";
+test("V015 character creation and direct profession selection use the existing identity transport",async()=>{
+ for(const command of [{action:"CreateCharacter",args:["NewFarmer","male",1]},{action:"CreateCharacterWithReferral",args:["NewFarmer","male",1,"GH-1"]},{action:"StartProfession",args:["Farmer"]}]){
+  assert.equal(characterV012Call(account,WORLD_V015_REALM,command).messages[0].value.pkg_path,WORLD_V015_REALM);
+ }
+ for(const action of ["Claim","SelectProfession","ChangeProfession","OpenSecondBusiness"])assert.throws(()=>characterV012Call(account,WORLD_V015_REALM,{action,args:[]}));
+ let connected=false;
+ const api=createCharacterV015Adapter({wallet:{connect:async()=>{connected=true;return account;}},storage:{},readiness:async()=>null});
+ await assert.rejects(api.connect(),/Verified V015/);
+ assert.equal(connected,false);
+});

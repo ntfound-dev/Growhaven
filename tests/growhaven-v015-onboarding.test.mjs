@@ -282,3 +282,15 @@ test("V015 market cannot connect before verified readiness",async()=>{
  await assert.rejects(adapter.connect(),/Verified V015/);
  assert.equal(connected,false);
 });
+
+import {v015SessionActionAllowed} from "../gno3d/chain/gameplay-session.mjs";
+test("V015 delegated production excludes paid, ownership and permanent role operations",()=>{
+ const cases=[["Farmer","PlantLandCrop",[0,"wheat"]],["Rancher","FeedLivestock",[1,"corn"]],["Chef","StartRecipe",[0,"breakfast"]],["Craftsman","StartCraft",[0,"fence"]]];
+ for(const [role,action,args] of cases){
+  const profile={role,state:"CLAIMED",claimed:true};
+  assert.equal(v015SessionActionAllowed(profile,{action,args}),true);
+  for(const [other,act,a] of cases)if(other!==role)assert.equal(v015SessionActionAllowed(profile,{action:act,args:a}),false);
+  for(const act of ["BuyGrowPack","Approve","BuyNFT","ListNFT","CosmeticEquip","CosmeticTransfer","StartProfession","ClaimProfessionStarter","BuySupply","SellProduce","CreateOrder","CreateBarter","OpenSecondBusiness","ChangeProfession"])assert.equal(v015SessionActionAllowed(profile,{action:act,args:[]}),false);
+  assert.equal(v015SessionActionAllowed({...profile,claimed:false},{action,args}),false);
+ }
+});

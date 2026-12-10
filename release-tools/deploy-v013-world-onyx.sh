@@ -8,7 +8,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${GITHUB_REPOSITORY:-}" == ntfound-dev/Growhaven && "${GITHUB_REF:-}" == refs/heads/main ]] || fail "Unexpected repository or ref"
 [[ "${REVIEW_COMMIT:-}" =~ ^[0-9a-f]{40}$ && "$(git -C "$root" rev-parse HEAD)" == "$REVIEW_COMMIT" ]] || fail "Wrong source commit"
 [[ "${GNO_CHAIN_ID:-}" == onyx-1 && "${GNO_RPC_URL:-}" == https://rpc.onyx.testnets.gno.land:443 && "${GNO_DEPLOYER_ADDRESS:-}" == g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v ]] || fail "Wrong Onyx scope"
-[[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${APPROVAL:-}" == 'DEPLOY growhavenV0.1.3 WORLD' ]] || fail "Explicit manual approval required"
+[[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${APPROVAL:-}" == 'DEPLOY growhavenV0.1.3 WORLD REWARDS OFF' ]] || fail "Explicit manual approval required"
 [[ "${MAX_DEPOSIT_GNOT:-}" =~ ^([1-9]|[1-8][0-9]|90)$ ]] || fail "Deposit cap must be whole GNOT 1–90"
 V013_PACKAGE=growhaven_v0_1_3
 [[ -n "${GNO_MNEMONIC:-}" && -n "${GNO_KEY_PASSWORD:-}" && "$GNO_MNEMONIC" != *$'\n'* && "$GNO_KEY_PASSWORD" != *$'\n'* ]] || fail "Wallet secrets missing or invalid"

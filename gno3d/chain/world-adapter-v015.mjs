@@ -35,7 +35,9 @@ export function createV015WorldAdapter({rpc=createRpc(),transport, ...options}={
   submit(scope,command){check(scope);return manual.gameplay(command,true);},
   async receipt(scope,hash){check(scope);const pending=manual.pending();if(pending?.state!=="hash"||pending.hash!==normalizeHash(hash))throw Error("Unknown V015 transaction");return manual.receipt();},
   async acknowledgeUnknown(scope){check(scope);await manual.acknowledgeUnknown(true);},
-  sessionStatus:()=>({available:false}),
-  isDelegated:()=>false
+  sessionStatus:()=>manual.sessionStatus?.()??{available:false},
+  isDelegated:command=>manual.isDelegated?.(command)===true,
+  enableGameplay(scope,confirmed){check(scope);return manual.enableGameplay(confirmed);},
+  endGameplay(scope,confirmed){check(scope);return manual.endGameplay(confirmed);}
  });
 }

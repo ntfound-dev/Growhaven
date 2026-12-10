@@ -46,9 +46,6 @@ if ! printf '%s\n' "$GNO_KEY_PASSWORD" | env -u GNO_KEY_PASSWORD gnokey -home "$
 fi
 unset GNO_KEY_PASSWORD
 node "$root/script/onyx-diagnostics.mjs" success "$work/result.log" | tee "$RUNNER_TEMP/v013-world-simulation.txt"
-grep -Eq '^(Gas used|Estimated gas): [1-9][0-9]*
+grep -Eq '^(Gas used|Estimated gas): [1-9][0-9]*$' "$RUNNER_TEMP/v013-world-simulation.txt" || fail "Numeric gas estimate unavailable"
 node "$root/script/v013-unsigned-preflight.mjs" "$work/bundle"
-printf '### V0.1.3 World simulation only\n\n- Source: `%s`\n- Realm: `%s`\n- No broadcast; package remains absent.\n' "$REVIEW_COMMIT" "$realm" >> "$GITHUB_STEP_SUMMARY"
- "$RUNNER_TEMP/v013-world-simulation.txt" || fail "Numeric gas estimate unavailable"
-node "$root/script/v013-unsigned-preflight.mjs" "$work/bundle"
-printf '### V0.1.3 World simulation only\n\n- Source: `%s`\n- Realm: `%s`\n- No broadcast; package remains absent.\n' "$REVIEW_COMMIT" "$realm" >> "$GITHUB_STEP_SUMMARY"
+printf '### V0.1.3 World simulation only\n\n- Source: `%s`\n- Realm: `%s`\n- No broadcast; packages remain absent.\n' "$REVIEW_COMMIT" "$realm" >> "$GITHUB_STEP_SUMMARY"

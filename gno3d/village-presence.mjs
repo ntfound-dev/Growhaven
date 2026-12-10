@@ -3,7 +3,7 @@ export function createPresence({send=async body=>{
  const response=await fetch("/api/village-presence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(4500),keepalive:body.op==="leave"});
  const value=await response.json();if(!response.ok)throw Error(value.error??"Village presence busy");return value;
 },makeToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join(""),onStatus=()=>{},onVisitors=()=>{},world="legacy"}={}){
- if(!["legacy","v012","v013"].includes(world))throw Error("Invalid village world");
+ if(!["legacy","v012","v013","v015"].includes(world))throw Error("Invalid village world");
  const scoped=body=>send(world==="legacy"?body:{...body,world});
  let token=null,inflight=false,nextAt=0,generation=0;
  function stop(notify=true){

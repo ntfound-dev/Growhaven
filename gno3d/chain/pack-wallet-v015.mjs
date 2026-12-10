@@ -43,7 +43,7 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
  async function allowance(owner){return parseGrowAmount(await rpc.queryRealm(GROW_REALM,"Allowance",[owner,verifiedWorldActor]),GROW_MAX);}
  return {
   connect:()=>task(async()=>{scope=null;await checkRelease();const account=await wallet.connect();if(!validAddress(account)||account===verifiedWorldActor||account===PACK_TREASURY)throw Error("Invalid pack buyer");scope=chainScope(GNO_CHAIN_ID,WORLD_V015_REALM,account);journal.read(scope);return scope;}),
-  resume:expected=>task(async()=>{scope=null;await checkRelease();const account=await wallet.account();if(account!==expected||!validAddress(account)||account===verifiedWorldActor||account===PACK_TREASURY)throw Error("Wallet account changed; reconnect");scope=chainScope(GNO_CHAIN_ID,WORLD_V015_REALM,account);journal.read(scope);return scope;}),
+  resume:expected=>task(async()=>{scope=null;await checkRelease();const account=await wallet.account();if((expected!==undefined&&account!==expected)||!validAddress(account)||account===verifiedWorldActor||account===PACK_TREASURY)throw Error("Wallet account changed; reconnect");scope=chainScope(GNO_CHAIN_ID,WORLD_V015_REALM,account);journal.read(scope);return scope;}),
   worldAction:(action,args,confirmed)=>task(async()=>{
    const c=await live();
    if(confirmed!==true||journal.read(c))throw Error("Explicit manual approval required");

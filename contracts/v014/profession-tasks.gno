@@ -3,14 +3,14 @@ package growhaven_v0_1_4
 import "strconv"
 
 // Bounded onboarding evidence, no extra rewards, no minting.
-// Only settled player Coin orders qualify. No NPC/self trades.
+// Only settled player Coin orders and direct player Cafe purchases qualify. No NPC/self trades.
 // This proves a trade with another profession, not origin of fungible stock.
 func professionTradeMatch(buyer,seller,item string)bool{
  if !validRole(buyer)||!validRole(seller)||buyer==seller{return false}
  switch seller{
  case "Farmer":return (buyer=="Rancher"||buyer=="Chef")&&(item=="wheat"||item=="corn"||item=="vegetables")
  case "Rancher":return (buyer=="Chef"&&(item=="eggs"||item=="milk"||item=="honey"))||(buyer=="Farmer"&&item=="fertilizer")
- case "Chef":return item=="bread"||item=="breakfast"||item=="soup"
+ case "Chef":return cafeItemIndex(item)>=0
  case "Craftsman":return item=="tool"||item=="parts"||item=="furniture"
  }
  return false

@@ -96,4 +96,39 @@ tx b "$world" DeliverOrder -args 1
 same "$world.ProfessionTaskState(\"$c\")" 'v1|Chef|false|true|false'
 same "$world.ProfessionTaskState(\"$b\")" 'v1|Rancher|false|false|true'
 deny 'delivery unavailable' b "$world" DeliverOrder -args 1
-echo "PASS V014 direct onboarding, four free starters, replay guards and settled cross-profession tasks"
+# All four professions lose needs through actual work; free recovery remains available.
+for key in a b c d; do
+ owner="${!key}"
+ same "$world.Needs(\"$owner\")" 'v1|100,100,100'
+ tx "$key" "$world" GatherWood
+ same "$world.Needs(\"$owner\")" 'v1|97,99,98'
+done
+tx d "$world" Recover -args basicMeal
+same "$world.Needs(\"$d\")" 'v1|97,100,98'
+tx d "$world" Recover -args water
+same "$world.Needs(\"$d\")" 'v1|97,100,100'
+tx d "$world" Recover -args rest
+same "$world.Needs(\"$d\")" 'v1|100,100,100'
+# Real Chef production. No stock injection or artificial need mutation.
+tx c "$world" StartRecipe -args 0 -args bread
+tx c "$world" StartRecipe -args 1 -args mineralWater
+tx c "$world" SetCafeMenu -args bread -args 4
+tx c "$world" SetCafeMenu -args mineralWater -args 3
+tx c "$world" SetCafeOpen -args true
+sleep 46
+tx c "$world" FinishMeal -args 0
+tx c "$world" FinishMeal -args 1
+same "$world.ProfessionTaskState(\"$c\")" 'v1|Chef|true|true|false'
+deny 'cafe closed or stale price' a "$world" BuyCafeMeal -args "$c" -args bread -args 5
+same "$world.Needs(\"$a\")" 'v1|97,99,98'
+same "$world.ProfessionTaskState(\"$a\")" 'v1|Farmer|false|false|false'
+tx a "$world" BuyCafeMeal -args "$c" -args bread -args 4
+same "$world.Needs(\"$a\")" 'v1|97,99,98'
+tx a "$world" EatFood -args bread
+same "$world.Needs(\"$a\")" 'v1|97,100,98'
+deny 'food unavailable' a "$world" EatFood -args bread
+tx a "$world" DineAtCafe -args "$c" -args mineralWater -args 3
+same "$world.Needs(\"$a\")" 'v1|97,100,100'
+same "$world.ProfessionTaskState(\"$a\")" 'v1|Farmer|false|true|false'
+same "$world.ProfessionTaskState(\"$c\")" 'v1|Chef|true|true|true'
+echo "PASS V014 direct onboarding, four free starters, replay guards, cross-profession tasks and real food/drink recovery"

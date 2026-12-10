@@ -1,3 +1,4 @@
+import {parseFencePortfolio} from "./farmer-fences.mjs";
 import {parseCharacter,parseStarter} from "./character-v012.mjs";
 import {WORLD_REALM,WORLD_FULL_REALM,GROW_REALM,isWorldRealm,createRpc,validAddress,parseSnapshot,isFullWorldRealm,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
 import {parseInventory,parseProduction,parseOrderCount,parseOrder,parseBarter} from "./economy-contract.mjs";
@@ -96,7 +97,8 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
     const m=/^\((\d+) int\)$/.exec(property.trim());if(!m||snapshot.claimed&&!character||starter.state==="CLAIMED"&&Number(m[1])===0)throw Error("Inconsistent V0.1.2 profile");
     identity={character,starter,propertyId:Number(m[1])};
    }
-   return {account,height:network.height,snapshot,inventory,production,needs,scores,...(full?{happiness,business}:{}),...identity};
+   const fenceNFTs=realm===WORLD_V013_REALM&&snapshot.claimed?await query("FencePortfolio",account).then(parseFencePortfolio).catch(()=>null):null;
+   return {account,height:network.height,snapshot,inventory,production,needs,scores,...(full?{happiness,business}:{}),...identity,...(realm===WORLD_V013_REALM?{realm,fenceNFTs}:{})};
   },
   async barters(before){
    if(!full)throw Error("Barter requires World Full");

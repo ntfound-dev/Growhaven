@@ -1,3 +1,5 @@
+import {WORLD_V013_REALM} from "./chain/gno-rpc.mjs";
+const v013=p=>p?.realm===WORLD_V013_REALM;
 // V0.1.2 compatibility: a single starter NFT enables slot 0 in gameplay.
 // Existing paid titles keep their native slots (6+). Old crops can be recovered,
 // but retired starter slots cannot be replanted through this client.
@@ -7,15 +9,15 @@ export function singleStarterPlot(profile){
 }
 export function farmlandPlantable(profile,index){
  const land=profile?.business?.land;
- return Number.isInteger(index)&&index>=0&&index<(land?.length??0)&&(!singleStarterPlot(profile)||index===0||index>=6);
+ return Number.isInteger(index)&&index>=0&&index<(land?.length??0)&&(v013(profile)||!singleStarterPlot(profile)||index===0||index>=6);
 }
 export function farmlandVisible(profile,index,bed){
  if(farmlandPlantable(profile,index))return true;
- return singleStarterPlot(profile)&&index>0&&index<6&&!!(profile.business?.land?.[index]?.ready||bed?.job?.ready);
+ return !v013(profile)&&singleStarterPlot(profile)&&index>0&&index<6&&!!(profile.business?.land?.[index]?.ready||bed?.job?.ready);
 }
 export function farmlandPlotCount(profile){
  const count=profile?.business?.land?.length??0;
- return singleStarterPlot(profile)?Math.max(0,count-5):count;
+ return !v013(profile)&&singleStarterPlot(profile)?Math.max(0,count-5):count;
 }
 export function assertFarmlandPlantCommand(profile,command){
  if(!singleStarterPlot(profile))return;
@@ -43,13 +45,13 @@ export function landOffer(profile){
 export function landFieldAccess(profile,index){
  const offer=landOffer(profile);
  if(!offer||!Number.isInteger(index)||index<0||index>=offer.max)return null;
- return {...offer,index,field:index+1,isOwned:farmlandPlantable(profile,index),paidCount:Math.max(0,offer.owned-6),latestExpansion:offer.owned>6?offer.owned-1:null};
+ return {...offer,index,field:index+1,isOwned:farmlandPlantable(profile,index),paidCount:Math.max(0,offer.owned-(v013(profile)?1:6)),latestExpansion:offer.owned>(v013(profile)?1:6)?offer.owned-1:null};
 }
 export function nearestLandSlot(slots,profile,x,z,radius=3.05){
  const offer=landOffer(profile);if(!offer)return null;
  let best=null,distance=radius;
  for(let i=0;i<Math.min(offer.max,slots.length);i++){
-  if(singleStarterPlot(profile)&&i>0&&i<6&&!farmlandVisible(profile,i))continue;
+  if(!v013(profile)&&singleStarterPlot(profile)&&i>0&&i<6&&!farmlandVisible(profile,i))continue;
   const p=slots[i],d=Math.hypot(x-p.x,z-p.z);
   if(d<distance){distance=d;best={i,x:p.x,z:p.z,owned:farmlandVisible(profile,i)};}
  }

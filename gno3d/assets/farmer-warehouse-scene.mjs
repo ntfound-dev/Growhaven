@@ -1,4 +1,5 @@
-import {createRpc,WORLD_V012_REALM} from "../chain/gno-rpc.mjs";
+import {readProfessionEquipment} from "../chain/profession-equipment.mjs";
+import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "../chain/gno-rpc.mjs";
 import {singleStarterPlot} from "../land-market.mjs";
 export const farmerRackKinds=Object.freeze(["hoe","sickle","wateringCan","sprayer","irrigationKit"]);
 export function ownedRackTools(tools){return new Map((tools??[]).filter(t=>farmerRackKinds.includes(t.kind)&&Number.isSafeInteger(t.id)&&t.id>0).map(t=>[t.kind,t]));}
@@ -41,12 +42,12 @@ export function createFarmerRackReader({rpc=createRpc(),parse}){
  let key="",generation=0;
  function reset(){key="";generation++;}
  async function read(profile,scope,render){
-  if(scope?.realm!==WORLD_V012_REALM||!singleStarterPlot(profile)){reset();render([]);return;}
-  const next=JSON.stringify([scope.account,profile.height,profile.propertyId]);
+  if(!isStarterWorldRealm(scope?.realm)||!singleStarterPlot(profile)){reset();render([]);return;}
+  const next=JSON.stringify([scope.account,scope.realm,profile.height,profile.propertyId]);
   if(next===key)return;
   const previous=key;key=next;const ticket=++generation;
-  if(!previous||JSON.parse(previous)[0]!==scope.account)render([]);
-  try{const tools=parse(await rpc.queryRealm(scope.realm,"FarmEquipmentState",scope.account));if(ticket===generation)render(tools);}
+  if(!previous||(JSON.parse(previous)[0]!==scope.account||JSON.parse(previous)[1]!==scope.realm))render([]);
+  try{const tools=scope.realm===WORLD_V013_REALM?await readProfessionEquipment(rpc,scope,"Farmer"):parse(await rpc.queryRealm(scope.realm,"FarmEquipmentState",scope.account));if(ticket===generation)render(tools);}
   catch{if(ticket===generation){key="";render(null);}}
  }
  return {read,reset};

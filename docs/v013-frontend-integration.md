@@ -5,3 +5,6 @@ Pending: character onboarding with referral, entry and all active routes, versio
 
 ## Checkpoint 2
 Checkpoint 1 CI: frontend 48475357000, browser 48475356933, public proof 48475356985 all passed. Added V013 character creation and optional immutable referral, scoped onboarding adapter and pending journal, strict referral profile/history parser and share-link generator, scoped Market conversion/page/order/service readers. Launcher referral field remains hidden until coordinated gameplay cutover. Legacy defaults unchanged. New unit tests pending CI; no player transaction or Vercel cutover. Remaining: actual routes, all profession gameplay, inventory/equipment/fence UI, ranked board and referral UI, production session test and deployment.
+
+## Checkpoint 3
+Checkpoint 2 frontend 48477140845 and browser 48477140819 passed. Added version-aware farmland access (base slot 0, paid slots 1+ on V013), scoped field actions and care, on-chain equipped flags for all 18 equipment types through shared reader, manual equip/unequip UI, authoritative fence portfolio/install/remove, Craftsman fence NFT collection. V012 default routes remain unchanged. Tests pending; live gameplay, UI on real V013 account, NFT portfolio extensions, remaining route work, ranked/referral UI and actual Adena session still pending. No funding or SC changes.

@@ -1,3 +1,4 @@
+import {WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
 // Render V0.1.2 production only. All writes go through the existing wallet/session controller.
 import {chefRecipes,craftsmanRecipes,recipeInputs,collectProduction} from "../chain/production-v012-catalog.mjs";
 import {workshopStationId} from "../workshop-scene.mjs";
@@ -16,6 +17,7 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  const station=workshopStationId(atStation()),now=Math.floor(Date.now()/1000);
  if(tab!=="stock"){const stats=make("div",undefined,"estate-production-stats");stats.append(make("span",b.used+"/"+b.capacity+" storage"));section.append(stats);}
  const choices=[];
+ const isNFT=item=>!!catalog[item]?.nft||d.realm===WORLD_V013_REALM&&!chef&&item==="fence";
  const tile=(item,description,action,req=[],type="",key=item)=>{
   const row=make("article",undefined,"estate-recipe"),copy=make("div",undefined,"estate-recipe-copy"),top=make("div",undefined,"estate-recipe-title");
   if(item)row.append(artFor(item));top.append(make("strong",human(item)));if(type)top.append(make("small",type,"estate-recipe-tag"));copy.append(top,make("p",description));
@@ -44,24 +46,24 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
   for(const item of names)tile(item,(inv[item]??0)+" available",button(tab==="food"?"Eat":"Drink",()=>{if(isAtRoom(room))submit({action:"EatFood",args:[item]});},locked));
   const recovery=tab==="food"?"basicMeal":"water",fallback=button(tab==="food"?"Eat basic meal":"Drink water",()=>{if(isAtRoom(room))submit({action:"Recover",args:[recovery]});},locked);if(!choices.length)fallback.classList.add("estate-primary");showChoice();section.append(fallback);return;
  }
- if(!chef&&tab==="catalog"){heading("Equipment catalogue");for(const [item,r] of Object.entries(catalog))tile(item,r.seconds+"s at "+human(r.station),null,recipeInputs(r,inv),r.nft?"NFT":"");return;}
+ if(!chef&&tab==="catalog"){heading("Equipment catalogue");for(const [item,r] of Object.entries(catalog))tile(item,r.seconds+"s at "+human(r.station),null,recipeInputs(r,inv),isNFT(item)?"NFT":"");return;}
  heading(chef?"Cooking stations":station==="pickup"?"Pickup counter":station?human(station)+" bench":"Production");
  if(!jobs.length){line("Production stations unavailable.");return;}
  if(!chef&&station==="pickup"){
-  for(const [i,j] of jobs.entries())if(j.ready)tile(j.item,"Slot "+(i+1)+": "+(j.ready<=now?"Ready to collect":"In production"),button("Collect",()=>{if(workshopStationId(atStation())==="pickup"&&isAtRoom(room))submit(collectProduction(role,j.item,i));},locked||j.ready>now||(!catalog[j.item]?.nft&&b.used>=b.capacity)),[],catalog[j.item]?.nft?"NFT":"","pickup:"+i);
+  for(const [i,j] of jobs.entries())if(j.ready)tile(j.item,"Slot "+(i+1)+": "+(j.ready<=now?"Ready to collect":"In production"),button("Collect",()=>{if(workshopStationId(atStation())==="pickup"&&isAtRoom(room))submit(collectProduction(role,j.item,i,d.realm));},locked||j.ready>now||(!isNFT(j.item)&&b.used>=b.capacity)),[],isNFT(j.item)?"NFT":"","pickup:"+i);
   if(!choices.length)line("Nothing to collect yet. Start crafting at a workbench.");
   showChoice();return;
  }
  const slots=make("nav",undefined,"estate-production-slots");for(const [i,j] of jobs.entries()){const a=button("Station "+(i+1)+": "+(!j.ready?"Free":j.ready<=now?"Ready":"Working"),()=>setSlot(i));a.setAttribute("aria-pressed",String(i===slot));slots.append(a);}section.append(slots);
 
  const job=jobs[slot];if(!job){line("Select a station.");return;}
- if(job.ready){tile(job.item,job.ready<=now?"Ready to collect":"Finishes in "+Math.max(0,job.ready-now)+"s",chef?button("Collect",()=>{if(isAtRoom(room))submit(collectProduction(role,job.item,slot));},locked||job.ready>now||b.used>=b.capacity):null,[],catalog[job.item]?.nft?"NFT":"");if(!chef)line("Collect finished goods at Pickup.");else showChoice();return;}
+ if(job.ready){tile(job.item,job.ready<=now?"Ready to collect":"Finishes in "+Math.max(0,job.ready-now)+"s",chef?button("Collect",()=>{if(isAtRoom(room))submit(collectProduction(role,job.item,slot,d.realm));},locked||job.ready>now||b.used>=b.capacity):null,[],isNFT(job.item)?"NFT":"");if(!chef)line("Collect finished goods at Pickup.");else showChoice();return;}
  if(chef){const next=b.kitchenStock.nextWater;section.append(button("Gather recipe water",()=>{if(isAtRoom(room))submit({action:"GatherKitchenWater",args:[]});},locked||now<next||b.used>=b.capacity));}
  const entries=Object.entries(catalog).filter(([,r])=>chef||r.station===station);
  if(!entries.length){line("Walk to a marked production bench to craft equipment.");return;}
  heading(chef?"Choose a recipe":"Recipes at this bench");
  for(const [item,r] of entries){const req=recipeInputs(r,inv),enough=req.every(x=>x.owned>=x.required),duplicate=r.nft&&jobs.some(j=>j.ready&&j.item===item);
-  tile(item,r.seconds+"s base time",button(duplicate?"In progress":!enough?"Missing items":chef?"Cook":"Craft",()=>{if(isAtRoom(room)&&(chef||workshopStationId(atStation())===r.station))submit({action:chef?"StartRecipe":"StartCraft",args:[slot,item]});},locked||!enough||duplicate),req,r.nft?"NFT":"");
+  tile(item,r.seconds+"s base time",button(duplicate?"In progress":!enough?"Missing items":chef?"Cook":"Craft",()=>{if(isAtRoom(room)&&(chef||workshopStationId(atStation())===r.station))submit({action:chef?"StartRecipe":"StartCraft",args:[slot,item]});},locked||!enough||duplicate),req,isNFT(item)?"NFT":"");
  }
  showChoice();
 }

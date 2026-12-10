@@ -1,5 +1,5 @@
 import {mountAutoSignPresentation} from "../assets/auto-sign-ui.mjs";
-import {WORLD_FULL_REALM,isFullWorldRealm,WORLD_V012_REALM} from "./gno-rpc.mjs";
+import {WORLD_FULL_REALM,isFullWorldRealm,WORLD_V012_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
 import {fresh} from "../farm.mjs";
 import {assertFarmlandPlantCommand} from "../land-market.mjs";
 import {namedGoods} from "./economy-contract.mjs";
@@ -136,7 +136,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  });
  const actCommand=(command,{onSubmitted,onConfirmed}={})=>task(async()=>{
   if(typeof session.submitCommand!=="function")throw Error("World actions are unavailable in Valley");
-  if(state().scope?.realm===WORLD_V012_REALM)assertFarmlandPlantCommand(state().profile,command);
+  if(isStarterWorldRealm(state().scope?.realm))assertFarmlandPlantCommand(state().profile,command);
   const delegated=session.isDelegated?.(command)===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":"Confirm in Adena to continue.");
   const result=await session.submitCommand(command);
   // A returned hash is submission evidence, not final confirmation. Presentation only.

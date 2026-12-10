@@ -1,3 +1,4 @@
+import {bindSceneCosmetics} from "./assets/scene-cosmetics-v015.mjs";
 import {releaseHome,releaseFarm,releaseVillage} from "./chain/release-route.mjs";
 import {mountGrowExchange} from "./market-v012.mjs";
 import {gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "./profession-estates.mjs";
@@ -51,7 +52,8 @@ function moveVillage(x,z,dx,dz,obstacles){
  for(let i=0;i<steps;i++){const xx=Math.max(-EDGE,Math.min(EDGE,x+dx/steps)),zz=Math.max(-EDGE,Math.min(EDGE,z+dz/steps));if(!blocked(xx,z,obstacles,.38))x=xx;if(!blocked(x,zz,obstacles,.38))z=zz;}
  return {x,z};
 }
-const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,session:full?createVillageSession(createWorldWallet({realm,gameplayFactory:full?async()=>{const sdk=await import("./assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});}:null,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:command=>animateConfirmed(command),onChange:()=>{renderViews();updateDock();hud.refresh();}});
+let syncSceneCosmetics=()=>{};
+const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,session:full?createVillageSession(createWorldWallet({realm,gameplayFactory:full?async()=>{const sdk=await import("./assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});}:null,wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})}),reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:command=>animateConfirmed(command),onChange:()=>{syncSceneCosmetics();renderViews();updateDock();hud.refresh();}});
 const exchange=v012?mountGrowExchange({realm,worldState:()=>trading.state(),connectWorld:()=>trading.connect(),syncWorld:()=>trading.sync(),canPublishService:id=>estateCanProduce(trading.state().data,id==="well"?"chef":"craftsman")}):null;
 function openExchange(id){const state=trading.state();if(!exchange||state.busy||state.pending){if(state.pending)el("village-wallet-hud").click();return;}if(near!==id){el("guide-start").click();return;}exchange.open(id);}
 const hud=mountVillageHUD({full,v012,release,estate,trading,openDirectory:()=>{choose(null);setPanel(true);},openMap:()=>showMap(true),showFeed:()=>el("open-feed").click(),guideToExit:()=>{choose(STATIONS.find(s=>s.id==="farm"));setPanel(true);}});
@@ -463,17 +465,17 @@ async function startScene(){
  // Match the farm avatar's hat, shirt, straps, face, arms and two separate boots.
  // Same proportions, face, workwear and hat as the Private Farm avatar.
  function character(node,shirt){
-  const body=new T.Group();node.add(body);
-  box(body,0,.88,0,.55,.7,.36,shirt);box(body,0,.73,.195,.43,.41,.04,0x547b76);
+  const body=new T.Group();node.add(body);const parts={top:[],head:[],bottom:[],feet:[]};
+  parts.top.push(box(body,0,.88,0,.55,.7,.36,shirt),box(body,0,.73,.195,.43,.41,.04,0x547b76));
   mesh(body,new T.IcosahedronGeometry(.3,1),0xe0a879,0,1.43,0);
-  cyl(body,0,1.58,0,.48,.48,.08,0xdbb46a,16);cyl(body,0,1.72,0,.27,.34,.24,0xd4a352,16);cyl(body,0,1.635,0,.335,.35,.06,0x8c6643,16);
+  parts.head.push(cyl(body,0,1.58,0,.48,.48,.08,0xdbb46a,16),cyl(body,0,1.72,0,.27,.34,.24,0xd4a352,16));cyl(body,0,1.635,0,.335,.35,.06,0x8c6643,16);
   for(const side of [-1,1]){const ear=mesh(body,new T.IcosahedronGeometry(.075,1),0xd99e72,side*.285,1.42,0);ear.scale.set(.58,1.02,.72);box(body,side*.14,1.02,.226,.058,.055,.025,0xd7b46c);box(body,side*.12,1.46,.267,.045,.065,.035,0x47392d);}
   mesh(body,new T.IcosahedronGeometry(.052,1),0xd49a70,0,1.40,.29);box(body,0,1.33,.266,.09,.023,.024,0x8d634f);
   box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=mesh(body,new T.IcosahedronGeometry(.065,1),0xb97251,.10,1.13,.25);knot.scale.set(.8,1.05,.7);
   const legs=[],arms=[],knees=[];
-  for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.15,.64,0);body.add(leg);box(leg,0,-.12,0,.22,.24,.24,0x344a51);const knee=new T.Group();knee.position.y=-.24;leg.add(knee);box(knee,0,-.12,0,.21,.23,.23,0x344a51);box(knee,0,-.24,.07,.25,.14,.36,0x604936);legs.push(leg);knees.push(knee);
-   const arm=new T.Group();arm.position.set(side*.39,1.1,0);body.add(arm);box(arm,0,-.16,0,.22,.28,.25,shirt);box(arm,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(arm);}
-  return {body,legs,knees,arms,phase:0};
+  for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.15,.64,0);body.add(leg);parts.bottom.push(box(leg,0,-.12,0,.22,.24,.24,0x344a51));const knee=new T.Group();knee.position.y=-.24;leg.add(knee);parts.bottom.push(box(knee,0,-.12,0,.21,.23,.23,0x344a51));parts.feet.push(box(knee,0,-.24,.07,.25,.14,.36,0x604936));legs.push(leg);knees.push(knee);
+   const arm=new T.Group();arm.position.set(side*.39,1.1,0);body.add(arm);parts.top.push(box(arm,0,-.16,0,.22,.28,.25,shirt));box(arm,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(arm);}
+  return {body,legs,knees,arms,parts,phase:0};
  }
  function gait(rig,node,dx,dz,dt,now){
   const speed=dt>0?Math.hypot(dx,dz)/dt:0,strength=Math.min(1,speed/5.5);
@@ -482,6 +484,8 @@ async function startScene(){
   rig.body.rotation.x=approach(rig.body.rotation.x,0,12,dt);rig.body.position.y=approach(rig.body.position.y,reduced?0:Math.abs(Math.sin(rig.phase))*strength*.049+(speed<.025?.012*Math.sin(now*.0022):0),12,dt);
  }
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(estate?.spawn.x??0,0,estate?.spawn.z??6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
+ const sceneCosmetics=bindSceneCosmetics(T,{body:avatarRig.body,parts:avatarRig.parts,box,mesh});
+ syncSceneCosmetics=()=>{const s=trading.state();sceneCosmetics.sync(s.scope,s.data?.height,!!s.data&&!s.pending&&!s.busy);};syncSceneCosmetics();
  // Hand props exist only while the local presentation is playing.
  const hand=new T.Group();hand.position.set(0,-.43,.10);avatarRig.arms[1].add(hand);
  const estateRack=estate&&["Chef","Craftsman"].includes(estate.role)?(()=>{const room=cityInteriors.find(r=>r.id===(estate.role==="Chef"?"well":"workshop"));if(!room)return null;const rack=buildProfessionToolRack({T,parent:scene,box,mesh,role:estate.role,positions:Object.keys(estate.role==="Chef"?{a:1,b:1,c:1,d:1,e:1}:{a:1,b:1,c:1}).map((_,i)=>[room.h.x+room.h.w/2-.45,.95,room.h.z-room.h.d/2+.75+i*.7])});rack.attachCarry(hand);return rack;})():null;

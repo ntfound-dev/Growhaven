@@ -4,9 +4,10 @@ const slots=["hair","head","top","bottom","feet","accessory"];
 const label=s=>s.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
 export function mountWardrobeV015(root,{readMetadata,onEquip,onUnequip,onRestore}={}){
- let revision=0,selected="head";
+ let revision=0,selected="head",preview=null;
  function render({portfolio,ready=false,busy=false,characterId=0}){
   const current=++revision;
+  preview?.destroy();preview=null;
   root.replaceChildren();root.classList.add("profession-v015","wardrobe-v015");
   root.append(node("h2","Wardrobe"),node("p","Customize your character with owned cosmetics. Outfits do not increase Coin income.","v015-muted"));
   if(!portfolio?.created){root.append(node("p","Create your character first."));return;}
@@ -26,6 +27,15 @@ export function mountWardrobeV015(root,{readMetadata,onEquip,onUnequip,onRestore
   const frame=node("div","Character NFT","v015-portrait");
   if(characterId>0)void loadArt(frame,"GH_CHAR",characterId);
   portrait.append(frame,node("p","Character identity NFT · Non-transferable","v015-muted"));
+  const stage=node("div",null,"v015-model");portrait.append(stage);
+  const showModel=async()=>{try{
+   const metadata=characterId>0&&typeof readMetadata==="function"?await readMetadata("GH_CHAR",characterId):null;
+   if(!metadata||!["male","female"].includes(metadata.properties?.gender))return;
+   const {createWardrobePreview}=await import("./wardrobe-preview-v015.mjs");
+   if(current!==revision)return;
+   preview=createWardrobePreview(stage,metadata.properties.gender);preview.apply(portfolio);
+  }catch{if(current===revision){preview?.destroy();preview=null;stage.replaceChildren(node("p","3D preview unavailable.","v015-muted"));}}};
+  void showModel();
   const equipped=node("ul",null,"v015-equipped");
   for(const slot of slots){
    const item=portfolio.items.find(x=>x.slot===slot&&x.equipped);
@@ -50,5 +60,5 @@ export function mountWardrobeV015(root,{readMetadata,onEquip,onUnequip,onRestore
   closet.append(grid);body.append(portrait,closet);root.append(body);
   if(!ready)root.append(node("p","Wardrobe changes are unavailable until release activation.","v015-muted"));
  }
- return {render,destroy(){revision++;root.replaceChildren();}};
+ return {render,destroy(){revision++;preview?.destroy();preview=null;root.replaceChildren();}};
 }

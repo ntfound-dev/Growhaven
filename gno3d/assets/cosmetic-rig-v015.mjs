@@ -26,27 +26,31 @@ export function attachCosmeticRig(T,{body,parts,box,mesh}){
  for(const list of Object.values(parts))for(const object of list){
   if(defaults.has(object))continue;
   if(!object?.material?.color||Array.isArray(object.material))throw Error("Invalid avatar mesh");
-  const material=object.material.clone();object.material=material;owned.add(material);
-  defaults.set(object,material.color.getHex());
+  const original=object.material,material=original.clone();object.material=material;owned.add(material);
+  defaults.set(object,{color:material.color.getHex(),original});
  }
  const adornments=new T.Group();body.add(adornments);
+ // Scene factories may return globally cached materials. Never dispose those.
+ const own=m=>{m.material=m.material.clone();return m;};
+ const addBox=(...args)=>own(box(...args));
+ const addMesh=(...args)=>own(mesh(...args));
  const adorn=(kind,color)=>{
   const g=new T.Group();adornments.add(g);
   if(kind.endsWith("Backpack")){
-   box(g,0,.91,-.32,.43,.48,.23,color);box(g,0,1.07,-.44,.40,.12,.07,0xd3b17c);
-   for(const x of [-.16,.16])box(g,x,.91,.21,.065,.49,.035,color);
+   addBox(g,0,.91,-.32,.43,.48,.23,color);addBox(g,0,1.07,-.44,.40,.12,.07,0xd3b17c);
+   for(const x of [-.16,.16])addBox(g,x,.91,.21,.065,.49,.035,color);
   }else if(kind.endsWith("Glasses")){
    for(const x of [-.12,.12]){
-    box(g,x,1.46,.30,.18,.12,.045,0x604e39);box(g,x,1.46,.328,.14,.08,.015,color);
+    addBox(g,x,1.46,.30,.18,.12,.045,0x604e39);addBox(g,x,1.46,.328,.14,.08,.015,color);
    }
-   box(g,0,1.46,.30,.08,.035,.045,0x604e39);
+   addBox(g,0,1.46,.30,.08,.035,.045,0x604e39);
   }else if(kind==="founderBadge"){
-   mesh(g,new T.CylinderGeometry(.075,.075,.025,12),color,.17,1.07,.23).rotation.x=Math.PI/2;
+   addMesh(g,new T.CylinderGeometry(.075,.075,.025,12),color,.17,1.07,.23).rotation.x=Math.PI/2;
   }else if(kind==="founderCape"){
-   box(g,0,.92,-.24,.53,.69,.07,color);box(g,0,1.22,-.24,.55,.07,.08,0xebc76c);
+   addBox(g,0,.92,-.24,.53,.69,.07,color);addBox(g,0,1.22,-.24,.55,.07,.08,0xebc76c);
   }else if(kind==="founderHair"){
-   mesh(g,new T.SphereGeometry(.29,12,8,0,Math.PI*2,0,Math.PI*.46),color,0,1.46,0);
-   box(g,0,1.48,-.19,.38,.20,.19,color);
+   addMesh(g,new T.SphereGeometry(.29,12,8,0,Math.PI*2,0,Math.PI*.46),color,0,1.46,0);
+   addBox(g,0,1.48,-.19,.38,.20,.19,color);
   }
  };
  const clear=()=>{for(const child of [...adornments.children]){child.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});adornments.remove(child);}};
@@ -54,14 +58,14 @@ export function attachCosmeticRig(T,{body,parts,box,mesh}){
  return {
   apply(portfolio){
    const outfit=outfitFromPortfolio(portfolio),key=JSON.stringify(outfit);if(key===previous)return;
-   for(const [obj,color] of defaults)obj.material.color.setHex(color);
+   for(const [obj,record] of defaults)obj.material.color.setHex(record.color);
    clear();
    for(const [slot,item] of Object.entries(outfit)){
     for(const obj of parts[slot]??[])obj.material.color.setHex(item.color);
-    if(slot==="hair"||slot==="accessory")adorn(item.kind,item.color);
+    if(slot==="accessory"||(slot==="hair"&&!parts.hair?.length))adorn(item.kind,item.color);
    }
    previous=key;
   },
-  destroy(){clear();body.remove(adornments);for(const material of owned)material.dispose();defaults.clear();}
+  destroy(){clear();body.remove(adornments);for(const [obj,record] of defaults)obj.material=record.original;for(const material of owned)material.dispose();defaults.clear();}
  };
 }

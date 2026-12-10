@@ -52,3 +52,19 @@ test("V015 rejects malformed wardrobe, unready signing and forbidden role action
  for(const action of ["ChangeProfession","OpenSecondBusiness","CloseSecondBusiness","BuyGrowPack"])assert.throws(()=>candidateWorldCall({account,action,readiness:ready}));
  assert.throws(()=>candidateWorldCall({account,action:"CosmeticUnequip",args:[6],readiness:ready}));
 });
+
+import {reviewPack,verifyPackReceipt,PACK_TREASURY} from "../gno3d/chain/pack-checkout-v015.mjs";
+test("V015 pack checkout requires exact quote, treasury, allowance and committed receipt",()=>{
+ const catalog=catalogResponse(),id="farmer-basic";
+ const row=catalog.split("\n").find(x=>x.startsWith(id+"|"));
+ const args={catalog,id,terms:"v1|AVAILABLE|"+row,owner:account,treasury:PACK_TREASURY,preview:"eligible",receipt:"missing",balance:15000000n,allowance:0n,readiness:ready};
+ assert.equal(reviewPack(args).status,"review-approval");
+ assert.equal(reviewPack({...args,allowance:15000000n}).status,"review-payment");
+ assert.equal(reviewPack({...args,allowance:15000001n}).status,"revoke-existing-allowance");
+ assert.equal(reviewPack({...args,balance:14999999n}).status,"insufficient-balance");
+ for(const change of [{terms:args.terms.replace("15000000","1")},{treasury:account},{preview:"warehouse full"},{receipt:"v1|farmer-basic|15000000"},{readiness:{...ready,world:"inert"}}])assert.throws(()=>reviewPack({...args,...change}));
+ const settled={id,amount:15000000n,receipt:"v1|farmer-basic|15000000",allowance:0n,transactionConfirmed:true};
+ assert.equal(verifyPackReceipt(settled),true);
+ assert.throws(()=>verifyPackReceipt({...settled,transactionConfirmed:false}));
+ assert.throws(()=>verifyPackReceipt({...settled,allowance:1n}));
+});

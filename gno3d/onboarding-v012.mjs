@@ -1,5 +1,8 @@
-import {createCharacterV012Adapter} from "./chain/character-v012.mjs";
-const api=createCharacterV012Adapter(),el=id=>document.getElementById(id);
+import {createCharacterV012Adapter,createCharacterV013Adapter,validReferralCode} from "./chain/character-v012.mjs";
+// Cutover is held until the entire V013 gameplay route is ready.
+const v013=false;
+const api=v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>document.getElementById(id);
+if(v013){el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code))el("referral-code").value=code;}
 let scope=null,p=null,busy=false;
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
 const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed: "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Your adventure has begun":"Your first homestead awaits";
@@ -50,7 +53,7 @@ el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);
 el("recover").onclick=()=>run(async()=>{if(confirm("Only continue after reviewing Adena Activity and confirming the unknown request is resolved. Clear local recovery record?")){api.acknowledgeUnknown(scope,true);await sync();}});
-el("create").onsubmit=e=>{e.preventDefault();submit("CreateCharacter",[el("username").value,el("create").elements.gender.value,1]);};
+el("create").onsubmit=e=>{e.preventDefault();const args=[el("username").value,el("create").elements.gender.value,1],code=v013?el("referral-code").value.trim():"";if(code&&!validReferralCode(code)){status("Invalid invitation code.","error");return;}submit(code?"CreateCharacterWithReferral":"CreateCharacter",code?[...args,code]:args);};
 el("claim").onclick=()=>submit("Claim");
 el("pack").onclick=()=>submit("ClaimProfessionStarter");
 for(const b of document.querySelectorAll("[data-act]"))b.onclick=()=>submit(b.dataset.act,["Plant","Water","Harvest"].includes(b.dataset.act)?[0]:[]);

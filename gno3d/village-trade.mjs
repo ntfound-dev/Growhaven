@@ -10,6 +10,10 @@ import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {landOffer} from "./land-market.mjs";
 import {goods,fullGoods,fullSupplies,orderAction,barterAction} from "./chain/economy-contract.mjs";
 import {validAddress,WORLD_FULL_REALM,WORLD_V012_REALM,WORLD_V013_REALM,isFullWorldRealm} from "./chain/gno-rpc.mjs";
+import {WORLD_V015_REALM} from "./chain/onboarding-v015.mjs";
+// Read/UI compatibility only; candidate signing remains in its dedicated adapter.
+const fullScene=realm=>isFullWorldRealm(realm)||realm===WORLD_V015_REALM;
+const pricedScene=realm=>realm===WORLD_V013_REALM||realm===WORLD_V015_REALM;
 import {npcQuotaLeft,npcTradeMax,npcQuotaError} from "./chain/npc-market.mjs";
 import {v013NpcBuy,v013NpcSell,assertNpcPrice} from "./chain/coin-catalog-v013.mjs";
 import {conversionCommand,formatGrow} from "./chain/coin-conversion.mjs";
@@ -46,30 +50,30 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
   const read=typeof api.readVillage==="function"&&barterReader?api.readVillage(current,orderBefore,assetBefore,previous):api.read(current,orderBefore,assetBefore);
   const barter=barterReader?(previous?Promise.resolve({barters:previous.barters,barterError:previous.barterError}):barterReader.barters().then(barters=>({barters}),e=>({barterError:e.message}))):Promise.resolve({});
   const [next,extra]=await Promise.all([read,barter]);
-  if(minHeight&&Number.isSafeInteger(next.height)&&next.height<minHeight)throw Error("Bag sync is waiting for the confirmed block");
+  if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Bag sync is waiting for the confirmed block");
   data={...next,...extra};displayData=data;return data;
  }
  return {state,
-  gameplayAdmin:(enable,confirmed)=>task(async()=>{if(!isFullWorldRealm(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true):api.endGameplay(scope,true));}),
+  gameplayAdmin:(enable,confirmed)=>task(async()=>{if(!fullScene(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true):api.endGameplay(scope,true));}),
   connect:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.connect();if(!pending())await load();}),
   resume:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.resume();if(!pending())await load();}),
   refresh:(o,a)=>task(()=>load(o,a)),
-  readLand:()=>task(async()=>{land=null;if(!isFullWorldRealm(scope?.realm)||!data?.inventory.claimed||pending()||!barterReader?.landProfile)throw Error("Land shop unavailable");land=landOffer(await barterReader.landProfile(scope.account));return land;}),
+  readLand:()=>task(async()=>{land=null;if(!fullScene(scope?.realm)||!data?.inventory.claimed||pending()||!barterReader?.landProfile)throw Error("Land shop unavailable");land=landOffer(await barterReader.landProfile(scope.account));return land;}),
   readConversion:()=>task(async()=>{conversion=null;if(scope?.realm!==WORLD_FULL_REALM||!data?.inventory.claimed||pending()||!barterReader?.conversion)throw Error("Conversion unavailable");conversion=await barterReader.conversion(scope.account);return conversion;}),
   olderBarters:()=>task(async()=>{if(!barterReader||!data?.barters?.next||pending())throw Error("No older offers");data={...data,barters:await barterReader.barters(data.barters.next)};displayData=data;}),
-  submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");if(estate&&!estateCanProduce(data,estate))throw Error("Claim your profession property NFT before working here.");if(isFullWorldRealm(scope?.realm)&&["BuySupply","SellProduce"].includes(command.action)){
+  submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");if(estate&&!estateCanProduce(data,estate))throw Error("Claim your profession property NFT before working here.");if(fullScene(scope?.realm)&&["BuySupply","SellProduce"].includes(command.action)){
    const buying=command.action==="BuySupply",quantity=command.args?.[1];
    // Re-read before asking the wallet, including trades from other tabs.
    let quota=null;try{quota=await barterReader?.npcQuota(scope.account);}catch{/* Fail closed, never invent quota. */}
    data={...data,npcQuota:quota};displayData=data;
    const error=npcQuotaError(quota,buying,quantity);if(error)throw Error(error);
-   if(scope.realm===WORLD_V013_REALM){if(typeof barterReader?.npcQuote!=="function")throw Error("NPC quote unavailable");const item=command.args[0];assertNpcPrice(item,buying,await barterReader.npcQuote(item),command.expectedPrice);}
+   if(pricedScene(scope.realm)){if(typeof barterReader?.npcQuote!=="function")throw Error("NPC quote unavailable");const item=command.args[0];assertNpcPrice(item,buying,await barterReader.npcQuote(item),command.expectedPrice);}
   }if(command.action==="ConvertCoin"){
    if(scope?.realm!==WORLD_FULL_REALM||!barterReader?.conversion)throw Error("Conversion unavailable");
    conversion=await barterReader.conversion(scope.account);const fresh=conversionCommand(conversion);
    if(!fresh||JSON.stringify(fresh.args)!==JSON.stringify(command.args))throw Error("Conversion quote changed or unavailable. Refresh quote.");
   }if(command.action==="ExpandLand"){
-   if(!isFullWorldRealm(scope?.realm)||!barterReader?.landProfile)throw Error("Land shop unavailable");
+   if(!fullScene(scope?.realm)||!barterReader?.landProfile)throw Error("Land shop unavailable");
    land=landOffer(await barterReader.landProfile(scope.account));
    if(!land?.enabled||land.cost!==command.expectedCost||land.owned!==command.expectedOwned)throw Error("Land offer changed. Review the current price and capacity.");
   }lastCommand=command.action;try{return await api.submit(scope,command);}finally{if(pending())data=null;}}),
@@ -130,12 +134,12 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  const artFor=item=>{const img=doc.createElement("img");img.src=marketArt(item);img.alt="";img.width=72;img.height=66;img.decoding="async";img.className="market-art";return img;};
  function market(s,inv,locked){
   const d=s.data??s.displayData,nav=doc.createElement("nav");nav.className="market-tabs";nav.setAttribute("aria-label","Market activities");
-  const tabs=marketTabs(selected.id,v012);if(selected.id==="market"&&s.scope?.realm===WORLD_V013_REALM)tabs.push(["services","Player services"]);
+  const tabs=marketTabs(selected.id,v012);if(selected.id==="market"&&pricedScene(s.scope?.realm))tabs.push(["services","Player services"]);
   for(const [id,title] of tabs){
    const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;category=id==="buy"?"seeds":"all";render();if(id==="convert"&&!locked&&!v012)void task(()=>session.readConversion());});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
   }if(!(v012&&selected.id==="quests"))body.append(nav);
   if(!(v012&&selected.id==="quests"))body.append(renderMarketBalance(doc,inv,d.business,!!s.pending));
-  if(marketView==="services"&&selected.id==="market"&&s.scope?.realm===WORLD_V013_REALM){mountCoinServices({doc,container:body,scope:s.scope,inv,business:d.business,locked,submit:command=>void submit(command),canSubmit:()=>{const current=session.state();return selected?.id==="market"&&current.scope?.account===s.scope.account&&current.scope?.realm===s.scope.realm&&!working&&!current.busy&&!current.pending&&!!current.data?.inventory.claimed;}});return;}
+  if(marketView==="services"&&selected.id==="market"&&pricedScene(s.scope?.realm)){mountCoinServices({doc,container:body,scope:s.scope,inv,business:d.business,locked,submit:command=>void submit(command),canSubmit:()=>{const current=session.state();return selected?.id==="market"&&current.scope?.account===s.scope.account&&current.scope?.realm===s.scope.realm&&!working&&!current.busy&&!current.pending&&!!current.data?.inventory.claimed;}});return;}
   if(marketView==="convert"){
    const sec=section("Convert");sec.className="coin-conversion";const c=s.conversion,cmd=conversionCommand(c);
    sec.append(renderConversionSummary(doc,{state:c,coins:inv.coins,command:cmd,working,formatGrow}));
@@ -145,7 +149,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    const note=doc.createElement("small");note.className="conversion-note";note.textContent="Seasonal testnet quotes only";sec.append(note);return;
   }
   if(marketView==="buy"||marketView==="sell"){
-   const buying=marketView==="buy",v013=s.scope?.realm===WORLD_V013_REALM,prices=v013?(buying?v013NpcBuy:v013NpcSell):(buying?buyPrices:sellPrices),all=(v013?Object.keys(prices):buying?fullSupplies:fullGoods).filter(i=>prices[i]>0),items=buying?all:all.filter(i=>stock(inv,i)>0);
+   const buying=marketView==="buy",v013=pricedScene(s.scope?.realm),prices=v013?(buying?v013NpcBuy:v013NpcSell):(buying?buyPrices:sellPrices),all=(v013?Object.keys(prices):buying?fullSupplies:fullGoods).filter(i=>prices[i]>0),items=buying?all:all.filter(i=>stock(inv,i)>0);
    const heading=doc.createElement("section");heading.className="market-shop";heading.setAttribute("aria-label",buying?"Shop supplies":"Sell harvest");body.append(heading);
    const quota=d.npcQuota,left=npcQuotaLeft(quota,buying);
    heading.append(renderMarketQuota(doc,{quota,left,buying}));
@@ -392,7 +396,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    const sec=section(full?"Bring your animal home":"Productive hens");
    if(full){const cow=selectedAnimal==="cow",price=cow?24:12,art=doc.createElement("img");art.className="animal-checkout-art";art.src="./assets/nft/"+selectedAnimal+".svg";art.alt="";sec.className="animal-checkout";sec.append(art);line(sec,(cow?"Cow":"Hen")+" for "+price+" Coin");line(sec,"Your balance: "+inv.coins+" Coin");sec.append(button("Buy "+selectedAnimal+" for "+price+" Coin",()=>void submit({action:cow?"BuyCow":"BuyHen",args:[]}),locked||inv.coins<price));line(sec,"Care for your animals back at your farm.");}
    else sec.append(button(labels.BuyHen,()=>void submit({action:"BuyHen",args:[]}),locked||inv.coins<12));
-   if(s.scope?.realm===WORLD_V013_REALM&&inv.role==="Rancher"){
+   if(pricedScene(s.scope?.realm)&&inv.role==="Rancher"){
     const ranch=section("Ranch property & animals");ranch.className="village-land-shop";
     if(d.ranchEstate&&d.starter?.state==="CLAIMED"){
      for(const c of d.ranchEstate.capacity){const row=doc.createElement("article");line(row,c.label+" · "+c.used+" / "+c.capacity+" slots");if(c.reserved)line(row,"An expansion is listed. Extra capacity is reserved.");const m=doc.createElement("meter");m.min=0;m.max=c.capacity;m.value=c.used;m.setAttribute("aria-label",c.label+" capacity");row.append(m);ranch.append(row);}

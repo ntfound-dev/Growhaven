@@ -23,6 +23,13 @@ export function parseStarter(raw){
  const p=v.split("|");if(p.length!==3||p[0]!=="v1"||!["LOCKED","AVAILABLE","CLAIMED"].includes(p[1])||(p[1]==="LOCKED"?p[2]!=="":!fullRoles.includes(p[2])))fail();
  return {state:p[1],role:p[2]};
 }
+export function renameCharacterError(character,name,now){
+ if(!character)return "Create your character first.";
+ if(!Number.isSafeInteger(now)||now<character.renameAvailableAt)return "Username change is on cooldown.";
+ if(!validUsername(name))return "Use 3–20 letters, numbers or underscores.";
+ if(name.toLowerCase()===character.username.toLowerCase())return "Choose a different username.";
+ return null;
+}
 const tutorialActions=new Set(["Claim","Plant","Water","Harvest","BuySeed","SellWheat","SelectProfession"]);
 export const validReferralCode=s=>typeof s==="string"&&/^GH-[1-9][0-9]{0,9}$/.test(s)&&Number(s.slice(3))<=1000000000;
 export function characterV012Call(account,realm,c){
@@ -76,7 +83,7 @@ export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(u
    if(["CreateCharacter","CreateCharacterWithReferral"].includes(c.action)&&(p.character||!await (async()=>((await query("UsernameAvailable",c.args[0])).trim()==="(true bool)"))()))throw Error("Username unavailable or character already exists");
    if(c.action==="Claim"&&(!p.character||p.snapshot.claimed))throw Error("Create your character first, or farm already claimed");
    if(c.action==="ClaimProfessionStarter"&&p.starter.state!=="AVAILABLE")throw Error("Starter pack not available");
-   if(c.action==="RenameCharacter"&&(!p.character||Date.now()/1000<p.character.renameAvailableAt))throw Error("Username cooldown");
+   if(c.action==="RenameCharacter"){const error=renameCharacterError(p.character,c.args[0],Math.floor(Date.now()/1000));if(error)throw Error(error);if((await query("UsernameAvailable",c.args[0])).trim()!=="(true bool)")throw Error("Username unavailable.");}
    if(tutorialActions.has(c.action)&&c.action!=="Claim"&&!p.snapshot.claimed)throw Error("Claim your farm first");
    const network=await rpc.status();if(network.chainId!==GNO_CHAIN_ID)throw Error("Wrong network");
    const recover=typeof rpc.scanFarmRequest==="function"&&Number.isSafeInteger(network.height)&&network.height>0&&!!globalThis.crypto?.getRandomValues;

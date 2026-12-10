@@ -1,5 +1,5 @@
 import {releaseVersion,releaseFarm,releaseVillage} from "./chain/release-route.mjs";
-import {createCharacterV012Adapter,createCharacterV013Adapter,validReferralCode} from "./chain/character-v012.mjs";
+import {createCharacterV012Adapter,createCharacterV013Adapter,validReferralCode,renameCharacterError} from "./chain/character-v012.mjs";
 const params=new URLSearchParams(location.search),version=releaseVersion(params.get("ref")?"v013":params.get("release"));
 const v013=version==="v013";
 const api=v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>document.getElementById(id);
@@ -14,6 +14,7 @@ function render(){
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
  el("character").hidden=!p;
  const lock=busy||!!pending;
+ const character=p?.character,nowSeconds=Math.floor(Date.now()/1000),rename=el("rename-character"),name=el("rename-name"),error=renameCharacterError(character,name.value,nowSeconds);rename.hidden=!v013||!character;if(rename.hidden)rename.open=false;name.disabled=lock||!character||nowSeconds<character.renameAvailableAt;el("rename-submit").disabled=lock||!!error;el("rename-hint").textContent=character&&nowSeconds<character.renameAvailableAt?"Next change: "+new Date(character.renameAvailableAt*1000).toLocaleString():error||"Username changes are limited to once every 30 days.";
  el("create").hidden=!!p?.character;el("identity-card").hidden=!p?.character;el("identity").textContent=p?.character?p.character.username+" (Player #"+p.character.id+")":"";el("starter-summary").textContent=starterLabel(p);if(p?.character)el("character-avatar").src="./assets/farmer-"+p.character.gender+".webp";
  el("claim").hidden=!p?.character||p?.snapshot.claimed;el("claim-card").hidden=el("claim").hidden;el("claim").disabled=lock;el("claim").textContent=lock?"Preparing your farm…":"Claim my farm";
  for(const b of el("create").querySelectorAll("button,input"))b.disabled=lock;
@@ -55,6 +56,8 @@ el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);
 el("recover").onclick=()=>run(async()=>{if(confirm("Only continue after reviewing Adena Activity and confirming the unknown request is resolved. Clear local recovery record?")){api.acknowledgeUnknown(scope,true);await sync();}});
 el("create").onsubmit=e=>{e.preventDefault();const args=[el("username").value,el("create").elements.gender.value,1],code=v013?el("referral-code").value.trim():"";if(code&&!validReferralCode(code)){status("Invalid invitation code.","error");return;}submit(code?"CreateCharacterWithReferral":"CreateCharacter",code?[...args,code]:args);};
+el("rename-name").oninput=render;
+el("rename-form").onsubmit=e=>{e.preventDefault();if(!v013||busy||!scope||api.pending(scope))return;const name=el("rename-name").value.trim(),error=renameCharacterError(p?.character,name,Math.floor(Date.now()/1000));if(error){status(error,"error");return;}void submit("RenameCharacter",[name]);};
 el("claim").onclick=()=>submit("Claim");
 el("pack").onclick=()=>submit("ClaimProfessionStarter");
 for(const b of document.querySelectorAll("[data-act]"))b.onclick=()=>submit(b.dataset.act,["Plant","Water","Harvest"].includes(b.dataset.act)?[0]:[]);

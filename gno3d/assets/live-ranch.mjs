@@ -2,6 +2,7 @@ import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm,validAdd
 import {readNftPortfolio} from "../chain/nft-portfolio.mjs";
 import {parseInstallations} from "../chain/estate-services-v013.mjs";
 import {annexRows} from "../ranch-annex-layout.mjs";
+import {mountRanchProduction,mountLivestockFeed} from "./ranch-production-ui.mjs";
 function rows(raw){const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid care state");return m[1].split("|");}
 function n(s,max=Number.MAX_SAFE_INTEGER){if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))||Number(s)>max)throw Error("Invalid care value");return Number(s);}
 function flag(s){if(s!=="true"&&s!=="false")throw Error("Invalid care flag");return s==="true";}
@@ -41,7 +42,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
   if(!t)add(shared,"p","Trough upgrade status unavailable. Reopen to sync.","animal-state-note");
   else {const item=data.kind==="hen"?"henTrough":"cowTrough";add(shared,"p",t.installed?"Upgraded trough installed.":"Install a crafted trough to increase water capacity from 12 to 18.","animal-state-note");act(grid(shared),t.installed?"Remove upgraded trough":"Install upgraded trough",t.installed?"RemoveWorkshopItem":"InstallWorkshopItem",[item],t.installed&&data.water>12);add(shared,"p",t.installed&&data.water>12?"Use excess water before removing the trough.":"Requires manual Adena approval. Installation requires the crafted item in your bag.","animal-state-note");}
  }
- if(waterOnly){add(root,"p","Visit an animal or hive to provide care.","animal-state-note");return;}
+ if(waterOnly){if(Object.hasOwn(data,"production"))mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit});add(root,"p","Visit an animal or hive to provide care.","animal-state-note");return;}
  if(data.kind==="apiary"){
   add(shared,"p","Honey: "+data.honey+". Beeswax: "+data.wax,"animal-state-note");
   const slots=point?.zone==="annex"?annexRows(data.slots,point):point?.hiveId===undefined?data.slots:data.slots.filter(s=>s.hive===point.hiveId);
@@ -63,13 +64,15 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
    if(a.growth)add(s,"p",a.growth.sex+" · "+a.growth.stage+(a.growth.stage==="juvenile"?" · growth feeds "+a.growth.feeds+"/3":""),"animal-state-note");
    careStats(s,c);if(!a.growth||a.growth.sex==="female"&&a.growth.stage==="adult")production(s,c,data.kind==="hen"?"Eggs":"Milk");const g=grid(s);
    act(g,"Give water","WaterLivestock",[id],!data.water||now<c.watered);
-   act(g,"Feed corn","FeedLivestock",[id,"corn"],!!c.ready||!!c.manure||c.sick||c.health<40||c.thirst>35||now>=c.watered||now<c.fed);
+   const feedBlocked=!!c.ready||!!c.manure||c.sick||c.health<40||c.thirst>35||now>=c.watered||now<c.fed;
+   if(data.feedStock)mountLivestockFeed({parent:g,kind:data.kind,id,stock:data.feedStock,disabled:feedBlocked,submit});else act(g,"Feed corn","FeedLivestock",[id,"corn"],feedBlocked);
    act(g,"Clean","CleanLivestock",[id],c.cleanliness===100||!!c.manure);
    act(g,"Treat","TreatLivestock",[id],!c.sick&&c.health===100);
    act(g,data.kind==="hen"?"Collect eggs":"Collect milk",data.kind==="hen"?"CollectHen":"CollectCow",[id],!c.ready||c.ready>now||!!a.growth&&(a.growth.sex==="male"||a.growth.stage!=="adult"));
    act(g,"Collect manure","CollectAnimalManure",[id],!c.manure||c.manure>now||!c.amount);
   }if(!animals.length)add(root,"p","No owned animal NFT at this point. Sync your ranch if ownership changed.");
  }
+ if(data.kind==="cow"&&Object.hasOwn(data,"production"))mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit});
  const priorities=["TreatLivestock","TreatColony","CollectHen","CollectCow","CollectHoney","CollectBeeswax","CollectAnimalManure","WaterLivestock","WaterBeeColony","FeedLivestock","FeedBeeColony","CleanLivestock","CleanHive","SmokeHive","FillLivestockWater","FillApiaryWater"];
  const eligible=[...root.querySelectorAll(".animal-care-action:not(:disabled)")];const featured=priorities.map(name=>eligible.find(b=>b.dataset.careAction===name)).find(Boolean)??eligible[0];featured?.classList.add("ranch-primary");
  add(root,"p","Reopen after a confirmed transaction to refresh care status.","animal-state-note");

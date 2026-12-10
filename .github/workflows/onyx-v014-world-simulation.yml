@@ -36,9 +36,17 @@ jobs:
           test "$REVIEW_COMMIT" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          approved=b9d79fcdf6e46a26805e3b122f5373bb1f069e71
-          git diff --exit-code "$approved" HEAD -- contracts script release-tools/v014-onboarding-local.sh .github/workflows/v014-onboarding.yml
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48558332743" | jq -e --arg sha "$approved" '.head_sha==$sha and .path==".github/workflows/v014-onboarding.yml" and .head_branch=="main" and .status=="completed" and .conclusion=="success"' >/dev/null
+          # Select only a successful push run whose source and signed tests are
+          # byte-identical to the checked-out release inputs.
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/v014-onboarding.yml/runs?branch=main&event=push&status=success&per_page=30")"
+          approved=""
+          for sha in $(jq -r '.workflow_runs[] | select(.status=="completed" and .conclusion=="success" and .head_branch=="main") | .head_sha' <<<"$runs"); do
+            if git diff --quiet "$sha" HEAD -- contracts script release-tools/v014-onboarding-local.sh .github/workflows/v014-onboarding.yml; then approved="$sha"; break; fi
+          done
+          test -n "$approved" || { echo "Exact-source signed CI has not passed"; exit 1; }
+          run_id="$(jq -r --arg sha "$approved" '.workflow_runs[] | select(.head_sha==$sha and .conclusion=="success") | .id' <<<"$runs" | head -n1)"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" | jq -e '([.jobs[]|select(.conclusion=="success")|.name]) as $n | ($n|index("signed-onboarding"))!=null and ($n|index("unsigned-preflight"))!=null' >/dev/null
+          echo "Exact release source CI $run_id verified."
   simulate:
     needs: gate
     runs-on: ubuntu-latest

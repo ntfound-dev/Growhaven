@@ -65,3 +65,39 @@ Implementation proposed for the next release following V0.1.3, subject to owner 
 
 ### Catalogue revenue example
 At 10,000 players and 6% purchasing exactly one paid pack, 600 sales result in 3,000 GROW if all buy Village Style, 9,000 GROW if all buy Adventurer, or 18,000 GROW if all buy Founder. These are hypothetical gross receipts, not projected profit or a guarantee of token demand. Catalogue revision v1; store prices as 5,000,000 / 15,000,000 / 30,000,000 micro-GROW (6 decimals). Validate fixed item counts and atomically mint all pack contents or revert payment. No contract changes in this documentation commit.
+
+
+## Owner addition — productive profession packs (10 December 2026)
+
+The owner explicitly wants profession-specific paid packs with actual productive NFTs (land, cows, etc.). This extends the earlier cosmetic-only scope: the free starter and separate cosmetic welcome packs (5/15/30 GROW) remain unchanged. Profession bundles below are a distinct optional catalogue, selected after primary profession and free starter claim. During onboarding show preview, but do not mint productive assets until profession and capacity are verified. Prices/counts are initial delegated design decisions, not implemented contracts.
+
+| Profession | Pack | GROW | Extra productive NFTs | Fixed contents |
+|---|---|---:|---:|---|
+| Farmer | Basic | 15 | 2 | 2 farmland expansion NFTs |
+| Farmer | Plus | 35 | 4 | 3 farmland expansions + 1 fence NFT |
+| Farmer | Pro | 60 | 7 | 5 farmland expansions + 2 fence NFTs |
+| Rancher | Basic | 15 | 2 | 1 cow + 1 hen |
+| Rancher | Plus | 35 | 4 | 1 barn expansion + 1 coop expansion + 1 cow + 1 hen |
+| Rancher | Pro | 60 | 7 | 1 barn expansion + 1 coop expansion + 1 apiary land expansion + 1 beehive + 1 bee colony + 1 cow + 1 hen |
+| Chef | Basic | 15 | 2 | 1 Chef facility expansion + 1 blender NFT |
+| Chef | Plus | 35 | 4 | 2 Chef facility expansions + 1 blender + 1 coffee machine |
+| Chef | Pro | 60 | 5 | 3 Chef facility expansions + 1 blender + 1 coffee machine |
+| Craftsman | Basic | 15 | 1 | 1 Craftsman facility expansion |
+| Craftsman | Plus | 35 | 2 | 2 Craftsman facility expansions |
+| Craftsman | Pro | 60 | 3 | 3 Craftsman facility expansions |
+
+Proposed consumable extras (not NFT, must fit Warehouse and normal stock caps):
+- Farmer Basic/Plus/Pro: wheat seeds 6/12/18, corn seeds 3/6/9, fertilizer 2/4/6.
+- Rancher: poultry feed 4/8/12, cattle feed 4/8/12, water 8/16/24; Pro additionally sugar syrup 4 and animal medicine 2.
+- Chef: wheat 6/12/18, eggs 4/8/12, milk 4/8/12, vegetables 4/8/12.
+- Craftsman: wood 12/24/36, stone 6/12/18, iron ore 6/12/18, cloth 4/8/12, parts 4/8/12.
+
+Total NFTs after free character and profession starter, excluding optional cosmetic purchases:
+| Profession | Free | Basic | Plus | Pro |
+|---|---:|---:|---:|---:|
+| Farmer | 5 | 7 | 9 | 12 |
+| Rancher | 6 | 8 | 10 | 13 |
+| Chef | 5 | 7 | 9 | 10 |
+| Craftsman | 5 | 6 | 7 | 8 |
+
+The rancher free pack already includes one hen and one cow. Pro adds a hive and a separate colony (two real NFTs); normal placement, feeding, water, health and production rules apply. The Chef/Craftsman facility base is three and max six; the Pro bundle adds three expansions, not three new standalone businesses. Farmer max land remains 24 and each expansion grants one plot. Craftsman starts with hammer, saw, anvil; do not create duplicate typed tools just to equalize NFT counts. Chef must not already own the paid typed tool. If the exact bundle cannot fit, reject before payment and show reason; no partial delivery or substitute without an explicit updated quote. One paid profession tier per Player ID (not cumulative, no secondary role purchase); any future upgrade path must deduct already granted entitlements and be separately designed. Preserve the usual Coin purchase/craft routes for free players; paid productive assets accelerate progression and therefore introduce an economic advantage unlike cosmetic-only packs. This is a deliberate new design direction and requires review of NPC quotas, supply/faucets, referral and ranking fairness, and player-to-player crafting demand. Do not promise earnings or resale value. No direct Coin or GROW bonus, automatic production, bypass of care, or guaranteed buyback. Revenue goes to dedicated reviewed treasury, atomic payment and canonical NFT mint, no new GROW supply. Use separate catalogue IDs, quote version and per-player receipt; no duplicate starter, capacity bypass, or cross-realm entitlement replay. No migration, launch, purchases or contract changes authorized by this design note. Proposed V0.1.4 alongside character/cosmetic system.

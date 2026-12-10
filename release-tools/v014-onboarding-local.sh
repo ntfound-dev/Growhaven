@@ -29,6 +29,34 @@ import "strconv"
 func LocalTestCosmeticDelivery(cur realm,pack string){mintCosmeticPack(cur,profileActor(cur),pack)}
 func LocalTestPaidCosmetic(cur realm,treasury address,pack string,version int,amount int64){settleCosmeticPack(cur,treasury,pack,version,amount)}
 func LocalTestPaidFarmer(cur realm,treasury address,pack string,version int,amount int64){settleFarmerPack(cur,treasury,pack,version,amount)}
+func LocalTestPaidProductive(cur realm,treasury address,pack string,version int,amount int64){settleProductivePack(cur,treasury,pack,version,amount)}
+func LocalTestProductiveRollback(cur realm,treasury address,pack string,version int,amount int64){settleProductivePack(cur,treasury,pack,version,amount);panic("local productive rollback probe")}
+// Only the disposable test realm may expand warehouse capacity without Coin.
+// All purchase assertions below use the actual production preflight/mint path.
+func LocalTestPackWarehouse(cur realm){requireFarm(profileActor(cur)).warehouse=maxWarehouse}
+func localPackAssetCount(owner address,kind string)int{
+ f:=requireFarm(owner);n:=0
+ if kind=="land"||kind=="Chef"||kind=="Craftsman"{
+  base,limit:=propertyBounds(kind)
+  for i:=0;i<limit-base;i++{slot:=propertySlot(f,kind,i);if slot!=nil&&*slot!=0&&propertyOwner(*slot)==owner&&propertyKinds.get(*slot)==kind{n++}}
+  return n
+ }
+ if kind=="fence"{for _,id:=range f.v013.fenceNFTs{if id!=0&&propertyOwner(id)==owner&&propertyKinds.get(id)==kind{n++}};return n}
+ k:=ranchExpansionIndex(kind)
+ if k>=0{for _,id:=range f.ranchExpansion[k]{if id!=0&&propertyOwner(id)==owner&&propertyKinds.get(id)==kind{n++}};return n}
+ if kind=="beehive"{for _,id:=range f.hiveIDs{if id!=0&&propertyOwner(id)==owner&&propertyKinds.get(id)==kind{n++}};return n}
+ if ranchClass(kind)>=0{for _,id:=range f.animalIDs{if id!=0&&assetOwner(id)==owner{h:=hens.get(id);if h!=nil&&assetKind(h)==kind{n++}}};return n}
+ i:=farmToolIndex(kind)
+ if i>=0{ id:=f.farmToolIDs[i];if id!=0&&toolOwner(id)==owner{r:=farmToolRecords.get(id);if r!=nil&&r.kind==kind{return 1}};return 0}
+ panic("unrecognized pack test asset")
+}
+func LocalTestPackState(owner address,pack string)string{
+ f:=requireFarm(owner);p:=growPackFind(pack)
+ out:=strconv.Itoa(f.coins)
+ for _,item:=range p.nfts{out+="|"+strconv.Itoa(localPackAssetCount(owner,item.kind))}
+ for _,item:=range p.stock{v:=stock(f,item.kind);out+="|"+strconv.Itoa(*v)}
+ return out
+}
 func LocalTestFarmerRollback(cur realm,treasury address,pack string,version int,amount int64){settleFarmerPack(cur,treasury,pack,version,amount);panic("local Farmer rollback probe")}
 func LocalTestFarmerState(owner address)string{
  f:=requireFarm(owner)
@@ -48,13 +76,18 @@ func LocalCIPackFund(cur realm,owner address){
  if !owner.IsValid()||owner==vault{panic("invalid fixture owner")}
  check(ledger.Transfer(vault,owner,50000000))
 }
+func LocalCIPackTopUp(cur realm,owner address,amount int64){
+ if token==nil||!owner.IsValid()||owner==vault||amount<=0||amount>60000000{panic("invalid local pack topup")}
+ check(ledger.Transfer(vault,owner,amount))
+}
 GNO
 node_dir="$work/candidate/growhaven_market_v0_1_4"
-for key in a b c d e; do
+for key in a b c d e f g h i j k l m; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
 done
 address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}'; }
 a="$(address a)"; b="$(address b)"; c="$(address c)"; d="$(address d)"; e="$(address e)"
+for key in f g h i j k l m; do printf -v "$key" "%s" "$(address "$key")"; done
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
 gnodev local -C "$node_dir" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
@@ -374,3 +407,70 @@ PY
 [[ "$(query "$world.ProfessionEarnings(\"$a\")")" == "$before_earnings" ]]
 deny 'productive pack already claimed' a "$world" LocalTestPaidFarmer -args "$e" -args farmer-plus -args 1 -args 35000000
 echo "PASS Farmer paid land, stock, one-tier rule, no Coin mutation, signed rollback"
+
+# All remaining productive offers, including maximum-size bundles, use real
+# signed calls and verify exact NFT/stock deltas against the fixed catalogue.
+# The test-only warehouse hook models a previously upgraded warehouse.
+for spec in f:Farmer g:Farmer h:Rancher i:Rancher j:Chef k:Chef l:Craftsman m:Craftsman; do
+ key="${spec%:*}"; role="${spec#*:}"
+ tx "$key" "$world" CreateCharacter -args "V014Pack$key" -args male -args 1
+ tx "$key" "$world" StartProfession -args "$role"
+done
+# Each paid player owns a distinct primary role and may buy exactly one tier.
+# Existing b,c,d exercise Pro after their real gameplay interactions.
+gross=35000000; sales=3
+for spec in f:farmer-plus:35000000 g:farmer-pro:60000000 h:rancher-basic:15000000 i:rancher-plus:35000000 b:rancher-pro:60000000 j:chef-basic:15000000 k:chef-plus:35000000 c:chef-pro:60000000 l:craftsman-basic:15000000 m:craftsman-plus:35000000 d:craftsman-pro:60000000; do
+ key="${spec%%:*}"; tail="${spec#*:}"; pack="${tail%:*}"; amount="${tail##*:}"; owner="${!key}"
+ # Test the capacity gate without changing production rules.
+ eligibility="$(query "$world.ProductivePackEligibility(\"$owner\",\"$pack\")")"
+ if grep -Fq 'warehouse capacity' <<<"$eligibility"; then
+  deny 'warehouse capacity' "$key" "$world" LocalTestPaidProductive -args "$e" -args "$pack" -args 1 -args "$amount"
+ fi
+ tx "$key" "$world" LocalTestPackWarehouse
+ same "$world.ProductivePackEligibility(\"$owner\",\"$pack\")" 'eligible'
+ tx e "$grow" LocalCIPackTopUp -args "$owner" -args "$amount"
+ tx "$key" "$grow" Approve -args "$pack_actor" -args "$amount"
+ before="$(query "$world.LocalTestPackState(\"$owner\",\"$pack\")")"
+ before_bal="$(query "$grow.BalanceOf(\"$owner\")")"
+ before_earnings="$(query "$world.ProfessionEarnings(\"$owner\")")"
+ terms="$(query "$world.GrowPackTerms(\"$pack\")")"
+ same "$world.ProductivePackClaim(\"$owner\")" 'missing'
+ if [[ "$pack" == *-pro ]]; then
+  deny 'local productive rollback probe' "$key" "$world" LocalTestProductiveRollback -args "$e" -args "$pack" -args 1 -args "$amount"
+  [[ "$(query "$world.LocalTestPackState(\"$owner\",\"$pack\")")" == "$before" ]]
+  [[ "$(query "$grow.BalanceOf(\"$owner\")")" == "$before_bal" ]]
+  same "$grow.Allowance(\"$owner\",\"$pack_actor\")" "($amount int64)"
+  same "$grow.BalanceOf(\"$e\")" "($gross int64)"
+  same "$world.GrowPackReceipt(\"$owner\",\"$pack\")" 'missing'
+  same "$world.ProductivePackClaim(\"$owner\")" 'missing'
+ fi
+ tx "$key" "$world" LocalTestPaidProductive -args "$e" -args "$pack" -args 1 -args "$amount"
+ after="$(query "$world.LocalTestPackState(\"$owner\",\"$pack\")")"
+ after_bal="$(query "$grow.BalanceOf(\"$owner\")")"
+ python3 - "$before" "$after" "$terms" "$before_bal" "$after_bal" "$amount" <<'PY'
+import re,sys
+def quoted(s):
+    m=re.search(r'"([^"]+)"',s)
+    assert m,s
+    return m[1]
+def vals(s):return list(map(int,quoted(s).split("|")))
+a,b=map(vals,sys.argv[1:3])
+terms=quoted(sys.argv[3]).split("|")
+expected=[0]+[int(item.rsplit(",",1)[1]) for field in terms[8:10] for item in field.split(";") if item]
+assert [y-x for x,y in zip(a,b)]==expected and len(a)==len(b)==len(expected),(a,b,expected,terms)
+def balance(s):
+    m=re.search(r'\((\d+) int64\)',s)
+    assert m,s
+    return int(m[1])
+assert balance(sys.argv[4])-balance(sys.argv[5])==int(sys.argv[6])
+PY
+ gross=$((gross+amount)); sales=$((sales+1))
+ same "$grow.BalanceOf(\"$e\")" "($gross int64)"
+ same "$grow.Allowance(\"$owner\",\"$pack_actor\")" '(0 int64)'
+ same "$world.GrowPackSales()" "v1|$sales|$gross"
+ same "$world.GrowPackReceipt(\"$owner\",\"$pack\")" "v1|$pack|$amount"
+ same "$world.ProductivePackClaim(\"$owner\")" "$pack"
+ [[ "$(query "$world.ProfessionEarnings(\"$owner\")")" == "$before_earnings" ]]
+ deny 'productive pack already claimed' "$key" "$world" LocalTestPaidProductive -args "$e" -args "$pack" -args 1 -args "$amount"
+done
+echo "PASS all twelve productive GROW offers, exact ownership and stock, no Coin issuance, one-tier guard and Pro rollback"

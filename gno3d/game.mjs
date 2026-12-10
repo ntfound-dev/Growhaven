@@ -1,4 +1,5 @@
-import {readRanchAssets,unassignedColonies} from "./chain/ranch-estate-v013.mjs";
+import {readRanchAssets,unassignedColonies,readRanchEstate} from "./chain/ranch-estate-v013.mjs";
+import {annexClearance} from "./ranch-annex-layout.mjs";
 import {releaseHome,releaseVillage,releaseRealm} from "./chain/release-route.mjs";
 import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "./home-pose.mjs";
 import {mountFarmMap} from "./farm-map.mjs";
@@ -246,7 +247,7 @@ for(let i=0;i<350&&fn<110;i++){const x=(rand()-.5)*50,z=(rand()-.5)*50;if(!inBor
  const y=.19+rand()*.12;instanceAt(flowerStems,fn,x,y/2,z,1,y/.20,1,0,grassTint.set(0x739d48));for(let j=0;j<5;j++){const ang=j*1.256;instanceAt(flowers,fn*5+j,x+Math.cos(ang)*.05,y,z+Math.sin(ang)*.05,1,.58,1,ang,grassTint.set(i%2?0xf3e8b0:0xf3c956))}fn++}
 flowers.count=fn*5;flowerStems.count=fn;if(fullMode){flowers.userData.workspaceLayer="starter";flowerStems.userData.workspaceLayer="starter";}scene.add(flowers,flowerStems);
 // Dedicated ranch meadow uses the ranch layout instead of crop-field exclusions.
-if(fullMode){const ranchClearance=ranchLandscapeRects(ROADS,HOUSES),ranchMeadow=new T.InstancedMesh(tuftGeometry(T),grassMat,7600);let n=0;let seed=93217;const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};for(let iz=0;iz<meadowGrid;iz++)for(let ix=0;ix<meadowGrid;ix++){if(n>=7600)continue;const x=-26.5+(ix+next())*meadowStep,z=-26.5+(iz+next())*meadowStep;if(next()<.35||blocked(x,z,ranchClearance,.48)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<.65))continue;const size=.72+next()*.45;grassTint.setHSL(.225+next()*.05,.49+next()*.1,.30+next()*.12);instanceAt(ranchMeadow,n++,x,.017,z,size,.16+next()*.16,size,next()*6.283,grassTint);}ranchMeadow.count=n;ranchMeadow.receiveShadow=true;ranchMeadow.userData.workspaceLayer="rancher";scene.add(ranchMeadow);}
+if(fullMode){const ranchClearance=[...ranchLandscapeRects(ROADS,HOUSES),...(v013Mode?annexClearance():[])],ranchMeadow=new T.InstancedMesh(tuftGeometry(T),grassMat,7600);let n=0;let seed=93217;const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};for(let iz=0;iz<meadowGrid;iz++)for(let ix=0;ix<meadowGrid;ix++){if(n>=7600)continue;const x=-26.5+(ix+next())*meadowStep,z=-26.5+(iz+next())*meadowStep;if(next()<.35||blocked(x,z,ranchClearance,.48)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<.65))continue;const size=.72+next()*.45;grassTint.setHSL(.225+next()*.05,.49+next()*.1,.30+next()*.12);instanceAt(ranchMeadow,n++,x,.017,z,size,.16+next()*.16,size,next()*6.283,grassTint);}ranchMeadow.count=n;ranchMeadow.receiveShadow=true;ranchMeadow.userData.workspaceLayer="rancher";scene.add(ranchMeadow);}
 const cuttableGrassMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
 const tallGrass=GRASS_PATCHES.map((p,i)=>{const node=group(p.x,p.z),m=new T.InstancedMesh(blades,cuttableGrassMat,52);node.visible=grassPatchClear(p,fullMode);for(let j=0;j<52;j++){const angle=j*2.39996,r=.09+Math.sqrt(j/52)*.86;const size=.68+rand()*.34;grassTint.setHSL(.205+(j%5)*.017,.58,.43+(j%4)*.055);instanceAt(m,j,Math.cos(angle)*r,.02,Math.sin(angle)*r,size,.88+rand()*.54,size,angle,grassTint)}m.receiveShadow=true;m.castShadow=true;node.add(m);return {...p,node,i}});
 buildArea=fullMode?"legacy-ranch":"rancher";
@@ -955,7 +956,7 @@ $("farm-barn-close").onclick=()=>barnDialog.close();
 barnDialog.addEventListener("close",()=>{clearInput();canvas.focus();});
 function nearest(){
  if(worldMode&&nearPortal(player.position.x,player.position.z,fullMode))return {type:"village",...VILLAGE_PORTAL};
- if(worldMode&&activeLayer("rancher")&&!currentRoom){const barn=fullMode?ranchInteraction(player.position.x,player.position.z,true):BARN_APPROACHES.find(p=>Math.hypot(player.position.x-p.x,player.position.z-p.z)<2.05);if(barn?.type==="ranch-gate")return barn;if(fullMode){const litter=ranchScene.nearestHenLitter(player.position.x,player.position.z);if(litter)return {...litter,type:"hen-litter",kind:"hen",zone:"litter"};}if(barn)return barn;}
+ if(worldMode&&activeLayer("rancher")&&!currentRoom){const barn=fullMode?(ranchScene.annexInteraction(player.position.x,player.position.z)??ranchInteraction(player.position.x,player.position.z,true)):BARN_APPROACHES.find(p=>Math.hypot(player.position.x-p.x,player.position.z-p.z)<2.05);if(barn?.type==="ranch-gate")return barn;if(fullMode){const litter=ranchScene.nearestHenLitter(player.position.x,player.position.z);if(litter)return {...litter,type:"hen-litter",kind:"hen",zone:"litter"};}if(barn)return barn;}
  if(fullMode&&chainWorld?.state().snapshot?.claimed){if(activeLayer("irrigation")&&canRefillAt(player.position.x,player.position.z))return {type:"full-refill",x:REFILL.x,z:REFILL.z};if(currentRoom){const h=currentRoom;if(h.warehouse){const p=h.storagePoint;if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<1.5)return {type:"full-facility",facility:"Warehouse",...p};}else{const stations=[{facility:"Bed",x:h.x-.65,z:h.z-1.6},{facility:"Home",x:h.x+HOME_SEAT.approachX,z:h.z+HOME_SEAT.approachZ}].map(p=>({...p,distance:Math.hypot(player.position.x-p.x,player.position.z-p.z)})).sort((a,b)=>a.distance-b.distance);const p=stations[0];if(p.distance<(p.facility==="Home"?HOME_SEAT.radius:1.45))return {type:"full-facility",...p};}}for(const h of houses){if(Math.hypot(player.position.x-h.x,player.position.z-(h.z+h.front))<2.0)return {type:"door",house:h,x:h.x,z:h.z+h.front};}if(currentRoom)return null;for(const t of woodTrees){if([chainWorld.state().profile?.business?.primary,chainWorld.state().profile?.business?.secondary].includes("Craftsman")&&Math.hypot(player.position.x-t.x,player.position.z-t.z)<1.75)return {type:"full-wood",x:t.x,z:t.z};}for(const shop of SHOPS){if(shop.id!=="poultry"&&activeLayer(workspaceShopLayer(shop.id))&&["tools","cafe","poultry"].includes(shop.id)&&nearShop(shop,player.position.x,player.position.z)){const f=shopFront(shop);return {type:"full-facility",facility:shop.id==="cafe"?"Chef":shop.id==="tools"?"Craftsman":"Rancher",x:f.x,z:f.z};}}}
  if(v012Mode&&buildMode==="fence"&&activeLayer("starter")&&!currentRoom)return nearestFence();
  if(networkMode){
@@ -1284,7 +1285,7 @@ const clock=new T.Clock(),desired=new T.Vector3(),focus=new T.Vector3(0,1,5);
 let elapsed=0,vx=0,vz=0,camZoom=1,lastUI=0;
 function workCollisionRects(){
  const colliders=obstacles.slice();
- if(fullMode){if(activeLayer("rancher"))colliders.push(...ranchColliders(ranchScene.gates.progress()));if(activeLayer("irrigation"))colliders.push(...pondColliders());for(const shop of SHOPS)if(shop.id!=="poultry"&&activeLayer(workspaceShopLayer(shop.id)))colliders.push(shopBounds(shop));}
+ if(fullMode){if(activeLayer("rancher"))colliders.push(...ranchColliders(ranchScene.gates.progress()),...ranchScene.annexColliders());if(activeLayer("irrigation"))colliders.push(...pondColliders());for(const shop of SHOPS)if(shop.id!=="poultry"&&activeLayer(workspaceShopLayer(shop.id)))colliders.push(shopBounds(shop));}
  if(!fullMode&&activeLayer("rancher"))colliders.push(...gateBlocks(cattleGate.progress));for(const t of woodTrees)colliders.push(rect(t.x,t.z,.48,.48));for(let i=0;i<fences.length;i++)if(activeLayer("starter")&&fencePresent(fences[i],i))colliders.push(fenceBounds(i,fenceSlots));
  for(const h of houses){
   colliders.push(...doorColliders(h));
@@ -1457,12 +1458,12 @@ if(worldMode){
  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");ctx.fillStyle=fullMode?"#795a38":"#f8f0db";ctx.fillRect(0,0,512,128);if(fullMode){ctx.strokeStyle="#ead7ae";ctx.lineWidth=5;ctx.strokeRect(9,9,494,110);}ctx.font="bold 48px system-ui";ctx.textAlign="center";ctx.fillStyle=fullMode?"#fff0d5":"#304e39";ctx.fillText(fullMode?"Village Gate":"Public Village",256,80);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const label=new T.Sprite(new T.SpriteMaterial({map:texture}));label.position.y=2.8;label.scale.set(3.3,.82,1);arch.add(label);
 }
-const ranchScene=fullMode?buildRanchScene(T,(()=>{buildArea="rancher";const root=group(0,0);buildArea="shared";return root;})()):null;
+const ranchScene=fullMode?buildRanchScene(T,(()=>{buildArea="rancher";const root=group(0,0);buildArea="shared";return root;})(),{expanded:v013Mode}):null;
 async function refreshRanchAnimals(profile,scope){
  const request=++ranchRead;if(!ranchScene)return;ranchScene.setAnimals(null,ranchPreview);
  if(ranchPreview||activeWorkspace!=="rancher"||!scope||!ownedWorkspaces(profile).some(w=>w.id==="rancher"))return;
- const current=()=>request===ranchRead&&activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===scope.account;
- try{const portfolio=await readNftPortfolio(scope.account,{realm:scope.realm});if(!current())return;ranchScene.setAnimals(portfolio);
+ const current=()=>request===ranchRead&&activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===scope.account&&chainWorld?.state().scope?.realm===scope.realm;
+ try{const [portfolio,estate]=await Promise.all([readNftPortfolio(scope.account,{realm:scope.realm}),v013Mode?readRanchEstate(scope.account).catch(()=>null):null]);if(!current())return;ranchScene.setAnimals(portfolio,false,estate);
   if(v012Mode)await Promise.allSettled(["cow","hen","apiary"].map(async kind=>{const data=await readLiveRanch(scope,kind,undefined,portfolio);if(current())ranchScene.setLiveCare(kind,data);}));
  }catch{/* Unknown ownership remains empty; the barn shows the read error. */}
 }

@@ -1,6 +1,7 @@
 import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm,validAddress} from "../chain/gno-rpc.mjs";
 import {readNftPortfolio} from "../chain/nft-portfolio.mjs";
 import {parseInstallations} from "../chain/estate-services-v013.mjs";
+import {annexRows} from "../ranch-annex-layout.mjs";
 function rows(raw){const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid care state");return m[1].split("|");}
 function n(s,max=Number.MAX_SAFE_INTEGER){if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))||Number(s)>max)throw Error("Invalid care value");return Number(s);}
 function flag(s){if(s!=="true"&&s!=="false")throw Error("Invalid care flag");return s==="true";}
@@ -43,7 +44,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
  if(waterOnly){add(root,"p","Visit an animal or hive to provide care.","animal-state-note");return;}
  if(data.kind==="apiary"){
   add(shared,"p","Honey: "+data.honey+". Beeswax: "+data.wax,"animal-state-note");
-  const slots=point?.hiveId===undefined?data.slots:data.slots.filter(s=>s.hive===point.hiveId);
+  const slots=point?.zone==="annex"?annexRows(data.slots,point):point?.hiveId===undefined?data.slots:data.slots.filter(s=>s.hive===point.hiveId);
   for(const slot of slots){const s=section("Hive #"+slot.hive);if(!slot.status){add(s,"p","No assigned colony NFT.");if(Array.isArray(data.unassigned)){const select=add(s,"select","");select.setAttribute("aria-label","Colony for hive "+slot.hive);for(const colony of data.unassigned){const o=add(select,"option","Colony #"+colony.id);o.value=String(colony.id);}const b=add(grid(s),"button","Assign colony","animal-care-action");b.type="button";b.disabled=!select.options.length;b.onclick=()=>{if(!b.disabled)submit({action:"AssignColony",args:[Number(select.value),slot.hive]});};if(!select.options.length)add(s,"p","Buy a bee colony at the village Livestock Exchange.");}continue;}const c=slot.status,id=slot.colony;add(s,"p","Colony NFT #"+id,"animal-state-note");careStats(s,c);if(c.wax)add(s,"p","Beeswax ready","ranch-production-state");else production(s,c,"Honey");const g=grid(s);
    act(g,"Feed flowers","FeedBeeColony",[id],!!c.ready||c.wax||c.sick||c.health<40||c.cleanliness<25);
    act(g,"Water colony","WaterBeeColony",[id],!data.water||(now<c.watered&&c.thirst<35));
@@ -57,7 +58,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
   }if(!slots.length)add(root,"p","No owned hive NFT at this point. Acquire and assign a colony before producing.");
  }else{
   if(data.breeding){const b=data.breeding,s=section("Breeding"),g=grid(s);if(b.ready){add(s,"p",b.ready<=now?"Offspring ready":"Breeding in progress · "+new Date(b.ready*1000).toLocaleString());act(g,"Collect offspring","FinishLivestockBreeding",[data.kind],b.ready>now);}else{add(s,"p",data.kind==="hen"?"Incubation: 6 Coin + 1 egg · 1 hour":"Gestation: 12 Coin + 1 cattle feed · 24 hours","animal-state-note");const eligible=data.animals.filter(a=>breedingEligible(a,now,data.kind));const mother=add(s,"select",""),father=add(s,"select","");mother.setAttribute("aria-label","Mother");father.setAttribute("aria-label","Father");for(const [select,sex] of [[mother,"female"],[father,"male"]])for(const a of eligible.filter(a=>a.growth.sex===sex)){const o=add(select,"option",sex+" #"+a.id);o.value=String(a.id);}const btn=add(g,"button","Start breeding","animal-care-action");btn.type="button";btn.disabled=!mother.options.length||!father.options.length;btn.onclick=()=>{if(!btn.disabled)submit({action:"StartLivestockBreeding",args:[Number(mother.value),Number(father.value)]});};add(s,"p","Buy breeding males at the village Livestock Exchange.","animal-state-note");add(s,"p","Requires healthy adult parents, free capacity and sufficient supplies. Confirm in Adena.","animal-state-note");}}
-  const animals=point?.animalId===undefined?data.animals:data.animals.filter(a=>a.id===point.animalId);
+  const animals=point?.zone==="annex"?annexRows(data.animals,point):point?.animalId===undefined?data.animals:data.animals.filter(a=>a.id===point.animalId);
   for(const a of animals){const s=section((data.kind==="hen"?"Hen":"Cow")+" #"+a.id),c=a.status,id=a.id;if(a.price>0){add(s,"p","Listed for sale. Care is locked.");continue;}if(c.legacy){const g=grid(s);add(s,"p","Care not enabled. Complete an existing production cycle before enabling care.");act(g,"Enable care","EnableLivestockCare",[id],!!a.ready);if(a.ready)act(g,"Collect",data.kind==="hen"?"CollectHen":"CollectCow",[id],a.ready>now);continue;}
    if(a.growth)add(s,"p",a.growth.sex+" · "+a.growth.stage+(a.growth.stage==="juvenile"?" · growth feeds "+a.growth.feeds+"/3":""),"animal-state-note");
    careStats(s,c);if(!a.growth||a.growth.sex==="female"&&a.growth.stage==="adult")production(s,c,data.kind==="hen"?"Eggs":"Milk");const g=grid(s);

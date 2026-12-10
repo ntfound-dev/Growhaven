@@ -5,9 +5,10 @@ import {createManurePiles} from "./ranch-manure.mjs?v=ranch18";
 import {createRanchGates} from "./ranch-gates.mjs?v=ranch18";
 import {buildChickenCoop} from "./ranch-hens.mjs?v=ranch18";
 import {buildApiary} from "./ranch-apiary.mjs?v=ranch18";
+import {buildRanchAnnex} from "./ranch-annex-scene.mjs";
 
 // Only presentation. Static timber and building meshes are batched by color.
-export function buildRanchScene(T,root){
+export function buildRanchScene(T,root,{expanded=false}={}){
  const batches=new Map(),roofBatches=new Map(),dummy=new T.Object3D(),unit=new T.BoxGeometry(1,1,1);let buildingRoof=false;const roofMeshes=[];
  const wood=0x88623d,rail=0xc5a16b,roof=0xa36a46,cream=0xe4cda2;
  function block(x,y,z,w,h,d,color,tilt=0,tiltX=0){
@@ -111,11 +112,11 @@ export function buildRanchScene(T,root){
  const gates=createRanchGates(T,root);
  const manurePiles=createManurePiles(T,root,COW_STALLS.map((_,i)=>cowWorkTarget(i,"clean")));
  let isPreview=false,liveManure=[],ownedAssets=[],liveCow=null;
- const actors=createRanchActors(T,root);
- function setAnimals(portfolio,preview=false){isPreview=preview;liveCow=null;apiary.setLive(null,preview);ownedAssets=portfolio?.claimed?portfolio.assets:[];const counts=ranchAnimalCounts(portfolio,preview);liveManure=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="cow"):[];actors.setAnimals(counts.cow,preview);chickens.setAnimals(counts.hen,preview,portfolio);}
- function setLiveCare(kind,data){if(kind==="apiary")apiary.setLive(data,false);else if(kind==="hen")chickens.setLiveCare(data);else if(kind==="cow"){liveCow=data;actors.setLiveCare(data);}}
+ const actors=createRanchActors(T,root),annex=expanded?buildRanchAnnex(T,root):null;
+ function setAnimals(portfolio,preview=false,estate=null){annex?.setEstate(estate,portfolio);isPreview=preview;liveCow=null;apiary.setLive(null,preview);ownedAssets=portfolio?.claimed?portfolio.assets:[];const counts=ranchAnimalCounts(portfolio,preview);liveManure=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="cow"):[];const cap=estate?.capacity?.find(c=>c.kind==="barnExpansion")?.capacity;actors.setAnimals(!preview&&[3,6,12,24].includes(cap)?Math.min(6,cap,liveManure.length):counts.cow,preview);chickens.setAnimals(counts.hen,preview,portfolio);}
+ function setLiveCare(kind,data){if(kind==="apiary"){apiary.setLive(data,false);annex?.setApiary(data);}else if(kind==="hen")chickens.setLiveCare(data);else if(kind==="cow"){liveCow=data;actors.setLiveCare(data);}}
  setAnimals(null);
- return {gates,apiary,setAnimals,setLiveCare,animalId:(kind,slot)=>animalAtSlot(ownedAssets,kind,slot),status:(slot,kind="cow")=>kind==="hen"?chickens.status(slot):actors.status(slot),care:(slot,action,kind="cow")=>kind==="hen"?chickens.care(slot,action):actors.care(slot,action),setMilking:actors.setMilking,cueHen:chickens.cue,nearestHenLitter:chickens.nearestLitter,getHenLitter:chickens.getLitter,collectHenLitter:chickens.collectLitter,henLitterCount:chickens.litterCount,update(t,player,camera){
+ return {gates,apiary,setAnimals,setLiveCare,annexColliders:()=>annex?.colliders()??[],annexInteraction:(x,z)=>annex?.interaction(x,z)??null,animalId:(kind,slot)=>animalAtSlot(ownedAssets,kind,slot),status:(slot,kind="cow")=>kind==="hen"?chickens.status(slot):actors.status(slot),care:(slot,action,kind="cow")=>kind==="hen"?chickens.care(slot,action):actors.care(slot,action),setMilking:actors.setMilking,cueHen:chickens.cue,nearestHenLitter:chickens.nearestLitter,getHenLitter:chickens.getLitter,collectHenLitter:chickens.collectLitter,henLitterCount:chickens.litterCount,update(t,player,camera){
   // Fade only the roof when the camera looks through it, preserving the structure and shadow.
   const inside=player&&Math.abs(player.x)<11.4&&player.z>-18.5&&player.z<-5.8;
   const obstructed=player&&camera&&player.z<-5.5&&camera.z<-9.3&&Math.abs(camera.x)<13;

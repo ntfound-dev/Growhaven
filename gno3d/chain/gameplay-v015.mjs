@@ -27,6 +27,7 @@ export function gameplayV015Allowed(profession,command){
  const role=profession?.role,action=command?.action;
  if(profession?.state!=="CLAIMED"||profession.claimed!==true||!roles.has(role)||!Array.isArray(command?.args))return false;
  if(shared.has(action)||management[role].has(action))return true;
+ if(action==="GatherKitchenWater"&&role!=="Chef"&&role!=="Rancher")return false;
  return policies[role][0](action);
 }
 export function gameplayV015Call({account,profession,command,readiness}={}){

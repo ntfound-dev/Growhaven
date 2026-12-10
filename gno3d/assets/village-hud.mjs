@@ -1,14 +1,15 @@
 // Shared controls for Village and both profession estates. Presentation only.
 import {professionResources,renderResourceMetrics} from "./profession-resources.mjs";
+import {releaseHome} from "../chain/release-route.mjs";
 export const cameraSettings=(yaw,zoom,indoors=false)=>({yaw:indoors?0:yaw,zoom:Math.max(.75,Math.min(indoors?1.15:1.35,zoom))});
-export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirectory,openMap,showFeed,guideToExit}){
+export function mountVillageHUD({doc=document,full,v012,release,estate,trading,openDirectory,openMap,showFeed,guideToExit}){
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-actions"),session=el("village-session-dialog");
  let yaw=0,zoom=1;
  root.hidden=!full;
  const resources=el("estate-resource-hud");
  resources.hidden=!full||!estate;
  const resourceCells=resources.querySelectorAll(".estate-resource");
- const nextHint=el("village-next-hint"),hintKey="growhaven:quest-board-visited";
+ const nextHint=el("village-next-hint"),hintKey="growhaven:quest-board-visited:"+(release??"legacy");
  let questVisited=false;
  try{questVisited=doc.defaultView?.sessionStorage?.getItem(hintKey)==="1";}catch{/* Storage may be unavailable. */}
  function updateQuestHint(visited=false){if(visited&&!questVisited){questVisited=true;try{doc.defaultView?.sessionStorage?.setItem(hintKey,"1");}catch{/* Presentation only. */}}nextHint.hidden=!v012||!!estate||questVisited;}
@@ -32,7 +33,7 @@ export function mountVillageHUD({doc=document,full,v012,estate,trading,openDirec
  const zoomButton=el("village-camera-zoom");
  zoomButton.onclick=()=>{zoom=zoom===1?.75:1;zoomButton.setAttribute("aria-pressed",String(zoom!==1));};
  el("village-menu-exit").querySelector("span").textContent=estate?"Village Gate":"Farm Gate";
- el("village-menu-help").href=v012?"./onboarding-v012.html":"./world-play.html?realm=full";
+ el("village-menu-help").href=v012?releaseHome(release):"./world-play.html?realm=full";
  function refresh(){
   const s=trading.state(),g=s.gameplay??{},inv=s.data?.inventory??s.displayData?.inventory;
   const text=s.scope?(s.busy?"Working…":s.pending?"Review pending transaction":inv?.claimed?"Wallet connected":"Claim or sync your farm"):"Wallet not connected";

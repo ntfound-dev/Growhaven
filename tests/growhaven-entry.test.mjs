@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from "node:fs";
 const file=p=>new URL("../"+p,import.meta.url);
 test("production root opens the launcher and preserves the existing 3D game",()=>{
  const config=JSON.parse(readFileSync(file("vercel.json"),"utf8"));
- assert.deepEqual(config.redirects,[{source:"/",destination:"/gno3d/",permanent:false}]);
+ assert.deepEqual(config.redirects.find(r=>r.source==="/"),{source:"/",destination:"/gno3d/",permanent:false});
  assert.match(readFileSync(file("index.html"),"utf8"),/url=\/gno3d\//);
  assert.match(readFileSync(file("gno3d/index.html"),"utf8"),/id="world-full-start" type="button">Play Growhaven/);
  assert.match(readFileSync(file("gno3d/play.html"),"utf8"),/id="world"/);
@@ -31,4 +31,6 @@ test("entry splash uses inline landscape art and preserves recovery actions",()=
  assert.match(css,/#entry-screen \[hidden\]\{display:none!important\}/);
 });
 
-test("V012 character creation and starter recovery live on the home screen",()=>{const h=readFileSync(file("gno3d/index.html"),"utf8"),old=readFileSync(file("gno3d/onboarding-v012.html"),"utf8"),entry=readFileSync(file("gno3d/play-entry.mjs"),"utf8");for(const id of ["account-setup","create","username","claim","pack","starter-progress","enter-link","receipt","recover"])assert.equal(h.split('id="'+id+'"').length,2,id);assert.ok(h.indexOf('id="create"')<h.indexOf('id="enter-link"'));assert.match(h,/href="\.\/play\.html\?mode=world-v012"/);assert.match(old,/url=\.\/#account-setup/);assert.match(entry,/location\.replace\("\.\/#account-setup"\)/);});
+test("V012 character creation and starter recovery live on the home screen",()=>{const h=readFileSync(file("gno3d/index.html"),"utf8"),entry=readFileSync(file("gno3d/play-entry.mjs"),"utf8");for(const id of ["account-setup","create","username","claim","pack","starter-progress","enter-link","receipt","recover"])assert.equal(h.split('id="'+id+'"').length,2,id);assert.ok(h.indexOf('id="create"')<h.indexOf('id="enter-link"'));assert.match(h,/href="\.\/play\.html\?mode=world-v012"/);assert.match(entry,/location\.replace\("\.\/#account-setup"\)/);});
+
+test("retired standalone onboarding and market code is removed; bookmarks route only to beta",()=>{for(const path of ["gno3d/onboarding-v012.html","gno3d/onboarding-v012.css","gno3d/market-v012.html","gno3d/assets/grow-exchange-redirect.mjs"])assert.equal(existsSync(file(path)),false,path);const config=JSON.parse(readFileSync(file("vercel.json"),"utf8"));for(const path of ["onboarding-v012.html","market-v012.html"]){const routes=config.redirects.filter(r=>r.source==="/gno3d/"+path);assert.ok(routes.length);assert.ok(routes.every(r=>/v013/.test(r.destination)));}const hud=readFileSync(file("gno3d/assets/village-hud.mjs"),"utf8");assert.match(hud,/releaseHome\(release\)/);assert.match(hud,/growhaven:quest-board-visited:/);});

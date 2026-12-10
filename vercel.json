@@ -4,6 +4,40 @@
       "source": "/",
       "destination": "/gno3d/",
       "permanent": false
+    },
+    {
+      "source": "/gno3d/onboarding-v012.html",
+      "destination": "/gno3d/?release=v013#account-setup",
+      "permanent": false
+    },
+    {
+      "source": "/gno3d/market-v012.html",
+      "has": [
+        {
+          "type": "query",
+          "key": "tab",
+          "value": "nft"
+        }
+      ],
+      "destination": "/gno3d/village.html?realm=v013&station=assets&view=registry",
+      "permanent": false
+    },
+    {
+      "source": "/gno3d/market-v012.html",
+      "has": [
+        {
+          "type": "query",
+          "key": "tab",
+          "value": "orders"
+        }
+      ],
+      "destination": "/gno3d/village.html?realm=v013&station=quests",
+      "permanent": false
+    },
+    {
+      "source": "/gno3d/market-v012.html",
+      "destination": "/gno3d/village.html?realm=v013&station=ranks",
+      "permanent": false
     }
   ],
   "buildCommand": "npm run build",

@@ -1,3 +1,4 @@
+import {v015SessionActionAllowed} from "./gameplay-session.mjs";
 import {gameplayV015Call} from "./gameplay-v015.mjs";
 // Manual-only candidate checkout. The default configuration is disabled.
 // A release must supply independently verified World actor and readiness proof.
@@ -9,8 +10,9 @@ import {parseGrowAmount,GROW_MAX} from "./grow-contract.mjs";
 import {createCandidateReader,decodeCandidateString} from "./reader-v015.mjs";
 import {WORLD_V015_REALM,candidateReleaseReady,candidateWorldCall} from "./onboarding-v015.mjs";
 import {verifyPackReceipt,PACK_TREASURY} from "./pack-checkout-v015.mjs";
-export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=null,readiness=async()=>null,storage=globalThis.sessionStorage,wallet:injected}={}){
- let scope=null,busy=false,authorized=null;
+export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=null,readiness=async()=>null,storage=globalThis.sessionStorage,wallet:injected,gameplayFactory=null}={}){
+ let scope=null,busy=false,authorized=null,gameplaySession=null,sessionProfession=null;
+ const sessionStatus=()=>({available:typeof gameplayFactory==="function",...gameplaySession?.status()});
  const reader=createCandidateReader({rpc,verifiedWorldActor,readiness});
  const journal=pendingJournal(storage);
  const wallet=injected??createAdena(undefined,{preferExisting:true,injectionWaitMs:2400,callBuilder(account,realm,command){
@@ -29,6 +31,7 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
  }
  const task=async fn=>{if(busy)throw Error("Another wallet request is in progress");busy=true;try{return await fn();}finally{busy=false;}};
  async function submit(current,realm,command){
+  if(gameplaySession?.status().unresolved)throw Error("Review the gameplay session first");
   if(journal.read(current))throw Error("Resolve pending transaction first");
   let started=false;
   const beforeRequest=()=>{if(started)throw Error("Duplicate request");journal.begin(current);started=true;};
@@ -40,10 +43,30 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
    return networkReceipt(current,hash,"pending");
   }finally{authorized=null;}
  }
+ async function sessionAdmin(kind,confirmed){
+  const c=await live();
+  if(confirmed!==true||journal.read(c)||typeof gameplayFactory!=="function")throw Error("Session unavailable or transaction pending");
+  if(kind==="enable"){
+   const proof=await readiness();
+   if(proof?.sessionPolicyVerified!==true)throw Error("Verified V015 session release required");
+   const {profession}=await reader.profile(c.account);
+   if(profession.state!=="CLAIMED"||!profession.claimed)throw Error("Claim your profession first");
+   if(!gameplaySession)gameplaySession=await gameplayFactory({realm:WORLD_V015_REALM,candidateReadiness:readiness,readProfession:async owner=>(await reader.profile(owner)).profession});
+   sessionProfession=profession;
+  }else if(!gameplaySession)throw Error("No session to end");
+  const hooks={expectedMaster:c.account,beforeApproval:()=>journal.begin(c),onHash:hash=>journal.save(c,hash)};
+  try{
+   const result=await (kind==="enable"?gameplaySession.enable({...hooks,confirmed:true,minutes:10,budgetUgnot:500000n}):gameplaySession.end(hooks));
+   const state=gameplaySession.status();
+   if(result?.hash||result?.verifiedGrant===true&&state.active===true||result?.verifiedEnded===true&&!state.address&&!state.unresolved){if(journal.read(c))journal.clear(c);}
+   if(kind==="end"&&!state.address)sessionProfession=null;
+   return result;
+  }catch(e){if(e?.definitiveSessionFailure===true&&journal.read(c))journal.clear(c);throw e;}
+ }
  async function allowance(owner){return parseGrowAmount(await rpc.queryRealm(GROW_REALM,"Allowance",[owner,verifiedWorldActor]),GROW_MAX);}
  return {
-  connect:()=>task(async()=>{scope=null;await checkRelease();const account=await wallet.connect();if(!validAddress(account)||account===verifiedWorldActor||account===PACK_TREASURY)throw Error("Invalid pack buyer");scope=chainScope(GNO_CHAIN_ID,WORLD_V015_REALM,account);journal.read(scope);return scope;}),
-  resume:expected=>task(async()=>{scope=null;await checkRelease();const account=await wallet.account();if((expected!==undefined&&account!==expected)||!validAddress(account)||account===verifiedWorldActor||account===PACK_TREASURY)throw Error("Wallet account changed; reconnect");scope=chainScope(GNO_CHAIN_ID,WORLD_V015_REALM,account);journal.read(scope);return scope;}),
+  connect:()=>task(async()=>{if(gameplaySession?.status().address)throw Error("End the current gameplay session before reconnecting");scope=null;await checkRelease();const account=await wallet.connect();if(!validAddress(account)||account===verifiedWorldActor||account===PACK_TREASURY)throw Error("Invalid pack buyer");scope=chainScope(GNO_CHAIN_ID,WORLD_V015_REALM,account);journal.read(scope);return scope;}),
+  resume:expected=>task(async()=>{if(gameplaySession?.status().address)throw Error("End the current gameplay session before reconnecting");scope=null;await checkRelease();const account=await wallet.account();if((expected!==undefined&&account!==expected)||!validAddress(account)||account===verifiedWorldActor||account===PACK_TREASURY)throw Error("Wallet account changed; reconnect");scope=chainScope(GNO_CHAIN_ID,WORLD_V015_REALM,account);journal.read(scope);return scope;}),
   worldAction:(action,args,confirmed)=>task(async()=>{
    const c=await live();
    if(confirmed!==true||journal.read(c))throw Error("Explicit manual approval required");
@@ -59,12 +82,21 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
    return submit(c,WORLD_V015_REALM,{action:value.func,args:value.args});
   }),
   scope:()=>scope,
+  sessionStatus,
+  isDelegated:command=>gameplaySession?.status().active===true&&v015SessionActionAllowed(sessionProfession,command),
+  enableGameplay:confirmed=>task(()=>sessionAdmin("enable",confirmed)),
+  endGameplay:confirmed=>task(()=>sessionAdmin("end",confirmed)),
   gameplay:(command,confirmed)=>task(async()=>{
    const c=await live();
    if(confirmed!==true||journal.read(c))throw Error("Explicit manual approval required");
    const {profession}=await reader.profile(c.account);
    const tx=gameplayV015Call({account:c.account,profession,command,readiness:await readiness()});
    const value=tx.messages[0].value;
+   if(gameplaySession?.status().unresolved)throw Error("Review the gameplay session first");
+   if(gameplaySession?.status().active&&v015SessionActionAllowed(profession,command)){
+    const result=await gameplaySession.submit(command,{expectedMaster:c.account,beforeBroadcast:hash=>{journal.begin(c);journal.save(c,hash);}});
+    return networkReceipt(c,normalizeHash(result.hash),"pending");
+   }
    return submit(c,WORLD_V015_REALM,{action:value.func,args:value.args});
   }),
   quote:id=>task(async()=>reader.quote((await live()).account,id)),
@@ -72,7 +104,7 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
   revoke:confirmed=>task(async()=>{const c=await live();if(confirmed!==true||journal.read(c))throw Error("Explicit approval required");if(await allowance(c.account)===0n)throw Error("No allowance to revoke");return submit(c,GROW_REALM,{action:"Approve",args:[verifiedWorldActor,"0"]});}),
   purchase:(id,confirmed,reviewedAmount)=>task(async()=>{const c=await live();if(confirmed!==true||journal.read(c))throw Error("Explicit payment approval required");const q=await reader.quote(c.account,id);if(typeof reviewedAmount!=="bigint"||reviewedAmount!==q.amount)throw Error("Package price changed; review again");if(q.status!=="review-payment")throw Error("Exact confirmed allowance required");return submit(c,WORLD_V015_REALM,{action:"BuyGrowPack",args:[q.pack.id,"1",String(q.amount)]});}),
   pending:()=>scope?journal.read(scope):null,
-  receipt:()=>task(async()=>{const c=await live(),p=journal.read(c);if(p?.state!=="hash")throw Error("Review wallet history first");const r=await rpc.transaction(p.hash);if(normalizeHash(r.hash)!==p.hash)throw Error("Wrong receipt");const result=networkReceipt(c,p.hash,r.status,r.height);if(r.status!=="pending"){if(!Number.isSafeInteger(r.height)||r.height<1)throw Error("Missing committed height");journal.clear(c);}return result;}),
+  receipt:()=>task(async()=>{const c=await live(),p=journal.read(c);if(p?.state!=="hash")throw Error("Review wallet history first");const r=await rpc.transaction(p.hash);if(normalizeHash(r.hash)!==p.hash)throw Error("Wrong receipt");const result=networkReceipt(c,p.hash,r.status,r.height);if(r.status!=="pending"){if(!Number.isSafeInteger(r.height)||r.height<1)throw Error("Missing committed height");if(gameplaySession?.status().pendingHash===p.hash)gameplaySession.settle(result);journal.clear(c);}return result;}),
   // A confirmed transaction alone is not proof of pack delivery.
   verifyDelivery:(id,amount,result)=>task(async()=>{const c=await live();if(result?.scope?.account!==c.account||result?.scope?.realm!==c.realm||result?.scope?.chainId!==c.chainId||result?.status!=="confirmed")throw Error("Confirmed scoped receipt required");const chain=await rpc.transaction(normalizeHash(result.hash));if(chain.status!=="confirmed")throw Error("Transaction not confirmed");const [receipt,remaining]=await Promise.all([rpc.queryRealm(WORLD_V015_REALM,"GrowPackReceipt",[c.account,id]).then(decodeCandidateString),allowance(c.account)]);return verifyPackReceipt({id,amount,receipt,allowance:remaining,transactionConfirmed:true});}),
   acknowledgeUnknown:confirmed=>task(async()=>{const c=await live();if(confirmed!==true||journal.read(c)?.state!=="request")throw Error("Review Adena history first");journal.clear(c);})

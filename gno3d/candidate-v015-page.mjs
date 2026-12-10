@@ -1,21 +1,24 @@
+import {mountPackCheckout} from "./pack-checkout-v015-ui.mjs";
 import {mountProfessionV015,renderPackCard} from "./profession-v015-ui.mjs";
 import {WORLD_V015_REALM,candidateReleaseReady} from "./chain/onboarding-v015.mjs";
 import {createCandidateReader} from "./chain/reader-v015.mjs";
 // Mount in the existing account setup, never a new page or separate wallet.
 // The release controller supplies its confirmed scope and manual actions.
-export function mountCandidateOnboarding(root,{reader=createCandidateReader(),onStart,onClaim,onReviewPack}={}){
+export function mountCandidateOnboarding(root,{reader=createCandidateReader(),onStart,onClaim,onReviewPack,wallet,confirm,onRefresh,onStatus}={}){
  if(!root)return {sync(){},destroy(){}};
  const profession=root.querySelector("[data-v015-profession]"),cosmetics=root.querySelector("[data-v015-cosmetics]"),status=root.querySelector("[data-v015-status]");
- const panel=mountProfessionV015(profession,{onStart,onClaim,onReviewPack});
+ const checkout=mountPackCheckout(root.querySelector("[data-v015-checkout]"),{wallet,confirm,onRefresh,onStatus});
+ const review=onReviewPack??(wallet&&typeof confirm==="function"?id=>checkout.open(id):undefined);
+ const panel=mountProfessionV015(profession,{onStart,onClaim,onReviewPack:review});
  let revision=0,key=null,owner=null,profile=null,signature="",current=null;
  function render(ready,busy){
   if(!profile)return;
   const nextSignature=JSON.stringify([key,ready,busy]);if(signature===nextSignature)return;signature=nextSignature;
   panel.render({state:profile.profession,catalog:profile.catalog,ready,busy});
   cosmetics.replaceChildren();
-  for(const pack of profile.catalog.packs.filter(p=>p.category==="cosmetic"))cosmetics.append(renderPackCard(pack,{enabled:ready&&!busy&&profile.characterId>0&&profile.catalog.availability==="AVAILABLE",onReview:onReviewPack}));
+  for(const pack of profile.catalog.packs.filter(p=>p.category==="cosmetic"))cosmetics.append(renderPackCard(pack,{enabled:ready&&!busy&&profile.characterId>0&&profile.catalog.availability==="AVAILABLE",onReview:review}));
  }
- function reset(){revision++;key=null;owner=null;profile=null;signature="";current=null;root.hidden=true;panel.destroy();cosmetics.replaceChildren();status.textContent="";}
+ function reset(){checkout.reset();revision++;key=null;owner=null;profile=null;signature="";current=null;root.hidden=true;panel.destroy();cosmetics.replaceChildren();status.textContent="";}
  return {
   sync({scope,height,readiness,busy=false,pending=false}={}){
    if(scope?.realm!==WORLD_V015_REALM){if(!root.hidden)reset();return;}

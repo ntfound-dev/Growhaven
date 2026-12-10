@@ -150,3 +150,23 @@ test("V015 cosmetic rig preserves NPC materials, motion and resets default outfi
  assert.equal(body.children[1].children.length,0);
  rig.destroy();assert.equal(body.children.length,1);
 });
+
+import {bindSceneCosmetics} from "../gno3d/assets/scene-cosmetics-v015.mjs";
+test("V015 scene binding ignores legacy realms and stale reads after account changes",async()=>{
+ const body=new THREE.Group(),material=new THREE.MeshStandardMaterial({color:0x123456});
+ const shirt=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);body.add(shirt);
+ const pending=[];const rpc={queryRealm:(realm,fn,owner)=>new Promise(resolve=>pending.push({realm,fn,owner,resolve}))};
+ const rig=bindSceneCosmetics(THREE,{body,parts:{top:[shirt]}},{rpc});
+ const old={chainId:GNO_CHAIN_ID,realm:"gno.land/r/test/world",account};
+ const scope={...old,realm:WORLD_V015_REALM};
+ rig.sync(old,1,true);assert.equal(pending.length,0);
+ rig.sync(scope,1,false);assert.equal(pending.length,0);
+ rig.sync(scope,1,true);rig.sync(scope,1,true);assert.equal(pending.length,1);
+ const next={...scope,account:PACK_TREASURY};rig.sync(next,2,true);assert.equal(pending.length,2);
+ pending[0].resolve('("v1|1,founderJacket,top,true" string)');
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(shirt.material,material);
+ pending[1].resolve('("v1|2,villageShirt,top,true" string)');
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(shirt.material.color.getHex(),0x83a66b);
+ rig.sync(old,3,true);assert.equal(shirt.material,material);assert.equal(body.children.length,1);
+ rig.destroy();
+});

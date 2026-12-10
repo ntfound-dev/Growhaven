@@ -132,7 +132,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
    })();
    displayRead=read;try{return await read;}finally{if(displayRead===read)displayRead=null;}
   },
-  reviewUnknown:(confirmed)=>task(async()=>{if(confirmed!==true||!scope||pending()?.state!=="request")throw Error("Confirm wallet history first");api.acknowledgeUnknown(scope);return refresh();}),
+  reviewUnknown:(confirmed)=>task(async()=>{if(confirmed!==true||!scope||pending()?.state!=="request")throw Error("Confirm wallet history first");await api.acknowledgeUnknown(scope);return refresh();}),
   submit:(action,plot)=>task(async()=>{
    const c=farmCommand(action,plot);if(!scope||!profile||pending())throw Error("Refresh World state first");
    if((action==="claim")===profile.snapshot.claimed)throw Error("Action unavailable");

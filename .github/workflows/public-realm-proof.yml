@@ -5,6 +5,7 @@ on:
     paths:
       - script/check-public-deployment.mjs
       - script/check-live-adapter.mjs
+      - script/check-v013-live-read.mjs
       - gno3d/chain/gno-rpc.mjs
       - .github/workflows/public-realm-proof.yml
   workflow_dispatch:
@@ -23,3 +24,5 @@ jobs:
         run: node script/check-live-adapter.mjs
       - name: Verify World receipt, live metadata and all deployed sources
         run: node script/check-public-deployment.mjs world
+      - name: Verify V013 frontend readers against live Onyx (no writes)
+        run: node script/check-v013-live-read.mjs

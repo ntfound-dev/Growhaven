@@ -22,10 +22,24 @@ python3 "$root/script/prepare-v014-release.py" "$work/candidate"
 cp "$work/candidate/manifest.json" "$report/manifest.json"
 candidate="$work/candidate/growhaven_v0_1_4"
 # Disposable-only delivery test fixture, written AFTER manifest creation.
-# Never included in public release package. No GROW payment is simulated.
+# Never included in public release package. Paid tests use a disposable GROW balance.
 cat >"$candidate/local_cosmetic_fixture.gno" <<'GNO'
 package growhaven_v0_1_4
 func LocalTestCosmeticDelivery(cur realm,pack string){mintCosmeticPack(cur,profileActor(cur),pack)}
+func LocalTestPaidCosmetic(cur realm,treasury address,pack string,version int,amount int64){settleCosmeticPack(cur,treasury,pack,version,amount)}
+func LocalTestPaidRollback(cur realm,treasury address,pack string,version int,amount int64){settleCosmeticPack(cur,treasury,pack,version,amount);panic("local paid rollback probe")}
+var localTestPackActor address
+func LocalTestSetPackActor(cur realm){localTestPackActor=cur.Address()}
+func LocalTestPackActor()address{return localTestPackActor}
+GNO
+# Exact dependency was checked by stage-grow-dependency.sh before adding this
+# local-only funding hook. It is not part of any public source or manifest.
+cat >>"$work/grow/token.gno" <<'GNO'
+func LocalCIPackFund(cur realm,owner address){
+ initialize(cur)
+ if !owner.IsValid()||owner==vault{panic("invalid fixture owner")}
+ check(ledger.Transfer(vault,owner,50000000))
+}
 GNO
 node_dir="$work/candidate/growhaven_market_v0_1_4"
 for key in a b c d e; do
@@ -270,4 +284,45 @@ for i in range(1,19):
 print("PASS eighteen distinct embedded cosmetic images")
 PY
 echo "PASS cosmetic ownership, slots, transfer, bound badge and pack replay"
+
+# Actual signed GRC20 settlement on local-only funded token dependency.
+tx b "$grow" LocalCIPackFund -args "$b"
+tx b "$world" LocalTestSetPackActor
+pack_actor="$(query "$world.LocalTestPackActor()" | grep -oE 'g1[0-9a-z]{38}' | head -n 1)"
+[[ "$pack_actor" == g1* && "$pack_actor" != "$b" && "$pack_actor" != "$e" ]]
+same "$world.GrowPackSales()" 'v1|0|0'
+same "$grow.BalanceOf(\"$b\")" '(50000000 int64)'
+same "$grow.BalanceOf(\"$e\")" '(0 int64)'
+deny 'exact GROW allowance and balance required' b "$world" LocalTestPaidCosmetic -args "$e" -args village-style -args 1 -args 5000000
+tx b "$grow" Approve -args "$pack_actor" -args 5000001
+deny 'exact GROW allowance and balance required' b "$world" LocalTestPaidCosmetic -args "$e" -args village-style -args 1 -args 5000000
+tx b "$grow" Approve -args "$pack_actor" -args 5000000
+deny 'stale GROW pack quote' b "$world" LocalTestPaidCosmetic -args "$e" -args village-style -args 2 -args 5000000
+deny 'stale GROW pack quote' b "$world" LocalTestPaidCosmetic -args "$e" -args village-style -args 1 -args 5000001
+deny 'invalid pack treasury' b "$world" LocalTestPaidCosmetic -args "$b" -args village-style -args 1 -args 5000000
+same "$grow.Allowance(\"$b\",\"$pack_actor\")" '(5000000 int64)'
+tx b "$world" LocalTestPaidCosmetic -args "$e" -args village-style -args 1 -args 5000000
+same "$grow.BalanceOf(\"$b\")" '(45000000 int64)'
+same "$grow.BalanceOf(\"$e\")" '(5000000 int64)'
+same "$grow.Allowance(\"$b\",\"$pack_actor\")" '(0 int64)'
+same "$world.GrowPackReceipt(\"$b\",\"village-style\")" 'v1|village-style|5000000'
+same "$world.GrowPackSales()" 'v1|1|5000000'
+for id in 19 20 21; do same "$world.CosmeticOwnerOf(\"$id\")" "$b"; done
+deny 'cosmetic pack already claimed' b "$world" LocalTestPaidCosmetic -args "$e" -args village-style -args 1 -args 5000000
+tx b "$grow" Approve -args "$pack_actor" -args 15000000
+before_portfolio="$(query "$world.CosmeticPortfolio(\"$b\")")"
+deny 'local paid rollback probe' b "$world" LocalTestPaidRollback -args "$e" -args adventurer -args 1 -args 15000000
+[[ "$(query "$world.CosmeticPortfolio(\"$b\")")" == "$before_portfolio" ]]
+same "$grow.BalanceOf(\"$b\")" '(45000000 int64)'
+same "$grow.BalanceOf(\"$e\")" '(5000000 int64)'
+same "$grow.Allowance(\"$b\",\"$pack_actor\")" '(15000000 int64)'
+same "$world.GrowPackReceipt(\"$b\",\"adventurer\")" 'missing'
+same "$world.GrowPackSales()" 'v1|1|5000000'
+tx b "$world" LocalTestPaidCosmetic -args "$e" -args adventurer -args 1 -args 15000000
+same "$world.CosmeticOwnerOf(\"22\")" "$b"
+same "$world.GrowPackSales()" 'v1|2|20000000'
+same "$grow.BalanceOf(\"$b\")" '(30000000 int64)'
+same "$grow.BalanceOf(\"$e\")" '(20000000 int64)'
+same "$grow.Allowance(\"$b\",\"$pack_actor\")" '(0 int64)'
+echo "PASS paid cosmetic settlement, exact allowance, treasury receipts, replay and atomic rollback"
 echo "PASS V014 direct onboarding, four free starters, replay guards, cross-profession tasks and real food/drink recovery"

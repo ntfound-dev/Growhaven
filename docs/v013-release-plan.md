@@ -70,3 +70,6 @@ Candidate `ranking.gno` adds seven order-statistic boards, public identity rows,
 
 ## Extended scale gate
 Target sizes now 1k, 10k, 100k and 1M. Temporary `v013-candidate.yml` automatically tests candidate-only source on relevant main pushes, disables itself after all required jobs succeed, and does not deploy. See security audit for workload scope and limitations.
+
+## Migration preflight
+[Migration & GROW adoption review](v013-migration-grow-review.md): scope, asset reconciliation, blockers and read-only live inventory. No migration or release authorization.

@@ -14,6 +14,7 @@ import {mountGameViewport} from "./visible-viewport.mjs?v=ranch18";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedFieldBatch,extraLandCrops} from "./unified-fields.mjs";
 import * as T from "three";
 import {readAvatar,avatarStyle} from "./assets/player-avatar.mjs";
+import {bindSceneCosmetics} from "./assets/scene-cosmetics-v015.mjs";
 import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture} from "./assets/environment.mjs";
 import {CROPS,CROP_IDS,VEGETABLES,STORAGE_ITEMS,isSeed,plotCrop,totalSeeds,cropCount,labelItem} from "./crops.mjs";
 import {itemArt,seedCards,chooseSeed,seedCountLabel,marketCard} from "./crop-ui.mjs";
@@ -742,17 +743,18 @@ buildArea="shared";
 const player=group(0,5);
 const avatar=avatarStyle(v012Mode?(entrySession()?.state().profile?.character?.gender??"male"):readAvatar(localStorage));
 renderer.domElement.dataset.avatar=avatar.id;
-const body=new T.Group();player.add(body);const shirt=box(body,0,.88,0,.55,.7,.36,avatar.shirt);box(body,0,.73,.195,.43,.41,.04,avatar.apron);ball(body,0,1.43,0,.3,0xe0a879);
-const hat=mesh(body,new T.CylinderGeometry(.48,.48,.08,16),0xdbb46a,0,1.58,0);mesh(body,new T.CylinderGeometry(.27,.34,.24,16),0xd4a352,0,1.72,0);mesh(body,new T.CylinderGeometry(.335,.35,.06,16),0x8c6643,0,1.635,0);
+const body=new T.Group();player.add(body);const cosmeticParts={top:[],head:[],hair:[],bottom:[],feet:[]};const shirt=box(body,0,.88,0,.55,.7,.36,avatar.shirt);cosmeticParts.top.push(shirt,box(body,0,.73,.195,.43,.41,.04,avatar.apron));ball(body,0,1.43,0,.3,0xe0a879);
+const hat=mesh(body,new T.CylinderGeometry(.48,.48,.08,16),0xdbb46a,0,1.58,0);cosmeticParts.head.push(hat,mesh(body,new T.CylinderGeometry(.27,.34,.24,16),0xd4a352,0,1.72,0));mesh(body,new T.CylinderGeometry(.335,.35,.06,16),0x8c6643,0,1.635,0);
 for(const side of [-1,1]){const ear=ball(body,side*.285,1.42,0,.075,0xd99e72);ear.scale.set(.58,1.02,.72);box(body,side*.14,1.02,.226,.058,.055,.025,0xd7b46c);}
 ball(body,0,1.40,.29,.052,0xd49a70);box(body,0,1.33,.266,.09,.023,.024,0x8d634f);
 // Shared rig, collision, equipment and animations; only appearance differs.
-const hair=ball(body,0,1.48,-.16,.27,avatar.hair);hair.scale.set(1.03,.85,.72);
-if(avatar.id==="female"){const braid=mesh(body,new T.CapsuleGeometry(.092,.22,3,7),avatar.hair,-.19,1.27,-.24);braid.rotation.z=-.22;ball(body,-.225,1.10,-.24,.073,0x9c5944)}
+const hair=ball(body,0,1.48,-.16,.27,avatar.hair);hair.scale.set(1.03,.85,.72);cosmeticParts.hair.push(hair);
+if(avatar.id==="female"){const braid=mesh(body,new T.CapsuleGeometry(.092,.22,3,7),avatar.hair,-.19,1.27,-.24);braid.rotation.z=-.22;cosmeticParts.hair.push(braid);ball(body,-.225,1.10,-.24,.073,0x9c5944)}
 const neckerchief=box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=ball(body,.10,1.13,.25,.065,0xb97251);knot.scale.set(.8,1.05,.7);
 const legs=[],arms=[],knees=[],elbows=[];
-for(const x of [-.15,.15]){const g=new T.Group();g.position.set(x,SEAT_RIG.hip,0);body.add(g);box(g,0,-SEAT_RIG.thigh/2,0,.22,SEAT_RIG.thigh,.24,0x344a51);const knee=new T.Group();g.add(knee);knee.position.y=-SEAT_RIG.thigh;box(knee,0,-SEAT_RIG.shin/2,0,.20,SEAT_RIG.shin,.22,0x344a51);box(knee,0,-SEAT_RIG.shin,.07,.25,SEAT_RIG.boot,.36,0x604936);legs.push(g);knees.push(knee)}
-for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);box(g,0,-.125,0,.22,.25,.25,avatar.shirt);const elbow=new T.Group();elbow.position.y=-.25;g.add(elbow);box(elbow,0,-.115,0,.18,.25,.19,0xe2a778);arms.push(g);elbows.push(elbow)}
+for(const x of [-.15,.15]){const g=new T.Group();g.position.set(x,SEAT_RIG.hip,0);body.add(g);cosmeticParts.bottom.push(box(g,0,-SEAT_RIG.thigh/2,0,.22,SEAT_RIG.thigh,.24,0x344a51));const knee=new T.Group();g.add(knee);knee.position.y=-SEAT_RIG.thigh;cosmeticParts.bottom.push(box(knee,0,-SEAT_RIG.shin/2,0,.20,SEAT_RIG.shin,.22,0x344a51));cosmeticParts.feet.push(box(knee,0,-SEAT_RIG.shin,.07,.25,SEAT_RIG.boot,.36,0x604936));legs.push(g);knees.push(knee)}
+for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);cosmeticParts.top.push(box(g,0,-.125,0,.22,.25,.25,avatar.shirt));const elbow=new T.Group();elbow.position.y=-.25;g.add(elbow);box(elbow,0,-.115,0,.18,.25,.19,0xe2a778);arms.push(g);elbows.push(elbow)}
+const sceneCosmetics=bindSceneCosmetics(T,{body,parts:cosmeticParts,box,mesh});
 // Woven harvest basket, attached to the back, with visible bundles tied to inventory.
 const basket=new T.Group();body.add(basket);basket.position.set(0,.79,-.37);
 const basketBody=mesh(basket,new T.CylinderGeometry(.31,.23,.49,12),0xb68a4c,0,0,0);
@@ -1495,7 +1497,7 @@ if(fullMode){
  switchWorkspace("starter",null,false);
 }
 let collapsibleHud=null;
-if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;if(v012Mode)$("world-actions-link").href=releaseHome(release);$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{if(chainWork&&s.lastError)cancelChainWork();const p=(fullMode&&s.pending?s.displayProfile:s.profile)??(fullMode?s.displayProfile:null);state=projectFarm(p?.snapshot??s.snapshot,p?.business);if(fullMode)syncUnifiedFields(p,s.scope);refreshBuild();if(v012Mode)syncFarmerWarehouse(p,s.scope);target=nearest();if(fullMode&&s.profile&&!s.pending&&!s.busy)syncWorkspace(s.profile,s.scope);if(worldMode){const n=p?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:()=>{clearInput();vx=vz=0;},onExpand:visitLandMarket,onVillageGuide:villageDirections,canUseHome,onHomeRest:restAtSeat,canUseWarehouse:nearStorage,getWarehouseRole:()=>v012Mode&&activeWorkspace==="rancher"?"Rancher":null,getFarmerEquipment:()=>!v012Mode?null:activeWorkspace==="starter"?{role:"Farmer",tools:farmerEquipment,carriedId:carriedFarmerId,onCarry:selectFarmerCarry}:activeWorkspace==="rancher"?{role:"Rancher",tools:ranchEquipment,carriedId:carriedRanchId,onCarry:selectRanchCarry}:null,getFieldView:()=>fieldView});}chainWorld.render();}
+if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;if(v012Mode)$("world-actions-link").href=releaseHome(release);$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{sceneCosmetics.sync(s.scope,s.profile?.height,!!s.profile&&!s.pending&&!s.busy);if(chainWork&&s.lastError)cancelChainWork();const p=(fullMode&&s.pending?s.displayProfile:s.profile)??(fullMode?s.displayProfile:null);state=projectFarm(p?.snapshot??s.snapshot,p?.business);if(fullMode)syncUnifiedFields(p,s.scope);refreshBuild();if(v012Mode)syncFarmerWarehouse(p,s.scope);target=nearest();if(fullMode&&s.profile&&!s.pending&&!s.busy)syncWorkspace(s.profile,s.scope);if(worldMode){const n=p?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:()=>{clearInput();vx=vz=0;},onExpand:visitLandMarket,onVillageGuide:villageDirections,canUseHome,onHomeRest:restAtSeat,canUseWarehouse:nearStorage,getWarehouseRole:()=>v012Mode&&activeWorkspace==="rancher"?"Rancher":null,getFarmerEquipment:()=>!v012Mode?null:activeWorkspace==="starter"?{role:"Farmer",tools:farmerEquipment,carriedId:carriedFarmerId,onCarry:selectFarmerCarry}:activeWorkspace==="rancher"?{role:"Rancher",tools:ranchEquipment,carriedId:carriedRanchId,onCarry:selectRanchCarry}:null,getFieldView:()=>fieldView});}chainWorld.render();}
 if(fullMode){installFarmShortcuts(document,()=>{
  const s=chainWorld?.state();
  if(s?.snapshot?.claimed&&!s.busy&&!s.pending&&!chainWork)worldPanel?.open("inventory","Bag");

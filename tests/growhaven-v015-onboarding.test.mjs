@@ -241,3 +241,18 @@ test("V015 inherited read methods target only the exact new realm",async()=>{
  assert.equal(profile.inventory.claimed,false);
  assert.deepEqual(reads,[{realm:WORLD_V015_REALM,method:"Inventory",arg:account}]);
 });
+
+import {createV015WorldAdapter} from "../gno3d/chain/world-adapter-v015.mjs";
+test("V015 controller reuses one transport and rejects writes from other realms",async()=>{
+ const scope={chainId:GNO_CHAIN_ID,realm:WORLD_V015_REALM,account},calls=[];
+ const transport={scope:()=>scope,connect:async()=>scope,resume:async()=>scope,pending:()=>null,gameplay:async(command,confirmed)=>{calls.push({command,confirmed});return "pending";}};
+ const adapter=createV015WorldAdapter({transport,rpc:{}});
+ const command={action:"PlantLandCrop",args:[0,"wheat"]};
+ assert.equal(await adapter.resume(),scope);
+ assert.equal(adapter.sessionStatus().available,false);
+ assert.equal(adapter.isDelegated(command),false);
+ assert.throws(()=>adapter.submit({...scope,realm:"gno.land/r/test/world"},command),/scope changed/);
+ assert.equal(await adapter.submit(scope,command),"pending");
+ assert.deepEqual(calls,[{command,confirmed:true}]);
+ await assert.rejects(adapter.receipt(scope,"00".repeat(32)),/Unknown V015 transaction/);
+});

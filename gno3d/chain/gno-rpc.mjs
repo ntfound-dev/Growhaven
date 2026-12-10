@@ -1,3 +1,4 @@
+import {WORLD_V015_REALM} from "./onboarding-v015.mjs";
 import {matchesFarmMemo} from "./receipt-recovery.mjs";
 export const WORLD_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world";
 export const WORLD_FULL_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full";
@@ -129,6 +130,13 @@ export function createRpc(fetcher=globalThis.fetch) {
     else if(isMarketRealm(realm)&&["GrowTradeCashFlow","ConversionWalletState","ActiveGrowOrders","ActiveListings"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
     else if(isMarketRealm(realm)&&method==="GrowServiceOffer"&&Array.isArray(arg)&&arg.length===2&&validAddress(arg[0])&&typeof arg[1]==="string"&&/^[A-Za-z][A-Za-z0-9]{0,31}$/.test(arg[1]))args=arg.map(v=>JSON.stringify(v)).join(",");
     else if((realm===WORLD_V01_REALM||isStarterWorldRealm(realm))&&method==="GrowRepairSnapshot"&&Array.isArray(arg)&&arg.length===2&&validAddress(arg[0])&&Number.isSafeInteger(arg[1])&&arg[1]>=1&&arg[1]<=1000000000)args=JSON.stringify(arg[0])+","+arg[1];
+    // Candidate reads only. V015 is deliberately excluded from production
+    // isWorldRealm/isMarketRealm and delegated-signing scope.
+    else if(realm===WORLD_V015_REALM&&["GrowPackCatalog","GrowPackTreasury"].includes(method)&&arg===undefined)args="";
+    else if(realm===WORLD_V015_REALM&&["ProfessionStartState","CosmeticPortfolio","CharacterNFTID","ProductivePackClaim"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_V015_REALM&&method==="GrowPackTerms"&&typeof arg==="string"&&/^[a-z][a-z-]{0,31}$/.test(arg))args=JSON.stringify(arg);
+    else if(realm===WORLD_V015_REALM&&["GrowPackPreview","GrowPackReceipt"].includes(method)&&Array.isArray(arg)&&arg.length===2&&validAddress(arg[0])&&typeof arg[1]==="string"&&/^[a-z][a-z-]{0,31}$/.test(arg[1]))args=arg.map(v=>JSON.stringify(v)).join(",");
+    else if(realm===WORLD_V015_REALM&&["CosmeticMetadataJSON","CharacterNFTMetadataJSON"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=JSON.stringify(String(arg));
     else if(realm===GROW_REALM&&method==="Allowance"&&Array.isArray(arg)&&arg.length===2&&arg.every(validAddress))args=arg.map(v=>JSON.stringify(v)).join(",");
     else if(realm===GROW_REALM&&["LaunchAt","TotalSupply","PresaleState","PresaleDecision","PresaleRefunded","PresaleCustodyState"].includes(method)&&arg===undefined)args="";
     else if(realm===GROW_REALM&&["BalanceOf","PresaleRefundable"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);

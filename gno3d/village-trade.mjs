@@ -76,7 +76,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
   check:()=>task(async()=>{const p=pending();if(p?.state!=="hash")throw Error("No pending hash");const receipt=await api.receipt(scope,p.hash);if(receipt.status!=="pending"){const reuseBoard=["BuySupply","SellProduce","Recover","ConvertCoin","ExpandLand"].includes(lastCommand);lastCommand=null;try{await load(undefined,undefined,{reuseBoard,minHeight:receipt.height??0});}catch{return {...receipt,refreshFailed:true};}}return receipt;}),
   preview:()=>task(preview),
   recover:()=>task(async()=>{if(!scope||pending()?.state!=="request"||typeof api.recoverRequest!=="function")return false;return api.recoverRequest(scope);}),
-  review:()=>task(async()=>{api.acknowledgeUnknown(scope);await load();})
+  review:()=>task(async()=>{await api.acknowledgeUnknown(scope);await load();})
  };
 }
 const labels={AcceptOrder:"Accept",DeliverOrder:"Deliver",CancelOrder:"Cancel & refund",ExpireOrder:"Expire & refund",FeedHen:"Feed hen",CollectHen:"Collect eggs",TransferAsset:"Transfer idle hen",BuyHen:"Buy hen · 12 Coin"};

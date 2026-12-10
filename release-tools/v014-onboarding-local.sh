@@ -7,7 +7,9 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 home="$work/keys"
 rpc=http://127.0.0.1:26669
-chain=growhaven-v014-onboarding-ci
+# The RPC is hard-coded localhost; matching the Onyx chain ID exercises the
+# actual production checkout chain guard without any public-network transaction.
+chain=onyx-1
 prefix=gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v
 world="$prefix/growhaven_v0_1_4"
 market="$prefix/growhaven_market_v0_1_4"
@@ -257,25 +259,25 @@ same "$world.ProfessionEarnings(\"$d\")" 'v1|Craftsman|20|0|0|0|0|0|0|0|20|0'
 same "$world.ProfessionEarnings(\"$e\")" 'unclaimed'
 echo "PASS actual Coin earnings, grant separation and net cash-flow"
 # Exact quote parity with approved design; quote is never a purchase.
-same "$world.GrowPackTerms(\"village-style\")" 'v1|COMING_SOON|village-style|cosmetic||Village Style|5000000|3|villageShirt,1;villageBottom,1;strawHat,1|'
-same "$world.GrowPackTerms(\"adventurer\")" 'v1|COMING_SOON|adventurer|cosmetic||Adventurer|15000000|6|adventurerJacket,1;adventurerTrousers,1;adventurerBoots,1;adventurerHat,1;adventurerBackpack,1;adventurerGlasses,1|'
-same "$world.GrowPackTerms(\"founder\")" 'v1|COMING_SOON|founder|cosmetic||Founder|30000000|9|founderJacket,1;founderBottom,1;founderBoots,1;founderHat,1;founderBackpack,1;founderGlasses,1;founderHair,1;founderBadge,1;founderCape,1|'
-same "$world.GrowPackTerms(\"farmer-basic\")" 'v1|COMING_SOON|farmer-basic|productive|Farmer|Farmer Basic|15000000|2|land,2|seed,6;cornSeed,3;fertilizer,2'
-same "$world.GrowPackTerms(\"farmer-plus\")" 'v1|COMING_SOON|farmer-plus|productive|Farmer|Farmer Plus|35000000|4|land,3;fence,1|seed,12;cornSeed,6;fertilizer,4'
-same "$world.GrowPackTerms(\"farmer-pro\")" 'v1|COMING_SOON|farmer-pro|productive|Farmer|Farmer Pro|60000000|7|land,5;fence,2|seed,18;cornSeed,9;fertilizer,6'
-same "$world.GrowPackTerms(\"rancher-basic\")" 'v1|COMING_SOON|rancher-basic|productive|Rancher|Rancher Basic|15000000|2|cow,1;hen,1|poultryFeed,4;cattleFeed,4;water,8'
-same "$world.GrowPackTerms(\"rancher-plus\")" 'v1|COMING_SOON|rancher-plus|productive|Rancher|Rancher Plus|35000000|4|barnExpansion,1;coopExpansion,1;cow,1;hen,1|poultryFeed,8;cattleFeed,8;water,16'
-same "$world.GrowPackTerms(\"rancher-pro\")" 'v1|COMING_SOON|rancher-pro|productive|Rancher|Rancher Pro|60000000|7|barnExpansion,1;coopExpansion,1;apiaryLand,1;beehive,1;beeColony,1;cow,1;hen,1|poultryFeed,12;cattleFeed,12;water,24;sugarSyrup,4;animalMedicine,2'
-same "$world.GrowPackTerms(\"chef-basic\")" 'v1|COMING_SOON|chef-basic|productive|Chef|Chef Basic|15000000|2|Chef,1;blender,1|wheat,6;eggs,4;milk,4;vegetables,4'
-same "$world.GrowPackTerms(\"chef-plus\")" 'v1|COMING_SOON|chef-plus|productive|Chef|Chef Plus|35000000|4|Chef,2;blender,1;coffeeMachine,1|wheat,12;eggs,8;milk,8;vegetables,8'
-same "$world.GrowPackTerms(\"chef-pro\")" 'v1|COMING_SOON|chef-pro|productive|Chef|Chef Pro|60000000|5|Chef,3;blender,1;coffeeMachine,1|wheat,18;eggs,12;milk,12;vegetables,12'
-same "$world.GrowPackTerms(\"craftsman-basic\")" 'v1|COMING_SOON|craftsman-basic|productive|Craftsman|Craftsman Basic|15000000|1|Craftsman,1|wood,12;stone,6;ironOre,6;cloth,4;parts,4'
-same "$world.GrowPackTerms(\"craftsman-plus\")" 'v1|COMING_SOON|craftsman-plus|productive|Craftsman|Craftsman Plus|35000000|2|Craftsman,2|wood,24;stone,12;ironOre,12;cloth,8;parts,8'
-same "$world.GrowPackTerms(\"craftsman-pro\")" 'v1|COMING_SOON|craftsman-pro|productive|Craftsman|Craftsman Pro|60000000|3|Craftsman,3|wood,36;stone,18;ironOre,18;cloth,12;parts,12'
+same "$world.GrowPackTerms(\"village-style\")" 'v1|AVAILABLE|village-style|cosmetic||Village Style|5000000|3|villageShirt,1;villageBottom,1;strawHat,1|'
+same "$world.GrowPackTerms(\"adventurer\")" 'v1|AVAILABLE|adventurer|cosmetic||Adventurer|15000000|6|adventurerJacket,1;adventurerTrousers,1;adventurerBoots,1;adventurerHat,1;adventurerBackpack,1;adventurerGlasses,1|'
+same "$world.GrowPackTerms(\"founder\")" 'v1|AVAILABLE|founder|cosmetic||Founder|30000000|9|founderJacket,1;founderBottom,1;founderBoots,1;founderHat,1;founderBackpack,1;founderGlasses,1;founderHair,1;founderBadge,1;founderCape,1|'
+same "$world.GrowPackTerms(\"farmer-basic\")" 'v1|AVAILABLE|farmer-basic|productive|Farmer|Farmer Basic|15000000|2|land,2|seed,6;cornSeed,3;fertilizer,2'
+same "$world.GrowPackTerms(\"farmer-plus\")" 'v1|AVAILABLE|farmer-plus|productive|Farmer|Farmer Plus|35000000|4|land,3;fence,1|seed,12;cornSeed,6;fertilizer,4'
+same "$world.GrowPackTerms(\"farmer-pro\")" 'v1|AVAILABLE|farmer-pro|productive|Farmer|Farmer Pro|60000000|7|land,5;fence,2|seed,18;cornSeed,9;fertilizer,6'
+same "$world.GrowPackTerms(\"rancher-basic\")" 'v1|AVAILABLE|rancher-basic|productive|Rancher|Rancher Basic|15000000|2|cow,1;hen,1|poultryFeed,4;cattleFeed,4;water,8'
+same "$world.GrowPackTerms(\"rancher-plus\")" 'v1|AVAILABLE|rancher-plus|productive|Rancher|Rancher Plus|35000000|4|barnExpansion,1;coopExpansion,1;cow,1;hen,1|poultryFeed,8;cattleFeed,8;water,16'
+same "$world.GrowPackTerms(\"rancher-pro\")" 'v1|AVAILABLE|rancher-pro|productive|Rancher|Rancher Pro|60000000|7|barnExpansion,1;coopExpansion,1;apiaryLand,1;beehive,1;beeColony,1;cow,1;hen,1|poultryFeed,12;cattleFeed,12;water,24;sugarSyrup,4;animalMedicine,2'
+same "$world.GrowPackTerms(\"chef-basic\")" 'v1|AVAILABLE|chef-basic|productive|Chef|Chef Basic|15000000|2|Chef,1;blender,1|wheat,6;eggs,4;milk,4;vegetables,4'
+same "$world.GrowPackTerms(\"chef-plus\")" 'v1|AVAILABLE|chef-plus|productive|Chef|Chef Plus|35000000|4|Chef,2;blender,1;coffeeMachine,1|wheat,12;eggs,8;milk,8;vegetables,8'
+same "$world.GrowPackTerms(\"chef-pro\")" 'v1|AVAILABLE|chef-pro|productive|Chef|Chef Pro|60000000|5|Chef,3;blender,1;coffeeMachine,1|wheat,18;eggs,12;milk,12;vegetables,12'
+same "$world.GrowPackTerms(\"craftsman-basic\")" 'v1|AVAILABLE|craftsman-basic|productive|Craftsman|Craftsman Basic|15000000|1|Craftsman,1|wood,12;stone,6;ironOre,6;cloth,4;parts,4'
+same "$world.GrowPackTerms(\"craftsman-plus\")" 'v1|AVAILABLE|craftsman-plus|productive|Craftsman|Craftsman Plus|35000000|2|Craftsman,2|wood,24;stone,12;ironOre,12;cloth,8;parts,8'
+same "$world.GrowPackTerms(\"craftsman-pro\")" 'v1|AVAILABLE|craftsman-pro|productive|Craftsman|Craftsman Pro|60000000|3|Craftsman,3|wood,36;stone,18;ironOre,18;cloth,12;parts,12'
 same "$world.GrowPackTerms(\"unknown\")" 'invalid'
 same "$world.GrowPackPreview(\"$e\",\"village-style\")" 'character required'
 same "$world.GrowPackPreview(\"$a\",\"rancher-basic\")" 'matching free profession starter required'
-same "$world.GrowPackPreview(\"$a\",\"village-style\")" 'coming soon'
+same "$world.GrowPackPreview(\"$a\",\"village-style\")" 'eligible'
 same "$world.GrowPackPreview(\"$d\",\"craftsman-pro\")" 'warehouse capacity'
 same "$world.ProfessionEarnings(\"$c\")" 'v1|Chef|20|0|7|5|0|0|2|2|22|0'
 echo "PASS fifteen exact GROW quotes, preview restrictions, no payment or mutation"
@@ -543,13 +545,13 @@ tx c "$world" CosmeticEquip -args 19
 same "$world.CosmeticWardrobe(\"$c\")" 'top,19'
 echo "PASS signed GH_COS market settlement, stale quote rollback, bound NFT restrictions, seller revenue and buyer equip"
 
-# Guard the future public checkout while the release is still incomplete.
+# Exercise the actual public checkout on the disposable Onyx-ID local node.
 same "$world.GrowPackEligibility(\"$b\",\"founder\")" 'eligible'
 same "$world.GrowPackEligibility(\"$b\",\"rancher-pro\")" 'productive pack already claimed'
 same "$world.GrowPackEligibility(\"$b\",\"invalid\")" 'invalid'
 before_sales="$(query "$world.GrowPackSales()")"
 before_cosmetics="$(query "$world.CosmeticPortfolio(\"$b\")")"
-deny 'GROW pack purchases disabled' b "$world" BuyGrowPack -args founder -args 1 -args 30000000
+deny 'exact GROW allowance and balance required' b "$world" BuyGrowPack -args founder -args 1 -args 30000000
 [[ "$(query "$world.GrowPackSales()")" == "$before_sales" && "$(query "$world.CosmeticPortfolio(\"$b\")")" == "$before_cosmetics" ]]
 # Prove the owner-approved treasury itself can receive the fixed amount
 # using the local dependency, not a broadcast to public Onyx.
@@ -557,12 +559,15 @@ treasury=g1l5kva07u4nvgltzv7hvjtpemnku8fr9lxr3p0t
 same "$grow.BalanceOf(\"$treasury\")" '(0 int64)'
 tx e "$grow" LocalCIPackTopUp -args "$b" -args 30000000
 tx b "$grow" Approve -args "$pack_actor" -args 30000000
-tx b "$world" LocalTestPaidCosmetic -args "$treasury" -args founder -args 1 -args 30000000
+deny 'stale GROW pack quote' b "$world" BuyGrowPack -args founder -args 2 -args 30000000
+deny 'stale GROW pack quote' b "$world" BuyGrowPack -args founder -args 1 -args 30000001
+tx b "$world" BuyGrowPack -args founder -args 1 -args 30000000
+deny 'cosmetic pack already claimed' b "$world" BuyGrowPack -args founder -args 1 -args 30000000
 same "$grow.BalanceOf(\"$treasury\")" '(30000000 int64)'
 same "$grow.Allowance(\"$b\",\"$pack_actor\")" '(0 int64)'
 same "$world.GrowPackReceipt(\"$b\",\"founder\")" 'v1|founder|30000000'
 same "$world.GrowPackEligibility(\"$b\",\"founder\")" 'cosmetic pack already claimed'
-echo "PASS fixed treasury local receipt, guarded public checkout and full eligibility"
+echo "PASS fixed treasury local receipt, actual public checkout, stale quotes, replay and full eligibility"
 
 # The referred Craftsman d bought Pro but did not complete a production job.
 # Paid stock and property never replace production or independent trade evidence.
@@ -576,3 +581,26 @@ deny 'referral evidence incomplete' d "$world" QualifyReferral
 deny 'milestone unavailable' a "$world" ClaimReferralCosmetic -args referral_banner
 [[ "$(query "$world.ReferralRewards(\"$a\")")" == "$before_ref" && "$(query "$world.CoinSupply()")" == "$before_supply" ]]
 echo "PASS paid packs do not award referral points, produce Coin, count as work or bypass reviewer"
+
+# Public productive dispatch uses the same recipient with no alternate treasury argument.
+tx e "$world" CreateCharacter -args V014PublicPack -args male -args 1
+tx e "$world" StartProfession -args Farmer
+tx e "$grow" Approve -args "$pack_actor" -args 15000000
+before_public="$(query "$world.LocalTestPackState(\"$e\",\"farmer-basic\")")"
+before_public_coin="$(query "$world.CoinSupply()")"
+tx e "$world" BuyGrowPack -args farmer-basic -args 1 -args 15000000
+same "$world.ProductivePackClaim(\"$e\")" 'farmer-basic'
+same "$world.GrowPackReceipt(\"$e\",\"farmer-basic\")" 'v1|farmer-basic|15000000'
+same "$grow.BalanceOf(\"$treasury\")" '(45000000 int64)'
+same "$grow.Allowance(\"$e\",\"$pack_actor\")" '(0 int64)'
+after_public="$(query "$world.LocalTestPackState(\"$e\",\"farmer-basic\")")"
+python3 - "$before_public" "$after_public" <<'PY'
+import re,sys
+def vals(s):
+    return list(map(int,re.search(r'"([0-9|]+)"',s)[1].split("|")))
+a,b=map(vals,sys.argv[1:])
+assert [y-x for x,y in zip(a,b)]==[0,2,6,3,2],(a,b)
+PY
+[[ "$(query "$world.CoinSupply()")" == "$before_public_coin" ]]
+deny 'productive pack already claimed' e "$world" BuyGrowPack -args farmer-plus -args 1 -args 35000000
+echo "PASS public productive checkout sends exact GROW to fixed treasury"

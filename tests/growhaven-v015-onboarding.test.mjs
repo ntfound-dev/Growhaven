@@ -118,3 +118,35 @@ test("V015 manual pack wallet refuses inactive release and requires separate con
  allowance=0n;receipt="v1|"+id+"|15000000";
  assert.equal(await api.verifyDelivery(id,15000000n,result),true);
 });
+
+import {outfitFromPortfolio,attachCosmeticRig} from "../gno3d/assets/cosmetic-rig-v015.mjs";
+import * as THREE from "three";
+test("V015 all cosmetic classes map to their actual SC slots",()=>{
+ const catalog=parseGrowPackCatalog(catalogResponse());
+ const slots={founderHair:"hair",strawHat:"head",adventurerHat:"head",founderHat:"head",villageShirt:"top",adventurerJacket:"top",founderJacket:"top",villageBottom:"bottom",adventurerTrousers:"bottom",founderBottom:"bottom",adventurerBoots:"feet",founderBoots:"feet",adventurerBackpack:"accessory",adventurerGlasses:"accessory",founderBackpack:"accessory",founderGlasses:"accessory",founderBadge:"accessory",founderCape:"accessory"};
+ const kinds=catalog.packs.filter(x=>x.category==="cosmetic").flatMap(x=>x.nfts.map(y=>y.kind));
+ assert.equal(new Set(kinds).size,18);
+ for(const kind of kinds){
+  const slot=slots[kind];const item={kind,slot,equipped:true};
+  assert.equal(outfitFromPortfolio({created:true,items:[item]})[slot].kind,kind);
+  assert.deepEqual(outfitFromPortfolio({created:true,items:[{...item,equipped:false}]}),{});
+ }
+ assert.throws(()=>outfitFromPortfolio({created:true,items:[{kind:"founderCape",slot:"top",equipped:true}]}));
+});
+test("V015 cosmetic rig preserves NPC materials, motion and resets default outfit",()=>{
+ const body=new THREE.Group(),shared=new THREE.MeshStandardMaterial({color:0x123456});
+ const shirt=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),shared),npc=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),shared);
+ body.add(shirt);body.rotation.y=.5;shirt.position.y=1;
+ const mesh=(g,geo,color,x,y,z)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color}));m.position.set(x,y,z);g.add(m);return m;};
+ const box=(g,x,y,z,w,h,d,c)=>mesh(g,new THREE.BoxGeometry(w,h,d),c,x,y,z);
+ const rig=attachCosmeticRig(THREE,{body,parts:{top:[shirt]},mesh,box});
+ rig.apply({created:true,items:[{kind:"founderJacket",slot:"top",equipped:true},{kind:"founderCape",slot:"accessory",equipped:true}]});
+ assert.equal(shirt.material.color.getHex(),0x527b79);
+ assert.equal(npc.material.color.getHex(),0x123456);
+ assert.equal(body.rotation.y,.5);assert.equal(shirt.position.y,1);
+ assert.equal(body.children[1].children.length,1);
+ rig.apply({created:true,items:[]});
+ assert.equal(shirt.material.color.getHex(),0x123456);
+ assert.equal(body.children[1].children.length,0);
+ rig.destroy();assert.equal(body.children.length,1);
+});

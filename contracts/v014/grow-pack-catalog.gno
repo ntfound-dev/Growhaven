@@ -3,9 +3,9 @@ package growhaven_v0_1_4
 import "strconv"
 
 // Fixed catalog v1 from docs/character-cosmetic-nft-plan.md.
-// Quote only: never mint, transfer, reserve GROW, or promise availability.
+// Read-only catalogue. Checkout is separate and restricted to Onyx testnet.
 const growPackCatalogVersion=1
-const growPackPurchasesEnabled=false
+const growPackPurchasesEnabled=true
 type growPackItem struct{kind string;quantity int}
 type growPackSpec struct{id,category,role,title string;price int64;nfts,stock []growPackItem}
 func growPackSpecs()[]growPackSpec{
@@ -44,28 +44,22 @@ func growPackRow(p growPackSpec)string{
 // v1|availability|id|category|role|title|microGROW|NFT count|NFT items|consumables.
 func GrowPackTerms(id string)string{
  p:=growPackFind(id);if p.id==""{return "invalid"}
- return "v1|COMING_SOON|"+growPackRow(p)
+ return "v1|"+growPackAvailability()+"|"+growPackRow(p)
 }
 // Bounded list: exactly three cosmetic and twelve profession offers.
 func GrowPackCatalog()string{
- out:="v1|COMING_SOON"
+ out:="v1|"+growPackAvailability()
  for _,p:=range growPackSpecs(){out+="\n"+growPackRow(p)}
  return out
 }
-// Preliminary stock eligibility, not a purchase guarantee; asset capacity,
-// duplicate entitlements, settlement and treasury remain separate release gates.
+// Full preflight; availability does not imply sufficient GROW or allowance.
+func growPackAvailability()string{
+ if !growPackPurchasesEnabled{return "COMING_SOON"}
+ return "AVAILABLE"
+}
 func GrowPackPreview(owner address,id string)string{
- p:=growPackFind(id);if p.id==""{return "invalid"}
  if CharacterNFTID(owner)==0{return "character required"}
- if p.category=="cosmetic"{return "coming soon"}
- f:=farms.get(owner)
- if !starterComplete(f)||f.profession!=p.role{return "matching free profession starter required"}
- n:=0
- for _,item:=range p.stock{
-  v:=stock(f,item.kind)
-  if v==nil||*v>maxBalance-item.quantity{return "stock unavailable"}
-  n+=item.quantity
- }
- if !canStore(f,n){return "warehouse capacity"}
- return "coming soon"
+ if e:=GrowPackEligibility(owner,id);e!="eligible"{return e}
+ if !growPackPurchasesEnabled{return "coming soon"}
+ return "eligible"
 }

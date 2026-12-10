@@ -34,7 +34,7 @@ try{
  await page.goto(base+"/gno3d/?ref=GH-1#account-setup");
  await page.locator("#create").waitFor({state:"visible"});
  assert.equal(await page.locator("#referral-code").inputValue(),"GH-1");assert.match(await page.locator("#release-label").textContent(),/V0.1.3/);
- await page.locator("#username").fill("GreenFarm");await page.locator("#create button[type=submit]").click();
+ await page.locator("#username").fill("GreenFarm");await page.locator("#create button[type=submit]").click();await page.locator("#confirmation-sheet").waitFor({state:"visible"});assert.equal(writes,0);await page.keyboard.press("Escape");await page.locator("#confirmation-sheet").waitFor({state:"hidden"});assert.equal(writes,0);await page.locator("#create button[type=submit]").click();await page.locator("#confirmation-approve").click();
  await page.locator("#identity").filter({hasText:"GreenFarm"}).waitFor({state:"visible",timeout:20000});
  assert.equal(writes,1);assert.equal(await page.locator("#enter-link").getAttribute("href"),"./play.html?mode=world-v013");
  await page.screenshot({path:"browser-evidence/v013-character.png"});

@@ -3,38 +3,68 @@ import {createCharacterV012Adapter,createCharacterV013Adapter,validReferralCode,
 const params=new URLSearchParams(location.search),version=releaseVersion(params.get("ref")?"v013":params.get("release"));
 const v013=version==="v013";
 const api=v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>document.getElementById(id);
-if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent="Onyx · V0.1.3";el("release-note").hidden=false;el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code))el("referral-code").value=code;}
-let scope=null,p=null,busy=false;
-const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
+if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent="Onyx · V0.1.3";el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code)){el("referral-code").value=code;el("referral-field").open=true;}}
+let scope=null,p=null,busy=false,selectedRole="";
+const avatarImage=gender=>gender==="female"?"./assets/farmer-female-preview.svg":"./assets/farmer-male.webp";
+const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;if(type!=="error")el("onboarding-error").hidden=true;};
+function report(error){const raw=String(error?.message||error);console.warn("Onboarding",raw);const friendly=/locked/i.test(raw)?"Unlock Adena and try again.":/declin|reject|cancel/i.test(raw)?"You cancelled the wallet request.":/username/i.test(raw)?"Choose a different username.":/network/i.test(raw)?"Connect to the Onyx testnet and try again.":"We could not complete this step. Check your wallet and try again.";status(friendly,"error");el("onboarding-error-text").textContent=raw;el("onboarding-error").hidden=false;el("onboarding-error").open=false;}
+const actionText=(action,args)=>({CreateCharacter:"creating "+args[0],CreateCharacterWithReferral:"creating "+args[0],RenameCharacter:"changing your name to "+args[0],Claim:"claiming your farm",ClaimProfessionStarter:"claiming your profession starter pack",Plant:"planting wheat",Water:"watering wheat",Harvest:"harvesting wheat",SellWheat:"selling wheat",BuySeed:"buying seed",SelectProfession:"choosing "+args[0]+" as your permanent profession"})[action]||"this action";
+function confirmSheet(message,{title="Confirm in Adena",approve="Open Adena"}={}){const sheet=el("confirmation-sheet");el("confirmation-title").textContent=title;el("confirmation-message").textContent=message;el("confirmation-approve").textContent=approve;sheet.returnValue="cancel";return new Promise(resolve=>{sheet.addEventListener("close",()=>resolve(sheet.returnValue==="approve"),{once:true});sheet.showModal();el("confirmation-cancel").focus();});}
+el("confirmation-sheet").addEventListener("cancel",()=>{el("confirmation-sheet").returnValue="cancel";});
+el("social-open").onclick=()=>el("social-sheet").showModal();
+el("wallet-help").onclick=()=>el("wallet-help-sheet").showModal();
+el("copy-account").onclick=async()=>{if(!scope)return;try{await navigator.clipboard.writeText(scope.account);el("copy-status").textContent="Copied";}catch{el("copy-status").textContent="Copy unavailable";}};
+
 const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed: "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Your adventure has begun":"Your first homestead awaits";
 function render(){
  const pending=scope?api.pending(scope):null;
- el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
+ el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
  el("character").hidden=!p;
  const lock=busy||!!pending;
  const character=p?.character,nowSeconds=Math.floor(Date.now()/1000),rename=el("rename-character"),name=el("rename-name"),error=renameCharacterError(character,name.value,nowSeconds);rename.hidden=!v013||!character;if(rename.hidden)rename.open=false;name.disabled=lock||!character||nowSeconds<character.renameAvailableAt;el("rename-submit").disabled=lock||!!error;el("rename-hint").textContent=character&&nowSeconds<character.renameAvailableAt?"Next change: "+new Date(character.renameAvailableAt*1000).toLocaleString():error||"Username changes are limited to once every 30 days.";
- el("create").hidden=!!p?.character;el("identity-card").hidden=!p?.character;el("identity").textContent=p?.character?p.character.username+" (Player #"+p.character.id+")":"";el("starter-summary").textContent=starterLabel(p);if(p?.character)el("character-avatar").src="./assets/farmer-"+p.character.gender+".webp";
+ el("create").hidden=!!p?.character;el("identity-card").hidden=!p?.character;el("identity").textContent=p?.character?p.character.username:"";el("starter-summary").textContent=starterLabel(p);if(p?.character)el("character-avatar").src=avatarImage(p.character.gender);
  el("claim").hidden=!p?.character||p?.snapshot.claimed;el("claim-card").hidden=el("claim").hidden;el("claim").disabled=lock;el("claim").textContent=lock?"Preparing your farm…":"Claim my farm";
  for(const b of el("create").querySelectorAll("button,input"))b.disabled=lock;
- el("starter-progress").hidden=!p?.snapshot.claimed;el("tutorial").hidden=!p?.snapshot.claimed||p?.starter?.state==="CLAIMED";
- el("profession").hidden=!p?.snapshot.claimed;
+ 
  el("enter").hidden=lock||!p?.snapshot.claimed||!!p.inventory?.role&&p.starter?.state!=="CLAIMED";
- if(!p?.snapshot.claimed)return;
+ const claimed=!!p?.snapshot.claimed,role=p?.inventory?.role||"",tutorialDone=/^v1\|true\|true\|(?:true|false)$/.test(p?.tutorial||"");
+ el("account-title").textContent=!p?.character?"Create your farmer":!claimed?"Your new home":role?(p.starter.state==="CLAIMED"?"Your adventure":"Your profession"):tutorialDone?"Choose your profession":"First steps";
+ el("account-subtitle").textContent=!p?.character?"Pick a name and a look to start.":!claimed?"A place to call home.":role?"":"Grow and sell your first wheat.";
+ el("account-subtitle").hidden=!el("account-subtitle").textContent;
+ el("social-open").hidden=!p?.character;
+ el("tutorial").hidden=!claimed||tutorialDone||!!role;
+ el("profession").hidden=role&&p.starter.state==="CLAIMED";
+ el("profession-title").textContent=role?role:tutorialDone?"Choose your profession":"Your future profession";
+ if(tutorialDone&&!role)el("account-title").textContent="Your adventure";
+ el("starter-status").textContent=role?"Claim your free profession starter pack.":tutorialDone?"This is permanent.":"Unlocks after your first sale";
+ el("roles").hidden=!!role;el("choose-role").hidden=!claimed||!tutorialDone||!!role;
+ if(!tutorialDone||role)selectedRole="";
+ for(const b of el("roles").querySelectorAll("button")){b.disabled=lock||!tutorialDone;b.setAttribute("aria-pressed",String(b.dataset.role===selectedRole));}
+ el("choose-role").textContent=selectedRole?"Choose "+selectedRole:"Choose your profession";el("choose-role").disabled=lock||!tutorialDone||!selectedRole;
+ el("pack").hidden=p?.starter?.state!=="AVAILABLE";el("pack").disabled=lock;
+ el("property").textContent=p?.propertyId&&p.starter.state!=="CLAIMED"?"Starter property NFT #"+p.propertyId:"";
+ el("starter-progress").hidden=el("tutorial").hidden&&el("profession").hidden;
+ el("enter-link").classList.toggle("flow-primary",!!role&&p?.starter?.state==="CLAIMED");
+ if(!claimed)return;
  const plot=p.snapshot.plots[0],now=Math.floor(Date.now()/1000);
- el("balance").textContent=p.snapshot.coins+" Coin, "+p.snapshot.seeds+" seeds, "+p.snapshot.wheat+" wheat";
- el("crop").textContent=plot.ready===0?"Plot 1: empty":plot.ready<=now?"Plot 1: ready to harvest":"Plot 1: growing until "+new Date(plot.ready*1000).toLocaleTimeString();
- for(const b of document.querySelectorAll("[data-act]")){const a=b.dataset.act;b.disabled=lock||!(a==="Plant"?plot.ready===0&&p.snapshot.seeds>0:a==="Water"?plot.ready>now&&!plot.watered:a==="Harvest"?plot.ready>0&&plot.ready<=now:a==="SellWheat"?p.snapshot.wheat>0:p.snapshot.coins>=4);}
- const tutorialDone=/^v1\|true\|true\|(?:true|false)$/.test(p.tutorial);
- el("roles").hidden=!!p.inventory.role;
- for(const b of el("roles").querySelectorAll("button"))b.disabled=lock||!tutorialDone;
- el("starter-status").textContent=p.inventory.role?p.inventory.role+" · "+p.starter.state:tutorialDone?"Your profession is permanent. Choose carefully.":"Harvest and sell wheat to unlock professions.";
- el("pack").hidden=p.starter.state!=="AVAILABLE";el("pack").disabled=lock;
- el("property").textContent=p.propertyId?"Starter property NFT #"+p.propertyId:"";
+ el("balance").textContent=p.snapshot.coins+" Coin   "+p.snapshot.seeds+" seeds   "+p.snapshot.wheat+" wheat";
+ const harvested=p.tutorial?.split("|")[1]==="true",sold=p.tutorial?.split("|")[2]==="true";
+ const grown=plot.ready>0,watered=plot.watered;
+ const active=sold?null:harvested&&p.snapshot.wheat>0?"SellWheat":!grown?p.snapshot.seeds>0?"Plant":"BuySeed":plot.ready<=now?"Harvest":!watered?"Water":"Harvest";
+ const states=[harvested||grown?"done":active==="Plant"||active==="BuySeed"?"next":"later",watered?"done":harvested||grown&&plot.ready<=now?"passed":active==="Water"?"next":"later",harvested?"done":active==="Harvest"?"next":"later",sold?"done":active==="SellWheat"?"next":"later"];
+ // Harvest/sale are persistent milestones. Do not invent a watering receipt after harvest.
+ const progress=states.filter(s=>s==="done"||s==="passed").length;
+ el("harvest-count").textContent=progress+" of 4";el("harvest-progress").value=progress;
+ [...el("harvest-steps").children].forEach((li,i)=>{li.dataset.state=states[i];li.querySelector("small").textContent=({done:"✓ Done",passed:"Passed",next:"Next",later:""})[states[i]];});
+ el("crop").textContent=active==="Harvest"&&plot.ready>now?"Your wheat is growing.":active==="BuySeed"?"You need seed to plant.":"";
+ el("crop").hidden=!el("crop").textContent;
+ for(const b of document.querySelectorAll("[data-act]")){const a=b.dataset.act;b.disabled=lock||!(a==="Plant"?plot.ready===0&&p.snapshot.seeds>0:a==="Water"?plot.ready>now&&!plot.watered:a==="Harvest"?plot.ready>0&&plot.ready<=now:a==="SellWheat"?p.snapshot.wheat>0:p.snapshot.coins>=4);b.hidden=a!==active||tutorialDone||!!role;}
+
 }
-async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){status(e.message,"error");}finally{busy=false;render();}}
-async function sync(){p=await api.profile(scope);if(p.starter.state==="AVAILABLE")el("starter-progress").open=true;status("Welcome to Growhaven.","ready");}
+async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){report(e);}finally{busy=false;render();}}
+async function sync(){p=await api.profile(scope);status("","ready");}
 async function checkPending(){
  const pending=api.pending(scope);if(!pending)return false;
  if(pending.state==="request"){
@@ -44,27 +74,28 @@ async function checkPending(){
  const r=await api.receipt(scope);
  if(r.status==="pending"){status("Waiting for Onyx confirmation. Do not resend.");return false;}
  p=null;render();
- try{await sync();status(r.status==="confirmed"?"Confirmed on Onyx.":"Transaction failed. State synced.",r.status==="confirmed"?"":"error");}
+ try{await sync();status(r.status==="confirmed"?"":"The transaction failed. Your profile is up to date.",r.status==="confirmed"?"ready":"error");}
  catch(e){status((r.status==="confirmed"?"Transaction confirmed.":"Transaction failed.")+" Profile sync unavailable. Tap Sync to refresh; do not resend.","error");}
  return true;
 }
-function submit(action,args=[]){return run(async()=>{if(!scope||api.pending(scope))return;if(!confirm("Approve "+action+" in Adena?"))return;status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
+function submit(action,args=[]){return run(async()=>{if(!scope||api.pending(scope))return;if(!await confirmSheet("Adena will ask you to approve "+actionText(action,args)+" on the Onyx testnet."))return;status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
  for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});}
-el("connect").onclick=()=>run(async()=>{p=null;scope=null;scope=await api.connect();el("account").textContent=scope.account;await sync();});
+el("connect").onclick=()=>run(async()=>{p=null;scope=null;scope=await api.connect();await sync();});
 el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);
-el("recover").onclick=()=>run(async()=>{if(confirm("Only continue after reviewing Adena Activity and confirming the unknown request is resolved. Clear local recovery record?")){api.acknowledgeUnknown(scope,true);await sync();}});
+el("recover").onclick=()=>run(async()=>{if(await confirmSheet("Only continue after reviewing Adena Activity and confirming the unknown request is resolved. Clear local recovery record?",{title:"Review wallet history",approve:"Clear recovery record"})){api.acknowledgeUnknown(scope,true);await sync();}});
 el("create").onsubmit=e=>{e.preventDefault();const args=[el("username").value,el("create").elements.gender.value,1],code=v013?el("referral-code").value.trim():"";if(code&&!validReferralCode(code)){status("Invalid invitation code.","error");return;}submit(code?"CreateCharacterWithReferral":"CreateCharacter",code?[...args,code]:args);};
 el("rename-name").oninput=render;
 el("rename-form").onsubmit=e=>{e.preventDefault();if(!v013||busy||!scope||api.pending(scope))return;const name=el("rename-name").value.trim(),error=renameCharacterError(p?.character,name,Math.floor(Date.now()/1000));if(error){status(error,"error");return;}void submit("RenameCharacter",[name]);};
 el("claim").onclick=()=>submit("Claim");
 el("pack").onclick=()=>submit("ClaimProfessionStarter");
 for(const b of document.querySelectorAll("[data-act]"))b.onclick=()=>submit(b.dataset.act,["Plant","Water","Harvest"].includes(b.dataset.act)?[0]:[]);
-for(const b of document.querySelectorAll("[data-role]"))b.onclick=()=>submit("SelectProfession",[b.dataset.role]);
+for(const b of document.querySelectorAll("[data-role]"))b.onclick=()=>{if(b.disabled)return;selectedRole=b.dataset.role;render();};
+el("choose-role").onclick=()=>{if(!el("choose-role").disabled&&selectedRole)void submit("SelectProfession",[selectedRole]);};
 setInterval(render,1000);render();
 // Read-only resume: never request wallet permission or submit a transaction automatically.
-void run(async()=>{try{scope=await api.resume();}catch{return;}el("account").textContent=scope.account;if(api.pending(scope)){await checkPending();if(api.pending(scope)){p=await api.profile(scope);render();}}else await sync();});
+void run(async()=>{try{scope=await api.resume();}catch{return;}if(api.pending(scope)){await checkPending();if(api.pending(scope)){p=await api.profile(scope);render();}}else await sync();});
 function resumePending(){if(busy||!scope||document.hidden)return;const pending=api.pending(scope);if(pending?.state==="hash"||pending?.correlation)void run(checkPending);}
 window.addEventListener("focus",resumePending);
 document.addEventListener("visibilitychange",resumePending);

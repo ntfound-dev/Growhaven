@@ -21,7 +21,7 @@ export function publicReleaseHtml(path,html,{version="v013"}={}){
   html=html.replace(". New-world gates and map; separate blockchain progress.","");
   html=html.replaceAll("mode=world-v012","mode=world-"+version).replaceAll("realm=v012","realm="+version);
   if(version==="v013")html=html.replace('id="release-label">Onyx testnet','id="release-label">Onyx · V0.1.3').replace("V0.1.3 starts a new character and farm. Previous progress remains in the previous world.","Welcome to the beta world. Create a character if you are new here.");
-  html=html.replace("<footer>",'<details class="advanced"><summary>Wallet help</summary><div class="links"><a href="https://adena.app/" target="_blank" rel="noopener noreferrer">Get Adena</a><a href="https://faucet.gno.land/" target="_blank" rel="noopener noreferrer">Testnet faucet</a></div></details><footer>');
+  // The launcher supplies its own wallet help dialog and secondary navigation.
  }
  if(["gno3d/index.html","gno3d/play.html","gno3d/village.html"].includes(path)){
   // Before modules or RPC: reject all old realm routes, preserving unrelated parameters.

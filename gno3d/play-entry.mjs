@@ -31,7 +31,7 @@ function showWalletError(error){
 el("entry-reload").onclick=()=>location.reload();
 async function enterGame(){
  el("entry-recovery").hidden=true;
- showEntry("loading","Preparing your farm","Loading the valley and your game world…");
+ showEntry("loading","Loading the valley","Preparing your farm and the village…");
  try{await import("./game.mjs?v=ranch18");document.body.classList.remove("entry-loading");}
  catch(e){showEntry("error","Unable to enter the valley","Check your internet connection and WebGL support, then reload.");el("entry-reload").hidden=false;console.error(e);}
 }
@@ -39,7 +39,7 @@ async function enterWorld(connect=false){
  if(busy)return;busy=true;el("entry-connect").disabled=true;
  el("entry-error-details").hidden=true;
  el("entry-recovery").hidden=true;
- showEntry(connect?"approval":"loading",connect?"Approve in Adena":"Checking your wallet",connect?"Confirm the connection in your wallet to continue.":"Connecting to Onyx and reading your farm…");
+ showEntry(connect?"approval":"loading",connect?"Approve in Adena":"Checking your wallet",connect?"Confirm the connection in your wallet to continue.":"Reading your farm on the Onyx testnet…");
  try{
   const session=scene();
   // Revalidate the account and scope on this page, then read the authoritative profile.

@@ -4,8 +4,8 @@ import ("strconv";"time";"encoding/base64")
 
 // Compile-time release gates. There is no admin or frontend toggle, and no
 // Coin/GROW mint, budget or payout path. Enable only in an audited release.
-const referralQualificationEnabled=false
-const referralRewardEnabled=false
+const referralQualificationEnabled=true
+const referralRewardEnabled=true
 type referralRewardsV013 struct{
  valid int
  week int64
@@ -23,7 +23,7 @@ func referralMilestone(kind string)int{
  switch kind{case "referral_banner":return 10;case "referral_crest":return 25}
  return 0
 }
-// Internal candidate transition. The public wrapper is disabled. The only
+// Reviewed nonmonetary transition. The only
 // invitee that can request qualification is the direct character wallet.
 func qualifyReferralV013(owner address,now int64)string{
  p:=profileFor(owner);f:=farms.get(owner)

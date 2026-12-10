@@ -2,11 +2,11 @@ package growhaven_v0_1_3
 
 import ("strconv";"time";"gno.land/p/nt/avl/v0")
 
-// Candidate only. No configured signer and no active administrative authority.
+// Manual risk reviewer: existing Growhaven deployer. No OAuth identity attestation.
 // The ledger contains a risk-review decision, not provider account identifiers,
 // OAuth credentials, hashes of personal data, or proof of a unique human.
-const referralReviewEnabled=false
-const referralReviewAuthority=""
+const referralReviewEnabled=true
+const referralReviewAuthority="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v"
 const referralReviewTTL int64=86400
 type referralReviewV013 struct{sequence int;expires int64;decision string}
 var referralReviews avl.Tree

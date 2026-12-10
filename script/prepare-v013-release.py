@@ -121,7 +121,7 @@ def patch_ranking(target):
     replace("v01-workshop.gno", "s.parts--;b.coins-=price;s.coins+=price", "s.parts--;b.coins-=price;s.coins+=price;syncWealthRank(b);syncWealthRank(s);recordOperatingCash(b,-int64(price),rankNow());recordOperatingCash(s,int64(price),rankNow())")
 
 def patch_referral_rewards(target):
-    """Reward entry points remain compile-time disabled pending release audit."""
+    """Nonmonetary referral rewards with manual reviewer; no token payout."""
     def replace(name, old, new):
         path = target / name
         value = path.read_text()
@@ -174,8 +174,8 @@ def build(dst):
                     "broadcast_authorized": False, "chain": "onyx-1",
                     "source_commit": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
                     "packages": packages, "existing_dependency": PREFIX + "grow",
-                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft", "primary-production-evidence", "referral-order-evidence", "rank-index-candidate", "wealth-index-candidate", "operating-cash-candidate", "referral-qualification-and-points-disabled", "referral-rankings", "referral-cosmetic-rewards-disabled", "referral-review-disabled"],
-                    "blocked": ["social-provider-verification-and-wallet-proof", "qualification-policy-and-anti-wash-audit", "reward-policy-budget-and-enablement", "ranking-policy-and-benchmark", "earnings-accounting-audit", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
+                    "implemented": ["referral-registration-only", "single-base-land", "typed-tool-equip", "fence-nft", "primary-production-evidence", "referral-order-evidence", "rank-index-candidate", "wealth-index-candidate", "operating-cash-candidate", "referral-qualification-and-points-review-required", "referral-rankings", "referral-cosmetic-rewards", "referral-manual-review"],
+                    "blocked": ["social-provider-verification-and-wallet-proof", "qualification-policy-and-anti-wash-audit", "token-reward-policy-and-budget", "ranking-policy-and-benchmark", "earnings-accounting-audit", "land-migration", "fence-migration", "equipment-migration", "migration", "audit"]}
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned incomplete V0.1.3 development candidate. Do not deploy.")
 

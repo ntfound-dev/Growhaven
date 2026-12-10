@@ -162,3 +162,80 @@ func settleCosmeticPack(cur realm,treasury address,pack string,version int,amoun
  growPackPaidCount++
  growPackGross+=amount
 }
+
+
+// One paid productive tier per primary profession / player. The free starter
+// and ordinary Coin purchase routes remain independent.
+var productivePackClaims avl.Tree
+func ProductivePackClaim(owner address)string{
+ v:=productivePackClaims.Get(string(owner));if v==nil{return "missing"};return v.(string)
+}
+func packStockPreflight(f *farm,p growPackSpec)string{
+ n:=0
+ for _,item:=range p.stock{
+  v:=stock(f,item.kind)
+  if v==nil||item.quantity<1||*v>maxBalance-item.quantity{return "stock unavailable"}
+  n+=item.quantity
+ }
+ if !canStore(f,n){return "warehouse capacity"}
+ return ""
+}
+func packExpansionPreflight(f *farm,kind string,count int)string{
+ base,limit:=propertyBounds(kind);n:=propertyCapacity(f,kind)
+ if base==0||count<1||n<base||count>limit-n||propertyTailListed(f,kind){return "property capacity"}
+ if kind=="land"{if !hasStarterLand(f){return "Farmer land title required"}}else if f.profession!=kind{return "primary profession required"}
+ for i:=0;i<count;i++{slot:=propertySlot(f,kind,n-base+i);if slot==nil||*slot!=0{return "property index unavailable"}}
+ return ""
+}
+func farmerPackPreflight(owner address,p growPackSpec)string{
+ f:=farms.get(owner)
+ if CharacterNFTID(owner)==0||!starterComplete(f)||f.profession!="Farmer"||p.category!="productive"||p.role!="Farmer"{return "matching free profession starter required"}
+ if ProductivePackClaim(owner)!="missing"{return "productive pack already claimed"}
+ if propertyLedger==nil||propertySequence>maxBalance-growPackNFTCount(p){return "property supply unavailable"}
+ freeFences:=0;for _,id:=range f.v013.fenceNFTs{if id==0{freeFences++}}
+ for _,item:=range p.nfts{
+  switch item.kind{
+  case "land":if e:=packExpansionPreflight(f,"land",item.quantity);e!=""{return e}
+  case "fence":if item.quantity<1||item.quantity>freeFences{return "fence portfolio capacity"}
+  default:return "invalid Farmer pack item"
+  }
+ }
+ return packStockPreflight(f,p)
+}
+func mintPackExpansion(owner address,kind string){
+ f:=requireFarm(owner);must(packExpansionPreflight(f,kind,1))
+ base,_:=propertyBounds(kind);n:=propertyCapacity(f,kind);slot:=propertySlot(f,kind,n-base)
+ if propertyLedger==nil||propertySequence>=maxBalance{panic("property supply unavailable")}
+ id:=propertySequence+1
+ if e:=propertyLedger.Mint(owner,assetID(id));e!=nil{panic(e.Error())}
+ propertySequence=id;propertyKinds.set(id,kind);*slot=id
+ setPropertyCapacity(f,kind,n+1)
+ if kind=="land"{f.achievements|=32}
+}
+func mintPackFence(owner address){
+ f:=requireFarm(owner);index:=freeFenceIndex(f)
+ if !hasStarterLand(f)||index<0||propertyLedger==nil||propertySequence>=maxBalance{panic("fence portfolio capacity")}
+ id:=propertySequence+1
+ if e:=propertyLedger.Mint(owner,assetID(id));e!=nil{panic(e.Error())}
+ propertySequence=id;propertyKinds.set(id,"fence");f.v013.fenceNFTs[index]=id
+}
+func settleFarmerPack(cur realm,treasury address,pack string,version int,amount int64){
+ buyer:=profileActor(cur);p:=growPackFind(pack)
+ if p.category!="productive"||p.role!="Farmer"||version!=growPackCatalogVersion||amount<=0||amount!=p.price{panic("stale GROW pack quote")}
+ must(farmerPackPreflight(buyer,p))
+ if !treasury.IsValid()||treasury==buyer||treasury==cur.Address()||treasury==grow.Vault(){panic("invalid pack treasury")}
+ key:=growPackReceiptKey(buyer,pack)
+ if growPackReceipts.Get(key)!=nil{panic("pack receipt already exists")}
+ if growPackPaidCount>=9223372036854775807||growPackGross>9223372036854775807-amount{panic("pack revenue limit")}
+ if grow.Allowance(buyer,cur.Address())!=amount||grow.BalanceOf(buyer)<amount{panic("exact GROW allowance and balance required")}
+ grow.TransferFrom(cross(cur),buyer,treasury,amount)
+ for _,item:=range p.nfts{for i:=0;i<item.quantity;i++{if item.kind=="land"{mintPackExpansion(buyer,"land")}else{mintPackFence(buyer)}}}
+ f:=requireFarm(buyer)
+ for _,item:=range p.stock{v:=stock(f,item.kind);*v+=item.quantity}
+ productivePackClaims.Set(string(buyer),pack)
+ growPackReceipts.Set(key,amount);growPackPaidCount++;growPackGross+=amount
+}
+func settleApprovedFarmerPack(cur realm,pack string,version int,amount int64){
+ if !growPackPurchasesEnabled{panic("GROW pack purchases disabled")}
+ settleFarmerPack(cur,growPackTreasury,pack,version,amount)
+}

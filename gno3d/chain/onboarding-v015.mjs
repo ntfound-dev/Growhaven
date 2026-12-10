@@ -50,8 +50,8 @@ export function parseCosmeticPortfolio(raw){
  return {created:true,items};
 }
 // Pure read-state gate: activation alone is not permission to sign.
-export function candidateReleaseReady({world,market,marketInitialized}={}){
- return world==="live"&&market==="live"&&marketInitialized===true;
+export function candidateReleaseReady(readiness){
+ return readiness?.world==="live"&&readiness?.market==="live"&&readiness?.marketInitialized===true;
 }
 
 // Pure view model: show a free route and role-specific upgrades as separate

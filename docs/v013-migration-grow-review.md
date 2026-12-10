@@ -31,3 +31,27 @@ Read-only probe `script/v013-migration-inventory.mjs` mengamati status paket, ju
 
 ## 5. Next step
 Review output inventory sebelum memilih strategi. Jika source realm tidak live, RPC tidak tersedia, atau ada data yang gagal dibaca, laporkan sebagai belum terverifikasi. Tidak ada SC baru atau benchmark skala yang dijalankan oleh workflow ini. Semua hasil benchmark sebelumnya tetap tersimpan.
+
+
+## 6. Actual Onyx inventory — 10 Desember 2026
+[Run 48449142045](https://github.com/ntfound-dev/Growhaven/actions/runs/48449142045) PASS; startHeight=endHeight=1746841; no query errors. Latest-state read, not a complete migration snapshot or proof of all individual assets.
+
+| Realm | Status | Characters | Farms | Coin outstanding | Animal NFT | Tool NFT | Property NFT | Vehicle NFT |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| world_full | live | n/a | 1 | 10 | 0 | 0 | 1 | 0 |
+| growhaven_v0_1 | live | n/a | 0 | 0 | 0 | 0 | 0 | 0 |
+| growhaven_v0_1_2 | live | 2 | 2 | 91 | 0 | 3 | 1 | 0 |
+| growhaven_market_v0_1 | absent | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| growhaven_market_v0_1_2 | live | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| growhaven_v0_1_3 / market | absent | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+
+V0.1.2 CoinSupply v1|91|0|91; no Coin order or barter records. World Full CoinSupply v1|224|214|10. Do not sum farm counts as unique humans or combine legacy Coin across realms. V0.1.2 market reports zero historical commodity, NFT and GROW order records; conversion funded/paid/available zero, custody liability and balance zero. These are aggregate reads, not exhaustive per-owner stock, equipment or job inventories.
+
+GROW registry key remains `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow.GROW`. Total supply 100,000,000 GROW (100000000000000 micro units); vault holds entire supply, allocation released=0, premium revenue=0, vault surplus=0. LaunchAt=0 and PresaleState=v1|0|0|0|0. At the observed block no GROW is outside the vault. This does not establish historical token transfer volume, service activity, or unique users.
+
+## 7. Compatibility and decision gate
+- V0.1.3 generator retains the existing GROW realm as dependency and rewrites the World/Market realm paths. Existing GROW supply must not be reinitialized or replaced. Signed local BuyCommodity previously passed; production compatibility and exact live source/authorization still need release verification.
+- The small number of current V0.1.2 farms and four live NFTs makes individual reconciliation more practical than implementing a bulk migration framework. This is a recommendation, not permission to reset the two players.
+- Proposed fresh testnet realm with legacy access retained requires owner/user agreement. If preservation inside V0.1.3 is required, verify each character, Coin, inventory, four NFTs and active production, then design a one-time entitlement mechanism that cannot double-use old assets. No global freeze or safe cross-realm identity transfer has been verified. Do not create duplicate NFTs or grant equivalent spendable Coin without approved policy.
+- Do not configure LaunchAt merely to populate the market: SetLaunch is controller-restricted and one-time, and sale/reserve releases have independent constraints. GROW distribution, vesting, and conversion funding require separate economic approval. No launch date, presale, token release, funding, or token transfer is authorized by this audit.
+- Next: targeted verification of exact candidate GROW/Market compatibility and frontend ABI/wallet acceptance. Browser acceptance last cancelled. No rerun of passing million-entry benchmarks.

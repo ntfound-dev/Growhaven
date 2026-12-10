@@ -534,3 +534,24 @@ deny 'GROW NFT quote unavailable' c "$market" BuyNFT -args 2 -args "$b" -args GH
 tx c "$world" CosmeticEquip -args 19
 same "$world.CosmeticWardrobe(\"$c\")" 'top,19'
 echo "PASS signed GH_COS market settlement, stale quote rollback, bound NFT restrictions, seller revenue and buyer equip"
+
+# Guard the future public checkout while the release is still incomplete.
+same "$world.GrowPackEligibility(\"$b\",\"founder\")" 'eligible'
+same "$world.GrowPackEligibility(\"$b\",\"rancher-pro\")" 'productive pack already claimed'
+same "$world.GrowPackEligibility(\"$b\",\"invalid\")" 'invalid'
+before_sales="$(query "$world.GrowPackSales()")"
+before_cosmetics="$(query "$world.CosmeticPortfolio(\"$b\")")"
+deny 'GROW pack purchases disabled' b "$world" BuyGrowPack -args founder -args 1 -args 30000000
+[[ "$(query "$world.GrowPackSales()")" == "$before_sales" && "$(query "$world.CosmeticPortfolio(\"$b\")")" == "$before_cosmetics" ]]
+# Prove the owner-approved treasury itself can receive the fixed amount
+# using the local dependency, not a broadcast to public Onyx.
+treasury=g1l5kva07u4nvgltzv7hvjtpemnku8fr9lxr3p0t
+same "$grow.BalanceOf(\"$treasury\")" '(0 int64)'
+tx e "$grow" LocalCIPackTopUp -args "$b" -args 30000000
+tx b "$grow" Approve -args "$pack_actor" -args 30000000
+tx b "$world" LocalTestPaidCosmetic -args "$treasury" -args founder -args 1 -args 30000000
+same "$grow.BalanceOf(\"$treasury\")" '(30000000 int64)'
+same "$grow.Allowance(\"$b\",\"$pack_actor\")" '(0 int64)'
+same "$world.GrowPackReceipt(\"$b\",\"founder\")" 'v1|founder|30000000'
+same "$world.GrowPackEligibility(\"$b\",\"founder\")" 'cosmetic pack already claimed'
+echo "PASS fixed treasury local receipt, guarded public checkout and full eligibility"

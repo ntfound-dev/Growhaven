@@ -185,7 +185,7 @@ test("V015 surfaces use existing game pages, not a standalone HTML preview",()=>
  assert.throws(()=>source("gno3d/v015-preview.html"),/ENOENT/);
  assert.match(source("gno3d/index.html"),/id="v015-account" hidden/);
  for(const page of ["play","village"])assert.match(source("gno3d/"+page+".html"),/id="game-wardrobe-v015"[^>]*hidden/);
- assert.match(source("gno3d/onboarding-v012.mjs"),/mountCandidateOnboarding\(el\("v015-account"\)\)/);
+ assert.match(source("gno3d/onboarding-v012.mjs"),/mountCandidateOnboarding\(el\("v015-account"\),\{onStart:role=>submit\("StartProfession",\[role\]\),onClaim:\(\)=>submit\("ClaimProfessionStarter"\)\}\)/);
  assert.match(source("gno3d/world-profile-panel.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
  assert.match(source("gno3d/assets/village-hud.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
 });
@@ -318,4 +318,17 @@ test("V015 character creation and direct profession selection use the existing i
  const api=createCharacterV015Adapter({wallet:{connect:async()=>{connected=true;return account;}},storage:{},readiness:async()=>null});
  await assert.rejects(api.connect(),/Verified V015/);
  assert.equal(connected,false);
+});
+
+import {releaseVersion,professionEntryV015,verifiedV015Release} from "../gno3d/chain/release-route.mjs";
+test("V015 direct profession navigation is locked until release proof",()=>{
+ assert.equal(verifiedV015Release,null);
+ assert.equal(releaseVersion("v015"),"v013");
+ const paths={Farmer:"./play.html?mode=world-v015&workspace=starter",Rancher:"./play.html?mode=world-v015&workspace=rancher",Chef:"./village.html?realm=v015&estate=chef",Craftsman:"./village.html?realm=v015&estate=craftsman"};
+ for(const [role,path] of Object.entries(paths)){
+  const profile={role,state:"CLAIMED",claimed:true};
+  assert.equal(professionEntryV015(profile,ready),path);
+  assert.equal(professionEntryV015(profile,null),null);
+  assert.equal(professionEntryV015({...profile,claimed:false},ready),null);
+ }
 });

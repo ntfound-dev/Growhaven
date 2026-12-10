@@ -332,3 +332,31 @@ test("V015 direct profession navigation is locked until release proof",()=>{
   assert.equal(professionEntryV015({...profile,claimed:false},ready),null);
  }
 });
+
+import {estateAccessV015,readEstateVisitV015} from "../gno3d/chain/estate-visit-v015.mjs";
+test("V015 estate visitors retain their own profession and have no host production rights",async()=>{
+ const owner=PACK_TREASURY,profession={state:"CLAIMED",role:"Farmer",claimed:true};
+ assert.equal(estateAccessV015({account,owner:account,profession,role:"Farmer"}),"owner");
+ assert.equal(estateAccessV015({account,owner:account,profession,role:"Chef"}),"closed");
+ assert.equal(estateAccessV015({account,owner,profession,role:"Chef",allowVisits:true}),"visitor");
+ assert.equal(estateAccessV015({account,owner,profession,role:"Chef",allowVisits:false}),"closed");
+ assert.equal(gameplayV015Allowed(profession,{action:"StartRecipe",args:[0,"breakfast"]}),false);
+ const reads=[];
+ let open=true;
+ const rpc={status:async()=>({chainId:GNO_CHAIN_ID,height:12}),queryRealm:async(realm,method,arg)=>{
+  reads.push({realm,method,arg});
+  if(method==="CanVisit")return open?"(true bool)":"(false bool)";
+  if(method==="CharacterProfile")return '("v1|1|'+owner+'|HostChef|male|1|100|2592100" string)';
+  if(method==="ProfessionStartState")return '("v1|CLAIMED|Chef|true" string)';
+  throw Error("Unexpected visit query");
+ }};
+ const view=await readEstateVisitV015({account,owner,rpc});
+ assert.equal(view.role,"Chef");
+ assert.equal(view.visitor,account);
+ assert.equal(view.owner,owner);
+ assert.equal(view.canProduce,false);
+ assert.equal(view.access,"visitor");
+ assert.ok(reads.every(x=>x.realm===WORLD_V015_REALM&&x.arg===owner));
+ open=false;
+ await assert.rejects(readEstateVisitV015({account,owner,rpc}),/closed to visitors/);
+});

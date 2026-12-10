@@ -1,3 +1,4 @@
+import {releaseHome,releaseFarm,releaseVillage} from "./chain/release-route.mjs";
 import {mountGrowExchange} from "./market-v012.mjs";
 import {gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "./profession-estates.mjs";
 import {buildVillageFountain} from "./assets/village-fountain.mjs";
@@ -11,7 +12,7 @@ import {createPresence} from "./village-presence.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
 import {worldCall} from "./chain/world-contract.mjs";
-import {createRpc,WORLD_FULL_REALM,WORLD_V012_REALM} from "./chain/gno-rpc.mjs";
+import {createRpc,WORLD_FULL_REALM,WORLD_V012_REALM,WORLD_V013_REALM} from "./chain/gno-rpc.mjs";
 import {mountVillageTrade,createVillageSession} from "./village-trade.mjs?v=village54";
 import {buildProfessionToolRack} from "./assets/profession-tool-scene.mjs";
 import {mountTownFeed} from "./town-feed.mjs";
@@ -31,16 +32,16 @@ import {createVillagePaving,alignPavingUV,roundedStreetGeometry} from "./assets/
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland,overlapsPavement} from "./assets/environment.mjs";
 const params=new URLSearchParams(location.search);
 if(!params.has("realm")){params.set("realm","v012");history.replaceState(null,"",location.pathname+"?"+params.toString()+location.hash);}
-const v012=params.get("realm")==="v012",full=params.get("realm")==="full"||v012,realm=v012?WORLD_V012_REALM:WORLD_FULL_REALM;
+const v013=params.get("realm")==="v013",v012=params.get("realm")==="v012"||v013,full=params.get("realm")==="full"||v012,realm=v013?WORLD_V013_REALM:v012?WORLD_V012_REALM:WORLD_FULL_REALM,release=v013?"v013":"v012";
 const layout=professionScene(full,v012,params.get("estate")),estate=layout.estate,STATIONS=layout.stations;
 const el=id=>document.getElementById(id),reader=full?createWorldReader(createRpc(),realm):createWorldReader();
-if(full){el("return-farm").href=v012?"./play.html?mode=world-v012&workspace=starter":"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent=v012?"Testnet":"Legacy world";document.querySelector(".village-support a").href=v012?"./onboarding-v012.html":"./world-play.html?realm=full";}
+if(full){el("return-farm").href=v012?releaseFarm(release,"starter"):"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");document.querySelector(".village-header small").textContent=v013?"V0.1.3 · Testnet":v012?"Testnet":"Legacy world";document.querySelector(".village-support a").href=v012?(v013?releaseHome(release):"./onboarding-v012.html"):"./world-play.html?realm=full";}
 if(!full)document.querySelector(".village-header small").textContent="Legacy world";
-document.body.dataset.worldVersion=v012?"v012":full?"full":"legacy";
+document.body.dataset.worldVersion=v012?release:full?"full":"legacy";
 let selected=null,data=null,busy=false,readError="",near=null,stationView="browse",guide=null,guideLabel="",activeCafeZone="food",cafeFocus=null,cafeMode=null,activateCafe=()=>false,animateConfirmed=()=>{};
 const WORLD_SCALE=2.4, EDGE=layout.edge;
 const portalEstate=s=>v012&&!estate&&s?.portal?({well:"chef",workshop:"craftsman"})[s.id]:null;
-if(estate){document.body.dataset.estate=estate.role.toLowerCase();document.title="Growhaven | "+estate.title;document.querySelector(".village-header h1").textContent=estate.title;el("return-farm").textContent="Village Gate";el("return-farm").href="./village.html?realm=v012";el("village-scene").setAttribute("aria-label","Private "+estate.title);document.querySelector(".presence-card").hidden=true;}
+if(estate){document.body.dataset.estate=estate.role.toLowerCase();document.title="Growhaven | "+estate.title;document.querySelector(".village-header h1").textContent=estate.title;el("return-farm").textContent="Village Gate";el("return-farm").href=releaseVillage(release);el("village-scene").setAttribute("aria-label","Private "+estate.title);document.querySelector(".presence-card").hidden=true;}
 // Preserve the existing presence wire-coordinate range and logical station layout.
 const worldPos=n=>n*WORLD_SCALE, wirePos=n=>Math.max(-11,Math.min(11,n/WORLD_SCALE));
 // Separate village bounds from the smaller farm movement limit.
@@ -159,9 +160,9 @@ function setPanel(open){
 function openNearby(){
  if(!el("station-panel").hidden){setPanel(false);return;}
  if(trading.state().busy||trading.state().pending){setPanel(true);return;}
- if(estate&&near==="farm"){location.assign("./village.html?realm=v012");return;}
- if(portalEstate(STATIONS.find(s=>s.id===near))){location.assign(estateURL(portalEstate(STATIONS.find(s=>s.id===near))));return;}
- if(near==="ranch"){location.assign((v012?"./play.html?mode=world-v012&workspace=rancher":villageDestination("ranch",full))+(full&&params.get("session")==="1"?"&session=1":""));return;}
+ if(estate&&near==="farm"){location.assign(releaseVillage(release));return;}
+ if(portalEstate(STATIONS.find(s=>s.id===near))){location.assign(estateURL(portalEstate(STATIONS.find(s=>s.id===near)),release));return;}
+ if(near==="ranch"){location.assign((v012?releaseFarm(release,"rancher"):villageDestination("ranch",full))+(full&&params.get("session")==="1"?"&session=1":""));return;}
  if(full&&!cafeMode&&cafeFocus?.facility==="workshop"){
   if(cafeFocus.outside){activateCafe();return;}
   choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopStation(cafeFocus.id);setPanel(true);return;
@@ -183,7 +184,7 @@ function choose(s){if(s?.id!==selected?.id)leaderboard.reset();selected=s;statio
 function render(){
  const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??(estate?"Your estate":"Village directory");el("station-detail").textContent=s?descriptions[s.id]:"Choose a destination to find your way.";
  directory.select(s?.id);
- const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?"./play.html?mode=world-v012&workspace=starter":villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href="./village.html?realm=v012";a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
+ const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?releaseFarm(release,"starter"):villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href=releaseVillage(release);a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
  if(v012&&s?.id==="ranks"){const link=document.createElement("button");link.type="button";link.id="civic-market-link";link.textContent="Browse GROW market";link.onclick=()=>openExchange("ranks");const heading=document.createElement("h3");heading.textContent="GROW exchange";const copy=document.createElement("p");copy.textContent="Trade goods with neighbours or convert your Coin to GROW.";el("station-data").append(heading,copy,link);return;}
  if(isRanking()){leaderboard.render({boards:data?.leaderboards??null,account:trading.state().scope?.account,error:!!readError,loading:busy,height:data?.height??0});return;}
@@ -315,7 +316,7 @@ async function startScene(){
   lamp(side*8.95,0);
  }
  if(!v012||estate)renderer.domElement.dataset.plazaSeating=estate?"0":"4";
- renderer.domElement.dataset.worldVersion=v012?"v012":full?"full":"legacy";
+ renderer.domElement.dataset.worldVersion=v012?release:full?"full":"legacy";
  renderer.domElement.dataset.professionGates=STATIONS.filter(s=>portalEstate(s)).map(s=>portalEstate(s)).join(",");
  // Landscaping stays in cohesive garden pockets instead of placing
  // independent furniture across intersections.
@@ -527,7 +528,7 @@ async function startScene(){
  activateCafe=()=>{if(cafeMode){stopCafe();return true;}if(cafeFocus?.kind==="sit")return approachSeat(cafeFocus);if(cafeFocus?.facility==="home")return false;return cafeFocus?startCafeMotion(cafeFocus):false;};
  animateConfirmed=command=>{
   if(near==="home"){if(cafeMode)stopCafe();const h=cityInteriors.find(r=>r.id==="home")?.h;if(!h)return;const m=homeRecoveryMotion(command,homePoints,{x:avatar.position.x,z:avatar.position.z},h,(x,z)=>!blocked(x,z,obstacles,.38));if(!m)return;setPanel(false);if(m.route.length){cafeMode={kind:"walk",label:"Walking to "+m.target.label,facility:"home",confirmed:true,route:m.route,target:m.target};clearProps();updateDock();}else startCafeMotion({...m.target,yaw:avatar.rotation.y},true);return;}
-  const craftRecipe=v012&&command.action==="StartCraft"?craftsmanRecipes[command.args[1]]:null;const work=v012&&command.action==="FinishFarmTool"?{id:"pickup",kind:"collect"}:craftRecipe?{id:craftRecipe.station,kind:({tools:"hammer",forge:"forge",saw:"saw",parts:"assemble",furniture:"assemble"})[craftRecipe.station]}:workshopMotion(command);if(full&&near==="workshop"&&work){const point=workshopPoints.find(p=>p.id==="workshop-"+work.id),h=cityInteriors.find(r=>r.id==="workshop")?.h;setPanel(false);if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));if(route){cafeMode={kind:"walk",label:"Walking to "+point.label,facility:"workshop",confirmed:true,route,target:{...point,kind:work.kind,tab:null}};clearProps();updateDock();}}return;}
+  const craftRecipe=v012&&command.action==="StartCraft"?craftsmanRecipes[command.args[1]]:null;const work=v012&&["FinishFarmTool","FinishFenceNFT"].includes(command.action)?{id:"pickup",kind:"collect"}:craftRecipe?{id:craftRecipe.station,kind:({tools:"hammer",forge:"forge",saw:"saw",parts:"assemble",furniture:"assemble"})[craftRecipe.station]}:workshopMotion(command);if(full&&near==="workshop"&&work){const point=workshopPoints.find(p=>p.id==="workshop-"+work.id),h=cityInteriors.find(r=>r.id==="workshop")?.h;setPanel(false);if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));if(route){cafeMode={kind:"walk",label:"Walking to "+point.label,facility:"workshop",confirmed:true,route,target:{...point,kind:work.kind,tab:null}};clearProps();updateDock();}}return;}
   const recipe=v012&&command.action==="StartRecipe"?chefRecipes[command.args[1]]:null;const kind=recipe?({oven:"bake",prep:"chop",drink:"brew",stove:"cook"})[recipe.station]:cafeConfirmedMotion(command);if(!full||near!=="well"||!kind)return;
   const label={cook:"Cooking",bake:"Baking",collect:"Collecting",eat:"Eating",drink:"Drinking",chop:"Preparing",brew:"Brewing"}[kind];
   setPanel(false);
@@ -592,7 +593,7 @@ async function startScene(){
    remote.x=worldPos(v.x);remote.z=worldPos(v.z);
   }
  }
- const presence=createPresence({world:v012?"v012":"legacy",onVisitors:updateVisitors,onStatus:message=>{el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
+ const presence=createPresence({world:v012?release:"legacy",onVisitors:updateVisitors,onStatus:message=>{el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
  el("presence-toggle").disabled=!!estate;el("presence-toggle").onclick=()=>{if(!estate)return presence.active()?presence.stop():presence.start();};
  addEventListener("pagehide",()=>presence.stop());document.addEventListener("visibilitychange",()=>{if(document.hidden&&presence.active())presence.stop();});
  const pressed=new Set(),mapping={w:"up",arrowup:"up",s:"down",arrowdown:"down",a:"left",arrowleft:"left",d:"right",arrowright:"right"};

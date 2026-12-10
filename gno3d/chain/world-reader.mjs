@@ -42,7 +42,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    const inventory=await query("Inventory",account).then(v=>parseInventory(v,realm));
    if(!inventory.claimed)return {inventory,business:null};
    const [land,rules]=await Promise.all([query("LandState",account).then(v=>parseLand(v,isStarterWorldRealm(realm)?24:12,realm===WORLD_V013_REALM?1:6)),query("WorldRules").then(parseRules)]);
-   return {inventory,business:{land,rules}};
+   return {inventory,business:{land,rules},...(realm===WORLD_V013_REALM?{realm}:{})};
   },
   async marketProfile(account){
    if(!full)return this.profile(account);

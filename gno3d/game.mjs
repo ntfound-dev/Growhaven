@@ -1,3 +1,4 @@
+import {releaseHome,releaseVillage,releaseRealm} from "./chain/release-route.mjs";
 import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "./home-pose.mjs";
 import {mountFarmMap} from "./farm-map.mjs";
 import {createGameNotice} from "./assets/game-notice.mjs";
@@ -45,7 +46,8 @@ import {entrySession} from "./chain/entry-session.mjs";
 import {villagePortal,nearPortal} from "./village-layout.mjs";
 const $=id=>document.getElementById(id);
 const playMode=new URLSearchParams(location.search).get("mode");
-const v012Mode=playMode==="world-v012";
+const v013Mode=playMode==="world-v013",v012Mode=playMode==="world-v012"||v013Mode;
+const release=v013Mode?"v013":"v012";
 const fullMode=playMode==="world-full"||v012Mode;
  let requestedRanch=new URLSearchParams(location.search).get("workspace")==="rancher",requestedStarter=new URLSearchParams(location.search).get("workspace")==="starter";
 const SHOPS=farmShops(fullMode),ROADS=farmRoads(fullMode),HOUSES=farmHouses(fullMode),FIELD_SLOTS=farmFieldSlots(fullMode,v012Mode),VILLAGE_PORTAL=villagePortal(fullMode);
@@ -71,7 +73,7 @@ const camera=new T.PerspectiveCamera(54,1,.1,145);
 const reducedMotion=matchMedia("(prefers-reduced-motion:reduce)").matches,atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced:reducedMotion});
 const hemisphere=new T.HemisphereLight(0xfff4dd,0x647e52,1.85);scene.add(hemisphere);
 const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);mountGraphics(renderBudget,renderer,sun,{mobile:mobileRender,host:document.querySelector(".camera-tools")});
-const farmWeather=v012Mode?mountFarmWeather({doc:document,T,scene,sun,hemisphere,mobile:mobileRender,reduced:reducedMotion}):null;
+const farmWeather=v012Mode?mountFarmWeather({doc:document,T,scene,sun,hemisphere,mobile:mobileRender,reduced:reducedMotion,realm:releaseRealm(release)}):null;
 const mats=new Map();
 function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.88}));return mats.get(c)}
 function mesh(parent,g,c,x,y,z){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -996,7 +998,7 @@ function renderLandInfo(){
  const recovery=!!title&&info.index>0&&info.index<6;
  setText("land-info-price",recovery?"Legacy crop recovery":info.isOwned?"Already unlocked":info.cost+" Coin");
  setText("land-info-capacity",title?farmlandPlotCount(s.profile)+" NFT-backed gameplay plots":v012Mode?info.owned+" productive plots":info.owned+" / "+info.max+" fields owned");
- setText("land-info-balance",info.paidCount?info.paidCount+" paid expansion"+(info.paidCount===1?"":"s")+" included":v012Mode?(s.profile?.starter?.role==="Farmer"&&s.profile?.starter?.state==="CLAIMED"?"1 starter farmland NFT (1 gameplay plot)":"Tutorial farm (6 plots)"):"6 starter fields included");
+ setText("land-info-balance",info.paidCount?info.paidCount+" paid expansion"+(info.paidCount===1?"":"s")+" included":v012Mode?(s.profile?.starter?.role==="Farmer"&&s.profile?.starter?.state==="CLAIMED"?"1 starter farmland NFT (1 gameplay plot)":(v013Mode?"Tutorial farm (1 plot)":"Tutorial farm (6 plots)")):"6 starter fields included");
  setText("land-info-description",recovery?"Harvest your existing crop. This slot cannot be replanted in the game.":info.isOwned?"Your property is already active. Walk to the field to plant.":info.paidCount?"Your purchased fields are already unlocked (Field 7"+(info.owned>7?"–"+info.owned:"")+"). This is a different field.":"Buy one expansion at the Livestock Exchange to unlock the next field.");
  $("land-info-route").hidden=info.isOwned||recovery;
  setText("land-info-next",info.missing>0?"Next expansion: "+info.missing+" more Coin needed.":"Next expansion: "+info.cost+" Coin at Livestock Exchange.");
@@ -1049,7 +1051,7 @@ function updateLandGuide(){
 function villageDirections(destination="Public Village"){
  notify("Follow the road to Village Gate · "+destination);clearInput();canvas.focus();
 }
-function travelVillage(){if(fullMode&&!nearPortal(player.position.x,player.position.z,true)){villageDirections();return;}const s=chainWorld?.state();if(!worldMode||!s?.scope||s.busy||s.pending||chainWork){notify("Resolve your wallet request before traveling.");return;}clearInput();if(v012Mode)location.assign("./village.html?realm=v012");else location.assign(fullMode?"./village.html?realm=full&v=village53"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html?realm=legacy");}
+function travelVillage(){if(fullMode&&!nearPortal(player.position.x,player.position.z,true)){villageDirections();return;}const s=chainWorld?.state();if(!worldMode||!s?.scope||s.busy||s.pending||chainWork){notify("Resolve your wallet request before traveling.");return;}clearInput();if(v012Mode)location.assign(releaseVillage(release));else location.assign(fullMode?"./village.html?realm=full&v=village53"+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":""):"./village.html?realm=legacy");}
 $("village-travel").onclick=()=>fullMode?villageDirections():travelVillage();
 let chainWork=null,sleepScene=null,seatScene=null,ranchWork=null;
 const homeBusy=()=>!!(sleepScene||seatScene||ranchWork);
@@ -1489,7 +1491,7 @@ if(fullMode){
  switchWorkspace("starter",null,false);
 }
 let collapsibleHud=null;
-if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;if(v012Mode)$("world-actions-link").href="./onboarding-v012.html";$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{if(chainWork&&s.lastError)cancelChainWork();const p=(fullMode&&s.pending?s.displayProfile:s.profile)??(fullMode?s.displayProfile:null);state=projectFarm(p?.snapshot??s.snapshot,p?.business);if(fullMode)syncUnifiedFields(p,s.scope);refreshBuild();if(v012Mode)syncFarmerWarehouse(p,s.scope);target=nearest();if(fullMode&&s.profile&&!s.pending&&!s.busy)syncWorkspace(s.profile,s.scope);if(worldMode){const n=p?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:()=>{clearInput();vx=vz=0;},onExpand:visitLandMarket,onVillageGuide:villageDirections,canUseHome,onHomeRest:restAtSeat,canUseWarehouse:nearStorage,getWarehouseRole:()=>v012Mode&&activeWorkspace==="rancher"?"Rancher":null,getFarmerEquipment:()=>!v012Mode?null:activeWorkspace==="starter"?{role:"Farmer",tools:farmerEquipment,carriedId:carriedFarmerId,onCarry:selectFarmerCarry}:activeWorkspace==="rancher"?{role:"Rancher",tools:ranchEquipment,carriedId:carriedRanchId,onCarry:selectRanchCarry}:null,getFieldView:()=>fieldView});}chainWorld.render();}
+if(networkMode){$("chain-mode-label").textContent=worldMode?worldLabel:"Onyx Valley";$("world-actions-link").hidden=!worldMode;if(v012Mode)$("world-actions-link").href=v013Mode?releaseHome(release):"./onboarding-v012.html";$("chain-world-panel").hidden=false;chainWorld=createWorldFarm({initialSession:entrySession(),onUpdate:s=>{if(chainWork&&s.lastError)cancelChainWork();const p=(fullMode&&s.pending?s.displayProfile:s.profile)??(fullMode?s.displayProfile:null);state=projectFarm(p?.snapshot??s.snapshot,p?.business);if(fullMode)syncUnifiedFields(p,s.scope);refreshBuild();if(v012Mode)syncFarmerWarehouse(p,s.scope);target=nearest();if(fullMode&&s.profile&&!s.pending&&!s.busy)syncWorkspace(s.profile,s.scope);if(worldMode){const n=p?.needs;$("world-needs").hidden=!n;if(n)setText("world-needs","Energy "+n.energy+" · Food "+n.satiety+" · Water "+n.hydration);}updateCrops(Date.now());ui()},onMessage:notify});if(worldMode){$("world-open-panel").hidden=false;worldPanel=mountWorldPanel({controller:chainWorld,onOpen:()=>{clearInput();vx=vz=0;},onExpand:visitLandMarket,onVillageGuide:villageDirections,canUseHome,onHomeRest:restAtSeat,canUseWarehouse:nearStorage,getWarehouseRole:()=>v012Mode&&activeWorkspace==="rancher"?"Rancher":null,getFarmerEquipment:()=>!v012Mode?null:activeWorkspace==="starter"?{role:"Farmer",tools:farmerEquipment,carriedId:carriedFarmerId,onCarry:selectFarmerCarry}:activeWorkspace==="rancher"?{role:"Rancher",tools:ranchEquipment,carriedId:carriedRanchId,onCarry:selectRanchCarry}:null,getFieldView:()=>fieldView});}chainWorld.render();}
 if(fullMode){installFarmShortcuts(document,()=>{
  const s=chainWorld?.state();
  if(s?.snapshot?.claimed&&!s.busy&&!s.pending&&!chainWork)worldPanel?.open("inventory","Bag");

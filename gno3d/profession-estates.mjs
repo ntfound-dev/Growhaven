@@ -1,3 +1,4 @@
+import {releaseVillage} from "./chain/release-route.mjs";
 // Pure layout, routing and access rules; no renderer or wallet dependencies.
 import {WORLD_LIMIT,insideRoom} from "./rooms.mjs";
 import {villageStations,cityRoom,stationApproach,nearbyFacility,villageRoads,villageMapStations,villageFountain,cafeZone} from "./village-layout.mjs";
@@ -17,7 +18,7 @@ const defs=Object.freeze({
  craftsman:Object.freeze({role:"Craftsman",title:"Workshop Estate",facility:"workshop",stations:Object.freeze([facility("workshop","Craftsman Workshop",7,-10,0x596c79),homeStation(-13,-10),gate("farm","Village Gate",0,22.5,0x996941)]),roads:Object.freeze([road(0,25,0,6,4),road(0,6,7,6),road(7,6,7,-4.8),road(0,6,-13,6),road(-13,6,-13,-6.4),road(0,6,0,17)]),fountain:Object.freeze({x:-7,z:13,r:2.65}),home:Object.freeze({x:-13,z:-10}),reserve:Object.freeze({x:13,z:15,w:10,d:8}),spawn:Object.freeze({x:0,z:17})})
 });
 export function estateDefinition(id){return Object.hasOwn(defs,id)?defs[id]:null;}
-export function estateURL(id){if(!estateDefinition(id))throw Error("Unknown profession estate");return "./village.html?realm=v012&estate="+id;}
+export function estateURL(id,release="v012"){if(!estateDefinition(id))throw Error("Unknown profession estate");return releaseVillage(release,id);}
 export function estateCanProduce(profile,id){const d=estateDefinition(id);return !!(d&&profile?.snapshot?.claimed&&profile?.inventory?.role===d.role&&profile?.starter?.state==="CLAIMED"&&profile.starter.role===d.role&&Number.isSafeInteger(profile.propertyId)&&profile.propertyId>0);}
 export function professionScene(full,v012,id){
  const estate=v012?estateDefinition(id):null;

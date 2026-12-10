@@ -1,8 +1,9 @@
+import {releaseVersion,releaseFarm,releaseVillage} from "./chain/release-route.mjs";
 import {createCharacterV012Adapter,createCharacterV013Adapter,validReferralCode} from "./chain/character-v012.mjs";
-// Cutover is held until the entire V013 gameplay route is ready.
-const v013=false;
+const params=new URLSearchParams(location.search),version=releaseVersion(params.get("ref")?"v013":params.get("release"));
+const v013=version==="v013";
 const api=v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>document.getElementById(id);
-if(v013){el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code))el("referral-code").value=code;}
+if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent="Onyx · V0.1.3";el("release-note").hidden=false;el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code))el("referral-code").value=code;}
 let scope=null,p=null,busy=false;
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
 const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed: "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Your adventure has begun":"Your first homestead awaits";

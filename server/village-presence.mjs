@@ -113,6 +113,6 @@ export function sourceRateCommand({namespace,ip,secret,token}){
 
 // Only two fixed worlds; never let callers choose arbitrary Redis namespaces.
 export function presenceNamespace(environment,world){
- if(!["production","preview"].includes(environment)||!["legacy","v012"].includes(world))throw Error("Invalid presence scope");
- return "growhaven:presence:"+environment+(world==="v012"?":v012":"");
+ if(!["production","preview"].includes(environment)||!["legacy","v012","v013"].includes(world))throw Error("Invalid presence scope");
+ return "growhaven:presence:"+environment+(world==="legacy"?"":":"+world);
 }

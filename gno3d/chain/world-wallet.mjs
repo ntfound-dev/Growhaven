@@ -1,4 +1,4 @@
-import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash,isFullWorldRealm,WORLD_V012_REALM} from "./gno-rpc.mjs";
+import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash,isFullWorldRealm,WORLD_V012_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
 import {chainScope,scopeKey,networkReceipt,farmCommand} from "./contract.mjs";
 import {worldCall} from "./world-contract.mjs";
@@ -13,7 +13,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
  if(!isWorldRealm(realm)||(reader.realm!==undefined&&reader.realm!==realm))throw Error("Invalid World reader scope");
  const journal=pendingJournal(storage);let scope=null,busy=false,gameplay=null;
  const sessionStatus=()=>({available:isFullWorldRealm(realm)&&!!gameplayFactory,...gameplay?.status()});
- const isDelegated=command=>!!gameplay?.status().active&&(realm===WORLD_V012_REALM?v012SessionActionAllowed:sessionActionAllowed)(command?.action);
+ const isDelegated=command=>!!gameplay?.status().active&&(isStarterWorldRealm(realm)?v012SessionActionAllowed:sessionActionAllowed)(command?.action);
  async function sessionAdmin(s,kind,confirmed){
   const current=check(s);if(!isFullWorldRealm(realm)||!gameplayFactory||busy||journal.read(current))throw Error("Session unavailable or transaction pending");
   if(confirmed!==true)throw Error("Explicit session consent required");busy=true;

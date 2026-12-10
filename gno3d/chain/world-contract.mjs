@@ -2,7 +2,7 @@ import {farmerV01ActionAllowed,farmerV01Call} from "./farmer-v01-contract.mjs";
 import {rancherV01ActionAllowed,rancherV01Call} from "./rancher-v01-contract.mjs";
 import {chefV01ActionAllowed,chefV01Call} from "./chef-v01-contract.mjs";
 import {craftsmanV01ActionAllowed,craftsmanV01Call} from "./craftsman-v01-contract.mjs";
-import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,validAddress,isFullWorldRealm,WORLD_V012_REALM} from "./gno-rpc.mjs";
+import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,validAddress,isFullWorldRealm,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
 import {worldEconomyCall,fullRoles,fullGoods,fullSupplies,namedGoods} from "./economy-contract.mjs";
 import {nftCall,isNftListingAction} from "./nft-contract.mjs";
 export const categories=Object.freeze(["Farmer","Rancher","Community"]);
@@ -59,7 +59,18 @@ export function worldCall(account,realm,command){
  if(!validAddress(account)||!isWorldRealm(realm))throw Error("Invalid World scope");
  const {action,args}=command??{};if(!Array.isArray(args))throw Error("Invalid World command");
  const full=isFullWorldRealm(realm);
- if(realm===WORLD_V012_REALM){
+ if(realm===WORLD_V013_REALM){
+  let values;
+  if(["EquipProfessionalTool","UnequipProfessionalTool"].includes(action)&&args.length===1)values=[String(uint(args[0],1))];
+  else if(["InstallFenceNFT","RemoveFenceNFT"].includes(action)&&args.length===2)values=[String(uint(args[0],1)),String(uint(args[1],0,11))];
+  else if(action==="FinishFenceNFT"&&args.length===1)values=[String(uint(args[0],0,23))];
+  else if(action==="QualifyReferral"&&args.length===0)values=[];
+  else if(action==="ClaimReferralCosmetic"&&args.length===1&&["referral_banner","referral_crest"].includes(args[0]))values=[args[0]];
+  else if(["EquipProfessionalTool","UnequipProfessionalTool","InstallFenceNFT","RemoveFenceNFT","FinishFenceNFT","QualifyReferral","ClaimReferralCosmetic"].includes(action))throw Error("Invalid V0.1.3 command");
+  if(values)return {messages:[{type:"/vm.m_call",value:{caller:account,send:"",pkg_path:realm,func:action,args:values}}]};
+  if(["PlaceDecorationAt","RemoveDecorationAt"].includes(action)&&args[0]==="fence")throw Error("Use the NFT fence commands");
+ }
+ if(isStarterWorldRealm(realm)){
   if(["ConvertCoin","ChangeProfession"].includes(action))throw Error("Use the V0.1.2 Marketplace or profession rules");
   // Repair spends owned Parts and requires ordinary wallet approval, never a delegated grant.
   if(action==="RepairFarmTool"){

@@ -40,9 +40,9 @@ export function parseFacility(text,roleName,v012=false){
   if(p.length!==1)throw Error("Invalid production slot");return {ready};
  });
 }
-export function parseLand(text,maxLand=12){
+export function parseLand(text,maxLand=12,minLand=6){
  const [n,...rows]=fields(text),count=number(n,maxLand);
- if(count<6||rows.length!==count)throw Error("Invalid land plots");
+ if(count<minLand||rows.length!==count)throw Error("Invalid land plots");
  return rows.map(row=>{const p=row.split(",");if(p.length!==2)throw Error("Invalid land plot");const ready=number(p[0]),watered=bool(p[1]);if(!ready&&watered)throw Error("Invalid empty plot");return {ready,watered};});
 }
 export function parseRules(text){
@@ -67,9 +67,9 @@ export function parseCropStock(text){
  return stock;
 }
 export const unifiedLandKinds=Object.freeze(["wheat","corn","vegetables",...namedGoods,"herbal","coffee","grass","flower","fiber"]);
-export function parseLandCrops(text){
+export function parseLandCrops(text,minLand=6){
  const [count,...rows]=fields(text);const n=number(count,24);
- if(n<6||rows.length!==n)throw Error("Invalid unified land count");
+ if(n<minLand||rows.length!==n)throw Error("Invalid unified land count");
  return rows.map(row=>{const p=row.split(",");if(p.length!==4)throw Error("Invalid unified land row");const [item,t,w,f]=p,ready=number(t),watered=bool(w),fertilized=bool(f);if(ready?!unifiedLandKinds.includes(item):item!==""||watered||fertilized)throw Error("Invalid unified land crop");return {item,ready,watered,fertilized};});
 }
 export function parseFarmerExtra(text){
@@ -88,15 +88,15 @@ export function overviewQueries(raw,query){
  const keys={NPCQuota:"npc",Inventory:"inventory",Needs:"needs",Happiness:"mood",BusinessState:"business",ExtendedInventory:"extended",LandState:"land",BusinessTerms:"businessTerms",IrrigationState:"irrigation",ExtendedProduction:"jobs",CropInventory:"crops",CropJobs:"cropJobs",DecorationState:"decor",DailyTask:"daily",QuestState:"quest",TutorialState:"tutorial",Achievements:"achievements",BusinessCashFlow:"cashFlow"};
  return async(method,arg)=>{const key=method==="FacilityState"?String(arg[1]).toLowerCase():keys[method];if(!key)return query(method,arg);if(!map.has(key))throw Error("Missing farm overview field: "+key);return '("'+map.get(key)+'" string)';};
 }
-export async function readFullBusiness(query,account,{overview=null,quick=false,previousRules=null,maxLand=12,v012=false}={}){
+export async function readFullBusiness(query,account,{overview=null,quick=false,previousRules=null,maxLand=12,v012=false,minLand=6}={}){
  // Prefer the deployed read facade; only transport failure falls back to individual queries.
  const raw=overview??await query("FarmOverview",account).catch(()=>null);if(raw!==null)query=overviewQueries(raw,query);
- const extrasTask=v012?Promise.all([query("KitchenInventory",account).then(v=>parseProductionStock(v,"Chef")).catch(()=>null),query("WorkshopInventory",account).then(v=>parseProductionStock(v,"Craftsman")).catch(()=>null),query("LandCropState",account).then(parseLandCrops).catch(()=>null),query("FarmerExtraInventory",account).then(parseFarmerExtra).catch(()=>null)]):[null,null,null,null];
+ const extrasTask=v012?Promise.all([query("KitchenInventory",account).then(v=>parseProductionStock(v,"Chef")).catch(()=>null),query("WorkshopInventory",account).then(v=>parseProductionStock(v,"Craftsman")).catch(()=>null),query("LandCropState",account).then(v=>parseLandCrops(v,minLand)).catch(()=>null),query("FarmerExtraInventory",account).then(parseFarmerExtra).catch(()=>null)]):[null,null,null,null];
  const progressTask=quick?Promise.resolve(null):Promise.all([query("DailyTask",account),query("QuestState",account),query("TutorialState",account),query("Achievements",account),query("SeasonalQuest")]).then(v=>parseProgress(...v)).catch(()=>null);
  const accountingTask=quick?Promise.resolve(null):Promise.all([query("BusinessCashFlow",account).then(parseCashFlow),query("CoinSupply").then(parseSupply)]).then(([flow,supply])=>({flow,supply})).catch(()=>null);
  const [business,extended,land,rules,terms,irrigation,mealJobs,crops,cropJobs,decor,...facilities]=await Promise.all([
   query("BusinessState",account).then(parseBusiness),query("ExtendedInventory",account).then(parseExtendedInventory),
-  query("LandState",account).then(v=>parseLand(v,maxLand)),quick&&previousRules?Promise.resolve(previousRules):query("WorldRules").then(parseRules),query("BusinessTerms",account).then(parseTerms),
+  query("LandState",account).then(v=>parseLand(v,maxLand,minLand)),quick&&previousRules?Promise.resolve(previousRules):query("WorldRules").then(parseRules),query("BusinessTerms",account).then(parseTerms),
   query("IrrigationState",account).then(parseIrrigation),query("ExtendedProduction",account).then(v=>parseMealJobs(v,v012)),query("CropInventory",account).then(parseCropStock),query("CropJobs",account).then(parseCropJobs),query("DecorationState",account).then(parseDecoration),
   ...fullRoles.map(r=>query("FacilityState",[account,r]).then(v=>parseFacility(v,r,v012)))
  ]);

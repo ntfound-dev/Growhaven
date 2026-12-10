@@ -1,4 +1,4 @@
-import {createRpc,GNO_CHAIN_ID,GROW_REALM,MARKET_V01_REALM,WORLD_V01_REALM,MARKET_V012_REALM,WORLD_V012_REALM,MARKET_V012_ACTOR,normalizeHash,validAddress} from "./gno-rpc.mjs";
+import {createRpc,GNO_CHAIN_ID,GROW_REALM,MARKET_V01_REALM,WORLD_V01_REALM,MARKET_V012_REALM,WORLD_V012_REALM,MARKET_V012_ACTOR,MARKET_V013_REALM,WORLD_V013_REALM,MARKET_V013_ACTOR,normalizeHash,validAddress} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
 import {chainScope,scopeKey,networkReceipt} from "./contract.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
@@ -10,8 +10,9 @@ export const MARKET_V01_LIVE=false;
 export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:marketCall,preferExisting:true,injectionWaitMs:2000}),storage=globalThis.sessionStorage,enabled=MARKET_V01_LIVE,verifiedActor=null,marketRealm=MARKET_V01_REALM,now=()=>Math.floor(Date.now()/1000)}={}){
  const journal=pendingJournal(storage);let scope=null,busy=false;
  const v012=marketRealm===MARKET_V012_REALM;
- const worldRealm=v012?WORLD_V012_REALM:WORLD_V01_REALM;
- const available=enabled===true&&validAddress(verifiedActor)&&(v012?verifiedActor===MARKET_V012_ACTOR:marketRealm===MARKET_V01_REALM);
+ const v013=marketRealm===MARKET_V013_REALM;
+ const worldRealm=v013?WORLD_V013_REALM:v012?WORLD_V012_REALM:WORLD_V01_REALM;
+ const available=enabled===true&&validAddress(verifiedActor)&&(v013?verifiedActor===MARKET_V013_ACTOR:v012?verifiedActor===MARKET_V012_ACTOR:marketRealm===MARKET_V01_REALM);
  const query=(fn,arg)=>rpc.queryRealm(marketRealm,fn,arg);
  function check(s){if(!available||!scope||!s||scopeKey(s)!==scopeKey(scope))throw Error("V0.1 market unavailable");return scope;}
  async function task(fn){if(busy)throw Error("Market request in progress");busy=true;try{return await fn();}finally{busy=false;}}
@@ -98,3 +99,5 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
 
 // Explicit verified testnet realm; still requires manual wallet approval for every write.
 export function createMarketV012Adapter(options={}){return createMarketV01Adapter({...options,marketRealm:MARKET_V012_REALM,verifiedActor:MARKET_V012_ACTOR,enabled:true});}
+
+export function createMarketV013Adapter(options={}){return createMarketV01Adapter({...options,marketRealm:MARKET_V013_REALM,verifiedActor:MARKET_V013_ACTOR,enabled:true});}

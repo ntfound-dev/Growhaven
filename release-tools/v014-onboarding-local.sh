@@ -25,8 +25,16 @@ candidate="$work/candidate/growhaven_v0_1_4"
 # Never included in public release package. Paid tests use a disposable GROW balance.
 cat >"$candidate/local_cosmetic_fixture.gno" <<'GNO'
 package growhaven_v0_1_4
+import "strconv"
 func LocalTestCosmeticDelivery(cur realm,pack string){mintCosmeticPack(cur,profileActor(cur),pack)}
 func LocalTestPaidCosmetic(cur realm,treasury address,pack string,version int,amount int64){settleCosmeticPack(cur,treasury,pack,version,amount)}
+func LocalTestPaidFarmer(cur realm,treasury address,pack string,version int,amount int64){settleFarmerPack(cur,treasury,pack,version,amount)}
+func LocalTestFarmerRollback(cur realm,treasury address,pack string,version int,amount int64){settleFarmerPack(cur,treasury,pack,version,amount);panic("local Farmer rollback probe")}
+func LocalTestFarmerState(owner address)string{
+ f:=requireFarm(owner)
+ return strconv.Itoa(landSize(f))+"|"+strconv.Itoa(f.seeds)+"|"+strconv.Itoa(f.cornSeeds)+"|"+strconv.Itoa(f.fertilizer)+"|"+strconv.Itoa(f.coins)
+}
+
 func LocalTestPaidRollback(cur realm,treasury address,pack string,version int,amount int64){settleCosmeticPack(cur,treasury,pack,version,amount);panic("local paid rollback probe")}
 var localTestPackActor address
 func LocalTestSetPackActor(cur realm){localTestPackActor=cur.Address()}
@@ -326,3 +334,43 @@ same "$grow.BalanceOf(\"$e\")" '(20000000 int64)'
 same "$grow.Allowance(\"$b\",\"$pack_actor\")" '(0 int64)'
 echo "PASS paid cosmetic settlement, exact allowance, treasury receipts, replay and atomic rollback"
 echo "PASS V014 direct onboarding, four free starters, replay guards, cross-profession tasks and real food/drink recovery"
+
+# Productive payment uses existing land/fence ledgers; no Coin charge or grant.
+same "$world.GrowPackTreasury()" 'g1l5kva07u4nvgltzv7hvjtpemnku8fr9lxr3p0t'
+tx b "$grow" Transfer -args "$a" -args 15000000
+tx a "$grow" Approve -args "$pack_actor" -args 15000000
+deny 'matching free profession starter required' b "$world" LocalTestPaidFarmer -args "$e" -args farmer-basic -args 1 -args 15000000
+before_farmer="$(query "$world.LocalTestFarmerState(\"$a\")")"
+before_property="$(query "$world.PropertyPortfolio(\"$a\")")"
+before_earnings="$(query "$world.ProfessionEarnings(\"$a\")")"
+same "$world.ProductivePackClaim(\"$a\")" 'missing'
+deny 'local Farmer rollback probe' a "$world" LocalTestFarmerRollback -args "$e" -args farmer-basic -args 1 -args 15000000
+[[ "$(query "$world.LocalTestFarmerState(\"$a\")")" == "$before_farmer" ]]
+[[ "$(query "$world.PropertyPortfolio(\"$a\")")" == "$before_property" ]]
+same "$grow.BalanceOf(\"$a\")" '(15000000 int64)'
+same "$grow.Allowance(\"$a\",\"$pack_actor\")" '(15000000 int64)'
+same "$grow.BalanceOf(\"$e\")" '(20000000 int64)'
+same "$world.ProductivePackClaim(\"$a\")" 'missing'
+tx a "$world" LocalTestPaidFarmer -args "$e" -args farmer-basic -args 1 -args 15000000
+same "$world.ProductivePackClaim(\"$a\")" 'farmer-basic'
+same "$world.GrowPackReceipt(\"$a\",\"farmer-basic\")" 'v1|farmer-basic|15000000'
+same "$world.GrowPackSales()" 'v1|3|35000000'
+same "$grow.BalanceOf(\"$a\")" '(0 int64)'
+same "$grow.BalanceOf(\"$e\")" '(35000000 int64)'
+same "$grow.Allowance(\"$a\",\"$pack_actor\")" '(0 int64)'
+same "$world.PropertyOwnerOf(\"5\")" "$a"
+same "$world.PropertyOwnerOf(\"6\")" "$a"
+same "$world.PropertyPortfolio(\"$a\")" '|5,land,1|6,land,2'
+after_farmer="$(query "$world.LocalTestFarmerState(\"$a\")")"
+python3 - "$before_farmer" "$after_farmer" <<'PY'
+import re,sys
+def values(s):
+    m=re.search(r'"(\d+\|\d+\|\d+\|\d+\|\d+)"',s)
+    assert m,s
+    return list(map(int,m[1].split("|")))
+a,b=map(values,sys.argv[1:])
+assert [y-x for x,y in zip(a,b)]==[2,6,3,2,0],(a,b)
+PY
+[[ "$(query "$world.ProfessionEarnings(\"$a\")")" == "$before_earnings" ]]
+deny 'productive pack already claimed' a "$world" LocalTestPaidFarmer -args "$e" -args farmer-plus -args 1 -args 35000000
+echo "PASS Farmer paid land, stock, one-tier rule, no Coin mutation, signed rollback"

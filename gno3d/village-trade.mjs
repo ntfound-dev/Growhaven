@@ -16,6 +16,7 @@ import {renderMarketBalance,renderMarketQuota,renderConversionSummary} from "./a
 export const marketTabs=(station,v012=false)=>station==="quests"?[["orders","Requests"],["barter","Barter"]]:[["buy","Buy"],["sell","Sell"],...(!v012?[["convert","Convert"]]:[])];
 import {marketArt,marketCategory} from "./assets/market-art.mjs";
 import {mountTradeBoard} from "./assets/trade-board.mjs";
+import {mountCoinServices} from "./assets/coin-services-v013-ui.mjs";
 // The live World contract is authoritative; all displayed permissions are hints.
 export function stationCommands(id,record,inventory,account,now){
  if(!inventory?.claimed)return [];
@@ -117,7 +118,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   const s=session.state();if(full&&landView&&selected?.id==="assets"&&s.data?.inventory.claimed&&!s.pending&&!s.land){try{await session.readLand();}catch{/* No write without an authoritative offer. */}}
   working=false;phase="";render();onChange();scheduleRecovery();
  }}
- function submit(command){return task(async()=>{setPhase("approve","Approve in Adena…");try{const r=await session.submit(command);setPhase("confirm","Confirming trade & updating your bag…");if(!full){msg("Pending · check before another transaction.");return;}let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1200));receipt=await session.check();}msg(receipt.status==="confirmed"?(receipt.refreshFailed?"Trade complete. Sync to refresh your bag.":"Trade complete. Bag updated."):receipt.status==="failed"?"Trade could not be completed.":"Still confirming. Check your transaction.");if(receipt.status==="confirmed"){onConfirmed(command);const kind=command.action==="CreateOrder"?"orders":command.action==="CreateBarter"?"barter":null;if(kind){boardUI[kind].compose=false;boardUI[kind].draft=null;boardUI[kind].pick=null;}}if(receipt.status!=="pending")onSettled();}catch(e){msg(session.state().pending?"Check your last trade in Adena before sending another.":e.message);}});}
+ function submit(command){return task(async()=>{setPhase("approve","Approve in Adena…");try{const r=await session.submit(command);setPhase("confirm","Confirming trade & updating your bag…");if(!full){msg("Pending · check before another transaction.");return;}let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1200));receipt=await session.check();}msg(receipt.status==="confirmed"?(receipt.refreshFailed?"Trade complete. Sync to refresh your bag.":"Trade complete. Bag updated."):receipt.status==="failed"?"Trade could not be completed.":"Still confirming. Check your transaction.");if(receipt.status==="confirmed"){onConfirmed(command);const kind=["CreateOrder","CreateWorkshopOrder"].includes(command.action)?"orders":command.action==="CreateBarter"?"barter":null;if(kind){boardUI[kind].compose=false;boardUI[kind].draft=null;boardUI[kind].pick=null;}}if(receipt.status!=="pending")onSettled();}catch(e){msg(session.state().pending?"Check your last trade in Adena before sending another.":e.message);}});}
  // Fixed prices are mirrored from the deployed World Full NPC contract.
  // All writes still use worldCall and wallet confirmation, never local balance mutation.
  const buyPrices={seed:4,vegetableSeed:5,cornSeed:7,corn:9,fertilizer:5,wheat:8,eggs:7,milk:8,vegetables:6,tomatoSeed:6,tomato:7,cabbageSeed:5,cabbage:10,carrotSeed:5,carrot:5,lettuceSeed:4,lettuce:7,bellPepperSeed:6,bellPepper:9,pumpkinSeed:8,pumpkin:13};
@@ -127,10 +128,12 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  const artFor=item=>{const img=doc.createElement("img");img.src=marketArt(item);img.alt="";img.width=72;img.height=66;img.decoding="async";img.className="market-art";return img;};
  function market(s,inv,locked){
   const d=s.data??s.displayData,nav=doc.createElement("nav");nav.className="market-tabs";nav.setAttribute("aria-label","Market activities");
-  for(const [id,title] of marketTabs(selected.id,v012)){
+  const tabs=marketTabs(selected.id,v012);if(selected.id==="market"&&s.scope?.realm===WORLD_V013_REALM)tabs.push(["services","Player services"]);
+  for(const [id,title] of tabs){
    const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;category=id==="buy"?"seeds":"all";render();if(id==="convert"&&!locked&&!v012)void task(()=>session.readConversion());});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
   }if(!(v012&&selected.id==="quests"))body.append(nav);
   if(!(v012&&selected.id==="quests"))body.append(renderMarketBalance(doc,inv,d.business,!!s.pending));
+  if(marketView==="services"&&selected.id==="market"&&s.scope?.realm===WORLD_V013_REALM){mountCoinServices({doc,container:body,scope:s.scope,inv,business:d.business,locked,submit:command=>void submit(command),canSubmit:()=>{const current=session.state();return selected?.id==="market"&&current.scope?.account===s.scope.account&&current.scope?.realm===s.scope.realm&&!working&&!current.busy&&!current.pending&&!!current.data?.inventory.claimed;}});return;}
   if(marketView==="convert"){
    const sec=section("Convert");sec.className="coin-conversion";const c=s.conversion,cmd=conversionCommand(c);
    sec.append(renderConversionSummary(doc,{state:c,coins:inv.coins,command:cmd,working,formatGrow}));

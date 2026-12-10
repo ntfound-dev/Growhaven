@@ -118,7 +118,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    ]);
    const op=page(orderCount,orderBefore),ap=page(assetCount,assetBefore);
    const [orders,assets]=await Promise.all([
-    Promise.all(op.ids.map(id=>query("Order",id).then(v=>parseOrder(v,id,realm)))),
+    Promise.all(op.ids.map(async id=>{const order=parseOrder(await query("Order",id),id,realm);if(!order||realm!==WORLD_V013_REALM)return order;try{const flagged=parseOrder(await query("WorkshopOrder",id),id,realm);if(flagged&&JSON.stringify(flagged)!==JSON.stringify(order))return {...order,workshop:null};return {...order,workshop:!!flagged};}catch{return {...order,workshop:null};}})),
     Promise.all(ap.ids.map(id=>query("Asset",id).then(v=>parseAsset(v,id,realm))))
    ]);
    if(orders.some(v=>v===null)||assets.some(v=>v===null))throw Error("World entry missing; refresh");

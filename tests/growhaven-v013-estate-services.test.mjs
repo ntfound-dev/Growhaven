@@ -20,3 +20,23 @@ test("V013 Coin services use exact manual payloads and reject invalid terms",()=
  assert.throws(()=>parseWorkshopRepairQuote(raw("v1|"+other+"|5|7|2|50|50"),other,5));
  for(const command of [{action:"BuyCafeMeal",args:[owner,"bread",7]},{action:"DineAtCafe",args:[other,"bread",0]},{action:"CreateWorkshopOrder",args:["hoe",1,10,60]},{action:"CreateWorkshopOrder",args:["henTrough",4,10,60]}])assert.throws(()=>worldCall(owner,WORLD_V013_REALM,command));
 });
+
+import {draftCommand} from "../gno3d/assets/trade-board.mjs";
+import {parseOrder,orderAction} from "../gno3d/chain/economy-contract.mjs";
+import {readCoinCafe,readCoinRepair} from "../gno3d/assets/coin-services-v013-ui.mjs";
+test("workshop drafts reserve only valid fungible outputs in V013",()=>{
+ const inv={claimed:true,coins:20,role:"Rancher"},d={workshop:true,item:"henTrough",quantity:3,reward:10,ttl:3600},b={capacity:20,used:10};
+ assert.deepEqual(draftCommand("orders",d,inv,b,WORLD_V013_REALM).command,{action:"CreateWorkshopOrder",args:["henTrough",3,10,3600]});
+ assert.ok(draftCommand("orders",d,inv,b).error);assert.ok(draftCommand("orders",{...d,quantity:4},inv,b,WORLD_V013_REALM).error);
+ const other="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",o={...parseOrder(raw("v1|1|OPEN|"+other+"||henTrough|3|10|1000"),1,WORLD_V013_REALM),workshop:true};
+ assert.equal(orderAction(o,inv,owner,100),null);assert.equal(orderAction(o,{...inv,role:"Craftsman"},owner,100),"AcceptOrder");
+ assert.equal(orderAction({...o,workshop:null},{...inv,role:"Craftsman"},owner,100),null);
+});
+test("Coin buyer reads use exact provider, owned NFT and realm",async()=>{
+ const other="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",scope={account:owner,realm:WORLD_V013_REALM};
+ const rpc={queryRealm:async(realm,method,arg)=>{assert.equal(realm,WORLD_V013_REALM);assert.deepEqual(arg,method==="WorkshopRepairQuote"?[other,5]:other);return {CafeState:raw("v1|true|5|100|2|0|0|100"),CafeMenu:raw("v1|bread,5,2,10"),CafeQueue:raw("v1|2|0|100"),WorkshopRepairQuote:raw("v1|"+other+"|5|7|2|45|50")}[method];}};
+ assert.equal((await readCoinCafe(scope,other,rpc)).menu[0].price,5);
+ const read=async(account,options)=>{assert.equal(account,owner);assert.equal(options.realm,WORLD_V013_REALM);return {claimed:true,assets:[{collection:"GH_TOOL",id:5}]};};
+ assert.equal((await readCoinRepair(scope,other,5,rpc,read)).price,7);
+ await assert.rejects(readCoinRepair(scope,other,6,rpc,read));await assert.rejects(readCoinCafe(scope,owner,rpc));
+});

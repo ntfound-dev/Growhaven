@@ -51,8 +51,8 @@ import {entrySession} from "./chain/entry-session.mjs";
 import {villagePortal,nearPortal} from "./village-layout.mjs";
 const $=id=>document.getElementById(id);
 const playMode=new URLSearchParams(location.search).get("mode");
-const v013Mode=playMode==="world-v013",v012Mode=playMode==="world-v012"||v013Mode;
-const release=v013Mode?"v013":"v012";
+const v015Mode=playMode==="world-v015",v013Mode=playMode==="world-v013"||v015Mode,v012Mode=playMode==="world-v012"||v013Mode;
+const release=v015Mode?"v015":v013Mode?"v013":"v012";
 const fullMode=playMode==="world-full"||v012Mode;
  let requestedRanch=new URLSearchParams(location.search).get("workspace")==="rancher",requestedStarter=new URLSearchParams(location.search).get("workspace")==="starter";
 const SHOPS=farmShops(fullMode),ROADS=farmRoads(fullMode),HOUSES=farmHouses(fullMode),FIELD_SLOTS=farmFieldSlots(fullMode,v012Mode),VILLAGE_PORTAL=villagePortal(fullMode);
@@ -919,7 +919,7 @@ async function openLiveRanch(kind,point){
  const root=$("farm-barn-content");root.textContent="Reading owned assets and care status…";barnDialog.showModal();$("farm-barn-close").focus();
  const current=()=>{const n=chainWorld.state();return barnDialog.open&&barnDialog.dataset.kind===kind&&n.scope?.account===s.scope.account&&n.scope.realm===s.scope.realm&&!n.busy&&!n.pending&&activeWorkspace==="rancher"&&Math.hypot(player.position.x-point.x,player.position.z-point.z)<=2.2;};
  const animalId=kind!=="apiary"&&Number.isInteger(point.slot)?ranchScene.animalId(kind,point.slot):undefined,hiveId=kind==="apiary"&&point.slot>=0?ranchScene.apiary.hiveId(point.slot):undefined;
- try{const [data,production]=await Promise.all([readLiveRanch(s.scope,kind),v013Mode&&kind!=="apiary"?readRanchProduction(s.scope).catch(()=>null):null]);if(v013Mode&&kind!=="apiary"){const business=s.profile?.business;data.production=production;data.feedStock={...s.profile?.inventory,...business?.stock,...production?.feed.stock};data.free=business?Math.max(0,business.capacity-business.used):0;}if(v013Mode&&kind==="apiary"){const assets=await readRanchAssets(s.scope.account);data.unassigned=unassignedColonies(assets,data.slots);data.split=await readColonySplit(s.scope,data.slots,assets,s.profile.inventory.coins).catch(()=>null);}if(!current())return;ranchScene.setLiveCare(kind,data);renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});},Math.floor(Date.now()/1000),{...point,animalId,hiveId});}catch(e){if(current()){console.warn("Ranch care read",e);root.textContent="Could not load care status. Check your connection, then reopen the barn.";}}
+ try{const [data,production]=await Promise.all([readLiveRanch(s.scope,kind),v013Mode&&kind!=="apiary"?readRanchProduction(s.scope).catch(()=>null):null]);if(v013Mode&&kind!=="apiary"){const business=s.profile?.business;data.production=production;data.feedStock={...s.profile?.inventory,...business?.stock,...production?.feed.stock};data.free=business?Math.max(0,business.capacity-business.used):0;}if(v013Mode&&kind==="apiary"){const assets=await readRanchAssets(s.scope.account,undefined,s.scope.realm);data.unassigned=unassignedColonies(assets,data.slots);data.split=await readColonySplit(s.scope,data.slots,assets,s.profile.inventory.coins).catch(()=>null);}if(!current())return;ranchScene.setLiveCare(kind,data);renderLiveRanch(root,data,command=>{if(!current())return;barnDialog.close();void chainWorld.actCommand(command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope)});},Math.floor(Date.now()/1000),{...point,animalId,hiveId});}catch(e){if(current()){console.warn("Ranch care read",e);root.textContent="Could not load care status. Check your connection, then reopen the barn.";}}
 }
 function openApiary(){
  if(v012Mode&&!ranchPreview){if(!barnDialog.open&&target)void openLiveRanch("apiary",{...target});return;}
@@ -1467,7 +1467,7 @@ async function refreshRanchAnimals(profile,scope){
  const request=++ranchRead;if(!ranchScene)return;ranchScene.setAnimals(null,ranchPreview);
  if(ranchPreview||activeWorkspace!=="rancher"||!scope||!ownedWorkspaces(profile).some(w=>w.id==="rancher"))return;
  const current=()=>request===ranchRead&&activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===scope.account&&chainWorld?.state().scope?.realm===scope.realm;
- try{const [portfolio,estate]=await Promise.all([readNftPortfolio(scope.account,{realm:scope.realm}),v013Mode?readRanchEstate(scope.account).catch(()=>null):null]);if(!current())return;ranchScene.setAnimals(portfolio,false,estate);
+ try{const [portfolio,estate]=await Promise.all([readNftPortfolio(scope.account,{realm:scope.realm}),v013Mode?readRanchEstate(scope.account,undefined,scope.realm).catch(()=>null):null]);if(!current())return;ranchScene.setAnimals(portfolio,false,estate);
   if(v012Mode)await Promise.allSettled(["cow","hen","apiary"].map(async kind=>{const data=await readLiveRanch(scope,kind,undefined,portfolio);if(current())ranchScene.setLiveCare(kind,data);}));
  }catch{/* Unknown ownership remains empty; the barn shows the read error. */}
 }

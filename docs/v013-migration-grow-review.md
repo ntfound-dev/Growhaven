@@ -62,3 +62,12 @@ GROW compatibility [48450135429](https://github.com/ntfound-dev/Growhaven/action
 
 ### Reconciliation parser correction
 Initial run 48450484468 failed with Invalid address response; no state mutation. The probe now accepts exactly one complete checksummed Bech32 address irrespective of qeval's named-type display, and retains independent profile/ledger owner comparisons and supply checks. Only the read-only reconciliation workflow is intentionally retriggered; no SC changes. New run not yet verified.
+
+
+## 9. Individual reconciliation verified
+[CI 48454562376](https://github.com/ntfound-dev/Growhaven/actions/runs/48454562376) PASS. At blocks 1747483–1747484: 2 characters, 2 farms, 91 outstanding and reconciled Coin, 3/3 tool NFTs and 1/1 property NFT matched owner indexes; no animal/vehicle NFTs, Coin orders, barter, GROW listings or orders; zero market custody. No query errors. The height changed during latest-state reads, so this is not an atomic migration snapshot. Browser Acceptance 48454562206 CANCELLED; Frontend CI 48454562138 PASS.
+
+## 10. Unsigned release preflight
+New read-only workflow checks exact contract/source generator unchanged from successful GROW compatibility run, checks reconciliation evidence, builds both unsigned packages twice and compares bytes, validates manifest digests, package paths, existing GROW import and market callback authority, then checks both new packages absent on synchronized Onyx. Reports source size and indicative source-byte deposit using historical 100 ugnot/byte only. No signer, secret, actual addpkg simulation, GPAS cost, or deployment. Source bundle remains development-incomplete, broadcast_authorized=false.
+
+Migration policy remains unapproved: retain legacy state and separate fresh testnet progression only if owner and affected players explicitly accept; otherwise build verified one-time migration with old asset retirement/locking and anchored complete state. Do not copy or reset existing balances automatically. World must be deployed before Market can be simulated against the exact live World; no separate release activation until both validated. Actual Onyx simulation and deployment remain gated by approved migration strategy and frontend acceptance. No new Character NFT/premium packs included in V0.1.3.

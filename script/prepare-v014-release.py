@@ -38,6 +38,10 @@ def patch(target):
     replace(target,"productive-nft.gno",'name,image:="Farmland expansion",landImageBase64','name,image:="Farmland expansion",estateArtBase64("land")')
     replace(target,"productive-nft.gno",'name=ranchExpansionName(kind);image=facilityImageBase64','name=ranchExpansionName(kind);image=estateArtBase64(kind)')
     replace(target,"productive-nft.gno",'name=kind+" facility expansion";image=facilityImageBase64','name=kind+" facility expansion";image=estateArtBase64(kind)')
+    # Cosmetic trades use the existing manually signed GROW market and its
+    # authenticated world callback. Identity-bound character NFTs never enter it.
+    replace(target,"productive-nft.gno",'func GrowNFTQuote(owner address,collection string,id int)string{','func GrowNFTQuote(owner address,collection string,id int)string{\n if collection=="GH_COS"{return cosmeticMarketQuote(owner,id)}')
+    replace(target,"productive-nft.gno",'case "GH_VEHICLE":must(moveVehicle(seller,buyer,id,time.Now().Unix(),false))','case "GH_VEHICLE":must(moveVehicle(seller,buyer,id,time.Now().Unix(),false))\n case "GH_COS":moveCosmetic(seller,buyer,id)')
     for name in ("onboarding.gno","profession-tasks.gno","character-nft.gno","character-art.gno","estate-art.gno","earnings.gno","grow-pack-catalog.gno","cosmetics.gno","cosmetic-art.gno"):
         (target/name).write_text((ROOT/"contracts/v014"/name).read_text())
 
@@ -62,7 +66,7 @@ def build(dst):
                 (target/p.name).write_text(s)
             if old=="growhaven_v0_1_3": patch(target)
             packages.append({"realm":PREFIX+new,"files":{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
-        manifest={"schema":1,"release":"growhavenV0.1.4","stage":"development-incomplete","broadcast_authorized":False,"chain":"onyx-1","source_commit":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),"packages":packages,"existing_dependency":PREFIX+"grow","implemented":["direct-profession","atomic-free-starter","profession-trade-tasks","character-needs-retained","cafe-cooperation","character-nft-identity-bound","embedded-character-and-estate-art","coin-earnings-summary","read-only-grow-pack-catalog","cosmetic-wardrobe-private-delivery"],"blocked":["paid-packs","social-verification","migration","frontend-v014","public-simulation","release-audit"]}
+        manifest={"schema":1,"release":"growhavenV0.1.4","stage":"development-incomplete","broadcast_authorized":False,"chain":"onyx-1","source_commit":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),"packages":packages,"existing_dependency":PREFIX+"grow","implemented":["direct-profession","atomic-free-starter","profession-trade-tasks","character-needs-retained","cafe-cooperation","character-nft-identity-bound","embedded-character-and-estate-art","coin-earnings-summary","read-only-grow-pack-catalog","cosmetic-wardrobe-private-delivery","internal-paid-cosmetic-and-productive-settlement","cosmetic-grow-market"],"blocked":["paid-packs","social-verification","migration","frontend-v014","public-simulation","release-audit"]}
         (dst/"manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n")
     print("Unsigned incomplete V014 candidate. Do not deploy.")
 

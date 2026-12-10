@@ -178,3 +178,13 @@ test("V015 preview catalogue matches actual SC exactly and never enables checkou
  const options=professionOptions(parseProfessionStart("v1|CLAIMED|Farmer|true"),preview,"Farmer");
  assert.ok(options.upgrades.every(p=>!p.available));
 });
+
+test("V015 surfaces use existing game pages, not a standalone HTML preview",()=>{
+ const source=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ assert.throws(()=>source("gno3d/v015-preview.html"),/ENOENT/);
+ assert.match(source("gno3d/index.html"),/id="v015-account" hidden/);
+ for(const page of ["play","village"])assert.match(source("gno3d/"+page+".html"),/id="game-wardrobe-v015"[^>]*hidden/);
+ assert.match(source("gno3d/onboarding-v012.mjs"),/mountCandidateOnboarding\(el\("v015-account"\)\)/);
+ assert.match(source("gno3d/world-profile-panel.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
+ assert.match(source("gno3d/assets/village-hud.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
+});

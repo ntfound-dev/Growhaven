@@ -170,3 +170,11 @@ test("V015 scene binding ignores legacy realms and stale reads after account cha
  rig.sync(old,3,true);assert.equal(shirt.material,material);assert.equal(body.children.length,1);
  rig.destroy();
 });
+
+import {previewCatalog} from "../gno3d/chain/catalog-preview-v015.mjs";
+test("V015 preview catalogue matches actual SC exactly and never enables checkout",()=>{
+ assert.equal(previewCatalog,catalogResponse().replace("v1|AVAILABLE","v1|COMING_SOON"));
+ const preview=parseGrowPackCatalog(previewCatalog);
+ const options=professionOptions(parseProfessionStart("v1|CLAIMED|Farmer|true"),preview,"Farmer");
+ assert.ok(options.upgrades.every(p=>!p.available));
+});

@@ -1,3 +1,4 @@
+import {mountCandidateOnboarding} from "./candidate-v015-page.mjs";
 import {freeStartPack} from "./assets/onboarding-packs.mjs";
 import {releaseVersion,releaseFarm,releaseVillage} from "./chain/release-route.mjs";
 import {createCharacterV012Adapter,createCharacterV013Adapter,validReferralCode,renameCharacterError} from "./chain/character-v012.mjs";
@@ -7,6 +8,7 @@ const api=v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>
 if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent="Onyx · V0.1.3";el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code)){el("referral-code").value=code;el("referral-field").open=true;}}
 for(const item of freeStartPack.items){const row=document.createElement("li");row.textContent=item.quantity+" "+item.name;el("start-free-items").append(row);}
 let scope=null,p=null,busy=false,selectedRole="";
+const candidate=mountCandidateOnboarding(el("v015-account"));
 const avatarImage=gender=>gender==="female"?"./assets/farmer-female.webp":"./assets/farmer-male.webp";
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;if(type!=="error")el("onboarding-error").hidden=true;};
 function report(error){const raw=String(error?.message||error);console.warn("Onboarding",raw);const friendly=/locked/i.test(raw)?"Unlock Adena and try again.":/declin|reject|cancel/i.test(raw)?"You cancelled the wallet request.":/username/i.test(raw)?"Choose a different username.":/network/i.test(raw)?"Connect to the Onyx testnet and try again.":"We could not complete this step. Check your wallet and try again.";status(friendly,"error");el("onboarding-error-text").textContent=raw;el("onboarding-error").hidden=false;el("onboarding-error").open=false;}
@@ -20,6 +22,7 @@ el("copy-account").onclick=async()=>{if(!scope)return;try{await navigator.clipbo
 const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed: "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Your adventure has begun":"Your first homestead awaits";
 function render(){
  const pending=scope?api.pending(scope):null;
+ candidate.sync({scope,height:p?.height,busy,pending:!!pending});
  el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;

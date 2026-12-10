@@ -111,8 +111,8 @@ export function sourceRateCommand({namespace,ip,secret,token}){
  return ["EVAL",SOURCE_RATE_SCRIPT,1,sourceRateKey(namespace,ip,secret),id,SOURCE_REQUEST_LIMIT,SOURCE_SESSION_LIMIT,SOURCE_WINDOW_MS];
 }
 
-// Only two fixed worlds; never let callers choose arbitrary Redis namespaces.
+// Fixed release worlds only; never accept arbitrary Redis namespaces.
 export function presenceNamespace(environment,world){
- if(!["production","preview"].includes(environment)||!["legacy","v012","v013"].includes(world))throw Error("Invalid presence scope");
+ if(!["production","preview"].includes(environment)||!["legacy","v012","v013","v015"].includes(world))throw Error("Invalid presence scope");
  return "growhaven:presence:"+environment+(world==="legacy"?"":":"+world);
 }

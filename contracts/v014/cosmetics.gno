@@ -9,6 +9,7 @@ var cosmeticLedger *grc721.PrivateLedger
 var cosmeticSequence int
 var cosmeticKinds avl.Tree
 var cosmeticPlayers avl.Tree
+var cosmeticRevisions avl.Tree
 type cosmeticInventory struct{ids [cosmeticOwnerLimit]int;equipped [cosmeticSlotCount]int;packMask int}
 func cosmeticSlot(kind string)int{
  switch kind{
@@ -78,7 +79,7 @@ func CosmeticOwnerOf(tid string)address{
 func CosmeticEquip(cur realm,id int){
  owner:=profileActor(cur);p:=cosmeticInventoryFor(owner);slot:=cosmeticSlot(cosmeticKind(id))
  if slot<0||cosmeticOwner(id)!=owner||cosmeticIndex(p,id)<0{panic("cosmetic not owned")}
- p.equipped[slot]=id
+ if p.equipped[slot]!=id{bumpCosmeticRevision(id);p.equipped[slot]=id}
 }
 func CosmeticUnequip(cur realm,slot int){
  owner:=profileActor(cur);p:=cosmeticInventoryFor(owner)
@@ -88,14 +89,15 @@ func CosmeticUnequip(cur realm,slot int){
 func CosmeticRestoreDefault(cur realm){
  owner:=profileActor(cur);p:=cosmeticInventoryFor(owner);if p!=nil{p.equipped=[cosmeticSlotCount]int{}}
 }
-func CosmeticTransfer(cur realm,to address,id int){
- owner:=profileActor(cur);p:=cosmeticInventoryFor(owner);k:=cosmeticKind(id);slot:=cosmeticSlot(k)
+func CosmeticTransfer(cur realm,to address,id int){moveCosmetic(profileActor(cur),to,id)}
+func moveCosmetic(owner,to address,id int){
+ p:=cosmeticInventoryFor(owner);k:=cosmeticKind(id);slot:=cosmeticSlot(k)
  i:=cosmeticIndex(p,id)
  if to==owner||CharacterNFTID(to)==0||slot<0||i<0||cosmeticOwner(id)!=owner||k=="founderBadge"{panic("cosmetic transfer unavailable")}
  if p.equipped[slot]==id{panic("unequip cosmetic first")}
  if cosmeticFree(cosmeticInventoryFor(to))<1{panic("cosmetic recipient capacity")}
  if e:=cosmeticLedger.TransferFrom(owner,owner,to,assetID(id));e!=nil{panic(e.Error())}
- p.ids[i]=0;cosmeticInsert(ensureCosmeticInventory(to),id)
+ bumpCosmeticRevision(id);p.ids[i]=0;cosmeticInsert(ensureCosmeticInventory(to),id)
 }
 func CosmeticWardrobe(owner address)string{
  if CharacterNFTID(owner)==0{return "uncreated"}
@@ -368,4 +370,21 @@ func ProductivePackEligibility(owner address,pack string)string{
 func settleApprovedProductivePack(cur realm,pack string,version int,amount int64){
  if !growPackPurchasesEnabled{panic("GROW pack purchases disabled")}
  settleProductivePack(cur,growPackTreasury,pack,version,amount)
+}
+
+
+// A market snapshot cannot become valid again after a transfer or equip cycle.
+// The existing market handles quote expiry, exact GROW payment and atomic rollback.
+func cosmeticRevision(id int)int{
+ v:=cosmeticRevisions.Get(strconv.Itoa(id));if v==nil{return 0};return v.(int)
+}
+func bumpCosmeticRevision(id int){
+ n:=cosmeticRevision(id);if n>=maxBalance{panic("cosmetic revision exhausted")}
+ cosmeticRevisions.Set(strconv.Itoa(id),n+1)
+}
+func cosmeticMarketQuote(owner address,id int)string{
+ p:=cosmeticInventoryFor(owner);k:=cosmeticKind(id);slot:=cosmeticSlot(k)
+ if id<1||id>maxBalance||slot<0||k=="founderBadge"||cosmeticOwner(id)!=owner||cosmeticIndex(p,id)<0||CharacterNFTID(owner)==0{return "unavailable"}
+ if p.equipped[slot]==id||cosmeticRevision(id)>=maxBalance{return "unavailable"}
+ return k+","+strconv.Itoa(cosmeticRevision(id))
 }

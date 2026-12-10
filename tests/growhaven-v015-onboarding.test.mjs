@@ -360,3 +360,25 @@ test("V015 estate visitors retain their own profession and have no host producti
  open=false;
  await assert.rejects(readEstateVisitV015({account,owner,rpc}),/closed to visitors/);
 });
+
+import {readEstateSceneV015} from "../gno3d/chain/estate-visit-v015.mjs";
+test("V015 estate scene uses host visual state only and rechecks visit permission",async()=>{
+ const owner=PACK_TREASURY,reads=[];let permissionReads=0,closeAfter=Infinity;
+ const rpc={status:async()=>({chainId:GNO_CHAIN_ID,height:12}),queryRealm:async(realm,method,arg)=>{
+  reads.push({realm,method,arg});
+  if(method==="CanVisit")return ++permissionReads<closeAfter?"(true bool)":"(false bool)";
+  if(method==="CharacterProfile")return '("v1|1|'+owner+'|HostFarm|male|1|100|2592100" string)';
+  if(method==="ProfessionStartState")return '("v1|CLAIMED|Farmer|true" string)';
+  if(method==="LandCropState")return '("v1|2|wheat,100,true,false|,0,false,false" string)';
+  throw Error("Unexpected visit query "+method);
+ }};
+ const view=await readEstateSceneV015({account,owner,rpc});
+ assert.equal(view.visitor,account);assert.equal(view.owner,owner);
+ assert.equal(view.canProduce,false);assert.equal(view.visual.plots.length,2);
+ assert.equal(view.visual.plots[0].item,"wheat");assert.equal(view.visual.plots[1].ready,0);
+ assert.ok(!("inventory" in view)&&!("scope" in view)&&!("wallet" in view));
+ assert.ok(reads.every(x=>x.realm===WORLD_V015_REALM&&x.arg===owner));
+ assert.equal(permissionReads,3);
+ permissionReads=0;closeAfter=3;
+ await assert.rejects(readEstateSceneV015({account,owner,rpc}),/closed to visitors/);
+});

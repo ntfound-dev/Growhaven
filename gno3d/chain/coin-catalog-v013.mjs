@@ -8,6 +8,9 @@ const sell={vegetables:4,wheat:6,corn:7,eggs:5,milk:6,wood:1,bread:15,breakfast:
 for(const [k,[seed,price]] of Object.entries(crops)){buy[k+"Seed"]=seed;if(price){sell[k]=price;buy[k]=price+2;}}
 export const v013NpcBuy=Object.freeze(buy);
 export const v013NpcSell=Object.freeze(sell);
+// The immutable NPCQuote retains the legacy fungible fence price; V013
+// crafting issues a property NFT instead. Never authorize an NFT sale here.
+export function expectedV013NpcQuote(item){return {buy:v013NpcBuy[item]??0,sell:item==="fence"?4:v013NpcSell[item]??0};}
 export function parseNpcQuote(raw){
  const m=/^\("v1\|(\d+)\|(\d+)" string\)$/.exec(String(raw).trim());if(!m)throw Error("Invalid NPC quote");
  const [buy,sell]=m.slice(1).map(Number);if(![buy,sell].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100000))throw Error("Invalid NPC quote");

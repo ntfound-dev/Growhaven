@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {v013CoinGoods,v013NpcBuy,v013NpcSell,parseNpcQuote,assertNpcPrice} from "../gno3d/chain/coin-catalog-v013.mjs";
+import {v013CoinGoods,v013NpcBuy,v013NpcSell,parseNpcQuote,assertNpcPrice,expectedV013NpcQuote} from "../gno3d/chain/coin-catalog-v013.mjs";
 import {worldEconomyCall,parseOrder,parseBarter} from "../gno3d/chain/economy-contract.mjs";
 import {draftCommand,newTradeDraft} from "../gno3d/assets/trade-board.mjs";
 import {WORLD_V013_REALM,WORLD_V012_REALM} from "../gno3d/chain/gno-rpc.mjs";
@@ -20,3 +20,5 @@ test("expanded V013 player commodities use requests and barter but never NFT too
  const checked=draftCommand("barter",{...d,want:"pancake"},inv,{capacity:48,used:3},WORLD_V013_REALM);assert.equal(checked.command.action,"CreateBarter");assert.deepEqual(checked.command.args,["honey","pancake",1,1,3600]);
  assert.equal(parseBarter(raw("v1|1|OPEN|"+a+"|honey|1|pancake|1|3600"),1,WORLD_V013_REALM).want,"pancake");
 });
+
+test("legacy raw fence quote never authorizes an NFT sale",()=>{assert.deepEqual(expectedV013NpcQuote("fence"),{buy:0,sell:4});assert.equal(v013NpcSell.fence,undefined);assert.ok(!v013CoinGoods.includes("fence"));assert.throws(()=>assertNpcPrice("fence",false,parseNpcQuote(raw("v1|0|4")),4));});

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {createRpc,GNO_RPC,WORLD_V013_REALM,MARKET_V013_REALM,MARKET_V013_ACTOR,validAddress} from "../gno3d/chain/gno-rpc.mjs";
 import {createWorldReader} from "../gno3d/chain/world-reader.mjs";
-import {v013NpcBuy,v013NpcSell,v013CoinGoods} from "../gno3d/chain/coin-catalog-v013.mjs";
+import {v013NpcBuy,v013NpcSell,v013CoinGoods,expectedV013NpcQuote} from "../gno3d/chain/coin-catalog-v013.mjs";
 import {parseMarketActor,parseMarketString} from "../gno3d/chain/market-v01-contract.mjs";
 import {readMarketPageV013,readConversionV013} from "../gno3d/chain/market-v012-reader.mjs";
 import {parseWarehouseState,readSupplementalStock} from "../gno3d/chain/inventory-v013.mjs";
@@ -16,7 +16,7 @@ for(const [hash,height] of [["bYdBWaqkIER8bpZtNFpUJPZqr2+Cv7wUel+YQUz2k1I=",1749
 assert.equal(parseMarketActor(await rpc.queryRealm(MARKET_V013_REALM,"MarketActor")),MARKET_V013_ACTOR);
 console.log("PASS V013 committed World / Market receipts and verified actor");
 const items=[...new Set([...Object.keys(v013NpcBuy),...Object.keys(v013NpcSell),"fertilizer","honey","hay","fence"])];
-for(let i=0;i<items.length;i+=4)await Promise.all(items.slice(i,i+4).map(async item=>{const quote=await reader.npcQuote(item);assert.deepEqual(quote,{buy:v013NpcBuy[item]??0,sell:v013NpcSell[item]??0},"Live NPC price "+item);}));
+for(let i=0;i<items.length;i+=4)await Promise.all(items.slice(i,i+4).map(async item=>{const quote=await reader.npcQuote(item);assert.deepEqual(quote,expectedV013NpcQuote(item),"Live NPC price "+item);}));
 console.log("PASS NPC live quote coverage:",items.length);
 for(const item of ["honey","hay","pancake","henTrough","ironIngot","grass","sugarSyrup"]){assert.ok(v013CoinGoods.includes(item));assert.equal(await q("GrowOrderTermsValid",[item,1,false]),"(true bool)",item);}
 assert.equal(await q("GrowOrderTermsValid",["wateringCan",1,false]),"(false bool)");

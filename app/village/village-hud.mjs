@@ -1,3 +1,4 @@
+import {mountRpcStatus} from "../ui/rpc-status.mjs";
 import {marketArt} from "../market/market-art.mjs";
 import {growArt} from "../market/grow-conversion-ui.mjs";
 import {clampCameraZoom,nextCameraZoom} from "../ui/camera-gestures.mjs";
@@ -27,6 +28,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  const wardrobe=mountGameWardrobe(el("game-wardrobe-v015"));
  menu.addEventListener("close",()=>wardrobe.destroy());
  root.hidden=!full;
+ if(full)mountRpcStatus(root,{onReconnect:()=>{const s=trading.state();if(s.busy||s.pending||!(s.scope||s.walletIdentity?.state==="connected"))return;if(s.scope)void trading.sync();else void trading.resume();}});
  const resources=el("estate-resource-hud");
  resources.hidden=!full||!estate;
  const resourceCells=resources.querySelectorAll(".estate-resource");
@@ -61,7 +63,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  function refresh(){
   const s=trading.state(),g=s.gameplay??{},inv=s.data?.inventory??s.displayData?.inventory;
   wardrobe.sync({scope:s.scope,height:s.data?.height,busy:s.busy,pending:!!s.pending});
-  const profile=s.scope&&s.data?.account===s.scope.account?s.data:null,character=s.character??profile?.character,role=profile?.inventory?.claimed?profile.inventory.role:null;
+  const liveProfile=s.scope&&s.data?.account===s.scope.account?s.data:null,profile=liveProfile??s.lastKnownProfile,character=s.character??profile?.character,role=profile?.inventory?.claimed?profile.inventory.role:null;
   el("village-menu-name").textContent=character?.username??"Your character";
   el("village-menu-role").textContent=(role??"Profession not selected")+" · "+(estate?estate.title:"Public Village");
   el("village-profile-name").textContent=character?.username??"Your character";
@@ -74,9 +76,9 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
    if(menuPage==="character"){const shown=!!gender&&!!drawPortrait?.(characterArt,gender);characterArt.hidden=!shown;el("adventure-character-placeholder").hidden=shown;el("adventure-character-caption").hidden=!shown;}
   }
   for(const row of el("adventure-needs").querySelectorAll("[data-need]")){const n=profile?.needs?.[row.dataset.need],meter=row.querySelector("meter"),known=Number.isFinite(n)&&n>=0&&n<=100;meter.hidden=!known;if(known)meter.value=n;row.querySelector("strong").textContent=known?n+"/100":"—";}
-  if(menuPage==="inventory")inventoryView.render(profile);
+  if(menuPage==="inventory")inventoryView.render(profile,{stale:!liveProfile&&!!profile});
   if(growAccount!==(s.scope?.account??null)){growRequest++;growAccount=null;showGrow("—");if(menu.open&&s.scope)void refreshGrow();}
-  const text=s.scope?(s.busy?"Working…":s.pending?"Review pending transaction":inv?.claimed?"Wallet connected":"Claim or sync your farm"):"Wallet not connected";
+  const text=!liveProfile&&profile?"Last synced data":s.scope?(s.busy?"Working…":s.pending?"Review pending transaction":inv?.claimed?"Wallet connected":"Claim or sync your farm"):"Wallet not connected";
   el("village-menu-wallet-status").textContent=text;el("adventure-wallet-state").textContent=text;el("adventure-wallet-refresh").disabled=!!s.busy||!!s.pending;el("adventure-copy-address").disabled=!s.scope;
   const account=el("village-menu-account");account.textContent=s.scope?s.scope.account.slice(0,10)+"…"+s.scope.account.slice(-6):"Not connected";account.title=s.scope?.account??"";
   el("village-menu-wallet-status").dataset.connected=String(!!s.scope&&!s.pending&&!s.busy);

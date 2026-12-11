@@ -60,7 +60,11 @@ The profession folders contain frontend-specific behavior, not separate contract
 | Module | Responsibility |
 | --- | --- |
 | chain/village-session.mjs | Village read state, request serialization, preflight and receipt recovery. |
-| ui/wallet-feedback.mjs | Wallet-lock and uncertain-request messages; no signing or RPC. |
+| ui/wallet-feedback.mjs | Wallet-lock, network-switch and uncertain-request messages; no signing or RPC. |
+| chain/adena.mjs | Network and account checks, explicit Onyx switch and manual wallet requests. |
+| chain/session-duration.mjs | Shared 10/20/30/60-minute auto-sign policy. |
+| chain/gameplay-session.mjs | Verified grants, delegated signing, expiry and revocation. |
+| ui/auto-sign-ui.mjs | Shared duration selector, countdown and progress presentation. |
 | player/journal-model.mjs | Pure production eligibility, field rows and profession presentation. |
 | world/scene-meshes.mjs | Scene-local material cache and primitive mesh creation. |
 | world/farm-terrain.mjs | Deterministic terrain texture and road geometry generation. |

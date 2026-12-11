@@ -18,6 +18,14 @@ Monitor hunger, thirst, energy and happiness. Rest at home. Onyx stock is refres
 
 If a transaction is pending, review its receipt or Adena history before retrying. See [professions](professions.md), [economy](grow-currency.md) and [release status](teknis/current-status.md).
 
+## Wallet and auto-sign
+
+Growhaven uses Onyx testnet. Connect your main Adena account; if the wallet is on another network, select Switch network and approve the change in Adena. If a session account is selected in Adena, return to the main account first. If Onyx is missing, add it in wallet settings.
+
+Open Auto-sign from the HUD, choose 10, 20, 30 minutes or 1 hour, read the notice, and approve in Adena. The spending limit is 0.5 testnet GNOT per grant regardless of duration. The remaining time is shown in the panel. To change duration after approval, end the previous session and authorize a new one. Reloading loses the local signing key, not the existing grant. Do not resend a pending request; check Adena activity first.
+
+Auto-sign is optional and limited to supported gameplay actions. Use a disposable testnet wallet. GROW pack purchases and reviewed market/NFT transactions require manual approval. Features depend on release availability; see the [wallet guide](teknis/wallet-autosign.md).
+
 ## Environment and home
 
 The same visual clock, atmosphere, tree models and night lights are used by Farmer, Rancher, Chef, Craftsman and the public village. The visitor scene also uses the shared atmosphere, vegetation, lights and home builders; visited production buildings retain a deliberately simplified read-only snapshot shell. Layouts and decor vary by estate. No visitor can recover energy or produce goods on another player's behalf.

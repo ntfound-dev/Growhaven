@@ -21,6 +21,12 @@ Gno package-native *_test.gno files remain alongside their packages in contracts
 
 See [CI workflows](../../.github/workflows/README.md) and [release tools](../release/README.md).
 
+## Latest wallet and auto-sign checks
+
+At `bec7753`, Frontend, Backend, API and Browser V0.1.3 passed. Browser acceptance had 10 passing jobs and 2 running, with no failure observed. See the [commit-specific CI record](../../docs/teknis/current-status.md#wallet-and-auto-sign--december-12-2026-wita).
+
+The wallet tests cover network mismatch, explicit switch, rejection, unavailable switch, timeout, and verification after approval. Duration tests cover the allowed values, invalid input, World and Village forwarding, and progress length. Real Adena approval is still a separate manual test.
+
 ## Test results
 
 Recorded on December 11, 2026 for [6043d03](https://github.com/ntfound-dev/Growhaven/commit/6043d0302611acebd60763d940bdd3f68a43a3f7). These are results for that revision, not a live CI badge.

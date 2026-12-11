@@ -1,5 +1,25 @@
 # Release status
 
+## Wallet and Auto-sign — December 12, 2026 (WITA)
+
+Source revision: [bec7753](https://github.com/ntfound-dev/Growhaven/commit/bec7753554549a26ae87b247727ea0363b417ec9).
+
+- Adena network detection and explicit Onyx switch: [77d3127](https://github.com/ntfound-dev/Growhaven/commit/77d312776249ae5e69cc576d930afef71339ac04).
+- Duration selection: 10, 20, 30 or 60 minutes; unchanged 0.5 GNOT lifetime cap.
+- No contract changes or V015 public activation. See [wallet and auto-sign](wallet-autosign.md).
+
+| Workflow | Observed result |
+| --- | --- |
+| [Frontend](https://github.com/ntfound-dev/Growhaven/actions/runs/48825315444) | Passed |
+| [Backend](https://github.com/ntfound-dev/Growhaven/actions/runs/48825315467) | Passed |
+| [API](https://github.com/ntfound-dev/Growhaven/actions/runs/48825315414) | Passed |
+| [Browser V0.1.3](https://github.com/ntfound-dev/Growhaven/actions/runs/48825315525) | Passed |
+| [Browser](https://github.com/ntfound-dev/Growhaven/actions/runs/48825315534) | 10 of 12 passed; 2 running; no failures observed |
+
+Production was READY at `77d3127` when checked. The duration update was not yet active on the public domain. Physical Adena switching, session-account rejection and a confirmed 60-minute grant remain to be verified. CI fixtures are not proof of these live wallet operations.
+
+## Earlier checkpoints
+
 Tools relocation CI (8dc9a97): frontend, backend, API, gas/storage and market audit passed. Browser runners used an incorrect node_modules path; the fix resolves Three.js via its package exports and restores the historical launcher fixture inside its original container. [Frontend](https://github.com/ntfound-dev/Growhaven/actions/runs/48736608778), [Browser](https://github.com/ntfound-dev/Growhaven/actions/runs/48736608744) and [Browser V0.1.3](https://github.com/ntfound-dev/Growhaven/actions/runs/48736608864) passed at caa711c. Historical V014/V015 verification now reconstructs the original pinned source in an isolated worktree; receipt and source digest checks remain mandatory. Public verification uses a shared bounded retry for transient read-only RPC failures; the historical realm source path now follows contracts/gno/legacy. Live verification and timeout recovery remain unverified.
 
 Repository layout: tools/ contains script, release and tests. Test runners and standalone benchmarks now live under tests; native Gno package tests remain in place. Frontend, backend and API have independent automatic workflows. The main contract regression is manual; targeted workflows retain their configured triggers. The local 555-test suite, production build and deployment gate checks passed. Frontend, backend (Redis), API (HTTP load) and V0.1.3 browser CI passed for 6043d03. Mobile browser legacy-settings timeouts, historical source-diff guards and Onyx RPC timeouts remain open. See [test results](../../tools/tests/README.md#test-results) for the commit-specific CI record.

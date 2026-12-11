@@ -1,5 +1,18 @@
 # Changelog
 
+## December 12, 2026
+
+| Commit | Change |
+| --- | --- |
+| [bec7753](https://github.com/ntfound-dev/Growhaven/commit/bec7753554549a26ae87b247727ea0363b417ec9) | Select 10, 20, 30 or 60-minute auto-sign grants; use actual duration for countdown progress. |
+| [77d3127](https://github.com/ntfound-dev/Growhaven/commit/77d312776249ae5e69cc576d930afef71339ac04) | Detect Adena network and request explicit Onyx switch. |
+| [0f987d1](https://github.com/ntfound-dev/Growhaven/commit/0f987d142457ee89092bd0be0f03e568bf05a30a) | Remove redundant wallet help from game entry. |
+| [9a9eb52](https://github.com/ntfound-dev/Growhaven/commit/9a9eb5217bd20874fcfb0f3c5b834313ac6f1a7f) | Unify entry loading and wallet recovery; keep diagnostics in console. |
+
+No smart contract changes in these updates. [Verification](teknis/current-status.md) · [Wallet documentation](teknis/wallet-autosign.md).
+
+## Earlier changes
+
 - Resolve the installed Three.js module from browser acceptance tests without directory-depth assumptions; restore the legacy regression launcher inside the onboarding container.
 
 - Group development scripts, release tools and standalone tests under tools; preserve independent test suites and make million-entry benchmarks manual.

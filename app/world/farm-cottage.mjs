@@ -13,7 +13,7 @@ export function buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v
  const room={x,z,w,d,front,doorW,name,warehouse:variant,g,roof,shell,furniture,walls:[],colliders:[],open:false,progress:0};
  // Split the facade vertically rather than covering a full-height wall with
  // another coplanar box. End walls own the corner; side walls butt into them.
- const plinth=new T.Group();plinth.name="cottage-foundation";g.add(plinth);room.foundation=plinth;
+ const plinth=new T.Group();plinth.name="cottage-foundation";g.add(plinth);room.foundation=plinth;room.foundationSides=[];
  function wall(side,cx,cy,cz,ww,hh,dd){
   if(hh<1){const m=box(shell,cx,cy,cz,ww,hh,dd,0xe5cf9b);room.walls.push({side,m});return m;}
   const sideWall=side==="left"||side==="right",back=side==="back",frontWall=side==="front";
@@ -25,7 +25,7 @@ export function buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v
   const width=frontWall?topW+.05:baseW;
   const center=frontWall?px+Math.sign(px)*.025:px;
   const foundation=box(plinth,center,baseH/2,cz,width,baseH,baseD,0x9c805e);foundation.name="foundation-stone";
-  const cap=box(plinth,center,baseH+capH/2,cz,width,capH,baseD,0xc7aa7e);cap.name="foundation-cap";
+  const cap=box(plinth,center,baseH+capH/2,cz,width,capH,baseD,0xc7aa7e);cap.name="foundation-cap";room.foundationSides.push({side,m:foundation},{side,m:cap});
   const upper=box(shell,px,(h+cut)/2,cz,topW,h-cut,topD,0xe5cf9b);
   upper.name="upper-wall";room.walls.push({side,m:upper});return upper;
  }

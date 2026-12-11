@@ -1,3 +1,4 @@
+import {buildAvatarEyes} from "../player/avatar-eyes.mjs";
 import {mountNightLighting,nightLampStrength,buildRoadLantern} from "../world/night-lighting.mjs";
 import {fadeSceneObject,canopyOccludes} from "../world/occlusion-fade.mjs";
 import {orbitHeight} from "../ui/camera-gestures.mjs";
@@ -490,7 +491,7 @@ async function startScene(){
   parts.top.push(box(body,0,.88,0,.55,.7,.36,shirt),box(body,0,.73,.195,.43,.41,.04,0x547b76));
   mesh(body,new T.IcosahedronGeometry(.3,1),0xe0a879,0,1.43,0);
   parts.head.push(cyl(body,0,1.58,0,.48,.48,.08,0xdbb46a,16),cyl(body,0,1.72,0,.27,.34,.24,0xd4a352,16));cyl(body,0,1.635,0,.335,.35,.06,0x8c6643,16);
-  for(const side of [-1,1]){const ear=mesh(body,new T.IcosahedronGeometry(.075,1),0xd99e72,side*.285,1.42,0);ear.scale.set(.58,1.02,.72);box(body,side*.14,1.02,.226,.058,.055,.025,0xd7b46c);box(body,side*.12,1.46,.267,.045,.065,.035,0x47392d);}
+  for(const side of [-1,1]){const ear=mesh(body,new T.IcosahedronGeometry(.075,1),0xd99e72,side*.285,1.42,0);ear.scale.set(.58,1.02,.72);box(body,side*.14,1.02,.226,.058,.055,.025,0xd7b46c);}
   mesh(body,new T.IcosahedronGeometry(.052,1),0xd49a70,0,1.40,.29);box(body,0,1.33,.266,.09,.023,.024,0x8d634f);
   box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=mesh(body,new T.IcosahedronGeometry(.065,1),0xb97251,.10,1.13,.25);knot.scale.set(.8,1.05,.7);
   const hair=mesh(body,new T.IcosahedronGeometry(.27,1),0x59412d,0,1.48,-.16);hair.scale.set(1.03,.85,.72);parts.hair.push(hair);
@@ -500,7 +501,7 @@ async function startScene(){
   for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.15,.64,0);body.add(leg);parts.bottom.push(box(leg,0,-.12,0,.22,.24,.24,0x344a51));const knee=new T.Group();knee.position.y=-.24;leg.add(knee);parts.bottom.push(box(knee,0,-.12,0,.21,.23,.23,0x344a51));parts.feet.push(box(knee,0,-.24,.07,.25,.14,.36,0x604936));legs.push(leg);knees.push(knee);
    const arm=new T.Group();arm.position.set(side*.39,1.1,0);body.add(arm);parts.top.push(box(arm,0,-.16,0,.22,.28,.25,shirt));box(arm,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(arm);}
   function appearance(gender){const style=avatarStyle(gender);for(const [i,m] of parts.top.entries())m.material=mat(i===1?style.apron:style.shirt);for(const m of parts.hair)m.material=mat(style.hair);for(const m of femaleHair.pieces)m.visible=style.id==="female";femaleHair.tie.visible=style.id==="female";}
-  return {body,legs,knees,arms,parts,appearance,phase:0};
+  return {body,legs,knees,arms,parts,appearance,eyes:buildAvatarEyes(body,box),phase:0};
  }
  function gait(rig,node,dx,dz,dt,now){
   const speed=dt>0?Math.hypot(dx,dz)/dt:0,strength=Math.min(1,speed/5.5);
@@ -710,13 +711,14 @@ async function startScene(){
   const x=avatar.position.x,z=avatar.position.z,n=cafeMode?{x,z}:moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles,EDGE);
   avatar.position.x=n.x;avatar.position.z=n.z;
   if(cafeMode)cafePose(now,dt);else gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
+  avatarRig.eyes.setClosed(cafeMode?.kind==="home-sleep");
   if(estatePresence)estatePresence.tick(now,dt);else void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now,v015?presenceAppearance(avatar.rotation.y,avatarRig.parts,sceneCosmetics.adornments()):undefined);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);if(Number.isFinite(v.yaw)&&Math.hypot(dx,dz)<.005)v.node.rotation.y+=angleDelta(v.node.rotation.y,v.yaw)*(1-Math.exp(-dt*10));}
   const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){
-   const inside=r===room;fadeSceneObject(r.top,inside?.10:1,dt);fadeSceneObject(r.ceiling,inside?.08:1,dt);
+   const inside=r===room;fadeSceneObject(r.top,inside?0:1,dt);fadeSceneObject(r.ceiling,inside?0:1,dt);
    for(const m of [...r.walls,...r.exterior]){
     const front=m.position.z>=0,fade=r.fadeMeshes.includes(m)||r.id==="home"&&front;
-    fadeSceneObject(m,inside&&fade?.28:1,dt);
+    fadeSceneObject(m,inside&&fade?0:1,dt);
    }
   }
    let next=layout.near(avatar.position.x,avatar.position.z);if(estate){renderer.domElement.dataset.estateX=avatar.position.x.toFixed(2);renderer.domElement.dataset.estateZ=avatar.position.z.toFixed(2);}

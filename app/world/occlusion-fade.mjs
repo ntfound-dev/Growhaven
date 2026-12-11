@@ -14,14 +14,15 @@ export function fadeSceneObject(root,target,dt){
   root.traverse(mesh=>{
    if(!mesh.isMesh||!mesh.material)return;
    const original=mesh.material,materials=(Array.isArray(original)?original:[original]).map(m=>m.clone());
-   meshes.push({mesh,original,materials,shadow:mesh.castShadow});
+   meshes.push({mesh,original,materials,shadow:mesh.castShadow,visible:mesh.visible});
   });
   state={opacity:1,meshes};states.set(root,state);
  }
  const next=fadeOpacity(state.opacity,target,dt);
  if(next===state.opacity)return;
  state.opacity=next;
- for(const {mesh,original,materials,shadow} of state.meshes){
+ for(const {mesh,original,materials,shadow,visible} of state.meshes){
+  mesh.visible=visible&&next>0;
   if(next===1){mesh.material=original;mesh.castShadow=shadow;continue;}
   mesh.material=Array.isArray(original)?materials:materials[0];
   mesh.castShadow=false;

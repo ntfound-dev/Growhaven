@@ -206,8 +206,9 @@ test("follow camera preserves portrait framing and smoothly fades the interior s
  assert.equal(room.roof.visible,true);
  assert.equal(room.lamp.visible,true);
  const roofMaterials=[];room.roof.traverse(m=>{if(m.isMesh)roofMaterials.push(m.material);});
- assert.ok(roofMaterials.every(m=>m.transparent&&m.opacity<1&&m.opacity>.10));
- assert.ok(room.walls.filter(w=>w.side==="front").every(w=>w.m.visible&&w.m.material.opacity<1&&w.m.material.opacity>.24));
+ assert.ok(roofMaterials.every(m=>m.transparent&&m.opacity<1&&m.opacity>0));
+ assert.ok(room.walls.filter(w=>w.side==="front").every(w=>w.m.visible&&w.m.material.opacity<1&&w.m.material.opacity>0));
+ updateFarmCamera({...base,currentRoom:room,dt:1});assert.ok(room.walls.filter(w=>w.side==="front").every(w=>!w.m.visible));assert.ok(room.foundationSides.filter(w=>w.side==="front").every(w=>!w.m.visible));assert.ok(room.furniture.children.every(m=>m.visible));
  player.position.set(20,0,20);camera.position.set(20,7.6,29.8);
  updateFarmCamera({...base,currentRoom:null,dt:1});
  assert.equal(room.lamp.visible,false);

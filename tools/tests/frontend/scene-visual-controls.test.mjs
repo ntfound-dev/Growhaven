@@ -30,3 +30,6 @@ test("tree species have distinct silhouettes, bark and foliage",()=>{
  assert.ok(Math.max(...canopyProfile(treeKind(1)).map(r=>r[0]))>Math.max(...canopyProfile(treeKind(0)).map(r=>r[0])));
  assert.equal(canopyProfile(treeKind(2)).at(-1)[1],0);assert.notEqual(treeKind(0).bark,treeKind(1).bark);
 });
+
+import {buildAvatarEyes,sleepBlend} from "../../../app/player/avatar-eyes.mjs";
+test("sleep closes both eyes and waking restores them",()=>{const meshes=[],face=buildAvatarEyes({},()=>{const m={visible:true,rotation:{}};meshes.push(m);return m;});face.setClosed(true);assert.deepEqual(meshes.map(m=>m.visible),[false,true,false,true]);face.setClosed(false);assert.deepEqual(meshes.map(m=>m.visible),[true,false,true,false]);assert.equal(sleepBlend(0,5,false,false),0);assert.equal(sleepBlend(1,5,true,true),1);assert.equal(sleepBlend(1,0,true,true),0);});

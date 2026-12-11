@@ -1,3 +1,4 @@
+import {buildAvatarEyes} from "./avatar-eyes.mjs";
 import {addFemaleHair} from "./avatar-hair.mjs";
 import {SEAT_RIG} from "./home-pose.mjs";
 
@@ -9,9 +10,10 @@ export function buildFarmAvatarRig({T,player,avatar,box,ball,mesh}){
  // Shared rig, collision, equipment and animations; only appearance differs.
  const hair=ball(body,0,1.48,-.16,.27,avatar.hair);hair.scale.set(1.03,.85,.72);cosmeticParts.hair.push(hair);
  if(avatar.id==="female"){const female=addFemaleHair(T,body,mesh,ball,avatar.hair);cosmeticParts.hair.push(...female.pieces);}
+ const eyes=buildAvatarEyes(body,box);
  const neckerchief=box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=ball(body,.10,1.13,.25,.065,0xb97251);knot.scale.set(.8,1.05,.7);
  const legs=[],arms=[],knees=[],elbows=[];
  for(const x of [-.15,.15]){const g=new T.Group();g.position.set(x,SEAT_RIG.hip,0);body.add(g);cosmeticParts.bottom.push(box(g,0,-SEAT_RIG.thigh/2,0,.22,SEAT_RIG.thigh,.24,0x344a51));const knee=new T.Group();g.add(knee);knee.position.y=-SEAT_RIG.thigh;cosmeticParts.bottom.push(box(knee,0,-SEAT_RIG.shin/2,0,.20,SEAT_RIG.shin,.22,0x344a51));cosmeticParts.feet.push(box(knee,0,-SEAT_RIG.shin,.07,.25,SEAT_RIG.boot,.36,0x604936));legs.push(g);knees.push(knee)}
  for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);cosmeticParts.top.push(box(g,0,-.125,0,.22,.25,.25,avatar.shirt));const elbow=new T.Group();elbow.position.y=-.25;g.add(elbow);box(elbow,0,-.115,0,.18,.25,.19,0xe2a778);arms.push(g);elbows.push(elbow)}
- return {body,cosmeticParts,legs,arms,knees,elbows};
+ return {body,cosmeticParts,legs,arms,knees,elbows,eyes};
 }

@@ -1,3 +1,4 @@
+import {markNightEmitter} from "./night-lighting.mjs";
 import {detailCottageWalls,decorateTable,detailCabinet} from "./cottage-details.mjs";
 import {HOME_SEAT} from "../player/home-pose.mjs";
 import {CROPS,VEGETABLES,STORAGE_ITEMS} from "../professions/farmer/crops.mjs";
@@ -72,7 +73,7 @@ export function buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v
   const signCanvas=document.createElement("canvas");signCanvas.width=256;signCanvas.height=48;const sc=signCanvas.getContext("2d");sc.fillStyle="#785438";sc.fillRect(0,0,256,48);sc.fillStyle="#f5e6bb";sc.font="bold 28px sans-serif";sc.textAlign="center";sc.textBaseline="middle";sc.fillText("WAREHOUSE",128,24);
   const st=new T.CanvasTexture(signCanvas);st.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(1.68,.29),new T.MeshBasicMaterial({map:st}));sign.position.set(0,2.60,front+.27);g.add(sign);
  }
- for(const s of [-1,1]){const win=box(shell,s*1.86,1.65,front+.13,1.02,.86,.10,0x6a99a3);room.walls.push({side:"front",m:win});for(const yy of [-.44,.44])room.walls.push({side:"front",m:box(shell,s*1.86,1.65+yy,front+.19,1.16,.08,.10,0xf0d6a0)});room.walls.push({side:"front",m:box(shell,s*1.86,1.65,front+.19,.08,.86,.10,0xf0d6a0)})}
+ for(const s of [-1,1]){const win=markNightEmitter(box(shell,s*1.86,1.65,front+.13,1.02,.86,.10,0x6a99a3));room.walls.push({side:"front",m:win});for(const yy of [-.44,.44])room.walls.push({side:"front",m:box(shell,s*1.86,1.65+yy,front+.19,1.16,.08,.10,0xf0d6a0)});room.walls.push({side:"front",m:box(shell,s*1.86,1.65,front+.19,.08,.86,.10,0xf0d6a0)})}
  // Window boxes, timber corners and lanterns stay within the facade/roof footprint
  // and participate in the same camera cutaway as the front wall.
  for(const side of [-1,1]){
@@ -81,7 +82,7 @@ export function buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v
   if(!variant)for(let i=0;i<5;i++){const x=xw-.46+i*.23;room.walls.push({side:"front",m:ball(shell,x,1.27,front+.22,.12,i%2?0x7e9d56:0xdcb36d)});}
   for(const y of [.74,2.44])room.walls.push({side:"front",m:box(shell,side*(w/2-.12),y,front+.11,.19,.26,.12,0x886443)});
   room.walls.push({side:"front",m:box(shell,side*(doorW/2+.37),2.0,front+.17,.16,.27,.20,0x72543d)});
-  room.walls.push({side:"front",m:box(shell,side*(doorW/2+.37),2.0,front+.28,.10,.17,.06,0xe5b966)});
+  room.walls.push({side:"front",m:markNightEmitter(box(shell,side*(doorW/2+.37),2.0,front+.28,.10,.17,.06,0xe5b966),"porch")});
  }
  detailCottageWalls({parent:shell,box,w,d,h,warehouse:variant,add:(side,m)=>room.walls.push({side,m})});
  // Interior furniture sits on the same walkable world, with independent collision.
@@ -129,6 +130,7 @@ export function buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v
   room.storagePoint={x,z:z-.77};
   if(v012Mode){room.farmerRack=buildFarmerToolRack({T,parent:furniture,box,mesh});room.ranchRack=buildProfessionToolRack({T,parent:furniture,box,mesh,role:"Rancher",positions:[[-2.17,.22,-2.05],[-2.17,1.2,-1.35],[2.17,.65,-1.95],[2.17,.2,-.75],[0,.93,-2.06]]});room.ranchRack.root.visible=false;}
  }
+ box(furniture,0,2.54,-.6,.32,.12,.32,0x76543a);markNightEmitter(box(furniture,0,2.42,-.6,.22,.16,.22,0xe9c98b),"window");
  const lamp=new T.PointLight(0xffd6a0,6,8,2);lamp.position.set(0,2.2,-.6);lamp.visible=false;g.add(lamp);room.lamp=lamp;
  return room;
 }

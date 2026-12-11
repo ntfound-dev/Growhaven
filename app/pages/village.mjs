@@ -1,3 +1,4 @@
+import {mountNightLighting,nightLampStrength,buildRoadLantern} from "../world/night-lighting.mjs";
 import {fadeSceneObject,canopyOccludes} from "../world/occlusion-fade.mjs";
 import {orbitHeight} from "../ui/camera-gestures.mjs";
 import {treeKind,buildTreeTrunk,buildCanopy,buildShrub,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
@@ -241,6 +242,7 @@ async function startScene(){
  const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
  const obstacles=[],animate=[],paved=[],treeCrowns=[],plantFootprints=[];
  const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced,sun,hemisphere:hemi});
+ const nightLighting=mountNightLighting(T,scene,{mobile:mobileRender});
  const wood=0x79563b,cream=0xe4d0a7,trim=0xc4a06b;
  function tex(kind,repeats){
   const size=256,bytes=new Uint8Array(size*size*4);
@@ -303,7 +305,7 @@ async function startScene(){
   const g=group(x,z);buildShrub(T,g,mesh,k,Math.abs(Math.round(x+z)));return g;
  }
  function bench(x,z,rot=0){const g=group(x,z);g.rotation.y=rot;for(const a of [-.69,.69]){box(g,a,.25,0,.13,.5,.5,wood);box(g,a,.66,-.24,.11,.78,.12,wood);}for(const a of [-.17,0,.17])box(g,0,.52,a,1.65,.10,.15,trim);box(g,0,.9,-.28,1.65,.14,.1,trim);box(g,0,.72,-.28,1.65,.12,.1,trim);const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,1.75*c+.65*s,1.75*s+.65*c));}
- function lamp(x,z){const g=group(x,z);cyl(g,0,.1,0,.24,.29,.2,0x887b63);cyl(g,0,1.05,0,.055,.09,1.95,wood,8);box(g,0,2.12,0,.28,.34,.28,0xeac57b);box(g,0,2.32,0,.4,.12,.4,wood);box(g,0,1.94,0,.36,.08,.36,wood);obstacles.push(rect(x,z,.42,.42));}
+ function lamp(x,z){const g=group(x,z);buildRoadLantern(T,g,mesh,box);obstacles.push(rect(x,z,.42,.42));}
  function flowers(x,z,rot=0,length=1.65){
   const g=group(x,z);g.rotation.y=rot;box(g,0,.13,0,length,.26,.68,wood);box(g,0,.27,0,length-.13,.04,.55,0x69523e);
   const count=Math.round(length*5.45);for(let i=0;i<count;i++){const a=(i+.5)/count*(length-.26)-(length-.26)/2,b=(i%2-.5)*.25;cyl(g,a,.42,b,.016,.024,.29,0x547a3e,5);mesh(g,new T.IcosahedronGeometry(.09,0),[0xf3d18a,0xe6ab88,0xf3e6bf][i%3],a,.6,b);}
@@ -742,7 +744,7 @@ async function startScene(){
   // Keep the avatar readable even beside tall trees at the outer edge.
   for(const t of treeCrowns)fadeSceneObject(t.crown,canopyOccludes(avatar.position,camera.position,t.x,t.z,t.height,1.85*t.scale)?.23:1,dt);
   if(estateRack){const gear=trading.equipmentPresentation();estateRack.update(gear.items,gear.id,!cafeMode);}
-  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}
+  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});nightLighting.update(sky,avatar.position,now,!!room);renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.domElement.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}
  }
  requestAnimationFrame(frame);
 }

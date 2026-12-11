@@ -1,3 +1,4 @@
+import {markNightEmitter} from "./night-lighting.mjs";
 import {detailCottageWalls,decorateTable,detailCabinet} from "./cottage-details.mjs";
 // Private cottage interior, uses existing collision geometry and scene helpers.
 import {estateHomeRoom} from "./profession-estates.mjs";
@@ -21,10 +22,12 @@ export function buildEstateHome({station,g,box,roof,rect,obstacles,chef}){
  box(g,HOME_FURNITURE.table.x,.84,HOME_FURNITURE.table.z,1.35,.14,1.05,trim);furniture(1.72,.7,1.35,1.05);
  for(const b of [-.98,.98]){const seat=box(g,1.72,.44,.7+b,.56,.12,.56,trim);seat.userData.homeSeatId="home-chair-"+Math.sign(b);const back=box(g,1.72,.75,.7+b+Math.sign(b)*.23,.56,.58,.1,wood);back.userData.homeSeatId=seat.userData.homeSeatId;furniture(1.72,.7+b,.64,.62);}
  box(g,2.55,.69,-1.85,1.1,1.38,.8,wood);box(g,2.55,1.41,-1.85,1.2,.1,.9,trim);furniture(2.55,-1.85,1.2,.9);
- for(const a of [-2.3,2.3]){box(g,a,1.74,2.89,1.2,.85,.04,0x8cb0ae);box(g,a,1.74,2.86,.06,.85,.05,cream);}
+ for(const a of [-2.3,2.3]){markNightEmitter(box(g,a,1.74,2.89,1.2,.85,.04,0x8cb0ae));box(g,a,1.74,2.86,.06,.85,.05,cream);}
  box(g,0,.13,1.5,1.2,.035,1.9,chef?0xc79d76:0x9ca898);
  decorateTable(g,box,HOME_FURNITURE.table.x,.91,HOME_FURNITURE.table.z,chef?"chef":"craft");
  detailCabinet(g,box,2.55,1.0,-1.42);
+ for(const side of [-1,1]){box(g,side*(doorW/2+.36),2.08,front+.20,.20,.32,.17,wood);markNightEmitter(box(g,side*(doorW/2+.36),2.08,front+.30,.12,.20,.07,0xe8c280),"porch");}
+ box(g,0,2.52,-.4,.34,.12,.34,wood);markNightEmitter(box(g,0,2.40,-.4,.23,.15,.23,0xe8c280),"interior");
  detailCottageWalls({parent:g,box,w,d,h:2.7,add:(_side,m)=>walls.push(m)});
  return {id:"home",h,top,ceiling,walls,exterior:[],fadeMeshes:[]};
 }

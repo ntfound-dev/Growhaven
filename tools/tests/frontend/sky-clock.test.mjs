@@ -18,3 +18,15 @@ test("continuous ridge bands preserve a coastal opening and distinct heights",()
  for(let layer=0;layer<3;layer++){assert.equal(ridgeHeight(0,layer),0);assert.ok(ridgeHeight(Math.PI,layer)>0);assert.ok(Math.abs(ridgeHeight(.9,layer)-ridgeHeight(.9+2*Math.PI,layer))<1e-8);}
  assert.notEqual(ridgeHeight(Math.PI,0),ridgeHeight(Math.PI,2));
 });
+
+import {nightLampStrength,roadsideLampSites,markNightEmitter} from "../../../app/world/night-lighting.mjs";
+test("night lamps fade on at dusk and off after dawn",()=>{
+ assert.equal(nightLampStrength(12),0);assert.equal(nightLampStrength(0),1);assert.equal(nightLampStrength(22),1);assert.ok(nightLampStrength(18)>0&&nightLampStrength(18)<1);assert.ok(nightLampStrength(6)>0&&nightLampStrength(6)<1);assert.equal(nightLampStrength(7),0);
+});
+test("road lanterns stay outside pavement, spaced and clear of reserved sites",()=>{
+ const road={id:"main",x:0,z:0,w:30,d:2.6},clear=(x,z,r)=>Math.abs(x)>2+r;
+ const sites=roadsideLampSites([road],clear);assert.ok(sites.length>=3);
+ for(const p of sites){assert.ok(Math.abs(p.z)>road.d/2+.52);assert.ok(clear(p.x,p.z,.52));}
+ for(let i=0;i<sites.length;i++)for(let j=i+1;j<sites.length;j++)assert.ok(Math.hypot(sites[i].x-sites[j].x,sites[i].z-sites[j].z)>=7*.76);
+});
+test("light emitter never mutates a shared material",()=>{const material={emissiveIntensity:0,clone:()=>({emissive:{setHex(){}},emissiveIntensity:0})},mesh={material,userData:{}};markNightEmitter(mesh,"street");assert.notEqual(mesh.material,material);assert.equal(mesh.userData.nightEmitter,"street");});

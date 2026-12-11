@@ -1,3 +1,4 @@
+import {mountNightLighting,nightLampStrength,roadsideLampSites,buildRoadLantern} from "../world/night-lighting.mjs";
 import {clampCameraPitch} from "../ui/camera-gestures.mjs";
 import {treeKind,buildTreeTrunk,buildCanopy,buildShrub,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
 import {seeded} from "../world/environment.mjs";
@@ -304,6 +305,10 @@ function updateNature(time,now,dt){
 
 buildArea="shared";
 for(const h of HOUSES){const room=buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v012Mode},h.x,h.z,h.name,h.variant);houses.push(room);obstacles.push(...room.colliders);}
+const lamps=roadsideLampSites(ROADS,(x,z,r)=>Math.abs(x)<24&&Math.abs(z)<24&&landscapeClear(x,z,r,fullMode)&&!blocked(x,z,obstacles,r)&&forest.every(t=>Math.hypot(x-t.g.position.x,z-t.g.position.z)>1.7)&&GRASS_PATCHES.every(t=>Math.hypot(x-t.x,z-t.z)>1.5)&&(!fullMode||!blocked(x,z,[...ranchLandscapeRects(ROADS,HOUSES),...(v013Mode?annexClearance():[])],r)));
+for(const p of lamps){const root=group(p.x,p.z);buildRoadLantern(T,root,mesh,box);obstacles.push(rect(p.x,p.z,.56,.56));}
+renderer.domElement.dataset.roadLanterns=String(lamps.length);
+const nightLighting=mountNightLighting(T,scene,{mobile:mobileRender});
 renderer.domElement.dataset.farmhouse=JSON.stringify(HOUSES.find(h=>!h.variant));
 // Two purpose-built shops, facing the road. Model footprints and counter zones share layout data.
 const {merchants,createShop,createToolShed,createVillageShop}=createFarmShopScene({T,group,box,ball,mesh,eggModel,networkMode,fullMode});
@@ -1074,7 +1079,7 @@ function frame(){
  if(now-lastUI>100){lastUI=now;updateLandGuide();farmMap?.update();
  updateCrops(now);ui()}
  farmWeather?.update({enabled:activeWorkspace==="starter",now:Date.now()});
- estatePresence?.tick(performance.now(),dt);meadowWind(performance.now()/1000);const sky=atmosphere.update(camera,performance.now()/1000,{dt,player:player.position,indoors:!!currentRoom});canvas.dataset.skyPhase=sky.phase;canvas.dataset.visualWeather=sky.weather;renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:farm-ready"));}
+ estatePresence?.tick(performance.now(),dt);meadowWind(performance.now()/1000);const sky=atmosphere.update(camera,performance.now()/1000,{dt,player:player.position,indoors:!!currentRoom});nightLighting.update(sky,player.position,performance.now(),!!currentRoom);if(currentRoom?.lamp)currentRoom.lamp.intensity=6+nightLampStrength(sky.hour)*5;canvas.dataset.skyPhase=sky.phase;canvas.dataset.visualWeather=sky.weather;canvas.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:farm-ready"));}
 }
 if(worldMode){
  buildArea="shared";

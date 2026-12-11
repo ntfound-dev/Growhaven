@@ -1,3 +1,4 @@
+import {walletNetworkFeedback} from "../ui/wallet-feedback.mjs";
 import {mountCandidateOnboarding} from "./candidate-v015-page.mjs";
 import {freeStartPack} from "../player/onboarding-packs.mjs";
 import {releaseVersion,releaseFarm,releaseVillage,professionEntryV015,verifiedV015Release,v015Readiness} from "../chain/release-route.mjs";
@@ -11,7 +12,7 @@ let scope=null,p=null,busy=false,selectedRole="";
 const candidate=mountCandidateOnboarding(el("v015-account"),{onStart:role=>submit("StartProfession",[role]),onClaim:()=>submit("ClaimProfessionStarter")});
 const avatarImage=gender=>gender==="female"?"./assets/farmer-female.webp":"./assets/farmer-male.webp";
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
-function report(error){const raw=String(error?.message||error);console.warn("Onboarding",raw);const friendly=/locked/i.test(raw)?"Unlock Adena and try again.":/declin|reject|cancel/i.test(raw)?"You cancelled the wallet request.":/username/i.test(raw)?"Choose a different username.":/network/i.test(raw)?"Connect to the Onyx testnet and try again.":"We could not complete this step. Check your wallet and try again.";status(friendly,"error");}
+function report(error){const raw=String(error?.message||error);console.warn("Onboarding",raw);const network=walletNetworkFeedback(error);if(network){status(network.text,"error");el("connect").textContent=network.button;return;}el("connect").textContent="Connect Adena";const friendly=/locked/i.test(raw)?"Unlock Adena and try again.":/declin|reject|cancel/i.test(raw)?"You cancelled the wallet request.":/username/i.test(raw)?"Choose a different username.":/network/i.test(raw)?"Connect to the Onyx testnet and try again.":"We could not complete this step. Check your wallet and try again.";status(friendly,"error");}
 const actionText=(action,args)=>({CreateCharacter:"creating "+args[0],CreateCharacterWithReferral:"creating "+args[0],RenameCharacter:"changing your name to "+args[0],Claim:"claiming your farm",ClaimProfessionStarter:"claiming your profession starter pack",Plant:"planting wheat",Water:"watering wheat",Harvest:"harvesting wheat",SellWheat:"selling wheat",BuySeed:"buying seed",StartProfession:"choosing "+args[0]+" as your permanent profession",SelectProfession:"choosing "+args[0]+" as your permanent profession"})[action]||"this action";
 function confirmSheet(message,{title="Confirm in Adena",approve="Open Adena"}={}){const sheet=el("confirmation-sheet");el("confirmation-title").textContent=title;el("confirmation-message").textContent=message;el("confirmation-approve").textContent=approve;sheet.returnValue="cancel";return new Promise(resolve=>{sheet.addEventListener("close",()=>resolve(sheet.returnValue==="approve"),{once:true});sheet.showModal();el("confirmation-cancel").focus();});}
 el("confirmation-sheet").addEventListener("cancel",()=>{el("confirmation-sheet").returnValue="cancel";});
@@ -94,7 +95,7 @@ async function checkPending(){
 }
 async function submit(action,args=[]){const trigger=document.activeElement;await run(async()=>{if(!scope||api.pending(scope))return;if(!await confirmSheet("Adena will ask you to approve "+actionText(action,args)+" on the Onyx testnet."))return;console.info("Onboarding action",action);status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
  for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});if(trigger?.isConnected&&!trigger.disabled&&trigger.getClientRects().length)trigger.focus();}
-el("connect").onclick=()=>run(async()=>{p=null;scope=null;selectedRole="";scope=await api.connect();await sync();});
+el("connect").onclick=()=>run(async()=>{p=null;scope=null;selectedRole="";scope=await api.connect();el("connect").textContent="Connect Adena";await sync();});
 el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);
@@ -109,7 +110,7 @@ for(const b of document.querySelectorAll("[data-role]"))b.onclick=()=>{if(b.disa
 el("choose-role").onclick=()=>{if(!el("choose-role").disabled&&selectedRole)void submit("SelectProfession",[selectedRole]);};
 setInterval(render,1000);render();
 // Read-only resume: never request wallet permission or submit a transaction automatically.
-void run(async()=>{try{scope=await api.resume();}catch{return;}if(api.pending(scope)){await checkPending();if(api.pending(scope)){p=await api.profile(scope);render();}}else await sync();});
+void run(async()=>{try{scope=await api.resume();}catch(e){if(walletNetworkFeedback(e))report(e);return;}if(api.pending(scope)){await checkPending();if(api.pending(scope)){p=await api.profile(scope);render();}}else await sync();});
 function resumePending(){if(busy||!scope||document.hidden)return;const pending=api.pending(scope);if(pending?.state==="hash"||pending?.correlation)void run(checkPending);}
 window.addEventListener("focus",resumePending);
 document.addEventListener("visibilitychange",resumePending);

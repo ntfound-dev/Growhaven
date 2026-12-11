@@ -17,3 +17,15 @@ export function sessionFeedback(error){
  if(/wrong or unsynced|connect Adena to Onyx/i.test(raw))return "Check that Adena is connected to Onyx and the network is synced.";
  return "Session request needs checking. Open Adena Activity and Manage Sessions before trying again. Do not resend an unresolved request.";
 }
+
+// Network errors have player-friendly recovery copy, not raw provider responses.
+export function walletNetworkFeedback(error){
+ switch(error?.walletType){
+  case "WRONG_NETWORK":return {title:"Switch to Onyx testnet",text:error.chainId==="dev"?"Adena is on a development network. Switch to Onyx to play.":"Adena is on another network. Switch to Onyx to play.",button:"Switch network"};
+  case "SWITCH_NETWORK_REJECTED":return {title:"Network not changed",text:"Growhaven uses Onyx testnet. You can switch whenever you are ready.",button:"Switch network"};
+  case "NETWORK_SWITCH_UNAVAILABLE":return {title:"Select your main wallet",text:"If a session account is selected, choose your main account in Adena and try again. You can also change the network in Adena settings.",button:"Try again"};
+  case "UNADDED_NETWORK":return {title:"Add Onyx testnet",text:"Add Onyx to your networks in Adena settings, then try again.",button:"Try again"};
+  case "NOT_INITIALIZED_NETWORK":return {title:"Set up Onyx testnet",text:"Open Adena and finish setting up Onyx, then try again.",button:"Try again"};
+  default:return null;
+ }
+}

@@ -91,3 +91,20 @@ test("A rejected permission does not retry approval",async()=>{
  await assert.rejects(createAdena(provider,{preferExisting:true}).connect(),/declined/);
  assert.equal(popups,1);
 });
+
+// Real injected API signature: SwitchNetwork(chainId), AddEstablish(name, chainId).
+test("wrong network is read-only on resume and submit; explicit connect requests one switch",async()=>{
+ let chainId="dev",switches=0,approvals=0,writes=0,reads=0;
+ const provider={GetNetwork:async()=>ok({chainId}),GetAccount:async()=>{reads++;return ok({chainId,address:account});},SwitchNetwork:async target=>{switches++;assert.equal(target,"onyx-1");chainId=target;return ok({});},AddEstablish:async(name,target)=>{approvals++;assert.equal(name,"Growhaven");assert.equal(target,"onyx-1");return ok({});},DoContract:async()=>{writes++;return ok({hash});}};
+ const wallet=createAdena(provider,{preferExisting:true});await assert.rejects(wallet.account(),{walletType:"WRONG_NETWORK"});await assert.rejects(wallet.submit(account,realm,{action:"claim"}),{walletType:"WRONG_NETWORK"});assert.equal(switches,0);assert.equal(approvals,0);assert.equal(writes,0);assert.equal(reads,0);
+ assert.equal(await wallet.connect(),account);assert.equal(switches,1);assert.equal(approvals,1);assert.equal(writes,0);assert.ok(reads>=2);
+ assert.equal(await wallet.account(),account);assert.equal(switches,1);
+});
+test("network switch rejection, missing network and session restriction never authorize or sign",async()=>{
+ for(const [type,expected] of [["SWITCH_NETWORK_REJECTED","SWITCH_NETWORK_REJECTED"],["UNADDED_NETWORK","UNADDED_NETWORK"],["UNSUPPORTED_TYPE","NETWORK_SWITCH_UNAVAILABLE"]]){
+  let switches=0,approvals=0,writes=0;const wallet=createAdena({GetNetwork:async()=>ok({chainId:"dev"}),GetAccount:async()=>ok({chainId:"dev",address:account}),SwitchNetwork:async()=>{switches++;return {status:"failure",code:4001,type};},AddEstablish:async()=>{approvals++;return ok({});},DoContract:async()=>{writes++;return ok({hash});}},{preferExisting:true});
+  await assert.rejects(wallet.connect(),{walletType:expected});assert.equal(switches,1);assert.equal(approvals,0);assert.equal(writes,0);
+ }
+});
+test("switch acknowledgement without a changed network is not accepted",async()=>{let switches=0,approvals=0;const wallet=createAdena({GetNetwork:async()=>ok({chainId:"dev"}),GetAccount:async()=>ok({chainId:"dev",address:account}),SwitchNetwork:async()=>{switches++;return ok({});},AddEstablish:async()=>{approvals++;return ok({});}},{preferExisting:true});await assert.rejects(wallet.connect(),{walletType:"WRONG_NETWORK"});assert.equal(switches,1);assert.equal(approvals,0);});
+test("network switch timeout does not retry or open a second approval",async()=>{let switches=0,approvals=0;const wallet=createAdena({GetNetwork:async()=>ok({chainId:"dev"}),GetAccount:async()=>ok({chainId:"dev",address:account}),SwitchNetwork:()=>{switches++;return new Promise(()=>{});},AddEstablish:async()=>{approvals++;return ok({});}},{preferExisting:true,connectTimeout:5});await assert.rejects(wallet.connect(),/network switch timed out/);assert.equal(switches,1);assert.equal(approvals,0);});

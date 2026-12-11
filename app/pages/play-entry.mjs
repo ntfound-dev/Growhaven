@@ -1,4 +1,5 @@
 import {revealScene} from "../ui/scene-reveal.mjs";
+import {walletNetworkFeedback} from "../ui/wallet-feedback.mjs";
 import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-entry-v015.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {releaseHome,professionEntryV015} from "../chain/release-route.mjs";
@@ -21,6 +22,8 @@ function showEntry(state,title,message){
 function showWalletError(error){
  const raw=String(error?.message||"Could not open the Onyx wallet session.");
  console.warn("Growhaven entry:",raw);
+ const network=walletNetworkFeedback(error);
+ if(network){showEntry("wallet",network.title,network.text);el("entry-connect").textContent=network.button;el("entry-recovery").hidden=false;return;}
  const locked=/WALLET_LOCKED|unlock Adena|Adena is locked/i.test(raw);
  const rejected=/CONNECTION_REJECTED|declined|rejected/i.test(raw);
  const missing=/NOT_CONNECTED|not connected|not installed|not found|not available|no account/i.test(raw);
@@ -45,7 +48,7 @@ async function enterWorld(connect=false){
  if(busy)return;busy=true;el("entry-connect").disabled=true;
  el("entry-recovery").hidden=!connect;
  if(connect)el("entry-connect").textContent="Waiting for Adena…";
- showEntry(connect?"approval":"loading",connect?"Approve in Adena":"Checking your wallet",connect?"Confirm the connection in your wallet to continue.":"Getting your farm ready…");
+ showEntry(connect?"approval":"loading",connect?"Approve in Adena":"Checking your wallet",connect?"Approve the connection or network change in Adena.":"Getting your farm ready…");
  try{
   const session=scene();
   // Revalidate the account and scope on this page, then read the authoritative profile.

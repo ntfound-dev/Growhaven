@@ -1,3 +1,4 @@
+import {mountRpcStatus} from "../ui/rpc-status.mjs";
 import {isFullSceneRealm,isStarterSceneRealm} from "./scene-realm.mjs";
 import {mountAutoSignPresentation} from "../ui/auto-sign-ui.mjs";
 import {WORLD_FULL_REALM,WORLD_V012_REALM} from "./gno-rpc.mjs";
@@ -151,6 +152,8 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  window.addEventListener("beforeunload",e=>{if(state().busy||state().pending){e.preventDefault();e.returnValue="";}});
  const refresh=()=>task(async()=>{await session.refresh();onMessage("Farm updated.");});
  el("chain-refresh").onclick=refresh;
+ const hud=doc.querySelector?.(".valley-hud");
+ if(hud)mountRpcStatus(hud,{onReconnect:()=>{const s=state();if(s.busy||s.pending)return;if(s.scope)void refresh();else if(s.stale&&typeof session.resume==="function")void task(()=>session.resume());}});
  el("chain-claim").onclick=()=>act("claim");
  el("chain-check").onclick=()=>task(async()=>{
   const r=await session.check();

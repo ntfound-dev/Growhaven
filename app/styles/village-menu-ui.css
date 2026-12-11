@@ -1,5 +1,6 @@
 /* Adventurer menu: shared timber shell, compact identity and two-column actions. */
 :is(#village-game-menu,#farm-adventure-menu){width:min(322px,calc(100vw - 24px));max-height:min(420px,78dvh)}
+#farm-adventure-menu:not([open]){display:none!important}
 :is(#village-game-menu,#farm-adventure-menu)>header h2{font-size:20px}
 :is(#village-game-menu,#farm-adventure-menu) :is(button,a){display:flex;align-items:center;justify-content:center;text-decoration:none}
 :is(#village-game-menu,#farm-adventure-menu) svg{width:20px;height:20px;flex:none}

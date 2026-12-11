@@ -150,3 +150,8 @@ test("Farm and village have unique static IDs and stylesheet imports",()=>{
  for(const path of ["play.html","village.html"]){const source=readFileSync(new URL("../../../app/"+path,import.meta.url),"utf8");const ids=[...source.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);const links=[...source.matchAll(/<link[^>]*href="([^"]+\.css(?:\?[^"]*)?)"/g)].map(m=>m[1].split("?")[0]);assert.equal(new Set(ids).size,ids.length,path+" IDs");assert.equal(new Set(links).size,links.length,path+" stylesheets");}
  assert.equal([...html.matchAll(/\bid="notice"/g)].length,1);
 });
+
+test("Resource disclosure preserves the original readout and remembers visibility",()=>{
+ const hud=readFileSync(new URL("../../../app/ui/world-hud.mjs",import.meta.url),"utf8");
+ assert.match(hud,/group\.append\(bag,toggle\)/);assert.match(hud,/bag\.hidden=!value/);assert.match(hud,/growhaven-farm-resources-v1/);assert.match(hud,/installResourceDisclosure\(doc,bag\)/);assert.match(farmDockCSS,/#farm-resource-readout\[hidden\]\{display:none!important\}/);
+});

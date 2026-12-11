@@ -23,9 +23,32 @@ export function installFarmResourceArt(doc, bag) {
   const image=doc.createElement("img");image.className="hud-resource-art";image.alt="";image.setAttribute("aria-hidden","true");image.dataset.hudArt=item;image.src=marketArt(item);previous.replaceWith(image);
  }
 }
+// Keep the resource readout and bag shortcut intact; the toggle changes only visibility.
+export function installResourceDisclosure(doc,bag){
+ const key="growhaven-farm-resources-v1",win=doc.defaultView;
+ const group=doc.createElement("div"),toggle=doc.createElement("button");
+ group.className="farm-resource-group";bag.id="farm-resource-readout";
+ toggle.type="button";toggle.id="farm-resource-toggle";toggle.setAttribute("aria-controls",bag.id);
+ toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+ bag.before(group);group.append(bag,toggle);
+ let expanded=!win?.matchMedia?.("(max-width:600px), (pointer:coarse)").matches;
+ try{const saved=win?.localStorage.getItem(key);if(saved==="open"||saved==="closed")expanded=saved==="open";}catch{}
+ function setExpanded(value){
+  bag.hidden=!value;toggle.setAttribute("aria-expanded",String(value));
+  const label=value?"Hide resources":"Show resources";
+  toggle.setAttribute("aria-label",label);toggle.title=label;
+ }
+ setExpanded(expanded);
+ toggle.addEventListener("click",()=>{
+  expanded=bag.hidden;setExpanded(expanded);
+  try{win?.localStorage.setItem(key,expanded?"open":"closed");}catch{}
+ });
+ return {setExpanded};
+}
 export function installFarmShortcuts(doc, openBag) {
  const bag = doc.querySelector(".valley-hud .stats");
  installFarmResourceArt(doc,bag);
+ installResourceDisclosure(doc,bag);
  bag.setAttribute("role", "button");
  bag.tabIndex = 0;
  bag.setAttribute("aria-label", "Open shared bag");

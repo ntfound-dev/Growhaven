@@ -1,5 +1,5 @@
 /* Layout for DOM controls owned by world-hud.mjs; no transaction behavior. */
-body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto;gap:5px!important;align-items:start!important;align-content:start;pointer-events:none;overflow:visible}
+body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto;gap:2px!important;align-items:start!important;align-content:start;pointer-events:none;overflow:visible}
 #farm-hud-dock>.hud{grid-column:1!important;grid-row:1!important;min-width:0}
 #farm-hud-dock>.valley-status{display:none!important}
 #farm-hud-dock>#farm-top-tools{grid-column:1!important;grid-row:2!important;display:flex!important;align-items:center;justify-content:space-between;gap:6px;min-width:0;pointer-events:none;position:relative;z-index:2}
@@ -61,6 +61,14 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 .farm-handbook #graphics-menu{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3Ccircle cx='8' cy='6' r='2' fill='white'/%3E%3Ccircle cx='16' cy='12' r='2' fill='white'/%3E%3Ccircle cx='10' cy='18' r='2' fill='white'/%3E%3C/svg%3E")}
 
 /* Shared farm/ranch identity, inventory and transient HUD messages. */
+#farm-hud-dock .farm-resource-group{display:flex;align-items:flex-start;justify-content:flex-end;align-self:start;justify-self:end;gap:4px;min-width:0;max-width:100%;pointer-events:none}
+#farm-hud-dock #farm-resource-readout{flex:0 1 auto;min-width:0}
+#farm-hud-dock #farm-resource-readout[hidden]{display:none!important}
+#farm-hud-dock #farm-resource-toggle{appearance:none;box-sizing:border-box;display:grid;place-items:center;flex:none;width:32px;height:32px;padding:4px;border:2px solid var(--paper-ink);border-bottom-width:4px;border-radius:8px;background:var(--paper-wood);color:var(--paper-on-wood);pointer-events:auto;touch-action:manipulation;box-shadow:none;cursor:pointer}
+#farm-resource-toggle svg{width:20px;height:20px}
+#farm-resource-toggle[aria-expanded=true]{border-color:var(--paper-gold-line)}
+#farm-resource-toggle:focus-visible{outline:2px solid var(--paper-gold);outline-offset:2px}
+
 body.full-world #farm-hud-dock :is(.brand,.stats){background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:8px;box-shadow:none;color:var(--paper-on-wood)}
 body.full-world #farm-hud-dock .brand strong{color:var(--paper-on-wood);text-shadow:none}
 body.full-world #farm-hud-dock :is(.brand small,.stat small){color:var(--paper-paper)}

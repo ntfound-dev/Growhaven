@@ -1,6 +1,6 @@
 # World contract continuation — local implementation only
 
-> **Current status (3 Dec 2026):** see [implementation, deployment and CI evidence](../../docs/current-status.md). Earlier milestone entries are historical. The signed local continuation and Redis integration passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212); public player signing and configured presence are not verified.
+> **Current status (3 Dec 2026):** see [implementation, deployment and CI evidence](../../docs/teknis/current-status.md). Earlier milestone entries are historical. The signed local continuation and Redis integration passed in [CI #46997637212](https://github.com/ntfound-dev/Growhaven/actions/runs/46997637212); public player signing and configured presence are not verified.
 
 No new realm path and no change to the seven deployed World source files. This directory is **not a Gno module or a deployable realm**. The preparation script copies the exact existing World package into a disposable directory and layers the continuation onto that copy. The Onyx deployment script still selects only the original source and refuses duplicates. The source lock is retained.
 

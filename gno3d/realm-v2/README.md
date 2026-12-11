@@ -16,8 +16,8 @@ Run `bash script/gno-economy-local-smoke.sh` with the pinned tools. This starts 
 
 Use the existing `Deploy Growhaven to Onyx` workflow with package `economy`, mode `simulate` only after the exact main commit has a successful CI run. If simulation succeeds, review the candidate and explicitly choose `deploy`; use `verify` for activation. The package path is separate from `/valley`, with no v1 balance migration. Do not switch the frontend until live package source and signed player flows are independently verified.
 
-Signed local integration passed: [CI 46780157485](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485). The frontend economy adapter and development transaction page are prepared but remain locked until a verified deployment is configured. See [client guide](../../docs/economy-client.md).
+Signed local integration passed: [CI 46780157485](https://github.com/ntfound-dev/Growhaven/actions/runs/46780157485). The frontend economy adapter and development transaction page are prepared but remain locked until a verified deployment is configured. See [client guide](../../docs/teknis/legacy/economy-client.md).
 
 After activation, use [public V2 proof](https://github.com/ntfound-dev/Growhaven/actions/workflows/public-economy-proof.yml) with the committed addpkg hash. This read-only workflow verifies the expected public namespace, transaction execution and all four source files. It does not enable the frontend automatically.
 
-Onyx addpkg committed at height 1562642; latest verification is inert despite a GPAS passed verdict shown by the user. See [development record](../../docs/development-progress.md). Do not repeat deployment.
+Onyx addpkg committed at height 1562642; latest verification is inert despite a GPAS passed verdict shown by the user. See [development record](../../docs/teknis/legacy/development-progress.md). Do not repeat deployment.

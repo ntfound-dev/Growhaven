@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: 'One suite name or all (see docs/v013-scale-benchmarks.md)'
+        description: 'One suite name or all (see docs/teknis/legacy/v013-scale-benchmarks.md)'
         default: all
         required: true
         type: string

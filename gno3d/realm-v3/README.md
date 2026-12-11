@@ -4,7 +4,7 @@ Deployment and activation verified on Onyx; independent source proof and signed 
 
 World extends the Economy V2 implementation in one versioned package: profession production, escrow, NPC quotas, weekly top-ten boards based on completed actions, basic needs and an example unique productive hen. Quest Board reads existing Order and OrderCount, not a separate ledger. Community score is limited to one settled trade per unordered account pair per week; this is not Sybil resistance. Epoch uses Unix seven-day intervals (not calendar Monday). No score or token reward mint. Needs decline only on successful work, never while offline. Free recovery remains available; no efficiency penalty yet. Egg and milk consumption deduct inventory. Hens cost 12 internal Coin, max three owned, feed consumes corn, collection produces two eggs after 60 seconds; ownership transfer only while idle to claimed accounts. IDs are realm-local; not an interoperable NFT standard. No native payment, token, bridge, Chef, Craftsman, or realtime presence. Pricing and tuning provisional.
 
-`gno test -v .` and `bash script/gno-economy-local-smoke.sh world` are acceptance gates; see CI, not this file, for actual results. V3 UI and public verification are not yet enabled. See [technical documentation](../../docs/world-realm.md).
+`gno test -v .` and `bash script/gno-economy-local-smoke.sh world` are acceptance gates; see CI, not this file, for actual results. V3 UI and public verification are not yet enabled. See [technical documentation](../../docs/teknis/legacy/world-realm.md).
 
 ## 2 December 2026 — World V3 Onyx activation confirmed
 

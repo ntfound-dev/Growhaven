@@ -1,6 +1,6 @@
 # Growhaven engineering
 
-Work on main and preserve existing changes. Keep founder documents and credentials private. Record technical verification and outstanding work in docs/stabilization-handoff.md.
+Work on main and preserve existing changes. Keep founder documents and credentials private. Record technical verification and outstanding work in docs/teknis/current-status.md. Update the relevant current document and docs/changelog.md when changing gameplay, contracts, wallet or UI. Keep README short. Archive superseded documentation under docs/teknis/legacy; never treat legacy notes as current rules.
 
 Use contracts/world for new World Full contract work. Check the live realm and account scope before interpreting balances. Preserve local saves and historical source locks. An ambiguous wallet result requires receipt or history review before another write.
 

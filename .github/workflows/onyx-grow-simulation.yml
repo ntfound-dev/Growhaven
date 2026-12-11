@@ -1,4 +1,4 @@
-name: GROW exact-source Onyx simulation
+name: Simulate GROW
 # Path-scoped one-shot simulation; no deploy or initialization option.
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(git rev-parse HEAD)" = "b1d35eb3f12df0289cc3b1144c88cd4263743f0b"
-          GITHUB_SHA=b1d35eb3f12df0289cc3b1144c88cd4263743f0b bash script/check-economy-ci.sh
+          GITHUB_SHA=b1d35eb3f12df0289cc3b1144c88cd4263743f0b bash release-tools/verify/check-economy-ci.sh
       - name: Install pinned official Gno toolchain
         run: |
           set -euo pipefail
@@ -41,7 +41,7 @@ jobs:
       - name: Test exact GROW production source
         run: |
           (cd contracts/grow && gno test -v .)
-          python3 script/check-deploy-workflow.py
+          python3 tests/contracts/gno/check-deploy-workflow.py
       - name: Simulate GROW addpkg only (never broadcast)
         env:
           DEPLOY_MODE: simulate
@@ -51,4 +51,4 @@ jobs:
           GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
           GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
           GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
-        run: bash script/deploy-gno-onyx.sh
+        run: bash release-tools/deploy/deploy-gno-onyx.sh

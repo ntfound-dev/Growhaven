@@ -1,4 +1,0 @@
-import test from "node:test";import assert from "node:assert/strict";
-import {createWeatherReader,weatherStyles} from "../app/professions/farmer/farm-weather.mjs";
-import {WORLD_V012_REALM} from "../app/chain/gno-rpc.mjs";
-test("weather follows real realm, throttles reads, clears expired data on failure",async()=>{const calls=[],views=[];const reader=createWeatherReader({rpc:{queryRealm:async(...args)=>{calls.push(args);if(calls.length>1)throw Error("offline");return '("v1|rain|20" string)';}},publish:v=>views.push(v)});await reader.tick(1000);await reader.tick(1500);assert.equal(calls.length,1);assert.deepEqual(calls[0],[WORLD_V012_REALM,"WeatherState"]);assert.equal(views[0].kind,"rain");await reader.tick(21000);assert.equal(views.at(-1),null);assert.equal(calls.length,2);assert.ok(weatherStyles.heavyRain.rain>weatherStyles.rain.rain);});

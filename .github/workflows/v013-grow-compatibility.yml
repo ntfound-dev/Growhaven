@@ -1,4 +1,4 @@
-name: V0.1.3 GROW compatibility
+name: GROW compatibility V0.1.3
 on:
   workflow_dispatch:
 permissions:
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node script/v013-grow-live-proof.mjs
+      - run: node release-tools/verify/v013-grow-live-proof.mjs
   signed-compatibility:
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -38,7 +38,7 @@ jobs:
       - name: Test funded conversion and order custody on localhost
         run: |
           set -o pipefail
-          bash script/v013-grow-compatibility-local.sh | tee "$RUNNER_TEMP/v013-grow-compatibility.log"
+          bash tests/contracts/gno/v013-grow-compatibility-local.sh | tee "$RUNNER_TEMP/v013-grow-compatibility.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

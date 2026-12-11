@@ -1,4 +1,4 @@
-name: V0.1.2 starter signed CI
+name: Starter V0.1.2
 on:
   workflow_dispatch:
 permissions:
@@ -27,4 +27,4 @@ jobs:
           echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
           chmod +x "$RUNNER_TEMP/gno-bin/gnodev" "$RUNNER_TEMP/gno-bin/gnokey"
       - name: Run signed starter claim smoke test on new realm
-        run: bash script/gno-conversion-local-smoke.sh starter-v012
+        run: bash tests/contracts/gno/gno-conversion-local-smoke.sh starter-v012

@@ -1,4 +1,4 @@
-name: V015 onboarding candidate
+name: Onboarding V0.1.5
 on:
   workflow_dispatch:
   push:
@@ -7,12 +7,12 @@ on:
       - 'contracts/gno/modules/**/*.gno'
       - 'contracts/gno/world/**/*.gno'
       - 'contracts/gno/settlement/**/*.gno'
-      - 'script/prepare-v012-release.py'
-      - 'script/prepare-v013-release.py'
-      - 'script/prepare-v014-release.py'
-      - 'script/prepare-v015-release.py'
-      - 'script/v015-unsigned-preflight.mjs'
-      - 'release-tools/v015-onboarding-local.sh'
+      - 'release-tools/prepare/prepare-v012-release.py'
+      - 'release-tools/prepare/prepare-v013-release.py'
+      - 'release-tools/prepare/prepare-v014-release.py'
+      - 'release-tools/prepare/prepare-v015-release.py'
+      - 'release-tools/verify/v015-unsigned-preflight.mjs'
+      - 'tests/contracts/gno/v015-onboarding-local.sh'
       - '.github/workflows/v015-onboarding.yml'
 permissions:
   contents: read
@@ -42,7 +42,7 @@ jobs:
       - name: Test signed onboarding and trade tasks against disposable localhost
         run: |
           set -o pipefail
-          bash release-tools/v015-onboarding-local.sh | tee "$RUNNER_TEMP/v015-onboarding.log"
+          bash tests/contracts/gno/v015-onboarding-local.sh | tee "$RUNNER_TEMP/v015-onboarding.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -63,8 +63,8 @@ jobs:
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
-          python3 script/prepare-v015-release.py "$work/candidate"
-          node script/v015-unsigned-preflight.mjs "$work/candidate"
+          python3 release-tools/prepare/prepare-v015-release.py "$work/candidate"
+          node release-tools/verify/v015-unsigned-preflight.mjs "$work/candidate"
           mkdir -p "$RUNNER_TEMP/v015-preflight"
           cp "$work/candidate/"{manifest,preflight}.json "$RUNNER_TEMP/v015-preflight/"
       - uses: actions/upload-artifact@v4

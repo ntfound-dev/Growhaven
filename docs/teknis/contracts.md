@@ -21,7 +21,7 @@ Run from the repository root with Python 3 and a clean checkout:
 
 ```sh
 work="$(mktemp -d)"
-python3 script/prepare-v015-release.py "$work/candidate"
+python3 release-tools/prepare/prepare-v015-release.py "$work/candidate"
 cat "$work/candidate/manifest.json"
 ```
 

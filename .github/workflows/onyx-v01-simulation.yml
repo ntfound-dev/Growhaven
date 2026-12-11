@@ -1,4 +1,4 @@
-name: V0.1 exact-source Onyx simulation
+name: Simulate V0.1
 on:
   workflow_dispatch:
     inputs:
@@ -11,7 +11,7 @@ on:
           - growhaven_v0_1
           - growhaven_market_v0_1
   workflow_run:
-    workflows: ["Growhaven 3D CI"]
+    workflows: ["Contracts"]
     types: [completed]
     branches: [main]
 permissions:
@@ -40,11 +40,11 @@ jobs:
           set -euo pipefail
           commit="$(git rev-parse HEAD)"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
-          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]] && git diff --quiet HEAD^ HEAD -- .github/workflows/onyx-v01-simulation.yml script/simulate-v01-onyx.sh; then
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]] && git diff --quiet HEAD^ HEAD -- .github/workflows/onyx-v01-simulation.yml release-tools/simulation/simulate-v01-onyx.sh; then
             echo "proceed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          GITHUB_SHA="$commit" GITHUB_REF=refs/heads/main bash script/check-economy-ci.sh
+          GITHUB_SHA="$commit" GITHUB_REF=refs/heads/main bash release-tools/verify/check-economy-ci.sh
           echo "proceed=true" >> "$GITHUB_OUTPUT"
   simulate:
     needs: plan
@@ -63,7 +63,7 @@ jobs:
           REVIEW_COMMIT: ${{ needs.plan.outputs.commit }}
         run: |
           test "$(git rev-parse HEAD)" = "$REVIEW_COMMIT"
-          GITHUB_SHA="$REVIEW_COMMIT" GITHUB_REF=refs/heads/main bash script/check-economy-ci.sh
+          GITHUB_SHA="$REVIEW_COMMIT" GITHUB_REF=refs/heads/main bash release-tools/verify/check-economy-ci.sh
       - name: Install pinned official Gno toolchain
         run: |
           set -euo pipefail
@@ -86,4 +86,4 @@ jobs:
           GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
           GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
           GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
-        run: bash script/simulate-v01-onyx.sh
+        run: bash release-tools/simulation/simulate-v01-onyx.sh

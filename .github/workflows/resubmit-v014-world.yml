@@ -1,4 +1,4 @@
-name: Resubmit V0.1.4 inert World (manual)
+name: Resubmit world V0.1.4
 on:
   workflow_dispatch:
     inputs:
@@ -44,7 +44,7 @@ jobs:
           test "$MAX_DEPOSIT_GNOT" = 150
           test "$SIMULATION_RUN" = 48561483135
           simulated="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIMULATION_RUN" | jq -er 'select(.path==".github/workflows/onyx-v014-world-simulation.yml" and .event=="workflow_dispatch" and .head_branch=="main" and .status=="completed" and .conclusion=="success") | .head_sha')"
-          git diff --exit-code "$simulated" HEAD -- contracts script release-tools/v014-onboarding-local.sh release-tools/simulate-v014-world.sh .github/workflows/v014-onboarding.yml .github/workflows/onyx-v014-world-simulation.yml
+          git diff --exit-code "$simulated" HEAD -- contracts script tests/contracts/gno/v014-onboarding-local.sh release-tools/simulation/simulate-v014-world.sh .github/workflows/v014-onboarding.yml .github/workflows/onyx-v014-world-simulation.yml
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIMULATION_RUN/jobs" | jq -e '([.jobs[]|select(.conclusion=="success")|.name]) as $n | ($n|index("gate"))!=null and ($n|index("simulate"))!=null' >/dev/null
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
@@ -75,4 +75,4 @@ jobs:
           GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
           GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
           GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
-        run: bash release-tools/resubmit-v014-world-onyx.sh
+        run: bash release-tools/deploy/resubmit-v014-world-onyx.sh

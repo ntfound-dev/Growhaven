@@ -1,4 +1,4 @@
-name: Growhaven browser acceptance
+name: Browser
 on:
   push:
     paths:
@@ -45,7 +45,7 @@ jobs:
       - name: Verify actual SDK in Chromium (no wallet or chain writes)
         run: |
           npx playwright install --with-deps chromium
-          node script/gameplay-sdk-proof.mjs /tmp/growhaven-gameplay-sdk.mjs
+          node tests/frontend/browser/gameplay-sdk-proof.mjs /tmp/growhaven-gameplay-sdk.mjs
   chromium:
     runs-on: ubuntu-24.04 # Playwright 1.56.1 supports Noble; latest moved to 26.04
     name: ${{ matrix.suite }} / ${{ matrix.viewport }}
@@ -62,7 +62,7 @@ jobs:
       - name: Install pinned JavaScript dependencies
         run: npm ci --include=dev
       - name: Check JavaScript syntax and regression tests
-        run: npm run check
+        run: npm run check:frontend
       - name: Build and install Chromium
         run: |
           npm run build -- --legacy-regression
@@ -80,7 +80,7 @@ jobs:
             sleep 1
           done
           curl -fsS --max-time 5 http://127.0.0.1:4173/app/ >/dev/null || { cat /tmp/growhaven-server.log; exit 1; }
-          node script/browser-acceptance.mjs
+          node tests/frontend/browser/browser-acceptance.mjs
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -116,7 +116,7 @@ jobs:
             sleep 1
           done
           curl -fsS --max-time 5 http://127.0.0.1:4173/app/ >/dev/null || { cat /tmp/growhaven-estate.log; exit 1; }
-          node script/estate-browser-acceptance.mjs
+          node tests/frontend/browser/estate-browser-acceptance.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

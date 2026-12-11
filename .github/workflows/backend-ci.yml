@@ -1,0 +1,45 @@
+name: Backend
+on:
+  push:
+    paths:
+      - 'server/**'
+      - 'app/**'
+      - 'tests/backend/**'
+      - 'tests/fixtures/**'
+      - 'package*.json'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'app/**'
+      - 'tests/backend/**'
+      - 'tests/fixtures/**'
+      - 'package*.json'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backend-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7.4.2-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Redis client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y redis-tools
+      - run: npm run test:backend
+      - run: npm run test:backend:integration
+        timeout-minutes: 3

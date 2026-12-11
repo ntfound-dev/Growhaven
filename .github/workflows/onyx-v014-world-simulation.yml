@@ -1,4 +1,4 @@
-name: V0.1.4 World Onyx simulation only
+name: Simulate world V0.1.4
 on:
   workflow_dispatch:
     inputs:
@@ -41,7 +41,7 @@ jobs:
           runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/v014-onboarding.yml/runs?branch=main&event=push&status=success&per_page=30")"
           approved=""
           for sha in $(jq -r '.workflow_runs[] | select(.status=="completed" and .conclusion=="success" and .head_branch=="main") | .head_sha' <<<"$runs"); do
-            if git diff --quiet "$sha" HEAD -- contracts script release-tools/v014-onboarding-local.sh .github/workflows/v014-onboarding.yml; then approved="$sha"; break; fi
+            if git diff --quiet "$sha" HEAD -- contracts script tests/contracts/gno/v014-onboarding-local.sh .github/workflows/v014-onboarding.yml; then approved="$sha"; break; fi
           done
           test -n "$approved" || { echo "Exact-source signed CI has not passed"; exit 1; }
           run_id="$(jq -r --arg sha "$approved" '.workflow_runs[] | select(.head_sha==$sha and .conclusion=="success") | .id' <<<"$runs" | head -n1)"
@@ -79,7 +79,7 @@ jobs:
           GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
           GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
           GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
-        run: bash release-tools/simulate-v014-world.sh
+        run: bash release-tools/simulation/simulate-v014-world.sh
       - uses: actions/upload-artifact@v4
         with:
           name: v014-world-simulation-numeric-report

@@ -1,11 +1,11 @@
-name: Public Onyx deployment proof
+name: Verify realm
 on:
   push:
     branches: [main]
     paths:
-      - script/check-public-deployment.mjs
-      - script/check-live-adapter.mjs
-      - script/check-v013-live-read.mjs
+      - release-tools/verify/check-public-deployment.mjs
+      - release-tools/verify/check-live-adapter.mjs
+      - release-tools/verify/check-v013-live-read.mjs
       - app/chain/gno-rpc.mjs
       - .github/workflows/public-realm-proof.yml
   workflow_dispatch:
@@ -19,10 +19,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify public receipt, live package and source
-        run: node script/check-public-deployment.mjs
+        run: node release-tools/verify/check-public-deployment.mjs
       - name: Exercise production read transport against live Onyx
-        run: node script/check-live-adapter.mjs
+        run: node release-tools/verify/check-live-adapter.mjs
       - name: Verify World receipt, live metadata and all deployed sources
-        run: node script/check-public-deployment.mjs world
+        run: node release-tools/verify/check-public-deployment.mjs world
       - name: Verify V013 frontend readers against live Onyx (no writes)
-        run: node script/check-v013-live-read.mjs
+        run: node release-tools/verify/check-v013-live-read.mjs

@@ -5,12 +5,19 @@
   "type": "module",
   "description": "Growhaven farming and business simulation; local 3D gameplay and experimental chain integrations",
   "scripts": {
-    "dev": "node ./script/serve.mjs",
-    "test": "node --test tests/*.test.mjs",
-    "check": "node script/check-frontend.mjs && npm run lint && npm test",
+    "dev": "node ./script/frontend/serve.mjs",
+    "test": "npm run test:frontend && npm run test:backend && npm run test:api && npm run test:contracts",
+    "check": "node script/frontend/check-frontend.mjs && npm run lint && npm test",
     "build:gameplay-sdk": "esbuild app/chain/gameplay-sdk-entry.mjs --bundle --format=esm --platform=browser --target=es2022 --inject:app/chain/gameplay-buffer-shim.mjs --alias:crypto=./app/chain/gameplay-crypto-shim.mjs --outfile=app/assets/gameplay-sdk.mjs",
-    "build": "node script/build-frontend.mjs",
-    "lint": "oxlint app"
+    "build": "node script/frontend/build-frontend.mjs",
+    "lint": "oxlint app",
+    "test:frontend": "node --test \"tests/frontend/**/*.test.mjs\"",
+    "test:backend": "node --test \"tests/backend/*.test.mjs\"",
+    "test:api": "node --test \"tests/api/*.test.mjs\"",
+    "test:contracts": "node --test \"tests/contracts/*.test.mjs\"",
+    "test:backend:integration": "node --test \"tests/backend/integration/*.test.mjs\"",
+    "test:api:integration": "node --test \"tests/api/integration/*.test.mjs\"",
+    "check:frontend": "node script/frontend/check-frontend.mjs && npm run lint && npm run test:frontend"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

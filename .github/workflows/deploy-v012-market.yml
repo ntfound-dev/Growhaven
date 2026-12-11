@@ -1,4 +1,4 @@
-name: Deploy V0.1.2 Market (manual)
+name: Deploy market V0.1.2
 on:
   workflow_dispatch:
     inputs:
@@ -39,12 +39,12 @@ jobs:
           [[ "$MAX_DEPOSIT_GNOT" =~ ^([1-9]|1[0-5])$ ]]
           approved=c87a52af3577a569c8b11fd7134c0c9bc0052da6
           simulated=15804c2734c26c945bc8ce7c4d07e18f999207a8
-          git diff --exit-code "$simulated" HEAD -- contracts/gno/world contracts/gno/modules/starter contracts/gno/settlement contracts/gno/grow script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py script/check-v012-public.mjs script/simulate-v012-onyx.sh script/check-grow-source.mjs script/onyx-diagnostics.mjs app/chain/gno-rpc.mjs
+          git diff --exit-code "$simulated" HEAD -- contracts/gno/world contracts/gno/modules/starter contracts/gno/settlement contracts/gno/grow release-tools/prepare/prepare-v012-release.py release-tools/prepare/prepare-world-v01-local.py release-tools/prepare/prepare-world-full-release.py release-tools/verify/check-v012-public.mjs release-tools/simulation/simulate-v012-onyx.sh release-tools/verify/check-grow-source.mjs release-tools/verify/onyx-diagnostics.mjs app/chain/gno-rpc.mjs
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/48091600026" | jq -e --arg sha "$simulated" '.head_sha==$sha and .head_branch=="main" and .event=="push" and .status=="completed" and .conclusion=="success"' >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/48091600026/jobs" | jq -e '.jobs | any(.name=="simulate" and .conclusion=="success")' >/dev/null
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          git diff --exit-code "$approved" HEAD -- contracts/gno/world contracts/gno/modules/starter contracts/gno/settlement contracts/gno/grow script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py script/gno-conversion-local-smoke.sh script/check-grow-source.mjs app/chain/gno-rpc.mjs
+          git diff --exit-code "$approved" HEAD -- contracts/gno/world contracts/gno/modules/starter contracts/gno/settlement contracts/gno/grow release-tools/prepare/prepare-v012-release.py release-tools/prepare/prepare-world-v01-local.py release-tools/prepare/prepare-world-full-release.py tests/contracts/gno/gno-conversion-local-smoke.sh release-tools/verify/check-grow-source.mjs app/chain/gno-rpc.mjs
           for run in 48091135564 48091135717; do
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$approved" '.head_sha==$sha and .head_branch=="main" and .event=="push" and .status=="completed" and .conclusion=="success"' >/dev/null
           done
@@ -72,4 +72,4 @@ jobs:
           GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
           GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
           GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
-        run: bash script/deploy-v012-market-onyx.sh
+        run: bash release-tools/deploy/deploy-v012-market-onyx.sh

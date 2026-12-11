@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {getReferralView} from "../../../app/chain/referral-view.mjs";
+test("Referral is an explicit unavailable read model for either period and view",()=>{for(const period of ["Weekly","All time"])for(const view of ["rank","mine"]){const data=getReferralView({period,view});assert.equal(data.available,false);assert.deepEqual(data.rows,[]);assert.equal(data.invite.link,null);assert.equal(data.invite.qualified,null);assert.equal(data.period,period);assert.equal(data.view,view);}});

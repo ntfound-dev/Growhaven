@@ -1,5 +1,7 @@
 # Release status
 
+Repository layout: test runners and standalone benchmarks now live under tests; native Gno package tests remain in place. Frontend, backend and API have independent automatic workflows. Contract runtime regression stays manual. The local 555-test suite, production build and deployment gate checks passed; latest remote CI is pending verification.
+
 Frontend refactor: seven planned stages completed in source. Audit fixes the order/barter confirmation callback and earlier-world catalog references, removes circular shop imports, and adds undefined-identifier and import-cycle gates. Local checks and production build pass; verify latest browser CI and deployment before release. Large scene controllers remain maintenance debt.
 
 Frontend modularization: scene, profession and market presentation are separated; village-trade retains the transaction/session coordinator. Full browser acceptance for the latest revision is a release gate.

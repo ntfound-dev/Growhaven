@@ -1,4 +1,4 @@
-name: Verify public Economy V2 deployment
+name: Verify economy
 on:
   workflow_dispatch:
     inputs:
@@ -19,4 +19,4 @@ jobs:
       - name: Verify public V2 transaction, live package and source
         env:
           ECONOMY_DEPLOY_TX: ${{ inputs.tx_hash }}
-        run: node script/check-public-deployment.mjs economy
+        run: node release-tools/verify/check-public-deployment.mjs economy

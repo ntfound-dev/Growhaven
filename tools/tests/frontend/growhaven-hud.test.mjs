@@ -50,11 +50,12 @@ test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
  graphics.open=true;wallet.open=true;wallet.toggle();assert.equal(graphics.open,false);graphics.open=true;graphics.toggle();assert.equal(wallet.open,false);
 });
 
-test("Full farm navigation shares one surface and keeps disclosure bodies floating",()=>{
+test("Full farm navigation shares one surface and opens wallet and settings in the adventure dialog",()=>{
  assert.match(farmDockCSS,/#farm-hud-dock>#farm-top-navigation\{[^}]*gap:0;[^}]*background:var\(--paper-wood\)/);
  assert.match(farmDockCSS,/#farm-top-navigation>\.mode\{position:static!important;display:contents!important\}/);
  assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu,#farm-top-navigation>#chain-world-panel\{[^}]*background:transparent!important;[^}]*border:0!important/);
- assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu\[open\]>\.graphics-content\{position:absolute!important/);
+ const handbook=readFileSync(new URL("../../../app/ui/farm-handbook.mjs",import.meta.url),"utf8");
+ assert.match(handbook,/walletPage\.append\(walletBody\)/);assert.match(handbook,/settingsPage\.append\(settings,preferences\)/);assert.match(handbook,/connectionRow\.append/);assert.match(handbook,/dialog\.showModal\(\)/);assert.doesNotMatch(farmDockCSS,/#farm-top-navigation>#graphics-menu\[open\]>\.graphics-content/);
 });
 
 test("Farm journal exposes a single navigation level and explicit quest states",()=>{
@@ -124,10 +125,10 @@ test("Auto-sign icon reuses the wallet trigger in the independent camera dock",(
  assert.match(farm,/sessionButton\.dataset\.sessionState=/);
 });
 
-test("Full farm graphics popover matches wallet palette and keeps diagnostics collapsed",()=>{
- assert.match(farmDockCSS,/#farm-top-navigation>#graphics-menu\[open\]>\.graphics-content\{[^}]*width:min\(192px,100%\)[^}]*background:var\(--paper-paper\)/);
- assert.match(farmDockCSS,/#farm-top-navigation #graphics-quality button\{[^}]*min-height:32px!important/);
- assert.match(farmDockCSS,/#farm-top-navigation #graphics-menu \.graphics-diagnostics:not\(\[open\]\)>small\{display:none!important\}/);
+test("Full farm graphics page uses the adventure dialog and keeps diagnostics collapsed",()=>{
+ assert.match(farmDockCSS,/#farm-adventure-menu \.graphics-content\{[^}]*position:static[^}]*width:100%/);
+ assert.match(farmDockCSS,/#farm-adventure-menu #graphics-quality button\{[^}]*min-height:32px!important/);
+ assert.match(farmDockCSS,/#farm-adventure-menu \.graphics-diagnostics:not\(\[open\]\)>small\{display:none!important\}/);
 });
 
 test("Field HUD reduces seed and status controls while preserving primary action",()=>{

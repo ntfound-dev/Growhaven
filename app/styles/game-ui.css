@@ -93,5 +93,5 @@ html[data-reduce-ui-motion=true] :is(dialog,#station-panel,.storage-notice,.play
 .rpc-connection-status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#B68A35;margin-right:5px}
 .rpc-connection-status[data-connection="connected"]::before{background:#56734B}
 .rpc-connection-status[data-connection="unavailable"]::before{background:#A34B3C}
-#village-game-hud>.rpc-connection-status{position:absolute;left:0;top:calc(100% + 5px)}
 .valley-hud>.rpc-connection-status{margin-top:4px}
+.wallet-connection-row .rpc-connection-status{border:0;background:transparent;padding:2px 0}

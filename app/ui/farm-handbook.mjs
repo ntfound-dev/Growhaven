@@ -4,7 +4,7 @@ import {marketArt} from "../market/market-art.mjs";
 
 // The handbook only arranges existing game actions. Wallet and item mutations
 // remain in their respective controllers.
-export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,onOpen}){
+export function mountFarmHandbook(doc,{collapse,expand,getWorkspace,getSession,openBag,onOpen}){
  const el=id=>doc.getElementById(id),nav=el("farm-top-navigation"),mode=nav.querySelector(".mode");
  const make=(tag,className,text)=>{const n=doc.createElement(tag);if(className)n.className=className;if(text)n.textContent=text;return n;};
  const button=(id,label,fn)=>{const b=make("button","",label);b.id=id;b.type="button";b.addEventListener("click",fn);return b;};
@@ -27,7 +27,8 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
  dialog.innerHTML='<header><h2 id="farm-adventure-title">Inventory</h2><button type="button" data-close aria-label="Close menu">×</button></header><section class="adventure-page" data-farm-page="inventory"><div class="adventure-bag" data-farm-bag></div><button type="button" class="game-secondary" data-open-equipment>Equipment &amp; wardrobe</button></section><section class="adventure-page" data-farm-page="character" hidden><div class="adventure-character"><div class="character-nameplate"><strong data-character-name>Your character</strong><p data-character-role>—</p></div><div class="character-stage"><img data-character-portrait hidden alt=""><span data-character-placeholder>Character unavailable</span></div><small data-character-status></small><div data-character-needs></div><button type="button" class="game-secondary" data-character-wardrobe>Open Wardrobe</button></div></section>';
  doc.body.append(dialog);
  const q=s=>dialog.querySelector(s),bag=mountAdventureBag(q("[data-farm-bag]"));
- const backToMenu=()=>{dialog.close();doc.querySelector("#world canvas")?.focus();};
+ let returnToMenu=false;
+ const backToMenu=()=>dialog.close();
  q("[data-close]").onclick=backToMenu;
  function profileView(){
   const s=getSession(),candidate=s?.profile??s?.displayProfile;
@@ -52,10 +53,11 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
   q("[data-character-wardrobe]").disabled=!s?.profile||!!s.pending||!!s.busy;
  }
  function openPage(page){
-  collapse();onOpen();el("farm-adventure-title").textContent=page==="inventory"?"Inventory":"Character";
+  returnToMenu=page==="wallet"||page==="settings";
+  collapse();onOpen();el("farm-adventure-title").textContent=({inventory:"Inventory",character:"Character",wallet:"Wallet",settings:"Settings"})[page];
   for(const p of dialog.querySelectorAll("[data-farm-page]"))p.hidden=p.dataset.farmPage!==page;
   if(page==="inventory"){const {s,profile}=profileView();bag.reset();bag.render(profile,{stale:!s?.profile&&!!profile});}
-  else paintCharacter();
+  else if(page==="character")paintCharacter();
   dialog.showModal();dialog.scrollTop=0;
  }
  mode.append(button("farm-handbook-bag","Inventory",()=>openPage("inventory")),button("farm-handbook-character","Character",()=>openPage("character")));
@@ -65,19 +67,38 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
  }
  q("[data-open-equipment]").onclick=()=>openEquipment();
  q("[data-character-wardrobe]").onclick=()=>openEquipment(true);
- dialog.addEventListener("close",()=>{if(!doc.querySelector("dialog[open]"))doc.querySelector("#world canvas")?.focus();});
+ dialog.addEventListener("close",()=>{const restore=returnToMenu;returnToMenu=false;if(!doc.querySelector("dialog[open]")){if(restore){expand();el("farm-menu-toggle").focus();}else doc.querySelector("#world canvas")?.focus();}});
 
- // The existing wallet controller still owns every transaction action.
+ // Move the original wallet and graphics controls into the same adventure
+ // dialog. Their IDs, handlers, validation and signing remain unchanged.
+ function addPage(page){
+  const section=make("section","adventure-page");section.dataset.farmPage=page;section.hidden=true;dialog.append(section);return section;
+ }
+ function bindPage(trigger,page){
+  trigger.setAttribute("aria-haspopup","dialog");trigger.setAttribute("aria-controls",dialog.id);
+  trigger.addEventListener("click",event=>{event.preventDefault();openPage(page);});
+ }
+ const walletPage=addPage("wallet"),walletBody=el("wallet-popover");
+ walletPage.append(walletBody);
+ const connection=doc.querySelector("#farm-hud-dock > .rpc-connection-status");
+ if(connection){
+  const connectionRow=make("div","wallet-connection-row");
+  connectionRow.append(make("span","","Game connection"),connection);walletBody.prepend(connectionRow);
+ }
  const balance=el("wallet-coin-balance");
  if(balance){const art=make("img","handbook-coin-art");art.src=marketArt("coins");art.alt="";art.width=26;art.height=26;balance.prepend(art);}
+ bindPage(el("chain-summary"),"wallet");
+ // Opening an existing journal from the wallet must not stack modal dialogs.
+ el("world-open-panel")?.addEventListener("click",()=>{returnToMenu=false;dialog.close();},true);
 
- // Settings use the same graphics and player preferences as the village.
  const graphics=el("graphics-menu"),summary=graphics?.querySelector("summary"),settings=graphics?.querySelector(".graphics-content");
  if(summary&&settings){
+  const settingsPage=addPage("settings");
   summary.setAttribute("aria-label","Settings");summary.querySelector("span:last-child").textContent="Settings";
   const label=settings.querySelector(".graphics-label");if(label)label.textContent="Graphics quality";
   const preferences=make("div","handbook-preferences");preferences.setAttribute("data-player-preferences","");
-  settings.append(preferences);mountPlayerSettings(preferences);
+  settingsPage.append(settings,preferences);mountPlayerSettings(preferences);bindPage(summary,"settings");
+  dialog.addEventListener("close",()=>{const diagnostics=settings.querySelector(".graphics-diagnostics");if(diagnostics)diagnostics.open=false;});
  }
  return {characterDialog:dialog};
 }

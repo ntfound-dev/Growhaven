@@ -28,7 +28,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  const wardrobe=mountGameWardrobe(el("game-wardrobe-v015"));
  menu.addEventListener("close",()=>wardrobe.destroy());
  root.hidden=!full;
- if(full)mountRpcStatus(root,{onReconnect:()=>{const s=trading.state();if(s.busy||s.pending||!(s.scope||s.walletIdentity?.state==="connected"))return;if(s.scope)void trading.sync();else void trading.resume();}});
+ if(full)mountRpcStatus(menu.querySelector('[data-menu-page="wallet"]'),{onReconnect:()=>{const s=trading.state();if(s.busy||s.pending||!(s.scope||s.walletIdentity?.state==="connected"))return;if(s.scope)void trading.sync();else void trading.resume();}});
  const resources=el("estate-resource-hud");
  resources.hidden=!full||!estate;
  const resourceCells=resources.querySelectorAll(".estate-resource");

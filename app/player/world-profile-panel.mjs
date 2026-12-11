@@ -104,7 +104,7 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
     const heading=doc.createElement("div");heading.className="journal-quest-heading";
     const name=doc.createElement("strong"),prize=doc.createElement("small");name.textContent=title;prize.className="journal-quest-reward";prize.append(artFor("coins"),doc.createTextNode("+"+reward+" Coin"));heading.append(name,prize);
     const hint=doc.createElement("p");hint.textContent=detail;
-    const state=doc.createElement("small");state.className="quest-state";state.dataset.state=row.dataset.state;state.textContent=done?"Completed":eligible?"Ready to claim":current>=total?"Reward unavailable":"In progress";
+    const state=doc.createElement("small");state.className="quest-state";state.dataset.state=row.dataset.state;state.textContent=done?"Completed":eligible?"Ready to claim":current>=total?"Reward unavailable":"Requirements not met";
     const meter=doc.createElement("progress");meter.max=Math.max(1,total);meter.value=done?meter.max:Math.min(current,meter.max);meter.setAttribute("aria-label",title+" progress");
     body.append(heading,hint,meter,state);if(!done&&eligible)action(body,"Claim reward",method,args,true);
     row.append(art,body);q.append(row);

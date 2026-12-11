@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {ROADS,FENCES,HOUSES,MARKET} from "../../../../app/world/layout.mjs";
-import {rect,moveWithCollision,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS} from "../../../../app/world/rooms.mjs";
+import {rect,blocked,moveWithCollision,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS} from "../../../../app/world/rooms.mjs";
 const fenceRects=FENCES.map(f=>rect(f.x,f.z,f.vertical?.24:f.length+.16,f.vertical?f.length+.16:.24));
 const roadRects=ROADS.map(r=>rect(r.x,r.z,r.w,r.d));
 const overlaps=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ;
@@ -96,3 +96,21 @@ test("Eastern meadow fills the Starter-only lawn and preserves the previous 25 s
 });
 
 test("Relocated farmhouse excludes fixed grass patches without changing pasture IDs",()=>{assert.equal(grassPatchClear(GRASS_PATCHES[7],true),false);assert.equal(grassPatchClear(GRASS_PATCHES[7],false),true);assert.equal(grassPatchClear(GRASS_PATCHES[0],true),true);for(const h of farmHouses(true))assert.equal(grassPatchClear(h,true),false);});
+
+test("an overlapping player can retreat from the open farmhouse door, but cannot push deeper",()=>{
+ const h={x:0,z:0,w:6.2,d:5.6,front:2.8,doorW:1.65,progress:1};
+ const all=[...roomWalls(h),...doorColliders(h)];
+ const x=-.52,z=1.95;
+ assert.equal(blocked(x,z,all,PLAYER_RADIUS),true);
+ const deeper=moveWithCollision(x,z,-.1,0,all,PLAYER_RADIUS);assert.equal(deeper.x,x);assert.equal(deeper.hitX,true);
+ const escaped=moveWithCollision(x,z,.8,0,all,PLAYER_RADIUS);assert.ok(escaped.x>.2);assert.equal(blocked(escaped.x,escaped.z,all,PLAYER_RADIUS),false);
+ const exit=moveWithCollision(escaped.x,escaped.z,0,1.6,all,PLAYER_RADIUS);assert.ok(exit.z>3);assert.equal(canCrossRoom(h,escaped.x,escaped.z,exit.x,exit.z),true);
+ const wall=moveWithCollision(0,0,4,0,all,PLAYER_RADIUS);assert.ok(wall.x<2.7);
+});
+test("overlap recovery never enters a second solid object or crosses a closed door",()=>{
+ const a=rect(0,0,.2,2),b=rect(.65,0,.2,2);
+ const p=moveWithCollision(.2,0,.6,0,[a,b],PLAYER_RADIUS);assert.equal(p.x,.2);
+ const h={x:0,z:0,w:6.2,d:5.6,front:2.8,doorW:1.65,progress:0};
+ assert.equal(canCrossRoom(h,0,2.7,0,2.9),false);
+ const furniture=rect(2,0,1,1);const away=moveWithCollision(1.3,0,-.6,0,[furniture],PLAYER_RADIUS);assert.ok(away.x<1);assert.equal(blocked(away.x,away.z,[furniture],PLAYER_RADIUS),false);
+});

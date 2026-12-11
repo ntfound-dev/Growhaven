@@ -4,12 +4,32 @@ export function blocked(x,z,rects,r=.30){
  return rects.some(b=>{const qx=Math.max(b.minX,Math.min(x,b.maxX)),qz=Math.max(b.minZ,Math.min(z,b.maxZ));return (x-qx)**2+(z-qz)**2<r*r});
 }
 export const WORLD_LIMIT=25;
+// Signed distance lets a player already overlapping a collider retreat without
+// allowing a fresh overlap or movement deeper through a wall.
+function clearance(x,z,b){
+ const dx=Math.max(b.minX-x,0,x-b.maxX),dz=Math.max(b.minZ-z,0,z-b.maxZ);
+ if(dx||dz)return Math.hypot(dx,dz);
+ return -Math.min(x-b.minX,b.maxX-x,z-b.minZ,b.maxZ-z);
+}
+function canStep(x,z,nx,nz,rects,r){
+ if(x===nx&&z===nz)return true;
+ for(const b of rects){
+  // Cheap expanded bounds rejection for the normal, non-overlapping case.
+  if(nx<=b.minX-r||nx>=b.maxX+r||nz<=b.minZ-r||nz>=b.maxZ+r)continue;
+  const after=clearance(nx,nz,b);
+  if(after>=r)continue;
+  const before=clearance(x,z,b);
+  if(before>=r||after<=before+1e-9)return false;
+ }
+ return true;
+}
 export function moveWithCollision(x,z,dx,dz,rects,r=.30){
  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.12));let hitX=false,hitZ=false;
  for(let i=0;i<steps;i++){
-  const xx=Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,x+dx/steps)),zz=Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,z+dz/steps));
-  if(!blocked(xx,z,rects,r))x=xx;else hitX=true;
-  if(!blocked(x,zz,rects,r))z=zz;else hitZ=true;
+  const xx=Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,x+dx/steps));
+  if(!canStep(x,z,xx,z,rects,r))hitX=true;else x=xx;
+  const zz=Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,z+dz/steps));
+  if(!canStep(x,z,x,zz,rects,r))hitZ=true;else z=zz;
  }
  return {x,z,hitX,hitZ};
 }

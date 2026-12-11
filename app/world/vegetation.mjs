@@ -88,7 +88,7 @@ export function groundCoverSites({seed=631,edge=25,count=32,clear,flowerRate=3})
  }
  return sites;
 }
-export function buildGroundCover(T,parent,sites){
+export function buildGroundCover(T,parent,sites,{flowerColors=[0xf1d18a,0xf0b4ad,0xf6efcf]}={}){
  const geo=new T.IcosahedronGeometry(1,0),mat=new T.MeshStandardMaterial({color:0xffffff,roughness:1});
  const leaves=new T.InstancedMesh(geo,mat,sites.length*7),flowers=new T.InstancedMesh(geo,mat,sites.filter(p=>p.kind==="flowers").length*3);
  const o=new T.Object3D(),color=new T.Color();let n=0,f=0;
@@ -97,7 +97,7 @@ export function buildGroundCover(T,parent,sites){
   for(let j=0;j<7;j++){const a=p.angle+j*2.39996,spread=p.r*.42;
    put(leaves,n++,p.x+Math.cos(a)*spread,.14+p.r*.12,p.z+Math.sin(a)*spread,p.r*.42,p.r*.10,p.r*.15,-a,.45,[0x4c7b42,0x6b994c,0x92ae60][j%3]);
   }
-  if(p.kind==="flowers")for(let j=0;j<3;j++){const a=p.angle+j*2.094;put(flowers,f++,p.x+Math.cos(a)*p.r*.28,.22,p.z+Math.sin(a)*p.r*.28,.09,.065,.09,a,0,[0xf1d18a,0xf0b4ad,0xf6efcf][j]);}
+  if(p.kind==="flowers")for(let j=0;j<3;j++){const a=p.angle+j*2.094;put(flowers,f++,p.x+Math.cos(a)*p.r*.28,.22,p.z+Math.sin(a)*p.r*.28,.09,.065,.09,a,0,flowerColors[j%flowerColors.length]);}
  }
  leaves.receiveShadow=true;flowers.receiveShadow=true;leaves.computeBoundingSphere();flowers.computeBoundingSphere();parent.add(leaves,flowers);
  return {leaves,flowers};

@@ -1,3 +1,4 @@
+import {buildLandscapeDetails} from "./landscape-detail.mjs";
 import {landscapeProfile,landscapeTreeVariant,angularDistance} from "./landscape-profile.mjs";
 import {treeKind,crownGeometry} from "./vegetation.mjs";
 // Shared, purely visual landscape helpers. No economy or collision changes.
@@ -61,7 +62,7 @@ export function tuftGeometry(T){
 // Shared species geometry, batched outside the playable boundary.
 export function distantWoodland(T,scene,edge,role="village"){
  const p=landscapeProfile(role),rng=seeded(p.seed),trees=[],root=new T.Group();
- root.name="landscape-woodland";scene.add(root);
+ root.name="landscape-woodland";scene.add(root);buildLandscapeDetails(T,root,role,edge);
  for(let side=0;side<4;side++)for(let row=0;row<2;row++)for(let i=0;i<15;i++){
   const outer=edge+3.5+row*6.2+rng()*1.2,along=-edge-1+i*(edge*2+2)/14+(rng()-.5)*1.7,x=side===0?-outer:side===1?outer:along,z=side===2?-outer:side===3?outer:along;
   if(rng()>p.woodland||p.water&&angularDistance(Math.atan2(z,x),p.water.angle)<p.water.half+.12)continue;

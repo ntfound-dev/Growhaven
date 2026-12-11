@@ -156,7 +156,7 @@ const shrubRandom=seeded(7291);for(let i=0,n=0;i<120&&n<24;i++){
  if(fullMode&&blocked(x,z,[...ranchLandscapeRects(ROADS,HOUSES),...(v013Mode?annexClearance():[])],1))continue;
  const shrub=group(x,z);shrub.rotation.y=shrubRandom()*6.28;buildShrub(T,shrub,mesh,.65+shrubRandom()*.35,n++);
 }
-const cover=groundCoverSites({edge:25,count:mobileRender?26:40,clear:(x,z,r)=>landscapeClear(x,z,r+.25,fullMode)&&(!fullMode||!blocked(x,z,[...ranchLandscapeRects(ROADS,HOUSES),...(v013Mode?annexClearance():[])],r+.25))&&TREES.every(t=>Math.hypot(x-t.x,z-t.z)>r+1)&&GRASS_PATCHES.every(t=>Math.hypot(x-t.x,z-t.z)>r+1.2)});
+const cover=groundCoverSites({edge:25,count:mobileRender?32:48,clear:(x,z,r)=>landscapeClear(x,z,r+.25,fullMode)&&(!fullMode||!blocked(x,z,[...ranchLandscapeRects(ROADS,HOUSES),...(v013Mode?annexClearance():[])],r+.25))&&TREES.every(t=>Math.hypot(x-t.x,z-t.z)>r+1)&&GRASS_PATCHES.every(t=>Math.hypot(x-t.x,z-t.z)>r+1.2)});
  buildGroundCover(T,group(0,0),cover);
  // A low continuous timber boundary is aligned to the movement collider, not to the old invisible clamp.
 const border=group(0,0),b=BOUNDARY_CENTER;

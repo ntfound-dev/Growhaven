@@ -45,3 +45,5 @@ Audit checklist: both genders; full sleep and wake sequence; no duplicated quilt
 | Village | Mixed woodland and coastal mountain panorama |
 
 The single `landscape-profile.mjs` catalogue drives the owner and visitor scenes. Farm workspace changes replace the panorama and woodland buffers instead of adding another active backdrop. Weather, daylight, lighting, map geometry and contract rules remain shared. Local resource tree IDs are retained. Visual inspection of the latest regional panorama screenshots is pending CI.
+
+Regional perimeter detail uses batched crop rows, meadow brush, flowering clusters or exposed rock according to the area. Shared shoreline curves keep decorative soil and sand on the landward side of the water. These props are outside the playable boundary and have no production or collision state. The Chef estate also has denser flower clusters on verified clear green ground. Latest visual evidence must be checked before claiming visual completion.

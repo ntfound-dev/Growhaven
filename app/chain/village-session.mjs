@@ -14,15 +14,15 @@ export const pricedScene=realm=>realm===WORLD_V013_REALM||realm===WORLD_V015_REA
 
 export function createVillageSession(api=createWorldWallet(),barterReader=null,{estate=null}={}){
  let scope=null,data=null,displayData=null,busy=false,lastCommand=null,conversion=null,land=null,appearance=null;
- const cache=lastKnownState();
+ const cache=lastKnownState();let lastKnownProfile=null;
  const identityScope=()=>scope??api.identityScope?.()??null;
- const restore=()=>{const s=identityScope();if(s)appearance=cache.read(s,"character")?.value??cache.read(s,"profile")?.value?.character??null;};
+ const restore=()=>{const s=identityScope();if(s){lastKnownProfile=cache.read(s,"profile")?.value??null;appearance=cache.read(s,"character")?.value??lastKnownProfile?.character??null;}};
  const pending=()=>scope?api.recovery(scope):null;
  const identityAccount=()=>scope?.account??(api.walletIdentity?.().state==="connected"?api.walletIdentity().account:null);
  const character=()=>{const account=identityAccount();return data?.character?.owner===account?data.character:displayData?.character?.owner===account?displayData.character:appearance?.owner===account?appearance:null;};
- async function readAppearance(){const account=identityAccount();if(!account){appearance=null;return;}if(appearance?.owner!==account)appearance=null;if(typeof barterReader?.character!=="function"||data?.character?.owner===account)return;try{const next=await barterReader.character(account);if(identityAccount()===account){if(next?.owner===account){appearance=next;const s=identityScope();if(s)cache.save(s,"character",next);}else if(next===null){appearance=null;const s=identityScope();if(s){cache.clear(s,"character");cache.clear(s,"profile");}}}}catch{/* An unavailable profile is not a different gender. */}}
- async function open(mode){data=null;displayData=null;conversion=null;land=null;scope=null;appearance=null;try{scope=await api[mode]();}catch(e){restore();await readAppearance();throw e;}restore();const identity=readAppearance();try{if(!pending())await load();}finally{await identity;}}
- const state=()=>({scope,data,displayData,busy,conversion,land,character:character(),lastKnownProfile:identityScope()?cache.read(identityScope(),"profile")?.value??null:null,stale:!data&&!!character(),pending:pending(),...(api.walletIdentity?{walletIdentity:api.walletIdentity()}:{}),gameplay:api.sessionStatus?.()??{available:false}});
+ async function readAppearance(){const account=identityAccount();if(!account){appearance=null;return;}if(appearance?.owner!==account)appearance=null;if(typeof barterReader?.character!=="function"||data?.character?.owner===account)return;try{const next=await barterReader.character(account);if(identityAccount()===account){if(next?.owner===account){appearance=next;const s=identityScope();if(s)cache.save(s,"character",next);}else if(next===null&&!data?.character){appearance=null;lastKnownProfile=null;const s=identityScope();if(s){cache.clear(s,"character");cache.clear(s,"profile");}}}}catch{/* An unavailable profile is not a different gender. */}}
+ async function open(mode){data=null;displayData=null;conversion=null;land=null;scope=null;appearance=null;lastKnownProfile=null;try{scope=await api[mode]();}catch(e){restore();await readAppearance();throw e;}restore();const identity=readAppearance();try{if(!pending())await load();}finally{await identity;}}
+ const state=()=>({scope,data,displayData,busy,conversion,land,character:character(),lastKnownProfile,stale:!data&&!!character(),pending:pending(),...(api.walletIdentity?{walletIdentity:api.walletIdentity()}:{}),gameplay:api.sessionStatus?.()??{available:false}});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
  async function preview(){
   if(!scope||!pending())return;
@@ -40,7 +40,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
   // V015 requires a verified block height. Preserve the legacy adapter contract,
   // which may omit height, but never accept a known stale block on any realm.
   if(minHeight&&(Number.isSafeInteger(next.height)?next.height<minHeight:current.realm===WORLD_V015_REALM))throw Error("Bag sync is waiting for the confirmed block");
-  data={...next,...extra};displayData=data;if(next.character?.owner===current.account){appearance=next.character;cache.save(current,"character",next.character);}else if(next.character===null){appearance=null;cache.clear(current,"character");cache.clear(current,"profile");}const {account,height,snapshot,inventory,character:verifiedCharacter,starter,profession,propertyId}=next;cache.save(current,"profile",{account,height,snapshot,inventory,character:verifiedCharacter,starter,profession,propertyId});return data;
+  data={...next,...extra};displayData=data;if(next.character?.owner===current.account){appearance=next.character;cache.save(current,"character",next.character);}else if(next.character===null){appearance=null;lastKnownProfile=null;cache.clear(current,"character");cache.clear(current,"profile");}const {account,height,snapshot,inventory,character:verifiedCharacter,starter,profession,propertyId}=next;const profile={account,height,snapshot,inventory,character:verifiedCharacter,starter,profession,propertyId};if(cache.save(current,"profile",profile))lastKnownProfile=profile;return data;
  }
  return {state,
   gameplayAdmin:(enable,confirmed)=>task(async()=>{if(!fullScene(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true):api.endGameplay(scope,true));}),

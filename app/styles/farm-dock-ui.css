@@ -140,3 +140,14 @@ body.full-world #farm-hud-dock>#notice.visible{transform:none}
  #farm-top-navigation.farm-handbook>#chain-world-panel[open]>#wallet-popover,
  #farm-top-navigation.farm-handbook>#graphics-menu[open]>.graphics-content{top:0;left:calc(100% + 6px);right:auto}
 }
+
+/* Character sheet: real profile, three distinct needs, no invented stats. */
+#farm-character-sheet .farm-character-overview{padding:10px;background:var(--paper-tab);border:1px solid var(--paper-line);border-radius:8px}
+#farm-character-sheet .farm-character-overview img{width:100px;height:108px;background:#e0e5bf;border-color:#a8ad7f}
+#farm-character-sheet .farm-character-overview p{color:var(--paper-muted);font-weight:600}
+#farm-character-sheet .handbook-need{margin-bottom:10px;padding:0 3px}
+#farm-character-sheet .handbook-need meter{height:13px}
+#farm-character-sheet [data-need="satiety"] meter{accent-color:#b77e3c}
+#farm-character-sheet [data-need="hydration"] meter{accent-color:#53859d}
+#farm-character-sheet [data-need="energy"] meter{accent-color:var(--paper-primary)}
+#farm-character-sheet [data-character-wardrobe]:not([hidden]){background:var(--paper-wood);color:var(--paper-on-wood)}

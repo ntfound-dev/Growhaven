@@ -4,8 +4,9 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-hud-dock>.valley-status{display:none!important}
 #farm-hud-dock>#farm-top-tools{grid-column:1!important;grid-row:2!important;display:flex!important;align-items:center;justify-content:space-between;gap:6px;min-width:0;pointer-events:none;position:relative;z-index:2}
 #farm-hud-dock #farm-menu-toggle{appearance:none;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;height:var(--game-hud-height);min-height:var(--game-hud-height);min-width:var(--game-hud-min-width);padding:1px 5px;border:2px solid var(--paper-ink);border-bottom-width:4px;border-radius:8px;background:var(--paper-wood);color:var(--paper-on-wood);font:650 var(--game-hud-label)/1.1 var(--paper-body);white-space:nowrap;pointer-events:auto;touch-action:manipulation;box-shadow:none}
+#farm-hud-dock #farm-menu-toggle[hidden]{display:none!important}
 #farm-hud-dock #farm-menu-toggle svg{display:block;width:var(--game-hud-icon);height:var(--game-hud-icon);flex:none}
-#farm-hud-dock #farm-camera-dock{position:static!important;inset:auto!important;transform:none!important;display:flex!important;flex-direction:row!important;align-items:center;gap:4px;pointer-events:none;z-index:auto;min-width:0}
+#farm-hud-dock #farm-camera-dock{position:static!important;inset:auto!important;transform:none!important;display:flex!important;flex-direction:row!important;align-items:center;gap:4px;pointer-events:none;z-index:auto;min-width:0;margin-left:auto}
 #farm-hud-dock #farm-camera-dock[hidden]{display:none!important}
 #farm-camera-dock>button,#farm-camera-dock #farm-camera-actions>button{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;flex:none;width:auto!important;height:var(--game-hud-height)!important;min-width:var(--game-hud-min-width);min-height:var(--game-hud-height);padding:1px 5px!important;border-radius:8px!important;background:var(--paper-wood)!important;border:2px solid var(--paper-ink)!important;border-bottom-width:4px!important;color:var(--paper-on-wood);font:650 var(--game-hud-label)/1.1 var(--paper-body);white-space:nowrap;pointer-events:auto;touch-action:manipulation;box-shadow:none}
 #farm-camera-dock button svg{width:var(--game-hud-icon);height:var(--game-hud-icon)}
@@ -62,13 +63,16 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 .farm-handbook #graphics-menu{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3Ccircle cx='8' cy='6' r='2' fill='white'/%3E%3Ccircle cx='16' cy='12' r='2' fill='white'/%3E%3Ccircle cx='10' cy='18' r='2' fill='white'/%3E%3C/svg%3E")}
 
 /* Shared farm/ranch identity, inventory and transient HUD messages. */
+#farm-hud-dock .farm-location-group{display:flex;align-items:flex-start;align-self:start;justify-self:start;gap:4px;min-width:0;max-width:100%;pointer-events:none}
+#farm-hud-dock #farm-location-readout{flex:0 1 auto;min-width:0}
+#farm-hud-dock #farm-location-readout[hidden]{display:none!important}
 #farm-hud-dock .farm-resource-group{display:flex;align-items:flex-start;justify-content:flex-end;align-self:start;justify-self:end;gap:4px;min-width:0;max-width:100%;pointer-events:none}
 #farm-hud-dock #farm-resource-readout{flex:0 1 auto;min-width:0}
 #farm-hud-dock #farm-resource-readout[hidden]{display:none!important}
-#farm-hud-dock #farm-resource-toggle{appearance:none;box-sizing:border-box;display:grid;place-items:center;flex:none;width:32px;height:32px;padding:4px;border:2px solid var(--paper-ink);border-bottom-width:4px;border-radius:8px;background:var(--paper-wood);color:var(--paper-on-wood);pointer-events:auto;touch-action:manipulation;box-shadow:none;cursor:pointer}
-#farm-resource-toggle svg{width:20px;height:20px}
-#farm-resource-toggle[aria-expanded=true]{border-color:var(--paper-gold-line)}
-#farm-resource-toggle:focus-visible{outline:2px solid var(--paper-gold);outline-offset:2px}
+#farm-hud-dock .farm-hud-disclosure{appearance:none;box-sizing:border-box;display:grid;place-items:center;flex:none;width:32px;height:32px;padding:4px;border:2px solid var(--paper-ink);border-bottom-width:4px;border-radius:8px;background:var(--paper-wood);color:var(--paper-on-wood);pointer-events:auto;touch-action:manipulation;box-shadow:none;cursor:pointer}
+#farm-hud-dock .farm-hud-disclosure svg{width:20px;height:20px}
+#farm-hud-dock .farm-hud-disclosure[aria-expanded=true]{border-color:var(--paper-gold-line)}
+#farm-hud-dock .farm-hud-disclosure:focus-visible{outline:2px solid var(--paper-gold);outline-offset:2px}
 
 body.full-world #farm-hud-dock :is(.brand,.stats){background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:8px;box-shadow:none;color:var(--paper-on-wood)}
 body.full-world #farm-hud-dock .brand strong{color:var(--paper-on-wood);text-shadow:none}
@@ -102,3 +106,5 @@ body.full-world #farm-hud-dock>#notice.visible{transform:none}
 #farm-top-navigation .estate-presence-menu [role=status]{max-width:180px;font:500 12px/1.3 var(--paper-body);overflow-wrap:anywhere}
 #farm-top-navigation .estate-presence-menu button:focus-visible{outline:2px solid var(--paper-gold);outline-offset:1px}
 
+
+#farm-hud-dock>#farm-top-tools:has(>#farm-menu-toggle[hidden]):has(>#farm-camera-dock[hidden]){display:none!important}

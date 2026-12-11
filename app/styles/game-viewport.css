@@ -43,7 +43,8 @@ body.visible-game-viewport #farm-hud-dock .stat b{overflow-wrap:anywhere}
 }
 @media(max-width:350px){
  body.visible-game-viewport #farm-hud-dock .stat{gap:2px;padding:0 1px}
- body.visible-game-viewport #farm-hud-dock #farm-resource-toggle{width:28px}
+ body.visible-game-viewport #farm-hud-dock .farm-hud-disclosure{width:28px}
+ body.visible-game-viewport #farm-hud-dock .farm-location-group{flex-direction:column;gap:3px}
  body.visible-game-viewport #farm-hud-dock .stat .hud-resource-art{width:13px;height:13px}
 }
 @media(max-height:480px) and (orientation:landscape){

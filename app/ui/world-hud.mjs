@@ -23,28 +23,44 @@ export function installFarmResourceArt(doc, bag) {
   const image=doc.createElement("img");image.className="hud-resource-art";image.alt="";image.setAttribute("aria-hidden","true");image.dataset.hudArt=item;image.src=marketArt(item);previous.replaceWith(image);
  }
 }
-// One disclosure for the right-hand HUD; keep all gameplay handlers intact.
+// Both HUD sides use the same visibility preference and keyboard-accessible control.
+export function installHudVisibility(doc,toggle,{key,targets,label,onChange}){
+ const win=doc.defaultView;
+ toggle.type="button";
+ toggle.setAttribute("aria-controls",targets.map(target=>target.id).join(" "));
+ toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+ let expanded=false;
+ try{expanded=win?.localStorage.getItem(key)==="open";}catch{}
+ function setExpanded(value,remember=false){
+  expanded=value;
+  for(const target of targets)target.hidden=!value;
+  toggle.setAttribute("aria-expanded",String(value));
+  const description=(value?"Hide ":"Show ")+label;
+  toggle.setAttribute("aria-label",description);toggle.title=description;
+  if(remember){try{win?.localStorage.setItem(key,value?"open":"closed");}catch{}}
+  onChange?.(value);
+ }
+ setExpanded(expanded);
+ toggle.addEventListener("click",()=>setExpanded(!expanded,true));
+ return {setExpanded};
+}
+
 export function installResourceDisclosure(doc,bag){
- const key="growhaven-farm-resources-v1",win=doc.defaultView;
  const camera=doc.querySelector(".camera-tools");
  const group=doc.createElement("div"),toggle=doc.createElement("button");
  group.className="farm-resource-group";bag.id="farm-resource-readout";
- toggle.type="button";toggle.id="farm-resource-toggle";toggle.setAttribute("aria-controls",bag.id+" farm-camera-dock");
- toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+ toggle.id="farm-resource-toggle";toggle.className="farm-hud-disclosure";
+ if(camera)camera.id="farm-camera-dock";
  bag.before(group);group.append(bag,toggle);
- let expanded=false;
- try{const saved=win?.localStorage.getItem(key);if(saved==="open"||saved==="closed")expanded=saved==="open";}catch{}
- function setExpanded(value){
-  bag.hidden=!value;if(camera)camera.hidden=!value;toggle.setAttribute("aria-expanded",String(value));
-  const label=value?"Hide game HUD":"Show game HUD";
-  toggle.setAttribute("aria-label",label);toggle.title=label;
- }
- setExpanded(expanded);
- toggle.addEventListener("click",()=>{
-  expanded=bag.hidden;setExpanded(expanded);
-  try{win?.localStorage.setItem(key,expanded?"open":"closed");}catch{}
- });
- return {setExpanded};
+ return installHudVisibility(doc,toggle,{key:"growhaven-farm-resources-v1",targets:camera?[bag,camera]:[bag],label:"resources and game tools"});
+}
+
+function installLocationDisclosure(doc,brand,menu,closeMenu){
+ const group=doc.createElement("div"),toggle=doc.createElement("button");
+ group.className="farm-location-group";brand.id="farm-location-readout";
+ toggle.id="farm-location-toggle";toggle.className="farm-hud-disclosure";
+ brand.before(group);group.append(toggle,brand);
+ return installHudVisibility(doc,toggle,{key:"growhaven-farm-location-v1",targets:[brand,menu],label:"location and menu",onChange:visible=>{if(!visible)closeMenu();}});
 }
 export function installFarmShortcuts(doc, openBag) {
  const bag = doc.querySelector(".valley-hud .stats");
@@ -123,7 +139,9 @@ export function installCollapsibleHud(doc){
  installCameraDisclosure(doc,camera);
  if(session){camera.append(session);if(reason)camera.append(reason);}
 
+ let locationDisclosure;
  function setExpanded(expanded){
+  if(expanded)locationDisclosure?.setExpanded(true);
   nav.hidden=!expanded;toggle.setAttribute("aria-expanded",String(expanded));label.textContent=expanded?"Hide menu":"Menu";
   if(!expanded){wallet.open=false;resetWallet();if(graphics)graphics.open=false;}
  }
@@ -131,6 +149,8 @@ export function installCollapsibleHud(doc){
  wallet.addEventListener("toggle",()=>{if(wallet.open&&graphics?.open)graphics.open=false;});
  graphics?.addEventListener("toggle",()=>{if(graphics.open&&wallet.open)wallet.open=false;if(!graphics.open){const details=graphics.querySelector?.(".graphics-diagnostics");if(details)details.open=false;}});
  setExpanded(false);
+ const brand=hud.querySelector(".hud").querySelector?.(".brand");
+ if(brand)locationDisclosure=installLocationDisclosure(doc,brand,toggle,()=>setExpanded(false));
  // Never hide a recovery or claim action that needs the player's attention.
  return {setExpanded, revealAttention:()=>{if(nav.hidden)setExpanded(true);}};
 }

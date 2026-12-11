@@ -153,11 +153,23 @@ test("Farm and village have unique static IDs and stylesheet imports",()=>{
 
 test("Resource disclosure preserves the original readout and remembers visibility",()=>{
  const hud=readFileSync(new URL("../../../app/ui/world-hud.mjs",import.meta.url),"utf8");
- assert.match(hud,/group\.append\(bag,toggle\)/);assert.match(hud,/bag\.hidden=!value/);assert.match(hud,/growhaven-farm-resources-v1/);assert.match(hud,/installResourceDisclosure\(doc,bag\)/);assert.match(farmDockCSS,/#farm-resource-readout\[hidden\]\{display:none!important\}/);
+ assert.match(hud,/group\.append\(bag,toggle\)/);assert.match(hud,/target\.hidden=!value/);assert.match(hud,/growhaven-farm-resources-v1/);assert.match(hud,/installResourceDisclosure\(doc,bag\)/);assert.match(farmDockCSS,/#farm-resource-readout\[hidden\]\{display:none!important\}/);
 });
 
 test("The resource toggle also hides the existing map, camera and Auto-sign dock",()=>{
  const hud=readFileSync(new URL("../../../app/ui/world-hud.mjs",import.meta.url),"utf8");
- assert.match(hud,/if\(camera\)camera.hidden=!value/);
+ assert.match(hud,/targets:camera\?\[bag,camera\]:\[bag\]/);
  assert.match(farmDockCSS,/#farm-hud-dock #farm-camera-dock\[hidden\]\{display:none!important\}/);
+});
+
+import {installHudVisibility} from "../../../app/ui/world-hud.mjs";
+test("Both HUD disclosures have independent persistent preferences and can be revealed for recovery",()=>{
+ const values=new Map(),doc={defaultView:{localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}}};
+ const node=id=>({id,hidden:false,attrs:{},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){this[k]=fn;}});
+ const left=node("left"),right=node("right"),brand=node("brand"),menu=node("menu"),camera=node("camera");
+ const recovery=installHudVisibility(doc,left,{key:"left",targets:[brand,menu],label:"location"});
+ installHudVisibility(doc,right,{key:"right",targets:[camera],label:"tools"});
+ assert.ok(brand.hidden&&menu.hidden&&camera.hidden);left.click();assert.ok(!brand.hidden&&!menu.hidden&&camera.hidden);assert.equal(values.get("left"),"open");assert.equal(values.get("right"),undefined);
+ left.click();recovery.setExpanded(true);assert.ok(!brand.hidden&&!menu.hidden&&camera.hidden);assert.equal(values.get("left"),"closed");
+ right.click();assert.equal(values.get("right"),"open");assert.equal(left.attrs["aria-expanded"],"true");
 });

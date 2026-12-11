@@ -26,8 +26,9 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
  doc.body.append(dialog);
  const q=s=>dialog.querySelector(s);
  function paintCharacter(){
-  const s=getSession(),profile=s?.profile??s?.displayProfile;
-  const account=s?.scope?.account??s?.walletIdentity?.account;
+  const s=getSession(),candidate=s?.profile??s?.displayProfile;
+  const account=s?.scope?.account??(s?.walletIdentity?.state==="connected"?s.walletIdentity.account:null);
+  const profile=account&&(candidate?.account===account||candidate?.character?.owner===account)?candidate:null;
   const character=profile?.character?.owner===account&&account?profile.character:null;
   const portrait=q("[data-character-portrait]");
   portrait.hidden=!["male","female"].includes(character?.gender);

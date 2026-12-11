@@ -36,6 +36,7 @@ import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=village53";
 import {rect,blocked,roomWalls,insideRoom} from "../world/rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "../ui/controls.mjs";
+import {addFemaleHair} from "../player/avatar-hair.mjs";
 import {avatarStyle} from "../player/player-avatar.mjs";
 import {mountCameraGestures} from "../ui/camera-gestures.mjs";
 import {createCharacterPortrait} from "../player/character-portrait.mjs";
@@ -490,12 +491,12 @@ async function startScene(){
   mesh(body,new T.IcosahedronGeometry(.052,1),0xd49a70,0,1.40,.29);box(body,0,1.33,.266,.09,.023,.024,0x8d634f);
   box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=mesh(body,new T.IcosahedronGeometry(.065,1),0xb97251,.10,1.13,.25);knot.scale.set(.8,1.05,.7);
   const hair=mesh(body,new T.IcosahedronGeometry(.27,1),0x59412d,0,1.48,-.16);hair.scale.set(1.03,.85,.72);parts.hair.push(hair);
-  const braid=mesh(body,new T.CapsuleGeometry(.092,.22,3,7),0x50372a,-.19,1.27,-.24);braid.rotation.z=-.22;braid.visible=false;parts.hair.push(braid);
-  const tie=mesh(body,new T.IcosahedronGeometry(.073,1),0x9c5944,-.225,1.10,-.24);tie.visible=false;
+  const femaleHair=addFemaleHair(T,body,mesh,(p,x,y,z,r,c)=>mesh(p,new T.IcosahedronGeometry(r,1),c,x,y,z),0x50372a);
+  for(const m of femaleHair.pieces){m.visible=false;parts.hair.push(m);}femaleHair.tie.visible=false;
   const legs=[],arms=[],knees=[];
   for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.15,.64,0);body.add(leg);parts.bottom.push(box(leg,0,-.12,0,.22,.24,.24,0x344a51));const knee=new T.Group();knee.position.y=-.24;leg.add(knee);parts.bottom.push(box(knee,0,-.12,0,.21,.23,.23,0x344a51));parts.feet.push(box(knee,0,-.24,.07,.25,.14,.36,0x604936));legs.push(leg);knees.push(knee);
    const arm=new T.Group();arm.position.set(side*.39,1.1,0);body.add(arm);parts.top.push(box(arm,0,-.16,0,.22,.28,.25,shirt));box(arm,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(arm);}
-  function appearance(gender){const style=avatarStyle(gender);for(const [i,m] of parts.top.entries())m.material=mat(i===1?style.apron:style.shirt);for(const m of parts.hair)m.material=mat(style.hair);braid.visible=tie.visible=style.id==="female";}
+  function appearance(gender){const style=avatarStyle(gender);for(const [i,m] of parts.top.entries())m.material=mat(i===1?style.apron:style.shirt);for(const m of parts.hair)m.material=mat(style.hair);for(const m of femaleHair.pieces)m.visible=style.id==="female";femaleHair.tie.visible=style.id==="female";}
   return {body,legs,knees,arms,parts,appearance,phase:0};
  }
  function gait(rig,node,dx,dz,dt,now){
@@ -508,9 +509,9 @@ async function startScene(){
  const sceneCosmetics=bindSceneCosmetics(T,{body:avatarRig.body,parts:avatarRig.parts,box,mesh});
  let appearanceAccount=null,appearanceGender=null;
  syncSceneCosmetics=()=>{
-  const s=trading.state(),account=s.scope?.account??null;
-  const profile=s.data?.account===account?s.data:null,gender=profile?.character?.gender;
-  if(appearanceAccount!==account){sceneCosmetics.destroy();appearanceAccount=account;appearanceGender=null;avatarRig.appearance("male");renderer.domElement.dataset.avatarGender="unknown";}
+  const s=trading.state(),account=s.scope?.account??(s.walletIdentity?.state==="connected"?s.walletIdentity.account:null);
+  const gender=s.character?.owner===account?s.character.gender:null;
+  if(appearanceAccount!==account){sceneCosmetics.destroy();appearanceAccount=account;appearanceGender=null;avatarRig.appearance("male");renderer.domElement.dataset.avatarGender="unknown";}if(!appearanceGender)renderer.domElement.dataset.avatarGender="unknown";
   if((gender==="female"||gender==="male")&&gender!==appearanceGender){sceneCosmetics.destroy();avatarRig.appearance(gender);appearanceGender=gender;renderer.domElement.dataset.avatarGender=gender;}
   sceneCosmetics.sync(s.scope,s.data?.height,!!s.data&&!s.pending&&!s.busy);
  };syncSceneCosmetics();

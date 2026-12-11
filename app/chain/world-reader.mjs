@@ -38,6 +38,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
  const query=(method,arg)=>rpc.queryRealm(realm,method,arg);
  return Object.freeze({
   realm,
+  async character(account){if(!isStarterWorldRealm(schemaRealm)||!validAddress(account))return null;return parseCharacter(await query("CharacterProfile",account),account);},
   async conversion(account){
    if(!full||isStarterWorldRealm(schemaRealm)||!validAddress(account))throw Error("Use the V0.1.2 Marketplace conversion");
    await rpc.status();
@@ -109,7 +110,7 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    ]);
    if([inventory.claimed,!!production,!!needs,!!scores,...(full?[!!happiness]:[])].some(x=>x!==snapshot.claimed))throw Error("Inconsistent World reads; refresh");
    if(snapshot.claimed&&["coins","seeds","wheat"].some(k=>snapshot[k]!==inventory[k]))throw Error("World balances changed during reads; refresh");
-   const [business,identityRows]=await Promise.all([full&&snapshot.claimed?readFullBusiness(query,account,{maxLand:isStarterWorldRealm(schemaRealm)?24:12,v012:isStarterWorldRealm(schemaRealm),minLand:schemaRealm===WORLD_V013_REALM?1:6,v013:schemaRealm===WORLD_V013_REALM}):null,isStarterWorldRealm(schemaRealm)?Promise.all([query("CharacterProfile",account).then(v=>parseCharacter(v,account)),query("StarterPackState",account).then(parseStarter),query("StarterPropertyID",account)]):null]);
+   const [business,identityRows]=await Promise.all([full&&snapshot.claimed?readFullBusiness(query,account,{maxLand:isStarterWorldRealm(schemaRealm)?24:12,v012:isStarterWorldRealm(schemaRealm),minLand:schemaRealm===WORLD_V013_REALM?1:6,v013:schemaRealm===WORLD_V013_REALM}):null,isStarterWorldRealm(schemaRealm)?Promise.all([this.character(account),query("StarterPackState",account).then(parseStarter),query("StarterPropertyID",account)]):null]);
    if(business&&business.primary!==inventory.role)throw Error("World profession changed during reads; refresh");
    if(candidate&&business?.secondary)throw Error("V015 cannot have a second profession");
    let identity={};

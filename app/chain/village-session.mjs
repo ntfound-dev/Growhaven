@@ -12,9 +12,13 @@ export const fullScene=realm=>isFullWorldRealm(realm)||realm===WORLD_V015_REALM;
 export const pricedScene=realm=>realm===WORLD_V013_REALM||realm===WORLD_V015_REALM;
 
 export function createVillageSession(api=createWorldWallet(),barterReader=null,{estate=null}={}){
- let scope=null,data=null,displayData=null,busy=false,lastCommand=null,conversion=null,land=null;
+ let scope=null,data=null,displayData=null,busy=false,lastCommand=null,conversion=null,land=null,appearance=null;
  const pending=()=>scope?api.recovery(scope):null;
- const state=()=>({scope,data,displayData,busy,conversion,land,pending:pending(),...(api.walletIdentity?{walletIdentity:api.walletIdentity()}:{}),gameplay:api.sessionStatus?.()??{available:false}});
+ const identityAccount=()=>scope?.account??(api.walletIdentity?.().state==="connected"?api.walletIdentity().account:null);
+ const character=()=>{const account=identityAccount();return data?.character?.owner===account?data.character:displayData?.character?.owner===account?displayData.character:appearance?.owner===account?appearance:null;};
+ async function readAppearance(){const account=identityAccount();if(!account){appearance=null;return;}if(appearance?.owner!==account)appearance=null;if(typeof barterReader?.character!=="function"||character())return;try{const next=await barterReader.character(account);if(identityAccount()===account&&next?.owner===account)appearance=next;}catch{/* An unavailable profile is not a different gender. */}}
+ async function open(mode){data=null;displayData=null;conversion=null;land=null;scope=null;try{scope=await api[mode]();if(!pending())await Promise.all([load(),readAppearance()]);else await readAppearance();}catch(e){await readAppearance();throw e;}}
+ const state=()=>({scope,data,displayData,busy,conversion,land,character:character(),pending:pending(),...(api.walletIdentity?{walletIdentity:api.walletIdentity()}:{}),gameplay:api.sessionStatus?.()??{available:false}});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
  async function preview(){
   if(!scope||!pending())return;
@@ -32,13 +36,13 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
   // V015 requires a verified block height. Preserve the legacy adapter contract,
   // which may omit height, but never accept a known stale block on any realm.
   if(minHeight&&(Number.isSafeInteger(next.height)?next.height<minHeight:current.realm===WORLD_V015_REALM))throw Error("Bag sync is waiting for the confirmed block");
-  data={...next,...extra};displayData=data;return data;
+  data={...next,...extra};displayData=data;if(next.character?.owner===current.account)appearance=next.character;return data;
  }
  return {state,
   gameplayAdmin:(enable,confirmed)=>task(async()=>{if(!fullScene(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true):api.endGameplay(scope,true));}),
-  connect:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.connect();if(!pending())await load();}),
-  resume:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.resume();if(!pending())await load();}),
-  refresh:(o,a)=>task(()=>load(o,a)),
+  connect:()=>task(()=>open("connect")),
+  resume:()=>task(()=>open("resume")),
+  refresh:(o,a)=>task(async()=>{try{await load(o,a);}finally{await readAppearance();}}),
   readLand:()=>task(async()=>{land=null;if(!fullScene(scope?.realm)||!data?.inventory.claimed||pending()||!barterReader?.landProfile)throw Error("Land shop unavailable");land=landOffer(await barterReader.landProfile(scope.account));return land;}),
   readConversion:()=>task(async()=>{conversion=null;if(scope?.realm!==WORLD_FULL_REALM||!data?.inventory.claimed||pending()||!barterReader?.conversion)throw Error("Conversion unavailable");conversion=await barterReader.conversion(scope.account);return conversion;}),
   olderBarters:()=>task(async()=>{if(!barterReader||!data?.barters?.next||pending())throw Error("No older offers");data={...data,barters:await barterReader.barters(data.barters.next)};displayData=data;}),

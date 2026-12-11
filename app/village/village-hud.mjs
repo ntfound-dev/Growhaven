@@ -61,7 +61,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  function refresh(){
   const s=trading.state(),g=s.gameplay??{},inv=s.data?.inventory??s.displayData?.inventory;
   wardrobe.sync({scope:s.scope,height:s.data?.height,busy:s.busy,pending:!!s.pending});
-  const profile=s.scope&&s.data?.account===s.scope.account?s.data:null,character=profile?.character,role=profile?.inventory?.claimed?profile.inventory.role:null;
+  const profile=s.scope&&s.data?.account===s.scope.account?s.data:null,character=s.character??profile?.character,role=profile?.inventory?.claimed?profile.inventory.role:null;
   el("village-menu-name").textContent=character?.username??"Your character";
   el("village-menu-role").textContent=(role??"Profession not selected")+" · "+(estate?estate.title:"Public Village");
   el("village-profile-name").textContent=character?.username??"Your character";

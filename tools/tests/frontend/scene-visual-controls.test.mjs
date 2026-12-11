@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {clampCameraPitch,orbitHeight} from "../../../app/ui/camera-gestures.mjs";
 import {fadeOpacity,canopyOccludes,fadeSceneObject} from "../../../app/world/occlusion-fade.mjs";
-import {treeKind,TREE_KINDS} from "../../../app/world/vegetation.mjs";
+import {treeKind,TREE_KINDS,groundCoverSites} from "../../../app/world/vegetation.mjs";
 test("camera elevation stays above ground and preserves original camera at zero pitch",()=>{
  const base=orbitHeight(9.8,7.6);assert.ok(Math.abs(base.distance-9.8)<1e-8);assert.ok(Math.abs(base.height-7.6)<1e-8);
  assert.ok(orbitHeight(9.8,7.6,.4).height>base.height);assert.ok(orbitHeight(9.8,7.6,-.4).height<base.height);assert.equal(clampCameraPitch(100),.52);assert.equal(clampCameraPitch(-100),-.42);
@@ -16,3 +16,10 @@ test("occlusion fades gradually and only along the actual camera ray",()=>{
  fadeSceneObject(root,.23,.1);assert.notEqual(mesh.material,material);assert.equal(material.opacity,1);assert.equal(mesh.castShadow,false);fadeSceneObject(root,1,1);assert.equal(mesh.material,material);assert.equal(mesh.castShadow,true);
 });
 test("four tree forms are stable and do not alter gameplay tree IDs",()=>{assert.equal(new Set(TREE_KINDS.map(k=>k.name)).size,4);assert.equal(treeKind(4),treeKind(0));});
+
+test("decorative ground cover is deterministic, spaced and keeps protected ground clear",()=>{
+ const clear=(x,z,r)=>Math.abs(x)>2+r&&Math.hypot(x,z)>4+r;
+ const a=groundCoverSites({clear,count:30}),b=groundCoverSites({clear,count:30});assert.deepEqual(a,b);assert.equal(a.length,30);
+ for(const p of a)assert.ok(clear(p.x,p.z,p.r));
+ for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)assert.ok(Math.hypot(a[i].x-a[j].x,a[i].z-a[j].z)>=a[i].r+a[j].r+.8);
+});

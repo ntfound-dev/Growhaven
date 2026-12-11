@@ -1,6 +1,6 @@
 import {fadeSceneObject,canopyOccludes} from "../world/occlusion-fade.mjs";
 import {orbitHeight} from "../ui/camera-gestures.mjs";
-import {treeKind,buildCanopy,buildShrub} from "../world/vegetation.mjs";
+import {treeKind,buildCanopy,buildShrub,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
 import {createVillageRouter} from "../village/village-routing.mjs";
 import {renderVillageMinimap} from "../village/village-minimap.mjs";
 import {moveVillage} from "../village/village-movement.mjs";
@@ -457,6 +457,8 @@ async function startScene(){
  if(!estate)for(const [x,z,c] of [[-12,-31,0xa4694f],[0,-34,0x718454],[13,-31,0xb18d52],[-32,-9,0x8c7253],[32,-8,0x688a73]]){const g=group(x,z);box(g,0,1.6,0,5.5,3.2,4.5,cream);roof(g,6.2,5.1,3.2,c);box(g,0,1,2.27,1.1,2,.1,wood);for(const a of [-1.6,1.6])box(g,a,1.8,2.28,.75,.85,.08,0x83a6a2);}
  // Dense, clustered meadow with GPU wind. Reserve all road and plaza surfaces,
  // building collision footprints, and station approaches.
+ const cover=groundCoverSites({edge:EDGE,count:mobileRender?28:44,seed:estate?.role==="Chef"?631:estate?.role==="Craftsman"?829:441,clear:(x,z,r)=>!overlapsPavement(paved,x,z,r+.3)&&!blocked(x,z,obstacles,r+.3)&&plantFootprints.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+r+.3)&&outdoorApproachClear(x,z,r,outdoorPoints)});
+ buildGroundCover(T,scene,cover);plantFootprints.push(...cover.map(p=>({...p,kind:"ground-cover"})));
  const meadowRandom=seeded(7751),tufts=[],blooms=[],gridStep=mobileRender?.57:.46,spreadLimit=EDGE+2.6;
  for(let z0=-spreadLimit;z0<spreadLimit;z0+=gridStep)for(let x0=-spreadLimit;x0<spreadLimit;x0+=gridStep){
   const x=x0+meadowRandom()*gridStep,z=z0+meadowRandom()*gridStep;

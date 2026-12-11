@@ -1,3 +1,4 @@
+import {detailCottageWalls,decorateTable,detailCabinet} from "./cottage-details.mjs";
 import {HOME_SEAT} from "../player/home-pose.mjs";
 import {CROPS,VEGETABLES,STORAGE_ITEMS} from "../professions/farmer/crops.mjs";
 import {buildFarmerToolRack} from "../professions/farmer/farmer-warehouse-scene.mjs";
@@ -71,6 +72,7 @@ export function buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v
   room.walls.push({side:"front",m:box(shell,side*(doorW/2+.37),2.0,front+.17,.16,.27,.20,0x72543d)});
   room.walls.push({side:"front",m:box(shell,side*(doorW/2+.37),2.0,front+.28,.10,.17,.06,0xe5b966)});
  }
+ detailCottageWalls({parent:shell,box,w,d,h,warehouse:variant,add:(side,m)=>room.walls.push({side,m})});
  // Interior furniture sits on the same walkable world, with independent collision.
  if(!variant){
  box(furniture,-1.8,.34,-1.6,1.52,.51,1.8,0x805b41);box(furniture,-1.8,.67,-1.6,1.42,.22,1.72,0xf2e6ce);box(furniture,-1.8,.83,-1.97,1.28,.18,.58,0xe7eee4);box(furniture,-1.8,.81,-1.23,1.42,.13,1.04,variant?0x658c84:0xb96c55);box(furniture,-1.8,.85,-2.48,1.55,1.02,.16,0x6c4d38);solid(-2.04,-1.72,1.99,2.05);
@@ -80,10 +82,11 @@ export function buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v
  box(furniture,-1.8,.888,-.77,1.39,.016,.12,0xe4b58c);
  for(const xx of [-2.46,-1.14])box(furniture,xx,.22,-.79,.12,.40,.12,0x6c4d38);
  box(furniture,1.95,.53,-1.95,1.38,.96,.91,0x996c47);box(furniture,1.95,1.04,-1.95,1.51,.13,1.03,0xc79d62);solid(2.12,-2.06,1.76,1.36);
- for(let i=0;i<3;i++)box(furniture,1.95,.33+i*.29,-1.45,1.15,.23,.06,0xb38353);
+ for(let i=0;i<3;i++){box(furniture,1.95,.33+i*.29,-1.45,1.15,.23,.06,0xb38353);detailCabinet(furniture,box,1.95,.33+i*.29,-1.40);}
  box(furniture,2.04,.69,.38,1.37,.13,1.06,0xc89b61);for(const xx of [1.5,2.58])for(const zz of [0,.76])box(furniture,xx,.36,zz,.12,.60,.12,0x845b41);solid(2.14,.38,1.72,1.16);
   // Small wooden stool beside the table, with a clear aisle to the door.
   box(furniture,HOME_SEAT.x,HOME_SEAT.top-.05,HOME_SEAT.z,.54,.10,.54,0xc89b61);for(const dx of [-.19,.19])for(const dz of [-.19,.19])box(furniture,HOME_SEAT.x+dx,.17,HOME_SEAT.z+dz,.075,.34,.075,0x845b41);solid(HOME_SEAT.x,HOME_SEAT.z,.54,.54);
+ decorateTable(furniture,box,1.85,.762,.38,"farm");
  const vase=mesh(furniture,new T.CylinderGeometry(.12,.17,.25,9),0x6e9790,2.18,.9,.34);ball(furniture,2.18,1.12,.34,.20,0x71964a);
  box(furniture,0,.108,-.33,1.42,.015,1.62,0x69877a);for(const s of [-1,1])box(furniture,s*.63,.12,-.33,.08,.015,1.45,0xe3c58b);
  }else{

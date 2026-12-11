@@ -1,3 +1,4 @@
+import {detailCottageWalls,decorateTable,detailCabinet} from "./cottage-details.mjs";
 // Private cottage interior, uses existing collision geometry and scene helpers.
 import {estateHomeRoom} from "./profession-estates.mjs";
 import {HOME_FURNITURE} from "./estate-home-motion.mjs";
@@ -22,5 +23,8 @@ export function buildEstateHome({station,g,box,roof,rect,obstacles,chef}){
  box(g,2.55,.69,-1.85,1.1,1.38,.8,wood);box(g,2.55,1.41,-1.85,1.2,.1,.9,trim);furniture(2.55,-1.85,1.2,.9);
  for(const a of [-2.3,2.3]){box(g,a,1.74,2.89,1.2,.85,.04,0x8cb0ae);box(g,a,1.74,2.86,.06,.85,.05,cream);}
  box(g,0,.13,1.5,1.2,.035,1.9,chef?0xc79d76:0x9ca898);
+ decorateTable(g,box,HOME_FURNITURE.table.x,.91,HOME_FURNITURE.table.z,chef?"chef":"craft");
+ detailCabinet(g,box,2.55,1.0,-1.42);
+ detailCottageWalls({parent:g,box,w,d,h:2.7,add:(_side,m)=>walls.push(m)});
  return {id:"home",h,top,ceiling,walls,exterior:[],fadeMeshes:[]};
 }

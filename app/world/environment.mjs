@@ -14,7 +14,7 @@ export function meadowColors(T,geometry){
 // behind the playable scene; no flat sky-colored void at a map boundary.
 export function makeAtmosphere(T,scene,{mobile=false,reduced=false}={}){
  const rng=seeded(8421),skyMat=new T.ShaderMaterial({
-  uniforms:{horizon:{value:new T.Color(0xe7edcf)},zenith:{value:new T.Color(0x83b9d9)},low:{value:new T.Color(0xb9cba2)}},
+  uniforms:{horizon:{value:new T.Color(0xe4eddb)},zenith:{value:new T.Color(0x78b5d7)},low:{value:new T.Color(0xb9cba2)}},
   vertexShader:"varying vec3 direction; void main(){direction=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
   fragmentShader:"varying vec3 direction; uniform vec3 horizon; uniform vec3 zenith; uniform vec3 low; void main(){float y=normalize(direction).y; vec3 c=mix(horizon,zenith,smoothstep(0.0,0.75,y));c=mix(c,low,smoothstep(0.0,0.35,-y));gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
   side:T.BackSide,depthWrite:false,fog:false
@@ -30,8 +30,8 @@ export function makeAtmosphere(T,scene,{mobile=false,reduced=false}={}){
  const hills=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),32);
  for(let i=0;i<32;i++){
   const row=i<16?0:1,k=i%16,a=k*Math.PI/8+row*.17,r=49+row*21+rng()*5;
-  dummy.position.set(Math.cos(a)*r,-1.5,Math.sin(a)*r);dummy.rotation.set(0,a,0);dummy.scale.set(11+rng()*8,5+row*2+rng()*5,10+rng()*5);dummy.updateMatrix();hills.setMatrixAt(i,dummy.matrix);
-  hills.setColorAt(i,color.set(row?(k%2?0x94b8a6:0x88afa4):(k%2?0x71986e:0x83a77a)));
+  dummy.position.set(Math.cos(a)*r,-1.5,Math.sin(a)*r);dummy.rotation.set(0,a,0);dummy.scale.set(11+rng()*8,5+row*3+rng()*6,10+rng()*5);dummy.updateMatrix();hills.setMatrixAt(i,dummy.matrix);
+  hills.setColorAt(i,color.set(row?(k%2?0x92b5b0:0x82a8a7):(k%2?0x709370:0x85a779)));
  }
  hills.computeBoundingSphere();scene.add(hills);
  return {update(camera,t){sky.position.copy(camera.position);if(!reduced)clouds.position.x=Math.sin(t*.014)*5;}};

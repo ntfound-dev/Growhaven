@@ -23,3 +23,29 @@ export function buildShrub(T,group,mesh,scale=1,variant=0){
   const m=mesh(group,new T.IcosahedronGeometry(r*scale,1),colors[i],x*scale,y*scale,z*scale);m.scale.set(1.1,.82,1);
  }
 }
+
+// A compact fern/flower patch batch. No extra colliders or harvestable items.
+export function groundCoverSites({seed=631,edge=25,count=32,clear}){
+ let state=seed>>>0;const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+ const sites=[];
+ for(let i=0;i<count*30&&sites.length<count;i++){
+  const x=(random()*2-1)*(edge-.7),z=(random()*2-1)*(edge-.7),r=.5+random()*.20;
+  if(!clear(x,z,r)||sites.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+r+.8))continue;
+  sites.push({x,z,r,angle:random()*Math.PI*2,kind:sites.length%3===0?"flowers":"fern"});
+ }
+ return sites;
+}
+export function buildGroundCover(T,parent,sites){
+ const geo=new T.IcosahedronGeometry(1,0),mat=new T.MeshStandardMaterial({color:0xffffff,roughness:1});
+ const leaves=new T.InstancedMesh(geo,mat,sites.length*7),flowers=new T.InstancedMesh(geo,mat,sites.filter(p=>p.kind==="flowers").length*3);
+ const o=new T.Object3D(),color=new T.Color();let n=0,f=0;
+ function put(batch,i,x,y,z,sx,sy,sz,angle,tilt,tint){o.position.set(x,y,z);o.rotation.set(0,angle,tilt);o.scale.set(sx,sy,sz);o.updateMatrix();batch.setMatrixAt(i,o.matrix);batch.setColorAt(i,color.set(tint));}
+ for(const p of sites){
+  for(let j=0;j<7;j++){const a=p.angle+j*2.39996,spread=p.r*.42;
+   put(leaves,n++,p.x+Math.cos(a)*spread,.14+p.r*.12,p.z+Math.sin(a)*spread,p.r*.42,p.r*.10,p.r*.15,-a,.45,[0x4c7b42,0x6b994c,0x92ae60][j%3]);
+  }
+  if(p.kind==="flowers")for(let j=0;j<3;j++){const a=p.angle+j*2.094;put(flowers,f++,p.x+Math.cos(a)*p.r*.28,.22,p.z+Math.sin(a)*p.r*.28,.09,.065,.09,a,0,[0xf1d18a,0xf0b4ad,0xf6efcf][j]);}
+ }
+ leaves.receiveShadow=true;flowers.receiveShadow=true;leaves.computeBoundingSphere();flowers.computeBoundingSphere();parent.add(leaves,flowers);
+ return {leaves,flowers};
+}

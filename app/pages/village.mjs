@@ -1,3 +1,4 @@
+import {createGableRoof} from "../world/scene-meshes.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
 import {buildAvatarEyes} from "../player/avatar-eyes.mjs";
 import {mountNightLighting,nightLampStrength,buildRoadLantern} from "../world/night-lighting.mjs";
@@ -280,7 +281,7 @@ async function startScene(){
  disc(estate?layout.fountain.x:0,estate?layout.fountain.z:0,estate?4.5:PLAZA_RADIUS,.018,stoneMat);
  function group(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;}
  function cyl(p,x,y,z,rt,rb,height,c,n=10){return mesh(p,new T.CylinderGeometry(rt,rb,height,n),c,x,y,z);}
- function roof(p,w,d,y,color){const geo=new T.BufferGeometry();const a=w/2,b=d/2,H=1.2;geo.setAttribute("position",new T.Float32BufferAttribute([-a,0,-b,a,0,-b,0,H,-b,-a,0,b,0,H,b,a,0,b,-a,0,-b,0,H,-b,0,H,b,-a,0,-b,0,H,b,-a,0,b,0,H,-b,a,0,-b,a,0,b,0,H,-b,a,0,b,0,H,b],3));geo.computeVertexNormals();const m=mesh(p,geo,color,0,y,0);m.material=mat(color).clone();m.material.side=T.DoubleSide;return m;}
+ const roof=createGableRoof(T,mesh);
  function gardenSpot(x,z,radius,maxSearch){
   const clearance=radius+.32;
   const clear=(a,b)=>Math.abs(a)<EDGE-radius&&Math.abs(b)<EDGE-radius&&!overlapsPavement(paved,a,b,clearance)&&!blocked(a,b,obstacles,clearance)&&!plantFootprints.some(p=>Math.hypot(a-p.x,b-p.z)<clearance+p.r+.12)&&outdoorApproachClear(a,b,clearance,outdoorPoints);

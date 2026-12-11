@@ -5,8 +5,8 @@ import {detailCottageWalls,decorateTable,detailCabinet} from "./cottage-details.
 import {estateHomeRoom} from "./profession-estates.mjs";
 import {HOME_FURNITURE} from "./estate-home-motion.mjs";
 import {roomWalls} from "./rooms.mjs";
-export function buildEstateHome({T,station,g,box,roof,rect,obstacles,chef}){
- const h=estateHomeRoom(station),{x,z,w,d,front,doorW}=h,wood=0x805a3a,cream=0xe7d8b7,trim=0xb58b5d,walls=[];
+export function buildEstateHome({T,station,room=null,g,box,roof,rect,obstacles,chef}){
+ const h=room??estateHomeRoom(station),{x,z,w,d,front,doorW}=h,wood=0x805a3a,cream=0xe7d8b7,trim=0xb58b5d,walls=[];
  const wall=(a,b,c,ww,hh,dd)=>{const m=box(g,a,b,c,ww,hh,dd,cream);walls.push(m);return m;};
  box(g,0,.05,0,w,.1,d,0xb38e65);
  for(let i=0;i<14;i++)box(g,-w/2+(i+.5)*w/14,.11,0,w/14-.025,.025,d-.12,i%2?0xc49d73:0xc9a77d);

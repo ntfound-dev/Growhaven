@@ -7,7 +7,7 @@ export function quiltCoverage(pose){return smooth((pose-.65)/.33);}
 const columns=[-1,-.94,-.76,-.70,-.37,-.33,0,.33,.37,.70,.76,.94,1],rows=[0,.025,.09,.25,.28,.49,.52,.73,.76,.94,1];
 export function quiltVertex(spec,u,v,coverage){
  const k=clamp(coverage),head=spec.fold+(spec.chest-spec.fold)*k,edge=1-smooth((Math.abs(u)-.76)/.24);
- return [spec.x+u*spec.width/2,spec.edge+(spec.top-spec.edge)*edge+spec.lift*k*edge*(.95+.05*Math.sin(v*Math.PI))+.008*Math.sin(v*22)*edge,head+(spec.foot-head)*v];
+ return [spec.x+u*spec.width/2,spec.edge+(spec.top-spec.edge)*edge+spec.lift*k*edge*(.95+.05*Math.sin(v*Math.PI))+.008*Math.sin(v*22)*edge,v===1?spec.foot:head+(spec.foot-head)*v];
 }
 export function buildBedQuilt(T,parent,spec,color){
  const positions=new Float32Array(columns.length*rows.length*3),colors=[],indices=[],tint=new T.Color(color),stitch=new T.Color(0xf3dbb8),c=new T.Color();

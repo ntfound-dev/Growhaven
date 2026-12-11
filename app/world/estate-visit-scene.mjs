@@ -1,6 +1,10 @@
+import {buildFarmCottage} from "./farm-cottage.mjs";
+import {buildEstateHome} from "./estate-home.mjs";
+import {createFarmFoodModels} from "./farm-food-models.mjs";
+import {createGableRoof} from "./scene-meshes.mjs";
 import {makeAtmosphere,distantWoodland} from "./environment.mjs";
 import {treeKind,buildCanopy,buildTreeTrunk} from "./vegetation.mjs";
-import {mountNightLighting,markNightEmitter} from "./night-lighting.mjs";
+import {mountNightLighting} from "./night-lighting.mjs";
 import {createPresence} from "../village/village-presence.mjs";
 import {presenceAppearance} from "../player/presence-appearance.mjs";
 import {estateWirePosition,estateGuestPosition,createEstatePeers} from "./estate-presence-peers.mjs";
@@ -45,20 +49,20 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
  const ball=(r,c,x,y,z,parent)=>mesh(new T.SphereGeometry(r,10,8),c,x,y,z,parent);
  box(edge*2+1,.2,edge*2+1,0x8da96c,0,-.12,0);
  for(const r of layout.roads){const road=box(r.w,.035,r.d,0xd4bc8d,r.x,.015,r.z);road.rotation.y=r.yaw??0;}
+ const homeGroup=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;};
+ const homeMesh=(p,geo,c,x,y,z)=>mesh(geo,c,x,y,z,p),homeBox=(p,x,y,z,w,h,d,c)=>box(w,h,d,c,x,y,z,p),homeBall=(p,x,y,z,r,c)=>ball(r,c,x,y,z,p);
+ const food=createFarmFoodModels({T,box:homeBox,mesh:homeMesh,ball:homeBall}),roof=createGableRoof(T,homeMesh);
  for(const b of layout.buildings){
-  const work=b.kind==="chef"||b.kind==="craftsman";
-  box(b.w,.18,b.d,0xb99b73,b.x,.09,b.z);
-  if(work){
-   box(b.w,1.8,.2,0xd8bc93,b.x,.9,b.z-b.d/2);
-   for(const side of [-1,1])box(.2,1.8,b.d,0xd8bc93,b.x+side*b.w/2,.9,b.z);
-  }else{
-   box(b.w,2.6,b.d,0xe7d3af,b.x,1.3,b.z);
-   const roof=mesh(new T.CylinderGeometry(0,1,1,4),b.kind==="warehouse"?0x657b79:0xa56b4a,b.x,3.1,b.z);
-   roof.rotation.y=Math.PI/4;roof.scale.set(b.w/Math.SQRT2+.4,1.4,b.d/Math.SQRT2+.4);
-   box(1.1,1.8,.12,0x805a3a,b.x,.9,b.z+b.d/2+.07);
-   for(const dx of [-b.w*.27,b.w*.27])markNightEmitter(box(.8,.68,.07,0x739b9c,b.x+dx,1.6,b.z+b.d/2+.06));
-   markNightEmitter(box(.18,.25,.15,0xe8c280,b.x+.8,2.02,b.z+b.d/2+.15),"porch");
+  if(b.kind==="home"||b.kind==="warehouse"){
+   if(layout.estate)buildEstateHome({T,room:b,g:homeGroup(b.x,b.z),box:homeBox,roof,rect:(x,z,w,d)=>({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2}),obstacles:[],chef:view.role==="Chef"});
+   else{const room=buildFarmCottage({T,group:homeGroup,box:homeBox,mesh:homeMesh,ball:homeBall,scene,...food,v012Mode:false},b.x,b.z,b.name,b.kind==="warehouse");for(const entries of Object.values(room.stored??{}))for(const item of entries)item.visible=false;}
+   continue;
   }
+  // Read-only workplaces keep their simplified public snapshot shell;
+  // no private interior state or production controls are instantiated.
+  box(b.w,.18,b.d,0xb99b73,b.x,.09,b.z);
+  box(b.w,1.8,.2,0xd8bc93,b.x,.9,b.z-b.d/2);
+  for(const side of [-1,1])box(.2,1.8,b.d,0xd8bc93,b.x+side*b.w/2,.9,b.z);
  }
  for(const d of layout.districts)box(d.w,.06,d.d,0xb6c38a,d.x,.03,d.z);
  for(const f of layout.fences??[]){

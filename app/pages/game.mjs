@@ -1,3 +1,4 @@
+import {createFarmFoodModels} from "../world/farm-food-models.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
 import {sleepBlend} from "../player/avatar-eyes.mjs";
 import {mountNightLighting,nightLampStrength,roadsideLampSites,buildRoadLantern} from "../world/night-lighting.mjs";
@@ -100,6 +101,7 @@ const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.
 const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced:reducedMotion,sun,hemisphere});
 const farmWeather=v012Mode?mountFarmWeather({doc:document,realm:releaseRealm(release)}):null;
 const {mat,mesh,box,cone,ball}=createSceneMeshes(T);
+const {eggModel,milkJug}=createFarmFoodModels({T,box,ball,mesh});
 let buildArea="shared",activeWorkspace="starter",workspaceRoleKey=null,workspaceScopeKey=null,ranchPreview=false,ranchRead=0;
 const workspaceStorageKey=scope=>scope?JSON.stringify(["growhaven-workspace-v1",scope.chainId,scope.realm,scope.account]):null;
 function savedWorkspace(key){try{return key?sessionStorage.getItem(key):null}catch{return null}}
@@ -480,8 +482,6 @@ for(let i=0;i<7;i++){
  for(let j=0;j<3;j++){const xx=(j-1)*.045;box(b,xx,.14,0,.024,.32,.024,0xbfa352);const ear=mesh(b,new T.CapsuleGeometry(.041,.13,2,5),0xe5bf58,xx,.31,0);ear.rotation.z=(j-1)*.15}
  bundles.push(b);
 }
-function eggModel(node,x,y,z){const e=ball(node,x,y,z,.105,0xf5e2be);e.scale.set(.8,1.20,.8);return e}
-function milkJug(node){mesh(node,new T.CylinderGeometry(.12,.14,.31,10),0xece9d6,0,.15,0);mesh(node,new T.CylinderGeometry(.085,.12,.10,10),0xece9d6,0,.355,0);mesh(node,new T.CylinderGeometry(.086,.086,.045,10),0x6e99a5,0,.425,0);box(node,0,.18,.13,.15,.13,.025,0x8eafbc)}
 const milkCarry=new T.Group();basket.add(milkCarry);milkCarry.position.set(.36,-.16,0);milkJug(milkCarry);
 const carriedEggs=[];for(let i=0;i<4;i++)carriedEggs.push(eggModel(basket,-.14+i*.09,.30,.09));
 const veggieCarry=VEGETABLES.map((id,i)=>{const m=ball(basket,(i%3-1)*.15,.34+Math.floor(i/3)*.065,-.04,.085,CROPS[id].color);m.scale.set(.58,.65,.58);if(id==="carrot"||id==="corn")m.scale.set(.34,1.05,.34);return {id,m}});

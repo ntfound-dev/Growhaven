@@ -17,3 +17,19 @@ Use the joystick on mobile or WASD/arrow keys on desktop. Approach an object and
 Monitor hunger, thirst, energy and happiness. Rest at home. Onyx stock is refreshed after confirmation.
 
 If a transaction is pending, review its receipt or Adena history before retrying. See [professions](professions.md), [economy](grow-currency.md) and [release status](teknis/current-status.md).
+
+## Environment and home
+
+The same visual clock, atmosphere, tree models and night lights are used by Farmer, Rancher, Chef, Craftsman and the public village. The visitor scene also uses the shared atmosphere, vegetation, lights and home builders; visited production buildings retain a deliberately simplified read-only snapshot shell. Layouts and decor vary by estate. No visitor can recover energy or produce goods on another player's behalf.
+
+Drag horizontally to orbit and vertically to tilt the camera. Roofs and camera-facing walls fade out indoors and restore outside; collision stays active. Trees fade only when they obstruct the avatar. Sunrise (05:00–07:00), daytime (07:00–17:00), sunset (17:00–19:00) and night (19:00–05:00) follow local device time. Visual rain is generated independently of contract weather. Windows and lanterns illuminate at dusk. The sky, weather and lighting are presentation only.
+
+Approach the bed to sleep. Both character genders use the same eye and body animation, and a single deformable quilt rises over the body and settles when waking. It does not move the bed or alter recovery transactions.
+
+### Visual evidence and audit
+
+- [Prior visual screenshots: portrait, landscape, desktop and profession estates](https://github.com/ntfound-dev/Growhaven/actions/runs/48812105648#artifacts) — evidence from commit `040385d`, before the quilt update; eleven browser jobs passed and one was cancelled by the next update.
+- [Quilt update CI and screenshot artifacts](https://github.com/ntfound-dev/Growhaven/actions/runs/48813533672#artifacts) — commit `e2a96a6`; the initial run failed its frontend coordinate assertion, corrected in the subsequent change.
+- Latest screenshot and CI evidence: [Browser workflow](https://github.com/ntfound-dev/Growhaven/actions/workflows/browser-acceptance.yml). Verify the commit SHA before comparing images.
+
+Audit checklist: both genders; full sleep and wake sequence; no duplicated quilt, stable furniture and collision; opaque restored exterior; four independent HUD visibility combinations; portrait, landscape and desktop; dawn, night and rain; shared scene modules during travel; no changes to signing or contracts. Dedicated before/after screenshots of sleep and night lighting are still outstanding. The historical screenshots linked above do not prove those new states. Archived contract and documentation history remains isolated; only superseded active scene code was replaced.

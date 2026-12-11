@@ -8,7 +8,7 @@ import {WORLD_LIMIT,rect,blocked} from "./rooms.mjs";
 // Read-only geometry uses the same coordinates as the playable estates.
 // Asset display positions are presentation slots, not proof of assignment.
 export function visitLayout(role){
- const houses=farmHouses(true).map(h=>({...h,w:7,d:6,kind:h.variant?"warehouse":"home"}));
+ const houses=farmHouses(true).map(h=>({...h,w:6.2,d:5.6,kind:h.variant?"warehouse":"home"}));
  const roads=farmRoads(true);
  if(role==="Farmer")return {edge:WORLD_LIMIT,spawn:{x:0,z:23},roads,buildings:houses,districts:[]};
  if(role==="Rancher")return {edge:WORLD_LIMIT,spawn:RANCH_SPAWN,roads:ranchRoads(roads),buildings:houses,districts:RANCH_DISTRICTS,fences:RANCH_DISTRICTS.flatMap(ranchFenceSegments),fixtures:[{...HEN_HOUSE,kind:"henHouse"},{...HEN_FEED,kind:"feed"},{...HEN_WATER,kind:"water"},{...BEE_WATER,kind:"water"}]};

@@ -1,3 +1,4 @@
+import {createGableRoof} from "./scene-meshes.mjs";
 import {buildRoadLantern} from "./night-lighting.mjs";
 // Read-only renderer adapter for the same outdoor buildings used by the owner.
 import {buildEstateDecor} from "./estate-decor.mjs";
@@ -11,8 +12,7 @@ export function mountVisitEstateDecor(T,scene,layout,obstacles){
  const mesh=(g,geo,c,x,y,z)=>{const m=new T.Mesh(geo,material(c));m.position.set(x,y,z);g.add(m);return m;};
  const box=(g,x,y,z,w,h,d,c)=>mesh(g,new T.BoxGeometry(w,h,d),c,x,y,z);
  const cyl=(g,x,y,z,rt,rb,h,c,n=8)=>mesh(g,new T.CylinderGeometry(rt,rb,h,n),c,x,y,z);
- const roof=(g,w,d,y,c)=>{const geo=new T.BufferGeometry(),a=w/2,b=d/2,h=1.2;
- geo.setAttribute("position",new T.Float32BufferAttribute([-a,0,-b,a,0,-b,0,h,-b,-a,0,b,0,h,b,a,0,b,-a,0,-b,0,h,-b,0,h,b,-a,0,-b,0,h,b,-a,0,b,a,0,-b,a,0,b,0,h,b,a,0,-b,0,h,b,0,h,-b],3));geo.computeVertexNormals();const m=mesh(g,geo,c,0,y,0);m.material=m.material.clone();m.material.side=T.DoubleSide;return m;};
+ const roof=createGableRoof(T,mesh);
  // Full building footprints are reserved for placement; interior walls retain their
  // own walking collision. Only new outdoor colliders are added to the walker.
  const f=layout.fountain,placement=[...layout.buildings.map(b=>rect(b.x,b.z,b.w,b.d)),rect(f.x,f.z,f.r*2,f.r*2)],initial=placement.length;

@@ -46,6 +46,7 @@ try{
  assert.equal(await page.locator("#village-loading .entry-masthead img").getAttribute("src"),"./assets/growhaven-logo.webp");assert.equal(await page.locator("#village-loading .entry-progress").count(),1);
  await page.locator('#village-scene canvas[data-scene-ready="true"]').waitFor({state:"visible",timeout:90000});
  await page.locator("#village-loading").waitFor({state:"hidden"});
+ assert.equal(await page.locator("#village-loading").evaluate(e=>e.inert),true);assert.equal(await page.locator("body").evaluate(e=>e.classList.contains("entry-loading")),false);
  await page.goto(base+"/app/village.html?realm=v013&station=farm",{waitUntil:"domcontentloaded"});
  await page.locator('#village-scene canvas[data-scene-ready="true"]').waitFor({state:"visible",timeout:90000});
  const destination=page.locator("#station-panel.destination-surface");

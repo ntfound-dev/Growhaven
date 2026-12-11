@@ -1,7 +1,7 @@
 /* One timber board over a real Growhaven 3D scene. */
 .entry-screen{display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;overflow:auto;isolation:isolate;text-align:center;background:var(--paper-forest) url("../assets/valley.webp") center/cover no-repeat;color:var(--paper-on-wood)}
 .entry-loading>:not(.entry-screen){visibility:hidden}
-.entry-loading>.entry-screen{display:flex}
+.entry-loading>.entry-screen,.entry-screen.entry-leaving{display:flex}
 .entry-screen::before{content:"";position:absolute;inset:0;background:#161b1559;z-index:-1}
 .entry-screen .entry-shell{box-sizing:border-box;display:grid;justify-items:center;gap:12px;width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:16px 12px;border:3px solid var(--paper-ink);border-radius:10px;background:var(--paper-wood);box-shadow:0 6px 0 var(--paper-frame-shadow)}
 .entry-screen .entry-masthead img{display:block;width:clamp(120px,26vw,190px);height:auto}
@@ -10,7 +10,7 @@
 .entry-screen :is(#entry-title,.entry-title){font:700 24px/1.2 var(--paper-display);margin:0;color:var(--paper-on-wood)}
 .entry-screen :is(#entry-message,.entry-message){font:400 14px/1.45 var(--paper-body);color:var(--paper-on-wood);margin:0;overflow-wrap:anywhere}
 .entry-screen .entry-progress{height:8px;width:min(280px,90%);background:var(--paper-ink);border-radius:99px;overflow:hidden}
-.entry-screen .entry-progress span{display:block;width:38%;height:100%;border-radius:99px;background:var(--paper-gold);animation:game-loading-sweep 1.6s var(--game-motion-ease) infinite}
+.entry-screen .entry-progress span{display:block;width:38%;height:100%;border-radius:99px;background:var(--paper-gold);animation:game-loading-sweep 1.5s linear infinite}
 .entry-screen:is([data-state="wallet"],[data-state="error"],[data-state="approval"]) .entry-progress{display:none}
 .entry-screen #entry-recovery{display:grid;justify-items:center;gap:8px;width:100%;padding:0;margin:0}
 .entry-screen :is(#entry-connect,#entry-reload,#village-reload){width:100%;min-height:54px;margin:0;padding:8px 12px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:14px;background:var(--paper-primary);color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display);cursor:pointer}
@@ -26,3 +26,12 @@
 
 /* Keep the same full-screen cover during navigation and browser reload. */
 .entry-screen[hidden]{display:none}
+
+/* Reveal the first real frame beneath an opaque cover, even on browsers without
+   discrete display transitions. Only opacity/translation are animated. */
+@keyframes entry-reveal{from{opacity:1}to{opacity:0}}
+@keyframes entry-board-enter{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+ .entry-loading>.entry-screen .entry-shell{animation:entry-board-enter 420ms var(--game-motion-ease) both}
+ .entry-screen.entry-leaving{pointer-events:none;animation:entry-reveal var(--game-motion-reveal) ease-in-out both}
+}

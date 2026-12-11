@@ -99,7 +99,7 @@ test("Valley entry has lightweight animated loading and separate wallet recovery
  assert.match(entry,/showEntry\("wallet",locked\?"Unlock your wallet"/);
  assert.match(entry,/showEntry\("error","Unable to enter the valley"/);
  assert.match(player,/@media\(prefers-reduced-motion:reduce\)/);
- assert.match(player,/#entry-screen:is\(\[data-state="wallet"\],\[data-state="error"\],\[data-state="approval"\]\) \.entry-progress\{display:none\}/);
+ assert.match(player,/\.entry-screen:is\(\[data-state="wallet"\],\[data-state="error"\],\[data-state="approval"\]\) \.entry-progress\{display:none\}/);
 });
 
 test("Farm toolbar uses text-only Wallet and Graphics triggers and reduced height",()=>{

@@ -1,3 +1,4 @@
+import {revealScene} from "../ui/scene-reveal.mjs";
 // Keep startup feedback available even if a dependency fails to import.
 const loading=document.getElementById("village-loading");
 const message=document.getElementById("village-loading-message");
@@ -14,7 +15,7 @@ function fail(){
 reload.addEventListener("click",()=>location.reload());
 const timer=setTimeout(fail,25000);
 addEventListener("growhaven:village-ready",()=>{
- ready=true;clearTimeout(timer);document.body.classList.remove("entry-loading");loading.hidden=true;
+ ready=true;clearTimeout(timer);revealScene(loading);
 },{once:true});
 addEventListener("growhaven:village-error",()=>{clearTimeout(timer);fail();},{once:true});
 try{await import("./village.mjs");}

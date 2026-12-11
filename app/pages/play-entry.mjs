@@ -1,3 +1,4 @@
+import {revealScene} from "../ui/scene-reveal.mjs";
 import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-entry-v015.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {releaseHome,professionEntryV015} from "../chain/release-route.mjs";
@@ -37,7 +38,7 @@ async function enterGame(){
  let timer,readyHandler;
  try{
   const rendered=new Promise((resolve,reject)=>{readyHandler=resolve;addEventListener("growhaven:farm-ready",readyHandler,{once:true});timer=setTimeout(()=>reject(Error("Farm rendering timed out")),25000);});
-  await Promise.all([import("./game.mjs?v=ranch18"),rendered]);document.body.classList.remove("entry-loading");
+  await Promise.all([import("./game.mjs?v=ranch18"),rendered]);revealScene(el("entry-screen"));
  }
  catch(e){showEntry("error","Unable to enter the valley","Check your internet connection and WebGL support, then reload.");el("entry-reload").hidden=false;console.error(e);}
  finally{clearTimeout(timer);removeEventListener("growhaven:farm-ready",readyHandler);}

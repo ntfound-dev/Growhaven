@@ -51,7 +51,8 @@
 @keyframes game-loading-sweep{from{transform:translateX(-110%)}to{transform:translateX(275%)}}
 @media(prefers-reduced-motion:no-preference){
  dialog[open]{animation:game-surface-enter var(--game-motion-enter) var(--game-motion-ease) both}
- dialog.auto-sign-dialog[open],#station-panel:not([hidden]){animation:game-sheet-fade var(--game-motion-enter) var(--game-motion-ease) both}
+ dialog.auto-sign-dialog[open]{animation:game-sheet-fade var(--game-motion-enter) var(--game-motion-ease) both}
+ #station-panel:not([hidden]){animation:game-sheet-fade var(--game-motion-enter) ease-out both}
  dialog[open]::backdrop{animation:game-sheet-fade var(--game-motion-enter) ease both}
  :is(dialog,#station-panel,.storage-notice,.player-account,.movement,#village-game-hud) :is(button,a){transition:background-color var(--game-motion-control) ease,color var(--game-motion-control) ease,border-color var(--game-motion-control) ease,transform 120ms var(--game-motion-ease)}
  .session-active-summary:not([hidden]),.village-session-warning:not([hidden]){animation:game-sheet-fade var(--game-motion-control) ease both}
@@ -76,13 +77,9 @@
    dialog.auto-sign-dialog[open]{translate:0 0}
    dialog[open]::backdrop{opacity:0}
   }
-  #village-loading,#entry-screen{
-   opacity:1;transition:opacity var(--game-motion-enter) var(--game-motion-ease),display var(--game-motion-enter) allow-discrete;
-  }
-  #village-loading[hidden],body:not(.entry-loading) #entry-screen{opacity:0;pointer-events:none}
  }
 }
 @media(prefers-reduced-motion:reduce){
- dialog,dialog[open],dialog::backdrop,#station-panel,#village-loading,#entry-screen{animation:none;transition:none}
+ dialog,dialog[open],dialog::backdrop,#station-panel,.entry-screen{animation:none;transition:none}
  :is(dialog,#station-panel,.storage-notice,.player-account,.movement,#village-game-hud) :is(button,a){transition:none}
 }

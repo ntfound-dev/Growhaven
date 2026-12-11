@@ -1,3 +1,4 @@
+import {validPresenceAppearance} from "../gno3d/presence-appearance.mjs";
 import {createHash,createHmac} from "node:crypto";
 import {isIP} from "node:net";
 export const TTL=25000,MAX_VISITORS=40,DEFAULT_ROOMS=64,MAX_ROOMS=32768;
@@ -50,7 +51,7 @@ export function presenceCommand(input,{now=Date.now(),namespace="growhaven:prese
  if(!input||typeof input!=="object"||Array.isArray(input)||typeof input.token!=="string"||!/^[0-9a-f]{64}$/.test(input.token)||!["update","leave"].includes(input.op))throw Error("Invalid visitor request");
  const {id,room}=presenceRoom(input.token,roomCount);
  let pos="";
- if(input.op==="update"){if(!validCoordinate(input.x)||!validCoordinate(input.z))throw Error("Invalid position");pos=JSON.stringify([Math.round(input.x*2)/2,Math.round(input.z*2)/2]);}
+ if(input.op==="update"){if(!validCoordinate(input.x)||!validCoordinate(input.z))throw Error("Invalid position");const position=[Math.round(input.x*2)/2,Math.round(input.z*2)/2];if(input.appearance!==undefined){if(input.world!=="v015"||!validPresenceAppearance(input.appearance))throw Error("Invalid visitor appearance");position.push(input.appearance);}pos=JSON.stringify(position);}
  return ["EVAL",UPDATE_SCRIPT,2,...roomKeys(namespace,room),now,id,input.op,TTL,MAX_VISITORS,pos];
 }
 export function parsePresence(result){
@@ -58,7 +59,7 @@ export function parsePresence(result){
  if(result[0]!=="ok"){if(result.length!==1)throw Error("Invalid presence result");return {state:result[0],visitors:[]};}
  if(result.length%2!==1||result.length>MAX_VISITORS*2-1)throw Error("Invalid visitor count");
  const visitors=[],seen=new Set();
- for(let i=1;i<result.length;i+=2){const id=result[i],p=JSON.parse(result[i+1]);if(typeof id!=="string"||!/^[0-9a-f]{64}$/.test(id)||seen.has(id)||!Array.isArray(p)||p.length!==2||!p.every(validCoordinate))throw Error("Invalid visitor data");seen.add(id);visitors.push({id,x:p[0],z:p[1]});}
+ for(let i=1;i<result.length;i+=2){const id=result[i],p=JSON.parse(result[i+1]);if(typeof id!=="string"||!/^[0-9a-f]{64}$/.test(id)||seen.has(id)||!Array.isArray(p)||![2,3].includes(p.length)||!p.slice(0,2).every(validCoordinate)||p.length===3&&!validPresenceAppearance(p[2]))throw Error("Invalid visitor data");seen.add(id);visitors.push({id,x:p[0],z:p[1],...(p.length===3?{appearance:p[2]}:{})});}
  return {state:"ok",visitors};
 }
 export function createRedisRest({url,token,fetcher=fetch}={}){

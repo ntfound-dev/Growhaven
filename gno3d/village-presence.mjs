@@ -1,3 +1,4 @@
+import {validPresenceAppearance} from "./presence-appearance.mjs";
 // Opt-in, anonymous presence only. No wallet, persistent identity, chat, or economic authority.
 export function createPresence({send=async body=>{
  const response=await fetch("/api/village-presence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(4500),keepalive:body.op==="leave"});
@@ -12,15 +13,15 @@ export function createPresence({send=async body=>{
   if(notify)onStatus("Solo · presence off");
  }
  function start(){if(token)return;token=makeToken();generation++;nextAt=0;onStatus("Joining shared village…");}
- async function tick(x,z,now=performance.now()){
+ async function tick(x,z,now=performance.now(),appearance){
   if(!token||inflight||now<nextAt)return;
   const current=token,stamp=generation;inflight=true;nextAt=now+5000;
   try{
-   const data=await scoped({op:"update",token:current,x,z});
+   const data=await scoped({op:"update",token:current,x,z,...(world==="v015"&&validPresenceAppearance(appearance)?{appearance}:{})});
    if(stamp!==generation)return;
    if(data?.state!=="ok"||!Array.isArray(data.visitors)||data.visitors.length>39)throw Error("Invalid presence response");
    const seen=new Set();
-   for(const v of data.visitors){if(!/^[0-9a-f]{64}$/.test(v.id)||seen.has(v.id)||![v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11))throw Error("Invalid visitor");seen.add(v.id);}
+   for(const v of data.visitors){if(!/^[0-9a-f]{64}$/.test(v.id)||seen.has(v.id)||![v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11))throw Error("Invalid visitor");if(v.appearance!==undefined&&(world!=="v015"||!validPresenceAppearance(v.appearance)))throw Error("Invalid visitor appearance");seen.add(v.id);}
    if(data.room!==undefined&&(!Number.isInteger(data.room)||!Number.isInteger(data.roomCount)||data.room<0||data.room>=data.roomCount||data.roomCount>32768))throw Error("Invalid village room");
    const roomLabel=data.room===undefined?"Shared village":"Village "+(data.room+1);
    onVisitors(data.visitors);onStatus(roomLabel+" · "+data.visitors.length+" other visitor"+(data.visitors.length===1?"":"s"));

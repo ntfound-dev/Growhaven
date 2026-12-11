@@ -21,7 +21,22 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
  const identityAccount=()=>scope?.account??(api.walletIdentity?.().state==="connected"?api.walletIdentity().account:null);
  const character=()=>{const account=identityAccount();return data?.character?.owner===account?data.character:displayData?.character?.owner===account?displayData.character:appearance?.owner===account?appearance:null;};
  async function readAppearance(){const account=identityAccount();if(!account){appearance=null;return;}if(appearance?.owner!==account)appearance=null;if(typeof barterReader?.character!=="function"||data?.character?.owner===account)return;try{const next=await barterReader.character(account);if(identityAccount()===account){if(next?.owner===account){appearance=next;const s=identityScope();if(s)cache.save(s,"character",next);}else if(next===null&&!data?.character){appearance=null;lastKnownProfile=null;const s=identityScope();if(s){cache.clear(s,"character");cache.clear(s,"profile");}}}}catch{/* An unavailable profile is not a different gender. */}}
- async function open(mode){data=null;displayData=null;conversion=null;land=null;scope=null;appearance=null;lastKnownProfile=null;try{scope=await api[mode]();}catch(e){restore();await readAppearance();throw e;}restore();const identity=readAppearance();try{if(!pending())await load();}finally{await identity;}}
+ async function open(mode){
+  const previousScope=identityScope(),previousAppearance=character();
+  data=null;displayData=null;conversion=null;land=null;scope=null;appearance=null;lastKnownProfile=null;
+  try{scope=await api[mode]();}
+  catch(e){
+   restore();
+   const current=identityScope(),account=identityAccount();
+   const sameScope=current&&previousScope&&current.account===previousScope.account&&current.realm===previousScope.realm&&current.chainId===previousScope.chainId;
+   // Older injected adapters expose account identity only. The production
+   // adapter always supplies the complete scope before restoring a profile.
+   if(!appearance&&previousAppearance?.owner===account&&(sameScope||typeof api.identityScope!=="function"))appearance=previousAppearance;
+   if(!character())await readAppearance();
+   throw e;
+  }
+  restore();const identity=readAppearance();try{if(!pending())await load();}finally{await identity;}
+ }
  const state=()=>({scope,data,displayData,busy,conversion,land,character:character(),lastKnownProfile,stale:!data&&!!character(),pending:pending(),...(api.walletIdentity?{walletIdentity:api.walletIdentity()}:{}),gameplay:api.sessionStatus?.()??{available:false}});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
  async function preview(){

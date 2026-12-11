@@ -87,3 +87,11 @@
 /* Player preference is additive to the system reduced-motion setting. */
 html[data-reduce-ui-motion=true] :is(dialog,dialog[open],#station-panel,.entry-screen,.entry-shell,.entry-progress span),html[data-reduce-ui-motion=true] dialog::backdrop{animation:none;transition:none}
 html[data-reduce-ui-motion=true] :is(dialog,#station-panel,.storage-notice,.player-account,.movement,#village-game-hud) :is(button,a){animation:none;transition:none}
+
+/* Shared connection placket; no interaction or modal. */
+.rpc-connection-status{display:block;width:max-content;max-width:100%;box-sizing:border-box;padding:3px 7px;border:1px solid #3B2A14;border-radius:6px;background:#FBEFC9;color:#3B2A14;font:600 11px/1.25 var(--paper-body,sans-serif);white-space:nowrap;pointer-events:none}
+.rpc-connection-status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#B68A35;margin-right:5px}
+.rpc-connection-status[data-connection="connected"]::before{background:#56734B}
+.rpc-connection-status[data-connection="unavailable"]::before{background:#A34B3C}
+#village-game-hud>.rpc-connection-status{position:absolute;left:0;top:calc(100% + 5px)}
+.valley-hud>.rpc-connection-status{margin-top:4px}

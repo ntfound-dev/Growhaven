@@ -333,3 +333,13 @@ test("Candidate sessions use explicit profession policy and reject unrelated rea
   await assert.rejects(api.submit({action:"BuyListedTool",args:[]}),/manual/);
  }
 });
+
+test("Adena identity remains distinct from failed World RPC verification",async()=>{
+ let offline=true,connects=0;
+ const storage={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};
+ const api=createWorldWallet({wallet:{account:async()=>account,connect:async()=>{connects++;return account;}},rpc:{status:async()=>{if(offline)throw Error("network unavailable");return {height:1};}},storage,reader:{}});
+ await assert.rejects(api.resume(),/network unavailable/);
+ assert.deepEqual(api.walletIdentity(),{state:"connected",account});
+ await assert.rejects(api.submit({realm:WORLD_REALM,account},{action:"Claim",args:[]}),/session changed/);
+ offline=false;assert.equal((await api.resume()).account,account);assert.equal(connects,0);
+});

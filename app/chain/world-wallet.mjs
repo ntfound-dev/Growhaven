@@ -12,7 +12,7 @@ import {requestMemo,waitForWalletHash} from "./receipt-recovery.mjs";
 // Each session fixes a single verified realm. No native transfer or auto retry.
 export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall,preferExisting:isFullWorldRealm(realm),injectionWaitMs:isFullWorldRealm(realm)?2000:0}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm),gameplayFactory=null}={}){
  if(!isWorldRealm(realm)||(reader.realm!==undefined&&reader.realm!==realm))throw Error("Invalid World reader scope");
- const journal=pendingJournal(storage);let scope=null,busy=false,gameplay=null;
+ const journal=pendingJournal(storage);let scope=null,busy=false,gameplay=null,identity={state:"unknown",account:null};
  const sessionStatus=()=>({available:isFullWorldRealm(realm)&&!!gameplayFactory,...gameplay?.status()});
  const isDelegated=command=>!!gameplay?.status().active&&worldSessionActionAllowed(realm,command?.action);
  async function sessionAdmin(s,kind,confirmed){
@@ -28,13 +28,13 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
  function check(expected){if(!scope||!expected||scopeKey(expected)!==scopeKey(scope))throw Error("World wallet session changed");return scope;}
  async function open(resume=false){
   if(busy)throw Error("Wallet request in progress");
-  busy=true;scope=null;
-  try{const account=await (resume?wallet.account():wallet.connect());if(!validAddress(account))throw Error("Invalid wallet account");await rpc.status();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}
+  busy=true;scope=null;identity={state:"checking",account:null};
+  try{let account;try{account=await (resume?wallet.account():wallet.connect());if(!validAddress(account))throw Error("Invalid wallet account");}catch(e){identity={state:e.walletType==="NOT_CONNECTED"?"disconnected":e.walletType==="WALLET_LOCKED"?"locked":"unknown",account:null};throw e;}identity={state:"connected",account};await rpc.status();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}
   finally{busy=false;}
  }
  function recovery(s){return journal.read(check(s));}
  return {
-  available:true,connect:()=>open(),resume:()=>open(true),recovery,sessionStatus,isDelegated,
+  available:true,walletIdentity:()=>({...identity}),connect:()=>open(),resume:()=>open(true),recovery,sessionStatus,isDelegated,
   enableGameplay:(s,confirmed)=>sessionAdmin(s,"enable",confirmed),endGameplay:(s,confirmed)=>sessionAdmin(s,"end",confirmed),
   async read(s,before,assetBefore){
    const current=check(s);

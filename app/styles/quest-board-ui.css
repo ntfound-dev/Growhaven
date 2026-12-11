@@ -112,3 +112,6 @@
  #station-panel.quest-surface #quest-board-tabs button{min-height:50px;gap:3px}
  #station-panel.quest-surface #quest-board-tabs button::before{width:32px;height:32px;background-size:20px}
 }
+
+#station-panel.civic-surface:not(.station-recovery){--station-heading-size:20px;width:min(324px,calc(100vw - 24px));scroll-padding-top:44px}
+#station-panel.civic-surface:not(.station-recovery) .station-title{min-height:44px;padding:5px 10px}

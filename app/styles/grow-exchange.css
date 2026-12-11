@@ -45,7 +45,7 @@ body:has(.grow-exchange[open]) #station-panel{visibility:hidden}
 .exchange-order strong,.exchange-order p{flex-basis:100%}
 .exchange-empty{display:grid;justify-items:center;gap:6px;text-align:center;padding:12px 0}
 .exchange-empty img{width:64px;height:64px;object-fit:contain}
-.exchange-empty strong{font:700 18px/1.2 var(--paper-display)}
+.exchange-empty strong{font:700 16px/1.2 var(--paper-display)}
 .grow-exchange button.exchange-primary{
  width:100%;min-height:var(--paper-primary-height);margin-bottom:4px;padding:8px 10px;
  border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);
@@ -63,12 +63,12 @@ body:has(.grow-exchange[open]) #station-panel{visibility:hidden}
 /* The same exchange controller is embedded at Civic Hall; no nested dialog or frame. */
 #civic-exchange .grow-exchange-inline{width:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:visible;background:none}
 #civic-exchange .exchange-header{display:none}
-#civic-exchange .exchange-body{overflow:visible;padding:8px 12px 14px;gap:10px}
+#civic-exchange .exchange-body{overflow:visible;padding:6px 10px 10px;gap:8px}
 #civic-exchange .exchange-tabs button{background:var(--paper-chip);color:var(--paper-muted);border-color:transparent}
 #civic-exchange .exchange-tabs button[aria-pressed=true]{background:var(--paper-gold);color:var(--paper-ink);border-color:var(--paper-gold-line)}
-#civic-exchange .exchange-wallet strong{font-size:22px}
+#civic-exchange .exchange-wallet strong{font-size:19px}
 #civic-exchange .exchange-wallet small,#civic-exchange .exchange-body>p,#civic-exchange footer{font-size:12px}
-#civic-exchange .exchange-wallet button.exchange-primary{min-width:0;font-size:13px;min-height:44px;max-width:116px}
+#civic-exchange .exchange-wallet button.exchange-primary{min-width:0;font-size:12px;min-height:40px;max-width:100px;border-bottom-width:4px}
 #civic-exchange .exchange-listing{min-width:0}
 #civic-exchange .exchange-listing button{flex:none}
 #station-panel.civic-exchange-active #sync{display:none}
@@ -78,7 +78,18 @@ body:has(.grow-exchange[open]) #station-panel{visibility:hidden}
 .exchange-wallet-state[data-connected=true]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--paper-primary);margin-right:5px;vertical-align:1px}
 .exchange-wallet small:empty{display:none}
 .exchange-wallet [data-field=sync]{width:40px;min-height:40px;align-self:center;padding:0;display:grid;place-items:center}
-.exchange-empty{padding:10px 0;gap:4px}
+.exchange-empty{padding:8px 0;gap:4px}
 .exchange-empty img{width:44px;height:44px}
 .exchange-empty p{font:13px/1.4 var(--paper-body);max-width:220px}
 .exchange-body>p[role=status]{font:12px/1.4 var(--paper-body)}
+
+#civic-exchange .exchange-tabs button{min-height:36px;font:650 12px/1.2 var(--paper-body);padding:6px}
+#civic-exchange .exchange-wallet{gap:6px;padding-bottom:6px}
+#civic-exchange .exchange-wallet [data-field=sync]{width:36px;min-height:36px;font-size:16px}
+#civic-exchange .exchange-listing{gap:7px;padding:6px 0}
+#civic-exchange .exchange-listing img{width:40px;height:40px}
+#civic-exchange .exchange-listing strong{font-size:14px}
+#civic-exchange .exchange-listing p{font-size:11px}
+#civic-exchange .exchange-listing .exchange-price{font-size:15px}
+#civic-exchange .exchange-listing button{min-height:36px;padding:5px 9px;font:650 12px var(--paper-body);background:var(--paper-primary);color:var(--paper-on-wood);border-color:var(--paper-primary-line);border-bottom-width:3px}
+#civic-exchange .exchange-empty p{font-size:12px}

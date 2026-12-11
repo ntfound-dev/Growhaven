@@ -14,7 +14,7 @@ export const pricedScene=realm=>realm===WORLD_V013_REALM||realm===WORLD_V015_REA
 export function createVillageSession(api=createWorldWallet(),barterReader=null,{estate=null}={}){
  let scope=null,data=null,displayData=null,busy=false,lastCommand=null,conversion=null,land=null;
  const pending=()=>scope?api.recovery(scope):null;
- const state=()=>({scope,data,displayData,busy,conversion,land,pending:pending(),gameplay:api.sessionStatus?.()??{available:false}});
+ const state=()=>({scope,data,displayData,busy,conversion,land,pending:pending(),...(api.walletIdentity?{walletIdentity:api.walletIdentity()}:{}),gameplay:api.sessionStatus?.()??{available:false}});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
  async function preview(){
   if(!scope||!pending())return;

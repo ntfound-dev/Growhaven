@@ -17,7 +17,7 @@ export function estateLandscape(role){
  if(role==="Craftsman")return [
   fixture("timberShelter",-19,13,2.7),fixture("timber",-19,19,1.9),
   fixture("crate",-16,17,.72,[1.2]),fixture("barrel",-21.5,17,.5),
-  fixture("displayShelter",20.5,-5,2.6),fixture("crate",20.5,0,.72,[1.2]),fixture("barrel",22,0,.5),fixture("lamp",-10,9,.35),
+  fixture("displayShelter",20.5,-5,2.6),fixture("forgeShelter",17,-17,2.65),fixture("crate",20.5,0,.72,[1.2]),fixture("barrel",22,0,.5),fixture("lamp",-10,9,.35),
   fixture("bench",-19,-4,1.1),fixture("lamp",1,-8,.35),
   fixture("crate",16,-17,.72,[1.2]),fixture("barrel",18,-17,.5)
  ];
@@ -36,4 +36,18 @@ export function outdoorWorkPoints(role,placed){
 export function outdoorWorkCommand(point,role){
  if(!point||!((role==="Chef"&&point.id==="estate-water"&&point.action==="GatherKitchenWater")||(role==="Craftsman"&&point.id==="estate-timber"&&point.action==="GatherWood")))return null;
  return {action:point.action,args:[]};
+}
+
+const productionSpecs=Object.freeze([
+ {role:"Chef",fixture:"teaShelter",id:"estate-drinks",label:"Drinks pavilion",kind:"brew",facility:"well",productionStation:"drink"},
+ {role:"Craftsman",fixture:"timberShelter",id:"workshop-saw",label:"Outdoor sawmill",kind:"saw",facility:"workshop",productionStation:"saw",item:"plank",dx:2.1,dz:0,yaw:-Math.PI/2},
+ {role:"Craftsman",fixture:"forgeShelter",id:"workshop-forge",label:"Outdoor forge",kind:"forge",facility:"workshop",productionStation:"forge",item:"ironIngot"}
+]);
+export function outdoorProductionPoints(role,placed){
+ return productionSpecs.filter(s=>s.role===role).flatMap(s=>placed.filter(p=>p.kind===s.fixture).map(p=>({...s,x:p.x+(s.dx??0),z:p.z+(s.dz??2.2),yaw:s.yaw??Math.PI,outside:true})));
+}
+// Only recipes assigned to a successfully placed outdoor station move outside.
+export function estateRecipeAt(item,recipe,point,available=[]){
+ const assigned=available.find(p=>p.productionStation===recipe?.station&&(!p.item||p.item===item));
+ return point?!!assigned&&assigned.id===point.id:!assigned;
 }

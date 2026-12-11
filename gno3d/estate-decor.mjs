@@ -38,6 +38,7 @@ export function buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane
   box(g,0,.66,-.76,2.55,1.15,.65,0xb18a60);
   box(g,0,1.28,-.76,2.7,.12,.78,0xe5c79c);
   for(const a of [-.65,0,.65]){cyl(g,a,1.43,-.76,.13,.17,.22,0xe9e0c8,8);}
+  box(g,-.85,1.53,-.76,.55,.42,.43,0x59696b);box(g,-.85,1.8,-.76,.45,.13,.35,0x59696b);
   obstacles.push(rect(x,z-.76,2.7,.8));
  };
  const timberShelter=(x,z)=>{
@@ -52,6 +53,16 @@ export function buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane
   for(const a of [-.7,0,.7])box(g,a,1.15,-.75,.34,.36,.4,0xc3a57e);
   obstacles.push(rect(x,z-.75,2.3,.72));
  };
+ const forgeShelter=(x,z)=>{
+  const g=shelter(x,z,"Iron forge",0x8c6550);
+  box(g,-.65,.53,-.65,1.18,1.06,.95,0x81766a);
+  box(g,-.65,1.09,-.65,1.05,.12,.84,0x343a3a);
+  box(g,-.65,1.18,-.65,.66,.08,.55,0xd48043);
+  box(g,-.95,1.86,-1.02,.44,1.48,.44,0x81766a);
+  box(g,.65,.42,-.45,.58,.84,.58,0x966b48);
+  box(g,.65,.96,-.45,1.05,.23,.43,0x515d60);
+  obstacles.push(rect(x-.65,z-.65,1.2,1.0),rect(x+.65,z-.45,1.05,.65));
+ };
  const recipeWell=(x,z)=>{
   const g=group(x,z);
   cyl(g,0,.4,0,.85,.94,.8,0xb5aa98,12);
@@ -63,7 +74,7 @@ export function buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane
   sign("Recipe water",x,z+1,2.1,{timber:true,width:2.6});
   obstacles.push(rect(x,z,1.95,1.8));
  };
- const draw={flowers,bench,lamp,crate,barrel,timber,gardenTable,teaShelter,timberShelter,displayShelter,recipeWell},placed=[];
+ const draw={flowers,bench,lamp,crate,barrel,timber,gardenTable,teaShelter,timberShelter,displayShelter,forgeShelter,recipeWell},placed=[];
  for(const item of estateLandscape(estate.role)){
   if(!fixtureClear(item,paved,obstacles))continue;
   draw[item.kind](item.x,item.z,...item.args);placed.push(item);

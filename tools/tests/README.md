@@ -15,7 +15,7 @@ Tests are grouped by the boundary they exercise, not by the release number.
 | benchmarks/gno/v013/ | Contract index scaling benchmarks | Benchmarks V0.1.3 |
 | fixtures/ | Test data, Redis helper and retired UI regression fixtures | Not a standalone suite |
 
-Run npm ci followed by npm test for all JavaScript unit suites. Use npm run check for syntax, import graph, lint and unit tests; npm run build creates the public frontend. Integration suites require a disposable local Redis instance. Browser suites use the matching build and Playwright Chromium.
+Run `make install` followed by `make test` for all JavaScript unit suites. Individual targets: `make test-fe`, `make test-be`, `make test-api`, and `make test-sc` (JavaScript contract checks plus native World and GROW tests). `make test-sc-runtime` runs the current signed V015 suite in a disposable local node. `make test-be-integration` and `make test-api-integration` require a disposable Redis on loopback port 6379; do not run them concurrently against the same Redis. No historical runtime suite or million-player benchmark runs automatically. See [local prerequisites](../script/README.md#local-development). Use npm run check for syntax, import graph, lint and unit tests; npm run build creates the public frontend. Integration suites require a disposable local Redis instance. Browser suites use the matching build and Playwright Chromium.
 
 Gno package-native *_test.gno files remain alongside their packages in contracts/gno because the Gno runner discovers them there. The test orchestration and standalone benchmark sources are in this directory. Historical suites and large contract benchmarks remain manual; they are not run for ordinary frontend changes.
 

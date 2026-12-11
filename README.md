@@ -8,12 +8,14 @@ A 3D farming, ranching, business and life simulation on Gno.land, developed by D
 
 ## Run locally
 
-Node.js 24 recommended.
+Node.js 24 and GNU Make recommended.
 
 ```sh
-npm ci
-npm run dev
+make install
+make fe
 ```
+
+Use `make help` for backend, API, smart contract and local test commands. See [local development](tools/script/README.md) for prerequisites.
 
 Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
 

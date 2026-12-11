@@ -31,10 +31,14 @@ contracts/
 
 ## World assembly
 
-The [release builder](../../script/prepare-v015-release.py) assembles the canonical World base and active feature modules. These modules are not duplicate contracts or independently deployed profession realms. New World development belongs in the canonical source and its feature modules, not in legacy.
+The [release builder](../../tools/release/prepare/prepare-v015-release.py) assembles the canonical World base and active feature modules. These modules are not duplicate contracts or independently deployed profession realms. New World development belongs in the canonical source and its feature modules, not in legacy.
 
 The settlement release builders expect an exact source file set, so the settlement directory intentionally has no separate README. See the [marketplace documentation](../../docs/teknis/marketplace.md).
 
 ## Release status
 
 [Current status](../../docs/teknis/current-status.md) · [Architecture](../../docs/teknis/architecture.md) · [Deployment](../../docs/teknis/deployment.md)
+
+## Local commands
+
+Use `make sc` to start a disposable local node, `make test-sc` for contract checks and native tests, and `make test-sc-runtime` for signed V015 local tests. See [local prerequisites](../../tools/script/README.md#local-development). These commands do not deploy to Onyx.

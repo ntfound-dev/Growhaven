@@ -117,3 +117,10 @@ export function presenceNamespace(environment,world){
  if(!["production","preview"].includes(environment)||!["legacy","v012","v013","v015"].includes(world))throw Error("Invalid presence scope");
  return "growhaven:presence:"+environment+(world==="legacy"?"":":"+world);
 }
+
+// Estate rooms are anonymous guest-only spaces, never proof of host identity.
+// Derive the key from the validated public property owner, not a client key.
+export function estatePresenceNamespace(environment,world,owner){
+ if(world!=="v015"||typeof owner!=="string"||!/^g1[02-9ac-hj-np-z]{38}$/.test(owner))throw Error("Invalid estate presence scope");
+ return presenceNamespace(environment,world)+":estate:"+createHash("sha256").update(owner).digest("hex");
+}

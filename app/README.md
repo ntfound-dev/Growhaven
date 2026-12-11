@@ -68,5 +68,8 @@ The profession folders contain frontend-specific behavior, not separate contract
 | professions/farmer/crop-meshes.mjs | Instanced crop geometry, growth appearance and per-crop colors. |
 | village/village-minimap.mjs | SVG map projection, stations, roads and outdoor markers. |
 | player/journal-inventory.mjs | Inventory grouping, bag capacity and character needs rendering. |
+| world/farm-cottage.mjs | Farmhouse and warehouse geometry, furniture, doors, collision and equipment racks. |
+| world/pond-scene.mjs | Pond geometry, bank, refill platform and animated fish, reeds and ripples. |
+| market/farm-shop-scene.mjs | Local farm shop models, counters, signs and merchant meshes; no trading authority. |
 
 The existing page entry points coordinate scene lifecycle and UI. Extract cohesive helpers with explicit dependencies; do not introduce a second transaction controller or duplicate state. Existing public module exports are retained for compatibility.

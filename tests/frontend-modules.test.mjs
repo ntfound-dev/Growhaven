@@ -94,3 +94,60 @@ test("journal needs render actual values and keep unavailable inventory explicit
  assert.deepEqual(rows.map(r=>r.dataset.need),["energy","satiety","hydration","happiness"]);
  assert.deepEqual(rows.map(r=>r.children[2].value),[60,40,80,90]);
 });
+
+import {buildPondScene} from "../app/world/pond-scene.mjs";
+import {buildFarmCottage} from "../app/world/farm-cottage.mjs";
+import {createFarmShopScene} from "../app/market/farm-shop-scene.mjs";
+import {POND,REFILL} from "../app/world/pond.mjs";
+import {SHOPS} from "../app/world/layout.mjs";
+
+function sceneFixture(){
+ const scene=new T.Scene(),meshes=createSceneMeshes(T);
+ const group=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;};
+ return {T,scene,group,...meshes};
+}
+test("pond scene retains bank coordinates and advances animation",()=>{
+ const ctx=sceneFixture(),p=buildPondScene({...ctx,rand:()=>.5});
+ assert.deepEqual(p.pond.position.toArray(),[POND.x,0,POND.z]);
+ assert.deepEqual(p.landing.position.toArray(),[REFILL.x,0,REFILL.z]);
+ assert.equal(p.landing.children.length,5);
+ p.updatePond(1);
+ assert.ok(p.pond.children.length>10);
+});
+test("farm cottage preserves a real door, furniture and collision data",()=>{
+ const ctx=sceneFixture(),room=buildFarmCottage({...ctx,v012Mode:false},4,7,"Home",false);
+ assert.equal(room.x,4);assert.equal(room.z,7);
+ assert.equal(room.name,"Home");assert.equal(room.warehouse,false);
+ assert.ok(room.colliders.length>4);
+ assert.ok(room.hinge.isGroup);assert.ok(room.furniture.children.length>0);
+ assert.equal(room.lamp.visible,false);
+});
+test("farm shop scene keeps merchant ownership local to its builder",()=>{
+ const a=sceneFixture(),b=sceneFixture();
+ const first=createFarmShopScene({...a,networkMode:false,fullMode:false}),second=createFarmShopScene({...b,networkMode:false,fullMode:false});
+ assert.notEqual(first.merchants,second.merchants);
+ assert.deepEqual(first.merchants,[]);
+ assert.equal(typeof first.createShop,"function");
+ assert.equal(typeof first.createToolShed,"function");
+ assert.equal(typeof first.createVillageShop,"function");
+});
+
+test("warehouse and all farm shop variants construct without wallet access",()=>{
+ const oldDocument=globalThis.document;
+ globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>({fillRect(){},strokeRect(){},fillText(){}})})};
+ try{
+  const ctx=sceneFixture(),eggModel=(node,x,y,z)=>ctx.ball(node,x,y,z,.1,0xffffff),milkJug=node=>ctx.box(node,0,.2,0,.2,.4,.2,0xffffff);
+  const room=buildFarmCottage({...ctx,eggModel,milkJug,v012Mode:false},4,7,"Warehouse",true);
+  assert.equal(room.warehouse,true);
+  assert.equal(room.stored.wheat.length,6);
+  assert.equal(room.stored.eggs.length,4);
+  assert.ok(room.storagePoint);
+  const shops=createFarmShopScene({...ctx,eggModel,networkMode:false,fullMode:false});
+  for(const shop of SHOPS){
+   if(shop.id==="tools")shops.createToolShed(shop);
+   else if(shop.id==="poultry"||shop.id==="cafe")shops.createVillageShop(shop);
+   else shops.createShop(shop);
+  }
+  assert.equal(shops.merchants.length,SHOPS.length);
+ }finally{if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;}
+});

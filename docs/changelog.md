@@ -1,5 +1,7 @@
 # Changelog
 
+- Extract farm cottage, pond and shop scene construction from the main farm controller while preserving geometry and collision.
+
 - Extract farmer crop meshes, village minimap rendering and journal inventory/needs presentation from the scene and panel controllers.
 
 - Extract village session state, wallet feedback, journal model, terrain, primitive meshes and village movement into dedicated modules; preserve the existing module exports.

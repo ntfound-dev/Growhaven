@@ -1,3 +1,6 @@
+import {buildPondScene} from "../world/pond-scene.mjs";
+import {buildFarmCottage} from "../world/farm-cottage.mjs";
+import {createFarmShopScene} from "../market/farm-shop-scene.mjs";
 import {createCropMeshes} from "../professions/farmer/crop-meshes.mjs";
 import {createSceneMeshes} from "../world/scene-meshes.mjs";
 import {surfaceTexture,makeRoadGeometry} from "../world/farm-terrain.mjs";
@@ -11,9 +14,9 @@ import {mountFarmMap} from "../professions/farmer/farm-map.mjs";
 import {createGameNotice} from "../ui/game-notice.mjs";
 import {mountFarmerCare,starterLandTitle,parseFarmEquipment} from "../professions/farmer/farmer-care.mjs";
 import {createProfessionEquipmentReader} from "../chain/profession-equipment.mjs";
-import {buildProfessionToolRack,usableEquipment} from "../world/profession-tool-scene.mjs";
+import {usableEquipment} from "../world/profession-tool-scene.mjs";
 import {mountFarmWeather} from "../professions/farmer/farm-weather.mjs";
-import {buildFarmerToolRack,createFarmerRackReader,carriedFarmerTool} from "../professions/farmer/farmer-warehouse-scene.mjs";
+import {createFarmerRackReader,carriedFarmerTool} from "../professions/farmer/farmer-warehouse-scene.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud,updateFarmResourceHud} from "../ui/world-hud.mjs?v=resource26";
 import {mountGameViewport} from "../ui/visible-viewport.mjs?v=ranch18";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedFieldBatch,extraLandCrops} from "../professions/farmer/unified-fields.mjs";
@@ -39,7 +42,7 @@ import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ran
 import {buildRanchScene} from "../professions/rancher/ranch-scene.mjs?v=ranch18";
 import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "../professions/rancher/ranch-player.mjs?v=ranch18";
 import {createRanchProps} from "../professions/rancher/ranch-props.mjs?v=ranch18";
-import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "../world/rooms.mjs";
+import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,cameraHit,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "../world/rooms.mjs";
 import {farmRoads,farmHouses,farmShops,COOP} from "../world/layout.mjs";
 import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,MEALS,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "../professions/rancher/poultry.mjs";
 import {shopBounds,shopFront,nearShop,maxTrade,trade,offer} from "../market/trade.mjs";
@@ -47,7 +50,7 @@ import {STALLS,gateState,toggleGate,updateGate,gateBlocks,gateClear,cowPose,inPe
 import {GRASS_PATCHES,TREES,BARN,GATE,FEED_MS,grassGrowth,treeGrowth,natureAction,barnColliders,landscapeClear,grassPatchClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees,treeOccludes} from "../world/nature.mjs";
 import {makeWorkRoute,chainWorkRoute,chainVisualDelta,farmWorkPose,fieldWorkTargets,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "../professions/farmer/workpath.mjs?v=work28";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "../professions/farmer/gear.mjs";
-import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "../world/pond.mjs";
+import {POND,REFILL,pondColliders,canRefillAt} from "../world/pond.mjs";
 import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads} from "../chain/world-farm.mjs?v=ranch18";
 import {resolveWorkspaceEntry} from "../professions/farmer/farm-workspaces.mjs";
 import {mountWorldPanel} from "../player/world-profile-panel.mjs?v=journal17";
@@ -111,58 +114,7 @@ let rng=121;function rand(){rng=(rng*1664525+1013904223)>>>0;return rng/42949672
 // Natural pond: a single shared organic outline defines the water and its collision.
 // Layered banks, shallow gradient, transparent surface and animated ripples.
 buildArea="irrigation";
-const pond=group(POND.x,POND.z);
-function pondDisk(scale,y,colors,opacity=1){
- const v=[0,y,0],c=[],ix=[],center=new T.Color(colors[0]),edge=new T.Color(colors[1]);
- c.push(center.r,center.g,center.b);
- const count=64;
- for(let j=0;j<count;j++){const q=pondPoint(j*Math.PI*2/count,scale);v.push(q.x,y,q.z);c.push(edge.r,edge.g,edge.b)}
- for(let j=0;j<count;j++)ix.push(0,(j+1)%count+1,j+1);
- const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(v,3));geo.setAttribute("color",new T.Float32BufferAttribute(c,3));geo.setIndex(ix);geo.computeVertexNormals();
- const m=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.85,transparent:opacity<1,opacity,depthWrite:opacity===1,side:T.DoubleSide}));m.receiveShadow=true;pond.add(m);return m
-}
-pondDisk(1.18,.035,[0x9a9b59,0x9aaa63]);
-pondDisk(1.105,.048,[0x9c8155,0xc0a276]);
-pondDisk(1.00,.058,[0x215e68,0x80b9a1]);
-const water=pondDisk(1,.145,[0x367f93,0x86c9bb],.42);water.material.roughness=.23;water.renderOrder=2;
-const ripples=[];
-for(let j=0;j<7;j++){
- const r=new T.Mesh(new T.RingGeometry(.22,.248,40,1),new T.MeshBasicMaterial({color:0xd4f8eb,transparent:true,opacity:.25,depthWrite:false,side:T.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.set(Math.cos(j*2.4)*2.2,.157,Math.sin(j*2.4)*1.3);r.renderOrder=3;pond.add(r);ripples.push(r)
-}
-const reeds=[],lilies=[],fish=[];
-for(let i=0;i<29;i++){
- const t=i*2.39996,q=pondPoint(t,1.10+rand()*.055);
- if(Math.abs(q.z)<.95&&q.x>0)continue; // keep the east-bank filling station clear
- const stone=ball(pond,q.x,.105,q.z,.12+rand()*.25,i%3===0?0x908e7c:0xb5ae95);stone.scale.set(1+rand()*.45,.5+rand()*.3,.85);stone.rotation.y=rand()*6.28
-}
-for(const t of [.65,1.25,2.1,2.95,3.9,4.7,5.35]){
- const q=pondPoint(t,1.035),clump=new T.Group();pond.add(clump);clump.position.set(q.x,.07,q.z);
- for(let j=0;j<6;j++){const x=(rand()-.5)*.42,z=(rand()-.5)*.40,h=.49+rand()*.55;const blade=mesh(clump,new T.ConeGeometry(.048,h,4),j%2?0x5e8942:0x87a95b,x,h/2,z);blade.rotation.z=(rand()-.5)*.4;
-  if(j%3===0){const stalk=mesh(clump,new T.CylinderGeometry(.017,.024,h,5),0x6c8e48,x,h/2,z);mesh(clump,new T.CapsuleGeometry(.052,.16,2,6),0x8c653e,x,h+.07,z)}
- }reeds.push(clump)
-}
-for(const [x,z,r,rot] of [[-2.1,.7,.39,.8],[-2.55,.25,.30,2],[-1.65,1.24,.34,3],[1.75,-1.08,.35,1.6],[2.25,-.78,.28,0]]){
- const node=new T.Group();pond.add(node);node.position.set(x,.163,z);
- const pad=new T.Mesh(new T.CircleGeometry(r,24,0,Math.PI*1.84),mat(0x558c4d));pad.rotation.x=-Math.PI/2;pad.rotation.z=rot;node.add(pad);
- if(r>.32){for(let k=0;k<6;k++){const a=k*Math.PI/3;const petal=ball(node,Math.cos(a)*.085,.055,Math.sin(a)*.085,.075,0xf1c4c8);petal.scale.set(1,.44,1)}ball(node,0,.082,0,.045,0xe5bf63)}lilies.push(node)
-}
-for(let i=0;i<5;i++){
- const node=new T.Group();pond.add(node);
- const body=ball(node,0,0,0,.18,i%2?0xc87e3d:0xe6c16a);body.scale.set(.64,.22,1.55);body.castShadow=false;
- const tail=new T.Group();node.add(tail);tail.position.z=-.23;
- const fin=mesh(tail,new T.ConeGeometry(.12,.25,3),i%2?0x9c5d36:0xcb9650,0,0,-.08);fin.rotation.x=-Math.PI/2;fin.scale.set(1,1,.22);fin.castShadow=false;
- const eye=ball(node,.075,.018,.20,.025,0x34423f);eye.castShadow=false;const eye2=ball(node,-.075,.018,.20,.025,0x34423f);eye2.castShadow=false;
- fish.push({node,tail,i})
-}
-// Small timber standing platform at the reachable fill spot; it stays entirely on the bank.
-const landing=group(REFILL.x,REFILL.z);
-for(let i=0;i<5;i++)box(landing,0,.055,-.52+i*.26,1.00,.11,.24, i%2?0xb28b59:0xc29b67);
-function updatePond(t){
- for(let i=0;i<ripples.length;i++){const r=ripples[i],f=(t*.26+i/7)%1;r.scale.setScalar(.65+f*3.4);r.material.opacity=.26*Math.sin(f*Math.PI)}
- for(let i=0;i<fish.length;i++){const f=fish[i],q=fishPose(i,t);f.node.position.set(q.x,q.y,q.z);f.node.rotation.y=q.yaw;f.tail.rotation.y=Math.sin(t*9+i)*.45}
- for(let i=0;i<reeds.length;i++)reeds[i].rotation.z=Math.sin(t*1.2+i)*.055;
- for(let i=0;i<lilies.length;i++)lilies[i].position.y=.163+Math.sin(t*1.5+i)*.004
-}
+const {updatePond}=buildPondScene({T,group,box,ball,mesh,mat,rand});
 buildArea="shared";
 const forest=[];
 function tree(x,z,variant=0){
@@ -338,219 +290,10 @@ function updateNature(time,now,dt){
 }
 
 buildArea="shared";
-function cottage(x,z,name,variant){
- const g=group(x,z),shell=new T.Group(),roof=new T.Group(),furniture=new T.Group();
- g.add(shell,roof,furniture);
- const w=6.2,d=5.6,h=2.85,front=d/2,doorW=1.65,th=.22;
- const room={x,z,w,d,front,doorW,name,warehouse:variant,g,roof,shell,furniture,walls:[],colliders:[],open:false,progress:0};
- function wall(side,cx,cy,cz,ww,hh,dd){
- const m=box(shell,cx,cy,cz,ww,hh,dd,0xe5cf9b);
- room.walls.push({side,m});
- // A permanent solid lower wall remains visible even in camera cutaway.
- if(hh>1){box(g,cx,.29,cz,ww,.58,dd+.02,0xc9ac7d);box(g,cx,.59,cz,ww,.055,dd+.055,0xe9d2a5)}
- return m
-}
- function solid(cx,cz,ww,dd){room.colliders.push(rect(x+cx,z+cz,ww,dd))}
- // Floor with wooden planks, threshold and foundation.
- box(g,0,.035,0,w,.08,d,0x9e7750);
- for(let i=0;i<10;i++)box(g,-w/2+.31+i*.62,.082,0,.607,.02,d-.2,i%3===0?0xc2a177:0xb79669);
- box(g,0,.045,front+.31,doorW+.6,.09,.65,0xb5a18a);
- // Four walls; front has a real doorway, not a painted-on door.
- wall("back",0,h/2,-d/2,w,h,th);
- for(const s of [-1,1]){
-  const side=s<0?"left":"right";wall(side,s*w/2,h/2,0,th,h,d);
-  const fw=(w-doorW)/2,cx=s*(doorW/2+fw/2);
-  wall("front",cx,h/2,front,fw,h,th);
- }
- wall("front",0,2.58,front,doorW,.54,th);
- room.colliders.push(...roomWalls(room));
- const trim=new T.Group();g.add(trim);
- for(const s of [-1,1]){room.walls.push({side:"front",m:box(trim,s*(doorW/2+.05),1.18,front,.13,2.36,.32,0x77543c)});box(trim,s*(doorW/2+.05),.29,front,.13,.58,.32,0x77543c)}
- room.walls.push({side:"front",m:box(trim,0,2.36,front,doorW+.3,.16,.32,0x77543c)});
- const hinge=new T.Group();hinge.position.set(-doorW/2,0,front);g.add(hinge);room.hinge=hinge;
- box(hinge,doorW/2,1.15,0,doorW-.06,2.25,.13,0x8e5e3c);
- for(const yy of [.32,1.14,1.94])box(hinge,doorW/2,yy,.08,doorW-.15,.09,.035,0x6f462e);
- ball(hinge,doorW-.22,1.12,.12,.085,0xe5b956);ball(hinge,doorW-.22,1.12,-.12,.085,0xe5b956);
- // Gable roof: two slopes, ridge and chimney. Roof is removed in cutaway mode.
- const slope=Math.atan2(1.45,w/2+.32),length=Math.hypot(w/2+.32,1.45);
- for(const s of [-1,1]){const r=box(roof,s*(w/2+.32)/2,h+.64,0,length,.20,d+.65,variant?0x68847a:0xad6244);r.rotation.z=-s*slope}
- box(roof,0,h+1.41,0,.17,.19,d+.68,0x79523e);
- if(!variant)box(roof,1.45,h+.89,-.85,.55,1.55,.55,0x815a46);
- // Roof shingle detail is instanced: both slopes cost a single extra draw call.
- const shingles=new T.InstancedMesh(new T.BoxGeometry(.49,.055,.62),new T.MeshStandardMaterial({color:0xffffff,roughness:.95}),154);
- const tile=new T.Object3D(),shade=new T.Color();let tileN=0;
- for(const side of [-1,1])for(let row=0;row<7;row++)for(let col=0;col<11;col++){
-  const u=(row-3)*.48;tile.position.set(side*(w/2+.32)/2+u*Math.cos(slope),h+.64-side*u*Math.sin(slope)+.125,-(d+.65)/2+.30+col*.56);
-  tile.rotation.set(0,0,-side*slope);tile.updateMatrix();shingles.setMatrixAt(tileN,tile.matrix);
-  shade.setHex(variant?[0x68847a,0x78958a,0x607c73][(row+col)%3]:[0xad6244,0xbd7650,0xa45d41][(row+col)%3]);shingles.setColorAt(tileN++,shade);
- }
- shingles.count=tileN;shingles.castShadow=true;shingles.receiveShadow=true;roof.add(shingles);
- for(const side of [-1,1])for(const zEdge of [-d/2-.34,d/2+.34]){const fascia=box(roof,side*(w/2+.32)/2,h+.64,zEdge,length+.05,.18,.12,0x805a3f);fascia.rotation.z=-side*slope;}
- // Close the exposed gables with triangular wall panels.
- const shape=new T.Shape();shape.moveTo(-w/2,0);shape.lineTo(w/2,0);shape.lineTo(0,1.38);shape.closePath();
- for(const side of [-1,1]){const panel=mesh(roof,new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false}),variant?0xb28b5e:0xe5cf9b,0,h,side*(d/2)-.06)}
- if(variant){
-  box(g,0,2.60,front+.20,1.76,.30,.11,0x785438);
-  const signCanvas=document.createElement("canvas");signCanvas.width=256;signCanvas.height=48;const sc=signCanvas.getContext("2d");sc.fillStyle="#785438";sc.fillRect(0,0,256,48);sc.fillStyle="#f5e6bb";sc.font="bold 28px sans-serif";sc.textAlign="center";sc.textBaseline="middle";sc.fillText("WAREHOUSE",128,24);
-  const st=new T.CanvasTexture(signCanvas);st.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(1.68,.29),new T.MeshBasicMaterial({map:st}));sign.position.set(0,2.60,front+.27);g.add(sign);
- }
- for(const s of [-1,1]){const win=box(shell,s*1.86,1.65,front+.13,1.02,.86,.10,0x6a99a3);room.walls.push({side:"front",m:win});for(const yy of [-.44,.44])room.walls.push({side:"front",m:box(shell,s*1.86,1.65+yy,front+.19,1.16,.08,.10,0xf0d6a0)});room.walls.push({side:"front",m:box(shell,s*1.86,1.65,front+.19,.08,.86,.10,0xf0d6a0)})}
- // Window boxes, timber corners and lanterns stay within the facade/roof footprint
- // and participate in the same camera cutaway as the front wall.
- for(const side of [-1,1]){
-  const xw=side*1.86;
-  room.walls.push({side:"front",m:box(shell,xw,1.12,front+.18,1.24,.22,.24,0x936b45)});
-  if(!variant)for(let i=0;i<5;i++){const x=xw-.46+i*.23;room.walls.push({side:"front",m:ball(shell,x,1.27,front+.22,.12,i%2?0x7e9d56:0xdcb36d)});}
-  for(const y of [.74,2.44])room.walls.push({side:"front",m:box(shell,side*(w/2-.12),y,front+.11,.19,.26,.12,0x886443)});
-  room.walls.push({side:"front",m:box(shell,side*(doorW/2+.37),2.0,front+.17,.16,.27,.20,0x72543d)});
-  room.walls.push({side:"front",m:box(shell,side*(doorW/2+.37),2.0,front+.28,.10,.17,.06,0xe5b966)});
- }
- // Interior furniture sits on the same walkable world, with independent collision.
- if(!variant){
- box(furniture,-1.8,.34,-1.6,1.52,.51,1.8,0x805b41);box(furniture,-1.8,.67,-1.6,1.42,.22,1.72,0xf2e6ce);box(furniture,-1.8,.83,-1.97,1.28,.18,.58,0xe7eee4);box(furniture,-1.8,.81,-1.23,1.42,.13,1.04,variant?0x658c84:0xb96c55);box(furniture,-1.8,.85,-2.48,1.55,1.02,.16,0x6c4d38);solid(-2.04,-1.72,1.99,2.05);
- box(furniture,1.95,.53,-1.95,1.38,.96,.91,0x996c47);box(furniture,1.95,1.04,-1.95,1.51,.13,1.03,0xc79d62);solid(2.12,-2.06,1.76,1.36);
- for(let i=0;i<3;i++)box(furniture,1.95,.33+i*.29,-1.45,1.15,.23,.06,0xb38353);
- box(furniture,2.04,.69,.38,1.37,.13,1.06,0xc89b61);for(const xx of [1.5,2.58])for(const zz of [0,.76])box(furniture,xx,.36,zz,.12,.60,.12,0x845b41);solid(2.14,.38,1.72,1.16);
-  // Small wooden stool beside the table, with a clear aisle to the door.
-  box(furniture,HOME_SEAT.x,HOME_SEAT.top-.05,HOME_SEAT.z,.54,.10,.54,0xc89b61);for(const dx of [-.19,.19])for(const dz of [-.19,.19])box(furniture,HOME_SEAT.x+dx,.17,HOME_SEAT.z+dz,.075,.34,.075,0x845b41);solid(HOME_SEAT.x,HOME_SEAT.z,.54,.54);
- const vase=mesh(furniture,new T.CylinderGeometry(.12,.17,.25,9),0x6e9790,2.18,.9,.34);ball(furniture,2.18,1.12,.34,.20,0x71964a);
- box(furniture,0,.108,-.33,1.42,.015,1.62,0x69877a);for(const s of [-1,1])box(furniture,s*.63,.12,-.33,.08,.015,1.45,0xe3c58b);
- }else{
-  // Walkable storage room: racks at the rear and sides, open central aisle.
-  const stored=Object.fromEntries(STORAGE_ITEMS.map(k=>[k,[]]));room.stored=stored;
-  for(const side of [-1,1]){
-   const xx=side*2.17;
-   for(const zz of [-2.24,-.75])for(const yy of [.10,1.12])box(furniture,xx,yy,zz,.98,.13,1.45,0xa77b4a);
-   for(const dx of [-.48,.48])for(const zz of [-2.95,-1.52,-.03])box(furniture,xx+dx,.82,zz+.25,.11,1.63,.11,0x745337);
-   solid(xx,-1.48,1.14,2.90);
-  }
-  const counter=group(x,z);g.remove(counter);scene.remove(counter);g.add(counter);counter.position.set(0,0,-2.06);
-  box(counter,0,.43,0,1.30,.70,.84,0x92704a);box(counter,0,.84,0,1.48,.14,.96,0xd1ae76);solid(0,-2.06,1.48,.96);
-  for(let i=0;i<6;i++){
-   const sack=new T.Group();furniture.add(sack);sack.position.set(-2.17,.32+Math.floor(i/3)*1.02,-2.20+(i%3)*.52);
-   const bag=ball(sack,0,0,0,.25,0xd5b780);bag.scale.set(.9,1.17,.9);box(sack,0,.24,0,.15,.09,.15,0x987340);stored.wheat.push(sack);
-   const crate=new T.Group();furniture.add(crate);crate.position.set(2.17,.34+Math.floor(i/3)*1.02,-2.20+(i%3)*.52);
-   box(crate,0,0,0,.43,.40,.43,0xa97b49);for(const yy of [-.12,.12])box(crate,0,yy,.225,.43,.065,.03,0xe0b17a);stored.seeds.push(crate);
-  }
-  for(let i=0;i<3;i++){const bottle=new T.Group();counter.add(bottle);bottle.position.set(-.43+i*.42,.98,.03);milkJug(bottle);stored.milk.push(bottle)}
-  for(let i=0;i<4;i++){const egg=eggModel(counter,-.45+i*.28,.93,.28);stored.eggs.push(egg)}
-  for(let i=0;i<VEGETABLES.length;i++){
-   const id=VEGETABLES[i],c=CROPS[id],side=i%2?1:-1,x=side*2.17,z=-.89+Math.floor(i/2)*.24,y=1.28;
-   const display=new T.Group();furniture.add(display);display.position.set(x,y,z);
-   for(let k=0;k<3;k++){const item=ball(display,(k-1)*.11,0,0,.085,c.color);item.scale.set(id==="carrot"?.55:1,id==="carrot"||id==="corn"?1.6:.85,1)}
-   stored[id].push(display);
-   const seedBag=ball(furniture,x,.28,z,.095,0xd9be8b);seedBag.scale.set(.85,1.2,.85);stored[c.seedKey].push(seedBag);
-  }
-  room.storagePoint={x,z:z-.77};
-  if(v012Mode){room.farmerRack=buildFarmerToolRack({T,parent:furniture,box,mesh});room.ranchRack=buildProfessionToolRack({T,parent:furniture,box,mesh,role:"Rancher",positions:[[-2.17,.22,-2.05],[-2.17,1.2,-1.35],[2.17,.65,-1.95],[2.17,.2,-.75],[0,.93,-2.06]]});room.ranchRack.root.visible=false;}
- }
- const lamp=new T.PointLight(0xffd6a0,6,8,2);lamp.position.set(0,2.2,-.6);lamp.visible=false;g.add(lamp);room.lamp=lamp;
- houses.push(room);obstacles.push(...room.colliders);
-}
-for(const h of HOUSES)cottage(h.x,h.z,h.name,h.variant);
+for(const h of HOUSES){const room=buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v012Mode},h.x,h.z,h.name,h.variant);houses.push(room);obstacles.push(...room.colliders);}
 renderer.domElement.dataset.farmhouse=JSON.stringify(HOUSES.find(h=>!h.variant));
 // Two purpose-built shops, facing the road. Model footprints and counter zones share layout data.
-const merchants=[];
-function shopSign(node,label,sub,color){
- const c=document.createElement("canvas");c.width=512;c.height=128;const ctx=c.getContext("2d");
- ctx.fillStyle=color;ctx.fillRect(0,0,512,128);ctx.strokeStyle="#e9d7ac";ctx.lineWidth=5;ctx.strokeRect(9,9,494,110);
- ctx.textAlign="center";ctx.fillStyle="#fff4d9";ctx.font="bold 39px Georgia";ctx.shadowColor="#22180f66";ctx.shadowOffsetY=2;ctx.fillText(label,256,55,460);ctx.shadowOffsetY=0;ctx.font="600 19px Georgia";ctx.fillText(sub,256,91);
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(3.65,.88),new T.MeshBasicMaterial({map:tex}));sign.rotation.y=Math.PI;sign.position.set(0,2.58,-1.58);node.add(sign);
-}
-function crate(node,x,y,z,kind){
- box(node,x,y+.14,z,.66,.28,.56,0x95683e);
- for(const s of [-1,1]){box(node,x+s*.31,y+.21,z,.055,.33,.57,0xc6a171);box(node,x,y+.21,z+s*.26,.66,.33,.055,0xc6a171)}
- if(kind==="wheat")for(let k=0;k<5;k++){const xx=x-.22+k*.11;const stem=box(node,xx,y+.42,z,.025,.30,.025,0xb29a47);stem.rotation.z=(k-2)*.12;mesh(node,new T.CapsuleGeometry(.045,.13,2,5),0xe2bc58,xx,y+.62,z)}
- else for(let k=0;k<5;k++){const b=ball(node,x-.20+k*.10,y+.35,z+(k%2)*.10,.085,kind==="seed"?0xcab182:0xb49d69);b.scale.set(.82,1.2,.85)}
-}
-function sack(node,x,y,z,shade){const b=ball(node,x,y+.24,z,.30,shade);b.scale.set(.83,1.05,.70);mesh(node,new T.CylinderGeometry(.095,.13,.12,7),shade,x,y+.51,z);box(node,x,y+.48,z,.24,.035,.23,0x8e6c41)}
-function createShop(s){
- const n=group(s.x,s.z),seed=s.id==="seed",accent=seed?0x547b58:0xb76b42,trim=seed?0x819a65:0xd9a15f;
- box(n,0,.055,0,s.w,.11,s.d,0xab875b);
- for(let i=0;i<10;i++)box(n,-2.0+i*.44,.115,0,.43,.035,2.94,i%2?0xc9ac79:0xbfa06b);
- box(n,0,1.23,1.36,4.2,2.28,.19,0xdac296);
- for(let i=0;i<7;i++)box(n,0,.25+i*.31,1.23,4.0,.025,.025,0xb79a67);
- for(const x of [-2.04,2.04]){for(const z of [-1.36,1.36]){box(n,x,1.54,z,.19,3.02,.19,0x77563b);box(n,x,.25,z,.30,.40,.30,0x9e8056)}
-  box(n,x,.77,.60,.16,1.35,1.55,0xb89a65);
-  const brace=box(n,x,2.47,-1.05,.13,.65,.13,0x77563b);brace.rotation.x=.62;
- }
- box(n,0,2.96,0,4.48,.18,3.14,0x74513b);
- for(let i=0;i<8;i++){const tile=box(n,-2.0+i*.57,3.18,-.50,.56,.14,2.36,i%2?accent:0xe5d5ad);tile.rotation.x=.14;box(n,-2.0+i*.57,3.04,-1.66,.56,.26,.11,i%2?accent:0xe5d5ad)}
- for(const k of [-1,1]){const roof=box(n,k*1.17,3.22,.75,2.46,.16,1.66,accent);roof.rotation.z=-k*.18}
- box(n,0,3.47,.75,.15,.14,1.72,0x79543a);
- box(n,0,.63,-.97,3.76,1.04,.75,0x916944);
- for(let i=0;i<8;i++)box(n,-1.65+i*.47,.64,-1.36,.43,.83,.035,i%2?0xb68a55:0xae8050);
- box(n,0,1.18,-.97,3.92,.15,.89,0xd6b686);
- box(n,0,.37,-1.4,3.87,.10,.08,0x765236);
- shopSign(n,seed?"SEED & SUPPLY":"HARVEST EXCHANGE",networkMode?(seed?"WHEAT SEEDS":"WHEAT PRODUCE"):(seed?"8 SEED VARIETIES":"FRESH CROPS & MILK"),seed?"#426e50":"#914f32");
- for(const y of [.66,1.27,1.89])box(n,-1.28,y,1.01,1.28,.10,.58,0x9e7748);
- for(let i=0;i<3;i++){if(seed){sack(n,-1.68+i*.42,.72,1.01,0xcdb58a);crate(n,-1.28,1.33,1.01,"seed")}
- else {crate(n,-1.28,.72+i*.61,1.01,"wheat")}}
- crate(n,-1.39,1.26,-.98,seed?"seed":"wheat");crate(n,-.58,1.26,-.98,seed?"seed":"wheat");
- for(let j=0;j<3;j++){const v=ball(n,.12+j*.22,1.38,-1.04,.09,[0xd95b43,0x82ac5d,0xe89b42][j]);v.scale.set(.8,1,.8)}
- if(seed){sack(n,1.38,1.26,-.95,0xc7ad7f);sack(n,.83,1.26,-.95,0xd3be96)}
- else{crate(n,1.24,1.26,-.95,"wheat");sack(n,1.4,.13,.80,0xc6ae83)}
- // Merchant behind the counter, with a subtle idle animation.
- const npc=new T.Group();n.add(npc);npc.position.set(.55,0,.12);npc.rotation.y=Math.PI;
- box(npc,0,.90,0,.61,.72,.40,trim);ball(npc,0,1.46,0,.30,0xe0ae83);
- for(const x of [-.15,.15])box(npc,x,.34,0,.22,.54,.24,0x594c3d);
- for(const x of [-.40,.40])box(npc,x,.87,0,.19,.55,.21,0xd6a17a);
- for(const x of [-.11,.11])ball(npc,x,1.49,.265,.028,0x413b2f);
- mesh(npc,new T.CylinderGeometry(.39,.39,.075,12),seed?0xbca46d:0x986b45,0,1.64,0);
- mesh(npc,new T.CylinderGeometry(.25,.31,.22,12),seed?0xd0b779:0xb58557,0,1.77,0);
- merchants.push(npc);
- const lantern=box(n,-1.93,2.04,-1.4,.20,.29,.20,0x6b5438);
- const glass=new T.Mesh(new T.BoxGeometry(.14,.19,.14),new T.MeshStandardMaterial({color:0xffcf78,emissive:0xffbb66,emissiveIntensity:.45}));glass.position.set(-1.93,2.04,-1.51);n.add(glass);
-}
-function createToolShed(s){
- const n=group(s.x,s.z);
- box(n,0,.06,0,4.4,.12,3,0xa78a63);
- for(let i=0;i<9;i++)box(n,-1.96+i*.49,.13,0,.48,.035,2.96,i%2?0xbda07a:0xc9aa7c);
- for(let i=0;i<9;i++)box(n,0,.29+i*.29,1.36,4.2,.28,.16,i%2?0xb48c60:0xc29b6c);
- for(const x of [-2.02,2.02]){for(const z of [-1.35,1.35])box(n,x,1.49,z,.22,2.98,.22,0x72533c);box(n,x,.78,.30,.17,1.25,2.05,0x98734e)}
- for(const sign of [-1,1]){
-  const roof=box(n,sign*1.13,3.00,0,2.57,.19,3.40,0x596b68);roof.rotation.z=-sign*.29;
-  for(let k=0;k<6;k++){const u=.18+k*.39,edge=box(n,sign*u,3.40-u*.29,0,.055,.06,3.42,0x83918b);edge.rotation.z=-sign*.29}
- }
- box(n,0,3.42,0,.17,.17,3.46,0x5c5041);
- box(n,0,2.47,-1.39,4.23,.22,.20,0x76543b);
- shopSign(n,fullMode?"CRAFTSMAN WORKSHOP":"THE TOOL SHED",fullMode?"TOOLS · FURNITURE":networkMode?"LOCAL FARM ONLY":"FARM GEAR  •  WORKSHOP","#555f50");
- box(n,0,.60,-.95,3.75,1.0,.72,0x966d46);box(n,0,1.15,-.95,3.94,.16,.86,0xcda875);
- for(let i=0;i<8;i++)box(n,-1.63+i*.46,.62,-1.33,.42,.86,.035,i%2?0xaa8156:0xb58d60);
- // Tool rack: actual hoe, axe, sickle silhouettes, a can and milk pail.
- box(n,-.83,1.78,1.18,2.18,.14,.13,0x75533a);
- for(let i=0;i<3;i++){
-  const x=-1.64+i*.7;box(n,x,1.42,1.05,.075,1.22,.075,0x886443);
-  if(i===0)box(n,x+.12,2.02,1.05,.39,.13,.10,0x9da7a2);
-  if(i===1){const blade=box(n,x+.13,1.96,1.05,.32,.28,.10,0xaeb6b0);blade.rotation.z=-.18}
-  if(i===2){const blade=mesh(n,new T.TorusGeometry(.22,.047,5,14,Math.PI*1.15),0xb7c1ba,x+.06,2.0,1.05);blade.rotation.z=.4}
- }
- const pail=mesh(n,new T.CylinderGeometry(.21,.16,.32,10),0x9caaa6,-1.30,1.38,-.95);const handle=mesh(n,new T.TorusGeometry(.19,.025,5,12,Math.PI),0x677775,-1.30,1.53,-.95);
- box(n,1.15,1.43,-.97,.49,.40,.36,0x709995);const spout=box(n,1.49,1.52,-.97,.43,.09,.09,0x709995);spout.rotation.z=.32;
- sack(n,1.55,.14,.92,0xcdb58a);crate(n,-1.52,.14,.82,"seed");
- const npc=new T.Group();n.add(npc);npc.position.set(.45,0,.1);npc.rotation.y=Math.PI;box(npc,0,.9,0,.61,.72,.4,0x697e70);box(npc,0,.86,.21,.43,.55,.045,0x9e7651);ball(npc,0,1.46,0,.30,0xe0ae83);for(const x of [-.15,.15])box(npc,x,.34,0,.22,.54,.24,0x594c3d);for(const x of [-.4,.4])box(npc,x,.87,0,.19,.55,.21,0xd6a17a);for(const x of [-.11,.11])ball(npc,x,1.49,.265,.028,0x413b2f);mesh(npc,new T.CylinderGeometry(.30,.34,.14,12),0x765b43,0,1.68,0);merchants.push(npc);
-}
-function createVillageShop(s){
- const cafe=s.id==="cafe",node=group(s.x,s.z),accent=cafe?0x9b5543:0xc39452;
- box(node,0,.06,0,4.4,.12,3,0xb49a71);
- box(node,0,1.35,1.35,4.2,2.48,.2,cafe?0xedd8ae:0xc7a16b);
- for(const x of [-2.05,2.05]){for(const z of [-1.35,1.35])box(node,x,1.48,z,.20,2.96,.20,0x79573b);box(node,x,.7,.7,.16,1.2,1.4,0xb68f5f)}
- for(const side of [-1,1]){const roof=box(node,side*1.14,3.05,0,2.55,.19,3.35,accent);roof.rotation.z=-side*.30}
- box(node,0,3.45,0,.17,.16,3.4,0x74513b);
- for(let i=0;i<8;i++){const a=box(node,-1.96+i*.56,2.62,-1.53,.56,.10,.91,i%2?accent:0xead9b5);a.rotation.x=.20}
- shopSign(node,cafe?(fullMode?"CHEF KITCHEN":"THE FARM KITCHEN"):(fullMode?"RANCHER STATION":"EGG & POULTRY"),fullMode?(cafe?"MEALS · RECIPES":"ANIMAL PRODUCTION"):networkMode?"LOCAL FARM ONLY":cafe?"FRESH BREAD & STEW":"FRESH EGGS & FEED",cafe?"#8d4939":"#816239");
- box(node,0,.6,-.95,3.75,1,.72,0x986e45);box(node,0,1.15,-.95,3.94,.16,.86,0xd2b27e);
- for(let i=0;i<8;i++)box(node,-1.65+i*.47,.63,-1.33,.43,.83,.035,i%2?0xb58c5b:0xa77b4d);
- if(cafe){
-  for(let i=0;i<4;i++){const loaf=ball(node,-1.45+i*.34,1.29,-.97,.20,0xd8a05a);loaf.scale.set(1.1,.58,.78);for(let k=0;k<2;k++)box(node,-1.50+i*.34+k*.10,1.40,-.97,.026,.018,.12,0xf1cc89)}
-  const pot=mesh(node,new T.CylinderGeometry(.29,.24,.28,12),0x66716a,.95,1.39,-.97);mesh(node,new T.CylinderGeometry(.30,.30,.05,12),0x9da79b,.95,1.56,-.97);ball(node,.95,1.63,-.97,.065,0x64543e);
-  box(node,1.35,1.8,1.18,1.12,.12,.42,0x9c734a);for(let i=0;i<3;i++){const bowl=mesh(node,new T.CylinderGeometry(.15,.08,.12,10),0xe2c59a,1.03+i*.32,1.91,1.16)}
- }else{
-  for(let j=0;j<2;j++){box(node,-1.25+j*.80,1.26,-.97,.70,.12,.48,0x987343);for(let i=0;i<6;i++)eggModel(node,-1.47+j*.80+(i%3)*.20,1.42,-1.07+Math.floor(i/3)*.19)}
-  sack(node,1.25,1.25,-.95,0xd7ba85);sack(node,1.52,.13,.85,0xc7a776);
- }
- const npc=new T.Group();node.add(npc);npc.position.set(.45,0,.12);npc.rotation.y=Math.PI;box(npc,0,.9,0,.61,.72,.4,cafe?0x9d5e4f:0x7f925f);box(npc,0,.86,.22,.42,.55,.045,0xe7d5b6);ball(npc,0,1.46,0,.30,0xdfae86);for(const x of [-.15,.15])box(npc,x,.34,0,.22,.54,.24,0x594c3d);for(const x of [-.4,.4])box(npc,x,.87,0,.19,.55,.21,0xd6a17a);for(const x of [-.11,.11])ball(npc,x,1.49,.265,.028,0x413b2f);mesh(npc,new T.CylinderGeometry(.34,.35,.13,12),cafe?0xf3e8d0:0xc4a16c,0,1.73,0);merchants.push(npc);
-}
+const {merchants,createShop,createToolShed,createVillageShop}=createFarmShopScene({T,group,box,ball,mesh,eggModel,networkMode,fullMode});
 for(const s of SHOPS){buildArea=fullMode&&s.id==="poultry"?"legacy-ranch":workspaceShopLayer(s.id);if(s.id==="tools")createToolShed(s);else if(s.id==="poultry"||s.id==="cafe")createVillageShop(s);else createShop(s);}
 buildArea=fullMode?"legacy-ranch":"rancher";
 // Walk-in chicken run with a central opening, shelter, feeder and accessible nesting shelf.

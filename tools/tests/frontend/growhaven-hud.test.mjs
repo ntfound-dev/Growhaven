@@ -94,7 +94,7 @@ test("World Full field journal renders read-only physical plots and consistent r
  assert.doesNotMatch(html,/<button data-world-role="[^"]+"[^>]*><img/);
 });
 
-test("Valley entry has lightweight animated loading and separate wallet recovery",()=>{
+test("Valley entry shares animated loading with wallet approval and keeps recovery actionable",()=>{
  const entry=readFileSync(new URL("../../../app/pages/play-entry.mjs",import.meta.url),"utf8");
  const player=readFileSync(new URL("../../../app/styles/entry-ui.css",import.meta.url),"utf8");
  assert.match(html,/id="entry-screen"[^>]*data-state="loading"/);
@@ -102,7 +102,12 @@ test("Valley entry has lightweight animated loading and separate wallet recovery
  assert.match(entry,/showEntry\("wallet",locked\?"Unlock your wallet"/);
  assert.match(entry,/showEntry\("error","Unable to enter the valley"/);
  assert.match(player,/@media\(prefers-reduced-motion:reduce\)/);
- assert.match(player,/\.entry-screen:is\(\[data-state="wallet"\],\[data-state="error"\],\[data-state="approval"\]\) \.entry-progress\{display:none\}/);
+ assert.match(player,/\.entry-screen:is\(\[data-state="wallet"\],\[data-state="error"\]\) \.entry-progress\{display:none\}/);
+ assert.match(player,/\.entry-screen \.entry-progress span\{[^}]*animation:game-loading-sweep/);
+ assert.doesNotMatch(player,/\[data-state="approval"\][^{]*\.entry-progress\s*\{[^}]*display\s*:\s*none/);
+ assert.match(entry,/showEntry\(connect\?"approval":"loading"/);
+ assert.doesNotMatch(html,/id="entry-error-(?:details|text)"/);
+ assert.match(entry,/console\.warn\("Growhaven entry:",raw\)/);
 });
 
 test("Farm toolbar uses text-only Wallet and Graphics triggers and reduced height",()=>{

@@ -7,6 +7,7 @@ import {validAddress} from "../chain/gno-rpc.mjs";
 import {CROPS} from "../crops.mjs";
 import {worldInput,stick} from "../controls.mjs";
 import {visitLayout,visitPositions,visitObstacles,visitCollision} from "./estate-visit-layout.mjs";
+import {mountVisitEstateDecor} from "./estate-visit-decor.mjs";
 
 const fields={Farmer:"plots",Rancher:"animals",Chef:"jobs",Craftsman:"jobs"};
 export function validVisitScene(view,account,owner){
@@ -64,6 +65,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
   if(f.kind==="henHouse"){box(f.w,1.4,f.d,0xe5c89c,f.x,.7,f.z);box(f.w+.4,.22,f.d+.4,0x956342,f.x,1.5,f.z);}
   else{box(f.w,.45,f.d,0x88613f,f.x,.225,f.z);box(f.w*.85,.035,f.d*.74,f.kind==="water"?0x83c8e4:0xd7ad58,f.x,.46,f.z);}
  }
+ if(layout.estate)mountVisitEstateDecor(T,scene,layout,obstacles);
  // Confirmed snapshot markers on shared map coordinates, not live host activity.
  let snapshotGroup=null,snapshotHeight=0,snapshotKey=null;
  function disposeGroup(group){group?.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});group?.removeFromParent();}
@@ -141,5 +143,5 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
  window.addEventListener("blur",clear);document.addEventListener("visibilitychange",hide);window.addEventListener("pagehide",leavePresence);
  pad.addEventListener("pointerdown",pointerDown);pad.addEventListener("pointermove",pointerMove);pad.addEventListener("pointerup",pointerUp);pad.addEventListener("pointercancel",pointerUp);pad.addEventListener("lostpointercapture",pointerUp);
  const observer=new ResizeObserver(resize);observer.observe(host);resize();frame=requestAnimationFrame(loop);
- return {refresh,destroy(){if(disposed)return;disposed=true;leavePresence();peers.clear();join.onclick=null;join.disabled=true;cancelAnimationFrame(frame);observer.disconnect();dialog.removeEventListener("keydown",down);dialog.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leavePresence);pad.removeEventListener("pointerdown",pointerDown);pad.removeEventListener("pointermove",pointerMove);pad.removeEventListener("pointerup",pointerUp);pad.removeEventListener("pointercancel",pointerUp);pad.removeEventListener("lostpointercapture",pointerUp);scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});renderer.dispose();renderer.domElement.remove();}};
+ return {refresh,destroy(){if(disposed)return;disposed=true;leavePresence();peers.clear();join.onclick=null;join.disabled=true;cancelAnimationFrame(frame);observer.disconnect();dialog.removeEventListener("keydown",down);dialog.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leavePresence);pad.removeEventListener("pointerdown",pointerDown);pad.removeEventListener("pointermove",pointerMove);pad.removeEventListener("pointerup",pointerUp);pad.removeEventListener("pointercancel",pointerUp);pad.removeEventListener("lostpointercapture",pointerUp);scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();});renderer.dispose();renderer.domElement.remove();}};
 }

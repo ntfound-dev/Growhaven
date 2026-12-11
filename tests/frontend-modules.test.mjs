@@ -51,3 +51,46 @@ test("extracted modules preserve the public function identities and pending-requ
  assert.equal(publicRows,journalFieldRows);
  assert.match(sessionFeedback(new Error("unknown approval")),/Do not resend an unresolved request/);
 });
+
+import {createCropMeshes} from "../app/professions/farmer/crop-meshes.mjs";
+import {renderVillageMinimap} from "../app/village/village-minimap.mjs";
+import {professionScene} from "../app/world/profession-estates.mjs";
+import {createJournalInventory} from "../app/player/journal-inventory.mjs";
+
+test("crop renderer creates bounded instanced meshes and renders mature corn",()=>{
+ const dummy=new T.Object3D(),root=new T.Group();
+ const renderer=createCropMeshes(T,(obj,i,x,y,z,sx,sy,sz,rx,ry,rz)=>{
+  dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();obj.setMatrixAt(i,dummy.matrix);
+ });
+ const parts=renderer.vegetableMeshes(root);
+ assert.equal(root.children.length,5);
+ renderer.vegetablePlant(parts,"corn",0,0,1,0);
+ assert.ok(parts.stem.count>0);
+ assert.equal(parts.cob.count,2);
+ for(let i=0;i<150;i++)renderer.vegetablePlant(parts,"corn",0,0,1,i);
+ for(const mesh of Object.values(parts))assert.ok(mesh.count<=112);
+});
+
+function mockDocument(){
+ const elements=new Map();
+ const node=()=>({children:[],attrs:{},dataset:{},style:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=String(v);},append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;}});
+ return {getElementById(id){if(!elements.has(id))elements.set(id,node());return elements.get(id);},createElement:node,createElementNS:node};
+}
+test("village minimap renders the canonical station set and the actual fountain",()=>{
+ const doc=mockDocument(),layout=professionScene(true,false,null);
+ renderVillageMinimap({doc,layout,estate:null,edge:layout.edge,worldScale:2.4});
+ const stations=doc.getElementById("map-stations").children;
+ assert.equal(stations.length,layout.map.length);
+ assert.ok(stations.some(s=>s.attrs["data-map-station"]==="ranks"));
+ assert.ok(doc.getElementById("map-fountain").attrs.r>0);
+ assert.equal(doc.getElementById("map-station-labels").children.length,layout.map.length);
+});
+test("journal needs render actual values and keep unavailable inventory explicit",()=>{
+ const doc=mockDocument(),journal=createJournalInventory(doc);
+ journal.renderItems(null,null,false);
+ assert.equal(doc.getElementById("world-profile-inventory").textContent,"Inventory unavailable");
+ journal.renderNeeds({energy:60,satiety:40,hydration:80,happiness:90});
+ const rows=doc.getElementById("world-profile-needs").children;
+ assert.deepEqual(rows.map(r=>r.dataset.need),["energy","satiety","hydration","happiness"]);
+ assert.deepEqual(rows.map(r=>r.children[2].value),[60,40,80,90]);
+});

@@ -148,7 +148,7 @@ test("Full Civic Hall is northeast of Workshop with a clear frontage and correct
  assert.ok(p.z+2.65<court.z-court.d/2);assert.ok(hall.x*2.4+5.9<26.4&&hall.z*2.4-5.9>-26.4);
  assert.equal(nearbyFacility(p.x,p.z,2.4,true)?.id,"ranks");assert.notEqual(nearbyFacility(old.x*2.4,old.z*2.4+3.5,2.4,true)?.id,"ranks");
  const wall=rect(h.x,h.z,h.w,h.d);for(const r of villageRoads(true)){for(let i=0;i<=100;i++){const t=i/100,x=r.ax+(r.bx-r.ax)*t,z=r.az+(r.bz-r.az)*t;assert.equal(blocked(x,z,[wall],.1),false,"road center crosses workshop");}}
- assert.match(file("app/pages/village.mjs"),/map-civic-hall/);assert.match(file("app/village.html"),/id="map-stations"/);
+ assert.match(file("app/village/village-minimap.mjs"),/map-civic-hall/);assert.match(file("app/village.html"),/id="map-stations"/);
 });
 
 import {stationApproach} from "../app/village/village-layout.mjs";
@@ -164,7 +164,7 @@ test("World Full livestock exchange has a separate southern courtyard and reacha
  assert.equal(nearbyFacility(p.x,p.z,2.4,true)?.id,"assets");
  assert.notEqual(nearbyFacility(old.x*2.4,old.z*2.4+3.5,2.4,true)?.id,"assets");
  const body=rect(s.x*2.4,s.z*2.4,5.6,3.95);assert.equal(blocked(p.x,p.z,[body],.38),false);
- assert.match(file("app/pages/village.mjs"),/map-livestock/);assert.match(file("app/village.html"),/id="map-stations"/);
+ assert.match(file("app/village/village-minimap.mjs"),/map-livestock/);assert.match(file("app/village.html"),/id="map-stations"/);
 });
 
 test("Workshop refresh keeps the measured work points and collision layout",()=>{
@@ -203,7 +203,7 @@ test("Full village fountain and minimap share a true center and all eight distri
  for(const id of ["market","well"]){const old=STATIONS.find(s=>s.id===id),s=full.find(s=>s.id===id);assert.equal(s.x,old.x);assert.equal(s.z,id==="market"?-6.4:old.z);assert.equal(villageStations(false).find(s=>s.id===id),old);}
  const cafe=cafeCourt(full.find(s=>s.id==="well"));assert.ok(Math.abs(cafe.x)+cafe.r<26.4&&Math.abs(cafe.z)+cafe.r<26.4);
  const market=full.find(s=>s.id==="market"),approach=stationApproach(market);assert.equal(nearbyFacility(approach.x,approach.z,2.4,true)?.id,"market");
- assert.match(file("app/pages/village.mjs"),/fountain=group\(fountainPoint.x,fountainPoint.z\)/);assert.match(file("app/pages/village.mjs"),/for\(const s of layout.map\)/);assert.deepEqual(professionScene(true,false,null).map,markers);assert.deepEqual(professionScene(true,false,null).fountain,f);
+ assert.match(file("app/pages/village.mjs"),/fountain=group\(fountainPoint.x,fountainPoint.z\)/);assert.match(file("app/village/village-minimap.mjs"),/for\(const s of layout.map\)/);assert.deepEqual(professionScene(true,false,null).map,markers);assert.deepEqual(professionScene(true,false,null).fountain,f);
 });
 
 test("Village guide cancellation remains defined after minimap initialization",()=>{

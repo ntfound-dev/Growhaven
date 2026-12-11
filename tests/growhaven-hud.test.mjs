@@ -66,7 +66,9 @@ test("Farm journal exposes a single navigation level and explicit quest states",
 
 test("Player journal groups bag items, shows quest progress and hides technical economy totals",()=>{
  const panel=readFileSync(new URL("../app/player/world-profile-panel.mjs",import.meta.url),"utf8");
- for(const label of ["Harvest & produce","Materials & tools","field-journal-list","Ready to harvest","Current profession","Your primary profession is locked"])assert.ok(panel.includes(label),label);
+ const inventory=readFileSync(new URL("../app/player/journal-inventory.mjs",import.meta.url),"utf8");
+ for(const label of ["Harvest & produce","Materials & tools"])assert.ok(inventory.includes(label),label);
+ for(const label of ["field-journal-list","Ready to harvest","Current profession","Your primary profession is locked"])assert.ok(panel.includes(label),label);
  assert.doesNotMatch(panel,/World Coin supply:/);
  assert.match(panel,/createElement\("progress"\)/);
  assert.match(panel,/el\("journal-exchange"\)\.hidden=full;/);

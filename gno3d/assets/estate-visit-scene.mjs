@@ -39,7 +39,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
  const camera=new T.PerspectiveCamera(46,1,.1,100);
  scene.add(new T.HemisphereLight(0xfff1d8,0x657b55,2.2));
  const light=new T.DirectionalLight(0xffefd4,2);light.position.set(8,16,12);scene.add(light);
- const cells=visitCells(view),layout=visitLayout(view.role),edge=layout.edge,obstacles=visitObstacles(layout);
+ const layout=visitLayout(view.role),edge=layout.edge,obstacles=visitObstacles(layout);
  function mesh(geo,color,x,y,z,parent=scene){
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}));m.position.set(x,y,z);parent.add(m);return m;
  }
@@ -60,37 +60,56 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
    box(1.1,1.8,.12,0x805a3a,b.x,.9,b.z+b.d/2+.07);
   }
  }
- for(const d of layout.districts){
-  box(d.w,.06,d.d,0xb6c38a,d.x,.03,d.z);
-  for(const side of [-1,1]){
-   box(d.w,.35,.12,0x9a704a,d.x,.7,d.z+side*d.d/2);
-   box(.12,.35,d.d,0x9a704a,d.x+side*d.w/2,.7,d.z);
-  }
+ for(const d of layout.districts)box(d.w,.06,d.d,0xb6c38a,d.x,.03,d.z);
+ for(const f of layout.fences??[]){
+  box(f.w,.14,f.d,0x9a704a,f.x,.35,f.z);
+  box(f.w,.14,f.d,0x9a704a,f.x,.86,f.z);
+  const length=Math.max(f.w,f.d),steps=Math.max(1,Math.ceil(length/2.2));
+  for(let i=0;i<=steps;i++){const offset=length*(i/steps-.5);box(.20,1.05,.20,0x79563b,f.x+(f.w>f.d?offset:0),.52,f.z+(f.d>f.w?offset:0));}
+ }
+ for(const f of layout.fixtures??[]){
+  if(f.kind==="henHouse"){box(f.w,1.4,f.d,0xe5c89c,f.x,.7,f.z);box(f.w+.4,.22,f.d+.4,0x956342,f.x,1.5,f.z);}
+  else{box(f.w,.45,f.d,0x88613f,f.x,.225,f.z);box(f.w*.85,.035,f.d*.74,f.kind==="water"?0x83c8e4:0xd7ad58,f.x,.46,f.z);}
  }
  // Confirmed snapshot markers on shared map coordinates, not live host activity.
- const jobRole=view.role==="Chef"||view.role==="Craftsman";
- for(const {entry,x,z} of cells){
-  if(view.role==="Farmer"){
-   box(2.25,.18,2.25,entry.watered?0x765133:0x9d7046,x,.09,z);
+ let snapshotGroup=null,snapshotHeight=0,snapshotKey=null;
+ function disposeGroup(group){group?.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});group?.removeFromParent();}
+ function drawSnapshot(next){
+  const cells=visitCells(next),group=new T.Group();
+  const drawBox=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,group),drawBall=(r,c,x,y,z)=>ball(r,c,x,y,z,group),drawMesh=(g,c,x,y,z)=>mesh(g,c,x,y,z,group);
+  const jobRole=next.role==="Chef"||next.role==="Craftsman";
+  try{for(const {entry,x,z} of cells){
+  if(next.role==="Farmer"){
+   drawBox(2.25,.18,2.25,entry.watered?0x765133:0x9d7046,x,.09,z);
    if(entry.item){const color=CROPS[String(entry.item).toLowerCase()]?.color??0x79a75d;
     for(const dx of [-.62,0,.62])for(const dz of [-.62,.62]){
-     box(.08,.45,.08,0x54813e,x+dx,.38,z+dz);
-     ball(.20,color,x+dx,.64,z+dz);
+     drawBox(.08,.45,.08,0x54813e,x+dx,.38,z+dz);
+     drawBall(.20,color,x+dx,.64,z+dz);
     }
    }
-  }else if(view.role==="Rancher"){
-   box(2.3,.12,2.3,0xaac17e,x,.06,z);
+  }else if(next.role==="Rancher"){
+   drawBox(2.3,.12,2.3,0xaac17e,x,.06,z);
    const kind=String(entry.kind??"").toLowerCase(),hen=/hen|chicken/.test(kind),bee=/bee|hive|colony/.test(kind);
-   if(bee){for(let i=0;i<3;i++)box(.84,.24,.65,0xd2a651,x,.2+i*.24,z);}
-   else if(hen){ball(.31,0xf4e8c9,x,.34,z);ball(.17,0xeed8a0,x,.64,z-.17);ball(.08,0xb64a3e,x,.79,z-.17);}
-   else{box(1.05,.58,.61,0xe9dcc3,x,.58,z);box(.4,.43,.44,0xb58b64,x+.66,.72,z);for(const dx of [-.35,.35])for(const dz of [-.21,.21])box(.13,.37,.13,0x795740,x+dx,.2,z+dz);}
+   if(bee){for(let i=0;i<3;i++)drawBox(.84,.24,.65,0xd2a651,x,.2+i*.24,z);}
+   else if(hen){drawBall(.31,0xf4e8c9,x,.34,z);drawBall(.17,0xeed8a0,x,.64,z-.17);drawBall(.08,0xb64a3e,x,.79,z-.17);}
+   else{drawBox(1.05,.58,.61,0xe9dcc3,x,.58,z);drawBox(.4,.43,.44,0xb58b64,x+.66,.72,z);for(const dx of [-.35,.35])for(const dz of [-.21,.21])drawBox(.13,.37,.13,0x795740,x+dx,.2,z+dz);}
   }else if(jobRole){
-   box(2,.15,1.6,0xdec39c,x,.07,z);box(1.55,.15,.75,0x88613f,x,.88,z);
-   for(const dx of [-.6,.6])box(.15,.8,.56,0x765237,x+dx,.42,z);
-   if(view.role==="Chef"){mesh(new T.CylinderGeometry(.35,.25,.26,12),0x737b75,x,1.08,z);ball(.15,0xd8aa63,x,1.23,z);}
-   else{box(.65,.24,.35,0x65727a,x,1.08,z);box(.14,.16,.65,0xa47645,x+.45,1.05,z);}
+   drawBox(2,.15,1.6,0xdec39c,x,.07,z);drawBox(1.55,.15,.75,0x88613f,x,.88,z);
+   for(const dx of [-.6,.6])drawBox(.15,.8,.56,0x765237,x+dx,.42,z);
+   if(next.role==="Chef"){drawMesh(new T.CylinderGeometry(.35,.25,.26,12),0x737b75,x,1.08,z);drawBall(.15,0xd8aa63,x,1.23,z);}
+   else{drawBox(.65,.24,.35,0x65727a,x,1.08,z);drawBox(.14,.16,.65,0xa47645,x+.45,1.05,z);}
   }
  }
+  }catch(e){disposeGroup(group);throw e;}
+  return group;
+ }
+ function refresh(next){
+  if(!validVisitScene(next,view.visitor,view.owner)||next.role!==view.role||next.height<snapshotHeight)throw Error("Invalid estate snapshot update");
+  const key=JSON.stringify(next.visual);
+  if(key!==snapshotKey){const group=drawSnapshot(next);scene.add(group);disposeGroup(snapshotGroup);snapshotGroup=group;snapshotKey=key;}
+  snapshotHeight=next.height;return snapshotHeight;
+ }
+ refresh(view);
  function guestRig(shirt){
   const node=new T.Group();scene.add(node);
   const top=box(.46,.63,.32,shirt,0,.77,0,node);ball(.27,0xe1b28a,0,1.34,0,node);
@@ -159,5 +178,5 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
  window.addEventListener("blur",clear);document.addEventListener("visibilitychange",hide);window.addEventListener("pagehide",leavePresence);
  pad.addEventListener("pointerdown",pointerDown);pad.addEventListener("pointermove",pointerMove);pad.addEventListener("pointerup",pointerUp);pad.addEventListener("pointercancel",pointerUp);pad.addEventListener("lostpointercapture",pointerUp);
  const observer=new ResizeObserver(resize);observer.observe(host);resize();frame=requestAnimationFrame(loop);
- return {destroy(){if(disposed)return;disposed=true;leavePresence();join.onclick=null;join.disabled=true;cancelAnimationFrame(frame);observer.disconnect();dialog.removeEventListener("keydown",down);dialog.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leavePresence);pad.removeEventListener("pointerdown",pointerDown);pad.removeEventListener("pointermove",pointerMove);pad.removeEventListener("pointerup",pointerUp);pad.removeEventListener("pointercancel",pointerUp);pad.removeEventListener("lostpointercapture",pointerUp);scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});renderer.dispose();renderer.domElement.remove();}};
+ return {refresh,destroy(){if(disposed)return;disposed=true;leavePresence();join.onclick=null;join.disabled=true;cancelAnimationFrame(frame);observer.disconnect();dialog.removeEventListener("keydown",down);dialog.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leavePresence);pad.removeEventListener("pointerdown",pointerDown);pad.removeEventListener("pointermove",pointerMove);pad.removeEventListener("pointerup",pointerUp);pad.removeEventListener("pointercancel",pointerUp);pad.removeEventListener("lostpointercapture",pointerUp);scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});renderer.dispose();renderer.domElement.remove();}};
 }

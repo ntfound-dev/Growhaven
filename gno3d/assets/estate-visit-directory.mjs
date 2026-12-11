@@ -39,7 +39,8 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
    const dialog=doc.createElement("dialog");dialog.className="estate-visit-scene";
    const header=doc.createElement("header"),title=doc.createElement("strong"),exit=doc.createElement("button"),note=doc.createElement("p"),canvas=doc.createElement("div"),pad=doc.createElement("button");
    title.textContent=scene.username+" · "+scene.role;exit.type="button";exit.textContent="Return to village";
-   note.textContent="Read-only property snapshot · block "+scene.height+" · WASD / arrows or joystick. Production is a snapshot. Shared guests are optional; the host is not live here.";
+   const describe=height=>"Read-only property snapshot · block "+height+" · WASD / arrows or joystick. Production refreshes periodically. Shared presence is anonymous and optional.";
+   note.textContent=describe(scene.height);
    canvas.className="visit-canvas";pad.className="visit-pad";pad.type="button";pad.textContent="✥";pad.setAttribute("aria-label","Move visitor with joystick");
    const social=doc.createElement("div"),join=doc.createElement("button"),guestStatus=doc.createElement("p");social.className="visit-presence";join.className="visit-presence-toggle";join.type="button";join.disabled=true;join.textContent="Join shared guests";join.setAttribute("aria-pressed","false");guestStatus.className="visit-presence-status";guestStatus.setAttribute("role","status");guestStatus.textContent="Solo · anonymous presence off";social.append(join,guestStatus);
    header.append(title,exit);dialog.append(header,note,social,canvas,pad);doc.body.append(dialog);
@@ -52,7 +53,7 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
    if(!current()){renderer?.destroy();return;}visit.renderer=renderer;
    // A revoked permission or lost RPC closes the snapshot rather than showing stale access.
    let checking=false;visit.timer=setInterval(async()=>{if(checking||!current())return;checking=true;
-    try{const next=await readScene({account,owner:view.owner});if(current()&&(!validVisitScene(next,account,view.owner)||next.role!==scene.role))invalidate();}
+    try{const next=await readScene({account,owner:view.owner});if(!current())return;const height=renderer.refresh(next);note.textContent=describe(height);status.textContent="Estate snapshot · block "+height;}
     catch{invalidate();}finally{checking=false;}
    },30000);
    status.textContent="Estate snapshot · block "+scene.height;

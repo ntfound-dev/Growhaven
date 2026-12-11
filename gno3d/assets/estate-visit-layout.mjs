@@ -1,6 +1,6 @@
 import {V012_FIELD_SLOTS} from "../build.mjs";
 import {farmHouses,farmRoads} from "../layout.mjs";
-import {COW_STALLS,CHICKEN_RUN,BEE_HIVES,RANCH_DISTRICTS,RANCH_SPAWN,ranchRoads} from "../ranch-layout.mjs";
+import {COW_STALLS,CHICKEN_RUN,BEE_HIVES,RANCH_DISTRICTS,RANCH_SPAWN,ranchRoads,ranchFenceSegments,HEN_HOUSE,HEN_FEED,HEN_WATER,BEE_WATER} from "../ranch-layout.mjs";
 import {professionScene,estateHomeRoom} from "../profession-estates.mjs";
 import {cityRoom} from "../village-layout.mjs";
 import {WORLD_LIMIT,rect,blocked} from "../rooms.mjs";
@@ -11,7 +11,7 @@ export function visitLayout(role){
  const houses=farmHouses(true).map(h=>({...h,w:7,d:6,kind:h.variant?"warehouse":"home"}));
  const roads=farmRoads(true);
  if(role==="Farmer")return {edge:WORLD_LIMIT,spawn:{x:0,z:23},roads,buildings:houses,districts:[]};
- if(role==="Rancher")return {edge:WORLD_LIMIT,spawn:RANCH_SPAWN,roads:ranchRoads(roads),buildings:houses,districts:RANCH_DISTRICTS};
+ if(role==="Rancher")return {edge:WORLD_LIMIT,spawn:RANCH_SPAWN,roads:ranchRoads(roads),buildings:houses,districts:RANCH_DISTRICTS,fences:RANCH_DISTRICTS.flatMap(ranchFenceSegments),fixtures:[{...HEN_HOUSE,kind:"henHouse"},{...HEN_FEED,kind:"feed"},{...HEN_WATER,kind:"water"},{...BEE_WATER,kind:"water"}]};
  if(role!=="Chef"&&role!=="Craftsman")throw Error("Unknown estate layout");
  const layout=professionScene(true,true,role.toLowerCase());
  return {edge:layout.edge,spawn:layout.estate.spawn,roads:layout.roads.map(r=>({x:(r.ax+r.bx)/2,z:(r.az+r.bz)/2,w:Math.hypot(r.bx-r.ax,r.bz-r.az),d:r.w,yaw:-Math.atan2(r.bz-r.az,r.bx-r.ax)})),buildings:layout.stations.filter(s=>s.room).map(s=>({... (s.home?estateHomeRoom(s):cityRoom(s)),kind:s.home?"home":role.toLowerCase()})),districts:[]};
@@ -34,10 +34,10 @@ export function visitPositions(view){
  return view.visual.jobs.filter(j=>j.item&&j.ready>0).map((entry,i)=>({entry,x:building.x+(i%4-1.5)*2.3,z:building.z-2+Math.floor(i/4)*2}));
 }
 export function visitObstacles(layout){
- return layout.buildings.flatMap(b=>{
+ return [...(layout.fences??[]).map(f=>rect(f.x,f.z,f.w,f.d)),...(layout.fixtures??[]).map(f=>rect(f.x,f.z,f.w,f.d)),...layout.buildings.flatMap(b=>{
   if(b.kind==="chef"||b.kind==="craftsman")return [rect(b.x,b.z-b.d/2,b.w,.2),rect(b.x-b.w/2,b.z,.2,b.d),rect(b.x+b.w/2,b.z,.2,b.d)];
   return [rect(b.x,b.z,b.w,b.d)];
- });
+ })];
 }
 export function visitCollision(position,next,obstacles){
  const x=blocked(next.x,position.z,obstacles,.35)?position.x:next.x;

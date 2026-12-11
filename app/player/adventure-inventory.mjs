@@ -11,10 +11,10 @@ export function adventureBag(profile){
 }
 export function mountAdventureBag(root){
  const doc=root.ownerDocument,grid=root.querySelector("[data-bag-grid]"),detail=root.querySelector("[data-bag-detail]"),capacity=root.querySelector("[data-bag-capacity]"),meter=root.querySelector("meter"),tabs=[...root.querySelectorAll("[data-bag-filter]")],status=root.querySelector("[data-bag-status]");
- let model=null,filter="All",selected=null,signature="";
+ let model=null,filter="All",selected=null,signature="",stale=false;
  function paint(){
   for(const b of tabs)b.setAttribute("aria-pressed",String(b.dataset.bagFilter===filter));
-  grid.replaceChildren();detail.hidden=true;status.hidden=!!model;
+  grid.replaceChildren();detail.hidden=true;status.hidden=!!model&&!stale;status.textContent=stale?"Last synced inventory — not up to date.":"Inventory unavailable. Sync your wallet.";
   capacity.textContent=model?.capacity!==undefined?model.used+" / "+model.capacity:"—";
   meter.hidden=model?.capacity===undefined;if(!meter.hidden){meter.max=Math.max(1,model.capacity);meter.value=model.used;}
   if(!model)return;
@@ -26,8 +26,8 @@ export function mountAdventureBag(root){
   for(let i=items.length;i<Math.max(12,Math.ceil(items.length/4)*4);i++){const cell=doc.createElement("span");cell.className="adventure-slot-empty";cell.setAttribute("aria-hidden","true");fragment.append(cell);}
   grid.append(fragment);
   const item=items.find(i=>i.key===selected);if(item){detail.hidden=false;detail.querySelector("strong").textContent=item.name;detail.querySelector("small").textContent=item.category+" · "+item.count+" available";detail.querySelector("p").textContent=item.category==="Seeds"?"Use seeds in your farming area.":item.category==="Crops"?"Use produce for cooking or trade at the appropriate facility.":"Manage this item at its appropriate facility.";}
-  else{status.hidden=false;status.textContent="No items in this category.";}
+  else{status.hidden=false;status.textContent=stale?"No items in last synced data.":"No items in this category.";}
  }
  for(const b of tabs)b.onclick=()=>{filter=b.dataset.bagFilter;selected=null;paint();};
- return {render(profile){const next=adventureBag(profile),sig=JSON.stringify(next);if(sig===signature)return;signature=sig;model=next;status.textContent="Inventory unavailable. Sync your wallet.";paint();},reset(){filter="All";selected=null;paint();}};
+ return {render(profile,{stale:cached=false}={}){const next=adventureBag(profile),sig=JSON.stringify([next,cached]);if(sig===signature)return;signature=sig;model=next;stale=cached;paint();},reset(){filter="All";selected=null;paint();}};
 }

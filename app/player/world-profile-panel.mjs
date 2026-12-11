@@ -94,22 +94,25 @@ export function mountWorldPanel({doc=document,controller,onOpen=()=>{},onExpand=
   const action=(node,label,method,args=[],enabled=true)=>{const btn=doc.createElement("button");btn.type="button";btn.textContent=label;btn.disabled=lock||!enabled;btn.onclick=()=>submit(method,args);node.append(btn);};
   const batch=(node,title,rows,commands,items=[])=>{const wrap=doc.createElement("div");wrap.className="world-business-slot";const head=doc.createElement("strong");head.textContent=title;wrap.classList.add("journal-batch");const count=doc.createElement("small");count.textContent="0 / 3 selected";count.className="batch-count";wrap.append(head,count);const grid=doc.createElement("div");grid.className="batch-fields";wrap.append(grid);const checks=rows.map((j,i)=>{const label=doc.createElement("label"),check=doc.createElement("input");check.type="checkbox";check.disabled=lock;const name=doc.createElement("span");name.textContent=String(i+1);check.setAttribute("aria-label",title+" slot "+(i+1));label.append(check,name);grid.append(label);return check;});let picker;if(items.length){picker=doc.createElement("select");picker.setAttribute("aria-label",title+" item");for(const item of items){const o=doc.createElement("option");o.value=item;o.textContent=item;picker.append(o);}wrap.append(picker);}const controls=doc.createElement("div");controls.className="batch-actions";wrap.append(controls);const buttons=commands.map(([name,method,eligible,withItem])=>{const button=doc.createElement("button");button.type="button";button.textContent=name;button.disabled=true;button.onclick=()=>{const ids=checks.flatMap((c,i)=>c.checked?[i]:[]);if(ids.length<1||ids.length>3||!ids.every(i=>eligible(rows[i],i,picker?.value)))return;const mask=ids.reduce((n,i)=>n|(1<<i),0);submit(method,withItem?[picker.value,mask]:[mask]);};controls.append(button);return {button,eligible};});const update=()=>{const ids=checks.flatMap((c,i)=>c.checked?[i]:[]);count.textContent=ids.length+" / 3 selected";for(const c of checks)c.disabled=lock||(!c.checked&&ids.length>=3);for(const {button,eligible} of buttons)button.disabled=lock||ids.length<1||ids.length>3||!ids.every(i=>eligible(rows[i],i,picker?.value));};for(const c of checks)c.onchange=update;if(picker)picker.onchange=update;node.append(wrap);};
   const progress=b.progress;if(!focusFacility&&progress){
-   const q=section("Progress & quests","Complete farm activities to earn Coin.");
+   const q=section("Farm quests","Complete activities and collect your rewards.");
    q.classList.add("journal-quests");
-   const quest=(title,detail,reward,done,eligible,method,args,current,total)=>{
-    const row=doc.createElement("article");row.className="journal-quest";
+   const artFor=(key,fallback="wheat")=>{const img=doc.createElement("img");img.alt="";try{img.src=marketArt(key);}catch{img.src=marketArt(fallback);}return img;};
+   const quest=(title,detail,reward,done,eligible,method,args,current,total,item)=>{
+    const row=doc.createElement("article");row.className="journal-quest";row.dataset.state=done?"done":eligible?"ready":"locked";
+    const art=artFor(item);art.className="journal-quest-art";
+    const body=doc.createElement("div");body.className="journal-quest-copy";
     const heading=doc.createElement("div");heading.className="journal-quest-heading";
-    const name=doc.createElement("strong"),prize=doc.createElement("small");name.textContent=title;prize.textContent="+"+reward+" Coin";heading.append(name,prize);
+    const name=doc.createElement("strong"),prize=doc.createElement("small");name.textContent=title;prize.className="journal-quest-reward";prize.append(artFor("coins"),doc.createTextNode("+"+reward+" Coin"));heading.append(name,prize);
     const hint=doc.createElement("p");hint.textContent=detail;
-    const state=doc.createElement("small");state.className="quest-state";state.dataset.state=done?"done":eligible?"ready":"locked";state.textContent=done?"Completed":eligible?"Ready to claim":"Requirements not met";
-    const meter=doc.createElement("progress");meter.max=Math.max(1,total);meter.value=done?meter.max:Math.min(current,meter.max);meter.setAttribute("aria-label",title+" progress");row.append(heading,hint,meter,state);
-    if(!done&&eligible)action(row,"Claim reward",method,args,true);
-    q.append(row);
+    const state=doc.createElement("small");state.className="quest-state";state.dataset.state=row.dataset.state;state.textContent=done?"Completed":eligible?"Ready to claim":current>=total?"Reward unavailable":"In progress";
+    const meter=doc.createElement("progress");meter.max=Math.max(1,total);meter.value=done?meter.max:Math.min(current,meter.max);meter.setAttribute("aria-label",title+" progress");
+    body.append(heading,hint,meter,state);if(!done&&eligible)action(body,"Claim reward",method,args,true);
+    row.append(art,body);q.append(row);
    };
    const daily=progress.daily,questState=progress.quest,season=progress.season,owned=b.stock[season.item]??inv[season.item]??0;
-   quest("Daily work",daily.work+" / "+daily.required+" farm activities"+(questState.daily<daily.reward?". Reward pool unavailable":""),daily.reward,questState.dailyDone,daily.work>=daily.required&&questState.daily>=daily.reward,"CompleteQuest",["daily"],daily.work,daily.required);
-   quest("Community contribution",Math.min(b.stock.wood,3)+" / 3 wood"+(questState.community<4?". Reward pool unavailable":""),4,questState.communityDone,b.stock.wood>=3&&questState.community>=4,"CompleteQuest",["community"],b.stock.wood,3);
-   quest("Seasonal harvest",Math.min(owned,season.qty)+" / "+season.qty+" "+itemLabel(season.item)+(season.remaining<season.reward?". Reward pool unavailable":""),season.reward,questState.seasonDone,season.remaining>=season.reward&&owned>=season.qty,"CompleteSeasonalQuest",[],owned,season.qty);
+   quest("Daily work",daily.work+" / "+daily.required+" farm activities"+(questState.daily<daily.reward?". Reward unavailable":""),daily.reward,questState.dailyDone,daily.work>=daily.required&&questState.daily>=daily.reward,"CompleteQuest",["daily"],daily.work,daily.required,"seed");
+   quest("Community contribution",Math.min(b.stock.wood,3)+" / 3 wood"+(questState.community<4?". Reward unavailable":""),4,questState.communityDone,b.stock.wood>=3&&questState.community>=4,"CompleteQuest",["community"],b.stock.wood,3,"wood");
+   quest("Seasonal harvest",Math.min(owned,season.qty)+" / "+season.qty+" "+itemLabel(season.item)+(season.remaining<season.reward?". Reward unavailable":""),season.reward,questState.seasonDone,season.remaining>=season.reward&&owned>=season.qty,"CompleteSeasonalQuest",[],owned,season.qty,season.item);
    const t=doc.createElement("p");t.className="journal-achievements";t.textContent="Tutorial: "+(progress.tutorial.finished?"Complete":progress.tutorial.harvest?"Sell your first wheat":"Harvest your first wheat")+". "+progress.achievements.length+" achievements"+(progress.achievements.length?": "+progress.achievements.join(", "):"");q.append(t);
   }
   if(!focusFacility){if(!progress){const empty=doc.createElement("p");empty.textContent="Quest information is not available yet.";businessRoot.append(empty);}return;}

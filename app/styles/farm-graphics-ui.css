@@ -1,6 +1,6 @@
 /* Farm-specific graphics popover, independent of dock layout and rendering logic. */
 #farm-top-navigation>#graphics-menu[open]>.graphics-content{position:absolute!important;right:0;top:calc(100% + 5px);z-index:5;box-sizing:border-box;display:grid;gap:7px;width:min(192px,100%);max-height:min(40dvh,210px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px;margin:0;background:var(--paper-paper);color:var(--paper-ink);border:2px solid var(--paper-wood);border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);pointer-events:auto}
-#farm-top-navigation #graphics-menu .graphics-label{color:var(--paper-muted);font:650 12px/1.25 var(--paper-body);letter-spacing:.02em}
+#farm-top-navigation #graphics-menu .graphics-label{color:var(--paper-muted);font:700 14px/1.25 var(--paper-display);letter-spacing:0}
 #farm-top-navigation #graphics-quality{gap:4px}
 #farm-top-navigation #graphics-quality button{min-height:32px!important;padding:4px 6px!important;border:1px solid var(--paper-line);background:var(--paper-chip);color:var(--paper-ink);border-radius:7px;font:650 12px/1.2 var(--paper-body)}
 #farm-top-navigation #graphics-quality button[aria-pressed=true]{background:var(--paper-gold);color:var(--paper-ink);border-color:var(--paper-gold-line)}
@@ -13,3 +13,5 @@
 #farm-top-navigation #graphics-menu .graphics-diagnostics>small{color:var(--paper-muted);font:500 12px/1.35 var(--paper-body);padding:2px 1px}
 
 #farm-top-navigation>#graphics-menu:not([open])>.graphics-content{display:none!important}
+
+#farm-top-navigation .handbook-preferences{display:grid;gap:6px;border-top:1px solid var(--paper-line);padding-top:6px}

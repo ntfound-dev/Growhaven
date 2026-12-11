@@ -76,8 +76,7 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
  if(summary&&settings){
   summary.setAttribute("aria-label","Settings");summary.querySelector("span:last-child").textContent="Settings";
   const label=settings.querySelector(".graphics-label");if(label)label.textContent="Graphics quality";
-  const preferences=make("section","handbook-preferences");
-  preferences.innerHTML='<h3>Game preferences</h3><button type="button" role="switch" aria-checked="false" data-player-setting="music">Music</button><button type="button" role="switch" aria-checked="false" data-player-setting="sound">Sound effects</button><button type="button" role="switch" aria-checked="false" data-player-setting="motion">Reduce UI motion</button><small data-audio-status hidden></small>';
+  const preferences=make("div","handbook-preferences");preferences.setAttribute("data-player-preferences","");
   settings.append(preferences);mountPlayerSettings(preferences);
  }
  return {characterDialog:dialog};

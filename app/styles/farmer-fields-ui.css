@@ -56,3 +56,13 @@
 #farmer-care .farmer-care-row{display:flex;min-width:0;overflow-wrap:anywhere;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font:600 12px/1.4 var(--paper-body)}
 #farmer-care button{min-height:44px;padding:6px 10px;border:1px solid var(--paper-ink);border-radius:7px;background:var(--paper-wood);color:var(--paper-on-wood);font:650 13px/1.2 var(--paper-body)}
 #farmer-care button:disabled{opacity:.5}
+
+/* Ownership page: only verified active plots are represented. */
+#land-ownership-overview{display:grid;gap:7px;padding:0 0 10px;border-bottom:1px solid var(--paper-line)}
+#land-ownership-overview h3{margin:0;font:700 18px/1.2 var(--paper-display)}
+.land-ownership-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;padding:8px;background:#dce4bc;border:1px solid #9da773;border-radius:8px}
+.land-ownership-grid>div{display:grid;justify-items:center;gap:2px;padding:5px 3px;background:var(--paper-paper);border:1px solid #a6a773;border-bottom-width:3px;border-radius:6px}
+.land-ownership-grid img{width:48px;height:48px;object-fit:contain}
+.land-ownership-grid strong{font:700 12px/1.2 var(--paper-body)}
+.land-ownership-grid small{font:650 11px/1.2 var(--paper-body);color:var(--paper-primary)}
+#land-info-dialog #land-info-description{padding:9px 10px;border-left:3px solid var(--paper-line);background:var(--paper-tab)}

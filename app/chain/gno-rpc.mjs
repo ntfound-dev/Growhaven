@@ -63,10 +63,13 @@ export function parseSnapshot(text) {
 let connectionState="reconnecting",retryTimer=null,retryAttempt=0,probe=null;
 const recoveryDelays=[1000,3000,8000,15000,30000];
 export const rpcConnectionState=()=>connectionState;
-function stopRecovery(){if(retryTimer!==null)clearTimeout(retryTimer);retryTimer=null;retryAttempt=0;connectionState="connected";}
+const listeners=new Set();
+export function subscribeRpcConnection(listener){listeners.add(listener);listener(connectionState);return ()=>listeners.delete(listener);}
+function setConnectionState(state){if(connectionState===state)return;connectionState=state;for(const listener of listeners){try{listener(state);}catch{/* Presentation cannot break RPC. */}}}
+function stopRecovery(){if(retryTimer!==null)clearTimeout(retryTimer);retryTimer=null;retryAttempt=0;setConnectionState("connected");}
 function scheduleRecovery(check){
  if(retryTimer!==null||probe)return;
- connectionState=retryAttempt>=3?"unavailable":"reconnecting";
+ setConnectionState(retryAttempt>=3?"unavailable":"reconnecting");
  const delay=recoveryDelays[Math.min(retryAttempt++,recoveryDelays.length-1)];
  retryTimer=setTimeout(async()=>{
   retryTimer=null;probe=Promise.resolve().then(check);
@@ -101,7 +104,7 @@ export function createRpc(fetcher=globalThis.fetch) {
       if(!Number.isSafeInteger(height)||height<1)throw Error("Invalid block height");
       if(shared)stopRecovery();
       return {chainId:GNO_CHAIN_ID,height};
-    }catch(error){if(shared){connectionState="reconnecting";scheduleRecovery(status);}throw error;}
+    }catch(error){if(shared)scheduleRecovery(status);throw error;}
   }
   async function readFarm(realm,account) {
     if(!validRealm(realm)||!validAddress(account))throw Error("Invalid Gno realm or account");

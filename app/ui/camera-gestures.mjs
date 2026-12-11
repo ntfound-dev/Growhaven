@@ -1,9 +1,9 @@
 // Orbit elevation is bounded so the camera cannot pass under the ground.
-export function clampCameraPitch(value){return Math.max(-.42,Math.min(.52,value));}
+export function clampCameraPitch(value){return Math.max(-.78,Math.min(.52,value));}
 export function orbitHeight(distance,height,pitch=0,indoors=false){
  if(pitch===0)return {distance,height};
  const radius=Math.hypot(distance,height),base=Math.atan2(height,distance);
- const elevation=Math.max(.24,Math.min(1.27,base+(indoors?Math.max(-.18,Math.min(.22,pitch)):clampCameraPitch(pitch))));
+ const elevation=Math.max(indoors?.24:.10,Math.min(1.27,base+(indoors?Math.max(-.18,Math.min(.22,pitch)):clampCameraPitch(pitch))));
  return {distance:Math.cos(elevation)*radius,height:Math.sin(elevation)*radius};
 }
 // Camera input only. A drag or pinch is never dispatched as a facility tap.

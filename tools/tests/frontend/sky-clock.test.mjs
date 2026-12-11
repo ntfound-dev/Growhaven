@@ -40,3 +40,10 @@ test("each profession has its own panorama without changing the shared clock",()
 });
 
 test("portal lamps never turn off and moonlight keeps the world readable",()=>{for(const hour of [0,6,12,18,23])assert.equal(lampStrength("portal",hour),1);assert.equal(lampStrength("plot",12),0);assert.equal(lampStrength("plot",23),1);assert.ok(skyClock(0).ambient>=1);assert.ok(skyClock(0).moonDirection[1]>.25);assert.ok(skyClock(0).moonDirection[1]<.5);});
+
+import {clampCameraPitch,orbitHeight} from "../../../app/ui/camera-gestures.mjs";
+test("moon faces the default northern panorama at midnight and the outdoor camera can look up",()=>{
+ const moon=skyClock(0).moonDirection;assert.ok(moon[2]<-.9);assert.ok(Math.abs(moon[0])<.01);
+ for(const h of [19,20,22,0,2,4,5]){const d=skyClock(h).moonDirection;assert.ok(d[2]<0);assert.ok(Math.abs(Math.hypot(...d)-1)<1e-9);}
+ const low=orbitHeight(8.8,6.2,clampCameraPitch(-1));assert.ok(Math.atan2(low.height,low.distance)<.15);const inside=orbitHeight(6,6.8,-1,true);assert.ok(Math.atan2(inside.height,inside.distance)>.24);
+});

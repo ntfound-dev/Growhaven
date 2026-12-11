@@ -49,13 +49,18 @@ const skyFragment=`
   vec3 c=mix(horizon,zenith,up);c=mix(c,ground,smoothstep(0.,.36,-y));
   float sd=max(0.,dot(d,solar)),md=max(0.,dot(d,lunar));
   float sunVisible=smoothstep(-.065,.07,solar.y)*(1.-storm);
-  float moonVisible=smoothstep(-.055,.08,lunar.y)*(1.-smoothstep(.48,.85,storm));
+  float moonVisible=smoothstep(-.055,.08,lunar.y)*night*(1.-smoothstep(.48,.85,storm));
   float sunDisk=smoothstep(.9985,.9992,sd)*sunVisible;
   float moonDisk=smoothstep(.9969,.9978,md)*moonVisible;
   c+=vec3(1.,.60,.27)*pow(sd,24.)*.27*sunVisible;
   c=mix(c,vec3(1.,.83,.48)*1.6,sunDisk);
   c+=vec3(.45,.60,.88)*pow(md,55.)*.22*moonVisible;
-  c=mix(c,vec3(.92,.95,1.)*1.65,moonDisk);
+  // Soft lunar maria add shape without a texture or extra geometry.
+  vec3 moonRight=normalize(cross(vec3(0.,1.,0.),lunar));
+  vec3 moonUp=cross(lunar,moonRight);
+  vec2 moonUV=vec2(dot(d,moonRight),dot(d,moonUp))/.075;
+  float maria=.13*exp(-18.*dot(moonUV-vec2(-.31,.22),moonUV-vec2(-.31,.22)))+.10*exp(-12.*dot(moonUV-vec2(.27,-.29),moonUV-vec2(.27,-.29)));
+  c=mix(c,vec3(.92,.95,1.)*(1.65-maria),moonDisk);
   // Directional cloud field drifts continuously without visible mesh seams.
   vec2 p=d.xz/max(.13,y+.19)*2.5+vec2(clock*.014,clock*.004);
   float f=fbm(p);

@@ -53,3 +53,5 @@ Night visibility uses a cool moonlight fill so walking remains readable. Gate la
 ### Planned lamp NFTs (not deployed)
 
 A placeable lamp asset is proposed for every profession, with stable slots attached to owned land/workspace. A future contract must validate ownership, plot/worksite, capacity and one equipped lamp per slot; transfer/remove must update the placement atomically. Free portal/public infrastructure remains independent of ownership, and basic night visibility must remain available without paying. No NFT mint, purchase, token price, ownership claim or contract change is included in this visual release. Visit views must show only confirmed placements once that feature exists.
+
+The shared night sky has one shaded lunar disc, using the local clock and procedural cloud cover. Its stylized night arc crosses the default north-facing panorama. Outdoor camera drag can lower the view to inspect the sky; normal gameplay framing and indoor camera limits are unchanged. Buildings, mountains, clouds and camera direction may still obscure the moon naturally. Visitor views retain their fixed follow camera.

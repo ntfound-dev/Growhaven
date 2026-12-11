@@ -14,7 +14,7 @@ const phases=[
  {hour:21,zenith:0x10233f,horizon:0x34445d,ground:0x253943,sun:0,ambient:1.05,tint:0xa5bde8},
  {hour:24,zenith:0x10233f,horizon:0x34445d,ground:0x253943,sun:0,ambient:1.05,tint:0xa5bde8}
 ];
-export function moonDirection(arc){const y=-Math.sin(arc)*.34,a=arc+Math.PI/2,r=Math.sqrt(1-y*y);return [Math.cos(a)*r,y,Math.sin(a)*r];}
+export function moonDirection(arc){const y=-Math.sin(arc)*.34,a=-Math.PI/2-Math.cos(arc)*.65,r=Math.sqrt(1-y*y);return [Math.cos(a)*r,y,Math.sin(a)*r];}
 export function skyClock(hour){
  const h=((hour%24)+24)%24;const i=phases.findIndex(p=>p.hour>h),a=phases[i-1],b=phases[i],blend=smooth((h-a.hour)/(b.hour-a.hour));
  const arc=(h-6)*Math.PI/12,sy=Math.sin(arc),az=arc-Math.PI/2;

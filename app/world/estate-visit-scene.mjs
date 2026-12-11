@@ -5,7 +5,7 @@ import {createFarmFoodModels} from "./farm-food-models.mjs";
 import {createGableRoof} from "./scene-meshes.mjs";
 import {makeAtmosphere,distantWoodland} from "./environment.mjs";
 import {treeKind,buildCanopy,buildTreeTrunk} from "./vegetation.mjs";
-import {mountNightLighting} from "./night-lighting.mjs";
+import {mountNightLighting,buildPlotLantern} from "./night-lighting.mjs";
 import {createPresence} from "../village/village-presence.mjs";
 import {presenceAppearance} from "../player/presence-appearance.mjs";
 import {estateWirePosition,estateGuestPosition,createEstatePeers} from "./estate-presence-peers.mjs";
@@ -66,7 +66,8 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
   box(b.w,1.8,.2,0xd8bc93,b.x,.9,b.z-b.d/2);
   for(const side of [-1,1])box(.2,1.8,b.d,0xd8bc93,b.x+side*b.w/2,.9,b.z);
  }
- for(const d of layout.districts)box(d.w,.06,d.d,0xb6c38a,d.x,.03,d.z);
+ for(const d of layout.districts){box(d.w,.06,d.d,0xb6c38a,d.x,.03,d.z);const root=homeGroup(d.x,d.z);buildPlotLantern(T,root,homeMesh,homeBox,d.w/2-.45,-d.d/2+.45,"rancher:"+d.id);}
+ if(layout.estate)for(const b of layout.buildings.filter(b=>b.kind!=="home"))for(const side of [-1,1]){const root=homeGroup(b.x+side*(b.w/2-.24),b.z-b.d/2+.22);buildPlotLantern(T,root,homeMesh,homeBox,0,0,view.role.toLowerCase()+":work:"+side);}
  for(const f of layout.fences??[]){
   box(f.w,.14,f.d,0x9a704a,f.x,.35,f.z);
   box(f.w,.14,f.d,0x9a704a,f.x,.86,f.z);

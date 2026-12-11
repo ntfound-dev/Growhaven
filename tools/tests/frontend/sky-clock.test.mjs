@@ -19,7 +19,7 @@ test("continuous ridge bands preserve a coastal opening and distinct heights",()
  assert.notEqual(ridgeHeight(Math.PI,0),ridgeHeight(Math.PI,2));
 });
 
-import {nightLampStrength,roadsideLampSites,markNightEmitter} from "../../../app/world/night-lighting.mjs";
+import {nightLampStrength,roadsideLampSites,markNightEmitter,lampStrength} from "../../../app/world/night-lighting.mjs";
 test("night lamps fade on at dusk and off after dawn",()=>{
  assert.equal(nightLampStrength(12),0);assert.equal(nightLampStrength(0),1);assert.equal(nightLampStrength(22),1);assert.ok(nightLampStrength(18)>0&&nightLampStrength(18)<1);assert.ok(nightLampStrength(6)>0&&nightLampStrength(6)<1);assert.equal(nightLampStrength(7),0);
 });
@@ -38,3 +38,5 @@ test("each profession has its own panorama without changing the shared clock",()
  assert.ok(LANDSCAPES.craftsman.heights[2]>LANDSCAPES.rancher.heights[2]);assert.equal(LANDSCAPES.chef.water.kind,"sea");assert.equal(LANDSCAPES.rancher.water.kind,"lake");assert.equal(LANDSCAPES.farmer.water,null);assert.equal(LANDSCAPES.craftsman.water,null);
  for(const p of roles){assert.ok(landscapeTreeVariant(p,-1)>=0&&landscapeTreeVariant(p,-1)<=3);if(p.water)assert.equal(ridgeHeight(p.water.angle,1,p),0);}
 });
+
+test("portal lamps never turn off and moonlight keeps the world readable",()=>{for(const hour of [0,6,12,18,23])assert.equal(lampStrength("portal",hour),1);assert.equal(lampStrength("plot",12),0);assert.equal(lampStrength("plot",23),1);assert.ok(skyClock(0).ambient>=1);assert.ok(skyClock(0).moonDirection[1]>.25);assert.ok(skyClock(0).moonDirection[1]<.5);});

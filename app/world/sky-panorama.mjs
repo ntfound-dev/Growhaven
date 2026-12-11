@@ -49,13 +49,13 @@ const skyFragment=`
   vec3 c=mix(horizon,zenith,up);c=mix(c,ground,smoothstep(0.,.36,-y));
   float sd=max(0.,dot(d,solar)),md=max(0.,dot(d,lunar));
   float sunVisible=smoothstep(-.065,.07,solar.y)*(1.-storm);
-  float moonVisible=smoothstep(-.055,.08,lunar.y)*(1.-storm);
+  float moonVisible=smoothstep(-.055,.08,lunar.y)*(1.-smoothstep(.48,.85,storm));
   float sunDisk=smoothstep(.9985,.9992,sd)*sunVisible;
-  float moonDisk=smoothstep(.9987,.9993,md)*moonVisible;
+  float moonDisk=smoothstep(.9969,.9978,md)*moonVisible;
   c+=vec3(1.,.60,.27)*pow(sd,24.)*.27*sunVisible;
   c=mix(c,vec3(1.,.83,.48)*1.6,sunDisk);
-  c+=vec3(.39,.53,.80)*pow(md,36.)*.13*moonVisible;
-  c=mix(c,vec3(.89,.92,1.)*1.18,moonDisk);
+  c+=vec3(.45,.60,.88)*pow(md,55.)*.22*moonVisible;
+  c=mix(c,vec3(.92,.95,1.)*1.65,moonDisk);
   // Directional cloud field drifts continuously without visible mesh seams.
   vec2 p=d.xz/max(.13,y+.19)*2.5+vec2(clock*.014,clock*.004);
   float f=fbm(p);
@@ -98,7 +98,7 @@ export function makeAtmosphere(T,scene,{mobile=false,reduced=false,sun=null,hemi
  }`}));
  sea.visible=!!profile.water;scene.add(sea);
  const bank=new T.Mesh(profile.water?buildShoreBank(T,profile.water):new T.BufferGeometry(),new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}));bank.visible=!!profile.water;scene.add(bank);
- const drawRain=rainEffect(T,scene,mobile),scratch=new T.Color(),overcast=new T.Color(0x7c8795),fogNight=new T.Color(0x45576a),nightLand=new T.Color(0x52698b),dayLand=new T.Color(0xffffff),waterDay=new T.Color(profile.water?.color??0x6fa6b7),waterNight=new T.Color(0x233d60),cloudDay=new T.Color(0xf4f1e8),cloudNight=new T.Color(0x3e506c);
+ const drawRain=rainEffect(T,scene,mobile),scratch=new T.Color(),overcast=new T.Color(0x7c8795),fogNight=new T.Color(0x45576a),nightLand=new T.Color(0x3c5476),moonFill=new T.Color(0xa8c2e9),moonGround=new T.Color(0x697d87),dayGround=new T.Color(0x657b55),dayLand=new T.Color(0xffffff),waterDay=new T.Color(profile.water?.color??0x6fa6b7),waterNight=new T.Color(0x233d60),cloudDay=new T.Color(0xf4f1e8),cloudNight=new T.Color(0x3e506c);
  let lastSecond=-1,state=null,rain=0;
  const blendColor=(value,key,clock)=>value.setHex(clock.a[key]).lerp(scratch.setHex(clock.b[key]),clock.blend);
  return {setRole(role){const next=landscapeProfile(role);if(next===profile)return;profile=next;for(const [layer,m] of ranges.entries()){m.geometry.dispose();m.geometry=ridgeGeometry(T,layer,profile);}sea.geometry.dispose();sea.geometry=profile.water?coastGeometry(T,profile):new T.BufferGeometry();sea.visible=!!profile.water;bank.geometry.dispose();bank.geometry=profile.water?buildShoreBank(T,profile.water):new T.BufferGeometry();bank.visible=!!profile.water;waterDay.setHex(profile.water?.color??0x6fa6b7);lastSecond=-1;},update(camera,t,{now=Date.now(),dt=.016,player=null,indoors=false}={}){
@@ -119,12 +119,12 @@ export function makeAtmosphere(T,scene,{mobile=false,reduced=false,sun=null,hemi
    for(const m of ranges)m.material.color.copy(dayLand).lerp(nightLand,state.night*.78).lerp(overcast,rain*.32);
    waterU.tint.value.copy(waterDay).lerp(waterNight,state.night).lerp(overcast,rain*.40);waterU.glint.value=(1-rain)*(.25+.75*state.daylight);
    if(sun){
-    sun.intensity=(state.sun+.18*state.night)*(1-rain*.76);
+    sun.intensity=state.sun*(1-rain*.76)+.70*state.night*(1-rain*.55);
     blendColor(sun.color,"tint",state);
     const dir=state.sunDirection[1]>.04?state.sunDirection:state.moonDirection;
     sun.position.set(dir[0]*30,Math.max(12,dir[1]*44),dir[2]*30);
    }
-   if(hemisphere){hemisphere.intensity=state.ambient*(1-rain*.28);hemisphere.color.copy(u.horizon.value).lerp(dayLand,state.daylight*.52);}
+   if(hemisphere){hemisphere.intensity=state.ambient*(1-rain*.18);hemisphere.color.copy(u.horizon.value).lerp(dayLand,state.daylight*.52).lerp(moonFill,state.night*.92);hemisphere.groundColor.copy(dayGround).lerp(moonGround,state.night);}
    state={...state,weather:weather.kind};
   }
   drawRain(rain,player,dt,indoors,reduced);

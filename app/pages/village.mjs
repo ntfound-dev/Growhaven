@@ -2,7 +2,7 @@ import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.
 import {createGableRoof} from "../world/scene-meshes.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
 import {buildAvatarEyes} from "../player/avatar-eyes.mjs";
-import {mountNightLighting,nightLampStrength,buildRoadLantern} from "../world/night-lighting.mjs";
+import {mountNightLighting,nightLampStrength,buildRoadLantern,buildPlotLantern,buildPortalLanterns,buildPortalSign} from "../world/night-lighting.mjs";
 import {fadeSceneObject,canopyOccludes} from "../world/occlusion-fade.mjs";
 import {orbitHeight} from "../ui/camera-gestures.mjs";
 import {treeKind,buildTreeTrunk,buildCanopy,buildShrub,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
@@ -360,7 +360,7 @@ async function startScene(){
   else if(s.portal){
    g.rotation.y=s.yaw??0;
     for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);const p=gatePost(s,a);obstacles.push(rect(p.x,p.z,s.yaw?.8:.7,s.yaw?.7:.8));}
-   box(g,0,3.1,0,4,.4,.85,s.color);roof(g,4.4,1.5,3.3,s.color);signs.push({sprite:sign(s.name,x,z,4.9,{timber:true,width:3.8}),x,z});
+   box(g,0,3.1,0,4,.4,.85,s.color);roof(g,4.4,1.5,3.3,s.color);buildPortalLanterns(g,box,1.65,2.5);buildPortalSign(T,g,s.name,{width:3.5,height:.5,y:3.1,depth:.46});
   }else if(s.room){
    const h=cityRoom(s,WORLD_SCALE),w=h.w,d=h.d,front=h.front,fw=(w-h.doorW)/2,cafe=s.id==="well",walls=[];
    box(g,0,.045,0,w,.12,d,0xb38e65);const boards=cafe?20:21;for(let i=0;i<boards;i++){const color=cafe?0xc6a17b:[0xc09b73,0xb9956d,0xc9a47b,0xc5a17a][i%4];if(cafe)box(g,-w/2+(i+.5)*w/boards,.12,0,w/boards-.025,.025,d-.1,color);else for(let j=0;j<4;j++)box(g,-w/2+(i+.5)*w/boards,.12,-d/2+(j+.5)*d/4,w/boards-.018,.025,d/4-.022,color);}
@@ -381,10 +381,10 @@ async function startScene(){
     g.rotation.y=Math.PI/2;
     for(const a of [-1.8,1.8]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.32,0,.72,.64,.8,0xb5a38a);box(g,a,3,0,.62,.2,.76,trim);obstacles.push(rect(x,z-a,.8,.72));}
     box(g,0,3.05,0,4.2,.48,.82,0x966438);roof(g,4.5,1.4,3.3,0x936237);
-    signs.push({sprite:sign("Ranch Gate",x+.35,z,4.9,{timber:true,width:3.8}),x,z});
+    buildPortalLanterns(g,box,1.8,2.5);buildPortalSign(T,g,"Ranch Gate",{width:3.6,height:.5,y:3.05,depth:.46});
    }else if(s.id==="farm"){
    for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);box(g,a,3,0,.6,.2,.75,trim);obstacles.push(rect(x+a,z,.6,.8));}
-   box(g,0,3.1,0,3.9,.35,.85,0x557647);roof(g,4.2,1.5,3.3,0x557647);signs.push({sprite:sign("Farm road",x,z,4.9),x,z});
+   box(g,0,3.1,0,3.9,.35,.85,0x557647);roof(g,4.2,1.5,3.3,0x557647);buildPortalLanterns(g,box,1.65,2.5);buildPortalSign(T,g,"Farm Gate",{width:3.5,height:.5,y:3.1,depth:.46});
   }else if(s.id==="well"){
    cyl(g,0,.28,0,1.48,1.62,.55,0xa99b82,20);cyl(g,0,.56,0,1.22,1.22,.04,0x6ca5a1,24);cyl(g,0,.81,0,.22,.36,.48,0xb3a68c);
    const pool=mesh(g,new T.RingGeometry(.4,.45,32),0xc8e0c5,0,.6,0);pool.rotation.x=-Math.PI/2;pool.material=mat(0xc8e0c5).clone();pool.material.side=T.DoubleSide;animate.push(t=>{pool.scale.setScalar(1+.7*(.5+.5*Math.sin(t*1.5)));});
@@ -438,6 +438,7 @@ async function startScene(){
  for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]])bush(x+1.5,z+.6,.68);
  // Every walkable edge now has a physical-looking boundary just beyond the
  // avatar's existing center clamp. The farm arch still links to the farm scene.
+ if(estate){for(const s of STATIONS.filter(s=>s.room&&!s.home)){const h=cityRoom(s,WORLD_SCALE);for(const side of [-1,1]){const x=h.x+side*(h.w/2-.24),z=h.z-h.d/2+.22;const root=group(x,z);buildPlotLantern(T,root,mesh,box,0,0,estate.role.toLowerCase()+":"+s.id+":"+side);}}}
  if(estate){outdoorPoints=outdoorPoints.filter(p=>!blocked(p.x,p.z,obstacles,.44));productionPoints=productionPoints.filter(p=>outdoorPoints.includes(p));renderMinimap(outdoorPoints);renderer.domElement.dataset.estateOutdoorPoints=outdoorPoints.map(p=>p.id).join(",");}
  const boundary=EDGE+.50,spans=18,postGeo=new T.BoxGeometry(1,1,1),rail=new T.InstancedMesh(postGeo,mat(0xa98956),20),posts=new T.InstancedMesh(postGeo,mat(0x765338),110),stoneFoot=new T.InstancedMesh(postGeo,mat(0xb8ac8c),10);
  const fenceGaps=side=>{const gaps=[];if((!estate&&!v012&&side===0)||(estate&&side===3))gaps.push({center:0,half:2.5});if(v012&&!estate&&side<2)for(const s of STATIONS.filter(s=>s.portal&&s.yaw&&Math.sign(s.x)===(side===0?-1:1)))gaps.push({center:worldPos(s.z),half:2.5});return gaps.sort((a,b)=>a.center-b.center);};

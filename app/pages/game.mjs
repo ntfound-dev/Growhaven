@@ -2,7 +2,7 @@ import {landscapeProfile} from "../world/landscape-profile.mjs";
 import {createFarmFoodModels} from "../world/farm-food-models.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
 import {sleepBlend} from "../player/avatar-eyes.mjs";
-import {mountNightLighting,nightLampStrength,roadsideLampSites,buildRoadLantern} from "../world/night-lighting.mjs";
+import {mountNightLighting,nightLampStrength,roadsideLampSites,buildRoadLantern,buildPlotLantern,buildPortalLanterns,buildPortalSign} from "../world/night-lighting.mjs";
 import {clampCameraPitch} from "../ui/camera-gestures.mjs";
 import {treeKind,buildTreeTrunk,buildCanopy,buildShrub,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
 import {seeded} from "../world/environment.mjs";
@@ -53,7 +53,7 @@ import {readLiveRanch,renderLiveRanch} from "../professions/rancher/live-ranch.m
 import {readRanchProduction} from "../chain/ranch-production-v013.mjs";
 import {readColonySplit} from "../chain/colony-split-v013.mjs";
 import {renderCanonicalBarn} from "../professions/rancher/animal-workspace.mjs?v=ranch18";
-import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget,henWorkTarget,beeWorkTarget} from "../professions/rancher/ranch-layout.mjs?v=ranch18";
+import {RANCH_DISTRICTS,RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget,henWorkTarget,beeWorkTarget} from "../professions/rancher/ranch-layout.mjs?v=ranch18";
 import {buildRanchScene} from "../professions/rancher/ranch-scene.mjs?v=ranch18";
 import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "../professions/rancher/ranch-player.mjs?v=ranch18";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "../world/rooms.mjs";
@@ -395,6 +395,7 @@ const plots=FIELD_SLOTS.map((slot,i)=>{
  for(let j=0;j<16;j++)crops.push({x:-1.2+j%4*.8+(rand()-.5)*.12,z:-1.16+Math.floor(j/4)*.77+(rand()-.5)*.12});
  const outline=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(3.72,.035,3.42)),new T.LineBasicMaterial({color:fullMode?0xb8a77b:0xf5e2a0}));outline.position.y=.045;ghost.add(outline);
  if(fullMode&&i>=6){box(ghost,0,.025,0,3.58,.05,3.28,0x9e8d59);for(const x of [-1.72,1.72])for(const z of [-1.56,1.56])box(ghost,x,.20,z,.09,.40,.09,0x856643);}
+ buildPlotLantern(T,node,mesh,box,1.70,-1.56,"farmer:plot:"+i);
  node.visible=i<state.plots.length;ghost.visible=false;
  return {x,z,g:node,ghost,soil,rows,stems,leaves,grains,crops,veggies:vegetableMeshes(node)};
 });
@@ -1093,11 +1094,12 @@ if(worldMode){
  renderer.domElement.dataset.villageGateZ=String(VILLAGE_PORTAL.z);
  renderer.domElement.dataset.farmShops=SHOPS.map(s=>s.id).join(",");
  box(arch,-1.1,1,0,.3,2,.5,0x76583b);box(arch,1.1,1,0,.3,2,.5,0x76583b);box(arch,0,2.1,0,2.5,.35,.65,fullMode?0x90683f:0x557647);
- for(const side of [-1,1]){box(arch,side*1.1,.3,0,.48,.55,.65,0xb8a284);box(arch,side*1.1,2.15,0,.45,.16,.72,0xd2b27c);box(arch,side*.9,1.68,.29,.14,.24,.13,0xe5bd6e);}
+ for(const side of [-1,1]){box(arch,side*1.1,.3,0,.48,.55,.65,0xb8a284);box(arch,side*1.1,2.15,0,.45,.16,.72,0xd2b27c);}
  const canopy=box(arch,0,2.37,0,2.85,.16,1.0,fullMode?0x795231:0x456a4a);box(arch,0,2.50,0,2.45,.13,.62,fullMode?0xb18a58:0x71945d);
- const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");ctx.fillStyle=fullMode?"#795a38":"#f8f0db";ctx.fillRect(0,0,512,128);if(fullMode){ctx.strokeStyle="#ead7ae";ctx.lineWidth=5;ctx.strokeRect(9,9,494,110);}ctx.font="bold 48px system-ui";ctx.textAlign="center";ctx.fillStyle=fullMode?"#fff0d5":"#304e39";ctx.fillText(fullMode?"Village Gate":"Public Village",256,80);
- const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const label=new T.Sprite(new T.SpriteMaterial({map:texture}));label.position.y=2.8;label.scale.set(3.3,.82,1);arch.add(label);
+ buildPortalLanterns(arch,box,1.1,1.68);
+ buildPortalSign(T,arch,fullMode?"Village Gate":"Public Village",{width:2.35,height:.43,y:2.1,depth:.37});
 }
+if(fullMode){buildArea="rancher";for(const district of RANCH_DISTRICTS){const root=group(district.x,district.z);buildPlotLantern(T,root,mesh,box,district.w/2-.45,-district.d/2+.45,"rancher:"+district.id);}buildArea="shared";}
 const ranchScene=fullMode?buildRanchScene(T,(()=>{buildArea="rancher";const root=group(0,0);buildArea="shared";return root;})(),{expanded:v013Mode}):null;
 async function refreshRanchAnimals(profile,scope){
  const request=++ranchRead;if(!ranchScene)return;ranchScene.setAnimals(null,ranchPreview);
@@ -1113,7 +1115,7 @@ function switchWorkspace(id,profile,announce=true,preview=false){
  const w=professionWorkspaces.find(v=>v.id===id);
  if(!w||(id!=="starter"&&!ownedWorkspaces(profile).some(v=>v.id===id)&&!(preview&&id==="rancher"&&profile?.snapshot?.claimed)))return false;
  ranchPreview=preview&&id==="rancher"&&!ownedWorkspaces(profile).some(v=>v.id==="rancher");activeWorkspace=id;applyLandscape(id);if(v012Mode&&buildMode){buildMode=null;setText("build-toggle","Fences");$("build-toggle").setAttribute("aria-pressed","false");refreshBuild();}
- for(const [layer,root] of layerRoots){if(activeLayer(layer))scene.add(root);else scene.remove(root);}
+ for(const [layer,root] of layerRoots){if(activeLayer(layer))scene.add(root);else scene.remove(root);}nightLighting.invalidate();
  syncRoadGeometry(profile);
  clearInput();vx=vz=0;clearRanchWork();cancelChainWork();
  player.position.set(w.x,0,w.z);currentRoom=null;target=null;ring.visible=false;

@@ -47,3 +47,9 @@ Audit checklist: both genders; full sleep and wake sequence; no duplicated quilt
 The single `landscape-profile.mjs` catalogue drives the owner and visitor scenes. Farm workspace changes replace the panorama and woodland buffers instead of adding another active backdrop. Weather, daylight, lighting, map geometry and contract rules remain shared. Local resource tree IDs are retained. Visual inspection of the latest regional panorama screenshots is pending CI.
 
 Regional perimeter detail uses batched crop rows, meadow brush, flowering clusters or exposed rock according to the area. Shared shoreline curves keep decorative soil and sand on the landward side of the water. These props are outside the playable boundary and have no production or collision state. The Chef estate also has denser flower clusters on verified clear green ground. Latest visual evidence must be checked before claiming visual completion.
+
+Night visibility uses a cool moonlight fill so walking remains readable. Gate lanterns stay lit day and night, and gate signs are fixed to the beams (no camera-facing sprites). Each active crop plot, Rancher district, and Chef/Craftsman workplace has a small local lantern; portal and public lights are separate infrastructure. These are visual fixtures only.
+
+### Planned lamp NFTs (not deployed)
+
+A placeable lamp asset is proposed for every profession, with stable slots attached to owned land/workspace. A future contract must validate ownership, plot/worksite, capacity and one equipped lamp per slot; transfer/remove must update the placement atomically. Free portal/public infrastructure remains independent of ownership, and basic night visibility must remain available without paying. No NFT mint, purchase, token price, ownership claim or contract change is included in this visual release. Visit views must show only confirmed placements once that feature exists.

@@ -4,16 +4,17 @@ const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
 export function localHour(date=new Date()){return date.getHours()+date.getMinutes()/60+date.getSeconds()/3600;}
 const phases=[
- {hour:0,zenith:0x10233f,horizon:0x34445d,ground:0x253943,sun:0,ambient:.45,tint:0xa5bde8},
- {hour:5,zenith:0x253b63,horizon:0x906e82,ground:0x5f655f,sun:.12,ambient:.62,tint:0xb9b9ec},
+ {hour:0,zenith:0x10233f,horizon:0x34445d,ground:0x253943,sun:0,ambient:1.05,tint:0xa5bde8},
+ {hour:5,zenith:0x253b63,horizon:0x906e82,ground:0x5f655f,sun:.12,ambient:1.12,tint:0xb9b9ec},
  {hour:6,zenith:0x7197be,horizon:0xffc385,ground:0x9ba784,sun:1.35,ambient:1.22,tint:0xffce99},
  {hour:8,zenith:0x68abd7,horizon:0xddebdc,ground:0xa5bc94,sun:2.55,ambient:1.85,tint:0xffeed6},
  {hour:16,zenith:0x70aed5,horizon:0xe7ebd7,ground:0xb0bd91,sun:2.55,ambient:1.85,tint:0xffebd0},
  {hour:18,zenith:0x776eaa,horizon:0xffaf72,ground:0x938d76,sun:1.20,ambient:1.18,tint:0xffbb80},
- {hour:19,zenith:0x243353,horizon:0x64546f,ground:0x435060,sun:.12,ambient:.59,tint:0xb6b8e8},
- {hour:21,zenith:0x10233f,horizon:0x34445d,ground:0x253943,sun:0,ambient:.45,tint:0xa5bde8},
- {hour:24,zenith:0x10233f,horizon:0x34445d,ground:0x253943,sun:0,ambient:.45,tint:0xa5bde8}
+ {hour:19,zenith:0x243353,horizon:0x64546f,ground:0x435060,sun:.12,ambient:1.08,tint:0xb6b8e8},
+ {hour:21,zenith:0x10233f,horizon:0x34445d,ground:0x253943,sun:0,ambient:1.05,tint:0xa5bde8},
+ {hour:24,zenith:0x10233f,horizon:0x34445d,ground:0x253943,sun:0,ambient:1.05,tint:0xa5bde8}
 ];
+export function moonDirection(arc){const y=-Math.sin(arc)*.34,a=arc+Math.PI/2,r=Math.sqrt(1-y*y);return [Math.cos(a)*r,y,Math.sin(a)*r];}
 export function skyClock(hour){
  const h=((hour%24)+24)%24;const i=phases.findIndex(p=>p.hour>h),a=phases[i-1],b=phases[i],blend=smooth((h-a.hour)/(b.hour-a.hour));
  const arc=(h-6)*Math.PI/12,sy=Math.sin(arc),az=arc-Math.PI/2;
@@ -21,7 +22,7 @@ export function skyClock(hour){
  const y=sy*.69,len=Math.sqrt(1-y*y),sunDirection=[Math.cos(az)*len,y,Math.sin(az)*len];
  const night=1-smooth((h-5)/2)*smooth((19-h)/2);
  const phase=h>=5&&h<7?"sunrise":h>=7&&h<17?"day":h>=17&&h<19?"sunset":"night";
- return {hour:h,phase,a,b,blend,sunDirection,moonDirection:sunDirection.map(v=>-v),daylight:1-night,night,sun:mix(a.sun,b.sun,blend),ambient:mix(a.ambient,b.ambient,blend)};
+ return {hour:h,phase,a,b,blend,sunDirection,moonDirection:moonDirection(arc),daylight:1-night,night,sun:mix(a.sun,b.sun,blend),ambient:mix(a.ambient,b.ambient,blend)};
 }
 // Deterministic shared visual weather. No location API, no network reads,
 // no gameplay effects. One epoch slot is the same after reload or travel.

@@ -52,7 +52,18 @@ export function buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane
   for(const a of [-.7,0,.7])box(g,a,1.15,-.75,.34,.36,.4,0xc3a57e);
   obstacles.push(rect(x,z-.75,2.3,.72));
  };
- const draw={flowers,bench,lamp,crate,barrel,timber,gardenTable,teaShelter,timberShelter,displayShelter},placed=[];
+ const recipeWell=(x,z)=>{
+  const g=group(x,z);
+  cyl(g,0,.4,0,.85,.94,.8,0xb5aa98,12);
+  cyl(g,0,.82,0,.65,.65,.05,0x729ca3,12);
+  for(const a of [-.87,.87])box(g,a,1.35,0,.13,2.7,.13,0x79563b);
+  roof(g,2.25,1.65,2.55,0xa96d4d);
+  box(g,0,1.85,0,1.85,.13,.13,0x79563b);
+  cyl(g,.28,1.4,0,.17,.13,.3,0xa9875e,8);
+  sign("Recipe water",x,z+1,2.1,{timber:true,width:2.6});
+  obstacles.push(rect(x,z,1.95,1.8));
+ };
+ const draw={flowers,bench,lamp,crate,barrel,timber,gardenTable,teaShelter,timberShelter,displayShelter,recipeWell},placed=[];
  for(const item of estateLandscape(estate.role)){
   if(!fixtureClear(item,paved,obstacles))continue;
   draw[item.kind](item.x,item.z,...item.args);placed.push(item);

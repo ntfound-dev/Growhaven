@@ -16,6 +16,7 @@ import {professionScene,estateURL,estateCanProduce} from "./profession-estates.m
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "./estate-home-motion.mjs";
 import {buildEstateHome} from "./estate-home.mjs";
 import {buildEstateDecor} from "./estate-decor.mjs";
+import {outdoorWorkPoints,outdoorWorkCommand} from "./estate-landscape.mjs";
 import {createPresence} from "./village-presence.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
@@ -141,7 +142,7 @@ function updateDock(){
  if(near==="ranch")el("station-toggle").textContent="Enter ranch";
  if(estate&&near==="farm")el("station-toggle").textContent="Enter village";
  if(portalEstate(STATIONS.find(s=>s.id===near)))el("station-toggle").textContent="Enter "+STATIONS.find(s=>s.id===near).name;
- if(cafeMode)el("station-toggle").textContent=cafeMode.kind==="sit"?"Stand":"Stop";else if(cafeFocus)el("station-toggle").textContent=cafeFocus.facility==="workshop"&&!cafeFocus.outside?(cafeFocus.kind==="stock"?"Warehouse":cafeFocus.kind==="collect"?"Collect":"Craft · "+cafeFocus.label):cafeFocus.kind==="sit"?"Sit":"Use · "+cafeFocus.label;
+ if(cafeMode)el("station-toggle").textContent=cafeMode.kind==="sit"?"Stand":"Stop";else if(cafeFocus?.action)el("station-toggle").textContent=cafeFocus.action==="GatherWood"?"Gather wood":"Gather recipe water";else if(cafeFocus)el("station-toggle").textContent=cafeFocus.facility==="workshop"&&!cafeFocus.outside?(cafeFocus.kind==="stock"?"Warehouse":cafeFocus.kind==="collect"?"Collect":"Craft · "+cafeFocus.label):cafeFocus.kind==="sit"?"Sit":"Use · "+cafeFocus.label;
  el("station-toggle").classList.toggle("near-facility",!!near||!!cafeFocus||!!cafeMode);
  el("station-toggle").dataset.facility=near??"";
 }
@@ -185,6 +186,7 @@ function openNearby(){
  if(portalEstate(STATIONS.find(s=>s.id===near))){const target=portalEstate(STATIONS.find(s=>s.id===near));if(v015&&!estateCanProduce(trading.state().data,target)){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}location.assign(estateURL(target,release));return;}
  if(near==="ranch"&&v015&&trading.state().data?.profession?.role!=="Rancher"){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}
  if(near==="ranch"){location.assign((v012?releaseFarm(release,"rancher"):villageDestination("ranch",full))+(full&&params.get("session")==="1"?"&session=1":""));return;}
+ if(full&&!cafeMode&&cafeFocus?.action){activateCafe();return;}
  if(full&&!cafeMode&&cafeFocus?.facility==="workshop"){
   if(cafeFocus.outside){activateCafe();return;}
   choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopStation(cafeFocus.id);setPanel(true);return;
@@ -349,7 +351,7 @@ async function startScene(){
  function canopy(x,z,color){const g=group(x,z);for(const a of [-1,1])for(const b of [-.8,.8])box(g,a,1.25,b,.12,2.5,.12,wood);box(g,0,.5,0,1.75,1,.75,0xae885b);for(let i=0;i<6;i++)box(g,-.95+i*.38,2.45,0,.37,.12,2.0,i%2?cream:color);obstacles.push(rect(x,z,2.2,1.9));}
  function fenceLine(ax,az,bx,bz){const g=group(0,0),dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),n=Math.ceil(len/1.4);for(let i=0;i<=n;i++)box(g,ax+dx*i/n,.5,az+dz*i/n,.14,1,.14,wood);for(const y of [.32,.72]){const b=box(g,(ax+bx)/2,y,(az+bz)/2,len,.13,.12,trim);b.rotation.y=-Math.atan2(dz,dx);}obstacles.push(rect((ax+bx)/2,(az+bz)/2,Math.abs(dx)+.18,Math.abs(dz)+.18));}
  // Distinct districts: market hall, notice board, civic hall, rest garden, livestock exchange and farm arch.
- const signs=[],facilityGroups=[],cityInteriors=[];let cafePoints=[],cafeEffects=null,workshopPoints=[],workshopEffects=null,homePoints=[];
+ const signs=[],facilityGroups=[],cityInteriors=[];let cafePoints=[],cafeEffects=null,workshopPoints=[],workshopEffects=null,homePoints=[],outdoorPoints=[];
  for(const s of STATIONS){
   const x=worldPos(s.x),z=worldPos(s.z),g=group(x,z);g.userData.stationId=s.id;facilityGroups.push(g);
   if(s.home){const interior=buildEstateHome({station:s,g,box,roof,rect,obstacles,chef:estate.role==="Chef"});homePoints=homeInteractionPoints(interior.h);cityInteriors.push(interior);signs.push({sprite:sign("Home",x,z+3.5,4.2,{timber:true,width:3}),x,z,interior});}
@@ -423,7 +425,7 @@ async function startScene(){
    signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic Hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
  }
- if(estate){const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved});renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
+ if(estate){const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved});outdoorPoints=outdoorWorkPoints(estate.role,fixtures);renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
  // Reserve built fixtures first, then larger trees, then shrubs. All
  // vegetation shares the actual road and plaza geometry clearance.
  for(const [x,z] of (full?[[-3.8,17],[3.8,17]]:[[-3.8,17],[3.8,17],[-21,0],[21,0]]))lamp(x,z);
@@ -549,8 +551,9 @@ async function startScene(){
   cafeMode={kind:"walk",label:"Walking to chair",confirmed:false,route,target:seat};
   clearProps();updateDock();return true;
  }
- activateCafe=()=>{if(cafeMode){stopCafe();return true;}if(cafeFocus?.kind==="sit")return approachSeat(cafeFocus);if(cafeFocus?.facility==="home")return false;return cafeFocus?startCafeMotion(cafeFocus):false;};
+ activateCafe=()=>{if(cafeMode){stopCafe();return true;}if(cafeFocus?.kind==="sit")return approachSeat(cafeFocus);if(cafeFocus?.facility==="home")return false;if(cafeFocus?.action){const state=trading.state(),command=outdoorWorkCommand(cafeFocus,estate?.role);if(!command||!state.scope||!estateCanProduce(state.data,estate.role.toLowerCase())||state.busy||state.pending){setPanel(true);return true;}void trading.submitAsset(command);return true;}return cafeFocus?startCafeMotion(cafeFocus):false;};
  animateConfirmed=command=>{
+  const outdoor=outdoorPoints.find(p=>p.action===command.action&&Math.hypot(p.x-avatar.position.x,p.z-avatar.position.z)<1.5);if(outdoor){setPanel(false);startCafeMotion(outdoor,true);return;}
   if(near==="home"){if(cafeMode)stopCafe();const h=cityInteriors.find(r=>r.id==="home")?.h;if(!h)return;const m=homeRecoveryMotion(command,homePoints,{x:avatar.position.x,z:avatar.position.z},h,(x,z)=>!blocked(x,z,obstacles,.38));if(!m)return;setPanel(false);if(m.route.length){cafeMode={kind:"walk",label:"Walking to "+m.target.label,facility:"home",confirmed:true,route:m.route,target:m.target};clearProps();updateDock();}else startCafeMotion({...m.target,yaw:avatar.rotation.y},true);return;}
   const craftRecipe=v012&&command.action==="StartCraft"?craftsmanRecipes[command.args[1]]:null;const work=v012&&["FinishFarmTool","FinishFenceNFT"].includes(command.action)?{id:"pickup",kind:"collect"}:craftRecipe?{id:craftRecipe.station,kind:({tools:"hammer",forge:"forge",saw:"saw",parts:"assemble",furniture:"assemble"})[craftRecipe.station]}:workshopMotion(command);if(full&&near==="workshop"&&work){const point=workshopPoints.find(p=>p.id==="workshop-"+work.id),h=cityInteriors.find(r=>r.id==="workshop")?.h;setPanel(false);if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));if(route){cafeMode={kind:"walk",label:"Walking to "+point.label,facility:"workshop",confirmed:true,route,target:{...point,kind:work.kind,tab:null}};clearProps();updateDock();}}return;}
   const recipe=v012&&command.action==="StartRecipe"?chefRecipes[command.args[1]]:null;const kind=recipe?({oven:"bake",prep:"chop",drink:"brew",stove:"cook"})[recipe.station]:cafeConfirmedMotion(command);if(!full||near!=="well"||!kind)return;
@@ -694,7 +697,7 @@ async function startScene(){
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);if(Number.isFinite(v.yaw)&&Math.hypot(dx,dz)<.005)v.node.rotation.y+=angleDelta(v.node.rotation.y,v.yaw)*(1-Math.exp(-dt*10));}
   const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;if(r.id==="well"||r.id==="workshop"){for(const wall of r.walls)wall.visible=true;for(const detail of r.exterior)detail.visible=true;for(const m of r.fadeMeshes){const faded=inside;if(m.material.transparent!==faded){m.material.transparent=faded;m.material.opacity=faded ? .32 : 1;m.material.depthWrite=!faded;m.material.needsUpdate=true;}}}else{for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;for(const detail of r.exterior)detail.visible=!inside;}}
    const next=layout.near(avatar.position.x,avatar.position.z);if(estate){renderer.domElement.dataset.estateX=avatar.position.x.toFixed(2);renderer.domElement.dataset.estateZ=avatar.position.z.toFixed(2);}
-  const target=full&&!cafeMode?(room?.id==="home"?nearestHomePoint(homePoints,avatar.position.x,avatar.position.z,(x,z)=>!blocked(x,z,obstacles,.38)):nearestCafeInteraction(workshopPoints,avatar.position.x,avatar.position.z,room?.id==="workshop",p=>!blocked(p.x,p.z,obstacles,.38))??nearestCafeInteraction(cafePoints,avatar.position.x,avatar.position.z,room?.id==="well",p=>!blocked(p.x,p.z,obstacles,.38))):null;
+  const target=full&&!cafeMode?(room?.id==="home"?nearestHomePoint(homePoints,avatar.position.x,avatar.position.z,(x,z)=>!blocked(x,z,obstacles,.38)):nearestCafeInteraction(outdoorPoints,avatar.position.x,avatar.position.z,!!room,p=>!blocked(p.x,p.z,obstacles,.38))??nearestCafeInteraction(workshopPoints,avatar.position.x,avatar.position.z,room?.id==="workshop",p=>!blocked(p.x,p.z,obstacles,.38))??nearestCafeInteraction(cafePoints,avatar.position.x,avatar.position.z,room?.id==="well",p=>!blocked(p.x,p.z,obstacles,.38))):null;
   if(target?.id!==cafeFocus?.id){cafeFocus=target;updateDock();}
   if(full&&next?.id==="well"){const zone=layout.zone(avatar.position.x,avatar.position.z);if(zone!==activeCafeZone){activeCafeZone=zone;updateDock();}}
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;if(!trading.state().pending&&!trading.state().busy)choose(next);else updateDock();}

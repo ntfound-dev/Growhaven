@@ -4,7 +4,7 @@ import {blocked} from "./rooms.mjs";
 const fixture=(kind,x,z,r,args=[])=>({kind,x,z,r,args});
 export function estateLandscape(role){
  if(role==="Chef")return [
-  fixture("teaShelter",4.8,-18,2.65),
+  fixture("teaShelter",4.8,-18,2.65),fixture("recipeWell",-4.5,-20,1.25),
   fixture("gardenTable",-18,14,1.9),fixture("gardenTable",-18,19,1.9),
   fixture("flowers",-21,14,1.2,[Math.PI/2,1.9]),fixture("flowers",-21,19,1.2,[Math.PI/2,1.9]),
   fixture("lamp",-14.8,16.5,.35),fixture("bench",5,-13.5,1.1),
@@ -25,4 +25,15 @@ export function estateLandscape(role){
 }
 export function fixtureClear(f,paved,obstacles,edge=25){
  return Math.abs(f.x)+f.r+.5<edge&&Math.abs(f.z)+f.r+.5<edge&&!overlapsPavement(paved,f.x,f.z,f.r+.25)&&!blocked(f.x,f.z,obstacles,f.r+.3);
+}
+
+// Points exist only if their corresponding scenery actually passed placement.
+export function outdoorWorkPoints(role,placed){
+ const spec=role==="Chef"?{fixture:"recipeWell",id:"estate-water",label:"Recipe water well",kind:"wash",facility:"well",action:"GatherKitchenWater",offset:1.8}:role==="Craftsman"?{fixture:"timberShelter",id:"estate-timber",label:"Timber yard",kind:"stock",facility:"workshop",action:"GatherWood",offset:2.2}:null;
+ if(!spec)return [];
+ return placed.filter(p=>p.kind===spec.fixture).map(p=>({...spec,x:p.x,z:p.z+spec.offset,yaw:Math.PI,outside:true}));
+}
+export function outdoorWorkCommand(point,role){
+ if(!point||!((role==="Chef"&&point.id==="estate-water"&&point.action==="GatherKitchenWater")||(role==="Craftsman"&&point.id==="estate-timber"&&point.action==="GatherWood")))return null;
+ return {action:point.action,args:[]};
 }

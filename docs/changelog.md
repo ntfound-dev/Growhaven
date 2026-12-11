@@ -4,6 +4,8 @@
 
 | Commit | Change |
 | --- | --- |
+| [bd0f57b](https://github.com/ntfound-dev/Growhaven/commit/bd0f57bf6ce7bcd29bf418e9136cbeac9a0f98e7) | Consolidate earlier realm packages under contracts/legacy without changing Gno source |
+| [a80f3e4](https://github.com/ntfound-dev/Growhaven/commit/a80f3e4344cadc7729a6a7e3b733252e9865f00c) | English documentation |
 | [715e21c](https://github.com/ntfound-dev/Growhaven/commit/715e21c7298ba2629f87b06e6da15f7a3d8768f0) | Reorganize documentation and preserve legacy archive |
 | [c4ba9bf](https://github.com/ntfound-dev/Growhaven/commit/c4ba9bf64a6517ccc15800245951a158bb05f9fa) | Forge placement and static decoration instancing |
 | [9038ed2](https://github.com/ntfound-dev/Growhaven/commit/9038ed2671b38516909a0d93d0c934fcc1ffb79a) | Access audit and vegetation clearance |

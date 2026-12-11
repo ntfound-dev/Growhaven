@@ -50,7 +50,9 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
   const read=typeof api.readVillage==="function"&&barterReader?api.readVillage(current,orderBefore,assetBefore,previous):api.read(current,orderBefore,assetBefore);
   const barter=barterReader?(previous?Promise.resolve({barters:previous.barters,barterError:previous.barterError}):barterReader.barters().then(barters=>({barters}),e=>({barterError:e.message}))):Promise.resolve({});
   const [next,extra]=await Promise.all([read,barter]);
-  if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Bag sync is waiting for the confirmed block");
+  // V015 requires a verified block height. Preserve the legacy adapter contract,
+  // which may omit height, but never accept a known stale block on any realm.
+  if(minHeight&&(Number.isSafeInteger(next.height)?next.height<minHeight:current.realm===WORLD_V015_REALM))throw Error("Bag sync is waiting for the confirmed block");
   data={...next,...extra};displayData=data;return data;
  }
  return {state,

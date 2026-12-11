@@ -18,3 +18,15 @@ test("candidate village uses claimed role for estate production",async()=>{
 test("candidate village delegates session administration to scoped adapter",async()=>{
  const {session,sent}=setup("Chef","chef");await session.resume();await assert.rejects(session.gameplayAdmin(true,false),/unavailable/);await session.gameplayAdmin(true,true);assert.deepEqual(sent,["session"]);
 });
+
+test("V015 refuses stale or missing post-receipt heights without replaying a write",async()=>{
+ for(const height of [undefined,9,10]){
+  let pending=null,reads=0,writes=0;
+  const profile={inventory:{claimed:true,role:"Chef"},height:10};
+  const api={resume:async()=>scope,recovery:()=>pending,read:async()=>({...profile,height:++reads===1?10:height}),submit:async()=>{writes++;pending={state:"hash",hash:"abc"};return {status:"pending",hash:"abc"};},receipt:async()=>{pending=null;return {status:"confirmed",height:10};}};
+  const session=createVillageSession(api);await session.resume();await session.submit({action:"Recover",args:["rest"]});
+  const receipt=await session.check();assert.equal(writes,1);
+  if(height===10){assert.equal(session.state().data.height,10);assert.equal(receipt.refreshFailed,undefined);}
+  else{assert.equal(session.state().data,null);assert.equal(receipt.refreshFailed,true);assert.equal(session.state().displayData.height,10);}
+ }
+});

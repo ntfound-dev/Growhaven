@@ -45,7 +45,8 @@ if(v015&&!candidateSceneReady()){
  back.href="./";back.textContent="Return to Growhaven";notice.append(heading,copy,back);document.body.replaceChildren(notice);
  throw Error("V015 village release not verified");
 }
-const realm=v015?WORLD_V015_REALM:v013?WORLD_V013_REALM:v012?WORLD_V012_REALM:WORLD_FULL_REALM;
+let realm=v012?WORLD_V012_REALM:WORLD_FULL_REALM;
+if(v015)realm=WORLD_V015_REALM;else if(v013)realm=WORLD_V013_REALM;
 const layout=professionScene(full,v012,params.get("estate")),estate=layout.estate,STATIONS=layout.stations;
 const el=id=>document.getElementById(id),reader=full?createWorldReader(createRpc(),realm):createWorldReader();
 if(full){el("return-farm").href=v012?"./play.html?mode=world-v012&workspace=starter":"./play.html?mode=world-full"+(params.get("session")==="1"?"&session=1":"");if(v013)el("return-farm").href=releaseFarm(release,"starter");document.querySelector(".village-header small").textContent=v015?"V0.1.5 · Testnet":v013?"V0.1.3 · Testnet":v012?"Testnet":"Legacy world";document.querySelector(".village-support a").href=v012?releaseHome(release):"./world-play.html?realm=full";}
@@ -178,7 +179,8 @@ function openNearby(){
  if(trading.state().busy||trading.state().pending){setPanel(true);return;}
  if(estate&&near==="farm"){location.assign(releaseVillage(release));return;}
  if(portalEstate(STATIONS.find(s=>s.id===near))){const target=portalEstate(STATIONS.find(s=>s.id===near));if(v015&&!estateCanProduce(trading.state().data,target)){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}location.assign(estateURL(target,release));return;}
- if(near==="ranch"){if(v015&&trading.state().data?.profession?.role!=="Rancher"){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}location.assign((v012?releaseFarm(release,"rancher"):villageDestination("ranch",full))+(full&&params.get("session")==="1"?"&session=1":""));return;}
+ if(near==="ranch"&&v015&&trading.state().data?.profession?.role!=="Rancher"){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}
+ if(near==="ranch"){location.assign((v012?releaseFarm(release,"rancher"):villageDestination("ranch",full))+(full&&params.get("session")==="1"?"&session=1":""));return;}
  if(full&&!cafeMode&&cafeFocus?.facility==="workshop"){
   if(cafeFocus.outside){activateCafe();return;}
   choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopStation(cafeFocus.id);setPanel(true);return;

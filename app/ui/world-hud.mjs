@@ -23,19 +23,20 @@ export function installFarmResourceArt(doc, bag) {
   const image=doc.createElement("img");image.className="hud-resource-art";image.alt="";image.setAttribute("aria-hidden","true");image.dataset.hudArt=item;image.src=marketArt(item);previous.replaceWith(image);
  }
 }
-// Keep the resource readout and bag shortcut intact; the toggle changes only visibility.
+// One disclosure for the right-hand HUD; keep all gameplay handlers intact.
 export function installResourceDisclosure(doc,bag){
  const key="growhaven-farm-resources-v1",win=doc.defaultView;
+ const camera=doc.querySelector(".camera-tools");
  const group=doc.createElement("div"),toggle=doc.createElement("button");
  group.className="farm-resource-group";bag.id="farm-resource-readout";
- toggle.type="button";toggle.id="farm-resource-toggle";toggle.setAttribute("aria-controls",bag.id);
+ toggle.type="button";toggle.id="farm-resource-toggle";toggle.setAttribute("aria-controls",bag.id+" farm-camera-dock");
  toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
  bag.before(group);group.append(bag,toggle);
  let expanded=false;
  try{const saved=win?.localStorage.getItem(key);if(saved==="open"||saved==="closed")expanded=saved==="open";}catch{}
  function setExpanded(value){
-  bag.hidden=!value;toggle.setAttribute("aria-expanded",String(value));
-  const label=value?"Hide resources":"Show resources";
+  bag.hidden=!value;if(camera)camera.hidden=!value;toggle.setAttribute("aria-expanded",String(value));
+  const label=value?"Hide game HUD":"Show game HUD";
   toggle.setAttribute("aria-label",label);toggle.title=label;
  }
  setExpanded(expanded);

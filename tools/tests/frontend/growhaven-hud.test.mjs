@@ -155,3 +155,9 @@ test("Resource disclosure preserves the original readout and remembers visibilit
  const hud=readFileSync(new URL("../../../app/ui/world-hud.mjs",import.meta.url),"utf8");
  assert.match(hud,/group\.append\(bag,toggle\)/);assert.match(hud,/bag\.hidden=!value/);assert.match(hud,/growhaven-farm-resources-v1/);assert.match(hud,/installResourceDisclosure\(doc,bag\)/);assert.match(farmDockCSS,/#farm-resource-readout\[hidden\]\{display:none!important\}/);
 });
+
+test("The resource toggle also hides the existing map, camera and Auto-sign dock",()=>{
+ const hud=readFileSync(new URL("../../../app/ui/world-hud.mjs",import.meta.url),"utf8");
+ assert.match(hud,/if\(camera\)camera.hidden=!value/);
+ assert.match(farmDockCSS,/#farm-hud-dock #farm-camera-dock\[hidden\]\{display:none!important\}/);
+});

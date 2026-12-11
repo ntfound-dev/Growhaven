@@ -319,3 +319,19 @@ test("home recovery rechecks room and legacy market forms preserve command route
  renderLegacyTradePanel({...f,selected:{id:"market"},full:false,form:(...a)=>forms.push(a),d:{orders:[],orderCount:0},inv:{claimed:true},s:{scope:{account:"account"}},locked:false,session:{}});
  assert.deepEqual(forms.map(a=>a[2]),["BuySupply","SellProduce","CreateOrder"]);
 });
+
+import {resetConfirmedBoard} from "../app/market/village-market-panel.mjs";
+import {nearShop,shopFront,shopBounds} from "../app/market/shop-access.mjs";
+import {nearShop as oldNearShop,shopFront as oldShopFront,shopBounds as oldShopBounds} from "../app/market/trade.mjs";
+
+test("confirmed order and barter reset only their own composer",()=>{
+ const draft=()=>({compose:true,draft:{item:"wheat"},pick:"wheat",filter:"active"});
+ const board={orders:draft(),barter:draft()};
+ resetConfirmedBoard(board,{action:"BuySupply"});assert.equal(board.orders.compose,true);
+ resetConfirmedBoard(board,{action:"CreateWorkshopOrder"});assert.deepEqual(board.orders,{compose:false,draft:null,pick:null,filter:"active"});assert.equal(board.barter.compose,true);
+ resetConfirmedBoard(board,{action:"CreateBarter"});assert.deepEqual(board.barter,{compose:false,draft:null,pick:null,filter:"active"});
+});
+test("shop access is independent of trade and preserves public functions",()=>{
+ assert.equal(nearShop,oldNearShop);assert.equal(shopFront,oldShopFront);assert.equal(shopBounds,oldShopBounds);
+ const shop=SHOPS[0],front=shopFront(shop);assert.equal(nearShop(shop,front.x,front.z),true);assert.equal(nearShop(shop,shop.x,shop.z),false);
+});

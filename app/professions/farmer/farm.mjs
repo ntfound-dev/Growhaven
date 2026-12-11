@@ -1,4 +1,4 @@
-import {CROPS,cropOf,plotCrop,emptyVegetables,normalizeVegetables,STORAGE_ITEMS,isSeed} from "./crops.mjs";
+import {CROPS,plotCrop,emptyVegetables,normalizeVegetables,STORAGE_ITEMS,isSeed} from "./crops.mjs";
 import {FENCE_SLOTS,FIELD_SLOTS} from "./build.mjs";
 import {pastureDefaults,normalizeNature} from "../../world/nature.mjs";
 import {waterAmount,fillWater} from "../../world/pond.mjs";

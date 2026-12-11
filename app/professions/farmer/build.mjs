@@ -1,4 +1,4 @@
-import {FENCES,ROADS,HOUSES,MARKET} from "../../world/layout.mjs";
+import {FENCES} from "../../world/layout.mjs";
 import {rect,blocked,PLAYER_RADIUS} from "../../world/rooms.mjs";
 export const FIELD_SLOTS=[
  ...Array.from({length:6},(_,i)=>({x:-4.7+i%3*4.7,z:-4.8-Math.floor(i/3)*4.3})),

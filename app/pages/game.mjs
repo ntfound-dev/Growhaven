@@ -49,7 +49,7 @@ import {buildRanchScene} from "../professions/rancher/ranch-scene.mjs?v=ranch18"
 import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "../professions/rancher/ranch-player.mjs?v=ranch18";
 import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "../world/rooms.mjs";
 import {farmRoads,farmHouses,farmShops,COOP} from "../world/layout.mjs";
-import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,MEALS,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "../professions/rancher/poultry.mjs";
+import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "../professions/rancher/poultry.mjs";
 import {shopBounds,shopFront,nearShop,maxTrade,trade,offer} from "../market/trade.mjs";
 import {STALLS,gateState,toggleGate,updateGate,gateBlocks,gateClear,cowPose,inPen,milkReady,nearMilking,nearFeed,MILK_DELAY} from "../professions/rancher/cattle.mjs";
 import {GRASS_PATCHES,TREES,BARN,GATE,FEED_MS,grassGrowth,treeGrowth,natureAction,barnColliders,landscapeClear,grassPatchClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees} from "../world/nature.mjs";

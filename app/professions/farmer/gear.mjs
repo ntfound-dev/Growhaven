@@ -1,6 +1,6 @@
 import {cropCount} from "./crops.mjs";
 import {SHOPS} from "../../world/layout.mjs";
-import {nearShop} from "../../market/trade.mjs";
+import {nearShop} from "../../market/shop-access.mjs";
 export const GEAR=[
  {id:"hoe",name:"Field Hoe",price:18,group:"Tools",desc:"Prepare and sow crop rows 25% faster.",icon:"hoe"},
  {id:"sickle",name:"Steel Sickle",price:22,group:"Tools",desc:"Cut grass in 1.05 seconds instead of 1.65.",icon:"sickle"},

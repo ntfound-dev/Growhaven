@@ -1,5 +1,7 @@
 # Changelog
 
+- Audit frontend after modularization: restore catalog imports and confirmed-board cleanup, break shop dependency cycles, remove unused import members, and enforce undefined-identifier and circular-import checks.
+
 - Extract marketplace routing, older trade forms, livestock and land purchase panels, station command hints and home recovery presentation. The existing session remains the only transaction coordinator.
 
 - Separate farmland, ranch preview, cafe and workshop panels, including current-world pantry and pickup controls, while sharing production and wallet state.

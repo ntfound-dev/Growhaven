@@ -1,6 +1,6 @@
 # Growhaven app
 
-Three.js frontend for local play and Onyx. From the repository root, run `npm ci` and `npm run dev`.
+Three.js frontend for local play and Onyx. Node.js 24 is recommended (minimum supported versions: 20.19 or 22.12). From the repository root, run `npm ci` and `npm run dev`.
 
 ## Source layout
 
@@ -52,7 +52,7 @@ The profession folders contain frontend-specific behavior, not separate contract
 
 - index.html is the launcher; play.html and village.html host the game scenes.
 - Older entry pages and regression-only code are retained where compatibility or browser tests require them. The production build redirects retired tools.
-- npm run check validates JavaScript syntax, static frontend references and regression tests; npm run build generates dist.
+- npm run check validates JavaScript syntax, static frontend references, circular imports, undefined identifiers (Oxlint) and regression tests; npm run build generates dist.
 - Browser acceptance checks real rendering and interactions. A passing local build does not prove physical-wallet transactions or a live deployment.
 
 ## Module boundaries
@@ -88,7 +88,14 @@ The profession folders contain frontend-specific behavior, not separate contract
 | market/land-shop-panel.mjs | Land offer, ownership allowance and purchase preview. |
 | market/livestock-shop-panel.mjs | Animal purchases, ranch expansion offers and earlier-world hen actions. |
 | player/home-panel.mjs | Home recovery controls and needs meters. |
+| market/shop-access.mjs | Shop proximity, entrance coordinates and bounds shared by trade and equipment. |
 
 Current production keeps one shared estate renderer and transaction controller; profession-specific presentation delegates to them and does not own duplicate inventory or wallet state.
 
 The existing page entry points coordinate scene lifecycle and UI. Extract cohesive helpers with explicit dependencies; do not introduce a second transaction controller or duplicate state. Existing public module exports are retained for compatibility.
+
+## Maintenance checks
+
+Run npm run check and npm run build before committing frontend changes. The npm run lint command detects undefined identifiers across the app. The static import graph must stay acyclic. Use Node.js 24, matching CI, and keep package-lock.json in sync.
+
+The farm and village page controllers still coordinate rendering, input and lifecycle; their size is known maintenance debt. Do not split them solely to meet a file-size target. New features should live in the owning profession, market, player, world, or UI module. Keep historical compatibility code only when a route, test, or migration still needs it.

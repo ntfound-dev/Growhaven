@@ -1,5 +1,5 @@
 import {readProfessionEquipment} from "../../chain/profession-equipment.mjs";
-import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "../../chain/gno-rpc.mjs";
+import {createRpc,WORLD_V013_REALM,isStarterWorldRealm} from "../../chain/gno-rpc.mjs";
 import {singleStarterPlot} from "./land-market.mjs";
 export const farmerRackKinds=Object.freeze(["hoe","sickle","wateringCan","sprayer","irrigationKit"]);
 export function ownedRackTools(tools){return new Map((tools??[]).filter(t=>farmerRackKinds.includes(t.kind)&&Number.isSafeInteger(t.id)&&t.id>0).map(t=>[t.kind,t]));}

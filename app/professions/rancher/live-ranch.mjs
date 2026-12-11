@@ -1,5 +1,5 @@
 import {isModernSceneRealm,isStarterSceneRealm} from "../../chain/scene-realm.mjs";
-import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,validAddress} from "../../chain/gno-rpc.mjs";
+import {createRpc,validAddress} from "../../chain/gno-rpc.mjs";
 import {readNftPortfolio} from "../../chain/nft-portfolio.mjs";
 import {parseInstallations} from "../../chain/estate-services-v013.mjs";
 import {annexRows} from "./ranch-annex-layout.mjs";

@@ -1,5 +1,7 @@
 # Release status
 
+Frontend refactor: seven planned stages completed in source. Audit fixes the order/barter confirmation callback and earlier-world catalog references, removes circular shop imports, and adds undefined-identifier and import-cycle gates. Local checks and production build pass; verify latest browser CI and deployment before release. Large scene controllers remain maintenance debt.
+
 Frontend modularization: scene, profession and market presentation are separated; village-trade retains the transaction/session coordinator. Full browser acceptance for the latest revision is a release gate.
 
 Frontend structure audit: app/professions contains the four profession directories. The recursive syntax and static-reference gate replaces the partial syntax list. The connected Quest Board browser fixture now imports its original module from the correct relative path. Full browser acceptance and production deployment still require verification.

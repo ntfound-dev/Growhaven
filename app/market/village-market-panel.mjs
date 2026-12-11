@@ -14,6 +14,8 @@ export const marketTabs=(station,v012=false)=>station==="quests"?[["orders","Req
  const buyPrices={seed:4,vegetableSeed:5,cornSeed:7,corn:9,fertilizer:5,wheat:8,eggs:7,milk:8,vegetables:6,tomatoSeed:6,tomato:7,cabbageSeed:5,cabbage:10,carrotSeed:5,carrot:5,lettuceSeed:4,lettuce:7,bellPepperSeed:6,bellPepper:9,pumpkinSeed:8,pumpkin:13};
  const sellPrices={wheat:6,corn:7,eggs:5,milk:6,fertilizer:3,vegetables:4,wood:1,bread:15,breakfast:20,soup:17,tool:6,fence:4,parts:4,furniture:10,tomato:5,cabbage:8,carrot:3,lettuce:5,bellPepper:7,pumpkin:11};
 
+export function resetConfirmedBoard(boardUI,command){const kind=["CreateOrder","CreateWorkshopOrder"].includes(command.action)?"orders":command.action==="CreateBarter"?"barter":null;if(kind){boardUI[kind].compose=false;boardUI[kind].draft=null;boardUI[kind].pick=null;}}
+
 export function createVillageMarketPanel({doc,body,button,render,task,session,submit,section,line,itemName,stock,artFor,v012,getSelected,isWorking}){
  let marketView="buy",marketItem=null,quantity=1,category="seeds";
  const boardUI={orders:{compose:false,filter:"active",draft:null,pick:null},barter:{compose:false,filter:"active",draft:null,pick:null}};
@@ -56,5 +58,5 @@ export function createVillageMarketPanel({doc,body,button,render,task,session,su
   const kind=marketView,sec=doc.createElement("section");sec.className="market-board";body.append(sec);
   mountTradeBoard({doc,container:sec,kind,data:d,inv,account:s.scope.account,locked,ui:boardUI[kind],redraw:render,submit:command=>void submit(command),latest:()=>void task(()=>session.refresh()),older:()=>void task(()=>kind==="orders"?session.refresh(d.nextOrder):session.olderBarters())});
  }
- return {renderMarket,setQuestView(id){if(getSelected()?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},reset(station){marketView=station?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";}};
+ return {renderMarket,confirmed:command=>resetConfirmedBoard(boardUI,command),setQuestView(id){if(getSelected()?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},reset(station){marketView=station?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";}};
 }

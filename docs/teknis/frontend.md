@@ -19,7 +19,7 @@ Outdoor work points require successful fixture placement. Keep vegetation away f
 
 Batch only compatible static meshes. Keep avatars, animations, signage and interactive objects separate. Measure performance on physical devices; fewer draw calls do not guarantee a specific frame rate.
 
-Follow [DESIGN.md](../../DESIGN.md). Avoid dashboard styling and duplicate transaction controllers or recipe catalogs.
+Follow [UI design rules](design.md). Avoid dashboard styling and duplicate transaction controllers or recipe catalogs.
 
 ## Maintenance
 

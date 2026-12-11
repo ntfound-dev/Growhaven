@@ -4,11 +4,11 @@ import {readFileSync} from "node:fs";
 import {isFrontendFile} from "../../script/frontend/frontend-files.mjs";
 
 test("published paths cover the game and omit development files", () => {
- for (const path of ["index.html", "app/play.html", "app/village.html",
+ for (const path of ["app/index.html", "app/play.html", "app/village.html",
   "app/assets/gameplay-sdk.mjs", "app/assets/nft/catalog.json", "app/chain/world-wallet.mjs"]) {
   assert.equal(isFrontendFile(path), true, path);
  }
- for (const path of ["package.json", ".git/config", "docs/current-status.md", "tools/tests/foo.mjs",
+ for (const path of ["index.html", "package.json", ".git/config", "docs/current-status.md", "tools/tests/foo.mjs",
   "api/village-presence.mjs", "contracts/gno/world/world.gno", "contracts/gno/legacy/realm-v3/world.gno",
   "app/assets/../../script/frontend/serve.mjs", "app/assets/notes.md"]) {
   assert.equal(isFrontendFile(path), false, path);

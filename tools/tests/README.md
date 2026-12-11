@@ -50,3 +50,5 @@ Production build, source checks and deployment-gate checks passed locally.
 
 The 555 JavaScript tests are not equivalent to a complete Gno runtime or live deployment acceptance. The historical source checks and mobile browser failures remain open; do not bypass release gates. See [Actions](https://github.com/ntfound-dev/Growhaven/actions) for current run status.
 
+
+Follow-up on caa711c: [Frontend](https://github.com/ntfound-dev/Growhaven/actions/runs/48736608778), [Browser](https://github.com/ntfound-dev/Growhaven/actions/runs/48736608744) and [Browser V0.1.3](https://github.com/ntfound-dev/Growhaven/actions/runs/48736608864) passed. Historical receipt verification is separate from current source and still requires live RPC evidence.

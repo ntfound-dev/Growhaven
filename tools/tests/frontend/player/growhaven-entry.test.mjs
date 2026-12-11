@@ -5,7 +5,8 @@ const file=p=>new URL("../../../../"+p,import.meta.url);
 test("production root opens the launcher and preserves the existing 3D game",()=>{
  const config=JSON.parse(readFileSync(file("vercel.json"),"utf8"));
  assert.deepEqual(config.redirects.find(r=>r.source==="/"),{source:"/",destination:"/app/",permanent:false});
- assert.match(readFileSync(file("index.html"),"utf8"),/url=\/app\//);
+ assert.equal(existsSync(file("index.html")),false,"Root uses the server redirect, not a duplicate HTML launcher");
+ assert.ok(existsSync(file("app/index.html")));
  assert.match(readFileSync(file("tools/tests/fixtures/retired-frontend/launcher-fragment.html"),"utf8"),/id="world-full-start" type="button">Play Growhaven/);
  assert.doesNotMatch(readFileSync(file("app/index.html"),"utf8"),/world-full-start|local-start|legacy-appearance/);
  assert.match(readFileSync(file("app/play.html"),"utf8"),/id="world"/);

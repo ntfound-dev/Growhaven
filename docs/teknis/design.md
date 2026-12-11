@@ -1,6 +1,6 @@
 # Growhaven — Design system
 
-Status: implementation baseline, 9 December 2026. Source reviewed at `cc523ebdee783b3cd8f881e410a6c085cd43e469`. The current source default is V0.1.3; see release status for activation evidence. This file records the actual Quest Board-derived palette and the acceptance rules; it does not assert that every viewport or wallet flow has passed. See [world-first UI/UX specification](docs/teknis/legacy/ui-ux-redesign.md) for earlier research and [current status](docs/teknis/current-status.md) for release context. No private GDD content is included.
+Status: implementation baseline, 9 December 2026. Source reviewed at `cc523ebdee783b3cd8f881e410a6c085cd43e469`. The current source default is V0.1.3; see release status for activation evidence. This file records the actual Quest Board-derived palette and the acceptance rules; it does not assert that every viewport or wallet flow has passed. See [world-first UI/UX specification](legacy/ui-ux-redesign.md) for earlier research and [current status](current-status.md) for release context. No private GDD content is included.
 
 ## A. Visual direction
 

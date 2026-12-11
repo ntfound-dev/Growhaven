@@ -10,7 +10,7 @@ import {isFrontendFile} from "./frontend-files.mjs";
 const root = resolve(import.meta.dirname, "../../..");
 const output = resolve(root, "dist");
 await rm(output, {recursive:true, force:true});
-const files = ["index.html"];
+const files = [];
 async function collectFrontend(dir) {
  for (const entry of await readdir(resolve(root, dir), {withFileTypes:true})) {
   const path = dir + "/" + entry.name;

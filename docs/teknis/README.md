@@ -10,4 +10,4 @@
 - [Testing and deployment](deployment.md)
 - [Legacy archive](legacy/README.md)
 
-UI rules: [DESIGN.md](../../DESIGN.md). Record changes in the relevant guide and [changelog](../changelog.md). Keep the status page focused on current evidence and outstanding work.
+UI rules: [UI design rules](design.md). Record changes in the relevant guide and [changelog](../changelog.md). Keep the status page focused on current evidence and outstanding work.

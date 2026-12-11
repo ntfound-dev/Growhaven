@@ -1,5 +1,5 @@
 import {renderEstateManagement} from "./estate-management-ui.mjs";
-import {WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
+import {isModernSceneRealm} from "../chain/scene-realm.mjs";
 // Render V0.1.2 production only. All writes go through the existing wallet/session controller.
 import {chefRecipes,craftsmanRecipes,recipeInputs,collectProduction} from "../chain/production-v012-catalog.mjs";
 import {workshopStationId} from "../workshop-scene.mjs";
@@ -9,18 +9,18 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  const section=doc.createElement("section");section.className="estate-production";
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const nav=make("nav",undefined,"estate-production-tabs");
- for(const [id,label] of [...(chef?[["cook","Recipes"],["food","Meals"],["drinks","Drinks"],["stock","Pantry"]]:[["craft","Workshop"],["stock","Materials"],["catalog","Catalogue"]]),...(d.realm===WORLD_V013_REALM?[["manage","Manage"]]:[])]){const a=button(label,()=>setTab(id));a.setAttribute("aria-pressed",String(tab===id));nav.append(a);}section.append(nav);body.append(section);
+ for(const [id,label] of [...(chef?[["cook","Recipes"],["food","Meals"],["drinks","Drinks"],["stock","Pantry"]]:[["craft","Workshop"],["stock","Materials"],["catalog","Catalogue"]]),...(isModernSceneRealm(d.realm)?[["manage","Manage"]]:[])]){const a=button(label,()=>setTab(id));a.setAttribute("aria-pressed",String(tab===id));nav.append(a);}section.append(nav);body.append(section);
  const line=(text,cls)=>section.append(make("p",text,cls));
  const heading=(text)=>section.append(make("h3",text));
  if(!isAtRoom(room)){line("Walk inside to use your workplace.");return;}
- if(tab==="manage"&&d.realm===WORLD_V013_REALM){renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,submit,button});return;}
+ if(tab==="manage"&&isModernSceneRealm(d.realm)){renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,submit,button});return;}
  if(!b||!(chef?b.kitchenStock:b.workshopStock)){line("Production inventory unavailable. Refresh your bag.");return;}
  const jobs=chef?(b.mealJobs??[]).slice(0,b.facilities?.Chef?.length??0):b.facilities?.Craftsman??[];
  const station=workshopStationId(atStation()),now=Math.floor(Date.now()/1000);
  if(tab!=="stock"){const stats=make("div",undefined,"estate-production-stats");stats.append(make("span",b.used+"/"+b.capacity+" storage"));section.append(stats);}
  const choices=[];
- const isNFT=item=>!!catalog[item]?.nft||d.realm===WORLD_V013_REALM&&!chef&&item==="fence";
- const nftFence=item=>d.realm===WORLD_V013_REALM&&!chef&&item==="fence";
+ const isNFT=item=>!!catalog[item]?.nft||isModernSceneRealm(d.realm)&&!chef&&item==="fence";
+ const nftFence=item=>isModernSceneRealm(d.realm)&&!chef&&item==="fence";
  const tile=(item,description,action,req=[],type="",key=item)=>{
   const row=make("article",undefined,"estate-recipe"),copy=make("div",undefined,"estate-recipe-copy"),top=make("div",undefined,"estate-recipe-title");
   if(item)row.append(artFor(item));top.append(make("strong",human(item)));if(type)top.append(make("small",type,"estate-recipe-tag"));copy.append(top,make("p",description));

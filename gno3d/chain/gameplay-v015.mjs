@@ -14,18 +14,24 @@ const policies={
  Chef:[chefV01ActionAllowed,chefV01Call],
  Craftsman:[craftsmanV01ActionAllowed,craftsmanV01Call]
 };
-const shared=new Set(["Recover","EatFood","EatMeal","Leisure","BuySupply","SellProduce","CreateOrder","AcceptOrder","DeliverOrder","CancelOrder","ExpireOrder","CreateBarter","AcceptBarter","CancelBarter","ExpireBarter","ReleaseAcceptance","UpgradeWarehouse","DiscardStock","CompleteQuest","SetVisitPermission","BuyCafeMeal","DineAtCafe","BuyWorkshopRepair","CreateWorkshopOrder","EquipProfessionalTool","UnequipProfessionalTool"]);
+const shared=new Set(["Recover","EatFood","EatMeal","Leisure","BuySupply","SellProduce","CreateOrder","AcceptOrder","DeliverOrder","CancelOrder","ExpireOrder","CreateBarter","AcceptBarter","CancelBarter","ExpireBarter","ReleaseAcceptance","UpgradeWarehouse","DiscardStock","CompleteQuest","SetVisitPermission","BuyCafeMeal","DineAtCafe","BuyWorkshopRepair","CreateWorkshopOrder","EquipProfessionalTool","UnequipProfessionalTool","RepairFarmTool"]);
 const management={
- Farmer:new Set(["InstallFenceNFT","RemoveFenceNFT","FinishFenceNFT","RepairFarmTool","ExpandLand"]),
- Rancher:new Set(["BuyBreedingMale","StartLivestockBreeding","FinishLivestockBreeding","RenewQueen","UnassignColony","AssignColony","SplitColony","BuyBeehive","BuyBeeColony","BuyRanchExpansion"]),
+ Farmer:new Set(["InstallFenceNFT","RemoveFenceNFT","ExpandLand"]),
+ Rancher:new Set(["BuyHen","BuyCow","BuyBreedingMale","StartLivestockBreeding","FinishLivestockBreeding","RenewQueen","UnassignColony","AssignColony","SplitColony","BuyBeehive","BuyBeeColony","BuyRanchExpansion"]),
  Chef:new Set(["SetCafeOpen","SetCafeMenu","QueueCafeNPC"]),
- Craftsman:new Set(["SetWorkshopRepairPrice"])
+ Craftsman:new Set(["SetWorkshopRepairPrice","FinishFenceNFT"])
 };
 // These are maintenance of owned household goods, not a second profession.
 // Reuse existing validation, but only on explicitly enumerated ABI actions.
 export function gameplayV015Allowed(profession,command){
  const role=profession?.role,action=command?.action;
  if(profession?.state!=="CLAIMED"||profession.claimed!==true||!roles.has(role)||!Array.isArray(command?.args))return false;
+ // Facility ownership and installed goods are distinct from their manufacture.
+ if(action==="UpgradeFacility")return command.args.length===1&&command.args[0]===role;
+ if(action==="InstallWorkshopItem"||action==="RemoveWorkshopItem"){
+  return command.args.length===1&&(role==="Chef"?command.args[0]==="cafeTable":role==="Rancher"&&["henTrough","cowTrough"].includes(command.args[0]));
+ }
+ if(["PlaceDecorationAt","RemoveDecorationAt"].includes(action)&&command.args[0]==="fence")return false;
  if(shared.has(action)||management[role].has(action))return true;
  if(action==="GatherKitchenWater"&&role!=="Chef"&&role!=="Rancher")return false;
  return policies[role][0](action);
@@ -37,7 +43,8 @@ export function gameplayV015Call({account,profession,command,readiness}={}){
  // Existing role-specific builders already accept an explicit new realm.
  if(action==="EatFood")return chefV01Call(account,WORLD_V015_REALM,command);
  if(action==="Recover")return farmerV01Call(account,WORLD_V015_REALM,command);
- if(!shared.has(action)&&!management[profession.role].has(action))return policies[profession.role][1](account,WORLD_V015_REALM,command);
+ if(action==="InstallWorkshopItem"||action==="RemoveWorkshopItem")return craftsmanV01Call(account,WORLD_V015_REALM,command);
+ if(action!=="UpgradeFacility"&&!shared.has(action)&&!management[profession.role].has(action))return policies[profession.role][1](account,WORLD_V015_REALM,command);
  // Validate inherited ABI shape locally. No RPC or signing against V013.
  const tx=worldCall(account,WORLD_V013_REALM,command);
  if(tx.messages?.length!==1)throw Error("Unexpected inherited command");

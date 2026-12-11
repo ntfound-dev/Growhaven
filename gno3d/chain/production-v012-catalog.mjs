@@ -1,4 +1,4 @@
-import {WORLD_V013_REALM} from "./gno-rpc.mjs";
+import {isModernSceneRealm} from "./scene-realm.mjs";
 // Fixed V0.1.2 recipe mirror, based on production.gno, v01-kitchen.gno,
  // v01-workshop.gno and the deployed V0.1.2 tool overlay. The chain is authoritative.
 const entry=(seconds,inputs,station,nft=false)=>Object.freeze({seconds,inputs:Object.freeze(inputs),station,nft});
@@ -32,7 +32,7 @@ export const workshopStockKeys=Object.freeze(["wood","parts","fiber","stone","ir
 export function recipeInputs(recipe,inventory){
  return Object.entries(recipe.inputs).map(([item,required])=>({item,required,owned:item==="vegetables"?(inventory.vegetables??0)+["tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"].reduce((n,k)=>n+(inventory[k]??0),0):inventory[item]??0}));
 }
-export function collectProduction(role,item,slot,realm){const r=(role==="Chef"?chefRecipes:craftsmanRecipes)[item];if(!r)throw Error("Unknown product");return {action:role==="Chef"?"FinishMeal":realm===WORLD_V013_REALM&&item==="fence"?"FinishFenceNFT":r.nft?"FinishFarmTool":"FinishCraft",args:[slot]};}
+export function collectProduction(role,item,slot,realm){const r=(role==="Chef"?chefRecipes:craftsmanRecipes)[item];if(!r)throw Error("Unknown product");return {action:role==="Chef"?"FinishMeal":isModernSceneRealm(realm)&&item==="fence"?"FinishFenceNFT":r.nft?"FinishFarmTool":"FinishCraft",args:[slot]};}
 export function parseProductionStock(raw,role){
  const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid production inventory");
  const [version,...rows]=m[1].split("|"),keys=role==="Chef"?kitchenStockKeys:role==="Craftsman"?workshopStockKeys:null;

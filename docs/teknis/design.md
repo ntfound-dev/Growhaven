@@ -8,7 +8,7 @@ A warm, stylized farming and village game, not a SaaS dashboard. Think of the ha
 
 ## B. Source of truth
 
-`app/styles/palette.css` owns the shared tokens. Auto-sign (`village-session-ui.css` and `game-ui.css`) is the primary reference for compact interaction panels. Quest Board remains the reference for data-heavy tabs and lists. Directory and destination panels share the Auto-sign compact width, header and action tokens. Use content-sized panels instead of full-height blank sheets; preserve existing interaction and wallet rules.
+`app/styles/palette.css` owns the shared tokens. Auto-sign (`village-session-ui.css` and `game-ui.css`) is the primary reference for compact interaction panels. Quest Board remains the reference for data-heavy tabs and lists. Directory and destination panels share the Auto-sign compact width, header and action tokens. Use content-sized panels instead of full-height blank sheets; preserve existing interaction and wallet rules. In portrait mobile, compact destination and facility/market sheets are centered horizontally and vertically; desktop and short landscape retain side placement for gameplay visibility. Quest Board retains its existing bottom placement, tab and balance layout. Titles and descriptions stay left-aligned; action labels and icons are centered inside their controls. Use a single subtle 180ms opacity/6px entrance and 140ms control transitions, never animate every inventory row or network update. Honor prefers-reduced-motion.
 
 | Token | Exact value | Use |
 |---|---|---|

@@ -55,6 +55,8 @@ try{
  });
  assert.equal(style.paper,style.referencePaper);assert.equal(style.header,style.referenceHeader);assert.equal(style.action,style.header);
  assert.ok(style.height<300,"destination panel must fit its content");assert.ok(style.width<=300,"compact destination panel width");
+ const center=await destination.evaluate(p=>{const b=p.getBoundingClientRect();return {dx:Math.abs(b.left+b.width/2-innerWidth/2),dy:Math.abs(b.top+b.height/2-innerHeight/2),scroll:p.scrollWidth,client:p.clientWidth};});
+ assert.ok(center.dx<=2&&center.dy<=2,"destination centered on portrait viewport: "+JSON.stringify(center));assert.ok(center.scroll<=center.client+1,"destination has no horizontal overflow");
  await page.screenshot({path:"browser-evidence/v013-farm-gate.png"});
  await page.locator("#guide-start").click();
  await destination.waitFor({state:"hidden"});

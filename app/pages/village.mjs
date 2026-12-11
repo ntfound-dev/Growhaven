@@ -117,7 +117,8 @@ function renderViews(){
  livestock.render({selected,stationView,data,readError});
  // The signed controller owns the hidden state of its root. Only change its presentation via an ancestor class.
  el("station-panel").classList.toggle("show-station-actions",actions);
- el("station-panel").classList.toggle("home-surface",selected?.id==="home"&&actions);el("station-panel").classList.toggle("station-recovery",false);
+ el("station-panel").classList.toggle("home-surface",selected?.id==="home"&&actions);
+ el("station-panel").classList.toggle("station-preview",full&&!!selected&&!actions&&!animal&&!workshop&&!questOpen&&selected.id!=="ranks"&&!portalEstate(selected)&&!["farm","ranch","market"].includes(selected.id));el("station-panel").classList.toggle("station-recovery",false);
  el("station-emblem").replaceChildren(stationIcon(document,selected?.portal?"gate":selected?.id));
  el("quest-note").hidden=selected?.id!=="quests"||isQuestRanking();
  for(const b of el("station-views").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.stationView===stationView));

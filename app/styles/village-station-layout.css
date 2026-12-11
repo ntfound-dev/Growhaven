@@ -1,0 +1,14 @@
+/* Position and text alignment shared by Village station sheets.
+   Quest Board keeps its existing tabs, sticky header and placement. */
+#station-panel:not(.quest-surface,.station-recovery) .station-title>div:first-child{flex:1;min-width:0}
+#station-panel:not(.quest-surface,.station-recovery) #station-title{white-space:normal;overflow-wrap:anywhere;text-align:left}
+#station-panel:not(.quest-surface,.station-recovery) .station-buttons{flex:none;align-items:center}
+#station-panel:not(.quest-surface,.station-recovery) .station-buttons button{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+#station-panel:not(.quest-surface,.station-recovery) :is(#guide-start,#station-action,.estate-primary,.market-checkout>button,.animal-checkout>button,.warehouse-upgrade,#animal-buy){text-align:center;white-space:normal;overflow-wrap:anywhere}
+#station-panel:not(.quest-surface,.station-recovery)>*{min-width:0;flex-shrink:0}
+@media(max-width:700px) and (orientation:portrait){
+ #station-panel:is(.directory-mode,.destination-surface,.market-surface,.livestock-mode,.home-surface,.warehouse-surface,.chef-surface,.workshop-surface,.civic-surface,.station-preview):not(.quest-surface,.station-recovery){
+  top:0;bottom:0;left:0;right:0;transform:none;margin:auto;height:fit-content;max-height:calc(100dvh - 32px);
+  max-width:calc(100vw - 24px);overflow:auto;overscroll-behavior:contain
+ }
+}

@@ -46,6 +46,9 @@
  --game-compact-header: 44px;
  --game-compact-action-radius: 9px;
  --game-compact-action-edge: 4px;
+ --game-motion-enter: 180ms;
+ --game-motion-control: 140ms;
+ --game-motion-ease: cubic-bezier(.2,.75,.25,1);
  --game-warning-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2 1.5 17h17L10 2ZM10 7v4m0 3v.1'/%3E%3C/svg%3E");
  --paper-content-gutter: 12px;
  --paper-content-bottom: 16px;

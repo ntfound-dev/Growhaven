@@ -4,7 +4,10 @@ import {blocked} from "./rooms.mjs";
 const fixture=(kind,x,z,r,args=[])=>({kind,x,z,r,args});
 export function estateLandscape(role){
  if(role==="Chef")return [
-  ...[-19,-14].flatMap(x=>[11,14,17].map(z=>fixture("flowers",x,z,1.55,[0,2.6]))),
+  fixture("teaShelter",4.8,-18,2.65),
+  fixture("gardenTable",-18,14,1.9),fixture("gardenTable",-18,19,1.9),
+  fixture("flowers",-21,14,1.2,[Math.PI/2,1.9]),fixture("flowers",-21,19,1.2,[Math.PI/2,1.9]),
+  fixture("lamp",-14.8,16.5,.35),fixture("bench",5,-13.5,1.1),
   fixture("bench",-18,7,1.1),fixture("lamp",-20,8,.35),
   fixture("bench",6,15,1.1),fixture("lamp",5,18,.35),
   fixture("flowers",18,-5,1.35,[0,2.2]),fixture("flowers",18,-2,1.35,[0,2.2]),
@@ -12,8 +15,9 @@ export function estateLandscape(role){
   fixture("flowers",-16,-18,1.45,[0,2.4]),fixture("flowers",-8,-19,1.45,[0,2.4])
  ];
  if(role==="Craftsman")return [
-  ...[-20,-16].flatMap(x=>[10,13].flatMap(z=>[fixture("crate",x,z,.72,[1.2]),fixture("barrel",x+1.45,z,.5)])),
-  fixture("timber",-18,18,1.9),fixture("lamp",-10,9,.35),
+  fixture("timberShelter",-19,13,2.7),fixture("timber",-19,19,1.9),
+  fixture("crate",-16,17,.72,[1.2]),fixture("barrel",-21.5,17,.5),
+  fixture("displayShelter",20.5,-5,2.6),fixture("crate",20.5,0,.72,[1.2]),fixture("barrel",22,0,.5),fixture("lamp",-10,9,.35),
   fixture("bench",-19,-4,1.1),fixture("lamp",1,-8,.35),
   fixture("crate",16,-17,.72,[1.2]),fixture("barrel",18,-17,.5)
  ];

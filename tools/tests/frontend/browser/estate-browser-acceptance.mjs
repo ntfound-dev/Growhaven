@@ -18,8 +18,15 @@ async function walkToQuest(page){
  await walk("ArrowLeft","cx",50.4,false);
  // Stop at the actual interaction frontage, not inside the solid board.
  const layout=professionScene(true,true,null),quest=layout.approach(layout.stations.find(s=>s.id==="quests"));
- await walk("ArrowUp","cy",villageMapCoordinate(quest.z),false);
- await page.waitForFunction(()=>document.querySelector("#station-toggle").dataset.facility==="quests");
+ // The interaction radius begins before the exact frontage center. Walk until
+ // the real game exposes the Quest Board action, then check the map position.
+ await page.locator("#village-scene canvas").focus();
+ await page.keyboard.down("ArrowUp");
+ try{
+  await page.waitForFunction(()=>document.querySelector("#station-toggle").dataset.facility==="quests",null,{timeout:30000});
+ }finally{await page.keyboard.up("ArrowUp");}
+ const position=await page.locator("#village-position").evaluate(e=>({x:Number(e.getAttribute("cx")),y:Number(e.getAttribute("cy"))}));
+ assert.ok(Math.abs(position.x-villageMapCoordinate(quest.x))<=villageMapCoordinate(2.65+1.8)-50&&Math.abs(position.y-villageMapCoordinate(quest.z))<=villageMapCoordinate(2.65)-50+.1,JSON.stringify(position));
 }
 async function captureDialog(page,id,name){const modal=page.locator(id);await modal.waitFor({state:"visible"});const layout=await modal.evaluate(e=>{const r=e.getBoundingClientRect(),header=e.querySelector("header"),style=getComputedStyle(e),primary=[...e.querySelectorAll(".game-primary,.game-primary-fallback")].filter(b=>b.getClientRects().length&&getComputedStyle(b).backgroundColor==="rgb(86, 115, 75)");return {width:innerWidth,left:r.left,right:r.right,scroll:e.scrollWidth,client:e.clientWidth,font:style.fontSize,header:getComputedStyle(header).backgroundColor,backdrop:getComputedStyle(e,"::backdrop").backgroundColor,modal:e.matches(":modal"),primary:primary.length,primaryHeight:primary[0]?.getBoundingClientRect().height??0};});assert.equal(layout.width,360);assert.ok(layout.left>=0&&layout.right<=360&&layout.scroll<=layout.client+1,JSON.stringify(layout));assert.equal(layout.font,id==="#village-game-menu"?"13px":"14px");assert.equal(layout.header,"rgb(107, 74, 43)");assert.match(layout.backdrop,/^rgba\(22, 27, 21, 0\.72/);assert.equal(layout.modal,true);assert.ok(layout.primary<=1);if(layout.primary)assert.ok(layout.primaryHeight>=54);await page.screenshot({path:"browser-evidence/round1-"+name+"-360.png"});}
 

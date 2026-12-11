@@ -1,5 +1,7 @@
 # Changelog
 
+- Extract marketplace routing, older trade forms, livestock and land purchase panels, station command hints and home recovery presentation. The existing session remains the only transaction coordinator.
+
 - Separate farmland, ranch preview, cafe and workshop panels, including current-world pantry and pickup controls, while sharing production and wallet state.
 
 - Extract farm character rig, work props, walking motion and camera updates; preserve the scene lifecycle and gameplay state.

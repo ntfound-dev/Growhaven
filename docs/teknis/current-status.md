@@ -1,5 +1,7 @@
 # Release status
 
+Frontend modularization: scene, profession and market presentation are separated; village-trade retains the transaction/session coordinator. Full browser acceptance for the latest revision is a release gate.
+
 Frontend structure audit: app/professions contains the four profession directories. The recursive syntax and static-reference gate replaces the partial syntax list. The connected Quest Board browser fixture now imports its original module from the correct relative path. Full browser acceptance and production deployment still require verification.
 
 Reviewed December 11, 2026 (WITA). Gameplay source: [c4ba9bf](https://github.com/ntfound-dev/Growhaven/commit/c4ba9bf64a6517ccc15800245951a158bb05f9fa).

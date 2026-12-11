@@ -261,3 +261,61 @@ test("earlier-world profession storage panels retain physical access checks",()=
  assert.equal(views.length,2);assert.equal(views[0].canAct(),true);assert.equal(views[1].canAct(),false);
  station="materials";assert.equal(views[1].canAct(),true);
 });
+
+import {createVillageMarketPanel,marketTabs as extractedTabs} from "../app/market/village-market-panel.mjs";
+import {marketTabs as publicTabs,stationCommands as publicCommands} from "../app/village/village-trade.mjs";
+import {stationCommands} from "../app/market/station-commands.mjs";
+import {renderLandShopPanel} from "../app/market/land-shop-panel.mjs";
+import {renderLivestockShopPanel} from "../app/market/livestock-shop-panel.mjs";
+import {renderHomePanel} from "../app/player/home-panel.mjs";
+import {renderLegacyTradePanel} from "../app/market/legacy-trade-panel.mjs";
+
+function panelFixture(){
+ const doc=mockDocument(),body=doc.createElement("div"),buttons=[],calls=[];
+ const section=title=>{const el=doc.createElement("section");el.textContent=title;body.append(el);return el;};
+ const line=(parent,text)=>{const el=doc.createElement("p");el.textContent=text;parent.append(el);};
+ const button=(title,fn,disabled=false)=>{const el=doc.createElement("button");el.textContent=title;el.onclick=fn;el.disabled=disabled;buttons.push(el);return el;};
+ return {doc,body,buttons,calls,section,line,button,submit:c=>calls.push(c),task:fn=>fn()};
+}
+test("market panel retains its public API and local selection state",()=>{
+ const f=panelFixture(),selected={id:"market"};
+ const panel=createVillageMarketPanel({...f,session:{},render(){},itemName:x=>x,stock:()=>0,artFor:()=>f.doc.createElement("img"),v012:true,getSelected:()=>selected,isWorking:()=>false});
+ const s={data:{business:{used:0,capacity:10},npcQuota:null},scope:{realm:"old",account:"account"}},inv={coins:100,locked:0};
+ panel.renderMarket(s,inv,true);
+ assert.equal(f.body.children[0].children[0].attrs["aria-pressed"],"true");
+ const sell=f.body.children[0].children.find(b=>b.dataset.marketTab==="sell");
+ sell.onclick();f.body.replaceChildren();panel.renderMarket(s,inv,true);
+ assert.equal(f.body.children[0].children[1].attrs["aria-pressed"],"true");
+ panel.reset(selected);f.body.replaceChildren();panel.renderMarket(s,inv,true);
+ assert.equal(f.body.children[0].children[0].attrs["aria-pressed"],"true");
+ assert.equal(publicTabs,extractedTabs);assert.equal(publicCommands,stationCommands);
+ assert.deepEqual(stationCommands("assets",{kind:"hen",owner:"account",ready:0},{claimed:true,corn:1},"account",0).map(c=>c.action),["FeedHen","TransferAsset"]);
+});
+test("land purchase includes expected quote and ownership; unavailable offer is disabled",()=>{
+ const f=panelFixture(),session={readLand(){}};
+ renderLandShopPanel({...f,s:{land:null},session,locked:false});
+ assert.equal(f.buttons[0].disabled,true);
+ f.buttons[0].onclick();assert.equal(f.calls.length,0);
+ renderLandShopPanel({...f,s:{land:{cost:50,owned:1,max:12,coins:100,enabled:true}},session,locked:false});
+ const buy=f.buttons.find(b=>b.textContent==="Buy land for 50 Coin");
+ assert.equal(buy.disabled,false);buy.onclick();
+ assert.deepEqual(f.calls,[{action:"ExpandLand",args:[],expectedCost:50,expectedOwned:1}]);
+});
+test("livestock checkout keeps coin affordability and the selected asset",()=>{
+ const f=panelFixture();
+ renderLivestockShopPanel({...f,full:true,selectedAnimal:"cow",d:{},inv:{coins:23},s:{scope:{realm:"old"}},locked:false});
+ assert.equal(f.buttons[0].disabled,true);
+ renderLivestockShopPanel({...f,full:true,selectedAnimal:"hen",d:{},inv:{coins:12},s:{scope:{realm:"old"}},locked:false});
+ const buy=f.buttons.at(-1);assert.equal(buy.disabled,false);buy.onclick();
+ assert.deepEqual(f.calls,[{action:"BuyHen",args:[]}]);
+});
+test("home recovery rechecks room and legacy market forms preserve command routes",()=>{
+ const f=panelFixture();let inside=true;
+ renderHomePanel({...f,d:{needs:{energy:80,satiety:100,hydration:100}},isAtRoom:()=>inside,locked:false});
+ const sleep=f.buttons.find(b=>b.textContent==="Sleep");assert.equal(sleep.disabled,false);
+ inside=false;sleep.onclick();assert.equal(f.calls.length,0);
+ inside=true;sleep.onclick();assert.deepEqual(f.calls,[{action:"Recover",args:["sleep"]}]);
+ const forms=[];
+ renderLegacyTradePanel({...f,selected:{id:"market"},full:false,form:(...a)=>forms.push(a),d:{orders:[],orderCount:0},inv:{claimed:true},s:{scope:{account:"account"}},locked:false,session:{}});
+ assert.deepEqual(forms.map(a=>a[2]),["BuySupply","SellProduce","CreateOrder"]);
+});

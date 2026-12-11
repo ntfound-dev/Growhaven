@@ -82,6 +82,12 @@ The profession folders contain frontend-specific behavior, not separate contract
 | professions/craftsman/workshop-panel.mjs | Earlier-world workshop station, storage and craft controls. |
 | professions/craftsman/workshop-output-panel.mjs | Current-world catalogue and pickup controls. |
 | ui/production-panel-ui.mjs | Shared facility tabs and recipe tiles for earlier-world panels. |
+| market/village-market-panel.mjs | Market tab state, NPC checkout, conversion and request/barter board routing. |
+| market/station-commands.mjs | Read-only action eligibility and labels for earlier-world orders and hens. |
+| market/legacy-trade-panel.mjs | Earlier-world NPC and order/barter forms. |
+| market/land-shop-panel.mjs | Land offer, ownership allowance and purchase preview. |
+| market/livestock-shop-panel.mjs | Animal purchases, ranch expansion offers and earlier-world hen actions. |
+| player/home-panel.mjs | Home recovery controls and needs meters. |
 
 Current production keeps one shared estate renderer and transaction controller; profession-specific presentation delegates to them and does not own duplicate inventory or wallet state.
 

@@ -28,8 +28,9 @@ function cosmeticArt(id){
  return artCache.get(id);
 }
 const dialog=doc.createElement("dialog");
-dialog.id="grow-exchange";dialog.className="grow-exchange";dialog.setAttribute("aria-labelledby","grow-exchange-title");dialog.innerHTML=exchangeTemplate();doc.body.append(dialog);
-const el=id=>dialog.querySelector('[data-field="'+id+'"]'),tabs=[...dialog.querySelectorAll("[data-tab]")];
+dialog.id="grow-exchange";dialog.className="grow-exchange";dialog.setAttribute("aria-labelledby","grow-exchange-title");const content=doc.createElement("div");content.innerHTML=exchangeTemplate();dialog.append(content);doc.body.append(dialog);
+let inlineHost=null;
+const el=id=>content.querySelector('[data-field="'+id+'"]'),tabs=[...content.querySelectorAll("[data-tab]")];
 let releaseReady=!v015,station="ranks",tab="goods",scope=null,funds=null,rows=[],next=0,command=null,busy=false,conversion=null,activeOrders=[],portfolio=[],loaded=false,changed=false;
 const sameAccount=()=>!!scope&&scope.account===worldState()?.scope?.account&&worldState()?.scope?.realm===realm;
 const serviceKind=()=>exchangeStation(station)?.service;
@@ -39,7 +40,7 @@ function ownedStock(item){const p=worldState()?.data??worldState()?.displayData?
 function configure(){
  const rule=exchangeStation(station);el("title").textContent=rule.title;
  for(const b of tabs)b.hidden=!rule.tabs.includes(b.dataset.tab)||rule.tabs.length===1;
- dialog.querySelector("nav").hidden=rule.tabs.length===1;
+ content.querySelector("nav").hidden=rule.tabs.length===1;
  const repair=serviceKind()==="repair";
  el("service-heading").textContent=repair?"Find a repair offer":"Find a café offer";
  for(const id of ["meal-label","dine-label","offer-label"])el(id).hidden=repair;
@@ -70,7 +71,7 @@ function render(){const lock=busy||!!pending()||!hasWriteAccess(),root=el("conte
  el("services").hidden=tab!=="services";el("service-offer").hidden=!canPublishService(station);for(const b of el("services").querySelectorAll("input,button"))b.disabled=lock;
  el("publish").hidden=tab==="convert"||tab==="services";for(const b of el("form").querySelectorAll("input,button,select"))b.disabled=lock;el("item").disabled=lock||!el("item").options.length;el("form").querySelector("button").disabled=lock||!el("item").options.length;
  el("review").hidden=!command;
- root.hidden=!!command;dialog.querySelector("nav").hidden=!!command||exchangeStation(station).tabs.length===1;
+ root.hidden=!!command;content.querySelector("nav").hidden=!!command||exchangeStation(station).tabs.length===1;
  el("services").hidden=!!command||tab!=="services";el("publish").hidden=!!command||tab==="convert"||tab==="services";
  if(command){
   const required=marketPayment(command,marketRealm),model=exchangeReview(command,marketRealm),approved=required===0n||funds?.allowance===required;
@@ -81,7 +82,7 @@ function render(){const lock=busy||!!pending()||!hasWriteAccess(),root=el("conte
   el("submit").hidden=!approved;el("submit").disabled=lock||!scope||!funds||required>0n&&(funds.allowance!==required||funds.balance<required);el("cancel").disabled=lock;
  }
  const primary=command?(!el("approve").hidden?el("approve"):el("submit")):!el("connect").hidden?el("connect"):tab==="convert"?root.querySelector("button"):tab==="services"?el("service-form").querySelector("button"):el("publish").open?el("form").querySelector("button"):null;
- for(const btn of dialog.querySelectorAll("button"))btn.classList.toggle("exchange-primary",btn===primary);
+ for(const btn of content.querySelectorAll("button"))btn.classList.toggle("exchange-primary",btn===primary);
 }
 async function load(start=1){if(v015){releaseReady=candidateReleaseReady(await readiness())&&api.available===true;if(!releaseReady){rows=[];portfolio=[];funds=null;conversion=null;activeOrders=[];command=null;next=0;loaded=false;status("Marketplace is awaiting release verification.");return;}}if(sameAccount())funds=await api.funds(scope);else funds=null;if(tab==="convert"){conversion=scope?await readConversionV012(scope.account,rpc,marketRealm):null;rows=[];next=0;}else if(tab==="services"){rows=[];next=0;}else{const p=await readMarketPageV012(tab,start,rpc,marketRealm,verifiedActor);rows=p.rows;next=p.next;}activeOrders=tab==="orders"&&sameAccount()?await readActiveOrders(scope.account,rpc,marketRealm):[];if(tab==="nft"&&sameAccount()){portfolio=(await readNftPortfolio(scope.account,{realm,rpc})).assets;}else portfolio=[];configure();loaded=true;status("Synced with Onyx.");}
 async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){report(e);}finally{busy=false;render();}}
@@ -99,16 +100,17 @@ for(const b of tabs)b.onclick=()=>run(async()=>{if(!exchangeAllows(station,b.dat
 el("form").onsubmit=e=>{e.preventDefault();try{const price=el("price").value;if(!/^\d{1,7}(?:\.\d{1,6})?$/.test(price))throw Error("Enter a GROW amount with up to six decimal places.");const [whole,frac=""]=price.split("."),amount=String(BigInt(whole)*1000000n+BigInt(frac.padEnd(6,"0")));let item=el("item").value.trim(),qty=Number(el("quantity").value);if(tab==="nft"){const [collection,id]=item.split(":");item=collection;qty=Number(id);if(!portfolio.some(x=>x.collection===item&&x.id===qty&&x.transferable!==false))throw Error("Select a transferable owned NFT.");}const draft={action:tab==="goods"?"ListCommodity":tab==="nft"?"ListNFT":"CreateGrowOrder",args:[item,qty,amount,3600,...(tab==="orders"?[el("workshop").checked]:[])]};if(v013){if(!scope||!hasWriteAccess())throw Error("Connect wallet first.");const owner=scope.account;void run(async()=>{await preflightGrowV013(rpc,owner,draft,realm);if(scope?.account!==owner||!hasWriteAccess())throw Error("Wallet changed.");review(draft);});}else review(draft);}catch(e){report(e);}};
 el("service-form").onsubmit=e=>{e.preventDefault();void run(async()=>{if(!scope||!hasWriteAccess())throw Error("Connect wallet first.");const account=scope.account,search=el("provider").value.trim(),repair=serviceKind()==="repair",provider=v013?(await resolveServicePlayer({account,realm},search,repair?"Craftsman":"Chef",rpc)).owner:search;const quote=await serviceQuote(account,provider,repair?"repair":el("service-item").value.trim(),{dine:!repair&&el("dine").checked,toolId:repair?Number(el("tool-id").value):0,rpc,marketRealm});if(v013)await preflightGrowV013(rpc,account,quote,realm);review(quote);});};
 el("service-publish").onsubmit=e=>{e.preventDefault();try{const value=el("offer-price").value;if(!/^\d{1,7}(?:\.\d{1,6})?$/.test(value))throw Error("Invalid GROW price");const [whole,frac=""]=value.split("."),amount=String(BigInt(whole)*1000000n+BigInt(frac.padEnd(6,"0"))),item=serviceKind()==="repair"?"repair":el("offer-item").value.trim(),ttl=amount==="0"?0:3600;if(!canPublishService(station)||!hasWriteAccess())throw Error("Only your active profession can publish offers.");review({action:item==="repair"?"SetGrowRepairOffer":"SetGrowCafeMenu",args:item==="repair"?[amount,ttl]:[item,amount,ttl]});}catch(e){report(e);}};
-function close(){if(busy||pending()){status("Resolve the wallet request before leaving.");return;}dialog.close();}
+function settled(){if(changed){changed=false;void syncWorld();}}
+function close(){if(busy||pending()){status("Resolve the wallet request before leaving.");return false;}if(inlineHost){inlineHost.hidden=true;inlineHost=null;content.classList.remove("grow-exchange","grow-exchange-inline");dialog.append(content);settled();}else if(dialog.open)dialog.close();return true;}
 el("back").onclick=close;dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
-dialog.addEventListener("close",()=>{if(changed){changed=false;void syncWorld();}});
+dialog.addEventListener("close",settled);
 window.addEventListener("beforeunload",e=>{if(busy||pending()){e.preventDefault();e.returnValue="";}});
-return {isOpen:()=>dialog.open,open(id){
- if(!exchangeStation(id)||dialog.open||busy||worldState()?.busy||worldState()?.pending)return;
+return {isOpen:()=>dialog.open,isInline:()=>!!inlineHost,close,open(id,{host=null}={}){
+ if(!exchangeStation(id)||dialog.open||inlineHost||busy||worldState()?.busy||worldState()?.pending||host&&id!=="ranks")return false;
  releaseReady=!v015;station=id;tab=exchangeStation(id).tabs[0];scope=null;funds=null;rows=[];next=0;command=null;conversion=null;activeOrders=[];portfolio=[];loaded=false;
  el("account").textContent="";el("publish").open=false;el("service-offer").open=false;el("review").querySelector("details").open=false;
- for(const form of dialog.querySelectorAll("form"))form.reset();
- configure();dialog.showModal();void run(async()=>{if(worldState()?.scope)await attach();else await load();});
+ for(const form of content.querySelectorAll("form"))form.reset();
+ configure();if(host){inlineHost=host;content.classList.add("grow-exchange","grow-exchange-inline");host.append(content);host.hidden=false;}else dialog.showModal();void run(async()=>{if(worldState()?.scope)await attach();else await load();});return true;
 }};
 }
 

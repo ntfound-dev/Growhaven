@@ -1,5 +1,7 @@
 import {createPresence} from "../village-presence.mjs";
-import {appearancePalette,presenceAppearance,presenceActivity,presencePose} from "../presence-appearance.mjs";
+import {presenceAppearance} from "../presence-appearance.mjs";
+import {estateWirePosition,estateGuestPosition,createEstatePeers} from "./estate-presence-peers.mjs";
+export {estateWirePosition,estateGuestPosition};
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {validAddress} from "../chain/gno-rpc.mjs";
 import {CROPS} from "../crops.mjs";
@@ -20,15 +22,6 @@ export function visitMove(position,input,dt,edge){
 }
 // Same bounded normalized coordinates on both ends; the guest room cannot
 // publish a wallet address or change the visited estate's state.
-export function estateWirePosition(position,edge){
- if(!Number.isFinite(edge)||edge<=0||![position?.x,position?.z].every(Number.isFinite))throw Error("Invalid guest position");
- const bound=n=>Math.max(-11,Math.min(11,n));
- return {x:bound(position.x/edge*11),z:bound(position.z/edge*11)};
-}
-export function estateGuestPosition(position,edge){
- if(!Number.isFinite(edge)||edge<=0||![position?.x,position?.z].every(n=>Number.isFinite(n)&&Math.abs(n)<=11))throw Error("Invalid guest position");
- return {x:position.x*edge/11,z:position.z*edge/11};
-}
 export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceFactory=createPresence}){
  const T=await import("three");
  if(!isCurrent())return null;
@@ -110,34 +103,9 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
   snapshotHeight=next.height;return snapshotHeight;
  }
  refresh(view);
- function guestRig(shirt){
-  const node=new T.Group();scene.add(node);
-  const top=box(.46,.63,.32,shirt,0,.77,0,node);ball(.27,0xe1b28a,0,1.34,0,node);
-  const head=mesh(new T.CylinderGeometry(.29,.35,.10,12),0xdbb46a,0,1.56,0,node);
-  const bottom=[],feet=[],arms=[],legs=[];
-  for(const x of [-.14,.14]){
-   const leg=new T.Group();leg.position.set(x,.46,0);node.add(leg);legs.push(leg);
-   bottom.push(box(.19,.36,.23,0x344a51,0,-.16,0,leg));feet.push(box(.21,.14,.29,0x604936,0,-.39,.04,leg));
-  }
-  for(const x of [-.32,.32]){const arm=new T.Group();arm.position.set(x,1.02,0);node.add(arm);arms.push(arm);box(.17,.36,.19,0xe1b28a,0,-.19,0,arm);}
-  return {node,legs,arms,parts:{top:[top],head:[head],bottom,feet}};
- }
- function pose(rig,now,moving){
-  const p=presencePose(rig.activity??"idle",now,moving);rig.node.rotation.x=p.tilt;rig.legs.forEach((leg,i)=>{leg.rotation.x=p.legs[i];rig.arms[i].rotation.x=p.arms[i];});
- }
- const local=guestRig(0x376c70),player=local.node;
- const guests=new Map(),join=dialog.querySelector(".visit-presence-toggle"),presenceNote=dialog.querySelector(".visit-presence-status");
- function removeGuest(id,guest){scene.remove(guest.node);guest.node.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});guests.delete(id);}
- function updateGuests(list){
-  const ids=new Set(list.map(v=>v.id));for(const [id,g] of guests)if(!ids.has(id))removeGuest(id,g);
-  for(const v of list){
-   const target=estateGuestPosition(v,edge-.5);let g=guests.get(v.id);
-   if(!g){g=guestRig(0x798eae);g.node.position.set(target.x,0,target.z);guests.set(v.id,g);}
-   g.target=target;g.yaw=v.appearance?v.appearance[0]*Math.PI/4:null;g.activity=presenceActivity(v.appearance);
-   if(v.appearance)for(const [i,slot] of ["top","bottom","head","feet"].entries())for(const m of g.parts[slot])m.material.color.setHex(appearancePalette[v.appearance[i+1]]);
-  }
- }
- const presence=presenceFactory({world:"v015",estateOwner:view.owner,onVisitors:updateGuests,onStatus:message=>{
+ const peers=createEstatePeers(T,scene,edge-.5),local=peers.createLocal(),player=local.node;
+ const join=dialog.querySelector(".visit-presence-toggle"),presenceNote=dialog.querySelector(".visit-presence-status");
+ const presence=presenceFactory({world:"v015",estateOwner:view.owner,onVisitors:peers.update,onStatus:message=>{
   presenceNote.textContent=message;join.textContent=presence.active()?"Leave shared guests":"Join shared guests";join.setAttribute("aria-pressed",String(presence.active()));
  }});
  join.onclick=()=>{if(isCurrent())presence.active()?presence.stop():presence.start();};
@@ -161,15 +129,10 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
   const next=visitCollision(player.position,visitMove(player.position,input,dt,edge-.5),obstacles),moving=Math.hypot(next.x-player.position.x,next.z-player.position.z)>.0001;
   player.position.x=next.x;player.position.z=next.z;
   if(moving)player.rotation.y=Math.atan2(input.x,input.y);
-  pose(local,now,moving);
+  peers.pose(local,now,moving);
   const wire=estateWirePosition(player.position,edge-.5);
-  void presence.tick(wire.x,wire.z,now,presenceAppearance(player.rotation.y,local.parts));
-  for(const g of guests.values()){
-   const k=Math.min(1,dt*3),dx=(g.target.x-g.node.position.x)*k,dz=(g.target.z-g.node.position.z)*k;
-   g.node.position.x+=dx;g.node.position.z+=dz;
-   const moving=Math.hypot(dx,dz)>.005;if(moving)g.node.rotation.y=Math.atan2(dx,dz);else if(g.yaw!==null)g.node.rotation.y=g.yaw;
-   pose(g,now,moving);
-  }
+  void presence.tick(wire.x,wire.z,now,()=>presenceAppearance(player.rotation.y,local.parts));
+  peers.tick(now,dt);
   camera.position.set(next.x,8,next.z+10);camera.lookAt(next.x,0,next.z);
   renderer.render(scene,camera);frame=requestAnimationFrame(loop);
  }
@@ -178,5 +141,5 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
  window.addEventListener("blur",clear);document.addEventListener("visibilitychange",hide);window.addEventListener("pagehide",leavePresence);
  pad.addEventListener("pointerdown",pointerDown);pad.addEventListener("pointermove",pointerMove);pad.addEventListener("pointerup",pointerUp);pad.addEventListener("pointercancel",pointerUp);pad.addEventListener("lostpointercapture",pointerUp);
  const observer=new ResizeObserver(resize);observer.observe(host);resize();frame=requestAnimationFrame(loop);
- return {refresh,destroy(){if(disposed)return;disposed=true;leavePresence();join.onclick=null;join.disabled=true;cancelAnimationFrame(frame);observer.disconnect();dialog.removeEventListener("keydown",down);dialog.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leavePresence);pad.removeEventListener("pointerdown",pointerDown);pad.removeEventListener("pointermove",pointerMove);pad.removeEventListener("pointerup",pointerUp);pad.removeEventListener("pointercancel",pointerUp);pad.removeEventListener("lostpointercapture",pointerUp);scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});renderer.dispose();renderer.domElement.remove();}};
+ return {refresh,destroy(){if(disposed)return;disposed=true;leavePresence();peers.clear();join.onclick=null;join.disabled=true;cancelAnimationFrame(frame);observer.disconnect();dialog.removeEventListener("keydown",down);dialog.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leavePresence);pad.removeEventListener("pointerdown",pointerDown);pad.removeEventListener("pointermove",pointerMove);pad.removeEventListener("pointerup",pointerUp);pad.removeEventListener("pointercancel",pointerUp);pad.removeEventListener("lostpointercapture",pointerUp);scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});renderer.dispose();renderer.domElement.remove();}};
 }

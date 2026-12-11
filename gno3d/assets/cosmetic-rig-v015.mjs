@@ -21,7 +21,7 @@ export function outfitFromPortfolio(portfolio){
 }
 // Mesh references belong to the local player only. Clone shared materials
 // once so no NPC or held tool changes color. Preserve animation transforms.
-export function attachCosmeticRig(T,{body,parts,box,mesh}){
+export function attachCosmeticRig(T,{body,parts,box,mesh,ownFactoryMaterials=false}){
  const defaults=new Map(),owned=new Set();
  for(const list of Object.values(parts))for(const object of list){
   if(defaults.has(object))continue;
@@ -31,7 +31,7 @@ export function attachCosmeticRig(T,{body,parts,box,mesh}){
  }
  const adornments=new T.Group();body.add(adornments);
  // Scene factories may return globally cached materials. Never dispose those.
- const own=m=>{m.material=m.material.clone();return m;};
+ const own=m=>{if(!ownFactoryMaterials)m.material=m.material.clone();return m;};
  const addBox=(...args)=>own(box(...args));
  const addMesh=(...args)=>own(mesh(...args));
  const adorn=(kind,color)=>{

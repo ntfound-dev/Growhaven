@@ -18,6 +18,7 @@ export function createPresence({send=async body=>{
   if(!token||inflight||now<nextAt)return;
   const current=token,stamp=generation;inflight=true;nextAt=now+5000;
   try{
+   if(typeof appearance==="function")appearance=world==="v015"?appearance():undefined;
    const data=await scoped({op:"update",token:current,x,z,...(world==="v015"&&validPresenceAppearance(appearance)?{appearance}:{})});
    if(stamp!==generation)return;
    if(data?.state!=="ok"||!Array.isArray(data.visitors)||data.visitors.length>39)throw Error("Invalid presence response");

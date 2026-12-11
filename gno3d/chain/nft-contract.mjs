@@ -1,3 +1,4 @@
+import {isModernSceneRealm} from "./scene-realm.mjs";
 import {WORLD_FULL_REALM,validAddress,isFullWorldRealm,WORLD_V012_REALM,WORLD_V013_REALM} from "./gno-rpc.mjs";
 export const collections=Object.freeze(["Asset","Property","Tool","Vehicle"]);
 const roles=["land","Farmer","Rancher","Chef","Craftsman"];
@@ -6,7 +7,7 @@ function n(v,min=1,max=1000000000){if(typeof v==="string"&&/^(0|[1-9]\d*)$/.test
 function fields(raw){const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid market response");if(m[1]==="missing")return null;const p=m[1].split("|");if(p.shift()!=="v1")throw Error("Unsupported market schema");return p;}
 function listing(owner,nonce,price,deadline){if(!validAddress(owner))throw Error("Invalid seller");nonce=n(nonce,0);price=n(price,0,100000);deadline=n(deadline,0,Number.MAX_SAFE_INTEGER);if((price===0)!==(deadline===0)||price>0&&nonce===0)throw Error("Invalid listing state");return {owner,nonce,price,deadline};}
 const v013Properties=["starterLand","starterRanch","starterCafe","starterWorkshop","coopExpansion","barnExpansion","apiaryLand","beehive","fence"];
-function subtype(c,value,realm){if(c==="Asset"&&!(realm===WORLD_V013_REALM?["hen","cow","beeColony"]:["hen","cow"]).includes(value)||c==="Property"&&!(realm===WORLD_V013_REALM?[...roles,...v013Properties]:roles).includes(value))throw Error("Invalid asset kind");return value;}
+function subtype(c,value,realm){if(c==="Asset"&&!(isModernSceneRealm(realm)?["hen","cow","beeColony"]:["hen","cow"]).includes(value)||c==="Property"&&!(isModernSceneRealm(realm)?[...roles,...v013Properties]:roles).includes(value))throw Error("Invalid asset kind");return value;}
 export function parseMarketPage(collection,start,limit,raw,realm=WORLD_FULL_REALM){
  kind(collection);start=n(start);limit=n(limit,1,25);const p=fields(raw);if(!p||!p.length||p.length>limit+1)throw Error("Invalid market page");
  const next=n(p.shift(),0);if(next!==0&&next!==start+limit)throw Error("Invalid cursor");

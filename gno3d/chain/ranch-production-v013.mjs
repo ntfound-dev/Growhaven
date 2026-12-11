@@ -1,3 +1,4 @@
+import {isModernSceneRealm} from "./scene-realm.mjs";
 import {createRpc,WORLD_V013_REALM,validAddress} from "./gno-rpc.mjs";
 const fail=()=>{throw Error("Invalid ranch production state");};
 const integer=(v,max=1000000000)=>{if(!/^(0|[1-9]\d*)$/.test(String(v))||!Number.isSafeInteger(Number(v))||Number(v)>max)fail();return Number(v);};
@@ -18,7 +19,7 @@ export function parseCompost(raw){
  if((ready===0)!==(amount===0))fail();return {pendingHen,pendingCow,hen,cow,ready,amount,fertilizer};
 }
 export async function readRanchProduction(scope,rpc=createRpc()){
- if(scope?.realm!==WORLD_V013_REALM||!validAddress(scope.account))fail();
+ if(!isModernSceneRealm(scope?.realm)||!validAddress(scope.account))fail();
  const [feed,compost]=await Promise.all([rpc.queryRealm(scope.realm,"RanchFeedState",scope.account).then(parseRanchFeed),rpc.queryRealm(scope.realm,"CompostState",scope.account).then(parseCompost)]);
  return {feed,compost};
 }

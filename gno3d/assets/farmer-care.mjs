@@ -1,9 +1,10 @@
-import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "../chain/gno-rpc.mjs";
+import {isModernSceneRealm,isStarterSceneRealm} from "../chain/scene-realm.mjs";
+import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
 import {parseProfessionEquipment} from "../chain/profession-equipment.mjs";
 function parts(raw,version){const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid Farmer response");const p=m[1].split("|");if(p.shift()!==version)throw Error("Unsupported Farmer response");return p;}
 function integer(s,max=Number.MAX_SAFE_INTEGER){if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))||Number(s)>max)throw Error("Invalid Farmer number");return Number(s);}
 function bool(s){if(!["true","false"].includes(s))throw Error("Invalid Farmer flag");return s==="true";}
-export function starterLandTitle(p){return p?.starter?.state==="CLAIMED"&&p.starter.role==="Farmer"&&Number.isSafeInteger(p.propertyId)&&p.propertyId>0?{id:p.propertyId,plots:p.realm===WORLD_V013_REALM?1:6}:null;}
+export function starterLandTitle(p){return p?.starter?.state==="CLAIMED"&&p.starter.role==="Farmer"&&Number.isSafeInteger(p.propertyId)&&p.propertyId>0?{id:p.propertyId,plots:isModernSceneRealm(p.realm)?1:6}:null;}
 export function parseWeather(raw){const p=parts(raw,"v1");if(p.length!==2||!["sunny","rain","drought","heavyRain"].includes(p[0]))throw Error("Invalid weather");return {kind:p[0],until:integer(p[1])};}
 export function parseFieldCare(raw){const p=parts(raw,"v1");if(p.length!==7)throw Error("Invalid field care");return {ready:integer(p[0]),moisture:integer(p[1],100),fertility:integer(p[2],100),pests:bool(p[3]),disease:bool(p[4]),sprayed:bool(p[5]),treated:bool(p[6])};}
 export const parseFarmEquipment=raw=>parseProfessionEquipment(raw,"Farmer");
@@ -13,7 +14,7 @@ export function mountFarmerCare({root,dialog,getState,getIndex,getBed,submit,rpc
  function reset(){request++;root.hidden=true;root.replaceChildren();}
  async function refresh(){
   reset();const s=getState(),index=getIndex(),scope=s?.scope,bed=getBed(index);
-  if(!isStarterWorldRealm(scope?.realm)||!starterLandTitle(s.profile))return;
+  if(!isStarterSceneRealm(scope?.realm)||!starterLandTitle(s.profile))return;
   const ticket=request,doc=root.ownerDocument;root.hidden=false;
   const add=(tag,text,parent=root)=>{const el=doc.createElement(tag);el.textContent=text;parent.append(el);return el;};
   add("h3","Field care");add("p","Reading Onyx…");

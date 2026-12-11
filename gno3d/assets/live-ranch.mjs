@@ -1,4 +1,5 @@
-import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm,validAddress} from "../chain/gno-rpc.mjs";
+import {isModernSceneRealm,isStarterSceneRealm} from "../chain/scene-realm.mjs";
+import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,validAddress} from "../chain/gno-rpc.mjs";
 import {readNftPortfolio} from "../chain/nft-portfolio.mjs";
 import {parseInstallations} from "../chain/estate-services-v013.mjs";
 import {annexRows} from "../ranch-annex-layout.mjs";
@@ -15,12 +16,12 @@ export function parseBreeding(raw,kind){const p=v1(raw,2);if(!["hen","cow"].incl
 export function parseGrowth(raw){const [sex,stage,mature,feeds,last]=v1(raw,5);if(!["female","male"].includes(sex)||!["adult","juvenile"].includes(stage))throw Error("Invalid growth state");return {sex,stage,matureAt:n(mature),feeds:n(feeds,1000000000),lastBreed:n(last)};}
 export function breedingEligible(a,now,kind){const c=a.status,g=a.growth,cooldown=kind==="hen"?86400:604800;return !!g&&g.stage==="adult"&&!a.price&&!a.ready&&!c.legacy&&!c.ready&&!c.manure&&!c.sick&&c.health>=80&&c.hunger<=35&&c.thirst<=35&&c.cleanliness>=50&&(!g.lastBreed||now>=g.lastBreed+cooldown);}
 export async function readLiveRanch(scope,kind,rpc=createRpc(),ownedPortfolio=null){
- if(!isStarterWorldRealm(scope?.realm)||!validAddress(scope.account)||!["hen","cow","apiary"].includes(kind))throw Error("Invalid live ranch scope");
+ if(!isStarterSceneRealm(scope?.realm)||!validAddress(scope.account)||!["hen","cow","apiary"].includes(kind))throw Error("Invalid live ranch scope");
  const query=(method,arg)=>rpc.queryRealm(scope.realm,method,arg);
- if(kind==="apiary"){const state=parseApiary(await query("ApiaryState",scope.account));const slots=await Promise.all(state.slots.map(async s=>{if(!s.colony)return s;const c=parseColony(...await Promise.all([query("ColonyStatus",s.colony),query("ColonyCareState",s.colony)]));if(c.hive!==s.hive)throw Error("Hive assignment changed; sync again");if(scope.realm===WORLD_V013_REALM)c.lastQueen=n(v1(await query("QueenState",s.colony),1)[0]);return {...s,status:c};}));return {kind,...state,slots};}
+ if(kind==="apiary"){const state=parseApiary(await query("ApiaryState",scope.account));const slots=await Promise.all(state.slots.map(async s=>{if(!s.colony)return s;const c=parseColony(...await Promise.all([query("ColonyStatus",s.colony),query("ColonyCareState",s.colony)]));if(c.hive!==s.hive)throw Error("Hive assignment changed; sync again");if(isModernSceneRealm(scope.realm))c.lastQueen=n(v1(await query("QueenState",s.colony),1)[0]);return {...s,status:c};}));return {kind,...state,slots};}
  const [portfolio,waterRaw]=await Promise.all([ownedPortfolio??readNftPortfolio(scope.account,{realm:scope.realm,rpc}),query("LivestockWaterState",scope.account)]);if(!portfolio.claimed)throw Error("Claim your ranch first");const [hen,cow,capacity]=v1(waterRaw,3).map(v=>n(v,18));
- const animals=await Promise.all(portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind===kind).map(async a=>{const status=parseLivestock(await query("LivestockStatus",a.id));if(!status.legacy&&status.kind!==kind)throw Error("Animal kind changed");const growth=scope.realm===WORLD_V013_REALM?parseGrowth(await query("AnimalGrowthState",a.id)):null;return {...a,status,...(growth?{growth}:{})};}));
- const v013=scope.realm===WORLD_V013_REALM;
+ const animals=await Promise.all(portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind===kind).map(async a=>{const status=parseLivestock(await query("LivestockStatus",a.id));if(!status.legacy&&status.kind!==kind)throw Error("Animal kind changed");const growth=isModernSceneRealm(scope.realm)?parseGrowth(await query("AnimalGrowthState",a.id)):null;return {...a,status,...(growth?{growth}:{})};}));
+ const v013=isModernSceneRealm(scope.realm);
  const [breeding,installations]=v013?await Promise.all([query("BreedingState",scope.account).then(raw=>parseBreeding(raw,kind)),query("WorkshopInstallationState",scope.account).then(parseInstallations).catch(()=>null)]):[null,null];
  const installation=installations?.[kind==="hen"?"henTrough":"cowTrough"]??null;
  return {kind,water:kind==="hen"?hen:cow,capacity:installation?.capacity??capacity,animals,...(breeding?{breeding,trough:installation}:{})};

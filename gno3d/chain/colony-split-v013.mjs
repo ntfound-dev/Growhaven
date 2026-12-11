@@ -1,3 +1,4 @@
+import {isModernSceneRealm} from "./scene-realm.mjs";
 import {createRpc,validAddress,WORLD_V013_REALM} from "./gno-rpc.mjs";
 import {parseRanchCapacity} from "./ranch-estate-v013.mjs";
 import {parseListing} from "./nft-contract.mjs";
@@ -5,7 +6,7 @@ export function colonySplitEligible(status){
  return !!status&&!status.ready&&!status.wax&&!status.sick&&status.health>=80&&status.strength>=80&&status.population>=1600&&status.hunger<=35&&status.thirst<=35;
 }
 export async function readColonySplit(scope,slots,assets,coins,rpc=createRpc()){
- if(scope?.realm!==WORLD_V013_REALM||!validAddress(scope.account)||!Array.isArray(slots)||slots.length>24||!Array.isArray(assets)||!Number.isSafeInteger(coins)||coins<0)throw Error("Invalid colony split scope");
+ if(!isModernSceneRealm(scope?.realm)||!validAddress(scope.account)||!Array.isArray(slots)||slots.length>24||!Array.isArray(assets)||!Number.isSafeInteger(coins)||coins<0)throw Error("Invalid colony split scope");
  const capacity=parseRanchCapacity(await rpc.queryRealm(scope.realm,"RanchEstateCapacity",scope.account)).find(c=>c.kind==="apiaryLand");
  const colonies=assets.filter(a=>a.kind==="beeColony");
  if(!capacity||capacity.used!==Math.max(colonies.length,slots.length))throw Error("Apiary capacity changed. Refresh.");

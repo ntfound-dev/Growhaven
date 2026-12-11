@@ -71,7 +71,6 @@ async function start(){
   el("entry-reload").hidden=false;return;
  }
  if(mode==="world"||full){
-  if(full)el("entry-recovery").querySelector("a").href=v012?(v015?releaseHome("v015"):v013?releaseHome("v013"):"./#account-setup"):"./world-play.html?realm=full";
   el("entry-connect").onclick=()=>void enterWorld(true);
   await enterWorld();return;
  }

@@ -26,7 +26,9 @@ test("entry splash uses real 3D backdrop and preserves recovery actions",()=>{
  for(const id of ["entry-screen","entry-title","entry-message","entry-recovery","entry-connect","entry-reload"])assert.equal(html.split('id="'+id+'"').length,2,id);
  assert.match(html,/role="progressbar" aria-label="Loading farm"/);
  const controller=readFileSync(file("app/pages/play-entry.mjs"),"utf8");
- assert.doesNotMatch(html,/entry-error-details|entry-error-text|Technical details/);
+ assert.doesNotMatch(html,/entry-error-details|entry-error-text|Technical details|Wallet help/);
+ assert.match(html,/class="entry-back" href="\.\/">Back to main menu/);
+ assert.doesNotMatch(controller,/el\("entry-recovery"\)\.querySelector\("a"\)/);
  assert.doesNotMatch(controller,/entry-error-details|entry-error-text/);
  assert.match(controller,/console\.warn\("Growhaven entry:",raw\)/);
  assert.doesNotMatch(css,/#entry-screen[^\n]*\.entry-shell/,"Recovery must not introduce a separate board design");

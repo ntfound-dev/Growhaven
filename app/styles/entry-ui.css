@@ -16,7 +16,7 @@
 .entry-screen :is(#entry-connect,#entry-reload,#village-reload){width:100%;min-height:54px;margin:0;padding:8px 12px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:14px;background:var(--paper-primary);color:var(--paper-on-wood);font:700 14px/1.3 var(--paper-display);cursor:pointer}
 .entry-screen button:disabled{opacity:.55;cursor:wait}
 .entry-screen #entry-recovery p{font:400 12px/1.4 var(--paper-body);color:var(--paper-on-wood);margin:0;overflow-wrap:anywhere}
-.entry-screen :is(#entry-recovery a,.entry-back){display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border-radius:99px;background:var(--paper-paper);color:var(--paper-ink);font:650 12px/1.35 var(--paper-body);text-decoration:none;margin:0}
+.entry-screen .entry-back{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border-radius:99px;background:var(--paper-paper);color:var(--paper-ink);font:650 12px/1.35 var(--paper-body);text-decoration:none;margin:0}
 .entry-screen [hidden]{display:none!important}
 .entry-screen :focus-visible{outline:2px solid var(--paper-gold);outline-offset:3px}
 @media(max-height:460px){.entry-screen .entry-shell{gap:6px;padding:8px 12px}.entry-screen .entry-masthead img{width:110px}.entry-screen .entry-content{gap:6px}.entry-screen :is(#entry-title,.entry-title){font-size:17px}}

@@ -114,7 +114,7 @@ try{
   assert.equal(await ep.locator(".entry-progress").getAttribute("aria-valuenow"),null);
   const loadingStyle=await boardStyle();
   await ep.locator('#entry-screen[data-state="wallet"]').waitFor({state:"visible"});
-  assert.deepEqual(await boardStyle(),loadingStyle);assert.equal(await ep.locator("#entry-error-details, #entry-error-text").count(),0);assert.ok(diagnostics.some(m=>/locked/i.test(m)),"Wallet error retained in console");
+  assert.deepEqual(await boardStyle(),loadingStyle);assert.equal(await ep.locator("#entry-recovery a").count(),0);assert.equal(await ep.locator("#entry-screen .entry-back").isVisible(),true);assert.equal(await ep.locator("#entry-error-details, #entry-error-text").count(),0);assert.ok(diagnostics.some(m=>/locked/i.test(m)),"Wallet error retained in console");
   assert.match(await ep.locator("#entry-title").textContent(),/Unlock your wallet/);await proof(ep,viewport.width,"wallet-locked","#entry-connect");
   await ep.locator("#entry-connect").click();await ep.locator('#entry-screen[data-state="approval"]').waitFor({state:"visible"});
   assert.equal(await ep.locator("#entry-connect").isDisabled(),true);assert.deepEqual(await boardStyle(),loadingStyle);assert.equal(await ep.locator(".entry-progress").isVisible(),true);await proof(ep,viewport.width,"wallet-approval","#entry-connect");

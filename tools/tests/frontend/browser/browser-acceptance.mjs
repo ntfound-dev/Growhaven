@@ -521,7 +521,8 @@ try{
     assert.equal(await page.locator("#entry-error-details, #entry-error-text").count(),0,"Diagnostics must stay out of the player UI");
     assert.match(page.url(),/play\.html\?mode=world/);
     assert.equal(await page.locator("#world canvas").count(),0,"wallet-free entry must not create a signed farm");
-    await page.locator("#entry-recovery a").click();
+    assert.equal(await page.locator("#entry-recovery a").count(),0,"No separate wallet help link");
+    await page.locator("#entry-screen .entry-back").click();
     await page.locator("#connect").waitFor({state:"visible"});
     assert.equal(await page.locator("#features").isVisible(),false,"wallet-free visit must not expose signed state");
    }

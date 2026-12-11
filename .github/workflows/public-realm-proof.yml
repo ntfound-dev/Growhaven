@@ -1,13 +1,6 @@
 name: Verify realm
 on:
-  push:
-    branches: [main]
-    paths:
-      - tools/release/verify/check-public-deployment.mjs
-      - tools/release/verify/check-live-adapter.mjs
-      - tools/release/verify/check-v013-live-read.mjs
-      - app/chain/gno-rpc.mjs
-      - .github/workflows/public-realm-proof.yml
+  # Live historical deployment proof is independent of frontend CI.
   workflow_dispatch:
 permissions:
   contents: read

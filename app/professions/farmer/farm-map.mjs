@@ -1,6 +1,6 @@
-import {WORLD_LIMIT} from "../world/rooms.mjs";
+import {WORLD_LIMIT} from "../../world/rooms.mjs";
 import {CATTLE_BARN,CHICKEN_RUN,APIARY} from "../rancher/ranch-layout.mjs";
-import {POND} from "../world/pond.mjs";
+import {POND} from "../../world/pond.mjs";
 import {workspaceRoads} from "./farm-workspaces.mjs";
 const S=220,margin=12,span=S-2*margin;
 export const mapCoordinate=n=>margin+(Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,n))+WORLD_LIMIT)*span/(2*WORLD_LIMIT);

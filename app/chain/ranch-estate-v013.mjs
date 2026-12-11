@@ -1,6 +1,6 @@
 import {WORLD_V015_REALM} from "./onboarding-v015.mjs";
 import {createRpc,WORLD_V013_REALM,validAddress} from "./gno-rpc.mjs";
-import {parseApiary} from "../rancher/live-ranch.mjs";
+import {parseApiary} from "../professions/rancher/live-ranch.mjs";
 const specs=Object.freeze([
  {kind:"coopExpansion",label:"Chicken coop",species:"hen"},
  {kind:"barnExpansion",label:"Cattle barn",species:"cow"},

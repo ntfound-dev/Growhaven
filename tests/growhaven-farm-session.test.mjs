@@ -24,6 +24,6 @@ test("pending hash locks writes; committed results refresh only authoritative st
  assert.equal(writes,1);
 });
 test("on-chain panel never changes local farm save",()=>{
- const script=readFileSync(new URL("../app/farmer/chain-farm.mjs",import.meta.url),"utf8");
+ const script=readFileSync(new URL("../app/professions/farmer/chain-farm.mjs",import.meta.url),"utf8");
  assert.doesNotMatch(script,/localStorage|growhaven-3d-v1/);
 });

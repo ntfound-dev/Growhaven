@@ -1,4 +1,4 @@
-import {rect,blocked} from "../world/rooms.mjs";
+import {rect,blocked} from "../../world/rooms.mjs";
 // World Full only. Same 50 x 50 walkable boundary as Starter Farm.
 export const RANCH_SPAWN=Object.freeze({x:0,z:20.5});
 // One long communal shed, six aligned stalls and a walkable front aisle.

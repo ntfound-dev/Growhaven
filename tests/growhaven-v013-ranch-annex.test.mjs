@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {RANCH_ANNEXES,ranchAnnexPlan,annexColliders,annexInteraction,annexRows} from "../app/rancher/ranch-annex-layout.mjs";
-import {RANCH_DISTRICTS} from "../app/rancher/ranch-layout.mjs";
+import {RANCH_ANNEXES,ranchAnnexPlan,annexColliders,annexInteraction,annexRows} from "../app/professions/rancher/ranch-annex-layout.mjs";
+import {RANCH_DISTRICTS} from "../app/professions/rancher/ranch-layout.mjs";
 import {rect,WORLD_LIMIT,blocked} from "../app/world/rooms.mjs";
 const estate=(cow,hen,honey)=>({capacity:[{kind:"barnExpansion",capacity:cow},{kind:"coopExpansion",capacity:hen},{kind:"apiaryLand",capacity:honey}]});
 const owned=(cow,hen)=>({claimed:true,assets:[...Array.from({length:cow},(_,i)=>({collection:"GH_ASSET",kind:"cow",id:i+1})),...Array.from({length:hen},(_,i)=>({collection:"GH_ASSET",kind:"hen",id:i+101}))]});

@@ -1,5 +1,7 @@
 # Changelog
 
+- Group the four profession modules under app/professions/.
+
 - Organize frontend modules by profession, scene, UI and styles; preserve public page URLs and wallet behavior.
 
 - Rename the frontend source directory to `app`; preserve redirects for existing `/gno3d/` links. No contract changes.

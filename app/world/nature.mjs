@@ -1,8 +1,8 @@
-import {FIELD_SLOTS,farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,fenceBounds} from "../farmer/build.mjs";
+import {FIELD_SLOTS,farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,fenceBounds} from "../professions/farmer/build.mjs";
 import {farmRoads,farmHouses,farmShops,COOP} from "./layout.mjs";
 import {rect,blocked,PLAYER_RADIUS,WORLD_LIMIT} from "./rooms.mjs";
-import {stallBounds,milkReady} from "../rancher/cattle.mjs";
-import {hasGear,freeCarry,feedCapacity} from "../farmer/gear.mjs";
+import {stallBounds,milkReady} from "../professions/rancher/cattle.mjs";
+import {hasGear,freeCarry,feedCapacity} from "../professions/farmer/gear.mjs";
 export const GRASS_MS=90000,TREE_MS=240000,FEED_MS=60000;
 export const BARN={x:15,z:13,w:9,d:9};
 export const GATE={x:15,z:8.5};

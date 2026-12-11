@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {WORLD_V012_REALM} from "../app/chain/gno-rpc.mjs";
-import {projectUnifiedFields,unifiedFieldBatch} from "../app/farmer/unified-fields.mjs";
+import {projectUnifiedFields,unifiedFieldBatch} from "../app/professions/farmer/unified-fields.mjs";
 const empty=()=>({item:"",ready:0,watered:false,fertilized:false});
 function fixture(land,stock={tomatoSeed:3}){
  const business={primary:"Farmer",land,landCrops:land,cropJobs:[],stock,irrigation:{water:3},capacity:48,used:0};

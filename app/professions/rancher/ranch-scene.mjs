@@ -1,4 +1,4 @@
-import {animalAtSlot} from "../world/profession-tool-scene.mjs";
+import {animalAtSlot} from "../../world/profession-tool-scene.mjs";
 import {CATTLE_BARN,CATTLE_ROOF,RANCH_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch18";
 import {createRanchActors} from "./ranch-actors.mjs?v=ranch18";
 import {createManurePiles} from "./ranch-manure.mjs?v=ranch18";

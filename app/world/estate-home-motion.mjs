@@ -1,5 +1,5 @@
 // Local presentation only. Coordinates follow estate-home furniture.
-import {planCafeWalk} from "../chef/cafe-interactions.mjs";
+import {planCafeWalk} from "../professions/chef/cafe-interactions.mjs";
 export const HOME_FURNITURE=Object.freeze({bed:Object.freeze({x:-1.9,z:-1.25}),table:Object.freeze({x:1.72,z:.7}),seatHeight:.50});
 export function homeInteractionPoints(h){
  const {bed,table,seatHeight}=HOME_FURNITURE;

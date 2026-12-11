@@ -6,8 +6,8 @@ import {recipes} from "../chain/world-business.mjs";
 import {marketArt} from "../market/market-art.mjs";
 import {worldBag} from "../chain/world-farm.mjs";
 import {WORLD_FULL_REALM,isFullWorldRealm,WORLD_V012_REALM,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
-import {projectUnifiedFields,fieldCropName} from "../farmer/unified-fields.mjs";
-import {singleStarterPlot,farmlandVisible,farmlandPlotCount} from "../farmer/land-market.mjs";
+import {projectUnifiedFields,fieldCropName} from "../professions/farmer/unified-fields.mjs";
+import {singleStarterPlot,farmlandVisible,farmlandPlotCount} from "../professions/farmer/land-market.mjs";
 // Pure eligibility hints; the existing World contract remains authoritative.
 export function productionActions(profile,slot,now){
  if(!profile?.inventory.claimed||!Number.isInteger(slot)||slot<0||slot>2)return [];

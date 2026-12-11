@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {fresh,load,apply,beginWork,advanceWork} from "../app/farmer/farm.mjs";
+import {fresh,load,apply,beginWork,advanceWork} from "../app/professions/farmer/farm.mjs";
 import {POND,REFILL,WATER_CAPACITY,pondPoint,pondColliders,canRefillAt,fishPose} from "../app/world/pond.mjs";
 import {blocked,moveWithCollision,PLAYER_RADIUS} from "../app/world/rooms.mjs";
 test("refill fills six uses, watering consumes one only on successful work",()=>{let s=apply(fresh(),"plant",0,1000);assert.throws(()=>beginWork(s,"water",0,2000),/Refill/);s=apply(s,"fillWater");assert.equal(s.water,6);assert.equal(apply(s,"fillWater").water,6);const w=beginWork(s,"water",0,2000);assert.equal(advanceWork(s,w,.5,2500).state.water,6);s=advanceWork(s,w,2,4000).state;assert.equal(s.water,5);assert.throws(()=>apply(s,"water",0,5000));assert.equal(s.water,5)});

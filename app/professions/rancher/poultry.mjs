@@ -1,5 +1,5 @@
-import {COOP} from "../world/layout.mjs";
-import {rect} from "../world/rooms.mjs";
+import {COOP} from "../../world/layout.mjs";
+import {rect} from "../../world/rooms.mjs";
 import {freeCarry} from "../farmer/gear.mjs";
 export const EGG_DELAY=30000,EGG_YIELD=2,FEED_PRICE=2,EGG_BUY=7,EGG_SELL=5;
 export const MEALS={bread:{name:"Fresh bread",price:5,duration:60000,speed:1.10},stew:{name:"Farmhouse stew",price:9,duration:90000,speed:1.20}};

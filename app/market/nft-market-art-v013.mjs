@@ -1,5 +1,5 @@
 import {marketArt} from "./market-art.mjs";
-import {farmerToolArt} from "../farmer/farmer-tool-art.mjs";
+import {farmerToolArt} from "../professions/farmer/farmer-tool-art.mjs";
 import {professionEquipment} from "../chain/profession-equipment.mjs";
 const assetKinds=Object.freeze(["hen","cow","beeColony"]);
 const propertyKinds=Object.freeze(["land","Farmer","Rancher","Chef","Craftsman","coopExpansion","barnExpansion","apiaryLand","beehive","fence","starterLand","starterRanch","starterCafe","starterWorkshop","referral_banner","referral_crest"]);

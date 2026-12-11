@@ -1,9 +1,9 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {fresh,load,apply,transfer} from "../app/farmer/farm.mjs";
-import {GEAR,buyGear,waterCapacity,basketCapacity,feedCapacity,workRate,natureDuration} from "../app/farmer/gear.mjs";
+import {fresh,load,apply,transfer} from "../app/professions/farmer/farm.mjs";
+import {GEAR,buyGear,waterCapacity,basketCapacity,feedCapacity,workRate,natureDuration} from "../app/professions/farmer/gear.mjs";
 import {SHOPS,ROADS,HOUSES} from "../app/world/layout.mjs";
 import {shopFront,shopBounds,nearShop,trade} from "../app/market/trade.mjs";
-import {natureAction,BARN} from "../app/world/nature.mjs";import {FIELD_SLOTS} from "../app/farmer/build.mjs";
+import {natureAction,BARN} from "../app/world/nature.mjs";import {FIELD_SLOTS} from "../app/professions/farmer/build.mjs";
 import {rect,moveWithCollision,PLAYER_RADIUS} from "../app/world/rooms.mjs";
 const shop=SHOPS.find(s=>s.id==="tools"),p=shopFront(shop),buy=(s,id)=>buyGear(s,id,p.x,p.z);
 test("gear purchases charge once and require correct counter",()=>{let s={...fresh(),coins:250};assert.throws(()=>buyGear(s,"hoe",0,0));assert.throws(()=>buy(s,"unknown"));for(const i of GEAR){const prior=s.coins;s=buy(s,i.id);assert.equal(s.coins,prior-i.price);assert.throws(()=>buy(s,i.id))}assert.equal(s.coins,75);assert.throws(()=>buy(fresh(),"axe"));assert.throws(()=>trade(s,"tools",1,p.x,p.z));assert.deepEqual(load({getItem:()=>JSON.stringify(s)}).gear,s.gear)});

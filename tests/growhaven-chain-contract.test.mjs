@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {chainScope,scopeKey,farmCommand,networkReceipt,validateAdapter} from "../app/chain/contract.mjs";
 import {createGnoAdapter} from "../app/chain/gno.mjs";
-import {fresh,load} from "../app/farmer/farm.mjs";
+import {fresh,load} from "../app/professions/farmer/farm.mjs";
 test("chain, realm and account remain separate namespaces",()=>{
  const s=chainScope("test-a","realm-a","account-a");
  for(const other of [chainScope("test-b","realm-a","account-a"),chainScope("test-a","realm-b","account-a"),chainScope("test-a","realm-a","account-b")])assert.notEqual(scopeKey(s),scopeKey(other));

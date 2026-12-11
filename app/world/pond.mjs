@@ -1,5 +1,5 @@
 import {rect,blocked,PLAYER_RADIUS} from "./rooms.mjs";
-import {waterCapacity} from "../farmer/gear.mjs";
+import {waterCapacity} from "../professions/farmer/gear.mjs";
 export const POND={x:-14,z:10,rx:4.2,rz:2.8};
 export const REFILL={x:-9.05,z:10};
 export const WATER_CAPACITY=6;

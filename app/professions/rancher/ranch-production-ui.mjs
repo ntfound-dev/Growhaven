@@ -1,4 +1,4 @@
-import {ranchFeedRecipes,ranchFeedLimit,livestockFeeds} from "../chain/ranch-production-v013.mjs";
+import {ranchFeedRecipes,ranchFeedLimit,livestockFeeds} from "../../chain/ranch-production-v013.mjs";
 const human=s=>s.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
 export function mountRanchProduction({root,production,inventory,free,now,submit}){
  const doc=root.ownerDocument;

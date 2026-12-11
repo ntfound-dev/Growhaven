@@ -2,7 +2,7 @@ import {renderEstateManagement} from "./estate-management-ui.mjs";
 import {isModernSceneRealm} from "../chain/scene-realm.mjs";
 // Render V0.1.2 production only. All writes go through the existing wallet/session controller.
 import {chefRecipes,craftsmanRecipes,recipeInputs,collectProduction} from "../chain/production-v012-catalog.mjs";
-import {workshopStationId} from "../craftsman/workshop-scene.mjs";
+import {workshopStationId} from "../professions/craftsman/workshop-scene.mjs";
 import {estateRecipeAt} from "./estate-landscape.mjs";
 const human=item=>item.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
 export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,isAtRoom,submit,artFor,button,renderWarehouse,render,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[]}){

@@ -7,10 +7,11 @@ Three.js frontend for local play and Onyx. From the repository root, run `npm ci
 ```text
 app/
 ├── pages/       Page entry modules and scene controllers
-├── farmer/      Crops, fields, tools and farm work
-├── rancher/     Cattle, chickens, bees and ranch facilities
-├── chef/        Cafe scene and interactions
-├── craftsman/   Workshop scene and interactions
+├── professions/
+│   ├── farmer/      Crops, fields, tools and farm work
+│   ├── rancher/     Cattle, chickens, bees and ranch facilities
+│   ├── chef/        Cafe scene and interactions
+│   └── craftsman/   Workshop scene and interactions
 ├── village/     Public village, stations and quests
 ├── market/      Trading, GROW and NFT interfaces
 ├── player/      Character, cosmetics and profile

@@ -1,7 +1,7 @@
 import {isModernSceneRealm} from "../chain/scene-realm.mjs";
 import {worldBag} from "../chain/world-farm.mjs";
 import {marketArt} from "../market/market-art.mjs";
-import {farmerToolArt} from "../farmer/farmer-tool-art.mjs";
+import {farmerToolArt} from "../professions/farmer/farmer-tool-art.mjs";
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
 import {v013ExtraDiscardKeys} from "../chain/inventory-v013.mjs";
 const categories=[

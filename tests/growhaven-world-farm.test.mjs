@@ -47,7 +47,7 @@ import {WORLD_FULL_REALM} from "../app/chain/gno-rpc.mjs";
 test("Quick wheat batch uses one typed command and respects resource and pending limits",()=>{const plots=[{ready:0,watered:false},{ready:0,watered:false},{ready:0,watered:false},{ready:200,watered:false},{ready:200,watered:false},{ready:200,watered:true}];const snapshot={claimed:true,coins:20,seeds:2,wheat:0,plots};const business={land:plots,capacity:48,used:44,irrigation:{water:2}};const s={scope:{realm:WORLD_FULL_REALM},snapshot,profile:{business}};assert.deepEqual(wheatQuickBatch(s,1,1000),{action:"PlantBatch",args:[3],ids:[0,1],label:"Plant 2 plots",gesture:"plant"});assert.equal(wheatQuickBatch(s,3,1000).action,"WaterBatch");assert.equal(wheatQuickBatch(s,3,1000).args[0],24);assert.equal(wheatQuickBatch(s,3,201000).action,"HarvestBatch");assert.equal(wheatQuickBatch({...s,pending:{state:"request"}},1,1000),null);assert.equal(wheatQuickBatch({...s,scope:{realm:"other"}},1,1000),null);assert.equal(wheatQuickBatch({...s,snapshot:{...snapshot,seeds:1}},1,1000),null);});
 
 
-import {chainWorkRoute, routePoint, scatterAtStep} from "../app/farmer/workpath.mjs";
+import {chainWorkRoute, routePoint, scatterAtStep} from "../app/professions/farmer/workpath.mjs";
 import {rect} from "../app/world/rooms.mjs";
 
 test("fertilizer lands beside the worker on both commercial crop aisles", () => {
@@ -84,9 +84,9 @@ test("shared Coin, wheat and every purchased seed survive role selection and wor
  assert.equal(worldBag(null),null);
 });
 
-import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "../app/farmer/build.mjs";
+import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "../app/professions/farmer/build.mjs";
 import {moveWithCollision,PLAYER_RADIUS} from "../app/world/rooms.mjs";
-import {projectUnifiedFields,fieldCommands,unifiedWheatBatch} from "../app/farmer/unified-fields.mjs";
+import {projectUnifiedFields,fieldCommands,unifiedWheatBatch} from "../app/professions/farmer/unified-fields.mjs";
 test("Original rear fence is restored, and inner aisle stays inside the farm",()=>{
  const fences=FENCE_SLOTS.map((_,i)=>fenceBounds(i));
  const moved=moveWithCollision(2.35,.8,0,-13.5,fences,PLAYER_RADIUS);
@@ -113,7 +113,7 @@ test("Unified fields select all seed types without altering native crop IDs or l
  assert.equal(jobs[1].item,"tomato");
 });
 
-import {fieldCareHint} from "../app/farmer/unified-fields.mjs";
+import {fieldCareHint} from "../app/professions/farmer/unified-fields.mjs";
 test("Field care shows resource shortages and never offers unsupported wheat fertilizer",()=>{
  const job={item:"tomato",ready:100,watered:false,fertilized:false};
  const bed={kind:"commercial",index:0,job};
@@ -141,7 +141,7 @@ test("growing named crop offers independent watering and fertilizer commands usi
  assert.deepEqual(fieldCommands(session,bed,5,100000).map(c=>c.action),["HarvestVegetables"]);
 });
 
-import {fieldRefillAvailable} from "../app/farmer/unified-fields.mjs";
+import {fieldRefillAvailable} from "../app/professions/farmer/unified-fields.mjs";
 test("Dry growing field offers refill, never on empty, watered or mature fields",()=>{
  const s={snapshot:{claimed:true},profile:{business:{irrigation:{water:0,capacity:6}}}};
  const bed={kind:"wheat",index:2,job:{ready:100,watered:false}};
@@ -158,7 +158,7 @@ test("Full workspaces do not mount crop-market stalls or their dead-end paths",(
  assert.ok(!workspaceRoads("starter",ROADS).some(r=>r.id==="seed"||r.id==="produce"));
 });
 
-import {landOffer,LAND_MARKET_URL} from "../app/farmer/land-market.mjs";
+import {landOffer,LAND_MARKET_URL} from "../app/professions/farmer/land-market.mjs";
 test("Land purchase quote uses chain-owned capacity and balance",()=>{
  const p={inventory:{claimed:true,coins:14},business:{land:Array(6).fill({}),rules:{maxLand:12,landCost:60}}};
  assert.deepEqual(landOffer(p),{owned:6,max:12,cost:60,coins:14,missing:46,enabled:false});
@@ -168,8 +168,8 @@ test("Land purchase quote uses chain-owned capacity and balance",()=>{
 });
 
 test("Purchased land is automatically owned, and nearest physical field uses canonical slot",async()=>{
- const {landFieldAccess,nearestLandSlot}=await import("../app/farmer/land-market.mjs");
- const {FULL_FIELD_SLOTS}=await import("../app/farmer/build.mjs");
+ const {landFieldAccess,nearestLandSlot}=await import("../app/professions/farmer/land-market.mjs");
+ const {FULL_FIELD_SLOTS}=await import("../app/professions/farmer/build.mjs");
  const profile={inventory:{claimed:true,coins:10},business:{land:Array(7).fill({ready:0,watered:false}),rules:{maxLand:12,landCost:60}}};
  assert.equal(landFieldAccess(profile,6).isOwned,true);assert.equal(landFieldAccess(profile,7).isOwned,false);assert.equal(landFieldAccess(profile,7).latestExpansion,6);
  for(const i of [6,7]){const p=FULL_FIELD_SLOTS[i];assert.equal(nearestLandSlot(FULL_FIELD_SLOTS,profile,p.x,p.z).i,i);assert.equal(nearestLandSlot(FULL_FIELD_SLOTS,profile,p.x,p.z).owned,i===6);}
@@ -177,5 +177,5 @@ test("Purchased land is automatically owned, and nearest physical field uses can
  profile.business.land.push({ready:0,watered:false});assert.equal(landFieldAccess(profile,7).isOwned,true);
 });
 
-import {resolveWorkspaceEntry} from "../app/farmer/farm-workspaces.mjs";
+import {resolveWorkspaceEntry} from "../app/professions/farmer/farm-workspaces.mjs";
 test("workspace entry preserves legacy behavior and explicit V012 gate destinations",()=>{const p={snapshot:{claimed:true},business:{primary:"Rancher",secondary:""}},farmer={snapshot:{claimed:true},business:{primary:"Farmer",secondary:""}};assert.deepEqual(resolveWorkspaceEntry(p,{scopeChanged:true}),{next:"starter",preview:false});assert.deepEqual(resolveWorkspaceEntry(p,{scopeChanged:true,v012:true}),{next:"rancher",preview:false});assert.deepEqual(resolveWorkspaceEntry(p,{scopeChanged:true,v012:true,saved:"starter"}),{next:"starter",preview:false});assert.deepEqual(resolveWorkspaceEntry(p,{requestedStarter:true,v012:true,saved:"rancher"}),{next:"starter",preview:false});assert.deepEqual(resolveWorkspaceEntry(farmer,{requestedRanch:true,v012:true}),{next:"rancher",preview:true});assert.deepEqual(resolveWorkspaceEntry(p,{current:"rancher",v012:true}),{next:"rancher",preview:false});});

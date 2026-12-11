@@ -1,4 +1,4 @@
-import {rect} from "../world/rooms.mjs";
+import {rect} from "../../world/rooms.mjs";
 // Extra pens stay inside the same walkable ranch map. The rail is the care point.
 // Existing barn, coop, paths, doors and practice positions remain unchanged.
 export const RANCH_ANNEXES=Object.freeze([

@@ -1,5 +1,5 @@
-import {createGnoAdapter} from "../chain/gno.mjs";
-import {createFarmSession} from "../chain/farm-session.mjs";
+import {createGnoAdapter} from "../../chain/gno.mjs";
+import {createFarmSession} from "../../chain/farm-session.mjs";
 const session=createFarmSession(createGnoAdapter());
 const el=id=>document.getElementById(id);
 const set=(id,value)=>{el(id).textContent=String(value);};

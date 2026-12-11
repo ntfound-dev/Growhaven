@@ -17,8 +17,8 @@ test("snapshot layout contains only provided entries and movement is bounded",()
 });
 
 import {visitLayout,visitPositions,visitObstacles,visitCollision} from "../app/world/estate-visit-layout.mjs";
-import {V012_FIELD_SLOTS} from "../app/farmer/build.mjs";
-import {COW_STALLS} from "../app/rancher/ranch-layout.mjs";
+import {V012_FIELD_SLOTS} from "../app/professions/farmer/build.mjs";
+import {COW_STALLS} from "../app/professions/rancher/ranch-layout.mjs";
 test("visitor map reuses stable farm IDs and actual profession estate bounds",()=>{
  const cells=visitPositions({...view,visual:{plots:[{slot:12,item:"wheat"}]}});
  assert.equal(cells[0].x,V012_FIELD_SLOTS[12].x);

@@ -15,7 +15,7 @@ try{
  const page=await ctx.newPage();page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
  await page.goto(base+"/app/panel-fixture.html");
  await page.evaluate(async()=>{
-  const [{mountTradeBoard},{renderWarehouse},{mountRanchProduction,mountLivestockFeed},{mountCoinServices},{WORLD_V013_REALM},{nftMarketKinds,nftMarketVisual}]=await Promise.all([import("./village/trade-board.mjs"),import("./ui/warehouse-ui.mjs"),import("./rancher/ranch-production-ui.mjs"),import("./market/coin-services-v013-ui.mjs"),import("./chain/gno-rpc.mjs"),import("./market/nft-market-art-v013.mjs")]);
+  const [{mountTradeBoard},{renderWarehouse},{mountRanchProduction,mountLivestockFeed},{mountCoinServices},{WORLD_V013_REALM},{nftMarketKinds,nftMarketVisual}]=await Promise.all([import("./village/trade-board.mjs"),import("./ui/warehouse-ui.mjs"),import("./professions/rancher/ranch-production-ui.mjs"),import("./market/coin-services-v013-ui.mjs"),import("./chain/gno-rpc.mjs"),import("./market/nft-market-art-v013.mjs")]);
   const owner="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",other="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",realm=WORLD_V013_REALM;
   const root=document.querySelector("#panel"),inv={claimed:true,role:"Rancher",coins:50,locked:0,seeds:0,cornSeeds:0,wheat:2,corn:3,eggs:0,milk:0,fertilizer:0,honey:3,hay:2,grass:6,henManure:2,pancake:1},business={capacity:48,used:19,stock:{honey:3,hay:2,grass:6,henManure:2,pancake:1,parts:1},warehouse:{capacity:48,available:19,incoming:0,escrow:0},extraStockComplete:true,rules:{warehouseCost:20,maxWarehouse:240}};
   const data={realm,business,orders:[],barters:{rows:[]}},commands=[];globalThis.fixtureCommands=commands;

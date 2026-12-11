@@ -1,5 +1,5 @@
-import {isStarterSceneRealm} from "../chain/scene-realm.mjs";
-import {createRpc,WORLD_V012_REALM} from "../chain/gno-rpc.mjs";
+import {isStarterSceneRealm} from "../../chain/scene-realm.mjs";
+import {createRpc,WORLD_V012_REALM} from "../../chain/gno-rpc.mjs";
 import {parseWeather} from "./farmer-care.mjs";
 export const weatherStyles=Object.freeze({
  sunny:{label:"Sunny",sky:0xdce7ca,sun:2.65,ambient:1.85,rain:0},

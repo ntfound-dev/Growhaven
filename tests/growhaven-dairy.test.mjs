@@ -1,7 +1,7 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {fresh,load,transfer,withBasket,basketVisible} from "../app/farmer/farm.mjs";
+import {fresh,load,transfer,withBasket,basketVisible} from "../app/professions/farmer/farm.mjs";
 import {natureAction,barnColliders} from "../app/world/nature.mjs";
-import {milkReady,MILK_DELAY,MILK_PRICE,STALLS,cowPose,nearMilking,nearFeed} from "../app/rancher/cattle.mjs";
+import {milkReady,MILK_DELAY,MILK_PRICE,STALLS,cowPose,nearMilking,nearFeed} from "../app/professions/rancher/cattle.mjs";
 import {moveWithCollision,PLAYER_RADIUS,blocked} from "../app/world/rooms.mjs";
 import {SHOPS} from "../app/world/layout.mjs";import {shopFront,trade,maxTrade} from "../app/market/trade.mjs";
 test("milk requires feeding, maturity and one collection per feeding",()=>{let s=fresh();s.gear.milkPail=true;s.nature.grass=2;assert.throws(()=>natureAction(s,"milk",0,1000));s=natureAction(s,"feedCow",0,1000);assert.equal(milkReady(s.nature,0,1000+MILK_DELAY-1),false);assert.throws(()=>natureAction(s,"milk",0,2000));s=natureAction(s,"milk",0,1000+MILK_DELAY);assert.equal(s.milk,1);assert.equal(s.basketEquipped,true);assert.throws(()=>natureAction(s,"milk",0,23000));assert.throws(()=>natureAction(s,"milk",1,23000));s=natureAction(s,"feedCow",0,62000);assert.equal(milkReady(s.nature,0,82000),true)});

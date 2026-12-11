@@ -1,6 +1,6 @@
-import {isModernSceneRealm,isStarterSceneRealm} from "../chain/scene-realm.mjs";
-import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
-import {parseProfessionEquipment} from "../chain/profession-equipment.mjs";
+import {isModernSceneRealm,isStarterSceneRealm} from "../../chain/scene-realm.mjs";
+import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM} from "../../chain/gno-rpc.mjs";
+import {parseProfessionEquipment} from "../../chain/profession-equipment.mjs";
 function parts(raw,version){const m=/^\("([^"\\]*)" string\)$/.exec(raw.trim());if(!m)throw Error("Invalid Farmer response");const p=m[1].split("|");if(p.shift()!==version)throw Error("Unsupported Farmer response");return p;}
 function integer(s,max=Number.MAX_SAFE_INTEGER){if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))||Number(s)>max)throw Error("Invalid Farmer number");return Number(s);}
 function bool(s){if(!["true","false"].includes(s))throw Error("Invalid Farmer flag");return s==="true";}

@@ -1,4 +1,4 @@
-import {rect,blocked,PLAYER_RADIUS} from "../world/rooms.mjs";
+import {rect,blocked,PLAYER_RADIUS} from "../../world/rooms.mjs";
 export const GATE_X=15,GATE_Z=8.5,GATE_WIDTH=2.6;
 export const STALLS=[{x:13.2,z:15.15,feedX:13.2,feedZ:13.55,postX:12.15,postZ:14.05,milkX:14.8,milkZ:15.15},{x:16.8,z:15.15,feedX:16.8,feedZ:13.55,postX:17.85,postZ:14.05,milkX:15.2,milkZ:15.15}];
 export function inPen(x,z){return Math.abs(x-15)<4.5&&z>8.5&&z<17.5}

@@ -1,4 +1,4 @@
-import {moveWithCollision,PLAYER_RADIUS} from "../world/rooms.mjs";
+import {moveWithCollision,PLAYER_RADIUS} from "../../world/rooms.mjs";
 const WORK_SPEED=1.15,APPROACH_SPEED=2.35;
 // Submitted work is presentation, not a blockchain clock. Preserve normal
 // movement at low FPS while bounding per-frame travel and avoiding a tab-resume jump.

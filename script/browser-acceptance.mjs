@@ -278,7 +278,7 @@ async function worldScenarios(browser,c){
   const canonical=await page.evaluate(async ({account})=>{
    const {parseNftPortfolio}=await import("/app/chain/nft-portfolio.mjs");
    const {parseMarketPage}=await import("/app/chain/nft-market.mjs");
-   const {renderCanonicalBarn,renderCanonicalAnimalMarket}=await import("/app/rancher/animal-workspace.mjs");
+   const {renderCanonicalBarn,renderCanonicalAnimalMarket}=await import("/app/professions/rancher/animal-workspace.mjs");
    const typed=x=>'("'+x+'" string)',now=1800000000;
    const portfolio=parseNftPortfolio(["v1|1,hen,0,0,0,0|2,cow,1800000060,0,0,0|3,hen,1799999999,0,0,0","none","v1","none","v1|default|default"].map(typed));
    const barn=document.createElement("div");renderCanonicalBarn(barn,portfolio,{now});

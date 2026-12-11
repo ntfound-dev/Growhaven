@@ -1,5 +1,5 @@
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
-import {farmerToolArt} from "../farmer/farmer-tool-art.mjs";
+import {farmerToolArt} from "../professions/farmer/farmer-tool-art.mjs";
 // Original faceted SVG item art. Same warm, low-poly palette as the game scene.
 // No remote image service or emoji/font dependency.
 const p=(points,fill)=>'<polygon points="'+points+'" fill="'+fill+'"/>';

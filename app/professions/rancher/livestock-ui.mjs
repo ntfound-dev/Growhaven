@@ -1,5 +1,5 @@
-import {mountNftMarket} from "../market/nft-market-ui.mjs";
-import {WORLD_FULL_NFT_LIVE} from "../chain/nft-portfolio.mjs";
+import {mountNftMarket} from "../../market/nft-market-ui.mjs";
+import {WORLD_FULL_NFT_LIVE} from "../../chain/nft-portfolio.mjs";
 import {renderCanonicalAnimalMarket} from "./animal-workspace.mjs";
 // Catalog follows contracts/gno/world/assets.gno and social-assets.gno.
 // It is a design/source catalog, not an on-chain quote or owned inventory.

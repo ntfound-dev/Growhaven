@@ -1,7 +1,7 @@
-import {isStarterSceneRealm} from "../chain/scene-realm.mjs";
-import {commercialCare,commercialCrops,worldAction,wheatQuickBatch} from "../chain/world-farm.mjs";
+import {isStarterSceneRealm} from "../../chain/scene-realm.mjs";
+import {commercialCare,commercialCrops,worldAction,wheatQuickBatch} from "../../chain/world-farm.mjs";
 import {CROPS} from "./crops.mjs";
-import {WORLD_V012_REALM} from "../chain/gno-rpc.mjs";
+import {WORLD_V012_REALM} from "../../chain/gno-rpc.mjs";
 import {farmlandPlantable} from "./land-market.mjs";
 
 // A render-only projection. Wheat IDs and commercial job IDs are distinct on-chain.

@@ -10,7 +10,7 @@ test("both actual house entrances are reachable along unobstructed paths",()=>{f
 test("actual room walls stop player at all sides; only fully open door permits crossing",()=>{const h={...HOUSES[0],w:6.2,d:5.6,front:2.8,doorW:1.65,progress:0};const all=[...roomWalls(h),...doorColliders(h)];for(const [dx,dz] of [[10,0],[-10,0],[0,10],[0,-10]]){const p=moveWithCollision(h.x,h.z,dx,dz,all,PLAYER_RADIUS);assert.ok(Math.abs(p.x-h.x)<h.w/2-PLAYER_RADIUS);assert.ok(Math.abs(p.z-h.z)<h.d/2-PLAYER_RADIUS)}assert.equal(canCrossRoom(h,h.x,h.z+2.7,h.x,h.z+2.9),false);h.progress=1;assert.equal(canCrossRoom(h,h.x,h.z+2.7,h.x,h.z+2.9),true);assert.equal(canCrossRoom(h,h.x+3,h.z,h.x+3.2,h.z),false);assert.equal(canCrossRoom(h,h.x+1.5,h.z+2.7,h.x+1.5,h.z+2.9),false)});
 
 import {farmHouses,farmRoads} from "../app/world/layout.mjs";
-import {farmFieldSlots,FIELD_SLOTS} from "../app/farmer/build.mjs";
+import {farmFieldSlots,FIELD_SLOTS} from "../app/professions/farmer/build.mjs";
 import {pondColliders} from "../app/world/pond.mjs";
 import {boundaryRects,landscapeClear} from "../app/world/nature.mjs";
 test("Full farm house is at end of main path and keeps the original door geometry",()=>{
@@ -30,8 +30,8 @@ test("Expansion land preserves six base IDs and provides six non-overlapping phy
  for(let i=6;i<slots.length;i++){const box=boxes[i];for(let j=0;j<i;j++)assert.equal(overlaps(box,boxes[j]),false);for(const b of [...shared,...houses,...pondColliders()])assert.equal(overlaps(box,b),false);assert.equal(landscapeClear(slots[i].x,slots[i].z,.35,true),false);}
 });
 
-import {RESERVED_FIELD_SITES} from "../app/farmer/build.mjs";
-import {workspaceRoads} from "../app/farmer/farm-workspaces.mjs";
+import {RESERVED_FIELD_SITES} from "../app/professions/farmer/build.mjs";
+import {workspaceRoads} from "../app/professions/farmer/farm-workspaces.mjs";
 test("Future fields fill vacant side blocks without changing owned slot IDs or blocking roads",()=>{
  const sites=RESERVED_FIELD_SITES,slots=farmFieldSlots(true);
  assert.equal(sites.length,19);assert.equal(slots.length,12);
@@ -49,7 +49,7 @@ test("Future fields fill vacant side blocks without changing owned slot IDs or b
  }
 });
 
-import {GATE_FIELD_SITES} from "../app/farmer/build.mjs";
+import {GATE_FIELD_SITES} from "../app/professions/farmer/build.mjs";
 import {GATE_FIELD_LANES,COOP} from "../app/world/layout.mjs";
 import {GRASS_PATCHES,TREES,BARN,grassPatchClear} from "../app/world/nature.mjs";
 test("Gate-side reserve adds seven fields without moving existing sites or blocking village travel",()=>{
@@ -70,9 +70,9 @@ test("Gate-side reserve adds seven fields without moving existing sites or block
  assert.equal(workspaceRoads("rancher",farmRoads(true)).filter(r=>r.id.startsWith("gate-field-lane")).length,0);
 });
 
-import {EAST_MEADOW_FIELDS} from "../app/farmer/build.mjs";
+import {EAST_MEADOW_FIELDS} from "../app/professions/farmer/build.mjs";
 import {EAST_MEADOW_LANES} from "../app/world/layout.mjs";
-import {workspaceLayerAllows} from "../app/farmer/farm-workspaces.mjs";
+import {workspaceLayerAllows} from "../app/professions/farmer/farm-workspaces.mjs";
 test("Eastern meadow fills the Starter-only lawn and preserves the previous 25 sites",()=>{
  assert.equal(EAST_MEADOW_FIELDS.length,6);
  assert.deepEqual(RESERVED_FIELD_SITES.slice(6,13),GATE_FIELD_SITES);

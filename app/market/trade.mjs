@@ -1,9 +1,9 @@
-import {CROPS,VEGETABLES} from "../farmer/crops.mjs";
+import {CROPS,VEGETABLES} from "../professions/farmer/crops.mjs";
 import {SHOPS} from "../world/layout.mjs";
 import {rect} from "../world/rooms.mjs";
-import {MILK_PRICE} from "../rancher/cattle.mjs";
-import {FEED_PRICE,EGG_BUY,EGG_SELL,MEALS,normalizePoultry} from "../rancher/poultry.mjs";
-import {freeCarry,produceCount} from "../farmer/gear.mjs";
+import {MILK_PRICE} from "../professions/rancher/cattle.mjs";
+import {FEED_PRICE,EGG_BUY,EGG_SELL,MEALS,normalizePoultry} from "../professions/rancher/poultry.mjs";
+import {freeCarry,produceCount} from "../professions/farmer/gear.mjs";
 export const SEED_PRICE=4,WHEAT_PRICE=6;
 export function shopBounds(s){return rect(s.x,s.z,s.w,s.d)}
 export function shopFront(s){return {x:s.x,z:s.z-s.d/2-.75}}

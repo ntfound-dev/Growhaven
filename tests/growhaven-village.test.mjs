@@ -55,7 +55,7 @@ test("Café has four physical interaction zones and a clear central aisle",()=>{
  const s=villageStations(true).find(s=>s.id==="well"),h=cityRoom(s);
  assert.equal(cafeZone(h.x-3,h.z-3),"cook");assert.equal(cafeZone(h.x+3,h.z-3),"drinks");assert.equal(cafeZone(h.x+3,h.z+1),"stock");assert.equal(cafeZone(h.x,h.z+3),"food");
  for(let dz=-4;dz<h.front+.7;dz+=.2)assert.equal(blocked(h.x,h.z+dz,roomWalls(h),.38),false);
- const scene=file("app/pages/village.mjs"),art=file("app/chef/cafe-scene.mjs");assert.match(scene,/trading.setCafeTab\(activeCafeZone\)/);assert.match(art,/WAREHOUSE/);assert.match(art,/KITCHEN/);
+ const scene=file("app/pages/village.mjs"),art=file("app/professions/chef/cafe-scene.mjs");assert.match(scene,/trading.setCafeTab\(activeCafeZone\)/);assert.match(art,/WAREHOUSE/);assert.match(art,/KITCHEN/);
 });
 
 import {CAFE_DINING,CAFE_TERRACE} from "../app/village/village-layout.mjs";
@@ -78,7 +78,7 @@ test("Café court covers walls and terrace with an outer apron and no rear road"
  const legacy=villageStations(false).find(s=>s.id==="well");assert.ok(villageRoads(false).some(r=>r.bx===legacy.x*2.4&&r.bz===legacy.z*2.4));
 });
 
-import {cafeInteractions,nearestCafeInteraction,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../app/chef/cafe-interactions.mjs";
+import {cafeInteractions,nearestCafeInteraction,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../app/professions/chef/cafe-interactions.mjs";
 test("Cafe appliances and all eight chairs have scoped local interactions",()=>{
  const h=cityRoom(villageStations(true).find(s=>s.id==="well")),p=cafeInteractions(h);
  assert.equal(p.filter(x=>x.kind==="sit").length,8);assert.equal(p.filter(x=>x.kind==="cook").length,3);
@@ -94,7 +94,7 @@ test("Confirmed cafe work walks around furniture instead of teleporting",()=>{
  assert.equal(planCafeWalk({x:-3,z:0},{x:0,z:0},h,walkable),null);
 });
 
-import {buildCafe} from "../app/chef/cafe-scene.mjs";
+import {buildCafe} from "../app/professions/chef/cafe-scene.mjs";
 import {rect} from "../app/world/rooms.mjs";
 test("All eight chairs and fourteen appliance approaches are reachable using actual generated furniture collisions",()=>{
  // Build the same collision geometry as production; lightweight mesh stand-ins
@@ -127,12 +127,12 @@ test("Chef camera gently zooms and tracks movement within bounded room framing",
 });
 
 test("Tapping a specific chair uses its seat ID and a collision-checked approach",()=>{
- const scene=file("app/pages/village.mjs"),art=file("app/chef/cafe-scene.mjs");assert.match(art,/cafeSeatId:id/);assert.match(scene,/approachSeat\(seat\)/);assert.match(scene,/cafeSeatWalk\(/);assert.match(scene,/startCafeMotion\(m.target,m.confirmed\)/);
+ const scene=file("app/pages/village.mjs"),art=file("app/professions/chef/cafe-scene.mjs");assert.match(art,/cafeSeatId:id/);assert.match(scene,/approachSeat\(seat\)/);assert.match(scene,/cafeSeatWalk\(/);assert.match(scene,/startCafeMotion\(m.target,m.confirmed\)/);
  const h=cityRoom(villageStations(true).find(s=>s.id==="well")),seat=cafeInteractions(h).find(p=>p.id==="dining0--1");assert.equal(nearestCafeInteraction([seat],seat.x+1.4,seat.z,true)?.id,seat.id);
 });
 
 import {workshopCourt} from "../app/village/village-layout.mjs";
-import {WORKSHOP_FIXTURES,workshopInteractions,workshopMotion} from "../app/craftsman/workshop-scene.mjs";
+import {WORKSHOP_FIXTURES,workshopInteractions,workshopMotion} from "../app/professions/craftsman/workshop-scene.mjs";
 test("Expanded workshop has an independent apron, clear door and reachable tool stations",()=>{
  const s=CITY_ROOMS.find(s=>s.id==="workshop"),h=cityRoom(s),c=workshopCourt(s);assert.equal(h.w,10.6);assert.equal(h.d,9.2);assert.equal(h.doorW,3.2);assert.ok(c.x+c.w/2<26.4&&c.x-c.w/2>9.3);assert.ok(c.z+c.d/2<9.2&&c.z-c.d/2>-7.5);
  const obs=[...roomWalls(h),...WORKSHOP_FIXTURES.map(p=>rect(h.x+p.x,h.z+p.z,p.w,p.d)),...[-6.15,6.15].map(x=>rect(h.x+x,h.z+h.front+.55,1.35,1.15))];const walk=(x,z)=>!blocked(x,z,obs,.38);
@@ -168,10 +168,10 @@ test("World Full livestock exchange has a separate southern courtyard and reacha
 });
 
 test("Workshop refresh keeps the measured work points and collision layout",()=>{
- const art=file("app/craftsman/workshop-scene.mjs");assert.match(art,/TOOLMAKING/);assert.match(art,/WOODWORK/);assert.match(art,/const gear=/);assert.match(art,/const tool=/);assert.match(art,/obstacles.push\(rect\(h.x\+x,h.z\+z,w,d\)\)/);assert.equal(WORKSHOP_FIXTURES.length,10);
+ const art=file("app/professions/craftsman/workshop-scene.mjs");assert.match(art,/TOOLMAKING/);assert.match(art,/WOODWORK/);assert.match(art,/const gear=/);assert.match(art,/const tool=/);assert.match(art,/obstacles.push\(rect\(h.x\+x,h.z\+z,w,d\)\)/);assert.equal(WORKSHOP_FIXTURES.length,10);
 });
 
-import {WORKSHOP_RECIPES,workshopCanCraft,workshopStationId} from "../app/craftsman/workshop-scene.mjs";
+import {WORKSHOP_RECIPES,workshopCanCraft,workshopStationId} from "../app/professions/craftsman/workshop-scene.mjs";
 test("Workshop station recipe menus expose only the four deployed outputs and no future craft commands",()=>{
  assert.deepEqual(Object.values(WORKSHOP_RECIPES).flatMap(s=>s.live).sort(),["fence","furniture","parts","tool"]);
  for(const [station,item] of [["tools","tool"],["saw","fence"],["parts","parts"],["furniture","furniture"]]){assert.equal(workshopCanCraft("workshop-"+station,item),true);assert.equal(workshopCanCraft("forge",item),false);}

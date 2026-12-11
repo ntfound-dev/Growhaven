@@ -4,7 +4,7 @@ import {estateWirePosition,estateGuestPosition,createEstatePeers} from "./estate
 export {estateWirePosition,estateGuestPosition};
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {validAddress} from "../chain/gno-rpc.mjs";
-import {CROPS} from "../farmer/crops.mjs";
+import {CROPS} from "../professions/farmer/crops.mjs";
 import {worldInput,stick} from "../ui/controls.mjs";
 import {visitLayout,visitPositions,visitObstacles,visitCollision} from "./estate-visit-layout.mjs";
 import {mountVisitEstateDecor} from "./estate-visit-decor.mjs";

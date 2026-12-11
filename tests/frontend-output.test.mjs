@@ -24,6 +24,6 @@ test("old public links redirect to the app directory", () => {
 });
 
  test("organized frontend publishes only intended module and style directories", () => {
-  for (const path of ["app/pages/game.mjs", "app/rancher/ranch-scene.mjs", "app/farmer/farm.mjs", "app/chef/cafe-scene.mjs", "app/craftsman/workshop-scene.mjs", "app/styles/entry-ui.css"]) assert.equal(isFrontendFile(path),true,path);
-  for (const path of ["app/game.mjs", "app/assets/entry-ui.css", "app/farmer/private.json", "app/styles/notes.md", "app/unknown/file.mjs"]) assert.equal(isFrontendFile(path),false,path);
+  for (const path of ["app/pages/game.mjs", "app/professions/rancher/ranch-scene.mjs", "app/professions/farmer/farm.mjs", "app/professions/chef/cafe-scene.mjs", "app/professions/craftsman/workshop-scene.mjs", "app/styles/entry-ui.css"]) assert.equal(isFrontendFile(path),true,path);
+  for (const path of ["app/game.mjs", "app/assets/entry-ui.css", "app/professions/farmer/private.json", "app/styles/notes.md", "app/unknown/file.mjs"]) assert.equal(isFrontendFile(path),false,path);
 });

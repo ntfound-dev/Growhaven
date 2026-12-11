@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";
 import {ROADS,HOUSES,SHOPS} from "../app/world/layout.mjs";
-import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "../app/farmer/build.mjs";
+import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "../app/professions/farmer/build.mjs";
 import {BARN} from "../app/world/nature.mjs";
 import {REFILL,pondColliders,canRefillAt} from "../app/world/pond.mjs";
 import {rect,moveWithCollision,PLAYER_RADIUS} from "../app/world/rooms.mjs";

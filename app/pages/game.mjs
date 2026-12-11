@@ -1066,7 +1066,7 @@ function frame(){
  if(now-lastUI>100){lastUI=now;updateLandGuide();farmMap?.update();
  updateCrops(now);ui()}
  farmWeather?.update({enabled:activeWorkspace==="starter",indoors:!!currentRoom,player:player.position,dt,now:Date.now()});
- estatePresence?.tick(performance.now(),dt);meadowWind(performance.now()/1000);atmosphere.update(camera,performance.now()/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());
+ estatePresence?.tick(performance.now(),dt);meadowWind(performance.now()/1000);atmosphere.update(camera,performance.now()/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:farm-ready"));}
 }
 if(worldMode){
  buildArea="shared";

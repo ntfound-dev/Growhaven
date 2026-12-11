@@ -7,13 +7,14 @@ let ready=false;
 function fail(){
  if(ready)return;
  loading.dataset.state="error";
+ document.getElementById("village-loading-title").textContent="Unable to enter the valley";
  message.textContent="The village could not finish loading. Try again or return to the main menu.";
  reload.hidden=false;home.hidden=false;
 }
 reload.addEventListener("click",()=>location.reload());
 const timer=setTimeout(fail,25000);
 addEventListener("growhaven:village-ready",()=>{
- ready=true;clearTimeout(timer);loading.hidden=true;
+ ready=true;clearTimeout(timer);document.body.classList.remove("entry-loading");loading.hidden=true;
 },{once:true});
 addEventListener("growhaven:village-error",()=>{clearTimeout(timer);fail();},{once:true});
 try{await import("./village.mjs");}

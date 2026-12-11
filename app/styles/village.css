@@ -379,15 +379,4 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 
 
 /* Startup is outside the module graph so a failed import cannot leave a blank scene. */
-#village-loading{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:#b7d6cf}
-#village-loading[hidden],#village-loading [hidden]{display:none!important}
-#village-loading>div{max-width:340px;width:100%;padding:22px;text-align:center;color:#3b2a14;background:#fbefc9;border:2px solid #6b4a2b;border-radius:14px;box-shadow:0 5px 0 #6b4a2b}
-#village-loading h2{margin:0 0 8px;font-size:22px}
-#village-loading p{margin:0 0 16px;line-height:1.5}
-#village-loading button,#village-loading a{display:block;width:100%;padding:12px;margin-top:8px;border:1px solid #3b2a14;border-radius:9px;background:#56734b;color:#fff;text-decoration:none;font:inherit;cursor:pointer}
-#village-loading a{background:transparent;color:#3b2a14}
 
-#village-loading .village-load-track{height:6px;width:100%;overflow:hidden;border-radius:99px;background:var(--paper-chip);margin:0 0 12px}
-#village-loading .village-load-track span{display:block;width:38%;height:100%;border-radius:inherit;background:var(--paper-wood);animation:game-loading-sweep 1.6s var(--game-motion-ease) infinite}
-#village-loading[data-state=error] .village-load-track{display:none}
-@media(prefers-reduced-motion:reduce){#village-loading .village-load-track span{animation:none;width:100%;opacity:.6}}

@@ -34,8 +34,13 @@ el("entry-reload").onclick=()=>location.reload();
 async function enterGame(){
  el("entry-recovery").hidden=true;
  showEntry("loading","Loading the valley","Preparing your farm and the village…");
- try{await import("./game.mjs?v=ranch18");document.body.classList.remove("entry-loading");}
+ let timer,readyHandler;
+ try{
+  const rendered=new Promise((resolve,reject)=>{readyHandler=resolve;addEventListener("growhaven:farm-ready",readyHandler,{once:true});timer=setTimeout(()=>reject(Error("Farm rendering timed out")),25000);});
+  await Promise.all([import("./game.mjs?v=ranch18"),rendered]);document.body.classList.remove("entry-loading");
+ }
  catch(e){showEntry("error","Unable to enter the valley","Check your internet connection and WebGL support, then reload.");el("entry-reload").hidden=false;console.error(e);}
+ finally{clearTimeout(timer);removeEventListener("growhaven:farm-ready",readyHandler);}
 }
 async function enterWorld(connect=false){
  if(busy)return;busy=true;el("entry-connect").disabled=true;

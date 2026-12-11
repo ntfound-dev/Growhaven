@@ -706,8 +706,8 @@ async function startScene(){
   const dx=camera.position.x-avatar.position.x,dz=camera.position.z-avatar.position.z,dd=dx*dx+dz*dz;
   for(const t of treeCrowns){const k=((t.x-avatar.position.x)*dx+(t.z-avatar.position.z)*dz)/Math.max(.001,dd);t.crown.visible=!(k>.02&&k<1.05&&Math.hypot(t.x-avatar.position.x-k*dx,t.z-avatar.position.z-k*dz)<1.55*t.scale);}
   if(estateRack){const gear=trading.equipmentPresentation();estateRack.update(gear.items,gear.id,!cafeMode);}
-  atmosphere.update(camera,now/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());
+  atmosphere.update(camera,now/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}
  }
  requestAnimationFrame(frame);
 }
-startScene().catch(e=>{console.error(e);el("scene-error").hidden=false;setPanel(true);});
+startScene().catch(e=>{console.error(e);dispatchEvent(new Event("growhaven:village-error"));el("scene-error").hidden=false;setPanel(true);});

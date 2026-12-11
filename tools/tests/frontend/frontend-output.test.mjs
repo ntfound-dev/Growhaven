@@ -27,3 +27,15 @@ test("old public links redirect to the app directory", () => {
   for (const path of ["app/pages/game.mjs", "app/professions/rancher/ranch-scene.mjs", "app/professions/farmer/farm.mjs", "app/professions/chef/cafe-scene.mjs", "app/professions/craftsman/workshop-scene.mjs", "app/styles/entry-ui.css"]) assert.equal(isFrontendFile(path),true,path);
   for (const path of ["app/game.mjs", "app/assets/entry-ui.css", "app/professions/farmer/private.json", "app/styles/notes.md", "app/unknown/file.mjs"]) assert.equal(isFrontendFile(path),false,path);
 });
+
+test("3D entry pages resolve Three.js from the same origin and village startup has recovery",()=>{
+ for(const name of ["play","village"]){
+  const html=readFileSync(new URL("../../../app/"+name+".html",import.meta.url),"utf8");
+  assert.match(html,/"three":"\.\/assets\/three\.mjs"/);
+  assert.doesNotMatch(html,/cdn\.jsdelivr\.net\/npm\/three/);
+ }
+ const village=readFileSync(new URL("../../../app/village.html",import.meta.url),"utf8");
+ assert.match(village,/id="village-loading"/);assert.match(village,/src="\.\/pages\/village-entry\.mjs"/);
+ assert.equal(isFrontendFile("app/assets/three.mjs"),true);
+ assert.equal(isFrontendFile("app/assets/three-license.txt"),true);
+});

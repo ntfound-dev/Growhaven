@@ -19,6 +19,11 @@ async function collectFrontend(dir) {
  }
 }
 await collectFrontend("app");
+// Serve the pinned Three.js dependency from the same deployment, not a CDN.
+const threeSource=new URL(import.meta.resolve("three"));
+await mkdir(resolve(output,"app/assets"),{recursive:true});
+await cp(threeSource,resolve(output,"app/assets/three.mjs"));
+await cp(new URL("../LICENSE",threeSource),resolve(output,"app/assets/three-license.txt"));
 for (const path of files) {
  const target = resolve(output, path);
  await mkdir(dirname(target), {recursive:true});

@@ -1,4 +1,3 @@
-import {readThreeModule} from "./three-module.mjs";
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "playwright";
@@ -6,7 +5,6 @@ import {WORLD_V013_REALM,MARKET_V013_REALM} from "../../../../app/chain/gno-rpc.
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
 const account="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";
 const typed=s=>"("+JSON.stringify(s)+" string)";
-const three=await readThreeModule();
 await mkdir("browser-evidence",{recursive:true});
 const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 try{
@@ -17,7 +15,7 @@ try{
   globalThis.adena={GetAccount:async()=>({status:"success",code:0,data:{address:account,chainId:"onyx-1"}}),AddEstablish:async()=>({status:"success",code:0,data:{}}),DoContract:async tx=>{const result=await globalThis.fixtureSubmit(tx.messages[0].value);return {status:"success",code:0,data:{hash:result}};}};
  },{account,hash});
  await ctx.exposeBinding("fixtureSubmit",(_source,call)=>{assert.equal(call.pkg_path,WORLD_V013_REALM);assert.equal(call.func,"CreateCharacterWithReferral");assert.deepEqual(call.args,["GreenFarm","male","1","GH-1"]);assert.equal(call.send,"");writes++;created=true;return hash;});
- await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
+ await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.abort());
  await ctx.route("https://rpc.onyx.testnets.gno.land/**",async r=>{
   const u=new URL(r.request().url());let result;
   if(u.pathname==="/status")result={node_info:{network:"onyx-1"},sync_info:{catching_up:false,latest_block_height:"1749836"}};
@@ -42,6 +40,11 @@ try{
  // The production build guard must not normalize candidate routes back to V012.
  await page.goto(base+"/app/play.html?mode=world-v013");
  try{await page.waitForURL(url=>url.searchParams.get("release")==="v013"&&url.hash==="#account-setup");}catch(e){console.error("Entry diagnostic",page.url(),await page.locator("#entry-error-text").textContent().catch(()=>""),{unexpected,queries,errors});throw e;}
+ await page.goto(base+"/app/village.html?realm=v013",{waitUntil:"domcontentloaded"});
+ await page.locator('#village-scene canvas[data-scene-ready="true"]').waitFor({state:"visible",timeout:90000});
+ await page.reload({waitUntil:"domcontentloaded"});
+ await page.locator('#village-scene canvas[data-scene-ready="true"]').waitFor({state:"visible",timeout:90000});
+ await page.locator("#village-loading").waitFor({state:"hidden"});
  for(const estate of ["chef","craftsman"]){
   await page.goto(base+"/app/village.html?realm=v013&estate="+estate,{waitUntil:"domcontentloaded"});
   await page.locator("body[data-world-version=v013][data-estate="+estate+"]").waitFor({state:"attached"});

@@ -1,0 +1,19 @@
+// Keep startup feedback available even if a dependency fails to import.
+const loading=document.getElementById("village-loading");
+const message=document.getElementById("village-loading-message");
+const reload=document.getElementById("village-reload");
+const home=document.getElementById("village-loading-home");
+let ready=false;
+function fail(){
+ if(ready)return;
+ message.textContent="The village could not finish loading. Try again or return to the main menu.";
+ reload.hidden=false;home.hidden=false;
+}
+reload.addEventListener("click",()=>location.reload());
+const timer=setTimeout(fail,25000);
+addEventListener("growhaven:village-ready",()=>{
+ ready=true;clearTimeout(timer);loading.hidden=true;
+},{once:true});
+addEventListener("growhaven:village-error",()=>{clearTimeout(timer);fail();},{once:true});
+try{await import("./village.mjs");}
+catch(error){console.error(error);clearTimeout(timer);fail();}

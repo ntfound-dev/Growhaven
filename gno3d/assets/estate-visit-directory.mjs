@@ -39,9 +39,10 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
    const dialog=doc.createElement("dialog");dialog.className="estate-visit-scene";
    const header=doc.createElement("header"),title=doc.createElement("strong"),exit=doc.createElement("button"),note=doc.createElement("p"),canvas=doc.createElement("div"),pad=doc.createElement("button");
    title.textContent=scene.username+" · "+scene.role;exit.type="button";exit.textContent="Return to village";
-   note.textContent="Read-only property snapshot · block "+scene.height+" · WASD / arrows or joystick. Shared layout preview; extra assets remain in the directory. Not live multiplayer.";
+   note.textContent="Read-only property snapshot · block "+scene.height+" · WASD / arrows or joystick. Production is a snapshot. Shared guests are optional; the host is not live here.";
    canvas.className="visit-canvas";pad.className="visit-pad";pad.type="button";pad.textContent="✥";pad.setAttribute("aria-label","Move visitor with joystick");
-   header.append(title,exit);dialog.append(header,note,canvas,pad);doc.body.append(dialog);
+   const social=doc.createElement("div"),join=doc.createElement("button"),guestStatus=doc.createElement("p");social.className="visit-presence";join.className="visit-presence-toggle";join.type="button";join.disabled=true;join.textContent="Join shared guests";join.setAttribute("aria-pressed","false");guestStatus.className="visit-presence-status";guestStatus.setAttribute("role","status");guestStatus.textContent="Solo · anonymous presence off";social.append(join,guestStatus);
+   header.append(title,exit);dialog.append(header,note,social,canvas,pad);doc.body.append(dialog);
    const visit={dialog,renderer:null,timer:null};activeVisit=visit;opened=visit;
    const current=()=>activeVisit===visit&&token===epoch&&scope()?.account===account&&visible&&dialog.open;
    const invalidate=()=>{if(activeVisit===visit){closeVisit();status.textContent="Visit ended · permission or wallet changed."; }};

@@ -43,3 +43,5 @@
 .estate-visit-scene .visit-canvas{flex:1;min-height:0;overflow:hidden;border-radius:6px;background:#dce7ca}
 .estate-visit-scene canvas{display:block;width:100%;height:100%}
 .estate-visit-scene .visit-pad{position:absolute;bottom:18px;left:18px;width:82px;height:82px;border-radius:50%;touch-action:none;font-size:30px;opacity:.9}
+
+.estate-visit-scene .visit-presence{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.estate-visit-scene .visit-presence-toggle{min-height:36px;padding:5px 8px}.estate-visit-scene .visit-presence-toggle[aria-pressed="true"]{background:#56734b;border-color:#1f3a16}.estate-visit-scene .visit-presence-status{flex:1;min-width:100px}

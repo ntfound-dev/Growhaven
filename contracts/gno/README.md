@@ -1,24 +1,40 @@
-# Contracts
+# Gno contracts
 
 All Gno contract source lives here. The frontend in [gno3d](../../gno3d/) does not contain realm packages.
 
-| Directory | Purpose |
+## Directory structure
+
+```text
+contracts/
+└── gno/
+    ├── world/
+    ├── modules/
+    │   ├── starter/
+    │   ├── progression/
+    │   └── onboarding/
+    ├── grow/
+    ├── settlement/
+    ├── release/
+    └── legacy/
+```
+
+| Directory | Responsibility |
 | --- | --- |
-| [world](world/README.md) | Canonical World base |
-| [modules](modules/README.md) | Character, progression, onboarding and cosmetics |
-| [grow](grow/README.md) | GROW token source |
-| [settlement](settlement/) | GROW market and settlement source |
-| [release](release/README.md) | Historical manifests and approval records |
-| [legacy](legacy/README.md) | Earlier immutable realms and World continuation |
+| [world](world/README.md) | Canonical World contract: game state, professions, production, inventory and assets. |
+| [modules/starter](modules/starter/README.md) | Character registration and starter claims. |
+| [modules/progression](modules/progression/README.md) | Player progression, equipment, fences, leaderboard and referrals. |
+| [modules/onboarding](modules/onboarding/README.md) | Profession onboarding, earnings, character NFTs, cosmetics and GROW packs. |
+| [grow](grow/README.md) | GROW token, rewards and conversion logic. |
+| [settlement](settlement/) | Marketplace, orders, conversion, NFT settlement, services and telemetry. |
+| [release](release/README.md) | Historical release manifests and approval records. |
+| [legacy](legacy/README.md) | Earlier immutable realms and historical World continuation, retained for verification. |
 
-V015 is assembled by [prepare-v015-release.py](../../script/prepare-v015-release.py) using the base World and named feature modules. These extension directories are not duplicate standalone realms.
+## World assembly
 
-## Settlement
+The [release builder](../../script/prepare-v015-release.py) assembles the canonical World base and active feature modules. These modules are not duplicate contracts or independently deployed profession realms. New World development belongs in the canonical source and its feature modules, not in legacy.
 
-The settlement package contains market, conversion, NFT, order, service and telemetry modules. The release builders expect an exact source file set, so this directory intentionally has no separate README. See [marketplace documentation](../../docs/teknis/marketplace.md).
+The settlement release builders expect an exact source file set, so the settlement directory intentionally has no separate README. See the [marketplace documentation](../../docs/teknis/marketplace.md).
 
 ## Release status
 
 [Current status](../../docs/teknis/current-status.md) · [Architecture](../../docs/teknis/architecture.md) · [Deployment](../../docs/teknis/deployment.md)
-
-The directory reorganization preserves existing Gno source, module declarations and realm addresses.

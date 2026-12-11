@@ -1,20 +1,20 @@
-# Arsitektur dan smart contract
+# Architecture and smart contracts
 
-| Direktori | Tanggung jawab |
+| Directory | Responsibility |
 | --- | --- |
-| [gno3d](../../gno3d/) | Three.js, UI, scene, kontrol |
-| [gno3d/chain](../../gno3d/chain/) | RPC, wallet, parsing, allowlist, receipt |
-| [contracts](../../contracts/) | Source World dan penambahan release |
-| [release-tools](../../release-tools/) | Simulasi, deployment dan proof publik |
-| [server](../../server/) dan [api](../../api/) | Presence |
-| [tests](../../tests/) | Regresi |
+| [gno3d](../../gno3d/) | Three.js, UI, scenes and controls |
+| [gno3d/chain](../../gno3d/chain/) | RPC, wallet, parsing, allowlists and receipts |
+| [contracts](../../contracts/) | World source and release extensions |
+| [release-tools](../../release-tools/) | Simulation, deployment and public proof |
+| [server](../../server/) and [api](../../api/) | Presence |
+| [tests](../../tests/) | Regression tests |
 
-Alur Onyx: perintah UI, validasi adapter, persetujuan wallet, receipt, lalu pembacaan state. Mode lokal terpisah dari saldo testnet.
+Onyx flow: UI command, adapter validation, wallet approval, receipt and authoritative state refresh. Local saves are separate from testnet balances.
 
-Source dasar: contracts/world, tambahan contracts/v013 dan contracts/v014. [prepare-v015-release.py](../../script/prepare-v015-release.py) membentuk paket V015; tidak menimpa realm immutable.
+Base source: contracts/world; extensions: contracts/v013 and contracts/v014. [prepare-v015-release.py](../../script/prepare-v015-release.py) assembles V015 without overwriting immutable realms.
 
-Jaringan onyx-1, prefix gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/. Rute default growhaven_v0_1_3. Kandidat growhaven_v0_1_5 dan growhaven_market_v0_1_5.
+Network: onyx-1. Namespace prefix: gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/. Default World: growhaven_v0_1_3. Candidate packages: growhaven_v0_1_5 and growhaven_market_v0_1_5.
 
-V015 menerapkan pemilihan profesi permanen dan starter sekali; bisnis sekunder ditolak. Produksi, kapasitas, cooldown, kepemilikan dan settlement harus diperiksa kontrak. Posisi avatar bukan bukti on-chain. Namespace bukan bukti aktivasi.
+V015 enforces permanent profession selection and one-time starter claims; secondary businesses are rejected. Production, capacity, cooldowns, ownership and settlement require contract validation. Avatar position is not on-chain proof. A namespace does not prove activation.
 
-[Audit kontrak historis](legacy/canonical-world-audit.md) · [V015](legacy/v015-single-profession.md)
+[Historical contract audit](legacy/canonical-world-audit.md) · [V015 notes](legacy/v015-single-profession.md)

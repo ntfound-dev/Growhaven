@@ -2,17 +2,17 @@
 
 ![Growhaven](gno3d/assets/growhaven-logo.webp)
 
-Game simulasi pertanian, peternakan, bisnis dan kehidupan 3D di Gno.land, dikembangkan oleh DXJ Labs.
+A 3D farming, ranching, business and life simulation on Gno.land, developed by DXJ Labs.
 
-[Mainkan Growhaven](https://growhaven-pi.vercel.app/) · [Dokumentasi](docs/README.md)
+[Play Growhaven](https://growhaven-pi.vercel.app/) · [Documentation](docs/README.md)
 
-## Jalankan lokal
+## Run locally
 
-Node.js 24 direkomendasikan.
+Node.js 24 recommended.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Buka http://localhost:4173/. Mode lokal dan Onyx testnet memiliki penyimpanan terpisah.
+Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.

@@ -1,9 +1,9 @@
-# Multiplayer dan kunjungan
+# Multiplayer and visits
 
-Presence opsional menampilkan posisi dan aktivitas visual. Kunjungan estate V015 membutuhkan pemeriksaan izin pemilik, realm dan pengunjung. Snapshot hanya read-only, bukan akses produksi atau stok host.
+Optional presence displays positions and visual activity. V015 estate visits require checks of owner permission, realm and visitor. Snapshots are read-only; visitors cannot produce goods or modify host inventory.
 
-Scene pengunjung memakai layout dan builder dekorasi luar bersama. Detail interior belum sepenuhnya sama. Snapshot tidak boleh mundur ke block lebih lama. Presence bukan identitas wallet terverifikasi dan bukan bukti tindakan on-chain.
+Visitor scenes share profession layouts and outdoor decoration builders. Interior details are not identical. Snapshots must not regress to an older block. Presence is neither verified wallet identity nor evidence of on-chain activity.
 
-Room dipisah per estate. Hentikan renderer dan bersihkan resource ketika kunjungan ditutup.
+Separate rooms by estate. Stop rendering and release resources when the visit closes.
 
-Source: [visit scene](../../gno3d/assets/estate-visit-scene.mjs), [layout](../../gno3d/assets/estate-visit-layout.mjs), [presence](../../gno3d/village-presence.mjs). Uji dua pemain nyata masih diperlukan.
+Source: [visit scene](../../gno3d/assets/estate-visit-scene.mjs), [layout](../../gno3d/assets/estate-visit-layout.mjs), [presence](../../gno3d/village-presence.mjs). Real two-player testing remains outstanding.

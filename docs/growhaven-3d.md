@@ -1,19 +1,19 @@
-# Panduan bermain
+# Gameplay guide
 
-Buka [Growhaven](https://growhaven-pi.vercel.app/). Mode lokal tidak memerlukan wallet. Onyx menggunakan akun Adena dan state testnet yang terpisah.
+Open [Growhaven](https://growhaven-pi.vercel.app/). Local play does not require a wallet. Onyx uses an Adena account and a separate testnet ledger.
 
-## Kontrol
+## Controls
 
-Joystick pada HP atau WASD/tombol arah pada komputer. Dekati objek lalu Interact. Gunakan HUD untuk kamera, zoom dan minimap. Petunjuk jalan tidak melakukan teleport.
+Use the joystick on mobile or WASD/arrow keys on desktop. Approach an object and select Interact. The HUD provides camera, zoom and minimap controls. Map directions do not teleport the character.
 
-## Mulai bermain
+## Getting started
 
-1. Hubungkan Adena untuk Onyx; pastikan akun dan jaringan benar.
-2. Buat karakter dan ikuti proses starter sesuai release.
-3. Pilih profesi ketika tersedia. V015 dirancang untuk satu profesi permanen dengan starter gratis, tetapi belum terbuka di rute publik.
-4. Datangi fasilitas, periksa bahan, produksi dan ambil hasil.
-5. Jual atau tukarkan barang di desa.
+1. Connect Adena for Onyx; check the account and network.
+2. Create a character and complete the starter flow for the selected release.
+3. Choose a profession when available. V015 introduces a permanent profession and a free starter, but its public route is not yet enabled.
+4. Visit a workplace, check ingredients, start production and collect finished goods.
+5. Sell or exchange goods in the village.
 
-Perhatikan makan, minum, energi dan kebahagiaan. Rumah menyediakan pemulihan. Stok Onyx diperbarui setelah konfirmasi.
+Monitor hunger, thirst, energy and happiness. Rest at home. Onyx stock is refreshed after confirmation.
 
-Jika transaksi tertunda, periksa receipt atau riwayat Adena sebelum mengulang. Lihat [profesi](professions.md), [ekonomi](grow-currency.md), dan [status release](teknis/current-status.md).
+If a transaction is pending, review its receipt or Adena history before retrying. See [professions](professions.md), [economy](grow-currency.md) and [release status](teknis/current-status.md).

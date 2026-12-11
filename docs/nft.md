@@ -1,15 +1,15 @@
-# NFT dan karakter
+# NFTs and characters
 
-| Koleksi | Fungsi |
+| Collection | Purpose |
 | --- | --- |
-| GH_ASSET | Aset produktif |
-| GH_PROPERTY | Properti dan lahan |
-| GH_TOOL | Peralatan |
-| GH_VEHICLE | Kendaraan |
-| GH_COS | Kosmetik kandidat |
+| GH_ASSET | Productive assets |
+| GH_PROPERTY | Land and property |
+| GH_TOOL | Equipment |
+| GH_VEHICLE | Vehicles |
+| GH_COS | Candidate cosmetics |
 
-Kepemilikan berasal dari kontrak, bukan model 3D. Listing, transfer, pemasangan, durability dan penggunaan mengikuti pembatasan kontrak.
+Ownership comes from the contract, not the 3D model. Listings, transfers, installation, durability and usage follow contract restrictions.
 
-Wardrobe kandidat memiliki enam kategori: rambut, kepala, atas, bawah, kaki dan aksesori. Karakter utama dan Founder Badge tidak diperdagangkan. Equip bukan transfer.
+The candidate wardrobe has six categories: hair, headwear, tops, bottoms, footwear and accessories. The primary character and Founder Badge are non-transferable. Equipping an item is not a transfer.
 
-[Kontrak karakter](../contracts/v014/character-nft.gno) · [Kosmetik](../contracts/v014/cosmetics.gno) · [Status](teknis/current-status.md)
+[Character contract](../contracts/v014/character-nft.gno) · [Cosmetics](../contracts/v014/cosmetics.gno) · [Release status](teknis/current-status.md)

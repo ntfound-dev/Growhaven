@@ -1,19 +1,19 @@
 # Frontend
 
-Entry point: gno3d/index.html, play.html dan village.html. Rute dan realm dipilih release-route.mjs.
+Entry points: gno3d/index.html, play.html and village.html. release-route.mjs selects the release and realm.
 
-| Modul | Fungsi |
+| Module | Responsibility |
 | --- | --- |
-| world-play.mjs | Farmer dan Rancher |
-| village.mjs | Desa, Chef dan Craftsman |
-| profession-estates.mjs | Layout dan portal |
-| estate-landscape.mjs | Fixture dan titik kerja |
-| estate-decor.mjs | Model dan collider |
-| assets/estate-production-ui.mjs | Panel produksi |
-| assets/estate-static-batches.mjs | Batching dekorasi |
+| world-play.mjs | Farmer and Rancher |
+| village.mjs | Village, Chef and Craftsman |
+| profession-estates.mjs | Layout and portals |
+| estate-landscape.mjs | Fixtures and work points |
+| estate-decor.mjs | Models and colliders |
+| assets/estate-production-ui.mjs | Production panels |
+| assets/estate-static-batches.mjs | Static decoration batching |
 
-Fasilitas luar berasal dari fixture yang lolos penempatan. Titik kerja dijaga dari vegetasi dan dipakai minimap. Jika titik produksi luar tidak tersedia, resep kembali ke fasilitas yang sesuai. Inventaris tetap satu sumber; animasi tidak menghasilkan barang.
+Outdoor work points require successful fixture placement. Keep vegetation away from approaches and derive minimap markers from usable points. If an outdoor production point is unavailable, retain the corresponding indoor recipe. Shared inventory remains authoritative; animations do not create items.
 
-Batching hanya pada mesh statis kompatibel. Avatar, animasi, signage dan objek interaktif tidak digabung. Ukur performa pada HP; draw call berkurang tidak menjamin FPS tertentu.
+Batch only compatible static meshes. Keep avatars, animations, signage and interactive objects separate. Measure performance on physical devices; fewer draw calls do not guarantee a specific frame rate.
 
-Ikuti [DESIGN.md](../../DESIGN.md). Jangan membuat panel dashboard, controller transaksi atau katalog resep duplikat.
+Follow [DESIGN.md](../../DESIGN.md). Avoid dashboard styling and duplicate transaction controllers or recipe catalogs.

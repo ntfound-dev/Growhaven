@@ -1,6 +1,6 @@
-# Pengujian dan deployment
+# Testing and deployment
 
-Node.js 24 direkomendasikan.
+Node.js 24 recommended.
 
 ```sh
 npm ci
@@ -8,22 +8,22 @@ npm run check
 npm run build
 ```
 
-Uji terarah fasilitas: `node --test tests/growhaven-estate-rendered-access.test.mjs`. CI frontend, browser acceptance dan V013 route merupakan gate frontend. Jangan melemahkan assertion. Pengujian legacy dan benchmark sejuta pemain tidak perlu diulang untuk dokumentasi atau UI yang tidak memengaruhinya.
+Focused estate test: `node --test tests/growhaven-estate-rendered-access.test.mjs`. Frontend, browser acceptance and V013 route CI are relevant frontend gates. Do not weaken assertions. Legacy tests and million-player benchmarks need not be repeated for unrelated documentation or UI changes.
 
 ## Onyx V015
 
-1. Siapkan bundle dan manifest sesuai commit.
-2. Jalankan CI kandidat dan simulasi World/Market.
-3. Review, lalu minta persetujuan deployment terpisah.
-4. Verifikasi receipt, status live, source publik, actor, inisialisasi market dan kebijakan sesi.
-5. Baru pertimbangkan membuka rute kandidat dan menjalankan acceptance.
+1. Prepare the bundle and manifest for the reviewed commit.
+2. Run candidate CI and World/Market simulations.
+3. Review the results and obtain separate deployment approval.
+4. Verify the receipt, live status, published source, actor, market initialization and session policy.
+5. Only then consider enabling the candidate route and running acceptance.
 
 [World deploy](../../.github/workflows/deploy-v015-world.yml) · [Market deploy](../../.github/workflows/deploy-v015-market.yml) · [Public activation](../../.github/workflows/v015-public-activation.yml) · [Verifier](../../release-tools/check-v015-public.mjs)
 
-GPAS passed tidak membuktikan status live. Jika RPC gagal atau broadcast ambigu, jangan ulang otomatis. Jangan menimpa realm lama.
+GPAS approval alone does not establish live status. Do not automatically resend after an RPC failure or ambiguous broadcast. Never overwrite an old realm.
 
 ## Vercel
 
-Periksa build, CI dan SHA deployment pada [production alias](https://growhaven-pi.vercel.app/). Commit GitHub bukan bukti deployment. Catat hasil aktual di [status](current-status.md).
+Check the build, applicable CI and deployment SHA at the [production alias](https://growhaven-pi.vercel.app/). A GitHub commit is not deployment proof. Record actual results in [release status](current-status.md).
 
-[Benchmark historis](legacy/v013-scale-benchmarks.md).
+[Historical benchmarks](legacy/v013-scale-benchmarks.md).

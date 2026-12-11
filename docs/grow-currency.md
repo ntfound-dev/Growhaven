@@ -1,17 +1,17 @@
-# Ekonomi dan perdagangan
+# Economy and trading
 
-Coin adalah mata uang game, GROW token terpisah. Saldo testnet tidak menjamin nilai uang nyata.
+Coin is an in-game currency; GROW is a separate token. Testnet balances do not establish real-world monetary value.
 
-| Lokasi | Aktivitas |
+| Location | Activity |
 | --- | --- |
-| Market Hall | Perdagangan NPC dalam Coin |
-| Civic Hall | Komoditas GROW dan konversi yang tersedia |
-| Livestock Exchange | Ternak, properti dan listing NFT |
-| Quest Board | Pesanan, barter, leaderboard dan referral |
-| Chef/Craftsman | Penawaran makanan dan jasa sesuai release |
+| Market Hall | NPC trading in Coin |
+| Civic Hall | GROW commodities and available conversion |
+| Livestock Exchange | Animals, property and NFT listings |
+| Quest Board | Orders, barter, rankings and referrals |
+| Chef/Craftsman estates | Meals and services supported by the release |
 
-Harga dan jumlah mengikuti quote. Konversi membutuhkan pool yang tersedia; jangan mengasumsikan konversi balik.
+Prices and quantities follow current quotes. Conversion requires an available pool; do not assume reverse conversion.
 
-V015 menyediakan katalog 15 paket GROW: 3 kosmetik, 12 paket profesi. Harga dan isi dibaca dari kontrak. Pembelian memakai persetujuan manual Adena; starter gratis terpisah. Checkout bergantung pada proof release.
+V015 includes a catalog of 15 GROW packs: 3 cosmetic and 12 profession packs. Prices and contents are read from the contract. Purchases require manual Adena approval; free starters are separate. Checkout depends on release verification.
 
-[Market adapter](../gno3d/chain/market-v01-adapter.mjs) · [Katalog](../contracts/v014/grow-pack-catalog.gno) · [Arsip ekonomi](teknis/legacy/grow-currency.md)
+[Market adapter](../gno3d/chain/market-v01-adapter.mjs) · [Pack catalog](../contracts/v014/grow-pack-catalog.gno) · [Historical economy notes](teknis/legacy/grow-currency.md)

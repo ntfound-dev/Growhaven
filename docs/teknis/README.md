@@ -1,12 +1,12 @@
-# Dokumentasi teknis
+# Technical documentation
 
-- [Status release](current-status.md)
-- [Arsitektur dan smart contract](architecture.md)
-- [Frontend dan fasilitas](frontend.md)
-- [Wallet dan auto-sign](wallet-autosign.md)
-- [Marketplace dan keamanan](marketplace.md)
+- [Release status](current-status.md)
+- [Architecture and smart contracts](architecture.md)
+- [Frontend and facilities](frontend.md)
+- [Wallet and auto-sign](wallet-autosign.md)
+- [Marketplace and security](marketplace.md)
 - [Multiplayer](multiplayer.md)
-- [Pengujian dan deployment](deployment.md)
-- [Arsip legacy](legacy/README.md)
+- [Testing and deployment](deployment.md)
+- [Legacy archive](legacy/README.md)
 
-Aturan UI: [DESIGN.md](../../DESIGN.md). Catat perubahan pada dokumen terkait dan [changelog](../changelog.md); status cukup memuat kondisi terakhir dan bukti.
+UI rules: [DESIGN.md](../../DESIGN.md). Record changes in the relevant guide and [changelog](../changelog.md). Keep the status page focused on current evidence and outstanding work.

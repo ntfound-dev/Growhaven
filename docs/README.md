@@ -1,13 +1,13 @@
-# Dokumentasi Growhaven
+# Growhaven documentation
 
-## Pemain
+## Players
 
-- [Panduan bermain](growhaven-3d.md)
-- [Profesi dan fasilitas](professions.md)
-- [Ekonomi dan perdagangan](grow-currency.md)
-- [NFT](nft.md)
+- [Gameplay guide](growhaven-3d.md)
+- [Professions and facilities](professions.md)
+- [Economy and trading](grow-currency.md)
+- [NFTs](nft.md)
 - [Changelog](changelog.md)
 
-## Pengembang
+## Developers
 
-[Dokumentasi teknis](teknis/README.md) · [Status release](teknis/current-status.md) · [Legacy](teknis/legacy/README.md)
+[Technical documentation](teknis/README.md) · [Release status](teknis/current-status.md) · [Legacy archive](teknis/legacy/README.md)

@@ -1,13 +1,13 @@
-# Wallet dan auto-sign
+# Wallet and auto-sign
 
-Adena terikat pada akun, chain dan realm. Validasi ulang sebelum pengiriman.
+Adena requests are scoped to the account, chain and realm. Revalidate the scope before sending.
 
-Sesi kandidat V015 memerlukan proof release, profesi yang diklaim dan persetujuan eksplisit. Default 10 menit, anggaran 500.000 ugnot (0,5 GNOT testnet). Hanya action allowlist yang boleh didelegasikan. Pembelian paket GROW dan perdagangan NFT/market yang memerlukan review tetap manual.
+V015 candidate sessions require release proof, a claimed profession and explicit consent. Default grant: 10 minutes and 500,000 ugnot (0.5 testnet GNOT). Only allowlisted actions may be delegated. GROW pack purchases and reviewed NFT/market transactions remain manual.
 
-Kunci signer hanya di memori. End session harus mengikuti hasil pencabutan yang terkonfirmasi; signer yang dibuang tidak boleh aktif kembali.
+Session keys stay in memory. End session must follow confirmed revocation; a discarded signer must not be reactivated.
 
-Pending: catat permintaan sebelum approval atau broadcast, periksa hash dan tinggi blok, lalu refresh. Jika hash hilang, periksa riwayat Adena. Jangan resend otomatis. Bedakan receipt grant, revoke dan gameplay.
+Pending recovery: journal the request before approval or broadcast, verify the hash and committed height, then refresh. If the hash is missing, inspect Adena history. Never automatically resend. Distinguish grant, revoke and gameplay receipts.
 
-Source: [gameplay-session](../../gno3d/chain/gameplay-session.mjs), [pack-wallet-v015](../../gno3d/chain/pack-wallet-v015.mjs), [pending journal](../../gno3d/chain/pending-journal.mjs).
+Source: [gameplay session](../../gno3d/chain/gameplay-session.mjs), [V015 wallet](../../gno3d/chain/pack-wallet-v015.mjs), [pending journal](../../gno3d/chain/pending-journal.mjs).
 
-[Riwayat kompatibilitas perangkat](legacy/device-compatibility.md).
+[Historical device compatibility](legacy/device-compatibility.md).

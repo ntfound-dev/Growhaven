@@ -1,40 +1,40 @@
-# Profesi dan fasilitas
+# Professions and facilities
 
-| Profesi | Hasil | Kebutuhan |
+| Profession | Outputs | Inputs |
 | --- | --- | --- |
-| Farmer | Tanaman, pangan, serat | Bibit, alat, pupuk |
-| Rancher | Susu, telur, madu, lilin, pupuk | Pakan, air, perawatan |
-| Chef | Makanan dan minuman | Hasil Farmer/Rancher, alat |
-| Craftsman | Bahan olahan, alat dan infrastruktur | Kayu, serat, mineral, kulit |
+| Farmer | Crops, food ingredients, fiber | Seeds, tools, fertilizer |
+| Rancher | Milk, eggs, honey, wax, fertilizer | Feed, water, care supplies |
+| Chef | Meals and drinks | Farmer and Rancher goods, tools |
+| Craftsman | Processed materials, tools and infrastructure | Wood, fiber, minerals, leather |
 
-Aturan satu profesi permanen dan klaim starter sekali berlaku pada kandidat V015. Periksa [status](teknis/current-status.md).
+Permanent profession selection and one-time starter claims are V015 candidate rules. Check [release status](teknis/current-status.md).
 
-Farmer bekerja di Starter Farm. Satu lahan NFT untuk satu petak merupakan aturan yang harus dibedakan dari slot native versi terdahulu. Rancher memiliki kandang sapi, ayam dan apiary dengan perawatan tersendiri.
+Farmer works at Starter Farm. The one-land-NFT-per-plot policy must be distinguished from earlier native slot limits. Rancher has separate cattle, poultry and apiary care areas.
 
 ## Chef — Culinary Estate
 
-| Lokasi | Aktivitas |
+| Location | Activity |
 | --- | --- |
-| Kitchen | Resep makanan dan pengambilan hasil |
-| Café | Makan, minum, layanan pelanggan |
-| Drinks Pavilion | Resep minuman |
+| Kitchen | Meal recipes and collection |
+| Café | Dining, drinks and customer service |
+| Drinks Pavilion | Drink recipes |
 | Water Well | GatherKitchenWater |
-| Outdoor Pantry | Inventaris bersama |
-| Garden Dining | Duduk/berdiri |
-| Home | Pemulihan |
+| Outdoor Pantry | Shared inventory access |
+| Garden Dining | Sitting and standing |
+| Home | Recovery |
 
 ## Craftsman — Workshop Estate
 
-| Lokasi | Aktivitas |
+| Location | Activity |
 | --- | --- |
 | Timber Yard | GatherWood |
-| Outdoor Sawmill | Produksi plank |
-| Iron Forge | Produksi ironIngot |
-| Workshop | Alat, perakitan, furnitur |
-| Material Warehouse | Inventaris bersama |
-| Craft Pickup | Ambil hasil |
-| Home | Pemulihan |
+| Outdoor Sawmill | Plank production |
+| Iron Forge | Iron ingot production |
+| Workshop | Tools, assembly, furniture |
+| Material Warehouse | Shared inventory access |
+| Craft Pickup | Finished goods collection |
+| Home | Recovery |
 
-Fasilitas luar mengikuti penempatan yang lolos collider. Biaya, durasi, kapasitas, bahan dan hasil berasal dari kontrak; bangunan bukan saldo atau NFT tambahan. Uji transaksi fisik masih diperlukan.
+Outdoor facilities depend on collision-safe placement. Costs, durations, capacity, inputs and outputs follow the contract; scenery does not create extra inventory or NFTs. Physical-wallet gameplay still requires verification.
 
-Source: [layout](../gno3d/profession-estates.mjs), [fixture](../gno3d/estate-landscape.mjs), [katalog](../gno3d/chain/production-v012-catalog.mjs).
+Source: [layout](../gno3d/profession-estates.mjs), [fixtures](../gno3d/estate-landscape.mjs), [recipes](../gno3d/chain/production-v012-catalog.mjs).

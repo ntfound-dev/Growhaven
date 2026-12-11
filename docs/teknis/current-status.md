@@ -1,24 +1,24 @@
-# Status release
+# Release status
 
-Pemeriksaan 11 Desember 2026 (WITA), source gameplay [c4ba9bf](https://github.com/ntfound-dev/Growhaven/commit/c4ba9bf64a6517ccc15800245951a158bb05f9fa).
+Reviewed December 11, 2026 (WITA). Gameplay source: [c4ba9bf](https://github.com/ntfound-dev/Growhaven/commit/c4ba9bf64a6517ccc15800245951a158bb05f9fa).
 
-| Komponen | Status |
+| Component | Status |
 | --- | --- |
-| Rute default source | V0.1.3 |
-| World dan Market V0.1.5 | Kandidat; proof aktivasi belum tersedia di frontend |
-| Fasilitas luar Chef/Craftsman | Terimplementasi |
-| Auto-sign V015 | Kandidat, memerlukan proof kebijakan sesi |
-| Kunjungan V015 | Read-only; uji dua akun nyata belum diverifikasi |
-| Vercel | SHA production belum diperiksa |
+| Default source route | V0.1.3 |
+| V0.1.5 World and Market | Candidate; public route remains gated |
+| Chef/Craftsman outdoor facilities | Implemented in frontend |
+| V015 auto-sign | Candidate; session policy proof required |
+| V015 visits | Read-only; real two-account test outstanding |
+| Vercel | Production SHA not checked |
 
-CI pada commit gameplay tersebut:
+## Verified gameplay CI
 
-| Workflow | Hasil |
+| Workflow | Result |
 | --- | --- |
 | [Frontend #345](https://github.com/ntfound-dev/Growhaven/actions/runs/48705417835) | Success |
 | [Browser #616](https://github.com/ntfound-dev/Growhaven/actions/runs/48705417825) | Success |
 | [V013 route #135](https://github.com/ntfound-dev/Growhaven/actions/runs/48705417814) | Success |
 
-Belum terverifikasi: aktivasi publik V015, actor dan inisialisasi market, transaksi Adena fisik, kunjungan dua akun, FPS/memori HP serta SHA production. CI tidak menggantikan bukti tersebut.
+Outstanding: public V015 activation, market actor and initialization, physical Adena transactions, two-account visits, mobile FPS/memory and production SHA. CI is not a substitute for these checks.
 
-Source: [release-route.mjs](../../gno3d/chain/release-route.mjs). Riwayat: [status lama](legacy/current-status.md).
+Source: [release-route.mjs](../../gno3d/chain/release-route.mjs). [Historical status](legacy/current-status.md).

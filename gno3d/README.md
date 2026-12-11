@@ -1,7 +1,5 @@
 # Growhaven 3D
 
-Frontend Three.js untuk mode lokal dan Onyx. Jalankan `npm ci` dan `npm run dev` dari root.
+Three.js frontend for local play and Onyx. Run `npm ci` and `npm run dev` from the repository root.
 
-[Panduan bermain](../docs/growhaven-3d.md) · [Frontend](../docs/teknis/frontend.md) · [Status release](../docs/teknis/current-status.md)
-
-Perubahan fitur dan hasil pengujian dicatat di docs.
+[Gameplay guide](../docs/growhaven-3d.md) · [Frontend](../docs/teknis/frontend.md) · [Release status](../docs/teknis/current-status.md)

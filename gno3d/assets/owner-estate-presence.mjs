@@ -1,5 +1,5 @@
 import {createPresence} from "../village-presence.mjs";
-import {presenceAppearance,appearancePalette,appearanceSlots,presenceAdornments} from "../presence-appearance.mjs";
+import {presenceAppearance,appearancePalette,appearanceSlots,presenceAdornments,presenceActivity,presencePose} from "../presence-appearance.mjs";
 import {estateWirePosition,estateGuestPosition} from "./estate-visit-scene.mjs";
 import {attachCosmeticRig} from "./cosmetic-rig-v015.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
@@ -9,7 +9,7 @@ export function estatePresenceOwner(scope){
 }
 // The actual owner can join the same anonymous room as visitors. The room
 // never assigns a host badge, authenticates identity or authorizes gameplay.
-export function mountOwnerEstatePresence({T,scene,edge,position,yaw,parts,adornments,scope,host,button,status,presenceFactory=createPresence}){
+export function mountOwnerEstatePresence({T,scene,edge,position,yaw,parts,adornments,activity,scope,host,button,status,presenceFactory=createPresence}){
  const doc=host.ownerDocument;
  if(!button){button=doc.createElement("button");button.type="button";host.append(button);}
  if(!status){status=doc.createElement("span");status.setAttribute("role","status");host.append(status);}
@@ -29,7 +29,7 @@ export function mountOwnerEstatePresence({T,scene,edge,position,yaw,parts,adornm
  function update(list){
   const ids=new Set(list.map(v=>v.id));for(const [id,p] of peers)if(!ids.has(id))remove(id,p);
   for(const v of list){const target=estateGuestPosition(v,edge);let p=peers.get(v.id);if(!p){p=peer(target);peers.set(v.id,p);}p.target=target;
-   p.yaw=v.appearance?v.appearance[0]*Math.PI/4:null;
+   p.yaw=v.appearance?v.appearance[0]*Math.PI/4:null;p.activity=presenceActivity(v.appearance);
    const a=presenceAdornments(v.appearance);if(Object.keys(a).length||p.rig){p.rig??=attachCosmeticRig(T,{body:p.body,parts:{},box,mesh});p.rig.applyAdornments(a);}
    for(const [i,slot] of appearanceSlots.entries())for(const m of p.parts[slot]){m.userData.defaultColor??=m.material.color.getHex();m.material.color.setHex(v.appearance?appearancePalette[v.appearance[i+1]]:m.userData.defaultColor);}
   }
@@ -39,7 +39,7 @@ export function mountOwnerEstatePresence({T,scene,edge,position,yaw,parts,adornm
   client=presenceFactory({world:"v015",estateOwner:account,onVisitors:update,onStatus:message=>{status.textContent=message;button.textContent=client?.active()?"Leave estate guests":"Join estate guests";button.setAttribute("aria-pressed",String(!!client?.active()));}});client.start();};
  const hide=()=>{if(doc.hidden)stop();};doc.addEventListener("visibilitychange",hide);globalThis.addEventListener("pagehide",stop);
  return {tick(now,dt){const current=estatePresenceOwner(scope());if(account&&account!==current)stop();button.disabled=!current;if(!client?.active())return;
-  const wire=estateWirePosition(position(),edge);void client.tick(wire.x,wire.z,now,presenceAppearance(yaw(),parts,adornments?.()));
-  for(const p of peers.values()){const k=Math.min(1,Math.max(0,dt)*3),dx=(p.target.x-p.node.position.x)*k,dz=(p.target.z-p.node.position.z)*k;p.node.position.x+=dx;p.node.position.z+=dz;const walking=Math.hypot(dx,dz)>.005;if(walking)p.node.rotation.y=Math.atan2(dx,dz);else if(p.yaw!==null)p.node.rotation.y=p.yaw;for(let i=0;i<2;i++){const swing=walking?Math.sin(now/95+i*Math.PI)*.55:0;p.legs[i].rotation.x=swing;p.arms[i].rotation.x=-swing*.7;}}
+  const wire=estateWirePosition(position(),edge);void client.tick(wire.x,wire.z,now,presenceAppearance(yaw(),parts,adornments?.(),activity?.()??"idle"));
+  for(const p of peers.values()){const k=Math.min(1,Math.max(0,dt)*3),dx=(p.target.x-p.node.position.x)*k,dz=(p.target.z-p.node.position.z)*k;p.node.position.x+=dx;p.node.position.z+=dz;const walking=Math.hypot(dx,dz)>.005;if(walking)p.node.rotation.y=Math.atan2(dx,dz);else if(p.yaw!==null)p.node.rotation.y=p.yaw;const pose=presencePose(p.activity??"idle",now,walking);p.body.rotation.x=pose.tilt;for(let i=0;i<2;i++){p.legs[i].rotation.x=pose.legs[i];p.arms[i].rotation.x=pose.arms[i];}}
  },destroy(){stop();button.onclick=null;button.disabled=true;doc.removeEventListener("visibilitychange",hide);globalThis.removeEventListener("pagehide",stop);}};
 }

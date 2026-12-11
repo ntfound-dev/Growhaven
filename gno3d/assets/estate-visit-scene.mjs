@@ -1,5 +1,5 @@
 import {createPresence} from "../village-presence.mjs";
-import {appearancePalette,presenceAppearance} from "../presence-appearance.mjs";
+import {appearancePalette,presenceAppearance,presenceActivity,presencePose} from "../presence-appearance.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {validAddress} from "../chain/gno-rpc.mjs";
 import {CROPS} from "../crops.mjs";
@@ -104,7 +104,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
   return {node,legs,arms,parts:{top:[top],head:[head],bottom,feet}};
  }
  function pose(rig,now,moving){
-  rig.legs.forEach((leg,i)=>{const swing=moving?Math.sin(now/95+i*Math.PI)*.55:0;leg.rotation.x=swing;rig.arms[i].rotation.x=-swing*.7;});
+  const p=presencePose(rig.activity??"idle",now,moving);rig.node.rotation.x=p.tilt;rig.legs.forEach((leg,i)=>{leg.rotation.x=p.legs[i];rig.arms[i].rotation.x=p.arms[i];});
  }
  const local=guestRig(0x376c70),player=local.node;
  const guests=new Map(),join=dialog.querySelector(".visit-presence-toggle"),presenceNote=dialog.querySelector(".visit-presence-status");
@@ -114,7 +114,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
   for(const v of list){
    const target=estateGuestPosition(v,edge-.5);let g=guests.get(v.id);
    if(!g){g=guestRig(0x798eae);g.node.position.set(target.x,0,target.z);guests.set(v.id,g);}
-   g.target=target;g.yaw=v.appearance?v.appearance[0]*Math.PI/4:null;
+   g.target=target;g.yaw=v.appearance?v.appearance[0]*Math.PI/4:null;g.activity=presenceActivity(v.appearance);
    if(v.appearance)for(const [i,slot] of ["top","bottom","head","feet"].entries())for(const m of g.parts[slot])m.material.color.setHex(appearancePalette[v.appearance[i+1]]);
   }
  }

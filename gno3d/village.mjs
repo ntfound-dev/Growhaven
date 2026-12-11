@@ -1,3 +1,4 @@
+import {visualActivity} from "./presence-appearance.mjs";
 import {mountOwnerEstatePresence} from "./assets/owner-estate-presence.mjs";
 import {attachCosmeticRig} from "./assets/cosmetic-rig-v015.mjs";
 import {presenceAppearance,appearancePalette,appearanceSlots,presenceAdornments} from "./presence-appearance.mjs";
@@ -606,7 +607,7 @@ async function startScene(){
   if(m.facility==="workshop")workshopEffects?.(m,elapsed/1000);else if(m.facility!=="home")cafeEffects?.(m,elapsed/1000);
   if(kind!=="sit"&&elapsed>=(homeMotionDuration(kind)??cafeDuration(kind)))stopCafe(!m.confirmed);
  }
- const estatePresence=v015&&estate?mountOwnerEstatePresence({T,scene,edge:layout.edge-.5,position:()=>avatar.position,yaw:()=>avatar.rotation.y,parts:avatarRig.parts,adornments:sceneCosmetics.adornments,scope:()=>{const s=trading.state();return estateCanProduce(s.data,estate.role.toLowerCase())?s.scope:null;},host:document.querySelector(".presence-card"),button:el("presence-toggle"),status:el("presence-status")}):null;
+ const estatePresence=v015&&estate?mountOwnerEstatePresence({T,scene,edge:layout.edge-.5,position:()=>avatar.position,yaw:()=>avatar.rotation.y,parts:avatarRig.parts,adornments:sceneCosmetics.adornments,activity:()=>visualActivity(cafeMode?.kind),scope:()=>{const s=trading.state();return estateCanProduce(s.data,estate.role.toLowerCase())?s.scope:null;},host:document.querySelector(".presence-card"),button:el("presence-toggle"),status:el("presence-status")}):null;
  const visitors=new Map();
  function updateVisitors(list){
   const ids=new Set(list.map(v=>v.id));

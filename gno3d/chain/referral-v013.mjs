@@ -1,3 +1,4 @@
+import {WORLD_V015_REALM} from "./onboarding-v015.mjs";
 import {WORLD_V013_REALM,validAddress,createRpc} from "./gno-rpc.mjs";
 import {validReferralCode} from "./character-v012.mjs";
 const states=new Set(["Registered","Pending","Qualified","Rewarded","Invalid"]);
@@ -18,16 +19,17 @@ export function parseReferralHistory(raw,cursor=0){
  if(cursor+rows.length>total||next!==(cursor+rows.length<total?cursor+rows.length:0))fail();
  return {total,next,rows};
 }
-export function inviteLink(code,base){
- if(!validReferralCode(code))fail();
+export const referralRealmSupported=realm=>[WORLD_V013_REALM,WORLD_V015_REALM].includes(realm);
+export function inviteLink(code,base,realm=WORLD_V013_REALM){
+ if(!validReferralCode(code)||!referralRealmSupported(realm))fail();
  const url=new URL(base);if(!["http:","https:"].includes(url.protocol))fail();
- url.search="";url.searchParams.set("ref",code);url.hash="account-setup";return url.href;
+ url.search="";if(realm===WORLD_V015_REALM)url.searchParams.set("release","v015");url.searchParams.set("ref",code);url.hash="account-setup";return url.href;
 }
-export async function readReferral(account,{rpc=createRpc(),cursor=0}={}){
- if(!validAddress(account)||!Number.isSafeInteger(cursor)||cursor<0||cursor>1000000000)fail();
- const profile=parseReferralProfile(await rpc.queryRealm(WORLD_V013_REALM,"ReferralProfile",account));
+export async function readReferral(account,{rpc=createRpc(),cursor=0,realm=WORLD_V013_REALM}={}){
+ if(!referralRealmSupported(realm)||!validAddress(account)||!Number.isSafeInteger(cursor)||cursor<0||cursor>1000000000)fail();
+ const profile=parseReferralProfile(await rpc.queryRealm(realm,"ReferralProfile",account));
  if(!profile)return {profile:null,total:0,next:0,rows:[]};
- return {profile,...parseReferralHistory(await rpc.queryRealm(WORLD_V013_REALM,"ReferralHistory",[account,cursor,25]),cursor)};
+ return {profile,...parseReferralHistory(await rpc.queryRealm(realm,"ReferralHistory",[account,cursor,25]),cursor)};
 }
 
 export function parseReferralRewards(raw){
@@ -37,6 +39,6 @@ export function parseReferralRewards(raw){
  if(weekly>valid||points!==valid||[p[4],p[7],p[8],p[9]].some(v=>!["true","false"].includes(v)))fail();
  return {valid,weekly,points,achievement:p[4]==="true",banner:integer(p[5]),crest:integer(p[6]),weeklyBadge:p[7]==="true",qualificationEnabled:p[8]==="true",rewardsEnabled:p[9]==="true"};
 }
-export async function readReferralRewards(account,rpc=createRpc()){
- if(!validAddress(account))fail();return parseReferralRewards(await rpc.queryRealm(WORLD_V013_REALM,"ReferralRewards",account));
+export async function readReferralRewards(account,rpc=createRpc(),realm=WORLD_V013_REALM){
+ if(!referralRealmSupported(realm)||!validAddress(account))fail();return parseReferralRewards(await rpc.queryRealm(realm,"ReferralRewards",account));
 }

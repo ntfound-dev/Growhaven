@@ -14,7 +14,7 @@ const policies={
  Chef:[chefV01ActionAllowed,chefV01Call],
  Craftsman:[craftsmanV01ActionAllowed,craftsmanV01Call]
 };
-const shared=new Set(["Recover","EatFood","EatMeal","Leisure","BuySupply","SellProduce","CreateOrder","AcceptOrder","DeliverOrder","CancelOrder","ExpireOrder","CreateBarter","AcceptBarter","CancelBarter","ExpireBarter","ReleaseAcceptance","UpgradeWarehouse","DiscardStock","CompleteQuest","SetVisitPermission","BuyCafeMeal","DineAtCafe","BuyWorkshopRepair","CreateWorkshopOrder","EquipProfessionalTool","UnequipProfessionalTool","RepairFarmTool"]);
+const shared=new Set(["Recover","EatFood","EatMeal","Leisure","BuySupply","SellProduce","CreateOrder","AcceptOrder","DeliverOrder","CancelOrder","ExpireOrder","CreateBarter","AcceptBarter","CancelBarter","ExpireBarter","ReleaseAcceptance","UpgradeWarehouse","DiscardStock","CompleteQuest","SetVisitPermission","BuyCafeMeal","DineAtCafe","BuyWorkshopRepair","CreateWorkshopOrder","EquipProfessionalTool","UnequipProfessionalTool","RepairFarmTool","QualifyReferral","ClaimReferralCosmetic"]);
 const management={
  Farmer:new Set(["InstallFenceNFT","RemoveFenceNFT","ExpandLand"]),
  Rancher:new Set(["BuyHen","BuyCow","BuyBreedingMale","StartLivestockBreeding","FinishLivestockBreeding","RenewQueen","UnassignColony","AssignColony","SplitColony","BuyBeehive","BuyBeeColony","BuyRanchExpansion"]),

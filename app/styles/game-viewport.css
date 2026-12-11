@@ -30,8 +30,8 @@ body.visible-game-viewport #farm-hud-dock .stat>div{min-width:0}
 body.visible-game-viewport #farm-hud-dock .stat b{overflow-wrap:anywhere}
 @media(max-width:600px),(pointer:coarse){
  body.visible-game-viewport #farm-hud-dock>.hud{grid-template-columns:minmax(0,.95fr) minmax(0,1.7fr);gap:6px}
- body.visible-game-viewport #farm-hud-dock .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 2px;gap:0}
- body.visible-game-viewport #farm-hud-dock .stat{padding:0 3px;gap:3px;justify-content:center}
+ body.visible-game-viewport #farm-hud-dock .stats{display:grid;grid-template-columns:repeat(3,minmax(0,auto));justify-self:end;align-self:start;width:fit-content;min-height:44px;padding:4px 5px;gap:0}
+ body.visible-game-viewport #farm-hud-dock .stat{padding:0 4px;gap:3px;justify-content:center}
  body.visible-game-viewport #farm-hud-dock .stat b{font-size:clamp(11px,3.4vw,14px)}
  body.visible-game-viewport #farm-hud-dock .stat small{font-size:9px}
  body.visible-game-viewport #farm-hud-dock .stat .hud-resource-art{width:clamp(12px,4.5vw,19px);height:clamp(12px,4.5vw,19px)}

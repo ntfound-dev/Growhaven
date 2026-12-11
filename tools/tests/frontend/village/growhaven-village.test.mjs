@@ -225,3 +225,21 @@ test("West ranch road and gate share the map, interaction and realm-preserving d
 test("V0.1.2 village routes never target legacy World",()=>{const game=file("app/pages/game.mjs"),village=file("app/pages/village.mjs");assert.match(game,/if\(v012Mode\)location.assign\("\.\/village.html\?realm=v012"\)/);assert.match(village,/realm=v012\?WORLD_V012_REALM:WORLD_FULL_REALM/);assert.match(village,/href=v012\?"\.\/play.html\?mode=world-v012&workspace=starter"/);});
 
 test("bare village defaults to V012 and old worlds require explicit legacy route",()=>{const code=file("app/pages/village.mjs");assert.match(code,/if\(!params\.has\("realm"\)\)\{params\.set\("realm","v012"\)/);assert.match(code,/dataset\.worldVersion=v012\?"v012":full\?"full":"legacy"/);assert.match(file("tools/tests/fixtures/retired-frontend/launcher-fragment.html"),/village\.html\?realm=legacy/);assert.doesNotMatch(file("app/index.html"),/village\.html\?realm=legacy/);});
+
+test("Navigation follows paved corridors and avoids the fountain",async()=>{
+ const {createVillageRouter,onVillagePavement}=await import("../../../../app/village/village-routing.mjs");
+ const {rect,blocked}=await import("../../../../app/world/rooms.mjs");
+ const layout=professionScene(true,true,null),paving=[...layout.roads,{x:0,z:0,r:9.3}],obstacles=[rect(0,0,5.3,5.3)];
+ const router=createVillageRouter({paving,obstacles,edge:layout.edge});
+ for(const station of layout.stations){
+  const start={x:0,z:6},goal=layout.approach(station),r=router.route(start,goal);
+  assert.ok(r,station.id+" has a paved route");
+  assert.ok(r.length>=Math.hypot(start.x-goal.x,start.z-goal.z)-.01);
+  for(let i=1;i<r.path.length;i++){
+   const a=r.path[i-1],b=r.path[i],n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.1);
+   for(let j=0;j<=n;j++){const p={x:a.x+(b.x-a.x)*j/n,z:a.z+(b.z-a.z)*j/n};assert.ok(onVillagePavement(p,paving),"route stays on paving");assert.ok(!blocked(p.x,p.z,obstacles,.38),"route avoids collision");}
+  }
+ }
+ const blockedRoad=createVillageRouter({paving:[{ax:0,az:0,bx:0,bz:10,w:2}],obstacles:[rect(0,5,4,1)],edge:12});
+ assert.equal(blockedRoad.route({x:0,z:0},{x:0,z:10}),null);
+});

@@ -210,6 +210,7 @@ try{
    assert.equal(await page.locator("#grow-exchange").isVisible(),false);
    assert.equal(await page.locator("#village-map").evaluate(n=>n.classList.contains("map-expanded")),true);
    assert.deepEqual(await page.locator("#village-position").evaluate(n=>[n.getAttribute("cx"),n.getAttribute("cy")]),before);
+   await page.waitForFunction(()=>document.querySelector("#map-guide-line").getAttribute("points").trim().split(/\\s+/).length>2);
    await page.locator("#guide-cancel").click();
    await page.locator("#village-menu-toggle").click();await page.locator("#village-menu-directory").click();
    await page.locator("#directory [data-station=quests]").click();

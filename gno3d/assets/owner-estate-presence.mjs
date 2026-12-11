@@ -11,8 +11,15 @@ export function estatePresenceOwner(scope){
 // never assigns a host badge, authenticates identity or authorizes gameplay.
 export function mountOwnerEstatePresence({T,scene,edge,position,yaw,parts,adornments,activity,scope,host,button,status,presenceFactory=createPresence}){
  const doc=host.ownerDocument;
- if(!button){button=doc.createElement("button");button.type="button";host.append(button);}
- if(!status){status=doc.createElement("span");status.setAttribute("role","status");host.append(status);}
+ if(!button&&!status){
+  const group=doc.createElement("div");group.className="estate-presence-menu";
+  button=doc.createElement("button");button.type="button";
+  status=doc.createElement("span");status.setAttribute("role","status");
+  group.append(button,status);host.append(group);
+ }else{
+  if(!button){button=doc.createElement("button");button.type="button";host.append(button);}
+  if(!status){status=doc.createElement("span");status.setAttribute("role","status");host.append(status);}
+ }
  button.textContent="Join estate guests";button.disabled=true;button.setAttribute("aria-pressed","false");status.textContent="Solo";
  const peers=new Map();let account=null,client=null;
  const mesh=(p,g,c,x,y,z)=>{const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c}));m.position.set(x,y,z);p.add(m);return m;};

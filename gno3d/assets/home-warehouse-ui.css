@@ -46,7 +46,7 @@
 #world-panel[data-context="Home"] #home-care-hint{font:400 14px/1.4 var(--paper-body);color:var(--paper-muted);text-align:center;margin:0}
 .warehouse-view{display:grid;gap:12px;color:var(--paper-ink);font:12px/1.4 var(--paper-body);min-width:0}
 .warehouse-summary{display:grid;gap:6px;padding:0 0 8px;border:0;border-bottom:1px solid var(--paper-line);background:none}
-.warehouse-caption{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:650}
+.warehouse-caption{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;font-weight:650}
 .warehouse-caption strong{font:700 24px/1.15 var(--paper-display);font-variant-numeric:tabular-nums}
 .warehouse-view .warehouse-meter{width:100%;height:12px;accent-color:var(--paper-primary)}
 .warehouse-view small,.warehouse-shared{color:var(--paper-muted);font:400 12px/1.4 var(--paper-body);margin:0}
@@ -56,10 +56,10 @@
 .warehouse-category{padding:0;background:none;border:0}
 .warehouse-category h4{font:700 18px/1.2 var(--paper-display);margin:0 0 6px;color:var(--paper-ink)}
 .warehouse-stock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-.warehouse-view button.warehouse-item{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:5px;width:100%;min-height:48px;padding:5px 3px;margin:0;border:1px solid transparent;border-bottom-color:var(--paper-line);border-radius:4px;background:none;color:var(--paper-ink);font:600 12px/1.3 var(--paper-body);text-align:left;box-shadow:none}
+.warehouse-view button.warehouse-item{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:2px 5px;width:100%;min-width:0;min-height:48px;padding:5px 3px;margin:0;border:1px solid transparent;border-bottom-color:var(--paper-line);border-radius:4px;background:none;color:var(--paper-ink);font:600 12px/1.3 var(--paper-body);text-align:left;box-shadow:none}
 .warehouse-view button.warehouse-item[aria-pressed=true]{background:var(--paper-chip);border-color:var(--paper-gold-line)}
-.warehouse-item img{width:34px;height:34px;object-fit:contain}
-.warehouse-item strong{font:700 16px/1.2 var(--paper-display);font-variant-numeric:tabular-nums}
+.warehouse-item img{width:28px;height:28px;object-fit:contain;grid-row:span 2}
+.warehouse-item strong{grid-column:2;font:700 16px/1.2 var(--paper-display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .warehouse-item-copy{min-width:0;overflow-wrap:anywhere}
 .warehouse-inspect[hidden],.warehouse-upgrade-area[hidden]{display:none!important}
 .warehouse-inspect{display:grid;gap:8px;padding:8px 0;border:0;border-block:1px solid var(--paper-line);background:none}
@@ -92,11 +92,11 @@
 @media(max-height:480px) and (orientation:landscape){#station-panel:is(.home-surface,.warehouse-surface):not(.station-recovery){top:8px;bottom:auto;width:min(354px,46vw);max-height:calc(100dvh - 16px)}#world-panel:is([data-context="Home"],[data-context="Warehouse"]){max-height:calc(100dvh - 16px)}}
 
 .warehouse-nft-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.warehouse-nft-card{min-width:0;border:1px solid var(--paper-line);border-radius:8px;overflow:hidden;background:var(--paper-chip)}
-.warehouse-nft-card img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.warehouse-nft-card{min-width:0;border:0;border-bottom:1px solid var(--paper-line);border-radius:0;overflow:hidden;background:none}
+.warehouse-nft-card img{display:block;width:100%;max-height:96px;aspect-ratio:1;object-fit:contain}
 .warehouse-nft-copy{display:grid;gap:3px;padding:7px;overflow-wrap:anywhere}
 .warehouse-nft-copy strong{font:700 15px/1.2 var(--paper-display)}
 .warehouse-nft-copy meter{width:100%;height:9px;accent-color:var(--paper-primary)}
 
-.warehouse-view button.warehouse-nft-carry{width:100%;min-height:38px;padding:4px 6px;margin:4px 0 0;border:1px solid var(--paper-ink);border-radius:6px;background:var(--paper-wood);color:var(--paper-on-wood);font:650 12px/1.2 var(--paper-body);box-shadow:none}
+.warehouse-view button.warehouse-nft-carry{width:100%;min-height:44px;padding:4px 6px;margin:4px 0 0;border:1px solid var(--paper-ink);border-radius:6px;background:var(--paper-wood);color:var(--paper-on-wood);font:650 12px/1.2 var(--paper-body);box-shadow:none}
 .warehouse-view button.warehouse-nft-carry[aria-pressed=true]{background:var(--paper-chip);color:var(--paper-ink);border-color:var(--paper-gold-line)}

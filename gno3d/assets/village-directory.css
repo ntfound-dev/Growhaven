@@ -33,15 +33,21 @@
 @media(max-height:480px) and (orientation:landscape){#station-panel.directory-mode:not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;max-height:calc(100dvh - 16px);width:min(336px,46vw)}}
 
 /* Visitor-only snapshot, independent from the host's production HUD. */
-.estate-visit-scene{box-sizing:border-box;width:min(94vw,920px);height:min(90dvh,680px);max-width:none;max-height:none;padding:10px;overflow:hidden;background:#f8edcf;color:#523b29;border:3px solid #6b4a2b;border-radius:12px;box-shadow:0 5px 0 #4e3522}
+.estate-visit-scene{box-sizing:border-box;width:min(94vw,920px);height:min(90dvh,680px);max-width:none;max-height:none;padding:10px;overflow:hidden;background:var(--paper-paper);color:var(--paper-ink);border:3px solid var(--paper-wood);border-radius:12px;box-shadow:0 4px 0 var(--paper-frame-shadow)}
 .estate-visit-scene[open]{display:flex;flex-direction:column;gap:6px}
-.estate-visit-scene::backdrop{background:#20180dbb}
+.estate-visit-scene::backdrop{background:var(--paper-backdrop)}
 .estate-visit-scene header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .estate-visit-scene header strong{font:700 17px/1.2 var(--paper-display,serif);overflow-wrap:anywhere}
 .estate-visit-scene p{font:12px/1.3 var(--paper-body,sans-serif);margin:0}
-.estate-visit-scene button{background:#6b4a2b;color:#fff1d5;border:2px solid #4c3422;border-radius:8px;padding:8px;min-height:40px}
+.estate-visit-scene button{background:var(--paper-wood);color:var(--paper-on-wood);border:2px solid var(--paper-ink);border-radius:8px;padding:8px;min-height:40px}
 .estate-visit-scene .visit-canvas{flex:1;min-height:0;overflow:hidden;border-radius:6px;background:#dce7ca}
 .estate-visit-scene canvas{display:block;width:100%;height:100%}
 .estate-visit-scene .visit-pad{position:absolute;bottom:18px;left:18px;width:82px;height:82px;border-radius:50%;touch-action:none;font-size:30px;opacity:.9}
 
-.estate-visit-scene .visit-presence{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.estate-visit-scene .visit-presence-toggle{min-height:36px;padding:5px 8px}.estate-visit-scene .visit-presence-toggle[aria-pressed="true"]{background:#56734b;border-color:#1f3a16}.estate-visit-scene .visit-presence-status{flex:1;min-width:100px}
+.estate-visit-scene .visit-presence{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.estate-visit-scene .visit-presence-toggle{min-height:36px;padding:5px 8px}.estate-visit-scene .visit-presence-toggle[aria-pressed="true"]{background:var(--paper-wood);color:var(--paper-gold);border-color:var(--paper-gold-line)}.estate-visit-scene .visit-presence-status{flex:1;min-width:100px}
+
+.estate-visit-scene button:focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
+.estate-visit-scene header strong{min-width:0}
+.estate-visit-scene header button{flex:none;max-width:46%;white-space:normal}
+.estate-visit-scene .visit-presence-status{overflow-wrap:anywhere}
+@media(max-height:480px) and (orientation:landscape){.estate-visit-scene{height:calc(100dvh - 16px);padding:6px;gap:4px}.estate-visit-scene .visit-pad{width:68px;height:68px;bottom:12px;left:12px}.estate-visit-scene header strong{font-size:16px}}

@@ -1,10 +1,7 @@
 name: GROW exact-source Onyx simulation
 # Path-scoped one-shot simulation; no deploy or initialization option.
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/onyx-grow-simulation.yml
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read
@@ -43,7 +40,7 @@ jobs:
           echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
       - name: Test exact GROW production source
         run: |
-          (cd contracts/gno/grow && gno test -v .)
+          (cd contracts/grow && gno test -v .)
           python3 script/check-deploy-workflow.py
       - name: Simulate GROW addpkg only (never broadcast)
         env:

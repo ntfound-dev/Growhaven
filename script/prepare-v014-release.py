@@ -43,7 +43,7 @@ def patch(target):
     replace(target,"productive-nft.gno",'func GrowNFTQuote(owner address,collection string,id int)string{','func GrowNFTQuote(owner address,collection string,id int)string{\n if collection=="GH_COS"{return cosmeticMarketQuote(owner,id)}')
     replace(target,"productive-nft.gno",'case "GH_VEHICLE":must(moveVehicle(seller,buyer,id,time.Now().Unix(),false))','case "GH_VEHICLE":must(moveVehicle(seller,buyer,id,time.Now().Unix(),false))\n case "GH_COS":moveCosmetic(seller,buyer,id)')
     for name in ("onboarding.gno","profession-tasks.gno","character-nft.gno","character-art.gno","estate-art.gno","earnings.gno","grow-pack-catalog.gno","cosmetics.gno","cosmetic-art.gno"):
-        (target/name).write_text((ROOT/"contracts/gno/modules/onboarding-cosmetics"/name).read_text())
+        (target/name).write_text((ROOT/"contracts/gno/modules/onboarding"/name).read_text())
 
 def build(dst):
     dst=Path(dst).resolve()

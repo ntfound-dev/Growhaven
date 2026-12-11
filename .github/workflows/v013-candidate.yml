@@ -1,18 +1,5 @@
 name: Growhaven V0.1.3 temporary SC CI
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'contracts/gno/modules/player-progression/**'
-      - 'contracts/gno/modules/character-starter/**'
-      - 'contracts/gno/world/**'
-      - 'contracts/gno/settlement/**'
-      - 'contracts/gno/grow/**'
-      - 'script/prepare-v013-*.py'
-      - 'script/prepare-v012-release.py'
-      - 'script/prepare-world-*.py'
-      - 'script/stage-grow-dependency.sh'
-      - '.github/workflows/v013-candidate.yml'
   workflow_dispatch:
 permissions:
   contents: read

@@ -35,7 +35,7 @@ jobs:
           approved=a37bb809a78c281c0ee01814987c75bffe44ec1a
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          git diff --exit-code "$approved" HEAD -- contracts/gno/world contracts/gno/modules/character-starter contracts/gno/settlement contracts/gno/grow script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py script/gno-conversion-local-smoke.sh script/check-grow-source.mjs gno3d/chain/gno-rpc.mjs
+          git diff --exit-code "$approved" HEAD -- contracts/gno/world contracts/gno/modules/starter contracts/gno/settlement contracts/gno/grow script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py script/gno-conversion-local-smoke.sh script/check-grow-source.mjs gno3d/chain/gno-rpc.mjs
           for run in 48084641812 48084641849; do
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$approved" '.head_sha==$sha and .head_branch=="main" and .event=="push" and .status=="completed" and .conclusion=="success"' >/dev/null
           done

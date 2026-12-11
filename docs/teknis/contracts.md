@@ -5,9 +5,9 @@
 | Location | Responsibility |
 | --- | --- |
 | [contracts/gno/world](../../contracts/gno/world/README.md) | Farm identity, production, inventory, needs, animals, tools, facilities and World economy |
-| [character-starter](../../contracts/gno/modules/character-starter/README.md) | Character profile and starter claims |
-| [player-progression](../../contracts/gno/modules/player-progression/README.md) | Player state, equipment, fences, rankings and referrals |
-| [onboarding-cosmetics](../../contracts/gno/modules/onboarding-cosmetics/README.md) | Profession onboarding, earnings, character NFT, artwork, wardrobe and packs |
+| [starter](../../contracts/gno/modules/starter/README.md) | Character profile and starter claims |
+| [progression](../../contracts/gno/modules/progression/README.md) | Player state, equipment, fences, rankings and referrals |
+| [onboarding](../../contracts/gno/modules/onboarding/README.md) | Profession onboarding, earnings, character NFT, artwork, wardrobe and packs |
 | [contracts/gno/grow](../../contracts/gno/grow/README.md) | GROW token and reward accounting |
 | [contracts/gno/settlement](../../contracts/gno/settlement/) | Market, conversion, NFT listings, orders, services and telemetry |
 | [contracts/gno/legacy](../../contracts/gno/legacy/README.md) | Historical realm source |

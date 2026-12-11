@@ -7,7 +7,7 @@ const ready={world:"live",market:"live",marketInitialized:true};
 // Generate the response from the actual checked-in contract catalogue,
 // not a second manually maintained price or inventory list.
 function catalogResponse(){
- const source=readFileSync(new URL("../contracts/gno/modules/onboarding-cosmetics/grow-pack-catalog.gno",import.meta.url),"utf8");
+ const source=readFileSync(new URL("../contracts/gno/modules/onboarding/grow-pack-catalog.gno",import.meta.url),"utf8");
  const rows=source.split("\n").flatMap(line=>{
   const m=/^\s*\{"([^"]+)","([^"]+)","([^"]*)","([^"]+)",(\d+),\[\]growPackItem\{(.*?)\},\[\]growPackItem\{(.*?)\}\},$/.exec(line);
   if(!m)return [];

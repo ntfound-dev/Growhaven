@@ -2,6 +2,7 @@
 import {readFile,readdir,writeFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {join} from "node:path";
+import {readInventoryRpc as rpc} from "./audit-onyx-deployments.mjs";
 const dir=process.argv[2];
 if(!dir)throw Error("Expected staged bundle");
 const prefix="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/";
@@ -28,11 +29,6 @@ for(const name of names){
 const market=await readFile(join(dir,names[1],"market.gno"),"utf8");
 const world=await readFile(join(dir,names[0],"market.gno"),"utf8");
 if(!market.includes('world "'+prefix+names[0]+'"')||!market.includes('grow "'+prefix+'grow"')||!world.includes('const growMarketRealm = "'+prefix+names[1]+'"')||!world.includes('const growMarketWorld = "'+prefix+names[0]+'"'))throw Error("Candidate dependency mismatch");
-async function rpc(method,params={}){
- const r=await fetch("https://rpc.onyx.testnets.gno.land:443",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(12000)});
- if(!r.ok)throw Error("RPC HTTP "+r.status);
- const b=await r.json();if(b.error||!b.result)throw Error("RPC "+method+" failed");return b.result;
-}
 const status=await rpc("status");
 if(status.node_info?.network!=="onyx-1"||status.sync_info?.catching_up!==false)throw Error("Wrong/unsynced chain");
 report.observedHeight=status.sync_info.latest_block_height;

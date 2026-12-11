@@ -168,7 +168,7 @@ def build(dst):
                 patch_ranking(target)
                 patch_referral_rewards(target)
                 for module in ("referral.gno", "equipment.gno", "fence.gno", "activity.gno", "ranking.gno", "referral-rewards.gno", "identity-review.gno", "player-state.gno"):
-                    (target / module).write_text((ROOT / "contracts/gno/modules/player-progression" / module).read_text())
+                    (target / module).write_text((ROOT / "contracts/gno/modules/progression" / module).read_text())
             packages.append({"realm": PREFIX + new, "files": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
         manifest = {"schema": 1, "release": "growhavenV0.1.3", "stage": "development-incomplete",
                     "broadcast_authorized": False, "chain": "onyx-1",

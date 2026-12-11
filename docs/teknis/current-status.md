@@ -28,3 +28,9 @@ Source: [release-route.mjs](../../gno3d/chain/release-route.mjs). [Historical st
 At [bd0f57b](https://github.com/ntfound-dev/Growhaven/commit/bd0f57bf6ce7bcd29bf418e9136cbeac9a0f98e7), [frontend #348](https://github.com/ntfound-dev/Growhaven/actions/runs/48708282311), [browser #619](https://github.com/ntfound-dev/Growhaven/actions/runs/48708282327) and [V013 route #138](https://github.com/ntfound-dev/Growhaven/actions/runs/48708282323) passed. [Legacy Onyx inventory #18](https://github.com/ntfound-dev/Growhaven/actions/runs/48708282289) failed on RPC timeouts and unavailable qfile responses. This does not establish a source mismatch or successful verification. The historical inventory is now manual, with bounded retries for transient read failures; verification remains strict.
 
 V014 candidate #24 passed the local signed onboarding test but failed its historical absent-package preflight because the V014 World already exists. That check remains fail-closed and is now manual. Current V015 CI follows changes to active Gno modules. Source directory renames do not prove public activation.
+
+## Chain directory and module names
+
+At [56a10d0](https://github.com/ntfound-dev/Growhaven/commit/56a10d0efbe27bd3112592a87e0b7e3fd71955b1), frontend #352, V013 route #140 and signed referral #4 passed. V015 signed onboarding passed; its unsigned preflight failed on HTTP 502. GROW compatibility signed tests passed; public source proof failed on HTTP 502. The historical GROW simulation checked out its original commit but used the new directory path; the historical V013 preflight rejected the changed source tree. Historical diagnostics are manual, their original source gates remain strict. Read-only public queries retry transient failures once. No live verification is inferred from these changes.
+
+Active Gno feature modules are starter, progression and onboarding. The new release label 1.5.5 has not been assembled or deployed.

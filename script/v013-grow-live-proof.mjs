@@ -1,15 +1,11 @@
 // Compare deployed GROW source with the exact local dependency, read-only.
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
+import {readInventoryRpc as rpc} from "./audit-onyx-deployments.mjs";
 const manifest=JSON.parse(await readFile("contracts/gno/release/grow-onyx-simulation.json","utf8"));
 const realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow";
-const rpcURL="https://rpc.onyx.testnets.gno.land:443";
+
 if(manifest.realm!==realm||manifest.chain!=="onyx-1")throw Error("Unexpected release manifest");
-async function rpc(method,params={}){
- const res=await fetch(rpcURL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(12000)});
- if(!res.ok)throw Error("HTTP "+res.status);
- const x=await res.json();if(x.error||!x.result)throw Error("RPC "+method+" failed");return x.result;
-}
 async function query(path,data){
  const r=await rpc("abci_query",{path,data:Buffer.from(data).toString("base64"),height:"0",prove:false});
  const b=r.response?.ResponseBase;if(!b||b.Error!==null||typeof b.Data!=="string")throw Error("Query failed "+path);

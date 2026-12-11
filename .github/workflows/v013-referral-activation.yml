@@ -1,13 +1,6 @@
 name: V0.1.3 referral activation targeted CI
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'contracts/gno/modules/player-progression/referral-rewards.gno'
-      - 'contracts/gno/modules/player-progression/identity-review.gno'
-      - 'release-tools/v013-referral-local.sh'
-      - '.github/workflows/v013-referral-activation.yml'
 permissions:
   contents: read
   actions: read

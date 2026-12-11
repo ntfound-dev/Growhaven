@@ -11,7 +11,7 @@
 
 Onyx flow: UI command, adapter validation, wallet approval, receipt and authoritative state refresh. Local saves are separate from testnet balances.
 
-All contract sources are under [contracts/](../../contracts/README.md). Base source: contracts/gno/world; extensions: contracts/gno/modules/character-starter, contracts/gno/modules/player-progression and contracts/gno/modules/onboarding-cosmetics. Earlier realm sources are preserved in contracts/gno/legacy. [prepare-v015-release.py](../../script/prepare-v015-release.py) assembles V015 without overwriting immutable realms.
+All contract sources are under [contracts/](../../contracts/README.md). Base source: contracts/gno/world; extensions: contracts/gno/modules/starter, contracts/gno/modules/progression and contracts/gno/modules/onboarding. Earlier realm sources are preserved in contracts/gno/legacy. [prepare-v015-release.py](../../script/prepare-v015-release.py) assembles V015 without overwriting immutable realms.
 
 Network: onyx-1. Namespace prefix: gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/. Default World: growhaven_v0_1_3. Candidate packages: growhaven_v0_1_5 and growhaven_market_v0_1_5.
 

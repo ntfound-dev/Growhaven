@@ -38,7 +38,7 @@ jobs:
           test "$APPROVAL" = 'DEPLOY growhavenV0.1.3 MARKET'
           [[ "$MAX_DEPOSIT_GNOT" =~ ^([1-9]|[12][0-9]|30)$ ]]
           simulated=ec3d06d2d021ae9c2f7d92d0138bf5b49ad03610
-          git diff --exit-code "$simulated" HEAD -- contracts/gno/world contracts/gno/modules/character-starter contracts/gno/modules/player-progression contracts/gno/settlement contracts/gno/grow script/prepare-v013-release.py script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py release-tools/check-v013-public.mjs release-tools/simulate-v013-market.sh gno3d/chain/gno-rpc.mjs script/v013-grow-live-proof.mjs script/onyx-diagnostics.mjs
+          git diff --exit-code "$simulated" HEAD -- contracts/gno/world contracts/gno/modules/starter contracts/gno/modules/progression contracts/gno/settlement contracts/gno/grow script/prepare-v013-release.py script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py release-tools/check-v013-public.mjs release-tools/simulate-v013-market.sh gno3d/chain/gno-rpc.mjs script/v013-grow-live-proof.mjs script/onyx-diagnostics.mjs
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/48471902130" | jq -e --arg sha "$simulated" '.head_sha==$sha and .path==".github/workflows/onyx-v013-market-audit.yml" and .head_branch=="main" and .status=="completed" and .conclusion=="success"' >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/48471902130/jobs" | jq -e '([.jobs[]|select(.conclusion=="success")|.name]) as $n | ($n|index("signed-nft"))!=null and ($n|index("simulate"))!=null' >/dev/null
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"

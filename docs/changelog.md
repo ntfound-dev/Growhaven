@@ -4,7 +4,9 @@
 
 | Commit | Change |
 | --- | --- |
-| [bd0f57b](https://github.com/ntfound-dev/Growhaven/commit/bd0f57bf6ce7bcd29bf418e9136cbeac9a0f98e7) | Consolidate earlier realm packages under contracts/gno/legacy without changing Gno source |
+| [56a10d0](https://github.com/ntfound-dev/Growhaven/commit/56a10d0efbe27bd3112592a87e0b7e3fd71955b1) | Organize Gno source under its own chain directory |
+| [27a8343](https://github.com/ntfound-dev/Growhaven/commit/27a83439c6b037efcf18acc1e997a735d1b5b6b3) | Replace version directories with active feature modules |
+| [bd0f57b](https://github.com/ntfound-dev/Growhaven/commit/bd0f57bf6ce7bcd29bf418e9136cbeac9a0f98e7) | Consolidate earlier realm packages under contracts/legacy (historical path) without changing Gno source |
 | [a80f3e4](https://github.com/ntfound-dev/Growhaven/commit/a80f3e4344cadc7729a6a7e3b733252e9865f00c) | English documentation |
 | [715e21c](https://github.com/ntfound-dev/Growhaven/commit/715e21c7298ba2629f87b06e6da15f7a3d8768f0) | Reorganize documentation and preserve legacy archive |
 | [c4ba9bf](https://github.com/ntfound-dev/Growhaven/commit/c4ba9bf64a6517ccc15800245951a158bb05f9fa) | Forge placement and static decoration instancing |

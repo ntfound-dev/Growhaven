@@ -58,7 +58,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
   data={...next,...extra};displayData=data;if(next.character?.owner===current.account){appearance=next.character;cache.save(current,"character",next.character);}else if(next.character===null){appearance=null;lastKnownProfile=null;cache.clear(current,"character");cache.clear(current,"profile");}const {account,height,snapshot,inventory,character:verifiedCharacter,starter,profession,propertyId,business,needs}=next;const profile={account,height,snapshot,inventory,character:verifiedCharacter,starter,profession,propertyId,needs,business:business?{stock:business.stock,used:business.used,capacity:business.capacity}:null};if(cache.save(current,"profile",profile))lastKnownProfile=profile;return data;
  }
  return {state,
-  gameplayAdmin:(enable,confirmed)=>task(async()=>{if(!fullScene(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true):api.endGameplay(scope,true));}),
+  gameplayAdmin:(enable,confirmed,minutes)=>task(async()=>{if(!fullScene(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true,minutes):api.endGameplay(scope,true));}),
   connect:()=>task(()=>open("connect")),
   resume:()=>task(()=>open("resume")),
   refresh:(o,a)=>task(async()=>{try{await load(o,a);}finally{await readAppearance();}}),

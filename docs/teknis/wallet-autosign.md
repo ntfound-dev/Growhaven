@@ -2,7 +2,7 @@
 
 Adena requests are scoped to the account, chain and realm. Revalidate the scope before sending.
 
-V015 candidate sessions require release proof, a claimed profession and explicit consent. Default grant: 10 minutes and 500,000 ugnot (0.5 testnet GNOT). Only allowlisted actions may be delegated. GROW pack purchases and reviewed NFT/market transactions remain manual.
+V015 candidate sessions require release proof, a claimed profession and explicit consent. Duration choices: 10 (default), 20, 30 or 60 minutes. Every grant retains a lifetime cap of 500,000 ugnot (0.5 testnet GNOT). The selected duration is used in the signed expiry, and the countdown follows verified expiry. No silent extension: end or review the old grant before authorizing a new session. Only allowlisted actions may be delegated. GROW pack purchases and reviewed NFT/market transactions remain manual.
 
 Session keys stay in memory. End session must follow confirmed revocation; a discarded signer must not be reactivated.
 

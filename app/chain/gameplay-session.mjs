@@ -158,7 +158,7 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    return await Promise.race([wallet,proof,timeout]);
   }finally{stopped=true;clearInterval(timer);clearTimeout(deadline);}
  }
- function status(){return {active:!!session&&!!signer&&!unresolved&&now()<session.expiresAt,busy,unresolved,expiresAt:session?.expiresAt??null,address:session?.address??null,pendingHash,stage};}
+ function status(){return {active:!!session&&!!signer&&!unresolved&&now()<session.expiresAt,busy,unresolved,expiresAt:session?.expiresAt??null,durationSeconds:session?.durationSeconds??null,address:session?.address??null,pendingHash,stage};}
  async function enable({confirmed=false,minutes=10,budgetUgnot=500000n,expectedMaster,beforeApproval=()=>{},onHash=()=>{}}={}){
   return locked(async()=>{
    if(confirmed!==true||!Number.isInteger(minutes)||minutes<1||minutes>60||typeof budgetUgnot!=="bigint"||budgetUgnot<1n||budgetUgnot>2000000n)throw Error("Explicit bounded session consent is required");
@@ -172,7 +172,7 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
    if(!validAddress(address)||address===master)throw Error("Invalid delegated account");
    const wrapped=sdk.secp256k1PubKeyToAny(key),grant=await adminRequest(provider,gameplayGrant(master,wrapped,expiresAt,budgetUgnot,realm));
    if(await account()!==master)throw Error("Wallet account changed before approval");
-   session={master,address,publicKey:b64(key),wrapped,expiresAt,budget:budgetUgnot,realm};
+   session={master,address,publicKey:b64(key),wrapped,expiresAt,durationSeconds:minutes*60,budget:budgetUgnot,realm};
    // Unknown approval outcomes must not trigger another grant.
    unresolved=true;
    try{

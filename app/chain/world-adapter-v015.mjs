@@ -37,7 +37,7 @@ export function createV015WorldAdapter({rpc=createRpc(),transport, ...options}={
   async acknowledgeUnknown(scope){check(scope);await manual.acknowledgeUnknown(true);},
   sessionStatus:()=>manual.sessionStatus?.()??{available:false},
   isDelegated:command=>manual.isDelegated?.(command)===true,
-  enableGameplay(scope,confirmed){check(scope);return manual.enableGameplay(confirmed);},
+  enableGameplay(scope,confirmed,minutes){check(scope);return manual.enableGameplay(confirmed,minutes);},
   endGameplay(scope,confirmed){check(scope);return manual.endGameplay(confirmed);}
  });
 }

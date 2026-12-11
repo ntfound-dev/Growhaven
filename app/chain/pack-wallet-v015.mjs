@@ -1,3 +1,4 @@
+import {checkedAutoSignMinutes} from "./session-duration.mjs";
 import {v015SessionActionAllowed} from "./gameplay-session.mjs";
 import {gameplayV015Call,preflightV015NftListing} from "./gameplay-v015.mjs";
 // Manual-only candidate checkout. The default configuration is disabled.
@@ -43,7 +44,8 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
    return networkReceipt(current,hash,"pending");
   }finally{authorized=null;}
  }
- async function sessionAdmin(kind,confirmed){
+ async function sessionAdmin(kind,confirmed,minutes=10){
+  if(kind==="enable")minutes=checkedAutoSignMinutes(minutes);
   const c=await live();
   if(confirmed!==true||journal.read(c)||typeof gameplayFactory!=="function")throw Error("Session unavailable or transaction pending");
   if(kind==="enable"){
@@ -56,7 +58,7 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
   }else if(!gameplaySession)throw Error("No session to end");
   const hooks={expectedMaster:c.account,beforeApproval:()=>journal.begin(c),onHash:hash=>journal.save(c,hash)};
   try{
-   const result=await (kind==="enable"?gameplaySession.enable({...hooks,confirmed:true,minutes:10,budgetUgnot:500000n}):gameplaySession.end(hooks));
+   const result=await (kind==="enable"?gameplaySession.enable({...hooks,confirmed:true,minutes,budgetUgnot:500000n}):gameplaySession.end(hooks));
    const state=gameplaySession.status();
    if(result?.hash||result?.verifiedGrant===true&&state.active===true||result?.verifiedEnded===true&&!state.address&&!state.unresolved){if(journal.read(c))journal.clear(c);}
    if(kind==="end"&&!state.address)sessionProfession=null;
@@ -84,7 +86,7 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
   scope:()=>scope,
   sessionStatus,
   isDelegated:command=>gameplaySession?.status().active===true&&v015SessionActionAllowed(sessionProfession,command),
-  enableGameplay:confirmed=>task(()=>sessionAdmin("enable",confirmed)),
+  enableGameplay:(confirmed,minutes)=>task(()=>sessionAdmin("enable",confirmed,minutes)),
   endGameplay:confirmed=>task(()=>sessionAdmin("end",confirmed)),
   gameplay:(command,confirmed)=>task(async()=>{
    const c=await live();

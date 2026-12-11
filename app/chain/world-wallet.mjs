@@ -1,3 +1,4 @@
+import {checkedAutoSignMinutes} from "./session-duration.mjs";
 import {lastKnownState} from "./last-known-state.mjs";
 import {isFullSceneRealm} from "./scene-realm.mjs";
 import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash,isFullWorldRealm,WORLD_V012_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
@@ -16,12 +17,13 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
  const journal=pendingJournal(storage);let scope=null,busy=false,gameplay=null,identity={state:"unknown",account:null};
  const sessionStatus=()=>({available:isFullWorldRealm(realm)&&!!gameplayFactory,...gameplay?.status()});
  const isDelegated=command=>!!gameplay?.status().active&&worldSessionActionAllowed(realm,command?.action);
- async function sessionAdmin(s,kind,confirmed){
+ async function sessionAdmin(s,kind,confirmed,minutes=10){
+  if(kind==="enable")minutes=checkedAutoSignMinutes(minutes);
   const current=check(s);if(!isFullWorldRealm(realm)||!gameplayFactory||busy||journal.read(current))throw Error("Session unavailable or transaction pending");
   if(confirmed!==true)throw Error("Explicit session consent required");busy=true;
   try{await rpc.status();if(!gameplay)gameplay=await gameplayFactory();
    const hooks={expectedMaster:current.account,beforeApproval:()=>journal.begin(current),onHash:hash=>journal.save(current,hash)};
-   const result=await (kind==="enable"?gameplay.enable({...hooks,confirmed:true,minutes:10,budgetUgnot:500000n}):gameplay.end(hooks));
+   const result=await (kind==="enable"?gameplay.enable({...hooks,confirmed:true,minutes,budgetUgnot:500000n}):gameplay.end(hooks));
    const state=gameplay.status();
    if(result?.hash||(kind==="enable"&&result?.verifiedGrant===true&&state.active===true)||(kind==="end"&&result?.verifiedEnded===true&&state.active===false&&!state.address&&!state.unresolved))journal.clear(current);return result;
   }catch(error){if(error?.definitiveSessionFailure===true)journal.clear(current);throw error;}finally{busy=false;}
@@ -36,7 +38,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
  function recovery(s){return journal.read(check(s));}
  return {
   available:true,walletIdentity:()=>({...identity}),identityScope:()=>identity.state==="connected"?chainScope(GNO_CHAIN_ID,realm,identity.account):null,connect:()=>open(),resume:()=>open(true),recovery,sessionStatus,isDelegated,
-  enableGameplay:(s,confirmed)=>sessionAdmin(s,"enable",confirmed),endGameplay:(s,confirmed)=>sessionAdmin(s,"end",confirmed),
+  enableGameplay:(s,confirmed,minutes)=>sessionAdmin(s,"enable",confirmed,minutes),endGameplay:(s,confirmed)=>sessionAdmin(s,"end",confirmed),
   async read(s,before,assetBefore){
    const current=check(s);
    const [p,v]=await Promise.all([reader.profile(current.account),reader.village({orderBefore:before,assetBefore})]);
@@ -117,7 +119,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
    detailRead=read;try{return await read;}finally{if(detailRead===read)detailRead=null;}
   },
   isDelegated:command=>api.isDelegated?.(command)===true,
-  enableGameplay:confirmed=>task(async()=>{if(!scope||!profile?.snapshot.claimed||pending())throw Error("Claim and sync your farm first");return api.enableGameplay(scope,confirmed);}),
+  enableGameplay:(confirmed,minutes)=>task(async()=>{if(!scope||!profile?.snapshot.claimed||pending())throw Error("Claim and sync your farm first");return api.enableGameplay(scope,confirmed,minutes);}),
   endGameplay:confirmed=>task(async()=>{if(!scope||pending())throw Error("Resolve the transaction first");return api.endGameplay(scope,confirmed);}),
   connect:()=>task(async()=>{scope=null;profile=null;displayProfile=null;try{scope=await api.connect();}catch(e){restore();throw e;}restore();if(!pending())return refresh();}),
   resume:()=>task(async()=>{scope=null;profile=null;displayProfile=null;try{scope=await api.resume();}catch(e){restore();throw e;}restore();if(!pending())return refresh();}),

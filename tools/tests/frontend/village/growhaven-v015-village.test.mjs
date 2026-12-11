@@ -6,7 +6,7 @@ const scope={realm:WORLD_V015_REALM,chainId:"onyx-1",account:"g1"+"a".repeat(38)
 function setup(role,estate){
  const sent=[];
  const data={height:10,snapshot:{claimed:true},inventory:{claimed:true,role},starter:{state:"CLAIMED",role},propertyId:1,profession:{state:"CLAIMED",role,claimed:true}};
- const api={resume:async()=>scope,recovery:()=>null,read:async()=>data,submit:async(s,c)=>{assert.equal(s,scope);sent.push(c);},enableGameplay:async(s,c)=>{assert.equal(s,scope);assert.equal(c,true);sent.push("session");}};
+ const api={resume:async()=>scope,recovery:()=>null,read:async()=>data,submit:async(s,c)=>{assert.equal(s,scope);sent.push(c);},enableGameplay:async(s,c,minutes)=>{assert.equal(s,scope);assert.equal(c,true);assert.equal(minutes,30);sent.push("session");}};
  return {sent,session:createVillageSession(api,null,{estate})};
 }
 test("candidate village uses claimed role for estate production",async()=>{
@@ -16,7 +16,7 @@ test("candidate village uses claimed role for estate production",async()=>{
  }
 });
 test("candidate village delegates session administration to scoped adapter",async()=>{
- const {session,sent}=setup("Chef","chef");await session.resume();await assert.rejects(session.gameplayAdmin(true,false),/unavailable/);await session.gameplayAdmin(true,true);assert.deepEqual(sent,["session"]);
+ const {session,sent}=setup("Chef","chef");await session.resume();await assert.rejects(session.gameplayAdmin(true,false),/unavailable/);await session.gameplayAdmin(true,true,30);assert.deepEqual(sent,["session"]);
 });
 
 test("V015 refuses stale or missing post-receipt heights without replaying a write",async()=>{

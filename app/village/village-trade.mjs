@@ -58,7 +58,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  const sessionPresentation=full?mountAutoSignPresentation(el("village-session-dialog"),el("village-session-consent")):null;
  function renderSession(s,locked,workingNow){
   const g=s.gameplay??{},enable=el("v012-session-enable"),end=el("v012-session-end"),consent=el("village-session-consent"),state=el("v012-session-state"),hint=el("village-session-hint"),notice=el("village-session-message");
-  const {live,grant}=sessionPresentation.update(g);
+  const {live,grant}=sessionPresentation.update(g,locked||!g.available);
   el("v012-session").hidden=!s.scope;
   const status=g.stage||(g.unresolved?"Review Adena session":live?"":g.address?"Inactive. Revoke the previous grant first.":"");
   if(state.textContent!==status)state.textContent=status;
@@ -150,7 +150,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
    renderSession(s,locked,busy);
   },1000);
   el("village-session-consent").onchange=()=>render();
-  el("v012-session-enable").onclick=()=>{if(el("v012-session-enable").disabled||!el("village-session-consent").checked)return;void task(async()=>{sessionMessage="Approve session in Adena…";msg(sessionMessage);render();await session.gameplayAdmin(true,true);sessionMessage="Gameplay session authorized.";msg(sessionMessage);},true);};
+  el("v012-session-enable").onclick=()=>{if(el("v012-session-enable").disabled||!el("village-session-consent").checked)return;const minutes=sessionPresentation.minutes();void task(async()=>{sessionMessage="Approve session in Adena…";msg(sessionMessage);render();await session.gameplayAdmin(true,true,minutes);sessionMessage="Gameplay session authorized.";msg(sessionMessage);},true);};
   el("v012-session-end").onclick=()=>{if(el("v012-session-end").disabled)return;if(confirm("Revoke this gameplay session in Adena?"))void task(async()=>{sessionMessage="Revoking in Adena…";msg(sessionMessage);render();await session.gameplayAdmin(false,true);el("village-session-consent").checked=false;sessionMessage="Session revoked.";msg(sessionMessage);},true);};
  }
  const connect=(reportSession=false)=>task(async()=>{setPhase("connect","Checking Adena…");await session.connect();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");},reportSession);el("village-connect").onclick=()=>void connect();

@@ -1,3 +1,4 @@
+import {mountOwnerEstatePresence} from "./assets/owner-estate-presence.mjs";
 import {attachCosmeticRig} from "./assets/cosmetic-rig-v015.mjs";
 import {presenceAppearance,appearancePalette,appearanceSlots,presenceAdornments} from "./presence-appearance.mjs";
 import {mountEstateVisitDirectory} from "./assets/estate-visit-directory.mjs";
@@ -605,6 +606,7 @@ async function startScene(){
   if(m.facility==="workshop")workshopEffects?.(m,elapsed/1000);else if(m.facility!=="home")cafeEffects?.(m,elapsed/1000);
   if(kind!=="sit"&&elapsed>=(homeMotionDuration(kind)??cafeDuration(kind)))stopCafe(!m.confirmed);
  }
+ const estatePresence=v015&&estate?mountOwnerEstatePresence({T,scene,edge:layout.edge-.5,position:()=>avatar.position,yaw:()=>avatar.rotation.y,parts:avatarRig.parts,adornments:sceneCosmetics.adornments,scope:()=>{const s=trading.state();return estateCanProduce(s.data,estate.role.toLowerCase())?s.scope:null;},host:document.querySelector(".presence-card"),button:el("presence-toggle"),status:el("presence-status")}):null;
  const visitors=new Map();
  function updateVisitors(list){
   const ids=new Set(list.map(v=>v.id));
@@ -628,7 +630,7 @@ async function startScene(){
   }
  }
  const presence=createPresence({world:v012?release:"legacy",onVisitors:updateVisitors,onStatus:message=>{el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
- el("presence-toggle").disabled=!!estate;el("presence-toggle").onclick=()=>{if(!estate)return presence.active()?presence.stop():presence.start();};
+ if(!estatePresence){el("presence-toggle").disabled=!!estate;el("presence-toggle").onclick=()=>{if(!estate)return presence.active()?presence.stop():presence.start();};}else document.querySelector(".presence-card").hidden=false;
  addEventListener("pagehide",()=>presence.stop());document.addEventListener("visibilitychange",()=>{if(document.hidden&&presence.active())presence.stop();});
  const pressed=new Set(),mapping={w:"up",arrowup:"up",s:"down",arrowdown:"down",a:"left",arrowleft:"left",d:"right",arrowright:"right"};
  addEventListener("keydown",e=>{const key=mapping[e.key.toLowerCase()];if(key&&el("station-panel").hidden&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(key);}});
@@ -682,7 +684,7 @@ async function startScene(){
   const x=avatar.position.x,z=avatar.position.z,n=cafeMode?{x,z}:moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles);
   avatar.position.x=n.x;avatar.position.z=n.z;
   if(cafeMode)cafePose(now,dt);else gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
-  void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now,v015?presenceAppearance(avatar.rotation.y,avatarRig.parts,sceneCosmetics.adornments()):undefined);
+  if(estatePresence)estatePresence.tick(now,dt);else void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now,v015?presenceAppearance(avatar.rotation.y,avatarRig.parts,sceneCosmetics.adornments()):undefined);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);if(Number.isFinite(v.yaw)&&Math.hypot(dx,dz)<.005)v.node.rotation.y+=angleDelta(v.node.rotation.y,v.yaw)*(1-Math.exp(-dt*10));}
   const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;if(r.id==="well"||r.id==="workshop"){for(const wall of r.walls)wall.visible=true;for(const detail of r.exterior)detail.visible=true;for(const m of r.fadeMeshes){const faded=inside;if(m.material.transparent!==faded){m.material.transparent=faded;m.material.opacity=faded ? .32 : 1;m.material.depthWrite=!faded;m.material.needsUpdate=true;}}}else{for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;for(const detail of r.exterior)detail.visible=!inside;}}
    const next=layout.near(avatar.position.x,avatar.position.z);if(estate){renderer.domElement.dataset.estateX=avatar.position.x.toFixed(2);renderer.domElement.dataset.estateZ=avatar.position.z.toFixed(2);}

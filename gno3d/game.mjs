@@ -1,3 +1,4 @@
+import {mountOwnerEstatePresence} from "./assets/owner-estate-presence.mjs";
 import {readRanchAssets,unassignedColonies,readRanchEstate} from "./chain/ranch-estate-v013.mjs";
 import {annexClearance} from "./ranch-annex-layout.mjs";
 import {releaseHome,releaseVillage,releaseRealm} from "./chain/release-route.mjs";
@@ -755,6 +756,9 @@ const legs=[],arms=[],knees=[],elbows=[];
 for(const x of [-.15,.15]){const g=new T.Group();g.position.set(x,SEAT_RIG.hip,0);body.add(g);cosmeticParts.bottom.push(box(g,0,-SEAT_RIG.thigh/2,0,.22,SEAT_RIG.thigh,.24,0x344a51));const knee=new T.Group();g.add(knee);knee.position.y=-SEAT_RIG.thigh;cosmeticParts.bottom.push(box(knee,0,-SEAT_RIG.shin/2,0,.20,SEAT_RIG.shin,.22,0x344a51));cosmeticParts.feet.push(box(knee,0,-SEAT_RIG.shin,.07,.25,SEAT_RIG.boot,.36,0x604936));legs.push(g);knees.push(knee)}
 for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);cosmeticParts.top.push(box(g,0,-.125,0,.22,.25,.25,avatar.shirt));const elbow=new T.Group();elbow.position.y=-.25;g.add(elbow);box(elbow,0,-.115,0,.18,.25,.19,0xe2a778);arms.push(g);elbows.push(elbow)}
 const sceneCosmetics=bindSceneCosmetics(T,{body,parts:cosmeticParts,box,mesh});
+const estatePresence=v015Mode?mountOwnerEstatePresence({T,scene,edge:WORLD_LIMIT-.5,position:()=>player.position,yaw:()=>body.rotation.y,parts:cosmeticParts,adornments:sceneCosmetics.adornments,
+ scope:()=>{const s=chainWorld?.state(),p=s?.profile;return !ranchPreview&&((activeWorkspace==="starter"&&p?.inventory?.role==="Farmer")||(activeWorkspace==="rancher"&&p?.inventory?.role==="Rancher"))&&p?.starter?.state==="CLAIMED"&&p?.propertyId>0?s.scope:null;},
+ host:document.querySelector("#farm-top-navigation>.mode")}):null;
 // Woven harvest basket, attached to the back, with visible bundles tied to inventory.
 const basket=new T.Group();body.add(basket);basket.position.set(0,.79,-.37);
 const basketBody=mesh(basket,new T.CylinderGeometry(.31,.23,.49,12),0xb68a4c,0,0,0);
@@ -1449,7 +1453,7 @@ function frame(){
  if(now-lastUI>100){lastUI=now;updateLandGuide();farmMap?.update();
  updateCrops(now);ui()}
  farmWeather?.update({enabled:activeWorkspace==="starter",indoors:!!currentRoom,player:player.position,dt,now:Date.now()});
- meadowWind(performance.now()/1000);atmosphere.update(camera,performance.now()/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());
+ estatePresence?.tick(performance.now(),dt);meadowWind(performance.now()/1000);atmosphere.update(camera,performance.now()/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());
 }
 if(worldMode){
  buildArea="shared";

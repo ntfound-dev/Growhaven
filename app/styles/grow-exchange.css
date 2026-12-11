@@ -5,6 +5,9 @@
  box-shadow:0 4px 0 var(--paper-frame-shadow);font:14px/1.4 var(--paper-body);
 }
 .grow-exchange[open]{display:flex;flex-direction:column}
+dialog.grow-exchange>div{display:flex;flex-direction:column;min-height:0;flex:1}
+dialog.grow-exchange .exchange-header{flex:none}
+dialog.grow-exchange .exchange-body{flex:1}
 .grow-exchange::backdrop{background:var(--paper-backdrop)}
 .grow-exchange [hidden],.station-exchange-links [hidden]{display:none!important}
 body:has(.grow-exchange[open]) #station-panel{visibility:hidden}

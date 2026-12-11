@@ -20,7 +20,7 @@ export function renderGrowConversion(root,{quote,busy,locked,walletConnected,onR
  const arrow=make("div","conversion-direction","↓");arrow.setAttribute("aria-hidden","true");panel.append(arrow,currency("You receive","0.1","GROW",growArt,"receive"),metric("Available pool",quote?formatMicro(quote.reserve)+" GROW":"— GROW","pool"));
  let hint="";
  if(busy)hint="Checking exchange…";
- else if(!quote)hint=walletConnected?"Refresh to check the exchange.":"Check your wallet to continue.";
+ else if(!quote)hint=walletConnected?"Refresh to check the exchange.":"Refresh to sync your wallet.";
  else if(BigInt(quote.reserve)===0n)hint="The exchange pool is empty. Your Coin stays in your bag.";
  else if(!quote.eligible)hint="Complete the starter requirements to unlock conversion.";
  else if(quote.coins<1000)hint="You need at least 1,000 Coin.";

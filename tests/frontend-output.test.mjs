@@ -8,7 +8,7 @@ test("published paths cover the game and omit development files", () => {
   assert.equal(isFrontendFile(path), true, path);
  }
  for (const path of ["package.json", ".git/config", "docs/current-status.md", "tests/foo.mjs",
-  "api/village-presence.mjs", "contracts/world/world.gno", "contracts/legacy/realm-v3/world.gno",
+  "api/village-presence.mjs", "contracts/gno/world/world.gno", "contracts/gno/legacy/realm-v3/world.gno",
   "gno3d/assets/../../script/serve.mjs", "gno3d/assets/notes.md"]) {
   assert.equal(isFrontendFile(path), false, path);
  }

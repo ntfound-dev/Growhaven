@@ -48,14 +48,14 @@ def build(dst):
     dst = Path(dst).resolve()
     if dst.exists() or dst == ROOT or ROOT in dst.parents:
         raise ValueError("Specify a new directory outside repository")
-    source = ROOT / "contracts/settlement"
+    source = ROOT / "contracts/gno/settlement"
     if {p.name for p in source.iterdir()} != MARKET_FILES:
         raise ValueError("Unexpected settlement source set")
     commit = subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()
     if not re.fullmatch("[0-9a-f]{40}",commit):
         raise ValueError("Invalid source commit")
     # A manifest must identify committed bytes, never a dirty source tree.
-    dirty = subprocess.check_output(["git","-C",str(ROOT),"status","--porcelain","--untracked-files=all","--","contracts/world","contracts/settlement","contracts/grow","script/prepare-world-full-release.py","script/prepare-world-v01-local.py","script/prepare-v01-release.py"],text=True)
+    dirty = subprocess.check_output(["git","-C",str(ROOT),"status","--porcelain","--untracked-files=all","--","contracts/gno/world","contracts/gno/settlement","contracts/gno/grow","script/prepare-world-full-release.py","script/prepare-world-v01-local.py","script/prepare-v01-release.py"],text=True)
     if dirty:
         raise ValueError("Uncommitted release source")
     with tempfile.TemporaryDirectory(prefix="growhaven-v01-stage-") as tmp:

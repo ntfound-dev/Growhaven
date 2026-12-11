@@ -19,15 +19,15 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "296f29ac3a70e2110bdc84c0975aa43625b31132"
           echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
       - name: Compile and test realm
-        working-directory: contracts/legacy/realm
+        working-directory: contracts/gno/legacy/realm
         run: |
           gno version
           gno test -v .
       - name: Compile and test candidate P2 economy realm
-        working-directory: contracts/legacy/realm-v2
+        working-directory: contracts/gno/legacy/realm-v2
         run: gno test -v .
       - name: Compile and test candidate World realm
-        working-directory: contracts/legacy/realm-v3
+        working-directory: contracts/gno/legacy/realm-v3
         run: gno test -v .
       - name: Compile and test local-only World continuation
         run: |

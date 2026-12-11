@@ -43,7 +43,7 @@ jobs:
           echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
       - name: Test exact GROW production source
         run: |
-          (cd contracts/grow && gno test -v .)
+          (cd contracts/gno/grow && gno test -v .)
           python3 script/check-deploy-workflow.py
       - name: Simulate GROW addpkg only (never broadcast)
         env:

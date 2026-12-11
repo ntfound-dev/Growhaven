@@ -48,8 +48,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIMULATION_RUN/jobs" | jq -e '([.jobs[]|select(.conclusion=="success")|.name]) as $n | ($n|index("gate"))!=null and ($n|index("simulate"))!=null' >/dev/null
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          grep -Fx 'const growPackPurchasesEnabled=true' contracts/modules/onboarding-cosmetics/grow-pack-catalog.gno
-          grep -Fx 'const growPackChain="onyx-1"' contracts/modules/onboarding-cosmetics/cosmetics.gno
+          grep -Fx 'const growPackPurchasesEnabled=true' contracts/gno/modules/onboarding-cosmetics/grow-pack-catalog.gno
+          grep -Fx 'const growPackChain="onyx-1"' contracts/gno/modules/onboarding-cosmetics/cosmetics.gno
           echo "Exact activated source simulation verified. Fresh testnet realm only; no migration or mainnet broadcast."
       - name: Install pinned official Gno toolchain
         run: |

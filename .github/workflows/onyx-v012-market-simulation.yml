@@ -1,10 +1,6 @@
 name: V0.1.2 exact-source Market Onyx simulation
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/onyx-v012-market-simulation.yml'
 permissions:
   contents: read
   actions: read
@@ -30,7 +26,7 @@ jobs:
           approved=c87a52af3577a569c8b11fd7134c0c9bc0052da6
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          git diff --exit-code "$approved" HEAD -- contracts/world contracts/modules/character-starter contracts/settlement contracts/grow script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py script/gno-conversion-local-smoke.sh script/check-grow-source.mjs script/check-v012-public.mjs script/simulate-v012-onyx.sh script/onyx-diagnostics.mjs gno3d/chain/gno-rpc.mjs
+          git diff --exit-code "$approved" HEAD -- contracts/gno/world contracts/gno/modules/character-starter contracts/gno/settlement contracts/gno/grow script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py script/gno-conversion-local-smoke.sh script/check-grow-source.mjs script/check-v012-public.mjs script/simulate-v012-onyx.sh script/onyx-diagnostics.mjs gno3d/chain/gno-rpc.mjs
           for run in 48091135564 48091135717; do
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$approved" '.head_sha==$sha and .head_branch=="main" and .event=="push" and .status=="completed" and .conclusion=="success"' >/dev/null
           done

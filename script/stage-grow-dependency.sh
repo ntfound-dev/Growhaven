@@ -12,7 +12,7 @@ case "$workspace" in /tmp/*|"$RUNNER_TEMP"/*) ;; *) echo "Workspace must be temp
 printf '# Disposable Growhaven local dependency workspace\n' >"$workspace/gnowork.toml"
 mkdir "$workspace/grow"
 for name in token.gno rewards.gno reward-proof.gno premium.gno conversion.gno gnomod.toml; do
-  cp "$root/contracts/grow/$name" "$workspace/grow/$name"
-  cmp "$root/contracts/grow/$name" "$workspace/grow/$name"
+  cp "$root/contracts/gno/grow/$name" "$workspace/grow/$name"
+  cmp "$root/contracts/gno/grow/$name" "$workspace/grow/$name"
 done
 echo "Staged exact GROW dependency in temporary gnowork workspace"

@@ -3,11 +3,11 @@ on:
   push:
     branches: [main]
     paths:
-      - 'contracts/modules/player-progression/**'
-      - 'contracts/modules/character-starter/**'
-      - 'contracts/world/**'
-      - 'contracts/settlement/**'
-      - 'contracts/grow/**'
+      - 'contracts/gno/modules/player-progression/**'
+      - 'contracts/gno/modules/character-starter/**'
+      - 'contracts/gno/world/**'
+      - 'contracts/gno/settlement/**'
+      - 'contracts/gno/grow/**'
       - 'script/prepare-v013-*.py'
       - 'script/prepare-v012-release.py'
       - 'script/prepare-world-*.py'

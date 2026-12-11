@@ -14,4 +14,4 @@ Prices and quantities follow current quotes. Conversion requires an available po
 
 V015 includes a catalog of 15 GROW packs: 3 cosmetic and 12 profession packs. Prices and contents are read from the contract. Purchases require manual Adena approval; free starters are separate. Checkout depends on release verification.
 
-[Market adapter](../gno3d/chain/market-v01-adapter.mjs) · [Pack catalog](../contracts/modules/onboarding-cosmetics/grow-pack-catalog.gno) · [Historical economy notes](teknis/legacy/grow-currency.md)
+[Market adapter](../gno3d/chain/market-v01-adapter.mjs) · [Pack catalog](../contracts/gno/modules/onboarding-cosmetics/grow-pack-catalog.gno) · [Historical economy notes](teknis/legacy/grow-currency.md)

@@ -1,7 +1,7 @@
 import {mountNftMarket} from "../nft-market-ui.mjs";
 import {WORLD_FULL_NFT_LIVE} from "../chain/nft-portfolio.mjs";
 import {renderCanonicalAnimalMarket} from "./animal-workspace.mjs";
-// Catalog follows contracts/world/assets.gno and social-assets.gno.
+// Catalog follows contracts/gno/world/assets.gno and social-assets.gno.
 // It is a design/source catalog, not an on-chain quote or owned inventory.
 export const ANIMALS=Object.freeze({
  hen:Object.freeze({name:"Hen",price:12,feed:"1 Corn",time:"60s",yield:"2 Eggs",purpose:"Produces eggs for your farm."}),

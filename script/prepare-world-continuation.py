@@ -5,7 +5,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 dst = pathlib.Path(sys.argv[1]).resolve()
 if dst.exists() or dst == root or root in dst.parents:
     raise SystemExit("Use a new temporary directory outside the repository")
-shutil.copytree(root / "contracts/legacy/realm-v3", dst)
+shutil.copytree(root / "contracts/gno/legacy/realm-v3", dst)
 def edit(name, pairs):
     p = dst / name
     s = p.read_text()
@@ -99,5 +99,5 @@ edit("world_test.gno", [
     ("hens[id].owner!=b", "assetOwner(id)!=b"),
 ])
 for name in ("productive-nft.gno", "productive-nft_test.gno", "continuation.gno", "continuation_test.gno", "social-assets.gno", "social-assets_test.gno", "maintenance_test.gno", "nft-compat_test.gno"):
-    shutil.copy(root / "contracts/legacy/world-continuation" / name, dst / name)
+    shutil.copy(root / "contracts/gno/legacy/world-continuation" / name, dst / name)
 print("Prepared local-only World continuation at", dst)

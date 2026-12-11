@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import sys
 root=Path(__file__).resolve().parent.parent
-src=root/"contracts/grow"
+src=root/"contracts/gno/grow"
 realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow"
 if len(sys.argv)!=2:
     raise SystemExit("Specify one new temporary directory")

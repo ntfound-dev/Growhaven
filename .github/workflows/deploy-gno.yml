@@ -62,11 +62,11 @@ jobs:
       - name: Verify source and realm
         run: |
           npm run check
-          (cd contracts/legacy/realm && gno test -v .)
-          (cd contracts/legacy/realm-v2 && gno test -v .)
-          (cd contracts/legacy/realm-v3 && gno test -v .)
+          (cd contracts/gno/legacy/realm && gno test -v .)
+          (cd contracts/gno/legacy/realm-v2 && gno test -v .)
+          (cd contracts/gno/legacy/realm-v3 && gno test -v .)
           if [[ "${{ inputs.package }}" == grow ]]; then
-            (cd contracts/grow && gno test -v .)
+            (cd contracts/gno/grow && gno test -v .)
           fi
           if [[ "${{ inputs.package }}" == world_full ]]; then
             tmp="$(mktemp -d)"

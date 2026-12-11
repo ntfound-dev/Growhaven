@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'contracts/modules/player-progression/referral-rewards.gno'
-      - 'contracts/modules/player-progression/identity-review.gno'
+      - 'contracts/gno/modules/player-progression/referral-rewards.gno'
+      - 'contracts/gno/modules/player-progression/identity-review.gno'
       - 'release-tools/v013-referral-local.sh'
       - '.github/workflows/v013-referral-activation.yml'
 permissions:

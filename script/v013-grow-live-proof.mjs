@@ -1,7 +1,7 @@
 // Compare deployed GROW source with the exact local dependency, read-only.
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
-const manifest=JSON.parse(await readFile("contracts/release/grow-onyx-simulation.json","utf8"));
+const manifest=JSON.parse(await readFile("contracts/gno/release/grow-onyx-simulation.json","utf8"));
 const realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow";
 const rpcURL="https://rpc.onyx.testnets.gno.land:443";
 if(manifest.realm!==realm||manifest.chain!=="onyx-1")throw Error("Unexpected release manifest");
@@ -20,7 +20,7 @@ if(status.node_info?.network!=="onyx-1"||status.sync_info?.catching_up!==false)t
 if(JSON.parse(await query("vm/qpkgmeta_json",realm)).status!=="live")throw Error("GROW not live");
 const names=["conversion.gno","premium.gno","reward-proof.gno","rewards.gno","token.gno","gnomod.toml"];
 for(const name of names){
- const local=await readFile("contracts/grow/"+name);
+ const local=await readFile("contracts/gno/grow/"+name);
  const blob=createHash("sha1").update("blob "+local.length+"\0").update(local).digest("hex");
  if(blob!==manifest.files[name])throw Error("Local dependency differs from historical manifest: "+name);
  if(name.endsWith(".gno")){

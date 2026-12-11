@@ -39,7 +39,7 @@ jobs:
           [[ "$MAX_DEPOSIT_GNOT" =~ ^(7[2-9]|80)$ ]]
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           source_commit=95ffc5a3096ccc5004d315934dd29005a3028a23
-          git diff --exit-code "$source_commit" HEAD -- contracts/world contracts/settlement contracts/grow script/prepare-world-full-release.py script/prepare-world-v01-local.py script/prepare-v01-release.py script/check-v01-public.mjs
+          git diff --exit-code "$source_commit" HEAD -- contracts/gno/world contracts/gno/settlement contracts/gno/grow script/prepare-world-full-release.py script/prepare-world-v01-local.py script/prepare-v01-release.py script/check-v01-public.mjs
           for run in 48071660499 48074518164; do
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$source_commit" '.head_sha==$sha and .head_branch=="main" and .status=="completed" and .conclusion=="success"' >/dev/null
           done

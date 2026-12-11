@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as tmp:
     expected = {"token.gno", "rewards.gno", "reward-proof.gno", "premium.gno", "conversion.gno", "gnomod.toml"}
     assert {f.name for f in dst.iterdir()} == expected
     for name in expected:
-        assert (dst/name).read_bytes() == (pathlib.Path("contracts/grow")/name).read_bytes()
+        assert (dst/name).read_bytes() == (pathlib.Path("contracts/gno/grow")/name).read_bytes()
     cmd = ["python3", "script/check-grow-release-manifest.py", str(dst)]
     subprocess.run(cmd, check=True)
     subprocess.run(cmd + ["deploy"], check=True)  # Historical manifest evidence only.
@@ -74,12 +74,12 @@ with tempfile.TemporaryDirectory() as tmp:
     import shutil
     isolated = pathlib.Path(tmp) / "isolated"
     (isolated/"script").mkdir(parents=True)
-    (isolated/"contracts/release").mkdir(parents=True)
+    (isolated/"contracts/gno/release").mkdir(parents=True)
     checker = isolated/"script/check-grow-release-manifest.py"
     shutil.copyfile("script/check-grow-release-manifest.py", checker)
     for name in ("grow-onyx-simulation.json", "grow-onyx-addpkg-approval.json", "grow-onyx-resubmit-approval.json"):
-        shutil.copyfile(pathlib.Path("contracts/release")/name, isolated/"contracts/release"/name)
-    approval = isolated/"contracts/release/grow-onyx-addpkg-approval.json"
+        shutil.copyfile(pathlib.Path("contracts/gno/release")/name, isolated/"contracts/gno/release"/name)
+    approval = isolated/"contracts/gno/release/grow-onyx-addpkg-approval.json"
     approved = approval.read_text()
     isolated_cmd = ["python3", str(checker), str(dst)]
     subprocess.run(isolated_cmd + ["deploy"], check=True)
@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(isolated_cmd, check=True)
     approval.write_text(approved.replace("manual-addpkg-only", "other"))
     assert subprocess.run(isolated_cmd + ["deploy"], capture_output=True).returncode != 0
-    retry = isolated/"contracts/release/grow-onyx-resubmit-approval.json"
+    retry = isolated/"contracts/gno/release/grow-onyx-resubmit-approval.json"
     retry_original = retry.read_text()
     subprocess.run(isolated_cmd + ["resubmit"], check=True)
     retry.unlink()
@@ -233,7 +233,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["python3", "script/prepare-world-full-release.py", str(dst)], check=True)
     for f in dst.glob("*_test.gno"):
         f.unlink()
-    canonical = pathlib.Path('contracts/world')
+    canonical = pathlib.Path('contracts/gno/world')
     assert {p.name for p in dst.iterdir()} == {p.name for p in canonical.iterdir() if p.name == 'gnomod.toml' or (p.suffix == '.gno' and not p.name.endswith('_test.gno'))}
     cmd = ["python3", "script/check-world-release-manifest.py", str(dst)]
     result = subprocess.run(cmd, capture_output=True, text=True)
@@ -247,21 +247,21 @@ with tempfile.TemporaryDirectory() as tmp:
     (dst/"unexpected.gno").unlink()
     isolated = pathlib.Path(tmp)/"isolated"
     (isolated/"script").mkdir(parents=True)
-    (isolated/"contracts/release").mkdir(parents=True)
+    (isolated/"contracts/gno/release").mkdir(parents=True)
     checker = isolated/"script/check-world-release-manifest.py"
     shutil.copyfile("script/check-world-release-manifest.py", checker)
     for name in ("world-full-onyx-simulation.json", "world-full-onyx-addpkg-approval.json"):
-        shutil.copyfile(pathlib.Path("contracts/release")/name, isolated/"contracts/release"/name)
+        shutil.copyfile(pathlib.Path("contracts/gno/release")/name, isolated/"contracts/gno/release"/name)
     iso = ["python3",str(checker),str(dst)]
     assert subprocess.run(iso,capture_output=True).returncode != 0
-    approval=isolated/"contracts/release/world-full-onyx-addpkg-approval.json"
+    approval=isolated/"contracts/gno/release/world-full-onyx-addpkg-approval.json"
     approved=approval.read_text()
     approval.unlink()
     assert subprocess.run(iso,capture_output=True).returncode != 0
     approval.write_text(approved.replace("70000000","200000000"))
     assert subprocess.run(iso,capture_output=True).returncode != 0
     approval.write_text(approved)
-    manifest=isolated/"contracts/release/world-full-onyx-simulation.json"
+    manifest=isolated/"contracts/gno/release/world-full-onyx-simulation.json"
     manifest.write_text(manifest.read_text()+"\n")
     assert subprocess.run(iso,capture_output=True).returncode != 0
 print("Historical World Full approval rejects changed V0.1 source; no broadcast authorized")

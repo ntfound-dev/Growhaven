@@ -22,11 +22,11 @@ home="$work/keybase"
 mkdir -p "$home" "$work/pkg"
 rpc="$GNO_RPC_URL"
 case "${GNO_PACKAGE:-valley}" in
-  valley) package=valley; source_dir=contracts/legacy/realm ;;
-  economy) package=economy; source_dir=contracts/legacy/realm-v2 ;;
-  world) package=world; source_dir=contracts/legacy/realm-v3 ;;
-  world_full) package=world_full; source_dir=contracts/world ;;
-  grow) package=grow; source_dir=contracts/grow ;;
+  valley) package=valley; source_dir=contracts/gno/legacy/realm ;;
+  economy) package=economy; source_dir=contracts/gno/legacy/realm-v2 ;;
+  world) package=world; source_dir=contracts/gno/legacy/realm-v3 ;;
+  world_full) package=world_full; source_dir=contracts/gno/world ;;
+  grow) package=grow; source_dir=contracts/gno/grow ;;
   *) fail "Unsupported Growhaven package." ;;
 esac
 realm="gno.land/r/$GNO_DEPLOYER_ADDRESS/$package"

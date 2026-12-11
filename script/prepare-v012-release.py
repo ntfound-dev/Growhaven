@@ -56,7 +56,7 @@ def build(dst):
         subprocess.run([sys.executable,str(ROOT/"script/prepare-world-v01-local.py"),str(temp/"world")],check=True)
         dst.mkdir(parents=True)
         result=[]
-        for source,name in [(temp/"world",WORLD),(ROOT/"contracts/settlement",MARKET)]:
+        for source,name in [(temp/"world",WORLD),(ROOT/"contracts/gno/settlement",MARKET)]:
             target=dst/name
             target.mkdir()
             for p in sorted(source.iterdir()):
@@ -73,7 +73,7 @@ def build(dst):
                 (target/p.name).write_text(s)
             if name==WORLD:
                 for module_file in ("starter.gno","character.gno"):
-                    shutil.copyfile(ROOT/"contracts/modules/character-starter"/module_file,target/module_file)
+                    shutil.copyfile(ROOT/"contracts/gno/modules/character-starter"/module_file,target/module_file)
                 patch_world_source(target)
             if (target/"gnomod.toml").read_text()!=f'module = "{PREFIX+name}"\ngno = "0.9"\n':
                 raise ValueError("Unexpected realm")

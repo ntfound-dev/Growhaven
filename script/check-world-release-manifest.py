@@ -8,7 +8,7 @@ EXPECTED={"assets.gno","continuation.gno","conversion.gno","farm.gno","gnomod.to
 def blob(b):
     return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
 def verify(directory):
-    raw=(ROOT/"contracts/release/world-full-onyx-simulation.json").read_bytes()
+    raw=(ROOT/"contracts/gno/release/world-full-onyx-simulation.json").read_bytes()
     manifest=json.loads(raw)
     expected={
         "schema": 1,
@@ -26,7 +26,7 @@ def verify(directory):
     }
     if blob(raw)!=expected["simulation_manifest_blob"]:
         raise ValueError("World Full simulation manifest changed")
-    approval=json.loads((ROOT/"contracts/release/world-full-onyx-addpkg-approval.json").read_text())
+    approval=json.loads((ROOT/"contracts/gno/release/world-full-onyx-addpkg-approval.json").read_text())
     if approval!=expected:
         raise ValueError("World Full manual addpkg approval missing or changed")
     if (manifest["schema"]!=1 or manifest["broadcast_authorized"] is not False or

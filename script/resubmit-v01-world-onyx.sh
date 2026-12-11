@@ -10,7 +10,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 [[ "${MAX_DEPOSIT_GNOT:-}" =~ ^(7[2-9]|80)$ ]] || fail "Explicit deposit cap 72–80 GNOT required"
 [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ && "$(git -C "$root" rev-parse HEAD)" == "$GITHUB_SHA" ]] || fail "Wrong workflow checkout"
 REVIEW_COMMIT=95ffc5a3096ccc5004d315934dd29005a3028a23
-git -C "$root" diff --exit-code "$REVIEW_COMMIT" HEAD -- contracts/world contracts/settlement contracts/grow script/prepare-world-full-release.py script/prepare-world-v01-local.py script/prepare-v01-release.py script/check-v01-public.mjs || fail "Candidate source changed since simulation"
+git -C "$root" diff --exit-code "$REVIEW_COMMIT" HEAD -- contracts/gno/world contracts/gno/settlement contracts/gno/grow script/prepare-world-full-release.py script/prepare-world-v01-local.py script/prepare-v01-release.py script/check-v01-public.mjs || fail "Candidate source changed since simulation"
 [[ "${GNO_CHAIN_ID:-}" == onyx-1 && "${GNO_RPC_URL:-}" == https://rpc.onyx.testnets.gno.land:443 && "${GNO_DEPLOYER_ADDRESS:-}" == g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v ]] || fail "Wrong Onyx scope"
 V01_PACKAGE=growhaven_v0_1
 [[ -n "${GNO_MNEMONIC:-}" && -n "${GNO_KEY_PASSWORD:-}" && "$GNO_MNEMONIC" != *$'\n'* && "$GNO_KEY_PASSWORD" != *$'\n'* ]] || fail "Wallet secrets missing or invalid"

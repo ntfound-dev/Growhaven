@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           approved=447ae8b4089f0a820ec74098b3943b416de7d635
-          git diff --exit-code "$approved" HEAD -- contracts/world contracts/modules/character-starter contracts/modules/player-progression contracts/grow contracts/settlement script/prepare-v013-release.py script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py
+          git diff --exit-code "$approved" HEAD -- contracts/gno/world contracts/gno/modules/character-starter contracts/gno/modules/player-progression contracts/gno/grow contracts/gno/settlement script/prepare-v013-release.py script/prepare-v012-release.py script/prepare-world-v01-local.py script/prepare-world-full-release.py
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/48450135429" | jq -e --arg sha "$approved" '.head_sha==$sha and .status=="completed" and .conclusion=="success"' >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/48454562376" | jq -e '.head_sha=="ff0521a06780e9f9bb34450bbc17e3dfdd01087d" and .status=="completed" and .conclusion=="success"' >/dev/null
       - name: Build deterministic unsigned candidate and check Onyx package absence

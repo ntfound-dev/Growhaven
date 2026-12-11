@@ -15,7 +15,7 @@ def blob_hash(b):
 def verify(directory, mode="simulate"):
     if mode not in ("simulate", "deploy", "resubmit"):
         raise ValueError("Unknown GROW release mode")
-    raw = (ROOT / "contracts/release/grow-onyx-simulation.json").read_bytes()
+    raw = (ROOT / "contracts/gno/release/grow-onyx-simulation.json").read_bytes()
     m = json.loads(raw)
     if (m["schema"] != 1 or m["chain"] != "onyx-1" or
             m["realm"] != "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow" or
@@ -33,7 +33,7 @@ def verify(directory, mode="simulate"):
         if digest != expected:
             raise ValueError("GROW source differs from successful simulation: " + name)
     if mode == "deploy":
-        approval = json.loads((ROOT / "contracts/release/grow-onyx-addpkg-approval.json").read_text())
+        approval = json.loads((ROOT / "contracts/gno/release/grow-onyx-addpkg-approval.json").read_text())
         expected = {
             "schema": 1, "chain": m["chain"], "realm": m["realm"],
             "simulation_manifest_blob": blob_hash(raw),
@@ -46,7 +46,7 @@ def verify(directory, mode="simulate"):
         if approval != expected:
             raise ValueError("GROW addpkg authorization does not match exact simulation")
     if mode == "resubmit":
-        approval = json.loads((ROOT / "contracts/release/grow-onyx-resubmit-approval.json").read_text())
+        approval = json.loads((ROOT / "contracts/gno/release/grow-onyx-resubmit-approval.json").read_text())
         expected = {
             "schema": 1, "chain": m["chain"], "realm": m["realm"],
             "simulation_manifest_blob": blob_hash(raw),

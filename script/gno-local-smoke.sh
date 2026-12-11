@@ -24,7 +24,7 @@ address() {
 a="$(address farmer-a)"
 b="$(address farmer-b)"
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
-gnodev local -C "$root/contracts/legacy/realm" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26657 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
+gnodev local -C "$root/contracts/gno/legacy/realm" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26657 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
 ready=false
 for attempt in $(seq 1 90); do

@@ -70,7 +70,7 @@ jobs:
           python3 script/prepare-world-full-release.py "$tmp/world_full"
           (cd "$tmp/world_full" && gno test -v .)
       - name: Compile and test separate fixed-supply GROW candidate
-        working-directory: contracts/grow
+        working-directory: contracts/gno/grow
         run: gno test -v .
   gno-signed:
     name: Gno signed / ${{ matrix.suite }}

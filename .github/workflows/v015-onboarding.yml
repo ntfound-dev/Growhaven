@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'contracts/modules/**/*.gno'
-      - 'contracts/world/**/*.gno'
-      - 'contracts/settlement/**/*.gno'
+      - 'contracts/gno/modules/**/*.gno'
+      - 'contracts/gno/world/**/*.gno'
+      - 'contracts/gno/settlement/**/*.gno'
       - 'script/prepare-v012-release.py'
       - 'script/prepare-v013-release.py'
       - 'script/prepare-v014-release.py'

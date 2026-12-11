@@ -193,7 +193,7 @@ if [[ "$mode" == grow-market || "$mode" == market-v012 ]]; then
   python3 "$root/script/prepare-world-v01-local.py" "$candidate_dir"
   node_dir="$work/market"
   mkdir "$node_dir"
-  cp "$root/contracts/settlement/"{gnomod.toml,market.gno,conversion.gno,nft.gno,services.gno,telemetry.gno,orders.gno} "$node_dir/"
+  cp "$root/contracts/gno/settlement/"{gnomod.toml,market.gno,conversion.gno,nft.gno,services.gno,telemetry.gno,orders.gno} "$node_dir/"
  fi
  cat >>"$fixture" <<'EOF'
 func LocalCIMarketFund(cur realm,owner address){

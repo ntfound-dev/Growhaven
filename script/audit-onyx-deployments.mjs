@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 import {resolve} from "node:path";
 import {GNO_RPC,GNO_CHAIN_ID,GROW_REALM} from "../gno3d/chain/gno-rpc.mjs";
 const prefix=GROW_REALM.slice(0,-5);
-const targets=Object.freeze({valley:"contracts/legacy/realm",economy:"contracts/legacy/realm-v2",world:"contracts/legacy/realm-v3",grow:"contracts/grow",world_full:"contracts/world"});
+const targets=Object.freeze({valley:"contracts/gno/legacy/realm",economy:"contracts/gno/legacy/realm-v2",world:"contracts/gno/legacy/realm-v3",grow:"contracts/gno/grow",world_full:"contracts/gno/world"});
 // Read-only retries: never use this transport for broadcast or signing.
 export async function readInventoryRpc(method,params={},{
  fetchFn=globalThis.fetch,delay=ms=>new Promise(resolve=>setTimeout(resolve,ms)),timeoutMs=12000
@@ -37,7 +37,7 @@ async function query(endpoint,data){
 }
 const gitBlob=bytes=>{const b=Buffer.from(bytes,"utf8");return createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");};
 async function historicalWorldManifest(){
- const raw=await readFile(new URL("../contracts/release/world-full-onyx-simulation.json",import.meta.url),"utf8");
+ const raw=await readFile(new URL("../contracts/gno/release/world-full-onyx-simulation.json",import.meta.url),"utf8");
  if(gitBlob(raw)!=="42020a181d32f9924d04bb67cc78f907c214cd3d")throw Error("Historical World Full manifest changed");
  const m=JSON.parse(raw);
  if(m.realm!==prefix+"/world_full"||m.chain!==GNO_CHAIN_ID||m.source_commit!=="70fbef73e6e52ac6a6bbd93479208dfd8cf50c11"||Object.keys(m.files).length!==13)throw Error("Invalid historical World Full manifest");

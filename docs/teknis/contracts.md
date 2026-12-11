@@ -4,14 +4,14 @@
 
 | Location | Responsibility |
 | --- | --- |
-| [contracts/world](../../contracts/world/README.md) | Farm identity, production, inventory, needs, animals, tools, facilities and World economy |
-| [character-starter](../../contracts/modules/character-starter/README.md) | Character profile and starter claims |
-| [player-progression](../../contracts/modules/player-progression/README.md) | Player state, equipment, fences, rankings and referrals |
-| [onboarding-cosmetics](../../contracts/modules/onboarding-cosmetics/README.md) | Profession onboarding, earnings, character NFT, artwork, wardrobe and packs |
-| [contracts/grow](../../contracts/grow/README.md) | GROW token and reward accounting |
-| [contracts/settlement](../../contracts/settlement/) | Market, conversion, NFT listings, orders, services and telemetry |
-| [contracts/legacy](../../contracts/legacy/README.md) | Historical realm source |
-| [contracts/release](../../contracts/release/README.md) | Historical manifests and approvals |
+| [contracts/gno/world](../../contracts/gno/world/README.md) | Farm identity, production, inventory, needs, animals, tools, facilities and World economy |
+| [character-starter](../../contracts/gno/modules/character-starter/README.md) | Character profile and starter claims |
+| [player-progression](../../contracts/gno/modules/player-progression/README.md) | Player state, equipment, fences, rankings and referrals |
+| [onboarding-cosmetics](../../contracts/gno/modules/onboarding-cosmetics/README.md) | Profession onboarding, earnings, character NFT, artwork, wardrobe and packs |
+| [contracts/gno/grow](../../contracts/gno/grow/README.md) | GROW token and reward accounting |
+| [contracts/gno/settlement](../../contracts/gno/settlement/) | Market, conversion, NFT listings, orders, services and telemetry |
+| [contracts/gno/legacy](../../contracts/gno/legacy/README.md) | Historical realm source |
+| [contracts/gno/release](../../contracts/gno/release/README.md) | Historical manifests and approvals |
 
 The three named feature modules are active inputs. They replace the previous source-directory names v012, v013 and v014 without changing Gno bytes. They are not three additional deployed contracts.
 
@@ -44,3 +44,7 @@ Market settlement checks realm/actor, ownership, price, quantity, authorization 
 Onyx network: onyx-1. V015 uses separate immutable World and Market namespaces. The default frontend route remains V013 until public verification supplies the required proof. Do not use an older release's source proof to authorize V015 or redeploy a package that is already present.
 
 [Deployment checklist](deployment.md) · [Wallet](wallet-autosign.md) · [Current status](current-status.md)
+
+## Chain-specific source layout
+
+All Gno source is grouped under `contracts/gno/`. This is a repository boundary, not a change of chain ID or a multi-chain implementation. Future networks must use separate source directories, deployment manifests, wallet adapters and verification gates; no other network is currently supported.

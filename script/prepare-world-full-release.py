@@ -5,7 +5,7 @@ import shutil
 import sys
 
 root = Path(__file__).resolve().parent.parent
-source = root / "contracts/world"
+source = root / "contracts/gno/world"
 realm = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full"
 if len(sys.argv) != 2:
     raise SystemExit("Specify one new output directory")

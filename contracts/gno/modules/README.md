@@ -10,4 +10,4 @@ These are active source inputs, not independently deployed realms or obsolete co
 
 The release builders assemble these modules with the World base. Folder names identify purpose; package names inside the Gno source identify the original release hook. Do not rename package declarations merely to match folder names.
 
-[Contract index](../README.md) · [Release build reference](../../docs/teknis/contracts.md)
+[Contract index](../README.md) · [Release build reference](../../../docs/teknis/contracts.md)

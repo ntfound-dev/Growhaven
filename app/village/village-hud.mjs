@@ -1,3 +1,4 @@
+import {installHudVisibility} from "../ui/hud-visibility.mjs";
 import {mountRpcStatus} from "../ui/rpc-status.mjs";
 import {marketArt} from "../market/market-art.mjs";
 import {growArt} from "../market/grow-conversion-ui.mjs";
@@ -40,6 +41,20 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  if(full)el("phone-shortcut").hidden=!!estate;
  const dialogs=[menu,session],cameraTrigger=el("village-camera-toggle");
  const setCameraOpen=open=>{camera.hidden=!open;cameraTrigger.setAttribute("aria-expanded",String(open));};
+ if(full){
+  const header=doc.querySelector(".village-header"),gate=el("return-farm"),menuButton=el("village-menu-toggle"),toolbar=el("village-map-trigger").parentElement;
+  const left=doc.createElement("div"),right=doc.createElement("div"),leftActions=doc.createElement("div"),leftToggle=doc.createElement("button"),rightToggle=doc.createElement("button");
+  left.className="hud-side hud-side-left";right.className="hud-side hud-side-right";
+  leftActions.className="village-left-actions";leftActions.id="village-left-actions";
+  leftToggle.id="village-location-toggle";rightToggle.id="village-resource-toggle";
+  leftToggle.className=rightToggle.className="farm-hud-disclosure";header.id="village-location-readout";toolbar.id="village-right-tools";
+  header.querySelector("h1").textContent=estate?.title??"Public Village";
+  leftActions.append(menuButton,gate);left.append(leftToggle,header,leftActions);
+  right.append(rightToggle);if(estate)right.append(resources);right.append(toolbar);
+  root.append(left,right);
+  installHudVisibility(doc,leftToggle,{key:"growhaven-farm-location-v1",targets:[header,leftActions],label:"location and menu",onChange:shown=>{if(!shown&&menu.open)menu.close();}});
+  installHudVisibility(doc,rightToggle,{key:"growhaven-farm-resources-v1",targets:estate?[resources,toolbar]:[toolbar],label:estate?"resources and game tools":"game tools",onChange:shown=>{if(!shown){setCameraOpen(false);openMap(false);}}});
+ }
  const open=d=>{setCameraOpen(false);for(const other of dialogs)if(other!==d&&other.open)other.close();if(!d.open)d.showModal();};
  for(const [id,d] of [["village-menu-toggle",menu],["village-session-toggle",session]])el(id).onclick=()=>{refresh();if(d===menu){for(const detail of menu.querySelectorAll("details"))detail.open=false;selectMenu("home");void refreshGrow();}else{trading.refreshSession?.();session.scrollTop=0;}open(d);if(d===menu)refresh();};
  for(const d of dialogs){d.querySelector("[data-close]").onclick=()=>d.close();d.addEventListener("close",()=>root.querySelector('[aria-controls="'+d.id+'"]')?.focus());}

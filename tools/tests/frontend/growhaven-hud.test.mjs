@@ -39,11 +39,12 @@ import {installCollapsibleHud,installCameraDisclosure} from "../../../app/ui/wor
 const farmDockCSS=readFileSync(new URL("../../../app/styles/farm-dock-ui.css",import.meta.url),"utf8")+"\n"+readFileSync(new URL("../../../app/styles/farm-graphics-ui.css",import.meta.url),"utf8");
 test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
  const node=()=>({children:[],attrs:{},hidden:false,open:false,append(...x){this.children.push(...x)},after(...x){this.children.push(...x)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
- const hud=node(),mode=node(),wallet=node(),camera=node(),graphics=node(),header=node(),created=[];
+ const hud=node(),mode=node(),wallet=node(),camera=node(),graphics=node(),header=node(),right=node(),created=[];
+ header.querySelector=s=>s===".farm-resource-group"?right:null;
  hud.querySelector=s=>s===".mode"?mode:header;
  const doc={head:node(),querySelector:s=>s===".valley-hud"?hud:camera,getElementById:id=>id==="graphics-menu"?graphics:wallet,createElement:()=>{const n=node();created.push(n);return n;}};
  const api=installCollapsibleHud(doc),[tools,nav,toggle]=created;
- assert.equal(hud.id,"farm-hud-dock");assert.equal(camera.id,"farm-camera-dock");assert.equal(doc.head.children.length,0);assert.match(html,/href="\.\/styles\/farm-dock-ui\.css"/);assert.match(farmDockCSS,/#farm-hud-dock/);assert.deepEqual(nav.children,[mode,wallet,graphics]);assert.equal(tools.children[1],camera);assert.equal(wallet.children[0].id,"wallet-popover");
+ assert.equal(hud.id,"farm-hud-dock");assert.equal(camera.id,"farm-camera-dock");assert.equal(doc.head.children.length,0);assert.match(html,/href="\.\/styles\/farm-dock-ui\.css"/);assert.match(farmDockCSS,/#farm-hud-dock/);assert.deepEqual(nav.children,[mode,wallet,graphics]);assert.equal(tools.children[0],camera);assert.equal(right.children[0],tools);assert.equal(wallet.children[0].id,"wallet-popover");
  assert.equal(nav.hidden,true);assert.equal(toggle.attrs["aria-expanded"],"false");
  api.setExpanded(true);assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
  wallet.open=true;graphics.open=true;toggle.click();assert.equal(nav.hidden,true);assert.equal(wallet.open,false);assert.equal(graphics.open,false);
@@ -153,7 +154,7 @@ test("Farm and village have unique static IDs and stylesheet imports",()=>{
 
 test("Resource disclosure preserves the original readout and remembers visibility",()=>{
  const hud=readFileSync(new URL("../../../app/ui/world-hud.mjs",import.meta.url),"utf8");
- assert.match(hud,/group\.append\(bag,toggle\)/);assert.match(hud,/target\.hidden=!value/);assert.match(hud,/growhaven-farm-resources-v1/);assert.match(hud,/installResourceDisclosure\(doc,bag\)/);assert.match(farmDockCSS,/#farm-resource-readout\[hidden\]\{display:none!important\}/);
+ assert.match(hud,/group\.append\(bag,toggle\)/);const visibility=readFileSync(new URL("../../../app/ui/hud-visibility.mjs",import.meta.url),"utf8");assert.match(visibility,/target\.hidden=!value/);assert.match(hud,/growhaven-farm-resources-v1/);assert.match(hud,/installResourceDisclosure\(doc,bag\)/);assert.match(farmDockCSS,/#farm-resource-readout\[hidden\]\{display:none!important\}/);
 });
 
 test("The resource toggle also hides the existing map, camera and Auto-sign dock",()=>{
@@ -172,4 +173,11 @@ test("Both HUD disclosures have independent persistent preferences and can be re
  assert.ok(brand.hidden&&menu.hidden&&camera.hidden);left.click();assert.ok(!brand.hidden&&!menu.hidden&&camera.hidden);assert.equal(values.get("left"),"open");assert.equal(values.get("right"),undefined);
  left.click();recovery.setExpanded(true);assert.ok(!brand.hidden&&!menu.hidden&&camera.hidden);assert.equal(values.get("left"),"closed");
  right.click();assert.equal(values.get("right"),"open");assert.equal(left.attrs["aria-expanded"],"true");
+});
+
+test("Farm and Village use the same independent HUD layout and preferences",()=>{
+ const shared=readFileSync(new URL("../../../app/styles/hud-disclosure.css",import.meta.url),"utf8");
+ const village=readFileSync(new URL("../../../app/village/village-hud.mjs",import.meta.url),"utf8");
+ assert.match(shared,/\.hud-side-left\{grid-template-columns:/);assert.match(shared,/\.hud-side-right\{grid-template-columns:/);
+ assert.match(village,/from "\.\.\/ui\/hud-visibility\.mjs"/);assert.match(village,/estate\?\[resources,toolbar\]:\[toolbar\]/);assert.match(farmDockCSS,/\.brand \.mark\{display:none!important\}/);
 });

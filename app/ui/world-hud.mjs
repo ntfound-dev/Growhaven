@@ -1,3 +1,5 @@
+import {installHudVisibility} from "./hud-visibility.mjs";
+export {installHudVisibility} from "./hud-visibility.mjs";
 import {worldBag} from "../chain/world-farm.mjs";
 import {marketArt} from "../market/market-art.mjs?v=resource25";
 import {farmResources,renderResourceMetrics} from "../world/profession-resources.mjs";
@@ -23,32 +25,10 @@ export function installFarmResourceArt(doc, bag) {
   const image=doc.createElement("img");image.className="hud-resource-art";image.alt="";image.setAttribute("aria-hidden","true");image.dataset.hudArt=item;image.src=marketArt(item);previous.replaceWith(image);
  }
 }
-// Both HUD sides use the same visibility preference and keyboard-accessible control.
-export function installHudVisibility(doc,toggle,{key,targets,label,onChange}){
- const win=doc.defaultView;
- toggle.type="button";
- toggle.setAttribute("aria-controls",targets.map(target=>target.id).join(" "));
- toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
- let expanded=false;
- try{expanded=win?.localStorage.getItem(key)==="open";}catch{}
- function setExpanded(value,remember=false){
-  expanded=value;
-  for(const target of targets)target.hidden=!value;
-  toggle.setAttribute("aria-expanded",String(value));
-  const description=(value?"Hide ":"Show ")+label;
-  toggle.setAttribute("aria-label",description);toggle.title=description;
-  if(remember){try{win?.localStorage.setItem(key,value?"open":"closed");}catch{}}
-  onChange?.(value);
- }
- setExpanded(expanded);
- toggle.addEventListener("click",()=>setExpanded(!expanded,true));
- return {setExpanded};
-}
-
 export function installResourceDisclosure(doc,bag){
  const camera=doc.querySelector(".camera-tools");
  const group=doc.createElement("div"),toggle=doc.createElement("button");
- group.className="farm-resource-group";bag.id="farm-resource-readout";
+ group.className="farm-resource-group hud-side hud-side-right";bag.id="farm-resource-readout";
  toggle.id="farm-resource-toggle";toggle.className="farm-hud-disclosure";
  if(camera)camera.id="farm-camera-dock";
  bag.before(group);group.append(bag,toggle);
@@ -57,9 +37,9 @@ export function installResourceDisclosure(doc,bag){
 
 function installLocationDisclosure(doc,brand,menu,closeMenu){
  const group=doc.createElement("div"),toggle=doc.createElement("button");
- group.className="farm-location-group";brand.id="farm-location-readout";
+ group.className="farm-location-group hud-side hud-side-left";brand.id="farm-location-readout";
  toggle.id="farm-location-toggle";toggle.className="farm-hud-disclosure";
- brand.before(group);group.append(toggle,brand);
+ brand.before(group);group.append(toggle,brand,menu);
  return installHudVisibility(doc,toggle,{key:"growhaven-farm-location-v1",targets:[brand,menu],label:"location and menu",onChange:visible=>{if(!visible)closeMenu();}});
 }
 export function installFarmShortcuts(doc, openBag) {
@@ -131,7 +111,7 @@ export function installCollapsibleHud(doc){
  hud.id="farm-hud-dock";tools.id="farm-top-tools";tools.className="farm-top-tools";camera.id="farm-camera-dock";nav.className="farm-top-navigation";nav.id="farm-top-navigation";
  toggle.type="button";toggle.id="farm-menu-toggle";toggle.className="farm-menu-toggle";toggle.setAttribute("aria-controls",nav.id);
  const icon=doc.createElement("span");icon.setAttribute("aria-hidden","true");icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';const label=doc.createElement("span");toggle.append(icon,label);
- tools.append(toggle,camera);nav.append(mode,wallet);if(graphics)nav.append(graphics);hud.querySelector(".hud").after(tools,nav);
+ tools.append(camera);nav.append(mode,wallet);if(graphics)nav.append(graphics);const header=hud.querySelector(".hud"),right=header.querySelector(".farm-resource-group");right.append(tools);header.after(nav);
  // Move the same trigger, not a proxy that might accidentally bypass its disabled state.
  const session=Array.from(wallet.children).find(node=>node.id==="gameplay-session-open");
  const reason=Array.from(wallet.children).find(node=>node.id==="gameplay-session-reason");
@@ -149,7 +129,7 @@ export function installCollapsibleHud(doc){
  wallet.addEventListener("toggle",()=>{if(wallet.open&&graphics?.open)graphics.open=false;});
  graphics?.addEventListener("toggle",()=>{if(graphics.open&&wallet.open)wallet.open=false;if(!graphics.open){const details=graphics.querySelector?.(".graphics-diagnostics");if(details)details.open=false;}});
  setExpanded(false);
- const brand=hud.querySelector(".hud").querySelector?.(".brand");
+ const brand=header.querySelector(".brand");
  if(brand)locationDisclosure=installLocationDisclosure(doc,brand,toggle,()=>setExpanded(false));
  // Never hide a recovery or claim action that needs the player's attention.
  return {setExpanded, revealAttention:()=>{if(nav.hidden)setExpanded(true);}};

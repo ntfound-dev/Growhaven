@@ -7,11 +7,11 @@ body[data-estate]:not([data-shared-hud]) .village-header a{background:#7d6145;co
 /* Read-only profession inventory below the estate toolbar. */
 #estate-resource-hud{display:none}
 body[data-estate][data-shared-hud] #estate-resource-hud:not([hidden]){
- position:fixed;top:114px;left:max(8px,env(safe-area-inset-left));z-index:3;display:flex;align-items:center;
- max-width:calc(100% - 16px);padding:4px 6px;border:2px solid var(--paper-ink);border-radius:8px;
+ position:static;display:flex;align-items:center;justify-self:end;min-width:0;
+ max-width:100%;padding:4px 6px;border:2px solid var(--paper-ink);border-radius:8px;
  background:var(--paper-wood);color:var(--paper-on-wood);pointer-events:none;box-sizing:border-box
 }
-#estate-resource-hud .estate-resource{display:flex;align-items:center;gap:4px;padding:0 7px;min-width:0;border-right:1px solid #fff6e433}
+#estate-resource-hud .estate-resource{display:flex;align-items:center;gap:3px;padding:0 4px;min-width:0;border-right:1px solid #fff6e433}
 #estate-resource-hud .estate-resource:first-child{padding-left:0}
 #estate-resource-hud .estate-resource:last-child{border:0;padding-right:0}
 #estate-resource-hud img{width:20px;height:20px;object-fit:contain;flex:none}

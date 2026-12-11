@@ -17,7 +17,7 @@ export function estateLandscape(role){
  if(role==="Craftsman")return [
   fixture("timberShelter",-19,13,2.7),fixture("timber",-19,19,1.9),
   fixture("crate",-16,17,.72,[1.2]),fixture("barrel",-21.5,17,.5),
-  fixture("displayShelter",20.5,-5,2.6),fixture("warehouseShelter",-3,-18,2.65),fixture("forgeShelter",17,-17,2.65),fixture("crate",20.5,0,.72,[1.2]),fixture("barrel",22,0,.5),fixture("lamp",-10,9,.35),
+  fixture("displayShelter",20.5,-5,2.6),fixture("warehouseShelter",-3,-18,2.65),fixture("forgeShelter",20,-17,2.65),fixture("crate",20.5,0,.72,[1.2]),fixture("barrel",22,0,.5),fixture("lamp",-10,9,.35),
   fixture("bench",-19,-4,1.1),fixture("lamp",1,-8,.35),
   fixture("crate",16,-17,.72,[1.2]),fixture("barrel",18,-17,.5)
  ];

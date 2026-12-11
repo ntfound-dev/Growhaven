@@ -345,3 +345,10 @@ test("shop access is independent of trade and preserves public functions",()=>{
  assert.equal(nearShop,oldNearShop);assert.equal(shopFront,oldShopFront);assert.equal(shopBounds,oldShopBounds);
  const shop=SHOPS[0],front=shopFront(shop);assert.equal(nearShop(shop,front.x,front.z),true);assert.equal(nearShop(shop,shop.x,shop.z),false);
 });
+
+import {buildBedQuilt,FARM_QUILT,ESTATE_QUILT,quiltCoverage,quiltVertex} from "../../../app/world/bed-quilt.mjs";
+test("quilt covers a sleeping avatar without moving the bed or changing collision",()=>{
+ for(const spec of [FARM_QUILT,ESTATE_QUILT]){const ctx=sceneFixture(),bed=ctx.group(4,7),q=buildBedQuilt(T,bed,spec,0xb96c55),origin=bed.position.clone(),mesh=q.mesh;
+  assert.equal(q.coverage,0);const before=Array.from(mesh.geometry.attributes.position.array);q.setCoverage(1);assert.equal(q.coverage,1);assert.ok(quiltVertex(spec,0,.5,1)[1]>spec.top+.4);assert.equal(quiltVertex(spec,0,1,1)[2],spec.foot);assert.ok(quiltVertex(spec,0,0,1)[2]>-2);assert.deepEqual(bed.position.toArray(),origin.toArray());assert.equal(mesh.parent,bed);q.setCoverage(0);assert.deepEqual(Array.from(mesh.geometry.attributes.position.array),before);
+ }assert.equal(quiltCoverage(0),0);assert.equal(quiltCoverage(1),1);assert.ok(quiltCoverage(.8)>0&&quiltCoverage(.8)<1);
+});

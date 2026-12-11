@@ -1,3 +1,6 @@
+import {makeAtmosphere,distantWoodland} from "./environment.mjs";
+import {treeKind,buildCanopy,buildTreeTrunk} from "./vegetation.mjs";
+import {mountNightLighting,markNightEmitter} from "./night-lighting.mjs";
 import {createPresence} from "../village/village-presence.mjs";
 import {presenceAppearance} from "../player/presence-appearance.mjs";
 import {estateWirePosition,estateGuestPosition,createEstatePeers} from "./estate-presence-peers.mjs";
@@ -30,10 +33,11 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
  const renderer=new T.WebGLRenderer({antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
  const scene=new T.Scene();scene.background=new T.Color(0xdce7ca);
- const camera=new T.PerspectiveCamera(46,1,.1,100);
- scene.add(new T.HemisphereLight(0xfff1d8,0x657b55,2.2));
+ const camera=new T.PerspectiveCamera(46,1,.1,145);
+ const hemisphere=new T.HemisphereLight(0xfff1d8,0x657b55,2.2);scene.add(hemisphere);scene.fog=new T.Fog(0xdce7ca,48,140);
  const light=new T.DirectionalLight(0xffefd4,2);light.position.set(8,16,12);scene.add(light);
  const layout=visitLayout(view.role),edge=layout.edge,obstacles=visitObstacles(layout);
+ const atmosphere=makeAtmosphere(T,scene,{mobile:true,reduced:matchMedia("(prefers-reduced-motion: reduce)").matches,sun:light,hemisphere});
  function mesh(geo,color,x,y,z,parent=scene){
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}));m.position.set(x,y,z);parent.add(m);return m;
  }
@@ -52,6 +56,8 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
    const roof=mesh(new T.CylinderGeometry(0,1,1,4),b.kind==="warehouse"?0x657b79:0xa56b4a,b.x,3.1,b.z);
    roof.rotation.y=Math.PI/4;roof.scale.set(b.w/Math.SQRT2+.4,1.4,b.d/Math.SQRT2+.4);
    box(1.1,1.8,.12,0x805a3a,b.x,.9,b.z+b.d/2+.07);
+   for(const dx of [-b.w*.27,b.w*.27])markNightEmitter(box(.8,.68,.07,0x739b9c,b.x+dx,1.6,b.z+b.d/2+.06));
+   markNightEmitter(box(.18,.25,.15,0xe8c280,b.x+.8,2.02,b.z+b.d/2+.15),"porch");
   }
  }
  for(const d of layout.districts)box(d.w,.06,d.d,0xb6c38a,d.x,.03,d.z);
@@ -66,6 +72,9 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
   else{box(f.w,.45,f.d,0x88613f,f.x,.225,f.z);box(f.w*.85,.035,f.d*.74,f.kind==="water"?0x83c8e4:0xd7ad58,f.x,.46,f.z);}
  }
  if(layout.estate)mountVisitEstateDecor(T,scene,layout,obstacles);
+ const plantMesh=(p,geo,c,x,y,z)=>mesh(geo,c,x,y,z,p);
+ for(let i=0;i<16;i++){const a=i*Math.PI/8,r=edge+1.6,root=new T.Group(),kind=treeKind(i);root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(root);buildTreeTrunk(T,root,plantMesh,kind,i);const crown=new T.Group();root.add(crown);crown.position.y=kind.height*.72;buildCanopy(T,crown,plantMesh,kind,{mobile:true,variant:i});}
+ distantWoodland(T,scene,edge);const nightLighting=mountNightLighting(T,scene,{mobile:true});
  // Confirmed snapshot markers on shared map coordinates, not live host activity.
  let snapshotGroup=null,snapshotHeight=0,snapshotKey=null;
  function disposeGroup(group){group?.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});group?.removeFromParent();}
@@ -136,7 +145,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
   void presence.tick(wire.x,wire.z,now,()=>presenceAppearance(player.rotation.y,local.parts));
   peers.tick(now,dt);
   camera.position.set(next.x,8,next.z+10);camera.lookAt(next.x,0,next.z);
-  renderer.render(scene,camera);frame=requestAnimationFrame(loop);
+  const sky=atmosphere.update(camera,now/1000,{dt,player:player.position});nightLighting.update(sky,player.position,now);renderer.render(scene,camera);frame=requestAnimationFrame(loop);
  }
  host.append(renderer.domElement);renderer.domElement.setAttribute("aria-label","Read-only estate snapshot in 3D");
  dialog.addEventListener("keydown",down);dialog.addEventListener("keyup",up);

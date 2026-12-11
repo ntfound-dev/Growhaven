@@ -1,3 +1,4 @@
+import {quiltCoverage} from "../world/bed-quilt.mjs";
 import {buildAvatarEyes} from "../player/avatar-eyes.mjs";
 import {mountNightLighting,nightLampStrength,buildRoadLantern} from "../world/night-lighting.mjs";
 import {fadeSceneObject,canopyOccludes} from "../world/occlusion-fade.mjs";
@@ -352,7 +353,7 @@ async function startScene(){
  const signs=[],facilityGroups=[],cityInteriors=[];let cafePoints=[],cafeEffects=null,workshopPoints=[],workshopEffects=null,homePoints=[],outdoorPoints=[];
  for(const s of STATIONS){
   const x=worldPos(s.x),z=worldPos(s.z),g=group(x,z);g.userData.stationId=s.id;facilityGroups.push(g);
-  if(s.home){const interior=buildEstateHome({station:s,g,box,roof,rect,obstacles,chef:estate.role==="Chef"});homePoints=homeInteractionPoints(interior.h);cityInteriors.push(interior);signs.push({sprite:sign("Home",x,z+3.5,4.2,{timber:true,width:3}),x,z,interior});}
+  if(s.home){const interior=buildEstateHome({T,station:s,g,box,roof,rect,obstacles,chef:estate.role==="Chef"});homePoints=homeInteractionPoints(interior.h);cityInteriors.push(interior);signs.push({sprite:sign("Home",x,z+3.5,4.2,{timber:true,width:3}),x,z,interior});}
   else if(s.portal){
    g.rotation.y=s.yaw??0;
     for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);const p=gatePost(s,a);obstacles.push(rect(p.x,p.z,s.yaw?.8:.7,s.yaw?.7:.8));}
@@ -711,7 +712,8 @@ async function startScene(){
   const x=avatar.position.x,z=avatar.position.z,n=cafeMode?{x,z}:moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles,EDGE);
   avatar.position.x=n.x;avatar.position.z=n.z;
   if(cafeMode)cafePose(now,dt);else gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
-  avatarRig.eyes.setClosed(cafeMode?.kind==="home-sleep");
+  const sleeping=cafeMode?.kind==="home-sleep",sleepAmount=sleeping?Math.max(0,Math.min(1,-avatarRig.body.rotation.x/(Math.PI/2))):0;
+  avatarRig.eyes.setClosed(sleepAmount>.75);for(const r of cityInteriors)r.quilt?.setCoverage(quiltCoverage(sleepAmount));renderer.domElement.dataset.quiltCoverage=String(quiltCoverage(sleepAmount));
   if(estatePresence)estatePresence.tick(now,dt);else void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now,v015?presenceAppearance(avatar.rotation.y,avatarRig.parts,sceneCosmetics.adornments()):undefined);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);if(Number.isFinite(v.yaw)&&Math.hypot(dx,dz)<.005)v.node.rotation.y+=angleDelta(v.node.rotation.y,v.yaw)*(1-Math.exp(-dt*10));}
   const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){

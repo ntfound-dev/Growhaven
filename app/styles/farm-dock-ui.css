@@ -1,6 +1,6 @@
 /* Layout for DOM controls owned by world-hud.mjs; no transaction behavior. */
 body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto;gap:2px!important;align-items:start!important;align-content:start;pointer-events:none;overflow:visible}
-#farm-hud-dock>.hud{grid-column:1!important;grid-row:1!important;min-width:0}
+#farm-hud-dock>.hud{grid-column:1!important;grid-row:1!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;min-width:0}
 #farm-hud-dock>.valley-status{display:none!important}
 #farm-hud-dock #farm-top-tools{grid-column:1/-1;grid-row:2;display:flex;justify-content:flex-end;justify-self:end;gap:4px;min-width:0;pointer-events:none;position:relative;z-index:2}
 #farm-hud-dock #farm-menu-toggle{appearance:none;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;height:var(--game-hud-height);min-height:var(--game-hud-height);min-width:var(--game-hud-min-width);padding:1px 5px;border:2px solid var(--paper-ink);border-bottom-width:4px;border-radius:8px;background:var(--paper-wood);color:var(--paper-on-wood);font:650 var(--game-hud-label)/1.1 var(--paper-body);white-space:nowrap;pointer-events:auto;touch-action:manipulation;box-shadow:none}
@@ -66,6 +66,8 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-hud-dock #farm-location-readout,#farm-hud-dock #farm-resource-readout{min-width:0}
 #farm-hud-dock #farm-location-readout[hidden],#farm-hud-dock #farm-resource-readout[hidden]{display:none!important}
 #farm-hud-dock .brand .mark{display:none!important}
+body.full-world #farm-hud-dock .brand strong{font-size:15px}
+@media(max-width:600px){body.full-world #farm-hud-dock .brand strong{font-size:14px}}
 #farm-hud-dock #farm-menu-toggle{grid-column:1/-1;grid-row:2;justify-self:start}
 #farm-hud-dock #farm-top-tools:has(>#farm-camera-dock[hidden]){display:none}
 body.full-world #farm-hud-dock :is(.brand,.stats){background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:8px;box-shadow:none;color:var(--paper-on-wood)}

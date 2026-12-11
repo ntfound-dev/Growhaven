@@ -1,13 +1,20 @@
 /* Independent left and right HUD columns, shared across farm and village. */
-.hud-side{display:grid;align-items:start;align-self:start;gap:3px;min-width:0;max-width:100%;pointer-events:none}
+.hud-side{display:grid;align-items:start;align-self:start;gap:3px;min-width:0;max-width:100%;width:100%;pointer-events:none}
 .hud-side-left{grid-template-columns:auto minmax(0,1fr);justify-self:start}
 .hud-side-right{grid-template-columns:minmax(0,1fr) auto;justify-self:end}
-.hud-side-left>.farm-hud-disclosure{grid-column:1;grid-row:1}
-.hud-side-left>:is(#farm-location-readout,#village-location-readout){grid-column:2;grid-row:1}
-.hud-side-right>.farm-hud-disclosure{grid-column:2;grid-row:1}
-.hud-side-right>:is(#farm-resource-readout,#estate-resource-hud){grid-column:1;grid-row:1}
+.hud-side-left>.farm-hud-disclosure{grid-column:1;grid-row:1;justify-self:start}
+.hud-side-left>:is(#farm-location-readout,#village-location-readout){grid-column:2;grid-row:1;justify-self:start;max-width:100%}
+.hud-side-right>.farm-hud-disclosure{grid-column:2;grid-row:1;justify-self:end}
+.hud-side-right>:is(#farm-resource-readout,#estate-resource-hud){grid-column:1;grid-row:1;justify-self:end;max-width:100%}
 .hud-side .farm-hud-disclosure{appearance:none;box-sizing:border-box;display:grid!important;place-items:center;flex:none;width:32px;height:32px;min-width:32px;min-height:32px;padding:4px;border:2px solid var(--paper-ink);border-bottom-width:4px;border-radius:8px;background:var(--paper-wood);color:var(--paper-on-wood);pointer-events:auto;touch-action:manipulation;box-shadow:none;cursor:pointer}
 .hud-side .farm-hud-disclosure svg{width:20px;height:20px}
 .hud-side .farm-hud-disclosure[aria-expanded=true]{border-color:var(--paper-gold-line)}
 .hud-side .farm-hud-disclosure:focus-visible{outline:2px solid var(--paper-gold);outline-offset:2px}
-@media(max-width:350px){.hud-side-left{grid-template-columns:minmax(0,1fr)}.hud-side-left>:is(#farm-location-readout,#village-location-readout){grid-column:1;grid-row:2}.hud-side-left>:is(#farm-menu-toggle,.village-left-actions){grid-row:3}}
+/* Narrow screens retain equal independent columns. Stack each plaque below its own toggle. */
+@media(max-width:600px){
+ .hud-side-left,.hud-side-right{grid-template-columns:minmax(0,1fr)}
+ .hud-side-right>.farm-hud-disclosure{grid-column:1}
+ .hud-side-left>:is(#farm-location-readout,#village-location-readout),
+ .hud-side-right>:is(#farm-resource-readout,#estate-resource-hud){grid-column:1;grid-row:2}
+ .hud-side-left>:is(#farm-menu-toggle,.village-left-actions),.hud-side-right>:is(#farm-top-tools,#village-right-tools){grid-row:3!important}
+}

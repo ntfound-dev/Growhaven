@@ -55,9 +55,8 @@ export function attachCosmeticRig(T,{body,parts,box,mesh}){
  };
  const clear=()=>{for(const child of [...adornments.children]){child.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});adornments.remove(child);}};
  let previous=null;
- return {
-  apply(portfolio){
-   const outfit=outfitFromPortfolio(portfolio),key=JSON.stringify(outfit);if(key===previous)return;
+ function applyOutfit(outfit){
+   const key=JSON.stringify(outfit);if(key===previous)return;
    for(const [obj,record] of defaults)obj.material.color.setHex(record.color);
    clear();
    for(const [slot,item] of Object.entries(outfit)){
@@ -65,6 +64,12 @@ export function attachCosmeticRig(T,{body,parts,box,mesh}){
     if(slot==="accessory"||(slot==="hair"&&!parts.hair?.length))adorn(item.kind,item.color);
    }
    previous=key;
+ }
+ return {
+  apply(portfolio){applyOutfit(outfitFromPortfolio(portfolio));},
+  applyAdornments(names){
+   const outfit={};for(const slot of ["hair","accessory"]){const kind=names?.[slot],spec=styles[kind];if(kind&&kind!=="founderBadge"&&spec?.[0]===slot)outfit[slot]={kind,color:spec[1]};}
+   applyOutfit(outfit);
   },
   destroy(){clear();body.remove(adornments);for(const [obj,record] of defaults)obj.material=record.original;for(const material of owned)material.dispose();defaults.clear();}
  };

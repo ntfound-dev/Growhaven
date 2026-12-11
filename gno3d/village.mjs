@@ -1,4 +1,5 @@
-import {presenceAppearance,appearancePalette,appearanceSlots} from "./presence-appearance.mjs";
+import {attachCosmeticRig} from "./assets/cosmetic-rig-v015.mjs";
+import {presenceAppearance,appearancePalette,appearanceSlots,presenceAdornments} from "./presence-appearance.mjs";
 import {mountEstateVisitDirectory} from "./assets/estate-visit-directory.mjs";
 import {bindSceneCosmetics} from "./assets/scene-cosmetics-v015.mjs";
 import {releaseHome,releaseFarm,releaseVillage,verifiedV015Release,v015Readiness,professionEntryV015} from "./chain/release-route.mjs";
@@ -607,17 +608,22 @@ async function startScene(){
  const visitors=new Map();
  function updateVisitors(list){
   const ids=new Set(list.map(v=>v.id));
-  for(const [id,v] of visitors)if(!ids.has(id)){scene.remove(v.node);v.node.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.userData.presenceMaterial)o.material.dispose();});visitors.delete(id);}
+  for(const [id,v] of visitors)if(!ids.has(id)){v.adornments?.destroy();scene.remove(v.node);v.node.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.userData.presenceMaterial)o.material.dispose();});visitors.delete(id);}
   for(const v of list){
    let remote=visitors.get(v.id);
    if(!remote){const node=new T.Group(),rig=character(node,0x798eae);node.position.set(worldPos(v.x),0,worldPos(v.z));scene.add(node);remote={node,rig,x:worldPos(v.x),z:worldPos(v.z)};visitors.set(v.id,remote);}
    remote.x=worldPos(v.x);remote.z=worldPos(v.z);
    if(v015&&v.appearance){
+    const adornments=presenceAdornments(v.appearance);
+    if(Object.keys(adornments).length||remote.adornments){remote.adornments??=attachCosmeticRig(T,{body:remote.rig.body,parts:{},box,mesh});remote.adornments.applyAdornments(adornments);}
     remote.yaw=v.appearance[0]*Math.PI/4;
     appearanceSlots.forEach((slot,i)=>{for(const object of remote.rig.parts[slot]??[]){
-     if(!object.userData.presenceMaterial){object.material=object.material.clone();object.userData.presenceMaterial=true;}
+     if(!object.userData.presenceMaterial){object.userData.presenceDefault=object.material.color.getHex();object.material=object.material.clone();object.userData.presenceMaterial=true;}
      object.material.color.setHex(appearancePalette[v.appearance[i+1]]);
     }});
+   }else if(v015){
+    remote.yaw=null;remote.adornments?.applyAdornments({});
+    for(const slot of appearanceSlots)for(const object of remote.rig.parts[slot]??[])if(object.userData.presenceMaterial)object.material.color.setHex(object.userData.presenceDefault);
    }
   }
  }
@@ -676,7 +682,7 @@ async function startScene(){
   const x=avatar.position.x,z=avatar.position.z,n=cafeMode?{x,z}:moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles);
   avatar.position.x=n.x;avatar.position.z=n.z;
   if(cafeMode)cafePose(now,dt);else gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
-  void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now,v015?presenceAppearance(avatar.rotation.y,avatarRig.parts):undefined);
+  void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now,v015?presenceAppearance(avatar.rotation.y,avatarRig.parts,sceneCosmetics.adornments()):undefined);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);if(Number.isFinite(v.yaw)&&Math.hypot(dx,dz)<.005)v.node.rotation.y+=angleDelta(v.node.rotation.y,v.yaw)*(1-Math.exp(-dt*10));}
   const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;if(r.id==="well"||r.id==="workshop"){for(const wall of r.walls)wall.visible=true;for(const detail of r.exterior)detail.visible=true;for(const m of r.fadeMeshes){const faded=inside;if(m.material.transparent!==faded){m.material.transparent=faded;m.material.opacity=faded ? .32 : 1;m.material.depthWrite=!faded;m.material.needsUpdate=true;}}}else{for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;for(const detail of r.exterior)detail.visible=!inside;}}
    const next=layout.near(avatar.position.x,avatar.position.z);if(estate){renderer.domElement.dataset.estateX=avatar.position.x.toFixed(2);renderer.domElement.dataset.estateZ=avatar.position.z.toFixed(2);}

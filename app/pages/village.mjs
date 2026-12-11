@@ -1,7 +1,7 @@
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
-import {buildAvatarEyes} from "../player/avatar-eyes.mjs";
+import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
 import {mountNightLighting,nightLampStrength,buildRoadLantern,buildPlotLantern,buildPortalLanterns,buildPortalSign} from "../world/night-lighting.mjs";
 import {fadeSceneObject,canopyOccludes} from "../world/occlusion-fade.mjs";
 import {orbitHeight,skyLookLift} from "../ui/camera-gestures.mjs";
@@ -15,7 +15,7 @@ import {attachCosmeticRig} from "../player/cosmetic-rig-v015.mjs";
 import {presenceAppearance,appearancePalette,appearanceSlots,presenceAdornments} from "../player/presence-appearance.mjs";
 import {mountEstateVisitDirectory} from "../world/estate-visit-directory.mjs";
 import {bindSceneCosmetics} from "../player/scene-cosmetics-v015.mjs";
-import {releaseHome,releaseFarm,releaseVillage,verifiedV015Release,v015Readiness,professionEntryV015} from "../chain/release-route.mjs";
+import {defaultRelease,releaseHome,releaseFarm,releaseVillage,verifiedV015Release,v015Readiness,professionEntryV015} from "../chain/release-route.mjs";
 import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-entry-v015.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {mountGrowExchange} from "../market/market-v012.mjs";
@@ -44,8 +44,7 @@ import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=village53";
 import {rect,blocked,roomWalls,insideRoom} from "../world/rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "../ui/controls.mjs";
-import {addFemaleHair} from "../player/avatar-hair.mjs";
-import {avatarStyle,verifiedAvatarGender} from "../player/player-avatar.mjs";
+import {avatarStyle,createSceneAvatarIdentity} from "../player/player-avatar.mjs";
 import {mountGameViewport} from "../ui/visible-viewport.mjs";
 import {mountCameraGestures} from "../ui/camera-gestures.mjs";
 import {createCharacterPortrait} from "../player/character-portrait.mjs";
@@ -57,7 +56,7 @@ import {mountLivestockPresentation} from "../professions/rancher/livestock-ui.mj
 import {createVillagePaving,alignPavingUV,roundedStreetGeometry} from "../village/village-paving.mjs";
 import {seeded,meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,distantWoodland,overlapsPavement} from "../world/environment.mjs";
 const params=new URLSearchParams(location.search);
-if(!params.has("realm")){params.set("realm","v012");history.replaceState(null,"",location.pathname+"?"+params.toString()+location.hash);}
+if(!params.has("realm")){params.set("realm",defaultRelease);history.replaceState(null,"",location.pathname+"?"+params.toString()+location.hash);}
 const v015=params.get("realm")==="v015",v013=params.get("realm")==="v013"||v015,v012=params.get("realm")==="v012"||v013,full=params.get("realm")==="full"||v012,release=v015?"v015":v013?"v013":"v012";
 // Fail before constructing any reader, wallet, or legacy fallback.
 if(v015&&!candidateSceneReady()){
@@ -493,21 +492,8 @@ async function startScene(){
  // Match the farm avatar's hat, shirt, straps, face, arms and two separate boots.
  // Same proportions, face, workwear and hat as the Private Farm avatar.
  function character(node,shirt){
-  const body=new T.Group();node.add(body);const parts={top:[],head:[],hair:[],bottom:[],feet:[]};
-  parts.top.push(box(body,0,.88,0,.55,.7,.36,shirt),box(body,0,.73,.195,.43,.41,.04,0x547b76));
-  mesh(body,new T.IcosahedronGeometry(.3,1),0xe0a879,0,1.43,0);
-  parts.head.push(cyl(body,0,1.58,0,.48,.48,.08,0xdbb46a,16),cyl(body,0,1.72,0,.27,.34,.24,0xd4a352,16));cyl(body,0,1.635,0,.335,.35,.06,0x8c6643,16);
-  for(const side of [-1,1]){const ear=mesh(body,new T.IcosahedronGeometry(.075,1),0xd99e72,side*.285,1.42,0);ear.scale.set(.58,1.02,.72);box(body,side*.14,1.02,.226,.058,.055,.025,0xd7b46c);}
-  mesh(body,new T.IcosahedronGeometry(.052,1),0xd49a70,0,1.40,.29);box(body,0,1.33,.266,.09,.023,.024,0x8d634f);
-  box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=mesh(body,new T.IcosahedronGeometry(.065,1),0xb97251,.10,1.13,.25);knot.scale.set(.8,1.05,.7);
-  const hair=mesh(body,new T.IcosahedronGeometry(.27,1),0x59412d,0,1.48,-.16);hair.scale.set(1.03,.85,.72);parts.hair.push(hair);
-  const femaleHair=addFemaleHair(T,body,mesh,(p,x,y,z,r,c)=>mesh(p,new T.IcosahedronGeometry(r,1),c,x,y,z),0x50372a);
-  for(const m of femaleHair.pieces){m.visible=false;parts.hair.push(m);}femaleHair.tie.visible=false;
-  const legs=[],arms=[],knees=[];
-  for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.15,.64,0);body.add(leg);parts.bottom.push(box(leg,0,-.12,0,.22,.24,.24,0x344a51));const knee=new T.Group();knee.position.y=-.24;leg.add(knee);parts.bottom.push(box(knee,0,-.12,0,.21,.23,.23,0x344a51));parts.feet.push(box(knee,0,-.24,.07,.25,.14,.36,0x604936));legs.push(leg);knees.push(knee);
-   const arm=new T.Group();arm.position.set(side*.39,1.1,0);body.add(arm);parts.top.push(box(arm,0,-.16,0,.22,.28,.25,shirt));box(arm,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(arm);}
-  function appearance(gender){const style=avatarStyle(gender);for(const [i,m] of parts.top.entries())m.material=mat(i===1?style.apron:style.shirt);for(const m of parts.hair)m.material=mat(style.hair);for(const m of femaleHair.pieces)m.visible=style.id==="female";femaleHair.tie.visible=style.id==="female";}
-  return {body,legs,knees,arms,parts,appearance,eyes:buildAvatarEyes(body,box),phase:0};
+  const rig=buildFarmAvatarRig({T,player:node,avatar:{...avatarStyle("male"),shirt},box,mesh,mat,ball:(p,x,y,z,r,c)=>mesh(p,new T.IcosahedronGeometry(r,1),c,x,y,z)});
+  return {...rig,parts:rig.cosmeticParts,phase:0};
  }
  function gait(rig,node,dx,dz,dt,now){
   const speed=dt>0?Math.hypot(dx,dz)/dt:0,strength=Math.min(1,speed/5.5);
@@ -517,15 +503,17 @@ async function startScene(){
  }
  const avatar=new T.Group();avatar.visible=!v012;scene.add(avatar);avatar.position.set(estate?.spawn.x??0,0,estate?.spawn.z??6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
  const sceneCosmetics=bindSceneCosmetics(T,{body:avatarRig.body,parts:avatarRig.parts,box,mesh});
- let appearanceAccount=null,appearanceGender=null;
+ const readAppearance=createSceneAvatarIdentity();let appearanceAccount=null,appearanceGender=null;
  syncSceneCosmetics=()=>{
   const s=trading.state(),account=s.scope?.account??(s.walletIdentity?.state==="connected"?s.walletIdentity.account:null);
-  const gender=verifiedAvatarGender(account,s.character);
+  const identity=s.appearanceScope??s.scope;
+  const gender=readAppearance(identity,s.character);
   if(account&&appearanceAccount!==account){sceneCosmetics.destroy();appearanceAccount=account;appearanceGender=null;}
-  if(gender&&gender!==appearanceGender){sceneCosmetics.destroy();avatarRig.appearance(gender);appearanceGender=gender;}
+  if(gender&&gender!==appearanceGender){sceneCosmetics.destroy();avatarRig.appearance(avatarStyle(gender));appearanceGender=gender;}
   // Never show a fabricated male avatar while loading an on-chain identity.
-  avatar.visible=!v012||!!(account&&appearanceAccount===account&&appearanceGender);
+  avatar.visible=!v012||!!gender;
   renderer.domElement.dataset.avatarGender=avatar.visible?(appearanceGender??"unknown"):"unknown";
+  renderer.domElement.dataset.avatarFemaleHair=String(avatar.visible?avatarRig.femaleHairVisible():0);
   if(s.scope)sceneCosmetics.sync(s.scope,s.data?.height,!!s.data&&!s.pending&&!s.busy);
  };syncSceneCosmetics();
  // Hand props exist only while the local presentation is playing.

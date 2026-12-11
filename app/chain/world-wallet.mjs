@@ -106,7 +106,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
  const restore=()=>{const s=identityScope();if(s)displayProfile=cache.read(s,"profile")?.value??displayProfile;};
  const remember=next=>{if(scope){cache.save(scope,"profile",next);if(next.character)cache.save(scope,"character",next.character);}};
  const pending=()=>scope?api.recovery(scope):null;
- const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:isFullSceneRealm(identityScope()?.realm)?displayProfile:null,stale:!profile&&!!displayProfile,pending:pending(),busy,gameplay:api.sessionStatus?.()??{available:false}});
+ const state=()=>({scope,appearanceScope:identityScope(),snapshot:profile?.snapshot??null,profile,displayProfile:isFullSceneRealm(identityScope()?.realm)?displayProfile:null,stale:!profile&&!!displayProfile,pending:pending(),busy,gameplay:api.sessionStatus?.()??{available:false}});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;revision++;try{return await fn();}finally{busy=false;}}
  async function refresh(quick=false,minHeight=0){const previous=displayProfile;profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");const next=quick&&isFullSceneRealm(scope?.realm)&&typeof api.quickProfile==="function"?await api.quickProfile(scope,previous):await api.profile(scope);if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Farm RPC has not reached the confirmed block");profile=next;displayProfile=next;remember(next);return profile.snapshot;}
  return {

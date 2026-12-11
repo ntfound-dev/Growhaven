@@ -352,3 +352,12 @@ test("quilt covers a sleeping avatar without moving the bed or changing collisio
   assert.equal(q.coverage,0);const before=Array.from(mesh.geometry.attributes.position.array);q.setCoverage(1);assert.equal(q.coverage,1);assert.ok(quiltVertex(spec,0,.5,1)[1]>spec.top+.4);assert.equal(quiltVertex(spec,0,1,1)[2],spec.foot);assert.ok(quiltVertex(spec,0,0,1)[2]>-2);assert.deepEqual(bed.position.toArray(),origin.toArray());assert.equal(mesh.parent,bed);q.setCoverage(0);assert.deepEqual(Array.from(mesh.geometry.attributes.position.array),before);
  }assert.equal(quiltCoverage(0),0);assert.equal(quiltCoverage(1),1);assert.ok(quiltCoverage(.8)>0&&quiltCoverage(.8)<1);
 });
+
+test("shared avatar rig changes only appearance, with three real female hair meshes",()=>{
+ const ctx=sceneFixture(),rig=buildFarmAvatarRig({...ctx,player:ctx.group(0,0),avatar:avatarStyle("female")});
+ const body=rig.body,legs=rig.legs;
+ assert.equal(rig.femaleHairVisible(),3);
+ rig.appearance(avatarStyle("male"));assert.equal(rig.femaleHairVisible(),0);
+ rig.appearance(avatarStyle("female"));assert.equal(rig.femaleHairVisible(),3);
+ assert.equal(rig.body,body);assert.equal(rig.legs,legs);assert.equal(rig.cosmeticParts.top[0].material.color.getHex(),avatarStyle("female").shirt);
+});

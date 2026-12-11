@@ -17,5 +17,6 @@ export function buildFarmAvatarRig({T,player,avatar,box,ball,mesh,mat}){
  for(const x of [-.15,.15]){const g=new T.Group();g.position.set(x,SEAT_RIG.hip,0);body.add(g);cosmeticParts.bottom.push(box(g,0,-SEAT_RIG.thigh/2,0,.22,SEAT_RIG.thigh,.24,0x344a51));const knee=new T.Group();g.add(knee);knee.position.y=-SEAT_RIG.thigh;cosmeticParts.bottom.push(box(knee,0,-SEAT_RIG.shin/2,0,.20,SEAT_RIG.shin,.22,0x344a51));cosmeticParts.feet.push(box(knee,0,-SEAT_RIG.shin,.07,.25,SEAT_RIG.boot,.36,0x604936));legs.push(g);knees.push(knee)}
  for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);cosmeticParts.top.push(box(g,0,-.125,0,.22,.25,.25,avatar.shirt));const elbow=new T.Group();elbow.position.y=-.25;g.add(elbow);box(elbow,0,-.115,0,.18,.25,.19,0xe2a778);arms.push(g);elbows.push(elbow)}
  function appearance(style){if(!mat)return;for(const [i,m] of cosmeticParts.top.entries())m.material=mat(i===1?style.apron:style.shirt);for(const m of cosmeticParts.hair)m.material=mat(style.hair);for(const m of [...female.pieces,female.tie])m.visible=style.id==="female";}
- return {body,cosmeticParts,legs,arms,knees,elbows,eyes,appearance};
+ const femaleHairVisible=()=>female.pieces.filter(m=>m.visible).length;
+ return {body,cosmeticParts,legs,arms,knees,elbows,eyes,appearance,femaleHairVisible};
 }

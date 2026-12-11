@@ -1,5 +1,5 @@
 import {avatarStyle} from "../player/player-avatar.mjs";
-import {addFemaleHair} from "../player/avatar-hair.mjs";
+import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
 import {appearancePalette,appearanceSlots,presenceAdornments,presenceActivity,presencePose} from "../player/presence-appearance.mjs";
 import {attachCosmeticRig} from "../player/cosmetic-rig-v015.mjs";
 export function estateWirePosition(position,edge){
@@ -39,5 +39,5 @@ export function createEstatePeers(T,scene,edge){
  function tick(now,dt){
   for(const p of peers.values()){const k=Math.min(1,Math.max(0,dt)*3),dx=(p.target.x-p.node.position.x)*k,dz=(p.target.z-p.node.position.z)*k;p.node.position.x+=dx;p.node.position.z+=dz;const walking=Math.hypot(dx,dz)>.005;if(walking)p.node.rotation.y=Math.atan2(dx,dz);else if(p.yaw!==null)p.node.rotation.y=p.yaw;pose(p,now,walking);}
  }
- return {createLocal:gender=>{const style=avatarStyle(gender),p=peer({x:0,z:0},style.shirt);p.node.visible=gender==="female"||gender==="male";mesh(p.body,new T.SphereGeometry(.25,10,8),style.hair,0,1.48,-.16);if(gender==="female")addFemaleHair(T,p.body,mesh,(parent,x,y,z,r,c)=>mesh(parent,new T.SphereGeometry(r,8,6),c,x,y,z),style.hair);return p;},pose,update,tick,clear:()=>update([])};
+ return {createLocal:gender=>{const node=new T.Group();scene.add(node);node.visible=gender==="female"||gender==="male";const rig=buildFarmAvatarRig({T,player:node,avatar:avatarStyle(gender),box,mesh,ball:(p,x,y,z,r,c)=>mesh(p,new T.IcosahedronGeometry(r,1),c,x,y,z)});return {...rig,node,parts:rig.cosmeticParts};},pose,update,tick,clear:()=>update([])};
 }

@@ -7,3 +7,17 @@ export function saveAvatar(storage,value){if(value!=="male"&&value!=="female")re
 
 // On-chain appearance is scoped to the verified owner. Unknown is not male.
 export function verifiedAvatarGender(account,character){return typeof account==="string"&&!!account&&character?.owner===account&&["male","female"].includes(character.gender)?character.gender:null;}
+
+// Character gender is immutable within one chain/realm/account. Only a
+// verified scope may reveal its avatar; an unavailable read is not a gender.
+export function createSceneAvatarIdentity(){
+ let key=null,gender=null;
+ return (scope,character)=>{
+  const next=scope?.account&&scope?.realm?JSON.stringify([scope.chainId??"",scope.realm,scope.account]):null;
+  if(next!==key){key=next;gender=null;}
+  const read=next?verifiedAvatarGender(scope.account,character):null;
+  if(read&&gender&&read!==gender)console.warn("Conflicting immutable character appearance; keeping verified scene identity");
+  else if(read)gender=read;
+  return next?gender:null;
+ };
+}

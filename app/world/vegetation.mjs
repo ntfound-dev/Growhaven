@@ -1,20 +1,73 @@
 // Shared stylized canopy shapes for farm, village and profession estates.
 export const TREE_KINDS=Object.freeze([
- {name:"oak",height:2.1,spread:1.08,colors:[0x3e7844,0x63954d,0x8eb566]},
- {name:"birch",height:2.75,spread:.72,colors:[0x528350,0x85ad5b,0xb0c675]},
- {name:"pine",height:2.5,spread:.84,colors:[0x315f4a,0x497d51,0x729b63]},
- {name:"golden",height:1.95,spread:1.12,colors:[0x7c9146,0xa3b34f,0xc4c46a]}
+ {name:"oak",height:2.15,spread:1.08,bark:0x765033,colors:[0x38683f,0x52884b,0x789d52]},
+ {name:"birch",height:2.85,spread:.68,bark:0xc5bda5,colors:[0x5e8d49,0x8eaf59,0xa6bf69]},
+ {name:"pine",height:2.5,spread:.88,bark:0x795437,colors:[0x345c42,0x416f49,0x577f4e]},
+ {name:"maple",height:2.1,spread:1.12,bark:0x785541,colors:[0x8b7838,0xbb9442,0xd5ad54]}
 ]);
 export function treeKind(variant){return TREE_KINDS[((Math.trunc(variant)%TREE_KINDS.length)+TREE_KINDS.length)%TREE_KINDS.length];}
-const lobes=[[0,.95,0,1.06,0],[-.73,.61,.15,.82,1],[.72,.72,-.14,.88,1],[0,1.55,0,.75,2],[.13,.58,.73,.65,2],[-.25,.72,-.66,.72,0],[.48,1.16,.42,.64,2]];
-export function buildCanopy(T,crown,mesh,kind,{mobile=false,variant=0}={}){
- if(kind.name==="pine"){
-  for(let i=0;i<3;i++){const r=1.12-i*.22,m=mesh(crown,new T.ConeGeometry(r,1.65,9),kind.colors[i],0,.6+i*.70,0);m.rotation.y=i*.32+variant*.1;}
-  return;
+// Distinct silhouettes: spreading oak, slender birch, tapered pine and
+// broad, layered maple. Rings are subtly irregular instead of perfect balls.
+const profiles={
+ oak:[[0,.12],[.22,.69],[.62,1],[1.04,.91],[1.48,.56],[1.72,.08],[1.76,0]],
+ birch:[[0,0],[.32,.46],[.78,.72],[1.32,.68],[1.93,.44],[2.40,.15],[2.52,0]],
+ pine:[[0,.82],[.17,1],[.29,.77],[.67,.53],[1.01,.30],[1.36,0]],
+ maple:[[0,.10],[.21,.66],[.52,1],[.84,.96],[1.16,.55],[1.34,.04],[1.38,0]]
+};
+export function canopyProfile(kind){return profiles[kind.name];}
+const cache=new WeakMap();
+function crownGeometry(T,kind,mobile){
+ let shapes=cache.get(T);if(!shapes){shapes=new Map();cache.set(T,shapes);}
+ const key=kind.name+":"+mobile;if(shapes.has(key))return shapes.get(key);
+ const rings=canopyProfile(kind),segments=mobile?10:14,vertices=[],indices=[];
+ for(let i=0;i<rings.length;i++){
+  const [y,r]=rings[i];
+  for(let j=0;j<segments;j++){
+   const a=j*Math.PI*2/segments,irregular=1+.10*Math.sin(a*5+i*.85)+.05*Math.cos(a*3-i);
+   vertices.push(Math.cos(a)*r*irregular,y+(r===0?0:.055*Math.sin(a*3+i)),Math.sin(a)*r*irregular);
+  }
  }
- for(const [x,y,z,r,i] of lobes){
-  const leaf=mesh(crown,new T.IcosahedronGeometry(r,mobile?1:2),kind.colors[i],x*kind.spread,y*(kind.name==="birch"?1.24:1),z*kind.spread);
-  leaf.scale.set(kind.spread,kind.name==="birch"?1.04:.82,.94);leaf.rotation.y=variant*.51+i;
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<segments;j++){
+  const a=i*segments+j,b=i*segments+(j+1)%segments,c=a+segments,d=b+segments;
+  indices.push(a,c,b,b,c,d);
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();shapes.set(key,geo);return geo;
+}
+export function buildCanopy(T,crown,mesh,kind,{mobile=false,variant=0}={}){
+ const geo=crownGeometry(T,kind,mobile);
+ const leaf=(x,y,z,sx,sy,sz,i,rotation=0)=>{const m=mesh(crown,geo,kind.colors[i],x,y,z);m.scale.set(sx,sy,sz);m.rotation.y=rotation+variant*.37;return m;};
+ if(kind.name==="pine"){
+  for(let i=0;i<3;i++){const r=1.15-i*.24;leaf(0,i*.63,0,r,1.05,r,i,i*.36);}
+ }else if(kind.name==="birch"){
+  leaf(0,.10,0,.84,.94,.80,1);
+  leaf(-.26,.20,.10,.46,.69,.48,0,.8);
+  leaf(.22,.78,-.10,.44,.66,.44,2,1.8);
+ }else{
+  const maple=kind.name==="maple";
+  leaf(0,.52,0,kind.spread,maple?.86:1,kind.spread,1);
+  for(let i=0;i<3;i++){
+   const a=i*Math.PI*2/3+.45,spread=maple?.65:.60;
+   leaf(Math.cos(a)*spread,.12+(i%2)*.22,Math.sin(a)*spread,.72,maple?.72:.82,.73,i===1?2:0,a);
+  }
+ }
+}
+// Bark and forked branches are shared by every playable area.
+export function buildTreeTrunk(T,root,mesh,kind,variant=0){
+ const h=kind.height,birch=kind.name==="birch",pine=kind.name==="pine",base=birch?.19:pine?.24:.30,tip=birch?.09:.13;
+ mesh(root,new T.CylinderGeometry(tip,base,h,8),kind.bark,0,h/2,0);
+ for(let i=0;i<3;i++){
+  const a=i*2.094+variant;
+  const foot=mesh(root,new T.CylinderGeometry(.045,base*.52,.48,5),kind.bark,Math.cos(a)*base*.65,.16,Math.sin(a)*base*.65);
+  foot.rotation.z=Math.cos(a)*.83;foot.rotation.x=-Math.sin(a)*.83;
+ }
+ if(!pine)for(let i=0;i<3;i++){
+  const a=i*2.094+variant*.3,spread=birch?.23:.36,len=birch?.73:.99;
+  const b=mesh(root,new T.CylinderGeometry(.055,base*.55,len,6),kind.bark,Math.cos(a)*spread,h*.77,Math.sin(a)*spread);
+  b.rotation.z=-Math.cos(a)*.67;b.rotation.x=Math.sin(a)*.67;
+ }
+ if(birch)for(let i=0;i<5;i++){
+  const a=i*2.39996,r=base+(tip-base)*((i+.7)/6);
+  const mark=mesh(root,new T.BoxGeometry(.10,.045,.018),0x6d675c,Math.sin(a)*(r-.002),h*(i+.7)/6,Math.cos(a)*(r-.002));mark.rotation.y=a;
  }
 }
 export function buildShrub(T,group,mesh,scale=1,variant=0){

@@ -81,25 +81,27 @@ export function tuftGeometry(T){
  }
  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(v,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();return geo;
 }
-// Woodland backdrop uses only two draw calls and does not obstruct walkable areas.
+// Woodland backdrop uses only three batched draw calls and does not obstruct walkable areas.
 export function distantWoodland(T,scene,edge){
  const rng=seeded(3819),trees=[];
  for(let side=0;side<4;side++)for(let row=0;row<2;row++)for(let i=0;i<15;i++){
   const outer=edge+3.5+row*6.2+rng()*1.2,along=-edge-1+i*(edge*2+2)/14+(rng()-.5)*1.7;
-  trees.push({x:side===0?-outer:side===1?outer:along,z:side===2?-outer:side===3?outer:along,h:2.4+rng()*1.65,s:.85+rng()*.7,variant:(i+side+row)%3});
+  trees.push({x:side===0?-outer:side===1?outer:along,z:side===2?-outer:side===3?outer:along,h:2.4+rng()*1.65,s:.85+rng()*.7,variant:(i+side+row)%4});
  }
  const trunks=new T.InstancedMesh(new T.CylinderGeometry(.14,.23,1,7),new T.MeshStandardMaterial({color:0x816346,roughness:1}),trees.length);
  const crowns=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),trees.length*3);
- const o=new T.Object3D(),c=new T.Color();let k=0;
+ const pines=new T.InstancedMesh(new T.ConeGeometry(1,1,8),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),trees.length*3);
+ const o=new T.Object3D(),c=new T.Color();let k=0,pn=0;
  for(let i=0;i<trees.length;i++){
   const t=trees[i];o.position.set(t.x,t.h*.5,t.z);o.rotation.set(0,0,0);o.scale.set(t.s,t.h,t.s);o.updateMatrix();trunks.setMatrixAt(i,o.matrix);
+  if(t.variant===2){for(let j=0;j<3;j++){const r=(1.22-j*.25)*t.s;o.position.set(t.x,t.h*.65+(j*.74+.65)*t.s,t.z);o.rotation.set(0,j*.27,0);o.scale.set(r,1.8*t.s,r);o.updateMatrix();pines.setMatrixAt(pn,o.matrix);pines.setColorAt(pn++,c.set([0x3a6547,0x4c7750,0x64865a][j]));}continue;}
   for(let j=0;j<3;j++){
-   const spread=t.variant===0?1.05:t.variant===1?.73:1.25;
+   const spread=t.variant===0?1.05:t.variant===1?.67:1.25;
    o.position.set(t.x+(j-1)*.53*t.s,t.h+(.25+j*.30)*t.s,t.z+(j%2-.5)*.45*t.s);
-   o.rotation.set(0,rng()*6.28,0);o.scale.set(t.s*spread*(j===1?1.2:.8),t.s*(t.variant===1?1.55:1.03),t.s*.96);o.updateMatrix();crowns.setMatrixAt(k,o.matrix);crowns.setColorAt(k++,c.set([0x49794d,0x658e57,0x82a46a,0x57855a][(i+j)%4]));
+   o.rotation.set(0,rng()*6.28,0);o.scale.set(t.s*spread*(j===1?1.2:.8),t.s*(t.variant===1?1.55:1.03),t.s*.96);o.updateMatrix();crowns.setMatrixAt(k,o.matrix);crowns.setColorAt(k++,c.set((t.variant===3?[0x8b8548,0xa5a354,0xb3a65a]:[0x49794d,0x658e57,0x82a46a])[(i+j)%3]));
   }
  }
- trunks.computeBoundingSphere();crowns.computeBoundingSphere();scene.add(trunks,crowns);
+ crowns.count=k;pines.count=pn;trunks.computeBoundingSphere();crowns.computeBoundingSphere();pines.computeBoundingSphere();scene.add(trunks,crowns,pines);
 }
 
 // Distance to the actual rendered pavement footprint, including the square

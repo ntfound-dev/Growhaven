@@ -120,6 +120,9 @@ test("farm cottage preserves a real door, furniture and collision data",()=>{
  assert.equal(room.name,"Home");assert.equal(room.warehouse,false);
  assert.ok(room.colliders.length>4);
  assert.ok(room.hinge.isGroup);assert.ok(room.furniture.children.length>0);
+ assert.equal(room.foundation.children.length,10);
+ for(const m of room.foundation.children){const p=m.geometry.parameters;assert.ok(m.position.y+p.height/2<=.620001);}
+ for(const {m} of room.walls.filter(w=>w.m.name==="upper-wall")){assert.ok(m.position.y-m.geometry.parameters.height/2>=.619999,"Foundation and upper wall never overlap");}
  assert.equal(room.lamp.visible,false);
 });
 test("farm shop scene keeps merchant ownership local to its builder",()=>{

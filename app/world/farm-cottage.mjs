@@ -10,13 +10,24 @@ export function buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v
  g.add(shell,roof,furniture);
  const w=6.2,d=5.6,h=2.85,front=d/2,doorW=1.65,th=.22;
  const room={x,z,w,d,front,doorW,name,warehouse:variant,g,roof,shell,furniture,walls:[],colliders:[],open:false,progress:0};
+ // Split the facade vertically rather than covering a full-height wall with
+ // another coplanar box. End walls own the corner; side walls butt into them.
+ const plinth=new T.Group();plinth.name="cottage-foundation";g.add(plinth);room.foundation=plinth;
  function wall(side,cx,cy,cz,ww,hh,dd){
- const m=box(shell,cx,cy,cz,ww,hh,dd,0xe5cf9b);
- room.walls.push({side,m});
- // A permanent solid lower wall remains visible even in camera cutaway.
- if(hh>1){box(g,cx,.29,cz,ww,.58,dd+.02,0xc9ac7d);box(g,cx,.59,cz,ww,.055,dd+.055,0xe9d2a5)}
- return m
-}
+  if(hh<1){const m=box(shell,cx,cy,cz,ww,hh,dd,0xe5cf9b);room.walls.push({side,m});return m;}
+  const sideWall=side==="left"||side==="right",back=side==="back",frontWall=side==="front";
+  const topW=sideWall?ww:ww+(back?th:th/2),topD=sideWall?dd-th:dd;
+  const px=frontWall?cx+Math.sign(cx)*th/4:cx;
+  const baseH=.52,capH=.10,cut=baseH+capH;
+  const baseW=sideWall?ww+.10:topW+.10,baseD=sideWall?topD-.10:dd+.10;
+  // Front door retains its exact original clear width.
+  const width=frontWall?topW+.05:baseW;
+  const center=frontWall?px+Math.sign(px)*.025:px;
+  const foundation=box(plinth,center,baseH/2,cz,width,baseH,baseD,0x9c805e);foundation.name="foundation-stone";
+  const cap=box(plinth,center,baseH+capH/2,cz,width,capH,baseD,0xc7aa7e);cap.name="foundation-cap";
+  const upper=box(shell,px,(h+cut)/2,cz,topW,h-cut,topD,0xe5cf9b);
+  upper.name="upper-wall";room.walls.push({side,m:upper});return upper;
+ }
  function solid(cx,cz,ww,dd){room.colliders.push(rect(x+cx,z+cz,ww,dd))}
  // Floor with wooden planks, threshold and foundation.
  box(g,0,.035,0,w,.08,d,0x9e7750);
@@ -32,7 +43,7 @@ export function buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v
  wall("front",0,2.58,front,doorW,.54,th);
  room.colliders.push(...roomWalls(room));
  const trim=new T.Group();g.add(trim);
- for(const s of [-1,1]){room.walls.push({side:"front",m:box(trim,s*(doorW/2+.05),1.18,front,.13,2.36,.32,0x77543c)});box(trim,s*(doorW/2+.05),.29,front,.13,.58,.32,0x77543c)}
+ for(const s of [-1,1]){room.walls.push({side:"front",m:box(trim,s*(doorW/2+.05),1.49,front,.13,1.74,.32,0x77543c)});box(trim,s*(doorW/2+.05),.31,front,.13,.62,.32,0x77543c)}
  room.walls.push({side:"front",m:box(trim,0,2.36,front,doorW+.3,.16,.32,0x77543c)});
  const hinge=new T.Group();hinge.position.set(-doorW/2,0,front);g.add(hinge);room.hinge=hinge;
  box(hinge,doorW/2,1.15,0,doorW-.06,2.25,.13,0x8e5e3c);

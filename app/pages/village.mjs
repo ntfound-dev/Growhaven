@@ -1,6 +1,6 @@
 import {fadeSceneObject,canopyOccludes} from "../world/occlusion-fade.mjs";
 import {orbitHeight} from "../ui/camera-gestures.mjs";
-import {treeKind,buildCanopy,buildShrub,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
+import {treeKind,buildTreeTrunk,buildCanopy,buildShrub,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
 import {createVillageRouter} from "../village/village-routing.mjs";
 import {renderVillageMinimap} from "../village/village-minimap.mjs";
 import {moveVillage} from "../village/village-movement.mjs";
@@ -290,8 +290,7 @@ async function startScene(){
   x=point.x;z=point.z;plantFootprints.push({...point,kind:"tree"});
   const g=group(x,z),variant=Math.abs(Math.round(x*7+z*3)),kind=treeKind(variant),height=kind.height;
   g.scale.setScalar(scale);g.rotation.y=rand()*6.28;
-  cyl(g,0,height*.5,0,.15,.28,height,kind.name==="birch"?0xc4b89a:0x805d3b,8);
-  for(const a of [-1,1]){const branch=cyl(g,a*.28,height*.77,0,.075,.13,.87,0x8d6b45,6);branch.rotation.z=-a*.65;}
+  buildTreeTrunk(T,g,mesh,kind,variant);
   const crown=new T.Group();crown.position.y=height*.72;g.add(crown);
   buildCanopy(T,crown,mesh,kind,{mobile:mobileRender,variant});
   treeCrowns.push({crown,x,z,scale,height:(height*.72+1.2)*scale,phase:x*.51+z*.72});if(Math.abs(x)<EDGE&&Math.abs(z)<EDGE)obstacles.push(rect(x,z,.65*scale,.65*scale));

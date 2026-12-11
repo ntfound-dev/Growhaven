@@ -1,5 +1,5 @@
 import {clampCameraPitch} from "../ui/camera-gestures.mjs";
-import {treeKind,buildCanopy,buildShrub,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
+import {treeKind,buildTreeTrunk,buildCanopy,buildShrub,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
 import {seeded} from "../world/environment.mjs";
 import {renderSampleCow,renderSampleHens} from "../professions/rancher/ranch-preview-panel.mjs";
 import {renderFarmlandPanel} from "../professions/farmer/farmland-panel.mjs";
@@ -129,13 +129,11 @@ const forest=[];
 function tree(x,z,variant=0){
  const g=group(x,z),trunk=new T.Group(),crown=new T.Group();g.add(trunk,crown);
  const kind=treeKind(variant),height=kind.height;
- mesh(trunk,new T.CylinderGeometry(.17,.32,height,9),kind.name==="birch"?0xc4b89a:0x765033,0,height/2,0);
- for(let k=0;k<3;k++){const a=k*2.094+variant;const root=mesh(trunk,new T.CylinderGeometry(.065,.15,.58,6),0x84603c,Math.cos(a)*.22,.19,Math.sin(a)*.22);root.rotation.z=Math.cos(a)*.88;root.rotation.x=-Math.sin(a)*.88}
- for(const s of [-1,1]){const branch=mesh(trunk,new T.CylinderGeometry(.09,.16,.94,6),0x846043,s*.31,height*.75,0);branch.rotation.z=-s*.63}
+ buildTreeTrunk(T,trunk,mesh,kind,variant);
  crown.position.y=height*.72;
  buildCanopy(T,crown,mesh,kind,{mobile:mobileRender,variant});
  const stump=mesh(g,new T.CylinderGeometry(.23,.31,.32,8),0x79553a,0,.16,0);stump.visible=false;
- const o={g,trunk,crown,stump,height,canopyHeight:height*.72+1.2,canopyRadius:kind.name==="pine"?1.65:1.85,phase:x*.7+z};forest.push(o);return o
+ const o={g,trunk,crown,stump,height,canopyHeight:height*.72+(kind.name==="birch"?1.3:1.15),canopyRadius:kind.name==="birch"?1.2:1.8,phase:x*.7+z};forest.push(o);return o
 }
 for(const t of borderTrees())tree(t.x,t.z,t.variant);
 for(let i=0;i<38;i++){const x=-25+rand()*50,z=-25+rand()*50;if(!inBorderBand(x,z)||!landscapeClear(x,z,.8,fullMode))continue;ball(scene,x,.15,z,.12+rand()*.2,i%2?0x9db87c:0xe9d595)}

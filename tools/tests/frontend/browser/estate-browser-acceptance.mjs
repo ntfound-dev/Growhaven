@@ -1,6 +1,7 @@
 import {readThreeModule} from "./three-module.mjs";
 import assert from "node:assert/strict";
-import {STATIONS,stationApproach,villageMapCoordinate} from "../../../../app/village/village-layout.mjs";
+import {villageMapCoordinate} from "../../../../app/village/village-layout.mjs";
+import {professionScene} from "../../../../app/world/profession-estates.mjs";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "playwright";
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
@@ -16,7 +17,7 @@ async function walkToQuest(page){
  await walk("ArrowUp","cy",44,false);
  await walk("ArrowLeft","cx",50.4,false);
  // Stop at the actual interaction frontage, not inside the solid board.
- const quest=stationApproach(STATIONS.find(s=>s.id==="quests"));
+ const layout=professionScene(true,true,null),quest=layout.approach(layout.stations.find(s=>s.id==="quests"));
  await walk("ArrowUp","cy",villageMapCoordinate(quest.z),false);
  await page.waitForFunction(()=>document.querySelector("#station-toggle").dataset.facility==="quests");
 }

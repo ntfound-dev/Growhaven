@@ -87,6 +87,7 @@ function renderViews(){
  const actions=portalEstate(selected)?false:indoor?near===selected.id:collection||land||merchant||(animal?(stationView==="legacy"||full&&stationView==="actions"):actionable&&stationView==="actions");
  el("directory").hidden=!!selected;
  el("station-panel").classList.toggle("directory-mode",!selected);
+ el("station-panel").classList.toggle("destination-surface",selected?.id==="farm"||selected?.id==="ranch"||!!portalEstate(selected));
  el("station-panel").classList.toggle("leaderboard-mode",isRanking());
  const questOpen=v012&&selected?.id==="quests",stationNavigation=el("directory-back").parentElement,stationHeader=el("station-title").closest(".station-title");
  el("station-panel").classList.toggle("quest-surface",questOpen);
@@ -190,7 +191,7 @@ function choose(s){if(s?.id!==selected?.id)leaderboard.reset();selected=s;statio
 function render(){
  const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??(estate?"Your estate":"Village directory");el("station-detail").textContent=s?descriptions[s.id]:"Choose a destination to find your way.";
  directory.select(s?.id);estateVisits.sync(!estate&&!s);
- const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?releaseFarm(release,"starter"):villageDestination(s.id,full);a.textContent="Return to your farm ↗";if(estate){a.href=releaseVillage(release);a.textContent="Return to Public Village ↗";a.hidden=near!=="farm";}}
+ const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?releaseFarm(release,"starter"):villageDestination(s.id,full);a.textContent="Return to your farm";if(estate){a.href=releaseVillage(release);a.textContent="Return to Public Village";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
  if(v012&&s?.id==="ranks"){const link=document.createElement("button");link.type="button";link.id="civic-market-link";link.textContent="Browse GROW market";link.onclick=()=>openExchange("ranks");const heading=document.createElement("h3");heading.textContent="GROW exchange";const copy=document.createElement("p");copy.textContent="Trade goods with neighbours or convert your Coin to GROW.";el("station-data").append(heading,copy,link);return;}
  if(isRanking()){leaderboard.render({boards:data?.leaderboards??null,account:trading.state().scope?.account,error:!!readError,loading:busy,height:data?.height??0});return;}

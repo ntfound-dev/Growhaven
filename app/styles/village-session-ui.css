@@ -3,10 +3,10 @@
  --paper-primary:var(--paper-wood);--paper-primary-line:var(--paper-ink);
  --hud-action:#805936;--paper-forest:var(--paper-ink);
  --session-progress-fill:#56734B;--session-progress-track:#D9C9A4;
- --paper-primary-height:54px;--paper-primary-radius:9px;--game-action-edge:4px;--game-action-press:2px;
- width:min(300px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow-wrap:normal;
+ --paper-primary-height:54px;--paper-primary-radius:var(--game-compact-action-radius);--game-action-edge:var(--game-compact-action-edge);--game-action-press:2px;
+ width:min(var(--game-compact-width),calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow-wrap:normal;
 }
-.village-game-dialog.auto-sign-dialog>header{min-height:44px;padding:0 10px;gap:6px}
+.village-game-dialog.auto-sign-dialog>header{min-height:var(--game-compact-header);padding:0 10px;gap:6px}
 .auto-sign-dialog>header button{min-width:44px;min-height:44px}
 .village-game-dialog.auto-sign-dialog h2{display:flex;align-items:center;gap:6px;flex:1;font-size:20px;white-space:nowrap}
 .village-game-dialog.auto-sign-dialog svg{display:block;width:20px;height:20px;flex:none}

@@ -1,16 +1,16 @@
-/* Village directory: a compact signpost, independent of station sheets. */
-#station-panel.directory-mode:not(.station-recovery){
+/* Directory and destination signposts use the compact Auto-sign surface. */
+#station-panel:is(.directory-mode,.destination-surface):not(.station-recovery){
  top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);
- width:min(336px,calc(100vw - 24px));max-height:min(410px,calc(100dvh - 110px));height:auto;
+ width:min(var(--game-compact-width),calc(100vw - 20px));max-height:min(410px,calc(100dvh - 110px));height:auto;
  padding:0;gap:0;background:var(--paper-paper);color:var(--paper-ink);
  border:3px solid var(--paper-wood);border-radius:var(--paper-radius);box-shadow:0 4px 0 var(--paper-frame-shadow);
  overflow:auto;overscroll-behavior:contain;
 }
-#station-panel.directory-mode .station-title{position:sticky;top:0;z-index:2;margin:0;padding:7px 10px;background:var(--paper-wood);color:var(--paper-on-wood);border:0;border-radius:7px 7px 0 0}
-#station-panel.directory-mode #station-title{font:700 22px/1.2 var(--paper-display);color:inherit;letter-spacing:0;margin:0}
+#station-panel:is(.directory-mode,.destination-surface):not(.station-recovery) .station-title{position:sticky;top:0;z-index:2;margin:0;min-height:var(--game-compact-header);padding:0 10px;background:var(--paper-wood);color:var(--paper-on-wood);border:0;border-radius:7px 7px 0 0}
+#station-panel:is(.directory-mode,.destination-surface):not(.station-recovery) #station-title{font:700 20px/1.2 var(--paper-display);color:inherit;letter-spacing:0;margin:0}
 #station-panel.directory-mode :is(#station-kicker,#sync,.station-intro,.station-navigation,.community-tools,.village-support),#station-panel.directory-mode #station-data:empty{display:none}
-#station-panel.directory-mode .station-buttons button{min-width:36px;min-height:36px;padding:0;border:0;background:transparent;color:inherit;box-shadow:none}
-#station-panel.directory-mode #station-close{font-size:23px}
+#station-panel:is(.directory-mode,.destination-surface):not(.station-recovery) .station-buttons button{min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:inherit;box-shadow:none}
+#station-panel:is(.directory-mode,.destination-surface):not(.station-recovery) #station-close{font-size:23px}
 .station-panel #directory{display:block;margin:0;padding:8px 12px 12px}
 .directory-tabs{display:flex;gap:6px;margin-bottom:6px}
 .station-panel #directory .directory-tabs button{flex:1;border:1px solid transparent;border-radius:999px;background:var(--paper-chip);color:var(--paper-muted);min-height:36px;padding:6px;font:650 12px/1.3 var(--paper-body)}
@@ -27,11 +27,23 @@
 .directory-copy strong{font:700 15px/1.2 var(--paper-display);color:var(--paper-ink)}
 .directory-copy small{font:400 12px/1.35 var(--paper-body);color:var(--paper-muted);margin-top:2px}
 #station-panel.directory-mode button:focus-visible{outline:2px solid var(--paper-focus);outline-offset:-2px}
-#station-panel.directory-mode .station-title button:focus-visible{outline-color:var(--paper-gold)}
+#station-panel:is(.directory-mode,.destination-surface):not(.station-recovery) .station-title button:focus-visible{outline-color:var(--paper-gold)}
 @media(hover:hover) and (pointer:fine){.station-panel #directory .directory-row:hover{background:var(--paper-chip)}}
-@media(min-width:701px){#station-panel.directory-mode:not(.station-recovery){top:105px;bottom:auto;right:14px;transform:none}}
-@media(max-height:480px) and (orientation:landscape){#station-panel.directory-mode:not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;max-height:calc(100dvh - 16px);width:min(336px,46vw)}}
+@media(min-width:701px){#station-panel:is(.directory-mode,.destination-surface):not(.station-recovery){top:105px;bottom:auto;right:14px;transform:none}}
+@media(max-height:480px) and (orientation:landscape){#station-panel:is(.directory-mode,.destination-surface):not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;max-height:calc(100dvh - 16px);width:min(var(--game-compact-width),46vw)}}
 
+/* Destination details are content-sized, not full-height legacy sheets. */
+#station-panel.destination-surface:not(.station-recovery){max-height:calc(100dvh - 24px)}
+#station-panel.destination-surface:not(.station-recovery) :is(#station-kicker,#sync,.community-tools,.village-support,#station-data:empty){display:none}
+#station-panel.destination-surface:not(.station-recovery) .station-intro{margin:0;padding:10px;gap:8px;background:none;border:0;border-radius:0}
+#station-panel.destination-surface:not(.station-recovery) .station-intro p{margin:0;font:13px/1.35 var(--paper-body);color:var(--paper-muted)}
+#station-panel.destination-surface:not(.station-recovery) .station-emblem{width:32px;height:32px;border:0;background:none;color:var(--paper-wood)}
+#station-panel.destination-surface:not(.station-recovery) .station-navigation{margin:0;padding:0 10px 8px;gap:8px}
+#station-panel.destination-surface:not(.station-recovery) :is(#directory-back,#guide-start){min-height:44px;padding:5px 9px;border:1px solid var(--paper-line);border-radius:7px;background:transparent;color:var(--paper-ink);font:650 13px/1.25 var(--paper-body);box-shadow:none}
+#station-panel.destination-surface:not(.station-recovery) #station-action{display:flex;justify-content:center;align-items:center;min-height:54px;margin:0 10px 10px;padding:5px 9px;border:2px solid var(--paper-ink);border-bottom-width:var(--game-compact-action-edge);border-radius:var(--game-compact-action-radius);background:var(--paper-wood);color:var(--paper-on-wood);font:700 15px/1.2 var(--paper-display);text-align:center;box-shadow:none}
+#station-panel.destination-surface:not(.station-recovery) #station-action:active{transform:translateY(2px)}
+#station-panel.destination-surface:not(.station-recovery) :is(button,a):focus-visible{outline:2px solid var(--paper-focus);outline-offset:-2px}
+#station-panel.destination-surface:not(.station-recovery) .station-title button:focus-visible{outline-color:var(--paper-gold)}
 /* Visitor-only snapshot, independent from the host's production HUD. */
 .estate-visit-scene{box-sizing:border-box;width:min(94vw,920px);height:min(90dvh,680px);max-width:none;max-height:none;padding:10px;overflow:hidden;background:var(--paper-paper);color:var(--paper-ink);border:3px solid var(--paper-wood);border-radius:12px;box-shadow:0 4px 0 var(--paper-frame-shadow)}
 .estate-visit-scene[open]{display:flex;flex-direction:column;gap:6px}

@@ -8,7 +8,7 @@ A warm, stylized farming and village game, not a SaaS dashboard. Think of the ha
 
 ## B. Source of truth
 
-`app/styles/palette.css` owns the shared tokens. The Quest Board is the reference (`quest-board-ui.css`, `quest-trade-ui.css`).
+`app/styles/palette.css` owns the shared tokens. Auto-sign (`village-session-ui.css` and `game-ui.css`) is the primary reference for compact interaction panels. Quest Board remains the reference for data-heavy tabs and lists. Directory and destination panels share the Auto-sign compact width, header and action tokens. Use content-sized panels instead of full-height blank sheets; preserve existing interaction and wallet rules.
 
 | Token | Exact value | Use |
 |---|---|---|

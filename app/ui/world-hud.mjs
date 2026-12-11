@@ -106,6 +106,7 @@ export function installCollapsibleHud(doc){
  toggle.addEventListener("click",event=>{setExpanded(nav.hidden);if(event?.detail>0)doc.querySelector("#world canvas")?.focus();});
  wallet.addEventListener("toggle",()=>{if(wallet.open&&graphics?.open)graphics.open=false;});
  graphics?.addEventListener("toggle",()=>{if(graphics.open&&wallet.open)wallet.open=false;if(!graphics.open){const details=graphics.querySelector?.(".graphics-diagnostics");if(details)details.open=false;}});
+ setExpanded(false);
  // Never hide a recovery or claim action that needs the player's attention.
  return {setExpanded, revealAttention:()=>{if(nav.hidden)setExpanded(true);}};
 }

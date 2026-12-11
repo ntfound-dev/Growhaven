@@ -44,6 +44,7 @@ test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
  const doc={head:node(),querySelector:s=>s===".valley-hud"?hud:camera,getElementById:id=>id==="graphics-menu"?graphics:wallet,createElement:()=>{const n=node();created.push(n);return n;}};
  const api=installCollapsibleHud(doc),[tools,nav,toggle]=created;
  assert.equal(hud.id,"farm-hud-dock");assert.equal(camera.id,"farm-camera-dock");assert.equal(doc.head.children.length,0);assert.match(html,/href="\.\/styles\/farm-dock-ui\.css"/);assert.match(farmDockCSS,/#farm-hud-dock/);assert.deepEqual(nav.children,[mode,wallet,graphics]);assert.equal(tools.children[1],camera);assert.equal(wallet.children[0].id,"wallet-popover");
+ assert.equal(nav.hidden,true);assert.equal(toggle.attrs["aria-expanded"],"false");
  api.setExpanded(true);assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
  wallet.open=true;graphics.open=true;toggle.click();assert.equal(nav.hidden,true);assert.equal(wallet.open,false);assert.equal(graphics.open,false);
  api.revealAttention();assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");

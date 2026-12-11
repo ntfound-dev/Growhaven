@@ -31,7 +31,7 @@ export function installResourceDisclosure(doc,bag){
  toggle.type="button";toggle.id="farm-resource-toggle";toggle.setAttribute("aria-controls",bag.id);
  toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
  bag.before(group);group.append(bag,toggle);
- let expanded=!win?.matchMedia?.("(max-width:600px), (pointer:coarse)").matches;
+ let expanded=false;
  try{const saved=win?.localStorage.getItem(key);if(saved==="open"||saved==="closed")expanded=saved==="open";}catch{}
  function setExpanded(value){
   bag.hidden=!value;toggle.setAttribute("aria-expanded",String(value));

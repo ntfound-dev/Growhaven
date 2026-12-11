@@ -183,8 +183,16 @@ async function worldScenarios(browser,c){
   console.log(c.name+" crop paths, tools, particle motion after wallet submission and single request passed");
  }
  async function inspectGameplaySession(){
-  if(await page.locator("#farm-camera-dock").isHidden())await page.locator("#farm-resource-toggle").click();
-  if(await page.locator("#farm-top-navigation").isHidden()){await page.waitForFunction(()=>document.querySelector("#full-hud-action")?.textContent==="Farm journal");await page.locator("#farm-menu-toggle").click();}
+  // Wait for mounted controls before inspecting persisted disclosure state.
+  const resourceToggle=page.locator("#farm-resource-toggle"),locationToggle=page.locator("#farm-location-toggle");
+  await resourceToggle.waitFor({state:"visible"});
+  await locationToggle.waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector("#full-hud-action")?.textContent==="Farm journal");
+  if(await resourceToggle.getAttribute("aria-expanded")==="false")await resourceToggle.click();
+  if(await locationToggle.getAttribute("aria-expanded")==="false")await locationToggle.click();
+  if(await page.locator("#farm-top-navigation").isHidden())await page.locator("#farm-menu-toggle").click();
+  const sessionTrigger=page.locator("#farm-camera-dock > #gameplay-session-open");
+  await sessionTrigger.waitFor({state:"visible"});
   const wallet = page.locator("#chain-world-panel");
   const writes = await page.evaluate(() => window.__testWrites || 0);
   assert.equal(await wallet.getAttribute("open"), null);
@@ -205,8 +213,9 @@ async function worldScenarios(browser,c){
   await page.locator("#wallet-more").click();assert.equal(await page.locator("#world-actions-link").isVisible(),true);
   await page.locator("#wallet-more").click();
   assert.equal(await wallet.locator("#gameplay-session-open").count(),0);
-  await walletDialog.locator("[data-close]").click();await dock.waitFor({state:"visible"});
-  assert.equal(await page.locator("#farm-camera-dock > #gameplay-session-open").isVisible(),true);
+  await walletDialog.locator("[data-close]").click();await walletDialog.waitFor({state:"hidden"});await dock.waitFor({state:"visible"});
+  assert.equal(await resourceToggle.getAttribute("aria-expanded"),"true","Wallet must preserve the right HUD preference");
+  assert.equal(await sessionTrigger.isVisible(),true,"Closing Wallet must keep Auto-sign visible");
   await page.locator("#farm-menu-toggle").click();
   assert.equal(await page.locator("#gameplay-session-open").isVisible(),true);
   await page.locator("#gameplay-session-open").click();

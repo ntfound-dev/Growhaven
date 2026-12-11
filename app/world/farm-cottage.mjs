@@ -74,6 +74,11 @@ export function buildFarmCottage({T,group,box,ball,mesh,scene,milkJug,eggModel,v
  // Interior furniture sits on the same walkable world, with independent collision.
  if(!variant){
  box(furniture,-1.8,.34,-1.6,1.52,.51,1.8,0x805b41);box(furniture,-1.8,.67,-1.6,1.42,.22,1.72,0xf2e6ce);box(furniture,-1.8,.83,-1.97,1.28,.18,.58,0xe7eee4);box(furniture,-1.8,.81,-1.23,1.42,.13,1.04,variant?0x658c84:0xb96c55);box(furniture,-1.8,.85,-2.48,1.55,1.02,.16,0x6c4d38);solid(-2.04,-1.72,1.99,2.05);
+ // Quilt stitching and timber bed details, within the original furniture footprint.
+ for(const dx of [-.47,0,.47])box(furniture,-1.8+dx,.882,-1.23,.025,.013,.98,0xdba58b);
+ for(const dz of [-1.58,-1.23,-.88])box(furniture,-1.8,.882,dz,1.36,.013,.025,0xdba58b);
+ box(furniture,-1.8,.888,-.77,1.39,.016,.12,0xe4b58c);
+ for(const xx of [-2.46,-1.14])box(furniture,xx,.22,-.79,.12,.40,.12,0x6c4d38);
  box(furniture,1.95,.53,-1.95,1.38,.96,.91,0x996c47);box(furniture,1.95,1.04,-1.95,1.51,.13,1.03,0xc79d62);solid(2.12,-2.06,1.76,1.36);
  for(let i=0;i<3;i++)box(furniture,1.95,.33+i*.29,-1.45,1.15,.23,.06,0xb38353);
  box(furniture,2.04,.69,.38,1.37,.13,1.06,0xc89b61);for(const xx of [1.5,2.58])for(const zz of [0,.76])box(furniture,xx,.36,zz,.12,.60,.12,0x845b41);solid(2.14,.38,1.72,1.16);

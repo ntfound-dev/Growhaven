@@ -5,7 +5,7 @@ export function meadowColors(T,geometry){
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getY(i),k=.5+.5*Math.sin(x*.24+Math.cos(z*.18)*2.2)*Math.cos(z*.22);
   const n=.5+.5*Math.sin(x*.83+z*.57);
-  color.setRGB(.76+.21*k,.86+.13*k,.68+.24*k+.05*n);
+  color.setRGB(.72+.25*k+.03*n,.82+.17*k,.67+.22*k+.07*n);
   colors.set([color.r,color.g,color.b],i*3);
  }
  geometry.setAttribute("color",new T.BufferAttribute(colors,3));return geometry;

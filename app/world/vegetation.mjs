@@ -1,0 +1,25 @@
+// Shared stylized canopy shapes for farm, village and profession estates.
+export const TREE_KINDS=Object.freeze([
+ {name:"oak",height:2.1,spread:1.08,colors:[0x3e7844,0x63954d,0x8eb566]},
+ {name:"birch",height:2.75,spread:.72,colors:[0x528350,0x85ad5b,0xb0c675]},
+ {name:"pine",height:2.5,spread:.84,colors:[0x315f4a,0x497d51,0x729b63]},
+ {name:"golden",height:1.95,spread:1.12,colors:[0x7c9146,0xa3b34f,0xc4c46a]}
+]);
+export function treeKind(variant){return TREE_KINDS[((Math.trunc(variant)%TREE_KINDS.length)+TREE_KINDS.length)%TREE_KINDS.length];}
+const lobes=[[0,.95,0,1.06,0],[-.73,.61,.15,.82,1],[.72,.72,-.14,.88,1],[0,1.55,0,.75,2],[.13,.58,.73,.65,2],[-.25,.72,-.66,.72,0],[.48,1.16,.42,.64,2]];
+export function buildCanopy(T,crown,mesh,kind,{mobile=false,variant=0}={}){
+ if(kind.name==="pine"){
+  for(let i=0;i<3;i++){const r=1.12-i*.22,m=mesh(crown,new T.ConeGeometry(r,1.65,9),kind.colors[i],0,.6+i*.70,0);m.rotation.y=i*.32+variant*.1;}
+  return;
+ }
+ for(const [x,y,z,r,i] of lobes){
+  const leaf=mesh(crown,new T.IcosahedronGeometry(r,mobile?1:2),kind.colors[i],x*kind.spread,y*(kind.name==="birch"?1.24:1),z*kind.spread);
+  leaf.scale.set(kind.spread,kind.name==="birch"?1.04:.82,.94);leaf.rotation.y=variant*.51+i;
+ }
+}
+export function buildShrub(T,group,mesh,scale=1,variant=0){
+ const colors=variant%2?[0x4c7948,0x689659,0x96b974]:[0x557740,0x7c994e,0xa3b760];
+ for(const [x,y,z,r,i] of [[-.31,.28,0,.42,0],[.27,.35,.08,.49,1],[0,.51,-.12,.43,2]]){
+  const m=mesh(group,new T.IcosahedronGeometry(r*scale,1),colors[i],x*scale,y*scale,z*scale);m.scale.set(1.1,.82,1);
+ }
+}

@@ -2,7 +2,7 @@ import {installHudVisibility} from "../ui/hud-visibility.mjs";
 import {mountRpcStatus} from "../ui/rpc-status.mjs";
 import {marketArt} from "../market/market-art.mjs";
 import {growArt} from "../market/grow-conversion-ui.mjs";
-import {clampCameraZoom,nextCameraZoom} from "../ui/camera-gestures.mjs";
+import {clampCameraZoom,nextCameraZoom,clampCameraPitch} from "../ui/camera-gestures.mjs";
 import {mountPlayerSettings} from "../ui/player-settings.mjs";
 import {mountAdventureBag} from "../player/adventure-inventory.mjs";
 import {createRpc,GROW_REALM} from "../chain/gno-rpc.mjs";
@@ -15,7 +15,7 @@ import {releaseHome} from "../chain/release-route.mjs";
 export const cameraSettings=(yaw,zoom,indoors=false)=>({yaw:indoors?0:yaw,zoom:clampCameraZoom(zoom,indoors)});
 export function mountVillageHUD({doc=document,full,v012,release,estate,trading,openDirectory,openMap,showFeed,guideToExit,guideToReferral,openVisits}){
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-actions"),session=el("village-session-dialog");
- let yaw=0,zoom=1,menuPage="home",growRequest=0,growAccount=null,drawPortrait=null;
+ let yaw=0,pitch=0,zoom=1,menuPage="home",growRequest=0,growAccount=null,drawPortrait=null;
  for(const img of menu.querySelectorAll("[data-currency-art]"))img.src=img.dataset.currencyArt==="coin"?marketArt("coins"):growArt;
  mountPlayerSettings(menu.querySelector('[data-menu-page="settings"]'));
  const inventoryView=mountAdventureBag(el("adventure-bag")),pages=[...menu.querySelectorAll("[data-menu-page]")];
@@ -108,5 +108,5 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   // Session feedback is rendered by the signed controller, never copied from bag status.
  }
  el("village-session-connect").onclick=()=>void trading.connect(true);
- return {refresh,rotateCamera(delta){yaw=(yaw+delta+Math.PI*2)%(Math.PI*2);},zoomCamera(factor){setZoom(zoom*factor);},bindPortrait(fn){drawPortrait=fn;if(menu.open)refresh();},updateQuestHint,dialogsOpen:()=>menu.open||session.open,camera:indoors=>cameraSettings(yaw,zoom,indoors),graphicsHost:full?el("village-graphics-host"):doc.body};
+ return {refresh,rotateCamera(delta,vertical=0){yaw=(yaw+delta+Math.PI*2)%(Math.PI*2);pitch=clampCameraPitch(pitch+vertical);},zoomCamera(factor){setZoom(zoom*factor);},bindPortrait(fn){drawPortrait=fn;if(menu.open)refresh();},updateQuestHint,dialogsOpen:()=>menu.open||session.open,camera:indoors=>({...cameraSettings(yaw,zoom,indoors),pitch:indoors?0:pitch}),graphicsHost:full?el("village-graphics-host"):doc.body};
 }

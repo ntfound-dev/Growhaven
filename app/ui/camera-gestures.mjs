@@ -1,3 +1,10 @@
+// Orbit elevation is bounded so the camera cannot pass under the ground.
+export function clampCameraPitch(value){return Math.max(-.42,Math.min(.52,value));}
+export function orbitHeight(distance,height,pitch=0,indoors=false){
+ const radius=Math.hypot(distance,height),base=Math.atan2(height,distance);
+ const elevation=Math.max(.24,Math.min(1.27,base+(indoors?Math.max(-.18,Math.min(.22,pitch)):clampCameraPitch(pitch))));
+ return {distance:Math.cos(elevation)*radius,height:Math.sin(elevation)*radius};
+}
 // Camera input only. A drag or pinch is never dispatched as a facility tap.
 export const CAMERA_ZOOMS=Object.freeze([.75,1,1.65]);
 export function clampCameraZoom(value,indoors=false){return Math.max(.75,Math.min(indoors?1.35:1.65,value));}
@@ -16,8 +23,8 @@ export function mountCameraGestures(surface,{enabled,rotate,zoomBy,onTap}){
   if(!enabled()){clear();return;}
   const before=distance();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pointers.size===2){moved=true;const after=distance();if(before>8&&after>8)zoomBy(after/before);return;}
-  if(!moved&&origin&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>10){moved=true;rotate(e.clientX-origin.x);}
-  else if(moved)rotate(e.clientX-previous.x);
+  if(!moved&&origin&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>10){moved=true;rotate(e.clientX-origin.x,e.clientY-origin.y);}
+  else if(moved)rotate(e.clientX-previous.x,e.clientY-previous.y);
  });
  surface.addEventListener("pointerup",e=>{
   if(!pointers.has(e.pointerId))return;

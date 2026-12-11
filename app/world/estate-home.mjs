@@ -14,6 +14,7 @@ export function buildEstateHome({station,g,box,roof,rect,obstacles,chef}){
  const furniture=(cx,cz,cw,cd)=>obstacles.push(rect(x+cx,z+cz,cw,cd));
  // Bed with headboard, linens and a clear aisle.
  box(g,HOME_FURNITURE.bed.x,.29,HOME_FURNITURE.bed.z,1.5,.42,2.25,wood);box(g,-1.9,.57,-1.25,1.38,.2,2.12,0xf1e5c8);box(g,-1.9,.69,-1.02,1.35,.09,1.55,chef?0xc48060:0x68878a);box(g,-1.9,.73,-2.03,1.08,.15,.46,0xfff3df);box(g,-1.9,.82,-2.37,1.58,1.1,.13,wood);furniture(-1.9,-1.25,1.6,2.3);
+ const seam=chef?0xe8bb9d:0xa9c5bf;for(const x of [-2.35,-1.9,-1.45])box(g,x,.742,-1.02,.025,.014,1.45,seam);for(const z of [-1.48,-1.02,-.56])box(g,-1.9,.742,z,1.29,.014,.025,seam);
  // Dining table and seats. Actual needs recovery is handled by World actions.
  for(const a of [-.53,.53])for(const b of [-.38,.38])box(g,1.72+a,.39,.7+b,.1,.78,.1,wood);
  box(g,HOME_FURNITURE.table.x,.84,HOME_FURNITURE.table.z,1.35,.14,1.05,trim);furniture(1.72,.7,1.35,1.05);

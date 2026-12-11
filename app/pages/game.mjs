@@ -1,3 +1,6 @@
+import {clampCameraPitch} from "../ui/camera-gestures.mjs";
+import {treeKind,buildCanopy,buildShrub} from "../world/vegetation.mjs";
+import {seeded} from "../world/environment.mjs";
 import {renderSampleCow,renderSampleHens} from "../professions/rancher/ranch-preview-panel.mjs";
 import {renderFarmlandPanel} from "../professions/farmer/farmland-panel.mjs";
 import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
@@ -125,23 +128,26 @@ buildArea="shared";
 const forest=[];
 function tree(x,z,variant=0){
  const g=group(x,z),trunk=new T.Group(),crown=new T.Group();g.add(trunk,crown);
- const height=2.1+(variant%3)*.25;
- const broad=variant%4!==0;const spread=broad?1.12: .77;
- mesh(trunk,new T.CylinderGeometry(.17,.32,height,9),0x765033,0,height/2,0);
+ const kind=treeKind(variant),height=kind.height;
+ mesh(trunk,new T.CylinderGeometry(.17,.32,height,9),kind.name==="birch"?0xc4b89a:0x765033,0,height/2,0);
  for(let k=0;k<3;k++){const a=k*2.094+variant;const root=mesh(trunk,new T.CylinderGeometry(.065,.15,.58,6),0x84603c,Math.cos(a)*.22,.19,Math.sin(a)*.22);root.rotation.z=Math.cos(a)*.88;root.rotation.x=-Math.sin(a)*.88}
  for(const s of [-1,1]){const branch=mesh(trunk,new T.CylinderGeometry(.09,.16,.94,6),0x846043,s*.31,height*.75,0);branch.rotation.z=-s*.63}
  crown.position.y=height*.72;
- const colors=variant%2?[0x4b8141,0x699d47,0x80a94e]:[0x3e7844,0x5d974d,0x77a957];
- for(const [xx,yy,zz,r,k] of [[0,1.02,0,1.12,0],[-.77,.62,.18,.87,1],[.75,.72,-.16,.94,1],[.05,1.65,.05,.79,2],[.1,.52,.76,.69,2],[-.27,.76,-.69,.76,0],[.53,1.17,.43,.68,2]]){
-  const leaf=mesh(crown,new T.IcosahedronGeometry(r,2),colors[k],xx*spread,yy*(broad?1:1.22),zz*spread);leaf.rotation.set(variant*.13+k*.17,variant*.51+k,0);leaf.scale.set(spread,.79+variant%3*.08,.95)
- }
+ buildCanopy(T,crown,mesh,kind,{mobile:mobileRender,variant});
  const stump=mesh(g,new T.CylinderGeometry(.23,.31,.32,8),0x79553a,0,.16,0);stump.visible=false;
- const o={g,trunk,crown,stump,phase:x*.7+z};forest.push(o);return o
+ const o={g,trunk,crown,stump,height,canopyHeight:height*.72+1.2,canopyRadius:kind.name==="pine"?1.65:1.85,phase:x*.7+z};forest.push(o);return o
 }
 for(const t of borderTrees())tree(t.x,t.z,t.variant);
 for(let i=0;i<38;i++){const x=-25+rand()*50,z=-25+rand()*50;if(!inBorderBand(x,z)||!landscapeClear(x,z,.8,fullMode))continue;ball(scene,x,.15,z,.12+rand()*.2,i%2?0x9db87c:0xe9d595)}
 const houses=[],obstacles=boundaryRects();
 const woodTrees=TREES.map((v,i)=>({...v,...tree(v.x,v.z,i+1)}));
+// Independent decoration seed: do not move gameplay grass, crops or trees.
+const shrubRandom=seeded(7291);for(let i=0,n=0;i<120&&n<24;i++){
+ const x=(shrubRandom()-.5)*49,z=(shrubRandom()-.5)*49;
+ if(!inBorderBand(x,z)||!landscapeClear(x,z,1,fullMode)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<2)||GRASS_PATCHES.some(t=>Math.hypot(x-t.x,z-t.z)<1.8))continue;
+ if(fullMode&&blocked(x,z,[...ranchLandscapeRects(ROADS,HOUSES),...(v013Mode?annexClearance():[])],1))continue;
+ const shrub=group(x,z);shrub.rotation.y=shrubRandom()*6.28;buildShrub(T,shrub,mesh,.65+shrubRandom()*.35,n++);
+}
 // A low continuous timber boundary is aligned to the movement collider, not to the old invisible clamp.
 const border=group(0,0),b=BOUNDARY_CENTER;
 const railMat=mat(0x8b7951),postMat=mat(0x90704c);
@@ -278,7 +284,7 @@ function cow(i){const stall=STALLS[i],node=group(stall.x,stall.z),body=new T.Gro
 if(!networkMode){cow(0);cow(1);}
 function updateNature(time,now,dt){
  for(const t of forest){t.crown.rotation.z=Math.sin(time*.9+t.phase)*.025;t.crown.rotation.x=Math.cos(time*.72+t.phase)*.018}
- for(let i=0;i<woodTrees.length;i++){const t=woodTrees[i],k=treeGrowth(state.nature.treeCut[i],now);t.trunk.visible=t.crown.visible=k>.12;t.stump.visible=k<.25;t.trunk.scale.setScalar(.22+.78*k);t.crown.scale.setScalar(.24+.76*k);t.crown.position.y=(2.1+((i+1)%3)*.25)*.72*(.22+.78*k)}
+ for(let i=0;i<woodTrees.length;i++){const t=woodTrees[i],k=treeGrowth(state.nature.treeCut[i],now);t.trunk.visible=t.crown.visible=k>.12;t.stump.visible=k<.25;t.trunk.scale.setScalar(.22+.78*k);t.crown.scale.setScalar(.24+.76*k);t.crown.position.y=t.height*.72*(.22+.78*k)}
  for(const t of tallGrass){const k=grassGrowth(state.nature.grassCut[t.i],now);t.node.scale.y=.08+.92*k;t.node.rotation.z=Math.sin(time*1.7+t.i)*.035*k;t.node.rotation.x=Math.cos(time*1.35+t.i)*.024*k}
  for(const {leaf,s} of gateLeaves)leaf.rotation.y=s*cattleGate.progress*Math.PI/2;
  for(const c of cows){
@@ -493,7 +499,7 @@ function particleFrame(dt){for(const item of particles){if(!item.m.visible)conti
 
 const ring=mesh(scene,new T.TorusGeometry(.30,.032,6,24),0xffe2a0,0,.35,0);ring.rotation.x=-Math.PI/2;ring.visible=false;
 const keys=new Set(),aliases={arrowup:"w",arrowdown:"s",arrowleft:"a",arrowright:"d"};
-let yaw=0,angle=0,zoom=1,analog={x:0,y:0},stickId=null,dragId=null,lastDrag=0;
+let yaw=0,angle=0,pitch=0,viewPitch=0,zoom=1,analog={x:0,y:0},stickId=null,dragId=null,lastDrag=0,lastDragY=0;
 const pad=$("pad"),knob=$("knob"),canvas=renderer.domElement;
 // The game surface must accept programmatic focus after a HUD pointer action.
 canvas.tabIndex=-1;
@@ -510,8 +516,8 @@ const dialogOpen = () => gameDialogs.some(dialog => dialog.open);
 pad.addEventListener("pointerdown",e=>{if(stickId!==null||e.button!==0||dialogOpen()||(!fullMode&&chainWorld?.state().busy))return;e.preventDefault();stickId=e.pointerId;pad.setPointerCapture(e.pointerId);pad.classList.add("held");moveStick(e)});
 pad.addEventListener("pointermove",e=>{if(e.pointerId===stickId)moveStick(e)});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])pad.addEventListener(ev,e=>{if(e.pointerId===stickId)resetStick()});
-canvas.addEventListener("pointerdown",e=>{if(dragId!==null)return;dragId=e.pointerId;lastDrag=e.clientX;canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener("pointermove",e=>{if(dragId===e.pointerId){yaw-=(e.clientX-lastDrag)*.007;lastDrag=e.clientX}});
+canvas.addEventListener("pointerdown",e=>{if(dragId!==null)return;dragId=e.pointerId;lastDrag=e.clientX;lastDragY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener("pointermove",e=>{if(dragId===e.pointerId){yaw-=(e.clientX-lastDrag)*.007;pitch=clampCameraPitch(pitch+(e.clientY-lastDragY)*.005);lastDrag=e.clientX;lastDragY=e.clientY}});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(ev,e=>{if(dragId===e.pointerId)dragId=null});
 canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom+e.deltaY*.001,.60,1.5)},{passive:false});
 addEventListener("keydown",e=>{const k=key(e);if(dialogOpen())return;if(k==="escape"&&shopOpen){closeShop();return}if(k==="escape"&&storageOpen){closeStorage();return}if(storageOpen||shopOpen||(!fullMode&&chainWorld?.state().busy)||["INPUT","SELECT","TEXTAREA","BUTTON","A"].includes(e.target?.tagName))return;if(["w","a","s","d","e","q"].includes(k)){e.preventDefault();if(k==="e"&&!e.repeat)interact();else if(k==="q"&&!e.repeat)yaw+=Math.PI/2;else if("wasd".includes(k))keys.add(k)}});
@@ -940,7 +946,7 @@ function workCollisionRects(){
 }
 function frame(){
  requestAnimationFrame(frame);const rawDelta=clock.getDelta();if(document.hidden){resetWorkFrame=true;renderBudget.reset();return;}const dt=resetWorkFrame?0:chainWork?.submitted?chainVisualDelta(rawDelta):Math.min(rawDelta,.05);resetWorkFrame=false;renderBudget.frame(performance.now());
- angle=approach(angle,yaw,8,dt);camZoom=approach(camZoom,zoom,5,dt);
+ angle=approach(angle,yaw,8,dt);viewPitch=approach(viewPitch,pitch,8,dt);camZoom=approach(camZoom,zoom,5,dt);
  const kx=(keys.has("d")?1:0)-(keys.has("a")?1:0),ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
  const walletBusy=!fullMode&&!!chainWorld?.state().busy;if(walletBusy){if(keys.size||stickId!==null||dragId!==null)clearInput();vx=vz=0;}
  const input=work||chainWork||natureWork||homeBusy()||storageOpen||shopOpen||dialogOpen()||walletBusy?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
@@ -1061,7 +1067,7 @@ function frame(){
  warehouse?.ranchRack?.update(ranchEquipment,carriedRanchId,activeWorkspace==="rancher"&&!ranchWork&&!homeBusy());
  updateCarriedModel?.(carriedFarmerTool(farmerEquipment,carriedFarmerId),activeWorkspace==="starter"&&!work&&!chainWork&&!natureWork&&!ranchWork&&!homeBusy());
  updateBasket();if(homeBusy()){basket.visible=false;straps.visible=false;}particleFrame(dt);updateNature(performance.now()/1000,Date.now(),dt);if(activeLayer("irrigation"))updatePond(performance.now()/1000);if(activeLayer("rancher")){if(fullMode)ranchScene.update(performance.now()/1000,player.position,camera.position);else updateHens(performance.now()/1000,Date.now());}for(let i=0;i<merchants.length;i++)merchants[i].rotation.z=Math.sin(performance.now()*.0013+i)*.012;
- updateFarmCamera({camera,player,body,seatScene,currentRoom,camZoom,angle,desired,focus,houses,forest,woodTrees,state,dt});
+ updateFarmCamera({camera,player,body,seatScene,currentRoom,camZoom,angle,pitch:viewPitch,desired,focus,houses,forest,woodTrees,state,dt});canvas.dataset.cameraPitch=String(viewPitch);
  target=nearest();ring.visible=!!target&&!work&&!natureWork&&(!networkMode||!!available());if(target){ring.position.set(target.x,target.type==="door"?.13:target.type==="plot"?.24:.13,target.z);ring.scale.setScalar((target.type==="expand"?1.35:1)*(1+.035*Math.sin(performance.now()*.004)))}
  const now=Date.now();
  if(now-lastUI>100){lastUI=now;updateLandGuide();farmMap?.update();

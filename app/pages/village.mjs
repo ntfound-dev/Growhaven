@@ -1,3 +1,6 @@
+import {fadeSceneObject,canopyOccludes} from "../world/occlusion-fade.mjs";
+import {orbitHeight} from "../ui/camera-gestures.mjs";
+import {treeKind,buildCanopy,buildShrub} from "../world/vegetation.mjs";
 import {createVillageRouter} from "../village/village-routing.mjs";
 import {renderVillageMinimap} from "../village/village-minimap.mjs";
 import {moveVillage} from "../village/village-movement.mjs";
@@ -285,23 +288,20 @@ async function startScene(){
   // Reserve the whole canopy (including rotation and wind), not just its trunk.
   const point=gardenSpot(x,z,2.35*scale,6.3);if(!point)return null;
   x=point.x;z=point.z;plantFootprints.push({...point,kind:"tree"});
-  const g=group(x,z),kind=Math.abs(Math.round(x*7+z*3))%3,height=kind===1?2.7:kind===2?1.75:2.1,spread=kind===1?.72:kind===2?1.23:1;
+  const g=group(x,z),variant=Math.abs(Math.round(x*7+z*3)),kind=treeKind(variant),height=kind.height;
   g.scale.setScalar(scale);g.rotation.y=rand()*6.28;
-  cyl(g,0,height*.5,0,.15,.28,height,0x805d3b,8);
+  cyl(g,0,height*.5,0,.15,.28,height,kind.name==="birch"?0xc4b89a:0x805d3b,8);
   for(const a of [-1,1]){const branch=cyl(g,a*.28,height*.77,0,.075,.13,.87,0x8d6b45,6);branch.rotation.z=-a*.65;}
   const crown=new T.Group();crown.position.y=height*.72;g.add(crown);
-  const shades=kind===1?[0x376e4a,0x548b55,0x83a86a]:kind===2?[0x507b3f,0x739b4f,0x9bb464]:[0x3f7546,0x64934f,0x85a85b];
-  for(const [a,b,c,r,i] of [[0,.95,0,1.06,0],[-.73,.61,.15,.82,1],[.72,.72,-.14,.88,1],[0,1.55,0,.75,2],[.13,.58,.73,.65,2],[-.25,.72,-.66,.72,0],[.48,1.16,.42,.64,2]]){
-   const leaf=mesh(crown,new T.IcosahedronGeometry(r,mobileRender?1:2),shades[i],a*spread,b*(kind===1?1.22:1),c*spread);leaf.scale.set(spread,kind===1?1.08:.8,.9);leaf.rotation.y=rand()*6.28;
-  }
-  treeCrowns.push({crown,x,z,scale,phase:x*.51+z*.72});if(Math.abs(x)<EDGE&&Math.abs(z)<EDGE)obstacles.push(rect(x,z,.65*scale,.65*scale));
+  buildCanopy(T,crown,mesh,kind,{mobile:mobileRender,variant});
+  treeCrowns.push({crown,x,z,scale,height:(height*.72+1.2)*scale,phase:x*.51+z*.72});if(Math.abs(x)<EDGE&&Math.abs(z)<EDGE)obstacles.push(rect(x,z,.65*scale,.65*scale));
  }
  function bush(x,z,k=1){
   // Entire shrub silhouette plus a walking clearance must stay on green land.
   const point=gardenSpot(x,z,.85*k,3.6);
   if(!point)return null;
   x=point.x;z=point.z;plantFootprints.push({...point,kind:"shrub"});
-  const g=group(x,z),shade=[0x527d42,0x72974e,0x8aac60];for(const [a,b,r,i] of [[-.31,.28,.42,0],[.27,.35,.49,1],[0,.51,.43,2]]){const m=mesh(g,new T.IcosahedronGeometry(r*k,1),shade[i],a*k,b*k,0);m.scale.set(1.1,.82,1);}return g;
+  const g=group(x,z);buildShrub(T,g,mesh,k,Math.abs(Math.round(x+z)));return g;
  }
  function bench(x,z,rot=0){const g=group(x,z);g.rotation.y=rot;for(const a of [-.69,.69]){box(g,a,.25,0,.13,.5,.5,wood);box(g,a,.66,-.24,.11,.78,.12,wood);}for(const a of [-.17,0,.17])box(g,0,.52,a,1.65,.10,.15,trim);box(g,0,.9,-.28,1.65,.14,.1,trim);box(g,0,.72,-.28,1.65,.12,.1,trim);const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,1.75*c+.65*s,1.75*s+.65*c));}
  function lamp(x,z){const g=group(x,z);cyl(g,0,.1,0,.24,.29,.2,0x887b63);cyl(g,0,1.05,0,.055,.09,1.95,wood,8);box(g,0,2.12,0,.28,.34,.28,0xeac57b);box(g,0,2.32,0,.4,.12,.4,wood);box(g,0,1.94,0,.36,.08,.36,wood);obstacles.push(rect(x,z,.42,.42));}
@@ -664,7 +664,7 @@ async function startScene(){
  const pad=el("village-pad"),knob=el("village-knob");let pointer=null,analog={x:0,y:0};
  const ray=new T.Raycaster(),cursor=new T.Vector2();
  const surface=renderer.domElement;
- const cameraGestures=mountCameraGestures(surface,{enabled:()=>el("station-panel").hidden&&!el("town-feed").open&&!hud.dialogsOpen()&&!exchange?.isOpen(),rotate:dx=>hud.rotateCamera(-dx*.007),zoomBy:factor=>hud.zoomCamera(factor),onTap:e=>{
+ const cameraGestures=mountCameraGestures(surface,{enabled:()=>el("station-panel").hidden&&!el("town-feed").open&&!hud.dialogsOpen()&&!exchange?.isOpen(),rotate:(dx,dy)=>hud.rotateCamera(-dx*.007,dy*.005),zoomBy:factor=>hud.zoomCamera(factor),onTap:e=>{
   if((!near&&!cafeFocus&&!cafeMode&&!full)||!el("station-panel").hidden||el("town-feed").open)return;
   const s=trading.state();if(s.busy||s.pending)return;
   const bounds=surface.getBoundingClientRect();cursor.set((e.clientX-bounds.left)/bounds.width*2-1,1-(e.clientY-bounds.top)/bounds.height*2);
@@ -709,7 +709,13 @@ async function startScene(){
   if(cafeMode)cafePose(now,dt);else gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
   if(estatePresence)estatePresence.tick(now,dt);else void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now,v015?presenceAppearance(avatar.rotation.y,avatarRig.parts,sceneCosmetics.adornments()):undefined);
   for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);if(Number.isFinite(v.yaw)&&Math.hypot(dx,dz)<.005)v.node.rotation.y+=angleDelta(v.node.rotation.y,v.yaw)*(1-Math.exp(-dt*10));}
-  const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){const inside=r===room;r.top.visible=r.ceiling.visible=!inside;if(r.id==="well"||r.id==="workshop"){for(const wall of r.walls)wall.visible=true;for(const detail of r.exterior)detail.visible=true;for(const m of r.fadeMeshes){const faded=inside;if(m.material.transparent!==faded){m.material.transparent=faded;m.material.opacity=faded ? .32 : 1;m.material.depthWrite=!faded;m.material.needsUpdate=true;}}}else{for(const wall of r.walls)wall.visible=!inside||wall.position.z<0;for(const detail of r.exterior)detail.visible=!inside;}}
+  const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){
+   const inside=r===room;fadeSceneObject(r.top,inside?.10:1,dt);fadeSceneObject(r.ceiling,inside?.08:1,dt);
+   for(const m of [...r.walls,...r.exterior]){
+    const front=m.position.z>=0,fade=r.fadeMeshes.includes(m)||r.id==="home"&&front;
+    fadeSceneObject(m,inside&&fade?.28:1,dt);
+   }
+  }
    let next=layout.near(avatar.position.x,avatar.position.z);if(estate){renderer.domElement.dataset.estateX=avatar.position.x.toFixed(2);renderer.domElement.dataset.estateZ=avatar.position.z.toFixed(2);}
   const target=full&&!cafeMode?(room?.id==="home"?nearestHomePoint(homePoints,avatar.position.x,avatar.position.z,(x,z)=>!blocked(x,z,obstacles,.38)):nearestCafeInteraction(outdoorPoints,avatar.position.x,avatar.position.z,!!room,p=>!blocked(p.x,p.z,obstacles,.38))??nearestCafeInteraction(workshopPoints,avatar.position.x,avatar.position.z,room?.id==="workshop",p=>!blocked(p.x,p.z,obstacles,.38))??nearestCafeInteraction(cafePoints,avatar.position.x,avatar.position.z,room?.id==="well",p=>!blocked(p.x,p.z,obstacles,.38))):null;
   if(target?.productionStation)next=STATIONS.find(s=>s.id===target.facility);
@@ -729,12 +735,11 @@ async function startScene(){
     if(guideLabel!==label){guideLabel=label;updateDock();}
    }}}
   const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well"||room?.id==="workshop";if(kitchenRoom){const h=room.h,c=cafeCamera(h,avatar.position.x,avatar.position.z,camera.aspect,camera.fov,!!cafeMode&&cafeMode.kind!=="walk");targetLook.set(c.x,.15,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
-  const view=hud.camera(!!room);viewYaw=view.yaw;if(!room){const dx=targetCamera.x-avatar.position.x,dz=targetCamera.z-avatar.position.z,lx=targetLook.x-avatar.position.x,lz=targetLook.z-avatar.position.z,cs=Math.cos(viewYaw),sn=Math.sin(viewYaw);targetCamera.x=avatar.position.x+dx*cs+dz*sn;targetCamera.z=avatar.position.z-dx*sn+dz*cs;targetLook.x=avatar.position.x+lx*cs+lz*sn;targetLook.z=avatar.position.z-lx*sn+lz*cs;}const nextZoom=reduced?view.zoom:approach(camera.zoom,view.zoom,8,dt);if(Math.abs(camera.zoom-nextZoom)>.0001){camera.zoom=nextZoom;camera.updateProjectionMatrix();}renderer.domElement.dataset.cameraYaw=String(viewYaw);renderer.domElement.dataset.cameraZoom=String(view.zoom);
+  const view=hud.camera(!!room);viewYaw=view.yaw;if(!room){const orbit=orbitHeight(targetCamera.z-avatar.position.z,targetCamera.y,view.pitch);targetCamera.y=orbit.height;targetCamera.z=avatar.position.z+orbit.distance;const dx=targetCamera.x-avatar.position.x,dz=targetCamera.z-avatar.position.z,lx=targetLook.x-avatar.position.x,lz=targetLook.z-avatar.position.z,cs=Math.cos(viewYaw),sn=Math.sin(viewYaw);targetCamera.x=avatar.position.x+dx*cs+dz*sn;targetCamera.z=avatar.position.z-dx*sn+dz*cs;targetLook.x=avatar.position.x+lx*cs+lz*sn;targetLook.z=avatar.position.z-lx*sn+lz*cs;}const nextZoom=reduced?view.zoom:approach(camera.zoom,view.zoom,8,dt);if(Math.abs(camera.zoom-nextZoom)>.0001){camera.zoom=nextZoom;camera.updateProjectionMatrix();}renderer.domElement.dataset.cameraYaw=String(viewYaw);renderer.domElement.dataset.cameraPitch=String(view.pitch);renderer.domElement.dataset.cameraZoom=String(view.zoom);
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);
   // Keep the avatar readable even beside tall trees at the outer edge.
-  const dx=camera.position.x-avatar.position.x,dz=camera.position.z-avatar.position.z,dd=dx*dx+dz*dz;
-  for(const t of treeCrowns){const k=((t.x-avatar.position.x)*dx+(t.z-avatar.position.z)*dz)/Math.max(.001,dd);t.crown.visible=!(k>.02&&k<1.05&&Math.hypot(t.x-avatar.position.x-k*dx,t.z-avatar.position.z-k*dz)<1.55*t.scale);}
+  for(const t of treeCrowns)fadeSceneObject(t.crown,canopyOccludes(avatar.position,camera.position,t.x,t.z,t.height,1.85*t.scale)?.23:1,dt);
   if(estateRack){const gear=trading.equipmentPresentation();estateRack.update(gear.items,gear.id,!cafeMode);}
   atmosphere.update(camera,now/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}
  }

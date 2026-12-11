@@ -16,7 +16,7 @@
 #farm-barn-dialog p,#farm-barn-dialog small{font:400 14px/1.4 var(--paper-body);margin:0;color:var(--paper-muted);overflow-wrap:anywhere;letter-spacing:0}
 #farm-barn-dialog .barn-pen{display:grid;gap:8px;padding:8px 0;border-bottom:1px solid var(--paper-line);min-width:0}
 #farm-barn-dialog .barn-pen>strong,#farm-barn-dialog .barn-pen-heading strong{font:700 20px/1.2 var(--paper-display)}
-#farm-barn-dialog .barn-pen-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+#farm-barn-dialog .barn-pen-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px}
 #farm-barn-dialog .barn-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #farm-barn-dialog .barn-slot{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 2px;min-width:0;border-bottom:1px solid var(--paper-line);text-align:center}
 #farm-barn-dialog .barn-slot img{width:52px;height:52px;object-fit:contain}
@@ -24,8 +24,8 @@
 #farm-barn-dialog .barn-slot-unassigned img{opacity:.45}
 #farm-barn-dialog .animal-phase,#farm-barn-dialog .ranch-production-state{color:var(--paper-forest);font-weight:650}
 #farm-barn-dialog .ranch-care-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:0}
-#farm-barn-dialog .ranch-care-stat{display:flex;justify-content:space-between;gap:4px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--paper-line);font:14px/1.35 var(--paper-body)}
-#farm-barn-dialog .ranch-care-stat dt{color:var(--paper-muted)}
+#farm-barn-dialog .ranch-care-stat{display:flex;flex-wrap:wrap;min-width:0;justify-content:space-between;gap:4px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--paper-line);font:14px/1.35 var(--paper-body)}
+#farm-barn-dialog .ranch-care-stat dt{min-width:0;overflow-wrap:anywhere;color:var(--paper-muted)}
 #farm-barn-dialog .ranch-care-stat dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
 #farm-barn-dialog .ranch-care-warning{padding:8px;background:var(--paper-warning);color:var(--paper-warning-ink);border:1px solid var(--paper-warning-line);border-radius:7px}
 #farm-barn-dialog .ranch-water-level{display:grid;gap:5px}

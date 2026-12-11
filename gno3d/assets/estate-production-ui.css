@@ -1,7 +1,7 @@
 /* Shared production book: Chef and Craftsman use one paper surface. */
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery){
  width:min(374px,calc(100vw - 24px));top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:12px;height:auto;max-height:78dvh;
- padding:0;gap:0;overflow:auto;scroll-padding-top:60px;scroll-padding-bottom:16px;
+ box-sizing:border-box;padding:0;gap:0;overflow:auto;overscroll-behavior:contain;scroll-padding-top:60px;scroll-padding-bottom:16px;
  background:var(--paper-paper);color:var(--paper-ink);border:3px solid var(--paper-wood);border-radius:var(--paper-radius);
  box-shadow:0 4px 0 var(--paper-frame-shadow);font:12px/1.4 var(--paper-body);
 }
@@ -17,9 +17,9 @@
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) :is(.estate-production,.chef-content) h3{font:700 22px/1.2 var(--paper-display);color:var(--paper-ink);margin:0}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) :is(.estate-production,.chef-content) p{font:400 12px/1.4 var(--paper-body);margin:0;color:var(--paper-muted)}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) :is(.estate-production-tabs,.estate-production-slots,.chef-tabs,.chef-slots){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;padding:0;border:0;background:none}
-#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) :is(.estate-production-tabs,.estate-production-slots,.chef-tabs,.chef-slots) button{margin:0;padding:5px 7px;min-height:34px;font:650 12px/1.3 var(--paper-body);border:1px solid transparent;border-radius:999px;background:var(--paper-chip);color:var(--paper-muted);box-shadow:none}
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) :is(.estate-production-tabs,.estate-production-slots,.chef-tabs,.chef-slots) button{margin:0;padding:5px 7px;min-height:44px;white-space:normal;overflow-wrap:anywhere;font:650 12px/1.3 var(--paper-body);border:1px solid transparent;border-radius:999px;background:var(--paper-chip);color:var(--paper-muted);box-shadow:none}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) :is(.estate-production-tabs,.estate-production-slots,.chef-tabs,.chef-slots) button[aria-pressed=true]{background:var(--paper-gold);color:var(--paper-ink);border-color:var(--paper-gold-line)}
-#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-production-stats{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 0 8px;border-bottom:1px solid var(--paper-line);font:650 12px/1.3 var(--paper-body)}
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-production-stats{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:0 0 8px;border-bottom:1px solid var(--paper-line);font:650 12px/1.3 var(--paper-body)}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-production-stats span:first-child{padding:4px 9px;background:var(--paper-gold);border-radius:999px;color:var(--paper-ink)}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-recipe{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border:0;border-bottom:1px solid var(--paper-line);background:none;border-radius:0}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-recipe[data-selected=true]{border-bottom-color:var(--paper-gold-line)}
@@ -30,7 +30,7 @@
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-recipe-tag{font:650 12px/1.3 var(--paper-body);color:var(--paper-muted)}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-ingredients{display:flex;flex-wrap:wrap;gap:3px 8px;font:500 12px/1.3 var(--paper-body);color:var(--paper-ink)}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-ingredients [data-available=false]{color:var(--paper-danger)}
-#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-recipe-select{min-height:38px;padding:5px 8px;max-width:98px;overflow-wrap:anywhere;white-space:normal;border:1px solid var(--paper-line);border-radius:7px;background:none;color:var(--paper-ink);font:650 12px/1.25 var(--paper-body);box-shadow:none}
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-recipe-select{min-height:44px;padding:5px 8px;max-width:98px;overflow-wrap:anywhere;white-space:normal;border:1px solid var(--paper-line);border-radius:7px;background:none;color:var(--paper-ink);font:650 12px/1.25 var(--paper-body);box-shadow:none}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-recipe-select[aria-pressed=true]{background:var(--paper-gold);border-color:var(--paper-gold-line)}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-choice-action{display:grid;gap:5px;padding:0 0 8px;border-bottom:1px solid var(--paper-line)}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-choice-action>strong{font:700 22px/1.2 var(--paper-display)}
@@ -64,3 +64,14 @@
 #station-panel.workshop-surface:not(.station-recovery) :is(.workshop-preview-item,.workshop-preview-label){display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--paper-line);font:600 12px/1.3 var(--paper-body);min-width:0;overflow-wrap:anywhere}
 #station-panel.workshop-surface:not(.station-recovery) .workshop-preview-item img{width:32px;height:32px;object-fit:contain}
 #station-panel.workshop-surface:not(.station-recovery) .workshop-catalog-group{display:grid;gap:6px;border-top:1px solid var(--paper-line)}
+
+/* Management forms and service queues are not recipe cards. */
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-price-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;padding:8px 0;border-bottom:1px solid var(--paper-line);min-width:0}
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-price-form label{display:grid;gap:4px;min-width:0;font:600 13px/1.35 var(--paper-body)}
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-production :is(input,select){box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:44px;padding:8px;border:1px solid var(--paper-line);border-radius:7px;background:var(--paper-tab);color:var(--paper-ink);font:16px/1.3 var(--paper-body)}
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-service-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid var(--paper-line);min-width:0}
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-service-row :is(strong,p){grid-column:1/-1;overflow-wrap:anywhere}
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-service-row strong{font:700 17px/1.25 var(--paper-display)}
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) :is(.estate-price-form,.estate-service-row) button{min-height:44px;min-width:0;margin:0;padding:6px 8px;border:1px solid var(--paper-line);border-radius:7px;background:none;color:var(--paper-ink);box-shadow:none;white-space:normal;overflow-wrap:anywhere;font:650 13px/1.25 var(--paper-body)}
+#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-service-row button:only-of-type{grid-column:1/-1}
+@media(max-width:380px){#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-price-form{grid-template-columns:minmax(0,1fr)}}

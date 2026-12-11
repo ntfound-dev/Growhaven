@@ -65,7 +65,7 @@ test("Café dining is separated from kitchen and terrace leaves entrance clear",
  assert.ok(d.rows[1]+.76<h.front);assert.ok(h.z+h.front+t.centerZ+t.depth/2<26.4);
  const seating=t.tableX.map(x=>({minX:h.x+x-1.35,maxX:h.x+x+1.35,minZ:h.z+h.front+t.tableZ-.76,maxZ:h.z+h.front+t.tableZ+.76}));
  for(let dz=h.front;dz<=h.front+t.centerZ+t.depth/2;dz+=.1)assert.equal(blocked(h.x,h.z+dz,[...roomWalls(h),...seating],.38),false);
- const scene=file("app/pages/village.mjs");assert.match(scene,/if\(r.id==="well"\|\|r.id==="workshop"\)\{for\(const wall of r.walls\)wall.visible=true/);assert.match(scene,/m.material.opacity=faded \? .32 : 1/);
+ const scene=file("app/pages/village.mjs");assert.match(scene,/fadeSceneObject\(r.top,inside\?\.10:1,dt\)/);assert.match(scene,/fadeSceneObject\(m,inside&&fade\?\.28:1,dt\)/);assert.doesNotMatch(scene,/r.top.visible=r.ceiling.visible/);
 });
 
 import {cafeCourt,villageRoads} from "../../../../app/village/village-layout.mjs";

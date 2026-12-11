@@ -451,6 +451,8 @@ try{
    const canvas=await bounds(page,"#world canvas");
    assert.ok(canvas.width>=c.width-1&&canvas.height>=c.height-1);
    assert.ok(Number(await page.locator("#world canvas").getAttribute("data-render-ratio"))>=.8,"valid render budget");
+   await page.mouse.move(c.width*.5,c.height*.45);await page.mouse.down();await page.mouse.move(c.width*.5,c.height*.45+50,{steps:4});await page.mouse.up();await page.waitForFunction(()=>Number(document.querySelector("#world canvas").dataset.cameraPitch)>.15);
+   await page.mouse.move(c.width*.5,c.height*.45+50);await page.mouse.down();await page.mouse.move(c.width*.5,c.height*.45,{steps:4});await page.mouse.up();await page.waitForFunction(()=>Math.abs(Number(document.querySelector("#world canvas").dataset.cameraPitch))<.02);
    assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-tufts"))>1000,"farm meadow geometry present");
    assert.equal(await page.locator("#world canvas").getAttribute("data-turf-style"),"short-v2");
    assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-triangles"))<=60800,"farm grass geometry budget");

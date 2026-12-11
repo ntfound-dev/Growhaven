@@ -191,7 +191,7 @@ test("walking motion advances stride and turns toward the movement vector",()=>{
  assert.ok(rig.arms[0].rotation.x<0);
 });
 
-test("follow camera uses portrait framing and hides roof while inside",()=>{
+test("follow camera preserves portrait framing and smoothly fades the interior shell",()=>{
  const ctx=sceneFixture(),player=ctx.group(0,0),body=new T.Group(),camera=new T.PerspectiveCamera(54,.6,.1,145);
  const room=buildFarmCottage({...ctx,v012Mode:false},0,0,"Home",false);
  const desired=new T.Vector3(),focus=new T.Vector3(0,1,0);
@@ -200,9 +200,15 @@ test("follow camera uses portrait framing and hides roof while inside",()=>{
  assert.deepEqual(desired.toArray(),[0,7.6,9.8]);
  updateFarmCamera({...base,currentRoom:room});
  assert.deepEqual(desired.toArray(),[0,6.8,6]);
- assert.equal(room.roof.visible,false);
+ assert.equal(room.roof.visible,true);
  assert.equal(room.lamp.visible,true);
- assert.ok(room.walls.filter(w=>w.side==="front").every(w=>!w.m.visible));
+ const roofMaterials=[];room.roof.traverse(m=>{if(m.isMesh)roofMaterials.push(m.material);});
+ assert.ok(roofMaterials.every(m=>m.transparent&&m.opacity<1&&m.opacity>.10));
+ assert.ok(room.walls.filter(w=>w.side==="front").every(w=>w.m.visible&&w.m.material.opacity<1&&w.m.material.opacity>.24));
+ player.position.set(20,0,20);camera.position.set(20,7.6,29.8);
+ updateFarmCamera({...base,currentRoom:null,dt:1});
+ assert.equal(room.lamp.visible,false);
+ assert.ok(room.walls.filter(w=>w.side==="front").every(w=>w.m.visible&&w.m.material.opacity===1));
 });
 
 import {renderFarmlandPanel} from "../../../app/professions/farmer/farmland-panel.mjs";

@@ -10,13 +10,19 @@ const integer=(s,max=1000000000)=>{if(!/^(0|[1-9]\d*)$/.test(s)||!Number.isSafeI
 const modes={goods:["Listings","BuyCommodity","CancelCommodity",8],nft:["NFTListings","BuyNFT","CancelNFT",9],orders:["GrowOrders","AcceptGrowOrder","CancelGrowOrder",10]};
 export function parseMarketPageV012(raw,mode,marketRealm){const spec=modes[mode];if(!spec)invalid();const [header,...lines]=readString(raw).split("\n");const h=header.split("|");if(h.length!==2||h[0]!=="v1"||lines.length>25)invalid();const next=integer(h[1]),seen=new Set();const rows=lines.map(line=>{const p=line.split("|");if(p.length!==spec[3]||p[0]!=="v1"||p[2]!=="OPEN"||!validAddress(p[3])||mode==="orders"&&p[4]!=="")invalid();const id=integer(p[1]);if(id<1||seen.has(id))invalid();seen.add(id);const args=mode==="orders"?[id,p[3],...p.slice(5)]:[id,...p.slice(3)];const command=marketCommand({action:spec[1],args},marketRealm);return {id,owner:p[3],command,cancel:{action:spec[2],args:[id]},label:mode==="nft"?p[4]+" #"+p[5]:p[mode==="orders"?5:4]+" × "+p[mode==="orders"?6:5],amount:mode==="orders"?p[7]:p.at(-2)};});return {next,rows};}
 export function formatMicro(v){const n=BigInt(v);return (n/1000000n).toString()+"."+(n%1000000n).toString().padStart(6,"0").replace(/0+$/,"").padEnd(1,"0");}
-export async function readConversionV012(account,rpc=createRpc(),marketRealm=MARKET_V012_REALM){
+export async function readConversionV012(account,rpc=createRpc(),marketRealm=MARKET_V012_REALM,coins=1000){
  const {world}=scopeFor(marketRealm);
- if(!validAddress(account))invalid();const [pool,wallet,inventory,tutorial]=await Promise.all([rpc.queryRealm(marketRealm,"ConversionPoolState"),rpc.queryRealm(marketRealm,"ConversionWalletState",account),rpc.queryRealm(world,"Inventory",account),rpc.queryRealm(world,"TutorialState",account)]);
+ if(!validAddress(account)||!Number.isSafeInteger(coins)||coins<1000||coins>10000||coins%1000)invalid();const [pool,wallet,inventory,tutorial]=await Promise.all([rpc.queryRealm(marketRealm,"ConversionPoolState"),rpc.queryRealm(marketRealm,"ConversionWalletState",account),rpc.queryRealm(world,"Inventory",account),rpc.queryRealm(world,"TutorialState",account)]);
  const p=readString(pool).split("|"),w=readString(wallet).split("|");if(p.length!==6||w.length!==6||p[0]!=="v1"||w[0]!=="v1"||p[1]!==w[1]||[...p.slice(1),...w.slice(1)].some(x=>!/^\d+$/.test(x))||w[4]!=="1000"||w[5]!=="100000")invalid();
  const inv=parseInventory(inventory,world===WORLD_V015_REALM?WORLD_V013_REALM:world),eligible=inv.claimed&&!!inv.role&&/^v1\|true\|true\|(?:true|false)$/.test(readString(tutorial));
  const cap=[BigInt(p[2]),BigInt(p[3]),BigInt(w[3]),BigInt(inv.coins??0)*100n].reduce((a,b)=>a<b?a:b);
- return {reserve:p[2],coins:inv.coins??0,eligible,command:eligible&&cap>=100000n?marketCommand({action:"ConvertCoinV01",args:[1000,"100000",p[1],w[2]]}):null};
+ const amount=BigInt(coins)*100n;
+ return {reserve:p[2],coins:inv.coins??0,eligible,command:eligible&&cap>=amount?marketCommand({action:"ConvertCoinV01",args:[coins,String(amount),p[1],w[2]]},marketRealm):null};
+}
+export function assertFreshConversion(command,fresh,marketRealm){
+ const c=marketCommand(command,marketRealm);
+ if(c.action!=="ConvertCoinV01"||!fresh?.command||JSON.stringify(c.args)!==JSON.stringify(fresh.command.args))throw Error("Conversion quote changed or unavailable. Refresh the pool.");
+ return c;
 }
 export async function readMarketPageV012(mode,start=1,rpc=createRpc(),marketRealm=MARKET_V012_REALM,verifiedActor=null){
  const actor=marketRealm===MARKET_V015_REALM?verifiedActor:scopeFor(marketRealm).actor;

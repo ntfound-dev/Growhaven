@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {MARKET_V015_REALM,WORLD_V015_REALM} from "../gno3d/chain/onboarding-v015.mjs";
+import {assertFreshConversion} from "../gno3d/chain/market-v012-reader.mjs";
+import {marketCommand} from "../gno3d/chain/market-v01-contract.mjs";
+import {readCoinCafe} from "../gno3d/assets/coin-services-v013-ui.mjs";
+const command=marketCommand({action:"ConvertCoinV01",args:[1000,"100000","691","0"]},MARKET_V015_REALM);
+test("V015 conversion rejects a depleted reserve or changed epoch or used quota",()=>{
+ assert.deepEqual(assertFreshConversion(command,{command},MARKET_V015_REALM),command);
+ for(const fresh of [null,{command:null},{command:{...command,args:["1000","100000","692","0"]}},{command:{...command,args:["1000","100000","691","100000"]}}])assert.throws(()=>assertFreshConversion(command,fresh,MARKET_V015_REALM),/quote changed/);
+});
+test("V015 Coin cafe uses candidate realm only",async()=>{
+ const account="g1"+"a".repeat(38),provider="g1"+"b".repeat(38),calls=[];
+ const data={CafeState:"v1|true|5|100|2|0|0|100",CafeMenu:"v1|bread,5,2,10",CafeQueue:"v1|6|0|100"};
+ const rpc={queryRealm:async(realm,method,owner)=>{assert.equal(realm,WORLD_V015_REALM);assert.equal(owner,provider);calls.push(method);return '("'+data[method]+'" string)';}};
+ const cafe=await readCoinCafe({realm:WORLD_V015_REALM,account},provider,rpc);assert.equal(cafe.menu[0].price,5);assert.equal(cafe.state.open,true);assert.equal(calls.length,3);
+});

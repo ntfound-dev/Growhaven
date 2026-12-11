@@ -1,3 +1,4 @@
+import {readConversionV012,assertFreshConversion} from "./market-v012-reader.mjs";
 import {WORLD_V015_REALM,MARKET_V015_REALM,candidateReleaseReady} from "./onboarding-v015.mjs";
 import {createRpc,GNO_CHAIN_ID,GROW_REALM,MARKET_V01_REALM,WORLD_V01_REALM,MARKET_V012_REALM,WORLD_V012_REALM,MARKET_V012_ACTOR,MARKET_V013_REALM,WORLD_V013_REALM,MARKET_V013_ACTOR,normalizeHash,validAddress} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
@@ -50,6 +51,7 @@ export function createMarketV01Adapter({rpc=createRpc(),wallet=createAdena(undef
  async function freshQuote(c,current){
   const a=c.args;
   switch(c.action){
+  case "ConvertCoinV01":if(v015)return assertFreshConversion(c,await readConversionV012(current.account,rpc,marketRealm,Number(a[0])),marketRealm);return c;
   case "BuyCommodity":return validateMarketQuote(c,await query("Listing",Number(a[0])),now(),marketRealm);
   case "BuyNFT":return validateMarketQuote(c,await query("NFTListing",Number(a[0])),now(),marketRealm);
   case "AcceptGrowOrder":return validateMarketQuote(c,await query("GrowOrder",Number(a[0])),now(),marketRealm);

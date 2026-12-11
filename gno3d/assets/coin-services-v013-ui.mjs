@@ -1,3 +1,4 @@
+import {isModernSceneRealm} from "../chain/scene-realm.mjs";
 import {createRpc,validAddress,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
 import {parseCafeState,parseCafeMenu,parseCafeQueue,parseWorkshopRepairQuote,repairQuoteCommand} from "../chain/estate-services-v013.mjs";
 import {readNftPortfolio} from "../chain/nft-portfolio.mjs";
@@ -5,13 +6,13 @@ import {marketArt} from "./market-art.mjs";
 import {resolveServicePlayer} from "../chain/player-directory-v013.mjs";
 const human=s=>s.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
 export async function readCoinCafe(scope,provider,rpc=createRpc()){
- if(scope?.realm!==WORLD_V013_REALM||!validAddress(scope.account)||!validAddress(provider)||provider===scope.account)throw Error("Choose another player's valid address.");
+ if(!isModernSceneRealm(scope?.realm)||!validAddress(scope.account)||!validAddress(provider)||provider===scope.account)throw Error("Choose another player's valid address.");
  const query=method=>rpc.queryRealm(scope.realm,method,provider);
  const [state,menu,queue]=await Promise.all([query("CafeState").then(parseCafeState),query("CafeMenu").then(parseCafeMenu),query("CafeQueue").then(parseCafeQueue)]);
  return {state,menu,queue};
 }
 export async function readCoinRepair(scope,provider,id,rpc=createRpc(),portfolioReader=readNftPortfolio){
- if(scope?.realm!==WORLD_V013_REALM||!validAddress(scope.account)||!validAddress(provider)||provider===scope.account||!Number.isSafeInteger(id)||id<1||id>1000000000)throw Error("Choose a valid maker and owned tool NFT.");
+ if(!isModernSceneRealm(scope?.realm)||!validAddress(scope.account)||!validAddress(provider)||provider===scope.account||!Number.isSafeInteger(id)||id<1||id>1000000000)throw Error("Choose a valid maker and owned tool NFT.");
  const portfolio=await portfolioReader(scope.account,{realm:scope.realm,rpc});
  if(!portfolio.claimed||!portfolio.assets.some(a=>a.collection==="GH_TOOL"&&a.id===id&&!a.listed&&!a.price))throw Error("This tool NFT is not available in your bag.");
  return parseWorkshopRepairQuote(await rpc.queryRealm(scope.realm,"WorkshopRepairQuote",[provider,id]),provider,id);

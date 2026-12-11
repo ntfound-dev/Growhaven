@@ -1,5 +1,7 @@
 # Changelog
 
+- Audit frontend references, correct the connected Quest Board fixture, remove unused catalog controller and consolidate duplicate account icons. Document module responsibilities.
+
 - Group the four profession modules under app/professions/.
 
 - Organize frontend modules by profession, scene, UI and styles; preserve public page URLs and wallet behavior.

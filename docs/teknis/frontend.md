@@ -4,13 +4,16 @@ See the [app source layout](../../app/README.md). Entry points: app/index.html, 
 
 | Module | Responsibility |
 | --- | --- |
-| pages/world-play.mjs | Farmer and Rancher |
+| pages/game.mjs | Farmer and Rancher scene controller |
+| pages/play-entry.mjs | Farm scene startup and recovery |
 | pages/village.mjs | Village, Chef and Craftsman |
 | world/profession-estates.mjs | Layout and portals |
 | world/estate-landscape.mjs | Fixtures and work points |
 | world/estate-decor.mjs | Models and colliders |
 | world/estate-production-ui.mjs | Production panels |
 | world/estate-static-batches.mjs | Static decoration batching |
+
+The four profession implementations live in [app/professions](../../app/README.md). Shared blockchain adapters remain in app/chain.
 
 Outdoor work points require successful fixture placement. Keep vegetation away from approaches and derive minimap markers from usable points. If an outdoor production point is unavailable, retain the corresponding indoor recipe. Shared inventory remains authoritative; animations do not create items.
 

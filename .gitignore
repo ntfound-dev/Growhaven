@@ -11,9 +11,4 @@ broadcast/
 
 .vercel/
 
-node_modules/
-.vercel/
-.env
-.env.*
-
 dist/

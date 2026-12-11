@@ -25,3 +25,32 @@ app/
 Public HTML entry points stay in the app root to preserve existing links. The smart contracts are in [contracts/gno](../contracts/gno/README.md).
 
 [Gameplay guide](../docs/growhaven-3d.md) · [Frontend](../docs/teknis/frontend.md) · [Release status](../docs/teknis/current-status.md)
+
+## Main modules
+
+| Path | Responsibility |
+| --- | --- |
+| pages/play-entry.mjs | Loads the farm scene, resolves entry state and handles startup recovery. |
+| pages/game.mjs | Shared Farmer and Rancher scene loop, input, interaction and animation. |
+| pages/village.mjs | Village, Chef and Craftsman scenes, navigation and multiplayer presentation. |
+| professions/farmer/ | Crop growth, field access, care, work routes, tools and warehouse scene. |
+| professions/rancher/ | Animal care, cattle barn, chicken coop, apiary, ranch layout and work animations. |
+| professions/chef/ | Cafe geometry, seating and cooking/service interaction points. |
+| professions/craftsman/ | Workshop geometry, production stations and work animations. |
+| world/ | Shared estate layouts, fixtures, collision, outdoor work points and visitor scenes. |
+| village/ | Quest Board, rankings, directory, station navigation and public trade controls. |
+| market/ | Order and NFT presentation, exchange forms, GROW and catalog metadata. |
+| player/ | Avatar appearance, profile, wardrobe and cosmetics. |
+| ui/ | Shared HUD, viewport, controls, notices, warehouse and graphics controls. |
+| styles/ | Shared CSS, palette and feature-specific styles. |
+| chain/ | RPC reads, Adena, contract adapters, transaction recovery and session authorization. |
+| assets/ | Images, icons, NFT metadata and the generated browser SDK. |
+
+The profession folders contain frontend-specific behavior, not separate contracts. Shared scene controllers and chain adapters stay outside those folders because several professions use them. The chain is authoritative for on-chain assets, balances and confirmed actions.
+
+## Entry points and verification
+
+- index.html is the launcher; play.html and village.html host the game scenes.
+- Older entry pages and regression-only code are retained where compatibility or browser tests require them. The production build redirects retired tools.
+- npm run check validates JavaScript syntax, static frontend references and regression tests; npm run build generates dist.
+- Browser acceptance checks real rendering and interactions. A passing local build does not prove physical-wallet transactions or a live deployment.

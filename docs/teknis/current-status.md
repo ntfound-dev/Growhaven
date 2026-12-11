@@ -1,8 +1,6 @@
 # Release status
 
-Frontend modules are grouped by responsibility. Source path relocation has no on-chain effect; local checks and production build are required, and browser acceptance remains a release gate.
-
-Frontend directory rename: `app/` replaces `gno3d/`. Build and browser acceptance verification is pending.
+Frontend structure audit: app/professions contains the four profession directories. The recursive syntax and static-reference gate replaces the partial syntax list. The connected Quest Board browser fixture now imports its original module from the correct relative path. Full browser acceptance and production deployment still require verification.
 
 Reviewed December 11, 2026 (WITA). Gameplay source: [c4ba9bf](https://github.com/ntfound-dev/Growhaven/commit/c4ba9bf64a6517ccc15800245951a158bb05f9fa).
 

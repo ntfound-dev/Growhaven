@@ -50,7 +50,7 @@ if(v015&&!candidateSceneReady()){
  const notice=document.createElement("main"),heading=document.createElement("h1"),copy=document.createElement("p"),back=document.createElement("a");
  heading.textContent="V0.1.5 is awaiting verification";
  copy.textContent="The new world is not open for gameplay yet. No wallet request was sent.";
- back.href="./";back.textContent="Return to Growhaven";notice.append(heading,copy,back);document.body.replaceChildren(notice);
+ back.href="./";back.textContent="Return to Growhaven";notice.append(heading,copy,back);document.body.replaceChildren(notice);document.body.classList.remove("entry-loading");
  throw Error("V015 village release not verified");
 }
 let realm=v012?WORLD_V012_REALM:WORLD_FULL_REALM;

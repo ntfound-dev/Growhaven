@@ -5,7 +5,7 @@ const reload=document.getElementById("village-reload");
 const home=document.getElementById("village-loading-home");
 let ready=false;
 function fail(){
- if(ready)return;
+ if(ready||!loading.isConnected)return;
  loading.dataset.state="error";
  document.getElementById("village-loading-title").textContent="Unable to enter the valley";
  message.textContent="The village could not finish loading. Try again or return to the main menu.";

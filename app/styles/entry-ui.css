@@ -1,7 +1,7 @@
 /* One timber board over a real Growhaven 3D scene. */
-.entry-screen{display:none}
+.entry-screen{display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;overflow:auto;isolation:isolate;text-align:center;background:var(--paper-forest) url("../assets/valley.webp") center/cover no-repeat;color:var(--paper-on-wood)}
 .entry-loading>:not(.entry-screen){visibility:hidden}
-.entry-loading>.entry-screen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;overflow:auto;isolation:isolate;text-align:center;background:var(--paper-forest) url("../assets/valley.webp") center/cover no-repeat;color:var(--paper-on-wood)}
+.entry-loading>.entry-screen{display:flex}
 .entry-screen::before{content:"";position:absolute;inset:0;background:#161b1559;z-index:-1}
 .entry-screen .entry-shell{box-sizing:border-box;display:grid;justify-items:center;gap:12px;width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:16px 12px;border:3px solid var(--paper-ink);border-radius:10px;background:var(--paper-wood);box-shadow:0 6px 0 var(--paper-frame-shadow)}
 .entry-screen .entry-masthead img{display:block;width:clamp(120px,26vw,190px);height:auto}
@@ -25,4 +25,4 @@
 @media(prefers-reduced-motion:reduce){.entry-screen .entry-progress span{animation:none;width:100%;opacity:.7}}
 
 /* Keep the same full-screen cover during navigation and browser reload. */
-.entry-screen[hidden]{display:none!important}
+.entry-screen[hidden]{display:none}

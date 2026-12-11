@@ -1,3 +1,4 @@
+import {lastKnownState} from "./last-known-state.mjs";
 import {isFullSceneRealm} from "./scene-realm.mjs";
 import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash,isFullWorldRealm,WORLD_V012_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
@@ -34,7 +35,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
  }
  function recovery(s){return journal.read(check(s));}
  return {
-  available:true,walletIdentity:()=>({...identity}),connect:()=>open(),resume:()=>open(true),recovery,sessionStatus,isDelegated,
+  available:true,walletIdentity:()=>({...identity}),identityScope:()=>identity.state==="connected"?chainScope(GNO_CHAIN_ID,realm,identity.account):null,connect:()=>open(),resume:()=>open(true),recovery,sessionStatus,isDelegated,
   enableGameplay:(s,confirmed)=>sessionAdmin(s,"enable",confirmed),endGameplay:(s,confirmed)=>sessionAdmin(s,"end",confirmed),
   async read(s,before,assetBefore){
    const current=check(s);
@@ -55,7 +56,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
    try{
     if(isFullWorldRealm(realm)&&isNftListingAction(command.action))await validateNftListing(current.account,command,(method,id)=>rpc.queryRealm(realm,method,id),realm);
     if(gameplay?.status().unresolved)throw Error("Review or end the gameplay session before another transaction");
-    if(isDelegated(command)){const result=await gameplay.submit(command,{expectedMaster:current.account,beforeBroadcast:hash=>{journal.begin(current);journal.save(current,hash);}});return networkReceipt(current,normalizeHash(result.hash),"pending");}
+    if(isDelegated(command)){await rpc.status();const result=await gameplay.submit(command,{expectedMaster:current.account,beforeBroadcast:hash=>{journal.begin(current);journal.save(current,hash);}});return networkReceipt(current,normalizeHash(result.hash),"pending");}
     const network=await rpc.status();
     const recover=isFullWorldRealm(realm)&&typeof rpc.scanFarmRequest==="function"&&Number.isSafeInteger(network.height)&&!!globalThis.crypto?.getRandomValues;
     const memo=recover?requestMemo():undefined;let cursor=network.height;
@@ -98,24 +99,28 @@ const farmNames=Object.freeze({claim:"Claim",plant:"Plant",water:"Water",harvest
 // Compatible with the original 3D farm controller. Both pages share the scoped journal.
 export function createWorldSceneSession(api=createWorldWallet()){
  let scope=null,profile=null,displayProfile=null,busy=false,displayRead=null,revision=0,detailRead=null;
+ const cache=lastKnownState();
+ const identityScope=()=>scope??api.identityScope?.()??null;
+ const restore=()=>{const s=identityScope();if(s)displayProfile=cache.read(s,"profile")?.value??displayProfile;};
+ const remember=next=>{if(scope){cache.save(scope,"profile",next);if(next.character)cache.save(scope,"character",next.character);}};
  const pending=()=>scope?api.recovery(scope):null;
- const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:isFullSceneRealm(scope?.realm)?displayProfile:null,pending:pending(),busy,gameplay:api.sessionStatus?.()??{available:false}});
+ const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:isFullSceneRealm(identityScope()?.realm)?displayProfile:null,stale:!profile&&!!displayProfile,pending:pending(),busy,gameplay:api.sessionStatus?.()??{available:false}});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;revision++;try{return await fn();}finally{busy=false;}}
- async function refresh(quick=false,minHeight=0){const previous=displayProfile;profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");const next=quick&&isFullSceneRealm(scope?.realm)&&typeof api.quickProfile==="function"?await api.quickProfile(scope,previous):await api.profile(scope);if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Farm RPC has not reached the confirmed block");profile=next;displayProfile=next;return profile.snapshot;}
+ async function refresh(quick=false,minHeight=0){const previous=displayProfile;profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");const next=quick&&isFullSceneRealm(scope?.realm)&&typeof api.quickProfile==="function"?await api.quickProfile(scope,previous):await api.profile(scope);if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Farm RPC has not reached the confirmed block");profile=next;displayProfile=next;remember(next);return profile.snapshot;}
  return {
   state,
   refreshDetails:async()=>{
    const current=scope,base=profile,version=revision;
    if(!current||busy||pending()||!base?.detailsPending)return false;
    if(detailRead)return detailRead;
-   const read=(async()=>{const next=await api.profile(current);if(scope!==current||revision!==version||busy||pending()||profile!==base||next.height<base.height)return false;profile=next;displayProfile=next;return true;})();
+   const read=(async()=>{const next=await api.profile(current);if(scope!==current||revision!==version||busy||pending()||profile!==base||next.height<base.height)return false;profile=next;displayProfile=next;remember(next);return true;})();
    detailRead=read;try{return await read;}finally{if(detailRead===read)detailRead=null;}
   },
   isDelegated:command=>api.isDelegated?.(command)===true,
   enableGameplay:confirmed=>task(async()=>{if(!scope||!profile?.snapshot.claimed||pending())throw Error("Claim and sync your farm first");return api.enableGameplay(scope,confirmed);}),
   endGameplay:confirmed=>task(async()=>{if(!scope||pending())throw Error("Resolve the transaction first");return api.endGameplay(scope,confirmed);}),
-  connect:()=>task(async()=>{scope=null;profile=null;displayProfile=null;scope=await api.connect();if(!pending())return refresh();}),
-  resume:()=>task(async()=>{scope=null;profile=null;displayProfile=null;scope=await api.resume();if(!pending())return refresh();}),
+  connect:()=>task(async()=>{scope=null;profile=null;displayProfile=null;try{scope=await api.connect();}catch(e){restore();throw e;}restore();if(!pending())return refresh();}),
+  resume:()=>task(async()=>{scope=null;profile=null;displayProfile=null;try{scope=await api.resume();}catch(e){restore();throw e;}restore();if(!pending())return refresh();}),
   submitCommand:(command)=>task(async()=>{
    if(!scope||!profile?.snapshot.claimed||pending())throw Error("Refresh a claimed World farm first");
    if(command?.action==="Claim")throw Error("Use the claim action");
@@ -128,7 +133,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
    if(displayRead)return displayRead;
    // Concurrent read only: a missing wallet callback must not prevent a chain read.
    const version=revision;const read=(async()=>{const p=typeof api.quickProfile==="function"?await api.quickProfile(current,displayProfile):await api.profile(current);const latest=scope===current&&revision===version?pending():null;
-    if(latest&&latest.state===record.state&&latest.hash===record.hash)displayProfile=p;
+    if(latest&&latest.state===record.state&&latest.hash===record.hash){displayProfile=p;remember(p);}
     return p.snapshot;
    })();
    displayRead=read;try{return await read;}finally{if(displayRead===read)displayRead=null;}

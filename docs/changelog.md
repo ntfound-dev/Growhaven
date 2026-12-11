@@ -1,5 +1,7 @@
 # Changelog
 
+- Extract farm character rig, work props, walking motion and camera updates; preserve the scene lifecycle and gameplay state.
+
 - Extract farm cottage, pond and shop scene construction from the main farm controller while preserving geometry and collision.
 
 - Extract farmer crop meshes, village minimap rendering and journal inventory/needs presentation from the scene and panel controllers.

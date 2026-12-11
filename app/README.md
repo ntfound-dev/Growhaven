@@ -71,5 +71,9 @@ The profession folders contain frontend-specific behavior, not separate contract
 | world/farm-cottage.mjs | Farmhouse and warehouse geometry, furniture, doors, collision and equipment racks. |
 | world/pond-scene.mjs | Pond geometry, bank, refill platform and animated fish, reeds and ripples. |
 | market/farm-shop-scene.mjs | Local farm shop models, counters, signs and merchant meshes; no trading authority. |
+| player/farm-avatar-rig.mjs | Character body, joint hierarchy and cosmetic mesh slots. |
+| player/farm-work-props.mjs | Visual farming and ranch tool props attached to the hands. |
+| player/farm-walk-motion.mjs | Walking stride, idle sway and facing interpolation. |
+| world/farm-camera.mjs | Follow camera, zoom, indoor cutaways and tree occlusion. |
 
 The existing page entry points coordinate scene lifecycle and UI. Extract cohesive helpers with explicit dependencies; do not introduce a second transaction controller or duplicate state. Existing public module exports are retained for compatibility.

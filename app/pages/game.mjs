@@ -1,3 +1,7 @@
+import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
+import {buildFarmWorkProps,buildFarmAxe} from "../player/farm-work-props.mjs";
+import {updateFarmWalk} from "../player/farm-walk-motion.mjs";
+import {updateFarmCamera} from "../world/farm-camera.mjs";
 import {buildPondScene} from "../world/pond-scene.mjs";
 import {buildFarmCottage} from "../world/farm-cottage.mjs";
 import {createFarmShopScene} from "../market/farm-shop-scene.mjs";
@@ -9,7 +13,7 @@ import {mountOwnerEstatePresence} from "../world/owner-estate-presence.mjs";
 import {readRanchAssets,unassignedColonies,readRanchEstate} from "../chain/ranch-estate-v013.mjs";
 import {annexClearance} from "../professions/rancher/ranch-annex-layout.mjs";
 import {releaseHome,releaseVillage,releaseRealm} from "../chain/release-route.mjs";
-import {HOME_SEAT,SEAT_RIG,seatPose,advanceSeat} from "../player/home-pose.mjs";
+import {HOME_SEAT,seatPose,advanceSeat} from "../player/home-pose.mjs";
 import {mountFarmMap} from "../professions/farmer/farm-map.mjs";
 import {createGameNotice} from "../ui/game-notice.mjs";
 import {mountFarmerCare,starterLandTitle,parseFarmEquipment} from "../professions/farmer/farmer-care.mjs";
@@ -41,13 +45,12 @@ import {renderCanonicalBarn} from "../professions/rancher/animal-workspace.mjs?v
 import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ranchTrough,cowWorkTarget,henWorkTarget,beeWorkTarget} from "../professions/rancher/ranch-layout.mjs?v=ranch18";
 import {buildRanchScene} from "../professions/rancher/ranch-scene.mjs?v=ranch18";
 import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "../professions/rancher/ranch-player.mjs?v=ranch18";
-import {createRanchProps} from "../professions/rancher/ranch-props.mjs?v=ranch18";
-import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,cameraHit,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "../world/rooms.mjs";
+import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "../world/rooms.mjs";
 import {farmRoads,farmHouses,farmShops,COOP} from "../world/layout.mjs";
 import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,MEALS,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "../professions/rancher/poultry.mjs";
 import {shopBounds,shopFront,nearShop,maxTrade,trade,offer} from "../market/trade.mjs";
 import {STALLS,gateState,toggleGate,updateGate,gateBlocks,gateClear,cowPose,inPen,milkReady,nearMilking,nearFeed,MILK_DELAY} from "../professions/rancher/cattle.mjs";
-import {GRASS_PATCHES,TREES,BARN,GATE,FEED_MS,grassGrowth,treeGrowth,natureAction,barnColliders,landscapeClear,grassPatchClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees,treeOccludes} from "../world/nature.mjs";
+import {GRASS_PATCHES,TREES,BARN,GATE,FEED_MS,grassGrowth,treeGrowth,natureAction,barnColliders,landscapeClear,grassPatchClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees} from "../world/nature.mjs";
 import {makeWorkRoute,chainWorkRoute,chainVisualDelta,farmWorkPose,fieldWorkTargets,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "../professions/farmer/workpath.mjs?v=work28";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "../professions/farmer/gear.mjs";
 import {POND,REFILL,pondColliders,canRefillAt} from "../world/pond.mjs";
@@ -443,17 +446,7 @@ buildArea="shared";
 const player=group(0,5);
 const avatar=avatarStyle(v012Mode?(entrySession()?.state().profile?.character?.gender??"male"):readAvatar(localStorage));
 renderer.domElement.dataset.avatar=avatar.id;
-const body=new T.Group();player.add(body);const cosmeticParts={top:[],head:[],hair:[],bottom:[],feet:[]};const shirt=box(body,0,.88,0,.55,.7,.36,avatar.shirt);cosmeticParts.top.push(shirt,box(body,0,.73,.195,.43,.41,.04,avatar.apron));ball(body,0,1.43,0,.3,0xe0a879);
-const hat=mesh(body,new T.CylinderGeometry(.48,.48,.08,16),0xdbb46a,0,1.58,0);cosmeticParts.head.push(hat,mesh(body,new T.CylinderGeometry(.27,.34,.24,16),0xd4a352,0,1.72,0));mesh(body,new T.CylinderGeometry(.335,.35,.06,16),0x8c6643,0,1.635,0);
-for(const side of [-1,1]){const ear=ball(body,side*.285,1.42,0,.075,0xd99e72);ear.scale.set(.58,1.02,.72);box(body,side*.14,1.02,.226,.058,.055,.025,0xd7b46c);}
-ball(body,0,1.40,.29,.052,0xd49a70);box(body,0,1.33,.266,.09,.023,.024,0x8d634f);
-// Shared rig, collision, equipment and animations; only appearance differs.
-const hair=ball(body,0,1.48,-.16,.27,avatar.hair);hair.scale.set(1.03,.85,.72);cosmeticParts.hair.push(hair);
-if(avatar.id==="female"){const braid=mesh(body,new T.CapsuleGeometry(.092,.22,3,7),avatar.hair,-.19,1.27,-.24);braid.rotation.z=-.22;cosmeticParts.hair.push(braid);ball(body,-.225,1.10,-.24,.073,0x9c5944)}
-const neckerchief=box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=ball(body,.10,1.13,.25,.065,0xb97251);knot.scale.set(.8,1.05,.7);
-const legs=[],arms=[],knees=[],elbows=[];
-for(const x of [-.15,.15]){const g=new T.Group();g.position.set(x,SEAT_RIG.hip,0);body.add(g);cosmeticParts.bottom.push(box(g,0,-SEAT_RIG.thigh/2,0,.22,SEAT_RIG.thigh,.24,0x344a51));const knee=new T.Group();g.add(knee);knee.position.y=-SEAT_RIG.thigh;cosmeticParts.bottom.push(box(knee,0,-SEAT_RIG.shin/2,0,.20,SEAT_RIG.shin,.22,0x344a51));cosmeticParts.feet.push(box(knee,0,-SEAT_RIG.shin,.07,.25,SEAT_RIG.boot,.36,0x604936));legs.push(g);knees.push(knee)}
-for(const x of [-.39,.39]){const g=new T.Group();g.position.set(x,1.1,0);body.add(g);cosmeticParts.top.push(box(g,0,-.125,0,.22,.25,.25,avatar.shirt));const elbow=new T.Group();elbow.position.y=-.25;g.add(elbow);box(elbow,0,-.115,0,.18,.25,.19,0xe2a778);arms.push(g);elbows.push(elbow)}
+const {body,cosmeticParts,legs,arms,knees,elbows}=buildFarmAvatarRig({T,player,avatar,box,ball,mesh});
 const sceneCosmetics=bindSceneCosmetics(T,{body,parts:cosmeticParts,box,mesh});
 const estatePresence=v015Mode?mountOwnerEstatePresence({T,scene,edge:WORLD_LIMIT-.5,position:()=>player.position,yaw:()=>body.rotation.y,parts:cosmeticParts,adornments:sceneCosmetics.adornments,activity:()=>visualActivity(ranchWork?.action??(chainWork?.submitted?chainWork.action:null)??natureWork?.action??work?.action??(seatScene?"sit":"idle")),
  scope:()=>{const s=chainWorld?.state(),p=s?.profile;return !ranchPreview&&((activeWorkspace==="starter"&&p?.inventory?.role==="Farmer")||(activeWorkspace==="rancher"&&p?.inventory?.role==="Rancher"))&&p?.starter?.state==="CLAIMED"&&p?.propertyId>0?s.scope:null;},
@@ -483,25 +476,10 @@ function updateBasket(){
 
 for(const x of [-.12,.12]){box(body,x,1.46,.267,.045,.065,.035,0x47392d)}
 body.rotation.y=Math.PI;
-const tools=new T.Group();elbows[1].add(tools);tools.position.set(0,-.23,.02);
-const can=new T.Group();tools.add(can);box(can,0,-.02,.08,.30,.27,.27,0x6593a1);box(can,0,.03,.30,.085,.085,.30,0x6593a1);ball(can,0,.03,.46,.09,0x94b6b9);const handle=mesh(can,new T.TorusGeometry(.12,.025,5,12),0x466b76,0,.15,.06);handle.rotation.y=Math.PI/2;
-const sickle=new T.Group();tools.add(sickle);box(sickle,0,-.07,0,.08,.26,.08,0x765239);const blade=mesh(sickle,new T.TorusGeometry(.17,.035,6,12,Math.PI*1.15),0xd2d9d2,.02,-.22,.10);blade.rotation.z=.5;
-const spout=new T.Object3D();spout.position.set(0,.03,.53);can.add(spout);
-const sprayerProp=new T.Group();tools.add(sprayerProp);box(sprayerProp,0,-.11,.05,.24,.33,.25,0x799d5d);box(sprayerProp,0,.075,.05,.20,.065,.20,0x879b95);box(sprayerProp,0,.10,.25,.055,.055,.39,0x4b6156);box(sprayerProp,0,.10,.47,.095,.065,.10,0xbfa260);const sprayNozzle=new T.Object3D();sprayNozzle.position.set(0,.10,.53);sprayerProp.add(sprayNozzle);sprayerProp.visible=false;
-const seedPouch=new T.Group();elbows[0].add(seedPouch);seedPouch.position.set(0,-.23,.08);box(seedPouch,0,-.07,.07,.22,.25,.16,0xc5a16b);box(seedPouch,0,.06,.07,.15,.045,.15,0xe1c694);box(seedPouch,0,-.07,.16,.11,.09,.018,0x728f53);seedPouch.visible=false;
-can.visible=sickle.visible=false;
-// Fertilizer pouch is an animation prop, not an inventory item.
-const fertilizerPouch=new T.Group();elbows[0].add(fertilizerPouch);fertilizerPouch.position.set(0,-.23,.10);
-const pouchBody=ball(fertilizerPouch,0,-.13,.07,.23,0xc5ad78);pouchBody.scale.set(.76,1.04,.67);
-mesh(fertilizerPouch,new T.CylinderGeometry(.095,.13,.08,8),0x927342,0,.045,.07);
-box(fertilizerPouch,0,-.12,.23,.15,.14,.025,0x739251);
-fertilizerPouch.visible=false;
-const milkPail=new T.Group();tools.add(milkPail);mesh(milkPail,new T.CylinderGeometry(.16,.12,.25,12),0x8d9d9d,0,-.09,.04);mesh(milkPail,new T.CylinderGeometry(.145,.145,.02,12),0xf6efda,0,.036,.04);const pailHandle=mesh(milkPail,new T.TorusGeometry(.145,.018,5,16,Math.PI),0x5e6e6d,0,.03,.04);milkPail.visible=false;
-const medicineKit=new T.Group();tools.add(medicineKit);box(medicineKit,0,-.08,.08,.29,.24,.22,0xe7ddc6);box(medicineKit,0,-.08,.20,.13,.045,.015,0xa45448);box(medicineKit,0,-.08,.205,.045,.13,.015,0xa45448);medicineKit.visible=false;
-const ranchProps=createRanchProps(T,elbows[0],tools);
+const {tools,can,sickle,spout,sprayerProp,sprayNozzle,seedPouch,fertilizerPouch,milkPail,medicineKit,ranchProps}=buildFarmWorkProps({T,elbows,box,ball,mesh});
 const particles=Array.from({length:18},()=>{const m=ball(scene,0,0,0,.045,0xdab16a);m.castShadow=false;m.visible=false;return {m,age:0,life:0,from:new T.Vector3(),to:new T.Vector3()}});
 let work=null,burst=-1,natureWork=null;
-const axe=new T.Group();tools.add(axe);box(axe,0,-.09,0,.07,.46,.07,0x795638);box(axe,.11,-.30,0,.24,.15,.08,0xa6aba2);axe.visible=false;
+const axe=buildFarmAxe({T,tools,box});
 const handPos=new T.Vector3();
 function emitWork(a,i,count){tools.getWorldPosition(handPos);const plot=plots[i],order=cropOrder(work.route.reverse),ix=order[Math.min(15,Math.max(0,count-1))],crop=plot.crops[ix];let k=0;for(const item of particles){if(item.m.visible)continue;if(k++>=4)break;
  if(a==="harvest"){item.from.set(plot.x+crop.x,.55,plot.z+crop.z);basket.getWorldPosition(item.to);item.to.y+=.32}
@@ -1114,10 +1092,7 @@ function frame(){
   body.rotation.x=approach(body.rotation.x,w.action==="collectEggs"?.56:w.action==="feedHens"?.22:w.action==="milk"?.52:w.action==="fillWater"?.48:w.action==="mow"?.34:.14,12,dt);arms[1].rotation.x=approach(arms[1].rotation.x,w.action==="milk"?-.58-.19*swing:w.action==="fillWater"?-.65-.35*Math.sin(w.t*Math.PI):-.85-.75*swing,18,dt);arms[1].rotation.z=approach(arms[1].rotation.z,w.action==="fillWater"?-.12:-.5-.4*swing,18,dt);can.visible=w.action==="fillWater";milkPail.visible=w.action==="milk";if(w.action==="milk"){body.position.y=approach(body.position.y,-.19,12,dt);arms[0].rotation.x=approach(arms[0].rotation.x,-.62+.18*swing,16,dt)}for(const leg of legs)leg.rotation.x=approach(leg.rotation.x,0,14,dt);sickle.visible=w.action==="mow";axe.visible=w.action==="chop";
   if(w.t>=w.duration){try{state=w.action==="feedHens"||w.action==="collectEggs"?poultryAction(state,w.action):w.action==="fillWater"?apply(state,"fillWater"):natureAction(state,w.action,w.i);persist();notify(w.action==="feedHens"?"Hens fed · eggs in 30 seconds":w.action==="collectEggs"?"+2 fresh eggs":w.action==="milk"?"+1 fresh milk":w.action==="fillWater"?"Watering can full · "+waterCapacity(state)+" uses":w.action==="mow"?"+2 grass for cattle":"+3 wood collected")}catch(e){notify(e.message)}natureWork=null;sickle.visible=axe.visible=can.visible=milkPail.visible=false;ui()}
  }else{
-  if(speed>.08)body.rotation.y+=angleDelta(body.rotation.y,Math.atan2(next.x-oldX,next.z-oldZ))*(1-Math.exp(-dt*14));
-  elapsed+=dt*speed*2.8;const stride=Math.min(1,speed/4.8)*.65;
-  for(let i=0;i<2;i++){const swing=Math.sin(elapsed+i*Math.PI)*stride;legs[i].rotation.x=approach(legs[i].rotation.x,swing,18,dt);arms[i].rotation.x=approach(arms[i].rotation.x,-swing*.7,18,dt);arms[i].rotation.z=approach(arms[i].rotation.z,0,18,dt)}
-  body.rotation.x=approach(body.rotation.x,0,14,dt);body.position.y=approach(body.position.y,Math.abs(Math.sin(elapsed))*stride*.075+(speed<.08?.012*Math.sin(performance.now()*.0022):0),12,dt);
+  elapsed=updateFarmWalk({body,legs,arms,speed,next,oldX,oldZ,elapsed,dt});
  }
  if(seatScene){const a=seatScene,h=a.room;Object.assign(a,advanceSeat(a,dt));if(currentRoom!==h||a.done){seatScene=null;body.position.set(0,0,0);body.rotation.set(0,HOME_SEAT.yaw,0);for(const knee of knees)knee.rotation.x=0;clearInput();if(a.confirmed)notify("Well rested");ui();}else{const p=seatPose(a.amount);body.position.set((h.x+HOME_SEAT.x-player.position.x)*p.blend,(p.bodyY+.10-player.position.y)*p.blend,(h.z+HOME_SEAT.z-player.position.z)*p.blend);body.rotation.set(0,a.startYaw+angleDelta(a.startYaw,HOME_SEAT.yaw)*p.blend,0);for(const leg of legs)leg.rotation.set(p.hipX,0,0);for(const knee of knees)knee.rotation.x=p.kneeX;for(const arm of arms)arm.rotation.set(p.armX,0,0);}}else if(sleepScene){const h=sleepScene.room;if(sleepScene.settled&&sleepScene.confirmed)sleepScene.remaining=Math.max(0,sleepScene.remaining-dt);if(currentRoom!==h||(sleepScene.settled&&sleepScene.remaining<=0)){const confirmed=sleepScene.confirmed;sleepScene=null;body.position.set(0,0,0);body.rotation.set(0,0,0);clearInput();if(confirmed)notify("Well rested");ui();}else{body.position.set(h.x-1.8-player.position.x,.99-player.position.y,h.z-.65-player.position.z);body.rotation.set(-Math.PI/2,0,0);for(const limb of [...arms,...legs])limb.rotation.set(0,0,0);}}canvas.dataset.sleeping=String(!!sleepScene);canvas.dataset.sitting=String(!!seatScene&&seatScene.entering===1&&seatScene.leaving===0);
  const onBed=activeLayer("starter")&&plots.slice(0,state.plots.length).some(p=>Math.abs(next.x-p.x)<1.8&&Math.abs(next.z-p.z)<1.65);
@@ -1125,28 +1100,7 @@ function frame(){
  warehouse?.ranchRack?.update(ranchEquipment,carriedRanchId,activeWorkspace==="rancher"&&!ranchWork&&!homeBusy());
  updateCarriedModel?.(carriedFarmerTool(farmerEquipment,carriedFarmerId),activeWorkspace==="starter"&&!work&&!chainWork&&!natureWork&&!ranchWork&&!homeBusy());
  updateBasket();if(homeBusy()){basket.visible=false;straps.visible=false;}particleFrame(dt);updateNature(performance.now()/1000,Date.now(),dt);if(activeLayer("irrigation"))updatePond(performance.now()/1000);if(activeLayer("rancher")){if(fullMode)ranchScene.update(performance.now()/1000,player.position,camera.position);else updateHens(performance.now()/1000,Date.now());}for(let i=0;i<merchants.length;i++)merchants[i].rotation.z=Math.sin(performance.now()*.0013+i)*.012;
- const portrait=camera.aspect<.8,dist=(currentRoom?6.0:portrait?9.8:8.8)*camZoom,height=(currentRoom?6.8:portrait?7.6:6.2)*camZoom;
- const viewX=player.position.x+(seatScene?body.position.x:0),viewZ=player.position.z+(seatScene?body.position.z:0);
- desired.set(viewX+Math.sin(angle)*dist,height,viewZ+Math.cos(angle)*dist);
- for(const h of houses){
-  const inside=h===currentRoom;
-  // Cut away the roof and camera-facing walls indoors; outdoors remove occluding shell
-  // only when a camera-to-player segment intersects the building below its roofline.
-  const hit=cameraHit(h,player.position.x,player.position.z,camera.position.x,camera.position.z,camera.position.y)||cameraHit(h,player.position.x,player.position.z,desired.x,desired.z,desired.y);
-  const occludes=!inside&&hit;
-  h.roof.visible=!(inside||occludes);
-  const rx=desired.x-h.x,rz=desired.z-h.z;
-  for(const {side,m} of h.walls){
-   const facing=side==="front"?rz>0:side==="back"?rz<0:side==="left"?rx<0:rx>0;
-   m.visible=!((inside||occludes)&&facing);
-  }
-  h.lamp.visible=inside;
- }
-
- camera.position.lerp(desired,1-Math.exp(-dt*7));
- // Hide only crowns that obstruct the avatar from the current camera. Trunks and collision remain.
- for(const t of forest){const cut=woodTrees.findIndex(w=>w.g===t.g);const grown=cut<0||treeGrowth(state.nature.treeCut[cut],Date.now())>.12;t.crown.visible=grown&&!treeOccludes(player.position.x,player.position.z,camera.position.x,camera.position.z,t.g.position.x,t.g.position.z)}
- focus.x=approach(focus.x,viewX-Math.sin(angle)*1.0,10,dt);focus.z=approach(focus.z,viewZ-Math.cos(angle)*1.0,10,dt);camera.lookAt(focus);
+ updateFarmCamera({camera,player,body,seatScene,currentRoom,camZoom,angle,desired,focus,houses,forest,woodTrees,state,dt});
  target=nearest();ring.visible=!!target&&!work&&!natureWork&&(!networkMode||!!available());if(target){ring.position.set(target.x,target.type==="door"?.13:target.type==="plot"?.24:.13,target.z);ring.scale.setScalar((target.type==="expand"?1.35:1)*(1+.035*Math.sin(performance.now()*.004)))}
  const now=Date.now();
  if(now-lastUI>100){lastUI=now;updateLandGuide();farmMap?.update();

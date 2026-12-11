@@ -151,3 +151,56 @@ test("warehouse and all farm shop variants construct without wallet access",()=>
   assert.equal(shops.merchants.length,SHOPS.length);
  }finally{if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;}
 });
+
+import {buildFarmAvatarRig} from "../app/player/farm-avatar-rig.mjs";
+import {buildFarmWorkProps,buildFarmAxe} from "../app/player/farm-work-props.mjs";
+import {updateFarmWalk} from "../app/player/farm-walk-motion.mjs";
+import {updateFarmCamera} from "../app/world/farm-camera.mjs";
+import {avatarStyle} from "../app/player/player-avatar.mjs";
+
+test("male and female farm rigs share joints and retain cosmetic attachment slots",()=>{
+ for(const gender of ["male","female"]){
+  const ctx=sceneFixture(),player=ctx.group(0,5);
+  const rig=buildFarmAvatarRig({...ctx,player,avatar:avatarStyle(gender)});
+  assert.equal(rig.body.parent,player);
+  for(const key of ["legs","arms","knees","elbows"])assert.equal(rig[key].length,2);
+  assert.equal(rig.knees[0].parent,rig.legs[0]);
+  assert.equal(rig.elbows[1].parent,rig.arms[1]);
+  assert.ok(rig.cosmeticParts.top.length>0);
+  assert.ok(rig.cosmeticParts.hair.length>0);
+ }
+});
+
+test("work props attach to the correct hand and start hidden",()=>{
+ const ctx=sceneFixture(),rig=buildFarmAvatarRig({...ctx,player:ctx.group(0,5),avatar:avatarStyle("male")});
+ const props=buildFarmWorkProps({...ctx,elbows:rig.elbows});
+ const axe=buildFarmAxe({...ctx,tools:props.tools});
+ assert.equal(props.tools.parent,rig.elbows[1]);
+ assert.equal(props.seedPouch.parent,rig.elbows[0]);
+ assert.equal(props.spout.parent,props.can);
+ assert.equal(props.sprayNozzle.parent,props.sprayerProp);
+ for(const node of [props.can,props.sickle,props.seedPouch,props.fertilizerPouch,props.sprayerProp,props.milkPail,props.medicineKit,axe])assert.equal(node.visible,false);
+});
+
+test("walking motion advances stride and turns toward the movement vector",()=>{
+ const ctx=sceneFixture(),rig=buildFarmAvatarRig({...ctx,player:ctx.group(0,0),avatar:avatarStyle("male")});
+ const elapsed=updateFarmWalk({...rig,speed:4.8,next:{x:1,z:0},oldX:0,oldZ:0,elapsed:0,dt:.05});
+ assert.ok(elapsed>0);
+ assert.ok(rig.body.rotation.y>0);
+ assert.ok(rig.legs[0].rotation.x>0);
+ assert.ok(rig.arms[0].rotation.x<0);
+});
+
+test("follow camera uses portrait framing and hides roof while inside",()=>{
+ const ctx=sceneFixture(),player=ctx.group(0,0),body=new T.Group(),camera=new T.PerspectiveCamera(54,.6,.1,145);
+ const room=buildFarmCottage({...ctx,v012Mode:false},0,0,"Home",false);
+ const desired=new T.Vector3(),focus=new T.Vector3(0,1,0);
+ const base={camera,player,body,seatScene:null,camZoom:1,angle:0,desired,focus,houses:[room],forest:[],woodTrees:[],state:{nature:{treeCut:[]}},dt:.05};
+ updateFarmCamera({...base,currentRoom:null});
+ assert.deepEqual(desired.toArray(),[0,7.6,9.8]);
+ updateFarmCamera({...base,currentRoom:room});
+ assert.deepEqual(desired.toArray(),[0,6.8,6]);
+ assert.equal(room.roof.visible,false);
+ assert.equal(room.lamp.visible,true);
+ assert.ok(room.walls.filter(w=>w.side==="front").every(w=>!w.m.visible));
+});

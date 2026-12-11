@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {marketArt} from "../gno3d/assets/market-art.mjs";
-import {nftMarketVisual,nftMarketKinds} from "../gno3d/assets/nft-market-art-v013.mjs";
-import {v013CoinGoods,v013NpcBuy,v013NpcSell} from "../gno3d/chain/coin-catalog-v013.mjs";
-import {v013SessionActionAllowed,worldSessionActionAllowed,gameplayGrant} from "../gno3d/chain/gameplay-session.mjs";
-import {WORLD_V013_REALM,WORLD_V012_REALM,MARKET_V013_REALM,GROW_REALM} from "../gno3d/chain/gno-rpc.mjs";
-import {worldCall} from "../gno3d/chain/world-contract.mjs";
+import {marketArt} from "../app/assets/market-art.mjs";
+import {nftMarketVisual,nftMarketKinds} from "../app/assets/nft-market-art-v013.mjs";
+import {v013CoinGoods,v013NpcBuy,v013NpcSell} from "../app/chain/coin-catalog-v013.mjs";
+import {v013SessionActionAllowed,worldSessionActionAllowed,gameplayGrant} from "../app/chain/gameplay-session.mjs";
+import {WORLD_V013_REALM,WORLD_V012_REALM,MARKET_V013_REALM,GROW_REALM} from "../app/chain/gno-rpc.mjs";
+import {worldCall} from "../app/chain/world-contract.mjs";
 const owner="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
 test("all V013 goods and NPC supplies have artwork; all NFT types have a local visual",()=>{
  for(const k of new Set([...v013CoinGoods,...Object.keys(v013NpcBuy),...Object.keys(v013NpcSell)]))assert.match(marketArt(k),/^data:image\/svg\+xml,/,"Missing "+k);

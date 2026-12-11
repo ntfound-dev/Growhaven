@@ -197,7 +197,7 @@ front = yaml.safe_load(pathlib.Path(".github/workflows/frontend-ci.yml").read_te
 assert set(front["on" if "on" in front else True]) == {"push", "pull_request", "workflow_dispatch"}
 assert set(front["jobs"]) == {"browser-logic", "presence-redis"}
 for event in ("push", "pull_request"):
-    assert {"gno3d/**", "tests/**", "script/**", "api/**", "server/**"}.issubset(ui_triggers[event]["paths"])
+    assert {"app/**", "tests/**", "script/**", "api/**", "server/**"}.issubset(ui_triggers[event]["paths"])
 assert "npm run check" in [step.get("run") for step in ui_doc["jobs"]["chromium"]["steps"]]
 print("Automatic frontend/Redis/browser CI; all Gno contract regression suites remain manual")
 

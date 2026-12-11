@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WORLD_V012_REALM,WORLD_FULL_REALM,MARKET_V012_REALM,MARKET_V012_ACTOR} from "../gno3d/chain/gno-rpc.mjs";
-import {characterV012Call,parseCharacter,parseStarter,validUsername} from "../gno3d/chain/character-v012.mjs";
-import {createMarketV012Adapter} from "../gno3d/chain/market-v01-adapter.mjs";
-import {marketCall,validateMarketQuote} from "../gno3d/chain/market-v01-contract.mjs";
+import {WORLD_V012_REALM,WORLD_FULL_REALM,MARKET_V012_REALM,MARKET_V012_ACTOR} from "../app/chain/gno-rpc.mjs";
+import {characterV012Call,parseCharacter,parseStarter,validUsername} from "../app/chain/character-v012.mjs";
+import {createMarketV012Adapter} from "../app/chain/market-v01-adapter.mjs";
+import {marketCall,validateMarketQuote} from "../app/chain/market-v01-contract.mjs";
 const a="g1gem8kv0ju5x78vyjed7ug90ya26hava5wsry86",b="g17nkc2nq88j7kg8rteg6n7sawjvkq09sqx5kn4s";
 const raw=x=>'("'+x+'" string)';
 test("V0.1.2 identity and starter scope",()=>{
@@ -25,7 +25,7 @@ test("V0.1.2 market exact actor and NFT nine field quote",async()=>{
  assert.equal(validateMarketQuote(c,raw("v1|1|OPEN|"+b+"|GH_PROPERTY|2|land,0|100000|2000"),1000).action,"BuyNFT");
 });
 
-import {createCharacterV012Adapter} from "../gno3d/chain/character-v012.mjs";
+import {createCharacterV012Adapter} from "../app/chain/character-v012.mjs";
 test("character onboarding recovers a committed transaction even if Adena never returns its hash",async()=>{
  const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
  const hash=btoa(String.fromCharCode(...Array(32).fill(9)));let calls=0,memo,scanCount=0;

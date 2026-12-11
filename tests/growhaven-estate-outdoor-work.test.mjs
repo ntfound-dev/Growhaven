@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {estateLandscape,outdoorWorkPoints,outdoorWorkCommand,fixtureClear} from "../gno3d/estate-landscape.mjs";
-import {professionScene} from "../gno3d/profession-estates.mjs";
+import {estateLandscape,outdoorWorkPoints,outdoorWorkCommand,fixtureClear} from "../app/estate-landscape.mjs";
+import {professionScene} from "../app/profession-estates.mjs";
 test("outdoor activity requires an actually placed fixture and matching role",()=>{
  for(const [role,action] of [["Chef","GatherKitchenWater"],["Craftsman","GatherWood"]]){
   const layout=professionScene(true,true,role.toLowerCase()),points=outdoorWorkPoints(role,estateLandscape(role).filter(f=>fixtureClear(f,layout.roads,[])));

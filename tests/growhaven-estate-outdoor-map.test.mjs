@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {outdoorMapMarkers,outdoorProductionPoints,outdoorWorkPoints,estateLandscape} from "../gno3d/estate-landscape.mjs";
+import {outdoorMapMarkers,outdoorProductionPoints,outdoorWorkPoints,estateLandscape} from "../app/estate-landscape.mjs";
 test("outdoor minimap uses only actual placed work points",()=>{
  for(const role of ["Chef","Craftsman"]){
   const placed=estateLandscape(role),points=[...outdoorWorkPoints(role,placed),...outdoorProductionPoints(role,placed)],markers=outdoorMapMarkers(points);

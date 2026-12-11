@@ -1,5 +1,5 @@
-import {createRpc,GNO_CHAIN_ID} from "../gno3d/chain/gno-rpc.mjs";
-import {WORLD_V015_REALM} from "../gno3d/chain/onboarding-v015.mjs";
+import {createRpc,GNO_CHAIN_ID} from "../app/chain/gno-rpc.mjs";
+import {WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
 import {presenceCommand,parsePresence,createRedisRest,presenceRoom,parseRoomCount,sourceRateCommand,presenceNamespace,estatePresenceNamespace} from "../server/village-presence.mjs";
 // Permission is public chain state, not a proof of the visitor or host identity.
 export async function estateVisitAllowed(owner,rpc=createRpc((url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(3500)}))){

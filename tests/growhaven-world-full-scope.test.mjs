@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WORLD_REALM,WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
-import {worldCall,parseAsset,parseHappiness} from "../gno3d/chain/world-contract.mjs";
-import {parseInventory} from "../gno3d/chain/economy-contract.mjs";
-import {createWorldReader} from "../gno3d/chain/world-reader.mjs";
-import {createWorldWallet} from "../gno3d/chain/world-wallet.mjs";
+import {WORLD_REALM,WORLD_FULL_REALM} from "../app/chain/gno-rpc.mjs";
+import {worldCall,parseAsset,parseHappiness} from "../app/chain/world-contract.mjs";
+import {parseInventory} from "../app/chain/economy-contract.mjs";
+import {createWorldReader} from "../app/chain/world-reader.mjs";
+import {createWorldWallet} from "../app/chain/world-wallet.mjs";
 const account="g1"+"a".repeat(38);
 test("Full calls cannot escape the chosen realm or legacy allowlist",()=>{
  for(const action of ["ExpandLand","UpgradeWarehouse","EatMeal","BuyCow"]){
@@ -37,7 +37,7 @@ test("Full profile uses only the explicit realm and wallet rejects a mismatched 
  assert.throws(()=>createWorldWallet({realm:WORLD_REALM,reader,storage:{}}));
 });
 
-import {parseBusiness,parseFacility,parseLand,parseMealJobs,parseRules,parseTerms,parseIrrigation} from "../gno3d/chain/world-business.mjs";
+import {parseBusiness,parseFacility,parseLand,parseMealJobs,parseRules,parseTerms,parseIrrigation} from "../app/chain/world-business.mjs";
 test("Full business reads validate contract wire formats",()=>{
  const str=s=>'("'+s+'" string)';
  const b=parseBusiness(str("v1|Chef|Craftsman|48,12,4,1,0,0"));
@@ -59,8 +59,8 @@ test("Full production and expansion payloads are scoped and typed",()=>{
  for(const [action,args] of [["StartRecipe",[0,"tool"]],["StartCraft",[6,"tool"]],["Plant",[12]],["EatFood",["corn"]]])assert.throws(()=>worldCall(account,WORLD_FULL_REALM,{action,args}));
 });
 
-import {parseBarter,barterAction,fullGoods} from "../gno3d/chain/economy-contract.mjs";
-import {parseCropStock} from "../gno3d/chain/world-business.mjs";
+import {parseBarter,barterAction,fullGoods} from "../app/chain/economy-contract.mjs";
+import {parseCropStock} from "../app/chain/world-business.mjs";
 test("Full barter and profession commodities are typed and legacy-isolated",()=>{
  const command={action:"CreateBarter",args:["bread","wood",2,3,3600]};
  assert.deepEqual(worldCall(account,WORLD_FULL_REALM,command).messages[0].value.args,["bread","wood","2","3","3600"]);
@@ -80,11 +80,11 @@ test("Named crop stock follows the canonical wire order",()=>{
  assert.throws(()=>parseCropStock(raw.replace("tomato,","wheat,")));
 });
 
-import {parseCropJobs,parseDecoration,parseProgress} from "../gno3d/chain/world-business.mjs";
+import {parseCropJobs,parseDecoration,parseProgress} from "../app/chain/world-business.mjs";
 test("Full production, progression, and batch commands validate exact limits",()=>{const typed=s=>'(" a" string)'.replace(" a",s);assert.equal(parseCropJobs(typed("v1|tomato,100,true,false"))[0].item,"tomato");assert.equal(parseDecoration(typed("v1|100000000000|000000")).fence[0],true);assert.equal(parseProgress(typed("v1|2|2|3|false"),typed("v1|100|10|10|false|false|false"),typed("v1|true|true|true"),typed("v1|first-harvest"),typed("v1|1|wheat|3|6|100|200")).daily.work,2);for(const [action,args] of [["PlantNamedCrop",[5,"tomato"]],["PlantBatch",[2051]],["PlantFarmerBatch",["corn",7]],["CompleteQuest",["daily"]],["SetVisitPermission",[true]],["PlaceDecorationAt",["fence",11]]]){assert.equal(worldCall(account,WORLD_FULL_REALM,{action,args}).messages[0].value.func,action);assert.throws(()=>worldCall(account,WORLD_REALM,{action,args}));}assert.throws(()=>worldCall(account,WORLD_FULL_REALM,{action:"PlantBatch",args:[15]}));});
 
-import {parseCashFlow,parseSupply} from "../gno3d/chain/world-business.mjs";
+import {parseCashFlow,parseSupply} from "../app/chain/world-business.mjs";
 test("Coin supply rejects inconsistent counters",()=>{assert.deepEqual(parseSupply('("v1|20|5|15" string)'),{issued:20,spent:5,circulating:15});assert.throws(()=>parseSupply('("v1|20|5|16" string)'));});
 
-import {overviewQueries} from "../gno3d/chain/world-business.mjs";
+import {overviewQueries} from "../app/chain/world-business.mjs";
 test("FarmOverview maps contract fields without additional per-field RPC calls",async()=>{let external=0;const q=overviewQueries('("v1;business=v1|Farmer||48,8,0,0,0,0;farmer=v1|1|0,false" string)',async()=>{external++;return "external";});assert.equal(await q("BusinessState",account),'("v1|Farmer||48,8,0,0,0,0" string)');assert.equal(await q("FacilityState",[account,"Farmer"]),'("v1|1|0,false" string)');assert.equal(external,0);await assert.rejects(q("LandState",account),/Missing farm overview field/);assert.equal(await q("WorldRules"),"external");assert.equal(external,1);assert.throws(()=>overviewQueries('("v1;business=a;business=b" string)',()=>{}));});

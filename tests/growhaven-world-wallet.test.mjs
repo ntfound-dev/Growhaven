@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createWorldWallet,createWorldSceneSession} from "../gno3d/chain/world-wallet.mjs";
-import {WORLD_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {createWorldWallet,createWorldSceneSession} from "../app/chain/world-wallet.mjs";
+import {WORLD_REALM} from "../app/chain/gno-rpc.mjs";
 const account="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";
 function setup(){
  const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
@@ -32,7 +32,7 @@ test("World validates scope and rejects unsupported calls before signing",async(
  assert.equal(f.writes(),0);assert.equal(a.recovery(s),null);
 });
 
-import {WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {WORLD_FULL_REALM} from "../app/chain/gno-rpc.mjs";
 test("Full retains last verified display while pending, never authorizes another write",async()=>{let record=null,writes=0;const scope={realm:WORLD_FULL_REALM,account,chainId:"onyx-1"};const api={resume:async()=>scope,recovery:()=>record,profile:async()=>({snapshot:{claimed:true,coins:20}}),submit:async()=>{writes++;record={state:"hash",hash};return {hash,status:"pending"};},receipt:async()=>({status:"pending",hash})};const session=createWorldSceneSession(api);await session.resume();await session.submit("plant",0);assert.equal(session.state().snapshot,null);assert.equal(session.state().displayProfile.snapshot.coins,20);await assert.rejects(session.submit("plant",1),/Refresh/);assert.equal(writes,1);});
 
 test("Full pending view refresh reads verified data without unlocking the unresolved request",async()=>{let record=null,coins=20;const scope={realm:WORLD_FULL_REALM,account,chainId:"onyx-1"};const api={resume:async()=>scope,recovery:()=>record,profile:async()=>({snapshot:{claimed:true,coins}}),submit:async()=>{record={state:"request"};throw Error("callback missing");}};const s=createWorldSceneSession(api);await s.resume();await assert.rejects(s.submit("plant",0));coins=18;await s.refreshPendingView();assert.equal(s.state().displayProfile.snapshot.coins,18);assert.equal(s.state().snapshot,null);assert.equal(s.state().pending.state,"request");await assert.rejects(s.submit("plant",1));});
@@ -40,7 +40,7 @@ test("Full pending view refresh reads verified data without unlocking the unreso
 
 test("Full reads committed display while Adena callback is still outstanding without unlocking writes",async()=>{let record=null,coins=20,finish;const scope={realm:WORLD_FULL_REALM,account,chainId:"onyx-1"};const api={resume:async()=>scope,recovery:()=>record,profile:async()=>({snapshot:{claimed:true,coins}}),submit:async()=>{record={state:"request"};return new Promise(resolve=>{finish=()=>{record={state:"hash",hash};resolve({hash,status:"pending"});};});}};const s=createWorldSceneSession(api);await s.resume();const request=s.submit("plant",0);coins=18;await s.refreshPendingView();assert.equal(s.state().displayProfile.snapshot.coins,18);assert.equal(s.state().busy,true);await assert.rejects(s.submit("plant",1),/progress/);finish();await request;assert.equal(s.state().pending.hash,hash);assert.equal(s.state().displayProfile.snapshot.coins,18);});
 
-import {gameplayGrant,verifyGameplayGrant,sessionActionAllowed,createGameplaySession} from "../gno3d/chain/gameplay-session.mjs";
+import {gameplayGrant,verifyGameplayGrant,sessionActionAllowed,createGameplaySession} from "../app/chain/gameplay-session.mjs";
 test("Browser gameplay candidate narrows grants and refuses unapproved commands",async()=>{
  const master="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",address="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5",key=Uint8Array.from([10,33,2,...Array(32).fill(1)]),wrapped={type_url:"/tm.PubKeySecp256k1",value:key};
  const msg=gameplayGrant(master,wrapped,2000,1000n).messages[0];
@@ -55,7 +55,7 @@ test("Browser gameplay candidate narrows grants and refuses unapproved commands"
 });
 
 
-import {gameplayFee,gameplaySimulationLimit} from "../gno3d/chain/gameplay-session.mjs";
+import {gameplayFee,gameplaySimulationLimit} from "../app/chain/gameplay-session.mjs";
 test("Session gas estimates use bounded fee and remaining lifetime budget",()=>{
  assert.deepEqual(gameplayFee(100000n,{amount:1000,gas:100000,denom:"ugnot"},2000n),{gas_wanted:150000n,gas_fee:"1500ugnot"});
  assert.deepEqual(gameplayFee(100000n,null,1n),{gas_wanted:150000n,gas_fee:"1ugnot"});
@@ -80,7 +80,7 @@ test("Opt-in gameplay routes only allowed actions and journals hash before broad
 });
 
 
-import {matchesFarmMemo,waitForWalletHash} from "../gno3d/chain/receipt-recovery.mjs";
+import {matchesFarmMemo,waitForWalletHash} from "../app/chain/receipt-recovery.mjs";
 test("A unique committed request can recover before the wallet callback without a second write",async()=>{
  const enc=new TextEncoder(),field=(tag,bytes)=>{assert.ok(bytes.length<128);return [(tag<<3)|2,bytes.length,...bytes];},string=(tag,s)=>field(tag,enc.encode(s));
  const memo="GH:"+"a".repeat(32),message={type:"/vm.m_call",value:{caller:account,send:"",pkg_path:WORLD_FULL_REALM,func:"PlantBatch",args:["3"]}};
@@ -119,7 +119,7 @@ test("World Full recovers exact persisted request after reload without another w
 });
 
 
-import {createAdena} from "../gno3d/chain/adena.mjs";
+import {createAdena} from "../app/chain/adena.mjs";
 test("World preflight errors never create a pending journal, ambiguous rejection still does",async()=>{
  const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
  const ok=data=>({status:"success",code:0,data});let fail=false,writes=0;
@@ -130,7 +130,7 @@ test("World preflight errors never create a pending journal, ambiguous rejection
  fail=false;await assert.rejects(api.submit(scope,{action:"Plant",args:[0]}),/TRANSACTION_REJECTED/);assert.equal(api.recovery(scope).state,"request");assert.equal(writes,1);
 });
 
-import {sessionApprovalError,sessionFeeRate,sessionAdminFee} from "../gno3d/chain/gameplay-session.mjs";
+import {sessionApprovalError,sessionFeeRate,sessionAdminFee} from "../app/chain/gameplay-session.mjs";
 test("Only explicit structured CheckTx fee rejection unlocks a fresh session request",()=>{
  const result={status:"failure",type:"TRANSACTION_FAILED",data:{error:"Error: broadcast_tx_sync failed: /std.InsufficientFeeError"}};
  const error=sessionApprovalError(result);assert.equal(error.definitiveSessionFailure,true);assert.match(error.message,/Network fee/);
@@ -256,7 +256,7 @@ test("World wallet clears revoke journal after verified ended state",async()=>{
  const scope=await api.resume();await api.endGameplay(scope,true);assert.equal(api.recovery(scope),null);
 });
 
-import {farmerV01ActionAllowed,farmerV01Call} from "../gno3d/chain/farmer-v01-contract.mjs";
+import {farmerV01ActionAllowed,farmerV01Call} from "../app/chain/farmer-v01-contract.mjs";
 test("V0.1 Farmer unsigned session ABI is bounded and rejects the live old realms",()=>{
  const realm="gno.land/r/"+account+"/growhaven_v0_1";
  const make=(action,args)=>farmerV01Call(account,realm,{action,args});
@@ -272,7 +272,7 @@ test("V0.1 Farmer unsigned session ABI is bounded and rejects the live old realm
  assert.ok(farmerV01ActionAllowed("TreatCrop"));assert.ok(!farmerV01ActionAllowed("ExpandLand"));assert.ok(!farmerV01ActionAllowed("InstallIrrigation"));
 });
 
-import {rancherV01ActionAllowed,rancherV01Call} from "../gno3d/chain/rancher-v01-contract.mjs";
+import {rancherV01ActionAllowed,rancherV01Call} from "../app/chain/rancher-v01-contract.mjs";
 test("V0.1 Rancher session candidate bounds livestock and rejects payment or old realm calls",()=>{
  const realm="gno.land/r/"+account+"/growhaven_v0_1";
  const make=(action,args)=>rancherV01Call(account,realm,{action,args});
@@ -290,7 +290,7 @@ test("V0.1 Rancher session candidate bounds livestock and rejects payment or old
  assert.ok(rancherV01ActionAllowed("CollectAnimalManure"));
 });
 
-import {chefV01ActionAllowed,chefV01Call} from "../gno3d/chain/chef-v01-contract.mjs";
+import {chefV01ActionAllowed,chefV01Call} from "../app/chain/chef-v01-contract.mjs";
 test("V0.1 Chef unsigned actions scope and bounds",()=>{
  const realm="gno.land/r/"+account+"/growhaven_v0_1";
  const make=(action,args)=>chefV01Call(account,realm,{action,args});

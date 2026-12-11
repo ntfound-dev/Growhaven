@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createFarmSession} from "../gno3d/chain/farm-session.mjs";
-import {DEPLOYED_REALM,createGnoAdapter} from "../gno3d/chain/gno.mjs";
+import {createFarmSession} from "../app/chain/farm-session.mjs";
+import {DEPLOYED_REALM,createGnoAdapter} from "../app/chain/gno.mjs";
 import {readFileSync} from "node:fs";
 test("production uses only verified Onyx realm",()=>{
  assert.equal(DEPLOYED_REALM,"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/valley");
@@ -24,6 +24,6 @@ test("pending hash locks writes; committed results refresh only authoritative st
  assert.equal(writes,1);
 });
 test("on-chain panel never changes local farm save",()=>{
- const script=readFileSync(new URL("../gno3d/chain-farm.mjs",import.meta.url),"utf8");
+ const script=readFileSync(new URL("../app/chain-farm.mjs",import.meta.url),"utf8");
  assert.doesNotMatch(script,/localStorage|growhaven-3d-v1/);
 });

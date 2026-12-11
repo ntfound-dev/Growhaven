@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WORLD_V012_REALM,WORLD_FULL_REALM,MARKET_V012_REALM,GROW_REALM} from "../gno3d/chain/gno-rpc.mjs";
-import {worldCall} from "../gno3d/chain/world-contract.mjs";
-import {v012SessionActionAllowed,gameplayGrant} from "../gno3d/chain/gameplay-session.mjs";
+import {WORLD_V012_REALM,WORLD_FULL_REALM,MARKET_V012_REALM,GROW_REALM} from "../app/chain/gno-rpc.mjs";
+import {worldCall} from "../app/chain/world-contract.mjs";
+import {v012SessionActionAllowed,gameplayGrant} from "../app/chain/gameplay-session.mjs";
 const a="g1gem8kv0ju5x78vyjed7ug90ya26hava5wsry86";
 test("new 3D gameplay calls target exact V0.1.2 realm",()=>{
  for(const [action,args] of [["Plant",[0]],["FeedLivestock",[1,"poultryFeed"]],["StartRecipe",[0,"bread"]],["StartCraft",[0,"parts"]],["ClaimProfessionStarter",[]]]){

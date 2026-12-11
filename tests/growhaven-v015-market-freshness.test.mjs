@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {MARKET_V015_REALM,WORLD_V015_REALM} from "../gno3d/chain/onboarding-v015.mjs";
-import {assertFreshConversion} from "../gno3d/chain/market-v012-reader.mjs";
-import {marketCommand} from "../gno3d/chain/market-v01-contract.mjs";
-import {readCoinCafe} from "../gno3d/assets/coin-services-v013-ui.mjs";
+import {MARKET_V015_REALM,WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
+import {assertFreshConversion} from "../app/chain/market-v012-reader.mjs";
+import {marketCommand} from "../app/chain/market-v01-contract.mjs";
+import {readCoinCafe} from "../app/assets/coin-services-v013-ui.mjs";
 const command=marketCommand({action:"ConvertCoinV01",args:[1000,"100000","691","0"]},MARKET_V015_REALM);
 test("V015 conversion rejects a depleted reserve or changed epoch or used quota",()=>{
  assert.deepEqual(assertFreshConversion(command,{command},MARKET_V015_REALM),command);

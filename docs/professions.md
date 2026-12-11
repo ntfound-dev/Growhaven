@@ -37,4 +37,4 @@ Farmer works at Starter Farm. The one-land-NFT-per-plot policy must be distingui
 
 Outdoor facilities depend on collision-safe placement. Costs, durations, capacity, inputs and outputs follow the contract; scenery does not create extra inventory or NFTs. Physical-wallet gameplay still requires verification.
 
-Source: [layout](../gno3d/profession-estates.mjs), [fixtures](../gno3d/estate-landscape.mjs), [recipes](../gno3d/chain/production-v012-catalog.mjs).
+Source: [layout](../app/profession-estates.mjs), [fixtures](../app/estate-landscape.mjs), [recipes](../app/chain/production-v012-catalog.mjs).

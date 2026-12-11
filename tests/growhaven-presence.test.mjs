@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {presenceCommand,parsePresence,TTL,MAX_VISITORS,createRedisRest,presenceRoom,parseRoomCount,roomKeys,DEFAULT_ROOMS,presenceSourceBucket,sourceRateKey,sourceRateCommand} from "../server/village-presence.mjs";import {createPresence} from "../gno3d/village-presence.mjs";
+import {presenceCommand,parsePresence,TTL,MAX_VISITORS,createRedisRest,presenceRoom,parseRoomCount,roomKeys,DEFAULT_ROOMS,presenceSourceBucket,sourceRateKey,sourceRateCommand} from "../server/village-presence.mjs";import {createPresence} from "../app/village-presence.mjs";
 const token="a".repeat(64),other="b".repeat(64);
 test("presence only stores hashed anonymous token and quantized scene position",()=>{
  const c=presenceCommand({op:"update",token,x:1.3,z:-4.2},{now:1000});assert.equal(c[0],"EVAL");assert.equal(c[5],1000);assert.notEqual(c[6],token);assert.equal(c.at(-1),"[1.5,-4]");assert.equal(c[8],TTL);

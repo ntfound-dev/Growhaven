@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'gno3d/**'
+      - 'app/**'
       - 'script/public-release.mjs'
       - 'script/v013-browser-acceptance.mjs'
       - 'script/onboarding-browser-acceptance.mjs'
@@ -31,7 +31,7 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
-            if curl -fsS --max-time 3 http://127.0.0.1:4173/gno3d/ >/dev/null 2>&1; then break; fi
+            if curl -fsS --max-time 3 http://127.0.0.1:4173/app/ >/dev/null 2>&1; then break; fi
             sleep 1
           done
           node script/onboarding-browser-acceptance.mjs

@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WORLD_V015_REALM} from "../gno3d/chain/onboarding-v015.mjs";
-import {isWorldRealm,isFullWorldRealm,isStarterWorldRealm} from "../gno3d/chain/gno-rpc.mjs";
-import {isFullSceneRealm,isStarterSceneRealm,isModernSceneRealm} from "../gno3d/chain/scene-realm.mjs";
-import {farmlandPlantable,farmlandPlotCount} from "../gno3d/land-market.mjs";
-import {canReadEquipment} from "../gno3d/chain/profession-equipment.mjs";
+import {WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
+import {isWorldRealm,isFullWorldRealm,isStarterWorldRealm} from "../app/chain/gno-rpc.mjs";
+import {isFullSceneRealm,isStarterSceneRealm,isModernSceneRealm} from "../app/chain/scene-realm.mjs";
+import {farmlandPlantable,farmlandPlotCount} from "../app/land-market.mjs";
+import {canReadEquipment} from "../app/chain/profession-equipment.mjs";
 test("candidate scene compatibility never registers a legacy signing realm",()=>{
  for(const f of [isWorldRealm,isFullWorldRealm,isStarterWorldRealm])assert.equal(f(WORLD_V015_REALM),false);
  for(const f of [isFullSceneRealm,isStarterSceneRealm,isModernSceneRealm])assert.equal(f(WORLD_V015_REALM),true);

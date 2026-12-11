@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {gameplayV015Call,gameplayV015Allowed,preflightV015NftListing} from "../gno3d/chain/gameplay-v015.mjs";
-import {v015SessionActionAllowed} from "../gno3d/chain/gameplay-session.mjs";
-import {WORLD_V015_REALM} from "../gno3d/chain/onboarding-v015.mjs";
+import {gameplayV015Call,gameplayV015Allowed,preflightV015NftListing} from "../app/chain/gameplay-v015.mjs";
+import {v015SessionActionAllowed} from "../app/chain/gameplay-session.mjs";
+import {WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
 const seller="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",buyer="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",readiness={world:"live",market:"live",marketInitialized:true};
 const cmd={action:"BuyListedAsset",args:[1,2,7],expectedOwner:seller};
 test("coin NFT commands target V015 and never enter delegated gameplay",()=>{

@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {renameCharacterError,characterV012Call} from "../gno3d/chain/character-v012.mjs";
-import {readColonySplit,colonySplitEligible} from "../gno3d/chain/colony-split-v013.mjs";
-import {WORLD_V013_REALM,WORLD_V012_REALM} from "../gno3d/chain/gno-rpc.mjs";
-import {worldCall} from "../gno3d/chain/world-contract.mjs";
-import {v012SessionActionAllowed} from "../gno3d/chain/gameplay-session.mjs";
+import {renameCharacterError,characterV012Call} from "../app/chain/character-v012.mjs";
+import {readColonySplit,colonySplitEligible} from "../app/chain/colony-split-v013.mjs";
+import {WORLD_V013_REALM,WORLD_V012_REALM} from "../app/chain/gno-rpc.mjs";
+import {worldCall} from "../app/chain/world-contract.mjs";
+import {v012SessionActionAllowed} from "../app/chain/gameplay-session.mjs";
 const owner="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",raw=s=>"("+JSON.stringify(s)+" string)";
 test("rename preserves stable identity and enforces local cooldown and name constraints",()=>{
  const p={username:"GreenFarm",id:1,renameAvailableAt:100};

@@ -1,5 +1,5 @@
-import {createRpc} from "../gno3d/chain/gno-rpc.mjs";
-import {DEPLOYED_REALM} from "../gno3d/chain/gno.mjs";
+import {createRpc} from "../app/chain/gno-rpc.mjs";
+import {DEPLOYED_REALM} from "../app/chain/gno.mjs";
 const rpc=createRpc();
 const address=DEPLOYED_REALM.split("/")[2];
 const status=await rpc.status();

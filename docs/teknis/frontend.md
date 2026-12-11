@@ -1,6 +1,6 @@
 # Frontend
 
-Entry points: gno3d/index.html, play.html and village.html. release-route.mjs selects the release and realm.
+Entry points: app/index.html, play.html and village.html. release-route.mjs selects the release and realm.
 
 | Module | Responsibility |
 | --- | --- |

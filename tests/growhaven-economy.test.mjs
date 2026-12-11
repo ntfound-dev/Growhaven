@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {economyCall,parseInventory,parseProduction,parseOrderCount,parseOrder,orderAction} from "../gno3d/chain/economy-contract.mjs";
-import {createEconomyAdapter,ECONOMY_REALM} from "../gno3d/chain/economy.mjs";
+import {economyCall,parseInventory,parseProduction,parseOrderCount,parseOrder,orderAction} from "../app/chain/economy-contract.mjs";
+import {createEconomyAdapter,ECONOMY_REALM} from "../app/chain/economy.mjs";
 const account="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",other="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",realm="gno.land/r/"+account+"/economy";
 function memory(){const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};}
 const typed=v=>'("'+v+'" string)';

@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WORLD_V013_REALM,WORLD_V012_REALM} from "../gno3d/chain/gno-rpc.mjs";
-import {farmlandPlantable,farmlandPlotCount,landFieldAccess} from "../gno3d/land-market.mjs";
-import {parseFencePortfolio,farmerFenceDecision} from "../gno3d/chain/farmer-fences.mjs";
-import {parseProfessionalEquipmentState,mergeProfessionalEquipment} from "../gno3d/chain/profession-equipment.mjs";
-import {collectProduction} from "../gno3d/chain/production-v012-catalog.mjs";
+import {WORLD_V013_REALM,WORLD_V012_REALM} from "../app/chain/gno-rpc.mjs";
+import {farmlandPlantable,farmlandPlotCount,landFieldAccess} from "../app/land-market.mjs";
+import {parseFencePortfolio,farmerFenceDecision} from "../app/chain/farmer-fences.mjs";
+import {parseProfessionalEquipmentState,mergeProfessionalEquipment} from "../app/chain/profession-equipment.mjs";
+import {collectProduction} from "../app/chain/production-v012-catalog.mjs";
 const raw=s=>"("+JSON.stringify(s)+" string)";
 const profile={realm:WORLD_V013_REALM,starter:{role:"Farmer",state:"CLAIMED"},propertyId:1,inventory:{claimed:true,coins:20},business:{primary:"Farmer",land:[{},{}],rules:{maxLand:24,landCost:10},decor:{fence:Array(12).fill(false)}}};
 test("V013 expansion slot 1 is not retired legacy land",()=>{assert.equal(farmlandPlantable(profile,1),true);assert.equal(farmlandPlotCount(profile),2);assert.equal(landFieldAccess(profile,1).paidCount,1);assert.equal(farmlandPlantable({...profile,realm:WORLD_V012_REALM},1),false);});

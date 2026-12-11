@@ -1,5 +1,7 @@
 # Release status
 
+Frontend directory rename: `app/` replaces `gno3d/`. Build and browser acceptance verification is pending.
+
 Reviewed December 11, 2026 (WITA). Gameplay source: [c4ba9bf](https://github.com/ntfound-dev/Growhaven/commit/c4ba9bf64a6517ccc15800245951a158bb05f9fa).
 
 | Component | Status |
@@ -21,7 +23,7 @@ Reviewed December 11, 2026 (WITA). Gameplay source: [c4ba9bf](https://github.com
 
 Outstanding: public V015 activation, market actor and initialization, physical Adena transactions, two-account visits, mobile FPS/memory and production SHA. CI is not a substitute for these checks.
 
-Source: [release-route.mjs](../../gno3d/chain/release-route.mjs). [Historical status](legacy/current-status.md).
+Source: [release-route.mjs](../../app/chain/release-route.mjs). [Historical status](legacy/current-status.md).
 
 ## Contract directory reorganization
 

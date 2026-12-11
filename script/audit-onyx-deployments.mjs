@@ -2,7 +2,7 @@ import {readFile,readdir} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {resolve} from "node:path";
-import {GNO_RPC,GNO_CHAIN_ID,GROW_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {GNO_RPC,GNO_CHAIN_ID,GROW_REALM} from "../app/chain/gno-rpc.mjs";
 const prefix=GROW_REALM.slice(0,-5);
 const targets=Object.freeze({valley:"contracts/gno/legacy/realm",economy:"contracts/gno/legacy/realm-v2",world:"contracts/gno/legacy/realm-v3",grow:"contracts/gno/grow",world_full:"contracts/gno/world"});
 // Read-only retries: never use this transport for broadcast or signing.

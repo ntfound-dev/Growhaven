@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validateV015SceneProfile} from "../gno3d/chain/world-reader.mjs";
+import {validateV015SceneProfile} from "../app/chain/world-reader.mjs";
 
 test("V015 scene profile uses confirmed permanent profession for every role",()=>{
  for(const role of ["Farmer","Rancher","Chef","Craftsman"]){

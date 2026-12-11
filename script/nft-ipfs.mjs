@@ -2,9 +2,9 @@ import {createHash} from "node:crypto";
 import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {resolve,join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {ASSET_CATALOG} from "../gno3d/asset-catalog.mjs";
-import {tokenId,parseAssetMetadata,metadataForToken} from "../gno3d/nft-metadata.mjs";
-const root=fileURLToPath(new URL("../gno3d/",import.meta.url));
+import {ASSET_CATALOG} from "../app/asset-catalog.mjs";
+import {tokenId,parseAssetMetadata,metadataForToken} from "../app/nft-metadata.mjs";
+const root=fileURLToPath(new URL("../app/",import.meta.url));
 export function rawCid(bytes){
  // CIDv1, raw codec (0x55), sha2-256 multihash (0x12, length 32).
  const binary=Buffer.concat([Buffer.from([1,0x55,0x12,0x20]),createHash("sha256").update(bytes).digest()]);

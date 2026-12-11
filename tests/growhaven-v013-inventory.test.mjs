@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseItemStock,parseWarehouseState,readSupplementalStock,supplementalStockKeys} from "../gno3d/chain/inventory-v013.mjs";
-import {parseListing} from "../gno3d/chain/nft-contract.mjs";
-import {worldCall} from "../gno3d/chain/world-contract.mjs";
-import {worldBag} from "../gno3d/chain/world-farm.mjs";
-import {WORLD_V013_REALM,WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {parseItemStock,parseWarehouseState,readSupplementalStock,supplementalStockKeys} from "../app/chain/inventory-v013.mjs";
+import {parseListing} from "../app/chain/nft-contract.mjs";
+import {worldCall} from "../app/chain/world-contract.mjs";
+import {worldBag} from "../app/chain/world-farm.mjs";
+import {WORLD_V013_REALM,WORLD_FULL_REALM} from "../app/chain/gno-rpc.mjs";
 const owner="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",raw=s=>"("+JSON.stringify(s)+" string)";
 test("V013 property listing supports beehive and fences without changing legacy",()=>{
  for(const kind of ["beehive","fence","coopExpansion"]){const v=raw("v1|"+kind+"|"+owner+"|0|0|0");assert.equal(parseListing("Property",1,v,WORLD_V013_REALM).kind,kind);assert.throws(()=>parseListing("Property",1,v,WORLD_FULL_REALM));}

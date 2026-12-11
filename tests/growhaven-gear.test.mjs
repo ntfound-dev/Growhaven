@@ -1,10 +1,10 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {fresh,load,apply,transfer} from "../gno3d/farm.mjs";
-import {GEAR,buyGear,waterCapacity,basketCapacity,feedCapacity,workRate,natureDuration} from "../gno3d/gear.mjs";
-import {SHOPS,ROADS,HOUSES} from "../gno3d/layout.mjs";
-import {shopFront,shopBounds,nearShop,trade} from "../gno3d/trade.mjs";
-import {natureAction,BARN} from "../gno3d/nature.mjs";import {FIELD_SLOTS} from "../gno3d/build.mjs";
-import {rect,moveWithCollision,PLAYER_RADIUS} from "../gno3d/rooms.mjs";
+import {fresh,load,apply,transfer} from "../app/farm.mjs";
+import {GEAR,buyGear,waterCapacity,basketCapacity,feedCapacity,workRate,natureDuration} from "../app/gear.mjs";
+import {SHOPS,ROADS,HOUSES} from "../app/layout.mjs";
+import {shopFront,shopBounds,nearShop,trade} from "../app/trade.mjs";
+import {natureAction,BARN} from "../app/nature.mjs";import {FIELD_SLOTS} from "../app/build.mjs";
+import {rect,moveWithCollision,PLAYER_RADIUS} from "../app/rooms.mjs";
 const shop=SHOPS.find(s=>s.id==="tools"),p=shopFront(shop),buy=(s,id)=>buyGear(s,id,p.x,p.z);
 test("gear purchases charge once and require correct counter",()=>{let s={...fresh(),coins:250};assert.throws(()=>buyGear(s,"hoe",0,0));assert.throws(()=>buy(s,"unknown"));for(const i of GEAR){const prior=s.coins;s=buy(s,i.id);assert.equal(s.coins,prior-i.price);assert.throws(()=>buy(s,i.id))}assert.equal(s.coins,75);assert.throws(()=>buy(fresh(),"axe"));assert.throws(()=>trade(s,"tools",1,p.x,p.z));assert.deepEqual(load({getItem:()=>JSON.stringify(s)}).gear,s.gear)});
 test("gear changes water capacity, sowing, grass and chopping time",()=>{let s={...fresh(),coins:200};assert.equal(apply(s,"fillWater").water,6);s=buy(s,"wateringCan");s=apply(s,"fillWater");assert.equal(s.water,10);assert.equal(waterCapacity(s),10);assert.equal(load({getItem:()=>JSON.stringify(s)}).water,10);s=apply(s,"plant",0,1000);s=apply(s,"water",0,2000);assert.equal(s.water,9);s=buy(s,"hoe");s=buy(s,"sickle");s=buy(s,"axe");assert.equal(workRate(s,"plant"),4/3);assert.equal(natureDuration(s,"mow"),1.05);assert.equal(natureDuration(s,"chop"),1.4)});

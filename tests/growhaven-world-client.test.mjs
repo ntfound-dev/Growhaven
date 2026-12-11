@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WORLD_REALM,createRpc} from "../gno3d/chain/gno-rpc.mjs";
-import {parseNeeds,parseScores,parseLeaderboard,parseAsset,worldCall} from "../gno3d/chain/world-contract.mjs";
-import {createWorldReader} from "../gno3d/chain/world-reader.mjs";
+import {WORLD_REALM,createRpc} from "../app/chain/gno-rpc.mjs";
+import {parseNeeds,parseScores,parseLeaderboard,parseAsset,worldCall} from "../app/chain/world-contract.mjs";
+import {createWorldReader} from "../app/chain/world-reader.mjs";
 const account="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",other="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
 const typed=v=>'("'+v+'" string)';
 test("World typed state rejects malformed and out-of-range values",()=>{

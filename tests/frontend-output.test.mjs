@@ -1,15 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {readFileSync} from "node:fs";
 import {isFrontendFile} from "../script/frontend-files.mjs";
 
 test("published paths cover the game and omit development files", () => {
- for (const path of ["index.html", "gno3d/play.html", "gno3d/village.html",
-  "gno3d/assets/gameplay-sdk.mjs", "gno3d/assets/nft/catalog.json", "gno3d/chain/world-wallet.mjs"]) {
+ for (const path of ["index.html", "app/play.html", "app/village.html",
+  "app/assets/gameplay-sdk.mjs", "app/assets/nft/catalog.json", "app/chain/world-wallet.mjs"]) {
   assert.equal(isFrontendFile(path), true, path);
  }
  for (const path of ["package.json", ".git/config", "docs/current-status.md", "tests/foo.mjs",
   "api/village-presence.mjs", "contracts/gno/world/world.gno", "contracts/gno/legacy/realm-v3/world.gno",
-  "gno3d/assets/../../script/serve.mjs", "gno3d/assets/notes.md"]) {
+  "app/assets/../../script/serve.mjs", "app/assets/notes.md"]) {
   assert.equal(isFrontendFile(path), false, path);
  }
+});
+
+test("old public links redirect to the app directory", () => {
+ const {redirects} = JSON.parse(readFileSync(new URL("../vercel.json",import.meta.url),"utf8"));
+ assert.equal(redirects.find(r=>r.source==="/").destination,"/app/");
+ assert.equal(redirects.find(r=>r.source==="/gno3d").destination,"/app/");
+ assert.equal(redirects.find(r=>r.source==="/gno3d/:path*").destination,"/app/:path*");
+ assert.equal(isFrontendFile("gno3d/play.html"),false);
 });

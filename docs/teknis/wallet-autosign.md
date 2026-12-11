@@ -8,6 +8,6 @@ Session keys stay in memory. End session must follow confirmed revocation; a dis
 
 Pending recovery: journal the request before approval or broadcast, verify the hash and committed height, then refresh. If the hash is missing, inspect Adena history. Never automatically resend. Distinguish grant, revoke and gameplay receipts.
 
-Source: [gameplay session](../../gno3d/chain/gameplay-session.mjs), [V015 wallet](../../gno3d/chain/pack-wallet-v015.mjs), [pending journal](../../gno3d/chain/pending-journal.mjs).
+Source: [gameplay session](../../app/chain/gameplay-session.mjs), [V015 wallet](../../app/chain/pack-wallet-v015.mjs), [pending journal](../../app/chain/pending-journal.mjs).
 
 [Historical device compatibility](legacy/device-compatibility.md).

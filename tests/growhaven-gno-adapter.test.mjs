@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseSnapshot,createRpc,normalizeHash} from "../gno3d/chain/gno-rpc.mjs";
-import {createAdena,makeCall} from "../gno3d/chain/adena.mjs";
-import {createGnoAdapter} from "../gno3d/chain/gno.mjs";
+import {parseSnapshot,createRpc,normalizeHash} from "../app/chain/gno-rpc.mjs";
+import {createAdena,makeCall} from "../app/chain/adena.mjs";
+import {createGnoAdapter} from "../app/chain/gno.mjs";
 const account="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5",realm="gno.land/r/growhaven/valley",hash=btoa("a".repeat(32));
 const raw='("v1|20,5,0|145,false|0,false|0,false|0,false|0,false|0,false" string)';
 const ok=data=>({code:0,status:"success",data});
@@ -61,8 +61,8 @@ test("connection and account reads time out without signing or auto retry",async
 
 test("Adena reports actual structured errors instead of an opaque generic failure",async()=>{const provider={GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async()=>({status:"failure",code:1002,type:"INVALID_FORMAT",message:"Invalid transaction format"})};await assert.rejects(createAdena(provider).submit(account,realm,{action:"claim"}),/INVALID_FORMAT \/ 1002.*Invalid transaction format/);provider.DoContract=async()=>({status:"failure",code:9000,type:"UNEXPECTED_ERROR",message:"RPC unavailable"});await assert.rejects(createAdena(provider).submit(account,realm,{action:"claim"}),/UNEXPECTED_ERROR \/ 9000.*RPC unavailable/);});
 
-import {worldCall} from "../gno3d/chain/world-contract.mjs";
-import {WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {worldCall} from "../app/chain/world-contract.mjs";
+import {WORLD_FULL_REALM} from "../app/chain/gno-rpc.mjs";
 test("World Full claim and gameplay use Adena TransactionParams directly",async()=>{let requests=0;const provider={GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async params=>{requests++;if(!Array.isArray(params?.messages))return {status:"failure",code:1002,type:"INVALID_FORMAT"};assert.equal(params.messages.length,1);const msg=params.messages[0];assert.equal(msg.type,"/vm.m_call");assert.equal(msg.value.caller,account);assert.equal(msg.value.pkg_path,WORLD_FULL_REALM);assert.equal(msg.value.send,"");assert.ok(Array.isArray(msg.value.args));return ok({hash});}};const wallet=createAdena(provider,{callBuilder:worldCall});for(const command of [{action:"Claim",args:[]},{action:"Plant",args:[6]},{action:"BuyCow",args:[]},{action:"CreateBarter",args:["bread","wood",1,2,3600]}])assert.equal(await wallet.submit(account,WORLD_FULL_REALM,command),hash);assert.equal(requests,4);});
 
 test("Adena submission timeout never sends a second transaction",async()=>{let writes=0;const provider={GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:()=>{writes++;return new Promise(()=>{});}};await assert.rejects(createAdena(provider,{submitTimeout:5}).submit(account,realm,{action:"claim"}),/may already have been sent/);assert.equal(writes,1);});

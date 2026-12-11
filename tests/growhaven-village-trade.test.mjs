@@ -1,4 +1,4 @@
-import test from "node:test";import assert from "node:assert/strict";import {createVillageSession,stationCommands} from "../gno3d/village-trade.mjs";
+import test from "node:test";import assert from "node:assert/strict";import {createVillageSession,stationCommands} from "../app/village-trade.mjs";
 const a="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",b="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",inv={claimed:true,corn:5};
 test("station actions respect owner, order status, expiry and ready time",()=>{
  const order={id:1,buyer:b,seller:"",status:"OPEN",deadline:100,item:"corn",quantity:3};
@@ -26,7 +26,7 @@ test("Village resumes existing Adena authorization without establishing again an
  pending={state:"request"};const restored=createVillageSession(api);await restored.resume();assert.equal(reads,1);assert.equal(restored.state().pending.state,"request");assert.equal(restored.state().data,null);
 });
 
-import {newTradeDraft,draftCommand} from "../gno3d/assets/trade-board.mjs";
+import {newTradeDraft,draftCommand} from "../app/assets/trade-board.mjs";
 test("trade composer builds only existing valid escrow calls",()=>{
  const inv={claimed:true,coins:11,wheat:3,corn:1},business={used:14,capacity:48};
  const d=newTradeDraft("orders",inv);
@@ -55,8 +55,8 @@ test("Unresolved trade allows read-only inventory preview without unlocking a wr
  const s=createVillageSession(api);await s.resume();await s.preview();assert.equal(s.state().displayData.inventory.coins,11);assert.equal(s.state().data,null);await assert.rejects(s.submit({action:"Recover",args:["rest"]}));assert.equal(writes,0);
 });
 
-import {parseNPCQuota,npcQuotaLeft,npcTradeMax,npcQuotaError} from "../gno3d/chain/npc-market.mjs";
-import {WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {parseNPCQuota,npcQuotaLeft,npcTradeMax,npcQuotaError} from "../app/chain/npc-market.mjs";
+import {WORLD_FULL_REALM} from "../app/chain/gno-rpc.mjs";
 test("NPC buy and sell limits are separate, shared across all items, and fail closed at reset",()=>{
  const q=parseNPCQuota('("v1|8|2|86400" string)');
  assert.deepEqual(q,{buy:8,sell:2,reset:86400});
@@ -79,9 +79,9 @@ test("Full market checks fresh quota before opening wallet, even with stale stoc
  await s.submit({action:"SellProduce",args:["corn",1]});assert.equal(writes,1);
 });
 
-import {marketTabs} from "../gno3d/village-trade.mjs";
-import {conversionSeasonAt,parseConversionQuote,parseConversionSeason,parseGrowInt,conversionCommand} from "../gno3d/chain/coin-conversion.mjs";
-import {worldCall} from "../gno3d/chain/world-contract.mjs";
+import {marketTabs} from "../app/village-trade.mjs";
+import {conversionSeasonAt,parseConversionQuote,parseConversionSeason,parseGrowInt,conversionCommand} from "../app/chain/coin-conversion.mjs";
+import {worldCall} from "../app/chain/world-contract.mjs";
 test("Market and Quest Board expose distinct tabs",()=>{
  assert.deepEqual(marketTabs("market").map(x=>x[0]),["buy","sell","convert"]);assert.deepEqual(marketTabs("market",true).map(x=>x[0]),["buy","sell"]);
  assert.deepEqual(marketTabs("quests").map(x=>x[0]),["orders","barter"]);
@@ -110,9 +110,9 @@ test("Livestock land checkout rejects stale or unaffordable offers before wallet
  owned=6;await s.submit(cmd);assert.equal(writes,1);
 });
 
-import {validateNftListing} from "../gno3d/chain/nft-contract.mjs";
+import {validateNftListing} from "../app/chain/nft-contract.mjs";
 test("Village NFT listing uses exact owner nonce and quote before manual signing",async()=>{
- const {worldCall}=await import("../gno3d/chain/world-contract.mjs");
+ const {worldCall}=await import("../app/chain/world-contract.mjs");
  const cmd={action:"ListProperty",args:[1,60,3600]};
  assert.equal(worldCall(a,WORLD_FULL_REALM,cmd).messages[0].value.func,"ListProperty");
  await validateNftListing(a,cmd,async()=> '("v1|land|'+a+'|0|0|0" string)');

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {craftsmanV01Call,craftsmanV01ActionAllowed} from "../gno3d/chain/craftsman-v01-contract.mjs";
-import {WORLD_FULL_REALM,WORLD_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {craftsmanV01Call,craftsmanV01ActionAllowed} from "../app/chain/craftsman-v01-contract.mjs";
+import {WORLD_FULL_REALM,WORLD_REALM} from "../app/chain/gno-rpc.mjs";
 const account=WORLD_FULL_REALM.split("/")[2],realm=WORLD_FULL_REALM.replace(/world_full$/,"growhavenv01");
 const call=(action,args)=>craftsmanV01Call(account,realm,{action,args}).messages[0].value;
 test("Craftsman candidate builds only bounded own gameplay calls",()=>{

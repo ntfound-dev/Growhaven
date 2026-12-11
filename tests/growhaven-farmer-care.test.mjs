@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {starterLandTitle,parseWeather,parseFieldCare,parseFarmEquipment,careCommands} from "../gno3d/assets/farmer-care.mjs";
-import {worldCall} from "../gno3d/chain/world-contract.mjs";
-import {WORLD_V012_REALM,WORLD_FULL_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {starterLandTitle,parseWeather,parseFieldCare,parseFarmEquipment,careCommands} from "../app/assets/farmer-care.mjs";
+import {worldCall} from "../app/chain/world-contract.mjs";
+import {WORLD_V012_REALM,WORLD_FULL_REALM} from "../app/chain/gno-rpc.mjs";
 const typed=s=>'("'+s+'" string)';
 test("starter title represents one NFT with six plots, not tutorial ownership",()=>{assert.deepEqual(starterLandTitle({starter:{state:"CLAIMED",role:"Farmer"},propertyId:8}),{id:8,plots:6});assert.equal(starterLandTitle({starter:{state:"AVAILABLE",role:"Farmer"},propertyId:8}),null);});
 test("Farmer reads validate live schema and reject duplicate tools",()=>{assert.equal(parseWeather(typed("v1|heavyRain|900")).kind,"heavyRain");const care=parseFieldCare(typed("v1|10|25|70|true|false|false|false"));assert.equal(care.pests,true);assert.throws(()=>parseFieldCare(typed("v1|10|101|70|true|false|false|false")));assert.deepEqual(parseFarmEquipment(typed("v2|1,hoe,0,50,false")),[{id:1,kind:"hoe",uses:0,max:50,listed:false}]);assert.throws(()=>parseFarmEquipment(typed("v2|1,hoe,0,50,false|1,sickle,1,50,false")));});

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {estateWirePosition,estateGuestPosition} from "../gno3d/assets/estate-visit-scene.mjs";
+import {estateWirePosition,estateGuestPosition} from "../app/assets/estate-visit-scene.mjs";
 test("estate guest wire coordinates roundtrip within map bounds and reject invalid input",()=>{
  const edge=24.5;
  for(const position of [{x:0,z:0},{x:edge,z:-edge},{x:7,z:-12}]){

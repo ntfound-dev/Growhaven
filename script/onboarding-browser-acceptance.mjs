@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {mkdir,writeFile} from "node:fs/promises";
 import {chromium} from "playwright";
-import {WORLD_V013_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {WORLD_V013_REALM} from "../app/chain/gno-rpc.mjs";
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
 const owner="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
 const typed=s=>"("+JSON.stringify(s)+" string)";
@@ -73,7 +73,7 @@ try{
    await route.fulfill({json:{result},headers:{"access-control-allow-origin":"*"}});
   });
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
-  const home=()=>page.goto(base+"/gno3d/",{waitUntil:"domcontentloaded"});
+  const home=()=>page.goto(base+"/app/",{waitUntil:"domcontentloaded"});
   await home();await page.locator("#create").waitFor({state:"visible"});
   assert.equal(await page.locator("#roles button:disabled").count(),4);
   assert.notEqual(await page.locator("#create .avatars img").nth(0).getAttribute("src"),await page.locator("#create .avatars img").nth(1).getAttribute("src"));
@@ -107,7 +107,7 @@ try{
   const entry=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:"reduce"});
   await entry.addInitScript(()=>{let first=true;const error=type=>({status:"failure",code:2000,type,message:type==="WALLET_LOCKED"?"Adena is Locked.":"Not connected"});globalThis.adena={GetAccount:async()=>{if(first){first=false;await new Promise(r=>setTimeout(r,1800));return error("WALLET_LOCKED");}return error("NOT_CONNECTED");},AddEstablish:async()=>{await new Promise(r=>setTimeout(r,4000));return error("CONNECTION_REJECTED");}};});
   await entry.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
-  const ep=await entry.newPage();await ep.goto(base+"/gno3d/play.html?mode=world-v013",{waitUntil:"domcontentloaded"});
+  const ep=await entry.newPage();await ep.goto(base+"/app/play.html?mode=world-v013",{waitUntil:"domcontentloaded"});
   await ep.locator('#entry-screen[data-state="loading"]').waitFor({state:"visible"});
   await ep.screenshot({path:out+"/"+viewport.width+"-loading.png",animations:"disabled"});
   await inspectTextAndLayout(ep,viewport.width,"loading");

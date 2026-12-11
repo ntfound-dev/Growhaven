@@ -2,7 +2,7 @@ name: Growhaven browser acceptance
 on:
   push:
     paths:
-      - 'gno3d/**'
+      - 'app/**'
       - 'tests/**'
       - 'api/**'
       - 'server/**'
@@ -13,7 +13,7 @@ on:
       - '.github/workflows/browser-acceptance.yml'
   pull_request:
     paths:
-      - 'gno3d/**'
+      - 'app/**'
       - 'tests/**'
       - 'api/**'
       - 'server/**'
@@ -41,7 +41,7 @@ jobs:
       - name: Install pinned session SDK and browser bundler
         run: npm ci --include=dev
       - name: Build same-origin candidate SDK
-        run: npx --no-install esbuild gno3d/chain/gameplay-sdk-entry.mjs --bundle --format=esm --platform=browser --target=es2022 --inject:gno3d/chain/gameplay-buffer-shim.mjs --alias:crypto=./gno3d/chain/gameplay-crypto-shim.mjs --outfile=/tmp/growhaven-gameplay-sdk.mjs
+        run: npx --no-install esbuild app/chain/gameplay-sdk-entry.mjs --bundle --format=esm --platform=browser --target=es2022 --inject:app/chain/gameplay-buffer-shim.mjs --alias:crypto=./app/chain/gameplay-crypto-shim.mjs --outfile=/tmp/growhaven-gameplay-sdk.mjs
       - name: Verify actual SDK in Chromium (no wallet or chain writes)
         run: |
           npx playwright install --with-deps chromium
@@ -76,10 +76,10 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
-            if curl -fsS --max-time 3 http://127.0.0.1:4173/gno3d/ >/dev/null 2>&1; then break; fi
+            if curl -fsS --max-time 3 http://127.0.0.1:4173/app/ >/dev/null 2>&1; then break; fi
             sleep 1
           done
-          curl -fsS --max-time 5 http://127.0.0.1:4173/gno3d/ >/dev/null || { cat /tmp/growhaven-server.log; exit 1; }
+          curl -fsS --max-time 5 http://127.0.0.1:4173/app/ >/dev/null || { cat /tmp/growhaven-server.log; exit 1; }
           node script/browser-acceptance.mjs
       - name: Upload browser evidence
         if: always()
@@ -112,10 +112,10 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
-            if curl -fsS --max-time 3 http://127.0.0.1:4173/gno3d/ >/dev/null 2>&1; then break; fi
+            if curl -fsS --max-time 3 http://127.0.0.1:4173/app/ >/dev/null 2>&1; then break; fi
             sleep 1
           done
-          curl -fsS --max-time 5 http://127.0.0.1:4173/gno3d/ >/dev/null || { cat /tmp/growhaven-estate.log; exit 1; }
+          curl -fsS --max-time 5 http://127.0.0.1:4173/app/ >/dev/null || { cat /tmp/growhaven-estate.log; exit 1; }
           node script/estate-browser-acceptance.mjs
       - uses: actions/upload-artifact@v4
         if: always()

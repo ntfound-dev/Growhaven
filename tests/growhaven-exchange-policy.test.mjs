@@ -1,4 +1,4 @@
-import test from "node:test";import assert from "node:assert/strict";import {exchangeStation,exchangeAllows} from "../gno3d/assets/grow-exchange-policy.mjs";
+import test from "node:test";import assert from "node:assert/strict";import {exchangeStation,exchangeAllows} from "../app/assets/grow-exchange-policy.mjs";
 test("GROW functionality is owned by the intended station only",()=>{
  assert.deepEqual(exchangeStation("ranks").tabs,["goods","convert"]);assert.deepEqual(exchangeStation("assets").tabs,["nft"]);assert.deepEqual(exchangeStation("quests").tabs,["orders"]);assert.equal(exchangeStation("market"),null);
  assert.equal(exchangeStation("well").service,"cafe");assert.equal(exchangeStation("workshop").service,"repair");

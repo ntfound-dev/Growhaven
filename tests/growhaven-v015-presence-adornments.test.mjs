@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {presenceAppearance,presenceAdornments,validPresenceAppearance} from "../gno3d/presence-appearance.mjs";
+import {presenceAppearance,presenceAdornments,validPresenceAppearance} from "../app/presence-appearance.mjs";
 import {presenceCommand,parsePresence} from "../server/village-presence.mjs";
 test("V015 appearance can carry only bounded cosmetic silhouettes, never founder badge or ownership",()=>{
  const a=presenceAppearance(0,{}, {hair:"founderHair",accessory:"founderCape"});

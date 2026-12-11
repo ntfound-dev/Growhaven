@@ -1,7 +1,7 @@
 // Read-only World full page gateway. Not used by the legacy World UI.
 // Each page is one authoritative qeval, not a scan or a separate call per row.
 // Never submit transactions or accept arbitrary RPC expressions.
-import {GNO_RPC,GNO_CHAIN_ID,validAddress} from "../gno3d/chain/gno-rpc.mjs";
+import {GNO_RPC,GNO_CHAIN_ID,validAddress} from "../app/chain/gno-rpc.mjs";
 export const WORLD_FULL_REALM="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full";
 export const TRADE_ITEMS=Object.freeze(["wheat","corn","eggs","milk","fertilizer","wood","breakfast","tool","fence","vegetables","bread","soup","parts","furniture","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]);
 const MAX_ID=1000000000,PAGE_MAX=25;

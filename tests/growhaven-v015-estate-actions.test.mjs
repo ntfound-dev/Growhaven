@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {gameplayV015Allowed,gameplayV015Call} from "../gno3d/chain/gameplay-v015.mjs";
-import {WORLD_V015_REALM} from "../gno3d/chain/onboarding-v015.mjs";
-import {collectProduction} from "../gno3d/chain/production-v012-catalog.mjs";
-import {v015SessionActionAllowed} from "../gno3d/chain/gameplay-session.mjs";
+import {gameplayV015Allowed,gameplayV015Call} from "../app/chain/gameplay-v015.mjs";
+import {WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
+import {collectProduction} from "../app/chain/production-v012-catalog.mjs";
+import {v015SessionActionAllowed} from "../app/chain/gameplay-session.mjs";
 const account="g1"+"a".repeat(38),readiness={world:"live",market:"live",marketInitialized:true};
 const p=role=>({role,state:"CLAIMED",claimed:true});
 const cmd=(action,args)=>({action,args});

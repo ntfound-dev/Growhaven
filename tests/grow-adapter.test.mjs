@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createGrowAdapter,GROW_LIVE} from "../gno3d/chain/grow-adapter.mjs";
-import {createRpc,GROW_REALM,GNO_CHAIN_ID,normalizeHash} from "../gno3d/chain/gno-rpc.mjs";
+import {createGrowAdapter,GROW_LIVE} from "../app/chain/grow-adapter.mjs";
+import {createRpc,GROW_REALM,GNO_CHAIN_ID,normalizeHash} from "../app/chain/gno-rpc.mjs";
 const a="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",hash=normalizeHash("ab".repeat(32));
 function fixture(){
  const store=new Map(),calls=[];let decision="(0 int)",grant='("missing" string)',refund="(0 int64)",q="(700 int64)",fail=false,receipt="pending";

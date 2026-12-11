@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {parseProfessionStart,parseGrowPackCatalog,parseCosmeticPortfolio,professionOptions,candidateReleaseReady,candidateWorldCall,WORLD_V015_REALM} from "../gno3d/chain/onboarding-v015.mjs";
+import {parseProfessionStart,parseGrowPackCatalog,parseCosmeticPortfolio,professionOptions,candidateReleaseReady,candidateWorldCall,WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
 const account="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v";
 const ready={world:"live",market:"live",marketInitialized:true};
 // Generate the response from the actual checked-in contract catalogue,
@@ -53,7 +53,7 @@ test("V015 rejects malformed wardrobe, unready signing and forbidden role action
  assert.throws(()=>candidateWorldCall({account,action:"CosmeticUnequip",args:[6],readiness:ready}));
 });
 
-import {reviewPack,verifyPackReceipt,PACK_TREASURY} from "../gno3d/chain/pack-checkout-v015.mjs";
+import {reviewPack,verifyPackReceipt,PACK_TREASURY} from "../app/chain/pack-checkout-v015.mjs";
 test("V015 pack checkout requires exact quote, treasury, allowance and committed receipt",()=>{
  const catalog=catalogResponse(),id="farmer-basic";
  const row=catalog.split("\n").find(x=>x.startsWith(id+"|"));
@@ -69,9 +69,9 @@ test("V015 pack checkout requires exact quote, treasury, allowance and committed
  assert.throws(()=>verifyPackReceipt({...settled,allowance:1n}));
 });
 
-import {createCandidateReader,decodeCandidateString,parseCandidateMetadata} from "../gno3d/chain/reader-v015.mjs";
-import {createCandidatePackWallet} from "../gno3d/chain/pack-wallet-v015.mjs";
-import {GROW_REALM,GNO_CHAIN_ID,isWorldRealm} from "../gno3d/chain/gno-rpc.mjs";
+import {createCandidateReader,decodeCandidateString,parseCandidateMetadata} from "../app/chain/reader-v015.mjs";
+import {createCandidatePackWallet} from "../app/chain/pack-wallet-v015.mjs";
+import {GROW_REALM,GNO_CHAIN_ID,isWorldRealm} from "../app/chain/gno-rpc.mjs";
 test("V015 typed reads and metadata do not enable production realm",()=>{
  assert.equal(decodeCandidateString('("v1|AVAILABLE\\nrow" string)'),"v1|AVAILABLE\nrow");
  assert.equal(isWorldRealm(WORLD_V015_REALM),false);
@@ -120,7 +120,7 @@ test("V015 manual pack wallet refuses inactive release and requires separate con
  assert.equal(await api.verifyDelivery(id,15000000n,result),true);
 });
 
-import {outfitFromPortfolio,attachCosmeticRig} from "../gno3d/assets/cosmetic-rig-v015.mjs";
+import {outfitFromPortfolio,attachCosmeticRig} from "../app/assets/cosmetic-rig-v015.mjs";
 import * as THREE from "three";
 test("V015 all cosmetic classes map to their actual SC slots",()=>{
  const catalog=parseGrowPackCatalog(catalogResponse());
@@ -152,7 +152,7 @@ test("V015 cosmetic rig preserves NPC materials, motion and resets default outfi
  rig.destroy();assert.equal(body.children.length,1);
 });
 
-import {bindSceneCosmetics} from "../gno3d/assets/scene-cosmetics-v015.mjs";
+import {bindSceneCosmetics} from "../app/assets/scene-cosmetics-v015.mjs";
 test("V015 scene binding ignores legacy realms and stale reads after account changes",async()=>{
  const body=new THREE.Group(),material=new THREE.MeshStandardMaterial({color:0x123456});
  const shirt=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);body.add(shirt);
@@ -172,7 +172,7 @@ test("V015 scene binding ignores legacy realms and stale reads after account cha
  rig.destroy();
 });
 
-import {previewCatalog} from "../gno3d/chain/catalog-preview-v015.mjs";
+import {previewCatalog} from "../app/chain/catalog-preview-v015.mjs";
 test("V015 preview catalogue matches actual SC exactly and never enables checkout",()=>{
  assert.equal(previewCatalog,catalogResponse().replace("v1|AVAILABLE","v1|COMING_SOON"));
  const preview=parseGrowPackCatalog(previewCatalog);
@@ -182,19 +182,19 @@ test("V015 preview catalogue matches actual SC exactly and never enables checkou
 
 test("V015 surfaces use existing game pages, not a standalone HTML preview",()=>{
  const source=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
- assert.throws(()=>source("gno3d/v015-preview.html"),/ENOENT/);
- assert.match(source("gno3d/index.html"),/id="v015-account" hidden/);
- for(const page of ["play","village"])assert.match(source("gno3d/"+page+".html"),/id="game-wardrobe-v015"[^>]*hidden/);
- assert.match(source("gno3d/onboarding-v012.mjs"),/mountCandidateOnboarding\(el\("v015-account"\),\{onStart:role=>submit\("StartProfession",\[role\]\),onClaim:\(\)=>submit\("ClaimProfessionStarter"\)\}\)/);
- assert.match(source("gno3d/world-profile-panel.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
- assert.match(source("gno3d/assets/village-hud.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
+ assert.throws(()=>source("app/v015-preview.html"),/ENOENT/);
+ assert.match(source("app/index.html"),/id="v015-account" hidden/);
+ for(const page of ["play","village"])assert.match(source("app/"+page+".html"),/id="game-wardrobe-v015"[^>]*hidden/);
+ assert.match(source("app/onboarding-v012.mjs"),/mountCandidateOnboarding\(el\("v015-account"\),\{onStart:role=>submit\("StartProfession",\[role\]\),onClaim:\(\)=>submit\("ClaimProfessionStarter"\)\}\)/);
+ assert.match(source("app/world-profile-panel.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
+ assert.match(source("app/assets/village-hud.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
 });
 
 test("V015 missing readiness never enables an action",()=>{
  for(const proof of [undefined,null,{},false])assert.equal(candidateReleaseReady(proof),false);
 });
 
-import {gameplayV015Allowed,gameplayV015Call} from "../gno3d/chain/gameplay-v015.mjs";
+import {gameplayV015Allowed,gameplayV015Call} from "../app/chain/gameplay-v015.mjs";
 test("V015 permanent professions keep production separate but share care and commerce",()=>{
  const cases=[
   ["Farmer",{action:"PlantLandCrop",args:[0,"wheat"]}],
@@ -216,9 +216,9 @@ test("V015 permanent professions keep production separate but share care and com
  }
 });
 
-import {createWorldReader} from "../gno3d/chain/world-reader.mjs";
-import {createRpc,isMarketRealm} from "../gno3d/chain/gno-rpc.mjs";
-import {MARKET_V015_REALM} from "../gno3d/chain/onboarding-v015.mjs";
+import {createWorldReader} from "../app/chain/world-reader.mjs";
+import {createRpc,isMarketRealm} from "../app/chain/gno-rpc.mjs";
+import {MARKET_V015_REALM} from "../app/chain/onboarding-v015.mjs";
 test("V015 inherited read methods target only the exact new realm",async()=>{
  const calls=[];
  const rpc=createRpc(async url=>{
@@ -242,7 +242,7 @@ test("V015 inherited read methods target only the exact new realm",async()=>{
  assert.deepEqual(reads,[{realm:WORLD_V015_REALM,method:"Inventory",arg:account}]);
 });
 
-import {createV015WorldAdapter} from "../gno3d/chain/world-adapter-v015.mjs";
+import {createV015WorldAdapter} from "../app/chain/world-adapter-v015.mjs";
 test("V015 controller reuses one transport and rejects writes from other realms",async()=>{
  const scope={chainId:GNO_CHAIN_ID,realm:WORLD_V015_REALM,account},calls=[];
  const transport={scope:()=>scope,connect:async()=>scope,resume:async()=>scope,pending:()=>null,gameplay:async(command,confirmed)=>{calls.push({command,confirmed});return "pending";}};
@@ -257,9 +257,9 @@ test("V015 controller reuses one transport and rejects writes from other realms"
  await assert.rejects(adapter.receipt(scope,"00".repeat(32)),/Unknown V015 transaction/);
 });
 
-import {marketCommand as marketV015Command,marketCall as marketV015Call,marketPayment as marketV015Payment,validateMarketQuote as validateV015MarketQuote} from "../gno3d/chain/market-v01-contract.mjs";
-import {preflightGrowV013 as preflightV015Market} from "../gno3d/chain/grow-market-preflight-v013.mjs";
-import {createMarketV015Adapter} from "../gno3d/chain/market-v01-adapter.mjs";
+import {marketCommand as marketV015Command,marketCall as marketV015Call,marketPayment as marketV015Payment,validateMarketQuote as validateV015MarketQuote} from "../app/chain/market-v01-contract.mjs";
+import {preflightGrowV013 as preflightV015Market} from "../app/chain/grow-market-preflight-v013.mjs";
+import {createMarketV015Adapter} from "../app/chain/market-v01-adapter.mjs";
 test("V015 cosmetic market validates exact collection, ownership snapshot and realm",async()=>{
  const listing={action:"ListNFT",args:["GH_COS",1,"5000000",3600]};
  assert.throws(()=>marketV015Command(listing));
@@ -283,7 +283,7 @@ test("V015 market cannot connect before verified readiness",async()=>{
  assert.equal(connected,false);
 });
 
-import {v015SessionActionAllowed} from "../gno3d/chain/gameplay-session.mjs";
+import {v015SessionActionAllowed} from "../app/chain/gameplay-session.mjs";
 test("V015 delegated production excludes paid, ownership and permanent role operations",()=>{
  const cases=[["Farmer","PlantLandCrop",[0,"wheat"]],["Rancher","FeedLivestock",[1,"corn"]],["Chef","StartRecipe",[0,"breakfast"]],["Craftsman","StartCraft",[0,"fence"]]];
  for(const [role,action,args] of cases){
@@ -295,8 +295,8 @@ test("V015 delegated production excludes paid, ownership and permanent role oper
  }
 });
 
-import {parseMarketPageV012 as parseV015MarketPage} from "../gno3d/chain/market-v012-reader.mjs";
-import {exchangeReview as reviewV015Exchange} from "../gno3d/assets/grow-exchange-review.mjs";
+import {parseMarketPageV012 as parseV015MarketPage} from "../app/chain/market-v012-reader.mjs";
+import {exchangeReview as reviewV015Exchange} from "../app/assets/grow-exchange-review.mjs";
 test("V015 existing exchange parses and reviews cosmetic NFTs without changing legacy scope",()=>{
  const raw=JSON.stringify("v1|0\nv1|1|OPEN|"+account+"|GH_COS|3|strawHat,0|5000000|2000000000");
  const typed="("+raw+" string)";
@@ -308,7 +308,7 @@ test("V015 existing exchange parses and reviews cosmetic NFTs without changing l
  assert.ok(review.rows.some(([k,v])=>k==="Total payment"&&v==="5.0 GROW"));
 });
 
-import {characterV012Call,createCharacterV015Adapter} from "../gno3d/chain/character-v012.mjs";
+import {characterV012Call,createCharacterV015Adapter} from "../app/chain/character-v012.mjs";
 test("V015 character creation and direct profession selection use the existing identity transport",async()=>{
  for(const command of [{action:"CreateCharacter",args:["NewFarmer","male",1]},{action:"CreateCharacterWithReferral",args:["NewFarmer","male",1,"GH-1"]},{action:"StartProfession",args:["Farmer"]}]){
   assert.equal(characterV012Call(account,WORLD_V015_REALM,command).messages[0].value.pkg_path,WORLD_V015_REALM);
@@ -320,7 +320,7 @@ test("V015 character creation and direct profession selection use the existing i
  assert.equal(connected,false);
 });
 
-import {releaseVersion,professionEntryV015,verifiedV015Release} from "../gno3d/chain/release-route.mjs";
+import {releaseVersion,professionEntryV015,verifiedV015Release} from "../app/chain/release-route.mjs";
 test("V015 direct profession navigation is locked until release proof",()=>{
  assert.equal(verifiedV015Release,null);
  assert.equal(releaseVersion("v015"),"v013");
@@ -333,7 +333,7 @@ test("V015 direct profession navigation is locked until release proof",()=>{
  }
 });
 
-import {estateAccessV015,readEstateVisitV015} from "../gno3d/chain/estate-visit-v015.mjs";
+import {estateAccessV015,readEstateVisitV015} from "../app/chain/estate-visit-v015.mjs";
 test("V015 estate visitors retain their own profession and have no host production rights",async()=>{
  const owner=PACK_TREASURY,profession={state:"CLAIMED",role:"Farmer",claimed:true};
  assert.equal(estateAccessV015({account,owner:account,profession,role:"Farmer"}),"owner");
@@ -361,7 +361,7 @@ test("V015 estate visitors retain their own profession and have no host producti
  await assert.rejects(readEstateVisitV015({account,owner,rpc}),/closed to visitors/);
 });
 
-import {readEstateSceneV015} from "../gno3d/chain/estate-visit-v015.mjs";
+import {readEstateSceneV015} from "../app/chain/estate-visit-v015.mjs";
 test("V015 estate scene uses host visual state only and rechecks visit permission",async()=>{
  const owner=PACK_TREASURY,reads=[];let permissionReads=0,closeAfter=Infinity;
  const rpc={status:async()=>({chainId:GNO_CHAIN_ID,height:12}),queryRealm:async(realm,method,arg)=>{

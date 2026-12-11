@@ -2,8 +2,8 @@
 
 | Directory | Responsibility |
 | --- | --- |
-| [gno3d](../../gno3d/) | Three.js, UI, scenes and controls |
-| [gno3d/chain](../../gno3d/chain/) | RPC, wallet, parsing, allowlists and receipts |
+| [app](../../app/) | Three.js, UI, scenes and controls |
+| [app/chain](../../app/chain/) | RPC, wallet, parsing, allowlists and receipts |
 | [contracts](../../contracts/) | World source and release extensions |
 | [release-tools](../../release-tools/) | Simulation, deployment and public proof |
 | [server](../../server/) and [api](../../api/) | Presence |

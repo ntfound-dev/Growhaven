@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {sessionAdminRecovery} from "../gno3d/chain/gameplay-session.mjs";
+import {sessionAdminRecovery} from "../app/chain/gameplay-session.mjs";
 test("late revocation receipt clears local grant, late grant receipt cannot reactivate discarded signer",()=>{
  assert.equal(sessionAdminRecovery("enable","confirmed"),"review");
  assert.equal(sessionAdminRecovery("enable","failed"),"clear");

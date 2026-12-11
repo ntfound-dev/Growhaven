@@ -2,16 +2,16 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/gno3d/",
+      "destination": "/app/",
       "permanent": false
     },
     {
-      "source": "/gno3d/onboarding-v012.html",
-      "destination": "/gno3d/?release=v013#account-setup",
+      "source": "/app/onboarding-v012.html",
+      "destination": "/app/?release=v013#account-setup",
       "permanent": false
     },
     {
-      "source": "/gno3d/market-v012.html",
+      "source": "/app/market-v012.html",
       "has": [
         {
           "type": "query",
@@ -19,11 +19,11 @@
           "value": "nft"
         }
       ],
-      "destination": "/gno3d/village.html?realm=v013&station=assets&view=registry",
+      "destination": "/app/village.html?realm=v013&station=assets&view=registry",
       "permanent": false
     },
     {
-      "source": "/gno3d/market-v012.html",
+      "source": "/app/market-v012.html",
       "has": [
         {
           "type": "query",
@@ -31,12 +31,22 @@
           "value": "orders"
         }
       ],
-      "destination": "/gno3d/village.html?realm=v013&station=quests",
+      "destination": "/app/village.html?realm=v013&station=quests",
       "permanent": false
     },
     {
-      "source": "/gno3d/market-v012.html",
-      "destination": "/gno3d/village.html?realm=v013&station=ranks",
+      "source": "/app/market-v012.html",
+      "destination": "/app/village.html?realm=v013&station=ranks",
+      "permanent": false
+    },
+    {
+      "source": "/gno3d",
+      "destination": "/app/",
+      "permanent": false
+    },
+    {
+      "source": "/gno3d/:path*",
+      "destination": "/app/:path*",
       "permanent": false
     }
   ],
@@ -45,7 +55,7 @@
   "installCommand": "npm ci --include=dev",
   "headers": [
     {
-      "source": "/gno3d/village.html",
+      "source": "/app/village.html",
       "headers": [
         {
           "key": "Cache-Control",
@@ -54,7 +64,7 @@
       ]
     },
     {
-      "source": "/gno3d/play.html",
+      "source": "/app/play.html",
       "headers": [
         {
           "key": "Cache-Control",
@@ -63,7 +73,7 @@
       ]
     },
     {
-      "source": "/gno3d/",
+      "source": "/app/",
       "headers": [
         {
           "key": "Cache-Control",
@@ -72,7 +82,7 @@
       ]
     },
     {
-      "source": "/gno3d/index.html",
+      "source": "/app/index.html",
       "headers": [
         {
           "key": "Cache-Control",
@@ -81,7 +91,7 @@
       ]
     },
     {
-      "source": "/gno3d/village.mjs",
+      "source": "/app/village.mjs",
       "headers": [
         {
           "key": "Cache-Control",
@@ -90,7 +100,7 @@
       ]
     },
     {
-      "source": "/gno3d/profession-estates.mjs",
+      "source": "/app/profession-estates.mjs",
       "headers": [
         {
           "key": "Cache-Control",
@@ -99,7 +109,7 @@
       ]
     },
     {
-      "source": "/gno3d/game.mjs",
+      "source": "/app/game.mjs",
       "headers": [
         {
           "key": "Cache-Control",
@@ -108,7 +118,7 @@
       ]
     },
     {
-      "source": "/gno3d/onboarding-v012.mjs",
+      "source": "/app/onboarding-v012.mjs",
       "headers": [
         {
           "key": "Cache-Control",
@@ -117,7 +127,7 @@
       ]
     },
     {
-      "source": "/gno3d/:path*",
+      "source": "/app/:path*",
       "headers": [
         {
           "key": "Cache-Control",

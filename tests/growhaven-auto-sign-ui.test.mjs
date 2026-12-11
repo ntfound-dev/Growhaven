@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {autoSignDisplay} from "../gno3d/assets/auto-sign-ui.mjs";
+import {autoSignDisplay} from "../app/assets/auto-sign-ui.mjs";
 test("shared auto-sign view uses verified expiry and never presents unresolved or expired grants as active",()=>{
  const now=100000;
  assert.deepEqual(autoSignDisplay({},now),{grant:false,live:false,seconds:0,countdown:"00:00"});

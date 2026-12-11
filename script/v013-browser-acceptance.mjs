@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {mkdir,readFile} from "node:fs/promises";
 import {chromium} from "playwright";
-import {WORLD_V013_REALM,MARKET_V013_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {WORLD_V013_REALM,MARKET_V013_REALM} from "../app/chain/gno-rpc.mjs";
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
 const account="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";
 const typed=s=>"("+JSON.stringify(s)+" string)";
@@ -31,7 +31,7 @@ try{
   await r.fulfill({json:{result},headers:{"access-control-allow-origin":"*"}});
  });
  const page=await ctx.newPage();page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
- await page.goto(base+"/gno3d/?ref=GH-1#account-setup");
+ await page.goto(base+"/app/?ref=GH-1#account-setup");
  await page.locator("#create").waitFor({state:"visible"});
  assert.equal(await page.locator("#referral-code").inputValue(),"GH-1");assert.match(await page.locator("#release-label").textContent(),/V0.1.3/);
  await page.locator("#username").fill("GreenFarm");await page.locator("#create button[type=submit]").click();await page.locator("#confirmation-sheet").waitFor({state:"visible"});assert.equal(writes,0);await page.keyboard.press("Escape");await page.locator("#confirmation-sheet").waitFor({state:"hidden"});assert.equal(writes,0);await page.locator("#create button[type=submit]").click();await page.locator("#confirmation-approve").click();
@@ -39,10 +39,10 @@ try{
  assert.equal(writes,1);assert.equal(await page.locator("#enter-link").getAttribute("href"),"./play.html?mode=world-v013");
  await page.screenshot({path:"browser-evidence/v013-character.png"});
  // The production build guard must not normalize candidate routes back to V012.
- await page.goto(base+"/gno3d/play.html?mode=world-v013");
+ await page.goto(base+"/app/play.html?mode=world-v013");
  try{await page.waitForURL(url=>url.searchParams.get("release")==="v013"&&url.hash==="#account-setup");}catch(e){console.error("Entry diagnostic",page.url(),await page.locator("#entry-error-text").textContent().catch(()=>""),{unexpected,queries,errors});throw e;}
  for(const estate of ["chef","craftsman"]){
-  await page.goto(base+"/gno3d/village.html?realm=v013&estate="+estate,{waitUntil:"domcontentloaded"});
+  await page.goto(base+"/app/village.html?realm=v013&estate="+estate,{waitUntil:"domcontentloaded"});
   await page.locator("body[data-world-version=v013][data-estate="+estate+"]").waitFor({state:"attached"});
   assert.equal(await page.locator("#return-farm").getAttribute("href"),"./village.html?realm=v013");
  }

@@ -2,7 +2,7 @@
 import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
-import {GNO_RPC,GNO_CHAIN_ID,normalizeHash} from "../gno3d/chain/gno-rpc.mjs";
+import {GNO_RPC,GNO_CHAIN_ID,normalizeHash} from "../app/chain/gno-rpc.mjs";
 const [dir,rawHash]=process.argv.slice(2);
 if(!dir)throw Error("Provide generated release package directory");
 const realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world_full";

@@ -1,13 +1,13 @@
 // Bounded public read-only acceptance; no mnemonic, wallet, approval or broadcast.
 import assert from "node:assert/strict";
-import {createRpc,GNO_RPC,WORLD_V013_REALM,MARKET_V013_REALM,MARKET_V013_ACTOR,validAddress} from "../gno3d/chain/gno-rpc.mjs";
-import {createWorldReader} from "../gno3d/chain/world-reader.mjs";
-import {v013NpcBuy,v013NpcSell,v013CoinGoods,expectedV013NpcQuote} from "../gno3d/chain/coin-catalog-v013.mjs";
-import {parseMarketActor,parseMarketString} from "../gno3d/chain/market-v01-contract.mjs";
-import {readMarketPageV013,readConversionV013} from "../gno3d/chain/market-v012-reader.mjs";
-import {parseWarehouseState,readSupplementalStock} from "../gno3d/chain/inventory-v013.mjs";
-import {readRanchProduction} from "../gno3d/chain/ranch-production-v013.mjs";
-import {readNftPortfolio} from "../gno3d/chain/nft-portfolio.mjs";
+import {createRpc,GNO_RPC,WORLD_V013_REALM,MARKET_V013_REALM,MARKET_V013_ACTOR,validAddress} from "../app/chain/gno-rpc.mjs";
+import {createWorldReader} from "../app/chain/world-reader.mjs";
+import {v013NpcBuy,v013NpcSell,v013CoinGoods,expectedV013NpcQuote} from "../app/chain/coin-catalog-v013.mjs";
+import {parseMarketActor,parseMarketString} from "../app/chain/market-v01-contract.mjs";
+import {readMarketPageV013,readConversionV013} from "../app/chain/market-v012-reader.mjs";
+import {parseWarehouseState,readSupplementalStock} from "../app/chain/inventory-v013.mjs";
+import {readRanchProduction} from "../app/chain/ranch-production-v013.mjs";
+import {readNftPortfolio} from "../app/chain/nft-portfolio.mjs";
 const rpc=createRpc(),reader=createWorldReader(rpc,WORLD_V013_REALM),q=(m,a)=>rpc.queryRealm(WORLD_V013_REALM,m,a);
 const start=await rpc.status();
 for(const [hash,height] of [["bYdBWaqkIER8bpZtNFpUJPZqr2+Cv7wUel+YQUz2k1I=",1749522],["CkiNY4vBw+h6aJyMYrSQ1MvLOl0XP036/EJRXNnp0Ls=",1749697]]){

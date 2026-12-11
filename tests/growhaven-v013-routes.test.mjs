@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {releaseVersion,releaseRealm,releaseMode,releaseHome,releaseFarm,releaseVillage} from "../gno3d/chain/release-route.mjs";
-import {WORLD_V012_REALM,WORLD_V013_REALM} from "../gno3d/chain/gno-rpc.mjs";
-import {estateURL} from "../gno3d/profession-estates.mjs";
-import {createWeatherReader} from "../gno3d/assets/farm-weather.mjs";
+import {releaseVersion,releaseRealm,releaseMode,releaseHome,releaseFarm,releaseVillage} from "../app/chain/release-route.mjs";
+import {WORLD_V012_REALM,WORLD_V013_REALM} from "../app/chain/gno-rpc.mjs";
+import {estateURL} from "../app/profession-estates.mjs";
+import {createWeatherReader} from "../app/assets/farm-weather.mjs";
 test("V013 routes preserve fresh realm across profession portals",()=>{
  assert.equal(releaseRealm("v013"),WORLD_V013_REALM);assert.equal(releaseRealm("v012"),WORLD_V012_REALM);
  assert.equal(releaseMode("v013"),"world-v013");assert.equal(releaseHome("v013"),"./?release=v013#account-setup");

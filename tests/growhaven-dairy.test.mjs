@@ -1,9 +1,9 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {fresh,load,transfer,withBasket,basketVisible} from "../gno3d/farm.mjs";
-import {natureAction,barnColliders} from "../gno3d/nature.mjs";
-import {milkReady,MILK_DELAY,MILK_PRICE,STALLS,cowPose,nearMilking,nearFeed} from "../gno3d/cattle.mjs";
-import {moveWithCollision,PLAYER_RADIUS,blocked} from "../gno3d/rooms.mjs";
-import {SHOPS} from "../gno3d/layout.mjs";import {shopFront,trade,maxTrade} from "../gno3d/trade.mjs";
+import {fresh,load,transfer,withBasket,basketVisible} from "../app/farm.mjs";
+import {natureAction,barnColliders} from "../app/nature.mjs";
+import {milkReady,MILK_DELAY,MILK_PRICE,STALLS,cowPose,nearMilking,nearFeed} from "../app/cattle.mjs";
+import {moveWithCollision,PLAYER_RADIUS,blocked} from "../app/rooms.mjs";
+import {SHOPS} from "../app/layout.mjs";import {shopFront,trade,maxTrade} from "../app/trade.mjs";
 test("milk requires feeding, maturity and one collection per feeding",()=>{let s=fresh();s.gear.milkPail=true;s.nature.grass=2;assert.throws(()=>natureAction(s,"milk",0,1000));s=natureAction(s,"feedCow",0,1000);assert.equal(milkReady(s.nature,0,1000+MILK_DELAY-1),false);assert.throws(()=>natureAction(s,"milk",0,2000));s=natureAction(s,"milk",0,1000+MILK_DELAY);assert.equal(s.milk,1);assert.equal(s.basketEquipped,true);assert.throws(()=>natureAction(s,"milk",0,23000));assert.throws(()=>natureAction(s,"milk",1,23000));s=natureAction(s,"feedCow",0,62000);assert.equal(milkReady(s.nature,0,82000),true)});
 test("storage and sale conserve milk and keep wheat basket equipped",()=>{let s={...fresh(),milk:3,wheat:2,basketEquipped:true};s=transfer(s,"store","milk",2);assert.equal(s.milk,1);assert.equal(s.storage.milk,2);s=transfer(s,"take","milk",2);assert.throws(()=>withBasket(s,false));const shop=SHOPS.find(s=>s.id==="produce"),p=shopFront(shop);assert.equal(maxTrade(s,"produce","milk"),3);s=trade(s,"produce",3,p.x,p.z,"milk");assert.equal(s.coins,20+3*MILK_PRICE);assert.equal(s.milk,0);assert.equal(basketVisible(s,null),true);assert.throws(()=>trade(s,"produce",1,p.x,p.z,"seeds"))});
 test("tether and milk migration persist independently; detached cows remain inside stall",()=>{let s=natureAction(fresh(),"toggleTether",0,1000);assert.deepEqual(s.nature.tied,[false,true]);s=load({getItem:()=>JSON.stringify(s)});assert.deepEqual(s.nature.tied,[false,true]);for(let t=0;t<60;t+=.2){const p=cowPose(0,t,0,1000,false);assert.ok(Math.abs(p.x-STALLS[0].x)<=.161&&Math.abs(p.z-STALLS[0].z)<=.191)}const old=load({getItem:()=>JSON.stringify({coins:104,wheat:4,seeds:2,storage:{wheat:7,seeds:8},plots:Array(6).fill(null)})});assert.equal(old.coins,104);assert.equal(old.storage.wheat,7);assert.equal(old.storage.milk,0);assert.deepEqual(old.nature.tied,[true,true])});

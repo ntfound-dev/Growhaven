@@ -1,6 +1,6 @@
 # Growhaven
 
-![Growhaven](gno3d/assets/growhaven-logo.webp)
+![Growhaven](app/assets/growhaven-logo.webp)
 
 A 3D farming, ranching, business and life simulation on Gno.land, developed by DXJ Labs.
 

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {GROW_REALM,MARKET_V01_REALM,WORLD_V01_REALM} from "../gno3d/chain/gno-rpc.mjs";
-import {marketCall,marketCommand,marketPayment,validateMarketQuote} from "../gno3d/chain/market-v01-contract.mjs";
-import {createMarketV01Adapter} from "../gno3d/chain/market-v01-adapter.mjs";
+import {GROW_REALM,MARKET_V01_REALM,WORLD_V01_REALM} from "../app/chain/gno-rpc.mjs";
+import {marketCall,marketCommand,marketPayment,validateMarketQuote} from "../app/chain/market-v01-contract.mjs";
+import {createMarketV01Adapter} from "../app/chain/market-v01-adapter.mjs";
 const a="g1gem8kv0ju5x78vyjed7ug90ya26hava5wsry86",b="g17nkc2nq88j7kg8rteg6n7sawjvkq09sqx5kn4s",actor="g1e8sqdn86fue2qf2m66qpxl32ueykupfx3dzp7z";
 const command={action:"BuyCommodity",args:[1,b,"corn",2,"100000","2000"]};
 const raw=s=>'("'+s+'" string)';

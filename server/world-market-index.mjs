@@ -1,7 +1,7 @@
 // Persistent read-side index. The chain is the sole settlement authority.
 // One bounded sync step; no user-triggered scan or signing. Each kind has a
 // separate checkpoint and CAS revision. All keys share a Redis Cluster tag.
-import {validAddress} from "../gno3d/chain/gno-rpc.mjs";
+import {validAddress} from "../app/chain/gno-rpc.mjs";
 import {pageRequest,parseMarketPage,TRADE_ITEMS} from "./world-market-reader.mjs";
 const MAX_ID=1000000000, PAGE=25, REFRESH=4;
 // Revalidate stored and incoming rows at the trust boundary using the same

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {preflightGrowV013,nftQuoteV013} from "../gno3d/chain/grow-market-preflight-v013.mjs";
-import {WORLD_V013_REALM} from "../gno3d/chain/gno-rpc.mjs";
+import {preflightGrowV013,nftQuoteV013} from "../app/chain/grow-market-preflight-v013.mjs";
+import {WORLD_V013_REALM} from "../app/chain/gno-rpc.mjs";
 const a="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",b="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",raw=s=>"("+JSON.stringify(s)+" string)";
 test("fresh World NFT quote blocks protected and stale listings",async()=>{
  const cases=[["GH_ASSET","beeColony,0"],["GH_TOOL","hammer,0,8,1"],["GH_PROPERTY","fence,0"],["GH_VEHICLE","vehicle,0,5"]];

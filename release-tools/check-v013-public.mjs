@@ -2,7 +2,7 @@
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
-import {GNO_RPC,GNO_CHAIN_ID,normalizeHash} from "../gno3d/chain/gno-rpc.mjs";
+import {GNO_RPC,GNO_CHAIN_ID,normalizeHash} from "../app/chain/gno-rpc.mjs";
 const [dir,name,expected,receipt]=process.argv.slice(2);
 const prefix="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/";
 const realms={growhaven_v0_1_3:prefix+"growhaven_v0_1_3",growhaven_market_v0_1_3:prefix+"growhaven_market_v0_1_3"};

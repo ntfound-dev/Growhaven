@@ -1,5 +1,7 @@
 # Changelog
 
+- Rename the frontend source directory to `app`; preserve redirects for existing `/gno3d/` links. No contract changes.
+
 ## December 11, 2026
 
 | Commit | Change |

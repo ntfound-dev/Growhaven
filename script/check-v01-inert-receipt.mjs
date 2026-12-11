@@ -2,7 +2,7 @@
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
-import {GNO_RPC,GNO_CHAIN_ID,WORLD_V01_REALM,MARKET_V01_REALM,normalizeHash} from "../gno3d/chain/gno-rpc.mjs";
+import {GNO_RPC,GNO_CHAIN_ID,WORLD_V01_REALM,MARKET_V01_REALM,normalizeHash} from "../app/chain/gno-rpc.mjs";
 const [dir]=process.argv.slice(2);
 const name="growhaven_v0_1",expected="inert",receipt="SAkV4iT5FcvD8f/uJrtVP7qhcsoYME0rudV6vpAtvxc=";
 const realms={growhaven_v0_1:WORLD_V01_REALM,growhaven_market_v0_1:MARKET_V01_REALM};

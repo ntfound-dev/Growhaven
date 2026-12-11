@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {characterV012Call,validReferralCode,createCharacterV013Adapter} from "../gno3d/chain/character-v012.mjs";
-import {WORLD_V012_REALM,WORLD_V013_REALM,MARKET_V013_REALM,MARKET_V013_ACTOR} from "../gno3d/chain/gno-rpc.mjs";
-import {readMarketPageV013} from "../gno3d/chain/market-v012-reader.mjs";
-import {parseReferralProfile,parseReferralHistory,inviteLink} from "../gno3d/chain/referral-v013.mjs";
+import {characterV012Call,validReferralCode,createCharacterV013Adapter} from "../app/chain/character-v012.mjs";
+import {WORLD_V012_REALM,WORLD_V013_REALM,MARKET_V013_REALM,MARKET_V013_ACTOR} from "../app/chain/gno-rpc.mjs";
+import {readMarketPageV013} from "../app/chain/market-v012-reader.mjs";
+import {parseReferralProfile,parseReferralHistory,inviteLink} from "../app/chain/referral-v013.mjs";
 const owner="g1gem8kv0ju5x78vyjed7ug90ya26hava5wsry86";
 const raw=s=>"("+JSON.stringify(s)+" string)";
 test("referral registration uses only V013, supports optional invite",()=>{

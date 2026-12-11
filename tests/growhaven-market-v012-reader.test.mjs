@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseMarketPageV012,formatMicro} from "../gno3d/chain/market-v012-reader.mjs";
+import {parseMarketPageV012,formatMicro} from "../app/chain/market-v012-reader.mjs";
 const a="g1gem8kv0ju5x78vyjed7ug90ya26hava5wsry86";
 const raw=s=>"("+JSON.stringify(s)+" string)";
 test("GROW pages preserve exact quotes and reject malformed data",()=>{

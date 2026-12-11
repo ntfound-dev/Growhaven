@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {parseMarketPage,parseListing,nftCall,createNftMarket} from "../gno3d/chain/nft-market.mjs";
-import {WORLD_FULL_REALM,GNO_CHAIN_ID} from "../gno3d/chain/gno-rpc.mjs";
+import {parseMarketPage,parseListing,nftCall,createNftMarket} from "../app/chain/nft-market.mjs";
+import {WORLD_FULL_REALM,GNO_CHAIN_ID} from "../app/chain/gno-rpc.mjs";
 const a="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",b="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",t=s=>'("'+s+'" string)',hash="a".repeat(64);
 test("all four market schemas and sparse cursor",()=>{
  for(const [c,row] of [["Asset","1,hen,"+a+",2,7,600"],["Property","1,Chef,"+a+",2,7,600"],["Tool","1,"+a+",9,2,7,600"],["Vehicle","1,"+a+",9,2,7,600"]]){

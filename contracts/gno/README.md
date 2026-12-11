@@ -1,6 +1,6 @@
 # Gno contracts
 
-All Gno contract source lives here. The frontend in [gno3d](../../gno3d/) does not contain realm packages.
+All Gno contract source lives here. The frontend in [app](../../app/) does not contain realm packages.
 
 ## Directory structure
 

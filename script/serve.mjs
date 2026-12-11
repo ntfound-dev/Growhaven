@@ -7,7 +7,9 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 const port=Number(process.env.PORT||4173);
 createServer(async(req,res)=>{
   let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400).end('Bad URL');return;}
-  if(pathname==='/'){res.writeHead(302,{location:'/gno3d/','cache-control':'no-store'}).end();return;}
+  if(pathname==='/'){res.writeHead(302,{location:'/app/','cache-control':'no-store'}).end();return;}
+  const target=new URL(req.url,'http://localhost');
+  if(target.pathname==='/gno3d'||target.pathname.startsWith('/gno3d/')){res.writeHead(302,{location:(target.pathname==='/gno3d'?'/app/':target.pathname.replace(/^\/gno3d\//,'/app/'))+target.search,'cache-control':'no-store'}).end();return;}
   const safe=resolve(root,'.'+pathname);if(safe!==root && !safe.startsWith(root+sep)){res.writeHead(403).end('Forbidden');return;}
   let file=safe;if(pathname==='/' || pathname.endsWith('/'))file=resolve(safe,'index.html');
   if(!isFrontendFile(relative(root,file))){res.writeHead(404).end('Not found');return;}

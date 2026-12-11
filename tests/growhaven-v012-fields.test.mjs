@@ -1,9 +1,9 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {farmFieldSlots,FULL_FIELD_SLOTS,V012_FIELD_SLOTS} from "../gno3d/build.mjs";
-import {v012FieldCropIds,fieldCropIds,fieldCommands,projectUnifiedFields} from "../gno3d/unified-fields.mjs";
-import {WORLD_V012_REALM} from "../gno3d/chain/gno-rpc.mjs";
-import {marketArt} from "../gno3d/assets/market-art.mjs";
-import {farmWorkPose} from "../gno3d/workpath.mjs";
+import {farmFieldSlots,FULL_FIELD_SLOTS,V012_FIELD_SLOTS} from "../app/build.mjs";
+import {v012FieldCropIds,fieldCropIds,fieldCommands,projectUnifiedFields} from "../app/unified-fields.mjs";
+import {WORLD_V012_REALM} from "../app/chain/gno-rpc.mjs";
+import {marketArt} from "../app/assets/market-art.mjs";
+import {farmWorkPose} from "../app/workpath.mjs";
 test("all native field coordinates exist, do not overlap, preserve old indices",()=>{assert.equal(V012_FIELD_SLOTS.length,24);assert.deepEqual(V012_FIELD_SLOTS.slice(0,12),FULL_FIELD_SLOTS);assert.equal(farmFieldSlots(true).length,12);assert.equal(farmFieldSlots(true,true).length,24);for(let i=0;i<24;i++)for(let j=i+1;j<24;j++){const a=V012_FIELD_SLOTS[i],b=V012_FIELD_SLOTS[j];assert.ok(Math.abs(a.x-b.x)>=3.72||Math.abs(a.z-b.z)>=3.42,"overlap "+i+" "+j);}});
 test("extra crops use native plant ABI and retain legacy picker",()=>{const land=[{ready:0,item:"",watered:false,fertilized:false}];const stock={herbalSeed:1,coffeeSeed:1,grassSeed:1,flowerSeed:1,fiberSeed:1};const s={scope:{realm:WORLD_V012_REALM},snapshot:{claimed:true},profile:{starter:{state:"CLAIMED",role:"Farmer"},propertyId:4,business:{primary:"Farmer",land,landCrops:land,cropJobs:[],stock},inventory:{fertilizer:0}}};const bed=projectUnifiedFields(s.profile.business).beds[0];assert.equal(fieldCropIds.length,9);assert.equal(v012FieldCropIds.length,14);for(const k of v012FieldCropIds.slice(9)){assert.deepEqual(fieldCommands(s,bed,0,0,k)[0].args,[0,k]);assert.match(marketArt(k),/^data:image\/svg\+xml,/);assert.match(marketArt(k+"Seed"),/^data:image\/svg\+xml,/);}});
 test("spray and treatment have distinct work poses",()=>{assert.notDeepEqual(farmWorkPose("spray",.3),farmWorkPose("water",.3));assert.notDeepEqual(farmWorkPose("treat",.3),farmWorkPose("idle",.3));});

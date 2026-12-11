@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {candidateSceneReady,createCandidateSceneAdapter} from "../gno3d/chain/scene-entry-v015.mjs";
+import {candidateSceneReady,createCandidateSceneAdapter} from "../app/chain/scene-entry-v015.mjs";
 const worldActor="g1"+"a".repeat(38);
 const proof={world:"live",market:"live",marketInitialized:true,worldActor};
 test("candidate scene never opens an unverified or legacy wallet",()=>{

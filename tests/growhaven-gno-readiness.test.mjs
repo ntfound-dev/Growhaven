@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {deploymentPath,inspectNetwork,inspectWallet} from "../gno3d/chain/readiness.mjs";
-import {createAdena} from "../gno3d/chain/adena.mjs";
+import {deploymentPath,inspectNetwork,inspectWallet} from "../app/chain/readiness.mjs";
+import {createAdena} from "../app/chain/adena.mjs";
 const address="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
 test("deployment namespace derives only from the public wallet address",()=>{
  assert.equal(deploymentPath(address),"gno.land/r/"+address+"/valley");
@@ -21,8 +21,8 @@ test("wallet readiness is read-only and rejects changed accounts",async()=>{
  await assert.rejects(inspectWallet({connect:async()=>address,accountInfo:async()=>({address:"changed",chainId:"onyx-1"})}),/changed/);
 });
 test("network diagnostic is separate from local gameplay and contains no write controls",()=>{
- const html=readFileSync(new URL("../gno3d/network.html",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../app/network.html",import.meta.url),"utf8");
  assert.match(html,/Connect Adena/);assert.match(html,/Live realm/);assert.match(html,/On-chain farm/);
- const code=readFileSync(new URL("../gno3d/network.mjs",import.meta.url),"utf8");
+ const code=readFileSync(new URL("../app/network.mjs",import.meta.url),"utf8");
  assert.doesNotMatch(code,/localStorage|\.submit\(|DoContract/);
 });

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {GROW_REALM,GROW_MAX,parseGrowAmount,parsePresaleState,parsePresaleDecision,parseSaleGrant,growCall,validatePresaleQuote} from "../gno3d/chain/grow-contract.mjs";
+import {GROW_REALM,GROW_MAX,parseGrowAmount,parsePresaleState,parsePresaleDecision,parseSaleGrant,growCall,validatePresaleQuote} from "../app/chain/grow-contract.mjs";
 const a="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v";
 test("exact GROW and native int64 reads",()=>{
  assert.equal(parseGrowAmount("(100000000000000 int64)",GROW_MAX),GROW_MAX);

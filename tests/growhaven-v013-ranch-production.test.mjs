@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseRanchFeed,parseCompost,readRanchProduction,ranchFeedLimit,livestockFeeds} from "../gno3d/chain/ranch-production-v013.mjs";
-import {WORLD_V013_REALM,createRpc} from "../gno3d/chain/gno-rpc.mjs";
-import {worldCall} from "../gno3d/chain/world-contract.mjs";
+import {parseRanchFeed,parseCompost,readRanchProduction,ranchFeedLimit,livestockFeeds} from "../app/chain/ranch-production-v013.mjs";
+import {WORLD_V013_REALM,createRpc} from "../app/chain/gno-rpc.mjs";
+import {worldCall} from "../app/chain/world-contract.mjs";
 const raw=s=>"("+JSON.stringify(s)+" string)",owner="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
 test("feed recipes use exact contract quantities and reject malformed jobs",()=>{
  const f=parseRanchFeed(raw("v1|poultryFeed,6,999|hay,2|poultryFeed,1|cattleFeed,0"));

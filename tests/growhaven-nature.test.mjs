@@ -1,8 +1,8 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {fresh,load} from "../gno3d/farm.mjs";
-import {natureAction,grassGrowth,treeGrowth,GRASS_MS,TREE_MS,FEED_MS,canFeed,GRASS_PATCHES,TREES,BARN,gateCollider,barnColliders,landscapeClear,activeFieldCount} from "../gno3d/nature.mjs";
-import {rect,moveWithCollision,PLAYER_RADIUS} from "../gno3d/rooms.mjs";
-import {FIELD_SLOTS} from "../gno3d/build.mjs";import {ROADS} from "../gno3d/layout.mjs";
+import {fresh,load} from "../app/farm.mjs";
+import {natureAction,grassGrowth,treeGrowth,GRASS_MS,TREE_MS,FEED_MS,canFeed,GRASS_PATCHES,TREES,BARN,gateCollider,barnColliders,landscapeClear,activeFieldCount} from "../app/nature.mjs";
+import {rect,moveWithCollision,PLAYER_RADIUS} from "../app/rooms.mjs";
+import {FIELD_SLOTS} from "../app/build.mjs";import {ROADS} from "../app/layout.mjs";
 test("mow and regrow grass; reject repeated cuts",()=>{let s=fresh();s=natureAction(s,"mow",0,1000);assert.equal(s.nature.grass,2);assert.equal(grassGrowth(s.nature.grassCut[0],1000),0);assert.throws(()=>natureAction(s,"mow",0,1001));assert.equal(grassGrowth(s.nature.grassCut[0],1000+GRASS_MS),1);s=natureAction(s,"mow",0,1000+GRASS_MS);assert.equal(s.nature.grass,4)});
 test("wood tree harvest and regrowth",()=>{let s=natureAction(fresh(),"chop",0,1000);assert.equal(s.nature.wood,3);assert.throws(()=>natureAction(s,"chop",0,1001));assert.equal(treeGrowth(s.nature.treeCut[0],1000+TREE_MS),1);assert.equal(natureAction(s,"chop",0,1000+TREE_MS).nature.wood,6)});
 test("two cows consume one grass each with individual cooldown",()=>{let s=natureAction(fresh(),"mow",0,1000);s=natureAction(s,"feed",0,2000);s=natureAction(s,"feed",0,2000);assert.equal(s.nature.grass,0);assert.equal(canFeed(s.nature,2001),false);assert.throws(()=>natureAction(s,"feed",0,2001));s=natureAction(s,"mow",1,3000);assert.equal(canFeed(s.nature,3001),false);assert.equal(canFeed(s.nature,2000+FEED_MS),true)});

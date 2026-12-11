@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fresh,apply,load,growth,beginWork,advanceWork,FIELD_COST,MAX_FIELDS} from "../gno3d/farm.mjs";
-import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds,canRestoreFence} from "../gno3d/build.mjs";
-import {ROADS,HOUSES,MARKET} from "../gno3d/layout.mjs";
-import {rect,moveWithCollision,PLAYER_RADIUS} from "../gno3d/rooms.mjs";
+import {fresh,apply,load,growth,beginWork,advanceWork,FIELD_COST,MAX_FIELDS} from "../app/farm.mjs";
+import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds,canRestoreFence} from "../app/build.mjs";
+import {ROADS,HOUSES,MARKET} from "../app/layout.mjs";
+import {rect,moveWithCollision,PLAYER_RADIUS} from "../app/rooms.mjs";
 test("work delays the ledger until the animation completes",()=>{const s=fresh(),w=beginWork(s,"plant",0,1000);const a=advanceWork(s,w,.5,1500);assert.equal(a.state.seeds,6);assert.equal(a.done,false);const b=advanceWork(s,a.work,2,3500);assert.equal(b.state.seeds,5);assert.equal(b.state.plots[0].planted,3500);assert.equal(b.work,null);assert.equal(advanceWork(b.state,null,3,6500).state.seeds,5);});
 test("watering and harvest finish exactly once; growth progresses",()=>{let s=apply(fresh(),"plant",0,1000);assert.ok(growth(s.plots[0],16000)>growth(s.plots[0],1000));s=apply(s,"fillWater");let w=beginWork(s,"water",0,3000);s=advanceWork(s,w,2,5000).state;assert.equal(s.plots[0].watered,true);assert.equal(growth(s.plots[0],31000),1);w=beginWork(s,"harvest",0,31000);const b=advanceWork(s,w,2,33000);assert.equal(b.state.wheat,2);assert.equal(b.state.plots[0],null);});
 test("old save migrates without losing balance or planted crops",()=>{const old={coins:84,seeds:0,wheat:4,plots:[{ready:46000,watered:false},null,null,null,null,null]};const s=load({getItem:()=>JSON.stringify(old)});assert.equal(s.coins,84);assert.equal(s.wheat,4);assert.equal(s.plots[0].planted,1000);assert.equal(s.fences.length,FENCE_SLOTS.length)});

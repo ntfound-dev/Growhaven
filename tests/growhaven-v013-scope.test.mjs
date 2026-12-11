@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WORLD_V012_REALM,WORLD_V013_REALM,MARKET_V013_REALM,MARKET_V013_ACTOR,isFullWorldRealm,isStarterWorldRealm,isMarketRealm} from "../gno3d/chain/gno-rpc.mjs";
-import {worldCall} from "../gno3d/chain/world-contract.mjs";
-import {gameplayGrant,v012SessionActionAllowed} from "../gno3d/chain/gameplay-session.mjs";
-import {parseLand,parseLandCrops} from "../gno3d/chain/world-business.mjs";
-import {marketCall} from "../gno3d/chain/market-v01-contract.mjs";
+import {WORLD_V012_REALM,WORLD_V013_REALM,MARKET_V013_REALM,MARKET_V013_ACTOR,isFullWorldRealm,isStarterWorldRealm,isMarketRealm} from "../app/chain/gno-rpc.mjs";
+import {worldCall} from "../app/chain/world-contract.mjs";
+import {gameplayGrant,v012SessionActionAllowed} from "../app/chain/gameplay-session.mjs";
+import {parseLand,parseLandCrops} from "../app/chain/world-business.mjs";
+import {marketCall} from "../app/chain/market-v01-contract.mjs";
 const owner="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v";
 test("verified V013 realm and actor preserve legacy scopes",()=>{
  assert.notEqual(WORLD_V012_REALM,WORLD_V013_REALM);

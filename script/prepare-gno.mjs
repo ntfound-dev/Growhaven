@@ -1,7 +1,7 @@
 import {mkdtemp,readFile,writeFile,copyFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {validAddress,GNO_CHAIN_ID,GNO_RPC} from "../gno3d/chain/gno-rpc.mjs";
+import {validAddress,GNO_CHAIN_ID,GNO_RPC} from "../app/chain/gno-rpc.mjs";
 const address=process.argv[2],key=process.argv[3]??"growhaven";
 if(!validAddress(address)||!/^[a-zA-Z0-9_-]+$/.test(key??"")) {
   console.error("Usage: node script/prepare-gno.mjs <public-g1-address> [gnokey-name]");

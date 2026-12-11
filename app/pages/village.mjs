@@ -36,6 +36,8 @@ import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=village53";
 import {rect,blocked,roomWalls,insideRoom} from "../world/rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "../ui/controls.mjs";
+import {avatarStyle} from "../player/player-avatar.mjs";
+import {mountCameraGestures} from "../ui/camera-gestures.mjs";
 import {createCharacterPortrait} from "../player/character-portrait.mjs";
 import {mountGraphics} from "../ui/graphics.mjs";
 import {mountLeaderboard} from "../village/village-leaderboard.mjs";
@@ -480,17 +482,21 @@ async function startScene(){
  // Match the farm avatar's hat, shirt, straps, face, arms and two separate boots.
  // Same proportions, face, workwear and hat as the Private Farm avatar.
  function character(node,shirt){
-  const body=new T.Group();node.add(body);const parts={top:[],head:[],bottom:[],feet:[]};
+  const body=new T.Group();node.add(body);const parts={top:[],head:[],hair:[],bottom:[],feet:[]};
   parts.top.push(box(body,0,.88,0,.55,.7,.36,shirt),box(body,0,.73,.195,.43,.41,.04,0x547b76));
   mesh(body,new T.IcosahedronGeometry(.3,1),0xe0a879,0,1.43,0);
   parts.head.push(cyl(body,0,1.58,0,.48,.48,.08,0xdbb46a,16),cyl(body,0,1.72,0,.27,.34,.24,0xd4a352,16));cyl(body,0,1.635,0,.335,.35,.06,0x8c6643,16);
   for(const side of [-1,1]){const ear=mesh(body,new T.IcosahedronGeometry(.075,1),0xd99e72,side*.285,1.42,0);ear.scale.set(.58,1.02,.72);box(body,side*.14,1.02,.226,.058,.055,.025,0xd7b46c);box(body,side*.12,1.46,.267,.045,.065,.035,0x47392d);}
   mesh(body,new T.IcosahedronGeometry(.052,1),0xd49a70,0,1.40,.29);box(body,0,1.33,.266,.09,.023,.024,0x8d634f);
   box(body,0,1.18,.205,.27,.10,.075,0xb97251);const knot=mesh(body,new T.IcosahedronGeometry(.065,1),0xb97251,.10,1.13,.25);knot.scale.set(.8,1.05,.7);
+  const hair=mesh(body,new T.IcosahedronGeometry(.27,1),0x59412d,0,1.48,-.16);hair.scale.set(1.03,.85,.72);parts.hair.push(hair);
+  const braid=mesh(body,new T.CapsuleGeometry(.092,.22,3,7),0x50372a,-.19,1.27,-.24);braid.rotation.z=-.22;braid.visible=false;parts.hair.push(braid);
+  const tie=mesh(body,new T.IcosahedronGeometry(.073,1),0x9c5944,-.225,1.10,-.24);tie.visible=false;
   const legs=[],arms=[],knees=[];
   for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.15,.64,0);body.add(leg);parts.bottom.push(box(leg,0,-.12,0,.22,.24,.24,0x344a51));const knee=new T.Group();knee.position.y=-.24;leg.add(knee);parts.bottom.push(box(knee,0,-.12,0,.21,.23,.23,0x344a51));parts.feet.push(box(knee,0,-.24,.07,.25,.14,.36,0x604936));legs.push(leg);knees.push(knee);
    const arm=new T.Group();arm.position.set(side*.39,1.1,0);body.add(arm);parts.top.push(box(arm,0,-.16,0,.22,.28,.25,shirt));box(arm,0,-.36,0,.18,.25,.19,0xe2a778);arms.push(arm);}
-  return {body,legs,knees,arms,parts,phase:0};
+  function appearance(gender){const style=avatarStyle(gender);for(const [i,m] of parts.top.entries())m.material=mat(i===1?style.apron:style.shirt);for(const m of parts.hair)m.material=mat(style.hair);braid.visible=tie.visible=style.id==="female";}
+  return {body,legs,knees,arms,parts,appearance,phase:0};
  }
  function gait(rig,node,dx,dz,dt,now){
   const speed=dt>0?Math.hypot(dx,dz)/dt:0,strength=Math.min(1,speed/5.5);
@@ -500,7 +506,14 @@ async function startScene(){
  }
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(estate?.spawn.x??0,0,estate?.spawn.z??6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
  const sceneCosmetics=bindSceneCosmetics(T,{body:avatarRig.body,parts:avatarRig.parts,box,mesh});
- syncSceneCosmetics=()=>{const s=trading.state();sceneCosmetics.sync(s.scope,s.data?.height,!!s.data&&!s.pending&&!s.busy);};syncSceneCosmetics();
+ let appearanceAccount=null,appearanceGender=null;
+ syncSceneCosmetics=()=>{
+  const s=trading.state(),account=s.scope?.account??null;
+  const profile=s.data?.account===account?s.data:null,gender=profile?.character?.gender;
+  if(appearanceAccount!==account){sceneCosmetics.destroy();appearanceAccount=account;appearanceGender=null;avatarRig.appearance("male");renderer.domElement.dataset.avatarGender="unknown";}
+  if((gender==="female"||gender==="male")&&gender!==appearanceGender){sceneCosmetics.destroy();avatarRig.appearance(gender);appearanceGender=gender;renderer.domElement.dataset.avatarGender=gender;}
+  sceneCosmetics.sync(s.scope,s.data?.height,!!s.data&&!s.pending&&!s.busy);
+ };syncSceneCosmetics();
  // Hand props exist only while the local presentation is playing.
  const hand=new T.Group();hand.position.set(0,-.43,.10);avatarRig.arms[1].add(hand);
  const estateRack=estate&&["Chef","Craftsman"].includes(estate.role)?(()=>{const room=cityInteriors.find(r=>r.id===(estate.role==="Chef"?"well":"workshop"));if(!room)return null;const rack=buildProfessionToolRack({T,parent:scene,box,mesh,role:estate.role,positions:Object.keys(estate.role==="Chef"?{a:1,b:1,c:1,d:1,e:1}:{a:1,b:1,c:1}).map((_,i)=>[room.h.x+room.h.w/2-.45,.95,room.h.z-room.h.d/2+.75+i*.7])});rack.attachCarry(hand);return rack;})():null;
@@ -648,13 +661,10 @@ async function startScene(){
  addEventListener("keydown",e=>{const key=mapping[e.key.toLowerCase()];if(key&&el("station-panel").hidden&&!el("town-feed").open&&!["BUTTON","A","INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(key);}});
  addEventListener("keyup",e=>pressed.delete(mapping[e.key.toLowerCase()]));
  const pad=el("village-pad"),knob=el("village-knob");let pointer=null,analog={x:0,y:0};
- const ray=new T.Raycaster(),cursor=new T.Vector2();let tap=null;
+ const ray=new T.Raycaster(),cursor=new T.Vector2();
  const surface=renderer.domElement;
- surface.addEventListener("pointerdown",e=>{if(e.button===0)tap={id:e.pointerId,x:e.clientX,y:e.clientY};});
- surface.addEventListener("pointercancel",()=>{tap=null;});
- surface.addEventListener("pointerup",e=>{
-  const start=tap;tap=null;
-  if(!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>12||(!near&&!cafeFocus&&!cafeMode&&!full)||!el("station-panel").hidden||el("town-feed").open)return;
+ const cameraGestures=mountCameraGestures(surface,{enabled:()=>el("station-panel").hidden&&!el("town-feed").open&&!hud.dialogsOpen()&&!exchange?.isOpen(),rotate:dx=>hud.rotateCamera(-dx*.007),zoomBy:factor=>hud.zoomCamera(factor),onTap:e=>{
+  if((!near&&!cafeFocus&&!cafeMode&&!full)||!el("station-panel").hidden||el("town-feed").open)return;
   const s=trading.state();if(s.busy||s.pending)return;
   const bounds=surface.getBoundingClientRect();cursor.set((e.clientX-bounds.left)/bounds.width*2-1,1-(e.clientY-bounds.top)/bounds.height*2);
   ray.setFromCamera(cursor,camera);
@@ -679,9 +689,9 @@ async function startScene(){
   }
   let object=hit.object;while(object&&!object.userData.stationId)object=object.parent;
   if(object?.userData.stationId===near||(["well","workshop"].includes(object?.userData.stationId)&&(cafeFocus||cafeMode)))openNearby();
- });
+ }});
  function resetStick(){const id=pointer;pointer=null;analog={x:0,y:0};pad.classList.remove("held");knob.style.transform="translate(0px,0px)";if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id);}
- function clearMovement(){pressed.clear();resetStick();}
+ function clearMovement(){pressed.clear();resetStick();cameraGestures.clear();}
  function moveStick(e){const b=pad.getBoundingClientRect(),radius=b.width*.33,dx=e.clientX-b.left-b.width/2,dy=e.clientY-b.top-b.height/2,scale=Math.min(1,radius/Math.max(.001,Math.hypot(dx,dy)));analog=stick(dx,dy,radius);knob.style.transform="translate("+dx*scale+"px,"+dy*scale+"px)";}
  pad.addEventListener("pointerdown",e=>{if(pointer!==null||!el("station-panel").hidden||el("town-feed").open||e.button!==0)return;e.preventDefault();pointer=e.pointerId;pad.setPointerCapture(pointer);pad.classList.add("held");moveStick(e);});
  pad.addEventListener("pointermove",e=>{if(e.pointerId===pointer)moveStick(e);});
@@ -718,7 +728,7 @@ async function startScene(){
     if(guideLabel!==label){guideLabel=label;updateDock();}
    }}}
   const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well"||room?.id==="workshop";if(kitchenRoom){const h=room.h,c=cafeCamera(h,avatar.position.x,avatar.position.z,camera.aspect,camera.fov,!!cafeMode&&cafeMode.kind!=="walk");targetLook.set(c.x,.15,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
-  const view=hud.camera(!!room);viewYaw=view.yaw;if(!room){const dx=targetCamera.x-avatar.position.x,dz=targetCamera.z-avatar.position.z,lx=targetLook.x-avatar.position.x,lz=targetLook.z-avatar.position.z,cs=Math.cos(viewYaw),sn=Math.sin(viewYaw);targetCamera.x=avatar.position.x+dx*cs+dz*sn;targetCamera.z=avatar.position.z-dx*sn+dz*cs;targetLook.x=avatar.position.x+lx*cs+lz*sn;targetLook.z=avatar.position.z-lx*sn+lz*cs;}if(camera.zoom!==view.zoom){camera.zoom=view.zoom;camera.updateProjectionMatrix();}renderer.domElement.dataset.cameraYaw=String(viewYaw);renderer.domElement.dataset.cameraZoom=String(view.zoom);
+  const view=hud.camera(!!room);viewYaw=view.yaw;if(!room){const dx=targetCamera.x-avatar.position.x,dz=targetCamera.z-avatar.position.z,lx=targetLook.x-avatar.position.x,lz=targetLook.z-avatar.position.z,cs=Math.cos(viewYaw),sn=Math.sin(viewYaw);targetCamera.x=avatar.position.x+dx*cs+dz*sn;targetCamera.z=avatar.position.z-dx*sn+dz*cs;targetLook.x=avatar.position.x+lx*cs+lz*sn;targetLook.z=avatar.position.z-lx*sn+lz*cs;}const nextZoom=reduced?view.zoom:approach(camera.zoom,view.zoom,8,dt);if(Math.abs(camera.zoom-nextZoom)>.0001){camera.zoom=nextZoom;camera.updateProjectionMatrix();}renderer.domElement.dataset.cameraYaw=String(viewYaw);renderer.domElement.dataset.cameraZoom=String(view.zoom);
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);
   // Keep the avatar readable even beside tall trees at the outer edge.

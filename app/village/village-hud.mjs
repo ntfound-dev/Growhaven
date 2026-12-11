@@ -1,5 +1,6 @@
 import {marketArt} from "../market/market-art.mjs";
 import {growArt} from "../market/grow-conversion-ui.mjs";
+import {clampCameraZoom,nextCameraZoom} from "../ui/camera-gestures.mjs";
 import {mountPlayerSettings} from "../ui/player-settings.mjs";
 import {mountAdventureBag} from "../player/adventure-inventory.mjs";
 import {createRpc,GROW_REALM} from "../chain/gno-rpc.mjs";
@@ -9,7 +10,7 @@ import {mountGameWardrobe} from "../player/game-wardrobe-v015.mjs";
 // Shared controls for Village and both profession estates. Presentation only.
 import {professionResources,renderResourceMetrics} from "../world/profession-resources.mjs";
 import {releaseHome} from "../chain/release-route.mjs";
-export const cameraSettings=(yaw,zoom,indoors=false)=>({yaw:indoors?0:yaw,zoom:Math.max(.75,Math.min(indoors?1.15:1.35,zoom))});
+export const cameraSettings=(yaw,zoom,indoors=false)=>({yaw:indoors?0:yaw,zoom:clampCameraZoom(zoom,indoors)});
 export function mountVillageHUD({doc=document,full,v012,release,estate,trading,openDirectory,openMap,showFeed,guideToExit,guideToReferral,openVisits}){
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-actions"),session=el("village-session-dialog");
  let yaw=0,zoom=1,menuPage="home",growRequest=0,growAccount=null,drawPortrait=null;
@@ -53,7 +54,8 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  el("village-menu-wallet-review").onclick=()=>{menu.close();el("village-wallet-hud").click();};
  el("village-camera-turn").onclick=()=>{yaw=(yaw+Math.PI/2)%(2*Math.PI);};
  const zoomButton=el("village-camera-zoom");
- zoomButton.onclick=()=>{zoom=zoom===1?.75:1;zoomButton.setAttribute("aria-pressed",String(zoom!==1));};
+ function setZoom(value){zoom=clampCameraZoom(value);zoomButton.setAttribute("aria-pressed",String(Math.abs(zoom-1)>.01));zoomButton.title="Zoom "+Math.round(zoom*100)+"%";}
+ zoomButton.onclick=()=>setZoom(nextCameraZoom(zoom));
  el("village-menu-community-open").hidden=!!estate&&release!=="v015";
  el("village-menu-help").href=v012?releaseHome(release):"./world-play.html?realm=full";
  function refresh(){
@@ -89,5 +91,5 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   // Session feedback is rendered by the signed controller, never copied from bag status.
  }
  el("village-session-connect").onclick=()=>void trading.connect(true);
- return {refresh,bindPortrait(fn){drawPortrait=fn;if(menu.open)refresh();},updateQuestHint,dialogsOpen:()=>menu.open||session.open,camera:indoors=>cameraSettings(yaw,zoom,indoors),graphicsHost:full?el("village-graphics-host"):doc.body};
+ return {refresh,rotateCamera(delta){yaw=(yaw+delta+Math.PI*2)%(Math.PI*2);},zoomCamera(factor){setZoom(zoom*factor);},bindPortrait(fn){drawPortrait=fn;if(menu.open)refresh();},updateQuestHint,dialogsOpen:()=>menu.open||session.open,camera:indoors=>cameraSettings(yaw,zoom,indoors),graphicsHost:full?el("village-graphics-host"):doc.body};
 }

@@ -380,3 +380,6 @@ body:has(#station-panel:not([hidden])) #village-wallet-hud{display:none!importan
 
 /* Startup is outside the module graph so a failed import cannot leave a blank scene. */
 
+
+/* Keep browser scrolling and zoom from swallowing in-world pointer gestures. */
+#village-scene>canvas{touch-action:none;user-select:none;-webkit-user-select:none}

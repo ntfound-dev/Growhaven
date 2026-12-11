@@ -1,34 +1,35 @@
+import {landscapeProfile,angularDistance} from "./landscape-profile.mjs";
 import {localHour,skyClock,weatherAt} from "./sky-clock.mjs";
 const TAU=Math.PI*2;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
-const coastMask=a=>smooth((Math.acos(Math.cos(a))-.48)/.29);
+const coastMask=(a,p)=>p.water?smooth((angularDistance(a,p.water.angle)-(p.water.half-.29))/.29):1;
 // Connected ridge bands: broad hills, rugged peaks, and far blue mountains.
 // The eastern sector is a coastal opening, not a ring of separate spheres.
-export function ridgeHeight(angle,layer){
- const a=angle+layer*.51;
+export function ridgeHeight(angle,layer,p=landscapeProfile()){
+ const a=angle+layer*.51+p.offset;
  const major=.50+.20*Math.sin(a*3+1.2)+.14*Math.cos(a*5-.8);
- const detail=.075*Math.sin(a*11+.9)+.055*Math.cos(a*19+2.1);
- return Math.max(.25,(major+detail)*(layer===0?14:layer===1?25:36))*coastMask(angle);
+ const detail=(.075*Math.sin(a*11+.9)+.055*Math.cos(a*19+2.1))*p.roughness;
+ return Math.max(.25,(major+detail)*p.heights[layer])*coastMask(angle,p);
 }
-function ridgeGeometry(T,layer){
+function ridgeGeometry(T,layer,p){
  const segments=112,radii=layer===0?[39,48,57,65]:layer===1?[54,65,77,89]:[73,87,98,111],heights=[0,.62,1,0],positions=[],colors=[],indices=[],color=new T.Color();
- const palette=[[0x76956b,0x547e58],[0x759896,0x527a82],[0x8da9b4,0x678a9e]][layer];
+ const palette=p.palette[layer],dark=new T.Color(palette[1]);
  for(let row=0;row<4;row++)for(let i=0;i<=segments;i++){
   const a=i/segments*TAU,r=radii[row]+(row===0||row===3?0:1.4*Math.sin(a*9+layer));
-  const peak=ridgeHeight(a,layer)*heights[row];
+  const peak=ridgeHeight(a,layer,p)*heights[row];
   positions.push(Math.cos(a)*r,-.10+peak,Math.sin(a)*r);
-  color.set(palette[0]).lerp(new T.Color(palette[1]),clamp(.4+.25*Math.sin(a*8+row)+.12*Math.cos(a*17-row)));colors.push(color.r,color.g,color.b);
+  color.set(palette[0]).lerp(dark,clamp(.4+.25*Math.sin(a*8+row)+.12*Math.cos(a*17-row)));colors.push(color.r,color.g,color.b);
  }
  for(let row=0;row<3;row++)for(let i=0;i<segments;i++){
   const a=(row*(segments+1))+i,b=a+1,c=a+segments+1,d=c+1;indices.push(a,b,c,b,d,c);
  }
  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(positions,3));g.setAttribute("color",new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();return g;
 }
-function coastGeometry(T){
+function coastGeometry(T,p){
  const points=[],idx=[],n=64;for(let i=0;i<=n;i++){
-  const a=-.77+i/n*1.54,inner=41+1.3*Math.sin(a*10)+.9*Math.cos(a*17);
-  for(const r of [inner,118])points.push(Math.cos(a)*r,.035,Math.sin(a)*r);
+  const water=p.water,a=water.angle-water.half+i/n*water.half*2,inner=water.inner+1.3*Math.sin(a*10)+.9*Math.cos(a*17),outer=water.kind==="lake"?water.outer-9*Math.pow(Math.abs(i/n*2-1),3):water.outer;
+  for(const r of [inner,outer])points.push(Math.cos(a)*r,.035,Math.sin(a)*r);
   if(i<n){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}
  }
  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(points,3));g.setIndex(idx);g.computeVertexNormals();return g;
@@ -79,13 +80,14 @@ function rainEffect(T,scene,mobile){
   geo.attributes.position.needsUpdate=true;
  };
 }
-export function makeAtmosphere(T,scene,{mobile=false,reduced=false,sun=null,hemisphere=null}={}){
+export function makeAtmosphere(T,scene,{mobile=false,reduced=false,sun=null,hemisphere=null,role="village"}={}){
+ let profile=landscapeProfile(role);
  const u={horizon:{value:new T.Color()},zenith:{value:new T.Color()},ground:{value:new T.Color()},cloudColor:{value:new T.Color()},solar:{value:new T.Vector3()},lunar:{value:new T.Vector3()},clock:{value:0},storm:{value:0},night:{value:0}};
  const sky=new T.Mesh(new T.SphereGeometry(95,32,16),new T.ShaderMaterial({uniforms:u,vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,fog:false}));
  sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);
- const ranges=[0,1,2].map(layer=>{const m=new T.Mesh(ridgeGeometry(T,layer),new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:T.DoubleSide,fog:true}));scene.add(m);return m;});
+ const ranges=[0,1,2].map(layer=>{const m=new T.Mesh(ridgeGeometry(T,layer,profile),new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:T.DoubleSide,fog:true}));scene.add(m);return m;});
  const waterU={clock:{value:0},tint:{value:new T.Color(0x78aeb9)},glint:{value:.7}};
- const sea=new T.Mesh(coastGeometry(T),new T.ShaderMaterial({
+ const sea=new T.Mesh(profile.water?coastGeometry(T,profile):new T.BufferGeometry(),new T.ShaderMaterial({
  uniforms:waterU,side:T.DoubleSide,
  vertexShader:"varying vec3 world; void main(){world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
  fragmentShader:`varying vec3 world; uniform float clock,glint; uniform vec3 tint;
@@ -93,11 +95,11 @@ export function makeAtmosphere(T,scene,{mobile=false,reduced=false,sun=null,hemi
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`}));
- scene.add(sea);
- const drawRain=rainEffect(T,scene,mobile),scratch=new T.Color(),overcast=new T.Color(0x7c8795),fogNight=new T.Color(0x45576a),nightLand=new T.Color(0x52698b),dayLand=new T.Color(0xffffff),waterDay=new T.Color(0x6fa6b7),waterNight=new T.Color(0x233d60),cloudDay=new T.Color(0xf4f1e8),cloudNight=new T.Color(0x3e506c);
+ sea.visible=!!profile.water;scene.add(sea);
+ const drawRain=rainEffect(T,scene,mobile),scratch=new T.Color(),overcast=new T.Color(0x7c8795),fogNight=new T.Color(0x45576a),nightLand=new T.Color(0x52698b),dayLand=new T.Color(0xffffff),waterDay=new T.Color(profile.water?.color??0x6fa6b7),waterNight=new T.Color(0x233d60),cloudDay=new T.Color(0xf4f1e8),cloudNight=new T.Color(0x3e506c);
  let lastSecond=-1,state=null,rain=0;
  const blendColor=(value,key,clock)=>value.setHex(clock.a[key]).lerp(scratch.setHex(clock.b[key]),clock.blend);
- return {update(camera,t,{now=Date.now(),dt=.016,player=null,indoors=false}={}){
+ return {setRole(role){const next=landscapeProfile(role);if(next===profile)return;profile=next;for(const [layer,m] of ranges.entries()){m.geometry.dispose();m.geometry=ridgeGeometry(T,layer,profile);}sea.geometry.dispose();sea.geometry=profile.water?coastGeometry(T,profile):new T.BufferGeometry();sea.visible=!!profile.water;waterDay.setHex(profile.water?.color??0x6fa6b7);lastSecond=-1;},update(camera,t,{now=Date.now(),dt=.016,player=null,indoors=false}={}){
   sky.position.copy(camera.position);
   // A bounded monotonic drift within each session; reduced-motion users get a static sky.
   const drift=reduced?0:t%86400;u.clock.value=drift;waterU.clock.value=drift;

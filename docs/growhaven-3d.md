@@ -33,3 +33,15 @@ Approach the bed to sleep. Both character genders use the same eye and body anim
 - Latest screenshot and CI evidence: [Browser workflow](https://github.com/ntfound-dev/Growhaven/actions/workflows/browser-acceptance.yml). Verify the commit SHA before comparing images.
 
 Audit checklist: both genders; full sleep and wake sequence; no duplicated quilt, stable furniture and collision; opaque restored exterior; four independent HUD visibility combinations; portrait, landscape and desktop; dawn, night and rain; shared scene modules during travel; no changes to signing or contracts. Dedicated before/after screenshots of sleep and night lighting are still outstanding. The historical screenshots linked above do not prove those new states. Archived contract and documentation history remains isolated; only superseded active scene code was replaced.
+
+### Regional landscapes
+
+| Estate | Surroundings |
+| --- | --- |
+| Farmer | Green rolling hills, broadleaf woodland and cultivated greens |
+| Rancher | Low open hills, sparse trees, warmer grass and a distant lake |
+| Chef | Coastal views, maple-rich woodland and more flowering ground cover |
+| Craftsman | Steeper rocky ridges, conifer woodland and muted greens |
+| Village | Mixed woodland and coastal mountain panorama |
+
+The single `landscape-profile.mjs` catalogue drives the owner and visitor scenes. Farm workspace changes replace the panorama and woodland buffers instead of adding another active backdrop. Weather, daylight, lighting, map geometry and contract rules remain shared. Local resource tree IDs are retained. Visual inspection of the latest regional panorama screenshots is pending CI.

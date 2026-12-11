@@ -1,3 +1,4 @@
+import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
 import {buildAvatarEyes} from "../player/avatar-eyes.mjs";
@@ -244,7 +245,8 @@ async function startScene(){
  let seed=49371;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
  const obstacles=[],animate=[],paved=[],treeCrowns=[],plantFootprints=[];
- const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced,sun,hemisphere:hemi});
+ const landscape=landscapeProfile(estate?.role??"village");renderer.domElement.dataset.landscape=landscape.id;
+ const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced,sun,hemisphere:hemi,role:landscape.id});
  const nightLighting=mountNightLighting(T,scene,{mobile:mobileRender});
  const wood=0x79563b,cream=0xe4d0a7,trim=0xc4a06b;
  function tex(kind,repeats){
@@ -253,7 +255,7 @@ async function startScene(){
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=(y*size+x)*4,cellX=(x+((y>>5)%2)*16)%32,cellY=y%32;const edge=kind==="stone"&&(cellX<2||cellY<2);const variation=edge?-24:kind==="stone"?Math.sin((x>>5)*17+(y>>5)*41)*10+(rand()-.5)*9:Math.sin(x*.07)*Math.cos(y*.06)*7+(rand()-.5)*14;for(let k=0;k<3;k++)bytes[i+k]=Math.max(0,Math.min(255,base[k]+variation));bytes[i+3]=255;}
   const t=new T.DataTexture(bytes,size,size,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeats,repeats);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;
  }
- const grassMat=new T.MeshStandardMaterial({map:turfTexture(T,renderer),roughness:1,vertexColors:true});
+ const grassMat=new T.MeshStandardMaterial({map:turfTexture(T,renderer),color:landscape.grass,roughness:1,vertexColors:true});
  const oldStoneMat=new T.MeshStandardMaterial({map:tex("stone",4),roughness:1});
  const oldPathMat=new T.MeshStandardMaterial({map:tex("path",5),roughness:1});
  const publicPaving=v012&&!estate?createVillagePaving(T,renderer):null;
@@ -293,7 +295,7 @@ async function startScene(){
   // Reserve the whole canopy (including rotation and wind), not just its trunk.
   const point=gardenSpot(x,z,2.35*scale,6.3);if(!point)return null;
   x=point.x;z=point.z;plantFootprints.push({...point,kind:"tree"});
-  const g=group(x,z),variant=Math.abs(Math.round(x*7+z*3)),kind=treeKind(variant),height=kind.height;
+  const g=group(x,z),variant=Math.abs(Math.round(x*7+z*3)),kind=treeKind(landscapeTreeVariant(landscape,variant)),height=kind.height;
   g.scale.setScalar(scale);g.rotation.y=rand()*6.28;
   buildTreeTrunk(T,g,mesh,kind,variant);
   const crown=new T.Group();crown.position.y=height*.72;g.add(crown);
@@ -452,7 +454,7 @@ async function startScene(){
  }
  rail.count=ri;posts.count=pi;stoneFoot.count=fi;
  for(const m of [rail,posts,stoneFoot]){m.castShadow=true;m.receiveShadow=true;m.computeBoundingSphere();scene.add(m);}
- distantWoodland(T,scene,EDGE);
+ distantWoodland(T,scene,EDGE,landscape.id);
  // Bushes outside the perimeter make the fence read as a garden edge, not an
  // invisible collision plane. Scenery outside the map has no interaction.
  const hedge=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),100),hc=new T.Color();
@@ -461,7 +463,7 @@ async function startScene(){
  if(!estate)for(const [x,z,c] of [[-12,-31,0xa4694f],[0,-34,0x718454],[13,-31,0xb18d52],[-32,-9,0x8c7253],[32,-8,0x688a73]]){const g=group(x,z);box(g,0,1.6,0,5.5,3.2,4.5,cream);roof(g,6.2,5.1,3.2,c);box(g,0,1,2.27,1.1,2,.1,wood);for(const a of [-1.6,1.6])box(g,a,1.8,2.28,.75,.85,.08,0x83a6a2);}
  // Dense, clustered meadow with GPU wind. Reserve all road and plaza surfaces,
  // building collision footprints, and station approaches.
- const cover=groundCoverSites({edge:EDGE,count:mobileRender?28:44,seed:estate?.role==="Chef"?631:estate?.role==="Craftsman"?829:441,clear:(x,z,r)=>!overlapsPavement(paved,x,z,r+.3)&&!blocked(x,z,obstacles,r+.3)&&plantFootprints.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+r+.3)&&outdoorApproachClear(x,z,r,outdoorPoints)});
+ const cover=groundCoverSites({edge:EDGE,count:mobileRender?28:44,seed:landscape.seed,flowerRate:landscape.flowerRate,clear:(x,z,r)=>!overlapsPavement(paved,x,z,r+.3)&&!blocked(x,z,obstacles,r+.3)&&plantFootprints.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+r+.3)&&outdoorApproachClear(x,z,r,outdoorPoints)});
  buildGroundCover(T,scene,cover);plantFootprints.push(...cover.map(p=>({...p,kind:"ground-cover"})));
  const meadowRandom=seeded(7751),tufts=[],blooms=[],gridStep=mobileRender?.57:.46,spreadLimit=EDGE+2.6;
  for(let z0=-spreadLimit;z0<spreadLimit;z0+=gridStep)for(let x0=-spreadLimit;x0<spreadLimit;x0+=gridStep){
@@ -475,7 +477,7 @@ async function startScene(){
  }
  const tuftMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:T.DoubleSide,roughness:1}),meadowWind=windGrass(tuftMat,{reduced});
  const blades=new T.InstancedMesh(tuftGeometry(T),tuftMat,tufts.length),dummy=new T.Object3D(),grassTint=new T.Color();
- for(let i=0;i<tufts.length;i++){const p=tufts[i];dummy.position.set(p.x,-.045,p.z);dummy.rotation.set(0,p.angle,0);dummy.scale.set(p.scale,p.h,p.scale);dummy.updateMatrix();blades.setMatrixAt(i,dummy.matrix);blades.setColorAt(i,grassTint.setHSL(.225+.016*(i%4),.49,p.tint));}
+ for(let i=0;i<tufts.length;i++){const p=tufts[i];dummy.position.set(p.x,-.045,p.z);dummy.rotation.set(0,p.angle,0);dummy.scale.set(p.scale,p.h,p.scale);dummy.updateMatrix();blades.setMatrixAt(i,dummy.matrix);blades.setColorAt(i,grassTint.setHSL(landscape.grassHue+.016*(i%4),.49,p.tint));}
  blades.receiveShadow=true;blades.computeBoundingSphere();scene.add(blades);
  const stemBatch=new T.InstancedMesh(new T.CylinderGeometry(.012,.018,1,4),mat(0x598344),blooms.length),petalBatch=new T.InstancedMesh(new T.IcosahedronGeometry(.065,0),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),blooms.length*5);
  for(let i=0;i<blooms.length;i++){const p=blooms[i];dummy.position.set(p.x,p.y/2,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,p.y,1);dummy.updateMatrix();stemBatch.setMatrixAt(i,dummy.matrix);

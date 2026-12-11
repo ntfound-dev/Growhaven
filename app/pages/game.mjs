@@ -1,3 +1,4 @@
+import {landscapeProfile} from "../world/landscape-profile.mjs";
 import {createFarmFoodModels} from "../world/farm-food-models.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
 import {sleepBlend} from "../player/avatar-eyes.mjs";
@@ -37,7 +38,7 @@ import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldC
 import * as T from "three";
 import {readAvatar,avatarStyle} from "../player/player-avatar.mjs";
 import {bindSceneCosmetics} from "../player/scene-cosmetics-v015.mjs";
-import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture} from "../world/environment.mjs";
+import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,mountWoodland} from "../world/environment.mjs";
 import {CROPS,CROP_IDS,VEGETABLES,STORAGE_ITEMS,isSeed,plotCrop,totalSeeds,cropCount} from "../professions/farmer/crops.mjs";
 import {itemArt,seedCards,chooseSeed,seedCountLabel,marketCard} from "../professions/farmer/crop-ui.mjs";
 import {marketArt as fieldItemArt} from "../market/market-art.mjs";
@@ -98,7 +99,7 @@ const camera=new T.PerspectiveCamera(54,1,.1,145);
 const reducedMotion=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const hemisphere=new T.HemisphereLight(0xfff4dd,0x647e52,1.85);scene.add(hemisphere);
 const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);mountGraphics(renderBudget,renderer,sun,{mobile:mobileRender,host:document.querySelector(".camera-tools")});
-const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced:reducedMotion,sun,hemisphere});
+const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced:reducedMotion,sun,hemisphere,role:"farmer"});
 const farmWeather=v012Mode?mountFarmWeather({doc:document,realm:releaseRealm(release)}):null;
 const {mat,mesh,box,cone,ball}=createSceneMeshes(T);
 const {eggModel,milkJug}=createFarmFoodModels({T,box,ball,mesh});
@@ -111,6 +112,9 @@ const activeLayer=layer=>!fullMode||workspaceLayerAllows(activeWorkspace,layer);
 function group(x,z){const g=new T.Group();g.position.set(x,0,z);g.userData.workspaceLayer=buildArea;scene.add(g);return g}
 const groundTex=turfTexture(T,renderer);
 const terrain=new T.Mesh(meadowColors(T,new T.PlaneGeometry(180,180,90,90)),new T.MeshStandardMaterial({map:groundTex,roughness:1,vertexColors:true}));terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;scene.add(terrain);
+const woodland=mountWoodland(T,scene,25,"farmer");
+function applyLandscape(role){const p=landscapeProfile(role);atmosphere.setRole(p.id);woodland.setRole(p.id);terrain.material.color.setHex(p.grass);renderer.domElement.dataset.landscape=p.id;}
+applyLandscape("farmer");
 const dirt=surfaceTexture(T,renderer,"dirt");
 const roadGeo=makeRoadGeometry(T,ROADS);
 const roadSurface=new T.Mesh(roadGeo,new T.MeshStandardMaterial({map:dirt,roughness:1}));roadSurface.receiveShadow=true;scene.add(roadSurface);
@@ -208,7 +212,7 @@ for(let i=0;i<350&&fn<110;i++){const x=(rand()-.5)*50,z=(rand()-.5)*50;if(!inBor
  const y=.19+rand()*.12;instanceAt(flowerStems,fn,x,y/2,z,1,y/.20,1,0,grassTint.set(0x739d48));for(let j=0;j<5;j++){const ang=j*1.256;instanceAt(flowers,fn*5+j,x+Math.cos(ang)*.05,y,z+Math.sin(ang)*.05,1,.58,1,ang,grassTint.set(i%2?0xf3e8b0:0xf3c956))}fn++}
 flowers.count=fn*5;flowerStems.count=fn;if(fullMode){flowers.userData.workspaceLayer="starter";flowerStems.userData.workspaceLayer="starter";}scene.add(flowers,flowerStems);
 // Dedicated ranch meadow uses the ranch layout instead of crop-field exclusions.
-if(fullMode){const ranchClearance=[...ranchLandscapeRects(ROADS,HOUSES),...(v013Mode?annexClearance():[])],ranchMeadow=new T.InstancedMesh(tuftGeometry(T),grassMat,7600);let n=0;let seed=93217;const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};for(let iz=0;iz<meadowGrid;iz++)for(let ix=0;ix<meadowGrid;ix++){if(n>=7600)continue;const x=-26.5+(ix+next())*meadowStep,z=-26.5+(iz+next())*meadowStep;if(next()<.35||blocked(x,z,ranchClearance,.48)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<.65))continue;const size=.72+next()*.45;grassTint.setHSL(.225+next()*.05,.49+next()*.1,.30+next()*.12);instanceAt(ranchMeadow,n++,x,.017,z,size,.16+next()*.16,size,next()*6.283,grassTint);}ranchMeadow.count=n;ranchMeadow.receiveShadow=true;ranchMeadow.userData.workspaceLayer="rancher";scene.add(ranchMeadow);}
+if(fullMode){const ranchClearance=[...ranchLandscapeRects(ROADS,HOUSES),...(v013Mode?annexClearance():[])],ranchMeadow=new T.InstancedMesh(tuftGeometry(T),grassMat,7600);let n=0;let seed=93217;const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};for(let iz=0;iz<meadowGrid;iz++)for(let ix=0;ix<meadowGrid;ix++){if(n>=7600)continue;const x=-26.5+(ix+next())*meadowStep,z=-26.5+(iz+next())*meadowStep;if(next()<.35||blocked(x,z,ranchClearance,.48)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<.65))continue;const size=.72+next()*.45;grassTint.setHSL(landscapeProfile("rancher").grassHue+next()*.05,.49+next()*.1,.30+next()*.12);instanceAt(ranchMeadow,n++,x,.017,z,size,.16+next()*.16,size,next()*6.283,grassTint);}ranchMeadow.count=n;ranchMeadow.receiveShadow=true;ranchMeadow.userData.workspaceLayer="rancher";scene.add(ranchMeadow);}
 const cuttableGrassMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
 const tallGrass=GRASS_PATCHES.map((p,i)=>{const node=group(p.x,p.z),m=new T.InstancedMesh(blades,cuttableGrassMat,52);node.visible=grassPatchClear(p,fullMode);for(let j=0;j<52;j++){const angle=j*2.39996,r=.09+Math.sqrt(j/52)*.86;const size=.68+rand()*.34;grassTint.setHSL(.205+(j%5)*.017,.58,.43+(j%4)*.055);instanceAt(m,j,Math.cos(angle)*r,.02,Math.sin(angle)*r,size,.88+rand()*.54,size,angle,grassTint)}m.receiveShadow=true;m.castShadow=true;node.add(m);return {...p,node,i}});
 buildArea=fullMode?"legacy-ranch":"rancher";
@@ -1108,7 +1112,7 @@ async function refreshRanchAnimals(profile,scope){
 function switchWorkspace(id,profile,announce=true,preview=false){
  const w=professionWorkspaces.find(v=>v.id===id);
  if(!w||(id!=="starter"&&!ownedWorkspaces(profile).some(v=>v.id===id)&&!(preview&&id==="rancher"&&profile?.snapshot?.claimed)))return false;
- ranchPreview=preview&&id==="rancher"&&!ownedWorkspaces(profile).some(v=>v.id==="rancher");activeWorkspace=id;if(v012Mode&&buildMode){buildMode=null;setText("build-toggle","Fences");$("build-toggle").setAttribute("aria-pressed","false");refreshBuild();}
+ ranchPreview=preview&&id==="rancher"&&!ownedWorkspaces(profile).some(v=>v.id==="rancher");activeWorkspace=id;applyLandscape(id);if(v012Mode&&buildMode){buildMode=null;setText("build-toggle","Fences");$("build-toggle").setAttribute("aria-pressed","false");refreshBuild();}
  for(const [layer,root] of layerRoots){if(activeLayer(layer))scene.add(root);else scene.remove(root);}
  syncRoadGeometry(profile);
  clearInput();vx=vz=0;clearRanchWork();cancelChainWork();
@@ -1158,4 +1162,4 @@ $("field-seed-trigger").onclick=()=>{
  if(list.children.length)fieldSeedDialog.showModal();
 };const recoveryDialog=$("full-recovery-dialog"),confirmation=$("full-recovery-confirm"),review=$("full-recovery-submit");$("full-recovery-close").onclick=()=>recoveryDialog.close();$("full-recovery-sync").onclick=async()=>{const b=$("full-recovery-sync");b.disabled=true;try{await chainWorld.refreshPendingView();$("full-recovery-status").textContent=chainWorld.state().lastError||"Farm view refreshed. Wallet review is still required before another transaction.";}finally{b.disabled=false;}};confirmation.onchange=()=>{review.disabled=!confirmation.checked||chainWorld.state().busy;};review.onclick=async()=>{if(!confirmation.checked||chainWorld.state().busy)return;review.disabled=true;confirmation.disabled=true;$("full-recovery-close").disabled=true;$("full-recovery-status").textContent="Refreshing verified chain state…";try{await chainWorld.reviewUnknown(true);if(!chainWorld.state().pending){recoveryDialog.close();if(chainWorld.state().lastError)notify(chainWorld.state().lastError);}else{$("full-recovery-status").textContent="Request remains unresolved. Use advanced recovery tools.";}}finally{confirmation.disabled=false;$("full-recovery-close").disabled=false;review.disabled=!confirmation.checked;}};recoveryDialog.addEventListener("cancel",e=>{if(chainWorld.state().busy)e.preventDefault();});$("full-hud-action").onclick=()=>{const s=chainWorld?.state();if(!s||s.busy||!s.scope||chainWork||homeBusy())return;$("chain-world-panel").open=false;if(s.pending?.state==="request"){clearInput();vx=vz=0;$("full-recovery-confirm").checked=false;$("full-recovery-submit").disabled=true;$("full-recovery-status").textContent=s.lastError||"";$("full-recovery-dialog").showModal();return;}if(s.pending){$("chain-check").click();return;}if(s.snapshot?.claimed===false){$("chain-claim").click();return;}if(s.snapshot?.claimed){$("world-open-panel").click();return;}$("chain-refresh").click();};$("chain-review-link").href="./world-play.html?realm=full";$("world-actions-link").href="./world-play.html?realm=full";$("farm-scope-note").textContent="Manage your wallet and refresh your farm.";}
 $("chain-switch").href="./";$("chain-switch").textContent="Main menu";
-if(!fullMode){if(worldMode&&requestedRanch){const p=BARN_APPROACHES.find(p=>p.kind==="cow");player.position.set(p.x,0,p.z);camera.position.set(p.x,7.6,p.z+9.8);}else camera.position.set(0,7.6,14.8);}frame();
+if(!fullMode){if(worldMode&&requestedRanch){applyLandscape("rancher");const p=BARN_APPROACHES.find(p=>p.kind==="cow");player.position.set(p.x,0,p.z);camera.position.set(p.x,7.6,p.z+9.8);}else camera.position.set(0,7.6,14.8);}frame();

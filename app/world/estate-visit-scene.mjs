@@ -1,3 +1,4 @@
+import {landscapeProfile,landscapeTreeVariant} from "./landscape-profile.mjs";
 import {buildFarmCottage} from "./farm-cottage.mjs";
 import {buildEstateHome} from "./estate-home.mjs";
 import {createFarmFoodModels} from "./farm-food-models.mjs";
@@ -41,7 +42,8 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
  const hemisphere=new T.HemisphereLight(0xfff1d8,0x657b55,2.2);scene.add(hemisphere);scene.fog=new T.Fog(0xdce7ca,48,140);
  const light=new T.DirectionalLight(0xffefd4,2);light.position.set(8,16,12);scene.add(light);
  const layout=visitLayout(view.role),edge=layout.edge,obstacles=visitObstacles(layout);
- const atmosphere=makeAtmosphere(T,scene,{mobile:true,reduced:matchMedia("(prefers-reduced-motion: reduce)").matches,sun:light,hemisphere});
+ const landscape=landscapeProfile(view.role);renderer.domElement.dataset.landscape=landscape.id;
+ const atmosphere=makeAtmosphere(T,scene,{role:landscape.id,mobile:true,reduced:matchMedia("(prefers-reduced-motion: reduce)").matches,sun:light,hemisphere});
  function mesh(geo,color,x,y,z,parent=scene){
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}));m.position.set(x,y,z);parent.add(m);return m;
  }
@@ -77,8 +79,8 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
  }
  if(layout.estate)mountVisitEstateDecor(T,scene,layout,obstacles);
  const plantMesh=(p,geo,c,x,y,z)=>mesh(geo,c,x,y,z,p);
- for(let i=0;i<16;i++){const a=i*Math.PI/8,r=edge+1.6,root=new T.Group(),kind=treeKind(i);root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(root);buildTreeTrunk(T,root,plantMesh,kind,i);const crown=new T.Group();root.add(crown);crown.position.y=kind.height*.72;buildCanopy(T,crown,plantMesh,kind,{mobile:true,variant:i});}
- distantWoodland(T,scene,edge);const nightLighting=mountNightLighting(T,scene,{mobile:true});
+ for(let i=0;i<16;i++){const a=i*Math.PI/8,r=edge+1.6,root=new T.Group(),kind=treeKind(landscapeTreeVariant(landscape,i));root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(root);buildTreeTrunk(T,root,plantMesh,kind,i);const crown=new T.Group();root.add(crown);crown.position.y=kind.height*.72;buildCanopy(T,crown,plantMesh,kind,{mobile:true,variant:i});}
+ distantWoodland(T,scene,edge,landscape.id);const nightLighting=mountNightLighting(T,scene,{mobile:true});
  // Confirmed snapshot markers on shared map coordinates, not live host activity.
  let snapshotGroup=null,snapshotHeight=0,snapshotKey=null;
  function disposeGroup(group){group?.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});group?.removeFromParent();}

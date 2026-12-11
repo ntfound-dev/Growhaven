@@ -16,7 +16,7 @@ const profiles={
 };
 export function canopyProfile(kind){return profiles[kind.name];}
 const cache=new WeakMap();
-function crownGeometry(T,kind,mobile){
+export function crownGeometry(T,kind,mobile){
  let shapes=cache.get(T);if(!shapes){shapes=new Map();cache.set(T,shapes);}
  const key=kind.name+":"+mobile;if(shapes.has(key))return shapes.get(key);
  const rings=canopyProfile(kind),segments=mobile?10:14,vertices=[],indices=[];
@@ -78,13 +78,13 @@ export function buildShrub(T,group,mesh,scale=1,variant=0){
 }
 
 // A compact fern/flower patch batch. No extra colliders or harvestable items.
-export function groundCoverSites({seed=631,edge=25,count=32,clear}){
+export function groundCoverSites({seed=631,edge=25,count=32,clear,flowerRate=3}){
  let state=seed>>>0;const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
  const sites=[];
  for(let i=0;i<count*30&&sites.length<count;i++){
   const x=(random()*2-1)*(edge-.7),z=(random()*2-1)*(edge-.7),r=.5+random()*.20;
   if(!clear(x,z,r)||sites.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+r+.8))continue;
-  sites.push({x,z,r,angle:random()*Math.PI*2,kind:sites.length%3===0?"flowers":"fern"});
+  sites.push({x,z,r,angle:random()*Math.PI*2,kind:sites.length%flowerRate===0?"flowers":"fern"});
  }
  return sites;
 }

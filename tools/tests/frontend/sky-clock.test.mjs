@@ -30,3 +30,11 @@ test("road lanterns stay outside pavement, spaced and clear of reserved sites",(
  for(let i=0;i<sites.length;i++)for(let j=i+1;j<sites.length;j++)assert.ok(Math.hypot(sites[i].x-sites[j].x,sites[i].z-sites[j].z)>=7*.76);
 });
 test("light emitter never mutates a shared material",()=>{const material={emissiveIntensity:0,clone:()=>({emissive:{setHex(){}},emissiveIntensity:0})},mesh={material,userData:{}};markNightEmitter(mesh,"street");assert.notEqual(mesh.material,material);assert.equal(mesh.userData.nightEmitter,"street");});
+
+import {LANDSCAPES,landscapeProfile,landscapeTreeVariant} from "../../../app/world/landscape-profile.mjs";
+test("each profession has its own panorama without changing the shared clock",()=>{
+ assert.equal(landscapeProfile("starter"),LANDSCAPES.farmer);assert.equal(landscapeProfile("Rancher"),LANDSCAPES.rancher);assert.equal(landscapeProfile("Chef"),LANDSCAPES.chef);assert.equal(landscapeProfile("Craftsman"),LANDSCAPES.craftsman);
+ const roles=Object.values(LANDSCAPES);assert.equal(new Set(roles.map(p=>JSON.stringify(p.palette))).size,5);assert.equal(new Set(roles.map(p=>ridgeHeight(Math.PI,1,p))).size,5);
+ assert.ok(LANDSCAPES.craftsman.heights[2]>LANDSCAPES.rancher.heights[2]);assert.equal(LANDSCAPES.chef.water.kind,"sea");assert.equal(LANDSCAPES.rancher.water.kind,"lake");assert.equal(LANDSCAPES.farmer.water,null);assert.equal(LANDSCAPES.craftsman.water,null);
+ for(const p of roles){assert.ok(landscapeTreeVariant(p,-1)>=0&&landscapeTreeVariant(p,-1)<=3);if(p.water)assert.equal(ridgeHeight(p.water.angle,1,p),0);}
+});

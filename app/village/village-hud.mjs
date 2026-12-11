@@ -1,5 +1,6 @@
 import {marketArt} from "../market/market-art.mjs";
 import {growArt} from "../market/grow-conversion-ui.mjs";
+import {mountPlayerSettings} from "../ui/player-settings.mjs";
 import {mountAdventureBag} from "../player/adventure-inventory.mjs";
 import {createRpc,GROW_REALM} from "../chain/gno-rpc.mjs";
 import {parseGrowAmount,GROW_MAX} from "../chain/grow-contract.mjs";
@@ -13,6 +14,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-actions"),session=el("village-session-dialog");
  let yaw=0,zoom=1,menuPage="home",growRequest=0,growAccount=null,drawPortrait=null;
  for(const img of menu.querySelectorAll("[data-currency-art]"))img.src=img.dataset.currencyArt==="coin"?marketArt("coins"):growArt;
+ mountPlayerSettings(menu.querySelector('[data-menu-page="settings"]'));
  const inventoryView=mountAdventureBag(el("adventure-bag")),pages=[...menu.querySelectorAll("[data-menu-page]")];
  function selectMenu(page){menuPage=page;for(const p of pages)p.hidden=p.dataset.menuPage!==page;el("village-menu-title").textContent=({home:"Menu",wallet:"Wallet",character:"Character",inventory:"Inventory",community:"Community",settings:"Settings"})[page];menu.scrollTop=0;if(page==="inventory"){inventoryView.reset();refresh();}if(page==="settings"){const graphics=el("graphics-menu");if(graphics)graphics.open=true;}if(page==="wallet"||page==="character")refresh();}
  for(const b of menu.querySelectorAll("[data-menu-open]"))b.onclick=()=>selectMenu(b.dataset.menuOpen);

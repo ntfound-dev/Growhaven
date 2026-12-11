@@ -83,3 +83,7 @@
  dialog,dialog[open],dialog::backdrop,#station-panel,.entry-screen{animation:none;transition:none}
  :is(dialog,#station-panel,.storage-notice,.player-account,.movement,#village-game-hud) :is(button,a){transition:none}
 }
+
+/* Player preference is additive to the system reduced-motion setting. */
+html[data-reduce-ui-motion=true] :is(dialog,dialog[open],#station-panel,.entry-screen,.entry-shell,.entry-progress span),html[data-reduce-ui-motion=true] dialog::backdrop{animation:none;transition:none}
+html[data-reduce-ui-motion=true] :is(dialog,#station-panel,.storage-notice,.player-account,.movement,#village-game-hud) :is(button,a){animation:none;transition:none}

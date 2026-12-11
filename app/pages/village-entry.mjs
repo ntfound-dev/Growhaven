@@ -1,9 +1,11 @@
+import {applyMotionPreference} from "../ui/player-settings.mjs";
 import {revealScene} from "../ui/scene-reveal.mjs";
 // Keep startup feedback available even if a dependency fails to import.
 const loading=document.getElementById("village-loading");
 const message=document.getElementById("village-loading-message");
 const reload=document.getElementById("village-reload");
 const home=document.getElementById("village-loading-home");
+applyMotionPreference();
 let ready=false;
 function fail(){
  if(ready||!loading.isConnected)return;

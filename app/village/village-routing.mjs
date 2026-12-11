@@ -9,15 +9,15 @@ export function onVillagePavement(p,paving,margin=.15){
   if(!len)return false;
   const x=p.x-r.ax,z=p.z-r.az;
   const along=(x*dx+z*dz)/len,across=Math.abs(x*dz-z*dx)/len;
-  return along>=-0.25&&along<=len+0.25&&across<=r.w/2-margin;
+  return along>=margin-.4&&along<=len+.4-margin&&across<=r.w/2-margin;
  });
 }
 export function createVillageRouter({paving,obstacles,edge,step=.5}){
  const limit=Math.floor((edge-.4)/step),width=2*limit+1,size=width*width;
  const point=i=>({x:(i%width-limit)*step,z:(Math.floor(i/width)-limit)*step});
- const walkable=p=>Math.abs(p.x)<=edge-.38&&Math.abs(p.z)<=edge-.38&&onVillagePavement(p,paving)&&!blocked(p.x,p.z,obstacles,.46);
+ const walkable=p=>Math.abs(p.x)<=edge-.38&&Math.abs(p.z)<=edge-.38&&onVillagePavement(p,paving,.28)&&!blocked(p.x,p.z,obstacles,.46);
  const segment=(a,b,road=true)=>{
-  const n=Math.max(1,Math.ceil(distance(a,b)/.2));
+  const n=Math.max(1,Math.ceil(distance(a,b)/.08));
   for(let i=0;i<=n;i++){const t=i/n,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};
    if(road?!walkable(p):blocked(p.x,p.z,obstacles,.46))return false;
   }
@@ -65,7 +65,7 @@ export function createVillageRouter({paving,obstacles,edge,step=.5}){
   raw.reverse();if(onRoad)raw.unshift(start);if(endOnRoad)raw.push(destination);
   // Remove grid stair-steps only if the complete segment stays on clear paving.
   const path=[raw[0]];
-  for(let i=0;i<raw.length-1;){let j=raw.length-1;while(j>i+1&&!segment(raw[i],raw[j]))j--;path.push(raw[j]);i=j;}
+  for(let i=0;i<raw.length-1;){let j=raw.length-1;while(j>i+1&&!segment(raw[i],raw[j]))j--;if(distance(path[path.length-1],raw[j])>1e-8)path.push(raw[j]);i=j;}
   const length=path.slice(1).reduce((sum,p,i)=>sum+distance(path[i],p),0);
   return {path,length,joinRoad:!onRoad};
  }};

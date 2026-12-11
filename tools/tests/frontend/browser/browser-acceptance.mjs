@@ -1,3 +1,4 @@
+import {readThreeModule} from "./three-module.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -12,7 +13,7 @@ assert.equal(overlapsPavement([{x:0,z:0,r:9.3}],9.75,0,.62),true);
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
 const out="browser-evidence";
 await mkdir(out,{recursive:true});
-const three=await readFile(new URL("../../../node_modules/three/build/three.module.js",import.meta.url));
+const three=await readThreeModule();
 const allCases=[
  {name:"desktop-1440",width:1440,height:900,mobile:false},
  {name:"desktop-1280",width:1280,height:720,mobile:false},

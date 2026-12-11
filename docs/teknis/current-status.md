@@ -1,5 +1,7 @@
 # Release status
 
+Tools relocation CI (8dc9a97): frontend, backend, API, gas/storage and market audit passed. Browser runners used an incorrect node_modules path; the fix resolves Three.js via its package exports and restores the historical launcher fixture inside its original container. Remote browser verification is pending. Historical V014/V015 source guards and Onyx RPC timeouts remain unresolved.
+
 Repository layout: tools/ contains script, release and tests. Test runners and standalone benchmarks now live under tests; native Gno package tests remain in place. Frontend, backend and API have independent automatic workflows. The main contract regression is manual; targeted workflows retain their configured triggers. The local 555-test suite, production build and deployment gate checks passed. Frontend, backend (Redis), API (HTTP load) and V0.1.3 browser CI passed for 6043d03. Mobile browser legacy-settings timeouts, historical source-diff guards and Onyx RPC timeouts remain open. See [test results](../../tools/tests/README.md#test-results) for the commit-specific CI record.
 
 Frontend refactor: seven planned stages completed in source. Audit fixes the order/barter confirmation callback and earlier-world catalog references, removes circular shop imports, and adds undefined-identifier and import-cycle gates. Local checks and production build pass; verify latest browser CI and deployment before release. Large scene controllers remain maintenance debt.

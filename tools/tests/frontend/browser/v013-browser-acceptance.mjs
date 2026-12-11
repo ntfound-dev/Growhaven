@@ -1,11 +1,12 @@
+import {readThreeModule} from "./three-module.mjs";
 import assert from "node:assert/strict";
-import {mkdir,readFile} from "node:fs/promises";
+import {mkdir} from "node:fs/promises";
 import {chromium} from "playwright";
 import {WORLD_V013_REALM,MARKET_V013_REALM} from "../../../../app/chain/gno-rpc.mjs";
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
 const account="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";
 const typed=s=>"("+JSON.stringify(s)+" string)";
-const three=await readFile(new URL("../../../node_modules/three/build/three.module.js",import.meta.url));
+const three=await readThreeModule();
 await mkdir("browser-evidence",{recursive:true});
 const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 try{

@@ -1,8 +1,9 @@
+import {readThreeModule} from "./three-module.mjs";
 import assert from "node:assert/strict";
-import {mkdir,readFile} from "node:fs/promises";
+import {mkdir} from "node:fs/promises";
 import {chromium} from "playwright";
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
-const three=await readFile(new URL("../../../node_modules/three/build/three.module.js",import.meta.url));
+const three=await readThreeModule();
 await mkdir("browser-evidence",{recursive:true});
 async function captureDialog(page,id,name){const modal=page.locator(id);await modal.waitFor({state:"visible"});const layout=await modal.evaluate(e=>{const r=e.getBoundingClientRect(),header=e.querySelector("header"),style=getComputedStyle(e),primary=[...e.querySelectorAll(".game-primary,.game-primary-fallback")].filter(b=>b.getClientRects().length&&getComputedStyle(b).backgroundColor==="rgb(86, 115, 75)");return {width:innerWidth,left:r.left,right:r.right,scroll:e.scrollWidth,client:e.clientWidth,font:style.fontSize,header:getComputedStyle(header).backgroundColor,backdrop:getComputedStyle(e,"::backdrop").backgroundColor,modal:e.matches(":modal"),primary:primary.length,primaryHeight:primary[0]?.getBoundingClientRect().height??0};});assert.equal(layout.width,360);assert.ok(layout.left>=0&&layout.right<=360&&layout.scroll<=layout.client+1,JSON.stringify(layout));assert.equal(layout.font,"14px");assert.equal(layout.header,"rgb(107, 74, 43)");assert.match(layout.backdrop,/^rgba\(22, 27, 21, 0\.72/);assert.equal(layout.modal,true);assert.ok(layout.primary<=1);if(layout.primary)assert.ok(layout.primaryHeight>=54);await page.screenshot({path:"browser-evidence/round1-"+name+"-360.png"});}
 

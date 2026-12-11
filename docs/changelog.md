@@ -1,5 +1,7 @@
 # Changelog
 
+- Resolve the installed Three.js module from browser acceptance tests without directory-depth assumptions; restore the legacy regression launcher inside the onboarding container.
+
 - Group development scripts, release tools and standalone tests under tools; preserve independent test suites and make million-entry benchmarks manual.
 
 - Group test suites by frontend, backend, API and contracts; move browser and Gno test runners and standalone benchmarks under tests. Organize development and release tools, preserve manual contract gates and separate automatic CI workflows.

@@ -6,6 +6,7 @@ on:
     paths:
       - 'app/**'
       - 'tools/script/frontend/public-release.mjs'
+      - 'tools/script/frontend/install-chromium.sh'
       - 'tools/tests/frontend/browser/v013-browser-acceptance.mjs'
       - 'tools/tests/frontend/browser/onboarding-browser-acceptance.mjs'
       - 'tools/tests/frontend/browser/v013-panel-acceptance.mjs'
@@ -24,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm ci --include=dev && npm run build && npx playwright install --with-deps chromium
+      - run: npm ci --include=dev && npm run build && bash tools/script/frontend/install-chromium.sh
       - name: Verify production-built candidate without blockchain writes
         run: |
           GROWHAVEN_SERVE_DIST=1 npm run dev > /tmp/growhaven-v013.log 2>&1 &

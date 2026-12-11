@@ -44,7 +44,7 @@ jobs:
         run: npx --no-install esbuild app/chain/gameplay-sdk-entry.mjs --bundle --format=esm --platform=browser --target=es2022 --inject:app/chain/gameplay-buffer-shim.mjs --alias:crypto=./app/chain/gameplay-crypto-shim.mjs --outfile=/tmp/growhaven-gameplay-sdk.mjs
       - name: Verify actual SDK in Chromium (no wallet or chain writes)
         run: |
-          npx playwright install --with-deps chromium
+          bash tools/script/frontend/install-chromium.sh
           node tools/tests/frontend/browser/gameplay-sdk-proof.mjs /tmp/growhaven-gameplay-sdk.mjs
   chromium:
     runs-on: ubuntu-24.04 # Playwright 1.56.1 supports Noble; latest moved to 26.04
@@ -66,7 +66,7 @@ jobs:
       - name: Build and install Chromium
         run: |
           npm run build -- --legacy-regression
-          npx playwright install --with-deps chromium
+          bash tools/script/frontend/install-chromium.sh
       - name: Run selected browser acceptance shard
         env:
           GROWHAVEN_TEST_SUITE: ${{ matrix.suite }}
@@ -103,7 +103,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm ci --include=dev && npm run build -- --v012-regression && npx playwright install --with-deps chromium
+      - run: npm ci --include=dev && npm run build -- --v012-regression && bash tools/script/frontend/install-chromium.sh
       - name: Verify selected estate shard without wallet or chain writes
         env:
           GROWHAVEN_ESTATE_SHARD: ${{ matrix.shard }}

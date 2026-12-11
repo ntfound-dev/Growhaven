@@ -69,3 +69,13 @@ export async function readEstateSceneV015({account,owner,rpc=createRpc()}={}){
  if(confirmed.chainId!==GNO_CHAIN_ID||!Number.isSafeInteger(confirmed.height)||confirmed.height<view.height)throw Error("Estate network changed");
  return Object.freeze({...view,height:confirmed.height,visual});
 }
+
+// The owner control reads its own scope; no wallet or host impersonation.
+export async function readOwnVisitPermissionV015(scope,rpc=createRpc()){
+ if(scope?.realm!==WORLD_V015_REALM||scope.chainId!==GNO_CHAIN_ID||!validAddress(scope.account))throw Error("Invalid estate owner scope");
+ const network=await rpc.status();
+ if(network.chainId!==GNO_CHAIN_ID||!Number.isSafeInteger(network.height)||network.height<1)throw Error("Invalid visit network");
+ const raw=String(await rpc.queryRealm(WORLD_V015_REALM,"CanVisit",scope.account)).trim();
+ if(raw!=="(true bool)"&&raw!=="(false bool)")throw Error("Invalid visit permission");
+ return raw==="(true bool)";
+}

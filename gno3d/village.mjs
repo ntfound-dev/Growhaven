@@ -74,7 +74,7 @@ if(full){document.body.dataset.sharedHud="true";el("village-wallet-details").que
 const livestock=mountLivestockPresentation(trading,{full,v012,onExchange:()=>openExchange("assets"),onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});
 const descriptions={home:"Rest and recover your character in your private cottage.",market:"Shop for supplies or sell your harvest.",quests:v012?"Requests, barter, village rankings and invitations.":"Help your neighbours and earn Coin.",ranks:v012?"Visit the GROW player market and exchange Coin.":"Celebrate the village’s best farmers and makers.",well:"One building for cooking, meals, drinks and shared storage.",kitchen:"Walk inside to prepare meals with your ingredients.",workshop:"Walk inside to craft goods using your supplies.",warehouse:"Walk inside to view and manage your shared stock.",assets:"Animals, property, tools and vehicles.",farm:"Return to your homestead.",ranch:"Follow the west road to visit the ranch. Animal care requires the Rancher profession."};
 const directory=mountVillageDirectory(el("directory"),STATIONS,choose,{estate:!!estate,v012});
-const estateVisits=mountEstateVisitDirectory(el("estate-visit-directory"),{worldState:()=>trading.state()});
+const estateVisits=mountEstateVisitDirectory(el("estate-visit-directory"),{worldState:()=>trading.state(),submitPermission:command=>trading.submitAsset(command)});
 const leaderboard=mountLeaderboard(el("station-data"),{extended:v012,separateReferral:v012,realm,submit:command=>trading.submitAsset(command),canSubmit:()=>{const s=trading.state();return !!s.scope&&!s.busy&&!s.pending;}});
 let questBoards=null;
 const isQuestRanking=()=>v012&&selected?.id==="quests"&&["rankings","referral"].includes(stationView);
@@ -661,7 +661,7 @@ async function startScene(){
  addEventListener("blur",clearMovement);addEventListener("pagehide",clearMovement);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearMovement();});
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
  resize();addEventListener("resize",resize);let last=performance.now();const targetCamera=new T.Vector3(),targetLook=new T.Vector3();let markerX=null,markerY=null,viewYaw=0;document.addEventListener("visibilitychange",()=>renderBudget.reset());
- function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(document.hidden){renderBudget.reset();return;}renderBudget.frame(now);
+ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(document.hidden||estateVisits.isOpen()){clearMovement();renderBudget.reset();return;}renderBudget.frame(now);
   const paused=!!exchange?.isOpen()||el("town-feed").open||!el("station-panel").hidden||hud.dialogsOpen();if(paused&&(pointer!==null||pressed.size))clearMovement();
   const input=paused?{x:0,z:0}:worldInput(Number(pressed.has("right"))-Number(pressed.has("left"))+analog.x,Number(pressed.has("down"))-Number(pressed.has("up"))+analog.y,viewYaw);
   if(cafeMode&&Math.hypot(input.x,input.z)>.15){stopCafe();if(cafeMode?.kind==="sit")stopCafe();}

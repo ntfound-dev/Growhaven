@@ -1,18 +1,37 @@
-import {findEstateVisitV015,readEstateSceneV015} from "../chain/estate-visit-v015.mjs";
+import {findEstateVisitV015,readEstateSceneV015,readOwnVisitPermissionV015} from "../chain/estate-visit-v015.mjs";
 import {mountVisitScene,validVisitScene} from "./estate-visit-scene.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 // Public directory preview only. Never substitutes a host's inventory or
 // wallet for the viewer's own scope, and never signs or changes profession.
-export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV015,readScene=readEstateSceneV015}={}){
+export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV015,readScene=readEstateSceneV015,readPermission=readOwnVisitPermissionV015,submitPermission}={}){
  const doc=root.ownerDocument,form=doc.createElement("form"),label=doc.createElement("label"),input=doc.createElement("input"),button=doc.createElement("button"),status=doc.createElement("p"),result=doc.createElement("div");
  label.textContent="Player username or wallet";input.required=true;input.maxLength=64;input.autocomplete="off";label.append(input);
  button.type="submit";button.textContent="Find estate";status.setAttribute("role","status");
  const heading=doc.createElement("summary");heading.textContent="Visit a player";form.append(label,button);root.replaceChildren(heading,form,status,result);
- let owner=null,epoch=0,busy=false,visible=false,activeVisit=null;
+ const permission=doc.createElement("button"),permissionNote=doc.createElement("p");
+ permission.type="button";permission.textContent="Check my visit permission";permissionNote.setAttribute("role","status");
+ root.insertBefore(permission,form);root.insertBefore(permissionNote,form);
+ let owner=null,epoch=0,busy=false,visible=false,activeVisit=null,permissionValue=null,permissionBusy=false;
+ permission.onclick=async()=>{
+  const current=scope();if(!current||permissionBusy||busy||!visible)return;
+  const ticket=epoch;permissionBusy=true;sync(visible);
+  try{
+   if(permissionValue!==null&&typeof submitPermission==="function"){
+    const allowed=!permissionValue;
+    if(!confirm(allowed?"Allow other players to visit your estate?":"Close your estate to visitors?"))return;
+    await submitPermission({action:"SetVisitPermission",args:[allowed]});
+   }
+   const value=await readPermission(current);
+   if(ticket!==epoch||scope()?.account!==current.account)return;
+   permissionValue=value;permissionNote.textContent=value?"Your estate is open to visitors.":"Your estate is closed to visitors.";
+  }catch(e){if(ticket===epoch){permissionValue=null;permissionNote.textContent="Visit permission unavailable. Refresh and try again.";}}
+  finally{if(ticket===epoch){permissionBusy=false;sync(visible);}}
+ };
  const closeVisit=()=>{const visit=activeVisit;activeVisit=null;if(visit){visit.renderer?.destroy();clearInterval(visit.timer);if(visit.dialog.open)visit.dialog.close();visit.dialog.remove();}};
  async function openVisit(view,account,token){
   if(activeVisit||busy||token!==epoch||scope()?.account!==account||!visible)return;
   busy=true;sync(visible);status.textContent="Checking visit permission…";
+  let opened=null;
   try{
    const scene=await readScene({account,owner:view.owner});
    if(token!==epoch||scope()?.account!==account||!visible)return;
@@ -23,7 +42,7 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
    note.textContent="Read-only property snapshot · block "+scene.height+" · WASD / arrows or joystick. Shared layout preview; extra assets remain in the directory. Not live multiplayer.";
    canvas.className="visit-canvas";pad.className="visit-pad";pad.type="button";pad.textContent="✥";pad.setAttribute("aria-label","Move visitor with joystick");
    header.append(title,exit);dialog.append(header,note,canvas,pad);doc.body.append(dialog);
-   const visit={dialog,renderer:null,timer:null};activeVisit=visit;
+   const visit={dialog,renderer:null,timer:null};activeVisit=visit;opened=visit;
    const current=()=>activeVisit===visit&&token===epoch&&scope()?.account===account&&visible&&dialog.open;
    const invalidate=()=>{if(activeVisit===visit){closeVisit();status.textContent="Visit ended · permission or wallet changed."; }};
    exit.onclick=closeVisit;dialog.addEventListener("close",()=>{if(activeVisit===visit)closeVisit();});
@@ -36,19 +55,19 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
     catch{invalidate();}finally{checking=false;}
    },30000);
    status.textContent="Estate snapshot · block "+scene.height;
-  }catch(e){closeVisit();if(token===epoch)status.textContent=String(e.message||"3D estate unavailable");}
+  }catch(e){if(opened&&activeVisit===opened)closeVisit();if(token===epoch)status.textContent=String(e.message||"3D estate unavailable");}
   finally{if(token===epoch){busy=false;sync(visible);}}
  }
 
- function reset(){closeVisit();epoch++;busy=false;input.value="";status.textContent="";result.replaceChildren();root.open=false;}
+ function reset(){closeVisit();epoch++;busy=false;permissionValue=null;permissionBusy=false;permissionNote.textContent="";input.value="";status.textContent="";result.replaceChildren();root.open=false;}
  function scope(){const s=worldState?.();return s?.scope?.realm===WORLD_V015_REALM&&!s.busy&&!s.pending?s.scope:null;}
  function sync(show=true){
   const current=scope(),next=current?.account??null;
   if(next!==owner||!show&&visible){reset();owner=next;}
-  visible=show&&!!next;root.hidden=!visible;button.disabled=!visible||busy;input.disabled=button.disabled;
+  visible=show&&!!next;root.hidden=!visible;button.disabled=!visible||busy;input.disabled=button.disabled;permission.disabled=!visible||busy||permissionBusy;permission.textContent=permissionValue===null?"Check my visit permission":permissionValue?"Close my estate":"Open my estate";
  }
  form.onsubmit=async e=>{
-  e.preventDefault();const current=scope();if(!current||busy||!visible)return;
+  e.preventDefault();const current=scope();if(!current||busy||permissionBusy||!visible)return;
   const token=++epoch;busy=true;button.disabled=true;input.disabled=true;result.replaceChildren();status.textContent="Checking visit permission…";
   try{
    const view=await find({account:current.account,search:input.value});
@@ -71,5 +90,5 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
   }catch(e){if(token===epoch)status.textContent=String(e.message||"Estate unavailable");}
   finally{if(token===epoch){busy=false;sync(visible);}}
  };
- sync(false);return {sync};
+ sync(false);return {sync,isOpen:()=>!!activeVisit?.dialog.open};
 }

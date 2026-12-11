@@ -13,6 +13,7 @@ const icons={
  warehouse:"M3 9l9-5 9 5v12H3zM7 21V12h10v9M7 16h10",
  gate:"M4 21V7l8-4 8 4v14M4 8h16M9 21V11h6v10",
  arrow:"M9 6l6 6-6 6",
+ navigate:"M3 11l18-8-8 18-2-8z",
  pin:"M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6"
 };
 const copy={home:["Home","Rest & recover"],market:["Market","Buy, sell & convert"],quests:["Quest Board","Requests & barter"],ranks:["Leaderboard","Weekly village scores"],well:["Village Café","Meals, drinks & kitchen"],workshop:["Craftsman Workshop","Craft goods & tools"],warehouse:["Warehouse","Shared stock & capacity"],assets:["Livestock Exchange","Animals, land & trading"],farm:["Farm Gate","Your homestead"],ranch:["Ranch Gate","Animal homestead"]};
@@ -45,7 +46,7 @@ export function mountVillageDirectory(root,stations,choose,options={}){
   for(const s of group.stations){const b=doc.createElement("button"),icon=doc.createElement("span"),copy=doc.createElement("span"),title=doc.createElement("strong"),sub=doc.createElement("small"),arrow=doc.createElement("span");
    b.type="button";b.className="directory-row";b.dataset.station=s.id;b.setAttribute("aria-pressed","false");
    icon.className="directory-emblem";icon.append(stationIcon(doc,s.id));copy.className="directory-copy";[title.textContent,sub.textContent]=directoryCopy(s,options);copy.append(title,sub);
-   arrow.className="directory-chevron";arrow.append(stationIcon(doc,"arrow"));b.append(icon,copy,arrow);b.onclick=()=>choose(s);section.append(b);buttons.push(b);
+   arrow.className="directory-chevron";arrow.append(stationIcon(doc,options.v012?"navigate":"arrow"));if(options.v012)b.setAttribute("aria-label","Navigate to "+title.textContent);b.append(icon,copy,arrow);b.onclick=()=>choose(s);section.append(b);buttons.push(b);
   }
   root.append(section);sections.push(section);
  }

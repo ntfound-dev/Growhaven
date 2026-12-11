@@ -49,20 +49,14 @@ try{
  assert.equal(await page.locator("#village-loading").evaluate(e=>e.inert),true);assert.equal(await page.locator("body").evaluate(e=>e.classList.contains("entry-loading")),false);
  await page.goto(base+"/app/village.html?realm=v013&station=farm",{waitUntil:"domcontentloaded"});
  await page.locator('#village-scene canvas[data-scene-ready="true"]').waitFor({state:"visible",timeout:90000});
- const destination=page.locator("#station-panel.destination-surface");
- await destination.waitFor({state:"visible"});
- const style=await destination.evaluate(p=>{
-  const header=p.querySelector(".station-title"),action=p.querySelector("#station-action"),auto=document.querySelector("#village-session-dialog");
-  return {paper:getComputedStyle(p).backgroundColor,referencePaper:getComputedStyle(auto).backgroundColor,header:getComputedStyle(header).backgroundColor,referenceHeader:getComputedStyle(auto.querySelector("header")).backgroundColor,action:getComputedStyle(action).backgroundColor,height:p.getBoundingClientRect().height,width:p.getBoundingClientRect().width};
- });
- assert.equal(style.paper,style.referencePaper);assert.equal(style.header,style.referenceHeader);assert.equal(style.action,style.header);
- assert.ok(style.height<300,"destination panel must fit its content");assert.ok(style.width<=300,"compact destination panel width");
- const center=await destination.evaluate(p=>{const b=p.getBoundingClientRect();return {dx:Math.abs(b.left+b.width/2-innerWidth/2),dy:Math.abs(b.top+b.height/2-innerHeight/2),scroll:p.scrollWidth,client:p.clientWidth};});
- assert.ok(center.dx<=2&&center.dy<=2,"destination centered on portrait viewport: "+JSON.stringify(center));assert.ok(center.scroll<=center.client+1,"destination has no horizontal overflow");
- await page.screenshot({path:"browser-evidence/v013-farm-gate.png"});
- await page.locator("#guide-start").click();
- await destination.waitFor({state:"hidden"});
+ await page.locator("#village-loading").waitFor({state:"hidden"});
+ assert.equal(await page.locator("#station-panel").isVisible(),false);
  assert.ok(await page.locator("#village-map").evaluate(e=>e.classList.contains("map-expanded")));
+ assert.match(await page.locator("#near-station").textContent(),/Farm Gate/);
+ assert.equal(await page.locator("#guide-cancel").isVisible(),true);
+ await page.screenshot({path:"browser-evidence/v013-farm-gate.png"});
+ await page.locator("#guide-cancel").click();
+ assert.equal(await page.locator("#guide-cancel").isVisible(),false);
  for(const estate of ["chef","craftsman"]){
   await page.goto(base+"/app/village.html?realm=v013&estate="+estate,{waitUntil:"domcontentloaded"});
   await page.locator("body[data-world-version=v013][data-estate="+estate+"]").waitFor({state:"attached"});

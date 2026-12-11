@@ -32,14 +32,11 @@ jobs:
           import {readFile} from "node:fs/promises";
           import {join} from "node:path";
           import {createHash} from "node:crypto";
+          import {readOnyxRpc} from "./tools/release/verify/read-onyx-rpc.mjs";
           const dir=process.argv[2], name="growhaven_v0_1_5";
           const owner="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v", realm="gno.land/r/"+owner+"/"+name;
           const hash="2GMde7humaEX8nygxPuGBU5F7NRl/77QzYRFCrd1zdk=";
-          async function rpc(method,params={}){
-            const r=await fetch("https://rpc.onyx.testnets.gno.land:443",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(20000)});
-            if(!r.ok)throw Error("HTTP "+r.status);
-            const b=await r.json();if(b.error||!b.result)throw Error("RPC "+method+" failed");return b.result;
-          }
+          const rpc=(method,params={})=>readOnyxRpc(method,params,{timeoutMs:20000});
           async function query(path,data){
             const r=await rpc("abci_query",{path,data:Buffer.from(data).toString("base64"),height:"0",prove:false});
             const b=r.response?.ResponseBase;if(!b||b.Error!==null||typeof b.Data!=="string")throw Error("Query failed: "+path);

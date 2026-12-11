@@ -1,6 +1,6 @@
+import {readOnyxRpc} from "./read-onyx-rpc.mjs";
 // Read-only migration inventory and token adoption probe. No signing or secrets.
 import {writeFile} from "node:fs/promises";
-const rpcURL="https://rpc.onyx.testnets.gno.land:443";
 const chain="onyx-1";
 const prefix="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/";
 const world=prefix+"growhaven_v0_1_2", market=prefix+"growhaven_market_v0_1_2";
@@ -8,11 +8,7 @@ const anchored=process.argv.includes("--anchored");
 const result={chain,mode:anchored?"height-pinned public snapshot probe; not migration authorization":"bounded individual reconciliation, not migration authorization",players:[],errors:[]};
 let queryHeight=0;
 let verifiedHeightResponses=0;
-async function rpc(method,params={}){
- const res=await fetch(rpcURL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(12000)});
- if(!res.ok)throw Error("HTTP "+res.status);
- const b=await res.json();if(b.error||!b.result)throw Error("RPC "+method+" failed");return b.result;
-}
+const rpc=(method,params={})=>readOnyxRpc(method,params,{timeoutMs:12000});
 async function height(){
  const s=await rpc("status");if(s.node_info?.network!==chain||s.sync_info?.catching_up!==false)throw Error("Wrong or unsynced network");
  const n=Number(s.sync_info.latest_block_height);if(!Number.isSafeInteger(n)||n<1)throw Error("Invalid height");return n;

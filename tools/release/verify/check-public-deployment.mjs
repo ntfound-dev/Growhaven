@@ -1,20 +1,15 @@
+import {readOnyxRpc} from "./read-onyx-rpc.mjs";
 // Public chain evidence only. No secrets or signing.
 import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
-import {GNO_RPC,GNO_CHAIN_ID,normalizeHash} from "../../../app/chain/gno-rpc.mjs";
+import {GNO_CHAIN_ID,normalizeHash} from "../../../app/chain/gno-rpc.mjs";
 const mode=process.argv[2]??"valley";
 if(!["valley","economy","world"].includes(mode))throw Error("Unknown proof target");
 const economy=mode==="economy",world=mode==="world";
 if(economy&&!process.env.ECONOMY_DEPLOY_TX)throw Error("Supply public V2 addpkg transaction hash");
 const hash=normalizeHash(world?"SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=":economy?process.env.ECONOMY_DEPLOY_TX:"bDqtN3TDId6Kkqum4Isi5TB94U3E69E0KhqE7WOcC84=");
 const expectedHeight=world?1574173:economy?null:1553154;
-async function rpc(method,params={}) {
- const res=await fetch(GNO_RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(20000)});
- if(!res.ok)throw Error("Public RPC HTTP "+res.status);
- const body=await res.json();
- if(body.error||!body.result)throw Error("Public RPC query failed: "+method);
- return body.result;
-}
+const rpc=(method,params={})=>readOnyxRpc(method,params,{timeoutMs:20000});
 const status=await rpc("status");
 if(status.node_info?.network!==GNO_CHAIN_ID||status.sync_info?.catching_up!==false)throw Error("Wrong network");
 const tx=await rpc("tx",{hash,prove:false});
@@ -40,7 +35,7 @@ if(!/^\(\d+ int\)$/.test(count.trim()))throw Error("Unexpected FarmCount result"
 if(economy||world){const orders=await query("vm/qeval",path+".OrderCount()");if(!/^\(\d+ int\)$/.test(orders.trim()))throw Error("Unexpected OrderCount result");}
 if(world){const assets=await query("vm/qeval",path+".AssetCount()");if(!/^\(\d+ int\)$/.test(assets.trim()))throw Error("Unexpected AssetCount result");}
 for(const name of world?["farm.gno","valley.gno","profession.gno","market.gno","leaderboard.gno","needs.gno","assets.gno"]:economy?["farm.gno","valley.gno","profession.gno","market.gno"]:["farm.gno","valley.gno"]) {
- const expected=await readFile(new URL("../../../app/"+(world?"realm-v3":economy?"realm-v2":"realm")+"/"+name,import.meta.url),"utf8");
+ const expected=await readFile(new URL("../../../contracts/gno/legacy/"+(world?"realm-v3":economy?"realm-v2":"realm")+"/"+name,import.meta.url),"utf8");
  if((economy||world)&&!bytes.includes(Buffer.from(expected)))throw Error("Deployment transaction lacks expected source: "+name);
  const actual=await query("vm/qfile",path+"/"+name);
  if(expected.trim()!==actual.trim())throw Error("Published source mismatch: "+name);

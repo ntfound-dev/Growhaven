@@ -1,14 +1,10 @@
+import {readOnyxRpc} from "./read-onyx-rpc.mjs";
 // Read-only conversion funding preflight. No mnemonic, signing or broadcast.
-const rpc="https://rpc.onyx.testnets.gno.land:443";
 const deployer="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v";
 const actor="g1yk8hgwgtrqr5pnvp3hx3cdtf2ae74f7pte0n0l";
 const prefix="gno.land/r/"+deployer+"/";
 const grow=prefix+"grow",market=prefix+"growhaven_market_v0_1_3";
-async function call(method,params={}){
- const res=await fetch(rpc,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(20000)});
- if(!res.ok)throw Error("RPC HTTP "+res.status);
- const b=await res.json();if(b.error||!b.result)throw Error("RPC failed "+method);return b.result;
-}
+const call=(method,params={})=>readOnyxRpc(method,params,{timeoutMs:20000});
 async function read(expr){
  const r=await call("abci_query",{path:"vm/qeval",data:Buffer.from(expr).toString("base64"),height:"0",prove:false});
  const b=r.response?.ResponseBase;

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const html=readFileSync(new URL("../app/play.html",import.meta.url),"utf8");
-const css=readFileSync(new URL("../app/style.css",import.meta.url),"utf8");
+const css=readFileSync(new URL("../app/styles/style.css",import.meta.url),"utf8");
 test("shared valley HUD preserves live and local controls without duplicate IDs",()=>{
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
  assert.equal(new Set(ids).size,ids.length);
@@ -14,17 +14,17 @@ test("shared valley HUD preserves live and local controls without duplicate IDs"
  for(const id of ["coins","seeds","harvest"])assert.ok(html.includes('<b id="'+id+'">—</b>'));
 });
 
-test("World Full wallet is an opt-in compact disclosure with a primary recovery shortcut",()=>{const game=readFileSync(new URL("../app/game.mjs",import.meta.url),"utf8");assert.match(html,/id="full-hud-action"[^>]*hidden disabled/);assert.match(game,/\.open=!fullMode/);assert.match(game,/s\.pending\?\.state==="request"\)\{clearInput\(\)/);assert.match(game,/full-recovery-dialog"\)\.showModal\(\)/);assert.match(css,/\.full-world \.valley-hud \.chain-world-panel:not\(\[open\]\)/);});
+test("World Full wallet is an opt-in compact disclosure with a primary recovery shortcut",()=>{const game=readFileSync(new URL("../app/pages/game.mjs",import.meta.url),"utf8");assert.match(html,/id="full-hud-action"[^>]*hidden disabled/);assert.match(game,/\.open=!fullMode/);assert.match(game,/s\.pending\?\.state==="request"\)\{clearInput\(\)/);assert.match(game,/full-recovery-dialog"\)\.showModal\(\)/);assert.match(css,/\.full-world \.valley-hud \.chain-world-panel:not\(\[open\]\)/);});
 
-test("Full toast stays in the top HUD and unavailable interaction does not occupy the scene",()=>{const game=readFileSync(new URL("../app/game.mjs",import.meta.url),"utf8");assert.match(game,/\.append\(\$\("notice"\)\)/);assert.match(game,/\$\("actions"\)\.hidden=!a/);const dock=readFileSync(new URL("../app/assets/farm-dock-ui.css",import.meta.url),"utf8");const player=readFileSync(new URL("../app/assets/player-ui.css",import.meta.url),"utf8");assert.match(dock,/body\.full-world #farm-hud-dock>#notice\{\s*position:static/);assert.doesNotMatch(css,/\.full-world[^{}]*#notice/);assert.doesNotMatch(player,/#notice/);assert.match(html,/id="full-recovery-confirm"/);});
+test("Full toast stays in the top HUD and unavailable interaction does not occupy the scene",()=>{const game=readFileSync(new URL("../app/pages/game.mjs",import.meta.url),"utf8");assert.match(game,/\.append\(\$\("notice"\)\)/);assert.match(game,/\$\("actions"\)\.hidden=!a/);const dock=readFileSync(new URL("../app/styles/farm-dock-ui.css",import.meta.url),"utf8");const player=readFileSync(new URL("../app/styles/player-ui.css",import.meta.url),"utf8");assert.match(dock,/body\.full-world #farm-hud-dock>#notice\{\s*position:static/);assert.doesNotMatch(css,/\.full-world[^{}]*#notice/);assert.doesNotMatch(player,/#notice/);assert.match(html,/id="full-recovery-confirm"/);});
 
-test("Basket crop geometry receives a numeric radius and explicit color",()=>{const game=readFileSync(new URL("../app/game.mjs",import.meta.url),"utf8");assert.ok(game.includes("ball(basket,(i%3-1)*.15,.34+Math.floor(i/3)*.065,-.04,.085,CROPS[id].color)"));});
+test("Basket crop geometry receives a numeric radius and explicit color",()=>{const game=readFileSync(new URL("../app/pages/game.mjs",import.meta.url),"utf8");assert.ok(game.includes("ball(basket,(i%3-1)*.15,.34+Math.floor(i/3)*.065,-.04,.085,CROPS[id].color)"));});
 
 test("Gameplay HUD uses themed green controls and suppresses empty seed selection",()=>{
- const player=readFileSync(new URL("../app/assets/player-ui.css",import.meta.url),"utf8");
- const palette=readFileSync(new URL("../app/assets/palette.css",import.meta.url),"utf8");
- const graphics=readFileSync(new URL("../app/assets/graphics.mjs",import.meta.url),"utf8");
- const game=readFileSync(new URL("../app/game.mjs",import.meta.url),"utf8");
+ const player=readFileSync(new URL("../app/styles/player-ui.css",import.meta.url),"utf8");
+ const palette=readFileSync(new URL("../app/styles/palette.css",import.meta.url),"utf8");
+ const graphics=readFileSync(new URL("../app/ui/graphics.mjs",import.meta.url),"utf8");
+ const game=readFileSync(new URL("../app/pages/game.mjs",import.meta.url),"utf8");
  assert.match(palette,/--hud-control: #304b3b/);
  assert.match(player,/#full-hud-action\{background:var\(--hud-action\)/);
  assert.match(css,/#commercial-seed\{appearance:none;color-scheme:dark/);
@@ -35,15 +35,15 @@ test("Gameplay HUD uses themed green controls and suppresses empty seed selectio
  assert.match(game,/fieldRefillAvailable\(s,bed,now\)/);
 });
 
-import {installCollapsibleHud,installCameraDisclosure} from "../app/world-hud.mjs";
-const farmDockCSS=readFileSync(new URL("../app/assets/farm-dock-ui.css",import.meta.url),"utf8")+"\n"+readFileSync(new URL("../app/assets/farm-graphics-ui.css",import.meta.url),"utf8");
+import {installCollapsibleHud,installCameraDisclosure} from "../app/ui/world-hud.mjs";
+const farmDockCSS=readFileSync(new URL("../app/styles/farm-dock-ui.css",import.meta.url),"utf8")+"\n"+readFileSync(new URL("../app/styles/farm-graphics-ui.css",import.meta.url),"utf8");
 test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
  const node=()=>({children:[],attrs:{},hidden:false,open:false,append(...x){this.children.push(...x)},after(...x){this.children.push(...x)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
  const hud=node(),mode=node(),wallet=node(),camera=node(),graphics=node(),header=node(),created=[];
  hud.querySelector=s=>s===".mode"?mode:header;
  const doc={head:node(),querySelector:s=>s===".valley-hud"?hud:camera,getElementById:id=>id==="graphics-menu"?graphics:wallet,createElement:()=>{const n=node();created.push(n);return n;}};
  const api=installCollapsibleHud(doc),[tools,nav,toggle]=created;
- assert.equal(hud.id,"farm-hud-dock");assert.equal(camera.id,"farm-camera-dock");assert.equal(doc.head.children.length,0);assert.match(html,/href="\.\/assets\/farm-dock-ui\.css"/);assert.match(farmDockCSS,/#farm-hud-dock/);assert.deepEqual(nav.children,[mode,wallet,graphics]);assert.equal(tools.children[1],camera);assert.equal(wallet.children[0].id,"wallet-popover");
+ assert.equal(hud.id,"farm-hud-dock");assert.equal(camera.id,"farm-camera-dock");assert.equal(doc.head.children.length,0);assert.match(html,/href="\.\/styles\/farm-dock-ui\.css"/);assert.match(farmDockCSS,/#farm-hud-dock/);assert.deepEqual(nav.children,[mode,wallet,graphics]);assert.equal(tools.children[1],camera);assert.equal(wallet.children[0].id,"wallet-popover");
  api.setExpanded(true);assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
  wallet.open=true;graphics.open=true;toggle.click();assert.equal(nav.hidden,true);assert.equal(wallet.open,false);assert.equal(graphics.open,false);
  api.revealAttention();assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
@@ -58,14 +58,14 @@ test("Full farm navigation shares one surface and keeps disclosure bodies floati
 });
 
 test("Farm journal exposes a single navigation level and explicit quest states",()=>{
- const panel=readFileSync(new URL("../app/world-profile-panel.mjs",import.meta.url),"utf8");
+ const panel=readFileSync(new URL("../app/player/world-profile-panel.mjs",import.meta.url),"utf8");
  for(const key of ["overview","fields","settings"])assert.equal([...html.matchAll(new RegExp('data-business-area="'+key+'"',"g"))].length,1);
  assert.doesNotMatch(panel,/nav.className="business-areas"/);
  for(const label of ["Completed","Ready to claim","Requirements not met"])assert.ok(panel.includes(label));
 });
 
 test("Player journal groups bag items, shows quest progress and hides technical economy totals",()=>{
- const panel=readFileSync(new URL("../app/world-profile-panel.mjs",import.meta.url),"utf8");
+ const panel=readFileSync(new URL("../app/player/world-profile-panel.mjs",import.meta.url),"utf8");
  for(const label of ["Harvest & produce","Materials & tools","field-journal-list","Ready to harvest","Current profession","Your primary profession is locked"])assert.ok(panel.includes(label),label);
  assert.doesNotMatch(panel,/World Coin supply:/);
  assert.match(panel,/createElement\("progress"\)/);
@@ -73,7 +73,7 @@ test("Player journal groups bag items, shows quest progress and hides technical 
 });
 
 test("Player journal exposes only the primary profession management",()=>{
- const panel=readFileSync(new URL("../app/world-profile-panel.mjs",import.meta.url),"utf8");
+ const panel=readFileSync(new URL("../app/player/world-profile-panel.mjs",import.meta.url),"utf8");
  assert.match(panel,/Current profession/);
  assert.doesNotMatch(panel,/"ChangeProfession"/);
  assert.match(panel,/Your primary profession is locked/);
@@ -81,7 +81,7 @@ test("Player journal exposes only the primary profession management",()=>{
 });
 
 test("World Full field journal renders read-only physical plots and consistent role emblems",()=>{
- const panel=readFileSync(new URL("../app/world-profile-panel.mjs",import.meta.url),"utf8");
+ const panel=readFileSync(new URL("../app/player/world-profile-panel.mjs",import.meta.url),"utf8");
  const fields=panel.slice(panel.indexOf("function renderFieldJournal"),panel.indexOf("function renderProfessionSettings"));
  assert.doesNotMatch(fields,/submit\(|actCommand\(|createElement\("button"\)/);
  assert.doesNotMatch(panel,/section\("Farm finances"|section\("Equipment & decoration"|section\("Farmer crops"/);
@@ -90,8 +90,8 @@ test("World Full field journal renders read-only physical plots and consistent r
 });
 
 test("Valley entry has lightweight animated loading and separate wallet recovery",()=>{
- const entry=readFileSync(new URL("../app/play-entry.mjs",import.meta.url),"utf8");
- const player=readFileSync(new URL("../app/assets/entry-ui.css",import.meta.url),"utf8");
+ const entry=readFileSync(new URL("../app/pages/play-entry.mjs",import.meta.url),"utf8");
+ const player=readFileSync(new URL("../app/styles/entry-ui.css",import.meta.url),"utf8");
  assert.match(html,/id="entry-screen"[^>]*data-state="loading"/);
  assert.match(html,/class="entry-masthead"><img[^>]*growhaven-logo\.webp/);
  assert.match(entry,/showEntry\("wallet",locked\?"Unlock your wallet"/);
@@ -116,7 +116,7 @@ test("Camera disclosure keeps original rotate and zoom controls and opens only o
 test("Auto-sign icon reuses the wallet trigger in the independent camera dock",()=>{
  assert.match(farmDockCSS,/#farm-camera-dock>#gameplay-session-open\[hidden\]/);
  assert.match(farmDockCSS,/#farm-camera-dock>#gameplay-session-open\[data-session-state="active"\]/);
- const hud=readFileSync(new URL("../app/world-hud.mjs",import.meta.url),"utf8");
+ const hud=readFileSync(new URL("../app/ui/world-hud.mjs",import.meta.url),"utf8");
  assert.match(hud,/if\(session\)\{camera.append\(session\);if\(reason\)camera.append\(reason\);\}/);
  const farm=readFileSync(new URL("../app/chain/world-farm.mjs",import.meta.url),"utf8");
  assert.match(farm,/sessionButton\.dataset\.sessionState=/);
@@ -129,13 +129,13 @@ test("Full farm graphics popover matches wallet palette and keeps diagnostics co
 });
 
 test("Field HUD reduces seed and status controls while preserving primary action",()=>{
- const player=readFileSync(new URL("../app/assets/player-ui.css",import.meta.url),"utf8");
+ const player=readFileSync(new URL("../app/styles/player-ui.css",import.meta.url),"utf8");
  assert.match(player,/#actions:has\(#field-seed-trigger:not\(\[hidden\]\)\)>#target\{[^}]*padding:4px 7px/);
  assert.match(player,/#field-seed-trigger:not\(\[hidden\]\)\{[^}]*min-height:32px/);
 });
 
 test("Full farm resource icons reuse original item artwork without replacing resource counts",()=>{
- const hud=readFileSync(new URL("../app/world-hud.mjs",import.meta.url),"utf8");
+ const hud=readFileSync(new URL("../app/ui/world-hud.mjs",import.meta.url),"utf8");
  assert.match(hud,/\[\["gold","coins"\],\["seed","seed"\],\["crop","wheat"\]\]/);
  assert.match(hud,/image.src=marketArt\(item\);previous.replaceWith\(image\)/);
  assert.match(hud,/installFarmResourceArt\(doc,bag\)/);

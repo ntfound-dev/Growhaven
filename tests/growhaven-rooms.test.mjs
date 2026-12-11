@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit} from "../app/rooms.mjs";
+import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit} from "../app/world/rooms.mjs";
 const h={x:0,z:0,w:6.2,d:5.6,front:2.8,doorW:1.65};
 const walls=[rect(0,-2.8,6.2,.22),rect(-3.1,0,.22,5.6),rect(3.1,0,.22,5.6),rect(-1.9625,2.8,2.275,.22),rect(1.9625,2.8,2.275,.22)];
 test("closed door blocks entrance and exit, including large movement steps",()=>{const all=[...walls,rect(0,2.8,1.65,.22)];const inTry=moveWithCollision(0,4,0,-3,all);assert.ok(inTry.z>3.1);assert.equal(insideRoom(h,inTry.x,inTry.z),false);const outTry=moveWithCollision(0,1,0,3,all);assert.ok(outTry.z<2.5);assert.equal(insideRoom(h,outTry.x,outTry.z),true)});

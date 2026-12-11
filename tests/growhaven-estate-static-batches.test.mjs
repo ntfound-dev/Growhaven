@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {estateBatchKey} from "../app/assets/estate-static-batches.mjs";
+import {estateBatchKey} from "../app/world/estate-static-batches.mjs";
 const mesh={isMesh:true,children:[],visible:true,geometry:{type:"BoxGeometry",parameters:{width:1,height:2,depth:3}},material:{uuid:"a",transparent:false},castShadow:true,receiveShadow:true,renderOrder:0};
 test("static batches preserve geometry dimensions, material and shadow settings",()=>{
  assert.equal(estateBatchKey(mesh),estateBatchKey({...mesh}));

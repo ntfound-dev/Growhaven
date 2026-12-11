@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {starterLandTitle,parseWeather,parseFieldCare,parseFarmEquipment,careCommands} from "../app/assets/farmer-care.mjs";
+import {starterLandTitle,parseWeather,parseFieldCare,parseFarmEquipment,careCommands} from "../app/farmer/farmer-care.mjs";
 import {worldCall} from "../app/chain/world-contract.mjs";
 import {WORLD_V012_REALM,WORLD_FULL_REALM} from "../app/chain/gno-rpc.mjs";
 const typed=s=>'("'+s+'" string)';

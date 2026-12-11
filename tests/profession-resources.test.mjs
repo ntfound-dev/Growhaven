@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {farmResources,professionResources} from "../app/assets/profession-resources.mjs";
+import {farmResources,professionResources} from "../app/world/profession-resources.mjs";
 const inv={coins:56,eggs:3,milk:4,wheat:5,corn:2};
 const stock={vegetables:1,breakfast:2,bread:3,soup:4,wood:7,tool:2,parts:3,fence:4,furniture:5};
 const view=rows=>rows.map(({label,value})=>[label,value]);

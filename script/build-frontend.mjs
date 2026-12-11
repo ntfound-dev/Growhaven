@@ -11,12 +11,14 @@ const root = resolve(import.meta.dirname, "..");
 const output = resolve(root, "dist");
 await rm(output, {recursive:true, force:true});
 const files = ["index.html"];
-for (const dir of ["app", "app/chain", "app/assets", "app/assets/nft"]) {
+async function collectFrontend(dir) {
  for (const entry of await readdir(resolve(root, dir), {withFileTypes:true})) {
   const path = dir + "/" + entry.name;
-  if (entry.isFile() && isFrontendFile(path)) files.push(path);
+  if (entry.isDirectory()) await collectFrontend(path);
+  else if (entry.isFile() && isFrontendFile(path)) files.push(path);
  }
 }
+await collectFrontend("app");
 for (const path of files) {
  const target = resolve(output, path);
  await mkdir(dirname(target), {recursive:true});

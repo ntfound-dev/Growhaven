@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitLayout} from "../app/assets/estate-visit-layout.mjs";
-import {professionScene} from "../app/profession-estates.mjs";
-import {estateLandscape,fixtureClear} from "../app/estate-landscape.mjs";
+import {visitLayout} from "../app/world/estate-visit-layout.mjs";
+import {professionScene} from "../app/world/profession-estates.mjs";
+import {estateLandscape,fixtureClear} from "../app/world/estate-landscape.mjs";
 test("visitor uses the owner's outdoor estate and paving coordinates",()=>{
  for(const role of ["Chef","Craftsman"]){
   const v=visitLayout(role),owner=professionScene(true,true,role.toLowerCase());

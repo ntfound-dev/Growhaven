@@ -120,7 +120,7 @@ test("V015 manual pack wallet refuses inactive release and requires separate con
  assert.equal(await api.verifyDelivery(id,15000000n,result),true);
 });
 
-import {outfitFromPortfolio,attachCosmeticRig} from "../app/assets/cosmetic-rig-v015.mjs";
+import {outfitFromPortfolio,attachCosmeticRig} from "../app/player/cosmetic-rig-v015.mjs";
 import * as THREE from "three";
 test("V015 all cosmetic classes map to their actual SC slots",()=>{
  const catalog=parseGrowPackCatalog(catalogResponse());
@@ -152,7 +152,7 @@ test("V015 cosmetic rig preserves NPC materials, motion and resets default outfi
  rig.destroy();assert.equal(body.children.length,1);
 });
 
-import {bindSceneCosmetics} from "../app/assets/scene-cosmetics-v015.mjs";
+import {bindSceneCosmetics} from "../app/player/scene-cosmetics-v015.mjs";
 test("V015 scene binding ignores legacy realms and stale reads after account changes",async()=>{
  const body=new THREE.Group(),material=new THREE.MeshStandardMaterial({color:0x123456});
  const shirt=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);body.add(shirt);
@@ -185,9 +185,9 @@ test("V015 surfaces use existing game pages, not a standalone HTML preview",()=>
  assert.throws(()=>source("app/v015-preview.html"),/ENOENT/);
  assert.match(source("app/index.html"),/id="v015-account" hidden/);
  for(const page of ["play","village"])assert.match(source("app/"+page+".html"),/id="game-wardrobe-v015"[^>]*hidden/);
- assert.match(source("app/onboarding-v012.mjs"),/mountCandidateOnboarding\(el\("v015-account"\),\{onStart:role=>submit\("StartProfession",\[role\]\),onClaim:\(\)=>submit\("ClaimProfessionStarter"\)\}\)/);
- assert.match(source("app/world-profile-panel.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
- assert.match(source("app/assets/village-hud.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
+ assert.match(source("app/pages/onboarding-v012.mjs"),/mountCandidateOnboarding\(el\("v015-account"\),\{onStart:role=>submit\("StartProfession",\[role\]\),onClaim:\(\)=>submit\("ClaimProfessionStarter"\)\}\)/);
+ assert.match(source("app/player/world-profile-panel.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
+ assert.match(source("app/village/village-hud.mjs"),/mountGameWardrobe\(el\("game-wardrobe-v015"\)\)/);
 });
 
 test("V015 missing readiness never enables an action",()=>{
@@ -296,7 +296,7 @@ test("V015 delegated production excludes paid, ownership and permanent role oper
 });
 
 import {parseMarketPageV012 as parseV015MarketPage} from "../app/chain/market-v012-reader.mjs";
-import {exchangeReview as reviewV015Exchange} from "../app/assets/grow-exchange-review.mjs";
+import {exchangeReview as reviewV015Exchange} from "../app/market/grow-exchange-review.mjs";
 test("V015 existing exchange parses and reviews cosmetic NFTs without changing legacy scope",()=>{
  const raw=JSON.stringify("v1|0\nv1|1|OPEN|"+account+"|GH_COS|3|strawHat,0|5000000|2000000000");
  const typed="("+raw+" string)";

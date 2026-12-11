@@ -17,7 +17,7 @@ export function publicReleaseHtml(path,html,{version="v013"}={}){
   remove(/<details class="legacy-appearance">[\s\S]*?<\/details>/);
   remove(/<a id="local-start"[\s\S]*?<\/a>/);
   remove(/<details class="advanced">[\s\S]*?<\/details>/);
-  remove(/<script type="module" src="\.\/launcher\.mjs"><\/script>/);
+  remove(/<script type="module" src="\.\/pages\/launcher\.mjs"><\/script>/);
   html=html.replace(". New-world gates and map; separate blockchain progress.","");
   html=html.replaceAll("mode=world-v012","mode=world-"+version).replaceAll("realm=v012","realm="+version);
   if(version==="v013")html=html.replace('id="release-label">Onyx testnet','id="release-label">Onyx · V0.1.3');

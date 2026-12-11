@@ -21,9 +21,9 @@ test("V013 Coin services use exact manual payloads and reject invalid terms",()=
  for(const command of [{action:"BuyCafeMeal",args:[owner,"bread",7]},{action:"DineAtCafe",args:[other,"bread",0]},{action:"CreateWorkshopOrder",args:["hoe",1,10,60]},{action:"CreateWorkshopOrder",args:["henTrough",4,10,60]}])assert.throws(()=>worldCall(owner,WORLD_V013_REALM,command));
 });
 
-import {draftCommand} from "../app/assets/trade-board.mjs";
+import {draftCommand} from "../app/village/trade-board.mjs";
 import {parseOrder,orderAction} from "../app/chain/economy-contract.mjs";
-import {readCoinCafe,readCoinRepair} from "../app/assets/coin-services-v013-ui.mjs";
+import {readCoinCafe,readCoinRepair} from "../app/market/coin-services-v013-ui.mjs";
 test("workshop drafts reserve only valid fungible outputs in V013",()=>{
  const inv={claimed:true,coins:20,role:"Rancher"},d={workshop:true,item:"henTrough",quantity:3,reward:10,ttl:3600},b={capacity:20,used:10};
  assert.deepEqual(draftCommand("orders",d,inv,b,WORLD_V013_REALM).command,{action:"CreateWorkshopOrder",args:["henTrough",3,10,3600]});

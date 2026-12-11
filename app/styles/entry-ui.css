@@ -1,0 +1,26 @@
+/* One timber board over a real Growhaven 3D scene. */
+.entry-screen{display:none}
+.entry-loading>:not(.entry-screen){visibility:hidden}
+.entry-loading #entry-screen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;overflow:auto;isolation:isolate;text-align:center;background:var(--paper-forest) url("../assets/valley.webp") center/cover no-repeat;color:var(--paper-on-wood)}
+#entry-screen::before{content:"";position:absolute;inset:0;background:#161b1559;z-index:-1}
+#entry-screen .entry-shell{box-sizing:border-box;display:grid;justify-items:center;gap:12px;width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:16px 12px;border:3px solid var(--paper-ink);border-radius:10px;background:var(--paper-wood);box-shadow:0 6px 0 var(--paper-frame-shadow)}
+#entry-screen .entry-masthead img{display:block;width:clamp(120px,26vw,190px);height:auto}
+#entry-screen .entry-content{display:grid;justify-items:center;gap:12px;width:100%;text-align:center;background:none}
+#entry-screen .entry-heading{display:grid;gap:6px}
+#entry-screen #entry-title{font:700 24px/1.2 var(--paper-display);margin:0;color:var(--paper-on-wood)}
+#entry-screen #entry-message{font:400 14px/1.45 var(--paper-body);color:var(--paper-on-wood);margin:0;overflow-wrap:anywhere}
+#entry-screen .entry-progress{height:8px;width:min(280px,90%);background:var(--paper-ink);border-radius:99px;overflow:hidden}
+#entry-screen .entry-progress span{display:block;width:38%;height:100%;border-radius:99px;background:var(--paper-gold);animation:entry-loading-track 1.8s ease-in-out infinite}
+#entry-screen:is([data-state="wallet"],[data-state="error"],[data-state="approval"]) .entry-progress{display:none}
+#entry-screen #entry-recovery{display:grid;justify-items:center;gap:8px;width:100%;padding:0;margin:0}
+#entry-screen :is(#entry-connect,#entry-reload){width:100%;min-height:54px;margin:0;padding:8px 12px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:14px;background:var(--paper-primary);color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display);cursor:pointer}
+#entry-screen button:disabled{opacity:.55;cursor:wait}
+#entry-screen #entry-recovery p,#entry-screen #entry-error-details{font:400 14px/1.4 var(--paper-body);color:var(--paper-on-wood);margin:0;overflow-wrap:anywhere}
+#entry-screen :is(#entry-recovery a,.entry-back){display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border-radius:99px;background:var(--paper-paper);color:var(--paper-ink);font:650 12px/1.35 var(--paper-body);text-decoration:none;margin:0}
+#entry-screen #entry-error-details{width:100%;text-align:left;border-top:1px solid var(--paper-line);padding-top:6px}
+#entry-screen #entry-error-details summary{cursor:pointer;min-height:36px}
+#entry-screen [hidden]{display:none!important}
+#entry-screen :focus-visible{outline:2px solid var(--paper-gold);outline-offset:3px}
+@keyframes entry-loading-track{0%{transform:translateX(-110%)}100%{transform:translateX(275%)}}
+@media(max-height:460px){#entry-screen .entry-shell{gap:6px;padding:8px 12px}#entry-screen .entry-masthead img{width:110px}#entry-screen .entry-content{gap:6px}}
+@media(prefers-reduced-motion:reduce){#entry-screen .entry-progress span{animation:none;width:100%;opacity:.7}}

@@ -1,4 +1,4 @@
-import {validPresenceAppearance} from "../app/presence-appearance.mjs";
+import {validPresenceAppearance} from "../app/player/presence-appearance.mjs";
 import {createHash,createHmac} from "node:crypto";
 import {isIP} from "node:net";
 export const TTL=25000,MAX_VISITORS=40,DEFAULT_ROOMS=64,MAX_ROOMS=32768;

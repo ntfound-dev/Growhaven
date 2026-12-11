@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {estateLandscape,outdoorServicePoints,gardenSeatPoints,outdoorMapMarkers,fixtureClear} from "../app/estate-landscape.mjs";
-import {professionScene} from "../app/profession-estates.mjs";
+import {estateLandscape,outdoorServicePoints,gardenSeatPoints,outdoorMapMarkers,fixtureClear} from "../app/world/estate-landscape.mjs";
+import {professionScene} from "../app/world/profession-estates.mjs";
 test("outdoor storage and pickup reuse existing station IDs and only appear with their fixtures",()=>{
  for(const role of ["Chef","Craftsman"]){
   const scene=professionScene(true,true,role.toLowerCase()),placed=estateLandscape(role).filter(p=>fixtureClear(p,scene.roads,[]));

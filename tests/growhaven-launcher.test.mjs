@@ -23,11 +23,11 @@ test("direct Onyx entry requires a valid routing hint and revalidated wallet",as
 
 import {readFileSync} from "node:fs";
 test("World Full launcher avoids a duplicate profile load and background account request",()=>{
- const launcher=readFileSync(new URL("../app/launcher.mjs",import.meta.url),"utf8");
+ const launcher=readFileSync(new URL("../app/pages/launcher.mjs",import.meta.url),"utf8");
  const full=launcher.split('if(mode==="world-full"){')[1].split('}else if(mode==="world"){')[0];
  assert.match(full,/preferExisting:true/);
  assert.doesNotMatch(full,/createWorldSceneSession|\.state\(/);
  assert.doesNotMatch(launcher,/void updatePlayLabel/);
- const entry=readFileSync(new URL("../app/play-entry.mjs",import.meta.url),"utf8");
+ const entry=readFileSync(new URL("../app/pages/play-entry.mjs",import.meta.url),"utf8");
  assert.match(entry,/await openWorldEntry\(/);
 });

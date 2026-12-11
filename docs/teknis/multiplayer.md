@@ -6,4 +6,4 @@ Visitor scenes share profession layouts and outdoor decoration builders. Interio
 
 Separate rooms by estate. Stop rendering and release resources when the visit closes.
 
-Source: [visit scene](../../app/assets/estate-visit-scene.mjs), [layout](../../app/assets/estate-visit-layout.mjs), [presence](../../app/village-presence.mjs). Real two-player testing remains outstanding.
+Source: [visit scene](../../app/world/estate-visit-scene.mjs), [layout](../../app/world/estate-visit-layout.mjs), [presence](../../app/village/village-presence.mjs). Real two-player testing remains outstanding.

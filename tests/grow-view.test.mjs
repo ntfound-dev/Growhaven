@@ -1,4 +1,4 @@
-import test from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";import {formatUnits,growControls,growSummary} from "../app/grow-view.mjs";import {GROW_LIVE} from "../app/chain/grow-adapter.mjs";
+import test from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";import {formatUnits,growControls,growSummary} from "../app/market/grow-view.mjs";import {GROW_LIVE} from "../app/chain/grow-adapter.mjs";
 const state={balance:1000001n,supply:100000000000000n,presale:{price:100n,limit:100n},decision:"pending",grant:null,refundable:0n};
 const view={available:true,scope:{account:"wallet"},state,busy:false,pending:null,quantity:"7",quote:{whole:"7",payment:"700"},reviewed:true};
 test("exact units without floating point",()=>{assert.equal(formatUnits(1000001n),"1.000001");assert.equal(formatUnits(100000000000000n),"100,000,000");assert.equal(formatUnits(0n),"0");assert.throws(()=>formatUnits(1));assert.equal(growSummary(state).unitPrice,"100 ugnot");});

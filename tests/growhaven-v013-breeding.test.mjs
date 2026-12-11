@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseBreeding,parseGrowth,breedingEligible} from "../app/assets/live-ranch.mjs";
+import {parseBreeding,parseGrowth,breedingEligible} from "../app/rancher/live-ranch.mjs";
 import {worldCall} from "../app/chain/world-contract.mjs";
 import {WORLD_V013_REALM} from "../app/chain/gno-rpc.mjs";
 import {v012SessionActionAllowed} from "../app/chain/gameplay-session.mjs";

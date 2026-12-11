@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitLayout,visitObstacles,visitCollision} from "../app/assets/estate-visit-layout.mjs";
-import {RANCH_DISTRICTS,ranchFenceSegments,CHICKEN_GATE,HEN_HOUSE} from "../app/ranch-layout.mjs";
+import {visitLayout,visitObstacles,visitCollision} from "../app/world/estate-visit-layout.mjs";
+import {RANCH_DISTRICTS,ranchFenceSegments,CHICKEN_GATE,HEN_HOUSE} from "../app/rancher/ranch-layout.mjs";
 test("visitor ranch uses real fence openings and fixture coordinates",()=>{
  const layout=visitLayout("Rancher"),obstacles=visitObstacles(layout);
  assert.deepEqual(layout.fences,RANCH_DISTRICTS.flatMap(ranchFenceSegments));

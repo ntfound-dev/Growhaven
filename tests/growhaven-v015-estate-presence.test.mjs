@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createPresenceHandler,estateVisitAllowed} from "../api/village-presence.mjs";
 import {estatePresenceNamespace} from "../server/village-presence.mjs";
-import {createPresence} from "../app/village-presence.mjs";
+import {createPresence} from "../app/village/village-presence.mjs";
 import {WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
 const owner="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",other="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",token="a".repeat(64);
 test("estate guest presence is scoped to owner and gated by current permission",async()=>{

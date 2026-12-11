@@ -2,8 +2,8 @@ import {createHash} from "node:crypto";
 import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {resolve,join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {ASSET_CATALOG} from "../app/asset-catalog.mjs";
-import {tokenId,parseAssetMetadata,metadataForToken} from "../app/nft-metadata.mjs";
+import {ASSET_CATALOG} from "../app/market/asset-catalog.mjs";
+import {tokenId,parseAssetMetadata,metadataForToken} from "../app/market/nft-metadata.mjs";
 const root=fileURLToPath(new URL("../app/",import.meta.url));
 export function rawCid(bytes){
  // CIDv1, raw codec (0x55), sha2-256 multihash (0x12, length 32).

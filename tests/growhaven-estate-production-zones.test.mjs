@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {estateLandscape,outdoorProductionPoints,estateRecipeAt,fixtureClear} from "../app/estate-landscape.mjs";
-import {professionScene} from "../app/profession-estates.mjs";
+import {estateLandscape,outdoorProductionPoints,estateRecipeAt,fixtureClear} from "../app/world/estate-landscape.mjs";
+import {professionScene} from "../app/world/profession-estates.mjs";
 import {chefRecipes,craftsmanRecipes} from "../app/chain/production-v012-catalog.mjs";
 test("production is distributed only to actually placed role-specific facilities",()=>{
  for(const [role,catalog,items] of [["Chef",chefRecipes,["coffeeDrink","herbalTea"]],["Craftsman",craftsmanRecipes,["plank","ironIngot"]]]){

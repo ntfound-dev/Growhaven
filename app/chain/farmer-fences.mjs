@@ -1,5 +1,5 @@
 import {WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
-import {starterLandTitle} from "../assets/farmer-care.mjs";
+import {starterLandTitle} from "../farmer/farmer-care.mjs";
 // No simulated stock, no implicit free fences. The deployed DecorationState is authoritative.
 export function parseFencePortfolio(raw){
  const m=/^\("([^"\\]*)" string\)$/.exec(String(raw).trim());if(!m)throw Error("Invalid fence portfolio");

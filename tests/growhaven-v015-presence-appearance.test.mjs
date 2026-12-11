@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {presenceCommand,parsePresence} from "../server/village-presence.mjs";
-import {createPresence} from "../app/village-presence.mjs";
-import {presenceAppearance,validPresenceAppearance} from "../app/presence-appearance.mjs";
+import {createPresence} from "../app/village/village-presence.mjs";
+import {presenceAppearance,validPresenceAppearance} from "../app/player/presence-appearance.mjs";
 const token="a".repeat(64),id="b".repeat(64),appearance=[2,0,13,15,14];
 test("V015 anonymous appearance is bounded, backward compatible and never carries ownership",()=>{
  assert.deepEqual(presenceAppearance(Math.PI/2,{}),appearance);

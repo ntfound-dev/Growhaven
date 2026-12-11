@@ -1,4 +1,4 @@
-import test from "node:test";import assert from "node:assert/strict";import {createVillageSession,stationCommands} from "../app/village-trade.mjs";
+import test from "node:test";import assert from "node:assert/strict";import {createVillageSession,stationCommands} from "../app/village/village-trade.mjs";
 const a="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",b="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",inv={claimed:true,corn:5};
 test("station actions respect owner, order status, expiry and ready time",()=>{
  const order={id:1,buyer:b,seller:"",status:"OPEN",deadline:100,item:"corn",quantity:3};
@@ -26,7 +26,7 @@ test("Village resumes existing Adena authorization without establishing again an
  pending={state:"request"};const restored=createVillageSession(api);await restored.resume();assert.equal(reads,1);assert.equal(restored.state().pending.state,"request");assert.equal(restored.state().data,null);
 });
 
-import {newTradeDraft,draftCommand} from "../app/assets/trade-board.mjs";
+import {newTradeDraft,draftCommand} from "../app/village/trade-board.mjs";
 test("trade composer builds only existing valid escrow calls",()=>{
  const inv={claimed:true,coins:11,wheat:3,corn:1},business={used:14,capacity:48};
  const d=newTradeDraft("orders",inv);
@@ -79,7 +79,7 @@ test("Full market checks fresh quota before opening wallet, even with stale stoc
  await s.submit({action:"SellProduce",args:["corn",1]});assert.equal(writes,1);
 });
 
-import {marketTabs} from "../app/village-trade.mjs";
+import {marketTabs} from "../app/village/village-trade.mjs";
 import {conversionSeasonAt,parseConversionQuote,parseConversionSeason,parseGrowInt,conversionCommand} from "../app/chain/coin-conversion.mjs";
 import {worldCall} from "../app/chain/world-contract.mjs";
 test("Market and Quest Board expose distinct tabs",()=>{

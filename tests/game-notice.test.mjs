@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createGameNotice} from "../app/assets/game-notice.mjs";
+import {createGameNotice} from "../app/ui/game-notice.mjs";
 function fixture(){
  let sequence=0;
  const jobs=new Map(),classes=new Set();

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {v013CoinGoods,v013NpcBuy,v013NpcSell,parseNpcQuote,assertNpcPrice,expectedV013NpcQuote} from "../app/chain/coin-catalog-v013.mjs";
 import {worldEconomyCall,parseOrder,parseBarter} from "../app/chain/economy-contract.mjs";
-import {draftCommand,newTradeDraft} from "../app/assets/trade-board.mjs";
+import {draftCommand,newTradeDraft} from "../app/village/trade-board.mjs";
 import {WORLD_V013_REALM,WORLD_V012_REALM} from "../app/chain/gno-rpc.mjs";
 const a="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",raw=s=>"("+JSON.stringify(s)+" string)";
 test("NPC catalog follows immutable V013 terms, not the legacy price table",()=>{

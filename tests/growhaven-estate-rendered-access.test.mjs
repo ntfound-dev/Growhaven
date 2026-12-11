@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildEstateDecor} from "../app/estate-decor.mjs";
-import {visitLayout} from "../app/assets/estate-visit-layout.mjs";
-import {rect,blocked} from "../app/rooms.mjs";
-import {usableOutdoorPoints,outdoorApproachClear} from "../app/estate-landscape.mjs";
+import {buildEstateDecor} from "../app/world/estate-decor.mjs";
+import {visitLayout} from "../app/world/estate-visit-layout.mjs";
+import {rect,blocked} from "../app/world/rooms.mjs";
+import {usableOutdoorPoints,outdoorApproachClear} from "../app/world/estate-landscape.mjs";
 test("real outdoor builder colliders leave all work stations accessible with full courtyard paving",()=>{
  for(const role of ["Chef","Craftsman"]){
   const layout=visitLayout(role),f=layout.fountain,obstacles=[...layout.buildings.map(b=>rect(b.x,b.z,b.w,b.d)),rect(f.x,f.z,f.r*2,f.r*2)];

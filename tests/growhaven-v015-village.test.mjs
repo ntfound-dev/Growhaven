@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createVillageSession} from "../app/village-trade.mjs";
+import {createVillageSession} from "../app/village/village-trade.mjs";
 import {WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
 const scope={realm:WORLD_V015_REALM,chainId:"onyx-1",account:"g1"+"a".repeat(38)};
 function setup(role,estate){

@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";
 import {professionEquipment,parseProfessionEquipment,createProfessionEquipmentReader} from "../app/chain/profession-equipment.mjs";
-import {farmerToolArt} from "../app/assets/farmer-tool-art.mjs";
+import {farmerToolArt} from "../app/farmer/farmer-tool-art.mjs";
 import {WORLD_V012_REALM} from "../app/chain/gno-rpc.mjs";
 const typed=s=>'("'+s+'" string)';
 test("all 18 deployed tools use their exact durability and artwork",()=>{let id=0;for(const [role,spec] of Object.entries(professionEquipment)){const rows=Object.entries(spec).map(([kind,max])=>[String(++id),kind,10,max,false].join(","));const tools=parseProfessionEquipment(typed("v2|"+rows.join("|")),role);assert.equal(tools.length,Object.keys(spec).length);for(const t of tools)assert.match(farmerToolArt(t.kind),/^data:image\/svg\+xml,/);}assert.equal(id,18);assert.throws(()=>parseProfessionEquipment(typed("v2|1,hammer,10,50,false"),"Chef"));assert.throws(()=>parseProfessionEquipment(typed("v2|1,oven,10,50,false"),"Chef"));});

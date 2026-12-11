@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validVisitScene,visitCells,visitMove} from "../app/assets/estate-visit-scene.mjs";
+import {validVisitScene,visitCells,visitMove} from "../app/world/estate-visit-scene.mjs";
 import {WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
 const account="g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",owner="g1"+"a".repeat(38);
 const view={realm:WORLD_V015_REALM,visitor:account,owner,access:"visitor",canProduce:false,role:"Farmer",height:123,visual:{plots:[{item:"wheat"},{item:"tomato"}]}};
@@ -16,9 +16,9 @@ test("snapshot layout contains only provided entries and movement is bounded",()
  assert.deepEqual(visitMove({x:0,z:0},{x:0,y:1},.05,12),{x:0,z:.2});
 });
 
-import {visitLayout,visitPositions,visitObstacles,visitCollision} from "../app/assets/estate-visit-layout.mjs";
-import {V012_FIELD_SLOTS} from "../app/build.mjs";
-import {COW_STALLS} from "../app/ranch-layout.mjs";
+import {visitLayout,visitPositions,visitObstacles,visitCollision} from "../app/world/estate-visit-layout.mjs";
+import {V012_FIELD_SLOTS} from "../app/farmer/build.mjs";
+import {COW_STALLS} from "../app/rancher/ranch-layout.mjs";
 test("visitor map reuses stable farm IDs and actual profession estate bounds",()=>{
  const cells=visitPositions({...view,visual:{plots:[{slot:12,item:"wheat"}]}});
  assert.equal(cells[0].x,V012_FIELD_SLOTS[12].x);

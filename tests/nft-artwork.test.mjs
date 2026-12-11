@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSET_CATALOG,assetArtwork} from "../app/asset-catalog.mjs";
+import {ASSET_CATALOG,assetArtwork} from "../app/market/asset-catalog.mjs";
 test("all seven GDD class illustrations exist and are classified",()=>{
  const manifest=JSON.parse(readFileSync(new URL("../app/assets/nft/catalog.json",import.meta.url),"utf8"));
  assert.deepEqual(manifest.assets,ASSET_CATALOG);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {presenceAppearance,validPresenceAppearance,presenceActivity,presencePose,visualActivity,presenceAdornments} from "../app/presence-appearance.mjs";
+import {presenceAppearance,validPresenceAppearance,presenceActivity,presencePose,visualActivity,presenceAdornments} from "../app/player/presence-appearance.mjs";
 import {presenceCommand,parsePresence} from "../server/village-presence.mjs";
 test("anonymous activity codes are bounded and preserve prior cosmetic wire formats",()=>{
  const a=presenceAppearance(0,{}, {hair:"founderHair"},visualActivity("milk"));

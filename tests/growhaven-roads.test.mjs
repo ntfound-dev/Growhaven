@@ -1,10 +1,10 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {ROADS,HOUSES,SHOPS} from "../app/layout.mjs";
-import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "../app/build.mjs";
-import {BARN} from "../app/nature.mjs";
-import {REFILL,pondColliders,canRefillAt} from "../app/pond.mjs";
-import {rect,moveWithCollision,PLAYER_RADIUS} from "../app/rooms.mjs";
-import {onRoad,roadBounds,roadsConnected,roadCells,roadMeshData} from "../app/roads.mjs";
+import {ROADS,HOUSES,SHOPS} from "../app/world/layout.mjs";
+import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds} from "../app/farmer/build.mjs";
+import {BARN} from "../app/world/nature.mjs";
+import {REFILL,pondColliders,canRefillAt} from "../app/world/pond.mjs";
+import {rect,moveWithCollision,PLAYER_RADIUS} from "../app/world/rooms.mjs";
+import {onRoad,roadBounds,roadsConnected,roadCells,roadMeshData} from "../app/world/roads.mjs";
 const overlap=(a,b)=>Math.min(a.maxX,b.maxX)-Math.max(a.minX,b.minX)>1e-6&&Math.min(a.maxZ,b.maxZ)-Math.max(a.minZ,b.minZ)>1e-6;
 test("all road branches join the main road with real overlap, not just a touching edge",()=>{assert.ok(roadsConnected());const main=roadBounds(ROADS[0]);for(const r of ROADS.filter(r=>!["main","village-shops","coop-lane"].includes(r.id))){const b=roadBounds(r);assert.ok(Math.min(b.x1,main.x1)-Math.max(b.x0,main.x0)>0);assert.ok(Math.min(b.z1,main.z1)-Math.max(b.z0,main.z0)>=.149)}});
 test("farm road stops at the gate; no paving across the cultivated interior or unused border",()=>{assert.ok(onRoad(2.35,-2.55));assert.ok(!onRoad(2.35,-3));assert.ok(!onRoad(2.35,-8));assert.ok(!onRoad(0,20));assert.ok(!onRoad(0,23));assert.ok(!onRoad(21,1));for(const r of ROADS){const b=roadBounds(r);assert.ok(Math.max(Math.abs(b.x0),Math.abs(b.x1),Math.abs(b.z0),Math.abs(b.z1))<22.5)}});

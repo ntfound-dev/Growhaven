@@ -22,3 +22,8 @@ test("old public links redirect to the app directory", () => {
  assert.equal(redirects.find(r=>r.source==="/gno3d/:path*").destination,"/app/:path*");
  assert.equal(isFrontendFile("gno3d/play.html"),false);
 });
+
+ test("organized frontend publishes only intended module and style directories", () => {
+  for (const path of ["app/pages/game.mjs", "app/rancher/ranch-scene.mjs", "app/farmer/farm.mjs", "app/chef/cafe-scene.mjs", "app/craftsman/workshop-scene.mjs", "app/styles/entry-ui.css"]) assert.equal(isFrontendFile(path),true,path);
+  for (const path of ["app/game.mjs", "app/assets/entry-ui.css", "app/farmer/private.json", "app/styles/notes.md", "app/unknown/file.mjs"]) assert.equal(isFrontendFile(path),false,path);
+});

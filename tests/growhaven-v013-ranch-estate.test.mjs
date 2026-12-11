@@ -9,7 +9,7 @@ test("capacity quote respects listed expansion and independent hive/colony count
 test("assignment excludes listed and assigned colonies",()=>{const a=parseRanchAssets(animals);assert.deepEqual(unassignedColonies(a,[]).map(x=>x.id),[5]);assert.deepEqual(unassignedColonies(a,[{hive:1,colony:5}]),[]);assert.throws(()=>unassignedColonies(a,[{hive:1,colony:999}]));});
 test("shop reads exact V013 realm and reconciles counts",async()=>{const r=await readRanchEstate(owner,{queryRealm:async(realm,method,arg)=>{assert.equal(realm,WORLD_V013_REALM);assert.equal(arg,owner);return {RanchEstateCapacity:capacity,ApiaryState:raw("v1|0|0|0|10,5|11,0|12,0|13,0"),AssetPortfolio:animals}[method];}});assert.equal(r.hives,4);assert.equal(r.colonies,2);});
 
-import {readLiveRanch} from "../app/assets/live-ranch.mjs";
+import {readLiveRanch} from "../app/rancher/live-ranch.mjs";
 import {worldCall} from "../app/chain/world-contract.mjs";
 import {v012SessionActionAllowed} from "../app/chain/gameplay-session.mjs";
 test("V013 trough capacity is species-specific and install/remove stay manual",async()=>{

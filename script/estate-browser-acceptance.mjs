@@ -111,8 +111,8 @@ try{
   await connectedContext.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
   await connectedContext.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
   await connectedContext.route(/\/village-trade\.mjs\?v=village\d+$/,r=>r.fulfill({contentType:"text/javascript",body:`
-   export * from "./village-trade.mjs?fixture-original";
-   import {createVillageSession as original} from "./village-trade.mjs?fixture-original";
+   export * from "./village/village-trade.mjs?fixture-original";
+   import {createVillageSession as original} from "./village/village-trade.mjs?fixture-original";
    export function createVillageSession(){
     const scope={account:"g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",realm:"gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_2"};
     const data={inventory:{claimed:true,coins:56,wheat:8,corn:12},business:{used:20,capacity:48,stock:{}},orders:[],barters:{rows:[]}};

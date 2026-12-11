@@ -4,7 +4,7 @@ import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {rawCid,rawCar,buildArtwork,buildToken} from "../script/nft-ipfs.mjs";
-import {tokenId,parseAssetMetadata,metadataForToken} from "../app/nft-metadata.mjs";
+import {tokenId,parseAssetMetadata,metadataForToken} from "../app/market/nft-metadata.mjs";
 const hen='("v1|hen|1|1 corn|60|2 eggs" string)',cow='("v1|cow|1|2 corn|120|2 milk,1 fertilizer" string)';
 test("CIDv1 raw SHA-256 known vector and CAR payload",()=>{
  const bytes=Buffer.from("hello");

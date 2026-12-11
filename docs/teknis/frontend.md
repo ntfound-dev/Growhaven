@@ -1,16 +1,16 @@
 # Frontend
 
-Entry points: app/index.html, play.html and village.html. release-route.mjs selects the release and realm.
+See the [app source layout](../../app/README.md). Entry points: app/index.html, play.html and village.html. chain/release-route.mjs selects the release and realm.
 
 | Module | Responsibility |
 | --- | --- |
-| world-play.mjs | Farmer and Rancher |
-| village.mjs | Village, Chef and Craftsman |
-| profession-estates.mjs | Layout and portals |
-| estate-landscape.mjs | Fixtures and work points |
-| estate-decor.mjs | Models and colliders |
-| assets/estate-production-ui.mjs | Production panels |
-| assets/estate-static-batches.mjs | Static decoration batching |
+| pages/world-play.mjs | Farmer and Rancher |
+| pages/village.mjs | Village, Chef and Craftsman |
+| world/profession-estates.mjs | Layout and portals |
+| world/estate-landscape.mjs | Fixtures and work points |
+| world/estate-decor.mjs | Models and colliders |
+| world/estate-production-ui.mjs | Production panels |
+| world/estate-static-batches.mjs | Static decoration batching |
 
 Outdoor work points require successful fixture placement. Keep vegetation away from approaches and derive minimap markers from usable points. If an outdoor production point is unavailable, retain the corresponding indoor recipe. Shared inventory remains authoritative; animations do not create items.
 

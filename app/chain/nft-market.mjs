@@ -4,7 +4,7 @@ import {chainScope,scopeKey,networkReceipt} from "./contract.mjs";
 import {pendingJournal} from "./pending-journal.mjs";
 import {WORLD_FULL_NFT_LIVE} from "./nft-portfolio.mjs";
 import {createWorldReader} from "./world-reader.mjs";
-import {landOffer} from "../land-market.mjs";
+import {landOffer} from "../farmer/land-market.mjs";
 import {collections,parseMarketPage,parseListing,nftCall,validateNftListing,isNftListingAction} from "./nft-contract.mjs";
 export {collections,parseMarketPage,parseListing,nftCall} from "./nft-contract.mjs";
 const kind=c=>{if(!collections.includes(c))throw Error("Unknown collection");return c;};

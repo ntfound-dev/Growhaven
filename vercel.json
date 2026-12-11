@@ -91,7 +91,7 @@
       ]
     },
     {
-      "source": "/app/village.mjs",
+      "source": "/app/pages/village.mjs",
       "headers": [
         {
           "key": "Cache-Control",
@@ -100,7 +100,7 @@
       ]
     },
     {
-      "source": "/app/profession-estates.mjs",
+      "source": "/app/world/profession-estates.mjs",
       "headers": [
         {
           "key": "Cache-Control",
@@ -109,7 +109,7 @@
       ]
     },
     {
-      "source": "/app/game.mjs",
+      "source": "/app/pages/game.mjs",
       "headers": [
         {
           "key": "Cache-Control",
@@ -118,7 +118,7 @@
       ]
     },
     {
-      "source": "/app/onboarding-v012.mjs",
+      "source": "/app/pages/onboarding-v012.mjs",
       "headers": [
         {
           "key": "Cache-Control",

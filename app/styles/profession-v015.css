@@ -1,0 +1,45 @@
+@import url("./palette.css");
+.profession-v015{color:var(--paper-ink,#3B2A14);background:var(--paper-paper,#FBEFC9);border:3px solid var(--paper-wood,#6B4A2B);border-radius:10px;padding:clamp(12px,3vw,24px);font:14px/1.45 system-ui,sans-serif;min-width:0}
+.profession-v015 h2,.profession-v015 h3{font-family:Georgia,serif;margin:0 0 8px}
+.profession-v015 h2{font-size:24px}.profession-v015 h3{font-size:20px}
+.profession-v015 p{margin:0 0 12px}
+.v015-muted{color:var(--paper-muted,#574229)}
+.v015-roles,.v015-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.v015-role{min-width:0;padding:12px 8px;background:var(--paper-tab,#F4DFAC);color:inherit;border:2px solid var(--paper-wood,#6B4A2B);border-bottom-width:4px;border-radius:10px;font:inherit;text-align:left;cursor:pointer}
+.v015-role[aria-pressed=true]{background:var(--paper-gold,#F2C14E);border-color:var(--paper-ink,#3B2A14)}
+.v015-role-art{font-size:27px;display:block}
+.v015-role strong,.v015-role small{display:block}.v015-role strong{font:700 17px Georgia,serif}.v015-role small{font-size:12px;margin-top:4px}
+.v015-choice{min-width:0;border-top:2px solid var(--paper-line,#A58657);padding:12px 0}
+.v015-price{font-weight:700;color:var(--paper-reward,#946021);font-variant-numeric:tabular-nums}
+.v015-pack{border-top:1px solid var(--paper-line,#A58657);padding:8px 0}
+.v015-pack summary{display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;min-height:44px}
+.v015-pack summary::before{content:"+";font-weight:bold}.v015-pack[open] summary::before{content:"−"}
+.v015-pack ul{padding-left:22px;margin:4px 0 12px;overflow-wrap:anywhere}
+.v015-action{width:100%;min-height:54px;border:2px solid var(--paper-ink,#3B2A14);border-bottom-width:6px;border-radius:14px;background:var(--paper-wood,#6B4A2B);color:var(--paper-on-wood,#FFF6E4);font:700 17px Georgia,serif;padding:9px;cursor:pointer}
+.profession-v015 button:disabled{opacity:.62;cursor:default}.profession-v015 :focus-visible{outline:3px solid var(--paper-focus,#91672C);outline-offset:3px}
+@media(max-width:550px){.v015-choices{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:800px){.v015-roles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.v015-wardrobe-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px}
+.v015-character,.v015-closet{min-width:0}.v015-portrait{display:grid;place-items:center;min-height:160px;background:var(--paper-tab,#F4DFAC);border:1px solid var(--paper-line,#A58657);border-radius:10px}
+.v015-portrait img{max-width:100%;max-height:240px;object-fit:contain}
+.v015-equipped{padding-left:18px;margin:8px 0 16px}
+.v015-slots{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.v015-slots button{border:1px solid var(--paper-wood,#6B4A2B);border-radius:8px;background:var(--paper-tab,#F4DFAC);color:inherit;padding:9px;min-height:44px;font:inherit}
+.v015-slots button[aria-pressed=true]{background:var(--paper-gold,#F2C14E);font-weight:bold}
+.v015-clothing{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px}
+.v015-garment{min-width:0;display:grid;gap:6px;align-content:start}
+.v015-garment-art{height:100px;display:grid;place-items:center;border:1px solid var(--paper-line,#A58657);border-radius:8px;text-align:center}
+.v015-garment-art img{width:100%;height:100%;object-fit:contain;min-height:0}
+@media(max-width:550px){.v015-wardrobe-body{grid-template-columns:minmax(0,1fr)}}
+
+.v015-model{height:240px;min-width:0;overflow:hidden;background:var(--paper-tab,#F4DFAC);border-radius:10px;margin:10px 0}.v015-model canvas{display:block;width:100%;height:100%}
+
+/* Embedded surfaces only; no standalone preview page or global layout rules. */
+#v015-account[hidden],.game-wardrobe-v015[hidden]{display:none!important}
+#v015-account,.game-wardrobe-v015{min-width:0;max-width:100%}
+#v015-account *, .game-wardrobe-v015 *{box-sizing:border-box}
+.v015-cosmetic-store,.game-wardrobe-v015{margin:12px 0;border-top:1px solid var(--paper-line,#A58657);padding-top:8px}
+.v015-cosmetic-store>summary,.game-wardrobe-v015>summary{font:700 17px Georgia,serif;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.game-wardrobe-v015 .profession-v015{border:0;padding:8px 0}
+@media(max-width:720px){.game-wardrobe-v015 .v015-wardrobe-body{grid-template-columns:minmax(0,1fr)}}

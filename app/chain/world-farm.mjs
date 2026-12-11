@@ -1,8 +1,8 @@
 import {isFullSceneRealm,isStarterSceneRealm} from "./scene-realm.mjs";
-import {mountAutoSignPresentation} from "../assets/auto-sign-ui.mjs";
+import {mountAutoSignPresentation} from "../ui/auto-sign-ui.mjs";
 import {WORLD_FULL_REALM,WORLD_V012_REALM} from "./gno-rpc.mjs";
-import {fresh} from "../farm.mjs";
-import {assertFarmlandPlantCommand} from "../land-market.mjs";
+import {fresh} from "../farmer/farm.mjs";
+import {assertFarmlandPlantCommand} from "../farmer/land-market.mjs";
 import {namedGoods} from "./economy-contract.mjs";
 import {kitchenStockKeys,workshopStockKeys} from "./production-v012-catalog.mjs";
 import {supplementalStockKeys} from "./inventory-v013.mjs";
@@ -29,7 +29,7 @@ export function worldBag(profile){
  return {items,seeds:count(["seed","cornSeed","vegetableSeed",...namedGoods.map(k=>k+"Seed"),"herbalSeed","coffeeSeed","grassSeed","flowerSeed","fiberSeed"]),crops:count(["wheat","corn","vegetables",...namedGoods,"herbal","coffee","grass","flower","fiber"]),used:profile.business?.used,capacity:profile.business?.capacity};
 }
 // Compatibility exports; scene routing and geometry are independent of wallet transactions.
-export {professionWorkspaces,workspaceAccess,orderedWorkspaces,ownedWorkspaces,defaultWorkspace,retainWorkspace,workspaceLayerAllows,workspaceShopLayer,workspaceRoads} from "../farm-workspaces.mjs?v=ranch10fix1";
+export {professionWorkspaces,workspaceAccess,orderedWorkspaces,ownedWorkspaces,defaultWorkspace,retainWorkspace,workspaceLayerAllows,workspaceShopLayer,workspaceRoads} from "../farmer/farm-workspaces.mjs?v=ranch10fix1";
 export const commercialCrops=Object.freeze(["corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin"]);
 export function commercialCare(session,index,now,item="corn"){
  const p=session?.profile,b=p?.business,inv=p?.inventory,j=b?.cropJobs?.[index];

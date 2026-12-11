@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
-import {overlapsPavement} from "../app/assets/environment.mjs";
+import {overlapsPavement} from "../app/world/environment.mjs";
 // Regression: old rounded segment mask missed corners of the extended road plane.
 const road=[{ax:0,az:0,bx:10,bz:0,w:4}];
 assert.equal(overlapsPavement(road,10.79,1.99,0),true);
@@ -82,9 +82,9 @@ async function worldScenarios(browser,c){
  });
  // This read-only probe exists only in the intercepted fixture module.
  async function cropWorkScenarios(){
-  const source=await readFile(new URL("../app/game.mjs",import.meta.url),"utf8");
+  const source=await readFile(new URL("../app/pages/game.mjs",import.meta.url),"utf8");
   let gameModuleUrl;
-  await page.route(url=>url.pathname.endsWith("/app/game.mjs"),r=>{
+  await page.route(url=>url.pathname.endsWith("/app/pages/game.mjs"),r=>{
    gameModuleUrl=r.request().url();return r.fulfill({
    contentType:"text/javascript",
    body:source+`
@@ -278,7 +278,7 @@ async function worldScenarios(browser,c){
   const canonical=await page.evaluate(async ({account})=>{
    const {parseNftPortfolio}=await import("/app/chain/nft-portfolio.mjs");
    const {parseMarketPage}=await import("/app/chain/nft-market.mjs");
-   const {renderCanonicalBarn,renderCanonicalAnimalMarket}=await import("/app/assets/animal-workspace.mjs");
+   const {renderCanonicalBarn,renderCanonicalAnimalMarket}=await import("/app/rancher/animal-workspace.mjs");
    const typed=x=>'("'+x+'" string)',now=1800000000;
    const portfolio=parseNftPortfolio(["v1|1,hen,0,0,0,0|2,cow,1800000060,0,0,0|3,hen,1799999999,0,0,0","none","v1","none","v1|default|default"].map(typed));
    const barn=document.createElement("div");renderCanonicalBarn(barn,portfolio,{now});

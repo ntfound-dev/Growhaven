@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {WORLD_V013_REALM,WORLD_V012_REALM} from "../app/chain/gno-rpc.mjs";
 import {parseNftPortfolio,readNftPortfolio} from "../app/chain/nft-portfolio.mjs";
-import {readLiveRanch} from "../app/assets/live-ranch.mjs";
+import {readLiveRanch} from "../app/rancher/live-ranch.mjs";
 const raw=s=>"("+JSON.stringify(s)+" string)";
 const owner="g1gem8kv0ju5x78vyjed7ug90ya26hava5wsry86";
 const values=["v1|1,hen,0,0,0,0|2,cow,0,0,0,0|3,beeColony,0,0,0,0","none","v1|1,starterLand,0|2,land,1|3,fence,0|4,fence,0|5,fence,12|6,beehive,0|7,coopExpansion,2|8,referral_banner,0","none","v1|default|default|referral_banner"].map(raw);

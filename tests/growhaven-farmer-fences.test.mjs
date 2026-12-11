@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {farmerFenceState,farmerFenceDecision} from "../app/chain/farmer-fences.mjs";
-import {V012_FENCE_SLOTS,FENCE_SLOTS,canRestoreFence} from "../app/build.mjs";
+import {V012_FENCE_SLOTS,FENCE_SLOTS,canRestoreFence} from "../app/farmer/build.mjs";
 import {WORLD_V012_REALM,WORLD_FULL_REALM} from "../app/chain/gno-rpc.mjs";
 import {worldCall} from "../app/chain/world-contract.mjs";
 const fixture=()=>({scope:{realm:WORLD_V012_REALM},snapshot:{claimed:true},profile:{starter:{state:"CLAIMED",role:"Farmer"},propertyId:4,business:{primary:"Farmer",decor:{fence:[true,...Array(11).fill(false)]},stock:{fence:1},used:12,capacity:48}}});

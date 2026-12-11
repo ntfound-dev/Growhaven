@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {blocked,rect,WORLD_LIMIT} from "../app/rooms.mjs";
-import {farmHouses,farmRoads} from "../app/layout.mjs";
-import {RANCH_SPAWN,CATTLE_BARN,CATTLE_ROOF,COW_PENS,COW_STALLS,STALL_FEED,STALL_WATER,CHICKEN_RUN,APIARY,RANCH_DISTRICTS,RANCH_APPROACHES,RANCH_CARE_POINTS,ranchRoads,ranchColliders,ranchLandscapeClear,ranchAnimalCounts,ranchInteraction} from "../app/ranch-layout.mjs";
-import {workspaceRoads,ownedWorkspaces} from "../app/farm-workspaces.mjs";
+import {blocked,rect,WORLD_LIMIT} from "../app/world/rooms.mjs";
+import {farmHouses,farmRoads} from "../app/world/layout.mjs";
+import {RANCH_SPAWN,CATTLE_BARN,CATTLE_ROOF,COW_PENS,COW_STALLS,STALL_FEED,STALL_WATER,CHICKEN_RUN,APIARY,RANCH_DISTRICTS,RANCH_APPROACHES,RANCH_CARE_POINTS,ranchRoads,ranchColliders,ranchLandscapeClear,ranchAnimalCounts,ranchInteraction} from "../app/rancher/ranch-layout.mjs";
+import {workspaceRoads,ownedWorkspaces} from "../app/farmer/farm-workspaces.mjs";
 test("Ranch has a long communal cattle barn with six aligned stalls and linked animal districts",()=>{
  const bounds=ranchColliders(),roads=ranchRoads(farmRoads(true));
  assert.equal(COW_PENS.length,1);assert.ok(CATTLE_BARN.w>CATTLE_BARN.d);assert.equal(COW_STALLS.length,6);assert.ok(COW_STALLS.every(s=>s.z===COW_STALLS[0].z));
@@ -19,7 +19,7 @@ test("Only canonical animal ownership appears outside the explicit read-only pre
  assert.deepEqual(ranchAnimalCounts({claimed:true,assets:[{collection:"GH_ASSET",kind:"cow"},{collection:"GH_ASSET",kind:"hen"},{collection:"GH_PROPERTY",kind:"cow"}]}),{cow:1,hen:1});
  const farmer={snapshot:{claimed:true},business:{primary:"Farmer",secondary:""}};
  assert.equal(ownedWorkspaces(farmer).some(w=>w.id==="rancher"),false);
- const game=readFileSync(new URL("../app/game.mjs",import.meta.url),"utf8");assert.match(game,/if\(ranchPreview\|\|current.scope/);assert.match(game,/Practice only\. No blockchain honey or rewards\./);assert.match(game,/if\(v012Mode&&!ranchPreview\)/);
+ const game=readFileSync(new URL("../app/pages/game.mjs",import.meta.url),"utf8");assert.match(game,/if\(ranchPreview\|\|current.scope/);assert.match(game,/Practice only\. No blockchain honey or rewards\./);assert.match(game,/if\(v012Mode&&!ranchPreview\)/);
 });
 
 test("Open cattle and chicken gates are walkable in both directions; care is inside the enclosure",()=>{
@@ -32,7 +32,7 @@ test("Open cattle and chicken gates are walkable in both directions; care is ins
  assert.equal(ranchInteraction(0,-4.75),null);
 });
 
-import {cowLife,RANCH_LIFE_PERIOD} from "../app/ranch-life.mjs";
+import {cowLife,RANCH_LIFE_PERIOD} from "../app/rancher/ranch-life.mjs";
 test("Every cow and both troughs fit under the extended roof; preview never raises canonical capacity",()=>{
  for(const s of COW_STALLS){for(const v of [STALL_FEED,STALL_WATER]){assert.ok(Math.abs(s.x+v.x-CATTLE_ROOF.x)+v.w/2<CATTLE_ROOF.w/2);assert.ok(Math.abs(s.z+v.z-CATTLE_ROOF.z)+v.d/2<CATTLE_ROOF.d/2);}assert.ok(Math.abs(s.z-CATTLE_ROOF.z)+s.d/2<CATTLE_ROOF.d/2);}
  assert.equal(ranchAnimalCounts({claimed:true,assets:Array.from({length:6},()=>({collection:"GH_ASSET",kind:"cow"}))}).cow,3);
@@ -43,7 +43,7 @@ test("Local cow behavior includes feed, water, hunger, illness and recovery with
  for(const state of ["idle","eat","drink","hungry","thirsty","sick","recover","rest"])assert.ok(states.has(state));
  for(const state of ["sick","recover","hungry","thirsty"])assert.equal(live.has(state),false);
 });
-import {RANCH_ACTIONS,ranchWorkPose,createSampleCow,sampleCowStatus,applySampleCare,ranchCommandAction} from "../app/ranch-player.mjs";
+import {RANCH_ACTIONS,ranchWorkPose,createSampleCow,sampleCowStatus,applySampleCare,ranchCommandAction} from "../app/rancher/ranch-player.mjs";
 test("Player care replaces the autonomous worker and uses explicit, local sample actions",()=>{
  const c=createSampleCow(2);assert.equal(sampleCowStatus(c,0).sick,true);
  assert.equal(applySampleCare(c,"milk",0),false);assert.equal(applySampleCare(c,"treat",0),true);assert.equal(sampleCowStatus(c,0).state,"recover");
@@ -52,22 +52,22 @@ test("Player care replaces the autonomous worker and uses explicit, local sample
  assert.equal(applySampleCare(c,"milk",3),true);assert.equal(applySampleCare(c,"milk",4),false);
  for(const [id,spec] of Object.entries(RANCH_ACTIONS)){const pose=ranchWorkPose(id,spec.duration/2);assert.ok(pose.lean>0);assert.equal(pose.prop,spec.prop);assert.ok(Math.abs(ranchWorkPose(id,spec.duration).lean)<.001);}
  assert.equal(ranchCommandAction("FeedCow"),"feed");assert.equal(ranchCommandAction("CollectCow"),"milk");assert.equal(ranchCommandAction("TreatCow"),null);
- const actors=readFileSync(new URL("../app/ranch-actors.mjs",import.meta.url),"utf8");assert.doesNotMatch(actors,/workerLife|const npc=/);
- const game=readFileSync(new URL("../app/game.mjs",import.meta.url),"utf8");assert.match(game,/else if\(ranchWork\)/);assert.match(game,/if\(w.preview\)\{const ok=ranchScene.care/);
+ const actors=readFileSync(new URL("../app/rancher/ranch-actors.mjs",import.meta.url),"utf8");assert.doesNotMatch(actors,/workerLife|const npc=/);
+ const game=readFileSync(new URL("../app/pages/game.mjs",import.meta.url),"utf8");assert.match(game,/else if\(ranchWork\)/);assert.match(game,/if\(w.preview\)\{const ok=ranchScene.care/);
 });
 
-import {troughContact,mouthPosition} from "../app/ranch-contact.mjs";
-import {ranchTrough} from "../app/ranch-layout.mjs";
+import {troughContact,mouthPosition} from "../app/rancher/ranch-contact.mjs";
+import {ranchTrough} from "../app/rancher/ranch-layout.mjs";
 test("Cow mouth contacts the actual feed and water surface, not the ground or adjacent stall",()=>{
  for(const state of ["eat","drink"]){const v=state==="eat"?STALL_FEED:STALL_WATER,p=troughContact(state,1),m=mouthPosition(p);assert.ok(Math.abs(m.x-v.x)<1e-8);assert.ok(Math.abs(m.y-v.surface)<1e-8);assert.ok(Math.abs(m.z-v.z)<1e-8);assert.ok(p.z<1.2);assert.ok(Math.abs(p.x)+.65<COW_STALLS[0].w/2);assert.ok(Object.values(troughContact(state,0)).every(v=>Math.abs(v)<1e-8));}
  for(let i=0;i<COW_STALLS.length;i++)for(const action of ["feed","water"]){const t=ranchTrough(i,action),v=action==="feed"?STALL_FEED:STALL_WATER;assert.equal(t.x,COW_STALLS[i].x+v.x);assert.equal(t.z,COW_STALLS[i].z+v.z);}
- const game=readFileSync(new URL("../app/game.mjs",import.meta.url),"utf8");assert.match(game,/ranchProps.show\(w.action/);assert.match(game,/can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=axe.visible=false/);
+ const game=readFileSync(new URL("../app/pages/game.mjs",import.meta.url),"utf8");assert.match(game,/ranchProps.show\(w.action/);assert.match(game,/can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=axe.visible=false/);
 });
 
-test("Legacy Onyx keeps the original barn interaction label while World Full uses individual animal care",()=>{const game=readFileSync(new URL("../app/game.mjs",import.meta.url),"utf8");assert.ok(game.includes('barn:!fullMode?"Open My Barn":ranchPreview?'));});
+test("Legacy Onyx keeps the original barn interaction label while World Full uses individual animal care",()=>{const game=readFileSync(new URL("../app/pages/game.mjs",import.meta.url),"utf8");assert.ok(game.includes('barn:!fullMode?"Open My Barn":ranchPreview?'));});
 
-import {COW_SERVICE_POINTS,cowWorkTarget} from "../app/ranch-layout.mjs";
-import {ranchCollectionSteps} from "../app/ranch-player.mjs";
+import {COW_SERVICE_POINTS,cowWorkTarget} from "../app/rancher/ranch-layout.mjs";
+import {ranchCollectionSteps} from "../app/rancher/ranch-player.mjs";
 test("Rear aisle and side gate allow player access to milk and manure stations",()=>{
  const solids=ranchColliders();
  for(let x=12.5;x>=-9;x-=.05)assert.equal(blocked(x,-16.4,solids,.38),false);
@@ -78,16 +78,16 @@ test("Manure practice is collected once per cycle and live collection remains on
  assert.deepEqual(ranchCollectionSteps("CollectCow"),["milk","clean"]);assert.deepEqual(ranchCollectionSteps("FeedCow"),[]);
 });
 
-import {MANURE_PATCHES} from "../app/ranch-manure.mjs";
+import {MANURE_PATCHES} from "../app/rancher/ranch-manure.mjs";
 test("Manure is a visible cluster of three ground-level pats without adding production rewards",()=>{
  assert.equal(MANURE_PATCHES.length,3);
  for(const p of MANURE_PATCHES){assert.ok(p.w>=.25&&p.d>=.20);assert.ok(p.h<=.2);assert.ok(Math.abs(p.x)+p.w<.7&&Math.abs(p.z)+p.d<.55);}
  const c=createSampleCow(0);assert.equal(applySampleCare(c,"clean",0),true);assert.equal(applySampleCare(c,"clean",1),false);
- const scene=readFileSync(new URL("../app/ranch-scene.mjs",import.meta.url),"utf8");assert.match(scene,/createManurePiles\(T,root,COW_STALLS.map/);
+ const scene=readFileSync(new URL("../app/rancher/ranch-scene.mjs",import.meta.url),"utf8");assert.match(scene,/createManurePiles\(T,root,COW_STALLS.map/);
 });
 
-import {CATTLE_GATES,cattleGateParts,cattleRearWallSegments} from "../app/ranch-layout.mjs";
-import {PLAYER_RADIUS} from "../app/rooms.mjs";
+import {CATTLE_GATES,cattleGateParts,cattleRearWallSegments} from "../app/rancher/ranch-layout.mjs";
+import {PLAYER_RADIUS} from "../app/world/rooms.mjs";
 test("Front and rear barn doors are walkable through the full wall and open leaf assemblies",()=>{
  const solids=ranchColliders(),roads=ranchRoads(farmRoads(true)).map(r=>rect(r.x,r.z,r.w,r.d));
  assert.equal(CATTLE_GATES.length,2);
@@ -102,7 +102,7 @@ test("Front and rear barn doors are walkable through the full wall and open leaf
  for(let z=connector.z;z<=-16.4;z+=.05)assert.equal(blocked(0,z,solids,PLAYER_RADIUS),false);
 });
 
-import {cattleDoorColliders,cattleGateSweepClear,cattleLeafAngle} from "../app/ranch-layout.mjs";
+import {cattleDoorColliders,cattleGateSweepClear,cattleLeafAngle} from "../app/rancher/ranch-layout.mjs";
 test("Both cattle gates close physically and reopen without obstructing the doorway",()=>{
  for(const g of CATTLE_GATES){
   const closed=ranchColliders({front:0,rear:0}),open=ranchColliders({front:1,rear:1});
@@ -116,8 +116,8 @@ test("Both cattle gates close physically and reopen without obstructing the door
  }
 });
 
-import {HEN_STATIONS,HEN_NESTS,CHICKEN_GATE,henWorkTarget} from "../app/ranch-layout.mjs";
-import {createHenState,henStatus,henCare} from "../app/ranch-hens.mjs";
+import {HEN_STATIONS,HEN_NESTS,CHICKEN_GATE,henWorkTarget} from "../app/rancher/ranch-layout.mjs";
+import {createHenState,henStatus,henCare} from "../app/rancher/ranch-hens.mjs";
 test("Chicken coop has accessible feed, water and three separate nests",()=>{
  const solids=ranchColliders();
  for(const s of HEN_STATIONS)assert.equal(blocked(s.x,s.z,solids,PLAYER_RADIUS),false);
@@ -130,7 +130,7 @@ test("Hen practice care and egg production do not duplicate collection",()=>{
  const sick=createHenState(2);sick.sick=true;assert.equal(henStatus(sick,0).sick,true);assert.equal(henCare(sick,"treat",0),true);assert.equal(henStatus(sick,1).sick,false);
 });
 
-import {PREVIEW_EGGS,EGG_SCALE,EGG_OFFSETS,NEST_HEIGHT,henNestMotion,wantsNest} from "../app/ranch-hen-nest.mjs";
+import {PREVIEW_EGGS,EGG_SCALE,EGG_OFFSETS,NEST_HEIGHT,henNestMotion,wantsNest} from "../app/rancher/ranch-hen-nest.mjs";
 test("Hen climbs its ramp, settles on the eggs, then returns to the yard",()=>{
  const n=HEN_NESTS[0],b={x:n.x,z:11.9,phase:"yard"};
  assert.equal(PREVIEW_EGGS,4);assert.equal(EGG_OFFSETS.length,4);assert.ok(EGG_SCALE[1]<.12);
@@ -141,8 +141,8 @@ test("Hen climbs its ramp, settles on the eggs, then returns to the yard",()=>{
  assert.equal(b.phase,"yard");assert.ok(Math.abs(pose.y)<.04);
 });
 
-import {henRoutine,henYardTarget,henTroughSpot,careFlock} from "../app/ranch-hen-nest.mjs";
-import {HEN_FEED,HEN_WATER,gateLeafX} from "../app/ranch-layout.mjs";
+import {henRoutine,henYardTarget,henTroughSpot,careFlock} from "../app/rancher/ranch-hen-nest.mjs";
+import {HEN_FEED,HEN_WATER,gateLeafX} from "../app/rancher/ranch-layout.mjs";
 test("Chicken sliding gate opens from the normal outside approach and allows passage",()=>{
  const g=CHICKEN_GATE;
  for(const side of [-1,1]){
@@ -166,7 +166,7 @@ test("Hen routines cycle through the yard, both troughs and brooding; player car
  for(const v of [HEN_FEED,HEN_WATER])for(let i=0;i<3;i++){const q=henTroughSpot(v,i);assert.ok(Math.abs(q.x-v.x)<v.w/2&&q.z>v.z+v.d/2);}
 });
 
-import {MAX_HEN_DROPPINGS,henDroppingPoint} from "../app/ranch-hen-droppings.mjs";
+import {MAX_HEN_DROPPINGS,henDroppingPoint} from "../app/rancher/ranch-hen-droppings.mjs";
 test("All three sample hens start healthy and have varied routines; sick hens still occasionally move",()=>{
  for(let i=0;i<3;i++){const h=createHenState(i);assert.equal(h.sick,false);const seen=new Set();for(let t=0;t<54;t+=.25)seen.add(henRoutine(t,i,"idle",4));for(const a of ["walk","eat","drink","brood"])assert.ok(seen.has(a));}
  assert.equal(henRoutine(10,2,"sick",4),"walk");assert.equal(henRoutine(2,2,"sick",4),"rest");
@@ -175,8 +175,8 @@ test("Hen manure stays in the yard and has a fixed rendering budget",()=>{
  assert.equal(MAX_HEN_DROPPINGS,18);assert.ok(henDroppingPoint(-12,11.95,Math.PI/2));assert.equal(henDroppingPoint(-12,7.5,0),null);assert.equal(henDroppingPoint(-12,14,0),null);
 });
 
-import {CHICKEN_CARE} from "../app/ranch-layout.mjs";
-import {gameViewport} from "../app/visible-viewport.mjs";
+import {CHICKEN_CARE} from "../app/rancher/ranch-layout.mjs";
+import {gameViewport} from "../app/ui/visible-viewport.mjs";
 test("Chicken gate keeps priority from both approaches while care is deeper inside",()=>{
  const g=CHICKEN_GATE;
  for(const z of [g.z-1.2,g.z+.6,g.z+1.2,g.z+2])assert.equal(ranchInteraction(g.x,z,true)?.id,"chicken");
@@ -191,7 +191,7 @@ test("Visible viewport uses browser toolbar-adjusted dimensions and safe fallbac
  assert.deepEqual(gameViewport(1280,720,null),{width:1280,height:720,left:0,top:0});
 });
 
-import {createLitterState} from "../app/ranch-hen-droppings.mjs";
+import {createLitterState} from "../app/rancher/ranch-hen-droppings.mjs";
 test("Chicken litter can be collected once, only within range, with stable IDs across resets",()=>{
  const litter=createLitterState(2),a=litter.drop({x:-12,z:11.8}).entry;
  assert.equal(litter.nearest(-12,11.1)?.id,a.id);assert.equal(litter.nearest(-12,9),null);
@@ -200,8 +200,8 @@ test("Chicken litter can be collected once, only within range, with stable IDs a
  litter.drop({x:-13,z:11.8});litter.drop({x:-14,z:11.8});assert.equal(litter.count(),2);assert.equal(litter.get(c.id),null);
 });
 
-import {APIARY_GATE,BEE_HIVES,BEE_STATIONS} from "../app/ranch-layout.mjs";
-import {createHiveState,hiveStatus,hiveCare,beeFlight,HONEY_CYCLE} from "../app/ranch-apiary.mjs";
+import {APIARY_GATE,BEE_HIVES,BEE_STATIONS} from "../app/rancher/ranch-layout.mjs";
+import {createHiveState,hiveStatus,hiveCare,beeFlight,HONEY_CYCLE} from "../app/rancher/ranch-apiary.mjs";
 test("Apiary has an operable gate and accessible individual hive stations",()=>{
  const g=APIARY_GATE,solids=ranchColliders();
  assert.equal(blocked(g.x,g.z,ranchColliders({front:1,rear:1,chicken:1,apiary:0}),PLAYER_RADIUS),true);
@@ -218,8 +218,8 @@ test("Practice honey requires a ripe hive and calming the bees; harvesting canno
  const p=beeFlight(BEE_HIVES[0],{x:6.65,z:10.1},0,0),q=beeFlight(BEE_HIVES[0],{x:6.65,z:10.1},2,0);assert.notDeepEqual(p,q);
 });
 
-import {createApiaryWater,updateApiaryWater,refillApiaryWater,beeVisit} from "../app/ranch-bee-health.mjs";
-import {BEE_WATER_STATION,beeWorkTarget} from "../app/ranch-layout.mjs";
+import {createApiaryWater,updateApiaryWater,refillApiaryWater,beeVisit} from "../app/rancher/ranch-bee-health.mjs";
+import {BEE_WATER_STATION,beeWorkTarget} from "../app/rancher/ranch-layout.mjs";
 test("Bee colony nutrition, shared water and illness are independent from honey harvest",()=>{
  const h=createHiveState(1);const initial=hiveStatus(h,0);
  assert.ok(hiveStatus(h,20,false).thirst>initial.thirst);

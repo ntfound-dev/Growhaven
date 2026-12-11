@@ -20,15 +20,13 @@ function showEntry(state,title,message){
 }
 function showWalletError(error){
  const raw=String(error?.message||"Could not open the Onyx wallet session.");
+ console.warn("Growhaven entry:",raw);
  const locked=/WALLET_LOCKED|unlock Adena|Adena is locked/i.test(raw);
  const rejected=/CONNECTION_REJECTED|declined|rejected/i.test(raw);
  const missing=/NOT_CONNECTED|not connected|not installed|not found|not available|no account/i.test(raw);
- showEntry("wallet",locked?"Unlock your wallet":rejected?"Connection declined":missing?"Connect your wallet":"Wallet connection needs attention",
- locked?"Open Adena, unlock your wallet, then try again.":rejected?"You can reconnect whenever you are ready.":missing?"Open Adena and connect to Growhaven on Onyx.":"Check Adena and your network, then try again.");
- el("entry-connect").textContent=locked?"Try again":rejected?"Reconnect Adena":"Connect Adena & enter";
- el("entry-error-text").textContent=raw;
- el("entry-error-details").open=false;
- el("entry-error-details").hidden=false;
+ showEntry("wallet",locked?"Unlock your wallet":rejected?"Connection declined":missing?"Connect your wallet":"Could not connect",
+ locked?"Open Adena, unlock your wallet, then try again.":rejected?"You can reconnect whenever you are ready.":missing?"Open Adena to enter Growhaven.":"Check your internet and open Adena, then try again.");
+ el("entry-connect").textContent=missing?"Connect wallet":"Try again";
  el("entry-recovery").hidden=false;
 }
 el("entry-reload").onclick=()=>location.reload();
@@ -40,15 +38,14 @@ async function enterGame(){
   const rendered=new Promise((resolve,reject)=>{readyHandler=resolve;addEventListener("growhaven:farm-ready",readyHandler,{once:true});timer=setTimeout(()=>reject(Error("Farm rendering timed out")),25000);});
   await Promise.all([import("./game.mjs?v=ranch18"),rendered]);revealScene(el("entry-screen"));
  }
- catch(e){showEntry("error","Unable to enter the valley","Check your internet connection and WebGL support, then reload.");el("entry-reload").hidden=false;console.error(e);}
+ catch(e){showEntry("error","Unable to enter the valley","Check your internet connection and try again.");el("entry-reload").hidden=false;console.error(e);}
  finally{clearTimeout(timer);removeEventListener("growhaven:farm-ready",readyHandler);}
 }
 async function enterWorld(connect=false){
  if(busy)return;busy=true;el("entry-connect").disabled=true;
- el("entry-error-details").hidden=true;
  el("entry-recovery").hidden=!connect;
  if(connect)el("entry-connect").textContent="Waiting for Adena…";
- showEntry(connect?"approval":"loading",connect?"Approve in Adena":"Checking your wallet",connect?"Confirm the connection in your wallet to continue.":"Reading your farm on the Onyx testnet…");
+ showEntry(connect?"approval":"loading",connect?"Approve in Adena":"Checking your wallet",connect?"Confirm the connection in your wallet to continue.":"Getting your farm ready…");
  try{
   const session=scene();
   // Revalidate the account and scope on this page, then read the authoritative profile.
@@ -70,7 +67,7 @@ async function enterWorld(connect=false){
 }
 async function start(){
  if(v015&&!candidateSceneReady()){
-  showEntry("error","V0.1.5 is awaiting activation","The candidate world is not verified for gameplay. No wallet request was made.");
+  showEntry("error","This world is not open yet","Please return to the main menu or try again later.");
   el("entry-reload").hidden=false;return;
  }
  if(mode==="world"||full){

@@ -57,7 +57,7 @@ Calculated WCAG contrast (opaque token pairs, not a rendered accessibility audit
 | Icon tab | Quest Board 40px circle, 24px icon, 2px wood edge, 12px label | Gold on selection; no decorative animations |
 | Primary | 54px minimum, 2px dark border, 6px lower edge, 14px radius, cream Georgia 17px | Active shifts 4px, hover hud-action where used, disabled .55; keep one emphasized action per decision |
 | Destructive | Transparent, danger text and 2px danger edge, 44px minimum | Explicit confirmation if destructive; no preselected consent |
-| Warning | Warning fill, warning ink, 1px warning edge, 7px radius | Actionable message; technical details disclosed separately |
+| Warning | Warning fill, warning ink, 1px warning edge, 7px radius | Actionable message; technical diagnostics logged to console |
 | Empty | Transparent surface, existing item art when helpful, 22px heading, short copy | One relevant action only if actually supported |
 | Coin | Gold or reward text, tabular quantity | Authoritative balance only, never invent a missing balance |
 | Modal | Paper, 3px wood, dark backdrop, 14px body | Focus return, block conflicting movement, reduced motion; max-height based on viewport |
@@ -69,7 +69,7 @@ Navigation controls are not transaction CTAs. Disabled actions remain disabled a
 - At 360px width and short landscape, no horizontal overflow. A primary action must be fully visible in the initial decision view where possible; if required security text makes scrolling unavoidable, keep it accessible without hiding warnings. Test actual bounding rectangles, not only source CSS.
 - Every decision screen has one visually dominant action or focal element. Do not use layered decorative cards, gradients as decoration, identical shadowed rounded cards, spaced ALL CAPS kickers, middle-dot metadata, trailing arrows, split-colored/italic titles, meaningless numbers or motion on every surface.
 - Text is readable at the minimum sizes above. Visible keyboard focus and reduced-motion support. Text or icon plus text conveys status, not color alone.
-- Use game vocabulary and consistent verbs. Never display raw errors as the primary message. Preserve technical details separately when useful. Distinguish pending, confirmed, failed and unavailable. Never promise a reward or inventory item before confirmation.
+- Use game vocabulary and consistent verbs. Never display raw errors in player-facing screens. Log technical diagnostics to the developer console; keep actionable recovery copy in the UI. Entry, wallet recovery and approval share the same loading board. Distinguish pending, confirmed, failed and unavailable. Never promise a reward or inventory item before confirmation.
 - Verify actual screenshots at portrait 360px, desktop and short landscape. Review composition against the scene, remove at least one nonfunctional accessory during redesign, and check controls with actual browser input. Automated CI screenshots are evidence, not a substitute for human visual review.
 
 ## E. Surface inventory and audit

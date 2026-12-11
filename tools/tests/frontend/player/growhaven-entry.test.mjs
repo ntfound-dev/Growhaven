@@ -23,8 +23,15 @@ test("entry splash uses real 3D backdrop and preserves recovery actions",()=>{
  const css=readFileSync(file("app/styles/entry-ui.css"),"utf8");
  assert.match(html,/class="entry-masthead"/);assert.match(html,/src="\.\/assets\/growhaven-logo\.webp"/);assert.match(html,/href="\.\/styles\/entry-ui\.css"/);
  assert.match(html,/class="entry-content"/);
- for(const id of ["entry-screen","entry-title","entry-message","entry-recovery","entry-connect","entry-error-details","entry-error-text","entry-reload"])assert.equal(html.split('id="'+id+'"').length,2,id);
+ for(const id of ["entry-screen","entry-title","entry-message","entry-recovery","entry-connect","entry-reload"])assert.equal(html.split('id="'+id+'"').length,2,id);
  assert.match(html,/role="progressbar" aria-label="Loading farm"/);
+ const controller=readFileSync(file("app/pages/play-entry.mjs"),"utf8");
+ assert.doesNotMatch(html,/entry-error-details|entry-error-text|Technical details/);
+ assert.doesNotMatch(controller,/entry-error-details|entry-error-text/);
+ assert.match(controller,/console\.warn\("Growhaven entry:",raw\)/);
+ assert.doesNotMatch(css,/#entry-screen[^\n]*\.entry-shell/,"Recovery must not introduce a separate board design");
+ const home=readFileSync(file("app/index.html"),"utf8"),onboarding=readFileSync(file("app/pages/onboarding-v012.mjs"),"utf8");
+ assert.doesNotMatch(home,/onboarding-error|Technical details/);assert.doesNotMatch(onboarding,/onboarding-error/);assert.match(onboarding,/console\.warn\("Onboarding",raw\)/);
  assert.doesNotMatch(html,/class="entry-landscape"|id="entry-land-clip"/);
  assert.match(css,/url\("\.\.\/assets\/valley\.webp"\)/);
  assert.match(css,/\.entry-screen \.entry-shell\{[^}]*420px/);

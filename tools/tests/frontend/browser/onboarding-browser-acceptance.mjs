@@ -107,15 +107,17 @@ try{
   const entry=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:"reduce"});
   await entry.addInitScript(()=>{let first=true;const error=type=>({status:"failure",code:2000,type,message:type==="WALLET_LOCKED"?"Adena is Locked.":"Not connected"});globalThis.adena={GetAccount:async()=>{if(first){first=false;await new Promise(r=>setTimeout(r,1800));return error("WALLET_LOCKED");}return error("NOT_CONNECTED");},AddEstablish:async()=>{await new Promise(r=>setTimeout(r,4000));return error("CONNECTION_REJECTED");}};});
   await entry.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
-  const ep=await entry.newPage();await ep.goto(base+"/app/play.html?mode=world-v013",{waitUntil:"domcontentloaded"});
+  const ep=await entry.newPage();const diagnostics=[];ep.on("console",m=>{if(m.type()==="warning"&&m.text().startsWith("Growhaven entry:"))diagnostics.push(m.text());});const boardStyle=()=>ep.locator("#entry-screen .entry-shell").evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.borderColor,s.borderRadius,s.width];});await ep.goto(base+"/app/play.html?mode=world-v013",{waitUntil:"domcontentloaded"});
   await ep.locator('#entry-screen[data-state="loading"]').waitFor({state:"visible"});
   await ep.screenshot({path:out+"/"+viewport.width+"-loading.png",animations:"disabled"});
   await inspectTextAndLayout(ep,viewport.width,"loading");
   assert.equal(await ep.locator(".entry-progress").getAttribute("aria-valuenow"),null);
+  const loadingStyle=await boardStyle();
   await ep.locator('#entry-screen[data-state="wallet"]').waitFor({state:"visible"});
+  assert.deepEqual(await boardStyle(),loadingStyle);assert.equal(await ep.locator("#entry-error-details, #entry-error-text").count(),0);assert.ok(diagnostics.some(m=>/locked/i.test(m)),"Wallet error retained in console");
   assert.match(await ep.locator("#entry-title").textContent(),/Unlock your wallet/);await proof(ep,viewport.width,"wallet-locked","#entry-connect");
   await ep.locator("#entry-connect").click();await ep.locator('#entry-screen[data-state="approval"]').waitFor({state:"visible"});
-  assert.equal(await ep.locator("#entry-connect").isDisabled(),true);await proof(ep,viewport.width,"wallet-approval","#entry-connect");
+  assert.equal(await ep.locator("#entry-connect").isDisabled(),true);assert.deepEqual(await boardStyle(),loadingStyle);assert.equal(await ep.locator(".entry-progress").isVisible(),true);await proof(ep,viewport.width,"wallet-approval","#entry-connect");
   await entry.close();
   console.log("PASS onboarding "+viewport.width+" CSS px: loading, wallet, character, confirmation, harvest, professions, account links; zero writes");
  }

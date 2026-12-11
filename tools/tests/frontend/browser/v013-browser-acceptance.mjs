@@ -29,7 +29,7 @@ try{
   }else{unexpected.push(u.pathname);return r.abort();}
   await r.fulfill({json:{result},headers:{"access-control-allow-origin":"*"}});
  });
- const page=await ctx.newPage();page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
+ const page=await ctx.newPage();const entryDiagnostics=[];page.on("console",m=>{if(m.text().startsWith("Growhaven entry:"))entryDiagnostics.push(m.text());});page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
  await page.goto(base+"/app/?ref=GH-1#account-setup");
  await page.locator("#create").waitFor({state:"visible"});
  assert.equal(await page.locator("#referral-code").inputValue(),"GH-1");assert.match(await page.locator("#release-label").textContent(),/V0.1.3/);
@@ -39,7 +39,7 @@ try{
  await page.screenshot({path:"browser-evidence/v013-character.png"});
  // The production build guard must not normalize candidate routes back to V012.
  await page.goto(base+"/app/play.html?mode=world-v013");
- try{await page.waitForURL(url=>url.searchParams.get("release")==="v013"&&url.hash==="#account-setup");}catch(e){console.error("Entry diagnostic",page.url(),await page.locator("#entry-error-text").textContent().catch(()=>""),{unexpected,queries,errors});throw e;}
+ try{await page.waitForURL(url=>url.searchParams.get("release")==="v013"&&url.hash==="#account-setup");}catch(e){console.error("Entry diagnostic",page.url(),entryDiagnostics,{unexpected,queries,errors});throw e;}
  await page.goto(base+"/app/village.html?realm=v013",{waitUntil:"domcontentloaded"});
  await page.locator('#village-scene canvas[data-scene-ready="true"]').waitFor({state:"visible",timeout:90000});
  await page.reload({waitUntil:"domcontentloaded"});

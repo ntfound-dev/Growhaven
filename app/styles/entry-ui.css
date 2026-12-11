@@ -11,14 +11,12 @@
 .entry-screen :is(#entry-message,.entry-message){font:400 12px/1.45 var(--paper-body);color:var(--paper-on-wood);margin:0;overflow-wrap:anywhere}
 .entry-screen .entry-progress{height:8px;width:min(280px,90%);background:var(--paper-ink);border-radius:99px;overflow:hidden}
 .entry-screen .entry-progress span{display:block;width:38%;height:100%;border-radius:99px;background:var(--paper-gold);animation:game-loading-sweep 1.5s linear infinite}
-.entry-screen:is([data-state="wallet"],[data-state="error"],[data-state="approval"]) .entry-progress{display:none}
+.entry-screen:is([data-state="wallet"],[data-state="error"]) .entry-progress{display:none}
 .entry-screen #entry-recovery{display:grid;justify-items:center;gap:8px;width:100%;padding:0;margin:0}
 .entry-screen :is(#entry-connect,#entry-reload,#village-reload){width:100%;min-height:54px;margin:0;padding:8px 12px;border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:14px;background:var(--paper-primary);color:var(--paper-on-wood);font:700 14px/1.3 var(--paper-display);cursor:pointer}
 .entry-screen button:disabled{opacity:.55;cursor:wait}
-.entry-screen #entry-recovery p,.entry-screen #entry-error-details{font:400 12px/1.4 var(--paper-body);color:var(--paper-on-wood);margin:0;overflow-wrap:anywhere}
+.entry-screen #entry-recovery p{font:400 12px/1.4 var(--paper-body);color:var(--paper-on-wood);margin:0;overflow-wrap:anywhere}
 .entry-screen :is(#entry-recovery a,.entry-back){display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border-radius:99px;background:var(--paper-paper);color:var(--paper-ink);font:650 12px/1.35 var(--paper-body);text-decoration:none;margin:0}
-.entry-screen #entry-error-details{width:100%;text-align:left;border-top:1px solid var(--paper-line);padding-top:6px}
-.entry-screen #entry-error-details summary{cursor:pointer;min-height:36px}
 .entry-screen [hidden]{display:none!important}
 .entry-screen :focus-visible{outline:2px solid var(--paper-gold);outline-offset:3px}
 @media(max-height:460px){.entry-screen .entry-shell{gap:6px;padding:8px 12px}.entry-screen .entry-masthead img{width:110px}.entry-screen .entry-content{gap:6px}.entry-screen :is(#entry-title,.entry-title){font-size:17px}}
@@ -36,48 +34,6 @@
  .entry-screen.entry-leaving{pointer-events:none;animation:entry-reveal var(--game-motion-reveal) ease-in-out both}
 }
 
-/* Wallet entry: a parchment notice inside the existing timber frame.
-   Keep loading and village splash layouts independent. */
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) .entry-shell{
- width:min(360px,calc(100% - 32px));padding:18px 20px 14px;gap:10px;
- border:4px solid var(--paper-wood);border-radius:14px;
- background:var(--paper-paper);color:var(--paper-ink);
- box-shadow:0 5px 0 var(--paper-frame-shadow);overscroll-behavior:contain
-}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) .entry-masthead img{width:136px;max-width:100%}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) .entry-content{gap:12px}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) .entry-heading{gap:6px;width:100%}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) #entry-title{font:700 22px/1.2 var(--paper-display);color:var(--paper-ink)}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) #entry-message{font:400 14px/1.45 var(--paper-body);color:var(--paper-ink);max-width:30ch;margin-inline:auto}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) #entry-recovery{gap:10px}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) #entry-wallet-note{font:400 12px/1.45 var(--paper-body);color:var(--paper-muted);max-width:32ch}
-#entry-screen[data-state="approval"] #entry-connect{
- display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;
- opacity:1;background:var(--paper-tab);color:var(--paper-ink);border:2px solid var(--paper-line);border-bottom-width:6px;
- border-radius:8px;font:650 14px/1.3 var(--paper-body);box-shadow:none
-}
-#entry-screen[data-state="approval"] #entry-connect::before{
- content:"";flex:none;width:15px;height:15px;box-sizing:border-box;
- border:2px solid var(--paper-line);border-top-color:var(--paper-wood);
- border-radius:50%;animation:entry-wallet-spin .9s linear infinite
-}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) #entry-recovery>a{
- min-height:40px;padding:4px 10px;background:transparent;color:var(--paper-ink);
- font:650 13px/1.3 var(--paper-body);text-decoration:underline;text-underline-offset:3px
-}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) .entry-back{
- width:100%;box-sizing:border-box;min-height:44px;background:transparent;color:var(--paper-ink);
- border:1px solid var(--paper-line);border-radius:8px;font:650 13px/1.3 var(--paper-body)
-}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) #entry-error-details{color:var(--paper-ink);font-size:12px}
-#entry-screen:is([data-state="wallet"],[data-state="approval"]) :focus-visible{outline-color:var(--paper-focus)}
-@keyframes entry-wallet-spin{to{transform:rotate(360deg)}}
-@media(max-height:460px){
- #entry-screen:is([data-state="wallet"],[data-state="approval"]) .entry-shell{padding:10px 16px;gap:6px}
- #entry-screen:is([data-state="wallet"],[data-state="approval"]) .entry-masthead img{width:100px}
- #entry-screen:is([data-state="wallet"],[data-state="approval"]) .entry-content,
- #entry-screen:is([data-state="wallet"],[data-state="approval"]) #entry-recovery{gap:6px}
- #entry-screen:is([data-state="wallet"],[data-state="approval"]) #entry-title{font-size:19px}
-}
-@media(prefers-reduced-motion:reduce){#entry-screen[data-state="approval"] #entry-connect::before{animation:none}}
-html[data-reduce-ui-motion=true] #entry-screen[data-state="approval"] #entry-connect::before{animation:none}
+/* Recovery and approval use the same timber board as all loading screens. */
+.entry-screen #entry-recovery p{max-width:32ch}
+.entry-screen #entry-connect:disabled{cursor:wait}

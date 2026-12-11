@@ -63,7 +63,7 @@ legend{padding:0 0 4px}
 .role-lock{position:absolute;top:2px;right:4px;font-size:12px}
 .role-grid button:not(:disabled) .role-lock{display:none}
 .role-grid button:disabled{opacity:.65}
-.wallet-details summary,.legacy-appearance summary,.advanced summary,#onboarding-error summary{min-height:36px;display:flex;align-items:center;cursor:pointer;font-weight:650}
+.wallet-details summary,.legacy-appearance summary,.advanced summary{min-height:36px;display:flex;align-items:center;cursor:pointer;font-weight:650}
 .wallet-details summary::before,.legacy-appearance summary::before,.advanced summary::before{content:"+ ";margin-right:6px}
 .wallet-details[open]>summary::before,.legacy-appearance[open]>summary::before,.advanced[open]>summary::before{content:"− "}
 #status[data-state=ready]{display:none}

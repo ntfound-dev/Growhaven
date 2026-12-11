@@ -67,7 +67,7 @@ export function mountFarmHandbook(doc,{collapse,expand,getWorkspace,getSession,o
  }
  q("[data-open-equipment]").onclick=()=>openEquipment();
  q("[data-character-wardrobe]").onclick=()=>openEquipment(true);
- dialog.addEventListener("close",()=>{const restore=returnToMenu;returnToMenu=false;if(!doc.querySelector("dialog[open]")){if(restore){expand();el("farm-menu-toggle").focus();}else doc.querySelector("#world canvas")?.focus();}});
+ dialog.addEventListener("close",()=>{if(dialog.open)return;for(const page of dialog.querySelectorAll("[data-farm-page]"))page.hidden=true;const restore=returnToMenu;returnToMenu=false;if(!doc.querySelector("dialog[open]")){if(restore){expand();el("farm-menu-toggle").focus();}else doc.querySelector("#world canvas")?.focus();}});
 
  // Move the original wallet and graphics controls into the same adventure
  // dialog. Their IDs, handlers, validation and signing remain unchanged.

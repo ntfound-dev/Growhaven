@@ -9,23 +9,39 @@ const three=await readThreeModule();
 await mkdir("browser-evidence",{recursive:true});
 async function walkToQuest(page){
  await page.locator("#village-loading").waitFor({state:"hidden",timeout:90000});
- async function walk(key,axis,target,greater){
-  await page.locator("#village-scene canvas").focus();await page.keyboard.down(key);
-  try{await page.waitForFunction(({axis,target,greater})=>{const n=Number(document.querySelector("#village-position").getAttribute(axis));return greater?n>=target:n<=target;},{axis,target,greater},{timeout:30000});}finally{await page.keyboard.up(key);}
+ const canvas=page.locator("#village-scene canvas");
+ await canvas.focus();
+ // Follow the game's marked road using real keyboard input. Read the route
+ // once, then walk its waypoints; collision geometry is never bypassed.
+ await page.waitForFunction(()=>document.querySelector("#station-toggle").dataset.facility==="quests"||document.querySelector("#map-guide-line").getAttribute("points").trim().length>0,null,{timeout:30000});
+ const read=()=>page.evaluate(()=>{
+  const marker=document.querySelector("#village-position"),line=document.querySelector("#map-guide-line");
+  return {x:Number(marker.getAttribute("cx")),y:Number(marker.getAttribute("cy")),yaw:Number(document.querySelector("#village-scene canvas").dataset.cameraYaw||0),near:document.querySelector("#station-toggle").dataset.facility,route:line.getAttribute("points").trim().split(/\s+/).filter(Boolean).map(p=>p.split(",").map(Number))};
+ });
+ const start=await read(),waypoints=start.route;
+ for(const [tx,ty] of waypoints){
+  // Move in short directed steps and recalculate from observed movement,
+  // including the current camera rotation. Never assume a fixed frame rate.
+  for(let step=0;step<120;step++){
+   const s=await read();if(s.near==="quests")break;
+   const dx=tx-s.x,dy=ty-s.y,distance=Math.hypot(dx,dy);
+   if(distance<=.38)break;
+   const u=dx*Math.cos(s.yaw)-dy*Math.sin(s.yaw),v=dx*Math.sin(s.yaw)+dy*Math.cos(s.yaw);
+   const keys=[];
+   if(Math.abs(u)>=Math.abs(v)*.45&&Math.abs(u)>.10)keys.push(u>0?"ArrowRight":"ArrowLeft");
+   if(Math.abs(v)>=Math.abs(u)*.45&&Math.abs(v)>.10)keys.push(v>0?"ArrowDown":"ArrowUp");
+   if(!keys.length)throw Error("Missing movement direction");
+   const stride=Math.min(.65,Math.max(.15,distance-.2));
+   for(const key of keys)await page.keyboard.down(key);
+   try{
+    await page.waitForFunction(({x,y,stride})=>{const m=document.querySelector("#village-position");return document.querySelector("#station-toggle").dataset.facility==="quests"||Math.hypot(Number(m.getAttribute("cx"))-x,Number(m.getAttribute("cy"))-y)>=stride;},{x:s.x,y:s.y,stride},{timeout:5000});
+   }catch(error){throw Error("Quest road blocked: "+JSON.stringify({position:await read(),waypoint:[tx,ty]}),{cause:error});}
+   finally{for(const key of keys)await page.keyboard.up(key);}
+  }
+  if((await read()).near==="quests")break;
  }
- await walk("ArrowRight","cx",56,true);
- await walk("ArrowUp","cy",44,false);
- await walk("ArrowLeft","cx",50.4,false);
- // Stop at the actual interaction frontage, not inside the solid board.
- const layout=professionScene(true,true,null),quest=layout.approach(layout.stations.find(s=>s.id==="quests"));
- // The interaction radius begins before the exact frontage center. Walk until
- // the real game exposes the Quest Board action, then check the map position.
- await page.locator("#village-scene canvas").focus();
- await page.keyboard.down("ArrowUp");
- try{
-  await page.waitForFunction(()=>document.querySelector("#station-toggle").dataset.facility==="quests",null,{timeout:30000});
- }finally{await page.keyboard.up("ArrowUp");}
- const position=await page.locator("#village-position").evaluate(e=>({x:Number(e.getAttribute("cx")),y:Number(e.getAttribute("cy"))}));
+ const position=await read(),layout=professionScene(true,true,null),quest=layout.approach(layout.stations.find(s=>s.id==="quests"));
+ assert.equal(position.near,"quests","Reach Quest Board by walking the real route: "+JSON.stringify(position));
  assert.ok(Math.abs(position.x-villageMapCoordinate(quest.x))<=villageMapCoordinate(2.65+1.8)-50&&Math.abs(position.y-villageMapCoordinate(quest.z))<=villageMapCoordinate(2.65)-50+.1,JSON.stringify(position));
 }
 async function captureDialog(page,id,name){const modal=page.locator(id);await modal.waitFor({state:"visible"});const layout=await modal.evaluate(e=>{const r=e.getBoundingClientRect(),header=e.querySelector("header"),style=getComputedStyle(e),primary=[...e.querySelectorAll(".game-primary,.game-primary-fallback")].filter(b=>b.getClientRects().length&&getComputedStyle(b).backgroundColor==="rgb(86, 115, 75)");return {width:innerWidth,left:r.left,right:r.right,scroll:e.scrollWidth,client:e.clientWidth,font:style.fontSize,header:getComputedStyle(header).backgroundColor,backdrop:getComputedStyle(e,"::backdrop").backgroundColor,modal:e.matches(":modal"),primary:primary.length,primaryHeight:primary[0]?.getBoundingClientRect().height??0};});assert.equal(layout.width,360);assert.ok(layout.left>=0&&layout.right<=360&&layout.scroll<=layout.client+1,JSON.stringify(layout));assert.equal(layout.font,id==="#village-game-menu"?"13px":"14px");assert.equal(layout.header,"rgb(107, 74, 43)");assert.match(layout.backdrop,/^rgba\(22, 27, 21, 0\.72/);assert.equal(layout.modal,true);assert.ok(layout.primary<=1);if(layout.primary)assert.ok(layout.primaryHeight>=54);await page.screenshot({path:"browser-evidence/round1-"+name+"-360.png"});}

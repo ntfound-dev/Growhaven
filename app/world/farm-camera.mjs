@@ -1,7 +1,7 @@
 import {cameraHit} from "./rooms.mjs";
 import {treeGrowth} from "./nature.mjs";
 import {fadeSceneObject,canopyOccludes} from "./occlusion-fade.mjs";
-import {orbitHeight} from "../ui/camera-gestures.mjs";
+import {orbitHeight,skyLookLift} from "../ui/camera-gestures.mjs";
 import {approach} from "../ui/controls.mjs";
 
 // Follow camera, building cutaways and tree occlusion share a single frame update.
@@ -29,5 +29,5 @@ export function updateFarmCamera({camera,player,body,seatScene,sleepScene=null,c
  camera.position.lerp(desired,1-Math.exp(-dt*7));
  // Hide only crowns that obstruct the avatar from the current camera. Trunks and collision remain.
  for(const t of forest){const cut=woodTrees.findIndex(w=>w.g===t.g);const grown=cut<0||treeGrowth(state.nature.treeCut[cut],Date.now())>.12;t.crown.visible=grown;if(grown)fadeSceneObject(t.crown,canopyOccludes(player.position,camera.position,t.g.position.x,t.g.position.z,t.canopyHeight??3.1,t.canopyRadius??1.85)?.23:1,dt)}
- focus.x=approach(focus.x,viewX-Math.sin(angle)*1.0,10,dt);focus.z=approach(focus.z,viewZ-Math.cos(angle)*1.0,10,dt);camera.lookAt(focus);
+ focus.x=approach(focus.x,viewX-Math.sin(angle)*1.0,10,dt);focus.z=approach(focus.z,viewZ-Math.cos(angle)*1.0,10,dt);focus.y=approach(focus.y,1+skyLookLift(dist,pitch,!!currentRoom),10,dt);camera.lookAt(focus);
 }

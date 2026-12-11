@@ -41,9 +41,16 @@ test("each profession has its own panorama without changing the shared clock",()
 
 test("portal lamps never turn off and moonlight keeps the world readable",()=>{for(const hour of [0,6,12,18,23])assert.equal(lampStrength("portal",hour),1);assert.equal(lampStrength("plot",12),0);assert.equal(lampStrength("plot",23),1);assert.ok(skyClock(0).ambient>=1);assert.ok(skyClock(0).moonDirection[1]>.25);assert.ok(skyClock(0).moonDirection[1]<.5);});
 
-import {clampCameraPitch,orbitHeight} from "../../../app/ui/camera-gestures.mjs";
+import {clampCameraPitch,orbitHeight,skyLookLift} from "../../../app/ui/camera-gestures.mjs";
 test("moon faces the default northern panorama at midnight and the outdoor camera can look up",()=>{
  const moon=skyClock(0).moonDirection;assert.ok(moon[2]<-.9);assert.ok(Math.abs(moon[0])<.01);
  for(const h of [19,20,22,0,2,4,5]){const d=skyClock(h).moonDirection;assert.ok(d[2]<0);assert.ok(Math.abs(Math.hypot(...d)-1)<1e-9);}
- const low=orbitHeight(8.8,6.2,clampCameraPitch(-1));assert.ok(Math.atan2(low.height,low.distance)<.15);const inside=orbitHeight(6,6.8,-1,true);assert.ok(Math.atan2(inside.height,inside.distance)>.24);
+ assert.equal(clampCameraPitch(-1),-.42);
+ for(const [distance,height,baseAim,offset,fov] of [[8.8,6.2,1,1,54],[9.8,7.6,1,1,65],[15,15,0,2.4,49],[12,12.5,0,2.4,49]]){
+  const low=orbitHeight(distance,height,-1);assert.ok(Math.atan2(low.height,low.distance)>=.24-1e-9);
+  const lift=skyLookLift(low.distance,-1),aim=Math.atan2(baseAim+lift-low.height,low.distance+offset);
+  assert.ok(aim+fov*Math.PI/360>Math.asin(moon[1]));
+  assert.equal(skyLookLift(low.distance,0),0);assert.equal(skyLookLift(low.distance,.4),0);assert.equal(skyLookLift(low.distance,-1,true),0);
+ }
+ const inside=orbitHeight(6,6.8,-1,true);assert.ok(Math.atan2(inside.height,inside.distance)>.24);
 });

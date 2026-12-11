@@ -1,5 +1,6 @@
 import {readThreeModule} from "./three-module.mjs";
 import assert from "node:assert/strict";
+import {STATIONS,stationApproach,villageMapCoordinate} from "../../../../app/village/village-layout.mjs";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "playwright";
 const base=process.env.GROWHAVEN_TEST_URL||"http://127.0.0.1:4173";
@@ -14,7 +15,9 @@ async function walkToQuest(page){
  await walk("ArrowRight","cx",56,true);
  await walk("ArrowUp","cy",44,false);
  await walk("ArrowLeft","cx",50.4,false);
- await walk("ArrowUp","cy",24,false);
+ // Stop at the actual interaction frontage, not inside the solid board.
+ const quest=stationApproach(STATIONS.find(s=>s.id==="quests"));
+ await walk("ArrowUp","cy",villageMapCoordinate(quest.z),false);
  await page.waitForFunction(()=>document.querySelector("#station-toggle").dataset.facility==="quests");
 }
 async function captureDialog(page,id,name){const modal=page.locator(id);await modal.waitFor({state:"visible"});const layout=await modal.evaluate(e=>{const r=e.getBoundingClientRect(),header=e.querySelector("header"),style=getComputedStyle(e),primary=[...e.querySelectorAll(".game-primary,.game-primary-fallback")].filter(b=>b.getClientRects().length&&getComputedStyle(b).backgroundColor==="rgb(86, 115, 75)");return {width:innerWidth,left:r.left,right:r.right,scroll:e.scrollWidth,client:e.clientWidth,font:style.fontSize,header:getComputedStyle(header).backgroundColor,backdrop:getComputedStyle(e,"::backdrop").backgroundColor,modal:e.matches(":modal"),primary:primary.length,primaryHeight:primary[0]?.getBoundingClientRect().height??0};});assert.equal(layout.width,360);assert.ok(layout.left>=0&&layout.right<=360&&layout.scroll<=layout.client+1,JSON.stringify(layout));assert.equal(layout.font,id==="#village-game-menu"?"13px":"14px");assert.equal(layout.header,"rgb(107, 74, 43)");assert.match(layout.backdrop,/^rgba\(22, 27, 21, 0\.72/);assert.equal(layout.modal,true);assert.ok(layout.primary<=1);if(layout.primary)assert.ok(layout.primaryHeight>=54);await page.screenshot({path:"browser-evidence/round1-"+name+"-360.png"});}

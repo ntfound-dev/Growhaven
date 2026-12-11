@@ -91,10 +91,11 @@ const scene=new T.Scene();scene.background=new T.Color(0xdce7ca);scene.fog=new T
 let renderer;try{renderer=new T.WebGLRenderer({antialias:true});}catch(e){$("failure").hidden=false;throw e;}
 const mobileRender=matchMedia("(pointer: coarse)").matches,renderBudget=createRenderBudget(renderer,{mobile:mobileRender,dpr:devicePixelRatio});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;$("world").append(renderer.domElement);
 const camera=new T.PerspectiveCamera(54,1,.1,145);
-const reducedMotion=matchMedia("(prefers-reduced-motion:reduce)").matches,atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced:reducedMotion});
+const reducedMotion=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const hemisphere=new T.HemisphereLight(0xfff4dd,0x647e52,1.85);scene.add(hemisphere);
 const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);mountGraphics(renderBudget,renderer,sun,{mobile:mobileRender,host:document.querySelector(".camera-tools")});
-const farmWeather=v012Mode?mountFarmWeather({doc:document,T,scene,sun,hemisphere,mobile:mobileRender,reduced:reducedMotion,realm:releaseRealm(release)}):null;
+const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced:reducedMotion,sun,hemisphere});
+const farmWeather=v012Mode?mountFarmWeather({doc:document,realm:releaseRealm(release)}):null;
 const {mat,mesh,box,cone,ball}=createSceneMeshes(T);
 let buildArea="shared",activeWorkspace="starter",workspaceRoleKey=null,workspaceScopeKey=null,ranchPreview=false,ranchRead=0;
 const workspaceStorageKey=scope=>scope?JSON.stringify(["growhaven-workspace-v1",scope.chainId,scope.realm,scope.account]):null;
@@ -1072,8 +1073,8 @@ function frame(){
  const now=Date.now();
  if(now-lastUI>100){lastUI=now;updateLandGuide();farmMap?.update();
  updateCrops(now);ui()}
- farmWeather?.update({enabled:activeWorkspace==="starter",indoors:!!currentRoom,player:player.position,dt,now:Date.now()});
- estatePresence?.tick(performance.now(),dt);meadowWind(performance.now()/1000);atmosphere.update(camera,performance.now()/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:farm-ready"));}
+ farmWeather?.update({enabled:activeWorkspace==="starter",now:Date.now()});
+ estatePresence?.tick(performance.now(),dt);meadowWind(performance.now()/1000);const sky=atmosphere.update(camera,performance.now()/1000,{dt,player:player.position,indoors:!!currentRoom});canvas.dataset.skyPhase=sky.phase;canvas.dataset.visualWeather=sky.weather;renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:farm-ready"));}
 }
 if(worldMode){
  buildArea="shared";

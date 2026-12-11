@@ -10,32 +10,7 @@ export function meadowColors(T,geometry){
  }
  geometry.setAttribute("color",new T.BufferAttribute(colors,3));return geometry;
 }
-// The sky is centered on the active camera. World-space clouds and hills remain
-// behind the playable scene; no flat sky-colored void at a map boundary.
-export function makeAtmosphere(T,scene,{mobile=false,reduced=false}={}){
- const rng=seeded(8421),skyMat=new T.ShaderMaterial({
-  uniforms:{horizon:{value:new T.Color(0xe4eddb)},zenith:{value:new T.Color(0x78b5d7)},low:{value:new T.Color(0xb9cba2)}},
-  vertexShader:"varying vec3 direction; void main(){direction=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-  fragmentShader:"varying vec3 direction; uniform vec3 horizon; uniform vec3 zenith; uniform vec3 low; void main(){float y=normalize(direction).y; vec3 c=mix(horizon,zenith,smoothstep(0.0,0.75,y));c=mix(c,low,smoothstep(0.0,0.35,-y));gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
-  side:T.BackSide,depthWrite:false,fog:false
- });
- const sky=new T.Mesh(new T.SphereGeometry(95,32,16),skyMat);sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);
- const cloudGeo=new T.IcosahedronGeometry(1,mobile?1:2),cloudMat=new T.MeshBasicMaterial({color:0xfff7e8,fog:true});
- const cloudCount=12,clouds=new T.InstancedMesh(cloudGeo,cloudMat,cloudCount*5),dummy=new T.Object3D(),color=new T.Color();let ci=0;
- for(let i=0;i<cloudCount;i++){
-  const a=i*Math.PI*2/cloudCount,r=55+rng()*20,x=Math.cos(a)*r,z=Math.sin(a)*r,y=12+rng()*9;
-  for(let j=0;j<5;j++){const o=j-2;dummy.position.set(x+o*2.8,y+Math.sin(j*1.1)*.9,z+(rng()-.5)*1.6);dummy.rotation.set(0,a*.3,0);dummy.scale.set(3.3+rng()*1.8,.9+rng()*.7,1.8+rng()*1.4);dummy.updateMatrix();clouds.setMatrixAt(ci,dummy.matrix);clouds.setColorAt(ci++,color.set(j%2?0xf3f0df:0xffffff));}
- }
- clouds.computeBoundingSphere();scene.add(clouds);
- const hills=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),32);
- for(let i=0;i<32;i++){
-  const row=i<16?0:1,k=i%16,a=k*Math.PI/8+row*.17,r=49+row*21+rng()*5;
-  dummy.position.set(Math.cos(a)*r,-1.5,Math.sin(a)*r);dummy.rotation.set(0,a,0);dummy.scale.set(11+rng()*8,5+row*3+rng()*6,10+rng()*5);dummy.updateMatrix();hills.setMatrixAt(i,dummy.matrix);
-  hills.setColorAt(i,color.set(row?(k%2?0x92b5b0:0x82a8a7):(k%2?0x709370:0x85a779)));
- }
- hills.computeBoundingSphere();scene.add(hills);
- return {update(camera,t){sky.position.copy(camera.position);if(!reduced)clouds.position.x=Math.sin(t*.014)*5;}};
-}
+export {makeAtmosphere} from "./sky-panorama.mjs";
 // A single GPU uniform animates every tuft. Decorative grass never casts
 // mismatched static shadows or participates in gameplay.
 export function windGrass(material,{reduced=false}={}){

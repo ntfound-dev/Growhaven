@@ -240,7 +240,7 @@ async function startScene(){
  let seed=49371;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
  const obstacles=[],animate=[],paved=[],treeCrowns=[],plantFootprints=[];
- const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced});
+ const atmosphere=makeAtmosphere(T,scene,{mobile:mobileRender,reduced,sun,hemisphere:hemi});
  const wood=0x79563b,cream=0xe4d0a7,trim=0xc4a06b;
  function tex(kind,repeats){
   const size=256,bytes=new Uint8Array(size*size*4);
@@ -742,7 +742,7 @@ async function startScene(){
   // Keep the avatar readable even beside tall trees at the outer edge.
   for(const t of treeCrowns)fadeSceneObject(t.crown,canopyOccludes(avatar.position,camera.position,t.x,t.z,t.height,1.85*t.scale)?.23:1,dt);
   if(estateRack){const gear=trading.equipmentPresentation();estateRack.update(gear.items,gear.id,!cafeMode);}
-  atmosphere.update(camera,now/1000);renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}
+  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}
  }
  requestAnimationFrame(frame);
 }

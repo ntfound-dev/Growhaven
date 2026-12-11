@@ -1,4 +1,5 @@
-import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
+import {isModernSceneRealm,isStarterSceneRealm} from "./scene-realm.mjs";
+import {createRpc,WORLD_V012_REALM,WORLD_V013_REALM} from "./gno-rpc.mjs";
 export const professionEquipment=Object.freeze({
  Farmer:Object.freeze({hoe:50,sickle:50,wateringCan:50,sprayer:50,irrigationKit:24}),
  Rancher:Object.freeze({manureShovel:50,milkBucket:50,eggBasket:50,beeSmoker:50,honeyExtractor:100}),
@@ -34,11 +35,11 @@ export function mergeProfessionalEquipment(items,state){
 }
 export async function readProfessionEquipment(rpc,scope,role){
  const items=parseProfessionEquipment(await rpc.queryRealm(scope.realm,methods[role],scope.account),role);
- if(scope.realm!==WORLD_V013_REALM)return items;
+ if(!isModernSceneRealm(scope.realm))return items;
  return mergeProfessionalEquipment(items,parseProfessionalEquipmentState(await rpc.queryRealm(scope.realm,"ProfessionalEquipmentState",scope.account)));
 }
 export function canReadEquipment(profile,scope,role){
- return isStarterWorldRealm(scope?.realm)&&!!scope.account&&profile?.inventory?.claimed&&Object.hasOwn(methods,role)&&[profile.business?.primary,profile.business?.secondary].includes(role);
+ return isStarterSceneRealm(scope?.realm)&&!!scope.account&&profile?.inventory?.claimed&&Object.hasOwn(methods,role)&&[profile.business?.primary,profile.business?.secondary].includes(role);
 }
 // Per view, one in-flight read per account/role/profile revision. Results from
 // abandoned views cannot repaint another account. No network calls per frame.

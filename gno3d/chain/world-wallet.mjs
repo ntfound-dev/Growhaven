@@ -1,3 +1,4 @@
+import {isFullSceneRealm} from "./scene-realm.mjs";
 import {WORLD_REALM,WORLD_FULL_REALM,isWorldRealm,GNO_CHAIN_ID,createRpc,validAddress,normalizeHash,isFullWorldRealm,WORLD_V012_REALM,isStarterWorldRealm} from "./gno-rpc.mjs";
 import {createAdena} from "./adena.mjs";
 import {chainScope,scopeKey,networkReceipt,farmCommand} from "./contract.mjs";
@@ -98,9 +99,9 @@ const farmNames=Object.freeze({claim:"Claim",plant:"Plant",water:"Water",harvest
 export function createWorldSceneSession(api=createWorldWallet()){
  let scope=null,profile=null,displayProfile=null,busy=false,displayRead=null,revision=0,detailRead=null;
  const pending=()=>scope?api.recovery(scope):null;
- const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:isFullWorldRealm(scope?.realm)?displayProfile:null,pending:pending(),busy,gameplay:api.sessionStatus?.()??{available:false}});
+ const state=()=>({scope,snapshot:profile?.snapshot??null,profile,displayProfile:isFullSceneRealm(scope?.realm)?displayProfile:null,pending:pending(),busy,gameplay:api.sessionStatus?.()??{available:false}});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;revision++;try{return await fn();}finally{busy=false;}}
- async function refresh(quick=false,minHeight=0){const previous=displayProfile;profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");const next=quick&&isFullWorldRealm(scope?.realm)&&typeof api.quickProfile==="function"?await api.quickProfile(scope,previous):await api.profile(scope);if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Farm RPC has not reached the confirmed block");profile=next;displayProfile=next;return profile.snapshot;}
+ async function refresh(quick=false,minHeight=0){const previous=displayProfile;profile=null;if(pending())throw Error("Resolve pending transaction in World actions first");const next=quick&&isFullSceneRealm(scope?.realm)&&typeof api.quickProfile==="function"?await api.quickProfile(scope,previous):await api.profile(scope);if(minHeight&&(!Number.isSafeInteger(next.height)||next.height<minHeight))throw Error("Farm RPC has not reached the confirmed block");profile=next;displayProfile=next;return profile.snapshot;}
  return {
   state,
   refreshDetails:async()=>{
@@ -123,7 +124,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
   refresh:()=>task(refresh),
   refreshPendingView:async()=>{
    const current=scope,record=pending();
-   if(!isFullWorldRealm(current?.realm)||!record)throw Error("No pending Full transaction");
+   if(!isFullSceneRealm(current?.realm)||!record)throw Error("No pending Full transaction");
    if(displayRead)return displayRead;
    // Concurrent read only: a missing wallet callback must not prevent a chain read.
    const version=revision;const read=(async()=>{const p=typeof api.quickProfile==="function"?await api.quickProfile(current,displayProfile):await api.profile(current);const latest=scope===current&&revision===version?pending():null;
@@ -143,7 +144,7 @@ export function createWorldSceneSession(api=createWorldWallet()){
    const record=pending();if(!record)throw Error("No pending transaction");
    if(record.state==="request")throw Error("Open World actions and review Adena history. Do not resend.");
    const r=await api.receipt(scope,record.hash);
-   if(r.status!=="pending"){try{await refresh(true,isFullWorldRealm(scope?.realm)?r.height??0:0);}catch{return {...r,refreshFailed:true};}}
+   if(r.status!=="pending"){try{await refresh(true,isFullSceneRealm(scope?.realm)?r.height??0:0);}catch{return {...r,refreshFailed:true};}}
    return r;
   })
  };

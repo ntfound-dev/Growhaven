@@ -1,5 +1,5 @@
-import {WORLD_V013_REALM} from "./chain/gno-rpc.mjs";
-const v013=p=>p?.realm===WORLD_V013_REALM;
+import {isModernSceneRealm} from "./chain/scene-realm.mjs";
+const v013=p=>isModernSceneRealm(p?.realm);
 // V0.1.2 compatibility: a single starter NFT enables slot 0 in gameplay.
 // Existing paid titles keep their native slots (6+). Old crops can be recovered,
 // but retired starter slots cannot be replanted through this client.

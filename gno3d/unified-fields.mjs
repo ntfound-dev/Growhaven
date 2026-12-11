@@ -1,6 +1,7 @@
+import {isStarterSceneRealm} from "./chain/scene-realm.mjs";
 import {commercialCare,commercialCrops,worldAction,wheatQuickBatch} from "./chain/world-farm.mjs";
 import {CROPS} from "./crops.mjs";
-import {WORLD_V012_REALM,isStarterWorldRealm} from "./chain/gno-rpc.mjs";
+import {WORLD_V012_REALM} from "./chain/gno-rpc.mjs";
 import {farmlandPlantable} from "./land-market.mjs";
 
 // A render-only projection. Wheat IDs and commercial job IDs are distinct on-chain.
@@ -40,7 +41,7 @@ export function fieldSeedCount(session,id) {
 }
 export function fieldCommands(session,bed,physicalIndex,now,selected="wheat") {
  if(!bed||session?.busy||session?.pending||!session?.snapshot?.claimed)return [];
- const v012=isStarterWorldRealm(session.scope?.realm),p=session.profile;
+ const v012=isStarterSceneRealm(session.scope?.realm),p=session.profile;
  if(v012&&p?.business?.primary==="Farmer"){
   if(!p.business.landCrops||p.starter?.state!=="CLAIMED"||!p.propertyId)return [];
   if(bed.source==="land"){
@@ -65,7 +66,7 @@ export function fieldCommands(session,bed,physicalIndex,now,selected="wheat") {
 }
 export function unifiedWheatBatch(session,view,index,now,selected) {
  const bed=view.beds[index];
- if(!bed||bed.kind==="commercial"||(bed.kind==="empty"&&selected!=="wheat")||(isStarterWorldRealm(session.scope?.realm)&&session.profile?.business?.primary==="Farmer"&&(!session.profile.business.landCrops||session.profile.starter?.state!=="CLAIMED"||!session.profile.propertyId)))return null;
+ if(!bed||bed.kind==="commercial"||(bed.kind==="empty"&&selected!=="wheat")||(isStarterSceneRealm(session.scope?.realm)&&session.profile?.business?.primary==="Farmer"&&(!session.profile.business.landCrops||session.profile.starter?.state!=="CLAIMED"||!session.profile.propertyId)))return null;
  const batch=wheatQuickBatch(session,bed.index,now);
  return batch&&batch.ids.every(id=>view.beds[id]?.kind!=="commercial")?batch:null;
 }
@@ -74,7 +75,7 @@ export function unifiedWheatBatch(session,view,index,now,selected) {
 // retain their original wheat-only batch policy. One user click, one command.
 export function unifiedFieldBatch(session,view,index,now,selected="wheat"){
  const p=session?.profile,b=p?.business;
- if(!isStarterWorldRealm(session?.scope?.realm)||b?.primary!=="Farmer")return unifiedWheatBatch(session,view,index,now,selected);
+ if(!isStarterSceneRealm(session?.scope?.realm)||b?.primary!=="Farmer")return unifiedWheatBatch(session,view,index,now,selected);
  if(!b.landCrops||p.starter?.state!=="CLAIMED"||!p.propertyId||!Number.isInteger(index)||index<0||index>=24)return null;
  const first=view.beds[index];if(first?.source!=="land"||first.index!==index)return null;
  const options=fieldCommands(session,first,index,now,selected);

@@ -268,7 +268,7 @@ import {stationCommands} from "../app/market/station-commands.mjs";
 import {renderLandShopPanel} from "../app/market/land-shop-panel.mjs";
 import {renderLivestockShopPanel} from "../app/market/livestock-shop-panel.mjs";
 import {renderHomePanel} from "../app/player/home-panel.mjs";
-import {renderLegacyTradePanel} from "../app/market/legacy-trade-panel.mjs";
+import {renderLegacyTradePanel} from "./fixtures/retired-frontend/market/legacy-trade-panel.mjs";
 
 function panelFixture(){
  const doc=mockDocument(),body=doc.createElement("div"),buttons=[],calls=[];

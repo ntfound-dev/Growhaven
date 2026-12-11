@@ -21,8 +21,8 @@ test("wallet readiness is read-only and rejects changed accounts",async()=>{
  await assert.rejects(inspectWallet({connect:async()=>address,accountInfo:async()=>({address:"changed",chainId:"onyx-1"})}),/changed/);
 });
 test("network diagnostic is separate from local gameplay and contains no write controls",()=>{
- const html=readFileSync(new URL("../app/network.html",import.meta.url),"utf8");
+ const html=readFileSync(new URL("./fixtures/retired-frontend/network.html",import.meta.url),"utf8");
  assert.match(html,/Connect Adena/);assert.match(html,/Live realm/);assert.match(html,/On-chain farm/);
- const code=readFileSync(new URL("../app/pages/network.mjs",import.meta.url),"utf8");
+ const code=readFileSync(new URL("./fixtures/retired-frontend/pages/network.mjs",import.meta.url),"utf8");
  assert.doesNotMatch(code,/localStorage|\.submit\(|DoContract/);
 });

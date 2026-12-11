@@ -6,7 +6,8 @@ test("production root opens the launcher and preserves the existing 3D game",()=
  const config=JSON.parse(readFileSync(file("vercel.json"),"utf8"));
  assert.deepEqual(config.redirects.find(r=>r.source==="/"),{source:"/",destination:"/app/",permanent:false});
  assert.match(readFileSync(file("index.html"),"utf8"),/url=\/app\//);
- assert.match(readFileSync(file("app/index.html"),"utf8"),/id="world-full-start" type="button">Play Growhaven/);
+ assert.match(readFileSync(file("tests/fixtures/retired-frontend/launcher-fragment.html"),"utf8"),/id="world-full-start" type="button">Play Growhaven/);
+ assert.doesNotMatch(readFileSync(file("app/index.html"),"utf8"),/world-full-start|local-start|legacy-appearance/);
  assert.match(readFileSync(file("app/play.html"),"utf8"),/id="world"/);
  assert.doesNotMatch(readFileSync(file("app/play.html"),"utf8"),/id="chain-connect"/);
  assert.match(readFileSync(file("script/serve.mjs"),"utf8"),/location:'\/app\/'/);

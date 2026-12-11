@@ -51,7 +51,7 @@ The profession folders contain frontend-specific behavior, not separate contract
 ## Entry points and verification
 
 - index.html is the launcher; play.html and village.html host the game scenes.
-- Older entry pages and regression-only code are retained where compatibility or browser tests require them. The production build redirects retired tools.
+- Retired launcher, earlier-world trade forms and diagnostic pages are absent from app source. Public builds generate redirect-only pages; historical browser fixtures live under tests/fixtures/retired-frontend and are copied only by the explicit regression build.
 - npm run check validates JavaScript syntax, static frontend references, circular imports, undefined identifiers (Oxlint) and regression tests; npm run build generates dist.
 - Browser acceptance checks real rendering and interactions. A passing local build does not prove physical-wallet transactions or a live deployment.
 
@@ -84,7 +84,6 @@ The profession folders contain frontend-specific behavior, not separate contract
 | ui/production-panel-ui.mjs | Shared facility tabs and recipe tiles for earlier-world panels. |
 | market/village-market-panel.mjs | Market tab state, NPC checkout, conversion and request/barter board routing. |
 | market/station-commands.mjs | Read-only action eligibility and labels for earlier-world orders and hens. |
-| market/legacy-trade-panel.mjs | Earlier-world NPC and order/barter forms. |
 | market/land-shop-panel.mjs | Land offer, ownership allowance and purchase preview. |
 | market/livestock-shop-panel.mjs | Animal purchases, ranch expansion offers and earlier-world hen actions. |
 | player/home-panel.mjs | Home recovery controls and needs meters. |

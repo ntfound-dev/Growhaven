@@ -1,5 +1,5 @@
-import {goods,fullGoods,fullSupplies,barterAction} from "../chain/economy-contract.mjs";
-import {stationCommands,labels} from "./station-commands.mjs";
+import {goods,fullGoods,fullSupplies,barterAction} from "../../../../app/chain/economy-contract.mjs";
+import {stationCommands,labels} from "../../../../app/market/station-commands.mjs";
 
 export function renderLegacyTradePanel({doc,selected,full,section,form,line,button,d,inv,s,submit,locked,task,session}){
   if(selected.id==="market"){

@@ -1,5 +1,7 @@
 # Changelog
 
+- Remove retired launcher and diagnostic page implementations from app; retain historical regression fixtures outside the production frontend and generate redirects for old URLs.
+
 - Audit frontend after modularization: restore catalog imports and confirmed-board cleanup, break shop dependency cycles, remove unused import members, and enforce undefined-identifier and circular-import checks.
 
 - Extract marketplace routing, older trade forms, livestock and land purchase panels, station command hints and home recovery presentation. The existing session remains the only transaction coordinator.

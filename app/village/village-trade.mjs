@@ -1,10 +1,8 @@
-import {fullGoods,fullSupplies} from "../chain/economy-contract.mjs";
 import {createVillageMarketPanel} from "../market/village-market-panel.mjs";
 export {marketTabs} from "../market/village-market-panel.mjs";
 export {stationCommands} from "../market/station-commands.mjs";
 import {renderHomePanel} from "../player/home-panel.mjs";
 import {renderLandShopPanel} from "../market/land-shop-panel.mjs";
-import {renderLegacyTradePanel} from "../market/legacy-trade-panel.mjs";
 import {renderLivestockShopPanel} from "../market/livestock-shop-panel.mjs";
 import {createProductionPanelUI} from "../ui/production-panel-ui.mjs";
 import {renderCafePanel} from "../professions/chef/cafe-panel.mjs";
@@ -38,8 +36,6 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  function button(title,fn,disabled=false){const b=doc.createElement("button");b.type="button";b.textContent=title;b.disabled=disabled;b.onclick=fn;return b;}
  function section(title){const div=doc.createElement("section"),h=doc.createElement("h3");h.textContent=title;div.append(h);body.append(div);return div;}
  function line(parent,text){const p=doc.createElement("p");p.textContent=text;parent.append(p);}
- function field(parent,label,values,min,max,initial){const l=doc.createElement("label");l.textContent=label;const input=doc.createElement(values?"select":"input");if(values)for(const v of values){const o=doc.createElement("option");o.value=v;o.textContent=fullGoods.includes(v)||fullSupplies.includes(v)?itemName(v):v;input.append(o);}else{input.type="number";input.min=min;input.max=max;input.step=1;input.value=initial;input.required=true;}l.append(input);parent.append(l);return input;}
- function form(parent,fields,action,make,locked,title){const f=doc.createElement("form"),inputs=fields.map(x=>field(f,...x));const b=doc.createElement("button");b.type="submit";b.textContent=title;b.disabled=locked;f.append(b);f.onsubmit=e=>{e.preventDefault();try{void submit({action,args:make(inputs.map(x=>x.type==="number"?Number(x.value):x.value))});}catch(e){msg(e.message);}};parent.append(f);}
  async function task(fn,reportSession=false){if(working)return;if(reportSession)sessionMessage="";working=true;render();try{await fn();}catch(e){msg(e);if(reportSession)sessionMessage=sessionFeedback(e);}finally{
   const s=session.state();if(full&&landView&&selected?.id==="assets"&&s.data?.inventory.claimed&&!s.pending&&!s.land){try{await session.readLand();}catch{/* No write without an authoritative offer. */}}
   working=false;phase="";render();onChange();scheduleRecovery();
@@ -138,7 +134,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   if(full&&landView&&selected.id==="assets"){renderLandShopPanel({doc,s,section,line,button,submit,locked,task,session});return;}
   if(full&&["market","quests"].includes(selected.id)){marketPanel.renderMarket(s,inv,locked);return;}
   if(!(full&&["warehouse","kitchen","well","workshop"].includes(selected.id)))line(body,inv.coins+" Coin · "+inv.locked+" reserved");
-  if(["market","quests"].includes(selected.id))renderLegacyTradePanel({doc,selected,full,section,form,line,button,d,inv,s,submit,locked,task,session});
+  if(["market","quests"].includes(selected.id)){line(body,"Open the current Growhaven world to trade.");return;}
   const productionUI=createProductionPanelUI({doc,body,button,render,artFor,line});
   if(v012&&["well","workshop"].includes(selected.id)){const chef=selected.id==="well";renderEstateProduction({doc,body,d,inv,role:chef?"Chef":"Craftsman",tab:chef?cafeTab:workshopTab,slot:chef?chefSlot:workshopSlot,setSlot:i=>{if(chef){chefSlot=i;chefChoice=null;}else{workshopSlot=i;workshopChoice=null;}render();},setTab:t=>{if(chef){cafeTab=t;chefChoice=null;}else{workshopTab=t;workshopChoice=null;}render();},choice:chef?chefChoice:workshopChoice,setChoice:key=>{if(chef)chefChoice=key;else workshopChoice=key;render();},locked:locked||!estateCanProduce(d,chef?"chef":"craftsman"),atStation:atWorkshopStation,atOutdoor:atOutdoorProduction,outdoor:outdoorProduction,isAtRoom,submit:c=>void submit(c),artFor,button,renderWarehouse,render,equipment});return;}
   if(selected.id==="well"){renderCafePanel({...productionUI,doc,body,d,inv,selected,full,locked,isAtRoom,submit,section,line,button,render,renderWarehouse,itemName,stock,state:cafePanelState});return;}

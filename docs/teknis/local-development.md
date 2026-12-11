@@ -42,6 +42,23 @@ make help
 
 For an existing checkout, enter its directory and run `git pull --ff-only origin main`, then `make install` when dependencies change. Run the remaining Make commands from the repository root.
 
+### Environment
+
+The default local setup does not require secrets. To customize the local ports, copy the [environment template](../../.env.example) once:
+
+```sh
+cp .env.example .env
+```
+
+| Variable | Default | Used by |
+| --- | --- | --- |
+| FE_PORT | 4173 | make fe, make dev |
+| BE_PORT | 4174 | make be, make api |
+
+These Make targets load .env if present; environment variables already exported in the shell take precedence. PORT is the existing shared override, so prefer separate FE_PORT and BE_PORT values when running both servers. Unit and integration tests do not load .env through Make. Redis integration uses disposable loopback Redis at port 6379; Gno commands use GNOROOT and PATH from the shell as described below. The .env file is ignored by Git and is not part of the public build.
+
+For deployment, configure UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, PRESENCE_RATE_SECRET (optional separate HMAC secret, at least 16 characters), and VILLAGE_ROOM_COUNT (optional, default 64) in Vercel's server-side environment settings. VERCEL_ENV is set by the platform. Use separate preview and production credentials where possible. The local API does not use these production Redis credentials. Never commit real tokens or wallet keys or expose them to client code.
+
 ## 3. Frontend
 
 ```sh

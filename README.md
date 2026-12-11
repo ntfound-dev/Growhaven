@@ -15,6 +15,8 @@ make install
 make fe
 ```
 
+Optional local configuration: copy [`.env.example`](.env.example) to `.env`.
+
 Use `make help` for backend, API, smart contract and local test commands. See [local development and testing](docs/teknis/local-development.md) for prerequisites.
 
 Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.

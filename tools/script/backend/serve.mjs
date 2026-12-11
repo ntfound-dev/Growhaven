@@ -1,7 +1,7 @@
 import {createServer} from "node:http";
 import {createLocalApi} from "./local-api.mjs";
 
-const port=Number(process.env.PORT||4174);
+const port=Number(process.env.PORT||process.env.BE_PORT||4174);
 const api=createLocalApi();
 createServer(async(req,res)=>{
  try{

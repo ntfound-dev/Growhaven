@@ -5,7 +5,7 @@ import {retiredFrontendHtml} from './public-release.mjs';
 import {resolve, relative, extname, sep} from 'node:path';
 const root=resolve(import.meta.dirname,'../../..',process.env.GROWHAVEN_SERVE_DIST==='1'?'dist':'.');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.ico':'image/x-icon','.webp':'image/webp'};
-const port=Number(process.env.PORT||4173);
+const port=Number(process.env.PORT||process.env.FE_PORT||4173);
 const localApi=process.env.GROWHAVEN_LOCAL_API==='1'
  ? (await import('../backend/local-api.mjs')).createLocalApi() : null;
 createServer(async(req,res)=>{

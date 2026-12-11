@@ -8,15 +8,15 @@ install:
 	npm ci
 
 fe:
-	npm run dev
+	node --env-file-if-exists=.env tools/script/frontend/serve.mjs
 
 be:
-	node tools/script/backend/serve.mjs
+	node --env-file-if-exists=.env tools/script/backend/serve.mjs
 
 api: be
 
 dev:
-	GROWHAVEN_LOCAL_API=1 npm run dev
+	GROWHAVEN_LOCAL_API=1 node --env-file-if-exists=.env tools/script/frontend/serve.mjs
 
 redis:
 	redis-server --bind 127.0.0.1 --port 6379 --save '' --appendonly no --daemonize no --protected-mode yes

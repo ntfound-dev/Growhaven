@@ -512,7 +512,7 @@ for(const ev of ["pointerup","pointercancel","lostpointercapture"])pad.addEventL
 canvas.addEventListener("pointerdown",e=>{if(dragId!==null)return;dragId=e.pointerId;lastDrag=e.clientX;canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener("pointermove",e=>{if(dragId===e.pointerId){yaw-=(e.clientX-lastDrag)*.007;lastDrag=e.clientX}});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(ev,e=>{if(dragId===e.pointerId)dragId=null});
-canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom-e.deltaY*.001,.75,1.65)},{passive:false});
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom+e.deltaY*.001,.60,1.5)},{passive:false});
 addEventListener("keydown",e=>{const k=key(e);if(dialogOpen())return;if(k==="escape"&&shopOpen){closeShop();return}if(k==="escape"&&storageOpen){closeStorage();return}if(storageOpen||shopOpen||(!fullMode&&chainWorld?.state().busy)||["INPUT","SELECT","TEXTAREA","BUTTON","A"].includes(e.target?.tagName))return;if(["w","a","s","d","e","q"].includes(k)){e.preventDefault();if(k==="e"&&!e.repeat)interact();else if(k==="q"&&!e.repeat)yaw+=Math.PI/2;else if("wasd".includes(k))keys.add(k)}});
 addEventListener("keyup",e=>keys.delete(key(e)));
 function clearInput(){keys.clear();resetStick();const id=dragId;dragId=null;if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}
@@ -524,7 +524,7 @@ $("gameplay-session-dialog").addEventListener("close",()=>{
 let resetWorkFrame=false;
 addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{resetWorkFrame=true;renderBudget.reset();if(document.hidden)clearInput()});
 $("turn").onclick=()=>yaw+=Math.PI/2;
-$("zoom").onclick=()=>{zoom=zoom<.95?1:zoom<1.6?1.65:.75};
+$("zoom").onclick=()=>{zoom=zoom>.95&&zoom<1.1?.60:zoom<=.95?1.32:1};
 const gameNotice=createGameNotice($("notice"));
 function notify(message){gameNotice.show(message);}
 if($("notice").classList.contains("visible"))gameNotice.show($("notice").textContent,4500);

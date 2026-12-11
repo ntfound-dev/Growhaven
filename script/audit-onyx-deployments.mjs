@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 import {resolve} from "node:path";
 import {GNO_RPC,GNO_CHAIN_ID,GROW_REALM} from "../gno3d/chain/gno-rpc.mjs";
 const prefix=GROW_REALM.slice(0,-5);
-const targets=Object.freeze({valley:"gno3d/realm",economy:"gno3d/realm-v2",world:"gno3d/realm-v3",grow:"contracts/grow",world_full:"contracts/world"});
+const targets=Object.freeze({valley:"contracts/legacy/realm",economy:"contracts/legacy/realm-v2",world:"contracts/legacy/realm-v3",grow:"contracts/grow",world_full:"contracts/world"});
 async function rpc(method,params={}){
  const response=await fetch(GNO_RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(20000)});
  if(!response.ok)throw Error("RPC HTTP "+response.status);

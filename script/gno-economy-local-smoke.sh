@@ -9,8 +9,8 @@ rpc="http://$listen"
 chain="growhaven-economy-ci"
 target="${1:-economy}"
 case "$target" in
- economy) realm="gno.land/r/growhaven/economy"; source_dir=gno3d/realm-v2 ;;
- world) realm="gno.land/r/growhaven/world"; source_dir=gno3d/realm-v3 ;;
+ economy) realm="gno.land/r/growhaven/economy"; source_dir=contracts/legacy/realm-v2 ;;
+ world) realm="gno.land/r/growhaven/world"; source_dir=contracts/legacy/realm-v3 ;;
  *) exit 1 ;;
 esac
 node_pid=""

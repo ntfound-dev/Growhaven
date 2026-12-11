@@ -1,6 +1,6 @@
 # Growhaven World — canonical contract source
 
-This is the canonical source for the next World package. Check the current release status in the documentation. It is the single source of truth for new contract work. Existing public World source remains immutable under `gno3d/realm-v3`; historic scratch continuation remains under `contracts/world-continuation`. Do not modify those to implement new features.
+This is the canonical source for the next World package. Check the current release status in the documentation. It is the single source of truth for new contract work. Existing public World source remains immutable under `contracts/legacy/realm-v3`; historic scratch continuation remains under `contracts/legacy/world-continuation`. Do not modify those to implement new features.
 
 | File | Responsibility |
 |---|---|

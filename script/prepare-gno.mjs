@@ -9,8 +9,8 @@ if(!validAddress(address)||!/^[a-zA-Z0-9_-]+$/.test(key??"")) {
 }
 const realm="gno.land/r/"+address+"/valley";
 const dir=await mkdtemp(join(tmpdir(),"growhaven-realm-"));
-for(const name of ["farm.gno","valley.gno","valley_test.gno"])await copyFile(new URL("../gno3d/realm/"+name,import.meta.url),join(dir,name));
-const module=await readFile(new URL("../gno3d/realm/gnomod.toml",import.meta.url),"utf8");
+for(const name of ["farm.gno","valley.gno","valley_test.gno"])await copyFile(new URL("../contracts/legacy/realm/"+name,import.meta.url),join(dir,name));
+const module=await readFile(new URL("../contracts/legacy/realm/gnomod.toml",import.meta.url),"utf8");
 await writeFile(join(dir,"gnomod.toml"),module.replace(/^module\s*=.*$/m,'module = "'+realm+'"'));
 const quote=s=>"'"+s.replaceAll("'","'\\''")+"'";
 console.log("Prepared realm: "+realm+"\nSource directory: "+dir+"\nOriginal repository unchanged. No transaction sent.");

@@ -62,9 +62,9 @@ jobs:
       - name: Verify source and realm
         run: |
           npm run check
-          (cd gno3d/realm && gno test -v .)
-          (cd gno3d/realm-v2 && gno test -v .)
-          (cd gno3d/realm-v3 && gno test -v .)
+          (cd contracts/legacy/realm && gno test -v .)
+          (cd contracts/legacy/realm-v2 && gno test -v .)
+          (cd contracts/legacy/realm-v3 && gno test -v .)
           if [[ "${{ inputs.package }}" == grow ]]; then
             (cd contracts/grow && gno test -v .)
           fi

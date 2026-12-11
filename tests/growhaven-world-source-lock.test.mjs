@@ -4,7 +4,7 @@ import {createHash} from "node:crypto";
 import {readFileSync,readdirSync} from "node:fs";
 // Exact deployed commit 838a0faf11c501a499c09c9579aab663830e4df0.
 // Only change this gate with a reviewed state-preserving release procedure.
-const dir=new URL("../gno3d/realm-v3/",import.meta.url);
+const dir=new URL("../contracts/legacy/realm-v3/",import.meta.url);
 const deployed=Object.freeze({
   "assets.gno": "aec6f6a6aeae51462e43841edba1a1576a4b46b6",
   "farm.gno": "2f343d81f40f0847b4229dbb0a46adc514700b72",

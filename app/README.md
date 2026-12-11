@@ -75,5 +75,14 @@ The profession folders contain frontend-specific behavior, not separate contract
 | player/farm-work-props.mjs | Visual farming and ranch tool props attached to the hands. |
 | player/farm-walk-motion.mjs | Walking stride, idle sway and facing interpolation. |
 | world/farm-camera.mjs | Follow camera, zoom, indoor cutaways and tree occlusion. |
+| professions/farmer/farmland-panel.mjs | Farmland ownership and expansion display; no purchase or wallet calls. |
+| professions/rancher/ranch-preview-panel.mjs | Practice-only animal care controls and status. |
+| professions/chef/cafe-panel.mjs | Earlier-world cafe recovery, pantry and recipe presentation. |
+| professions/chef/pantry-panel.mjs | Current-world meals and drinks from shared inventory. |
+| professions/craftsman/workshop-panel.mjs | Earlier-world workshop station, storage and craft controls. |
+| professions/craftsman/workshop-output-panel.mjs | Current-world catalogue and pickup controls. |
+| ui/production-panel-ui.mjs | Shared facility tabs and recipe tiles for earlier-world panels. |
+
+Current production keeps one shared estate renderer and transaction controller; profession-specific presentation delegates to them and does not own duplicate inventory or wallet state.
 
 The existing page entry points coordinate scene lifecycle and UI. Extract cohesive helpers with explicit dependencies; do not introduce a second transaction controller or duplicate state. Existing public module exports are retained for compatibility.

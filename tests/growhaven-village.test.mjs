@@ -41,12 +41,12 @@ test("Full café is a walk-in facility with a shared pantry; legacy café stays 
  assert.equal(villageStations(true).some(s=>["kitchen","warehouse"].includes(s.id)),false);
  assert.equal(nearbyFacility(h.x,h.z,2.4,true)?.id,"well");assert.notEqual(nearbyFacility(h.x,h.z+h.front+.65,2.4,true)?.id,"well");
  assert.equal(blocked(h.x,h.z+h.front,roomWalls(h),.38),false);
- assert.match(file("app/village/village-trade.mjs"),/Café warehouse/);assert.match(file("app/village/village-trade.mjs"),/not available on the current realm/);
+ assert.match(file("app/professions/chef/cafe-panel.mjs"),/Café warehouse/);assert.match(file("app/professions/chef/cafe-panel.mjs"),/not available on the current realm/);
 });
 
 test("Unified café keeps cooking, food, drinks and warehouse in one panel",()=>{
- const code=file("app/village/village-trade.mjs");assert.match(code,/\["cook","Kitchen"\],\["food","Food"\],\["drinks","Drinks"\],\["stock","Warehouse"\]/);
- assert.match(code,/selected.id==="well"&&cafeTab==="cook"/);assert.match(code,/canAct:\(\)=>isAtRoom\("well"\)/);
+ const code=file("app/professions/chef/cafe-panel.mjs");assert.match(code,/\["cook","Kitchen"\],\["food","Food"\],\["drinks","Drinks"\],\["stock","Warehouse"\]/);
+ assert.match(code,/selected.id==="well"&&state\.cafeTab==="cook"/);assert.match(code,/canAct:\(\)=>isAtRoom\("well"\)/);
  assert.doesNotMatch(code,/isAtRoom\("kitchen"\)/);assert.doesNotMatch(code,/isAtRoom\("warehouse"\)/);
 });
 
@@ -138,7 +138,7 @@ test("Expanded workshop has an independent apron, clear door and reachable tool 
  const obs=[...roomWalls(h),...WORKSHOP_FIXTURES.map(p=>rect(h.x+p.x,h.z+p.z,p.w,p.d)),...[-6.15,6.15].map(x=>rect(h.x+x,h.z+h.front+.55,1.35,1.15))];const walk=(x,z)=>!blocked(x,z,obs,.38);
  for(const p of workshopInteractions(h)){assert.ok(walk(p.x,p.z),p.id+" blocked");if(!p.outside)assert.ok(planCafeWalk({x:h.x,z:h.z},p,h,walk),p.id+" unreachable");}
  assert.deepEqual(workshopMotion({action:"StartCraft",args:[0,"fence"]}),{id:"saw",kind:"saw"});assert.equal(workshopMotion({action:"BuyNpc",args:[]}),null);
- const code=file("app/village/village-trade.mjs");assert.match(code,/Workshop warehouse/);assert.match(code,/Additional equipment requires the next contract release/);
+ const code=file("app/professions/craftsman/workshop-panel.mjs");assert.match(code,/Workshop warehouse/);assert.match(code,/Additional equipment requires the next contract release/);
 });
 
 test("Full Civic Hall is northeast of Workshop with a clear frontage and correct interaction",()=>{
@@ -176,7 +176,7 @@ test("Workshop station recipe menus expose only the four deployed outputs and no
  assert.deepEqual(Object.values(WORKSHOP_RECIPES).flatMap(s=>s.live).sort(),["fence","furniture","parts","tool"]);
  for(const [station,item] of [["tools","tool"],["saw","fence"],["parts","parts"],["furniture","furniture"]]){assert.equal(workshopCanCraft("workshop-"+station,item),true);assert.equal(workshopCanCraft("forge",item),false);}
  assert.equal(workshopStationId("workshop-unknown"),null);assert.equal(workshopCanCraft("yard-fence","fence"),false);assert.equal(workshopCanCraft("tools","hoe"),false);
- const ui=file("app/village/village-trade.mjs"),scene=file("app/pages/village.mjs");assert.match(ui,/canUse\(current\)&&workshopCanCraft\(current,item\)/);assert.match(ui,/canUse\("pickup"\)/);assert.match(ui,/atWorkshopStation/);assert.match(scene,/trading.setWorkshopStation\(cafeFocus.id\)/);
+ const ui=file("app/professions/craftsman/workshop-panel.mjs"),scene=file("app/pages/village.mjs");assert.match(ui,/canUse\(current\)&&workshopCanCraft\(current,item\)/);assert.match(ui,/canUse\("pickup"\)/);assert.match(ui,/atWorkshopStation/);assert.match(scene,/trading.setWorkshopStation\(cafeFocus.id\)/);
 });
 
 import {workshopWalletMessage,questWalletMessage,isWalletLocked} from "../app/village/village-trade.mjs";

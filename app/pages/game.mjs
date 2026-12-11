@@ -1,3 +1,5 @@
+import {renderSampleCow,renderSampleHens} from "../professions/rancher/ranch-preview-panel.mjs";
+import {renderFarmlandPanel} from "../professions/farmer/farmland-panel.mjs";
 import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
 import {buildFarmWorkProps,buildFarmAxe} from "../player/farm-work-props.mjs";
 import {updateFarmWalk} from "../player/farm-walk-motion.mjs";
@@ -569,31 +571,6 @@ $("build-toggle").onclick=()=>setBuild(buildMode?null:"fence");$("build-fence").
 const legacyBarnApproaches=[{type:"barn",kind:"hen",x:COOP.x,z:COOP.z-COOP.d/2-.8},{type:"barn",kind:"cow",x:GATE.x,z:GATE.z-1.1}];
 const BARN_APPROACHES=fullMode?RANCH_APPROACHES:legacyBarnApproaches;
 const barnDialog=$("farm-barn-dialog");
-function renderSampleCow(root,point){
- const info=ranchScene.status(point.slot);root.replaceChildren();if(!info)return;
- const section=document.createElement("section");section.className="barn-pen";
- const title=document.createElement("strong");title.textContent="Cow "+(point.slot+1)+": "+({sick:"Needs care",hungry:"Hungry",thirsty:"Thirsty",recover:"Recovering",eat:"Eating",drink:"Drinking",idle:"Healthy"}[info.state]??info.state);section.append(title);
- const note=document.createElement("p");note.className="animal-state-note";note.textContent="Practice only. Hunger "+info.hunger+"%. Thirst "+info.thirst+"%. "+(info.sick?"Needs medicine":"No illness");section.append(note);
- const grid=document.createElement("div");grid.className="ranch-care-grid";
- for(const action of (point.zone==="rear"?["milk","clean"]:["feed","water","treat"])){const button=document.createElement("button");button.type="button";button.className="animal-care-action";button.textContent=RANCH_ACTIONS[action].label;button.disabled=action==="treat"?!info.sick:action==="milk"?info.sick||!info.milkReady:action==="clean"?!info.manureReady:false;button.onclick=()=>{if(startRanchWork(action,point,{preview:true}))barnDialog.close();};grid.append(button);}
- section.append(grid);const hint=document.createElement("p");hint.textContent=point.zone==="rear"?"Milk and manure are collected from the rear aisle.":"Walk around the right side of the barn to collect milk and manure.";section.append(hint);root.append(section);
-}
-function renderSampleHens(root,point){
- root.replaceChildren();
- if(point.zone==="feed"||point.zone==="water"){const action=point.zone,button=document.createElement("button");button.type="button";button.className="animal-care-action";button.textContent=action==="feed"?"Feed the flock":"Fill drinking trough";button.onclick=()=>{if(startRanchWork(action,{...point,slot:0},{preview:true}))barnDialog.close();};root.append(button);}
- const slots=point.zone==="eggs"?[point.slot]:[0,1,2];
- for(const slot of slots){
-  const info=ranchScene.status(slot,"hen");if(!info)continue;
-  const section=document.createElement("section");section.className="barn-pen";
-  const title=document.createElement("strong");title.textContent="Hen "+(slot+1)+": "+(info.sick?"Needs care":info.eggs?"Eggs ready":"No eggs");section.append(title);
-  const note=document.createElement("p");note.className="animal-state-note";note.textContent="Practice only. Hunger "+info.hunger+"%. Thirst "+info.thirst+"%.";section.append(note);
-  const grid=document.createElement("div");grid.className="ranch-care-grid";
-  const actions=point.zone==="eggs"?["eggs"]:point.zone==="feed"?["treat"]:[];
-  for(const action of actions){const button=document.createElement("button");button.type="button";button.className="animal-care-action";button.textContent=RANCH_ACTIONS[action].label;button.disabled=action==="eggs"?!info.eggs:action==="treat"?!info.sick:false;button.onclick=()=>{if(startRanchWork(action,{...point,slot},{preview:true}))barnDialog.close();};grid.append(button);}
-  section.append(grid);root.append(section);
- }
- if(!point.zone){const note=document.createElement("p");note.textContent="Walk to the grain trough, water trough or individual nests to care for hens.";root.prepend(note);}
-}
 async function openLiveRanch(kind,point){
  const s=chainWorld?.state();if(!s?.scope||s.busy||s.pending||ranchPreview||activeWorkspace!=="rancher"||s.profile?.inventory?.role!=="Rancher"||s.profile?.starter?.state!=="CLAIMED"||!s.profile?.propertyId)return;
  clearInput();vx=vz=0;barnDialog.dataset.kind=kind;$("farm-barn-title").textContent=kind==="apiary"?"Apiary":kind==="hen"?"Chicken Coop":"Cattle Barn";$("farm-barn-art").src=kind==="apiary"?"./assets/apiary.svg":"./assets/nft/"+kind+".svg";$("farm-barn-purpose").textContent="Care for your owned animals. Changes require confirmed transactions.";
@@ -624,7 +601,7 @@ async function openBarn(kind){
  $("farm-barn-purpose").textContent=ranchPreview?"Practice care with your own character. No blockchain items or rewards.":kind==="hen"?"Feed your hens and collect eggs.":"Care for your owned cows.";
  const root=$("farm-barn-content");
  if(v012Mode&&!ranchPreview){if(point)await openLiveRanch(kind,point);return;}
- if(fullMode&&ranchPreview){if(kind==="cow"&&Number.isInteger(point?.slot)){renderSampleCow(root,point);barnDialog.showModal();$("farm-barn-close").focus();}else if(kind==="hen"&&point){renderSampleHens(root,point);barnDialog.showModal();$("farm-barn-close").focus();}return;}
+ if(fullMode&&ranchPreview){if(kind==="cow"&&Number.isInteger(point?.slot)){renderSampleCow({root,point,ranchScene,startRanchWork,barnDialog});barnDialog.showModal();$("farm-barn-close").focus();}else if(kind==="hen"&&point){renderSampleHens({root,point,ranchScene,startRanchWork,barnDialog});barnDialog.showModal();$("farm-barn-close").focus();}return;}
  renderCanonicalBarn(root,null);
  const pens=root.querySelectorAll(".barn-pen");pens.forEach((pen,i)=>pen.hidden=i!==(kind==="hen"?0:1));
  barnDialog.showModal();$("farm-barn-close").focus();
@@ -675,24 +652,7 @@ const landInfoDialog=$("land-info-dialog");
 let landInfoIndex=null,landGuideIndex=null,landGuideAccount=null,landInfoRefreshing=false,landInfoRequest=0;
 const landGuide=fullMode?mesh(scene,new T.TorusGeometry(1.65,.065,8,48),0xf4d477,0,.26,0):null;
 if(landGuide){landGuide.rotation.x=-Math.PI/2;landGuide.visible=false;landGuide.material=new T.MeshBasicMaterial({color:0xffdb78,transparent:true,opacity:.9});}
-function renderLandInfo(){
- const s=chainWorld?.state(),info=landFieldAccess(s?.profile,landInfoIndex),title=v012Mode?starterLandTitle(s?.profile):null;
- const find=$("land-info-find"),refresh=$("land-info-refresh");
- find.hidden=true;refresh.disabled=landInfoRefreshing||!!s?.busy||!!s?.pending;
- $("land-info-route").hidden=true;
- if(!info){setText("land-info-title","Checking farmland");setText("land-info-price","Ownership unavailable");setText("land-info-capacity","Refresh your farm to check your land.");setText("land-info-balance","");setText("land-info-description","No purchase is required to sync an existing property.");return;}
- setText("land-info-title",title&&info.index===0?"Starter Farmland · Field 1":"Field "+info.field+(info.isOwned?": Owned":": Locked"));
- const recovery=!v013Mode&&!!title&&info.index>0&&info.index<6;
- setText("land-info-price",recovery?"Legacy crop recovery":info.isOwned?"Already unlocked":info.cost+" Coin");
- setText("land-info-capacity",title?farmlandPlotCount(s.profile)+" NFT-backed gameplay plots":v012Mode?info.owned+" productive plots":info.owned+" / "+info.max+" fields owned");
- setText("land-info-balance",info.paidCount?info.paidCount+" paid expansion"+(info.paidCount===1?"":"s")+" included":v012Mode?(s.profile?.starter?.role==="Farmer"&&s.profile?.starter?.state==="CLAIMED"?"1 starter farmland NFT (1 gameplay plot)":(v013Mode?"Tutorial farm (1 plot)":"Tutorial farm (6 plots)")):"6 starter fields included");
- setText("land-info-description",recovery?"Harvest your existing crop. This slot cannot be replanted in the game.":info.isOwned?"Your property is already active. Walk to the field to plant.":info.paidCount?"Your purchased fields are already unlocked (Field 7"+(info.owned>7?"–"+info.owned:"")+"). This is a different field.":"Buy one expansion at the Livestock Exchange to unlock the next field.");
- $("land-info-route").hidden=info.isOwned||recovery;
- setText("land-info-next",info.missing>0?"Next expansion: "+info.missing+" more Coin needed.":"Next expansion: "+info.cost+" Coin at Livestock Exchange.");
- if(landOverview){setText("land-info-title","My Farmland");setText("land-info-price",title?farmlandPlotCount(s.profile)+" owned plots":info.owned+" plots");setText("land-info-description",info.owned>=info.max?"Maximum land capacity reached.":"Walk to Village Gate, then visit Livestock Exchange → Farmland to buy an expansion.");$("land-info-route").hidden=info.owned>=info.max;}
- const index=info.isOwned?info.index:info.latestExpansion;
- if(index!==null){find.hidden=false;find.dataset.index=String(index);setText("land-info-find","Find my Field "+(index+1));}
-}
+function renderLandInfo(){renderFarmlandPanel({$,setText,s:chainWorld?.state(),landInfoIndex,landInfoRefreshing,landOverview,v012Mode,v013Mode});}
 async function checkLandPortfolio(){
  const s=chainWorld?.state(),account=s?.scope?.account,request=++landInfoRequest;
  const output=$("land-info-nfts"),title=v012Mode?starterLandTitle(s?.profile):null;output.hidden=!title;if(title)output.textContent="GH_PROPERTY #"+title.id+" · Owned · 1 gameplay plot · Non-transferable";

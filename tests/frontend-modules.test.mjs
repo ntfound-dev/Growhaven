@@ -204,3 +204,60 @@ test("follow camera uses portrait framing and hides roof while inside",()=>{
  assert.equal(room.lamp.visible,true);
  assert.ok(room.walls.filter(w=>w.side==="front").every(w=>!w.m.visible));
 });
+
+import {renderFarmlandPanel} from "../app/professions/farmer/farmland-panel.mjs";
+import {renderSampleCow} from "../app/professions/rancher/ranch-preview-panel.mjs";
+import {renderChefPantry} from "../app/professions/chef/pantry-panel.mjs";
+import {renderWorkshopPickup,renderWorkshopCatalogue} from "../app/professions/craftsman/workshop-output-panel.mjs";
+import {renderCafePanel} from "../app/professions/chef/cafe-panel.mjs";
+import {renderWorkshopPanel} from "../app/professions/craftsman/workshop-panel.mjs";
+
+test("farmland ownership panel fails closed without a verified profile",()=>{
+ const doc=mockDocument(),$=id=>doc.getElementById(id);
+ renderFarmlandPanel({$,setText:(id,value)=>{$(id).textContent=value;},s:null,landInfoIndex:0,landInfoRefreshing:false,landOverview:false,v012Mode:true,v013Mode:true});
+ assert.equal($("land-info-price").textContent,"Ownership unavailable");
+ assert.equal($("land-info-find").hidden,true);
+ assert.equal($("land-info-route").hidden,true);
+});
+
+test("ranch practice panel keeps care preview-only and disables unavailable milk",()=>{
+ const doc=mockDocument(),root=doc.createElement("div"),calls=[];root.ownerDocument=doc;
+ let closed=false;
+ renderSampleCow({root,point:{slot:0,zone:"rear"},ranchScene:{status:()=>({state:"idle",hunger:100,thirst:100,sick:false,milkReady:false,manureReady:true})},startRanchWork:(...a)=>{calls.push(a);return true;},barnDialog:{close(){closed=true;}}});
+ const [milk,clean]=root.children[0].children[2].children;
+ assert.equal(milk.disabled,true);assert.equal(clean.disabled,false);
+ clean.onclick();
+ assert.equal(calls[0][0],"clean");
+ assert.deepEqual(calls[0][2],{preview:true});
+ assert.equal(closed,true);
+});
+
+test("Chef pantry keeps room and wallet gates for its recovery action",()=>{
+ const calls=[],buttons=[],tiles=[],section={append(){}};
+ let inside=false;
+ const button=(label,onclick,disabled)=>{const b={label,onclick,disabled,classList:{add(){}}};buttons.push(b);return b;};
+ renderChefPantry({tab:"food",inv:{bread:2},heading(){},line(){},tile:(...v)=>tiles.push(v),button,isAtRoom:()=>inside,room:"well",submit:c=>calls.push(c),locked:false,choices:tiles,showChoice(){},section});
+ assert.ok(tiles.some(t=>t[0]==="bread"));
+ const fallback=buttons.at(-1);fallback.onclick();assert.equal(calls.length,0);
+ inside=true;fallback.onclick();assert.deepEqual(calls,[{action:"Recover",args:["basicMeal"]}]);
+});
+
+test("workshop pickup rechecks the physical station before submitting",()=>{
+ const calls=[],choices=[];let station="tools";
+ renderWorkshopPickup({jobs:[{item:"parts",ready:10}],tile:(...a)=>choices.push(a),now:20,button:(label,onclick,disabled)=>({label,onclick,disabled}),atStation:()=>station,isAtRoom:()=>true,room:"workshop",submit:c=>calls.push(c),role:"Craftsman",d:{},locked:false,isNFT:()=>false,b:{used:0,capacity:20},choices,line(){},showChoice(){}});
+ assert.equal(choices[0][2].disabled,false);
+ choices[0][2].onclick();assert.equal(calls.length,0);
+ station="pickup";choices[0][2].onclick();assert.deepEqual(calls,[{action:"FinishCraft",args:[0]}]);
+ const catalogue=[];renderWorkshopCatalogue({heading(){},tile:(...a)=>catalogue.push(a),inv:{},isNFT:()=>false});
+ assert.ok(catalogue.length>0);assert.ok(catalogue.every(c=>c[2]===null));
+});
+
+test("earlier-world profession storage panels retain physical access checks",()=>{
+ const doc=mockDocument(),body=doc.createElement("div"),views=[];
+ const section=()=>doc.createElement("section"),common={doc,body,d:{},inv:{},full:true,locked:false,isAtRoom:()=>true,submit(){},section,line(){},button(){},render(){},renderWarehouse:(view,data,options)=>views.push(options),itemName:x=>x,chefNav(){},chefTile(){}};
+ renderCafePanel({...common,selected:{id:"well"},state:{cafeTab:"stock"},stock:()=>0});
+ let station="tools";
+ renderWorkshopPanel({...common,selected:{id:"workshop"},state:{workshopTab:"stock",workshopStation:"tools"},atWorkshopStation:()=>station});
+ assert.equal(views.length,2);assert.equal(views[0].canAct(),true);assert.equal(views[1].canAct(),false);
+ station="materials";assert.equal(views[1].canAct(),true);
+});

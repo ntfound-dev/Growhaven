@@ -101,6 +101,11 @@ export function sessionAdminFee(price,used=null){
 async function boundedRequest(request,ms,message){
  let timer;try{return await Promise.race([Promise.resolve().then(request),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]);}finally{clearTimeout(timer);}
 }
+// A known committed admin receipt is different from an ordinary work receipt.
+export function sessionAdminRecovery(kind,status){
+ if(!["enable","end"].includes(kind)||!["confirmed","failed"].includes(status))throw Error("Invalid session recovery outcome");
+ return (kind==="enable"&&status==="failed")||(kind==="end"&&status==="confirmed")?"clear":"review";
+}
 export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globalThis.crypto,now=()=>Math.floor(Date.now()/1000),approvalTimeout=90000,accountTimeout=20000,networkTimeout=15000,grantPollMs=1500,realm=WORLD_FULL_REALM,candidateRole=null,candidateReadiness=async()=>null,readProfession=null}){
  realm=sessionRealm(realm);
  const v015=realm===WORLD_V015_REALM;
@@ -115,8 +120,8 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
   return {profession,readiness};
  }
  // SDK must be bundled locally and verified before production use.
- let session=null,signer=null,provider=null,busy=false,unresolved=false,pendingHash=null,stage="";
- const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;unresolved=false;};
+ let session=null,signer=null,provider=null,busy=false,unresolved=false,pendingHash=null,pendingAdmin=null,stage="";
+ const clear=()=>{session=null;signer=null;provider=null;pendingHash=null;pendingAdmin=null;unresolved=false;};
  async function locked(fn){if(busy)throw Error("Gameplay session request in progress");busy=true;try{return await fn();}finally{busy=false;stage="";}}
  async function account(){const a=await boundedRequest(()=>adena.GetAccount(),accountTimeout,"Adena account read timed out. Open Adena and check your account.");if(a?.status!=="success"||a.code!==0||a.data?.chainId!==GNO_CHAIN_ID||!validAddress(a.data.address))throw Error("Connect Adena to Onyx first");return a.data.address;}
  async function verifyNetwork(p){const s=await boundedRequest(()=>p.getStatus(),networkTimeout,"Onyx status check timed out. Check your connection.");if(s.node_info?.network!==GNO_CHAIN_ID||s.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Onyx network");return s;}
@@ -178,8 +183,8 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
     if(approval.verifiedGrant){unresolved=false;return {verifiedGrant:true,...status()};}
     const result=approval.result;
     if(result?.status!=="success"||result.code!==0)throw sessionApprovalError(result);
-    const hash=normalizeHash(result.data?.hash??result.data?.txhash??result.data?.txHash??result.data?.transactionHash);onHash(hash);
-    stage="Confirming on Onyx…";const receipt=await waitReceipt(hash);if(receipt.status==="failed"){const error=Error("Session creation failed on-chain. Check the transaction and network fee before retrying.");error.definitiveSessionFailure=true;throw error;}if(receipt.status!=="confirmed")throw Error("Session authorization receipt not confirmed");stage="Verifying session permissions…";await readGrant();unresolved=false;return {hash,...status()};
+    const hash=normalizeHash(result.data?.hash??result.data?.txhash??result.data?.txHash??result.data?.transactionHash);pendingHash=hash;pendingAdmin="enable";onHash(hash);
+    stage="Confirming on Onyx…";const receipt=await waitReceipt(hash);if(receipt.status==="failed"){const error=Error("Session creation failed on-chain. Check the transaction and network fee before retrying.");error.definitiveSessionFailure=true;throw error;}if(receipt.status!=="confirmed")throw Error("Session authorization receipt not confirmed");stage="Verifying session permissions…";await readGrant();pendingHash=null;pendingAdmin=null;unresolved=false;return {hash,...status()};
    }catch(e){
     if(e?.definitiveSessionFailure===true){
      // Diagnose the wallet fee without setting it, resending, or requiring another approval.
@@ -191,7 +196,7 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
      // An exact on-chain grant proves authorization even if the popup callback is lost.
      // Never infer success from a missing receipt, or resubmit the grant.
      stage="Checking authorization on Onyx…";
-     try{await readGrant();unresolved=false;return {verifiedGrant:true,...status()};}catch{/* Keep unresolved; no signing or retry. */}
+     try{await readGrant();pendingHash=null;pendingAdmin=null;unresolved=false;return {verifiedGrant:true,...status()};}catch{/* Keep unresolved; no signing or retry. */}
      signer=null;provider=null;
     }
     throw e;
@@ -243,7 +248,18 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
   });
  }
  async function waitReceipt(hash){return boundedRequest(async()=>{let r=await rpc.transaction(hash);for(let i=0;i<6&&r.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1200));r=await rpc.transaction(hash);}if(normalizeHash(r.hash)!==hash)throw Error("Wrong session receipt");return r;},45000,"Onyx confirmation timed out. Check the recorded transaction; do not resend.");}
- function settle(r){if(!pendingHash||normalizeHash(r.hash)!==pendingHash)throw Error("Wrong session receipt");if(r.status==="confirmed"||r.status==="failed"){pendingHash=null;unresolved=false;}return r;}
+ function settle(r){
+  if(!pendingHash||normalizeHash(r.hash)!==pendingHash)throw Error("Wrong session receipt");
+  if(r.status!=="confirmed"&&r.status!=="failed")return r;
+  if(pendingAdmin){
+   if(!Number.isSafeInteger(r.height)||r.height<1)throw Error("Missing committed session height");
+   const outcome=sessionAdminRecovery(pendingAdmin,r.status);
+   if(outcome==="clear"){clear();return r;}
+   // A recovered grant must never restore a discarded private signer.
+   signer=null;provider=null;unresolved=true;
+  }else unresolved=false;
+  pendingHash=null;pendingAdmin=null;return r;
+ }
  async function check(){
   return locked(async()=>{
    if(!pendingHash||!unresolved)throw Error("No delegated transaction to check");
@@ -291,14 +307,15 @@ export function createGameplaySession({sdk,adena,rpc=createRpc(),cryptoApi=globa
     if(approval.verifiedEnded){clear();return {verifiedEnded:true};}
     const result=approval.result;
     if(result?.status!=="success"||result.code!==0)throw sessionApprovalError(result);
-    const hash=normalizeHash(result.data?.hash??result.data?.txhash??result.data?.txHash??result.data?.transactionHash);onHash(hash);
+    const hash=normalizeHash(result.data?.hash??result.data?.txhash??result.data?.txHash??result.data?.transactionHash);pendingHash=hash;pendingAdmin="end";onHash(hash);
     stage="Confirming revocation on Onyx…";
     const receipt=await waitReceipt(hash);
     if(receipt.status==="failed"){const error=Error("Revocation failed on-chain. The session grant may still exist; revoke in Adena.");error.definitiveSessionFailure=true;throw error;}
     if(receipt.status!=="confirmed")throw Error("Revocation receipt not confirmed; review Adena Manage Sessions");
     clear();return {hash};
    }catch(e){
-    if(e?.definitiveSessionFailure!==true){
+    if(e?.definitiveSessionFailure===true){pendingHash=null;pendingAdmin=null;}
+    else{
      stage="Checking session removal on Onyx…";
      try{await verifyEnded();clear();return {verifiedEnded:true};}catch{/* Uncertain outcome remains locked, without resubmission. */}
     }

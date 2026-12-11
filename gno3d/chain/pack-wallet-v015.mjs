@@ -1,5 +1,5 @@
 import {v015SessionActionAllowed} from "./gameplay-session.mjs";
-import {gameplayV015Call} from "./gameplay-v015.mjs";
+import {gameplayV015Call,preflightV015NftListing} from "./gameplay-v015.mjs";
 // Manual-only candidate checkout. The default configuration is disabled.
 // A release must supply independently verified World actor and readiness proof.
 import {createAdena} from "./adena.mjs";
@@ -97,6 +97,8 @@ export function createCandidatePackWallet({rpc=createRpc(),verifiedWorldActor=nu
     const result=await gameplaySession.submit(command,{expectedMaster:c.account,beforeBroadcast:hash=>{journal.begin(c);journal.save(c,hash);}});
     return networkReceipt(c,normalizeHash(result.hash),"pending");
    }
+   await preflightV015NftListing(rpc,c.account,command);
+   if(await wallet.account()!==c.account)throw Error("Wallet account changed; reconnect");
    return submit(c,WORLD_V015_REALM,{action:value.func,args:value.args});
   }),
   quote:id=>task(async()=>reader.quote((await live()).account,id)),

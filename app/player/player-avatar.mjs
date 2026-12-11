@@ -4,3 +4,6 @@ const STYLES=Object.freeze({male:Object.freeze({id:"male",shirt:0x376c70,apron:0
 export function avatarStyle(value){return value==="female"?STYLES.female:STYLES.male}
 export function readAvatar(storage){try{return avatarStyle(storage.getItem(KEY)).id}catch{return "male"}}
 export function saveAvatar(storage,value){if(value!=="male"&&value!=="female")return false;try{storage.setItem(KEY,value);return true}catch{return false}}
+
+// On-chain appearance is scoped to the verified owner. Unknown is not male.
+export function verifiedAvatarGender(account,character){return typeof account==="string"&&!!account&&character?.owner===account&&["male","female"].includes(character.gender)?character.gender:null;}

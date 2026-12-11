@@ -8,7 +8,7 @@ export function gameViewport(layoutWidth,layoutHeight,visual){
 }
 export function mountGameViewport(win,body,render){
  const viewport=win.visualViewport;
- let frame=0,last="";
+ let frame=0,last="",timers=[];
  function update(){
   frame=0;
   const v=gameViewport(win.innerWidth,win.innerHeight,viewport);
@@ -17,7 +17,9 @@ export function mountGameViewport(win,body,render){
   render(v.width,v.height);
  }
  function schedule(){if(!frame)frame=win.requestAnimationFrame(update);}
+ // Mobile browsers can dispatch orientation before their final visual viewport.
+ function settle(){schedule();for(const timer of timers)win.clearTimeout(timer);timers=[100,300,650].map(ms=>win.setTimeout(schedule,ms));}
  body.classList.add("visible-game-viewport");
- win.addEventListener("resize",schedule);viewport?.addEventListener("resize",schedule);viewport?.addEventListener("scroll",schedule);update();
- return ()=>{win.removeEventListener("resize",schedule);viewport?.removeEventListener("resize",schedule);viewport?.removeEventListener("scroll",schedule);if(frame)win.cancelAnimationFrame(frame);body.classList.remove("visible-game-viewport");};
+ win.addEventListener("resize",settle);win.addEventListener("orientationchange",settle);win.screen?.orientation?.addEventListener?.("change",settle);viewport?.addEventListener("resize",schedule);viewport?.addEventListener("scroll",schedule);update();
+ return ()=>{win.removeEventListener("resize",settle);win.removeEventListener("orientationchange",settle);win.screen?.orientation?.removeEventListener?.("change",settle);for(const timer of timers)win.clearTimeout(timer);viewport?.removeEventListener("resize",schedule);viewport?.removeEventListener("scroll",schedule);if(frame)win.cancelAnimationFrame(frame);body.classList.remove("visible-game-viewport");};
 }

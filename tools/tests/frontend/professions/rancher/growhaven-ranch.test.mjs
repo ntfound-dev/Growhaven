@@ -233,3 +233,6 @@ test("Bee colony nutrition, shared water and illness are independent from honey 
  assert.equal(ranchInteraction(BEE_WATER_STATION.x,BEE_WATER_STATION.z,true)?.slot,-1);
  assert.ok(beeWorkTarget(-1,"beeWater"));
 });
+
+import {verifiedAvatarGender} from "../../../../../app/player/player-avatar.mjs";
+test("unknown or foreign character never falls back to male",()=>{const c={owner:"a",gender:"female"};assert.equal(verifiedAvatarGender("a",c),"female");assert.equal(verifiedAvatarGender("b",c),null);assert.equal(verifiedAvatarGender(null,c),null);assert.equal(verifiedAvatarGender("a",null),null);assert.equal(verifiedAvatarGender("a",{owner:"a",gender:"male"}),"male");});

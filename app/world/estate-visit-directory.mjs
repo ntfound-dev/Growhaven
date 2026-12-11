@@ -1,3 +1,4 @@
+import {verifiedAvatarGender} from "../player/player-avatar.mjs";
 import {findEstateVisitV015,readEstateSceneV015,readOwnVisitPermissionV015} from "../chain/estate-visit-v015.mjs";
 import {mountVisitScene,validVisitScene} from "./estate-visit-scene.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
@@ -49,7 +50,8 @@ export function mountEstateVisitDirectory(root,{worldState,find=findEstateVisitV
    const invalidate=()=>{if(activeVisit===visit){closeVisit();status.textContent="Visit ended · permission or wallet changed."; }};
    exit.onclick=closeVisit;dialog.addEventListener("close",()=>{if(activeVisit===visit)closeVisit();});
    dialog.showModal();exit.focus();
-   const renderer=await mountVisitScene(dialog,scene,{isCurrent:current,onInvalid:invalidate});
+   const gender=verifiedAvatarGender(account,worldState()?.character);if(!gender)throw Error("Your character is still loading. Sync your profile and try again.");
+   const renderer=await mountVisitScene(dialog,scene,{isCurrent:current,onInvalid:invalidate,gender});
    if(!current()){renderer?.destroy();return;}visit.renderer=renderer;
    // A revoked permission or lost RPC closes the snapshot rather than showing stale access.
    let checking=false;visit.timer=setInterval(async()=>{if(checking||!current())return;checking=true;

@@ -45,7 +45,8 @@ import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion
 import {rect,blocked,roomWalls,insideRoom} from "../world/rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "../ui/controls.mjs";
 import {addFemaleHair} from "../player/avatar-hair.mjs";
-import {avatarStyle} from "../player/player-avatar.mjs";
+import {avatarStyle,verifiedAvatarGender} from "../player/player-avatar.mjs";
+import {mountGameViewport} from "../ui/visible-viewport.mjs";
 import {mountCameraGestures} from "../ui/camera-gestures.mjs";
 import {createCharacterPortrait} from "../player/character-portrait.mjs";
 import {mountGraphics} from "../ui/graphics.mjs";
@@ -514,15 +515,18 @@ async function startScene(){
   for(let i=0;i<2;i++){const swing=Math.sin(rig.phase+i*Math.PI)*.65*strength;rig.legs[i].rotation.x=approach(rig.legs[i].rotation.x,swing,18,dt);rig.knees[i].rotation.x=approach(rig.knees[i].rotation.x,0,18,dt);rig.arms[i].rotation.x=approach(rig.arms[i].rotation.x,-swing*.7,18,dt);rig.arms[i].rotation.z=approach(rig.arms[i].rotation.z,0,18,dt);}
   rig.body.rotation.x=approach(rig.body.rotation.x,0,12,dt);rig.body.position.y=approach(rig.body.position.y,reduced?0:Math.abs(Math.sin(rig.phase))*strength*.049+(speed<.025?.012*Math.sin(now*.0022):0),12,dt);
  }
- const avatar=new T.Group();scene.add(avatar);avatar.position.set(estate?.spawn.x??0,0,estate?.spawn.z??6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
+ const avatar=new T.Group();avatar.visible=!v012;scene.add(avatar);avatar.position.set(estate?.spawn.x??0,0,estate?.spawn.z??6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
  const sceneCosmetics=bindSceneCosmetics(T,{body:avatarRig.body,parts:avatarRig.parts,box,mesh});
  let appearanceAccount=null,appearanceGender=null;
  syncSceneCosmetics=()=>{
   const s=trading.state(),account=s.scope?.account??(s.walletIdentity?.state==="connected"?s.walletIdentity.account:null);
-  const gender=s.character?.owner===account?s.character.gender:null;
-  if(appearanceAccount!==account){sceneCosmetics.destroy();appearanceAccount=account;appearanceGender=null;avatarRig.appearance("male");renderer.domElement.dataset.avatarGender="unknown";}if(!appearanceGender)renderer.domElement.dataset.avatarGender="unknown";
-  if((gender==="female"||gender==="male")&&gender!==appearanceGender){sceneCosmetics.destroy();avatarRig.appearance(gender);appearanceGender=gender;renderer.domElement.dataset.avatarGender=gender;}
-  sceneCosmetics.sync(s.scope,s.data?.height,!!s.data&&!s.pending&&!s.busy);
+  const gender=verifiedAvatarGender(account,s.character);
+  if(account&&appearanceAccount!==account){sceneCosmetics.destroy();appearanceAccount=account;appearanceGender=null;}
+  if(gender&&gender!==appearanceGender){sceneCosmetics.destroy();avatarRig.appearance(gender);appearanceGender=gender;}
+  // Never show a fabricated male avatar while loading an on-chain identity.
+  avatar.visible=!v012||!!(account&&appearanceAccount===account&&appearanceGender);
+  renderer.domElement.dataset.avatarGender=avatar.visible?(appearanceGender??"unknown"):"unknown";
+  if(s.scope)sceneCosmetics.sync(s.scope,s.data?.height,!!s.data&&!s.pending&&!s.busy);
  };syncSceneCosmetics();
  // Hand props exist only while the local presentation is playing.
  const hand=new T.Group();hand.position.set(0,-.43,.10);avatarRig.arms[1].add(hand);
@@ -707,8 +711,7 @@ async function startScene(){
  pad.addEventListener("pointermove",e=>{if(e.pointerId===pointer)moveStick(e);});
  for(const ev of ["pointerup","pointercancel","lostpointercapture"])pad.addEventListener(ev,e=>{if(e.pointerId===pointer)resetStick();});
  addEventListener("blur",clearMovement);addEventListener("pagehide",clearMovement);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearMovement();});
- function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
- resize();addEventListener("resize",resize);let last=performance.now();const targetCamera=new T.Vector3(),targetLook=new T.Vector3();let markerX=null,markerY=null,viewYaw=0,router=null,lastRoute=null;document.addEventListener("visibilitychange",()=>renderBudget.reset());
+ mountGameViewport(window,document.body,(width,height)=>{clearMovement();renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();});let last=performance.now();const targetCamera=new T.Vector3(),targetLook=new T.Vector3();let markerX=null,markerY=null,viewYaw=0,router=null,lastRoute=null;document.addEventListener("visibilitychange",()=>renderBudget.reset());
  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(document.hidden||estateVisits.isOpen()){clearMovement();renderBudget.reset();return;}renderBudget.frame(now);
   const paused=!!exchange?.isOpen()||el("town-feed").open||!el("station-panel").hidden||hud.dialogsOpen();if(paused&&(pointer!==null||pressed.size))clearMovement();
   const input=paused?{x:0,z:0}:worldInput(Number(pressed.has("right"))-Number(pressed.has("left"))+analog.x,Number(pressed.has("down"))-Number(pressed.has("up"))+analog.y,viewYaw);

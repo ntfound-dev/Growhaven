@@ -31,7 +31,7 @@ export function visitMove(position,input,dt,edge){
 }
 // Same bounded normalized coordinates on both ends; the guest room cannot
 // publish a wallet address or change the visited estate's state.
-export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceFactory=createPresence}){
+export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=null,presenceFactory=createPresence}){
  const T=await import("three");
  if(!isCurrent())return null;
  const host=dialog.querySelector(".visit-canvas"),pad=dialog.querySelector(".visit-pad");
@@ -121,7 +121,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,presenceF
   snapshotHeight=next.height;return snapshotHeight;
  }
  refresh(view);
- const peers=createEstatePeers(T,scene,edge-.5),local=peers.createLocal(),player=local.node;
+ const peers=createEstatePeers(T,scene,edge-.5),local=peers.createLocal(gender),player=local.node;
  const join=dialog.querySelector(".visit-presence-toggle"),presenceNote=dialog.querySelector(".visit-presence-status");
  const presence=presenceFactory({world:"v015",estateOwner:view.owner,onVisitors:peers.update,onStatus:message=>{
   presenceNote.textContent=message;join.textContent=presence.active()?"Leave shared guests":"Join shared guests";join.setAttribute("aria-pressed",String(presence.active()));

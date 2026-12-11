@@ -1,5 +1,5 @@
 // An acknowledgment, not consent to tracking. No wallet or game keys are touched.
-export const noticeKey="growhaven-storage-notice-v1";
+export const noticeKey="growhaven-storage-notice-v2";
 export function noticeAcknowledged(storage){
  try{return storage?.getItem(noticeKey)==="1";}catch{return false;}
 }

@@ -24,3 +24,11 @@ test("static cache revalidates changed bytes and never serves stale ETags",()=>{
  assert.equal(config.headers.find(h=>h.source==="/app/:path*").headers.find(h=>h.key==="Cache-Control").value,publicCacheControl);
  assert.equal(config.headers.find(h=>h.source==="/api/:path*").headers.find(h=>h.key==="Cache-Control").value,"no-store");
 });
+
+test("privacy notice separates acknowledgment from wallet and tracking consent",()=>{
+ const html=readFileSync(new URL("../../../app/index.html",import.meta.url),"utf8");
+ assert.match(html,/id="storage-dismiss" type="button">Continue/);
+ assert.match(html,/id="storage-details" type="button">Storage settings/);
+ assert.match(html,/does not authorize optional tracking or wallet transactions/);
+ assert.match(html,/docs\/privacy\.md/);
+});

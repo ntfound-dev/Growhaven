@@ -1,22 +1,63 @@
-# Privacy and browser storage
+# Privacy Policy
 
-Growhaven is developed by DXJ Labs. This notice describes the current application, not the independent policies of its hosting, wallet or blockchain providers.
+Effective: 11 December 2026
 
-## Browser storage
+Growhaven is a Web3 farming and village game developed by DXJ Labs. This policy explains how the current application handles information and browser storage. Independent wallet, hosting and blockchain providers have their own policies.
 
-- Local storage supports graphics preferences and local game saves where local play is available. A separate key remembers acknowledgment of this notice.
-- Session storage supports wallet/account hints, gameplay presentation and pending transaction recovery. It is not a substitute for wallet authentication or on-chain state.
-- The current game code does not install advertising or analytics cookies. The notice is an acknowledgment, not consent to optional tracking. No tracking SDK is added by this feature.
-- Auto-sign uses the existing wallet and session security model. The privacy notice never reads private keys or clears session data.
+## Information and purposes
 
-The launcher provides **Privacy & storage** to reopen the notice. Browser settings can clear or block site storage, but do not clear it during an unresolved wallet request; review the original transaction in Adena first. Clearing storage does not undo on-chain actions or revoke an auto-sign grant.
+When you connect a wallet, Growhaven uses its public address and network information to identify the relevant game account, read game state and prepare transactions. Character names, appearance, profession, assets, trades and other records submitted to the public blockchain may be visible to anyone. Linking a social account is not required to play; the current launcher does not implement social sign-in.
 
-## Cache and networking
+The game uses information to provide gameplay, display balances and inventory, remember preferences, recover unresolved wallet requests and protect service availability. The current application does not install advertising or analytics cookies or tracking SDKs.
 
-Public HTML, styles, JavaScript and images may be retained in the HTTP cache, with mandatory revalidation before reuse. Local static serving supports ETags and conditional 304 responses. Production static delivery uses Vercel's HTTP cache behavior. No service worker or offline ledger is introduced. A new deployment must be checked rather than serving indefinitely cached module URLs.
+## Cookies and browser storage
 
-The presence API sends no-store. Optional shared presence uses a short-lived visitor token and position/appearance information; rate-limiting and estate permission checks are performed by the server. See [multiplayer](teknis/multiplayer.md).
+Local storage remembers graphics preferences, local saves where local play is available, and acknowledgment of the privacy notice. Session storage supports account hints, interface state and pending transaction recovery. These are browser storage mechanisms, not advertising cookies.
 
-Adena is an independent wallet provider. Onyx transactions and public chain records, including addresses and recorded game activity, are publicly accessible. Hosting and RPC providers may process network request metadata under their own policies. The application cannot erase public blockchain history.
+The Cookies & privacy notice explains these uses. Selecting Continue only acknowledges the notice. It is not consent to advertising, analytics, wallet access or transactions. If optional tracking is introduced, its purpose and applicable choices must be disclosed before enabling it.
 
-Questions: contact DXJ Labs via the [official repository](https://github.com/ntfound-dev/Growhaven).
+Open Cookies & privacy on the launcher to review Storage settings or show the notice again. Browser settings allow you to manage or clear site storage. Blocking essential storage may affect functionality; clearing it may remove local saves or recovery information.
+
+## Cache and performance
+
+The browser may retain public HTML, scripts, styles, images and other game assets. Cached public resources require revalidation before reuse, helping avoid outdated releases while reducing repeated downloads. Local static serving supports conditional ETag responses. Production static delivery uses Vercel's HTTP cache behavior.
+
+Wallet responses and the presence API are not part of the public asset cache. The presence API sends no-store. The application does not introduce an offline blockchain ledger or service worker.
+
+## Wallet and Auto-sign
+
+Adena is an independent wallet provider. Wallet access and transaction approvals are separate from privacy acknowledgment. Auto-sign requires explicit authorization and uses the existing scoped session mechanism. Session signing keys are held in memory. The privacy notice does not read signing keys or change wallet permissions.
+
+Review unresolved wallet requests before clearing browser storage. Clearing storage or closing the game does not undo a transaction or revoke an on-chain grant. Use the wallet's supported revocation and transaction review process.
+
+See [Wallet and Auto-sign](teknis/wallet-autosign.md) for technical details.
+
+## Optional multiplayer presence
+
+Shared presence is optional. It uses a visitor token, position and visual activity to display other visitors. Presence is not proof of wallet identity. The server applies rate limits and estate permission checks where applicable. Visitor positions expire automatically; active positions use a 25-second expiry window. Rate-limiting records are separate from position records.
+
+See [Multiplayer and visits](teknis/multiplayer.md).
+
+## Third-party services
+
+Growhaven uses Vercel for hosting, Redis-backed services for optional presence, Adena for wallet interactions, and Gno.land/Onyx blockchain and RPC services for public game state. These services may process network metadata or other information required to perform their functions. Their own policies and retention practices apply to processing under their control.
+
+External links are subject to the destination's policies. Growhaven does not control independent wallet providers or public blockchain infrastructure.
+
+## Retention and public blockchain records
+
+Browser data remains subject to browser settings, session lifetime and the relevant application feature. Presence positions expire automatically. Hosting and other independent providers may retain their own records according to their policies. Blockchain records are public and may remain available indefinitely; Growhaven cannot delete or rewrite confirmed transactions.
+
+## Your choices and rights
+
+You can review storage settings, decline optional multiplayer presence, disconnect through your wallet, and manage browser storage. Depending on applicable law, you may have rights to request access, correction, deletion or restriction of personal data controlled by DXJ Labs, or object to certain processing. Requests are subject to identity verification where necessary, applicable law and technical limits. These rights do not allow Growhaven to erase immutable public blockchain records.
+
+## Security and changes
+
+Growhaven uses separate wallet authorization and pending transaction recovery to reduce transaction risks. No website or blockchain service can guarantee absolute security. Protect your wallet credentials and never share your recovery phrase or private key.
+
+This policy may be updated as features and data practices change. Material changes to optional data processing should be explained before introducing the relevant feature.
+
+## Contact
+
+For privacy questions, contact DXJ Labs through the [official Growhaven repository](https://github.com/ntfound-dev/Growhaven). Do not post private keys, recovery phrases or sensitive personal information in public issues. Request a private contact channel when discussing personal data.

@@ -4,7 +4,12 @@ on:
   push:
     branches: [main]
     paths:
-      - 'contracts/v015/**'
+      - 'contracts/modules/**/*.gno'
+      - 'contracts/world/**/*.gno'
+      - 'contracts/settlement/**/*.gno'
+      - 'script/prepare-v012-release.py'
+      - 'script/prepare-v013-release.py'
+      - 'script/prepare-v014-release.py'
       - 'script/prepare-v015-release.py'
       - 'script/v015-unsigned-preflight.mjs'
       - 'release-tools/v015-onboarding-local.sh'

@@ -1,7 +1,8 @@
 # Technical documentation
 
 - [Release status](current-status.md)
-- [Architecture and smart contracts](architecture.md)
+- [Architecture](architecture.md)
+- [Smart contracts and release assembly](contracts.md)
 - [Frontend and facilities](frontend.md)
 - [Wallet and auto-sign](wallet-autosign.md)
 - [Marketplace and security](marketplace.md)

@@ -48,8 +48,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIMULATION_RUN/jobs" | jq -e '([.jobs[]|select(.conclusion=="success")|.name]) as $n | ($n|index("gate"))!=null and ($n|index("simulate"))!=null' >/dev/null
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          grep -Fx 'const growPackPurchasesEnabled=true' contracts/v014/grow-pack-catalog.gno
-          grep -Fx 'const growPackChain="onyx-1"' contracts/v014/cosmetics.gno
+          grep -Fx 'const growPackPurchasesEnabled=true' contracts/modules/onboarding-cosmetics/grow-pack-catalog.gno
+          grep -Fx 'const growPackChain="onyx-1"' contracts/modules/onboarding-cosmetics/cosmetics.gno
           git diff --exit-code a7d2de9df1524889c4adac709320963834273ff5 HEAD -- contracts script
           echo "Exact original source; inert receipt and balance will be checked before signing."
       - name: Install pinned official Gno toolchain

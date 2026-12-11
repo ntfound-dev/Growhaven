@@ -3,8 +3,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'contracts/v013/**'
-      - 'contracts/v012/**'
+      - 'contracts/modules/player-progression/**'
+      - 'contracts/modules/character-starter/**'
       - 'contracts/world/**'
       - 'contracts/settlement/**'
       - 'contracts/grow/**'

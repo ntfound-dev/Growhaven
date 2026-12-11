@@ -1,14 +1,6 @@
 name: V014 onboarding candidate
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'contracts/v014/**'
-      - 'script/prepare-v014-release.py'
-      - 'script/v014-unsigned-preflight.mjs'
-      - 'release-tools/v014-onboarding-local.sh'
-      - '.github/workflows/v014-onboarding.yml'
 permissions:
   contents: read
 jobs:

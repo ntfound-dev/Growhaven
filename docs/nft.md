@@ -12,4 +12,4 @@ Ownership comes from the contract, not the 3D model. Listings, transfers, instal
 
 The candidate wardrobe has six categories: hair, headwear, tops, bottoms, footwear and accessories. The primary character and Founder Badge are non-transferable. Equipping an item is not a transfer.
 
-[Character contract](../contracts/v014/character-nft.gno) · [Cosmetics](../contracts/v014/cosmetics.gno) · [Release status](teknis/current-status.md)
+[Character contract](../contracts/modules/onboarding-cosmetics/character-nft.gno) · [Cosmetics](../contracts/modules/onboarding-cosmetics/cosmetics.gno) · [Release status](teknis/current-status.md)

@@ -12,7 +12,7 @@ if len(sys.argv) != 2:
 dst = Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable, str(ROOT / "script/prepare-v013-release.py"), str(dst)], check=True)
 world = dst / "growhaven_v0_1_3"
-for test in sorted((ROOT / "contracts/v013").glob("*_test.gno")):
+for test in sorted((ROOT / "contracts/modules/player-progression").glob("*_test.gno")):
     if not test.read_text().startswith("package growhaven_v0_1_3\n"):
         raise ValueError("Unexpected candidate test package")
     shutil.copyfile(test, world / test.name)

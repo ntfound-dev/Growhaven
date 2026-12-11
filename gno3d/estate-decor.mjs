@@ -45,6 +45,10 @@ export function buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane
   const g=shelter(x,z,"Timber yard",0x75866a);
   for(let i=0;i<3;i++)for(let j=0;j<2;j++){const log=cyl(g,-.67+j*.6,.34+i*.42,-.52,.22,.22,1.8,0xa47a4c,8);log.rotation.x=Math.PI/2;}
   obstacles.push(rect(x-.3,z-.52,1.5,1.85));
+  box(g,1.15,.65,0,.72,1.1,1.05,0x9f774f);
+  box(g,1.15,1.24,0,.84,.12,1.15,0xc7a676);
+  const blade=cyl(g,1.15,1.38,0,.27,.27,.065,0x7b898a,12);blade.rotation.x=Math.PI/2;
+  obstacles.push(rect(x+1.15,z,.84,1.15));
  };
  const displayShelter=(x,z)=>{
   const g=shelter(x,z,"Craft display",0x677e88);

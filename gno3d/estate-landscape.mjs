@@ -51,3 +51,9 @@ export function estateRecipeAt(item,recipe,point,available=[]){
  const assigned=available.find(p=>p.productionStation===recipe?.station&&(!p.item||p.item===item));
  return point?!!assigned&&assigned.id===point.id:!assigned;
 }
+
+// Compact map labels follow placed, usable points rather than speculative scenery.
+export function outdoorMapMarkers(points){
+ const labels={"estate-water":["Well",0x648c9b],"estate-drinks":["Drinks",0xb3845d],"estate-timber":["Timber",0x8c744e],"workshop-saw":["Sawmill",0x8c744e],"workshop-forge":["Forge",0x9c6550]};
+ return points.flatMap(p=>{const item=labels[p.id];return item&&Number.isFinite(p.x)&&Number.isFinite(p.z)?[{id:p.id,name:p.label,label:item[0],x:p.x,z:p.z,color:"#"+item[1].toString(16).padStart(6,"0")}]:[];});
+}

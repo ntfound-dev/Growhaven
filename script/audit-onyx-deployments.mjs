@@ -5,11 +5,30 @@ import {resolve} from "node:path";
 import {GNO_RPC,GNO_CHAIN_ID,GROW_REALM} from "../gno3d/chain/gno-rpc.mjs";
 const prefix=GROW_REALM.slice(0,-5);
 const targets=Object.freeze({valley:"contracts/legacy/realm",economy:"contracts/legacy/realm-v2",world:"contracts/legacy/realm-v3",grow:"contracts/grow",world_full:"contracts/world"});
-async function rpc(method,params={}){
- const response=await fetch(GNO_RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(20000)});
- if(!response.ok)throw Error("RPC HTTP "+response.status);
- const body=await response.json();if(body.error||!body.result)throw Error("RPC query failed: "+method);return body.result;
+// Read-only retries: never use this transport for broadcast or signing.
+export async function readInventoryRpc(method,params={},{
+ fetchFn=globalThis.fetch,delay=ms=>new Promise(resolve=>setTimeout(resolve,ms)),timeoutMs=12000
+}={}){
+ if(!["status","abci_query"].includes(method))throw Error("Inventory RPC is read-only");
+ for(let attempt=0;attempt<2;attempt++){
+  let response;
+  try{
+   response=await fetchFn(GNO_RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(timeoutMs)});
+  }catch(error){
+   if(attempt===0&&["TimeoutError","AbortError","TypeError"].includes(error.name)){await delay(600);continue;}
+   throw error;
+  }
+  if(!response.ok){
+   if(attempt===0&&[408,429,502,503,504].includes(response.status)){await delay(600);continue;}
+   throw Error("RPC HTTP "+response.status);
+  }
+  const body=await response.json();
+  if(body.error||!body.result)throw Error("RPC query failed: "+method);
+  return body.result;
+ }
+ throw Error("RPC attempts exhausted");
 }
+const rpc=readInventoryRpc;
 async function query(endpoint,data){
  const result=await rpc("abci_query",{path:endpoint,data:Buffer.from(data).toString("base64"),height:"0",prove:false});
  const b=result.response?.ResponseBase;

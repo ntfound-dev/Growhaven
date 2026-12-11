@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {auditTarget} from "../script/audit-onyx-deployments.mjs";
+import {auditTarget,readInventoryRpc} from "../script/audit-onyx-deployments.mjs";
 import {assertGrowSource,assertGrowStage} from "../script/check-grow-source.mjs";
 test("absent and inert do not execute realm or read source",async()=>{
  for(const status of ["absent","inert"]){
@@ -114,4 +114,26 @@ test("World Full checks immutable historical manifest, never candidate source",a
  assert.equal(result.mismatches.length,12);
  assert.equal(result.sourceFailures[0].reason,"historical blob mismatch");
  assert.equal(result.source,"mismatch or unavailable");
+});
+
+test("inventory retries transient read failures once, never accepts missing proof",async()=>{
+ let calls=0,delays=0;
+ const reply={ok:true,json:async()=>({result:{height:"1"}})};
+ const transient=await readInventoryRpc("status",{},{
+  fetchFn:async()=>{if(++calls===1)throw new DOMException("timeout","TimeoutError");return reply;},
+  delay:async()=>{delays++;}
+ });
+ assert.deepEqual(transient,{height:"1"});assert.equal(calls,2);assert.equal(delays,1);
+ calls=0;
+ await assert.rejects(readInventoryRpc("abci_query",{},{
+  fetchFn:async()=>{calls++;return {ok:false,status:503};},delay:async()=>{}
+ }),/HTTP 503/);assert.equal(calls,2);
+ calls=0;
+ await assert.rejects(readInventoryRpc("status",{},{
+  fetchFn:async()=>{calls++;return {ok:false,status:403};},delay:async()=>{}
+ }),/HTTP 403/);assert.equal(calls,1);
+ calls=0;
+ await assert.rejects(readInventoryRpc("broadcast_tx_commit",{},{
+  fetchFn:async()=>{calls++;return reply;}
+ }),/read-only/);assert.equal(calls,0);
 });

@@ -22,3 +22,7 @@ Reviewed December 11, 2026 (WITA). Gameplay source: [c4ba9bf](https://github.com
 Outstanding: public V015 activation, market actor and initialization, physical Adena transactions, two-account visits, mobile FPS/memory and production SHA. CI is not a substitute for these checks.
 
 Source: [release-route.mjs](../../gno3d/chain/release-route.mjs). [Historical status](legacy/current-status.md).
+
+## Contract directory reorganization
+
+At [bd0f57b](https://github.com/ntfound-dev/Growhaven/commit/bd0f57bf6ce7bcd29bf418e9136cbeac9a0f98e7), [frontend #348](https://github.com/ntfound-dev/Growhaven/actions/runs/48708282311), [browser #619](https://github.com/ntfound-dev/Growhaven/actions/runs/48708282327) and [V013 route #138](https://github.com/ntfound-dev/Growhaven/actions/runs/48708282323) passed. [Legacy Onyx inventory #18](https://github.com/ntfound-dev/Growhaven/actions/runs/48708282289) failed on RPC timeouts and unavailable qfile responses. This does not establish a source mismatch or successful verification. The historical inventory is now manual, with bounded retries for transient read failures; verification remains strict.

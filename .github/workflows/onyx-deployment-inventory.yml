@@ -1,11 +1,6 @@
 name: Onyx deployment inventory
 on:
-  push:
-    branches: [main]
-    paths:
-      - script/audit-onyx-deployments.mjs
-      - .github/workflows/ci.yml
-      - .github/workflows/onyx-deployment-inventory.yml
+  # Historical realm inventory is an explicit read-only diagnostic.
   workflow_dispatch:
 permissions:
   contents: read

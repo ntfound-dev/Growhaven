@@ -20,6 +20,8 @@ Focused estate test: `node --test tests/growhaven-estate-rendered-access.test.mj
 
 [World deploy](../../.github/workflows/deploy-v015-world.yml) · [Market deploy](../../.github/workflows/deploy-v015-market.yml) · [Public activation](../../.github/workflows/v015-public-activation.yml) · [Verifier](../../release-tools/check-v015-public.mjs)
 
+The historical Onyx deployment inventory is a manual read-only diagnostic. Transient RPC reads are retried once; unavailable or mismatched proof still fails verification.
+
 GPAS approval alone does not establish live status. Do not automatically resend after an RPC failure or ambiguous broadcast. Never overwrite an old realm.
 
 ## Vercel

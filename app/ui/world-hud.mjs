@@ -116,7 +116,7 @@ export function installCollapsibleHud(doc){
  hud.id="farm-hud-dock";tools.id="farm-top-tools";tools.className="farm-top-tools";camera.id="farm-camera-dock";nav.className="farm-top-navigation";nav.id="farm-top-navigation";
  toggle.type="button";toggle.id="farm-menu-toggle";toggle.className="farm-menu-toggle";toggle.setAttribute("aria-controls",nav.id);
  const icon=doc.createElement("span");icon.setAttribute("aria-hidden","true");icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';const label=doc.createElement("span");toggle.append(icon,label);
- tools.append(camera);nav.append(mode,wallet);if(graphics)nav.append(graphics);const header=hud.querySelector(".hud"),right=header.querySelector(".farm-resource-group");right.append(tools);header.after(nav);
+ tools.append(camera);nav.append(mode,wallet);if(graphics)nav.append(graphics);const header=hud.querySelector(".hud"),right=header.querySelector(".farm-resource-group");header.className="game-hud-row";right.append(tools);header.after(nav);
  // Move the same trigger, not a proxy that might accidentally bypass its disabled state.
  const session=Array.from(wallet.children).find(node=>node.id==="gameplay-session-open");
  const reason=Array.from(wallet.children).find(node=>node.id==="gameplay-session-reason");
@@ -136,6 +136,6 @@ export function installCollapsibleHud(doc){
  setExpanded(false);
  const brand=header.querySelector(".brand");
  if(brand)locationDisclosure=installLocationDisclosure(doc,brand,toggle,()=>setExpanded(false));
- // Never hide a recovery or claim action that needs the player's attention.
- return {setExpanded, revealAttention:()=>{if(nav.hidden)setExpanded(true);}};
+ // Indicate recovery without changing the player's menu state.
+ return {setExpanded,setAttention:needed=>{locationDisclosure?.setAttention(needed);toggle.setAttribute("data-attention",String(!!needed));}};
 }

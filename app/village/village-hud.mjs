@@ -51,7 +51,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   header.querySelector("h1").textContent=estate?.title??"Public Village";
   leftActions.append(menuButton,gate);left.append(leftToggle,header,leftActions);
   right.append(rightToggle);if(estate)right.append(resources);right.append(toolbar,el("village-map"));
-  root.append(left,right);
+  root.classList.add("game-hud-row");root.append(left,right);
   installHudVisibility(doc,leftToggle,{key:"growhaven-farm-location-v1",targets:[header,leftActions],label:"location and menu",onChange:shown=>{if(!shown&&menu.open)menu.close();}});
   installHudVisibility(doc,rightToggle,{key:"growhaven-farm-resources-v1",targets:estate?[resources,toolbar]:[toolbar],label:estate?"resources and game tools":"game tools",onChange:shown=>{if(!shown){setCameraOpen(false);openMap(false);}}});
  }

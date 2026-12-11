@@ -1,12 +1,12 @@
 /* Layout for DOM controls owned by world-hud.mjs; no transaction behavior. */
 body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto;gap:2px!important;align-items:start!important;align-content:start;pointer-events:none;overflow:visible}
-#farm-hud-dock>.hud{grid-column:1!important;grid-row:1!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;min-width:0}
+#farm-hud-dock>.game-hud-row{grid-column:1;grid-row:1}
 #farm-hud-dock>.valley-status{display:none!important}
-#farm-hud-dock #farm-top-tools{grid-column:1/-1;grid-row:2;display:flex;justify-content:flex-end;justify-self:end;gap:4px;min-width:0;pointer-events:none;position:relative;z-index:2}
+#farm-hud-dock #farm-top-tools{display:block;justify-self:end;max-width:100%;pointer-events:none;position:relative;z-index:2}
 #farm-hud-dock #farm-menu-toggle{appearance:none;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;height:var(--game-hud-height);min-height:var(--game-hud-height);min-width:var(--game-hud-min-width);padding:1px 5px;border:2px solid var(--paper-ink);border-bottom-width:4px;border-radius:8px;background:var(--paper-wood);color:var(--paper-on-wood);font:650 var(--game-hud-label)/1.1 var(--paper-body);white-space:nowrap;pointer-events:auto;touch-action:manipulation;box-shadow:none}
 #farm-hud-dock #farm-menu-toggle[hidden]{display:none!important}
 #farm-hud-dock #farm-menu-toggle svg{display:block;width:var(--game-hud-icon);height:var(--game-hud-icon);flex:none}
-#farm-hud-dock #farm-camera-dock{position:static!important;inset:auto!important;transform:none!important;display:flex!important;flex-direction:row!important;align-items:center;gap:4px;pointer-events:none;z-index:auto;min-width:0;margin-left:auto}
+#farm-hud-dock #farm-camera-dock{position:relative;inset:auto;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:4px;pointer-events:none;min-width:0}
 #farm-hud-dock #farm-camera-dock[hidden]{display:none!important}
 #farm-camera-dock>button,#farm-camera-dock #farm-camera-actions>button{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;flex:none;width:auto!important;height:var(--game-hud-height)!important;min-width:var(--game-hud-min-width);min-height:var(--game-hud-height);padding:1px 5px!important;border-radius:8px!important;background:var(--paper-wood)!important;border:2px solid var(--paper-ink)!important;border-bottom-width:4px!important;color:var(--paper-on-wood);font:650 var(--game-hud-label)/1.1 var(--paper-body);white-space:nowrap;pointer-events:auto;touch-action:manipulation;box-shadow:none}
 #farm-camera-dock button svg{width:var(--game-hud-icon);height:var(--game-hud-icon)}
@@ -14,7 +14,7 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-camera-dock>#farm-camera-toggle::after{content:"Photo"}
 #farm-camera-dock>#gameplay-session-open::after{content:"Auto-sign";font:650 var(--game-hud-label)/1.1 var(--paper-body);color:var(--paper-on-wood)}
 #farm-hud-dock #farm-menu-toggle:not(:disabled):active,#farm-camera-dock button:not(:disabled):active{transform:translateY(2px)}
-#farm-camera-dock #farm-camera-actions{display:flex;align-items:center;gap:4px;pointer-events:none}
+#farm-camera-dock #farm-camera-actions{position:absolute;right:0;top:calc(100% + 4px);display:flex;align-items:center;gap:4px;pointer-events:none}
 #farm-camera-dock #farm-camera-actions[hidden]{display:none!important}
 #farm-camera-dock #farm-camera-toggle[aria-expanded=true]{border-color:var(--paper-gold)!important}
 #farm-camera-dock button:focus-visible{outline:2px solid #e8cc8c;outline-offset:2px}
@@ -66,9 +66,12 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-hud-dock #farm-location-readout,#farm-hud-dock #farm-resource-readout{min-width:0}
 #farm-hud-dock #farm-location-readout[hidden],#farm-hud-dock #farm-resource-readout[hidden]{display:none!important}
 #farm-hud-dock .brand .mark{display:none!important}
+body.full-world #farm-hud-dock .brand{padding:5px 7px;width:fit-content}
 body.full-world #farm-hud-dock .brand strong{font-size:15px}
-@media(max-width:600px){body.full-world #farm-hud-dock .brand strong{font-size:14px}}
-#farm-hud-dock #farm-menu-toggle{grid-column:1/-1;grid-row:2;justify-self:start}
+body.full-world #farm-hud-dock .stats{width:max-content;max-width:100%;min-height:44px;padding:4px 5px;font-variant-numeric:tabular-nums}
+body.full-world #farm-hud-dock .stat{padding:0 4px;gap:3px}
+@media(max-width:600px){body.full-world #farm-hud-dock .brand strong{font-size:14px}body.full-world #farm-hud-dock .stats{padding:4px 3px}body.full-world #farm-hud-dock .stat{padding:0 3px}}
+@media(max-width:350px){body.full-world #farm-hud-dock .stat{padding:0 1px;gap:2px}#farm-camera-dock>button,#farm-camera-dock #farm-camera-actions>button{padding-inline:3px!important}}
 #farm-hud-dock #farm-top-tools:has(>#farm-camera-dock[hidden]){display:none}
 body.full-world #farm-hud-dock :is(.brand,.stats){background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:8px;box-shadow:none;color:var(--paper-on-wood)}
 body.full-world #farm-hud-dock .brand strong{color:var(--paper-on-wood);text-shadow:none}

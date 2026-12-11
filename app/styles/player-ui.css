@@ -38,49 +38,12 @@
 
 .full-world .valley-hud .stats[role=button]{pointer-events:auto;cursor:pointer}.full-world .valley-hud .stats[role=button]:focus-visible{outline:2px solid #e8cc8c;outline-offset:3px}.profession-cards button[aria-pressed=true]{background:#e7f0e2;border-color:#638a60;box-shadow:0 0 0 1px #638a60}#profession-confirm{display:grid;gap:8px;background:#edf3e9;padding:10px;border-radius:12px;margin-top:10px}#profession-confirm p{font-size:12px;color:#315e46;margin:0}#profession-choose{min-height:44px;background:#315e46;color:#fff;border-radius:9px;font:700 13px system-ui}
 
-/* World Full: compact, touch-friendly HUD; leave the middle of the farm unobstructed. */
-.full-world .valley-hud .mode{gap:3px;padding:3px;border:1px solid #dce7cb35;background:#253f30ed;border-radius:11px;box-shadow:0 2px 8px #182c2426}
-.full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{box-sizing:border-box;min-height:44px;margin:0;padding:5px 10px;border:0;border-radius:8px;font:650 12px/1.15 system-ui,sans-serif;letter-spacing:0;pointer-events:auto;touch-action:manipulation;white-space:normal;text-align:center;justify-content:center}
-.full-world .valley-hud .mode>button:not(#full-hud-action),.full-world .valley-hud .mode>.chain-link{background:transparent;color:#f1f4e9}
-.full-world .valley-hud .mode>button:not(#full-hud-action):hover,.full-world .valley-hud .mode>.chain-link:hover{background:#ffffff15}
-.full-world .valley-hud .mode>button:focus-visible,.full-world .valley-hud .mode>.chain-link:focus-visible,.full-world #chain-summary:focus-visible{outline:2px solid #e8cc8c;outline-offset:-2px}
-.full-world .valley-hud .mode>button:disabled{opacity:.5}
-.full-world .valley-hud #village-travel{gap:4px}
-.full-world .valley-hud .quest strong{font:600 12px/1.3 system-ui,sans-serif}
-.full-world .valley-hud .quest{box-shadow:none;border-color:#dce7cb35}
-.full-world .valley-hud .chain-world-panel:not([open]){box-sizing:border-box;height:44px;min-height:0;min-width:0;border:1px solid #dce7cb35;box-shadow:none;padding:0 10px}
-.full-world .valley-hud .chain-world-panel:not([open]) summary{box-sizing:border-box;height:100%;min-height:0;padding:0;gap:10px;font:650 12px/1.2 system-ui,sans-serif;touch-action:manipulation}
-
 .full-world #full-hud-action{background:var(--hud-action);color:var(--hud-control-ink);border-radius:8px;box-shadow:inset 0 0 0 1px #a6c59755}
 .full-world #full-hud-action:hover:not(:disabled){background:var(--hud-control-hover)}
 .full-world #full-hud-action:active:not(:disabled){transform:translateY(1px)}
 .full-world .valley-hud .mode>button[hidden],.full-world .valley-hud .mode>.chain-link[hidden]{display:none!important}
-
-@media (max-width:600px) {
- .full-world .valley-hud{grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:start}
- .full-world .valley-hud>.hud{grid-row:1;grid-column:1/-1;gap:6px}
- .full-world .valley-hud .brand,.full-world .valley-hud .stats{background:#24392ed9;border-color:#ffffff26;box-shadow:none;border-radius:9px}
- .full-world .valley-hud .brand{padding:5px 7px}
- .full-world .valley-hud .brand strong{font-size:14px}
- .full-world .valley-hud .brand small{font-size:9px;letter-spacing:.04em;white-space:normal}
- .full-world .valley-hud .stats{min-height:44px;padding:4px 8px;font-variant-numeric:tabular-nums}
- .full-world .valley-status{display:contents}
- .full-world .valley-hud .mode{grid-row:2;grid-column:1;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;justify-content:stretch;align-items:stretch;padding:0;gap:2px;border:0;box-shadow:none;background:var(--forest);border-radius:9px;flex-wrap:nowrap}
- .full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{flex:1 1 0;min-width:0;padding:3px 2px;font-size:11px;overflow-wrap:anywhere;display:flex;align-items:center}
- .full-world .valley-hud .mode>button[hidden],.full-world .valley-hud .mode>.chain-link[hidden]{display:none!important}
- .full-world .valley-hud .mode>#village-travel{gap:2px;font-size:11px;padding:3px 2px}
- .full-world .valley-hud #village-travel svg{display:none}
- .full-world .valley-hud>.chain-world-panel:not([open]){grid-row:2;grid-column:2;justify-self:end;align-self:start;margin:0;background:var(--forest);border-color:#ffffff26;padding:0 7px}
- .full-world .valley-hud .chain-world-panel:not([open]) summary{gap:5px;font-size:11px}
- .full-world .valley-hud>.chain-world-panel[open]{grid-row:3;grid-column:1/-1;width:min(280px,100%);justify-self:end;box-sizing:border-box}
- .full-world .valley-hud>.valley-tools{display:none}
-}
-@media (max-width:350px){
- .full-world .valley-hud .brand{padding:5px}
- .full-world .valley-hud .brand strong{font-size:13px}
- .full-world .valley-hud .stat{padding:0 4px}
- .full-world .valley-hud .mode>button,.full-world .valley-hud .mode>.chain-link{font-size:10px}
-}
+.full-world .valley-hud #village-travel svg{display:none}
+.full-world .valley-hud>.valley-tools{display:none}
 .full-world .chain-world-panel[open] #gameplay-session-open:not([hidden]){display:block;width:100%;margin:6px 0;background:#e5eddb;color:#254b34;border-radius:8px;font-weight:700;min-height:44px}
 
 #world-panel .quest {

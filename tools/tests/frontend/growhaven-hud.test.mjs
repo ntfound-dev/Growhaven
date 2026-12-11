@@ -14,7 +14,7 @@ test("shared valley HUD preserves live and local controls without duplicate IDs"
  for(const id of ["coins","seeds","harvest"])assert.ok(html.includes('<b id="'+id+'">—</b>'));
 });
 
-test("World Full wallet is an opt-in compact disclosure with a primary recovery shortcut",()=>{const game=readFileSync(new URL("../../../app/pages/game.mjs",import.meta.url),"utf8");assert.match(html,/id="full-hud-action"[^>]*hidden disabled/);assert.match(game,/\.open=!fullMode/);assert.match(game,/s\.pending\?\.state==="request"\)\{clearInput\(\)/);assert.match(game,/full-recovery-dialog"\)\.showModal\(\)/);assert.match(css,/\.full-world \.valley-hud \.chain-world-panel:not\(\[open\]\)/);});
+test("World Full wallet is an opt-in compact disclosure with a primary recovery shortcut",()=>{const game=readFileSync(new URL("../../../app/pages/game.mjs",import.meta.url),"utf8");assert.match(html,/id="full-hud-action"[^>]*hidden disabled/);assert.match(game,/\.open=!fullMode/);assert.match(game,/s\.pending\?\.state==="request"\)\{clearInput\(\)/);assert.match(game,/full-recovery-dialog"\)\.showModal\(\)/);assert.doesNotMatch(game,/revealAttention/);assert.match(game,/setAttention\(true\)/);});
 
 test("Full toast stays in the top HUD and unavailable interaction does not occupy the scene",()=>{const game=readFileSync(new URL("../../../app/pages/game.mjs",import.meta.url),"utf8");assert.match(game,/\.append\(\$\("notice"\)\)/);assert.match(game,/\$\("actions"\)\.hidden=!a/);const dock=readFileSync(new URL("../../../app/styles/farm-dock-ui.css",import.meta.url),"utf8");const player=readFileSync(new URL("../../../app/styles/player-ui.css",import.meta.url),"utf8");assert.match(dock,/body\.full-world #farm-hud-dock>#notice\{\s*position:static/);assert.doesNotMatch(css,/\.full-world[^{}]*#notice/);assert.doesNotMatch(player,/#notice/);assert.match(html,/id="full-recovery-confirm"/);});
 
@@ -37,18 +37,18 @@ test("Gameplay HUD uses themed green controls and suppresses empty seed selectio
 
 import {installCollapsibleHud,installCameraDisclosure} from "../../../app/ui/world-hud.mjs";
 const farmDockCSS=readFileSync(new URL("../../../app/styles/farm-dock-ui.css",import.meta.url),"utf8")+"\n"+readFileSync(new URL("../../../app/styles/farm-graphics-ui.css",import.meta.url),"utf8");
-test("full HUD collapse preserves controls and can reveal wallet recovery",()=>{
+test("full HUD collapse preserves controls and signals wallet recovery without opening",()=>{
  const node=()=>({children:[],attrs:{},hidden:false,open:false,append(...x){this.children.push(...x)},after(...x){this.children.push(...x)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this[k]=fn}});
  const hud=node(),mode=node(),wallet=node(),camera=node(),graphics=node(),header=node(),right=node(),created=[];
  header.querySelector=s=>s===".farm-resource-group"?right:null;
  hud.querySelector=s=>s===".mode"?mode:header;
  const doc={head:node(),querySelector:s=>s===".valley-hud"?hud:camera,getElementById:id=>id==="graphics-menu"?graphics:wallet,createElement:()=>{const n=node();created.push(n);return n;}};
  const api=installCollapsibleHud(doc),[tools,nav,toggle]=created;
- assert.equal(hud.id,"farm-hud-dock");assert.equal(camera.id,"farm-camera-dock");assert.equal(doc.head.children.length,0);assert.match(html,/href="\.\/styles\/farm-dock-ui\.css"/);assert.match(farmDockCSS,/#farm-hud-dock/);assert.deepEqual(nav.children,[mode,wallet,graphics]);assert.equal(tools.children[0],camera);assert.equal(right.children[0],tools);assert.equal(wallet.children[0].id,"wallet-popover");
+ assert.equal(hud.id,"farm-hud-dock");assert.equal(camera.id,"farm-camera-dock");assert.equal(doc.head.children.length,0);assert.match(html,/href="\.\/styles\/farm-dock-ui\.css(?:\?[^"]*)?"/);assert.match(farmDockCSS,/#farm-hud-dock/);assert.deepEqual(nav.children,[mode,wallet,graphics]);assert.equal(tools.children[0],camera);assert.equal(right.children[0],tools);assert.equal(wallet.children[0].id,"wallet-popover");
  assert.equal(nav.hidden,true);assert.equal(toggle.attrs["aria-expanded"],"false");
  api.setExpanded(true);assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
  wallet.open=true;graphics.open=true;toggle.click();assert.equal(nav.hidden,true);assert.equal(wallet.open,false);assert.equal(graphics.open,false);
- api.revealAttention();assert.equal(nav.hidden,false);assert.equal(toggle.attrs["aria-expanded"],"true");
+ api.setAttention(true);assert.equal(nav.hidden,true);assert.equal(toggle.attrs["aria-expanded"],"false");assert.equal(toggle.attrs["data-attention"],"true");api.setAttention(false);assert.equal(toggle.attrs["data-attention"],"false");
  graphics.open=true;wallet.open=true;wallet.toggle();assert.equal(graphics.open,false);graphics.open=true;graphics.toggle();assert.equal(wallet.open,false);
 });
 
@@ -164,20 +164,20 @@ test("The resource toggle also hides the existing map, camera and Auto-sign dock
 });
 
 import {installHudVisibility} from "../../../app/ui/world-hud.mjs";
-test("Both HUD disclosures have independent persistent preferences and can be revealed for recovery",()=>{
+test("Both HUD disclosures have independent persistent preferences and recovery cannot open them",()=>{
  const values=new Map(),doc={defaultView:{localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}}};
  const node=id=>({id,hidden:false,attrs:{},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){this[k]=fn;}});
  const left=node("left"),right=node("right"),brand=node("brand"),menu=node("menu"),camera=node("camera");
  const recovery=installHudVisibility(doc,left,{key:"left",targets:[brand,menu],label:"location"});
  installHudVisibility(doc,right,{key:"right",targets:[camera],label:"tools"});
  assert.ok(brand.hidden&&menu.hidden&&camera.hidden);left.click();assert.ok(!brand.hidden&&!menu.hidden&&camera.hidden);assert.equal(values.get("left"),"open");assert.equal(values.get("right"),undefined);
- left.click();recovery.setExpanded(true);assert.ok(!brand.hidden&&!menu.hidden&&camera.hidden);assert.equal(values.get("left"),"closed");
- right.click();assert.equal(values.get("right"),"open");assert.equal(left.attrs["aria-expanded"],"true");
+ left.click();recovery.setAttention(true);assert.ok(brand.hidden&&menu.hidden&&camera.hidden);assert.equal(values.get("left"),"closed");assert.equal(left.attrs["data-attention"],"true");
+ right.click();assert.equal(values.get("right"),"open");assert.equal(left.attrs["aria-expanded"],"false");
 });
 
 test("Farm and Village use the same independent HUD layout and preferences",()=>{
  const shared=readFileSync(new URL("../../../app/styles/hud-disclosure.css",import.meta.url),"utf8");
  const village=readFileSync(new URL("../../../app/village/village-hud.mjs",import.meta.url),"utf8");
- assert.match(shared,/\.hud-side-left\{grid-template-columns:/);assert.match(shared,/\.hud-side-right\{grid-template-columns:/);
+ assert.match(shared,/\.game-hud-row\{display:grid/);assert.match(shared,/\.hud-side-left\{grid-template-columns:/);assert.match(shared,/\.hud-side-right\{grid-template-columns:/);assert.doesNotMatch(css,/\.full-world \.camera-tools\{/);
  assert.match(village,/from "\.\.\/ui\/hud-visibility\.mjs"/);assert.match(village,/estate\?\[resources,toolbar\]:\[toolbar\]/);assert.match(farmDockCSS,/\.brand \.mark\{display:none!important\}/);
 });

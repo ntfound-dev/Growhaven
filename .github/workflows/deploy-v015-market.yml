@@ -44,13 +44,13 @@ jobs:
           [[ "$MAX_DEPOSIT_GNOT" =~ ^([1-9]|[12][0-9]|30)$ ]]
           [[ "$SIMULATION_RUN" =~ ^[0-9]+$ ]]
           simulated="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIMULATION_RUN" | jq -er 'select(.path==".github/workflows/onyx-v015-market-simulation.yml" and .event=="workflow_dispatch" and .head_branch=="main" and .status=="completed" and .conclusion=="success") | .head_sha')"
-          git diff --exit-code "$simulated" HEAD -- contracts script tests/contracts/gno/v015-onboarding-local.sh release-tools/simulation/simulate-v015-market.sh .github/workflows/v015-onboarding.yml .github/workflows/onyx-v015-market-simulation.yml
+          git diff --exit-code "$simulated" HEAD -- contracts tools/script tools/release tools/tests/contracts/gno/v015-onboarding-local.sh tools/release/simulation/simulate-v015-market.sh .github/workflows/v015-onboarding.yml .github/workflows/onyx-v015-market-simulation.yml
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIMULATION_RUN/jobs" | jq -e '([.jobs[]|select(.conclusion=="success")|.name]) as $n | ($n|index("gate"))!=null and ($n|index("simulate"))!=null' >/dev/null
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           grep -Fx 'const growPackPurchasesEnabled=true' contracts/gno/modules/onboarding/grow-pack-catalog.gno
           grep -Fx 'const growPackChain="onyx-1"' contracts/gno/modules/onboarding/cosmetics.gno
-          git diff --exit-code ba12a339e70ae6ba52173dd133330264996b8043 HEAD -- contracts release-tools/prepare/prepare-v015-release.py release-tools/prepare/prepare-v014-release.py release-tools/prepare/prepare-v013-release.py release-tools/prepare/prepare-v012-release.py release-tools/prepare/prepare-world-v01-local.py release-tools/prepare/prepare-world-full-release.py
+          git diff --exit-code ba12a339e70ae6ba52173dd133330264996b8043 HEAD -- contracts tools/release/prepare/prepare-v015-release.py tools/release/prepare/prepare-v014-release.py tools/release/prepare/prepare-v013-release.py tools/release/prepare/prepare-v012-release.py tools/release/prepare/prepare-world-v01-local.py tools/release/prepare/prepare-world-full-release.py
           echo "Exact deployed World and Market source verified; no init or funding."
       - name: Install pinned official Gno toolchain
         run: |
@@ -75,4 +75,4 @@ jobs:
           GNO_DEPLOYER_ADDRESS: ${{ secrets.GNO_DEPLOYER_ADDRESS }}
           GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
           GNO_KEY_PASSWORD: ${{ secrets.GNO_KEY_PASSWORD }}
-        run: bash release-tools/deploy/deploy-v015-market-onyx.sh
+        run: bash tools/release/deploy/deploy-v015-market-onyx.sh

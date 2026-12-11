@@ -8,7 +8,7 @@ npm run check
 npm run build
 ```
 
-Focused estate test: `node --test tests/frontend/world/growhaven-estate-rendered-access.test.mjs`. Frontend, browser acceptance and V013 route CI are relevant frontend gates. Do not weaken assertions. Legacy tests and million-player benchmarks need not be repeated for unrelated documentation or UI changes.
+Focused estate test: `node --test tools/tests/frontend/world/growhaven-estate-rendered-access.test.mjs`. Frontend, browser acceptance and V013 route CI are relevant frontend gates. Do not weaken assertions. Legacy tests and million-player benchmarks need not be repeated for unrelated documentation or UI changes.
 
 ## Onyx V015
 
@@ -18,7 +18,7 @@ Focused estate test: `node --test tests/frontend/world/growhaven-estate-rendered
 4. Verify the receipt, live status, published source, actor, market initialization and session policy.
 5. Only then consider enabling the candidate route and running acceptance.
 
-[World deploy](../../.github/workflows/deploy-v015-world.yml) · [Market deploy](../../.github/workflows/deploy-v015-market.yml) · [Public activation](../../.github/workflows/v015-public-activation.yml) · [Verifier](../../release-tools/verify/check-v015-public.mjs)
+[World deploy](../../.github/workflows/deploy-v015-world.yml) · [Market deploy](../../.github/workflows/deploy-v015-market.yml) · [Public activation](../../.github/workflows/v015-public-activation.yml) · [Verifier](../../tools/release/verify/check-v015-public.mjs)
 
 The historical Onyx deployment inventory is a manual read-only diagnostic. Transient RPC reads are retried once; unavailable or mismatched proof still fails verification.
 

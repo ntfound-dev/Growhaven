@@ -5,10 +5,10 @@ on:
     branches: [main]
     paths:
       - 'app/**'
-      - 'script/frontend/public-release.mjs'
-      - 'tests/frontend/browser/v013-browser-acceptance.mjs'
-      - 'tests/frontend/browser/onboarding-browser-acceptance.mjs'
-      - 'tests/frontend/browser/v013-panel-acceptance.mjs'
+      - 'tools/script/frontend/public-release.mjs'
+      - 'tools/tests/frontend/browser/v013-browser-acceptance.mjs'
+      - 'tools/tests/frontend/browser/onboarding-browser-acceptance.mjs'
+      - 'tools/tests/frontend/browser/v013-panel-acceptance.mjs'
       - '.github/workflows/v013-browser-acceptance.yml'
 permissions:
   contents: read
@@ -34,9 +34,9 @@ jobs:
             if curl -fsS --max-time 3 http://127.0.0.1:4173/app/ >/dev/null 2>&1; then break; fi
             sleep 1
           done
-          node tests/frontend/browser/onboarding-browser-acceptance.mjs
-          node tests/frontend/browser/v013-browser-acceptance.mjs
-          node tests/frontend/browser/v013-panel-acceptance.mjs
+          node tools/tests/frontend/browser/onboarding-browser-acceptance.mjs
+          node tools/tests/frontend/browser/v013-browser-acceptance.mjs
+          node tools/tests/frontend/browser/v013-panel-acceptance.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

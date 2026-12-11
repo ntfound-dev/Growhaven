@@ -51,7 +51,7 @@ The profession folders contain frontend-specific behavior, not separate contract
 ## Entry points and verification
 
 - index.html is the launcher; play.html and village.html host the game scenes.
-- Retired launcher, earlier-world trade forms and diagnostic pages are absent from app source. Public builds generate redirect-only pages; historical browser fixtures live under tests/fixtures/retired-frontend and are copied only by the explicit regression build.
+- Retired launcher, earlier-world trade forms and diagnostic pages are absent from app source. Public builds generate redirect-only pages; historical browser fixtures live under tools/tests/fixtures/retired-frontend and are copied only by the explicit regression build.
 - npm run check validates JavaScript syntax, static frontend references, circular imports, undefined identifiers (Oxlint) and regression tests; npm run build generates dist.
 - Browser acceptance checks real rendering and interactions. A passing local build does not prove physical-wallet transactions or a live deployment.
 

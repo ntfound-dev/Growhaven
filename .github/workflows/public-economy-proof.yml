@@ -19,4 +19,4 @@ jobs:
       - name: Verify public V2 transaction, live package and source
         env:
           ECONOMY_DEPLOY_TX: ${{ inputs.tx_hash }}
-        run: node release-tools/verify/check-public-deployment.mjs economy
+        run: node tools/release/verify/check-public-deployment.mjs economy

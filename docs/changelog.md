@@ -1,5 +1,7 @@
 # Changelog
 
+- Group development scripts, release tools and standalone tests under tools; preserve independent test suites and make million-entry benchmarks manual.
+
 - Group test suites by frontend, backend, API and contracts; move browser and Gno test runners and standalone benchmarks under tests. Organize development and release tools, preserve manual contract gates and separate automatic CI workflows.
 
 - Remove retired launcher and diagnostic page implementations from app; retain historical regression fixtures outside the production frontend and generate redirects for old URLs.

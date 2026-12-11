@@ -1,0 +1,4 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {warehouseView} from "../../../app/ui/warehouse-ui.mjs";
+test("warehouse groups verified stock and preserves authoritative capacity in both locations",()=>{const p={inventory:{claimed:true,coins:14,seeds:0,wheat:23,eggs:1},business:{used:37,capacity:72,rules:{warehouseCost:40,maxWarehouse:240},stock:{carrot:6,carrotSeed:2,breakfast:1,wood:3,equippedToolUses:2}}};const m=warehouseView(p);assert.equal(m.used,37);assert.equal(m.free,35);assert.equal(m.cost,40);assert.equal(m.available,36);assert.equal(m.reserved,1);assert.deepEqual(m.groups.map(g=>g.name),["Seeds","Harvest","Animal produce","Prepared food","Supplies & materials"]);assert.ok(!m.groups.flatMap(g=>g.items).some(x=>["coins","equippedToolUses","seed"].includes(x.key)));assert.equal(warehouseView({...p,business:null}),null);});

@@ -17,7 +17,7 @@ jobs:
       - name: Probe height-pinned public reads
         id: snapshot
         run: |
-          node release-tools/verify/v013-individual-reconciliation.mjs --anchored
+          node tools/release/verify/v013-individual-reconciliation.mjs --anchored
           jq -e '.reconciled==true and .heightPinned==true and .verifiedHeightResponses>0' v013-anchored-public-snapshot.json >/dev/null
           echo "Public height-pinned read reconciliation completed; no private state proof or migration authorization." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

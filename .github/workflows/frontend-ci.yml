@@ -3,10 +3,10 @@ on:
   push:
     paths:
       - 'app/**'
-      - 'tests/frontend/**'
-      - 'tests/fixtures/**'
-      - 'script/**'
-      - 'release-tools/**'
+      - 'tools/tests/frontend/**'
+      - 'tools/tests/fixtures/**'
+      - 'tools/script/**'
+      - 'tools/release/**'
       - 'package*.json'
       - 'vercel.json'
       - 'index.html'
@@ -15,10 +15,10 @@ on:
   pull_request:
     paths:
       - 'app/**'
-      - 'tests/frontend/**'
-      - 'tests/fixtures/**'
-      - 'script/**'
-      - 'release-tools/**'
+      - 'tools/tests/frontend/**'
+      - 'tools/tests/fixtures/**'
+      - 'tools/script/**'
+      - 'tools/release/**'
       - 'package*.json'
       - 'vercel.json'
       - 'index.html'

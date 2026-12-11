@@ -12,4 +12,4 @@
 
 [Technical documentation](teknis/README.md) · [Release status](teknis/current-status.md) · [Legacy archive](teknis/legacy/README.md)
 
-[Tests](../tests/README.md) · [Development scripts](../script/README.md) · [Release tools](../release-tools/README.md) · [CI workflows](../.github/workflows/README.md)
+[Tests](../tools/tests/README.md) · [Development scripts](../tools/script/README.md) · [Release tools](../tools/release/README.md) · [CI workflows](../.github/workflows/README.md)

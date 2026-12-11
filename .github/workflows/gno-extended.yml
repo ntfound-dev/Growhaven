@@ -33,7 +33,7 @@ jobs:
         run: |
           tmp="$(mktemp -d)"
           trap 'rm -rf -- "$tmp"' EXIT
-          python3 release-tools/prepare/prepare-world-continuation.py "$tmp/world"
+          python3 tools/release/prepare/prepare-world-continuation.py "$tmp/world"
           (cd "$tmp/world" && gno test -v .)
   gno-signed:
     name: Gno signed / ${{ matrix.suite }}
@@ -44,13 +44,13 @@ jobs:
         include:
           - suite: legacy
             minutes: 5
-            command: bash tests/contracts/gno/gno-local-smoke.sh
+            command: bash tools/tests/contracts/gno/gno-local-smoke.sh
           - suite: economy
             minutes: 8
-            command: bash tests/contracts/gno/gno-economy-local-smoke.sh
+            command: bash tools/tests/contracts/gno/gno-economy-local-smoke.sh
           - suite: world
             minutes: 8
-            command: bash tests/contracts/gno/gno-economy-local-smoke.sh world
+            command: bash tools/tests/contracts/gno/gno-economy-local-smoke.sh world
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Gno testnet toolchain

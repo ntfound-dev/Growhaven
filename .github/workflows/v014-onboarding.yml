@@ -29,7 +29,7 @@ jobs:
       - name: Test signed onboarding and trade tasks against disposable localhost
         run: |
           set -o pipefail
-          bash tests/contracts/gno/v014-onboarding-local.sh | tee "$RUNNER_TEMP/v014-onboarding.log"
+          bash tools/tests/contracts/gno/v014-onboarding-local.sh | tee "$RUNNER_TEMP/v014-onboarding.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -50,8 +50,8 @@ jobs:
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
-          python3 release-tools/prepare/prepare-v014-release.py "$work/candidate"
-          node release-tools/verify/v014-unsigned-preflight.mjs "$work/candidate"
+          python3 tools/release/prepare/prepare-v014-release.py "$work/candidate"
+          node tools/release/verify/v014-unsigned-preflight.mjs "$work/candidate"
           mkdir -p "$RUNNER_TEMP/v014-preflight"
           cp "$work/candidate/"{manifest,preflight}.json "$RUNNER_TEMP/v014-preflight/"
       - uses: actions/upload-artifact@v4

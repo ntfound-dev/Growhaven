@@ -4,8 +4,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/v013-gas-storage.yml'
-      - 'tests/contracts/gno/v013-gas-storage-local.sh'
-      - 'release-tools/verify/parse-v013-gas-receipt.py'
+      - 'tools/tests/contracts/gno/v013-gas-storage-local.sh'
+      - 'tools/release/verify/parse-v013-gas-receipt.py'
   workflow_dispatch:
     inputs:
       suite:
@@ -69,7 +69,7 @@ jobs:
           echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
           chmod +x "$RUNNER_TEMP/gno-bin/gnodev" "$RUNNER_TEMP/gno-bin/gnokey"
       - name: Measure signed local transactions and persisted storage
-        run: bash tests/contracts/gno/v013-gas-storage-local.sh "${{ matrix.suite }}"
+        run: bash tools/tests/contracts/gno/v013-gas-storage-local.sh "${{ matrix.suite }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/v013-conversion-funding-preflight.yml'
-      - 'release-tools/verify/read-v013-conversion-funding.mjs'
+      - 'tools/release/verify/read-v013-conversion-funding.mjs'
 permissions:
   contents: read
 jobs:
@@ -17,4 +17,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Read live GROW and Market funding eligibility
-        run: node release-tools/verify/read-v013-conversion-funding.mjs
+        run: node tools/release/verify/read-v013-conversion-funding.mjs

@@ -5,8 +5,8 @@ on:
       - 'api/**'
       - 'server/**'
       - 'app/**'
-      - 'tests/api/**'
-      - 'tests/fixtures/**'
+      - 'tools/tests/api/**'
+      - 'tools/tests/fixtures/**'
       - 'package*.json'
       - '.github/workflows/api-ci.yml'
   pull_request:
@@ -14,8 +14,8 @@ on:
       - 'api/**'
       - 'server/**'
       - 'app/**'
-      - 'tests/api/**'
-      - 'tests/fixtures/**'
+      - 'tools/tests/api/**'
+      - 'tools/tests/fixtures/**'
       - 'package*.json'
       - '.github/workflows/api-ci.yml'
   workflow_dispatch:

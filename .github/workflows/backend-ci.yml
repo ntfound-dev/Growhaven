@@ -4,16 +4,16 @@ on:
     paths:
       - 'server/**'
       - 'app/**'
-      - 'tests/backend/**'
-      - 'tests/fixtures/**'
+      - 'tools/tests/backend/**'
+      - 'tools/tests/fixtures/**'
       - 'package*.json'
       - '.github/workflows/backend-ci.yml'
   pull_request:
     paths:
       - 'server/**'
       - 'app/**'
-      - 'tests/backend/**'
-      - 'tests/fixtures/**'
+      - 'tools/tests/backend/**'
+      - 'tools/tests/fixtures/**'
       - 'package*.json'
       - '.github/workflows/backend-ci.yml'
   workflow_dispatch:

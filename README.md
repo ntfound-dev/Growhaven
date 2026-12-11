@@ -19,4 +19,4 @@ Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
 
 ## Repository
 
-[Game client](app/README.md) · [Contracts](contracts/gno/README.md) · [Tests](tests/README.md) · [Development scripts](script/README.md) · [Release tools](release-tools/README.md) · [CI](.github/workflows/README.md)
+[Game client](app/README.md) · [Contracts](contracts/gno/README.md) · [Tools and tests](tools/README.md) · [CI](.github/workflows/README.md)

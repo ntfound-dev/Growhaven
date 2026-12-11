@@ -64,8 +64,8 @@ jobs:
           set -euo pipefail
           work="$(mktemp -d)"
           trap 'rm -rf -- "$work"' EXIT
-          bash release-tools/prepare/stage-grow-dependency.sh "$work"
-          python3 release-tools/prepare/prepare-v013-verification.py "$work/candidate"
+          bash tools/release/prepare/stage-grow-dependency.sh "$work"
+          python3 tools/release/prepare/prepare-v013-verification.py "$work/candidate"
           mv "$work/candidate/growhaven_v0_1_3" "$work/world"
           mv "$work/candidate/growhaven_market_v0_1_3" "$work/market"
           mkdir -p "$RUNNER_TEMP/v013-report"

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'release-tools/verify/v013-individual-reconciliation.mjs'
+      - 'tools/release/verify/v013-individual-reconciliation.mjs'
       - '.github/workflows/v013-individual-reconciliation.yml'
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node release-tools/verify/v013-individual-reconciliation.mjs
+      - run: node tools/release/verify/v013-individual-reconciliation.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {farmerFenceState,farmerFenceDecision} from "../../../../../app/chain/farmer-fences.mjs";
+import {V012_FENCE_SLOTS,FENCE_SLOTS,canRestoreFence} from "../../../../../app/professions/farmer/build.mjs";
+import {WORLD_V012_REALM,WORLD_FULL_REALM} from "../../../../../app/chain/gno-rpc.mjs";
+import {worldCall} from "../../../../../app/chain/world-contract.mjs";
+const fixture=()=>({scope:{realm:WORLD_V012_REALM},snapshot:{claimed:true},profile:{starter:{state:"CLAIMED",role:"Farmer"},propertyId:4,business:{primary:"Farmer",decor:{fence:[true,...Array(11).fill(false)]},stock:{fence:1},used:12,capacity:48}}});
+test("canonical fence slots preserve perimeter and gate without changing legacy geometry",()=>{assert.equal(V012_FENCE_SLOTS.length,12);assert.notEqual(FENCE_SLOTS.length,12);const f=V012_FENCE_SLOTS[0];assert.equal(canRestoreFence(0,f.x,f.z,V012_FENCE_SLOTS),false);});
+test("Farmer places a purchased fence and removes an owned fence using the live ABI",()=>{const s=fixture();assert.equal(farmerFenceState(s.profile)[0],true);const a=farmerFenceDecision(s,1,true).command;assert.deepEqual(a,{action:"PlaceDecorationAt",args:["fence",1]});assert.deepEqual(farmerFenceDecision(s,0,false).command,{action:"RemoveDecorationAt",args:["fence",0]});assert.deepEqual(worldCall("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v",WORLD_V012_REALM,a).messages[0].value.args,["fence","1"]);});
+test("no free materials, blocked placement, pending writes, full storage or wrong realm",()=>{const s=fixture();assert.equal(farmerFenceDecision(s,1,false).command,null);s.profile.business.stock.fence=0;assert.equal(farmerFenceDecision(s,1,true).command,null);s.profile.business.used=48;assert.equal(farmerFenceDecision(s,0,true).command,null);assert.equal(farmerFenceDecision({...s,pending:{}},0,true).command,null);assert.equal(farmerFenceDecision({...s,scope:{realm:WORLD_FULL_REALM}},0,true).command,null);assert.equal(farmerFenceState({...s.profile,propertyId:0}),null);});

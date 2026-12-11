@@ -18,4 +18,4 @@ jobs:
       - name: Read package metadata and compare listed production sources
         run: |
           set -o pipefail
-          node release-tools/verify/audit-onyx-deployments.mjs | tee onyx-inventory.json
+          node tools/release/verify/audit-onyx-deployments.mjs | tee onyx-inventory.json

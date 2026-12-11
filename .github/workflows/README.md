@@ -13,4 +13,4 @@ GitHub Actions discovers workflow YAML files in this directory, so they remain f
 | Benchmarks V0.1.3 | Manual/targeted index scaling |
 | Deploy, Simulate, Verify, Initialize, Resubmit | Version-specific release operations |
 
-The first four areas are separate from contract runtime regression. Existing workflow filenames and authorization checks are retained so deployment references remain valid. See [tests](../../tests/README.md) and [release tools](../../release-tools/README.md).
+The first four areas are separate from contract runtime regression. Existing workflow filenames and authorization checks are retained so deployment references remain valid. See [tests](../../tools/tests/README.md) and [release tools](../../tools/release/README.md).

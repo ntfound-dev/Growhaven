@@ -9,7 +9,7 @@
 | [progression](../../contracts/gno/modules/progression/README.md) | Player state, equipment, fences, rankings and referrals |
 | [onboarding](../../contracts/gno/modules/onboarding/README.md) | Profession onboarding, earnings, character NFT, artwork, wardrobe and packs |
 | [contracts/gno/grow](../../contracts/gno/grow/README.md) | GROW token and reward accounting |
-| [contracts/gno/settlement](../../contracts/gno/settlement/) | Market, conversion, NFT listings, orders, services and telemetry |
+| [contracts/gno/settlement](../../contracts/gno/settlement) | Market, conversion, NFT listings, orders, services and telemetry |
 | [contracts/gno/legacy](../../contracts/gno/legacy/README.md) | Historical realm source |
 | [contracts/gno/release](../../contracts/gno/release/README.md) | Historical manifests and approvals |
 
@@ -21,7 +21,7 @@ Run from the repository root with Python 3 and a clean checkout:
 
 ```sh
 work="$(mktemp -d)"
-python3 release-tools/prepare/prepare-v015-release.py "$work/candidate"
+python3 tools/release/prepare/prepare-v015-release.py "$work/candidate"
 cat "$work/candidate/manifest.json"
 ```
 

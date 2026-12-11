@@ -83,7 +83,7 @@ let questBoards=null;
 const isQuestRanking=()=>v012&&selected?.id==="quests"&&["rankings","referral"].includes(stationView);
 const isRanking=()=>isQuestRanking()||(!v012&&selected?.id==="ranks");
 function renderViews(){
- exchange?.refreshWorld();
+ openCivicExchange();exchange?.refreshWorld();
  const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id)&&!isQuestRanking();if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
  const collection=full&&animal&&stationView==="registry";trading.setCollectionView(collection);
  const actions=portalEstate(selected)?false:indoor?near===selected.id:collection||land||merchant||(animal?(stationView==="legacy"||full&&stationView==="actions"):actionable&&stationView==="actions");
@@ -169,6 +169,7 @@ function setPanel(open){
 }
 function openNearby(){
  if(!el("station-panel").hidden){setPanel(false);return;}
+ if(v012&&near==="ranks"&&!trading.state().pending){choose(STATIONS.find(s=>s.id==="ranks"));setPanel(true);return;}
  if(trading.state().busy||trading.state().pending){setPanel(true);return;}
  if(estate&&near==="farm"){location.assign(releaseVillage(release));return;}
  if(portalEstate(STATIONS.find(s=>s.id===near))){const target=portalEstate(STATIONS.find(s=>s.id===near));if(v015&&!estateCanProduce(trading.state().data,target)){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}location.assign(estateURL(target,release));return;}
@@ -199,7 +200,7 @@ function render(){
  directory.select(s?.id);estateVisits.sync(!estate&&!s);
  const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?releaseFarm(release,"starter"):villageDestination(s.id,full);a.textContent="Return to your farm";if(estate){a.href=releaseVillage(release);a.textContent="Return to Public Village";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
- if(v012&&s?.id==="ranks"){if(!exchange?.isInline())card("GROW exchange",near==="ranks"?"Connect or resolve your current wallet request to use the exchange.":"Visit Civic Hall to trade goods or convert Coin to GROW.");return;}
+ if(v012&&s?.id==="ranks"){if(!exchange?.isInline())card("GROW exchange",near==="ranks"?trading.state().pending?"Resolve your pending wallet request before trading.":"Opening the exchange…":"Visit Civic Hall to trade goods or convert Coin to GROW.");return;}
  if(isRanking()){leaderboard.render({boards:data?.leaderboards??null,account:trading.state().scope?.account,error:!!readError,loading:busy,height:data?.height??0});return;}
  if(!s||!["market","quests","assets"].includes(s.id))return;
  if(!data){card(readError?"Connection interrupted":"Opening the village",readError?"Use refresh to try again.":"Loading village activity…");return;}

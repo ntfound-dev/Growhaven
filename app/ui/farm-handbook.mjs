@@ -39,6 +39,7 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
   const needs=q("[data-character-needs]");needs.replaceChildren();
   for(const [key,label] of [["satiety","Food"],["hydration","Water"],["energy","Energy"]]){
    const row=make("div","handbook-need"),name=make("span","",label),value=profile?.needs?.[key],known=Number.isFinite(value)&&value>=0&&value<=100;
+   row.dataset.need=key;
    row.append(name,make("strong","",known?String(value)+"/100":"—"));
    if(known){const meter=make("meter");meter.min=0;meter.max=100;meter.value=value;meter.setAttribute("aria-label",label);row.append(meter);}
    needs.append(row);
@@ -54,6 +55,7 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
  const graphics=el("graphics-menu"),summary=graphics?.querySelector("summary"),settings=graphics?.querySelector(".graphics-content");
  if(summary&&settings){
   summary.setAttribute("aria-label","Settings");summary.querySelector("span:last-child").textContent="Settings";
+  const label=settings.querySelector(".graphics-label");if(label)label.textContent="Graphics quality";
   const preferences=make("section","handbook-preferences");
   preferences.innerHTML='<h3>Game preferences</h3><button type="button" role="switch" aria-checked="false" data-player-setting="music">Music</button><button type="button" role="switch" aria-checked="false" data-player-setting="sound">Sound effects</button><button type="button" role="switch" aria-checked="false" data-player-setting="motion">Reduce UI motion</button><small data-audio-status hidden></small>';
   settings.append(preferences);mountPlayerSettings(preferences);

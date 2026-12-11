@@ -20,3 +20,7 @@ Outdoor work points require successful fixture placement. Keep vegetation away f
 Batch only compatible static meshes. Keep avatars, animations, signage and interactive objects separate. Measure performance on physical devices; fewer draw calls do not guarantee a specific frame rate.
 
 Follow [DESIGN.md](../../DESIGN.md). Avoid dashboard styling and duplicate transaction controllers or recipe catalogs.
+
+## Maintenance
+
+Scene controllers coordinate lifecycle and input. Terrain, mesh factories, movement, journal data and village session state have dedicated modules documented in [app/README.md](../../app/README.md). Continue separating feature-owned behavior from scene controllers without changing the wallet authorization or contract rules.

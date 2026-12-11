@@ -1,3 +1,5 @@
+import {createSceneMeshes} from "../world/scene-meshes.mjs";
+import {surfaceTexture,makeRoadGeometry} from "../world/farm-terrain.mjs";
 import {visualActivity} from "../player/presence-appearance.mjs";
 import {mountOwnerEstatePresence} from "../world/owner-estate-presence.mjs";
 import {readRanchAssets,unassignedColonies,readRanchEstate} from "../chain/ranch-estate-v013.mjs";
@@ -18,11 +20,11 @@ import * as T from "three";
 import {readAvatar,avatarStyle} from "../player/player-avatar.mjs";
 import {bindSceneCosmetics} from "../player/scene-cosmetics-v015.mjs";
 import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture} from "../world/environment.mjs";
-import {CROPS,CROP_IDS,VEGETABLES,STORAGE_ITEMS,isSeed,plotCrop,totalSeeds,cropCount,labelItem} from "../professions/farmer/crops.mjs";
+import {CROPS,CROP_IDS,VEGETABLES,STORAGE_ITEMS,isSeed,plotCrop,totalSeeds,cropCount} from "../professions/farmer/crops.mjs";
 import {itemArt,seedCards,chooseSeed,seedCountLabel,marketCard} from "../professions/farmer/crop-ui.mjs";
 import {marketArt as fieldItemArt} from "../market/market-art.mjs";
 import {fresh,apply,load,growth,FIELD_COST,MAX_FIELDS,beginWork,advanceWork,transfer,withBasket,basketVisible} from "../professions/farmer/farm.mjs";
-import {landOffer,landFieldAccess,nearestLandSlot,farmlandVisible,farmlandPlotCount,singleStarterPlot} from "../professions/farmer/land-market.mjs?v=land27";
+import {landFieldAccess,nearestLandSlot,farmlandVisible,farmlandPlotCount,singleStarterPlot} from "../professions/farmer/land-market.mjs?v=land27";
 import {farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,V012_FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} from "../professions/farmer/build.mjs";
 import {farmerFenceState,farmerFenceDecision} from "../chain/farmer-fences.mjs";
 import {stick,approach,angleDelta,worldInput,createRenderBudget} from "../ui/controls.mjs";
@@ -36,17 +38,16 @@ import {RANCH_APPROACHES,ranchColliders,ranchLandscapeRects,ranchInteraction,ran
 import {buildRanchScene} from "../professions/rancher/ranch-scene.mjs?v=ranch18";
 import {RANCH_ACTIONS,ranchWorkPose,ranchCommandAction,ranchCollectionSteps} from "../professions/rancher/ranch-player.mjs?v=ranch18";
 import {createRanchProps} from "../professions/rancher/ranch-props.mjs?v=ranch18";
-import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,doorPassable,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "../world/rooms.mjs";
-import {farmRoads,FENCES,farmHouses,farmShops,COOP} from "../world/layout.mjs";
+import {rect,blocked,moveWithCollision,insideRoom,doorCanClose,doorStep,cameraHit,roomWalls,doorColliders,canCrossRoom,PLAYER_RADIUS,WORLD_LIMIT} from "../world/rooms.mjs";
+import {farmRoads,farmHouses,farmShops,COOP} from "../world/layout.mjs";
 import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,MEALS,eggReady,canFeedHens,poultryAction,coopColliders,inCoop,henPose,mealSpeed} from "../professions/rancher/poultry.mjs";
-import {roadMeshData} from "../world/roads.mjs";
-import {shopBounds,shopFront,nearShop,maxTrade,trade,offer,SEED_PRICE,WHEAT_PRICE} from "../market/trade.mjs";
-import {STALLS,gateState,toggleGate,updateGate,gateBlocks,gateClear,cowPose,inPen,milkReady,nearMilking,nearFeed,MILK_DELAY,MILK_PRICE} from "../professions/rancher/cattle.mjs";
-import {GRASS_PATCHES,TREES,BARN,GATE,TROUGH,FEED_MS,grassGrowth,treeGrowth,canFeed,natureAction,barnColliders,gateCollider,landscapeClear,grassPatchClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees,treeOccludes} from "../world/nature.mjs";
+import {shopBounds,shopFront,nearShop,maxTrade,trade,offer} from "../market/trade.mjs";
+import {STALLS,gateState,toggleGate,updateGate,gateBlocks,gateClear,cowPose,inPen,milkReady,nearMilking,nearFeed,MILK_DELAY} from "../professions/rancher/cattle.mjs";
+import {GRASS_PATCHES,TREES,BARN,GATE,FEED_MS,grassGrowth,treeGrowth,natureAction,barnColliders,landscapeClear,grassPatchClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees,treeOccludes} from "../world/nature.mjs";
 import {makeWorkRoute,chainWorkRoute,chainVisualDelta,farmWorkPose,fieldWorkTargets,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "../professions/farmer/workpath.mjs?v=work28";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "../professions/farmer/gear.mjs";
 import {POND,REFILL,pondPoint,pondColliders,canRefillAt,fishPose} from "../world/pond.mjs";
-import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads,retainWorkspace} from "../chain/world-farm.mjs?v=ranch18";
+import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads} from "../chain/world-farm.mjs?v=ranch18";
 import {resolveWorkspaceEntry} from "../professions/farmer/farm-workspaces.mjs";
 import {mountWorldPanel} from "../player/world-profile-panel.mjs?v=journal17";
 import {entrySession} from "../chain/entry-session.mjs";
@@ -81,12 +82,7 @@ const reducedMotion=matchMedia("(prefers-reduced-motion:reduce)").matches,atmosp
 const hemisphere=new T.HemisphereLight(0xfff4dd,0x647e52,1.85);scene.add(hemisphere);
 const sun=new T.DirectionalLight(0xffe9c5,2.65);sun.position.set(-13,25,12);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:65});sun.shadow.bias=-.0005;scene.add(sun);mountGraphics(renderBudget,renderer,sun,{mobile:mobileRender,host:document.querySelector(".camera-tools")});
 const farmWeather=v012Mode?mountFarmWeather({doc:document,T,scene,sun,hemisphere,mobile:mobileRender,reduced:reducedMotion,realm:releaseRealm(release)}):null;
-const mats=new Map();
-function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.88}));return mats.get(c)}
-function mesh(parent,g,c,x,y,z){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function box(p,x,y,z,w,h,d,c){return mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z)}
-function cone(p,x,y,z,r,h,c,n=7){return mesh(p,new T.ConeGeometry(r,h,n),c,x,y,z)}
-function ball(p,x,y,z,r,c){return mesh(p,new T.IcosahedronGeometry(r,1),c,x,y,z)}
+const {mat,mesh,box,cone,ball}=createSceneMeshes(T);
 let buildArea="shared",activeWorkspace="starter",workspaceRoleKey=null,workspaceScopeKey=null,ranchPreview=false,ranchRead=0;
 const workspaceStorageKey=scope=>scope?JSON.stringify(["growhaven-workspace-v1",scope.chainId,scope.realm,scope.account]):null;
 function savedWorkspace(key){try{return key?sessionStorage.getItem(key):null}catch{return null}}
@@ -94,21 +90,10 @@ function saveWorkspace(key,id){try{if(key)sessionStorage.setItem(key,id)}catch{/
 const layerRoots=new Map();
 const activeLayer=layer=>!fullMode||workspaceLayerAllows(activeWorkspace,layer);
 function group(x,z){const g=new T.Group();g.position.set(x,0,z);g.userData.workspaceLayer=buildArea;scene.add(g);return g}
-// Painted terrain: low-frequency meadow color and fine ground cover in a single texture.
-// Explicit RGB bytes avoid browser canvas paint recoloring of grass and roads.
-function surfaceTexture(kind){
- const size=256,pixels=new Uint8Array(size*size*4);
- const base=kind==="grass"?[133,180,84]:kind==="soil"?[210,176,151]:[203,178,138];
- let seed=kind==="grass"?621:914;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=(y*size+x)*4,variation=Math.sin(x/size*Math.PI*4)*Math.cos(y/size*Math.PI*6)*9+(r()-.5)*17;for(let k=0;k<3;k++)pixels[i+k]=Math.max(0,Math.min(255,base[k]+variation));pixels[i+3]=255;}
- const tex=new T.DataTexture(pixels,size,size,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;return tex;
-}
 const groundTex=turfTexture(T,renderer);
 const terrain=new T.Mesh(meadowColors(T,new T.PlaneGeometry(180,180,90,90)),new T.MeshStandardMaterial({map:groundTex,roughness:1,vertexColors:true}));terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;scene.add(terrain);
-const dirt=surfaceTexture("dirt");
-// A single road surface with continuous texture coordinates across every junction.
-function makeRoadGeometry(roads){const data=roadMeshData(roads),geometry=new T.BufferGeometry();geometry.setAttribute("position",new T.Float32BufferAttribute(data.positions,3));geometry.setAttribute("uv",new T.Float32BufferAttribute(data.uvs,2));geometry.setIndex(data.indices);geometry.computeVertexNormals();return geometry;}
-const roadGeo=makeRoadGeometry(ROADS);
+const dirt=surfaceTexture(T,renderer,"dirt");
+const roadGeo=makeRoadGeometry(T,ROADS);
 const roadSurface=new T.Mesh(roadGeo,new T.MeshStandardMaterial({map:dirt,roughness:1}));roadSurface.receiveShadow=true;scene.add(roadSurface);
 let roadSignature="";
 function currentFarmPlots(profile){return v012Mode&&singleStarterPlot(profile)?FIELD_SLOTS.filter((_,i)=>farmlandVisible(profile,i,fieldView.beds[i])):null;}
@@ -117,7 +102,7 @@ function syncRoadGeometry(profile){
  const roads=currentWorkspaceRoads(profile),signature=JSON.stringify(roads);
  if(signature===roadSignature)return;
  roadSignature=signature;const previous=roadSurface.geometry;
- roadSurface.geometry=makeRoadGeometry(roads);previous.dispose();
+ roadSurface.geometry=makeRoadGeometry(T,roads);previous.dispose();
 }
 
 
@@ -617,7 +602,7 @@ const fences=fenceSlots.map((f,i)=>{
 });
 if(!fullMode)obstacles.push(...SHOPS.map(shopBounds),...pondColliders());
 let buildMode=null;
-const soilTexture=surfaceTexture("soil");soilTexture.repeat.set(2,2);
+const soilTexture=surfaceTexture(T,renderer,"soil");soilTexture.repeat.set(2,2);
 const drySoil=new T.MeshStandardMaterial({color:0x8d5738,map:soilTexture,roughness:1}),wetSoil=new T.MeshStandardMaterial({color:0x513825,map:soilTexture,roughness:1});
 const stemGeo=new T.CylinderGeometry(.025,.04,.64,5),leafGeo=new T.SphereGeometry(.16,5,3),grainGeo=new T.ConeGeometry(.105,.26,6);
 const stemMat=mat(0x66853e),leafMat=mat(0x699b43),grainMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.86});

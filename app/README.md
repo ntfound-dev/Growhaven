@@ -54,3 +54,16 @@ The profession folders contain frontend-specific behavior, not separate contract
 - Older entry pages and regression-only code are retained where compatibility or browser tests require them. The production build redirects retired tools.
 - npm run check validates JavaScript syntax, static frontend references and regression tests; npm run build generates dist.
 - Browser acceptance checks real rendering and interactions. A passing local build does not prove physical-wallet transactions or a live deployment.
+
+## Module boundaries
+
+| Module | Responsibility |
+| --- | --- |
+| chain/village-session.mjs | Village read state, request serialization, preflight and receipt recovery. |
+| ui/wallet-feedback.mjs | Wallet-lock and uncertain-request messages; no signing or RPC. |
+| player/journal-model.mjs | Pure production eligibility, field rows and profession presentation. |
+| world/scene-meshes.mjs | Scene-local material cache and primitive mesh creation. |
+| world/farm-terrain.mjs | Deterministic terrain texture and road geometry generation. |
+| village/village-movement.mjs | Bounded village movement and collision resolution. |
+
+The existing page entry points coordinate scene lifecycle and UI. Extract cohesive helpers with explicit dependencies; do not introduce a second transaction controller or duplicate state. Existing public module exports are retained for compatibility.

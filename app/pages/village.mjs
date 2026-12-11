@@ -1,3 +1,4 @@
+import {moveVillage} from "../village/village-movement.mjs";
 import {visualActivity} from "../player/presence-appearance.mjs";
 import {mountOwnerEstatePresence} from "../world/owner-estate-presence.mjs";
 import {attachCosmeticRig} from "../player/cosmetic-rig-v015.mjs";
@@ -27,7 +28,7 @@ import {mountVillageTrade,createVillageSession} from "../village/village-trade.m
 import {buildProfessionToolRack} from "../world/profession-tool-scene.mjs";
 import {mountTownFeed} from "../village/town-feed.mjs";
 import {createWorldReader} from "../chain/world-reader.mjs";
-import {villageStations,nearbyFacility,stationApproach,villageDestination,cityRoom,cityWorkPoint,canonicalVillageStation,cafeZone,cafeCourt,villageRoads,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageFountain,villageMapCoordinate,villageMapStations} from "../village/village-layout.mjs?v=ranchgate1";
+import {villageDestination,cityRoom,canonicalVillageStation,cafeCourt,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageMapCoordinate} from "../village/village-layout.mjs?v=ranchgate1";
 import {buildCafe} from "../professions/chef/cafe-scene.mjs?v=village53";
 import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/craftsman/workshop-scene.mjs?v=village53";
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=village53";
@@ -64,12 +65,6 @@ const portalEstate=s=>v012&&!estate&&s?.portal?({well:"chef",workshop:"craftsman
 if(estate){document.body.dataset.estate=estate.role.toLowerCase();document.title="Growhaven | "+estate.title;document.querySelector(".village-header h1").textContent=estate.title;el("return-farm").textContent="Village Gate";el("return-farm").href=releaseVillage(release);el("village-scene").setAttribute("aria-label","Private "+estate.title);document.querySelector(".presence-card").hidden=true;}
 // Preserve the existing presence wire-coordinate range and logical station layout.
 const worldPos=n=>n*WORLD_SCALE, wirePos=n=>Math.max(-11,Math.min(11,n/WORLD_SCALE));
-// Separate village bounds from the smaller farm movement limit.
-function moveVillage(x,z,dx,dz,obstacles){
- const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.12));
- for(let i=0;i<steps;i++){const xx=Math.max(-EDGE,Math.min(EDGE,x+dx/steps)),zz=Math.max(-EDGE,Math.min(EDGE,z+dz/steps));if(!blocked(xx,z,obstacles,.38))x=xx;if(!blocked(x,zz,obstacles,.38))z=zz;}
- return {x,z};
-}
 let syncSceneCosmetics=()=>{},productionPoints=[];
 const villageWallet=()=>v015?createCandidateSceneAdapter():createWorldWallet({realm,gameplayFactory:async()=>{const sdk=await import("../assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});},wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})});
 const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,atOutdoorProduction:()=>cafeFocus?.productionStation?cafeFocus:null,outdoorProduction:()=>productionPoints,session:full?createVillageSession(villageWallet(),reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:command=>animateConfirmed(command),onChange:()=>{syncSceneCosmetics();renderViews();updateDock();hud.refresh();}});
@@ -596,7 +591,7 @@ async function startScene(){
   if(m.kind==="walk"){
    const p=m.route[0];if(!p){startCafeMotion(m.target,m.confirmed);return;}
    const x=avatar.position.x,z=avatar.position.z,dx=p.x-x,dz=p.z-z,dist=Math.hypot(dx,dz),step=Math.min(dist,dt*4.2),ratio=dist?step/dist:0;
-   const n=moveVillage(x,z,dx*ratio,dz*ratio,obstacles);
+   const n=moveVillage(x,z,dx*ratio,dz*ratio,obstacles,EDGE);
    avatar.position.x=n.x;avatar.position.z=n.z;gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
    if(dist<.035||step===dist&&Math.hypot(n.x-p.x,n.z-p.z)<.04)m.route.shift();
    else if(step>.001&&Math.hypot(n.x-x,n.z-z)<.001)stopCafe();
@@ -711,7 +706,7 @@ async function startScene(){
   const paused=!!exchange?.isOpen()||el("town-feed").open||!el("station-panel").hidden||hud.dialogsOpen();if(paused&&(pointer!==null||pressed.size))clearMovement();
   const input=paused?{x:0,z:0}:worldInput(Number(pressed.has("right"))-Number(pressed.has("left"))+analog.x,Number(pressed.has("down"))-Number(pressed.has("up"))+analog.y,viewYaw);
   if(cafeMode&&Math.hypot(input.x,input.z)>.15){stopCafe();if(cafeMode?.kind==="sit")stopCafe();}
-  const x=avatar.position.x,z=avatar.position.z,n=cafeMode?{x,z}:moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles);
+  const x=avatar.position.x,z=avatar.position.z,n=cafeMode?{x,z}:moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles,EDGE);
   avatar.position.x=n.x;avatar.position.z=n.z;
   if(cafeMode)cafePose(now,dt);else gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
   if(estatePresence)estatePresence.tick(now,dt);else void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now,v015?presenceAppearance(avatar.rotation.y,avatarRig.parts,sceneCosmetics.adornments()):undefined);

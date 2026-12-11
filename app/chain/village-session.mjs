@@ -1,0 +1,66 @@
+import {createWorldWallet} from "./world-wallet.mjs";
+import {WORLD_FULL_REALM,WORLD_V013_REALM,isFullWorldRealm} from "./gno-rpc.mjs";
+import {WORLD_V015_REALM} from "./onboarding-v015.mjs";
+import {estateCanProduce} from "../world/profession-estates.mjs";
+import {landOffer} from "../professions/farmer/land-market.mjs";
+import {npcQuotaError} from "./npc-market.mjs";
+import {assertNpcPrice} from "./coin-catalog-v013.mjs";
+import {conversionCommand} from "./coin-conversion.mjs";
+
+// Read/UI compatibility only; candidate signing remains in its dedicated adapter.
+export const fullScene=realm=>isFullWorldRealm(realm)||realm===WORLD_V015_REALM;
+export const pricedScene=realm=>realm===WORLD_V013_REALM||realm===WORLD_V015_REALM;
+
+export function createVillageSession(api=createWorldWallet(),barterReader=null,{estate=null}={}){
+ let scope=null,data=null,displayData=null,busy=false,lastCommand=null,conversion=null,land=null;
+ const pending=()=>scope?api.recovery(scope):null;
+ const state=()=>({scope,data,displayData,busy,conversion,land,pending:pending(),gameplay:api.sessionStatus?.()??{available:false}});
+ async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
+ async function preview(){
+  if(!scope||!pending())return;
+  const current=scope;
+  const read=typeof api.readVillage==="function"&&barterReader?api.readVillage(current):api.read(current);
+  const [next,extra]=await Promise.all([read,barterReader?barterReader.barters().then(barters=>({barters}),()=>({barterError:"Unavailable"})):Promise.resolve({})]);
+  if(scope===current&&pending())displayData={...next,...extra};
+ }
+ async function load(orderBefore,assetBefore,{reuseBoard=false,minHeight=0}={}){
+  data=null;conversion=null;land=null;if(!scope||pending())throw Error("Resolve the wallet request first");
+  const current=scope,previous=reuseBoard&&displayData?displayData:null;
+  const read=typeof api.readVillage==="function"&&barterReader?api.readVillage(current,orderBefore,assetBefore,previous):api.read(current,orderBefore,assetBefore);
+  const barter=barterReader?(previous?Promise.resolve({barters:previous.barters,barterError:previous.barterError}):barterReader.barters().then(barters=>({barters}),e=>({barterError:e.message}))):Promise.resolve({});
+  const [next,extra]=await Promise.all([read,barter]);
+  // V015 requires a verified block height. Preserve the legacy adapter contract,
+  // which may omit height, but never accept a known stale block on any realm.
+  if(minHeight&&(Number.isSafeInteger(next.height)?next.height<minHeight:current.realm===WORLD_V015_REALM))throw Error("Bag sync is waiting for the confirmed block");
+  data={...next,...extra};displayData=data;return data;
+ }
+ return {state,
+  gameplayAdmin:(enable,confirmed)=>task(async()=>{if(!fullScene(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true):api.endGameplay(scope,true));}),
+  connect:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.connect();if(!pending())await load();}),
+  resume:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.resume();if(!pending())await load();}),
+  refresh:(o,a)=>task(()=>load(o,a)),
+  readLand:()=>task(async()=>{land=null;if(!fullScene(scope?.realm)||!data?.inventory.claimed||pending()||!barterReader?.landProfile)throw Error("Land shop unavailable");land=landOffer(await barterReader.landProfile(scope.account));return land;}),
+  readConversion:()=>task(async()=>{conversion=null;if(scope?.realm!==WORLD_FULL_REALM||!data?.inventory.claimed||pending()||!barterReader?.conversion)throw Error("Conversion unavailable");conversion=await barterReader.conversion(scope.account);return conversion;}),
+  olderBarters:()=>task(async()=>{if(!barterReader||!data?.barters?.next||pending())throw Error("No older offers");data={...data,barters:await barterReader.barters(data.barters.next)};displayData=data;}),
+  submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");if(estate&&!estateCanProduce(data,estate))throw Error("Claim your profession property NFT before working here.");if(fullScene(scope?.realm)&&["BuySupply","SellProduce"].includes(command.action)){
+   const buying=command.action==="BuySupply",quantity=command.args?.[1];
+   // Re-read before asking the wallet, including trades from other tabs.
+   let quota=null;try{quota=await barterReader?.npcQuota(scope.account);}catch{/* Fail closed, never invent quota. */}
+   data={...data,npcQuota:quota};displayData=data;
+   const error=npcQuotaError(quota,buying,quantity);if(error)throw Error(error);
+   if(pricedScene(scope.realm)){if(typeof barterReader?.npcQuote!=="function")throw Error("NPC quote unavailable");const item=command.args[0];assertNpcPrice(item,buying,await barterReader.npcQuote(item),command.expectedPrice);}
+  }if(command.action==="ConvertCoin"){
+   if(scope?.realm!==WORLD_FULL_REALM||!barterReader?.conversion)throw Error("Conversion unavailable");
+   conversion=await barterReader.conversion(scope.account);const fresh=conversionCommand(conversion);
+   if(!fresh||JSON.stringify(fresh.args)!==JSON.stringify(command.args))throw Error("Conversion quote changed or unavailable. Refresh quote.");
+  }if(command.action==="ExpandLand"){
+   if(!fullScene(scope?.realm)||!barterReader?.landProfile)throw Error("Land shop unavailable");
+   land=landOffer(await barterReader.landProfile(scope.account));
+   if(!land?.enabled||land.cost!==command.expectedCost||land.owned!==command.expectedOwned)throw Error("Land offer changed. Review the current price and capacity.");
+  }lastCommand=command.action;try{return await api.submit(scope,command);}finally{if(pending())data=null;}}),
+  check:()=>task(async()=>{const p=pending();if(p?.state!=="hash")throw Error("No pending hash");const receipt=await api.receipt(scope,p.hash);if(receipt.status!=="pending"){const reuseBoard=["BuySupply","SellProduce","Recover","ConvertCoin","ExpandLand"].includes(lastCommand);lastCommand=null;try{await load(undefined,undefined,{reuseBoard,minHeight:receipt.height??0});}catch{return {...receipt,refreshFailed:true};}}return receipt;}),
+  preview:()=>task(preview),
+  recover:()=>task(async()=>{if(!scope||pending()?.state!=="request"||typeof api.recoverRequest!=="function")return false;return api.recoverRequest(scope);}),
+  review:()=>task(async()=>{await api.acknowledgeUnknown(scope);await load();})
+ };
+}

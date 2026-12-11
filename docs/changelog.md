@@ -1,5 +1,7 @@
 # Changelog
 
+- Extract village session state, wallet feedback, journal model, terrain, primitive meshes and village movement into dedicated modules; preserve the existing module exports.
+
 - Audit frontend references, correct the connected Quest Board fixture, remove unused catalog controller and consolidate duplicate account icons. Document module responsibilities.
 
 - Group the four profession modules under app/professions/.

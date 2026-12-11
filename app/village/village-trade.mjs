@@ -1,3 +1,7 @@
+import {isWalletLocked,workshopWalletMessage,questWalletMessage,sessionFeedback} from "../ui/wallet-feedback.mjs";
+export {isWalletLocked,workshopWalletMessage,questWalletMessage};
+import {createVillageSession,pricedScene} from "../chain/village-session.mjs";
+export {createVillageSession};
 import {ranchEstateOffers} from "../chain/ranch-estate-v013.mjs";
 import {mountAutoSignPresentation} from "../ui/auto-sign-ui.mjs";
 import {renderEstateProduction} from "../world/estate-production-ui.mjs";
@@ -6,16 +10,10 @@ import {usableEquipment} from "../world/profession-tool-scene.mjs";
 import {estateCanProduce} from "../world/profession-estates.mjs";
 import {WORKSHOP_RECIPES,workshopStationId,workshopCanCraft} from "../professions/craftsman/workshop-scene.mjs?v=workshop50";
 import {renderWarehouse} from "../ui/warehouse-ui.mjs";
-import {createWorldWallet} from "../chain/world-wallet.mjs";
-import {landOffer} from "../professions/farmer/land-market.mjs";
 import {goods,fullGoods,fullSupplies,orderAction,barterAction} from "../chain/economy-contract.mjs";
-import {validAddress,WORLD_FULL_REALM,WORLD_V012_REALM,WORLD_V013_REALM,isFullWorldRealm} from "../chain/gno-rpc.mjs";
-import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
-// Read/UI compatibility only; candidate signing remains in its dedicated adapter.
-const fullScene=realm=>isFullWorldRealm(realm)||realm===WORLD_V015_REALM;
-const pricedScene=realm=>realm===WORLD_V013_REALM||realm===WORLD_V015_REALM;
-import {npcQuotaLeft,npcTradeMax,npcQuotaError} from "../chain/npc-market.mjs";
-import {v013NpcBuy,v013NpcSell,assertNpcPrice} from "../chain/coin-catalog-v013.mjs";
+import {validAddress} from "../chain/gno-rpc.mjs";
+import {npcQuotaLeft,npcTradeMax} from "../chain/npc-market.mjs";
+import {v013NpcBuy,v013NpcSell} from "../chain/coin-catalog-v013.mjs";
 import {conversionCommand,formatGrow} from "../chain/coin-conversion.mjs";
 import {renderMarketBalance,renderMarketQuota,renderConversionSummary} from "./village-market-ui.mjs";
 export const marketTabs=(station,v012=false)=>station==="quests"?[["orders","Requests"],["barter","Barter"]]:[["buy","Buy"],["sell","Sell"],...(!v012?[["convert","Convert"]]:[])];
@@ -32,79 +30,7 @@ export function stationCommands(id,record,inventory,account,now){
  }
  return [];
 }
-export function createVillageSession(api=createWorldWallet(),barterReader=null,{estate=null}={}){
- let scope=null,data=null,displayData=null,busy=false,lastCommand=null,conversion=null,land=null;
- const pending=()=>scope?api.recovery(scope):null;
- const state=()=>({scope,data,displayData,busy,conversion,land,pending:pending(),gameplay:api.sessionStatus?.()??{available:false}});
- async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
- async function preview(){
-  if(!scope||!pending())return;
-  const current=scope;
-  const read=typeof api.readVillage==="function"&&barterReader?api.readVillage(current):api.read(current);
-  const [next,extra]=await Promise.all([read,barterReader?barterReader.barters().then(barters=>({barters}),()=>({barterError:"Unavailable"})):Promise.resolve({})]);
-  if(scope===current&&pending())displayData={...next,...extra};
- }
- async function load(orderBefore,assetBefore,{reuseBoard=false,minHeight=0}={}){
-  data=null;conversion=null;land=null;if(!scope||pending())throw Error("Resolve the wallet request first");
-  const current=scope,previous=reuseBoard&&displayData?displayData:null;
-  const read=typeof api.readVillage==="function"&&barterReader?api.readVillage(current,orderBefore,assetBefore,previous):api.read(current,orderBefore,assetBefore);
-  const barter=barterReader?(previous?Promise.resolve({barters:previous.barters,barterError:previous.barterError}):barterReader.barters().then(barters=>({barters}),e=>({barterError:e.message}))):Promise.resolve({});
-  const [next,extra]=await Promise.all([read,barter]);
-  // V015 requires a verified block height. Preserve the legacy adapter contract,
-  // which may omit height, but never accept a known stale block on any realm.
-  if(minHeight&&(Number.isSafeInteger(next.height)?next.height<minHeight:current.realm===WORLD_V015_REALM))throw Error("Bag sync is waiting for the confirmed block");
-  data={...next,...extra};displayData=data;return data;
- }
- return {state,
-  gameplayAdmin:(enable,confirmed)=>task(async()=>{if(!fullScene(scope?.realm)||pending()||!data?.inventory?.claimed||confirmed!==true)throw Error("Gameplay session unavailable");await (enable?api.enableGameplay(scope,true):api.endGameplay(scope,true));}),
-  connect:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.connect();if(!pending())await load();}),
-  resume:()=>task(async()=>{data=null;displayData=null;conversion=null;land=null;scope=null;scope=await api.resume();if(!pending())await load();}),
-  refresh:(o,a)=>task(()=>load(o,a)),
-  readLand:()=>task(async()=>{land=null;if(!fullScene(scope?.realm)||!data?.inventory.claimed||pending()||!barterReader?.landProfile)throw Error("Land shop unavailable");land=landOffer(await barterReader.landProfile(scope.account));return land;}),
-  readConversion:()=>task(async()=>{conversion=null;if(scope?.realm!==WORLD_FULL_REALM||!data?.inventory.claimed||pending()||!barterReader?.conversion)throw Error("Conversion unavailable");conversion=await barterReader.conversion(scope.account);return conversion;}),
-  olderBarters:()=>task(async()=>{if(!barterReader||!data?.barters?.next||pending())throw Error("No older offers");data={...data,barters:await barterReader.barters(data.barters.next)};displayData=data;}),
-  submit:(command)=>task(async()=>{if(!data?.inventory.claimed||pending())throw Error("Claim and refresh your World farm first");if(estate&&!estateCanProduce(data,estate))throw Error("Claim your profession property NFT before working here.");if(fullScene(scope?.realm)&&["BuySupply","SellProduce"].includes(command.action)){
-   const buying=command.action==="BuySupply",quantity=command.args?.[1];
-   // Re-read before asking the wallet, including trades from other tabs.
-   let quota=null;try{quota=await barterReader?.npcQuota(scope.account);}catch{/* Fail closed, never invent quota. */}
-   data={...data,npcQuota:quota};displayData=data;
-   const error=npcQuotaError(quota,buying,quantity);if(error)throw Error(error);
-   if(pricedScene(scope.realm)){if(typeof barterReader?.npcQuote!=="function")throw Error("NPC quote unavailable");const item=command.args[0];assertNpcPrice(item,buying,await barterReader.npcQuote(item),command.expectedPrice);}
-  }if(command.action==="ConvertCoin"){
-   if(scope?.realm!==WORLD_FULL_REALM||!barterReader?.conversion)throw Error("Conversion unavailable");
-   conversion=await barterReader.conversion(scope.account);const fresh=conversionCommand(conversion);
-   if(!fresh||JSON.stringify(fresh.args)!==JSON.stringify(command.args))throw Error("Conversion quote changed or unavailable. Refresh quote.");
-  }if(command.action==="ExpandLand"){
-   if(!fullScene(scope?.realm)||!barterReader?.landProfile)throw Error("Land shop unavailable");
-   land=landOffer(await barterReader.landProfile(scope.account));
-   if(!land?.enabled||land.cost!==command.expectedCost||land.owned!==command.expectedOwned)throw Error("Land offer changed. Review the current price and capacity.");
-  }lastCommand=command.action;try{return await api.submit(scope,command);}finally{if(pending())data=null;}}),
-  check:()=>task(async()=>{const p=pending();if(p?.state!=="hash")throw Error("No pending hash");const receipt=await api.receipt(scope,p.hash);if(receipt.status!=="pending"){const reuseBoard=["BuySupply","SellProduce","Recover","ConvertCoin","ExpandLand"].includes(lastCommand);lastCommand=null;try{await load(undefined,undefined,{reuseBoard,minHeight:receipt.height??0});}catch{return {...receipt,refreshFailed:true};}}return receipt;}),
-  preview:()=>task(preview),
-  recover:()=>task(async()=>{if(!scope||pending()?.state!=="request"||typeof api.recoverRequest!=="function")return false;return api.recoverRequest(scope);}),
-  review:()=>task(async()=>{await api.acknowledgeUnknown(scope);await load();})
- };
-}
 const labels={AcceptOrder:"Accept",DeliverOrder:"Deliver",CancelOrder:"Cancel & refund",ExpireOrder:"Expire & refund",FeedHen:"Feed hen",CollectHen:"Collect eggs",TransferAsset:"Transfer idle hen",BuyHen:"Buy hen · 12 Coin"};
-// User-facing copy for the locked wallet state; signing still requires Adena.
-export function isWalletLocked(value){
- const raw=String(value?.message??value??"");
- return value?.walletType==="WALLET_LOCKED"||value?.code===2000||/\bWALLET_LOCKED\b|Adena is Locked|Unlock Adena|\[\s*(?:[A-Z0-9_]+\s*\/\s*)?2000\s*\]|^\s*2000\s*$/i.test(raw);
-}
-export function workshopWalletMessage(value){const raw=String(value?.message??value??"");return isWalletLocked(value)?{locked:true,text:"Open Adena and unlock your wallet, then reconnect."}:{locked:false,text:raw};}
-export function questWalletMessage(value){
- const raw=String(value?.message??value??"");
- return isWalletLocked(value)?{locked:true,title:"Your wallet is locked",text:"Unlock Adena to see village requests."}:{locked:false,text:raw.replace(/\s*\[[A-Z0-9_]+\s*\/\s*(?:\d+|unknown)\]/gi,"").trim()};
-}
-// UI-only error copy. Never treats an uncertain approval as failed or safe to resend.
-function sessionFeedback(error){
- const raw=String(error?.message??error??"");
- if(isWalletLocked(error))return "Unlock Adena, then check your session before trying again.";
- if(/InsufficientFee|fee rejected|network fee/i.test(raw))return "Adena rejected or could not verify the fee. Check the original request and network fee before trying again.";
- if(/wallet account changed|original Adena account/i.test(raw))return "Your wallet account changed. Return to the original Adena account and check the session.";
- if(/wrong or unsynced|connect Adena to Onyx/i.test(raw))return "Check that Adena is connected to Onyx and the network is synced.";
- return "Session request needs checking. Open Adena Activity and Manage Sessions before trying again. Do not resend an unresolved request.";
-}
 export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,v012=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},atWorkshopStation=()=>null,atOutdoorProduction=()=>null,outdoorProduction=()=>[]}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
  let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,marketView="buy",marketItem=null,quantity=1,category="seeds",cafeTab="food",chefSlot=0,chefChoice=null,workshopTab="craft",workshopStation=null,workshopSlot=0,workshopChoice=null;

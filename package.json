@@ -2,7 +2,7 @@
   "name": "growhaven",
   "version": "0.1.0",
   "private": true,
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "description": "Growhaven farming and business simulation; local 3D gameplay and experimental chain integrations",
   "scripts": {

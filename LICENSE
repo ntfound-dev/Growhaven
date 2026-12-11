@@ -1,21 +1,62 @@
-MIT License
+Growhaven Source-Available License
+Version 1.0 — 11 December 2026
 
-Copyright (c) 2026 DXJ Labs
+Copyright (c) 2026 DXJ Labs. All rights reserved except as expressly granted.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Scope
+This license applies to Growhaven material owned by DXJ Labs in this
+repository, including original source code, smart contracts, documentation,
+artwork, and game assets, to the extent DXJ Labs has the right to license
+that material. Third-party material and material subject to existing license
+grants remain governed by their applicable terms.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. Permitted use
+You may view the source, make copies reasonably necessary for private
+non-commercial evaluation, run and modify it locally for that evaluation,
+and perform good-faith security review. You may demonstrate the project to
+hackathon judges for evaluation and submit proposed changes to the official
+repository. You may play the official game under its applicable terms.
+These permissions do not authorize operating a separate public game service.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. Restrictions
+Except as permitted above, required by applicable law, granted under an
+existing license, or separately authorized in writing by DXJ Labs, you may
+not:
+(a) sell, sublicense, commercially exploit, or monetize covered material;
+(b) redistribute or publicly deploy covered material or modified copies,
+    including as a competing game, hosted service, or separate blockchain realm;
+(c) incorporate covered material into another product, token project, or
+    NFT collection for distribution or commercial use;
+(d) remove copyright notices or misrepresent the origin or ownership of
+    covered material.
+
+4. Branding
+No trademark or branding rights are granted. Do not use Growhaven or
+DXJ Labs names, logos, or original branding to imply endorsement or
+official affiliation without permission. Accurate attribution and lawful
+referential use remain permitted.
+
+5. Existing rights and third-party licenses
+This license does not revoke permissions already granted under MIT or
+other licenses, impose additional restrictions on material received under
+those licenses, or override third-party license obligations. The previous
+MIT text is retained in docs/teknis/legacy/license-mit.txt. Public repository
+viewing and forking rights granted by GitHub's Terms of Service are not
+restricted by this license. Nothing here limits rights that cannot lawfully
+be waived or restricted, or ordinary interaction with deployed public
+smart contracts.
+
+6. Termination
+Permissions granted solely by this license terminate if you violate its
+terms. Independent rights under other licenses or applicable law are
+unaffected.
+
+7. Disclaimer
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE MATERIAL IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. DXJ LABS AND THE
+AUTHORS ARE NOT LIABLE FOR DAMAGES ARISING FROM USE OF THE MATERIAL EXCEPT
+WHERE LIABILITY CANNOT LAWFULLY BE EXCLUDED.
+
+For additional permissions, contact DXJ Labs through the official Growhaven
+repository: https://github.com/ntfound-dev/Growhaven.

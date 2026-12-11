@@ -7,6 +7,7 @@
 - [Economy and trading](grow-currency.md)
 - [NFTs](nft.md)
 - [Changelog](changelog.md)
+- [Privacy and browser storage](privacy.md)
 
 ## Developers
 

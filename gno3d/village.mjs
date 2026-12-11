@@ -16,7 +16,7 @@ import {professionScene,estateURL,estateCanProduce} from "./profession-estates.m
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "./estate-home-motion.mjs";
 import {buildEstateHome} from "./estate-home.mjs";
 import {buildEstateDecor} from "./estate-decor.mjs";
-import {outdoorWorkPoints,outdoorWorkCommand,outdoorProductionPoints,estateRecipeAt,outdoorMapMarkers,outdoorServicePoints,gardenSeatPoints} from "./estate-landscape.mjs";
+import {outdoorWorkCommand,estateRecipeAt,outdoorMapMarkers,outdoorApproachClear,usableOutdoorPoints} from "./estate-landscape.mjs";
 import {createPresence} from "./village-presence.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
@@ -290,7 +290,7 @@ async function startScene(){
  function roof(p,w,d,y,color){const geo=new T.BufferGeometry();const a=w/2,b=d/2,H=1.2;geo.setAttribute("position",new T.Float32BufferAttribute([-a,0,-b,a,0,-b,0,H,-b,-a,0,b,0,H,b,a,0,b,-a,0,-b,0,H,-b,0,H,b,-a,0,-b,0,H,b,-a,0,b,0,H,-b,a,0,-b,a,0,b,0,H,-b,a,0,b,0,H,b],3));geo.computeVertexNormals();const m=mesh(p,geo,color,0,y,0);m.material=mat(color).clone();m.material.side=T.DoubleSide;return m;}
  function gardenSpot(x,z,radius,maxSearch){
   const clearance=radius+.32;
-  const clear=(a,b)=>Math.abs(a)<EDGE-radius&&Math.abs(b)<EDGE-radius&&!overlapsPavement(paved,a,b,clearance)&&!blocked(a,b,obstacles,clearance)&&!plantFootprints.some(p=>Math.hypot(a-p.x,b-p.z)<clearance+p.r+.12);
+  const clear=(a,b)=>Math.abs(a)<EDGE-radius&&Math.abs(b)<EDGE-radius&&!overlapsPavement(paved,a,b,clearance)&&!blocked(a,b,obstacles,clearance)&&!plantFootprints.some(p=>Math.hypot(a-p.x,b-p.z)<clearance+p.r+.12)&&outdoorApproachClear(a,b,clearance,outdoorPoints);
   if(clear(x,z))return {x,z,r:clearance};
   for(let r=.45;r<=maxSearch;r+=.45)for(let i=0;i<24;i++){const a=i*Math.PI/12,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;if(clear(xx,zz))return {x:xx,z:zz,r:clearance};}
   return null;
@@ -435,7 +435,7 @@ async function startScene(){
    signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic Hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
  }
- if(estate){const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved});productionPoints=outdoorProductionPoints(estate.role,fixtures).filter(p=>!blocked(p.x,p.z,obstacles,.44));outdoorPoints=[...outdoorWorkPoints(estate.role,fixtures),...productionPoints,...outdoorServicePoints(estate.role,fixtures),...gardenSeatPoints(estate.role,fixtures)].filter(p=>!blocked(p.x,p.z,obstacles,.44));renderMinimap(outdoorPoints);renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
+ if(estate){const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved});const usable=usableOutdoorPoints(estate.role,fixtures,obstacles);productionPoints=usable.production;outdoorPoints=usable.points;renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
  // Reserve built fixtures first, then larger trees, then shrubs. All
  // vegetation shares the actual road and plaza geometry clearance.
  for(const [x,z] of (full?[[-3.8,17],[3.8,17]]:[[-3.8,17],[3.8,17],[-21,0],[21,0]]))lamp(x,z);
@@ -446,6 +446,7 @@ async function startScene(){
  for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]])bush(x+1.5,z+.6,.68);
  // Every walkable edge now has a physical-looking boundary just beyond the
  // avatar's existing center clamp. The farm arch still links to the farm scene.
+ if(estate){outdoorPoints=outdoorPoints.filter(p=>!blocked(p.x,p.z,obstacles,.44));productionPoints=productionPoints.filter(p=>outdoorPoints.includes(p));renderMinimap(outdoorPoints);renderer.domElement.dataset.estateOutdoorPoints=outdoorPoints.map(p=>p.id).join(",");}
  const boundary=EDGE+.50,spans=18,postGeo=new T.BoxGeometry(1,1,1),rail=new T.InstancedMesh(postGeo,mat(0xa98956),20),posts=new T.InstancedMesh(postGeo,mat(0x765338),110),stoneFoot=new T.InstancedMesh(postGeo,mat(0xb8ac8c),10);
  const fenceGaps=side=>{const gaps=[];if((!estate&&!v012&&side===0)||(estate&&side===3))gaps.push({center:0,half:2.5});if(v012&&!estate&&side<2)for(const s of STATIONS.filter(s=>s.portal&&s.yaw&&Math.sign(s.x)===(side===0?-1:1)))gaps.push({center:worldPos(s.z),half:2.5});return gaps.sort((a,b)=>a.center-b.center);};
  const postDummy=new T.Object3D();let ri=0,pi=0,fi=0;

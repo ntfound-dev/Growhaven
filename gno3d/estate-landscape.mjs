@@ -4,7 +4,7 @@ import {blocked} from "./rooms.mjs";
 const fixture=(kind,x,z,r,args=[])=>({kind,x,z,r,args});
 export function estateLandscape(role){
  if(role==="Chef")return [
-  fixture("teaShelter",4.8,-18,2.65),fixture("pantryShelter",-19,-5,2.65),fixture("recipeWell",-4.5,-20,1.25),
+  fixture("teaShelter",4.8,-18,2.65),fixture("pantryShelter",-20,-17,2.65),fixture("recipeWell",-4.5,-20,1.25),
   fixture("gardenTable",-18,14,1.9),fixture("gardenTable",-18,19,1.9),
   fixture("flowers",-21,14,1.2,[Math.PI/2,1.9]),fixture("flowers",-21,19,1.2,[Math.PI/2,1.9]),
   fixture("lamp",-14.8,16.5,.35),fixture("bench",5,-13.5,1.1),
@@ -65,4 +65,15 @@ export function outdoorServicePoints(role,placed){
 export function gardenSeatPoints(role,placed){
  if(role!=="Chef")return [];
  return placed.filter(f=>f.kind==="gardenTable").flatMap(f=>[-1,1].map(side=>({id:"garden-"+f.x+"-"+f.z+"-"+side,label:"Garden chair",kind:"sit",facility:"well",garden:true,outside:true,x:f.x+side*2.05,z:f.z,seatX:f.x+side*1.12,seatZ:f.z,seatY:.58,yaw:-side*Math.PI/2})));
+}
+
+// Reserve clear approach zones for decorative vegetation without adding
+// invisible collision walls or counting them as plants.
+export function outdoorApproachClear(x,z,radius,points){
+ return points.every(p=>Math.hypot(x-p.x,z-p.z)>=radius+1.1);
+}
+export function usableOutdoorPoints(role,placed,obstacles){
+ const free=p=>!blocked(p.x,p.z,obstacles,.44);
+ const production=outdoorProductionPoints(role,placed).filter(free);
+ return {production,points:[...outdoorWorkPoints(role,placed),...production,...outdoorServicePoints(role,placed),...gardenSeatPoints(role,placed)].filter(free)};
 }

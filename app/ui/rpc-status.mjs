@@ -1,6 +1,6 @@
 import {subscribeRpcConnection} from "../chain/gno-rpc.mjs";
 
-const labels={connected:"Connected",reconnecting:"Reconnecting…",unavailable:"RPC unavailable"};
+const labels={connected:"Connected",reconnecting:"Reconnecting…",unavailable:"Connection lost"};
 export function mountRpcStatus(host,{onReconnect}={}){
  if(!host)return ()=>{};
  const doc=host.ownerDocument,indicator=doc.createElement("small");

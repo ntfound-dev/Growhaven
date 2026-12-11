@@ -6,6 +6,7 @@ const home=document.getElementById("village-loading-home");
 let ready=false;
 function fail(){
  if(ready)return;
+ loading.dataset.state="error";
  message.textContent="The village could not finish loading. Try again or return to the main menu.";
  reload.hidden=false;home.hidden=false;
 }

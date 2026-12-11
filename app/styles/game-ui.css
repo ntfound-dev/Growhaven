@@ -44,14 +44,45 @@
 }
 @media(prefers-reduced-motion:reduce){.village-game-dialog button{transition:none}}
 
-/* Animate the surface once, never individual inventory rows or network updates.
-   Individual translate preserves existing transforms and does not change layout. */
-@keyframes game-surface-enter{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+/* Shared motion for native dialogs and in-world sheets.
+   Never animate canvas, data rows or wallet state itself. */
+@keyframes game-surface-enter{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes game-sheet-fade{from{opacity:0}to{opacity:1}}
+@keyframes game-loading-sweep{from{transform:translateX(-110%)}to{transform:translateX(275%)}}
 @media(prefers-reduced-motion:no-preference){
- .village-game-dialog[open]:not(.auto-sign-dialog),.grow-exchange[open],#station-panel:not([hidden]):not(.quest-surface){animation:game-surface-enter var(--game-motion-enter) var(--game-motion-ease) both}
- :is(.village-game-dialog,.grow-exchange,#station-panel) :is(button,a){transition:background-color var(--game-motion-control) ease,color var(--game-motion-control) ease,border-color var(--game-motion-control) ease,transform 100ms ease}
+ dialog[open]{animation:game-surface-enter var(--game-motion-enter) var(--game-motion-ease) both}
+ dialog.auto-sign-dialog[open],#station-panel:not([hidden]){animation:game-sheet-fade var(--game-motion-enter) var(--game-motion-ease) both}
+ dialog[open]::backdrop{animation:game-sheet-fade var(--game-motion-enter) ease both}
+ :is(dialog,#station-panel,.storage-notice,.player-account,.movement,#village-game-hud) :is(button,a){transition:background-color var(--game-motion-control) ease,color var(--game-motion-control) ease,border-color var(--game-motion-control) ease,transform 120ms var(--game-motion-ease)}
+ .session-active-summary:not([hidden]),.village-session-warning:not([hidden]){animation:game-sheet-fade var(--game-motion-control) ease both}
+}
+/* Modern browsers can retain the top layer for the visual exit without delaying
+   native close(), focus return, consent checks or transaction processing. */
+@supports (transition-behavior:allow-discrete) and (overlay:auto){
+ @media(prefers-reduced-motion:no-preference){
+  dialog{
+   opacity:0;translate:0 8px;pointer-events:none;
+   transition:opacity var(--game-motion-exit) ease,translate var(--game-motion-exit) ease,display var(--game-motion-exit) allow-discrete,overlay var(--game-motion-exit) allow-discrete;
+  }
+  dialog[open]{
+   animation:none;opacity:1;translate:0 0;pointer-events:auto;
+   transition:opacity var(--game-motion-enter) var(--game-motion-ease),translate var(--game-motion-enter) var(--game-motion-ease),display var(--game-motion-enter) allow-discrete,overlay var(--game-motion-enter) allow-discrete;
+  }
+  dialog.auto-sign-dialog{translate:0 0}
+  dialog::backdrop{opacity:0;pointer-events:none;transition:opacity var(--game-motion-exit) ease,display var(--game-motion-exit) allow-discrete,overlay var(--game-motion-exit) allow-discrete}
+  dialog[open]::backdrop{animation:none;opacity:1;pointer-events:auto;transition-duration:var(--game-motion-enter)}
+  @starting-style{
+   dialog[open]{opacity:0;translate:0 10px}
+   dialog.auto-sign-dialog[open]{translate:0 0}
+   dialog[open]::backdrop{opacity:0}
+  }
+  #village-loading,#entry-screen{
+   opacity:1;transition:opacity var(--game-motion-enter) var(--game-motion-ease),display var(--game-motion-enter) allow-discrete;
+  }
+  #village-loading[hidden],body:not(.entry-loading) #entry-screen{opacity:0;pointer-events:none}
+ }
 }
 @media(prefers-reduced-motion:reduce){
- .village-game-dialog,.grow-exchange,#station-panel{animation:none}
- :is(.village-game-dialog,.grow-exchange,#station-panel) :is(button,a){transition:none}
+ dialog,dialog[open],dialog::backdrop,#station-panel,#village-loading,#entry-screen{animation:none;transition:none}
+ :is(dialog,#station-panel,.storage-notice,.player-account,.movement,#village-game-hud) :is(button,a){transition:none}
 }

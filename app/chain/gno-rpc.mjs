@@ -58,13 +58,33 @@ export function parseSnapshot(text) {
   });
   return {claimed:true,coins,seeds,wheat,plots};
 }
+// Shared browser health for every reader. Recovery probes are read-only;
+// no signing request or transaction submission is ever replayed.
+let connectionState="reconnecting",retryTimer=null,retryAttempt=0,probe=null;
+const recoveryDelays=[1000,3000,8000,15000,30000];
+export const rpcConnectionState=()=>connectionState;
+function stopRecovery(){if(retryTimer!==null)clearTimeout(retryTimer);retryTimer=null;retryAttempt=0;connectionState="connected";}
+function scheduleRecovery(check){
+ if(retryTimer!==null||probe)return;
+ connectionState=retryAttempt>=3?"unavailable":"reconnecting";
+ const delay=recoveryDelays[Math.min(retryAttempt++,recoveryDelays.length-1)];
+ retryTimer=setTimeout(async()=>{
+  retryTimer=null;probe=Promise.resolve().then(check);
+  try{await probe;stopRecovery();}catch{/* Keep the previous verified display. */}
+  finally{probe=null;if(connectionState!=="connected")scheduleRecovery(check);}
+ },delay);
+}
 export function createRpc(fetcher=globalThis.fetch) {
+  const shared=typeof window!=="undefined"&&fetcher===globalThis.fetch;
   async function request(method,params={}) {
     const url=new URL(GNO_RPC+"/"+method);
     for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
-    const response=await fetcher(url,{cache:"no-store",signal:AbortSignal.timeout(15000)});
-    if(!response.ok)throw Error("Gno RPC HTTP "+response.status);
-    const body=await response.json();
+    let body;
+    try{
+      const response=await fetcher(url,{cache:"no-store",signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Error("Gno RPC HTTP "+response.status);
+      body=await response.json();
+    }catch(error){if(shared)scheduleRecovery(status);throw error;}
     if(body.error) {
       const err=Error(String(body.error.message??"Gno RPC error"));
       err.notFound=method==="tx"&&body.error.code===-32603&&/Could not find tx result/.test(JSON.stringify(body.error));
@@ -74,11 +94,14 @@ export function createRpc(fetcher=globalThis.fetch) {
     return body.result;
   }
   async function status() {
-    const result=await request("status");
-    if(result.node_info?.network!==GNO_CHAIN_ID||result.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Gno network");
-    const height=Number(result.sync_info.latest_block_height);
-    if(!Number.isSafeInteger(height)||height<1)throw Error("Invalid block height");
-    return {chainId:GNO_CHAIN_ID,height};
+    try{
+      const result=await request("status");
+      if(result.node_info?.network!==GNO_CHAIN_ID||result.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Gno network");
+      const height=Number(result.sync_info.latest_block_height);
+      if(!Number.isSafeInteger(height)||height<1)throw Error("Invalid block height");
+      if(shared)stopRecovery();
+      return {chainId:GNO_CHAIN_ID,height};
+    }catch(error){if(shared){connectionState="reconnecting";scheduleRecovery(status);}throw error;}
   }
   async function readFarm(realm,account) {
     if(!validRealm(realm)||!validAddress(account))throw Error("Invalid Gno realm or account");

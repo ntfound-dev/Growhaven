@@ -83,6 +83,7 @@ let questBoards=null;
 const isQuestRanking=()=>v012&&selected?.id==="quests"&&["rankings","referral"].includes(stationView);
 const isRanking=()=>isQuestRanking()||(!v012&&selected?.id==="ranks");
 function renderViews(){
+ exchange?.refreshWorld();
  const pending=trading.state().pending,animal=selected?.id==="assets",land=full&&animal&&stationView==="land",merchant=full&&["market","quests"].includes(selected?.id)&&!isQuestRanking();if(animal&&!full&&!pending&&stationView==="actions")stationView="browse";const indoor=!!selected?.room;const actionable=indoor||["market","quests","well","assets"].includes(selected?.id);
  const collection=full&&animal&&stationView==="registry";trading.setCollectionView(collection);
  const actions=portalEstate(selected)?false:indoor?near===selected.id:collection||land||merchant||(animal?(stationView==="legacy"||full&&stationView==="actions"):actionable&&stationView==="actions");

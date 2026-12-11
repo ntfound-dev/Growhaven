@@ -17,3 +17,14 @@
 .grow-exchange .exchange-review [data-field=terms]{white-space:pre-line}
 .grow-exchange .exchange-review .exchange-warning{padding:10px;border:1px solid var(--paper-warning-line);border-radius:7px;background:var(--paper-warning);color:var(--paper-warning-ink)}
 .grow-exchange .exchange-review pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.4 var(--paper-body);margin:0}
+
+/* Selling is a player action, not a developer disclosure. Keep the form inline. */
+.grow-exchange .exchange-form[data-field=publish]>summary{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 10px;border:2px solid var(--paper-primary-line);border-bottom-width:4px;border-radius:var(--game-compact-action-radius);background:var(--paper-primary);color:var(--paper-on-wood);font:700 16px/1.2 var(--paper-display);text-align:center;list-style:none}
+.grow-exchange .exchange-form[data-field=publish]>summary::-webkit-details-marker{display:none}
+.grow-exchange .exchange-form[data-field=publish]>summary::before{content:"+";font:700 19px var(--paper-body);margin-right:7px}
+.grow-exchange .exchange-form[data-field=publish][open]>summary::before{content:"−"}
+.grow-exchange .exchange-form[data-field=publish][open]>summary{background:var(--paper-wood);border-color:var(--paper-ink)}
+.exchange-sell-preview{display:flex;align-items:center;gap:8px;color:var(--paper-muted);font:600 13px/1.3 var(--paper-body)}
+.exchange-sell-preview:not(:has(img:not([hidden]))){display:none}
+.exchange-sell-preview img{width:48px;height:48px;object-fit:contain}
+.grow-exchange [data-field=sell-empty]{margin:8px 0;color:var(--paper-muted);font:13px/1.4 var(--paper-body)}

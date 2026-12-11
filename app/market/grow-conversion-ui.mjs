@@ -1,7 +1,7 @@
 import {formatMicro} from "../chain/market-v012-reader.mjs";
 import {marketArt} from "./market-art.mjs";
 
-const growArt="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="33" fill="#56734B" stroke="#1F3A16" stroke-width="5"/><circle cx="48" cy="48" r="27" fill="none" stroke="#A6BC79" stroke-width="2"/><path d="M48 68V39" stroke="#FBEFC9" stroke-width="5" stroke-linecap="round"/><path d="M48 53Q24 52 27 31Q49 29 48 53M48 44Q47 23 68 26Q72 47 48 49" fill="#D4E4AA"/></svg>');
+export const growArt="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="33" fill="#56734B" stroke="#1F3A16" stroke-width="5"/><circle cx="48" cy="48" r="27" fill="none" stroke="#A6BC79" stroke-width="2"/><path d="M48 68V39" stroke="#FBEFC9" stroke-width="5" stroke-linecap="round"/><path d="M48 53Q24 52 27 31Q49 29 48 53M48 44Q47 23 68 26Q72 47 48 49" fill="#D4E4AA"/></svg>');
 export function renderGrowConversion(root,{quote,busy,locked,walletConnected,onReview}){
  const doc=root.ownerDocument;
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};

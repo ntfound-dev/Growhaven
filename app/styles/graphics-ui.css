@@ -9,6 +9,6 @@ body:has(#station-panel:not([hidden]))>.graphics-menu{display:none}
 
 #village-game-menu #village-graphics-host>.graphics-menu{position:static;width:100%;max-width:none;margin:0;background:transparent;color:var(--paper-ink);border:0;border-radius:0;box-shadow:none;font:14px/1.4 var(--paper-body)}
 #village-game-menu #village-graphics-host .graphics-content{position:static;width:auto;padding:0 0 8px;background:transparent}
-#village-game-menu #village-graphics-host :is(.graphics-label,small,summary){color:var(--paper-muted);font-size:14px}
-#village-game-menu #graphics-quality button{min-height:44px;background:var(--paper-chip);color:var(--paper-muted);border:1px solid transparent;border-radius:999px;font:650 14px/1.2 var(--paper-body)}
+#village-game-menu #village-graphics-host :is(.graphics-label,small,summary){color:var(--paper-muted);font-size:12px}
+#village-game-menu #graphics-quality button{min-height:42px;background:var(--paper-chip);color:var(--paper-muted);border:1px solid var(--paper-line);border-radius:8px;font:650 12px/1.2 var(--paper-body)}
 #village-game-menu #graphics-quality button[aria-pressed=true]{background:var(--paper-gold);color:var(--paper-ink);border-color:var(--paper-gold-line)}

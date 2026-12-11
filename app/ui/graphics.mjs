@@ -7,6 +7,7 @@ export function mountGraphics(budget,renderer,sun,{mobile=false,host=document.bo
  const root=document.createElement("details");root.className="graphics-menu";root.id="graphics-menu";
  root.innerHTML='<summary aria-label="Graphics settings"><span aria-hidden="true">⚙</span><span>Graphics</span></summary><div class="graphics-content"><span class="graphics-label">Graphics quality</span><div id="graphics-quality" role="group" aria-label="Graphics quality"><button type="button" data-quality="auto">Auto</button><button type="button" data-quality="low">Low</button><button type="button" data-quality="medium">Medium</button><button type="button" data-quality="high">High</button></div><details class="graphics-diagnostics"><summary>Performance details</summary><small id="fps-counter">— FPS</small><small id="graphics-detail">Measuring…</small></details></div>';
  host.prepend(root);
+ if(host.id==="village-graphics-host"){root.open=true;root.querySelector("summary").hidden=true;}
  const choices=[...root.querySelectorAll("[data-quality]")],counter=root.querySelector("#fps-counter"),detail=root.querySelector("#graphics-detail");
 
  budget.bindQuality(mode=>{

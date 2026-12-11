@@ -1,3 +1,5 @@
+import {marketArt} from "../market/market-art.mjs";
+import {growArt} from "../market/grow-conversion-ui.mjs";
 import {mountAdventureBag} from "../player/adventure-inventory.mjs";
 import {createRpc,GROW_REALM} from "../chain/gno-rpc.mjs";
 import {parseGrowAmount,GROW_MAX} from "../chain/grow-contract.mjs";
@@ -9,9 +11,10 @@ import {releaseHome} from "../chain/release-route.mjs";
 export const cameraSettings=(yaw,zoom,indoors=false)=>({yaw:indoors?0:yaw,zoom:Math.max(.75,Math.min(indoors?1.15:1.35,zoom))});
 export function mountVillageHUD({doc=document,full,v012,release,estate,trading,openDirectory,openMap,showFeed,guideToExit,guideToReferral,openVisits}){
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-actions"),session=el("village-session-dialog");
- let yaw=0,zoom=1,menuPage="home",growRequest=0,growAccount=null;
+ let yaw=0,zoom=1,menuPage="home",growRequest=0,growAccount=null,drawPortrait=null;
+ for(const img of menu.querySelectorAll("[data-currency-art]"))img.src=img.dataset.currencyArt==="coin"?marketArt("coins"):growArt;
  const inventoryView=mountAdventureBag(el("adventure-bag")),pages=[...menu.querySelectorAll("[data-menu-page]")];
- function selectMenu(page){menuPage=page;for(const p of pages)p.hidden=p.dataset.menuPage!==page;el("village-menu-title").textContent=({home:"Menu",wallet:"Wallet",character:"Character",inventory:"Inventory",community:"Community",settings:"Settings"})[page];menu.scrollTop=0;if(page==="inventory"){inventoryView.reset();refresh();}if(page==="settings"){const graphics=el("graphics-menu");if(graphics)graphics.open=true;}if(page==="wallet")refresh();}
+ function selectMenu(page){menuPage=page;for(const p of pages)p.hidden=p.dataset.menuPage!==page;el("village-menu-title").textContent=({home:"Menu",wallet:"Wallet",character:"Character",inventory:"Inventory",community:"Community",settings:"Settings"})[page];menu.scrollTop=0;if(page==="inventory"){inventoryView.reset();refresh();}if(page==="settings"){const graphics=el("graphics-menu");if(graphics)graphics.open=true;}if(page==="wallet"||page==="character")refresh();}
  for(const b of menu.querySelectorAll("[data-menu-open]"))b.onclick=()=>selectMenu(b.dataset.menuOpen);
  for(const b of menu.querySelectorAll("[data-menu-back]"))b.onclick=()=>selectMenu("home");
  el("village-profile-link").href=releaseHome(release);
@@ -33,7 +36,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  const dialogs=[menu,session],cameraTrigger=el("village-camera-toggle");
  const setCameraOpen=open=>{camera.hidden=!open;cameraTrigger.setAttribute("aria-expanded",String(open));};
  const open=d=>{setCameraOpen(false);for(const other of dialogs)if(other!==d&&other.open)other.close();if(!d.open)d.showModal();};
- for(const [id,d] of [["village-menu-toggle",menu],["village-session-toggle",session]])el(id).onclick=()=>{refresh();if(d===menu){for(const detail of menu.querySelectorAll("details"))detail.open=false;selectMenu("home");void refreshGrow();}else{trading.refreshSession?.();session.scrollTop=0;}open(d);};
+ for(const [id,d] of [["village-menu-toggle",menu],["village-session-toggle",session]])el(id).onclick=()=>{refresh();if(d===menu){for(const detail of menu.querySelectorAll("details"))detail.open=false;selectMenu("home");void refreshGrow();}else{trading.refreshSession?.();session.scrollTop=0;}open(d);if(d===menu)refresh();};
  for(const d of dialogs){d.querySelector("[data-close]").onclick=()=>d.close();d.addEventListener("close",()=>root.querySelector('[aria-controls="'+d.id+'"]')?.focus());}
  cameraTrigger.onclick=()=>setCameraOpen(camera.hidden);
  doc.addEventListener("pointerdown",e=>{if(!camera.hidden&&!camera.contains(e.target)&&!cameraTrigger.contains(e.target))setCameraOpen(false);});
@@ -43,7 +46,6 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  el("village-menu-feed").hidden=!!estate;
  el("village-menu-connect").onclick=()=>el("village-connect").click();
  const syncWallet=async()=>{if(trading.state().scope)await trading.sync();else await trading.resume();await refreshGrow();};
- el("village-menu-sync").onclick=()=>void syncWallet();
  el("adventure-wallet-refresh").onclick=()=>void syncWallet();
  el("adventure-copy-address").onclick=async()=>{const account=trading.state().scope?.account;if(!account)return;try{await doc.defaultView.navigator.clipboard.writeText(account);el("adventure-copy-status").textContent="Address copied.";}catch{el("adventure-copy-status").textContent="Select the address to copy it.";}};
  el("village-menu-wallet-review").onclick=()=>{menu.close();el("village-wallet-hud").click();};
@@ -60,19 +62,22 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   el("village-menu-role").textContent=(role??"Profession not selected")+" · "+(estate?estate.title:"Public Village");
   el("village-profile-name").textContent=character?.username??"Your character";
   el("village-profile-role").textContent=role??"Profession not selected";
-  const avatar=el("village-menu-avatar");avatar.hidden=!character;el("village-menu-avatar-placeholder").hidden=!!character;
-  if(character){const src="./assets/farmer-"+(character.gender==="female"?"female":"male")+".webp";if(avatar.getAttribute("src")!==src)avatar.src=src;}
-  const characterArt=el("adventure-character-art");characterArt.hidden=!character;el("adventure-character-placeholder").hidden=!!character;if(character&&characterArt.getAttribute("src")!==avatar.getAttribute("src"))characterArt.src=avatar.getAttribute("src");
+  const avatar=el("village-menu-avatar"),characterArt=el("adventure-character-art");
+  const gender=character?.gender;
+  if(menu.open){
+   const ready=!!gender&&!!drawPortrait?.(avatar,gender);
+   avatar.hidden=!ready;el("village-menu-avatar-placeholder").hidden=ready;
+   if(menuPage==="character"){const shown=!!gender&&!!drawPortrait?.(characterArt,gender);characterArt.hidden=!shown;el("adventure-character-placeholder").hidden=shown;el("adventure-character-caption").hidden=!shown;}
+  }
   for(const row of el("adventure-needs").querySelectorAll("[data-need]")){const n=profile?.needs?.[row.dataset.need],meter=row.querySelector("meter"),known=Number.isFinite(n)&&n>=0&&n<=100;meter.hidden=!known;if(known)meter.value=n;row.querySelector("strong").textContent=known?n+"/100":"—";}
   if(menuPage==="inventory")inventoryView.render(profile);
   if(growAccount!==(s.scope?.account??null)){growRequest++;growAccount=null;showGrow("—");if(menu.open&&s.scope)void refreshGrow();}
   const text=s.scope?(s.busy?"Working…":s.pending?"Review pending transaction":inv?.claimed?"Wallet connected":"Claim or sync your farm"):"Wallet not connected";
   el("village-menu-wallet-status").textContent=text;el("adventure-wallet-state").textContent=text;el("adventure-wallet-refresh").disabled=!!s.busy||!!s.pending;el("adventure-copy-address").disabled=!s.scope;
-  el("village-menu-account").textContent=s.scope?s.scope.account:"Not connected";
+  const account=el("village-menu-account");account.textContent=s.scope?s.scope.account.slice(0,10)+"…"+s.scope.account.slice(-6):"Not connected";account.title=s.scope?.account??"";
   el("village-menu-wallet-status").dataset.connected=String(!!s.scope&&!s.pending&&!s.busy);
   el("village-wallet-details").hidden=false;
   el("village-menu-connect").hidden=!!s.scope;el("village-menu-connect").disabled=!!s.busy||!!s.pending;
-  el("village-menu-sync").disabled=!s.scope||!!s.busy||!!s.pending;
   el("village-menu-wallet-review").hidden=!s.pending;
   el("village-menu-coins").textContent=profile?.inventory?.claimed?String(profile.inventory.coins):"—";el("adventure-wallet-coin").textContent=el("village-menu-coins").textContent;
   if(estate){const profile=(s.pending?s.displayData:null)??s.data??s.displayData;renderResourceMetrics(resourceCells,professionResources(estate.role,!!profile?.inventory?.claimed,profile?.inventory,profile?.business?.stock));}
@@ -82,5 +87,5 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   // Session feedback is rendered by the signed controller, never copied from bag status.
  }
  el("village-session-connect").onclick=()=>void trading.connect(true);
- return {refresh,updateQuestHint,dialogsOpen:()=>menu.open||session.open,camera:indoors=>cameraSettings(yaw,zoom,indoors),graphicsHost:full?el("village-graphics-host"):doc.body};
+ return {refresh,bindPortrait(fn){drawPortrait=fn;if(menu.open)refresh();},updateQuestHint,dialogsOpen:()=>menu.open||session.open,camera:indoors=>cameraSettings(yaw,zoom,indoors),graphicsHost:full?el("village-graphics-host"):doc.body};
 }

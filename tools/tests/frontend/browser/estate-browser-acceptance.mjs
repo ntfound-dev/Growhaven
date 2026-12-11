@@ -40,7 +40,7 @@ async function captureHud(page,name,viewport={width:360,height:800}){
  const info=await page.locator("#village-game-hud").evaluate(e=>{
   const visible=b=>b.getClientRects().length&&getComputedStyle(b).visibility!=="hidden";
   const rect=b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
-  const buttons=[...e.querySelectorAll("button:not(.farm-hud-disclosure)")].filter(visible).map(b=>{
+  const buttons=[...e.querySelectorAll("#village-menu-toggle,#village-right-tools button")].filter(visible).map(b=>{
    const s=getComputedStyle(b),icon=b.querySelector("svg");
    return {id:b.id,...rect(b),bg:s.backgroundColor,border:s.borderTopWidth,edge:s.borderBottomWidth,font:s.fontSize,icon:icon?rect(icon):null};
   });
@@ -54,9 +54,9 @@ async function captureHud(page,name,viewport={width:360,height:800}){
  assert.equal(info.width,viewport.width);assert.equal(info.height,viewport.height);
  for(const b of info.buttons){
   assert.equal(b.bg,"rgb(107, 74, 43)");assert.equal(b.border,"2px");assert.equal(b.edge,"4px");
-  assert.equal(b.font,info.compact?"12px":"14px");
+  assert.equal(b.font,"12px",b.id+" font");
   assert.ok(b.left>=0&&b.right<=info.width&&b.bottom<=info.height,JSON.stringify(b));
-  if(info.compact){assert.equal(b.height,38);assert.equal(b.icon?.width,16);assert.equal(b.icon?.height,16);}
+  if(info.compact){assert.equal(b.height,38,b.id+" height");assert.equal(b.icon?.width,16);assert.equal(b.icon?.height,16);}
  }
  assert.ok(info.dock.left>=0&&info.dock.right<=info.width);
  assert.equal(await page.locator("#near-station").evaluate(e=>e.closest("button")===null),true);

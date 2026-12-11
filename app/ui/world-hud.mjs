@@ -32,7 +32,12 @@ export function installResourceDisclosure(doc,bag){
  toggle.id="farm-resource-toggle";toggle.className="farm-hud-disclosure";
  if(camera)camera.id="farm-camera-dock";
  bag.before(group);group.append(bag,toggle);
- return installHudVisibility(doc,toggle,{key:"growhaven-farm-resources-v1",targets:camera?[bag,camera]:[bag],label:"resources and game tools"});
+ return installHudVisibility(doc,toggle,{key:"growhaven-farm-resources-v1",targets:camera?[bag,camera]:[bag],label:"resources and game tools",onChange:visible=>{
+  if(visible)return;
+  for(const id of ["farm-map-toggle","farm-camera-toggle"]){
+   const trigger=doc.getElementById(id);if(trigger?.getAttribute("aria-expanded")==="true")trigger.click();
+  }
+ }});
 }
 
 function installLocationDisclosure(doc,brand,menu,closeMenu){

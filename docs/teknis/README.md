@@ -7,6 +7,7 @@
 - [Wallet and auto-sign](wallet-autosign.md)
 - [Marketplace and security](marketplace.md)
 - [Multiplayer](multiplayer.md)
+- [Local development and testing](local-development.md)
 - [Testing and deployment](deployment.md)
 - [Legacy archive](legacy/README.md)
 

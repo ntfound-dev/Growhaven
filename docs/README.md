@@ -10,6 +10,6 @@
 
 ## Developers
 
-[Technical documentation](teknis/README.md) · [Release status](teknis/current-status.md) · [Legacy archive](teknis/legacy/README.md)
+[Local development and testing](teknis/local-development.md) · [Technical documentation](teknis/README.md) · [Release status](teknis/current-status.md) · [Legacy archive](teknis/legacy/README.md)
 
 [Tests](../tools/tests/README.md) · [Development scripts](../tools/script/README.md) · [Release tools](../tools/release/README.md) · [CI workflows](../.github/workflows/README.md)

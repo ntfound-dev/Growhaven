@@ -15,7 +15,7 @@ make install
 make fe
 ```
 
-Use `make help` for backend, API, smart contract and local test commands. See [local development](tools/script/README.md) for prerequisites.
+Use `make help` for backend, API, smart contract and local test commands. See [local development and testing](docs/teknis/local-development.md) for prerequisites.
 
 Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
 

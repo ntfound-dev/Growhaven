@@ -1,6 +1,6 @@
 # Testing and deployment
 
-Node.js 24 recommended.
+For workstation setup, Redis integration and native Gno tests, follow [local development and testing](local-development.md). Node.js 24 recommended.
 
 ```sh
 npm ci

@@ -17,7 +17,7 @@ export function createVillageSession(api=createWorldWallet(),barterReader=null,{
  const identityAccount=()=>scope?.account??(api.walletIdentity?.().state==="connected"?api.walletIdentity().account:null);
  const character=()=>{const account=identityAccount();return data?.character?.owner===account?data.character:displayData?.character?.owner===account?displayData.character:appearance?.owner===account?appearance:null;};
  async function readAppearance(){const account=identityAccount();if(!account){appearance=null;return;}if(appearance?.owner!==account)appearance=null;if(typeof barterReader?.character!=="function"||character())return;try{const next=await barterReader.character(account);if(identityAccount()===account&&next?.owner===account)appearance=next;}catch{/* An unavailable profile is not a different gender. */}}
- async function open(mode){data=null;displayData=null;conversion=null;land=null;scope=null;try{scope=await api[mode]();if(!pending())await Promise.all([load(),readAppearance()]);else await readAppearance();}catch(e){await readAppearance();throw e;}}
+ async function open(mode){data=null;displayData=null;conversion=null;land=null;scope=null;try{scope=await api[mode]();}catch(e){await readAppearance();throw e;}const identity=readAppearance();try{if(!pending())await load();}finally{await identity;}}
  const state=()=>({scope,data,displayData,busy,conversion,land,character:character(),pending:pending(),...(api.walletIdentity?{walletIdentity:api.walletIdentity()}:{}),gameplay:api.sessionStatus?.()??{available:false}});
  async function task(fn){if(busy)throw Error("Another request is in progress");busy=true;try{return await fn();}finally{busy=false;}}
  async function preview(){

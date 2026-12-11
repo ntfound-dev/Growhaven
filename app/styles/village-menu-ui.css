@@ -1,13 +1,13 @@
 /* Adventurer menu: shared timber shell, compact identity and two-column actions. */
-#village-game-menu{width:min(322px,calc(100vw - 24px));max-height:min(420px,78dvh)}
-#village-game-menu>header h2{font-size:20px}
-#village-game-menu :is(button,a){display:flex;align-items:center;justify-content:center;text-decoration:none}
-#village-game-menu svg{width:20px;height:20px;flex:none}
+:is(#village-game-menu,#farm-adventure-menu){width:min(322px,calc(100vw - 24px));max-height:min(420px,78dvh)}
+:is(#village-game-menu,#farm-adventure-menu)>header h2{font-size:20px}
+:is(#village-game-menu,#farm-adventure-menu) :is(button,a){display:flex;align-items:center;justify-content:center;text-decoration:none}
+:is(#village-game-menu,#farm-adventure-menu) svg{width:20px;height:20px;flex:none}
 .adventure-home,.adventure-page{display:grid;gap:8px;padding:10px 12px}
 .adventure-profile{display:flex;align-items:center;gap:10px}
 .adventure-portrait{width:58px;height:58px;flex:none;display:grid;place-items:center;background:#d9ddba;border:1px solid var(--paper-line);border-radius:10px;overflow:hidden;color:var(--paper-wood)}
 .adventure-portrait canvas{width:100%;height:100%;object-fit:cover}
-#village-game-menu .adventure-portrait svg{width:34px;height:34px}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-portrait svg{width:34px;height:34px}
 .adventure-identity{display:grid;gap:2px;min-width:0}
 .adventure-identity>strong{font:700 17px/1.2 var(--paper-display);overflow-wrap:anywhere}
 .adventure-identity small{font:12px/1.3 var(--paper-body);color:var(--paper-muted);overflow-wrap:anywhere}
@@ -19,41 +19,41 @@
 .menu-coin b{font:700 15px/1.2 var(--paper-display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .menu-coin svg{color:var(--paper-reward)}
 .grow-balance svg{color:var(--paper-primary)}
-#village-game-menu .menu-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0;padding:0}
-#village-game-menu .menu-destinations button{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:6px 4px;border:1px solid var(--paper-line);border-bottom-width:3px;border-radius:8px;background:var(--paper-chip);color:var(--paper-ink);font:650 13px/1.2 var(--paper-body);box-shadow:none}
-#village-game-menu .menu-destinations svg{width:23px;height:23px;color:var(--paper-wood)}
-#village-game-menu .menu-destinations button:active{transform:translateY(1px)}
-#village-game-menu .adventure-back{justify-content:flex-start;min-height:36px;border:0;background:none;box-shadow:none;color:var(--paper-wood);font:650 13px var(--paper-body);padding:0}
-#village-game-menu .village-menu-wallet{display:grid;gap:8px}
-#village-game-menu .adventure-character{display:grid;gap:8px}
+:is(#village-game-menu,#farm-adventure-menu) .menu-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0;padding:0}
+:is(#village-game-menu,#farm-adventure-menu) .menu-destinations button{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:6px 4px;border:1px solid var(--paper-line);border-bottom-width:3px;border-radius:8px;background:var(--paper-chip);color:var(--paper-ink);font:650 13px/1.2 var(--paper-body);box-shadow:none}
+:is(#village-game-menu,#farm-adventure-menu) .menu-destinations svg{width:23px;height:23px;color:var(--paper-wood)}
+:is(#village-game-menu,#farm-adventure-menu) .menu-destinations button:active{transform:translateY(1px)}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-back{justify-content:flex-start;min-height:36px;border:0;background:none;box-shadow:none;color:var(--paper-wood);font:650 13px var(--paper-body);padding:0}
+:is(#village-game-menu,#farm-adventure-menu) .village-menu-wallet{display:grid;gap:8px}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-character{display:grid;gap:8px}
 .adventure-recovery:has(button:not([hidden])){padding:0 12px 10px}
-#village-game-menu summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 0;cursor:pointer;list-style:none;color:var(--paper-muted);font:650 14px/1.4 var(--paper-body)}
-#village-game-menu summary::-webkit-details-marker{display:none}
-#village-game-menu summary::after{content:"+";font-size:18px;margin-left:auto}
-#village-game-menu details[open]>summary::after{content:"−"}
-#village-game-menu :is(#network,#village-menu-account){display:block;margin:0 0 4px;font:12px/1.4 var(--paper-body);color:var(--paper-muted);overflow-wrap:anywhere}
-#village-game-menu .menu-wallet-actions{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 0}
-#village-game-menu .menu-wallet-actions>*{min-height:var(--game-control-height);padding:6px 8px;background:transparent;border:1px solid var(--paper-line);border-radius:7px;color:var(--paper-ink);font:600 14px/1.3 var(--paper-body)}
+:is(#village-game-menu,#farm-adventure-menu) summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 0;cursor:pointer;list-style:none;color:var(--paper-muted);font:650 14px/1.4 var(--paper-body)}
+:is(#village-game-menu,#farm-adventure-menu) summary::-webkit-details-marker{display:none}
+:is(#village-game-menu,#farm-adventure-menu) summary::after{content:"+";font-size:18px;margin-left:auto}
+:is(#village-game-menu,#farm-adventure-menu) details[open]>summary::after{content:"−"}
+:is(#village-game-menu,#farm-adventure-menu) :is(#network,#village-menu-account){display:block;margin:0 0 4px;font:12px/1.4 var(--paper-body);color:var(--paper-muted);overflow-wrap:anywhere}
+:is(#village-game-menu,#farm-adventure-menu) .menu-wallet-actions{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 0}
+:is(#village-game-menu,#farm-adventure-menu) .menu-wallet-actions>*{min-height:var(--game-control-height);padding:6px 8px;background:transparent;border:1px solid var(--paper-line);border-radius:7px;color:var(--paper-ink);font:600 14px/1.3 var(--paper-body)}
 #village-menu-community .community-tools{margin:0;padding:0;border:0}
 #village-menu-community:has(.community-tools[hidden]){display:none}
 #village-menu-community .presence-card{margin:0 0 8px;border:0;padding:0;background:none;box-shadow:none}
 #village-menu-community :is(.presence-card h3,.presence-card p,.note){font-size:14px;line-height:1.4;margin:4px 0}
 #village-menu-community .presence-card h3{font-family:var(--paper-display)}
-#village-game-menu .menu-exit{justify-content:flex-start;min-height:var(--game-control-height);margin:0;padding:7px 0;border:0;border-top:1px solid var(--paper-line);border-radius:0;background:transparent;color:var(--paper-muted);font:600 12px var(--paper-body)}
+:is(#village-game-menu,#farm-adventure-menu) .menu-exit{justify-content:flex-start;min-height:var(--game-control-height);margin:0;padding:7px 0;border:0;border-top:1px solid var(--paper-line);border-radius:0;background:transparent;color:var(--paper-muted);font:600 12px var(--paper-body)}
 
-@media(hover:hover) and (pointer:fine){#village-game-menu .menu-destinations button:hover{border-color:var(--paper-wood)}}
-@media(max-height:480px) and (orientation:landscape){#village-game-menu{max-height:calc(100dvh - 24px);width:min(322px,45vw);margin:auto 12px auto auto}.adventure-home{gap:5px}.adventure-portrait{width:44px;height:44px}#village-game-menu .menu-destinations button{min-height:48px;gap:2px}}
+@media(hover:hover) and (pointer:fine){:is(#village-game-menu,#farm-adventure-menu) .menu-destinations button:hover{border-color:var(--paper-wood)}}
+@media(max-height:480px) and (orientation:landscape){:is(#village-game-menu,#farm-adventure-menu){max-height:calc(100dvh - 24px);width:min(322px,45vw);margin:auto 12px auto auto}.adventure-home{gap:5px}.adventure-portrait{width:44px;height:44px}:is(#village-game-menu,#farm-adventure-menu) .menu-destinations button{min-height:48px;gap:2px}}
 
 .adventure-bag{display:grid;gap:7px}
 .bag-capacity,.settings-network,.wallet-subheading{display:flex;align-items:center;justify-content:space-between;gap:8px;font:12px/1.3 var(--paper-body)}
 .adventure-bag meter,.character-need meter{width:100%;height:9px;accent-color:var(--paper-primary)}
 .bag-filters{display:flex;gap:4px;overflow-x:auto}
-#village-game-menu .bag-filters button{flex:none;min-height:32px;padding:4px 9px;border:1px solid transparent;border-radius:999px;background:var(--paper-chip);font:600 12px var(--paper-body);color:var(--paper-ink)}
-#village-game-menu .bag-filters button[aria-pressed=true]{background:var(--paper-gold);border-color:var(--paper-gold-line)}
+:is(#village-game-menu,#farm-adventure-menu) .bag-filters button{flex:none;min-height:32px;padding:4px 9px;border:1px solid transparent;border-radius:999px;background:var(--paper-chip);font:600 12px var(--paper-body);color:var(--paper-ink)}
+:is(#village-game-menu,#farm-adventure-menu) .bag-filters button[aria-pressed=true]{background:var(--paper-gold);border-color:var(--paper-gold-line)}
 .bag-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-#village-game-menu .adventure-slot,.adventure-slot-empty{position:relative;aspect-ratio:1;min-width:0;border:1px solid var(--paper-line);border-radius:7px;background:var(--paper-chip);padding:3px}
-#village-game-menu .adventure-slot{color:var(--paper-ink)}
-#village-game-menu .adventure-slot[aria-pressed=true]{border-color:var(--paper-gold-line);background:var(--paper-tab);box-shadow:inset 0 0 0 1px var(--paper-gold-line)}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-slot,.adventure-slot-empty{position:relative;aspect-ratio:1;min-width:0;border:1px solid var(--paper-line);border-radius:7px;background:var(--paper-chip);padding:3px}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-slot{color:var(--paper-ink)}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-slot[aria-pressed=true]{border-color:var(--paper-gold-line);background:var(--paper-tab);box-shadow:inset 0 0 0 1px var(--paper-gold-line)}
 .adventure-slot img{width:76%;height:76%;object-fit:contain}
 .adventure-slot strong{position:absolute;bottom:3px;right:5px;font:700 12px var(--paper-body)}
 .adventure-slot-empty{opacity:.65}
@@ -63,12 +63,12 @@
 .wallet-currencies{display:grid;gap:6px}
 .wallet-currencies>div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper-chip);border-radius:8px;padding:10px;font:13px var(--paper-body)}
 .wallet-currencies strong{font:700 18px var(--paper-display);overflow-wrap:anywhere}
-#village-game-menu #adventure-wallet-refresh,#village-game-menu #adventure-copy-address{min-height:34px;padding:4px 9px;background:transparent;border:1px solid var(--paper-line);border-radius:7px;color:var(--paper-wood)}
+:is(#village-game-menu,#farm-adventure-menu) #adventure-wallet-refresh,:is(#village-game-menu,#farm-adventure-menu) #adventure-copy-address{min-height:34px;padding:4px 9px;background:transparent;border:1px solid var(--paper-line);border-radius:7px;color:var(--paper-wood)}
 .wallet-address{display:flex;align-items:center;gap:6px;min-width:0}
 .wallet-address small{flex:1;min-width:0;user-select:text}
 #adventure-copy-status{font-size:12px}
 .character-stage{display:grid;place-items:center;height:160px;background:#dce4c8;border-radius:9px;color:var(--paper-muted);font-size:12px}
-.character-stage canvas{width:148px;height:148px;object-fit:contain}
+.character-stage :is(canvas,img){width:148px;height:148px;object-fit:contain}
 #adventure-needs{display:grid;gap:6px}
 .character-need{display:grid;grid-template-columns:68px minmax(0,1fr) 46px;align-items:center;gap:6px;font-size:12px}
 .character-need strong{grid-column:3;text-align:right}
@@ -77,23 +77,23 @@
 .adventure-community-heading{padding:8px;background:#dce4c8;border-radius:7px}
 .adventure-community-heading strong{font:700 16px var(--paper-display)}
 .adventure-community-heading p{font-size:12px;color:var(--paper-muted)}
-#village-game-menu .adventure-link{display:grid;grid-template-columns:28px minmax(0,1fr) 16px;justify-content:start;align-items:center;text-align:left;gap:9px;min-height:46px;padding:7px 9px;background:transparent;border:0;border-bottom:1px solid var(--paper-line);border-radius:0;color:var(--paper-ink);font:650 13px var(--paper-body)}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-link{display:grid;grid-template-columns:28px minmax(0,1fr) 16px;justify-content:start;align-items:center;text-align:left;gap:9px;min-height:46px;padding:7px 9px;background:transparent;border:0;border-bottom:1px solid var(--paper-line);border-radius:0;color:var(--paper-ink);font:650 13px var(--paper-body)}
 .adventure-link small{font:400 12px var(--paper-body);color:var(--paper-muted)}
 .settings-network{padding:8px 0;border-top:1px solid var(--paper-line)}
 
-#village-game-menu{--game-header-height:44px;font-size:13px}
-#village-game-menu>header{padding:3px 12px}
+:is(#village-game-menu,#farm-adventure-menu){--game-header-height:44px;font-size:13px}
+:is(#village-game-menu,#farm-adventure-menu)>header{padding:3px 12px}
 .adventure-page{gap:7px;padding:8px 12px 12px}
-#village-game-menu .adventure-back{min-height:28px;font-size:12px}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-back{min-height:28px;font-size:12px}
 .character-nameplate{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .character-nameplate strong{font:700 18px/1.2 var(--paper-display);overflow-wrap:anywhere}
 .character-nameplate p{padding:3px 7px;border:1px solid var(--paper-line);border-radius:999px;color:var(--paper-wood);font-size:11px}
 .character-stage{position:relative;border:1px solid #b7c39a;overflow:hidden}
 .character-stage small{position:absolute;bottom:3px;right:6px;font:10px var(--paper-body);color:var(--paper-muted)}
 .need-name{display:flex;align-items:center;gap:4px;font:12px var(--paper-body)}
-#village-game-menu .need-name svg{width:16px;height:16px;color:var(--paper-primary)}
-#village-game-menu [data-need=energy] svg{color:var(--paper-reward)}
-#village-game-menu [data-need=hydration] svg{color:#477e91}
+:is(#village-game-menu,#farm-adventure-menu) .need-name svg{width:16px;height:16px;color:var(--paper-primary)}
+:is(#village-game-menu,#farm-adventure-menu) [data-need=energy] svg{color:var(--paper-reward)}
+:is(#village-game-menu,#farm-adventure-menu) [data-need=hydration] svg{color:#477e91}
 .character-need meter{appearance:none;background:transparent;border:0}
 .character-need meter::-webkit-meter-bar{background:#e0cda4;border:0;border-radius:6px}
 .character-need meter::-webkit-meter-optimum-value{background:var(--paper-primary);border-radius:6px}
@@ -105,37 +105,37 @@
 .wallet-currencies small{font-size:11px}
 .wallet-currencies strong{font-size:16px;text-align:right}
 #adventure-wallet-state{font-size:12px;color:var(--paper-primary)}
-#village-game-menu .menu-wallet-actions>*{min-height:34px;font-size:12px}
-#village-game-menu .wallet-address small{font-size:12px;white-space:nowrap}
-#village-game-menu .wallet-subheading button{min-width:36px;font-size:18px}
-#village-game-menu #village-wallet-details summary{font-size:13px;min-height:32px}
+:is(#village-game-menu,#farm-adventure-menu) .menu-wallet-actions>*{min-height:34px;font-size:12px}
+:is(#village-game-menu,#farm-adventure-menu) .wallet-address small{font-size:12px;white-space:nowrap}
+:is(#village-game-menu,#farm-adventure-menu) .wallet-subheading button{min-width:36px;font-size:18px}
+:is(#village-game-menu,#farm-adventure-menu) #village-wallet-details summary{font-size:13px;min-height:32px}
 .adventure-community-heading{display:flex;align-items:center;gap:9px;padding:8px;border:1px solid #b8c49e}
-#village-game-menu .adventure-community-heading svg{width:29px;height:29px;color:var(--paper-primary)}
-#village-game-menu .adventure-link>svg:first-child{width:24px;height:24px;color:var(--paper-wood)}
-#village-game-menu .adventure-link>svg:last-child{width:15px;height:15px;color:var(--paper-muted)}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-community-heading svg{width:29px;height:29px;color:var(--paper-primary)}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-link>svg:first-child{width:24px;height:24px;color:var(--paper-wood)}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-link>svg:last-child{width:15px;height:15px;color:var(--paper-muted)}
 .adventure-link small{display:block;margin-top:3px}
-#village-game-menu .adventure-character .game-secondary{min-height:36px;font-size:12px}
-@media(max-height:480px) and (orientation:landscape){.character-stage{height:116px}.character-stage canvas{height:110px;width:110px}}
+:is(#village-game-menu,#farm-adventure-menu) .adventure-character .game-secondary{min-height:36px;font-size:12px}
+@media(max-height:480px) and (orientation:landscape){.character-stage{height:116px}.character-stage :is(canvas,img){height:110px;width:110px}}
 
 /* Player settings: separate functional groups, compact game-style switches. */
 .settings-section{display:grid;gap:5px;padding-bottom:7px;border-bottom:1px solid #cdb689}
 .settings-section h3{display:flex;align-items:center;gap:7px;margin:0;font:700 15px/1.3 var(--paper-display);color:var(--paper-wood)}
-#village-game-menu .settings-section h3 svg{width:17px;height:17px}
-#village-game-menu .settings-switch-row{display:grid;grid-template-columns:21px minmax(0,1fr) 36px;gap:7px;align-items:center;justify-content:start;text-align:left;min-height:44px;padding:5px 3px;border:0;background:none;color:var(--paper-ink);box-shadow:none}
+:is(#village-game-menu,#farm-adventure-menu) .settings-section h3 svg{width:17px;height:17px}
+:is(#village-game-menu,#farm-adventure-menu) .settings-switch-row{display:grid;grid-template-columns:21px minmax(0,1fr) 36px;gap:7px;align-items:center;justify-content:start;text-align:left;min-height:44px;padding:5px 3px;border:0;background:none;color:var(--paper-ink);box-shadow:none}
 .settings-switch-copy{display:grid;gap:2px}
 .settings-switch-copy strong{font:650 12px/1.2 var(--paper-body)}
 .settings-switch-copy small,[data-audio-status]{font:11px/1.3 var(--paper-body);color:var(--paper-muted)}
-#village-game-menu .settings-switch-row>svg{width:19px;height:19px;color:var(--paper-wood)}
+:is(#village-game-menu,#farm-adventure-menu) .settings-switch-row>svg{width:19px;height:19px;color:var(--paper-wood)}
 .settings-switch-track{height:21px;width:36px;border:1px solid #a58b60;box-sizing:border-box;border-radius:999px;background:var(--paper-chip);padding:2px;display:flex;align-items:center}
 .settings-switch-track i{width:15px;height:15px;display:block;border-radius:50%;background:var(--paper-on-wood);box-shadow:0 1px 1px #3b2a1455;transform:translateX(0);transition:transform 160ms ease}
 .settings-switch-row[aria-checked=true] .settings-switch-track{background:var(--paper-primary);border-color:var(--paper-primary-line)}
 .settings-switch-row[aria-checked=true] .settings-switch-track i{transform:translateX(14px)}
-#village-game-menu [data-menu-page=settings] #graphics-quality{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-#village-game-menu [data-menu-page=settings] #graphics-quality button{padding:4px 2px;min-height:34px;font-size:11px}
-#village-game-menu [data-menu-page=settings] .graphics-label{display:none}
-#village-game-menu [data-menu-page=settings] .graphics-content{padding:0}
-#village-game-menu [data-menu-page=settings] .graphics-diagnostics summary{font-size:11px;min-height:30px}
+:is(#village-game-menu,#farm-adventure-menu) [data-menu-page=settings] #graphics-quality{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+:is(#village-game-menu,#farm-adventure-menu) [data-menu-page=settings] #graphics-quality button{padding:4px 2px;min-height:34px;font-size:11px}
+:is(#village-game-menu,#farm-adventure-menu) [data-menu-page=settings] .graphics-label{display:none}
+:is(#village-game-menu,#farm-adventure-menu) [data-menu-page=settings] .graphics-content{padding:0}
+:is(#village-game-menu,#farm-adventure-menu) [data-menu-page=settings] .graphics-diagnostics summary{font-size:11px;min-height:30px}
 .settings-network{border-top:0;padding:2px 0}
 .settings-network>span{display:flex;align-items:center;gap:6px}
-#village-game-menu .settings-network svg{width:15px;height:15px}
+:is(#village-game-menu,#farm-adventure-menu) .settings-network svg{width:15px;height:15px}
 html[data-reduce-ui-motion=true] .settings-switch-track i{transition:none}

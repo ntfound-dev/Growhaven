@@ -10,6 +10,7 @@ export function adventureBag(profile){
  return {items,used:bag.used,capacity:bag.capacity};
 }
 export function mountAdventureBag(root){
+ if(!root.querySelector("[data-bag-grid]"))root.innerHTML="<div class=\"bag-capacity\"><span>Shared bag</span><strong data-bag-capacity>—</strong></div><meter min=\"0\" max=\"1\" value=\"0\" aria-label=\"Shared bag capacity\" hidden></meter><div class=\"bag-filters\" role=\"group\" aria-label=\"Inventory category\"><button type=\"button\" data-bag-filter=\"All\" aria-pressed=\"true\">All</button><button type=\"button\" data-bag-filter=\"Crops\" aria-pressed=\"false\">Crops</button><button type=\"button\" data-bag-filter=\"Seeds\" aria-pressed=\"false\">Seeds</button><button type=\"button\" data-bag-filter=\"Tools\" aria-pressed=\"false\">Tools</button><button type=\"button\" data-bag-filter=\"Other\" aria-pressed=\"false\">Other</button></div><p data-bag-status role=\"status\">Inventory unavailable. Sync your wallet.</p><div data-bag-grid class=\"bag-slots\"></div><div data-bag-detail class=\"bag-detail\" hidden><strong></strong><small></small><p></p></div>";
  const doc=root.ownerDocument,grid=root.querySelector("[data-bag-grid]"),detail=root.querySelector("[data-bag-detail]"),capacity=root.querySelector("[data-bag-capacity]"),meter=root.querySelector("meter"),tabs=[...root.querySelectorAll("[data-bag-filter]")],status=root.querySelector("[data-bag-status]");
  let model=null,filter="All",selected=null,signature="",stale=false;
  function paint(){

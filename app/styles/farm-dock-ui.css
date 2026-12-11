@@ -23,20 +23,49 @@ body.full-world #farm-hud-dock{display:grid!important;grid-template-columns:minm
 #farm-camera-dock>#gameplay-session-open[data-session-state="review"],#farm-camera-dock>#gameplay-session-open[data-session-state="expired"]{color:#efce91!important}
 #farm-camera-dock>#gameplay-session-open:disabled{opacity:.5;cursor:not-allowed}
 
-/* A single navigation surface; the existing menu controls are its segments. */
-#farm-hud-dock>#farm-top-navigation{grid-column:1!important;grid-row:3!important;display:flex!important;align-items:stretch;justify-content:flex-start;justify-self:start;gap:0;flex-wrap:wrap;width:fit-content;max-width:100%;min-width:0;padding:1px;background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:8px;box-shadow:none;pointer-events:auto;position:relative;z-index:1}
+/* Farm adventure menu. One layout owner for the existing action controls.
+   Uses the village menu's two-column rhythm and parchment controls. */
+#farm-hud-dock>#farm-top-navigation{grid-column:1!important;grid-row:3!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;justify-self:start;gap:0;width:min(322px,100%);max-width:100%;min-width:0;padding:6px;background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:10px;box-shadow:none;pointer-events:auto;position:relative;z-index:1;box-sizing:border-box}
 #farm-hud-dock>#farm-top-navigation[hidden]{display:none!important}
 #farm-top-navigation>.mode{position:static!important;display:contents!important}
-#farm-top-navigation>.mode>button:not([hidden]){flex:1 0 auto!important;min-width:0;min-height:32px!important;margin:0!important;padding:2px 7px!important;font:600 12px/1.15 var(--paper-body)!important;white-space:nowrap!important;background:transparent!important;border:0!important;border-radius:6px!important;box-shadow:none!important;color:#fff8e8}
-#farm-top-navigation>.mode>#full-hud-action:not([hidden]){background:#ffffff12!important;box-shadow:none!important}
+#farm-top-navigation>.handbook-heading{grid-column:1/-1;margin:0 2px 5px;padding:5px 8px 9px;border-bottom:1px solid #ffffff33;color:var(--paper-on-wood);text-align:center;font:700 20px/1.2 var(--paper-display)}
+#farm-top-navigation>.mode>button:not([hidden]){box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:32px!important;height:60px!important;margin:3px!important;padding:5px 4px!important;border:1px solid var(--paper-line)!important;border-bottom-width:3px!important;border-radius:8px!important;background:var(--paper-chip)!important;color:var(--paper-ink)!important;font:650 13px/1.2 var(--paper-body)!important;white-space:normal!important;text-align:center;box-shadow:none!important;touch-action:manipulation}
 #farm-top-navigation>.mode>button[hidden]{display:none!important}
-#farm-top-navigation>#graphics-menu,#farm-top-navigation>#chain-world-panel{position:static!important;inset:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;align-self:stretch!important;flex:1 0 auto;box-sizing:border-box;margin:0!important;width:auto!important;height:32px!important;min-width:0!important;max-width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;background:transparent!important;border:0!important;border-radius:6px!important;box-shadow:none;pointer-events:auto}
-#farm-top-navigation>#graphics-menu>summary,#farm-top-navigation>#chain-world-panel>summary{box-sizing:border-box;min-height:32px!important;height:32px!important;padding:0 7px!important;gap:5px;white-space:nowrap;justify-content:center;font:600 12px/1.15 var(--paper-body);color:#fff8e8;touch-action:manipulation;border-radius:6px}
-#farm-top-navigation>.mode>button:not(:disabled):hover,#farm-top-navigation>details>summary:hover,#farm-top-navigation>details[open]>summary{background:#ffffff18!important}
-#farm-top-navigation>details>summary:focus-visible{outline:2px solid #e8cc8c;outline-offset:-2px}
+#farm-top-navigation>.mode>button:disabled{opacity:.55}
+#farm-top-navigation>.mode>button svg{display:none}
+#farm-top-navigation>.mode>button:not([hidden])::before,#farm-top-navigation>details>summary::before{content:"";display:block;width:23px;height:23px;flex:none;background:var(--paper-wood);mask:var(--handbook-icon) center/contain no-repeat}
+#farm-top-navigation>#graphics-menu,#farm-top-navigation>#chain-world-panel{position:static!important;inset:auto!important;justify-self:stretch!important;align-self:start!important;box-sizing:border-box;margin:0!important;width:100%!important;height:44px!important;min-height:0!important;min-width:0!important;max-width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;background:transparent!important;border:0!important;border-radius:8px!important;box-shadow:none;pointer-events:auto}
+#farm-top-navigation>#graphics-menu>summary,#farm-top-navigation>#chain-world-panel>summary{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:calc(100% - 6px)!important;height:40px!important;min-height:0!important;margin:2px 3px!important;padding:4px 6px!important;gap:6px;background:var(--paper-chip)!important;color:var(--paper-ink)!important;border:1px solid var(--paper-line)!important;border-bottom-width:3px!important;border-radius:8px!important;font:650 13px/1.2 var(--paper-body)!important;white-space:normal;touch-action:manipulation;text-align:center}
+#farm-top-navigation>details>summary::before{width:19px;height:19px}
 #farm-top-navigation>#chain-world-panel>summary::after,#farm-top-navigation>#graphics-menu>summary::after{content:none!important;display:none!important}
 #farm-top-navigation>#graphics-menu>summary>svg,#farm-top-navigation>#graphics-menu>summary>.graphics-icon,#farm-top-navigation>#graphics-menu>summary>span[aria-hidden="true"]{display:none!important}
-@media(max-width:350px){#farm-hud-dock #farm-menu-toggle{padding:1px 4px;gap:0}#farm-top-navigation>details>summary{padding:0 6px!important;font-size:12px!important}#farm-top-navigation>.mode>button:not([hidden]){font-size:12px!important;padding:2px 6px!important}}
+#farm-top-navigation>.mode>button:not(:disabled):active,#farm-top-navigation>details[open]>summary{background:var(--paper-gold)!important}
+#farm-top-navigation :is(button,summary):focus-visible{outline:2px solid var(--paper-focus);outline-offset:-3px}
+#farm-handbook-resume{grid-column:1/-1;min-height:40px;margin:5px 3px 2px;padding:5px 8px;border:2px solid var(--paper-primary-line);border-bottom-width:4px;border-radius:8px;background:var(--paper-primary);color:var(--paper-on-wood);font:700 15px/1.2 var(--paper-display);touch-action:manipulation}
+#farm-top-navigation .estate-presence-menu{grid-column:1/-1}
+#farm-top-navigation.farm-handbook>#graphics-menu[open]>.graphics-content{width:min(232px,100%);max-height:min(44dvh,260px)}
+#farm-top-navigation .handbook-preferences{display:grid;gap:5px;border-top:1px solid var(--paper-line);padding-top:6px}
+.handbook-preferences h3{margin:0;font:700 14px/1.3 var(--paper-display);color:var(--paper-wood)}
+.handbook-preferences button{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:36px;padding:5px;border:0;border-bottom:1px solid var(--paper-line);border-radius:0;background:none;color:var(--paper-ink);font:650 12px/1.2 var(--paper-body);touch-action:manipulation}
+.handbook-preferences button::after{content:"Off";font-size:11px;padding:3px 8px;border-radius:999px;background:var(--paper-chip)}
+.handbook-preferences button[aria-checked=true]::after{content:"On";background:var(--paper-primary);color:var(--paper-on-wood);font-weight:700}
+@media(max-width:350px){#farm-hud-dock #farm-menu-toggle{padding:1px 4px;gap:0}}
+@media(max-height:480px) and (min-width:650px){
+ #farm-hud-dock>#farm-top-navigation{width:min(420px,52vw);grid-template-columns:repeat(4,minmax(0,1fr))}
+ #farm-top-navigation>.mode>button:not([hidden]){height:46px!important;gap:2px;padding:3px!important}
+ #farm-top-navigation>#chain-world-panel,#farm-top-navigation>#graphics-menu{height:44px!important}
+ #farm-top-navigation.farm-handbook>#chain-world-panel[open]>#wallet-popover,#farm-top-navigation.farm-handbook>#graphics-menu[open]>.graphics-content{top:0;left:calc(100% + 6px);right:auto}
+}
+
+.farm-handbook #full-hud-action{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15M6 8h3m6 0h3'/%3E%3C/svg%3E")}
+.farm-handbook #village-travel{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21V8l4-4 4 4v13m0 0v-9l5-5 5 5v9M1 21h22M6 13v3m10-1v3'/%3E%3C/svg%3E")}
+.farm-handbook #farmland-menu{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17h18M5 21h14M12 17V8m0 4C5 12 4 4 4 4c6 0 8 3 8 8m0-4c0-4 3-6 8-6 0 5-3 8-8 8'/%3E%3C/svg%3E")}
+.farm-handbook #build-toggle{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21V5l2-2 2 2v16M10 21V5l2-2 2 2v16m3 0V5l2-2 2 2v16M3 9h18M3 16h18'/%3E%3C/svg%3E")}
+.farm-handbook #workspace-open{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E")}
+.farm-handbook #farm-handbook-bag{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5V3h8v2M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2'/%3E%3Crect x='4' y='9' width='16' height='12' rx='3'/%3E%3Cpath d='M8 14h8v4H8z'/%3E%3C/svg%3E")}
+.farm-handbook #farm-handbook-character{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3Cpath d='M4 21v-2a8 8 0 0 1 16 0v2Z'/%3E%3C/svg%3E")}
+.farm-handbook #chain-world-panel{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 8V5H5a2 2 0 0 0 0 4h16v12H5a2 2 0 0 1-2-2V7m18 5h-6v5h6'/%3E%3C/svg%3E")}
+.farm-handbook #graphics-menu{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3Ccircle cx='8' cy='6' r='2' fill='white'/%3E%3Ccircle cx='16' cy='12' r='2' fill='white'/%3E%3Ccircle cx='10' cy='18' r='2' fill='white'/%3E%3C/svg%3E")}
 
 /* Shared farm/ranch identity, inventory and transient HUD messages. */
 body.full-world #farm-hud-dock :is(.brand,.stats){background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:8px;box-shadow:none;color:var(--paper-on-wood)}
@@ -55,7 +84,7 @@ body.full-world #farm-hud-dock>#notice:not(.visible){display:none}
 body.full-world #farm-hud-dock>#notice.visible{transform:none}
 
 /* The existing build control moves into the compact menu for V0.1.2. */
-#farm-top-navigation>.mode>#build-toggle[aria-pressed="true"]{background:#ffffff24!important;color:var(--paper-gold)}
+#farm-top-navigation>.mode>#build-toggle[aria-pressed="true"]{background:var(--paper-gold)!important;color:var(--paper-ink)!important}
 
 /* Weather belongs to the existing location plaque, not a floating panel. */
 #farm-weather[hidden]{display:none!important}
@@ -71,83 +100,3 @@ body.full-world #farm-hud-dock>#notice.visible{transform:none}
 #farm-top-navigation .estate-presence-menu [role=status]{max-width:180px;font:500 12px/1.3 var(--paper-body);overflow-wrap:anywhere}
 #farm-top-navigation .estate-presence-menu button:focus-visible{outline:2px solid var(--paper-gold);outline-offset:1px}
 
-/* The handbook uses the existing navigation controls, with one shared frame. */
-#farm-hud-dock>#farm-top-navigation.farm-handbook:not([hidden]){
- display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;width:min(310px,100%);
- padding:5px;border:3px solid var(--paper-ink);border-radius:10px;overflow:visible;align-items:start;
-}
-.farm-handbook>.handbook-heading{
- grid-column:1/-1;margin:0;padding:5px 6px 8px;text-align:center;
- color:var(--paper-on-wood);font:700 17px/1.2 var(--paper-display)
-}
-#farm-top-navigation.farm-handbook>.mode>button:not([hidden]),
-#farm-top-navigation.farm-handbook>details>summary{
- box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;
- grid-column:span 2;gap:4px;min-width:0;min-height:55px!important;height:auto!important;margin:2px!important;padding:5px 3px!important;
- background:var(--paper-paper)!important;color:var(--paper-ink);border:1px solid var(--paper-line)!important;
- border-radius:6px;font:650 12px/1.2 var(--paper-body)!important;text-align:center;white-space:normal!important;
-}
-#farm-top-navigation.farm-handbook>.mode>#full-hud-action:not([hidden]){background:var(--paper-tab)!important}
-#farm-top-navigation.farm-handbook>.mode>button:not([hidden]):active,
-#farm-top-navigation.farm-handbook>details[open]>summary{background:var(--paper-gold)!important}
-#farm-top-navigation.farm-handbook>details{grid-column:span 3;align-self:start!important;height:44px!important;min-height:0!important;min-width:0!important;max-width:100%!important;width:auto!important}
-#farm-top-navigation.farm-handbook>details>summary{flex-direction:row;min-height:40px!important;height:40px!important;gap:6px;padding:3px 5px!important}
-#farm-top-navigation.farm-handbook>.mode>button:not([hidden]){background:var(--paper-chip)!important;box-shadow:inset 0 1px 0 var(--paper-on-wood),0 2px 0 var(--paper-frame-shadow)!important}
-#farm-top-navigation.farm-handbook>.mode>button:not([hidden])::before{width:22px;height:22px;color:var(--paper-forest)}
-#farm-top-navigation.farm-handbook>.mode>#full-hud-action:not([hidden]){background:var(--paper-tab)!important}
-#farm-top-navigation.farm-handbook>.mode>#build-toggle[aria-pressed=true]{background:var(--paper-gold)!important;color:var(--paper-ink)}
-#farm-top-navigation.farm-handbook>.mode>button:disabled{box-shadow:none!important}
-#farm-top-navigation.farm-handbook>.handbook-heading{border-bottom:1px solid #ffffff28;margin:0 2px 3px}
-#farm-top-navigation.farm-handbook .estate-presence-menu{grid-column:1/-1}
-#farm-top-navigation.farm-handbook>#graphics-menu[open]>.graphics-content{width:min(232px,100%);max-height:min(44dvh,260px)}
-#farm-top-navigation.farm-handbook .handbook-preferences button[aria-checked=true]{background:var(--paper-tab)}
-#farm-top-navigation.farm-handbook .handbook-preferences button::after{padding:2px 7px;border-radius:999px;background:var(--paper-paper)}
-
-#farm-top-navigation.farm-handbook>.mode>button:disabled{opacity:.65}
-#farm-top-navigation.farm-handbook :is(.mode>button,details>summary):focus-visible{outline:2px solid var(--paper-focus);outline-offset:-3px}
-#farm-top-navigation.farm-handbook>.mode>button svg{display:none}
-#farm-top-navigation.farm-handbook>.mode>button:not([hidden])::before,
-#farm-top-navigation.farm-handbook>details>summary::before{
- content:"";display:block;width:19px;height:19px;flex:none;background:currentColor;
- mask:var(--handbook-icon) center/contain no-repeat;
-}
-.farm-handbook #full-hud-action{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15M6 8h3m6 0h3'/%3E%3C/svg%3E")}
-.farm-handbook #village-travel{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21V8l4-4 4 4v13m0 0v-9l5-5 5 5v9M1 21h22M6 13v3m10-1v3'/%3E%3C/svg%3E")}
-.farm-handbook #farmland-menu{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17h18M5 21h14M12 17V8m0 4C5 12 4 4 4 4c6 0 8 3 8 8m0-4c0-4 3-6 8-6 0 5-3 8-8 8'/%3E%3C/svg%3E")}
-.farm-handbook #build-toggle{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21V5l2-2 2 2v16M10 21V5l2-2 2 2v16m3 0V5l2-2 2 2v16M3 9h18M3 16h18'/%3E%3C/svg%3E")}
-.farm-handbook #workspace-open{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E")}
-.farm-handbook #farm-handbook-bag{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5V3h8v2M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2'/%3E%3Crect x='4' y='9' width='16' height='12' rx='3'/%3E%3Cpath d='M8 14h8v4H8z'/%3E%3C/svg%3E")}
-.farm-handbook #farm-handbook-character{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3Cpath d='M4 21v-2a8 8 0 0 1 16 0v2Z'/%3E%3C/svg%3E")}
-.farm-handbook #chain-world-panel{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 8V5H5a2 2 0 0 0 0 4h16v12H5a2 2 0 0 1-2-2V7m18 5h-6v5h6'/%3E%3C/svg%3E")}
-.farm-handbook #graphics-menu{--handbook-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3Ccircle cx='8' cy='6' r='2' fill='white'/%3E%3Ccircle cx='16' cy='12' r='2' fill='white'/%3E%3Ccircle cx='10' cy='18' r='2' fill='white'/%3E%3C/svg%3E")}
-#farm-handbook-resume{grid-column:1/-1;min-height:38px;margin:5px 2px 2px;padding:5px 8px;border:2px solid var(--paper-primary-line);border-bottom-width:4px;border-radius:7px;background:var(--paper-primary);color:var(--paper-on-wood);font:700 14px/1.2 var(--paper-display);touch-action:manipulation}
-#farm-top-navigation.farm-handbook .handbook-preferences{display:grid;gap:5px;border-top:1px solid var(--paper-line);padding-top:6px}
-.handbook-preferences h3{margin:0;font:650 12px/1.3 var(--paper-body);color:var(--paper-muted)}
-.handbook-preferences button{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:34px;padding:5px;border:1px solid var(--paper-line);border-radius:6px;background:var(--paper-chip);color:var(--paper-ink);font:650 12px/1.2 var(--paper-body);touch-action:manipulation}
-.handbook-preferences button::after{content:"Off";font-size:11px}
-.handbook-preferences button[aria-checked=true]::after{content:"On";color:var(--paper-primary);font-weight:700}
-.farm-character-overview{display:flex;align-items:center;gap:12px;min-height:64px}
-.farm-character-overview img{width:90px;height:104px;object-fit:contain;background:var(--paper-chip);border:1px solid var(--paper-line);border-radius:8px}
-.farm-character-overview h3{margin:0 0 4px;font:700 19px/1.2 var(--paper-display)}
-.farm-character-overview small{display:block;font-size:12px;color:var(--paper-muted)}
-.handbook-need{display:grid;grid-template-columns:1fr auto;gap:4px;margin:0 0 12px;font-size:13px}
-.handbook-need meter{grid-column:1/-1;width:100%;height:10px;accent-color:var(--paper-primary)}
-@media(max-height:480px) and (min-width:650px){
- #farm-top-navigation.farm-handbook{width:min(310px,48vw)}
- #farm-top-navigation.farm-handbook>.mode>button:not([hidden]),#farm-top-navigation.farm-handbook>details>summary{min-height:42px!important;gap:2px;padding:3px!important}
- #farm-top-navigation.farm-handbook>details{height:40px!important;min-height:0!important}
- #farm-top-navigation.farm-handbook>details>summary{height:36px!important;min-height:36px!important}
- #farm-top-navigation.farm-handbook>#chain-world-panel[open]>#wallet-popover,
- #farm-top-navigation.farm-handbook>#graphics-menu[open]>.graphics-content{top:0;left:calc(100% + 6px);right:auto}
-}
-
-/* Character sheet: real profile, three distinct needs, no invented stats. */
-#farm-character-sheet .farm-character-overview{padding:10px;background:var(--paper-tab);border:1px solid var(--paper-line);border-radius:8px}
-#farm-character-sheet .farm-character-overview img{width:100px;height:108px;background:#e0e5bf;border-color:#a8ad7f}
-#farm-character-sheet .farm-character-overview p{color:var(--paper-muted);font-weight:600}
-#farm-character-sheet .handbook-need{margin-bottom:10px;padding:0 3px}
-#farm-character-sheet .handbook-need meter{height:13px}
-#farm-character-sheet [data-need="satiety"] meter{accent-color:#b77e3c}
-#farm-character-sheet [data-need="hydration"] meter{accent-color:#53859d}
-#farm-character-sheet [data-need="energy"] meter{accent-color:var(--paper-primary)}
-#farm-character-sheet [data-character-wardrobe]:not([hidden]){background:var(--paper-wood);color:var(--paper-on-wood)}

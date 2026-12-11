@@ -10,7 +10,7 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  const section=doc.createElement("section");section.className="estate-production";
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const point=atOutdoor(),recipeAt=(item,r)=>estateRecipeAt(item,r,atOutdoor(),outdoor());
- if(point)tab=chef?"cook":"craft";
+ if(point)tab=point.tab??(chef?"cook":"craft");
  const nav=make("nav",undefined,"estate-production-tabs");
  for(const [id,label] of [...(chef?[["cook","Recipes"],["food","Meals"],["drinks","Drinks"],["stock","Pantry"]]:[["craft","Workshop"],["stock","Materials"],["catalog","Catalogue"]]),...(isModernSceneRealm(d.realm)?[["manage","Manage"]]:[])]){if(point&&id!==tab)continue;const a=button(label,()=>setTab(id));a.setAttribute("aria-pressed",String(tab===id));nav.append(a);}section.append(nav);body.append(section);
  const line=(text,cls)=>section.append(make("p",text,cls));
@@ -42,7 +42,7 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
   section.insertBefore(bar,choices[0].row);
  };
  if(tab==="stock"){
-  heading(chef?"Pantry":"Workshop storage");
+  heading(point?.label??(chef?"Pantry":"Workshop storage"));
   const view=make("div");section.append(view);renderWarehouse(view,d,{locked,canAct:()=>isAtRoom(room)&&(chef||["materials","storage"].includes(workshopStationId(atStation()))),submit,doc,role,equipment});return;
  }
  if(chef&&(tab==="food"||tab==="drinks")){

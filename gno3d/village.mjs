@@ -16,7 +16,7 @@ import {professionScene,estateURL,estateCanProduce} from "./profession-estates.m
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "./estate-home-motion.mjs";
 import {buildEstateHome} from "./estate-home.mjs";
 import {buildEstateDecor} from "./estate-decor.mjs";
-import {outdoorWorkPoints,outdoorWorkCommand,outdoorProductionPoints,estateRecipeAt,outdoorMapMarkers} from "./estate-landscape.mjs";
+import {outdoorWorkPoints,outdoorWorkCommand,outdoorProductionPoints,estateRecipeAt,outdoorMapMarkers,outdoorServicePoints,gardenSeatPoints} from "./estate-landscape.mjs";
 import {createPresence} from "./village-presence.mjs";
 import {createWorldWallet} from "./chain/world-wallet.mjs";
 import {createAdena} from "./chain/adena.mjs";
@@ -195,7 +195,7 @@ function openNearby(){
  if(portalEstate(STATIONS.find(s=>s.id===near))){const target=portalEstate(STATIONS.find(s=>s.id===near));if(v015&&!estateCanProduce(trading.state().data,target)){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}location.assign(estateURL(target,release));return;}
  if(near==="ranch"&&v015&&trading.state().data?.profession?.role!=="Rancher"){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}
  if(near==="ranch"){location.assign((v012?releaseFarm(release,"rancher"):villageDestination("ranch",full))+(full&&params.get("session")==="1"?"&session=1":""));return;}
- if(full&&!cafeMode&&cafeFocus?.productionStation){const point=cafeFocus;choose(STATIONS.find(s=>s.id===point.facility));if(point.facility==="well")trading.setCafeTab("cook");else trading.setWorkshopStation(point.id);setPanel(true);return;}
+ if(full&&!cafeMode&&cafeFocus?.productionStation){const point=cafeFocus;choose(STATIONS.find(s=>s.id===point.facility));if(point.facility==="well")trading.setCafeTab(point.tab??"cook");else trading.setWorkshopStation(point.id);setPanel(true);return;}
  if(full&&!cafeMode&&cafeFocus?.action){activateCafe();return;}
  if(full&&!cafeMode&&cafeFocus?.facility==="workshop"){
   if(cafeFocus.outside){activateCafe();return;}
@@ -435,7 +435,7 @@ async function startScene(){
    signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic Hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
  }
- if(estate){const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved});productionPoints=outdoorProductionPoints(estate.role,fixtures).filter(p=>!blocked(p.x,p.z,obstacles,.44));outdoorPoints=[...outdoorWorkPoints(estate.role,fixtures),...productionPoints].filter(p=>!blocked(p.x,p.z,obstacles,.44));renderMinimap(outdoorPoints);renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
+ if(estate){const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved});productionPoints=outdoorProductionPoints(estate.role,fixtures).filter(p=>!blocked(p.x,p.z,obstacles,.44));outdoorPoints=[...outdoorWorkPoints(estate.role,fixtures),...productionPoints,...outdoorServicePoints(estate.role,fixtures),...gardenSeatPoints(estate.role,fixtures)].filter(p=>!blocked(p.x,p.z,obstacles,.44));renderMinimap(outdoorPoints);renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
  // Reserve built fixtures first, then larger trees, then shrubs. All
  // vegetation shares the actual road and plaza geometry clearance.
  for(const [x,z] of (full?[[-3.8,17],[3.8,17]]:[[-3.8,17],[3.8,17],[-21,0],[21,0]]))lamp(x,z);
@@ -544,6 +544,7 @@ async function startScene(){
   const old=cafeMode;if(!old)return;
   clearProps();cafeEffects?.(null,0);workshopEffects?.(null,0);cafeMode=null;
   if(isHomeFurnitureMotion(old.kind)){avatar.position.x=old.standX;avatar.position.z=old.standZ;avatarRig.body.rotation.x=0;avatarRig.body.position.y=0;}
+  if(old.garden&&old.kind==="sit"){avatar.position.x=old.fromX;avatar.position.z=old.fromZ;avatarRig.body.position.y=0;}
   if(old.returnSeat){cafeMode=old.returnSeat;}
   if(open&&old.tab&&near==="workshop"&&old.facility==="workshop"&&!trading.state().busy&&!trading.state().pending){choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopStation(old.id);setPanel(true);}
   else if(open&&old.tab&&near==="well"&&!trading.state().busy&&!trading.state().pending){
@@ -553,6 +554,13 @@ async function startScene(){
  }
  function approachSeat(seat){
   if(!seat||seat.kind!=="sit"||cafeMode)return false;
+  if(seat.garden){
+   const start={x:avatar.position.x,z:avatar.position.z};
+   if(Math.hypot(seat.x-start.x,seat.z-start.z)>1.65)return false;
+   const route=planCafeWalk(start,seat,{x:seat.x,z:seat.z,w:5,d:5},(x,z)=>!blocked(x,z,obstacles,.38));
+   if(!route)return false;
+   cafeMode={kind:"walk",label:"Walking to garden chair",confirmed:false,route,target:seat};clearProps();updateDock();return true;
+  }
   const h=cityInteriors.find(r=>r.id===(seat.facility==="home"?"home":"well"))?.h;if(!h)return false;
   const inside=insideRoom(h,avatar.position.x,avatar.position.z);
   if(inside===!!seat.outside||Math.hypot(seat.x-avatar.position.x,seat.z-avatar.position.z)>6)return false;
@@ -564,7 +572,7 @@ async function startScene(){
  activateCafe=()=>{if(cafeMode){stopCafe();return true;}if(cafeFocus?.kind==="sit")return approachSeat(cafeFocus);if(cafeFocus?.facility==="home")return false;if(cafeFocus?.action){const state=trading.state(),command=outdoorWorkCommand(cafeFocus,estate?.role);if(!command||!state.scope||!estateCanProduce(state.data,estate.role.toLowerCase())||state.busy||state.pending){setPanel(true);return true;}void trading.submitAsset(command);return true;}return cafeFocus?startCafeMotion(cafeFocus):false;};
  animateConfirmed=command=>{
   const outdoorRecipe=command.action==="StartRecipe"?chefRecipes[command.args[1]]:command.action==="StartCraft"?craftsmanRecipes[command.args[1]]:null;
-  const outdoor=outdoorPoints.find(p=>(p.action===command.action||outdoorRecipe&&p.productionStation&&estateRecipeAt(command.args[1],outdoorRecipe,p,productionPoints))&&Math.hypot(p.x-avatar.position.x,p.z-avatar.position.z)<1.5);if(outdoor){setPanel(false);startCafeMotion({...outdoor,label:outdoor.action==="GatherWood"?"Gathering timber":outdoor.action==="GatherKitchenWater"?"Drawing water":outdoor.kind==="brew"?"Preparing drinks":outdoor.kind==="saw"?"Sawing planks":"Smelting iron"},true);return;}
+  const outdoor=outdoorPoints.find(p=>(p.action===command.action||p.productionStation==="pickup"&&["FinishCraft","FinishFarmTool","FinishFenceNFT"].includes(command.action)||outdoorRecipe&&p.productionStation&&estateRecipeAt(command.args[1],outdoorRecipe,p,productionPoints))&&Math.hypot(p.x-avatar.position.x,p.z-avatar.position.z)<1.5);if(outdoor){setPanel(false);startCafeMotion({...outdoor,label:outdoor.action==="GatherWood"?"Gathering timber":outdoor.action==="GatherKitchenWater"?"Drawing water":outdoor.kind==="collect"?"Collecting crafted goods":outdoor.kind==="brew"?"Preparing drinks":outdoor.kind==="saw"?"Sawing planks":"Smelting iron"},true);return;}
   if(near==="home"){if(cafeMode)stopCafe();const h=cityInteriors.find(r=>r.id==="home")?.h;if(!h)return;const m=homeRecoveryMotion(command,homePoints,{x:avatar.position.x,z:avatar.position.z},h,(x,z)=>!blocked(x,z,obstacles,.38));if(!m)return;setPanel(false);if(m.route.length){cafeMode={kind:"walk",label:"Walking to "+m.target.label,facility:"home",confirmed:true,route:m.route,target:m.target};clearProps();updateDock();}else startCafeMotion({...m.target,yaw:avatar.rotation.y},true);return;}
   const craftRecipe=v012&&command.action==="StartCraft"?craftsmanRecipes[command.args[1]]:null;const work=v012&&["FinishFarmTool","FinishFenceNFT"].includes(command.action)?{id:"pickup",kind:"collect"}:craftRecipe?{id:craftRecipe.station,kind:({tools:"hammer",forge:"forge",saw:"saw",parts:"assemble",furniture:"assemble"})[craftRecipe.station]}:workshopMotion(command);if(full&&near==="workshop"&&work){const point=workshopPoints.find(p=>p.id==="workshop-"+work.id),h=cityInteriors.find(r=>r.id==="workshop")?.h;setPanel(false);if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));if(route){cafeMode={kind:"walk",label:"Walking to "+point.label,facility:"workshop",confirmed:true,route,target:{...point,kind:work.kind,tab:null}};clearProps();updateDock();}}return;}
   const recipe=v012&&command.action==="StartRecipe"?chefRecipes[command.args[1]]:null;const kind=recipe?({oven:"bake",prep:"chop",drink:"brew",stove:"cook"})[recipe.station]:cafeConfirmedMotion(command);if(!full||near!=="well"||!kind)return;

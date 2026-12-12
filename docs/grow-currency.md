@@ -1,19 +1,99 @@
 # Economy and trading
 
-Coin is an in-game currency; GROW is a separate token. Testnet balances do not establish real-world monetary value.
+Growhaven is a life and business simulation built around four permanent professions. Players produce goods, run businesses, trade with one another and develop their own estates.
 
-See [GROW tokenomics](tokenomics.md) for the approved next-release allocation, vesting, funding policy and planned ecosystem mechanisms. The policy does not establish live deployment status.
+The economic goal is simple: each profession should have a viable path to progression, and the goods produced by one player should be useful to others.
+
+> **Release status:** This page describes existing game systems and the intended economic direction. Profession balance, revised NPC policies and further economic changes require testing and release verification. See [release status](teknis/current-status.md) for the deployed and candidate versions.
+
+## A player-driven economy
+
+Players are intended to be the primary buyers and sellers. NPC traders provide limited fallback supply and demand when player markets cannot meet basic needs.
+
+| Profession | Supplies | Needs |
+| --- | --- | --- |
+| Farmer | Crops, food ingredients, feed crops and fiber | Seeds, fertilizer, tools, food and care supplies |
+| Rancher | Eggs, milk, honey, wax and manure | Feed, water, animal care, tools and food |
+| Chef | Meals, drinks and café service | Farm produce, animal products, kitchen equipment and other supplies |
+| Craftsman | Processed materials, tools, furniture, facilities and supported repair services | Wood, minerals, leather, fiber, food and other supplies |
+
+For example, a Farmer sells crops to a Chef, a Rancher supplies milk and eggs, and the Chef prepares meals for players across all professions. A Craftsman provides equipment that helps those businesses operate. Players may also trade with others in their own profession.
+
+See [professions and facilities](professions.md) for individual production areas.
+
+## Currencies
+
+| Currency | Purpose |
+| --- | --- |
+| Coin | Internal game currency for everyday supplies, production, care, services and supported trading |
+| GROW | Ecosystem token for supported premium products, asset trading and eligible rewards |
+| GNOT | Native network asset used to pay blockchain transaction fees |
+
+Coin has no planned fixed global supply ceiling. New Coin may enter circulation through authorized, bounded game activities, such as eligible NPC purchases and gameplay rewards. Spending Coin on system-provided supplies and upgrades removes Coin where the contract specifies a sink. Player-to-player payments transfer existing balances; they do not create new Coin. Escrowed Coin remains an outstanding balance until settlement or refund.
+
+Coin is not a stablecoin, a cash balance or a guaranteed claim on GROW. Conversion requires an eligible funded pool and applicable limits; reverse conversion is not assumed. Testnet balances have no established real-world monetary value.
+
+GROW has a separate initial issuance ceiling of 100 million tokens under the approved target policy. See [GROW tokenomics](tokenomics.md) for supply, distribution, vesting and planned ecosystem mechanisms.
+
+## Character needs and everyday demand
+
+Characters have energy, satiety, hydration and happiness. Work consumes these needs under the game rules. Rest, sleep, drinking water and basic meals provide free recovery options. Prepared food and drinks offer different recovery benefits according to their recipes.
+
+The economic design preserves free basic recovery while giving Chef products useful benefits. All professions can become customers of other players. Equipment durability, repair, animal care and crop maintenance also create ongoing demand where supported by the release.
+
+The aim is to make these systems meaningful without forcing players to purchase GROW or remain online continuously.
+
+## Starter packs and progression
+
+Free starter packs are separate from paid packs. Permanent profession selection and one-time profession starter claims are candidate release rules. Starter assets, tools and facilities are governed by the contract; ownership and active production capacity must not be confused with visual scenery.
+
+The intended progression is from a basic business to larger facilities, improved equipment and more diverse products. Optional paid assets should provide bounded benefits without making free gameplay unviable.
+
+V015 includes a catalog of 15 GROW packs: 3 cosmetic and 12 profession packs. Prices and contents are read from the contract. Purchases require manual Adena approval. Checkout depends on release verification.
+
+See [NFTs and characters](nft.md) for ownership and asset categories.
+
+## Trading locations
 
 | Location | Activity |
 | --- | --- |
-| Market Hall | NPC trading in Coin |
-| Civic Hall | GROW commodities and available conversion |
+| Market Hall | NPC supply and purchases in Coin, subject to available items and quotas |
+| Civic Hall | Supported GROW commodity trading and available conversion |
 | Livestock Exchange | Animals, property and NFT listings |
 | Quest Board | Orders, barter, rankings and referrals |
-| Chef/Craftsman estates | Meals and services supported by the release |
+| Chef and Craftsman estates | Meals, drinks and services supported by the release |
 
-Prices and quantities follow current quotes. Conversion requires an available pool; do not assume reverse conversion.
+Prices, quantities, fees and availability follow the applicable contract quote. Completed player trades transfer assets and payment under the settlement rules; listing an item does not guarantee a sale. Barter exchanges goods without creating Coin.
 
-V015 includes a catalog of 15 GROW packs: 3 cosmetic and 12 profession packs. Prices and contents are read from the contract. Purchases require manual Adena approval; free starters are separate. Checkout depends on release verification.
+## Profession balance
 
-[Market adapter](../app/chain/market-v01-adapter.mjs) · [Pack catalog](../contracts/gno/modules/onboarding/grow-pack-catalog.gno) · [Historical economy notes](teknis/legacy/grow-currency.md)
+The design target is comparable sustainable net Coin earnings across all four professions at comparable progression, capital, active playtime and risk. This is not a promise of identical earnings.
+
+Balance is evaluated using completed sales, consumed inputs, character needs, maintenance, equipment wear, production capacity, waiting time and demand. Unsold inventory and one-time starter grants are not recurring earnings.
+
+The existing NPC price and quota schedules still require calibration. In particular, some livestock and food production routes may have negative margins when inputs are purchased from NPCs and outputs sold back to NPCs. No completed equal-income gameplay benchmark is claimed.
+
+Before revised economic terms are activated, the project will evaluate profession-specific production loops, player-market demand, limited NPC fallback, adverse input prices and low sell-through scenarios.
+
+## Sustainable Coin circulation
+
+Coin issuance is intended to grow with legitimate economic activity, while spending and other contract-defined sinks help maintain purchasing power. The economy must account for both circulation and the availability of goods and services.
+
+The design calls for monitoring issuance, spending, player-market activity, price trends, inventory turnover and profession profitability. Revised NPC demand budgets and economic limits require implementation and testing before activation.
+
+The game economy is separate from application revenue. Internal Coin issuance and gross marketplace trading volume are not real-world platform revenue.
+
+## Source references
+
+- [NPC prices and trading rules](../contracts/gno/world/profession.gno)
+- [Production recipes](../contracts/gno/world/production.gno)
+- [Character needs](../contracts/gno/world/needs.gno)
+- [Livestock care](../contracts/gno/world/v01-ranch-care.gno)
+- [Café commerce](../contracts/gno/world/v01-cafe.gno)
+- [Workshop](../contracts/gno/world/v01-workshop.gno)
+- [Coin accounting](../contracts/gno/world/continuation.gno)
+- [Market adapter](../app/chain/market-v01-adapter.mjs)
+- [Pack catalog](../contracts/gno/modules/onboarding/grow-pack-catalog.gno)
+- [Historical economy notes](teknis/legacy/grow-currency.md)
+
+This page describes gameplay and economic design, not a promise of earnings, token value or mainnet availability.

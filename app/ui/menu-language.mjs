@@ -175,6 +175,30 @@ export const menuStrings=Object.freeze({
  "copy36": [
   "Source-available license",
   "Lisensi kode sumber"
+ ],
+ "discoverAria": [
+  "Discover Growhaven",
+  "Jelajahi Growhaven"
+ ],
+ "previousAria": [
+  "Previous announcement",
+  "Pengumuman sebelumnya"
+ ],
+ "nextAria": [
+  "Next announcement",
+  "Pengumuman berikutnya"
+ ],
+ "carouselAria": [
+  "Announcements, swipe to browse",
+  "Pengumuman, geser untuk menjelajahi"
+ ],
+ "positionAria": [
+  "Announcement position",
+  "Posisi pengumuman"
+ ],
+ "mainAria": [
+  "Growhaven main menu",
+  "Menu utama Growhaven"
  ]
 });
 export function menuLanguage(preference,language){return preference==="en"||preference==="id"?preference:/^id(?:-|$)/i.test(language??"")?"id":"en";}

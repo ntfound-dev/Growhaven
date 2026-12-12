@@ -31,3 +31,9 @@ test("World Full launcher avoids a duplicate profile load and background account
  const entry=readFileSync(new URL("../../../../app/pages/play-entry.mjs",import.meta.url),"utf8");
  assert.match(entry,/await openWorldEntry\(/);
 });
+
+import {menuLanguage} from "../../../../app/ui/menu-language.mjs";
+test("launcher defaults to English regardless of browser locale or old automatic preference",()=>{
+ for(const pref of [undefined,null,"auto","en","invalid"])assert.equal(menuLanguage(pref,"id-ID"),"en");
+ assert.equal(menuLanguage("id","en-US"),"id");
+});

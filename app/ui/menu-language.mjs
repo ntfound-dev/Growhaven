@@ -282,17 +282,18 @@ export const menuStrings=Object.freeze({
 "referralNotApplied":["Invitations are not open yet. This code will not be applied.","Undangan belum dibuka. Kode ini belum dapat digunakan."],
 "referralInvalid":["Check your invitation code, or leave it blank.","Periksa kode undangan atau kosongkan."]
 });
-export function menuLanguage(preference,language){return preference==="en"||preference==="id"?preference:/^id(?:-|$)/i.test(language??"")?"id":"en";}
-export function currentMenuLanguage(){let pref="auto";try{pref=localStorage.getItem("growhaven-menu-language")??"auto";}catch{}return menuLanguage(pref,navigator.language);}
+// English is the default; Indonesian is selected only by an explicit player choice.
+export function menuLanguage(preference){return preference==="id"?"id":"en";}
+export function currentMenuLanguage(){let pref="en";try{pref=localStorage.getItem("growhaven-menu-language")??"en";}catch{}return menuLanguage(pref);}
 export function menuText(key){return menuStrings[key]?.[currentMenuLanguage()==="id"?1:0]??key;}
 export function mountMenuLanguage(doc=document){
- const select=doc.getElementById("menu-language");let pref="auto";try{const v=localStorage.getItem("growhaven-menu-language");if(["en","id","auto"].includes(v))pref=v;}catch{/* storage blocked */}
+ const select=doc.getElementById("menu-language");let pref="en";try{pref=menuLanguage(localStorage.getItem("growhaven-menu-language"));}catch{/* storage blocked */}
  select.value=pref;
- function render(){const lang=menuLanguage(pref,navigator.language),i=lang==="id"?1:0;
+ function render(){const lang=menuLanguage(pref),i=lang==="id"?1:0;
   for(const node of doc.querySelectorAll("[data-menu-text]")){const entry=menuStrings[node.dataset.menuText];if(entry)node.textContent=entry[i];}
   for(const node of doc.querySelectorAll("[data-menu-aria]")){const entry=menuStrings[node.dataset.menuAria];if(entry)node.setAttribute("aria-label",entry[i]);}
   for(const node of doc.querySelectorAll(".menu-social")){const name=node.textContent.trim();node.setAttribute("aria-label",name+(i?" — tautan resmi belum dipublikasikan":" — official link not published"));}
   doc.getElementById("main-menu").lang=lang;for(const dialog of doc.querySelectorAll(".menu-dialog"))dialog.lang=lang;
  }
- select.addEventListener("change",()=>{pref=select.value;try{localStorage.setItem("growhaven-menu-language",pref);}catch{/* storage blocked */}render();});window.addEventListener("languagechange",render);render();
+ select.addEventListener("change",()=>{pref=select.value;try{localStorage.setItem("growhaven-menu-language",pref);}catch{/* storage blocked */}render();});render();
 }

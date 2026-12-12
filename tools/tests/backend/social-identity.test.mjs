@@ -26,3 +26,33 @@ test("store conflicts and failures never report success",async()=>{
  await assert.rejects(bindVerifiedSocial({...args,store:async()=>{throw Error("offline");}}));
  await assert.rejects(bindVerifiedSocial({...args,store:async()=>"unexpected"}));
 });
+
+import {SOCIAL_PROVIDERS} from "../../../server/social-providers.mjs";
+import {beginSocialLink,finishSocialLink,LINK_TTL_SECONDS} from "../../../server/social-link-flow.mjs";
+test("all four providers share one character binding without exposing private identifiers",()=>{
+ assert.deepEqual(SOCIAL_PROVIDERS,["google","telegram","discord","x"]);
+ const keys=SOCIAL_PROVIDERS.map(provider=>socialBindingCommand({...args,identity:{...identity,provider}})[3]);
+ assert.equal(new Set(keys).size,4);
+});
+test("social link uses one-time state, server-side PKCE and verified session scope",async()=>{
+ const stateStore=new Map(),writes=[];
+ const store=async command=>{
+  if(command[0]==="SET"){assert.equal(command[4],LINK_TTL_SECONDS);assert.equal(command[5],"NX");stateStore.set(command[1],command[2]);return "OK";}
+  if(command[2]===1){const raw=stateStore.get(command[3]);if(!raw)return null;const v=JSON.parse(raw);if(v.session!==command[4]||v.provider!==command[5])return null;stateStore.delete(command[3]);return raw;}
+  writes.push(command);return "linked";
+ };
+ const session={id:"a".repeat(43),character};
+ const config={provider:"x",session,secret,environment:"test",store};
+ const start=await beginSocialLink(config);assert.match(start.state,/^[A-Za-z0-9_-]{43}$/);assert.equal(start.codeChallengeMethod,"S256");assert.equal(Object.hasOwn(start,"verifier"),false);
+ const verifyProvider=async value=>{assert.equal(value.provider,"x");assert.equal(value.nonce,start.nonce);assert.equal(value.verifier.length,43);return {provider:"x",subject:"verified-provider-user"};};
+ const callback={...config,state:start.state,code:"test-code",verifyProvider};
+ await assert.rejects(finishSocialLink({...callback,session:{...session,id:"b".repeat(43)}}));
+ await assert.rejects(finishSocialLink({...callback,provider:"discord"}));
+ assert.equal((await finishSocialLink(callback)).linked,true);
+ await assert.rejects(finishSocialLink(callback));
+ assert.equal(writes.length,1);assert.ok(!JSON.stringify(writes).includes("verified-provider-user"));
+ await assert.rejects(beginSocialLink({...config,session:null}));
+ const other=await beginSocialLink(config);
+ await assert.rejects(finishSocialLink({...callback,state:other.state,verifyProvider:async()=>({provider:"google",subject:"wrong"})}));
+ assert.equal(writes.length,1);
+});

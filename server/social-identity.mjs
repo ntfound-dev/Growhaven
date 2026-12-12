@@ -1,6 +1,6 @@
 import {createHmac} from "node:crypto";
 export const SOCIAL_REALM="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_3";
-const providers=new Set(["google","telegram","discord"]);
+import {isSocialProvider} from "./social-providers.mjs";
 const maxPlayerId=1000000000;
 // Internal server-only binding primitive. Inputs must be produced by a trusted
 // OAuth verifier and a wallet session verified against the character on chain.
@@ -8,7 +8,7 @@ const maxPlayerId=1000000000;
 export function socialBindingCommand({identity,character,secret,environment="production"}){
  if(typeof secret!=="string"||Buffer.byteLength(secret)<32)throw Error("Social identity secret unavailable");
  if(!["production","preview","test"].includes(environment))throw Error("Invalid environment");
- if(!identity||!providers.has(identity.provider)||typeof identity.subject!=="string"||identity.subject.length<1||identity.subject.length>256||/[\u0000-\u001f\u007f]/.test(identity.subject))throw Error("Invalid verified identity");
+ if(!identity||!isSocialProvider(identity.provider)||typeof identity.subject!=="string"||identity.subject.length<1||identity.subject.length>256||/[\u0000-\u001f\u007f]/.test(identity.subject))throw Error("Invalid verified identity");
  if(!character||character.realm!==SOCIAL_REALM||!Number.isSafeInteger(character.playerId)||character.playerId<1||character.playerId>maxPlayerId||typeof character.wallet!=="string"||!/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(character.wallet))throw Error("Invalid verified character");
  const digest=values=>createHmac("sha256",secret).update(JSON.stringify(values)).digest("hex");
  const provider=identity.provider;

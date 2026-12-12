@@ -1,0 +1,26 @@
+# Optional account linking
+
+## Current status
+
+Google, Telegram, Discord and X share the existing private social identity binding. The launcher lists all four consistently, but linking remains unavailable until production wallet authentication and provider adapters are configured and verified. No simulated login or linked badge. The existing V013 binding realm stays unchanged; other releases must not be silently treated as the same character registry.
+
+## Backend flow
+
+1. Establish a trusted wallet session with a verified, nonce-bound ownership proof and read the canonical on-chain CharacterProfile. The connected address alone is not proof.
+2. Begin a provider-specific authorization request with a five-minute, one-time state, server-held PKCE verifier, S256 challenge and nonce. The state is bound to the verified wallet session, realm and player.
+3. Exchange the authorization code using the configured provider adapter. Validate issuer, audience, signature, nonce and expiry for OIDC, or retrieve the immutable provider user ID from the authenticated API for OAuth.
+4. Atomically consume the state for the same session and provider and bind the verified subject to the character. An incorrect session cannot consume another session's state.
+5. Store only keyed HMAC indices for the subject and character. OAuth tokens and raw identity data must not be persisted or logged. Account linking must not grant wallet access, starter packs, GROW or referral rewards.
+
+## Activation requirements
+
+- Google OAuth/OIDC client; Telegram login client; Discord application; X OAuth 2.0 application. Each needs an exact registered HTTPS callback and a private server-side credential where required.
+- Verified wallet authentication compatible with the actual Adena API, trusted session lifecycle and CSRF protection.
+- Implement and test provider adapters, callback routes, status and unlink, durable private Redis and secret rotation. Expose no public endpoint that accepts a browser-asserted subject or character.
+- Cross-release identity migration and revocation require an explicit policy.
+- Verify real provider callbacks and wallet proofs in a controlled environment before enabling UI.
+- Provider and wallet configuration are not present in this commit. Do not put secrets in source control or public chat.
+
+References: [OAuth security BCP](https://www.rfc-editor.org/rfc/rfc9700.html), [Telegram login](https://core.telegram.org/bots/telegram-login), [Adena integration](https://docs.adena.app/integrations/detect-wallet).
+
+Tests: npm run test:backend and npm run test:frontend. The new backend unit tests cover all four binding keys, wrong-session/provider rejection, state replay and fail-closed verification. These are not live OAuth tests.

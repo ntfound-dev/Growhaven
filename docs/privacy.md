@@ -6,7 +6,7 @@ Growhaven is a Web3 farming and village game developed by DXJ Labs. This policy 
 
 ## Information and purposes
 
-When you connect a wallet, Growhaven uses its public address and network information to identify the relevant game account, read game state and prepare transactions. Character names, appearance, profession, assets, trades and other records submitted to the public blockchain may be visible to anyone. Linking a social account is not required to play; the current launcher does not implement social sign-in.
+When you connect a wallet, Growhaven uses its public address and network information to identify the relevant game account, read game state and prepare transactions. Character names, appearance, profession, assets, trades and other records submitted to the public blockchain may be visible to anyone. Linking a social account is not required to play; Google, Telegram, Discord and X linking is planned. The current launcher does not perform social sign-in or collect provider credentials.
 
 The game uses information to provide gameplay, display balances and inventory, remember preferences, recover unresolved wallet requests and protect service availability. The current application does not install advertising or analytics cookies or tracking SDKs.
 

@@ -34,3 +34,5 @@ Private evaluation and security review are permitted. Commercial use, redistribu
 ### Local multiplayer chat
 
 Opt-in room-local chat and temporary speech bubbles are shared by Village and supported property visits. See [multiplayer architecture](docs/teknis/multiplayer.md) for deployment limits, identity status and tests.
+
+Optional social identity: see [account linking](docs/teknis/social-accounts.md) for the private backend foundation and activation requirements.

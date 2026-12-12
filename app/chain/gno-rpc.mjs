@@ -58,28 +58,46 @@ export function parseSnapshot(text) {
   });
   return {claimed:true,coins,seeds,wheat,plots};
 }
-// Shared browser health for every reader. Recovery probes are read-only;
-// no signing request or transaction submission is ever replayed.
-let connectionState="reconnecting",retryTimer=null,retryAttempt=0,probe=null;
-const recoveryDelays=[1000,3000,8000,15000,30000];
-export const rpcConnectionState=()=>connectionState;
-const listeners=new Set();
-export function subscribeRpcConnection(listener){listeners.add(listener);listener(connectionState);return ()=>listeners.delete(listener);}
-function setConnectionState(state){if(connectionState===state)return;connectionState=state;for(const listener of listeners){try{listener(state);}catch{/* Presentation cannot break RPC. */}}}
-function stopRecovery(){if(retryTimer!==null)clearTimeout(retryTimer);retryTimer=null;retryAttempt=0;setConnectionState("connected");}
-function scheduleRecovery(check){
- if(retryTimer!==null||probe)return;
- setConnectionState(retryAttempt>=3?"unavailable":"reconnecting");
- const delay=recoveryDelays[Math.min(retryAttempt++,recoveryDelays.length-1)];
- retryTimer=setTimeout(async()=>{
-  retryTimer=null;probe=Promise.resolve().then(check);
-  try{await probe;stopRecovery();}catch{/* Keep the previous verified display. */}
-  finally{probe=null;if(connectionState!=="connected")scheduleRecovery(check);}
- },delay);
+// One recovery budget and one status request per browser tab. No writes
+// are retried; a failed read never becomes an empty or verified snapshot.
+export function createRpcRecovery({clock=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,delays=[1000,3000,8000,15000],cooldown=30000,onState=()=>{}}={}){
+ let state="reconnecting",timer=null,attempt=0,pending=null,failedUntil=0,needsCheck=false;
+ function change(next){if(state!==next){state=next;onState(next);}}
+ function connected(){
+  if(timer!==null)clearTimer(timer);
+  timer=null;attempt=0;failedUntil=0;needsCheck=false;change("connected");
+ }
+ function failed(check){
+  needsCheck=true;
+  if(timer!==null||pending)return;
+  if(attempt>=delays.length){
+   failedUntil=clock()+cooldown;change("unavailable");return;
+  }
+  change("reconnecting");
+  timer=setTimer(async()=>{
+   timer=null;
+   try{await status(check,true);}catch{/* Remain disconnected. */}
+  },delays[attempt++]);
+ }
+ function status(check,automatic=false){
+  if(pending)return pending;
+  if(!automatic&&(timer!==null||clock()<failedUntil))return Promise.reject(Error("Gno RPC unavailable; retry after connection recovers"));
+  pending=Promise.resolve().then(check).then(result=>{connected();return result;},error=>{needsCheck=true;throw error;}).finally(()=>{
+   pending=null;
+   if(needsCheck)failed(check);
+  });
+  return pending;
+ }
+ return {status,failed,needsCheck:()=>needsCheck,state:()=>state};
 }
+const listeners=new Set();
+const recovery=createRpcRecovery({onState:state=>{for(const listener of listeners){try{listener(state);}catch{/* Presentation cannot break RPC. */}}}});
+export const rpcConnectionState=()=>recovery.state();
+export function subscribeRpcConnection(listener){listeners.add(listener);listener(recovery.state());return ()=>listeners.delete(listener);}
 export function createRpc(fetcher=globalThis.fetch) {
   const shared=typeof window!=="undefined"&&fetcher===globalThis.fetch;
   async function request(method,params={}) {
+    if(shared&&method!=="status"&&recovery.needsCheck())await status();
     const url=new URL(GNO_RPC+"/"+method);
     for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
     let body;
@@ -87,7 +105,7 @@ export function createRpc(fetcher=globalThis.fetch) {
       const response=await fetcher(url,{cache:"no-store",signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error("Gno RPC HTTP "+response.status);
       body=await response.json();
-    }catch(error){if(shared)scheduleRecovery(status);throw error;}
+    }catch(error){if(shared&&method!=="status")recovery.failed(checkStatus);throw error;}
     if(body.error) {
       const err=Error(String(body.error.message??"Gno RPC error"));
       err.notFound=method==="tx"&&body.error.code===-32603&&/Could not find tx result/.test(JSON.stringify(body.error));
@@ -96,16 +114,14 @@ export function createRpc(fetcher=globalThis.fetch) {
     if(!body.result)throw Error("Missing RPC result");
     return body.result;
   }
-  async function status() {
-    try{
-      const result=await request("status");
-      if(result.node_info?.network!==GNO_CHAIN_ID||result.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Gno network");
-      const height=Number(result.sync_info.latest_block_height);
-      if(!Number.isSafeInteger(height)||height<1)throw Error("Invalid block height");
-      if(shared)stopRecovery();
-      return {chainId:GNO_CHAIN_ID,height};
-    }catch(error){if(shared)scheduleRecovery(status);throw error;}
+  async function checkStatus() {
+    const result=await request("status");
+    if(result.node_info?.network!==GNO_CHAIN_ID||result.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Gno network");
+    const height=Number(result.sync_info.latest_block_height);
+    if(!Number.isSafeInteger(height)||height<1)throw Error("Invalid block height");
+    return {chainId:GNO_CHAIN_ID,height};
   }
+  function status(){return shared?recovery.status(checkStatus):checkStatus();}
   async function readFarm(realm,account) {
     if(!validRealm(realm)||!validAddress(account))throw Error("Invalid Gno realm or account");
     await status();

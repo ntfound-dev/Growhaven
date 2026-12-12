@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseSnapshot,createRpc,normalizeHash} from "../../../../app/chain/gno-rpc.mjs";
+import {parseSnapshot,createRpc,normalizeHash,createRpcRecovery} from "../../../../app/chain/gno-rpc.mjs";
 import {createAdena,makeCall} from "../../../../app/chain/adena.mjs";
 import {createGnoAdapter} from "../../../../app/chain/gno.mjs";
 const account="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5",realm="gno.land/r/growhaven/valley",hash=btoa("a".repeat(32));
@@ -108,3 +108,24 @@ test("network switch rejection, missing network and session restriction never au
 });
 test("switch acknowledgement without a changed network is not accepted",async()=>{let switches=0,approvals=0;const wallet=createAdena({GetNetwork:async()=>ok({chainId:"dev"}),GetAccount:async()=>ok({chainId:"dev",address:account}),SwitchNetwork:async()=>{switches++;return ok({});},AddEstablish:async()=>{approvals++;return ok({});}},{preferExisting:true});await assert.rejects(wallet.connect(),{walletType:"WRONG_NETWORK"});assert.equal(switches,1);assert.equal(approvals,0);});
 test("network switch timeout does not retry or open a second approval",async()=>{let switches=0,approvals=0;const wallet=createAdena({GetNetwork:async()=>ok({chainId:"dev"}),GetAccount:async()=>ok({chainId:"dev",address:account}),SwitchNetwork:()=>{switches++;return new Promise(()=>{});},AddEstablish:async()=>{approvals++;return ok({});}},{preferExisting:true,connectTimeout:5});await assert.rejects(wallet.connect(),/network switch timed out/);assert.equal(switches,1);assert.equal(approvals,0);});
+
+test("RPC recovery coalesces concurrent status reads and stops after its retry budget",async()=>{
+ let now=0,calls=0,available=false;const timers=new Map();let id=0;
+ const recovery=createRpcRecovery({clock:()=>now,delays:[1,3],cooldown:30,setTimer:(fn,ms)=>{const key=++id;timers.set(key,{fn,ms});return key;},clearTimer:key=>timers.delete(key)});
+ const check=async()=>{calls++;if(!available)throw Error("DNS failure");return {chainId:"onyx-1",height:100};};
+ const first=recovery.status(check),second=recovery.status(check);assert.equal(first,second);
+ await assert.rejects(first,/DNS failure/);assert.equal(calls,1);assert.equal(timers.size,1);
+ await assert.rejects(recovery.status(check),/unavailable/);assert.equal(calls,1);
+ for(let i=0;i<2;i++){const [key,next]=timers.entries().next().value;timers.delete(key);now+=next.ms;await next.fn();}
+ assert.equal(calls,3);assert.equal(timers.size,0);assert.equal(recovery.state(),"unavailable");
+ await assert.rejects(recovery.status(check),/unavailable/);assert.equal(calls,3);
+ now+=30;available=true;assert.equal((await recovery.status(check)).height,100);
+ assert.equal(recovery.state(),"connected");assert.equal(recovery.needsCheck(),false);assert.equal(timers.size,0);
+});
+test("RPC transport failures share a single scheduled read-only recovery",async()=>{
+ let calls=0,timer;const recovery=createRpcRecovery({setTimer:fn=>{assert.equal(timer,undefined);timer=fn;return 1;},clearTimer:()=>{}});
+ const check=async()=>{calls++;return {chainId:"onyx-1",height:101};};
+ recovery.failed(check);recovery.failed(check);assert.equal(recovery.needsCheck(),true);assert.equal(calls,0);
+ await assert.rejects(recovery.status(check),/unavailable/);await timer();
+ assert.equal(calls,1);assert.equal(recovery.state(),"connected");assert.equal(recovery.needsCheck(),false);
+});

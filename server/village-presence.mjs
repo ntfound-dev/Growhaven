@@ -1,3 +1,4 @@
+import {chatText,validChat} from "../app/village/chat-protocol.mjs";
 import {validPresenceAppearance} from "../app/player/presence-appearance.mjs";
 import {createHash,createHmac} from "node:crypto";
 import {isIP} from "node:net";
@@ -34,24 +35,42 @@ local previous=redis.call("ZSCORE",KEYS[1],id)
 if previous and tonumber(previous)-ttl+3000>now then return {"rate"} end
 if not previous and redis.call("ZCARD",KEYS[1])>=cap then return {"full"} end
 redis.call("ZADD",KEYS[1],now+ttl,id)
-redis.call("HSET",KEYS[2],id,ARGV[6])
+local position=cjson.decode(ARGV[6])
+local old=redis.call("HGET",KEYS[2],id)
+if old and #position<4 then
+ local last=cjson.decode(old)
+ if #last==4 and last[4][1]+12000>now then
+  if #position==2 then position[3]=cjson.null end
+  position[4]=last[4]
+ end
+end
+redis.call("HSET",KEYS[2],id,cjson.encode(position))
 redis.call("PEXPIRE",KEYS[1],ttl+5000)
 redis.call("PEXPIRE",KEYS[2],ttl+5000)
 local out={"ok"}
 for _,v in ipairs(redis.call("ZRANGE",KEYS[1],0,cap-1)) do
  if v~=id then
   local pos=redis.call("HGET",KEYS[2],v)
-  if pos then table.insert(out,v);table.insert(out,pos) end
+  if pos then
+   local p=cjson.decode(pos)
+   if #p==4 and p[4][1]+12000<=now then
+    p[4]=nil
+    if p[3]==cjson.null then p[3]=nil end
+    pos=cjson.encode(p)
+   end
+   table.insert(out,v);table.insert(out,pos)
+  end
  end
 end
 return out
 `;
 function validCoordinate(n){return typeof n==="number"&&Number.isFinite(n)&&n>=-11&&n<=11;}
-export function presenceCommand(input,{now=Date.now(),namespace="growhaven:presence:production",roomCount=DEFAULT_ROOMS}={}){
+export function presenceCommand(input,{now=Date.now(),namespace="growhaven:presence:production",roomCount=DEFAULT_ROOMS,assignedRoom=null}={}){
  if(!input||typeof input!=="object"||Array.isArray(input)||typeof input.token!=="string"||!/^[0-9a-f]{64}$/.test(input.token)||!["update","leave"].includes(input.op))throw Error("Invalid visitor request");
- const {id,room}=presenceRoom(input.token,roomCount);
+ const {id,room:home}=presenceRoom(input.token,roomCount);
+ const room=assignedRoom??home;if(!Number.isInteger(room)||room<0||room>=roomCount)throw Error("Invalid assigned room");
  let pos="";
- if(input.op==="update"){if(!validCoordinate(input.x)||!validCoordinate(input.z))throw Error("Invalid position");const position=[Math.round(input.x*2)/2,Math.round(input.z*2)/2];if(input.appearance!==undefined){if(input.world!=="v015"||!validPresenceAppearance(input.appearance))throw Error("Invalid visitor appearance");position.push(input.appearance);}pos=JSON.stringify(position);}
+ if(input.op==="update"){if(!validCoordinate(input.x)||!validCoordinate(input.z))throw Error("Invalid position");const position=[Math.round(input.x*2)/2,Math.round(input.z*2)/2];if(input.appearance!==undefined){if(input.world!=="v015"||!validPresenceAppearance(input.appearance))throw Error("Invalid visitor appearance");position.push(input.appearance);}if(input.chat!==undefined){const text=chatText(input.chat);if(!text)throw Error("Invalid chat");if(position.length===2)position.push(null);position.push([now,text]);}pos=JSON.stringify(position);}
  return ["EVAL",UPDATE_SCRIPT,2,...roomKeys(namespace,room),now,id,input.op,TTL,MAX_VISITORS,pos];
 }
 export function parsePresence(result){
@@ -59,7 +78,7 @@ export function parsePresence(result){
  if(result[0]!=="ok"){if(result.length!==1)throw Error("Invalid presence result");return {state:result[0],visitors:[]};}
  if(result.length%2!==1||result.length>MAX_VISITORS*2-1)throw Error("Invalid visitor count");
  const visitors=[],seen=new Set();
- for(let i=1;i<result.length;i+=2){const id=result[i],p=JSON.parse(result[i+1]);if(typeof id!=="string"||!/^[0-9a-f]{64}$/.test(id)||seen.has(id)||!Array.isArray(p)||![2,3].includes(p.length)||!p.slice(0,2).every(validCoordinate)||p.length===3&&!validPresenceAppearance(p[2]))throw Error("Invalid visitor data");seen.add(id);visitors.push({id,x:p[0],z:p[1],...(p.length===3?{appearance:p[2]}:{})});}
+ for(let i=1;i<result.length;i+=2){const id=result[i],p=JSON.parse(result[i+1]);if(typeof id!=="string"||!/^[0-9a-f]{64}$/.test(id)||seen.has(id)||!Array.isArray(p)||![2,3,4].includes(p.length)||!p.slice(0,2).every(validCoordinate)||(p.length===3&&!validPresenceAppearance(p[2])||p.length===4&&(p[2]!==null&&!validPresenceAppearance(p[2])||!validChat(p[3]))))throw Error("Invalid visitor data");seen.add(id);visitors.push({id,x:p[0],z:p[1],...(p[2]?{appearance:p[2]}:{}),...(p.length===4?{chat:p[3]}:{})});}
  return {state:"ok",visitors};
 }
 export function createRedisRest({url,token,fetcher=fetch}={}){

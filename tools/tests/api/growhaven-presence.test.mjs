@@ -45,3 +45,28 @@ test("V0.1.2 presence uses fixed isolated room keys, shared source limiter, reje
  assert.notEqual(presenceNamespace("preview","v012"),presenceNamespace("production","v012"));
  const writes=[];const p=createPresence({world:"v012",makeToken:()=>token,send:async b=>{writes.push(b);return {state:"ok",visitors:[]};}});p.start();await p.tick(0,0,0);p.stop();await Promise.resolve();assert.equal(writes[0].world,"v012");assert.equal(writes[1].world,"v012");assert.equal(writes[1].op,"leave");
 });
+
+import {chatText,characterPlayerId} from "../../../app/village/chat-protocol.mjs";
+import {issueRoomTicket,verifyRoomTicket,roomCandidates} from "../../../server/village-room.mjs";
+test("chat wire is bounded and anonymous; existing chain IDs stay realm-scoped",()=>{
+ assert.equal(chatText("  hello   valley  "),"hello valley");assert.equal(chatText("x".repeat(101)),null);
+ assert.equal(chatText("a\u0000b"),null);assert.equal(characterPlayerId("v013",1),"v013:GH-1");
+ assert.notEqual(characterPlayerId("v013",1),characterPlayerId("v015",1));
+ const cmd=presenceCommand({op:"update",token,x:1,z:2,chat:"Hi!"},{now:1000});
+ assert.deepEqual(JSON.parse(cmd.at(-1)),[1,2,null,[1000,"Hi!"]]);
+ assert.deepEqual(parsePresence(["ok",other,cmd.at(-1)]).visitors[0].chat,[1000,"Hi!"]);
+ assert.throws(()=>presenceCommand({op:"update",token,x:1,z:2,chat:"x".repeat(101)}));
+});
+test("room assignment tickets cannot be forged or replayed across namespaces",()=>{
+ const scope={secret:"test-secret-long-enough",namespace:"test",token,count:64,room:12};
+ const ticket=issueRoomTicket(scope);assert.equal(verifyRoomTicket(ticket,scope),12);
+ assert.throws(()=>verifyRoomTicket(ticket,{...scope,namespace:"another"}));assert.throws(()=>verifyRoomTicket(ticket,{...scope,token:other}));
+ assert.throws(()=>verifyRoomTicket(ticket.replace(/^12/,"13"),scope));
+ assert.equal(new Set(roomCandidates(token,64)).size,8);assert.equal(roomCandidates(token,1).length,1);
+});
+test("client queues one message, sends it once and clears chat on leave",async()=>{
+ const writes=[],seen=[];const p=createPresence({makeToken:()=>token,send:async b=>{writes.push(b);return {state:"ok",visitors:[]};},onChat:v=>seen.push(v)});
+ assert.equal(p.say("hi"),false);p.start();assert.equal(p.say("hi"),true);assert.equal(p.say("second"),false);
+ await p.tick(0,0,0);await p.tick(0,0,5000);assert.equal(writes[0].chat,"hi");assert.equal(writes[1].chat,undefined);
+ assert.equal(seen[0][1],"hi");p.stop();assert.equal(seen.at(-1),null);
+});

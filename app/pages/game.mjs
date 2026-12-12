@@ -474,7 +474,7 @@ const avatar=avatarStyle(initialGender);let farmAppearanceAccount=(entry?.appear
 player.visible=!v012Mode||!!initialGender;renderer.domElement.dataset.avatar=initialGender??"unknown";
 const {body,cosmeticParts,legs,arms,knees,elbows,eyes,appearance:applyFarmAppearance,femaleHairVisible}=buildFarmAvatarRig({T,player,avatar,box,ball,mesh,mat});
 const sceneCosmetics=bindSceneCosmetics(T,{body,parts:cosmeticParts,box,mesh});
-const estatePresence=v015Mode?mountOwnerEstatePresence({T,scene,edge:WORLD_LIMIT-.5,position:()=>player.position,yaw:()=>body.rotation.y,parts:cosmeticParts,adornments:sceneCosmetics.adornments,activity:()=>visualActivity(ranchWork?.action??(chainWork?.submitted?chainWork.action:null)??natureWork?.action??work?.action??(seatScene?"sit":"idle")),
+const estatePresence=v015Mode?mountOwnerEstatePresence({T,scene,edge:WORLD_LIMIT-.5,localNode:player,position:()=>player.position,yaw:()=>body.rotation.y,parts:cosmeticParts,adornments:sceneCosmetics.adornments,activity:()=>visualActivity(ranchWork?.action??(chainWork?.submitted?chainWork.action:null)??natureWork?.action??work?.action??(seatScene?"sit":"idle")),
  scope:()=>{const s=chainWorld?.state(),p=s?.profile;return !ranchPreview&&((activeWorkspace==="starter"&&p?.inventory?.role==="Farmer")||(activeWorkspace==="rancher"&&p?.inventory?.role==="Rancher"))&&p?.starter?.state==="CLAIMED"&&p?.propertyId>0?s.scope:null;},
  host:document.querySelector("#farm-top-navigation>.mode")}):null;
 // Woven harvest basket, attached to the back, with visible bundles tied to inventory.

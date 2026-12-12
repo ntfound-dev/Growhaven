@@ -30,3 +30,7 @@ Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
 [Growhaven Source-Available License](LICENSE) — Copyright (c) 2026 DXJ Labs.
 
 Private evaluation and security review are permitted. Commercial use, redistribution and independent public deployments require written permission unless already permitted under an applicable license or law. Earlier MIT grants and third-party licenses remain unaffected.
+
+### Local multiplayer chat
+
+Opt-in room-local chat and temporary speech bubbles are shared by Village and supported property visits. See [multiplayer architecture](docs/teknis/multiplayer.md) for deployment limits, identity status and tests.

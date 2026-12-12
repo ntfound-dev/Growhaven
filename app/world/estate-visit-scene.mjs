@@ -1,3 +1,5 @@
+import {createChatBubble} from "../village/chat-bubble.mjs";
+import {mountLocalChat} from "../village/local-chat.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "./landscape-profile.mjs";
 import {buildFarmCottage} from "./farm-cottage.mjs";
 import {buildEstateHome} from "./estate-home.mjs";
@@ -123,7 +125,9 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
  refresh(view);
  const peers=createEstatePeers(T,scene,edge-.5),local=peers.createLocal(gender),player=local.node;
  const join=dialog.querySelector(".visit-presence-toggle"),presenceNote=dialog.querySelector(".visit-presence-status");
- const presence=presenceFactory({world:"v015",estateOwner:view.owner,onVisitors:peers.update,onStatus:message=>{
+ const bubble=createChatBubble(T,player);
+ const composer=mountLocalChat(join.parentElement,{client:()=>presence,onMute:value=>peers.mute(value)});
+ const presence=presenceFactory({world:"v015",estateOwner:view.owner,onVisitors:peers.update,onChat:message=>{if(message)bubble.update(message);else bubble.clear();},onStatus:message=>{composer.sync();
   presenceNote.textContent=message;join.textContent=presence.active()?"Leave shared guests":"Join shared guests";join.setAttribute("aria-pressed",String(presence.active()));
  }});
  join.onclick=()=>{if(isCurrent())presence.active()?presence.stop():presence.start();};
@@ -133,7 +137,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
  player.position.set(layout.spawn.x,0,layout.spawn.z);
  const keys=new Set();let analog={x:0,y:0},pointer=null,frame=0,last=performance.now(),disposed=false;
  const keyMap={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
- const key=(e,down)=>{const k=keyMap[e.key];if(!k)return;e.preventDefault();e.stopPropagation();down?keys.add(k):keys.delete(k);};
+ const key=(e,down)=>{if(["INPUT","TEXTAREA","BUTTON"].includes(e.target?.tagName))return;const k=keyMap[e.key];if(!k)return;e.preventDefault();e.stopPropagation();down?keys.add(k):keys.delete(k);};
  const down=e=>key(e,true),up=e=>key(e,false),clear=()=>{keys.clear();analog={x:0,y:0};pointer=null;};
  const pointerMove=e=>{if(e.pointerId!==pointer)return;const r=pad.getBoundingClientRect();analog=stick(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,r.width/2);};
  const pointerDown=e=>{if(pointer!==null)return;e.preventDefault();pointer=e.pointerId;pad.setPointerCapture(pointer);pointerMove(e);};
@@ -150,7 +154,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
   peers.pose(local,now,moving);
   const wire=estateWirePosition(player.position,edge-.5);
   void presence.tick(wire.x,wire.z,now,()=>presenceAppearance(player.rotation.y,local.parts));
-  peers.tick(now,dt);
+  peers.tick(now,dt);bubble.tick(now);
   camera.position.set(next.x,8,next.z+10);camera.lookAt(next.x,0,next.z);
   const sky=atmosphere.update(camera,now/1000,{dt,player:player.position});nightLighting.update(sky,player.position,now);renderer.render(scene,camera);frame=requestAnimationFrame(loop);
  }
@@ -159,5 +163,5 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
  window.addEventListener("blur",clear);document.addEventListener("visibilitychange",hide);window.addEventListener("pagehide",leavePresence);
  pad.addEventListener("pointerdown",pointerDown);pad.addEventListener("pointermove",pointerMove);pad.addEventListener("pointerup",pointerUp);pad.addEventListener("pointercancel",pointerUp);pad.addEventListener("lostpointercapture",pointerUp);
  const observer=new ResizeObserver(resize);observer.observe(host);resize();frame=requestAnimationFrame(loop);
- return {refresh,destroy(){if(disposed)return;disposed=true;leavePresence();peers.clear();join.onclick=null;join.disabled=true;cancelAnimationFrame(frame);observer.disconnect();dialog.removeEventListener("keydown",down);dialog.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leavePresence);pad.removeEventListener("pointerdown",pointerDown);pad.removeEventListener("pointermove",pointerMove);pad.removeEventListener("pointerup",pointerUp);pad.removeEventListener("pointercancel",pointerUp);pad.removeEventListener("lostpointercapture",pointerUp);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials){m.map?.dispose();m.dispose();}renderer.dispose();renderer.domElement.remove();}};
+ return {refresh,destroy(){if(disposed)return;disposed=true;leavePresence();composer.destroy();bubble.clear();peers.clear();join.onclick=null;join.disabled=true;cancelAnimationFrame(frame);observer.disconnect();dialog.removeEventListener("keydown",down);dialog.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leavePresence);pad.removeEventListener("pointerdown",pointerDown);pad.removeEventListener("pointermove",pointerMove);pad.removeEventListener("pointerup",pointerUp);pad.removeEventListener("pointercancel",pointerUp);pad.removeEventListener("lostpointercapture",pointerUp);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials){m.map?.dispose();m.dispose();}renderer.dispose();renderer.domElement.remove();}};
 }

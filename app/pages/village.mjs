@@ -1,3 +1,5 @@
+import {createChatBubble} from "../village/chat-bubble.mjs";
+import {mountLocalChat} from "../village/local-chat.mjs";
 import {buildMarketHall} from "../world/market-hall.mjs?rev=arcade-market";
 import {marketCourt,marketCamera} from "../village/market-layout.mjs?rev=general-market-v2";
 import {buildLivestockExchange} from "../world/livestock-exchange.mjs?rev=general-market-v2";
@@ -669,15 +671,18 @@ async function startScene(){
   if(m.facility==="workshop")workshopEffects?.(m,elapsed/1000);else if(m.facility!=="home")cafeEffects?.(m,elapsed/1000);
   if(kind!=="sit"&&elapsed>=(homeMotionDuration(kind)??cafeDuration(kind)))stopCafe(!m.confirmed);
  }
- const estatePresence=v015&&estate?mountOwnerEstatePresence({T,scene,edge:layout.edge-.5,position:()=>avatar.position,yaw:()=>avatar.rotation.y,parts:avatarRig.parts,adornments:sceneCosmetics.adornments,activity:()=>visualActivity(cafeMode?.kind),scope:()=>{const s=trading.state();return estateCanProduce(s.data,estate.role.toLowerCase())?s.scope:null;},host:document.querySelector(".presence-card"),button:el("presence-toggle"),status:el("presence-status")}):null;
- const visitors=new Map();
+ const estatePresence=v015&&estate?mountOwnerEstatePresence({T,scene,edge:layout.edge-.5,localNode:avatar,position:()=>avatar.position,yaw:()=>avatar.rotation.y,parts:avatarRig.parts,adornments:sceneCosmetics.adornments,activity:()=>visualActivity(cafeMode?.kind),scope:()=>{const s=trading.state();return estateCanProduce(s.data,estate.role.toLowerCase())?s.scope:null;},host:document.querySelector(".presence-card"),button:el("presence-toggle"),status:el("presence-status")}):null;
+ const visitors=new Map();let chatMuted=false;
+ const localBubble=createChatBubble(T,avatar);
+ const composer=estate?null:mountLocalChat(document.querySelector(".presence-card"),{client:()=>presence,onMute:value=>{chatMuted=value;if(value)for(const v of visitors.values())v.chat?.clear();}});
  function updateVisitors(list){
   const ids=new Set(list.map(v=>v.id));
-  for(const [id,v] of visitors)if(!ids.has(id)){v.adornments?.destroy();scene.remove(v.node);v.node.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.userData.presenceMaterial)o.material.dispose();});visitors.delete(id);}
+  for(const [id,v] of visitors)if(!ids.has(id)){v.chat?.clear();v.adornments?.destroy();scene.remove(v.node);v.node.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.userData.presenceMaterial)o.material.dispose();});visitors.delete(id);}
   for(const v of list){
    let remote=visitors.get(v.id);
    if(!remote){const node=new T.Group(),rig=character(node,0x798eae);node.position.set(worldPos(v.x),0,worldPos(v.z));scene.add(node);remote={node,rig,x:worldPos(v.x),z:worldPos(v.z)};visitors.set(v.id,remote);}
    remote.x=worldPos(v.x);remote.z=worldPos(v.z);
+   if(v.chat&&!chatMuted){remote.chat??=createChatBubble(T,remote.node);remote.chat.update(v.chat);}
    if(v015&&v.appearance){
     const adornments=presenceAdornments(v.appearance);
     if(Object.keys(adornments).length||remote.adornments){remote.adornments??=attachCosmeticRig(T,{body:remote.rig.body,parts:{},box,mesh});remote.adornments.applyAdornments(adornments);}
@@ -692,7 +697,7 @@ async function startScene(){
    }
   }
  }
- const presence=createPresence({world:v012?release:"legacy",onVisitors:updateVisitors,onStatus:message=>{el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
+ const presence=createPresence({world:v012?release:"legacy",onVisitors:updateVisitors,onChat:message=>{if(message)localBubble.update(message);else localBubble.clear();},onStatus:message=>{composer?.sync();el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
  if(!estatePresence){el("presence-toggle").disabled=!!estate;el("presence-toggle").onclick=()=>{if(!estate)return presence.active()?presence.stop():presence.start();};}else{
  const card=document.querySelector(".presence-card");card.hidden=false;
  card.querySelector("h3").textContent="Estate visitors";
@@ -754,7 +759,7 @@ async function startScene(){
   const sleeping=cafeMode?.kind==="home-sleep",sleepAmount=sleeping?Math.max(0,Math.min(1,-avatarRig.body.rotation.x/(Math.PI/2))):0;
   avatarRig.eyes.setClosed(sleepAmount>.75);for(const r of cityInteriors)r.quilt?.setCoverage(quiltCoverage(sleepAmount));renderer.domElement.dataset.quiltCoverage=String(quiltCoverage(sleepAmount));
   if(estatePresence)estatePresence.tick(now,dt);else void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now,v015?presenceAppearance(avatar.rotation.y,avatarRig.parts,sceneCosmetics.adornments()):undefined);
-  for(const v of visitors.values()){const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);if(Number.isFinite(v.yaw)&&Math.hypot(dx,dz)<.005)v.node.rotation.y+=angleDelta(v.node.rotation.y,v.yaw)*(1-Math.exp(-dt*10));}
+  localBubble.tick(now);for(const v of visitors.values()){v.chat?.tick(now);const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);if(Number.isFinite(v.yaw)&&Math.hypot(dx,dz)<.005)v.node.rotation.y+=angleDelta(v.node.rotation.y,v.yaw)*(1-Math.exp(-dt*10));}
   const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){
    const inside=r===room;fadeSceneObject(r.top,inside?0:1,dt);fadeSceneObject(r.ceiling,inside?0:1,dt);
    for(const m of [...r.walls,...r.exterior]){

@@ -1,9 +1,25 @@
-# Multiplayer and visits
+# Multiplayer and local chat
 
-Optional presence displays positions and visual activity. V015 estate visits require checks of owner permission, realm and visitor. Snapshots are read-only; visitors cannot produce goods or modify host inventory.
+## Current implementation
 
-Visitor scenes share profession layouts and outdoor decoration builders. Interior details are not identical. Snapshots must not regress to an older block. Presence is neither verified wallet identity nor evidence of on-chain activity.
+Presence remains opt-in and anonymous. Each room holds at most 40 sessions; the server tries up to eight deterministic candidate rooms when the home room is full. A signed room ticket keeps subsequent heartbeats and leave requests in the assigned room. Property visits use an isolated owner namespace with one room and the existing chain permission check. No economic action or wallet signing is performed by presence.
 
-Separate rooms by estate. Stop rendering and release resources when the visit closes.
+Chat is plain text, at most 100 Unicode code points, one queued message per five-second heartbeat. Redis retains the most recent message per sender for up to 12 seconds of visibility; stale presence expires after 25 seconds. Clients draw temporary oval speech bubbles on avatars, using one shared renderer. Local mute hides remote bubbles. No history or direct messages. Do not put personal information in chat.
 
-Source: [visit scene](../../app/world/estate-visit-scene.mjs), [layout](../../app/world/estate-visit-layout.mjs), [presence](../../app/village/village-presence.mjs). Real two-player testing remains outstanding.
+## Identity
+
+The contract already exposes a stable numeric character ID via CharacterProfile. IDs must be namespaced by realm (for example v013:GH-1) until a verified cross-release identity migration exists. A client-provided ID or wallet address is not proof of ownership. Current chat remains anonymous; authenticated player sessions, per-player block/report, moderation and private chat require a separate verified authentication and moderation service before public release. No fake identity is exposed.
+
+## Files
+
+- app/village/chat-protocol.mjs: shared wire validation and realm-scoped ID format.
+- app/village/village-presence.mjs: opt-in client, heartbeat, message queue.
+- server/village-room.mjs: signed room assignment.
+- server/village-presence.mjs: bounded Redis room state.
+- api/village-presence.mjs: routing, rate limit, permission checks.
+- app/village/chat-bubble.mjs and local-chat.mjs: shared presentation.
+- app/world/estate-presence-peers.mjs: owner and visitor peer rendering.
+
+## Validation
+
+Run npm run test:api and npm run test:backend:integration. Browser visual checks remain required. Estate chat is only available where the existing V015 visit flow is enabled. The existing 1,000-session loopback test is not a production concurrency guarantee. WebSocket gateways, regional Redis capacity, verified identity, moderation, and 10k/100k/1M sustained benchmarks are separate milestones. No contract tests or deployments are needed for this change.

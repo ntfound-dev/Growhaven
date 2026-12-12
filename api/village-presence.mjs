@@ -1,3 +1,4 @@
+import {issueRoomTicket,verifyRoomTicket,roomCandidates} from "../server/village-room.mjs";
 import {createRpc,GNO_CHAIN_ID} from "../app/chain/gno-rpc.mjs";
 import {WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
 import {presenceCommand,parsePresence,createRedisRest,presenceRoom,parseRoomCount,sourceRateCommand,presenceNamespace,estatePresenceNamespace} from "../server/village-presence.mjs";
@@ -17,17 +18,20 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
  const host=req.headers.host,origin=req.headers.origin;
  if(typeof host!=="string"||origin!=="https://"+host)return reply(403,{error:"Same-origin request required"});
  const bytes=Number(req.headers["content-length"]||0);if(bytes>1024)return reply(413,{error:"Request too large"});
- let input=req.body,command,room,roomCount,rateCommand,estate=false;
+ let input=req.body,command,room,roomCount,rateCommand,estate=false,namespace,now,ticketScope;
  try{roomCount=parseRoomCount(env.VILLAGE_ROOM_COUNT);}catch{return reply(503,{error:"Village room configuration invalid"});}
  try{
   if(typeof input==="string"){if(input.length>1024)return reply(413,{error:"Request too large"});input=JSON.parse(input);}
   if(JSON.stringify(input??null).length>1024)return reply(413,{error:"Request too large"});
   const environment=env.VERCEL_ENV==="production"?"production":"preview";
   estate=input?.estateOwner!==undefined;
-  const namespace=estate?estatePresenceNamespace(environment,input.world,input.estateOwner):presenceNamespace(environment,input?.world===undefined?"legacy":input.world);
+  namespace=estate?estatePresenceNamespace(environment,input.world,input.estateOwner):presenceNamespace(environment,input?.world===undefined?"legacy":input.world);
   if(estate)roomCount=1;
-  command=presenceCommand(input,{namespace,roomCount,now:clock()});
+  now=clock();
+  ticketScope={secret:env.PRESENCE_RATE_SECRET||env.UPSTASH_REDIS_REST_TOKEN,namespace,token:input.token,count:roomCount};
   room=presenceRoom(input.token,roomCount).room;
+  if(input.roomTicket!==undefined){if(typeof ticketScope.secret!=="string"||ticketScope.secret.length<16)throw Error("Unavailable room signing");room=verifyRoomTicket(input.roomTicket,ticketScope);}
+  command=presenceCommand(input,{namespace,roomCount,now,assignedRoom:room});
  }catch{return reply(400,{error:"Invalid visitor request"});}
  try{
   const environment=env.VERCEL_ENV==="production"?"production":"preview";
@@ -41,9 +45,15 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
   if(permitted!==1)throw Error("Invalid source limiter response");
   // Rate-limit before the chain read. A closed property still allows leaving.
   if(estate&&input.op==="update"&&!await checkEstate(input.estateOwner))return reply(403,{error:"Estate visits are closed"});
-  const result=parsePresence(await store(command));
+  let result=parsePresence(await store(command));
+  if(result.state==="full"&&!estate&&input.op==="update"&&input.roomTicket===undefined){
+   for(const alternative of roomCandidates(input.token,roomCount).slice(1)){
+    const next=parsePresence(await store(presenceCommand(input,{namespace,roomCount,now,assignedRoom:alternative})));
+    if(next.state!=="full"){result=next;room=alternative;break;}
+   }
+  }
   if(result.state==="full"||result.state==="rate")return reply(429,result);
-  return reply(200,{...result,room,roomCount});
+  return reply(200,{...result,room,roomCount,...(roomCount>1&&result.state==="ok"?{roomTicket:issueRoomTicket({...ticketScope,room})}:{})});
  }catch{return reply(503,{error:"Shared village presence unavailable"});}
 }
 }

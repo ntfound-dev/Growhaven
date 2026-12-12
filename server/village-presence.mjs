@@ -87,7 +87,14 @@ export function createRedisRest({url,token,fetcher=fetch}={}){
  if(endpoint.protocol!=="https:"||endpoint.username||endpoint.password||endpoint.pathname!=="/"||endpoint.search||endpoint.hash)throw Error("Invalid Redis configuration");
  return async command=>{
   const res=await fetcher(endpoint.origin,{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(command),signal:AbortSignal.timeout(4000)});
-  if(!res.ok)throw Error("Presence store unavailable");const json=await res.json();if(json.error)throw Error("Presence store unavailable");return json.result;
+  // Keep diagnostic metadata categorical: never include upstream bodies, commands or credentials.
+  let json;try{json=await res.json();}catch{throw Object.assign(Error("Presence store unavailable"),{redisCode:"invalid-json"});}
+  if(!res.ok||json?.error){
+   const upstream=typeof json?.error==="string"?json.error:"";
+   const redisCode=/cjson|lua.*json|json.*lua/i.test(upstream)?"lua-json":/script|eval|lua/i.test(upstream)?"lua":res.status===401||res.status===403?"authorization":res.status===429?"quota":!res.ok?"http-"+res.status:"command";
+   throw Object.assign(Error("Presence store unavailable"),{redisCode});
+  }
+  return json.result;
  };
 }
 

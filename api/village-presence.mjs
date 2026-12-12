@@ -42,10 +42,11 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
   const environment=env.VERCEL_ENV==="production"?"production":"preview";
   rateCommand=sourceRateCommand({namespace:"growhaven:presence:"+environment,ip:getSource(req),secret:env.PRESENCE_RATE_SECRET||presenceRedisConfig(env)?.token,token:input.token});
  }catch{return reply(503,{error:"Presence source protection unavailable"});}
+ let stage="store-config";
  try{
   const store=makeStore();
   if(!store)return reply(503,{error:"Shared village presence is not configured"});
-  const permitted=await store(rateCommand);
+  stage="source-limit";const permitted=await store(rateCommand);
   if(permitted===0){res.setHeader("Retry-After","60");return reply(429,{error:"Village request limit reached; try again later"});}
   if(permitted!==1)throw Error("Invalid source limiter response");
   // Rate-limit before the chain read. A closed property still allows leaving.
@@ -64,17 +65,23 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
    }catch{chatRejected=true;}
    if(chatRejected){input={...input};delete input.chat;delete input.identityWallet;chatAuthor=null;command=presenceCommand(input,{namespace,roomCount,now,assignedRoom:room});}
   }
-  let result=parsePresence(await store(command));
+  stage="room-write";const raw=await store(command);stage="room-decode";let result=parsePresence(raw);
   if(result.state==="full"&&!estate&&input.op==="update"&&input.roomTicket===undefined){
    for(const alternative of roomCandidates(input.token,roomCount).slice(1)){
-    const next=parsePresence(await store(presenceCommand(input,{namespace,roomCount,now,assignedRoom:alternative,chatAuthor})));
+    stage="room-write";const raw=await store(presenceCommand(input,{namespace,roomCount,now,assignedRoom:alternative,chatAuthor}));stage="room-decode";const next=parsePresence(raw);
     if(next.state!=="full"){result=next;room=alternative;break;}
    }
   }
   if(result.state==="full"||result.state==="rate")return reply(429,result);
-  if(result.state==="ok"&&reportEnabled(env)){const reporter=presenceRoom(input.token,roomCount).id;result.visitors=result.visitors.map(visitor=>visitor.chat?{...visitor,reportEvidence:issueChatEvidence({secret:env.CHAT_REPORT_SECRET,namespace,room,reporter,visitor,now})}:visitor);}
+  stage="room-response";if(result.state==="ok"&&reportEnabled(env)){const reporter=presenceRoom(input.token,roomCount).id;result.visitors=result.visitors.map(visitor=>visitor.chat?{...visitor,reportEvidence:issueChatEvidence({secret:env.CHAT_REPORT_SECRET,namespace,room,reporter,visitor,now})}:visitor);}
   return reply(200,{...result,room,roomCount,...(chatRejected?{chatRejected:true}:{}),...(result.state==="ok"&&input.chat!==undefined?{sentChat:[now,chatText(input.chat),...(chatAuthor?[chatAuthor]:[])]}:{}),...(roomCount>1&&result.state==="ok"?{roomTicket:issueRoomTicket({...ticketScope,room})}:{})});
- }catch{return reply(503,{error:"Shared village presence unavailable"});}
+ }catch(error){
+  const allowed=["invalid-json","lua-json","lua","authorization","quota","command","http-400","http-500","http-502","http-503","http-504"];
+  const code=allowed.includes(error?.redisCode)?error.redisCode:"unknown";
+  res.setHeader("X-Growhaven-Presence-Stage",stage+"."+code);
+  if(env.VERCEL_ENV==="production")console.warn("Presence failure",stage,code);
+  return reply(503,{error:"Shared village presence unavailable"});
+ }
 }
 }
 export default createPresenceHandler();

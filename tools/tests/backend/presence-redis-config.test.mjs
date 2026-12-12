@@ -16,3 +16,8 @@ test("Marketplace store uses write token only on the server",async()=>{
  });
  assert.equal(await store(["PING"]),"PONG");assert.equal(createPresenceStore({}),null);
 });
+
+test("Redis REST error classification never leaks upstream error text",async()=>{
+ const store=createPresenceStore(marketplace,async()=>({ok:false,status:400,json:async()=>({error:"ERR Lua cjson private sample"})}));
+ await assert.rejects(store(["EVAL","fixture",0]),e=>e.message==="Presence store unavailable"&&e.redisCode==="lua-json"&&!JSON.stringify(e).includes("private sample"));
+});

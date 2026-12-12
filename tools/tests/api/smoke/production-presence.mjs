@@ -13,7 +13,8 @@ async function post(body){
   // Only known public API error labels are permitted in CI logs.
   const safeErrors=["Village room configuration invalid","Presence source protection unavailable","Shared village presence is not configured","Shared village presence unavailable","Same-origin request required","Invalid visitor request","Village request limit reached; try again later"];
   const reason=safeErrors.includes(data.error)?data.error:["rate","full"].includes(data.state)?data.state:"unclassified";
-  throw Error("Presence HTTP "+response.status+" ("+reason+")");
+  const stage=response.headers.get("x-growhaven-presence-stage");
+  throw Error("Presence HTTP "+response.status+" ("+reason+")"+(stage&&/^[a-z0-9.-]{1,64}$/.test(stage)?" ["+stage+"]":""));
  }
  return data;
 }

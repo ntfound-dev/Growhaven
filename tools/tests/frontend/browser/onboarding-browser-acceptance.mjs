@@ -53,7 +53,7 @@ async function proof(page,width,label,primary){
 }
 try{
  for(const viewport of [{width:360,height:800},{width:768,height:1024},{width:1440,height:900}]){
-  const ctx=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:"reduce",locale:"en-US"});
+  const ctx=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:viewport.width===360?"no-preference":"reduce",locale:"en-US"});
   let stage="create",writes=0,connections=0;
   await ctx.addInitScript(owner=>{
    globalThis.adena={GetAccount:async()=>sessionStorage.getItem("fixture-connected")==="1"?({status:"success",code:0,data:{address:owner,chainId:"onyx-1"}}):({status:"failure",code:4000,type:"NOT_CONNECTED"}),AddEstablish:async()=>{await globalThis.fixtureConnection();sessionStorage.setItem("fixture-connected","1");return {status:"success",code:0,data:{}};},DoContract:async()=>{await globalThis.fixtureWrite();throw Error("Unexpected wallet write");}};

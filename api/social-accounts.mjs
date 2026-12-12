@@ -11,6 +11,7 @@ export function createSocialAccountsHandler({env=process.env,deps=socialDependen
   if(Number(req.headers["content-length"]??0)>1024)return reply(413,{error:"Request too large"});
   let body;try{const raw=typeof req.body==="string"?req.body:JSON.stringify(req.body??null);if(Buffer.byteLength(raw)>1024)return reply(413,{error:"Request too large"});body=JSON.parse(raw);}catch{return reply(400,{error:"Invalid request"});}
   if(!body||typeof body!=="object"||Array.isArray(body)||!["status","link","unlink"].includes(body.op)||Object.keys(body).some(k=>!["op","provider","wallet"].includes(k))||typeof body.wallet!=="string"||(body.op!=="status"&&!isSocialProvider(body.provider)))return reply(400,{error:"Invalid request"});
+  if(env.SOCIAL_LINK_ENABLED!=="true")return reply(503,{error:"Account linking is not open yet"});
   try{
    const ctx=await socialContext(req,{env,deps});
    if(ctx.session.character.wallet!==body.wallet)return reply(403,{error:"Verify the current wallet first"});

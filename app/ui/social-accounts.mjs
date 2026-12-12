@@ -1,36 +1,37 @@
+import {menuText} from "./menu-language.mjs";
 import {socialProviders,validateSocialStatus,verifiedSocialUrl,socialAccountRequest} from "../chain/social-accounts-client.mjs";
 export function mountSocialAccounts(root,{account,enabled,request=socialAccountRequest,navigate=url=>location.assign(url),origin=()=>location.origin}){
  const rows=new Map(socialProviders.map(provider=>{
   const row=root.querySelector('[data-social-provider="'+provider+'"]');return [provider,{button:row.querySelector("button"),label:row.querySelector("small")}];
  })),note=root.querySelector("#social-status");
- let generation=0,current=null,busy=false,states=new Map(),confirmProvider=null;
+ let generation=0,current=null,busy=false,states=new Map(),confirmProvider=null,identity="idle",availability="unknown";
  function paint(){
   for(const [provider,row] of rows){
    const state=states.get(provider),linked=state?.linked===true;
-   row.label.textContent=linked?"Linked":state?.available?"Not linked":"Not available";
-   row.button.textContent=confirmProvider===provider?"Confirm unlink":linked?"Unlink":"Link";
-   row.button.disabled=busy||!enabled()||!current||!(linked||state?.available);
+   row.label.textContent=menuText(linked?"socialLinked":state?.available?"socialNotLinked":availability==="disabled"?"socialSoon":identity!=="verified"?"socialVerifyFirst":availability==="error"?"socialUnavailable":"socialSoon");
+   row.button.textContent=menuText(confirmProvider===provider?"socialConfirmUnlink":linked?"socialUnlink":"socialLink");
+   row.button.disabled=busy||identity!=="verified"||!enabled()||!current||!(linked||state?.available);
   }
  }
- function reset(){generation++;current=null;busy=false;states=new Map();confirmProvider=null;note.textContent="";paint();}
+ function reset(){generation++;current=null;busy=false;states=new Map();confirmProvider=null;identity="idle";availability="unknown";note.textContent="";paint();}
  function sync(){if(current&&current!==account())reset();}
- async function refresh(){
-  reset();const wallet=account();
-  if(!enabled()||!wallet)return;
+ async function refresh(verification=identity){
+  reset();identity=verification;const wallet=account();
+  if(!enabled()||!wallet||identity!=="verified"){paint();return;}
   current=wallet;const stamp=generation;busy=true;paint();
-  try{const value=await request(wallet,"status");if(stamp!==generation||wallet!==account())return;states=validateSocialStatus(value);}
-  catch{if(stamp===generation)note.textContent="Verify your player identity to link accounts when available.";}
+  try{const value=await request(wallet,"status");if(stamp!==generation||wallet!==account())return;states=validateSocialStatus(value);availability="ready";if(![...states.values()].some(x=>x.available||x.linked))note.textContent=menuText("socialComingSoon");}
+  catch(error){if(stamp===generation){availability=error?.status===503?"disabled":"error";note.textContent=menuText(availability==="disabled"?"socialComingSoon":"socialUnavailableNote");}}
   finally{if(stamp===generation){busy=false;paint();}}
  }
  async function act(provider){
-  if(busy||!enabled()||!current||current!==account())return;
+  if(busy||identity!=="verified"||!enabled()||!current||current!==account())return;
   const state=states.get(provider);if(!state||!state.linked&&!state.available)return;
-  if(state.linked&&confirmProvider!==provider){confirmProvider=provider;note.textContent="Unlink this account from Growhaven? Select Confirm unlink to continue.";paint();return;}
+  if(state.linked&&confirmProvider!==provider){confirmProvider=provider;note.textContent=menuText("socialConfirmNote");paint();return;}
   const wallet=current,stamp=generation;confirmProvider=null;busy=true;note.textContent="";paint();
   try{
-   if(state.linked){const result=await request(wallet,"unlink",provider);if(stamp!==generation||wallet!==account())return;if(result?.provider!==provider||result.linked!==false)throw Error("Invalid unlink response");await refresh();if(current===wallet)note.textContent="Account unlinked.";}
+   if(state.linked){const result=await request(wallet,"unlink",provider);if(stamp!==generation||wallet!==account())return;if(result?.provider!==provider||result.linked!==false)throw Error("Invalid unlink response");await refresh();if(current===wallet)note.textContent=menuText("socialUnlinked");}
    else{const result=await request(wallet,"link",provider);if(stamp!==generation||wallet!==account())return;navigate(verifiedSocialUrl(provider,result?.url,origin()));}
-  }catch{if(stamp===generation){states=new Map();note.textContent="Account action unavailable. Close and reopen this panel to refresh.";}}
+  }catch{if(stamp===generation){states=new Map();note.textContent=menuText("socialUnavailableNote");}}
   finally{if(stamp===generation){busy=false;paint();}}
  }
  for(const [provider,row] of rows)row.button.onclick=()=>void act(provider);

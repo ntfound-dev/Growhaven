@@ -18,7 +18,7 @@ const candidate=mountCandidateOnboarding(el("v015-account"),{onStart:role=>submi
 const avatarImage=gender=>gender==="female"?"./assets/farmer-female.webp":"./assets/farmer-male.webp";
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
 const modeFeedback=message=>{el("account-mode-feedback").textContent=message;el("account-mode-feedback").hidden=!message;};
-function clearProfile(){p=null;selectedRole="";modeFeedback("");el("username").value="";el("create").elements.gender.value="male";el("rename-name").value="";el("copy-status").textContent="";el("wallet-details").open=false;}
+function clearProfile(){p=null;selectedRole="";el("account-social-state").textContent=menuText("socialOptional");modeFeedback("");el("username").value="";el("create").elements.gender.value="male";el("rename-name").value="";el("copy-status").textContent="";el("wallet-details").open=false;}
 function reconcileMode(){if(!explicitMode||!p)return;if(entryMode==="register"&&p.character)modeFeedback(menuText("existingCharacter"));else if(entryMode==="signin"&&!p.character)modeFeedback(menuText("newWallet"));else modeFeedback("");explicitMode=false;}
 function resumeError(error){if(walletNetworkFeedback(error)||error?.walletType==="WALLET_LOCKED"||/locked/i.test(String(error?.message??"")))report(error);}
 
@@ -27,8 +27,8 @@ const actionText=(action,args)=>({CreateCharacter:"creating "+args[0],CreateChar
 function confirmSheet(message,{title="Confirm in Adena",approve="Open Adena"}={}){const sheet=el("confirmation-sheet");el("confirmation-title").textContent=title;el("confirmation-message").textContent=message;el("confirmation-approve").textContent=approve;sheet.returnValue="cancel";return new Promise(resolve=>{sheet.addEventListener("close",()=>resolve(sheet.returnValue==="approve"),{once:true});sheet.showModal();el("confirmation-cancel").focus();});}
 el("confirmation-sheet").addEventListener("cancel",()=>{el("confirmation-sheet").returnValue="cancel";});
 const socialAccounts=mountSocialAccounts(el("social-sheet"),{account:()=>scope?.account,enabled:()=>version==="v013"&&!!p?.character&&typeof globalThis.adena?.SignArbitrary==="function"});
-const playerVerification=mountPlayerVerification(el("social-sheet"),{profile:()=>p?.character,account:()=>scope?.account,world:()=>version,onSessionChange:()=>socialAccounts.refresh(),enabled:()=>["v013","v015"].includes(version)&&typeof globalThis.adena?.SignArbitrary==="function"});
-function openSocial(){const profile=p?.character;if(profile){el("social-avatar").src=avatarImage(profile.gender);el("social-character-name").textContent=profile.username;el("social-player-id").textContent="Player ID: GH-"+profile.id;}el("social-wallet-note").hidden=typeof globalThis.adena?.SignArbitrary==="function";playerVerification.sync();el("social-sheet").showModal();void playerVerification.refresh();void socialAccounts.refresh();}
+const playerVerification=mountPlayerVerification(el("social-sheet"),{profile:()=>p?.character,account:()=>scope?.account,world:()=>version,onSessionChange:state=>{el("account-social-state").textContent=menuText(state==="verified"?"identityVerified":"socialOptional");void socialAccounts.refresh(state);},enabled:()=>["v013","v015"].includes(version)&&typeof globalThis.adena?.SignArbitrary==="function"});
+function openSocial(){const profile=p?.character;if(profile){el("social-avatar").src=avatarImage(profile.gender);el("social-character-name").textContent=profile.username;el("social-player-id").textContent="Player ID: GH-"+profile.id;}el("social-wallet-note").hidden=typeof globalThis.adena?.SignArbitrary==="function";playerVerification.sync();el("social-sheet").showModal();el("social-sheet").scrollTop=0;void playerVerification.refresh();}
 el("social-open").onclick=()=>{el("social-callback-status").hidden=true;openSocial();};
 const regionSheet=el("menu-region"),entryLink=el("enter-link");
 let entryScope=null;
@@ -51,13 +51,13 @@ function render(){
  el("character").hidden=!p;
  const lock=busy||!!pending;
  const character=p?.character,nowSeconds=Math.floor(Date.now()/1000),rename=el("rename-character"),name=el("rename-name"),error=renameCharacterError(character,name.value,nowSeconds);rename.hidden=!v013||!character;if(rename.hidden)rename.open=false;name.disabled=lock||!character||nowSeconds<character.renameAvailableAt;el("rename-submit").disabled=lock||!!error;el("rename-hint").textContent=character&&nowSeconds<character.renameAvailableAt?"Next change: "+new Date(character.renameAvailableAt*1000).toLocaleString():error||"Username changes are limited to once every 30 days.";
- el("create").hidden=!!p?.character;el("identity-card").hidden=!p?.character;el("identity").textContent=p?.character?p.character.username:"";el("starter-summary").textContent=starterLabel(p);if(p?.character)el("character-avatar").src=avatarImage(p.character.gender);
+ el("create").hidden=!!p?.character;el("identity-card").hidden=!p?.character;el("identity").textContent=p?.character?p.character.username:"";el("account-player-id").textContent=p?.character?"GH-"+p.character.id:"";el("starter-summary").textContent=p?.starter?.state==="CLAIMED"?menuText("professionLabel")+" "+menuText("role"+p.starter.role):starterLabel(p);if(p?.character)el("character-avatar").src=avatarImage(p.character.gender);
  el("claim").hidden=!p?.character||p?.snapshot.claimed;el("claim-card").hidden=el("claim").hidden;el("claim").disabled=lock;el("claim").textContent=lock?"Preparing your farm…":"Claim my farm";
  for(const b of el("create").querySelectorAll("button,input"))b.disabled=lock;
  
  el("enter").hidden=lock||!p?.snapshot.claimed||!!p.inventory?.role&&p.starter?.state!=="CLAIMED";
  const claimed=!!p?.snapshot.claimed,role=p?.inventory?.role||"",tutorialDone=/^v1\|true\|true\|(?:true|false)$/.test(p?.tutorial||"");
- el("account-title").textContent=!scope?"Connect your wallet":!p?.character?"Create your character":!claimed?"Your new home":role?(p.starter.state==="CLAIMED"?"Your adventure":"Your profession"):tutorialDone?"Choose your profession":"First steps";
+ el("account-title").textContent=!scope?"Connect your wallet":!p?.character?"Create your character":!claimed?"Your new home":role?(p.starter.state==="CLAIMED"?menuText("welcomeBack"):"Your profession"):tutorialDone?"Choose your profession":"First steps";
  el("account-subtitle").textContent=!scope?"Adena holds your wallet. No password required.":!p?.character?"Pick a name and a look to start.":!claimed?"A place to call home.":role?"":"Grow and sell your first wheat.";
  el("account-subtitle").hidden=!el("account-subtitle").textContent;
  el("social-open").hidden=!p?.character;
@@ -76,7 +76,7 @@ function render(){
  el("starter-progress").hidden=el("tutorial").hidden&&el("profession").hidden;
  const stage=!scope?"wallet":!p?"loading":!character?"character":v015?(p?.profession?.claimed?"adventure":"profession"):!claimed?"starter":role?(p.starter?.state==="CLAIMED"?"adventure":"pack"):tutorialDone?"profession":"harvest";
  renderOnboardingPhase(stage);characterStage.sync(stage==="character");renderProfessionDetail(!el("roles").hidden&&!el("profession").hidden?selectedRole:"");
- el("enter-link").classList.toggle("flow-primary",!!role&&p?.starter?.state==="CLAIMED");
+ el("enter-link").classList.toggle("flow-primary",!!role&&p?.starter?.state==="CLAIMED");el("enter-link").textContent=menuText(role&&p?.starter?.state==="CLAIMED"?"continueAdventure":"playGame");
  if(v015){
   el("claim").hidden=true;el("claim-card").hidden=true;el("starter-progress").hidden=true;el("tutorial").hidden=true;el("profession").hidden=true;
   el("account-title").hidden=false;el("account-title").textContent=!character?"Create your character":p?.profession?.claimed?"Your adventure":"Choose your profession";

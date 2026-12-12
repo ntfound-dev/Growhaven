@@ -18,5 +18,5 @@ export function verifiedSocialUrl(provider,value,origin){
 export async function socialAccountRequest(wallet,op,provider,{fetcher=fetch}={}){
  if(typeof wallet!=="string"||!/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(wallet)||!["status","link","unlink"].includes(op)||(op!=="status"&&!Object.hasOwn(endpoints,provider)))throw Error("Invalid account request");
  const response=await fetcher("/api/social-accounts",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({wallet,op,...(provider?{provider}:{})}),signal:AbortSignal.timeout(12000)});
- const value=await response.json();if(!response.ok)throw Error("Social accounts unavailable. Verify your player identity.");return value;
+ const value=await response.json();if(!response.ok)throw Object.assign(Error("Social accounts unavailable"),{status:response.status});return value;
 }

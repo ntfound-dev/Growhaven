@@ -5,6 +5,7 @@ $("menu-village").href=releaseVillage(version);$("menu-release").textContent=(ve
 const motion=matchMedia("(prefers-reduced-motion: reduce)"),setting=$("menu-reduce-motion"),carousel=$("menu-carousel"),dots=[...$("menu-dots").children];
 let paused=false;try{paused=localStorage.getItem("growhaven-menu-motion")==="reduced";}catch{/* storage blocked */}
 const reduced=()=>paused||motion.matches;
+const landscape=$("menu-landscape"),scrim=menu.querySelector(".menu-scrim"),farmView=shell.querySelector(".farm-view");
 setting.checked=reduced();let scene=null,scenePromise=null,accountPromise=null;
 function applyMotion(){document.body.classList.toggle("menu-reduced",reduced());scene?.setReduced(reduced());}
 applyMotion();
@@ -21,14 +22,24 @@ const dock=menu.querySelector(".menu-dock"),homeTab=dock.querySelector("[data-do
 for(const button of menu.querySelectorAll("[data-menu-dialog]"))button.addEventListener("click",()=>{const dialog=$(button.dataset.menuDialog);if(!dialog||dialog.open)return;const tab=dock.querySelector("[data-menu-dialog="+dialog.id+"]");if(tab){homeTab.removeAttribute("aria-current");tab.setAttribute("aria-current","page");}dialog.addEventListener("close",()=>{tab?.removeAttribute("aria-current");homeTab.setAttribute("aria-current","page");},{once:true});dialog.showModal();});
 $("menu-privacy").onclick=()=>$("privacy-open").click();
 function accountRoute(){return location.hash==="#account-setup"||params.has("ref")||params.has("social")||document.body.dataset.entryView==="account";}
+function syncLandscape(){
+ const account=document.body.classList.contains("account-active"),step=document.body.dataset.accountStep;
+ const show=!account||!step||step==="wallet"||step==="loading";
+ const host=account?farmView:menu;
+ if(landscape.parentElement!==host){host.prepend(scrim);host.prepend(landscape);}
+ landscape.hidden=scrim.hidden=!show;
+ if(!show){scene?.setVisible(false);return;}
+ if(!scenePromise)scenePromise=import("../world/menu-landscape.mjs").then(({mountMenuLandscape})=>{scene=mountMenuLandscape(landscape,{reduced:reduced()});scene?.setVisible(!landscape.hidden);}).catch(()=>{landscape.dataset.scene="fallback";});
+ scene?.setVisible(show);
+}
+document.addEventListener("growhaven-account-stage",syncLandscape);
 async function route(){
  const account=accountRoute();menu.hidden=account;shell.hidden=!account;
  document.body.classList.toggle("menu-active",!account);document.body.classList.toggle("account-active",account);
- scene?.setVisible(!account);document.dispatchEvent(new Event("growhaven-account-view"));
+ syncLandscape();document.dispatchEvent(new Event("growhaven-account-view"));
  if(account){if(!accountPromise)accountPromise=import("./onboarding-v012.mjs").catch(error=>{console.warn("Account entry",error);$("status").textContent="Unable to load account setup. Reload to try again.";accountPromise=null;});await accountPromise;}
- else{if(!scenePromise)scenePromise=import("../world/menu-landscape.mjs").then(({mountMenuLandscape})=>{scene=mountMenuLandscape($("menu-landscape"),{reduced:reduced()});scene?.setVisible(!menu.hidden);}).catch(()=>{$("menu-landscape").dataset.scene="fallback";});await scenePromise;}
 }
 window.addEventListener("hashchange",()=>void route());
 window.addEventListener("pagehide",e=>{scene?.setVisible(false);if(!e.persisted)scene?.dispose();});
-window.addEventListener("pageshow",()=>scene?.setVisible(!menu.hidden));
+window.addEventListener("pageshow",()=>scene?.setVisible(!landscape.hidden));
 void route();

@@ -148,3 +148,58 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
 
 /* Mobile: keep scenery visible above the menu, with readable controls below. */
 @media(max-width:900px) and (orientation:portrait){.menu-scrim{background:linear-gradient(0deg,#18161cf5 0%,#18161cbf 28%,#18161c66 55%,#18161c12 82%)}.menu-intro h1,.menu-intro>p{text-shadow:0 2px 5px #18161ce0}.menu-footer{padding-bottom:6px}.menu-community{row-gap:2px}}
+
+/* Account entry shares the cinematic menu art, while transaction stages remain in normal document flow. */
+.menu-network-label{display:flex;align-items:center;gap:7px;align-self:center;color:var(--menu-ivory);background:#29252ce8;border:1px solid #a58a67;border-radius:9px;padding:8px 12px;font-size:13px}
+.account-active{--paper-paper:#2d292e;--paper-ink:#f1e3cd;--paper-muted:#cbbba7;--paper-tab:#493329;--paper-chip:#42352e;--paper-line:#927456;--paper-forest:#d9ae72;--paper-wood:#493329;--paper-on-wood:#f1e3cd;--paper-focus:#d9ae72;color-scheme:dark;background:#24232c;color:var(--menu-ivory)}
+.account-active .farm-entry{padding-inline:18px}
+.account-active .account-back{color:var(--menu-gold)}
+.account-active .account-heading h1{font-size:clamp(25px,3vw,34px)}
+.account-active .onboarding-progress,.account-active .onboarding-progress span:first-child,.account-active .profession-detail p,.account-active .social-identity-summary p,.account-active #social-wallet-note{color:var(--menu-soft)}
+.account-active .role-grid button{background:#373039;color:var(--menu-ivory);border-color:#927456}
+.account-active .role-grid button[aria-pressed=true]{background:#624733;color:var(--menu-ivory);border-color:#d9ae72}
+.account-active .start-pack-card{background:#373039}
+.account-active .start-pack-card:has(input:checked){border-color:#d9ae72}
+.account-active .wallet-mode-tabs{background:#252129;border-color:#927456}
+.account-active .wallet-mode-tabs button{color:var(--menu-soft)}
+.account-active .wallet-mode-tabs [aria-pressed=true]{background:#624733;color:#f6d79d;border-color:#d9ae72}
+.account-active .wallet-mode{gap:14px;text-align:center}
+.account-active .wallet-mode h2{font:700 clamp(28px,3vw,36px)/1.1 var(--paper-display);color:var(--menu-ivory)}
+.account-active .wallet-mode p{color:var(--menu-soft);font-size:15px;line-height:1.5}
+.wallet-emblem{width:74px;height:74px;margin:0 auto;background:#493329;border:1px solid #927456;border-radius:22px;display:grid;place-items:center}
+.wallet-emblem svg{width:56px;height:56px;filter:drop-shadow(0 3px 3px #17141a)}
+.account-active #wallet-safety{color:var(--menu-soft);font-size:13px;text-align:center}
+.account-active .character-name-help{font-size:13px;color:var(--menu-soft)}
+.account-active .onboarding-sheet{background:#2d292e;color:var(--menu-ivory);border:1px solid #a58a67;border-radius:14px;box-shadow:0 14px 48px #17141a99}
+.account-active .onboarding-sheet .account-primary{color:#302218}
+.account-active .farm-view{background:#24232c}
+.account-active .brand{background:none;border:0;box-shadow:none}
+.account-active .farm-view .menu-landscape{position:absolute;inset:0;z-index:0}
+.account-active .farm-view .menu-scrim{position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,transparent,#24232c88)}
+.account-active .farm-view .brand{z-index:3}
+.account-active:is([data-account-step=wallet],[data-account-step=loading]) .farm-view .scene-image{visibility:hidden}
+.account-active[data-account-step=wallet] :is(.onboarding-progress,.account-heading){display:none}
+.account-active[data-account-step=wallet] #status:empty{display:none}
+.account-active[data-account-step=wallet] .player-account{gap:14px}
+.account-active[data-account-step=wallet] #connect{position:static;transform:none;width:100%;box-shadow:none;margin:5px 0 0}
+.account-active[data-account-step=wallet] .farm-entry{width:min(100%,440px);padding:24px}
+.account-active[data-account-step=wallet] .secondary-links{position:static;transform:none;width:100%;flex-wrap:wrap;justify-content:center;gap:5px 14px;background:none;margin-top:18px}
+.account-active[data-account-step=wallet] .farm-entry footer{justify-content:center;margin-top:6px;border:0}
+.account-active[data-account-step=wallet] .privacy-link{color:var(--menu-soft)}
+.region-actions{display:grid;gap:8px}
+.region-back{min-height:44px;background:none;color:var(--menu-soft);border:1px solid #927456;border-radius:8px}
+@media(max-width:899px){
+ .account-active[data-account-step=wallet]::after{display:none}
+ .account-active[data-account-step=wallet] .entry{display:flex;flex-direction:column;min-height:100dvh;position:relative;isolation:isolate;justify-content:center;padding:clamp(90px,18dvh,150px) 14px 20px}
+ .account-active[data-account-step=wallet] .farm-view{position:absolute;inset:0;height:auto;z-index:-1}
+ .account-active[data-account-step=wallet] .farm-view .menu-landscape{position:fixed}
+ .account-active[data-account-step=wallet] .farm-view .menu-scrim{position:fixed;background:linear-gradient(0deg,#24232cf0,#24232ca8 52%,#24232c18)}
+ .account-active[data-account-step=wallet] .farm-view .brand{top:14px;left:16px;padding:0}
+ .account-active[data-account-step=wallet] .brand-logo{width:132px}
+ .account-active[data-account-step=wallet] .farm-entry{width:min(100%,420px);background:#2d292ef5;border:1px solid #927456;border-radius:18px;margin:0 auto;padding:18px 18px 12px;box-shadow:0 14px 40px #17141a66}
+ .account-active[data-account-step=wallet] .account-back{min-height:36px}
+ .account-active[data-account-step=wallet] .wallet-emblem{width:64px;height:64px}
+ .account-active[data-account-step=wallet] .wallet-emblem svg{width:48px;height:48px}
+ .account-active[data-account-step=wallet] .secondary-links a,.account-active[data-account-step=wallet] .secondary-links button{white-space:normal}
+ .account-active[data-account-step=wallet] .secondary-links{gap:4px 12px}
+}

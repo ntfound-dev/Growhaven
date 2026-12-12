@@ -199,9 +199,34 @@ export const menuStrings=Object.freeze({
  "mainAria": [
   "Growhaven main menu",
   "Menu utama Growhaven"
- ]
+ ],
+"guide":["Guide","Panduan"],
+"guideIntro":["Learn to start a farm, choose a profession and explore the village.","Pelajari cara memulai pertanian, memilih profesi, dan menjelajahi desa."],
+"guideRead":["Read the game guide","Baca panduan game"],
+"enterWorld":["Enter Growhaven","Masuk Growhaven"],
+"backAccount":["Back to account","Kembali ke akun"],
+"backHome":["Main menu","Menu utama"],
+"signIn":["Sign in","Masuk"],
+"register":["Create account","Daftar akun"],
+"walletSafety":["No password. Your wallet stays in your control.","Tanpa kata sandi. Wallet tetap dalam kendalimu."],
+"username":["Username","Nama pengguna"],
+"nameHelp":["Use 3–20 letters, numbers or underscores.","Gunakan 3–20 huruf, angka, atau garis bawah."],
+"appearance":["Appearance","Penampilan"],
+"male":["Male","Laki-laki"],
+"female":["Female","Perempuan"],
+"createCharacter":["Create character","Buat karakter"],
+"invite":["Have an invite code?","Punya kode undangan?"],
+"inviteCode":["Invitation code (optional)","Kode undangan (opsional)"],
+"welcome":["Welcome, adventurer","Selamat datang, petualang"],
+"newAdventure":["Create your adventurer","Buat petualangmu"],
+"signInNote":["Connect Adena to resume your existing character.","Hubungkan Adena untuk melanjutkan karakter yang sudah ada."],
+"registerNote":["Connect Adena to create your character and begin a new adventure.","Hubungkan Adena untuk membuat karakter dan memulai petualangan."],
+"connectAdena":["Connect Adena","Hubungkan Adena"],
+"readingAccount":["Reading your account…","Membaca akunmu…"]
 });
 export function menuLanguage(preference,language){return preference==="en"||preference==="id"?preference:/^id(?:-|$)/i.test(language??"")?"id":"en";}
+export function currentMenuLanguage(){let pref="auto";try{pref=localStorage.getItem("growhaven-menu-language")??"auto";}catch{}return menuLanguage(pref,navigator.language);}
+export function menuText(key){return menuStrings[key]?.[currentMenuLanguage()==="id"?1:0]??key;}
 export function mountMenuLanguage(doc=document){
  const select=doc.getElementById("menu-language");let pref="auto";try{const v=localStorage.getItem("growhaven-menu-language");if(["en","id","auto"].includes(v))pref=v;}catch{/* storage blocked */}
  select.value=pref;

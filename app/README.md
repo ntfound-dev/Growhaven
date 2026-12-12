@@ -110,3 +110,5 @@ The farm and village page controllers still coordinate rendering, input and life
 `ui/onboarding-presentation.mjs` maps confirmed onboarding states to stage headings and profession explanations. `player/character-stage.mjs` reuses the gameplay avatar rig for the interactive, isolated 3D character preview. Account verification remains handled by the existing social and player-auth controllers.
 
 `ui/menu-language.mjs` owns the EN/ID main-menu dictionary and persisted language preference. The menu scene imports the real village layout and landmark builders, keeping gameplay, wallets and presence out of the menu. The discover cards reuse existing asset art and an illustrative medallion. Unpublished social URLs are not fabricated.
+
+Account entry uses the same village renderer as Home during wallet connection. The Guide dock replaces Server; a region confirmation opens from the authorized entry link and does not change blockchain routing. Registration uses the same Adena adapter and canonical profile, not a separate password database.

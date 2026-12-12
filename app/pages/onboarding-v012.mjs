@@ -1,3 +1,4 @@
+import {menuText} from "../ui/menu-language.mjs";
 import {mountCharacterStage,renderProfessionDetail,renderOnboardingPhase} from "../ui/onboarding-presentation.mjs";
 import {mountSocialAccounts} from "../ui/social-accounts.mjs";
 import {mountPlayerVerification} from "../ui/player-verification.mjs";
@@ -11,7 +12,7 @@ const v015=version==="v015",v013=v015||version==="v013";
 const api=v015?createCharacterV015Adapter({readiness:v015Readiness}):v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>document.getElementById(id);
 if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent=v015?"Onyx · V0.1.5":"Onyx · V0.1.3";el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code)){el("referral-code").value=code;el("referral-field").open=true;}}
 for(const item of freeStartPack.items){const row=document.createElement("li");row.textContent=item.quantity+" "+item.name;el("start-free-items").append(row);}
-let scope=null,p=null,busy=false,selectedRole="";
+let scope=null,p=null,busy=false,selectedRole="",entryMode="signin";
 const characterStage=mountCharacterStage({root:el("character-stage"),form:el("create")});
 const candidate=mountCandidateOnboarding(el("v015-account"),{onStart:role=>submit("StartProfession",[role]),onClaim:()=>submit("ClaimProfessionStarter")});
 const avatarImage=gender=>gender==="female"?"./assets/farmer-female.webp":"./assets/farmer-male.webp";
@@ -24,6 +25,11 @@ const socialAccounts=mountSocialAccounts(el("social-sheet"),{account:()=>scope?.
 const playerVerification=mountPlayerVerification(el("social-sheet"),{profile:()=>p?.character,account:()=>scope?.account,world:()=>version,onSessionChange:()=>socialAccounts.refresh(),enabled:()=>["v013","v015"].includes(version)&&typeof globalThis.adena?.SignArbitrary==="function"});
 function openSocial(){const profile=p?.character;if(profile){el("social-avatar").src=avatarImage(profile.gender);el("social-character-name").textContent=profile.username;el("social-player-id").textContent="Player ID: GH-"+profile.id;}el("social-wallet-note").hidden=typeof globalThis.adena?.SignArbitrary==="function";playerVerification.sync();el("social-sheet").showModal();void playerVerification.refresh();void socialAccounts.refresh();}
 el("social-open").onclick=openSocial;
+const regionSheet=el("menu-region"),entryLink=el("enter-link");
+let entryScope=null;
+entryLink.addEventListener("click",event=>{event.preventDefault();if(!scope||busy||api.pending(scope)||el("enter").hidden||regionSheet.open)return;entryScope={account:scope.account,href:entryLink.href};regionSheet.returnValue="cancel";regionSheet.showModal();});
+regionSheet.addEventListener("close",()=>{const target=entryScope;entryScope=null;if(regionSheet.returnValue==="enter"&&target&&scope?.account===target.account&&!busy&&!api.pending(scope)&&!el("enter").hidden&&entryLink.href===target.href)location.assign(target.href);});
+regionSheet.addEventListener("cancel",()=>{regionSheet.returnValue="cancel";});
 el("wallet-help").onclick=()=>el("wallet-help-sheet").showModal();
 el("copy-account").onclick=async()=>{if(!scope)return;try{await navigator.clipboard.writeText(scope.account);el("copy-status").textContent="Copied";}catch{el("copy-status").textContent="Copy unavailable";}};
 
@@ -31,6 +37,7 @@ const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed: "+p.s
 function render(){
  socialAccounts.sync();playerVerification.sync();
  const pending=scope?api.pending(scope):null;
+ el("wallet-safety").hidden=!!scope;el("wallet-mode-title").textContent=menuText(entryMode==="register"?"newAdventure":"welcome");el("wallet-mode-note").textContent=menuText(entryMode==="register"?"registerNote":"signInNote");if(!scope&&el("status").dataset.state!=="error")el("connect").textContent=menuText("connectAdena");
  candidate.sync({scope,height:p?.height,readiness:verifiedV015Release,busy,pending:!!pending});
  el("wallet-mode").hidden=!!scope;el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
@@ -105,7 +112,7 @@ async function checkPending(){
 }
 async function submit(action,args=[]){const trigger=document.activeElement;await run(async()=>{if(!scope||api.pending(scope))return;if(!await confirmSheet("Adena will ask you to approve "+actionText(action,args)+" on the Onyx testnet."))return;console.info("Onboarding action",action);status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
  for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});if(trigger?.isConnected&&!trigger.disabled&&trigger.getClientRects().length)trigger.focus();}
-for(const button of document.querySelectorAll("[data-wallet-mode]"))button.onclick=()=>{for(const item of document.querySelectorAll("[data-wallet-mode]"))item.setAttribute("aria-pressed",String(item===button));el("wallet-mode-note").textContent=button.dataset.walletMode==="register"?"Connect Adena first, then create a character if this wallet is new.":"Connect Adena to resume your existing character.";};
+for(const button of document.querySelectorAll("[data-wallet-mode]"))button.onclick=()=>{entryMode=button.dataset.walletMode;for(const item of document.querySelectorAll("[data-wallet-mode]"))item.setAttribute("aria-pressed",String(item===button));render();};
 el("connect").onclick=()=>run(async()=>{p=null;scope=null;selectedRole="";scope=await api.connect();el("connect").textContent="Connect Adena";await sync();});
 el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);

@@ -54,7 +54,7 @@ import {mountCameraGestures} from "../ui/camera-gestures.mjs";
 import {createCharacterPortrait} from "../player/character-portrait.mjs";
 import {mountGraphics} from "../ui/graphics.mjs";
 import {mountLeaderboard} from "../village/village-leaderboard.mjs";
-import {buildQuestBoards} from "../village/quest-boards.mjs";
+import {buildQuestBoard} from "../village/quest-boards.mjs?rev=timber-notice";
 import {mountVillageDirectory,stationIcon,directoryCopy} from "../village/village-directory.mjs";
 import {mountLivestockPresentation} from "../professions/rancher/livestock-ui.mjs";
 import {createVillagePaving,alignPavingUV,roundedStreetGeometry} from "../village/village-paving.mjs";
@@ -96,7 +96,7 @@ const descriptions={home:"Rest and recover your character in your private cottag
 const directory=mountVillageDirectory(el("directory"),STATIONS,v012?startGuide:choose,{estate:!!estate,v012});
 const estateVisits=mountEstateVisitDirectory(el("estate-visit-directory"),{worldState:()=>trading.state(),submitPermission:command=>trading.submitAsset(command)});
 const leaderboard=mountLeaderboard(el("station-data"),{extended:v012,separateReferral:v012,realm,submit:command=>trading.submitAsset(command),canSubmit:()=>{const s=trading.state();return !!s.scope&&!s.busy&&!s.pending;}});
-let questBoards=null;
+let questBoards=null,questBoardScene=null;
 const isQuestRanking=()=>v012&&selected?.id==="quests"&&["rankings","referral"].includes(stationView);
 const isRanking=()=>isQuestRanking()||(!v012&&selected?.id==="ranks");
 function renderViews(){
@@ -416,10 +416,10 @@ async function startScene(){
    for(const a of [-1.1,1.1]){cyl(inn,a,.55,0,.12,.16,1.1,wood);cyl(inn,a,1.08,0,.53,.53,.12,trim);for(const b of [-.85,.85]){box(inn,a,.35,b,.42,.16,.42,trim);box(inn,a,.15,b,.17,.35,.17,wood);}}
    obstacles.push(rect(x,z-4.2,4.2,2.8));signs.push({sprite:sign("Village Café",x,z-2.42,4.2,{timber:true,width:2.6}),x,z});
   }else if(s.id==="quests"){
-   box(g,0,.23,0,4.1,.42,2,0xb39f82);for(const a of [-1.65,1.65])box(g,a,1.4,0,.24,2.6,.3,wood);box(g,0,1.5,0,3.05,1.72,.2,wood);box(g,0,1.5,.13,2.82,1.48,.07,0xa27b4d);
-   for(let i=0;i<(v012?3:6);i++){const a=(i%3-1)*.82,b=v012?1.01:1.13+Math.floor(i/3)*.72;box(g,a,b,.19,.66,v012?.38:.58,.025,0xf1dfb3);for(let j=0;j<3;j++)box(g,a,b+.1-j*.1,.208,.43,.018,.008,0x8d7657);}
-   if(v012&&!estate){questBoards=buildQuestBoards(T,g);questBoards.update(data?.leaderboards??null,!!readError);renderer.domElement.dataset.questBoards="leaderboard,referral";}
-   roof(g,4,2.0,2.8,0xb58a4d);obstacles.push(rect(x,z,4.1,2));signs.push({sprite:sign("Quest board",x,z,4.5),x,z});
+   questBoardScene=buildQuestBoard(T,g,{box,mesh,rankings:v012&&!estate,reduced});
+   if(v012&&!estate){questBoards=questBoardScene;questBoards.update(data?.leaderboards??null,!!readError);renderer.domElement.dataset.questBoards="leaderboard,referral";}
+   renderer.domElement.dataset.questBoardArchitecture="timber-notice";
+   obstacles.push(rect(x,z,4.1,2));
   }else{
    const isMarket=s.id==="market",isRank=s.id==="ranks",w=isMarket?5.6:isRank?5.1:5.2,d=3.6;
    box(g,0,.16,0,w+.35,.3,d+.35,0xb3a085);
@@ -791,7 +791,7 @@ async function startScene(){
   if(estateRack){const gear=trading.equipmentPresentation();estateRack.update(gear.items,gear.id,!cafeMode);}
   // Poll only during startup: cached/independent character reads can finish before the market and bag.
   if(renderer.domElement.dataset.sceneReady!=="true")syncSceneCosmetics();
-  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});nightLighting.update(sky,avatar.position,now,!!room);renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.domElement.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){const s=trading.state();if(sceneEntryReady({requiresCharacter:v012,characterReady:presentationMode==="verified",identitySettled:startupIdentitySettled,hasAccount:!!(s.appearanceScope??s.scope)||s.walletIdentity?.state==="connected",pending:!!s.pending,allowGuest:true})){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}}
+  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});questBoardScene?.animate(now/1000,sky.weather);nightLighting.update(sky,avatar.position,now,!!room);renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.domElement.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){const s=trading.state();if(sceneEntryReady({requiresCharacter:v012,characterReady:presentationMode==="verified",identitySettled:startupIdentitySettled,hasAccount:!!(s.appearanceScope??s.scope)||s.walletIdentity?.state==="connected",pending:!!s.pending,allowGuest:true})){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}}
  }
  requestAnimationFrame(frame);
 }

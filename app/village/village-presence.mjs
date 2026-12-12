@@ -1,3 +1,4 @@
+import {createChatBlocks} from "./chat-blocks.mjs";
 import {chatText,validChat} from "./chat-protocol.mjs";
 import {validPresenceAppearance} from "../player/presence-appearance.mjs";
 // Opt-in, anonymous presence only. Transient chat only; no wallet, persistent identity or economic authority.
@@ -8,9 +9,11 @@ export function createPresence({send=async body=>{
  if(!["legacy","v012","v013","v015"].includes(world))throw Error("Invalid village world");
  if(estateOwner!==null&&(world!=="v015"||typeof estateOwner!=="string"||!/^g1[02-9ac-hj-np-z]{38}$/.test(estateOwner)))throw Error("Invalid estate presence scope");
  const scoped=body=>send(world==="legacy"?body:{...body,world,...(estateOwner!==null?{estateOwner}:{})});
- let token=null,inflight=false,nextAt=0,generation=0,roomTicket=null,queuedChat=null;
+ let token=null,inflight=false,nextAt=0,generation=0,roomTicket=null,queuedChat=null,latest=[];
+ let storage;try{storage=globalThis.localStorage;}catch{}const blocks=createChatBlocks(world,{storage});
+ function publish(){onVisitors(latest.map(v=>blocks.blocked(v)?{...v,chat:undefined,chatBlocked:true}:v));}
  function stop(notify=true){
-  const old=token,ticket=roomTicket;token=null;roomTicket=null;queuedChat=null;generation++;nextAt=0;onVisitors([]);onChat(null);
+  const old=token,ticket=roomTicket;token=null;roomTicket=null;queuedChat=null;generation++;nextAt=0;latest=[];onVisitors([]);onChat(null);
   if(old)void Promise.resolve().then(()=>scoped({op:"leave",token:old,...(ticket?{roomTicket:ticket}:{})})).catch(()=>{});
   if(notify)onStatus("Solo · presence off");
  }
@@ -24,14 +27,14 @@ export function createPresence({send=async body=>{
    if(stamp!==generation)return;
    if(data?.state!=="ok"||!Array.isArray(data.visitors)||data.visitors.length>39)throw Error("Invalid presence response");
    const seen=new Set();
-   for(const v of data.visitors){if(!/^[0-9a-f]{64}$/.test(v.id)||seen.has(v.id)||![v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11))throw Error("Invalid visitor");if(v.appearance!==undefined&&(world!=="v015"||!validPresenceAppearance(v.appearance)))throw Error("Invalid visitor appearance");if(v.chat!==undefined&&!validChat(v.chat))throw Error("Invalid chat");seen.add(v.id);}
+   for(const v of data.visitors){if(!/^[0-9a-f]{64}$/.test(v.id)||seen.has(v.id)||![v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11))throw Error("Invalid visitor");if(v.appearance!==undefined&&(world!=="v015"||!validPresenceAppearance(v.appearance)))throw Error("Invalid visitor appearance");if(v.chat!==undefined&&!validChat(v.chat))throw Error("Invalid chat");if(v.reportEvidence!==undefined&&(typeof v.reportEvidence!=="string"||v.reportEvidence.length>2400||!/^[A-Za-z0-9_-]+\\.[a-f0-9]{64}$/.test(v.reportEvidence)))throw Error("Invalid report evidence");seen.add(v.id);}
    if(data.room!==undefined&&(!Number.isInteger(data.room)||!Number.isInteger(data.roomCount)||data.room<0||data.room>=data.roomCount||data.roomCount>32768))throw Error("Invalid village room");
    if(data.roomTicket!==undefined){if(typeof data.roomTicket!=="string"||!/^\d{1,5}\.[a-f0-9]{64}$/.test(data.roomTicket))throw Error("Invalid room assignment");roomTicket=data.roomTicket;}
    if(message){if(data.sentChat!==undefined&&!validChat(data.sentChat))throw Error("Invalid sent chat");if(message.wallet&&!data.sentChat?.[2])throw Error("Verified chat unavailable");onChat(data.sentChat??[Date.now(),message.text]);}
    const roomLabel=estateOwner!==null?"Shared estate guests":data.room===undefined?"Shared village":"Village "+(data.room+1);
-   onVisitors(data.visitors);onStatus(roomLabel+" · "+data.visitors.length+" other visitor"+(data.visitors.length===1?"":"s"));
+   latest=data.visitors;publish();onStatus(roomLabel+" · "+data.visitors.length+" other visitor"+(data.visitors.length===1?"":"s"));
   }catch(e){if(stamp===generation){stop(false);onStatus(e.message+" · Solo mode");}}
   finally{inflight=false;}
  }
- return {start,stop,tick,active:()=>!!token,say(value){const text=chatText(value);if(!token||!text||queuedChat)return false;const wallet=identityWallet();if(wallet!==null&&(!["v013","v015"].includes(world)||typeof wallet!=="string"||!/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(wallet)))return false;queuedChat={text,wallet};return true;}};
+ return {start,stop,tick,active:()=>!!token,chatPeers:()=>latest.filter(v=>v.chat&&!blocks.blocked(v)),blockChat(id){const v=latest.find(p=>p.id===id);if(!v||!blocks.block(v))return false;publish();return true;},clearChatBlocks(){blocks.clear();publish();},blockedCount:()=>blocks.count(),async reportChat(id,reason){const v=latest.find(p=>p.id===id);if(!token||!v?.reportEvidence)throw Error("Reporting unavailable");const response=await fetch("/api/chat-report",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,evidence:v.reportEvidence,reason}),signal:AbortSignal.timeout(10000)});const result=await response.json();if(!response.ok||!["reported","duplicate"].includes(result.status))throw Error("Report unavailable");return result.status;},say(value){const text=chatText(value);if(!token||!text||queuedChat)return false;const wallet=identityWallet();if(wallet!==null&&(!["v013","v015"].includes(world)||typeof wallet!=="string"||!/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(wallet)))return false;queuedChat={text,wallet};return true;}};
 }

@@ -29,7 +29,7 @@ export function createEstatePeers(T,scene,edge){
  function remove(id,p){p.chat?.clear();p.rig?.destroy();scene.remove(p.node);p.node.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});peers.delete(id);}
  function update(list){
   const ids=new Set(list.map(v=>v.id));for(const [id,p] of peers)if(!ids.has(id))remove(id,p);
-  for(const v of list){const target=estateGuestPosition(v,edge);let p=peers.get(v.id);if(!p){p=peer(target);peers.set(v.id,p);}p.target=target;if(v.chat&&!muted){p.chat??=createChatBubble(T,p.node,{height:2.65});p.chat.update(v.chat);}
+  for(const v of list){const target=estateGuestPosition(v,edge);let p=peers.get(v.id);if(!p){p=peer(target);peers.set(v.id,p);}p.target=target;if(v.chatBlocked)p.chat?.clear();if(v.chat&&!muted){p.chat??=createChatBubble(T,p.node,{height:2.65});p.chat.update(v.chat);}
    p.yaw=v.appearance?v.appearance[0]*Math.PI/4:null;p.activity=presenceActivity(v.appearance);
    const a=presenceAdornments(v.appearance);if(Object.keys(a).length||p.rig){p.rig??=attachCosmeticRig(T,{body:p.body,parts:{},box,mesh,ownFactoryMaterials:true});p.rig.applyAdornments(a);}
    for(const [i,slot] of appearanceSlots.entries())for(const m of p.parts[slot]){m.userData.defaultColor??=m.material.color.getHex();m.material.color.setHex(v.appearance?appearancePalette[v.appearance[i+1]]:m.userData.defaultColor);}

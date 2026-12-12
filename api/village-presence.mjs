@@ -1,3 +1,4 @@
+import {reportEnabled,issueChatEvidence} from "../server/chat-report.mjs";
 import {resolveChatAuthor} from "../server/presence-chat-author.mjs";
 import {chatText} from "../app/village/chat-protocol.mjs";
 import {issueRoomTicket,verifyRoomTicket,roomCandidates} from "../server/village-room.mjs";
@@ -61,6 +62,7 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
    }
   }
   if(result.state==="full"||result.state==="rate")return reply(429,result);
+  if(result.state==="ok"&&reportEnabled(env)){const reporter=presenceRoom(input.token,roomCount).id;result.visitors=result.visitors.map(visitor=>visitor.chat?{...visitor,reportEvidence:issueChatEvidence({secret:env.CHAT_REPORT_SECRET,namespace,room,reporter,visitor,now})}:visitor);}
   return reply(200,{...result,room,roomCount,...(result.state==="ok"&&input.chat!==undefined?{sentChat:[now,chatText(input.chat),...(chatAuthor?[chatAuthor]:[])]}:{}),...(roomCount>1&&result.state==="ok"?{roomTicket:issueRoomTicket({...ticketScope,room})}:{})});
  }catch{return reply(503,{error:"Shared village presence unavailable"});}
 }

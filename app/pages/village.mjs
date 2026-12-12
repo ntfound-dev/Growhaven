@@ -682,6 +682,7 @@ async function startScene(){
    let remote=visitors.get(v.id);
    if(!remote){const node=new T.Group(),rig=character(node,0x798eae);node.position.set(worldPos(v.x),0,worldPos(v.z));scene.add(node);remote={node,rig,x:worldPos(v.x),z:worldPos(v.z)};visitors.set(v.id,remote);}
    remote.x=worldPos(v.x);remote.z=worldPos(v.z);
+   if(v.chatBlocked)remote.chat?.clear();
    if(v.chat&&!chatMuted){remote.chat??=createChatBubble(T,remote.node);remote.chat.update(v.chat);}
    if(v015&&v.appearance){
     const adornments=presenceAdornments(v.appearance);

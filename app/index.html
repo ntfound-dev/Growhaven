@@ -30,7 +30,7 @@
     <label><img src="./assets/farmer-male.webp" alt="" width="90" height="90"><span data-menu-text="male">Male</span><input type="radio" name="gender" value="male" checked></label>
     <label><img src="./assets/farmer-female.webp" alt="" width="90" height="90"><span data-menu-text="female">Female</span><input type="radio" name="gender" value="female"></label>
    </div></fieldset>
-   <details id="referral-field" hidden><summary data-menu-text="invite">Have an invite code?</summary><label for="referral-code" data-menu-text="inviteCode">Invitation code (optional)</label><input id="referral-code" maxlength="13" pattern="GH-[1-9][0-9]{0,9}" placeholder="GH-123" autocomplete="off"></details>
+   <div id="referral-field" hidden><label for="referral-code" data-menu-text="inviteCode">Invitation code (optional)</label><input id="referral-code" maxlength="13" pattern="GH-[1-9][0-9]{0,9}" placeholder="GH-123" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="referral-help" disabled><p id="referral-help" data-menu-text="referralSoon">Invitations are coming soon.</p></div>
    <button class="account-primary flow-primary" type="submit" data-menu-text="createCharacter">Create character</button></form>
    <div id="identity-card" class="identity-card" hidden><img id="character-avatar" src="./assets/farmer-male.webp" alt="" width="60" height="60"><div><strong id="identity"></strong><p class="account-muted" id="starter-summary"></p><span id="account-player-id" class="account-player-id"></span></div></div>
    <section id="claim-card" class="claim-card" hidden>

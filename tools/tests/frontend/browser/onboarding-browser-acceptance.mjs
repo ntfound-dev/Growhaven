@@ -97,7 +97,7 @@ try{
   finally{releaseController();}
   await page.locator('#account-setup[data-controller="ready"] #connect:not(:disabled)').waitFor({state:"visible"});await page.unroute(controllerRoute);assert.equal(connections,0);
   await page.locator('[data-wallet-mode="register"]').click();assert.match(await page.locator("#wallet-mode-title").textContent(),/Create your adventurer/);assert.equal(await page.locator('[data-wallet-mode="register"]').getAttribute("aria-pressed"),"true");assert.equal(connections,0);
-  await page.locator("#connect").click();await page.locator("#create").waitFor({state:"visible"});assert.equal(connections,1);assert.equal(writes,0);
+  await page.locator("#connect").click();await page.locator("#create").waitFor({state:"visible"});assert.equal(connections,1);assert.equal(writes,0);assert.equal(await page.locator("#referral-field").isVisible(),true);assert.equal(await page.locator("#referral-code").isDisabled(),true);assert.equal(await page.locator("#referral-code").getAttribute("required"),null);assert.match(await page.locator("#referral-help").innerText(),/coming soon/);
   assert.equal(await page.locator("#roles button:disabled").count(),4);
   assert.notEqual(await page.locator("#create .avatars img").nth(0).getAttribute("src"),await page.locator("#create .avatars img").nth(1).getAttribute("src"));
   await page.waitForFunction(()=>[...document.querySelectorAll("#create .avatars img")].every(i=>i.complete&&i.naturalWidth>0));

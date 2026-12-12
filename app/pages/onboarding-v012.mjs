@@ -5,12 +5,18 @@ import {mountPlayerVerification} from "../ui/player-verification.mjs";
 import {walletNetworkFeedback} from "../ui/wallet-feedback.mjs";
 import {mountCandidateOnboarding} from "./candidate-v015-page.mjs";
 import {freeStartPack} from "../player/onboarding-packs.mjs";
-import {releaseVersion,releaseFarm,releaseVillage,professionEntryV015,verifiedV015Release,v015Readiness} from "../chain/release-route.mjs";
+import {releaseVersion,releaseFarm,releaseVillage,professionEntryV015,verifiedV015Release,v015Readiness,referralRegistrationReady} from "../chain/release-route.mjs";
 import {createCharacterV012Adapter,createCharacterV013Adapter,createCharacterV015Adapter,validReferralCode,renameCharacterError} from "../chain/character-v012.mjs";
 const params=new URLSearchParams(location.search),version=releaseVersion(params.get("release")??(params.get("ref")?"v013":null));
 const v015=version==="v015",v013=v015||version==="v013";
 const api=v015?createCharacterV015Adapter({readiness:v015Readiness}):v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>document.getElementById(id);
-if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent=v015?"Onyx · V0.1.5":"Onyx · V0.1.3";el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code)){el("referral-code").value=code;el("referral-field").open=true;}}
+if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent=v015?"Onyx · V0.1.5":"Onyx · V0.1.3";el("referral-field").hidden=false;}
+const referralReady=referralRegistrationReady(version),referralInput=el("referral-code"),inviteCode=params.get("ref");
+referralInput.disabled=!referralReady;
+const referralHelp=el("referral-help");
+referralHelp.dataset.menuText=referralReady?"referralOptional":inviteCode?"referralNotApplied":"referralSoon";
+referralHelp.textContent=menuText(referralHelp.dataset.menuText);
+if(referralReady&&validReferralCode(inviteCode))referralInput.value=inviteCode;
 for(const item of freeStartPack.items){const row=document.createElement("li");row.textContent=item.quantity+" "+item.name;el("start-free-items").append(row);}
 let scope=null,p=null,busy=false,selectedRole="",entryMode="signin",explicitMode=false;
 const characterStage=mountCharacterStage({root:el("character-stage"),form:el("create")});
@@ -128,7 +134,7 @@ el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);
 el("recover").onclick=()=>run(async()=>{if(await confirmSheet("Only continue after reviewing Adena Activity and confirming the unknown request is resolved. Clear local recovery record?",{title:"Review wallet history",approve:"Clear recovery record"})){api.acknowledgeUnknown(scope,true);await sync();}});
-el("create").onsubmit=e=>{e.preventDefault();if(busy||!scope||!p||p.character||api.pending(scope))return;const args=[el("username").value,el("create").elements.gender.value,1],code=v013?el("referral-code").value.trim():"";if(code&&!validReferralCode(code)){status("Invalid invitation code.","error");return;}submit(code?"CreateCharacterWithReferral":"CreateCharacter",code?[...args,code]:args);};
+el("create").onsubmit=e=>{e.preventDefault();if(busy||!scope||!p||p.character||api.pending(scope))return;const args=[el("username").value,el("create").elements.gender.value,1],code=referralReady?referralInput.value.trim():"";if(code&&!validReferralCode(code)){status(menuText("referralInvalid"),"error");return;}submit(code?"CreateCharacterWithReferral":"CreateCharacter",code?[...args,code]:args);};
 el("rename-name").oninput=render;
 el("rename-form").onsubmit=e=>{e.preventDefault();if(!v013||busy||!scope||api.pending(scope))return;const name=el("rename-name").value.trim(),error=renameCharacterError(p?.character,name,Math.floor(Date.now()/1000));if(error){status(error,"error");return;}void submit("RenameCharacter",[name]);};
 el("claim").onclick=()=>submit("Claim");

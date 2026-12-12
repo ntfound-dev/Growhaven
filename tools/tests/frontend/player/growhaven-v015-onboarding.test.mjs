@@ -320,7 +320,7 @@ test("V015 character creation and direct profession selection use the existing i
  assert.equal(connected,false);
 });
 
-import {releaseVersion,professionEntryV015,verifiedV015Release} from "../../../../app/chain/release-route.mjs";
+import {releaseVersion,professionEntryV015,verifiedV015Release,referralRegistrationReady} from "../../../../app/chain/release-route.mjs";
 test("V015 direct profession navigation is locked until release proof",()=>{
  assert.equal(verifiedV015Release,null);
  assert.equal(releaseVersion("v015"),"v013");
@@ -381,4 +381,13 @@ test("V015 estate scene uses host visual state only and rechecks visit permissio
  assert.equal(permissionReads,3);
  permissionReads=0;closeAfter=3;
  await assert.rejects(readEstateSceneV015({account,owner,rpc}),/closed to visitors/);
+});
+
+test("Referral signup is optional and requires explicit audited release support",()=>{
+ const ready={world:"live",market:"live",marketInitialized:true,referralRegistration:true};
+ assert.equal(referralRegistrationReady("v013",ready),false);
+ assert.equal(referralRegistrationReady("v015"),false);
+ assert.equal(referralRegistrationReady("v015",{...ready,referralRegistration:false}),false);
+ assert.equal(referralRegistrationReady("v015",{...ready,marketInitialized:false}),false);
+ assert.equal(referralRegistrationReady("v015",ready),true);
 });

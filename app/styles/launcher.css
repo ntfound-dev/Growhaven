@@ -35,9 +35,11 @@ legend{padding:0 0 4px}
 .avatars img{width:clamp(52px,12vw,90px);height:clamp(52px,12vw,90px);object-fit:contain;border-radius:7px}
 .avatars input{margin:0 0 0 auto;accent-color:var(--paper-primary);flex-shrink:0}
 #create{display:grid;gap:4px}
-#referral-field summary,.text-action,.secondary-links button{border:0;background:none;color:var(--paper-forest);font:650 14px/1.35 var(--paper-body);padding:5px 0;cursor:pointer;text-align:left}
-#referral-field summary{min-height:32px}
-#referral-field[open]{padding-bottom:4px}
+.text-action,.secondary-links button{border:0;background:none;color:var(--paper-forest);font:650 14px/1.35 var(--paper-body);padding:5px 0;cursor:pointer;text-align:left}
+#referral-field{display:grid;gap:4px;padding-top:5px}
+#referral-field input{margin:0}
+#referral-field input:disabled{opacity:.65;cursor:not-allowed}
+#referral-help{font-size:14px;color:var(--paper-muted)}
 .identity-card{display:flex;gap:12px;align-items:center;min-width:0}
 .identity-card img{width:60px;height:60px;object-fit:contain;border-radius:7px}
 .identity-card strong{font:700 22px/1.2 var(--paper-display);overflow-wrap:anywhere}

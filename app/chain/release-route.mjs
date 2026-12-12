@@ -7,6 +7,8 @@ export const defaultRelease="v013";
 export const verifiedV015Release=null;
 export const v015Readiness=async()=>verifiedV015Release;
 export function releaseVersion(value,proof=verifiedV015Release){return value==="v015"&&candidateReleaseReady(proof)?"v015":value==="v013"?"v013":value==="v012"?"v012":defaultRelease;}
+// Explicitly enable registration only after the new release and its referral ABI are audited.
+export const referralRegistrationReady=(version,proof=verifiedV015Release)=>version==="v015"&&candidateReleaseReady(proof)&&proof.referralRegistration===true;
 export const releaseRealm=(version,proof)=>({v012:WORLD_V012_REALM,v013:WORLD_V013_REALM,v015:WORLD_V015_REALM})[releaseVersion(version,proof)];
 export const releaseMode=(version,proof)=>"world-"+releaseVersion(version,proof);
 export const releaseHome=(version,proof)=>"./?release="+releaseVersion(version,proof)+"#account-setup";

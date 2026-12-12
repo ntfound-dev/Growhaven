@@ -276,7 +276,11 @@ export const menuStrings=Object.freeze({
 "identityUnconfirmed":["Your signature was received, but we couldn't confirm your account. Try again later or keep playing.","Tanda tangan diterima, tetapi akun belum berhasil dikonfirmasi. Coba lagi nanti atau lanjut bermain."],
 "identityPleaseWait":["Checking…","Memeriksa…"],
 "socialChecking":["Checking accounts…","Memeriksa akun…"],
-"socialSomeUnavailable":["Some services are not available yet.","Beberapa layanan belum tersedia."]
+"socialSomeUnavailable":["Some services are not available yet.","Beberapa layanan belum tersedia."],
+"referralSoon":["Invitations are coming soon.","Undangan segera hadir."],
+"referralOptional":["Leave blank if you do not have a code.","Kosongkan jika tidak punya kode."],
+"referralNotApplied":["Invitations are not open yet. This code will not be applied.","Undangan belum dibuka. Kode ini belum dapat digunakan."],
+"referralInvalid":["Check your invitation code, or leave it blank.","Periksa kode undangan atau kosongkan."]
 });
 export function menuLanguage(preference,language){return preference==="en"||preference==="id"?preference:/^id(?:-|$)/i.test(language??"")?"id":"en";}
 export function currentMenuLanguage(){let pref="auto";try{pref=localStorage.getItem("growhaven-menu-language")??"auto";}catch{}return menuLanguage(pref,navigator.language);}

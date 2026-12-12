@@ -54,4 +54,4 @@ Under the December 11, 2026 update, mainnet and testnet deployments are required
 
 Mainnet game deployment does not authorize a token sale. Revised Coin economics and GROW mechanisms remain separate release decisions.
 
-[Business model and GTM](business-model.md) · [Roadmap](roadmap.md)
+[Game design](game-design.md) · [Market positioning](market-analysis.md) · [Business model, GTM and retention](business-model.md) · [Roadmap](roadmap.md)

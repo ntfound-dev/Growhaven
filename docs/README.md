@@ -8,9 +8,11 @@
 
 ## Game and business
 
+- [Game design](game-design.md)
 - [Economy and trading](grow-currency.md)
 - [NFTs and characters](nft.md)
-- [Business model and go-to-market](business-model.md)
+- [Business model, GTM and retention](business-model.md)
+- [Market and competitive positioning](market-analysis.md)
 - [GROW tokenomics and funding](tokenomics.md)
 - [Development roadmap](roadmap.md)
 

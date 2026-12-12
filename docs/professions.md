@@ -11,6 +11,23 @@ Permanent profession selection and one-time starter claims are V015 candidate ru
 
 Farmer works at Starter Farm. The one-land-NFT-per-plot policy must be distinguished from earlier native slot limits. Rancher has separate cattle, poultry and apiary care areas.
 
+## Farmer — Starter Farm
+
+Prepare seeds and tools, choose an available plot, plant, water and fertilize as supported, then harvest once ready. Check moisture, fertility and crop health. Store harvested goods or sell to players and eligible NPC traders. Wheat, corn, named vegetables, fiber and other crops follow current crop terms. One starter property entitlement must not be confused with the number of usable plots; verify the selected release's capacity.
+
+## Rancher — Ranch Estate
+
+Care for owned animals and colonies in the supported workspace.
+
+| Area | Activity |
+| --- | --- |
+| Cattle | Feed, water, clean, treat and collect milk and manure |
+| Poultry | Feed, water, clean, treat and collect eggs and manure |
+| Apiary | Assign eligible colonies to hives, maintain care, collect honey and beeswax |
+| Storage | Inspect supplies and available inventory capacity |
+
+Animal health and nutrition affect production. Feed recipes, water availability and care costs depend on contract terms. The candidate starter includes one hen and one cow; additional animals and apiary equipment require their own eligibility and capacity.
+
 ## Chef — Culinary Estate
 
 | Location | Activity |
@@ -18,7 +35,7 @@ Farmer works at Starter Farm. The one-land-NFT-per-plot policy must be distingui
 | Kitchen | Meal recipes and collection |
 | Café | Dining, drinks and customer service |
 | Drinks Pavilion | Drink recipes |
-| Water Well | GatherKitchenWater |
+| Water Well | Collect water for recipes |
 | Outdoor Pantry | Shared inventory access |
 | Garden Dining | Sitting and standing |
 | Home | Recovery |
@@ -27,7 +44,7 @@ Farmer works at Starter Farm. The one-land-NFT-per-plot policy must be distingui
 
 | Location | Activity |
 | --- | --- |
-| Timber Yard | GatherWood |
+| Timber Yard | Gather wood |
 | Outdoor Sawmill | Plank production |
 | Iron Forge | Iron ingot production |
 | Workshop | Tools, assembly, furniture |

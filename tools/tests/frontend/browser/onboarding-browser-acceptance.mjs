@@ -73,7 +73,7 @@ try{
    await route.fulfill({json:{result},headers:{"access-control-allow-origin":"*"}});
   });
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
-  const home=()=>page.goto(base+"/app/#account-setup",{waitUntil:"domcontentloaded"});
+  const home=()=>page.reload({waitUntil:"domcontentloaded"});
   await page.goto(base+"/app/",{waitUntil:"domcontentloaded"});
   await page.locator("#main-menu").waitFor({state:"visible"});await page.locator("#menu-landscape[data-scene=ready] canvas").waitFor({state:"visible",timeout:30000});
   assert.equal(await page.locator(".shell").isVisible(),false);assert.equal(await page.locator("#menu-play").isVisible(),true);assert.equal(await page.locator("#menu-village").isVisible(),true);assert.equal(await page.locator(".menu-dock").isVisible(),true);

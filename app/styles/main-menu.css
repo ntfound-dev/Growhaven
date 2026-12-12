@@ -66,7 +66,7 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
 .menu-region-unavailable{display:grid;grid-template-columns:1fr auto;gap:12px;color:var(--menu-soft)}
 .menu-motion-setting{display:flex;gap:10px;align-items:center;min-height:44px}
 .menu-motion-setting input{accent-color:var(--menu-gold);width:20px;height:20px}
-.account-active{--paper-primary:#d9ae72;--paper-primary-line:#84603f;--paper-on-wood:#302218;--paper-forest:#493329;--paper-paper:#f1e3cd;--paper-tab:#e6d0af;--paper-wood:#493329;--paper-focus:#967448;--paper-muted:#59463a}
+.account-active{--paper-primary:#d9ae72;--paper-primary-line:#84603f;--paper-forest:#493329;--paper-paper:#f1e3cd;--paper-tab:#e6d0af;--paper-wood:#493329;--paper-focus:#967448;--paper-muted:#59463a}
 .account-active .brand{background:#493329}
 .account-active .account-primary,.account-active .primary{color:#302218}
 .account-active .account-back{display:inline-flex;min-height:40px;align-items:center;justify-self:start;color:var(--menu-wood);font-weight:650}
@@ -74,7 +74,7 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
 .wallet-mode-tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid #a58657;padding:4px;border-radius:10px;gap:4px}
 .wallet-mode-tabs button{min-height:44px;border:1px solid transparent;border-radius:7px;background:none;color:#493329;font-weight:650}
 .wallet-mode-tabs [aria-pressed=true]{background:#493329;color:#f1e3cd}
-.account-active .player-account{animation:menu-reveal var(--game-motion-enter) var(--game-motion-ease) both}
+.account-active .player-account{animation:menu-fade var(--game-motion-enter) var(--game-motion-ease) both}
 .account-active .onboarding-sheet[open]{animation:menu-reveal var(--game-motion-enter) var(--game-motion-ease) both}
 @keyframes menu-reveal{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 @keyframes menu-fade{from{opacity:0}to{opacity:1}}
@@ -83,3 +83,12 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
 @media(max-width:900px) and (orientation:landscape) and (max-height:500px){.main-menu{grid-template-columns:minmax(0,1fr) minmax(200px,300px);grid-template-rows:auto 1fr auto;align-content:start;gap:8px 24px;padding:8px 16px}.menu-top{grid-column:1/-1;margin:0}.menu-logo{width:126px}.menu-intro h1{font-size:32px}.menu-intro{gap:4px}.menu-actions{grid-template-columns:1fr;gap:5px}.menu-primary,.menu-secondary{min-height:44px;font-size:16px!important}.menu-slide{min-height:118px;padding:9px 12px}.menu-slide h3{font-size:20px}.menu-slide :is(a,button){min-height:32px}.menu-events-heading button{width:34px;height:34px}.menu-dots button{height:24px}.menu-footer{grid-column:1/-1;grid-template-columns:1fr auto 1fr}.menu-dock{grid-column:auto;grid-row:auto;min-width:240px}.menu-dock :is(button,a){min-height:44px}.menu-scrim{background:linear-gradient(90deg,#18161ce6,#18161c66 65%,#18161c77)}}
 @media(prefers-reduced-motion:reduce){.main-menu *,.menu-dialog,.menu-dialog::backdrop,.account-active .player-account,.account-active .onboarding-sheet{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .menu-reduced .main-menu *,.menu-reduced .menu-dialog,.menu-reduced .menu-dialog::backdrop,.menu-reduced .player-account,.menu-reduced .onboarding-sheet{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+/* Keep the mobile fixed action dock independent of the account reveal. */
+@supports (transition-behavior:allow-discrete){
+ .menu-dialog{opacity:0;transform:translateY(9px);transition:opacity var(--game-motion-exit) var(--game-motion-ease),transform var(--game-motion-exit) var(--game-motion-ease),display var(--game-motion-exit) allow-discrete,overlay var(--game-motion-exit) allow-discrete}
+ .menu-dialog[open]{opacity:1;transform:none;animation:none;transition-duration:var(--game-motion-enter)}
+ .menu-dialog::backdrop{opacity:0;animation:none;transition:opacity var(--game-motion-exit),display var(--game-motion-exit) allow-discrete,overlay var(--game-motion-exit) allow-discrete}
+ .menu-dialog[open]::backdrop{opacity:1;transition-duration:var(--game-motion-enter)}
+ @starting-style{.menu-dialog[open]{opacity:0;transform:translateY(9px)}.menu-dialog[open]::backdrop{opacity:0}}
+}

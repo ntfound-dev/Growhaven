@@ -12,7 +12,7 @@ motion.addEventListener("change",()=>{setting.checked=reduced();applyMotion();})
 const slides=[...carousel.children];
 let active=0;
 function paint(index){active=index;dots.forEach((dot,i)=>{if(i===index)dot.setAttribute("aria-current","true");else dot.removeAttribute("aria-current");});$("menu-prev").disabled=index===0;$("menu-next").disabled=index===slides.length-1;}
-function go(index){const target=Math.max(0,Math.min(slides.length-1,index));carousel.scrollTo({left:slides[target].offsetLeft-slides[0].offsetLeft,behavior:reduced()?"instant":"smooth"});paint(target);}
+function go(index){const target=Math.max(0,Math.min(slides.length-1,index));carousel.scrollTo({left:slides[target].offsetLeft-slides[0].offsetLeft,behavior:reduced()?"auto":"smooth"});paint(target);}
 carousel.addEventListener("scroll",()=>{const x=carousel.scrollLeft,first=slides[0].offsetLeft;let closest=0;for(let i=1;i<slides.length;i++)if(Math.abs(slides[i].offsetLeft-first-x)<Math.abs(slides[closest].offsetLeft-first-x))closest=i;paint(closest);},{passive:true});
 $("menu-prev").onclick=()=>go(active-1);$("menu-next").onclick=()=>go(active+1);dots.forEach((dot,i)=>dot.onclick=()=>go(i));paint(0);
 for(const button of menu.querySelectorAll("[data-menu-dialog]"))button.addEventListener("click",()=>{const dialog=$(button.dataset.menuDialog);if(dialog&&!dialog.open)dialog.showModal();});

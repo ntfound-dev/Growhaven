@@ -22,7 +22,8 @@ body[data-shared-hud] :is(#village-game-hud button,.village-header a,#return-far
 }
 body[data-shared-hud] :is(#village-game-hud button,.village-header a,#return-farm,.village-map button,.village-dock button):not(:disabled):active{transform:translateY(var(--village-hud-press))}
 body[data-shared-hud] #village-game-hud :is(#village-menu-toggle,#village-right-tools button){position:relative;flex-direction:column;white-space:nowrap}
-#village-game-hud svg{display:block;width:20px;height:20px;flex:none}
+/* Toolbar and resource icons only; the minimap is a separate SVG viewport. */
+#village-game-hud :is(button:not(#map-toggle),#estate-resource-hud) svg{display:block;width:20px;height:20px;flex:none}
 #village-game-hud #village-camera-actions{position:absolute;left:0;top:calc(100% + 5px);display:flex;gap:5px;pointer-events:none}
 #village-game-hud #village-camera-actions button{min-width:44px;min-height:44px}
 #village-game-hud :is(#village-camera-toggle,#village-map-trigger)[aria-expanded=true],#village-game-hud #village-camera-zoom[aria-pressed=true]{border-color:var(--paper-gold);border-radius:999px}
@@ -36,7 +37,7 @@ body[data-shared-hud] .village-header small{display:none}
 body[data-shared-hud] .village-header a{min-height:40px;padding:4px 9px}
 body[data-shared-hud] #village-map:not(.map-expanded){display:none}
 body[data-shared-hud] #village-game-hud #village-map.map-expanded{position:absolute;top:calc(100% + 5px);left:auto;right:0;width:min(210px,58vw,42dvh);padding:0;background:none;border:0}
-body[data-shared-hud] #village-map.map-expanded button{display:block;padding:5px}
+body[data-shared-hud] #village-map.map-expanded #map-toggle{display:grid;grid-template-columns:minmax(0,1fr);width:100%;height:auto;gap:3px;padding:5px;justify-items:stretch;align-items:center}
 body[data-shared-hud] #village-map.map-expanded span{font-size:14px;letter-spacing:0}
 body[data-shared-hud]:has(#village-map.map-expanded) #village-camera-actions{left:auto;right:calc(100% + 5px);top:0}
 body[data-shared-hud]:has(#village-wallet-hud:not([hidden])) #village-game-hud{top:132px}

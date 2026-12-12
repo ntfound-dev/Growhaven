@@ -52,6 +52,22 @@ try{
  await page.locator("#village-loading").waitFor({state:"hidden"});
  assert.equal(await page.locator("#station-panel").isVisible(),false);
  assert.ok(await page.locator("#village-map").evaluate(e=>e.classList.contains("map-expanded")));
+ // A visible panel alone is insufficient: the map must fill its own viewport,
+ // remain square, and keep the toolbar icons at icon scale.
+ const checkMapViewport=async()=>{
+  const map=await page.locator("#map-toggle > svg").boundingBox();
+  const panel=await page.locator("#map-toggle").boundingBox();
+  const icon=await page.locator("#village-map-trigger svg").boundingBox();
+  assert.ok(map&&panel&&map.width>=panel.width-18&&map.width>=90,"Expanded map must not shrink to a HUD icon");
+  assert.ok(Math.abs(map.width-map.height)<=2,"Map viewport must be square");
+  assert.ok(icon&&icon.width<40&&icon.height<40,"Toolbar icon remains compact");
+  assert.ok(map.x>=0&&map.x+map.width<=page.viewportSize().width+1&&map.y>=0&&map.y+map.height<=page.viewportSize().height+1,"Map must fit the screen");
+  assert.equal(await page.locator("#map-station-labels").evaluate(e=>getComputedStyle(e).display!=="none"),true);
+ };
+ await checkMapViewport();
+ await page.setViewportSize({width:360,height:640});await checkMapViewport();
+ await page.setViewportSize({width:390,height:844});
+
  assert.match(await page.locator("#near-station").textContent(),/Farm Gate/);
  assert.equal(await page.locator("#guide-cancel").isVisible(),true);
  await page.screenshot({path:"browser-evidence/v013-farm-gate.png"});

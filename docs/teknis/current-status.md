@@ -1,5 +1,26 @@
 # Release status
 
+## Multiplayer and account linking — December 12, 2026 (WITA)
+
+Source revision: [b4d5b1d](https://github.com/ntfound-dev/Growhaven/commit/b4d5b1d95eb2668f3ff8ddb89c0f7855f2a1d48e).
+
+- Room overflow, anonymous local chat and oval speech bubbles: [f07b276](https://github.com/ntfound-dev/Growhaven/commit/f07b276f68192ae798cd1b940abbbfdd1631c0c3). All five CI workflows passed for that revision; this is not a live two-player browser test.
+- Redis chat and room integration coverage: [fef124a](https://github.com/ntfound-dev/Growhaven/commit/fef124a3cf985d2b95228306e51ec590916b182b).
+- Four-provider binding and one-time OAuth state are internal server primitives. No live provider callbacks, trusted wallet login, verified multiplayer identity, or public account linking yet.
+- No contract or Auto-sign changes. V015 estate visits remain subject to the existing release gate.
+
+| Workflow | Observed result |
+| --- | --- |
+| [Browser](https://github.com/ntfound-dev/Growhaven/actions/runs/48928445943) | in_progress |
+| [Frontend](https://github.com/ntfound-dev/Growhaven/actions/runs/48928445900) | Passed |
+| [Backend](https://github.com/ntfound-dev/Growhaven/actions/runs/48928445945) | Passed |
+| [API](https://github.com/ntfound-dev/Growhaven/actions/runs/48928445920) | Passed |
+| [Browser V0.1.3](https://github.com/ntfound-dev/Growhaven/actions/runs/48928445921) | Passed |
+
+Public domain observed at `bf3c3ed` (READY). Source and production are separate. A production chat rollout requires real two-client visual checks, identity/moderation review and deployment verification. The million-session capacity target remains unverified.
+
+[Multiplayer](multiplayer.md) · [Account linking](social-accounts.md)
+
 ## Wallet and Auto-sign — December 12, 2026 (WITA)
 
 Source revision: [bec7753](https://github.com/ntfound-dev/Growhaven/commit/bec7753554549a26ae87b247727ea0363b417ec9).

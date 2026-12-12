@@ -4,11 +4,24 @@
 
 Presence remains opt-in and anonymous. Each room holds at most 40 sessions; the server tries up to eight deterministic candidate rooms when the home room is full. A signed room ticket keeps subsequent heartbeats and leave requests in the assigned room. Property visits use an isolated owner namespace with one room and the existing chain permission check. No economic action or wallet signing is performed by presence.
 
-Chat is plain text, at most 100 Unicode code points, one queued message per five-second heartbeat. Redis retains the most recent message per sender for up to 12 seconds of visibility; stale presence expires after 25 seconds. Clients draw temporary oval speech bubbles on avatars, using one shared renderer. Local mute hides remote bubbles. No history or direct messages. Do not put personal information in chat.
+Chat is plain text, at most 100 Unicode code points, one queued message per five-second heartbeat. The server excludes a message from responses after 12 seconds. The last message may remain in the position record until the next heartbeat, leave, or expiry. Stale presence expires after 25 seconds. The client displays a received bubble for up to 12 seconds from receipt, not necessarily 12 seconds from the original send. Clients draw temporary oval speech bubbles on avatars, using one shared renderer. Local mute hides remote bubbles. No history or direct messages. Do not put personal information in chat.
+
+## Capacity and boundaries
+
+| Setting | Value |
+| --- | --- |
+| Default public rooms | 64 |
+| Maximum configured rooms | 32,768 |
+| Players per room | 40 |
+| Default theoretical slots | 2,560 |
+| Maximum theoretical slots | 1,310,720 |
+| Polling interval | 5 seconds |
+
+Slots are not sustained concurrency. A full room probes at most seven additional rooms; admission can fail before every configured slot is occupied. One million active sessions would require about 200,000 heartbeat requests per second at the current polling interval. The existing local HTTP test uses 1,000 synthetic sessions, 32 concurrent requests and an injected clock, not a sustained production workload. No 1M claim is made.
 
 ## Identity
 
-The contract already exposes a stable numeric character ID via CharacterProfile. IDs must be namespaced by realm (for example v013:GH-1) until a verified cross-release identity migration exists. A client-provided ID or wallet address is not proof of ownership. Current chat remains anonymous; authenticated player sessions, per-player block/report, moderation and private chat require a separate verified authentication and moderation service before public release. No fake identity is exposed.
+The contract already exposes a stable numeric character ID via CharacterProfile. IDs must be namespaced by realm (for example v013:GH-1) until a verified cross-release identity migration exists. A client-provided ID or wallet address is not proof of ownership. Current chat remains anonymous; authenticated player sessions, per-player block/report, moderation and private chat require a separate verified authentication and moderation service before public release. No fake identity is exposed. See [social account linking](social-accounts.md) for the separate provider binding foundation.
 
 ## Files
 

@@ -36,6 +36,8 @@ See [Wallet and Auto-sign](teknis/wallet-autosign.md) for technical details.
 
 Shared presence is optional. It uses a visitor token, position and visual activity to display other visitors. Presence is not proof of wallet identity. The server applies rate limits and estate permission checks where applicable. Visitor positions expire automatically; active positions use a 25-second expiry window. Rate-limiting records are separate from position records.
 
+The source includes an optional local chat feature for a future deployment. Chat uses the same presence service and is visible to participants in the same room or property. The most recent message per sender is eligible for delivery for 12 seconds, and may remain in transient Redis records until replacement, leave or expiry. There is no chat history feature. Do not share sensitive information in local chat. You can mute remote bubbles or leave shared presence. Verified player identity and moderation are not yet enabled.
+
 See [Multiplayer and visits](teknis/multiplayer.md).
 
 ## Third-party services

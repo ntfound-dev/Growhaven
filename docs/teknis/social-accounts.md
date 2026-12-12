@@ -8,9 +8,19 @@ Google, Telegram, Discord and X share the existing private social identity bindi
 
 1. Establish a trusted wallet session with a verified, nonce-bound ownership proof and read the canonical on-chain CharacterProfile. The connected address alone is not proof.
 2. Begin a provider-specific authorization request with a five-minute, one-time state, server-held PKCE verifier, S256 challenge and nonce. The state is bound to the verified wallet session, realm and player.
-3. Exchange the authorization code using the configured provider adapter. Validate issuer, audience, signature, nonce and expiry for OIDC, or retrieve the immutable provider user ID from the authenticated API for OAuth.
-4. Atomically consume the state for the same session and provider and bind the verified subject to the character. An incorrect session cannot consume another session's state.
+3. Atomically consume the state for the same session and provider before exchanging the code. An incorrect session cannot consume another session's state. Failed verification requires a new flow.
+4. Exchange the authorization code using the configured provider adapter. Validate issuer, audience, signature, nonce and expiry for OIDC, or retrieve the immutable provider user ID from the authenticated API for OAuth. Bind the verified subject to the character only after verification.
 5. Store only keyed HMAC indices for the subject and character. OAuth tokens and raw identity data must not be persisted or logged. Account linking must not grant wallet access, starter packs, GROW or referral rewards.
+
+## Module boundaries
+
+| Module | Responsibility |
+| --- | --- |
+| [social-providers.mjs](../../server/social-providers.mjs) | Provider allowlist |
+| [social-identity.mjs](../../server/social-identity.mjs) | V013 private, atomic subject/character binding |
+| [social-link-flow.mjs](../../server/social-link-flow.mjs) | Session-bound state, PKCE and one-time callback consumption |
+
+These modules are not public HTTP authentication endpoints. See [multiplayer identity](multiplayer.md#identity) for the separate anonymous session model.
 
 ## Activation requirements
 

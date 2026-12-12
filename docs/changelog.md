@@ -4,6 +4,10 @@
 
 | Commit | Change |
 | --- | --- |
+| [b4d5b1d](https://github.com/ntfound-dev/Growhaven/commit/b4d5b1d95eb2668f3ff8ddb89c0f7855f2a1d48e) | Prepare Google, Telegram, Discord and X binding and one-time OAuth state; linking remains disabled. |
+| [fef124a](https://github.com/ntfound-dev/Growhaven/commit/fef124a3cf985d2b95228306e51ec590916b182b) | Add Redis integration coverage for chat, room overflow and estate permissions. |
+| [f07b276](https://github.com/ntfound-dev/Growhaven/commit/f07b276f68192ae798cd1b940abbbfdd1631c0c3) | Add anonymous local chat and signed room assignment with shared oval speech bubbles. |
+| [7e89a99](https://github.com/ntfound-dev/Growhaven/commit/7e89a998873319d6f4bb0d7fd60f8a48494fcb31) | Keep the village map within the visible viewport and clear of navigation controls. |
 | [bec7753](https://github.com/ntfound-dev/Growhaven/commit/bec7753554549a26ae87b247727ea0363b417ec9) | Select 10, 20, 30 or 60-minute auto-sign grants; use actual duration for countdown progress. |
 | [77d3127](https://github.com/ntfound-dev/Growhaven/commit/77d312776249ae5e69cc576d930afef71339ac04) | Detect Adena network and request explicit Onyx switch. |
 | [0f987d1](https://github.com/ntfound-dev/Growhaven/commit/0f987d142457ee89092bd0be0f03e568bf05a30a) | Remove redundant wallet help from game entry. |

@@ -25,14 +25,10 @@ Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
 
 [Game client](app/README.md) · [Contracts](contracts/gno/README.md) · [Tools and tests](tools/README.md) · [CI](.github/workflows/README.md)
 
+[Multiplayer and chat](docs/teknis/multiplayer.md) · [Account linking](docs/teknis/social-accounts.md) · [Release status](docs/teknis/current-status.md)
+
 ## License
 
 [Growhaven Source-Available License](LICENSE) — Copyright (c) 2026 DXJ Labs.
 
 Private evaluation and security review are permitted. Commercial use, redistribution and independent public deployments require written permission unless already permitted under an applicable license or law. Earlier MIT grants and third-party licenses remain unaffected.
-
-### Local multiplayer chat
-
-Opt-in room-local chat and temporary speech bubbles are shared by Village and supported property visits. See [multiplayer architecture](docs/teknis/multiplayer.md) for deployment limits, identity status and tests.
-
-Optional social identity: see [account linking](docs/teknis/social-accounts.md) for the private backend foundation and activation requirements.

@@ -105,3 +105,7 @@ The game economy is separate from application revenue. Internal Coin issuance an
 - [Historical economy notes](teknis/legacy/grow-currency.md)
 
 This page describes gameplay and economic design, not a promise of earnings, token value or mainnet availability.
+
+### Candidate fallback policy
+
+The current development candidate introduces a provisional gross limit of 240 Coin per wallet per UTC day across NPC commodity sales and NPC Cafe sales, in addition to existing item and Cafe limits. Player-to-player transfers do not consume this budget. Basic egg, milk and meal price adjustments aim to remove negative direct ingredient margins on selected healthy production routes; they do not guarantee net profit after care, labor, wear or low demand. The policy is not yet live and does not establish equal earnings. See [candidate implementation](../contracts/gno/modules/economy/npc.gno).

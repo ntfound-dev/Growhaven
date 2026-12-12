@@ -28,6 +28,23 @@ candidate="$work/candidate/growhaven_v0_1_5"
 cat >"$candidate/local_cosmetic_fixture.gno" <<'GNO'
 package growhaven_v0_1_5
 import "strconv"
+// Disposable signed assertion; synthetic farm is never registered. Restore
+// global counters so the remaining integration suite retains its own baseline.
+func LocalTestNPCEconomy(cur realm){
+ oldIssued,oldDay,oldPaid:=issuedCoin,cafeBudgetDay,cafeBudgetPaid
+ defer func(){issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
+ cafeBudgetDay=0;cafeBudgetPaid=0
+ f:=&farm{profession:"Chef",breakfast:8,bread:3,parts:2}
+ f.cafe.open=true;f.cafe.prices[cafeItemIndex("bread")]=19
+ if npcPrice("eggs",true)!=8||npcPrice("eggs",false)!=6||npcPrice("milk",true)!=12||npcPrice("milk",false)!=10{panic("candidate price schedule")}
+ if npcPrice("bread",false)<=2*npcPrice("wheat",true)||npcPrice("breakfast",false)<=npcPrice("wheat",true)+npcPrice("eggs",true)+npcPrice("milk",true)||npcPrice("soup",false)<=2*npcPrice("vegetables",true)+npcPrice("milk",true){panic("negative basic recipe input margin")}
+ if sellProduce(f,"breakfast",8,100)!="NPC daily Coin budget exceeded"||f.breakfast!=8||f.coins!=0||issuedCoin!=oldIssued{panic("oversize sale must be atomic")}
+ if sellProduce(f,"breakfast",7,100)!=""||npcCoinRemaining(f,100)!=23{panic("commodity budget")}
+ if serveCafeNPC(f,"bread",19,100)!=""||npcCoinRemaining(f,100)!=4{panic("shared Cafe budget")}
+ if sellProduce(f,"parts",1,101)!=""||f.coins!=240||npcCoinRemaining(f,101)!=0||issuedCoin!=oldIssued+240{panic("exact daily cap")}
+ if sellProduce(f,"parts",1,102)!="NPC daily Coin budget exceeded"||serveCafeNPC(f,"bread",19,220)==""||f.parts!=1||f.bread!=2||issuedCoin!=oldIssued+240{panic("cross-channel budget bypass")}
+ if npcCoinRemaining(f,86400)!=240||sellProduce(f,"parts",1,86400)!=""||npcCoinRemaining(f,86400)!=236{panic("UTC budget reset")}
+}
 func LocalTestCosmeticDelivery(cur realm,pack string){mintCosmeticPack(cur,profileActor(cur),pack)}
 func LocalTestPaidCosmetic(cur realm,treasury address,pack string,version int,amount int64){settleCosmeticPack(cur,treasury,pack,version,amount)}
 func LocalTestPaidFarmer(cur realm,treasury address,pack string,version int,amount int64){settleFarmerPack(cur,treasury,pack,version,amount)}
@@ -128,7 +145,14 @@ deny(){
 same(){ query "$1" | grep -F "$2"; }
 
 
-# No state fixtures. Signed calls on disposable localhost only.
+# Isolated synthetic-state assertions exercise candidate pricing, shared NPC
+# budget, no partial mutation, and UTC rollover in the real Gno VM.
+tx a "$world" LocalTestNPCEconomy
+same "$world.FarmCount()" '(0 int)'
+same "$world.NPCQuote(\"bread\")" 'v1|0|19'
+echo "PASS candidate NPC prices, shared daily Coin limit and reset"
+
+# No state fixtures for player onboarding. Signed calls on disposable localhost only.
 deny 'create character first' e "$world" StartProfession -args Farmer
 tx a "$world" CreateCharacter -args V015Farmer -args male -args 1
 tx b "$world" CreateCharacter -args V015Rancher -args female -args 1

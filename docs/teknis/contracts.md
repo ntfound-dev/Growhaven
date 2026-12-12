@@ -52,3 +52,7 @@ All Gno source is grouped under `contracts/gno/`. This is a repository boundary,
 ## Integration reference
 
 See [Contract API reference](contract-api.md) for selected signatures, actor requirements, state reads and transaction walkthroughs. Verify the final assembled source before using any candidate function.
+
+## Candidate economy module
+
+[V015 NPC policy](../../contracts/gno/modules/economy/npc.gno) is staged only by the V015 builder. It shares a provisional 240 gross Coin daily wallet budget between NPC commodity sales and Cafe NPC sales, while retaining item quotas and the Cafe global limit. `NPCDailyCoinBudget(owner)` exposes the cap, earned amount, remainder and UTC reset. The existing `NPCQuota` remains the item quota. No global Coin supply ceiling is introduced. Basic price corrections and the new budget require signed VM tests and profession-level stress validation before deployment. Earlier release sources are not altered.

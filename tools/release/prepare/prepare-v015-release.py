@@ -32,6 +32,22 @@ def patch(target):
     replace(target,"continuation.gno","func finishMeal(f *farm,slot int,now int64)string{","func finishMeal(f *farm,slot int,now int64)string{\n requireStarterProperty(f,\"Chef\")")
     replace(target,"continuation.gno","func finishCraft(f *farm,slot int,now int64)string{","func finishCraft(f *farm,slot int,now int64)string{\n requireStarterProperty(f,\"Craftsman\")")
 
+def patch_economy(target):
+    # Candidate-only policy; earlier release builders and immutable source
+    # verification continue to use their original price and issuance rules.
+    replace(target,"valley.gno","\tnpcBought int\n","\tnpcBought int\n\tnpcRevenueDay int64\n\tnpcRevenue int\n")
+    replace(target,"profession.gno","func npcPrice(item string,buy bool) int {","func baseNPCPrice(item string,buy bool) int {")
+    replace(target,"profession.gno",' if *count<n||f.coins+f.locked>maxBalance-n*price { return "insufficient stock or coin limit" }',' if *count<n||f.coins+f.locked>maxBalance-n*price { return "insufficient stock or coin limit" }\n if n*price>npcCoinRemaining(f,now){return "NPC daily Coin budget exceeded"}')
+    replace(target,"profession.gno"," *count-=n; f.coins+=n*price;issueCoin(n*price)"," *count-=n; f.coins+=n*price;issueCoin(n*price);recordNPCCommodityRevenue(f,n*price,now)")
+    replace(target,"profession.gno",'must(sellProduce(f,"wheat",n,now))','if limit:=npcCoinRemaining(f,now)/npcPrice("wheat",false);n>limit{n=limit};must(sellProduce(f,"wheat",n,now))')
+    replace(target,"v01-cafe.gno","func cafeNPCPriceCap(item string)int{","func baseCafeNPCPriceCap(item string)int{")
+    replace(target,"v01-cafe.gno","||paid+price>cafeGlobalDailyBudget||","||paid+price>cafeGlobalDailyBudget||price>npcCoinRemaining(f,now)||")
+    source=ROOT/"contracts/gno/modules/economy/npc.gno"
+    data=source.read_text()
+    if not data.startswith("package growhaven_v0_1_5\n") or (target/"npc-economy.gno").exists():
+        raise ValueError("Unexpected candidate economy module")
+    (target/"npc-economy.gno").write_text(data)
+
 def build(dst):
     dst=Path(dst).resolve()
     if dst.exists() or dst==ROOT or ROOT in dst.parents: raise ValueError("Use new disposable directory")
@@ -52,11 +68,13 @@ def build(dst):
                     if not s.startswith("package "+old+"\n"): raise ValueError("Unexpected package")
                     s=s.replace("package "+old+"\n","package "+new+"\n",1)
                 (target/p.name).write_text(s)
-            if old=="growhaven_v0_1_4": patch(target)
+            if old=="growhaven_v0_1_4":
+                patch(target)
+                patch_economy(target)
             packages.append({"realm":PREFIX+new,"files":{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
         previous.update(release="growhavenV0.1.5",packages=packages,stage="development-incomplete",broadcast_authorized=False)
-        previous["implemented"]+=["single-permanent-profession","disabled-secondary-business-abi","primary-starter-production-guards"]
-        previous["blocked"]=["single-profession-direct-call-regression","cross-role-bypass-audit","migration","frontend-v015","public-simulation","release-audit","social-verification"]
+        previous["implemented"]+=["single-permanent-profession","disabled-secondary-business-abi","primary-starter-production-guards","candidate-npc-coin-budget","candidate-basic-price-calibration"]
+        previous["blocked"]=["single-profession-direct-call-regression","cross-role-bypass-audit","migration","frontend-v015","public-simulation","release-audit","social-verification","economy-parity-and-stress-validation"]
         (dst/"manifest.json").write_text(json.dumps(previous,sort_keys=True,indent=2)+"\n")
     print("Unsigned incomplete V015 candidate. Do not deploy.")
 

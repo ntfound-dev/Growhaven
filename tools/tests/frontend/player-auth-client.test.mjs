@@ -18,3 +18,18 @@ test("valid challenge prompts once and status is wallet and realm scoped",async(
  assert.equal((await playerIdentityStatus(walletAddress,{world,fetcher})).playerId,7);
  assert.deepEqual(requests.at(-1),{op:"status",wallet:walletAddress,world});
 });
+
+test("unresolved Adena response times out without a finish request or a second prompt",async()=>{
+ const ops=[],phases=[];let prompts=0,complete;
+ const wallet={SignArbitrary:()=>{prompts++;return new Promise(resolve=>{complete=resolve;});}};
+ const fetcher=async(_url,opts)=>{ops.push(JSON.parse(opts.body).op);return response(challenge);};
+ await assert.rejects(verifyPlayerIdentity(walletAddress,{wallet,fetcher,timeoutMs:15,onPhase:p=>phases.push(p)}),{code:"SIGN_TIMEOUT"});
+ complete({status:"success",code:0,data:{signed:{},signature:{}}});await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(prompts,1);assert.deepEqual(ops,["begin"]);assert.deepEqual(phases,["preparing","signing"]);
+});
+test("a returned signature advances to server confirmation exactly once",async()=>{
+ const ops=[],phases=[];const wallet={SignArbitrary:async()=>({status:"success",code:0,data:{signed:{},signature:{}}})};
+ const fetcher=async(_url,opts)=>{const op=JSON.parse(opts.body).op;ops.push(op);if(op==="finish")throw Error("connection lost");return response(challenge);};
+ await assert.rejects(verifyPlayerIdentity(walletAddress,{wallet,fetcher,onPhase:p=>phases.push(p)}),{code:"CONFIRM_FAILED"});
+ assert.deepEqual(ops,["begin","finish"]);assert.deepEqual(phases,["preparing","signing","confirming"]);
+});

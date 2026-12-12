@@ -268,7 +268,13 @@ export const menuStrings=Object.freeze({
 "socialComingSoon":["Account linking is coming soon. Your wallet verification is separate; you can keep playing.","Penautan akun segera hadir. Verifikasi wallet terpisah; kamu tetap bisa bermain."],
 "socialUnavailableNote":["Account linking is unavailable right now. Reopen this panel to try again.","Penautan akun belum tersedia. Buka kembali panel ini untuk mencoba lagi."],
 "socialConfirmNote":["Disconnect this account? Confirm to continue.","Putuskan akun ini? Konfirmasi untuk melanjutkan."],
-"socialUnlinked":["Account disconnected.","Akun diputuskan."]
+"socialUnlinked":["Account disconnected.","Akun diputuskan."],
+"identityPreparing":["Preparing your verification…","Menyiapkan verifikasi…"],
+"identityConfirming":["Message received. Checking your wallet with Growhaven…","Pesan diterima. Growhaven sedang memeriksa walletmu…"],
+"identityTimeout":["Adena hasn't returned your signature. Close the old Adena popup before trying again. You can keep playing.","Adena belum mengembalikan tanda tanganmu. Tutup popup Adena lama sebelum mencoba lagi. Kamu tetap bisa bermain."],
+"identityDeclined":["The message was not approved. Try again if you want.","Pesan belum disetujui. Kamu bisa mencoba lagi."],
+"identityUnconfirmed":["Your signature was received, but we couldn't confirm your account. Try again later or keep playing.","Tanda tangan diterima, tetapi akun belum berhasil dikonfirmasi. Coba lagi nanti atau lanjut bermain."],
+"identityPleaseWait":["Checking…","Memeriksa…"]
 });
 export function menuLanguage(preference,language){return preference==="en"||preference==="id"?preference:/^id(?:-|$)/i.test(language??"")?"id":"en";}
 export function currentMenuLanguage(){let pref="auto";try{pref=localStorage.getItem("growhaven-menu-language")??"auto";}catch{}return menuLanguage(pref,navigator.language);}

@@ -9,8 +9,8 @@ export function mountPlayerVerification(root,{profile,account,enabled,world=()=>
  const same=(a,b)=>!!a&&!!b&&a.wallet===b.wallet&&a.id===b.id&&a.world===b.world;
  function paint(){
   section.hidden=!current;section.dataset.state=state;
-  note.textContent=menuText({idle:"identityPrompt",checking:"identityChecking",signing:"identitySigning",verified:"identityVerified",failed:"identityFailed",ended:"identityEnded"}[state]??"identityPrompt");
-  button.textContent=menuText(state==="failed"?"identityRetry":"identityVerify");button.hidden=state==="verified";button.disabled=busy||!current;
+  note.textContent=menuText({idle:"identityPrompt",checking:"identityChecking",preparing:"identityPreparing",signing:"identitySigning",confirming:"identityConfirming",timeout:"identityTimeout",declined:"identityDeclined",unconfirmed:"identityUnconfirmed",verified:"identityVerified",failed:"identityFailed",ended:"identityEnded"}[state]??"identityPrompt");
+  button.textContent=menuText(busy?"identityPleaseWait":["failed","timeout","declined","unconfirmed"].includes(state)?"identityRetry":"identityVerify");button.hidden=state==="verified";button.disabled=busy||!current;
   end.textContent=menuText("identityEnd");end.hidden=state!=="verified";end.disabled=busy||state!=="verified";
  }
  function sync(){const next=scope();if(!same(current,next)&&(current||next)){generation++;current=next;state="idle";}paint();}
@@ -22,16 +22,26 @@ export function mountPlayerVerification(root,{profile,account,enabled,world=()=>
   finally{if(stamp===generation){paint();onSessionChange(state);}}
  }
  async function run(action){
-  sync();if(busy||!current)return;const target=current,stamp=++generation;busy=true;state=action==="verify"?"signing":"checking";paint();
+  sync();if(busy||!current)return;const target=current,stamp=++generation;busy=true;state=action==="verify"?"preparing":"checking";paint();
   try{
    if(action==="verify"){
-    const result=await verify(target.wallet,{world:target.world});
+    const result=await verify(target.wallet,{world:target.world,onPhase:phase=>{if(stamp===generation&&same(target,scope())){state=phase;paint();}}});
     if(!same(target,scope())||stamp!==generation||result?.playerId!==target.id)throw Error("Account changed");
     const p=await status(target.wallet,{world:target.world});
     if(!same(target,scope())||stamp!==generation||p?.playerId!==target.id)throw Error("Session not confirmed");
     state="verified";
    }else{await logout();if(stamp===generation&&same(target,scope()))state="ended";}
-  }catch{if(stamp===generation&&same(target,scope()))state="failed";}
+  }catch(error){if(stamp===generation&&same(target,scope())){
+   if(error?.code==="SIGN_TIMEOUT")state="timeout";
+   else if(error?.code==="SIGN_NOT_APPROVED")state="declined";
+   else if(error?.code==="CONFIRM_FAILED"||state==="confirming"){
+    // The response may have been lost after the session was created. Check it once;
+    // do not submit the proof again or prompt Adena a second time.
+    state="checking";paint();
+    try{const p=await status(target.wallet,{world:target.world});if(stamp===generation&&same(target,scope()))state=p?.playerId===target.id?"verified":"unconfirmed";}
+    catch{if(stamp===generation&&same(target,scope()))state="unconfirmed";}
+   }else state="failed";
+  }}
   finally{busy=false;sync();if(stamp===generation)onSessionChange(state);}
  }
  button.onclick=()=>void run("verify");end.onclick=()=>void run("logout");return {sync,refresh};

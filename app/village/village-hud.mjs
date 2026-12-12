@@ -13,6 +13,46 @@ import {mountGameWardrobe} from "../player/game-wardrobe-v015.mjs";
 import {professionResources,renderResourceMetrics} from "../world/profession-resources.mjs";
 import {releaseHome} from "../chain/release-route.mjs";
 export const cameraSettings=(yaw,zoom,indoors=false)=>({yaw:indoors?0:yaw,zoom:clampCameraZoom(zoom,indoors)});
+
+/** Size the map against the visible game surface and reserve the navigation dock.
+ * Only layout changes trigger work; no per-frame measurement or input interception.
+ */
+function mountVillageMapLayout(doc,root,map,dock,walletHud){
+ const win=doc.defaultView;
+ const gap=8,chrome=36;
+ let frame=0;
+ function layout(){
+  frame=0;
+  if(!map.classList.contains("map-expanded"))return;
+  const surface=doc.body.getBoundingClientRect(),hud=root.getBoundingClientRect(),actions=dock.getBoundingClientRect();
+  const left=surface.left+gap,right=surface.right-gap,bottom=surface.bottom-gap;
+  const top=Math.max(surface.top+gap,hud.bottom+5);
+  const preferred=Math.min(210,Math.floor(surface.width*.58),Math.floor(surface.height*.42),right-left);
+  const above=Math.max(0,Math.min(actions.top-gap,bottom)-top-chrome);
+  const beside=Math.max(0,Math.min(actions.left-gap,right)-left);
+  const vertical=Math.max(0,bottom-top-chrome);
+  let size=Math.min(preferred,above),x=right-size;
+  // Short screens place the map beside the action dock rather than over it.
+  const sideSize=Math.min(preferred,beside,vertical);
+  if(sideSize>size){
+   size=sideSize;x=Math.min(actions.left-gap,right)-size;
+  }
+  size=Math.max(0,Math.floor(size));
+  for(const [name,value] of Object.entries({"--map-top":Math.round(top-hud.top)+"px","--map-left":Math.max(0,Math.floor(x-hud.left))+"px","--map-right":"auto","--map-width":size+"px"})){
+   if(map.style.getPropertyValue(name)!==value)map.style.setProperty(name,value);
+  }
+ }
+ function schedule(){if(!frame)frame=win.requestAnimationFrame(layout);}
+ const observer=new win.ResizeObserver(schedule);
+ for(const element of [doc.body,root,dock])observer.observe(element);
+ const changes=new win.MutationObserver(schedule);
+ changes.observe(map,{attributes:true,attributeFilter:["class"]});
+ changes.observe(walletHud,{attributes:true,attributeFilter:["hidden"]});
+ win.addEventListener("resize",schedule);
+ win.visualViewport?.addEventListener("resize",schedule);
+ schedule();
+}
+
 export function mountVillageHUD({doc=document,full,v012,release,estate,trading,openDirectory,openMap,showFeed,guideToExit,guideToReferral,openVisits}){
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-actions"),session=el("village-session-dialog");
  let yaw=0,pitch=0,zoom=1,menuPage="home",growRequest=0,growAccount=null,drawPortrait=null;
@@ -50,8 +90,10 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   leftToggle.className=rightToggle.className="farm-hud-disclosure";header.id="village-location-readout";toolbar.id="village-right-tools";
   header.querySelector("h1").textContent=estate?.title??"Public Village";
   leftActions.append(menuButton,gate);left.append(leftToggle,header,leftActions);
-  right.append(rightToggle);if(estate)right.append(resources);right.append(toolbar,el("village-map"));
-  root.classList.add("game-hud-row");root.append(left,right);
+  right.append(rightToggle);if(estate)right.append(resources);right.append(toolbar);
+  const map=el("village-map");
+  root.classList.add("game-hud-row");root.append(left,right,map);
+  mountVillageMapLayout(doc,root,map,doc.querySelector(".village-dock"),el("village-wallet-hud"));
   installHudVisibility(doc,leftToggle,{key:estate?"growhaven-farm-location-v1":"growhaven-village-location-v2",defaultOpen:!estate,targets:[header,leftActions],label:"location and menu",onChange:shown=>{if(!shown&&menu.open)menu.close();}});
   installHudVisibility(doc,rightToggle,{key:estate?"growhaven-farm-resources-v1":"growhaven-village-resources-v2",defaultOpen:!estate,targets:estate?[resources,toolbar]:[toolbar],label:estate?"resources and game tools":"game tools",onChange:shown=>{if(!shown){setCameraOpen(false);openMap(false);}}});
  }

@@ -65,8 +65,19 @@ try{
   assert.equal(await page.locator("#map-station-labels").evaluate(e=>getComputedStyle(e).display!=="none"),true);
  };
  await checkMapViewport();
- await page.setViewportSize({width:360,height:640});await checkMapViewport();
- await page.setViewportSize({width:390,height:844});
+ async function resizeMap(width,height){
+  await page.setViewportSize({width,height});
+  // The visual viewport settles asynchronously after a mobile resize.
+  await page.waitForFunction(({width,height})=>{
+   const body=document.body.getBoundingClientRect(),map=document.querySelector("#map-toggle > svg").getBoundingClientRect();
+   return Math.abs(body.width-width)<=1&&Math.abs(body.height-height)<=1&&map.width>=90&&map.x>=0&&map.right<=width+1&&map.y>=0&&map.bottom<=height+1;
+  },{width,height});
+  await checkMapViewport();
+  const cancel=page.locator("#guide-cancel");await cancel.click({trial:true});
+ }
+ await resizeMap(360,640);
+ await resizeMap(844,390);
+ await resizeMap(390,844);
 
  assert.match(await page.locator("#near-station").textContent(),/Farm Gate/);
  assert.equal(await page.locator("#guide-cancel").isVisible(),true);

@@ -3,24 +3,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {once} from "node:events";
-import {generateKeyPairSync,sign,ECDH,randomBytes} from "node:crypto";
+import {randomBytes} from "node:crypto";
 import WebSocket from "ws";
 import {openLocalRedis} from "../../fixtures/local-redis-client.mjs";
 import {createLocalPresenceGateway} from "../../../../server/realtime/local-gateway.mjs";
 import {beginPlayerAuth,finishPlayerAuth,revokePlayerSession} from "../../../../server/player-auth.mjs";
-import {gnoKeyAddress,playerSignDoc,signBytes} from "../../../../server/player-proof.mjs";
+import {walletFixture} from "../../fixtures/player-wallet.mjs";
 import {playerRealm} from "../../../../server/player-realms.mjs";
 import {presenceNamespace,roomKeys,presenceRoom} from "../../../../server/village-presence.mjs";
 import {regionalPresenceNamespace} from "../../../../server/realtime/regional-scope.mjs";
 import {createRoomEventBus,validRoomEvent} from "../../../../server/realtime/room-event-bus.mjs";
 import {chatMuteKeys} from "../../../../server/moderation-keys.mjs";
-const order=BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141");
-function walletFixture(){
- const {privateKey,publicKey}=generateKeyPairSync("ec",{namedCurve:"secp256k1"}),jwk=publicKey.export({format:"jwk"});
- const compressed=ECDH.convertKey(Buffer.concat([Buffer.from([4]),Buffer.from(jwk.x,"base64url"),Buffer.from(jwk.y,"base64url")]),"secp256k1",undefined,undefined,"compressed");
- const wallet=gnoKeyAddress(compressed);
- return {wallet,proof(expected){const signed=playerSignDoc(expected),sig=sign("sha256",signBytes(signed),{key:privateKey,dsaEncoding:"ieee-p1363"}),s=BigInt("0x"+sig.subarray(32).toString("hex"));if(s>order/2n)Buffer.from((order-s).toString(16).padStart(64,"0"),"hex").copy(sig,32);return {signed,signature:{pubKey:{typeUrl:"/tm.PubKeySecp256k1",value:compressed.toString("base64")},signature:sig.toString("base64")}};}};
-}
 test("verified socket chat reuses cryptographic player session, rejects wrong wallet and revoked session",async()=>{
  const redis=await openLocalRedis(),store=redis.command,origin="https://127.0.0.1:4173",frontendOrigin="http://127.0.0.1:4173",environment="preview",region="americas";
  const {wallet,proof}=walletFixture(),config={wallet,origin,environment,store};

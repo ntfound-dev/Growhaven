@@ -62,3 +62,5 @@ The existing Link your accounts dialog uses the shared social account client and
 ## Session scope hardening
 
 Status requires the current wallet and supported world. A cookie belonging to a different wallet or realm returns no character. The launcher discards stale verification responses after account or realm changes, confirms the session via scoped status after explicit proof, and does not request a signature for a malformed challenge. These checks do not activate the production flag. A real Adena wallet approval is still required.
+
+The API integration suite now exercises the full authentication handler with real disposable Redis and generated secp256k1 keys: invalid signer/origin, simultaneous nonce replay, cookie-only session ID, exact wallet/realm status, TTL, login rotation and logout. The same test wallet fixture is shared with realtime integration. Only the character reader is synthetic; this is not a real Adena approval or public-chain identity test. Run `npm run test:api:integration` against the existing disposable Redis fixture.

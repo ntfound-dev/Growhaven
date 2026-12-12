@@ -54,7 +54,7 @@ The following is the approved allocation for the next token release. It replaces
 | Airdrop | 5% | 5,000,000 |
 | **Total** | **100%** | **100,000,000** |
 
-![GROW allocation infographic: 100 million tokens across nine categories](assets/tokenomics.svg)
+![GROW Tokenomics Distribution — 100 million GROW across nine allocations](assets/tokenomics.webp)
 
 Relative to the previous design, five million GROW move from public presale to airdrop and five million from marketing to private investors. All other allocation sizes are unchanged. Staking does not require another GROW allocation because its planned reward is a gameplay benefit in Coin.
 

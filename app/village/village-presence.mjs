@@ -17,7 +17,7 @@ export function createPresence({send=async body=>{
  function acceptEvent(event){
   if(!token||assignedRoom===null||event?.world!==world||event.room!==assignedRoom)return;
   if(event.type==="peer-left"&&typeof event.id==="string"&&/^[a-f0-9]{64}$/.test(event.id)){latest=latest.filter(v=>v.id!==event.id);publish();return;}
-  const v=event.visitor;if(event.type!=="peer-update"||!v||typeof v.id!=="string"||! /^[a-f0-9]{64}$/.test(v.id)||![v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11)||v.chat!==undefined&&(!validChat(v.chat)||v.chat.length!==2))return;
+  const v=event.visitor;if(event.type!=="peer-update"||!v||typeof v.id!=="string"||! /^[a-f0-9]{64}$/.test(v.id)||![v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11)||v.chat!==undefined&&!validChat(v.chat))return;
   const index=latest.findIndex(peer=>peer.id===v.id);if(index<0&&latest.length>=39)return;
   const evidence=v.reportEvidence,validEvidence=typeof evidence==="string"&&evidence.length<=2400&&/^[A-Za-z0-9_-]+\.[a-f0-9]{64}$/.test(evidence);
   const next={id:v.id,x:v.x,z:v.z,...(v.chat?{chat:v.chat,...(validEvidence?{reportEvidence:evidence}:{})}:index>=0&&latest[index].chat?{chat:latest[index].chat,...(latest[index].reportEvidence?{reportEvidence:latest[index].reportEvidence}:{})}:{})};

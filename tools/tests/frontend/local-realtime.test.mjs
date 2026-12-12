@@ -32,3 +32,12 @@ test("closing a connecting socket settles its request and cannot close the repla
  await transport.send({...a,op:"leave"});assert.equal(sockets[1].readyState,1);
  await new Promise(resolve=>setTimeout(resolve,80));assert.equal(sockets[1].readyState,1);await transport.send(b);transport.close();
 });
+
+test("verified push preserves server-stamped player ID and username for local blocking",async()=>{
+ let eventHandler,visitors=[];const transport={onEvent(fn){eventHandler=fn;},async send(){return {state:"ok",visitors:[],room:0,roomCount:1};},close(){}};
+ const p=createPresence({world:"v013",transport,makeToken:()=>"a".repeat(64),onVisitors:v=>{visitors=v;}});p.start();await p.tick(0,0,0);
+ eventHandler({type:"peer-update",world:"v013",room:0,visitor:{id:"c".repeat(64),x:0,z:0,chat:[1000,"Verified",[7,"RealPlayer"]]}});
+ assert.deepEqual(visitors[0].chat,[1000,"Verified",[7,"RealPlayer"]]);assert.equal(p.blockChat("c".repeat(64)),true);
+ eventHandler({type:"peer-update",world:"v013",room:0,visitor:{id:"d".repeat(64),x:1,z:1,chat:[2000,"Again",[7,"RealPlayer"]]}});
+ assert.equal(visitors.find(v=>v.id==="d".repeat(64)).chat,undefined);p.stop();
+});

@@ -7,7 +7,7 @@ export function validRoomEvent(key,event){
  const match=roomPattern.exec(key);if(!match||Number(match[2])>=32768||!event||event.world!==match[1]||event.room!==Number(match[2]))return false;
  if(event.type==="peer-left")return typeof event.id==="string"&&idPattern.test(event.id);
  const v=event.visitor;
- return event.type==="peer-update"&&v&&typeof v.id==="string"&&idPattern.test(v.id)&&[v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11)&&(v.chat===undefined||validChat(v.chat)&&v.chat.length===2);
+ return event.type==="peer-update"&&v&&typeof v.id==="string"&&idPattern.test(v.id)&&[v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11)&&(v.chat===undefined||validChat(v.chat)&&(v.chat.length===2||event.world==="v013"));
 }
 // Local prototype only: one short Redis stream per active room, bounded
 // retention and independent cursors. No global stream or persistent chat log.

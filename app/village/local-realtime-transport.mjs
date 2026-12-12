@@ -3,7 +3,7 @@
 export function localRealtimeRequested(url){
  try{const u=new URL(url);return u.origin==="http://127.0.0.1:4173"&&u.pathname==="/app/village.html"&&u.searchParams.get("realtime")==="local"&&u.searchParams.get("realm")==="v013"&&!u.searchParams.has("estate");}catch{return false;}
 }
-export function createLocalRealtimeTransport({socketFactory=url=>new WebSocket(url),timeout=4500}={}){
+export function createLocalRealtimeTransport({socketFactory=url=>new WebSocket(url),timeout=4500,allowVerified=false}={}){
  let socket=null,opening=null,pending=null,listener=()=>{},generation=0,scope=null,cancelOpening=null;
  function fail(error){
   const task=pending;pending=null;if(task){clearTimeout(task.timer);task.reject(error);}
@@ -35,7 +35,7 @@ export function createLocalRealtimeTransport({socketFactory=url=>new WebSocket(u
   return opening;
  }
  async function send(body){
-  if(body.world!=="v013"||body.identityWallet!==undefined||body.estateOwner!==undefined||!["update","leave","report"].includes(body.op))throw Error("Local realtime supports anonymous V013 village only");
+  if(body.world!=="v013"||(body.identityWallet!==undefined&&!allowVerified)||body.estateOwner!==undefined||!["update","leave","report"].includes(body.op))throw Error("Local realtime supports anonymous V013 village only");
   if(body.op==="leave"&&(!socket||scope!==body.token))return {state:"left",visitors:[]};
   if(scope!==null&&scope!==body.token)close();
   if(pending)throw Error("Local realtime request already pending");

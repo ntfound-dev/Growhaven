@@ -8,6 +8,7 @@ import {buildCivicHall,civicHallCamera} from "../world/civic-hall.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
+import {updateFarmWalk} from "../player/farm-walk-motion.mjs";
 import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
 import {mountNightLighting,nightLampStrength,buildRoadLantern,buildPlotLantern,buildPortalLanterns,buildPortalSign} from "../world/night-lighting.mjs";
 import {fadeSceneObject,canopyOccludes} from "../world/occlusion-fade.mjs";
@@ -544,10 +545,8 @@ async function startScene(){
   return {...rig,parts:rig.cosmeticParts,phase:0};
  }
  function gait(rig,node,dx,dz,dt,now){
-  const speed=dt>0?Math.hypot(dx,dz)/dt:0,strength=Math.min(1,speed/5.5);
-  if(speed>.025){node.rotation.y+=angleDelta(node.rotation.y,Math.atan2(dx,dz))*(1-Math.exp(-dt*14));rig.phase+=dt*13*strength;}
-  for(let i=0;i<2;i++){const swing=Math.sin(rig.phase+i*Math.PI)*.65*strength;rig.legs[i].rotation.x=approach(rig.legs[i].rotation.x,swing,18,dt);rig.knees[i].rotation.x=approach(rig.knees[i].rotation.x,0,18,dt);rig.arms[i].rotation.x=approach(rig.arms[i].rotation.x,-swing*.7,18,dt);rig.arms[i].rotation.z=approach(rig.arms[i].rotation.z,0,18,dt);}
-  rig.body.rotation.x=approach(rig.body.rotation.x,0,12,dt);rig.body.position.y=approach(rig.body.position.y,reduced?0:Math.abs(Math.sin(rig.phase))*strength*.049+(speed<.025?.012*Math.sin(now*.0022):0),12,dt);
+  rig.phase=updateFarmWalk({...rig,facing:node,speed:dt?Math.hypot(dx,dz)/dt:0,next:node.position,oldX:node.position.x-dx,oldZ:node.position.z-dz,elapsed:rig.phase,dt});
+  rig.expression(now/1000,reduced);
  }
  const avatar=new T.Group();avatar.visible=!v012;scene.add(avatar);avatar.position.set(estate?.spawn.x??0,0,estate?.spawn.z??6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
  const sceneCosmetics=bindSceneCosmetics(T,{body:avatarRig.body,parts:avatarRig.parts,box,mesh});

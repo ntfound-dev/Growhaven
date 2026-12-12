@@ -29,13 +29,21 @@ export function attachCosmeticRig(T,{body,parts,box,mesh,ownFactoryMaterials=fal
   const original=object.material,material=original.clone();object.material=material;owned.add(material);
   defaults.set(object,{color:material.color.getHex(),original});
  }
- const adornments=new T.Group();body.add(adornments);
+ const adornments=new T.Group();adornments.name="adornments";body.add(adornments);
  // Scene factories may return globally cached materials. Never dispose those.
  const own=m=>{if(!ownFactoryMaterials)m.material=m.material.clone();return m;};
  const addBox=(...args)=>own(box(...args));
  const addMesh=(...args)=>own(mesh(...args));
  const adorn=(kind,color)=>{
   const g=new T.Group();adornments.add(g);
+  const pivot=body.getObjectByName?.("headPivot");
+  if(pivot&&(kind.endsWith("Glasses")||kind==="founderHair")){
+
+   g.position.y=-pivot.position.y;
+   const mount=new T.Group();mount.position.y=pivot.position.y;
+   adornments.add(mount);mount.add(g);
+   mount.userData.followHead=true;
+  }
   if(kind.endsWith("Backpack")){
    addBox(g,0,.91,-.32,.43,.48,.23,color);addBox(g,0,1.07,-.44,.40,.12,.07,0xd3b17c);
    for(const x of [-.16,.16])addBox(g,x,.91,.21,.065,.49,.035,color);

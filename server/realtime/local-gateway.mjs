@@ -7,15 +7,24 @@ import {randomBytes} from "node:crypto";
 const MAX_CONNECTIONS=64,MAX_PAYLOAD=1024,MAX_BUFFER=131072,IDLE_MS=25000;
 // Loopback-only transport prototype. It deliberately shares the production
 // presence handler and Redis room state. No separate room or chat authority.
-export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,maxConnections=MAX_CONNECTIONS}={}){
+export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,maxConnections=MAX_CONNECTIONS,eventBus=null,sharedSecret=null}={}){
  if(typeof store!=="function"||!Number.isInteger(maxConnections)||maxConnections<1||maxConnections>1024)throw Error("Invalid local gateway configuration");
- const handler=createPresenceHandler({env:{VERCEL_ENV:"preview",VILLAGE_ROOM_COUNT:roomCount,PRESENCE_RATE_SECRET:randomBytes(32).toString("hex")},clock,makeStore:()=>store,getSource:()=> "127.0.0.1",checkEstate:async()=>false});
+ if(eventBus&&(typeof sharedSecret!=="string"||sharedSecret.length<32))throw Error("Shared room secret required");
+ const handler=createPresenceHandler({env:{VERCEL_ENV:"preview",VILLAGE_ROOM_COUNT:roomCount,PRESENCE_RATE_SECRET:sharedSecret??randomBytes(32).toString("hex")},clock,makeStore:()=>store,getSource:()=> "127.0.0.1",checkEstate:async()=>false});
  const server=createServer((req,res)=>res.writeHead(404,{"Cache-Control":"no-store"}).end());
  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_PAYLOAD,perMessageDeflate:false,maxPendingAutoPongs:4});
  const active=new Set(),identities=new Map(),rooms=new Map();
- function detach(ws){const key=ws.roomKey;if(key===undefined)return;const members=rooms.get(key);members?.delete(ws);if(members?.size===0)rooms.delete(key);delete ws.roomKey;}
- function attach(ws,key){if(ws.roomKey===key)return;detach(ws);let members=rooms.get(key);if(!members){members=new Set();rooms.set(key,members);}members.add(ws);ws.roomKey=key;}
- function publish(ws,event){for(const peer of rooms.get(ws.roomKey)??[])if(peer!==ws)peer.sendPresence(event);}
+ function detach(ws){const key=ws.roomKey;if(key===undefined)return;const room=rooms.get(key);room?.members.delete(ws);if(room?.members.size===0){rooms.delete(key);eventBus?.unsubscribe(key);}delete ws.roomKey;}
+ async function attach(ws,key){
+  if(ws.roomKey===key)return;detach(ws);let room=rooms.get(key);
+  if(!room){
+   room={members:new Set(),ready:Promise.resolve()};rooms.set(key,room);
+   if(eventBus)room.ready=eventBus.subscribe(key,event=>{for(const peer of rooms.get(key)?.members??[]){const id=event.visitor?.id??event.id;if(id!==peer.visitorId)peer.sendPresence(event);}}).catch(()=>{ /* snapshots remain authoritative if the bus is unavailable */ });
+  }
+  room.members.add(ws);ws.roomKey=key;await room.ready;
+ }
+ async function publish(ws,event){const key=ws.roomKey;if(key===undefined)return;for(const peer of rooms.get(key)?.members??[])if(peer!==ws)peer.sendPresence(event);try{await eventBus?.publish(key,event);}catch{ /* next heartbeat reconciles missed events */ }}
+
  let listening=false;
  server.on("upgrade",(req,socket,head)=>{
   const address=server.address(),port=address?.port;
@@ -43,7 +52,7 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
     if(!input||typeof input!=="object"||Array.isArray(input)||!["update","leave"].includes(input.op)||typeof input.token!=="string"||!/^[a-f0-9]{64}$/.test(input.token)||!["legacy","v013"].includes(input.world??"legacy")||input.estateOwner!==undefined||input.identityWallet!==undefined)throw Error("Unsupported local scope");
     const scope=JSON.stringify([input.token,input.world??"legacy"]);
     if(identity!==null&&identity!==scope||identity===null&&input.op!=="update")throw Error("Invalid socket identity");
-    if(identity===null){if(identities.has(scope))throw Error("Visitor already connected");identities.set(scope,ws);identity=scope;}
+    if(identity===null){if(identities.has(scope))throw Error("Visitor already connected");identities.set(scope,ws);identity=scope;ws.visitorId=presenceRoom(input.token,1).id;}
     if(roomTicket){if(input.roomTicket!==undefined&&input.roomTicket!==roomTicket)throw Error("Room ticket mismatch");input.roomTicket=roomTicket;}
     else if(input.roomTicket!==undefined)throw Error("Initial ticket unavailable in local prototype");
    }catch{ws.close(1008,"Invalid presence request");return;}
@@ -57,16 +66,15 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
     if(status===200&&payload?.state==="ok"){
      const room=payload.room,world=input.world??"legacy";
      if(!Number.isInteger(room)||assignedRoom!==null&&room!==assignedRoom){ws.close(1011,"Room assignment changed");return;}
-     assignedRoom=room;roomTicket=payload.roomTicket??null;attach(ws,world+":"+room);
-     send({status,body:payload});
+     assignedRoom=room;roomTicket=payload.roomTicket??null;await attach(ws,world+":"+room);if(ws.readyState!==WebSocket.OPEN)return;
      const visitor={id:presenceRoom(input.token,1).id,x:Math.round(input.x*2)/2,z:Math.round(input.z*2)/2,...(payload.sentChat?{chat:payload.sentChat}:{})};
-     publish(ws,{type:"peer-update",world,room,visitor});
-    }else{
+     await publish(ws,{type:"peer-update",world,room,visitor});
      send({status,body:payload});
+    }else{
      if(input.op==="leave"&&status===200&&payload?.state==="left"){
-      if(assignedRoom!==null)publish(ws,{type:"peer-left",world:input.world??"legacy",room:assignedRoom,id:presenceRoom(input.token,1).id});
-      detach(ws);ws.close(1000,"Left");
-     }
+      if(assignedRoom!==null)await publish(ws,{type:"peer-left",world:input.world??"legacy",room:assignedRoom,id:presenceRoom(input.token,1).id});
+      detach(ws);send({status,body:payload});ws.close(1000,"Left");
+     }else send({status,body:payload});
     }
    }catch{send({status:503,body:{error:"Presence unavailable"}});}
    finally{busy=false;}
@@ -76,6 +84,6 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
  const timer=setInterval(()=>{for(const ws of active)ws.health();},10000);timer.unref();
  return {
   async listen(port=0){await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(port,"127.0.0.1",resolve);});listening=true;return server.address().port;},
-  async close(){listening=false;clearInterval(timer);for(const ws of active)ws.terminate();await new Promise(resolve=>wss.close(resolve));if(server.listening)await new Promise(resolve=>server.close(resolve));}
+  async close(){listening=false;clearInterval(timer);eventBus?.close();for(const ws of active)ws.terminate();await new Promise(resolve=>wss.close(resolve));if(server.listening)await new Promise(resolve=>server.close(resolve));}
  };
 }

@@ -3,6 +3,7 @@
 - [Release status](current-status.md)
 - [Architecture](architecture.md)
 - [Smart contracts and release assembly](contracts.md)
+- [Contract API reference](contract-api.md)
 - [Frontend and facilities](frontend.md)
 - [Wallet and auto-sign](wallet-autosign.md)
 - [Marketplace and security](marketplace.md)
@@ -14,3 +15,5 @@
 - [Legacy archive](legacy/README.md)
 
 UI rules: [UI design rules](design.md). Record changes in the relevant guide and [changelog](../changelog.md). Keep the status page focused on current evidence and outstanding work.
+
+[Visual implementation and verification notes](visual-history.md).

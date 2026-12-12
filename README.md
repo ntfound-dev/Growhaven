@@ -6,6 +6,10 @@ A 3D farming, ranching, business and life simulation on Gno.land, developed by D
 
 [Play Growhaven](https://growhaven-pi.vercel.app/) · [Documentation](docs/README.md) · [Tokenomics](docs/tokenomics.md) · [Privacy](docs/privacy.md)
 
+## Review and play
+
+[Reviewer guide](docs/review.md) explains the game, the configured testnet paths, contract evidence and remaining release gates. [Gameplay](docs/growhaven-3d.md) covers controls and onboarding. [Business model](docs/business-model.md) and [roadmap](docs/roadmap.md) describe future development without claiming unverified deployment or revenue.
+
 ## Run locally
 
 Node.js 24 and GNU Make recommended.

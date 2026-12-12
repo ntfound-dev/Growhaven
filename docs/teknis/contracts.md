@@ -48,3 +48,7 @@ Onyx network: onyx-1. V015 uses separate immutable World and Market namespaces. 
 ## Chain-specific source layout
 
 All Gno source is grouped under `contracts/gno/`. This is a repository boundary, not a change of chain ID or a multi-chain implementation. Future networks must use separate source directories, deployment manifests, wallet adapters and verification gates; no other network is currently supported.
+
+## Integration reference
+
+See [Contract API reference](contract-api.md) for selected signatures, actor requirements, state reads and transaction walkthroughs. Verify the final assembled source before using any candidate function.

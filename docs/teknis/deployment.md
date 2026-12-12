@@ -29,3 +29,13 @@ GPAS approval alone does not establish live status. Do not automatically resend 
 Check the build, applicable CI and deployment SHA at the [production alias](https://growhaven-pi.vercel.app/). A GitHub commit is not deployment proof. Record actual results in [release status](current-status.md).
 
 [Historical benchmarks](legacy/v013-scale-benchmarks.md).
+
+## Mainnet release gate
+
+Gnome Tavern requires mainnet by December 18, 2026, 01:00 UTC under the December 11 update. The existing Onyx workflows are not mainnet deployment scripts.
+
+- Mainnet: `gnoland-1`, RPC `https://rpc.gno.land:443`. Verify current toolchain and dependencies against the [official networks](https://docs.gno.land/resources/gnoland-networks/) and [deployment guide](https://docs.gno.land/builders/deploy-packages).
+- Review immutable package paths, target-network dependency source and deployment account. Use the same key as the testnet deployment for hackathon compliance; never export private keys into documentation.
+- Simulate the exact target package, verify gas and storage deposit requirements, and obtain separate approval for broadcasting.
+- After broadcast, record transaction hash, block, exact package path, source digest, initialized actor/dependencies and confirmed gameplay. Verify gnoweb and actual frontend routing before claiming mainnet support.
+- Add the verified gnoweb URL and realm/package path to DoraHacks details. No mainnet deployment is asserted by this checklist.

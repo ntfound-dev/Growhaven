@@ -1,19 +1,30 @@
 # Growhaven documentation
 
-## Players
+## Start here
 
+- [Reviewer guide](review.md)
 - [Gameplay guide](growhaven-3d.md)
 - [Professions and facilities](professions.md)
+
+## Game and business
+
 - [Economy and trading](grow-currency.md)
+- [NFTs and characters](nft.md)
+- [Business model and go-to-market](business-model.md)
 - [GROW tokenomics and funding](tokenomics.md)
-- [NFTs](nft.md)
-- [Changelog](changelog.md)
-- [Privacy and browser storage](privacy.md)
+- [Development roadmap](roadmap.md)
 
 ## Developers
 
-[Local development and testing](teknis/local-development.md) · [Technical documentation](teknis/README.md) · [Release status](teknis/current-status.md) · [Legacy archive](teknis/legacy/README.md)
+- [Technical documentation](teknis/README.md)
+- [Contract API reference](teknis/contract-api.md)
+- [Local development and testing](teknis/local-development.md)
+- [Release status](teknis/current-status.md)
 
-[Multiplayer and chat](teknis/multiplayer.md) · [Social account linking](teknis/social-accounts.md)
+## Project records
 
-[Tests](../tools/tests/README.md) · [Development scripts](../tools/script/README.md) · [Release tools](../tools/release/README.md) · [CI workflows](../.github/workflows/README.md)
+- [Changelog](changelog.md)
+- [Privacy and browser storage](privacy.md)
+- [Legacy archive](teknis/legacy/README.md)
+
+Candidate features are not presented as deployed functionality.

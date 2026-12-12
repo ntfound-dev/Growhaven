@@ -1,9 +1,8 @@
-import {rect} from "./rooms.mjs";
 import {markNightEmitter} from "./night-lighting.mjs";
-import {buildLivestockDisplays} from "./livestock-display.mjs";
-// West-facing livestock trading shed. Local +Z is its public frontage.
+import {buildLivestockDisplays,livestockFootprint} from "./livestock-display.mjs?rev=livestock-front";
+// South-facing trading shed. Local +Z is its public frontage.
 export function buildLivestockExchange({T,g,station,scale=2.4,box,mesh,roof,obstacles,makeSign,makeCounterSign}){
- const x=station.x*scale,z=station.z*scale,wood=0x79573b,trim=0xb88c5c,stone=0xb6a58a,cream=0xe4d3ae,red=0x995f46;
+ const wood=0x79573b,trim=0xb88c5c,stone=0xb6a58a,cream=0xe4d3ae,red=0x995f46;
  g.rotation.y=station.yaw;
  box(g,0,.14,0,5.75,.26,4.12,stone);
  box(g,0,1.40,-1.85,5.5,2.52,.20,cream);
@@ -28,7 +27,7 @@ export function buildLivestockExchange({T,g,station,scale=2.4,box,mesh,roof,obst
  if(makeSign)makeSign(g);
  for(const [a,label] of [[-1.68,"Animals"],[0,"Player Market"],[1.68,"Ranch & Land"]]){const sign=new T.Group();sign.position.x=a;g.add(sign);makeCounterSign?.(sign,label);}
  const display=buildLivestockDisplays({T,g,station,scale,box,mesh,obstacles});
- // Rotated world footprint, including foundation. Front approach is x - 3.5.
- obstacles.push(rect(x,z,4.12,5.75));
+ // The public frontage and collision use the same station orientation.
+ obstacles.push(livestockFootprint(station,scale,0,0,5.75,4.12));
  return display;
 }

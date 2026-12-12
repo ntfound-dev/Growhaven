@@ -5,6 +5,10 @@ export const LIVESTOCK_DISPLAY_PENS=Object.freeze([
  Object.freeze({kind:"cattle",x:4.55,z:.2,w:3.1,d:3.4}),
  Object.freeze({kind:"apiary",x:0,z:-3.65,w:4.1,d:2.55})
 ]);
+export function livestockFootprint(station,scale,x,z,w,d){
+ const yaw=station.yaw??0,c=Math.cos(yaw),s=Math.sin(yaw);
+ return rect(station.x*scale+c*x+s*z,station.z*scale-s*x+c*z,Math.abs(c)*w+Math.abs(s)*d,Math.abs(s)*w+Math.abs(c)*d);
+}
 export function buildLivestockDisplays({T,g,station,scale,box,mesh,obstacles}){
  const wood=0x79573b,trim=0xb88c5c,hay=0xc9aa58,cream=0xf6e5bd,red=0xa64e40,water=0x78acb5;
  const ball=(p,x,y,z,sx,sy,sz,c)=>{const m=mesh(p,new T.IcosahedronGeometry(1,0),c,x,y,z);m.scale.set(sx,sy,sz);return m;};
@@ -18,7 +22,7 @@ export function buildLivestockDisplays({T,g,station,scale,box,mesh,obstacles}){
    for(const y of [.31,.72]){box(p,0,y,s*d/2,w,.12,.12,trim);box(p,s*w/2,y,0,.12,.12,d,trim);}
   }
   // Whole demonstration pen is non-walkable, not a live ranch facility.
-  obstacles.push(rect(station.x*scale-z,station.z*scale+x,d+.16,w+.16));
+  obstacles.push(livestockFootprint(station,scale,x,z,w+.16,d+.16));
   if(kind==="apiary"){
    for(const a of [-1.1,0,1.1]){for(const y of [.18,.48,.77])box(p,a,y,0,.65,.27,.63,y===.48?0xc89e55:0xe1be78);box(p,a,.96,0,.79,.13,.77,wood);box(p,a,.36,.34,.22,.055,.12,wood);}
    continue;

@@ -40,7 +40,7 @@ test("social HTTP fails closed with disabled config, wrong origin or forged call
  const {deps}=fixture(),h=createSocialAccountsHandler({env,deps});
  assert.equal((await invoke(h,{body:{op:"status",wallet},headers:{origin:"https://evil.example"}})).status,403);
  assert.equal((await invoke(h,{body:{op:"status",wallet,playerId:99}})).status,400);
- assert.equal((await invoke(createSocialAccountsHandler({env:{...env,SOCIAL_LINK_ENABLED:"false"},deps}),{body:{op:"status",wallet}})).status,403);
+ const disabled=await invoke(createSocialAccountsHandler({env:{...env,SOCIAL_LINK_ENABLED:"false"},deps}),{body:{op:"status",wallet}});assert.equal(disabled.status,503);assert.equal(disabled.value.error,"Account linking is not open yet");
  const cb=createSocialCallbackHandler({env,deps,verifyProvider:async()=>{throw Error("must not verify");}});
  assert.match((await invoke(cb,{method:"GET",url:"/api/social-callback?provider=discord&provider=x&state="+id+"&code=x"})).headers.Location,/social=failed/);
 });

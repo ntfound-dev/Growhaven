@@ -238,5 +238,5 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
 #social-sheet .player-verification[data-state=verified] button{min-height:44px}
 #social-sheet .provider-list>div{padding:5px 0;min-height:52px}
 #social-sheet [data-social-provider=x] img{filter:invert(1)}
-#social-sheet #social-status:empty,#player-verification-slot:has([hidden]){display:none}
+#social-sheet #social-status:empty,#player-verification-slot:has(>.player-verification[hidden]){display:none}
 #social-sheet .social-done{position:sticky;bottom:-14px;padding:8px 0;background:var(--menu-surface);z-index:1}

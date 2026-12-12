@@ -122,6 +122,28 @@ try{
   await proof(page,viewport.width,"created","#claim");
   await page.locator("#claim").click();await page.locator("#confirmation-sheet").waitFor({state:"visible"});assert.match(await page.locator("#confirmation-message").textContent(),/claiming your farm on the Onyx testnet/);assert.equal(writes,0);await page.keyboard.press("Escape");await page.locator("#confirmation-sheet").waitFor({state:"hidden"});assert.equal(writes,0);await page.waitForFunction(()=>!document.querySelector("#claim").disabled);
   await page.locator("#social-open").click();await page.waitForFunction(()=>[...document.querySelectorAll("#social-sheet img")].every(i=>i.complete&&i.naturalWidth>0));const providers=page.locator("#social-sheet [data-social-provider]");assert.deepEqual(await providers.evaluateAll(es=>es.map(e=>e.dataset.socialProvider)),["google","telegram","discord","x"]);for(const provider of await providers.all()){assert.equal(await provider.locator("button").isVisible(),true);assert.equal(await provider.locator("button").isDisabled(),true);}const verification=page.locator("#social-sheet .player-verification");assert.equal(await verification.count(),1);assert.equal(await verification.isVisible(),false);assert.equal(await verification.locator("button:disabled").count(),2);await proof(page,viewport.width,"link-accounts","#social-sheet .account-primary");await page.locator("#social-sheet .account-primary").click();
+  // Explicit wallet proof and a server-confirmed session, without a real signature or chain write.
+  let verifiedSession=false,signatures=0;
+  await page.route("**/api/player-auth",async route=>{const body=route.request().postDataJSON();let response;
+   if(body.op==="begin"){const nonce="a".repeat(43);response={nonce,signer:owner,world:"v013",purpose:"growhaven/auth/SignIn",data:"Sign in to Growhaven (v013). No transaction or wallet permission is granted. Nonce: "+nonce};}
+   else if(body.op==="finish"){assert.equal(body.nonce,"a".repeat(43));verifiedSession=true;response={character:{playerId:2,username:"Kiwkiw"}};}
+   else if(body.op==="status")response={character:verifiedSession?{playerId:2,username:"Kiwkiw"}:null};
+   else if(body.op==="logout"){verifiedSession=false;response={character:null};}
+   else throw Error("Unexpected auth operation");
+   await route.fulfill({json:response});
+  });
+  await page.route("**/api/social-accounts",route=>route.fulfill({status:503,json:{error:"Account linking is not open yet"}}));
+  await page.exposeFunction("fixtureProof",()=>{signatures++;return {status:"success",code:0,data:{signed:{fixture:true},signature:{fixture:true}}};});
+  await page.evaluate(()=>{globalThis.adena.SignArbitrary=()=>globalThis.fixtureProof();});
+  await page.locator("#social-open").click();
+  const verificationPanel=page.locator("#social-sheet .player-verification");
+  await verificationPanel.locator('button').first().click();
+  await verificationPanel.locator('p').filter({hasText:"Wallet verified"}).waitFor({state:"visible"});
+  assert.equal(signatures,1);assert.equal(verifiedSession,true);
+  await page.locator("#social-status").filter({hasText:"Account linking is coming soon"}).waitFor({state:"visible"});
+  assert.deepEqual(await page.locator("#social-sheet [data-social-provider] small").allTextContents(),Array(4).fill("Coming soon"));
+  assert.equal(await page.locator("#social-sheet [data-social-provider] button:disabled").count(),4);
+  await page.locator("#social-sheet .account-primary").click();await page.locator("#social-sheet").waitFor({state:"hidden"});assert.equal(writes,0);
   stage="harvest";await home();await page.locator('[data-act="Harvest"]').waitFor({state:"visible"});assert.equal(await page.locator("#harvest-count").textContent(),"2 of 4");await proof(page,viewport.width,"first-harvest",'[data-act="Harvest"]');
   stage="locked";await home();await page.locator('[data-act="Plant"]').waitFor({state:"visible"});assert.equal(await page.locator("#roles button:disabled").count(),4);await proof(page,viewport.width,"profession-locked",'[data-act="Plant"]');
   stage="unlocked";await home();await page.locator('[data-role="Rancher"]:enabled').waitFor({state:"visible"});await page.locator('[data-role="Rancher"]').click();assert.equal(writes,0);assert.equal(await page.locator("#choose-role").textContent(),"Choose Rancher");assert.equal(await page.locator("#profession-detail-title").textContent(),"Rancher");await proof(page,viewport.width,"profession-open","#choose-role");

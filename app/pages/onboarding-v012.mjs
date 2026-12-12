@@ -59,7 +59,7 @@ function render(){
  const character=p?.character,nowSeconds=Math.floor(Date.now()/1000),rename=el("rename-character"),name=el("rename-name"),error=renameCharacterError(character,name.value,nowSeconds);rename.hidden=!v013||!character;if(rename.hidden)rename.open=false;name.disabled=lock||!character||nowSeconds<character.renameAvailableAt;el("rename-submit").disabled=lock||!!error;el("rename-hint").textContent=character&&nowSeconds<character.renameAvailableAt?"Next change: "+new Date(character.renameAvailableAt*1000).toLocaleString():error||"Username changes are limited to once every 30 days.";
  el("create").hidden=!!p?.character;el("identity-card").hidden=!p?.character;el("identity").textContent=p?.character?p.character.username:"";el("account-player-id").textContent=p?.character?"GH-"+p.character.id:"";el("starter-summary").textContent=p?.starter?.state==="CLAIMED"?menuText("professionLabel")+" "+menuText("role"+p.starter.role):starterLabel(p);if(p?.character)el("character-avatar").src=avatarImage(p.character.gender);
  el("claim").hidden=!p?.character||p?.snapshot.claimed;el("claim-card").hidden=el("claim").hidden;el("claim").disabled=lock;el("claim").textContent=lock?"Preparing your farm…":"Claim my farm";
- for(const b of el("create").querySelectorAll("button,input"))b.disabled=lock;
+ for(const b of el("create").querySelectorAll("button,input"))b.disabled=lock||(b===referralInput&&!referralReady);
  
  el("enter").hidden=lock||!p?.snapshot.claimed||!!p.inventory?.role&&p.starter?.state!=="CLAIMED";
  const claimed=!!p?.snapshot.claimed,role=p?.inventory?.role||"",tutorialDone=/^v1\|true\|true\|(?:true|false)$/.test(p?.tutorial||"");

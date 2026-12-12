@@ -64,3 +64,15 @@ The existing Link your accounts dialog uses the shared social account client and
 Status requires the current wallet and supported world. A cookie belonging to a different wallet or realm returns no character. The launcher discards stale verification responses after account or realm changes, confirms the session via scoped status after explicit proof, and does not request a signature for a malformed challenge. These checks do not activate the production flag. A real Adena wallet approval is still required.
 
 The API integration suite now exercises the full authentication handler with real disposable Redis and generated secp256k1 keys: invalid signer/origin, simultaneous nonce replay, cookie-only session ID, exact wallet/realm status, TTL, login rotation and logout. The same test wallet fixture is shared with realtime integration. Only the character reader is synthetic; this is not a real Adena approval or public-chain identity test. Run `npm run test:api:integration` against the existing disposable Redis fixture.
+
+## Controlled Adena preview checklist
+
+The isolated preview uses its own exact HTTPS origin and preview-only player authentication settings. Production authentication and all OAuth providers remain disabled. Preview and production share the configured Redis service but use separate session namespaces. Never promote a test preview; deploy reviewed code separately with production settings.
+
+1. Open the dedicated HTTPS preview using an Adena-enabled browser, select Onyx and connect an existing V013 character. Verify that the extension exposes SignArbitrary. Do not create a character or sign a transaction solely for this test.
+2. Open Link your accounts, then Verify player identity. Inspect the wallet prompt: Growhaven sign-in, current address, nonce and origin, no broadcast or fee. Cancel once; the UI must not claim verification.
+3. Repeat and explicitly approve only the sign-data prompt. Confirm the displayed GH ID and username match the character, then close and reopen the account panel to check the scoped status. No seed phrase, signature payload or session cookie should be copied into chat or screenshots.
+4. In the same preview, enable verified chat only after confirming the current wallet is still selected. A second guest should receive the public name and ID, not the wallet address or cookie. End the verified session and ensure verified chat is rejected while anonymous gameplay remains possible.
+5. Record pass/fail and Adena version, without secrets. If the extension does not expose the required method or the signed document differs, stop rather than falling back to transaction signing. Disable the preview-only flag after testing. Provider callbacks are a separate activation step.
+
+Backend and API integration passed for revision b231278, using synthetic wallet keys and real disposable Redis. Real wallet approval has not yet been observed.

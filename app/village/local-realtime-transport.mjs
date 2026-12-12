@@ -1,0 +1,49 @@
+// Explicit local experiment. Never connect to a user-supplied host or use
+// this anonymous gateway on a deployed site.
+export function localRealtimeRequested(url){
+ try{const u=new URL(url);return u.origin==="http://127.0.0.1:4173"&&u.searchParams.get("realtime")==="local"&&u.searchParams.get("realm")==="v013"&&!u.searchParams.has("estate");}catch{return false;}
+}
+export function createLocalRealtimeTransport({socketFactory=url=>new WebSocket(url),timeout=4500}={}){
+ let socket=null,opening=null,pending=null,listener=()=>{},generation=0,scope=null;
+ function fail(error){
+  const task=pending;pending=null;if(task){clearTimeout(task.timer);task.reject(error);}
+ }
+ function close(){generation++;const ws=socket;socket=null;opening=null;scope=null;fail(Error("Local realtime closed"));try{ws?.close();}catch{}}
+ function connect(){
+  if(socket?.readyState===1)return Promise.resolve(socket);
+  if(opening)return opening;
+  const stamp=generation,ws=socketFactory("ws://127.0.0.1:4175/presence");socket=ws;
+  opening=new Promise((resolve,reject)=>{
+   let settled=false;const timer=setTimeout(()=>{finish(Error("Local realtime timeout"));close();},timeout);
+   function finish(error){if(settled)return;settled=true;clearTimeout(timer);if(error)reject(error);else resolve(ws);}
+   ws.addEventListener("open",()=>{if(stamp!==generation){finish(Error("Local realtime closed"));return;}finish();});
+   ws.addEventListener("error",()=>{finish(Error("Local realtime unavailable"));if(stamp===generation)close();});
+   ws.addEventListener("close",()=>{finish(Error("Local realtime disconnected"));if(stamp===generation)close();});
+   ws.addEventListener("message",event=>{
+    if(stamp!==generation)return;
+    try{
+     if(typeof event.data!=="string"||event.data.length>131072)throw Error("Invalid realtime response");
+     const v=JSON.parse(event.data);
+     if(v?.type==="peer-update"||v?.type==="peer-left"){listener(v);return;}
+     if(!pending||!Number.isInteger(v?.status)||!v.body||typeof v.body!=="object")throw Error("Invalid realtime response");
+     const task=pending;pending=null;clearTimeout(task.timer);
+     if(v.status!==200)task.reject(Error("Local presence unavailable"));else task.resolve(v.body);
+    }catch{close();}
+   });
+  });
+  return opening;
+ }
+ async function send(body){
+  if(body.world!=="v013"||body.identityWallet!==undefined||body.estateOwner!==undefined||!["update","leave"].includes(body.op))throw Error("Local realtime supports anonymous V013 village only");
+  if(body.op==="leave"&&(!socket||scope!==body.token)){close();return {state:"left",visitors:[]};}
+  if(scope!==null&&scope!==body.token)close();
+  if(pending)throw Error("Local realtime request already pending");
+  scope=body.token;const stamp=generation,ws=await connect();
+  if(stamp!==generation||pending||scope!==body.token)throw Error("Local realtime session changed");
+  try{return await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{fail(Error("Local realtime timeout"));close();},timeout);
+   pending={resolve,reject,timer};try{ws.send(JSON.stringify(body));}catch{close();}
+  });}finally{if(body.op==="leave"&&stamp===generation)close();}
+ }
+ return {send,close,onEvent(fn){listener=fn;}};
+}

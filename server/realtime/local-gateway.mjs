@@ -1,3 +1,4 @@
+import {localRegion,regionalPresenceNamespace} from "./regional-scope.mjs";
 import {createSessionLease} from "./session-lease.mjs";
 import {presenceRoom} from "../village-presence.mjs";
 import {WebSocketServer,WebSocket} from "ws";
@@ -8,10 +9,12 @@ import {randomBytes} from "node:crypto";
 const MAX_CONNECTIONS=64,MAX_PAYLOAD=1024,MAX_BUFFER=131072,IDLE_MS=25000;
 // Loopback-only transport prototype. It deliberately shares the production
 // presence handler and Redis room state. No separate room or chat authority.
-export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,maxConnections=MAX_CONNECTIONS,eventBus=null,sharedSecret=null}={}){
+export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,maxConnections=MAX_CONNECTIONS,eventBus=null,sharedSecret=null,region=null,frontendOrigin=null}={}){
  if(typeof store!=="function"||!Number.isInteger(maxConnections)||maxConnections<1||maxConnections>1024)throw Error("Invalid local gateway configuration");
+ region=localRegion(region);
+ if(frontendOrigin!==null&&frontendOrigin!=="http://127.0.0.1:4173")throw Error("Invalid local frontend origin");
  if(eventBus&&(typeof sharedSecret!=="string"||sharedSecret.length<32))throw Error("Shared room secret required");
- const handler=createPresenceHandler({env:{VERCEL_ENV:"preview",VILLAGE_ROOM_COUNT:roomCount,PRESENCE_RATE_SECRET:sharedSecret??randomBytes(32).toString("hex")},clock,makeStore:()=>store,getSource:()=> "127.0.0.1",checkEstate:async()=>false});
+ const handler=createPresenceHandler({env:{VERCEL_ENV:"preview",VILLAGE_ROOM_COUNT:roomCount,PRESENCE_RATE_SECRET:sharedSecret??randomBytes(32).toString("hex")},clock,makeStore:()=>store,getSource:()=> "127.0.0.1",checkEstate:async()=>false,localPresenceScope:region?ns=>regionalPresenceNamespace(ns,region):null});
  const server=createServer((req,res)=>res.writeHead(404,{"Cache-Control":"no-store"}).end());
  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_PAYLOAD,perMessageDeflate:false,maxPendingAutoPongs:4});
  const active=new Set(),identities=new Map(),rooms=new Map();
@@ -29,7 +32,7 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
  let listening=false;
  server.on("upgrade",(req,socket,head)=>{
   const address=server.address(),port=address?.port;
-  if(!listening||req.url!=="/presence"||req.headers.host!=="127.0.0.1:"+port||req.headers.origin!=="http://127.0.0.1:"+port||wss.clients.size>=maxConnections){
+  if(!listening||req.url!=="/presence"||req.headers.host!=="127.0.0.1:"+port||(req.headers.origin!=="http://127.0.0.1:"+port&&!(frontendOrigin!==null&&req.headers.origin===frontendOrigin))||wss.clients.size>=maxConnections){
    socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");return;
   }
   wss.handleUpgrade(req,socket,head,ws=>wss.emit("connection",ws,req));
@@ -50,7 +53,7 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
    let input;
    try{
     input=JSON.parse(raw.toString("utf8"));
-    if(!input||typeof input!=="object"||Array.isArray(input)||!["update","leave"].includes(input.op)||typeof input.token!=="string"||!/^[a-f0-9]{64}$/.test(input.token)||!["legacy","v013"].includes(input.world??"legacy")||input.estateOwner!==undefined||input.identityWallet!==undefined)throw Error("Unsupported local scope");
+    if(!input||typeof input!=="object"||Array.isArray(input)||!["update","leave"].includes(input.op)||typeof input.token!=="string"||!/^[a-f0-9]{64}$/.test(input.token)||!["legacy","v013"].includes(input.world??"legacy")||input.estateOwner!==undefined||input.identityWallet!==undefined||input.region!==undefined)throw Error("Unsupported local scope");
     const scope=JSON.stringify([input.token,input.world??"legacy"]);
     if(identity!==null&&identity!==scope||identity===null&&input.op!=="update")throw Error("Invalid socket identity");
     if(identity===null){if(identities.has(scope))throw Error("Visitor already connected");identities.set(scope,ws);identity=scope;ws.visitorId=presenceRoom(input.token,1).id;if(eventBus)lease=createSessionLease({store,world:input.world??"legacy",visitor:ws.visitorId});}

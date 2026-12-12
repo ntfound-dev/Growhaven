@@ -5,16 +5,27 @@ import {validPresenceAppearance} from "../player/presence-appearance.mjs";
 export function createPresence({send=async body=>{
  const response=await fetch("/api/village-presence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(4500),keepalive:body.op==="leave"});
  const value=await response.json();if(!response.ok)throw Error(value.error??"Village presence busy");return value;
-},makeToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join(""),onStatus=()=>{},onVisitors=()=>{},onChat=()=>{},identityWallet=()=>null,world="legacy",estateOwner=null}={}){
+},makeToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join(""),onStatus=()=>{},onVisitors=()=>{},onChat=()=>{},identityWallet=()=>null,world="legacy",estateOwner=null,transport=null}={}){
  if(!["legacy","v012","v013","v015"].includes(world))throw Error("Invalid village world");
  if(estateOwner!==null&&(world!=="v015"||typeof estateOwner!=="string"||!/^g1[02-9ac-hj-np-z]{38}$/.test(estateOwner)))throw Error("Invalid estate presence scope");
- const scoped=body=>send(world==="legacy"?body:{...body,world,...(estateOwner!==null?{estateOwner}:{})});
- let token=null,inflight=false,nextAt=0,generation=0,roomTicket=null,queuedChat=null,latest=[];
+ if(transport&&(world!=="v013"||estateOwner!==null))throw Error("Local realtime scope unavailable");
+ const request=transport?body=>transport.send(body):send;
+ const scoped=body=>request(world==="legacy"?body:{...body,world,...(estateOwner!==null?{estateOwner}:{})});
+ let token=null,inflight=false,nextAt=0,generation=0,roomTicket=null,queuedChat=null,latest=[],assignedRoom=null;
  let storage;try{storage=globalThis.localStorage;}catch{}const blocks=createChatBlocks(world,{storage});
  function publish(){onVisitors(latest.map(v=>blocks.blocked(v)?{...v,chat:undefined,chatBlocked:true}:v));}
+ function acceptEvent(event){
+  if(!token||assignedRoom===null||event?.world!==world||event.room!==assignedRoom)return;
+  if(event.type==="peer-left"&&typeof event.id==="string"&&/^[a-f0-9]{64}$/.test(event.id)){latest=latest.filter(v=>v.id!==event.id);publish();return;}
+  const v=event.visitor;if(event.type!=="peer-update"||!v||typeof v.id!=="string"||! /^[a-f0-9]{64}$/.test(v.id)||![v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11)||v.chat!==undefined&&(!validChat(v.chat)||v.chat.length!==2))return;
+  const index=latest.findIndex(peer=>peer.id===v.id);if(index<0&&latest.length>=39)return;
+  const next={id:v.id,x:v.x,z:v.z,...(v.chat?{chat:v.chat}:index>=0&&latest[index].chat?{chat:latest[index].chat}:{})};
+  if(index<0)latest=[...latest,next];else latest=latest.map((peer,i)=>i===index?next:peer);publish();
+ }
+ transport?.onEvent(acceptEvent);
  function stop(notify=true){
-  const old=token,ticket=roomTicket;token=null;roomTicket=null;queuedChat=null;generation++;nextAt=0;latest=[];onVisitors([]);onChat(null);
-  if(old)void Promise.resolve().then(()=>scoped({op:"leave",token:old,...(ticket?{roomTicket:ticket}:{})})).catch(()=>{});
+  const old=token,ticket=roomTicket;token=null;roomTicket=null;queuedChat=null;generation++;nextAt=0;assignedRoom=null;latest=[];onVisitors([]);onChat(null);
+  if(old){if(transport&&inflight)transport.close();else void Promise.resolve().then(()=>scoped({op:"leave",token:old,...(ticket?{roomTicket:ticket}:{})})).catch(()=>transport?.close());}
   if(notify)onStatus("Solo · presence off");
  }
  function start(){if(token)return;token=makeToken();generation++;nextAt=0;onStatus("Joining shared village…");}
@@ -32,7 +43,7 @@ export function createPresence({send=async body=>{
    if(data.roomTicket!==undefined){if(typeof data.roomTicket!=="string"||!/^\d{1,5}\.[a-f0-9]{64}$/.test(data.roomTicket))throw Error("Invalid room assignment");roomTicket=data.roomTicket;}
    if(message&&!data.chatRejected){if(data.sentChat!==undefined&&!validChat(data.sentChat))throw Error("Invalid sent chat");if(message.wallet&&!data.sentChat?.[2])throw Error("Verified chat unavailable");onChat(data.sentChat??[Date.now(),message.text]);}
    const roomLabel=estateOwner!==null?"Shared estate guests":data.room===undefined?"Shared village":"Village "+(data.room+1);
-   latest=data.visitors;publish();onStatus(data.chatRejected?"Chat temporarily unavailable · "+roomLabel:roomLabel+" · "+data.visitors.length+" other visitor"+(data.visitors.length===1?"":"s"));
+   assignedRoom=data.room??null;latest=data.visitors;publish();onStatus(data.chatRejected?"Chat temporarily unavailable · "+roomLabel:roomLabel+" · "+data.visitors.length+" other visitor"+(data.visitors.length===1?"":"s"));
   }catch(e){if(stamp===generation){stop(false);onStatus(e.message+" · Solo mode");}}
   finally{inflight=false;}
  }

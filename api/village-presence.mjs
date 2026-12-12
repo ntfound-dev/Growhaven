@@ -13,7 +13,7 @@ export async function estateVisitAllowed(owner,rpc=createRpc((url,options)=>fetc
  return String(await rpc.queryRealm(WORLD_V015_REALM,"CanVisit",owner)).trim()==="(true bool)";
 }
 // Inject a local store and clock for isolated integration/load tests only.
-export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN}),getSource=req=>req.headers["x-vercel-forwarded-for"],checkEstate=estateVisitAllowed,makeModerationStore=()=>createRedisRest({url:env.CHAT_REPORT_REDIS_REST_URL,token:env.CHAT_REPORT_REDIS_REST_TOKEN})}={}){
+export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN}),getSource=req=>req.headers["x-vercel-forwarded-for"],checkEstate=estateVisitAllowed,localPresenceScope=null,makeModerationStore=()=>createRedisRest({url:env.CHAT_REPORT_REDIS_REST_URL,token:env.CHAT_REPORT_REDIS_REST_TOKEN})}={}){
  return async function handler(req,res){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
  const reply=(status,value)=>res.status(status).json(value);
@@ -30,6 +30,7 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
   const environment=env.VERCEL_ENV==="production"?"production":"preview";
   estate=input?.estateOwner!==undefined;
   namespace=estate?estatePresenceNamespace(environment,input.world,input.estateOwner):presenceNamespace(environment,input?.world===undefined?"legacy":input.world);
+  if(localPresenceScope){if(environment!=="preview"||estate)throw Error("Local scope unavailable");namespace=localPresenceScope(namespace);}
   if(estate)roomCount=1;
   now=clock();
   ticketScope={secret:env.PRESENCE_RATE_SECRET||env.UPSTASH_REDIS_REST_TOKEN,namespace,token:input.token,count:roomCount};

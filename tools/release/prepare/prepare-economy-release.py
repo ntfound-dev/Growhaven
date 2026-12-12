@@ -16,7 +16,9 @@ def replace(target,name,old,new):
 def patch_economy(target):
     # Candidate-only policy; earlier release builders and immutable source
     # verification continue to use their original price and issuance rules.
-    replace(target,"valley.gno","\tnpcBought int\n","\tnpcBought int\n\tnpcBudget [2]int64\n")
+    # The VM expands array elements when counting effective fields. Keep
+    # the root farm struct unchanged and extend its existing named state.
+    replace(target,"player-state.gno","type playerStateV013 struct {","type playerStateV013 struct {\n npcBudget npcBudgetState")
     replace(target,"profession.gno","func npcPrice(item string,buy bool) int {","func baseNPCPrice(item string,buy bool) int {")
     replace(target,"profession.gno",' if *count<n||f.coins+f.locked>maxBalance-n*price { return "insufficient stock or coin limit" }',' if *count<n||f.coins+f.locked>maxBalance-n*price { return "insufficient stock or coin limit" }\n if n*price>npcCoinRemaining(f,now){return "NPC daily Coin budget exceeded"}')
     replace(target,"profession.gno"," *count-=n; f.coins+=n*price;issueCoin(n*price)"," *count-=n; f.coins+=n*price;issueCoin(n*price);recordNPCCommodityRevenue(f,n*price,now)")

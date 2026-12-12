@@ -108,3 +108,7 @@ V014 candidate #24 passed the local signed onboarding test but failed its histor
 At [56a10d0](https://github.com/ntfound-dev/Growhaven/commit/56a10d0efbe27bd3112592a87e0b7e3fd71955b1), frontend #352, V013 route #140 and signed referral #4 passed. V015 signed onboarding passed; its unsigned preflight failed on HTTP 502. GROW compatibility signed tests passed; public source proof failed on HTTP 502. The historical GROW simulation checked out its original commit but used the new directory path; the historical V013 preflight rejected the changed source tree. Historical diagnostics are manual, their original source gates remain strict. Read-only public queries retry transient failures once. No live verification is inferred from these changes.
 
 Active Gno feature modules are starter, progression and onboarding. The new release label 1.5.5 has not been assembled or deployed.
+
+## Economy candidate — December 13, 2026
+
+[Run 49010656263](https://github.com/ntfound-dev/Growhaven/actions/runs/49010656263): unsigned Onyx preflight passed for V0.1.5.5; signed local onboarding failed during Gno preprocessing because the farm struct still had 129 effective fields (limit 128). The array-based budget has been replaced by a named budget inside the existing player state. Runtime tests must pass before any deployment. No broadcast or frontend activation is authorized.

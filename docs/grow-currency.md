@@ -2,6 +2,8 @@
 
 Coin is an in-game currency; GROW is a separate token. Testnet balances do not establish real-world monetary value.
 
+See [GROW tokenomics](tokenomics.md) for the approved next-release allocation, vesting, funding policy and planned ecosystem mechanisms. The policy does not establish live deployment status.
+
 | Location | Activity |
 | --- | --- |
 | Market Hall | NPC trading in Coin |

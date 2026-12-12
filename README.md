@@ -4,7 +4,7 @@
 
 A 3D farming, ranching, business and life simulation on Gno.land, developed by DXJ Labs.
 
-[Play Growhaven](https://growhaven-pi.vercel.app/) · [Documentation](docs/README.md) · [Privacy](docs/privacy.md)
+[Play Growhaven](https://growhaven-pi.vercel.app/) · [Documentation](docs/README.md) · [Tokenomics](docs/tokenomics.md) · [Privacy](docs/privacy.md)
 
 ## Run locally
 

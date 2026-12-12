@@ -5,6 +5,7 @@
 - [Gameplay guide](growhaven-3d.md)
 - [Professions and facilities](professions.md)
 - [Economy and trading](grow-currency.md)
+- [GROW tokenomics and funding](tokenomics.md)
 - [NFTs](nft.md)
 - [Changelog](changelog.md)
 - [Privacy and browser storage](privacy.md)

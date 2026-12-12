@@ -1,3 +1,4 @@
+import {CHAT_TTL} from "../../app/village/chat-protocol.mjs";
 import {createLocalHealth} from "./health.mjs";
 import {createChatReportHandler} from "../../api/chat-report.mjs";
 import {issueChatEvidence} from "../chat-report.mjs";
@@ -35,6 +36,7 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_PAYLOAD,perMessageDeflate:false,maxPendingAutoPongs:4});
  const active=new Set(),identities=new Map(),rooms=new Map();
  function deliver(peer,event){
+  if(event.type==="peer-update"&&event.visitor?.chat&&clock()-event.visitor.chat[0]>=CHAT_TTL){const {chat,...visitor}=event.visitor;event={...event,visitor};}
   if(chatPolicy&&event.type==="peer-update"&&event.visitor?.chat){
    try{const namespace=regionalPresenceNamespace(presenceNamespace("preview",event.world),region);const reportEvidence=issueChatEvidence({secret:chatPolicy.secret,namespace,room:event.room,reporter:peer.visitorId,visitor:event.visitor,now:clock()});peer.sendPresence({...event,visitor:{...event.visitor,reportEvidence}});return;}catch{/* no evidence on invalid event */}
   }

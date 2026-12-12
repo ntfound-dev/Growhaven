@@ -18,5 +18,5 @@ export function createChatBubble(T,node,{height=2.65,doc=document}={}){
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
   sprite=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,transparent:true}));sprite.position.set(0,height,0);sprite.scale.set(3.2,2,1);node.add(sprite);until=performance.now()+CHAT_TTL;
  }
- return {update,tick(now){if(sprite&&now>=until)clear();},clear};
+ return {visible:()=>sprite!==null,update,tick(now){if(sprite&&now>=until)clear();},clear};
 }

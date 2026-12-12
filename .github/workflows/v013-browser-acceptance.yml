@@ -11,6 +11,7 @@ on:
       - 'tools/tests/frontend/browser/onboarding-browser-acceptance.mjs'
       - 'tools/tests/frontend/browser/v013-panel-acceptance.mjs'
       - 'tools/tests/frontend/browser/local-realtime-acceptance.mjs'
+      - 'tools/tests/frontend/browser/local-realtime-scene.mjs'
       - 'server/realtime/**'
       - '.github/workflows/v013-browser-acceptance.yml'
 permissions:
@@ -47,6 +48,7 @@ jobs:
           node tools/tests/frontend/browser/v013-browser-acceptance.mjs
           node tools/tests/frontend/browser/v013-panel-acceptance.mjs
           node tools/tests/frontend/browser/local-realtime-acceptance.mjs
+          node tools/tests/frontend/browser/local-realtime-scene.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

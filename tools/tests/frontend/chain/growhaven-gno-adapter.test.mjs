@@ -129,3 +129,8 @@ test("RPC transport failures share a single scheduled read-only recovery",async(
  await assert.rejects(recovery.status(check),/unavailable/);await timer();
  assert.equal(calls,1);assert.equal(recovery.state(),"connected");assert.equal(recovery.needsCheck(),false);
 });
+
+test("RPC timeout reports the failing read separately from wallet and contract errors",async()=>{
+ const rpc=createRpc(async()=>{throw new DOMException("signal timed out","TimeoutError");});
+ await assert.rejects(rpc.status(),error=>error.code==="RPC_READ_FAILED"&&error.rpcMethod==="status"&&/signal timed out/.test(error.message));
+});

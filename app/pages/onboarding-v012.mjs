@@ -18,7 +18,7 @@ referralHelp.dataset.menuText=referralReady?"referralOptional":inviteCode?"refer
 referralHelp.textContent=menuText(referralHelp.dataset.menuText);
 if(referralReady&&validReferralCode(inviteCode))referralInput.value=inviteCode;
 for(const item of freeStartPack.items){const row=document.createElement("li");row.textContent=item.quantity+" "+item.name;el("start-free-items").append(row);}
-let scope=null,p=null,busy=false,stale=false,selectedRole="",entryMode="signin",explicitMode=false;
+let scope=null,p=null,busy=false,stale=false,readFailure=false,retryTimer=null,retryCount=0,selectedRole="",entryMode="signin",explicitMode=false;
 const characterStage=mountCharacterStage({root:el("character-stage"),form:el("create")});
 const candidate=mountCandidateOnboarding(el("v015-account"),{onStart:role=>submit("StartProfession",[role]),onClaim:()=>submit("ClaimProfessionStarter")});
 const avatarImage=gender=>gender==="female"?"./assets/farmer-female.webp":"./assets/farmer-male.webp";
@@ -26,9 +26,12 @@ const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state
 const modeFeedback=message=>{el("account-mode-feedback").textContent=message;el("account-mode-feedback").hidden=!message;};
 function clearProfile(){p=null;stale=false;selectedRole="";el("account-social-state").textContent=menuText("socialOptional");modeFeedback("");el("username").value="";el("create").elements.gender.value="male";el("rename-name").value="";el("copy-status").textContent="";el("wallet-details").open=false;}
 function reconcileMode(){if(!explicitMode||!p)return;if(entryMode==="register"&&p.character)modeFeedback(menuText("existingCharacter"));else if(entryMode==="signin"&&!p.character)modeFeedback(menuText("newWallet"));else modeFeedback("");explicitMode=false;}
-function resumeError(error){if(walletNetworkFeedback(error)||error?.walletType==="WALLET_LOCKED"||/locked/i.test(String(error?.message??"")))report(error);}
+const rpcFailure=error=>error?.code==="RPC_READ_FAILED"||/Gno RPC unavailable|Onyx RPC .* request failed/i.test(String(error?.message??""));
+function resumeError(error){if(rpcFailure(error)||walletNetworkFeedback(error)||error?.walletType==="WALLET_LOCKED"||/locked|timed out/i.test(String(error?.message??"")))report(error);}
+function clearReadRetry(){clearTimeout(retryTimer);retryTimer=null;readFailure=false;retryCount=0;}
+function scheduleReadRetry(){if(retryTimer!==null||retryCount>=3)return;retryTimer=setTimeout(()=>{retryTimer=null;if(!readFailure||document.hidden||!document.body.classList.contains("account-active"))return;if(busy){scheduleReadRetry();return;}retryCount++;void run(refreshEntry);},[3000,8000,20000][retryCount]);}
 
-function report(error){const raw=String(error?.message||error);console.warn("Onboarding",raw);const network=walletNetworkFeedback(error);if(network){status(network.text,"error");el("connect").textContent=network.button;return;}el("connect").textContent="Connect Adena";const friendly=/Adena (account|network) read timed out/i.test(raw)?"Adena is taking longer to respond. Open your wallet, check your account, then try again.":/signal timed out|timeout|timed out|RPC unavailable|fetch failed|failed to fetch/i.test(raw)?"The connection is temporarily unavailable. Check your wallet and use Sync before trying again.":/locked/i.test(raw)?"Unlock Adena and try again.":/declin|reject|cancel/i.test(raw)?"You cancelled the wallet request.":/username/i.test(raw)?"Choose a different username.":/network/i.test(raw)?"Connect to the Onyx testnet and try again.":"We could not complete this step. Check your wallet and try again.";status(friendly,"error");}
+function report(error){const raw=String(error?.message||error);console.warn("Onboarding",raw);if(rpcFailure(error)){readFailure=true;stale=true;status("Onyx is taking longer to respond. Your progress is safe. Retry the connection or let the game refresh automatically.","error");scheduleReadRetry();return;}clearReadRetry();const network=walletNetworkFeedback(error);if(network){status(network.text,"error");el("connect").textContent=network.button;return;}el("connect").textContent="Connect Adena";const friendly=/Adena (account|network) read timed out/i.test(raw)?"Adena is taking longer to respond. Open your wallet, check your account, then try again.":/signal timed out|timeout|timed out|RPC unavailable|fetch failed|failed to fetch/i.test(raw)?"The connection is temporarily unavailable. Check your wallet and use Sync before trying again.":/locked/i.test(raw)?"Unlock Adena and try again.":/declin|reject|cancel/i.test(raw)?"You cancelled the wallet request.":/username/i.test(raw)?"Choose a different username.":/network/i.test(raw)?"Connect to the Onyx testnet and try again.":"We could not complete this step. Check your wallet and try again.";status(friendly,"error");}
 const actionText=(action,args)=>({CreateCharacter:"creating "+args[0],CreateCharacterWithReferral:"creating "+args[0],RenameCharacter:"changing your name to "+args[0],Claim:"claiming your farm",ClaimProfessionStarter:"claiming your profession starter pack",Plant:"planting wheat",Water:"watering wheat",Harvest:"harvesting wheat",SellWheat:"selling wheat",BuySeed:"buying seed",StartProfession:"choosing "+args[0]+" as your permanent profession",SelectProfession:"choosing "+args[0]+" as your permanent profession"})[action]||"this action";
 function confirmSheet(message,{title="Confirm in Adena",approve="Open Adena"}={}){const sheet=el("confirmation-sheet");el("confirmation-title").textContent=title;el("confirmation-message").textContent=message;el("confirmation-approve").textContent=approve;sheet.returnValue="cancel";return new Promise(resolve=>{sheet.addEventListener("close",()=>resolve(sheet.returnValue==="approve"),{once:true});sheet.showModal();el("confirmation-cancel").focus();});}
 el("confirmation-sheet").addEventListener("cancel",()=>{el("confirmation-sheet").returnValue="cancel";});
@@ -49,9 +52,9 @@ function render(){
  socialAccounts.sync();playerVerification.sync();
  const pending=scope?api.pending(scope):null;
  for(const button of document.querySelectorAll("[data-wallet-mode]"))button.disabled=busy;
- el("wallet-safety").hidden=!!scope;el("wallet-mode-title").textContent=menuText(entryMode==="register"?"newAdventure":"welcome");el("wallet-mode-note").textContent=menuText(entryMode==="register"?"registerNote":"signInNote");if(!scope&&el("status").dataset.state!=="error")el("connect").textContent=menuText(busy?"readingAccount":"connectAdena");
+ el("retry-profile").hidden=!readFailure;el("retry-profile").disabled=busy;el("wallet-safety").hidden=!!scope;el("wallet-mode-title").textContent=menuText(entryMode==="register"?"newAdventure":"welcome");el("wallet-mode-note").textContent=menuText(entryMode==="register"?"registerNote":"signInNote");if(!scope&&el("status").dataset.state!=="error")el("connect").textContent=menuText(busy?"readingAccount":"connectAdena");
  candidate.sync({scope,height:p?.height,readiness:verifiedV015Release,busy:busy||stale,pending:!!pending});
- el("wallet-mode").hidden=!!scope;el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
+ el("wallet-mode").hidden=!!scope;el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending||stale&&scope)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
  el("character").hidden=!p;
@@ -63,8 +66,8 @@ function render(){
  
  el("enter").hidden=lock||!p?.snapshot.claimed||!!p.inventory?.role&&p.starter?.state!=="CLAIMED";
  const claimed=!!p?.snapshot.claimed,role=p?.inventory?.role||"",tutorialDone=/^v1\|true\|true\|(?:true|false)$/.test(p?.tutorial||"");
- el("account-title").textContent=!scope?"Connect your wallet":!p?.character?"Create your character":!claimed?"Your new home":role?(p.starter.state==="CLAIMED"?menuText("welcomeBack"):"Your profession"):tutorialDone?"Choose your profession":"First steps";
- el("account-subtitle").textContent=!scope?"Adena holds your wallet. No password required.":!p?.character?"Pick a name and a look to start.":!claimed?"A place to call home.":role?"":"Grow and sell your first wheat.";
+ el("account-title").textContent=!scope?"Connect your wallet":!p?"Reading your character":!p?.character?"Create your character":!claimed?"Your new home":role?(p.starter.state==="CLAIMED"?menuText("welcomeBack"):"Your profession"):tutorialDone?"Choose your profession":"First steps";
+ el("account-subtitle").textContent=!scope?"Adena holds your wallet. No password required.":!p?"Waiting for the Onyx connection.":!p?.character?"Pick a name and a look to start.":!claimed?"A place to call home.":role?"":"Grow and sell your first wheat.";
  el("account-subtitle").hidden=!el("account-subtitle").textContent;
  el("social-open").hidden=!p?.character;
  el("tutorial").hidden=!claimed||tutorialDone||!!role;
@@ -110,8 +113,12 @@ function render(){
 async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){report(e);}finally{busy=false;render();}}
 async function sync(){
  if(!scope)return;
- try{const next=await api.profile(scope);p=next;stale=false;reconcileMode();status("","ready");}
+ try{const next=await api.profile(scope);p=next;stale=false;clearReadRetry();reconcileMode();status("","ready");}
  catch(error){if(/wallet account changed|wallet changed/i.test(String(error?.message??""))){clearProfile();scope=null;status(menuText("walletChanged"),"error");return;}stale=true;throw error;}
+}
+async function refreshEntry(){
+ if(!scope){scope=await api.resume();}
+ if(api.pending(scope)){await checkPending();if(scope&&api.pending(scope))await sync();}else await sync();
 }
 async function checkPending(){
  const pending=api.pending(scope);if(!pending)return false;
@@ -129,7 +136,8 @@ async function checkPending(){
 async function submit(action,args=[]){const trigger=document.activeElement;await run(async()=>{if(!scope||stale||api.pending(scope))return;if(!await confirmSheet("Adena will ask you to approve "+actionText(action,args)+" on the Onyx testnet."))return;console.info("Onboarding action",action);status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
  for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});if(trigger?.isConnected&&!trigger.disabled&&trigger.getClientRects().length)trigger.focus();}
 for(const button of document.querySelectorAll("[data-wallet-mode]"))button.onclick=()=>{if(busy)return;entryMode=button.dataset.walletMode;explicitMode=true;modeFeedback("");for(const item of document.querySelectorAll("[data-wallet-mode]"))item.setAttribute("aria-pressed",String(item===button));render();};
-el("connect").onclick=()=>run(async()=>{if(scope&&api.pending(scope))return;clearProfile();scope=null;status("","");scope=await api.connect();el("connect").textContent=menuText("connectAdena");if(api.pending(scope)){await checkPending();if(scope&&api.pending(scope))await sync();}else await sync();});
+el("retry-profile").onclick=()=>{clearReadRetry();void run(refreshEntry);};
+el("connect").onclick=()=>run(async()=>{if(scope&&api.pending(scope))return;clearReadRetry();clearProfile();scope=null;status("","");scope=await api.connect();el("connect").textContent=menuText("connectAdena");if(api.pending(scope)){await checkPending();if(scope&&api.pending(scope))await sync();}else await sync();});
 el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);
@@ -145,7 +153,7 @@ el("choose-role").onclick=()=>{if(!el("choose-role").disabled&&selectedRole)void
 setInterval(render,1000);render();
 el("account-setup").dataset.controller="ready";
 // Read-only resume: never request wallet permission or submit a transaction automatically.
-void run(async()=>{try{scope=await api.resume();}catch(e){resumeError(e);return;}if(api.pending(scope)){await checkPending();if(scope&&api.pending(scope))await sync();}else await sync();}).then(()=>{if(!params.has("social"))return;const result=params.get("social"),url=new URL(location.href);url.searchParams.delete("social");url.hash="account-setup";history.replaceState(null,"",url);if(p?.character&&scope&&!el("social-sheet").open){openSocial();el("social-callback-status").textContent=menuText(result==="linked"?"socialReturned":"socialFailed");el("social-callback-status").hidden=false;}});
+void run(async()=>{try{await refreshEntry();}catch(e){resumeError(e);if(scope&&!rpcFailure(e)){stale=true;throw e;}}}).then(()=>{if(!params.has("social"))return;const result=params.get("social"),url=new URL(location.href);url.searchParams.delete("social");url.hash="account-setup";history.replaceState(null,"",url);if(p?.character&&scope&&!el("social-sheet").open){openSocial();el("social-callback-status").textContent=menuText(result==="linked"?"socialReturned":"socialFailed");el("social-callback-status").hidden=false;}});
 function resumePending(){if(busy||!scope||document.hidden||!document.body.classList.contains("account-active"))return;const pending=api.pending(scope);if(pending?.state==="hash"||pending?.correlation)void run(checkPending);}
 let identityCheck=false;
 async function recheckWallet(){
@@ -155,7 +163,7 @@ async function recheckWallet(){
  catch(error){if(scope===original&&!busy&&["WALLET_LOCKED","NOT_CONNECTED","WRONG_NETWORK","NO_ACCOUNT"].includes(error?.walletType)){clearProfile();scope=null;report(error);render();}}
  finally{identityCheck=false;}
 }
-function onReturn(){if(document.hidden)return;void recheckWallet().then(resumePending);}
+function onReturn(){if(document.hidden)return;if(readFailure){scheduleReadRetry();return;}void recheckWallet().then(resumePending);}
 window.addEventListener("focus",onReturn);
 document.addEventListener("visibilitychange",onReturn);
 document.addEventListener("growhaven-account-view",onReturn);

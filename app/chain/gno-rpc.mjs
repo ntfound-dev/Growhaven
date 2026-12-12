@@ -105,7 +105,7 @@ export function createRpc(fetcher=globalThis.fetch) {
       const response=await fetcher(url,{cache:"no-store",signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error("Gno RPC HTTP "+response.status);
       body=await response.json();
-    }catch(error){if(shared&&method!=="status")recovery.failed(checkStatus);throw error;}
+    }catch(error){if(shared&&method!=="status")recovery.failed(checkStatus);const failure=Error("Onyx RPC "+method+" request failed: "+String(error?.message??error),{cause:error});failure.code="RPC_READ_FAILED";failure.rpcMethod=method;throw failure;}
     if(body.error) {
       const err=Error(String(body.error.message??"Gno RPC error"));
       err.notFound=method==="tx"&&body.error.code===-32603&&/Could not find tx result/.test(JSON.stringify(body.error));

@@ -536,6 +536,8 @@ try{
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-turf-style"),"short-v2");
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-path-vegetation-overlaps"),"0","no grass, flowers or shrubs inside pavement clearance");
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-garden-shrubs"))>0,"garden shrubs retained");
+   assert.equal(await page.locator("#village-scene canvas").getAttribute("data-garden-foliage"),"layered-leaves");
+   assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-garden-leaf-instances"))>270,"garden and perimeter foliage batched");
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-garden-trees"))>0,"garden trees retained");
    assert.equal(await page.locator("#village-scene canvas").getAttribute("data-path-tree-overlaps"),"0","tree canopies clear of roads");
    assert.ok(Number(await page.locator("#village-scene canvas").getAttribute("data-meadow-triangles"))<130000,"village grass geometry budget");

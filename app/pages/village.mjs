@@ -5,7 +5,7 @@ import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
 import {mountNightLighting,nightLampStrength,buildRoadLantern,buildPlotLantern,buildPortalLanterns,buildPortalSign} from "../world/night-lighting.mjs";
 import {fadeSceneObject,canopyOccludes} from "../world/occlusion-fade.mjs";
 import {orbitHeight,skyLookLift} from "../ui/camera-gestures.mjs";
-import {treeKind,buildTreeTrunk,buildCanopy,buildShrub,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
+import {treeKind,buildTreeTrunk,buildCanopy,buildShrub,buildGardenShrubs,groundCoverSites,buildGroundCover} from "../world/vegetation.mjs";
 import {createVillageRouter} from "../village/village-routing.mjs";
 import {renderVillageMinimap} from "../village/village-minimap.mjs";
 import {moveVillage} from "../village/village-movement.mjs";
@@ -303,12 +303,15 @@ async function startScene(){
   buildCanopy(T,crown,mesh,kind,{mobile:mobileRender,variant});
   treeCrowns.push({crown,x,z,scale,height:(height*.72+1.2)*scale,phase:x*.51+z*.72});if(Math.abs(x)<EDGE&&Math.abs(z)<EDGE)obstacles.push(rect(x,z,.65*scale,.65*scale));
  }
+ const gardenShrubSites=[];
  function bush(x,z,k=1){
   // Entire shrub silhouette plus a walking clearance must stay on green land.
   const point=gardenSpot(x,z,.85*k,3.6);
   if(!point)return null;
   x=point.x;z=point.z;plantFootprints.push({...point,kind:"shrub"});
-  const g=group(x,z);buildShrub(T,g,mesh,k,Math.abs(Math.round(x+z)));return g;
+  const variant=Math.abs(Math.round(x*7+z*13));
+  if(!estate){gardenShrubSites.push({x,z,scale:k,variant});return point;}
+  const g=group(x,z);buildShrub(T,g,mesh,k,variant);return g;
  }
  function bench(x,z,rot=0){const g=group(x,z);g.rotation.y=rot;for(const a of [-.69,.69]){box(g,a,.25,0,.13,.5,.5,wood);box(g,a,.66,-.24,.11,.78,.12,wood);}for(const a of [-.17,0,.17])box(g,0,.52,a,1.65,.10,.15,trim);box(g,0,.9,-.28,1.65,.14,.1,trim);box(g,0,.72,-.28,1.65,.12,.1,trim);const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,1.75*c+.65*s,1.75*s+.65*c));}
  function lamp(x,z){const g=group(x,z);buildRoadLantern(T,g,mesh,box);obstacles.push(rect(x,z,.42,.42));}
@@ -459,8 +462,19 @@ async function startScene(){
  distantWoodland(T,scene,EDGE,landscape.id);
  // Bushes outside the perimeter make the fence read as a garden edge, not an
  // invisible collision plane. Scenery outside the map has no interaction.
+ if(!estate){
+  for(let side=0;side<4;side++)for(let i=0;i<25;i++){
+   const along=-EDGE+i*EDGE*2/24,outer=boundary+1.3+(i%3)*.25,vertical=side<2,sign=side%2?1:-1;
+   if(fenceGaps(side).some(g=>Math.abs(along-g.center)<g.half+1.3))continue;
+   gardenShrubSites.push({x:vertical?sign*outer:along,z:vertical?along:sign*outer,scale:1.05+(i%3)*.12,variant:side*25+i});
+  }
+  const foliage=buildGardenShrubs(T,scene,gardenShrubSites);
+  renderer.domElement.dataset.gardenFoliage="layered-leaves";
+  renderer.domElement.dataset.gardenLeafInstances=String(foliage.count);
+ }else{
  const hedge=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:1}),100),hc=new T.Color();
  let hi=0;for(let side=0;side<4;side++)for(let i=0;i<25;i++){const along=-EDGE+i*EDGE*2/24,outer=boundary+1.3+(i%3)*.25,vertical=side<2,sign=side%2?1:-1;if(fenceGaps(side).some(g=>Math.abs(along-g.center)<g.half+1.3))continue;postDummy.position.set(vertical?sign*outer:along,.56,vertical?along:sign*outer);postDummy.scale.set(.95,.72+(i%3)*.12,.95);postDummy.updateMatrix();hedge.setMatrixAt(hi,postDummy.matrix);hedge.setColorAt(hi++,hc.set([0x638c4c,0x769b56,0x4f8146][i%3]));}hedge.count=hi;hedge.computeBoundingSphere();scene.add(hedge);
+ }
  // Background buildings sit beyond the walkable bounds; scenery, not inaccessible shops.
  if(!estate)for(const [x,z,c] of [[-12,-31,0xa4694f],[0,-34,0x718454],[13,-31,0xb18d52],[-32,-9,0x8c7253],[32,-8,0x688a73]]){const g=group(x,z);box(g,0,1.6,0,5.5,3.2,4.5,cream);roof(g,6.2,5.1,3.2,c);box(g,0,1,2.27,1.1,2,.1,wood);for(const a of [-1.6,1.6])box(g,a,1.8,2.28,.75,.85,.08,0x83a6a2);}
  // Dense, clustered meadow with GPU wind. Reserve all road and plaza surfaces,

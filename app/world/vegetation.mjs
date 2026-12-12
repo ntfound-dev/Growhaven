@@ -102,3 +102,40 @@ export function buildGroundCover(T,parent,sites,{flowerColors=[0xf1d18a,0xf0b4ad
  leaves.receiveShadow=true;flowers.receiveShadow=true;leaves.computeBoundingSphere();flowers.computeBoundingSphere();parent.add(leaves,flowers);
  return {leaves,flowers};
 }
+
+// Public garden foliage: folded, pointed leaves in three overlapping tiers.
+// A single static instance batch serves both garden beds and perimeter hedges.
+export const GARDEN_LEAVES_PER_SHRUB=27;
+const gardenPalettes=[[0x345e36,0x467b40,0x5e9549,0x81a95d],[0x3e633b,0x587c43,0x75974b,0xa1b666],[0x315d43,0x407d55,0x62a06b,0x8cba79]];
+export function buildGardenShrubs(T,parent,sites){
+ const geometry=new T.BufferGeometry();
+ // The central fold catches sunlight; neither the leaf nor its outline is spherical.
+ geometry.setAttribute("position",new T.Float32BufferAttribute([0,0,0,-.5,.40,0,-.34,.72,0,0,1,0,.34,.72,0,.5,.40,0,0,.48,.19],3));
+ geometry.setIndex([0,1,6,1,2,6,2,3,6,3,4,6,4,5,6,5,0,6]);
+ geometry.computeVertexNormals();
+ const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.94,side:T.DoubleSide});
+ const batch=new T.InstancedMesh(geometry,material,sites.length*GARDEN_LEAVES_PER_SHRUB);
+ const o=new T.Object3D(),up=new T.Vector3(0,1,0),direction=new T.Vector3(),color=new T.Color();
+ let n=0;
+ for(const site of sites){
+  const {x,z,scale=1,variant=0}=site,kind=((Math.trunc(variant)%3)+3)%3,palette=gardenPalettes[kind];
+  const angle=variant*2.399963,stretch=[1,.84,1.12][kind];
+  // Outer spreading leaves, middle foliage, then a smaller upright crown.
+  for(let tier=0;tier<3;tier++){
+   const count=[10,10,7][tier];
+   for(let j=0;j<count;j++){
+    const a=angle+j*Math.PI*2/count+tier*.68,variation=.88+.12*Math.sin(j*5.31+variant*1.73+tier);
+    const root=[.14,.13,.045][tier],height=[.12,.29,.48][tier]*stretch;
+    const outward=[.92,.72,.39][tier],rise=[.39,.70,.94][tier]*stretch;
+    direction.set(Math.cos(a)*outward,rise,Math.sin(a)*outward).normalize();
+    o.position.set(x+Math.cos(a)*root*scale,height*scale,z+Math.sin(a)*root*scale);
+    o.quaternion.setFromUnitVectors(up,direction);o.rotateY(a+Math.PI/2+(j%2?.23:-.23));
+    o.scale.set([.31,.32,.25][tier]*scale*variation,[.58,.57,.43][tier]*scale*variation,.24*scale);
+    o.updateMatrix();batch.setMatrixAt(n,o.matrix);
+    batch.setColorAt(n++,color.set(palette[Math.min(3,tier+(j%3===0?1:0))]));
+   }
+  }
+ }
+ batch.count=n;batch.castShadow=true;batch.receiveShadow=true;batch.computeBoundingSphere();parent.add(batch);
+ return batch;
+}

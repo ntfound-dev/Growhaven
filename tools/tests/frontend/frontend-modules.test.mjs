@@ -361,3 +361,22 @@ test("shared avatar rig changes only appearance, with three real female hair mes
  rig.appearance(avatarStyle("female"));assert.equal(rig.femaleHairVisible(),3);
  assert.equal(rig.body,body);assert.equal(rig.legs,legs);assert.equal(rig.cosmeticParts.top[0].material.color.getHex(),avatarStyle("female").shirt);
 });
+
+import {buildGardenShrubs,GARDEN_LEAVES_PER_SHRUB} from "../../../app/world/vegetation.mjs";
+test("public garden shrubs batch pointed foliage and stay within their reserved radius",()=>{
+ const ctx=sceneFixture(),sites=[{x:0,z:0,scale:1,variant:0},{x:3,z:0,scale:.75,variant:1},{x:6,z:0,scale:1.2,variant:2}];
+ const mesh=buildGardenShrubs(ctx.T,ctx.scene,sites);
+ assert.equal(mesh.count,sites.length*GARDEN_LEAVES_PER_SHRUB);
+ assert.equal(mesh.geometry.attributes.position.count,7);
+ assert.equal(mesh.geometry.index.count,18);
+ assert.ok(mesh.isInstancedMesh);assert.equal(mesh.parent,ctx.scene);
+ const matrix=new ctx.T.Matrix4(),point=new ctx.T.Vector3();
+ for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,matrix);const s=sites[Math.floor(i/GARDEN_LEAVES_PER_SHRUB)];
+  for(let j=0;j<mesh.geometry.attributes.position.count;j++){
+   point.fromBufferAttribute(mesh.geometry.attributes.position,j).applyMatrix4(matrix);
+   assert.ok(Math.hypot(point.x-s.x,point.z-s.z)<=.85*s.scale,"leaf inside garden clearance");
+   assert.ok(point.y>=0&&point.y<=1.3*s.scale);
+  }
+ }
+});

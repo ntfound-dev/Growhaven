@@ -232,11 +232,21 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
 .social-close{width:44px;height:44px;border:1px solid var(--menu-line);border-radius:10px;background:none;color:var(--menu-ivory);font-size:25px}
 #social-sheet .social-identity-summary{padding:5px 0 9px}
 #social-sheet .social-identity-summary img{width:48px;height:48px;border-radius:8px}
-#social-sheet .player-verification{background:#393036;padding:10px;border-radius:9px}
-#social-sheet .player-verification[data-state=verified]{border-color:#87a67c}
+#social-sheet .player-verification{border-bottom:1px solid var(--menu-line)}
+#social-sheet .player-verification p{font-size:14px;color:var(--menu-soft);line-height:1.4}
+#social-sheet .player-verification button{min-height:44px;padding:6px 10px;font-size:14px}
 #social-sheet .player-verification[data-state=verified] p{color:#c5e0b9;font-weight:650}
-#social-sheet .player-verification[data-state=verified] button{min-height:44px}
-#social-sheet .provider-list>div{padding:5px 0;min-height:52px}
+.verification-indicator{width:18px;height:18px;border:2px solid #bfa47d;border-radius:50%;position:relative}
+.player-verification[aria-busy=true] .verification-indicator{border-color:#6b5948;border-top-color:var(--menu-gold);animation:verification-spin .9s linear infinite}
+.player-verification[data-state=verified] .verification-indicator{border-color:#a0bf90}
+.player-verification[data-state=verified] .verification-indicator::after{content:"";position:absolute;left:4px;top:2px;width:4px;height:8px;border:solid #c5e0b9;border-width:0 2px 2px 0;transform:rotate(45deg)}
+@keyframes verification-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.verification-indicator{animation:none!important}}
+#social-sheet .provider-list>div{padding:5px 0;min-height:46px}
+#social-sheet .provider-list>div[data-available=false]{grid-template-areas:"logo name action";grid-template-columns:26px minmax(0,1fr) auto}
+#social-sheet .provider-list>div[data-available=false]::after{content:"";grid-area:action;width:8px;height:8px;border-radius:50%;background:#8d8175;margin-right:10px}
+#social-sheet .social-intro{color:var(--menu-soft);font-size:14px}
+#social-sheet #social-status{font-size:14px;color:var(--menu-soft);line-height:1.4}
 #social-sheet [data-social-provider=x] img{filter:invert(1)}
 #social-sheet #social-status:empty,#player-verification-slot:has(>.player-verification[hidden]){display:none}
 #social-sheet .social-done{position:sticky;bottom:-14px;padding:8px 0;background:var(--menu-surface);z-index:1}

@@ -3,15 +3,16 @@ import {menuText} from "./menu-language.mjs";
 // The account identity check is separate from optional social providers.
 export function mountPlayerVerification(root,{profile,account,enabled,world=()=>"v013",onSessionChange=()=>{},verify=verifyPlayerIdentity,logout=endPlayerIdentity,status=playerIdentityStatus}){
  const doc=root.ownerDocument,section=doc.createElement("section"),note=doc.createElement("p"),button=doc.createElement("button"),end=doc.createElement("button");
- section.className="player-verification";section.hidden=true;note.setAttribute("role","status");button.type=end.type="button";section.append(note,button,end);root.querySelector("#player-verification-slot").append(section);
+ section.className="player-verification";section.hidden=true;note.setAttribute("role","status");button.type=end.type="button";const indicator=doc.createElement("span");indicator.className="verification-indicator";indicator.setAttribute("aria-hidden","true");section.append(indicator,note,button,end);root.querySelector("#player-verification-slot").append(section);
  let busy=false,generation=0,current=null,state="idle";
  const scope=()=>enabled()&&account()&&profile()?.id?{wallet:account(),id:profile().id,world:world()}:null;
  const same=(a,b)=>!!a&&!!b&&a.wallet===b.wallet&&a.id===b.id&&a.world===b.world;
  function paint(){
   section.hidden=!current;section.dataset.state=state;
   note.textContent=menuText({idle:"identityPrompt",checking:"identityChecking",preparing:"identityPreparing",signing:"identitySigning",confirming:"identityConfirming",timeout:"identityTimeout",declined:"identityDeclined",unconfirmed:"identityUnconfirmed",verified:"identityVerified",failed:"identityFailed",ended:"identityEnded"}[state]??"identityPrompt");
-  button.textContent=menuText(busy?"identityPleaseWait":["failed","timeout","declined","unconfirmed"].includes(state)?"identityRetry":"identityVerify");button.hidden=state==="verified";button.disabled=busy||!current;
-  end.textContent=menuText("identityEnd");end.hidden=state!=="verified";end.disabled=busy||state!=="verified";
+  const waiting=busy||["checking","preparing","signing","confirming"].includes(state);
+  button.textContent=menuText(["failed","timeout","declined","unconfirmed"].includes(state)?"identityRetry":"identityVerify");button.hidden=waiting||state==="verified";button.disabled=waiting||!current;
+  end.textContent=menuText("identityEnd");end.hidden=state!=="verified";end.disabled=busy||state!=="verified";section.setAttribute("aria-busy",String(waiting));
  }
  function sync(){const next=scope();if(!same(current,next)&&(current||next)){generation++;current=next;state="idle";}paint();}
  async function refresh(){
@@ -22,7 +23,7 @@ export function mountPlayerVerification(root,{profile,account,enabled,world=()=>
   finally{if(stamp===generation){paint();onSessionChange(state);}}
  }
  async function run(action){
-  sync();if(busy||!current)return;const target=current,stamp=++generation;busy=true;state=action==="verify"?"preparing":"checking";paint();
+  sync();if(busy||state==="checking"||!current)return;const target=current,stamp=++generation;busy=true;state=action==="verify"?"preparing":"checking";paint();
   try{
    if(action==="verify"){
     const result=await verify(target.wallet,{world:target.world,onPhase:phase=>{if(stamp===generation&&same(target,scope())){state=phase;paint();}}});

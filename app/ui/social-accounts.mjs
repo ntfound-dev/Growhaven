@@ -8,9 +8,13 @@ export function mountSocialAccounts(root,{account,enabled,request=socialAccountR
  function paint(){
   for(const [provider,row] of rows){
    const state=states.get(provider),linked=state?.linked===true;
-   row.label.textContent=menuText(linked?"socialLinked":state?.available?"socialNotLinked":availability==="disabled"?"socialSoon":identity!=="verified"?"socialVerifyFirst":availability==="error"?"socialUnavailable":"socialSoon");
+   const actionable=identity==="verified"&&!!current&&enabled()&&(linked||state?.available===true);
+   row.label.textContent=linked?menuText("socialLinked"):"";
+   row.label.hidden=!linked;
    row.button.textContent=menuText(confirmProvider===provider?"socialConfirmUnlink":linked?"socialUnlink":"socialLink");
-   row.button.disabled=busy||identity!=="verified"||!enabled()||!current||!(linked||state?.available);
+   row.button.hidden=!actionable;
+   row.button.disabled=busy||!actionable;
+   row.button.closest("[data-social-provider]").dataset.available=String(actionable);
   }
  }
  function reset(){generation++;current=null;busy=false;states=new Map();confirmProvider=null;identity="idle";availability="unknown";note.textContent="";paint();}
@@ -18,8 +22,8 @@ export function mountSocialAccounts(root,{account,enabled,request=socialAccountR
  async function refresh(verification=identity){
   reset();identity=verification;const wallet=account();
   if(!enabled()||!wallet||identity!=="verified"){paint();return;}
-  current=wallet;const stamp=generation;busy=true;paint();
-  try{const value=await request(wallet,"status");if(stamp!==generation||wallet!==account())return;states=validateSocialStatus(value);availability="ready";if(![...states.values()].some(x=>x.available||x.linked))note.textContent=menuText("socialComingSoon");}
+  current=wallet;const stamp=generation;busy=true;note.textContent=menuText("socialChecking");paint();
+  try{const value=await request(wallet,"status");if(stamp!==generation||wallet!==account())return;states=validateSocialStatus(value);availability="ready";note.textContent=![...states.values()].some(x=>x.available||x.linked)?menuText("socialComingSoon"):[...states.values()].some(x=>!x.available&&!x.linked)?menuText("socialSomeUnavailable"):"";}
   catch(error){if(stamp===generation){availability=error?.status===503?"disabled":"error";note.textContent=menuText(availability==="disabled"?"socialComingSoon":"socialUnavailableNote");}}
   finally{if(stamp===generation){busy=false;paint();}}
  }

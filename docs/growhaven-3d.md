@@ -93,3 +93,5 @@ The current frontage is verified against the transformed model normal, road endp
 ## General Market Hall
 
 The active public village has a walkable covered market with a permanently open southern entrance, six interior stalls, a central aisle, a tiled roof and a cutaway camera. One market layout defines the approach, room, stall footprints and minimap dimensions. Farmer, Rancher, Chef, Craftsman and Daily Needs are overlapping catalog filters, not profession permissions. Sell and Player services retain existing signed actions; NPC prices and availability still come from the existing catalogs. Daily Needs offers a Chef service entry when the selected realm supports it, not invented NPC meal prices. Older explicit realms retain their original storefront. Physical mobile rendering has not yet been verified.
+
+Market alignment follow-up: keep the north station row at the existing coordinates. The east-west road remains straight and a short spur connects the Civic Hall approach. Stalls face the central aisle and wall lights remain visible during the roof cutaway.

@@ -1,4 +1,4 @@
-import {marketStation,marketRoom} from "../village/market-layout.mjs?rev=general-market";
+import {marketStation,marketRoom} from "../village/market-layout.mjs?rev=general-market-v2";
 import {livestockStation,livestockDistance,livestockBounds} from "../village/livestock-layout.mjs?rev=trade-hall-west";
 import {civicHallRoom} from "./civic-hall.mjs";
 import {releaseVillage} from "../chain/release-route.mjs";
@@ -38,7 +38,7 @@ export function professionScene(full,v012,id){
  const point=id=>approach(stations.find(s=>s.id===id));
  const roads=estate?estate.roads:(()=>{
   const market=point("market"),civic=point("ranks"),quest=point("quests"),farm=point("farm"),assets=point("assets");
-  const list=[road(0,0,0,quest.z,4),road(market.x,market.z,civic.x,civic.z,3.6),road(0,0,0,farm.z,6),road(0,assets.z,assets.x,assets.z,3.6),road(10.5,0,10.5,assets.z,3.6)];
+  const list=[road(0,0,0,quest.z,4),road(market.x,market.z,civic.x,market.z,3.6),road(civic.x,market.z,civic.x,civic.z,3.6),road(0,0,0,farm.z,6),road(0,assets.z,assets.x,assets.z,3.6),road(10.5,0,10.5,assets.z,3.6)];
   for(const s of publicProfessionGates){
    const p=approach(s),end={x:Math.sign(s.x)*PUBLIC_GATE_EDGE,z:s.z*ESTATE_SCALE};
    const bend=s.id==="well"?{x:-12,z:p.z}:{x:0,z:0};

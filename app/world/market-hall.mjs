@@ -1,4 +1,4 @@
-import {marketRoom,marketCollision,MARKET_STALLS} from "../village/market-layout.mjs?rev=general-market";
+import {marketRoom,marketCollision,MARKET_STALLS} from "../village/market-layout.mjs?rev=general-market-v2";
 import {markNightEmitter} from "./night-lighting.mjs";
 const C=Object.freeze({stone:0xb8ac95,wall:0xe7d6b4,wood:0x745035,oak:0xb38b58,roof:0xa65e43,cream:0xf0dfbc});
 function timberRoof({T,g,box,roof},w,d){
@@ -17,19 +17,30 @@ function timberRoof({T,g,box,roof},w,d){
  return tiles.count;
 }
 function buildStall({T,g,box,mesh,makeSign},s){
- const p=new T.Group();p.position.set(s.x,0,s.z);g.add(p);
- box(p,0,.64,0,s.w,1.03,s.d,C.wood);box(p,0,1.19,0,s.w,.13,s.d,C.oak);
- for(const x of [-.88,0,.88]){
-  box(p,x,.65,.66,.72,.60,.04,0x926c47);box(p,x,1.37,0,.63,.23,.62,C.wood);
-  if(s.id==="services"){box(p,x,1.53,0,.45,.07,.45,C.cream);continue;}
-  for(let i=0;i<3;i++){
-   const color=s.id==="craftsman"?[0x8c8f88,0x9b7855,0xc6b08c][i]:s.id==="chef"?[0xe4ce92,0x87a15b,0xb75e44][i]:s.id==="daily"?[0xc99653,0xe9d8ad,0x81a7b3][i]:s.color;
-   const m=mesh(p,new T.IcosahedronGeometry(.14,0),color,x+(i-1)*.18,1.55,0);m.scale.set(.9,s.id==="daily"?1.3:1,.85);
+ // In local coordinates +Z faces the aisle; the layout footprint is in world coordinates.
+ const p=new T.Group();p.position.set(s.x,0,s.z);p.rotation.y=s.x<0?Math.PI/2:-Math.PI/2;g.add(p);
+ const w=s.d,d=s.w,front=d/2;
+ box(p,0,.64,0,w,1.03,d,C.wood);box(p,0,1.19,0,w,.13,d,C.oak);
+ for(const x of [-.61,0,.61])box(p,x,.65,front-.015,.52,.60,.025,0x926c47);
+ const tray=(x,z)=>box(p,x,1.37,z,.52,.20,.67,C.wood);
+ for(let i=0;i<3;i++){
+  const x=(i-1)*.60,z=.65;tray(x,z);
+  if(s.id==="services"){box(p,x,1.51,z,.42,.065,.49,C.cream);box(p,x,1.55,z,.02,.018,.45,C.wood);continue;}
+  if(s.id==="craftsman"){
+   for(let j=0;j<3;j++)box(p,x,1.54+j*.10,z,.38,.085,.48,[0x929c99,0xa77b4e,0xc6b08c][i]);continue;
   }
+  if(s.id==="farmer"||s.id==="rancher"){
+   const sack=mesh(p,new T.IcosahedronGeometry(.22,1),i===0?0xc2a471:i===1?0xb9ad7b:0x9b8053,x,1.63,z);sack.scale.set(.82,1.12,.86);
+   box(p,x,1.80,z,.18,.055,.16,C.wood);box(p,x,1.64,z+.19,.17,.17,.018,s.color);continue;
+  }
+  if(s.id==="daily"&&i===2){
+   mesh(p,new T.CylinderGeometry(.12,.15,.32,10),0x8eb9c0,x,1.61,z);box(p,x,1.80,z,.14,.07,.14,C.cream);continue;
+  }
+  for(let j=0;j<3;j++){const m=mesh(p,new T.IcosahedronGeometry(.13,1),s.id==="daily"?0xd4a461:[0xe4ce92,0x87a15b,0xb75e44][i],x+(j-1)*.13,1.53,z);m.scale.set(s.id==="daily"?1.5:.9,.9,.85);}
  }
- for(const x of [-1.18,1.18])box(p,x,1.96,-.53,.09,1.50,.09,C.wood);
- box(p,0,2.56,-.53,2.50,.49,.12,s.color);
- makeSign?.(p,s.label,{width:2.35,height:.31,y:2.56,depth:-.43});
+ for(const x of [-w/2+.08,w/2-.08])box(p,x,1.96,-front+.12,.09,1.50,.09,C.wood);
+ box(p,0,2.56,-front+.12,w,.49,.12,s.color);
+ makeSign?.(p,s.label,{width:w-.12,height:.31,y:2.56,depth:-front+.20});
 }
 export function buildMarketHall({T,station,scale,g,box,mesh,roof,obstacles,makeSign}){
  const h=marketRoom(station,scale),{w,d,front,doorW}=h,top=new T.Group(),facade=new T.Group(),walls=[];g.add(top,facade);
@@ -55,7 +66,9 @@ export function buildMarketHall({T,station,scale,g,box,mesh,roof,obstacles,makeS
  makeSign?.(facade,"Market Hall",{width:3.2,height:.44,y:3.40,depth:front+.30});
  for(const side of [-1,1]){box(facade,side*1.97,2.70,front+.25,.23,.37,.22,C.wood);markNightEmitter(box(facade,side*1.97,2.70,front+.38,.15,.27,.08,0xe8c27c),"porch");}
  const tiles=timberRoof({T,g:top,box,roof},w,d);
- for(const z of [-2.5,0,2.5]){box(top,0,3.72,z,w,.16,.18,C.wood);box(top,0,3.28,z,.34,.14,.34,C.wood);markNightEmitter(box(top,0,3.12,z,.25,.23,.25,0xe9c483),"interior");}
+ for(const z of [-2.5,0,2.5])box(top,0,3.72,z,w,.16,.18,C.wood);
+ // Wall lamps remain visible when the roof cuts away.
+ for(const side of [-1,1])for(const z of [-2.5,0,2.5]){box(g,side*(w/2-.20),2.98,z,.22,.36,.27,C.wood);markNightEmitter(box(g,side*(w/2-.34),2.96,z,.10,.24,.19,0xe9c483),"interior");}
  for(const s of MARKET_STALLS)buildStall({T,g,box,mesh,makeSign},s);
  box(g,0,.15,0,2.55,.025,d-.30,0xb8a27e);
  for(const side of [-1,1])box(g,side*1.20,.17,0,.045,.012,d-.40,C.wood);

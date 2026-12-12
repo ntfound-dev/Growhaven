@@ -316,7 +316,7 @@ async function startScene(){
   buildCanopy(T,crown,mesh,kind,{mobile:mobileRender,variant});
   treeCrowns.push({crown,x,z,scale,height:(height*.72+1.2)*scale,phase:x*.51+z*.72});if(Math.abs(x)<EDGE&&Math.abs(z)<EDGE)obstacles.push(rect(x,z,.65*scale,.65*scale));
  }
- const gardenShrubSites=[];
+ const gardenShrubSites=[],plazaDecor=[];
  function bush(x,z,k=1){
   // Entire shrub silhouette plus a walking clearance must stay on green land.
   const point=gardenSpot(x,z,.85*k,3.6);
@@ -326,10 +326,10 @@ async function startScene(){
   if(!estate){gardenShrubSites.push({x,z,scale:k,variant});return point;}
   const g=group(x,z);buildShrub(T,g,mesh,k,variant);return g;
  }
- function bench(x,z,rot=0){const g=group(x,z);g.rotation.y=rot;for(const a of [-.69,.69]){box(g,a,.25,0,.13,.5,.5,wood);box(g,a,.66,-.24,.11,.78,.12,wood);}for(const a of [-.17,0,.17])box(g,0,.52,a,1.65,.10,.15,trim);box(g,0,.9,-.28,1.65,.14,.1,trim);box(g,0,.72,-.28,1.65,.12,.1,trim);const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,1.75*c+.65*s,1.75*s+.65*c));}
+ function bench(x,z,rot=0){const g=group(x,z);if(!estate)plazaDecor.push(g);g.rotation.y=rot;for(const a of [-.69,.69]){box(g,a,.25,0,.13,.5,.5,wood);box(g,a,.66,-.24,.11,.78,.12,wood);}for(const a of [-.17,0,.17])box(g,0,.52,a,1.65,.10,.15,trim);box(g,0,.9,-.28,1.65,.14,.1,trim);box(g,0,.72,-.28,1.65,.12,.1,trim);const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,1.75*c+.65*s,1.75*s+.65*c));}
  function lamp(x,z){const g=group(x,z);buildRoadLantern(T,g,mesh,box);obstacles.push(rect(x,z,.42,.42));}
  function flowers(x,z,rot=0,length=1.65){
-  const g=group(x,z);g.rotation.y=rot;box(g,0,.13,0,length,.26,.68,wood);box(g,0,.27,0,length-.13,.04,.55,0x69523e);
+  const g=group(x,z);if(!estate)plazaDecor.push(g);g.rotation.y=rot;box(g,0,.13,0,length,.26,.68,wood);box(g,0,.27,0,length-.13,.04,.55,0x69523e);
   const count=Math.round(length*5.45);for(let i=0;i<count;i++){const a=(i+.5)/count*(length-.26)-(length-.26)/2,b=(i%2-.5)*.25;cyl(g,a,.42,b,.016,.024,.29,0x547a3e,5);mesh(g,new T.IcosahedronGeometry(.09,0),[0xf3d18a,0xe6ab88,0xf3e6bf][i%3],a,.6,b);}
   const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));obstacles.push(rect(x,z,(length+.05)*c+.7*s,(length+.05)*s+.7*c));
  }
@@ -503,6 +503,7 @@ async function startScene(){
    if(fenceGaps(side).some(g=>Math.abs(along-g.center)<g.half+1.3))continue;
    gardenShrubSites.push({x:vertical?sign*outer:along,z:vertical?along:sign*outer,scale:1.05+(i%3)*.12,variant:side*25+i});
   }
+  batchEstateDecor(T,scene,plazaDecor);
   const foliage=buildGardenShrubs(T,scene,gardenShrubSites);
   renderer.domElement.dataset.gardenFoliage="layered-leaves";
   renderer.domElement.dataset.gardenLeafInstances=String(foliage.count);

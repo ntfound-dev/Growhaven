@@ -1,0 +1,32 @@
+name: Production Village
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/production-village.yml'
+      - 'tools/tests/frontend/browser/production-presence.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: growhaven-production-presence
+  cancel-in-progress: false
+jobs:
+  village:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --include=dev
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/tests/frontend/browser/production-presence.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-village-evidence
+          path: browser-evidence/
+          if-no-files-found: ignore
+          retention-days: 7

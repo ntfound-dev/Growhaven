@@ -123,7 +123,7 @@ async function checkPending(){
 async function submit(action,args=[]){const trigger=document.activeElement;await run(async()=>{if(!scope||api.pending(scope))return;if(!await confirmSheet("Adena will ask you to approve "+actionText(action,args)+" on the Onyx testnet."))return;console.info("Onboarding action",action);status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
  for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});if(trigger?.isConnected&&!trigger.disabled&&trigger.getClientRects().length)trigger.focus();}
 for(const button of document.querySelectorAll("[data-wallet-mode]"))button.onclick=()=>{if(busy)return;entryMode=button.dataset.walletMode;explicitMode=true;modeFeedback("");for(const item of document.querySelectorAll("[data-wallet-mode]"))item.setAttribute("aria-pressed",String(item===button));render();};
-el("connect").onclick=()=>run(async()=>{if(scope&&api.pending(scope))return;clearProfile();scope=null;status("","");scope=await api.connect();el("connect").textContent=menuText("connectAdena");if(api.pending(scope)){await checkPending();if(api.pending(scope))await sync();}else await sync();});
+el("connect").onclick=()=>run(async()=>{if(scope&&api.pending(scope))return;clearProfile();scope=null;status("","");scope=await api.connect();el("connect").textContent=menuText("connectAdena");if(api.pending(scope)){await checkPending();if(scope&&api.pending(scope))await sync();}else await sync();});
 el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);
@@ -138,8 +138,18 @@ for(const b of document.querySelectorAll("[data-role]"))b.onclick=()=>{if(b.disa
 el("choose-role").onclick=()=>{if(!el("choose-role").disabled&&selectedRole)void submit("SelectProfession",[selectedRole]);};
 setInterval(render,1000);render();
 // Read-only resume: never request wallet permission or submit a transaction automatically.
-void run(async()=>{try{scope=await api.resume();}catch(e){resumeError(e);return;}if(api.pending(scope)){await checkPending();if(api.pending(scope)){p=await api.profile(scope);render();}}else await sync();}).then(()=>{if(!params.has("social"))return;const result=params.get("social"),url=new URL(location.href);url.searchParams.delete("social");url.hash="account-setup";history.replaceState(null,"",url);if(p?.character&&scope&&!el("social-sheet").open){openSocial();el("social-callback-status").textContent=menuText(result==="linked"?"socialReturned":"socialFailed");el("social-callback-status").hidden=false;}});
+void run(async()=>{try{scope=await api.resume();}catch(e){resumeError(e);return;}if(api.pending(scope)){await checkPending();if(scope&&api.pending(scope))await sync();}else await sync();}).then(()=>{if(!params.has("social"))return;const result=params.get("social"),url=new URL(location.href);url.searchParams.delete("social");url.hash="account-setup";history.replaceState(null,"",url);if(p?.character&&scope&&!el("social-sheet").open){openSocial();el("social-callback-status").textContent=menuText(result==="linked"?"socialReturned":"socialFailed");el("social-callback-status").hidden=false;}});
 function resumePending(){if(busy||!scope||document.hidden)return;const pending=api.pending(scope);if(pending?.state==="hash"||pending?.correlation)void run(checkPending);}
-window.addEventListener("focus",resumePending);
-document.addEventListener("visibilitychange",resumePending);
+let identityCheck=false;
+async function recheckWallet(){
+ if(identityCheck||busy||!scope||document.hidden||!document.body.classList.contains("account-active"))return;
+ identityCheck=true;const original=scope;
+ try{const same=await api.verifyAccount(original);if(!same&&scope===original&&!busy){clearProfile();scope=null;status(menuText("walletChanged"),"error");render();}}
+ catch(error){if(scope===original&&!busy&&["WALLET_LOCKED","NOT_CONNECTED","WRONG_NETWORK","NO_ACCOUNT"].includes(error?.walletType)){clearProfile();scope=null;report(error);render();}}
+ finally{identityCheck=false;}
+}
+function onReturn(){if(document.hidden)return;void recheckWallet().then(resumePending);}
+window.addEventListener("focus",onReturn);
+document.addEventListener("visibilitychange",onReturn);
+document.addEventListener("growhaven-account-view",onReturn);
 setInterval(resumePending,5000);

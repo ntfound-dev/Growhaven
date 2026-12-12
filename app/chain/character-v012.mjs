@@ -83,6 +83,7 @@ export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(u
   connect:()=>task(async()=>{scope=null;await releaseGate();const account=await wallet.connect();if(!validAddress(account))fail();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)fail();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}),
   resume:()=>task(async()=>{scope=null;await releaseGate();const account=await wallet.account();if(!validAddress(account))fail();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)fail();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}),
   profile, pending:s=>journal.read(check(s)),
+  verifyAccount:async s=>{const current=check(s),account=await wallet.account();check(s);return account===current.account;},
   async usernameAvailable(name){if(!validUsername(name))return false;return (await query("UsernameAvailable",name)).trim()==="(true bool)";},
   submit:(s,c,confirmed)=>task(async()=>{
    const current=await live(s);if(confirmed!==true||journal.read(current))throw Error("Resolve pending transaction or confirm the action");

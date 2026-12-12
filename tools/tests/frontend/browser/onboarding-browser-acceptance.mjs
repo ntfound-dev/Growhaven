@@ -54,11 +54,11 @@ async function proof(page,width,label,primary){
 try{
  for(const viewport of [{width:360,height:800},{width:768,height:1024},{width:1440,height:900}]){
   const ctx=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:"reduce",locale:"en-US"});
-  let stage="create",writes=0;
+  let stage="create",writes=0,connections=0;
   await ctx.addInitScript(owner=>{
-   globalThis.adena={GetAccount:async()=>({status:"success",code:0,data:{address:owner,chainId:"onyx-1"}}),AddEstablish:async()=>({status:"success",code:0,data:{}}),DoContract:async()=>{await globalThis.fixtureWrite();throw Error("Unexpected wallet write");}};
+   globalThis.adena={GetAccount:async()=>sessionStorage.getItem("fixture-connected")==="1"?({status:"success",code:0,data:{address:owner,chainId:"onyx-1"}}):({status:"failure",code:4000,type:"NOT_CONNECTED"}),AddEstablish:async()=>{await globalThis.fixtureConnection();sessionStorage.setItem("fixture-connected","1");return {status:"success",code:0,data:{}};},DoContract:async()=>{await globalThis.fixtureWrite();throw Error("Unexpected wallet write");}};
   },owner);
-  await ctx.exposeBinding("fixtureWrite",()=>{writes++;});
+  await ctx.exposeBinding("fixtureWrite",()=>{writes++;});await ctx.exposeBinding("fixtureConnection",()=>{connections++;});
   await ctx.route("https://rpc.onyx.testnets.gno.land/**",async route=>{
    const u=new URL(route.request().url());let result;
    if(u.pathname==="/status")result={node_info:{network:"onyx-1"},sync_info:{catching_up:false,latest_block_height:"1749836"}};
@@ -87,8 +87,9 @@ try{
   assert.equal(await page.locator(".shell").isVisible(),false);assert.equal(await page.locator("#menu-play").isVisible(),true);assert.equal(await page.locator("#menu-village").isVisible(),true);assert.equal(await page.locator(".menu-dock").isVisible(),true);
   const layout=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth,dock:document.querySelector(".menu-dock").getBoundingClientRect().toJSON()}));assert.ok(layout.scroll<=layout.w+1&&layout.dock.left>=0&&layout.dock.right<=layout.w+1,JSON.stringify(layout));
   await page.locator("#menu-next").click();await page.waitForFunction(()=>document.querySelector("[data-slide=\"1\"]").getAttribute("aria-current")==="true");assert.equal(await page.locator("#main-menu [data-menu-dialog=menu-region]").count(),0);await page.locator(".menu-dock [data-menu-dialog=menu-guide]").click();await page.locator("#menu-guide").waitFor({state:"visible"});await page.locator("#menu-guide form button").click();await page.locator("#menu-guide").waitFor({state:"hidden"});
-  await page.screenshot({path:out+"/"+viewport.width+"-main-menu.png",animations:"disabled"});await page.locator("#menu-play").click();assert.equal(writes,0);
- await page.locator("#create").waitFor({state:"visible"});
+  await page.screenshot({path:out+"/"+viewport.width+"-main-menu.png",animations:"disabled"});await page.locator("#menu-play").click();assert.equal(writes,0);await page.locator("#connect:not(:disabled)").waitFor({state:"visible"});assert.equal(connections,0);
+  await page.locator('[data-wallet-mode="register"]').click();assert.match(await page.locator("#wallet-mode-title").textContent(),/Create your adventurer/);assert.equal(await page.locator('[data-wallet-mode="register"]').getAttribute("aria-pressed"),"true");assert.equal(connections,0);
+  await page.locator("#connect").click();await page.locator("#create").waitFor({state:"visible"});assert.equal(connections,1);assert.equal(writes,0);
   assert.equal(await page.locator("#roles button:disabled").count(),4);
   assert.notEqual(await page.locator("#create .avatars img").nth(0).getAttribute("src"),await page.locator("#create .avatars img").nth(1).getAttribute("src"));
   await page.waitForFunction(()=>[...document.querySelectorAll("#create .avatars img")].every(i=>i.complete&&i.naturalWidth>0));
@@ -100,7 +101,7 @@ try{
   await page.keyboard.press("Escape");await page.locator("#confirmation-sheet").waitFor({state:"hidden"});assert.equal(writes,0);
   await page.waitForFunction(()=>!document.querySelector("#create button").disabled);
   assert.equal(await page.locator("#create button").evaluate(e=>e===document.activeElement),true);
-  stage="created";await home();await page.locator("#identity").filter({hasText:"Kiwkiw"}).waitFor({state:"visible"});
+  stage="created";await home();await page.locator("#identity").filter({hasText:"Kiwkiw"}).waitFor({state:"visible"});assert.equal(connections,1);assert.equal(await page.locator("#create").isVisible(),false);
   assert.equal(await page.locator("#identity").textContent(),"Kiwkiw");
   assert.equal(await page.locator("#start-free").isChecked(),true);assert.equal(await page.locator("#start-grow").isDisabled(),true);
   assert.deepEqual(await page.locator("#start-free-items li").allTextContents(),["20 Coin","6 wheat seeds","2 corn seeds"]);
@@ -116,7 +117,7 @@ try{
   stage="harvest";await home();await page.locator('[data-act="Harvest"]').waitFor({state:"visible"});assert.equal(await page.locator("#harvest-count").textContent(),"2 of 4");await proof(page,viewport.width,"first-harvest",'[data-act="Harvest"]');
   stage="locked";await home();await page.locator('[data-act="Plant"]').waitFor({state:"visible"});assert.equal(await page.locator("#roles button:disabled").count(),4);await proof(page,viewport.width,"profession-locked",'[data-act="Plant"]');
   stage="unlocked";await home();await page.locator('[data-role="Rancher"]:enabled').waitFor({state:"visible"});await page.locator('[data-role="Rancher"]').click();assert.equal(writes,0);assert.equal(await page.locator("#choose-role").textContent(),"Choose Rancher");assert.equal(await page.locator("#profession-detail-title").textContent(),"Rancher");await proof(page,viewport.width,"profession-open","#choose-role");
-  stage="play";await home();await page.locator("#enter-link").waitFor({state:"visible"});await proof(page,viewport.width,"play","#enter-link");await page.locator("#enter-link").click();await page.locator("#menu-region").waitFor({state:"visible"});assert.match(await page.locator("#menu-region").textContent(),/Not available/);await page.locator("#menu-region [value=cancel]").click();await page.locator("#menu-region").waitFor({state:"hidden"});assert.match(page.url(),/#account-setup$/);assert.equal(writes,0);assert.deepEqual(errors,[]);
+  stage="play";await home();await page.locator("#enter-link").waitFor({state:"visible"});await proof(page,viewport.width,"play","#enter-link");await page.locator("#enter-link").click();await page.locator("#menu-region").waitFor({state:"visible"});assert.match(await page.locator("#menu-region").textContent(),/Not available/);await page.locator("#menu-region [value=cancel]").click();await page.locator("#menu-region").waitFor({state:"hidden"});assert.match(page.url(),/#account-setup$/);assert.equal(writes,0);assert.equal(connections,1);await page.evaluate(()=>{sessionStorage.removeItem("fixture-connected");window.dispatchEvent(new Event("focus"));});await page.locator("#connect:not(:disabled)").waitFor({state:"visible"});assert.equal(await page.locator("#identity-card").isVisible(),false);assert.equal(await page.locator("#enter").isVisible(),false);assert.equal(writes,0);assert.deepEqual(errors,[]);
   await ctx.close();
   // Entry states exercised with actual play-entry controller and a deliberately delayed wallet read.
   const entry=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:"reduce"});

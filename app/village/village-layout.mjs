@@ -94,7 +94,7 @@ export function cafeCamera(h,x,z,aspect,fov=49,working=false){
 export function workshopCourt(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z+1.25,w:15.4,d:14.3};}
 
 // Extra paving toward the customer-facing counter, still inside the village fence.
-export function livestockCourt(s,scale=2.4){return s.livestockYard?{x:s.x*scale-.7,z:s.z*scale,r:6.0}:{x:s.x*scale,z:s.z*scale+.7,r:6.5};}
+export function livestockCourt(s,scale=2.4){return s.livestockYard?{x:s.x*scale-.7,z:s.z*scale,r:8.0}:{x:s.x*scale,z:s.z*scale+.7,r:6.5};}
 
 // Shared world/minimap geometry: coordinates are in scene units unless marked otherwise.
 export const PLAZA_RADIUS=9.3;

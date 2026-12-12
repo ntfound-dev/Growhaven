@@ -372,7 +372,8 @@ async function startScene(){
    cityInteriors.push(hall);animate.push(hall.updateClock);renderer.domElement.dataset.civicHall="two-storey";
    flowers(x-3.65,z+1.2,Math.PI/2,1.65);flowers(x+3.65,z+1.2,Math.PI/2,1.65);
   }else if(s.livestockYard){
-   buildLivestockExchange({T,g,station:s,scale:WORLD_SCALE,box,mesh,roof,obstacles,makeSign:root=>buildPortalSign(T,root,"Livestock Exchange",{width:3.6,height:.5,y:2.75,depth:2.12})});
+   const display=buildLivestockExchange({T,g,station:s,scale:WORLD_SCALE,box,mesh,roof,obstacles,makeSign:root=>buildPortalSign(T,root,"Livestock Exchange",{width:3.6,height:.5,y:2.75,depth:2.12}),makeCounterSign:(root,label)=>buildPortalSign(T,root,label,{width:1.58,height:.31,y:2.05,depth:1.92})});
+   animate.push(display.update);renderer.domElement.dataset.livestockDisplayPens=String(display.pens);
    renderer.domElement.dataset.livestockFacing="west";
   }else if(s.room){
    const h=cityRoom(s,WORLD_SCALE),w=h.w,d=h.d,front=h.front,fw=(w-h.doorW)/2,cafe=s.id==="well",walls=[];

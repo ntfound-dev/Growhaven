@@ -13,7 +13,12 @@ export function renderLivestockShopPanel({doc,full,selectedAnimal,section,line,b
     if(d.ranchEstate&&d.starter?.state==="CLAIMED"){
      for(const c of d.ranchEstate.capacity){const row=doc.createElement("article");line(row,c.label+" · "+c.used+" / "+c.capacity+" slots");if(c.reserved)line(row,"An expansion is listed. Extra capacity is reserved.");const m=doc.createElement("meter");m.min=0;m.max=c.capacity;m.value=c.used;m.setAttribute("aria-label",c.label+" capacity");row.append(m);ranch.append(row);}
      line(ranch,"Hives "+d.ranchEstate.hives+" · Colonies "+d.ranchEstate.colonies);
-     for(const o of ranchEstateOffers(d.ranchEstate,inv.coins)){const b=button(o.label+" · "+o.cost+" Coin",()=>{if(o.enabled)void submit(o.command);},locked||!o.enabled);ranch.append(b);}
+     const offers=ranchEstateOffers(d.ranchEstate,inv.coins);
+     for(const [title,actions] of [["Breeding animals",["BuyBreedingMale"]],["Beekeeping",["BuyBeehive","BuyBeeColony"]],["Ranch expansion",["BuyRanchExpansion"]]]){
+      const available=offers.filter(o=>actions.includes(o.command.action));if(!available.length)continue;
+      const group=doc.createElement("div");group.className="livestock-offer-group";const heading=doc.createElement("h4");heading.textContent=title;group.append(heading);
+      for(const o of available){const b=button(o.label+" · "+o.cost+" Coin",()=>{if(o.enabled)void submit(o.command);},locked||!o.enabled);group.append(b);}ranch.append(group);
+     }
      line(ranch,"NFTs appear in your ranch after confirmation. Assign colonies at your apiary.");
     }else line(ranch,"Claim your Rancher starter and sync to view verified capacity.");
    }

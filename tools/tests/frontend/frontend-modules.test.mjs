@@ -400,3 +400,7 @@ test("Civic Hall has a real lobby, safe double doors and a clear central aisle",
 });
 
 test("Civic Hall camera keeps character body in view across the lobby and phone rotation",()=>{const h={x:16.8,z:-20.4,w:6.2,d:4.8};for(const aspect of [.40,.55,1,2.2])for(const dx of [-2,0,2])for(const dz of [-1.8,0,1.8]){const x=h.x+dx,z=h.z+dz,c=civicHallCamera(h,x,z,aspect),camera=new T.PerspectiveCamera(49,aspect,.1,150);camera.zoom=1.08;camera.updateProjectionMatrix();camera.position.set(c.x,c.y,c.z+c.offsetZ);camera.lookAt(c.x,c.lookY,c.z);camera.updateMatrixWorld();for(const y of [.1,1.8]){const p=new T.Vector3(x,y,z).project(camera);assert.ok(Math.abs(p.x)<.95&&Math.abs(p.y)<.95);}}});
+
+import {buildLivestockExchange} from "../../../app/world/livestock-exchange.mjs";
+import {LIVESTOCK_DISPLAY_PENS} from "../../../app/world/livestock-display.mjs";
+test("livestock display pens are decorative and keep the public counter approach clear",()=>{const ctx=sceneFixture(),g=ctx.group(18,12),obstacles=[],station={x:7.5,z:5,yaw:-Math.PI/2};const result=buildLivestockExchange({...ctx,g,station,roof:createGableRoof(ctx.T,ctx.mesh),obstacles});assert.equal(result.pens,3);assert.equal(obstacles.length,4);for(const b of obstacles){assert.ok(b.minX>10&&b.maxX<26.4&&b.minZ>3&&b.maxZ<23);assert.ok(!(14.5>=b.minX-.3&&14.5<=b.maxX+.3&&12>=b.minZ-.3&&12<=b.maxZ+.3));}assert.deepEqual(LIVESTOCK_DISPLAY_PENS.map(p=>p.kind),["poultry","cattle","apiary"]);assert.doesNotThrow(()=>result.update(2));const p=moveVillage(10.5,12,4,0,obstacles,26.4);assert.ok(p.x>=14.49);});

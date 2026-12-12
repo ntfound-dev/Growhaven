@@ -73,3 +73,7 @@
 #station-panel.livestock-mode:not(.station-recovery) :is(button,input,select):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
 #station-panel.livestock-mode:not(.station-recovery) .station-title button:focus-visible{outline-color:var(--paper-gold)}
 @media(max-height:480px) and (orientation:landscape){#station-panel.livestock-mode:not(.station-recovery) .animal-stage{height:96px}}
+
+#station-panel.livestock-mode .livestock-offer-group{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--paper-line)}
+#station-panel.livestock-mode .livestock-offer-group h4{margin:0 0 3px;font:700 17px/1.25 var(--paper-display);color:var(--paper-ink)}
+#station-panel.livestock-mode #village-trade-body .livestock-offer-group button{width:100%;min-height:var(--paper-primary-height);margin:0;padding:8px 10px;background:var(--paper-primary);color:var(--paper-on-wood);border:2px solid var(--paper-primary-line);border-bottom-width:6px;border-radius:var(--paper-primary-radius);font:700 16px/1.2 var(--paper-display);box-shadow:none}

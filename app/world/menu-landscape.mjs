@@ -17,7 +17,7 @@ import {avatarStyle} from "../player/player-avatar.mjs";
 import {captureDiscoverArtwork} from "./discover-artwork.mjs";
 export function mountMenuLandscape(root,{reduced=false}={}){
  let renderer;try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:"low-power"});}catch{root.dataset.scene="fallback";return null;}
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+ renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
  root.append(renderer.domElement);
  const scene=new T.Scene();scene.background=new T.Color(0x65758d);scene.fog=new T.FogExp2(0x9b9ba0,.012);
  const camera=new T.PerspectiveCamera(47,1,.1,150),sun=new T.DirectionalLight(0xffd7a3,2.3),hemisphere=new T.HemisphereLight(0xffe3bf,0x7b8073,1.4);
@@ -48,19 +48,21 @@ export function mountMenuLandscape(root,{reduced=false}={}){
  const lighting=mountNightLighting(T,scene,{mobile:true});
  root.dataset.landmarks="market,civic,livestock,quest-board,fountain";
  const atmosphere=makeAtmosphere(T,scene,{mobile:true,reduced:false,sun,hemisphere,role:"village"});
- let visible=true,still=reduced,disposed=false,frame=0,last=0,elapsed=0,artworkCaptured=false;
- function draw(dt=0){if(disposed)return;elapsed+=dt;const phase=still?0:elapsed*.075,portrait=root.clientHeight>root.clientWidth;
+ let visible=true,still=reduced,disposed=false,lost=false,frame=0,last=0,elapsed=0,artworkCaptured=false;
+ function draw(dt=0){if(disposed||lost)return;elapsed+=dt;const phase=still?0:elapsed*.075,portrait=root.clientHeight>root.clientWidth;
   camera.position.set((portrait?11:19)+Math.sin(phase)*3.0,portrait?17:18,(portrait?28:34)+Math.cos(phase)*2.6);camera.lookAt(portrait?0:1,2.0,-8);
   for(const [i,crown] of crowns.entries())crown.rotation.z=still?0:Math.sin(elapsed*.8+i)*.014;
   const sky=atmosphere.update(camera,still?0:elapsed,{dt,player:null});lighting.update(sky,{x:0,z:0},elapsed*1000);for(const animate of animations)animate(still?0:elapsed);for(const update of clockUpdates)update();for(const [i,rig] of villagers.entries())rig.body.position.y=still?0:Math.sin(elapsed*1.4+i)*.013;renderer.render(scene,camera);root.dataset.scene="ready";
   if(!artworkCaptured&&root.ownerDocument.body.classList.contains("menu-active")){artworkCaptured=true;captureDiscoverArtwork({T,renderer,village:scene,doc:root.ownerDocument});renderer.render(scene,camera);}
  }
- function resize(){if(disposed)return;const w=Math.max(1,root.clientWidth),h=Math.max(1,root.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);if(visible&&!document.hidden)draw();}
+ function resize(){if(disposed||lost)return;const w=Math.max(1,root.clientWidth),h=Math.max(1,root.clientHeight),scale=Math.min(1,1280/w,900/h);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.max(1,Math.floor(h*scale)),false);if(visible&&!document.hidden)draw();}
  function stop(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;}
- function loop(now){frame=0;if(disposed||!visible||document.hidden||still)return;if(!last||now-last>=1000/24){const dt=last?Math.min(.1,(now-last)/1000):0;last=now;draw(dt);}frame=requestAnimationFrame(loop);}
- function update(){stop();if(disposed||!visible||document.hidden)return;draw();if(!still)frame=requestAnimationFrame(loop);}
+ function loop(now){frame=0;if(disposed||lost||!visible||document.hidden||still)return;if(!last||now-last>=1000/24){const dt=last?Math.min(.1,(now-last)/1000):0;last=now;draw(dt);}frame=requestAnimationFrame(loop);}
+ function update(){stop();if(disposed||lost||!visible||document.hidden)return;draw();if(!still)frame=requestAnimationFrame(loop);}
  const observer=new ResizeObserver(resize);observer.observe(root);document.addEventListener("visibilitychange",update);
- renderer.domElement.addEventListener("webglcontextlost",event=>{event.preventDefault();stop();root.dataset.scene="fallback";});renderer.domElement.addEventListener("webglcontextrestored",update);
+ function onLost(event){event.preventDefault();if(disposed)return;lost=true;stop();root.dataset.scene="fallback";}
+ function onRestored(){if(disposed)return;lost=false;resize();update();}
+ renderer.domElement.addEventListener("webglcontextlost",onLost);renderer.domElement.addEventListener("webglcontextrestored",onRestored);
  resize();update();
- return {setVisible(value){visible=value;update();},setReduced(value){still=value;update();},dispose(){if(disposed)return;disposed=true;stop();observer.disconnect();document.removeEventListener("visibilitychange",update);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});geometries.forEach(g=>g.dispose());const textures=new Set();materials.forEach(m=>{for(const value of Object.values(m))if(value?.isTexture)textures.add(value);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.domElement.remove();}};
+ return {setVisible(value){visible=value;update();},setReduced(value){still=value;update();},dispose(){if(disposed)return;disposed=true;stop();observer.disconnect();document.removeEventListener("visibilitychange",update);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});geometries.forEach(g=>g.dispose());const textures=new Set();materials.forEach(m=>{for(const value of Object.values(m))if(value?.isTexture)textures.add(value);m.dispose();});textures.forEach(t=>t.dispose());renderer.domElement.removeEventListener("webglcontextlost",onLost);renderer.domElement.removeEventListener("webglcontextrestored",onRestored);renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene="fallback";}};
 }

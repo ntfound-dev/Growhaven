@@ -6,7 +6,7 @@ const motion=matchMedia("(prefers-reduced-motion: reduce)"),setting=$("menu-redu
 let paused=false;try{paused=localStorage.getItem("growhaven-menu-motion")==="reduced";}catch{/* storage blocked */}
 const reduced=()=>paused||motion.matches;
 const landscape=$("menu-landscape"),scrim=menu.querySelector(".menu-scrim"),farmView=shell.querySelector(".farm-view");
-setting.checked=reduced();let scene=null,scenePromise=null,accountPromise=null;
+setting.checked=reduced();let scene=null,scenePromise=null,accountPromise=null,sceneFailed=false;
 function applyMotion(){document.body.classList.toggle("menu-reduced",reduced());scene?.setReduced(reduced());}
 applyMotion();
 setting.addEventListener("change",()=>{paused=setting.checked;try{localStorage.setItem("growhaven-menu-motion",paused?"reduced":"full");}catch{/* storage blocked */}setting.checked=reduced();applyMotion();});
@@ -27,8 +27,13 @@ function syncLandscape(){
  const host=account?farmView:menu;
  if(landscape.parentElement!==host){host.prepend(scrim);host.prepend(landscape);}
  landscape.hidden=scrim.hidden=!show;
- if(!show){scene?.setVisible(false);return;}
- if(!scenePromise)scenePromise=import("../world/menu-landscape.mjs").then(({mountMenuLandscape})=>{scene=mountMenuLandscape(landscape,{reduced:reduced()});scene?.setVisible(!landscape.hidden);}).catch(()=>{landscape.dataset.scene="fallback";});
+ // Account entry uses the existing valley backdrop. Release the decorative GPU scene
+ // before the character stage can create its own context.
+ if(account){if(scene){scene.dispose();scene=null;}landscape.dataset.scene="fallback";return;}
+ if(!scene&&!scenePromise&&!sceneFailed)scenePromise=import("../world/menu-landscape.mjs").then(({mountMenuLandscape})=>{
+  if(document.body.classList.contains("account-active"))return;
+  scene=mountMenuLandscape(landscape,{reduced:reduced()});if(!scene)sceneFailed=true;
+ }).catch(()=>{sceneFailed=true;landscape.dataset.scene="fallback";}).finally(()=>{scenePromise=null;});
  scene?.setVisible(show);
 }
 document.addEventListener("growhaven-account-stage",syncLandscape);
@@ -40,5 +45,5 @@ async function route(){
 }
 window.addEventListener("hashchange",()=>void route());
 window.addEventListener("pagehide",e=>{scene?.setVisible(false);if(!e.persisted)scene?.dispose();});
-window.addEventListener("pageshow",()=>scene?.setVisible(!landscape.hidden));
+window.addEventListener("pageshow",()=>{if(!document.body.classList.contains("account-active"))syncLandscape();});
 void route();

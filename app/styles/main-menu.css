@@ -96,6 +96,7 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
 .character-stage{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 44%,#7d7c8b,#363440 58%,#24232c);color:var(--menu-ivory);display:grid;grid-template-rows:1fr auto auto;align-items:center;justify-items:center;padding:100px 20px 24px;overflow:hidden}
 .character-scene{position:relative;width:100%;height:100%;min-height:0;touch-action:pan-y;display:grid;place-items:center}
 .character-scene canvas{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:pan-y}
+.character-scene[data-scene=fallback] canvas{visibility:hidden;pointer-events:none}
 .character-scene canvas:active{cursor:grabbing}
 .character-scene img{width:min(48%,210px);height:auto;object-fit:contain}
 .character-stage-caption{display:grid;gap:4px;text-align:center;padding:6px}

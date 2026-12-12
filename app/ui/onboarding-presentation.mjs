@@ -6,16 +6,18 @@ export function renderProfessionDetail(role,doc=document){const root=doc.getElem
 export function mountCharacterStage({root,form}){
  const doc=root.ownerDocument,el=id=>doc.getElementById(id),sceneRoot=el("character-scene"),fallback=el("character-preview-fallback"),hint=el("character-preview-hint"),motion=matchMedia("(prefers-reduced-motion: reduce)");
  const buttons=[el("character-rotate-left"),el("character-zoom-out"),el("character-zoom-in"),el("character-rotate-right")];
- let stage=false,preview=null,loading=null,failed=false,gender=form.elements.gender.value;
+ let stage=false,preview=null,loading=null,failed=false,available=false,gender=form.elements.gender.value;
  function refresh(){const next=form.elements.gender.value;if(next!==gender){gender=next;fallback.src="./assets/farmer-"+gender+".webp";preview?.setGender(gender);}el("character-preview-name").textContent=el("username").value.trim()||"Your character";}
- function controls(){for(const b of buttons)b.disabled=!preview;}
+ function controls(){for(const b of buttons)b.disabled=!preview||!available;}
+ function availability(value){available=value;fallback.hidden=value;hint.textContent=value?"Drag to rotate your character":"Character portrait";controls();}
+ function release(){if(preview){preview.dispose();preview=null;}availability(false);}
  function sync(value=stage){
-  stage=value;const visible=stage&&doc.body.classList.contains("account-active");root.hidden=!visible;if(visible)refresh();preview?.setVisible(visible);
-  if(visible&&!loading&&!preview&&!failed){loading=import("../player/character-stage.mjs").then(({mountAvatarStage})=>{preview=mountAvatarStage(sceneRoot,{gender,reduced:motion.matches||doc.body.classList.contains("menu-reduced")});if(!preview){failed=true;hint.textContent="Character portrait";return;}fallback.hidden=true;preview.setVisible(stage&&doc.body.classList.contains("account-active"));}).catch(()=>{failed=true;hint.textContent="Character portrait";}).finally(()=>{loading=null;controls();});}
+  stage=value;const visible=stage&&doc.body.classList.contains("account-active");root.hidden=!visible;if(visible)refresh();else if(preview)release();
+  if(visible&&!loading&&!preview&&!failed){loading=import("../player/character-stage.mjs").then(({mountAvatarStage})=>{if(!stage||!doc.body.classList.contains("account-active"))return;preview=mountAvatarStage(sceneRoot,{gender,reduced:motion.matches||doc.body.classList.contains("menu-reduced"),onAvailability:availability});if(!preview){failed=true;availability(false);return;}availability(sceneRoot.dataset.scene==="ready");}).catch(()=>{failed=true;availability(false);}).finally(()=>{loading=null;controls();});}
  }
  form.addEventListener("input",refresh);form.addEventListener("change",refresh);doc.addEventListener("growhaven-account-view",()=>sync());
  motion.addEventListener("change",()=>preview?.setReduced(motion.matches||doc.body.classList.contains("menu-reduced")));
  buttons[0].onclick=()=>preview?.rotate(-.4);buttons[3].onclick=()=>preview?.rotate(.4);buttons[1].onclick=()=>preview?.zoom(-1);buttons[2].onclick=()=>preview?.zoom(1);controls();
- window.addEventListener("pagehide",event=>{preview?.setVisible(false);if(!event.persisted)preview?.dispose();});window.addEventListener("pageshow",()=>sync());
+ window.addEventListener("pagehide",event=>{preview?.setVisible(false);if(!event.persisted)release();});window.addEventListener("pageshow",()=>{preview?.setVisible(true);sync();});
  return {sync};
 }

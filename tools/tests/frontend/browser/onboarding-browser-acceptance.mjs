@@ -102,6 +102,7 @@ try{
   assert.notEqual(await page.locator("#create .avatars img").nth(0).getAttribute("src"),await page.locator("#create .avatars img").nth(1).getAttribute("src"));
   await page.waitForFunction(()=>[...document.querySelectorAll("#create .avatars img")].every(i=>i.complete&&i.naturalWidth>0));
   await page.locator("#character-scene[data-scene=ready] canvas[data-avatar=male]").waitFor({state:"visible"});
+  assert.equal(await page.locator("#menu-landscape canvas").count(),0,"account preview must not retain menu WebGL context");
   await page.locator("#create .avatars input[value=female]").check();await page.locator("#character-scene canvas[data-avatar=female]").waitFor({state:"visible"});await page.locator("#character-rotate-right").click();await page.locator("#character-zoom-in").click();
   await page.locator("#username").fill("Kiwkiw");await proof(page,viewport.width,"create","#create button[type=submit]");
   await page.locator("#create button[type=submit]").click();await proof(page,viewport.width,"confirm","#confirmation-approve");

@@ -1,6 +1,6 @@
 import {chatText,validChat} from "./chat-protocol.mjs";
 import {validPresenceAppearance} from "../player/presence-appearance.mjs";
-// Opt-in, anonymous presence only. No wallet, persistent identity, chat, or economic authority.
+// Opt-in, anonymous presence only. Transient chat only; no wallet, persistent identity or economic authority.
 export function createPresence({send=async body=>{
  const response=await fetch("/api/village-presence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(4500),keepalive:body.op==="leave"});
  const value=await response.json();if(!response.ok)throw Error(value.error??"Village presence busy");return value;

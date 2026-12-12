@@ -1,3 +1,6 @@
+import {createChatReportHandler} from "../../api/chat-report.mjs";
+import {issueChatEvidence} from "../chat-report.mjs";
+import {presenceNamespace} from "../village-presence.mjs";
 import {localRegion,regionalPresenceNamespace} from "./regional-scope.mjs";
 import {createSessionLease} from "./session-lease.mjs";
 import {presenceRoom} from "../village-presence.mjs";
@@ -6,28 +9,39 @@ import {createServer} from "node:http";
 import {createPresenceHandler} from "../../api/village-presence.mjs";
 import {randomBytes} from "node:crypto";
 
-const MAX_CONNECTIONS=64,MAX_PAYLOAD=1024,MAX_BUFFER=131072,IDLE_MS=25000;
+const MAX_CONNECTIONS=64,MAX_PAYLOAD=4096,MAX_BUFFER=131072,IDLE_MS=25000;
 // Loopback-only transport prototype. It deliberately shares the production
 // presence handler and Redis room state. No separate room or chat authority.
-export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,maxConnections=MAX_CONNECTIONS,eventBus=null,sharedSecret=null,region=null,frontendOrigin=null}={}){
+export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,maxConnections=MAX_CONNECTIONS,eventBus=null,sharedSecret=null,region=null,frontendOrigin=null,chatPolicy=null}={}){
  if(typeof store!=="function"||!Number.isInteger(maxConnections)||maxConnections<1||maxConnections>1024)throw Error("Invalid local gateway configuration");
  region=localRegion(region);
  if(frontendOrigin!==null&&frontendOrigin!=="http://127.0.0.1:4173")throw Error("Invalid local frontend origin");
  if(eventBus&&(typeof sharedSecret!=="string"||sharedSecret.length<32))throw Error("Shared room secret required");
- const handler=createPresenceHandler({env:{VERCEL_ENV:"preview",VILLAGE_ROOM_COUNT:roomCount,PRESENCE_RATE_SECRET:sharedSecret??randomBytes(32).toString("hex")},clock,makeStore:()=>store,getSource:()=> "127.0.0.1",checkEstate:async()=>false,localPresenceScope:region?ns=>regionalPresenceNamespace(ns,region):null});
+ // Explicit dependency injection for disposable local integration tests only.
+// The public runner does not read report or moderator credentials.
+ if(chatPolicy&&(typeof chatPolicy.secret!=="string"||Buffer.byteLength(chatPolicy.secret)<32||typeof chatPolicy.store!=="function"))throw Error("Invalid local chat policy");
+ const env={VERCEL_ENV:"preview",VILLAGE_ROOM_COUNT:roomCount,PRESENCE_RATE_SECRET:sharedSecret??randomBytes(32).toString("hex"),...(chatPolicy?{CHAT_REPORT_ENABLED:"true",CHAT_MODERATION_ENABLED:"true",CHAT_REPORT_SECRET:chatPolicy.secret}:{})};
+ const handler=createPresenceHandler({env,clock,makeStore:()=>store,getSource:()=> "127.0.0.1",checkEstate:async()=>false,localPresenceScope:region?ns=>regionalPresenceNamespace(ns,region):null,makeModerationStore:()=>chatPolicy?.store});
+ const reportHandler=createChatReportHandler({env,clock,getSource:()=> "127.0.0.1",makeStore:()=>chatPolicy?.store,makeRateStore:()=>store});
  const server=createServer((req,res)=>res.writeHead(404,{"Cache-Control":"no-store"}).end());
  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_PAYLOAD,perMessageDeflate:false,maxPendingAutoPongs:4});
  const active=new Set(),identities=new Map(),rooms=new Map();
+ function deliver(peer,event){
+  if(chatPolicy&&event.type==="peer-update"&&event.visitor?.chat){
+   try{const namespace=regionalPresenceNamespace(presenceNamespace("preview",event.world),region);const reportEvidence=issueChatEvidence({secret:chatPolicy.secret,namespace,room:event.room,reporter:peer.visitorId,visitor:event.visitor,now:clock()});peer.sendPresence({...event,visitor:{...event.visitor,reportEvidence}});return;}catch{/* no evidence on invalid event */}
+  }
+  peer.sendPresence(event);
+ }
  function detach(ws){const key=ws.roomKey;if(key===undefined)return;const room=rooms.get(key);room?.members.delete(ws);if(room?.members.size===0){rooms.delete(key);eventBus?.unsubscribe(key);}delete ws.roomKey;}
  async function attach(ws,key){
   if(ws.roomKey===key)return;detach(ws);let room=rooms.get(key);
   if(!room){
    room={members:new Set(),ready:Promise.resolve()};rooms.set(key,room);
-   if(eventBus)room.ready=eventBus.subscribe(key,event=>{for(const peer of rooms.get(key)?.members??[]){const id=event.visitor?.id??event.id;if(id!==peer.visitorId)peer.sendPresence(event);}}).catch(()=>{ /* snapshots remain authoritative if the bus is unavailable */ });
+   if(eventBus)room.ready=eventBus.subscribe(key,event=>{for(const peer of rooms.get(key)?.members??[]){const id=event.visitor?.id??event.id;if(id!==peer.visitorId)deliver(peer,event);}}).catch(()=>{ /* snapshots remain authoritative if the bus is unavailable */ });
   }
   room.members.add(ws);ws.roomKey=key;await room.ready;
  }
- async function publish(ws,event){const key=ws.roomKey;if(key===undefined)return;for(const peer of rooms.get(key)?.members??[])if(peer!==ws)peer.sendPresence(event);try{await eventBus?.publish(key,event);}catch{ /* next heartbeat reconciles missed events */ }}
+ async function publish(ws,event){const key=ws.roomKey;if(key===undefined)return;for(const peer of rooms.get(key)?.members??[])if(peer!==ws)deliver(peer,event);try{await eventBus?.publish(key,event);}catch{ /* next heartbeat reconciles missed events */ }}
 
  let listening=false;
  server.on("upgrade",(req,socket,head)=>{
@@ -53,12 +67,16 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
    let input;
    try{
     input=JSON.parse(raw.toString("utf8"));
+    if(input?.op==="report"){
+     if(!chatPolicy||identity===null||assignedRoom===null||typeof input.token!=="string"||presenceRoom(input.token,1).id!==ws.visitorId||Object.keys(input).some(k=>!["op","token","evidence","reason"].includes(k)))throw Error("Invalid report request");
+    }else{if(raw.length>1024)throw Error("Presence request too large");
     if(!input||typeof input!=="object"||Array.isArray(input)||!["update","leave"].includes(input.op)||typeof input.token!=="string"||!/^[a-f0-9]{64}$/.test(input.token)||!["legacy","v013"].includes(input.world??"legacy")||input.estateOwner!==undefined||input.identityWallet!==undefined||input.region!==undefined)throw Error("Unsupported local scope");
     const scope=JSON.stringify([input.token,input.world??"legacy"]);
     if(identity!==null&&identity!==scope||identity===null&&input.op!=="update")throw Error("Invalid socket identity");
     if(identity===null){if(identities.has(scope))throw Error("Visitor already connected");identities.set(scope,ws);identity=scope;ws.visitorId=presenceRoom(input.token,1).id;if(eventBus)lease=createSessionLease({store,world:input.world??"legacy",visitor:ws.visitorId});}
     if(roomTicket){if(input.roomTicket!==undefined&&input.roomTicket!==roomTicket)throw Error("Room ticket mismatch");input.roomTicket=roomTicket;}
     else if(input.roomTicket!==undefined)throw Error("Initial ticket unavailable in local prototype");
+    }
    }catch{ws.close(1008,"Invalid presence request");return;}
    busy=true;lastActivity=Date.now();
    try{
@@ -67,7 +85,9 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
     let status=500;let payload=null;
     // The real loopback origin has already been checked at upgrade. Adapt it
     // to the existing handler, exactly like the local HTTP test harness.
-    await handler({method:"POST",headers:{host:req.headers.host,origin:"https://"+req.headers.host},body:input},{setHeader(){},status(n){status=n;return this;},json(v){payload=v;return v;}});
+    const request={method:"POST",headers:{host:req.headers.host,origin:"https://"+req.headers.host,"content-type":"application/json"},body:input.op==="report"?{token:input.token,evidence:input.evidence,reason:input.reason}:input};
+    await (input.op==="report"?reportHandler:handler)(request,{setHeader(){},status(n){status=n;return this;},json(v){payload=v;return v;}});
+    if(input.op==="report"){send({status,body:payload});return;}
     if(ws.readyState!==WebSocket.OPEN)return;
     if(status===200&&payload?.state==="ok"){
      const room=payload.room,world=input.world??"legacy";

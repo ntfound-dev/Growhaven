@@ -14,7 +14,7 @@ function parseRecord(raw,environment){
  if(typeof raw!=="string"||raw.length>4096)throw Error("Invalid report record");
  const r=JSON.parse(raw),prefix="growhaven:presence:"+environment;
  if(typeof r.namespace!=="string"||!(r.namespace===prefix||r.namespace.startsWith(prefix+":"))||!HEX.test(r.reporter)||!HEX.test(r.target)||r.reporter===r.target||!validChat(r.chat)||!REPORT_REASONS.includes(r.reason)||!Number.isSafeInteger(r.room)||r.room<0||r.room>=32768||!Number.isSafeInteger(r.receivedAt))throw Error("Invalid report record");
- const scope=r.namespace===prefix?"legacy":r.namespace.slice(prefix.length+1).split(":")[0];
+ const scope=r.namespace===prefix||environment==="preview"&&/^growhaven:presence:preview:region:(apac|europe|americas)$/.test(r.namespace)?"legacy":r.namespace.slice(prefix.length+1).split(":")[0];
  chatMuteKeys(environment,scope,r.target,r.chat[2]);
  return {...r,world:scope};
 }

@@ -35,7 +35,7 @@ export function createLocalRealtimeTransport({socketFactory=url=>new WebSocket(u
   return opening;
  }
  async function send(body){
-  if(body.world!=="v013"||body.identityWallet!==undefined||body.estateOwner!==undefined||!["update","leave"].includes(body.op))throw Error("Local realtime supports anonymous V013 village only");
+  if(body.world!=="v013"||body.identityWallet!==undefined||body.estateOwner!==undefined||!["update","leave","report"].includes(body.op))throw Error("Local realtime supports anonymous V013 village only");
   if(body.op==="leave"&&(!socket||scope!==body.token))return {state:"left",visitors:[]};
   if(scope!==null&&scope!==body.token)close();
   if(pending)throw Error("Local realtime request already pending");
@@ -43,7 +43,7 @@ export function createLocalRealtimeTransport({socketFactory=url=>new WebSocket(u
   if(stamp!==generation||pending||scope!==body.token)throw Error("Local realtime session changed");
   try{return await new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{fail(Error("Local realtime timeout"));close();},timeout);
-   pending={resolve,reject,timer};try{ws.send(JSON.stringify(body));}catch{close();}
+   pending={resolve,reject,timer};try{ws.send(JSON.stringify(body.op==="report"?{op:"report",token:body.token,evidence:body.evidence,reason:body.reason}:body));}catch{close();}
   });}finally{if(body.op==="leave"&&stamp===generation)close();}
  }
  return {send,close,onEvent(fn){listener=fn;}};

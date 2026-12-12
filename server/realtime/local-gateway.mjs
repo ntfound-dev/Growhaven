@@ -1,3 +1,4 @@
+import {presenceRoom} from "../village-presence.mjs";
 import {WebSocketServer,WebSocket} from "ws";
 import {createServer} from "node:http";
 import {createPresenceHandler} from "../../api/village-presence.mjs";
@@ -11,7 +12,10 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
  const handler=createPresenceHandler({env:{VERCEL_ENV:"preview",VILLAGE_ROOM_COUNT:roomCount,PRESENCE_RATE_SECRET:randomBytes(32).toString("hex")},clock,makeStore:()=>store,getSource:()=> "127.0.0.1",checkEstate:async()=>false});
  const server=createServer((req,res)=>res.writeHead(404,{"Cache-Control":"no-store"}).end());
  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_PAYLOAD,perMessageDeflate:false,maxPendingAutoPongs:4});
- const active=new Set();
+ const active=new Set(),identities=new Map(),rooms=new Map();
+ function detach(ws){const key=ws.roomKey;if(key===undefined)return;const members=rooms.get(key);members?.delete(ws);if(members?.size===0)rooms.delete(key);delete ws.roomKey;}
+ function attach(ws,key){if(ws.roomKey===key)return;detach(ws);let members=rooms.get(key);if(!members){members=new Set();rooms.set(key,members);}members.add(ws);ws.roomKey=key;}
+ function publish(ws,event){for(const peer of rooms.get(ws.roomKey)??[])if(peer!==ws)peer.sendPresence(event);}
  let listening=false;
  server.on("upgrade",(req,socket,head)=>{
   const address=server.address(),port=address?.port;
@@ -21,15 +25,16 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
   wss.handleUpgrade(req,socket,head,ws=>wss.emit("connection",ws,req));
  });
  wss.on("connection",(ws,req)=>{
-  let identity=null,busy=false,alive=true,lastActivity=Date.now();
+  let identity=null,busy=false,alive=true,lastActivity=Date.now(),assignedRoom=null,roomTicket=null;
   active.add(ws);ws.on("error",()=>ws.terminate());ws.on("pong",()=>{alive=true;});
-  ws.on("close",()=>{active.delete(ws);});
+  ws.on("close",()=>{active.delete(ws);detach(ws);if(identity!==null&&identities.get(identity)===ws)identities.delete(identity);});
   function send(value){
    if(ws.readyState!==WebSocket.OPEN)return;
    if(ws.bufferedAmount>MAX_BUFFER){ws.terminate();return;}
    const raw=JSON.stringify(value);if(Buffer.byteLength(raw)>MAX_BUFFER){ws.close(1009,"Response too large");return;}
    ws.send(raw);
   }
+  ws.sendPresence=send;
   ws.on("message",async(raw,binary)=>{
    if(binary||busy){ws.close(1008,"Invalid or concurrent request");return;}
    let input;
@@ -38,7 +43,9 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
     if(!input||typeof input!=="object"||Array.isArray(input)||!["update","leave"].includes(input.op)||typeof input.token!=="string"||!/^[a-f0-9]{64}$/.test(input.token)||!["legacy","v013"].includes(input.world??"legacy")||input.estateOwner!==undefined||input.identityWallet!==undefined)throw Error("Unsupported local scope");
     const scope=JSON.stringify([input.token,input.world??"legacy"]);
     if(identity!==null&&identity!==scope||identity===null&&input.op!=="update")throw Error("Invalid socket identity");
-    identity=scope;
+    if(identity===null){if(identities.has(scope))throw Error("Visitor already connected");identities.set(scope,ws);identity=scope;}
+    if(roomTicket){if(input.roomTicket!==undefined&&input.roomTicket!==roomTicket)throw Error("Room ticket mismatch");input.roomTicket=roomTicket;}
+    else if(input.roomTicket!==undefined)throw Error("Initial ticket unavailable in local prototype");
    }catch{ws.close(1008,"Invalid presence request");return;}
    busy=true;lastActivity=Date.now();
    try{
@@ -46,8 +53,21 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
     // The real loopback origin has already been checked at upgrade. Adapt it
     // to the existing handler, exactly like the local HTTP test harness.
     await handler({method:"POST",headers:{host:req.headers.host,origin:"https://"+req.headers.host},body:input},{setHeader(){},status(n){status=n;return this;},json(v){payload=v;return v;}});
-    send({status,body:payload});
-    if(input.op==="leave"&&status===200)ws.close(1000,"Left");
+    if(ws.readyState!==WebSocket.OPEN)return;
+    if(status===200&&payload?.state==="ok"){
+     const room=payload.room,world=input.world??"legacy";
+     if(!Number.isInteger(room)||assignedRoom!==null&&room!==assignedRoom){ws.close(1011,"Room assignment changed");return;}
+     assignedRoom=room;roomTicket=payload.roomTicket??null;attach(ws,world+":"+room);
+     send({status,body:payload});
+     const visitor={id:presenceRoom(input.token,1).id,x:Math.round(input.x*2)/2,z:Math.round(input.z*2)/2,...(payload.sentChat?{chat:payload.sentChat}:{})};
+     publish(ws,{type:"peer-update",world,room,visitor});
+    }else{
+     send({status,body:payload});
+     if(input.op==="leave"&&status===200&&payload?.state==="left"){
+      if(assignedRoom!==null)publish(ws,{type:"peer-left",world:input.world??"legacy",room:assignedRoom,id:presenceRoom(input.token,1).id});
+      detach(ws);ws.close(1000,"Left");
+     }
+    }
    }catch{send({status:503,body:{error:"Presence unavailable"}});}
    finally{busy=false;}
   });

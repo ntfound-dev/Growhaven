@@ -12,7 +12,9 @@ export function verifiedAvatarGender(account,character){return typeof account===
 // verified scope may reveal its avatar; an unavailable read is not a gender.
 export function createSceneAvatarIdentity(){
  let key=null,gender=null;
- return (scope,character)=>{
+ return (scope,character,{retainDuringCheck=false}={})=>{
+  // Visual continuity only, never an account or transaction authorization.
+  if(!scope&&retainDuringCheck)return gender;
   const next=scope?.account&&scope?.realm?JSON.stringify([scope.chainId??"",scope.realm,scope.account]):null;
   if(next!==key){key=next;gender=null;}
   const read=next?verifiedAvatarGender(scope.account,character):null;
@@ -20,4 +22,11 @@ export function createSceneAvatarIdentity(){
   else if(read)gender=read;
   return next?gender:null;
  };
+}
+
+export const TRAVELER_PREVIEW_STYLE=Object.freeze({id:"preview",shirt:0x8a897c,apron:0xa5a393,hair:0x59412d});
+export function villageAvatarPresentation({gender,requiresCharacter,identitySettled,hasAccount,pending}){
+ if(!requiresCharacter)return "local";
+ if(gender)return "verified";
+ return identitySettled&&(!hasAccount||pending)?"preview":"waiting";
 }

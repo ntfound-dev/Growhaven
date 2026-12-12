@@ -380,7 +380,7 @@ test("public garden shrubs batch pointed foliage and stay within their reserved 
  }
 });
 
-import {buildCivicHall,civicDoorObstacles,civicDoorTarget} from "../../../app/world/civic-hall.mjs";
+import {buildCivicHall,civicDoorObstacles,civicDoorTarget,civicHallCamera} from "../../../app/world/civic-hall.mjs";
 import {moveVillage} from "../../../app/village/village-movement.mjs";
 import {createGableRoof} from "../../../app/world/scene-meshes.mjs";
 test("Civic Hall has a real lobby, safe double doors and a clear central aisle",()=>{
@@ -398,3 +398,5 @@ test("Civic Hall has a real lobby, safe double doors and a clear central aisle",
  const side=moveVillage(0,0,5,0,obstacles,26.4);assert.ok(side.x<2.2);
  for(let i=0;i<10;i++)hall.updateDoor(0,front+3,.05);assert.equal(h.progress,0);
 });
+
+test("Civic Hall camera keeps character body in view across the lobby and phone rotation",()=>{const h={x:16.8,z:-20.4,w:6.2,d:4.8};for(const aspect of [.40,.55,1,2.2])for(const dx of [-2,0,2])for(const dz of [-1.8,0,1.8]){const x=h.x+dx,z=h.z+dz,c=civicHallCamera(h,x,z,aspect),camera=new T.PerspectiveCamera(49,aspect,.1,150);camera.zoom=1.08;camera.updateProjectionMatrix();camera.position.set(c.x,c.y,c.z+c.offsetZ);camera.lookAt(c.x,c.lookY,c.z);camera.updateMatrixWorld();for(const y of [.1,1.8]){const p=new T.Vector3(x,y,z).project(camera);assert.ok(Math.abs(p.x)<.95&&Math.abs(p.y)<.95);}}});

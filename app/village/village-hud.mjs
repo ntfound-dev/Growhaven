@@ -52,8 +52,8 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   leftActions.append(menuButton,gate);left.append(leftToggle,header,leftActions);
   right.append(rightToggle);if(estate)right.append(resources);right.append(toolbar,el("village-map"));
   root.classList.add("game-hud-row");root.append(left,right);
-  installHudVisibility(doc,leftToggle,{key:"growhaven-farm-location-v1",targets:[header,leftActions],label:"location and menu",onChange:shown=>{if(!shown&&menu.open)menu.close();}});
-  installHudVisibility(doc,rightToggle,{key:"growhaven-farm-resources-v1",targets:estate?[resources,toolbar]:[toolbar],label:estate?"resources and game tools":"game tools",onChange:shown=>{if(!shown){setCameraOpen(false);openMap(false);}}});
+  installHudVisibility(doc,leftToggle,{key:estate?"growhaven-farm-location-v1":"growhaven-village-location-v2",defaultOpen:!estate,targets:[header,leftActions],label:"location and menu",onChange:shown=>{if(!shown&&menu.open)menu.close();}});
+  installHudVisibility(doc,rightToggle,{key:estate?"growhaven-farm-resources-v1":"growhaven-village-resources-v2",defaultOpen:!estate,targets:estate?[resources,toolbar]:[toolbar],label:estate?"resources and game tools":"game tools",onChange:shown=>{if(!shown){setCameraOpen(false);openMap(false);}}});
  }
  const open=d=>{setCameraOpen(false);for(const other of dialogs)if(other!==d&&other.open)other.close();if(!d.open)d.showModal();};
  for(const [id,d] of [["village-menu-toggle",menu],["village-session-toggle",session]])el(id).onclick=()=>{refresh();if(d===menu){for(const detail of menu.querySelectorAll("details"))detail.open=false;selectMenu("home");void refreshGrow();}else{trading.refreshSession?.();session.scrollTop=0;}open(d);if(d===menu)refresh();};

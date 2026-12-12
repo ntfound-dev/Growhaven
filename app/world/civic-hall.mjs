@@ -88,11 +88,56 @@ export function buildCivicHall({T,station,scale=2.4,g,box,mesh,roof,obstacles,ma
   for(const zz of [.12,1.37])box(g,side*2.62,.23,zz,.48,.44,.14,wood);
   block(side*2.62,.75,.68,1.68);
  }
- box(g,0,.18,.65,1.27,.025,2.10,0x6d9582);
+ // Framed carpet, wall panelling and a decorative town seal.
+ box(g,0,.18,.65,1.50,.025,2.30,0x466f60);
+ for(const side of [-1,1]){
+  box(g,side*.67,.199,.65,.045,.012,2.18,0xe4c88c);
+  box(g,0,.199,.65+side*1.07,1.36,.012,.045,0xe4c88c);
+  box(g,side*2.96,.43,0,.08,.66,d-.3,wood);
+  box(g,side*2.95,.79,0,.12,.085,d-.3,trim);
+  for(const zz of [-1.55,-.4,.85])box(g,side*2.90,.43,zz,.09,.49,.70,0x926d49);
+ }
+ box(g,0,.43,-2.25,w-.25,.66,.09,wood);box(g,0,.79,-2.24,w-.25,.09,.13,trim);
+ for(const a of [-1.57,1.57]){
+  // Recessed panels, ledger, pen tray and a small fixed brass desk lamp.
+  box(g,a,.65,-.995,1.70,.64,.05,0x9a754e);
+  for(const side of [-1,1])box(g,a+side*.86,.65,-.955,.075,.69,.06,trim);
+  box(g,a,1.23,-1.40,.50,.065,.34,0xf3e7cb);
+  box(g,a,1.27,-1.40,.02,.02,.31,wood);
+  box(g,a-.67,1.26,-1.48,.22,.12,.21,0x70503a);
+  box(g,a-.67,1.43,-1.48,.045,.27,.045,trim);
+  markNightEmitter(box(g,a-.67,1.59,-1.48,.29,.12,.22,0xf3d193),"interior");
+  // Wall-mounted archive shelves have no floor footprint.
+  box(g,a,1.76,-2.26,1.84,1.03,.12,wood);
+  for(const y of [1.36,1.80,2.24])box(g,a,y,-2.12,1.94,.09,.32,trim);
+  for(let i=0;i<7;i++)box(g,a-.72+i*.23,1.56,-2.04,.15,.31+(i%3)*.04,.19,[0x688474,0x956b4b,0xceb17b][i%3]);
+ }
+ const emblem=mesh(g,new T.CylinderGeometry(.43,.43,.055,16),0xb18c58,0,2.27,-2.24);emblem.rotation.x=Math.PI/2;
+ const centerSeal=mesh(g,new T.CylinderGeometry(.32,.32,.06,6),green,0,2.27,-2.19);centerSeal.rotation.x=Math.PI/2;
+ for(const side of [-1,1]){
+  const zz=1.77,xx=side*2.67;
+  mesh(g,new T.CylinderGeometry(.23,.17,.36,8),0x996b4d,xx,.33,zz);
+  for(let i=0;i<5;i++){const angle=i*2.39996;const leaf=mesh(g,new T.IcosahedronGeometry(.19,0),i%2?0x6e9a56:0x42784a,xx+Math.cos(angle)*.13,.62+ i%2*.12,zz+Math.sin(angle)*.13);leaf.scale.set(.58,1.55,.58);leaf.rotation.z=Math.cos(angle)*.5;}
+  block(xx,zz,.48,.48);
+ }
+ if(typeof document!=="undefined"){
+  for(const [cx,label] of [[-1.57,"Reception"],[1.57,"GROW Exchange"]]){
+   const canvas=document.createElement("canvas");canvas.width=256;canvas.height=64;
+   const c=canvas.getContext("2d");c.fillStyle="#466f60";c.fillRect(0,0,256,64);c.strokeStyle="#e4c88c";c.lineWidth=4;c.strokeRect(3,3,250,58);c.fillStyle="#fff0d5";c.font="bold 26px Georgia";c.textAlign="center";c.textBaseline="middle";c.fillText(label,128,32,236);
+   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+   const plate=new T.Mesh(new T.PlaneGeometry(1.53,.37),new T.MeshBasicMaterial({map,toneMapped:false}));plate.position.set(cx,2.57,-2.23);g.add(plate);
+  }
+ }
  box(g,0,2.81,-.4,.39,.13,.39,wood);
  markNightEmitter(box(g,0,2.68,-.4,.25,.16,.25,0xe9c483),"interior");
  obstacles.push(...roomWalls(h));
  const ceiling=null;
  return {id:"ranks",h,top:upper,ceiling,walls,exterior:[facade],fadeMeshes:[facade],updateClock,
   updateDoor(px,pz,dt){h.progress=doorStep(h.progress,civicDoorTarget(h,px,pz),dt);for(const {hinge,side} of hinges)hinge.rotation.y=-side*h.progress*Math.PI/2;return civicDoorObstacles(h);}};
+}
+
+// Keep the player near the center of the indoor view, including narrow phones.
+export function civicHallCamera(h,x,z,aspect){
+ const portrait=aspect<.8;
+ return {x:h.x+(x-h.x)*.72,z:z*.78+h.z*.22-.26,lookY:.78,y:portrait?8.7:7.1,offsetZ:portrait?8.9:7.6};
 }

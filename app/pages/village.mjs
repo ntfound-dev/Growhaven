@@ -1,4 +1,4 @@
-import {buildCivicHall} from "../world/civic-hall.mjs";
+import {buildCivicHall,civicHallCamera} from "../world/civic-hall.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
@@ -45,7 +45,7 @@ import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=village53";
 import {rect,blocked,roomWalls,insideRoom} from "../world/rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "../ui/controls.mjs";
-import {avatarStyle,createSceneAvatarIdentity} from "../player/player-avatar.mjs";
+import {avatarStyle,createSceneAvatarIdentity,TRAVELER_PREVIEW_STYLE,villageAvatarPresentation} from "../player/player-avatar.mjs";
 import {mountGameViewport} from "../ui/visible-viewport.mjs";
 import {sceneEntryReady} from "../ui/scene-reveal.mjs";
 import {mountCameraGestures} from "../ui/camera-gestures.mjs";
@@ -523,17 +523,25 @@ async function startScene(){
  }
  const avatar=new T.Group();avatar.visible=!v012;scene.add(avatar);avatar.position.set(estate?.spawn.x??0,0,estate?.spawn.z??6);avatar.rotation.y=Math.PI;const avatarRig=character(avatar,0x376c70);
  const sceneCosmetics=bindSceneCosmetics(T,{body:avatarRig.body,parts:avatarRig.parts,box,mesh});
- const readAppearance=createSceneAvatarIdentity();let appearanceAccount=null,appearanceGender=null;
+ const readAppearance=createSceneAvatarIdentity();let appearanceAccount=null,appearanceGender=null,presentationMode=null;
  syncSceneCosmetics=()=>{
   const s=trading.state(),account=s.scope?.account??(s.walletIdentity?.state==="connected"?s.walletIdentity.account:null);
   const identity=s.appearanceScope??s.scope;
-  const gender=readAppearance(identity,s.character);
+  const retainDuringCheck=!identity&&["checking","unknown","locked"].includes(s.walletIdentity?.state);
+  const gender=readAppearance(identity,s.character,{retainDuringCheck});
   if(account&&appearanceAccount!==account){sceneCosmetics.destroy();appearanceAccount=account;appearanceGender=null;}
-  if(gender&&gender!==appearanceGender){sceneCosmetics.destroy();avatarRig.appearance(avatarStyle(gender));appearanceGender=gender;}
-  // Never show a fabricated male avatar while loading an on-chain identity.
-  avatar.visible=!v012||!!gender;
-  renderer.domElement.dataset.avatarGender=avatar.visible?(appearanceGender??"unknown"):"unknown";
+  const mode=villageAvatarPresentation({gender,requiresCharacter:v012,identitySettled:startupIdentitySettled,hasAccount:!!identity||s.walletIdentity?.state==="connected",pending:!!s.pending});
+  if(mode!==presentationMode||gender!==appearanceGender){
+   sceneCosmetics.destroy();
+   if(mode==="verified")avatarRig.appearance(avatarStyle(gender));
+   else if(mode==="preview")avatarRig.appearance(TRAVELER_PREVIEW_STYLE);
+   appearanceGender=gender;presentationMode=mode;
+  }
+  avatar.visible=mode!=="waiting";
+  renderer.domElement.dataset.avatarGender=mode==="verified"?gender:"unknown";
   renderer.domElement.dataset.avatarFemaleHair=String(avatar.visible?avatarRig.femaleHairVisible():0);
+  renderer.domElement.dataset.avatarPresentation=mode;
+  const notice=el("village-appearance-status");notice.hidden=mode!=="preview";notice.textContent=mode==="preview"?(s.pending?"Traveler preview · Review wallet":"Traveler preview · Connect wallet"):"";
   if(s.scope)sceneCosmetics.sync(s.scope,s.data?.height,!!s.data&&!s.pending&&!s.busy);
  };syncSceneCosmetics();
  // Hand props exist only while the local presentation is playing.
@@ -759,16 +767,17 @@ async function startScene(){
     const label=!route?name+": no clear road":route.joinRoad?name+": join the marked road":name+": "+Math.ceil(route.length)+" steps away";
     if(guideLabel!==label){guideLabel=label;updateDock();}
    }}}
-  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well"||room?.id==="workshop";if(kitchenRoom){const h=room.h,c=cafeCamera(h,avatar.position.x,avatar.position.z,camera.aspect,camera.fov,!!cafeMode&&cafeMode.kind!=="walk");targetLook.set(c.x,.15,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
-  const view=hud.camera(!!room);viewYaw=view.yaw;if(!room){const orbit=orbitHeight(targetCamera.z-avatar.position.z,targetCamera.y,view.pitch);targetCamera.y=orbit.height;targetCamera.z=avatar.position.z+orbit.distance;targetLook.y+=skyLookLift(orbit.distance,view.pitch);const dx=targetCamera.x-avatar.position.x,dz=targetCamera.z-avatar.position.z,lx=targetLook.x-avatar.position.x,lz=targetLook.z-avatar.position.z,cs=Math.cos(viewYaw),sn=Math.sin(viewYaw);targetCamera.x=avatar.position.x+dx*cs+dz*sn;targetCamera.z=avatar.position.z-dx*sn+dz*cs;targetLook.x=avatar.position.x+lx*cs+lz*sn;targetLook.z=avatar.position.z-lx*sn+lz*cs;}const nextZoom=reduced?view.zoom:approach(camera.zoom,view.zoom,8,dt);if(Math.abs(camera.zoom-nextZoom)>.0001){camera.zoom=nextZoom;camera.updateProjectionMatrix();}renderer.domElement.dataset.cameraYaw=String(viewYaw);renderer.domElement.dataset.cameraPitch=String(view.pitch);renderer.domElement.dataset.cameraZoom=String(view.zoom);
+  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well"||room?.id==="workshop";if(room?.id==="ranks"){const c=civicHallCamera(room.h,avatar.position.x,avatar.position.z,camera.aspect);targetLook.set(c.x,c.lookY,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else if(kitchenRoom){const h=room.h,c=cafeCamera(h,avatar.position.x,avatar.position.z,camera.aspect,camera.fov,!!cafeMode&&cafeMode.kind!=="walk");targetLook.set(c.x,.15,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
+  const view=hud.camera(!!room);viewYaw=view.yaw;if(!room){const orbit=orbitHeight(targetCamera.z-avatar.position.z,targetCamera.y,view.pitch);targetCamera.y=orbit.height;targetCamera.z=avatar.position.z+orbit.distance;targetLook.y+=skyLookLift(orbit.distance,view.pitch);const dx=targetCamera.x-avatar.position.x,dz=targetCamera.z-avatar.position.z,lx=targetLook.x-avatar.position.x,lz=targetLook.z-avatar.position.z,cs=Math.cos(viewYaw),sn=Math.sin(viewYaw);targetCamera.x=avatar.position.x+dx*cs+dz*sn;targetCamera.z=avatar.position.z-dx*sn+dz*cs;targetLook.x=avatar.position.x+lx*cs+lz*sn;targetLook.z=avatar.position.z-lx*sn+lz*cs;}const desiredZoom=room?.id==="ranks"?Math.min(view.zoom,1.08):view.zoom,nextZoom=reduced?desiredZoom:approach(camera.zoom,desiredZoom,8,dt);if(Math.abs(camera.zoom-nextZoom)>.0001){camera.zoom=nextZoom;camera.updateProjectionMatrix();}renderer.domElement.dataset.cameraYaw=String(viewYaw);renderer.domElement.dataset.cameraPitch=String(view.pitch);renderer.domElement.dataset.cameraZoom=String(view.zoom);
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);
+  if(room?.id==="ranks"){const p=new T.Vector3(avatar.position.x,avatar.position.y+.9,avatar.position.z);camera.updateMatrixWorld();p.project(camera);renderer.domElement.dataset.civicAvatarInFrame=String(avatar.visible&&Math.abs(p.x)<.9&&Math.abs(p.y)<.9&&p.z>-1&&p.z<1);}else delete renderer.domElement.dataset.civicAvatarInFrame;
   // Keep the avatar readable even beside tall trees at the outer edge.
   for(const t of treeCrowns)fadeSceneObject(t.crown,canopyOccludes(avatar.position,camera.position,t.x,t.z,t.height,1.85*t.scale)?.23:1,dt);
   if(estateRack){const gear=trading.equipmentPresentation();estateRack.update(gear.items,gear.id,!cafeMode);}
   // Poll only during startup: cached/independent character reads can finish before the market and bag.
   if(renderer.domElement.dataset.sceneReady!=="true")syncSceneCosmetics();
-  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});nightLighting.update(sky,avatar.position,now,!!room);renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.domElement.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){const s=trading.state();if(sceneEntryReady({requiresCharacter:v012,characterReady:avatar.visible,identitySettled:startupIdentitySettled,hasAccount:!!(s.appearanceScope??s.scope)||s.walletIdentity?.state==="connected",pending:!!s.pending,allowGuest:true})){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}}
+  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});nightLighting.update(sky,avatar.position,now,!!room);renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.domElement.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){const s=trading.state();if(sceneEntryReady({requiresCharacter:v012,characterReady:presentationMode==="verified",identitySettled:startupIdentitySettled,hasAccount:!!(s.appearanceScope??s.scope)||s.walletIdentity?.state==="connected",pending:!!s.pending,allowGuest:true})){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}}
  }
  requestAnimationFrame(frame);
 }

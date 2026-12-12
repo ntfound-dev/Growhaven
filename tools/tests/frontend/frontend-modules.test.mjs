@@ -402,5 +402,15 @@ test("Civic Hall has a real lobby, safe double doors and a clear central aisle",
 test("Civic Hall camera keeps character body in view across the lobby and phone rotation",()=>{const h={x:16.8,z:-20.4,w:6.2,d:4.8};for(const aspect of [.40,.55,1,2.2])for(const dx of [-2,0,2])for(const dz of [-1.8,0,1.8]){const x=h.x+dx,z=h.z+dz,c=civicHallCamera(h,x,z,aspect),camera=new T.PerspectiveCamera(49,aspect,.1,150);camera.zoom=1.08;camera.updateProjectionMatrix();camera.position.set(c.x,c.y,c.z+c.offsetZ);camera.lookAt(c.x,c.lookY,c.z);camera.updateMatrixWorld();for(const y of [.1,1.8]){const p=new T.Vector3(x,y,z).project(camera);assert.ok(Math.abs(p.x)<.95&&Math.abs(p.y)<.95);}}});
 
 import {buildLivestockExchange} from "../../../app/world/livestock-exchange.mjs";
-import {LIVESTOCK_DISPLAY_PENS} from "../../../app/world/livestock-display.mjs";
-test("livestock display pens are decorative and keep the public counter approach clear",()=>{const ctx=sceneFixture(),g=ctx.group(18,12),obstacles=[],station={x:7.5,z:5,yaw:0};const result=buildLivestockExchange({...ctx,g,station,roof:createGableRoof(ctx.T,ctx.mesh),obstacles});assert.equal(result.pens,3);assert.equal(obstacles.length,6);assert.equal(result.roofTiles,192);for(const b of obstacles){assert.ok(b.minX>10&&b.maxX<26.4&&b.minZ>3&&b.maxZ<23);assert.ok(!(18>=b.minX-.3&&18<=b.maxX+.3&&15.5>=b.minZ-.3&&15.5<=b.maxZ+.3));}assert.deepEqual(LIVESTOCK_DISPLAY_PENS.map(p=>p.kind),["poultry","cattle","apiary"]);assert.doesNotThrow(()=>result.update(2));const p=moveVillage(10.5,15.5,7.5,0,obstacles,26.4);assert.ok(p.x>=17.99);const front=moveVillage(18,18,0,-2.5,obstacles,26.4);assert.ok(Math.abs(front.z-15.5)<.01);assert.equal(g.rotation.y,0);});
+import {LIVESTOCK_HALL,livestockApproach,livestockBounds} from "../../../app/village/livestock-layout.mjs";
+test("single livestock hall matches its collision, faces the customer path and has no display pens",()=>{
+ const ctx=sceneFixture(),station={x:7.5,z:5,yaw:0},g=ctx.group(18,12),obstacles=[];
+ const result=buildLivestockExchange({...ctx,g,station,roof:createGableRoof(ctx.T,ctx.mesh),obstacles});
+ assert.equal(g.userData.building,"livestock-trading-hall");assert.equal(result.counterCount,3);assert.equal(result.roofTiles,252);
+ assert.deepEqual(obstacles,[livestockBounds(station,2.4)]);assert.equal(g.rotation.y,station.yaw);
+ const p=livestockApproach(station,2.4),arrive=moveVillage(10.5,p.z,p.x-10.5,0,obstacles,26.4);
+ assert.ok(Math.abs(arrive.x-p.x)<.01);
+ const front=moveVillage(p.x,p.z+2,0,-2,obstacles,26.4);assert.ok(Math.abs(front.z-p.z)<.01);
+ const blocked=moveVillage(p.x,p.z,0,-5,obstacles,26.4);assert.ok(blocked.z>=12+LIVESTOCK_HALL.depth/2);
+ assert.ok(obstacles[0].maxX<26.4);
+});

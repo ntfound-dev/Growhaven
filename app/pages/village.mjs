@@ -1,4 +1,4 @@
-import {buildLivestockExchange} from "../world/livestock-exchange.mjs?rev=livestock-detail2";
+import {buildLivestockExchange} from "../world/livestock-exchange.mjs?rev=trade-hall";
 import {buildCivicHall,civicHallCamera} from "../world/civic-hall.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
@@ -21,11 +21,10 @@ import {defaultRelease,releaseHome,releaseFarm,releaseVillage,verifiedV015Releas
 import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-entry-v015.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {mountGrowExchange} from "../market/market-v012.mjs";
-import {gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs";
 import {buildVillageFountain} from "../village/village-fountain.mjs";
 import {mountVillageHUD} from "../village/village-hud.mjs";
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
-import {professionScene,estateURL,estateCanProduce} from "../world/profession-estates.mjs?rev=livestock-detail2";
+import {professionScene,estateURL,estateCanProduce,gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs?rev=trade-hall";
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "../world/estate-home-motion.mjs";
 import {buildEstateHome} from "../world/estate-home.mjs";
 import {buildEstateDecor} from "../world/estate-decor.mjs";
@@ -40,7 +39,7 @@ import {mountVillageTrade,createVillageSession} from "../village/village-trade.m
 import {buildProfessionToolRack} from "../world/profession-tool-scene.mjs";
 import {mountTownFeed} from "../village/town-feed.mjs";
 import {createWorldReader} from "../chain/world-reader.mjs";
-import {villageDestination,cityRoom,canonicalVillageStation,cafeCourt,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageMapCoordinate} from "../village/village-layout.mjs?rev=livestock-detail2";
+import {villageDestination,cityRoom,canonicalVillageStation,cafeCourt,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageMapCoordinate} from "../village/village-layout.mjs?rev=trade-hall";
 import {buildCafe} from "../professions/chef/cafe-scene.mjs?v=village53";
 import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/craftsman/workshop-scene.mjs?v=village53";
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=village53";
@@ -372,9 +371,11 @@ async function startScene(){
    cityInteriors.push(hall);animate.push(hall.updateClock);renderer.domElement.dataset.civicHall="two-storey";
    flowers(x-3.65,z+1.2,Math.PI/2,1.65);flowers(x+3.65,z+1.2,Math.PI/2,1.65);
   }else if(s.livestockYard){
-   const display=buildLivestockExchange({T,g,station:s,scale:WORLD_SCALE,box,mesh,roof,obstacles,makeSign:root=>buildPortalSign(T,root,"Livestock Exchange",{width:3.65,height:.46,y:3.18,depth:2.50}),makeCounterSign:(root,label)=>buildPortalSign(T,root,label,{width:1.58,height:.31,y:2.05,depth:1.92})});
-   animate.push(display.update);renderer.domElement.dataset.livestockDisplayPens=String(display.pens);renderer.domElement.dataset.livestockRoofTiles=String(display.roofTiles);
-   renderer.domElement.dataset.livestockFacing="south";
+   const hall=buildLivestockExchange({T,g,station:s,scale:WORLD_SCALE,box,mesh,roof,obstacles,makeSign:root=>buildPortalSign(T,root,"Livestock Exchange",{width:4.1,height:.47,y:3.54,depth:2.88}),makeCounterSign:(root,label)=>buildPortalSign(T,root,label,{width:2.23,height:.36,y:2.94,depth:2.66})});
+   renderer.domElement.dataset.livestockBuilding=g.userData.building;
+   renderer.domElement.dataset.livestockCounters=String(hall.counterCount);
+   renderer.domElement.dataset.livestockRoofTiles=String(hall.roofTiles);
+   renderer.domElement.dataset.livestockFacing=String(g.rotation.y);
   }else if(s.room){
    const h=cityRoom(s,WORLD_SCALE),w=h.w,d=h.d,front=h.front,fw=(w-h.doorW)/2,cafe=s.id==="well",walls=[];
    box(g,0,.045,0,w,.12,d,0xb38e65);const boards=cafe?20:21;for(let i=0;i<boards;i++){const color=cafe?0xc6a17b:[0xc09b73,0xb9956d,0xc9a47b,0xc5a17a][i%4];if(cafe)box(g,-w/2+(i+.5)*w/boards,.12,0,w/boards-.025,.025,d-.1,color);else for(let j=0;j<4;j++)box(g,-w/2+(i+.5)*w/boards,.12,-d/2+(j+.5)*d/4,w/boards-.018,.025,d/4-.022,color);}

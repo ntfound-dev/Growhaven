@@ -35,8 +35,8 @@ test("3D entry pages resolve Three.js from the same origin and village startup h
   assert.doesNotMatch(html,/cdn\.jsdelivr\.net\/npm\/three/);
  }
  const village=readFileSync(new URL("../../../app/village.html",import.meta.url),"utf8");
- assert.match(village,/id="village-loading"/);assert.match(village,/src="\.\/pages\/village-entry\.mjs\?rev=livestock-detail2"/);
- const entry=readFileSync(new URL("../../../app/pages/village-entry.mjs",import.meta.url),"utf8");assert.match(entry,/import\("\.\/village\.mjs\?rev=livestock-detail2"\)/);
+ assert.match(village,/id="village-loading"/);assert.match(village,/src="\.\/pages\/village-entry\.mjs\?rev=trade-hall"/);
+ const entry=readFileSync(new URL("../../../app/pages/village-entry.mjs",import.meta.url),"utf8");assert.match(entry,/import\("\.\/village\.mjs\?rev=trade-hall"\)/);
  assert.equal(isFrontendFile("app/assets/three.mjs"),true);
  assert.equal(isFrontendFile("app/assets/three-license.txt"),true);
 });

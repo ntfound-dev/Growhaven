@@ -13,7 +13,7 @@ Public domain: [Growhaven](https://growhaven-pi.vercel.app/). Production revisio
 
 The earlier HTTP 503 occurred at snapshot decoding. The corrected parser supports equivalent validated JSON representations, and Redis preserves the original JSON on new writes. The live test confirms HTTP/Redis connectivity and anonymous chat, not a public two-device visual playtest, live Adena identity, WSS, or capacity. The local Browser V0.1.3 two-scene test passed at [21e7193](https://github.com/ntfound-dev/Growhaven/actions/runs/48937814294).
 
-Remaining release checks: public 3D visual playtest, free-tier command consumption, and real wallet approval before enabling verified identity. WebSocket, reporting, moderation, and social account linking remain gated. No load benchmark runs automatically.
+[Production Village](https://github.com/ntfound-dev/Growhaven/actions/runs/48942378480) passed using two real Chromium sessions against the public game: scene loaded, both guests joined, position snapshot and chat received in the recipient UI, both guests removed. [Browser](https://github.com/ntfound-dev/Growhaven/actions/runs/48942160621) and [Frontend](https://github.com/ntfound-dev/Growhaven/actions/runs/48942160602) passed. A screenshot artifact is available in the Production Village run; no manual screenshot inspection is claimed. Remaining release checks: free-tier command consumption and real wallet approval before enabling verified identity. WebSocket, reporting, moderation, and social account linking remain gated. No load benchmark runs automatically.
 
 ## Realtime safety checkpoint — December 12, 2026 (WITA)
 

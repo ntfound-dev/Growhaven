@@ -15,9 +15,9 @@ async function authRequest(body,fetcher){
 // Call only after an explicit user action; never from an animation or heartbeat.
 export async function verifyPlayerIdentity(walletAddress,{fetcher=fetch,wallet=globalThis.adena,world="v013"}={}){
  const challenge=await authRequest({op:"begin",wallet:walletAddress,world},fetcher);
- if(challenge.signer!==walletAddress||challenge.world!==world)throw Error("Player challenge account mismatch");
+ if(challenge.signer!==walletAddress||challenge.world!==world||!/^[A-Za-z0-9_-]{43}$/.test(challenge.nonce??"")||challenge.data!=="Sign in to Growhaven ("+world+"). No transaction or wallet permission is granted. Nonce: "+challenge.nonce)throw Error("Player challenge account mismatch");
  const proof=await signPlayerChallenge(challenge,{wallet});
  return (await authRequest({op:"finish",nonce:challenge.nonce,proof},fetcher)).character;
 }
-export async function playerIdentityStatus(fetcher=fetch){return (await authRequest({op:"status"},fetcher)).character;}
+export async function playerIdentityStatus(walletAddress,{world="v013",fetcher=fetch}={}){return (await authRequest({op:"status",wallet:walletAddress,world},fetcher)).character;}
 export async function endPlayerIdentity(fetcher=fetch){return (await authRequest({op:"logout"},fetcher)).character;}

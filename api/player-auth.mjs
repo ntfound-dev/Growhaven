@@ -1,3 +1,4 @@
+import {playerRealm} from "../server/player-realms.mjs";
 import {beginPlayerAuth,finishPlayerAuth,readPlayerSession,revokePlayerSession} from "../server/player-auth.mjs";
 import {playerCookieId,playerCookie} from "../server/player-session-cookie.mjs";
 import {playerAuthRateCommand} from "../server/player-auth-rate.mjs";
@@ -17,8 +18,9 @@ export function createPlayerAuthHandler({env=process.env,makeStore=()=>createPre
   let body;
   try{const raw=typeof req.body==="string"?req.body:JSON.stringify(req.body??null);if(Buffer.byteLength(raw)>MAX_BODY)return reply(413,{error:"Request too large"});body=JSON.parse(raw);}catch{return reply(400,{error:"Invalid request"});}
   if(!body||typeof body!=="object"||Array.isArray(body)||!["begin","finish","status","logout"].includes(body.op))return reply(400,{error:"Invalid request"});
-  const fields={begin:["op","wallet","world"],finish:["op","nonce","proof"],status:["op"],logout:["op"]}[body.op];
+  const fields={begin:["op","wallet","world"],finish:["op","nonce","proof"],status:["op","wallet","world"],logout:["op"]}[body.op];
   if(Object.keys(body).some(k=>!fields.includes(k)))return reply(400,{error:"Invalid request"});
+  if(body.op==="status"&&(typeof body.wallet!=="string"||!/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(body.wallet)||!playerRealm(body.world)))return reply(400,{error:"Invalid player scope"});
   const environment=env.VERCEL_ENV==="production"?"production":"preview";
   const id=playerCookieId(req.headers.cookie);
   let store;
@@ -39,7 +41,8 @@ export function createPlayerAuthHandler({env=process.env,makeStore=()=>createPre
    }
    if(body.op==="logout"){if(id)await auth.revokePlayerSession({...config,id});res.setHeader("Set-Cookie",playerCookie());return reply(200,{character:null});}
    const session=await auth.readPlayerSession({...config,id});
-   return reply(200,{character:session?publicCharacter(session.character):null});
+   const p=session?.character;
+   return reply(200,{character:p?.wallet===body.wallet&&p.realm===playerRealm(body.world)?publicCharacter(p):null});
   }catch{return reply(400,{error:"Player verification could not be completed. Try a new challenge."});}
  };
 }

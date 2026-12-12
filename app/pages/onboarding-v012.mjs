@@ -20,14 +20,14 @@ function confirmSheet(message,{title="Confirm in Adena",approve="Open Adena"}={}
 el("confirmation-sheet").addEventListener("cancel",()=>{el("confirmation-sheet").returnValue="cancel";});
 const socialAccounts=mountSocialAccounts(el("social-sheet"),{account:()=>scope?.account,enabled:()=>version==="v013"&&!!p?.character&&typeof globalThis.adena?.SignArbitrary==="function"});
 const playerVerification=mountPlayerVerification(el("social-sheet"),{profile:()=>p?.character,account:()=>scope?.account,world:()=>version,onSessionChange:()=>socialAccounts.refresh(),enabled:()=>["v013","v015"].includes(version)&&typeof globalThis.adena?.SignArbitrary==="function"});
-function openSocial(){playerVerification.sync();el("social-sheet").showModal();void socialAccounts.refresh();}
+function openSocial(){playerVerification.sync();el("social-sheet").showModal();void playerVerification.refresh();void socialAccounts.refresh();}
 el("social-open").onclick=openSocial;
 el("wallet-help").onclick=()=>el("wallet-help-sheet").showModal();
 el("copy-account").onclick=async()=>{if(!scope)return;try{await navigator.clipboard.writeText(scope.account);el("copy-status").textContent="Copied";}catch{el("copy-status").textContent="Copy unavailable";}};
 
 const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed: "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Your adventure has begun":"Your first homestead awaits";
 function render(){
- socialAccounts.sync();
+ socialAccounts.sync();playerVerification.sync();
  const pending=scope?api.pending(scope):null;
  candidate.sync({scope,height:p?.height,readiness:verifiedV015Release,busy,pending:!!pending});
  el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;

@@ -58,3 +58,7 @@ POST /api/social-accounts accepts status, link or unlink for the current verifie
 ## Launcher
 
 The existing Link your accounts dialog uses the shared social account client and controller. Status is read from the server when opened and after explicit wallet verification. Unlink requires a second confirmation. OAuth navigation is restricted to the selected provider's fixed authorization endpoint and the registered local callback. The callback returns to the launcher, which reopens the dialog and reads server status rather than trusting the query string. Wallet changes invalidate displayed account status. No status is persisted in browser storage. V015 linking remains disabled until the cross-release identity policy is approved.
+
+## Session scope hardening
+
+Status requires the current wallet and supported world. A cookie belonging to a different wallet or realm returns no character. The launcher discards stale verification responses after account or realm changes, confirms the session via scoped status after explicit proof, and does not request a signature for a malformed challenge. These checks do not activate the production flag. A real Adena wallet approval is still required.

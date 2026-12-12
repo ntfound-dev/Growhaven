@@ -51,3 +51,15 @@ test("onboarding sheet requires a player confirmation and retains transaction re
 test("loading content stays transparent inside the single timber board",()=>{const css=readFileSync(file("app/styles/entry-ui.css"),"utf8");assert.match(css,/\.entry-screen \.entry-content\{[^}]*background:none/);});
 test("free claim display matches contract grant; paid preview cannot initiate a purchase",async()=>{const {freeStartPack}=await import("../../../../app/player/onboarding-packs.mjs");const contract=readFileSync(file("contracts/gno/world/farm.gno"),"utf8");const claim=contract.match(/func claimFarm\(owner address\)\s*\{[\s\S]*?\n\}/)[0];const expected=[["Coin","coins"],["wheat seeds","seeds"],["corn seeds","cornSeeds"]].map(([name,key])=>({name,quantity:Number(claim.match(new RegExp("\\b"+key+":(\\d+)"))[1])}));assert.deepEqual(freeStartPack.items,expected);assert.equal(freeStartPack.priceGrow,0);const h=readFileSync(file("app/index.html"),"utf8");assert.match(h,/id="start-free"[^>]*checked/);assert.match(h,/id="start-grow"[^>]*disabled/);assert.match(h,/Segera hadir/);const c=readFileSync(file("app/pages/onboarding-v012.mjs"),"utf8");assert.match(c,/el\("claim"\)\.onclick=\(\)=>submit\("Claim"\)/);assert.doesNotMatch(c,/\b(?:BuyPremium|BuyPack|BuyWelcomePack|BuyProfessionPack)\b/);});
 test("onboarding portraits are real distinct files referenced within the creation form",()=>{const h=readFileSync(file("app/index.html"),"utf8"),form=h.match(/<form id="create">[\s\S]*?<\/form>/)[0];assert.match(form,/farmer-male\.webp/);assert.match(form,/farmer-female\.webp/);const male=readFileSync(file("app/assets/farmer-male.webp")),female=readFileSync(file("app/assets/farmer-female.webp"));assert.ok(male.length>0&&female.length>0);assert.notDeepEqual(male,female);});
+
+import {sceneEntryReady} from "../../../../app/ui/scene-reveal.mjs";
+test("entry waits for the registered avatar, not unrelated market reads",()=>{
+ const base={requiresCharacter:true,characterReady:false,identitySettled:false,hasAccount:true,allowGuest:true};
+ assert.equal(sceneEntryReady(base),false);
+ assert.equal(sceneEntryReady({...base,characterReady:true}),true);
+ assert.equal(sceneEntryReady({...base,identitySettled:true}),false);
+ assert.equal(sceneEntryReady({...base,identitySettled:true,pending:true}),true);
+ assert.equal(sceneEntryReady({...base,identitySettled:true,hasAccount:false}),true);
+ assert.equal(sceneEntryReady({...base,hasAccount:false}),false);
+ assert.equal(sceneEntryReady({...base,requiresCharacter:false}),true);
+});

@@ -11,7 +11,7 @@ function fail(){
  if(ready||!loading.isConnected)return;
  loading.dataset.state="error";
  document.getElementById("village-loading-title").textContent="Unable to enter the valley";
- message.textContent="The village could not finish loading. Try again or return to the main menu.";
+ message.textContent="Your character or the valley could not finish loading. Try again or return to the main menu.";
  reload.hidden=false;home.hidden=false;
 }
 reload.addEventListener("click",()=>location.reload());

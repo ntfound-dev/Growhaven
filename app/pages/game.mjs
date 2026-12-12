@@ -34,6 +34,7 @@ import {createFarmerRackReader,carriedFarmerTool} from "../professions/farmer/fa
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud,updateFarmResourceHud} from "../ui/world-hud.mjs?v=hud-layout2";
 import {mountFarmHandbook} from "../ui/farm-handbook.mjs";
 import {mountGameViewport} from "../ui/visible-viewport.mjs?v=ranch18";
+import {sceneEntryReady} from "../ui/scene-reveal.mjs";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedFieldBatch,extraLandCrops} from "../professions/farmer/unified-fields.mjs";
 import * as T from "three";
 import {readAvatar,avatarStyle,createSceneAvatarIdentity} from "../player/player-avatar.mjs";
@@ -963,7 +964,7 @@ function frame(){
  angle=approach(angle,yaw,8,dt);viewPitch=approach(viewPitch,pitch,8,dt);camZoom=approach(camZoom,zoom,5,dt);
  const kx=(keys.has("d")?1:0)-(keys.has("a")?1:0),ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
  const walletBusy=!fullMode&&!!chainWorld?.state().busy;if(walletBusy){if(keys.size||stickId!==null||dragId!==null)clearInput();vx=vz=0;}
- const input=work||chainWork||natureWork||homeBusy()||storageOpen||shopOpen||dialogOpen()||walletBusy?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
+ const input=renderer.domElement.dataset.sceneReady!=="true"||work||chainWork||natureWork||homeBusy()||storageOpen||shopOpen||dialogOpen()||walletBusy?{x:0,z:0}:worldInput(kx+analog.x,ky+analog.y,angle);
  const maxSpeed=(currentRoom?3.0:4.8)*mealSpeed(state,Date.now());
  vx=approach(vx,input.x*maxSpeed,12,dt);vz=approach(vz,input.z*maxSpeed,12,dt);
  for(const h of houses){h.progress=doorStep(h.progress,h.open,dt);h.hinge.rotation.y=h.progress*Math.PI/2;}
@@ -1087,7 +1088,7 @@ function frame(){
  if(now-lastUI>100){lastUI=now;updateLandGuide();farmMap?.update();
  updateCrops(now);ui()}
  farmWeather?.update({enabled:activeWorkspace==="starter",now:Date.now()});
- estatePresence?.tick(performance.now(),dt);meadowWind(performance.now()/1000);const sky=atmosphere.update(camera,performance.now()/1000,{dt,player:player.position,indoors:!!currentRoom});nightLighting.update(sky,player.position,performance.now(),!!currentRoom);if(currentRoom?.lamp)currentRoom.lamp.intensity=6+nightLampStrength(sky.hour)*5;canvas.dataset.skyPhase=sky.phase;canvas.dataset.visualWeather=sky.weather;canvas.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:farm-ready"));}
+ estatePresence?.tick(performance.now(),dt);meadowWind(performance.now()/1000);const sky=atmosphere.update(camera,performance.now()/1000,{dt,player:player.position,indoors:!!currentRoom});nightLighting.update(sky,player.position,performance.now(),!!currentRoom);if(currentRoom?.lamp)currentRoom.lamp.intensity=6+nightLampStrength(sky.hour)*5;canvas.dataset.skyPhase=sky.phase;canvas.dataset.visualWeather=sky.weather;canvas.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"&&sceneEntryReady({requiresCharacter:v012Mode,characterReady:player.visible,hasAccount:!!chainWorld?.state().scope,pending:!!chainWorld?.state().pending})){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:farm-ready"));}
 }
 if(worldMode){
  buildArea="shared";

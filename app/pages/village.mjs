@@ -46,6 +46,7 @@ import {rect,blocked,roomWalls,insideRoom} from "../world/rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "../ui/controls.mjs";
 import {avatarStyle,createSceneAvatarIdentity} from "../player/player-avatar.mjs";
 import {mountGameViewport} from "../ui/visible-viewport.mjs";
+import {sceneEntryReady} from "../ui/scene-reveal.mjs";
 import {mountCameraGestures} from "../ui/camera-gestures.mjs";
 import {createCharacterPortrait} from "../player/character-portrait.mjs";
 import {mountGraphics} from "../ui/graphics.mjs";
@@ -79,7 +80,7 @@ const portalEstate=s=>v012&&!estate&&s?.portal?({well:"chef",workshop:"craftsman
 if(estate){document.body.dataset.estate=estate.role.toLowerCase();document.title="Growhaven | "+estate.title;document.querySelector(".village-header h1").textContent=estate.title;el("return-farm").textContent="Village Gate";el("return-farm").href=releaseVillage(release);el("village-scene").setAttribute("aria-label","Private "+estate.title);document.querySelector(".presence-card").hidden=true;}
 // Preserve the existing presence wire-coordinate range and logical station layout.
 const worldPos=n=>n*WORLD_SCALE, wirePos=n=>Math.max(-11,Math.min(11,n/WORLD_SCALE));
-let syncSceneCosmetics=()=>{},productionPoints=[];
+let syncSceneCosmetics=()=>{},productionPoints=[],startupIdentitySettled=!full;
 const villageWallet=()=>v015?createCandidateSceneAdapter():createWorldWallet({realm,gameplayFactory:async()=>{const sdk=await import("../assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});},wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})});
 const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,atOutdoorProduction:()=>cafeFocus?.productionStation?cafeFocus:null,outdoorProduction:()=>productionPoints,session:full?createVillageSession(villageWallet(),reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:command=>animateConfirmed(command),onChange:()=>{syncSceneCosmetics();renderViews();updateDock();hud.refresh();}});
 const exchange=v012?mountGrowExchange({realm,...(v015?{verifiedActor:verifiedV015Release?.marketActor??null,readiness:v015Readiness}:{}),worldState:()=>trading.state(),connectWorld:()=>trading.connect(),resumeWorld:()=>trading.resume(),syncWorld:()=>trading.sync(),canPublishService:id=>estateCanProduce(trading.state().data,id==="well"?"chef":"craftsman")}):null;
@@ -232,7 +233,7 @@ async function refresh(){
  catch(e){readError=e.message;el("network").textContent="Village temporarily unavailable";}
  finally{busy=false;el("sync").disabled=false;questBoards?.update(data?.leaderboards??null,!!readError);render();renderViews();}
 }
-el("sync").onclick=()=>{void refresh();if(trading.state().pending)el("village-wallet-hud").click();else if(trading.state().scope)void trading.sync();else if(full&&!trading.state().scope&&!trading.state().busy)void trading.resume();};mountTownFeed();renderViews();void refresh();if(full){void trading.resume();const requested=params.get("station"),destination=STATIONS.find(s=>s.id===canonicalVillageStation(requested));if(destination&&v012){startGuide(destination);}else if(destination){choose(destination);if(requested==="kitchen"||requested==="warehouse")trading.setCafeTab(requested==="kitchen"?"cook":"stock");if(destination.id==="assets"&&["land","registry"].includes(params.get("view"))){stationView=params.get("view");trading.setLandView(stationView==="land");renderViews();}setPanel(true);}}
+el("sync").onclick=()=>{void refresh();if(trading.state().pending)el("village-wallet-hud").click();else if(trading.state().scope)void trading.sync();else if(full&&!trading.state().scope&&!trading.state().busy)void trading.resume();};mountTownFeed();renderViews();void refresh();if(full){void trading.resume().catch(error=>console.warn("Growhaven village entry:",error)).finally(()=>{startupIdentitySettled=true;syncSceneCosmetics();});const requested=params.get("station"),destination=STATIONS.find(s=>s.id===canonicalVillageStation(requested));if(destination&&v012){startGuide(destination);}else if(destination){choose(destination);if(requested==="kitchen"||requested==="warehouse")trading.setCafeTab(requested==="kitchen"?"cook":"stock");if(destination.id==="assets"&&["land","registry"].includes(params.get("view"))){stationView=params.get("view");trading.setLandView(stationView==="land");renderViews();}setPanel(true);}}
 async function startScene(){
  const T=await import("three");const scene=new T.Scene();scene.background=new T.Color(0xdce7ca);scene.fog=new T.Fog(0xdce7ca,36,102);
  const renderer=new T.WebGLRenderer({antialias:true});const mobileRender=matchMedia("(pointer:coarse)").matches,renderBudget=createRenderBudget(renderer,{mobile:mobileRender,dpr:devicePixelRatio});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.domElement.tabIndex=-1;el("village-scene").append(renderer.domElement);
@@ -701,7 +702,7 @@ async function startScene(){
  addEventListener("blur",clearMovement);addEventListener("pagehide",clearMovement);document.addEventListener("visibilitychange",()=>{if(document.hidden)clearMovement();});
  mountGameViewport(window,document.body,(width,height)=>{clearMovement();renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();});let last=performance.now();const targetCamera=new T.Vector3(),targetLook=new T.Vector3();let markerX=null,markerY=null,viewYaw=0,router=null,lastRoute=null;document.addEventListener("visibilitychange",()=>renderBudget.reset());
  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(document.hidden||estateVisits.isOpen()){clearMovement();renderBudget.reset();return;}renderBudget.frame(now);
-  const paused=!!exchange?.isOpen()||el("town-feed").open||!el("station-panel").hidden||hud.dialogsOpen();if(paused&&(pointer!==null||pressed.size))clearMovement();
+  const paused=renderer.domElement.dataset.sceneReady!=="true"||!!exchange?.isOpen()||el("town-feed").open||!el("station-panel").hidden||hud.dialogsOpen();if(paused&&(pointer!==null||pressed.size))clearMovement();
   const input=paused?{x:0,z:0}:worldInput(Number(pressed.has("right"))-Number(pressed.has("left"))+analog.x,Number(pressed.has("down"))-Number(pressed.has("up"))+analog.y,viewYaw);
   if(cafeMode&&Math.hypot(input.x,input.z)>.15){stopCafe();if(cafeMode?.kind==="sit")stopCafe();}
   const x=avatar.position.x,z=avatar.position.z,n=cafeMode?{x,z}:moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles,EDGE);
@@ -743,7 +744,9 @@ async function startScene(){
   // Keep the avatar readable even beside tall trees at the outer edge.
   for(const t of treeCrowns)fadeSceneObject(t.crown,canopyOccludes(avatar.position,camera.position,t.x,t.z,t.height,1.85*t.scale)?.23:1,dt);
   if(estateRack){const gear=trading.equipmentPresentation();estateRack.update(gear.items,gear.id,!cafeMode);}
-  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});nightLighting.update(sky,avatar.position,now,!!room);renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.domElement.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}
+  // Poll only during startup: cached/independent character reads can finish before the market and bag.
+  if(renderer.domElement.dataset.sceneReady!=="true")syncSceneCosmetics();
+  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});nightLighting.update(sky,avatar.position,now,!!room);renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.domElement.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){const s=trading.state();if(sceneEntryReady({requiresCharacter:v012,characterReady:avatar.visible,identitySettled:startupIdentitySettled,hasAccount:!!(s.appearanceScope??s.scope)||s.walletIdentity?.state==="connected",pending:!!s.pending,allowGuest:true})){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}}
  }
  requestAnimationFrame(frame);
 }

@@ -35,7 +35,7 @@ function showWalletError(error){
 el("entry-reload").onclick=()=>location.reload();
 async function enterGame(){
  el("entry-recovery").hidden=true;
- showEntry("loading","Loading the valley","Preparing your farm and the village…");
+ showEntry("loading","Loading the valley","Preparing your character and the valley…");
  let timer,readyHandler;
  try{
   const rendered=new Promise((resolve,reject)=>{readyHandler=resolve;addEventListener("growhaven:farm-ready",readyHandler,{once:true});timer=setTimeout(()=>reject(Error("Farm rendering timed out")),25000);});

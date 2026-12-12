@@ -14,3 +14,11 @@ export function revealScene(screen){
  // Safety fallback if a mobile browser drops animationend.
  timer=setTimeout(finish,650);
 }
+
+// The first rendered frame alone is not sufficient for a registered character.
+// Guest browsing and unresolved wallet recovery remain accessible.
+export function sceneEntryReady({requiresCharacter,characterReady,identitySettled=true,hasAccount=false,pending=false,allowGuest=false}){
+ if(!requiresCharacter||characterReady)return true;
+ if(!identitySettled)return false;
+ return !!pending||(!hasAccount&&allowGuest);
+}

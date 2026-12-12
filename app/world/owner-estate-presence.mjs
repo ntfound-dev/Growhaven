@@ -22,12 +22,12 @@ export function mountOwnerEstatePresence({T,scene,edge,position,yaw,parts,adornm
   if(!status){status=doc.createElement("span");status.setAttribute("role","status");host.append(status);}
  }
  button.textContent="Join estate guests";button.disabled=true;button.setAttribute("aria-pressed","false");status.textContent="Solo";
- const peers=createEstatePeers(T,scene,edge);let account=null,client=null;
+ const peers=createEstatePeers(T,scene,edge);let account=null,client=null,verifiedChat=false;
  const bubble=localNode?createChatBubble(T,localNode):null;
- const composer=mountLocalChat(host,{client:()=>client,onMute:value=>peers.mute(value)});
+ const composer=mountLocalChat(host,{client:()=>client,onIdentity:value=>{verifiedChat=value;},onMute:value=>peers.mute(value)});
  function stop(){client?.stop();client=null;account=null;peers.clear();bubble?.clear();composer.sync();button.textContent="Join estate guests";button.setAttribute("aria-pressed","false");status.textContent="Solo";}
  button.onclick=()=>{const current=estatePresenceOwner(scope());if(!current)return;if(client?.active()){stop();return;}stop();account=current;
-  client=presenceFactory({world:"v015",estateOwner:account,onVisitors:peers.update,onChat:message=>{if(message)bubble?.update(message);else bubble?.clear();},onStatus:message=>{composer.sync();status.textContent=message;button.textContent=client?.active()?"Leave estate guests":"Join estate guests";button.setAttribute("aria-pressed",String(!!client?.active()));}});client.start();};
+  client=presenceFactory({world:"v015",estateOwner:account,identityWallet:()=>verifiedChat?estatePresenceOwner(scope())??"":null,onVisitors:peers.update,onChat:message=>{if(message)bubble?.update(message);else bubble?.clear();},onStatus:message=>{composer.sync();status.textContent=message;button.textContent=client?.active()?"Leave estate guests":"Join estate guests";button.setAttribute("aria-pressed",String(!!client?.active()));}});client.start();};
  const hide=()=>{if(doc.hidden)stop();};doc.addEventListener("visibilitychange",hide);globalThis.addEventListener("pagehide",stop);
  return {tick(now,dt){const current=estatePresenceOwner(scope());if(account&&account!==current)stop();button.disabled=!current;if(!client?.active())return;
   const wire=estateWirePosition(position(),edge);void client.tick(wire.x,wire.z,now,()=>presenceAppearance(yaw(),parts,adornments?.(),activity?.()??"idle"));

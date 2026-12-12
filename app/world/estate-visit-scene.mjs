@@ -126,8 +126,9 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
  const peers=createEstatePeers(T,scene,edge-.5),local=peers.createLocal(gender),player=local.node;
  const join=dialog.querySelector(".visit-presence-toggle"),presenceNote=dialog.querySelector(".visit-presence-status");
  const bubble=createChatBubble(T,player);
- const composer=mountLocalChat(join.parentElement,{client:()=>presence,onMute:value=>peers.mute(value)});
- const presence=presenceFactory({world:"v015",estateOwner:view.owner,onVisitors:peers.update,onChat:message=>{if(message)bubble.update(message);else bubble.clear();},onStatus:message=>{composer.sync();
+ let verifiedChat=false;
+ const composer=mountLocalChat(join.parentElement,{client:()=>presence,onIdentity:value=>{verifiedChat=value;},onMute:value=>peers.mute(value)});
+ const presence=presenceFactory({world:"v015",estateOwner:view.owner,identityWallet:()=>verifiedChat?view.visitor:null,onVisitors:peers.update,onChat:message=>{if(message)bubble.update(message);else bubble.clear();},onStatus:message=>{composer.sync();
   presenceNote.textContent=message;join.textContent=presence.active()?"Leave shared guests":"Join shared guests";join.setAttribute("aria-pressed",String(presence.active()));
  }});
  join.onclick=()=>{if(isCurrent())presence.active()?presence.stop():presence.start();};

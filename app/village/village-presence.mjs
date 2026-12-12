@@ -33,5 +33,5 @@ export function createPresence({send=async body=>{
   }catch(e){if(stamp===generation){stop(false);onStatus(e.message+" · Solo mode");}}
   finally{inflight=false;}
  }
- return {start,stop,tick,active:()=>!!token,say(value){const text=chatText(value);if(!token||!text||queuedChat)return false;const wallet=identityWallet();if(wallet!==null&&(world!=="v013"||typeof wallet!=="string"||!/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(wallet)))return false;queuedChat={text,wallet};return true;}};
+ return {start,stop,tick,active:()=>!!token,say(value){const text=chatText(value);if(!token||!text||queuedChat)return false;const wallet=identityWallet();if(wallet!==null&&(!["v013","v015"].includes(world)||typeof wallet!=="string"||!/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(wallet)))return false;queuedChat={text,wallet};return true;}};
 }

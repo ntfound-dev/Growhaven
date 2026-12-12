@@ -36,3 +36,16 @@ test("nonce can create one server session; wrong origin and proof fail closed",a
  assert.equal(await readPlayerSession({...config,id:session.id,origin:"https://other.example"}),null);
  await revokePlayerSession({...config,id:session.id});assert.equal(await readPlayerSession({...config,id:session.id}),null);
 });
+
+import {playerRealm,activePlayerRealm} from "../../../server/player-realms.mjs";
+import {WORLD_V015_REALM} from "../../../app/chain/onboarding-v015.mjs";
+import {readPlayerCharacter} from "../../../server/player-auth.mjs";
+test("realm selection follows audited release gate and exact blockchain query",async()=>{
+ assert.equal(playerRealm("v013"),SOCIAL_REALM);assert.equal(playerRealm("v015"),null);
+ assert.equal(playerRealm("v015",{world:"live",market:"live",marketInitialized:true}),WORLD_V015_REALM);
+ assert.equal(activePlayerRealm(WORLD_V015_REALM),false);assert.equal(playerRealm("fake"),null);
+ const calls=[],rpc={status:async()=>({chainId:"onyx-1",height:123}),queryRealm:async(...args)=>{calls.push(args);return '("uncreated" string)';}};
+ await assert.rejects(readPlayerCharacter(wallet,WORLD_V015_REALM,rpc));assert.equal(calls.length,0);
+ await assert.rejects(readPlayerCharacter(wallet,SOCIAL_REALM,rpc));assert.deepEqual(calls,[[SOCIAL_REALM,"CharacterProfile",wallet]]);
+ await assert.rejects(beginPlayerAuth({wallet,origin,environment:"test",world:"v015",store:async()=>{throw Error("must not write");}}),/realm unavailable/);
+});

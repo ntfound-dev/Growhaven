@@ -13,9 +13,9 @@ async function authRequest(body,fetcher){
  const value=await response.json();if(!response.ok)throw Error(value.error??"Player verification unavailable");return value;
 }
 // Call only after an explicit user action; never from an animation or heartbeat.
-export async function verifyPlayerIdentity(walletAddress,{fetcher=fetch,wallet=globalThis.adena}={}){
- const challenge=await authRequest({op:"begin",wallet:walletAddress},fetcher);
- if(challenge.signer!==walletAddress)throw Error("Player challenge account mismatch");
+export async function verifyPlayerIdentity(walletAddress,{fetcher=fetch,wallet=globalThis.adena,world="v013"}={}){
+ const challenge=await authRequest({op:"begin",wallet:walletAddress,world},fetcher);
+ if(challenge.signer!==walletAddress||challenge.world!==world)throw Error("Player challenge account mismatch");
  const proof=await signPlayerChallenge(challenge,{wallet});
  return (await authRequest({op:"finish",nonce:challenge.nonce,proof},fetcher)).character;
 }

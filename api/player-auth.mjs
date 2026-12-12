@@ -17,7 +17,7 @@ export function createPlayerAuthHandler({env=process.env,makeStore=()=>createRed
   let body;
   try{const raw=typeof req.body==="string"?req.body:JSON.stringify(req.body??null);if(Buffer.byteLength(raw)>MAX_BODY)return reply(413,{error:"Request too large"});body=JSON.parse(raw);}catch{return reply(400,{error:"Invalid request"});}
   if(!body||typeof body!=="object"||Array.isArray(body)||!["begin","finish","status","logout"].includes(body.op))return reply(400,{error:"Invalid request"});
-  const fields={begin:["op","wallet"],finish:["op","nonce","proof"],status:["op"],logout:["op"]}[body.op];
+  const fields={begin:["op","wallet","world"],finish:["op","nonce","proof"],status:["op"],logout:["op"]}[body.op];
   if(Object.keys(body).some(k=>!fields.includes(k)))return reply(400,{error:"Invalid request"});
   const environment=env.VERCEL_ENV==="production"?"production":"preview";
   const id=playerCookieId(req.headers.cookie);
@@ -30,7 +30,7 @@ export function createPlayerAuthHandler({env=process.env,makeStore=()=>createRed
   }catch{return reply(503,{error:"Player verification unavailable"});}
   const config={origin,environment,store};
   try{
-   if(body.op==="begin")return reply(200,await auth.beginPlayerAuth({...config,wallet:body.wallet}));
+   if(body.op==="begin")return reply(200,await auth.beginPlayerAuth({...config,wallet:body.wallet,world:body.world}));
    if(body.op==="finish"){
     const session=await auth.finishPlayerAuth({...config,nonce:body.nonce,proof:body.proof});
     // Replacing a login invalidates the previous browser session.

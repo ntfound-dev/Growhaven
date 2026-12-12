@@ -1,6 +1,6 @@
 import {verifyPlayerIdentity,endPlayerIdentity} from "../chain/player-auth-client.mjs";
 // Optional, explicit wallet proof. No login attempts on render or page load.
-export function mountPlayerVerification(root,{profile,account,enabled,verify=verifyPlayerIdentity,logout=endPlayerIdentity}){
+export function mountPlayerVerification(root,{profile,account,enabled,world=()=>"v013",verify=verifyPlayerIdentity,logout=endPlayerIdentity}){
  const doc=root.ownerDocument,section=doc.createElement("section"),note=doc.createElement("p"),button=doc.createElement("button"),end=doc.createElement("button");
  section.hidden=true;note.setAttribute("role","status");button.type=end.type="button";button.textContent="Verify player identity";end.textContent="End verified session";section.append(note,button,end);root.prepend(section);
  let busy=false;
@@ -8,7 +8,7 @@ export function mountPlayerVerification(root,{profile,account,enabled,verify=ver
  async function run(action){
   if(busy)return;const wallet=account(),id=profile()?.id;if(!enabled()||!wallet||!id)return;busy=true;button.disabled=end.disabled=true;
   try{
-   if(action==="verify"){const result=await verify(wallet);if(account()!==wallet||profile()?.id!==id||result?.playerId!==id){await logout();throw Error("Account changed");}note.textContent="Verified · GH-"+result.playerId+" · "+result.username;}
+   if(action==="verify"){const result=await verify(wallet,{world:world()});if(account()!==wallet||profile()?.id!==id||result?.playerId!==id){await logout();throw Error("Account changed");}note.textContent="Verified · GH-"+result.playerId+" · "+result.username;}
    else{await logout();note.textContent="Verified session ended.";}
   }catch{note.textContent="Verification unavailable. Check Adena or continue playing anonymously.";}
   finally{busy=false;button.disabled=end.disabled=false;}

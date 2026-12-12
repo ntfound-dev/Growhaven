@@ -380,3 +380,22 @@ test("public garden shrubs batch pointed foliage and stay within their reserved 
   }
  }
 });
+
+import {buildCivicHall,civicDoorObstacles,civicDoorTarget} from "../../../app/world/civic-hall.mjs";
+import {moveVillage} from "../../../app/village/village-movement.mjs";
+import {createGableRoof} from "../../../app/world/scene-meshes.mjs";
+test("Civic Hall has a real lobby, safe double doors and a clear central aisle",()=>{
+ const ctx=sceneFixture(),g=ctx.group(0,0),obstacles=[];
+ const hall=buildCivicHall({...ctx,g,station:{x:0,z:0},roof:createGableRoof(ctx.T,ctx.mesh),obstacles});
+ const h=hall.h,front=h.front;
+ assert.equal(hall.top.isGroup,true);assert.ok(hall.top.children.length>12);
+ assert.equal(civicDoorTarget(h,0,front+1),true);assert.equal(civicDoorTarget(h,0,front+3),false);
+ const closed=moveVillage(0,front+.8,0,-1.6,[...obstacles,...civicDoorObstacles(h)],26.4);assert.ok(closed.z>front);
+ for(let i=0;i<10;i++)hall.updateDoor(0,front+.8,.05);
+ assert.equal(h.progress,1);
+ const entered=moveVillage(0,front+.8,0,-3,[...obstacles,...civicDoorObstacles(h)],26.4);assert.ok(entered.z<front-.8);
+ assert.equal(civicDoorTarget(h,entered.x,entered.z),true);
+ const exit=moveVillage(entered.x,entered.z,0,3,[...obstacles,...civicDoorObstacles(h)],26.4);assert.ok(exit.z>front);
+ const side=moveVillage(0,0,5,0,obstacles,26.4);assert.ok(side.x<2.2);
+ for(let i=0;i<10;i++)hall.updateDoor(0,front+3,.05);assert.equal(h.progress,0);
+});

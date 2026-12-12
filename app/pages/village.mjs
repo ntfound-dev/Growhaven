@@ -1,3 +1,4 @@
+import {buildCivicHall} from "../world/civic-hall.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
@@ -365,6 +366,10 @@ async function startScene(){
    g.rotation.y=s.yaw??0;
     for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);const p=gatePost(s,a);obstacles.push(rect(p.x,p.z,s.yaw?.8:.7,s.yaw?.7:.8));}
    box(g,0,3.1,0,4,.4,.85,s.color);roof(g,4.4,1.5,3.3,s.color);buildPortalLanterns(g,box,1.65,2.5);buildPortalSign(T,g,s.name,{width:3.5,height:.5,y:3.1,depth:.46});
+  }else if(s.id==="ranks"&&v012&&!estate){
+   const hall=buildCivicHall({T,station:s,scale:WORLD_SCALE,g,box,mesh,roof,obstacles,makeSign:facade=>{const mount=new T.Group();mount.position.z=2.4;facade.add(mount);buildPortalSign(T,mount,"Civic Hall",{width:2.25,height:.44,y:3.15,depth:.18});}});
+   cityInteriors.push(hall);animate.push(hall.updateClock);renderer.domElement.dataset.civicHall="two-storey";
+   flowers(x-3.65,z+1.2,Math.PI/2,1.65);flowers(x+3.65,z+1.2,Math.PI/2,1.65);
   }else if(s.room){
    const h=cityRoom(s,WORLD_SCALE),w=h.w,d=h.d,front=h.front,fw=(w-h.doorW)/2,cafe=s.id==="well",walls=[];
    box(g,0,.045,0,w,.12,d,0xb38e65);const boards=cafe?20:21;for(let i=0;i<boards;i++){const color=cafe?0xc6a17b:[0xc09b73,0xb9956d,0xc9a47b,0xc5a17a][i%4];if(cafe)box(g,-w/2+(i+.5)*w/boards,.12,0,w/boards-.025,.025,d-.1,color);else for(let j=0;j<4;j++)box(g,-w/2+(i+.5)*w/boards,.12,-d/2+(j+.5)*d/4,w/boards-.018,.025,d/4-.022,color);}
@@ -719,7 +724,10 @@ async function startScene(){
   const paused=renderer.domElement.dataset.sceneReady!=="true"||!!exchange?.isOpen()||el("town-feed").open||!el("station-panel").hidden||hud.dialogsOpen();if(paused&&(pointer!==null||pressed.size))clearMovement();
   const input=paused?{x:0,z:0}:worldInput(Number(pressed.has("right"))-Number(pressed.has("left"))+analog.x,Number(pressed.has("down"))-Number(pressed.has("up"))+analog.y,viewYaw);
   if(cafeMode&&Math.hypot(input.x,input.z)>.15){stopCafe();if(cafeMode?.kind==="sit")stopCafe();}
-  const x=avatar.position.x,z=avatar.position.z,n=cafeMode?{x,z}:moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,obstacles,EDGE);
+  const x=avatar.position.x,z=avatar.position.z,civic=cityInteriors.find(r=>r.id==="ranks");
+  const doorBlocks=civic?.updateDoor(x,z,dt)??[];
+  const n=cafeMode?{x,z}:moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,doorBlocks.length?[...obstacles,...doorBlocks]:obstacles,EDGE);
+  if(civic){renderer.domElement.dataset.civicDoor=String(civic.h.progress);renderer.domElement.dataset.civicInside=String(insideRoom(civic.h,n.x,n.z));}
   avatar.position.x=n.x;avatar.position.z=n.z;
   if(cafeMode)cafePose(now,dt);else gait(avatarRig,avatar,n.x-x,n.z-z,dt,now);
   const sleeping=cafeMode?.kind==="home-sleep",sleepAmount=sleeping?Math.max(0,Math.min(1,-avatarRig.body.rotation.x/(Math.PI/2))):0;

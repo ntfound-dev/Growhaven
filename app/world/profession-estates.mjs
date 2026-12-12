@@ -1,3 +1,4 @@
+import {civicHallRoom} from "./civic-hall.mjs";
 import {releaseVillage} from "../chain/release-route.mjs";
 // Pure layout, routing and access rules; no renderer or wallet dependencies.
 import {WORLD_LIMIT,insideRoom} from "./rooms.mjs";
@@ -27,6 +28,7 @@ export function professionScene(full,v012,id){
  const stations=estate?estate.stations:villageStations(true).map(s=>publicProfessionGates.find(g=>g.id===s.id)??(["market","quests","ranks"].includes(s.id)?Object.freeze({...s,name:s.id==="ranks"?"Civic Hall":s.name,x:s.id==="market"?-7:s.id==="ranks"?7:0,z:-8.5}):s));
  const approach=s=>s.portal?gateApproach(s, s.yaw?1.7:1.5):s.home?{x:s.x*ESTATE_SCALE,z:s.z*ESTATE_SCALE+3.6}:stationApproach(s,ESTATE_SCALE);
  const near=(x,z)=>{
+  if(publicGates){const civic=stations.find(s=>s.id==="ranks");if(insideRoom(civicHallRoom(civic,ESTATE_SCALE),x,z))return civic;}
   for(const s of stations)if(s.room&&insideRoom(roomFor(s),x,z))return s;
   let best=null,dist=2.65;
   for(const s of stations){if(s.room)continue;const p=approach(s),half=!estate&&["market","ranks","assets"].includes(s.id)?2.7:!estate&&s.id==="quests"?1.8:0,d=Math.hypot(Math.max(0,Math.abs(x-p.x)-half),z-p.z);if(d<=dist){best=s;dist=d;}}return best;
@@ -43,7 +45,7 @@ export function professionScene(full,v012,id){
   }
   return list;
  })();
- const map=estate?stations.map(s=>{const h=s.room?roomFor(s):{w:4.2,d:1.5};return {id:s.id,label:s.id==="farm"?"Village":s.id==="home"?"Home":s.id==="well"?"Kitchen":"Workshop",x:50+s.x*ESTATE_SCALE/ESTATE_EDGE*43,y:50+s.z*ESTATE_SCALE/ESTATE_EDGE*43,w:h.w/ESTATE_EDGE*43,d:h.d/ESTATE_EDGE*43,color:"#"+s.color.toString(16).padStart(6,"0"),room:!!s.room};}):villageMapStations(true).map(m=>{const s=stations.find(s=>s.id===m.id);return {...m,x:50+s.x/11*43,y:50+s.z/11*43,...(s.portal?{room:false,portal:true,label:s.name,w:3,d:7}:{} )};});
+ const map=estate?stations.map(s=>{const h=s.room?roomFor(s):{w:4.2,d:1.5};return {id:s.id,label:s.id==="farm"?"Village":s.id==="home"?"Home":s.id==="well"?"Kitchen":"Workshop",x:50+s.x*ESTATE_SCALE/ESTATE_EDGE*43,y:50+s.z*ESTATE_SCALE/ESTATE_EDGE*43,w:h.w/ESTATE_EDGE*43,d:h.d/ESTATE_EDGE*43,color:"#"+s.color.toString(16).padStart(6,"0"),room:!!s.room};}):villageMapStations(true).map(m=>{const s=stations.find(s=>s.id===m.id);return {...m,x:50+s.x/11*43,y:50+s.z/11*43,...(s.portal?{room:false,portal:true,label:s.name,w:3,d:7}:s.id==="ranks"?{w:6.2/(11*ESTATE_SCALE)*43,d:4.8/(11*ESTATE_SCALE)*43,label:"Civic Hall"}:{} )};});
  const zone=(x,z)=>{if(!estate)return publicGates?"food":cafeZone(x,z,ESTATE_SCALE);const h=cityRoom(stations[0]),dx=x-h.x,dz=z-h.z;return dx<-1.25&&dz<-1?"cook":dx>1.5&&dz<-2.6?"drinks":dx>1.5?"stock":"food";};
  return {estate,stations,roads,map,fountain:estate?.fountain??villageFountain(true),edge:estate?ESTATE_EDGE:11*ESTATE_SCALE,near,approach,zone};
 }

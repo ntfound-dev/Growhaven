@@ -112,3 +112,5 @@ Active Gno feature modules are starter, progression and onboarding. The new rele
 ## Economy candidate — December 13, 2026
 
 [Run 49010656263](https://github.com/ntfound-dev/Growhaven/actions/runs/49010656263): unsigned Onyx preflight passed for V0.1.5.5; signed local onboarding failed during Gno preprocessing because the farm struct still had 129 effective fields (limit 128). The array-based budget has been replaced by a named budget inside the existing player state. Runtime tests must pass before any deployment. No broadcast or frontend activation is authorized.
+
+The next provisional calibration adjusts Rancher products, dependent Chef meals and basic workshop goods together. Candidate tests cover both NPC channel orderings, exact gross budget, oversize rejection, UTC rollover, price spread, and selected healthy feed and material margins. No public deployment or equal-workload claim is authorized.

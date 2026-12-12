@@ -52,11 +52,11 @@ export function buildChickenCoop(T,root,block){
  const birds=HEN_NESTS.map((n,i)=>{
   const g=group(root,n.x,0,11.9),body=group(g),color=[0xf3e6d4,0xb77943,0xead3a5][i],dark=[0xd0bfa4,0x805033,0xb88f57][i];
   shape(body,color,0,.36,0,.28,.31,.43);shape(body,dark,0,.39,-.35,.16,.21,.28).rotation.x=-.5;
-  const head=group(body,0,.54,.25);shape(head,color,0,.08,.04,.17,.20,.17);shape(head,0xdfab47,0,.035,.22,.075,.045,.12);
-  for(const side of [-1,1]){shape(head,0x302b25,side*.126,.12,.10,.028,.035,.026);shape(body,dark,side*.22,.38,-.02,.13,.19,.27);}
+  const wings=[];const head=group(body,0,.54,.25);shape(head,color,0,.08,.04,.17,.20,.17);shape(head,0xdfab47,0,.035,.22,.075,.045,.12);
+  for(const side of [-1,1]){shape(head,0x302b25,side*.126,.12,.10,.028,.035,.026);wings.push(shape(body,dark,side*.22,.38,-.02,.13,.19,.27));}
   for(let j=0;j<3;j++)shape(head,0xb84e3f,0,.25+j%2*.04,-.05+j*.065,.065,.10,.055);
   const feet=[-1,1].map(side=>{const leg=group(body,side*.10,.21,0);shape(leg,0xd5a34b,0,-.09,0,.035,.12,.035);shape(leg,0xd5a34b,0,-.19,.05,.085,.025,.095);return leg;});
-  return {g,body,head,feet,n,i,nest:{x:n.x,z:11.9,phase:"yard"},dropAt:8+i*4,squatUntil:0};
+  return {g,body,head,wings,feet,n,i,nest:{x:n.x,z:11.9,phase:"yard"},dropAt:8+i*4,squatUntil:0};
  });
  let preview=false,samples=[],assets=[],start=null,now=0,flock=null,flockUntil=0,liveCare=null;
  function setLiveCare(data){liveCare=data;}
@@ -68,6 +68,8 @@ export function buildChickenCoop(T,root,block){
   if(start===null)start=t;const next=t-start,dt=Math.min(.12,Math.max(0,next-now));now=next;if(now>=flockUntil)flock=null;
   let food=false,water=false;
   for(const b of birds){const i=b.i,a=assets[i],s=status(i);const care=liveCare?.animals?.find(x=>x.id===a?.id)?.status;const count=preview?s?.eggs??0:a&&a.price===0&&a.ready>0&&a.ready<=Date.now()/1000?(care?.legacy?2:care?2:0):0;eggs[i].visible=b.g.visible&&count>0;eggs[i].children.forEach((e,j)=>e.visible=j<count);if(!b.g.visible)continue;
+   const flap=Math.pow(Math.max(0,Math.cos(now*.78+i*2)),16)*Math.sin(now*23);
+   b.wings[0].rotation.z=.5*flap;b.wings[1].rotation.z=-.5*flap;
    const mode=preview?s.state:"idle",routine=henRoutine(now,i,mode,count,flock);food=food||(preview?s.hunger<72||routine==="eat":!!care&&care.fed>Date.now()/1000);water=water||(preview?s.thirst<72||routine==="drink":(liveCare?.water??0)>0);
    const target=routine==="eat"?HEN_FEED:routine==="drink"?HEN_WATER:null;
    if(b.nest.phase==="yard"){b.nest.x=b.g.position.x;b.nest.z=b.g.position.z;}

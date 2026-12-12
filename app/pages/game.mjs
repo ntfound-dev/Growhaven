@@ -1176,7 +1176,14 @@ function frame(){
  player.position.y=approach(player.position.y,currentRoom?.10:onBed?.18:0,12,dt);
  warehouse?.ranchRack?.update(ranchEquipment,carriedRanchId,activeWorkspace==="rancher"&&!ranchWork&&!homeBusy());
  updateCarriedModel?.(carriedFarmerTool(farmerEquipment,carriedFarmerId),activeWorkspace==="starter"&&!work&&!chainWork&&!natureWork&&!ranchWork&&!homeBusy());
- updateBasket();if(homeBusy()){basket.visible=false;straps.visible=false;}particleFrame(dt);updateNature(performance.now()/1000,Date.now(),dt);if(activeLayer("irrigation"))updatePond(performance.now()/1000);if(activeLayer("rancher")){if(fullMode)ranchScene.update(performance.now()/1000,player.position,camera.position);else updateHens(performance.now()/1000,Date.now());}for(let i=0;i<merchants.length;i++)merchants[i].rotation.z=Math.sin(performance.now()*.0013+i)*.012;
+ updateBasket();if(homeBusy()){basket.visible=false;straps.visible=false;}particleFrame(dt);updateNature(performance.now()/1000,Date.now(),dt);if(activeLayer("irrigation"))updatePond(performance.now()/1000);if(activeLayer("rancher")){if(fullMode)ranchScene.update(performance.now()/1000,player.position,camera.position);else updateHens(performance.now()/1000,Date.now());}for(const npc of merchants){
+  const arm=npc.userData.wave;if(!arm)continue;
+  npc.parent.worldToLocal(contact.copy(player.position)).sub(npc.position);
+  const near=contact.lengthSq()<16,time=performance.now()*.001;
+  npc.rotation.y+=angleDelta(npc.rotation.y,near?Math.atan2(contact.x,contact.z):Math.PI)*(1-Math.exp(-dt*6));
+  npc.rotation.z=.012*Math.sin(time*1.3+npc.id);
+  arm.rotation.z=approach(arm.rotation.z,near?2.35+.28*Math.sin(time*8):.05,8,dt);
+ }
  updateFarmCamera({camera,player,body,seatScene,sleepScene,currentRoom,camZoom,angle,pitch:viewPitch,desired,focus,houses,forest,woodTrees,state,dt});canvas.dataset.cameraPitch=String(viewPitch);
  target=nearest();ring.visible=!!target&&!work&&!natureWork&&(!networkMode||!!available());if(target){ring.position.set(target.x,target.type==="door"?.13:target.type==="plot"?.24:.13,target.z);ring.scale.setScalar((target.type==="expand"?1.35:1)*(1+.035*Math.sin(performance.now()*.004)))}
  const now=Date.now();

@@ -795,7 +795,7 @@ async function startScene(){
   const sleeping=cafeMode?.kind==="home-sleep",sleepAmount=sleeping?Math.max(0,Math.min(1,-avatarRig.body.rotation.x/(Math.PI/2))):0;
   avatarRig.eyes.setClosed(sleepAmount>.75);for(const r of cityInteriors)r.quilt?.setCoverage(quiltCoverage(sleepAmount));renderer.domElement.dataset.quiltCoverage=String(quiltCoverage(sleepAmount));
   if(estatePresence)estatePresence.tick(now,dt);else void presence.tick(wirePos(avatar.position.x),wirePos(avatar.position.z),now,v015?presenceAppearance(avatar.rotation.y,avatarRig.parts,sceneCosmetics.adornments()):undefined);
-  localBubble.tick(now);for(const v of visitors.values()){v.chat?.tick(now);const k=Math.min(1,dt*3),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);if(Number.isFinite(v.yaw)&&Math.hypot(dx,dz)<.005)v.node.rotation.y+=angleDelta(v.node.rotation.y,v.yaw)*(1-Math.exp(-dt*10));}
+  localBubble.tick(now);for(const v of visitors.values()){v.chat?.tick(now);const k=1-Math.exp(-dt*4),dx=(v.x-v.node.position.x)*k,dz=(v.z-v.node.position.z)*k;v.node.position.x+=dx;v.node.position.z+=dz;gait(v.rig,v.node,dx,dz,dt,now);if(Number.isFinite(v.yaw)&&Math.hypot(dx,dz)<.08*dt)v.node.rotation.y+=angleDelta(v.node.rotation.y,v.yaw)*(1-Math.exp(-dt*10));}
   const room=cityInteriors.find(r=>insideRoom(r.h,avatar.position.x,avatar.position.z));for(const r of cityInteriors){
    const inside=r===room;fadeSceneObject(r.top,inside?0:1,dt);fadeSceneObject(r.ceiling,inside?0:1,dt);
    for(const m of [...r.walls,...r.exterior]){

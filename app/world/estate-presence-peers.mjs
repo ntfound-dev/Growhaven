@@ -19,12 +19,10 @@ export function createEstatePeers(T,scene,edge){
  const mesh=(p,g,c,x,y,z)=>{const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c}));m.position.set(x,y,z);p.add(m);return m;};
  const box=(p,x,y,z,w,h,d,c)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z);
  function peer(target,shirt=0x798eae){
-  const node=new T.Group(),body=new T.Group();node.add(body);scene.add(node);node.position.set(target.x,0,target.z);
-  const parts={top:[box(body,0,.88,0,.55,.7,.36,shirt)],head:[mesh(body,new T.CylinderGeometry(.33,.39,.1,12),0xdbb46a,0,1.58,0)],bottom:[],feet:[]},legs=[],arms=[];
-  mesh(body,new T.SphereGeometry(.3,10,8),0xe0a879,0,1.43,0);
-  for(const x of [-.15,.15]){const leg=new T.Group();leg.position.set(x,.64,0);body.add(leg);legs.push(leg);parts.bottom.push(box(leg,0,-.20,0,.22,.4,.24,0x344a51));parts.feet.push(box(leg,0,-.49,.05,.25,.15,.32,0x604936));}
-  for(const x of [-.39,.39]){const arm=new T.Group();arm.position.set(x,1.1,0);body.add(arm);arms.push(arm);box(arm,0,-.24,0,.18,.44,.21,0xe2a778);}
-  return {node,body,parts,legs,arms,target,yaw:null};
+  const node=new T.Group();scene.add(node);node.position.set(target.x,0,target.z);
+  const rig=buildFarmAvatarRig({T,player:node,avatar:{...avatarStyle("male"),shirt},box,mesh,
+   ball:(p,x,y,z,r,c)=>mesh(p,new T.IcosahedronGeometry(r,1),c,x,y,z)});
+  return {...rig,node,parts:rig.cosmeticParts,target,yaw:null,phase:0};
  }
  function remove(id,p){p.chat?.clear();p.rig?.destroy();scene.remove(p.node);p.node.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});peers.delete(id);}
  function update(list){
@@ -38,7 +36,11 @@ export function createEstatePeers(T,scene,edge){
 
  function pose(p,now,walking){const motion=presencePose(p.activity??"idle",now,walking);p.body.rotation.x=motion.tilt;for(let i=0;i<2;i++){p.legs[i].rotation.x=motion.legs[i];p.arms[i].rotation.x=motion.arms[i];}}
  function tick(now,dt){
-  for(const p of peers.values()){p.chat?.tick(now);const k=Math.min(1,Math.max(0,dt)*3),dx=(p.target.x-p.node.position.x)*k,dz=(p.target.z-p.node.position.z)*k;p.node.position.x+=dx;p.node.position.z+=dz;const walking=Math.hypot(dx,dz)>.005;if(walking)p.node.rotation.y=Math.atan2(dx,dz);else if(p.yaw!==null)p.node.rotation.y=p.yaw;pose(p,now,walking);}
+  for(const p of peers.values()){p.chat?.tick(now);const k=1-Math.exp(-Math.max(0,dt)*4),dx=(p.target.x-p.node.position.x)*k,dz=(p.target.z-p.node.position.z)*k;p.node.position.x+=dx;p.node.position.z+=dz;const distance=Math.hypot(dx,dz),walking=distance>.08*dt;
+   const yaw=walking?Math.atan2(dx,dz):p.yaw;
+   if(yaw!==null){const delta=yaw-p.node.rotation.y;p.node.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*12));}
+   p.expression(now/1000);pose(p,now,walking);
+   if(walking){p.phase+=distance*3.65;for(let i=0;i<2;i++)p.legs[i].rotation.x=(i?1:-1)*Math.sin(p.phase)*.58*Math.min(1,distance/(dt*3));}}
  }
  return {createLocal:gender=>{const node=new T.Group();scene.add(node);node.visible=gender==="female"||gender==="male";const rig=buildFarmAvatarRig({T,player:node,avatar:avatarStyle(gender),box,mesh,ball:(p,x,y,z,r,c)=>mesh(p,new T.IcosahedronGeometry(r,1),c,x,y,z)});return {...rig,node,parts:rig.cosmeticParts};},pose,update,tick,mute(value){muted=value;if(value)for(const p of peers.values())p.chat?.clear();},clear:()=>update([])};
 }

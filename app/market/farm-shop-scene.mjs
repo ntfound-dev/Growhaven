@@ -44,7 +44,11 @@ export function createFarmShopScene({T,group,box,ball,mesh,eggModel,networkMode,
   const npc=new T.Group();n.add(npc);npc.position.set(.55,0,.12);npc.rotation.y=Math.PI;
   box(npc,0,.90,0,.61,.72,.40,trim);ball(npc,0,1.46,0,.30,0xe0ae83);
   for(const x of [-.15,.15])box(npc,x,.34,0,.22,.54,.24,0x594c3d);
-  for(const x of [-.40,.40])box(npc,x,.87,0,.19,.55,.21,0xd6a17a);
+  for(const x of [-.40,.40]){
+   const arm=new T.Group();npc.add(arm);arm.position.set(x,1.12,0);
+   box(arm,0,-.25,0,.19,.55,.21,0xd6a17a);
+   if(x>0)npc.userData.wave=arm;
+  }
   for(const x of [-.11,.11])ball(npc,x,1.49,.265,.028,0x413b2f);
   mesh(npc,new T.CylinderGeometry(.39,.39,.075,12),seed?0xbca46d:0x986b45,0,1.64,0);
   mesh(npc,new T.CylinderGeometry(.25,.31,.22,12),seed?0xd0b779:0xb58557,0,1.77,0);

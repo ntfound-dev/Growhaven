@@ -24,10 +24,10 @@ export function createRanchActors(T,root){
   const neck=group(body,0,COW_RIG.neckY,COW_RIG.neckZ);shape(neck,white,0,.02,.27,.36,.48,.58);shape(neck,dark,0,.12,.05,.37,.13,.27);
   const head=group(neck,0,.02,.53);shape(head,white,0,0,0,.36,.40,.40);
   shape(head,dark,-.17,.13,.18,.20,.24,.20,low);const muzzle=shape(head,pink,0,-.22,.30,.34,.19,.24);
-  const jaw=shape(head,white,0,-.30,.21,.25,.09,.24);
+  const ears=[];const jaw=shape(head,white,0,-.30,.21,.25,.09,.24);
   for(const side of [-1,1]){
-   const ear=shape(head,dark,side*.38,.11,-.04,.23,.09,.15);ear.rotation.z=side*.22;
-   shape(head,pink,side*.42,.11,.055,.14,.045,.065);
+   const ear=group(head,side*.28,.11,-.04);ears.push(ear);shape(ear,dark,side*.1,0,0,.23,.09,.15);
+   shape(ear,pink,side*.14,0,.095,.14,.045,.065);
    shape(head,0x292c28,side*.25,.045,.25,.052,.062,.042);
    shape(head,0xf8efda,side*.26,.065,.281,.018,.019,.011);
    const horn=shape(head,cream,side*.23,.38,-.10,.095,.32,.095,cone);horn.rotation.z=-side*.26;
@@ -35,13 +35,13 @@ export function createRanchActors(T,root){
   }
   const legs=[];
   for(const x of [-.39,.39])for(const z of [-.66,.55]){
-   const leg=group(body,x,.78,z);shape(leg,white,0,-.20,0,.15,.29,.17,cylinder);shape(leg,dark,0,-.49,.025,.16,.22,.16,cylinder);shape(leg,0x413a34,0,-.66,.06,.19,.12,.20,cube);legs.push(leg);
+   const leg=group(body,x,.78,z);shape(leg,white,0,-.19,0,.15,.44,.17,cylinder);shape(leg,dark,0,-.51,.025,.14,.34,.16,cylinder);shape(leg,0x413a34,0,-.705,.044,.30,.15,.32,cube);legs.push(leg);
   }
   shape(body,pink,0,.61,-.46,.25,.18,.31);for(const x of [-.12,.12])for(const z of [-.55,-.34])shape(body,pink,x,.44,z,.043,.11,.044,cylinder);
   const tail=group(body,0,1.14,-1.04);shape(tail,dark,0,-.26,-.09,.042,.31,.045,cylinder);shape(tail,dark,0,-.54,-.12,.10,.13,.07);
   const bell=shape(neck,0xc59a4a,0,-.31,-.02,.105,.13,.09,cylinder);
   const label=new T.Sprite(statusMaterial("hungry"));label.position.set(0,2.1,0);label.scale.set(1.55,.48,1);label.visible=false;g.add(label);
-  return {g,body,neck,head,torso,jaw,tail,legs,label,s,i};
+  return {g,body,neck,head,torso,ears,jaw,tail,legs,label,s,i};
  }
  const cows=COW_STALLS.map(cow);
  let preview=false,clockStart=null,now=0,samples=[],workingSlot=-1,workBlend=0,liveCare=null;
@@ -58,8 +58,9 @@ export function createRanchActors(T,root){
    c.g.position.set(c.s.x+pose.x,0,c.s.z+pose.z);
    c.body.position.y=-ill*.24;c.body.rotation.z=.055*ill*Math.sin(w);c.torso.scale.y=.62*(1+.025*Math.sin(w*1.7));
    c.neck.rotation.x=pose.pitch+(contact?0:.025*Math.sin(w*1.1));c.head.rotation.y=contact?0:q.state==="hungry"?.16*Math.sin(w*3):.035*Math.sin(w);
+   for(let j=0;j<2;j++)c.ears[j].rotation.z=(j?1:-1)*(.22+.32*Math.pow(Math.max(0,Math.cos(w*1.7+j)),24)*Math.sin(w*22));
    c.jaw.position.y=-.30-.045*q.chew;c.tail.rotation.z=(q.state==="hungry"?.5:.20)*Math.sin(w*2.3)*q.energy;
-   c.legs.forEach((l,i)=>{const stepping=contact&&q.blend<.98?.13*Math.sin(w*11+i*Math.PI):0;l.rotation.x=ill*(i%2?.26:-.26)+stepping+(q.state==="hungry"?.07*Math.sin(w*4+i):0);});
+   c.legs.forEach((l,i)=>{const stepping=contact&&q.blend<.98?.13*Math.sin(w*11+i*Math.PI):0;l.position.y=.78+ill*.22-.78*(1-Math.cos(stepping));l.rotation.x=ill*(i%2?.26:-.26)+stepping+(q.state==="hungry"?.07*Math.sin(w*4+i):0);});
    const status=preview?q.state:care?.sick?"sick":!care||care.legacy?"idle":care.thirst>70?"thirsty":care.hunger>70?"hungry":"idle";c.label.visible=["hungry","thirsty","sick","recover"].includes(status);
    if(c.label.visible)c.label.material=statusMaterial(status);
   }

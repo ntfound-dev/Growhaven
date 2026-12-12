@@ -29,3 +29,5 @@ Requires GNU Make, Node.js 24 and npm. Redis targets additionally require redis-
 | make check | Source checks, lint and JavaScript suites |
 
 Start Redis before be, api, dev or Redis integration tests. Backend modules are not a separate HTTP service; be and api intentionally use the same entry point. The local HTTP adapter is loopback-only, uses local Redis, rejects foreign origins, and denies estate visits rather than contacting public RPC. The ordinary frontend server and production API are unchanged. Frontend Onyx mode is not automatically redirected to the local Gno node; the node uses a separate growhaven-local chain ID and temporary keys and state. Stop foreground services with Ctrl+C. Never use production Redis for local tests.
+
+- `backend/realtime.mjs`: loopback-only WebSocket presence transport experiment; requires disposable local Redis. Not a production entry point.

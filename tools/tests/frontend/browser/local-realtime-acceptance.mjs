@@ -21,8 +21,9 @@ try{
    const {createLocalRealtimeTransport}=await import("/app/village/local-realtime-transport.mjs");
    const {createPresence}=await import("/app/village/village-presence.mjs");
    const view={visitors:[],status:"",chat:null};
-   const presence=createPresence({world:"v013",transport:createLocalRealtimeTransport(),onVisitors:v=>view.visitors=v,onStatus:v=>view.status=v,onChat:v=>view.chat=v});
-   globalThis.fixture={presence,view};presence.start();await presence.tick(0,0,0);
+   let socket;const transport=createLocalRealtimeTransport({socketFactory:url=>{socket=new WebSocket(url);return socket;}});
+   const presence=createPresence({world:"v013",transport,onVisitors:v=>view.visitors=v,onStatus:v=>view.status=v,onChat:v=>view.chat=v});
+   globalThis.fixture={presence,view,disconnect:()=>new Promise(resolve=>{socket.addEventListener("close",resolve,{once:true});socket.close();})};presence.start();await presence.tick(0,0,0);
   });
   assert.match(await page.evaluate(()=>fixture.view.status),/Shared village|Village 1/);
   return page;
@@ -35,6 +36,8 @@ try{
  await b.waitForFunction(()=>fixture.view.visitors.some(v=>v.chat?.[1]==="Hello Chromium"&&v.x===2&&v.z===3));
  await b.evaluate(()=>{if(!fixture.presence.blockChat(fixture.view.visitors[0].id))throw Error("Block failed");});
  assert.equal(await b.evaluate(()=>fixture.view.visitors[0].chat===undefined),true);
+ await a.evaluate(()=>fixture.disconnect());now+=5000;
+ await a.evaluate(()=>fixture.presence.tick(3,4,10000));await b.waitForFunction(()=>fixture.view.visitors.some(v=>v.x===3&&v.z===4));
  await a.evaluate(()=>fixture.presence.stop());await b.waitForFunction(()=>fixture.view.visitors.length===0);
  await b.evaluate(()=>fixture.presence.stop());
  console.log("Real Chromium: join, pushed position/chat, local block and leave passed.");

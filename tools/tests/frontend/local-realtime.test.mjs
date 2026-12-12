@@ -62,3 +62,21 @@ test("socket report does not overlap heartbeat and stopping during report closes
  push({type:"peer-update",world:"v013",room:0,visitor:{id:"b".repeat(64),x:0,z:0,chat:[1000,"Message"],reportEvidence:"abc."+"c".repeat(64)}});
  const pending=p.reportChat(chatMessageKey(visitors[0]),"spam");await p.tick(0,0,5000);assert.equal(updates,1);p.stop();assert.equal(closed,1);finish({status:"reported"});await pending;
 });
+
+test("local recovery retains assignment, never replays chat and has bounded retries",async()=>{
+ const requests=[],states=[],ticket="0."+"a".repeat(64);let failures=0,closed=0;
+ const t={onEvent(){},close(){closed++;},async send(body){requests.push(body);if(body.op==="leave")return {state:"left"};if(failures>0){failures--;throw Object.assign(Error("offline"),{retryable:true});}return {state:"ok",room:0,roomCount:2,roomTicket:ticket,visitors:[]};}};
+ const p=createPresence({world:"v013",transport:t,makeToken:()=>"a".repeat(64),onStatus:s=>states.push(s)});
+ p.start();await p.tick(0,0,0);p.say("Once");failures=1;await p.tick(1,1,5000);
+ assert.match(states.at(-1),/Reconnecting.*Chat delivery uncertain/);assert.equal(p.active(),true);assert.equal(p.say("Not yet"),false);
+ await p.tick(2,2,9999);assert.equal(requests.length,2);await p.tick(2,2,10000);
+ assert.equal(requests.at(-1).roomTicket,ticket);assert.equal(requests.at(-1).token,requests[0].token);assert.equal(requests.at(-1).chat,undefined);assert.equal(p.say("After recovery"),true);
+ failures=4;await p.tick(0,0,15000);await p.tick(0,0,20000);await p.tick(0,0,30000);await p.tick(0,0,50000);
+ assert.equal(p.active(),false);assert.match(states.at(-1),/Solo mode/);assert.ok(closed>=4);assert.equal(requests.filter(v=>v.chat==="Once").length,1);
+});
+test("initial join and non-retryable policy rejection do not reconnect automatically",async()=>{
+ for(const initial of [true,false]){
+  let calls=0;const t={onEvent(){},close(){},async send(){calls++;if(initial||calls>1)throw Error("Denied");return {state:"ok",room:0,roomCount:1,visitors:[]};}};
+  const p=createPresence({world:"v013",transport:t,makeToken:()=>"a".repeat(64)});p.start();await p.tick(0,0,0);await p.tick(0,0,5000);assert.equal(p.active(),false);
+ }
+});

@@ -1,3 +1,4 @@
+import {createLocalHealth} from "./health.mjs";
 import {createChatReportHandler} from "../../api/chat-report.mjs";
 import {issueChatEvidence} from "../chat-report.mjs";
 import {presenceNamespace} from "../village-presence.mjs";
@@ -25,7 +26,12 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
  const env={...(verifiedFixture?{PLAYER_AUTH_ENABLED:"true",PLAYER_AUTH_ORIGIN:fixtureOrigin}:{}),VERCEL_ENV:"preview",VILLAGE_ROOM_COUNT:roomCount,PRESENCE_RATE_SECRET:sharedSecret??randomBytes(32).toString("hex"),...(chatPolicy?{CHAT_REPORT_ENABLED:"true",CHAT_MODERATION_ENABLED:"true",CHAT_REPORT_SECRET:chatPolicy.secret}:{})};
  const handler=createPresenceHandler({env,clock,makeStore:()=>store,getSource:()=> "127.0.0.1",checkEstate:async()=>false,localPresenceScope:region?ns=>regionalPresenceNamespace(ns,region):null,makeModerationStore:()=>chatPolicy?.store});
  const reportHandler=createChatReportHandler({env,clock,getSource:()=> "127.0.0.1",makeStore:()=>chatPolicy?.store,makeRateStore:()=>store});
- const server=createServer((req,res)=>res.writeHead(404,{"Cache-Control":"no-store"}).end());
+ const health=createLocalHealth({store,moderationStore:chatPolicy?.store});
+ const server=createServer(async(req,res)=>{
+  const headers={"Cache-Control":"no-store","Content-Type":"application/json","X-Content-Type-Options":"nosniff"};
+  if(req.method!=="GET"||req.url!=="/health"||req.headers.host!=="127.0.0.1:"+server.address()?.port||req.headers.origin!==undefined){res.writeHead(404,headers).end();return;}
+  const ready=listening&&await health();res.writeHead(ready?200:503,headers).end(JSON.stringify({status:ready?"ready":"unavailable",connections:active.size,rooms:rooms.size,region:region??"local"}));
+ });
  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_PAYLOAD,perMessageDeflate:false,maxPendingAutoPongs:4});
  const active=new Set(),identities=new Map(),rooms=new Map();
  function deliver(peer,event){
@@ -77,7 +83,8 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
     if(identity!==null&&identity!==scope||identity===null&&input.op!=="update")throw Error("Invalid socket identity");
     if(identity===null){if(identities.has(scope))throw Error("Visitor already connected");identities.set(scope,ws);identity=scope;ws.visitorId=presenceRoom(input.token,1).id;if(eventBus)lease=createSessionLease({store,world:input.world??"legacy",visitor:ws.visitorId});}
     if(roomTicket){if(input.roomTicket!==undefined&&input.roomTicket!==roomTicket)throw Error("Room ticket mismatch");input.roomTicket=roomTicket;}
-    else if(input.roomTicket!==undefined)throw Error("Initial ticket unavailable in local prototype");
+    // A reconnect may present its prior signed assignment. The shared handler
+    // validates token, namespace, count and MAC before any presence write.
     }
    }catch{ws.close(1008,"Invalid presence request");return;}
    busy=true;lastActivity=Date.now();

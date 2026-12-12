@@ -8,6 +8,7 @@ import {buildCivicHall,civicHallCamera} from "../world/civic-hall.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
+import {soundscape,cue} from "../ui/scene-audio.mjs";
 import {createReach,workEnvelope} from "../player/work-contact.mjs";
 import {updateFarmWalk} from "../player/farm-walk-motion.mjs";
 import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
@@ -684,6 +685,8 @@ async function startScene(){
    rig.arms[i].rotation.x+=(arm-rig.arms[i].rotation.x)*mix;rig.arms[i].rotation.z+=(spread-rig.arms[i].rotation.z)*mix;
   }
   const seconds=elapsed/1000;
+  const beat=Math.floor((seconds*12-Math.PI/2)/(2*Math.PI));
+  if(beat>=0&&beat!==m.lastBeat){cue(kind);m.lastBeat=beat;}
   const pot=m.facility==="workshop"?workshopEffects?.(m,seconds):m.facility!=="home"?cafeEffects?.(m,seconds):null;
   const weight=seat?0:workEnvelope(seconds,cafeDuration(kind)/1000);
   rig.expression(now/1000,reduced);
@@ -832,7 +835,7 @@ async function startScene(){
   if(estateRack){const gear=trading.equipmentPresentation();estateRack.update(gear.items,gear.id,!cafeMode);}
   // Poll only during startup: cached/independent character reads can finish before the market and bag.
   if(renderer.domElement.dataset.sceneReady!=="true")syncSceneCosmetics();
-  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});questBoardScene?.animate(now/1000,sky.weather);nightLighting.update(sky,avatar.position,now,!!room);renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.domElement.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);if(localRealtime){const canvas=renderer.domElement,peers=String(visitors.size),bubbles=String([...visitors.values()].filter(v=>v.chat?.visible()).length);if(canvas.dataset.peerCount!==peers)canvas.dataset.peerCount=peers;if(canvas.dataset.peerBubbles!==bubbles)canvas.dataset.peerBubbles=bubbles;}renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){const s=trading.state();if(sceneEntryReady({requiresCharacter:v012,characterReady:presentationMode==="verified",identitySettled:startupIdentitySettled,hasAccount:!!(s.appearanceScope??s.scope)||s.walletIdentity?.state==="connected",pending:!!s.pending,allowGuest:true})){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}}
+  const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position,indoors:!!room});soundscape(now/1000,avatarRig.phase,sky,room?"inside":estate?.role??"village",room?"wood":"stone",room?.id==="well"?null:undefined);questBoardScene?.animate(now/1000,sky.weather);nightLighting.update(sky,avatar.position,now,!!room);renderer.domElement.dataset.skyPhase=sky.phase;renderer.domElement.dataset.visualWeather=sky.weather;renderer.domElement.dataset.lampStrength=String(nightLampStrength(sky.hour));renderer.render(scene,camera);if(localRealtime){const canvas=renderer.domElement,peers=String(visitors.size),bubbles=String([...visitors.values()].filter(v=>v.chat?.visible()).length);if(canvas.dataset.peerCount!==peers)canvas.dataset.peerCount=peers;if(canvas.dataset.peerBubbles!==bubbles)canvas.dataset.peerBubbles=bubbles;}renderBudget.rendered(performance.now());if(renderer.domElement.dataset.sceneReady!=="true"){const s=trading.state();if(sceneEntryReady({requiresCharacter:v012,characterReady:presentationMode==="verified",identitySettled:startupIdentitySettled,hasAccount:!!(s.appearanceScope??s.scope)||s.walletIdentity?.state==="connected",pending:!!s.pending,allowGuest:true})){renderer.domElement.dataset.sceneReady="true";dispatchEvent(new Event("growhaven:village-ready"));}}
  }
  requestAnimationFrame(frame);
 }

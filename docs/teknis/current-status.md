@@ -1,5 +1,9 @@
 # Release status
 
+## Production wallet verification trial — December 12, 2026 (WITA)
+
+Public production revision [c572926](https://github.com/ntfound-dev/Growhaven/commit/c572926298ed3768d233d8ec938e283d880d20ac) observed READY. At the project owner's direction, the optional wallet-auth endpoint is configured on the public Onyx testnet, with exact HTTPS origin and an independent server-side rate secret. Frontend, API and Backend passed for b231278; its general Browser run was cancelled. A live challenge/rejection smoke is added; results and actual Adena approval are pending. Existing wallet connection, blockchain transactions and Auto-sign are unchanged. No social OAuth provider is active. See [account linking](social-accounts.md).
+
 ## Production multiplayer — December 12, 2026 (WITA)
 
 Public domain: [Growhaven](https://growhaven-pi.vercel.app/). Production revision [6b88ca7](https://github.com/ntfound-dev/Growhaven/commit/6b88ca7d1b944cd035678a292098e828f738b181) was observed READY. Marketplace Redis REST integration and a server-only presence signing secret are configured. The demo uses one public room, capped at 40 simultaneous visitors; this is an admission limit, not a measured concurrency rating.

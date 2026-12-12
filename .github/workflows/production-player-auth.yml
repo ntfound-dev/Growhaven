@@ -1,0 +1,23 @@
+name: Production Player Auth
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/production-player-auth.yml'
+      - 'tools/tests/api/smoke/production-player-auth.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: growhaven-production-player-auth
+  cancel-in-progress: false
+jobs:
+  auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tools/tests/api/smoke/production-player-auth.mjs

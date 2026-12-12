@@ -1,3 +1,4 @@
+import {moderationEnabled,chatMuted} from "../server/chat-moderation.mjs";
 import {reportEnabled,issueChatEvidence} from "../server/chat-report.mjs";
 import {resolveChatAuthor} from "../server/presence-chat-author.mjs";
 import {chatText} from "../app/village/chat-protocol.mjs";
@@ -12,7 +13,7 @@ export async function estateVisitAllowed(owner,rpc=createRpc((url,options)=>fetc
  return String(await rpc.queryRealm(WORLD_V015_REALM,"CanVisit",owner)).trim()==="(true bool)";
 }
 // Inject a local store and clock for isolated integration/load tests only.
-export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN}),getSource=req=>req.headers["x-vercel-forwarded-for"],checkEstate=estateVisitAllowed}={}){
+export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN}),getSource=req=>req.headers["x-vercel-forwarded-for"],checkEstate=estateVisitAllowed,makeModerationStore=()=>createRedisRest({url:env.CHAT_REPORT_REDIS_REST_URL,token:env.CHAT_REPORT_REDIS_REST_TOKEN})}={}){
  return async function handler(req,res){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
  const reply=(status,value)=>res.status(status).json(value);
@@ -54,6 +55,14 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
    catch{return reply(403,{error:"Verify your player identity again or use anonymous chat"});}
    command=presenceCommand(input,{namespace,roomCount,now,assignedRoom:room,chatAuthor});
   }
+  let chatRejected=false;
+  if(input.chat!==undefined&&moderationEnabled(env)){
+   try{
+    const modStore=makeModerationStore();if(!modStore)throw Error("Unavailable");
+    chatRejected=await chatMuted({store:modStore,environment:env.VERCEL_ENV==="production"?"production":"preview",world:input.world??"legacy",visitor:presenceRoom(input.token,roomCount).id,author:chatAuthor});
+   }catch{chatRejected=true;}
+   if(chatRejected){input={...input};delete input.chat;delete input.identityWallet;chatAuthor=null;command=presenceCommand(input,{namespace,roomCount,now,assignedRoom:room});}
+  }
   let result=parsePresence(await store(command));
   if(result.state==="full"&&!estate&&input.op==="update"&&input.roomTicket===undefined){
    for(const alternative of roomCandidates(input.token,roomCount).slice(1)){
@@ -63,7 +72,7 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
   }
   if(result.state==="full"||result.state==="rate")return reply(429,result);
   if(result.state==="ok"&&reportEnabled(env)){const reporter=presenceRoom(input.token,roomCount).id;result.visitors=result.visitors.map(visitor=>visitor.chat?{...visitor,reportEvidence:issueChatEvidence({secret:env.CHAT_REPORT_SECRET,namespace,room,reporter,visitor,now})}:visitor);}
-  return reply(200,{...result,room,roomCount,...(result.state==="ok"&&input.chat!==undefined?{sentChat:[now,chatText(input.chat),...(chatAuthor?[chatAuthor]:[])]}:{}),...(roomCount>1&&result.state==="ok"?{roomTicket:issueRoomTicket({...ticketScope,room})}:{})});
+  return reply(200,{...result,room,roomCount,...(chatRejected?{chatRejected:true}:{}),...(result.state==="ok"&&input.chat!==undefined?{sentChat:[now,chatText(input.chat),...(chatAuthor?[chatAuthor]:[])]}:{}),...(roomCount>1&&result.state==="ok"?{roomTicket:issueRoomTicket({...ticketScope,room})}:{})});
  }catch{return reply(503,{error:"Shared village presence unavailable"});}
 }
 }

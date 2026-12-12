@@ -30,9 +30,9 @@ export function createPresence({send=async body=>{
    for(const v of data.visitors){if(!/^[0-9a-f]{64}$/.test(v.id)||seen.has(v.id)||![v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11))throw Error("Invalid visitor");if(v.appearance!==undefined&&(world!=="v015"||!validPresenceAppearance(v.appearance)))throw Error("Invalid visitor appearance");if(v.chat!==undefined&&!validChat(v.chat))throw Error("Invalid chat");if(v.reportEvidence!==undefined&&(typeof v.reportEvidence!=="string"||v.reportEvidence.length>2400||!/^[A-Za-z0-9_-]+\.[a-f0-9]{64}$/.test(v.reportEvidence)))throw Error("Invalid report evidence");seen.add(v.id);}
    if(data.room!==undefined&&(!Number.isInteger(data.room)||!Number.isInteger(data.roomCount)||data.room<0||data.room>=data.roomCount||data.roomCount>32768))throw Error("Invalid village room");
    if(data.roomTicket!==undefined){if(typeof data.roomTicket!=="string"||!/^\d{1,5}\.[a-f0-9]{64}$/.test(data.roomTicket))throw Error("Invalid room assignment");roomTicket=data.roomTicket;}
-   if(message){if(data.sentChat!==undefined&&!validChat(data.sentChat))throw Error("Invalid sent chat");if(message.wallet&&!data.sentChat?.[2])throw Error("Verified chat unavailable");onChat(data.sentChat??[Date.now(),message.text]);}
+   if(message&&!data.chatRejected){if(data.sentChat!==undefined&&!validChat(data.sentChat))throw Error("Invalid sent chat");if(message.wallet&&!data.sentChat?.[2])throw Error("Verified chat unavailable");onChat(data.sentChat??[Date.now(),message.text]);}
    const roomLabel=estateOwner!==null?"Shared estate guests":data.room===undefined?"Shared village":"Village "+(data.room+1);
-   latest=data.visitors;publish();onStatus(roomLabel+" · "+data.visitors.length+" other visitor"+(data.visitors.length===1?"":"s"));
+   latest=data.visitors;publish();onStatus(data.chatRejected?"Chat temporarily unavailable · "+roomLabel:roomLabel+" · "+data.visitors.length+" other visitor"+(data.visitors.length===1?"":"s"));
   }catch(e){if(stamp===generation){stop(false);onStatus(e.message+" · Solo mode");}}
   finally{inflight=false;}
  }

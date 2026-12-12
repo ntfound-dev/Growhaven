@@ -1,3 +1,4 @@
+import {reportBucket} from "./moderation-keys.mjs";
 import {createHmac,timingSafeEqual} from "node:crypto";
 import {validChat} from "../app/village/chat-protocol.mjs";
 const HEX=/^[a-f0-9]{64}$/;
@@ -29,5 +30,5 @@ return "reported"
 export function chatReportCommand({record,reason,secret,environment,now}){
  if(!REPORT_REASONS.includes(reason)||!validSecret(secret)||!["production","preview"].includes(environment))throw Error("Invalid report");
  const day=Math.floor(record.chat[0]/86400000),id=digest(secret,JSON.stringify([record.namespace,record.room,record.reporter,record.target,record.chat[0]]));
- return ["EVAL",SAVE_SCRIPT,1,"growhaven:chat-reports:"+environment+":"+day,id,JSON.stringify({namespace:record.namespace,room:record.room,reporter:record.reporter,target:record.target,chat:record.chat,reason,receivedAt:now}),REPORT_RETENTION_SECONDS];
+ return ["EVAL",SAVE_SCRIPT,1,reportBucket(environment,day),id,JSON.stringify({namespace:record.namespace,room:record.room,reporter:record.reporter,target:record.target,chat:record.chat,reason,receivedAt:now}),REPORT_RETENTION_SECONDS];
 }

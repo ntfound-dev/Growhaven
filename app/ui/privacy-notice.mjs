@@ -14,6 +14,8 @@ export function mountPrivacyNotice(doc=document){
  let storage;
  try{storage=doc.defaultView?.localStorage;}catch{/* Storage may be blocked. */}
  notice.hidden=noticeAcknowledged(storage);
+ // The same versioned acknowledgment survives navigation and deployments.
+ doc.defaultView?.addEventListener?.("storage",event=>{if(event.key===noticeKey||event.key===null)notice.hidden=noticeAcknowledged(storage);});
  const open=()=>{if(!dialog.open)dialog.showModal();};
  el("privacy-open").addEventListener("click",open);
  el("storage-details").addEventListener("click",open);

@@ -75,7 +75,12 @@ try{
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
   const home=()=>page.reload({waitUntil:"domcontentloaded"});
   await page.goto(base+"/app/",{waitUntil:"domcontentloaded"});
-  await page.locator("#main-menu").waitFor({state:"visible"});await page.locator("#menu-landscape[data-scene=ready] canvas").waitFor({state:"visible",timeout:30000});
+  await page.locator("#main-menu").waitFor({state:"visible"});
+  assert.equal(await page.locator("#main-menu #privacy-open").count(),1);assert.equal(await page.locator(".shell #privacy-open,.shell #storage-notice").count(),0);
+  await page.locator("#main-menu #storage-dismiss").click();assert.equal(await page.locator("#storage-notice").isVisible(),false);assert.equal(await page.evaluate(()=>localStorage.getItem("growhaven-storage-notice-v2")),"1");
+  await page.reload({waitUntil:"domcontentloaded"});await page.locator("#main-menu").waitFor({state:"visible"});assert.equal(await page.locator("#storage-notice").isVisible(),false);
+  await page.locator("#privacy-open").click();await page.locator("#privacy-dialog").waitFor({state:"visible"});await page.locator("#privacy-dialog header button").click();await page.locator("#privacy-dialog").waitFor({state:"hidden"});
+  assert.equal(await page.locator(".discover-banner").count(),3);await page.waitForFunction(()=>[...document.querySelectorAll(".discover-banner img")].every(i=>i.complete&&i.naturalWidth>0));await page.locator("#menu-landscape[data-scene=ready] canvas").waitFor({state:"visible",timeout:30000});
   assert.equal(await page.locator("#menu-landscape").getAttribute("data-landmarks"),"market,civic,livestock,quest-board,fountain");assert.equal(await page.locator(".menu-community [data-provider]").count(),3);assert.equal(await page.locator(".menu-slide-art").count(),3);
   await page.locator(".menu-top [data-menu-dialog=menu-settings]").click();await page.locator("#menu-language").selectOption("id");assert.equal(await page.locator("[data-dock=home]").innerText(),"Beranda");await page.locator("#menu-language").selectOption("en");await page.locator("#menu-settings form button").click();await page.locator("#menu-settings").waitFor({state:"hidden"});
   assert.equal(await page.locator(".shell").isVisible(),false);assert.equal(await page.locator("#menu-play").isVisible(),true);assert.equal(await page.locator("#menu-village").isVisible(),true);assert.equal(await page.locator(".menu-dock").isVisible(),true);

@@ -20,7 +20,6 @@ carousel.addEventListener("scroll",()=>{const x=carousel.scrollLeft,first=slides
 $("menu-prev").onclick=()=>go(active-1);$("menu-next").onclick=()=>go(active+1);dots.forEach((dot,i)=>dot.onclick=()=>go(i));paint(0);
 const dock=menu.querySelector(".menu-dock"),homeTab=dock.querySelector("[data-dock=home]");
 for(const button of menu.querySelectorAll("[data-menu-dialog]"))button.addEventListener("click",()=>{const dialog=$(button.dataset.menuDialog);if(!dialog||dialog.open)return;const tab=dock.querySelector("[data-menu-dialog="+dialog.id+"]");if(tab){homeTab.removeAttribute("aria-current");tab.setAttribute("aria-current","page");}dialog.addEventListener("close",()=>{tab?.removeAttribute("aria-current");homeTab.setAttribute("aria-current","page");},{once:true});dialog.showModal();});
-$("menu-privacy").onclick=()=>$("privacy-open").click();
 function accountRoute(){return location.hash==="#account-setup"||params.has("ref")||params.has("social")||document.body.dataset.entryView==="account";}
 function syncLandscape(){
  const account=document.body.classList.contains("account-active"),step=document.body.dataset.accountStep;

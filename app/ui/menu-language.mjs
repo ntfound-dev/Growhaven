@@ -222,7 +222,13 @@ export const menuStrings=Object.freeze({
 "signInNote":["Connect Adena to resume your existing character.","Hubungkan Adena untuk melanjutkan karakter yang sudah ada."],
 "registerNote":["Connect Adena to create your character and begin a new adventure.","Hubungkan Adena untuk membuat karakter dan memulai petualangan."],
 "connectAdena":["Connect Adena","Hubungkan Adena"],
-"readingAccount":["Reading your account…","Membaca akunmu…"]
+"readingAccount":["Reading your account…","Membaca akunmu…"],
+"privacyHome":["Cookies & privacy","Cookie & privasi"],
+"privacyEssential":["Growhaven uses essential browser storage to support secure gameplay, remember your preferences and improve loading performance.","Growhaven menggunakan penyimpanan browser yang diperlukan untuk keamanan permainan, menyimpan preferensi, dan mempercepat pemuatan."],
+"privacyExplanation":["We do not use advertising or analytics cookies in the game. Learn how we handle browser storage, wallet connections and public blockchain data in our Privacy Policy.","Kami tidak menggunakan cookie iklan atau analitik dalam game. Pelajari penggunaan penyimpanan browser, koneksi wallet, dan data blockchain publik dalam Kebijakan Privasi."],
+"privacySettings":["Storage settings","Pengaturan penyimpanan"],
+"privacyContinue":["Continue","Lanjutkan"],
+"privacyPolicy":["Privacy Policy","Kebijakan Privasi"]
 });
 export function menuLanguage(preference,language){return preference==="en"||preference==="id"?preference:/^id(?:-|$)/i.test(language??"")?"id":"en";}
 export function currentMenuLanguage(){let pref="auto";try{pref=localStorage.getItem("growhaven-menu-language")??"auto";}catch{}return menuLanguage(pref,navigator.language);}

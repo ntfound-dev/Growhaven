@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GROW token logo">
+<title>GROW — Growhaven</title>
+<circle cx="256" cy="256" r="240" fill="#49351f"/>
+<circle cx="256" cy="250" r="234" fill="#dba749"/>
+<circle cx="256" cy="250" r="213" fill="#f5ce72"/>
+<circle cx="256" cy="250" r="195" fill="#234b38" stroke="#986b2e" stroke-width="9"/>
+<circle cx="256" cy="250" r="176" fill="#2f6347" stroke="#79a064" stroke-width="3"/>
+<path d="M321 196a81 81 0 1 0 0 121v-49h-64v-39h108v108a126 126 0 1 1-16-169z" fill="#f8e5a7"/>
+<path d="M257 160c-9-37-34-57-76-57 6 38 34 59 76 57zm4 0c-1-47 28-73 76-79-2 45-28 75-76 79z" fill="#abd478" stroke="#234b38" stroke-width="5" stroke-linejoin="round"/>
+<path d="M257 179v-26" stroke="#abd478" stroke-width="9" stroke-linecap="round"/>
+<path d="M59 250a197 197 0 0 1 394 0M92 390a216 216 0 0 0 328 0" fill="none" stroke="#fff0b8" stroke-width="3" opacity=".7"/>
+</svg>

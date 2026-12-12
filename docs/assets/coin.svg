@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Growhaven Coin logo">
+<title>Coin — Growhaven in-game currency</title>
+<circle cx="256" cy="256" r="240" fill="#805022"/>
+<circle cx="256" cy="248" r="234" fill="#e6aa3c"/>
+<circle cx="256" cy="248" r="211" fill="#ffda80"/>
+<circle cx="256" cy="248" r="193" fill="#e7b047" stroke="#b57b2e" stroke-width="8"/>
+<circle cx="256" cy="248" r="172" fill="#f3c86d" stroke="#ffebac" stroke-width="3"/>
+<path d="M256 337V220m0 39c-59-7-88-38-94-95 57 0 94 36 94 95zm0-14c4-62 41-98 99-102-1 60-35 94-99 102z" fill="#a86e28" stroke="#a86e28" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M190 338h132" stroke="#a86e28" stroke-width="12" stroke-linecap="round"/>
+<path d="M59 248a197 197 0 0 1 394 0" fill="none" stroke="#fff4c6" stroke-width="4"/>
+</svg>

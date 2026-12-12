@@ -10,6 +10,8 @@ The goal is to create lasting demand for GROW through useful gameplay, keep the 
 
 [Play Growhaven](https://growhaven-pi.vercel.app/) · [Game economy](grow-currency.md) · [NFTs](nft.md) · [Release status](teknis/current-status.md)
 
+<img src="assets/grow.svg" alt="GROW token logo" width="112">
+
 ## 1. Two currencies, different purposes
 
 | | GROW | Coin |
@@ -23,6 +25,8 @@ The goal is to create lasting demand for GROW through useful gameplay, keep the 
 GNOT is the native network asset used for transaction fees. It is separate from both game currencies.
 
 Coin is not a stablecoin or a guaranteed claim on GROW or real-world money. Conversion is limited by available funding and contract rules. Testnet assets have no established real-world monetary value.
+
+<img src="assets/coin.svg" alt="Coin, the in-game currency" width="96">
 
 ## 2. GROW supply and allocation
 
@@ -49,6 +53,8 @@ The following is the approved allocation for the next token release. It replaces
 | Partnership | 5% | 5,000,000 |
 | Airdrop | 5% | 5,000,000 |
 | **Total** | **100%** | **100,000,000** |
+
+![GROW allocation infographic: 100 million tokens across nine categories](assets/tokenomics.svg)
 
 Relative to the previous design, five million GROW move from public presale to airdrop and five million from marketing to private investors. All other allocation sizes are unchanged. Staking does not require another GROW allocation because its planned reward is a gameplay benefit in Coin.
 

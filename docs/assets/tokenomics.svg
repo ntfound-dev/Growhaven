@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="790" viewBox="0 0 1200 790" role="img" aria-labelledby="title desc">
+<title id="title">GROW tokenomics — approved allocation</title><desc id="desc">100 million GROW across nine allocations, with player rewards 40 percent, public presale, founder and developer, liquidity and private investor 10 percent each, marketing, treasury, partnership and airdrop 5 percent each.</desc>
+<rect width="1200" height="790" rx="24" fill="#f5f2e6"/>
+<path d="M24 0H1176Q1200 0 1200 24V132H0V24Q0 0 24 0" fill="#244b39"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#213d2d">
+<g transform="translate(35 27) scale(.16)">
+<title>GROW — Growhaven</title>
+<circle cx="256" cy="256" r="240" fill="#49351f"/>
+<circle cx="256" cy="250" r="234" fill="#dba749"/>
+<circle cx="256" cy="250" r="213" fill="#f5ce72"/>
+<circle cx="256" cy="250" r="195" fill="#234b38" stroke="#986b2e" stroke-width="9"/>
+<circle cx="256" cy="250" r="176" fill="#2f6347" stroke="#79a064" stroke-width="3"/>
+<path d="M321 196a81 81 0 1 0 0 121v-49h-64v-39h108v108a126 126 0 1 1-16-169z" fill="#f8e5a7"/>
+<path d="M257 160c-9-37-34-57-76-57 6 38 34 59 76 57zm4 0c-1-47 28-73 76-79-2 45-28 75-76 79z" fill="#abd478" stroke="#234b38" stroke-width="5" stroke-linejoin="round"/>
+<path d="M257 179v-26" stroke="#abd478" stroke-width="9" stroke-linecap="round"/>
+<path d="M59 250a197 197 0 0 1 394 0M92 390a216 216 0 0 0 328 0" fill="none" stroke="#fff0b8" stroke-width="3" opacity=".7"/>
+</g>
+<text x="130" y="58" font-size="20" fill="#c8deb6" font-weight="700" letter-spacing="2">GROWHAVEN / DXJ LABS</text>
+<text x="130" y="103" font-size="42" fill="#fff5dc" font-weight="700">GROW tokenomics</text>
+<text x="1152" y="63" text-anchor="end" font-size="19" fill="#e9d9a9">Approved economic design</text>
+<text x="1152" y="94" text-anchor="end" font-size="17" fill="#c8deb6">Next release • Gno.land</text>
+<circle cx="244" cy="362" r="155" fill="none" stroke="#427b53" stroke-width="68" pathLength="100" stroke-dasharray="40 60" stroke-dashoffset="0" transform="rotate(-90 244 362)"><title>Player Rewards: 40%</title></circle>
+<circle cx="244" cy="362" r="155" fill="none" stroke="#b8733c" stroke-width="68" pathLength="100" stroke-dasharray="10 90" stroke-dashoffset="-40" transform="rotate(-90 244 362)"><title>Public Presale: 10%</title></circle>
+<circle cx="244" cy="362" r="155" fill="none" stroke="#546b91" stroke-width="68" pathLength="100" stroke-dasharray="10 90" stroke-dashoffset="-50" transform="rotate(-90 244 362)"><title>Founder &amp; Developer: 10%</title></circle>
+<circle cx="244" cy="362" r="155" fill="none" stroke="#17847b" stroke-width="68" pathLength="100" stroke-dasharray="10 90" stroke-dashoffset="-60" transform="rotate(-90 244 362)"><title>Liquidity: 10%</title></circle>
+<circle cx="244" cy="362" r="155" fill="none" stroke="#8f609b" stroke-width="68" pathLength="100" stroke-dasharray="10 90" stroke-dashoffset="-70" transform="rotate(-90 244 362)"><title>Private Investor: 10%</title></circle>
+<circle cx="244" cy="362" r="155" fill="none" stroke="#b89a43" stroke-width="68" pathLength="100" stroke-dasharray="5 95" stroke-dashoffset="-80" transform="rotate(-90 244 362)"><title>Marketing: 5%</title></circle>
+<circle cx="244" cy="362" r="155" fill="none" stroke="#a05261" stroke-width="68" pathLength="100" stroke-dasharray="5 95" stroke-dashoffset="-85" transform="rotate(-90 244 362)"><title>Treasury: 5%</title></circle>
+<circle cx="244" cy="362" r="155" fill="none" stroke="#648baf" stroke-width="68" pathLength="100" stroke-dasharray="5 95" stroke-dashoffset="-90" transform="rotate(-90 244 362)"><title>Partnership: 5%</title></circle>
+<circle cx="244" cy="362" r="155" fill="none" stroke="#79a34d" stroke-width="68" pathLength="100" stroke-dasharray="5 95" stroke-dashoffset="-95" transform="rotate(-90 244 362)"><title>Airdrop: 5%</title></circle>
+<text x="244" y="338" text-anchor="middle" font-size="19">INITIAL SUPPLY</text>
+<text x="244" y="380" text-anchor="middle" font-size="35" font-weight="700">100,000,000</text>
+<text x="244" y="413" text-anchor="middle" font-size="23" font-weight="700">GROW</text>
+<text x="494" y="166" font-size="15" fill="#60715e" font-weight="700" letter-spacing="1">ALLOCATION</text>
+<text x="855" y="166" text-anchor="end" font-size="15" fill="#60715e" font-weight="700">SHARE</text>
+<text x="1135" y="166" text-anchor="end" font-size="15" fill="#60715e" font-weight="700">GROW</text>
+<g transform="translate(0 0)"><rect x="494" y="187" width="17" height="17" rx="4" fill="#427b53"/><text x="524" y="202" font-size="22">Player Rewards</text><text x="855" y="202" font-size="22" text-anchor="end" font-weight="700">40%</text><text x="1135" y="202" font-size="22" text-anchor="end">40,000,000</text><path d="M494 219H1135" stroke="#d5dfcd"/></g>
+<g transform="translate(0 43)"><rect x="494" y="187" width="17" height="17" rx="4" fill="#b8733c"/><text x="524" y="202" font-size="22">Public Presale</text><text x="855" y="202" font-size="22" text-anchor="end" font-weight="700">10%</text><text x="1135" y="202" font-size="22" text-anchor="end">10,000,000</text><path d="M494 219H1135" stroke="#d5dfcd"/></g>
+<g transform="translate(0 86)"><rect x="494" y="187" width="17" height="17" rx="4" fill="#546b91"/><text x="524" y="202" font-size="22">Founder &amp; Developer</text><text x="855" y="202" font-size="22" text-anchor="end" font-weight="700">10%</text><text x="1135" y="202" font-size="22" text-anchor="end">10,000,000</text><path d="M494 219H1135" stroke="#d5dfcd"/></g>
+<g transform="translate(0 129)"><rect x="494" y="187" width="17" height="17" rx="4" fill="#17847b"/><text x="524" y="202" font-size="22">Liquidity</text><text x="855" y="202" font-size="22" text-anchor="end" font-weight="700">10%</text><text x="1135" y="202" font-size="22" text-anchor="end">10,000,000</text><path d="M494 219H1135" stroke="#d5dfcd"/></g>
+<g transform="translate(0 172)"><rect x="494" y="187" width="17" height="17" rx="4" fill="#8f609b"/><text x="524" y="202" font-size="22">Private Investor</text><text x="855" y="202" font-size="22" text-anchor="end" font-weight="700">10%</text><text x="1135" y="202" font-size="22" text-anchor="end">10,000,000</text><path d="M494 219H1135" stroke="#d5dfcd"/></g>
+<g transform="translate(0 215)"><rect x="494" y="187" width="17" height="17" rx="4" fill="#b89a43"/><text x="524" y="202" font-size="22">Marketing</text><text x="855" y="202" font-size="22" text-anchor="end" font-weight="700">5%</text><text x="1135" y="202" font-size="22" text-anchor="end">5,000,000</text><path d="M494 219H1135" stroke="#d5dfcd"/></g>
+<g transform="translate(0 258)"><rect x="494" y="187" width="17" height="17" rx="4" fill="#a05261"/><text x="524" y="202" font-size="22">Treasury</text><text x="855" y="202" font-size="22" text-anchor="end" font-weight="700">5%</text><text x="1135" y="202" font-size="22" text-anchor="end">5,000,000</text><path d="M494 219H1135" stroke="#d5dfcd"/></g>
+<g transform="translate(0 301)"><rect x="494" y="187" width="17" height="17" rx="4" fill="#648baf"/><text x="524" y="202" font-size="22">Partnership</text><text x="855" y="202" font-size="22" text-anchor="end" font-weight="700">5%</text><text x="1135" y="202" font-size="22" text-anchor="end">5,000,000</text><path d="M494 219H1135" stroke="#d5dfcd"/></g>
+<g transform="translate(0 344)"><rect x="494" y="187" width="17" height="17" rx="4" fill="#79a34d"/><text x="524" y="202" font-size="22">Airdrop</text><text x="855" y="202" font-size="22" text-anchor="end" font-weight="700">5%</text><text x="1135" y="202" font-size="22" text-anchor="end">5,000,000</text><path d="M494 219H1135" stroke="#d5dfcd"/></g>
+<text x="494" y="597" font-size="22" font-weight="700">Total</text><text x="855" y="597" text-anchor="end" font-size="22" font-weight="700">100%</text><text x="1135" y="597" text-anchor="end" font-size="22" font-weight="700">100,000,000</text>
+<rect x="38" y="629" width="1124" height="92" rx="14" fill="#e1e8d7"/>
+<text x="60" y="659" font-size="19" font-weight="700">GROW</text><text x="60" y="686" font-size="18">Ecosystem token · packs · planned staking</text>
+<path d="M601 645v60" stroke="#bbcbb3" stroke-width="2"/>
+<text x="626" y="659" font-size="19" font-weight="700">Coin</text><text x="626" y="686" font-size="18">Gameplay currency · production · trade</text>
+<text x="600" y="752" text-anchor="middle" font-size="16" fill="#5b6e59">Approved design, not a live token sale or a promise of returns.</text>
+</g></svg>

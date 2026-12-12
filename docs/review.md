@@ -8,19 +8,23 @@ Growhaven is a 3D life, farming and business simulation developed by DXJ Labs. F
 | --- | --- |
 | Game | [Play Growhaven](https://growhaven-pi.vercel.app/) |
 | Source | [Public repository](https://github.com/ntfound-dev/Growhaven) |
-| Testnet World | [Configured Onyx V013 realm](https://onyx.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_3) |
-| Testnet Market | [Configured Onyx V013 market](https://onyx.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_market_v0_1_3) |
+| Testnet World | [Configured Onyx V013 realm](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_3) |
+| Testnet Market | [Configured Onyx V013 market](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_market_v0_1_3) |
 | Mainnet | Not verified in this review |
 | Demo video | In preparation; no published link claimed |
 
 Source inspection on December 13, 2026: the default source route remains V013 on Onyx; V015 remains gated. Realm links identify configured paths, not a fresh live verification. See [release routing](../app/chain/release-route.mjs) and [dated evidence](teknis/current-status.md).
 
+## Review the correct release
+
+Use Onyx for the currently configured blockchain route. Local play demonstrates the interface only. V013 and the V015 candidate have different onboarding and profession rules; do not treat screenshots or historical CI as proof of the candidate's behavior. The configured testnet realm URLs were not successfully opened during the December 13 documentation review; this is not evidence of either a successful live deployment or a chain outage.
+
 ## Suggested walkthrough
 
 1. Explore the game locally without a wallet or connect Adena on the supported Onyx route with testnet gas.
-2. Create a character and follow the selected release's onboarding requirements.
-3. Plant, water, wait, harvest and sell a crop. Compare confirmed inventory and Coin before and after the transactions.
-4. Explore the four workplaces and village; inspect recipes, animal care, inventory and trading.
+2. On V013, create a character, claim the base farm if needed, plant wheat, water it, wait until ready, harvest and sell the first wheat. Compare confirmed inventory and Coin before and after these transactions.
+3. Select an eligible profession and claim its starter entitlement if offered. Use independent accounts or read-only exploration to review other professions; do not assume profession switching is permitted.
+4. Visit the village and the chosen workplace, inspect production requirements, complete a supported job and confirm output in inventory.
 5. Where the selected release supports it, test a trade with an independent second account. Check the quote, approve the exact transaction and verify both accounts' resulting state.
 
 Follow the [gameplay guide](growhaven-3d.md). A local simulation is not evidence of an on-chain transaction.
@@ -46,7 +50,7 @@ Four professions produce complementary goods and services. Character needs creat
 
 ## Docs and demo (20%)
 
-The [documentation index](README.md) separates player guidance, technical references and business plans. A verified deployment and working demo are required; plans do not substitute for evidence.
+The [documentation index](README.md) separates player guidance, technical references and business plans. A verified deployment and working demo are required; plans do not substitute for evidence. Before submission, replace the pending mainnet and video entries above with verified URLs and record the deployed source commit, package path, transaction hash and representative confirmed gameplay transactions in the release status.
 
 ## Submission requirements
 

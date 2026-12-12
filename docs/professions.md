@@ -3,13 +3,13 @@
 | Profession | Outputs | Inputs |
 | --- | --- | --- |
 | Farmer | Crops, food ingredients, fiber | Seeds, tools, fertilizer |
-| Rancher | Milk, eggs, honey, wax, fertilizer | Feed, water, care supplies |
+| Rancher | Milk, eggs, honey, wax, manure and supported fertilizer products | Feed, water, care supplies |
 | Chef | Meals and drinks | Farmer and Rancher goods, tools |
 | Craftsman | Processed materials, tools and infrastructure | Wood, fiber, minerals, leather |
 
-Permanent profession selection and one-time starter claims are V015 candidate rules. Check [release status](teknis/current-status.md).
+One-time starter claims exist in the earlier starter module; strict permanent primary-profession operation without a second business is the V015 candidate rule. Check [release status](teknis/current-status.md).
 
-Farmer works at Starter Farm. The one-land-NFT-per-plot policy must be distinguished from earlier native slot limits. Rancher has separate cattle, poultry and apiary care areas.
+Farmer works at Starter Farm. One starter property title is distinct from the number of usable plots; capacity must be verified against the assembled release. Rancher has separate cattle, poultry and apiary care areas.
 
 ## Farmer — Starter Farm
 

@@ -8,11 +8,19 @@ Use the joystick on mobile or WASD/arrow keys on desktop. Approach an object and
 
 ## Getting started
 
-1. Connect Adena for Onyx; check the account and network.
-2. Create a character and complete the starter flow for the selected release.
-3. Choose a profession when available. V015 introduces a permanent profession and a free starter, but its public route is not yet enabled.
-4. Visit a workplace, check ingredients, start production and collect finished goods.
-5. Sell or exchange goods in the village.
+### Current Onyx route (V013)
+
+1. Connect Adena to Onyx using your main account. You need testnet GNOT for signed actions.
+2. Create your character and claim the base farm if required.
+3. Complete the first wheat harvest and sale: plant, water, wait until ready, harvest, then sell wheat.
+4. Choose a profession and claim the available one-time profession starter.
+5. Visit your workplace, prepare supplies, complete production and collect the output. Trade through the supported village or workplace interfaces.
+
+### New onboarding (V015 candidate)
+
+The candidate builder inherits V014's removal of the first-wheat prerequisite. It provides a character-first path that selects a permanent profession and claims its free starter atomically. This is not the public default route. Read the profession description before confirming; the candidate does not allow switching or a second business.
+
+Local play is separate and does not write to Onyx. See [release status](teknis/current-status.md) before following any candidate guide.
 
 Monitor hunger, thirst, energy and happiness. Rest at home. Onyx stock is refreshed after confirmation.
 
@@ -24,15 +32,15 @@ Growhaven uses Onyx testnet. Connect your main Adena account; if the wallet is o
 
 Open Auto-sign from the HUD, choose 10, 20, 30 minutes or 1 hour, read the notice, and approve in Adena. The spending limit is 0.5 testnet GNOT per grant regardless of duration. The remaining time is shown in the panel. To change duration after approval, end the previous session and authorize a new one. Reloading loses the local signing key, not the existing grant. Do not resend a pending request; check Adena activity first.
 
-Auto-sign is optional and limited to supported gameplay actions. Use a disposable testnet wallet. GROW pack purchases and reviewed market/NFT transactions require manual approval. Features depend on release availability; see the [wallet guide](teknis/wallet-autosign.md).
+Auto-sign is optional. The client permits supported gameplay actions only, but the native grant itself is realm-wide, not restricted to those functions. Use a disposable testnet wallet and end the session when finished. Reloading does not revoke the grant. GROW pack purchases and reviewed market/NFT transactions require manual approval. Features depend on release availability; see the [wallet guide](teknis/wallet-autosign.md).
 
 ## Environment and home
 
-The same visual clock, atmosphere, tree models and night lights are used by Farmer, Rancher, Chef, Craftsman and the public village. The visitor scene also uses the shared atmosphere, vegetation, lights and home builders; visited production buildings retain a deliberately simplified read-only snapshot shell. Layouts and decor vary by estate. No visitor can recover energy or produce goods on another player's behalf.
+Each workplace has its own landscape and shared day/night presentation. Where estate visits are available, visitors may explore read-only scenes but cannot work or recover needs on behalf of the owner.
 
 Drag horizontally to orbit and vertically to tilt the camera. Roofs and camera-facing walls fade out indoors and restore outside; collision stays active. Trees fade only when they obstruct the avatar. Sunrise (05:00–07:00), daytime (07:00–17:00), sunset (17:00–19:00) and night (19:00–05:00) follow local device time. Visual rain is generated independently of contract weather. Windows and lanterns illuminate at dusk. The sky, weather and lighting are presentation only.
 
-Approach the bed to sleep. Both character genders use the same eye and body animation, and a single deformable quilt rises over the body and settles when waking. It does not move the bed or alter recovery transactions.
+Approach the bed to sleep. Recovery follows the confirmed game state; the sleep animation alone does not restore energy.
 
 ## Work and trade
 

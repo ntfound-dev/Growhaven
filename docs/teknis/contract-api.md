@@ -4,7 +4,7 @@ Selected exported functions checked against [source snapshot 24efe76](https://gi
 
 ## Conventions
 
-Signed mutations take `cur realm`, supplied by Gno runtime. Reads inspect state. Do not fabricate actor context. Coin is integer game currency; GROW has six decimals and GNOT pays network gas. Use current quotes and version-aware parsers for delimited reads. Invalid mutations can panic; wait for confirmed receipts and refresh authoritative state.
+The realm parameter `cur realm` is supplied by Gno runtime for signed calls and authenticated cross-realm execution; do not pass it as a player-supplied argument. Reads inspect state. Do not fabricate actor context. Coin is integer game currency; GROW has six decimals (1 GROW = 1,000,000 base units) and GNOT pays network gas. Use current quotes and version-aware parsers for delimited reads. Invalid mutations can panic; wait for confirmed receipts and refresh authoritative state.
 
 ## Character and onboarding
 
@@ -22,7 +22,7 @@ Signed mutations take `cur realm`, supplied by Gno runtime. Reads inspect state.
 | `StartProfession(cur realm, role string)` | Write | Candidate atomic onboarding path |
 | `ProfessionStartState(owner address) string` | Read | Candidate onboarding state |
 
-V015 rejects profession-change and secondary-business mutations. Earlier exports do not imply permission in the candidate.
+V013 requires the first wheat harvest and sale before profession selection and starter eligibility. The [V014 builder](../../tools/release/prepare/prepare-v014-release.py) removes those prerequisites and adds atomic onboarding; [V015](../../tools/release/prepare/prepare-v015-release.py) inherits that path and rejects profession-change and secondary-business mutations. Earlier exports do not imply permission in the candidate. `ClaimProfessionStarter` requires a direct wallet call in the base module.
 
 ## World production and needs
 
@@ -49,7 +49,7 @@ V015 rejects profession-change and secondary-business mutations. Earlier exports
 | `NPCQuote(item string) string`, `NPCQuota(owner address) string` | Read | NPC terms and remaining quota |
 | `BusinessCashFlow(owner address) string`, `EconomySupplyAudit() string` | Read | Cashflow and supply accounting, not economic profit |
 
-Production requires applicable ownership, profession, inputs, available slot, elapsed time and output capacity. Batch masks and costs follow the exact release. Failed writes must not create duplicate goods.
+Production requires applicable ownership, inputs, available slot, elapsed time and output capacity. V015 adds strict primary-profession and starter-property guards; earlier basic recipes may have different licensing rules. Batch masks and costs follow the exact release. Failed writes must not create duplicate goods.
 
 ## Market and GROW
 
@@ -57,11 +57,11 @@ Production requires applicable ownership, profession, inputs, available slot, el
 
 | Function | Access | Purpose |
 | --- | --- | --- |
-| `ListCommodity(cur realm, item string, quantity int, amount, ttl int64) int` | Write | List eligible commodity |
+| `ListCommodity(cur realm, item string, quantity int, amount, ttl int64) int` | Write | List eligible commodity priced in GROW base units; stock is checked at listing and delivery |
 | `Listing(id int) string` | Read | Listing terms |
-| `BuyCommodity(cur realm, id int, seller address, item string, quantity int, amount, deadline int64)` | Write | Settle exact listing quote |
+| `BuyCommodity(cur realm, id int, seller address, item string, quantity int, amount, deadline int64)` | Write | Settle exact GROW quote; requires buyer allowance equal to the quoted total |
 | `CancelCommodity(cur realm, id int)` | Write | Cancel eligible listing |
-| `CreateGrowOrder(cur realm, item string, quantity int, amount, ttl int64, workshop bool) int` | Write | Fund order under custody rules |
+| `CreateGrowOrder(cur realm, item string, quantity int, amount, ttl int64, workshop bool) int` | Write | Create GROW-funded order under custody rules |
 | `DeliverGrowOrder(cur realm, id int)` | Write | Deliver real stock and settle |
 | `GrowCustodyState() string` | Read | Custody accounting |
 | `ConversionPoolState() string` | Read | Funded conversion state |
@@ -74,7 +74,13 @@ Production requires applicable ownership, profession, inputs, available slot, el
 
 ## Integration walkthrough
 
-For a supported crop: read terms and inventory, check eligible slot, submit signed planting, wait for confirmed state and readiness, harvest, refresh stock, read sale quote and submit permitted sale. For GROW trading: read listing, verify realm and token spender, approve only the required amount where necessary, submit exact quote, confirm receipt and reconcile both accounts. Do not retry ambiguous broadcasts before checking state.
+For a supported crop: read terms and inventory, check eligible slot, submit signed planting, wait for confirmed state and readiness, harvest, refresh stock, read sale quote and submit permitted sale. For GROW trading: read listing, verify realm and token spender, set the allowance to the exact quoted total for `BuyCommodity` (not a larger unlimited approval), submit exact quote, confirm receipt and reconcile both accounts. Do not retry ambiguous broadcasts before checking state.
+
+### Read-only and signed-call examples
+
+For a V013 World read, query the configured realm with `vm/qeval` using an expression such as `NPCQuote("wheat")` or `CropTerms("wheat")`. Inspect `NPCQuota(owner)` and `ItemStock(owner, "wheat")` with a valid address argument; check the actual returned schema for the selected version. These are expressions, not fabricated response values.
+
+A signed call to `SellProduce` takes item `wheat` and quantity `1` as user arguments, with runtime actor context. It can fail if stock, quote, daily quota or other preconditions are not met. The caller must confirm the receipt, then re-read stock and balance. See the [RPC adapter](../../app/chain/gno-rpc.mjs) for release-specific parsing and [official RPC guidance](https://docs.gno.land/builders/rpc-clients/). These illustrative calls have not been executed as part of this documentation review.
 
 ## Security and release constraints
 

@@ -1,6 +1,6 @@
 # Economy and trading
 
-Growhaven is a life and business simulation built around four permanent professions. Players produce goods, run businesses, trade with one another and develop their own estates.
+Growhaven is a life and business simulation built around four complementary professions. Permanent profession selection is a candidate rule. Players produce goods, run businesses, trade with one another and develop their own estates.
 
 The economic goal is simple: each profession should have a viable path to progression, and the goods produced by one player should be useful to others.
 
@@ -29,7 +29,7 @@ See [professions and facilities](professions.md) for individual production areas
 | GROW | Ecosystem token for supported premium products, asset trading and eligible rewards |
 | GNOT | Native network asset used to pay blockchain transaction fees |
 
-Coin has no planned fixed global supply ceiling. New Coin may enter circulation through authorized, bounded game activities, such as eligible NPC purchases and gameplay rewards. Spending Coin on system-provided supplies and upgrades removes Coin where the contract specifies a sink. Player-to-player payments transfer existing balances; they do not create new Coin. Escrowed Coin remains an outstanding balance until settlement or refund.
+Coin has no planned fixed global supply ceiling. New Coin may enter circulation through authorized, bounded game activities, such as eligible sales to NPCs and gameplay rewards. Spending Coin on system-provided supplies and upgrades removes Coin where the contract specifies a sink. Player-to-player Coin payments, where supported, transfer existing balances rather than create new Coin. Escrowed Coin remains an outstanding balance until settlement or refund.
 
 Coin is not a stablecoin, a cash balance or a guaranteed claim on GROW. Conversion requires an eligible funded pool and applicable limits; reverse conversion is not assumed. Testnet balances have no established real-world monetary value.
 
@@ -64,6 +64,14 @@ See [NFTs and characters](nft.md) for ownership and asset categories.
 | Chef and Craftsman estates | Meals, drinks and services supported by the release |
 
 Prices, quantities, fees and availability follow the applicable contract quote. Completed player trades transfer assets and payment under the settlement rules; listing an item does not guarantee a sale. Barter exchanges goods without creating Coin.
+
+## Choose the correct trading currency
+
+The World handles NPC Coin purchases and sales, barter and supported Coin services. The separate settlement Market includes GROW commodity listings, orders, NFT settlement and supported GROW services. A GROW listing is not a Coin listing. Do not assume that every commodity supports unrestricted direct Coin trades or that every item has an NPC price.
+
+For NPC trades, inspect the item quote and remaining quota. For player trade, inspect the actual listing, currency, quantity, total price, expiry and available stock. A barter exchanges items without Coin or GROW payment. Player-service payments are transfers, not Coin sinks unless a contract explicitly deducts and removes a fee.
+
+See [market security](teknis/marketplace.md) and [contract reference](teknis/contract-api.md).
 
 ## Profession balance
 

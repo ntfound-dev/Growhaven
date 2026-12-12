@@ -18,6 +18,17 @@ V015 pack terms exist in source; paid checkout remains gated. No final new tarif
 
 Operating income should cover delivery, refunds, taxes, security, infrastructure, support and reserves. Eligible surplus follows the approved target [tokenomics](tokenomics.md). No guaranteed buyback or token appreciation. Keep project and player funds separate.
 
+## Revenue measurement
+
+| Metric | Definition |
+| --- | --- |
+| Gross merchandise value | Total settled marketplace trade value; not platform revenue |
+| Platform revenue | Consideration earned by the platform from supported products or explicit platform fees, net of refunds as applicable |
+| Contribution margin | Earned revenue less directly attributable payment, delivery, support and infrastructure costs |
+| Operating surplus | Remaining earned income after operating expenses, obligations and applicable reserves |
+
+Keep Coin and GROW ledger units separate from fiat-denominated accounting; use documented valuation at the relevant transaction time if required. A player buying another player's goods is not automatically a platform sale. No revenue, user acquisition cost, conversion rate or margin is asserted without verified records.
+
 ## Go-to-market
 
 | Phase | Approach | Evidence |

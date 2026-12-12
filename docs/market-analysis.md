@@ -19,11 +19,11 @@ The initial reachable audience is the Gno community and small groups of farming/
 
 | Product | Observed positioning | Lesson for Growhaven |
 | --- | --- | --- |
-| [Stardew Valley](https://store.steampowered.com/app/413150/StardewValley/) | Farming and life simulation with a rich progression loop and multiplayer | Prioritize enjoyable daily play without making ownership or rewards the sole reason to return |
-| [Sunflower Land](https://docs.sunflower-land.com/) | Community-oriented Web3 farming, resource progression and digital collectibles | Make resource utility, ongoing updates and the economy understandable |
-| [Pixels](https://docs.pixels.online/) | Social farming MMO with resource skills and blockchain-backed assets | Reduce entry friction and give social interaction practical value |
+| [Stardew Valley](https://store.steampowered.com/app/413150/Stardew_Valley/) | Farming and life simulation with a rich progression loop and multiplayer | Prioritize enjoyable daily play without making ownership or rewards the sole reason to return |
+| [Sunflower Land](https://sunflower-land.com/) | Community-oriented Web3 farming, resource progression and digital collectibles | Make resource utility, ongoing updates and the economy understandable |
+| [Pixels](https://docs.pixels.online/gameplay/farming) | Farming skill with crop utility, crafting and resource progression in a blockchain-backed game | Reduce entry friction and give social interaction practical value |
 
-These are selected reference products, not exhaustive competitors or a feature-by-feature audit. Their published materials were consulted on December 13, 2026. Their player counts, revenue, current token terms and market share have not been independently verified and are not used in forecasts.
+These are selected reference products, not exhaustive competitors or a feature-by-feature audit. Positioning is based on the linked product descriptions and gameplay materials consulted during the December 13, 2026 review. Their player counts, revenue, current token terms and market share have not been independently verified and are not used in forecasts.
 
 ## Unique value proposition
 

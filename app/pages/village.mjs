@@ -672,9 +672,9 @@ async function startScene(){
   if(kind!=="sit"&&elapsed>=(homeMotionDuration(kind)??cafeDuration(kind)))stopCafe(!m.confirmed);
  }
  const estatePresence=v015&&estate?mountOwnerEstatePresence({T,scene,edge:layout.edge-.5,localNode:avatar,position:()=>avatar.position,yaw:()=>avatar.rotation.y,parts:avatarRig.parts,adornments:sceneCosmetics.adornments,activity:()=>visualActivity(cafeMode?.kind),scope:()=>{const s=trading.state();return estateCanProduce(s.data,estate.role.toLowerCase())?s.scope:null;},host:document.querySelector(".presence-card"),button:el("presence-toggle"),status:el("presence-status")}):null;
- const visitors=new Map();let chatMuted=false;
+ const visitors=new Map();let chatMuted=false,verifiedChat=false;
  const localBubble=createChatBubble(T,avatar);
- const composer=estate?null:mountLocalChat(document.querySelector(".presence-card"),{client:()=>presence,onMute:value=>{chatMuted=value;if(value)for(const v of visitors.values())v.chat?.clear();}});
+ const composer=estate?null:mountLocalChat(document.querySelector(".presence-card"),{client:()=>presence,onIdentity:release==="v013"?value=>{verifiedChat=value;}:null,onMute:value=>{chatMuted=value;if(value)for(const v of visitors.values())v.chat?.clear();}});
  function updateVisitors(list){
   const ids=new Set(list.map(v=>v.id));
   for(const [id,v] of visitors)if(!ids.has(id)){v.chat?.clear();v.adornments?.destroy();scene.remove(v.node);v.node.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.userData.presenceMaterial)o.material.dispose();});visitors.delete(id);}
@@ -697,7 +697,7 @@ async function startScene(){
    }
   }
  }
- const presence=createPresence({world:v012?release:"legacy",onVisitors:updateVisitors,onChat:message=>{if(message)localBubble.update(message);else localBubble.clear();},onStatus:message=>{composer?.sync();el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
+ const presence=createPresence({world:v012?release:"legacy",identityWallet:()=>verifiedChat?(trading.state().scope?.account??""):null,onVisitors:updateVisitors,onChat:message=>{if(message)localBubble.update(message);else localBubble.clear();},onStatus:message=>{composer?.sync();el("presence-status").textContent=message;el("presence-toggle").textContent=presence.active()?"Leave shared village":"Join anonymous presence";el("presence-toggle").setAttribute("aria-pressed",String(presence.active()));}});
  if(!estatePresence){el("presence-toggle").disabled=!!estate;el("presence-toggle").onclick=()=>{if(!estate)return presence.active()?presence.stop():presence.start();};}else{
  const card=document.querySelector(".presence-card");card.hidden=false;
  card.querySelector("h3").textContent="Estate visitors";

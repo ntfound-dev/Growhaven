@@ -1,4 +1,4 @@
-import {chatText,validChat} from "../app/village/chat-protocol.mjs";
+import {chatText,validChat,validChatAuthor} from "../app/village/chat-protocol.mjs";
 import {validPresenceAppearance} from "../app/player/presence-appearance.mjs";
 import {createHash,createHmac} from "node:crypto";
 import {isIP} from "node:net";
@@ -65,12 +65,12 @@ end
 return out
 `;
 function validCoordinate(n){return typeof n==="number"&&Number.isFinite(n)&&n>=-11&&n<=11;}
-export function presenceCommand(input,{now=Date.now(),namespace="growhaven:presence:production",roomCount=DEFAULT_ROOMS,assignedRoom=null}={}){
+export function presenceCommand(input,{now=Date.now(),namespace="growhaven:presence:production",roomCount=DEFAULT_ROOMS,assignedRoom=null,chatAuthor=null}={}){
  if(!input||typeof input!=="object"||Array.isArray(input)||typeof input.token!=="string"||!/^[0-9a-f]{64}$/.test(input.token)||!["update","leave"].includes(input.op))throw Error("Invalid visitor request");
  const {id,room:home}=presenceRoom(input.token,roomCount);
  const room=assignedRoom??home;if(!Number.isInteger(room)||room<0||room>=roomCount)throw Error("Invalid assigned room");
  let pos="";
- if(input.op==="update"){if(!validCoordinate(input.x)||!validCoordinate(input.z))throw Error("Invalid position");const position=[Math.round(input.x*2)/2,Math.round(input.z*2)/2];if(input.appearance!==undefined){if(input.world!=="v015"||!validPresenceAppearance(input.appearance))throw Error("Invalid visitor appearance");position.push(input.appearance);}if(input.chat!==undefined){const text=chatText(input.chat);if(!text)throw Error("Invalid chat");if(position.length===2)position.push(null);position.push([now,text]);}pos=JSON.stringify(position);}
+ if(input.op==="update"){if(!validCoordinate(input.x)||!validCoordinate(input.z))throw Error("Invalid position");const position=[Math.round(input.x*2)/2,Math.round(input.z*2)/2];if(input.appearance!==undefined){if(input.world!=="v015"||!validPresenceAppearance(input.appearance))throw Error("Invalid visitor appearance");position.push(input.appearance);}if(input.chat!==undefined){const text=chatText(input.chat);if(!text)throw Error("Invalid chat");if(position.length===2)position.push(null);if(chatAuthor!==null&&(input.world!=="v013"||!validChatAuthor(chatAuthor)))throw Error("Invalid chat author");position.push([now,text,...(chatAuthor?[chatAuthor]:[])]);}pos=JSON.stringify(position);}
  return ["EVAL",UPDATE_SCRIPT,2,...roomKeys(namespace,room),now,id,input.op,TTL,MAX_VISITORS,pos];
 }
 export function parsePresence(result){

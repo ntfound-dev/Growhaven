@@ -1,3 +1,4 @@
+import {mountPlayerVerification} from "../ui/player-verification.mjs";
 import {walletNetworkFeedback} from "../ui/wallet-feedback.mjs";
 import {mountCandidateOnboarding} from "./candidate-v015-page.mjs";
 import {freeStartPack} from "../player/onboarding-packs.mjs";
@@ -16,7 +17,8 @@ function report(error){const raw=String(error?.message||error);console.warn("Onb
 const actionText=(action,args)=>({CreateCharacter:"creating "+args[0],CreateCharacterWithReferral:"creating "+args[0],RenameCharacter:"changing your name to "+args[0],Claim:"claiming your farm",ClaimProfessionStarter:"claiming your profession starter pack",Plant:"planting wheat",Water:"watering wheat",Harvest:"harvesting wheat",SellWheat:"selling wheat",BuySeed:"buying seed",StartProfession:"choosing "+args[0]+" as your permanent profession",SelectProfession:"choosing "+args[0]+" as your permanent profession"})[action]||"this action";
 function confirmSheet(message,{title="Confirm in Adena",approve="Open Adena"}={}){const sheet=el("confirmation-sheet");el("confirmation-title").textContent=title;el("confirmation-message").textContent=message;el("confirmation-approve").textContent=approve;sheet.returnValue="cancel";return new Promise(resolve=>{sheet.addEventListener("close",()=>resolve(sheet.returnValue==="approve"),{once:true});sheet.showModal();el("confirmation-cancel").focus();});}
 el("confirmation-sheet").addEventListener("cancel",()=>{el("confirmation-sheet").returnValue="cancel";});
-el("social-open").onclick=()=>el("social-sheet").showModal();
+const playerVerification=mountPlayerVerification(el("social-sheet"),{profile:()=>p?.character,account:()=>scope?.account,enabled:()=>version==="v013"&&typeof globalThis.adena?.SignArbitrary==="function"});
+el("social-open").onclick=()=>{playerVerification.sync();el("social-sheet").showModal();};
 el("wallet-help").onclick=()=>el("wallet-help-sheet").showModal();
 el("copy-account").onclick=async()=>{if(!scope)return;try{await navigator.clipboard.writeText(scope.account);el("copy-status").textContent="Copied";}catch{el("copy-status").textContent="Copy unavailable";}};
 

@@ -4,7 +4,7 @@ import {validPresenceAppearance} from "../player/presence-appearance.mjs";
 export function createPresence({send=async body=>{
  const response=await fetch("/api/village-presence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(4500),keepalive:body.op==="leave"});
  const value=await response.json();if(!response.ok)throw Error(value.error??"Village presence busy");return value;
-},makeToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join(""),onStatus=()=>{},onVisitors=()=>{},onChat=()=>{},world="legacy",estateOwner=null}={}){
+},makeToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join(""),onStatus=()=>{},onVisitors=()=>{},onChat=()=>{},identityWallet=()=>null,world="legacy",estateOwner=null}={}){
  if(!["legacy","v012","v013","v015"].includes(world))throw Error("Invalid village world");
  if(estateOwner!==null&&(world!=="v015"||typeof estateOwner!=="string"||!/^g1[02-9ac-hj-np-z]{38}$/.test(estateOwner)))throw Error("Invalid estate presence scope");
  const scoped=body=>send(world==="legacy"?body:{...body,world,...(estateOwner!==null?{estateOwner}:{})});
@@ -20,18 +20,18 @@ export function createPresence({send=async body=>{
   const current=token,stamp=generation,message=queuedChat;queuedChat=null;inflight=true;nextAt=now+5000;
   try{
    if(typeof appearance==="function")appearance=world==="v015"?appearance():undefined;
-   const data=await scoped({op:"update",token:current,x,z,...(roomTicket?{roomTicket}:{}),...(message?{chat:message}:{}),...(world==="v015"&&validPresenceAppearance(appearance)?{appearance}:{})});
+   const data=await scoped({op:"update",token:current,x,z,...(roomTicket?{roomTicket}:{}),...(message?{chat:message.text,...(message.wallet?{identityWallet:message.wallet}:{})}:{}),...(world==="v015"&&validPresenceAppearance(appearance)?{appearance}:{})});
    if(stamp!==generation)return;
    if(data?.state!=="ok"||!Array.isArray(data.visitors)||data.visitors.length>39)throw Error("Invalid presence response");
    const seen=new Set();
    for(const v of data.visitors){if(!/^[0-9a-f]{64}$/.test(v.id)||seen.has(v.id)||![v.x,v.z].every(n=>typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=11))throw Error("Invalid visitor");if(v.appearance!==undefined&&(world!=="v015"||!validPresenceAppearance(v.appearance)))throw Error("Invalid visitor appearance");if(v.chat!==undefined&&!validChat(v.chat))throw Error("Invalid chat");seen.add(v.id);}
    if(data.room!==undefined&&(!Number.isInteger(data.room)||!Number.isInteger(data.roomCount)||data.room<0||data.room>=data.roomCount||data.roomCount>32768))throw Error("Invalid village room");
    if(data.roomTicket!==undefined){if(typeof data.roomTicket!=="string"||!/^\d{1,5}\.[a-f0-9]{64}$/.test(data.roomTicket))throw Error("Invalid room assignment");roomTicket=data.roomTicket;}
-   if(message)onChat([Date.now(),message]);
+   if(message){if(data.sentChat!==undefined&&!validChat(data.sentChat))throw Error("Invalid sent chat");if(message.wallet&&!data.sentChat?.[2])throw Error("Verified chat unavailable");onChat(data.sentChat??[Date.now(),message.text]);}
    const roomLabel=estateOwner!==null?"Shared estate guests":data.room===undefined?"Shared village":"Village "+(data.room+1);
    onVisitors(data.visitors);onStatus(roomLabel+" · "+data.visitors.length+" other visitor"+(data.visitors.length===1?"":"s"));
   }catch(e){if(stamp===generation){stop(false);onStatus(e.message+" · Solo mode");}}
   finally{inflight=false;}
  }
- return {start,stop,tick,active:()=>!!token,say(value){const text=chatText(value);if(!token||!text||queuedChat)return false;queuedChat=text;return true;}};
+ return {start,stop,tick,active:()=>!!token,say(value){const text=chatText(value);if(!token||!text||queuedChat)return false;const wallet=identityWallet();if(wallet!==null&&(world!=="v013"||typeof wallet!=="string"||!/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(wallet)))return false;queuedChat={text,wallet};return true;}};
 }

@@ -21,7 +21,7 @@ Slots are not sustained concurrency. A full room probes at most seven additional
 
 ## Identity
 
-The contract already exposes a stable numeric character ID via CharacterProfile. IDs must be namespaced by realm (for example v013:GH-1) until a verified cross-release identity migration exists. A client-provided ID or wallet address is not proof of ownership. Current chat remains anonymous; authenticated player sessions, per-player block/report, moderation and private chat require a separate verified authentication and moderation service before public release. No fake identity is exposed. See [social account linking](social-accounts.md) for the separate provider binding foundation.
+The contract already exposes a stable numeric character ID via CharacterProfile. IDs must be namespaced by realm (for example v013:GH-1) until a verified cross-release identity migration exists. A client-provided ID or wallet address is not proof of ownership. Chat defaults to anonymous. V013 can opt into verified chat messages using the private player session: the backend checks the current wallet against the session, and stamps only the public numeric ID and username on the message. No client-supplied author is accepted. V015 property visits remain anonymous until their realm is supported by the authentication service. Per-player block/report, moderation and private chat are not implemented. No fake identity is exposed. The sender selects verified chat in the local composer; identity verification itself is explicitly initiated in the launcher. The player-auth feature flag remains disabled by default. See [social account linking](social-accounts.md) for the separate provider binding foundation.
 
 ## Files
 

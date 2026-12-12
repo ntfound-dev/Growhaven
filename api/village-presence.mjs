@@ -1,3 +1,5 @@
+import {resolveChatAuthor} from "../server/presence-chat-author.mjs";
+import {chatText} from "../app/village/chat-protocol.mjs";
 import {issueRoomTicket,verifyRoomTicket,roomCandidates} from "../server/village-room.mjs";
 import {createRpc,GNO_CHAIN_ID} from "../app/chain/gno-rpc.mjs";
 import {WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
@@ -45,15 +47,21 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
   if(permitted!==1)throw Error("Invalid source limiter response");
   // Rate-limit before the chain read. A closed property still allows leaving.
   if(estate&&input.op==="update"&&!await checkEstate(input.estateOwner))return reply(403,{error:"Estate visits are closed"});
+  let chatAuthor=null;
+  if(input.identityWallet!==undefined){
+   try{chatAuthor=await resolveChatAuthor({input,req,env,store});}
+   catch{return reply(403,{error:"Verify your player identity again or use anonymous chat"});}
+   command=presenceCommand(input,{namespace,roomCount,now,assignedRoom:room,chatAuthor});
+  }
   let result=parsePresence(await store(command));
   if(result.state==="full"&&!estate&&input.op==="update"&&input.roomTicket===undefined){
    for(const alternative of roomCandidates(input.token,roomCount).slice(1)){
-    const next=parsePresence(await store(presenceCommand(input,{namespace,roomCount,now,assignedRoom:alternative})));
+    const next=parsePresence(await store(presenceCommand(input,{namespace,roomCount,now,assignedRoom:alternative,chatAuthor})));
     if(next.state!=="full"){result=next;room=alternative;break;}
    }
   }
   if(result.state==="full"||result.state==="rate")return reply(429,result);
-  return reply(200,{...result,room,roomCount,...(roomCount>1&&result.state==="ok"?{roomTicket:issueRoomTicket({...ticketScope,room})}:{})});
+  return reply(200,{...result,room,roomCount,...(result.state==="ok"&&input.chat!==undefined?{sentChat:[now,chatText(input.chat),...(chatAuthor?[chatAuthor]:[])]}:{}),...(roomCount>1&&result.state==="ok"?{roomTicket:issueRoomTicket({...ticketScope,room})}:{})});
  }catch{return reply(503,{error:"Shared village presence unavailable"});}
 }
 }

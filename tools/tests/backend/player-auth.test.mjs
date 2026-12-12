@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {generateKeyPairSync,sign,ECDH} from "node:crypto";
+import {gnoKeyAddress,playerSignDoc,signBytes,verifyPlayerProof} from "../../../server/player-proof.mjs";
+import {beginPlayerAuth,finishPlayerAuth,readPlayerSession,revokePlayerSession} from "../../../server/player-auth.mjs";
+import {SOCIAL_REALM} from "../../../server/social-identity.mjs";
+const order=BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141");
+const {privateKey,publicKey}=generateKeyPairSync("ec",{namedCurve:"secp256k1"});
+const jwk=publicKey.export({format:"jwk"});
+const compressed=ECDH.convertKey(Buffer.concat([Buffer.from([4]),Buffer.from(jwk.x,"base64url"),Buffer.from(jwk.y,"base64url")]),"secp256k1",undefined,undefined,"compressed");
+const wallet=gnoKeyAddress(compressed),origin="https://growhaven.example",data="Sign in with nonce";
+function proofFor(expected){
+ const signed=playerSignDoc(expected),sig=sign("sha256",signBytes(signed),{key:privateKey,dsaEncoding:"ieee-p1363"});
+ const s=BigInt("0x"+sig.subarray(32).toString("hex"));if(s>order/2n)Buffer.from((order-s).toString(16).padStart(64,"0"),"hex").copy(sig,32);
+ return {signed,signature:{pubKey:{typeUrl:"/tm.PubKeySecp256k1",value:compressed.toString("base64")},signature:sig.toString("base64")}};
+}
+test("real secp256k1 wallet proof pins origin, chain, purpose, nonce and signer",()=>{
+ const expected={wallet,origin,data},proof=proofFor(expected);
+ assert.equal(verifyPlayerProof(proof,expected),true);
+ for(const patch of [{origin:"https://other.example"},{data:"wrong nonce"},{wallet:"g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v"}])assert.equal(verifyPlayerProof(proof,{...expected,...patch}),false);
+ for(const mutate of [p=>p.signed.chain_id="other",p=>p.signed.msgs[0].value.purpose="other",p=>p.signed.fee.gas="1",p=>p.signed.memo="extra",p=>p.signature.signature="invalid"]){const changed=structuredClone(proof);mutate(changed);assert.equal(verifyPlayerProof(changed,expected),false);}
+});
+test("nonce can create one server session; wrong origin and proof fail closed",async()=>{
+ const map=new Map(),environment="test";
+ const store=async c=>{if(c[0]==="SET"){if(map.has(c[1]))return null;map.set(c[1],c[2]);return "OK";}if(c[0]==="GET")return map.get(c[1])??null;if(c[0]==="DEL")return Number(map.delete(c[1]));if(c[0]==="EVAL"){if(map.get(c[3])!==c[4])return 0;map.delete(c[3]);return 1;}throw Error("unexpected");};
+ const config={wallet,origin,environment,store},challenge=await beginPlayerAuth(config);
+ const readCharacter=async w=>({realm:SOCIAL_REALM,playerId:7,wallet:w,username:"FarmerSeven"});
+ const request={...config,nonce:challenge.nonce,proof:proofFor({wallet,origin,data:challenge.data}),readCharacter};
+ await assert.rejects(finishPlayerAuth({...request,origin:"https://other.example"}));
+ await assert.rejects(finishPlayerAuth({...request,proof:proofFor({wallet,origin,data:"wrong"})}));
+ const results=await Promise.allSettled([finishPlayerAuth(request),finishPlayerAuth(request)]);
+ assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
+ const session=results.find(r=>r.status==="fulfilled").value;
+ assert.equal(session.character.playerId,7);assert.ok(![...map.keys()].some(k=>k.includes(session.id)));
+ assert.equal((await readPlayerSession({...config,id:session.id})).character.playerId,7);
+ assert.equal(await readPlayerSession({...config,id:session.id,origin:"https://other.example"}),null);
+ await revokePlayerSession({...config,id:session.id});assert.equal(await readPlayerSession({...config,id:session.id}),null);
+});

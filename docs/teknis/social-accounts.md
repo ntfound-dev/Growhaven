@@ -22,6 +22,12 @@ Google, Telegram, Discord and X share the existing private social identity bindi
 
 These modules are not public HTTP authentication endpoints. See [multiplayer identity](multiplayer.md#identity) for the separate anonymous session model.
 
+## Wallet proof foundation
+
+The current Adena source exposes SignArbitrary with a non-broadcastable sign-data document, origin and purpose. The internal player-auth module creates a five-minute nonce, verifies canonical Secp256k1 signatures and key-derived Gno addresses, consumes the nonce atomically, reads V013 CharacterProfile, and creates a one-hour private session with a hashed storage key. Older proofs without origin/purpose are rejected. The frontend adapter requests explicit approval only; it is not wired to the launcher. No public route or session cookie exists yet. Real Adena/browser compatibility must be tested before activation.
+
+Modules: [player-proof.mjs](../../server/player-proof.mjs), [player-auth.mjs](../../server/player-auth.mjs), [player-auth-client.mjs](../../app/chain/player-auth-client.mjs). Tests use generated Secp256k1 keys and concurrent nonce consumption; they are not live wallet tests.
+
 ## Activation requirements
 
 - Google OAuth/OIDC client; Telegram login client; Discord application; X OAuth 2.0 application. Each needs an exact registered HTTPS callback and a private server-side credential where required.

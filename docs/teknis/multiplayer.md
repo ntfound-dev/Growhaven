@@ -8,6 +8,8 @@ Chat is plain text, at most 100 Unicode code points, one queued message per five
 
 ## Capacity and boundaries
 
+The deployed hackathon configuration uses one public room (40 visitor admission limit). The table below describes code configuration bounds, not measured capacity. At a five-second heartbeat with two Redis commands per normal request, one continuously active player produces about 24 commands per minute, excluding joins, exits and retries. Monitor the installed plan's actual quota and usage before increasing room count.
+
 | Setting | Value |
 | --- | --- |
 | Default public rooms | 64 |
@@ -83,4 +85,4 @@ The local stream accepts only the explicit public event fields; arbitrary creden
 
 CI regression correction: the verified-chat integration checks the actual Redis stream event separately from the recipient WebSocket frame. The latter must contain signed report evidence and must fail stream validation. The former must contain the verified public author but no evidence, wallet or session ID. The 3D browser test selects only the direct community disclosure summary, avoiding the nested Chat safety summary. Existing security and scene assertions remain required.
 
-Production smoke diagnosed `room-decode` after a successful first admission and successful cleanup of both guests. The snapshot parser now validates either JSON text or an already-decoded tuple with identical schema checks and categorical errors. Redis preserves original JSON bytes for new snapshots, avoiding an unnecessary Lua encode/decode round trip; retained chat uses an explicit internal false marker when appearance is absent. Redis and API regression tests cover exact timestamps, text, movement, expiry, and invalid shapes. The compatibility correction remains unverified on live Upstash until the next smoke passes.
+Production smoke diagnosed `room-decode` after a successful first admission and successful cleanup of both guests. The snapshot parser now validates either JSON text or an already-decoded tuple with identical schema checks and categorical errors. Redis preserves original JSON bytes for new snapshots, avoiding an unnecessary Lua encode/decode round trip; retained chat uses an explicit internal false marker when appearance is absent. Redis and API regression tests cover exact timestamps, text, movement, expiry, and invalid shapes. The corrected production revision `6b88ca7` passed the [live HTTPS smoke test](https://github.com/ntfound-dev/Growhaven/actions/runs/48939248404) on December 12, 2026: both guests admitted, same-room position and chat received, both sessions explicitly removed. Public two-device visual verification and sustained load remain outstanding.

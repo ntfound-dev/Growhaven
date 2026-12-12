@@ -1,12 +1,19 @@
 # Release status
 
-## Production presence deployment — December 12, 2026 (WITA)
+## Production multiplayer — December 12, 2026 (WITA)
 
-Vercel domain growhaven-pi.vercel.app was observed READY at [e5afd87](https://github.com/ntfound-dev/Growhaven/commit/e5afd87e61b580c5681cf34866f5a7a1cb6a0b67). Marketplace Redis REST variables and an independent presence signing secret are configured; production is intentionally one public room for the demo (40 visitors maximum). Backend and API CI passed. A small live HTTPS smoke test checks two anonymous sessions in the same room, a labelled chat message and explicit cleanup. The test can be dispatched manually; automatic runs are restricted to changes to its own files. No player-count benchmark runs. Deployment READY is not proof of Redis connectivity; record the smoke-test result separately. WebSocket, verified identity, social accounts and reporting remain gated.
+Public domain: [Growhaven](https://growhaven-pi.vercel.app/). Production revision [6b88ca7](https://github.com/ntfound-dev/Growhaven/commit/6b88ca7d1b944cd035678a292098e828f738b181) was observed READY. Marketplace Redis REST integration and a server-only presence signing secret are configured. The demo uses one public room, capped at 40 simultaneous visitors; this is an admission limit, not a measured concurrency rating.
 
-## Marketplace Redis connection — December 12, 2026 (WITA)
+| Check | Observed result |
+| --- | --- |
+| [Live HTTPS presence](https://github.com/ntfound-dev/Growhaven/actions/runs/48939248404), attempt 3 | Passed at 14:06 WITA: two anonymous guests admitted, same room, position and chat received, both sessions explicitly removed |
+| [Backend](https://github.com/ntfound-dev/Growhaven/actions/runs/48939552865) | Passed |
+| [API](https://github.com/ntfound-dev/Growhaven/actions/runs/48939552815) | Passed |
+| [Browser](https://github.com/ntfound-dev/Growhaven/actions/runs/48939552821) | Running at inspection |
 
-The Vercel project now has Marketplace Redis variables for preview and production. The server supports either the complete Marketplace REST credential pair or the standalone Upstash pair; partial pairs fail closed. Report storage and social identity storage remain separate and their flags remain off. The hackathon demo may use one public room (40 visitors maximum) so a small group can meet; increase room count only after a capacity and discovery plan. No WebSocket production activation or load benchmark. The deployed revision and smoke-test outcome must be recorded after deployment, not inferred from this source change.
+The earlier HTTP 503 occurred at snapshot decoding. The corrected parser supports equivalent validated JSON representations, and Redis preserves the original JSON on new writes. The live test confirms HTTP/Redis connectivity and anonymous chat, not a public two-device visual playtest, live Adena identity, WSS, or capacity. The local Browser V0.1.3 two-scene test passed at [21e7193](https://github.com/ntfound-dev/Growhaven/actions/runs/48937814294).
+
+Remaining release checks: public 3D visual playtest, free-tier command consumption, and real wallet approval before enabling verified identity. WebSocket, reporting, moderation, and social account linking remain gated. No load benchmark runs automatically.
 
 ## Realtime safety checkpoint — December 12, 2026 (WITA)
 

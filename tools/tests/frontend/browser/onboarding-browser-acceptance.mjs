@@ -53,7 +53,7 @@ async function proof(page,width,label,primary){
 }
 try{
  for(const viewport of [{width:360,height:800},{width:768,height:1024},{width:1440,height:900}]){
-  const ctx=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:"reduce"});
+  const ctx=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:"reduce",locale:"en-US"});
   let stage="create",writes=0;
   await ctx.addInitScript(owner=>{
    globalThis.adena={GetAccount:async()=>({status:"success",code:0,data:{address:owner,chainId:"onyx-1"}}),AddEstablish:async()=>({status:"success",code:0,data:{}}),DoContract:async()=>{await globalThis.fixtureWrite();throw Error("Unexpected wallet write");}};
@@ -76,6 +76,8 @@ try{
   const home=()=>page.reload({waitUntil:"domcontentloaded"});
   await page.goto(base+"/app/",{waitUntil:"domcontentloaded"});
   await page.locator("#main-menu").waitFor({state:"visible"});await page.locator("#menu-landscape[data-scene=ready] canvas").waitFor({state:"visible",timeout:30000});
+  assert.equal(await page.locator("#menu-landscape").getAttribute("data-landmarks"),"market,civic,livestock,quest-board,fountain");assert.equal(await page.locator(".menu-community [data-provider]").count(),3);assert.equal(await page.locator(".menu-slide-art").count(),3);
+  await page.locator(".menu-top [data-menu-dialog=menu-settings]").click();await page.locator("#menu-language").selectOption("id");assert.equal(await page.locator("[data-dock=home]").innerText(),"Beranda");await page.locator("#menu-language").selectOption("en");await page.locator("#menu-settings form button").click();await page.locator("#menu-settings").waitFor({state:"hidden"});
   assert.equal(await page.locator(".shell").isVisible(),false);assert.equal(await page.locator("#menu-play").isVisible(),true);assert.equal(await page.locator("#menu-village").isVisible(),true);assert.equal(await page.locator(".menu-dock").isVisible(),true);
   const layout=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth,dock:document.querySelector(".menu-dock").getBoundingClientRect().toJSON()}));assert.ok(layout.scroll<=layout.w+1&&layout.dock.left>=0&&layout.dock.right<=layout.w+1,JSON.stringify(layout));
   await page.locator("#menu-next").click();await page.waitForFunction(()=>document.querySelector("[data-slide=\"1\"]").getAttribute("aria-current")==="true");await page.locator(".menu-dock [data-menu-dialog=menu-region]").click();await page.locator("#menu-region").waitFor({state:"visible"});assert.match(await page.locator("#menu-region").textContent(),/Not available/);await page.locator("#menu-region form button").click();await page.locator("#menu-region").waitFor({state:"hidden"});

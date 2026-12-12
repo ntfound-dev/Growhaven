@@ -1,0 +1,23 @@
+name: Production Presence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/production-presence.yml'
+      - 'tools/tests/api/smoke/production-presence.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: growhaven-production-presence
+  cancel-in-progress: false
+jobs:
+  presence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tools/tests/api/smoke/production-presence.mjs

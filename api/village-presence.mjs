@@ -76,7 +76,7 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
   stage="room-response";if(result.state==="ok"&&reportEnabled(env)){const reporter=presenceRoom(input.token,roomCount).id;result.visitors=result.visitors.map(visitor=>visitor.chat?{...visitor,reportEvidence:issueChatEvidence({secret:env.CHAT_REPORT_SECRET,namespace,room,reporter,visitor,now})}:visitor);}
   return reply(200,{...result,room,roomCount,...(chatRejected?{chatRejected:true}:{}),...(result.state==="ok"&&input.chat!==undefined?{sentChat:[now,chatText(input.chat),...(chatAuthor?[chatAuthor]:[])]}:{}),...(roomCount>1&&result.state==="ok"?{roomTicket:issueRoomTicket({...ticketScope,room})}:{})});
  }catch(error){
-  const allowed=["invalid-json","lua-json","lua","authorization","quota","command","http-400","http-500","http-502","http-503","http-504"];
+  const allowed=["invalid-json","lua-json","lua","authorization","quota","command","http-400","http-500","http-502","http-503","http-504","snapshot-envelope","snapshot-count","snapshot-id","snapshot-json","snapshot-shape","snapshot-position","snapshot-appearance","snapshot-chat"];
   const code=allowed.includes(error?.redisCode)?error.redisCode:"unknown";
   res.setHeader("X-Growhaven-Presence-Stage",stage+"."+code);
   if(env.VERCEL_ENV==="production")console.warn("Presence failure",stage,code);

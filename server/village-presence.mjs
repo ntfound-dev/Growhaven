@@ -36,15 +36,17 @@ if previous and tonumber(previous)-ttl+3000>now then return {"rate"} end
 if not previous and redis.call("ZCARD",KEYS[1])>=cap then return {"full"} end
 redis.call("ZADD",KEYS[1],now+ttl,id)
 local position=cjson.decode(ARGV[6])
+local encoded=ARGV[6]
 local old=redis.call("HGET",KEYS[2],id)
-if old and #position<4 then
+if old and not position[4] then
  local last=cjson.decode(old)
- if #last==4 and last[4][1]+12000>now then
-  if #position==2 then position[3]=cjson.null end
+ if last[4] and last[4][1]+12000>now then
+  if not position[3] then position[3]=false end
   position[4]=last[4]
+  encoded=cjson.encode(position)
  end
 end
-redis.call("HSET",KEYS[2],id,cjson.encode(position))
+redis.call("HSET",KEYS[2],id,encoded)
 redis.call("PEXPIRE",KEYS[1],ttl+5000)
 redis.call("PEXPIRE",KEYS[2],ttl+5000)
 local out={"ok"}
@@ -53,9 +55,9 @@ for _,v in ipairs(redis.call("ZRANGE",KEYS[1],0,cap-1)) do
   local pos=redis.call("HGET",KEYS[2],v)
   if pos then
    local p=cjson.decode(pos)
-   if #p==4 and p[4][1]+12000<=now then
+   if p[4] and p[4][1]+12000<=now then
     p[4]=nil
-    if p[3]==cjson.null then p[3]=nil end
+    if p[3]==cjson.null or p[3]==false then p[3]=nil end
     pos=cjson.encode(p)
    end
    table.insert(out,v);table.insert(out,pos)
@@ -73,12 +75,25 @@ export function presenceCommand(input,{now=Date.now(),namespace="growhaven:prese
  if(input.op==="update"){if(!validCoordinate(input.x)||!validCoordinate(input.z))throw Error("Invalid position");const position=[Math.round(input.x*2)/2,Math.round(input.z*2)/2];if(input.appearance!==undefined){if(input.world!=="v015"||!validPresenceAppearance(input.appearance))throw Error("Invalid visitor appearance");position.push(input.appearance);}if(input.chat!==undefined){const text=chatText(input.chat);if(!text)throw Error("Invalid chat");if(position.length===2)position.push(null);if(chatAuthor!==null&&(!["v013","v015"].includes(input.world)||!validChatAuthor(chatAuthor)))throw Error("Invalid chat author");position.push([now,text,...(chatAuthor?[chatAuthor]:[])]);}pos=JSON.stringify(position);}
  return ["EVAL",UPDATE_SCRIPT,2,...roomKeys(namespace,room),now,id,input.op,TTL,MAX_VISITORS,pos];
 }
+function invalidSnapshot(code){throw Object.assign(Error("Invalid presence store response"),{redisCode:code});}
 export function parsePresence(result){
- if(!Array.isArray(result)||!["ok","left","rate","full"].includes(result[0]))throw Error("Invalid presence store response");
- if(result[0]!=="ok"){if(result.length!==1)throw Error("Invalid presence result");return {state:result[0],visitors:[]};}
- if(result.length%2!==1||result.length>MAX_VISITORS*2-1)throw Error("Invalid visitor count");
+ if(!Array.isArray(result)||!["ok","left","rate","full"].includes(result[0]))invalidSnapshot("snapshot-envelope");
+ if(result[0]!=="ok"){if(result.length!==1)invalidSnapshot("snapshot-envelope");return {state:result[0],visitors:[]};}
+ if(result.length%2!==1||result.length>MAX_VISITORS*2-1)invalidSnapshot("snapshot-count");
  const visitors=[],seen=new Set();
- for(let i=1;i<result.length;i+=2){const id=result[i],p=JSON.parse(result[i+1]);if(typeof id!=="string"||!/^[0-9a-f]{64}$/.test(id)||seen.has(id)||!Array.isArray(p)||![2,3,4].includes(p.length)||!p.slice(0,2).every(validCoordinate)||(p.length===3&&!validPresenceAppearance(p[2])||p.length===4&&(p[2]!==null&&!validPresenceAppearance(p[2])||!validChat(p[3]))))throw Error("Invalid visitor data");seen.add(id);visitors.push({id,x:p[0],z:p[1],...(p[2]?{appearance:p[2]}:{}),...(p.length===4?{chat:p[3]}:{})});}
+ for(let i=1;i<result.length;i+=2){
+  const id=result[i],raw=result[i+1];
+  if(typeof id!=="string"||!/^[0-9a-f]{64}$/.test(id)||seen.has(id))invalidSnapshot("snapshot-id");
+  // Redis TCP returns JSON text; a JSON REST adapter may already decode it.
+  // Validate the same tuple either way. False is an explicit internal no-appearance marker for Lua chat retention.
+  let p;try{p=typeof raw==="string"?JSON.parse(raw):raw;}catch{invalidSnapshot("snapshot-json");}
+  if(!Array.isArray(p)||![2,3,4].includes(p.length))invalidSnapshot("snapshot-shape");
+  if(!p.slice(0,2).every(validCoordinate))invalidSnapshot("snapshot-position");
+  const appearance=p[2],hasChat=p.length===4;
+  if(p.length===3&&!validPresenceAppearance(appearance)||hasChat&&appearance!==null&&appearance!==false&&!validPresenceAppearance(appearance))invalidSnapshot("snapshot-appearance");
+  if(hasChat&&!validChat(p[3]))invalidSnapshot("snapshot-chat");
+  seen.add(id);visitors.push({id,x:p[0],z:p[1],...(appearance?{appearance}:{}),...(hasChat?{chat:p[3]}:{})});
+ }
  return {state:"ok",visitors};
 }
 export function createRedisRest({url,token,fetcher=fetch}={}){

@@ -37,3 +37,18 @@ test("Redis V0.1.2 and legacy village visibility stays isolated",()=>{
  const send=(namespace,token)=>parsePresence(JSON.parse(execFileSync("redis-cli",["--json",...presenceCommand({op:"update",token,x:0,z:0},{namespace,roomCount:1,now:1000}).map(String)],{encoding:"utf8"})));
  execFileSync("redis-cli",["DEL",...keys]);try{assert.equal(send(legacy,tok[0]).visitors.length,0);assert.equal(send(current,tok[1]).visitors.length,0);assert.deepEqual(send(current,tok[2]).visitors.map(v=>v.id),[presenceRoom(tok[1],1).id]);}finally{execFileSync("redis-cli",["DEL",...keys]);}
 });
+
+test("real Redis preserves original JSON chat and exact timestamp through subsequent position updates and expiration",()=>{
+ const now=1797055000123,chat="Hello 🌱";
+ execFileSync("redis-cli",["DEL",...roomKeys(namespace,0)]);
+ try{
+  assert.equal(run({op:"update",token:a,x:0,z:0,chat},now).state,"ok");
+  const raw=JSON.parse(execFileSync("redis-cli",["--json","HGET",roomKeys(namespace,0)[1],presenceRoom(a,1).id],{encoding:"utf8"}));
+  assert.equal(raw,JSON.stringify([0,0,null,[now,chat]]));
+  assert.deepEqual(run({op:"update",token:b,x:1,z:1},now+1).visitors[0].chat,[now,chat]);
+  assert.equal(run({op:"update",token:a,x:2,z:2},now+3000).state,"ok");
+  const retained=run({op:"update",token:b,x:1,z:1},now+4000).visitors[0];
+  assert.deepEqual(retained,{id:presenceRoom(a,1).id,x:2,z:2,chat:[now,chat]});
+  const expired=run({op:"update",token:b,x:1,z:1},now+12000).visitors[0];assert.equal(expired.chat,undefined);
+ }finally{execFileSync("redis-cli",["DEL",...roomKeys(namespace,0)]);}
+});

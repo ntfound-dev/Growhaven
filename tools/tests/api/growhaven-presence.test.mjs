@@ -70,3 +70,14 @@ test("client queues one message, sends it once and clears chat on leave",async()
  await p.tick(0,0,0);await p.tick(0,0,5000);assert.equal(writes[0].chat,"hi");assert.equal(writes[1].chat,undefined);
  assert.equal(seen[0][1],"hi");p.stop();assert.equal(seen.at(-1),null);
 });
+
+test("presence decoder accepts equivalent JSON REST tuples without relaxing validation",()=>{
+ const chat=[1797055000123,"Hello 🌱",[7,"FarmerSeven"]],row=[1,2,null,chat];
+ const expected={state:"ok",visitors:[{id:other,x:1,z:2,chat}]};
+ assert.deepEqual(parsePresence(["ok",other,JSON.stringify(row)]),expected);
+ assert.deepEqual(parsePresence(["ok",other,row]),expected);
+ assert.deepEqual(parsePresence(["ok",other,[1,2,false,chat]]),expected);
+ for(const bad of [[1,2,{} ,chat],[1,2,null,[chat[0],"bad",[0,"name"]]],[12,2,null,chat],[1,2,false],[1,2,null,chat,"extra"],{x:1,z:2,chat}]){
+  assert.throws(()=>parsePresence(["ok",other,bad]),e=>e.message==="Invalid presence store response"&&e.redisCode.startsWith("snapshot-"));
+ }
+});

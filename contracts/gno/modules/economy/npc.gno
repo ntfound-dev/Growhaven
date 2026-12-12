@@ -14,16 +14,16 @@ type npcBudgetState struct {
 
 func npcPrice(item string,buy bool)int{
  if buy {
-  switch item{case "eggs":return 11;case "milk":return 15}
+  switch item{case "eggs":return 15;case "milk":return 19}
  }else{
   switch item{
-  case "eggs":return 9
-  case "milk":return 13
-  case "bread":return 25
-  case "breakfast":return 43
-  case "soup":return 36
+  case "eggs":return 13
+  case "milk":return 17
+  case "bread":return 32
+  case "breakfast":return 52
+  case "soup":return 40
   case "tool":return 12
-  case "fence","parts":return 9
+  case "fence","parts":return 10
   case "furniture":return 22
   }
  }
@@ -68,6 +68,8 @@ func cafeNPCPriceCap(item string)int{
  price:=cost+margin
  if price<previous{price=previous}
  if price>cafeMaxMenuPrice{price=cafeMaxMenuPrice}
+ // A quoted single meal must fit within the owner's daily Cafe budget.
+ if price>cafeNPCDailyCoinLimit{price=cafeNPCDailyCoinLimit}
  return price
 }
 // v1|ingredient reference cost or -1|NPC price ceiling

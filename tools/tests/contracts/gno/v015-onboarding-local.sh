@@ -114,24 +114,24 @@ func LocalTestNPCEconomy(cur realm){
  defer func(){issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
  cafeBudgetDay=0;cafeBudgetPaid=0
  f:=&farm{profession:"Chef",breakfast:6,bread:3,parts:2}
- f.cafe.open=true;f.cafe.prices[cafeItemIndex("bread")]=25
- if npcPrice("eggs",true)!=11||npcPrice("eggs",false)!=9||npcPrice("milk",true)!=15||npcPrice("milk",false)!=13{panic("candidate price schedule")}
+ f.cafe.open=true;f.cafe.prices[cafeItemIndex("bread")]=32
+ if npcPrice("eggs",true)!=15||npcPrice("eggs",false)!=13||npcPrice("milk",true)!=19||npcPrice("milk",false)!=17{panic("candidate price schedule")}
  for _,item:=range []string{"eggs","milk","wheat","corn","vegetables","pumpkin"}{
   if npcPrice(item,true)<=npcPrice(item,false){panic("NPC round trip spread: "+item)}
  }
  if npcPrice("bread",false)<=2*npcPrice("wheat",true)||npcPrice("breakfast",false)<=npcPrice("wheat",true)+npcPrice("eggs",true)+npcPrice("milk",true)||npcPrice("soup",false)<=2*npcPrice("vegetables",true)+npcPrice("milk",true){panic("negative basic recipe input margin")}
- if sellProduce(f,"breakfast",6,100)!="NPC daily Coin budget exceeded"||f.breakfast!=6||f.coins!=0||issuedCoin!=oldIssued{panic("oversize sale must be atomic")}
- if sellProduce(f,"breakfast",5,100)!=""||npcCoinRemaining(f,100)!=25{panic("commodity budget")}
- if serveCafeNPC(f,"bread",25,100)!=""||f.coins!=240||npcCoinRemaining(f,100)!=0||issuedCoin!=oldIssued+240{panic("shared Cafe budget and exact daily cap")}
- if sellProduce(f,"parts",1,102)!="NPC daily Coin budget exceeded"||serveCafeNPC(f,"bread",25,220)==""||f.parts!=2||f.bread!=2||issuedCoin!=oldIssued+240{panic("cross-channel budget bypass")}
- if npcCoinRemaining(f,86400)!=240||sellProduce(f,"parts",1,86400)!=""||npcCoinRemaining(f,86400)!=231{panic("UTC budget reset")}
+ if sellProduce(f,"breakfast",5,100)!="NPC daily Coin budget exceeded"||f.breakfast!=6||f.coins!=0||issuedCoin!=oldIssued{panic("oversize sale must be atomic")}
+ if sellProduce(f,"breakfast",4,100)!=""||npcCoinRemaining(f,100)!=32{panic("commodity budget")}
+ if serveCafeNPC(f,"bread",32,100)!=""||f.coins!=240||npcCoinRemaining(f,100)!=0||issuedCoin!=oldIssued+240{panic("shared Cafe budget and exact daily cap")}
+ if sellProduce(f,"parts",1,102)!="NPC daily Coin budget exceeded"||serveCafeNPC(f,"bread",32,220)==""||f.parts!=2||f.bread!=2||issuedCoin!=oldIssued+240{panic("cross-channel budget bypass")}
+ if npcCoinRemaining(f,86400)!=240||sellProduce(f,"parts",1,86400)!=""||npcCoinRemaining(f,86400)!=230{panic("UTC budget reset")}
  // Check the reverse channel order as well: Cafe payment consumes the
  // allowance before a commodity sale, and a rejected sale changes nothing.
  g:=&farm{profession:"Chef",breakfast:6,bread:2,parts:1}
- g.cafe.open=true;g.cafe.prices[cafeItemIndex("bread")]=25
- if serveCafeNPC(g,"bread",25,86400)!=""||npcCoinRemaining(g,86400)!=215{panic("Cafe first budget")}
- if sellProduce(g,"breakfast",6,86401)!="NPC daily Coin budget exceeded"||g.breakfast!=6||g.coins!=25{panic("Cafe first rejection")}
- if sellProduce(g,"breakfast",5,86401)!=""||g.coins!=240||npcCoinRemaining(g,86401)!=0{panic("Cafe first exact cap")}
+ g.cafe.open=true;g.cafe.prices[cafeItemIndex("bread")]=32
+ if serveCafeNPC(g,"bread",32,86400)!=""||npcCoinRemaining(g,86400)!=208{panic("Cafe first budget")}
+ if sellProduce(g,"breakfast",5,86401)!="NPC daily Coin budget exceeded"||g.breakfast!=6||g.coins!=32{panic("Cafe first rejection")}
+ if sellProduce(g,"breakfast",4,86401)!=""||g.coins!=240||npcCoinRemaining(g,86401)!=0{panic("Cafe first exact cap")}
  // All 24 canonical dishes: known reference costs must have a positive
  // ingredient margin at the NPC ceiling. Unknown market-only inputs stay
  // explicit, never free. Existing daily and global caps remain unchanged.
@@ -139,14 +139,14 @@ func LocalTestNPCEconomy(cur realm){
  for _,item:=range cafeItems{
   cost,ok:=cafeReferenceCost(item)
   ceiling:=cafeNPCPriceCap(item)
-  if ceiling<=0||ceiling>cafeMaxMenuPrice{panic("invalid Cafe ceiling: "+item)}
+  if ceiling<=0||ceiling>cafeMaxMenuPrice||ceiling>cafeNPCDailyCoinLimit{panic("invalid Cafe ceiling: "+item)}
   if ok{known++;if ceiling<=cost{panic("negative Cafe ingredient margin: "+item)}}else{unknown++}
  }
  if known!=21||unknown!=3{panic("Cafe reference coverage")}
- if CafeEconomyQuote("pizza")!="v1|39|47"||CafeEconomyQuote("sandwich")!="v1|43|52"||CafeEconomyQuote("honeyDrink")!="v1|-1|8"||CafeEconomyQuote("water")!="invalid"{panic("Cafe quote parity")}
- if NPCEconomyExposure()!="v1|43|240|240|0"{panic("NPC exposure must reflect the new cap")}
+ if CafeEconomyQuote("pizza")!="v1|43|52"||CafeEconomyQuote("sandwich")!="v1|54|60"||CafeEconomyQuote("honeyDrink")!="v1|-1|8"||CafeEconomyQuote("water")!="invalid"{panic("Cafe quote parity")}
+ if NPCEconomyExposure()!="v1|52|240|240|0"{panic("NPC exposure must reflect the new cap")}
  if FarmerEconomyQuote("wheat")!="v1|4|6|2|45"||FarmerEconomyQuote("pumpkin")!="v1|8|11|2|80"||FarmerEconomyQuote("fiber")!="v1|6|-1|3|140"||FarmerEconomyQuote("fiberSeed")!="invalid"{panic("Farmer quote parity")}
- if RancherEconomyQuote("hen","corn")!="v1|1|9|9|2|120"||RancherEconomyQuote("hen","wheat")!="v1|2|16|9|2|120"||RancherEconomyQuote("hen","poultryFeed")!="v1|1|9|9|2|120"||RancherEconomyQuote("cow","corn")!="v1|2|18|13|2|120"||RancherEconomyQuote("cow","grass")!="v1|2|-1|13|2|120"||RancherEconomyQuote("cow","wheat")!="invalid"{panic("Rancher quote parity")}
+ if RancherEconomyQuote("hen","corn")!="v1|1|9|13|2|120"||RancherEconomyQuote("hen","wheat")!="v1|2|16|13|2|120"||RancherEconomyQuote("hen","poultryFeed")!="v1|1|9|13|2|120"||RancherEconomyQuote("cow","corn")!="v1|2|18|17|2|120"||RancherEconomyQuote("cow","grass")!="v1|2|-1|17|2|120"||RancherEconomyQuote("cow","wheat")!="invalid"{panic("Rancher quote parity")}
  // Direct reference margin must remain positive for the selected healthy
  // livestock and basic workshop routes, without inventing market prices.
  for _,feed:=range []string{"corn","wheat","poultryFeed"}{
@@ -160,7 +160,7 @@ func LocalTestNPCEconomy(cur realm){
   r:=recipeFor(item)
   if npcPrice(item,false)<=r.wood*npcPrice("wood",false)+r.parts*npcPrice("parts",false){panic("workshop material margin: "+item)}
  }
- if CraftsmanEconomyQuote("parts")!="v1|2|9|1|60"||CraftsmanEconomyQuote("furniture")!="v1|12|22|1|60"||CraftsmanEconomyQuote("ironIngot")!="v1|11|-1|1|90"||CraftsmanEconomyQuote("cloth")!="v1|-1|-1|1|60"||CraftsmanEconomyQuote("bread")!="invalid"{panic("Craftsman quote parity")}
+ if CraftsmanEconomyQuote("parts")!="v1|2|10|1|60"||CraftsmanEconomyQuote("furniture")!="v1|13|22|1|60"||CraftsmanEconomyQuote("ironIngot")!="v1|11|-1|1|90"||CraftsmanEconomyQuote("cloth")!="v1|-1|-1|1|60"||CraftsmanEconomyQuote("bread")!="invalid"{panic("Craftsman quote parity")}
 }
 GNO
 fi
@@ -220,7 +220,7 @@ same(){ query "$1" | grep -F "$2"; }
 if [[ "${1:-v015}" == economy ]]; then
  tx a "$world" LocalTestNPCEconomy
  same "$world.FarmCount()" '(0 int)'
- same "$world.NPCQuote(\"bread\")" 'v1|0|25'
+ same "$world.NPCQuote(\"bread\")" 'v1|0|32'
  echo "PASS candidate NPC prices, shared daily Coin limit and reset"
  # Collect exact read-only quote strings from the disposable VM.
  quote(){

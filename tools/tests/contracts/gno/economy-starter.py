@@ -132,16 +132,29 @@ def report(q):
             ("wood","wood",2,0,q["wood_duration"][0],None,0,0,None)]),
     ]
     results=[]
-    for seconds in (600,3600):
-        for stress in (False,True):
-            rows=[simulate(*profile,q,seconds,stress) for profile in profiles]
-            nets=[row["net_cash"] for row in rows]
-            results.append(dict(window_seconds=seconds,scenario="combined stress" if stress else "reference",
-                                min_net=min(nets),max_net=max(nets),rows=rows))
+    for stock_mode,starting_capital in (("starter",20),("recurring",20),("recurring",100)):
+        for seconds in (600,3600):
+            for stress in (False,True):
+                rows=[]
+                for role,capital,lanes,inventory,routes in profiles:
+                    if stock_mode=="recurring":
+                        capital,inventory=starting_capital,{}
+                    row=simulate(role,capital,lanes,inventory,routes,q,seconds,stress)
+                    # Cash-flow and the wood opportunity-cost view are separate.
+                    # Completed parts use two wood at the reference sale price.
+                    # This omits unfinished jobs and unsold inventory valuation.
+                    opportunity=parts_cost*row["jobs"].get("parts",0)
+                    row["opportunity_adjusted"]=row["net_cash"]-opportunity
+                    rows.append(row)
+                nets=[row["net_cash"] for row in rows]
+                results.append(dict(stock_mode=stock_mode,capital=starting_capital,
+                                    window_seconds=seconds,scenario="combined stress" if stress else "reference",
+                                    min_net=min(nets),max_net=max(nets),rows=rows))
     return dict(scope="actual signed starter inventory and selected parallel NPC-only routes",
         assumptions=["selected single wheat route; no commercial Farmer lanes",
             "one hen and one cow share cash, corn and NPC quotas",
-            "free starter supplies consumed first; cash results include gifts",
+            "starter cases consume free stock first; recurring cases start with empty stock and 20 or 100 Coin",
+            "wood opportunity adjustment values completed parts only, separate from cash",
             "three kitchen and workshop slots; wood acquisition has one separate timed lane",
             "serial action overhead; healthy outputs; feed interval conservatively used as timer",
             "no actual livestock care state, warehouse limits, durability, gas or market execution",
@@ -154,5 +167,6 @@ if __name__=="__main__":
     data=report(reference.read_quotes(sys.argv[1]))
     Path(sys.argv[2]).write_text(json.dumps(data,indent=2)+"\n")
     for case in data["results"]:
-        print("STARTER",case["window_seconds"],case["scenario"],"; ".join(row["role"]+": "+str(row["net_cash"])+" Coin" for row in case["rows"]))
+        print("PORTFOLIO",case["stock_mode"],case["capital"],case["window_seconds"],case["scenario"],
+              "; ".join(row["role"]+": "+str(row["net_cash"])+" Coin (adjusted "+str(row["opportunity_adjusted"])+")" for row in case["rows"]))
     print("PASS starter portfolio accounting; parity is not certified")

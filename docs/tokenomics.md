@@ -10,7 +10,7 @@ The goal is to create lasting demand for GROW through useful gameplay, keep the 
 
 [Play Growhaven](https://growhaven-pi.vercel.app/) · [Game economy](grow-currency.md) · [NFTs](nft.md) · [Release status](teknis/current-status.md)
 
-<img src="assets/grow.svg" alt="GROW token logo" width="112">
+<img src="assets/grow-logo.webp" alt="GROW token logo" width="112">
 
 ## 1. Two currencies, different purposes
 

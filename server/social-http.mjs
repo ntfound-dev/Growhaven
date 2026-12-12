@@ -1,4 +1,4 @@
-import {createRedisRest} from "./village-presence.mjs";
+import {createRedisRest,createPresenceStore} from "./village-presence.mjs";
 import {readPlayerSession} from "./player-auth.mjs";
 import {playerCookieId} from "./player-session-cookie.mjs";
 import {playerAuthRateCommand} from "./player-auth-rate.mjs";
@@ -7,7 +7,7 @@ export function socialResponseHeaders(res){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","no-referrer");
 }
 export function socialDependencies(env){
- return {sessionStore:()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN}),identityStore:()=>createRedisRest({url:env.SOCIAL_REDIS_REST_URL,token:env.SOCIAL_REDIS_REST_TOKEN}),getSource:req=>req.headers["x-vercel-forwarded-for"],readSession:readPlayerSession};
+ return {sessionStore:()=>createPresenceStore(env),identityStore:()=>createRedisRest({url:env.SOCIAL_REDIS_REST_URL,token:env.SOCIAL_REDIS_REST_TOKEN}),getSource:req=>req.headers["x-vercel-forwarded-for"],readSession:readPlayerSession};
 }
 export async function socialContext(req,{env,deps,callback=false}){
  if(env.PLAYER_AUTH_ENABLED!=="true"||env.SOCIAL_LINK_ENABLED!=="true"||typeof env.SOCIAL_IDENTITY_SECRET!=="string"||Buffer.byteLength(env.SOCIAL_IDENTITY_SECRET)<32)throw Error("Social linking unavailable");

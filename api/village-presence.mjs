@@ -5,7 +5,7 @@ import {chatText} from "../app/village/chat-protocol.mjs";
 import {issueRoomTicket,verifyRoomTicket,roomCandidates} from "../server/village-room.mjs";
 import {createRpc,GNO_CHAIN_ID} from "../app/chain/gno-rpc.mjs";
 import {WORLD_V015_REALM} from "../app/chain/onboarding-v015.mjs";
-import {presenceCommand,parsePresence,createRedisRest,presenceRoom,parseRoomCount,sourceRateCommand,presenceNamespace,estatePresenceNamespace} from "../server/village-presence.mjs";
+import {presenceCommand,parsePresence,createRedisRest,presenceRoom,parseRoomCount,sourceRateCommand,presenceNamespace,estatePresenceNamespace,createPresenceStore,presenceRedisConfig} from "../server/village-presence.mjs";
 // Permission is public chain state, not a proof of the visitor or host identity.
 export async function estateVisitAllowed(owner,rpc=createRpc((url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(3500)}))){
  const status=await rpc.status();
@@ -13,7 +13,7 @@ export async function estateVisitAllowed(owner,rpc=createRpc((url,options)=>fetc
  return String(await rpc.queryRealm(WORLD_V015_REALM,"CanVisit",owner)).trim()==="(true bool)";
 }
 // Inject a local store and clock for isolated integration/load tests only.
-export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN}),getSource=req=>req.headers["x-vercel-forwarded-for"],checkEstate=estateVisitAllowed,localPresenceScope=null,makeModerationStore=()=>createRedisRest({url:env.CHAT_REPORT_REDIS_REST_URL,token:env.CHAT_REPORT_REDIS_REST_TOKEN})}={}){
+export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=()=>createPresenceStore(env),getSource=req=>req.headers["x-vercel-forwarded-for"],checkEstate=estateVisitAllowed,localPresenceScope=null,makeModerationStore=()=>createRedisRest({url:env.CHAT_REPORT_REDIS_REST_URL,token:env.CHAT_REPORT_REDIS_REST_TOKEN})}={}){
  return async function handler(req,res){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
  const reply=(status,value)=>res.status(status).json(value);
@@ -33,14 +33,14 @@ export function createPresenceHandler({env=process.env,clock=Date.now,makeStore=
   if(localPresenceScope){if(environment!=="preview"||estate)throw Error("Local scope unavailable");namespace=localPresenceScope(namespace);}
   if(estate)roomCount=1;
   now=clock();
-  ticketScope={secret:env.PRESENCE_RATE_SECRET||env.UPSTASH_REDIS_REST_TOKEN,namespace,token:input.token,count:roomCount};
+  ticketScope={secret:env.PRESENCE_RATE_SECRET||presenceRedisConfig(env)?.token,namespace,token:input.token,count:roomCount};
   room=presenceRoom(input.token,roomCount).room;
   if(input.roomTicket!==undefined){if(typeof ticketScope.secret!=="string"||ticketScope.secret.length<16)throw Error("Unavailable room signing");room=verifyRoomTicket(input.roomTicket,ticketScope);}
   command=presenceCommand(input,{namespace,roomCount,now,assignedRoom:room});
  }catch{return reply(400,{error:"Invalid visitor request"});}
  try{
   const environment=env.VERCEL_ENV==="production"?"production":"preview";
-  rateCommand=sourceRateCommand({namespace:"growhaven:presence:"+environment,ip:getSource(req),secret:env.PRESENCE_RATE_SECRET||env.UPSTASH_REDIS_REST_TOKEN,token:input.token});
+  rateCommand=sourceRateCommand({namespace:"growhaven:presence:"+environment,ip:getSource(req),secret:env.PRESENCE_RATE_SECRET||presenceRedisConfig(env)?.token,token:input.token});
  }catch{return reply(503,{error:"Presence source protection unavailable"});}
  try{
   const store=makeStore();

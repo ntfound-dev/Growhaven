@@ -1,5 +1,9 @@
 # Release status
 
+## Marketplace Redis connection — December 12, 2026 (WITA)
+
+The Vercel project now has Marketplace Redis variables for preview and production. The server supports either the complete Marketplace REST credential pair or the standalone Upstash pair; partial pairs fail closed. Report storage and social identity storage remain separate and their flags remain off. The hackathon demo may use one public room (40 visitors maximum) so a small group can meet; increase room count only after a capacity and discovery plan. No WebSocket production activation or load benchmark. The deployed revision and smoke-test outcome must be recorded after deployment, not inferred from this source change.
+
 ## Realtime safety checkpoint — December 12, 2026 (WITA)
 
 Verified chat fixture revision: [3e42e7e](https://github.com/ntfound-dev/Growhaven/commit/3e42e7e28bc442967f2e1226ea1a222b414ae012). Frontend, Backend, API and Browser V0.1.3 passed; Browser was still running at inspection. Public production was separately observed READY at bf3c3ed. WebSocket, regional routing and verified chat remain local experiments; no public activation is authorized by these tests. Player capacity benchmarks are manual-only. See [multiplayer](multiplayer.md).

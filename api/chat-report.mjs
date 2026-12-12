@@ -1,7 +1,7 @@
-import {createRedisRest,presenceRoom} from "../server/village-presence.mjs";
+import {createRedisRest,presenceRoom,createPresenceStore} from "../server/village-presence.mjs";
 import {playerAuthRateCommand} from "../server/player-auth-rate.mjs";
 import {reportEnabled,readChatEvidence,chatReportCommand,REPORT_REASONS} from "../server/chat-report.mjs";
-export function createChatReportHandler({env=process.env,clock=Date.now,getSource=req=>req.headers["x-vercel-forwarded-for"],makeStore=()=>createRedisRest({url:env.CHAT_REPORT_REDIS_REST_URL,token:env.CHAT_REPORT_REDIS_REST_TOKEN}),makeRateStore=()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN})}={}){
+export function createChatReportHandler({env=process.env,clock=Date.now,getSource=req=>req.headers["x-vercel-forwarded-for"],makeStore=()=>createRedisRest({url:env.CHAT_REPORT_REDIS_REST_URL,token:env.CHAT_REPORT_REDIS_REST_TOKEN}),makeRateStore=()=>createPresenceStore(env)}={}){
  return async(req,res)=>{
   res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
   const reply=(code,body)=>res.status(code).json(body);

@@ -1,10 +1,10 @@
 import {beginPlayerAuth,finishPlayerAuth,readPlayerSession,revokePlayerSession} from "../server/player-auth.mjs";
 import {playerCookieId,playerCookie} from "../server/player-session-cookie.mjs";
 import {playerAuthRateCommand} from "../server/player-auth-rate.mjs";
-import {createRedisRest} from "../server/village-presence.mjs";
+import {createPresenceStore} from "../server/village-presence.mjs";
 const MAX_BODY=4096;
 const publicCharacter=({playerId,username})=>({playerId,username});
-export function createPlayerAuthHandler({env=process.env,makeStore=()=>createRedisRest({url:env.UPSTASH_REDIS_REST_URL,token:env.UPSTASH_REDIS_REST_TOKEN}),getSource=req=>req.headers["x-vercel-forwarded-for"],auth={beginPlayerAuth,finishPlayerAuth,readPlayerSession,revokePlayerSession}}={}){
+export function createPlayerAuthHandler({env=process.env,makeStore=()=>createPresenceStore(env),getSource=req=>req.headers["x-vercel-forwarded-for"],auth={beginPlayerAuth,finishPlayerAuth,readPlayerSession,revokePlayerSession}}={}){
  return async (req,res)=>{
   res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
   const reply=(code,body)=>res.status(code).json(body);

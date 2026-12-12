@@ -143,3 +143,18 @@ export function estatePresenceNamespace(environment,world,owner){
  if(world!=="v015"||typeof owner!=="string"||!/^g1[02-9ac-hj-np-z]{38}$/.test(owner))throw Error("Invalid estate presence scope");
  return presenceNamespace(environment,world)+":estate:"+createHash("sha256").update(owner).digest("hex");
 }
+
+// Vercel Marketplace supplies KV_REST_API_*; standalone Upstash uses
+// UPSTASH_REDIS_REST_*. Never mix credential pairs or use read-only tokens.
+export function presenceRedisConfig(env=process.env){
+ for(const [url,token] of [[env.UPSTASH_REDIS_REST_URL,env.UPSTASH_REDIS_REST_TOKEN],[env.KV_REST_API_URL,env.KV_REST_API_TOKEN]]){
+  if(url!==undefined||token!==undefined){
+   if(typeof url!=="string"||!url.trim()||typeof token!=="string"||!token.trim())throw Error("Incomplete Redis configuration");
+   return {url,token};
+  }
+ }
+ return null;
+}
+export function createPresenceStore(env=process.env,fetcher=fetch){
+ const config=presenceRedisConfig(env);return config?createRedisRest({...config,fetcher}):null;
+}

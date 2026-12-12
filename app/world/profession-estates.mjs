@@ -2,7 +2,7 @@ import {civicHallRoom} from "./civic-hall.mjs";
 import {releaseVillage} from "../chain/release-route.mjs";
 // Pure layout, routing and access rules; no renderer or wallet dependencies.
 import {WORLD_LIMIT,insideRoom} from "./rooms.mjs";
-import {villageStations,cityRoom,stationApproach,nearbyFacility,villageRoads,villageMapStations,villageFountain,cafeZone} from "../village/village-layout.mjs?rev=livestock-front";
+import {villageStations,cityRoom,stationApproach,nearbyFacility,villageRoads,villageMapStations,villageFountain,cafeZone} from "../village/village-layout.mjs?rev=livestock-detail2";
 export const ESTATE_SCALE=2.4,ESTATE_EDGE=WORLD_LIMIT;
 const gate=(id,name,x,z,color,yaw=0)=>Object.freeze({id,name,x:x/ESTATE_SCALE,z:z/ESTATE_SCALE,color,portal:true,yaw});
 export const PUBLIC_GATE_EDGE=11*ESTATE_SCALE;

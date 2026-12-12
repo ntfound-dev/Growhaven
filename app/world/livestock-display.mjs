@@ -16,7 +16,8 @@ export function buildLivestockDisplays({T,g,station,scale,box,mesh,obstacles}){
  const animals=[];
  for(const pen of LIVESTOCK_DISPLAY_PENS){
   const {x,z,w,d,kind}=pen,p=group(g,x,0,z);
-  box(p,0,.035,0,w,.07,d,kind==="apiary"?0x91a46b:0xbba576);
+  box(p,0,.035,0,w,.07,d,kind==="apiary"?0x91a46b:kind==="cattle"?0x8da465:0xbba576);
+  for(let i=0;i<7;i++){const a=-w/2+.32+(i%3)*.30,b=d/2-.31-Math.floor(i/3)*.29;const tuft=ball(p,a,.11,b,.13,.09,.16,kind==="poultry"?0xd9bd78:0x718f4d);tuft.rotation.y=i*.8;}
   for(const s of [-1,1]){
    for(const a of [-1,0,1]){box(p,s*w/2,.48,a*d/2,.14,.96,.14,wood);box(p,a*w/2,.48,s*d/2,.14,.96,.14,wood);}
    for(const y of [.31,.72]){box(p,0,y,s*d/2,w,.12,.12,trim);box(p,s*w/2,y,0,.12,.12,d,trim);}
@@ -30,6 +31,9 @@ export function buildLivestockDisplays({T,g,station,scale,box,mesh,obstacles}){
   // Trough with a recessed blue surface.
   box(p,0,.19,-d/2+.38,1.06,.37,.50,wood);box(p,0,.385,-d/2+.38,.86,.024,.31,water);
   box(p,-w/2+.37,.22,-d/2+.85,.49,.44,.68,hay);
+  for(const a of [-.13,.13])box(p,-w/2+.37+a,.23,-d/2+.85,.035,.46,.70,0x9e7a43);
+  const shelter=group(p,0,0,-d/2+.62);for(const a of [-1,1]){box(shelter,a*1.15,.72,0,.12,1.44,.12,wood);box(shelter,a*1.15,.83,-.48,.12,1.66,.12,wood);}
+  const cover=box(shelter,0,1.57,-.24,2.55,.12,1.07,0xa46c4c);cover.rotation.x=.16;
   if(kind==="poultry"){
    for(const [i,a] of [-.69,.59].entries()){
     const bird=group(p,a,.07,.35+i*.33);bird.rotation.y=i?-.8:1.2;

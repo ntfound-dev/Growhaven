@@ -1,4 +1,4 @@
-import {buildLivestockExchange} from "../world/livestock-exchange.mjs?rev=livestock-front";
+import {buildLivestockExchange} from "../world/livestock-exchange.mjs?rev=livestock-detail2";
 import {buildCivicHall,civicHallCamera} from "../world/civic-hall.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
@@ -25,7 +25,7 @@ import {gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profess
 import {buildVillageFountain} from "../village/village-fountain.mjs";
 import {mountVillageHUD} from "../village/village-hud.mjs";
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
-import {professionScene,estateURL,estateCanProduce} from "../world/profession-estates.mjs?rev=livestock-front";
+import {professionScene,estateURL,estateCanProduce} from "../world/profession-estates.mjs?rev=livestock-detail2";
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "../world/estate-home-motion.mjs";
 import {buildEstateHome} from "../world/estate-home.mjs";
 import {buildEstateDecor} from "../world/estate-decor.mjs";
@@ -40,7 +40,7 @@ import {mountVillageTrade,createVillageSession} from "../village/village-trade.m
 import {buildProfessionToolRack} from "../world/profession-tool-scene.mjs";
 import {mountTownFeed} from "../village/town-feed.mjs";
 import {createWorldReader} from "../chain/world-reader.mjs";
-import {villageDestination,cityRoom,canonicalVillageStation,cafeCourt,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageMapCoordinate} from "../village/village-layout.mjs?rev=livestock-front";
+import {villageDestination,cityRoom,canonicalVillageStation,cafeCourt,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageMapCoordinate} from "../village/village-layout.mjs?rev=livestock-detail2";
 import {buildCafe} from "../professions/chef/cafe-scene.mjs?v=village53";
 import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/craftsman/workshop-scene.mjs?v=village53";
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=village53";
@@ -372,8 +372,8 @@ async function startScene(){
    cityInteriors.push(hall);animate.push(hall.updateClock);renderer.domElement.dataset.civicHall="two-storey";
    flowers(x-3.65,z+1.2,Math.PI/2,1.65);flowers(x+3.65,z+1.2,Math.PI/2,1.65);
   }else if(s.livestockYard){
-   const display=buildLivestockExchange({T,g,station:s,scale:WORLD_SCALE,box,mesh,roof,obstacles,makeSign:root=>buildPortalSign(T,root,"Livestock Exchange",{width:3.6,height:.5,y:2.75,depth:2.12}),makeCounterSign:(root,label)=>buildPortalSign(T,root,label,{width:1.58,height:.31,y:2.05,depth:1.92})});
-   animate.push(display.update);renderer.domElement.dataset.livestockDisplayPens=String(display.pens);
+   const display=buildLivestockExchange({T,g,station:s,scale:WORLD_SCALE,box,mesh,roof,obstacles,makeSign:root=>buildPortalSign(T,root,"Livestock Exchange",{width:3.65,height:.46,y:3.18,depth:2.50}),makeCounterSign:(root,label)=>buildPortalSign(T,root,label,{width:1.58,height:.31,y:2.05,depth:1.92})});
+   animate.push(display.update);renderer.domElement.dataset.livestockDisplayPens=String(display.pens);renderer.domElement.dataset.livestockRoofTiles=String(display.roofTiles);
    renderer.domElement.dataset.livestockFacing="south";
   }else if(s.room){
    const h=cityRoom(s,WORLD_SCALE),w=h.w,d=h.d,front=h.front,fw=(w-h.doorW)/2,cafe=s.id==="well",walls=[];

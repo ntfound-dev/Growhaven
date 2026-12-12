@@ -1,4 +1,4 @@
-import {createVillageMarketPanel} from "../market/village-market-panel.mjs";
+import {createVillageMarketPanel} from "../market/village-market-panel.mjs?rev=general-market";
 export {marketTabs} from "../market/village-market-panel.mjs";
 export {stationCommands} from "../market/station-commands.mjs";
 import {renderHomePanel} from "../player/home-panel.mjs";

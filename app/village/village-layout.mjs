@@ -1,3 +1,4 @@
+import {marketApproach} from "./market-layout.mjs?rev=general-market";
 import {livestockApproach,livestockCourtLayout} from "./livestock-layout.mjs?rev=trade-hall-west";
 // Scene positions and interaction radii share the same data. No economic state here.
 export const VILLAGE_PORTAL=Object.freeze({x:0,z:13.4});
@@ -41,6 +42,7 @@ export function villageDestination(id,full=false){
 
 const FRONT=Object.freeze({market:3.5,quests:2.4,ranks:3.5,well:3.4,assets:3.5,farm:1.5});
 export function stationApproach(s,scale=2.4){
+ if(s.marketHall)return marketApproach(s,scale);
  if(s.livestockYard)return livestockApproach(s,scale);
  if(s.id==="ranch")return {x:s.x*scale+1.6,z:s.z*scale};
  return {x:s.x*scale,z:s.z*scale+(s.room?cityRoom(s,scale).front+.6:FRONT[s.id])};

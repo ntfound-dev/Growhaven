@@ -1,4 +1,6 @@
-import {buildLivestockExchange} from "../world/livestock-exchange.mjs?rev=trade-hall-west";
+import {buildMarketHall} from "../world/market-hall.mjs?rev=general-market";
+import {marketCourt,marketCamera} from "../village/market-layout.mjs?rev=general-market";
+import {buildLivestockExchange} from "../world/livestock-exchange.mjs?rev=general-market";
 import {buildCivicHall,civicHallCamera} from "../world/civic-hall.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
@@ -24,7 +26,7 @@ import {mountGrowExchange} from "../market/market-v012.mjs";
 import {buildVillageFountain} from "../village/village-fountain.mjs";
 import {mountVillageHUD} from "../village/village-hud.mjs";
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
-import {professionScene,estateURL,estateCanProduce,gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs?rev=trade-hall-west";
+import {professionScene,estateURL,estateCanProduce,gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs?rev=general-market";
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "../world/estate-home-motion.mjs";
 import {buildEstateHome} from "../world/estate-home.mjs";
 import {buildEstateDecor} from "../world/estate-decor.mjs";
@@ -35,11 +37,11 @@ import {createWorldWallet} from "../chain/world-wallet.mjs";
 import {createAdena} from "../chain/adena.mjs";
 import {worldCall} from "../chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM,WORLD_V012_REALM,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "../village/village-trade.mjs?v=village54";
+import {mountVillageTrade,createVillageSession} from "../village/village-trade.mjs?rev=general-market";
 import {buildProfessionToolRack} from "../world/profession-tool-scene.mjs";
 import {mountTownFeed} from "../village/town-feed.mjs";
 import {createWorldReader} from "../chain/world-reader.mjs";
-import {villageDestination,cityRoom,canonicalVillageStation,cafeCourt,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageMapCoordinate} from "../village/village-layout.mjs?rev=trade-hall-west";
+import {villageDestination,cityRoom,canonicalVillageStation,cafeCourt,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageMapCoordinate} from "../village/village-layout.mjs?rev=general-market";
 import {buildCafe} from "../professions/chef/cafe-scene.mjs?v=village53";
 import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/craftsman/workshop-scene.mjs?v=village53";
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=village53";
@@ -122,6 +124,7 @@ function renderViews(){
  el("station-views").hidden=indoor||merchant||isRanking()||!actionable||selected?.id==="well";
  el("station-panel").classList.toggle("merchant-mode",merchant||land||collection);el("station-panel").classList.toggle("land-counter",land);el("station-panel").classList.toggle("asset-counter",collection);
  el("station-panel").classList.toggle("market-surface",full&&(selected?.id==="market"||land||collection));
+ el("station-panel").classList.toggle("general-market",!!selected?.marketHall);
  el("station-panel").classList.toggle("animal-trade-only",animal);
  el("station-panel").classList.toggle("warehouse-surface",full&&selected?.id==="warehouse"&&actions);
  el("station-panel").classList.toggle("chef-surface",full&&selected?.id==="well"&&actions);
@@ -279,6 +282,7 @@ async function startScene(){
   if(s.home){plane(worldPos(s.x),worldPos(s.z),7.6,6.6,.014,stoneMat);paved.push({ax:worldPos(s.x),az:worldPos(s.z)-3,bx:worldPos(s.x),bz:worldPos(s.z)+3,w:7.6});continue;}
   if(full&&s.id==="well"){const c=cafeCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
   else if(full&&s.id==="workshop"){const c=workshopCourt(s,WORLD_SCALE);paved.push({ax:c.x,az:c.z-c.d/2+.8,bx:c.x,bz:c.z+c.d/2-.8,w:c.w});plane(c.x,c.z,c.w,c.d,.013,stoneMat);}
+  else if(s.marketHall){const c=marketCourt(s,WORLD_SCALE);paved.push({ax:c.x,az:c.z-c.d/2+.4,bx:c.x,bz:c.z+c.d/2-.4,w:c.w});plane(c.x,c.z,c.w,c.d,.013,stoneMat);}
   else if(full&&s.id==="assets"){const c=livestockCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
   else disc(worldPos(s.x),worldPos(s.z),5.9,.012,stoneMat);
  }
@@ -366,6 +370,9 @@ async function startScene(){
    g.rotation.y=s.yaw??0;
     for(const a of [-1.65,1.65]){box(g,a,1.55,0,.45,3.1,.65,wood);box(g,a,.35,0,.7,.7,.8,0xb5a38a);const p=gatePost(s,a);obstacles.push(rect(p.x,p.z,s.yaw?.8:.7,s.yaw?.7:.8));}
    box(g,0,3.1,0,4,.4,.85,s.color);roof(g,4.4,1.5,3.3,s.color);buildPortalLanterns(g,box,1.65,2.5);buildPortalSign(T,g,s.name,{width:3.5,height:.5,y:3.1,depth:.46});
+  }else if(s.marketHall){
+   const market=buildMarketHall({T,station:s,scale:WORLD_SCALE,g,box,mesh,roof,obstacles,makeSign:(root,label,options)=>buildPortalSign(T,root,label,options)});
+   cityInteriors.push(market);renderer.domElement.dataset.marketHall="walkable";renderer.domElement.dataset.marketStalls=String(market.stallCount);
   }else if(s.id==="ranks"&&v012&&!estate){
    const hall=buildCivicHall({T,station:s,scale:WORLD_SCALE,g,box,mesh,roof,obstacles,makeSign:facade=>{const mount=new T.Group();mount.position.z=2.4;facade.add(mount);buildPortalSign(T,mount,"Civic Hall",{width:2.25,height:.44,y:3.15,depth:.18});}});
    cityInteriors.push(hall);animate.push(hall.updateClock);renderer.domElement.dataset.civicHall="two-storey";
@@ -773,11 +780,12 @@ async function startScene(){
     const label=!route?name+": no clear road":route.joinRoad?name+": join the marked road":name+": "+Math.ceil(route.length)+" steps away";
     if(guideLabel!==label){guideLabel=label;updateDock();}
    }}}
-  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well"||room?.id==="workshop";if(room?.id==="ranks"){const c=civicHallCamera(room.h,avatar.position.x,avatar.position.z,camera.aspect);targetLook.set(c.x,c.lookY,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else if(kitchenRoom){const h=room.h,c=cafeCamera(h,avatar.position.x,avatar.position.z,camera.aspect,camera.fov,!!cafeMode&&cafeMode.kind!=="walk");targetLook.set(c.x,.15,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
-  const view=hud.camera(!!room);viewYaw=view.yaw;if(!room){const orbit=orbitHeight(targetCamera.z-avatar.position.z,targetCamera.y,view.pitch);targetCamera.y=orbit.height;targetCamera.z=avatar.position.z+orbit.distance;targetLook.y+=skyLookLift(orbit.distance,view.pitch);const dx=targetCamera.x-avatar.position.x,dz=targetCamera.z-avatar.position.z,lx=targetLook.x-avatar.position.x,lz=targetLook.z-avatar.position.z,cs=Math.cos(viewYaw),sn=Math.sin(viewYaw);targetCamera.x=avatar.position.x+dx*cs+dz*sn;targetCamera.z=avatar.position.z-dx*sn+dz*cs;targetLook.x=avatar.position.x+lx*cs+lz*sn;targetLook.z=avatar.position.z-lx*sn+lz*cs;}const desiredZoom=room?.id==="ranks"?Math.min(view.zoom,1.08):view.zoom,nextZoom=reduced?desiredZoom:approach(camera.zoom,desiredZoom,8,dt);if(Math.abs(camera.zoom-nextZoom)>.0001){camera.zoom=nextZoom;camera.updateProjectionMatrix();}renderer.domElement.dataset.cameraYaw=String(viewYaw);renderer.domElement.dataset.cameraPitch=String(view.pitch);renderer.domElement.dataset.cameraZoom=String(view.zoom);
+  const portrait=camera.aspect<.8,kitchenRoom=room?.id==="well"||room?.id==="workshop";if(room?.id==="market"){const c=marketCamera(room.h,avatar.position.x,avatar.position.z,camera.aspect);targetLook.set(c.x,c.lookY,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else if(room?.id==="ranks"){const c=civicHallCamera(room.h,avatar.position.x,avatar.position.z,camera.aspect);targetLook.set(c.x,c.lookY,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else if(kitchenRoom){const h=room.h,c=cafeCamera(h,avatar.position.x,avatar.position.z,camera.aspect,camera.fov,!!cafeMode&&cafeMode.kind!=="walk");targetLook.set(c.x,.15,c.z);targetCamera.set(c.x,c.y,c.z+c.offsetZ);}else{targetCamera.set(avatar.position.x,room?6.8:portrait?12.5:15,avatar.position.z+(room?6:portrait?12:15));targetLook.set(avatar.position.x,0,avatar.position.z-(room ? .6 : 2.4));}
+  const view=hud.camera(!!room);viewYaw=view.yaw;if(!room){const orbit=orbitHeight(targetCamera.z-avatar.position.z,targetCamera.y,view.pitch);targetCamera.y=orbit.height;targetCamera.z=avatar.position.z+orbit.distance;targetLook.y+=skyLookLift(orbit.distance,view.pitch);const dx=targetCamera.x-avatar.position.x,dz=targetCamera.z-avatar.position.z,lx=targetLook.x-avatar.position.x,lz=targetLook.z-avatar.position.z,cs=Math.cos(viewYaw),sn=Math.sin(viewYaw);targetCamera.x=avatar.position.x+dx*cs+dz*sn;targetCamera.z=avatar.position.z-dx*sn+dz*cs;targetLook.x=avatar.position.x+lx*cs+lz*sn;targetLook.z=avatar.position.z-lx*sn+lz*cs;}const desiredZoom=["ranks","market"].includes(room?.id)?Math.min(view.zoom,1.08):view.zoom,nextZoom=reduced?desiredZoom:approach(camera.zoom,desiredZoom,8,dt);if(Math.abs(camera.zoom-nextZoom)>.0001){camera.zoom=nextZoom;camera.updateProjectionMatrix();}renderer.domElement.dataset.cameraYaw=String(viewYaw);renderer.domElement.dataset.cameraPitch=String(view.pitch);renderer.domElement.dataset.cameraZoom=String(view.zoom);
   if(!camera.userData.ready||reduced){camera.position.copy(targetCamera);camera.userData.look=targetLook.clone();camera.userData.ready=true;}else{const k=1-Math.exp(-dt*8);camera.position.lerp(targetCamera,k);camera.userData.look.lerp(targetLook,k);}
   camera.lookAt(camera.userData.look);
   if(room?.id==="ranks"){const p=new T.Vector3(avatar.position.x,avatar.position.y+.9,avatar.position.z);camera.updateMatrixWorld();p.project(camera);renderer.domElement.dataset.civicAvatarInFrame=String(avatar.visible&&Math.abs(p.x)<.9&&Math.abs(p.y)<.9&&p.z>-1&&p.z<1);}else delete renderer.domElement.dataset.civicAvatarInFrame;
+  renderer.domElement.dataset.marketInside=String(room?.id==="market");
   // Keep the avatar readable even beside tall trees at the outer edge.
   for(const t of treeCrowns)fadeSceneObject(t.crown,canopyOccludes(avatar.position,camera.position,t.x,t.z,t.height,1.85*t.scale)?.23:1,dt);
   if(estateRack){const gear=trading.equipmentPresentation();estateRack.update(gear.items,gear.id,!cafeMode);}

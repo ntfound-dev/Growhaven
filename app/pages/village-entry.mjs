@@ -20,5 +20,5 @@ addEventListener("growhaven:village-ready",()=>{
  ready=true;clearTimeout(timer);revealScene(loading);
 },{once:true});
 addEventListener("growhaven:village-error",()=>{clearTimeout(timer);fail();},{once:true});
-try{await import("./village.mjs?rev=trade-hall-west");}
+try{await import("./village.mjs?rev=general-market");}
 catch(error){console.error(error);clearTimeout(timer);fail();}

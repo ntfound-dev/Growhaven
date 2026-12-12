@@ -1,3 +1,4 @@
+import {marketStation,marketRoom} from "../village/market-layout.mjs?rev=general-market";
 import {livestockStation,livestockDistance,livestockBounds} from "../village/livestock-layout.mjs?rev=trade-hall-west";
 import {civicHallRoom} from "./civic-hall.mjs";
 import {releaseVillage} from "../chain/release-route.mjs";
@@ -26,10 +27,10 @@ export function professionScene(full,v012,id){
  const estate=v012?estateDefinition(id):null;
  const publicGates=v012&&!estate;
  if(!estate&&!publicGates)return {estate:null,stations:villageStations(full),roads:villageRoads(full),map:villageMapStations(full),fountain:villageFountain(full),edge:11*ESTATE_SCALE,near:(x,z)=>nearbyFacility(x,z,ESTATE_SCALE,full),approach:s=>stationApproach(s,ESTATE_SCALE),zone:(x,z)=>cafeZone(x,z,ESTATE_SCALE)};
- const stations=estate?estate.stations:villageStations(true).map(s=>publicProfessionGates.find(g=>g.id===s.id)??(["market","quests","ranks"].includes(s.id)?Object.freeze({...s,name:s.id==="ranks"?"Civic Hall":s.name,x:s.id==="market"?-7:s.id==="ranks"?7:0,z:-8.5}):s.id==="assets"?livestockStation(s,ESTATE_SCALE):s));
+ const stations=estate?estate.stations:villageStations(true).map(s=>publicProfessionGates.find(g=>g.id===s.id)??(s.id==="market"?marketStation(s,ESTATE_SCALE):["quests","ranks"].includes(s.id)?Object.freeze({...s,name:s.id==="ranks"?"Civic Hall":s.name,x:s.id==="ranks"?7:0,z:-8.5}):s.id==="assets"?livestockStation(s,ESTATE_SCALE):s));
  const approach=s=>s.portal?gateApproach(s, s.yaw?1.7:1.5):s.home?{x:s.x*ESTATE_SCALE,z:s.z*ESTATE_SCALE+3.6}:stationApproach(s,ESTATE_SCALE);
  const near=(x,z)=>{
-  if(publicGates){const civic=stations.find(s=>s.id==="ranks");if(insideRoom(civicHallRoom(civic,ESTATE_SCALE),x,z))return civic;}
+  if(publicGates){const market=stations.find(s=>s.id==="market");if(insideRoom(marketRoom(market,ESTATE_SCALE),x,z))return market;const civic=stations.find(s=>s.id==="ranks");if(insideRoom(civicHallRoom(civic,ESTATE_SCALE),x,z))return civic;}
   for(const s of stations)if(s.room&&insideRoom(roomFor(s),x,z))return s;
   let best=null,dist=2.65;
   for(const s of stations){if(s.room)continue;const p=approach(s),half=!estate&&["market","ranks","assets"].includes(s.id)?2.7:!estate&&s.id==="quests"?1.8:0,d=s.livestockYard?livestockDistance(s,ESTATE_SCALE,x,z):Math.hypot(Math.max(0,Math.abs(x-p.x)-half),z-p.z);if(d<=dist){best=s;dist=d;}}return best;
@@ -46,7 +47,7 @@ export function professionScene(full,v012,id){
   }
   return list;
  })();
- const map=estate?stations.map(s=>{const h=s.room?roomFor(s):{w:4.2,d:1.5};return {id:s.id,label:s.id==="farm"?"Village":s.id==="home"?"Home":s.id==="well"?"Kitchen":"Workshop",x:50+s.x*ESTATE_SCALE/ESTATE_EDGE*43,y:50+s.z*ESTATE_SCALE/ESTATE_EDGE*43,w:h.w/ESTATE_EDGE*43,d:h.d/ESTATE_EDGE*43,color:"#"+s.color.toString(16).padStart(6,"0"),room:!!s.room};}):villageMapStations(true).map(m=>{const s=stations.find(s=>s.id===m.id);return {...m,x:50+s.x/11*43,y:50+s.z/11*43,...(s.portal?{room:false,portal:true,label:s.name,w:3,d:7}:s.id==="ranks"?{w:6.2/(11*ESTATE_SCALE)*43,d:4.8/(11*ESTATE_SCALE)*43,label:"Civic Hall"}:s.livestockYard?(()=>{const b=livestockBounds(s,ESTATE_SCALE);return {w:(b.maxX-b.minX)/ESTATE_EDGE*43,d:(b.maxZ-b.minZ)/ESTATE_EDGE*43};})():{} )};});
+ const map=estate?stations.map(s=>{const h=s.room?roomFor(s):{w:4.2,d:1.5};return {id:s.id,label:s.id==="farm"?"Village":s.id==="home"?"Home":s.id==="well"?"Kitchen":"Workshop",x:50+s.x*ESTATE_SCALE/ESTATE_EDGE*43,y:50+s.z*ESTATE_SCALE/ESTATE_EDGE*43,w:h.w/ESTATE_EDGE*43,d:h.d/ESTATE_EDGE*43,color:"#"+s.color.toString(16).padStart(6,"0"),room:!!s.room};}):villageMapStations(true).map(m=>{const s=stations.find(s=>s.id===m.id);return {...m,x:50+s.x/11*43,y:50+s.z/11*43,...(s.portal?{room:false,portal:true,label:s.name,w:3,d:7}:s.marketHall?{w:marketRoom(s,ESTATE_SCALE).w/ESTATE_EDGE*43,d:marketRoom(s,ESTATE_SCALE).d/ESTATE_EDGE*43,label:"Market Hall"}:s.id==="ranks"?{w:6.2/(11*ESTATE_SCALE)*43,d:4.8/(11*ESTATE_SCALE)*43,label:"Civic Hall"}:s.livestockYard?(()=>{const b=livestockBounds(s,ESTATE_SCALE);return {w:(b.maxX-b.minX)/ESTATE_EDGE*43,d:(b.maxZ-b.minZ)/ESTATE_EDGE*43};})():{} )};});
  const zone=(x,z)=>{if(!estate)return publicGates?"food":cafeZone(x,z,ESTATE_SCALE);const h=cityRoom(stations[0]),dx=x-h.x,dz=z-h.z;return dx<-1.25&&dz<-1?"cook":dx>1.5&&dz<-2.6?"drinks":dx>1.5?"stock":"food";};
  return {estate,stations,roads,map,fountain:estate?.fountain??villageFountain(true),edge:estate?ESTATE_EDGE:11*ESTATE_SCALE,near,approach,zone};
 }

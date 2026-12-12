@@ -419,3 +419,9 @@ test("single livestock hall matches its collision, faces the customer path and h
  assert.ok(Math.abs(stop.z-p.z)<1e-8);
  assert.ok(obstacles[0].maxX<26.4);
 });
+
+import {buildMarketHall} from "../../../app/world/market-hall.mjs";
+import {marketRoom,marketStation,marketApproach,marketCollision,MARKET_STALLS,marketCamera} from "../../../app/village/market-layout.mjs";
+import {inMarketDepartment,MARKET_DEPARTMENTS} from "../../../app/market/market-departments.mjs";
+test("general market has six departments and a walkable entrance and central aisle",()=>{const ctx=sceneFixture(),station=marketStation({id:"market"},2.4),h=marketRoom(station),g=ctx.group(h.x,h.z),obstacles=[];const hall=buildMarketHall({...ctx,g,station,scale:2.4,roof:createGableRoof(ctx.T,ctx.mesh),obstacles});assert.equal(hall.stallCount,6);assert.equal(hall.roofTiles,400);assert.deepEqual(obstacles,marketCollision(h));const p=marketApproach(station);const enter=moveVillage(p.x,p.z,0,-7,obstacles,26.4);assert.ok(enter.z<h.z);const exit=moveVillage(enter.x,enter.z,0,7,obstacles,26.4);assert.ok(Math.abs(exit.z-p.z)<.01);const wall=moveVillage(h.x,h.z,8,0,obstacles,26.4);assert.ok(wall.x<h.x+h.w/2);assert.equal(MARKET_STALLS.length,6);for(const aspect of [.4,1,2]){const c=marketCamera(h,h.x,h.z,aspect);assert.ok(c.y>0&&c.offsetZ>0);}});
+test("market department filters overlap without altering trade permissions",()=>{assert.equal(MARKET_DEPARTMENTS.length,5);for(const [item,group] of [["seed","farmer"],["corn","rancher"],["corn","chef"],["stone","craftsman"],["bread","daily"],["mineralWater","daily"]])assert.equal(inMarketDepartment(item,group),true);assert.equal(inMarketDepartment("stone","daily"),false);assert.equal(inMarketDepartment("unknown","all"),true);});

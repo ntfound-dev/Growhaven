@@ -1,3 +1,4 @@
+import {MARKET_DEPARTMENTS,inMarketDepartment} from "./market-departments.mjs?rev=general-market";
 import {pricedScene} from "../chain/village-session.mjs";
 import {fullGoods,fullSupplies} from "../chain/economy-contract.mjs";
 import {npcQuotaLeft,npcTradeMax} from "../chain/npc-market.mjs";
@@ -24,7 +25,7 @@ export function createVillageMarketPanel({doc,body,button,render,task,session,su
   const d=s.data??s.displayData,nav=doc.createElement("nav");nav.className="market-tabs";nav.setAttribute("aria-label","Market activities");
   const tabs=marketTabs(selected.id,v012);if(selected.id==="market"&&pricedScene(s.scope?.realm))tabs.push(["services","Player services"]);
   for(const [id,title] of tabs){
-   const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;category=id==="buy"?"seeds":"all";render();if(id==="convert"&&!locked&&!v012)void task(()=>session.readConversion());});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
+   const b=button(title,()=>{marketView=id;marketItem=null;quantity=1;category=selected.marketHall?"all":id==="buy"?"seeds":"all";render();if(id==="convert"&&!locked&&!v012)void task(()=>session.readConversion());});b.dataset.marketTab=id;b.setAttribute("aria-pressed",String(id===marketView));nav.append(b);
   }if(!(v012&&selected.id==="quests"))body.append(nav);
   if(!(v012&&selected.id==="quests"))body.append(renderMarketBalance(doc,inv,d.business,!!s.pending));
   if(marketView==="services"&&selected.id==="market"&&pricedScene(s.scope?.realm)){mountCoinServices({doc,container:body,scope:s.scope,inv,business:d.business,locked,submit:command=>void submit(command),canSubmit:()=>{const current=session.state();return getSelected()?.id==="market"&&current.scope?.account===s.scope.account&&current.scope?.realm===s.scope.realm&&!isWorking()&&!current.busy&&!current.pending&&!!current.data?.inventory.claimed;}});return;}
@@ -37,15 +38,19 @@ export function createVillageMarketPanel({doc,body,button,render,task,session,su
    const note=doc.createElement("small");note.className="conversion-note";note.textContent="Seasonal testnet quotes only";sec.append(note);return;
   }
   if(marketView==="buy"||marketView==="sell"){
+   const general=!!selected.marketHall,match=(item,key)=>general?inMarketDepartment(item,key):key==="all"||marketCategory(item)===key;
    const buying=marketView==="buy",v013=pricedScene(s.scope?.realm),prices=v013?(buying?v013NpcBuy:v013NpcSell):(buying?buyPrices:sellPrices),all=(v013?Object.keys(prices):buying?fullSupplies:fullGoods).filter(i=>prices[i]>0),items=buying?all:all.filter(i=>stock(inv,i)>0);
    const heading=doc.createElement("section");heading.className="market-shop";heading.setAttribute("aria-label",buying?"Shop supplies":"Sell harvest");body.append(heading);
    const quota=d.npcQuota,left=npcQuotaLeft(quota,buying);
    heading.append(renderMarketQuota(doc,{quota,left,buying}));
-   if(!items.length){const empty=doc.createElement("div"),title=doc.createElement("strong");empty.className="market-empty";title.textContent="No goods to sell";empty.append(artFor("wheat"),title);line(empty,"Harvest crops or make goods to sell here.");heading.append(empty);return;}
+   if(!items.length&&!general){const empty=doc.createElement("div"),title=doc.createElement("strong");empty.className="market-empty";title.textContent="No goods to sell";empty.append(artFor("wheat"),title);line(empty,"Harvest crops or make goods to sell here.");heading.append(empty);return;}
    const filters=doc.createElement("nav");filters.className="market-categories";filters.setAttribute("aria-label","Goods categories");
-   for(const [key,label] of [["all","All"],["seeds","Seeds"],["produce","Produce"],["supplies","Supplies"]]){if(key!=="all"&&!items.some(i=>marketCategory(i)===key))continue;const b=button(label,()=>{category=key;marketItem=null;quantity=1;render();});b.dataset.marketCategory=key;b.setAttribute("aria-pressed",String(category===key));filters.append(b);}heading.append(filters);
+   for(const [key,label] of (general?[["all","All"],...MARKET_DEPARTMENTS.map(d=>[d.id,d.label])]:[["all","All"],["seeds","Seeds"],["produce","Produce"],["supplies","Supplies"]])){if(!general&&key!=="all"&&!items.some(i=>match(i,key)))continue;const b=button(label,()=>{category=key;marketItem=null;quantity=1;render();});b.dataset.marketCategory=key;b.setAttribute("aria-pressed",String(category===key));filters.append(b);}heading.append(filters);
    const grid=doc.createElement("div");grid.className="market-items";
-   for(const item of items.filter(i=>category==="all"||marketCategory(i)===category)){const tile=button("",()=>{marketItem=item;quantity=1;render();});tile.className="market-item";tile.dataset.marketItem=item;tile.setAttribute("aria-pressed",String(marketItem===item));const art=doc.createElement("span"),name=doc.createElement("strong"),price=doc.createElement("span"),owned=doc.createElement("small");art.className="market-item-art";art.append(artFor(item));name.textContent=itemName(item);price.className="market-price";price.textContent=prices[item]+" Coin";owned.className="market-owned";owned.textContent=stock(inv,item)+" owned";const info=doc.createElement("span");info.className="market-item-info";info.append(name,price,owned);tile.append(art,info);grid.append(tile);}heading.append(grid);
+   const shown=items.filter(i=>match(i,category));
+   if(general&&!shown.length){const empty=doc.createElement("p");empty.className="market-department-note";empty.textContent=category==="daily"&&buying?"No NPC-priced meals or drinks in this category. Find a Chef in Player services or visit a cafe.":buying?"No NPC-priced stock in this department. Check player requests and barter.":"No eligible goods in your bag for this department.";heading.append(empty);}
+   if(general&&category==="daily"&&buying&&tabs.some(([id])=>id==="services"))heading.append(button("Find a Chef",()=>{marketView="services";marketItem=null;render();}));
+   for(const item of shown){const tile=button("",()=>{marketItem=item;quantity=1;render();});tile.className="market-item";tile.dataset.marketItem=item;tile.setAttribute("aria-pressed",String(marketItem===item));const art=doc.createElement("span"),name=doc.createElement("strong"),price=doc.createElement("span"),owned=doc.createElement("small");art.className="market-item-art";art.append(artFor(item));name.textContent=itemName(item);price.className="market-price";price.textContent=prices[item]+" Coin";owned.className="market-owned";owned.textContent=stock(inv,item)+" owned";const info=doc.createElement("span");info.className="market-item-info";info.append(name,price,owned);tile.append(art,info);grid.append(tile);}heading.append(grid);
    if(marketItem&&items.includes(marketItem)){
     const item=marketItem,price=prices[item],max=npcTradeMax({quota,buying,price,stock:stock(inv,item),coins:inv.coins,capacity:d.business?.capacity,used:d.business?.used});
     quantity=max===0?0:Math.max(1,Math.min(quantity,max));const tray=doc.createElement("div");tray.className="market-checkout";const title=doc.createElement("strong");title.textContent=itemName(item);const detail=doc.createElement("div");detail.className="market-checkout-item";detail.append(artFor(item),title);tray.append(detail);
@@ -58,5 +63,5 @@ export function createVillageMarketPanel({doc,body,button,render,task,session,su
   const kind=marketView,sec=doc.createElement("section");sec.className="market-board";body.append(sec);
   mountTradeBoard({doc,container:sec,kind,data:d,inv,account:s.scope.account,locked,ui:boardUI[kind],redraw:render,submit:command=>void submit(command),latest:()=>void task(()=>session.refresh()),older:()=>void task(()=>kind==="orders"?session.refresh(d.nextOrder):session.olderBarters())});
  }
- return {renderMarket,confirmed:command=>resetConfirmedBoard(boardUI,command),setQuestView(id){if(getSelected()?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},reset(station){marketView=station?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category="seeds";}};
+ return {renderMarket,confirmed:command=>resetConfirmedBoard(boardUI,command),setQuestView(id){if(getSelected()?.id==="quests"&&["orders","barter"].includes(id)){marketView=id;render();}},reset(station){marketView=station?.id==="quests"?"orders":"buy";marketItem=null;quantity=1;category=station?.marketHall?"all":"seeds";}};
 }

@@ -1,4 +1,4 @@
-name: Onboarding V0.1.5
+name: Economy and onboarding
 on:
   workflow_dispatch:
   push:
@@ -11,6 +11,7 @@ on:
       - 'tools/release/prepare/prepare-v013-release.py'
       - 'tools/release/prepare/prepare-v014-release.py'
       - 'tools/release/prepare/prepare-v015-release.py'
+      - 'tools/release/prepare/prepare-economy-release.py'
       - 'tools/release/verify/v015-unsigned-preflight.mjs'
       - 'tools/tests/contracts/gno/v015-onboarding-local.sh'
       - '.github/workflows/v015-onboarding.yml'
@@ -42,7 +43,7 @@ jobs:
       - name: Test signed onboarding and trade tasks against disposable localhost
         run: |
           set -o pipefail
-          bash tools/tests/contracts/gno/v015-onboarding-local.sh | tee "$RUNNER_TEMP/v015-onboarding.log"
+          bash tools/tests/contracts/gno/v015-onboarding-local.sh economy | tee "$RUNNER_TEMP/v015-onboarding.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -63,8 +64,8 @@ jobs:
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
-          python3 tools/release/prepare/prepare-v015-release.py "$work/candidate"
-          node tools/release/verify/v015-unsigned-preflight.mjs "$work/candidate"
+          python3 tools/release/prepare/prepare-economy-release.py "$work/candidate"
+          node tools/release/verify/v015-unsigned-preflight.mjs "$work/candidate" economy
           mkdir -p "$RUNNER_TEMP/v015-preflight"
           cp "$work/candidate/"{manifest,preflight}.json "$RUNNER_TEMP/v015-preflight/"
       - uses: actions/upload-artifact@v4

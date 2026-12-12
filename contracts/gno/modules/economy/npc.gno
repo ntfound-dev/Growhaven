@@ -1,4 +1,4 @@
-package growhaven_v0_1_5
+package growhaven_v0_1_5_5
 
 import ("strconv";"time")
 
@@ -21,7 +21,7 @@ func cafeNPCPriceCap(item string)int{
 }
 func npcCoinEarned(f *farm,now int64)int{
  earned:=0
- if f.npcRevenueDay==now/86400{earned=f.npcRevenue}
+ if f.npcBudget[0]==now/86400{earned=int(f.npcBudget[1])}
  if f.cafe.day==now/86400+1{earned+=f.cafe.npcRevenue}
  return earned
 }
@@ -32,8 +32,8 @@ func npcCoinRemaining(f *farm,now int64)int{
 }
 func recordNPCCommodityRevenue(f *farm,amount int,now int64){
  day:=now/86400
- if f.npcRevenueDay!=day{f.npcRevenueDay=day;f.npcRevenue=0}
- f.npcRevenue+=amount
+ if f.npcBudget[0]!=day{f.npcBudget=[2]int64{day,0}}
+ f.npcBudget[1]+=int64(amount)
 }
 // v1|daily gross cap|earned across NPC commodity sales and Cafe|remaining|next UTC reset
 func NPCDailyCoinBudget(owner address)string{

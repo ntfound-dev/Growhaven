@@ -6,9 +6,13 @@ import {readInventoryRpc as rpc} from "./audit-onyx-deployments.mjs";
 const dir=process.argv[2];
 if(!dir)throw Error("Expected staged bundle");
 const prefix="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/";
-const names=["growhaven_v0_1_5","growhaven_market_v0_1_5"];
+const mode=process.argv[3]??"v015";
+if(!["v015","economy"].includes(mode))throw Error("Unknown release scope");
+const suffix=mode==="economy"?"_5":"";
+const release=mode==="economy"?"growhavenV0.1.5.5":"growhavenV0.1.5";
+const names=["growhaven_v0_1_5"+suffix,"growhaven_market_v0_1_5"+suffix];
 const manifest=JSON.parse(await readFile(join(dir,"manifest.json"),"utf8"));
-if(manifest.release!=="growhavenV0.1.5"||manifest.chain!=="onyx-1"||manifest.broadcast_authorized!==false||manifest.stage!=="development-incomplete"||manifest.existing_dependency!==prefix+"grow"||manifest.source_commit!==process.env.GITHUB_SHA||manifest.packages.length!==2)throw Error("Invalid candidate scope");
+if(manifest.release!==release||manifest.chain!=="onyx-1"||manifest.broadcast_authorized!==false||manifest.stage!=="development-incomplete"||manifest.existing_dependency!==prefix+"grow"||manifest.source_commit!==process.env.GITHUB_SHA||manifest.packages.length!==2)throw Error("Invalid candidate scope");
 const report={sourceCommit:manifest.source_commit,stage:manifest.stage,broadcastAuthorized:false,packages:[],blocked:manifest.blocked};
 for(const name of names){
  const pkg=manifest.packages.find(x=>x.realm===prefix+name);

@@ -11,8 +11,13 @@ rpc=http://127.0.0.1:26669
 # actual production checkout chain guard without any public-network transaction.
 chain=onyx-1
 prefix=gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v
-world="$prefix/growhaven_v0_1_5"
-market="$prefix/growhaven_market_v0_1_5"
+case "${1:-v015}" in
+ v015) world_name=growhaven_v0_1_5; market_name=growhaven_market_v0_1_5; builder=prepare-v015-release.py ;;
+ economy) world_name=growhaven_v0_1_5_5; market_name=growhaven_market_v0_1_5_5; builder=prepare-economy-release.py ;;
+ *) echo "Unknown local candidate" >&2; exit 1 ;;
+esac
+world="$prefix/$world_name"
+market="$prefix/$market_name"
 grow="$prefix/grow"
 report="$RUNNER_TEMP/v015-onboarding"
 mkdir -p "$report" "$home"
@@ -20,31 +25,14 @@ node_pid=""
 cleanup(){ if [[ -n "$node_pid" ]]; then kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true; fi; rm -rf "$work"; }
 trap cleanup EXIT
 bash "$root/tools/release/prepare/stage-grow-dependency.sh" "$work"
-python3 "$root/tools/release/prepare/prepare-v015-release.py" "$work/candidate"
+python3 "$root/tools/release/prepare/$builder" "$work/candidate"
 cp "$work/candidate/manifest.json" "$report/manifest.json"
-candidate="$work/candidate/growhaven_v0_1_5"
+candidate="$work/candidate/$world_name"
 # Disposable-only delivery test fixture, written AFTER manifest creation.
 # Never included in public release package. Paid tests use a disposable GROW balance.
-cat >"$candidate/local_cosmetic_fixture.gno" <<'GNO'
-package growhaven_v0_1_5
+printf 'package %s\n' "$world_name" >"$candidate/local_cosmetic_fixture.gno"
+cat >>"$candidate/local_cosmetic_fixture.gno" <<'GNO'
 import "strconv"
-// Disposable signed assertion; synthetic farm is never registered. Restore
-// global counters so the remaining integration suite retains its own baseline.
-func LocalTestNPCEconomy(cur realm){
- oldIssued,oldDay,oldPaid:=issuedCoin,cafeBudgetDay,cafeBudgetPaid
- defer func(){issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
- cafeBudgetDay=0;cafeBudgetPaid=0
- f:=&farm{profession:"Chef",breakfast:8,bread:3,parts:2}
- f.cafe.open=true;f.cafe.prices[cafeItemIndex("bread")]=19
- if npcPrice("eggs",true)!=8||npcPrice("eggs",false)!=6||npcPrice("milk",true)!=12||npcPrice("milk",false)!=10{panic("candidate price schedule")}
- if npcPrice("bread",false)<=2*npcPrice("wheat",true)||npcPrice("breakfast",false)<=npcPrice("wheat",true)+npcPrice("eggs",true)+npcPrice("milk",true)||npcPrice("soup",false)<=2*npcPrice("vegetables",true)+npcPrice("milk",true){panic("negative basic recipe input margin")}
- if sellProduce(f,"breakfast",8,100)!="NPC daily Coin budget exceeded"||f.breakfast!=8||f.coins!=0||issuedCoin!=oldIssued{panic("oversize sale must be atomic")}
- if sellProduce(f,"breakfast",7,100)!=""||npcCoinRemaining(f,100)!=23{panic("commodity budget")}
- if serveCafeNPC(f,"bread",19,100)!=""||npcCoinRemaining(f,100)!=4{panic("shared Cafe budget")}
- if sellProduce(f,"parts",1,101)!=""||f.coins!=240||npcCoinRemaining(f,101)!=0||issuedCoin!=oldIssued+240{panic("exact daily cap")}
- if sellProduce(f,"parts",1,102)!="NPC daily Coin budget exceeded"||serveCafeNPC(f,"bread",19,220)==""||f.parts!=1||f.bread!=2||issuedCoin!=oldIssued+240{panic("cross-channel budget bypass")}
- if npcCoinRemaining(f,86400)!=240||sellProduce(f,"parts",1,86400)!=""||npcCoinRemaining(f,86400)!=236{panic("UTC budget reset")}
-}
 func LocalTestCosmeticDelivery(cur realm,pack string){mintCosmeticPack(cur,profileActor(cur),pack)}
 func LocalTestPaidCosmetic(cur realm,treasury address,pack string,version int,amount int64){settleCosmeticPack(cur,treasury,pack,version,amount)}
 func LocalTestPaidFarmer(cur realm,treasury address,pack string,version int,amount int64){settleFarmerPack(cur,treasury,pack,version,amount)}
@@ -94,6 +82,28 @@ var localTestPackActor address
 func LocalTestSetPackActor(cur realm){localTestPackActor=cur.Address()}
 func LocalTestPackActor()address{return localTestPackActor}
 GNO
+if [[ "${1:-v015}" == economy ]]; then
+ printf 'package %s\n' "$world_name" >"$candidate/local_economy_fixture.gno"
+ cat >>"$candidate/local_economy_fixture.gno" <<'GNO'
+// Disposable signed assertion; synthetic farm is never registered. Restore
+// global counters so the remaining integration suite retains its own baseline.
+func LocalTestNPCEconomy(cur realm){
+ oldIssued,oldDay,oldPaid:=issuedCoin,cafeBudgetDay,cafeBudgetPaid
+ defer func(){issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
+ cafeBudgetDay=0;cafeBudgetPaid=0
+ f:=&farm{profession:"Chef",breakfast:8,bread:3,parts:2}
+ f.cafe.open=true;f.cafe.prices[cafeItemIndex("bread")]=19
+ if npcPrice("eggs",true)!=8||npcPrice("eggs",false)!=6||npcPrice("milk",true)!=12||npcPrice("milk",false)!=10{panic("candidate price schedule")}
+ if npcPrice("bread",false)<=2*npcPrice("wheat",true)||npcPrice("breakfast",false)<=npcPrice("wheat",true)+npcPrice("eggs",true)+npcPrice("milk",true)||npcPrice("soup",false)<=2*npcPrice("vegetables",true)+npcPrice("milk",true){panic("negative basic recipe input margin")}
+ if sellProduce(f,"breakfast",8,100)!="NPC daily Coin budget exceeded"||f.breakfast!=8||f.coins!=0||issuedCoin!=oldIssued{panic("oversize sale must be atomic")}
+ if sellProduce(f,"breakfast",7,100)!=""||npcCoinRemaining(f,100)!=23{panic("commodity budget")}
+ if serveCafeNPC(f,"bread",19,100)!=""||npcCoinRemaining(f,100)!=4{panic("shared Cafe budget")}
+ if sellProduce(f,"parts",1,101)!=""||f.coins!=240||npcCoinRemaining(f,101)!=0||issuedCoin!=oldIssued+240{panic("exact daily cap")}
+ if sellProduce(f,"parts",1,102)!="NPC daily Coin budget exceeded"||serveCafeNPC(f,"bread",19,220)==""||f.parts!=1||f.bread!=2||issuedCoin!=oldIssued+240{panic("cross-channel budget bypass")}
+ if npcCoinRemaining(f,86400)!=240||sellProduce(f,"parts",1,86400)!=""||npcCoinRemaining(f,86400)!=236{panic("UTC budget reset")}
+}
+GNO
+fi
 # Exact dependency was checked by stage-grow-dependency.sh before adding this
 # local-only funding hook. It is not part of any public source or manifest.
 cat >>"$work/grow/token.gno" <<'GNO'
@@ -107,7 +117,7 @@ func LocalCIPackTopUp(cur realm,owner address,amount int64){
  check(ledger.Transfer(vault,owner,amount))
 }
 GNO
-node_dir="$work/candidate/growhaven_market_v0_1_5"
+node_dir="$work/candidate/$market_name"
 for key in a b c d e f g h i j k l m; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
 done
@@ -147,10 +157,12 @@ same(){ query "$1" | grep -F "$2"; }
 
 # Isolated synthetic-state assertions exercise candidate pricing, shared NPC
 # budget, no partial mutation, and UTC rollover in the real Gno VM.
-tx a "$world" LocalTestNPCEconomy
-same "$world.FarmCount()" '(0 int)'
-same "$world.NPCQuote(\"bread\")" 'v1|0|19'
-echo "PASS candidate NPC prices, shared daily Coin limit and reset"
+if [[ "${1:-v015}" == economy ]]; then
+ tx a "$world" LocalTestNPCEconomy
+ same "$world.FarmCount()" '(0 int)'
+ same "$world.NPCQuote(\"bread\")" 'v1|0|19'
+ echo "PASS candidate NPC prices, shared daily Coin limit and reset"
+fi
 
 # No state fixtures for player onboarding. Signed calls on disposable localhost only.
 deny 'create character first' e "$world" StartProfession -args Farmer

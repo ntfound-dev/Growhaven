@@ -34,9 +34,9 @@ export function buildApiary(T,root,block){
  function setWork(i,progress=0){working=i;lift=progress;}
  function update(t){if(start===null)start=t;now=Math.max(0,t-start);if(preview)updateApiaryWater(water,now);const level=preview?water.level:100*(live?.water??0)/12;waterMesh.visible=level>0;waterMesh.position.y=.16+.12*level/100;
   const states=BEE_HIVES.map(h=>preview?status(h.slot):live?.slots?.[h.slot]?.status??null);
-  for(const h of BEE_HIVES){const s=states[h.slot],owned=apiaryVisual(live,h.slot);hiveBodies[h.slot].visible=caps[h.slot].visible=preview||!!owned.hive;hiveBodies[h.slot].userData.nftId=owned.hive;feedLevels[h.slot].visible=preview&&s.syrup>0;healthMarks[h.slot].visible=!!s&&(s.sick||s.recovering);caps[h.slot].position.y=1.48+(working===h.slot?lift*.42:0);caps[h.slot].rotation.x=working===h.slot?lift*.35:0;}
+  for(const h of BEE_HIVES){const s=states[h.slot],owned=apiaryVisual(live,h.slot);hiveBodies[h.slot].visible=caps[h.slot].visible=preview||!!owned.hive;hiveBodies[h.slot].userData.nftId=owned.hive;feedLevels[h.slot].visible=preview&&s.syrup>0;healthMarks[h.slot].visible=!!s&&(s.sick||s.recovering);caps[h.slot].position.z=h.z-(working===h.slot?lift*.18:0);caps[h.slot].position.y=1.48+(working===h.slot?lift*.075:0);caps[h.slot].rotation.x=working===h.slot?lift*1.05:0;}
   for(const b of bees){const s=states[b.h.slot];b.g.visible=preview||apiaryVisual(live,b.h.slot).active;if(!b.g.visible||!s)continue;const cycle=Math.floor((now*.24+b.i*.37)/2);if(cycle!==b.cycle||!b.destination){b.cycle=cycle;const visit=beeVisit(s,cycle,b.i,level);b.destination=visit==="rest"?{x:b.h.x+.22,z:b.h.z-.46,y:.68}:visit==="water"?{x:w.x+((b.i%5)-2)*.16,z:w.z+((b.i%2)-.5)*.18,y:.40}:visit==="feed"?beeFeeder(b.h.slot):b.flower;}
    const p=beeFlight(b.h,b.destination,now,b.i),q=beeFlight(b.h,b.destination,now+.03,b.i);b.g.position.set(p.x,p.y,p.z);b.g.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);for(const {wing,side} of b.wings)wing.rotation.z=side*Math.sin(now*(s.sick?25:64)+b.i)*.8;}
  }
- return {status,care,setWork,update,setLive,hiveId:slot=>apiaryVisual(live,slot).hive};
+ return {caps,status,care,setWork,update,setLive,hiveId:slot=>apiaryVisual(live,slot).hive};
 }

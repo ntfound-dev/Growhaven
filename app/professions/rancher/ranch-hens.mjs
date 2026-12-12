@@ -85,5 +85,5 @@ export function buildChickenCoop(T,root,block){
   }
   contents[0].visible=food;contents[1].visible=water;
  }
- setAnimals(0,false,null);return {setAnimals,setLiveCare,status,care,cue,update,nearestLitter:litter.nearest,getLitter:litter.get,collectLitter:litter.collect,litterCount:litter.count};
+ setAnimals(0,false,null);return {eggs,setAnimals,setLiveCare,status,care,cue,update,nearestLitter:litter.nearest,getLitter:litter.get,collectLitter:litter.collect,litterCount:litter.count};
 }

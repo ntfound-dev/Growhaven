@@ -14,6 +14,7 @@ import {buildPortalLanterns,buildPortalSign,buildRoadLantern,mountNightLighting}
 import {turfTexture,meadowColors} from "./environment.mjs";
 import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
 import {avatarStyle} from "../player/player-avatar.mjs";
+import {captureDiscoverArtwork} from "./discover-artwork.mjs";
 export function mountMenuLandscape(root,{reduced=false}={}){
  let renderer;try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:"low-power"});}catch{root.dataset.scene="fallback";return null;}
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
@@ -47,11 +48,12 @@ export function mountMenuLandscape(root,{reduced=false}={}){
  const lighting=mountNightLighting(T,scene,{mobile:true});
  root.dataset.landmarks="market,civic,livestock,quest-board,fountain";
  const atmosphere=makeAtmosphere(T,scene,{mobile:true,reduced:false,sun,hemisphere,role:"village"});
- let visible=true,still=reduced,disposed=false,frame=0,last=0,elapsed=0;
+ let visible=true,still=reduced,disposed=false,frame=0,last=0,elapsed=0,artworkCaptured=false;
  function draw(dt=0){if(disposed)return;elapsed+=dt;const phase=still?0:elapsed*.075,portrait=root.clientHeight>root.clientWidth;
   camera.position.set((portrait?11:19)+Math.sin(phase)*3.0,portrait?17:18,(portrait?28:34)+Math.cos(phase)*2.6);camera.lookAt(portrait?0:1,2.0,-8);
   for(const [i,crown] of crowns.entries())crown.rotation.z=still?0:Math.sin(elapsed*.8+i)*.014;
   const sky=atmosphere.update(camera,still?0:elapsed,{dt,player:null});lighting.update(sky,{x:0,z:0},elapsed*1000);for(const animate of animations)animate(still?0:elapsed);for(const update of clockUpdates)update();for(const [i,rig] of villagers.entries())rig.body.position.y=still?0:Math.sin(elapsed*1.4+i)*.013;renderer.render(scene,camera);root.dataset.scene="ready";
+  if(!artworkCaptured&&root.ownerDocument.body.classList.contains("menu-active")){artworkCaptured=true;captureDiscoverArtwork({T,renderer,village:scene,doc:root.ownerDocument});renderer.render(scene,camera);}
  }
  function resize(){if(disposed)return;const w=Math.max(1,root.clientWidth),h=Math.max(1,root.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);if(visible&&!document.hidden)draw();}
  function stop(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;}

@@ -112,3 +112,5 @@ The farm and village page controllers still coordinate rendering, input and life
 `ui/menu-language.mjs` owns the EN/ID main-menu dictionary and persisted language preference. The menu scene imports the real village layout and landmark builders, keeping gameplay, wallets and presence out of the menu. The discover cards reuse existing asset art and an illustrative medallion. Unpublished social URLs are not fabricated.
 
 Account entry uses the same village renderer as Home during wallet connection. The Guide dock replaces Server; a region confirmation opens from the authorized entry link and does not change blockchain routing. Registration uses the same Adena adapter and canonical profile, not a separate password database.
+
+`world/discover-artwork.mjs` renders compact Discover artwork once using the existing menu renderer. It uses the real cottage builder and village scene, plus a decorative presale chest and coin arrangement. Temporary meshes are disposed, and the original viewport is restored. No extra WebGL context or wallet calls.

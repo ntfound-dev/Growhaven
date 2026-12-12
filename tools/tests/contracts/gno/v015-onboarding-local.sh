@@ -97,6 +97,18 @@ func LocalEconomyDurations(item string)string{
  if item=="wood"{return economyQuoteFields([]int{int(woodTripDuration(&farm{energy:100,satiety:100,hydration:100}))})}
  return "invalid"
 }
+// Snapshot real claimed starter accounts; these helpers never mutate state.
+func LocalEconomyStarter(owner address)string{
+ f:=farms.get(owner)
+ if f==nil||!starterComplete(f){return "invalid"}
+ switch f.profession{
+ case "Farmer":return economyQuoteFields([]int{f.coins,landSize(f),f.seeds})
+ case "Rancher":return economyQuoteFields([]int{f.coins,f.ownedHens,f.ownedCows,*stock(f,"poultryFeed"),*stock(f,"cattleFeed"),f.corn})
+ case "Chef":return economyQuoteFields([]int{f.coins,facility(f,"Chef"),f.wheat})
+ case "Craftsman":return economyQuoteFields([]int{f.coins,facility(f,"Craftsman"),f.wood})
+ }
+ return "invalid"
+}
 func LocalTestNPCEconomy(cur realm){
  oldIssued,oldDay,oldPaid:=issuedCoin,cafeBudgetDay,cafeBudgetPaid
  defer func(){issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
@@ -271,6 +283,15 @@ for pair in "a:Farmer" "b:Rancher" "c:Chef" "d:Craftsman"; do
  deny 'profession already selected' "$key" "$world" StartProfession -args Farmer
  deny 'starter already claimed' "$key" "$world" ClaimProfessionStarter
 done
+if [[ "${1:-v015}" == economy ]]; then
+ {
+  quote starter_farmer "LocalEconomyStarter(\"$a\")"
+  quote starter_rancher "LocalEconomyStarter(\"$b\")"
+  quote starter_chef "LocalEconomyStarter(\"$c\")"
+  quote starter_craftsman "LocalEconomyStarter(\"$d\")"
+ } >>"$report/economy-quotes.tsv"
+ python3 "$root/tools/tests/contracts/gno/economy-starter.py" "$report/economy-quotes.tsv" "$report/economy-starter.json"
+fi
 same "$world.PropertyOwnerOf(\"1\")" "$a"
 same "$world.PropertyOwnerOf(\"2\")" "$b"
 same "$world.PropertyOwnerOf(\"3\")" "$c"

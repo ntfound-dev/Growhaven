@@ -20,6 +20,7 @@ on:
       - 'tools/release/verify/audit-onyx-deployments.mjs'
       - 'tools/release/verify/read-onyx-rpc.mjs'
       - 'tools/tests/contracts/gno/v015-onboarding-local.sh'
+      - 'tools/tests/contracts/gno/economy-reference.py'
       - '.github/workflows/v015-onboarding.yml'
 permissions:
   contents: read
@@ -60,6 +61,8 @@ jobs:
           path: |
             ${{ runner.temp }}/v015-onboarding.log
             ${{ runner.temp }}/v015-onboarding/manifest.json
+            ${{ runner.temp }}/v015-onboarding/economy-quotes.tsv
+            ${{ runner.temp }}/v015-onboarding/economy-reference.json
           if-no-files-found: warn
   unsigned-preflight:
     runs-on: ubuntu-latest

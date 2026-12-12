@@ -2,7 +2,18 @@
 import {readFile,readdir,writeFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {join} from "node:path";
-import {readInventoryRpc as rpc} from "./audit-onyx-deployments.mjs";
+import {readInventoryRpc} from "./audit-onyx-deployments.mjs";
+// One additional bounded read-only retry after transport exhaustion.
+// Semantic errors, occupied paths and malformed proofs still fail closed.
+async function rpc(method,params={}){
+ try{return await readInventoryRpc(method,params)}
+ catch(error){
+  if(!["TimeoutError","AbortError","TypeError"].includes(error.name)&&!/^RPC HTTP (408|429|502|503|504)$/.test(error.message))throw error;
+  console.warn("Retrying transient read-only RPC failure: "+method+" ("+error.name+")");
+  await new Promise(resolve=>setTimeout(resolve,1000));
+  return readInventoryRpc(method,params);
+ }
+}
 const dir=process.argv[2];
 if(!dir)throw Error("Expected staged bundle");
 const prefix="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/";

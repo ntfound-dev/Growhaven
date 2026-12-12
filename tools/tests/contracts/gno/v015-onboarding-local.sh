@@ -107,13 +107,16 @@ func LocalTestNPCEconomy(cur realm){
  known,unknown:=0,0
  for _,item:=range cafeItems{
   cost,ok:=cafeReferenceCost(item)
-  cap:=cafeNPCPriceCap(item)
-  if cap<=0||cap>cafeMaxMenuPrice{panic("invalid Cafe ceiling: "+item)}
-  if ok{known++;if cap<=cost{panic("negative Cafe ingredient margin: "+item)}}else{unknown++}
+  ceiling:=cafeNPCPriceCap(item)
+  if ceiling<=0||ceiling>cafeMaxMenuPrice{panic("invalid Cafe ceiling: "+item)}
+  if ok{known++;if ceiling<=cost{panic("negative Cafe ingredient margin: "+item)}}else{unknown++}
  }
  if known!=21||unknown!=3{panic("Cafe reference coverage")}
  if CafeEconomyQuote("pizza")!="v1|36|44"||CafeEconomyQuote("sandwich")!="v1|34|41"||CafeEconomyQuote("honeyDrink")!="v1|-1|8"||CafeEconomyQuote("water")!="invalid"{panic("Cafe quote parity")}
  if NPCEconomyExposure()!="v1|31|240|240|0"{panic("NPC exposure must reflect the new cap")}
+ if FarmerEconomyQuote("wheat")!="v1|4|6|2|45"||FarmerEconomyQuote("pumpkin")!="v1|8|11|2|80"||FarmerEconomyQuote("fiber")!="v1|6|-1|3|140"||FarmerEconomyQuote("fiberSeed")!="invalid"{panic("Farmer quote parity")}
+ if RancherEconomyQuote("hen","corn")!="v1|1|9|6|2|120"||RancherEconomyQuote("hen","wheat")!="v1|2|16|6|2|120"||RancherEconomyQuote("hen","poultryFeed")!="v1|1|9|6|2|120"||RancherEconomyQuote("cow","corn")!="v1|2|18|10|2|120"||RancherEconomyQuote("cow","grass")!="v1|2|-1|10|2|120"||RancherEconomyQuote("cow","wheat")!="invalid"{panic("Rancher quote parity")}
+ if CraftsmanEconomyQuote("parts")!="v1|2|4|1|60"||CraftsmanEconomyQuote("furniture")!="v1|7|10|1|60"||CraftsmanEconomyQuote("ironIngot")!="v1|11|-1|1|90"||CraftsmanEconomyQuote("cloth")!="v1|-1|-1|1|60"||CraftsmanEconomyQuote("bread")!="invalid"{panic("Craftsman quote parity")}
 }
 GNO
 fi

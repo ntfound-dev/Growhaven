@@ -95,3 +95,73 @@ func NPCDailyCoinBudget(owner address)string{
  now:=time.Now().Unix()
  return "v1|"+strconv.Itoa(npcDailyCoinLimit)+"|"+strconv.Itoa(npcCoinEarned(f,now))+"|"+strconv.Itoa(npcCoinRemaining(f,now))+"|"+strconv.FormatInt((now/86400+1)*86400,10)
 }
+
+
+// Read-only reference quotes use canonical recipe data and candidate prices.
+// -1 denotes an unavailable price, not a zero-cost good. No issuance occurs.
+func referenceNPCSale(item string)int{
+ price:=npcPrice(item,false)
+ if price<=0{return -1}
+ return price
+}
+func referenceNPCInput(item string)(int,bool){
+ price:=npcPrice(item,true)
+ if price>0{return price,true}
+ price=npcPrice(item,false)
+ return price,price>0
+}
+func economyQuoteFields(values []int)string{
+ out:="v1"
+ for _,value:=range values{out+="|"+strconv.Itoa(value)}
+ return out
+}
+// v1|seed cost|NPC sale/unit (-1 if unavailable)|normal yield|base seconds
+func FarmerEconomyQuote(item string)string{
+ if item==""{return "invalid"}
+ r:=landCropSpec(item)
+ if r.yield<=0{return "invalid"}
+ return economyQuoteFields([]int{npcPrice(r.seed,true),referenceNPCSale(item),r.yield,int(r.duration)})
+}
+// Conservative replacement cost per feed unit; round processed feed upward
+// rather than understate fractional ingredient costs. Processing time is extra.
+func ranchReferenceFeedCost(feed string)(int,bool){
+ if feed=="poultryFeed"{
+  r:=ranchFeedSpec(feed)
+  a,knownA:=referenceNPCInput(r.first)
+  b,knownB:=referenceNPCInput(r.second)
+  if !knownA||!knownB||r.output<=0{return 0,false}
+  return (a*r.firstQty+b*r.secondQty+r.output-1)/r.output,true
+ }
+ return referenceNPCInput(feed)
+}
+// v1|feed quantity|reference feed cost (-1 unknown)|NPC sale/unit|normal
+// output|minimum feed interval seconds. Health, care and time can reduce profit.
+func RancherEconomyQuote(kind,feed string)string{
+ quantity,_:=livestockFeedTerms(kind,feed)
+ if quantity<=0{return "invalid"}
+ item:="eggs"
+ if kind=="cow"{item="milk"}
+ price,known:=ranchReferenceFeedCost(feed)
+ cost:=-1
+ if known{cost=price*quantity}
+ return economyQuoteFields([]int{quantity,cost,referenceNPCSale(item),2,120})
+}
+// v1|reference material cost (-1 unknown)|NPC sale/unit (-1 unavailable)|
+// output quantity|base seconds. Self-gathered wood has opportunity cost.
+func CraftsmanEconomyQuote(item string)string{
+ r:=recipeFor(item)
+ if r.role!="Craftsman"{return "invalid"}
+ w:=workshopRecipeFor(item)
+ cost:=0
+ if w.seconds>0{
+  for i,ingredient:=range w.inputs{
+   if w.amounts[i]==0{continue}
+   price,known:=referenceNPCInput(ingredient)
+   if !known{cost=-1;break}
+   cost+=price*w.amounts[i]
+  }
+ }else{
+  cost=r.wood*npcPrice("wood",false)+r.parts*npcPrice("parts",false)
+ }
+ return economyQuoteFields([]int{cost,referenceNPCSale(item),1,int(r.duration)})
+}

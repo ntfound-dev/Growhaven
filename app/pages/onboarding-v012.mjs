@@ -1,3 +1,4 @@
+import {mountCharacterStage,renderProfessionDetail,renderOnboardingPhase} from "../ui/onboarding-presentation.mjs";
 import {mountSocialAccounts} from "../ui/social-accounts.mjs";
 import {mountPlayerVerification} from "../ui/player-verification.mjs";
 import {walletNetworkFeedback} from "../ui/wallet-feedback.mjs";
@@ -11,6 +12,7 @@ const api=v015?createCharacterV015Adapter({readiness:v015Readiness}):v013?create
 if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent=v015?"Onyx · V0.1.5":"Onyx · V0.1.3";el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code)){el("referral-code").value=code;el("referral-field").open=true;}}
 for(const item of freeStartPack.items){const row=document.createElement("li");row.textContent=item.quantity+" "+item.name;el("start-free-items").append(row);}
 let scope=null,p=null,busy=false,selectedRole="";
+const characterStage=mountCharacterStage({root:el("character-stage"),form:el("create")});
 const candidate=mountCandidateOnboarding(el("v015-account"),{onStart:role=>submit("StartProfession",[role]),onClaim:()=>submit("ClaimProfessionStarter")});
 const avatarImage=gender=>gender==="female"?"./assets/farmer-female.webp":"./assets/farmer-male.webp";
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
@@ -20,7 +22,7 @@ function confirmSheet(message,{title="Confirm in Adena",approve="Open Adena"}={}
 el("confirmation-sheet").addEventListener("cancel",()=>{el("confirmation-sheet").returnValue="cancel";});
 const socialAccounts=mountSocialAccounts(el("social-sheet"),{account:()=>scope?.account,enabled:()=>version==="v013"&&!!p?.character&&typeof globalThis.adena?.SignArbitrary==="function"});
 const playerVerification=mountPlayerVerification(el("social-sheet"),{profile:()=>p?.character,account:()=>scope?.account,world:()=>version,onSessionChange:()=>socialAccounts.refresh(),enabled:()=>["v013","v015"].includes(version)&&typeof globalThis.adena?.SignArbitrary==="function"});
-function openSocial(){playerVerification.sync();el("social-sheet").showModal();void playerVerification.refresh();void socialAccounts.refresh();}
+function openSocial(){const profile=p?.character;if(profile){el("social-avatar").src=avatarImage(profile.gender);el("social-character-name").textContent=profile.username;el("social-player-id").textContent="Player ID: GH-"+profile.id;}el("social-wallet-note").hidden=typeof globalThis.adena?.SignArbitrary==="function";playerVerification.sync();el("social-sheet").showModal();void playerVerification.refresh();void socialAccounts.refresh();}
 el("social-open").onclick=openSocial;
 el("wallet-help").onclick=()=>el("wallet-help-sheet").showModal();
 el("copy-account").onclick=async()=>{if(!scope)return;try{await navigator.clipboard.writeText(scope.account);el("copy-status").textContent="Copied";}catch{el("copy-status").textContent="Copy unavailable";}};
@@ -30,7 +32,7 @@ function render(){
  socialAccounts.sync();playerVerification.sync();
  const pending=scope?api.pending(scope):null;
  candidate.sync({scope,height:p?.height,readiness:verifiedV015Release,busy,pending:!!pending});
- el("wallet-mode").hidden=!!scope;document.body.dataset.accountStep=!scope?"wallet":!p?.character?"character":!p?.snapshot?.claimed?"starter":p?.inventory?.role?"adventure":"profession";el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
+ el("wallet-mode").hidden=!!scope;el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
  el("character").hidden=!p;
@@ -59,6 +61,8 @@ function render(){
  el("pack").hidden=p?.starter?.state!=="AVAILABLE";el("pack").disabled=lock;
  el("property").textContent=p?.propertyId&&p.starter.state!=="CLAIMED"?"Starter property NFT #"+p.propertyId:"";
  el("starter-progress").hidden=el("tutorial").hidden&&el("profession").hidden;
+ const stage=!scope?"wallet":!p?"loading":!character?"character":v015?(p?.profession?.claimed?"adventure":"profession"):!claimed?"starter":role?(p.starter?.state==="CLAIMED"?"adventure":"pack"):tutorialDone?"profession":"harvest";
+ renderOnboardingPhase(stage);characterStage.sync(stage==="character");renderProfessionDetail(!el("roles").hidden&&!el("profession").hidden?selectedRole:"");
  el("enter-link").classList.toggle("flow-primary",!!role&&p?.starter?.state==="CLAIMED");
  if(v015){
   el("claim").hidden=true;el("claim-card").hidden=true;el("starter-progress").hidden=true;el("tutorial").hidden=true;el("profession").hidden=true;

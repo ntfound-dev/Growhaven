@@ -21,7 +21,7 @@ function accountRoute(){return location.hash==="#account-setup"||params.has("ref
 async function route(){
  const account=accountRoute();menu.hidden=account;shell.hidden=!account;
  document.body.classList.toggle("menu-active",!account);document.body.classList.toggle("account-active",account);
- scene?.setVisible(!account);
+ scene?.setVisible(!account);document.dispatchEvent(new Event("growhaven-account-view"));
  if(account){if(!accountPromise)accountPromise=import("./onboarding-v012.mjs").catch(error=>{console.warn("Account entry",error);$("status").textContent="Unable to load account setup. Reload to try again.";accountPromise=null;});await accountPromise;}
  else{if(!scenePromise)scenePromise=import("../world/menu-landscape.mjs").then(({mountMenuLandscape})=>{scene=mountMenuLandscape($("menu-landscape"),{reduced:reduced()});scene?.setVisible(!menu.hidden);}).catch(()=>{$("menu-landscape").dataset.scene="fallback";});await scenePromise;}
 }

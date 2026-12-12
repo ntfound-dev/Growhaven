@@ -1,0 +1,21 @@
+// Presentation only: the existing onboarding controller owns every wallet action.
+const phases=Object.freeze({wallet:["Welcome","Connect your wallet"],loading:["Your account","Reading character"],character:["Character creation","Name & appearance"],starter:["Your first home","Choose a starter pack"],harvest:["First harvest","Learn the basics"],profession:["Your profession","Choose your trade"],pack:["Your profession","Claim your starter pack"],adventure:["Ready to play","Your adventure awaits"]});
+const professions=Object.freeze({Farmer:"Grow crops, care for your fields and supply ingredients to other professions.",Rancher:"Care for animals and supply eggs, milk and other livestock produce.",Chef:"Turn ingredients into food and drinks and serve customers at your café.",Craftsman:"Process materials and craft equipment, goods and tools for the village."});
+export function renderOnboardingPhase(stage,doc=document){const [label,detail]=phases[stage]??phases.loading;doc.body.dataset.accountStep=stage;doc.getElementById("onboarding-phase").textContent=label;doc.getElementById("onboarding-phase-detail").textContent=detail;}
+export function renderProfessionDetail(role,doc=document){const root=doc.getElementById("profession-detail");root.hidden=!Object.hasOwn(professions,role);if(!root.hidden){doc.getElementById("profession-detail-title").textContent=role;doc.getElementById("profession-detail-copy").textContent=professions[role];}}
+export function mountCharacterStage({root,form}){
+ const doc=root.ownerDocument,el=id=>doc.getElementById(id),sceneRoot=el("character-scene"),fallback=el("character-preview-fallback"),hint=el("character-preview-hint"),motion=matchMedia("(prefers-reduced-motion: reduce)");
+ const buttons=[el("character-rotate-left"),el("character-zoom-out"),el("character-zoom-in"),el("character-rotate-right")];
+ let stage=false,preview=null,loading=null,failed=false,gender=form.elements.gender.value;
+ function refresh(){const next=form.elements.gender.value;if(next!==gender){gender=next;fallback.src="./assets/farmer-"+gender+".webp";preview?.setGender(gender);}el("character-preview-name").textContent=el("username").value.trim()||"Your character";}
+ function controls(){for(const b of buttons)b.disabled=!preview;}
+ function sync(value=stage){
+  stage=value;const visible=stage&&doc.body.classList.contains("account-active");root.hidden=!visible;refresh();preview?.setVisible(visible);
+  if(visible&&!loading&&!preview&&!failed){loading=import("../player/character-stage.mjs").then(({mountAvatarStage})=>{preview=mountAvatarStage(sceneRoot,{gender,reduced:motion.matches||doc.body.classList.contains("menu-reduced")});if(!preview){failed=true;hint.textContent="Character portrait";return;}fallback.hidden=true;preview.setVisible(stage&&doc.body.classList.contains("account-active"));}).catch(()=>{failed=true;hint.textContent="Character portrait";}).finally(()=>{loading=null;controls();});}
+ }
+ form.addEventListener("input",refresh);form.addEventListener("change",refresh);doc.addEventListener("growhaven-account-view",()=>sync());
+ motion.addEventListener("change",()=>preview?.setReduced(motion.matches||doc.body.classList.contains("menu-reduced")));
+ buttons[0].onclick=()=>preview?.rotate(-.4);buttons[3].onclick=()=>preview?.rotate(.4);buttons[1].onclick=()=>preview?.zoom(-1);buttons[2].onclick=()=>preview?.zoom(1);controls();
+ window.addEventListener("pagehide",event=>{preview?.setVisible(false);if(!event.persisted)preview?.dispose();});window.addEventListener("pageshow",()=>sync());
+ return {sync};
+}

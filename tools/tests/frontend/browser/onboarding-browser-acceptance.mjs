@@ -31,7 +31,7 @@ async function inspectTextAndLayout(page,width,label,primary=null){
  if(detail.dialogMin!==null)assert.ok(detail.dialogMin>=14,JSON.stringify(detail));
  if(detail.columns){
   if(width>=900){assert.equal(detail.columns.display,"grid");assert.ok(detail.columns.left.right<=detail.columns.right.x+1&&detail.columns.left.height>=detail.viewport[1]-1&&detail.columns.right.width<=440,JSON.stringify(detail));}
-  else assert.ok(detail.columns.left.height<=96,JSON.stringify(detail));
+  else if(await page.locator("#character-stage").isVisible())assert.ok(detail.columns.left.height>=220&&detail.columns.left.height<=300,JSON.stringify(detail));else assert.ok(detail.columns.left.height<=96,JSON.stringify(detail));
  }
  if(detail.primary&&width<900&&await page.locator(primary).evaluate(e=>e.classList.contains("flow-primary")))assert.equal(detail.primary.position,"fixed");
  if(detail.loading){assert.ok(detail.loading.board.width<=420&&detail.loading.background.includes("valley.webp")&&detail.loading.progressValue===null,JSON.stringify(detail));assert.equal(detail.loading.innerBackground,"rgba(0, 0, 0, 0)");}
@@ -84,7 +84,8 @@ try{
   assert.equal(await page.locator("#roles button:disabled").count(),4);
   assert.notEqual(await page.locator("#create .avatars img").nth(0).getAttribute("src"),await page.locator("#create .avatars img").nth(1).getAttribute("src"));
   await page.waitForFunction(()=>[...document.querySelectorAll("#create .avatars img")].every(i=>i.complete&&i.naturalWidth>0));
-  await page.locator("#create .avatars input[value=female]").check();
+  await page.locator("#character-scene[data-scene=ready] canvas[data-avatar=male]").waitFor({state:"visible"});
+  await page.locator("#create .avatars input[value=female]").check();await page.locator("#character-scene canvas[data-avatar=female]").waitFor({state:"visible"});await page.locator("#character-rotate-right").click();await page.locator("#character-zoom-in").click();
   await page.locator("#username").fill("Kiwkiw");await proof(page,viewport.width,"create","#create button[type=submit]");
   await page.locator("#create button[type=submit]").click();await proof(page,viewport.width,"confirm","#confirmation-approve");
   assert.match(await page.locator("#confirmation-message").textContent(),/creating Kiwkiw on the Onyx testnet/);
@@ -106,7 +107,7 @@ try{
   await page.locator("#social-open").click();await page.waitForFunction(()=>[...document.querySelectorAll("#social-sheet img")].every(i=>i.complete&&i.naturalWidth>0));const providers=page.locator("#social-sheet [data-social-provider]");assert.deepEqual(await providers.evaluateAll(es=>es.map(e=>e.dataset.socialProvider)),["google","telegram","discord","x"]);for(const provider of await providers.all()){assert.equal(await provider.locator("button").isVisible(),true);assert.equal(await provider.locator("button").isDisabled(),true);}const verification=page.locator("#social-sheet .player-verification");assert.equal(await verification.count(),1);assert.equal(await verification.isVisible(),false);assert.equal(await verification.locator("button:disabled").count(),2);await proof(page,viewport.width,"link-accounts","#social-sheet .account-primary");await page.locator("#social-sheet .account-primary").click();
   stage="harvest";await home();await page.locator('[data-act="Harvest"]').waitFor({state:"visible"});assert.equal(await page.locator("#harvest-count").textContent(),"2 of 4");await proof(page,viewport.width,"first-harvest",'[data-act="Harvest"]');
   stage="locked";await home();await page.locator('[data-act="Plant"]').waitFor({state:"visible"});assert.equal(await page.locator("#roles button:disabled").count(),4);await proof(page,viewport.width,"profession-locked",'[data-act="Plant"]');
-  stage="unlocked";await home();await page.locator('[data-role="Rancher"]:enabled').waitFor({state:"visible"});await page.locator('[data-role="Rancher"]').click();assert.equal(writes,0);assert.equal(await page.locator("#choose-role").textContent(),"Choose Rancher");await proof(page,viewport.width,"profession-open","#choose-role");
+  stage="unlocked";await home();await page.locator('[data-role="Rancher"]:enabled').waitFor({state:"visible"});await page.locator('[data-role="Rancher"]').click();assert.equal(writes,0);assert.equal(await page.locator("#choose-role").textContent(),"Choose Rancher");assert.equal(await page.locator("#profession-detail-title").textContent(),"Rancher");await proof(page,viewport.width,"profession-open","#choose-role");
   stage="play";await home();await page.locator("#enter-link").waitFor({state:"visible"});await proof(page,viewport.width,"play","#enter-link");assert.equal(writes,0);assert.deepEqual(errors,[]);
   await ctx.close();
   // Entry states exercised with actual play-entry controller and a deliberately delayed wallet read.

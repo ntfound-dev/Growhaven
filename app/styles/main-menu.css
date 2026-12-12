@@ -92,3 +92,34 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
  .menu-dialog[open]::backdrop{opacity:1;transition-duration:var(--game-motion-enter)}
  @starting-style{.menu-dialog[open]{opacity:0;transform:translateY(9px)}.menu-dialog[open]::backdrop{opacity:0}}
 }
+
+/* Character creation is a stage, not an embedded dashboard. */
+.account-active .farm-entry{padding-top:24px}
+.onboarding-progress{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#59463a;border-bottom:1px solid #b7a084;padding-bottom:8px;font-size:12px}
+.onboarding-progress span:first-child{font-weight:700;color:#493329}
+.character-stage{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 44%,#7d7c8b,#363440 58%,#24232c);color:var(--menu-ivory);display:grid;grid-template-rows:1fr auto auto;align-items:center;justify-items:center;padding:100px 20px 24px;overflow:hidden}
+.character-scene{position:relative;width:100%;height:100%;min-height:0;touch-action:pan-y;display:grid;place-items:center}
+.character-scene canvas{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:pan-y}
+.character-scene canvas:active{cursor:grabbing}
+.character-scene img{width:min(48%,210px);height:auto;object-fit:contain}
+.character-stage-caption{display:grid;gap:4px;text-align:center;padding:6px}
+.character-stage-caption strong{font:700 24px/1.1 var(--paper-display);color:var(--menu-gold);overflow-wrap:anywhere}
+.character-stage-caption span{font-size:13px;color:var(--menu-soft)}
+.character-preview-actions{display:flex;gap:10px;justify-content:center;padding:8px}
+.character-preview-actions button{width:48px;height:44px;background:#302b32;border:1px solid #a58a67;border-radius:9px;color:var(--menu-ivory);font-size:23px}
+.character-preview-actions button:disabled{opacity:.45}
+.account-active[data-account-step=character] .farm-view .brand{z-index:2}
+.account-active .role-grid{grid-template-columns:1fr}
+.account-active .role-grid button{min-height:68px;grid-template-columns:42px minmax(0,1fr);background:#ead9be;border-color:#b7a084;padding:10px}
+.account-active .role-grid button[aria-pressed=true]{background:#e7c997;border-color:#8a6239}
+.account-active .role-grid .role-icon{font-size:30px}
+.profession-detail{padding:12px 0;border-top:1px solid #b7a084;display:grid;gap:5px}
+.profession-detail h3{margin:0;font:700 20px/1.2 var(--paper-display)}
+.profession-detail p{font-size:14px;color:#59463a}
+#social-sheet .social-identity-summary{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #b7a084}
+.social-identity-summary img{width:60px;height:60px;object-fit:contain}
+.social-identity-summary strong{font:700 20px var(--paper-display);overflow-wrap:anywhere}
+.social-identity-summary p{font-size:14px;color:#59463a}
+#social-wallet-note{border:1px solid #b7a084;border-radius:8px;padding:10px;color:#59463a}
+@media(max-width:899px){.account-active[data-account-step=character] .farm-view{height:clamp(220px,34dvh,300px)}.character-stage{padding:10px 12px 6px;grid-template-rows:1fr auto auto}.character-stage-caption strong{font-size:18px}.character-stage-caption span{font-size:12px}.character-preview-actions{padding:2px}.character-preview-actions button{height:40px;width:44px;font-size:20px}.account-active[data-account-step=character] .brand-logo{width:75px}.account-active[data-account-step=character] .brand{left:8px;top:5px}.account-active .farm-entry{padding-top:12px}.account-active .role-grid button{min-height:62px}}
+@media(max-width:899px) and (orientation:landscape) and (max-height:500px){.account-active[data-account-step=character] .entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.account-active[data-account-step=character] .farm-view{height:100dvh;position:sticky;top:0}.account-active[data-account-step=character] .farm-entry{padding-bottom:110px}.account-active[data-account-step=character] .flow-primary{left:75%;width:calc(50% - 24px)}.account-active[data-account-step=character] .secondary-links{left:75%;width:calc(50% - 12px)}.account-active[data-account-step=character]::after{left:50%}}

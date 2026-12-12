@@ -106,3 +106,5 @@ The farm and village page controllers still coordinate rendering, input and life
 ## Main menu
 
 `pages/main-menu.mjs` owns the main-menu route, carousel, settings and lazy onboarding entry; `world/menu-landscape.mjs` renders a lightweight independent 3D landscape and reuses the shared mesh, vegetation and atmosphere modules. `styles/main-menu.css` contains the cinematic launcher-only palette and responsive layout. `#account-setup` is the canonical existing onboarding route; referral and OAuth callback parameters are preserved. Home performs no wallet or presence requests. The isolated historical regression build selects the account route explicitly. The home carousel advertises upcoming presale information only, not a sale or payment flow. The actual game and signing controllers are unchanged.
+
+`ui/onboarding-presentation.mjs` maps confirmed onboarding states to stage headings and profession explanations. `player/character-stage.mjs` reuses the gameplay avatar rig for the interactive, isolated 3D character preview. Account verification remains handled by the existing social and player-auth controllers.

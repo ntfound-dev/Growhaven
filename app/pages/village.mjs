@@ -8,6 +8,7 @@ import {buildCivicHall,civicHallCamera} from "../world/civic-hall.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
+import {createReach,workEnvelope} from "../player/work-contact.mjs";
 import {updateFarmWalk} from "../player/farm-walk-motion.mjs";
 import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
 import {mountNightLighting,nightLampStrength,buildRoadLantern,buildPlotLantern,buildPortalLanterns,buildPortalSign} from "../world/night-lighting.mjs";
@@ -572,7 +573,9 @@ async function startScene(){
   if(s.scope)sceneCosmetics.sync(s.scope,s.data?.height,!!s.data&&!s.pending&&!s.busy);
  };syncSceneCosmetics();
  // Hand props exist only while the local presentation is playing.
- const hand=new T.Group();hand.position.set(0,-.43,.10);avatarRig.arms[1].add(hand);
+ const hand=new T.Group();avatarRig.hands[1].add(hand);
+ const reach=createReach(T,avatarRig),tip=new T.Vector3(),forward=new T.Vector3(0,0,1);
+ const gripRotation=new T.Quaternion();
  const estateRack=estate&&["Chef","Craftsman"].includes(estate.role)?(()=>{const room=cityInteriors.find(r=>r.id===(estate.role==="Chef"?"well":"workshop"));if(!room)return null;const rack=buildProfessionToolRack({T,parent:scene,box,mesh,role:estate.role,positions:Object.keys(estate.role==="Chef"?{a:1,b:1,c:1,d:1,e:1}:{a:1,b:1,c:1}).map((_,i)=>[room.h.x+room.h.w/2-.45,.95,room.h.z-room.h.d/2+.75+i*.7])});rack.attachCarry(hand);return rack;})():null;
  const props={};
  const prop=(name,draw)=>{const g=new T.Group();hand.add(g);draw(g);g.visible=false;props[name]=g;};
@@ -585,7 +588,7 @@ async function startScene(){
  prop("saw",g=>{box(g,0,0,.08,.13,.12,.18,0x694c35);box(g,0,0,.32,.055,.17,.38,0x9ba5a7);});
  prop("board",g=>{box(g,0,.04,.18,.30,.10,.38,0xc19b6a);});
  const held={hammer:"hammer",forge:"hammer",saw:"saw",assemble:"board",cook:"spoon",chop:"knife",brew:"cup",drink:"cup",eat:"spoon",serve:"tray",collect:"tray",bake:"tray",stock:"crate"};
- const clearProps=()=>{for(const p of Object.values(props))p.visible=false;};
+ const clearProps=()=>{hand.quaternion.identity();props.spoon.scale.z=1;for(const p of Object.values(props))p.visible=false;};
  function startCafeMotion(target,confirmed=false){
   if(!target)return false;
   const now=performance.now(),previous=cafeMode;
@@ -661,7 +664,7 @@ async function startScene(){
    avatar.position.x=m.fromX+(m.seatX-m.fromX)*k;avatar.position.z=m.fromZ+(m.seatZ-m.fromZ)*k;
   }
   avatar.rotation.y+=angleDelta(avatar.rotation.y,m.yaw??avatar.rotation.y)*(reduced?1:Math.min(1,dt*12));
-  const wave=reduced?0:Math.sin(elapsed*.012),mix=reduced?1:Math.min(1,dt*13);
+  const wave=reduced?0:Math.sin(elapsed*.012),mix=reduced?1:1-Math.exp(-dt*13);
   const rig=avatarRig,kind=m.kind;
   rig.body.position.y+=((seat?seat.seatY-.64:0)-rig.body.position.y)*mix;
   rig.body.rotation.x+=((kind==="wash"||kind==="chop"?.12:0)-rig.body.rotation.x)*mix;
@@ -680,7 +683,26 @@ async function startScene(){
    else if(kind==="fridge"||kind==="stock"){arm=i?-1.1+wave*.42:-.55;}
    rig.arms[i].rotation.x+=(arm-rig.arms[i].rotation.x)*mix;rig.arms[i].rotation.z+=(spread-rig.arms[i].rotation.z)*mix;
   }
-  if(m.facility==="workshop")workshopEffects?.(m,elapsed/1000);else if(m.facility!=="home")cafeEffects?.(m,elapsed/1000);
+  const seconds=elapsed/1000;
+  const pot=m.facility==="workshop"?workshopEffects?.(m,seconds):m.facility!=="home"?cafeEffects?.(m,seconds):null;
+  const weight=seat?0:workEnvelope(seconds,cafeDuration(kind)/1000);
+  rig.expression(now/1000,reduced);
+  if(kind==="cook"&&pot){
+   reach(1,avatar.localToWorld(tip.set(.15,1.39,.33)),weight);
+   pot.getWorldPosition(tip);
+   tip.x+=.125*Math.cos(seconds*5);tip.z+=.125*Math.sin(seconds*5);
+   hand.quaternion.identity();hand.worldToLocal(tip);
+   props.spoon.scale.z=Math.min(4,tip.length()/.34);
+   hand.quaternion.setFromUnitVectors(forward,tip.normalize());
+  }else if(["hammer","forge","saw","chop","assemble","wash","serve","collect","stock","bake"].includes(kind)){
+   const strike=kind==="hammer"||kind==="forge"||kind==="chop";
+   const y=strike?1.28+.19*(1-wave):1.18;
+   reach(1,avatar.localToWorld(tip.set(.16,y,.42+(kind==="saw"?.12*wave:0))),weight);
+   reach(0,avatar.localToWorld(tip.set(-.16,1.18,.41)),weight);
+   hand.getWorldQuaternion(gripRotation).invert();
+   hand.quaternion.multiply(gripRotation).multiply(avatar.quaternion);
+   if(strike)hand.rotateX(-.46*(1-wave));
+  }
   if(kind!=="sit"&&elapsed>=(homeMotionDuration(kind)??cafeDuration(kind)))stopCafe(!m.confirmed);
  }
  const estatePresence=v015&&estate?mountOwnerEstatePresence({T,scene,edge:layout.edge-.5,localNode:avatar,position:()=>avatar.position,yaw:()=>avatar.rotation.y,parts:avatarRig.parts,adornments:sceneCosmetics.adornments,activity:()=>visualActivity(cafeMode?.kind),scope:()=>{const s=trading.state();return estateCanProduce(s.data,estate.role.toLowerCase())?s.scope:null;},host:document.querySelector(".presence-card"),button:el("presence-toggle"),status:el("presence-status")}):null;

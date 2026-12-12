@@ -54,12 +54,16 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
   for(let i=0;i<n;i++){const xx=a-ww/2+(i+.5)*ww/n;b(xx,.56,c+cd/2,.0+ww/n-.07,.70,.045,oak);b(xx,.78,c+cd/2+.045,.23,.055,.06,brass);}
  };
  cabinet(-2.7,-4.48,5.5);
+ const pots=[];
  for(const a of [-4.5,-3,-1.5]){
   b(a,1.24,-4.48,1.08,.12,.76,0x454944);
   cy(a,1.31,-4.48,.29,.29,.06,dark);
   cy(a,1.53,-4.48,.23,.26,.36,stone);
-  cy(a,1.73,-4.48,.25,.25,.045,0x69736e);
-  cy(a,1.79,-4.48,.055,.055,.08,dark);
+  const lid=cy(a,1.73,-4.48,.25,.25,.045,0x69736e);
+  const knob=cy(a,1.79,-4.48,.055,.055,.08,dark);
+  const soup=cy(a,1.718,-4.48,.222,.222,.018,0xd87c39);
+  const bubbles=[-1,1].map(s=>mesh(g,new T.IcosahedronGeometry(.035,0),0xffcf80,a+s*.095,1.74,-4.48));
+  pots.push({lid,knob,soup,bubbles});
   for(const side of [-1,1])b(a+side*.29,1.51,-4.48,.15,.065,.09,dark);
  }
  b(-5.05,.66,-2.85,1.05,1.32,1.06,0x8d9691);
@@ -162,6 +166,16 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
  const water=mesh(g,new T.CylinderGeometry(.027,.027,.32,6),0x82c6d3,-4.95,1.44,-1.13);water.visible=false;
  function effects(action,t){
   const kind=action?.kind,open=action?Math.min(1,t*3,Math.max(0,(2-t)*3)):0;
+  let target=null;
+  for(const [index,pot] of pots.entries()){
+   const stirring=kind==="cook"&&index===(action.slot??0);
+   pot.knob.visible=pot.lid.visible=!stirring;pot.soup.visible=stirring;
+   for(const [j,bubble] of pot.bubbles.entries()){
+    bubble.visible=stirring;
+    if(stirring)bubble.scale.setScalar((t*2.2+j*.5)%1);
+   }
+   if(stirring)target=pot.soup;
+  }
   ovenDoor.rotation.x=kind==="bake"?open*1.1:0;
   fridgeDoor.rotation.y=kind==="fridge"?-open*1.15:0;water.visible=kind==="wash";
   for(const {m,a,i} of steam){
@@ -169,6 +183,7 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
    m.visible=isBar?kind==="brew":kind==="cook"&&(action.slot===undefined||slot===action.slot);
    if(m.visible){const f=(t*.85+i/3)%1;m.position.y=(isBar?1.68:1.86)+f*.65;m.position.x=a+Math.sin(t*3+i)*.07;m.scale.setScalar(.6+f);m.material.opacity=(1-f)*.55;}
   }
+  return target;
  }
  return {exterior,effects};
 }

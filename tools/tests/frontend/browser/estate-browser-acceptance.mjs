@@ -149,7 +149,10 @@ try{
  try{
   await connectedContext.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
   await connectedContext.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
-  await connectedContext.route(/\/village-trade\.mjs\?v=village\d+$/,r=>r.fulfill({contentType:"text/javascript",body:`
+  // Match the application module regardless of its cache-busting revision.
+  // Exclude the fixture's own import to avoid intercepting it recursively.
+  let tradeFixtureRequests=0;
+  await connectedContext.route(url=>url.pathname==="/app/village/village-trade.mjs"&&!url.searchParams.has("fixture-original"),r=>{tradeFixtureRequests++;return r.fulfill({contentType:"text/javascript",body:`
    export * from "./village-trade.mjs?fixture-original";
    import {createVillageSession as original} from "./village-trade.mjs?fixture-original";
    export function createVillageSession(){
@@ -157,8 +160,8 @@ try{
     const data={account:scope.account,character:{id:2,owner:scope.account,username:"Kiwkiw",gender:"female"},inventory:{claimed:true,coins:56,wheat:8,corn:12},business:{used:20,capacity:48,stock:{}},orders:[],barters:{rows:[]}};
     let grant=false,expiresAt=0;const state=new URLSearchParams(location.search).get("fixturePending"),pending=state==="hash"?{state:"hash",hash:"A".repeat(64)}:state==="request"?{state:"request"}:null;const expired=new URLSearchParams(location.search).has("fixtureExpired");if(expired){grant=true;expiresAt=Math.floor(Date.now()/1000)-60;}return original({resume:async()=>scope,connect:async()=>scope,recovery:()=>pending,read:async()=>{if(new URLSearchParams(location.search).has("fixtureSlowAvatar"))await new Promise(resolve=>setTimeout(resolve,1800));return data;},receipt:async()=>({status:"pending",hash:pending?.hash}),sessionStatus:()=>grant?{available:true,active:!expired&&Date.now()/1000<expiresAt,address:"fixture-session",expiresAt}:{available:true},enableGameplay:async()=>{grant=true;expiresAt=Math.floor(Date.now()/1000)+600;},endGameplay:async()=>{grant=false;},submit:async()=>{throw Error("Read-only fixture");}});
    }
-  `}));
-  const page=await connectedContext.newPage();await page.addInitScript(()=>{window.addEventListener("growhaven:village-ready",()=>{const c=document.querySelector("#village-scene canvas");window.firstAvatarAtReveal={gender:c?.dataset.avatarGender,hair:c?.dataset.avatarFemaleHair};},{once:true});});await page.goto(base+"/app/village.html?realm=v012&station=quests&fixtureSlowAvatar=1",{waitUntil:"domcontentloaded"});await walkToQuest(page);assert.deepEqual(await page.evaluate(()=>window.firstAvatarAtReveal),{gender:"female",hair:"3"},"The first revealed frame must contain the verified avatar");await page.locator("#station-toggle").click();
+  `});});
+  const page=await connectedContext.newPage();await page.addInitScript(()=>{window.addEventListener("growhaven:village-ready",()=>{const c=document.querySelector("#village-scene canvas");window.firstAvatarAtReveal={gender:c?.dataset.avatarGender,hair:c?.dataset.avatarFemaleHair};},{once:true});});await page.goto(base+"/app/village.html?realm=v012&station=quests&fixtureSlowAvatar=1",{waitUntil:"domcontentloaded"});await walkToQuest(page);assert.ok(tradeFixtureRequests>0,"Connected wallet fixture must intercept the application trade module");assert.deepEqual(await page.evaluate(()=>window.firstAvatarAtReveal),{gender:"female",hair:"3"},"The first revealed frame must contain the verified avatar");await page.locator("#station-toggle").click();
   await page.locator("#quest-header-balance").waitFor({state:"visible",timeout:45000});
   assert.ok(await page.locator("#station-panel .station-title").evaluate(e=>e.getBoundingClientRect().height<=72));assert.equal(await page.locator(".quest-balance-coin").textContent(),"56 Coin");assert.equal(await page.locator(".quest-balance-bag").textContent(),"Bag 20/48");assert.doesNotMatch(await page.locator("#quest-header-balance").textContent(),/·/);
   for(const [view,name] of [["orders","requests"],["barter","barter"],["rankings","leaderboard"],["referral","referral"]]){

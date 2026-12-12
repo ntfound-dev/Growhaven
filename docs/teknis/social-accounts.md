@@ -24,9 +24,13 @@ These modules are not public HTTP authentication endpoints. See [multiplayer ide
 
 ## Wallet proof foundation
 
-The current Adena source exposes SignArbitrary with a non-broadcastable sign-data document, origin and purpose. The internal player-auth module creates a five-minute nonce, verifies canonical Secp256k1 signatures and key-derived Gno addresses, consumes the nonce atomically, reads V013 CharacterProfile, and creates a one-hour private session with a hashed storage key. Older proofs without origin/purpose are rejected. The frontend adapter requests explicit approval only; it is not wired to the launcher. No public route or session cookie exists yet. Real Adena/browser compatibility must be tested before activation.
+The current Adena source exposes SignArbitrary with a non-broadcastable sign-data document, origin and purpose. The internal player-auth module creates a five-minute nonce, verifies canonical Secp256k1 signatures and key-derived Gno addresses, consumes the nonce atomically, reads V013 CharacterProfile, and creates a one-hour private session with a hashed storage key. Older proofs without origin/purpose are rejected. The frontend adapter requests explicit approval only; it is not wired to the launcher. The HTTPS POST endpoint /api/player-auth supports begin, finish, status and logout. It is disabled by default. The browser receives a host-only HttpOnly Secure SameSite=Lax cookie (one hour); session IDs are not exposed in JSON or browser storage. Source rate limiting uses an independent HMAC key. The frontend adapter can call the endpoint but is not wired to the launcher. Real Adena/browser compatibility must be tested before activation.
 
 Modules: [player-proof.mjs](../../server/player-proof.mjs), [player-auth.mjs](../../server/player-auth.mjs), [player-auth-client.mjs](../../app/chain/player-auth-client.mjs). Tests use generated Secp256k1 keys and concurrent nonce consumption; they are not live wallet tests.
+
+## Endpoint configuration
+
+Set PLAYER_AUTH_ENABLED=true only in an isolated HTTPS environment after review. PLAYER_AUTH_ORIGIN must exactly match the registered origin; PLAYER_AUTH_RATE_SECRET must be at least 32 bytes. Redis REST credentials remain server-only. The endpoint rejects cross-origin requests, non-JSON bodies, unexpected fields, oversized requests and rate-limit failures. It returns only the public player ID and username; logout revokes the server session. V013 is the only accepted character realm. No social provider credentials are required for wallet proof alone.
 
 ## Activation requirements
 

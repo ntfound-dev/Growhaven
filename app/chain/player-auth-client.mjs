@@ -7,3 +7,17 @@ export async function signPlayerChallenge(challenge,{wallet=globalThis.adena}={}
  if(result?.status!=="success"||result.code!==0||!proof?.signed||!proof.signature)throw Error("Wallet verification was not approved.");
  return proof;
 }
+
+async function authRequest(body,fetcher){
+ const response=await fetcher("/api/player-auth",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
+ const value=await response.json();if(!response.ok)throw Error(value.error??"Player verification unavailable");return value;
+}
+// Call only after an explicit user action; never from an animation or heartbeat.
+export async function verifyPlayerIdentity(walletAddress,{fetcher=fetch,wallet=globalThis.adena}={}){
+ const challenge=await authRequest({op:"begin",wallet:walletAddress},fetcher);
+ if(challenge.signer!==walletAddress)throw Error("Player challenge account mismatch");
+ const proof=await signPlayerChallenge(challenge,{wallet});
+ return (await authRequest({op:"finish",nonce:challenge.nonce,proof},fetcher)).character;
+}
+export async function playerIdentityStatus(fetcher=fetch){return (await authRequest({op:"status"},fetcher)).character;}
+export async function endPlayerIdentity(fetcher=fetch){return (await authRequest({op:"logout"},fetcher)).character;}

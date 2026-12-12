@@ -44,7 +44,7 @@ if(legacyRegression){
  await writeFile(tradePath,'import {fullGoods,fullSupplies} from "../chain/economy-contract.mjs";\nimport {renderLegacyTradePanel} from "../market/legacy-trade-panel.mjs";\n'+trade.replace(" async function task(",helpers+" async function task(").replace(oldRoute,'if(["market","quests"].includes(selected.id))renderLegacyTradePanel({doc,selected,full,section,form,line,button,d,inv,s,submit,locked,task,session});'));
  const index=resolve(output,"app/index.html"),html=await readFile(index,"utf8"),fragment=await readFile(resolve(fixture,"launcher-fragment.html"),"utf8");
  if(!html.includes("\n </div></section></main>"))throw Error("Historical launcher fixture container missing");
- await writeFile(index,html.replace("\n </div></section></main>",fragment+"\n </div></section></main>").replace('<script type="module" src="./pages/onboarding-v012.mjs">','<script type="module" src="./pages/launcher.mjs"></script><script type="module" src="./pages/onboarding-v012.mjs">'));
+ await writeFile(index,html.replace("\n </div></section></main>",fragment+"\n </div></section></main>").replace('<body class="menu-active">','<body class="menu-active" data-entry-view="account">').replace('<script type="module" src="./pages/main-menu.mjs">','<script type="module" src="./pages/launcher.mjs"></script><script type="module" src="./pages/main-menu.mjs">'));
 }else{
  for(const path of retiredFrontendPages)await writeFile(resolve(output,path),retiredFrontendHtml(path,v012Regression?"v012":"v013"));
 }

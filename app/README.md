@@ -102,3 +102,7 @@ The existing page entry points coordinate scene lifecycle and UI. Extract cohesi
 Run npm run check and npm run build before committing frontend changes. The npm run lint command detects undefined identifiers across the app. The static import graph must stay acyclic. Use Node.js 24, matching CI, and keep package-lock.json in sync.
 
 The farm and village page controllers still coordinate rendering, input and lifecycle; their size is known maintenance debt. Do not split them solely to meet a file-size target. New features should live in the owning profession, market, player, world, or UI module. Keep historical compatibility code only when a route, test, or migration still needs it.
+
+## Main menu
+
+`pages/main-menu.mjs` owns the main-menu route, carousel, settings and lazy onboarding entry; `world/menu-landscape.mjs` renders a lightweight independent 3D landscape and reuses the shared mesh, vegetation and atmosphere modules. `styles/main-menu.css` contains the cinematic launcher-only palette and responsive layout. `#account-setup` is the canonical existing onboarding route; referral and OAuth callback parameters are preserved. Home performs no wallet or presence requests. The isolated historical regression build selects the account route explicitly. The home carousel advertises upcoming presale information only, not a sale or payment flow. The actual game and signing controllers are unchanged.

@@ -30,7 +30,7 @@ function render(){
  socialAccounts.sync();playerVerification.sync();
  const pending=scope?api.pending(scope):null;
  candidate.sync({scope,height:p?.height,readiness:verifiedV015Release,busy,pending:!!pending});
- el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
+ el("wallet-mode").hidden=!!scope;document.body.dataset.accountStep=!scope?"wallet":!p?.character?"character":!p?.snapshot?.claimed?"starter":p?.inventory?.role?"adventure":"profession";el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
  el("character").hidden=!p;
@@ -42,12 +42,12 @@ function render(){
  
  el("enter").hidden=lock||!p?.snapshot.claimed||!!p.inventory?.role&&p.starter?.state!=="CLAIMED";
  const claimed=!!p?.snapshot.claimed,role=p?.inventory?.role||"",tutorialDone=/^v1\|true\|true\|(?:true|false)$/.test(p?.tutorial||"");
- el("account-title").textContent=!p?.character?"Create your farmer":!claimed?"Your new home":role?(p.starter.state==="CLAIMED"?"Your adventure":"Your profession"):tutorialDone?"Choose your profession":"First steps";
- el("account-subtitle").textContent=!p?.character?"Pick a name and a look to start.":!claimed?"A place to call home.":role?"":"Grow and sell your first wheat.";
+ el("account-title").textContent=!scope?"Connect your wallet":!p?.character?"Create your character":!claimed?"Your new home":role?(p.starter.state==="CLAIMED"?"Your adventure":"Your profession"):tutorialDone?"Choose your profession":"First steps";
+ el("account-subtitle").textContent=!scope?"Adena holds your wallet. No password required.":!p?.character?"Pick a name and a look to start.":!claimed?"A place to call home.":role?"":"Grow and sell your first wheat.";
  el("account-subtitle").hidden=!el("account-subtitle").textContent;
  el("social-open").hidden=!p?.character;
  el("tutorial").hidden=!claimed||tutorialDone||!!role;
- el("profession").hidden=role&&p.starter.state==="CLAIMED";
+ el("profession").hidden=!claimed||!tutorialDone&&!role||!!role&&p.starter.state==="CLAIMED";
  el("profession-title").textContent=role?role:tutorialDone?"Choose your profession":"Your future profession";
  el("account-title").hidden=claimed&&!role;
  if(claimed&&!role)el("account-subtitle").hidden=true;
@@ -101,6 +101,7 @@ async function checkPending(){
 }
 async function submit(action,args=[]){const trigger=document.activeElement;await run(async()=>{if(!scope||api.pending(scope))return;if(!await confirmSheet("Adena will ask you to approve "+actionText(action,args)+" on the Onyx testnet."))return;console.info("Onboarding action",action);status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
  for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});if(trigger?.isConnected&&!trigger.disabled&&trigger.getClientRects().length)trigger.focus();}
+for(const button of document.querySelectorAll("[data-wallet-mode]"))button.onclick=()=>{for(const item of document.querySelectorAll("[data-wallet-mode]"))item.setAttribute("aria-pressed",String(item===button));el("wallet-mode-note").textContent=button.dataset.walletMode==="register"?"Connect Adena first, then create a character if this wallet is new.":"Connect Adena to resume your existing character.";};
 el("connect").onclick=()=>run(async()=>{p=null;scope=null;selectedRole="";scope=await api.connect();el("connect").textContent="Connect Adena";await sync();});
 el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);

@@ -8,7 +8,7 @@ const owner="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
 const typed=s=>"("+JSON.stringify(s)+" string)";
 const out="browser-evidence/onboarding";
 await mkdir(out,{recursive:true});
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 const metrics=[];
 async function inspectTextAndLayout(page,width,label,primary=null){
  const detail=await page.evaluate(({primary})=>{
@@ -73,8 +73,14 @@ try{
    await route.fulfill({json:{result},headers:{"access-control-allow-origin":"*"}});
   });
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
-  const home=()=>page.goto(base+"/app/",{waitUntil:"domcontentloaded"});
-  await home();await page.locator("#create").waitFor({state:"visible"});
+  const home=()=>page.goto(base+"/app/#account-setup",{waitUntil:"domcontentloaded"});
+  await page.goto(base+"/app/",{waitUntil:"domcontentloaded"});
+  await page.locator("#main-menu").waitFor({state:"visible"});await page.locator("#menu-landscape[data-scene=ready] canvas").waitFor({state:"visible",timeout:30000});
+  assert.equal(await page.locator(".shell").isVisible(),false);assert.equal(await page.locator("#menu-play").isVisible(),true);assert.equal(await page.locator("#menu-village").isVisible(),true);assert.equal(await page.locator(".menu-dock").isVisible(),true);
+  const layout=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth,dock:document.querySelector(".menu-dock").getBoundingClientRect().toJSON()}));assert.ok(layout.scroll<=layout.w+1&&layout.dock.left>=0&&layout.dock.right<=layout.w+1,JSON.stringify(layout));
+  await page.locator("#menu-next").click();await page.waitForFunction(()=>document.querySelector("[data-slide=\"1\"]").getAttribute("aria-current")==="true");await page.locator(".menu-dock [data-menu-dialog=menu-region]").click();await page.locator("#menu-region").waitFor({state:"visible"});assert.match(await page.locator("#menu-region").textContent(),/Not available/);await page.locator("#menu-region form button").click();await page.locator("#menu-region").waitFor({state:"hidden"});
+  await page.screenshot({path:out+"/"+viewport.width+"-main-menu.png",animations:"disabled"});await page.locator("#menu-play").click();assert.equal(writes,0);
+ await page.locator("#create").waitFor({state:"visible"});
   assert.equal(await page.locator("#roles button:disabled").count(),4);
   assert.notEqual(await page.locator("#create .avatars img").nth(0).getAttribute("src"),await page.locator("#create .avatars img").nth(1).getAttribute("src"));
   await page.waitForFunction(()=>[...document.querySelectorAll("#create .avatars img")].every(i=>i.complete&&i.naturalWidth>0));

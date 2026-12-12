@@ -1,4 +1,4 @@
-import {buildMarketHall} from "../world/market-hall.mjs?rev=general-market-v2";
+import {buildMarketHall} from "../world/market-hall.mjs?rev=arcade-market";
 import {marketCourt,marketCamera} from "../village/market-layout.mjs?rev=general-market-v2";
 import {buildLivestockExchange} from "../world/livestock-exchange.mjs?rev=general-market-v2";
 import {buildCivicHall,civicHallCamera} from "../world/civic-hall.mjs";
@@ -372,7 +372,7 @@ async function startScene(){
    box(g,0,3.1,0,4,.4,.85,s.color);roof(g,4.4,1.5,3.3,s.color);buildPortalLanterns(g,box,1.65,2.5);buildPortalSign(T,g,s.name,{width:3.5,height:.5,y:3.1,depth:.46});
   }else if(s.marketHall){
    const market=buildMarketHall({T,station:s,scale:WORLD_SCALE,g,box,mesh,roof,obstacles,makeSign:(root,label,options)=>buildPortalSign(T,root,label,options)});
-   cityInteriors.push(market);renderer.domElement.dataset.marketHall="walkable";renderer.domElement.dataset.marketStalls=String(market.stallCount);
+   cityInteriors.push(market);renderer.domElement.dataset.marketHall="walkable";renderer.domElement.dataset.marketStalls=String(market.stallCount);renderer.domElement.dataset.marketArchitecture=market.architecture;
   }else if(s.id==="ranks"&&v012&&!estate){
    const hall=buildCivicHall({T,station:s,scale:WORLD_SCALE,g,box,mesh,roof,obstacles,makeSign:facade=>{const mount=new T.Group();mount.position.z=2.4;facade.add(mount);buildPortalSign(T,mount,"Civic Hall",{width:2.25,height:.44,y:3.15,depth:.18});}});
    cityInteriors.push(hall);animate.push(hall.updateClock);renderer.domElement.dataset.civicHall="two-storey";

@@ -1,5 +1,6 @@
 import {marketRoom,marketCollision,MARKET_STALLS} from "../village/market-layout.mjs?rev=general-market-v2";
 import {markNightEmitter} from "./night-lighting.mjs";
+import {buildMarketGoods} from "./market-goods.mjs";
 const C=Object.freeze({stone:0xb8ac95,wall:0xe7d6b4,wood:0x745035,oak:0xb38b58,roof:0xa65e43,cream:0xf0dfbc});
 function timberRoof({T,g,box,roof},w,d){
  const root=new T.Group();root.rotation.y=Math.PI/2;g.add(root);
@@ -16,62 +17,103 @@ function timberRoof({T,g,box,roof},w,d){
  for(const side of [-1,1])box(g,0,y-.05,side*width/2,length,.16,.17,C.wood);
  return tiles.count;
 }
+// Curved lintel built from a single extruded profile, not decorative floating blocks.
+function arch(T,mesh,g,cx,z,span,spring,rise,top,color){
+ const half=span/2,shape=new T.Shape();shape.moveTo(-half,top);shape.lineTo(-half,spring);
+ for(let i=0;i<=20;i++){const a=Math.PI-i*Math.PI/20;shape.lineTo(Math.cos(a)*half,spring+Math.sin(a)*rise);}
+ shape.lineTo(half,top);shape.closePath();
+ const geometry=new T.ExtrudeGeometry(shape,{depth:.24,bevelEnabled:false,curveSegments:8});
+ const lintel=mesh(g,geometry,color,cx,0,z-.12);lintel.name="market-arch";
+ return lintel;
+}
+function pillar(box,g,x,z){
+ box(g,x,.30,z,.43,.60,.43,C.stone);box(g,x,1.76,z,.26,2.46,.28,C.wood);
+ box(g,x,2.98,z,.43,.19,.43,C.oak);
+}
+function lantern(box,g,x,z,y,kind){
+ box(g,x,y+.19,z,.25,.10,.25,C.wood);
+ markNightEmitter(box(g,x,y,z,.18,.28,.18,0xe9c483),kind);
+ for(const a of [-1,1])for(const b of [-1,1])box(g,x+a*.10,y,z+b*.10,.027,.30,.027,C.wood);
+ box(g,x,y-.18,z,.25,.08,.25,C.wood);
+}
 function buildStall({T,g,box,mesh,makeSign},s){
- // In local coordinates +Z faces the aisle; the layout footprint is in world coordinates.
- const p=new T.Group();p.position.set(s.x,0,s.z);p.rotation.y=s.x<0?Math.PI/2:-Math.PI/2;g.add(p);
+ const p=new T.Group();p.name="market-stall-"+s.id;p.position.set(s.x,0,s.z);p.rotation.y=s.x<0?Math.PI/2:-Math.PI/2;g.add(p);
  const w=s.d,d=s.w,front=d/2;
  box(p,0,.64,0,w,1.03,d,C.wood);box(p,0,1.19,0,w,.13,d,C.oak);
- for(const x of [-.61,0,.61])box(p,x,.65,front-.015,.52,.60,.025,0x926c47);
- const tray=(x,z)=>box(p,x,1.37,z,.52,.20,.67,C.wood);
- for(let i=0;i<3;i++){
-  const x=(i-1)*.60,z=.65;tray(x,z);
-  if(s.id==="services"){box(p,x,1.51,z,.42,.065,.49,C.cream);box(p,x,1.55,z,.02,.018,.45,C.wood);continue;}
-  if(s.id==="craftsman"){
-   for(let j=0;j<3;j++)box(p,x,1.54+j*.10,z,.38,.085,.48,[0x929c99,0xa77b4e,0xc6b08c][i]);continue;
-  }
-  if(s.id==="farmer"||s.id==="rancher"){
-   const sack=mesh(p,new T.IcosahedronGeometry(.22,1),i===0?0xc2a471:i===1?0xb9ad7b:0x9b8053,x,1.63,z);sack.scale.set(.82,1.12,.86);
-   box(p,x,1.80,z,.18,.055,.16,C.wood);box(p,x,1.64,z+.19,.17,.17,.018,s.color);continue;
-  }
-  if(s.id==="daily"&&i===2){
-   mesh(p,new T.CylinderGeometry(.12,.15,.32,10),0x8eb9c0,x,1.61,z);box(p,x,1.80,z,.14,.07,.14,C.cream);continue;
-  }
-  for(let j=0;j<3;j++){const m=mesh(p,new T.IcosahedronGeometry(.13,1),s.id==="daily"?0xd4a461:[0xe4ce92,0x87a15b,0xb75e44][i],x+(j-1)*.13,1.53,z);m.scale.set(s.id==="daily"?1.5:.9,.9,.85);}
+ // Contrasting painted counter panels and timber corner joinery.
+ box(p,0,.68,front-.016,w-.19,.68,.036,s.color);
+ for(const x of [-w/2+.09,0,w/2-.09])box(p,x,.68,front+.004,.075,.73,.045,C.wood);
+ buildMarketGoods({T,p,box,mesh},s.id);
+ // A distinct shop canopy and a proper facing sign above each display.
+ for(const x of [-w/2+.08,w/2-.08])box(p,x,1.99,-front+.10,.10,1.48,.10,C.wood);
+ box(p,0,2.60,-front+.11,w,.36,.12,s.color);
+ const canopy=new T.Group();p.add(canopy);
+ for(let i=0;i<6;i++){
+  const x=-w/2+(i+.5)*w/6;
+  const strip=box(canopy,x,2.64,-.35,w/6-.012,.065,1.45,i%2?C.cream:s.color);strip.rotation.x=.13;
+  box(canopy,x,2.48,.37,w/6-.012,.20,.045,i%2?C.cream:s.color);
  }
- for(const x of [-w/2+.08,w/2-.08])box(p,x,1.96,-front+.12,.09,1.50,.09,C.wood);
- box(p,0,2.56,-front+.12,w,.49,.12,s.color);
- makeSign?.(p,s.label,{width:w-.12,height:.31,y:2.56,depth:-front+.20});
+ makeSign?.(p,s.label,{width:w-.12,height:.30,y:2.82,depth:.42});
+ // Back shelf is inside the original stall footprint; no extra collider.
+ box(p,0,1.84,-front+.15,w-.17,.09,.25,C.oak);
+ for(const x of [-.53,0,.53])box(p,x,2.02,-front+.16,.32,.28,.20,C.cream);
+ return p;
+}
+function buildFront({T,g,box,mesh,roof,makeSign},h){
+ const {w,front,doorW}=h,facade=new T.Group();facade.name="market-arcade";g.add(facade);
+ const half=w/2,flank=(w-doorW)/2,centers=[-doorW/2-flank/2,0,doorW/2+flank/2];
+ // The flanking bays have visible waist-high stone walls, matching existing collision.
+ for(const side of [-1,1]){
+  const cx=side*centers[2];
+  box(facade,cx,.48,front,flank,.96,.24,C.stone);
+  box(facade,cx,1.00,front,flank,.12,.34,C.oak);
+ }
+ for(const x of [-half+.14,-doorW/2,doorW/2,half-.14])pillar(box,facade,x,front);
+ for(let i=0;i<3;i++)arch(T,mesh,facade,centers[i],front,i===1?doorW:flank,2.06,.91,3.63,C.wood);
+ box(facade,0,3.66,front,w,.21,.32,C.oak);
+ // Striped cloth awnings on the two display bays. Center remains an open entrance.
+ for(const cx of [centers[0],centers[2]]){
+  for(let i=0;i<8;i++){const x=cx-flank/2+(i+.5)*flank/8;const m=box(facade,x,2.94,front+.47,flank/8-.012,.07,.88,i%2?C.cream:C.roof);m.rotation.x=.20;box(facade,x,2.75,front+.89,flank/8-.012,.20,.055,i%2?C.cream:C.roof);}
+ }
+ for(const x of [-doorW/2-.18,doorW/2+.18])lantern(box,facade,x,front+.27,2.21,"porch");
+ // Projecting center gable makes the entrance unmistakable from the town road.
+ const entrance=new T.Group();entrance.position.z=front+.15;facade.add(entrance);
+ const gable=mesh(entrance,new T.ExtrudeGeometry((()=>{const s=new T.Shape();s.moveTo(-2.05,0);s.lineTo(2.05,0);s.lineTo(0,1.18);s.closePath();return s;})(),{depth:.15,bevelEnabled:false}),C.wall,0,3.70,.71);
+ gable.name="market-entrance-gable";
+ roof(entrance,4.5,2.0,3.70,C.roof);
+ for(const side of [-1,1]){const beam=box(entrance,side*1.07,4.30,.90,2.49,.13,.18,C.wood);beam.rotation.z=-side*Math.atan2(1.18,2.05);}
+ box(entrance,0,3.94,.91,3.42,.53,.12,C.wood);
+ makeSign?.(entrance,"Market Hall",{width:3.20,height:.43,y:3.94,depth:.99});
+ return facade;
 }
 export function buildMarketHall({T,station,scale,g,box,mesh,roof,obstacles,makeSign}){
- const h=marketRoom(station,scale),{w,d,front,doorW}=h,top=new T.Group(),facade=new T.Group(),walls=[];g.add(top,facade);
+ const h=marketRoom(station,scale),{w,d}=h,top=new T.Group(),walls=[];g.add(top);g.name="general-market-arcade";
  box(g,0,.06,0,w,.12,d,C.stone);
+ // Alternating floorboards and a stone central arcade.
  for(let i=0;i<18;i++)box(g,-w/2+(i+.5)*w/18,.13,0,w/18-.02,.025,d-.12,i%2?0xc49f75:0xcfae85);
- const wall=(p,x,z,ww,dd)=>box(p,x,1.82,z,ww,3.64,dd,C.wall);
- walls.push(wall(g,0,-d/2,w,.22));
- for(const side of [-1,1]){
-  const x=side*w/2,wing=new T.Group();g.add(wing);wall(wing,x,0,.22,d);walls.push(wing);
-  const fw=(w-doorW)/2,cx=side*(doorW/2+fw/2);wall(facade,cx,front,fw,.22);
-  for(const z of [-d/2+.25,0,d/2-.25])box(wing,x,1.82,z,.24,3.64,.24,C.wood);
-  box(wing,x,.42,0,.26,.7,d,C.stone);
-  box(facade,cx,.42,front+.03,fw,.70,.24,C.stone);
-  box(facade,cx,2.06,front+.14,1.80,1.25,.11,C.wood);
-  markNightEmitter(box(facade,cx,2.06,front+.21,1.54,1.0,.06,0x8ba7a1));
-  box(facade,cx,2.06,front+.26,.09,1.0,.05,C.wood);box(facade,cx,2.06,front+.26,1.54,.09,.05,C.wood);
-  for(const a of [doorW/2+.12,w/2-.14]){box(facade,side*a,1.75,front+.10,.26,3.5,.30,C.wood);box(facade,side*a,.31,front+.11,.4,.52,.40,C.stone);}
-  for(let i=0;i<7;i++){const m=box(facade,cx-1.12+i*.37,2.99,front+.43,.365,.08,.78,i%2?C.cream:C.roof);m.rotation.x=.20;}
+ const back=new T.Group();g.add(back);walls.push(back);
+ box(back,0,1.82,-d/2,w,3.64,.22,C.wall);
+ box(back,0,.42,-d/2+.13,w,.70,.12,C.stone);
+ for(const x of [-3.45,0,3.45]){
+  box(back,x,2.27,-d/2+.14,1.42,1.15,.10,C.wood);
+  markNightEmitter(box(back,x,2.27,-d/2+.205,1.20,.93,.05,0x8ba7a1));
+  box(back,x,2.27,-d/2+.245,.065,.93,.05,C.wood);
  }
- box(facade,0,3.40,front,doorW,.48,.25,C.wall);
- box(facade,0,3.61,front+.13,w,.24,.30,C.wood);
- for(let i=0;i<=10;i++){const a=Math.PI*i/10,m=box(facade,Math.cos(a)*1.63,2.26+Math.sin(a)*.8,front+.16,.31,.20,.22,C.stone);m.rotation.z=a-Math.PI/2;}
- makeSign?.(facade,"Market Hall",{width:3.2,height:.44,y:3.40,depth:front+.30});
- for(const side of [-1,1]){box(facade,side*1.97,2.70,front+.25,.23,.37,.22,C.wood);markNightEmitter(box(facade,side*1.97,2.70,front+.38,.15,.27,.08,0xe8c27c),"porch");}
+ // Side colonnades have a visible low wall along the entire collision boundary.
+ for(const side of [-1,1]){
+  const wing=new T.Group(),x=side*w/2;wing.position.x=x;wing.rotation.y=side*Math.PI/2;g.add(wing);walls.push(wing);
+  box(wing,0,.48,0,d,.96,.24,C.stone);box(wing,0,1.00,0,d,.12,.34,C.oak);
+  for(const a of [-d/2+.13,0,d/2-.13])pillar(box,wing,a,0);
+  for(const a of [-d/4,d/4])arch(T,mesh,wing,a,0,d/2,2.06,.91,3.63,C.wood);
+  box(wing,0,3.66,0,d,.21,.32,C.oak);
+  for(const a of [-2.5,0,2.5])lantern(box,wing,a,-.20,2.22,"interior");
+ }
+ const facade=buildFront({T,g,box,mesh,roof,makeSign},h);
  const tiles=timberRoof({T,g:top,box,roof},w,d);
  for(const z of [-2.5,0,2.5])box(top,0,3.72,z,w,.16,.18,C.wood);
- // Wall lamps remain visible when the roof cuts away.
- for(const side of [-1,1])for(const z of [-2.5,0,2.5]){box(g,side*(w/2-.20),2.98,z,.22,.36,.27,C.wood);markNightEmitter(box(g,side*(w/2-.34),2.96,z,.10,.24,.19,0xe9c483),"interior");}
- for(const s of MARKET_STALLS)buildStall({T,g,box,mesh,makeSign},s);
+ const stalls=MARKET_STALLS.map(s=>buildStall({T,g,box,mesh,makeSign},s));
  box(g,0,.15,0,2.55,.025,d-.30,0xb8a27e);
- for(const side of [-1,1])box(g,side*1.20,.17,0,.045,.012,d-.40,C.wood);
+ for(const side of [-1,1])for(let i=0;i<9;i++)box(g,side*1.20,.17,-d/2+.45+i*.91,.10,.012,.60,i%2?C.oak:C.wood);
  obstacles.push(...marketCollision(h));
- return {id:"market",h,top,ceiling:null,walls,exterior:[facade],fadeMeshes:[facade],roofTiles:tiles,stallCount:MARKET_STALLS.length};
+ return {id:"market",h,top,ceiling:null,walls,exterior:[facade],fadeMeshes:[facade],roofTiles:tiles,stallCount:stalls.length,architecture:"arcade-market",stalls};
 }

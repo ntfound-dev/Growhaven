@@ -63,10 +63,10 @@ export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(u
  const check=s=>{if(!scope||!s||scopeKey(scope)!==scopeKey(s))throw Error("Wallet changed");return scope;};
  const task=async fn=>{if(busy)throw Error("Another wallet request is in progress");busy=true;try{return await fn();}finally{busy=false;}};
  const query=(fn,arg)=>rpc.queryRealm(realm,fn,arg);
- async function live(s){const c=check(s);await releaseGate();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)throw Error("Wrong network");if(await wallet.account()!==c.account)throw Error("Wallet account changed; reconnect");return c;}
- async function profile(s){
-  const c=await live(s),owner=c.account;
-  const network=await rpc.status();
+ async function live(s){const c=check(s);await releaseGate();const n=await rpc.status();if(n.chainId!==GNO_CHAIN_ID)throw Error("Wrong network");if(await wallet.account()!==c.account)throw Error("Wallet account changed; reconnect");return {current:c,network:n};}
+ async function profile(s){const {current,network}=await live(s);return readProfile(s,current,network);}
+ async function readProfile(s,c,network){
+  const owner=c.account;
   const [character,snapshot,inventory,starter,tutorial,property,profession]=await Promise.all([
    query("CharacterProfile",owner).then(v=>parseCharacter(v,owner)),
    query("Snapshot",owner).then(parseSnapshot),
@@ -86,9 +86,9 @@ export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(u
   verifyAccount:async s=>{const current=check(s),account=await wallet.account();check(s);return account===current.account;},
   async usernameAvailable(name){if(!validUsername(name))return false;return (await query("UsernameAvailable",name)).trim()==="(true bool)";},
   submit:(s,c,confirmed)=>task(async()=>{
-   const current=await live(s);if(confirmed!==true||journal.read(current))throw Error("Resolve pending transaction or confirm the action");
+   const {current,network:initialNetwork}=await live(s);if(confirmed!==true||journal.read(current))throw Error("Resolve pending transaction or confirm the action");
    const tx=characterV012Call(current.account,current.realm,c);
-   const p=await profile(s);
+   const p=await readProfile(s,current,initialNetwork);
    if(["CreateCharacter","CreateCharacterWithReferral"].includes(c.action)&&(p.character||!await (async()=>((await query("UsernameAvailable",c.args[0])).trim()==="(true bool)"))()))throw Error("Username unavailable or character already exists");
    if(c.action==="Claim"&&(!p.character||p.snapshot.claimed))throw Error("Create your character first, or farm already claimed");
    if(c.action==="StartProfession"&&p.profession?.state!=="AVAILABLE")throw Error("Choose your permanent profession only once");
@@ -105,8 +105,8 @@ export function createCharacterV012Adapter({rpc=createRpc(),wallet=createAdena(u
    try{found=recover?await waitForWalletHash(request,async()=>{if(!started||finished)return null;const r=await rpc.scanFarmRequest({memo,message:tx.messages[0],afterHeight:cursor});if(finished)return null;cursor=r.height;if(!r.hash)journal.advance(current,cursor);return r.hash;}):await request;}finally{finished=true;}
    const hash=normalizeHash(found);journal.save(current,hash);return networkReceipt(current,hash,"pending");
   }),
-  recoverRequest:s=>task(async()=>{const current=await live(s),p=journal.read(current);if(p?.state!=="request"||!p.correlation||typeof rpc.scanFarmRequest!=="function")return false;const c=p.correlation,tx=characterV012Call(current.account,current.realm,c.command);const r=await rpc.scanFarmRequest({memo:c.memo,message:tx.messages[0],afterHeight:c.height,limit:8});if(r.hash){journal.save(current,r.hash);return true;}journal.advance(current,r.height);return false;}),
-  receipt:(s)=>task(async()=>{const current=await live(s),p=journal.read(current);if(p?.state!=="hash")throw Error("Review wallet history; no confirmed hash");const r=await rpc.transaction(p.hash);if(normalizeHash(r.hash)!==p.hash)throw Error("Wrong receipt");const result=networkReceipt(current,p.hash,r.status,r.height);if(r.status!=="pending"){if(!Number.isSafeInteger(r.height)||r.height<1)throw Error("Missing committed block");journal.clear(current);}return result;}),
+  recoverRequest:s=>task(async()=>{const {current}=await live(s),p=journal.read(current);if(p?.state!=="request"||!p.correlation||typeof rpc.scanFarmRequest!=="function")return false;const c=p.correlation,tx=characterV012Call(current.account,current.realm,c.command);const r=await rpc.scanFarmRequest({memo:c.memo,message:tx.messages[0],afterHeight:c.height,limit:8});if(r.hash){journal.save(current,r.hash);return true;}journal.advance(current,r.height);return false;}),
+  receipt:(s)=>task(async()=>{const {current}=await live(s),p=journal.read(current);if(p?.state!=="hash")throw Error("Review wallet history; no confirmed hash");const r=await rpc.transaction(p.hash);if(normalizeHash(r.hash)!==p.hash)throw Error("Wrong receipt");const result=networkReceipt(current,p.hash,r.status,r.height);if(r.status!=="pending"){if(!Number.isSafeInteger(r.height)||r.height<1)throw Error("Missing committed block");journal.clear(current);}return result;}),
   acknowledgeUnknown:(s,confirmed)=>{const c=check(s);if(busy||confirmed!==true||journal.read(c)?.state!=="request")throw Error("Review Adena history first");journal.clear(c);}
  };
 }

@@ -33,3 +33,14 @@ test("character onboarding recovers a committed transaction even if Adena never 
  const wallet={connect:async()=>a,account:async()=>a,supportsBeforeRequest:true,submit:(_a,_r,_c,o)=>{calls++;memo=o.memo;o.beforeRequest();return new Promise(()=>{});}};
  const api=createCharacterV012Adapter({rpc,wallet,storage});const scope=await api.connect();const result=await api.submit(scope,{action:"CreateCharacter",args:["GreenFarm","male",1]},true);assert.equal(result.hash,hash);assert.equal(result.status,"pending");assert.equal(calls,1);assert.equal(scanCount,1);assert.equal(api.pending(scope).state,"hash");assert.equal((await api.receipt(scope)).status,"confirmed");assert.equal(api.pending(scope),null);
 });
+
+test("onboarding preflight reads the account once and leaves final signing validation to Adena",async()=>{
+ const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ let accountReads=0,statusReads=0,submits=0;
+ const rpc={status:async()=>{statusReads++;return {chainId:"onyx-1",height:100};},queryRealm:async(_realm,method)=>({CharacterProfile:raw("uncreated"),Snapshot:raw("unclaimed"),Inventory:raw("unclaimed"),StarterPackState:raw("unclaimed"),TutorialState:raw("unclaimed"),StarterPropertyID:"(0 int)",UsernameAvailable:"(true bool)"})[method]};
+ const wallet={connect:async()=>a,account:async()=>{accountReads++;return a;},supportsBeforeRequest:true,submit:async(_a,_r,_c,o)=>{submits++;o.beforeRequest();return btoa(String.fromCharCode(...Array(32).fill(9)));}};
+ const api=createCharacterV012Adapter({rpc,wallet,storage});const scope=await api.connect();
+ await api.profile(scope);assert.equal(accountReads,1);assert.equal(statusReads,2);
+ await api.submit(scope,{action:"CreateCharacter",args:["GreenFarm","male",1]},true);assert.equal(accountReads,2);assert.equal(statusReads,4);assert.equal(submits,1);
+ await assert.rejects(api.submit(scope,{action:"CreateCharacter",args:["GreenFarm","male",1]},true),/Resolve pending/);assert.equal(submits,1);
+});

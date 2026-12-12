@@ -16,7 +16,7 @@ export async function signPlayerChallenge(challenge,{wallet=globalThis.adena,tim
 }
 
 async function authRequest(body,fetcher){
- const response=await fetcher("/api/player-auth",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
+ const response=await fetcher("/api/player-auth",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(18000)});
  const value=await response.json();if(!response.ok)throw Error(value.error??"Player verification unavailable");return value;
 }
 // Call only after an explicit user action; never from an animation or heartbeat.

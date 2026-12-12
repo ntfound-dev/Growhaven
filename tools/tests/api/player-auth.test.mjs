@@ -44,3 +44,9 @@ test("status is scoped to the currently connected wallet and supported realm",as
  assert.equal((await invoke(h,{op:"status",wallet:character.wallet,world:"v015"},headers)).code,400);
  assert.equal((await invoke(h,{op:"status"},headers)).code,400);
 });
+
+test("temporary verification failure is distinct from invalid proof",async()=>{
+ const invokeFailure=code=>invoke(handler({auth:{...auth,finishPlayerAuth:async()=>{throw Object.assign(Error("internal detail"),{code});}}}),{op:"finish",nonce:"fixture",proof:{}});
+ const transient=await invokeFailure("PROFILE_UNAVAILABLE");assert.equal(transient.code,503);assert.ok(!JSON.stringify(transient.value).includes("internal detail"));
+ const invalid=await invokeFailure("PROOF_INVALID");assert.equal(invalid.code,400);assert.ok(!JSON.stringify(invalid.value).includes("internal detail"));
+});

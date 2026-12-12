@@ -43,7 +43,13 @@ export function createPlayerAuthHandler({env=process.env,makeStore=()=>createPre
    const session=await auth.readPlayerSession({...config,id});
    const p=session?.character;
    return reply(200,{character:p?.wallet===body.wallet&&p.realm===playerRealm(body.world)?publicCharacter(p):null});
-  }catch{return reply(400,{error:"Player verification could not be completed. Try a new challenge."});}
+  }catch(error){
+   const invalid=["AUTH_INVALID","REALM_UNAVAILABLE","CHALLENGE_EXPIRED","PROOF_INVALID","CHALLENGE_USED","CHARACTER_MISSING"];
+   const reason=invalid.includes(error?.code)?error.code:error?.code==="PROFILE_UNAVAILABLE"?"PROFILE_UNAVAILABLE":"AUTH_UNAVAILABLE";
+   console.warn("Player auth",body.op,reason);
+   if(!invalid.includes(reason))return reply(503,{error:"Player verification is temporarily unavailable. Try again."});
+   return reply(400,{error:"Player verification could not be completed. Try a new challenge."});
+  }
  };
 }
 export default createPlayerAuthHandler();

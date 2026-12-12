@@ -28,6 +28,7 @@ test("nonce can create one server session; wrong origin and proof fail closed",a
  const request={...config,nonce:challenge.nonce,proof:proofFor({wallet,origin,data:challenge.data}),readCharacter};
  await assert.rejects(finishPlayerAuth({...request,origin:"https://other.example"}));
  await assert.rejects(finishPlayerAuth({...request,proof:proofFor({wallet,origin,data:"wrong"})}));
+ await assert.rejects(finishPlayerAuth({...request,readCharacter:async()=>{throw Error("RPC unavailable");}}),/RPC unavailable/);
  const results=await Promise.allSettled([finishPlayerAuth(request),finishPlayerAuth(request)]);
  assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
  const session=results.find(r=>r.status==="fulfilled").value;

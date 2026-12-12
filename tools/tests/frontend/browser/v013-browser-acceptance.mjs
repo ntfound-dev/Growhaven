@@ -14,7 +14,7 @@ try{
   localStorage.setItem("growhaven-graphics-v1","low");
   globalThis.adena={GetAccount:async()=>({status:"success",code:0,data:{address:account,chainId:"onyx-1"}}),AddEstablish:async()=>({status:"success",code:0,data:{}}),DoContract:async tx=>{const result=await globalThis.fixtureSubmit(tx.messages[0].value);return {status:"success",code:0,data:{hash:result}};}};
  },{account,hash});
- await ctx.exposeBinding("fixtureSubmit",(_source,call)=>{assert.equal(call.pkg_path,WORLD_V013_REALM);assert.equal(call.func,"CreateCharacterWithReferral");assert.deepEqual(call.args,["GreenFarm","male","1","GH-1"]);assert.equal(call.send,"");writes++;created=true;return hash;});
+ await ctx.exposeBinding("fixtureSubmit",(_source,call)=>{assert.equal(call.pkg_path,WORLD_V013_REALM);assert.equal(call.func,"CreateCharacter");assert.deepEqual(call.args,["GreenFarm","male","1"]);assert.equal(call.send,"");writes++;created=true;return hash;});
  await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.abort());
  await ctx.route("https://rpc.onyx.testnets.gno.land/**",async r=>{
   const u=new URL(r.request().url());let result;
@@ -32,7 +32,9 @@ try{
  const page=await ctx.newPage();const entryDiagnostics=[];page.on("console",m=>{if(m.text().startsWith("Growhaven entry:"))entryDiagnostics.push(m.text());});page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
  await page.goto(base+"/app/?ref=GH-1#account-setup");
  await page.locator("#create").waitFor({state:"visible"});
- assert.equal(await page.locator("#referral-code").inputValue(),"GH-1");assert.match(await page.locator("#release-label").textContent(),/V0.1.3/);
+ assert.equal(await page.locator("#referral-field").isVisible(),true);assert.equal(await page.locator("#referral-code").isDisabled(),true);assert.equal(await page.locator("#referral-code").inputValue(),"");assert.match(await page.locator("#referral-help").innerText(),/This code will not be applied/);assert.match(await page.locator("#release-label").textContent(),/V0.1.3/);
+ // Even a stale or injected field value must not trigger a referral transaction on this release.
+ await page.locator("#referral-code").evaluate(input=>{input.value="GH-1";});
  await page.locator("#username").fill("GreenFarm");await page.locator("#create button[type=submit]").click();await page.locator("#confirmation-sheet").waitFor({state:"visible"});assert.equal(writes,0);await page.keyboard.press("Escape");await page.locator("#confirmation-sheet").waitFor({state:"hidden"});assert.equal(writes,0);await page.locator("#create button[type=submit]").click();await page.locator("#confirmation-approve").click();
  await page.locator("#identity").filter({hasText:"GreenFarm"}).waitFor({state:"visible",timeout:20000});
  assert.equal(writes,1);assert.equal(await page.locator("#enter-link").getAttribute("href"),"./play.html?mode=world-v013");
@@ -90,6 +92,6 @@ try{
   assert.equal(await page.locator("#return-farm").getAttribute("href"),"./village.html?realm=v013");
  }
  assert.ok(queries.some(q=>q.includes(".CharacterProfile(")));
- assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);console.log("PASS V013 referral character, exact wallet payload, production route guard, estate return links (isolated wallet/RPC fixture; no broadcast)");
+ assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);console.log("PASS V013 closed referral registration, exact normal character wallet payload, production route guard, estate return links (isolated wallet/RPC fixture; no broadcast)");
  await ctx.close();
 }finally{await browser.close();}

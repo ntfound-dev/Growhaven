@@ -12,11 +12,16 @@ const v015=version==="v015",v013=v015||version==="v013";
 const api=v015?createCharacterV015Adapter({readiness:v015Readiness}):v013?createCharacterV013Adapter():createCharacterV012Adapter(),el=id=>document.getElementById(id);
 if(v013){el("enter-link").href=releaseFarm(version);el("public-village-link").href=releaseVillage(version);el("release-label").textContent=v015?"Onyx · V0.1.5":"Onyx · V0.1.3";el("referral-field").hidden=false;const code=new URLSearchParams(location.search).get("ref");if(validReferralCode(code)){el("referral-code").value=code;el("referral-field").open=true;}}
 for(const item of freeStartPack.items){const row=document.createElement("li");row.textContent=item.quantity+" "+item.name;el("start-free-items").append(row);}
-let scope=null,p=null,busy=false,selectedRole="",entryMode="signin";
+let scope=null,p=null,busy=false,selectedRole="",entryMode="signin",explicitMode=false;
 const characterStage=mountCharacterStage({root:el("character-stage"),form:el("create")});
 const candidate=mountCandidateOnboarding(el("v015-account"),{onStart:role=>submit("StartProfession",[role]),onClaim:()=>submit("ClaimProfessionStarter")});
 const avatarImage=gender=>gender==="female"?"./assets/farmer-female.webp":"./assets/farmer-male.webp";
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
+const modeFeedback=message=>{el("account-mode-feedback").textContent=message;el("account-mode-feedback").hidden=!message;};
+function clearProfile(){p=null;selectedRole="";modeFeedback("");el("username").value="";el("create").elements.gender.value="male";el("rename-name").value="";el("copy-status").textContent="";el("wallet-details").open=false;}
+function reconcileMode(){if(!explicitMode||!p)return;if(entryMode==="register"&&p.character)modeFeedback(menuText("existingCharacter"));else if(entryMode==="signin"&&!p.character)modeFeedback(menuText("newWallet"));else modeFeedback("");explicitMode=false;}
+function resumeError(error){if(walletNetworkFeedback(error)||error?.walletType==="WALLET_LOCKED"||/locked/i.test(String(error?.message??"")))report(error);}
+
 function report(error){const raw=String(error?.message||error);console.warn("Onboarding",raw);const network=walletNetworkFeedback(error);if(network){status(network.text,"error");el("connect").textContent=network.button;return;}el("connect").textContent="Connect Adena";const friendly=/locked/i.test(raw)?"Unlock Adena and try again.":/declin|reject|cancel/i.test(raw)?"You cancelled the wallet request.":/username/i.test(raw)?"Choose a different username.":/network/i.test(raw)?"Connect to the Onyx testnet and try again.":"We could not complete this step. Check your wallet and try again.";status(friendly,"error");}
 const actionText=(action,args)=>({CreateCharacter:"creating "+args[0],CreateCharacterWithReferral:"creating "+args[0],RenameCharacter:"changing your name to "+args[0],Claim:"claiming your farm",ClaimProfessionStarter:"claiming your profession starter pack",Plant:"planting wheat",Water:"watering wheat",Harvest:"harvesting wheat",SellWheat:"selling wheat",BuySeed:"buying seed",StartProfession:"choosing "+args[0]+" as your permanent profession",SelectProfession:"choosing "+args[0]+" as your permanent profession"})[action]||"this action";
 function confirmSheet(message,{title="Confirm in Adena",approve="Open Adena"}={}){const sheet=el("confirmation-sheet");el("confirmation-title").textContent=title;el("confirmation-message").textContent=message;el("confirmation-approve").textContent=approve;sheet.returnValue="cancel";return new Promise(resolve=>{sheet.addEventListener("close",()=>resolve(sheet.returnValue==="approve"),{once:true});sheet.showModal();el("confirmation-cancel").focus();});}
@@ -24,11 +29,11 @@ el("confirmation-sheet").addEventListener("cancel",()=>{el("confirmation-sheet")
 const socialAccounts=mountSocialAccounts(el("social-sheet"),{account:()=>scope?.account,enabled:()=>version==="v013"&&!!p?.character&&typeof globalThis.adena?.SignArbitrary==="function"});
 const playerVerification=mountPlayerVerification(el("social-sheet"),{profile:()=>p?.character,account:()=>scope?.account,world:()=>version,onSessionChange:()=>socialAccounts.refresh(),enabled:()=>["v013","v015"].includes(version)&&typeof globalThis.adena?.SignArbitrary==="function"});
 function openSocial(){const profile=p?.character;if(profile){el("social-avatar").src=avatarImage(profile.gender);el("social-character-name").textContent=profile.username;el("social-player-id").textContent="Player ID: GH-"+profile.id;}el("social-wallet-note").hidden=typeof globalThis.adena?.SignArbitrary==="function";playerVerification.sync();el("social-sheet").showModal();void playerVerification.refresh();void socialAccounts.refresh();}
-el("social-open").onclick=openSocial;
+el("social-open").onclick=()=>{el("social-callback-status").hidden=true;openSocial();};
 const regionSheet=el("menu-region"),entryLink=el("enter-link");
 let entryScope=null;
 entryLink.addEventListener("click",event=>{event.preventDefault();if(!scope||busy||api.pending(scope)||el("enter").hidden||regionSheet.open)return;entryScope={account:scope.account,href:entryLink.href};regionSheet.returnValue="cancel";regionSheet.showModal();});
-regionSheet.addEventListener("close",()=>{const target=entryScope;entryScope=null;if(regionSheet.returnValue==="enter"&&target&&scope?.account===target.account&&!busy&&!api.pending(scope)&&!el("enter").hidden&&entryLink.href===target.href)location.assign(target.href);});
+regionSheet.addEventListener("close",()=>{const target=entryScope;entryScope=null;if(regionSheet.returnValue!=="enter"||!target||scope?.account!==target.account||busy||api.pending(scope)||el("enter").hidden||entryLink.href!==target.href)return;void run(async()=>{await sync();if(scope?.account===target.account&&p?.character&&!api.pending(scope)&&(v015?professionEntryV015(p.profession,verifiedV015Release):p.snapshot.claimed&&(!p.inventory?.role||p.starter.state==="CLAIMED")))location.assign(target.href);});});
 regionSheet.addEventListener("cancel",()=>{regionSheet.returnValue="cancel";});
 el("wallet-help").onclick=()=>el("wallet-help-sheet").showModal();
 el("copy-account").onclick=async()=>{if(!scope)return;try{await navigator.clipboard.writeText(scope.account);el("copy-status").textContent="Copied";}catch{el("copy-status").textContent="Copy unavailable";}};
@@ -37,7 +42,8 @@ const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed: "+p.s
 function render(){
  socialAccounts.sync();playerVerification.sync();
  const pending=scope?api.pending(scope):null;
- el("wallet-safety").hidden=!!scope;el("wallet-mode-title").textContent=menuText(entryMode==="register"?"newAdventure":"welcome");el("wallet-mode-note").textContent=menuText(entryMode==="register"?"registerNote":"signInNote");if(!scope&&el("status").dataset.state!=="error")el("connect").textContent=menuText("connectAdena");
+ for(const button of document.querySelectorAll("[data-wallet-mode]"))button.disabled=busy;
+ el("wallet-safety").hidden=!!scope;el("wallet-mode-title").textContent=menuText(entryMode==="register"?"newAdventure":"welcome");el("wallet-mode-note").textContent=menuText(entryMode==="register"?"registerNote":"signInNote");if(!scope&&el("status").dataset.state!=="error")el("connect").textContent=menuText(busy?"readingAccount":"connectAdena");
  candidate.sync({scope,height:p?.height,readiness:verifiedV015Release,busy,pending:!!pending});
  el("wallet-mode").hidden=!!scope;el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
@@ -96,7 +102,11 @@ function render(){
 
 }
 async function run(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){report(e);}finally{busy=false;render();}}
-async function sync(){p=await api.profile(scope);status("","ready");}
+async function sync(){
+ if(!scope)return;
+ try{const next=await api.profile(scope);p=next;reconcileMode();status("","ready");}
+ catch(error){if(/wallet account changed|wallet changed/i.test(String(error?.message??""))){clearProfile();scope=null;status(menuText("walletChanged"),"error");return;}p=null;throw error;}
+}
 async function checkPending(){
  const pending=api.pending(scope);if(!pending)return false;
  if(pending.state==="request"){
@@ -112,13 +122,13 @@ async function checkPending(){
 }
 async function submit(action,args=[]){const trigger=document.activeElement;await run(async()=>{if(!scope||api.pending(scope))return;if(!await confirmSheet("Adena will ask you to approve "+actionText(action,args)+" on the Onyx testnet."))return;console.info("Onboarding action",action);status("Confirm in Adena. Preparing your adventure…","working");try{await api.submit(scope,{action,args},true);}catch(e){if(!api.pending(scope))throw e;status("Wallet response missing. Checking the original request; do not resend.");}
  for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});if(trigger?.isConnected&&!trigger.disabled&&trigger.getClientRects().length)trigger.focus();}
-for(const button of document.querySelectorAll("[data-wallet-mode]"))button.onclick=()=>{entryMode=button.dataset.walletMode;for(const item of document.querySelectorAll("[data-wallet-mode]"))item.setAttribute("aria-pressed",String(item===button));render();};
-el("connect").onclick=()=>run(async()=>{p=null;scope=null;selectedRole="";scope=await api.connect();el("connect").textContent="Connect Adena";await sync();});
+for(const button of document.querySelectorAll("[data-wallet-mode]"))button.onclick=()=>{if(busy)return;entryMode=button.dataset.walletMode;explicitMode=true;modeFeedback("");for(const item of document.querySelectorAll("[data-wallet-mode]"))item.setAttribute("aria-pressed",String(item===button));render();};
+el("connect").onclick=()=>run(async()=>{if(scope&&api.pending(scope))return;clearProfile();scope=null;status("","");scope=await api.connect();el("connect").textContent=menuText("connectAdena");if(api.pending(scope)){await checkPending();if(api.pending(scope))await sync();}else await sync();});
 el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);
 el("recover").onclick=()=>run(async()=>{if(await confirmSheet("Only continue after reviewing Adena Activity and confirming the unknown request is resolved. Clear local recovery record?",{title:"Review wallet history",approve:"Clear recovery record"})){api.acknowledgeUnknown(scope,true);await sync();}});
-el("create").onsubmit=e=>{e.preventDefault();const args=[el("username").value,el("create").elements.gender.value,1],code=v013?el("referral-code").value.trim():"";if(code&&!validReferralCode(code)){status("Invalid invitation code.","error");return;}submit(code?"CreateCharacterWithReferral":"CreateCharacter",code?[...args,code]:args);};
+el("create").onsubmit=e=>{e.preventDefault();if(busy||!scope||!p||p.character||api.pending(scope))return;const args=[el("username").value,el("create").elements.gender.value,1],code=v013?el("referral-code").value.trim():"";if(code&&!validReferralCode(code)){status("Invalid invitation code.","error");return;}submit(code?"CreateCharacterWithReferral":"CreateCharacter",code?[...args,code]:args);};
 el("rename-name").oninput=render;
 el("rename-form").onsubmit=e=>{e.preventDefault();if(!v013||busy||!scope||api.pending(scope))return;const name=el("rename-name").value.trim(),error=renameCharacterError(p?.character,name,Math.floor(Date.now()/1000));if(error){status(error,"error");return;}void submit("RenameCharacter",[name]);};
 el("claim").onclick=()=>submit("Claim");
@@ -128,7 +138,7 @@ for(const b of document.querySelectorAll("[data-role]"))b.onclick=()=>{if(b.disa
 el("choose-role").onclick=()=>{if(!el("choose-role").disabled&&selectedRole)void submit("SelectProfession",[selectedRole]);};
 setInterval(render,1000);render();
 // Read-only resume: never request wallet permission or submit a transaction automatically.
-void run(async()=>{try{scope=await api.resume();}catch(e){if(walletNetworkFeedback(e))report(e);return;}if(api.pending(scope)){await checkPending();if(api.pending(scope)){p=await api.profile(scope);render();}}else await sync();}).then(()=>{if(!params.has("social"))return;const url=new URL(location.href);url.searchParams.delete("social");history.replaceState(null,"",url);if(p?.character&&scope&&!el("social-sheet").open)openSocial();});
+void run(async()=>{try{scope=await api.resume();}catch(e){resumeError(e);return;}if(api.pending(scope)){await checkPending();if(api.pending(scope)){p=await api.profile(scope);render();}}else await sync();}).then(()=>{if(!params.has("social"))return;const result=params.get("social"),url=new URL(location.href);url.searchParams.delete("social");url.hash="account-setup";history.replaceState(null,"",url);if(p?.character&&scope&&!el("social-sheet").open){openSocial();el("social-callback-status").textContent=menuText(result==="linked"?"socialReturned":"socialFailed");el("social-callback-status").hidden=false;}});
 function resumePending(){if(busy||!scope||document.hidden)return;const pending=api.pending(scope);if(pending?.state==="hash"||pending?.correlation)void run(checkPending);}
 window.addEventListener("focus",resumePending);
 document.addEventListener("visibilitychange",resumePending);

@@ -228,7 +228,12 @@ export const menuStrings=Object.freeze({
 "privacyExplanation":["We do not use advertising or analytics cookies in the game. Learn how we handle browser storage, wallet connections and public blockchain data in our Privacy Policy.","Kami tidak menggunakan cookie iklan atau analitik dalam game. Pelajari penggunaan penyimpanan browser, koneksi wallet, dan data blockchain publik dalam Kebijakan Privasi."],
 "privacySettings":["Storage settings","Pengaturan penyimpanan"],
 "privacyContinue":["Continue","Lanjutkan"],
-"privacyPolicy":["Privacy Policy","Kebijakan Privasi"]
+"privacyPolicy":["Privacy Policy","Kebijakan Privasi"],
+"existingCharacter":["This wallet already has a character. Continue your existing adventure.","Wallet ini sudah memiliki karakter. Lanjutkan petualangan yang ada."],
+"newWallet":["This wallet has no character yet. Create one to begin.","Wallet ini belum memiliki karakter. Buat karakter untuk memulai."],
+"walletChanged":["Your Adena account changed. Reconnect to continue.","Akun Adena berubah. Hubungkan kembali untuk melanjutkan."],
+"socialReturned":["Returned from account linking. Check the verified account status below.","Kembali dari penautan akun. Periksa status akun terverifikasi di bawah."],
+"socialFailed":["Account linking was not completed. You can try again or keep playing.","Penautan akun belum selesai. Coba lagi atau lanjut bermain."]
 });
 export function menuLanguage(preference,language){return preference==="en"||preference==="id"?preference:/^id(?:-|$)/i.test(language??"")?"id":"en";}
 export function currentMenuLanguage(){let pref="auto";try{pref=localStorage.getItem("growhaven-menu-language")??"auto";}catch{}return menuLanguage(pref,navigator.language);}

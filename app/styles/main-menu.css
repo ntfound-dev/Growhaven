@@ -223,3 +223,5 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
 .menu-footer .storage-actions #storage-dismiss{background:var(--menu-gold);color:#302218;border-color:#84603f}
 .menu-footer .storage-notice .privacy-policy-link{color:var(--menu-gold);text-decoration:underline}
 @media(max-width:900px){.menu-footer .storage-notice{padding:12px}.menu-footer .storage-notice h2{font-size:18px}}
+
+#account-mode-feedback,#social-callback-status{padding:9px 12px;border:1px solid #927456;border-radius:8px;color:var(--menu-ivory);background:#493329;font-size:14px;line-height:1.45}

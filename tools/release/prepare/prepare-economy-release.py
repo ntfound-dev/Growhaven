@@ -25,6 +25,8 @@ def patch_economy(target):
     replace(target,"profession.gno",'must(sellProduce(f,"wheat",n,now))','if limit:=npcCoinRemaining(f,now)/npcPrice("wheat",false);n>limit{n=limit};must(sellProduce(f,"wheat",n,now))')
     replace(target,"v01-cafe.gno","func cafeNPCPriceCap(item string)int{","func baseCafeNPCPriceCap(item string)int{")
     replace(target,"v01-cafe.gno","||paid+price>cafeGlobalDailyBudget||","||paid+price>cafeGlobalDailyBudget||price>npcCoinRemaining(f,now)||")
+    # Retain the diagnostic ABI, but reflect the new gross budget.
+    replace(target,"continuation.gno",'strconv.Itoa(p*farmerNPCSellLimit)+"|"+strconv.Itoa(p*npcSellLimit)+"|"+strconv.FormatInt(int64(total)*int64(p)*int64(farmerNPCSellLimit),10)','strconv.Itoa(npcCommodityDailyBound(farmerNPCSellLimit))+"|"+strconv.Itoa(npcCommodityDailyBound(npcSellLimit))+"|"+strconv.FormatInt(int64(total)*int64(npcCommodityDailyBound(farmerNPCSellLimit)),10)')
     source=ROOT/"contracts/gno/modules/economy/npc.gno"
     data=source.read_text()
     if not data.startswith("package growhaven_v0_1_5_5\n") or (target/"npc-economy.gno").exists():

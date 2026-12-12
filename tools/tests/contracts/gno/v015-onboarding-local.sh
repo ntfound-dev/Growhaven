@@ -101,6 +101,19 @@ func LocalTestNPCEconomy(cur realm){
  if sellProduce(f,"parts",1,101)!=""||f.coins!=240||npcCoinRemaining(f,101)!=0||issuedCoin!=oldIssued+240{panic("exact daily cap")}
  if sellProduce(f,"parts",1,102)!="NPC daily Coin budget exceeded"||serveCafeNPC(f,"bread",19,220)==""||f.parts!=1||f.bread!=2||issuedCoin!=oldIssued+240{panic("cross-channel budget bypass")}
  if npcCoinRemaining(f,86400)!=240||sellProduce(f,"parts",1,86400)!=""||npcCoinRemaining(f,86400)!=236{panic("UTC budget reset")}
+ // All 24 canonical dishes: known reference costs must have a positive
+ // ingredient margin at the NPC ceiling. Unknown market-only inputs stay
+ // explicit, never free. Existing daily and global caps remain unchanged.
+ known,unknown:=0,0
+ for _,item:=range cafeItems{
+  cost,ok:=cafeReferenceCost(item)
+  cap:=cafeNPCPriceCap(item)
+  if cap<=0||cap>cafeMaxMenuPrice{panic("invalid Cafe ceiling: "+item)}
+  if ok{known++;if cap<=cost{panic("negative Cafe ingredient margin: "+item)}}else{unknown++}
+ }
+ if known!=21||unknown!=3{panic("Cafe reference coverage")}
+ if CafeEconomyQuote("pizza")!="v1|36|44"||CafeEconomyQuote("sandwich")!="v1|34|41"||CafeEconomyQuote("honeyDrink")!="v1|-1|8"||CafeEconomyQuote("water")!="invalid"{panic("Cafe quote parity")}
+ if NPCEconomyExposure()!="v1|31|240|240|0"{panic("NPC exposure must reflect the new cap")}
 }
 GNO
 fi

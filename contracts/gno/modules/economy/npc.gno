@@ -20,9 +20,58 @@ func npcPrice(item string,buy bool)int{
  }
  return baseNPCPrice(item,buy)
 }
+// Reference replacement cost, not a player's realized acquisition cost.
+// Water can be gathered without Coin; time and wear are not priced here.
+// Bread used in a sandwich is valued at its NPC sale opportunity cost.
+// Unknown player-market inputs must not be silently valued at zero.
+func cafeReferenceIngredient(item string)(int,bool){
+ if item=="water"{return 0,true}
+ if item=="bread"{return npcPrice(item,false),true}
+ cost:=npcPrice(item,true)
+ return cost,cost>0
+}
+func cafeReferenceCost(item string)(int,bool){
+ if cafeItemIndex(item)<0{return 0,false}
+ r:=recipeFor(item)
+ if item=="bread"||item=="breakfast"||item=="soup"{
+  return r.wheat*npcPrice("wheat",true)+r.eggs*npcPrice("eggs",true)+r.milk*npcPrice("milk",true)+r.vegetables*npcPrice("vegetables",true),true
+ }
+ k:=kitchenRecipeFor(item)
+ if k.duration<=0{return 0,false}
+ total:=0
+ for _,ingredient:=range k.inputs{
+  if ingredient==""{continue}
+  cost,known:=cafeReferenceIngredient(ingredient)
+  if !known{return 0,false}
+  total+=cost
+ }
+ return total,true
+}
 func cafeNPCPriceCap(item string)int{
  switch item{case "bread","breakfast","soup":return npcPrice(item,false)}
- return baseCafeNPCPriceCap(item)
+ previous:=baseCafeNPCPriceCap(item)
+ cost,known:=cafeReferenceCost(item)
+ if !known{return previous}
+ // Allow a positive direct ingredient margin at the quoted ceiling. Keep
+ // existing higher caps and all owner/global/quantity limits.
+ margin:=(cost+4)/5
+ if margin<2{margin=2}
+ price:=cost+margin
+ if price<previous{price=previous}
+ if price>cafeMaxMenuPrice{price=cafeMaxMenuPrice}
+ return price
+}
+// v1|ingredient reference cost or -1|NPC price ceiling
+func CafeEconomyQuote(item string)string{
+ if cafeItemIndex(item)<0{return "invalid"}
+ cost,known:=cafeReferenceCost(item)
+ if !known{cost=-1}
+ return "v1|"+strconv.Itoa(cost)+"|"+strconv.Itoa(cafeNPCPriceCap(item))
+}
+func npcCommodityDailyBound(units int)int{
+ bound:=maxNPCSalePrice()*units
+ if bound>npcDailyCoinLimit{return npcDailyCoinLimit}
+ return bound
 }
 func npcCoinEarned(f *farm,now int64)int{
  earned:=0

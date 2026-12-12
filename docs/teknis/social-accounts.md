@@ -42,9 +42,9 @@ References: [Google OIDC](https://developers.google.com/identity/openid-connect/
 
 - Google OAuth/OIDC client; Telegram login client; Discord application; X OAuth 2.0 application. Each needs an exact registered HTTPS callback and a private server-side credential where required.
 - Verified wallet authentication compatible with the actual Adena API, trusted session lifecycle and CSRF protection.
-- Configure a durable private Redis instance and secret rotation. The API now supports status, link, callback and unlink; UI integration and live verification remain pending. Expose no public endpoint that accepts a browser-asserted subject or character.
+- Configure a durable private Redis instance and secret rotation. The API now supports status, link, callback and unlink; The launcher now reads server status and enables only configured providers for the verified current wallet. Live verification remains pending. Expose no public endpoint that accepts a browser-asserted subject or character.
 - Cross-release identity migration and revocation require an explicit policy.
-- Verify real provider callbacks and wallet proofs in a controlled environment before enabling UI.
+- Verify real provider callbacks and wallet proofs in a controlled environment before enabling the server flags.
 - Provider and wallet configuration are not present in this commit. Do not put secrets in source control or public chat.
 
 References: [OAuth security BCP](https://www.rfc-editor.org/rfc/rfc9700.html), [Telegram login](https://core.telegram.org/bots/telegram-login), [Adena integration](https://docs.adena.app/integrations/detect-wallet).
@@ -54,3 +54,7 @@ Tests: npm run test:backend and npm run test:frontend. The new backend unit test
 ## Social HTTP routes
 
 POST /api/social-accounts accepts status, link or unlink for the current verified V013 wallet; GET /api/social-callback consumes state bound to that session. Both require the configured HTTPS host and the existing auth rate limiter. The callback redirects only to the fixed launcher path; no token or authorization code is returned. Status and unlink check both HMAC indices atomically. Unlink removes the Growhaven association, not the external provider account or its authorization grant. Use a separate durable Redis service (SOCIAL_REDIS_REST_URL and SOCIAL_REDIS_REST_TOKEN), a stable SOCIAL_IDENTITY_SECRET of at least 32 bytes, and SOCIAL_LINK_ENABLED=false until audited. No provider credentials are committed. Existing link operations in flight can complete after unlink; do not initiate concurrent link/unlink operations. Real provider and Redis cluster compatibility remain to be verified.
+
+## Launcher
+
+The existing Link your accounts dialog uses the shared social account client and controller. Status is read from the server when opened and after explicit wallet verification. Unlink requires a second confirmation. OAuth navigation is restricted to the selected provider's fixed authorization endpoint and the registered local callback. The callback returns to the launcher, which reopens the dialog and reads server status rather than trusting the query string. Wallet changes invalidate displayed account status. No status is persisted in browser storage. V015 linking remains disabled until the cross-release identity policy is approved.

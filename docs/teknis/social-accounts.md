@@ -32,11 +32,17 @@ Modules: [player-proof.mjs](../../server/player-proof.mjs), [player-auth.mjs](..
 
 Set PLAYER_AUTH_ENABLED=true only in an isolated HTTPS environment after review. PLAYER_AUTH_ORIGIN must exactly match the registered origin; PLAYER_AUTH_RATE_SECRET must be at least 32 bytes. Redis REST credentials remain server-only. The endpoint rejects cross-origin requests, non-JSON bodies, unexpected fields, oversized requests and rate-limit failures. It returns only the public player ID and username; logout revokes the server session. V013 is the only currently enabled character realm. V015 follows the audited release gate; its challenge pins the exact realm and the profile query cannot fall back to V013. Social account bindings still accept only V013 until a cross-release identity policy is reviewed. No social provider credentials are required for wallet proof alone.
 
+## Provider adapters
+
+The internal server adapters construct authorization URLs and exchange codes at fixed official endpoints. Google and Telegram use RS256 ID-token signature verification against the provider JWKS, with issuer, audience, nonce and expiry checks. Telegram must be configured for RS256. Discord uses identify and X uses read-only user scopes; the adapters retrieve the immutable authenticated user ID. The provider token is transient and only the verified subject is returned. Redirects from outbound requests are rejected. The callback URI format is PLAYER_AUTH_ORIGIN + /api/social-callback?provider=NAME. This callback route has not yet been implemented; do not enable account linking. Live credentials and real callback tests are still required.
+
+References: [Google OIDC](https://developers.google.com/identity/openid-connect/openid-connect), [Telegram OIDC](https://core.telegram.org/bots/telegram-login), [Discord OAuth](https://docs.discord.com/developers/topics/oauth2), [X OAuth PKCE](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code).
+
 ## Activation requirements
 
 - Google OAuth/OIDC client; Telegram login client; Discord application; X OAuth 2.0 application. Each needs an exact registered HTTPS callback and a private server-side credential where required.
 - Verified wallet authentication compatible with the actual Adena API, trusted session lifecycle and CSRF protection.
-- Implement and test provider adapters, callback routes, status and unlink, durable private Redis and secret rotation. Expose no public endpoint that accepts a browser-asserted subject or character.
+- Connect the internal provider adapters to callback routes; implement status and unlink, durable private Redis and secret rotation. Expose no public endpoint that accepts a browser-asserted subject or character.
 - Cross-release identity migration and revocation require an explicit policy.
 - Verify real provider callbacks and wallet proofs in a controlled environment before enabling UI.
 - Provider and wallet configuration are not present in this commit. Do not put secrets in source control or public chat.

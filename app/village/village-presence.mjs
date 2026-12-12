@@ -1,3 +1,4 @@
+import {chatMessageKey,selectedChatMessage} from "./chat-selection.mjs";
 import {createChatBlocks} from "./chat-blocks.mjs";
 import {chatText,validChat} from "./chat-protocol.mjs";
 import {validPresenceAppearance} from "../player/presence-appearance.mjs";
@@ -11,7 +12,7 @@ export function createPresence({send=async body=>{
  if(transport&&(world!=="v013"||estateOwner!==null))throw Error("Local realtime scope unavailable");
  const request=transport?body=>transport.send(body):send;
  const scoped=body=>request(world==="legacy"?body:{...body,world,...(estateOwner!==null?{estateOwner}:{})});
- let token=null,inflight=false,nextAt=0,generation=0,roomTicket=null,queuedChat=null,latest=[],assignedRoom=null;
+ let token=null,inflight=false,reporting=false,nextAt=0,generation=0,roomTicket=null,queuedChat=null,latest=[],assignedRoom=null;
  let storage;try{storage=globalThis.localStorage;}catch{}const blocks=createChatBlocks(world,{storage});
  function publish(){onVisitors(latest.map(v=>blocks.blocked(v)?{...v,chat:undefined,chatBlocked:true}:v));}
  function acceptEvent(event){
@@ -26,12 +27,12 @@ export function createPresence({send=async body=>{
  transport?.onEvent(acceptEvent);
  function stop(notify=true){
   const old=token,ticket=roomTicket;token=null;roomTicket=null;queuedChat=null;generation++;nextAt=0;assignedRoom=null;latest=[];onVisitors([]);onChat(null);
-  if(old){if(transport&&inflight)transport.close();else if(transport){void scoped({op:"leave",token:old,...(ticket?{roomTicket:ticket}:{})}).catch(()=>{});}else void Promise.resolve().then(()=>scoped({op:"leave",token:old,...(ticket?{roomTicket:ticket}:{})})).catch(()=>{});}
+  if(old){if(transport&&(inflight||reporting))transport.close();else if(transport){void scoped({op:"leave",token:old,...(ticket?{roomTicket:ticket}:{})}).catch(()=>{});}else void Promise.resolve().then(()=>scoped({op:"leave",token:old,...(ticket?{roomTicket:ticket}:{})})).catch(()=>{});}
   if(notify)onStatus("Solo · presence off");
  }
  function start(){if(token)return;token=makeToken();generation++;nextAt=0;onStatus("Joining shared village…");}
  async function tick(x,z,now=performance.now(),appearance){
-  if(!token||inflight||now<nextAt)return;
+  if(!token||inflight||transport&&reporting||now<nextAt)return;
   const current=token,stamp=generation,message=queuedChat;queuedChat=null;inflight=true;nextAt=now+5000;
   try{
    if(typeof appearance==="function")appearance=world==="v015"?appearance():undefined;
@@ -48,5 +49,5 @@ export function createPresence({send=async body=>{
   }catch(e){if(stamp===generation){stop(false);onStatus(e.message+" · Solo mode");}}
   finally{inflight=false;}
  }
- return {start,stop,tick,active:()=>!!token,chatPeers:()=>latest.filter(v=>v.chat&&!blocks.blocked(v)),blockChat(id){const v=latest.find(p=>p.id===id);if(!v||!blocks.block(v))return false;publish();return true;},clearChatBlocks(){blocks.clear();publish();},blockedCount:()=>blocks.count(),async reportChat(id,reason){const v=latest.find(p=>p.id===id);if(!token||!v?.reportEvidence)throw Error("Reporting unavailable");if(transport){const result=await scoped({op:"report",token,evidence:v.reportEvidence,reason});if(!["reported","duplicate"].includes(result.status))throw Error("Report unavailable");return result.status;}const response=await fetch("/api/chat-report",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,evidence:v.reportEvidence,reason}),signal:AbortSignal.timeout(10000)});const result=await response.json();if(!response.ok||!["reported","duplicate"].includes(result.status))throw Error("Report unavailable");return result.status;},say(value){const text=chatText(value);if(!token||!text||queuedChat)return false;const wallet=identityWallet();if(wallet!==null&&(!["v013","v015"].includes(world)||typeof wallet!=="string"||!/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(wallet)))return false;queuedChat={text,wallet};return true;}};
+ return {start,stop,tick,active:()=>!!token,chatPeers:()=>latest.filter(v=>v.chat&&!blocks.blocked(v)),blockChat(id,key=null){const v=latest.find(p=>p.id===id);if(!v||key!==null&&chatMessageKey(v)!==key||!blocks.block(v))return false;publish();return true;},clearChatBlocks(){blocks.clear();publish();},blockedCount:()=>blocks.count(),async reportChat(key,reason){const v=selectedChatMessage(latest,key);if(!token||!v?.reportEvidence||blocks.blocked(v)||reporting)throw Error("Reporting unavailable");if(transport){if(inflight)throw Error("Wait for the current heartbeat");reporting=true;try{const result=await scoped({op:"report",token,evidence:v.reportEvidence,reason});if(!["reported","duplicate"].includes(result.status))throw Error("Report unavailable");return result.status;}finally{reporting=false;}}const response=await fetch("/api/chat-report",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,evidence:v.reportEvidence,reason}),signal:AbortSignal.timeout(10000)});const result=await response.json();if(!response.ok||!["reported","duplicate"].includes(result.status))throw Error("Report unavailable");return result.status;},say(value){const text=chatText(value);if(!token||!text||queuedChat)return false;const wallet=identityWallet();if(wallet!==null&&(!["v013","v015"].includes(world)||typeof wallet!=="string"||!/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(wallet)))return false;queuedChat={text,wallet};return true;}};
 }

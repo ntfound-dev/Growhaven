@@ -41,3 +41,24 @@ test("verified push preserves server-stamped player ID and username for local bl
  eventHandler({type:"peer-update",world:"v013",room:0,visitor:{id:"d".repeat(64),x:1,z:1,chat:[2000,"Again",[7,"RealPlayer"]]}});
  assert.equal(visitors.find(v=>v.id==="d".repeat(64)).chat,undefined);p.stop();
 });
+
+test("report selection pins exact message and never substitutes a newer chat from the same sender",async()=>{
+ const {chatMessageKey}=await import("../../../app/village/chat-selection.mjs");
+ let push,visitors=[],requests=[];const transport={onEvent(fn){push=fn;},close(){},async send(body){requests.push(body);if(body.op==="report")return {status:"reported"};return {state:"ok",room:0,roomCount:1,visitors:[]};}};
+ const p=createPresence({world:"v013",transport,makeToken:()=>"a".repeat(64),onVisitors:v=>{visitors=v;}});p.start();await p.tick(0,0,0);
+ const id="b".repeat(64),evidence="abc."+"c".repeat(64);
+ const event={type:"peer-update",world:"v013",room:0,visitor:{id,x:1,z:1,chat:[1000,"First"],reportEvidence:evidence}};
+ push(event);const original=chatMessageKey(visitors[0]);
+ push({...event,visitor:{...event.visitor,chat:[2000,"Second"],reportEvidence:"def."+"d".repeat(64)}});
+ await assert.rejects(p.reportChat(original,"spam"));assert.equal(requests.filter(v=>v.op==="report").length,0);
+ assert.equal(p.blockChat(id,original),false);
+ const key=chatMessageKey(visitors[0]);assert.equal(await p.reportChat(key,"spam"),"reported");assert.equal(requests.at(-1).evidence,"def."+"d".repeat(64));p.stop();
+});
+test("socket report does not overlap heartbeat and stopping during report closes transport",async()=>{
+ const {chatMessageKey}=await import("../../../app/village/chat-selection.mjs");
+ let push,visitors=[],finish,closed=0,updates=0;
+ const transport={onEvent(fn){push=fn;},close(){closed++;},async send(body){if(body.op==="report")return new Promise(resolve=>{finish=resolve;});updates++;return {state:"ok",room:0,roomCount:1,visitors:[]};}};
+ const p=createPresence({world:"v013",transport,makeToken:()=>"a".repeat(64),onVisitors:v=>{visitors=v;}});p.start();await p.tick(0,0,0);
+ push({type:"peer-update",world:"v013",room:0,visitor:{id:"b".repeat(64),x:0,z:0,chat:[1000,"Message"],reportEvidence:"abc."+"c".repeat(64)}});
+ const pending=p.reportChat(chatMessageKey(visitors[0]),"spam");await p.tick(0,0,5000);assert.equal(updates,1);p.stop();assert.equal(closed,1);finish({status:"reported"});await pending;
+});

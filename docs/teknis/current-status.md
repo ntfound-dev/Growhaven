@@ -1,5 +1,9 @@
 # Release status
 
+## Realtime safety checkpoint — December 12, 2026 (WITA)
+
+Verified chat fixture revision: [3e42e7e](https://github.com/ntfound-dev/Growhaven/commit/3e42e7e28bc442967f2e1226ea1a222b414ae012). Frontend, Backend, API and Browser V0.1.3 passed; Browser was still running at inspection. Public production was separately observed READY at bf3c3ed. WebSocket, regional routing and verified chat remain local experiments; no public activation is authorized by these tests. Player capacity benchmarks are manual-only. See [multiplayer](multiplayer.md).
+
 ## Multiplayer and account linking — December 12, 2026 (WITA)
 
 Source revision: [b4d5b1d](https://github.com/ntfound-dev/Growhaven/commit/b4d5b1d95eb2668f3ff8ddb89c0f7855f2a1d48e).

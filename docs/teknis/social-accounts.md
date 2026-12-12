@@ -34,7 +34,7 @@ Set PLAYER_AUTH_ENABLED=true only in an isolated HTTPS environment after review.
 
 ## Provider adapters
 
-The internal server adapters construct authorization URLs and exchange codes at fixed official endpoints. Google and Telegram use RS256 ID-token signature verification against the provider JWKS, with issuer, audience, nonce and expiry checks. Telegram must be configured for RS256. Discord uses identify and X uses read-only user scopes; the adapters retrieve the immutable authenticated user ID. The provider token is transient and only the verified subject is returned. Redirects from outbound requests are rejected. The callback URI format is PLAYER_AUTH_ORIGIN + /api/social-callback?provider=NAME. This callback route has not yet been implemented; do not enable account linking. Live credentials and real callback tests are still required.
+The internal server adapters construct authorization URLs and exchange codes at fixed official endpoints. Google and Telegram use RS256 ID-token signature verification against the provider JWKS, with issuer, audience, nonce and expiry checks. Telegram must be configured for RS256. Discord uses identify and X uses read-only user scopes; the adapters retrieve the immutable authenticated user ID. The provider token is transient and only the verified subject is returned. Redirects from outbound requests are rejected. The callback URI format is PLAYER_AUTH_ORIGIN + /api/social-callback?provider=NAME. The callback route is implemented and gated by SOCIAL_LINK_ENABLED. Keep it disabled until live verification. Live credentials and real callback tests are still required.
 
 References: [Google OIDC](https://developers.google.com/identity/openid-connect/openid-connect), [Telegram OIDC](https://core.telegram.org/bots/telegram-login), [Discord OAuth](https://docs.discord.com/developers/topics/oauth2), [X OAuth PKCE](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code).
 
@@ -42,7 +42,7 @@ References: [Google OIDC](https://developers.google.com/identity/openid-connect/
 
 - Google OAuth/OIDC client; Telegram login client; Discord application; X OAuth 2.0 application. Each needs an exact registered HTTPS callback and a private server-side credential where required.
 - Verified wallet authentication compatible with the actual Adena API, trusted session lifecycle and CSRF protection.
-- Connect the internal provider adapters to callback routes; implement status and unlink, durable private Redis and secret rotation. Expose no public endpoint that accepts a browser-asserted subject or character.
+- Configure a durable private Redis instance and secret rotation. The API now supports status, link, callback and unlink; UI integration and live verification remain pending. Expose no public endpoint that accepts a browser-asserted subject or character.
 - Cross-release identity migration and revocation require an explicit policy.
 - Verify real provider callbacks and wallet proofs in a controlled environment before enabling UI.
 - Provider and wallet configuration are not present in this commit. Do not put secrets in source control or public chat.
@@ -50,3 +50,7 @@ References: [Google OIDC](https://developers.google.com/identity/openid-connect/
 References: [OAuth security BCP](https://www.rfc-editor.org/rfc/rfc9700.html), [Telegram login](https://core.telegram.org/bots/telegram-login), [Adena integration](https://docs.adena.app/integrations/detect-wallet).
 
 Tests: npm run test:backend and npm run test:frontend. The new backend unit tests cover all four binding keys, wrong-session/provider rejection, state replay and fail-closed verification. These are not live OAuth tests.
+
+## Social HTTP routes
+
+POST /api/social-accounts accepts status, link or unlink for the current verified V013 wallet; GET /api/social-callback consumes state bound to that session. Both require the configured HTTPS host and the existing auth rate limiter. The callback redirects only to the fixed launcher path; no token or authorization code is returned. Status and unlink check both HMAC indices atomically. Unlink removes the Growhaven association, not the external provider account or its authorization grant. Use a separate durable Redis service (SOCIAL_REDIS_REST_URL and SOCIAL_REDIS_REST_TOKEN), a stable SOCIAL_IDENTITY_SECRET of at least 32 bytes, and SOCIAL_LINK_ENABLED=false until audited. No provider credentials are committed. Existing link operations in flight can complete after unlink; do not initiate concurrent link/unlink operations. Real provider and Redis cluster compatibility remain to be verified.

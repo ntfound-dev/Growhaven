@@ -37,3 +37,23 @@ export async function bindVerifiedSocial({identity,character,secret,environment,
  if(!["linked","already-linked","subject-in-use","player-in-use","index-inconsistent"].includes(status))throw Error("Invalid identity store response");
  return {provider:identity.provider,linked:status==="linked"||status==="already-linked",status};
 }
+
+// Resolve the existing pair using the same key derivation as binding.
+// Read and delete both sides atomically, refusing inconsistent indices.
+const STATUS_SCRIPT=`
+local subject=redis.call("GET",KEYS[1])
+if not subject then return "unlinked" end
+if not string.match(subject,"^[0-9a-f]+$") or string.len(subject)~=64 then return "index-inconsistent" end
+local reverse=ARGV[1]..subject
+if redis.call("GET",reverse)~=ARGV[2] then return "index-inconsistent" end
+if ARGV[3]=="unlink" then redis.call("DEL",KEYS[1],reverse);return "unlinked" end
+return "linked"
+`;
+export async function manageSocialBinding({provider,character,secret,environment,store,operation="status"}){
+ if(!["status","unlink"].includes(operation)||typeof store!=="function")throw Error("Invalid social operation");
+ const command=socialBindingCommand({identity:{provider,subject:"unused"},character,secret,environment});
+ const subjectPrefix=command[3].slice(0,-64),playerKey=command[4],playerDigest=command[5];
+ const status=await store(["EVAL",STATUS_SCRIPT,1,playerKey,subjectPrefix,playerDigest,operation]);
+ if(!["linked","unlinked"].includes(status))throw Error("Social index unavailable");
+ return {provider,linked:status==="linked"};
+}

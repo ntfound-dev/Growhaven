@@ -48,3 +48,5 @@ export function createSocialProviderVerifier({env=process.env,fetcher=fetch,cloc
   return {provider,subject};
  };
 }
+
+export function socialProviderConfigured(provider,env=process.env){try{config(provider,env);return true;}catch{return false;}}

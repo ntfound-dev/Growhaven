@@ -10,7 +10,7 @@ export function mountCharacterStage({root,form}){
  function refresh(){const next=form.elements.gender.value;if(next!==gender){gender=next;fallback.src="./assets/farmer-"+gender+".webp";preview?.setGender(gender);}el("character-preview-name").textContent=el("username").value.trim()||"Your character";}
  function controls(){for(const b of buttons)b.disabled=!preview;}
  function sync(value=stage){
-  stage=value;const visible=stage&&doc.body.classList.contains("account-active");root.hidden=!visible;refresh();preview?.setVisible(visible);
+  stage=value;const visible=stage&&doc.body.classList.contains("account-active");root.hidden=!visible;if(visible)refresh();preview?.setVisible(visible);
   if(visible&&!loading&&!preview&&!failed){loading=import("../player/character-stage.mjs").then(({mountAvatarStage})=>{preview=mountAvatarStage(sceneRoot,{gender,reduced:motion.matches||doc.body.classList.contains("menu-reduced")});if(!preview){failed=true;hint.textContent="Character portrait";return;}fallback.hidden=true;preview.setVisible(stage&&doc.body.classList.contains("account-active"));}).catch(()=>{failed=true;hint.textContent="Character portrait";}).finally(()=>{loading=null;controls();});}
  }
  form.addEventListener("input",refresh);form.addEventListener("change",refresh);doc.addEventListener("growhaven-account-view",()=>sync());

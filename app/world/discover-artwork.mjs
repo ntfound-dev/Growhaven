@@ -57,7 +57,7 @@ function treasure(T){
  for(let i=0;i<9;i++){const coin=new T.Mesh(coinGeometry,gold);coin.position.set(5.5+(i%3)*.45,.08+Math.floor(i/3)*.11,2.0+(i%2)*.48);scene.add(coin);}
  const emblem=new T.Group();scene.add(emblem);emblem.position.set(5.8,1.15,1.6);emblem.rotation.set(.08,-.28,0);
  const disk=new T.Mesh(new T.CylinderGeometry(.9,.9,.17,48),gold);disk.rotation.x=Math.PI/2;emblem.add(disk);
- const rim=mesh(emblem,new T.TorusGeometry(.76,.045,8,48),0xffd78c,0,0,.10);
+ mesh(emblem,new T.TorusGeometry(.76,.045,8,48),0xffd78c,0,0,.10);
  box(emblem,0,-.08,.14,.10,.78,.035,0x87552e);
  for(const side of [-1,1]){const leaf=mesh(emblem,new T.SphereGeometry(.21,16,12),0x87552e,side*.22,.13,.14);leaf.scale.set(1.35,.62,.15);leaf.rotation.z=side*.55;}
  return scene;

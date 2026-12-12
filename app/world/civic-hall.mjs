@@ -78,7 +78,7 @@ export function buildCivicHall({T,station,scale=2.4,g,box,mesh,roof,obstacles,ma
  for(let i=0;i<12;i++){const a=i*Math.PI/6;const tick=box(tower,Math.sin(a)*.36,6.27+Math.cos(a)*.36,.99,.033,.075,.025,wood);tick.rotation.z=-a;}
  const minute=new T.Group(),hour=new T.Group();for(const hand of [minute,hour]){hand.position.set(0,6.27,1.01);tower.add(hand);}
  box(minute,0,.13,0,.033,.28,.035,wood);box(hour,0,.09,0,.055,.19,.04,wood);
- const updateClock=()=>{const now=new Date();minute.rotation.z=-now.getMinutes()*Math.PI/30;hour.rotation.z=-(now.getHours()%12+now.getMinutes()/60)*Math.PI/6;};updateClock();
+ let lastMinute=-1;const updateClock=()=>{const now=new Date(),stamp=Math.floor(now.getTime()/60000);if(stamp===lastMinute)return;lastMinute=stamp;minute.rotation.z=-now.getMinutes()*Math.PI/30;hour.rotation.z=-(now.getHours()%12+now.getMinutes()/60)*Math.PI/6;};updateClock();
  // One open public lobby, with a central aisle to the existing exchange.
  const counter=(cx,cz,cw)=>{box(g,cx,.57,cz,cw,1.05,.72,wood);box(g,cx,1.13,cz,cw+.12,.12,.87,trim);block(cx,cz,cw+.12,.87);};
  counter(-1.57,-1.38,2.0);counter(1.57,-1.38,2.0);

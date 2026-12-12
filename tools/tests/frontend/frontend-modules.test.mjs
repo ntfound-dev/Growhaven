@@ -5,7 +5,6 @@ import {createSceneMeshes} from "../../../app/world/scene-meshes.mjs";
 import {surfaceTexture,makeRoadGeometry} from "../../../app/world/farm-terrain.mjs";
 import {farmRoads} from "../../../app/world/layout.mjs";
 import {rect} from "../../../app/world/rooms.mjs";
-import {moveVillage} from "../../../app/village/village-movement.mjs";
 import {createVillageSession} from "../../../app/chain/village-session.mjs";
 import {createVillageSession as publicSession} from "../../../app/village/village-trade.mjs";
 import {productionActions,journalFieldRows} from "../../../app/player/journal-model.mjs";

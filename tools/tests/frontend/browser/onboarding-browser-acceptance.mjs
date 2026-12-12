@@ -87,7 +87,15 @@ try{
   assert.equal(await page.locator(".shell").isVisible(),false);assert.equal(await page.locator("#menu-play").isVisible(),true);assert.equal(await page.locator("#menu-village").isVisible(),true);assert.equal(await page.locator(".menu-dock").isVisible(),true);
   const layout=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth,dock:document.querySelector(".menu-dock").getBoundingClientRect().toJSON()}));assert.ok(layout.scroll<=layout.w+1&&layout.dock.left>=0&&layout.dock.right<=layout.w+1,JSON.stringify(layout));
   await page.locator("#menu-next").click();await page.waitForFunction(()=>document.querySelector("[data-slide=\"1\"]").getAttribute("aria-current")==="true");assert.equal(await page.locator("#main-menu [data-menu-dialog=menu-region]").count(),0);await page.locator(".menu-dock [data-menu-dialog=menu-guide]").click();await page.locator("#menu-guide").waitFor({state:"visible"});await page.locator("#menu-guide form button").click();await page.locator("#menu-guide").waitFor({state:"hidden"});
-  await page.screenshot({path:out+"/"+viewport.width+"-main-menu.png",animations:"disabled"});await page.locator("#menu-play").click();assert.equal(writes,0);await page.locator("#connect:not(:disabled)").waitFor({state:"visible"});assert.equal(connections,0);
+  await page.screenshot({path:out+"/"+viewport.width+"-main-menu.png",animations:"disabled"});
+  // Reproduce a slow module download; controls must be disabled until their handlers exist.
+  let releaseController;const controllerGate=new Promise(resolve=>{releaseController=resolve;});
+  let controllerRequested;const requested=new Promise(resolve=>{controllerRequested=resolve;});
+  const controllerRoute="**/pages/onboarding-v012.mjs";
+  await page.route(controllerRoute,async route=>{controllerRequested();await controllerGate;await route.continue();});
+  try{await page.locator("#menu-play").click();await requested;assert.equal(await page.locator("#connect").isDisabled(),true);assert.equal(await page.locator('[data-wallet-mode="register"]').isDisabled(),true);assert.equal(await page.locator('[data-wallet-mode="signin"]').isDisabled(),true);assert.equal(await page.locator("#account-setup").getAttribute("aria-busy"),"true");assert.equal(writes,0);assert.equal(connections,0);}
+  finally{releaseController();}
+  await page.locator('#account-setup[data-controller="ready"] #connect:not(:disabled)').waitFor({state:"visible"});await page.unroute(controllerRoute);assert.equal(connections,0);
   await page.locator('[data-wallet-mode="register"]').click();assert.match(await page.locator("#wallet-mode-title").textContent(),/Create your adventurer/);assert.equal(await page.locator('[data-wallet-mode="register"]').getAttribute("aria-pressed"),"true");assert.equal(connections,0);
   await page.locator("#connect").click();await page.locator("#create").waitFor({state:"visible"});assert.equal(connections,1);assert.equal(writes,0);
   assert.equal(await page.locator("#roles button:disabled").count(),4);

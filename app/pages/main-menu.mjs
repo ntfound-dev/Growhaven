@@ -36,7 +36,7 @@ async function route(){
  const account=accountRoute();menu.hidden=account;shell.hidden=!account;
  document.body.classList.toggle("menu-active",!account);document.body.classList.toggle("account-active",account);
  syncLandscape();document.dispatchEvent(new Event("growhaven-account-view"));
- if(account){if(!accountPromise)accountPromise=import("./onboarding-v012.mjs").catch(error=>{console.warn("Account entry",error);$("status").textContent="Unable to load account setup. Reload to try again.";accountPromise=null;});await accountPromise;}
+ if(account){if(!accountPromise){$("account-setup").setAttribute("aria-busy","true");accountPromise=import("./onboarding-v012.mjs").catch(error=>{console.warn("Account entry",error);$("status").textContent="Unable to load account setup. Reload to try again.";accountPromise=null;}).finally(()=>$("account-setup").removeAttribute("aria-busy"));}await accountPromise;}
 }
 window.addEventListener("hashchange",()=>void route());
 window.addEventListener("pagehide",e=>{scene?.setVisible(false);if(!e.persisted)scene?.dispose();});

@@ -137,6 +137,7 @@ for(const b of document.querySelectorAll("[data-act]"))b.onclick=()=>submit(b.da
 for(const b of document.querySelectorAll("[data-role]"))b.onclick=()=>{if(b.disabled)return;selectedRole=b.dataset.role;render();};
 el("choose-role").onclick=()=>{if(!el("choose-role").disabled&&selectedRole)void submit("SelectProfession",[selectedRole]);};
 setInterval(render,1000);render();
+el("account-setup").dataset.controller="ready";
 // Read-only resume: never request wallet permission or submit a transaction automatically.
 void run(async()=>{try{scope=await api.resume();}catch(e){resumeError(e);return;}if(api.pending(scope)){await checkPending();if(scope&&api.pending(scope))await sync();}else await sync();}).then(()=>{if(!params.has("social"))return;const result=params.get("social"),url=new URL(location.href);url.searchParams.delete("social");url.hash="account-setup";history.replaceState(null,"",url);if(p?.character&&scope&&!el("social-sheet").open){openSocial();el("social-callback-status").textContent=menuText(result==="linked"?"socialReturned":"socialFailed");el("social-callback-status").hidden=false;}});
 function resumePending(){if(busy||!scope||document.hidden)return;const pending=api.pending(scope);if(pending?.state==="hash"||pending?.correlation)void run(checkPending);}

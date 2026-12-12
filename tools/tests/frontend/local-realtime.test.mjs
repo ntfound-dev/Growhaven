@@ -22,3 +22,13 @@ test("presence consumes only valid room events and keeps anonymous chat safety",
  callback(event);assert.equal(visitors[0].chat[1],"Hi");assert.equal(presence.blockChat(id),true);assert.equal(visitors[0].chat,undefined);
  callback({type:"peer-left",world:"v013",room:0,id});assert.equal(visitors.length,0);presence.stop();
 });
+
+test("closing a connecting socket settles its request and cannot close the replacement later",async()=>{
+ class Fake extends EventTarget{readyState=0;send(){queueMicrotask(()=>this.dispatchEvent(new MessageEvent("message",{data:'{"status":200,"body":{"state":"ok"}}'})));}close(){this.readyState=3;}}
+ const sockets=[],transport=createLocalRealtimeTransport({timeout:60,socketFactory:()=>{const ws=new Fake();sockets.push(ws);return ws;}});
+ const a={op:"update",world:"v013",token:"a".repeat(64),x:0,z:0},b={...a,token:"b".repeat(64)};
+ const first=transport.send(a);const rejected=assert.rejects(first,/closed/);transport.close();await rejected;
+ const second=transport.send(b);sockets[1].readyState=1;sockets[1].dispatchEvent(new Event("open"));await second;
+ await transport.send({...a,op:"leave"});assert.equal(sockets[1].readyState,1);
+ await new Promise(resolve=>setTimeout(resolve,80));assert.equal(sockets[1].readyState,1);await transport.send(b);transport.close();
+});

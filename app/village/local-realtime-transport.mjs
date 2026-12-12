@@ -1,21 +1,22 @@
 // Explicit local experiment. Never connect to a user-supplied host or use
 // this anonymous gateway on a deployed site.
 export function localRealtimeRequested(url){
- try{const u=new URL(url);return u.origin==="http://127.0.0.1:4173"&&u.searchParams.get("realtime")==="local"&&u.searchParams.get("realm")==="v013"&&!u.searchParams.has("estate");}catch{return false;}
+ try{const u=new URL(url);return u.origin==="http://127.0.0.1:4173"&&u.pathname==="/app/village.html"&&u.searchParams.get("realtime")==="local"&&u.searchParams.get("realm")==="v013"&&!u.searchParams.has("estate");}catch{return false;}
 }
 export function createLocalRealtimeTransport({socketFactory=url=>new WebSocket(url),timeout=4500}={}){
- let socket=null,opening=null,pending=null,listener=()=>{},generation=0,scope=null;
+ let socket=null,opening=null,pending=null,listener=()=>{},generation=0,scope=null,cancelOpening=null;
  function fail(error){
   const task=pending;pending=null;if(task){clearTimeout(task.timer);task.reject(error);}
  }
- function close(){generation++;const ws=socket;socket=null;opening=null;scope=null;fail(Error("Local realtime closed"));try{ws?.close();}catch{}}
+ function close(){generation++;const ws=socket,cancel=cancelOpening;socket=null;opening=null;cancelOpening=null;scope=null;cancel?.(Error("Local realtime closed"));fail(Error("Local realtime closed"));try{ws?.close();}catch{}}
  function connect(){
   if(socket?.readyState===1)return Promise.resolve(socket);
   if(opening)return opening;
   const stamp=generation,ws=socketFactory("ws://127.0.0.1:4175/presence");socket=ws;
   opening=new Promise((resolve,reject)=>{
-   let settled=false;const timer=setTimeout(()=>{finish(Error("Local realtime timeout"));close();},timeout);
-   function finish(error){if(settled)return;settled=true;clearTimeout(timer);if(error)reject(error);else resolve(ws);}
+   let settled=false;const timer=setTimeout(()=>{finish(Error("Local realtime timeout"));if(stamp===generation)close();},timeout);
+   function finish(error){if(settled)return;settled=true;clearTimeout(timer);if(stamp===generation)cancelOpening=null;if(error)reject(error);else resolve(ws);}
+   cancelOpening=finish;
    ws.addEventListener("open",()=>{if(stamp!==generation){finish(Error("Local realtime closed"));return;}finish();});
    ws.addEventListener("error",()=>{finish(Error("Local realtime unavailable"));if(stamp===generation)close();});
    ws.addEventListener("close",()=>{finish(Error("Local realtime disconnected"));if(stamp===generation)close();});
@@ -35,7 +36,7 @@ export function createLocalRealtimeTransport({socketFactory=url=>new WebSocket(u
  }
  async function send(body){
   if(body.world!=="v013"||body.identityWallet!==undefined||body.estateOwner!==undefined||!["update","leave"].includes(body.op))throw Error("Local realtime supports anonymous V013 village only");
-  if(body.op==="leave"&&(!socket||scope!==body.token)){close();return {state:"left",visitors:[]};}
+  if(body.op==="leave"&&(!socket||scope!==body.token))return {state:"left",visitors:[]};
   if(scope!==null&&scope!==body.token)close();
   if(pending)throw Error("Local realtime request already pending");
   scope=body.token;const stamp=generation,ws=await connect();

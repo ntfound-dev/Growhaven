@@ -25,7 +25,7 @@ export function createPresence({send=async body=>{
  transport?.onEvent(acceptEvent);
  function stop(notify=true){
   const old=token,ticket=roomTicket;token=null;roomTicket=null;queuedChat=null;generation++;nextAt=0;assignedRoom=null;latest=[];onVisitors([]);onChat(null);
-  if(old){if(transport&&inflight)transport.close();else void Promise.resolve().then(()=>scoped({op:"leave",token:old,...(ticket?{roomTicket:ticket}:{})})).catch(()=>transport?.close());}
+  if(old){if(transport&&inflight)transport.close();else if(transport){void scoped({op:"leave",token:old,...(ticket?{roomTicket:ticket}:{})}).catch(()=>{});}else void Promise.resolve().then(()=>scoped({op:"leave",token:old,...(ticket?{roomTicket:ticket}:{})})).catch(()=>{});}
   if(notify)onStatus("Solo · presence off");
  }
  function start(){if(token)return;token=makeToken();generation++;nextAt=0;onStatus("Joining shared village…");}

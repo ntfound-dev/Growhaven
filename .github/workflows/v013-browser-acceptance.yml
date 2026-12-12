@@ -10,6 +10,8 @@ on:
       - 'tools/tests/frontend/browser/v013-browser-acceptance.mjs'
       - 'tools/tests/frontend/browser/onboarding-browser-acceptance.mjs'
       - 'tools/tests/frontend/browser/v013-panel-acceptance.mjs'
+      - 'tools/tests/frontend/browser/local-realtime-acceptance.mjs'
+      - 'server/realtime/**'
       - '.github/workflows/v013-browser-acceptance.yml'
 permissions:
   contents: read
@@ -20,6 +22,12 @@ jobs:
   route-proof:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
+    services:
+      redis:
+        image: redis:7.4.2-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,6 +46,7 @@ jobs:
           node tools/tests/frontend/browser/onboarding-browser-acceptance.mjs
           node tools/tests/frontend/browser/v013-browser-acceptance.mjs
           node tools/tests/frontend/browser/v013-panel-acceptance.mjs
+          node tools/tests/frontend/browser/local-realtime-acceptance.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

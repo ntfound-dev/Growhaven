@@ -1,4 +1,4 @@
-import {livestockApproach,livestockCourtLayout} from "./livestock-layout.mjs?rev=trade-hall";
+import {livestockApproach,livestockCourtLayout} from "./livestock-layout.mjs?rev=trade-hall-west";
 // Scene positions and interaction radii share the same data. No economic state here.
 export const VILLAGE_PORTAL=Object.freeze({x:0,z:13.4});
 export const FULL_VILLAGE_PORTAL=Object.freeze({x:0,z:24.65});

@@ -1,9 +1,9 @@
 import {rect} from "../world/rooms.mjs";
 
-// Public livestock trading hall. Local +Z is the customer frontage.
+// Public livestock trading hall. Local +Z faces the west approach from town.
 // Coordinates are scene units; station coordinates are scaled only at the boundary.
 export const LIVESTOCK_HALL=Object.freeze({
- x:18,z:12,yaw:0,width:9.4,depth:5.4,roofOverhang:.35,approachDistance:4.1,courtRadius:7,
+ x:18,z:12,yaw:-Math.PI/2,width:9.4,depth:5.4,roofOverhang:.35,approachDistance:4.1,courtRadius:7,
  counters:Object.freeze([{x:-2.9,label:"Animals & Bees"},{x:0,label:"Player Market"},{x:2.9,label:"Ranch & Land"}].map(Object.freeze))
 });
 export function livestockStation(base,scale){const {x,z,yaw}=LIVESTOCK_HALL;return Object.freeze({...base,x:x/scale,z:z/scale,yaw,livestockYard:true});}

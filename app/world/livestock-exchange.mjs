@@ -1,4 +1,4 @@
-import {LIVESTOCK_HALL,livestockBounds} from "../village/livestock-layout.mjs?rev=trade-hall";
+import {LIVESTOCK_HALL,livestockBounds} from "../village/livestock-layout.mjs?rev=trade-hall-west";
 import {markNightEmitter} from "./night-lighting.mjs";
 
 const PALETTE=Object.freeze({stone:0xb6ac99,plaster:0xe4d4b1,wood:0x6f4c33,oak:0xb58a57,roof:0xa76549,iron:0x4c514b,glass:0x8ca6a0});

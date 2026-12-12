@@ -402,15 +402,20 @@ test("Civic Hall has a real lobby, safe double doors and a clear central aisle",
 test("Civic Hall camera keeps character body in view across the lobby and phone rotation",()=>{const h={x:16.8,z:-20.4,w:6.2,d:4.8};for(const aspect of [.40,.55,1,2.2])for(const dx of [-2,0,2])for(const dz of [-1.8,0,1.8]){const x=h.x+dx,z=h.z+dz,c=civicHallCamera(h,x,z,aspect),camera=new T.PerspectiveCamera(49,aspect,.1,150);camera.zoom=1.08;camera.updateProjectionMatrix();camera.position.set(c.x,c.y,c.z+c.offsetZ);camera.lookAt(c.x,c.lookY,c.z);camera.updateMatrixWorld();for(const y of [.1,1.8]){const p=new T.Vector3(x,y,z).project(camera);assert.ok(Math.abs(p.x)<.95&&Math.abs(p.y)<.95);}}});
 
 import {buildLivestockExchange} from "../../../app/world/livestock-exchange.mjs";
-import {LIVESTOCK_HALL,livestockApproach,livestockBounds} from "../../../app/village/livestock-layout.mjs";
+import {LIVESTOCK_HALL,livestockStation,livestockApproach,livestockBounds,livestockPoint} from "../../../app/village/livestock-layout.mjs";
 test("single livestock hall matches its collision, faces the customer path and has no display pens",()=>{
- const ctx=sceneFixture(),station={x:7.5,z:5,yaw:0},g=ctx.group(18,12),obstacles=[];
+ const ctx=sceneFixture(),station=livestockStation({id:"assets"},2.4),g=ctx.group(18,12),obstacles=[];
  const result=buildLivestockExchange({...ctx,g,station,roof:createGableRoof(ctx.T,ctx.mesh),obstacles});
  assert.equal(g.userData.building,"livestock-trading-hall");assert.equal(result.counterCount,3);assert.equal(result.roofTiles,252);
  assert.deepEqual(obstacles,[livestockBounds(station,2.4)]);assert.equal(g.rotation.y,station.yaw);
  const p=livestockApproach(station,2.4),arrive=moveVillage(10.5,p.z,p.x-10.5,0,obstacles,26.4);
  assert.ok(Math.abs(arrive.x-p.x)<.01);
- const front=moveVillage(p.x,p.z+2,0,-2,obstacles,26.4);assert.ok(Math.abs(front.z-p.z)<.01);
- const blocked=moveVillage(p.x,p.z,0,-5,obstacles,26.4);assert.ok(blocked.z>=12+LIVESTOCK_HALL.depth/2);
+ const front=moveVillage(p.x-2,p.z,2,0,obstacles,26.4);assert.ok(Math.abs(front.x-p.x)<.01);
+ const stop=moveVillage(p.x,p.z,5,0,obstacles,26.4);assert.ok(stop.x<=18-LIVESTOCK_HALL.depth/2);
+ const face=livestockPoint(station,2.4,0,LIVESTOCK_HALL.depth/2);
+ assert.ok(face.x<18&&p.x<face.x);assert.ok(Math.abs(face.z-p.z)<1e-8);
+ g.updateMatrixWorld(true);const normal=new ctx.T.Vector3(0,0,1).transformDirection(g.matrixWorld);
+ assert.ok(normal.x<-.999&&Math.abs(normal.z)<1e-8);
+ assert.ok(Math.abs(stop.z-p.z)<1e-8);
  assert.ok(obstacles[0].maxX<26.4);
 });

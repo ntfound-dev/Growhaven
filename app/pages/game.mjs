@@ -1,3 +1,4 @@
+import {batchEstateDecor} from "../world/estate-static-batches.mjs";
 import {soundscape,cue} from "../ui/scene-audio.mjs";
 import {landscapeProfile} from "../world/landscape-profile.mjs";
 import {createFarmFoodModels} from "../world/farm-food-models.mjs";
@@ -153,12 +154,15 @@ for(let i=0;i<38;i++){const x=-25+rand()*50,z=-25+rand()*50;if(!inBorderBand(x,z
 const houses=[],obstacles=boundaryRects();
 const woodTrees=TREES.map((v,i)=>({...v,...tree(v.x,v.z,i+1)}));
 // Independent decoration seed: do not move gameplay grass, crops or trees.
+const shrubGroups=[];
 const shrubRandom=seeded(7291);for(let i=0,n=0;i<120&&n<24;i++){
  const x=(shrubRandom()-.5)*49,z=(shrubRandom()-.5)*49;
  if(!inBorderBand(x,z)||!landscapeClear(x,z,1,fullMode)||TREES.some(t=>Math.hypot(x-t.x,z-t.z)<2)||GRASS_PATCHES.some(t=>Math.hypot(x-t.x,z-t.z)<1.8))continue;
  if(fullMode&&blocked(x,z,[...ranchLandscapeRects(ROADS,HOUSES),...(v013Mode?annexClearance():[])],1))continue;
- const shrub=group(x,z);shrub.rotation.y=shrubRandom()*6.28;buildShrub(T,shrub,mesh,.65+shrubRandom()*.35,n++);
+ const shrub=group(x,z);shrubGroups.push(shrub);shrub.rotation.y=shrubRandom()*6.28;buildShrub(T,shrub,mesh,.65+shrubRandom()*.35,n++);
 }
+for(const shrub of shrubGroups)shrub.updateMatrixWorld(true);
+batchEstateDecor(T,group(0,0),shrubGroups);
 const cover=groundCoverSites({edge:25,count:mobileRender?32:48,clear:(x,z,r)=>landscapeClear(x,z,r+.25,fullMode)&&(!fullMode||!blocked(x,z,[...ranchLandscapeRects(ROADS,HOUSES),...(v013Mode?annexClearance():[])],r+.25))&&TREES.every(t=>Math.hypot(x-t.x,z-t.z)>r+1)&&GRASS_PATCHES.every(t=>Math.hypot(x-t.x,z-t.z)>r+1.2)});
  buildGroundCover(T,group(0,0),cover);
  // A low continuous timber boundary is aligned to the movement collider, not to the old invisible clamp.

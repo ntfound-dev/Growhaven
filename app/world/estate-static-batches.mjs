@@ -14,7 +14,7 @@ export function batchEstateDecor(T,scene,roots){
   const first=members[0],batch=new T.InstancedMesh(first.geometry,first.material,members.length);
   batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;batch.renderOrder=first.renderOrder;
   const inverse=scene.matrixWorld.clone().invert(),matrix=new T.Matrix4(),discard=new Set();
-  for(const [i,m] of members.entries()){matrix.multiplyMatrices(inverse,m.matrixWorld);batch.setMatrixAt(i,matrix);if(m.geometry!==first.geometry)discard.add(m.geometry);}
+  for(const [i,m] of members.entries()){matrix.multiplyMatrices(inverse,m.matrixWorld);batch.setMatrixAt(i,matrix);if(m.geometry!==first.geometry&&!m.geometry.userData?.sharedPrimitive)discard.add(m.geometry);}
   batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.computeBoundingBox();
   scene.add(batch);for(const m of members)m.removeFromParent();for(const g of discard)g.dispose();
   saved+=members.length-1;batches++;

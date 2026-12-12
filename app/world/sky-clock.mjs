@@ -6,9 +6,11 @@ export function localHour(date=new Date()){return date.getHours()+date.getMinute
 const phases=[
  {hour:0,zenith:0x10233f,horizon:0x34445d,ground:0x253943,sun:0,ambient:1.05,tint:0xa5bde8},
  {hour:5,zenith:0x253b63,horizon:0x906e82,ground:0x5f655f,sun:.12,ambient:1.12,tint:0xb9b9ec},
+ {hour:5.5,zenith:0x545e8c,horizon:0xf39b85,ground:0x827677,sun:.56,ambient:1.17,tint:0xffb08d},
  {hour:6,zenith:0x7197be,horizon:0xffc385,ground:0x9ba784,sun:1.35,ambient:1.22,tint:0xffce99},
  {hour:8,zenith:0x68abd7,horizon:0xddebdc,ground:0xa5bc94,sun:2.55,ambient:1.85,tint:0xffeed6},
  {hour:16,zenith:0x70aed5,horizon:0xe7ebd7,ground:0xb0bd91,sun:2.55,ambient:1.85,tint:0xffebd0},
+ {hour:17.25,zenith:0x779ecb,horizon:0xffd49b,ground:0xb69b69,sun:1.96,ambient:1.56,tint:0xffcd94},
  {hour:18,zenith:0x776eaa,horizon:0xffaf72,ground:0x938d76,sun:1.20,ambient:1.18,tint:0xffbb80},
  {hour:19,zenith:0x243353,horizon:0x64546f,ground:0x435060,sun:.12,ambient:1.08,tint:0xb6b8e8},
  {hour:21,zenith:0x10233f,horizon:0x34445d,ground:0x253943,sun:0,ambient:1.05,tint:0xa5bde8},

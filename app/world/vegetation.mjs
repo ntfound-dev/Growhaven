@@ -73,7 +73,7 @@ export function buildTreeTrunk(T,root,mesh,kind,variant=0){
 export function buildShrub(T,group,mesh,scale=1,variant=0){
  const colors=variant%2?[0x4c7948,0x689659,0x96b974]:[0x557740,0x7c994e,0xa3b760];
  for(const [x,y,z,r,i] of [[-.31,.28,0,.42,0],[.27,.35,.08,.49,1],[0,.51,-.12,.43,2]]){
-  const m=mesh(group,new T.IcosahedronGeometry(r*scale,1),colors[i],x*scale,y*scale,z*scale);m.scale.set(1.1,.82,1);
+  const m=mesh(group,new T.IcosahedronGeometry(r,1),colors[i],x*scale,y*scale,z*scale);m.scale.set(1.1*scale,.82*scale,scale);
  }
 }
 

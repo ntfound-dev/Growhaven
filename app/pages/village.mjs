@@ -8,6 +8,7 @@ import {buildCivicHall,civicHallCamera} from "../world/civic-hall.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
 import {quiltCoverage} from "../world/bed-quilt.mjs";
+import {createSceneMeshes} from "../world/scene-meshes.mjs";
 import {soundscape,cue} from "../ui/scene-audio.mjs";
 import {createReach,workEnvelope} from "../player/work-contact.mjs";
 import {updateFarmWalk} from "../player/farm-walk-motion.mjs";
@@ -251,9 +252,7 @@ async function startScene(){
  const renderer=new T.WebGLRenderer({antialias:true});const mobileRender=matchMedia("(pointer:coarse)").matches,renderBudget=createRenderBudget(renderer,{mobile:mobileRender,dpr:devicePixelRatio});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.domElement.tabIndex=-1;el("village-scene").append(renderer.domElement);
  const camera=new T.PerspectiveCamera(49,1,.1,150),hemi=new T.HemisphereLight(0xfff1d8,0x657b55,2);scene.add(hemi);
  const sun=new T.DirectionalLight(0xffefd4,2.2);sun.position.set(-26,39,19);sun.castShadow=true;sun.shadow.mapSize.set(mobileRender?1024:1536,mobileRender?1024:1536);sun.shadow.bias=-.0004;Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.5,far:100});scene.add(sun);mountGraphics(renderBudget,renderer,sun,{mobile:mobileRender,host:hud.graphicsHost});hud.bindPortrait(createCharacterPortrait(T,renderer));
- const mats=new Map();function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.9}));return mats.get(c);}
- function mesh(parent,g,c,x,y,z){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
- const box=(p,x,y,z,w,h,d,c)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z);
+ const {box,mesh,mat}=createSceneMeshes(T);
  // Physical village: 52.8 x 52.8 walkable units; the old square was 22 x 22.
  let seed=49371;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -715,7 +714,7 @@ async function startScene(){
  const composer=estate?null:mountLocalChat(document.querySelector(".presence-card"),{client:()=>presence,onIdentity:v013&&!localRealtime?value=>{verifiedChat=value;}:null,onMute:value=>{chatMuted=value;if(value)for(const v of visitors.values())v.chat?.clear();}});
  function updateVisitors(list){
   const ids=new Set(list.map(v=>v.id));
-  for(const [id,v] of visitors)if(!ids.has(id)){v.chat?.clear();v.adornments?.destroy();scene.remove(v.node);v.node.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.userData.presenceMaterial)o.material.dispose();});visitors.delete(id);}
+  for(const [id,v] of visitors)if(!ids.has(id)){v.chat?.clear();v.adornments?.destroy();scene.remove(v.node);v.node.traverse(o=>{if(o.geometry&&!o.geometry.userData.sharedPrimitive)o.geometry.dispose();if(o.userData.presenceMaterial)o.material.dispose();});visitors.delete(id);}
   for(const v of list){
    let remote=visitors.get(v.id);
    if(!remote){const node=new T.Group(),rig=character(node,0x798eae);node.position.set(worldPos(v.x),0,worldPos(v.z));scene.add(node);remote={node,rig,x:worldPos(v.x),z:worldPos(v.z)};visitors.set(v.id,remote);}

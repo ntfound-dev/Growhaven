@@ -1,0 +1,47 @@
+name: Benchmarks Multiplayer
+on:
+  workflow_dispatch:
+    inputs:
+      players:
+        description: Number of synthetic players
+        required: true
+        type: choice
+        default: '1000'
+        options:
+          - '1000'
+          - '10000'
+          - '100000'
+          - '1000000'
+permissions:
+  contents: read
+concurrency:
+  group: multiplayer-benchmark-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  presence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      redis:
+        image: redis:7.4.2-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run selected loopback benchmark
+        env:
+          BENCHMARK_PLAYERS: ${{ inputs.players }}
+        run: |
+          set -euo pipefail
+          mkdir -p benchmark-results
+          node tools/tests/benchmarks/multiplayer/presence-scale.mjs | tee benchmark-results/presence.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: presence-${{ inputs.players }}
+          path: benchmark-results/
+          retention-days: 14

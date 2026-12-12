@@ -1,3 +1,4 @@
+import {createSessionLease} from "./session-lease.mjs";
 import {presenceRoom} from "../village-presence.mjs";
 import {WebSocketServer,WebSocket} from "ws";
 import {createServer} from "node:http";
@@ -34,9 +35,9 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
   wss.handleUpgrade(req,socket,head,ws=>wss.emit("connection",ws,req));
  });
  wss.on("connection",(ws,req)=>{
-  let identity=null,busy=false,alive=true,lastActivity=Date.now(),assignedRoom=null,roomTicket=null;
+  let identity=null,busy=false,alive=true,lastActivity=Date.now(),assignedRoom=null,roomTicket=null,lease=null;
   active.add(ws);ws.on("error",()=>ws.terminate());ws.on("pong",()=>{alive=true;});
-  ws.on("close",()=>{active.delete(ws);detach(ws);if(identity!==null&&identities.get(identity)===ws)identities.delete(identity);});
+  ws.on("close",()=>{active.delete(ws);detach(ws);if(identity!==null&&identities.get(identity)===ws)identities.delete(identity);if(!busy)void lease?.release().catch(()=>{});});
   function send(value){
    if(ws.readyState!==WebSocket.OPEN)return;
    if(ws.bufferedAmount>MAX_BUFFER){ws.terminate();return;}
@@ -52,12 +53,14 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
     if(!input||typeof input!=="object"||Array.isArray(input)||!["update","leave"].includes(input.op)||typeof input.token!=="string"||!/^[a-f0-9]{64}$/.test(input.token)||!["legacy","v013"].includes(input.world??"legacy")||input.estateOwner!==undefined||input.identityWallet!==undefined)throw Error("Unsupported local scope");
     const scope=JSON.stringify([input.token,input.world??"legacy"]);
     if(identity!==null&&identity!==scope||identity===null&&input.op!=="update")throw Error("Invalid socket identity");
-    if(identity===null){if(identities.has(scope))throw Error("Visitor already connected");identities.set(scope,ws);identity=scope;ws.visitorId=presenceRoom(input.token,1).id;}
+    if(identity===null){if(identities.has(scope))throw Error("Visitor already connected");identities.set(scope,ws);identity=scope;ws.visitorId=presenceRoom(input.token,1).id;if(eventBus)lease=createSessionLease({store,world:input.world??"legacy",visitor:ws.visitorId});}
     if(roomTicket){if(input.roomTicket!==undefined&&input.roomTicket!==roomTicket)throw Error("Room ticket mismatch");input.roomTicket=roomTicket;}
     else if(input.roomTicket!==undefined)throw Error("Initial ticket unavailable in local prototype");
    }catch{ws.close(1008,"Invalid presence request");return;}
    busy=true;lastActivity=Date.now();
    try{
+    if(lease&&!await lease.refresh()){ws.close(1008,"Visitor already connected");return;}
+    if(ws.readyState!==WebSocket.OPEN)return;
     let status=500;let payload=null;
     // The real loopback origin has already been checked at upgrade. Adapt it
     // to the existing handler, exactly like the local HTTP test harness.
@@ -77,7 +80,7 @@ export function createLocalPresenceGateway({store,clock=Date.now,roomCount=64,ma
      }else send({status,body:payload});
     }
    }catch{send({status:503,body:{error:"Presence unavailable"}});}
-   finally{busy=false;}
+   finally{busy=false;if(ws.readyState!==WebSocket.OPEN)void lease?.release().catch(()=>{});}
   });
   ws.health=()=>{if(!alive||Date.now()-lastActivity>IDLE_MS||ws.bufferedAmount>MAX_BUFFER){ws.terminate();return;}alive=false;ws.ping();};
  });

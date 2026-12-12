@@ -9,9 +9,10 @@ Tests are grouped by the boundary they exercise, not by the release number.
 | backend/ | Server logic and Redis persistence | npm run test:backend |
 | backend/integration/ | Real Redis tests | npm run test:backend:integration |
 | api/ | HTTP handlers and permission boundaries | npm run test:api |
-| api/integration/ | Loopback HTTP load with local Redis | npm run test:api:integration |
+| api/integration/ | Functional HTTP integration with local Redis | npm run test:api:integration |
 | contracts/ | Release models, source locks and contract compatibility checks | npm run test:contracts |
 | contracts/gno/ | Gno runtime smoke tests and release safety checks | Contracts workflows |
+| benchmarks/multiplayer/ | Manual synthetic player capacity and latency | Benchmarks Multiplayer |
 | benchmarks/gno/v013/ | Contract index scaling benchmarks | Benchmarks V0.1.3 |
 | fixtures/ | Test data, Redis helper and retired UI regression fixtures | Not a standalone suite |
 
@@ -58,3 +59,5 @@ The 555 JavaScript tests are not equivalent to a complete Gno runtime or live de
 
 
 Follow-up on caa711c: [Frontend](https://github.com/ntfound-dev/Growhaven/actions/runs/48736608778), [Browser](https://github.com/ntfound-dev/Growhaven/actions/runs/48736608744) and [Browser V0.1.3](https://github.com/ntfound-dev/Growhaven/actions/runs/48736608864) passed. Historical receipt verification is separate from current source and still requires live RPC evidence.
+
+Multiplayer capacity workloads are manual only. In Actions choose **Benchmarks Multiplayer**, Run workflow, and select 1000, 10000, 100000 or 1000000 players. The benchmark uses a disposable local Redis and loopback HTTP; no production calls. The clock is injected for join/heartbeat phases, but Redis TTL is real, and a resident-count mismatch fails rather than claiming a population that expired. Large runs can exceed the runner capacity or time limit; no sustained concurrency claim. Original 1000-player Redis and HTTP fixtures are preserved in benchmarks/multiplayer (run explicitly with `node --test tools/tests/benchmarks/multiplayer/*test.mjs`). The automatic integration suites do not run them.

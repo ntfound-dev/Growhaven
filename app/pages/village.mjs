@@ -1,3 +1,4 @@
+import {buildLivestockExchange} from "../world/livestock-exchange.mjs";
 import {buildCivicHall,civicHallCamera} from "../world/civic-hall.mjs";
 import {landscapeProfile,landscapeTreeVariant} from "../world/landscape-profile.mjs";
 import {createGableRoof} from "../world/scene-meshes.mjs";
@@ -370,6 +371,9 @@ async function startScene(){
    const hall=buildCivicHall({T,station:s,scale:WORLD_SCALE,g,box,mesh,roof,obstacles,makeSign:facade=>{const mount=new T.Group();mount.position.z=2.4;facade.add(mount);buildPortalSign(T,mount,"Civic Hall",{width:2.25,height:.44,y:3.15,depth:.18});}});
    cityInteriors.push(hall);animate.push(hall.updateClock);renderer.domElement.dataset.civicHall="two-storey";
    flowers(x-3.65,z+1.2,Math.PI/2,1.65);flowers(x+3.65,z+1.2,Math.PI/2,1.65);
+  }else if(s.livestockYard){
+   buildLivestockExchange({T,g,station:s,scale:WORLD_SCALE,box,mesh,roof,obstacles,makeSign:root=>buildPortalSign(T,root,"Livestock Exchange",{width:3.6,height:.5,y:2.75,depth:2.12})});
+   renderer.domElement.dataset.livestockFacing="west";
   }else if(s.room){
    const h=cityRoom(s,WORLD_SCALE),w=h.w,d=h.d,front=h.front,fw=(w-h.doorW)/2,cafe=s.id==="well",walls=[];
    box(g,0,.045,0,w,.12,d,0xb38e65);const boards=cafe?20:21;for(let i=0;i<boards;i++){const color=cafe?0xc6a17b:[0xc09b73,0xb9956d,0xc9a47b,0xc5a17a][i%4];if(cafe)box(g,-w/2+(i+.5)*w/boards,.12,0,w/boards-.025,.025,d-.1,color);else for(let j=0;j<4;j++)box(g,-w/2+(i+.5)*w/boards,.12,-d/2+(j+.5)*d/4,w/boards-.018,.025,d/4-.022,color);}

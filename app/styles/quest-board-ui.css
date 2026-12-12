@@ -1,5 +1,5 @@
-/* Quest Board and Civic Hall share the timber station shell. */
-#station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){
+/* Shared timber station shell: Quest Board, Civic Hall and Livestock Exchange. */
+#station-panel:is(.quest-surface,.civic-surface,.livestock-mode):not(.station-recovery){
  --rank-paper:var(--paper-paper);--rank-ink:var(--paper-ink);--rank-muted:var(--paper-muted);--rank-line:var(--paper-line);
  --station-heading:var(--paper-wood);--station-heading-size:24px;
  top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);
@@ -18,33 +18,33 @@
  --quest-frame-inset:0px;--quest-header-height:72px;--quest-tabs-height:74px;
  scroll-padding-top:calc(var(--quest-frame-inset) + var(--quest-header-height) + var(--quest-tabs-height));scroll-padding-bottom:16px;
 }
-#station-panel.quest-surface:not(.station-recovery)>*{flex-shrink:0;min-width:0}
-#station-panel:is(.quest-surface,.civic-surface):not(.station-recovery) .station-title{
+#station-panel:is(.quest-surface,.livestock-mode):not(.station-recovery)>*{flex-shrink:0;min-width:0}
+#station-panel:is(.quest-surface,.civic-surface,.livestock-mode):not(.station-recovery) .station-title{
  position:sticky;top:0;margin:0;min-height:var(--paper-primary-height);padding:6px 12px;background:var(--station-heading);color:var(--paper-on-wood);border:0;border-radius:8px 8px 0 0;z-index:3;box-shadow:0 3px 0 #38271855;
 }
-#station-panel:is(.quest-surface,.civic-surface):not(.station-recovery) .station-title h2{font:700 var(--station-heading-size)/1.15 Georgia,serif;letter-spacing:-.02em;margin:0;color:inherit}
+#station-panel:is(.quest-surface,.civic-surface,.livestock-mode):not(.station-recovery) .station-title h2{font:700 var(--station-heading-size)/1.15 Georgia,serif;letter-spacing:-.02em;margin:0;color:inherit}
 #station-panel.quest-surface :is(#station-kicker,.station-intro,.community-tools,.village-support,#quest-note),#station-panel.civic-surface :is(#station-kicker,.station-intro){display:none}
-#station-panel:is(.quest-surface,.civic-surface) .station-buttons button{color:var(--paper-on-wood);background:transparent;border:0;min-width:34px;min-height:34px;padding:3px;font:600 16px system-ui;box-shadow:none}
-#station-panel:is(.quest-surface,.civic-surface) #station-close{font-size:23px}
-#station-panel:is(.quest-surface,.civic-surface) .station-navigation{margin:0;padding:0 12px;gap:8px;min-height:0;border:0}
-#station-panel:is(.quest-surface,.civic-surface) .station-navigation button{flex:0 1 auto;min-height:32px;padding:3px 0;border:0;color:var(--rank-muted);background:transparent;font:600 12px system-ui;box-shadow:none}
+#station-panel:is(.quest-surface,.civic-surface,.livestock-mode) .station-buttons button{color:var(--paper-on-wood);background:transparent;border:0;min-width:34px;min-height:34px;padding:3px;font:600 16px system-ui;box-shadow:none}
+#station-panel:is(.quest-surface,.civic-surface,.livestock-mode) #station-close{font-size:23px}
+#station-panel:is(.quest-surface,.civic-surface,.livestock-mode) .station-navigation{margin:0;padding:0 12px;gap:8px;min-height:0;border:0}
+#station-panel:is(.quest-surface,.civic-surface,.livestock-mode) .station-navigation button{flex:0 1 auto;min-height:32px;padding:3px 0;border:0;color:var(--rank-muted);background:transparent;font:600 12px system-ui;box-shadow:none}
 #quest-board-tabs[hidden]{display:none!important}
-#station-panel.quest-surface #quest-board-tabs{
+#station-panel:is(.quest-surface,.livestock-mode) :is(#quest-board-tabs,#station-views){
  position:sticky;top:calc(var(--quest-frame-inset) + var(--quest-header-height));z-index:2;display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:2px;padding:7px 6px 5px;margin:0;box-sizing:border-box;height:var(--quest-tabs-height);
  background:var(--paper-paper);border:0;border-bottom:1px solid #d5bc87;border-radius:0;
 }
-#station-panel.quest-surface #quest-board-tabs button{
+#station-panel:is(.quest-surface,.livestock-mode) :is(#quest-board-tabs,#station-views) button{
  flex:1 1 0;min-width:0;min-height:58px;margin:0;padding:0 1px;
  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;
  border:0;border-radius:0;color:#49351f;background:none;font:700 12px/1.15 system-ui;box-shadow:none;white-space:normal;overflow-wrap:normal;
 }
-#station-panel.quest-surface #quest-board-tabs button::before{
+#station-panel:is(.quest-surface,.livestock-mode) :is(#quest-board-tabs,#station-views) button::before{
  content:"";display:block;box-sizing:border-box;flex:none;width:40px;height:40px;
  border:2px solid var(--paper-wood);border-radius:50%;background:var(--paper-tab) var(--tab-icon,none) center/24px 24px no-repeat;
  box-shadow:0 3px 0 #795636;transition:transform .14s ease,background-color .14s ease;
 }
-#station-panel.quest-surface #quest-board-tabs button[aria-pressed=true]{color:#382611;font-weight:800}
-#station-panel.quest-surface #quest-board-tabs button[aria-pressed=true]::before{background-color:var(--paper-gold);transform:scale(1.1);border-color:var(--paper-ink);box-shadow:0 3px 0 #835b28}
+#station-panel:is(.quest-surface,.livestock-mode) :is(#quest-board-tabs,#station-views) button[aria-pressed=true]{color:#382611;font-weight:800}
+#station-panel:is(.quest-surface,.livestock-mode) :is(#quest-board-tabs,#station-views) button[aria-pressed=true]::before{background-color:var(--paper-gold);transform:scale(1.1);border-color:var(--paper-ink);box-shadow:0 3px 0 #835b28}
 #quest-board-tabs [data-quest-view="orders"]{--tab-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%233b2a14' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23fff1ce' d='M7 4h13l5 5v19H7z'/%3E%3Cpath d='M20 4v6h5M11 15h10M11 20h7'/%3E%3C/svg%3E")}
 #quest-board-tabs [data-quest-view="barter"]{--tab-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%233b2a14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h22l-6-6M27 21H5l6 6'/%3E%3C/svg%3E")}
 #quest-board-tabs [data-quest-view="rankings"]{--tab-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%233b2a14' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23d3a14c' d='M9 5h14v8a7 7 0 0 1-14 0z'/%3E%3Cpath d='M9 7H4v3c0 4 3 6 6 6M23 7h5v3c0 4-3 6-6 6M16 20v7M10 27h12'/%3E%3C/svg%3E")}
@@ -64,12 +64,12 @@
 #station-panel.civic-surface #station-data{padding:12px 12px 16px;background:none;border:0;border-radius:0}
 #station-panel.civic-surface #station-data h3{font:700 22px/1.2 var(--paper-display);margin:0 0 8px}
 #station-panel.civic-surface #station-data p{font:400 12px/1.5 system-ui;color:var(--rank-muted);margin:0 0 12px}
-@media(min-width:701px){#station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){top:105px;bottom:auto;right:14px;transform:none;max-height:calc(100dvh - 120px)}}
-@media(max-height:480px) and (orientation:landscape){#station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;width:min(354px,46vw);max-height:calc(100dvh - 16px)}}
+@media(min-width:701px){#station-panel:is(.quest-surface,.civic-surface,.livestock-mode):not(.station-recovery){top:105px;bottom:auto;right:14px;transform:none;max-height:calc(100dvh - 120px)}}
+@media(max-height:480px) and (orientation:landscape){#station-panel:is(.quest-surface,.civic-surface,.livestock-mode):not(.station-recovery){top:8px;bottom:auto;right:8px;transform:none;width:min(354px,46vw);max-height:calc(100dvh - 16px)}}
 @media(max-width:700px) and (orientation:portrait){#station-panel.quest-surface:not(.station-recovery){max-height:78dvh}}
-@media(prefers-reduced-motion:reduce){#quest-board-tabs button::before{transition:none}}
+@media(prefers-reduced-motion:reduce){:is(#quest-board-tabs,.livestock-mode #station-views) button::before{transition:none}}
 
-@media(max-width:390px){#station-panel.quest-surface #quest-board-tabs{padding-inline:2px}}
+@media(max-width:390px){#station-panel:is(.quest-surface,.livestock-mode) :is(#quest-board-tabs,#station-views){padding-inline:2px}}
 
 /* Two-row header; tab and scroll offsets come from the shell. */
 #station-panel.quest-surface:not(.station-recovery) .station-title{
@@ -97,7 +97,7 @@
 .quest-balance-bag{min-width:0;white-space:nowrap}
 #station-panel.quest-surface :is(button,input,select):focus-visible{outline:2px solid var(--paper-focus);outline-offset:2px}
 #station-panel.quest-surface .station-title button:focus-visible{outline-color:var(--paper-gold)}
-@media(hover:hover) and (pointer:fine){#station-panel.quest-surface #quest-board-tabs button:not([aria-pressed=true]):hover::before{background-color:var(--paper-paper)}}
+@media(hover:hover) and (pointer:fine){#station-panel:is(.quest-surface,.livestock-mode) :is(#quest-board-tabs,#station-views) button:not([aria-pressed=true]):hover::before{background-color:var(--paper-paper)}}
 
 /* An unconnected board has no balance row. Keep the map, sync and close controls available. */
 #station-panel.quest-surface:not(.station-recovery):not(:has(.quest-header-balance:not([hidden]))){--quest-header-height:48px}
@@ -106,12 +106,23 @@
 #station-panel.quest-surface:not(.station-recovery):not(:has(.quest-header-balance:not([hidden]))) .station-title .station-navigation{grid-column:2;grid-row:1;align-self:center}
 #station-panel.quest-surface:not(.station-recovery):not(:has(.quest-header-balance:not([hidden]))) .station-title h2{font-size:20px;white-space:normal;overflow-wrap:anywhere}
 @media(max-height:480px) and (orientation:landscape){
- #station-panel:is(.quest-surface,.civic-surface):not(.station-recovery){width:min(324px,46vw)}
+ #station-panel:is(.quest-surface,.civic-surface,.livestock-mode):not(.station-recovery){width:min(324px,46vw)}
  #station-panel.quest-surface:not(.station-recovery){--quest-tabs-height:60px}
- #station-panel.quest-surface #quest-board-tabs{padding:4px 3px;gap:2px}
- #station-panel.quest-surface #quest-board-tabs button{min-height:50px;gap:3px}
- #station-panel.quest-surface #quest-board-tabs button::before{width:32px;height:32px;background-size:20px}
+ #station-panel:is(.quest-surface,.livestock-mode) :is(#quest-board-tabs,#station-views){padding:4px 3px;gap:2px}
+ #station-panel:is(.quest-surface,.livestock-mode) :is(#quest-board-tabs,#station-views) button{min-height:50px;gap:3px}
+ #station-panel:is(.quest-surface,.livestock-mode) :is(#quest-board-tabs,#station-views) button::before{width:32px;height:32px;background-size:20px}
 }
 
 #station-panel.civic-surface:not(.station-recovery){--station-heading-size:20px;width:min(324px,calc(100vw - 24px));scroll-padding-top:44px}
 #station-panel.civic-surface:not(.station-recovery) .station-title{min-height:44px;padding:5px 10px}
+
+/* The livestock tabs reuse the Quest Board icon-tab geometry and active state. */
+#station-panel.livestock-mode:not(.station-recovery){--quest-frame-inset:0px;--quest-header-height:54px;--quest-tabs-height:74px;max-height:78dvh;scrollbar-width:thin;scrollbar-color:#936b44 #e4c79b;scroll-padding-top:128px;scroll-padding-bottom:16px}
+#station-panel.livestock-mode:not(.station-recovery) .station-title h2{font-size:22px;letter-spacing:0}
+#station-panel.livestock-mode:not(.station-recovery) #station-views{display:flex;flex-wrap:nowrap;gap:2px;padding:7px 6px 5px;background:var(--paper-paper);border:0;border-bottom:1px solid #d5bc87;border-radius:0}
+#station-panel.livestock-mode #station-views [data-station-view="browse"]{--tab-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%233b2a14' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23fff1ce' d='M5 12 16 5l11 7v14H5zM12 26V16h8v10M3 13 16 4l13 9'/%3E%3C/svg%3E")}
+#station-panel.livestock-mode #station-views [data-station-view="actions"]{--tab-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%233b2a14' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h3l3 15h14l3-11H9'/%3E%3Ccircle cx='13' cy='27' r='2'/%3E%3Ccircle cx='24' cy='27' r='2'/%3E%3C/svg%3E")}
+#station-panel.livestock-mode #station-views [data-station-view="registry"]{--tab-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%233b2a14' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M5 11h22l-6-6M27 21H5l6 6'/%3E%3C/svg%3E")}
+#station-panel.livestock-mode #station-views [data-station-view="land"]{--tab-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%233b2a14' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath fill='%23d6dbac' d='m4 11 12-6 12 6v11l-12 6-12-6zM4 11l12 6 12-6M16 17v11'/%3E%3C/svg%3E")}
+@media(min-width:701px){#station-panel.livestock-mode:not(.station-recovery){max-height:calc(100dvh - 120px)}}
+@media(max-height:480px) and (orientation:landscape){#station-panel.livestock-mode:not(.station-recovery){--quest-tabs-height:60px;max-height:calc(100dvh - 16px);scroll-padding-top:114px}}

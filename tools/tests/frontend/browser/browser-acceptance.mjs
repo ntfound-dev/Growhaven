@@ -275,6 +275,7 @@ async function worldScenarios(browser,c){
   livestockFixture=true;
   await page.locator("#station-toggle").click();await page.locator("#directory [data-station=assets]").click();
   await page.locator("#livestock-product").waitFor({state:"visible"});
+  const livestockTab=await page.locator("#station-views [data-station-view=browse]").evaluate(e=>{const s=getComputedStyle(e,"::before");return {radius:s.borderRadius,width:s.width};});assert.equal(livestockTab.radius,"50%");assert.ok(["32px","40px"].includes(livestockTab.width));
   assert.equal(await page.locator("#animal-buy").isDisabled(),true);
   assert.equal(await page.locator("#village-trade").isVisible(),false);
   assert.equal(await page.locator("#animal-price").textContent(),"12");assert.equal(await page.locator("#animal-buy").evaluate(e=>getComputedStyle(e).minHeight),"54px");assert.equal(await page.locator("#station-panel .station-title").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(107, 74, 43)");assert.ok(await page.locator("#station-panel").evaluate(e=>e.scrollWidth<=e.clientWidth+1));

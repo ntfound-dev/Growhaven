@@ -40,6 +40,7 @@ export function villageDestination(id,full=false){
 
 const FRONT=Object.freeze({market:3.5,quests:2.4,ranks:3.5,well:3.4,assets:3.5,farm:1.5});
 export function stationApproach(s,scale=2.4){
+ if(s.livestockYard)return {x:s.x*scale-3.5,z:s.z*scale};
  if(s.id==="ranch")return {x:s.x*scale+1.6,z:s.z*scale};
  return {x:s.x*scale,z:s.z*scale+(s.room?cityRoom(s,scale).front+.6:FRONT[s.id])};
 }
@@ -93,7 +94,7 @@ export function cafeCamera(h,x,z,aspect,fov=49,working=false){
 export function workshopCourt(s,scale=2.4){const h=cityRoom(s,scale);return {x:h.x,z:h.z+1.25,w:15.4,d:14.3};}
 
 // Extra paving toward the customer-facing counter, still inside the village fence.
-export function livestockCourt(s,scale=2.4){return {x:s.x*scale,z:s.z*scale+.7,r:6.5};}
+export function livestockCourt(s,scale=2.4){return s.livestockYard?{x:s.x*scale-.7,z:s.z*scale,r:6.0}:{x:s.x*scale,z:s.z*scale+.7,r:6.5};}
 
 // Shared world/minimap geometry: coordinates are in scene units unless marked otherwise.
 export const PLAZA_RADIUS=9.3;

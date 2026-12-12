@@ -2,7 +2,7 @@
 
 ## Production wallet verification trial — December 12, 2026 (WITA)
 
-Public production revision [c572926](https://github.com/ntfound-dev/Growhaven/commit/c572926298ed3768d233d8ec938e283d880d20ac) observed READY. At the project owner's direction, the optional wallet-auth endpoint is configured on the public Onyx testnet, with exact HTTPS origin and an independent server-side rate secret. Frontend, API and Backend passed for b231278; its general Browser run was cancelled. A live challenge/rejection smoke is added; results and actual Adena approval are pending. Existing wallet connection, blockchain transactions and Auto-sign are unchanged. No social OAuth provider is active. See [account linking](social-accounts.md).
+Public production revision [c572926](https://github.com/ntfound-dev/Growhaven/commit/c572926298ed3768d233d8ec938e283d880d20ac) observed READY. At the project owner's direction, the optional wallet-auth endpoint is configured on the public Onyx testnet, with exact HTTPS origin and an independent server-side rate secret. Frontend, API and Backend passed for b231278; its general Browser run was cancelled. [Production Player Auth](https://github.com/ntfound-dev/Growhaven/actions/runs/48944949606) passed at 15:04 WITA: anonymous status, exact-origin rejection, unsupported realm rejection, challenge issuance, wrong signer rejection and no unauthorized session. API passed for cb7774c. Real Adena approval and a successful canonical on-chain profile lookup still require manual verification. Existing wallet connection, blockchain transactions and Auto-sign are unchanged. No social OAuth provider is active. See [account linking](social-accounts.md).
 
 ## Production multiplayer — December 12, 2026 (WITA)
 

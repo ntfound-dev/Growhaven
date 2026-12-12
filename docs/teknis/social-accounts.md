@@ -67,7 +67,7 @@ The API integration suite now exercises the full authentication handler with rea
 
 ## Controlled Adena production testnet checklist
 
-The project owner selected the public Onyx testnet for the controlled Adena trial. Production revision c572926 is READY at https://growhaven-pi.vercel.app with wallet-auth configuration scoped to that exact origin. OAuth providers remain disabled. Preview configuration is disabled for future deployments; earlier immutable preview deployments retain their original environment snapshot. Preview and production sessions have separate Redis namespaces. The new live smoke exercises only challenge creation and rejected requests, not a successful real wallet login.
+The project owner selected the public Onyx testnet for the controlled Adena trial. Production revision c572926 is READY at https://growhaven-pi.vercel.app with wallet-auth configuration scoped to that exact origin. OAuth providers remain disabled. Preview configuration is disabled for future deployments; earlier immutable preview deployments retain their original environment snapshot. Preview and production sessions have separate Redis namespaces. The [production auth smoke](https://github.com/ntfound-dev/Growhaven/actions/runs/48944949606) passed on December 12, 2026: challenge creation, origin and realm validation, invalid signature rejection, and no unauthorized session. A successful Adena login remains unverified.
 
 1. Open the public production HTTPS site using an Adena-enabled browser, select Onyx and connect an existing V013 character. Verify that the extension exposes SignArbitrary. Do not create a character or sign a transaction solely for this test.
 2. Open Link your accounts, then Verify player identity. Inspect the wallet prompt: Growhaven sign-in, current address, nonce and origin, no broadcast or fee. Cancel once; the UI must not claim verification.
@@ -76,3 +76,16 @@ The project owner selected the public Onyx testnet for the controlled Adena tria
 5. Record pass/fail and Adena version, without secrets. If the extension does not expose the required method or the signed document differs, stop rather than falling back to transaction signing. Disable the production auth flag and redeploy if the trial fails. Provider callbacks are a separate activation step.
 
 Backend and API integration passed for revision b231278, using synthetic wallet keys and real disposable Redis. Real wallet approval has not yet been observed.
+
+## Production provider setup
+
+Register each provider separately in its developer console. Use the following exact redirect URIs, without a trailing slash or additional query parameters. Do not paste client secrets into issue trackers or chat; store them as sensitive production environment variables in Vercel.
+
+| Provider | Developer console | Redirect URI | Credential keys |
+| --- | --- | --- | --- |
+| Google | https://console.cloud.google.com/apis/credentials | `https://growhaven-pi.vercel.app/api/social-callback?provider=google` | SOCIAL_GOOGLE_CLIENT_ID, SOCIAL_GOOGLE_CLIENT_SECRET |
+| Telegram | https://core.telegram.org/bots/telegram-login | `https://growhaven-pi.vercel.app/api/social-callback?provider=telegram` | SOCIAL_TELEGRAM_CLIENT_ID, SOCIAL_TELEGRAM_CLIENT_SECRET |
+| Discord | https://discord.com/developers/applications | `https://growhaven-pi.vercel.app/api/social-callback?provider=discord` | SOCIAL_DISCORD_CLIENT_ID, SOCIAL_DISCORD_CLIENT_SECRET |
+| X | https://developer.x.com/ | `https://growhaven-pi.vercel.app/api/social-callback?provider=x` | SOCIAL_X_CLIENT_ID, SOCIAL_X_CLIENT_SECRET |
+
+Use the provider's confidential web application configuration and exact allowed callback. Google and Telegram require OIDC subject validation; Telegram's configured signing algorithm must match the supported RS256 verifier. Discord uses identify; X uses tweet.read and users.read. The existing implementation does not use email, contacts, posting or payment scopes. Keep the provider gate disabled until the corresponding developer-console settings and private durable identity store are ready. Verify each real callback and unlink flow independently. These are account links, not alternative wallet login or authority over blockchain assets. Provider availability, account requirements and pricing must be checked in the respective consoles before activation.

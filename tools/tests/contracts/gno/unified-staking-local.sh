@@ -36,6 +36,13 @@ func LocalTradeSnapshot(owner address,item string)string{
  f:=requireFarm(owner);n:=stock(f,item);if n==nil{panic("fixture stock missing")}
  return "v1|"+strconv.Itoa(f.coins)+"|"+strconv.Itoa(f.locked)+"|"+strconv.Itoa(*n)
 }
+// Read-only query checks the actual purchased title and active slot.
+func LocalEstateSlot(owner address,kind string,slot int)string{
+ f:=requireFarm(owner);base,_:=propertyBounds(kind)
+ p:=propertySlot(f,kind,slot-base)
+ if p==nil||*p<=0{return "missing"}
+ return "v1|"+strconv.Itoa(*p)+"|"+strconv.Itoa(estateSlotGrade(f,kind,slot))
+}
 var localRewardClockOffset int64
 func LocalRewardNextDay(cur realm){_=growSettlementWallet(cur);localRewardClockOffset=86400}
 func LocalStakeMature(cur realm){
@@ -225,6 +232,35 @@ tx d "$world" EatFood -args bread
 [[ "$(qty "$d" bread)" == "$bread_d" && "$(query "$world.CoinSupply()")" == "$loop_supply" ]]
 same "$world.DailyNPCRequest(\"$d\")" '|true|true|'
 echo "PASS four-role signed production, wheat escrow, four bread recipes, three paid cafe purchases and meal consumption; no new Coin"
+# Buy equal-price expansion titles through the public path. Check their
+# actual grade and that a public advanced kitchen / craft job uses the slot.
+before_c="$(coin "$c")"; before_d="$(coin "$d")"
+upgrade_supply="$(query "$world.CoinSupply()")"
+tx c "$world" UpgradeFacility -args Craftsman
+tx d "$world" UpgradeFacility -args Chef
+[[ "$(coin "$c")" == "$((before_c-50))" && "$(coin "$d")" == "$((before_d-50))" ]]
+for key in c d; do
+ owner="${!key}"
+ role=Craftsman; [[ "$key" != d ]] || role=Chef
+ entry="$(query "$world.LocalEstateSlot(\"$owner\",\"$role\",3)" | grep -oE 'v1\|[0-9]+\|[1-3]')"
+ IFS='|' read -r v pid grade <<<"$entry"
+ [[ "$grade" == "$((1+(pid-1)%3))" ]]
+ same "$world.ProductiveEstateTrait($pid)" "v1|$role|$grade"
+done
+water_before="$(qty "$d" water)"
+drink_before="$(qty "$d" mineralWater)"
+tx d "$world" StartRecipe -args 3 -args mineralWater
+sleep 35
+tx d "$world" FinishMeal -args 3
+[[ "$(qty "$d" water)" == "$((water_before-1))" && "$(qty "$d" mineralWater)" == "$((drink_before+1))" ]]
+python3 - "$upgrade_supply" "$(query "$world.CoinSupply()")" <<'PY'
+import re,sys
+def totals(raw):
+    return tuple(map(int,re.search(r'v1\|(\d+)\|(\d+)\|(\d+)',raw).groups()))
+a,b=map(totals,sys.argv[1:])
+assert b==(a[0],a[1]+100,a[2]-100),(a,b)
+PY
+echo "PASS equal 50-Coin Chef/Craftsman expansion titles, active grades and advanced kitchen production; no mint"
 supply="$(query "$world.CoinSupply()")"
 tx a "$world" LocalStakeQuestSetup
 tx b "$world" LocalStakeQuestSetup

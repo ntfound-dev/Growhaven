@@ -212,7 +212,23 @@ def build(dst):
         merged["v01-ranch-care.gno"] = exactly(
             merged["v01-ranch-care.gno"], ' if useFarmTool(f,tool){f.energy=clampNeed(f.energy+2)}\n award(owner,1,1,now)',
             ' if useFarmTool(f,tool){f.energy=clampNeed(f.energy+2)}\n applyLivestockTrait(f,h,id)\n award(owner,1,1,now)')
+        merged["farm.gno"] = exactly(
+            merged["farm.gno"], "ready:now+farmPlantDuration(f,45),care:",
+            'ready:now+estateSlotDuration(f,"land",i,farmPlantDuration(f,45)),care:')
+        merged["production.gno"] = exactly(
+            merged["production.gno"], "ready:now+farmPlantDuration(f,duration),care:",
+            'ready:now+estateSlotDuration(f,"land",slot,farmPlantDuration(f,duration)),care:')
+        merged["v01-kitchen.gno"] = exactly(
+            merged["v01-kitchen.gno"], "now+chefWorkDuration(f,item,r.duration)",
+            'now+estateSlotDuration(f,"Chef",slot,chefWorkDuration(f,item,r.duration))')
         merged["estate-traits.gno"] = (ROOT / "contracts/gno/unified/estate-traits.gno").read_text()
+        # All known productive timer assignment paths must pass through
+        # the same property ownership, listing and grade check.
+        for name, count in {"farm.gno": 1, "production.gno": 2,
+                            "v01-farmer.gno": 1, "v01-kitchen.gno": 1,
+                            "continuation.gno": 1}.items():
+            if merged[name].count("estateSlotDuration(") != count:
+                raise ValueError("Unexpected productive property timer inventory: " + name)
         merged["v01-apiary.gno"] = exactly(
             merged["v01-apiary.gno"], ' if useFarmTool(f,"honeyExtractor"){f.energy=clampNeed(f.energy+3)}',
             ' if useFarmTool(f,"honeyExtractor"){f.energy=clampNeed(f.energy+3)}\n applyLivestockTrait(f,h,id)')

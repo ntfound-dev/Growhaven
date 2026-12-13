@@ -10,6 +10,9 @@ on:
       - '.github/workflows/unified-onyx-release.yml'
       - 'tools/release/deploy/unified-onyx.sh'
       - 'tools/release/verify/check-unified-public.mjs'
+      - 'tools/release/verify/select-onyx-rpc.mjs'
+      - 'tools/release/verify/read-onyx-rpc.mjs'
+      - 'tools/tests/contracts/onyx-endpoint-selection.test.mjs'
 permissions:
   contents: read
 concurrency:
@@ -24,6 +27,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Verify endpoint selection
+        run: node --test tools/tests/contracts/onyx-endpoint-selection.test.mjs
+      - name: Select synced official Onyx RPC
+        run: |
+          set -euo pipefail
+          endpoint="$(node tools/release/verify/select-onyx-rpc.mjs)"
+          printf 'GROW_ONYX_READ_RPC=%s\n' "$endpoint" >> "$GITHUB_ENV"
       - name: Assemble unsigned realm and check Onyx metadata
         run: |
           set -euo pipefail
@@ -47,6 +57,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Verify endpoint selection
+        run: node --test tools/tests/contracts/onyx-endpoint-selection.test.mjs
+      - name: Select synced official Onyx RPC
+        run: |
+          set -euo pipefail
+          endpoint="$(node tools/release/verify/select-onyx-rpc.mjs)"
+          printf 'GROW_ONYX_READ_RPC=%s\n' "$endpoint" >> "$GITHUB_ENV"
       - name: Observe existing production realm balances and custody
         run: node tools/release/verify/unified-migration-inventory.mjs "$RUNNER_TEMP/migration-inventory.json"
       - uses: actions/upload-artifact@v4

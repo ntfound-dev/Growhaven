@@ -1,4 +1,10 @@
 import {GNO_RPC} from "../../../app/chain/gno-rpc.mjs";
+export const ONYX_ENDPOINTS=Object.freeze([GNO_RPC,"https://rpc.latest.testnets.gno.land:443"]);
+export function selectedOnyxRpc(){
+ const endpoint=process.env.GROW_ONYX_READ_RPC??GNO_RPC;
+ if(!ONYX_ENDPOINTS.includes(endpoint))throw Error("Unapproved Onyx RPC endpoint");
+ return endpoint;
+}
 // Read-only retries: never use this transport for broadcast or signing.
 export async function readOnyxRpc(method,params={},{
  fetchFn=globalThis.fetch,delay=ms=>new Promise(resolve=>setTimeout(resolve,ms)),timeoutMs=12000
@@ -7,7 +13,7 @@ export async function readOnyxRpc(method,params={},{
  for(let attempt=0;attempt<2;attempt++){
   let response;
   try{
-   response=await fetchFn(GNO_RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(timeoutMs)});
+   response=await fetchFn(selectedOnyxRpc(),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(timeoutMs)});
   }catch(error){
    if(attempt===0&&["TimeoutError","AbortError","TypeError"].includes(error.name)){await delay(600);continue;}
    throw error;

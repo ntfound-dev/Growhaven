@@ -49,6 +49,9 @@ def stage(dst):
         elif filename=="reward-proof.gno":
             source=replace(source,PREFIX+"grow\"",REALM+"\"")
         elif filename=="conversion.gno":
+            source=replace(source,'return RewardSeasonBudget(season)-conversionPolicies[season-1].budget','return EffectiveSeasonBudget(season)-effectiveConversionCap(season)')
+            source=replace(source,' if conversionPolicies[season-1].budget>0{return walletSeasonLimit-conversionWalletLimit}\n return walletSeasonLimit',' limit:=EffectiveSeasonWalletLimit(season)\n if effectiveConversionCap(season)>0{return limit-conversionWalletLimit}\n return limit')
+            source=replace(source,'budget>RewardSeasonBudget(season)/10','budget!=effectiveConversionCap(season)')
             # No inaccessible conversion obligations may be created while
             # settlement is disabled. Keep the historical internal helpers
             # for invariant tests, but close all three exported write paths.
@@ -70,6 +73,10 @@ def stage(dst):
     if not investor.startswith("package "+NAME+"\n"):
         raise ValueError("Incorrect investor package")
     (dst/"investor.gno").write_text(investor)
+    emission=(ROOT/"contracts/gno/tokenomics/emission.gno").read_text()
+    if not emission.startswith("package "+NAME+"\n"):
+        raise ValueError("Incorrect emission package")
+    (dst/"emission.gno").write_text(emission)
     (dst/"gnomod.toml").write_text(f'module = "{REALM}"\ngno = "0.9"\n')
     # Audit candidate write inventory and mint/burn sites after assembly.
     # Any new exported mutation must be explicitly reviewed here.
@@ -82,6 +89,7 @@ def stage(dst):
         "allocations.gno": [],
         "airdrop.gno": ["CreateAirdrop","RegisterAirdropGrant","ClaimAirdrop","CloseAirdrop"],
         "investor.gno": ["ProposeInvestorRegistrar","AcceptInvestorRegistrar","OpenInvestorRound","RegisterInvestorGrant","ClaimInvestorGrant","CloseInvestorRound"],
+        "emission.gno": ["CommitSeasonPolicy"],
     }
     write_inventory={}
     for name,expected in expected_writes.items():
@@ -100,7 +108,7 @@ def stage(dst):
         broadcast_authorized=False,source_commit=subprocess.check_output(
             ["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),
         files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(dst.iterdir())},
-        blocked=["airdrop-signed-claims-and-scale","airdrop-eligibility-review","investor-signed-tests-and-payment-verification","adaptive-rewards",
+        blocked=["airdrop-signed-claims-and-scale","airdrop-eligibility-review","investor-signed-tests-and-payment-verification","adaptive-formula-and-signed-policy-review",
                  "burn-and-staking-policy","world-and-market-integration","migration-and-custody",
                  "signed-release-and-public-chain-verification"])
     (dst.parent/(dst.name+"-manifest.json")).write_text(json.dumps(manifest,indent=2)+"\n")
@@ -142,9 +150,12 @@ def tests(dst):
     source=replace(source," // Player reward grants never bypass the sale or category budgets.",
         " testAirdrop(t,a,b,c)\n // Player reward grants never bypass the sale or category budgets.")
     source=replace(source," testAirdrop(t,a,b,c)"," testAirdrop(t,a,b,c)\n testInvestorRounds(t,a,b,c)")
+    source=replace(source," end:=launchAt+month"," setupEmissionFixture(t)\n end:=launchAt+month")
+    source=replace(source,'if BalanceOf(a)+BalanceOf(b)+BalanceOf(c)+BalanceOf(vault)!=maximumSupply||TotalSupply()!=maximumSupply{t.Fatal("conservation")}', 'if BalanceOf(a)+BalanceOf(b)+BalanceOf(c)+BalanceOf(vault)!=maximumSupply||TotalSupply()!=maximumSupply{t.Fatal("conservation")}\n testAdaptiveEmission(t,a,b,c)')
     (dst/"token_test.gno").write_text(source)
     (dst/"airdrop_test.gno").write_text((ROOT/"contracts/gno/tokenomics/airdrop_test.gno").read_text())
     (dst/"investor_test.gno").write_text((ROOT/"contracts/gno/tokenomics/investor_test.gno").read_text())
+    (dst/"emission_test.gno").write_text((ROOT/"contracts/gno/tokenomics/emission_test.gno").read_text())
     manifest_path=dst.parent/(dst.name+"-manifest.json")
     manifest=json.loads(manifest_path.read_text())
     manifest["test_files"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(dst.glob("*_test.gno"))}

@@ -502,6 +502,22 @@ Results are identical at initial cash 20 and 100. The 60-minute basket hides a l
 
 All six cases reported zero missed meals under the existing daily allocation assumptions. Removing the modeled starting-capital disadvantage does not establish profession parity. Short-session Craftsman production is especially constrained by sequential gathering plus processing, while Rancher's food consumption per modeled output differs from the other roles. Next evaluate parallel scheduling using the same event accounting, and compare actual active actions and time to first revenue, without forcing players into a single route. Price changes alone are not justified. No contract parameters or CI triggers changed; this local analysis does not interrupt active signed run 49064112875.
 
+### 14.16 Craftsman cooldown and concurrent workshop actions
+
+Source review: GatherWood in world/continuation.gno credits two wood immediately and sets the next gather deadline. StartCraft consumes actual materials and records a completion timestamp independently. A wood cooldown is not a delayed wood delivery. The previous sequential comparison in section 14.15 counted both the full gather cooldown and additional gather overhead before starting each craft; it understates short-session throughput. The revised comparison does not change the contract.
+
+The standalone economy-craft-pipeline.py diagnostic was executed locally against economy-quotes.tsv from signed artifact 16652669513. It simulates one player performing actions serially, but lets cooldowns and workshop jobs overlap. Assumed active action times: 30 seconds per gather, ten seconds each for start, finish and sale; one modeled Coin of care per craft. Uses the observed 60-second gather cooldown, 60-second parts timer, two-wood input, ten-Coin NPC output, daily unit/gross quotas and starting cash 20 or 100. No starter stock, no food/gas, no claim of live player timing or automatic production. Asserts cash, inputs, outputs and slot bounds for all 16 combinations.
+
+| Schedule | Parts sold in 600s | Cash net | Adjusted net | Time to complete 12 sales |
+| --- | ---: | ---: | ---: | ---: |
+| Sequential, 1 slot | 5 | 45 | 35 | 1320s |
+| Overlap, 1 slot | 7 | 63 | 49 | 990s |
+| Overlap, 3 slots | 8 | 72 | 56 | 840s |
+
+Both initial capital levels yield identical results. The adjusted net deducts the wood sale opportunity, while cash net does not. The three-slot plan increases ten-minute adjusted income by 60% against the corrected sequential baseline, not the obsolete 21-Coin baseline. All schedules finish their first sale at modeled second 110. At 60 minutes each schedule reaches the same NPC sale limit (12 parts), with 108 cash net and 84 adjusted net. Parallelism saves time, not additional daily NPC revenue. These are feasible greedy schedules, not proof of a global optimum. No leftover materials or unfinished jobs in these runs.
+
+Next compare equivalent event timing for Farmer, Rancher and Chef before changing prices or introducing a production planner. Existing signed run 49064112875 was still active and public preflight passed when reviewed; this diagnostic and documentation do not trigger another CI run. No production code, quota, signing, wallet or deployment changed.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

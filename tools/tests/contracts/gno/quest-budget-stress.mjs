@@ -51,7 +51,38 @@ function run(){
  }
  return {checked,cases};
 }
+function splitDay(normalAvailable,stakeAvailable,groups){
+ let normal=0,bonus=0,normalUsed=0;const out=[];
+ for(const {count,stake} of groups){
+  const claims=Math.min(count,Math.floor((2900000-normal)/3),Math.floor((Math.max(0,100-normal)+normalAvailable-normalUsed)/3));
+  const extra=stake?Math.min(claims,100000-bonus,stakeAvailable-bonus):0;
+  normalUsed+=Math.max(0,3*claims-Math.max(0,100-normal));normal+=3*claims;bonus+=extra;
+  out.push({stake,count,claims,extras:extra});
+ }
+ if(normalUsed>normalAvailable||bonus>stakeAvailable||normal+bonus>3000000)throw Error("split budget invariant");
+ return {normal,bonus,normalUsed,out};
+}
+function splitRun(){
+ const cases=[];
+ for(const [population,days] of [[100,30],[1000,90],[10000,180],[100000,365]])for(const eligibleSpend of [0,4,12,20])for(const stakeShare of [0,50,100])for(const stakeFirst of [true,false]){
+ const groups=[{count:Math.floor(population*stakeShare/100),stake:true},{count:population-Math.floor(population*stakeShare/100),stake:false}];if(!stakeFirst)groups.reverse();
+ let spending=0,normalUsed=0,bonus=0,stakerClaims=0,freeClaims=0;
+ for(let day=0;day<days;day++){
+  spending+=population*eligibleSpend;
+  const available=Math.floor(spending*24/100)-normalUsed;
+  const d=splitDay(available,Math.floor(spending/100)-bonus,groups);
+  const noBonus=splitDay(available,0,groups);
+  if(d.out.some((g,i)=>g.claims!==noBonus.out[i].claims))throw Error("bonus reduced normal claims");
+  normalUsed+=d.normalUsed;bonus+=d.bonus;
+  if(normalUsed+bonus>Math.floor(spending/4))throw Error("combined recycling");
+  for(const g of d.out)if(g.stake)stakerClaims+=g.claims;else freeClaims+=g.claims;
+ }
+ cases.push({population,days,eligibleSpend,stakeShare,stakeFirst,normalUsed,bonus,stakerClaims,freeClaims,missed:population*days-stakerClaims-freeClaims});
+ }
+ return cases;
+}
 const result=run();
+result.splitCases=splitRun();
 if(process.argv.length!==3)throw Error("Usage: node quest-budget-stress.mjs REPORT.json");
 writeFileSync(process.argv[2],JSON.stringify(result,null,2)+"\n");
-console.log("PASS quest budget:",result.checked,"wallet-by-wallet cross-checks,",result.cases.length,"long-horizon cases");
+console.log("PASS quest budget:",result.checked,"wallet-by-wallet cross-checks,",result.cases.length,"historical shared-budget cases,",result.splitCases.length,"split-budget cases");

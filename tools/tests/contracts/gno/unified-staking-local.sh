@@ -37,6 +37,10 @@ func LocalStakeMature(cur realm){
 }
 // Set only initial needs, one requested commodity and completion evidence;
 // do not alter stake amounts, quest claims, reward budgets or Coin balances.
+// Local-only starting capital for real NPC purchases; account for issuance.
+func LocalStakeSpendCapital(cur realm){
+ f:=requireFarm(growSettlementWallet(cur));f.coins+=120;issueCoin(120)
+}
 func LocalStakeQuestSetup(cur realm){
  owner:=growSettlementWallet(cur);f:=requireFarm(owner);p:=profileFor(owner)
  if !starterComplete(f)||p==nil{panic("fixture requires starter")}
@@ -129,8 +133,10 @@ unlock="$(sed -nE 's/.*v1\|10000000\|[0-9]+\|([0-9]+)\|true\|true".*/\1/p' <<<"$
 # Signed reward tests: same-day completion evidence is a local fixture;
 # actual public quest entrypoints, stake state, budgets and replay guards run.
 [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
-# Spend actual Coin at the canonical NPC to fund at least one recycled Coin.
-tx b "$world" BuySupply -args corn -args 1
+# Actual NPC expenses: 12 corn at 8 Coin plus one more from another wallet.
+tx b "$world" LocalStakeSpendCapital
+tx b "$world" BuySupply -args corn -args 12
+tx a "$world" BuySupply -args corn -args 1
 supply="$(query "$world.CoinSupply()")"
 tx a "$world" LocalStakeQuestSetup
 tx b "$world" LocalStakeQuestSetup
@@ -170,6 +176,7 @@ supply="$after_b"
 custody 'v1|5000000|2000000|10000000|17000000|0'
 same "$world.GrowStakeCoinPolicy()" "v1|1|"
 query "$world.GrowStakeCoinPolicy()" | grep -Eq 'v1\|1\|[0-9]+\|1"'
+query "$world.DailyRewardRecycleState()" | grep -Eq 'v1\|0\|1\|[0-9]+\|[0-9]+"'
 echo "PASS signed recycled stake Coin and energy bonus, unstaked fallback, shared replay guard and exact Coin issuance"
 deny 'stake withdrawal unavailable' a "$world" UnstakeGROW -args 9999999 -args "$unlock"
 tx a "$world" UnstakeGROW -args 10000000 -args "$unlock"

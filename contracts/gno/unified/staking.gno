@@ -15,6 +15,10 @@ const stakeLockSeconds int64=604800
 const stakeWarmupSeconds int64=86400
 const stakeDailyEnergy=3
 const stakeDailyCoin=1
+const normalDailyRecycleShare int64=24
+const stakeRecycleShare int64=1
+const stakeDailyCeiling=100000
+var stakeRecycled int64
 var stakeBonusBudgetDay int64
 var stakeBonusPaid int
 type growStakePosition struct{amount,started,unlock int64}
@@ -59,13 +63,13 @@ func UnstakeGROW(cur realm,expectedAmount,expectedUnlock int64){
  grow.Transfer(cross(cur),owner,p.amount)
  growSettlementRequireCustody(cur.Address())
 }
-// Keep the normal daily base budget independent; the extra Coin uses only
-// unused recycled allowance and shares the overall daily payout ceiling.
+// Separate recycling shares and fixed daily ceilings; staking cannot
+// consume normal quest funds. Combined shares and ceilings are unchanged.
 func stakePaidToday(day int64)int{if stakeBonusBudgetDay!=day{return 0};return stakeBonusPaid}
-func dailyRewardCeiling(day int64)int{return maxDailyRewardPaid-stakePaidToday(day)}
+func dailyRewardCeiling(day int64)int{return maxDailyRewardPaid-stakeDailyCeiling}
 func stakeCoinAvailable(f *farm,now int64)bool{
  day:=now/86400+1
- return questPaidForNPC(day)<dailyRewardCeiling(day)&&recycleAvailable(25,dailyRecycled)>=int64(stakeDailyCoin)&&f.coins+f.locked<=maxBalance-stakeDailyCoin
+ return stakePaidToday(day)<=stakeDailyCeiling-stakeDailyCoin&&recycleAvailable(stakeRecycleShare,stakeRecycled)>=int64(stakeDailyCoin)&&f.coins+f.locked<=maxBalance-stakeDailyCoin
 }
 func applyStakeDailyBonus(owner address,f *farm,now int64){
  day:=now/86400+1
@@ -75,7 +79,7 @@ func applyStakeDailyBonus(owner address,f *farm,now int64){
  if !stakeCoinAvailable(f,now){return}
  if stakeBonusBudgetDay!=day{stakeBonusBudgetDay=day;stakeBonusPaid=0}
  stakeBonusPaid+=stakeDailyCoin
- dailyRecycled+=int64(stakeDailyCoin)
+ stakeRecycled+=int64(stakeDailyCoin)
  f.coins+=stakeDailyCoin
  issueCoin(stakeDailyCoin)
  f.cashFlows[0].grants+=int64(stakeDailyCoin)
@@ -84,7 +88,7 @@ func applyStakeDailyBonus(owner address,f *farm,now int64){
 // Eligibility and available funds are rechecked after successful quest.
 func GrowStakeCoinPolicy()string{
  day:=time.Now().Unix()/86400+1
- return "v1|"+strconv.Itoa(stakeDailyCoin)+"|"+strconv.FormatInt(recycleAvailable(25,dailyRecycled),10)+"|"+strconv.Itoa(stakePaidToday(day))
+ return "v1|"+strconv.Itoa(stakeDailyCoin)+"|"+strconv.FormatInt(recycleAvailable(stakeRecycleShare,stakeRecycled),10)+"|"+strconv.Itoa(stakePaidToday(day))
 }
 // v1|min atomic|max atomic|minimum lock seconds|warmup seconds|energy/day
 func GrowStakeTerms()string{
@@ -101,4 +105,9 @@ func GrowStakeCustody()string{
  total,ok:=combinedGrowLiability(growSettlementConversionPool,growSettlementOrderLiability,growStakePrincipal)
  if !ok||balance<total{return "invalid"}
  return "v1|"+strconv.FormatInt(growSettlementConversionPool,10)+"|"+strconv.FormatInt(growSettlementOrderLiability,10)+"|"+strconv.FormatInt(growStakePrincipal,10)+"|"+strconv.FormatInt(balance,10)+"|"+strconv.FormatInt(balance-total,10)
+}
+
+// v1|normal recycled spent|stake recycled spent|normal available|stake available
+func DailyRewardRecycleState()string{
+ return "v1|"+strconv.FormatInt(dailyRecycled,10)+"|"+strconv.FormatInt(stakeRecycled,10)+"|"+strconv.FormatInt(recycleAvailable(normalDailyRecycleShare,dailyRecycled),10)+"|"+strconv.FormatInt(recycleAvailable(stakeRecycleShare,stakeRecycled),10)
 }

@@ -221,7 +221,13 @@ def build(dst):
         merged["continuation.gno"] = exactly(
             merged["continuation.gno"],
             "rewardRemaining(dp,questDailyBudget,maxDailyRewardPaid,25,dailyRecycled)",
-            "rewardRemaining(dp,questDailyBudget,dailyRewardCeiling(day),25,dailyRecycled)")
+            "rewardRemaining(dp,questDailyBudget,dailyRewardCeiling(day),normalDailyRecycleShare,dailyRecycled)")
+        merged["continuation.gno"] = exactly(
+            merged["continuation.gno"], "share,used:=int64(25),dailyRecycled",
+            "share,used:=normalDailyRecycleShare,dailyRecycled")
+        merged["continuation.gno"] = exactly(
+            merged["continuation.gno"], "recycleAvailable(25,dailyRecycled)",
+            "recycleAvailable(normalDailyRecycleShare,dailyRecycled)")
         merged["staking.gno"] = (ROOT / "contracts/gno/unified/staking.gno").read_text()
         symbols(merged)
         issuance_sites = audit_unified_coin_issuance(merged)

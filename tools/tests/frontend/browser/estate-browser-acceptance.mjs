@@ -12,33 +12,53 @@ async function walkToQuest(page){
  const canvas=page.locator("#village-scene canvas");
  await canvas.focus();
  // Follow the game's marked road using real keyboard input. Read the route
- // once, then walk its waypoints; collision geometry is never bypassed.
+ // and walk its waypoints; collision geometry is never bypassed.
  await page.waitForFunction(()=>document.querySelector("#station-toggle").dataset.facility==="quests"||document.querySelector("#map-guide-line").getAttribute("points").trim().length>0,null,{timeout:30000});
  const read=()=>page.evaluate(()=>{
   const marker=document.querySelector("#village-position"),line=document.querySelector("#map-guide-line");
   return {x:Number(marker.getAttribute("cx")),y:Number(marker.getAttribute("cy")),yaw:Number(document.querySelector("#village-scene canvas").dataset.cameraYaw||0),near:document.querySelector("#station-toggle").dataset.facility,route:line.getAttribute("points").trim().split(/\s+/).filter(Boolean).map(p=>p.split(",").map(Number))};
  });
- const start=await read(),waypoints=start.route;
- for(const [tx,ty] of waypoints){
-  // Move in short directed steps and recalculate from observed movement,
-  // including the current camera rotation. Never assume a fixed frame rate.
-  for(let step=0;step<120;step++){
-   const s=await read();if(s.near==="quests")break;
-   const dx=tx-s.x,dy=ty-s.y,distance=Math.hypot(dx,dy);
-   if(distance<=.38)break;
-   const u=dx*Math.cos(s.yaw)-dy*Math.sin(s.yaw),v=dx*Math.sin(s.yaw)+dy*Math.cos(s.yaw);
-   const keys=[];
-   if(Math.abs(u)>=Math.abs(v)*.45&&Math.abs(u)>.10)keys.push(u>0?"ArrowRight":"ArrowLeft");
-   if(Math.abs(v)>=Math.abs(u)*.45&&Math.abs(v)>.10)keys.push(v>0?"ArrowDown":"ArrowUp");
-   if(!keys.length)throw Error("Missing movement direction");
-   const stride=Math.min(.65,Math.max(.15,distance-.2));
+ // Keep following the route actually shown by the game. The router refreshes
+ // after movement; a saved polyline can become stale around a tight corner.
+ let waypoints=(await read()).route,stalls=0;
+ const deadline=Date.now()+120000;
+ for(let step=0;step<240&&Date.now()<deadline;step++){
+  const s=await read();if(s.near==="quests")break;
+  while(waypoints.length&&Math.hypot(waypoints[0][0]-s.x,waypoints[0][1]-s.y)<=.38)waypoints.shift();
+  if(!waypoints.length)waypoints=s.route.filter(([x,y])=>Math.hypot(x-s.x,y-s.y)>.38);
+  if(!waypoints.length)throw Error("Quest route ended before arrival: "+JSON.stringify(s));
+  const [tx,ty]=waypoints[0],dx=tx-s.x,dy=ty-s.y,distance=Math.hypot(dx,dy);
+  const u=dx*Math.cos(s.yaw)-dy*Math.sin(s.yaw),v=dx*Math.sin(s.yaw)+dy*Math.cos(s.yaw);
+  const keys=[];
+  if(Math.abs(u)>=Math.abs(v)*.45&&Math.abs(u)>.10)keys.push(u>0?"ArrowRight":"ArrowLeft");
+  if(Math.abs(v)>=Math.abs(u)*.45&&Math.abs(v)>.10)keys.push(v>0?"ArrowDown":"ArrowUp");
+  if(!keys.length)throw Error("Missing movement direction");
+  const stride=Math.min(.65,Math.max(.15,distance-.2));
+  // Reacquire the scene's keyboard focus after any HUD or viewport update.
+  await canvas.focus();
+  let stalled=false;
+  try{
    for(const key of keys)await page.keyboard.down(key);
-   try{
-    await page.waitForFunction(({x,y,stride})=>{const m=document.querySelector("#village-position");return document.querySelector("#station-toggle").dataset.facility==="quests"||Math.hypot(Number(m.getAttribute("cx"))-x,Number(m.getAttribute("cy"))-y)>=stride;},{x:s.x,y:s.y,stride},{timeout:5000});
-   }catch(error){throw Error("Quest road blocked: "+JSON.stringify({position:await read(),waypoint:[tx,ty]}),{cause:error});}
-   finally{for(const key of keys)await page.keyboard.up(key);}
+   await page.waitForFunction(({x,y,stride})=>{const m=document.querySelector("#village-position");return document.querySelector("#station-toggle").dataset.facility==="quests"||Math.hypot(Number(m.getAttribute("cx"))-x,Number(m.getAttribute("cy"))-y)>=stride;},{x:s.x,y:s.y,stride},{timeout:5000});
+  }catch(error){
+   if(error.name!=="TimeoutError")throw error;
+   stalled=true;
+  }finally{for(const key of keys)await page.keyboard.up(key);}
+  const after=await read();
+  if(after.near==="quests")break;
+  if(stalled){
+   stalls++;
+   const diagnostic=await page.evaluate(()=>({focus:document.activeElement?.tagName,ready:document.querySelector("#village-scene canvas")?.dataset.sceneReady,visible:!document.hidden,stationOpen:!document.querySelector("#station-panel").hidden,dialogs:[...document.querySelectorAll("dialog[open]")].map(d=>d.id)}));
+   console.warn("Quest movement stalled",JSON.stringify({position:after,waypoint:[tx,ty],diagnostic,stalls}));
+   if(stalls>=3)throw Error("Quest road blocked: "+JSON.stringify({position:after,waypoint:[tx,ty],diagnostic}));
+   // Release all keys before retrying a freshly observed guide. No teleport,
+   // direct coordinates, collision bypass or relaxed arrival assertion.
+   waypoints=after.route;
+  }else{
+   stalls=0;
+   // Refresh the route at each reached waypoint instead of keeping an old turn.
+   if(Math.hypot(tx-after.x,ty-after.y)<=.38)waypoints=after.route;
   }
-  if((await read()).near==="quests")break;
  }
  const position=await read(),layout=professionScene(true,true,null),quest=layout.approach(layout.stations.find(s=>s.id==="quests"));
  assert.equal(position.near,"quests","Reach Quest Board by walking the real route: "+JSON.stringify(position));

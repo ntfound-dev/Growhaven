@@ -17,6 +17,7 @@ import {validAddress} from "../chain/gno-rpc.mjs";
 import {CROPS} from "../professions/farmer/crops.mjs";
 import {worldInput,stick} from "../ui/controls.mjs";
 import {visitLayout,visitPositions,visitObstacles,visitCollision} from "./estate-visit-layout.mjs";
+import {mountEstatePaths} from "./estate-paths.mjs";
 import {mountVisitEstateDecor} from "./estate-visit-decor.mjs";
 
 const fields={Farmer:"plots",Rancher:"animals",Chef:"jobs",Craftsman:"jobs"};
@@ -52,7 +53,7 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
  const box=(w,h,d,c,x,y,z,parent)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z,parent);
  const ball=(r,c,x,y,z,parent)=>mesh(new T.SphereGeometry(r,10,8),c,x,y,z,parent);
  box(edge*2+1,.2,edge*2+1,0x8da96c,0,-.12,0);
- for(const r of layout.roads){const road=box(r.w,.035,r.d,0xd4bc8d,r.x,.015,r.z);road.rotation.y=r.yaw??0;}
+ if(!layout.estate)for(const r of layout.roads){const road=box(r.w,.035,r.d,0xd4bc8d,r.x,.015,r.z);road.rotation.y=r.yaw??0;}
  const homeGroup=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;};
  const homeMesh=(p,geo,c,x,y,z)=>mesh(geo,c,x,y,z,p),homeBox=(p,x,y,z,w,h,d,c)=>box(w,h,d,c,x,y,z,p),homeBall=(p,x,y,z,r,c)=>ball(r,c,x,y,z,p);
  const food=createFarmFoodModels({T,box:homeBox,mesh:homeMesh,ball:homeBall}),roof=createGableRoof(T,homeMesh);
@@ -80,7 +81,11 @@ export async function mountVisitScene(dialog,view,{isCurrent,onInvalid,gender=nu
   if(f.kind==="henHouse"){box(f.w,1.4,f.d,0xe5c89c,f.x,.7,f.z);box(f.w+.4,.22,f.d+.4,0x956342,f.x,1.5,f.z);}
   else{box(f.w,.45,f.d,0x88613f,f.x,.225,f.z);box(f.w*.85,.035,f.d*.74,f.kind==="water"?0x83c8e4:0xd7ad58,f.x,.46,f.z);}
  }
- if(layout.estate)mountVisitEstateDecor(T,scene,layout,obstacles);
+ if(layout.estate){
+  const paths=[];
+  mountVisitEstateDecor(T,scene,layout,obstacles,paths);
+  mountEstatePaths(T,scene,renderer,layout.estate.roads.concat(paths));
+ }
  const plantMesh=(p,geo,c,x,y,z)=>mesh(geo,c,x,y,z,p);
  for(let i=0;i<16;i++){const a=i*Math.PI/8,r=edge+1.6,root=new T.Group(),kind=treeKind(landscapeTreeVariant(landscape,i));root.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(root);buildTreeTrunk(T,root,plantMesh,kind,i);const crown=new T.Group();root.add(crown);crown.position.y=kind.height*.72;buildCanopy(T,crown,plantMesh,kind,{mobile:true,variant:i});}
  distantWoodland(T,scene,edge,landscape.id);const nightLighting=mountNightLighting(T,scene,{mobile:true});

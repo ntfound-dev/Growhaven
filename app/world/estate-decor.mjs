@@ -93,9 +93,7 @@ export function buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane
   draw[item.kind](item.x,item.z,...item.args);placed.push(item);
  }
  for(const path of estateAccessPaths(estate,placed)){
-  const {ax,az,bx,bz,w}=path;
   paved.push(path);accessPaths.push(path);
-  plane((ax+bx)/2,(az+bz)/2,Math.abs(bx-ax)+w,Math.abs(bz-az)+w,.009+accessPaths.length*.0001,pathMat);
  }
  return placed;
 }

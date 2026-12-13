@@ -4,7 +4,7 @@ import {buildRoadLantern} from "./night-lighting.mjs";
 import {buildEstateDecor} from "./estate-decor.mjs";
 import {rect} from "./rooms.mjs";
 import {batchEstateDecor} from "./estate-static-batches.mjs";
-export function mountVisitEstateDecor(T,scene,layout,obstacles){
+export function mountVisitEstateDecor(T,scene,layout,obstacles,accessPaths=[]){
  if(!layout.estate)return [];
  const firstDecor=scene.children.length,materials=new Map();
  const material=c=>{if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c}));return materials.get(c);};
@@ -26,6 +26,6 @@ export function mountVisitEstateDecor(T,scene,layout,obstacles){
  const lamp=(x,z)=>{const g=group(x,z);buildRoadLantern(T,g,mesh,box);placement.push(rect(x,z,.42,.42));};
  const crate=(x,z,k=1)=>{box(scene,x,.32*k,z,.72*k,.64*k,.72*k,0x9a754c);placement.push(rect(x,z,.76*k,.76*k));};
  const barrel=(x,z)=>{cyl(scene,x,.44,z,.32,.34,.88,0x916745,10);placement.push(rect(x,z,.7,.7));};
- const placed=buildEstateDecor({estate:layout.estate,group,box,cyl,roof,rect,obstacles:placement,plane,pathMat:0xd4bc8d,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved:[...layout.paved]});
+ const placed=buildEstateDecor({estate:layout.estate,group,box,cyl,roof,rect,obstacles:placement,plane,pathMat:0xd4bc8d,sign,flowers,bench,lamp,crate,barrel,fenceLine,accessPaths,paved:[...layout.paved]});
  obstacles.push(...placement.slice(initial));batchEstateDecor(T,scene,scene.children.slice(firstDecor));return placed;
 }

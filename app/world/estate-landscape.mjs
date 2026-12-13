@@ -1,4 +1,5 @@
 // Measured decorative zones, independent of Three.js.
+import {ESTATE_LANE_WIDTH} from "./profession-estates.mjs";
 import {overlapsPavement} from "./environment.mjs";
 import {blocked} from "./rooms.mjs";
 const fixture=(kind,x,z,r,args=[])=>({kind,x,z,r,args});
@@ -30,7 +31,7 @@ export function estateAccessPaths(estate,placed){
  function lane(...points){
   for(let i=1;i<points.length;i++){
    const [ax,az]=points[i-1],[bx,bz]=points[i];
-   if(ax!==bx||az!==bz)paths.push({ax,az,bx,bz,w:1.8});
+   if(ax!==bx||az!==bz)paths.push({ax,az,bx,bz,w:ESTATE_LANE_WIDTH});
   }
  }
  const junction=estate.roads[0].bz;

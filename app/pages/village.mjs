@@ -32,6 +32,7 @@ import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs
 import {professionScene,estateURL,estateCanProduce,gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs?rev=general-market-v2";
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "../world/estate-home-motion.mjs";
 import {buildEstateHome} from "../world/estate-home.mjs";
+import {mountEstatePaths} from "../world/estate-paths.mjs";
 import {buildEstateDecor} from "../world/estate-decor.mjs";
 import {batchEstateDecor} from "../world/estate-static-batches.mjs";
 import {outdoorWorkCommand,estateRecipeAt,outdoorApproachClear,usableOutdoorPoints} from "../world/estate-landscape.mjs";
@@ -279,7 +280,8 @@ async function startScene(){
   else{const m=plane((ax+bx)/2,(az+bz)/2,width,length,y,pathMat);m.rotation.z=Math.atan2(dx,dz);}
  }
  if(publicPaving)renderer.domElement.dataset.roadStyle="continuous-sandstone";
- for(const r of layout.roads)street(r.ax,r.az,r.bx,r.bz,r.w);
+ if(estate)paved.push(...layout.roads);
+ else for(const r of layout.roads)street(r.ax,r.az,r.bx,r.bz,r.w);
  for(const s of STATIONS){
   if(s.id==="farm"||(s.id==="ranch"&&!s.portal))continue;
    if(s.portal){const x=worldPos(s.x),z=worldPos(s.z),sideways=!!s.yaw,w=sideways?3.6:4.6,d=sideways?4.6:3.6;const p=layout.approach(s);const cx=(x+p.x)/2,cz=(z+p.z)/2;paved.push({ax:sideways?cx-w/2+.4:cx,az:sideways?cz:cz-d/2+.4,bx:sideways?cx+w/2-.4:cx,bz:sideways?cz:cz+d/2-.4,w:sideways?d:w});plane(cx,cz,w,d,.014,stoneMat);continue;}
@@ -455,7 +457,9 @@ async function startScene(){
    signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic Hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
  }
- if(estate){const firstDecor=scene.children.length;const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved,accessPaths});const batched=batchEstateDecor(T,scene,scene.children.slice(firstDecor));renderer.domElement.dataset.estateDrawCallsSaved=String(batched.saved);const usable=usableOutdoorPoints(estate.role,fixtures,obstacles);productionPoints=usable.production;outdoorPoints=usable.points;renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
+ if(estate){const firstDecor=scene.children.length;const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved,accessPaths});const batched=batchEstateDecor(T,scene,scene.children.slice(firstDecor));
+  mountEstatePaths(T,scene,renderer,layout.roads.concat(accessPaths));
+  renderer.domElement.dataset.estateDrawCallsSaved=String(batched.saved);const usable=usableOutdoorPoints(estate.role,fixtures,obstacles);productionPoints=usable.production;outdoorPoints=usable.points;renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
  // Reserve built fixtures first, then larger trees, then shrubs. All
  // vegetation shares the actual road and plaza geometry clearance.
  for(const [x,z] of (full?[[-3.8,17],[3.8,17]]:[[-3.8,17],[3.8,17],[-21,0],[21,0]]))lamp(x,z);

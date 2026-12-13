@@ -16,9 +16,12 @@ const homeStation=(x,z)=>Object.freeze({id:"home",name:"Home",x:x/ESTATE_SCALE,z
 export function estateHomeRoom(station){if(!station?.home)throw Error("Invalid home");return {x:station.x*ESTATE_SCALE,z:station.z*ESTATE_SCALE,w:7,d:6,front:3,doorW:1.6,progress:1};}
 const roomFor=s=>s.home?estateHomeRoom(s):cityRoom(s,ESTATE_SCALE);
 const road=(ax,az,bx,bz,w=3)=>Object.freeze({ax,az,bx,bz,w});
+// Shared width keeps straight alignments through estate crossroads.
+export const ESTATE_LANE_WIDTH=2.6;
+const lane=(ax,az,bx,bz)=>road(ax,az,bx,bz,ESTATE_LANE_WIDTH);
 const defs=Object.freeze({
- chef:Object.freeze({role:"Chef",title:"Culinary Estate",facility:"well",stations:Object.freeze([facility("well","Culinary Kitchen & Café",-8,-8,0xa87554),homeStation(13,-12),gate("farm","Village Gate",0,22.5,0x996941)]),roads:Object.freeze([road(0,25,0,8,4),road(0,8,-8,8),road(-8,8,-8,-1.8),road(0,8,12,8),road(12,8,12,-8.4),road(12,-8.4,13,-8.4),road(0,8,0,-18,2.2),road(-8,8,-8,16.5,2.2),road(-8,16.5,-12.2,16.5,2.2)]),home:Object.freeze({x:13,z:-12}),reserve:Object.freeze({x:13,z:15,w:10,d:8}),spawn:Object.freeze({x:0,z:17})}),
- craftsman:Object.freeze({role:"Craftsman",title:"Workshop Estate",facility:"workshop",stations:Object.freeze([facility("workshop","Craftsman Workshop",7,-10,0x596c79),homeStation(-13,-10),gate("farm","Village Gate",0,22.5,0x996941)]),roads:Object.freeze([road(0,25,0,6,4),road(0,6,7,6),road(7,6,7,-4.8),road(0,6,-13,6),road(-13,6,-13,-6.4),road(-13,6,-13,16,2.2),road(7,6,16,6,2.2),road(16,6,16,-5,2.2)]),home:Object.freeze({x:-13,z:-10}),reserve:Object.freeze({x:13,z:15,w:10,d:8}),spawn:Object.freeze({x:0,z:17})})
+ chef:Object.freeze({role:"Chef",title:"Culinary Estate",facility:"well",stations:Object.freeze([facility("well","Culinary Kitchen & Café",-8,-8,0xa87554),homeStation(13,-12),gate("farm","Village Gate",0,22.5,0x996941)]),roads:Object.freeze([road(0,25,0,8,4),lane(0,8,-8,8),lane(-8,8,-8,-1.8),lane(0,8,13,8),lane(13,8,13,-8.4),lane(0,8,0,-18),lane(-8,8,-8,16.5),lane(-8,16.5,-12.2,16.5)]),home:Object.freeze({x:13,z:-12}),reserve:Object.freeze({x:13,z:15,w:10,d:8}),spawn:Object.freeze({x:0,z:17})}),
+ craftsman:Object.freeze({role:"Craftsman",title:"Workshop Estate",facility:"workshop",stations:Object.freeze([facility("workshop","Craftsman Workshop",7,-10,0x596c79),homeStation(-13,-10),gate("farm","Village Gate",0,22.5,0x996941)]),roads:Object.freeze([road(0,25,0,6,4),lane(0,6,7,6),lane(7,6,7,-4.8),lane(0,6,-13,6),lane(-13,6,-13,-6.4),lane(-13,6,-13,16),lane(7,6,16,6),lane(16,6,16,-5)]),home:Object.freeze({x:-13,z:-10}),reserve:Object.freeze({x:13,z:15,w:10,d:8}),spawn:Object.freeze({x:0,z:17})})
 });
 export function estateDefinition(id){return Object.hasOwn(defs,id)?defs[id]:null;}
 export function estateURL(id,release="v012"){if(!estateDefinition(id))throw Error("Unknown profession estate");return releaseVillage(release,id);}

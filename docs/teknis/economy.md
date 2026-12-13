@@ -543,6 +543,23 @@ The 10% target is met only for the selected long-window pre-food model, not for 
 
 The canonical contract already exposes StartCraftBatch and FinishCraftBatch (up to three jobs); the active estate Workshop view only offered individual start/collection. The UI now offers an explicit two- or three-parts batch when the selected free station, other free stations and actual wood stock allow it. At Pickup it offers a batch of ready ordinary products within remaining warehouse capacity. NFT tools and fences continue through their individual settlement commands. Primary Craftsman and known modern scene realms only; existing individual actions, physical bench checks, wallet/session submit path and contract preflight remain authoritative. No timer, recipe, yield, quota or Coin issuance change. Batch interaction reduces transaction count, not the per-job work effects or input cost. A 12-part day using four full batches can reduce start/finish calls from 24 to 8, subject to material availability and synchronized job readiness; this is a theoretical maximum reduction, not a measured gas saving. Pure selection tests cover material, free-slot, readiness, capacity, mask and NFT exclusion. Full UI/runtime verification remains pending. The signed apiary run was active during review.
 
+### 14.20 First-meal affordability and production reserve
+
+Computed from the signed CI artifact 16652669513 (economy-quotes.tsv): initial free wallet 20 Coin; wheat seed 4; hen corn replacement 8; cow corn replacement 16; two wheat input costs 14 at NPC purchase or can transfer at 13 in the illustrative P2P order (Farmer's NPC sale value is 12). Bread restores 30 satiety; the existing emergency recovery restores only up to 15 under the current terms, and low-needs threshold is 20.
+
+| Player's next production | Cash reserve | Maximum affordable meal before production |
+| --- | ---: | ---: |
+| Farmer, one wheat seed | 4 | 16 |
+| Rancher, one hen corn input | 8 | 12 |
+| Rancher, one cow corn input | 16 | 4 |
+| Craftsman, gather wood | 0 | 20 |
+
+These are minimal replacement-input reserves, not complete costs (exclude care, gas, storage and other materials). Starter feed can postpone cash replacement but must not be treated as recurring free production. With two wheat costing 13 and strictly positive direct Chef margin, the minimum illustrative integer bread price is 14. Farmer can pay 14–16 while retaining the seed reserve; hen/cow replacement reserves cannot coexist with that same meal on a 20-Coin wallet. If NPC bread demand remains available at 30, Chef also faces an opportunity gap; a positive direct margin does not guarantee willingness to sell cheaply. This is an arithmetic feasibility result, not a mandatory menu price.
+
+Next evaluate a small serving using one wheat with proportionate satiety and a voluntary low price, or an earned first-sale recovery path before meal purchase. A candidate one-wheat serving priced 8–9 would leave 11–12 Coin for the hen route; it would not fund the cow replacement reserve. A half-size serving restores less satiety and may require repeat purchases, so compare cost per restored satiety and subsequent liquidity, not the sticker price alone. No new item, faucet, price, or contract rule is approved by this diagnostic. Verify any later candidate against actual recipe, storage, food needs, NPC quote and P2P settlement tests.
+
+Frontend run [49066690064](https://github.com/ntfound-dev/Growhaven/actions/runs/49066690064) passed 600/600 including workshop batch selection; API and Backend passed, Browser V0.1.3 passed, general Browser remained active. Signed apiary run [49066050714](https://github.com/ntfound-dev/Growhaven/actions/runs/49066050714) was still active; unsigned preflight failed with read-only Onyx status timeout after retry. Do not infer a contract failure from that network timeout.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

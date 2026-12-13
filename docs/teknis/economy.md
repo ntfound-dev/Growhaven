@@ -798,6 +798,20 @@ Run [49092287769](https://github.com/ntfound-dev/Growhaven/actions/runs/49092287
 
 Recipe-only times assume synchronized jobs, immediate input availability/collection and no interaction, travel or recovery overhead; not playable time estimates. Exclude NFT effects conservatively. Extra starting energy cost from work() is three per additional loaf before tool effects; additional health recovery and storage, capital, real buyer affordability, price response, actual trade and workload must be validated. No price or SC capacity change. Next signed validation should exercise repeated Chef batches bought with real player wheat, sale to all roles, and material/Coin conservation under scarce Chef supply. CI new sensitivity pending. No deployment.
 
+### 14.48 Paid repair demand and stricter profession parity
+
+Run [49092668297](https://github.com/ntfound-dev/Growhaven/actions/runs/49092668297) passed Chef capacity sensitivity. Target maximum spread (highest minus lowest divided by highest) <=5%, replacing the previous median-deviation metric for this comparison. Add successful paid NFT repair service (Coin or GROW) to daily cross-profession trade evidence for fully onboarded distinct roles. Same-role and self repair do not qualify; production evidence and shared once-per-day reward remain mandatory. Coin service transfers existing Coin, GROW service remains atomic with settlement, no new issuer or price override. Add signed Coin repair using actual paid transaction with a local prior-wear fixture, verify durability, replay, evidence and unchanged supply; GROW repair signed evidence remains untested. No mandatory repair or removal of self repair.
+
+Run 1364688 aggregate scenarios in development session. Replace earlier parts-purchase proxy with voluntary paid repair, using one Craftsman part from existing output per job (NPC opportunity cost 10), assumed 1–6 services per 10 eligible Farmer/Rancher/Chef wallets per day, service prices 12–24, wheat pair 12–14 and bread 15–32. Extra Chef care cost 0/2/4, full meal coverage, fixed recurring basket. Costs are incremental, no additional NPC receipts. Counts are hypothetical, not measured actual wear, seller capacity, demand or equal investment/workload proof. At extra care 2:
+
+| F/R/C/M mix | Wheat pair/bread/repair price | Repairs per 10 F/R/C | Net means F/R/C/M | Max spread | Passing cases |
+| --- | --- | --- | --- | ---: | ---: |
+| 25/25/25/25 | 13/29/20 | 2/3/1 | 64.35/64.35/64.35/64.35 | 0.00% | 674 |
+| 60/20/10/10 | 13/24/12 | 1/6/6 | 67.97/68.30/68.30/68.30 | 0.49% | 108 |
+| 40/30/5/25 | 14/21/24 | 1/2/6 | 73.09/73.69/74.09/73.77 | 1.35% | 17 |
+
+Actual player repair demand, affordability, tool depletion, NFT traits, signed Chef production and equal workload must be verified. No imposed prices. New CI pending. No deployment.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

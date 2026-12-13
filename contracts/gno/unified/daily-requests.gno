@@ -24,6 +24,13 @@ func recordDailyNPCTrade(b,s *farm){
  dailyNPCProgress(b,now).traded=true
  dailyNPCProgress(s,now).traded=true
 }
+// A completed paid repair is a real cross-profession service, consuming a
+// part and restoring durability. Self repair and same-role service do not
+// qualify. No new task payout or bypass of production evidence.
+func recordDailyRepairTrade(b,s *farm){
+ if !starterComplete(b)||!starterComplete(s)||b.profession==s.profession||s.profession!="Craftsman"{return}
+ recordDailyNPCTrade(b,s)
+}
 func dailyNPCItem(role string,day int64,offset int)string{
  var goods []string
  switch role{

@@ -46,6 +46,12 @@ func LocalStakeMature(cur realm){
 func LocalStakeSpendCapital(cur realm){
  f:=requireFarm(growSettlementWallet(cur));f.coins+=120;issueCoin(120)
 }
+// Test only: model one prior use of the Rancher starter bucket. Do not
+// inject trade evidence, change price, nonce, parts, or reward budget.
+func LocalWearBucket(cur realm){
+ f:=requireFarm(growSettlementWallet(cur));id:=f.farmToolIDs[farmToolIndex("milkBucket")]
+ r:=farmToolRecords.get(id);if r==nil||r.uses<1{panic("fixture bucket missing")};r.uses--
+}
 func LocalStakeQuestSetup(cur realm){
  owner:=growSettlementWallet(cur);f:=requireFarm(owner);p:=profileFor(owner)
  if !starterComplete(f)||p==nil{panic("fixture requires starter")}
@@ -60,12 +66,12 @@ func LocalStakeQuestSetup(cur realm){
  if *n==0{*n=1}
 }
 GNO
-for key in a b; do
+for key in a b c; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
 done
 address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}'; }
-a="$(address a)"; b="$(address b)"
-[[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
+a="$(address a)"; b="$(address b)"; c="$(address c)"
+[[ "$a" == g1* && "$b" == g1* && "$c" == g1* && "$a" != "$b" && "$a" != "$c" && "$b" != "$c" ]]
 gnodev local -C "$target" -paths "$world?deposit=150000000ugnot" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
 query(){ gnokey -home "$home" -remote "$rpc" query -data "$1" vm/qeval; }
@@ -99,6 +105,8 @@ tx a "$world" CreateCharacter -args StakeFarmer -args male -args 1
 tx b "$world" CreateCharacter -args StakeRancher -args female -args 1
 tx a "$world" StartProfession -args Farmer
 tx b "$world" StartProfession -args Rancher
+tx c "$world" CreateCharacter -args StakeCraft -args male -args 1
+tx c "$world" StartProfession -args Craftsman
 tx a "$world" InitializeMarket
 actor="$(query "$world.MarketActor()" | grep -oE 'g1[0-9a-z]{38}' | head -n 1)"
 [[ "$actor" == g1* && "$actor" != "$a" && "$actor" != "$b" ]]
@@ -142,6 +150,23 @@ unlock="$(sed -nE 's/.*v1\|10000000\|[0-9]+\|([0-9]+)\|true\|true".*/\1/p' <<<"$
 tx b "$world" LocalStakeSpendCapital
 tx b "$world" BuySupply -args corn -args 12
 tx a "$world" BuySupply -args corn -args 1
+# Real signed service payment, only tool wear is a fixture.
+tx b "$world" LocalWearBucket
+bucket_id="$(query "$world.RanchEquipmentState(\"$b\")" | grep -oE '[0-9]+,milkBucket,' | cut -d, -f1)"
+[[ "$bucket_id" =~ ^[1-9][0-9]*$ ]]
+tx c "$world" SetWorkshopRepairPrice -args 12
+quote="$(query "$world.WorkshopRepairQuote(\"$c\",\"$bucket_id\")" | grep -oE 'v1\|[^|"]+\|[0-9]+\|[0-9]+\|[0-9]+\|[0-9]+\|[0-9]+')"
+IFS='|' read -r qv maker tid repair_price nonce uses max_uses <<<"$quote"
+[[ "$maker" == "$c" && "$tid" == "$bucket_id" && "$repair_price" == 12 && "$uses" == 9 ]]
+same "$world.DailyNPCRequest(\"$c\")" '|false|false|false|false'
+repair_supply="$(query "$world.CoinSupply()")"
+tx b "$world" BuyWorkshopRepair -args "$c" -args "$tid" -args "$repair_price" -args "$nonce" -args "$uses"
+same "$world.ToolDurability(\"$tid\")" '(19 int)'
+same "$world.DailyNPCRequest(\"$c\")" '|false|true|false|false'
+same "$world.DailyNPCRequest(\"$b\")" '|false|true|false|false'
+deny 'repair quote unavailable' b "$world" BuyWorkshopRepair -args "$c" -args "$tid" -args "$repair_price" -args "$nonce" -args "$uses"
+[[ "$(query "$world.CoinSupply()")" == "$repair_supply" ]]
+echo "PASS paid Craftsman repair contributes cross-profession trade evidence without issuing Coin"
 supply="$(query "$world.CoinSupply()")"
 tx a "$world" LocalStakeQuestSetup
 tx b "$world" LocalStakeQuestSetup

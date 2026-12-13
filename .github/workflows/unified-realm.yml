@@ -16,6 +16,7 @@ on:
       - 'tools/tests/contracts/gno/quest-budget-stress.mjs'
       - 'tools/tests/contracts/gno/profession-price-sensitivity.mjs'
       - 'tools/tests/contracts/gno/chef-capacity-sensitivity.mjs'
+      - 'tools/tests/contracts/gno/profession-repair-parity.mjs'
       - '.github/workflows/unified-realm.yml'
 permissions:
   contents: read
@@ -81,6 +82,8 @@ jobs:
         run: node tools/tests/contracts/gno/profession-price-sensitivity.mjs "$RUNNER_TEMP/unified/profession-prices.json"
       - name: Test Chef capacity sensitivity
         run: node tools/tests/contracts/gno/chef-capacity-sensitivity.mjs "$RUNNER_TEMP/unified/chef-capacity.json"
+      - name: Test profession repair parity
+        run: node tools/tests/contracts/gno/profession-repair-parity.mjs "$RUNNER_TEMP/unified/repair-parity.json"
       - name: Install local Gno node and signer
         run: |
           curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"
@@ -100,4 +103,5 @@ jobs:
             ${{ runner.temp }}/unified/quest-budget.json
             ${{ runner.temp }}/unified/profession-prices.json
             ${{ runner.temp }}/unified/chef-capacity.json
+            ${{ runner.temp }}/unified/repair-parity.json
           if-no-files-found: warn

@@ -172,6 +172,14 @@ def build(dst):
             merged["profession-tasks.gno"], " b.v013.professionTaskBits|=1",
             " recordDailyNPCTrade(b,s)\n b.v013.professionTaskBits|=1")
         merged["daily-requests.gno"] = (ROOT / "contracts/gno/unified/daily-requests.gno").read_text()
+        merged["v01-workshop.gno"] = exactly(
+            merged["v01-workshop.gno"],
+            "s.cashFlows[4].playerSales+=int64(price)\n return",
+            "s.cashFlows[4].playerSales+=int64(price)\n recordDailyRepairTrade(b,s)\n return")
+        merged["v01-workshop.gno"] = exactly(
+            merged["v01-workshop.gno"],
+            "f.parts--;r.uses+=10;if r.uses>farmToolMax(r.kind){r.uses=farmToolMax(r.kind)}\n r.repairNonce++",
+            "f.parts--;r.uses+=10;if r.uses>farmToolMax(r.kind){r.uses=farmToolMax(r.kind)}\n r.repairNonce++\n recordDailyRepairTrade(farms.get(buyer),f)")
         merged["v01-farm-tools.gno"] = exactly(
             merged["v01-farm-tools.gno"],
             "type farmToolRecord struct{kind string;uses,nonce,price,repairNonce int;deadline int64;equipped bool}",

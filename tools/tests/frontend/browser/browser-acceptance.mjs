@@ -46,7 +46,7 @@ async function worldScenarios(browser,c){
  // The contract address is public; this distinct test account is never signed with.
  const account="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
  let state="unclaimed",walletWrites=0,livestockFixture=false;
- let cropAction=null,marketQuotaFixture=false,harvestConfirmed=false;
+ let cropAction=null,marketQuotaFixture=false,harvestConfirmed=false,fixtureHeight=1574173;
  const hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";
  const typed=v=>'("'+v+'" string)';
  await ctx.addInitScript(({account})=>{
@@ -59,7 +59,7 @@ async function worldScenarios(browser,c){
  await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
  await ctx.route("https://rpc.onyx.testnets.gno.land/**",async r=>{
   const u=new URL(r.request().url());let result;
-  if(u.pathname==="/status")result={node_info:{network:"onyx-1"},sync_info:{catching_up:false,latest_block_height:"1574173"}};
+  if(u.pathname==="/status")result={node_info:{network:"onyx-1"},sync_info:{catching_up:false,latest_block_height:String(fixtureHeight)}};
   else if(u.pathname==="/abci_query"){
    const expr=Buffer.from(u.searchParams.get("data").slice(2),"hex").toString("utf8");
    const method=expr.match(/\.([A-Za-z]+)\(/)?.[1];
@@ -80,7 +80,8 @@ async function worldScenarios(browser,c){
    values.FarmOverview=typed("v1;"+Object.entries(overviewFields).map(([k,v])=>k+"="+values[v].slice(2,-9)).join(";")+";farmer=v1|3|0,false|0,false|0,false;rancher=v1|1|0;chef=v1|1|0;craftsman=v1|1|0,");
    assert.ok(Object.hasOwn(values,method),"unexpected fixture method "+method);
    result={response:{ResponseBase:{Error:null,Data:Buffer.from(values[method]).toString("base64")}}};
-  }else if(u.pathname==="/tx"){if(cropAction==="harvest")harvestConfirmed=true;result={hash,height:"1574174",tx_result:{ResponseBase:{Error:null}}};}
+  }else if(u.pathname==="/tx"){// A confirmed transaction must be readable at its confirmed height.
+   fixtureHeight=Math.max(fixtureHeight,1574174);if(cropAction==="harvest")harvestConfirmed=true;result={hash,height:String(fixtureHeight),tx_result:{ResponseBase:{Error:null}}};}
   else{walletWrites++;return r.abort();}
   await r.fulfill({json:{result},headers:{"access-control-allow-origin":"*"}});
  });
@@ -104,7 +105,7 @@ async function worldScenarios(browser,c){
   await ctx.addInitScript(()=>localStorage.setItem("growhaven-graphics-v1","low"));
   for(const action of ["plant","water","fertilize","harvest"]){
    console.log("Crop action: "+action);
-   cropAction=action;harvestConfirmed=false;
+   cropAction=action;harvestConfirmed=false;fixtureHeight=1574173;
    await page.goto(base+"/app/play.html?mode=world-full");
    await page.waitForFunction(()=>document.querySelector("#world canvas")?.dataset.workspace==="starter");
    await page.waitForFunction(()=>document.querySelector("#full-hud-action")?.textContent==="Farm journal");
@@ -164,7 +165,7 @@ async function worldScenarios(browser,c){
    assert.equal(first.sickle,action==="harvest");
    assert.equal(first.seedPouch,action==="plant");
    if(action==="water")assert.ok(first.tilt>0&&first.elbow<0,"Watering must tilt the can with a bent elbow");
-   if(action==="harvest"){assert.equal(first.basket,true);assert.equal(harvestConfirmed,true,"Harvest effects require confirmed crop removal");}
+   if(action==="harvest"){assert.equal(first.basket,true);assert.equal(harvestConfirmed,true,"Harvest effects require confirmed crop removal");assert.ok(fixtureHeight>=1574174,"Confirmed harvest must advance the fixture RPC height");}
    await page.waitForFunction(({x,z,action})=>{
     const sample=window.sampleWork();
     return sample.action===action && Math.hypot(sample.x-x,sample.z-z)>.55 &&

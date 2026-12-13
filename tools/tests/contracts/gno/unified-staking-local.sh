@@ -64,6 +64,11 @@ func LocalWearBucket(cur realm){
  f:=requireFarm(growSettlementWallet(cur));id:=f.farmToolIDs[farmToolIndex("milkBucket")]
  r:=farmToolRecords.get(id);if r==nil||r.uses<1{panic("fixture bucket missing")};r.uses--
 }
+// Accounted local capital to exercise the 1000-Coin minimum conversion.
+// No change to conversion counters, limits, or pool.
+func LocalConversionCapital(cur realm){
+ f:=requireFarm(growSettlementWallet(cur));f.coins+=1000;issueCoin(1000)
+}
 func LocalStakeQuestSetup(cur realm){
  owner:=growSettlementWallet(cur);f:=requireFarm(owner);p:=profileFor(owner)
  if !starterComplete(f)||p==nil{panic("fixture requires starter")}
@@ -355,3 +360,78 @@ custody 'v1|5000000|0|0|5000000|0'
 balance "$b" 45000000
 [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
 echo "PASS signed stake deposit, exact allowance, locked withdrawal, full return, replay rejection and independent conversion/order custody"
+
+# Direct GROW commodity and service settlement, including failed callback
+# after token transfer. Existing two mineralWater and parts are real output.
+growbal(){ query "$grow.BalanceOf(\"$1\")" | sed -nE 's/.*\(([0-9]+) int64\).*/\1/p'; }
+trade_supply="$(query "$world.CoinSupply()")"
+[[ "$(qty "$d" mineralWater)" == 2 ]]
+tx d "$world" ListCommodity -args mineralWater -args 1 -args 1000000 -args 600
+tx d "$world" ListCommodity -args mineralWater -args 1 -args 1000000 -args 600
+quote="$(query "$world.Listing(1)" | grep -oE 'v1\|1\|OPEN\|[^|"]+\|mineralWater\|1\|1000000\|[0-9]+')"
+IFS='|' read -r v lid state seller goods quantity amount deadline <<<"$quote"
+[[ "$seller" == "$d" ]]
+deny 'exact GROW allowance required' b "$world" BuyCommodity -args 1 -args "$d" -args mineralWater -args 1 -args 1000000 -args "$deadline"
+tx b "$grow" Approve -args "$actor" -args 1000000
+b0="$(growbal "$b")"; d0="$(growbal "$d")"; stock_b="$(qty "$b" mineralWater)"
+tx b "$world" BuyCommodity -args 1 -args "$d" -args mineralWater -args 1 -args 1000000 -args "$deadline"
+[[ "$(growbal "$b")" == "$((b0-1000000))" && "$(growbal "$d")" == "$((d0+1000000))" ]]
+[[ "$(qty "$b" mineralWater)" == "$((stock_b+1))" && "$(qty "$d" mineralWater)" == 1 ]]
+deny 'GROW quote unavailable' b "$world" BuyCommodity -args 1 -args "$d" -args mineralWater -args 1 -args 1000000 -args "$deadline"
+tx d "$world" SetGrowCafeMenu -args mineralWater -args 1000000 -args 600
+offer="$(query "$world.GrowServiceOffer(\"$d\",\"mineralWater\")" | grep -oE 'v1\|1000000\|[0-9]+\|[0-9]+')"
+IFS='|' read -r v amount deadline revision <<<"$offer"
+tx b "$grow" Approve -args "$actor" -args 1000000
+tx b "$world" BuyGrowCafeMeal -args "$d" -args mineralWater -args false -args 1000000 -args "$deadline" -args "$revision"
+[[ "$(qty "$d" mineralWater)" == 0 && "$(qty "$b" mineralWater)" == "$((stock_b+2))" ]]
+[[ "$(growbal "$b")" == "$((b0-2000000))" && "$(growbal "$d")" == "$((d0+2000000))" ]]
+tx b "$grow" Approve -args "$actor" -args 1000000
+quote="$(query "$world.Listing(2)" | grep -oE 'v1\|2\|OPEN\|[^|"]+\|mineralWater\|1\|1000000\|[0-9]+')"
+IFS='|' read -r v lid state seller goods quantity amount deadline <<<"$quote"
+deny 'GROW goods or capacity unavailable' b "$world" BuyCommodity -args 2 -args "$d" -args mineralWater -args 1 -args 1000000 -args "$deadline"
+[[ "$(growbal "$b")" == "$((b0-2000000))" && "$(growbal "$d")" == "$((d0+2000000))" ]]
+same "$grow.Allowance(\"$b\",\"$actor\")" '(1000000 int64)'
+same "$world.Listing(2)" 'v1|2|OPEN|'
+tx d "$world" CancelCommodity -args 2
+[[ "$(query "$world.CoinSupply()")" == "$trade_supply" ]]
+echo "PASS GROW commodity and cafe payment, stale listing rollback including allowance and replay rejection"
+# Delivery of an accepted workshop order pays from tracked escrow exactly once.
+parts_c="$(qty "$c" parts)"; parts_b="$(qty "$b" parts)"
+b0="$(growbal "$b")"; c0="$(growbal "$c")"
+tx b "$world" CreateGrowOrder -args parts -args 1 -args 1000000 -args 600 -args true
+custody 'v1|5000000|1000000|0|6000000|0'
+quote="$(query "$world.GrowOrder(2)" | grep -oE 'v1\|2\|OPEN\|[^|"]+\|\|parts\|1\|1000000\|[0-9]+\|true')"
+IFS='|' read -r v oid state buyer seller goods quantity amount deadline workshop <<<"$quote"
+[[ "$buyer" == "$b" ]]
+deny 'GROW order acceptance unavailable' a "$world" AcceptGrowOrder -args 2 -args "$b" -args parts -args 1 -args 1000000 -args "$deadline" -args true
+tx c "$world" AcceptGrowOrder -args 2 -args "$b" -args parts -args 1 -args 1000000 -args "$deadline" -args true
+deny 'GROW order delivery unavailable' a "$world" DeliverGrowOrder -args 2
+tx c "$world" DeliverGrowOrder -args 2
+custody 'v1|5000000|0|0|5000000|0'
+[[ "$(qty "$c" parts)" == "$((parts_c-1))" && "$(qty "$b" parts)" == "$((parts_b+1))" ]]
+[[ "$(growbal "$b")" == "$((b0-1000000))" && "$(growbal "$c")" == "$((c0+1000000))" ]]
+deny 'GROW order delivery unavailable' c "$world" DeliverGrowOrder -args 2
+[[ "$(query "$world.CoinSupply()")" == "$trade_supply" ]]
+echo "PASS signed GROW workshop escrow delivery, role authorization, exact payment and replay guard"
+# Conversion debit cannot increase the eligible-spending recycling budget.
+tx a "$world" LocalConversionCapital
+period="$(query "$world.ConversionPeriod()" | sed -nE 's/.*\(([0-9]+) int64\).*/\1/p')"
+[[ "$period" =~ ^[0-9]+$ ]]
+convert_supply="$(query "$world.CoinSupply()")"
+recycle="$(query "$world.DailyRewardRecycleState()")"
+a0="$(growbal "$a")"; coin0="$(coin "$a")"
+deny 'conversion quote unavailable' a "$world" ConvertCoinV01 -args 1000 -args 100000 -args "$((period-1))" -args 0
+tx a "$world" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 0
+custody 'v1|4900000|0|0|4900000|0'
+[[ "$(growbal "$a")" == "$((a0+100000))" && "$(coin "$a")" == "$((coin0-1000))" ]]
+[[ "$(query "$world.DailyRewardRecycleState()")" == "$recycle" ]]
+same "$world.CoinConversionState(\"$a\")" 'v1|1000|1000'
+deny 'conversion quote unavailable' a "$world" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 0
+python3 - "$convert_supply" "$(query "$world.CoinSupply()")" <<'PY'
+import re,sys
+def totals(raw):
+    return tuple(map(int,re.search(r'v1\|(\d+)\|(\d+)\|(\d+)',raw).groups()))
+a,b=map(totals,sys.argv[1:])
+assert b==(a[0],a[1]+1000,a[2]-1000),(a,b)
+PY
+echo "PASS funded Coin conversion, exclusion from recycling, exact pool debit and stale quote rejection"

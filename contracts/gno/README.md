@@ -11,7 +11,9 @@ contracts/
     ├── modules/
     │   ├── starter/
     │   ├── progression/
-    │   └── onboarding/
+    │   ├── onboarding/
+    │   └── economy/
+    ├── unified/
     ├── grow/
     ├── settlement/
     ├── release/
@@ -24,6 +26,8 @@ contracts/
 | [modules/starter](modules/starter/README.md) | Character registration and starter claims. |
 | [modules/progression](modules/progression/README.md) | Player progression, equipment, fences, leaderboard and referrals. |
 | [modules/onboarding](modules/onboarding/README.md) | Profession onboarding, earnings, character NFTs, cosmetics and GROW packs. |
+| [modules/economy](modules/economy/) | NPC price, quota and food recovery candidate policy. |
+| [unified](unified/) | Unified-only staking, productive traits, daily request and reward accounting. |
 | [grow](grow/README.md) | GROW token, rewards and conversion logic. |
 | [settlement](settlement/) | Marketplace, orders, conversion, NFT settlement, services and telemetry. |
 | [release](release/README.md) | Historical release manifests and approval records. |
@@ -31,7 +35,7 @@ contracts/
 
 ## World assembly
 
-The [release builder](../../tools/release/prepare/prepare-v015-release.py) assembles the canonical World base and active feature modules. These modules are not duplicate contracts or independently deployed profession realms. New World development belongs in the canonical source and its feature modules, not in legacy.
+The current [unified builder](../../tools/release/prepare/prepare-unified-economy-release.py) merges World and settlement into one unsigned game realm. See [unified contract reference](../../docs/teknis/unified-contract.md). The historical [V015 builder](../../tools/release/prepare/prepare-v015-release.py) assembles the canonical World base and active feature modules. These modules are not duplicate contracts or independently deployed profession realms. New World development belongs in the canonical source and its feature modules, not in legacy.
 
 The settlement release builders expect an exact source file set, so the settlement directory intentionally has no separate README. See the [marketplace documentation](../../docs/teknis/marketplace.md).
 

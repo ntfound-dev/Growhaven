@@ -1,7 +1,9 @@
 # Growhaven economy — policy, contract rules and validation
 
 Economic baseline: 13 December 2026 (WITA)  
-Candidate: World and Market V0.1.5.5  
+Candidate: unified World and Marketplace V0.1.5.5 (single game realm)
+
+Current overview: [Unified contract and verification](unified-contract.md). The initial baseline and numbered historical analysis below retain the original assumptions; the later sections supersede the earlier two-realm and median-deviation targets.  
 Source baseline: [0771391](https://github.com/ntfound-dev/Growhaven/commit/077139162deff5335dcdc688e4e7bb2dca120207)
 
 This is the current technical reference for the Coin economy. It records the design decisions, candidate parameters, verification evidence, known limitations and remaining release requirements together. [Contract assembly notes](contracts.md) retain the earlier calibration history. [Public economy guide](../grow-currency.md) and [GROW tokenomics](../tokenomics.md) explain the player-facing policy and the separate token distribution.
@@ -14,7 +16,7 @@ Growhaven is a life and business simulation, not four independent yield farms. E
 
 - Four permanent primary professions: Farmer, Rancher, Chef and Craftsman. Secondary business and profession switching remain disabled in the candidate. Players can visit and trade with other professions without acquiring their production rights.
 - One free profession starter claim per eligible player. No requirement to buy GROW to begin, recover needs or make basic progress. A Farmer starts with one active land plot, not six.
-- Compare sustainable **net Coin**, not gross sales, at comparable capital, business progression, active effort and risk. Target deviation from the median is at most 10% in defined reference conditions. This is not an obligation to equalize neglected, unmaintained or poorly traded businesses.
+- Compare sustainable **net Coin**, not gross sales, at comparable capital, business progression, active effort and risk. The original target was at most 10% deviation from the median; the latest analysis uses a highest-to-lowest spread of at most 5% in comparable reference conditions (see sections 14.48 and 14.52). This is not an obligation to equalize neglected, unmaintained or poorly traded businesses.
 - Consumable materials, food, care, tools, durability, inventory, travel, production time and demand must matter. Starter gifts, paid pack assets and unsold stock are not recurring cash earnings.
 - Preserve a meaningful advantage for mutually beneficial player trade, without requiring live buyers to be available at all times.
 - No fixed global Coin supply cap. New issuance is bounded by activity and wallet rules; spending and explicit sinks remove Coin. P2P settlement and barter do not create Coin.

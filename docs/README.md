@@ -3,6 +3,7 @@
 ## Start here
 
 - [Reviewer guide](review.md)
+- [Player guide — professions, trade, NFTs and rewards](player-guide.md)
 - [Gameplay guide](growhaven-3d.md)
 - [Professions and facilities](professions.md)
 

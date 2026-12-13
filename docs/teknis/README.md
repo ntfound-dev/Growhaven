@@ -1,6 +1,7 @@
 # Technical documentation
 
 - [Release status](current-status.md)
+- [Unified contract V0.1.5.5 — design, rules and verification](unified-contract.md)
 - [Architecture](architecture.md)
 - [Smart contracts and release assembly](contracts.md)
 - [Economy policy, current prices and validation](economy.md)

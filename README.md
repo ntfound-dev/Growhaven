@@ -8,7 +8,7 @@ A 3D farming, ranching, business and life simulation on Gno.land, developed by D
 
 ## Review and play
 
-[Reviewer guide](docs/review.md) explains the game, the configured testnet paths, contract evidence and remaining release gates. [Gameplay](docs/growhaven-3d.md) covers controls and onboarding. [Business model](docs/business-model.md) and [roadmap](docs/roadmap.md) describe future development without claiming unverified deployment or revenue.
+[Reviewer guide](docs/review.md) explains the game, the configured testnet paths, contract evidence and remaining release gates. [Player guide](docs/player-guide.md) explains professions, trade, NFTs and rewards. [Gameplay](docs/growhaven-3d.md) covers controls and onboarding. [Unified contract reference](docs/teknis/unified-contract.md) explains the latest unsigned candidate, economic tests and remaining gates. [Business model](docs/business-model.md) and [roadmap](docs/roadmap.md) describe future development without claiming unverified deployment or revenue.
 
 ## Run locally
 

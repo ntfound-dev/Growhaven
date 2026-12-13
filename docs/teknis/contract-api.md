@@ -2,6 +2,8 @@
 
 Selected exported functions checked against [source snapshot 24efe76](https://github.com/ntfound-dev/Growhaven/tree/24efe76d9ce26302445a88eb19855fdb5cc68efb). This is a curated reference, not an exhaustive generated ABI or proof of availability in every live realm. The release builder changes guards and namespaces. Verify assembled and deployed source before integration.
 
+For the latest unified-only API (daily reward, staking, productive traits and custody), see [Unified contract V0.1.5.5](unified-contract.md#candidate-api-additions). The selected signatures below include historical releases; verify the final assembled source.
+
 ## Conventions
 
 The realm parameter `cur realm` is supplied by Gno runtime for signed calls and authenticated cross-realm execution; do not pass it as a player-supplied argument. Reads inspect state. Do not fabricate actor context. Coin is integer game currency; GROW has six decimals (1 GROW = 1,000,000 base units) and GNOT pays network gas. Use current quotes and version-aware parsers for delimited reads. Invalid mutations can panic; wait for confirmed receipts and refresh authoritative state.

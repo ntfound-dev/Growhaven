@@ -1,5 +1,7 @@
 # Smart contracts and release assembly
 
+**Current candidate:** [Unified contract V0.1.5.5](unified-contract.md). The V015 two-realm assembly and calibration notes below are retained for historical reference; the unified builder is the current candidate and has no deployment authorization.
+
 ## Source layout
 
 | Location | Responsibility |

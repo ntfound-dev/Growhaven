@@ -1,0 +1,102 @@
+# Player guide: life, work and trade in Growhaven
+
+Growhaven is a village where four professions depend on one another. You can build a business, make friends, trade goods and improve your estate without buying GROW to get started.
+
+[Play Growhaven](https://growhaven-pi.vercel.app/) · [Professions](professions.md) · [NFTs](nft.md)
+
+**Version note:** the public game currently uses V0.1.3. The new rules below describe the tested V0.1.5.5 candidate, which is not yet deployed or connected to playable production screens. Existing players should not assume their progress will automatically move to the new realm.
+
+## Your first day
+
+Connect Adena on Onyx testnet, create your character and select your profession. In the new candidate, your profession is permanent after selection and you receive a free starter once. You may visit other businesses and trade with them, but cannot open a second profession. Paid packs are optional upgrades, not an entry fee.
+
+| Profession | Your starting business | What you can sell |
+| --- | --- | --- |
+| Farmer | One active plot, seeds and farming supplies | Wheat, vegetables, feed crops, fiber |
+| Rancher | One hen and one cow, feed and care supplies | Eggs, milk, honey, wax and other ranch goods |
+| Chef | Three kitchen slots and ingredients | Food, drinks and Café service |
+| Craftsman | Three workshop slots and materials | Tools, parts, furniture and repair services |
+
+The reference free starter includes 20 Coin. Exact starter contents are shown by the game when the new release is available. Grow at your own pace; you do not need to buy every upgrade.
+
+## Working together
+
+A Farmer can sell wheat to a Chef, a Rancher supplies eggs and milk, and a Chef prepares meals for the whole village. A Craftsman makes parts and equipment that help businesses keep working. Ranchers can also supply manure for fertilizer, and Farmers can supply fiber for workshop materials. Cooperation makes your profession useful, not just profitable.
+
+- Farmer: prepare a plot, plant seed, water and care for the crop, collect when ready and sell or store it.
+- Rancher: feed, water, clean and care for animals, then collect products. Bees need their own colony and hive arrangements.
+- Chef: gather ingredients, start a recipe in a free kitchen slot, collect food and set up a Café offer or sell to another player.
+- Craftsman: gather wood, buy or trade for other materials, process inputs, craft goods and offer eligible tool repairs.
+
+Watch your energy, hunger, thirst and happiness. Working uses these needs. Rest and water help recovery; emergency food can help when very hungry but does not replace a normal meal. Equipment wears out and animals and crops need care. Reserve some Coin for your next production cycle instead of spending everything on upgrades.
+
+## Money in Growhaven
+
+| Currency | Use |
+| --- | --- |
+| Coin | Seeds, materials, food, services, tools and everyday trade |
+| GROW | Optional packs, supported NFT and item payments, funded conversion and staking in the candidate |
+| GNOT | Blockchain transaction fees |
+
+Coin is game money, not cash or a guaranteed claim on GROW. Testnet assets have no established real-world value.
+
+### Buying and selling
+
+Visit Market Hall or use player requests and barter in the village. A player can offer a price and another player may accept it. Compare the quoted price, quantity and your next input cost. NPCs are a fallback for basic supplies and sales, not unlimited customers.
+
+In the new release you can buy up to twelve ordinary NPC supply units per day; a Farmer has four separate paid fertilizer purchases. Farmers can sell up to 28 units and other professions up to 12, subject to a shared 240 Coin gross NPC sales ceiling. Café NPC customers have additional limits. These limits reset at 08:00 WITA. Player-to-player trades do not consume NPC quotas.
+
+Example candidate NPC prices: a wheat unit costs 7 Coin to buy and sells for 6; corn costs 8 and sells for 7; eggs cost 15 and sell for 13; milk costs 18 and sells for 16. A bread sale pays 30 Coin at an eligible NPC, parts pay 10. Player prices can differ. A missing NPC price means you may need to find another player.
+
+### What counts as profit?
+
+Selling a loaf for 24 Coin is not 24 Coin of profit. If two wheat cost 13 Coin, 11 Coin remains before care, equipment wear, food and other costs. A sale also requires a buyer with sufficient funds.
+
+The design aims for comparable net earnings across all four professions. In controlled simulations, carefully chosen prices and trade demand produced a gap below 5%, but actual earnings depend on what you produce, how much you invest, your costs and how many buyers are available. NFT investment is not yet shown to provide equal returns across professions. There is no guaranteed daily income.
+
+## NFTs and upgrades
+
+NFTs represent owned assets, not just pictures. Free starter rights and character identity have transfer restrictions. Cosmetics change appearance; productive upgrades can improve your working capacity or efficiency. Not all NFTs can be sold or transferred.
+
+| Grade | Paid productive property | Eligible animal / crafted tool |
+| --- | --- | --- |
+| 1 | 1 second faster on its slot | 1 energy restored |
+| 2 | 2 seconds faster on its slot | 2 energy restored |
+| 3 | 3 seconds faster on its slot | 3 energy restored |
+
+The property bonus applies to the eligible purchased slot, not the whole estate. The animal bonus applies when collecting eligible products; the tool bonus applies to a valid equipped charge. Free starter versions do not receive the extra grade effect. No automatic extra Coin or extra NPC sales allowance is granted. Faster production helps only when you can obtain inputs, work and sell your goods.
+
+Upgrade examples: an extra Farmer plot costs 60 Coin, a Chef kitchen slot or Craftsman workshop slot costs 50 Coin. Rancher investment depends on animal and available capacity. Check the actual quote before buying. Buy equipment because it is useful to your business, not because of a promised return.
+
+## Daily NPC requests
+
+Look for daily requests and complete work for your profession. The candidate may request one of the following goods:
+
+| Profession | Possible request |
+| --- | --- |
+| Farmer | Wheat, corn or vegetables |
+| Rancher | Eggs or milk |
+| Chef | Bread, breakfast or soup |
+| Craftsman | Parts, fence or furniture |
+
+Produce goods, complete eligible work, trade across professions (eligible trade types only), and keep one requested item available. Paid cross-profession repairs also count toward trade evidence. Deliver the item if the NPC has remaining quota. Its sale pays immediately. Your normal daily reward is registered separately, up to 3 Coin subject to the available budget. Claim it after the UTC day ends. A normal daily quest is an alternative, not a second reward on the same day.
+
+You do not lose an unclaimed reward merely because you return later. Fully claimed old days may be marked settled; this is not a personal payment receipt. The new reward screens are still being integrated.
+
+## GROW staking
+
+Staking is optional. The candidate accepts 10 to 10,000 GROW in one position, with a seven-day minimum lock and a 24-hour warmup. Completing an eligible daily quest can give three additional energy and, if the separate bonus budget has enough funds, one additional Coin. The extra Coin is not guaranteed; it is limited by budget and eligibility. Staking does not mint more GROW, guarantee returns or pay an APY. You cannot withdraw locked principal early under the candidate rules.
+
+Coin conversion is also optional. The candidate conversion quote is 1,000 Coin for 0.1 GROW, subject to a funded pool, wallet and global limits. No available pool means no conversion. Do not buy or stake tokens expecting guaranteed income.
+
+## Wallet safety and ownership
+
+Use the correct Onyx network and check the action, amount, recipient and realm before signing. Manual GROW purchases use exact token allowance. Auto-sign is intended only for explicitly authorized gameplay; paid packs require manual approval. You can end your session. Never share your recovery phrase or private key. A pending wallet transaction is not a confirmed purchase; wait for confirmation and refresh the game state rather than paying twice.
+
+If a trade fails because stock changed or a quote expired, the tested contract rolls back that failed payment. Network transaction fees may still apply. Verify the latest receipt and balance before retrying.
+
+## Existing players and release status
+
+The new game contract is not live yet. Old characters, NFTs, Coin balances and marketplace obligations belong to their original contract. Existing GROW is a separate token; a new game realm does not automatically move or replace it. No automatic reset or migration has been authorized. Follow the [release status](teknis/current-status.md) before changing versions.
+
+For developers or reviewers: [smart contracts and economic evidence](teknis/unified-contract.md). For all detailed candidate prices and analysis: [economy reference](teknis/economy.md).

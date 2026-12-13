@@ -1,0 +1,208 @@
+# Growhaven smart contracts
+
+Unified release V0.1.5.5 · 13 December 2026 · Onyx testnet candidate
+
+This is the entry point for reviewing the new contract, its economic rules and the evidence supporting it. The production client remains V0.1.3. V0.1.5.5 has passed local signed execution but is not deployed, authorized for broadcast or ready for mainnet.
+
+[Player guide](../player-guide.md) · [Full economic analysis](economy.md) · [Contract API](contract-api.md) · [Tokenomics](../tokenomics.md)
+
+## Architecture and authority
+
+```mermaid
+flowchart TD
+  Player[Player / Adena] --> World[Unified game realm]
+  World --> Identity[Identity and starter]
+  World --> Work[Production and needs]
+  World --> Assets[NFT ownership and traits]
+  World --> Trade[Market, services and escrow]
+  World --> Reward[Daily reward and staking]
+  World --> Coin[Internal Coin ledger]
+  Trade --> Grow[Existing GROW GRC20]
+  Reward --> Grow
+```
+
+The World and Marketplace are modules of one deployable Gno realm, not independent contracts per profession. GROW remains an external dependency with its existing identity. GNOT pays network transaction fees.
+
+| Component | Source / address |
+| --- | --- |
+| Candidate World and Marketplace | `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_5_5` |
+| Existing GROW token | `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow` |
+| Current production World | `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_3` |
+| Canonical game source | [world](../../contracts/gno/world/) |
+| Character, starter, progression and cosmetics | [modules](../../contracts/gno/modules/) |
+| NPC economy | [npc.gno](../../contracts/gno/modules/economy/npc.gno) |
+| GROW settlement source | [settlement](../../contracts/gno/settlement/) |
+| Unified-only reward, staking and traits | [unified](../../contracts/gno/unified/) |
+| Release assembly | [prepare-unified-economy-release.py](../../tools/release/prepare/prepare-unified-economy-release.py) |
+
+Assembly reuses the audited base, applies feature modules and merges settlement into the game package. Former cross-realm mutation callbacks become private settleGrow helpers. The manifest contains source commit, chain, exact SHA-256 source digests and broadcast_authorized=false. Historical builders remain for reproducibility, not production routing.
+
+The ledger is authoritative for ownership, inventory, capacity, timers, eligibility, payment and rewards. The frontend controls scenery, movement and presentation. It cannot mint an asset or treat an unconfirmed receipt as successful gameplay.
+
+## Player lifecycle
+
+Create a character, choose one permanent primary profession and claim its free starter once. StartProfession is the atomic candidate path. The starter gives a reference 20 Coin, profession-specific property, tools and initial inputs. Farmer starts with one active plot; Rancher has one hen and one cow; Chef and Craftsman have three working slots each. One property NFT is not synonymous with the number of working slots. Consult StarterPackTerms and StarterPackState for exact grants. Profession change and second businesses are disabled. Other estates remain visitable.
+
+The candidate has fifteen GROW packs (three cosmetic and twelve productive), separate from the free starter. Read the catalog for actual terms. Purchase is manually authorized; wardrobe, character identity and non-transferable starter rights must not be confused with transferable paid expansions.
+
+## Production and needs
+
+| Profession | Production cycle | Principal outputs | Dependencies |
+| --- | --- | --- | --- |
+| Farmer | Plant, water, maintain, harvest | Crops, fiber, feed crops, flowers | Seed, fertilizer, tools, Chef food |
+| Rancher | Feed, water, maintain, collect | Eggs, milk, honey, wax, manure | Feed crops, medicine, tools, meals |
+| Chef | Acquire ingredients, start recipe, collect, serve or sell | Meals and drinks | Farmer and Rancher goods, equipment |
+| Craftsman | Gather or buy materials, process, craft, repair | Parts, equipment, furniture, fencing | Fiber, minerals, wood, food |
+
+A write checks role, ownership, available input and slot, then consumes material and establishes an authoritative ready time. Collection checks the time, output capacity and job state. Batch calls are bounded by their mask and validation. Work reduces energy by 3, satiety by 1, hydration by 2 and happiness by 1; low needs can add 10 seconds to work duration. Recovery includes rest and water. Emergency food restores satiety only to 15 (60-second cooldown), below the normal working threshold of 20. Prepared food supplies ordinary satiety recovery. Needs and durability matter even for Chef and Craftsman. Read current recipe terms for each item rather than assuming all recipes have the same time or yield.
+
+## Coin and GROW flows
+
+Coin is an integer internal currency with no fixed global supply cap. GROW uses six decimals and has an independent 100 million initial issuance target; the separate nine-pool tokenomics candidate is not activated by this World release.
+
+| Operation | Coin effect | GROW effect |
+| --- | --- | --- |
+| Starter, eligible NPC sale, quest/seasonal reward | Authorized issuance | None unless separate eligible mechanism |
+| NPC purchase, paid upgrade, conversion | Recorded spending/sink | Conversion transfers existing funded tokens |
+| Player trade, service and barter | Transfer or escrow; no issuance | Exact payment or escrow if GROW priced |
+| Stake or withdraw GROW | No direct Coin mint at deposit/withdrawal | Principal moves to/from tracked custody |
+
+Circulating Coin = issued − spent. Player-locked Coin remains outstanding. The assembler checks issuance and spending sites; staking adds a bounded reward issuance site. Direct accounting review is still required. GROW custody separates conversion pool, order liability and staked principal. Actual realm balance must cover their sum; unsolicited surplus is not an administrator withdrawal entitlement.
+
+NPC fallback is bounded by UTC day (08:00 WITA). General buys: 12 units; Farmer has four extra paid fertilizer units. Commodity sells: 28 units for Farmer, 12 for other roles. Shared gross NPC revenue: 240 Coin per wallet, including NPC Café receipts. Café also has 60 Coin, six services and 120-second cooldown per owner; world ceiling max(240, farm count × 60). These are limits, not guaranteed revenue. P2P does not consume NPC quotas.
+
+Selected prices (Coin per unit):
+
+| Item | NPC sells to player | NPC buys from player |
+| --- | ---: | ---: |
+| Wheat | 7 | 6 |
+| Corn | 8 | 7 |
+| Vegetables | 7 | 6 |
+| Eggs | 15 | 13 |
+| Milk | 18 | 16 |
+| Fertilizer | 5 | 3 |
+| Bread | — | 30 |
+| Breakfast | — | 52 |
+| Soup | — | 40 |
+| Parts / fence | — | 10 |
+| Furniture | — | 22 |
+
+The full schedule, crop yields, feed economics and Café constraints are in [economy.md](economy.md). Player prices are voluntary, subject to contract bounds. Some materials have no NPC quote; lack of a quote does not mean free stock.
+
+## Marketplace and payment security
+
+Coin orders reserve goods capacity and lock buyer Coin until delivery or refund; barter exchanges real stock. GROW commodity listings are non-reserving offers: stock may change before purchase. GROW custom orders reserve warehouse space and escrow payment. A workshop order restricts seller eligibility to Craftsman. NFT listings carry a snapshot of ownership/condition; facility transfers require compatible idle primary businesses. Café sales and repair offers have versioned terms; repair consumes a part and restores up to ten charges subject to the tool maximum.
+
+Payable GROW calls require exact allowance and sufficient balance. The player approves the actual unified realm actor and then authorizes the purchase. If a subsequent stock, ownership, capacity or repair check panics, the same transaction rolls back payment and allowance changes. Closed orders/listings and stale quotes are rejected. A café purchase of another available meal is a legitimate separate purchase, not automatically a replay violation.
+
+Funded conversion terms: 1,000 Coin to 0.1 GROW, in multiples of 1,000 up to 10,000 Coin per transaction. Maximum 1 GROW per wallet and 100 GROW across the world in a fixed UTC 30-day epoch; pool cap 100 GROW. No guaranteed redemption, reverse conversion, mint or automatic funding. Conversion is excluded from eligible recycling spend.
+
+## NFTs and productive traits
+
+Character identity, starter property, cosmetics, productive livestock, tools, property expansions and vehicle assets have different eligibility and transfer rules. Read the relevant ownership/portfolio query rather than trusting rendered artwork.
+
+| NFT type | Candidate grade effect |
+| --- | --- |
+| Paid Farmer land, Chef kitchen, Craftsman workshop | Reduce the owned expansion slot timer by 1–3 seconds; floor 10 seconds where applicable |
+| Non-starter hen, cow, bee colony | Restore 1–3 energy on successful collection |
+| Crafted specialist tool | Restore 1–3 energy per valid equipped charge |
+
+Grade is deterministic from token ID (1 + (ID − 1) modulo 3), not a randomized rarity draw. Starter titles and animals have no added grade effect. Tools must be equipped, unlisted and have remaining charges; listed expansion properties are excluded. Traits persist with the token where transfer is allowed. A trait does not increase NFT yield, mint Coin or raise NPC quotas. The base tool and livestock mechanics still apply. Grade does not establish a monetary return.
+
+## Daily cooperation and staking
+
+DailyNPCRequest selects one role-specific good: Farmer wheat/corn/vegetables; Rancher eggs/milk; Chef bread/breakfast/soup; Craftsman parts/fence/furniture. The NPC request requires production evidence, eligible cross-profession trade evidence, at least two work completions, inventory and NPC capacity. Coin trade and eligible paid cross-profession repair (Coin or GROW) are covered. Not every trade type qualifies. The normal work-only daily quest is an alternative sharing the same daily claim; completing one prevents completing the other for a second reward. The NPC sale pays its normal Coin value immediately. The normal reward is registered for later redemption, not immediately minted.
+
+Normal reward: up to 3 Coin per eligible participant, subject to daily budget. Base normal daily budget 100 Coin, plus eligible recycled spend at 24%, with 2.9 million daily ceiling. At day close the allocator freezes participation, reserves available funding and divides budget by participant count (difference at most one Coin); the rotating remainder starts at day modulo count. Participation uses an order-statistic AVL tree; no first-login payout race for normal rewards. A changing cohort or multiple accounts can still affect allocation. Redemption is available after the UTC day ends, not automatically credited. Claimed rights cannot be redeemed again. After at least 30 days a fully claimed day can be compacted into a global tombstone. Unclaimed rights have no expiry. Actual VM storage reclamation and the long-term growth of unclaimed state remain open questions.
+
+Staking candidate: 10–10,000 GROW, one position, minimum seven-day lock, 24-hour warmup. An eligible completed daily quest gives three energy and potentially one extra Coin, subject to the separate 1% recycling pool, 100,000 daily bonus ceiling and balance headroom. This small bonus remains first-come within its budget; no APY, compounding or promised return. Unstake checks expected principal and unlock time. Normal and staking recycling total 25%; neither is permitted to spend the other's allocation.
+
+## Economic analysis and decisions
+
+The maintained one-hour reference baskets exclude starter gifts and use defined recurring input/care costs. Craftsman additionally accounts for 24 Coin wood opportunity cost. These are measured local reference baskets, not typical income for all players.
+
+| Role | Gross NPC revenue | Input and care cost | Adjusted net Coin |
+| --- | ---: | ---: | ---: |
+| Farmer | 168 | 80 | 88 |
+| Rancher | 174 | 78 | 96 |
+| Chef | 180 | 90 | 90 |
+| Craftsman | 120 | 12 + 24 opportunity cost | 84 |
+
+Later model sweeps add meal demand, P2P ingredient trade, service demand, recycled rewards and unequal populations. The latest target is (highest net − lowest net) / highest net ≤ 5%, not the older median-deviation target. Selected best-case scenarios from the 1,364,688-case repair sensitivity model:
+
+| Chef population | Farmer | Rancher | Chef | Craftsman | Max spread |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 25% | 64.35 | 64.35 | 64.35 | 64.35 | 0% |
+| 10% | 67.97 | 68.30 | 68.30 | 68.30 | 0.49% |
+| 5% | 73.09 | 73.69 | 74.09 | 73.77 | 1.35% |
+
+The corresponding populations F/R/C/M are 25/25/25/25, 60/20/10/10 and 40/30/5/25. This is a best-fit simulated result, not observed live earnings. Repair demand is hypothetical, the meal basket simplified, and market liquidity assumed. The contracts do not enforce these prices or profits.
+
+NFT marginal investment sensitivity tested 3,456 cases. Example: 72 Coin available per player; two additional sold batches, grade 2 and illustrative 3 Coin care per batch:
+
+| Role | Investment | Extra contribution | Sold batches to recover cost |
+| --- | ---: | ---: | ---: |
+| Farmer | 60 | 12 | 10 |
+| Rancher | 72 | 34 | 5 |
+| Chef | 50 | 16 | 7 |
+| Craftsman | 50 | 14 | 8 |
+
+Here the incremental spread is 64.71%. Rancher assumes a paid capacity expansion plus a hen, with existing slots occupied. No additional buyer means no additional cash payback. NFT capacity and grade are separate benefits; grade alone produces no incremental sales if demand is already met. Comparable real returns are **not established**. Do not promote best-case parity as a guarantee, adjust prices merely to fit the model, or deploy speculative new payouts. See [economy analysis sections 14.47–14.58](economy.md) and [test scripts](../../tools/tests/contracts/gno/).
+
+## Candidate API additions
+
+Gno provides cur realm at runtime; it is not an argument supplied by the player. All calls must use the actual realm and exact ABI. Return formats are versioned; int64 values should remain decimal strings or BigInt in JS.
+
+| Function (runtime cur omitted) | Access / result |
+| --- | --- |
+| DailyNPCRequest(owner) | Read: v1, day, item, quantity, sale Coin, max reward, produced, traded, ready, claimed |
+| CompleteDailyNPCRequest(expectedDay, item) | Write: validate and sell requested good, register daily reward |
+| DailyRewardState(owner, day) | Read: v1, day, missing/pending/closable/ready/paid/settled, amount |
+| ClaimDailyReward(day) | Write: redeem closed-day allocation |
+| CompactDailyRewardDay(day) | Write: authenticated compaction of fully claimed old day |
+| DailyRewardAccounting() | Read: latest day, recycled reservation, outstanding, paid |
+| DailyRewardRecycleState() | Read: normal/stake recycled amounts and available shares |
+| StakeGROW(amount) | Write: exact GROW allowance, deposit principal |
+| UnstakeGROW(expectedAmount, expectedUnlock) | Write: release mature principal |
+| GrowStakeTerms(), GrowStakeState(owner), GrowStakeCoinPolicy() | Read: terms, position and bonus budget |
+| GrowStakeCustody() | Read: conversion, orders, staked, actual balance, surplus |
+| ProductiveEstateTrait(id), ProductiveLivestockTrait(id), ProductiveToolTrait(id) | Read: grade/effect and applicable state |
+| NPCDailyCoinBudget(owner), NPCFertilizerQuota(owner), FoodRecoveryTerms() | Read: fallback terms |
+| FarmerEconomyQuote(item), RancherEconomyQuote, CraftsmanEconomyQuote, CafeEconomyQuote(item) | Read: reference economics; exact signatures in npc.gno |
+| GrowTradeCashFlow(owner) | Read: gross settled GROW flows by category, not profit |
+
+For the shared character, production, NFT and market API see [contract-api.md](contract-api.md), then verify the generated candidate. A compacted settled day is not individual proof that an arbitrary address participated or received a reward.
+
+## Build and verification
+
+From the repository root:
+
+```sh
+work="$(mktemp -d)"
+python3 tools/release/prepare/prepare-unified-economy-release.py "$work/candidate"
+cat "$work/candidate/manifest.json"
+```
+
+Use the pinned Gno v1.8.1-rc.1 toolchain and [Unified realm workflow](../../.github/workflows/unified-realm.yml). The disposable signed harness has test-only capital, wear and clock fixtures; none belong in deployed source. The read-only [Unified preflight](../../.github/workflows/unified-preflight.yml) verifies the bundle and public metadata and independently inventories old production liabilities. It does not sign or deploy.
+
+| Evidence | Result |
+| --- | --- |
+| [49094582089](https://github.com/ntfound-dev/Growhaven/actions/runs/49094582089) | Local four-role trade and paired NFT timers passed |
+| [49095158608](https://github.com/ntfound-dev/Growhaven/actions/runs/49095158608) | Earlier read-only single-realm preflight passed |
+| [49096144227](https://github.com/ntfound-dev/Growhaven/actions/runs/49096144227) | Signed GROW goods, Café, order escrow, rollback and conversion passed |
+| [49098359867](https://github.com/ntfound-dev/Growhaven/actions/runs/49098359867) | Latest full unified SC test passed: NFT property payment, GROW repair, staking and deferred reward tests |
+| [49100768087](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768087) | Frontend CI passed for staged unified reader |
+| [49100768039](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768039), [49100768053](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768053) | API and backend passed |
+| [49100768067](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768067) | Latest public preflight and migration inventory failed on RPC timeout; no current inventory established |
+
+Earlier 1k–1M ranking benchmarks and analytical economy stress checks are not one million concurrent players, nor proof of gas/storage costs for every unified operation. Browser runs for the staged reader were still in progress at review. No external independent security audit is claimed.
+
+## Remaining release gates
+
+1. Obtain fresh public preflight, exact source and namespace evidence, migration inventory and GROW dependency verification.
+2. Approve migration or fresh-start policy. Old immutable character, Coin, NFT, escrow and reward rights remain in their original realms unless a separately authorized reconciled import is implemented. GROW token balances are separate and unchanged by the game-realm cutover.
+3. Obtain candidate-specific gas/deposit simulation and explicit deployment approval. Do not broadcast using this document or historical approvals.
+4. Verify the actual published bytes, receipt and realm actor. Connect frontend routes, queries, wallet allowlists, auto-sign scopes and pending reward UI only with a trusted release proof. The staged reader alone does not implement playable candidate screens.
+5. Validate testnet demand, repair frequency, equal-capital workload and NFT effects; review Sybil exposure, first-come staking bonuses and reward storage. A 5% modeled optimum is not a mainnet release certificate.
+
+The candidate remains development-incomplete. No broadcast, reset, state migration or mainnet activation is authorized.

@@ -43,6 +43,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Test RPC selection without wallet
+        run: node --test tools/tests/contracts/onyx-endpoint-selection.test.mjs
       - name: Verify exact signed World and reviewed simulation
         env:
           GH_TOKEN: ${{ github.token }}

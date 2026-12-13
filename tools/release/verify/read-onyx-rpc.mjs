@@ -1,5 +1,6 @@
 import {GNO_RPC} from "../../../app/chain/gno-rpc.mjs";
-export const ONYX_ENDPOINTS=Object.freeze([GNO_RPC,"https://rpc.latest.testnets.gno.land:443"]);
+export const ONBLOC_ONYX_RPC="https://onyx.rpc.onbloc.xyz";
+export const ONYX_ENDPOINTS=Object.freeze([ONBLOC_ONYX_RPC,GNO_RPC,"https://rpc.latest.testnets.gno.land:443"]);
 export function selectedOnyxRpc(){
  const endpoint=process.env.GROW_ONYX_READ_RPC??GNO_RPC;
  if(!ONYX_ENDPOINTS.includes(endpoint))throw Error("Unapproved Onyx RPC endpoint");

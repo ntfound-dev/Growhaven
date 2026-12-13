@@ -1,4 +1,4 @@
-// Probe only officially documented Onyx endpoints. Never send keys or txs.
+// Probe explicitly reviewed Onyx endpoints, including the operator-selected Onbloc RPC. Never send keys or txs.
 import {pathToFileURL} from "node:url";
 import {ONYX_ENDPOINTS} from "./read-onyx-rpc.mjs";
 export async function selectOnyxEndpoint({fetchFn=globalThis.fetch}={}){
@@ -12,7 +12,7 @@ export async function selectOnyxEndpoint({fetchFn=globalThis.fetch}={}){
   }catch(e){console.error("Onyx probe failed:",endpoint,e.message);return null;}
  }));
  const healthy=results.filter(Boolean).sort((a,b)=>a.height>b.height?-1:a.height<b.height?1:0);
- if(!healthy.length)throw Error("Neither official endpoint returned a synced onyx-1 status; no signing or broadcast");
+ if(!healthy.length)throw Error("No approved endpoint returned a synced onyx-1 status; no signing or broadcast");
  console.error("Selected Onyx endpoint:",healthy[0].endpoint,"height",String(healthy[0].height));
  return healthy[0].endpoint;
 }

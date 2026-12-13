@@ -2,6 +2,7 @@
 """Build a separate, unsigned nine-pool GROW candidate. Never deploy here."""
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -41,20 +42,44 @@ def stage(dst):
         elif filename=="reward-proof.gno":
             source=replace(source,PREFIX+"grow\"",REALM+"\"")
         elif filename=="conversion.gno":
-            # A new token cannot authorize an old World to debit Coin.
-            # Explicitly close the external settlement path until integration.
-            start=source.index("func SettleConversion(")
-            end=source.index("\nfunc ConversionSeason(",start)
-            source=source[:start]+"""func SettleConversion(cur realm,season int,player address,coins int,expectedGrow int64)int64{
- panic("candidate conversion not integrated")
-}"""+source[end:]
+            # No inaccessible conversion obligations may be created while
+            # settlement is disabled. Keep the historical internal helpers
+            # for invariant tests, but close all three exported write paths.
+            for name in ("OpenConversion","RegisterConversion","SettleConversion"):
+                pattern=r"(?m)^func "+name+r"\([^\n]*\{\n.*?^\}"
+                source,count=re.subn(pattern,lambda m:m.group(0).split("{",1)[0]+'{\n panic("candidate conversion not integrated")\n}',source,flags=re.S)
+                if count!=1:
+                    raise ValueError("Unexpected conversion write hook: "+name)
         (dst/filename).write_text(source)
     policy=(ROOT/"contracts/gno/tokenomics/allocations.gno").read_text()
     if not policy.startswith("package "+NAME+"\n"):
         raise ValueError("Incorrect policy package")
     (dst/"allocations.gno").write_text(policy)
     (dst/"gnomod.toml").write_text(f'module = "{REALM}"\ngno = "0.9"\n')
+    # Audit candidate write inventory and mint/burn sites after assembly.
+    # Any new exported mutation must be explicitly reviewed here.
+    expected_writes={
+        "token.gno": "Initialize RegisterGROW Transfer Approve TransferFrom ConfigureAllocation SetLaunch Release RegisterSaleGrant ClaimSale ProposeReserve AcceptReserve ReleaseReserve ConfigurePresale BuyPresale ConfigurePresaleCouncil AcceptPresaleCouncil VotePresale RefundPresale ProposePresaleTreasury AcceptPresaleTreasury ReleasePresaleProceeds".split(),
+        "rewards.gno": ["RegisterReward","ClaimReward"],
+        "reward-proof.gno": ["CommitRewardRoot","ClaimRewardProof"],
+        "premium.gno": ["BuyPremium"],
+        "conversion.gno": ["OpenConversion","RegisterConversion","SettleConversion"],
+        "allocations.gno": [],
+    }
+    write_inventory={}
+    for name,expected in expected_writes.items():
+        code=(dst/name).read_text()
+        writes=re.findall(r"(?m)^func ([A-Z][A-Za-z0-9_]*)\(cur realm(?:,|\))",code)
+        if sorted(writes)!=sorted(expected):
+            raise ValueError("Unreviewed token mutation: "+name)
+        mints=re.findall(r"\bledger\.(Mint|Burn)\s*\(",code)
+        if mints!=(["Mint"] if name=="token.gno" else []):
+            raise ValueError("Unexpected supply mutation: "+name)
+        write_inventory[name]=writes
+    if (dst/"conversion.gno").read_text().count('panic("candidate conversion not integrated")')!=3:
+        raise ValueError("Conversion writes must remain disabled")
     manifest=dict(schema=1,realm=REALM,stage="development-incomplete",
+        public_write_inventory=write_inventory,
         broadcast_authorized=False,source_commit=subprocess.check_output(
             ["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),
         files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(dst.iterdir())},

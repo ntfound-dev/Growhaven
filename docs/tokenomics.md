@@ -12,6 +12,8 @@ The goal is to create lasting demand for GROW through useful gameplay, keep the 
 
 <img src="assets/grow-logo.webp" alt="GROW token logo" width="112">
 
+**Token audit:** [GROW source review](teknis/grow-audit.md) distinguishes the existing eight-pool token from the unsigned nine-pool candidate. Do not deploy or initialize the new token as an in-place upgrade.
+
 ## 1. Two currencies, different purposes
 
 | | GROW | Coin |

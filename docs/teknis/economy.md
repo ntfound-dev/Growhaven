@@ -327,6 +327,14 @@ The approved surplus policy is separate from gameplay: eligible net operating su
 
 No phase is complete merely because a preceding reference test passes. Maintain this document when parameters or release evidence change; preserve past numbers in the contract history and distinguish implemented, tested, proposed and deployed states. Do not shorten the validation methods, limitations or economic invariants into an unsupported completion claim.
 
+### 14.1 Capital recovery and repeated preflight failure
+
+The existing wood action is shared by all professions. It does not bypass exhausted NPC quotas: if both sale units and gross budget are exhausted, a player can gather stock and recover basic needs without Coin, but cannot sell to NPCs again until the UTC rollover. Player orders remain a separate settlement path. The next candidate adds an explicit regression fixture with zero Coin, exhausted purchase and sale quotas, low needs, wood cooldown, atomic rejection, and next-day sale recovery for all four professions. It checks the existing 4-Coin recovery from four gathered wood, not a new grant or guaranteed immediate liquidity.
+
+The legacy RecoverCapital seed action is restricted in candidate assembly to unselected tutorial players and Farmer. Its existing once-per-day, insufficient-Coin, no-seed/no-wheat and inventory checks remain. Permanent Rancher, Chef and Craftsman cannot use it to receive an agricultural input they are not licensed to produce with. This does not change their free needs or wood recovery. These new assertions have not yet been verified by CI.
+
+The failed public preflight for run 49049213365 was retried without rerunning unrelated successful jobs. Public RPC status again timed out after bounded retries; signed runtime remained successful. Keep the verification gate fail-closed. No namespace or deployment claim follows from the failed query.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

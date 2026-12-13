@@ -152,8 +152,35 @@ func localTestCafeScale(){
  total=maxBalance
  if cafeWorldDailyBudget()!=int64(maxBalance)*60{panic("int64 maximum-farm bound")}
 }
+// Test a fully depleted wallet with a saturated daily sale allowance.
+// No new grant or daily-cap exception; a player can collect stock and
+// recover needs while waiting for the existing UTC rollover.
+func localTestCapitalRecovery(){
+ oldIssued,oldSpent:=issuedCoin,spentCoin
+ defer func(){issuedCoin=oldIssued;spentCoin=oldSpent}()
+ const before int64=432000-120
+ const after int64=432000
+ for _,role:=range []string{"Farmer","Rancher","Chef","Craftsman"}{
+  f:=&farm{profession:role}
+  f.npcDay=before/86400;f.npcBought=npcBuyLimit;f.npcSold=npcSaleLimit(f)
+  f.v013.npcBudget.day=before/86400;f.v013.npcBudget.earned=npcDailyCoinLimit
+  initialIssued,initialSpent:=issuedCoin,spentCoin
+  if restore(f,"rest",before)!=""||restore(f,"water",before)!=""||restore(f,"basicMeal",before)!=""{panic("free needs recovery: "+role)}
+  if f.energy!=15||f.hydration!=35||f.satiety!=20||issuedCoin!=initialIssued||spentCoin!=initialSpent{panic("free recovery accounting: "+role)}
+  if gatherWood(f,before)!=""||f.wood!=2||gatherWood(f,before)==""{panic("depleted wallet wood: "+role)}
+  if sellProduce(f,"wood",2,before)==""||f.wood!=2||f.coins!=0||issuedCoin!=initialIssued{panic("exhausted quota cannot be bypassed: "+role)}
+  if role=="Farmer"{
+   if recoverSeed(f,before)!=""||f.seeds!=1||recoverSeed(f,before)==""{panic("Farmer seed recovery once")}
+  }else if recoverSeed(f,before)==""||f.seeds!=0{panic("unusable seed recovery: "+role)}
+  if gatherWood(f,after)!=""||f.wood!=4||sellProduce(f,"wood",4,after)!=""||f.coins!=4||f.wood!=0||issuedCoin!=initialIssued+4||npcCoinRemaining(f,after)!=236{panic("next-day recovery: "+role)}
+  if spentCoin!=initialSpent{panic("unexpected recovery sink")}
+ }
+ onboarding:=&farm{}
+ if recoverSeed(onboarding,before)!=""||onboarding.seeds!=1||recoverSeed(onboarding,before)==""{panic("unselected tutorial seed recovery")}
+}
 func LocalTestNPCEconomy(cur realm){
  localTestCafeScale()
+ localTestCapitalRecovery()
  oldIssued,oldDay,oldPaid:=issuedCoin,cafeBudgetDay,cafeBudgetPaid
  defer func(){issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
  cafeBudgetDay=0;cafeBudgetPaid=0

@@ -32,6 +32,10 @@ def patch_economy(target):
     replace(target,"v01-cafe.gno","strconv.Itoa(cafeGlobalDailyBudget-paid)","strconv.FormatInt(cafeWorldDailyBudget()-paid,10)")
     replace(target,"v01-cafe.gno",'count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||revenue+price>cafeNPCDailyCoinLimit||paid+price>cafeGlobalDailyBudget||f.coins+f.locked>maxBalance-price','price>cafeNPCPriceCap(item)||!cafeNPCBudgetAvailable(f,price,now)')
     replace(target,"v01-cafe.gno",' day:=now/86400+1;count:=f.cafe.npcCount;if f.cafe.day!=day{count=0}\n if slot<0||now<f.cafe.nextArrival||count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance',' if slot<0||now<f.cafe.nextArrival||!cafeNPCBudgetAvailable(f,price,now)||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance')
+    # Seed recovery is an agricultural/onboarding entitlement, not an
+    # unusable grant for a permanently licensed non-Farmer. Other roles
+    # retain common free recovery and wood gathering.
+    replace(target,"continuation.gno","func recoverSeed(f *farm,now int64)string{","func recoverSeed(f *farm,now int64)string{\n if f.profession!=\"\"&&f.profession!=\"Farmer\"{return \"seed recovery requires Farmer\"}")
     # Candidate crop terms are the single source for named crops. Basic
     # crop terms also match the explicit staple NPC policy in npc.gno.
     for before,after in (

@@ -482,6 +482,26 @@ If the previous low-capital day ends with 2 unsold milk, selling that stock firs
 
 Suggested next action: model NPC quota reservations and P2P demand in the client production planner, without forbidding intentional inventory accumulation or changing contract limits. Evaluate all professions using identical active-time and stock-carryover assumptions before recalibration. This standalone addition does not trigger the current contract CI; public preflight for run [49064112875](https://github.com/ntfound-dev/Growhaven/actions/runs/49064112875) passed and signed runtime was active at the time of this analysis.
 
+### 14.15 Common sequential profession comparison
+
+The standalone `tools/tests/contracts/gno/economy-sequential.py` was executed locally against signed CI artifact 16652669513. It uses the existing mixed Rancher schedule and adaptive food replay, compares full-batch NPC sales with the same 30-second modeled job overhead and one Coin modeled care expense, and preserves each role's existing quotas. Farmer uses the existing maintained wheat fertility assumptions; Chef uses bread; Craftsman gathers two wood before crafting each part, with a separate gathering timer and overhead. Craftsman income is adjusted by the two-Coin wood sale opportunity, not charged as a second cash expense. These are selected sequential baskets, not optimized parallel strategies or measured active labor.
+
+| Window | Farmer | Rancher | Chef | Craftsman |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 minutes | 59 | 64 | 90 | 21 |
+| 60 minutes | 88 | 96 | 90 | 84 |
+| Modeled elapsed seconds in 60-minute basket | 900 | 900 | 450 | 2160 |
+
+Results are identical at initial cash 20 and 100. The 60-minute basket hides a large throughput/time difference because quotas end the Chef basket sooner. For a seven-day replay with these selected baskets, both capital levels give the same after-food adjusted net income:
+
+| Bread price | Farmer | Rancher | Chef | Craftsman | Maximum relative median gap |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 488 | 608 | 304 | 476 | 36.93% |
+| 22 | 440 | 584 | 418 | 434 | 33.64% |
+| 30 | 376 | 552 | 570 | 378 | 22.58% |
+
+All six cases reported zero missed meals under the existing daily allocation assumptions. Removing the modeled starting-capital disadvantage does not establish profession parity. Short-session Craftsman production is especially constrained by sequential gathering plus processing, while Rancher's food consumption per modeled output differs from the other roles. Next evaluate parallel scheduling using the same event accounting, and compare actual active actions and time to first revenue, without forcing players into a single route. Price changes alone are not justified. No contract parameters or CI triggers changed; this local analysis does not interrupt active signed run 49064112875.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

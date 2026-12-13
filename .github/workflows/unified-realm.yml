@@ -62,19 +62,9 @@ jobs:
           set -euo pipefail
           target="$RUNNER_TEMP/unified/candidate/growhaven_v0_1_5_5"
           cp tools/tests/contracts/gno/unified-realm_test.gno "$target/unified_realm_test.gno"
-          (cd "$target" && gno test -v -run '^TestUnified(RealmBaseline|DailyNPCRequest) .) 2>&1 | tee "$RUNNER_TEMP/unified/compile.log"
+          (cd "$target" && gno test -v -run '^TestUnified(RealmBaseline|DailyNPCRequest)$' .) 2>&1 | tee "$RUNNER_TEMP/unified/compile.log"
           grep -F -- 'PASS: TestUnifiedRealmBaseline' "$RUNNER_TEMP/unified/compile.log"
           grep -F -- 'PASS: TestUnifiedDailyNPCRequest' "$RUNNER_TEMP/unified/compile.log"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: unified-realm-proof
-          path: |
-            ${{ runner.temp }}/unified/candidate/manifest.json
-            ${{ runner.temp }}/unified/compile.log
-          if-no-files-found: warn
- .) 2>&1 | tee "$RUNNER_TEMP/unified/compile.log"
-          grep -F -- 'PASS: TestUnifiedRealmBaseline' "$RUNNER_TEMP/unified/compile.log" || grep -E -- '--- PASS: TestUnifiedRealmBaseline' "$RUNNER_TEMP/unified/compile.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -63,7 +63,7 @@ export function buildChickenCoop(T,root,block){
  function setAnimals(count,p,portfolio){preview=p;liveCare=null;start=null;now=0;flock=null;flockUntil=0;litter.reset();samples=birds.map((_,i)=>createHenState(i));assets=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="hen"):[];birds.forEach((b,i)=>{b.g.visible=i<count;b.g.position.set(b.n.x,0,11.9);b.nest={x:b.n.x,z:11.9,phase:"yard"};b.dropAt=8+i*4;b.squatUntil=0;});eggs.forEach(e=>e.visible=false);}
  function status(i){return preview&&samples[i]?henStatus(samples[i],now):null;}
  function care(i,a){if(!preview||!samples[i])return false;if(a==="feed"||a==="water"){flock=a==="feed"?"eat":"drink";flockUntil=now+14;return careFlock(samples,a,now,henCare);}return henCare(samples[i],a,now);}
- function cue(action){if(action==="feed"){flock="eat";flockUntil=now+14;}}
+ function cue(action){if(action==="feed"||action==="water"){flock=action==="feed"?"eat":"drink";flockUntil=now+14;}}
  function update(t){
   if(start===null)start=t;const next=t-start,dt=Math.min(.12,Math.max(0,next-now));now=next;if(now>=flockUntil)flock=null;
   let food=false,water=false;

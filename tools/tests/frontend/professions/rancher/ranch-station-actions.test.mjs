@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {ranchStationChoices,ranchStationReady} from "../../../../../app/professions/rancher/ranch-station-actions.mjs";
+import {HEN_MANURE_POINTS,ranchInteraction,ranchColliders} from "../../../../../app/professions/rancher/ranch-layout.mjs";
+import {blocked} from "../../../../../app/world/rooms.mjs";
+const now=100,hen={type:"barn",kind:"hen",zone:"feed"},cow={type:"barn",kind:"cow",zone:"rear",slot:0};
+const animal=(kind,id)=>({id,price:0,status:{kind,ready:0,manure:0,sick:false,health:100,thirst:10,watered:200,fed:0,cleanliness:70},growth:{sex:"female",stage:"adult"}});
+test("shared chicken feeder offers explicit animal and ingredient, not a flock-wide transaction",()=>{
+ const choices=ranchStationChoices(hen,[7,8,null]),c=choices.find(x=>x.command.action==="FeedLivestock"&&x.command.args[0]===8&&x.command.args[1]==="wheat");
+ assert.deepEqual(c.command.args,[8,"wheat"]);assert.equal(choices.filter(x=>x.command.action==="FeedLivestock").length,6);
+ const data={kind:"hen",animals:[animal("hen",7),animal("hen",8)]};
+ assert.equal(ranchStationReady(hen,c,data,{wheat:2},now),true);
+ assert.equal(ranchStationReady(hen,c,data,{wheat:1},now),false);
+ assert.equal(ranchStationReady(hen,c,{...data,animals:[animal("hen",7)]},{wheat:2},now),false);
+ assert.equal(ranchStationReady(hen,c,{...data,animals:[animal("hen",7),{...animal("hen",8),price:1}]},{wheat:2},now),false);
+});
+test("milk and manure are independent live commands",()=>{
+ const choices=ranchStationChoices(cow,[4]),milk=choices.find(c=>c.command.action==="CollectCow"),manure=choices.find(c=>c.command.action==="CollectAnimalManure"),a=animal("cow",4);
+ a.status.manure=100;a.status.amount=2;
+ const data={kind:"cow",animals:[a]};
+ assert.equal(ranchStationReady(cow,milk,data,{},now),false);assert.equal(ranchStationReady(cow,manure,data,{},now),true);
+ a.status.ready=100;a.status.manure=0;assert.equal(ranchStationReady(cow,milk,data,{},now),true);assert.equal(ranchStationReady(cow,manure,data,{},now),false);
+});
+test("water refill and giving water remain separate",()=>{
+ const p={...hen,zone:"water"},options=ranchStationChoices(p,[7]),refill=options.find(c=>c.command.action==="FillLivestockWater"),give=options.find(c=>c.command.action==="WaterLivestock"),data={kind:"hen",water:0,capacity:12,animals:[animal("hen",7)]};
+ assert.equal(ranchStationReady(p,refill,data,{water:1},now),true);assert.equal(ranchStationReady(p,give,data,{},now),false);
+ data.water=1;data.animals[0].status.watered=0;assert.equal(ranchStationReady(p,give,data,{},now),true);
+});
+test("apiary validates assigned hive and colony rather than practice state",()=>{
+ const p={type:"apiary",kind:"honey",slot:0},options=ranchStationChoices(p,[],5,9),honey={...options.find(c=>c.command.action==="CollectHoney"),hiveId:5},data={kind:"apiary",slots:[{hive:5,colony:9,status:{hive:5,ready:100,wax:false}}]};
+ assert.equal(ranchStationReady(p,honey,data,{},now),true);data.slots[0].colony=10;assert.equal(ranchStationReady(p,honey,data,{},now),false);
+});
+test("live hen manure stations are walkable and do not change practice layout",()=>{
+ for(const p of HEN_MANURE_POINTS){assert.equal(blocked(p.x,p.z,ranchColliders(),.38),false);assert.equal(ranchInteraction(p.x,p.z,false,true)?.zone,"litter");assert.notEqual(ranchInteraction(p.x,p.z,false,false)?.zone,"litter");}
+});

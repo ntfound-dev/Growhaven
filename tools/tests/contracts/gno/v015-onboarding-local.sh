@@ -353,6 +353,13 @@ address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<
 a="$(address a)"; b="$(address b)"; c="$(address c)"; d="$(address d)"; e="$(address e)"
 for key in f g h i j k l m; do printf -v "$key" "%s" "$(address "$key")"; done
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
+if [[ "${1:-v015}" == economy ]]; then
+ for key in freshfarmer freshrancher freshchef freshcraft; do
+  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
+  printf -v "$key" '%s' "$(address "$key")"
+  [[ "${!key}" == g1* ]]
+ done
+fi
 # The signed fixture increases package storage beyond the default 100 GNOT
 # deposit. Pinned gnodev supports per-package deposit via -paths query.
 # This is a localhost-only package deposit ceiling, not a public fee quote.
@@ -1053,7 +1060,9 @@ PY
  tx c "$world" FinishMeal -args 0
  [[ "$(qty "$c" wheat)" == "$((wheat_before-8))" && "$(qty "$c" bread)" == "$((bread_before+4))" ]]
  tx c "$world" SetCafeMenu -args bread -args 22
- tx c "$world" SetCafeOpen -args true
+ # Cafe was opened during the first signed production test. Opening it
+ # twice correctly rejects; verify the existing state instead.
+ same "$world.CafeState(\"$c\")" 'v1|true|'
  for key in a b d; do
   owner="${!key}"
   b0="$(snap "$owner" bread)"; s0="$(snap "$c" bread)"
@@ -1093,4 +1102,55 @@ PY
  [[ "$(qty "$c" bread)" == "$bread_before" ]]
  [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
  echo "PASS actual wheat harvest, P2P input after exhausted NPC quota, four bread jobs and all-role food consumption"
+
+ # Genuine free-starter affordability check, no local Coin/stock helper,
+ # paid pack, expanded warehouse, or allowance top-up for these accounts.
+ balance(){ local version coin rest; IFS='|' read -r version coin rest <<<"$(snap "$1" bread)"; [[ "$version" == v1 ]]; printf '%s\n' "$coin"; }
+ for spec in freshfarmer:Farmer freshrancher:Rancher freshchef:Chef freshcraft:Craftsman; do
+  key="${spec%:*}"; role="${spec#*:}"; owner="${!key}"
+  tx "$key" "$world" CreateCharacter -args "Food$role" -args male -args 1
+  tx "$key" "$world" StartProfession -args "$role"
+  [[ "$(balance "$owner")" == 20 && "$(qty "$owner" bread)" == 0 ]]
+ done
+ supply="$(query "$world.CoinSupply()")"
+ [[ "$(qty "$freshchef" wheat)" -ge 6 ]]
+ for slot in 0 1 2; do tx freshchef "$world" StartRecipe -args "$slot" -args bread; done
+ for key in freshfarmer freshrancher freshcraft; do tx "$key" "$world" GatherWood; done
+ sleep 60
+ for slot in 0 1 2; do tx freshchef "$world" FinishMeal -args "$slot"; done
+ [[ "$(qty "$freshchef" bread)" == 3 && "$(balance "$freshchef")" == 20 ]]
+ tx freshchef "$world" SetCafeMenu -args bread -args 22
+ tx freshchef "$world" SetCafeOpen -args true
+ for key in freshfarmer freshrancher freshcraft; do
+  owner="${!key}"; b0="$(snap "$owner" bread)"; s0="$(snap "$freshchef" bread)"
+  deny 'cafe purchase unavailable' "$key" "$world" BuyCafeMeal -args "$freshchef" -args bread -args 22
+  [[ "$(snap "$owner" bread)" == "$b0" && "$(snap "$freshchef" bread)" == "$s0" ]]
+  [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+ done
+ tx freshchef "$world" SetCafeMenu -args bread -args 16
+ for key in freshfarmer freshrancher freshcraft; do
+  owner="${!key}"
+  [[ "$(satiety "$owner")" == 99 ]]
+  tx "$key" "$world" BuyCafeMeal -args "$freshchef" -args bread -args 16
+  [[ "$(balance "$owner")" == 4 && "$(qty "$owner" bread)" == 1 ]]
+  tx "$key" "$world" EatFood -args bread
+  [[ "$(qty "$owner" bread)" == 0 && "$(satiety "$owner")" == 100 ]]
+ done
+ [[ "$(balance "$freshchef")" == 68 && "$(qty "$freshchef" bread)" == 0 ]]
+ [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+ # Leftover Coin is only 4; this verifies the existing recovery route,
+ # not that 4 Coin is sufficient for every profession's next input bill.
+ for key in freshfarmer freshrancher freshcraft; do
+  owner="${!key}"
+  tx "$key" "$world" SellProduce -args wood -args 2
+  [[ "$(balance "$owner")" == 6 && "$(qty "$owner" wood)" == 0 ]]
+ done
+ python3 - "$supply" "$(query "$world.CoinSupply()")" <<'PY'
+import re,sys
+def supply(raw):
+    return list(map(int,re.search(r'v1\|([0-9]+)\|([0-9]+)\|([0-9]+)',raw).groups()))
+a,b=map(supply,sys.argv[1:])
+assert [y-x for x,y in zip(a,b)]==[6,0,6],(a,b)
+PY
+ echo "PASS free-starter food affordability, insufficient balance rollback and bounded capital recovery"
 fi

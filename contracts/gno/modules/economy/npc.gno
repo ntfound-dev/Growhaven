@@ -14,7 +14,7 @@ type npcBudgetState struct {
 
 func npcPrice(item string,buy bool)int{
  if buy {
-  switch item{case "eggs":return 15;case "milk":return 19;case "wheat":return 7;case "corn":return 8}
+  switch item{case "eggs":return 15;case "milk":return 19;case "wheat":return 7;case "corn":return 8;case "fertilizer":return 5}
  }else{
   switch item{
   case "eggs":return 13
@@ -25,6 +25,7 @@ func npcPrice(item string,buy bool)int{
   case "tool":return 12
   case "fence","parts":return 10
   case "furniture":return 22
+  case "fertilizer":return 3
   }
  }
  return baseNPCPrice(item,buy)

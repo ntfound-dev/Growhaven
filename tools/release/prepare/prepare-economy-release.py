@@ -26,6 +26,8 @@ def patch_economy(target):
     replace(target,"v01-cafe.gno","func cafeNPCPriceCap(item string)int{","func baseCafeNPCPriceCap(item string)int{")
     replace(target,"v01-cafe.gno",'count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||revenue+price>cafeNPCDailyCoinLimit||paid+price>cafeGlobalDailyBudget||f.coins+f.locked>maxBalance-price','price>cafeNPCPriceCap(item)||!cafeNPCBudgetAvailable(f,price,now)')
     replace(target,"v01-cafe.gno",' day:=now/86400+1;count:=f.cafe.npcCount;if f.cafe.day!=day{count=0}\n if slot<0||now<f.cafe.nextArrival||count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance',' if slot<0||now<f.cafe.nextArrival||!cafeNPCBudgetAvailable(f,price,now)||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance')
+    # Include new commodity fallback in the canonical exposure inventory.
+    replace(target,"continuation.gno",'"milk","wood","bread","breakfast","soup","tool","fence","parts","furniture"','"milk","wood","bread","breakfast","soup","tool","fence","parts","furniture","fertilizer"')
     # Retain the diagnostic ABI, but reflect the new gross budget.
     replace(target,"continuation.gno",'strconv.Itoa(p*farmerNPCSellLimit)+"|"+strconv.Itoa(p*npcSellLimit)+"|"+strconv.FormatInt(int64(total)*int64(p)*int64(farmerNPCSellLimit),10)','strconv.Itoa(npcCommodityDailyBound(farmerNPCSellLimit))+"|"+strconv.Itoa(npcCommodityDailyBound(npcSellLimit))+"|"+strconv.FormatInt(int64(total)*int64(npcCommodityDailyBound(farmerNPCSellLimit)),10)')
     source=ROOT/"contracts/gno/modules/economy/npc.gno"

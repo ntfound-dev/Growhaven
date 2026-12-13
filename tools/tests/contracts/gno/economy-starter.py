@@ -35,6 +35,12 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, scenario)
     wood_buy,wood_price=quotes["wood_npc"]
     assert wood_buy==0 and wood_price>0
     recovery_count=0
+    fertilizer_buy,fertilizer_sell=quotes["fertilizer_npc"]
+    assert fertilizer_buy>fertilizer_sell>0
+    # Maintained low-fertility scenario is separate from sustained neglect.
+    maintained=scenario=="maintained production"
+    soil=30 if maintained else 70
+    fertilizer_used=0
     # Each start and collection uses half of the assumed overhead (rounded up).
     # Production timers can overlap, but actions share one player's clock.
     start_overhead=(action_seconds+1)//2
@@ -84,9 +90,14 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, scenario)
                 continue
             material=(missing*unit_price*input_percent+99)//100
             service=care if price else 0
-            if bought+missing>buy_limit:
+            # Buy fertilizer only when a single wheat plot is below the
+            # fertility threshold. This uses the same shared purchase quota.
+            # Starter fertilizer is intentionally not credited in this case.
+            fertilized=maintained and key=="wheat" and soil<35
+            fertilizer_cost=fertilizer_buy if fertilized else 0
+            if bought+missing+int(fertilized)>buy_limit:
                 continue
-            if coin<material+service:
+            if coin<material+service+fertilizer_cost:
                 if price:
                     cash_blocked=True
                 continue
@@ -97,10 +108,15 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, scenario)
                 qty=max(1,qty-1)
             if actual:
                 inventory[actual]=inventory.get(actual,0)+missing-amount
-            bought+=missing
-            coin-=material+service
-            spending+=material
+            bought+=missing+int(fertilized)
+            coin-=material+service+fertilizer_cost
+            spending+=material+fertilizer_cost
             care_spending+=service
+            if maintained and key=="wheat":
+                if fertilized:
+                    fertilizer_used+=1
+                    qty+=1
+                soil=max(20,min(100,soil-3+(12 if fertilized else 0)))
             remaining[key]-=1
             now+=start_overhead
             serial+=1
@@ -130,7 +146,8 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, scenario)
                 slots=lanes,ending_coin=coin,net_cash=coin-capital,gross=gross,
                 purchased_units=bought,material_spending=spending,care_spending=care_spending,
                 jobs=jobs,produced=produced,sold=sold_items,remaining_stock=inventory,
-                unfinished_jobs=len(events),recovery_trips=recovery_count)
+                unfinished_jobs=len(events),recovery_trips=recovery_count,
+                fertilizer_used=fertilizer_used,ending_soil=soil if role=="Farmer" and maintained else None)
 
 def report(q):
     seed,wheat_price,wheat_yield,wheat_seconds=q["farmer"]
@@ -164,7 +181,7 @@ def report(q):
     results=[]
     for stock_mode,starting_capital in (("starter",20),("recurring",20),("recurring",100)):
         for seconds in (600,3600):
-            for scenario in ("reference","hypothetical market shock","fixed NPC production stress"):
+            for scenario in ("reference","hypothetical market shock","fixed NPC production stress","maintained production"):
                 rows=[]
                 for role,capital,lanes,inventory,routes in profiles:
                     if stock_mode=="recurring":
@@ -191,6 +208,7 @@ def report(q):
             "hypothetical market shock: 80% sale demand, 20% purchase price increase, 1 Coin per production job and 30 seconds overhead; not current NPC behavior",
             "fixed NPC production stress: exact NPC prices and available demand, one-unit crop/animal yield loss, 1 Coin modeled care expense, 30 seconds overhead, existing wood recovery if cash blocked",
             "recovery wood uses actual NPC price and shared quotas; modeled duration is conservative; no new grant",
+            "maintained production: low initial Farmer fertility 30, purchase fertilizer below 35, actual +1 yield and +9 net fertility per fertilized crop; healthy livestock assumes regular free water/cleaning, additional modeled care cost and time; no compost revenue credited to Rancher",
             "unsold and unfinished goods receive no cash credit; report does not certify parity"],results=results)
 
 if __name__=="__main__":

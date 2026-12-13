@@ -156,6 +156,30 @@ func LocalTestNPCEconomy(cur realm){
   if issuedCoin!=beforeIssued||sellProduce(recovery,"wood",2,200000)!=""||recovery.coins!=2||recovery.wood!=0||issuedCoin!=beforeIssued+2||npcCoinRemaining(recovery,200000)!=238{panic("wood recovery accounting: "+role)}
  }
 
+ // Organic fertilizer closes a real cross-profession material loop.
+ // Synthetic stocks are isolated; compost uses the actual production
+ // helper and the fallback uses the actual NPC settlement/accounting.
+ if npcPrice("fertilizer",true)!=5||npcPrice("fertilizer",false)!=3||!tradeItem("fertilizer"){panic("fertilizer price and trade")}
+ compost:=&farm{profession:"Rancher",henManure:1,cowManure:2,energy:100,satiety:100,hydration:100,happiness:100}
+ beforeIssued=issuedCoin
+ if startCompost(compost,1,2,300000)!=""||compost.henManure!=0||compost.cowManure!=0||collectCompost(compost,300059)==""{panic("compost input and timer")}
+ if collectCompost(compost,300060)!=""||compost.fertilizer!=3||collectCompost(compost,300061)==""||issuedCoin!=beforeIssued{panic("compost output and replay")}
+ if sellProduce(compost,"fertilizer",3,300061)!=""||compost.coins!=9||compost.fertilizer!=0||npcCoinRemaining(compost,300061)!=231{panic("compost fallback revenue")}
+ grower:=&farm{profession:"Farmer",coins:20,energy:100,satiety:100,hydration:100,happiness:100}
+ beforeIssued=issuedCoin
+ beforeSpent:=spentCoin
+ if buySupply(grower,"fertilizer",2,300061)!=""||grower.coins!=10||grower.fertilizer!=2||spentCoin!=beforeSpent+10{panic("Farmer fallback acquisition")}
+ if sellProduce(grower,"fertilizer",1,300062)!=""||grower.coins!=13||grower.fertilizer!=1||issuedCoin!=beforeIssued+3{panic("fertilizer resale must lose Coin")}
+ // A low-fertility wheat plot can recover and produce its fertilized yield.
+ // This checks the actual yield and soil helpers, not an assumed cash grant.
+ grower.soil[0]=30
+ dry:=plot{ready:300100,kind:"wheat"}
+ if landCropYield(grower,0,&dry,300100)!=1{panic("depleted soil yield")}
+ dry.fertilized=true
+ if landCropYield(grower,0,&dry,300100)!=3{panic("fertilized wheat yield")}
+ finishSoil(grower,0,true)
+ if soilFertility(grower,0)!=39{panic("soil recovery")}
+ if buySupply(grower,"fertilizer",11,300063)==""||grower.fertilizer!=1||grower.coins!=13{panic("fertilizer must share NPC quota")}
  // All 24 canonical dishes: known reference costs must have a positive
  // ingredient margin at the NPC ceiling. Unknown market-only inputs stay
  // explicit, never free. Existing daily and global caps remain unchanged.
@@ -264,6 +288,7 @@ if [[ "${1:-v015}" == economy ]]; then
   quote bread_duration 'LocalEconomyDurations("bread")'
   quote wood_duration 'LocalEconomyDurations("wood")'
   quote wood_npc 'NPCQuote("wood")'
+  quote fertilizer_npc 'NPCQuote("fertilizer")'
  } >"$report/economy-quotes.tsv"
  python3 "$root/tools/tests/contracts/gno/economy-reference.py" "$report/economy-quotes.tsv" "$report/economy-reference.json"
 fi

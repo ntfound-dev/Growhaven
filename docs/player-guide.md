@@ -19,6 +19,19 @@ Connect Adena on Onyx testnet, create your character and select your profession.
 
 The reference free starter includes 20 Coin. Exact starter contents are shown by the game when the new release is available. Grow at your own pace; you do not need to buy every upgrade.
 
+### What comes with the free starter?
+
+| Profession | Equipment | Starting materials |
+| --- | --- | --- |
+| Farmer | Hoe, watering can, sickle | 6 wheat seeds, 3 corn seeds, 3 tomato seeds, 3 fertilizer |
+| Rancher | Milk bucket, egg basket | 4 poultry feed, 4 cattle feed, 8 water, 2 animal medicine |
+| Chef | Chef knife, cooking pot, oven | 6 wheat, 4 eggs, 4 milk, 4 vegetables, 4 water |
+| Craftsman | Hammer, saw, anvil | 8 wood, 4 stone, 4 iron ore, 2 cloth, 2 parts |
+
+These materials are the profession starter grant, in addition to the eligible base onboarding. You do not receive another 20 Coin for claiming the profession pack. You also get the profession's base property, and Ranchers get a hen and a cow. Starting tools have ten charges or their lower tool limit.
+
+Optional GROW packs include Village Style (5 GROW), Adventurer (15), Founder (30), and Basic (15), Plus (35) and Pro (60) for each profession. Cosmetic packs change appearance; productive packs include equipment or additional capacity and supplies. Check your eligibility and the exact contents before buying; paid packs are not required to begin.
+
 ## Working together
 
 A Farmer can sell wheat to a Chef, a Rancher supplies eggs and milk, and a Chef prepares meals for the whole village. A Craftsman makes parts and equipment that help businesses keep working. Ranchers can also supply manure for fertilizer, and Farmers can supply fiber for workshop materials. Cooperation makes your profession useful, not just profitable.
@@ -79,9 +92,15 @@ Look for daily requests and complete work for your profession. The candidate may
 | Chef | Bread, breakfast or soup |
 | Craftsman | Parts, fence or furniture |
 
-Produce goods, complete eligible work, trade across professions (eligible trade types only), and keep one requested item available. Paid cross-profession repairs also count toward trade evidence. Deliver the item if the NPC has remaining quota. Its sale pays immediately. Your normal daily reward is registered separately, up to 3 Coin subject to the available budget. Claim it after the UTC day ends. A normal daily quest is an alternative, not a second reward on the same day.
+Produce goods, complete at least two eligible work completions, trade across professions (eligible trade types only), and keep one requested item available. Paid cross-profession repairs also count toward trade evidence. Deliver the item if the NPC has remaining quota. Its sale pays immediately. Your normal daily reward is registered separately, up to 3 Coin subject to the available budget. Claim it after the UTC day ends. A normal daily quest is an alternative, not a second reward on the same day.
 
 You do not lose an unclaimed reward merely because you return later. Fully claimed old days may be marked settled; this is not a personal payment receipt. The new reward screens are still being integrated.
+
+## Leaderboards and inviting friends
+
+Compare your activity in Farmer, Rancher, Chef, Craftsman, Community, Wealth and Weekly Earnings rankings. Referral boards track weekly and all-time valid referrals. A high ranking is not a guaranteed financial reward.
+
+When the referral feature is activated, new players may enter an optional invitation code during registration. The referrer cannot be changed afterward. An invitation is not automatically valid: the invited player needs their starter, production activity, two trade partners and an approved eligibility review. Valid referrals earn non-spendable points and may unlock cosmetic milestones (banner at 10, crest at 25), not guaranteed Coin or GROW. This feature is still subject to release and interface verification.
 
 ## GROW staking
 

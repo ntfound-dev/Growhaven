@@ -76,8 +76,15 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
  b(-4.95,1.24,-.14,.62,.07,.62,0xcda46d);b(-4.92,1.29,-.19,.32,.035,.07,stone);
  // Prep island and a wide walkway connecting every zone.
  cabinet(-2.6,-2.10,1.75,.88);
- b(-2.85,1.24,-2.10,.62,.045,.5,0xd4b27e);
- for(const [a,c,col] of [[-2.83,-2.21,0xc96b48],[-2.59,-1.98,0x7a994f],[-2.38,-2.24,0xe4ad5a]])mesh(g,new T.IcosahedronGeometry(.11,0),col,a,1.36,c);
+ const board=new T.Group();board.position.set(-2.08,1.2325,-2.10);g.add(board);
+ box(board,0,0,0,.62,.045,.58,0xd4b27e);
+ const cut=new T.Group();board.add(cut);cut.position.set(0,.023,.115);
+ const slices=[];
+ for(let i=0;i<5;i++){
+  const slice=mesh(cut,new T.CylinderGeometry(.067,.067,.058,7),0xe89242,0,.067,(i-2)*.061);
+  slice.rotation.x=Math.PI/2;slices.push(slice);
+ }
+ for(const [a,c,col] of [[-2.83,-2.21,0xc96b48],[-2.59,-1.98,0x7a994f],[-3.16,-2.06,0xe4ad5a]])mesh(g,new T.IcosahedronGeometry(.11,0),col,a,1.317,c);
  // Low timber planter divider, with a generous passage at its right end.
  const div=CAFE_DINING.divider;b(div.x,.37,div.z,div.w,.74,div.d,oak);b(div.x,.76,div.z,div.w+.05,.08,div.d+.05,dark);solid(div.x,div.z,div.w,div.d);
  for(const a of Array.from({length:5},(_,i)=>div.x-1.3+i*.65)){cy(a,.88,div.z,.12,.105,.19,terracotta);mesh(g,new T.IcosahedronGeometry(.16,0),0x729052,a,1.08,div.z);}
@@ -164,9 +171,15 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
   const m=mesh(g,new T.IcosahedronGeometry(.085,0),0xf8f0df,a,1.9,-4.48);m.material=m.material.clone();m.material.transparent=true;m.material.depthWrite=false;m.visible=false;steam.push({m,a,i});
  }
  const water=mesh(g,new T.CylinderGeometry(.027,.027,.32,6),0x82c6d3,-4.95,1.44,-1.13);water.visible=false;
- function effects(action,t){
+ function effects(action,t,reduced=false){
   const kind=action?.kind,open=action?Math.min(1,t*3,Math.max(0,(2-t)*3)):0;
-  let target=null;
+  let target=kind==="chop"?cut:null;
+  const beat=kind==="chop"&&!reduced?Math.max(0,Math.sin(t*12))**8:0;
+  for(let i=0;i<slices.length;i++){
+   const slice=slices[i];
+   slice.position.z=(i-2)*(.061+beat*.014);
+   slice.rotation.z=(i-2)*beat*.04;
+  }
   for(const [index,pot] of pots.entries()){
    const stirring=kind==="cook"&&index===(action.slot??0);
    pot.knob.visible=pot.lid.visible=!stirring;pot.soup.visible=stirring;

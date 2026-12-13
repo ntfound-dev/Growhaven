@@ -605,7 +605,7 @@ async function startScene(){
  prop("saw",g=>{box(g,0,0,.08,.13,.12,.18,0x694c35);box(g,0,0,.32,.055,.17,.38,0x9ba5a7);});
  prop("board",g=>{box(g,0,.04,.18,.30,.10,.38,0xc19b6a);});
  const held={hammer:"hammer",forge:"hammer",saw:"saw",assemble:"board",cook:"spoon",chop:"knife",brew:"cup",drink:"cup",eat:"spoon",serve:"tray",collect:"tray",bake:"tray",stock:"crate"};
- const clearProps=()=>{hand.quaternion.identity();spoonLength(.34);hammerShaft.scale.z=1;hammerHead.position.z=.29;for(const p of Object.values(props))p.visible=false;};
+ const clearProps=()=>{hand.quaternion.identity();spoonLength(.34);props.knife.scale.z=1;hammerShaft.scale.z=1;hammerHead.position.z=.29;for(const p of Object.values(props))p.visible=false;};
  function startCafeMotion(target,confirmed=false){
   if(!target)return false;
   const now=performance.now(),previous=cafeMode;
@@ -703,7 +703,7 @@ async function startScene(){
   const seconds=elapsed/1000;
   const beat=Math.floor((seconds*12-Math.PI/2)/(2*Math.PI));
   if(beat>=0&&beat!==m.lastBeat){cue(kind);m.lastBeat=beat;}
-  const contact=m.facility==="workshop"?workshopEffects?.(m,seconds,reduced):m.facility!=="home"?cafeEffects?.(m,seconds):null;
+  const contact=m.facility==="workshop"?workshopEffects?.(m,seconds,reduced):m.facility!=="home"?cafeEffects?.(m,seconds,reduced):null;
   const weight=seat?0:workEnvelope(seconds,cafeDuration(kind)/1000);
   rig.expression(now/1000,reduced);
   if(kind==="cook"&&contact){
@@ -720,14 +720,15 @@ async function startScene(){
    reach(0,avatar.localToWorld(tip.set(-.16,1.18,.41)),weight);
    hand.getWorldQuaternion(gripRotation).invert();
    hand.quaternion.multiply(gripRotation).multiply(avatar.quaternion);
-   if(kind==="forge"&&contact){
+   if(strike&&contact){
     contact.getWorldPosition(tip);
-    tip.y+=.075+.4*(1-wave);
+    const cutting=kind==="chop";
+    tip.y+=cutting?.025+.18*(1-wave):.075+.4*(1-wave);
     hand.worldToLocal(tip);
     const length=Math.min(.65,tip.length());
+    if(cutting)props.knife.scale.z=Math.min(1.5,length/.28);
     hand.quaternion.multiply(gripRotation.setFromUnitVectors(forward,tip.normalize()));
-    hammerShaft.scale.z=length/.29;
-    hammerHead.position.z=length;
+    if(!cutting){hammerShaft.scale.z=length/.29;hammerHead.position.z=length;}
    }else if(strike)hand.rotateX(-.46*(1-wave));
   }
   if(kind!=="sit"&&elapsed>=(homeMotionDuration(kind)??cafeDuration(kind)))stopCafe(!m.confirmed);

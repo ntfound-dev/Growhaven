@@ -29,7 +29,7 @@ export function workshopCanCraft(id,item){const key=workshopStationId(id);return
 export function workshopMotion(command){if(command.action==="FinishCraft")return {id:"pickup",kind:"collect"};if(command.action!=="StartCraft")return null;return ({tool:{id:"tools",kind:"hammer"},parts:{id:"parts",kind:"assemble"},fence:{id:"saw",kind:"saw"},furniture:{id:"furniture",kind:"assemble"}}[command.args[1]]??null);}
 export function buildWorkshop({T,g,box,cyl,mesh,rect,obstacles,h,top}){
  const oak=0x9d754e,wood=0x694c35,steel=0x59676a,iron=0x39464a,stone=0xb1a89a,sand=0xd0b08a,cream=0xe8d9b9,blue=0x7894a0,brass=0xc9a063;
- const impact=new T.Object3D();g.add(impact);
+ const impact=new T.Object3D(),benchHit=new T.Object3D();g.add(impact,benchHit);
  const exterior=[],fx=[];const slate=0x53666b,brick=0x9d6048,linen=0xb9a58a,leather=0x775440;
  const b=(x,y,z,w,hh,d,c)=>box(g,x,y,z,w,hh,d,c),cy=(x,y,z,rt,rb,hh,c,n=12)=>cyl(g,x,y,z,rt,rb,hh,c,n);
  const ext=(...args)=>{const m=b(...args);exterior.push(m);return m;};
@@ -104,6 +104,8 @@ export function buildWorkshop({T,g,box,cyl,mesh,rect,obstacles,h,top}){
    b(x-w/2+.12,1.17,z+d/2-.12,.13,.11,.15,brick);
    fx.push({id:"workshop-"+id,blade});
   }else if(id==="tools"){
+   benchHit.position.set(x-.16,1.23,z+.37);
+   b(benchHit.position.x,1.185,benchHit.position.z,.56,.09,.19,sand);
    for(const [i,kind] of ["hammer","hoe","spanner","chisel"].entries())tool(x-1.05+i*.61,1.19,z,kind);
    b(x,1.69,z-.60,w-.25,.96,.12,wood);b(x,1.25,z-.52,w-.22,.07,.17,oak);
    for(let i=0;i<6;i++)b(x-1.35+i*.54,1.81,z-.525,.024,.69,.025,0x9b7654);
@@ -131,19 +133,36 @@ export function buildWorkshop({T,g,box,cyl,mesh,rect,obstacles,h,top}){
  for(const [side,z,name] of [[-1,-.5,"WOODWORK"],[-1,2.1,"FURNITURE"],[1,-.65,"FORGE"],[1,2.1,"STORAGE"]]){
   const m=label(name,side*(h.w/2-.19),z,1.65);m.rotation.y=-side*Math.PI/2;
  }
+ const shavings=new T.MeshStandardMaterial({color:sand,roughness:.96});
  const sparks=[],chip=new T.IcosahedronGeometry(.035,0);
  for(let i=0;i<7;i++){
   const m=mesh(g,chip,0xffb951,0,0,0);
   m.visible=false;sparks.push(m);
  }
+ const hot=sparks[0].material;
  function effects(action,t,reduced=false){
-  for(const {id,blade} of fx)blade.rotation.y=action?.id===id&&action.kind==="saw"&&!reduced?t*12:0;
+  let saw=null;
+  for(const {id,blade} of fx){
+   const active=action?.id===id&&action.kind==="saw"&&!reduced;
+   blade.rotation.y=active?t*12:0;
+   if(active)saw=blade;
+  }
   const forging=action?.kind==="forge";
   // The hammer reaches its lowest point at the crest of the arm sine.
   const phase=t*12-Math.PI/2;
   const age=(phase%(2*Math.PI))/12;
   for(let i=0;i<sparks.length;i++){
    const m=sparks[i],f=age/(.22+i*.018);
+   m.material=saw?shavings:hot;
+   if(saw){
+    const u=(t*3+i/7)%1;
+    m.visible=true;m.position.copy(saw.position);
+    m.position.x-=.37*u;
+    m.position.z+=Math.sin(i*2.4)*u*.38;
+    m.position.y+=.72*u*(1-u)-.10*u;
+    m.scale.set(.52,.36,1.4-u);m.rotation.x=u*6+i;
+    continue;
+   }
    m.visible=forging&&!reduced&&phase>=0&&f<1;
    if(!m.visible)continue;
    m.position.copy(impact.position);
@@ -152,7 +171,7 @@ export function buildWorkshop({T,g,box,cyl,mesh,rect,obstacles,h,top}){
    m.position.y+=f*(1-f)*1.15;
    m.scale.setScalar(1-f);
   }
-  return forging?impact:null;
+  return forging?impact:action?.kind==="hammer"?benchHit:null;
  }
  return {exterior,effects};
 }

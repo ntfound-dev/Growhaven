@@ -1,10 +1,9 @@
 package growhaven_v0_1_5_5
 
-import ("strconv";"gno.land/p/nt/avl/v0")
+import ("strconv";"time";"gno.land/p/nt/avl/v0")
 
-// Private staged ledger. No public entrypoint or Coin issuer. The eventual
-// integration must replace immediate normal rewards and supply the cumulative
-// 24% eligible spending allowance at the intended day-close checkpoint.
+// Closed-day normal reward ledger. Reserve recycled funding at day close;
+// credit Coin only on redemption through the canonical quest credit helper.
 type deferredDailyRecord struct{
  day int64
  root,paid *rankNodeV013
@@ -76,4 +75,61 @@ func claimDeferredDay(b *deferredDailyBook,owner address,day,nowDay int64,balanc
  r.remaining-=reward;b.outstanding-=int64(reward)
  // Cumulative recycled reservation is never reused after payout.
  return reward,""
+}
+
+var normalDailyBook deferredDailyBook
+var normalDailyPaid int64
+func dailyRewardClock()int64{return time.Now().Unix()}
+func normalDailyAllowance()int64{return normalDailyBook.reservedRecycled+recycleAvailable(normalDailyRecycleShare,normalDailyBook.reservedRecycled)}
+// All eligible spending goes through spendCoin, before the spending counter
+// changes. Conversion increments its excluded counter after spendCoin.
+// Registration and claims also checkpoint, so delayed close cannot include
+// later-day spending. Empty days have no allocation.
+func checkpointDailyRewards(now int64){
+ day:=now/86400+1
+ if normalDailyBook.latest==0||normalDailyBook.latest>=day{return}
+ r:=deferredRecord(&normalDailyBook,normalDailyBook.latest)
+ if r.closed{return}
+ must(closeDeferredDay(&normalDailyBook,r,day,normalDailyAllowance()))
+ dailyRecycled=normalDailyBook.reservedRecycled
+}
+func registerNormalQuest(f *farm,now int64)string{
+ day:=now/86400+1
+ if f.dailyQuestDay==day||dailyWorkProgress(f,now)<dailyWorkRequired{return "daily work incomplete or already claimed"}
+ owner:=f.v013.rankingOwner
+ if !owner.IsValid(){return "daily participant identity missing"}
+ checkpointDailyRewards(now)
+ if err:=registerDeferredDay(&normalDailyBook,owner,day,normalDailyAllowance());err!=""{return err}
+ f.dailyQuestDay=day
+ return ""
+}
+// v1|day|missing/pending/closable/ready/paid|amount; amount is final only
+// for ready/paid closed-day records. No read mutates state.
+func DailyRewardState(owner address,day int64)string{
+ r:=deferredRecord(&normalDailyBook,day)
+ key:=rankKeyV013{owner:owner,points:0}
+ prefix:="v1|"+strconv.FormatInt(day,10)+"|"
+ if r==nil||rankPositionV013(r.root,key)==0{return prefix+"missing|0"}
+ if !r.closed{
+  if dailyRewardClock()/86400+1>day{return prefix+"closable|0"}
+  return prefix+"pending|0"
+ }
+ amount:=dailyParticipantAward(r.allocation,r.root,owner)
+ status:="ready";if rankPositionV013(r.paid,key)!=0{status="paid"}
+ return prefix+status+"|"+strconv.Itoa(amount)
+}
+func ClaimDailyReward(cur realm,day int64){
+ owner:=caller(cur);f:=requireFarm(owner);now:=dailyRewardClock()
+ checkpointDailyRewards(now)
+ reward,err:=claimDeferredDay(&normalDailyBook,owner,day,now/86400+1,maxBalance-f.coins-f.locked)
+ must(err)
+ if reward>0{
+  if normalDailyPaid>9223372036854775807-int64(reward){panic("daily paid limit")}
+  creditQuestReward(f,reward)
+  normalDailyPaid+=int64(reward)
+ }
+}
+// v1|last registered day|cumulative reserved recycled|outstanding|paid
+func DailyRewardAccounting()string{
+ return "v1|"+strconv.FormatInt(normalDailyBook.latest,10)+"|"+strconv.FormatInt(normalDailyBook.reservedRecycled,10)+"|"+strconv.FormatInt(normalDailyBook.outstanding,10)+"|"+strconv.FormatInt(normalDailyPaid,10)
 }

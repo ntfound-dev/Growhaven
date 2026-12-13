@@ -45,13 +45,13 @@ func dailyNPCRequestError(f *farm,item string,offset int,now int64)string{
  price:=npcPrice(item,false);n:=stock(f,item)
  _,sold:=quotas(f,now)
  if price<=0||n==nil||*n<1||sold>=npcSaleLimit(f)||price>npcCoinRemaining(f,now){return "daily request stock or NPC quota unavailable"}
- if f.coins+f.locked>maxBalance-price-3{return "daily request balance limit"}
+ if f.coins+f.locked>maxBalance-price{return "daily request balance limit"}
  return ""
 }
 func completeDailyNPCRequest(f *farm,item string,offset int,now int64)string{
  if err:=dailyNPCRequestError(f,item,offset,now);err!=""{return err}
- // The existing quest checks its own budget before mutation. The subsequent
- // canonical sale is prechecked; a panic rolls back BOTH in the signed call.
+ // Register normal reward entitlement; canonical NPC sale pays immediately.
+ // Any later panic rolls back both changes in the signed call.
  if err:=completeQuest(f,"daily",now);err!=""{return err}
  must(sellProduce(f,item,1,now))
  return ""
@@ -64,7 +64,7 @@ func DailyNPCRequest(owner address)string{
  now:=time.Now().Unix();day:=now/86400+1
  item:=dailyNPCItem(f.profession,day,p.id)
  s:=f.v013.dailyNPC
- return "v1|"+strconv.FormatInt(day,10)+"|"+item+"|1|"+strconv.Itoa(npcPrice(item,false))+"|3|"+strconv.FormatBool(s.day==day&&s.produced)+"|"+strconv.FormatBool(s.day==day&&s.traded)+"|"+strconv.FormatBool(dailyNPCRequestError(f,item,p.id,now)==""&&rewardRemaining(questPaidForNPC(day),questDailyBudget,dailyRewardCeiling(day),normalDailyRecycleShare,dailyRecycled)>=3)+"|"+strconv.FormatBool(f.dailyQuestDay==day)
+ return "v1|"+strconv.FormatInt(day,10)+"|"+item+"|1|"+strconv.Itoa(npcPrice(item,false))+"|3|"+strconv.FormatBool(s.day==day&&s.produced)+"|"+strconv.FormatBool(s.day==day&&s.traded)+"|"+strconv.FormatBool(dailyNPCRequestError(f,item,p.id,now)=="")+"|"+strconv.FormatBool(f.dailyQuestDay==day)
 }
 func questPaidForNPC(day int64)int{if questDay!=day{return 0};return questPaid}
 func CompleteDailyNPCRequest(cur realm,expectedDay int64,item string){

@@ -18,12 +18,14 @@ func conversionStepForTest()int64{return growSettlementConversionAmount(1000)}
 
 func TestUnifiedDailyNPCRequest(t *testing.T){
  oldIssued,oldSpent,oldDay,oldPaid,oldCommunity,oldRecycled:=issuedCoin,spentCoin,questDay,questPaid,communityPaid,dailyRecycled
- defer func(){issuedCoin=oldIssued;spentCoin=oldSpent;questDay=oldDay;questPaid=oldPaid;communityPaid=oldCommunity;dailyRecycled=oldRecycled}()
+ oldBook:=normalDailyBook;normalDailyBook=deferredDailyBook{}
+ defer func(){issuedCoin=oldIssued;spentCoin=oldSpent;questDay=oldDay;questPaid=oldPaid;communityPaid=oldCommunity;dailyRecycled=oldRecycled;normalDailyBook=oldBook}()
  now:=int64(300000);day:=now/86400+1
  questDay=day;questPaid=0
  // A simulated state fixture, not a signed trade or provenance assertion.
- for _,role:=range []string{"Farmer","Rancher","Chef","Craftsman"}{
-  f:=&farm{profession:role,coins:20}
+ owners:=[]address{address("g16t4tjza5a3827nvc75gq6m82axpdrjrv52cfq6"),address("g16xpwg6la832jyw5c03s3m9vaga9h6wyp523st7"),address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v"),address("g1xe85c2zdr4xzqv4fa7yduz54vyu4qd8mgrtmrn")}
+ for i,role:=range []string{"Farmer","Rancher","Chef","Craftsman"}{
+  f:=&farm{profession:role,coins:20};f.v013.rankingOwner=owners[i]
   item:=dailyNPCItem(role,day,0)
   if item==""||dailyNPCItem(role,day+1,0)==item{t.Fatal("request rotation")}
   price:=npcPrice(item,false);stockCount:=stock(f,item)
@@ -35,16 +37,20 @@ func TestUnifiedDailyNPCRequest(t *testing.T){
   recordDailyWork(f,now);recordDailyWork(f,now)
   if dailyNPCRequestReady(f,now+86400){t.Fatal("stale evidence")}
   before:=issuedCoin
-  if completeDailyNPCRequest(f,item,0,now)!=""||*stockCount!=0||f.coins!=20+price+3||issuedCoin!=before+int64(price+3)||npcCoinRemaining(f,now)!=npcDailyCoinLimit-price{t.Fatal("request settlement")}
-  if completeDailyNPCRequest(f,item,0,now)==""||completeQuest(f,"daily",now)==""||issuedCoin!=before+int64(price+3){t.Fatal("shared daily replay")}
+  if completeDailyNPCRequest(f,item,0,now)!=""||*stockCount!=0||f.coins!=20+price||issuedCoin!=before+int64(price)||npcCoinRemaining(f,now)!=npcDailyCoinLimit-price{t.Fatal("request settlement")}
+  if completeDailyNPCRequest(f,item,0,now)==""||completeQuest(f,"daily",now)==""||issuedCoin!=before+int64(price){t.Fatal("shared daily replay")}
  }
  f:=&farm{profession:"Farmer",coins:20}
  item:=dailyNPCItem("Farmer",day,0);*stock(f,item)=1
  recordDailyNPCProduction(f,now);dailyNPCProgress(f,now).traded=true
  recordDailyWork(f,now);recordDailyWork(f,now)
- questPaid=maxDailyRewardPaid
+ f.v013.rankingOwner=owners[0]
  before:=issuedCoin
- if completeDailyNPCRequest(f,item,0,now)==""||*stock(f,item)!=1||f.coins!=20||issuedCoin!=before{t.Fatal("quest budget rejection")}
+ if completeDailyNPCRequest(f,item,0,now)==""||*stock(f,item)!=1||f.coins!=20||issuedCoin!=before{t.Fatal("duplicate identity rejection")}
+ checkpointDailyRewards(now+86400)
+ if normalDailyBook.outstanding!=12||normalDailyBook.reservedRecycled!=0{t.Fatal("deferred daily liability")}
+ for _,owner:=range owners{if n,err:=claimDeferredDay(&normalDailyBook,owner,day,day+1,3);err!=""||n!=3{t.Fatal("deferred entitlement")}}
+ if normalDailyBook.outstanding!=0||issuedCoin!=before{t.Fatal("private ledger cannot issue")}
 }
 
 func TestUnifiedProductiveTrait(t *testing.T){

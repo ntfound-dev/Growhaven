@@ -231,6 +231,41 @@ def build(dst):
         merged["staking.gno"] = (ROOT / "contracts/gno/unified/staking.gno").read_text()
         merged["daily-allocation.gno"] = (ROOT / "contracts/gno/unified/daily-allocation.gno").read_text()
         merged["daily-ledger.gno"] = (ROOT / "contracts/gno/unified/daily-ledger.gno").read_text()
+        # Replace immediate normal grants, preserving community budget and
+        # the single canonical quest Coin issuance site.
+        c = merged["continuation.gno"]
+        start = c.index("func completeQuest(")
+        end = c.index("func CompleteQuest(", start)
+        if c[start:end].count("issueCoin(reward)") != 1:
+            raise ValueError("Unexpected quest credit path")
+        c = c[:start] + """func creditQuestReward(f *farm,reward int){
+ f.coins+=reward;issueCoin(reward);f.cashFlows[0].grants+=int64(reward);syncWealthRank(f)
+}
+func completeQuest(f *farm,kind string,now int64)string{
+ if kind=="daily"{return registerNormalQuest(f,now)}
+ if kind!="community"{return "invalid quest"}
+ day:=now/86400+1
+ if f.communityQuestDay==day||f.wood<3{return "community contribution unavailable"}
+ reward,paid:=4,communityPaid
+ if questDay!=day{paid=0}
+ if rewardRemaining(paid,communityDailyBudget,maxCommunityRewardPaid,15,communityRecycled)<reward||f.coins+f.locked>maxBalance-reward{return "quest unavailable"}
+ recycled:=recycledPart(paid,communityDailyBudget,reward)
+ if questDay!=day{questPaid=0;communityPaid=0;questDay=day}
+ f.wood-=3;creditQuestReward(f,reward)
+ f.communityQuestDay=day;communityPaid+=reward;communityRecycled+=recycled
+ return ""
+}
+""" + c[end:]
+        c = exactly(c, "func spendCoin(n int){spentCoin+=int64(n)}",
+                    "func spendCoin(n int){checkpointDailyRewards(dailyRewardClock());spentCoin+=int64(n)}")
+        # v1 quest budget is a prospective normal allocation, not guaranteed
+        # immediate reward or a gate on registration.
+        c = exactly(c,
+                    "dp,cp:=0,0;if questDay==day{dp=questPaid;cp=communityPaid}",
+                    "cp:=0;if questDay==day{cp=communityPaid}")
+        c = exactly(c, "rewardRemaining(dp,questDailyBudget,dailyRewardCeiling(day),normalDailyRecycleShare,dailyRecycled)",
+                    "rewardRemaining(0,questDailyBudget,dailyRewardCeiling(day),normalDailyRecycleShare,dailyRecycled)")
+        merged["continuation.gno"] = c
         symbols(merged)
         issuance_sites = audit_unified_coin_issuance(merged)
         target = dst / WORLD
@@ -244,7 +279,7 @@ def build(dst):
                         packages=[{"realm": PREFIX + WORLD, "files": {
                             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                             for p in sorted(target.iterdir())}}])
-        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits", "estate-and-livestock-traits", "bee-trait", "bounded-grow-stake-custody", "recycled-stake-daily-coin"]
+        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits", "estate-and-livestock-traits", "bee-trait", "bounded-grow-stake-custody", "recycled-stake-daily-coin", "deferred-normal-daily-reward"]
         manifest["blocked"] += ["unified-vm-compile", "unified-signed-payment-and-rollback",
                                 "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance", "productive-trait-signed-acceptance-and-balance", "estate-livestock-trait-signed-acceptance", "staking-signed-custody-and-rollback", "staking-policy-calibration", "stake-coin-recycling-and-fairness-audit", "deferred-daily-reward-ledger-and-signed-acceptance"]
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")

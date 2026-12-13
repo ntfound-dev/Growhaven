@@ -18,6 +18,9 @@ bash "$root/tools/release/prepare/stage-grow-dependency.sh" "$work"
 python3 "$root/tools/release/prepare/prepare-unified-economy-release.py" "$work/candidate"
 target="$work/candidate/growhaven_v0_1_5_5"
 # Fixtures exist only in disposable copy, AFTER source digest generation.
+# Advance only the deferred-reward clock on this disposable node.
+sed -i 's/func dailyRewardClock()int64{return time.Now().Unix()}/func dailyRewardClock()int64{return time.Now().Unix()+localRewardClockOffset}/' "$target/daily-ledger.gno"
+grep -Fq '+localRewardClockOffset}' "$target/daily-ledger.gno"
 cat >>"$work/grow/token.gno" <<'GNO'
 func LocalStakeFund(cur realm,owner address){
  if token==nil{initialize(cur)}
@@ -28,6 +31,8 @@ GNO
 cat >"$target/local_stake_fixture.gno" <<'GNO'
 package growhaven_v0_1_5_5
 import "time"
+var localRewardClockOffset int64
+func LocalRewardNextDay(cur realm){_=growSettlementWallet(cur);localRewardClockOffset=86400}
 func LocalStakeMature(cur realm){
  owner:=growSettlementWallet(cur);p:=readGrowStake(owner)
  if p.amount==0{panic("missing fixture stake")}
@@ -169,10 +174,32 @@ def totals(raw):
     return tuple(map(int,m.groups()))
 start, a, b=map(totals,sys.argv[1:4])
 price=int(sys.argv[4])
-assert a==(start[0]+price+4,start[1],start[2]+price+4),(start,a,price)
-assert b==(a[0]+3,a[1],a[2]+3),(a,b)
+assert a==(start[0]+price+1,start[1],start[2]+price+1),(start,a,price)
+assert b==a,(a,b)
 PY
-supply="$after_b"
+same "$world.DailyRewardState(\"$a\",$day)" "v1|$day|pending|0"
+same "$world.DailyRewardState(\"$b\",$day)" "v1|$day|pending|0"
+deny 'daily period still open' a "$world" ClaimDailyReward -args "$day"
+[[ "$(query "$world.CoinSupply()")" == "$after_b" ]]
+tx a "$world" LocalRewardNextDay
+same "$world.DailyRewardState(\"$a\",$day)" "v1|$day|closable|0"
+# Reverse completion order at redemption; the first claim closes both awards.
+tx b "$world" ClaimDailyReward -args "$day"
+same "$world.DailyRewardState(\"$a\",$day)" "v1|$day|ready|3"
+same "$world.DailyRewardState(\"$b\",$day)" "v1|$day|paid|3"
+tx a "$world" ClaimDailyReward -args "$day"
+same "$world.DailyRewardState(\"$a\",$day)" "v1|$day|paid|3"
+same "$world.DailyRewardAccounting()" "v1|$day|0|0|6"
+supply="$(query "$world.CoinSupply()")"
+deny 'daily reward already claimed' a "$world" ClaimDailyReward -args "$day"
+[[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+python3 - "$after_b" "$supply" <<'PY'
+import re,sys
+def totals(raw):
+    return tuple(map(int,re.search(r'v1\|(\d+)\|(\d+)\|(\d+)',raw).groups()))
+before,after=map(totals,sys.argv[1:])
+assert after==(before[0]+6,before[1],before[2]+6),(before,after)
+PY
 custody 'v1|5000000|2000000|10000000|17000000|0'
 same "$world.GrowStakeCoinPolicy()" "v1|1|"
 query "$world.GrowStakeCoinPolicy()" | grep -Eq 'v1\|1\|[0-9]+\|1"'

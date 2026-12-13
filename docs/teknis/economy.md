@@ -786,6 +786,18 @@ Run [49092099288](https://github.com/ntfound-dev/Growhaven/actions/runs/49092099
 
 No guarantee of parity or demand. Prices are scenario values, not imposed P2P prices. The imbalanced-population shortage cannot be corrected just by changing prices. Investigate Chef production capacity/input costs, real P2P demand and meal affordability, and validate signed trajectories before mainnet. CI for new checks pending. No deployment.
 
+### 14.47 Chef capacity versus real player demand
+
+Run [49092287769](https://github.com/ntfound-dev/Growhaven/actions/runs/49092287769) passed spending checkpoint inventory and profession-price sensitivity. Source inspection: bread consumes two wheat and has 45-second base duration, low needs add 10 seconds; three starter facility slots, up to six with paid property expansions; NPC general purchase quota 12 units. Existing batch start/finish and recipe guards suffice in principle; do not expand NPC sale caps or introduce automatic production. Add 4212 fixed-basket scenarios over target 6/10/20 loaves per Chef, 3/6 slots, extra care cost 0/2/4 Coin per extra loaf, wheat pair 12–14 and bread 15–40. Additional output is limited to real modeled player demand and Farmer wheat already in the reference sale basket, never new NPC purchases or sales. Parts price 12, one repair per ten Ranchers. Same separated reward budget, accrual, half-staked expected bonus. Below: three slots, extra care cost 2, full meal coverage only.
+
+| Role mix F/R/C/M | Loaves per Chef | Wheat pair/bread | Adjusted mean F/R/C/M | Median gap | Passing <=10% | Recipe-only low-needs seconds |
+| --- | ---: | --- | --- | ---: | ---: | ---: |
+| 25/25/25/25 | 6 | 13/27 | 70.35/71.15/60.35/60.55 | 8.71% | 6 | 110 |
+| 60/20/10/10 | 10 | 14/24 | 70.83/74.30/65.50/63.90 | 9.00% | 4 | 220 |
+| 40/30/5/25 | 20 | 14/20 | 76.49/78.29/69.49/67.73 | 7.26% | 2 | 385 |
+
+Recipe-only times assume synchronized jobs, immediate input availability/collection and no interaction, travel or recovery overhead; not playable time estimates. Exclude NFT effects conservatively. Extra starting energy cost from work() is three per additional loaf before tool effects; additional health recovery and storage, capital, real buyer affordability, price response, actual trade and workload must be validated. No price or SC capacity change. Next signed validation should exercise repeated Chef batches bought with real player wheat, sale to all roles, and material/Coin conservation under scarce Chef supply. CI new sensitivity pending. No deployment.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

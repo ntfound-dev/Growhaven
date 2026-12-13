@@ -1,5 +1,5 @@
 // Decoration uses measured footprints and shared scene builders; no game state.
-import {estateLandscape,fixtureClear,estateAccessPaths} from "./estate-landscape.mjs";
+import {estateLandscape,fixtureClear,estateAccessPaths,estateAccessFixture} from "./estate-landscape.mjs";
 export function buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved,accessPaths=[]}){
  const r=estate.reserve;
  // Future expansion space, not an owned NFT or usable slot.
@@ -88,12 +88,16 @@ export function buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane
   obstacles.push(rect(x,z,1.95,1.8));
  };
  const draw={flowers,bench,lamp,crate,barrel,timber,gardenTable,teaShelter,timberShelter,displayShelter,forgeShelter,recipeWell,pantryShelter,warehouseShelter},placed=[];
- for(const item of estateLandscape(estate.role)){
-  if(!fixtureClear(item,paved,obstacles))continue;
+ const candidates=estateLandscape(estate.role);
+ const place=item=>{
+  if(!fixtureClear(item,paved,obstacles))return;
   draw[item.kind](item.x,item.z,...item.args);placed.push(item);
- }
+ };
+ // Build usable landmarks first, then reserve access lanes before scenery.
+ candidates.filter(estateAccessFixture).forEach(place);
  for(const path of estateAccessPaths(estate,placed)){
   paved.push(path);accessPaths.push(path);
  }
+ candidates.filter(item=>!estateAccessFixture(item)).forEach(place);
  return placed;
 }

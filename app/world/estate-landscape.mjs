@@ -24,40 +24,49 @@ export function estateLandscape(role){
  ];
  return [];
 }
-// Only connect placed fixtures. The regular fixture clearance check must run
-// before paving, or each building would reject its own entrance.
+// Workstations and seating need their own paved approach; scenery does not.
+const accessKinds=new Set(["teaShelter","pantryShelter","recipeWell","gardenTable","timberShelter","displayShelter","warehouseShelter","forgeShelter"]);
+export const estateAccessFixture=f=>accessKinds.has(f.kind);
+const fixtureKey=f=>f.kind+":"+f.x+":"+f.z;
+
+// An access path can touch only the explicitly served landmark's footprint.
+// All other fixture/road intersections remain conflicts.
+export function estateFixturePathConflicts(fixtures,paved){
+ return fixtures.filter(f=>overlapsPavement(paved.filter(p=>!p.accessFor?.includes(fixtureKey(f))),f.x,f.z,f.r));
+}
+// Connect only placed workstations. Reserve their approaches before placing scenery.
 export function estateAccessPaths(estate,placed){
  const paths=[];
- function lane(...points){
+ function lane(targets,...points){
   for(let i=1;i<points.length;i++){
    const [ax,az]=points[i-1],[bx,bz]=points[i];
-   if(ax!==bx||az!==bz)paths.push({ax,az,bx,bz,w:ESTATE_LANE_WIDTH});
+   if(ax!==bx||az!==bz)paths.push({ax,az,bx,bz,w:ESTATE_LANE_WIDTH,accessFor:targets.map(fixtureKey)});
   }
  }
  const junction=estate.roads[0].bz;
  const west=estate.home.x;
  const east=estate.roads.at(-1);
  const reserve=estate.reserve;
- lane([reserve.x,junction],[reserve.x,reserve.z-reserve.d/2]);
+ lane([],[reserve.x,junction],[reserve.x,reserve.z-reserve.d/2]);
  const garden=placed.filter(f=>f.kind==="gardenTable");
  if(garden.length){
   const end=estate.roads.at(-1);
   const aisle=garden[0].x+2.05;
-  lane([end.bx,end.bz],[aisle,end.bz]);
-  lane([aisle,garden[0].z],[aisle,garden.at(-1).z]);
+  lane(garden,[end.bx,end.bz],[aisle,end.bz]);
+  lane(garden,[aisle,garden[0].z],[aisle,garden.at(-1).z]);
  }
- for(const {x,z,kind} of placed){
-  const front=z+2.2;
+ for(const f of placed){
+  const {x,z,kind}=f,front=z+2.2;
   switch(kind){
-   case "pantryShelter":lane([estate.roads[1].bx,junction],[x+3,junction],[x+3,front],[x,front],[x,z+1.4]);break;
-   case "teaShelter":lane([0,front],[x,front],[x,z+1.4]);break;
-   case "recipeWell":lane([0,z+2],[x,z+2],[x,z+1.2]);break;
-   case "warehouseShelter":lane([x,junction],[x,z+1.4]);break;
-   case "displayShelter":lane([east.bx,front],[x,front],[x,z+1.4]);break;
-   case "forgeShelter":lane([east.bx,east.bz],[east.bx,front+1.2],[x,front+1.2],[x,z+1.4]);break;
+   case "pantryShelter":lane([f],[estate.roads[1].bx,junction],[x+3,junction],[x+3,front],[x,front],[x,z+1.4]);break;
+   case "teaShelter":lane([f],[0,front],[x,front],[x,z+1.4]);break;
+   case "recipeWell":lane([f],[0,z+2],[x,z+2],[x,z+1.2]);break;
+   case "warehouseShelter":lane([f],[x,junction],[x,z+1.4]);break;
+   case "displayShelter":lane([f],[east.bx,front],[x,front],[x,z+1.4]);break;
+   case "forgeShelter":lane([f],[east.bx,east.bz],[east.bx,front+1.2],[x,front+1.2],[x,z+1.4]);break;
    case "timberShelter":
-    lane([west,z],[x+2.1,z]);
-    lane([west,front],[x,front],[x,z+1.4]);break;
+    lane([f],[west,z],[x+2.1,z]);
+    lane([f],[west,front],[x,front],[x,z+1.4]);break;
   }
  }
  return paths;

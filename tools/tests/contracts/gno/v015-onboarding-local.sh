@@ -1265,8 +1265,22 @@ PY
  [[ "$(qty "$freshrancher" eggs)" == "$((ranch_eggs+2))" ]]
  # Check the actual recorded compost deadline against the local chain clock.
  # Never retry a state-changing call or alter the production timer.
+ wait_chain_deadline(){
+  local deadline="$1" label="$2" attempts="$3" now=0 i
+  [[ "$deadline" =~ ^[1-9][0-9]*$ && "$attempts" =~ ^[1-9][0-9]*$ ]]
+  for ((i=0;i<attempts;i++)); do
+   now="$(curl -fsS --max-time 3 "$rpc/status" | python3 -c 'import sys,json,datetime; t=json.load(sys.stdin)["result"]["sync_info"]["latest_block_time"]; print(int(datetime.datetime.fromisoformat(t.replace("Z","+00:00")).timestamp()))')"
+   if (( now >= deadline+1 )); then
+    echo "$label ready at chain time $now (deadline=$deadline)"
+    return 0
+   fi
+   sleep 1
+  done
+  echo "$label deadline not reached: chain=$now ready=$deadline" >&2
+  return 1
+ }
  wait_compost(){
-  local owner="$1" expected="$2" state ready amount warehouse cap used now
+  local owner="$1" expected="$2" state ready amount warehouse cap used
   state="$(query "$world.CompostState(\"$owner\")" | grep -oE 'v1(\|[0-9]+){7}')"
   IFS='|' read -r version pending_hen pending_cow stored_hen stored_cow ready amount fertilizer <<<"$state"
   [[ "$version" == v1 && "$amount" == "$expected" && "$ready" =~ ^[1-9][0-9]*$ ]]
@@ -1274,16 +1288,7 @@ PY
   IFS=',' read -r cap used rest <<<"$warehouse"
   echo "COMPOST deadline=$ready amount=$amount warehouse=$used/$cap"
   [[ "$cap" =~ ^[0-9]+$ && "$used" =~ ^[0-9]+$ && "$((cap-used))" -ge "$expected" ]]
-  for _ in $(seq 1 85); do
-   now="$(curl -fsS --max-time 3 "$rpc/status" | python3 -c 'import sys,json,datetime; t=json.load(sys.stdin)["result"]["sync_info"]["latest_block_time"]; print(int(datetime.datetime.fromisoformat(t.replace("Z","+00:00")).timestamp()))')"
-   if (( now >= ready+1 )); then
-    echo "COMPOST ready at chain time $now"
-    return 0
-   fi
-   sleep 1
-  done
-  echo "COMPOST deadline not reached: chain=$now ready=$ready" >&2
-  return 1
+  wait_chain_deadline "$ready" COMPOST 85
  }
  tx freshrancher "$world" StartCompost -args 1 -args 0
  [[ "$(qty "$freshrancher" henManure)" == "$ranch_manure" ]]
@@ -1385,6 +1390,14 @@ PY
  [[ "$(balance "$freshfarmer")" == 1 ]]
  tx freshfarmer "$world" PlantLandCrop -args 0 -args flower
  tx freshfarmer "$world" Water -args 0
+ # WaterLivestock enforces the previous 300-second cooldown even when
+ # production and compost have completed. Read the authoritative deadline.
+ hen_status="$(query "$world.LivestockStatus($hen_id)" | grep -oE 'v1\|hen\|[0-9,]+\|(true|false)(\|[0-9]+){5}')"
+ IFS='|' read -r version kind care_stats sick ready manure_ready manure_amount fed_until watered_until <<<"$hen_status"
+ [[ "$version" == v1 && "$kind" == hen && "$sick" == false && "$ready" == 0 && "$manure_ready" == 0 && "$watered_until" =~ ^[1-9][0-9]*$ && "$fed_until" =~ ^[1-9][0-9]*$ ]]
+ hen_deadline="$watered_until"
+ if (( fed_until > hen_deadline )); then hen_deadline="$fed_until"; fi
+ wait_chain_deadline "$hen_deadline" "second hen care" 85
  # An additional hen cycle consumes one remaining starter poultry feed.
  # Its replacement cost is not zero even though this wallet already owns it.
  ranch_eggs="$(qty "$freshrancher" eggs)"

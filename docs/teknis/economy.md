@@ -581,6 +581,10 @@ Prefer a voluntary first-sale guidance path and a clearly stated input reserve b
 
 The active player Cafe service panel now displays the remaining Coin after each quoted meal purchase (bag or dine-in), alongside a reminder to retain working capital and sell goods first if necessary. It uses the player's current displayed Coin and the actual loaded Cafe menu price, not candidate NPC prices or a fabricated input reserve. Invalid or insufficient balances fail closed; existing physical/service, stock, queue, capacity and signing controls remain authoritative. This is an informational aid, not a mandatory cash floor or restriction on player trade. The browser fixture now checks the exact remaining balance of 45 after a 5-Coin meal on a 50-Coin wallet and retains the original purchase command assertion. CI validation pending; no recipe, food effect or economy contract changed.
 
+### 14.23 Second hen care cooldown
+
+Run [49066050714](https://github.com/ntfound-dev/Growhaven/actions/runs/49066050714) reconfirmed the signed wheat/bread, hen/cow, compost, parts and paid repair paths, but failed before the second hen feeding at WaterLivestock ("animal water unavailable"). Section 14.17 overlapped the flower growth and livestock cycle, inadvertently moving the second watering ahead of the existing 300-second cooldown. The fixture now parses LivestockStatus, verifies an idle healthy hen and collected manure, and waits until the recorded water and feed deadlines have passed on the local chain. Compost uses the same bounded read-only deadline helper. No retry of a failed state-changing call, synthetic time, extra Coin or change to the contract. P2P egg settlement, apiary purchase and honey/drink assertions remain pending. The public preflight independently timed out. Only the current candidate workflow is affected.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

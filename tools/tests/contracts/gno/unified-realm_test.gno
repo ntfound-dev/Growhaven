@@ -122,3 +122,44 @@ func TestUnifiedStakePolicy(t *testing.T){
  stakeBonusPaid=0;f.coins=maxBalance
  if stakeCoinAvailable(f,now){t.Fatal("bonus balance limit")}
 }
+
+func TestUnifiedFairAllocation(t *testing.T){
+ for n:=1;n<=17;n++{
+  for budget:=0;budget<=n*3+2;budget++{
+   a:=makeDailyAllocation(7400,n,budget)
+   paid:=0;low,high:=3,0
+   for rank:=1;rank<=n;rank++{
+    v:=dailyRankAward(a,rank);paid+=v
+    if v<low{low=v};if v>high{high=v}
+   }
+   expected:=budget;if expected>3*n{expected=3*n}
+   if paid!=expected||a.budget!=expected||high-low>1||low<0||high>3{t.Fatal("daily allocation conservation")}
+  }
+ }
+ empty:=makeDailyAllocation(7400,0,100)
+ if empty.budget!=0||dailyRankAward(empty,1)!=0{t.Fatal("empty day allocation")}
+ // Known valid test wallet addresses, with different insertion order and
+ // duplicate registration. The exact rank must not depend on AVL shape.
+ owners:=[]address{
+  address("g16t4tjza5a3827nvc75gq6m82axpdrjrv52cfq6"),
+  address("g16xpwg6la832jyw5c03s3m9vaga9h6wyp523st7"),
+  address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v"),
+ }
+ var forward,reverse *rankNodeV013
+ for _,owner:=range owners{forward=addDailyParticipant(forward,owner)}
+ for i:=len(owners)-1;i>=0;i--{reverse=addDailyParticipant(reverse,owners[i])}
+ reverse=addDailyParticipant(reverse,owners[0])
+ if rankSizeV013(forward)!=3||rankSizeV013(reverse)!=3{t.Fatal("duplicate daily participant")}
+ a:=makeDailyAllocation(7400,3,4)
+ paid:=0
+ for _,owner:=range owners{
+  v:=dailyParticipantAward(a,forward,owner)
+  if v!=dailyParticipantAward(a,reverse,owner){t.Fatal("login order changed reward")}
+  paid+=v
+ }
+ if paid!=4{t.Fatal("participant entitlement sum")}
+ for day:=int64(1);day<=3;day++{
+  a:=makeDailyAllocation(day,3,1)
+  if a.rotation!=int(day%3){t.Fatal("remainder rotation")}
+ }
+}

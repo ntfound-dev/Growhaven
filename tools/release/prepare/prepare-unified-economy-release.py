@@ -229,6 +229,7 @@ def build(dst):
             merged["continuation.gno"], "recycleAvailable(25,dailyRecycled)",
             "recycleAvailable(normalDailyRecycleShare,dailyRecycled)")
         merged["staking.gno"] = (ROOT / "contracts/gno/unified/staking.gno").read_text()
+        merged["daily-allocation.gno"] = (ROOT / "contracts/gno/unified/daily-allocation.gno").read_text()
         symbols(merged)
         issuance_sites = audit_unified_coin_issuance(merged)
         target = dst / WORLD
@@ -244,7 +245,7 @@ def build(dst):
                             for p in sorted(target.iterdir())}}])
         manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits", "estate-and-livestock-traits", "bee-trait", "bounded-grow-stake-custody", "recycled-stake-daily-coin"]
         manifest["blocked"] += ["unified-vm-compile", "unified-signed-payment-and-rollback",
-                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance", "productive-trait-signed-acceptance-and-balance", "estate-livestock-trait-signed-acceptance", "staking-signed-custody-and-rollback", "staking-policy-calibration", "stake-coin-recycling-and-fairness-audit"]
+                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance", "productive-trait-signed-acceptance-and-balance", "estate-livestock-trait-signed-acceptance", "staking-signed-custody-and-rollback", "staking-policy-calibration", "stake-coin-recycling-and-fairness-audit", "deferred-daily-reward-ledger-and-signed-acceptance"]
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned single-realm economy candidate. Do not deploy.")
 

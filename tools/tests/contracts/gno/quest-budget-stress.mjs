@@ -81,8 +81,46 @@ function splitRun(){
  }
  return cases;
 }
+function fairAllocation(day,n,budget){
+ const b=Math.min(budget,n*3),each=n?Math.floor(b/n):0,remainder=n?b%n:0,rotation=n?((day%n)*7919)%n:0;
+ return {b,each,remainder,rotation};
+}
+function overlap(a,b,c,d){return Math.max(0,Math.min(b,d)-Math.max(a,c))}
+function fairCohort(a,n,start,end){
+ const r=a.rotation+a.remainder;
+ return a.each*(end-start)+overlap(start,end,a.rotation,Math.min(n,r))+overlap(start,end,0,Math.max(0,r-n));
+}
+function fairRun(){
+ let checks=0;
+ for(let n=1;n<=50;n++)for(let budget=0;budget<=3*n+2;budget++)for(const day of [1,2,7400,7401]){
+ const a=fairAllocation(day,n,budget);
+ let sum=0,low=3,high=0;
+ for(let i=0;i<n;i++){const v=a.each+(((i-a.rotation+n)%n)<a.remainder?1:0);sum+=v;low=Math.min(low,v);high=Math.max(high,v)}
+ if(sum!==a.b||high-low>1||low<0||high>3)throw Error("fair allocation bounds");
+ const mid=Math.floor(n/2);if(fairCohort(a,n,0,mid)+fairCohort(a,n,mid,n)!==a.b)throw Error("cohort allocation");
+ checks++;
+ }
+ const cases=[];
+ for(const [population,days] of [[100,30],[1000,90],[10000,180],[100000,365]])for(const eligibleSpend of [0,4,12,20])for(const stakeShare of [0,50,100]){
+  const stakers=Math.floor(population*stakeShare/100);
+  let spending=0,recycled=0,stakerNormal=0,freeNormal=0,fullDays=0;
+  for(let day=1;day<=days;day++){
+   spending+=population*eligibleSpend;
+   const budget=Math.min(2900000,100+Math.floor(spending*24/100)-recycled);
+   const a=fairAllocation(day,population,budget);
+   const s=fairCohort(a,population,0,stakers),f=fairCohort(a,population,stakers,population);
+   if(s+f!==a.b)throw Error("daily total");
+   recycled+=Math.max(0,a.b-100);
+   if(recycled>Math.floor(spending*24/100))throw Error("normal recycling");
+   stakerNormal+=s;freeNormal+=f;if(a.each===3)fullDays++;
+  }
+  cases.push({population,days,eligibleSpend,stakeShare,stakerNormal,freeNormal,stakerMean:stakers?stakerNormal/stakers/days:null,freeMean:population>stakers?freeNormal/(population-stakers)/days:null,fullDays,recycled});
+ }
+ return {checks,cases};
+}
 const result=run();
+result.fairAllocation=fairRun();
 result.splitCases=splitRun();
 if(process.argv.length!==3)throw Error("Usage: node quest-budget-stress.mjs REPORT.json");
 writeFileSync(process.argv[2],JSON.stringify(result,null,2)+"\n");
-console.log("PASS quest budget:",result.checked,"wallet-by-wallet cross-checks,",result.cases.length,"historical shared-budget cases,",result.splitCases.length,"split-budget cases");
+console.log("PASS quest budget:",result.checked,"wallet-by-wallet cross-checks,",result.cases.length,"historical shared-budget cases,",result.splitCases.length,"split-budget cases,",result.fairAllocation.checks,"fair allocation checks,",result.fairAllocation.cases.length,"fair budget cases");

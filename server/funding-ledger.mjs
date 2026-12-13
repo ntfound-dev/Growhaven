@@ -148,3 +148,82 @@ export function replayFundingJournal(events) {
       categories:Object.fromEntries(Array.from(a.buckets,([name,b])=>[name,outputBucket(b)]))};
   });
 }
+
+// Ecosystem operating receipts are not fundraising, player trading volume,
+// or custody. Reuse the same atomic amounts, evidence and replay checks.
+export const ECOSYSTEM_BUDGET_BPS=freeze({buyback_burn:6000,development_operations:2000,liquidity:1000,community:1000});
+const ecosystemSources=new Set(["platform-pack-sale","platform-premium-sale","platform-market-fee","platform-customization","platform-upgrade","platform-event"]);
+const deductionsKeys=["refunds","liabilities","taxes","essentialCosts","minimumReserve"];
+function nonnegative(value){
+  return value==="0"?0n:amount(value);
+}
+function ecosystemAsset(e){
+  if(typeof e.asset!=="string"||!assetPattern.test(e.asset)||!Number.isInteger(e.decimals)||e.decimals<0||e.decimals>18)throw Error("invalid asset units");
+  if(e.asset.split(":").at(-1).toLowerCase()==="coin")throw Error("game Coin not accepted");
+  if(e.testnet!==false)throw Error("realized non-testnet revenue required");
+}
+function inside(receipt,period){return receipt.receivedAt>=period.start&&receipt.receivedAt<period.end;}
+function stringifyAmounts(o){return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.toString()]));}
+
+// Separate, private accounting projection, not a trade, treasury or burn
+// executor. Both complete journals must be supplied for global deduplication.
+// The canonical asset is externally reconciled, never inferred from a ticker.
+// No execution authority is returned, even when a budget has been calculated.
+export function replayEcosystemJournal(fundingEvents,events,{canonicalGrowAsset=null}={}){
+  replayFundingJournal(fundingEvents);
+  if(!Array.isArray(events))throw Error("ecosystem journal required");
+  if(canonicalGrowAsset!==null&&(typeof canonicalGrowAsset!=="string"||!/^chain:[a-z0-9_-]+:[a-zA-Z0-9._/-]+$/.test(canonicalGrowAsset)||canonicalGrowAsset.split(":").at(-1).toLowerCase()==="coin"))throw Error("invalid canonical GROW asset");
+  const eventIds=new Set(fundingEvents.map(e=>e.eventId));
+  const movementRefs=new Set(fundingEvents.filter(e=>e.type==="receipt"||e.type==="settle"||e.type==="return").map(e=>e.movementRef));
+  const receipts=new Map(),accounts=new Map(),closes=new Set(),results=[];
+  let lastAt=0;
+  for(const e of events){
+    if(!e||typeof e!=="object")throw Error("invalid ecosystem event");
+    unique(eventIds,id(e.eventId,"event ID"),"duplicate event");
+    if(!Number.isSafeInteger(e.at)||e.at<=0||e.at<lastAt)throw Error("invalid journal timestamp");
+    lastAt=e.at;review(e);ecosystemAsset(e);
+    const custody=id(e.custodyAccount,"custody account");
+    // The same custody account may hold multiple assets; never net currencies.
+    const key=JSON.stringify([custody,e.asset]);
+    let account=accounts.get(key);
+    if(!account){account={decimals:e.decimals,receipts:[],periods:[]};accounts.set(key,account);}
+    if(account.decimals!==e.decimals)throw Error("asset decimal mismatch");
+    if(e.type==="receipt"){
+      if(!ecosystemSources.has(e.source)||e.platformOwned!==true||e.unrestricted!==true||e.settled!==true)throw Error("ineligible ecosystem revenue");
+      id(e.terms,"revenue terms");
+      if(!Number.isSafeInteger(e.receivedAt)||e.receivedAt<=0||e.receivedAt>e.at)throw Error("invalid receipt timestamp");
+      const receipt={eventId:e.eventId,receivedAt:e.receivedAt,amount:amount(e.amount),closed:false};
+      if(account.periods.some(p=>inside(receipt,p)))throw Error("receipt in closed period");
+      unique(movementRefs,id(e.movementRef,"external movement reference"),"duplicate external movement");
+      receipts.set(e.eventId,receipt);account.receipts.push(receipt);
+      continue;
+    }
+    if(e.type!=="close")throw Error("unknown ecosystem event");
+    unique(closes,id(e.reconciliationRef,"reconciliation reference"),"duplicate reconciliation");
+    const start=e.periodStart,end=e.periodEnd;
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<=0||end<=start||end>e.at)throw Error("invalid closed period");
+    if(account.periods.some(p=>start<p.end&&p.start<end))throw Error("overlapping closed period");
+    const period={start,end};
+    const eligible=account.receipts.filter(r=>!r.closed&&inside(r,period));
+    if(!Array.isArray(e.receiptIds)||e.receiptIds.length!==eligible.length||eligible.length===0)throw Error("complete receipt reconciliation required");
+    const included=new Set();
+    for(const ref of e.receiptIds)unique(included,id(ref,"receipt ID"),"duplicate receipt");
+    if(eligible.some(r=>!included.has(r.eventId)))throw Error("receipt scope mismatch");
+    if(!e.deductions||typeof e.deductions!=="object"||Array.isArray(e.deductions)||Object.keys(e.deductions).length!==deductionsKeys.length||deductionsKeys.some(k=>!Object.hasOwn(e.deductions,k)))throw Error("complete surplus deductions required");
+    const deductions=Object.fromEntries(deductionsKeys.map(k=>[k,nonnegative(e.deductions[k])]));
+    const gross=eligible.reduce((n,r)=>add(n,r.amount),0n);
+    const costs=Object.values(deductions).reduce(add,0n);
+    const net=gross>costs?gross-costs:0n;
+    const deficit=costs>gross?costs-gross:0n;
+    const budgets=Object.fromEntries(Object.entries(ECOSYSTEM_BUDGET_BPS).map(([k,bps])=>[k,net*BigInt(bps)/10000n]));
+    const remainder=net-Object.values(budgets).reduce(add,0n);
+    // These are earmarks, NOT payments. Rounding is retained, not founder income.
+    const mode=canonicalGrowAsset===null?"identity-unverified":e.asset===canonicalGrowAsset?"direct-burn":"market-buyback-burn";
+    results.push({accountId:custody,asset:e.asset,decimals:e.decimals,periodStart:start,periodEnd:end,
+      ...stringifyAmounts({gross,deducted:costs,netSurplus:net,deficit,roundingReserve:remainder,directFounder:0n}),
+      deductions:stringifyAmounts(deductions),budgets:stringifyAmounts(budgets),burnMode:mode,executionAuthorized:false});
+    for(const r of eligible)r.closed=true;
+    account.periods.push(period);
+  }
+  return {closedPeriods:results,unclosedReceipts:[...receipts.values()].filter(r=>!r.closed).length,executionAuthorized:false};
+}

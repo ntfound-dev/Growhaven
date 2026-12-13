@@ -1385,9 +1385,6 @@ PY
  [[ "$(balance "$freshfarmer")" == 1 ]]
  tx freshfarmer "$world" PlantLandCrop -args 0 -args flower
  tx freshfarmer "$world" Water -args 0
- sleep 130
- tx freshfarmer "$world" Harvest -args 0
- (( $(qty "$freshfarmer" flower) - farmer_flowers >= 2 ))
  # An additional hen cycle consumes one remaining starter poultry feed.
  # Its replacement cost is not zero even though this wallet already owns it.
  ranch_eggs="$(qty "$freshrancher" eggs)"
@@ -1397,17 +1394,28 @@ PY
  tx freshrancher "$world" WaterLivestock -args "$hen_id"
  tx freshrancher "$world" FeedLivestock -args "$hen_id" -args poultryFeed
  [[ "$(qty "$freshrancher" poultryFeed)" == "$((ranch_feed-1))" ]]
- sleep 75
+ sleep 130
+ tx freshfarmer "$world" Harvest -args 0
+ (( $(qty "$freshfarmer" flower) - farmer_flowers >= 2 ))
  tx freshrancher "$world" CollectAnimalManure -args "$hen_id"
  [[ "$(qty "$freshrancher" henManure)" == "$((ranch_manure+1))" ]]
  tx freshrancher "$world" CollectHen -args "$hen_id"
  [[ "$(qty "$freshrancher" eggs)" == "$((ranch_eggs+2))" ]]
- tx freshrancher "$world" SellProduce -args eggs -args 2
- [[ "$(balance "$freshrancher")" == 54 ]]
+ # Previous signed run reached the shared NPC sale quota here.
+ # Reject the oversized NPC sale without mutation, then use a real Chef order.
+ supply="$(query "$world.CoinSupply()")"
+ before_sale="$(snap "$freshrancher" eggs)"
+ same "$world.NPCQuota(\"$freshrancher\")" 'v1|'
+ deny 'NPC purchase limit or invalid item' freshrancher "$world" SellProduce -args eggs -args 2
+ [[ "$(snap "$freshrancher" eggs)" == "$before_sale" && "$(query "$world.CoinSupply()")" == "$supply" ]]
+ trade freshchef freshrancher eggs 2 28
+ [[ "$(balance "$freshrancher")" == 56 && "$(balance "$freshchef")" == 28 ]]
+ [[ "$(qty "$freshrancher" eggs)" == "$ranch_eggs" && "$(query "$world.CoinSupply()")" == "$supply" ]]
+ echo "PASS NPC quota rejection and P2P egg sale: Rancher 28 revenue, Chef pays 2 less than NPC, no issuance"
  supply="$(query "$world.CoinSupply()")"
  tx freshrancher "$world" BuyBeehive
  tx freshrancher "$world" BuyBeeColony
- [[ "$(balance "$freshrancher")" == 16 ]]
+ [[ "$(balance "$freshrancher")" == 18 ]]
  python3 - "$supply" "$(query "$world.CoinSupply()")" <<'PY'
 import re,sys
 def supply(raw):
@@ -1426,7 +1434,7 @@ PY
  [[ "$(qty "$freshrancher" water)" == "$((ranch_water-1))" ]]
  deny 'flower unavailable' freshrancher "$world" FeedBeeColony -args "$bee_id"
  trade freshrancher freshfarmer flower 2 6
- [[ "$(balance "$freshfarmer")" == 7 && "$(balance "$freshrancher")" == 10 ]]
+ [[ "$(balance "$freshfarmer")" == 7 && "$(balance "$freshrancher")" == 12 ]]
  ranch_flowers="$(qty "$freshrancher" flower)"
  ranch_honey="$(qty "$freshrancher" honey)"
  ranch_wax="$(qty "$freshrancher" beeswax)"
@@ -1447,7 +1455,7 @@ PY
   [[ "$(snap "$freshrancher" "$item")" == "$before_sale" ]]
  done
  trade freshchef freshrancher honey 2 8
- [[ "$(balance "$freshrancher")" == 18 && "$(balance "$freshchef")" == 48 ]]
+ [[ "$(balance "$freshrancher")" == 20 && "$(balance "$freshchef")" == 20 ]]
  chef_honey="$(qty "$freshchef" honey)"
  chef_water="$(qty "$freshchef" water)"
  chef_drinks="$(qty "$freshchef" honeyDrink)"
@@ -1457,7 +1465,7 @@ PY
  tx freshchef "$world" FinishMeal -args 0
  [[ "$(qty "$freshchef" honeyDrink)" == "$((chef_drinks+1))" ]]
  tx freshchef "$world" EatFood -args honeyDrink
- [[ "$(qty "$freshchef" honeyDrink)" == "$chef_drinks" && "$(balance "$freshchef")" == 48 ]]
+ [[ "$(qty "$freshchef" honeyDrink)" == "$chef_drinks" && "$(balance "$freshchef")" == 20 ]]
  [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
  echo "PASS apiary funded by actual production; Farmer flowers, honey to Chef, drink consumed, unsold wax, no P2P issuance"
 fi

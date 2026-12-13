@@ -518,6 +518,12 @@ Both initial capital levels yield identical results. The adjusted net deducts th
 
 Next compare equivalent event timing for Farmer, Rancher and Chef before changing prices or introducing a production planner. Existing signed run 49064112875 was still active and public preflight passed when reviewed; this diagnostic and documentation do not trigger another CI run. No production code, quota, signing, wallet or deployment changed.
 
+### 14.17 Signed livestock and workshop results; apiary financing via P2P
+
+Run [49064112875](https://github.com/ntfound-dev/Growhaven/actions/runs/49064112875) passed unsigned preflight, both integrated price/capital diagnostics, the wheat/bread cycle, managed hen and cow production, manure/compost, actual parts settlement and paid NFT repair with replay rejection. The compost readiness checks confirmed warehouse 27/48 and a reached chain deadline. The signed job then failed on the second hen batch's NPC sale after 18 minutes, not on production or NFT repair. Prior Rancher sales total 11 units (4 wood, 2 eggs, 1 fertilizer, 2 milk, 2 fertilizer); the next two eggs exceed the 12-unit shared daily limit.
+
+The revised fixture explicitly rejects that sale and checks unchanged stock, balance, and Coin supply. It then settles a real two-egg Chef order at 28 Coin, between the NPC sale value 26 and purchase cost 30. Both sides improve their reference price by two Coin, without minting Coin. Rancher cash moves 28 to 56, Chef 56 to 28. After the 38-Coin hive/colony purchase, six-Coin flower order and eight-Coin honey order, expected balances are Rancher 20, Chef 20, Farmer 7, Craftsman 29. Farmer flower growth and the second hen production wait now overlap on separate wallets; both contract timers are preserved. The new price is an illustrative voluntary order, not a default price. Existing NPC cap, production, safety assertions and deployment rules are unchanged. The corrected apiary continuation remains pending signed CI; do not mark it passed yet.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

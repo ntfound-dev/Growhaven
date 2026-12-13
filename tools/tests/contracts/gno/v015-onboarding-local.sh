@@ -1115,7 +1115,13 @@ PY
  supply="$(query "$world.CoinSupply()")"
  [[ "$(qty "$freshchef" wheat)" -ge 6 ]]
  for slot in 0 1 2; do tx freshchef "$world" StartRecipe -args "$slot" -args bread; done
- for key in freshfarmer freshrancher freshcraft; do tx "$key" "$world" GatherWood; done
+ declare -A starter_wood
+ for key in freshfarmer freshrancher freshcraft; do
+  owner="${!key}"
+  starter_wood[$key]="$(qty "$owner" wood)"
+  tx "$key" "$world" GatherWood
+  [[ "$(qty "$owner" wood)" == "$((starter_wood[$key]+2))" && "$(balance "$owner")" == 20 ]]
+ done
  sleep 60
  for slot in 0 1 2; do tx freshchef "$world" FinishMeal -args "$slot"; done
  [[ "$(qty "$freshchef" bread)" == 3 && "$(balance "$freshchef")" == 20 ]]
@@ -1143,7 +1149,8 @@ PY
  for key in freshfarmer freshrancher freshcraft; do
   owner="${!key}"
   tx "$key" "$world" SellProduce -args wood -args 2
-  [[ "$(balance "$owner")" == 6 && "$(qty "$owner" wood)" == 0 ]]
+  [[ "$(balance "$owner")" == 6 && "$(qty "$owner" wood)" == "${starter_wood[$key]}" ]]
+  echo "PASS $key: sold exactly two gathered wood; preserved starter stock"
  done
  python3 - "$supply" "$(query "$world.CoinSupply()")" <<'PY'
 import re,sys
@@ -1153,4 +1160,36 @@ a,b=map(supply,sys.argv[1:])
 assert [y-x for x,y in zip(a,b)]==[6,0,6],(a,b)
 PY
  echo "PASS free-starter food affordability, insufficient balance rollback and bounded capital recovery"
+
+ # Continue chronologically with actual liquid balances, not reset wallets.
+ # A starter inventory is not a recurring source of free ingredients.
+ IFS='|' read -r version feed_qty feed_cost rest <<<"$(quote hen 'RancherEconomyQuote("hen","wheat")' | cut -f2)"
+ [[ "$version" == v1 && "$feed_qty" == 2 && "$feed_cost" == 14 ]]
+ ranch_cash="$(balance "$freshrancher")"
+ [[ "$ranch_cash" == 6 && "$ranch_cash" -lt "$feed_cost" ]]
+ echo "DIAGNOSTIC Rancher: cash=$ranch_cash, replacement feed=$feed_cost, shortfall=$((feed_cost-ranch_cash)); existing starter feed not counted as cash"
+
+ # Chef replaces the wheat used for one meal at actual NPC cost, then
+ # produces and consumes a meal with no artificial stock or Coin grant.
+ chef_cash="$(balance "$freshchef")"
+ chef_wheat="$(qty "$freshchef" wheat)"
+ chef_supply="$(query "$world.CoinSupply()")"
+ tx freshchef "$world" BuySupply -args wheat -args 2
+ [[ "$(balance "$freshchef")" == "$((chef_cash-14))" && "$(qty "$freshchef" wheat)" == "$((chef_wheat+2))" ]]
+ python3 - "$chef_supply" "$(query "$world.CoinSupply()")" <<'PY'
+import re,sys
+def supply(raw):
+    return list(map(int,re.search(r'v1\|([0-9]+)\|([0-9]+)\|([0-9]+)',raw).groups()))
+a,b=map(supply,sys.argv[1:])
+assert [y-x for x,y in zip(a,b)]==[0,14,-14],(a,b)
+PY
+ chef_supply="$(query "$world.CoinSupply()")"
+ tx freshchef "$world" StartRecipe -args 0 -args bread
+ sleep 46
+ tx freshchef "$world" FinishMeal -args 0
+ [[ "$(qty "$freshchef" wheat)" == "$chef_wheat" && "$(qty "$freshchef" bread)" == 1 ]]
+ tx freshchef "$world" EatFood -args bread
+ [[ "$(qty "$freshchef" bread)" == 0 && "$(balance "$freshchef")" == 54 ]]
+ [[ "$(query "$world.CoinSupply()")" == "$chef_supply" ]]
+ echo "PASS Chef paid replacement ingredients and self-consumed one meal; cash=54 (not net profit)"
 fi

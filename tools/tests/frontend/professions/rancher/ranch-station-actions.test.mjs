@@ -74,3 +74,13 @@ test("production panels expose only the selected station",()=>{
  const production={feed:{ready:200,kind:"hay",amount:2,stock:{hay:0,poultryFeed:0,cattleFeed:0}},compost:{hen:0,cow:0,fertilizer:0,pendingHen:0,pendingCow:0,ready:200,amount:2}};
  for(const [station,title] of [["feedMill","Feed mill"],["compost","Compost station"]]){const root={ownerDocument:doc,children:[],append(...nodes){this.children.push(...nodes);}};mountRanchProduction({root,production,inventory:{},free:10,now:100,submit(){},station});assert.equal(root.children.length,1);assert.equal(root.children[0].children[0].textContent,title);}
 });
+
+test("feed mill uses one recipe action and enforces actual ingredient limits",()=>{
+ const node=tag=>({tag,children:[],textContent:"",value:"",append(...children){this.children.push(...children);},replaceChildren(...children){this.children=children;},setAttribute(){}});
+ const root=node("root");root.ownerDocument={createElement:node};const calls=[];
+ mountRanchProduction({root,production:{feed:{ready:0,stock:{hay:0,poultryFeed:0,cattleFeed:0}},compost:{}},inventory:{grass:4},free:10,now:100,submit:c=>calls.push(c),station:"feedMill"});
+ const all=e=>[e,...e.children.flatMap(all)],nodes=all(root),selectors=nodes.filter(e=>e.tag==="select"),actions=nodes.filter(e=>e.tag==="button");
+ assert.equal(actions.length,1);assert.equal(selectors[0].value,"hay");assert.equal(actions[0].disabled,false);
+ selectors[1].value="2";selectors[1].onchange();actions[0].onclick();assert.deepEqual(calls,[{action:"StartRanchFeed",args:["hay",2]}]);
+ selectors[0].value="poultryFeed";selectors[0].onchange();assert.equal(actions[0].disabled,true);actions[0].onclick();assert.equal(calls.length,1);
+});

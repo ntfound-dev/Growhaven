@@ -442,6 +442,21 @@ An integer sweep from 16 through 30 using the logged fixed volumes finds no join
 
 The standalone reproducible tool `tools/tests/contracts/gno/economy-price-sweep.py` consumes the existing economy-food JSON artifact, validates equal observed meal counts and ledger quantities, checks the observed price anchors, and reports the integer sweep. It is intentionally not added to the active CI trigger until the signed apiary run completes; the arithmetic above was independently calculated from the logged rows, not a full execution of the new script against its artifact. The next economic change must address capital-dependent Rancher throughput, recurring equipment/food costs and the NPC opportunity gap rather than adjusting bread alone. Preserve voluntary trade, actual Coin conservation and one permanent primary profession. No contract parameters changed.
 
+### 14.12 Daily capital migration
+
+The previous fixed-tier replay kept the 20-Coin portfolio for all seven days even after all four wallets exceeded 100 Coin on day one. This is a modeling limitation, not a contract bug. The new standalone economy-capital.py diagnostic chooses the largest available observed portfolio tier (20 or 100) from each day's actual starting cash. It preserves the existing food allocation, work/satiety calculation, opportunity costs and issuance/spend/care ledger.
+
+Executed locally against the downloaded CI artifact [16652669513](https://github.com/ntfound-dev/Growhaven/actions/runs/49058547839/artifacts/16652669513), without consuming CI minutes. All six fixed maintained/no-outage anchors, including daily balances, satiety, ledger quantities and meals, matched the original report before testing adaptive tiers.
+
+| Initial Coin | Bread price | Farmer | Rancher | Chef | Craftsman | Max relative median gap |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | 22 | 440 | 547 | 410 | 434 | 25.17% |
+| 100 | 22 | 440 | 584 | 418 | 434 | 33.64% |
+| 20 | 28 | 392 | 517 | 530 | 392 | 16.61% |
+| 100 | 28 | 392 | 560 | 532 | 392 | 21.21% |
+
+All four initially 20-Coin wallets qualify for the 100-Coin tier from day two at price 22. The integer sweep over prices 16–30 now has a minimax gap of 21.21% at price 28, still outside the 10% target. Price 28 is not an acceptable starter affordability recommendation. This corrects the preceding fixed-tier sensitivity interpretation; neither model demonstrates market equilibrium. Daily portfolio approximation, no within-day financing, no new demand, no gas, and no inventory carryover beyond the original model remain limitations. Next compare production scheduling and quota utilization, especially Rancher selling six milk and six eggs rather than four milk and eight eggs, and verify affordable P2P food incentives. No production contract or workflow trigger changed.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

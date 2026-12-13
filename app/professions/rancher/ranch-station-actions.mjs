@@ -40,7 +40,7 @@ export function ranchStationReady(point,choice,data,stock,now){
    case "CollectHoney":return c.ready>0&&c.ready<=now&&!c.wax;
    case "CollectBeeswax":return c.wax;
    case "SmokeHive":return c.ready>0&&c.ready<=now&&c.smoke<c.ready&&has("wood");
-   case "FeedBeeColony":return !c.ready&&!c.wax&&!c.sick&&c.health>=40&&c.cleanliness>=25&&has("flower")&&(data.water>0||now<c.watered);
+   case "FeedBeeColony":return !c.ready&&!c.wax&&!c.sick&&c.health>=40&&c.cleanliness>=25&&has("flower")&&(data.water>0||now<c.watered&&c.thirst<=35);
    case "WaterBeeColony":return data.water>0&&(now>=c.watered||c.thirst>=35);
    case "SupplementBeeColony":return c.hunger>0&&has("sugarSyrup");
    case "CleanHive":return c.cleanliness<100;

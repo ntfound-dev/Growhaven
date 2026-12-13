@@ -33,3 +33,13 @@ test("apiary validates assigned hive and colony rather than practice state",()=>
 test("live hen manure stations are walkable and do not change practice layout",()=>{
  for(const p of HEN_MANURE_POINTS){assert.equal(blocked(p.x,p.z,ranchColliders(),.38),false);assert.equal(ranchInteraction(p.x,p.z,false,true)?.zone,"litter");assert.notEqual(ranchInteraction(p.x,p.z,false,false)?.zone,"litter");}
 });
+
+import {ranchRoutineInWorld} from "../../../../../app/professions/rancher/live-ranch.mjs";
+test("management panel omits only routines reachable from the physical world",()=>{
+ const data={kind:"hen",animals:[animal("hen",7),{id:8,status:{legacy:true}},animal("hen",9)]},point={directIds:[7,8]};
+ assert.equal(ranchRoutineInWorld(point,data,"FeedLivestock",[7,"corn"]),true);
+ assert.equal(ranchRoutineInWorld(point,data,"CollectHen",[8]),false);
+ assert.equal(ranchRoutineInWorld(point,data,"FeedLivestock",[9,"corn"]),false);
+ assert.equal(ranchRoutineInWorld(point,data,"StartLivestockBreeding",[7,9]),false);
+ assert.equal(ranchRoutineInWorld({zone:"annex"},data,"FeedLivestock",[7,"corn"]),false);
+});

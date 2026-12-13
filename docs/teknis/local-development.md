@@ -200,7 +200,7 @@ This runs the JavaScript contract checks, native canonical World tests and nativ
 make test-sc-runtime
 ```
 
-To start a disposable V015 World, Market and GROW node:
+To start a disposable Unified V0.1.5.5 World (including Market) with the staged historical GROW dependency:
 
 ```sh
 make sc
@@ -212,7 +212,7 @@ The RPC is http://127.0.0.1:26669 on chain growhaven-local. In another terminal,
 curl -fsS http://127.0.0.1:26669/status
 ```
 
-Stop the node before running the signed runtime suite because both use port 26669. The commands use temporary keys and state and do not deploy to Onyx or require real funds. The frontend is not automatically redirected to this local chain. Local game mode and local Gno runtime testing are separate.
+The node uses the unsigned Unified release source without signed-test fixtures or policy overrides. The older V0.1.5 World/Market node remains available via `make sc-v015`. For the signed Unified suite, stop the node and run `make test-sc-unified-runtime`. That suite uses an isolated test chain and disposable fixtures; it is not the playable development node. All three runtime modes share port 26669 and must not be run together. They use temporary keys and state, never deploy to Onyx and require no real funds. The frontend is not automatically redirected to the local chain; RPC, Adena, auto-sign and API network isolation still require integration and verification.
 
 ## 7. Daily workflow
 
@@ -237,12 +237,14 @@ Check each command's exit status. A nonzero result means failure; investigate th
 | make be / make api | Start backend/API, port 4174 |
 | make dev | Start frontend and API together, port 4173 |
 | make redis | Start disposable Redis, port 6379 |
-| make sc | Start disposable Gno node, port 26669 |
+| make sc | Start disposable Unified V0.1.5.5 Gno node, port 26669 |
+| make sc-v015 | Start previous V0.1.5 local node, port 26669 |
 | make test-fe | Frontend unit tests |
 | make test-be | Backend unit tests |
 | make test-api | API unit tests |
 | make test-sc | Contract checks and native World/GROW tests |
 | make test-sc-runtime | Signed V015 local suite |
+| make test-sc-unified-runtime | Signed Unified V0.1.5.5 local suite |
 | make test-be-integration | Redis backend integration |
 | make test-api-integration | Loopback API integration |
 | make test | All JavaScript unit suites |

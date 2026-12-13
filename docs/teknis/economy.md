@@ -634,6 +634,12 @@ The Craftsman receives 48 Coin but gives up 40 Coin in NPC sale proceeds, so the
 
 Signed onboarding run [49067318083](https://github.com/ntfound-dev/Growhaven/actions/runs/49067318083) succeeded including the complete apiary path: paid egg order after NPC quota rejection, flower delivery, honey and wax collection and duplicate rejection, paid honey order, honey drink preparation and consumption, and supply conservation. Public unsigned preflight failed separately. Frontend, Backend, API and Browser V0.1.3 for 94760d5 passed; general Browser had one desktop estate visual failure (Quest road blocked, waypoint timeout), and one desktop Onyx job cancelled. No contract or frontend changes in this diagnostic, no extra CI requested or deployment.
 
+### 14.27 NPC resale boundary and market-only goods
+
+Extend the existing disposable candidate VM regression (LocalTestNPCEconomy), rather than modify the legacy contracts or add a second workflow. For each of the four professions, test all twelve dual-quoted commodities through actual buySupply/sellProduce helpers, both the same UTC day and across the next reset: 96 round trips. Require strict positive buy/sell spread, exact stock and balance changes, issuance/spending ledger deltas, correct general purchase quota (including independent Farmer fertilizer allowance), sale quota, daily gross budget and atomic rejection of a repeat sale without stock. Additionally test nine player-market-only goods for each profession (36 cases), confirming that even stocked goods cannot be bought or sold through NPC and no Coin or stock changes. Fixtures are synthetic isolated farms; global counters are restored, no public state or price changes.
+
+This does not prohibit voluntary P2P resale: purchased player stock may still be sold to the NPC within the buyer's quota, including Farmer's larger unit allowance. That is a distinct economic exposure, not a profitable direct NPC round trip. Preserve legitimate market trade; audit provenance-independent demand, starter-account abuse and aggregate issuance before choosing a restriction. This regression is committed but not yet executed on the candidate VM. The existing signed apiary success remains evidence for its earlier revision; no new release is authorized.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

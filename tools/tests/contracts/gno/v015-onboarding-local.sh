@@ -204,7 +204,40 @@ func localTestFoodDemand(){
   if consumeFood(f,"bread")==""||f.satiety!=45||restore(f,"basicMeal",300120)==""{panic("meal replay or free topup: "+role)}
  }
 }
+// Actual candidate helpers, isolated wallets: changing the profession or
+// crossing a UTC reset must not turn NPC purchases into profitable resales.
+func localTestNPCRoundTrips(){
+ oldIssued,oldSpent:=issuedCoin,spentCoin
+ defer func(){issuedCoin=oldIssued;spentCoin=oldSpent}()
+ for _,role:=range []string{"Farmer","Rancher","Chef","Craftsman"}{
+  for _,item:=range []string{"wheat","corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","eggs","milk","fertilizer"}{
+   buy,sell:=npcPrice(item,true),npcPrice(item,false)
+   if sell<=0||buy<=sell{panic("NPC resale spread: "+item)}
+   for _,saleTime:=range []int64{300001,345600}{
+    f:=&farm{profession:role,coins:100}
+    beforeIssued,beforeSpent:=issuedCoin,spentCoin
+    if buySupply(f,item,1,300000)!=""||f.coins!=100-buy||*stock(f,item)!=1||issuedCoin!=beforeIssued||spentCoin!=beforeSpent+int64(buy){panic("NPC purchase accounting: "+role+"/"+item)}
+    if sellProduce(f,item,1,saleTime)!=""||f.coins!=100-buy+sell||*stock(f,item)!=0||issuedCoin!=beforeIssued+int64(sell)||spentCoin!=beforeSpent+int64(buy){panic("NPC resale accounting: "+role+"/"+item)}
+    bought,sold:=quotas(f,saleTime)
+    expectedBought:=1
+    if saleTime==345600||farmerFertilizerPurchase(f,item){expectedBought=0}
+    if bought!=expectedBought||sold!=1||npcCoinRemaining(f,saleTime)!=npcDailyCoinLimit-sell{panic("NPC resale quota accounting: "+role+"/"+item)}
+    if sellProduce(f,item,1,saleTime)==""||f.coins!=100-buy+sell||issuedCoin!=beforeIssued+int64(sell)||spentCoin!=beforeSpent+int64(buy){panic("NPC resale replay: "+role+"/"+item)}
+   }
+  }
+  for _,item:=range []string{"grass","fiber","flower","herbal","coffee","honey","beeswax","henManure","cowManure"}{
+   if npcPrice(item,true)!=0||npcPrice(item,false)!=0||!tradeItem(item){panic("market-only quote: "+item)}
+   f:=&farm{profession:role,coins:100}
+   count:=stock(f,item)
+   if count==nil{panic("market-only stock: "+item)}
+   *count=1
+   beforeIssued,beforeSpent:=issuedCoin,spentCoin
+   if buySupply(f,item,1,300000)==""||sellProduce(f,item,1,300000)==""||f.coins!=100||*count!=1||issuedCoin!=beforeIssued||spentCoin!=beforeSpent{panic("market-only NPC rejection: "+role+"/"+item)}
+  }
+ }
+}
 func LocalTestNPCEconomy(cur realm){
+ localTestNPCRoundTrips()
  localTestCafeScale()
  localTestCapitalRecovery()
  localTestFoodDemand()
@@ -399,7 +432,7 @@ if [[ "${1:-v015}" == economy ]]; then
  tx a "$world" LocalTestNPCEconomy
  same "$world.FarmCount()" '(0 int)'
  same "$world.NPCQuote(\"bread\")" 'v1|0|30'
- echo "PASS candidate NPC prices, shared daily Coin limit and reset"
+ echo "PASS candidate NPC prices, shared daily Coin limit, reset and all-role resale accounting"
  # Collect exact read-only quote strings from the disposable VM.
  quote(){
   local value

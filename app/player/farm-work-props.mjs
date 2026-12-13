@@ -4,6 +4,11 @@ import {createRanchProps} from "../professions/rancher/ranch-props.mjs?v=ranch18
 export function buildFarmWorkProps({T,hands,elbows,box,ball,mesh}){
  const tools=new T.Group();elbows[1].add(tools);tools.position.copy(hands?.[1].position??{x:0,y:-.25,z:0});tools.position.z+=.02;
  const can=new T.Group();tools.add(can);can.position.set(0,-.21,-.06);box(can,0,-.02,.08,.30,.27,.27,0x6593a1);box(can,0,.03,.30,.085,.085,.30,0x6593a1);ball(can,0,.03,.46,.09,0x94b6b9);const handle=mesh(can,new T.TorusGeometry(.12,.025,5,12),0x466b76,0,.15,.06);handle.rotation.y=Math.PI/2;
+ // Grip anchors belong to the tool, so the second hand tracks its tilt.
+ const canGrip=new T.Object3D(),supportGrip=new T.Object3D();
+ canGrip.position.set(0,.27,.06);supportGrip.position.set(-.18,.096,.125);
+ can.add(canGrip,supportGrip);
+ box(can,-.165,.096,.125,.09,.055,.20,0x466b76);
  const sickle=new T.Group();tools.add(sickle);box(sickle,0,-.07,0,.08,.26,.08,0x765239);const blade=mesh(sickle,new T.TorusGeometry(.17,.035,6,12,Math.PI*1.15),0xd2d9d2,.02,-.22,.10);blade.rotation.z=.5;
  const spout=new T.Object3D();spout.position.set(0,.03,.53);can.add(spout);
  const sprayerProp=new T.Group();tools.add(sprayerProp);box(sprayerProp,0,-.11,.05,.24,.33,.25,0x799d5d);box(sprayerProp,0,.075,.05,.20,.065,.20,0x879b95);box(sprayerProp,0,.10,.25,.055,.055,.39,0x4b6156);box(sprayerProp,0,.10,.47,.095,.065,.10,0xbfa260);const sprayNozzle=new T.Object3D();sprayNozzle.position.set(0,.10,.53);sprayerProp.add(sprayNozzle);sprayerProp.visible=false;
@@ -18,7 +23,7 @@ export function buildFarmWorkProps({T,hands,elbows,box,ball,mesh}){
  const milkPail=new T.Group();tools.add(milkPail);mesh(milkPail,new T.CylinderGeometry(.16,.12,.25,12),0x8d9d9d,0,-.09,.04);mesh(milkPail,new T.CylinderGeometry(.145,.145,.02,12),0xf6efda,0,.036,.04);const pailHandle=mesh(milkPail,new T.TorusGeometry(.145,.018,5,16,Math.PI),0x5e6e6d,0,.03,.04);milkPail.visible=false;
  const medicineKit=new T.Group();tools.add(medicineKit);box(medicineKit,0,-.08,.08,.29,.24,.22,0xe7ddc6);box(medicineKit,0,-.08,.20,.13,.045,.015,0xa45448);box(medicineKit,0,-.08,.205,.045,.13,.015,0xa45448);medicineKit.visible=false;
  const ranchProps=createRanchProps(T,elbows[0],tools);
- return {tools,can,sickle,spout,sprayerProp,sprayNozzle,seedPouch,fertilizerPouch,milkPail,medicineKit,ranchProps};
+ return {tools,can,canGrip,supportGrip,sickle,spout,sprayerProp,sprayNozzle,seedPouch,fertilizerPouch,milkPail,medicineKit,ranchProps};
 }
 
 export function buildFarmAxe({T,tools,box}){

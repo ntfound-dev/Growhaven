@@ -2,7 +2,7 @@
 let bus=null;
 const voices={
  grass:[950,.09],soil:[480,.11],wood:[156,.12,92],stone:[390,.075,185],door:[330,.28,110],
- plant:[1900,.18],fertilize:[1400,.22],water:[3200,.35],spray:[4200,.32],harvest:[2350,.24],
+ plant:[1900,.18],fertilize:[1400,.22],water:[3200,.35],splash:[4700,.095],spray:[4200,.32],harvest:[2350,.24],
  milk:[960,.13,410],eggs:[660,.095,920],feed:[1200,.26],honey:[240,.3,180],beeCare:[170,.24,85],
  cook:[1200,.24],wash:[3000,.38],chop:[245,.085,97],saw:[1500,.27],forge:[870,.16,440],
  hammer:[175,.14,65],assemble:[230,.12,102],serve:[980,.14,760],collect:[460,.14,210],

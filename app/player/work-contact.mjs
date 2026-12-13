@@ -1,3 +1,30 @@
+// Place the handle at the actual wrist after solving, even if the arm
+// clamped its target. Keep the spout aligned to the row, independent of roll.
+export function createCanGrip(T,{body,arms,hands,reach,can,canGrip,supportGrip}){
+ const point=new T.Vector3(),offset=new T.Vector3(),up=new T.Vector3(0,1,0);
+ const yaw=new T.Quaternion(),rest=can.position.clone();
+ let active=false;
+ function reset(){
+  if(!active)return;
+  can.position.copy(rest);can.quaternion.identity();active=false;
+ }
+ function pour(elapsed,weight){
+  active=true;
+  yaw.setFromAxisAngle(up,body.rotation.y);
+  arms[0].getWorldPosition(point);arms[1].getWorldPosition(offset);
+  point.lerp(offset,.5).add(offset.set(.085,-.095,.27).applyQuaternion(yaw));
+  reach(1,point,weight);
+  can.parent.getWorldQuaternion(can.quaternion).invert();
+  can.quaternion.multiply(yaw);
+  can.rotateX(weight*(.43+.055*Math.sin(elapsed*6)));
+  hands[1].getWorldPosition(point);
+  offset.copy(canGrip.position).applyQuaternion(can.quaternion);
+  can.position.copy(can.parent.worldToLocal(point)).sub(offset);
+  reach(0,supportGrip.getWorldPosition(point),weight);
+ }
+ return {pour,reset};
+}
+
 // Render-only two-bone solve in avatar space. Never move the collision root.
 export function workEnvelope(time,duration,ramp=.32){
  const u=Math.max(0,Math.min(1,time/ramp,(duration-time)/ramp));

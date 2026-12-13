@@ -12,7 +12,7 @@ import {renderSampleCow,renderSampleHens} from "../professions/rancher/ranch-pre
 import {renderFarmlandPanel} from "../professions/farmer/farmland-panel.mjs";
 import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
 import {createRanchGrips} from "../professions/rancher/ranch-grips.mjs";
-import {createReach,workEnvelope} from "../player/work-contact.mjs";
+import {createCanGrip,createReach,workEnvelope} from "../player/work-contact.mjs";
 import {buildFarmWorkProps,buildFarmAxe} from "../player/farm-work-props.mjs";
 import {updateFarmWalk} from "../player/farm-walk-motion.mjs";
 import {updateFarmCamera} from "../world/farm-camera.mjs";
@@ -507,19 +507,18 @@ function updateBasket(){
 
 for(const x of [-.12,.12]){box(body,x,1.46,.267,.045,.065,.035,0x47392d)}
 body.rotation.y=Math.PI;
-const {tools,can,sickle,spout,sprayerProp,sprayNozzle,seedPouch,fertilizerPouch,milkPail,medicineKit,ranchProps}=buildFarmWorkProps({T,hands,elbows,box,ball,mesh});
+const {tools,can,canGrip,supportGrip,sickle,spout,sprayerProp,sprayNozzle,seedPouch,fertilizerPouch,milkPail,medicineKit,ranchProps}=buildFarmWorkProps({T,hands,elbows,box,ball,mesh});
 const particles=Array.from({length:18},()=>{const m=ball(scene,0,0,0,.045,0xdab16a);m.castShadow=false;m.visible=false;return {m,age:0,life:0,from:new T.Vector3(),to:new T.Vector3()}});
 let work=null,burst=-1,natureWork=null;
 const axe=buildFarmAxe({T,tools,box});
 const handPos=new T.Vector3();
 const reach=createReach(T,{body,arms,elbows,hands}),contact=new T.Vector3();
+const watering=createCanGrip(T,{body,arms,hands,reach,can,canGrip,supportGrip});
 function fieldContact(w,targets){
  const weight=workEnvelope(w.elapsed,w.duration),crop=targets[0];
  if(!crop)return;
  if(w.action==="water"){
-  reach(1,body.localToWorld(contact.set(.09,.94,.32)),weight);
-  can.rotation.x=.58-arms[1].rotation.x-elbows[1].rotation.x-body.rotation.x;
-  reach(0,can.localToWorld(contact.set(-.14,.07,.10)),weight);
+  watering.pour(w.elapsed,weight);
  }else if(w.action==="harvest"){
   contact.set(crop.x,.46,crop.z);reach(0,contact,weight);
   contact.y+=.14;reach(1,contact,weight);
@@ -532,9 +531,12 @@ function fieldContact(w,targets){
 function emitWork(a,i,count){cue(a);(a==="water"?spout:tools).getWorldPosition(handPos);const plot=plots[i],order=cropOrder(work.route.reverse),ix=order[Math.min(15,Math.max(0,count-1))],crop=plot.crops[ix];let k=0;for(const item of particles){if(item.m.visible)continue;if(k++>=4)break;
  if(a==="harvest"){item.from.set(plot.x+crop.x,.55,plot.z+crop.z);basket.getWorldPosition(item.to);item.to.y+=.32}
  else{item.from.copy(handPos);item.to.set(plot.x+crop.x+(rand()-.5)*.22,.28,plot.z+crop.z+(rand()-.5)*.25)}
- item.kind=a;item.age=0;item.life=.40+rand()*.25;item.m.material=mat(a==="water"?0x72b9e3:a==="harvest"?0xe8c268:0xc49657);item.m.scale.setScalar(a==="water"?.8:1);item.m.visible=true
+ item.kind=a;item.age=0;item.life=a==="water"?.24+rand()*.07:.40+rand()*.25;item.m.material=mat(a==="water"?0x72b9e3:a==="harvest"?0xe8c268:0xc49657);item.m.scale.setScalar(a==="water"?.8:1);item.m.visible=true
 }}
-function particleFrame(dt){for(const item of particles){if(!item.m.visible)continue;item.age+=dt;const t=Math.min(1,item.age/item.life);
+let splashDelay=0;
+function particleFrame(dt){
+ splashDelay=Math.max(0,splashDelay-dt);
+ for(const item of particles){if(!item.m.visible)continue;item.age+=dt;const t=Math.min(1,item.age/item.life);
  if(item.kind==="harvest"){
   hands[0].getWorldPosition(handPos);
   basket.getWorldPosition(item.to);item.to.y+=.3;
@@ -543,9 +545,18 @@ function particleFrame(dt){for(const item of particles){if(!item.m.visible)conti
   else{const u=(t-.62)/.38;item.m.position.lerpVectors(handPos,item.to,u);item.m.position.y+=.34*Math.sin(u*Math.PI);}
  }else{
   item.m.position.lerpVectors(item.from,item.to,t);
-  item.m.position.y+=t*(1-t)*(item.kind==="milk"?0:item.kind==="water"?4.905*item.life**2:item.kind==="plant"?.48:1.12);
+  item.m.position.y+=t*(1-t)*(item.kind==="milk"?0:item.kind==="splash"?.25:item.kind==="water"?4.905*item.life**2:item.kind==="plant"?.48:1.12);
  }
- if(t===1)item.m.visible=false}}
+ if(t<1)continue;
+ if(item.kind!=="water"){item.m.visible=false;continue;}
+ // Reuse each falling drop for one short, outward bounce at contact.
+ const angle=item.life*210+item.m.id;
+ item.kind="splash";item.age-=item.life;item.life=.13;
+ item.from.copy(item.to);
+ item.to.x+=.095*Math.cos(angle);item.to.z+=.095*Math.sin(angle);
+ item.m.scale.setScalar(.38);
+ if(!splashDelay){cue("splash");splashDelay=.20;}
+}}
 
 const ring=mesh(scene,new T.TorusGeometry(.30,.032,6,24),0xffe2a0,0,.35,0);ring.rotation.x=-Math.PI/2;ring.visible=false;
 const keys=new Set(),aliases={arrowup:"w",arrowdown:"s",arrowleft:"a",arrowright:"d"};
@@ -814,6 +825,7 @@ function finishRanchWork(w){
  void chainWorld.actCommand(w.command,{onConfirmed:()=>void refreshRanchAnimals(s.profile,s.scope).then(()=>{if(activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===s.scope.account&&w.point.kind==="hen")ranchScene.cueHen(w.action);})});
 }
 function cancelChainWork(){
+ watering.reset();
  chainWork=null;
  can.visible=false;
  sickle.visible=false;
@@ -1040,7 +1052,7 @@ function frame(){
  for(const joint of elbows){joint.rotation.y=approach(joint.rotation.y,0,22,dt);joint.rotation.z=approach(joint.rotation.z,0,22,dt);}
  for(const elbow of elbows)elbow.rotation.x=approach(elbow.rotation.x,0,16,dt);
  for(const knee of knees)knee.rotation.x=approach(knee.rotation.x,0,16,dt);
- can.rotation.x=approach(can.rotation.x,0,16,dt);sickle.rotation.z=approach(sickle.rotation.z,0,16,dt);seedPouch.visible=false;
+ watering.reset();sickle.rotation.z=approach(sickle.rotation.z,0,16,dt);seedPouch.visible=false;
  if(routedWork){
   const remaining=Math.max(0,routedWork.route.approachDuration-routedWork.approachElapsed);
   approachTime=Math.min(dt,remaining);routeTime=Math.min((dt-approachTime)*(work?workRate(state,work.action):1),routedWork.duration-routedWork.elapsed);
@@ -1050,7 +1062,7 @@ function frame(){
  let next=moveWithCollision(oldX,oldZ,vx*dt,vz*dt,colliders,PLAYER_RADIUS);
  // Independent room boundary guard: only the actual open doorway permits crossing.
  if(houses.some(h=>!canCrossRoom(h,oldX,oldZ,next.x,next.z)))next={x:oldX,z:oldZ,hitX:true,hitZ:true};
- if(work&&(next.hitX||next.hitZ)){work=null;can.visible=sickle.visible=false;notify("Work interrupted by an obstacle");updateCrops(Date.now());ui()}
+ if(work&&(next.hitX||next.hitZ)){work=null;for(const item of particles)item.m.visible=false;can.visible=sickle.visible=false;notify("Work interrupted by an obstacle");updateCrops(Date.now());ui()}
  if(chainWork&&(next.hitX||next.hitZ)){cancelChainWork();notify("Work animation stopped by an obstacle");}
  player.position.x=next.x;player.position.z=next.z;
  const wasOpen=cattleGate.open;cattleGate=updateGate(cattleGate,next.x,next.z,dt);if(wasOpen&&!cattleGate.open)notify("Cattle gate closing automatically");
@@ -1104,7 +1116,6 @@ function frame(){
   arms[0].rotation.z=approach(arms[0].rotation.z,pose.leftZ,18,dt);
   elbows[1].rotation.x=approach(elbows[1].rotation.x,pose.rightElbow,24,dt);
   elbows[0].rotation.x=approach(elbows[0].rotation.x,pose.leftElbow,24,dt);
-  can.rotation.x=approach(can.rotation.x,pose.canX,18,dt);
   sickle.rotation.z=approach(sickle.rotation.z,pose.toolZ,18,dt);
   can.visible=w.action==="water"&&tending;sickle.visible=w.action==="harvest"&&tending;
   fertilizerPouch.visible=w.action==="fertilize"&&tending;seedPouch.visible=w.action==="plant"&&tending;medicineKit.visible=w.action==="treat"&&tending;can.visible=w.action==="water"&&tending;sprayerProp.visible=w.action==="spray"&&tending;
@@ -1117,7 +1128,7 @@ function frame(){
     const crop=targets[n++%targets.length];
     if(w.action==="harvest"){item.from.set(crop.x,.43,crop.z);basket.getWorldPosition(item.to);item.to.y+=.30}
     else{item.from.copy(handPos);item.to.set(crop.x+(rand()-.5)*.12,.20,crop.z+(rand()-.5)*.12);}
-    item.kind=w.action;item.age=0;item.life=w.action==="water"?.25+rand()*.13:.36+rand()*.18;
+    item.kind=w.action;item.age=0;item.life=w.action==="water"?.24+rand()*.07:.36+rand()*.18;
     item.m.material=mat(w.action==="water"?0x84d6f5:w.action==="harvest"?(CROPS[w.crop]?.color??0xe8c268):w.action==="fertilize"?0xe0c77c:w.action==="spray"?0x9ad8af:w.action==="treat"?0xe9dfc4:0xc49657);
     item.m.scale.set(w.action==="water"?.58:1,w.action==="water"?1.1:1,w.action==="water"?.58:1);item.m.position.copy(item.from);item.m.visible=true;
    }

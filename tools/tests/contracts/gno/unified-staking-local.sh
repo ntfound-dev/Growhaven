@@ -20,7 +20,7 @@ target="$work/candidate/growhaven_v0_1_5_5"
 # Fixtures exist only in disposable copy, AFTER source digest generation.
 cat >>"$work/grow/token.gno" <<'GNO'
 func LocalStakeFund(cur realm,owner address){
- initialize(cur)
+ if token==nil{initialize(cur)}
  if !owner.IsValid()||owner==vault{panic("invalid fixture owner")}
  check(ledger.Transfer(vault,owner,50000000))
 }

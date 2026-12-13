@@ -10,9 +10,9 @@ export function mountGraphics(budget,renderer,sun,{mobile=false,host=document.bo
  if(host.id==="village-graphics-host"){root.open=true;root.querySelector("summary").hidden=true;}
  const choices=[...root.querySelectorAll("[data-quality]")],counter=root.querySelector("#fps-counter"),detail=root.querySelector("#graphics-detail");
 
- budget.bindQuality(mode=>{
-  const size=mode==="low"?512:mode==="medium"?1024:mode==="high"?2048:mobile?512:1536;
-  renderer.shadowMap.enabled=mode!=="low"&&!(mobile&&mode==="auto");
+ budget.bindQuality((mode,limited=false)=>{
+  const size=limited||mode==="low"?512:mode==="medium"?1024:mode==="high"?2048:mobile?512:1536;
+  renderer.shadowMap.enabled=!limited&&mode!=="low"&&!(mobile&&mode==="auto");
   if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
   sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
   for(const choice of choices)choice.setAttribute("aria-pressed",String(choice.dataset.quality===mode));

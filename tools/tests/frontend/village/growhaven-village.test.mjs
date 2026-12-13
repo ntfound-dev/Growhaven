@@ -243,3 +243,22 @@ test("Navigation follows paved corridors and avoids the fountain",async()=>{
  const blockedRoad=createVillageRouter({paving:[{ax:0,az:0,bx:0,bz:10,w:2}],obstacles:[rect(0,5,4,1)],edge:12});
  assert.equal(blockedRoad.route({x:0,z:0},{x:0,z:10}),null);
 });
+
+test("Navigation recovers from a legal position inside the route clearance margin",async()=>{
+ const {createVillageRouter}=await import("../../../../app/village/village-routing.mjs");
+ const {rect,blocked}=await import("../../../../app/world/rooms.mjs");
+ const obstacles=[rect(0,0,2,2)],paving=[{ax:1.5,az:0,bx:6,bz:0,w:2}];
+ const router=createVillageRouter({paving,obstacles,edge:10});
+ const start={x:1.42,z:0},destination={x:5,z:0};
+ assert.equal(blocked(start.x,start.z,obstacles,.38),false);
+ assert.equal(blocked(start.x,start.z,obstacles,.46),true);
+ const route=router.route(start,destination);
+ assert.ok(route,"a legally positioned avatar can rejoin the road");
+ assert.equal(route.joinRoad,true);
+ const first=route.path[0];
+ for(let i=0;i<=20;i++){
+  const t=i/20;
+  assert.equal(blocked(start.x+(first.x-start.x)*t,start.z+(first.z-start.z)*t,obstacles,.38),false);
+ }
+ assert.equal(router.route({x:1.2,z:0},destination),null,"a blocked start must not cut through a collider");
+});

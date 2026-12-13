@@ -19,7 +19,10 @@ export function createVillageRouter({paving,obstacles,edge,step=.5}){
  const segment=(a,b,road=true)=>{
   const n=Math.max(1,Math.ceil(distance(a,b)/.08));
   for(let i=0;i<=n;i++){const t=i/n,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};
-   if(road?!walkable(p):blocked(p.x,p.z,obstacles,.46))return false;
+   // A valid player position can be inside the routing safety margin.
+   // Join the clear road using the actual movement radius; retain the
+   // wider safety margin for every planned road segment.
+   if(road?!walkable(p):Math.abs(p.x)>edge-.38||Math.abs(p.z)>edge-.38||blocked(p.x,p.z,obstacles,.38))return false;
   }
   return true;
  };

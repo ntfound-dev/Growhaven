@@ -619,6 +619,21 @@ The best 10%-bound policy gives adjusted seven-day net Farmer/Rancher/Chef/Craft
 
 Signed economy run 49067318083 remained active at review; unsigned preflight failed. Frontend, API, Backend and Browser V0.1.3 for 94760d5 passed; general browser still active. This standalone diagnostic does not request another CI run or deployment.
 
+### 14.26 Optional repair service sensitivity
+
+Executed economy-repair.py locally against signed artifact 16652669513, using the original fixed-tier seven-day maintained food cases, not the adaptive mixed-meal model. For optional egg basket and milk bucket upkeep, assume ten starter charges and one charge per completed collection. Schedule a repair only before a subsequent day's basket would exhaust remaining charges, adding ten charges. The actual contract repair consumes one seller Part and transfers the quoted Coin payment; worn-out tools do not prevent managed animal collection (the tool grants an energy bonus). No extra output or value for the energy bonus is credited. The model redirects one otherwise NPC-sold Part per service, with daily stock and cash checks, and verifies aggregate cash reduction of 10 Coin per repair from displaced NPC sales. This is a post-production accounting sensitivity, not new signed execution or measured demand.
+
+At bread 22 and repair 12, four services over seven days give the following adjusted net:
+
+| Initial capital | Farmer | Rancher | Chef | Craftsman | Max median gap | NPC issuance reduction |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | 440 | 409 | 410 | 442 | 4.00% | 40 |
+| 100 | 440 | 536 | 418 | 442 | 21.54% | 40 |
+
+The Craftsman receives 48 Coin but gives up 40 Coin in NPC sale proceeds, so the incremental adjusted benefit is only 8 Coin; Rancher pays 48 Coin. At repair 20 and bread 22 the best joint fixed-tier two-tool case has a worst gap of 11.53% (20: 440/377/410/474; 100: 440/504/418/474). This does not establish an optimal price or willingness to pay; do not impose repair charges or make service compulsory to force parity. The daily sensitivity assumes the original baskets remain feasible and does not model wear-related energy, changes in demand, travel, gas, or adaptive capital.
+
+Signed onboarding run [49067318083](https://github.com/ntfound-dev/Growhaven/actions/runs/49067318083) succeeded including the complete apiary path: paid egg order after NPC quota rejection, flower delivery, honey and wax collection and duplicate rejection, paid honey order, honey drink preparation and consumption, and supply conservation. Public unsigned preflight failed separately. Frontend, Backend, API and Browser V0.1.3 for 94760d5 passed; general Browser had one desktop estate visual failure (Quest road blocked, waypoint timeout), and one desktop Onyx job cancelled. No contract or frontend changes in this diagnostic, no extra CI requested or deployment.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

@@ -135,7 +135,7 @@ func LocalTestNPCEconomy(cur realm){
  cafeBudgetDay=0;cafeBudgetPaid=0
  f:=&farm{profession:"Chef",breakfast:6,bread:3,parts:2,wood:2}
  f.cafe.open=true;f.cafe.prices[cafeItemIndex("bread")]=30
- if npcPrice("eggs",true)!=15||npcPrice("eggs",false)!=13||npcPrice("milk",true)!=19||npcPrice("milk",false)!=17{panic("candidate price schedule")}
+ if npcPrice("eggs",true)!=15||npcPrice("eggs",false)!=13||npcPrice("milk",true)!=18||npcPrice("milk",false)!=16{panic("candidate price schedule")}
  if npcPrice("wheat",true)!=7||npcPrice("wheat",false)!=6||npcPrice("corn",true)!=8||npcPrice("corn",false)!=7{panic("staple price schedule")}
  for _,item:=range []string{"eggs","milk","wheat","corn","vegetables","pumpkin"}{
   if npcPrice(item,true)<=npcPrice(item,false){panic("NPC round trip spread: "+item)}
@@ -233,10 +233,10 @@ func LocalTestNPCEconomy(cur realm){
   if ok{known++;if ceiling<=cost{panic("negative Cafe ingredient margin: "+item)}}else{unknown++}
  }
  if known!=21||unknown!=3{panic("Cafe reference coverage")}
- if CafeEconomyQuote("pizza")!="v1|42|51"||CafeEconomyQuote("sandwich")!="v1|52|60"||CafeEconomyQuote("honeyDrink")!="v1|-1|8"||CafeEconomyQuote("water")!="invalid"{panic("Cafe quote parity")}
+ if CafeEconomyQuote("pizza")!="v1|41|50"||CafeEconomyQuote("sandwich")!="v1|52|60"||CafeEconomyQuote("honeyDrink")!="v1|-1|8"||CafeEconomyQuote("water")!="invalid"{panic("Cafe quote parity")}
  if NPCEconomyExposure()!="v1|52|240|240|0"{panic("NPC exposure must reflect the new cap")}
  if FarmerEconomyQuote("wheat")!="v1|4|6|2|45"||FarmerEconomyQuote("pumpkin")!="v1|12|10|2|80"||FarmerEconomyQuote("fiber")!="v1|6|-1|3|140"||FarmerEconomyQuote("fiberSeed")!="invalid"{panic("Farmer quote parity")}
- if RancherEconomyQuote("hen","corn")!="v1|1|8|13|2|120"||RancherEconomyQuote("hen","wheat")!="v1|2|14|13|2|120"||RancherEconomyQuote("hen","poultryFeed")!="v1|1|8|13|2|120"||RancherEconomyQuote("cow","corn")!="v1|2|16|17|2|120"||RancherEconomyQuote("cow","grass")!="v1|2|-1|17|2|120"||RancherEconomyQuote("cow","wheat")!="invalid"{panic("Rancher quote parity")}
+ if RancherEconomyQuote("hen","corn")!="v1|1|8|13|2|120"||RancherEconomyQuote("hen","wheat")!="v1|2|14|13|2|120"||RancherEconomyQuote("hen","poultryFeed")!="v1|1|8|13|2|120"||RancherEconomyQuote("cow","corn")!="v1|2|16|16|2|120"||RancherEconomyQuote("cow","grass")!="v1|2|-1|16|2|120"||RancherEconomyQuote("cow","wheat")!="invalid"{panic("Rancher quote parity")}
  // Direct reference margin must remain positive for the selected healthy
  // livestock and basic workshop routes, without inventing market prices.
  for _,feed:=range []string{"corn","wheat","poultryFeed"}{

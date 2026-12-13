@@ -248,3 +248,20 @@ func TestUnifiedDeferredLedger(t *testing.T){
  if closeDeferredDay(&pool,y,day+2,50)!=""||y.allocation.budget!=100||pool.reservedRecycled!=50||pool.outstanding!=250{t.Fatal("no reserve reuse")}
  if closeDeferredDay(&pool,y,day+2,50)!=""||pool.outstanding!=250{t.Fatal("close replay")}
 }
+
+func TestUnifiedLampPolicy(t *testing.T){
+ var counts [5]int
+ cosmetics:=0
+ for _,p:=range growPackSpecs(){
+  base,count:=lampPackBase(p)
+  if p.category=="cosmetic"{cosmetics++;if count!=0||growPackNFTCount(base)!=growPackNFTCount(p){t.Fatal("cosmetic changed")};continue}
+  role:=roleIndex(p.role)
+  if role<1||role>4||count!=lampPackQuantity||growPackNFTCount(p)!=growPackNFTCount(base)+lampPackQuantity{t.Fatal("productive lamp inventory")}
+  if p.price!=15000000&&p.price!=35000000&&p.price!=60000000{t.Fatal("pack price changed")}
+  counts[role]++
+ }
+ for i:=1;i<=4;i++{if counts[i]!=3{t.Fatal("three tiers per role")}}
+ if lampSlotAvailable(nil,"Farmer","plot",0)||lampSlotAvailable(&farm{profession:"Chef"},"Farmer","plot",0){t.Fatal("wrong profession")}
+ if lampSlotAvailable(&farm{profession:"Rancher"},"Rancher","coop",-1)||!lampSlotAvailable(&farm{profession:"Rancher"},"Rancher","barn",2)||lampSlotAvailable(&farm{profession:"Rancher"},"Rancher","apiary",3){t.Fatal("ranch slot boundary")}
+ if cosmetics!=3||growPackCatalogVersion!=2||growPackAvailability()!="COMING_SOON"||lampPackPolicyApproved||LampTotalSupply()!=0{t.Fatal("unsigned catalogue gate")}
+}

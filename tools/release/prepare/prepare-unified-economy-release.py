@@ -302,6 +302,33 @@ func completeQuest(f *farm,kind string,now int64)string{
         c = exactly(c, "rewardRemaining(dp,questDailyBudget,dailyRewardCeiling(day),normalDailyRecycleShare,dailyRecycled)",
                     "rewardRemaining(0,questDailyBudget,dailyRewardCeiling(day),normalDailyRecycleShare,dailyRecycled)")
         merged["continuation.gno"] = c
+        # Candidate-only lamp delivery. A changed bundle needs a new quote.
+        catalog = merged["grow-pack-catalog.gno"]
+        catalog = exactly(catalog, "const growPackCatalogVersion=1", "const growPackCatalogVersion=2")
+        catalog,count = re.subn(r'(?m)^(\s*\{"[^"]+","productive","[^"]+","[^"]+",\d+,\[\]growPackItem\{)([^\n]+)$',
+                               lambda m: m.group(1)+'{"lamp",lampPackQuantity},'+m.group(2), catalog)
+        if count != 12:
+            raise ValueError("Unexpected productive catalogue inventory")
+        catalog = exactly(catalog, 'if !growPackPurchasesEnabled{return "COMING_SOON"}',
+                          'if !growPackPurchasesEnabled||!lampPackPolicyApproved{return "COMING_SOON"}')
+        catalog = exactly(catalog, 'if !growPackPurchasesEnabled{return "coming soon"}',
+                          'if !growPackPurchasesEnabled||!lampPackPolicyApproved{return "coming soon"}')
+        merged["grow-pack-catalog.gno"] = catalog
+        packs = merged["cosmetics.gno"]
+        packs = exactly(packs, 'if !growPackPurchasesEnabled{panic("GROW pack purchases disabled")}',
+                        'if !growPackPurchasesEnabled||!lampPackPolicyApproved{panic("GROW pack purchases disabled")}')
+        packs = exactly(packs, "func productivePackPreflight(owner address,p growPackSpec)string{",
+                        "func productivePackPreflight(owner address,p growPackSpec)string{\n if e:=lampPackPreflight(owner,p);e!=\"\"{return e}\n base,_:=lampPackBase(p)\n return productivePackBasePreflight(owner,base)\n}\nfunc productivePackBasePreflight(owner address,p growPackSpec)string{")
+        packs = exactly(packs, "func deliverProductivePack(owner address,p growPackSpec,now int64){",
+                        "func deliverProductivePack(cur realm,owner address,p growPackSpec,now int64){")
+        packs = exactly(packs, '   case "fence":mintPackFence(owner)',
+                        '   case "fence":mintPackFence(owner)\n   case "lamp":mintPackLamp(cur,owner)')
+        packs = exactly(packs, "deliverProductivePack(buyer,p,time.Now().Unix())",
+                        "deliverProductivePack(cur,buyer,p,time.Now().Unix())")
+        merged["cosmetics.gno"] = packs
+        merged["lamps.gno"] = (ROOT / "contracts/gno/unified/lamps.gno").read_text()
+        manifest["implemented"].append("lamp-nft-and-pack-delivery")
+        manifest["blocked"] += ["lamp-pack-policy-and-signed-delivery", "lamp-placement-frontend-and-market-review"]
         symbols(merged)
         issuance_sites = audit_unified_coin_issuance(merged)
         target = dst / WORLD

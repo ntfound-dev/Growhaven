@@ -29,6 +29,7 @@ export function workshopCanCraft(id,item){const key=workshopStationId(id);return
 export function workshopMotion(command){if(command.action==="FinishCraft")return {id:"pickup",kind:"collect"};if(command.action!=="StartCraft")return null;return ({tool:{id:"tools",kind:"hammer"},parts:{id:"parts",kind:"assemble"},fence:{id:"saw",kind:"saw"},furniture:{id:"furniture",kind:"assemble"}}[command.args[1]]??null);}
 export function buildWorkshop({T,g,box,cyl,mesh,rect,obstacles,h,top}){
  const oak=0x9d754e,wood=0x694c35,steel=0x59676a,iron=0x39464a,stone=0xb1a89a,sand=0xd0b08a,cream=0xe8d9b9,blue=0x7894a0,brass=0xc9a063;
+ const impact=new T.Object3D();g.add(impact);
  const exterior=[],fx=[];const slate=0x53666b,brick=0x9d6048,linen=0xb9a58a,leather=0x775440;
  const b=(x,y,z,w,hh,d,c)=>box(g,x,y,z,w,hh,d,c),cy=(x,y,z,rt,rb,hh,c,n=12)=>cyl(g,x,y,z,rt,rb,hh,c,n);
  const ext=(...args)=>{const m=b(...args);exterior.push(m);return m;};
@@ -87,6 +88,7 @@ export function buildWorkshop({T,g,box,cyl,mesh,rect,obstacles,h,top}){
    b(x,.98,z,1.06,.075,.84,0x8b4e37);
    for(let i=0;i<5;i++)b(x+(i%3-1)*.23,1.04,z+Math.floor(i/3)*.18-.12,.20,.13,.17,i%2?0xe49943:0x64443b);
    b(x-.25,1.15,z+.25,.50,.19,.38,steel);b(x-.25,1.31,z+.25,.77,.13,.30,iron);
+   impact.position.set(x-.49,1.375,z+.14);
    const horn=mesh(g,new T.ConeGeometry(.15,.38,6),steel,x+.26,1.32,z+.25);horn.rotation.z=-Math.PI/2;
    continue;
   }
@@ -129,7 +131,28 @@ export function buildWorkshop({T,g,box,cyl,mesh,rect,obstacles,h,top}){
  for(const [side,z,name] of [[-1,-.5,"WOODWORK"],[-1,2.1,"FURNITURE"],[1,-.65,"FORGE"],[1,2.1,"STORAGE"]]){
   const m=label(name,side*(h.w/2-.19),z,1.65);m.rotation.y=-side*Math.PI/2;
  }
- const sparks=[];for(let i=0;i<7;i++){const m=mesh(g,new T.IcosahedronGeometry(.045,0),0xffb951,3.8,1.1,-.65);m.visible=false;sparks.push(m);}
- function effects(action,t){for(const {id,blade} of fx){if(action?.id===id&&action.kind==="saw")blade.rotation.y=t*12;else blade.rotation.y=0;}for(const [i,m] of sparks.entries()){m.visible=action?.kind==="forge";if(m.visible){const f=(t*2+i/7)%1;m.position.set(3.8+Math.sin(i*2.4)*f*.55,1.1+f*.9,-.65+Math.cos(i*2.4)*f*.55);m.scale.setScalar(1-f*.7);}}}
+ const sparks=[],chip=new T.IcosahedronGeometry(.035,0);
+ for(let i=0;i<7;i++){
+  const m=mesh(g,chip,0xffb951,0,0,0);
+  m.visible=false;sparks.push(m);
+ }
+ function effects(action,t,reduced=false){
+  for(const {id,blade} of fx)blade.rotation.y=action?.id===id&&action.kind==="saw"&&!reduced?t*12:0;
+  const forging=action?.kind==="forge";
+  // The hammer reaches its lowest point at the crest of the arm sine.
+  const phase=t*12-Math.PI/2;
+  const age=(phase%(2*Math.PI))/12;
+  for(let i=0;i<sparks.length;i++){
+   const m=sparks[i],f=age/(.22+i*.018);
+   m.visible=forging&&!reduced&&phase>=0&&f<1;
+   if(!m.visible)continue;
+   m.position.copy(impact.position);
+   m.position.x+=Math.sin(i*2.4)*f*.36;
+   m.position.z+=Math.cos(i*2.4)*f*.36;
+   m.position.y+=f*(1-f)*1.15;
+   m.scale.setScalar(1-f);
+  }
+  return forging?impact:null;
+ }
  return {exterior,effects};
 }

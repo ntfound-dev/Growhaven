@@ -580,16 +580,32 @@ async function startScene(){
  const estateRack=estate&&["Chef","Craftsman"].includes(estate.role)?(()=>{const room=cityInteriors.find(r=>r.id===(estate.role==="Chef"?"well":"workshop"));if(!room)return null;const rack=buildProfessionToolRack({T,parent:scene,box,mesh,role:estate.role,positions:Object.keys(estate.role==="Chef"?{a:1,b:1,c:1,d:1,e:1}:{a:1,b:1,c:1}).map((_,i)=>[room.h.x+room.h.w/2-.45,.95,room.h.z-room.h.d/2+.75+i*.7])});rack.attachCarry(hand);return rack;})():null;
  const props={};
  const prop=(name,draw)=>{const g=new T.Group();hand.add(g);draw(g);g.visible=false;props[name]=g;};
- prop("spoon",g=>{box(g,0,-.02,.16,.045,.045,.36,0x916c48);cyl(g,0,0,.34,.095,.095,.04,0xa6aaa4,10);});
+ const shaft=new T.Group(),bowl=new T.Group();
+ prop("spoon",g=>{
+  g.add(shaft,bowl);
+  box(shaft,0,0,.17,.045,.045,.34,0x916c48);
+  cyl(bowl,0,0,0,.095,.095,.04,0xa6aaa4,10);
+ });
+ function spoonLength(length){
+  shaft.scale.z=length/.34;
+  bowl.position.z=length;
+ }
+ spoonLength(.34);
  prop("knife",g=>{box(g,0,0,.08,.07,.07,.19,0x65442e);box(g,0,.025,.28,.045,.10,.29,0xaeb7b4);});
  prop("cup",g=>{cyl(g,0,.08,.07,.105,.085,.18,0xf4e4c9,12);cyl(g,0,.176,.07,.09,.09,.015,0x98744e,12);});
  prop("tray",g=>{box(g,0,0,.19,.35,.055,.34,0xbb9866);cyl(g,0,.045,.19,.12,.12,.04,0xf5e8d4,12);});
  prop("crate",g=>{box(g,0,.06,.14,.28,.24,.27,0xb38a5e);});
- prop("hammer",g=>{box(g,0,0,.13,.08,.08,.28,0x9d754e);box(g,0,0,.29,.32,.15,.14,0x59676a);});
+ const hammerShaft=new T.Group(),hammerHead=new T.Group();
+ prop("hammer",g=>{
+  g.add(hammerShaft,hammerHead);
+  box(hammerShaft,0,0,.145,.08,.08,.29,0x9d754e);
+  box(hammerHead,0,0,0,.32,.15,.14,0x59676a);
+  hammerHead.position.z=.29;
+ });
  prop("saw",g=>{box(g,0,0,.08,.13,.12,.18,0x694c35);box(g,0,0,.32,.055,.17,.38,0x9ba5a7);});
  prop("board",g=>{box(g,0,.04,.18,.30,.10,.38,0xc19b6a);});
  const held={hammer:"hammer",forge:"hammer",saw:"saw",assemble:"board",cook:"spoon",chop:"knife",brew:"cup",drink:"cup",eat:"spoon",serve:"tray",collect:"tray",bake:"tray",stock:"crate"};
- const clearProps=()=>{hand.quaternion.identity();props.spoon.scale.z=1;for(const p of Object.values(props))p.visible=false;};
+ const clearProps=()=>{hand.quaternion.identity();spoonLength(.34);hammerShaft.scale.z=1;hammerHead.position.z=.29;for(const p of Object.values(props))p.visible=false;};
  function startCafeMotion(target,confirmed=false){
   if(!target)return false;
   const now=performance.now(),previous=cafeMode;
@@ -687,15 +703,15 @@ async function startScene(){
   const seconds=elapsed/1000;
   const beat=Math.floor((seconds*12-Math.PI/2)/(2*Math.PI));
   if(beat>=0&&beat!==m.lastBeat){cue(kind);m.lastBeat=beat;}
-  const pot=m.facility==="workshop"?workshopEffects?.(m,seconds):m.facility!=="home"?cafeEffects?.(m,seconds):null;
+  const contact=m.facility==="workshop"?workshopEffects?.(m,seconds,reduced):m.facility!=="home"?cafeEffects?.(m,seconds):null;
   const weight=seat?0:workEnvelope(seconds,cafeDuration(kind)/1000);
   rig.expression(now/1000,reduced);
-  if(kind==="cook"&&pot){
+  if(kind==="cook"&&contact){
    reach(1,avatar.localToWorld(tip.set(.15,1.39,.33)),weight);
-   pot.getWorldPosition(tip);
+   contact.getWorldPosition(tip);
    tip.x+=.125*Math.cos(seconds*5);tip.z+=.125*Math.sin(seconds*5);
    hand.quaternion.identity();hand.worldToLocal(tip);
-   props.spoon.scale.z=Math.min(4,tip.length()/.34);
+   spoonLength(Math.min(1.36,tip.length()));
    hand.quaternion.setFromUnitVectors(forward,tip.normalize());
   }else if(["hammer","forge","saw","chop","assemble","wash","serve","collect","stock","bake"].includes(kind)){
    const strike=kind==="hammer"||kind==="forge"||kind==="chop";
@@ -704,7 +720,15 @@ async function startScene(){
    reach(0,avatar.localToWorld(tip.set(-.16,1.18,.41)),weight);
    hand.getWorldQuaternion(gripRotation).invert();
    hand.quaternion.multiply(gripRotation).multiply(avatar.quaternion);
-   if(strike)hand.rotateX(-.46*(1-wave));
+   if(kind==="forge"&&contact){
+    contact.getWorldPosition(tip);
+    tip.y+=.075+.4*(1-wave);
+    hand.worldToLocal(tip);
+    const length=Math.min(.65,tip.length());
+    hand.quaternion.multiply(gripRotation.setFromUnitVectors(forward,tip.normalize()));
+    hammerShaft.scale.z=length/.29;
+    hammerHead.position.z=length;
+   }else if(strike)hand.rotateX(-.46*(1-wave));
   }
   if(kind!=="sit"&&elapsed>=(homeMotionDuration(kind)??cafeDuration(kind)))stopCafe(!m.confirmed);
  }

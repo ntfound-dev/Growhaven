@@ -129,6 +129,9 @@ unlock="$(sed -nE 's/.*v1\|10000000\|[0-9]+\|([0-9]+)\|true\|true".*/\1/p' <<<"$
 # Signed reward tests: same-day completion evidence is a local fixture;
 # actual public quest entrypoints, stake state, budgets and replay guards run.
 [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+# Spend actual Coin at the canonical NPC to fund at least one recycled Coin.
+tx b "$world" BuySupply -args corn -args 1
+supply="$(query "$world.CoinSupply()")"
 tx a "$world" LocalStakeQuestSetup
 tx b "$world" LocalStakeQuestSetup
 same "$world.Needs(\"$a\")" 'v1|50,'
@@ -160,12 +163,14 @@ def totals(raw):
     return tuple(map(int,m.groups()))
 start, a, b=map(totals,sys.argv[1:4])
 price=int(sys.argv[4])
-assert a==(start[0]+price+3,start[1],start[2]+price+3),(start,a,price)
+assert a==(start[0]+price+4,start[1],start[2]+price+4),(start,a,price)
 assert b==(a[0]+3,a[1],a[2]+3),(a,b)
 PY
 supply="$after_b"
 custody 'v1|5000000|2000000|10000000|17000000|0'
-echo "PASS signed daily request stake energy bonus, unstaked fallback, shared replay guard and exact Coin issuance"
+same "$world.GrowStakeCoinPolicy()" "v1|1|"
+query "$world.GrowStakeCoinPolicy()" | grep -Eq 'v1\|1\|[0-9]+\|1"'
+echo "PASS signed recycled stake Coin and energy bonus, unstaked fallback, shared replay guard and exact Coin issuance"
 deny 'stake withdrawal unavailable' a "$world" UnstakeGROW -args 9999999 -args "$unlock"
 tx a "$world" UnstakeGROW -args 10000000 -args "$unlock"
 custody 'v1|5000000|2000000|0|7000000|0'

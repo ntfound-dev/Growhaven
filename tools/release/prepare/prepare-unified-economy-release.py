@@ -188,6 +188,17 @@ def build(dst):
         merged["continuation.gno"] = exactly(
             merged["continuation.gno"], 'must(completeQuest(requireFarm(owner),kind,now));if kind=="community"',
             'f:=requireFarm(owner);must(completeQuest(f,kind,now));if kind=="daily"{applyStakeDailyBonus(owner,f,now)};if kind=="community"')
+        merged["player-state.gno"] = exactly(
+            merged["player-state.gno"], " dailyNPC dailyNPCState",
+            " dailyNPC dailyNPCState\n stakeBonusDay int64")
+        merged["continuation.gno"] = exactly(
+            merged["continuation.gno"],
+            "reward,paid,base,ceiling:=3,questPaid,questDailyBudget,maxDailyRewardPaid",
+            "reward,paid,base,ceiling:=3,questPaid,questDailyBudget,dailyRewardCeiling(day)")
+        merged["continuation.gno"] = exactly(
+            merged["continuation.gno"],
+            "rewardRemaining(dp,questDailyBudget,maxDailyRewardPaid,25,dailyRecycled)",
+            "rewardRemaining(dp,questDailyBudget,dailyRewardCeiling(day),25,dailyRecycled)")
         merged["staking.gno"] = (ROOT / "contracts/gno/unified/staking.gno").read_text()
         symbols(merged)
         target = dst / WORLD
@@ -200,9 +211,9 @@ def build(dst):
                         packages=[{"realm": PREFIX + WORLD, "files": {
                             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                             for p in sorted(target.iterdir())}}])
-        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits", "estate-and-livestock-traits", "bee-trait", "bounded-grow-stake-custody"]
+        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits", "estate-and-livestock-traits", "bee-trait", "bounded-grow-stake-custody", "recycled-stake-daily-coin"]
         manifest["blocked"] += ["unified-vm-compile", "unified-signed-payment-and-rollback",
-                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance", "productive-trait-signed-acceptance-and-balance", "estate-livestock-trait-signed-acceptance", "staking-signed-custody-and-rollback", "staking-policy-calibration"]
+                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance", "productive-trait-signed-acceptance-and-balance", "estate-livestock-trait-signed-acceptance", "staking-signed-custody-and-rollback", "staking-policy-calibration", "stake-coin-recycling-and-fairness-audit"]
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned single-realm economy candidate. Do not deploy.")
 

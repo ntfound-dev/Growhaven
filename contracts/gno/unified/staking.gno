@@ -14,6 +14,9 @@ const stakeMaximum int64=10000000000
 const stakeLockSeconds int64=604800
 const stakeWarmupSeconds int64=86400
 const stakeDailyEnergy=3
+const stakeDailyCoin=1
+var stakeBonusBudgetDay int64
+var stakeBonusPaid int
 type growStakePosition struct{amount,started,unlock int64}
 var growStakes avl.Tree
 var growStakePrincipal int64
@@ -56,8 +59,32 @@ func UnstakeGROW(cur realm,expectedAmount,expectedUnlock int64){
  grow.Transfer(cross(cur),owner,p.amount)
  growSettlementRequireCustody(cur.Address())
 }
+// Keep the normal daily base budget independent; the extra Coin uses only
+// unused recycled allowance and shares the overall daily payout ceiling.
+func stakePaidToday(day int64)int{if stakeBonusBudgetDay!=day{return 0};return stakeBonusPaid}
+func dailyRewardCeiling(day int64)int{return maxDailyRewardPaid-stakePaidToday(day)}
+func stakeCoinAvailable(f *farm,now int64)bool{
+ day:=now/86400+1
+ return questPaidForNPC(day)<dailyRewardCeiling(day)&&recycleAvailable(25,dailyRecycled)>=int64(stakeDailyCoin)&&f.coins+f.locked<=maxBalance-stakeDailyCoin
+}
 func applyStakeDailyBonus(owner address,f *farm,now int64){
- if stakeEligible(readGrowStake(owner),now){f.energy=clampNeed(f.energy+stakeDailyEnergy)}
+ day:=now/86400+1
+ if f.dailyQuestDay!=day||f.v013.stakeBonusDay==day||!stakeEligible(readGrowStake(owner),now){return}
+ f.v013.stakeBonusDay=day
+ f.energy=clampNeed(f.energy+stakeDailyEnergy)
+ if !stakeCoinAvailable(f,now){return}
+ if stakeBonusBudgetDay!=day{stakeBonusBudgetDay=day;stakeBonusPaid=0}
+ stakeBonusPaid+=stakeDailyCoin
+ dailyRecycled+=int64(stakeDailyCoin)
+ f.coins+=stakeDailyCoin
+ issueCoin(stakeDailyCoin)
+ f.cashFlows[0].grants+=int64(stakeDailyCoin)
+}
+// v1|maximum extra Coin/day|available recycled Coin|paid bonus today
+// Eligibility and available funds are rechecked after successful quest.
+func GrowStakeCoinPolicy()string{
+ day:=time.Now().Unix()/86400+1
+ return "v1|"+strconv.Itoa(stakeDailyCoin)+"|"+strconv.FormatInt(recycleAvailable(25,dailyRecycled),10)+"|"+strconv.Itoa(stakePaidToday(day))
 }
 // v1|min atomic|max atomic|minimum lock seconds|warmup seconds|energy/day
 func GrowStakeTerms()string{

@@ -97,4 +97,23 @@ func TestUnifiedStakePolicy(t *testing.T){
  if _,ok:=combinedGrowLiability(100,liabilityLimit-100,1);ok{t.Fatal("stake overflow")}
  if _,ok:=combinedGrowLiability(-1,0,0);ok{t.Fatal("negative liability")}
  if n,ok:=combinedGrowLiability(100,200,liabilityLimit-300);!ok||n!=liabilityLimit{t.Fatal("capacity boundary")}
+ oldSpent,oldConverted,oldRecycled:=spentCoin,convertedCoin,dailyRecycled
+ oldDay,oldPaid,oldBonusDay,oldBonusPaid:=questDay,questPaid,stakeBonusBudgetDay,stakeBonusPaid
+ defer func(){spentCoin=oldSpent;convertedCoin=oldConverted;dailyRecycled=oldRecycled;questDay=oldDay;questPaid=oldPaid;stakeBonusBudgetDay=oldBonusDay;stakeBonusPaid=oldBonusPaid}()
+ now:=int64(300000);day:=now/86400+1
+ f:=&farm{coins:20}
+ questDay=day;questPaid=0;stakeBonusBudgetDay=day;stakeBonusPaid=0
+ spentCoin=0;convertedCoin=0;dailyRecycled=0
+ if stakeCoinAvailable(f,now){t.Fatal("unfunded bonus")}
+ spentCoin=4;convertedCoin=4
+ if stakeCoinAvailable(f,now){t.Fatal("conversion is not recyclable")}
+ convertedCoin=0
+ if !stakeCoinAvailable(f,now){t.Fatal("funded bonus unavailable")}
+ dailyRecycled=1
+ if stakeCoinAvailable(f,now){t.Fatal("recycled allowance exhausted")}
+ dailyRecycled=0;questPaid=maxDailyRewardPaid-1;stakeBonusPaid=1
+ if stakeCoinAvailable(f,now){t.Fatal("shared ceiling exceeded")}
+ if dailyRewardCeiling(day+1)!=maxDailyRewardPaid{t.Fatal("bonus day rollover")}
+ questPaid=0;f.coins=maxBalance
+ if stakeCoinAvailable(f,now){t.Fatal("bonus balance limit")}
 }

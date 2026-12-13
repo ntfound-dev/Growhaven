@@ -64,7 +64,7 @@ func DailyNPCRequest(owner address)string{
  now:=time.Now().Unix();day:=now/86400+1
  item:=dailyNPCItem(f.profession,day,p.id)
  s:=f.v013.dailyNPC
- return "v1|"+strconv.FormatInt(day,10)+"|"+item+"|1|"+strconv.Itoa(npcPrice(item,false))+"|3|"+strconv.FormatBool(s.day==day&&s.produced)+"|"+strconv.FormatBool(s.day==day&&s.traded)+"|"+strconv.FormatBool(dailyNPCRequestError(f,item,p.id,now)==""&&rewardRemaining(questPaidForNPC(day),questDailyBudget,maxDailyRewardPaid,25,dailyRecycled)>=3)+"|"+strconv.FormatBool(f.dailyQuestDay==day)
+ return "v1|"+strconv.FormatInt(day,10)+"|"+item+"|1|"+strconv.Itoa(npcPrice(item,false))+"|3|"+strconv.FormatBool(s.day==day&&s.produced)+"|"+strconv.FormatBool(s.day==day&&s.traded)+"|"+strconv.FormatBool(dailyNPCRequestError(f,item,p.id,now)==""&&rewardRemaining(questPaidForNPC(day),questDailyBudget,dailyRewardCeiling(day),25,dailyRecycled)>=3)+"|"+strconv.FormatBool(f.dailyQuestDay==day)
 }
 func questPaidForNPC(day int64)int{if questDay!=day{return 0};return questPaid}
 func CompleteDailyNPCRequest(cur realm,expectedDay int64,item string){

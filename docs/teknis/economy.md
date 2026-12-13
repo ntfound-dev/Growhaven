@@ -824,6 +824,21 @@ Inspection of the unified assembler found three uncovered paths: original wheat 
 
 Run [49094037889](https://github.com/ntfound-dev/Growhaven/actions/runs/49094037889) failed at EatFood with "needs already full" after successful wheat trade and bread production. This is a valid needs guard, not an economy bug. Require actual GatherWood for the Rancher and Craftsman before the cafe meal loop; do not bypass or weaken needs checks. Extend equal 50-Coin property purchase test: start advanced mineralWater in Chef slots 0 and 3 in one transaction and parts in Craftsman slots 0 and 3 in one transaction. Compare absolute ready timestamps at identical chain time, requiring exactly the owned NFT grade difference. Assert real batch input/output conservation and 100-Coin investment sink, without new issuance. Slots 0 and 3 have the same work needs assumptions, with no specialist mineralWater tool and sufficient Craftsman tool charges. This verifies the candidate's actual paired job behavior only when CI passes; no proof of equal economic returns, because grades and recipes differ. Previous NFT CI 49094386741 in progress at last check. New CI pending, no deployment.
 
+### 14.52 Equal available-capital NFT investment sensitivity
+
+The previous paired NFT CI run 49094582089 was still in progress at the time of this review; run 49094386741 was cancelled by concurrency. Do not cancel the active signed check for this model-only update. Add a standalone executable nft-investment-sensitivity.mjs, not a new automatic workflow trigger. Development-session arithmetic checked 3456 cases. Use the earlier section 14.30 incremental costs: 60 land, 72 expanded hen (60 expansion + 12 hen, existing slots assumed occupied), 50 Chef or Craftsman slot. Equal available capital 72, unspent Coin retained; compare one marginal unit per profession. Price is voluntary per output batch (two wheat/eggs, one bread/parts), input cost 4/8/13/2 (wood opportunity), care 1/3/5 illustrative Coin, not a protocol fee. Model grade 0–3, 180–3600 second recipe-only windows, 0–20 incremental paid orders, and prices 12–14 / 26–30 / 21–29 / 10–12. Recipe interval 45 wheat, 120 hen feed lower bound, 45 bread, illustrative 30 parts; effective durations depend on actual tool/needs. No incremental NPC sales or new Coin issuance, no guaranteed buyers. Rancher energy recovery recorded separately, not converted to Coin. Stop production if modeled contribution nonpositive. No repair, resale, gas, storage, liquidity, recovery/time overhead, baseline displacement or additional starter animals modeled.
+
+Example: grade 2, 300-second recipe-only window, two additional paid orders, care 3 per batch, voluntary batch prices 13/28/24/12.
+
+| Role | Paid cost | Unspent | Contribution/batch | Incremental contribution | Grade-only Coin | Grade energy | Break-even sold batches |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Farmer | 60 | 12 | 6 | 12 | 0 | 0 | 10 |
+| Rancher | 72 | 0 | 17 | 34 | 0 | 4 | 5 |
+| Chef | 50 | 22 | 8 | 16 | 0 | 0 | 7 |
+| Craftsman | 50 | 22 | 7 | 14 | 0 | 0 | 8 |
+
+Incremental contribution spread 64.71% (highest minus lowest / highest), fails 5% target under these assumptions. No new price policy selected. At zero additional demand all returns are zero, with no finite break-even. Time grade produces no incremental Coin where demand already caps completions; Rancher energy savings may reduce actual recovery burden but lack a verified Coin valuation. Prior balanced total-income scenarios cannot establish equal marginal NFT investment return. Need signed matched-grade production/care measurements including actual repair frequency, plus player demand and workload before changing traits. No deployment. 
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

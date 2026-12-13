@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Build an unsigned single-realm candidate from the audited economy modules.
+
+The old two-realm assembler remains the reproducible reference. This builder
+never broadcasts, migrates balances, or claims that the merged VM has passed.
+"""
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+PREFIX = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/"
+WORLD = "growhaven_v0_1_5_5"
+MARKET = "growhaven_market_v0_1_5_5"
+CALLBACKS = {
+    "MarketDeliverCommodity", "MarketReserveOrder", "MarketReleaseOrder",
+    "MarketDeliverOrder", "MarketDeliverNFT", "MarketDebitConversion",
+    "MarketServeCafe", "MarketRepairTool",
+}
+GUARD = ' if !cur.IsCurrent()||cur.PkgPath()!=growMarketWorld||cur.Previous().PkgPath()!=growMarketRealm{panic("unauthorized GROW market")}\n'
+# Match identifiers separately from comments and all literal forms. Do not
+# rename strings (including quoted item names), comments or metadata.
+TOKEN = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|' +
+                   r"'(?:\\.|[^'\\])*'|" + r"\x60[^\x60]*\x60|[A-Za-z_]\w*")
+DECL = re.compile(r"^(?:func|type|var|const)\s+([A-Za-z_]\w*)\b", re.M)
+
+
+def exactly(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError("Unexpected merge hook: " + old[:100])
+    return text.replace(old, new, 1)
+
+
+def symbols(files):
+    result = {}
+    for name, text in files.items():
+        # The staged source uses ordinary named top-level declarations.
+        for symbol in DECL.findall(text):
+            if symbol in result:
+                raise ValueError("Duplicate declaration: " + symbol)
+            result[symbol] = name
+    return result
+
+
+def rename_identifiers(text, mapping):
+    return TOKEN.sub(lambda m: mapping.get(m.group(), m.group()), text)
+
+
+def merge(world, market):
+    original_world = symbols(world)
+    original_market = symbols(market)
+    private = {s: "growSettlement" + s[0].upper() + s[1:]
+               for s in original_market if s[0].islower()}
+    callbacks = {s: "settleGrow" + s.removeprefix("Market")
+                 for s in CALLBACKS}
+    if not CALLBACKS <= original_world.keys():
+        raise ValueError("Missing World callbacks")
+    if (set(private.values()) | set(callbacks.values())) & original_world.keys():
+        raise ValueError("Internal merge symbol collision")
+    seen = set()
+    for name, text in world.items():
+        for public, internal in callbacks.items():
+            if original_world[public] != name:
+                continue
+            text = exactly(text, "func " + public + "(cur realm,",
+                           "func " + internal + "(")
+            # Remove only the guard attached to that exact declaration.
+            start = text.index("func " + internal + "(")
+            line_end = text.index("\n", start) + 1
+            if not text.startswith(GUARD, line_end):
+                raise ValueError("Callback guard changed: " + public)
+            text = text[:line_end] + text[line_end + len(GUARD):]
+            seen.add(public)
+        if name == "market.gno":
+            for var, realm in (("growMarketRealm", MARKET), ("growMarketWorld", WORLD)):
+                text = exactly(text, 'const ' + var + ' = "' + PREFIX + realm + '"\n', "")
+        world[name] = text
+    if seen != CALLBACKS:
+        raise ValueError("Incomplete callback privatization")
+    calls = set()
+    for name, text in market.items():
+        text = exactly(text, "package " + MARKET + "\n", "package " + WORLD + "\n")
+        imports = ' world "' + PREFIX + WORLD + '"\n'
+        if imports in text:
+            text = exactly(text, imports, "")
+        # Only calls to known World exports can be made local. Mutation
+        # callbacks lose the cross-realm argument and become private helpers.
+        def local_call(m):
+            symbol = m.group(1)
+            if symbol not in original_world:
+                raise ValueError("Unknown World dependency: " + symbol)
+            if symbol in callbacks:
+                calls.add(symbol)
+                return callbacks[symbol] + "("
+            return symbol + "("
+        text = re.sub(r"world\.(\w+)\(cross\(cur\),", local_call, text)
+        text = re.sub(r"world\.(\w+)\(", local_call, text)
+        if "world." in text or PREFIX + MARKET in text:
+            raise ValueError("Unresolved cross-realm dependency")
+        text = rename_identifiers(text, private)
+        world["grow-settlement-" + name] = text
+    if calls != CALLBACKS:
+        raise ValueError("Missing settlement caller")
+    combined = symbols(world)
+    for public in CALLBACKS:
+        if public in combined or callbacks[public] not in combined:
+            raise ValueError("Public mutation callback retained")
+    for text in world.values():
+        if PREFIX + MARKET in text or "growMarketRealm" in text or "growMarketWorld" in text:
+            raise ValueError("Old settlement authority reference retained")
+    return world
+
+
+def build(dst):
+    dst = Path(dst).resolve()
+    if dst.exists() or dst == ROOT or ROOT in dst.parents:
+        raise ValueError("Use a new disposable directory outside repository")
+    with tempfile.TemporaryDirectory(prefix="gh-unified-") as tmp:
+        stage = Path(tmp) / "economy"
+        subprocess.run([sys.executable, str(ROOT / "tools/release/prepare/prepare-economy-release.py"),
+                        str(stage)], check=True)
+        manifest = json.loads((stage / "manifest.json").read_text())
+        sources = lambda name: {p.name: p.read_text() for p in sorted((stage / name).glob("*.gno"))}
+        merged = merge(sources(WORLD), sources(MARKET))
+        target = dst / WORLD
+        target.mkdir(parents=True)
+        for name, text in merged.items():
+            (target / name).write_text(text)
+        (target / "gnomod.toml").write_bytes((stage / WORLD / "gnomod.toml").read_bytes())
+        manifest.update(architecture="single-game-realm", stage="development-incomplete",
+                        broadcast_authorized=False,
+                        packages=[{"realm": PREFIX + WORLD, "files": {
+                            p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                            for p in sorted(target.iterdir())}}])
+        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks"]
+        manifest["blocked"] += ["unified-vm-compile", "unified-signed-payment-and-rollback",
+                                "unified-frontend-routing", "unified-preflight"]
+        (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+    print("Unsigned single-realm economy candidate. Do not deploy.")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit("Specify new output directory")
+    build(sys.argv[1])

@@ -28,8 +28,6 @@ jobs:
           mkdir "$work"
           python3 tools/release/prepare/prepare-unified-economy-release.py "$work/candidate"
           node tools/release/verify/unified-unsigned-preflight.mjs "$work/candidate"
-      - name: Observe existing production realm balances and custody
-        run: node tools/release/verify/unified-migration-inventory.mjs "$RUNNER_TEMP/unified-preflight/migration-inventory.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -37,5 +35,20 @@ jobs:
           path: |
             ${{ runner.temp }}/unified-preflight/candidate/manifest.json
             ${{ runner.temp }}/unified-preflight/candidate/preflight.json
-            ${{ runner.temp }}/unified-preflight/migration-inventory.json
+          if-no-files-found: warn
+  migration-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Observe existing production realm balances and custody
+        run: node tools/release/verify/unified-migration-inventory.mjs "$RUNNER_TEMP/migration-inventory.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-migration-inventory
+          path: ${{ runner.temp }}/migration-inventory.json
           if-no-files-found: warn

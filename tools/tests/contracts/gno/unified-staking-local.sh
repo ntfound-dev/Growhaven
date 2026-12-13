@@ -347,13 +347,16 @@ def totals(raw):
     return tuple(map(int,m.groups()))
 start, a, b=map(totals,sys.argv[1:4])
 price=int(sys.argv[4])
-assert a==(start[0]+price+1,start[1],start[2]+price+1),(start,a,price)
+assert a==(start[0]+price,start[1],start[2]+price),(start,a,price)
 assert b==a,(a,b)
 PY
 same "$world.DailyRewardState(\"$a\",$day)" "v1|$day|pending|0"
 same "$world.DailyRewardState(\"$b\",$day)" "v1|$day|pending|0"
 deny 'daily period still open' a "$world" ClaimDailyReward -args "$day"
 [[ "$(query "$world.CoinSupply()")" == "$after_b" ]]
+same "$world.StakeDailyRewardState(\"$a\",$day)" "v1|$day|pending|0"
+same "$world.StakeDailyRewardState(\"$b\",$day)" "v1|$day|missing|0"
+deny 'daily reward pending' a "$world" ClaimStakeDailyReward -args "$day"
 tx a "$world" LocalRewardNextDay
 same "$world.DailyRewardState(\"$a\",$day)" "v1|$day|closable|0"
 # Reverse completion order at redemption; the first claim closes both awards.
@@ -375,17 +378,19 @@ assert after==(before[0]+6,before[1],before[2]+6),(before,after)
 PY
 custody 'v1|5000000|2000000|10000000|17000000|0'
 same "$world.GrowStakeCoinPolicy()" "v1|1|"
-query "$world.GrowStakeCoinPolicy()" | grep -Eq 'v1\|1\|[0-9]+\|1"'
+query "$world.GrowStakeCoinPolicy()" | grep -Eq 'v1\|1\|[0-9]+\|0"'
 query "$world.DailyRewardRecycleState()" | grep -Eq 'v1\|0\|1\|[0-9]+\|[0-9]+"'
-same "$world.GrowStakeBonusState(\"$a\")" "v1|$day|1|true|false"
-same "$world.GrowStakeBonusByProfession()" 'v1|1|0|0|0'
+same "$world.GrowStakeBonusState(\"$a\")" "v1|$day|0|true|false"
+same "$world.GrowStakeBonusByProfession()" 'v1|0|0|0|0'
+same "$world.StakeDailyRewardState(\"$a\",$day)" "v1|$day|ready|1"
+same "$world.StakeDailyRewardAccounting()" "v1|$day|1|1|0"
 echo "PASS signed recycled stake Coin and energy bonus, unstaked fallback, shared replay guard and exact Coin issuance"
 deny 'stake withdrawal unavailable' a "$world" UnstakeGROW -args 10000000 -args "$unlock"
 tx a "$world" LocalStakeMature
 state="$(query "$world.GrowStakeState(\"$a\")")"
 unlock="$(sed -nE 's/.*v1\|10000000\|[0-9]+\|([0-9]+)\|false\|true".*/\1/p' <<<"$state")"
 [[ "$unlock" =~ ^[0-9]+$ ]]
-same "$world.GrowStakeBonusState(\"$a\")" "v1|$day|1|false|true"
+same "$world.GrowStakeBonusState(\"$a\")" "v1|$day|0|false|true"
 deny 'stake withdrawal unavailable' a "$world" UnstakeGROW -args 9999999 -args "$unlock"
 tx a "$world" UnstakeGROW -args 10000000 -args "$unlock"
 custody 'v1|5000000|2000000|0|7000000|0'
@@ -395,6 +400,21 @@ tx b "$world" CancelGrowOrder -args 1
 custody 'v1|5000000|0|0|5000000|0'
 balance "$b" 45000000
 [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+deny 'daily participant missing' b "$world" ClaimStakeDailyReward -args "$day"
+tx a "$world" ClaimStakeDailyReward -args "$day"
+same "$world.StakeDailyRewardState(\"$a\",$day)" "v1|$day|paid|1"
+same "$world.StakeDailyRewardAccounting()" "v1|$day|1|0|1"
+same "$world.GrowStakeBonusByProfession()" 'v1|1|0|0|0'
+same "$world.GrowStakeBonusState(\"$a\")" "v1|$day|1|false|false"
+deny 'daily reward already claimed' a "$world" ClaimStakeDailyReward -args "$day"
+python3 - "$supply" "$(query "$world.CoinSupply()")" <<'PY'
+import re,sys
+def totals(raw):
+    return tuple(map(int,re.search(r'v1\|(\d+)\|(\d+)\|(\d+)',raw).groups()))
+before,after=map(totals,sys.argv[1:])
+assert after==(before[0]+1,before[1],before[2]+1),(before,after)
+PY
+echo "PASS earned stake Coin redeemable after principal withdrawal, exact issuance and replay guard"
 echo "PASS signed stake deposit, exact allowance, locked withdrawal, full return, replay rejection and independent conversion/order custody"
 
 # Direct GROW commodity and service settlement, including failed callback

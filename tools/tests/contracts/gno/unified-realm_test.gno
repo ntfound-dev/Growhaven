@@ -108,53 +108,54 @@ func TestUnifiedStakePolicy(t *testing.T){
  if _,ok:=combinedGrowLiability(-1,0,0);ok{t.Fatal("negative liability")}
  if n,ok:=combinedGrowLiability(100,200,liabilityLimit-300);!ok||n!=liabilityLimit{t.Fatal("capacity boundary")}
  oldSpent,oldConverted,oldRecycled,oldStakeRecycled:=spentCoin,convertedCoin,dailyRecycled,stakeRecycled
- oldDay,oldPaid,oldBonusDay,oldBonusPaid:=questDay,questPaid,stakeBonusBudgetDay,stakeBonusPaid
- defer func(){spentCoin=oldSpent;convertedCoin=oldConverted;dailyRecycled=oldRecycled;stakeRecycled=oldStakeRecycled;questDay=oldDay;questPaid=oldPaid;stakeBonusBudgetDay=oldBonusDay;stakeBonusPaid=oldBonusPaid}()
+ oldBook,oldIssued:=stakeDailyBook,issuedCoin
+ defer func(){spentCoin=oldSpent;convertedCoin=oldConverted;dailyRecycled=oldRecycled;stakeRecycled=oldStakeRecycled;stakeDailyBook=oldBook;issuedCoin=oldIssued}()
  now:=int64(300000);day:=now/86400+1
- f:=&farm{coins:20}
- questDay=day;questPaid=0;stakeBonusBudgetDay=day;stakeBonusPaid=0
- spentCoin=0;convertedCoin=0;dailyRecycled=0;stakeRecycled=0
- if stakeCoinAvailable(f,now){t.Fatal("unfunded bonus")}
- spentCoin=100;convertedCoin=100
- if stakeCoinAvailable(f,now){t.Fatal("conversion is not recyclable")}
- convertedCoin=0
- if !stakeCoinAvailable(f,now){t.Fatal("funded bonus unavailable")}
- dailyRecycled=24
- if !stakeCoinAvailable(f,now){t.Fatal("normal spending must not consume stake share")}
- stakeRecycled=1
- if stakeCoinAvailable(f,now){t.Fatal("stake allowance exhausted")}
- if recycleAvailable(normalDailyRecycleShare,dailyRecycled)!=0{t.Fatal("normal allowance exhausted")}
- dailyRecycled=0
- if recycleAvailable(normalDailyRecycleShare,dailyRecycled)!=24{t.Fatal("stake cannot consume normal share")}
- stakeRecycled=0;questPaid=0;stakeBonusPaid=stakeDailyCeiling
- if stakeCoinAvailable(f,now){t.Fatal("stake ceiling exceeded")}
- if dailyRewardCeiling(day)+stakeDailyCeiling!=maxDailyRewardPaid||dailyRewardCeiling(day+1)!=dailyRewardCeiling(day){t.Fatal("fixed ceiling")}
- stakeBonusPaid=0;f.coins=maxBalance
- if stakeCoinAvailable(f,now){t.Fatal("bonus balance limit")}
- // Exercise the existing bonus helper for each permanent profession.
- owner:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")
- other:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
- oldPosition:=readGrowStake(owner);oldIssued,oldRoles:=issuedCoin,stakeBonusByRole
- defer func(){growStakes.Set(string(owner),oldPosition);issuedCoin=oldIssued;stakeBonusByRole=oldRoles}()
- spentCoin=10000;convertedCoin=0;stakeRecycled=0;stakeBonusPaid=0
+ spentCoin=100;convertedCoin=100;dailyRecycled=0;stakeRecycled=0
+ if recycleAvailable(stakeRecycleShare,0)!=0{t.Fatal("conversion is not recyclable")}
+ convertedCoin=0;dailyRecycled=24
+ if recycleAvailable(stakeRecycleShare,0)!=1||recycleAvailable(normalDailyRecycleShare,dailyRecycled)!=0{t.Fatal("separate shares")}
+ if dailyRewardCeiling(day)+stakeDailyCeiling!=maxDailyRewardPaid{t.Fatal("fixed ceiling")}
+ owners:=[]address{address("g16t4tjza5a3827nvc75gq6m82axpdrjrv52cfq6"),address("g16xpwg6la832jyw5c03s3m9vaga9h6wyp523st7"),address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")}
+ for _,owner:=range owners{p:=readGrowStake(owner);defer func(){growStakes.Set(string(owner),p)}()}
+ stakeDailyBook=deferredDailyBook{}
  for i,role:=range []string{"Farmer","Rancher","Chef","Craftsman"}{
-  f:=&farm{profession:role,coins:20,energy:50,dailyQuestDay:day}
-  f.v013.rankingOwner=owner
-  expiredNow:=stakeLockSeconds+100000
-  growStakes.Set(string(owner),growStakePosition{amount:stakeMinimum,started:100000,unlock:expiredNow})
-  f.dailyQuestDay=expiredNow/86400+1
-  applyStakeDailyBonus(owner,f,expiredNow)
-  if f.coins!=20||f.energy!=50||f.v013.stakeBonusDay!=0{t.Fatal("expired stake paid")}
+  owner:=owners[i%3]
+  f:=&farm{profession:role,coins:20,energy:50,dailyQuestDay:day};f.v013.rankingOwner=owner
+  expired:=int64(100000)
+  expires:=expired+stakeLockSeconds
+  growStakes.Set(string(owner),growStakePosition{amount:stakeMinimum,started:expired,unlock:expires})
+  f.dailyQuestDay=expires/86400+1
+  applyStakeDailyBonus(owner,f,expires)
   f.dailyQuestDay=day
+  if f.energy!=50||f.v013.stakeBonusDay!=0{t.Fatal("expired stake")}
+  if i==3{continue}
   start:=now-stakeWarmupSeconds
   growStakes.Set(string(owner),growStakePosition{amount:stakeMinimum,started:start,unlock:start+stakeLockSeconds})
-  applyStakeDailyBonus(other,f,now)
-  if f.coins!=20||f.energy!=50{t.Fatal("wrong wallet bonus")}
-  applyStakeDailyBonus(owner,f,now)
-  applyStakeDailyBonus(owner,f,now)
-  if f.coins!=21||f.energy!=53||f.v013.stakeCoinPaid!=1||stakeBonusByRole[i+1]!=oldRoles[i+1]+1{t.Fatal("profession bonus and replay")}
+  applyStakeDailyBonus(owners[(i+1)%3],f,now)
+  if f.energy!=50{t.Fatal("wrong owner")}
+  applyStakeDailyBonus(owner,f,now);applyStakeDailyBonus(owner,f,now)
+  if f.coins!=20||f.energy!=53||f.v013.stakeCoinPaid!=0{t.Fatal("deferred registration and replay")}
  }
- if issuedCoin!=oldIssued+4||stakeRecycled!=4||stakeBonusPaid!=4{t.Fatal("bonus conservation")}
+ if issuedCoin!=oldIssued||stakeRecycled!=0{t.Fatal("registration issued Coin")}
+ checkpointStakeRewards(now+86400)
+ if stakeRecycled!=1||stakeDailyBook.outstanding!=1{t.Fatal("one funded Coin reserved")}
+ r:=deferredRecord(&stakeDailyBook,day)
+ var reverse *rankNodeV013
+ for i:=len(owners)-1;i>=0;i--{reverse=addDailyParticipant(reverse,owners[i])}
+ total:=0
+ for i:=len(owners)-1;i>=0;i--{
+  owner:=owners[i]
+  n,err:=deferredEntitlement(&stakeDailyBook,owner,day)
+  if err!=""||n>1||n!=dailyParticipantAward(r.allocation,reverse,owner){t.Fatal("order-independent award")}
+  if n==1{if _,err:=claimDeferredDay(&stakeDailyBook,owner,day,day+1,0);err==""{t.Fatal("balance overflow")}}
+  paid,err:=claimDeferredDay(&stakeDailyBook,owner,day,day+1,1)
+  if err!=""||paid!=n{t.Fatal("claim mismatch")}
+  total+=paid
+  if _,err:=claimDeferredDay(&stakeDailyBook,owner,day,day+1,1);err==""{t.Fatal("replay")}
+ }
+ if total!=1||stakeDailyBook.outstanding!=0||stakeRecycled!=1{t.Fatal("stake conservation")}
+
 }
 
 func TestUnifiedFairAllocation(t *testing.T){

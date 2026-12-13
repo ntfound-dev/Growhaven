@@ -105,6 +105,7 @@ func normalDailyAllowance()int64{return recycleAvailable(normalDailyRecycleShare
 // Registration and claims also checkpoint, so delayed close cannot include
 // later-day spending. Empty days have no allocation.
 func checkpointDailyRewards(now int64){
+ checkpointStakeRewards(now)
  day:=now/86400+1
  if normalDailyBook.latest==0||normalDailyBook.latest>=day{return}
  r:=deferredRecord(&normalDailyBook,normalDailyBook.latest)
@@ -125,8 +126,9 @@ func registerNormalQuest(f *farm,now int64)string{
 // v1|day|missing/pending/closable/ready/paid/settled|amount. A settled
 // day is a global tombstone, not individual proof of payment or membership.
 // Amount is final only for ready/paid records. No read mutates state.
-func DailyRewardState(owner address,day int64)string{
- r:=deferredRecord(&normalDailyBook,day)
+func DailyRewardState(owner address,day int64)string{return deferredRewardState(&normalDailyBook,owner,day)}
+func deferredRewardState(book *deferredDailyBook,owner address,day int64)string{
+ r:=deferredRecord(book,day)
  key:=rankKeyV013{owner:owner,points:0}
  prefix:="v1|"+strconv.FormatInt(day,10)+"|"
  if r!=nil&&r.compacted{return prefix+"settled|0"}

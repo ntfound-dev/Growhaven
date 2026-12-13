@@ -15,6 +15,9 @@ export const MARKET_V013_REALM = MARKET_V012_REALM.replace(/_2$/, "_3");
 export const MARKET_V013_ACTOR = "g1yk8hgwgtrqr5pnvp3hx3cdtf2ae74f7pte0n0l";
 export const isMarketRealm = realm => [MARKET_V01_REALM, MARKET_V012_REALM, MARKET_V013_REALM].includes(realm);
 export const GROW_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow";
+// Read-only candidate namespaces. They are not production signing scopes.
+export const UNIFIED_READ_REALM=WORLD_V013_REALM.replace(/_3$/,"_5_5");
+export const TOKENOMICS_READ_REALM=GROW_REALM+"_v0_1_5_5";
 export const GNO_CHAIN_ID = "onyx-1";
 export const GNO_RPC = "https://rpc.onyx.testnets.gno.land:443";
 export function validAddress(value) {
@@ -182,6 +185,13 @@ export function createRpc(fetcher=globalThis.fetch) {
     else if(realm===WORLD_V015_REALM&&method==="GrowPackTerms"&&typeof arg==="string"&&/^[a-z][a-z-]{0,31}$/.test(arg))args=JSON.stringify(arg);
     else if(realm===WORLD_V015_REALM&&["GrowPackPreview","GrowPackReceipt"].includes(method)&&Array.isArray(arg)&&arg.length===2&&validAddress(arg[0])&&typeof arg[1]==="string"&&/^[a-z][a-z-]{0,31}$/.test(arg[1]))args=arg.map(v=>JSON.stringify(v)).join(",");
     else if(realm===WORLD_V015_REALM&&["CosmeticMetadataJSON","CharacterNFTMetadataJSON"].includes(method)&&Number.isSafeInteger(arg)&&arg>=1&&arg<=1000000000)args=JSON.stringify(String(arg));
+    else if(realm===UNIFIED_READ_REALM&&["GrowStakeState","GrowStakeBonusState","LampState","DailyNPCRequest","ConversionWalletState"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);
+    else if(realm===UNIFIED_READ_REALM&&["GrowStakeCustody","GrowStakeBonusByProfession","UnifiedConversionEnabled","ConversionPoolState","CoinSupply","GrowPackCatalog","GrowPackCatalogVersion","LampTotalSupply"].includes(method)&&arg===undefined)args="";
+    else if(realm===UNIFIED_READ_REALM&&method==="DailyRewardState"&&Array.isArray(arg)&&arg.length===2&&validAddress(arg[0])&&typeof arg[1]==="string"&&/^[1-9][0-9]{0,18}$/.test(arg[1])&&BigInt(arg[1])<=9223372036854775807n)args=JSON.stringify(arg[0])+","+arg[1];
+    else if(realm===TOKENOMICS_READ_REALM&&["RewardLifetimeState","TotalSupply","AirdropCount"].includes(method)&&arg===undefined)args="";
+    else if(realm===TOKENOMICS_READ_REALM&&method==="SeasonPolicyState"&&Number.isInteger(arg)&&arg>=1&&arg<=60)args=String(arg);
+    else if(realm===TOKENOMICS_READ_REALM&&method==="AirdropCategory"&&Number.isInteger(arg)&&arg>=0&&arg<5)args=String(arg);
+    else if(realm===TOKENOMICS_READ_REALM&&["AirdropGrant","InvestorGrantState"].includes(method)&&Array.isArray(arg)&&arg.length===2&&Number.isInteger(arg[0])&&arg[0]>=1&&arg[0]<=(method==="AirdropGrant"?256:5)&&validAddress(arg[1]))args=arg[0]+","+JSON.stringify(arg[1]);
     else if(realm===GROW_REALM&&method==="Allowance"&&Array.isArray(arg)&&arg.length===2&&arg.every(validAddress))args=arg.map(v=>JSON.stringify(v)).join(",");
     else if(realm===GROW_REALM&&["LaunchAt","TotalSupply","PresaleState","PresaleDecision","PresaleRefunded","PresaleCustodyState"].includes(method)&&arg===undefined)args="";
     else if(realm===GROW_REALM&&["BalanceOf","PresaleRefundable"].includes(method)&&validAddress(arg))args=JSON.stringify(arg);

@@ -17,7 +17,7 @@ export async function readConversionV012(account,rpc=createRpc(),marketRealm=MAR
  const inv=parseInventory(inventory,world===WORLD_V015_REALM?WORLD_V013_REALM:world),eligible=inv.claimed&&!!inv.role&&/^v1\|true\|true\|(?:true|false)$/.test(readString(tutorial));
  const cap=[BigInt(p[2]),BigInt(p[3]),BigInt(w[3]),BigInt(inv.coins??0)*100n].reduce((a,b)=>a<b?a:b);
  const amount=BigInt(coins)*100n;
- return {reserve:p[2],coins:inv.coins??0,eligible,command:eligible&&cap>=amount?marketCommand({action:"ConvertCoinV01",args:[coins,String(amount),p[1],w[2]]},marketRealm):null};
+ return {reserve:p[2],coins:inv.coins??0,eligible,quoteCoins:coins,quoteMicroGrow:String(amount),command:eligible&&cap>=amount?marketCommand({action:"ConvertCoinV01",args:[coins,String(amount),p[1],w[2]]},marketRealm):null};
 }
 export function assertFreshConversion(command,fresh,marketRealm){
  const c=marketCommand(command,marketRealm);

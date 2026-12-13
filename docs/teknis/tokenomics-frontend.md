@@ -1,0 +1,7 @@
+# Tokenomics frontend integration
+
+The unsigned World read adapter now decodes expired-but-withdrawable stakes, actual paid bonuses, per-profession bonus telemetry, lamp ownership/placement, Coin supply, closed conversion policy and version 2 pack catalogue. The separately scoped unsigned GROW candidate adapter reads lifetime rewards, committed season caps, airdrop categories/grants and investor grant vesting. No RPC failure becomes a zero balance or missing grant. Exact amounts stay strings; no Number rounding of atomic balances. A missing grant or unconfigured season is a distinct state. The old immutable token is never treated as the nine-pool candidate.
+
+The candidate realm RPC allowlist supports only typed, validated reads. Existing wallet routes, session policy, production realm and manual pack authorization stay unchanged. Catalogue version 2 is read-only and cannot create a purchase command. On the existing conversion screen, values are taken from the scoped quote reader; while unavailable, show a dash instead of a hardcoded exchange rate.
+
+These are read/validation integration changes, not proof of public deployment. A verified canonical token, exact realm source, approved migration, signed settlement, consistent block-height reads and real UI acceptance are still required before routing a new live player screen. No public ecosystem financial figures are published; private journal evidence must remain private. Candidate data is not a production fallback.

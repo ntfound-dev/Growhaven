@@ -1,8 +1,22 @@
 # Growhaven client — catatan integrasi 14 Desember 2026
 
-Perubahan client diterapkan pada main lokal dengan baseline origin/main 8b82a2c. Perubahan dekorasi sebelumnya sudah ada di baseline. Beta aktif memakai V013. V015 tetap inert. Tooling trailer tidak tersedia di checkout ini.
+Batch terakhir berada di main lokal di atas origin/main 634fd39. Integrasi sebelumnya memakai 8b82a2c. Perubahan dekorasi sebelumnya sudah ada di baseline. Beta aktif memakai V013. V015 tetap inert. Tooling trailer tidak tersedia di checkout ini.
 
-## Pemeriksaan terbaru
+## Pengujian Public Village dan komponen
+
+Pengujian memakai Playwright Chromium dan SwiftShader lokal, Traveler V013 tanpa wallet. Playwright menyajikan dist dari disk, memblokir koneksi eksternal dan menahan W. Kondisi siang cerah, enam frame pemanasan, 22 frame sampel, satu pengukuran per ukuran. Tabel membandingkan mode Auto sebelum dan setelah adaptasi frame lambat pada basis 93a60c6. Pengukuran draw menghitung panggilan WebGL termasuk pass bayangan. Heap JS dalam MB tidak mencakup VRAM.
+
+| Viewport | FPS awal / akhir | Draw per frame awal / akhir | Heap awal / akhir |
+| --- | --- | --- | --- |
+| 640 × 520 | 2,88 / 3,95 | 2022 / 863 | 21,7 / 33,1 |
+| 390 × 844 | 3,08 / 4,71 | 1376 / 217 | 23,1 / 26,0 |
+| 1280 × 720 | 1,68 / 2,38 | 2119 / 960 | 21,7 / 23,1 |
+
+Setelah lima frame berturut-turut di atas 100 ms, Auto membatasi rasio piksel ke 0,80 dan mematikan bayangan dinamis. Kualitas kembali setelah 180 frame di bawah 18 ms. Pilihan manual tetap berlaku. Perlu pengujian lebih lama untuk menilai heap dan uji perangkat fisik untuk target FPS.
+
+Tes rig mencakup kedua avatar untuk tabur bibit dan pupuk. Preview komponen mencakup kontak paruh dengan air dan pakan, sarang ayam, terbang lebah, gerak sapi, talenan dan serpihan gergaji. Pengujian Web Audio dengan AudioContext Chromium mengukur keluaran saat berpindah suasana dan kembali nol setelah putus koneksi. Seluruh suara baru disintesis oleh kode proyek tanpa sampel pihak ketiga.
+
+## Pemeriksaan sebelumnya
 
 - Build, oxlint app, git diff --check dan 622 tes frontend lulus. Tidak ada transaksi atau deployment.
 - Chromium WebGL menjalankan rig dan alat asli secara terpisah untuk kedua gender. Selama 36 frame penyiram, tangan pendukung tetap pada pegangan. Pada 26 frame per avatar untuk pembukaan kotak lebah, jarak maksimum tangan kiri ke pegangan selama kontak sekitar 0,0073 unit. Pemeriksaan ini tidak mengukur FPS gameplay.
@@ -33,7 +47,7 @@ Sampel singkat di mesin kerja dengan beban lain. Belum membuktikan peningkatan F
 
 ## Pekerjaan terbuka
 
-Profil V013 diperlukan untuk pengujian end-to-end Farm dan Ranch. Verifikasi ulang gerak semua pekerjaan, interior, pembatalan, interupsi, hujan, multiplayer dan Android fisik. Belum ada validasi visual tiap genggaman, kaki, penyerahan barang, konsumsi bahan, dan kesesuaian aksesori lintas area. Penanganan panen masih berupa partikel. Belum ada semua gestur sosial, pilihan topi terpisah, seluruh efek lingkungan, audio per mesin, dan rangkaian penyajian atau perakitan lengkap. Perubahan animasi dan audio masih lokal.
+Profil V013 diperlukan untuk pengujian end-to-end Farm dan Ranch. Verifikasi ulang gerak semua pekerjaan, interior, pembatalan, interupsi, hujan, multiplayer dan Android fisik. Belum ada validasi visual tiap genggaman, kaki, penyerahan barang, konsumsi bahan, dan kesesuaian aksesori lintas area. Penanganan panen masih berupa partikel. Belum ada semua gestur sosial, pilihan topi terpisah, seluruh efek lingkungan, audio per mesin, dan rangkaian penyajian atau perakitan lengkap. Periksa ulang aksi di profil pemilik setelah perubahan panel produksi Rancher.
 
 ## Berkas client dan tes
 
@@ -62,3 +76,24 @@ Profil V013 diperlukan untuk pengujian end-to-end Farm dan Ranch. Verifikasi ula
 - M app/world/vegetation.mjs
 - A tools/tests/frontend/player/work-contact.test.mjs
 - A tools/tests/frontend/professions/rancher/ranch-grips.test.mjs
+
+## Perubahan di atas 634fd39
+
+Build, lint aplikasi, git diff --check dan 655 tes frontend lulus setelah integrasi.
+
+- app/pages/game.mjs
+- app/pages/village.mjs
+- app/player/work-contact.mjs
+- app/professions/chef/cafe-scene.mjs
+- app/professions/craftsman/workshop-scene.mjs
+- app/professions/rancher/ranch-actors.mjs
+- app/professions/rancher/ranch-apiary.mjs
+- app/professions/rancher/ranch-contact.mjs
+- app/professions/rancher/ranch-hens.mjs
+- app/ui/controls.mjs
+- app/ui/graphics.mjs
+- app/ui/scene-audio.mjs
+- docs/teknis/client-polish.md
+- tools/tests/frontend/growhaven-controls.test.mjs
+- tools/tests/frontend/player/work-contact.test.mjs
+- tools/tests/frontend/professions/rancher/growhaven-ranch.test.mjs

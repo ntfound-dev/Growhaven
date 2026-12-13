@@ -539,6 +539,10 @@ All eight cases completed with zero unfinished jobs and cash/quota conservation 
 
 The 10% target is met only for the selected long-window pre-food model, not for short sessions, recurring living costs, real demand or equal active work. This is a greedy feasible schedule, not global optimization. Next focus on effort-to-revenue and affordable P2P meals instead of increasing general NPC emissions. The current signed apiary run 49066050714 was active at review, and its unsigned preflight failed; this standalone change does not retrigger it. No prices or contract parameters changed.
 
+### 14.19 Workshop batch interaction
+
+The canonical contract already exposes StartCraftBatch and FinishCraftBatch (up to three jobs); the active estate Workshop view only offered individual start/collection. The UI now offers an explicit two- or three-parts batch when the selected free station, other free stations and actual wood stock allow it. At Pickup it offers a batch of ready ordinary products within remaining warehouse capacity. NFT tools and fences continue through their individual settlement commands. Primary Craftsman and known modern scene realms only; existing individual actions, physical bench checks, wallet/session submit path and contract preflight remain authoritative. No timer, recipe, yield, quota or Coin issuance change. Batch interaction reduces transaction count, not the per-job work effects or input cost. A 12-part day using four full batches can reduce start/finish calls from 24 to 8, subject to material availability and synchronized job readiness; this is a theoretical maximum reduction, not a measured gas saving. Pure selection tests cover material, free-slot, readiness, capacity, mask and NFT exclusion. Full UI/runtime verification remains pending. The signed apiary run was active during review.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

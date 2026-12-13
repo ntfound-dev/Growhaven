@@ -1,5 +1,6 @@
 import {renderChefPantry} from "../professions/chef/pantry-panel.mjs";
 import {renderWorkshopCatalogue,renderWorkshopPickup} from "../professions/craftsman/workshop-output-panel.mjs";
+import {partsBatch} from "../professions/craftsman/workshop-batch.mjs";
 import {renderEstateManagement} from "./estate-management-ui.mjs";
 import {isModernSceneRealm} from "../chain/scene-realm.mjs";
 // Render V0.1.2 production only. All writes go through the existing wallet/session controller.
@@ -51,7 +52,7 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  if(!chef&&tab==="catalog"){renderWorkshopCatalogue({heading,tile,inv,isNFT});return;}
  heading(point?point.label:chef?"Cooking stations":station==="pickup"?"Pickup counter":station?human(station)+" bench":"Production");
  if(!jobs.length){line("Production stations unavailable.");return;}
- if(!chef&&station==="pickup"){renderWorkshopPickup({jobs,tile,now,button,atStation,isAtRoom,room,submit,role,d,locked,isNFT,b,choices,line,showChoice});return;}
+ if(!chef&&station==="pickup"){renderWorkshopPickup({jobs,tile,now,button,atStation,isAtRoom,room,submit,role,d,locked,isNFT,b,choices,line,showChoice,appendBatch:action=>section.append(action)});return;}
  const slots=make("nav",undefined,"estate-production-slots");for(const [i,j] of jobs.entries()){const a=button("Station "+(i+1)+": "+(!j.ready?"Free":j.ready<=now?"Ready":"Working"),()=>setSlot(i));a.setAttribute("aria-pressed",String(i===slot));slots.append(a);}section.append(slots);
 
  const job=jobs[slot];if(!job){line("Select a station.");return;}
@@ -64,4 +65,13 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
   tile(item,r.seconds+"s base time",button(duplicate?"In progress":!enough?"Missing items":chef?"Cook":"Craft",()=>{if(isAtRoom(room)&&recipeAt(item,r)&&(chef||workshopStationId(atStation())===r.station))submit({action:chef?"StartRecipe":"StartCraft",args:[slot,item]});},locked||!enough||duplicate),req,isNFT(item)?"NFT":"");
  }
  showChoice();
+ // Keep the ordinary recipe action and offer an explicit batch alternative
+ // only for parts at the correct bench on a supported primary workshop.
+ if(!chef&&isModernSceneRealm(d.realm)&&b.primary==="Craftsman"&&!point&&station==="parts"&&entries.some(([item])=>item==="parts")&&(choice===null||choice==="parts")){
+  const batch=partsBatch(jobs,slot,inv.wood);
+  if(batch)section.append(button("Craft "+batch.count+" parts",()=>{
+   const fresh=partsBatch(jobs,slot,inv.wood);
+   if(!locked&&fresh?.mask===batch.mask&&isAtRoom(room)&&!atOutdoor()&&workshopStationId(atStation())==="parts")submit({action:"StartCraftBatch",args:["parts",batch.mask]});
+  },locked));
+ }
 }

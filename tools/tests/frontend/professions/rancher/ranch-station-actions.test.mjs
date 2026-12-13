@@ -62,3 +62,15 @@ test("stock can be read before wallet connection and never leaks between scopes"
  assert.deepEqual(ranchScopedStock(profile,{...scope,account:"b"},cache),{corn:3,hay:1});
  assert.deepEqual(ranchScopedStock(null,undefined,cache),{});
 });
+
+import {RANCH_PROCESS_STATIONS,ranchProcessColliders} from "../../../../../app/professions/rancher/ranch-layout.mjs";
+import {mountRanchProduction} from "../../../../../app/professions/rancher/ranch-production-ui.mjs";
+test("feed mill and compost have separate reachable positions and solid fixtures",()=>{
+ const solids=[...ranchColliders(),...ranchProcessColliders()];
+ for(const p of RANCH_PROCESS_STATIONS){assert.equal(blocked(p.x,p.z,solids,.38),false);assert.equal(blocked(p.fixtureX,p.fixtureZ,solids,.38),true);assert.equal(ranchInteraction(p.x,p.z,true,true)?.zone,p.zone);assert.notEqual(ranchInteraction(p.x,p.z,true,false)?.zone,p.zone);}
+});
+test("production panels expose only the selected station",()=>{
+ const doc={createElement(tag){return {tag,children:[],textContent:"",append(...nodes){this.children.push(...nodes);},setAttribute(){}};}};
+ const production={feed:{ready:200,kind:"hay",amount:2,stock:{hay:0,poultryFeed:0,cattleFeed:0}},compost:{hen:0,cow:0,fertilizer:0,pendingHen:0,pendingCow:0,ready:200,amount:2}};
+ for(const [station,title] of [["feedMill","Feed mill"],["compost","Compost station"]]){const root={ownerDocument:doc,children:[],append(...nodes){this.children.push(...nodes);}};mountRanchProduction({root,production,inventory:{},free:10,now:100,submit(){},station});assert.equal(root.children.length,1);assert.equal(root.children[0].children[0].textContent,title);}
+});

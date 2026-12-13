@@ -688,7 +688,7 @@ const barnDialog=$("farm-barn-dialog");
  }
 async function openLiveRanch(kind,point){
  const s=chainWorld?.state();if(!s?.scope||s.busy||s.pending||ranchPreview||activeWorkspace!=="rancher"||s.profile?.inventory?.role!=="Rancher"||s.profile?.starter?.state!=="CLAIMED"||!s.profile?.propertyId)return;
- clearInput();vx=vz=0;barnDialog.dataset.kind=kind;$("farm-barn-title").textContent=point.label??(kind==="apiary"?"Apiary":kind==="hen"?"Chicken Coop":"Cattle Barn");$("farm-barn-art").src=kind==="apiary"?"./assets/apiary.svg":"./assets/nft/"+kind+".svg";$("farm-barn-purpose").textContent=point.zone==="feedMill"?"Prepare animal feed from your supplies.":point.zone==="compost"?"Turn collected manure into fertilizer.":"Check animal health, production and ownership.";
+ clearInput();vx=vz=0;barnDialog.dataset.kind=kind;$("farm-barn-title").textContent=point.label??(kind==="apiary"?"Apiary":kind==="hen"?"Chicken Coop":"Cattle Barn");$("farm-barn-art").src=kind==="apiary"?"./assets/apiary.svg":"./assets/nft/"+kind+".svg";$("farm-barn-art").hidden=point.zone==="feedMill"||point.zone==="compost";$("farm-barn-purpose").textContent=point.zone==="feedMill"?"Prepare animal feed from your supplies.":point.zone==="compost"?"Turn collected manure into fertilizer.":"Check animal health, production and ownership.";
  const root=$("farm-barn-content");root.textContent="Reading owned assets and care status…";barnDialog.showModal();$("farm-barn-close").focus();
  const current=()=>{const n=chainWorld.state();return barnDialog.open&&barnDialog.dataset.kind===kind&&n.scope?.account===s.scope.account&&n.scope.realm===s.scope.realm&&!n.busy&&!n.pending&&activeWorkspace==="rancher"&&Math.hypot(player.position.x-point.x,player.position.z-point.z)<=2.2;};
  const animalId=kind!=="apiary"&&Number.isInteger(point.slot)?ranchScene.animalId(kind,point.slot):undefined,hiveId=kind==="apiary"&&point.slot>=0?ranchScene.apiary.hiveId(point.slot):undefined;
@@ -697,7 +697,7 @@ async function openLiveRanch(kind,point){
 function openApiary(){
  if(v012Mode&&!ranchPreview){if(!barnDialog.open&&target)void openLiveRanch("apiary",{...target});return;}
  const point=target?{...target}:null,info=ranchScene.apiary.status(point?.slot);if(!info||barnDialog.open||ranchWork)return;
- clearInput();vx=vz=0;barnDialog.dataset.kind="honey";$("farm-barn-title").textContent=point.zone==="water"?"Apiary water":"Beehive "+(point.slot+1);$("farm-barn-art").src="./assets/apiary.svg";
+ clearInput();vx=vz=0;barnDialog.dataset.kind="honey";$("farm-barn-art").hidden=false;$("farm-barn-title").textContent=point.zone==="water"?"Apiary water":"Beehive "+(point.slot+1);$("farm-barn-art").src="./assets/apiary.svg";
  $("farm-barn-purpose").textContent="Practice only. No blockchain honey or rewards.";
  const root=$("farm-barn-content");root.replaceChildren();const section=document.createElement("section");section.className="barn-pen";
  const title=document.createElement("strong");title.textContent=point.zone==="water"?"Shared drinking station":info.recovering?"Colony recovering":info.sick?"Colony needs treatment":info.ready?"Honey ready":"Bees gathering nectar";section.append(title);
@@ -711,7 +711,7 @@ async function openBarn(kind){
  const point=target?{...target}:null,s=chainWorld?.state();
  if(fullMode&&(!s?.scope||(!ranchPreview&&!ownedWorkspaces(s.profile).some(w=>w.id==="rancher"))))return;
  clearInput();vx=vz=0;
- barnDialog.dataset.kind=kind;$("farm-barn-title").textContent=kind==="hen"?"Chicken Coop":"Cattle Barn";
+ barnDialog.dataset.kind=kind;$("farm-barn-art").hidden=false;$("farm-barn-title").textContent=kind==="hen"?"Chicken Coop":"Cattle Barn";
  $("farm-barn-art").src="./assets/nft/"+kind+".svg";
  $("farm-barn-purpose").textContent=ranchPreview?"Practice care with your own character. No blockchain items or rewards.":kind==="hen"?"Feed your hens and collect eggs.":"Care for your owned cows.";
  const root=$("farm-barn-content");

@@ -83,11 +83,12 @@ func LocalStakeQuestSetup(cur realm){
  if *n==0{*n=1}
 }
 GNO
-for key in a b c d; do
+for key in a b c d e; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
 done
 address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}'; }
-a="$(address a)"; b="$(address b)"; c="$(address c)"; d="$(address d)"
+a="$(address a)"; b="$(address b)"; c="$(address c)"; d="$(address d)"; e="$(address e)"
+[[ "$e" == g1* && "$e" != "$a" && "$e" != "$b" && "$e" != "$c" && "$e" != "$d" ]]
 [[ "$a" == g1* && "$b" == g1* && "$c" == g1* && "$d" == g1* && "$a" != "$b" && "$a" != "$c" && "$b" != "$c" && "$a" != "$d" && "$b" != "$d" && "$c" != "$d" ]]
 gnodev local -C "$target" -paths "$world?deposit=150000000ugnot" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
@@ -435,3 +436,60 @@ a,b=map(totals,sys.argv[1:])
 assert b==(a[0],a[1]+1000,a[2]-1000),(a,b)
 PY
 echo "PASS funded Coin conversion, exclusion from recycling, exact pool debit and stale quote rejection"
+
+# A genuine paid expansion is transferred only to an eligible idle Chef.
+# Create the fifth wallet here so earlier custody assertions stay unchanged.
+tx e "$world" CreateCharacter -args TradeChef -args female -args 1
+tx e "$world" StartProfession -args Chef
+tx e "$grow" LocalStakeFund -args "$e"
+nft_supply="$(query "$world.CoinSupply()")"
+entry="$(query "$world.LocalEstateSlot(\"$d\",\"Chef\",3)" | grep -oE 'v1\|[0-9]+\|[1-3]')"
+IFS='|' read -r ver property_id grade <<<"$entry"
+same "$world.ProductiveEstateTrait($property_id)" "v1|Chef|$grade"
+tx d "$world" ListNFT -args GH_PROPERTY -args "$property_id" -args 2000000 -args 600
+quote="$(query "$world.NFTListing(1)" | grep -oE 'v1\|1\|OPEN\|[^|"]+\|GH_PROPERTY\|[0-9]+\|Chef,[0-9]+\|2000000\|[0-9]+')"
+IFS='|' read -r v lid status seller collection tid snapshot amount deadline <<<"$quote"
+[[ "$seller" == "$d" && "$tid" == "$property_id" ]]
+# A buyer of another profession must not lose either payment or allowance.
+tx b "$grow" Approve -args "$actor" -args 2000000
+b0="$(growbal "$b")"; d0="$(growbal "$d")"
+deny 'facility transfer requires idle primary businesses' b "$world" BuyNFT -args 1 -args "$d" -args GH_PROPERTY -args "$tid" -args "$snapshot" -args 2000000 -args "$deadline"
+[[ "$(growbal "$b")" == "$b0" && "$(growbal "$d")" == "$d0" ]]
+same "$grow.Allowance(\"$b\",\"$actor\")" '(2000000 int64)'
+same "$world.NFTListing(1)" 'v1|1|OPEN|'
+same "$world.PropertyOwnerOf(\"$tid\")" "$d"
+# Matching profession buys the same listing; no new property is minted.
+property_supply="$(query "$world.PropertyTotalSupply()")"
+deny 'exact GROW allowance required' e "$world" BuyNFT -args 1 -args "$d" -args GH_PROPERTY -args "$tid" -args "$snapshot" -args 2000000 -args "$deadline"
+tx e "$grow" Approve -args "$actor" -args 2000000
+tx e "$world" BuyNFT -args 1 -args "$d" -args GH_PROPERTY -args "$tid" -args "$snapshot" -args 2000000 -args "$deadline"
+balance "$e" 48000000
+[[ "$(growbal "$d")" == "$((d0+2000000))" ]]
+same "$grow.Allowance(\"$e\",\"$actor\")" '(0 int64)'
+same "$world.PropertyOwnerOf(\"$tid\")" "$e"
+same "$world.ProductiveEstateTrait($tid)" "v1|Chef|$grade"
+same "$world.LocalEstateSlot(\"$e\",\"Chef\",3)" "v1|$tid|$grade"
+same "$world.FacilityState(\"$d\",\"Chef\")" 'v1|3|'
+same "$world.FacilityState(\"$e\",\"Chef\")" 'v1|4|'
+[[ "$(query "$world.PropertyTotalSupply()")" == "$property_supply" ]]
+deny 'GROW NFT quote unavailable' e "$world" BuyNFT -args 1 -args "$d" -args GH_PROPERTY -args "$tid" -args "$snapshot" -args 2000000 -args "$deadline"
+echo "PASS GROW property settlement, wrong-role rollback, preserved grade and replay guard"
+# A second paid repair of the earlier bucket uses an actual remaining part.
+tx c "$world" SetGrowRepairOffer -args 1000000 -args 600
+offer="$(query "$world.GrowServiceOffer(\"$c\",\"repair\")" | grep -oE 'v1\|1000000\|[0-9]+\|[0-9]+')"
+IFS='|' read -r v amount deadline revision <<<"$offer"
+snapshot="$(query "$world.GrowRepairSnapshot(\"$b\",$bucket_id)" | grep -oE 'milkBucket,[0-9]+,[0-9]+')"
+[[ "$snapshot" == milkBucket,19,* ]]
+b0="$(growbal "$b")"; c0="$(growbal "$c")"; parts_before="$(qty "$c" parts)"
+tx b "$grow" Approve -args "$actor" -args 1000000
+tx b "$world" BuyGrowRepair -args "$c" -args "$bucket_id" -args "$snapshot" -args 1000000 -args "$deadline" -args "$revision"
+same "$world.ToolDurability(\"$bucket_id\")" '(29 int)'
+[[ "$(growbal "$b")" == "$((b0-1000000))" && "$(growbal "$c")" == "$((c0+1000000))" && "$(qty "$c" parts)" == "$((parts_before-1))" ]]
+tx b "$grow" Approve -args "$actor" -args 1000000
+deny 'GROW repair quote unavailable' b "$world" BuyGrowRepair -args "$c" -args "$bucket_id" -args "$snapshot" -args 1000000 -args "$deadline" -args "$revision"
+same "$grow.Allowance(\"$b\",\"$actor\")" '(1000000 int64)'
+same "$world.ToolDurability(\"$bucket_id\")" '(29 int)'
+[[ "$(growbal "$b")" == "$((b0-1000000))" && "$(growbal "$c")" == "$((c0+1000000))" && "$(qty "$c" parts)" == "$((parts_before-1))" ]]
+custody 'v1|4900000|0|0|4900000|0'
+[[ "$(query "$world.CoinSupply()")" == "$nft_supply" ]]
+echo "PASS GROW paid repair, stale snapshot rollback, exact token/part/durability changes and independent custody"

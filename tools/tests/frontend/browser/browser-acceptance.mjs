@@ -46,7 +46,7 @@ async function worldScenarios(browser,c){
  // The contract address is public; this distinct test account is never signed with.
  const account="g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec";
  let state="unclaimed",walletWrites=0,livestockFixture=false;
- let cropAction=null,marketQuotaFixture=false;
+ let cropAction=null,marketQuotaFixture=false,harvestConfirmed=false;
  const hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";
  const typed=v=>'("'+v+'" string)';
  await ctx.addInitScript(({account})=>{
@@ -65,10 +65,13 @@ async function worldScenarios(browser,c){
    const method=expr.match(/\.([A-Za-z]+)\(/)?.[1];
    const values={Snapshot:typed(state==="unclaimed"?"unclaimed":"v1|20,6,0"+"|0,false".repeat(6)),Inventory:typed(state==="unclaimed"?"unclaimed":"v2|Farmer|20,0,6,0,2,0,0,0,0"),Production:typed(state==="unclaimed"?"unclaimed":"v1"+"|0,false,0".repeat(3)),Needs:typed(state==="unclaimed"?"unclaimed":"v1|100,100,100"),Scores:typed(state==="unclaimed"?"unclaimed":"v1|1|0,0,0"),Happiness:typed(state==="unclaimed"?"unclaimed":"v1|100|0"),FarmCount:"(1 int)",OrderCount:"(0 int)",BarterCount:"(0 int)",AssetCount:livestockFixture?"(2 int)":"(0 int)",Asset:typed("v1|"+(expr.match(/Asset\((\d+)\)/)?.[1]??"1")+"|hen|"+(expr.includes("Asset(2)")?"g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v":account)+"|0"),Leaderboard:typed("v1|1"),BusinessState:typed("v1|Farmer||48,8,0,0,0,0"),ExtendedInventory:typed("v1|0,0,0,0,0,0,0,0,0"),LandState:typed("v1|7"+"|0,false".repeat(7)),WorldRules:typed("v1|60,12|40,48,240|50,6|86400"),BusinessTerms:typed("v1|80|3|2|0|false"),IrrigationState:typed("v1|6|6"),ExtendedProduction:typed("v1"+"|0,false,,0".repeat(6)),CropInventory:typed("v1|tomato,2,0|cabbage,1,0|carrot,0,0|lettuce,0,0|bellPepper,0,0|pumpkin,0,0"),CropJobs:typed("v1|,0,false,false|,0,false,false|,0,false,false"),DecorationState:typed("v1|000000000000|000000"),FacilityState:typed(expr.includes('"Farmer"')?"v1|3|0,false|0,false|0,false":expr.includes('"Craftsman"')?"v1|1|0,":"v1|1|0"),DailyTask:typed("v1|0|2|3|false"),QuestState:typed("v1|2000000000|100|100|false|false|false"),TutorialState:typed("v1|false|false|false"),Achievements:typed("v1"),SeasonalQuest:typed("v1|1|wheat|3|6|300|2000000000"),BusinessCashFlow:typed("v1|General,20,0,0,0,0,0,0,20"+"|Farmer,0,0,0,0,0,0,0,0|Rancher,0,0,0,0,0,0,0,0|Chef,0,0,0,0,0,0,0,0|Craftsman,0,0,0,0,0,0,0,0|20,20,0"),CoinSupply:typed("v1|20|0|20")};
    if(cropAction){
-    const mature=cropAction==="harvest",empty=cropAction==="plant";
+    const mature=cropAction==="harvest",empty=cropAction==="plant"||mature&&harvestConfirmed;
     const ready=mature?1:Math.floor(Date.now()/1000)+3600;
     values.CropJobs=typed("v1|,0,false,false|"+(empty?",0,false,false":"tomato,"+ready+",false,false")+"|,0,false,false");
     values.Inventory=typed("v2|Farmer|20,0,6,0,2,0,0,0,1");
+    // Model the confirmed harvest state, rather than returning the old crop forever.
+    // The fixture represents two tomatoes from a stressed crop, not a yield test.
+    if(mature&&harvestConfirmed){values.CropInventory=typed("v1|tomato,2,2|cabbage,1,0|carrot,0,0|lettuce,0,0|bellPepper,0,0|pumpkin,0,0");values.BusinessState=typed("v1|Farmer||48,10,0,0,0,0");}
    }
    if(marketQuotaFixture)values.CropInventory=typed("v1|tomato,2,0|cabbage,1,0|carrot,0,0|lettuce,0,0|bellPepper,0,0|pumpkin,0,1");
    values.LaunchAt="(0 int64)";values.BalanceOf="(0 int64)";
@@ -77,7 +80,7 @@ async function worldScenarios(browser,c){
    values.FarmOverview=typed("v1;"+Object.entries(overviewFields).map(([k,v])=>k+"="+values[v].slice(2,-9)).join(";")+";farmer=v1|3|0,false|0,false|0,false;rancher=v1|1|0;chef=v1|1|0;craftsman=v1|1|0,");
    assert.ok(Object.hasOwn(values,method),"unexpected fixture method "+method);
    result={response:{ResponseBase:{Error:null,Data:Buffer.from(values[method]).toString("base64")}}};
-  }else if(u.pathname==="/tx")result={hash,height:"1574174",tx_result:{ResponseBase:{Error:null}}};
+  }else if(u.pathname==="/tx"){if(cropAction==="harvest")harvestConfirmed=true;result={hash,height:"1574174",tx_result:{ResponseBase:{Error:null}}};}
   else{walletWrites++;return r.abort();}
   await r.fulfill({json:{result},headers:{"access-control-allow-origin":"*"}});
  });
@@ -101,7 +104,7 @@ async function worldScenarios(browser,c){
   await ctx.addInitScript(()=>localStorage.setItem("growhaven-graphics-v1","low"));
   for(const action of ["plant","water","fertilize","harvest"]){
    console.log("Crop action: "+action);
-   cropAction=action;
+   cropAction=action;harvestConfirmed=false;
    await page.goto(base+"/app/play.html?mode=world-full");
    await page.waitForFunction(()=>document.querySelector("#world canvas")?.dataset.workspace==="starter");
    await page.waitForFunction(()=>document.querySelector("#full-hud-action")?.textContent==="Farm journal");
@@ -161,7 +164,7 @@ async function worldScenarios(browser,c){
    assert.equal(first.sickle,action==="harvest");
    assert.equal(first.seedPouch,action==="plant");
    if(action==="water")assert.ok(first.tilt>0&&first.elbow<0,"Watering must tilt the can with a bent elbow");
-   if(action==="harvest")assert.equal(first.basket,true);
+   if(action==="harvest"){assert.equal(first.basket,true);assert.equal(harvestConfirmed,true,"Harvest effects require confirmed crop removal");}
    await page.waitForFunction(({x,z,action})=>{
     const sample=window.sampleWork();
     return sample.action===action && Math.hypot(sample.x-x,sample.z-z)>.55 &&

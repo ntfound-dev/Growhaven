@@ -1,6 +1,10 @@
 name: Unified Onyx release
-run-name: Unified Onyx ${{ inputs.mode }}
+run-name: Unified Onyx ${{ github.event_name == 'push' && 'simulate' || inputs.mode }}
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/unified-onyx-release.yml'
   workflow_dispatch:
     inputs:
       mode:
@@ -48,11 +52,11 @@ jobs:
       - name: Verify exact signed World and reviewed simulation
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ inputs.mode }}
-          SIGNED_RUN: ${{ inputs.signed_run }}
+          MODE: ${{ github.event_name == 'push' && 'simulate' || inputs.mode }}
+          SIGNED_RUN: ${{ github.event_name == 'push' && '49111856323' || inputs.signed_run }}
           SIMULATION_RUN: ${{ inputs.simulation_run }}
           APPROVAL: ${{ inputs.approval }}
-          MAX_DEPOSIT_GNOT: ${{ inputs.max_deposit_gnot }}
+          MAX_DEPOSIT_GNOT: ${{ github.event_name == 'push' && '150' || inputs.max_deposit_gnot }}
         run: |
           set -euo pipefail
           [[ "$MODE" == simulate || "$MODE" == deploy ]]
@@ -63,15 +67,16 @@ jobs:
           git diff --exit-code "$signed" HEAD -- contracts tools/release/prepare tools/tests/contracts/gno .github/workflows/unified-realm.yml
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIGNED_RUN/jobs" | jq -e 'any(.jobs[]; .name=="compile" and .conclusion=="success" and any(.steps[]; .name=="Signed stake and shared custody" and .conclusion=="success"))' >/dev/null
           if [[ "$MODE" == deploy ]]; then
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
             test "$APPROVAL" = 'DEPLOY growhavenV0.1.5.5 WORLD FRESH'
             [[ "$SIMULATION_RUN" =~ ^[0-9]+$ ]]
-            simulated="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIMULATION_RUN" | jq -er 'select(.path==".github/workflows/unified-onyx-release.yml" and .event=="workflow_dispatch" and .head_branch=="main" and .status=="completed" and .conclusion=="success" and .display_title=="Unified Onyx simulate") | .head_sha')"
+            simulated="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIMULATION_RUN" | jq -er 'select(.path==".github/workflows/unified-onyx-release.yml" and (.event=="workflow_dispatch" or .event=="push") and .head_branch=="main" and .status=="completed" and .conclusion=="success" and .display_title=="Unified Onyx simulate") | .head_sha')"
             test "$simulated" = "$GITHUB_SHA"
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SIMULATION_RUN/jobs" | jq -e 'any(.jobs[]; .name=="simulate" and .conclusion=="success")' >/dev/null
           fi
           echo "Exact source signed gate passed. No signing in gate."
   execute:
-    name: ${{ inputs.mode }}
+    name: ${{ github.event_name == 'push' && 'simulate' || inputs.mode }}
     needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -96,9 +101,9 @@ jobs:
       - name: Simulate or submit one unified World package
         env:
           REVIEW_COMMIT: ${{ github.sha }}
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ github.event_name == 'push' && 'simulate' || inputs.mode }}
           APPROVAL: ${{ inputs.approval }}
-          MAX_DEPOSIT_GNOT: ${{ inputs.max_deposit_gnot }}
+          MAX_DEPOSIT_GNOT: ${{ github.event_name == 'push' && '150' || inputs.max_deposit_gnot }}
           UNIFIED_PACKAGE: growhaven_v0_1_5_5
           GNO_CHAIN_ID: ${{ secrets.GNO_CHAIN_ID }}
           GNO_RPC_URL: ${{ secrets.GNO_RPC_URL }}

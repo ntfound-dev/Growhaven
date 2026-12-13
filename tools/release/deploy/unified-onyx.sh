@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Explicit manual testnet-only unified World simulation/deployment. No token init or migration.
+# Testnet-only simulation; deployment requires explicit manual approval. No token init or migration.
 set +x
 set -euo pipefail
 umask 077
 fail(){ printf '%s\n' "$1" >&2; exit 1; }
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
-[[ "${GITHUB_REPOSITORY:-}" == ntfound-dev/Growhaven && "${GITHUB_REF:-}" == refs/heads/main && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || fail "Unexpected repository or ref"
+[[ "${GITHUB_REPOSITORY:-}" == ntfound-dev/Growhaven && "${GITHUB_REF:-}" == refs/heads/main ]] || fail "Unexpected repository or ref"
 [[ "${MODE:-}" == simulate || "${MODE:-}" == deploy ]] || fail "Invalid mode"
+[[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch || ( "${GITHUB_EVENT_NAME:-}" == push && "$MODE" == simulate ) ]] || fail "Unexpected trigger; deployment must be manual"
 [[ "${MODE}" != deploy || "${APPROVAL:-}" == 'DEPLOY growhavenV0.1.5.5 WORLD FRESH' ]] || fail "Explicit deployment approval required"
 [[ "${MAX_DEPOSIT_GNOT:-}" =~ ^([1-9]|[1-9][0-9]|1[0-4][0-9]|150)$ ]] || fail "Deposit cap must be whole GNOT 1–150"
 [[ "${REVIEW_COMMIT:-}" =~ ^[0-9a-f]{40}$ && "$(git -C "$root" rev-parse HEAD)" == "$REVIEW_COMMIT" ]] || fail "Wrong source commit"

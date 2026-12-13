@@ -739,6 +739,21 @@ Run [49089902166](https://github.com/ntfound-dev/Growhaven/actions/runs/49089902
 
 Run [49090033121](https://github.com/ntfound-dev/Growhaven/actions/runs/49090033121) passed signed daily energy reward, unstaked fallback and replay checks. Introduce a provisional maximum one extra Coin per successful ordinary daily quest or NPC request for an eligible staker. The same daily claim and an additional per-player day marker prevent double bonus. The bonus uses only unused 25% eligible spending recycling (conversion burns excluded), never stake principal, conversion reserve, order escrow or additional baseline allowance. Count bonus payouts separately by UTC day and subtract them from the common three-million daily ceiling; normal quest base remains 100 Coin and three-Coin reward. If no recycled allowance or balance room exists, normal quest and energy bonus still succeed. The new bounded issueCoin call is a deliberate unified-only issuer, tracked as grants and daily recycled issuance; audit this sixth source file/call path separately before any release. Expose GrowStakeCoinPolicy without changing existing GrowStakeTerms ABI. Unit tests cover no funding, conversion exclusion, exhaustion, shared ceiling, rollover and balance limit. Signed test uses a real NPC corn purchase to fund recycling, checks exact four-Coin reward plus NPC sale, unstaked three-Coin quest, replay rejection and unaffected GROW liabilities. New CI pending. The +1 is a sensitivity parameter, not final or guaranteed payout, and first-come competition for shared recycling still requires review. No deployment.
 
+### 14.41 Unified Coin issuer inventory and reward-budget stress
+
+Run [49090554763](https://github.com/ntfound-dev/Growhaven/actions/runs/49090554763) passed the signed recycled bonus scenario. The merged assembler now inventories all six issueCoin call sites (plus the helper declaration), checks the recognized direct issuedCoin counter write, and replaces the inherited split manifest inventory with unified source line numbers. This is a fail-closed source inventory, not formal proof of all ledger mutations. Add deterministic quest-budget-stress.mjs, independently executed in the development session: 5850 small grouped versus wallet-by-wallet cross-checks and 96 long-horizon scenarios. Model the exact three-Coin normal claim, 100-Coin daily baseline, one-Coin stake bonus, shared 3M daily ceiling and cumulative unused 25% eligible spending allowance. Assume all active wallets attempt their daily claim once, all modeled eligible expenses arrive before claims and stakers are mature; no production, NFT yield, conversion burns, other quest categories or individual wallet liquidity modeled. Eligible spend per player/day is a sensitivity input, not measured game data.
+
+100,000 active players, 365 days, half staked:
+
+| Eligible spend/player/day | Claim order | Staker claims | Free claims | Bonus Coin | Missed claims |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 4 | Staker first | 9134125 | 0 | 9134125 | 27365875 |
+| 4 | Free first | 0 | 12178833 | 0 | 24321167 |
+| 20 | Staker first | 18250000 | 18250000 | 18250000 | 0 |
+| 20 | Free first | 18250000 | 18250000 | 18250000 | 0 |
+
+Budget invariants hold, but first-come ordering can produce substantial access inequality at low spending. At high spending both cohorts can be funded. Do not finalize mainnet rewards based on these cases. Keep current payout terms unchanged pending a fair allocation design that preserves a free path and avoids population-driven minting. New CI inventory and stress workflow pending. No deployment.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

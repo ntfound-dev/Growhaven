@@ -115,6 +115,29 @@ def merge(world, market):
     return world
 
 
+def audit_unified_coin_issuance(files):
+    # Count executable identifier occurrences, not comments or quoted metadata.
+    # The continuation declaration is included separately from its call site.
+    expected = {"farm.gno": 1, "profession.gno": 1, "v01-cafe.gno": 1,
+                "continuation.gno": 2, "social-assets.gno": 1, "staking.gno": 1}
+    sites = {}
+    counter_writes = []
+    for name, source in sorted(files.items()):
+        clean = TOKEN.sub(lambda m: " " * len(m.group()) if
+                          m.group().startswith(("//", "/*", '"', "'", chr(96)))
+                          else m.group(), source)
+        matches = list(re.finditer(r"\bissueCoin\s*\(", clean))
+        if matches:
+            sites[name] = [source.count("\n", 0, m.start()) + 1 for m in matches]
+        for m in re.finditer(r"\bissuedCoin\s*(?:\+=|-=|\*=|/=|%=|\+\+|--|=(?!=))", clean):
+            counter_writes.append((name, m.group()))
+    if {name: len(lines) for name, lines in sites.items()} != expected:
+        raise ValueError("Unexpected unified Coin issuance sites: " + repr(sites))
+    if counter_writes != [("continuation.gno", "issuedCoin+=")]:
+        raise ValueError("Unexpected issuedCoin counter writes: " + repr(counter_writes))
+    return sites
+
+
 def build(dst):
     dst = Path(dst).resolve()
     if dst.exists() or dst == ROOT or ROOT in dst.parents:
@@ -201,12 +224,14 @@ def build(dst):
             "rewardRemaining(dp,questDailyBudget,dailyRewardCeiling(day),25,dailyRecycled)")
         merged["staking.gno"] = (ROOT / "contracts/gno/unified/staking.gno").read_text()
         symbols(merged)
+        issuance_sites = audit_unified_coin_issuance(merged)
         target = dst / WORLD
         target.mkdir(parents=True)
         for name, text in merged.items():
             (target / name).write_text(text)
         (target / "gnomod.toml").write_bytes((stage / WORLD / "gnomod.toml").read_bytes())
         manifest.update(architecture="single-game-realm", stage="development-incomplete",
+                        coin_issuance_sites=issuance_sites,
                         broadcast_authorized=False,
                         packages=[{"realm": PREFIX + WORLD, "files": {
                             p.name: hashlib.sha256(p.read_bytes()).hexdigest()

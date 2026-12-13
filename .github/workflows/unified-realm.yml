@@ -13,6 +13,7 @@ on:
       - 'tools/release/prepare/stage-grow-dependency.sh'
       - 'tools/tests/contracts/gno/unified-realm_test.gno'
       - 'tools/tests/contracts/gno/unified-staking-local.sh'
+      - 'tools/tests/contracts/gno/quest-budget-stress.mjs'
       - '.github/workflows/unified-realm.yml'
 permissions:
   contents: read
@@ -48,6 +49,7 @@ jobs:
           m = json.loads((d / "manifest.json").read_text())
           assert m["architecture"] == "single-game-realm"
           assert m["broadcast_authorized"] is False
+          assert {k: len(v) for k, v in m["coin_issuance_sites"].items()} == {"farm.gno": 1, "profession.gno": 1, "v01-cafe.gno": 1, "continuation.gno": 2, "social-assets.gno": 1, "staking.gno": 1}
           assert len(m["packages"]) == 1
           p = m["packages"][0]
           assert p["realm"].endswith("/growhaven_v0_1_5_5")
@@ -69,6 +71,8 @@ jobs:
           grep -F -- 'PASS: TestUnifiedProductiveTrait' "$RUNNER_TEMP/unified/compile.log"
           grep -F -- 'PASS: TestUnifiedEstateTrait' "$RUNNER_TEMP/unified/compile.log"
           grep -F -- 'PASS: TestUnifiedStakePolicy' "$RUNNER_TEMP/unified/compile.log"
+      - name: Stress current daily reward budget
+        run: node tools/tests/contracts/gno/quest-budget-stress.mjs "$RUNNER_TEMP/unified/quest-budget.json"
       - name: Install local Gno node and signer
         run: |
           curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"
@@ -85,4 +89,5 @@ jobs:
           path: |
             ${{ runner.temp }}/unified/candidate/manifest.json
             ${{ runner.temp }}/unified/compile.log
+            ${{ runner.temp }}/unified/quest-budget.json
           if-no-files-found: warn

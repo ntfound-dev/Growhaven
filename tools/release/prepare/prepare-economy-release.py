@@ -20,6 +20,9 @@ def patch_economy(target):
     # the root farm struct unchanged and extend its existing named state.
     replace(target,"player-state.gno","type playerStateV013 struct {","type playerStateV013 struct {\n npcBudget npcBudgetState")
     replace(target,"profession.gno","func npcPrice(item string,buy bool) int {","func baseNPCPrice(item string,buy bool) int {")
+    replace(target,"profession.gno","farmerNPCSellLimit = 24","farmerNPCSellLimit = 28")
+    replace(target,"profession.gno","n>npcBuyLimit-bought||price==0","n>npcPurchaseRemaining(f,item,bought,now)||price==0")
+    replace(target,"profession.gno","f.npcDay=now/86400; f.npcBought=bought+n; f.npcSold=sold","f.npcDay=now/86400; recordNPCPurchase(f,item,bought,n,now); f.npcSold=sold")
     replace(target,"profession.gno",' if *count<n||f.coins+f.locked>maxBalance-n*price { return "insufficient stock or coin limit" }',' if *count<n||f.coins+f.locked>maxBalance-n*price { return "insufficient stock or coin limit" }\n if n*price>npcCoinRemaining(f,now){return "NPC daily Coin budget exceeded"}')
     replace(target,"profession.gno"," *count-=n; f.coins+=n*price;issueCoin(n*price)"," *count-=n; f.coins+=n*price;issueCoin(n*price);recordNPCCommodityRevenue(f,n*price,now)")
     replace(target,"profession.gno",'must(sellProduce(f,"wheat",n,now))','if limit:=npcCoinRemaining(f,now)/npcPrice("wheat",false);n>limit{n=limit};must(sellProduce(f,"wheat",n,now))')

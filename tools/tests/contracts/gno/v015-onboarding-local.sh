@@ -85,10 +85,12 @@ GNO
 if [[ "${1:-v015}" == economy ]]; then
  printf 'package %s\n' "$world_name" >"$candidate/local_economy_fixture.gno"
  cat >>"$candidate/local_economy_fixture.gno" <<'GNO'
+import "time"
 // Disposable signed assertion; synthetic farm is never registered. Restore
 // global counters so the remaining integration suite retains its own baseline.
 // Disposable read-only model parameters are taken from the exact candidate.
 // The neutral wood trip includes neither tools, vehicles nor low needs.
+func LocalEconomyFertilizerLimit()string{return economyQuoteFields([]int{farmerFertilizerDailyLimit})}
 func LocalEconomyLimits()string{
  return economyQuoteFields([]int{npcBuyLimit,farmerNPCSellLimit,npcSellLimit,npcDailyCoinLimit})
 }
@@ -197,7 +199,28 @@ func LocalTestNPCEconomy(cur realm){
  if landCropYield(grower,0,&dry,300100)!=3{panic("fertilized wheat yield")}
  finishSoil(grower,0,true)
  if soilFertility(grower,0)!=39{panic("soil recovery")}
- if buySupply(grower,"fertilizer",11,300063)==""||grower.fertilizer!=1||grower.coins!=13{panic("fertilizer must share NPC quota")}
+ if farmerFertilizerRemaining(grower,300063)!=2||grower.npcBought!=0{panic("maintenance quota must survive same-day sale")}
+ if buySupply(grower,"fertilizer",3,300063)==""||grower.fertilizer!=1||grower.coins!=13{panic("maintenance quota oversize")}
+ if buySupply(grower,"fertilizer",2,300063)!=""||grower.fertilizer!=3||grower.coins!=3||farmerFertilizerRemaining(grower,300063)!=0{panic("maintenance quota exact")}
+ if buySupply(grower,"fertilizer",1,300063)==""||grower.fertilizer!=3{panic("maintenance quota exhausted")}
+ if farmerFertilizerRemaining(grower,345600)!=4||farmerFertilizerRemaining(compost,300063)!=0{panic("maintenance UTC rollover and role")}
+ quotaProbe:=&farm{profession:"Farmer",coins:100}
+ if buySupply(quotaProbe,"seed",12,300000)!=""||buySupply(quotaProbe,"seed",1,300000)==""{panic("general purchase cap")}
+ if buySupply(quotaProbe,"fertilizer",4,300000)!=""||quotaProbe.npcBought!=12||farmerFertilizerRemaining(quotaProbe,300000)!=0{panic("independent paid fertilizer cap")}
+ if sellProduce(quotaProbe,"fertilizer",1,300001)!=""||farmerFertilizerRemaining(quotaProbe,300001)!=0{panic("sale must not reset maintenance allowance")}
+ if buySupply(quotaProbe,"fertilizer",1,345600)!=""||quotaProbe.npcBought!=0||farmerFertilizerRemaining(quotaProbe,345600)!=3{panic("next-day independent cap")}
+ saleProbe:=&farm{profession:"Farmer",wheat:29}
+ if sellProduce(saleProbe,"wheat",29,300000)==""||saleProbe.wheat!=29{panic("Farmer unit cap atomic rejection")}
+ if sellProduce(saleProbe,"wheat",28,300000)!=""||saleProbe.coins!=168||saleProbe.wheat!=1||npcCoinRemaining(saleProbe,300000)!=72{panic("Farmer unit cap exact")}
+ if sellProduce(saleProbe,"wheat",1,300000)==""{panic("Farmer unit cap exhausted")}
+ // Check every NPC-supported land crop against canonical seed and sale
+ // economics. Market-only crops stay unknown instead of free.
+ for _,item:=range []string{"wheat","corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","herbal","coffee","grass","flower","fiber"}{
+  terms:=landCropSpec(item)
+  if terms.yield<=0||npcPrice(terms.seed,true)<=0{panic("crop catalog: "+item)}
+  price:=npcPrice(item,false)
+  if price>0&&price*terms.yield<=npcPrice(terms.seed,true){panic("negative healthy crop margin: "+item)}
+ }
  // All 24 canonical dishes: known reference costs must have a positive
  // ingredient margin at the NPC ceiling. Unknown market-only inputs stay
  // explicit, never free. Existing daily and global caps remain unchanged.
@@ -260,7 +283,7 @@ for _ in $(seq 1 60); do
  if curl -fsS --max-time 3 "$rpc/status" 2>/dev/null | grep -q "$chain" && query "$world.FarmCount()" 2>/dev/null | grep -Fq '(0 int)' && query "$market.ListingCount()" 2>/dev/null | grep -Fq '(0 int)'; then ready=true; break; fi
  sleep 1
 done
-[[ "$ready" == true ]] || { tail -n 50 "$work/node.log" >&2; exit 1; }
+[[ "$ready" == true ]] || { query "$world.FarmCount()" >&2 || true; query "$market.ListingCount()" >&2 || true; tail -n 50 "$work/node.log" >&2; exit 1; }
 call(){
  local limit="$1" key="$2" target="$3" fn="$4";shift 4
  printf 'local-ci-only-password\n' | gnokey -home "$home" -remote "$rpc" -insecure-password-stdin maketx call -chainid "$chain" -gas-fee 1000000ugnot -gas-wanted "$limit" -pkgpath "$target" -func "$fn" "$@" "$key"
@@ -307,6 +330,10 @@ if [[ "${1:-v015}" == economy ]]; then
   quote wood_duration 'LocalEconomyDurations("wood")'
   quote wood_npc 'NPCQuote("wood")'
   quote fertilizer_npc 'NPCQuote("fertilizer")'
+  quote fertilizer_limit 'LocalEconomyFertilizerLimit()'
+  for crop in wheat corn vegetables tomato cabbage carrot lettuce bellPepper pumpkin herbal coffee grass flower fiber; do
+   quote "crop_$crop" "FarmerEconomyQuote(\"$crop\")"
+  done
  } >"$report/economy-quotes.tsv"
  python3 "$root/tools/tests/contracts/gno/economy-reference.py" "$report/economy-quotes.tsv" "$report/economy-reference.json"
 fi

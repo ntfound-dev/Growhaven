@@ -6,12 +6,45 @@ import ("strconv";"time")
 // nor a proof of profession parity. Existing item quotas and Cafe global limits
 // remain additional restrictions. Player trade never consumes this NPC budget.
 const npcDailyCoinLimit=240
+const farmerFertilizerDailyLimit=4
 
 type npcBudgetState struct {
  day int64
  earned int
+ fertilizerDay int64
+ fertilizerBought int
 }
 
+// Separate paid maintenance allowance: does not increase sale issuance,
+// general purchases or another profession's quota.
+func farmerFertilizerPurchase(f *farm,item string)bool{
+ return f.profession=="Farmer"&&item=="fertilizer"
+}
+func farmerFertilizerRemaining(f *farm,now int64)int{
+ if f.profession!="Farmer"{return 0}
+ budget:=f.v013.npcBudget
+ if budget.fertilizerDay!=now/86400{return farmerFertilizerDailyLimit}
+ return farmerFertilizerDailyLimit-budget.fertilizerBought
+}
+func npcPurchaseRemaining(f *farm,item string,bought int,now int64)int{
+ if farmerFertilizerPurchase(f,item){return farmerFertilizerRemaining(f,now)}
+ return npcBuyLimit-bought
+}
+func recordNPCPurchase(f *farm,item string,bought,n int,now int64){
+ if farmerFertilizerPurchase(f,item){
+  budget:=&f.v013.npcBudget
+  if budget.fertilizerDay!=now/86400{budget.fertilizerDay=now/86400;budget.fertilizerBought=0}
+  budget.fertilizerBought+=n
+  f.npcBought=bought
+ }else{f.npcBought=bought+n}
+}
+// v1|daily maintenance purchase units|remaining|next UTC reset
+func NPCFertilizerQuota(owner address)string{
+ f:=farms.get(owner);if f==nil{return "unclaimed"}
+ now:=time.Now().Unix()
+ limit:=0;if f.profession=="Farmer"{limit=farmerFertilizerDailyLimit}
+ return "v1|"+strconv.Itoa(limit)+"|"+strconv.Itoa(farmerFertilizerRemaining(f,now))+"|"+strconv.FormatInt((now/86400+1)*86400,10)
+}
 func npcPrice(item string,buy bool)int{
  if buy {
   switch item{case "eggs":return 15;case "milk":return 19;case "wheat":return 7;case "corn":return 8;case "fertilizer":return 5}
@@ -109,7 +142,7 @@ func npcCoinRemaining(f *farm,now int64)int{
 }
 func recordNPCCommodityRevenue(f *farm,amount int,now int64){
  day:=now/86400
- if f.v013.npcBudget.day!=day{f.v013.npcBudget=npcBudgetState{day:day}}
+ if f.v013.npcBudget.day!=day{f.v013.npcBudget.day=day;f.v013.npcBudget.earned=0}
  f.v013.npcBudget.earned+=amount
 }
 // v1|daily gross cap|earned across NPC commodity sales and Cafe|remaining|next UTC reset

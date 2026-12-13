@@ -41,6 +41,7 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, scenario)
     maintained=scenario=="maintained production"
     soil=30 if maintained else 70
     fertilizer_used=0
+    fertilizer_limit=quotes["fertilizer_limit"][0]
     # Each start and collection uses half of the assumed overhead (rounded up).
     # Production timers can overlap, but actions share one player's clock.
     start_overhead=(action_seconds+1)//2
@@ -91,11 +92,11 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, scenario)
             material=(missing*unit_price*input_percent+99)//100
             service=care if price else 0
             # Buy fertilizer only when a single wheat plot is below the
-            # fertility threshold. This uses the same shared purchase quota.
+            # fertility threshold, with a separate paid Farmer allowance.
             # Starter fertilizer is intentionally not credited in this case.
             fertilized=maintained and key=="wheat" and soil<35
             fertilizer_cost=fertilizer_buy if fertilized else 0
-            if bought+missing+int(fertilized)>buy_limit:
+            if bought+missing>buy_limit or (fertilized and fertilizer_used>=fertilizer_limit):
                 continue
             if coin<material+service+fertilizer_cost:
                 if price:
@@ -108,7 +109,7 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, scenario)
                 qty=max(1,qty-1)
             if actual:
                 inventory[actual]=inventory.get(actual,0)+missing-amount
-            bought+=missing+int(fertilized)
+            bought+=missing
             coin-=material+service+fertilizer_cost
             spending+=material+fertilizer_cost
             care_spending+=service
@@ -141,6 +142,7 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, scenario)
             now=max(now,events[0][0])
     assert coin==capital+gross-spending-care_spending and coin>=0
     assert bought<=buy_limit and sold<=sell_limit and gross<=gross_limit
+    assert fertilizer_used<=fertilizer_limit
     assert all(n>=0 for n in inventory.values())
     return dict(role=role,initial_coin=capital,initial_stock=starting_stock,
                 slots=lanes,ending_coin=coin,net_cash=coin-capital,gross=gross,
@@ -197,7 +199,25 @@ def report(q):
                 results.append(dict(stock_mode=stock_mode,capital=starting_capital,
                                     window_seconds=seconds,scenario=scenario,
                                     min_net=min(nets),max_net=max(nets),rows=rows))
-    return dict(scope="actual signed starter inventory and selected parallel NPC-only routes",
+    # Compare every NPC-supported crop with the same single plot and
+    # starting Coin, not just wheat. Keep unknown-price routes explicit.
+    crops=[]
+    for key,terms in sorted(q.items()):
+        if not key.startswith("crop_"):
+            continue
+        seed_cost,unit_price,output,duration=terms
+        item=key[5:]
+        if unit_price<=0:
+            crops.append(dict(item=item,status="market only"))
+            continue
+        limits=dict(buy=q["limits"][0],sell=q["limits"][1],gross=q["limits"][3])
+        route=dict(name=item,cash_cost=seed_cost,price=unit_price,yield_=output,
+                   seconds=duration,buy_units=1,opportunity=0)
+        route["yield"]=route.pop("yield_")
+        case=dict(demand_percent=100,input_percent=100,extra_seconds=15,care_coin=0)
+        result=reference.simulate(route,case,20,3600,limits)
+        crops.append(dict(item=item,**result))
+    return dict(scope="actual signed starter inventory and selected parallel NPC-only routes",crop_routes=crops,
         assumptions=["selected single wheat route; no commercial Farmer lanes",
             "one hen and one cow share cash, corn and NPC quotas",
             "starter cases consume free stock first; recurring cases start with empty stock and 20 or 100 Coin",
@@ -219,4 +239,6 @@ if __name__=="__main__":
     for case in data["results"]:
         print("PORTFOLIO",case["stock_mode"],case["capital"],case["window_seconds"],case["scenario"],
               "; ".join(row["role"]+": "+str(row["net_cash"])+" Coin (adjusted "+str(row["opportunity_adjusted"])+")" for row in case["rows"]))
+    for crop in data["crop_routes"]:
+        print("CROP",crop["item"],crop.get("net_cash",crop.get("status")))
     print("PASS starter portfolio accounting; parity is not certified")

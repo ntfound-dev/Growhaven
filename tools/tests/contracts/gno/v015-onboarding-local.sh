@@ -1233,4 +1233,54 @@ PY
  echo "PASS recurring P2P wheat-to-bread cycle: Farmer retains 4 Coin, Chef direct margin 2 Coin, no issuance"
  # The example is not a price recommendation: NPC bread sale at 30
  # remains a better alternative if available, and care/time are excluded.
+
+ # Use the actual purchased corn on the Rancher's own managed starter hen.
+ # Water and manure collection are real actions, not assumed care fees.
+ hen_id="$(query "$world.AssetPortfolio(\"$freshrancher\")" | grep -oE '[0-9]+,hen,' | cut -d, -f1)"
+ [[ "$hen_id" =~ ^[1-9][0-9]*$ ]]
+ same "$world.LivestockStatus($hen_id)" 'v1|hen|'
+ supply="$(query "$world.CoinSupply()")"
+ ranch_water="$(qty "$freshrancher" water)"
+ ranch_corn="$(qty "$freshrancher" corn)"
+ ranch_eggs="$(qty "$freshrancher" eggs)"
+ ranch_manure="$(qty "$freshrancher" henManure)"
+ ranch_fertilizer="$(qty "$freshrancher" fertilizer)"
+ tx freshrancher "$world" FillLivestockWater -args hen -args 1
+ [[ "$(qty "$freshrancher" water)" == "$((ranch_water-1))" ]]
+ tx freshrancher "$world" WaterLivestock -args "$hen_id"
+ tx freshrancher "$world" FeedLivestock -args "$hen_id" -args corn
+ [[ "$(qty "$freshrancher" corn)" == "$((ranch_corn-1))" && "$(balance "$freshrancher")" == 0 ]]
+ # Overlap the Craftsman job with animal production; both must use real stock.
+ craft_wood="$(qty "$freshcraft" wood)"
+ craft_parts="$(qty "$freshcraft" parts)"
+ tx freshcraft "$world" StartCraft -args 0 -args parts
+ [[ "$(qty "$freshcraft" wood)" == "$((craft_wood-2))" ]]
+ sleep 65
+ tx freshrancher "$world" CollectAnimalManure -args "$hen_id"
+ [[ "$(qty "$freshrancher" henManure)" == "$((ranch_manure+1))" ]]
+ deny 'animal manure unavailable' freshrancher "$world" CollectAnimalManure -args "$hen_id"
+ tx freshrancher "$world" CollectHen -args "$hen_id"
+ [[ "$(qty "$freshrancher" eggs)" == "$((ranch_eggs+2))" ]]
+ tx freshrancher "$world" StartCompost -args 1 -args 0
+ [[ "$(qty "$freshrancher" henManure)" == "$ranch_manure" ]]
+ tx freshcraft "$world" FinishCraft -args 0
+ [[ "$(qty "$freshcraft" parts)" == "$((craft_parts+1))" && "$(balance "$freshcraft")" == 6 ]]
+ sleep 60
+ tx freshrancher "$world" CollectCompost
+ [[ "$(qty "$freshrancher" fertilizer)" == "$((ranch_fertilizer+1))" ]]
+ deny 'compost not ready or warehouse full' freshrancher "$world" CollectCompost
+ [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+ tx freshrancher "$world" SellProduce -args eggs -args 2
+ tx freshrancher "$world" SellProduce -args fertilizer -args 1
+ [[ "$(balance "$freshrancher")" == 29 && "$(qty "$freshrancher" eggs)" == "$ranch_eggs" && "$(qty "$freshrancher" fertilizer)" == "$ranch_fertilizer" ]]
+ python3 - "$supply" "$(query "$world.CoinSupply()")" <<'PY'
+import re,sys
+def supply(raw):
+    return list(map(int,re.search(r'v1\|([0-9]+)\|([0-9]+)\|([0-9]+)',raw).groups()))
+a,b=map(supply,sys.argv[1:])
+assert [y-x for x,y in zip(a,b)]==[29,0,29],(a,b)
+PY
+ trade freshrancher freshcraft parts 1 11
+ [[ "$(balance "$freshrancher")" == 18 && "$(balance "$freshcraft")" == 17 && "$(qty "$freshcraft" parts)" == "$craft_parts" ]]
+ echo "PASS managed hen, manure compost and actual Craftsman parts trade: paid corn 8, NPC gross 29, parts transfer 11; not net parity"
 fi

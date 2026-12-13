@@ -1,6 +1,6 @@
 import {createHash,randomBytes} from "node:crypto";
 import {playerRealm,activePlayerRealm} from "./player-realms.mjs";
-import {PLAYER_AUTH_CHAIN,PLAYER_AUTH_PURPOSE,verifyPlayerProof} from "./player-proof.mjs";
+import {PLAYER_AUTH_CHAIN,PLAYER_AUTH_PURPOSE,playerProofFailure} from "./player-proof.mjs";
 import {createRpc} from "../app/chain/gno-rpc.mjs";
 import {parseCharacter} from "../app/chain/character-v012.mjs";
 export const AUTH_CHALLENGE_TTL=300,PLAYER_SESSION_TTL=3600;
@@ -36,7 +36,8 @@ export async function finishPlayerAuth({nonce,origin,proof,environment,store,rea
  const k=key(environment,"challenge",nonce),raw=await store(["GET",k]);
  if(typeof raw!=="string")throw authFailure("CHALLENGE_EXPIRED","Challenge expired");
  const challenge=JSON.parse(raw);
- if(challenge.origin!==origin||!activePlayerRealm(challenge.realm)||!validWallet(challenge.wallet)||!verifyPlayerProof(proof,challenge))throw authFailure("PROOF_INVALID","Invalid wallet proof");
+ if(challenge.origin!==origin||!activePlayerRealm(challenge.realm)||!validWallet(challenge.wallet))throw authFailure("PROOF_INVALID","Invalid wallet proof");
+ const failure=playerProofFailure(proof,challenge);if(failure)throw authFailure(failure,"Invalid wallet proof");
  // Read the committed profile before atomically consuming the verified challenge.
  // Temporary RPC failures cannot burn a valid nonce; only one session can win.
  const character=await readCharacter(challenge.wallet,challenge.realm);

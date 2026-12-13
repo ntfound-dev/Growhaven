@@ -44,10 +44,11 @@ export function createPlayerAuthHandler({env=process.env,makeStore=()=>createPre
    const p=session?.character;
    return reply(200,{character:p?.wallet===body.wallet&&p.realm===playerRealm(body.world)?publicCharacter(p):null});
   }catch(error){
-   const invalid=["AUTH_INVALID","REALM_UNAVAILABLE","CHALLENGE_EXPIRED","PROOF_INVALID","CHALLENGE_USED","CHARACTER_MISSING"];
+   const invalid=["AUTH_INVALID","REALM_UNAVAILABLE","CHALLENGE_EXPIRED","PROOF_INVALID","PROOF_LEGACY","PROOF_DOCUMENT","PROOF_KEY_TYPE","PROOF_SIGNER","PROOF_HIGH_S","PROOF_SIGNATURE","PROOF_ENCODING","CHALLENGE_USED","CHARACTER_MISSING"];
    const reason=invalid.includes(error?.code)?error.code:error?.code==="PROFILE_UNAVAILABLE"?"PROFILE_UNAVAILABLE":"AUTH_UNAVAILABLE";
    console.warn("Player auth",body.op,reason);
    if(!invalid.includes(reason))return reply(503,{error:"Player verification is temporarily unavailable. Try again."});
+   if(reason==="PROOF_LEGACY")return reply(400,{code:"WALLET_UPDATE_REQUIRED",error:"Update Adena to version 1.24.0 or later."});
    return reply(400,{error:"Player verification could not be completed. Try a new challenge."});
   }
  };

@@ -9,9 +9,9 @@ export function mountPlayerVerification(root,{profile,account,enabled,world=()=>
  const same=(a,b)=>!!a&&!!b&&a.wallet===b.wallet&&a.id===b.id&&a.world===b.world;
  function paint(){
   section.hidden=!current;section.dataset.state=state;
-  note.textContent=menuText({idle:"identityPrompt",checking:"identityChecking",preparing:"identityPreparing",signing:"identitySigning",confirming:"identityConfirming",timeout:"identityTimeout",declined:"identityDeclined",unconfirmed:"identityUnconfirmed",verified:"identityVerified",failed:"identityFailed",ended:"identityEnded"}[state]??"identityPrompt");
+  note.textContent=menuText({idle:"identityPrompt",checking:"identityChecking",preparing:"identityPreparing",signing:"identitySigning",confirming:"identityConfirming",timeout:"identityTimeout",declined:"identityDeclined",update:"identityUpdateWallet",unconfirmed:"identityUnconfirmed",verified:"identityVerified",failed:"identityFailed",ended:"identityEnded"}[state]??"identityPrompt");
   const waiting=busy||["checking","preparing","signing","confirming"].includes(state);
-  button.textContent=menuText(["failed","timeout","declined","unconfirmed"].includes(state)?"identityRetry":"identityVerify");button.hidden=waiting||state==="verified";button.disabled=waiting||!current;
+  button.textContent=menuText(["failed","timeout","declined","unconfirmed","update"].includes(state)?"identityRetry":"identityVerify");button.hidden=waiting||state==="verified";button.disabled=waiting||!current;
   end.textContent=menuText("identityEnd");end.hidden=state!=="verified";end.disabled=busy||state!=="verified";section.setAttribute("aria-busy",String(waiting));
  }
  function sync(){const next=scope();if(!same(current,next)&&(current||next)){generation++;current=next;state="idle";}paint();}
@@ -34,6 +34,7 @@ export function mountPlayerVerification(root,{profile,account,enabled,world=()=>
    }else{await logout();if(stamp===generation&&same(target,scope()))state="ended";}
   }catch(error){if(stamp===generation&&same(target,scope())){
    if(error?.code==="SIGN_TIMEOUT")state="timeout";
+   else if(error?.code==="WALLET_UPDATE_REQUIRED")state="update";
    else if(error?.code==="SIGN_NOT_APPROVED")state="declined";
    else if(error?.code==="CONFIRM_FAILED"||state==="confirming"){
     // The response may have been lost after the session was created. Check it once;

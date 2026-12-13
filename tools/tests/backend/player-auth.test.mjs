@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {generateKeyPairSync,sign,ECDH} from "node:crypto";
-import {gnoKeyAddress,playerSignDoc,signBytes,verifyPlayerProof} from "../../../server/player-proof.mjs";
+import {gnoKeyAddress,playerSignDoc,signBytes,verifyPlayerProof,playerProofFailure} from "../../../server/player-proof.mjs";
 import {beginPlayerAuth,finishPlayerAuth,readPlayerSession,revokePlayerSession} from "../../../server/player-auth.mjs";
 import {SOCIAL_REALM} from "../../../server/social-identity.mjs";
 const order=BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141");
@@ -49,4 +49,14 @@ test("realm selection follows audited release gate and exact blockchain query",a
  await assert.rejects(readPlayerCharacter(wallet,WORLD_V015_REALM,rpc));assert.equal(calls.length,0);
  await assert.rejects(readPlayerCharacter(wallet,SOCIAL_REALM,rpc));assert.deepEqual(calls,[[SOCIAL_REALM,"CharacterProfile",wallet]]);
  await assert.rejects(beginPlayerAuth({wallet,origin,environment:"test",world:"v015",store:async()=>{throw Error("must not write");}}),/realm unavailable/);
+});
+
+test("Adena upstream public key vector derives the correct Gno address; legacy proof is rejected",()=>{
+ // Public test vector from onbloc/adena-wallet SDK arbitrary.utils.test.ts.
+ assert.equal(gnoKeyAddress(Buffer.from("A+FhNtsXHjLfSJk1lB8FbiL4mGPjc50Kt81J7EKDnJ2y","base64")),"g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5");
+ const expected={wallet,origin,data},proof=proofFor(expected);
+ assert.equal(playerProofFailure(proof,expected),null);
+ const legacy=structuredClone(proof);legacy.signed.msgs[0].value={signer:wallet,data:Buffer.from(data).toString("base64")};
+ assert.equal(playerProofFailure(legacy,expected),"PROOF_LEGACY");assert.equal(verifyPlayerProof(legacy,expected),false);
+ const changed=structuredClone(proof);changed.signed.msgs[0].value.origin="https://other.example";assert.equal(playerProofFailure(changed,expected),"PROOF_DOCUMENT");
 });

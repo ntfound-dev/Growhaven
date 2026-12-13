@@ -274,6 +274,7 @@ export const menuStrings=Object.freeze({
 "identityTimeout":["Adena hasn't returned your signature. Close the old Adena popup before trying again. You can keep playing.","Adena belum mengembalikan tanda tanganmu. Tutup popup Adena lama sebelum mencoba lagi. Kamu tetap bisa bermain."],
 "identityDeclined":["The message was not approved. Try again if you want.","Pesan belum disetujui. Kamu bisa mencoba lagi."],
 "identityUnconfirmed":["Your signature was received, but we couldn't confirm your account. Try again later or keep playing.","Tanda tangan diterima, tetapi akun belum berhasil dikonfirmasi. Coba lagi nanti atau lanjut bermain."],
+"identityUpdateWallet":["Update Adena to version 1.24.0 or later to verify your wallet. You can keep playing without verification.","Perbarui Adena ke versi 1.24.0 atau lebih baru untuk verifikasi wallet. Kamu tetap bisa bermain tanpa verifikasi."],
 "identityPleaseWait":["Checking…","Memeriksa…"],
 "socialChecking":["Checking accounts…","Memeriksa akun…"],
 "socialSomeUnavailable":["Some services are not available yet.","Beberapa layanan belum tersedia."],

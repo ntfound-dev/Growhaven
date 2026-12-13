@@ -33,3 +33,9 @@ test("a returned signature advances to server confirmation exactly once",async()
  await assert.rejects(verifyPlayerIdentity(walletAddress,{wallet,fetcher,onPhase:p=>phases.push(p)}),{code:"CONFIRM_FAILED"});
  assert.deepEqual(ops,["begin","finish"]);assert.deepEqual(phases,["preparing","signing","confirming"]);
 });
+
+test("legacy Adena proof is rejected before sending it to the server",async()=>{
+ const ops=[],wallet={SignArbitrary:async()=>({status:"success",code:0,data:{signed:{msgs:[{type:"sign/MsgSignData",value:{signer:walletAddress,data:btoa(challenge.data)}}]},signature:{}}})};
+ await assert.rejects(verifyPlayerIdentity(walletAddress,{wallet,fetcher:async(_url,opts)=>{ops.push(JSON.parse(opts.body).op);return response(challenge);}}),{code:"WALLET_UPDATE_REQUIRED"});
+ assert.deepEqual(ops,["begin"]);
+});

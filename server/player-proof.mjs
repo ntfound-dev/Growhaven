@@ -22,13 +22,19 @@ function strictBase64(value,length){
  if(typeof value!=="string"||value.length!==Math.ceil(length/3)*4)throw Error("Invalid proof bytes");
  const bytes=Buffer.from(value,"base64");if(bytes.length!==length||bytes.toString("base64")!==value)throw Error("Invalid proof encoding");return bytes;
 }
-export function verifyPlayerProof(proof,expected){
+// Only fixed diagnostic codes leave this verifier. Never log proof contents.
+export function playerProofFailure(proof,expected){
  try{
+  const message=proof?.signed?.msgs?.[0],value=message?.value;
+  if(message?.type==="sign/MsgSignData"&&value&&value.origin===undefined&&value.purpose===undefined)return "PROOF_LEGACY";
   const doc=playerSignDoc(expected),bytes=signBytes(doc);
-  if(!proof?.signed||!signBytes(proof.signed).equals(bytes)||proof.signature?.pubKey?.typeUrl!=="/tm.PubKeySecp256k1")return false;
+  if(!proof?.signed||!signBytes(proof.signed).equals(bytes))return "PROOF_DOCUMENT";
+  if(proof.signature?.pubKey?.typeUrl!=="/tm.PubKeySecp256k1")return "PROOF_KEY_TYPE";
   const key=strictBase64(proof.signature.pubKey.value,33),sig=strictBase64(proof.signature.signature,64);
-  if(gnoKeyAddress(key)!==expected.wallet||BigInt("0x"+sig.subarray(32).toString("hex"))>halfOrder)return false;
+  if(gnoKeyAddress(key)!==expected.wallet)return "PROOF_SIGNER";
+  if(BigInt("0x"+sig.subarray(32).toString("hex"))>halfOrder)return "PROOF_HIGH_S";
   const publicKey=createPublicKey({key:Buffer.concat([Buffer.from("3036301006072a8648ce3d020106052b8104000a032200","hex"),key]),format:"der",type:"spki"});
-  return verify("sha256",bytes,{key:publicKey,dsaEncoding:"ieee-p1363"},sig);
- }catch{return false;}
+  return verify("sha256",bytes,{key:publicKey,dsaEncoding:"ieee-p1363"},sig)?null:"PROOF_SIGNATURE";
+ }catch{return "PROOF_ENCODING";}
 }
+export function verifyPlayerProof(proof,expected){return playerProofFailure(proof,expected)===null;}

@@ -26,7 +26,7 @@ var airdropCampaigns [airdropCampaignLimit]airdropCampaign
 var airdropGrants [airdropCampaignLimit]avl.Tree
 var airdropCount int
 
-func validAirdropSnapshot(s string)bool{
+func validTokenomicsDigest(s string)bool{
  if len(s)!=64{return false}
  nonzero:=false
  for i:=0;i<len(s);i++{
@@ -38,7 +38,7 @@ func validAirdropSnapshot(s string)bool{
 }
 func createAirdrop(category int,budget,limit,opens,closes,now int64,snapshot string)(int,string){
  requireReady()
- if category<0||category>=len(airdropCategoryCaps)||airdropCount>=airdropCampaignLimit||launchAt<=0||opens<launchAt||opens<=now||closes<=opens||budget<=0||limit<=0||limit>budget||!validAirdropSnapshot(snapshot){return 0,"invalid campaign"}
+ if category<0||category>=len(airdropCategoryCaps)||airdropCount>=airdropCampaignLimit||launchAt<=0||opens<launchAt||opens<=now||closes<=opens||budget<=0||limit<=0||limit>budget||!validTokenomicsDigest(snapshot){return 0,"invalid campaign"}
  if budget>airdropCategoryCaps[category]-airdropCategoryReserved[category]{return 0,"category budget exceeded"}
  i:=airdropCount
  airdropCampaigns[i]=airdropCampaign{category:category,budget:budget,walletLimit:limit,opens:opens,closes:closes,snapshot:snapshot}

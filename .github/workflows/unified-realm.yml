@@ -10,6 +10,7 @@ on:
       - 'contracts/gno/modules/**/*.gno'
       - 'contracts/gno/grow/**'
       - 'tools/release/prepare/prepare-*-release.py'
+      - '!tools/release/prepare/prepare-tokenomics-release.py'
       - 'tools/release/prepare/stage-grow-dependency.sh'
       - 'tools/tests/contracts/gno/unified-realm_test.gno'
       - 'tools/tests/contracts/gno/unified-staking-local.sh'

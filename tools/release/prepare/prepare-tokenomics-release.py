@@ -40,6 +40,12 @@ def stage(dst):
             source=replace(source,"var saleGrants [8]avl.Tree","var saleGrants [9]avl.Tree")
             source=replace(source,"var saleAssigned [8]int64","var saleAssigned [9]int64")
             source=replace(source,'return isSalePool(name)||name=="player_rewards"','return isSalePool(name)||name=="player_rewards"||name=="airdrop"')
+            # Legacy fixture/import accounting remains isolated from new rounds.
+            # New investor grants cannot use the historical global-TGE endpoint.
+            source=replace(source,' if name=="public_presale"&&presalePrice>0{panic("paid presale only")}',' if name=="private_investor"{panic("use investor round")}\n if name=="public_presale"&&presalePrice>0{panic("paid presale only")}')
+            source=replace(source,' if amount>allocations[i].amount-saleAssigned[i]{return "sale allocation exhausted"}',' remaining:=allocations[i].amount-saleAssigned[i]\n if name=="private_investor"{remaining-=investorTotalAssigned}\n if amount>remaining{return "sale allocation exhausted"}')
+            source=replace(source,' if n>saleAssigned[i]-allocations[i].released{return 0,"sale accounting mismatch"}',' legacyReleased:=allocations[i].released\n if name=="private_investor"{legacyReleased-=investorTotalPaid}\n if legacyReleased<0||n>saleAssigned[i]-legacyReleased{return 0,"sale accounting mismatch"}')
+            source=replace(source,' return "v1|"+strconv.FormatInt(a.amount,10)+"|"+strconv.FormatInt(saleAssigned[i],10)+"|"+strconv.FormatInt(a.released,10)+"|"+strconv.FormatInt(a.amount-saleAssigned[i],10)',' assigned:=saleAssigned[i]\n if name=="private_investor"{assigned+=investorTotalAssigned}\n return "v1|"+strconv.FormatInt(a.amount,10)+"|"+strconv.FormatInt(assigned,10)+"|"+strconv.FormatInt(a.released,10)+"|"+strconv.FormatInt(a.amount-assigned,10)')
         elif filename=="reward-proof.gno":
             source=replace(source,PREFIX+"grow\"",REALM+"\"")
         elif filename=="conversion.gno":
@@ -60,6 +66,10 @@ def stage(dst):
     if not airdrop.startswith("package "+NAME+"\n"):
         raise ValueError("Incorrect airdrop package")
     (dst/"airdrop.gno").write_text(airdrop)
+    investor=(ROOT/"contracts/gno/tokenomics/investor.gno").read_text()
+    if not investor.startswith("package "+NAME+"\n"):
+        raise ValueError("Incorrect investor package")
+    (dst/"investor.gno").write_text(investor)
     (dst/"gnomod.toml").write_text(f'module = "{REALM}"\ngno = "0.9"\n')
     # Audit candidate write inventory and mint/burn sites after assembly.
     # Any new exported mutation must be explicitly reviewed here.
@@ -71,6 +81,7 @@ def stage(dst):
         "conversion.gno": ["OpenConversion","RegisterConversion","SettleConversion"],
         "allocations.gno": [],
         "airdrop.gno": ["CreateAirdrop","RegisterAirdropGrant","ClaimAirdrop","CloseAirdrop"],
+        "investor.gno": ["ProposeInvestorRegistrar","AcceptInvestorRegistrar","OpenInvestorRound","RegisterInvestorGrant","ClaimInvestorGrant","CloseInvestorRound"],
     }
     write_inventory={}
     for name,expected in expected_writes.items():
@@ -89,7 +100,7 @@ def stage(dst):
         broadcast_authorized=False,source_commit=subprocess.check_output(
             ["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),
         files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(dst.iterdir())},
-        blocked=["airdrop-signed-claims-and-scale","airdrop-eligibility-review","round-specific-investor-vesting","adaptive-rewards",
+        blocked=["airdrop-signed-claims-and-scale","airdrop-eligibility-review","investor-signed-tests-and-payment-verification","adaptive-rewards",
                  "burn-and-staking-policy","world-and-market-integration","migration-and-custody",
                  "signed-release-and-public-chain-verification"])
     (dst.parent/(dst.name+"-manifest.json")).write_text(json.dumps(manifest,indent=2)+"\n")
@@ -130,8 +141,10 @@ def tests(dst):
  if vested(inv,1000,1000+12*month)!=0||vested(inv,1000,1000+30*month)!=5000000*unit||vested(inv,1000,1000+48*month)!=10000000*unit{t.Fatal("investor vesting bounds")}''')
     source=replace(source," // Player reward grants never bypass the sale or category budgets.",
         " testAirdrop(t,a,b,c)\n // Player reward grants never bypass the sale or category budgets.")
+    source=replace(source," testAirdrop(t,a,b,c)"," testAirdrop(t,a,b,c)\n testInvestorRounds(t,a,b,c)")
     (dst/"token_test.gno").write_text(source)
     (dst/"airdrop_test.gno").write_text((ROOT/"contracts/gno/tokenomics/airdrop_test.gno").read_text())
+    (dst/"investor_test.gno").write_text((ROOT/"contracts/gno/tokenomics/investor_test.gno").read_text())
     manifest_path=dst.parent/(dst.name+"-manifest.json")
     manifest=json.loads(manifest_path.read_text())
     manifest["test_files"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(dst.glob("*_test.gno"))}

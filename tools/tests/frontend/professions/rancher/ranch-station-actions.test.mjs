@@ -43,3 +43,12 @@ test("management panel omits only routines reachable from the physical world",()
  assert.equal(ranchRoutineInWorld(point,data,"StartLivestockBreeding",[7,9]),false);
  assert.equal(ranchRoutineInWorld({zone:"annex"},data,"FeedLivestock",[7,"corn"]),false);
 });
+
+import {ranchStationBlock} from "../../../../../app/professions/rancher/ranch-station-actions.mjs";
+test("readiness gives a player-facing reason and rejects wrong station",()=>{
+ const choice=ranchStationChoices(hen,[7]).find(x=>x.command.action==="FeedLivestock"&&x.command.args[1]==="corn"),data={kind:"hen",animals:[animal("hen",7)]};
+ assert.equal(ranchStationBlock(hen,choice,data,{},now),"Need 1 corn");
+ assert.equal(ranchStationBlock(hen,choice,data,{corn:1},now),null);
+ data.animals[0].status.watered=0;assert.equal(ranchStationBlock(hen,choice,data,{corn:1},now),"Give water first");
+ assert.equal(ranchStationBlock({...hen,zone:"water"},choice,data,{corn:1},now),"Use the correct work station");
+});

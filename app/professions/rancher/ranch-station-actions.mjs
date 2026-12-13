@@ -25,40 +25,47 @@ export function ranchStationChoices(point,ids=[],hiveId=null,colonyId=null){
  }
  return choices;
 }
-// Fresh contract reads are required for every command. The final contract checks
-// capacity, cooldowns, ownership, stock and all remaining economic constraints.
-export function ranchStationReady(point,choice,data,stock,now){
+// Keep one eligibility decision for both the world HUD and transaction preflight.
+export function ranchStationBlock(point,choice,data,stock,now){
  const {action,args}=choice?.command??{};
- if(!data||!Number.isSafeInteger(now)||now<0)return false;
+ if(!point||!action||!Array.isArray(args)||!data||!Number.isSafeInteger(now)||now<0)return "Checking care";
  const has=(item,qty=1)=>Number(stock?.[item])>=qty;
+ const lacks=(item,qty=1)=>!has(item,qty)?"Need "+qty+" "+human(item):null;
+ const expected=ranchStationChoices(point,data.animals?.map(a=>a.id)??[],choice.hiveId,data.slots?.[point.slot]?.colony).some(c=>c.key===JSON.stringify([action,args])&&c.visual===choice.visual);
+ if(!expected)return "Use the correct work station";
  if(point.type==="apiary"){
-  if(data.kind!=="apiary")return false;
-  if(action==="FillApiaryWater")return point.zone==="water"&&data.water<12&&has("water");
+  if(data.kind!=="apiary")return "Checking hive";
+  if(action==="FillApiaryWater")return data.water>=12?"Water station full":lacks("water");
   const slot=data.slots?.[point.slot],c=slot?.status;
-  if(!c||slot.colony!==args?.[0]||slot.hive!==choice.hiveId||c.hive!==slot.hive)return false;
+  if(!c||slot.colony!==args[0]||slot.hive!==choice.hiveId||c.hive!==slot.hive)return "Colony changed";
   switch(action){
-   case "CollectHoney":return c.ready>0&&c.ready<=now&&!c.wax;
-   case "CollectBeeswax":return c.wax;
-   case "SmokeHive":return c.ready>0&&c.ready<=now&&c.smoke<c.ready&&has("wood");
-   case "FeedBeeColony":return !c.ready&&!c.wax&&!c.sick&&c.health>=40&&c.cleanliness>=25&&has("flower")&&(data.water>0||now<c.watered&&c.thirst<=35);
-   case "WaterBeeColony":return data.water>0&&(now>=c.watered||c.thirst>=35);
-   case "SupplementBeeColony":return c.hunger>0&&has("sugarSyrup");
-   case "CleanHive":return c.cleanliness<100;
-   case "TreatColony":return (c.sick||c.health<100)&&has("animalMedicine");
-   default:return false;
+   case "CollectHoney":return c.ready>0&&c.ready<=now&&!c.wax?null:"Honey not ready";
+   case "CollectBeeswax":return c.wax?null:"Beeswax not ready";
+   case "SmokeHive":return !c.ready||c.ready>now?"Honey not ready":c.smoke>=c.ready?"Already smoked":lacks("wood");
+   case "FeedBeeColony":return c.sick||c.health<40?"Treat colony first":c.cleanliness<25?"Clean hive first":c.ready||c.wax?"Collect produce first":data.water<=0&&(now>=c.watered||c.thirst>35)?"Refill apiary water":lacks("flower");
+   case "WaterBeeColony":return data.water<=0?"Refill apiary water":now<c.watered&&c.thirst<35?"Recently watered":null;
+   case "SupplementBeeColony":return c.hunger<=0?"Colony already fed":lacks("sugarSyrup");
+   case "CleanHive":return c.cleanliness>=100?"Hive already clean":null;
+   case "TreatColony":return !c.sick&&c.health>=100?"Colony healthy":lacks("animalMedicine");
+   default:return "Activity unavailable";
   }
  }
- if(data.kind!==point.kind)return false;
- if(action==="FillLivestockWater")return data.water<data.capacity&&has("water");
- const a=Number.isInteger(point.slot)?data.animals?.[point.slot]:data.animals?.find(a=>a.id===args?.[0]),c=a?.status;
- if(!a||a.id!==args?.[0]||a.price!==0||!c||c.legacy||c.kind!==point.kind)return false;
+ if(data.kind!==point.kind)return "Checking livestock";
+ if(action==="FillLivestockWater")return data.water>=data.capacity?"Trough full":lacks("water");
+ const a=Number.isInteger(point.slot)?data.animals?.[point.slot]:data.animals?.find(a=>a.id===args[0]),c=a?.status;
+ if(!a||a.id!==args[0])return "Animal changed";
+ if(a.price!==0)return "Animal listed for sale";
+ if(!c||c.legacy||c.kind!==point.kind)return "Enable care in Animal care";
  switch(action){
-  case "CollectHen":case "CollectCow":return !!ranchCollectionCommand(point,data,a.id,now);
-  case "FeedLivestock":return !c.ready&&!c.manure&&!c.sick&&c.health>=40&&c.thirst<=35&&now<c.watered&&now>=c.fed&&Object.hasOwn(livestockFeeds[point.kind],args[1])&&has(args[1],livestockFeeds[point.kind][args[1]]);
-  case "WaterLivestock":return data.water>0&&now>=c.watered;
-  case "CollectAnimalManure":return c.manure>0&&c.manure<=now&&c.amount>0;
-  case "CleanLivestock":return c.cleanliness<100&&!c.manure;
-  case "TreatLivestock":return (c.sick||c.health<100)&&has("animalMedicine");
-  default:return false;
+  case "CollectHen":case "CollectCow":return ranchCollectionCommand(point,data,a.id,now)?null:a.growth&&(a.growth.sex!=="female"||a.growth.stage!=="adult")?"Adult female required":!c.ready?"No production yet":"Produce not ready";
+  case "FeedLivestock":return c.sick||c.health<40?"Treat animal first":c.manure?"Collect manure first":c.ready?"Collect produce first":c.thirst>35||now>=c.watered?"Give water first":now<c.fed?"Recently fed":lacks(args[1],livestockFeeds[point.kind][args[1]]);
+  case "WaterLivestock":return data.water<=0?"Refill trough first":now<c.watered?"Recently watered":null;
+  case "CollectAnimalManure":return c.manure>0&&c.manure<=now&&c.amount>0?null:"Manure not ready";
+  case "CleanLivestock":return c.manure?"Collect manure first":c.cleanliness>=100?"Already clean":null;
+  case "TreatLivestock":return !c.sick&&c.health>=100?"Animal healthy":lacks("animalMedicine");
+  default:return "Activity unavailable";
  }
+}
+export function ranchStationReady(point,choice,data,stock,now){
+ return ranchStationBlock(point,choice,data,stock,now)===null;
 }

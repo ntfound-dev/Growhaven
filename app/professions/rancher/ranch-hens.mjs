@@ -1,6 +1,16 @@
 import {HEN_HOUSE,HEN_FEED,HEN_WATER,HEN_NESTS} from "./ranch-layout.mjs?v=ranch16";
 import {PREVIEW_EGGS,EGG_SCALE,EGG_OFFSETS,NEST_HEIGHT,NEST_RAMP_START,NEST_RAMP_END,henNestMotion,henRoutine,henYardTarget,henTroughSpot,careFlock} from "./ranch-hen-nest.mjs?v=ranch16";
 import {createHenDroppings,henDroppingPoint} from "./ranch-hen-droppings.mjs?v=ranch16";
+// Shared by yard and ramp. Accumulate actual travel, including short final steps.
+export function henStride(b,distance,yaw,dt){
+ const angle=yaw-b.g.rotation.y;
+ b.g.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*16));
+ b.phase=(b.phase+distance*10)%(Math.PI*2);
+ b.stride+=(Math.min(1,distance/Math.max(.001,dt)) - b.stride)*(1-Math.exp(-dt*22));
+ const step=.46*Math.sin(b.phase)*b.stride;
+ b.feet[0].rotation.x=step;b.feet[1].rotation.x=-step;
+ return Math.abs(step)*.065;
+}
 const clamp=v=>Math.max(0,Math.min(100,v));
 export function createHenState(i){return {hunger:[45,36,62][i],thirst:[25,62,40][i],sick:false,last:0,action:null,until:0,eggAt:0,eggs:PREVIEW_EGGS};}
 export function henStatus(h,t){
@@ -56,7 +66,7 @@ export function buildChickenCoop(T,root,block){
   for(const side of [-1,1]){shape(head,0x302b25,side*.126,.12,.10,.028,.035,.026);wings.push(shape(body,dark,side*.22,.38,-.02,.13,.19,.27));}
   for(let j=0;j<3;j++)shape(head,0xb84e3f,0,.25+j%2*.04,-.05+j*.065,.065,.10,.055);
   const feet=[-1,1].map(side=>{const leg=group(body,side*.10,.21,0);shape(leg,0xd5a34b,0,-.09,0,.035,.12,.035);shape(leg,0xd5a34b,0,-.19,.05,.085,.025,.095);return leg;});
-  return {g,body,head,wings,feet,n,i,nest:{x:n.x,z:11.9,phase:"yard"},dropAt:8+i*4,squatUntil:0};
+  return {g,body,head,wings,feet,n,i,phase:i,stride:0,dip:0,nest:{x:n.x,z:11.9,phase:"yard"},dropAt:8+i*4,squatUntil:0};
  });
  let preview=false,samples=[],assets=[],start=null,now=0,flock=null,flockUntil=0,liveCare=null;
  function setLiveCare(data){liveCare=data;}
@@ -74,16 +84,29 @@ export function buildChickenCoop(T,root,block){
    const target=routine==="eat"?HEN_FEED:routine==="drink"?HEN_WATER:null;
    if(b.nest.phase==="yard"){b.nest.x=b.g.position.x;b.nest.z=b.g.position.z;}
    const nest=henNestMotion(b.nest,b.n,routine==="brood",dt);
-   if(nest){b.g.position.set(nest.x,nest.y,nest.z);b.g.rotation.y=nest.yaw;b.body.position.y=nest.brood?-.17:.025*Math.abs(Math.sin(now*12));b.head.position.y=.54;b.head.rotation.x=nest.brood?.14+.035*Math.sin(now*2):.06;b.feet.forEach((l,j)=>{l.visible=!nest.brood;l.rotation.x=nest.walking?.38*Math.sin(now*12+j*Math.PI):0;});continue;}
-   b.g.position.y=0;b.feet.forEach(l=>l.visible=true);
+   if(nest){
+    const travel=Math.hypot(nest.x-b.g.position.x,nest.z-b.g.position.z);
+    const bob=henStride(b,travel,nest.yaw,dt);
+    b.g.position.set(nest.x,nest.y,nest.z);
+    b.body.position.y=nest.brood?-.17:bob;
+    b.dip=0;b.head.position.y=.54;b.head.rotation.x=nest.brood?.14+.035*Math.sin(now*2):.06;
+    b.feet[0].visible=b.feet[1].visible=!nest.brood;
+    continue;
+   }
+   b.g.position.y=0;b.feet[0].visible=b.feet[1].visible=true;
    if(preview&&!flock&&routine==="walk"&&now>=b.dropAt){const spot=henDroppingPoint(b.g.position.x,b.g.position.z,b.g.rotation.y);if(spot){litter.drop(spot);b.squatUntil=now+.48;b.dropAt=now+18+i*3;}}
    if(!flock&&now<b.squatUntil){b.body.position.y=-.075;b.head.rotation.x=.10;b.feet.forEach(l=>l.rotation.x=-.20);continue;}
    const destination=target?henTroughSpot(target,i):routine==="rest"?{x:b.g.position.x,z:b.g.position.z}:henYardTarget(now,i);
    const dx=destination.x-b.g.position.x,dz=destination.z-b.g.position.z,dist=Math.hypot(dx,dz),step=Math.min(1,dist<.04?1:1.8*dt/dist);
    b.g.position.x+=dx*step;b.g.position.z+=dz*step;
-   if(dist>.07)b.g.rotation.y=Math.atan2(dx,dz);else if(target)b.g.rotation.y=Math.PI;
-   const peck=target&&dist<.10,down=peck?(routine==="drink"?.86+.14*Math.sin(now*5):.84+.20*Math.sin(now*10)):0;b.head.position.y=.54-(peck?.14:0);b.head.rotation.x=peck?down:.12*Math.sin(now*3+i);b.body.position.y=routine==="rest"?-.10:dist>.1?.035*Math.abs(Math.sin(now*12)):0;
-   b.feet.forEach((l,j)=>l.rotation.x=dist>.06?.46*Math.sin(now*12+j*Math.PI):0);
+   const heading=dist>.07?Math.atan2(dx,dz):target?Math.PI:b.g.rotation.y;
+   const bob=henStride(b,dist*step,heading,dt);
+   const peck=target&&dist<.10&&Math.cos(b.g.rotation.y)<-.85;
+   b.dip+=((peck?1:0)-b.dip)*(1-Math.exp(-dt*14));
+   const down=routine==="drink"?.86+.14*Math.sin(now*5+i):.84+.20*Math.sin(now*10+i);
+   b.head.position.y=.54-.14*b.dip;
+   b.head.rotation.x=.12*Math.sin(now*3+i)*(1-b.dip)+down*b.dip;
+   b.body.position.y=routine==="rest"?-.10:bob;
   }
   contents[0].visible=food;contents[1].visible=water;
  }

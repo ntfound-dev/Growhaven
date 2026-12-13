@@ -117,7 +117,7 @@ test("Both cattle gates close physically and reopen without obstructing the door
 });
 
 import {HEN_STATIONS,HEN_NESTS,CHICKEN_GATE,henWorkTarget} from "../../../../../app/professions/rancher/ranch-layout.mjs";
-import {createHenState,henStatus,henCare} from "../../../../../app/professions/rancher/ranch-hens.mjs";
+import {createHenState,henStatus,henCare,henStride} from "../../../../../app/professions/rancher/ranch-hens.mjs";
 test("Chicken coop has accessible feed, water and three separate nests",()=>{
  const solids=ranchColliders();
  for(const s of HEN_STATIONS)assert.equal(blocked(s.x,s.z,solids,PLAYER_RADIUS),false);
@@ -254,4 +254,16 @@ test("Cow resumes trough contact smoothly after interrupted milking at 30/60/120
   phases.push(m.phase);
  }
  assert.ok(Math.max(...phases)-Math.min(...phases)<1e-6);
+});
+
+test("Hen steps follow distance, turn across the yaw seam and settle at rest",()=>{
+ for(const hz of [30,60,120]){
+  const b={phase:0,stride:0,g:{rotation:{y:Math.PI-.1}},feet:[{rotation:{}},{rotation:{}}]};
+  for(let n=0;n<hz;n++)henStride(b,.5/hz,-Math.PI+.1,1/hz);
+  assert.ok(Math.abs(b.phase-5)<1e-6);
+  assert.ok(Math.abs(b.g.rotation.y-Math.PI-.1)<1e-6);
+  assert.equal(b.feet[0].rotation.x,-b.feet[1].rotation.x);
+  for(let n=0;n<hz;n++)henStride(b,0,0,1/hz);
+  assert.ok(Math.abs(b.feet[0].rotation.x)<1e-6);
+ }
 });

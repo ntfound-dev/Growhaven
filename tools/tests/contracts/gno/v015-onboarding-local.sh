@@ -1192,4 +1192,45 @@ PY
  [[ "$(qty "$freshchef" bread)" == 0 && "$(balance "$freshchef")" == 54 ]]
  [[ "$(query "$world.CoinSupply()")" == "$chef_supply" ]]
  echo "PASS Chef paid replacement ingredients and self-consumed one meal; cash=54 (not net profit)"
+
+ # Compare cheaper valid feed alternatives rather than treating wheat as
+ # the minimum replacement bill. Corn is an actual NPC input, not a grant.
+ IFS='|' read -r version corn_qty corn_cost rest <<<"$(quote hen_corn 'RancherEconomyQuote("hen","corn")' | cut -f2)"
+ [[ "$version" == v1 && "$corn_qty" == 1 && "$corn_cost" == 8 ]]
+ ranch_wood="$(qty "$freshrancher" wood)"
+ tx freshrancher "$world" GatherWood
+ [[ "$(qty "$freshrancher" wood)" == "$((ranch_wood+2))" ]]
+ tx freshrancher "$world" SellProduce -args wood -args 2
+ [[ "$(balance "$freshrancher")" == 8 && "$(qty "$freshrancher" wood)" == "$ranch_wood" ]]
+ corn_before="$(qty "$freshrancher" corn)"
+ tx freshrancher "$world" BuySupply -args corn -args 1
+ [[ "$(balance "$freshrancher")" == 0 && "$(qty "$freshrancher" corn)" == "$((corn_before+1))" ]]
+ echo "PASS Rancher can fund one cheaper hen corn input after two wood sales; no cash reserve remains"
+
+ # Actual free-starter Farmer harvest, followed by a recurring Chef input
+ # purchase and meal. Preserve at least one wheat seed purchase in cash.
+ supply="$(query "$world.CoinSupply()")"
+ farmer_wheat="$(qty "$freshfarmer" wheat)"
+ tx freshfarmer "$world" PlantLandCrop -args 0 -args wheat
+ tx freshfarmer "$world" Water -args 0
+ sleep 60
+ tx freshfarmer "$world" HarvestWheatWithStraw -args 0
+ (( $(qty "$freshfarmer" wheat) - farmer_wheat >= 2 ))
+ [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+ trade freshchef freshfarmer wheat 2 13
+ [[ "$(balance "$freshfarmer")" == 19 && "$(balance "$freshchef")" == 41 ]]
+ chef_wheat="$(qty "$freshchef" wheat)"
+ tx freshchef "$world" StartRecipe -args 0 -args bread
+ sleep 46
+ tx freshchef "$world" FinishMeal -args 0
+ [[ "$(qty "$freshchef" wheat)" == "$((chef_wheat-2))" && "$(qty "$freshchef" bread)" == 1 ]]
+ tx freshchef "$world" SetCafeMenu -args bread -args 15
+ tx freshfarmer "$world" BuyCafeMeal -args "$freshchef" -args bread -args 15
+ tx freshfarmer "$world" EatFood -args bread
+ [[ "$(balance "$freshfarmer")" == 4 && "$(balance "$freshchef")" == 56 ]]
+ [[ "$(qty "$freshfarmer" bread)" == 0 && "$(qty "$freshchef" bread)" == 0 ]]
+ [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+ echo "PASS recurring P2P wheat-to-bread cycle: Farmer retains 4 Coin, Chef direct margin 2 Coin, no issuance"
+ # The example is not a price recommendation: NPC bread sale at 30
+ # remains a better alternative if available, and care/time are excluded.
 fi

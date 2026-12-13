@@ -125,6 +125,17 @@ func npcCoinEarned(f *farm,now int64)int{
  if f.cafe.day==now/86400+1{earned+=f.cafe.npcRevenue}
  return earned
 }
+// World ceiling scales with registered farms, not a fixed first-four-Chefs
+// race. Each real owner still has the independent 60-Coin Cafe cap and
+// shared 240-Coin NPC gross cap. FarmCount is bounded by maxBalance; int64
+// safely accommodates even 1 billion farms without scanning player state.
+// The former 240-Coin ceiling is retained as the small-world minimum;
+// it cannot pay unclaimed owners or override a per-wallet allowance.
+func cafeWorldDailyBudget()int64{
+ limit:=int64(total)*int64(cafeNPCDailyCoinLimit)
+ if limit<int64(cafeGlobalDailyBudget){return int64(cafeGlobalDailyBudget)}
+ return limit
+}
 // Shared admission/payment budget check. Queue tickets do not reserve funds;
 // service always revalidates the current budget before issuing Coin.
 func cafeNPCBudgetAvailable(f *farm,price int,now int64)bool{
@@ -132,9 +143,9 @@ func cafeNPCBudgetAvailable(f *farm,price int,now int64)bool{
  day:=now/86400+1
  count,revenue:=0,0
  if f.cafe.day==day{count=f.cafe.npcCount;revenue=f.cafe.npcRevenue}
- paid:=0
+ paid:=int64(0)
  if cafeBudgetDay==day{paid=cafeBudgetPaid}
- return count<cafeNPCDailyLimit&&price<=cafeNPCDailyCoinLimit-revenue&&price<=cafeGlobalDailyBudget-paid
+ return count<cafeNPCDailyLimit&&price<=cafeNPCDailyCoinLimit-revenue&&int64(price)<=cafeWorldDailyBudget()-paid
 }
 func npcCoinRemaining(f *farm,now int64)int{
  remaining:=npcDailyCoinLimit-npcCoinEarned(f,now)

@@ -129,7 +129,31 @@ func LocalTestEconomyTradeSnapshot(owner address,item string)string{
  bought,sold:=quotas(f,time.Now().Unix())
  return economyQuoteFields([]int{f.coins,f.locked,*n,bought,sold,f.orderReserved})
 }
+// Separate disposable fixture for aggregate Cafe capacity; never registers
+// synthetic owners or modifies the production manifest.
+func localTestCafeScale(){
+ oldTotal,oldIssued,oldDay,oldPaid:=total,issuedCoin,cafeBudgetDay,cafeBudgetPaid
+ defer func(){total=oldTotal;issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
+ total=5;cafeBudgetDay=0;cafeBudgetPaid=0
+ if cafeWorldDailyBudget()!=300{panic("five-farm Cafe ceiling")}
+ for i:=0;i<5;i++{
+  f:=&farm{profession:"Chef",bread:3}
+  f.cafe.open=true;f.cafe.prices[cafeItemIndex("bread")]=30
+  if serveCafeNPC(f,"bread",30,300000)!=""||serveCafeNPC(f,"bread",30,300120)!=""{panic("each Chef receives its own bounded allowance")}
+  if f.coins!=60||f.bread!=1||npcCoinRemaining(f,300120)!=180||serveCafeNPC(f,"bread",30,300240)==""{panic("owner daily cap remains")}
+ }
+ if cafeBudgetPaid!=300||issuedCoin!=oldIssued+300{panic("aggregate Cafe conservation")}
+ extra:=&farm{profession:"Chef",bread:1}
+ extra.cafe.open=true;extra.cafe.prices[cafeItemIndex("bread")]=30
+ if cafeNPCBudgetAvailable(extra,30,300240)||serveCafeNPC(extra,"bread",30,300240)==""||extra.bread!=1||extra.coins!=0||issuedCoin!=oldIssued+300{panic("aggregate cap rejection")}
+ if !cafeNPCBudgetAvailable(extra,30,345600)||serveCafeNPC(extra,"bread",30,345600)!=""||cafeBudgetPaid!=30{panic("aggregate UTC reset")}
+ total=1000000
+ if cafeWorldDailyBudget()!=60000000{panic("million-farm bound")}
+ total=maxBalance
+ if cafeWorldDailyBudget()!=int64(maxBalance)*60{panic("int64 maximum-farm bound")}
+}
 func LocalTestNPCEconomy(cur realm){
+ localTestCafeScale()
  oldIssued,oldDay,oldPaid:=issuedCoin,cafeBudgetDay,cafeBudgetPaid
  defer func(){issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
  cafeBudgetDay=0;cafeBudgetPaid=0

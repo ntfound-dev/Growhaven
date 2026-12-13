@@ -27,6 +27,9 @@ def patch_economy(target):
     replace(target,"profession.gno"," *count-=n; f.coins+=n*price;issueCoin(n*price)"," *count-=n; f.coins+=n*price;issueCoin(n*price);recordNPCCommodityRevenue(f,n*price,now)")
     replace(target,"profession.gno",'must(sellProduce(f,"wheat",n,now))','if limit:=npcCoinRemaining(f,now)/npcPrice("wheat",false);n>limit{n=limit};must(sellProduce(f,"wheat",n,now))')
     replace(target,"v01-cafe.gno","func cafeNPCPriceCap(item string)int{","func baseCafeNPCPriceCap(item string)int{")
+    replace(target,"v01-cafe.gno","var cafeBudgetPaid int\n","var cafeBudgetPaid int64\n")
+    replace(target,"v01-cafe.gno","cafeBudgetPaid=paid+price","cafeBudgetPaid=paid+int64(price)")
+    replace(target,"v01-cafe.gno","strconv.Itoa(cafeGlobalDailyBudget-paid)","strconv.FormatInt(cafeWorldDailyBudget()-paid,10)")
     replace(target,"v01-cafe.gno",'count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||revenue+price>cafeNPCDailyCoinLimit||paid+price>cafeGlobalDailyBudget||f.coins+f.locked>maxBalance-price','price>cafeNPCPriceCap(item)||!cafeNPCBudgetAvailable(f,price,now)')
     replace(target,"v01-cafe.gno",' day:=now/86400+1;count:=f.cafe.npcCount;if f.cafe.day!=day{count=0}\n if slot<0||now<f.cafe.nextArrival||count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance',' if slot<0||now<f.cafe.nextArrival||!cafeNPCBudgetAvailable(f,price,now)||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance')
     # Candidate crop terms are the single source for named crops. Basic

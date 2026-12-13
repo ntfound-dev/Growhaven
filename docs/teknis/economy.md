@@ -560,6 +560,23 @@ Next evaluate a small serving using one wheat with proportionate satiety and a v
 
 Frontend run [49066690064](https://github.com/ntfound-dev/Growhaven/actions/runs/49066690064) passed 600/600 including workshop batch selection; API and Backend passed, Browser V0.1.3 passed, general Browser remained active. Signed apiary run [49066050714](https://github.com/ntfound-dev/Growhaven/actions/runs/49066050714) was still active; unsigned preflight failed with read-only Onyx status timeout after retry. Do not infer a contract failure from that network timeout.
 
+### 14.21 First-sale financing versus smaller portions
+
+Executed the standalone economy-first-meal.py diagnostic locally against signed artifact 16652669513. It covers 32 affordability cases (four production routes, four bread prices and two modeled care costs), two Chef self-consumption cases and two hypothetical half portions. It does not add a recipe or change the economy. Each route starts with 20 Coin, excludes starter gifts, purchases replacement materials, completes one healthy batch and sells the output at the reference NPC price. Craftsman gathers two wood before parts production; zero cash material cost does not mean zero labor or wood opportunity cost.
+
+| Route | Cash after first sale, with 1 Coin modeled care | Maximum meal before first sale | Maximum meal after first sale |
+| --- | ---: | ---: | ---: |
+| Farmer | 27 | 15 | 22 |
+| Rancher hen | 37 | 11 | 28 |
+| Rancher cow | 35 | 3 | 18 |
+| Craftsman | 29 | 19 | 28 |
+
+The maximum preserves the next batch's replacement inputs plus one modeled Coin care. A Chef first selling bread at 30 has 35 Coin; producing and consuming the next loaf costs 15 including illustrative care, leaving 20, enough to repeat. This assumes successful immediate NPC sale and available quota, no gas, healthy output and sufficient needs to complete work; it is not a signed trace or guarantee for a hungry or low-demand player.
+
+A hypothetical one-wheat portion restoring 15 satiety at price 8 or 9 leaves 12 or 11 Coin, sufficient for one hen input and modeled care. Two such portions restore the same satiety as bread but cost 16 or 18, leaving 4 or 2 Coin. With a seven-Coin NPC wheat input the direct Chef margin is only one or two Coin before other costs. With two wheat traded for 13 the two-portion direct margin is three or five before other costs. Do not add this item solely because a single serving is affordable; compare total nutrition, transaction fees and demand.
+
+Prefer a voluntary first-sale guidance path and a clearly stated input reserve before introducing new recipes or subsidies. A new player's free starter supplies remain available; this diagnostic intentionally does not depend on them. Preserve existing recovery, market and profession rules. No CI retrigger or production deployment is required for this standalone analysis.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

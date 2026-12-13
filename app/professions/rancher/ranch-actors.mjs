@@ -37,7 +37,7 @@ export function createRanchActors(T,root){
   for(const x of [-.39,.39])for(const z of [-.66,.55]){
    const leg=group(body,x,.78,z);shape(leg,white,0,-.19,0,.15,.44,.17,cylinder);shape(leg,dark,0,-.51,.025,.14,.34,.16,cylinder);shape(leg,0x413a34,0,-.705,.044,.30,.15,.32,cube);legs.push(leg);
   }
-  shape(body,pink,0,.61,-.46,.25,.18,.31);for(const x of [-.12,.12])for(const z of [-.55,-.34])shape(body,pink,x,.44,z,.043,.11,.044,cylinder);
+  shape(body,pink,0,.61,-.40,.40,.18,.32);for(const x of [-.335,.335])for(const z of [-.49,-.28])shape(body,pink,x,.465,z,.043,.16,.044,cylinder);
   const tail=group(body,0,1.14,-1.04);shape(tail,dark,0,-.26,-.09,.042,.31,.045,cylinder);shape(tail,dark,0,-.54,-.12,.10,.13,.07);
   const bell=shape(neck,0xc59a4a,0,-.31,-.02,.105,.13,.09,cylinder);
   const label=new T.Sprite(statusMaterial("hungry"));label.position.set(0,2.1,0);label.scale.set(1.55,.48,1);label.visible=false;g.add(label);
@@ -55,6 +55,7 @@ export function createRanchActors(T,root){
   for(const c of cows){if(!c.g.visible)continue;const q=preview?sampleCowPose(samples[c.i],elapsed,c.i):cowLife(elapsed,c.i,false),w=elapsed+c.i,care=liveCare?.animals?.[c.i]?.status;
    if(!preview){const valid=care&&!care.legacy;const fed=valid&&care.fed>Date.now()/1000,water=(liveCare?.water??0)>0;if(q.state==="eat"&&!fed||q.state==="drink"&&!water){Object.assign(q,{state:"idle",x:0,z:0,pitch:0,chew:0,blend:0});}if(valid&&care.sick)Object.assign(q,{state:"sick",sick:1,energy:.3,x:0,z:0,pitch:.27,chew:0});}
    const milking=workingSlot===c.i&&workBlend>0;const contact=milking?null:troughContact(q.state,q.blend),pose=milking?{x:0,z:-workBlend,pitch:0}:contact??q,ill=milking||contact?0:q.sick;
+   c.g.rotation.y=milking?Math.PI*.5*workBlend:0;
    c.g.position.set(c.s.x+pose.x,0,c.s.z+pose.z);
    c.body.position.y=-ill*.24;c.body.rotation.z=.055*ill*Math.sin(w);c.torso.scale.y=.62*(1+.025*Math.sin(w*1.7));
    c.neck.rotation.x=pose.pitch+(contact?0:.025*Math.sin(w*1.1));c.head.rotation.y=contact?0:q.state==="hungry"?.16*Math.sin(w*3):.035*Math.sin(w);

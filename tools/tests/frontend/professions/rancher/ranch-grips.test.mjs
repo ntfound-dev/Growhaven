@@ -1,3 +1,4 @@
+import {buildFarmWorkProps} from "../../../../../app/player/farm-work-props.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
@@ -90,4 +91,33 @@ test("Cancel while an egg is in flight returns every egg to its nest",()=>{
  grips.clear();props.hide();
  assert.equal(tray.visible,false);
  assert.deepEqual(nest.children.map(e=>e.position),homes);
+});
+
+for(const hz of [30,60,120])test("Milk grip, pail base and release at "+hz+" Hz",()=>{
+ const rig=setup(),{player,body,grips,hands,sounds}=rig;
+ const {milkPail}=buildFarmWorkProps({T,...createSceneMeshes(T),...rig});
+ player.position.set(1.75,0,-15.65);
+ const start=player.position.clone(),service={x:2.07,y:.44,z:-13.76};
+ const shoulders=rig.arms.map(a=>a.position.clone());
+ const sides=new Set();
+ for(let n=0;n<=3.4*hz;n++){
+  const t=n/hz,pose=ranchWorkPose("milk",t);
+  body.rotation.x=pose.lean;body.position.y=pose.lower;
+  const side=grips.milk(service,milkPail,t,3.4);
+  if(side<0)continue;
+  sides.add(side);
+  const base=milkPail.localToWorld(new T.Vector3(0,-.215,.04));
+  assert.ok(base.distanceTo(new T.Vector3(1.47,0,-13.73))<1e-6);
+  const palm=world(hands[side]);
+  assert.ok(Math.abs(palm.x-(1.365+(side?.105:-.105)))<.025);
+  assert.ok(Math.abs(palm.z+13.635)<.055);
+ }
+ assert.equal(sides.size,2);
+ assert.equal(sounds.length,8);
+ grips.milk(service,milkPail,1.5,3.4);
+ grips.clear();
+ rig.arms.forEach((arm,i)=>assert.ok(arm.position.equals(shoulders[i])));
+ assert.equal(body.position.y,0);
+ assert.ok(player.position.equals(start));
+ assert.equal(body.position.z,0);
 });

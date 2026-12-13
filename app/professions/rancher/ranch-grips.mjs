@@ -4,10 +4,11 @@ const ease=t=>{const v=Math.min(1,Math.max(0,t));return v*v*(3-2*v);};
 
 // All offsets live under the visual rig. Position, collision and inventory
 // continue to belong to the scene controllers.
-export function createRanchGrips(T,{body,hands,reach,cue}){
+export function createRanchGrips(T,{body,hands,arms,legs,knees,reach,cue}){
  const point=new T.Vector3(),slot=new T.Vector3(),origin=new T.Vector3();
  const yaw=new T.Quaternion(),up=new T.Vector3(0,1,0);
- let nest=null,offset=false,lastMarker=-1;
+ let milking=false,nest=null,offset=false,lastMarker=-1;
+ const shoulderRest=arms.map(a=>a.position.clone());
  const originalOrder=body.rotation.order;
  function align(x,z,angle,blend){
   body.parent.worldToLocal(origin.set(x,0,z));
@@ -22,6 +23,10 @@ export function createRanchGrips(T,{body,hands,reach,cue}){
   if(tilt)prop.rotateX(tilt);
  }
  function clear(){
+  if(milking){
+   arms.forEach((arm,i)=>{arm.position.copy(shoulderRest[i]);legs[i].rotation.x=knees[i].rotation.x=0;});
+   body.position.y=0;milking=false;
+  }
   if(nest)for(const egg of nest.children)if(egg.userData.home)egg.position.copy(egg.userData.home);
   if(offset){body.position.x=body.position.z=0;body.rotation.order=originalOrder;}
   nest=null;offset=false;lastMarker=-1;
@@ -70,6 +75,36 @@ export function createRanchGrips(T,{body,hands,reach,cue}){
   // The bundle is mounted on the left arm. The opposite hand braces it.
   reach(1,prop.localToWorld(point.set(.13,0,0)),blend);
  }
+ function milk(service,pail,t,duration){
+  // The cow turns broadside at the rear service point.
+  const x=service.x-.705,z=service.z+.125;
+  const ground=workEnvelope(t-.15,duration-.3,.53);
+  const settle=workEnvelope(t,duration,.65);
+  align(x+.04,z-.67,0,settle);
+  milking=true;
+  body.rotation.x=0;
+  body.position.y=-.44*settle;
+  for(let i=0;i<2;i++){
+   const shoulder=arms[i].position.copy(shoulderRest[i]);
+   shoulder.x*=1-.24*settle;shoulder.z+=.19*settle;shoulder.y-=.07*settle;
+   legs[i].rotation.x=-1.44*settle;knees[i].rotation.x=2.88*settle;
+  }
+  const wave=Math.sin(t*12);
+  for(let i=0;i<2;i++){
+   point.set(x+(i?.105:-.105),service.y-.025+(i?wave:-wave)*.028,z);
+   reach(i,point,ground);
+  }
+  hands[1].getWorldPosition(point);
+  // Handle apex and base sit respectively .175 above and .215 below the pivot.
+  point.y-=.175;point.z-=.04;
+  point.lerp(slot.set(x+.105,.215,z-.135),ground);
+  pail.position.copy(pail.parent.worldToLocal(point));
+  pail.parent.getWorldQuaternion(pail.quaternion).invert();
+  if(ground!==1)return -1;
+  const stroke=Math.floor((t*12+Math.PI/2)/Math.PI);
+  if(stroke!==lastMarker){lastMarker=stroke;cue("milk");}
+  return stroke%2;
+ }
  function hive(cap,frame,u){
   if(!cap)return;
   const blend=workEnvelope(u,1,.115);
@@ -91,5 +126,5 @@ export function createRanchGrips(T,{body,hands,reach,cue}){
   const marker=u>=.86?2:u>=.36&&frame?1:u>=.14?0:-1;
   if(marker>lastMarker){lastMarker=marker;cue(marker===1?"honey":"wood");}
  }
- return {collect,feed,hive,clear};
+ return {collect,feed,hive,milk,clear};
 }

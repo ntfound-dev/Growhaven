@@ -773,26 +773,20 @@ function canUseHome(){return !!currentRoom&&!currentRoom.warehouse&&!homeBusy()&
 async function restAtSeat(action,args){if(!canUseHome()||chainWorld?.state().busy||chainWorld?.state().pending)return;clearInput();vx=vz=0;const pose={room:currentRoom,entering:0,leaving:0,hold:4,settled:false,confirmed:false,startYaw:body.rotation.y};seatScene=pose;notify("Taking a break…");ui();try{await chainWorld.actCommand({action,args},{onConfirmed:()=>{pose.confirmed=true;}});}finally{pose.settled=true;if(!pose.confirmed)pose.hold=0;}}
 async function sleepAtBed(){const h=currentRoom,s=chainWorld?.state();if(!h||h.warehouse||homeBusy()||s?.busy||s?.pending||!s?.snapshot?.claimed||Math.hypot(player.position.x-(h.x-.65),player.position.z-(h.z-1.6))>=1.45)return;clearInput();vx=vz=0;const pose={room:h,remaining:5,elapsed:0,startYaw:body.rotation.y,settled:false,confirmed:false};sleepScene=pose;notify("Going to sleep…");ui();try{await chainWorld.actCommand({action:"Recover",args:["sleep"]},{onConfirmed:()=>{pose.confirmed=true;}});}finally{pose.settled=true;if(!pose.confirmed)pose.remaining=0;}}
 
-const pailPoint=new T.Vector3();
-const ranchGrips=createRanchGrips(T,{body,hands,reach,cue});
+const ranchGrips=createRanchGrips(T,{body,hands,arms,legs,knees,reach,cue});
 function tendAnimals(w,source,service){
  const u=w.t/w.duration;
  if(w.action==="eggs"){
   ranchGrips.collect(ranchScene.nestEggs[w.point.slot??1],source,u);
  }else if(w.action==="milk"&&service){
-  const ground=workEnvelope(w.t-.15,w.duration-.3,.53);
-  for(let i=0;i<2;i++){
-   contact.copy(service);contact.z+=(i?1:-1)*.105;contact.y+=.042*Math.sin(w.t*12+i*Math.PI);
-   reach(i,contact,ground);
-  }
-  tools.getWorldPosition(pailPoint);
-  pailPoint.lerp(contact.set(service.x,.23,service.z),ground);
-  milkPail.position.copy(tools.worldToLocal(pailPoint));
-  tools.getWorldQuaternion(milkPail.quaternion).invert();
-  if(ground===1&&Math.floor(w.t*12)>w.particleStep){
-   w.particleStep=Math.floor(w.t*12);
+  const side=ranchGrips.milk(service,milkPail,w.t,w.duration);
+  if(side>=0&&Math.floor(w.t*24)>w.particleStep){
+   w.particleStep=Math.floor(w.t*24);
    const drop=particles.find(p=>!p.m.visible);
-   if(drop){drop.from.set(service.x,.42,service.z+(w.particleStep%2?.1:-.1));drop.to.set(service.x,.27,service.z);
+   if(drop){
+    hands[side].getWorldPosition(drop.from);drop.from.y-=.045;
+    milkPail.localToWorld(drop.to.set(0,.046,.04));
+    drop.m.position.copy(drop.from);
     drop.kind="milk";drop.age=0;drop.life=.14;drop.m.material=mat(0xfff6dd);drop.m.scale.set(.4,1.7,.4);drop.m.visible=true;}
   }
  }else if(w.action==="feed"&&source){
@@ -801,7 +795,7 @@ function tendAnimals(w,source,service){
   ranchGrips.hive(ranchScene.apiary.caps[w.point.slot],w.action==="honey"?source:null,u);
  }
 }
-function clearRanchWork(){ranchGrips.clear();milkPail.position.set(0,0,0);milkPail.quaternion.identity();ranchWork=null;ranchScene?.setMilking(-1);ranchScene?.apiary.setWork(-1);ranchProps.hide();can.visible=milkPail.visible=fertilizerPouch.visible=medicineKit.visible=false;can.rotation.x=0;}
+function clearRanchWork(){ranchGrips.clear();for(const p of particles)if(p.kind==="milk")p.m.visible=false;milkPail.position.set(0,0,0);milkPail.quaternion.identity();ranchWork=null;ranchScene?.setMilking(-1);ranchScene?.apiary.setWork(-1);ranchProps.hide();can.visible=milkPail.visible=fertilizerPouch.visible=medicineKit.visible=false;can.rotation.x=0;}
 function startRanchWork(action,point,{preview=false,command=null,scope=null}={}){
  const spec=RANCH_ACTIONS[action],s=chainWorld?.state();if(!spec||!point||ranchWork||chainWork||homeBusy()||activeWorkspace!=="rancher"||s?.busy||s?.pending||preview!==ranchPreview)return false;
  if(Math.hypot(player.position.x-point.x,player.position.z-point.z)>1.95)return false;
@@ -1148,7 +1142,7 @@ function frame(){
   if(w.action==="clean"&&source&&service&&w.t>.65&&w.t<w.duration-.35){const scoopStep=Math.floor(w.t*4);if(scoopStep>w.particleStep){w.particleStep=scoopStep;source.getWorldPosition(handPos);let n=0;for(const item of particles){if(item.m.visible)continue;if(n++>=2)break;item.kind="ranch-manure";const hen=w.point.type==="hen-litter";item.from.set(service.x+(rand()-.5)*(hen?.12:.65),hen?.09:.14,service.z+(rand()-.5)*(hen?.12:.42));if(hen&&w.t>1.45)ranchProps.manureDestination(handPos);item.to.copy(handPos);item.age=0;item.life=.38+rand()*.15;item.m.material=mat(0x795039);item.m.scale.set(hen?.48:.9,hen?.34:.55,hen?.46:.8);item.m.position.copy(item.from);item.m.visible=true;}}}
   if(["beeWater","beeFeed"].includes(w.action)&&source&&service&&w.t>.55&&w.t<w.duration-.35){const step=Math.floor(w.t*10);if(step>w.particleStep){w.particleStep=step;source.getWorldPosition(handPos);for(const item of particles){if(item.m.visible)continue;item.kind="water";item.from.copy(handPos);item.to.set(service.x+(rand()-.5)*.13,service.y,service.z+(rand()-.5)*.13);item.age=0;item.life=.35;item.m.material=mat(w.action==="beeWater"?0x83c8e4:0xd7ad58);item.m.scale.set(.5,.9,.5);item.m.position.copy(item.from);item.m.visible=true;break;}}}
   if(w.action==="smokeHive"&&source&&w.t>.45&&w.t<w.duration-.30){const smokeStep=Math.floor(w.t*8);if(smokeStep>w.particleStep){w.particleStep=smokeStep;source.getWorldPosition(handPos);for(const item of particles){if(item.m.visible)continue;item.kind="ranch-smoke";item.from.copy(handPos);item.to.set(service.x+(rand()-.5)*.4,service.y+.75,service.z+(rand()-.5)*.4);item.age=0;item.life=.65;item.m.material=mat(0xd7d7c8);item.m.scale.set(1.4,1.4,1.4);item.m.position.copy(item.from);item.m.visible=true;break;}}}
-  canvas.dataset.ranchAction=w.action;if(w.t>=w.duration){if(w.steps.length>1){w.steps.shift();w.action=w.steps[0];w.t=0;w.duration=RANCH_ACTIONS[w.action].duration;w.particleStep=-1;notify(RANCH_ACTIONS[w.action].label+"…");}else{finishRanchWork(w);delete canvas.dataset.ranchAction;ui();}}
+  canvas.dataset.ranchAction=w.action;if(w.t>=w.duration){if(w.steps.length>1){ranchGrips.clear();w.steps.shift();w.action=w.steps[0];w.t=0;w.duration=RANCH_ACTIONS[w.action].duration;w.particleStep=-1;notify(RANCH_ACTIONS[w.action].label+"…");}else{finishRanchWork(w);delete canvas.dataset.ranchAction;ui();}}
  }else if(natureWork){
   const w=natureWork;w.t=Math.min(w.duration,w.t+dt);const swing=Math.sin(w.t*10),face=Math.atan2(w.x-player.position.x,w.z-player.position.z);body.rotation.y+=angleDelta(body.rotation.y,face)*(1-Math.exp(-dt*14));
   body.rotation.x=approach(body.rotation.x,w.action==="collectEggs"?.56:w.action==="feedHens"?.22:w.action==="milk"?.52:w.action==="fillWater"?.48:w.action==="mow"?.34:.14,12,dt);arms[1].rotation.x=approach(arms[1].rotation.x,w.action==="milk"?-.58-.19*swing:w.action==="fillWater"?-.65-.35*Math.sin(w.t*Math.PI):-.85-.75*swing,18,dt);arms[1].rotation.z=approach(arms[1].rotation.z,w.action==="fillWater"?-.12:-.5-.4*swing,18,dt);can.visible=w.action==="fillWater";milkPail.visible=w.action==="milk";if(w.action==="milk"){body.position.y=approach(body.position.y,-.19,12,dt);arms[0].rotation.x=approach(arms[0].rotation.x,-.62+.18*swing,16,dt)}for(const leg of legs)leg.rotation.x=approach(leg.rotation.x,0,14,dt);sickle.visible=w.action==="mow";axe.visible=w.action==="chop";

@@ -1,3 +1,21 @@
+// One scoop and release per half second. The marker advances only
+// after the throwing hand has left the pouch.
+export function scatterMarker(seconds){return Math.floor(seconds*2-.38);}
+export function createScatterGrip(T,{body,reach}){
+ const point=new T.Vector3(),target=new T.Vector3(),orientation=new T.Quaternion();
+ return (pouch,seconds,weight)=>{
+  reach(0,body.localToWorld(point.set(-.115,.91,.24)),weight);
+  pouch.parent.getWorldQuaternion(pouch.quaternion).invert();
+  pouch.quaternion.multiply(body.getWorldQuaternion(orientation));
+  pouch.localToWorld(point.set(.08,.10,.07));
+  const swing=.5-.5*Math.cos(seconds*Math.PI*4);
+  body.localToWorld(target.set(.32,.79,.39));
+  point.lerp(target,swing);
+  point.y+=.105*Math.sin(Math.PI*swing);
+  reach(1,point,weight);
+ };
+}
+
 // Keep the picked crop in the palm until release, then clear the shoulder
 // on the way to the basket. Both endpoints move with the animated rig.
 export function createHarvestTransfer(T,hand,basket){

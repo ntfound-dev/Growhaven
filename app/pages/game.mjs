@@ -12,7 +12,7 @@ import {renderSampleCow,renderSampleHens} from "../professions/rancher/ranch-pre
 import {renderFarmlandPanel} from "../professions/farmer/farmland-panel.mjs";
 import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
 import {createRanchGrips} from "../professions/rancher/ranch-grips.mjs";
-import {createCanGrip,createHarvestTransfer,createReach,workEnvelope} from "../player/work-contact.mjs";
+import {createCanGrip,createScatterGrip,scatterMarker,createHarvestTransfer,createReach,workEnvelope} from "../player/work-contact.mjs";
 import {buildFarmWorkProps,buildFarmAxe} from "../player/farm-work-props.mjs";
 import {updateFarmWalk} from "../player/farm-walk-motion.mjs";
 import {updateFarmCamera} from "../world/farm-camera.mjs";
@@ -516,6 +516,7 @@ let work=null,burst=-1,natureWork=null;
 const axe=buildFarmAxe({T,tools,box});
 const handPos=new T.Vector3();
 const reach=createReach(T,{body,arms,elbows,hands}),contact=new T.Vector3();
+const scatterGrip=createScatterGrip(T,{body,reach});
 const transferCrop=createHarvestTransfer(T,hands[0],basket);
 const watering=createCanGrip(T,{body,arms,hands,reach,can,canGrip,supportGrip});
 function fieldContact(w,targets){
@@ -527,12 +528,10 @@ function fieldContact(w,targets){
   contact.set(crop.x,.46,crop.z);reach(0,contact,weight);
   contact.y+=.14;reach(1,contact,weight);
  }else if(w.action==="plant"||w.action==="fertilize"){
-  reach(0,body.localToWorld(contact.set(-.09,.83,.31)),weight);
-  const scatter=.5-.5*Math.cos(w.elapsed*Math.PI*4);
-  reach(1,body.localToWorld(contact.set(.02+.31*scatter,.86-.19*scatter,.34)),weight);
+  scatterGrip(w.action==="plant"?seedPouch:fertilizerPouch,w.elapsed,weight);
  }
 }
-function emitWork(a,i,count){cue(a);(a==="water"?spout:tools).getWorldPosition(handPos);const plot=plots[i],order=cropOrder(work.route.reverse),ix=order[Math.min(15,Math.max(0,count-1))],crop=plot.crops[ix];let k=0;for(const item of particles){if(item.m.visible)continue;if(k++>=4)break;
+function emitWork(a,i,count){cue(a);(a==="water"?spout:hands[1]).getWorldPosition(handPos);const plot=plots[i],order=cropOrder(work.route.reverse),ix=order[Math.min(15,Math.max(0,count-1))],crop=plot.crops[ix];let k=0;for(const item of particles){if(item.m.visible)continue;if(k++>=4)break;
  if(a==="harvest"){item.from.set(plot.x+crop.x,.55,plot.z+crop.z);}
  else{item.from.copy(handPos);item.to.set(plot.x+crop.x+(rand()-.5)*.22,.28,plot.z+crop.z+(rand()-.5)*.25)}
  item.kind=a;item.age=0;item.life=a==="water"?.24+rand()*.07:.40+rand()*.25;item.m.material=mat(a==="water"?0x72b9e3:a==="harvest"?0xe8c268:0xc49657);item.m.scale.setScalar(a==="water"?.8:1);item.m.visible=true
@@ -1130,7 +1129,8 @@ function frame(){
   if(working)fieldContact(work,fieldWorkTargets(plots[work.index],work.route,work.elapsed));
   if(working&&routeTime>0){
    const count=workedCount({...work,elapsed:work.elapsed+routeTime});
-   if(count>burst&&(action!=="harvest"||count>0)){burst=count;emitWork(action,work.index,count)}
+   const marker=action==="plant"?scatterMarker(work.elapsed)+1:count;
+   if(marker>burst&&(action!=="plant"||fieldWorkTargets(plots[work.index],work.route,work.elapsed).length)&&(action!=="harvest"||count>0)){burst=marker;emitWork(action,work.index,count)}
    const completedCrop=action==="plant"?CROPS[work.crop??"wheat"]:plotCrop(state.plots[work.index]);const result=advanceWork(state,work,routeTime,Date.now());work=result.work;
    if(result.done){if(result.error){for(const item of particles)item.m.visible=false;notify(result.error)}else{state=result.state;persist();notify({plant:completedCrop.name+" planted",water:"Watered · growth accelerated",harvest:"+"+completedCrop.yieldCount+" "+completedCrop.name.toLowerCase()+" in your basket"}[action])}can.visible=sickle.visible=false;updateCrops(Date.now());ui()}
   }
@@ -1161,10 +1161,11 @@ function frame(){
   can.visible=w.action==="water"&&tending;sickle.visible=w.action==="harvest"&&tending;
   fertilizerPouch.visible=w.action==="fertilize"&&tending;seedPouch.visible=w.action==="plant"&&tending;medicineKit.visible=w.action==="treat"&&tending;can.visible=w.action==="water"&&tending;sprayerProp.visible=w.action==="spray"&&tending;
   fieldContact(w,targets);
-  const step=Math.floor(w.elapsed*(w.action==="water"?8:4));
+  const scattering=w.action==="plant"||w.action==="fertilize";
+  const step=scattering?scatterMarker(w.elapsed):Math.floor(w.elapsed*(w.action==="water"?8:4));
   if(tending&&step>w.particleStep&&(w.action!=="harvest"||w.showPickedCrop)){
-   w.particleStep=step;if(step%2===0)cue(w.action);
-   (w.action==="water"?spout:w.action==="spray"?sprayNozzle:tools).getWorldPosition(handPos);
+   w.particleStep=step;if(scattering||step%2===0)cue(w.action);
+   (w.action==="water"?spout:w.action==="spray"?sprayNozzle:hands[1]).getWorldPosition(handPos);
    let n=0;for(const item of particles){if(item.m.visible)continue;if(n>=4)break;
     const crop=targets[n++%targets.length];
     if(w.action==="harvest"){item.from.set(crop.x,.43,crop.z);}

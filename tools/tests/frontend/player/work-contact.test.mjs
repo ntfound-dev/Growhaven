@@ -5,7 +5,7 @@ import {buildFarmAvatarRig} from "../../../../app/player/farm-avatar-rig.mjs";
 import {avatarStyle} from "../../../../app/player/player-avatar.mjs";
 import {createSceneMeshes} from "../../../../app/world/scene-meshes.mjs";
 import {buildFarmWorkProps} from "../../../../app/player/farm-work-props.mjs";
-import {createCanGrip,createHarvestTransfer,createReach} from "../../../../app/player/work-contact.mjs";
+import {createCanGrip,createScatterGrip,scatterMarker,createHarvestTransfer,createReach} from "../../../../app/player/work-contact.mjs";
 import {updateFarmWalk} from "../../../../app/player/farm-walk-motion.mjs";
 
 function actor(gender){
@@ -71,5 +71,22 @@ test("Moving palm and basket remain harvest endpoints across frame rates",()=>{
    if(t>=.35&&t<=.62)assert.ok(p.distanceTo(hands[0].getWorldPosition(target))<1e-6);
    if(i===fps)assert.ok(p.distanceTo(basket.localToWorld(target.set(0,.32,0)))<1e-6);
   }
+ }
+});
+
+for(const gender of ["female","male"])test(gender+" scatters only on outward swings",()=>{
+ const rig=actor(gender),props=buildFarmWorkProps({T,...createSceneMeshes(T),...rig});
+ const grip=createScatterGrip(T,{...rig,reach:createReach(T,rig)});
+ for(const fps of [30,60,120])for(const pouch of [props.seedPouch,props.fertilizerPouch]){
+  let last=-1,count=0;
+  for(let i=0;i<fps;i++){
+   const t=i/fps;
+   grip(pouch,t,1);
+   if(scatterMarker(t)<=last)continue;
+   last=scatterMarker(t);count++;
+   const wrist=rig.hands[1].getWorldPosition(new T.Vector3());
+   assert.ok(rig.body.worldToLocal(wrist).x>.23);
+  }
+  assert.equal(count,2);
  }
 });

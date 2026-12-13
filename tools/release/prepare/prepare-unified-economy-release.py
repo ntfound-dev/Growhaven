@@ -126,6 +126,18 @@ def build(dst):
         manifest = json.loads((stage / "manifest.json").read_text())
         sources = lambda name: {p.name: p.read_text() for p in sorted((stage / name).glob("*.gno"))}
         merged = merge(sources(WORLD), sources(MARKET))
+        merged["player-state.gno"] = exactly(
+            merged["player-state.gno"], "type playerStateV013 struct {",
+            "type playerStateV013 struct {\n dailyNPC dailyNPCState")
+        merged["activity.gno"] = exactly(
+            merged["activity.gno"],
+            ' if f==nil||f.profession!=role||!starterComplete(f){return}\n a:=&f.v013.activityV013',
+            ' if f==nil||f.profession!=role||!starterComplete(f){return}\n recordDailyNPCProduction(f,now)\n a:=&f.v013.activityV013')
+        merged["profession-tasks.gno"] = exactly(
+            merged["profession-tasks.gno"], " b.v013.professionTaskBits|=1",
+            " recordDailyNPCTrade(b,s)\n b.v013.professionTaskBits|=1")
+        merged["daily-requests.gno"] = (ROOT / "contracts/gno/unified/daily-requests.gno").read_text()
+        symbols(merged)
         target = dst / WORLD
         target.mkdir(parents=True)
         for name, text in merged.items():
@@ -136,9 +148,9 @@ def build(dst):
                         packages=[{"realm": PREFIX + WORLD, "files": {
                             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                             for p in sorted(target.iterdir())}}])
-        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks"]
+        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests"]
         manifest["blocked"] += ["unified-vm-compile", "unified-signed-payment-and-rollback",
-                                "unified-frontend-routing", "unified-preflight"]
+                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance"]
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned single-realm economy candidate. Do not deploy.")
 

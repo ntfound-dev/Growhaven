@@ -7,6 +7,9 @@ on:
       - 'tools/release/verify/unified-unsigned-preflight.mjs'
       - '.github/workflows/unified-preflight.yml'
       - 'tools/release/verify/unified-migration-inventory.mjs'
+      - '.github/workflows/unified-onyx-release.yml'
+      - 'tools/release/deploy/unified-onyx.sh'
+      - 'tools/release/verify/check-unified-public.mjs'
 permissions:
   contents: read
 concurrency:

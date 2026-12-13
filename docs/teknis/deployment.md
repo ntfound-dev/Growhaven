@@ -24,6 +24,12 @@ The historical Onyx deployment inventory is a manual read-only diagnostic. Trans
 
 GPAS approval alone does not establish live status. Do not automatically resend after an RPC failure or ambiguous broadcast. Never overwrite an old realm.
 
+## Unified Onyx World V0.1.5.5
+
+Fresh testnet-only World, not a migration or new GROW token. Existing accounts, assets, orders and balances remain in their original immutable realms. The separate nine-pool token is not initialized, registered or deployed. Paid pack and conversion gates remain closed. Mainnet and production routing remain unauthorized.
+
+Use [Unified Onyx release](../../.github/workflows/unified-onyx-release.yml). Run mode simulate with a successful signed Unified realm CI ID and explicit GNOT deposit ceiling. The gate compares the tested contract/assembler/signed-test source with current main. Read-only preflight checks the target namespace and historical GROW dependency. Simulation uses the existing protected testnet signer and never broadcasts. Deploy mode requires a successful simulation of the same current commit, explicit approval text DEPLOY growhavenV0.1.5.5 WORLD FRESH, a reviewed deposit ceiling and the environment approval. The script refuses an occupied namespace and checks the signed receipt and published source; ambiguous submission is not a reason to retry. A successful deployment is not migration, market initialization, production frontend activation or complete tokenomics approval.
+
 ## Vercel
 
 Check the build, applicable CI and deployment SHA at the [production alias](https://growhaven-pi.vercel.app/). A GitHub commit is not deployment proof. Record actual results in [release status](current-status.md).

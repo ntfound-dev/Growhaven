@@ -41,8 +41,11 @@ export function mountCoinServices({doc,container,scope,inv,business,locked,submi
     const identity=()=>{const label=el("strong","",player.username+" · Player #"+player.id,results);label.title=owner;el("p","board-note",player.role+" · "+owner.slice(0,8)+"…"+owner.slice(-6),results);};
     if(mode==="cafe"){const cafe=await readCoinCafe(scope,owner,rpc);if(!current())return;results.replaceChildren();identity();el("p","board-note",cafe.state.open?"Open · "+cafe.queue.occupied+"/"+cafe.queue.capacity+" seats":"Cafe closed",results);
      if(!cafe.menu.length)el("p","board-note","No priced dishes.",results);
+     if(cafe.menu.length)el("p","board-note","Keep enough Coin for your next production supplies. If you are short, sell your goods first.",results);
      for(const row of cafe.menu){const card=el("article","board-card",undefined,results),summary=el("div","board-request",undefined,card),img=el("img","board-art",undefined,summary);img.src=marketArt(row.item);img.alt="";img.width=68;img.height=62;el("strong","",human(row.item)+" · "+row.price+" Coin",summary);el("p","board-note",row.stock+" available",card);
-      const unavailable=!cafe.state.open||row.stock<1||inv.coins<row.price;
+      const affordable=Number.isSafeInteger(inv.coins)&&inv.coins>=0&&Number.isSafeInteger(row.price)&&row.price>0&&inv.coins>=row.price;
+      el("p","board-note",affordable?"Coin left after purchase: "+(inv.coins-row.price):"Not enough Coin for this meal.",card);
+      const unavailable=!cafe.state.open||row.stock<1||!affordable;
       button(card,"Buy to bag",()=>pay({action:"BuyCafeMeal",args:[owner,row.item,row.price]}),unavailable||!business||business.used>=business.capacity);
       button(card,"Dine in",()=>pay({action:"DineAtCafe",args:[owner,row.item,row.price]}),unavailable||cafe.queue.occupied>=cafe.queue.capacity);
      }

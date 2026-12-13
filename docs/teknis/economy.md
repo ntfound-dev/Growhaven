@@ -577,6 +577,10 @@ A hypothetical one-wheat portion restoring 15 satiety at price 8 or 9 leaves 12 
 
 Prefer a voluntary first-sale guidance path and a clearly stated input reserve before introducing new recipes or subsidies. A new player's free starter supplies remain available; this diagnostic intentionally does not depend on them. Preserve existing recovery, market and profession rules. No CI retrigger or production deployment is required for this standalone analysis.
 
+### 14.22 Player meal purchase guidance
+
+The active player Cafe service panel now displays the remaining Coin after each quoted meal purchase (bag or dine-in), alongside a reminder to retain working capital and sell goods first if necessary. It uses the player's current displayed Coin and the actual loaded Cafe menu price, not candidate NPC prices or a fabricated input reserve. Invalid or insufficient balances fail closed; existing physical/service, stock, queue, capacity and signing controls remain authoritative. This is an informational aid, not a mandatory cash floor or restriction on player trade. The browser fixture now checks the exact remaining balance of 45 after a 5-Coin meal on a 50-Coin wallet and retains the original purchase command assertion. CI validation pending; no recipe, food effect or economy contract changed.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

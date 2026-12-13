@@ -585,6 +585,25 @@ The active player Cafe service panel now displays the remaining Coin after each 
 
 Run [49066050714](https://github.com/ntfound-dev/Growhaven/actions/runs/49066050714) reconfirmed the signed wheat/bread, hen/cow, compost, parts and paid repair paths, but failed before the second hen feeding at WaterLivestock ("animal water unavailable"). Section 14.17 overlapped the flower growth and livestock cycle, inadvertently moving the second watering ahead of the existing 300-second cooldown. The fixture now parses LivestockStatus, verifies an idle healthy hen and collected manure, and waits until the recorded water and feed deadlines have passed on the local chain. Compost uses the same bounded read-only deadline helper. No retry of a failed state-changing call, synthetic time, extra Coin or change to the contract. P2P egg settlement, apiary purchase and honey/drink assertions remain pending. The public preflight independently timed out. Only the current candidate workflow is affected.
 
+### 14.24 Additional P2P meals instead of displaced NPC bread
+
+Executed economy-food-sourcing.py locally with signed artifact 16652669513 and the existing adaptive-capital replay. Compare seven daily maintained baskets at 20 and 100 initial Coin, with four illustrative bread prices. The alternative retains the base six Chef NPC bread sales, reallocates two Farmer wheat from the modeled NPC sales to a 13-Coin P2P input order, and makes an additional loaf for each requested meal. Each extra recipe consumes the actual inputs, adds two work actions and one modeled care Coin, and reserves 75 seconds of a 3600-second Chef window (including base jobs conservatively timed sequentially). No duplicate wheat, bread, NPC sale, or P2P payment. The original replay remains unmodified.
+
+| Capital | Bread price | Original median gap | Additional P2P meal gap |
+| ---: | ---: | ---: | ---: |
+| 20 | 16 | 39.83% | 15.44% |
+| 100 | 16 | 36.93% | 14.85% |
+| 20 | 22 | 25.17% | 48.12% |
+| 100 | 22 | 33.64% | 41.49% |
+| 20 | 28 | 16.61% | 86.27% |
+| 100 | 28 | 21.21% | 75.36% |
+| 20 | 30 | 28.81% | 100.44% |
+| 100 | 30 | 22.58% | 87.79% |
+
+At price 16 and capital 20, seven-day adjusted net moves from Farmer/Rancher/Chef/Craftsman 488/577/290/476 to 511/577/628/476. Gross NPC issuance increases from 3828 to 4212 (+384); at capital 100 it moves from 3864 to 4230 (+366). This is relative to the displaced-bread baseline, not new per-trade issuance: the alternate retains NPC bread sales and removes the NPC wheat sales that supply the extra meals. All eight cases satisfy aggregate cash, wheat diversion and time invariants; no missed meals in the additional-production cases. These results still do not meet the 10% parity target. Higher meal prices amplify Chef advantage. The model is a daily accounting reallocation, not a chronological signed trade: actual Farmer delivery before Chef preparation, intermediate liquidity, inventory, needs, gas, demand and quota constraints must be validated before claiming operational feasibility. No prices or new production rules implemented.
+
+Next compare partial redirection versus additional production (and NPC issuance) instead of raising all prices. Signed run 49067318083 remains the sole active economy validation at review; no additional CI trigger.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

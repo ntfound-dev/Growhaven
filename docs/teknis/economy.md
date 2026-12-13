@@ -648,6 +648,26 @@ Run [49081491295](https://github.com/ntfound-dev/Growhaven/actions/runs/49081491
 
 Canonical expansion terms: Farmer land 60 Coin per property, maximum 24 slots; facility 50 Coin per upgrade, maximum level 6; warehouse 40 Coin per upgrade, 48 base capacity and 240 maximum. Ranch species rights independently raise capacity 3 → 6 → 12 → 24 at 60/120/240 Coin (420 total per species, not counting animals). Hive 20 and colony 18 Coin. Property capacity is not a filled productive slot. NPC purchase and sale ceilings do not scale with these upgrades. More production capacity can shorten a capped NPC session but does not by itself grant additional NPC revenue. P2P demand, input availability, inventory, timers and actual utilization govern incremental returns. Do not calculate payback from gross sales or count unsold output as cash. Next quantify marginal net returns at equivalent invested capital; no new prices proposed.
 
+### 14.30 Closing review: marginal investment and release gate
+
+The basic maintained one-hour baskets are within 7.87% of their median (88/96/90/84 adjusted Coin). This is a limited pre-food reference, not proof of profession parity at all progression levels. The seven-day food and mixed-sourcing diagnostics do not establish robust <=10% parity across both capital tiers. Avoid using a favorable single case as a release certificate.
+
+Incremental investment sensitivity uses existing candidate costs and illustrative voluntary P2P prices from earlier scenarios. Each row assumes one additional completed, fully sold batch that would not have been possible without the investment; no existing sale is displaced. Deduct replacement input, wood opportunity where applicable, and one illustrative care Coin per batch. No unsold manure/wax revenue. No NPC issuance from these player payments. These are arithmetic break-even batch counts, not forecast days or comprehensive net profits.
+
+| Investment | Capital Coin | P2P gross/batch | Modeled cost/batch | Contribution/batch | Break-even extra batches |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Farmer extra land | 60 | 13 | 5 | 8 | 8 |
+| Rancher extra hen in existing capacity | 12 | 28 | 9 | 19 | 1 |
+| Rancher first expanded hen after three occupied slots | 72 | 28 | 9 | 19 | 4 |
+| Chef extra slot (16-Coin bread) | 50 | 16 | 14 | 2 | 25 |
+| Chef extra slot (22-Coin bread) | 50 | 22 | 14 | 8 | 7 |
+| Craftsman extra slot | 50 | 11 | 3 | 8 | 7 |
+| Apiary hive and colony | 38 | 8 | 4 | 4 | 10 |
+
+Farmer uses one seed at 4 and two wheat sold as a 13-Coin bundle; Rancher uses one corn at 8 and sells two eggs at 28. The 72-Coin expanded-hen example combines first 60-Coin species right and one 12-Coin hen after existing three slots are occupied. Buy animals in existing free capacity first; rights alone do not produce anything. Chef uses two wheat bought for 13; Craftsman uses two gathered wood worth two Coin in alternative NPC sales; apiary uses one flower valued at three Coin and sells two honey for eight. All exclude full water, fertility, durability, food, network gas, active effort and demand; the one-Coin care allowance is not a contract fee. If no incremental buyer exists and the NPC cap is already reached with the same product mix, incremental cash revenue is zero and there is no finite cash payback from that capacity alone. At one sold extra batch per day the arithmetic batch count equals days; at zero there is no payback. Do not introduce a guaranteed return or automatic NPC quota increase.
+
+Closing decision: preserve the current candidate price schedule, profession exclusivity, starter grants, player-chosen market prices and independent existing quotas. No additional prices or production rules approved. Stop speculative recalibration; retain the tested baseline. Release gate remains open: latest signed shard regression must complete successfully; public deployment metadata and exact immutable release must be verified; full post-food parity, real demand and aggregate abuse risks remain unproven. Public unsigned preflight for run 49082483064 passed, signed execution was in progress during review. No deployment or broadcast authorization. Further calibration should use concrete player observations or a separately approved economic target, not endless price sweeps.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

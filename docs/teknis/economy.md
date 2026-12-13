@@ -426,6 +426,22 @@ Run [49060421175](https://github.com/ntfound-dev/Growhaven/actions/runs/49060421
 
 The next signed trace uses the same wallets: Farmer sells two wood to afford a five-Coin flower seed, harvests real flowers and offers two for six Coin. Rancher funds the 38-Coin hive/colony investment with a second actual hen cycle using owned starter feed (not recurring free input). The fixture checks the Coin sink, actual ownership/assignment, missing water and flower rejection, duplicate harvest rejection, NPC sale rejection for honey and wax, and sale of two honey to Chef for eight Coin. Chef prepares and consumes one honey drink; the other honey and wax remain stock, not invented revenue. Expected final liquid balances are Farmer 7, Rancher 18, Chef 48 and Craftsman 29. The voluntary prices are only fixtures; one cycle does not establish payback, ongoing demand or parity. Signed verification is pending; no production code or prices changed.
 
+### 14.11 Price-only parity sensitivity
+
+The completed signed job [150904419187](https://github.com/ntfound-dev/Growhaven/actions/runs/49058547839/job/150904419187) reports seven-day maintained portfolios with no Chef outage at bread prices 16, 22 and 30. At each observed price, meal counts are identical for each capital: Farmer 8, Rancher 5 (capital 20) or 4 (capital 100), Craftsman 7, Chef self-consumption 2. The after-food opportunity-adjusted income is affine in the voluntary bread price when these counts and completed work are fixed. A price-only change conserves the sum of adjusted incomes for each population; it merely redistributes Coin among professions.
+
+| Bread price | Capital | Farmer | Rancher | Chef | Craftsman | Maximum relative median gap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 22 | 20 | 440 | 457 | 410 | 434 | 6.18% |
+| 22 | 100 | 440 | 584 | 418 | 434 | 33.64% |
+| 24 | 20 | 424 | 447 | 450 | 420 | 3.56% |
+| 27 | 20 | 400 | 432 | 510 | 399 | 22.60% |
+| 27 | 100 | 400 | 564 | 513 | 399 | 23.55% |
+
+An integer sweep from 16 through 30 using the logged fixed volumes finds no joint 10% solution: the minimax point is 27, still 23.55% away in the worse capital group. This is an interpolation diagnostic, not actual market clearing or an approved price. In particular, 27 exceeds the free starter wallet, and NPC bread still pays 30. Do not adopt it as a mandatory player price.
+
+The standalone reproducible tool `tools/tests/contracts/gno/economy-price-sweep.py` consumes the existing economy-food JSON artifact, validates equal observed meal counts and ledger quantities, checks the observed price anchors, and reports the integer sweep. It is intentionally not added to the active CI trigger until the signed apiary run completes; the arithmetic above was independently calculated from the logged rows, not a full execution of the new script against its artifact. The next economic change must address capital-dependent Rancher throughput, recurring equipment/food costs and the NPC opportunity gap rather than adjusting bread alone. Preserve voluntary trade, actual Coin conservation and one permanent primary profession. No contract parameters changed.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

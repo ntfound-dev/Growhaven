@@ -12,7 +12,7 @@ import {renderSampleCow,renderSampleHens} from "../professions/rancher/ranch-pre
 import {renderFarmlandPanel} from "../professions/farmer/farmland-panel.mjs";
 import {buildFarmAvatarRig} from "../player/farm-avatar-rig.mjs";
 import {createRanchGrips} from "../professions/rancher/ranch-grips.mjs";
-import {createCanGrip,createReach,workEnvelope} from "../player/work-contact.mjs";
+import {createCanGrip,createHarvestTransfer,createReach,workEnvelope} from "../player/work-contact.mjs";
 import {buildFarmWorkProps,buildFarmAxe} from "../player/farm-work-props.mjs";
 import {updateFarmWalk} from "../player/farm-walk-motion.mjs";
 import {updateFarmCamera} from "../world/farm-camera.mjs";
@@ -67,7 +67,7 @@ import {CHICKEN_FEED,NEST,EGG_DELAY,EGG_YIELD,eggReady,canFeedHens,poultryAction
 import {shopBounds,shopFront,nearShop,maxTrade,trade,offer} from "../market/trade.mjs";
 import {STALLS,gateState,toggleGate,updateGate,gateBlocks,gateClear,cowPose,inPen,milkReady,nearMilking,nearFeed,MILK_DELAY} from "../professions/rancher/cattle.mjs";
 import {GRASS_PATCHES,TREES,BARN,GATE,FEED_MS,grassGrowth,treeGrowth,natureAction,barnColliders,landscapeClear,grassPatchClear,activeFieldCount,inBorderBand,boundaryRects,BOUNDARY_CENTER,borderTrees} from "../world/nature.mjs";
-import {makeWorkRoute,chainWorkRoute,chainVisualDelta,farmWorkPose,fieldWorkTargets,routePoint,routeClear,cropOrder,workedCount,carriedWheat} from "../professions/farmer/workpath.mjs?v=work28";
+import {makeWorkRoute,chainWorkRoute,chainVisualDelta,farmWorkPose,fieldWorkTargets,routePoint,routeClear,cropOrder,workedCount} from "../professions/farmer/workpath.mjs?v=work28";
 import {GEAR,hasGear,buyGear,waterCapacity,basketCapacity,feedCapacity,freeCarry,produceCount,workRate,natureDuration} from "../professions/farmer/gear.mjs";
 import {POND,REFILL,pondColliders,canRefillAt} from "../world/pond.mjs";
 import {createWorldFarm,projectFarm,worldAction,professionWorkspaces,ownedWorkspaces,workspaceLayerAllows,workspaceShopLayer,workspaceRoads} from "../chain/world-farm.mjs?v=ranch18";
@@ -453,6 +453,7 @@ function updateCrops(now){
   const active=work?.index===i&&work.route?work:chain,done=active?workedCount(active):0;
   const revealPlant=!!(chain?.action==="plant"&&p&&!chain.prior);
   const revealHarvest=!!(chain?.action==="harvest"&&p===chain.prior);
+  if(chain)chain.showPickedCrop=revealHarvest;
   const showWet=!(chain?.action==="water"&&chain.prior&&!chain.prior.watered);
   // Cache only visual geometry. Preserve exact mature/fruit thresholds and work progress.
   const id=p?(v012Mode&&extraLandCrops.includes(p.crop)?p.crop:plotCrop(p).id):active?.crop??"wheat",signature=[!!p,p?.ready,p?.watered,j?.fertilized,id,Math.floor(stage*64),stage>=.45,stage>.45,stage>.50,stage>=.56,stage>.6,stage>.85,stage>=1,active?.action,active?.route.reverse,done,revealPlant,revealHarvest,showWet].join("|");
@@ -500,8 +501,9 @@ const milkCarry=new T.Group();basket.add(milkCarry);milkCarry.position.set(.36,-
 const carriedEggs=[];for(let i=0;i<4;i++)carriedEggs.push(eggModel(basket,-.14+i*.09,.30,.09));
 const veggieCarry=VEGETABLES.map((id,i)=>{const m=ball(basket,(i%3-1)*.15,.34+Math.floor(i/3)*.065,-.04,.085,CROPS[id].color);m.scale.set(.58,.65,.58);if(id==="carrot"||id==="corn")m.scale.set(.34,1.05,.34);return {id,m}});
 function updateBasket(){
- const count=carriedWheat(state.wheat,work?.crop&&work.crop!=="wheat"||work?.action==="harvest"&&plotCrop(state.plots[work.index]).id!=="wheat"?null:work);basket.visible=straps.visible=basketVisible(state,work)||!!(chainWork?.submitted&&chainWork.action==="harvest");basket.scale.setScalar(hasGear(state,"basket")?1.15:1);milkCarry.visible=state.milk>0;for(let i=0;i<carriedEggs.length;i++)carriedEggs[i].visible=i<state.eggs;
- for(const {id,m} of veggieCarry)m.visible=state[id]>0||!!(chainWork?.submitted&&chainWork.action==="harvest"&&chainWork.crop===id&&workedCount(chainWork)>0);
+ const count=state.wheat;
+ basket.visible=straps.visible=basketVisible(state,work)||!!(chainWork?.submitted&&chainWork.action==="harvest");basket.scale.setScalar(hasGear(state,"basket")?1.15:1);milkCarry.visible=state.milk>0;for(let i=0;i<carriedEggs.length;i++)carriedEggs[i].visible=i<state.eggs;
+ for(const {id,m} of veggieCarry)m.visible=state[id]>0;
  for(let i=0;i<bundles.length;i++)bundles[i].visible=i<Math.min(7,Math.ceil(count*1.5));
 }
 
@@ -513,6 +515,7 @@ let work=null,burst=-1,natureWork=null;
 const axe=buildFarmAxe({T,tools,box});
 const handPos=new T.Vector3();
 const reach=createReach(T,{body,arms,elbows,hands}),contact=new T.Vector3();
+const transferCrop=createHarvestTransfer(T,hands[0],basket);
 const watering=createCanGrip(T,{body,arms,hands,reach,can,canGrip,supportGrip});
 function fieldContact(w,targets){
  const weight=workEnvelope(w.elapsed,w.duration),crop=targets[0];
@@ -529,7 +532,7 @@ function fieldContact(w,targets){
  }
 }
 function emitWork(a,i,count){cue(a);(a==="water"?spout:tools).getWorldPosition(handPos);const plot=plots[i],order=cropOrder(work.route.reverse),ix=order[Math.min(15,Math.max(0,count-1))],crop=plot.crops[ix];let k=0;for(const item of particles){if(item.m.visible)continue;if(k++>=4)break;
- if(a==="harvest"){item.from.set(plot.x+crop.x,.55,plot.z+crop.z);basket.getWorldPosition(item.to);item.to.y+=.32}
+ if(a==="harvest"){item.from.set(plot.x+crop.x,.55,plot.z+crop.z);}
  else{item.from.copy(handPos);item.to.set(plot.x+crop.x+(rand()-.5)*.22,.28,plot.z+crop.z+(rand()-.5)*.25)}
  item.kind=a;item.age=0;item.life=a==="water"?.24+rand()*.07:.40+rand()*.25;item.m.material=mat(a==="water"?0x72b9e3:a==="harvest"?0xe8c268:0xc49657);item.m.scale.setScalar(a==="water"?.8:1);item.m.visible=true
 }}
@@ -538,11 +541,7 @@ function particleFrame(dt){
  splashDelay=Math.max(0,splashDelay-dt);
  for(const item of particles){if(!item.m.visible)continue;item.age+=dt;const t=Math.min(1,item.age/item.life);
  if(item.kind==="harvest"){
-  hands[0].getWorldPosition(handPos);
-  basket.getWorldPosition(item.to);item.to.y+=.3;
-  if(t<.35)item.m.position.lerpVectors(item.from,handPos,t/.35);
-  else if(t<.62)item.m.position.copy(handPos);
-  else{const u=(t-.62)/.38;item.m.position.lerpVectors(handPos,item.to,u);item.m.position.y+=.34*Math.sin(u*Math.PI);}
+  transferCrop(item.m.position,item.from,t);
  }else{
   item.m.position.lerpVectors(item.from,item.to,t);
   item.m.position.y+=t*(1-t)*(item.kind==="milk"?0:item.kind==="splash"?.25:item.kind==="water"?4.905*item.life**2:item.kind==="plant"?.48:1.12);
@@ -1089,9 +1088,9 @@ function frame(){
   if(working)fieldContact(work,fieldWorkTargets(plots[work.index],work.route,work.elapsed));
   if(working&&routeTime>0){
    const count=workedCount({...work,elapsed:work.elapsed+routeTime});
-   if(count>burst){burst=count;emitWork(action,work.index,count)}
+   if(count>burst&&(action!=="harvest"||count>0)){burst=count;emitWork(action,work.index,count)}
    const completedCrop=action==="plant"?CROPS[work.crop??"wheat"]:plotCrop(state.plots[work.index]);const result=advanceWork(state,work,routeTime,Date.now());work=result.work;
-   if(result.done){if(result.error)notify(result.error);else{state=result.state;persist();notify({plant:completedCrop.name+" planted",water:"Watered · growth accelerated",harvest:"+"+completedCrop.yieldCount+" "+completedCrop.name.toLowerCase()+" in your basket"}[action])}can.visible=sickle.visible=false;updateCrops(Date.now());ui()}
+   if(result.done){if(result.error){for(const item of particles)item.m.visible=false;notify(result.error)}else{state=result.state;persist();notify({plant:completedCrop.name+" planted",water:"Watered · growth accelerated",harvest:"+"+completedCrop.yieldCount+" "+completedCrop.name.toLowerCase()+" in your basket"}[action])}can.visible=sickle.visible=false;updateCrops(Date.now());ui()}
   }
  }else if(chainWork?.submitted){
   // Visual route only. Wallet receipts are the sole authority for crop and stock changes.
@@ -1121,12 +1120,12 @@ function frame(){
   fertilizerPouch.visible=w.action==="fertilize"&&tending;seedPouch.visible=w.action==="plant"&&tending;medicineKit.visible=w.action==="treat"&&tending;can.visible=w.action==="water"&&tending;sprayerProp.visible=w.action==="spray"&&tending;
   fieldContact(w,targets);
   const step=Math.floor(w.elapsed*(w.action==="water"?8:4));
-  if(tending&&step>w.particleStep){
+  if(tending&&step>w.particleStep&&(w.action!=="harvest"||w.showPickedCrop)){
    w.particleStep=step;if(step%2===0)cue(w.action);
    (w.action==="water"?spout:w.action==="spray"?sprayNozzle:tools).getWorldPosition(handPos);
    let n=0;for(const item of particles){if(item.m.visible)continue;if(n>=4)break;
     const crop=targets[n++%targets.length];
-    if(w.action==="harvest"){item.from.set(crop.x,.43,crop.z);basket.getWorldPosition(item.to);item.to.y+=.30}
+    if(w.action==="harvest"){item.from.set(crop.x,.43,crop.z);}
     else{item.from.copy(handPos);item.to.set(crop.x+(rand()-.5)*.12,.20,crop.z+(rand()-.5)*.12);}
     item.kind=w.action;item.age=0;item.life=w.action==="water"?.24+rand()*.07:.36+rand()*.18;
     item.m.material=mat(w.action==="water"?0x84d6f5:w.action==="harvest"?(CROPS[w.crop]?.color??0xe8c268):w.action==="fertilize"?0xe0c77c:w.action==="spray"?0x9ad8af:w.action==="treat"?0xe9dfc4:0xc49657);

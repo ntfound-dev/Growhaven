@@ -5,7 +5,7 @@ import {buildFarmAvatarRig} from "../../../../app/player/farm-avatar-rig.mjs";
 import {avatarStyle} from "../../../../app/player/player-avatar.mjs";
 import {createSceneMeshes} from "../../../../app/world/scene-meshes.mjs";
 import {buildFarmWorkProps} from "../../../../app/player/farm-work-props.mjs";
-import {createCanGrip,createReach} from "../../../../app/player/work-contact.mjs";
+import {createCanGrip,createHarvestTransfer,createReach} from "../../../../app/player/work-contact.mjs";
 import {updateFarmWalk} from "../../../../app/player/farm-walk-motion.mjs";
 
 function actor(gender){
@@ -55,4 +55,21 @@ test("Watering grips stay attached and the spout points down the row in both dir
  controller.reset();
  assert.deepEqual(can.position,rest);
  assert.equal(can.quaternion.angleTo(new T.Quaternion()),0);
+});
+
+test("Moving palm and basket remain harvest endpoints across frame rates",()=>{
+ const {body,hands}=actor("male"),basket=new T.Group();
+ body.add(basket);basket.position.set(0,.79,-.37);
+ const transfer=createHarvestTransfer(T,hands[0],basket);
+ const p=new T.Vector3(),origin=new T.Vector3(0,.42,.3),target=new T.Vector3();
+ for(const fps of [30,60,120]){
+  for(let i=0;i<=fps;i++){
+   const t=i/fps;
+   body.rotation.set(.3*t,Math.PI*t,0);
+   transfer(p,origin,t);
+   if(!i)assert.ok(p.equals(origin));
+   if(t>=.35&&t<=.62)assert.ok(p.distanceTo(hands[0].getWorldPosition(target))<1e-6);
+   if(i===fps)assert.ok(p.distanceTo(basket.localToWorld(target.set(0,.32,0)))<1e-6);
+  }
+ }
 });

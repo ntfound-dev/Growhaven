@@ -1,3 +1,19 @@
+// Keep the picked crop in the palm until release, then clear the shoulder
+// on the way to the basket. Both endpoints move with the animated rig.
+export function createHarvestTransfer(T,hand,basket){
+ const palm=new T.Vector3(),rim=new T.Vector3(),outside=new T.Vector3();
+ return function transfer(position,from,t){
+  hand.getWorldPosition(palm);
+  if(t<.35)return position.lerpVectors(from,palm,t/.35);
+  if(t<=.62)return position.copy(palm);
+  const u=(t-.62)/.38;
+  basket.localToWorld(rim.set(0,.32,0));
+  basket.localToWorld(outside.set(-.86,.83,.23));
+  position.lerpVectors(palm,outside,u);
+  return position.lerp(outside.lerp(rim,u),u);
+ };
+}
+
 // Place the handle at the actual wrist after solving, even if the arm
 // clamped its target. Keep the spout aligned to the row, independent of roll.
 export function createCanGrip(T,{body,arms,hands,reach,can,canGrip,supportGrip}){

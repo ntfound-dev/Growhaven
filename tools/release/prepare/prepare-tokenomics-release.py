@@ -39,6 +39,7 @@ def stage(dst):
             source=source[:start]+source[end:]
             source=replace(source,"var saleGrants [8]avl.Tree","var saleGrants [9]avl.Tree")
             source=replace(source,"var saleAssigned [8]int64","var saleAssigned [9]int64")
+            source=replace(source,'return isSalePool(name)||name=="player_rewards"','return isSalePool(name)||name=="player_rewards"||name=="airdrop"')
         elif filename=="reward-proof.gno":
             source=replace(source,PREFIX+"grow\"",REALM+"\"")
         elif filename=="conversion.gno":
@@ -55,6 +56,10 @@ def stage(dst):
     if not policy.startswith("package "+NAME+"\n"):
         raise ValueError("Incorrect policy package")
     (dst/"allocations.gno").write_text(policy)
+    airdrop=(ROOT/"contracts/gno/tokenomics/airdrop.gno").read_text()
+    if not airdrop.startswith("package "+NAME+"\n"):
+        raise ValueError("Incorrect airdrop package")
+    (dst/"airdrop.gno").write_text(airdrop)
     (dst/"gnomod.toml").write_text(f'module = "{REALM}"\ngno = "0.9"\n')
     # Audit candidate write inventory and mint/burn sites after assembly.
     # Any new exported mutation must be explicitly reviewed here.
@@ -65,6 +70,7 @@ def stage(dst):
         "premium.gno": ["BuyPremium"],
         "conversion.gno": ["OpenConversion","RegisterConversion","SettleConversion"],
         "allocations.gno": [],
+        "airdrop.gno": ["CreateAirdrop","RegisterAirdropGrant","ClaimAirdrop","CloseAirdrop"],
     }
     write_inventory={}
     for name,expected in expected_writes.items():
@@ -83,7 +89,7 @@ def stage(dst):
         broadcast_authorized=False,source_commit=subprocess.check_output(
             ["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip(),
         files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(dst.iterdir())},
-        blocked=["airdrop-claims","round-specific-investor-vesting","adaptive-rewards",
+        blocked=["airdrop-signed-claims-and-scale","airdrop-eligibility-review","round-specific-investor-vesting","adaptive-rewards",
                  "burn-and-staking-policy","world-and-market-integration","migration-and-custody",
                  "signed-release-and-public-chain-verification"])
     (dst.parent/(dst.name+"-manifest.json")).write_text(json.dumps(manifest,indent=2)+"\n")
@@ -122,7 +128,14 @@ def tests(dst):
  if allocations[allocationIndex("marketing")].amount!=5000000*unit||allocations[allocationIndex("private_investor")].amount!=10000000*unit{t.Fatal("allocation changes")}
  inv:=allocations[allocationIndex("private_investor")]
  if vested(inv,1000,1000+12*month)!=0||vested(inv,1000,1000+30*month)!=5000000*unit||vested(inv,1000,1000+48*month)!=10000000*unit{t.Fatal("investor vesting bounds")}''')
+    source=replace(source," // Player reward grants never bypass the sale or category budgets.",
+        " testAirdrop(t,a,b,c)\n // Player reward grants never bypass the sale or category budgets.")
     (dst/"token_test.gno").write_text(source)
+    (dst/"airdrop_test.gno").write_text((ROOT/"contracts/gno/tokenomics/airdrop_test.gno").read_text())
+    manifest_path=dst.parent/(dst.name+"-manifest.json")
+    manifest=json.loads(manifest_path.read_text())
+    manifest["test_files"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(dst.glob("*_test.gno"))}
+    manifest_path.write_text(json.dumps(manifest,indent=2)+"\n")
 
 if __name__=="__main__":
     if len(sys.argv) not in (2,3) or (len(sys.argv)==3 and sys.argv[2]!="--test"):

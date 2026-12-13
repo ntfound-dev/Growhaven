@@ -1,7 +1,7 @@
 package grow_v0_1_5_5
 
 // Candidate distribution, not the existing immutable grow realm.
-// Airdrop remains locked until a reviewed claim module is implemented.
+// Airdrop stays unavailable through generic Release; direct campaigns use airdrop.gno.
 // Private investor grants currently share the pre-TGE launch schedule.
 var allocations = [9]allocation{
  {name:"player_rewards",amount:40000000*unit,duration:60*month,enabled:true},

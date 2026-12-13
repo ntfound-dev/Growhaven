@@ -1283,4 +1283,68 @@ PY
  trade freshrancher freshcraft parts 1 11
  [[ "$(balance "$freshrancher")" == 18 && "$(balance "$freshcraft")" == 17 && "$(qty "$freshcraft" parts)" == "$craft_parts" ]]
  echo "PASS managed hen, manure compost and actual Craftsman parts trade: paid corn 8, NPC gross 29, parts transfer 11; not net parity"
+
+ # Continue with the owned managed cow, purchased feed and an actual paid
+ # repair. No fresh wallet, stock injection or extra Coin funding.
+ cow_id="$(query "$world.AssetPortfolio(\"$freshrancher\")" | grep -oE '[0-9]+,cow,' | cut -d, -f1)"
+ bucket_id="$(query "$world.RanchEquipmentState(\"$freshrancher\")" | grep -oE '[0-9]+,milkBucket,' | cut -d, -f1)"
+ [[ "$cow_id" =~ ^[1-9][0-9]*$ && "$bucket_id" =~ ^[1-9][0-9]*$ ]]
+ same "$world.LivestockStatus($cow_id)" 'v1|cow|'
+ durability(){ query "$world.ToolDurability(\"$1\")" | sed -nE 's/.*\(([0-9]+) int\).*/\1/p'; }
+ bucket_before="$(durability "$bucket_id")"
+ [[ "$bucket_before" == 10 ]]
+ supply="$(query "$world.CoinSupply()")"
+ ranch_corn="$(qty "$freshrancher" corn)"
+ ranch_water="$(qty "$freshrancher" water)"
+ ranch_milk="$(qty "$freshrancher" milk)"
+ ranch_manure="$(qty "$freshrancher" cowManure)"
+ ranch_fertilizer="$(qty "$freshrancher" fertilizer)"
+ tx freshrancher "$world" BuySupply -args corn -args 2
+ [[ "$(balance "$freshrancher")" == 2 && "$(qty "$freshrancher" corn)" == "$((ranch_corn+2))" ]]
+ tx freshrancher "$world" FillLivestockWater -args cow -args 1
+ [[ "$(qty "$freshrancher" water)" == "$((ranch_water-1))" ]]
+ tx freshrancher "$world" WaterLivestock -args "$cow_id"
+ tx freshrancher "$world" FeedLivestock -args "$cow_id" -args corn
+ [[ "$(qty "$freshrancher" corn)" == "$ranch_corn" ]]
+ # Produce the repair component in parallel, consuming two actual wood.
+ craft_wood="$(qty "$freshcraft" wood)"
+ craft_parts="$(qty "$freshcraft" parts)"
+ tx freshcraft "$world" StartCraft -args 0 -args parts
+ [[ "$(qty "$freshcraft" wood)" == "$((craft_wood-2))" ]]
+ sleep 65
+ tx freshrancher "$world" CollectAnimalManure -args "$cow_id"
+ [[ "$(qty "$freshrancher" cowManure)" == "$((ranch_manure+2))" ]]
+ tx freshrancher "$world" StartCompost -args 0 -args 2
+ [[ "$(qty "$freshrancher" cowManure)" == "$ranch_manure" ]]
+ tx freshcraft "$world" FinishCraft -args 0
+ [[ "$(qty "$freshcraft" parts)" == "$((craft_parts+1))" ]]
+ sleep 65
+ tx freshrancher "$world" CollectCow -args "$cow_id"
+ [[ "$(qty "$freshrancher" milk)" == "$((ranch_milk+2))" && "$(durability "$bucket_id")" == 9 ]]
+ tx freshrancher "$world" CollectCompost
+ [[ "$(qty "$freshrancher" fertilizer)" == "$((ranch_fertilizer+2))" ]]
+ tx freshrancher "$world" SellProduce -args milk -args 2
+ tx freshrancher "$world" SellProduce -args fertilizer -args 2
+ [[ "$(balance "$freshrancher")" == 40 && "$(qty "$freshrancher" milk)" == "$ranch_milk" && "$(qty "$freshrancher" fertilizer)" == "$ranch_fertilizer" ]]
+ python3 - "$supply" "$(query "$world.CoinSupply()")" <<'PY'
+import re,sys
+def supply(raw):
+    return list(map(int,re.search(r'v1\|([0-9]+)\|([0-9]+)\|([0-9]+)',raw).groups()))
+a,b=map(supply,sys.argv[1:])
+assert [y-x for x,y in zip(a,b)]==[38,16,22],(a,b)
+PY
+ # Voluntary illustrative service price, not a new default or policy.
+ tx freshcraft "$world" SetWorkshopRepairPrice -args 12
+ repair_quote="$(query "$world.WorkshopRepairQuote(\"$freshcraft\",\"$bucket_id\")" | grep -oE 'v1\|[^|"]+\|[0-9]+\|[0-9]+\|[0-9]+\|[0-9]+\|[0-9]+')"
+ IFS='|' read -r version maker tid price nonce uses max_uses <<<"$repair_quote"
+ [[ "$version" == v1 && "$maker" == "$freshcraft" && "$tid" == "$bucket_id" && "$price" == 12 && "$nonce" =~ ^[0-9]+$ && "$uses" == 9 && "$max_uses" == 50 ]]
+ supply="$(query "$world.CoinSupply()")"
+ tx freshrancher "$world" BuyWorkshopRepair -args "$freshcraft" -args "$tid" -args "$price" -args "$nonce" -args "$uses"
+ [[ "$(durability "$tid")" == 19 && "$(balance "$freshrancher")" == 28 && "$(balance "$freshcraft")" == 29 && "$(qty "$freshcraft" parts)" == "$craft_parts" ]]
+ before_buyer="$(snap "$freshrancher" parts)"
+ before_maker="$(snap "$freshcraft" parts)"
+ deny 'repair quote unavailable' freshrancher "$world" BuyWorkshopRepair -args "$freshcraft" -args "$tid" -args "$price" -args "$nonce" -args "$uses"
+ [[ "$(snap "$freshrancher" parts)" == "$before_buyer" && "$(snap "$freshcraft" parts)" == "$before_maker" && "$(durability "$tid")" == 19 ]]
+ [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+ echo "PASS managed cow and paid workshop repair: corn 16, milk/compost gross 38, repair 12, ten restored charges; not net parity"
 fi

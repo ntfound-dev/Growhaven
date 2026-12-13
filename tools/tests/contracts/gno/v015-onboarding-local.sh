@@ -91,6 +91,14 @@ import "time"
 // Disposable read-only model parameters are taken from the exact candidate.
 // The neutral wood trip includes neither tools, vehicles nor low needs.
 func LocalEconomyFertilizerLimit()string{return economyQuoteFields([]int{farmerFertilizerDailyLimit})}
+// Derive food and work effects from actual contract helpers.
+func LocalEconomyFoodEffects()string{
+ f:=&farm{energy:100,satiety:100,hydration:100,happiness:100,bread:1}
+ work(f);loss:=100-f.satiety
+ f.satiety=0
+ if consumeFood(f,"bread")!=""{panic("bread effect quote")}
+ return economyQuoteFields([]int{loss,f.satiety})
+}
 func LocalEconomyLimits()string{
  return economyQuoteFields([]int{npcBuyLimit,farmerNPCSellLimit,npcSellLimit,npcDailyCoinLimit})
 }
@@ -345,7 +353,10 @@ address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<
 a="$(address a)"; b="$(address b)"; c="$(address c)"; d="$(address d)"; e="$(address e)"
 for key in f g h i j k l m; do printf -v "$key" "%s" "$(address "$key")"; done
 [[ "$a" == g1* && "$b" == g1* && "$a" != "$b" ]]
-gnodev local -C "$node_dir" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
+# The signed fixture increases package storage beyond the default 100 GNOT
+# deposit. Pinned gnodev supports per-package deposit via -paths query.
+# This is a localhost-only package deposit ceiling, not a public fee quote.
+gnodev local -C "$node_dir" -paths "$world?deposit=150000000ugnot" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
 query(){ gnokey -home "$home" -remote "$rpc" query -data "$1" vm/qeval; }
 ready=false
@@ -402,6 +413,8 @@ if [[ "${1:-v015}" == economy ]]; then
   quote wood_npc 'NPCQuote("wood")'
   quote fertilizer_npc 'NPCQuote("fertilizer")'
   quote fertilizer_limit 'LocalEconomyFertilizerLimit()'
+  quote food_effects 'LocalEconomyFoodEffects()'
+  quote food_recovery 'FoodRecoveryTerms()'
   for crop in wheat corn vegetables tomato cabbage carrot lettuce bellPepper pumpkin herbal coffee grass flower fiber; do
    quote "crop_$crop" "FarmerEconomyQuote(\"$crop\")"
   done
@@ -457,6 +470,7 @@ if [[ "${1:-v015}" == economy ]]; then
   quote starter_craftsman "LocalEconomyStarter(\"$d\")"
  } >>"$report/economy-quotes.tsv"
  python3 "$root/tools/tests/contracts/gno/economy-starter.py" "$report/economy-quotes.tsv" "$report/economy-starter.json"
+ python3 "$root/tools/tests/contracts/gno/economy-food.py" "$report/economy-quotes.tsv" "$report/economy-starter.json" "$report/economy-food.json"
 fi
 same "$world.PropertyOwnerOf(\"1\")" "$a"
 same "$world.PropertyOwnerOf(\"2\")" "$b"

@@ -22,6 +22,7 @@ on:
       - 'tools/tests/contracts/gno/v015-onboarding-local.sh'
       - 'tools/tests/contracts/gno/economy-reference.py'
       - 'tools/tests/contracts/gno/economy-starter.py'
+      - 'tools/tests/contracts/gno/economy-food.py'
       - '.github/workflows/v015-onboarding.yml'
 permissions:
   contents: read
@@ -65,6 +66,7 @@ jobs:
             ${{ runner.temp }}/v015-onboarding/economy-quotes.tsv
             ${{ runner.temp }}/v015-onboarding/economy-reference.json
             ${{ runner.temp }}/v015-onboarding/economy-starter.json
+            ${{ runner.temp }}/v015-onboarding/economy-food.json
           if-no-files-found: warn
   unsigned-preflight:
     runs-on: ubuntu-latest

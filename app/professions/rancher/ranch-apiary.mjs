@@ -2,7 +2,27 @@ import {BEE_HIVES,BEE_FLOWERS,BEE_WATER,beeFeeder} from "./ranch-layout.mjs?v=ra
 // Practice uses sample health; V0.1.2 uses confirmed ApiaryState and colony care.
 import {createHiveState,hiveStatus,hiveCare,createApiaryWater,updateApiaryWater,refillApiaryWater,beeVisit} from "./ranch-bee-health.mjs?v=ranch18";
 export {HONEY_CYCLE,createHiveState,hiveStatus,hiveCare} from "./ranch-bee-health.mjs?v=ranch18";
-export function beeFlight(h,flower,t,i){const u=(t*.24+i*.37)%2,k=u<=1?u:2-u,blend=k*k*(3-2*k),height=flower.y??.48;return {x:h.x+(flower.x-h.x)*blend+Math.sin(t*5+i)*.09,y:1.1+(height-1.1)*blend+Math.sin(Math.PI*k)*.65+Math.sin(t*7+i)*.045,z:h.z+(flower.z-h.z)*blend+Math.cos(t*4+i)*.09};}
+const easeFlight=t=>{const v=Math.max(0,Math.min(1,t));return v*v*(3-2*v);};
+export function beeFlight(h,flower,t,i,out={}){
+ const u=(t*.24+i*.37)%2,k=u<=1?u:2-u;
+ const lane=i%3-1,exit=easeFlight(k/.17);
+ const startX=h.x+lane*.13,startZ=h.z-.56;
+ if(flower.rest){
+  out.x=startX;out.y=.665+.006*Math.sin(t*3+i);out.z=startZ;
+  return out;
+ }
+ // Clear the landing board before climbing. Cross neighbouring lids at
+ // cruising height and descend vertically at the destination.
+ const rise=easeFlight((k-.09)/.20),travel=easeFlight((k-.26)/.50);
+ const land=easeFlight((k-.74)/.24),cruise=rise*(1-land);
+ const drift=Math.sin(Math.PI*travel);
+ const departure=startZ-.53*exit;
+ out.x=startX+(flower.x-startX)*travel+drift*.13*Math.sin(t*4+i);
+ out.z=departure+(flower.z-departure)*travel+drift*.16*Math.cos(t*3+i);
+ out.y=.665+(1.42+.09*lane)*rise+cruise*.065*Math.sin(t*5+i);
+ out.y+=((flower.y??.48)-out.y)*land;
+ return out;
+}
 export function apiaryVisual(data,slot){
  const item=data?.slots?.[slot];
  return {hive:item?.hive??null,colony:item?.colony??null,sick:!!item?.status?.sick,active:!!(item?.colony&&item?.status&&item.status.population>0&&item.status.health>0)};
@@ -26,7 +46,7 @@ export function buildApiary(T,root,block){
   const mark=new T.Group();mark.position.set(h.x+.38,1.10,h.z+.445);root.add(mark);part(mark,geo,0xb95543,0,0,0,.16,.16,.035);part(mark,geo,0xf2e7ce,0,0,.022,.10,.028,.015);part(mark,geo,0xf2e7ce,0,0,.022,.028,.10,.015);healthMarks.push(mark);
   for(let i=0;i<3;i++){const g=new T.Group();root.add(g);part(g,sphere,0xe9b23e,0,0,0,.08,.058,.11);part(g,geo,0x3f3026,0,0,-.025,.145,.088,.038);part(g,sphere,0x43372e,0,0,.09,.06,.06,.06);
    const wings=[-1,1].map(side=>{const wing=part(g,sphere,0xf2e7ce,side*.085,.055,-.015,.09,.012,.07);return {side,wing};});
-   bees.push({g,wings,h,i:h.slot*3+i,flower:BEE_FLOWERS[(h.slot+i*3)%BEE_FLOWERS.length],cycle:-1,destination:null});
+   bees.push({g,wings,h,p:new T.Vector3(),q:new T.Vector3(),i:h.slot*3+i,flower:BEE_FLOWERS[(h.slot+i*3)%BEE_FLOWERS.length],cycle:-1,destination:null});
   }
  }
  for(const [i,p] of BEE_FLOWERS.entries()){block(p.x,.07,p.z,.65,.10,.82,0x718447);for(let j=0;j<6;j++){const x=p.x+(j%2-.5)*.30,z=p.z+(Math.floor(j/2)-1)*.23,y=.34+(j%3)*.055;block(x,y/2,z,.045,y,.045,0x668346);const col=[0xf3cd59,0xf6e4bb,0xb68ac5][(i+j)%3];for(let k=0;k<4;k++){const a=k*Math.PI/2;block(x+Math.cos(a)*.075,y,z+Math.sin(a)*.075,.12,.065,.12,col);}block(x,y+.036,z,.08,.045,.08,0xc18d32);}}
@@ -47,11 +67,22 @@ export function buildApiary(T,root,block){
   cap.position.y=cap.userData.rest.y+.055*Math.sin(progress*Math.PI);
   cap.rotation.x=-.055*progress;
  }
- function update(t){if(start===null)start=t;now=Math.max(0,t-start);if(preview)updateApiaryWater(water,now);const level=preview?water.level:100*(live?.water??0)/12;waterMesh.visible=level>0;waterMesh.position.y=.16+.12*level/100;
+ function update(t){if(start===null)start=t;const previous=now;now=Math.max(0,t-start);const turn=1-Math.exp(-14*Math.max(0,now-previous));if(preview)updateApiaryWater(water,now);const level=preview?water.level:100*(live?.water??0)/12;waterMesh.visible=level>0;waterMesh.position.y=.16+.12*level/100;
   const states=BEE_HIVES.map(h=>preview?status(h.slot):live?.slots?.[h.slot]?.status??null);
   for(const h of BEE_HIVES){const s=states[h.slot],owned=apiaryVisual(live,h.slot);hiveBodies[h.slot].visible=caps[h.slot].visible=preview||!!owned.hive;hiveBodies[h.slot].userData.nftId=owned.hive;feedLevels[h.slot].visible=preview&&s.syrup>0;healthMarks[h.slot].visible=!!s&&(s.sick||s.recovering);}
-  for(const b of bees){const s=states[b.h.slot];b.g.visible=preview||apiaryVisual(live,b.h.slot).active;if(!b.g.visible||!s)continue;const cycle=Math.floor((now*.24+b.i*.37)/2);if(cycle!==b.cycle||!b.destination){b.cycle=cycle;const visit=beeVisit(s,cycle,b.i,level);b.destination=visit==="rest"?{x:b.h.x+.22,z:b.h.z-.46,y:.68}:visit==="water"?{x:w.x+((b.i%5)-2)*.16,z:w.z+((b.i%2)-.5)*.18,y:.40}:visit==="feed"?beeFeeder(b.h.slot):b.flower;}
-   const p=beeFlight(b.h,b.destination,now,b.i),q=beeFlight(b.h,b.destination,now+.03,b.i);b.g.position.set(p.x,p.y,p.z);b.g.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);for(const {wing,side} of b.wings)wing.rotation.z=side*Math.sin(now*(s.sick?25:64)+b.i)*.8;}
+  for(const b of bees){const s=states[b.h.slot];b.g.visible=preview||apiaryVisual(live,b.h.slot).active;if(!b.g.visible||!s)continue;const cycle=Math.floor((now*.24+b.i*.37)/2);if(cycle!==b.cycle||!b.destination){b.cycle=cycle;const visit=beeVisit(s,cycle,b.i,level);b.destination=visit==="rest"?{rest:true}:visit==="water"?{x:w.x+((b.i%5)-2)*.16,z:w.z+((b.i%2)-.5)*.18,y:.40}:visit==="feed"?{...beeFeeder(b.h.slot),y:.93,z:b.h.z+.68}:b.flower;}
+   const p=beeFlight(b.h,b.destination,now,b.i,b.p);
+   const q=beeFlight(b.h,b.destination,now+.03,b.i,b.q);
+   b.g.position.copy(p);
+   const dx=q.x-p.x,dz=q.z-p.z;
+   if(dx*dx+dz*dz>1e-8){
+    const delta=Math.atan2(dx,dz)-b.g.rotation.y;
+    b.g.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*turn;
+   }
+   const pitch=Math.max(-.4,Math.min(.4,(p.y-q.y)*6));
+   b.g.rotation.x+=(pitch-b.g.rotation.x)*turn;
+   const flap=b.destination.rest?.09:.8;
+   for(const {wing,side} of b.wings)wing.rotation.z=side*Math.sin(now*(s.sick?25:64)+b.i)*flap;}
  }
  return {caps,status,care,setWork,update,setLive,colonyId:slot=>apiaryVisual(live,slot).colony,hiveId:slot=>apiaryVisual(live,slot).hive};
 }

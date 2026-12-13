@@ -201,7 +201,7 @@ test("Chicken litter can be collected once, only within range, with stable IDs a
  litter.drop({x:-13,z:11.8});litter.drop({x:-14,z:11.8});assert.equal(litter.count(),2);assert.equal(litter.get(c.id),null);
 });
 
-import {APIARY_GATE,BEE_HIVES,BEE_STATIONS} from "../../../../../app/professions/rancher/ranch-layout.mjs";
+import {APIARY_GATE,BEE_HIVES,BEE_STATIONS,BEE_FLOWERS,BEE_WATER} from "../../../../../app/professions/rancher/ranch-layout.mjs";
 import {createHiveState,hiveStatus,hiveCare,beeFlight,HONEY_CYCLE} from "../../../../../app/professions/rancher/ranch-apiary.mjs";
 test("Apiary has an operable gate and accessible individual hive stations",()=>{
  const g=APIARY_GATE,solids=ranchColliders();
@@ -291,3 +291,21 @@ for(const [action,trough,surface] of [["feed",HEN_FEED,HEN_FEED.y+.03],["water",
   }
  });
 }
+
+test("Bees launch from the board, clear every lid and return to their own lane",()=>{
+ const p=new T.Vector3();
+ for(const hive of BEE_HIVES)for(const dest of [...BEE_FLOWERS,BEE_WATER])for(let i=0;i<3;i++){
+  const start=(2-i*.37)/.24;
+  const home=beeFlight(hive,dest,start,i);
+  assert.ok(Math.abs(home.z-hive.z+.56)<1e-6);
+  for(let frame=0;frame<=500;frame++){
+   assert.equal(beeFlight(hive,dest,start+frame/60,i,p),p);
+   for(const box of BEE_HIVES){
+    if(Math.abs(p.x-box.x)<.74&&Math.abs(p.z-box.z)<.52)assert.ok(p.y>1.75);
+   }
+   if(frame===250)assert.ok(Math.hypot(p.x-dest.x,p.z-dest.z)<1e-6);
+  }
+  assert.ok(p.distanceTo(home)<1e-6);
+  assert.ok(p.distanceTo(beeFlight(hive,{rest:true},start,i))<.01);
+ }
+});

@@ -109,6 +109,24 @@ func LocalEconomyStarter(owner address)string{
  }
  return "invalid"
 }
+// Local-only settlement inputs. Production and compost are exercised by
+// separate fixtures. Never add these stock helpers to deployable sources.
+func LocalTestEconomyTradeInput(cur realm){
+ f:=requireFarm(profileActor(cur))
+ switch f.profession{
+ case "Farmer":if f.wheat<2{f.wheat=2};if f.corn<2{f.corn=2}
+ case "Rancher":if f.fertilizer<1{f.fertilizer=1};if f.eggs<2{f.eggs=2}
+ case "Chef":if f.bread<1{f.bread=1}
+ case "Craftsman":if f.parts<1{f.parts=1}
+ default:panic("invalid fixture role")
+ }
+}
+func LocalTestEconomyTradeSnapshot(owner address,item string)string{
+ f:=requireFarm(owner);n:=stock(f,item)
+ if n==nil{return "invalid"}
+ bought,sold:=quotas(f,time.Now().Unix())
+ return economyQuoteFields([]int{f.coins,f.locked,*n,bought,sold,f.orderReserved})
+}
 func LocalTestNPCEconomy(cur realm){
  oldIssued,oldDay,oldPaid:=issuedCoin,cafeBudgetDay,cafeBudgetPaid
  defer func(){issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
@@ -820,3 +838,63 @@ for pair in a:Farmer b:Rancher c:Chef d:Craftsman; do
  fi
 done
 echo "PASS four primary roles reject direct role switching and secondary business, preserve Coin and entitlement, deny cross-role production"
+
+
+# Signed P2P settlement with explicit local-only input stocks and the funded
+# role fixtures above. This is a market accounting test, not a production or
+# demand forecast. No public token, wallet or contract is touched.
+if [[ "${1:-v015}" == economy ]]; then
+ for key in a b c d; do
+  tx "$key" "$world" LocalTestEconomyTradeInput
+ done
+ snap(){
+  quote snapshot "LocalTestEconomyTradeSnapshot(\"$1\",\"$2\")" | cut -f2
+ }
+ trade(){
+  local buyer="$1" seller="$2" item="$3" qty="$4" price="$5"
+  local buyer_addr="${!buyer}" seller_addr="${!seller}"
+  local b0 s0 b1 s1 b2 s2 supply id
+  b0="$(snap "$buyer_addr" "$item")"
+  s0="$(snap "$seller_addr" "$item")"
+  supply="$(query "$world.CoinSupply()")"
+  tx "$buyer" "$world" CreateOrder -args "$item" -args "$qty" -args "$price" -args 600
+  id="$(query "$world.OrderCount()" | sed -nE 's/.*\(([0-9]+) int\).*/\1/p')"
+  [[ "$id" =~ ^[1-9][0-9]*$ ]]
+  b1="$(snap "$buyer_addr" "$item")"
+  s1="$(snap "$seller_addr" "$item")"
+  [[ "$s1" == "$s0" ]]
+  tx "$seller" "$world" AcceptOrder -args "$id"
+  tx "$seller" "$world" DeliverOrder -args "$id"
+  b2="$(snap "$buyer_addr" "$item")"
+  s2="$(snap "$seller_addr" "$item")"
+  [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+  python3 - "$b0" "$b1" "$b2" "$s0" "$s2" "$qty" "$price" <<'PY'
+import sys
+def parse(raw):
+    v=raw.split("|")
+    assert v[0]=="v1" and len(v)==7,raw
+    return list(map(int,v[1:]))
+b0,b1,b2,s0,s2=map(parse,sys.argv[1:6])
+qty,price=map(int,sys.argv[6:])
+assert [y-x for x,y in zip(b0,b1)]==[-price,price,0,0,0,qty],(b0,b1)
+assert [y-x for x,y in zip(b0,b2)]==[-price,0,qty,0,0,0],(b0,b2)
+assert [y-x for x,y in zip(s0,s2)]==[price,0,-qty,0,0,0],(s0,s2)
+assert b0[0]+b0[1]+s0[0]+s0[1]==b2[0]+b2[1]+s2[0]+s2[1]
+PY
+  deny 'delivery unavailable' "$seller" "$world" DeliverOrder -args "$id"
+  [[ "$(snap "$buyer_addr" "$item")" == "$b2" && "$(snap "$seller_addr" "$item")" == "$s2" ]]
+  [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+  echo "PASS P2P $seller -> $buyer: $qty $item for $price Coin, conserved stock, escrow, quotas and supply"
+ }
+ # Bundle prices strictly improve both NPC alternatives for staples.
+ # A 13-Coin wheat order buys two units: seller earns >12 and buyer pays <14.
+ trade c a wheat 2 13
+ trade b a corn 2 15
+ trade c b eggs 2 28
+ trade a b fertilizer 1 4
+ # Parts and bread lack NPC buy quotes; these are illustrative voluntary
+ # prices, not guaranteed demand or a proven buyer-side price advantage.
+ trade c d parts 1 11
+ trade d c bread 1 31
+ echo "PASS signed four-profession trade matrix without extra Coin issuance"
+fi

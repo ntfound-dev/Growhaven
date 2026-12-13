@@ -10,6 +10,7 @@ export function createRanchGrips(T,{body,hands,arms,legs,knees,cosmeticParts,rea
  const yaw=new T.Quaternion(),up=new T.Vector3(0,1,0);
  let milking=false,nest=null,offset=false,lastMarker=-1;
  const boots=cosmeticParts.feet;
+ const legOrders=legs.map(leg=>leg.rotation.order);
  const bootRest=boots.map(boot=>boot.position.clone());
  const {hip,thigh,shin,boot}=SEAT_RIG;
  const squat=Math.acos((hip-.44-boot/2)/(thigh+shin));
@@ -29,7 +30,11 @@ export function createRanchGrips(T,{body,hands,arms,legs,knees,cosmeticParts,rea
  }
  function clear(){
   if(milking){
-   arms.forEach((arm,i)=>{arm.position.copy(shoulderRest[i]);boots[i].rotation.x=0;boots[i].position.copy(bootRest[i]);legs[i].rotation.x=knees[i].rotation.x=0;});
+   arms.forEach((arm,i)=>{
+    arm.position.copy(shoulderRest[i]);
+    boots[i].rotation.x=0;boots[i].position.copy(bootRest[i]);
+    legs[i].rotation.set(0,0,0,legOrders[i]);knees[i].rotation.x=0;
+   });
    body.position.y=0;milking=false;
   }
   if(nest)for(const egg of nest.children)if(egg.userData.home)egg.position.copy(egg.userData.home);
@@ -95,7 +100,9 @@ export function createRanchGrips(T,{body,hands,arms,legs,knees,cosmeticParts,rea
   for(let i=0;i<2;i++){
    const shoulder=arms[i].position.copy(shoulderRest[i]);
    shoulder.x*=1-.24*settle;shoulder.z+=.19*settle;shoulder.y-=.07*settle;
-   legs[i].rotation.x=-bend;knees[i].rotation.x=2*bend;
+   // Turn the hips outward before flexion so the knees clear the apron.
+   legs[i].rotation.set(-bend,(i?1:-1)*.75*settle,0,"YXZ");
+   knees[i].rotation.x=2*bend;
    boots[i].rotation.x=-bend;
    boots[i].position.y=bootRest[i].y+bootRest[i].z*sin;
    boots[i].position.z=bootRest[i].z*cos;

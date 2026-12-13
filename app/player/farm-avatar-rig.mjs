@@ -33,9 +33,9 @@ export function buildFarmAvatarRig({T,player,avatar,box,ball,mesh,mat}){
   hands.push(hand);arms.push(g);elbows.push(elbow)}
  function appearance(style){ribbon.visible=style.id==="female";if(!mat)return;for(const [i,m] of cosmeticParts.top.entries())m.material=mat(i===1?style.apron:style.shirt);for(const m of cosmeticParts.hair)m.material=mat(style.hair);for(const m of [...female.pieces,female.tie])m.visible=style.id==="female";}
  const femaleHairVisible=()=>female.pieces.filter(m=>m.visible).length;
- function expression(time,still=false,rest=false){
-  head.rotation.y=still?0:.15*Math.sin(time*.81)*Math.max(0,Math.sin(time*.48));
-  head.rotation.x=still?0:.032*Math.sin(time*2.2)-body.rotation.x*.42;
+ function expression(time,still=false,rest=false,focus=0){
+  head.rotation.y=still?0:(1-focus)*.15*Math.sin(time*.81)*Math.max(0,Math.sin(time*.48));
+  head.rotation.x=still?0:.032*Math.sin(time*2.2)-body.rotation.x*.42+.12*focus;
   eyes.setClosed(rest||(!still&&time%4.73>4.59));
   for(const child of body.children)if(child.name==="adornments")for(const item of child.children)if(item.userData.followHead)item.quaternion.copy(head.quaternion);
  }

@@ -107,6 +107,8 @@ for(const hz of [30,60,120])test(gender+" Milk grip, pail base and release at "+
   const side=grips.milk(service,milkPail,t,3.4);
   if(side<0)continue;
   sides.add(side);
+  const left=world(rig.knees[0]),right=world(rig.knees[1]);
+  assert.ok(right.x-left.x>.60,"knees must clear the apron");
   for(const boot of rig.cosmeticParts.feet){
    boot.updateWorldMatrix(true,false);
    const bounds=new T.Box3().setFromObject(boot);
@@ -125,6 +127,10 @@ for(const hz of [30,60,120])test(gender+" Milk grip, pail base and release at "+
  grips.clear();
  rig.arms.forEach((arm,i)=>assert.ok(arm.position.equals(shoulders[i])));
  assert.equal(body.position.y,0);
+ for(const leg of rig.legs){
+  assert.equal(leg.rotation.order,"XYZ");
+  assert.equal(leg.rotation.y,0);
+ }
  assert.ok(player.position.equals(start));
  assert.equal(body.position.z,0);
 });

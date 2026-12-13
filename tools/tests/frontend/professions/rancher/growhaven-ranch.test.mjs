@@ -56,7 +56,7 @@ test("Player care replaces the autonomous worker and uses explicit, local sample
  const game=readFileSync(new URL("../../../../../app/pages/game.mjs",import.meta.url),"utf8");assert.match(game,/else if\(ranchWork\)/);assert.match(game,/if\(w.preview\)\{const ok=ranchScene.care/);
 });
 
-import {troughContact,mouthPosition} from "../../../../../app/professions/rancher/ranch-contact.mjs";
+import {troughContact,mouthPosition,advanceCowMotion} from "../../../../../app/professions/rancher/ranch-contact.mjs";
 import {ranchTrough} from "../../../../../app/professions/rancher/ranch-layout.mjs";
 test("Cow mouth contacts the actual feed and water surface, not the ground or adjacent stall",()=>{
  for(const state of ["eat","drink"]){const v=state==="eat"?STALL_FEED:STALL_WATER,p=troughContact(state,1),m=mouthPosition(p);assert.ok(Math.abs(m.x-v.x)<1e-8);assert.ok(Math.abs(m.y-v.surface)<1e-8);assert.ok(Math.abs(m.z-v.z)<1e-8);assert.ok(p.z<1.2);assert.ok(Math.abs(p.x)+.65<COW_STALLS[0].w/2);assert.ok(Object.values(troughContact(state,0)).every(v=>Math.abs(v)<1e-8));}
@@ -236,3 +236,22 @@ test("Bee colony nutrition, shared water and illness are independent from honey 
 
 import {verifiedAvatarGender} from "../../../../../app/player/player-avatar.mjs";
 test("unknown or foreign character never falls back to male",()=>{const c={owner:"a",gender:"female"};assert.equal(verifiedAvatarGender("a",c),"female");assert.equal(verifiedAvatarGender("b",c),null);assert.equal(verifiedAvatarGender(null,c),null);assert.equal(verifiedAvatarGender("a",null),null);assert.equal(verifiedAvatarGender("a",{owner:"a",gender:"male"}),"male");});
+
+test("Cow resumes trough contact smoothly after interrupted milking at 30/60/120 Hz",()=>{
+ const target=troughContact("eat",1),phases=[];
+ for(const hz of [30,60,120]){
+  const m={...target,release:0,stride:0,yaw:0,phase:0};
+  for(let i=1;i<=hz;i++)advanceCowMotion(m,target,i/hz,1/hz);
+  assert.equal(m.z,-1);assert.equal(m.yaw,Math.PI/2);
+  assert.ok(m.stride>0);
+  for(let i=1;i<=hz;i++){
+   const previous=m.yaw;
+   advanceCowMotion(m,target,0,1/hz);
+   assert.ok(previous>=m.yaw&&previous-m.yaw<6/hz);
+  }
+  assert.equal(m.x,target.x);assert.equal(m.z,target.z);
+  assert.equal(m.pitch,target.pitch);assert.ok(m.stride<.001);
+  phases.push(m.phase);
+ }
+ assert.ok(Math.max(...phases)-Math.min(...phases)<1e-6);
+});

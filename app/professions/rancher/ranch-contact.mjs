@@ -15,3 +15,17 @@ export function troughContact(state,blend=1){
  const move=smooth(blend*2),dip=smooth((blend-.25)/.75);
  return {x:v.x*move,z:z*move,pitch:pitch*dip};
 }
+
+// Blend against the cow's current activity so a cancelled milking pose can
+// ease back into eating or drinking without snapping to the trough.
+export function advanceCowMotion(m,pose,requested,dt){
+ m.release=Math.max(requested,m.release-dt*2.5);
+ const blend=smooth(m.release);
+ const x=pose.x*(1-blend),z=pose.z*(1-blend)-blend,yaw=blend*Math.PI/2;
+ const distance=Math.hypot(x-m.x,z-m.z,.48*(yaw-m.yaw));
+ if(dt>0){
+  m.phase=(m.phase+distance*8)%(2*Math.PI);
+  m.stride+=(clamp(distance/dt*1.5)-m.stride)*(1-Math.exp(-dt*22));
+ }
+ m.x=x;m.z=z;m.yaw=yaw;m.pitch=pose.pitch*(1-blend);m.blend=blend;
+}

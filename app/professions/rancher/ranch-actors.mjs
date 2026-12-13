@@ -1,7 +1,7 @@
 import {cowLife} from "./ranch-life.mjs?v=ranch10fix1";
 import {createSampleCow,sampleCowPose,sampleCowStatus,applySampleCare} from "./ranch-player.mjs?v=ranch10fix1";
 import {COW_STALLS} from "./ranch-layout.mjs?v=ranch10fix1";
-import {COW_RIG,troughContact} from "./ranch-contact.mjs?v=ranch10fix1";
+import {COW_RIG,troughContact,advanceCowMotion} from "./ranch-contact.mjs?v=ranch10fix1";
 
 // Reused low-poly geometry and material cache, with articulated heads and limbs.
 export function createRanchActors(T,root){
@@ -35,33 +35,44 @@ export function createRanchActors(T,root){
   }
   const legs=[];
   for(const x of [-.39,.39])for(const z of [-.66,.55]){
-   const leg=group(body,x,.78,z);shape(leg,white,0,-.19,0,.15,.44,.17,cylinder);shape(leg,dark,0,-.51,.025,.14,.34,.16,cylinder);shape(leg,0x413a34,0,-.705,.044,.30,.15,.32,cube);legs.push(leg);
+   const leg=group(body,x,.78,z);shape(leg,white,0,-.19,0,.15,.44,.17,cylinder);shape(leg,dark,0,-.51,.025,.14,.34,.16,cylinder);leg.userData.hoof=shape(leg,0x413a34,0,-.705,.044,.30,.15,.32,cube);legs.push(leg);
   }
   shape(body,pink,0,.61,-.40,.40,.18,.32);for(const x of [-.335,.335])for(const z of [-.49,-.28])shape(body,pink,x,.465,z,.043,.16,.044,cylinder);
   const tail=group(body,0,1.14,-1.04);shape(tail,dark,0,-.26,-.09,.042,.31,.045,cylinder);shape(tail,dark,0,-.54,-.12,.10,.13,.07);
   const bell=shape(neck,0xc59a4a,0,-.31,-.02,.105,.13,.09,cylinder);
   const label=new T.Sprite(statusMaterial("hungry"));label.position.set(0,2.1,0);label.scale.set(1.55,.48,1);label.visible=false;g.add(label);
-  return {g,body,neck,head,torso,ears,jaw,tail,legs,label,s,i};
+  return {motion:{release:0,phase:0,stride:0,x:0,z:0,yaw:0},g,body,neck,head,torso,ears,jaw,tail,legs,label,s,i};
  }
  const cows=COW_STALLS.map(cow);
  let preview=false,clockStart=null,now=0,samples=[],workingSlot=-1,workBlend=0,liveCare=null;
  function setLiveCare(data){liveCare=data;}
  function setMilking(slot,blend=0){workingSlot=slot;workBlend=Math.max(0,Math.min(1,blend));}
- function setAnimals(count,p){setMilking(-1);preview=p;liveCare=null;clockStart=null;now=0;samples=preview?cows.map((_,i)=>createSampleCow(i)):[];cows.forEach((c,i)=>{c.g.visible=i<count;c.label.visible=false;});}
+ function setAnimals(count,p){setMilking(-1);preview=p;liveCare=null;clockStart=null;now=0;samples=preview?cows.map((_,i)=>createSampleCow(i)):[];cows.forEach((c,i)=>{c.motion.release=c.motion.stride=c.motion.phase=0;c.g.visible=i<count;c.label.visible=false;});}
  function status(i){return preview&&samples[i]?sampleCowStatus(samples[i],now):null;}
  function care(i,action){return preview&&samples[i]?applySampleCare(samples[i],action,now):false;}
  function update(t){
-  if(clockStart===null)clockStart=t;const elapsed=Math.max(0,t-clockStart);now=elapsed;
+  if(clockStart===null)clockStart=t;const elapsed=Math.max(0,t-clockStart);const dt=Math.max(0,Math.min(.1,elapsed-now));now=elapsed;
   for(const c of cows){if(!c.g.visible)continue;const q=preview?sampleCowPose(samples[c.i],elapsed,c.i):cowLife(elapsed,c.i,false),w=elapsed+c.i,care=liveCare?.animals?.[c.i]?.status;
    if(!preview){const valid=care&&!care.legacy;const fed=valid&&care.fed>Date.now()/1000,water=(liveCare?.water??0)>0;if(q.state==="eat"&&!fed||q.state==="drink"&&!water){Object.assign(q,{state:"idle",x:0,z:0,pitch:0,chew:0,blend:0});}if(valid&&care.sick)Object.assign(q,{state:"sick",sick:1,energy:.3,x:0,z:0,pitch:.27,chew:0});}
-   const milking=workingSlot===c.i&&workBlend>0;const contact=milking?null:troughContact(q.state,q.blend),pose=milking?{x:0,z:-workBlend,pitch:0}:contact??q,ill=milking||contact?0:q.sick;
-   c.g.rotation.y=milking?Math.PI*.5*workBlend:0;
+   const contact=troughContact(q.state,q.blend),pose=c.motion;
+   advanceCowMotion(pose,contact??q,workingSlot===c.i?workBlend:0,dt);
+   const ill=contact?0:q.sick*(1-pose.blend);
+   c.g.rotation.y=pose.yaw;
    c.g.position.set(c.s.x+pose.x,0,c.s.z+pose.z);
    c.body.position.y=-ill*.24;c.body.rotation.z=.055*ill*Math.sin(w);c.torso.scale.y=.62*(1+.025*Math.sin(w*1.7));
    c.neck.rotation.x=pose.pitch+(contact?0:.025*Math.sin(w*1.1));c.head.rotation.y=contact?0:q.state==="hungry"?.16*Math.sin(w*3):.035*Math.sin(w);
    for(let j=0;j<2;j++)c.ears[j].rotation.z=(j?1:-1)*(.22+.32*Math.pow(Math.max(0,Math.cos(w*1.7+j)),24)*Math.sin(w*22));
    c.jaw.position.y=-.30-.045*q.chew;c.tail.rotation.z=(q.state==="hungry"?.5:.20)*Math.sin(w*2.3)*q.energy;
-   c.legs.forEach((l,i)=>{const stepping=contact&&q.blend<.98?.13*Math.sin(w*11+i*Math.PI):0;l.position.y=.78+ill*.22-.78*(1-Math.cos(stepping));l.rotation.x=ill*(i%2?.26:-.26)+stepping+(q.state==="hungry"?.07*Math.sin(w*4+i):0);});
+   for(let i=0;i<c.legs.length;i++){
+    const leg=c.legs[i],phase=pose.phase+(i===1||i===2?Math.PI:0);
+    const swing=.21*pose.stride*Math.sin(phase);
+    const lift=.085*pose.stride*Math.max(0,Math.cos(phase));
+    leg.rotation.x=ill*(i%2?.26:-.26)+swing;
+    // Keep the stance hoof flat while the opposite diagonal pair lifts.
+    const hoof=leg.userData.hoof;
+    hoof.rotation.x=-leg.rotation.x;
+    leg.position.y=.075+.705*Math.cos(leg.rotation.x)+.044*Math.sin(leg.rotation.x)+ill*.24+lift;
+   }
    const status=preview?q.state:care?.sick?"sick":!care||care.legacy?"idle":care.thirst>70?"thirsty":care.hunger>70?"hungry":"idle";c.label.visible=["hungry","thirsty","sick","recover"].includes(status);
    if(c.label.visible)c.label.material=statusMaterial(status);
   }

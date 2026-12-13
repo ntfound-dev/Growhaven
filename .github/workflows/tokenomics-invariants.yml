@@ -1,0 +1,25 @@
+name: Tokenomics invariants
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/tests/contracts/gno/tokenomics-invariants.mjs'
+      - '.github/workflows/tokenomics-invariants.yml'
+permissions:
+  contents: read
+jobs:
+  accounting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check candidate aggregate accounting
+        run: node tools/tests/contracts/gno/tokenomics-invariants.mjs "$RUNNER_TEMP/tokenomics-invariants.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokenomics-invariants
+          path: ${{ runner.temp }}/tokenomics-invariants.json

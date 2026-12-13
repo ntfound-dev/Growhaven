@@ -79,12 +79,15 @@ test("candidate catalogue version separate from wire version and never signs",()
 });
 test("actual RPC allowlist isolates unsigned token and world reads",async()=>{
  const expressions=[];
- const rpc=createRpc(async(_url,options)=>{
-  const request=JSON.parse(options.body);
-  const data=request.params.data;
+ const rpc=createRpc(async(url,options)=>{
+  assert.equal(options.cache,"no-store");
+  assert.equal(url.pathname,"/abci_query");
+  assert.equal(url.searchParams.get("path"),JSON.stringify("vm/qeval"));
+  const data=url.searchParams.get("data");
+  assert.match(data,/^0x[0-9a-f]+$/);
   const expr=Buffer.from(data.slice(2),"hex").toString();
   expressions.push(expr);
-  return {ok:true,json:async()=>({jsonrpc:"2.0",id:request.id,result:{response:{ResponseBase:{Error:null,Data:Buffer.from(q("missing")).toString("base64")}}}})};
+  return {ok:true,json:async()=>({result:{response:{ResponseBase:{Error:null,Data:Buffer.from(q("missing")).toString("base64")}}}})};
  });
  const token=createTokenomicsReader(rpc.queryRealm);
  assert.equal(await token.airdrop(1,owner),null);

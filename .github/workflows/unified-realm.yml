@@ -1,0 +1,73 @@
+name: Unified realm
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/gno/world/**/*.gno'
+      - 'contracts/gno/settlement/**/*.gno'
+      - 'contracts/gno/modules/**/*.gno'
+      - 'contracts/gno/grow/**'
+      - 'tools/release/prepare/prepare-*-release.py'
+      - 'tools/release/prepare/stage-grow-dependency.sh'
+      - 'tools/tests/contracts/gno/unified-realm_test.gno'
+      - '.github/workflows/unified-realm.yml'
+permissions:
+  contents: read
+concurrency:
+  group: unified-realm-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Gno testnet toolchain
+        run: |
+          mkdir -p "$RUNNER_TEMP/gno-bin"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
+          echo "88d7064a54eb1e177b6c369f3a09e1f02c8cae331a147d596092917f5c0b5b60  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gno"
+          echo "$RUNNER_TEMP/gno-bin" >> "$GITHUB_PATH"
+          git clone --depth 1 --branch v1.8.1-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
+          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "296f29ac3a70e2110bdc84c0975aa43625b31132"
+          echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
+      - name: Assemble one game realm
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/unified"
+          mkdir "$work"
+          bash tools/release/prepare/stage-grow-dependency.sh "$work"
+          python3 tools/release/prepare/prepare-unified-economy-release.py "$work/candidate"
+          python3 - "$work/candidate" <<'PY'
+          import hashlib, json, pathlib, sys
+          d = pathlib.Path(sys.argv[1])
+          m = json.loads((d / "manifest.json").read_text())
+          assert m["architecture"] == "single-game-realm"
+          assert m["broadcast_authorized"] is False
+          assert len(m["packages"]) == 1
+          p = m["packages"][0]
+          assert p["realm"].endswith("/growhaven_v0_1_5_5")
+          target = d / "growhaven_v0_1_5_5"
+          assert set(p["files"]) == {f.name for f in target.iterdir()}
+          for f in target.iterdir():
+              assert hashlib.sha256(f.read_bytes()).hexdigest() == p["files"][f.name]
+          assert not (d / "growhaven_market_v0_1_5_5").exists()
+          print("PASS single realm and exact source digests")
+          PY
+      - name: Compile and test merged candidate
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/unified/candidate/growhaven_v0_1_5_5"
+          cp tools/tests/contracts/gno/unified-realm_test.gno "$target/unified_realm_test.gno"
+          (cd "$target" && gno test -v -run '^TestUnifiedRealmBaseline$' .) 2>&1 | tee "$RUNNER_TEMP/unified/compile.log"
+          grep -F -- 'PASS: TestUnifiedRealmBaseline' "$RUNNER_TEMP/unified/compile.log" || grep -E -- '--- PASS: TestUnifiedRealmBaseline' "$RUNNER_TEMP/unified/compile.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-realm-proof
+          path: |
+            ${{ runner.temp }}/unified/candidate/manifest.json
+            ${{ runner.temp }}/unified/compile.log
+          if-no-files-found: warn

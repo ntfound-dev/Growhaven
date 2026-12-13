@@ -117,7 +117,8 @@ test("Both cattle gates close physically and reopen without obstructing the door
 });
 
 import {HEN_STATIONS,HEN_NESTS,CHICKEN_GATE,henWorkTarget} from "../../../../../app/professions/rancher/ranch-layout.mjs";
-import {createHenState,henStatus,henCare,henStride} from "../../../../../app/professions/rancher/ranch-hens.mjs";
+import * as T from "three";
+import {createHenState,henStatus,henCare,henStride,buildChickenCoop} from "../../../../../app/professions/rancher/ranch-hens.mjs";
 test("Chicken coop has accessible feed, water and three separate nests",()=>{
  const solids=ranchColliders();
  for(const s of HEN_STATIONS)assert.equal(blocked(s.x,s.z,solids,PLAYER_RADIUS),false);
@@ -267,3 +268,26 @@ test("Hen steps follow distance, turn across the yaw seam and settle at rest",()
   assert.ok(Math.abs(b.feet[0].rotation.x)<1e-6);
  }
 });
+
+for(const [action,trough,surface] of [["feed",HEN_FEED,HEN_FEED.y+.03],["water",HEN_WATER,HEN_WATER.y+.0175]]){
+ test("Hen beaks reach the "+action+" surface and lift between contacts",()=>{
+  const root=new T.Group(),coop=buildChickenCoop(T,root,()=>{}),beaks=[];
+  root.traverse(node=>{if(node.name==="beak")beaks.push(node);});
+  assert.equal(beaks.length,3);
+  coop.setAnimals(3,true,null);coop.update(0);coop.cue(action);
+  const low=[Infinity,Infinity,Infinity],high=[0,0,0],tip=new T.Vector3();
+  for(let n=1;n<=240;n++){
+   coop.update(n/30);
+   if(n<180)continue;
+   beaks.forEach((beak,i)=>{
+    beak.localToWorld(tip.set(0,0,1));
+    assert.ok(Math.abs(tip.z-trough.z)<trough.d/2);
+    low[i]=Math.min(low[i],tip.y);high[i]=Math.max(high[i],tip.y);
+   });
+  }
+  for(let i=0;i<3;i++){
+   assert.ok(Math.abs(low[i]-surface)<.002);
+   assert.ok(high[i]-low[i]>.15);
+  }
+ });
+}

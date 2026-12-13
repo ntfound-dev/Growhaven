@@ -11,6 +11,11 @@ export function henStride(b,distance,yaw,dt){
  b.feet[0].rotation.x=step;b.feet[1].rotation.x=-step;
  return Math.abs(step)*.065;
 }
+// Solve the head pivot from the beak tip in head space. Lift between
+// contacts, with a slower rhythm at the water trough.
+export function henPeckHeight(surface,pitch,lift){
+ return surface+.34*Math.sin(pitch)-.035*Math.cos(pitch)+lift;
+}
 const clamp=v=>Math.max(0,Math.min(100,v));
 export function createHenState(i){return {hunger:[45,36,62][i],thirst:[25,62,40][i],sick:false,last:0,action:null,until:0,eggAt:0,eggs:PREVIEW_EGGS};}
 export function henStatus(h,t){
@@ -55,14 +60,14 @@ export function buildChickenCoop(T,root,block){
  }
  const litter=createHenDroppings(T,root);
  const contents=[HEN_FEED,HEN_WATER].map((v,i)=>{const g=new T.Group();g.position.set(v.x,v.y,v.z);root.add(g);const geo=new T.BoxGeometry(1,1,1),mat=new T.MeshStandardMaterial({color:i?0x67afc2:0xd5ae53,roughness:i?.35:.9});
-  if(i){const m=new T.Mesh(geo,mat);m.scale.set(v.w-.18,.035,v.d-.16);g.add(m);}else for(let j=0;j<24;j++){const m=new T.Mesh(geo,mat);m.position.set(((j*13%23)/22-.5)*1.48,.015,((j*7%23)/22-.5)*.53);m.scale.set(.085,.045,.06);m.rotation.y=j*2.4;g.add(m);}return g;});
+  if(i){const m=new T.Mesh(geo,mat);m.scale.set(v.w-.18,.035,v.d-.16);g.add(m);}else for(let j=0;j<24;j++){const m=new T.Mesh(geo,mat);m.position.set((j%6-2.5)*.25+.065*Math.sin(j*7),.015+.006*Math.cos(j*5),(Math.floor(j/6)-1.5)*.14+.038*Math.sin(j*3));m.scale.set(.085,.045,.06);m.rotation.y=j*2.4;g.add(m);}return g;});
  const geo=new T.IcosahedronGeometry(1,2),materials=new Map();
  function shape(parent,col,x,y,z,sx,sy,sz){if(!materials.has(col))materials.set(col,new T.MeshStandardMaterial({color:col,roughness:.9}));const m=new T.Mesh(geo,materials.get(col));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m;}
  function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;}
  const birds=HEN_NESTS.map((n,i)=>{
   const g=group(root,n.x,0,11.9),body=group(g),color=[0xf3e6d4,0xb77943,0xead3a5][i],dark=[0xd0bfa4,0x805033,0xb88f57][i];
   shape(body,color,0,.36,0,.28,.31,.43);shape(body,dark,0,.39,-.35,.16,.21,.28).rotation.x=-.5;
-  const wings=[];const head=group(body,0,.54,.25);shape(head,color,0,.08,.04,.17,.20,.17);shape(head,0xdfab47,0,.035,.22,.075,.045,.12);
+  const wings=[];const head=group(body,0,.54,.25);shape(head,color,0,.08,.04,.17,.20,.17);shape(head,0xdfab47,0,.035,.22,.075,.045,.12).name="beak";
   for(const side of [-1,1]){shape(head,0x302b25,side*.126,.12,.10,.028,.035,.026);wings.push(shape(body,dark,side*.22,.38,-.02,.13,.19,.27));}
   for(let j=0;j<3;j++)shape(head,0xb84e3f,0,.25+j%2*.04,-.05+j*.065,.065,.10,.055);
   const feet=[-1,1].map(side=>{const leg=group(body,side*.10,.21,0);shape(leg,0xd5a34b,0,-.09,0,.035,.12,.035);shape(leg,0xd5a34b,0,-.19,.05,.085,.025,.095);return leg;});
@@ -70,7 +75,7 @@ export function buildChickenCoop(T,root,block){
  });
  let preview=false,samples=[],assets=[],start=null,now=0,flock=null,flockUntil=0,liveCare=null;
  function setLiveCare(data){liveCare=data;}
- function setAnimals(count,p,portfolio){preview=p;liveCare=null;start=null;now=0;flock=null;flockUntil=0;litter.reset();samples=birds.map((_,i)=>createHenState(i));assets=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="hen"):[];birds.forEach((b,i)=>{b.g.visible=i<count;b.g.position.set(b.n.x,0,11.9);b.nest={x:b.n.x,z:11.9,phase:"yard"};b.dropAt=8+i*4;b.squatUntil=0;});eggs.forEach(e=>e.visible=false);}
+ function setAnimals(count,p,portfolio){preview=p;liveCare=null;start=null;now=0;flock=null;flockUntil=0;litter.reset();samples=birds.map((_,i)=>createHenState(i));assets=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="hen"):[];birds.forEach((b,i)=>{b.dip=b.stride=0;b.phase=i;b.g.visible=i<count;b.g.position.set(b.n.x,0,11.9);b.nest={x:b.n.x,z:11.9,phase:"yard"};b.dropAt=8+i*4;b.squatUntil=0;});eggs.forEach(e=>e.visible=false);}
  function status(i){return preview&&samples[i]?henStatus(samples[i],now):null;}
  function care(i,a){if(!preview||!samples[i])return false;if(a==="feed"||a==="water"){flock=a==="feed"?"eat":"drink";flockUntil=now+14;return careFlock(samples,a,now,henCare);}return henCare(samples[i],a,now);}
  function cue(action){if(action==="feed"||action==="water"){flock=action==="feed"?"eat":"drink";flockUntil=now+14;}}
@@ -82,11 +87,13 @@ export function buildChickenCoop(T,root,block){
    b.wings[0].rotation.z=.5*flap;b.wings[1].rotation.z=-.5*flap;
    const mode=preview?s.state:"idle",routine=henRoutine(now,i,mode,count,flock);food=food||(preview?s.hunger<72||routine==="eat":!!care&&care.fed>Date.now()/1000);water=water||(preview?s.thirst<72||routine==="drink":(liveCare?.water??0)>0);
    const target=routine==="eat"?HEN_FEED:routine==="drink"?HEN_WATER:null;
+   const oldX=b.g.position.x,oldZ=b.g.position.z;
    if(b.nest.phase==="yard"){b.nest.x=b.g.position.x;b.nest.z=b.g.position.z;}
    const nest=henNestMotion(b.nest,b.n,routine==="brood",dt);
    if(nest){
     const travel=Math.hypot(nest.x-b.g.position.x,nest.z-b.g.position.z);
-    const bob=henStride(b,travel,nest.yaw,dt);
+    const heading=b.nest.phase==="approach"&&travel>0?Math.atan2(nest.x-oldX,nest.z-oldZ):nest.yaw;
+    const bob=henStride(b,travel,heading,dt);
     b.g.position.set(nest.x,nest.y,nest.z);
     b.body.position.y=nest.brood?-.17:bob;
     b.dip=0;b.head.position.y=.54;b.head.rotation.x=nest.brood?.14+.035*Math.sin(now*2):.06;
@@ -103,8 +110,12 @@ export function buildChickenCoop(T,root,block){
    const bob=henStride(b,dist*step,heading,dt);
    const peck=target&&dist<.10&&Math.cos(b.g.rotation.y)<-.85;
    b.dip+=((peck?1:0)-b.dip)*(1-Math.exp(-dt*14));
-   const down=routine==="drink"?.86+.14*Math.sin(now*5+i):.84+.20*Math.sin(now*10+i);
-   b.head.position.y=.54-.14*b.dip;
+   const drinking=routine==="drink";
+   const pulse=.5+.5*Math.sin(now*(drinking?5:10)+i*2.2);
+   const down=.28+.46*pulse;
+   const surface=drinking?HEN_WATER.y+.0175:HEN_FEED.y+.03;
+   const lift=(1-pulse)*(drinking?.18:.22);
+   b.head.position.y=.54+(henPeckHeight(surface,down,lift)-.54)*b.dip;
    b.head.rotation.x=.12*Math.sin(now*3+i)*(1-b.dip)+down*b.dip;
    b.body.position.y=routine==="rest"?-.10:bob;
   }

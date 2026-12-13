@@ -137,6 +137,19 @@ def build(dst):
             merged["profession-tasks.gno"], " b.v013.professionTaskBits|=1",
             " recordDailyNPCTrade(b,s)\n b.v013.professionTaskBits|=1")
         merged["daily-requests.gno"] = (ROOT / "contracts/gno/unified/daily-requests.gno").read_text()
+        merged["v01-farm-tools.gno"] = exactly(
+            merged["v01-farm-tools.gno"],
+            "type farmToolRecord struct{kind string;uses,nonce,price,repairNonce int;deadline int64;equipped bool}",
+            "type farmToolRecord struct{kind string;uses,nonce,price,repairNonce int;deadline int64;equipped bool;endurance int}")
+        merged["v01-farm-tools.gno"] = exactly(
+            merged["v01-farm-tools.gno"],
+            "&farmToolRecord{kind:j.item,uses:farmToolMax(j.item)}",
+            "&farmToolRecord{kind:j.item,uses:farmToolMax(j.item),endurance:craftedToolEndurance(id)}")
+        merged["v01-farm-tools.gno"] = exactly(
+            merged["v01-farm-tools.gno"],
+            " if r.uses<=0||r.price!=0||!r.equipped{return false}\n r.uses--;if r.uses==0{r.equipped=false};return true",
+            " return consumeProductiveToolCharge(f,r)")
+        merged["productive-traits.gno"] = (ROOT / "contracts/gno/unified/productive-traits.gno").read_text()
         symbols(merged)
         target = dst / WORLD
         target.mkdir(parents=True)
@@ -148,9 +161,9 @@ def build(dst):
                         packages=[{"realm": PREFIX + WORLD, "files": {
                             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                             for p in sorted(target.iterdir())}}])
-        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests"]
+        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits"]
         manifest["blocked"] += ["unified-vm-compile", "unified-signed-payment-and-rollback",
-                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance"]
+                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance", "productive-trait-signed-acceptance-and-balance"]
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned single-realm economy candidate. Do not deploy.")
 

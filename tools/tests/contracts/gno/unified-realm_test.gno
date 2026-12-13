@@ -46,3 +46,23 @@ func TestUnifiedDailyNPCRequest(t *testing.T){
  before:=issuedCoin
  if completeDailyNPCRequest(f,item,0,now)==""||*stock(f,item)!=1||f.coins!=20||issuedCoin!=before{t.Fatal("quest budget rejection")}
 }
+
+func TestUnifiedProductiveTrait(t *testing.T){
+ for i:=1;i<=18;i++{if craftedToolEndurance(i)!=1+(i-1)%3{t.Fatal("trait distribution")}}
+ for _,kind:=range []string{"hoe","milkBucket","chefKnife","hammer"}{
+  for grade:=0;grade<=3;grade++{
+   f:=&farm{energy:50}
+   r:=&farmToolRecord{kind:kind,uses:2,equipped:true,endurance:grade}
+   if !consumeProductiveToolCharge(f,r)||f.energy!=50+grade||r.uses!=1||!r.equipped{t.Fatal("first tool charge")}
+   if !consumeProductiveToolCharge(f,r)||f.energy!=50+2*grade||r.uses!=0||r.equipped{t.Fatal("last tool charge")}
+   if consumeProductiveToolCharge(f,r)||f.energy!=50+2*grade{t.Fatal("depleted tool bonus")}
+   r.uses=2
+   if consumeProductiveToolCharge(f,r)||r.uses!=2{t.Fatal("unequipped tool bonus")}
+   r.equipped=true;r.price=10
+   if consumeProductiveToolCharge(f,r)||r.uses!=2{t.Fatal("listed tool bonus")}
+   r.price=0;f.energy=99
+   expected:=99+grade;if expected>100{expected=100}
+   if !consumeProductiveToolCharge(f,r)||f.energy!=expected||r.uses!=1{t.Fatal("energy cap")}
+  }
+ }
+}

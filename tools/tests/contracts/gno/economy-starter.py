@@ -9,7 +9,10 @@ spec=spec_from_file_location("economy_reference",Path(__file__).with_name("econo
 reference=module_from_spec(spec)
 spec.loader.exec_module(reference)
 
-def simulate(role, capital, lanes, inventory, routes, quotes, seconds, stress):
+def simulate(role, capital, lanes, inventory, routes, quotes, seconds, scenario):
+    stress=scenario!="reference"
+    market_stress=scenario=="hypothetical market shock"
+    production_stress=scenario=="fixed NPC production stress"
     inventory=dict(inventory)
     starting_stock=dict(inventory)
     buy_limit,farmer_limit,other_limit,gross_limit=quotes["limits"]
@@ -24,9 +27,14 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, stress):
     now=0
     serial=0
     action_seconds=15 if not stress else 30
-    demand=100 if not stress else 80
-    input_percent=100 if not stress else 120
+    demand=80 if market_stress else 100
+    input_percent=120 if market_stress else 100
     care=0 if not stress else 1
+    # Recovery is an existing contract action, not a new grant. Only try
+    # it when no job is pending and a primary route is blocked by cash.
+    wood_buy,wood_price=quotes["wood_npc"]
+    assert wood_buy==0 and wood_price>0
+    recovery_count=0
     # Each start and collection uses half of the assumed overhead (rounded up).
     # Production timers can overlap, but actions share one player's clock.
     start_overhead=(action_seconds+1)//2
@@ -57,6 +65,7 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, stress):
             jobs[key]=jobs.get(key,0)+1
             continue
         started=False
+        cash_blocked=False
         for route in routes:
             key,item,qty,price,duration,ingredient,need,unit_price,free_feed=route
             if not remaining.get(key,0) or sold>=sell_limit or gross+price>gross_limit:
@@ -75,8 +84,17 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, stress):
                 continue
             material=(missing*unit_price*input_percent+99)//100
             service=care if price else 0
-            if bought+missing>buy_limit or coin<material+service:
+            if bought+missing>buy_limit:
                 continue
+            if coin<material+service:
+                if price:
+                    cash_blocked=True
+                continue
+            # Degraded crop/livestock yield follows the actual one-unit loss
+            # possible in field/animal collection. Stress is deliberately
+            # sustained here, not an estimate of disease probability.
+            if production_stress and key in ("wheat","hen","cow"):
+                qty=max(1,qty-1)
             if actual:
                 inventory[actual]=inventory.get(actual,0)+missing-amount
             bought+=missing
@@ -91,6 +109,18 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, stress):
             break
         if not started:
             if not events:
+                if production_stress and cash_blocked and role!="Craftsman":
+                    duration=quotes["wood_duration"][0]+action_seconds
+                    amount=min(2,sell_limit-sold,(gross_limit-gross)//wood_price)
+                    if amount>0 and now+duration<=seconds:
+                        # Gather two, sell up to remaining units and gross cap.
+                        # No higher market price and no free Coin.
+                        now+=duration
+                        recovery_count+=1
+                        produced["wood"]=produced.get("wood",0)+2
+                        inventory["wood"]=inventory.get("wood",0)+2
+                        sale("wood",wood_price)
+                        continue
                 break
             now=max(now,events[0][0])
     assert coin==capital+gross-spending-care_spending and coin>=0
@@ -100,7 +130,7 @@ def simulate(role, capital, lanes, inventory, routes, quotes, seconds, stress):
                 slots=lanes,ending_coin=coin,net_cash=coin-capital,gross=gross,
                 purchased_units=bought,material_spending=spending,care_spending=care_spending,
                 jobs=jobs,produced=produced,sold=sold_items,remaining_stock=inventory,
-                unfinished_jobs=len(events))
+                unfinished_jobs=len(events),recovery_trips=recovery_count)
 
 def report(q):
     seed,wheat_price,wheat_yield,wheat_seconds=q["farmer"]
@@ -134,12 +164,12 @@ def report(q):
     results=[]
     for stock_mode,starting_capital in (("starter",20),("recurring",20),("recurring",100)):
         for seconds in (600,3600):
-            for stress in (False,True):
+            for scenario in ("reference","hypothetical market shock","fixed NPC production stress"):
                 rows=[]
                 for role,capital,lanes,inventory,routes in profiles:
                     if stock_mode=="recurring":
                         capital,inventory=starting_capital,{}
-                    row=simulate(role,capital,lanes,inventory,routes,q,seconds,stress)
+                    row=simulate(role,capital,lanes,inventory,routes,q,seconds,scenario)
                     # Cash-flow and the wood opportunity-cost view are separate.
                     # Completed parts use two wood at the reference sale price.
                     # This omits unfinished jobs and unsold inventory valuation.
@@ -148,7 +178,7 @@ def report(q):
                     rows.append(row)
                 nets=[row["net_cash"] for row in rows]
                 results.append(dict(stock_mode=stock_mode,capital=starting_capital,
-                                    window_seconds=seconds,scenario="combined stress" if stress else "reference",
+                                    window_seconds=seconds,scenario=scenario,
                                     min_net=min(nets),max_net=max(nets),rows=rows))
     return dict(scope="actual signed starter inventory and selected parallel NPC-only routes",
         assumptions=["selected single wheat route; no commercial Farmer lanes",
@@ -158,7 +188,9 @@ def report(q):
             "three kitchen and workshop slots; wood acquisition has one separate timed lane",
             "serial action overhead; healthy outputs; feed interval conservatively used as timer",
             "no actual livestock care state, warehouse limits, durability, gas or market execution",
-            "stress: 80% sale demand, 20% purchase price increase, 1 Coin per production job and 30 seconds action overhead",
+            "hypothetical market shock: 80% sale demand, 20% purchase price increase, 1 Coin per production job and 30 seconds overhead; not current NPC behavior",
+            "fixed NPC production stress: exact NPC prices and available demand, one-unit crop/animal yield loss, 1 Coin modeled care expense, 30 seconds overhead, existing wood recovery if cash blocked",
+            "recovery wood uses actual NPC price and shared quotas; modeled duration is conservative; no new grant",
             "unsold and unfinished goods receive no cash credit; report does not certify parity"],results=results)
 
 if __name__=="__main__":

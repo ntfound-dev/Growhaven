@@ -1,0 +1,42 @@
+name: Tokenomics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/gno/tokenomics/**'
+      - 'tools/release/prepare/prepare-tokenomics-release.py'
+      - '.github/workflows/tokenomics.yml'
+permissions:
+  contents: read
+concurrency:
+  group: tokenomics-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Gno testnet toolchain
+        run: |
+          mkdir -p "$RUNNER_TEMP/gno-bin"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gno_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gno"
+          echo "88d7064a54eb1e177b6c369f3a09e1f02c8cae331a147d596092917f5c0b5b60  $RUNNER_TEMP/gno-bin/gno" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gno"
+          echo "$RUNNER_TEMP/gno-bin" >> "$GITHUB_PATH"
+          git clone --depth 1 --branch v1.8.1-rc.1 https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-source"
+          test "$(git -C "$RUNNER_TEMP/gno-source" rev-parse HEAD)" = "296f29ac3a70e2110bdc84c0975aa43625b31132"
+          echo "GNOROOT=$RUNNER_TEMP/gno-source" >> "$GITHUB_ENV"
+      - name: Stage and test only the new nine-pool GROW candidate
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          python3 tools/release/prepare/prepare-tokenomics-release.py "$work/grow_v0_1_5_5" --test
+          cp "$work/grow_v0_1_5_5-manifest.json" "$RUNNER_TEMP/tokenomics-manifest.json"
+          (cd "$work/grow_v0_1_5_5" && gno test -v .)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tokenomics-manifest
+          path: ${{ runner.temp }}/tokenomics-manifest.json

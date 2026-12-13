@@ -6,7 +6,7 @@ Growhaven is a farming, ranching, business and life simulation on Gno.land. Its 
 
 The goal is to create lasting demand for GROW through useful gameplay, keep the purchasing power of Coin sustainable, and fund continued development through genuine economic activity. Core gameplay remains accessible without buying GROW.
 
-> **Release status:** This document describes the approved economic design for the next release. Existing contract source and Onyx testnet features are not evidence of mainnet activation. New allocations, staking, airdrop, adaptive rewards and buyback mechanisms require implementation, testing and release verification. This is not a token sale announcement.
+> **Release status:** This document describes the approved economic design for the next release. Existing contract source and Onyx testnet features are not evidence of mainnet activation. A separate unsigned nine-pool candidate has been assembled in source; runtime verification and integration are pending. Airdrop claims, round-specific investor schedules, adaptive rewards, staking and buyback mechanisms still require implementation and review. This is not a token sale announcement.
 
 [Play Growhaven](https://growhaven-pi.vercel.app/) · [Game economy](grow-currency.md) · [NFTs](nft.md) · [Release status](teknis/current-status.md)
 

@@ -30,7 +30,12 @@ test("Hive contacts use the current lid transform, and abort restores the cover"
   grips.hive(cap,frame,u);
   const handle=world(cap.userData.grips[0]);
   gap=Math.max(gap,handle.distanceTo(world(hands[0])));
-  if(n===50)assert.ok(frame.visible);
+  if(u<=.24||u>=.76)gap=Math.max(gap,world(cap.userData.grips[1]).distanceTo(world(hands[1])));
+  if(n===50){
+   assert.ok(frame.visible);
+   const local=body.worldToLocal(world(frame));
+   assert.ok(local.x>.36,"comb should clear the face");
+  }
  }
  assert.ok(gap<.025,"lid gap "+gap);
  grips.clear();apiary.setWork(-1);props.hide();

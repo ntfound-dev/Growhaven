@@ -76,13 +76,13 @@ export function createRanchGrips(T,{body,hands,reach,cue}){
   const pull=frame?workEnvelope(u-.3,.4,.14):0;
   const grip=frame?workEnvelope(u-.24,.52,.06):0;
   cap.parent.localToWorld(origin.copy(cap.userData.rest));
-  align(origin.x,origin.z+.96,Math.PI,blend);
+  align(origin.x,origin.z+1.045,Math.PI,blend);
   body.rotation.order="YXZ";
-  body.rotation.x=(.085+.08*grip)*blend;body.position.y=.025*blend;
+  body.rotation.x=.055*blend;body.position.y=.025*blend;
   for(let i=0;i<2;i++){
    cap.userData.grips[i].getWorldPosition(point);
    if(i&&frame){
-    cap.localToWorld(slot.set(-.28,-.07+.085*pull,.65+.13*pull));
+    cap.localToWorld(slot.set(-.22-.24*pull,-.07+.085*pull,.64+.19*pull));
     point.lerp(slot,grip);
    }
    reach(i,point,blend);

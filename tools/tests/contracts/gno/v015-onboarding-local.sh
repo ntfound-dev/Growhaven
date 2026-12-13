@@ -206,11 +206,13 @@ func localTestFoodDemand(){
 }
 // Actual candidate helpers, isolated wallets: changing the profession or
 // crossing a UTC reset must not turn NPC purchases into profitable resales.
-func localTestNPCRoundTrips(){
+func LocalTestNPCRoundTrips(cur realm,role string,group int){
+ if !validRole(role)||group<0||group>3{panic("invalid test shard")}
  oldIssued,oldSpent:=issuedCoin,spentCoin
  defer func(){issuedCoin=oldIssued;spentCoin=oldSpent}()
- for _,role:=range []string{"Farmer","Rancher","Chef","Craftsman"}{
-  for _,item:=range []string{"wheat","corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","eggs","milk","fertilizer"}{
+ if group<3{
+  items:=[]string{"wheat","corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","eggs","milk","fertilizer"}
+  for _,item:=range items[group*4:group*4+4]{
    buy,sell:=npcPrice(item,true),npcPrice(item,false)
    if sell<=0||buy<=sell{panic("NPC resale spread: "+item)}
    for _,saleTime:=range []int64{300001,345600}{
@@ -225,6 +227,7 @@ func localTestNPCRoundTrips(){
     if sellProduce(f,item,1,saleTime)==""||f.coins!=100-buy+sell||issuedCoin!=beforeIssued+int64(sell)||spentCoin!=beforeSpent+int64(buy){panic("NPC resale replay: "+role+"/"+item)}
    }
   }
+ }else{
   for _,item:=range []string{"grass","fiber","flower","herbal","coffee","honey","beeswax","henManure","cowManure"}{
    if npcPrice(item,true)!=0||npcPrice(item,false)!=0||!tradeItem(item){panic("market-only quote: "+item)}
    f:=&farm{profession:role,coins:100}
@@ -237,7 +240,6 @@ func localTestNPCRoundTrips(){
  }
 }
 func LocalTestNPCEconomy(cur realm){
- localTestNPCRoundTrips()
  localTestCafeScale()
  localTestCapitalRecovery()
  localTestFoodDemand()
@@ -429,6 +431,12 @@ same(){ query "$1" | grep -F "$2"; }
 # Isolated synthetic-state assertions exercise candidate pricing, shared NPC
 # budget, no partial mutation, and UTC rollover in the real Gno VM.
 if [[ "${1:-v015}" == economy ]]; then
+ for role in Farmer Rancher Chef Craftsman; do
+  for group in 0 1 2 3; do
+   tx a "$world" LocalTestNPCRoundTrips -args "$role" -args "$group"
+   echo "PASS NPC resale shard $role/$group"
+  done
+ done
  tx a "$world" LocalTestNPCEconomy
  same "$world.FarmCount()" '(0 int)'
  same "$world.NPCQuote(\"bread\")" 'v1|0|30'

@@ -640,6 +640,14 @@ Extend the existing disposable candidate VM regression (LocalTestNPCEconomy), ra
 
 This does not prohibit voluntary P2P resale: purchased player stock may still be sold to the NPC within the buyer's quota, including Farmer's larger unit allowance. That is a distinct economic exposure, not a profitable direct NPC round trip. Preserve legitimate market trade; audit provenance-independent demand, starter-account abuse and aggregate issuance before choosing a restriction. This regression is committed but not yet executed on the candidate VM. The existing signed apiary success remains evidence for its earlier revision; no new release is authorized.
 
+### 14.28 Bounded NPC regression execution
+
+Run [49081491295](https://github.com/ntfound-dev/Growhaven/actions/runs/49081491295) passed unsigned preflight but the combined synthetic regression exhausted the 100,000,000 gas transaction budget (reported 195,384,126 used). The 132 cases are now split into sixteen local-only signed calls: three groups of four dual-quoted items with both sale times, and one group of nine market-only goods, per profession. The original economic regression stays a separate call. All assertions, isolated fixtures and ledger restoration are retained. No production gas limit, public interface, NPC rule, or old release changes. Candidate VM execution still needs verification.
+
+### 14.29 Productive expansion audit baseline
+
+Canonical expansion terms: Farmer land 60 Coin per property, maximum 24 slots; facility 50 Coin per upgrade, maximum level 6; warehouse 40 Coin per upgrade, 48 base capacity and 240 maximum. Ranch species rights independently raise capacity 3 → 6 → 12 → 24 at 60/120/240 Coin (420 total per species, not counting animals). Hive 20 and colony 18 Coin. Property capacity is not a filled productive slot. NPC purchase and sale ceilings do not scale with these upgrades. More production capacity can shorten a capped NPC session but does not by itself grant additional NPC revenue. P2P demand, input availability, inventory, timers and actual utilization govern incremental returns. Do not calculate payback from gross sales or count unsold output as cash. Next quantify marginal net returns at equivalent invested capital; no new prices proposed.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

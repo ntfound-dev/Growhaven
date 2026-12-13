@@ -329,6 +329,32 @@ func completeQuest(f *farm,kind string,now int64)string{
         merged["lamps.gno"] = (ROOT / "contracts/gno/unified/lamps.gno").read_text()
         manifest["implemented"].append("lamp-nft-and-pack-delivery")
         manifest["blocked"] += ["lamp-pack-policy-and-signed-delivery", "lamp-placement-frontend-and-market-review"]
+        # The historical reward-funded conversion is bound to the old immutable
+        # World. Never debit Coin through it in the unified candidate.
+        world_conversion = merged["conversion.gno"]
+        world_conversion,count = re.subn(
+            r'(?ms)^func ConvertCoin\(cur realm,season,coins int,expectedGrow int64\)int64\{\n.*?^\}',
+            'func ConvertCoin(cur realm,season,coins int,expectedGrow int64)int64{\n panic("legacy conversion unavailable")\n}',
+            world_conversion)
+        if count != 1:
+            raise ValueError("Unexpected legacy conversion entrypoint")
+        merged["conversion.gno"] = world_conversion
+        # Sponsor-funded settlement is retained for isolated signed tests,
+        # not as a second production distribution outside season policy.
+        settlement = merged["grow-settlement-conversion.gno"]
+        settlement = exactly(settlement, "func FundConversion(cur realm,amount int64){",
+                             "const unifiedConversionApproved=false\nfunc UnifiedConversionEnabled()bool{return unifiedConversionApproved}\nfunc FundConversion(cur realm,amount int64){\n if !unifiedConversionApproved{panic(\"conversion policy unavailable\")}")
+        settlement = exactly(settlement, "func ConvertCoinV01(cur realm,coins int,expectedGrow,expectedPeriod,expectedUsed int64){",
+                             "func ConvertCoinV01(cur realm,coins int,expectedGrow,expectedPeriod,expectedUsed int64){\n if !unifiedConversionApproved{panic(\"conversion policy unavailable\")}")
+        # Expose actual custody and historical counters, but zero executable
+        # quotas while closed. Existing v1 readers fail closed, not a fake quote.
+        settlement = exactly(settlement, "func ConversionPoolState()string{",
+                             "func ConversionPoolState()string{\n if !unifiedConversionApproved{return \"v1|\"+strconv.FormatInt(ConversionPeriod(),10)+\"|\"+strconv.FormatInt(growSettlementConversionPool,10)+\"|0|\"+strconv.FormatInt(growSettlementConversionFunded,10)+\"|\"+strconv.FormatInt(growSettlementConversionPaid,10)}")
+        settlement = exactly(settlement, "func ConversionWalletState(owner address)string{",
+                             "func ConversionWalletState(owner address)string{\n if !unifiedConversionApproved{return \"v1|\"+strconv.FormatInt(ConversionPeriod(),10)+\"|\"+strconv.FormatInt(growSettlementWalletUsage(owner,ConversionPeriod()),10)+\"|0|\"+strconv.Itoa(growSettlementConversionStepCoins)+\"|\"+strconv.FormatInt(growSettlementConversionStepGrow,10)}")
+        merged["grow-settlement-conversion.gno"] = settlement
+        manifest["implemented"].append("conversion-public-paths-closed")
+        manifest["blocked"] += ["canonical-season-conversion-settlement", "conversion-sponsor-policy-reconciliation"]
         symbols(merged)
         issuance_sites = audit_unified_coin_issuance(merged)
         target = dst / WORLD

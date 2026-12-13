@@ -21,6 +21,11 @@ target="$work/candidate/growhaven_v0_1_5_5"
 # Advance only the deferred-reward clock on this disposable node.
 sed -i 's/func dailyRewardClock()int64{return time.Now().Unix()}/func dailyRewardClock()int64{return time.Now().Unix()+localRewardClockOffset}/' "$target/daily-ledger.gno"
 grep -Fq '+localRewardClockOffset}' "$target/daily-ledger.gno"
+# Only this disposable signed harness can toggle the sponsor test path.
+# The manifest and actual staged release source keep an immutable false gate.
+grep -Fxq 'const unifiedConversionApproved=false' "$target/grow-settlement-conversion.gno"
+sed -i 's/^const unifiedConversionApproved=false$/var unifiedConversionApproved=false/' "$target/grow-settlement-conversion.gno"
+grep -Fxq 'var unifiedConversionApproved=false' "$target/grow-settlement-conversion.gno"
 cat >>"$work/grow/token.gno" <<'GNO'
 func LocalStakeFund(cur realm,owner address){
  if token==nil{initialize(cur)}
@@ -43,6 +48,7 @@ func LocalEstateSlot(owner address,kind string,slot int)string{
  if p==nil||*p<=0{return "missing"}
  return "v1|"+strconv.Itoa(*p)+"|"+strconv.Itoa(estateSlotGrade(f,kind,slot))
 }
+func LocalEnableConversion(cur realm){_=growSettlementWallet(cur);unifiedConversionApproved=true}
 var localRewardClockOffset int64
 func LocalRewardNextDay(cur realm){_=growSettlementWallet(cur);localRewardClockOffset=86400}
 func LocalStakeActivate(cur realm){
@@ -160,6 +166,20 @@ unlock="$(sed -nE 's/.*v1\|10000000\|[0-9]+\|([0-9]+)\|false\|false".*/\1/p' <<<
 deny 'stake withdrawal unavailable' a "$world" UnstakeGROW -args 10000000 -args "$unlock"
 deny 'stake withdrawal unavailable' b "$world" UnstakeGROW -args 10000000 -args "$unlock"
 tx b "$grow" Approve -args "$actor" -args 5000000
+same "$world.UnifiedConversionEnabled()" '(false bool)'
+deny 'conversion policy unavailable' b "$world" FundConversion -args 5000000
+deny 'conversion policy unavailable' a "$world" ConvertCoinV01 -args 1000 -args 100000 -args 0 -args 0
+deny 'legacy conversion unavailable' a "$world" ConvertCoin -args 1 -args 1000 -args 1000000
+custody 'v1|0|0|10000000|10000000|0'
+balance "$b" 50000000
+same "$grow.Allowance(\"$b\",\"$actor\")" '(5000000 int64)'
+[[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+query "$world.ConversionPoolState()" | grep -Eq 'v1\|[0-9]+\|0\|0\|0\|0"'
+query "$world.ConversionWalletState(\"$a\")" | grep -Eq 'v1\|[0-9]+\|0\|0\|1000\|100000"'
+echo "PASS closed conversion routes preserve allowance, principal and Coin supply"
+tx a "$world" LocalEnableConversion
+same "$world.UnifiedConversionEnabled()" '(true bool)'
+deny 'legacy conversion unavailable' a "$world" ConvertCoin -args 1 -args 1000 -args 1000000
 tx b "$world" FundConversion -args 5000000
 custody 'v1|5000000|0|10000000|15000000|0'
 tx b "$grow" Approve -args "$actor" -args 2000000

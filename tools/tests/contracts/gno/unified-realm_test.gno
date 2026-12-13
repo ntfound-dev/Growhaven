@@ -10,6 +10,7 @@ func TestUnifiedRealmBaseline(t *testing.T){
  if NPCQuote("wheat")!="v1|7|6"||NPCQuote("bread")!="v1|0|30"{
   t.Fatal("unified economy changed NPC prices")
  }
+ if UnifiedConversionEnabled(){t.Fatal("unapproved conversion enabled")}
  if conversionStepForTest()!=100000{
   t.Fatal("conversion quote changed")
  }

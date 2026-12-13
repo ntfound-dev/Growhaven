@@ -219,6 +219,8 @@ tx d "$world" FinishMeal -args 0
 tx d "$world" SetCafeMenu -args bread -args 24
 tx d "$world" SetCafeOpen -args true
 chef_before="$(coin "$d")"
+# Repair and buying goods do not reduce satiety. Actual gathering does.
+for key in b c; do tx "$key" "$world" GatherWood; done
 for key in a b c; do
  owner="${!key}"
  before="$(coin "$owner")"; stock_before="$(qty "$owner" bread)"
@@ -246,13 +248,32 @@ for key in c d; do
  IFS='|' read -r v pid grade <<<"$entry"
  [[ "$grade" == "$((1+(pid-1)%3))" ]]
  same "$world.ProductiveEstateTrait($pid)" "v1|$role|$grade"
+ if [[ "$key" == d ]]; then chef_grade="$grade"; else craft_grade="$grade"; fi
 done
 water_before="$(qty "$d" water)"
 drink_before="$(qty "$d" mineralWater)"
-tx d "$world" StartRecipe -args 3 -args mineralWater
-sleep 35
-tx d "$world" FinishMeal -args 3
-[[ "$(qty "$d" water)" == "$((water_before-1))" && "$(qty "$d" mineralWater)" == "$((drink_before+1))" ]]
+# One transaction starts slots 0 and 3 at the same chain time. Mineral
+# water uses no specialist tool, and needs are healthy in this fixture.
+tx d "$world" StartRecipeBatch -args mineralWater -args 9
+timers="$(query "$world.FacilityState(\"$d\",\"Chef\")" | grep -oE 'v1\|4(\|[0-9]+){4}')"
+IFS='|' read -r ver slots base_ready unused1 unused2 nft_ready <<<"$timers"
+[[ "$base_ready" =~ ^[1-9][0-9]*$ && "$nft_ready" =~ ^[1-9][0-9]*$ ]]
+[[ "$((base_ready-nft_ready))" == "$chef_grade" ]]
+# Same-transaction comparison for actual Craftsman parts production.
+wood_before="$(qty "$c" wood)"
+parts_before="$(qty "$c" parts)"
+tx c "$world" StartCraftBatch -args parts -args 9
+timers="$(query "$world.FacilityState(\"$c\",\"Craftsman\")" | grep -oE 'v1\|4(\|[0-9]+,[A-Za-z]*){4}')"
+IFS='|' read -r ver slots base_job unused1 unused2 nft_job <<<"$timers"
+base_ready="$(cut -d, -f1 <<<"$base_job")"
+nft_ready="$(cut -d, -f1 <<<"$nft_job")"
+[[ "$base_ready" =~ ^[1-9][0-9]*$ && "$nft_ready" =~ ^[1-9][0-9]*$ ]]
+[[ "$((base_ready-nft_ready))" == "$craft_grade" ]]
+sleep 60
+tx d "$world" FinishMealBatch -args 9
+tx c "$world" FinishCraftBatch -args 9
+[[ "$(qty "$d" water)" == "$((water_before-2))" && "$(qty "$d" mineralWater)" == "$((drink_before+2))" ]]
+[[ "$(qty "$c" parts)" == "$((parts_before+2))" && "$(qty "$c" wood)" == "$((wood_before-4))" ]]
 python3 - "$upgrade_supply" "$(query "$world.CoinSupply()")" <<'PY'
 import re,sys
 def totals(raw):
@@ -260,7 +281,7 @@ def totals(raw):
 a,b=map(totals,sys.argv[1:])
 assert b==(a[0],a[1]+100,a[2]-100),(a,b)
 PY
-echo "PASS equal 50-Coin Chef/Craftsman expansion titles, active grades and advanced kitchen production; no mint"
+echo "PASS equal 50-Coin Chef/Craftsman titles, exact grade timer reductions in simultaneous jobs, inputs and outputs; no mint"
 supply="$(query "$world.CoinSupply()")"
 tx a "$world" LocalStakeQuestSetup
 tx b "$world" LocalStakeQuestSetup

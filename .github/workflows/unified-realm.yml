@@ -12,6 +12,7 @@ on:
       - 'tools/release/prepare/prepare-*-release.py'
       - 'tools/release/prepare/stage-grow-dependency.sh'
       - 'tools/tests/contracts/gno/unified-realm_test.gno'
+      - 'tools/tests/contracts/gno/unified-staking-local.sh'
       - '.github/workflows/unified-realm.yml'
 permissions:
   contents: read
@@ -21,7 +22,7 @@ concurrency:
 jobs:
   compile:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Gno testnet toolchain
@@ -68,6 +69,15 @@ jobs:
           grep -F -- 'PASS: TestUnifiedProductiveTrait' "$RUNNER_TEMP/unified/compile.log"
           grep -F -- 'PASS: TestUnifiedEstateTrait' "$RUNNER_TEMP/unified/compile.log"
           grep -F -- 'PASS: TestUnifiedStakePolicy' "$RUNNER_TEMP/unified/compile.log"
+      - name: Install local Gno node and signer
+        run: |
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"
+          curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnokey_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnokey"
+          echo "8298463fe4cdea821d0377239c280eef352867d4522d4a147523006460a6a5b1  $RUNNER_TEMP/gno-bin/gnodev" | sha256sum --check
+          echo "249586f30681e39d9703a3b735b27e10dc3167e25d8dc5cd4663ae55736e6142  $RUNNER_TEMP/gno-bin/gnokey" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gno-bin/gnodev" "$RUNNER_TEMP/gno-bin/gnokey"
+      - name: Signed stake and shared custody
+        run: bash tools/tests/contracts/gno/unified-staking-local.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

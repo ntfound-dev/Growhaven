@@ -23,8 +23,8 @@ func readGrowStake(owner address)growStakePosition{
  return v.(growStakePosition)
 }
 func combinedGrowLiability(pool,orders,stakes int64)(int64,bool){
- cap:=growSettlementMaxOrderLiability
- if pool<0||pool>cap||orders<0||orders>cap-pool||stakes<0||stakes>cap-pool-orders{return 0,false}
+ liabilityLimit:=growSettlementMaxOrderLiability
+ if pool<0||pool>liabilityLimit||orders<0||orders>liabilityLimit-pool||stakes<0||stakes>liabilityLimit-pool-orders{return 0,false}
  return pool+orders+stakes,true
 }
 func stakeEligible(p growStakePosition,now int64)bool{

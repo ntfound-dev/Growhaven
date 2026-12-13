@@ -62,7 +62,7 @@ func TestUnifiedProductiveTrait(t *testing.T){
    if consumeProductiveToolCharge(f,r)||r.uses!=2{t.Fatal("listed tool bonus")}
    r.price=0;f.energy=99
    expected:=99+grade;if expected>100{expected=100}
-   if !consumeProductiveToolCharge(f,r)||f.energy!=expected||r.uses!=1{t.Fatal("energy cap")}
+   if !consumeProductiveToolCharge(f,r)||f.energy!=expected||r.uses!=1{t.Fatal("energy liabilityLimit")}
   }
  }
 }
@@ -79,7 +79,7 @@ func TestUnifiedEstateTrait(t *testing.T){
  for _,kind:=range []string{"hen","cow"}{
   f:=&farm{energy:98};h:=&hen{kind:kind,starterTrait:true}
   applyLivestockTrait(f,h,3);if f.energy!=98{t.Fatal("starter animal trait")}
-  h.starterTrait=false;applyLivestockTrait(f,h,3);if f.energy!=100{t.Fatal("livestock energy cap")}
+  h.starterTrait=false;applyLivestockTrait(f,h,3);if f.energy!=100{t.Fatal("livestock energy liabilityLimit")}
  }
  if livestockTraitGrade(&hen{kind:"beeColony"},3)!=3{t.Fatal("bee colony trait")}
 }
@@ -91,10 +91,10 @@ func TestUnifiedStakePolicy(t *testing.T){
  if stakeWithdrawReady(p,p.unlock-1)||!stakeWithdrawReady(p,p.unlock){t.Fatal("withdraw lock")}
  if stakeEligible(growStakePosition{},p.unlock)||stakeWithdrawReady(growStakePosition{},p.unlock){t.Fatal("empty stake")}
  p.amount=stakeMinimum-1;if stakeEligible(p,p.unlock){t.Fatal("minimum stake")}
- cap:=growSettlementMaxOrderLiability
+ liabilityLimit:=growSettlementMaxOrderLiability
  if n,ok:=combinedGrowLiability(100,200,300);!ok||n!=600{t.Fatal("three liabilities")}
- if _,ok:=combinedGrowLiability(cap,1,0);ok{t.Fatal("order overflow")}
- if _,ok:=combinedGrowLiability(100,cap-100,1);ok{t.Fatal("stake overflow")}
+ if _,ok:=combinedGrowLiability(liabilityLimit,1,0);ok{t.Fatal("order overflow")}
+ if _,ok:=combinedGrowLiability(100,liabilityLimit-100,1);ok{t.Fatal("stake overflow")}
  if _,ok:=combinedGrowLiability(-1,0,0);ok{t.Fatal("negative liability")}
- if n,ok:=combinedGrowLiability(100,200,cap-300);!ok||n!=cap{t.Fatal("capacity boundary")}
+ if n,ok:=combinedGrowLiability(100,200,liabilityLimit-300);!ok||n!=liabilityLimit{t.Fatal("capacity boundary")}
 }

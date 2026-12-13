@@ -171,7 +171,8 @@ function updateDock(){
  el("station-toggle").dataset.facility=near??"";
 }
 const mapX=x=>estate?50+x*WORLD_SCALE/EDGE*43:villageMapCoordinate(x*WORLD_SCALE,WORLD_SCALE);
-const renderMinimap=outdoor=>renderVillageMinimap({doc:document,layout,estate,edge:EDGE,worldScale:WORLD_SCALE},outdoor);
+const accessPaths=[];
+const renderMinimap=outdoor=>renderVillageMinimap({doc:document,layout:estate?{...layout,roads:layout.roads.concat(accessPaths)}:layout,estate,edge:EDGE,worldScale:WORLD_SCALE},outdoor);
 renderMinimap();
 function clearGuide(){guide=null;guideLabel="";el("map-guide").style.display="none";updateDock();}
 function showMap(open){el("map-toggle").setAttribute("aria-expanded",String(open));el("village-map-trigger").setAttribute("aria-expanded",String(open));el("village-map").classList.toggle("map-expanded",open);}
@@ -454,7 +455,7 @@ async function startScene(){
    signs.push({sprite:sign(isMarket?"Market hall":isRank?"Civic Hall":"Livestock exchange",x,z+d/2,isRank?6.5:4.5),x,z});
   }
  }
- if(estate){const firstDecor=scene.children.length;const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved});const batched=batchEstateDecor(T,scene,scene.children.slice(firstDecor));renderer.domElement.dataset.estateDrawCallsSaved=String(batched.saved);const usable=usableOutdoorPoints(estate.role,fixtures,obstacles);productionPoints=usable.production;outdoorPoints=usable.points;renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
+ if(estate){const firstDecor=scene.children.length;const fixtures=buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane,stoneMat,pathMat,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved,accessPaths});const batched=batchEstateDecor(T,scene,scene.children.slice(firstDecor));renderer.domElement.dataset.estateDrawCallsSaved=String(batched.saved);const usable=usableOutdoorPoints(estate.role,fixtures,obstacles);productionPoints=usable.production;outdoorPoints=usable.points;renderer.domElement.dataset.estateFixtures=String(fixtures.length);renderer.domElement.dataset.estatePathFixtureOverlaps=String(fixtures.filter(p=>overlapsPavement(paved,p.x,p.z,p.r)).length);}
  // Reserve built fixtures first, then larger trees, then shrubs. All
  // vegetation shares the actual road and plaza geometry clearance.
  for(const [x,z] of (full?[[-3.8,17],[3.8,17]]:[[-3.8,17],[3.8,17],[-21,0],[21,0]]))lamp(x,z);

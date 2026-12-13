@@ -23,6 +23,44 @@ export function estateLandscape(role){
  ];
  return [];
 }
+// Only connect placed fixtures. The regular fixture clearance check must run
+// before paving, or each building would reject its own entrance.
+export function estateAccessPaths(estate,placed){
+ const paths=[];
+ function lane(...points){
+  for(let i=1;i<points.length;i++){
+   const [ax,az]=points[i-1],[bx,bz]=points[i];
+   if(ax!==bx||az!==bz)paths.push({ax,az,bx,bz,w:1.8});
+  }
+ }
+ const junction=estate.roads[0].bz;
+ const west=estate.home.x;
+ const east=estate.roads.at(-1);
+ const reserve=estate.reserve;
+ lane([reserve.x,junction],[reserve.x,reserve.z-reserve.d/2]);
+ const garden=placed.filter(f=>f.kind==="gardenTable");
+ if(garden.length){
+  const end=estate.roads.at(-1);
+  const aisle=garden[0].x+2.05;
+  lane([end.bx,end.bz],[aisle,end.bz]);
+  lane([aisle,garden[0].z],[aisle,garden.at(-1).z]);
+ }
+ for(const {x,z,kind} of placed){
+  const front=z+2.2;
+  switch(kind){
+   case "pantryShelter":lane([estate.roads[1].bx,junction],[x+3,junction],[x+3,front],[x,front],[x,z+1.4]);break;
+   case "teaShelter":lane([0,front],[x,front],[x,z+1.4]);break;
+   case "recipeWell":lane([0,z+2],[x,z+2],[x,z+1.2]);break;
+   case "warehouseShelter":lane([x,junction],[x,z+1.4]);break;
+   case "displayShelter":lane([east.bx,front],[x,front],[x,z+1.4]);break;
+   case "forgeShelter":lane([east.bx,east.bz],[east.bx,front+1.2],[x,front+1.2],[x,z+1.4]);break;
+   case "timberShelter":
+    lane([west,z],[x+2.1,z]);
+    lane([west,front],[x,front],[x,z+1.4]);break;
+  }
+ }
+ return paths;
+}
 export function fixtureClear(f,paved,obstacles,edge=25){
  return Math.abs(f.x)+f.r+.5<edge&&Math.abs(f.z)+f.r+.5<edge&&!overlapsPavement(paved,f.x,f.z,f.r+.25)&&!blocked(f.x,f.z,obstacles,f.r+.3);
 }

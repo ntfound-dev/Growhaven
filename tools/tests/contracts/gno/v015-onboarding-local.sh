@@ -166,7 +166,7 @@ func localTestCapitalRecovery(){
   f.v013.npcBudget.day=before/86400;f.v013.npcBudget.earned=npcDailyCoinLimit
   initialIssued,initialSpent:=issuedCoin,spentCoin
   if restore(f,"rest",before)!=""||restore(f,"water",before)!=""||restore(f,"basicMeal",before)!=""{panic("free needs recovery: "+role)}
-  if f.energy!=15||f.hydration!=35||f.satiety!=20||issuedCoin!=initialIssued||spentCoin!=initialSpent{panic("free recovery accounting: "+role)}
+  if f.energy!=15||f.hydration!=35||f.satiety!=15||issuedCoin!=initialIssued||spentCoin!=initialSpent{panic("free recovery accounting: "+role)}
   if gatherWood(f,before)!=""||f.wood!=2||gatherWood(f,before)==""{panic("depleted wallet wood: "+role)}
   if sellProduce(f,"wood",2,before)==""||f.wood!=2||f.coins!=0||issuedCoin!=initialIssued{panic("exhausted quota cannot be bypassed: "+role)}
   if role=="Farmer"{
@@ -178,9 +178,28 @@ func localTestCapitalRecovery(){
  onboarding:=&farm{}
  if recoverSeed(onboarding,before)!=""||onboarding.seeds!=1||recoverSeed(onboarding,before)==""{panic("unselected tutorial seed recovery")}
 }
+// Every role consumes prepared food. Free emergency recovery cannot
+// stack to normal satiety; raw ingredients cannot replace a Chef meal.
+func localTestFoodDemand(){
+ if FoodRecoveryTerms()!="v1|15|60|20"{panic("food recovery terms")}
+ for _,role:=range []string{"Farmer","Rancher","Chef","Craftsman"}{
+  f:=&farm{profession:role,eggs:1,milk:1,bread:1,energy:100,hydration:20,happiness:100}
+  if restore(f,"basicMeal",300000)!=""||f.satiety!=15{panic("emergency ration: "+role)}
+  if restore(f,"basicMeal",300060)==""||f.satiety!=15{panic("emergency cannot stack: "+role)}
+  f.satiety=14
+  if restore(f,"basicMeal",300001)==""||f.satiety!=14{panic("emergency cooldown: "+role)}
+  if restore(f,"basicMeal",300060)!=""||f.satiety!=15{panic("emergency renewal: "+role)}
+  if restore(f,"egg",300061)==""||f.eggs!=1||f.satiety!=15{panic("raw egg cannot replace food: "+role)}
+  if restore(f,"milk",300061)!=""||f.milk!=0||f.hydration!=60||f.satiety!=15{panic("milk hydration only: "+role)}
+  if workDuration(f,60)!=70{panic("low-satiety work penalty: "+role)}
+  if consumeFood(f,"bread")!=""||f.bread!=0||f.satiety!=45||workDuration(f,60)!=60{panic("Chef food restores normal work: "+role)}
+  if consumeFood(f,"bread")==""||f.satiety!=45||restore(f,"basicMeal",300120)==""{panic("meal replay or free topup: "+role)}
+ }
+}
 func LocalTestNPCEconomy(cur realm){
  localTestCafeScale()
  localTestCapitalRecovery()
+ localTestFoodDemand()
  oldIssued,oldDay,oldPaid:=issuedCoin,cafeBudgetDay,cafeBudgetPaid
  defer func(){issuedCoin=oldIssued;cafeBudgetDay=oldDay;cafeBudgetPaid=oldPaid}()
  cafeBudgetDay=0;cafeBudgetPaid=0
@@ -501,12 +520,22 @@ for key in a b c d; do
  tx "$key" "$world" GatherWood
  same "$world.Needs(\"$owner\")" 'v1|97,99,98'
 done
-tx d "$world" Recover -args basicMeal
-same "$world.Needs(\"$d\")" 'v1|97,100,98'
-tx d "$world" Recover -args water
-same "$world.Needs(\"$d\")" 'v1|97,100,100'
-tx d "$world" Recover -args rest
-same "$world.Needs(\"$d\")" 'v1|100,100,100'
+if [[ "${1:-v015}" == economy ]]; then
+ same "$world.FoodRecoveryTerms()" 'v1|15|60|20'
+ deny 'buy or eat prepared food' d "$world" Recover -args basicMeal
+ same "$world.Needs(\"$d\")" 'v1|97,99,98'
+ tx d "$world" Recover -args water
+ same "$world.Needs(\"$d\")" 'v1|97,99,100'
+ tx d "$world" Recover -args rest
+ same "$world.Needs(\"$d\")" 'v1|100,99,100'
+else
+ tx d "$world" Recover -args basicMeal
+ same "$world.Needs(\"$d\")" 'v1|97,100,98'
+ tx d "$world" Recover -args water
+ same "$world.Needs(\"$d\")" 'v1|97,100,100'
+ tx d "$world" Recover -args rest
+ same "$world.Needs(\"$d\")" 'v1|100,100,100'
+fi
 # Real Chef production. No stock injection or artificial need mutation.
 tx c "$world" StartRecipe -args 0 -args bread
 tx c "$world" StartRecipe -args 1 -args mineralWater

@@ -7,6 +7,21 @@ import ("strconv";"time")
 // remain additional restrictions. Player trade never consumes this NPC budget.
 const npcDailyCoinLimit=240
 const farmerFertilizerDailyLimit=4
+// Emergency food prevents complete starvation, but remains below the
+// existing 20-satiety low-needs threshold. Normal meals are Chef products.
+const emergencySatietyCap=15
+const emergencyMealCooldown int64=60
+func recoverEmergencyMeal(f *farm,now int64)string{
+ if f.satiety>=emergencySatietyCap{return "buy or eat prepared food"}
+ if now<f.nextMealRecovery{return "free recovery cooling down"}
+ f.satiety=emergencySatietyCap
+ f.nextMealRecovery=now+emergencyMealCooldown
+ return ""
+}
+// v1|emergency satiety ceiling|cooldown seconds|normal needs threshold
+func FoodRecoveryTerms()string{
+ return "v1|"+strconv.Itoa(emergencySatietyCap)+"|"+strconv.FormatInt(emergencyMealCooldown,10)+"|20"
+}
 
 type npcBudgetState struct {
  day int64

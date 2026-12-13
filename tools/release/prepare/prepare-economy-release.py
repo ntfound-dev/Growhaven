@@ -32,6 +32,12 @@ def patch_economy(target):
     replace(target,"v01-cafe.gno","strconv.Itoa(cafeGlobalDailyBudget-paid)","strconv.FormatInt(cafeWorldDailyBudget()-paid,10)")
     replace(target,"v01-cafe.gno",'count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||revenue+price>cafeNPCDailyCoinLimit||paid+price>cafeGlobalDailyBudget||f.coins+f.locked>maxBalance-price','price>cafeNPCPriceCap(item)||!cafeNPCBudgetAvailable(f,price,now)')
     replace(target,"v01-cafe.gno",' day:=now/86400+1;count:=f.cafe.npcCount;if f.cafe.day!=day{count=0}\n if slot<0||now<f.cafe.nextArrival||count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance',' if slot<0||now<f.cafe.nextArrival||!cafeNPCBudgetAvailable(f,price,now)||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance')
+    # Regular satiety is restored by Chef products, not repeatable free
+    # meals or raw ingredient shortcuts. Retain a bounded emergency ration
+    # and raw milk hydration, with the existing Recover entry point.
+    replace(target,"needs.gno",'case "basicMeal": return freeRecovery(&f.satiety,&f.nextMealRecovery,20,60,now)','case "basicMeal": return recoverEmergencyMeal(f,now)')
+    replace(target,"needs.gno",'case "egg": if f.eggs<1{return "no egg"};if f.satiety==100{return "already full"};f.eggs--;f.satiety=clampNeed(f.satiety+30)','case "egg": return "egg is a cooking ingredient"')
+    replace(target,"needs.gno",'case "milk": if f.milk<1{return "no milk"};if f.hydration==100&&f.satiety==100{return "already full"};f.milk--;f.hydration=clampNeed(f.hydration+40);f.satiety=clampNeed(f.satiety+10)','case "milk": if f.milk<1{return "no milk"};if f.hydration==100{return "already hydrated"};f.milk--;f.hydration=clampNeed(f.hydration+40)')
     # Seed recovery is an agricultural/onboarding entitlement, not an
     # unusable grant for a permanently licensed non-Farmer. Other roles
     # retain common free recovery and wood gathering.

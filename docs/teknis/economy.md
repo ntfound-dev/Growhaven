@@ -207,9 +207,9 @@ The source work action reduces energy by 3, satiety by 1, hydration by 2 and hap
 | Rest | 15 energy | 15s |
 | Sleep | 60 energy | 60s |
 | Water | 35 hydration | 20s |
-| Basic meal | 20 satiety | 60s |
+| Emergency ration (candidate follow-up) | Raises satiety to at most 15; only when below 15 | 60s |
 
-Rest and sleep share the energy cooldown. An egg restores 30 satiety; milk restores 40 hydration and 10 satiety, consuming the item. Prepared meals have recipe-specific effects. Happiness and other needs must be represented in actual workload studies, not assumed away.
+Rest and sleep share the energy cooldown. The prior unrestricted basic meal allowed repeated free increases up to 100 and could displace Chef demand. The latest candidate correction retains only an emergency ration capped at 15, below the existing low-needs threshold of 20, with a 60-second cooldown. Raw eggs are cooking ingredients and the raw-milk action restores 40 hydration without satiety, consuming one milk. Normal satiety recovery requires prepared Chef food; every profession including Chef consumes actual food stock. Existing purchase, dine-in and take-away paths remain; no mandatory GROW spending or automatic Cafe visit is introduced. The cap of 15 is a provisional implementation choice, not a measured optimum. It protects minimal recovery but does not guarantee affordable prepared food when no Chef is online. Happiness and other needs must be represented in actual workload studies, not assumed away. New runtime assertions are pending.
 
 A low-capital recovery path uses existing wood collection and NPC sale within the same sale units and gross allowance. It does not issue a free grant. The local fixture verifies this for all four roles. The model uses it when a primary route is cash-blocked in fixed NPC production stress, with explicit elapsed time and quotas. It may still be inadequate under simultaneous cash shortage and exhausted quota; this is an open economic risk.
 
@@ -293,6 +293,7 @@ CI artifacts contain the exact quote TSV, reference JSON, portfolio JSON and rel
 | `CafeEconomyQuote(item)` | Ingredient reference cost and NPC ceiling |
 | `CraftsmanEconomyQuote(item)` | Reference material opportunity cost, sale quote, output and timer |
 | `CafeDemand()` | Existing response shape with revised aggregate remaining |
+| `FoodRecoveryTerms()` | Emergency satiety cap, cooldown and normal-needs threshold (new candidate) |
 | `CropTerms(item)` | Seed, transaction prices, base timer and yield |
 | `ProfessionEarnings(owner)` | Existing profession earnings/operating cash diagnostic |
 
@@ -334,6 +335,12 @@ The existing wood action is shared by all professions. It does not bypass exhaus
 The legacy RecoverCapital seed action is restricted in candidate assembly to unselected tutorial players and Farmer. Its existing once-per-day, insufficient-Coin, no-seed/no-wheat and inventory checks remain. Permanent Rancher, Chef and Craftsman cannot use it to receive an agricultural input they are not licensed to produce with. This does not change their free needs or wood recovery. These new assertions have not yet been verified by CI.
 
 The failed public preflight for run 49049213365 was retried without rerunning unrelated successful jobs. Public RPC status again timed out after bounded retries; signed runtime remained successful. Keep the verification gate fail-closed. No namespace or deployment claim follows from the failed query.
+
+### 14.2 Chef demand and emergency food
+
+The owner clarified that all four professions must need Chef food. The previous unrestricted free meal and direct raw-ingredient satiety recovery conflicted with that goal. The candidate now caps emergency satiety at 15 (below 20), retains free water, rest and sleep, rejects eating raw eggs and limits raw milk to hydration. No new Coin faucet is introduced. A local fixture checks all roles, emergency cap and cooldown, ingredient preservation/consumption, actual bread consumption, low-satiety work duration and restored normal work. The signed integration continues to exercise real Chef production, takeaway, inventory consumption and dining. Older candidate behavior remains isolated in its own test branch. CI verification and mobile UI integration are pending.
+
+This change makes Chef food economically meaningful without requiring every purchase to happen physically in a Cafe or requiring a paid token. The current portfolio results do **not** include recurring food expenditure or real Chef customer demand. Recalibrate net incomes using affordable player menu prices and consumption rates, short-session capital recovery, raw ingredient demand, food availability in sparse populations and Chef self-consumption. A player with zero Coin and no prepared food can still use the emergency ration and existing work/recovery routes, but normal productivity is not guaranteed. Do not mark full parity complete on the old model.
 
 ## 15. Source and release record
 

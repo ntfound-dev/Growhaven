@@ -37,9 +37,9 @@ GROW has a separate initial issuance ceiling of 100 million tokens under the app
 
 ## Character needs and everyday demand
 
-Characters have energy, satiety, hydration and happiness. Work consumes these needs under the game rules. Rest, sleep, drinking water and basic meals provide free recovery options. Prepared food and drinks offer different recovery benefits according to their recipes.
+Characters have energy, satiety, hydration and happiness. Work consumes these needs under the game rules. Rest, sleep and drinking water provide free recovery options. The latest candidate restricts the free food action to an emergency ration below normal working satiety. Prepared Chef meals and drinks provide recipe-specific recovery. Raw eggs are cooking ingredients, and raw milk can restore hydration but not satiety in this candidate. The rule applies to all four professions, including Chef; public activation is pending.
 
-The economic design preserves free basic recovery while giving Chef products useful benefits. All professions can become customers of other players. Equipment durability, repair, animal care and crop maintenance also create ongoing demand where supported by the release.
+The economic design preserves emergency recovery while making prepared Chef food the normal source of satiety recovery. All professions need food and can buy from other players, dine at a Cafe or consume prepared food from inventory. Equipment durability, repair, animal care and crop maintenance also create ongoing demand where supported by the release.
 
 The aim is to make these systems meaningful without forcing players to purchase GROW or remain online continuously.
 

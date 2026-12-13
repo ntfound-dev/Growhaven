@@ -1347,4 +1347,92 @@ PY
  [[ "$(snap "$freshrancher" parts)" == "$before_buyer" && "$(snap "$freshcraft" parts)" == "$before_maker" && "$(durability "$tid")" == 19 ]]
  [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
  echo "PASS managed cow and paid workshop repair: corn 16, milk/compost gross 38, repair 12, ten restored charges; not net parity"
+
+ # Finance the first hive from genuine production, with no Coin top-up.
+ # Farmer's previous four-Coin reserve cannot yet buy the flower seed.
+ supply="$(query "$world.CoinSupply()")"
+ deny 'insufficient coin or inventory limit' freshfarmer "$world" BuySupply -args flowerSeed -args 1
+ [[ "$(balance "$freshfarmer")" == 4 && "$(query "$world.CoinSupply()")" == "$supply" ]]
+ tx freshfarmer "$world" GatherWood
+ tx freshfarmer "$world" SellProduce -args wood -args 2
+ farmer_flowers="$(qty "$freshfarmer" flower)"
+ tx freshfarmer "$world" BuySupply -args flowerSeed -args 1
+ [[ "$(balance "$freshfarmer")" == 1 ]]
+ tx freshfarmer "$world" PlantLandCrop -args 0 -args flower
+ tx freshfarmer "$world" Water -args 0
+ sleep 130
+ tx freshfarmer "$world" Harvest -args 0
+ (( $(qty "$freshfarmer" flower) - farmer_flowers >= 2 ))
+ # An additional hen cycle consumes one remaining starter poultry feed.
+ # Its replacement cost is not zero even though this wallet already owns it.
+ ranch_eggs="$(qty "$freshrancher" eggs)"
+ ranch_feed="$(qty "$freshrancher" poultryFeed)"
+ ranch_manure="$(qty "$freshrancher" henManure)"
+ tx freshrancher "$world" FillLivestockWater -args hen -args 1
+ tx freshrancher "$world" WaterLivestock -args "$hen_id"
+ tx freshrancher "$world" FeedLivestock -args "$hen_id" -args poultryFeed
+ [[ "$(qty "$freshrancher" poultryFeed)" == "$((ranch_feed-1))" ]]
+ sleep 75
+ tx freshrancher "$world" CollectAnimalManure -args "$hen_id"
+ [[ "$(qty "$freshrancher" henManure)" == "$((ranch_manure+1))" ]]
+ tx freshrancher "$world" CollectHen -args "$hen_id"
+ [[ "$(qty "$freshrancher" eggs)" == "$((ranch_eggs+2))" ]]
+ tx freshrancher "$world" SellProduce -args eggs -args 2
+ [[ "$(balance "$freshrancher")" == 54 ]]
+ supply="$(query "$world.CoinSupply()")"
+ tx freshrancher "$world" BuyBeehive
+ tx freshrancher "$world" BuyBeeColony
+ [[ "$(balance "$freshrancher")" == 16 ]]
+ python3 - "$supply" "$(query "$world.CoinSupply()")" <<'PY'
+import re,sys
+def supply(raw):
+    return list(map(int,re.search(r'v1\|([0-9]+)\|([0-9]+)\|([0-9]+)',raw).groups()))
+a,b=map(supply,sys.argv[1:])
+assert [y-x for x,y in zip(a,b)]==[0,38,-38],(a,b)
+PY
+ bee_id="$(query "$world.AssetPortfolio(\"$freshrancher\")" | grep -oE '[0-9]+,beeColony,' | cut -d, -f1)"
+ hive_id="$(query "$world.ApiaryState(\"$freshrancher\")" | grep -oE '[0-9]+,0' | cut -d, -f1)"
+ [[ "$bee_id" =~ ^[1-9][0-9]*$ && "$hive_id" =~ ^[1-9][0-9]*$ ]]
+ tx freshrancher "$world" AssignColony -args "$bee_id" -args "$hive_id"
+ supply="$(query "$world.CoinSupply()")"
+ deny 'colony water unavailable' freshrancher "$world" FeedBeeColony -args "$bee_id"
+ ranch_water="$(qty "$freshrancher" water)"
+ tx freshrancher "$world" FillApiaryWater -args 1
+ [[ "$(qty "$freshrancher" water)" == "$((ranch_water-1))" ]]
+ deny 'flower unavailable' freshrancher "$world" FeedBeeColony -args "$bee_id"
+ trade freshrancher freshfarmer flower 2 6
+ [[ "$(balance "$freshfarmer")" == 7 && "$(balance "$freshrancher")" == 10 ]]
+ ranch_flowers="$(qty "$freshrancher" flower)"
+ ranch_honey="$(qty "$freshrancher" honey)"
+ ranch_wax="$(qty "$freshrancher" beeswax)"
+ tx freshrancher "$world" FeedBeeColony -args "$bee_id"
+ [[ "$(qty "$freshrancher" flower)" == "$((ranch_flowers-1))" ]]
+ deny 'colony production unavailable' freshrancher "$world" FeedBeeColony -args "$bee_id"
+ sleep 95
+ tx freshrancher "$world" CollectHoney -args "$bee_id"
+ [[ "$(qty "$freshrancher" honey)" == "$((ranch_honey+2))" ]]
+ deny 'honey unavailable' freshrancher "$world" CollectHoney -args "$bee_id"
+ tx freshrancher "$world" CollectBeeswax -args "$bee_id"
+ [[ "$(qty "$freshrancher" beeswax)" == "$((ranch_wax+1))" ]]
+ deny 'wax unavailable' freshrancher "$world" CollectBeeswax -args "$bee_id"
+ for item in honey beeswax; do
+  [[ "$(quote "$item" "NPCQuote(\"$item\")" | cut -f2)" == 'v1|0|0' ]]
+  before_sale="$(snap "$freshrancher" "$item")"
+  deny 'NPC purchase limit or invalid item' freshrancher "$world" SellProduce -args "$item" -args 1
+  [[ "$(snap "$freshrancher" "$item")" == "$before_sale" ]]
+ done
+ trade freshchef freshrancher honey 2 8
+ [[ "$(balance "$freshrancher")" == 18 && "$(balance "$freshchef")" == 48 ]]
+ chef_honey="$(qty "$freshchef" honey)"
+ chef_water="$(qty "$freshchef" water)"
+ chef_drinks="$(qty "$freshchef" honeyDrink)"
+ tx freshchef "$world" StartRecipe -args 0 -args honeyDrink
+ [[ "$(qty "$freshchef" honey)" == "$((chef_honey-1))" && "$(qty "$freshchef" water)" == "$((chef_water-1))" ]]
+ sleep 46
+ tx freshchef "$world" FinishMeal -args 0
+ [[ "$(qty "$freshchef" honeyDrink)" == "$((chef_drinks+1))" ]]
+ tx freshchef "$world" EatFood -args honeyDrink
+ [[ "$(qty "$freshchef" honeyDrink)" == "$chef_drinks" && "$(balance "$freshchef")" == 48 ]]
+ [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+ echo "PASS apiary funded by actual production; Farmer flowers, honey to Chef, drink consumed, unsold wax, no P2P issuance"
 fi

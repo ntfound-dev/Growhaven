@@ -47,7 +47,7 @@ func NPCFertilizerQuota(owner address)string{
 }
 func npcPrice(item string,buy bool)int{
  if buy {
-  switch item{case "eggs":return 15;case "milk":return 19;case "wheat":return 7;case "corn":return 8;case "fertilizer":return 5}
+  switch item{case "eggs":return 15;case "milk":return 19;case "wheat":return 7;case "corn":return 8;case "cornSeed":return 10;case "vegetableSeed":return 4;case "vegetables":return 7;case "fertilizer":return 5}
  }else{
   switch item{
   case "eggs":return 13
@@ -59,6 +59,7 @@ func npcPrice(item string,buy bool)int{
   case "fence","parts":return 10
   case "furniture":return 22
   case "fertilizer":return 3
+  case "vegetables":return 6
   }
  }
  return baseNPCPrice(item,buy)

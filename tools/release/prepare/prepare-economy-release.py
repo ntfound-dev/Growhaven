@@ -29,6 +29,18 @@ def patch_economy(target):
     replace(target,"v01-cafe.gno","func cafeNPCPriceCap(item string)int{","func baseCafeNPCPriceCap(item string)int{")
     replace(target,"v01-cafe.gno",'count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||revenue+price>cafeNPCDailyCoinLimit||paid+price>cafeGlobalDailyBudget||f.coins+f.locked>maxBalance-price','price>cafeNPCPriceCap(item)||!cafeNPCBudgetAvailable(f,price,now)')
     replace(target,"v01-cafe.gno",' day:=now/86400+1;count:=f.cafe.npcCount;if f.cafe.day!=day{count=0}\n if slot<0||now<f.cafe.nextArrival||count>=cafeNPCDailyLimit||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance',' if slot<0||now<f.cafe.nextArrival||!cafeNPCBudgetAvailable(f,price,now)||price>cafeNPCPriceCap(item)||f.cafe.seatSequence>=maxBalance')
+    # Candidate crop terms are the single source for named crops. Basic
+    # crop terms also match the explicit staple NPC policy in npc.gno.
+    for before,after in (
+        ('cropSpec{"tomato","tomatoSeed",6,5,60,3}','cropSpec{"tomato","tomatoSeed",4,5,60,3}'),
+        ('cropSpec{"cabbage","cabbageSeed",5,8,55,2}','cropSpec{"cabbage","cabbageSeed",8,8,55,2}'),
+        ('cropSpec{"lettuce","lettuceSeed",4,5,35,2}','cropSpec{"lettuce","lettuceSeed",2,5,35,2}'),
+        ('cropSpec{"pumpkin","pumpkinSeed",8,11,80,2}','cropSpec{"pumpkin","pumpkinSeed",12,10,80,2}'),
+    ):
+        replace(target,"production.gno",before,after)
+    for filename in ("production.gno","v01-farmer.gno"):
+        replace(target,filename,'cropSpec{"corn","cornSeed",7,7,70,3}','cropSpec{"corn","cornSeed",10,7,70,3}')
+        replace(target,filename,'cropSpec{"vegetables","vegetableSeed",5,4,55,2}','cropSpec{"vegetables","vegetableSeed",4,6,55,2}')
     # Include new commodity fallback in the canonical exposure inventory.
     replace(target,"continuation.gno",'"milk","wood","bread","breakfast","soup","tool","fence","parts","furniture"','"milk","wood","bread","breakfast","soup","tool","fence","parts","furniture","fertilizer"')
     # Retain the diagnostic ABI, but reflect the new gross budget.

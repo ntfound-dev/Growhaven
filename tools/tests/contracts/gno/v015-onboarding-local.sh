@@ -219,7 +219,8 @@ func LocalTestNPCEconomy(cur realm){
   terms:=landCropSpec(item)
   if terms.yield<=0||npcPrice(terms.seed,true)<=0{panic("crop catalog: "+item)}
   price:=npcPrice(item,false)
-  if price>0&&price*terms.yield<=npcPrice(terms.seed,true){panic("negative healthy crop margin: "+item)}
+  if terms.seedPrice!=npcPrice(terms.seed,true)||terms.sellPrice!=price{panic("crop terms and transaction price disagree: "+item)}
+  if price>0&&(price*terms.yield<=npcPrice(terms.seed,true)||npcPrice(item,true)<=price){panic("crop margin or NPC resale spread: "+item)}
  }
  // All 24 canonical dishes: known reference costs must have a positive
  // ingredient margin at the NPC ceiling. Unknown market-only inputs stay
@@ -234,7 +235,7 @@ func LocalTestNPCEconomy(cur realm){
  if known!=21||unknown!=3{panic("Cafe reference coverage")}
  if CafeEconomyQuote("pizza")!="v1|42|51"||CafeEconomyQuote("sandwich")!="v1|52|60"||CafeEconomyQuote("honeyDrink")!="v1|-1|8"||CafeEconomyQuote("water")!="invalid"{panic("Cafe quote parity")}
  if NPCEconomyExposure()!="v1|52|240|240|0"{panic("NPC exposure must reflect the new cap")}
- if FarmerEconomyQuote("wheat")!="v1|4|6|2|45"||FarmerEconomyQuote("pumpkin")!="v1|8|11|2|80"||FarmerEconomyQuote("fiber")!="v1|6|-1|3|140"||FarmerEconomyQuote("fiberSeed")!="invalid"{panic("Farmer quote parity")}
+ if FarmerEconomyQuote("wheat")!="v1|4|6|2|45"||FarmerEconomyQuote("pumpkin")!="v1|12|10|2|80"||FarmerEconomyQuote("fiber")!="v1|6|-1|3|140"||FarmerEconomyQuote("fiberSeed")!="invalid"{panic("Farmer quote parity")}
  if RancherEconomyQuote("hen","corn")!="v1|1|8|13|2|120"||RancherEconomyQuote("hen","wheat")!="v1|2|14|13|2|120"||RancherEconomyQuote("hen","poultryFeed")!="v1|1|8|13|2|120"||RancherEconomyQuote("cow","corn")!="v1|2|16|17|2|120"||RancherEconomyQuote("cow","grass")!="v1|2|-1|17|2|120"||RancherEconomyQuote("cow","wheat")!="invalid"{panic("Rancher quote parity")}
  // Direct reference margin must remain positive for the selected healthy
  // livestock and basic workshop routes, without inventing market prices.

@@ -217,7 +217,23 @@ def report(q):
         case=dict(demand_percent=100,input_percent=100,extra_seconds=15,care_coin=0)
         result=reference.simulate(route,case,20,3600,limits)
         crops.append(dict(item=item,**result))
-    return dict(scope="actual signed starter inventory and selected parallel NPC-only routes",crop_routes=crops,
+    # Explicit acceptance gate: only these defined healthy/maintained
+    # reference scenarios, never a claim of full live economic parity.
+    from statistics import median
+    parity=[]
+    for row in results:
+        if row["stock_mode"]!="recurring" or row["window_seconds"]!=3600 or row["scenario"] not in ("reference","maintained production"):
+            continue
+        values=[x["opportunity_adjusted"] for x in row["rows"]]
+        mid=median(values)
+        gap=max(abs(n-mid)/mid for n in values) if mid>0 else float("inf")
+        parity.append(dict(capital=row["capital"],scenario=row["scenario"],median=mid,max_relative_gap=gap,within_10_percent=gap<=0.1))
+    # For NPC-priced crops, compare healthy one-plot routes to wheat.
+    wheat=next(row["net_cash"] for row in crops if row["item"]=="wheat")
+    for row in crops:
+        if "net_cash" in row:
+            row["within_10_percent_of_wheat"]=abs(row["net_cash"]-wheat)*10<=wheat
+    return dict(scope="actual signed starter inventory and selected parallel NPC-only routes",crop_routes=crops,reference_parity=parity,
         assumptions=["selected single wheat route; no commercial Farmer lanes",
             "one hen and one cow share cash, corn and NPC quotas",
             "starter cases consume free stock first; recurring cases start with empty stock and 20 or 100 Coin",
@@ -240,5 +256,11 @@ if __name__=="__main__":
         print("PORTFOLIO",case["stock_mode"],case["capital"],case["window_seconds"],case["scenario"],
               "; ".join(row["role"]+": "+str(row["net_cash"])+" Coin (adjusted "+str(row["opportunity_adjusted"])+")" for row in case["rows"]))
     for crop in data["crop_routes"]:
-        print("CROP",crop["item"],crop.get("net_cash",crop.get("status")))
-    print("PASS starter portfolio accounting; parity is not certified")
+        print("CROP",crop["item"],crop.get("net_cash",crop.get("status")),crop.get("within_10_percent_of_wheat","not priced"))
+    for check in data["reference_parity"]:
+        print("REFERENCE PARITY",check)
+    # This gate was added only after measuring the previous disparity and
+    # calibrating crop terms. Preserve the adverse scenarios as diagnostics.
+    assert all(row["within_10_percent_of_wheat"] for row in data["crop_routes"] if "net_cash" in row),"NPC crop reference parity"
+    assert all(row["within_10_percent"] for row in data["reference_parity"]),"healthy/maintained portfolio reference parity"
+    print("PASS defined healthy and maintained reference parity; live market parity is not certified")

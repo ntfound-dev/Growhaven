@@ -389,6 +389,12 @@ The next regression extends those same fresh free-starter wallets without inject
 
 Craftsman uses two actual wood to make one additional part. The Rancher orders that part for 11 Coin; escrow, stock and supply checks remain unchanged. Expected final balances are 18 Coin for Rancher and 17 for Craftsman. The direct Craftsman margin relative to the two-Coin wood NPC opportunity cost is 9 Coin, not net profit. Parts are a stocked intermediate, not an actual repair; the fixture does not claim that the Rancher must purchase this part or that real market demand is established. The signed scenario remains pending CI. Cow and bee care, tools and actual paid repairs, active time, food timing, population imbalance and parity after all costs are still open. No production price, starter allocation or contract rules changed.
 
+### 14.8 Cow production and NFT repair
+
+Run [49059648892](https://github.com/ntfound-dev/Growhaven/actions/runs/49059648892) passed unsigned Onyx preflight; signed runtime was still in progress at the next revision. The new signed continuation exercises a real managed starter cow, purchased corn, trough water, milk collection, manure compost and milk-bucket wear, using the balances carried from the previous scenario. Expected feed expenditure is 16 Coin and NPC revenue is 38 (32 milk and 6 fertilizer). The 22-Coin direct margin excludes water acquisition time, health treatment, food, equipment, gas and active time. It is not an hourly comparison with hens.
+
+A real Craftsman produces one more part from two wood while the cow produces milk. An illustrative 12-Coin workshop service consumes that part, transfers existing Coin and restores ten charges on the Rancher's milk bucket (9 to 19 out of 50). The signed checks include the exact quote, nonce replay rejection, stock deltas, Coin supply and balances (Rancher 28, Craftsman 29). At an illustrative 11-Coin player-market alternative for parts, the repair premium is one Coin, not a ten-Coin incremental profit. The repair occurs early to exercise the contract, not to recommend servicing after every use. No repair price, recipe, production rule or starter entitlement is changed. Results remain pending CI; no parity certificate or deployment authorization is implied.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

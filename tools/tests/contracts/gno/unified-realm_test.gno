@@ -158,8 +158,38 @@ func TestUnifiedFairAllocation(t *testing.T){
   paid+=v
  }
  if paid!=4{t.Fatal("participant entitlement sum")}
+ var rotations [3]bool
  for day:=int64(1);day<=3;day++{
   a:=makeDailyAllocation(day,3,1)
-  if a.rotation!=int(day%3){t.Fatal("remainder rotation")}
+  if a.rotation!=int((day%3*7919)%3)||rotations[a.rotation]{t.Fatal("remainder rotation")}
+  rotations[a.rotation]=true
  }
+}
+
+func TestUnifiedDeferredLedger(t *testing.T){
+ var b deferredDailyBook
+ a:=address("g16t4tjza5a3827nvc75gq6m82axpdrjrv52cfq6")
+ z:=address("g16xpwg6la832jyw5c03s3m9vaga9h6wyp523st7")
+ outsider:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")
+ day:=int64(7400)
+ if registerDeferredDay(&b,a,day,0)!=""||registerDeferredDay(&b,z,day,0)!=""||registerDeferredDay(&b,a,day,0)==""{t.Fatal("daily registration")}
+ r:=deferredRecord(&b,day)
+ if closeDeferredDay(&b,r,day,0)==""||r.closed{t.Fatal("early close")}
+ if _,err:=claimDeferredDay(&b,a,day,day,3);err==""{t.Fatal("early claim")}
+ if registerDeferredDay(&b,a,day+1,0)!=""||!r.closed||b.outstanding!=6{t.Fatal("rollover")}
+ if registerDeferredDay(&b,outsider,day,0)==""{t.Fatal("late registration")}
+ if _,err:=claimDeferredDay(&b,outsider,day,day+1,3);err==""{t.Fatal("nonparticipant")}
+ if _,err:=claimDeferredDay(&b,a,day,day+1,2);err==""||b.outstanding!=6{t.Fatal("balance rejection")}
+ if n,err:=claimDeferredDay(&b,z,day,day+1,3);err!=""||n!=3{t.Fatal("reverse claim order")}
+ if n,err:=claimDeferredDay(&b,a,day,day+1,3);err!=""||n!=3||b.outstanding!=0||r.remaining!=0{t.Fatal("reward conservation")}
+ if _,err:=claimDeferredDay(&b,a,day,day+1,3);err==""{t.Fatal("claim replay")}
+ // Synthetic closed-day count tests funding reservation without creating
+ // hundreds of actual wallet records. Real tree membership tested above.
+ var pool deferredDailyBook
+ root:=&rankNodeV013{size:100,height:1}
+ x:=&deferredDailyRecord{day:day,root:root}
+ if closeDeferredDay(&pool,x,day+1,50)!=""||x.allocation.budget!=150||pool.reservedRecycled!=50||pool.outstanding!=150{t.Fatal("first reserve")}
+ y:=&deferredDailyRecord{day:day+1,root:root}
+ if closeDeferredDay(&pool,y,day+2,50)!=""||y.allocation.budget!=100||pool.reservedRecycled!=50||pool.outstanding!=250{t.Fatal("no reserve reuse")}
+ if closeDeferredDay(&pool,y,day+2,50)!=""||pool.outstanding!=250{t.Fatal("close replay")}
 }

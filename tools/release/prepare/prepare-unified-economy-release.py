@@ -230,6 +230,7 @@ def build(dst):
             "recycleAvailable(normalDailyRecycleShare,dailyRecycled)")
         merged["staking.gno"] = (ROOT / "contracts/gno/unified/staking.gno").read_text()
         merged["daily-allocation.gno"] = (ROOT / "contracts/gno/unified/daily-allocation.gno").read_text()
+        merged["daily-ledger.gno"] = (ROOT / "contracts/gno/unified/daily-ledger.gno").read_text()
         symbols(merged)
         issuance_sites = audit_unified_coin_issuance(merged)
         target = dst / WORLD

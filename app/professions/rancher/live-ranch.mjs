@@ -41,6 +41,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
  function grid(s){return add(s,"div","","ranch-care-grid");}
  function careStats(parent,c){const list=add(parent,"dl","","ranch-care-stats");for(const [key,label] of [["health","Health"],["hunger","Hunger"],["thirst","Thirst"],["cleanliness","Cleanliness"]]){const row=add(list,"div","","ranch-care-stat");add(row,"dt",label);add(row,"dd",c[key]+"/100");}if(c.sick)add(parent,"p","Needs treatment","ranch-care-warning");}
  function production(parent,c,label){const state=c.ready>0?(c.ready<=now?label+" ready":"Producing"): "Not in production";add(parent,"p",state,"ranch-production-state");}
+ if(["feedMill","compost"].includes(point?.zone)){mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit,station:point.zone});return;}
  const waterOnly=point?.zone==="water",separateWater=point&&(data.kind==="apiary"||data.kind==="hen")&&!waterOnly;
  if(Array.isArray(point?.directIds))add(root,"p","Choose an activity next to the trough, feeder, nest, manure or hive. This panel shows care status and management.","animal-state-note");
  const shared=section(data.kind==="apiary"?"Apiary water":"Drinking trough");
@@ -51,7 +52,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
   if(!t)add(shared,"p","Trough upgrade status unavailable. Reopen to sync.","animal-state-note");
   else {const item=data.kind==="hen"?"henTrough":"cowTrough";add(shared,"p",t.installed?"Upgraded trough installed.":"Install a crafted trough to increase water capacity from 12 to 18.","animal-state-note");act(grid(shared),t.installed?"Remove upgraded trough":"Install upgraded trough",t.installed?"RemoveWorkshopItem":"InstallWorkshopItem",[item],t.installed&&data.water>12);add(shared,"p",t.installed&&data.water>12?"Use excess water before removing the trough.":"Requires manual Adena approval. Installation requires the crafted item in your bag.","animal-state-note");}
  }
- if(waterOnly){if(Object.hasOwn(data,"production"))mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit});add(root,"p","Visit an animal or hive to provide care.","animal-state-note");return;}
+ if(waterOnly){if(!point?.separateProduction&&Object.hasOwn(data,"production"))mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit});add(root,"p","Visit an animal or hive to provide care.","animal-state-note");return;}
  if(data.kind==="apiary"){
   add(shared,"p","Honey: "+data.honey+". Beeswax: "+data.wax,"animal-state-note");
   const slots=point?.zone==="annex"?annexRows(data.slots,point):point?.hiveId===undefined?data.slots:data.slots.filter(s=>s.hive===point.hiveId);
@@ -82,7 +83,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
    act(g,"Collect manure","CollectAnimalManure",[id],!c.manure||c.manure>now||!c.amount);
   }if(!animals.length)add(root,"p","No owned animal NFT at this point. Sync your ranch if ownership changed.");
  }
- if(data.kind==="cow"&&Object.hasOwn(data,"production"))mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit});
+ if(data.kind==="cow"&&!point?.separateProduction&&Object.hasOwn(data,"production"))mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit});
  const priorities=["TreatLivestock","TreatColony","CollectHen","CollectCow","CollectHoney","CollectBeeswax","CollectAnimalManure","WaterLivestock","WaterBeeColony","FeedLivestock","FeedBeeColony","CleanLivestock","CleanHive","SmokeHive","FillLivestockWater","FillApiaryWater"];
  const eligible=[...root.querySelectorAll(".animal-care-action:not(:disabled)")];const featured=priorities.map(name=>eligible.find(b=>b.dataset.careAction===name)).find(Boolean)??eligible[0];featured?.classList.add("ranch-primary");
  add(root,"p","Reopen after a confirmed transaction to refresh care status.","animal-state-note");

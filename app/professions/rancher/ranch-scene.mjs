@@ -1,5 +1,5 @@
 import {animalAtSlot} from "../../world/profession-tool-scene.mjs";
-import {CATTLE_BARN,CATTLE_ROOF,RANCH_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,HEN_MANURE_POINTS,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch18";
+import {CATTLE_BARN,CATTLE_ROOF,RANCH_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,HEN_MANURE_POINTS,RANCH_PROCESS_STATIONS,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch18";
 import {createRanchActors} from "./ranch-actors.mjs?v=ranch18";
 import {createManurePiles} from "./ranch-manure.mjs?v=ranch18";
 import {createRanchGates} from "./ranch-gates.mjs?v=ranch18";
@@ -8,7 +8,7 @@ import {buildApiary} from "./ranch-apiary.mjs?v=ranch18";
 import {buildRanchAnnex} from "./ranch-annex-scene.mjs";
 
 // Only presentation. Static timber and building meshes are batched by color.
-export function buildRanchScene(T,root,{expanded=false}={}){
+export function buildRanchScene(T,root,{expanded=false,productionStations=false}={}){
  const batches=new Map(),roofBatches=new Map(),dummy=new T.Object3D(),unit=new T.BoxGeometry(1,1,1);let buildingRoof=false;const roofMeshes=[];
  const wood=0x88623d,rail=0xc5a16b,roof=0xa36a46,cream=0xe4cda2;
  function block(x,y,z,w,h,d,color,tilt=0,tiltX=0){
@@ -39,6 +39,19 @@ export function buildRanchScene(T,root,{expanded=false}={}){
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
   const board=new T.Sprite(new T.SpriteMaterial({map}));board.position.set(x,1.55,z);board.scale.set(3.8,.83,1);root.add(board);
   for(const dx of [-1.55,1.55])block(x+dx,.52,z,.14,1.04,.14,wood);
+ }
+ if(productionStations)for(const s of RANCH_PROCESS_STATIONS){
+  const x=s.fixtureX,z=s.fixtureZ;
+  block(x,.07,z,s.w,.14,s.d,0xb59c69);
+  if(s.zone==="feedMill"){
+   block(x,.48,z,1.72,.72,1.04,wood);block(x,.91,z,1.9,.16,1.17,rail);
+   block(x-.35,1.18,z,.7,.44,.72,0x726b5b);block(x-.35,1.47,z,.92,.13,.87,0xc5a16b);
+   block(x+.54,1.03,z,.55,.22,.58,0xd0ba86);block(x+.72,.65,z+.4,.39,.55,.38,0xb9a477);
+  }else{
+   block(x,.39,z,1.85,.58,1.12,0x87623e);block(x,.72,z,1.65,.14,.93,0x6d5136);
+   for(const side of [-1,1])block(x+side*.96,.54,z,.13,.86,1.18,rail);
+  }
+  sign(s.label,x,z-.43);
  }
  const feedPiles=[],waterSurfaces=[];
  const bladeGeo=new T.BoxGeometry(1,1,1),bladeMats=[0x688941,0x86a252,0xa7b65b,0xb9a45e].map(color=>new T.MeshStandardMaterial({color,roughness:1}));

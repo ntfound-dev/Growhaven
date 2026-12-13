@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Assemble an unsigned economy candidate in fresh immutable namespaces."""
-import hashlib, json, subprocess, sys, tempfile
+import hashlib, json, re, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent.parent.parent.parent
@@ -35,6 +35,33 @@ def patch_economy(target):
     (target/"npc-economy.gno").write_text(data)
 
 
+def audit_coin_issuance(target):
+    """Fail closed if a candidate adds/removes a recognized issueCoin site.
+
+    This is a source inventory check, not a proof of arbitrary ledger writes
+    or runtime conservation. Include the counter helper declaration separately.
+    """
+    expected = {
+        "farm.gno": 1,
+        "profession.gno": 1,
+        "v01-cafe.gno": 1,
+        "continuation.gno": 2,  # helper declaration and quest reward
+        "social-assets.gno": 1,
+    }
+    sites = {}
+    for path in sorted(target.glob("*.gno")):
+        lines = [
+            i for i, line in enumerate(path.read_text().splitlines(), 1)
+            if not line.lstrip().startswith("//") and re.search(r"\bissueCoin\s*\(", line)
+        ]
+        if lines:
+            sites[path.name] = lines
+    actual = {name: len(lines) for name, lines in sites.items()}
+    if actual != expected:
+        raise ValueError("Unexpected Coin issuance inventory: " + repr(actual))
+    return sites
+
+
 def build(dst):
     dst=Path(dst).resolve()
     if dst.exists() or dst==ROOT or ROOT in dst.parents:
@@ -45,6 +72,7 @@ def build(dst):
         manifest=json.loads((src/"manifest.json").read_text())
         dst.mkdir(parents=True)
         packages=[]
+        issuance_sites={}
         for old,new in NAMES.items():
             target=dst/new
             target.mkdir()
@@ -60,8 +88,9 @@ def build(dst):
                 (target/p.name).write_text(data)
             if old=="growhaven_v0_1_5":
                 patch_economy(target)
+                issuance_sites=audit_coin_issuance(target)
             packages.append({"realm":PREFIX+new,"files":{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.iterdir())}})
-        manifest.update(release="growhavenV0.1.5.5",packages=packages,stage="development-incomplete",broadcast_authorized=False)
+        manifest.update(release="growhavenV0.1.5.5",packages=packages,stage="development-incomplete",broadcast_authorized=False,coin_issuance_sites=issuance_sites)
         manifest["implemented"]+=["candidate-npc-coin-budget","candidate-basic-price-calibration"]
         manifest["blocked"]+=["economy-parity-and-stress-validation","fresh-namespace-verification","frontend-economy-route"]
         (dst/"manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n")

@@ -23,6 +23,8 @@ on:
       - 'tools/tests/contracts/gno/economy-reference.py'
       - 'tools/tests/contracts/gno/economy-starter.py'
       - 'tools/tests/contracts/gno/economy-food.py'
+      - 'tools/tests/contracts/gno/economy-price-sweep.py'
+      - 'tools/tests/contracts/gno/economy-capital.py'
       - '.github/workflows/v015-onboarding.yml'
 permissions:
   contents: read
@@ -67,6 +69,8 @@ jobs:
             ${{ runner.temp }}/v015-onboarding/economy-reference.json
             ${{ runner.temp }}/v015-onboarding/economy-starter.json
             ${{ runner.temp }}/v015-onboarding/economy-food.json
+            ${{ runner.temp }}/v015-onboarding/economy-price-sweep.json
+            ${{ runner.temp }}/v015-onboarding/economy-capital.json
           if-no-files-found: warn
   unsigned-preflight:
     runs-on: ubuntu-latest

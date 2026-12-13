@@ -478,6 +478,8 @@ if [[ "${1:-v015}" == economy ]]; then
  } >>"$report/economy-quotes.tsv"
  python3 "$root/tools/tests/contracts/gno/economy-starter.py" "$report/economy-quotes.tsv" "$report/economy-starter.json"
  python3 "$root/tools/tests/contracts/gno/economy-food.py" "$report/economy-quotes.tsv" "$report/economy-starter.json" "$report/economy-food.json"
+ python3 "$root/tools/tests/contracts/gno/economy-price-sweep.py" "$report/economy-food.json" "$report/economy-price-sweep.json"
+ python3 "$root/tools/tests/contracts/gno/economy-capital.py" "$report/economy-quotes.tsv" "$report/economy-starter.json" "$report/economy-food.json" "$report/economy-capital.json"
 fi
 same "$world.PropertyOwnerOf(\"1\")" "$a"
 same "$world.PropertyOwnerOf(\"2\")" "$b"
@@ -1261,11 +1263,33 @@ PY
  deny 'animal manure unavailable' freshrancher "$world" CollectAnimalManure -args "$hen_id"
  tx freshrancher "$world" CollectHen -args "$hen_id"
  [[ "$(qty "$freshrancher" eggs)" == "$((ranch_eggs+2))" ]]
+ # Check the actual recorded compost deadline against the local chain clock.
+ # Never retry a state-changing call or alter the production timer.
+ wait_compost(){
+  local owner="$1" expected="$2" state ready amount warehouse cap used now
+  state="$(query "$world.CompostState(\"$owner\")" | grep -oE 'v1(\|[0-9]+){7}')"
+  IFS='|' read -r version pending_hen pending_cow stored_hen stored_cow ready amount fertilizer <<<"$state"
+  [[ "$version" == v1 && "$amount" == "$expected" && "$ready" =~ ^[1-9][0-9]*$ ]]
+  warehouse="$(query "$world.BusinessState(\"$owner\")" | grep -oE '[0-9]+(,[0-9]+){5}')"
+  IFS=',' read -r cap used rest <<<"$warehouse"
+  echo "COMPOST deadline=$ready amount=$amount warehouse=$used/$cap"
+  [[ "$cap" =~ ^[0-9]+$ && "$used" =~ ^[0-9]+$ && "$((cap-used))" -ge "$expected" ]]
+  for _ in $(seq 1 85); do
+   now="$(curl -fsS --max-time 3 "$rpc/status" | python3 -c 'import sys,json,datetime; t=json.load(sys.stdin)["result"]["sync_info"]["latest_block_time"]; print(int(datetime.datetime.fromisoformat(t.replace("Z","+00:00")).timestamp()))')"
+   if (( now >= ready+1 )); then
+    echo "COMPOST ready at chain time $now"
+    return 0
+   fi
+   sleep 1
+  done
+  echo "COMPOST deadline not reached: chain=$now ready=$ready" >&2
+  return 1
+ }
  tx freshrancher "$world" StartCompost -args 1 -args 0
  [[ "$(qty "$freshrancher" henManure)" == "$ranch_manure" ]]
  tx freshcraft "$world" FinishCraft -args 0
  [[ "$(qty "$freshcraft" parts)" == "$((craft_parts+1))" && "$(balance "$freshcraft")" == 6 ]]
- sleep 60
+ wait_compost "$freshrancher" 1
  tx freshrancher "$world" CollectCompost
  [[ "$(qty "$freshrancher" fertilizer)" == "$((ranch_fertilizer+1))" ]]
  deny 'compost not ready or warehouse full' freshrancher "$world" CollectCompost
@@ -1321,6 +1345,7 @@ PY
  sleep 65
  tx freshrancher "$world" CollectCow -args "$cow_id"
  [[ "$(qty "$freshrancher" milk)" == "$((ranch_milk+2))" && "$(durability "$bucket_id")" == 9 ]]
+ wait_compost "$freshrancher" 2
  tx freshrancher "$world" CollectCompost
  [[ "$(qty "$freshrancher" fertilizer)" == "$((ranch_fertilizer+2))" ]]
  tx freshrancher "$world" SellProduce -args milk -args 2

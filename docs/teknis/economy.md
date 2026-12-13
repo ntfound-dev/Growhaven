@@ -457,6 +457,14 @@ Executed locally against the downloaded CI artifact [16652669513](https://github
 
 All four initially 20-Coin wallets qualify for the 100-Coin tier from day two at price 22. The integer sweep over prices 16–30 now has a minimax gap of 21.21% at price 28, still outside the 10% target. Price 28 is not an acceptable starter affordability recommendation. This corrects the preceding fixed-tier sensitivity interpretation; neither model demonstrates market equilibrium. Daily portfolio approximation, no within-day financing, no new demand, no gas, and no inventory carryover beyond the original model remain limitations. Next compare production scheduling and quota utilization, especially Rancher selling six milk and six eggs rather than four milk and eight eggs, and verify affordable P2P food incentives. No production contract or workflow trigger changed.
 
+### 14.13 Compost readiness and Rancher portfolio diagnosis
+
+Run [49062331962](https://github.com/ntfound-dev/Growhaven/actions/runs/49062331962) passed public unsigned preflight and the signed wheat/bread cycle, actual hen feed, egg/manure collection, duplicate manure rejection and compost start. CollectCompost returned the combined "compost not ready or warehouse full" error after a fixed 60-second wall-clock sleep. The log does not distinguish these causes. The fixture now checks the actual compost amount/deadline and warehouse free space, then waits for the local chain to pass the recorded deadline before a single signed collection attempt. The timer, storage rules, and all settlement assertions remain unchanged. Cow and apiary results are not yet verified.
+
+The original CI artifact 16652669513 explains the maintained Rancher portfolio gap. At capital 20 it produces 8 eggs and 6 milk, sells 8 eggs and only 4 milk because of the 12-unit daily NPC limit, and leaves 2 milk unsold. Gross 168 minus corn 80 and modeled care 7 yields 81 Coin. At capital 100 the scheduler produces and sells 6 eggs and 6 milk, uses nine corn rather than ten, and reports 174 minus 72 minus 6 = 96 Coin. The 15-Coin gap includes six more revenue, eight less corn expense and one less modeled care expense. This is a scheduling and unsold-stock issue in the reference model, not proof of a wallet-dependent contract multiplier. Unsold milk is stock, not realized income. Before changing prices, compare alternative chronological production schedules and stock carryover across days. 
+
+The two standalone price/capital diagnostics now run within the existing signed workflow using the generated artifacts, not separate long CI jobs. The adaptive capital script was rerun locally against the original downloaded artifact and matched all six fixed anchors. No production rules, prices or deployment changed.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

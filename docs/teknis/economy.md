@@ -812,6 +812,10 @@ Run 1364688 aggregate scenarios in development session. Replace earlier parts-pu
 
 Actual player repair demand, affordability, tool depletion, NFT traits, signed Chef production and equal workload must be verified. No imposed prices. New CI pending. No deployment.
 
+### 14.49 Four-role signed production and market loop
+
+Run [49093244874](https://github.com/ntfound-dev/Growhaven/actions/runs/49093244874) passed paid Craftsman repair evidence and replay regression. Extend the existing unified signed local node scenario to four primary professions. Use a real Farmer wheat crop, a 13-Coin order for two harvested wheat, four actual Chef bread recipes across three starter slots, and voluntary 24-Coin Cafe sales to Farmer/Rancher/Craftsman followed by consumption. Check exact stock and Coin deltas, escrow delivery replay denial, Chef daily production/trade evidence, and unchanged CoinSupply across the loop. Account fixture starting capital before the conservation baseline; no food or wheat is injected. This is a funded transaction feasibility case, not an equal-capital/effort or profitability proof. The original starter has 20 Coin, so 24-Coin food is not affordable without prior income. No NPC price, recipe, capacity or payout policy changed. New signed CI pending. Actual productive NFT trait value, repeated investment-matched trajectories, affordability without fixture funding, and demand validation remain necessary. No deployment.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

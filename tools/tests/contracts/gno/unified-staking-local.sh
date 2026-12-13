@@ -30,7 +30,12 @@ func LocalStakeFund(cur realm,owner address){
 GNO
 cat >"$target/local_stake_fixture.gno" <<'GNO'
 package growhaven_v0_1_5_5
-import "time"
+import ("time";"strconv")
+// Read-only fixture for conservation checks, no inventory injection.
+func LocalTradeSnapshot(owner address,item string)string{
+ f:=requireFarm(owner);n:=stock(f,item);if n==nil{panic("fixture stock missing")}
+ return "v1|"+strconv.Itoa(f.coins)+"|"+strconv.Itoa(f.locked)+"|"+strconv.Itoa(*n)
+}
 var localRewardClockOffset int64
 func LocalRewardNextDay(cur realm){_=growSettlementWallet(cur);localRewardClockOffset=86400}
 func LocalStakeMature(cur realm){
@@ -66,12 +71,12 @@ func LocalStakeQuestSetup(cur realm){
  if *n==0{*n=1}
 }
 GNO
-for key in a b c; do
+for key in a b c d; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
 done
 address(){ gnokey -home "$home" list 2>&1 | awk -v key="$1" '$2==key {for(i=1;i<=NF;i++)if($i=="addr:")print $(i+1)}'; }
-a="$(address a)"; b="$(address b)"; c="$(address c)"
-[[ "$a" == g1* && "$b" == g1* && "$c" == g1* && "$a" != "$b" && "$a" != "$c" && "$b" != "$c" ]]
+a="$(address a)"; b="$(address b)"; c="$(address c)"; d="$(address d)"
+[[ "$a" == g1* && "$b" == g1* && "$c" == g1* && "$d" == g1* && "$a" != "$b" && "$a" != "$c" && "$b" != "$c" && "$a" != "$d" && "$b" != "$d" && "$c" != "$d" ]]
 gnodev local -C "$target" -paths "$world?deposit=150000000ugnot" -home "$home" -chain-id "$chain" -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true >"$work/node.log" 2>&1 &
 node_pid=$!
 query(){ gnokey -home "$home" -remote "$rpc" query -data "$1" vm/qeval; }
@@ -107,6 +112,8 @@ tx a "$world" StartProfession -args Farmer
 tx b "$world" StartProfession -args Rancher
 tx c "$world" CreateCharacter -args StakeCraft -args male -args 1
 tx c "$world" StartProfession -args Craftsman
+tx d "$world" CreateCharacter -args StakeChef -args female -args 1
+tx d "$world" StartProfession -args Chef
 tx a "$world" InitializeMarket
 actor="$(query "$world.MarketActor()" | grep -oE 'g1[0-9a-z]{38}' | head -n 1)"
 [[ "$actor" == g1* && "$actor" != "$a" && "$actor" != "$b" ]]
@@ -167,6 +174,57 @@ same "$world.DailyNPCRequest(\"$b\")" '|false|true|false|false'
 deny 'repair quote unavailable' b "$world" BuyWorkshopRepair -args "$c" -args "$tid" -args "$repair_price" -args "$nonce" -args "$uses"
 [[ "$(query "$world.CoinSupply()")" == "$repair_supply" ]]
 echo "PASS paid Craftsman repair contributes cross-profession trade evidence without issuing Coin"
+# Four-role production loop. The only new setup is accounted starting
+# capital; all input, harvest, order, recipe and cafe calls are public.
+for key in a c d; do tx "$key" "$world" LocalStakeSpendCapital; done
+snap(){ query "$world.LocalTradeSnapshot(\"$1\",\"$2\")" | grep -oE 'v1\|[0-9]+\|[0-9]+\|[0-9]+'; }
+qty(){ snap "$1" "$2" | cut -d'|' -f4; }
+coin(){ snap "$1" bread | cut -d'|' -f2; }
+loop_supply="$(query "$world.CoinSupply()")"
+wheat_a="$(qty "$a" wheat)"
+tx a "$world" PlantLandCrop -args 0 -args wheat
+tx a "$world" Water -args 0
+sleep 60
+tx a "$world" HarvestWheatWithStraw -args 0
+(( $(qty "$a" wheat) >= wheat_a+2 ))
+[[ "$(query "$world.CoinSupply()")" == "$loop_supply" ]]
+seller_before="$(coin "$a")"; buyer_before="$(coin "$d")"
+wheat_a="$(qty "$a" wheat)"; wheat_d="$(qty "$d" wheat)"
+tx d "$world" CreateOrder -args wheat -args 2 -args 13 -args 600
+id="$(query "$world.OrderCount()" | sed -nE 's/.*\(([0-9]+) int\).*/\1/p')"
+[[ "$id" =~ ^[1-9][0-9]*$ ]]
+tx a "$world" AcceptOrder -args "$id"
+tx a "$world" DeliverOrder -args "$id"
+[[ "$(qty "$a" wheat)" == "$((wheat_a-2))" && "$(qty "$d" wheat)" == "$((wheat_d+2))" ]]
+[[ "$(coin "$a")" == "$((seller_before+13))" && "$(coin "$d")" == "$((buyer_before-13))" ]]
+deny 'delivery unavailable' a "$world" DeliverOrder -args "$id"
+[[ "$(query "$world.CoinSupply()")" == "$loop_supply" ]]
+# Initial six wheat plus the two traded wheat fund four actual recipes.
+wheat_d="$(qty "$d" wheat)"; bread_d="$(qty "$d" bread)"
+(( wheat_d>=8 ))
+for slot in 0 1 2; do tx d "$world" StartRecipe -args "$slot" -args bread; done
+sleep 60
+for slot in 0 1 2; do tx d "$world" FinishMeal -args "$slot"; done
+tx d "$world" StartRecipe -args 0 -args bread
+sleep 60
+tx d "$world" FinishMeal -args 0
+[[ "$(qty "$d" wheat)" == "$((wheat_d-8))" && "$(qty "$d" bread)" == "$((bread_d+4))" ]]
+tx d "$world" SetCafeMenu -args bread -args 24
+tx d "$world" SetCafeOpen -args true
+chef_before="$(coin "$d")"
+for key in a b c; do
+ owner="${!key}"
+ before="$(coin "$owner")"; stock_before="$(qty "$owner" bread)"
+ tx "$key" "$world" BuyCafeMeal -args "$d" -args bread -args 24
+ [[ "$(coin "$owner")" == "$((before-24))" && "$(qty "$owner" bread)" == "$((stock_before+1))" ]]
+ tx "$key" "$world" EatFood -args bread
+ [[ "$(qty "$owner" bread)" == "$stock_before" ]]
+done
+[[ "$(coin "$d")" == "$((chef_before+72))" && "$(qty "$d" bread)" == "$((bread_d+1))" ]]
+tx d "$world" EatFood -args bread
+[[ "$(qty "$d" bread)" == "$bread_d" && "$(query "$world.CoinSupply()")" == "$loop_supply" ]]
+same "$world.DailyNPCRequest(\"$d\")" '|true|true|'
+echo "PASS four-role signed production, wheat escrow, four bread recipes, three paid cafe purchases and meal consumption; no new Coin"
 supply="$(query "$world.CoinSupply()")"
 tx a "$world" LocalStakeQuestSetup
 tx b "$world" LocalStakeQuestSetup

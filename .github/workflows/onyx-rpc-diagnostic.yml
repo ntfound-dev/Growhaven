@@ -1,0 +1,53 @@
+name: Onyx RPC diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/onyx-rpc-diagnostic.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Probe Onyx endpoints without signing
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures, json, socket, urllib.request
+          endpoints = [
+              "https://rpc.onyx.testnets.gno.land:443",
+              "https://rpc.latest.testnets.gno.land:443",
+              "https://onyx.rpc.onbloc.xyz",
+          ]
+          def probe(endpoint):
+              out = {"endpoint": endpoint}
+              try:
+                  from urllib.parse import urlparse
+                  host = urlparse(endpoint).hostname
+                  socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+                  out["dns"] = "resolved"
+              except Exception as e:
+                  out["dns"] = str(e)
+              for method in ("GET", "POST"):
+                  try:
+                      data = json.dumps({"jsonrpc":"2.0","id":1,"method":"status","params":{}}).encode() if method == "POST" else None
+                      request = urllib.request.Request(endpoint if data else endpoint+"/status", data=data, headers={"Content-Type":"application/json"}, method=method)
+                      with urllib.request.urlopen(request, timeout=12) as response:
+                          body = json.load(response)
+                      result = body["result"]
+                      chain = result["node_info"]["network"]
+                      sync = result["sync_info"]
+                      height = int(sync["latest_block_height"])
+                      out[method] = {"chain":chain,"height":height,"catching_up":sync["catching_up"],"eligible":chain=="onyx-1" and height>0 and sync["catching_up"] is False}
+                  except Exception as e:
+                      out[method] = {"error":str(e)}
+              return out
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              results = list(pool.map(probe, endpoints))
+          print(json.dumps(results, indent=2))
+          if not any(r.get(m,{}).get("eligible") for r in results for m in ("GET","POST")):
+              raise SystemExit("No synced Onyx endpoint verified")
+          PY

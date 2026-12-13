@@ -66,3 +66,20 @@ func TestUnifiedProductiveTrait(t *testing.T){
   }
  }
 }
+
+func TestUnifiedEstateTrait(t *testing.T){
+ for grade:=0;grade<=3;grade++{
+  if estateDuration(45,grade)!=45-int64(grade)||estateDuration(10,grade)!=10||estateDuration(11,grade)<10||estateDuration(5,grade)!=5{t.Fatal("duration bounds")}
+ }
+ if estateTraitGrade(0)!=0||estateTraitGrade(1)!=1||estateTraitGrade(2)!=2||estateTraitGrade(3)!=3||estateTraitGrade(4)!=1{t.Fatal("estate grade")}
+ for _,kind:=range []string{"land","Chef","Craftsman"}{
+  f:=&farm{profession:"Farmer"};if kind!="land"{f.profession=kind}
+  if estateSlotGrade(f,kind,0)!=0||estateSlotGrade(f,kind,-1)!=0||estateSlotGrade(f,kind,24)!=0||estateSlotDuration(f,kind,0,45)!=45{t.Fatal("starter or invalid slot effect")}
+ }
+ for _,kind:=range []string{"hen","cow"}{
+  f:=&farm{energy:98};h:=&hen{kind:kind,starterTrait:true}
+  applyLivestockTrait(f,h,3);if f.energy!=98{t.Fatal("starter animal trait")}
+  h.starterTrait=false;applyLivestockTrait(f,h,3);if f.energy!=100{t.Fatal("livestock energy cap")}
+ }
+ if livestockTraitGrade(&hen{kind:"beeColony"},3)!=0{t.Fatal("unsupported animal trait")}
+}

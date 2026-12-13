@@ -150,6 +150,26 @@ def build(dst):
             " if r.uses<=0||r.price!=0||!r.equipped{return false}\n r.uses--;if r.uses==0{r.equipped=false};return true",
             " return consumeProductiveToolCharge(f,r)")
         merged["productive-traits.gno"] = (ROOT / "contracts/gno/unified/productive-traits.gno").read_text()
+        merged["assets.gno"] = exactly(
+            merged["assets.gno"], "type hen struct{",
+            "type hen struct{starterTrait bool;")
+        merged["starter.gno"] = exactly(
+            merged["starter.gno"],
+            'if kind=="hen"{f.ownedHens++;hens.set(id,&hen{})}else{f.ownedCows++;hens.set(id,&hen{kind:"cow"})}',
+            'if kind=="hen"{f.ownedHens++;hens.set(id,&hen{starterTrait:true})}else{f.ownedCows++;hens.set(id,&hen{kind:"cow",starterTrait:true})}')
+        merged["v01-farmer.gno"] = exactly(
+            merged["v01-farmer.gno"], "ready:now+farmPlantDuration(f,r.duration),care:",
+            'ready:now+estateSlotDuration(f,"land",slot,farmPlantDuration(f,r.duration)),care:')
+        merged["production.gno"] = exactly(
+            merged["production.gno"], "now+chefWorkDuration(f,item,duration);work(f)",
+            'now+estateSlotDuration(f,"Chef",slot,chefWorkDuration(f,item,duration));work(f)')
+        merged["continuation.gno"] = exactly(
+            merged["continuation.gno"], "now+craftsmanWorkDuration(f,item,r.duration),item:item",
+            'now+estateSlotDuration(f,"Craftsman",slot,craftsmanWorkDuration(f,item,r.duration)),item:item')
+        merged["v01-ranch-care.gno"] = exactly(
+            merged["v01-ranch-care.gno"], ' if useFarmTool(f,tool){f.energy=clampNeed(f.energy+2)}\n award(owner,1,1,now)',
+            ' if useFarmTool(f,tool){f.energy=clampNeed(f.energy+2)}\n applyLivestockTrait(f,h,id)\n award(owner,1,1,now)')
+        merged["estate-traits.gno"] = (ROOT / "contracts/gno/unified/estate-traits.gno").read_text()
         symbols(merged)
         target = dst / WORLD
         target.mkdir(parents=True)
@@ -161,9 +181,9 @@ def build(dst):
                         packages=[{"realm": PREFIX + WORLD, "files": {
                             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                             for p in sorted(target.iterdir())}}])
-        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits"]
+        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits", "estate-and-livestock-traits"]
         manifest["blocked"] += ["unified-vm-compile", "unified-signed-payment-and-rollback",
-                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance", "productive-trait-signed-acceptance-and-balance"]
+                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance", "productive-trait-signed-acceptance-and-balance", "estate-livestock-trait-signed-acceptance"]
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned single-realm economy candidate. Do not deploy.")
 

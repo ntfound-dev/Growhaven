@@ -1,6 +1,13 @@
-# Growhaven client — catatan integrasi 13 Desember 2026
+# Growhaven client — catatan integrasi 14 Desember 2026
 
-Branch feature/game-client-polish dibuat dalam worktree terpisah. Checkout main lama c83f217 bersih dan tertinggal 523 commit pada fetch pertama (c847da7). Implementasi dimulai pada 2591b8e dan diintegrasikan dengan 75070cf6504b1b2d647b8bb73083f93d4bfb7023. Pembaruan terakhir tidak mengubah app. Beta aktif memakai V013. V015 tetap inert. Tidak ada tooling trailer di worktree.
+Perubahan client diterapkan pada main lokal dengan baseline origin/main 8b82a2c. Perubahan dekorasi sebelumnya sudah ada di baseline. Beta aktif memakai V013. V015 tetap inert. Tooling trailer tidak tersedia di checkout ini.
+
+## Pemeriksaan terbaru
+
+- Build, oxlint app, git diff --check dan 622 tes frontend lulus. Tidak ada transaksi atau deployment.
+- Chromium WebGL menjalankan rig dan alat asli secara terpisah untuk kedua gender. Selama 36 frame penyiram, tangan pendukung tetap pada pegangan. Pada 26 frame per avatar untuk pembukaan kotak lebah, jarak maksimum tangan kiri ke pegangan selama kontak sekitar 0,0073 unit. Pemeriksaan ini tidak mengukur FPS gameplay.
+- Air memantul sekali memakai partikel yang sama dan suara sintetis saat menyentuh permukaan. Isi keranjang hanya membaca stok aktual. Partikel panen mengikuti telapak lalu melewati sisi bahu menuju keranjang. Tes gerak memeriksa titik kontak pada simulasi 30, 60 dan 120 Hz.
+- Rancher memakai titik genggam tutup dan wadah pakan. Telur berpindah satu per satu. Tes memeriksa pemulihan tutup dan posisi telur saat dibatalkan.
 
 ## Peta dan perubahan
 
@@ -10,7 +17,7 @@ Branch feature/game-client-polish dibuat dalam worktree terpisah. Checkout main 
 - ui/player-settings memiliki AudioContext dan musik yang sudah ada. ui/scene-audio membangkitkan suara dari osilator dan noise lokal, dengan 7 kanal efek dan 3 kanal ambien. Sumber suara baru adalah sintesis asli dalam kode, mengikuti LICENSE repository. Tidak ada rekaman atau sampel pihak ketiga. Pengaturan volume dan mute memakai growhaven-mix-v1. Sound effects mengikuti sakelar lama.
 - world/scene-meshes menyimpan material dan geometri, estate-static-batches menggabungkan semak dan dekorasi plaza. sky-clock menambah gradasi fajar dan sore. sky-panorama, night-lighting, vegetation, estate-decor, rooms, layout dan ui/graphics tetap menangani atmosfer, lampu, lanskap, bangunan serta kualitas adaptif.
 
-## Verifikasi lokal
+## Verifikasi awal 13 Desember
 
 Build dan lint lulus. Sebanyak 597 tes frontend lulus pada salinan LF (file client dan tes terbaru). Di Windows, check-frontend menolak backslash pada app/assets/apiary.svg. Lima tes katalog pada checkout CRLF gagal karena regex membaca CR. Tidak ada perubahan pada builder atau kontrak. Tiga tes baru mencakup kedua gender, target di luar jangkauan dan fase langkah 30/60/120 Hz.
 
@@ -26,7 +33,7 @@ Sampel singkat di mesin kerja dengan beban lain. Belum membuktikan peningkatan F
 
 ## Pekerjaan terbuka
 
-Profil V013 diperlukan untuk pengujian end-to-end Farm dan Ranch. Verifikasi ulang gerak semua pekerjaan, interior, pembatalan, interupsi, hujan, multiplayer dan Android fisik. Belum ada validasi visual tiap genggaman, kaki, penyerahan barang, konsumsi bahan, dan kesesuaian aksesori lintas area. Penanganan panen masih berupa partikel. Belum ada semua gestur sosial, pilihan topi terpisah, seluruh efek lingkungan, audio per mesin, dan rangkaian penyajian atau perakitan lengkap. Tidak ada persetujuan push atau deployment.
+Profil V013 diperlukan untuk pengujian end-to-end Farm dan Ranch. Verifikasi ulang gerak semua pekerjaan, interior, pembatalan, interupsi, hujan, multiplayer dan Android fisik. Belum ada validasi visual tiap genggaman, kaki, penyerahan barang, konsumsi bahan, dan kesesuaian aksesori lintas area. Penanganan panen masih berupa partikel. Belum ada semua gestur sosial, pilihan topi terpisah, seluruh efek lingkungan, audio per mesin, dan rangkaian penyajian atau perakitan lengkap. Perubahan animasi dan audio masih lokal.
 
 ## Berkas client dan tes
 
@@ -42,6 +49,7 @@ Profil V013 diperlukan untuk pengujian end-to-end Farm dan Ranch. Verifikasi ula
 - M app/professions/chef/cafe-scene.mjs
 - M app/professions/rancher/ranch-actors.mjs
 - M app/professions/rancher/ranch-apiary.mjs
+- A app/professions/rancher/ranch-grips.mjs
 - M app/professions/rancher/ranch-hens.mjs
 - M app/professions/rancher/ranch-props.mjs
 - M app/professions/rancher/ranch-scene.mjs
@@ -53,3 +61,4 @@ Profil V013 diperlukan untuk pengujian end-to-end Farm dan Ranch. Verifikasi ula
 - M app/world/sky-clock.mjs
 - M app/world/vegetation.mjs
 - A tools/tests/frontend/player/work-contact.test.mjs
+- A tools/tests/frontend/professions/rancher/ranch-grips.test.mjs

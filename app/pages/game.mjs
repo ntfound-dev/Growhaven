@@ -773,7 +773,7 @@ function canUseHome(){return !!currentRoom&&!currentRoom.warehouse&&!homeBusy()&
 async function restAtSeat(action,args){if(!canUseHome()||chainWorld?.state().busy||chainWorld?.state().pending)return;clearInput();vx=vz=0;const pose={room:currentRoom,entering:0,leaving:0,hold:4,settled:false,confirmed:false,startYaw:body.rotation.y};seatScene=pose;notify("Taking a break…");ui();try{await chainWorld.actCommand({action,args},{onConfirmed:()=>{pose.confirmed=true;}});}finally{pose.settled=true;if(!pose.confirmed)pose.hold=0;}}
 async function sleepAtBed(){const h=currentRoom,s=chainWorld?.state();if(!h||h.warehouse||homeBusy()||s?.busy||s?.pending||!s?.snapshot?.claimed||Math.hypot(player.position.x-(h.x-.65),player.position.z-(h.z-1.6))>=1.45)return;clearInput();vx=vz=0;const pose={room:h,remaining:5,elapsed:0,startYaw:body.rotation.y,settled:false,confirmed:false};sleepScene=pose;notify("Going to sleep…");ui();try{await chainWorld.actCommand({action:"Recover",args:["sleep"]},{onConfirmed:()=>{pose.confirmed=true;}});}finally{pose.settled=true;if(!pose.confirmed)pose.remaining=0;}}
 
-const ranchGrips=createRanchGrips(T,{body,hands,arms,legs,knees,reach,cue});
+const ranchGrips=createRanchGrips(T,{body,hands,arms,legs,knees,cosmeticParts,reach,cue});
 function tendAnimals(w,source,service){
  const u=w.t/w.duration;
  if(w.action==="eggs"){

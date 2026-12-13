@@ -1,13 +1,18 @@
+import {SEAT_RIG} from "../../player/home-pose.mjs";
 import {workEnvelope} from "../../player/work-contact.mjs";
 
 const ease=t=>{const v=Math.min(1,Math.max(0,t));return v*v*(3-2*v);};
 
 // All offsets live under the visual rig. Position, collision and inventory
 // continue to belong to the scene controllers.
-export function createRanchGrips(T,{body,hands,arms,legs,knees,reach,cue}){
+export function createRanchGrips(T,{body,hands,arms,legs,knees,cosmeticParts,reach,cue}){
  const point=new T.Vector3(),slot=new T.Vector3(),origin=new T.Vector3();
  const yaw=new T.Quaternion(),up=new T.Vector3(0,1,0);
  let milking=false,nest=null,offset=false,lastMarker=-1;
+ const boots=cosmeticParts.feet;
+ const bootRest=boots.map(boot=>boot.position.clone());
+ const {hip,thigh,shin,boot}=SEAT_RIG;
+ const squat=Math.acos((hip-.44-boot/2)/(thigh+shin));
  const shoulderRest=arms.map(a=>a.position.clone());
  const originalOrder=body.rotation.order;
  function align(x,z,angle,blend){
@@ -24,7 +29,7 @@ export function createRanchGrips(T,{body,hands,arms,legs,knees,reach,cue}){
  }
  function clear(){
   if(milking){
-   arms.forEach((arm,i)=>{arm.position.copy(shoulderRest[i]);legs[i].rotation.x=knees[i].rotation.x=0;});
+   arms.forEach((arm,i)=>{arm.position.copy(shoulderRest[i]);boots[i].rotation.x=0;boots[i].position.copy(bootRest[i]);legs[i].rotation.x=knees[i].rotation.x=0;});
    body.position.y=0;milking=false;
   }
   if(nest)for(const egg of nest.children)if(egg.userData.home)egg.position.copy(egg.userData.home);
@@ -83,11 +88,17 @@ export function createRanchGrips(T,{body,hands,arms,legs,knees,reach,cue}){
   align(x+.04,z-.67,0,settle);
   milking=true;
   body.rotation.x=0;
-  body.position.y=-.44*settle;
+  // Match hip descent to the bent leg length. Counter-rotate each
+  // boot around its ankle so the full sole stays level through the squat.
+  const bend=squat*settle,cos=Math.cos(bend),sin=Math.sin(bend);
+  body.position.y=(thigh+shin)*(cos-1)-(hip-thigh-shin-boot/2)*settle;
   for(let i=0;i<2;i++){
    const shoulder=arms[i].position.copy(shoulderRest[i]);
    shoulder.x*=1-.24*settle;shoulder.z+=.19*settle;shoulder.y-=.07*settle;
-   legs[i].rotation.x=-1.44*settle;knees[i].rotation.x=2.88*settle;
+   legs[i].rotation.x=-bend;knees[i].rotation.x=2*bend;
+   boots[i].rotation.x=-bend;
+   boots[i].position.y=bootRest[i].y+bootRest[i].z*sin;
+   boots[i].position.z=bootRest[i].z*cos;
   }
   const wave=Math.sin(t*12);
   for(let i=0;i<2;i++){

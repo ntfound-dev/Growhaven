@@ -12,14 +12,15 @@ import {buildApiary} from "../../../../../app/professions/rancher/ranch-apiary.m
 import {EGG_OFFSETS,EGG_SCALE} from "../../../../../app/professions/rancher/ranch-hen-nest.mjs";
 import {ranchWorkPose} from "../../../../../app/professions/rancher/ranch-player.mjs";
 const world=node=>node.getWorldPosition(new T.Vector3());
-function setup(){
- const player=new T.Group(),rig=buildFarmAvatarRig({T,player,avatar:avatarStyle("female"),...createSceneMeshes(T)});
+function setup(gender){
+ const player=new T.Group(),rig=buildFarmAvatarRig({T,player,avatar:avatarStyle(gender),...createSceneMeshes(T)});
  const props=createRanchProps(T,rig.elbows[0],rig.hands[1]),sounds=[];
  const grips=createRanchGrips(T,{...rig,reach:createReach(T,rig),cue:k=>sounds.push(k)});
  return {...rig,player,props,grips,sounds};
 }
-test("Hive contacts use the current lid transform, and abort restores the cover",()=>{
- const {player,props,grips,hands,body}=setup();
+for(const gender of ["male","female"]){
+test(gender+" Hive contacts use the current lid transform, and abort restores the cover",()=>{
+ const {player,props,grips,hands,body}=setup(gender);
  const apiary=buildApiary(T,new T.Group(),()=>{}),cap=apiary.caps[0],frame=props.show("honey");
  const rest=cap.position.clone();
  player.position.copy(rest);player.position.y=0;player.position.z+=1.45;
@@ -45,8 +46,8 @@ test("Hive contacts use the current lid transform, and abort restores the cover"
  assert.equal(body.position.z,0);
  assert.deepEqual(player.position,start);
 });
-for(const hz of [30,60,120])test("Sequential nest transfer and cleanup at "+hz+" Hz",()=>{
- const {player,body,props,grips,sounds}=setup();
+for(const hz of [30,60,120])test(gender+" Sequential nest transfer and cleanup at "+hz+" Hz",()=>{
+ const {player,body,props,grips,sounds}=setup(gender);
  const tray=props.show("eggs"),nest=new T.Group();
  nest.position.set(0,.565,1.2);
  for(const [x,z] of EGG_OFFSETS){const egg=new T.Group();nest.add(egg);egg.position.set(x,EGG_SCALE[0],z);}
@@ -66,8 +67,8 @@ for(const hz of [30,60,120])test("Sequential nest transfer and cleanup at "+hz+"
  grips.clear();assert.deepEqual(nest.children.map(e=>e.position),homes);
  assert.equal(body.position.x,0);assert.equal(player.position.z,0);
 });
-test("Both hands follow a rotating feed container at the trough",()=>{
- const {body,props,grips,hands}=setup();
+test(gender+" Both hands follow a rotating feed container at the trough",()=>{
+ const {body,props,grips,hands}=setup(gender);
  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
   body.rotation.set(.28,yaw,0,"YXZ");
   for(const kind of ["hen","cow"]){
@@ -80,8 +81,8 @@ test("Both hands follow a rotating feed container at the trough",()=>{
   }
  }
 });
-test("Cancel while an egg is in flight returns every egg to its nest",()=>{
- const {body,props,grips}=setup(),tray=props.show("eggs");
+test(gender+" Cancel while an egg is in flight returns every egg to its nest",()=>{
+ const {body,props,grips}=setup(gender),tray=props.show("eggs");
  const nest=new T.Group();nest.position.set(0,.565,1.2);
  for(const [x,z] of EGG_OFFSETS){const egg=new T.Group();nest.add(egg);egg.position.set(x,EGG_SCALE[0],z);}
  const homes=nest.children.map(e=>e.position.clone());
@@ -93,8 +94,8 @@ test("Cancel while an egg is in flight returns every egg to its nest",()=>{
  assert.deepEqual(nest.children.map(e=>e.position),homes);
 });
 
-for(const hz of [30,60,120])test("Milk grip, pail base and release at "+hz+" Hz",()=>{
- const rig=setup(),{player,body,grips,hands,sounds}=rig;
+for(const hz of [30,60,120])test(gender+" Milk grip, pail base and release at "+hz+" Hz",()=>{
+ const rig=setup(gender),{player,body,grips,hands,sounds}=rig;
  const {milkPail}=buildFarmWorkProps({T,...createSceneMeshes(T),...rig});
  player.position.set(1.75,0,-15.65);
  const start=player.position.clone(),service={x:2.07,y:.44,z:-13.76};
@@ -106,6 +107,12 @@ for(const hz of [30,60,120])test("Milk grip, pail base and release at "+hz+" Hz"
   const side=grips.milk(service,milkPail,t,3.4);
   if(side<0)continue;
   sides.add(side);
+  for(const boot of rig.cosmeticParts.feet){
+   boot.updateWorldMatrix(true,false);
+   const bounds=new T.Box3().setFromObject(boot);
+   assert.ok(Math.abs(bounds.min.y)<1e-6);
+   assert.ok(Math.abs(bounds.max.y-.14)<1e-6);
+  }
   const base=milkPail.localToWorld(new T.Vector3(0,-.215,.04));
   assert.ok(base.distanceTo(new T.Vector3(1.47,0,-13.73))<1e-6);
   const palm=world(hands[side]);
@@ -121,3 +128,4 @@ for(const hz of [30,60,120])test("Milk grip, pail base and release at "+hz+" Hz"
  assert.ok(player.position.equals(start));
  assert.equal(body.position.z,0);
 });
+}

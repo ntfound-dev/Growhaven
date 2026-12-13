@@ -73,4 +73,5 @@ func CompleteDailyNPCRequest(cur realm,expectedDay int64,item string){
  now:=time.Now().Unix()
  if expectedDay!=now/86400+1{panic("daily request expired")}
  must(completeDailyNPCRequest(f,item,p.id,now))
+ applyStakeDailyBonus(owner,f,now)
 }

@@ -35,7 +35,7 @@ func ProductiveEstateTrait(id int)string{
  return "v1|"+kind+"|"+strconv.Itoa(n)
 }
 func livestockTraitGrade(h *hen,id int)int{
- if h==nil||h.starterTrait|| (assetKind(h)!="hen"&&assetKind(h)!="cow"){return 0}
+ if h==nil||h.starterTrait|| (assetKind(h)!="hen"&&assetKind(h)!="cow"&&assetKind(h)!="beeColony"){return 0}
  return estateTraitGrade(id)
 }
 func applyLivestockTrait(f *farm,h *hen,id int){

@@ -81,5 +81,20 @@ func TestUnifiedEstateTrait(t *testing.T){
   applyLivestockTrait(f,h,3);if f.energy!=98{t.Fatal("starter animal trait")}
   h.starterTrait=false;applyLivestockTrait(f,h,3);if f.energy!=100{t.Fatal("livestock energy cap")}
  }
- if livestockTraitGrade(&hen{kind:"beeColony"},3)!=0{t.Fatal("unsupported animal trait")}
+ if livestockTraitGrade(&hen{kind:"beeColony"},3)!=3{t.Fatal("bee colony trait")}
+}
+
+func TestUnifiedStakePolicy(t *testing.T){
+ start:=int64(100000)
+ p:=growStakePosition{amount:stakeMinimum,started:start,unlock:start+stakeLockSeconds}
+ if stakeEligible(p,start+stakeWarmupSeconds-1)||!stakeEligible(p,start+stakeWarmupSeconds){t.Fatal("stake warmup")}
+ if stakeWithdrawReady(p,p.unlock-1)||!stakeWithdrawReady(p,p.unlock){t.Fatal("withdraw lock")}
+ if stakeEligible(growStakePosition{},p.unlock)||stakeWithdrawReady(growStakePosition{},p.unlock){t.Fatal("empty stake")}
+ p.amount=stakeMinimum-1;if stakeEligible(p,p.unlock){t.Fatal("minimum stake")}
+ cap:=growSettlementMaxOrderLiability
+ if n,ok:=combinedGrowLiability(100,200,300);!ok||n!=600{t.Fatal("three liabilities")}
+ if _,ok:=combinedGrowLiability(cap,1,0);ok{t.Fatal("order overflow")}
+ if _,ok:=combinedGrowLiability(100,cap-100,1);ok{t.Fatal("stake overflow")}
+ if _,ok:=combinedGrowLiability(-1,0,0);ok{t.Fatal("negative liability")}
+ if n,ok:=combinedGrowLiability(100,200,cap-300);!ok||n!=cap{t.Fatal("capacity boundary")}
 }

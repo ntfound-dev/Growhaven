@@ -170,6 +170,25 @@ def build(dst):
             merged["v01-ranch-care.gno"], ' if useFarmTool(f,tool){f.energy=clampNeed(f.energy+2)}\n award(owner,1,1,now)',
             ' if useFarmTool(f,tool){f.energy=clampNeed(f.energy+2)}\n applyLivestockTrait(f,h,id)\n award(owner,1,1,now)')
         merged["estate-traits.gno"] = (ROOT / "contracts/gno/unified/estate-traits.gno").read_text()
+        merged["v01-apiary.gno"] = exactly(
+            merged["v01-apiary.gno"], ' if useFarmTool(f,"honeyExtractor"){f.energy=clampNeed(f.energy+3)}',
+            ' if useFarmTool(f,"honeyExtractor"){f.energy=clampNeed(f.energy+3)}\n applyLivestockTrait(f,h,id)')
+        merged["grow-settlement-orders.gno"] = exactly(
+            merged["grow-settlement-orders.gno"],
+            " return growSettlementConversionPool>=0&&growSettlementOrderLiability>=0&&growSettlementOrderLiability<=growSettlementMaxOrderLiability-growSettlementConversionPool&&grow.BalanceOf(a)>=growSettlementConversionPool+growSettlementOrderLiability",
+            " total,ok:=combinedGrowLiability(growSettlementConversionPool,growSettlementOrderLiability,growStakePrincipal)\n return ok&&grow.BalanceOf(a)>=total")
+        merged["grow-settlement-orders.gno"] = exactly(
+            merged["grow-settlement-orders.gno"],
+            "amount>growSettlementMaxOrderLiability-growSettlementConversionPool-growSettlementOrderLiability",
+            "amount>growSettlementMaxOrderLiability-growSettlementConversionPool-growSettlementOrderLiability-growStakePrincipal")
+        merged["grow-settlement-orders.gno"] = exactly(
+            merged["grow-settlement-orders.gno"],
+            "balance-growSettlementConversionPool-growSettlementOrderLiability,10)",
+            "balance-growSettlementConversionPool-growSettlementOrderLiability-growStakePrincipal,10)")
+        merged["continuation.gno"] = exactly(
+            merged["continuation.gno"], 'must(completeQuest(requireFarm(owner),kind,now));if kind=="community"',
+            'f:=requireFarm(owner);must(completeQuest(f,kind,now));if kind=="daily"{applyStakeDailyBonus(owner,f,now)};if kind=="community"')
+        merged["staking.gno"] = (ROOT / "contracts/gno/unified/staking.gno").read_text()
         symbols(merged)
         target = dst / WORLD
         target.mkdir(parents=True)
@@ -181,9 +200,9 @@ def build(dst):
                         packages=[{"realm": PREFIX + WORLD, "files": {
                             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                             for p in sorted(target.iterdir())}}])
-        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits", "estate-and-livestock-traits"]
+        manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits", "estate-and-livestock-traits", "bee-trait", "bounded-grow-stake-custody"]
         manifest["blocked"] += ["unified-vm-compile", "unified-signed-payment-and-rollback",
-                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance", "productive-trait-signed-acceptance-and-balance", "estate-livestock-trait-signed-acceptance"]
+                                "unified-frontend-routing", "unified-preflight", "daily-npc-signed-acceptance", "productive-trait-signed-acceptance-and-balance", "estate-livestock-trait-signed-acceptance", "staking-signed-custody-and-rollback", "staking-policy-calibration"]
         (dst / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     print("Unsigned single-realm economy candidate. Do not deploy.")
 

@@ -1,6 +1,9 @@
 // Original procedural sounds. Shared with the preferences menu's AudioContext.
 let bus=null;
 const voices={
+ bake:[490,.17,225],fridge:[260,.24,100],brew:[1800,.37],stock:[320,.14,145],
+ eat:[2100,.12],drink:[870,.19,540],clean:[1150,.31],beeFeed:[840,.21,410],
+ beeWater:[2800,.23],beeTreat:[1260,.18],smokeHive:[620,.32],treat:[850,.13],
  grass:[950,.09],soil:[480,.11],wood:[156,.12,92],stone:[390,.075,185],door:[330,.28,110],
  plant:[1900,.18],fertilize:[1400,.22],water:[3200,.35],splash:[4700,.095],spray:[4200,.32],harvest:[2350,.24],
  milk:[960,.13,410],eggs:[660,.095,920],feed:[1200,.26],honey:[240,.3,180],beeCare:[170,.24,85],
@@ -33,11 +36,27 @@ export function connectSceneAudio(ctx,sfx,ambient){
   const g=v.gain.gain;
   g.setValueAtTime(.0001,t);g.linearRampToValueAtTime((background?.065:.26)/(1+.12*distance*distance),t+length*(background?.34:.08));
   g.exponentialRampToValueAtTime(.0001,t+length);
-  source.connect(v.filter);source.onended=()=>source.disconnect();
+  v.source=source;
+  source.connect(v.filter);source.onended=()=>{
+   source.disconnect();
+   if(v.source===source)v.source=null;
+  };
   source.start(t);source.stop(t+length);v.until=t+length;
  }
- bus=play;
- return ()=>{if(bus===play)bus=null;for(const v of pool){v.filter.disconnect();v.gain.disconnect();v.pan.disconnect();}};
+ // Release the previous area's ambient voices before starting the next bed.
+ play.leave=()=>{
+  const t=ctx.currentTime;
+  for(const v of pool){
+   if(!v.ambient||!v.source||v.until<=t)continue;
+   const end=Math.min(v.until,t+.18),gain=v.gain.gain;
+   if(gain.cancelAndHoldAtTime)gain.cancelAndHoldAtTime(t);
+   else{const level=gain.value;gain.cancelScheduledValues(t);gain.setValueAtTime(level,t);}
+   gain.linearRampToValueAtTime(0,end);
+   v.source.stop(end);v.until=end;
+  }
+ };
+ area="";foot=0;bus=play;
+ return ()=>{if(bus===play)bus=null;for(const v of pool){if(v.source&&v.until>ctx.currentTime)v.source.stop();v.filter.disconnect();v.gain.disconnect();v.pan.disconnect();}};
 }
 export function cue(name){bus?.(name);}
 let foot=0,bed=0,detail=0,area="";
@@ -45,7 +64,11 @@ export function soundscape(time,phase,sky,region,surface,animal){
  if(!bus)return;
  const step=Math.floor(phase/Math.PI);
  if(step!==foot){foot=step;cue(surface);}
- if(region!==area){area=region;bed=detail=time+.25;}
+ const location=region==="inside"&&animal===null?"cafe":region;
+ if(location!==area){
+  if(area){bus.leave();if(region==="inside"||area==="inside"||area==="cafe")cue("door");}
+  area=location;bed=time+.2;detail=time+.45;
+ }
  if(time>=bed){
   bed=time+1.35;
   if(region!=="inside")bus(sky.weather==="clear"?(region==="Chef"?"sea":"wind"):"rain",true);

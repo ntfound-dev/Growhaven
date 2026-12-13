@@ -35,6 +35,21 @@ func LocalStakeMature(cur realm){
  p.unlock=p.started+stakeLockSeconds
  growStakes.Set(string(owner),p)
 }
+// Set only initial needs, one requested commodity and completion evidence;
+// do not alter stake amounts, quest claims, reward budgets or Coin balances.
+func LocalStakeQuestSetup(cur realm){
+ owner:=growSettlementWallet(cur);f:=requireFarm(owner);p:=profileFor(owner)
+ if !starterComplete(f)||p==nil{panic("fixture requires starter")}
+ now:=time.Now().Unix();day:=now/86400+1
+ if f.dailyQuestDay==day{panic("fixture daily already claimed")}
+ f.energy=50
+ recordDailyWork(f,now);recordDailyWork(f,now)
+ recordDailyNPCProduction(f,now)
+ dailyNPCProgress(f,now).traded=true
+ item:=dailyNPCItem(f.profession,day,p.id)
+ n:=stock(f,item);if n==nil{panic("fixture item missing")}
+ if *n==0{*n=1}
+}
 GNO
 for key in a b; do
  printf 'local-ci-only-password\nlocal-ci-only-password\n' | gnokey -home "$home" -insecure-password-stdin add "$key" >/dev/null 2>&1
@@ -111,6 +126,46 @@ tx a "$world" LocalStakeMature
 state="$(query "$world.GrowStakeState(\"$a\")")"
 unlock="$(sed -nE 's/.*v1\|10000000\|[0-9]+\|([0-9]+)\|true\|true".*/\1/p' <<<"$state")"
 [[ "$unlock" =~ ^[0-9]+$ ]]
+# Signed reward tests: same-day completion evidence is a local fixture;
+# actual public quest entrypoints, stake state, budgets and replay guards run.
+[[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+tx a "$world" LocalStakeQuestSetup
+tx b "$world" LocalStakeQuestSetup
+same "$world.Needs(\"$a\")" 'v1|50,'
+same "$world.Needs(\"$b\")" 'v1|50,'
+request_a="$(query "$world.DailyNPCRequest(\"$a\")" | grep -oE 'v1\|[0-9]+\|[A-Za-z]+\|1\|[0-9]+\|3\|true\|true\|true\|false')"
+request_b="$(query "$world.DailyNPCRequest(\"$b\")" | grep -oE 'v1\|[0-9]+\|[A-Za-z]+\|1\|[0-9]+\|3\|true\|true\|true\|false')"
+IFS='|' read -r version day item qty price reward rest <<<"$request_a"
+IFS='|' read -r b_version b_day b_item b_qty b_price b_reward b_rest <<<"$request_b"
+[[ "$day" == "$b_day" && "$reward" == 3 && "$b_reward" == 3 ]]
+deny 'daily request expired' a "$world" CompleteDailyNPCRequest -args "$((day-1))" -args "$item"
+[[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+tx a "$world" CompleteDailyNPCRequest -args "$day" -args "$item"
+same "$world.Needs(\"$a\")" 'v1|53,'
+after_a="$(query "$world.CoinSupply()")"
+deny 'daily work incomplete or already claimed' a "$world" CompleteQuest -args daily
+deny 'daily request evidence incomplete or claimed' a "$world" CompleteDailyNPCRequest -args "$day" -args "$item"
+[[ "$(query "$world.CoinSupply()")" == "$after_a" ]]
+same "$world.Needs(\"$a\")" 'v1|53,'
+tx b "$world" CompleteQuest -args daily
+same "$world.Needs(\"$b\")" 'v1|50,'
+after_b="$(query "$world.CoinSupply()")"
+deny 'daily request evidence incomplete or claimed' b "$world" CompleteDailyNPCRequest -args "$b_day" -args "$b_item"
+[[ "$(query "$world.CoinSupply()")" == "$after_b" ]]
+python3 - "$supply" "$after_a" "$after_b" "$price" <<'PY'
+import re,sys
+def totals(raw):
+    m=re.search(r'v1\|(\d+)\|(\d+)\|(\d+)',raw)
+    assert m, raw
+    return tuple(map(int,m.groups()))
+start, a, b=map(totals,sys.argv[1:4])
+price=int(sys.argv[4])
+assert a==(start[0]+price+3,start[1],start[2]+price+3),(start,a,price)
+assert b==(a[0]+3,a[1],a[2]+3),(a,b)
+PY
+supply="$after_b"
+custody 'v1|5000000|2000000|10000000|17000000|0'
+echo "PASS signed daily request stake energy bonus, unstaked fallback, shared replay guard and exact Coin issuance"
 deny 'stake withdrawal unavailable' a "$world" UnstakeGROW -args 9999999 -args "$unlock"
 tx a "$world" UnstakeGROW -args 10000000 -args "$unlock"
 custody 'v1|5000000|2000000|0|7000000|0'

@@ -1,22 +1,22 @@
 import {WORLD_LIMIT} from "../../world/rooms.mjs";
-import {CATTLE_BARN,CHICKEN_RUN,APIARY} from "../rancher/ranch-layout.mjs";
+import {ranchMapFeatures} from "../rancher/ranch-map.mjs";
 import {POND} from "../../world/pond.mjs";
 import {workspaceRoads} from "./farm-workspaces.mjs";
 const S=220,margin=12,span=S-2*margin;
 export const mapCoordinate=n=>margin+(Math.max(-WORLD_LIMIT,Math.min(WORLD_LIMIT,n))+WORLD_LIMIT)*span/(2*WORLD_LIMIT);
 const size=n=>n*span/(2*WORLD_LIMIT);
-export function farmMapModel({workspace,roads,houses,plots,owned,portal,starterOnly=false,activePlots=null}){
- const ranch=workspace==="rancher";
- return {title:ranch?"Rancher homestead":"Starter farmland",roads:workspaceRoads(workspace,roads,activePlots),plots:ranch?[]:plots.slice(0,Math.max(0,owned)),places:[
+export function farmMapModel({workspace,roads,houses,plots,owned,portal,starterOnly=false,activePlots=null,productionStations=false,annexes=[],gateProgress={}}){
+ const ranch=workspace==="rancher",features=ranch?ranchMapFeatures({productionStations,annexes,gateProgress}):{places:[],fittings:[],fences:[],gates:[]};
+ return {fittings:features.fittings,fences:features.fences,gates:features.gates,title:ranch?"Rancher homestead":"Starter farmland",roads:workspaceRoads(workspace,roads,activePlots),plots:ranch?[]:plots.slice(0,Math.max(0,owned)),places:[
  ...houses.map(h=>({id:h.warehouse?"warehouse":"home",name:h.warehouse?"Warehouse":"Home",x:h.x,z:h.z,w:h.w,d:h.d,kind:"house"})),
- ...(ranch?[{...CATTLE_BARN,name:"Cattle barn",kind:"barn"},{...CHICKEN_RUN,name:"Chicken coop",kind:"barn"},{...APIARY,name:"Apiary",kind:"barn"}]:[{id:"pond",name:"Pond",x:POND.x,z:POND.z,w:POND.rx*2,d:POND.rz*2,kind:"water"}]),
+ ...(ranch?features.places:[{id:"pond",name:"Pond",x:POND.x,z:POND.z,w:POND.rx*2,d:POND.rz*2,kind:"water"}]),
  {id:"village",name:"Village gate",x:portal.x,z:portal.z,w:5,d:1.8,kind:"gate"}]};
 }
 const NS="http://www.w3.org/2000/svg";
 const css=`
 #farm-camera-dock #farm-map-toggle[aria-expanded=true]{border-color:var(--paper-gold)!important}
-#farm-map-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:7;box-sizing:border-box;width:min(216px,58vw,39dvh);padding:7px;background:#343e32f5;border:1px solid #e7d8b9a0;border-radius:12px;color:#fff8e8;box-shadow:0 4px 18px #17251d44;pointer-events:auto;touch-action:manipulation}
-#farm-map-panel[hidden]{display:none!important}#farm-map-panel header{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:0 1px 4px;font:650 11px/1.2 system-ui}
+#farm-map-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:7;box-sizing:border-box;width:min(216px,58vw,39dvh);padding:7px;background:var(--paper-wood);border:2px solid var(--paper-ink);border-radius:10px;color:var(--paper-on-wood);box-shadow:0 4px 0 var(--paper-frame-shadow);pointer-events:auto;touch-action:manipulation}
+#farm-map-panel[hidden]{display:none!important}#farm-map-panel header{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:0 1px 4px;font:700 12px/1.2 var(--paper-display)}
 #farm-map-panel header button{width:30px;min-height:30px;padding:0;border:1px solid #e7d8b96a;border-radius:7px;background:transparent;color:inherit;font:20px/1 system-ui}
 #farm-map-panel svg{display:block;width:100%;height:auto;border-radius:8px;background:#e5e8cf}
 #farm-map-panel footer{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 1px 0;font:500 10px/1.2 system-ui;color:#e4e1c9}
@@ -26,7 +26,7 @@ const css=`
 export function mountFarmMap(doc,read){
  const dock=doc.getElementById("farm-camera-dock"),tools=doc.getElementById("farm-top-tools");
  const style=doc.createElement("style");style.textContent=css;doc.head.append(style);
- const toggle=doc.createElement("button");toggle.id="farm-map-toggle";toggle.type="button";toggle.title="Farm map";toggle.setAttribute("aria-label","Farm map");toggle.setAttribute("aria-controls","farm-map-panel");toggle.setAttribute("aria-expanded","false");toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>';
+ const toggle=doc.createElement("button");toggle.id="farm-map-toggle";toggle.type="button";toggle.title="Map";toggle.setAttribute("aria-label","Farm map");toggle.setAttribute("aria-controls","farm-map-panel");toggle.setAttribute("aria-expanded","false");toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>';
  const panel=doc.createElement("section");panel.id="farm-map-panel";panel.hidden=true;panel.setAttribute("aria-label","Farm minimap");panel.innerHTML='<header><span id="farm-map-title">Farm map</span><button type="button" aria-label="Close map">×</button></header><svg viewBox="0 0 220 220" role="img" aria-label="North-up map of your homestead"><g id="farm-map-terrain"></g><g id="farm-map-player"><circle r="5.5" fill="#324b35" stroke="#fff6d3" stroke-width="2.5"/><path d="M0 -9 3 -5 -3 -5Z" fill="#fff6d3"/></g></svg><footer><span><i class="map-dot"></i>You</span><span>North up</span></footer>';
  dock.prepend(toggle);tools.append(panel);
  const terrain=panel.querySelector("#farm-map-terrain"),marker=panel.querySelector("#farm-map-player"),heading=panel.querySelector("#farm-map-title");
@@ -35,14 +35,21 @@ export function mountFarmMap(doc,read){
  let key="";
  function update(){
   if(panel.hidden)return;
-  const s=read(),model=farmMapModel(s),next=JSON.stringify([s.workspace,s.owned]);
+  const s=read(),model=farmMapModel(s),next=JSON.stringify([s.workspace,model]);
   if(next!==key){key=next;terrain.replaceChildren();heading.textContent=model.title;
    panel.dataset.workspace=s.workspace;panel.dataset.plots=String(model.plots.length);
    node("rect",{x:5,y:5,width:210,height:210,rx:9,fill:"#e2e8cc",stroke:"#a5b18b"});
    for(const r of model.roads)block(r,"#d5c29b","none");
    for(const p of model.plots)block({...p,w:3.6,d:3.3},"#ad7954","#f8edcd");
-   for(const p of model.places){const colors={house:"#92764f",barn:"#b28a57",water:"#7da9ac",gate:"#59734b"};block(p,colors[p.kind],"#fff5d6");
-    const label=node("text",{x:mapCoordinate(p.x),y:mapCoordinate(p.z)+size(p.d)/2+8,"text-anchor":"middle","font-size":8.4,"font-family":"system-ui","font-weight":650,fill:"#344534",stroke:"#e2e8cc","stroke-width":2,"paint-order":"stroke"});label.textContent=p.name;
+   const colors={house:"#92764f",barn:"#c6ab79",water:"#7da9ac",gate:"#59734b",annex:"#a7b77d",production:"#9c7248"};
+   for(const p of model.places){const shape=block(p,colors[p.kind],"#fff5d6");shape.setAttribute("data-map-place",p.id);}
+   const fittings={stall:"#9b805c",shed:"#89623f",feed:"#c49d50",water:"#75a9b1",hive:"#e2b35b"};
+   for(const p of model.fittings)block(p,fittings[p.kind],"#e6d8b5");
+   for(const p of model.fences)block(p,"#85653f","none");
+   for(const p of model.gates){const gate=block(p,p.open?"#648250":"#a36d46","none");gate.setAttribute("data-map-gate",p.id);gate.setAttribute("data-open",String(p.open));}
+   for(const p of model.places){
+    const y=mapCoordinate(p.z)+(p.labelInside?3:p.labelSide==="north"?-size(p.d)/2-3:size(p.d)/2+8),x=Math.max(23,Math.min(197,mapCoordinate(p.x)));
+    const label=node("text",{x,y,"text-anchor":"middle","font-size":p.kind==="annex"?7.5:8.4,"font-family":"system-ui","font-weight":650,fill:"#344534",stroke:"#e2e8cc","stroke-width":2,"paint-order":"stroke","data-map-label":p.id});label.textContent=p.name;
    }
    const north=node("text",{x:14,y:18,"font-size":10,"font-weight":700,fill:"#53664b"});north.textContent="N";node("path",{d:"M16 21 11 32 16 29 21 32Z",fill:"#53664b"});
   }

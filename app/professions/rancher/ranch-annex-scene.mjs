@@ -43,5 +43,5 @@ export function buildRanchAnnex(T,root){
  }
  let plan=[],estate=null,portfolio=null,apiary=null;
  function sync(){plan=ranchAnnexPlan(estate,portfolio,apiary);for(const [kind,v] of views){const s=plan.find(p=>p.kind===kind);v.group.visible=!!s;if(s)v.paint(s.slots);}}
- return {setEstate(e,p){estate=e;portfolio=p;apiary=null;sync();},setApiary(data){apiary=data;sync();},colliders:()=>annexColliders(plan),interaction:(x,z)=>annexInteraction(plan,x,z)};
+ return {setEstate(e,p){estate=e;portfolio=p;apiary=null;sync();},setApiary(data){apiary=data;sync();},mapPlaces:()=>plan.map(({kind,label,x,z,w,d})=>({kind,label,x,z,w,d})),colliders:()=>annexColliders(plan),interaction:(x,z)=>annexInteraction(plan,x,z)};
 }

@@ -1,0 +1,37 @@
+name: Unified preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/release/verify/unified-unsigned-preflight.mjs'
+      - '.github/workflows/unified-preflight.yml'
+permissions:
+  contents: read
+concurrency:
+  group: unified-preflight-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unsigned-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Assemble unsigned realm and check Onyx metadata
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/unified-preflight"
+          mkdir "$work"
+          python3 tools/release/prepare/prepare-unified-economy-release.py "$work/candidate"
+          node tools/release/verify/unified-unsigned-preflight.mjs "$work/candidate"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-preflight
+          path: |
+            ${{ runner.temp }}/unified-preflight/candidate/manifest.json
+            ${{ runner.temp }}/unified-preflight/candidate/preflight.json
+          if-no-files-found: warn

@@ -207,7 +207,7 @@ test("Full village fountain and minimap share a true center and all eight distri
 });
 
 test("Village guide cancellation remains defined after minimap initialization",()=>{
- const code=file("app/pages/village.mjs");assert.match(code,/function clearGuide\(\)\{guide=null;guideLabel="";el\("map-guide"\)\.style\.display="none";updateDock\(\);\}/);assert.match(code,/el\("guide-cancel"\)\.onclick=clearGuide;/);
+ const code=file("app/pages/village.mjs");assert.match(code,/function clearGuide\(\)\{guide=null;ownGateGuide=false;guideLabel="";el\("map-guide"\)\.style\.display="none";updateDock\(\);\}/);assert.match(code,/el\("guide-cancel"\)\.onclick=clearGuide;/);
 });
 
 test("Market moves north without changing its lateral alignment or Cafe location",()=>{

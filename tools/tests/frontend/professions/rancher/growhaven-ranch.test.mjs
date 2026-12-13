@@ -64,7 +64,7 @@ test("Cow mouth contacts the actual feed and water surface, not the ground or ad
  const game=readFileSync(new URL("../../../../../app/pages/game.mjs",import.meta.url),"utf8");assert.match(game,/ranchProps.show\(w.action/);assert.match(game,/can.visible=sickle.visible=fertilizerPouch.visible=seedPouch.visible=axe.visible=false/);
 });
 
-test("Legacy Onyx keeps the original barn interaction label while World Full uses individual animal care",()=>{const game=readFileSync(new URL("../../../../../app/pages/game.mjs",import.meta.url),"utf8");assert.ok(game.includes('barn:!fullMode?"Open My Barn":ranchPreview?'));});
+test("Legacy Onyx keeps the original barn interaction label while World Full uses individual animal care",()=>{const game=readFileSync(new URL("../../../../../app/pages/game.mjs",import.meta.url),"utf8");assert.ok(game.includes('barn:target?.zone==="feedMill"?"Prepare feed":target?.zone==="compost"?"Make compost":!fullMode?"Open My Barn":ranchPreview?'));});
 
 import {COW_SERVICE_POINTS,cowWorkTarget} from "../../../../../app/professions/rancher/ranch-layout.mjs";
 import {ranchCollectionSteps} from "../../../../../app/professions/rancher/ranch-player.mjs";

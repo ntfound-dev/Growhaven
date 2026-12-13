@@ -19,7 +19,7 @@ export function renderVillageMinimap({doc,layout,estate,edge:EDGE,worldScale:WOR
    g.append(node("rect",{id,x:s.x-s.w/2,y:s.y-s.d/2,width:s.w,height:s.d,rx:1.35,fill:s.color,stroke:"#fff5df","stroke-width":1.1}));
    if(s.room)g.append(node("path",{d:`M${s.x-s.w/2+.7} ${s.y}H${s.x+s.w/2-.7}M${s.x-1.5} ${s.y+s.d/2}h3`,fill:"none",stroke:"#fff5df","stroke-width":.65,opacity:.8}));
   }
-  shapes.append(g);const x=s.x<18?8:s.x>82?92:s.x;const label=node("text",{x,y:s.y+s.d/2+4.1});if(s.x<18)label.style.textAnchor="start";else if(s.x>82)label.style.textAnchor="end";label.textContent=s.label;labels.append(label);
+  shapes.append(g);const x=s.x<18?8:s.x>82?92:s.x;const label=node("text",{x,y:s.y+s.d/2+4.1,"data-map-station-label":s.id});if(s.x<18)label.style.textAnchor="start";else if(s.x>82)label.style.textAnchor="end";label.textContent=s.label;labels.append(label);
  }
  for(const marker of outdoorMapMarkers(outdoor)){
   const x=project(marker.x),y=project(marker.z);

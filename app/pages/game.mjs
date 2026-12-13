@@ -55,7 +55,7 @@ import {stick,approach,angleDelta,worldInput,createRenderBudget} from "../ui/con
 import {mountGraphics} from "../ui/graphics.mjs";
 import {readNftPortfolio} from "../chain/nft-portfolio.mjs";
 import {readLiveRanch,renderLiveRanch} from "../professions/rancher/live-ranch.mjs";
-import {ranchStationChoices,ranchStationBlock} from "../professions/rancher/ranch-station-actions.mjs";
+import {ranchStationChoices,ranchStationBlock,ranchScopedStock} from "../professions/rancher/ranch-station-actions.mjs";
 import {readRanchProduction} from "../chain/ranch-production-v013.mjs";
 import {readColonySplit} from "../chain/colony-split-v013.mjs";
 import {renderCanonicalBarn} from "../professions/rancher/animal-workspace.mjs?v=ranch18";
@@ -643,7 +643,7 @@ const barnDialog=$("farm-barn-dialog");
  const stationCare=new Map();
  function rememberRanchCare(kind,data,scope){ranchScene.setLiveCare(kind,data);stationCare.set(kind,{data,scope:{...scope}});}
  function stationRead(point){const kind=point.type==="apiary"?"apiary":point.kind,s=chainWorld?.state(),cached=stationCare.get(kind);return cached&&cached.scope.account===s?.scope?.account&&cached.scope.realm===s?.scope?.realm?cached.data:null;}
- function currentRanchStock(profile,scope){return {...profile?.inventory,...profile?.business?.stock,...(stationStock?.scope.account===scope?.account&&stationStock.scope.realm===scope?.realm?stationStock.stock:{})};}
+ function currentRanchStock(profile,scope){return ranchScopedStock(profile,scope,stationStock);}
  const stationPicker=$("ranch-station-action");
  function directRanchStation(point){
   return v013Mode&&!v015Mode&&!ranchPreview&&activeWorkspace==="rancher"&&((point?.type==="barn"&&point.zone!=="annex"&&(point.kind==="cow"&&Number.isInteger(point.slot)||point.kind==="hen"&&["feed","water","eggs","litter"].includes(point.zone)))||(point?.type==="apiary"&&point.zone!=="annex"&&(point.zone==="water"||point.slot>=0)));
@@ -677,7 +677,7 @@ const barnDialog=$("farm-barn-dialog");
   const kind=point.type==="apiary"?"apiary":point.kind;
   const current=()=>{const n=chainWorld.state(),p=nearest();return !dialogOpen()&&!homeBusy()&&!chainWork&&!n.busy&&!n.pending&&n.scope?.account===s.scope.account&&n.scope?.realm===s.scope.realm&&directRanchStation(p)&&p.kind===point.kind&&p.zone===point.zone&&p.slot===point.slot&&p.x===point.x&&p.z===point.z&&stationChoices(p).some(c=>c.key===choice.key&&c.hiveId===choice.hiveId)&&ownedWorkspaces(n.profile).some(w=>w.id==="rancher")&&Math.hypot(player.position.x-point.x,player.position.z-point.z)<=1.95;};
   ranchCollectionReading=true;clearInput();vx=vz=0;notify("Checking supplies and care…");
-  try{const [data,production]=await Promise.all([readLiveRanch(s.scope,kind),choice.command.action==="FeedLivestock"?readRanchProduction(s.scope).catch(()=>null):null]);if(!current())return;
+  try{const [data,production]=await Promise.all([readLiveRanch(s.scope,kind),choice.command.action==="FeedLivestock"?readRanchProduction(s.scope):null]);if(!current())return;
    rememberRanchCare(kind,data,s.scope);
    if(production)stationStock={scope:{...s.scope},stock:production.feed.stock};
    const profile=chainWorld.state().profile,stock=currentRanchStock(profile,s.scope),block=ranchStationBlock(point,choice,data,stock,Math.floor(Date.now()/1000));
@@ -863,7 +863,7 @@ function finishRanchWork(w){
  if(w.point.type==="hen-litter"){const ok=ranchScene.collectHenLitter(w.point.id);notify(ok?"Coop cleaned · local only":"Dropping already removed");target=nearest();return;}
  if(w.preview){const ok=ranchScene.care(w.point.slot,w.action,w.point.kind);notify(ok?({feed:w.point.kind==="hen"?"Flock fed":"Cow fed",water:"Water filled",milk:"Milking practice complete",clean:"Manure collected",treat:"Animal recovering",eggs:"Eggs collected"}[w.action]+" · practice only"):"Cow does not need this care now.");return;}
  if(!s?.scope||s.scope.account!==w.scope.account||s.scope.realm!==w.scope.realm||s.busy||s.pending||!ownedWorkspaces(s.profile).some(v=>v.id==="rancher")){notify("Care canceled · account or wallet state changed.");return;}
- void chainWorld.actCommand(w.command,{onConfirmed:()=>void refreshRanchAnimals(s.profile,s.scope).then(()=>{if(activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===s.scope.account&&chainWorld?.state().scope?.realm===s.scope.realm&&w.point.kind==="hen")ranchScene.cueHen(w.action);})});
+ void chainWorld.actCommand(w.command,{onConfirmed:()=>void refreshRanchAnimals(chainWorld.state().profile,s.scope).then(()=>{if(activeWorkspace==="rancher"&&!ranchPreview&&chainWorld?.state().scope?.account===s.scope.account&&chainWorld?.state().scope?.realm===s.scope.realm&&w.point.kind==="hen")ranchScene.cueHen(w.action);})});
 }
 function cancelChainWork(){
  watering.reset();

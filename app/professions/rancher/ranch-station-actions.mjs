@@ -69,3 +69,9 @@ export function ranchStationBlock(point,choice,data,stock,now){
 export function ranchStationReady(point,choice,data,stock,now){
  return ranchStationBlock(point,choice,data,stock,now)===null;
 }
+
+// Never use feed stock from another wallet or realm, including during disconnect.
+export function ranchScopedStock(profile,scope,cache){
+ const matches=!!scope?.account&&!!scope?.realm&&cache?.scope?.account===scope.account&&cache?.scope?.realm===scope.realm;
+ return {...profile?.inventory,...profile?.business?.stock,...(matches?cache.stock:{})};
+}

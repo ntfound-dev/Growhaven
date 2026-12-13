@@ -52,3 +52,13 @@ test("readiness gives a player-facing reason and rejects wrong station",()=>{
  data.animals[0].status.watered=0;assert.equal(ranchStationBlock(hen,choice,data,{corn:1},now),"Give water first");
  assert.equal(ranchStationBlock({...hen,zone:"water"},choice,data,{corn:1},now),"Use the correct work station");
 });
+
+import {ranchScopedStock} from "../../../../../app/professions/rancher/ranch-station-actions.mjs";
+test("stock can be read before wallet connection and never leaks between scopes",()=>{
+ const scope={account:"a",realm:"onyx"},cache={scope,stock:{hay:4}},profile={inventory:{corn:3},business:{stock:{hay:1}}};
+ assert.deepEqual(ranchScopedStock(undefined,undefined,null),{});
+ assert.deepEqual(ranchScopedStock(profile,scope,cache),{corn:3,hay:4});
+ assert.deepEqual(ranchScopedStock(profile,{...scope,realm:"other"},cache),{corn:3,hay:1});
+ assert.deepEqual(ranchScopedStock(profile,{...scope,account:"b"},cache),{corn:3,hay:1});
+ assert.deepEqual(ranchScopedStock(null,undefined,cache),{});
+});

@@ -604,6 +604,21 @@ At price 16 and capital 20, seven-day adjusted net moves from Farmer/Rancher/Che
 
 Next compare partial redirection versus additional production (and NPC issuance) instead of raising all prices. Signed run 49067318083 remains the sole active economy validation at review; no additional CI trigger.
 
+### 14.25 Mixed meal sourcing under comparative issuance bounds
+
+Executed economy-food-mix.py locally against signed artifact 16652669513. Sweep 15 voluntary bread prices (16 through 30) and 31 cumulative additional-loaf limits (0 through 30) over seven days, each at initial capital 20 and 100: 465 joint policies, 930 simulations. The greedy policy uses additional player-sourced wheat first until its limit, then reallocates existing bread sales. Each extra loaf consumes two wheat, one modeled care Coin, two work actions and 75 modeled seconds. Other meals displace NPC bread sales. Checks aggregate cash, nonnegative balances and issuance, available wheat, and production time. Select only zero-missed-meal policies; minimize the worse relative median gap across the two capital groups under each illustrative cumulative gross NPC issuance constraint.
+
+| Maximum issuance increase vs base | Price | Extra loaf limit | Worst actual increase | Worst median gap |
+| ---: | ---: | ---: | ---: | ---: |
+| 0% | 28 | 0 | 0% | 21.21% |
+| 2% | 26 | 4 | 1.88% | 18.00% |
+| 5% | 23 | 8 | 3.76% | 15.42% |
+| 10% | 16 | 19 | 8.15% | 12.26% |
+
+The best 10%-bound policy gives adjusted seven-day net Farmer/Rancher/Chef/Craftsman of 507/577/564/476 at capital 20, and 507/608/578/476 at capital 100. Gross NPC issuance 4140/4176 versus base 3828/3864. No policy in this grid reaches the 10% parity goal. This is a comparative cohort accounting bound, not a global on-chain emission limit, inflation estimate, automatic pricing or a claim of optimality for other production schedules. The baseline is the adaptive 16-Coin displaced-bread case. The model retains the prior daily reallocation limitations; does not prove intermediate liquidity, player demand or signed execution. Do not change NPC prices or quotas from this result alone. Next examine earned service revenue and real production input substitutions, especially for Craftsman, rather than assuming a larger issuance allowance.
+
+Signed economy run 49067318083 remained active at review; unsigned preflight failed. Frontend, API, Backend and Browser V0.1.3 for 94760d5 passed; general browser still active. This standalone diagnostic does not request another CI run or deployment.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

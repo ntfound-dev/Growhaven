@@ -6,6 +6,7 @@ on:
     paths:
       - 'tools/release/verify/unified-unsigned-preflight.mjs'
       - '.github/workflows/unified-preflight.yml'
+      - 'tools/release/verify/unified-migration-inventory.mjs'
 permissions:
   contents: read
 concurrency:
@@ -27,6 +28,8 @@ jobs:
           mkdir "$work"
           python3 tools/release/prepare/prepare-unified-economy-release.py "$work/candidate"
           node tools/release/verify/unified-unsigned-preflight.mjs "$work/candidate"
+      - name: Observe existing production realm balances and custody
+        run: node tools/release/verify/unified-migration-inventory.mjs "$RUNNER_TEMP/unified-preflight/migration-inventory.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -34,4 +37,5 @@ jobs:
           path: |
             ${{ runner.temp }}/unified-preflight/candidate/manifest.json
             ${{ runner.temp }}/unified-preflight/candidate/preflight.json
+            ${{ runner.temp }}/unified-preflight/migration-inventory.json
           if-no-files-found: warn

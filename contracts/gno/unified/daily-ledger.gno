@@ -7,7 +7,7 @@ import ("strconv";"time";"gno.land/p/nt/avl/v0")
 type deferredDailyRecord struct{
  day int64
  root,paid *rankNodeV013
- closed bool
+ closed,compacted bool
  allocation dailyAllocation
  remaining int
 }
@@ -59,6 +59,7 @@ func registerDeferredDay(b *deferredDailyBook,owner address,day int64,allowance 
 func deferredEntitlement(b *deferredDailyBook,owner address,day int64)(int,string){
  r:=deferredRecord(b,day)
  if r==nil||!r.closed{return 0,"daily reward pending"}
+ if r.compacted{return 0,"daily reward day settled"}
  key:=rankKeyV013{owner:owner,points:0}
  if rankPositionV013(r.root,key)==0{return 0,"daily participant missing"}
  if rankPositionV013(r.paid,key)!=0{return 0,"daily reward already claimed"}
@@ -77,10 +78,28 @@ func claimDeferredDay(b *deferredDailyBook,owner address,day,nowDay int64,balanc
  return reward,""
 }
 
+// Retain every unclaimed entitlement indefinitely. Only compact an entire
+// closed day after every participant (including zero awards) has claimed.
+// A small permanent tombstone prevents replay and distinguishes settled days.
+// No promise of immediate VM storage fee recovery from dereferencing trees.
+const dailyRetentionDays int64=30
+func compactDeferredDay(b *deferredDailyBook,day,nowDay int64)string{
+ r:=deferredRecord(b,day)
+ if r==nil||!r.closed||day<=0||nowDay<=day||nowDay-day<dailyRetentionDays{return "daily reward retention period"}
+ if r.compacted{return "daily reward day settled"}
+ if r.remaining!=0||rankSizeV013(r.paid)!=r.allocation.participants||rankSizeV013(r.root)!=r.allocation.participants{return "daily reward claims outstanding"}
+ r.root=nil;r.paid=nil;r.compacted=true
+ return ""
+}
+func CompactDailyRewardDay(cur realm,day int64){
+ _=growSettlementWallet(cur)
+ must(compactDeferredDay(&normalDailyBook,day,dailyRewardClock()/86400+1))
+}
+
 var normalDailyBook deferredDailyBook
 var normalDailyPaid int64
 func dailyRewardClock()int64{return time.Now().Unix()}
-func normalDailyAllowance()int64{return normalDailyBook.reservedRecycled+recycleAvailable(normalDailyRecycleShare,normalDailyBook.reservedRecycled)}
+func normalDailyAllowance()int64{return recycleAvailable(normalDailyRecycleShare,0)}
 // All eligible spending goes through spendCoin, before the spending counter
 // changes. Conversion increments its excluded counter after spendCoin.
 // Registration and claims also checkpoint, so delayed close cannot include
@@ -103,12 +122,14 @@ func registerNormalQuest(f *farm,now int64)string{
  f.dailyQuestDay=day
  return ""
 }
-// v1|day|missing/pending/closable/ready/paid|amount; amount is final only
-// for ready/paid closed-day records. No read mutates state.
+// v1|day|missing/pending/closable/ready/paid/settled|amount. A settled
+// day is a global tombstone, not individual proof of payment or membership.
+// Amount is final only for ready/paid records. No read mutates state.
 func DailyRewardState(owner address,day int64)string{
  r:=deferredRecord(&normalDailyBook,day)
  key:=rankKeyV013{owner:owner,points:0}
  prefix:="v1|"+strconv.FormatInt(day,10)+"|"
+ if r!=nil&&r.compacted{return prefix+"settled|0"}
  if r==nil||rankPositionV013(r.root,key)==0{return prefix+"missing|0"}
  if !r.closed{
   if dailyRewardClock()/86400+1>day{return prefix+"closable|0"}

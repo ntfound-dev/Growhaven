@@ -82,7 +82,7 @@ function splitRun(){
  return cases;
 }
 function fairAllocation(day,n,budget){
- const b=Math.min(budget,n*3),each=n?Math.floor(b/n):0,remainder=n?b%n:0,rotation=n?((day%n)*7919)%n:0;
+ const b=Math.min(budget,n*3),each=n?Math.floor(b/n):0,remainder=n?b%n:0,rotation=n?day%n:0;
  return {b,each,remainder,rotation};
 }
 function overlap(a,b,c,d){return Math.max(0,Math.min(b,d)-Math.max(a,c))}

@@ -167,9 +167,11 @@ func TestUnifiedFairAllocation(t *testing.T){
  var rotations [3]bool
  for day:=int64(1);day<=3;day++{
   a:=makeDailyAllocation(day,3,1)
-  if a.rotation!=int((day%3*7919)%3)||rotations[a.rotation]{t.Fatal("remainder rotation")}
+  if a.rotation!=int(day%3)||rotations[a.rotation]{t.Fatal("remainder rotation")}
   rotations[a.rotation]=true
  }
+ // The previous 7919 stride did not rotate at all for this cohort size.
+ if makeDailyAllocation(7400,7919,1).rotation==makeDailyAllocation(7401,7919,1).rotation{t.Fatal("factor-locked rotation")}
 }
 
 func TestUnifiedDeferredLedger(t *testing.T){
@@ -189,6 +191,26 @@ func TestUnifiedDeferredLedger(t *testing.T){
  if n,err:=claimDeferredDay(&b,z,day,day+1,3);err!=""||n!=3{t.Fatal("reverse claim order")}
  if n,err:=claimDeferredDay(&b,a,day,day+1,3);err!=""||n!=3||b.outstanding!=0||r.remaining!=0{t.Fatal("reward conservation")}
  if _,err:=claimDeferredDay(&b,a,day,day+1,3);err==""{t.Fatal("claim replay")}
+ if compactDeferredDay(&b,day,day+29)==""||r.compacted{t.Fatal("premature compaction")}
+ if compactDeferredDay(&b,day,day+30)!=""||!r.compacted||r.root!=nil||r.paid!=nil||b.outstanding!=0{t.Fatal("settled-day compaction")}
+ if _,err:=claimDeferredDay(&b,a,day,day+31,3);err==""{t.Fatal("compacted replay")}
+ if compactDeferredDay(&b,day,day+31)==""{t.Fatal("compaction replay")}
+ // Unclaimed awards, even after years, must not be forfeited.
+ late:=deferredRecord(&b,day+1)
+ if closeDeferredDay(&b,late,day+2,0)!=""||b.outstanding!=3{t.Fatal("late close")}
+ if compactDeferredDay(&b,day+1,day+3650)==""||late.compacted{t.Fatal("unclaimed right lost")}
+ if n,err:=claimDeferredDay(&b,a,day+1,day+3650,3);err!=""||n!=3{t.Fatal("old entitlement")}
+ if compactDeferredDay(&b,day+1,day+3650)!=""||b.outstanding!=0{t.Fatal("old day settlement")}
+ // Zero rewards are terminal only after all participants claim; no
+ // deletion just because the monetary liability is already zero.
+ var zero deferredDailyBook
+ if registerDeferredDay(&zero,a,day,0)!=""||registerDeferredDay(&zero,z,day,0)!=""{t.Fatal("zero setup")}
+ zr:=deferredRecord(&zero,day)
+ zr.allocation=makeDailyAllocation(day,2,0);zr.closed=true
+ if compactDeferredDay(&zero,day,day+30)==""{t.Fatal("zero claim outstanding")}
+ if n,err:=claimDeferredDay(&zero,a,day,day+30,0);err!=""||n!=0{t.Fatal("zero claim")}
+ if n,err:=claimDeferredDay(&zero,z,day,day+30,0);err!=""||n!=0{t.Fatal("zero claim")}
+ if compactDeferredDay(&zero,day,day+30)!=""{t.Fatal("zero settled")}
  // Synthetic closed-day count tests funding reservation without creating
  // hundreds of actual wallet records. Real tree membership tested above.
  var pool deferredDailyBook

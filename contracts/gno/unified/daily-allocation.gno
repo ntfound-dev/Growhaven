@@ -22,7 +22,9 @@ func makeDailyAllocation(day int64,participants,budget int)dailyAllocation{
  a.budget=budget;a.each=budget/participants;a.remainder=budget%participants
  // Deterministic cyclic rank offset; neither login order nor staking
  // status affects rank. Not random selection or a Sybil defense.
- a.rotation=int((day%int64(participants)*7919)%int64(participants))
+ // Unit stride visits every rank over a fixed cohort's full cycle, even
+ // when the participant count shares a factor with a previous stride.
+ a.rotation=int(day%int64(participants))
  return a
 }
 func dailyRankAward(a dailyAllocation,rank int)int{

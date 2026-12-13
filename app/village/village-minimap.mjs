@@ -5,8 +5,11 @@ export function renderVillageMinimap({doc,layout,estate,edge:EDGE,worldScale:WOR
  const el=id=>doc.getElementById(id);
  const ns="http://www.w3.org/2000/svg",node=(tag,attrs)=>{const e=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
  const project=n=>estate?50+n/EDGE*43:villageMapCoordinate(n,WORLD_SCALE),mapScale=43/EDGE,f=layout.fountain;
- el("map-plaza").setAttribute("r",String((estate?4.5:PLAZA_RADIUS)*mapScale));el("map-plaza").setAttribute("cx",String(project(f.x)));el("map-plaza").setAttribute("cy",String(project(f.z)));
+ for(const id of ["map-plaza","map-fountain"])el(id).setAttribute("visibility",f?"visible":"hidden");
+ if(f){
+ el("map-plaza").setAttribute("r",String((PLAZA_RADIUS)*mapScale));el("map-plaza").setAttribute("cx",String(project(f.x)));el("map-plaza").setAttribute("cy",String(project(f.z)));
  el("map-fountain").setAttribute("cx",String(project(f.x)));el("map-fountain").setAttribute("cy",String(project(f.z)));el("map-fountain").setAttribute("r",String(f.r*mapScale));
+ }
  el("map-roads").setAttribute("d",layout.roads.map(r=>`M${project(r.ax)} ${project(r.az)}L${project(r.bx)} ${project(r.bz)}`).join(" "));
  const shapes=el("map-stations"),labels=el("map-station-labels");shapes.replaceChildren();labels.replaceChildren();
  for(const s of layout.map){

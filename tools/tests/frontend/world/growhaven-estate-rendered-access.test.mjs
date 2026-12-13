@@ -6,7 +6,8 @@ import {rect,blocked} from "../../../../app/world/rooms.mjs";
 import {usableOutdoorPoints,outdoorApproachClear} from "../../../../app/world/estate-landscape.mjs";
 test("real outdoor builder colliders leave all work stations accessible with full courtyard paving",()=>{
  for(const role of ["Chef","Craftsman"]){
-  const layout=visitLayout(role),f=layout.fountain,obstacles=[...layout.buildings.map(b=>rect(b.x,b.z,b.w,b.d)),rect(f.x,f.z,f.r*2,f.r*2)];
+  const layout=visitLayout(role),obstacles=layout.buildings.map(b=>rect(b.x,b.z,b.w,b.d));
+  assert.equal(layout.fountain,null);
   const noop=()=>({rotation:{}}),solid=(x,z,w,d)=>obstacles.push(rect(x,z,w,d));
   const placed=buildEstateDecor({estate:layout.estate,paved:[...layout.paved],obstacles,rect,group:noop,box:noop,cyl:noop,roof:noop,plane:noop,sign:noop,flowers:(x,z,rot=0,len=1.65)=>solid(x,z,(len+.05)*Math.abs(Math.cos(rot))+.7*Math.abs(Math.sin(rot)),(len+.05)*Math.abs(Math.sin(rot))+.7*Math.abs(Math.cos(rot))),bench:(x,z)=>solid(x,z,1.75,.65),lamp:(x,z)=>solid(x,z,.42,.42),crate:(x,z,k=1)=>solid(x,z,.76*k,.76*k),barrel:(x,z)=>solid(x,z,.7,.7),fenceLine:(ax,az,bx,bz)=>solid((ax+bx)/2,(az+bz)/2,Math.abs(bx-ax)+.18,Math.abs(bz-az)+.18),pathMat:0});
   const {points}=usableOutdoorPoints(role,placed,obstacles);

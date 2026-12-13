@@ -15,7 +15,7 @@ export function mountVisitEstateDecor(T,scene,layout,obstacles){
  const roof=createGableRoof(T,mesh);
  // Full building footprints are reserved for placement; interior walls retain their
  // own walking collision. Only new outdoor colliders are added to the walker.
- const f=layout.fountain,placement=[...layout.buildings.map(b=>rect(b.x,b.z,b.w,b.d)),rect(f.x,f.z,f.r*2,f.r*2)],initial=placement.length;
+ const placement=layout.buildings.map(b=>rect(b.x,b.z,b.w,b.d)),initial=placement.length;
  const plane=(x,z,w,d,y,c)=>box(scene,x,y,z,w,.022,d,c);
  const fenceLine=(ax,az,bx,bz)=>{const len=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(len/1.4));for(let i=0;i<=n;i++)box(scene,ax+(bx-ax)*i/n,.5,az+(bz-az)*i/n,.14,1,.14,0x765338);
  for(const y of [.32,.72]){const m=box(scene,(ax+bx)/2,y,(az+bz)/2,len,.13,.12,0xa98956);m.rotation.y=-Math.atan2(bz-az,bx-ax);}
@@ -26,7 +26,6 @@ export function mountVisitEstateDecor(T,scene,layout,obstacles){
  const lamp=(x,z)=>{const g=group(x,z);buildRoadLantern(T,g,mesh,box);placement.push(rect(x,z,.42,.42));};
  const crate=(x,z,k=1)=>{box(scene,x,.32*k,z,.72*k,.64*k,.72*k,0x9a754c);placement.push(rect(x,z,.76*k,.76*k));};
  const barrel=(x,z)=>{cyl(scene,x,.44,z,.32,.34,.88,0x916745,10);placement.push(rect(x,z,.7,.7));};
- cyl(scene,f.x,.15,f.z,f.r,f.r,.3,0xb9b2a0,24);cyl(scene,f.x,.32,f.z,f.r-.25,f.r-.25,.05,0x83b8c3,24);cyl(scene,f.x,.65,f.z,.46,.62,.8,0xb9b2a0,12);obstacles.push(rect(f.x,f.z,f.r*2,f.r*2));
  const placed=buildEstateDecor({estate:layout.estate,group,box,cyl,roof,rect,obstacles:placement,plane,pathMat:0xd4bc8d,sign,flowers,bench,lamp,crate,barrel,fenceLine,paved:[...layout.paved]});
  obstacles.push(...placement.slice(initial));batchEstateDecor(T,scene,scene.children.slice(firstDecor));return placed;
 }

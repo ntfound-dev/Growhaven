@@ -15,7 +15,7 @@ export function visitLayout(role){
  if(role!=="Chef"&&role!=="Craftsman")throw Error("Unknown estate layout");
  const layout=professionScene(true,true,role.toLowerCase());
  const station=layout.stations.find(s=>s.id===layout.estate.facility),court=role==="Chef"?cafeCourt(station):workshopCourt(station),home=layout.estate.home;
- const paved=[...layout.roads,{x:layout.fountain.x,z:layout.fountain.z,r:4.5},{ax:home.x,az:home.z-3,bx:home.x,bz:home.z+3,w:7.6},role==="Chef"?court:{ax:court.x,az:court.z-court.d/2+.8,bx:court.x,bz:court.z+court.d/2-.8,w:court.w}];
+ const paved=[...layout.roads,{ax:home.x,az:home.z-3,bx:home.x,bz:home.z+3,w:7.6},role==="Chef"?court:{ax:court.x,az:court.z-court.d/2+.8,bx:court.x,bz:court.z+court.d/2-.8,w:court.w}];
  return {estate:layout.estate,paved,fountain:layout.fountain,edge:layout.edge,spawn:layout.estate.spawn,roads:layout.roads.map(r=>({x:(r.ax+r.bx)/2,z:(r.az+r.bz)/2,w:Math.hypot(r.bx-r.ax,r.bz-r.az),d:r.w,yaw:-Math.atan2(r.bz-r.az,r.bx-r.ax)})),buildings:layout.stations.filter(s=>s.room).map(s=>({... (s.home?estateHomeRoom(s):cityRoom(s)),kind:s.home?"home":role.toLowerCase()})),districts:[]};
 }
 export function visitPositions(view){

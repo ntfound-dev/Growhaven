@@ -289,7 +289,7 @@ async function startScene(){
   else if(full&&s.id==="assets"){const c=livestockCourt(s,WORLD_SCALE);disc(c.x,c.z,c.r,.012,stoneMat);}
   else disc(worldPos(s.x),worldPos(s.z),5.9,.012,stoneMat);
  }
- disc(estate?layout.fountain.x:0,estate?layout.fountain.z:0,estate?4.5:PLAZA_RADIUS,.018,stoneMat);
+ if(!estate)disc(0,0,PLAZA_RADIUS,.018,stoneMat);
  function group(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;}
  function cyl(p,x,y,z,rt,rb,height,c,n=10){return mesh(p,new T.CylinderGeometry(rt,rb,height,n),c,x,y,z);}
  const roof=createGableRoof(T,mesh);
@@ -302,7 +302,7 @@ async function startScene(){
  }
  function tree(x,z,scale=1){
   // Reserve the whole canopy (including rotation and wind), not just its trunk.
-  const point=gardenSpot(x,z,2.35*scale,6.3);if(!point)return null;
+  const point=gardenSpot(x,z,2.35*scale,estate?0:6.3);if(!point)return null;
   x=point.x;z=point.z;plantFootprints.push({...point,kind:"tree"});
   const g=group(x,z),variant=Math.abs(Math.round(x*7+z*3)),kind=treeKind(landscapeTreeVariant(landscape,variant)),height=kind.height;
   g.scale.setScalar(scale);g.rotation.y=rand()*6.28;
@@ -333,12 +333,14 @@ async function startScene(){
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,depthWrite:false}));sprite.position.set(x,y,z);sprite.scale.set(width,width*.218,1);scene.add(sprite);return sprite;
  }
  // World Full landmark is centered on the town square; legacy retains its layout.
- const fountainPoint=layout.fountain,fountain=group(fountainPoint.x,fountainPoint.z);
- const fountainAnimation=buildVillageFountain(T,fountain,{mobile:mobileRender,reduced,radius:fountainPoint.r});
- obstacles.push(rect(fountainPoint.x,fountainPoint.z,full?2*fountainPoint.r:4.5,full?2*fountainPoint.r:4.5));
- animate.push(fountainAnimation.update);
- renderer.domElement.dataset.fountainStyle="stone-cascade";
- renderer.domElement.dataset.fountainJets=String(fountainAnimation.jets);
+ if(layout.fountain){
+  const fountainPoint=layout.fountain,fountain=group(fountainPoint.x,fountainPoint.z);
+  const fountainAnimation=buildVillageFountain(T,fountain,{mobile:mobileRender,reduced,radius:fountainPoint.r});
+  obstacles.push(rect(fountainPoint.x,fountainPoint.z,full?2*fountainPoint.r:4.5,full?2*fountainPoint.r:4.5));
+  animate.push(fountainAnimation.update);
+  renderer.domElement.dataset.fountainStyle="stone-cascade";
+  renderer.domElement.dataset.fountainJets=String(fountainAnimation.jets);
+ }
  // Two mirrored seating alcoves: both benches in each group face the
  // square, with a single linear planter behind them. The six radial
  // streets, fountain and gathering floor remain unobstructed.
@@ -458,9 +460,14 @@ async function startScene(){
  for(const [x,z] of (full?[[-3.8,17],[3.8,17]]:[[-3.8,17],[3.8,17],[-21,0],[21,0]]))lamp(x,z);
  for(const [x,z] of [[-22,-20],[-18,-23],[-10,-22],[10,-22],[18,-23],[22,-20],[-23,-10],[23,-10],[-23,4],[23,4],[-22,19],[-18,23],[18,23],[22,19],[-8,20],[8,20]])tree(x,z,.9+rand()*.45);
  for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]])tree(x,z,.9);
+ if(estate){
+  // Keep hedges in rows and leave the gate and all approaches open.
+  for(const side of [-1,1])for(const z of [10.8,12.4,14])bush(side*3.55,z,.72);
+ }else{
  for(const side of [-1,1])for(const z of [-8.7,8.7]){bush(side*9.6,z,.84);bush(side*10.35,z+.38,.62);}
  for(const [x,z] of [[-10,7],[10,7],[-18,3],[18,3],[-10,-13],[10,-13],[-4,20],[4,20],[-21,7],[21,7],[-19,-15],[19,-15]])bush(x,z,1.2);
  for(const [x,z] of [[-19,-4],[19,-4],[-19,19],[19,19],[-6,18],[6,18],[-6,-19],[6,-19]])bush(x+1.5,z+.6,.68);
+ }
  // Every walkable edge now has a physical-looking boundary just beyond the
  // avatar's existing center clamp. The farm arch still links to the farm scene.
  if(estate){for(const s of STATIONS.filter(s=>s.room&&!s.home)){const h=cityRoom(s,WORLD_SCALE);for(const side of [-1,1]){const x=h.x+side*(h.w/2-.24),z=h.z-h.d/2+.22;const root=group(x,z);buildPlotLantern(T,root,mesh,box,0,0,estate.role.toLowerCase()+":"+s.id+":"+side);}}}

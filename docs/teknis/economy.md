@@ -465,6 +465,23 @@ The original CI artifact 16652669513 explains the maintained Rancher portfolio g
 
 The two standalone price/capital diagnostics now run within the existing signed workflow using the generated artifacts, not separate long CI jobs. The adaptive capital script was rerun locally against the original downloaded artifact and matched all six fixed anchors. No production rules, prices or deployment changed.
 
+### 14.14 Quota-aware Rancher scheduling and stock carryover
+
+The standalone `tools/tests/contracts/gno/economy-ranch-schedule.py` was executed locally against the signed CI quote and portfolio artifact 16652669513. It exhaustively enumerates bounded sequential healthy hen/cow batches with immediate full-batch NPC sale, actual feed quotes and daily buy/sell/gross limits. It retains the maintained portfolio's illustrative 30 seconds overhead and one Coin care per job. No animal count, property, token supply or player-market price changes. Cash must cover the whole next batch before work begins. The result is a conservative scheduling diagnostic, not the globally optimal parallel schedule or signed livestock trace.
+
+| Initial cash | Window | Existing maintained portfolio | Best sequential | Equal hen/cow batches |
+| ---: | ---: | ---: | ---: | ---: |
+| 20 | 600 s | 81 | 68 | 64 |
+| 100 | 600 s | 96 | 68 | 64 |
+| 20 | 3600 s | 81 | 102 | 96 |
+| 100 | 3600 s | 96 | 102 | 96 |
+
+The 60-minute mixed schedule (three hen and three cow jobs) is affordable at either capital and nets 96 before food and unmodeled costs. Six hen jobs instead yield 102, so optimizing only Rancher cash favors eggs and worsens inter-profession parity; do not force specialization or raise prices based on this. The shorter sequential result is lower than the existing overlapping-job portfolio and cannot be used to claim that sequential production is universally superior.
+
+If the previous low-capital day ends with 2 unsold milk, selling that stock first after the UTC quota reset produces 32 Coin and uses two of the twelve sale units. Five new hen batches then add 130 gross less 40 feed and five modeled care. The second-day net is 117, two-day combined net 198 including the first day's 81; the prior milk production cost was already charged on day one. No stock is credited twice. Compared with two fresh mixed days (192) this particular schedule earns six more; the best six-hen plan on both days yields 204 under the same assumptions. These are selected cash-flow paths, not a forecast of real demand, food, care, gas or parallel timing.
+
+Suggested next action: model NPC quota reservations and P2P demand in the client production planner, without forbidding intentional inventory accumulation or changing contract limits. Evaluate all professions using identical active-time and stock-carryover assumptions before recalibration. This standalone addition does not trigger the current contract CI; public preflight for run [49064112875](https://github.com/ntfound-dev/Growhaven/actions/runs/49064112875) passed and signed runtime was active at the time of this analysis.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

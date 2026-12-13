@@ -14,6 +14,7 @@ on:
       - 'tools/tests/contracts/gno/unified-realm_test.gno'
       - 'tools/tests/contracts/gno/unified-staking-local.sh'
       - 'tools/tests/contracts/gno/quest-budget-stress.mjs'
+      - 'tools/tests/contracts/gno/profession-price-sensitivity.mjs'
       - '.github/workflows/unified-realm.yml'
 permissions:
   contents: read
@@ -75,6 +76,8 @@ jobs:
           grep -F -- 'PASS: TestUnifiedDeferredLedger' "$RUNNER_TEMP/unified/compile.log"
       - name: Stress current daily reward budget
         run: node tools/tests/contracts/gno/quest-budget-stress.mjs "$RUNNER_TEMP/unified/quest-budget.json"
+      - name: Test profession price sensitivity
+        run: node tools/tests/contracts/gno/profession-price-sensitivity.mjs "$RUNNER_TEMP/unified/profession-prices.json"
       - name: Install local Gno node and signer
         run: |
           curl --fail --silent --show-error --location https://github.com/gnolang/gno/releases/download/v1.8.1-rc.1/gnodev_linux_amd64 -o "$RUNNER_TEMP/gno-bin/gnodev"
@@ -92,4 +95,5 @@ jobs:
             ${{ runner.temp }}/unified/candidate/manifest.json
             ${{ runner.temp }}/unified/compile.log
             ${{ runner.temp }}/unified/quest-budget.json
+            ${{ runner.temp }}/unified/profession-prices.json
           if-no-files-found: warn

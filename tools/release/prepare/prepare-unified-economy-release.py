@@ -135,6 +135,18 @@ def audit_unified_coin_issuance(files):
         raise ValueError("Unexpected unified Coin issuance sites: " + repr(sites))
     if counter_writes != [("continuation.gno", "issuedCoin+=")]:
         raise ValueError("Unexpected issuedCoin counter writes: " + repr(counter_writes))
+    spending_writes = []
+    for name, source in sorted(files.items()):
+        clean = TOKEN.sub(lambda m: " " * len(m.group()) if
+                          m.group().startswith(("//", "/*", '"', "'", chr(96)))
+                          else m.group(), source)
+        for m in re.finditer(r"\b(spentCoin|convertedCoin)\s*(?:\+=|-=|\*=|/=|%=|\+\+|--|=(?!=))", clean):
+            spending_writes.append((name, m.group()))
+    expected_spending = [("continuation.gno", "spentCoin+="), ("conversion.gno", "convertedCoin+=")]
+    if spending_writes != expected_spending:
+        raise ValueError("Unexpected spending counter mutations: " + repr(spending_writes))
+    if files["continuation.gno"].count("func spendCoin(n int){checkpointDailyRewards(dailyRewardClock());spentCoin+=int64(n)}") != 1:
+        raise ValueError("Missing daily close checkpoint before spending")
     return sites
 
 

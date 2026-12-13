@@ -772,6 +772,20 @@ Run [49091752270](https://github.com/ntfound-dev/Growhaven/actions/runs/49091752
 
 Run [49091935196](https://github.com/ntfound-dev/Growhaven/actions/runs/49091935196) passed allocation and private ledger checks. Replace immediate normal daily grant with registration in normalDailyBook, using the player's existing ranking owner identity; both public task paths share daily completion. NPC sale proceeds and separately funded staking bonus remain immediate. Community and seasonal policies remain unchanged. Close the last registered day before the first subsequent eligible spending counter mutation (canonical spendCoin), registration or redemption. Conversion updates its excluded counter after spendCoin; the checkpoint sees pre-transaction eligible spending. Reserve the closed-day 24% recycled component in dailyRecycled at closure, not at payment; no future re-use, including abandoned claims. Credit redeemed Coin through the existing canonical quest issuance site and sync wealth rank. Add DailyRewardState, DailyRewardAccounting and ClaimDailyReward(day). Zero-entitlement redemption is terminal. Legacy v1 quest budget is prospective, not guaranteed reward. No automatic redemption, expiry or pruning; persistent storage costs and unclaimed liability policy need review. Signed test uses a disposable clock offset after registration, exercises early denial, reverse redemption, exact issuance and replay. Unit fixtures remain synthetic. Audit all spending/counter mutation paths and frontend pending/redeem UX before deployment; CI pending. No broadcast.
 
+### 14.46 Deferred reward proof and profession price sensitivity
+
+Run [49092099288](https://github.com/ntfound-dev/Growhaven/actions/runs/49092099288) passed deferred reward signed regression. Add fail-closed merged-source inventory of direct spentCoin and convertedCoin writes and verify the pre-spend day-close hook. This is a recognized counter source inventory, not a formal proof or exhaustive indirect-write detector. Run 2808 fixed-basket price cases in development session and add to CI. Verified source basket: prior artifact 16652669513, recurring capital 100, maintained production, 3600s, net 88/96/90/84 (Craftsman adjusted for 24 opportunity cost). Test wheat bundle 12–14, bread 15–40, parts 10–12; replace NPC trades where quantity permits, one meal per active player (Chef self-consumes), parts per ten Ranchers. Chef commodity sale fallback, not additional Cafe customer faucet; gross NPC revenue remains at or below existing per-wallet 240 cap and original basket unit quotas. Model separate 24%/1% recycling, full eligibility, first-day accrual rather than redemption cash, equal cohort staking bonus expectation, no NFT uplift (actual traits are energy/time, not material discount). Care costs excluded from recyclable spending conservatively. Ignore real buyer affordability, timing, nutrition, inventory carry, heterogeneous individual allocation, and adaptive production. No price changes made.
+
+100k registered, 100% participation, half staked, order Farmer/Rancher/Chef/Craftsman:
+
+| Role weights | Current illustrative prices 13/22/11 mean adjusted net | Best tested wheat/bread/parts | Best means | Max median gap | Cases <=10% | Unserved meal proxy/day |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| 25/25/25/25 | 75.35/76.25/45.35/65.45 | 13/27/12 | 70.35/71.15/60.35/60.55 | 8.71% | 6 | 0 |
+| 60/20/10/10 | 80.28/86.18/29.50/75.48 | 14/32/12 | 75.72/80.52/73.50/70.12 | 7.92% | 19 | 40000 |
+| 40/30/5/25 | 86.45/92.60/29.49/81.82 | 12/32/12 | 83.07/89.87/85.49/79.31 | 6.63% | 26 | 70000 |
+
+No guarantee of parity or demand. Prices are scenario values, not imposed P2P prices. The imbalanced-population shortage cannot be corrected just by changing prices. Investigate Chef production capacity/input costs, real P2P demand and meal affordability, and validate signed trajectories before mainnet. CI for new checks pending. No deployment.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

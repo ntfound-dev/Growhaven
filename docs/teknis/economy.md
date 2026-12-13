@@ -395,6 +395,31 @@ Run [49059648892](https://github.com/ntfound-dev/Growhaven/actions/runs/49059648
 
 A real Craftsman produces one more part from two wood while the cow produces milk. An illustrative 12-Coin workshop service consumes that part, transfers existing Coin and restores ten charges on the Rancher's milk bucket (9 to 19 out of 50). The signed checks include the exact quote, nonce replay rejection, stock deltas, Coin supply and balances (Rancher 28, Craftsman 29). At an illustrative 11-Coin player-market alternative for parts, the repair premium is one Coin, not a ten-Coin incremental profit. The repair occurs early to exercise the contract, not to recommend servicing after every use. No repair price, recipe, production rule or starter entitlement is changed. Results remain pending CI; no parity certificate or deployment authorization is implied.
 
+### 14.9 Apiary entry cost and market demand
+
+Source review: [apiary lifecycle](../../contracts/gno/world/v01-apiary.gno), [ranch capacity](../../contracts/gno/world/v01-ranch-property.gno), [crop terms](../../contracts/gno/world/production.gno), [NPC base prices and trade eligibility](../../contracts/gno/world/profession.gno), [kitchen recipes](../../contracts/gno/world/v01-kitchen.gno), and [workshop recipes](../../contracts/gno/world/v01-workshop.gno).
+
+| Item or action | Current candidate terms |
+| --- | --- |
+| Colony NFT | 18 Coin, GH_ASSET |
+| Hive NFT | 20 Coin, GH_PROPERTY |
+| Base apiary capacity | 3, no expansion required for first hive |
+| First expansion | 60 Coin, optional |
+| Healthy production | 1 flower per cycle, water when required; 2 honey and 1 wax |
+| Production timer | 75 seconds, 90 during heavy rain/drought |
+| Flower seed | 5 Coin, base 3 flowers, 120 seconds |
+| Honey and beeswax | Player market only; no NPC buy/sell quote |
+| Honey drink | 1 honey + 1 water, 35 seconds, existing NPC Cafe price ceiling 8 Coin |
+| Colony upkeep | Water, cleaning, optional smoke (1 wood), medicine when eligible (4 Coin NPC quote), optional queen renewal (8 Coin + 2 syrup + 1 flower) |
+
+A first colony and hive require 38 Coin, 18 more than the free starter cash before food or flowers. The expected 28 Coin after the previous cow/repair scenario is 10 short of the first investment. Apiary land expansion is not an additional mandatory 60-Coin entry fee. Do not change the free starter entitlement merely to hide this gap.
+
+The base flower seed replacement cost is 5/3 Coin per flower at healthy base yield, excluding time, watering, losses and tools. A hypothetical order of three flowers for 9 Coin gives Farmer a direct 4-Coin batch margin. A Rancher buying that bundle spends 3 Coin per healthy colony cycle on flowers. If both honey units sell to Chef at 4 Coin each and wax remains unsold, Rancher has 8 Coin actual revenue and a 5-Coin direct margin per cycle before care/time. Recovering 38 Coin of equipment expenditure would take eight such fully sold cycles; at one honey unit sold per cycle it takes 38, and with no buyers there is no positive cash payback. These are scenarios, not established market prices or a profitability guarantee. Chef's honey drink can be offered to NPCs at up to 8 Coin under the separate Cafe constraints, leaving up to 4 Coin direct ingredient margin at the illustrative honey price; this does not ensure NPC demand or player demand. Do not treat wax as revenue until sold.
+
+Wax can be collected and traded but the inspected canonical kitchen/workshop recipes have no wax input. This is a missing recurring demand route, not a reason to invent an NPC quote. Candidate sinks such as wood finishing or equipment maintenance require a separate design decision and recipe/price/stock conservation tests. Bee smoker and honey extractor already use Craftsman materials, but neither requires wax; honey extractor is optional rather than an entry requirement.
+
+Next signed acceptance trace: finish existing cow/repair CI first; accumulate the 38-Coin investment from actual production, verify asset and Coin deltas, acquire real Farmer flowers via P2P order, reject feeding without flower/water, execute a full healthy honey/wax cycle and reject duplicate collections, sell honey to Chef, produce and consume a honey drink, test no-NPC-sale rejection and conserve P2P supply. Carry all balances/stock, separate capital purchases from operating expenses, and report unsold wax, missing demand, care and gas. Do not claim parity from this single scenario. Signed CI run [49060421175](https://github.com/ntfound-dev/Growhaven/actions/runs/49060421175) was still active during review and unsigned Onyx status timed out; prior signed run [49059648892](https://github.com/ntfound-dev/Growhaven/actions/runs/49059648892) was cancelled by a newer push. Documentation-only update deliberately avoids cancelling the active run again.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

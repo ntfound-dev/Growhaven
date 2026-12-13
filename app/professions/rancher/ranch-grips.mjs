@@ -1,0 +1,95 @@
+import {workEnvelope} from "../../player/work-contact.mjs";
+
+const ease=t=>{const v=Math.min(1,Math.max(0,t));return v*v*(3-2*v);};
+
+// All offsets live under the visual rig. Position, collision and inventory
+// continue to belong to the scene controllers.
+export function createRanchGrips(T,{body,hands,reach,cue}){
+ const point=new T.Vector3(),slot=new T.Vector3(),origin=new T.Vector3();
+ const yaw=new T.Quaternion(),up=new T.Vector3(0,1,0);
+ let nest=null,offset=false,lastMarker=-1;
+ const originalOrder=body.rotation.order;
+ function align(x,z,angle,blend){
+  body.parent.worldToLocal(origin.set(x,0,z));
+  body.position.x=origin.x*blend;body.position.z=origin.z*blend;
+  const delta=angle-body.rotation.y;
+  body.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*blend;
+  offset=true;
+ }
+ function level(prop,tilt=0){
+  prop.parent.getWorldQuaternion(prop.quaternion).invert();
+  prop.quaternion.multiply(yaw.setFromAxisAngle(up,body.rotation.y));
+  if(tilt)prop.rotateX(tilt);
+ }
+ function clear(){
+  if(nest)for(const egg of nest.children)if(egg.userData.home)egg.position.copy(egg.userData.home);
+  if(offset){body.position.x=body.position.z=0;body.rotation.order=originalOrder;}
+  nest=null;offset=false;lastMarker=-1;
+ }
+ function collect(group,tray,u){
+  if(!group?.visible)return;
+  nest=group;
+  let count=0;
+  for(const egg of nest.children)if(egg.visible)count++;
+  if(!count)return;
+  const blend=workEnvelope(u,1,.14);
+  nest.getWorldPosition(origin);
+  align(origin.x-.29,origin.z-.86,0,blend);
+  // Keep the tray level and inside the free hand's reach.
+  reach(0,body.localToWorld(point.set(-.20,.85,.24)),blend);
+  level(tray);
+  hands[0].localToWorld(slot.set(0,0,0));
+  slot.x+=.19;slot.y+=.03;
+  tray.position.copy(tray.parent.worldToLocal(slot));
+  const phase=Math.min(count,Math.max(0,(u-.12)/.76*count));
+  let index=0;
+  for(const egg of nest.children){
+   if(!egg.visible)continue;
+   const j=index++,f=phase-j,home=egg.userData.home??=egg.position.clone();
+   if(f<0){egg.position.copy(home);continue;}
+   tray.localToWorld(slot.set(j%2?.086:-.086,.084,j<2?-.086:.086));
+   if(f>=1){egg.position.copy(nest.worldToLocal(slot));continue;}
+   nest.localToWorld(point.copy(home));
+   const travel=ease((f-.22)/.58);
+   point.lerp(slot,travel);point.y+=.13*Math.sin(Math.PI*travel);
+   reach(1,point,blend);
+   hands[1].getWorldPosition(point);
+   point.lerp(slot,ease((f-.75)/.22));
+   egg.position.copy(home).lerp(nest.worldToLocal(point),ease((f-.18)/.12));
+  }
+  const marker=Math.floor(phase+.1);
+  if(marker>0&&marker>lastMarker){lastMarker=marker;cue("eggs");}
+ }
+ function feed(prop,u){
+  const blend=workEnvelope(u,1,.2),pour=workEnvelope(u-.2,.6,.2);
+  reach(0,body.localToWorld(point.set(-.15,.93,.3)),blend);
+  hands[0].getWorldPosition(slot);
+  slot.x+=.13*Math.cos(body.rotation.y);slot.z-=.13*Math.sin(body.rotation.y);
+  prop.position.copy(prop.parent.worldToLocal(slot));
+  level(prop,.87*pour);
+  // The bundle is mounted on the left arm. The opposite hand braces it.
+  reach(1,prop.localToWorld(point.set(.13,0,0)),blend);
+ }
+ function hive(cap,frame,u){
+  if(!cap)return;
+  const blend=workEnvelope(u,1,.115);
+  const pull=frame?workEnvelope(u-.3,.4,.14):0;
+  const grip=frame?workEnvelope(u-.24,.52,.06):0;
+  cap.parent.localToWorld(origin.copy(cap.userData.rest));
+  align(origin.x,origin.z+.96,Math.PI,blend);
+  body.rotation.order="YXZ";
+  body.rotation.x=(.085+.08*grip)*blend;body.position.y=.025*blend;
+  for(let i=0;i<2;i++){
+   cap.userData.grips[i].getWorldPosition(point);
+   if(i&&frame){
+    cap.localToWorld(slot.set(-.28,-.07+.085*pull,.65+.13*pull));
+    point.lerp(slot,grip);
+   }
+   reach(i,point,blend);
+  }
+  if(frame){frame.visible=pull>0;level(frame);}
+  const marker=u>=.86?2:u>=.36&&frame?1:u>=.14?0:-1;
+  if(marker>lastMarker){lastMarker=marker;cue(marker===1?"honey":"wood");}
+ }
+ return {collect,feed,hive,clear};
+}

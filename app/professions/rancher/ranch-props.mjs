@@ -13,14 +13,19 @@ export function createRanchProps(T,leftHand,rightHand){
  const handle=mesh(bucket,new T.TorusGeometry(.168,.016,6,14,Math.PI),0x596f70,0,-.025,0,1,1,1);handle.rotation.z=Math.PI;
  const outlet=group(bucket,0,-.055,.145);
  const shovel=group(rightHand,0,-.10,.08);mesh(shovel,boxGeo,0x9d774b,0,-.34,0,.065,.76,.065);const blade=mesh(shovel,boxGeo,0x89999a,0,-.79,.035,.25,.29,.045);blade.rotation.x=-.18;mesh(shovel,boxGeo,0x647678,0,.04,0,.20,.065,.07);const scoop=group(shovel,0,-.81,.07);
- const eggs=group(leftHand,0,-.20,.12);mesh(eggs,boxGeo,0xb18b55,0,-.10,0,.32,.16,.24);
+ // Two rows of two. The nest owns the actual egg meshes.
+ const eggs=group(leftHand,0,-.25,0);
+ mesh(eggs,boxGeo,0xb18b55,0,-.05,0,.4,.065,.4);
+ for(const side of [-1,1]){
+  mesh(eggs,boxGeo,0x976f41,side*.19,0,0,.025,.07,.4);
+  mesh(eggs,boxGeo,0x976f41,0,0,side*.19,.36,.07,.025);
+ }
  const manure=group(leftHand,0,-.17,.12);mesh(manure,new T.CylinderGeometry(.16,.12,.25,12,1,true),0x89735c,0,-.14,0,1,1,1);mesh(manure,cyl,0x79563c,0,-.25,0,.12,.03,.12);const manureHandle=mesh(manure,new T.TorusGeometry(.16,.014,6,14,Math.PI),0x5d5447,0,-.015,0,1,1,1);manureHandle.rotation.z=Math.PI;const manureTop=group(manure,0,-.035,0);
  const smoker=group(rightHand,0,-.11,.13);mesh(smoker,cyl,0x88918c,0,-.14,0,.11,.25,.11);mesh(smoker,new T.ConeGeometry(.11,.13,12),0x777d76,0,.045,0,1,1,1);mesh(smoker,boxGeo,0x976a43,.13,-.13,0,.09,.22,.18);const smokeTip=group(smoker,0,.13,0);
  const hiveTool=group(rightHand,0,-.14,.10);mesh(hiveTool,boxGeo,0x9aa19a,0,-.08,0,.055,.31,.035);mesh(hiveTool,boxGeo,0x777f79,0,-.23,.025,.11,.055,.09);
- const honeyFrame=group(rightHand,0,-.13,.12);mesh(honeyFrame,boxGeo,0xe0ab41,0,-.15,0,.28,.26,.055);for(const x of [-.16,.16])mesh(honeyFrame,boxGeo,0x9a6d3d,x,-.15,0,.035,.34,.09);for(const y of [.02,-.32])mesh(honeyFrame,boxGeo,0x9a6d3d,0,y,0,.36,.045,.09);
- const honeyJar=group(leftHand,0,-.17,.10);mesh(honeyJar,cyl,0xc98f2c,0,-.12,0,.125,.22,.125);mesh(honeyJar,cyl,0xe9cf9a,0,.005,0,.13,.045,.13);
+ const honeyFrame=group(rightHand,0,-.02,0);mesh(honeyFrame,boxGeo,0xe0ab41,0,-.15,0,.28,.26,.055);for(const x of [-.16,.16])mesh(honeyFrame,boxGeo,0x9a6d3d,x,-.15,0,.035,.34,.09);for(const y of [.02,-.32])mesh(honeyFrame,boxGeo,0x9a6d3d,0,y,0,.36,.045,.09);
  const syrup=group(rightHand,0,-.14,.12);mesh(syrup,cyl,0xe0bf7a,0,-.14,0,.12,.24,.12);mesh(syrup,cyl,0xa7834b,0,.015,0,.075,.065,.075);const syrupTip=group(syrup,0,.045,.075);
- function hide(){syrup.visible=false;syrup.rotation.x=0;smoker.visible=hiveTool.visible=honeyFrame.visible=honeyJar.visible=false;feed.visible=grain.visible=bucket.visible=shovel.visible=eggs.visible=manure.visible=false;bucket.rotation.x=0;}
+ function hide(){syrup.visible=false;syrup.rotation.x=0;smoker.visible=hiveTool.visible=honeyFrame.visible=false;feed.visible=grain.visible=bucket.visible=shovel.visible=eggs.visible=manure.visible=false;bucket.rotation.x=0;}
  function show(action,preview,kind,tilt){hide();if(action==="feed"){const p=preview&&kind==="cow"?feed:grain;p.visible=true;return p;}if(action==="beeFeed"){syrup.visible=true;syrup.rotation.x=tilt;return syrupTip;}if(action==="water"||action==="beeWater"){bucket.visible=true;bucket.rotation.x=tilt;return outlet;}if(action==="clean"){shovel.visible=true;manure.visible=kind==="hen";return scoop;}if(action==="eggs"){eggs.visible=true;return eggs;}if(action==="beeCare"){hiveTool.visible=true;return hiveTool;}if(action==="smokeHive"){smoker.visible=true;return smokeTip;}if(action==="honey"){honeyFrame.visible=true;return honeyFrame;}return null;}
  hide();return {hide,show,manureDestination(out){return manureTop.getWorldPosition(out);}};
 }

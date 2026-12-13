@@ -1,7 +1,7 @@
 import {animalAtSlot} from "../../world/profession-tool-scene.mjs";
 import {CATTLE_BARN,CATTLE_ROOF,RANCH_GATES,cattleGateParts,cattleRearWallSegments,COW_STALLS,STALL_FEED,STALL_WATER,cowWorkTarget,CHICKEN_RUN,HEN_MANURE_POINTS,RANCH_PROCESS_STATIONS,APIARY,ranchAnimalCounts,ranchFenceSegments} from "./ranch-layout.mjs?v=ranch18";
 import {createRanchActors} from "./ranch-actors.mjs?v=ranch18";
-import {createManurePiles} from "./ranch-manure.mjs?v=ranch18";
+import {createManurePiles,livestockManureReady} from "./ranch-manure.mjs?v=ranch18";
 import {createRanchGates} from "./ranch-gates.mjs?v=ranch18";
 import {buildChickenCoop} from "./ranch-hens.mjs?v=ranch18";
 import {buildApiary} from "./ranch-apiary.mjs?v=ranch18";
@@ -124,7 +124,7 @@ export function buildRanchScene(T,root,{expanded=false,productionStations=false}
  for(const [batch,isRoof] of [[batches,false],[roofBatches,true]])for(const [color,matrices] of batch){const mesh=new T.InstancedMesh(unit,new T.MeshStandardMaterial({color,roughness:.88}),matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();root.add(mesh);if(isRoof)roofMeshes.push(mesh);}
  const gates=createRanchGates(T,root);
  const manurePiles=createManurePiles(T,root,COW_STALLS.map((_,i)=>cowWorkTarget(i,"clean")));
- const henManurePiles=createManurePiles(T,root,HEN_MANURE_POINTS);for(const p of henManurePiles)p.scale.setScalar(.55);
+ const henManurePiles=createManurePiles(T,root,HEN_MANURE_POINTS,{hen:true});
  let isPreview=false,liveManure=[],ownedAssets=[],liveCow=null,liveHen=null;
  const actors=createRanchActors(T,root),annex=expanded?buildRanchAnnex(T,root):null;
  function setAnimals(portfolio,preview=false,estate=null){annex?.setEstate(estate,portfolio);isPreview=preview;liveCow=null;liveHen=null;apiary.setLive(null,preview);ownedAssets=portfolio?.claimed?portfolio.assets:[];const counts=ranchAnimalCounts(portfolio,preview);liveManure=portfolio?.claimed?portfolio.assets.filter(a=>a.collection==="GH_ASSET"&&a.kind==="cow"):[];const cap=estate?.capacity?.find(c=>c.kind==="barnExpansion")?.capacity;actors.setAnimals(!preview&&[3,6,12,24].includes(cap)?Math.min(6,cap,liveManure.length):counts.cow,preview);chickens.setAnimals(counts.hen,preview,portfolio);}
@@ -135,6 +135,6 @@ export function buildRanchScene(T,root,{expanded=false,productionStations=false}
   const inside=player&&Math.abs(player.x)<11.4&&player.z>-18.5&&player.z<-5.8;
   const obstructed=player&&camera&&player.z<-5.5&&camera.z<-9.3&&Math.abs(camera.x)<13;
   const fade=!!(inside||obstructed);for(const m of roofMeshes){if(m.material.transparent!==fade){m.material.transparent=fade;m.material.opacity=fade?.19:1;m.material.depthWrite=!fade;m.material.needsUpdate=true;}}
-  actors.update(t);for(let i=0;i<henManurePiles.length;i++){const id=animalAtSlot(ownedAssets,"hen",i),a=liveHen?.animals?.find(a=>a.id===id),c=a?.status;henManurePiles[i].visible=!isPreview&&a?.price===0&&c?.manure>0&&c.manure<=Date.now()/1000&&c.amount>0;}for(let i=0;i<manurePiles.length;i++){const info=isPreview?actors.status(i):null,a=liveManure[i],care=liveCow?.animals?.find(x=>x.id===a?.id)?.status;manurePiles[i].visible=isPreview?!!info?.manureReady:!!(a&&a.price===0&&care?.manure>0&&care.manure<=Date.now()/1000&&care.amount>0);}for(let i=0;i<feedPiles.length;i++){const s=isPreview?actors.status(i):null;const a=liveManure[i],care=liveCow?.animals?.find(x=>x.id===a?.id)?.status;feedPiles[i].visible=isPreview?!!s&&(s.hunger<72||s.state==="eat"):!!care&&care.fed>Date.now()/1000;waterSurfaces[i].visible=isPreview?!!s&&(s.thirst<72||s.state==="drink"):(liveCow?.water??0)>0;}chickens.update(t);apiary.update(t);
+  actors.update(t);for(let i=0;i<henManurePiles.length;i++){const id=animalAtSlot(ownedAssets,"hen",i),a=liveHen?.animals?.find(a=>a.id===id);henManurePiles[i].visible=!isPreview&&livestockManureReady(a,Date.now()/1000);}for(let i=0;i<manurePiles.length;i++){const info=isPreview?actors.status(i):null,a=liveManure[i],care=liveCow?.animals?.find(x=>x.id===a?.id)?.status;manurePiles[i].visible=isPreview?!!info?.manureReady:!!(a&&a.price===0&&care?.manure>0&&care.manure<=Date.now()/1000&&care.amount>0);}for(let i=0;i<feedPiles.length;i++){const s=isPreview?actors.status(i):null;const a=liveManure[i],care=liveCow?.animals?.find(x=>x.id===a?.id)?.status;feedPiles[i].visible=isPreview?!!s&&(s.hunger<72||s.state==="eat"):!!care&&care.fed>Date.now()/1000;waterSurfaces[i].visible=isPreview?!!s&&(s.thirst<72||s.state==="drink"):(liveCow?.water??0)>0;}chickens.update(t);apiary.update(t);
  }};
 }

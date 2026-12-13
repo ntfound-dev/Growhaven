@@ -1,3 +1,4 @@
+import {livestockManureHint} from "./ranch-manure.mjs";
 import {isModernSceneRealm,isStarterSceneRealm} from "../../chain/scene-realm.mjs";
 import {createRpc,validAddress} from "../../chain/gno-rpc.mjs";
 import {readNftPortfolio} from "../../chain/nft-portfolio.mjs";
@@ -76,7 +77,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
    careStats(s,c);if(!a.growth||a.growth.sex==="female"&&a.growth.stage==="adult")production(s,c,data.kind==="hen"?"Eggs":"Milk");const g=grid(s);
    act(g,"Give water","WaterLivestock",[id],!data.water||now<c.watered);
    const feedBlocked=!!c.ready||!!c.manure||c.sick||c.health<40||c.thirst>35||now>=c.watered||now<c.fed;
-   if(!ranchRoutineInWorld(point,data,"FeedLivestock",[id])){if(data.feedStock)mountLivestockFeed({parent:g,kind:data.kind,id,stock:data.feedStock,disabled:feedBlocked,submit});else act(g,"Feed corn","FeedLivestock",[id,"corn"],feedBlocked);}else add(s,"p",c.manure&&c.manure<=now?"Manure ready to collect":c.manure?"Manure forming":c.thirst>35||now>=c.watered?"Needs water before feeding":c.sick?"Needs treatment":c.ready?"Production in progress or ready":now<c.fed?"Recently fed":"Visit the feeder when supplies are available.","animal-state-note");
+   if(!ranchRoutineInWorld(point,data,"FeedLivestock",[id])){if(data.feedStock)mountLivestockFeed({parent:g,kind:data.kind,id,stock:data.feedStock,disabled:feedBlocked,submit});else act(g,"Feed corn","FeedLivestock",[id,"corn"],feedBlocked);}else add(s,"p",c.manure?livestockManureHint(c,now):c.thirst>35||now>=c.watered?"Needs water before feeding":c.sick?"Needs treatment":c.ready?"Production in progress or ready":now<c.fed?"Recently fed":"Visit the feeder when supplies are available.","animal-state-note");
    act(g,"Clean","CleanLivestock",[id],c.cleanliness===100||!!c.manure);
    act(g,"Treat","TreatLivestock",[id],!c.sick&&c.health===100);
    act(g,data.kind==="hen"?"Collect eggs":"Collect milk",data.kind==="hen"?"CollectHen":"CollectCow",[id],!c.ready||c.ready>now||!!a.growth&&(a.growth.sex==="male"||a.growth.stage!=="adult"));

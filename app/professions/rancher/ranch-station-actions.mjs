@@ -1,5 +1,6 @@
 import {livestockFeeds} from "../../chain/ranch-production-v013.mjs";
 import {ranchCollectionCommand} from "./ranch-collection.mjs";
+import {livestockManureReady,livestockManureHint} from "./ranch-manure.mjs";
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const human=s=>s.replace(/([A-Z])/g," $1").toLowerCase();
 export function ranchStationChoices(point,ids=[],hiveId=null,colonyId=null){
@@ -60,7 +61,7 @@ export function ranchStationBlock(point,choice,data,stock,now){
   case "CollectHen":case "CollectCow":return ranchCollectionCommand(point,data,a.id,now)?null:a.growth&&(a.growth.sex!=="female"||a.growth.stage!=="adult")?"Adult female required":!c.ready?"No production yet":"Produce not ready";
   case "FeedLivestock":return c.sick||c.health<40?"Treat animal first":c.manure?"Collect manure first":c.ready?"Collect produce first":c.thirst>35||now>=c.watered?"Give water first":now<c.fed?"Recently fed":lacks(args[1],livestockFeeds[point.kind][args[1]]);
   case "WaterLivestock":return data.water<=0?"Refill trough first":now<c.watered?"Recently watered":null;
-  case "CollectAnimalManure":return c.manure>0&&c.manure<=now&&c.amount>0?null:"Manure not ready";
+  case "CollectAnimalManure":return livestockManureReady(a,now)?null:livestockManureHint(c,now);
   case "CleanLivestock":return c.manure?"Collect manure first":c.cleanliness>=100?"Already clean":null;
   case "TreatLivestock":return !c.sick&&c.health>=100?"Animal healthy":lacks("animalMedicine");
   default:return "Activity unavailable";

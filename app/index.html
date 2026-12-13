@@ -34,10 +34,10 @@
    <button class="account-primary flow-primary" type="submit" data-menu-text="createCharacter">Create character</button></form>
    <div id="identity-card" class="identity-card" hidden><img id="character-avatar" src="./assets/farmer-male.webp" alt="" width="60" height="60"><div><strong id="identity"></strong><p class="account-muted" id="starter-summary"></p><span id="account-player-id" class="account-player-id"></span></div></div>
    <section id="claim-card" class="claim-card" hidden>
-    <fieldset class="start-pack-field"><legend>Choose your start</legend><div class="start-pack-grid">
-     <article class="start-pack-card" id="start-free-card"><label for="start-free"><input id="start-free" type="radio" name="start-package" value="free" checked><strong>Free starter</strong></label><ul id="start-free-items" aria-label="Free starting items"></ul><p class="start-pack-price">Free</p></article>
-     <article class="start-pack-card" id="start-grow-card"><label id="start-grow-label" for="start-grow"><input id="start-grow" type="radio" name="start-package" value="grow" disabled aria-describedby="start-grow-status"><strong>GROW pack</strong></label><p class="start-pack-description" id="start-grow-status">Package details and price are not available yet.</p><p class="start-pack-price">Coming soon</p></article>
-    </div></fieldset><p class="account-muted start-pack-note">No GROW needed for the free start. Network fees apply. Sell your first harvest to unlock a profession.</p>
+    <fieldset class="start-pack-field"><legend data-menu-text="starterChoose">Choose your start</legend><div class="start-pack-grid">
+     <article class="start-pack-card" id="start-free-card"><label for="start-free"><input id="start-free" type="radio" name="start-package" value="free" checked><strong data-menu-text="starterFree">Free starter</strong></label><ul id="start-free-items" aria-label="Free starting items"></ul><p class="start-pack-price" data-menu-text="starterFreePrice">Free</p></article>
+     <article class="start-pack-card" id="start-grow-card"><label id="start-grow-label" for="start-grow"><input id="start-grow" type="radio" name="start-package" value="grow" disabled aria-describedby="start-grow-status"><strong data-menu-text="starterGrow">GROW pack</strong></label><p class="start-pack-description" id="start-grow-status" data-menu-text="starterUnavailable">Package details and price are not available yet.</p><p class="start-pack-price" data-menu-text="copy6">Coming soon</p></article>
+    </div></fieldset><p class="account-muted start-pack-note" data-menu-text="starterNote">No GROW needed for the free start. Network fees apply. Sell your first harvest to unlock a profession.</p>
     <button id="claim" class="account-primary flow-primary" type="button" hidden>Claim my farm</button>
    </section>
   </div>

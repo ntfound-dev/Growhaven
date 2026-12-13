@@ -1,5 +1,11 @@
 // Launcher-only localization. English is the fallback, never change chain data.
 export const menuStrings=Object.freeze({
+ "starterChoose":["Choose your start","Pilih awal petualanganmu"],
+ "starterFree":["Free starter","Paket awal gratis"],
+ "starterFreePrice":["Free","Gratis"],
+ "starterGrow":["GROW pack","Paket GROW"],
+ "starterUnavailable":["Package details and price are not available yet.","Isi dan harga paket belum tersedia."],
+ "starterNote":["No GROW needed for the free start. Network fees apply. Sell your first harvest to unlock a profession.","Paket gratis tidak memerlukan GROW. Biaya jaringan berlaku. Jual panen pertamamu untuk membuka profesi."],
  "home": [
   "Home",
   "Beranda"

@@ -3,6 +3,7 @@
 - [Release status](current-status.md)
 - [Architecture](architecture.md)
 - [Smart contracts and release assembly](contracts.md)
+- [Economy policy, current prices and validation](economy.md)
 - [Contract API reference](contract-api.md)
 - [Frontend and facilities](frontend.md)
 - [Wallet and auto-sign](wallet-autosign.md)

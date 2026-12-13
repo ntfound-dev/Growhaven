@@ -111,6 +111,18 @@ Active Gno feature modules are starter, progression and onboarding. The new rele
 
 ## Economy candidate — December 13, 2026
 
+Latest verified baseline: [0771391](https://github.com/ntfound-dev/Growhaven/commit/077139162deff5335dcdc688e4e7bb2dca120207). [Detailed economy policy, price tables, benchmark method and all remaining gates](economy.md) supersedes earlier provisional numbers on this page.
+
+| Evidence | Result |
+| --- | --- |
+| Economy run 49048782554 | Both jobs passed; nine priced crops and four defined recurring parity cases within 10%; six signed P2P orders passed |
+| Economy run 49049213365 | Signed runtime passed including Cafe population scaling; unsigned public preflight failed after RPC status timeout |
+| Tokenomics run 49044202450 | Nine-allocation candidate local tests passed; no live integration or public release |
+
+The current World and Market candidate has been assembled and tested locally. This corrects the earlier statement below that it had not been assembled. Public activation, adverse and short-session economy, full economic and security audit, GROW integration and actual release proofs remain open. No broadcast is authorized.
+
+### Historical candidate notes
+
 [Run 49010656263](https://github.com/ntfound-dev/Growhaven/actions/runs/49010656263): unsigned Onyx preflight passed for V0.1.5.5; signed local onboarding failed during Gno preprocessing because the farm struct still had 129 effective fields (limit 128). The array-based budget has been replaced by a named budget inside the existing player state. Runtime tests must pass before any deployment. No broadcast or frontend activation is authorized.
 
 The next provisional calibration adjusts Rancher products, dependent Chef meals and basic workshop goods together. Candidate tests cover both NPC channel orderings, exact gross budget, oversize rejection, UTC rollover, price spread, and selected healthy feed and material margins. No public deployment or equal-workload claim is authorized.

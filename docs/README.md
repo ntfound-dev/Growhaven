@@ -10,6 +10,7 @@
 
 - [Game design](game-design.md)
 - [Economy and trading](grow-currency.md)
+- [Detailed economy policy and verified benchmarks](teknis/economy.md)
 - [NFTs and characters](nft.md)
 - [Business model, GTM and retention](business-model.md)
 - [Market and competitive positioning](market-analysis.md)

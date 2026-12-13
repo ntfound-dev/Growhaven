@@ -79,7 +79,7 @@ The design target is comparable sustainable net Coin earnings across all four pr
 
 Balance is evaluated using completed sales, consumed inputs, character needs, maintenance, equipment wear, production capacity, waiting time and demand. Unsold inventory and one-time starter grants are not recurring earnings.
 
-The existing NPC price and quota schedules still require calibration. In particular, some livestock and food production routes may have negative margins when inputs are purchased from NPCs and outputs sold back to NPCs. No completed equal-income gameplay benchmark is claimed.
+The V0.1.5.5 candidate has passed the defined healthy and maintained 60-minute reference comparisons at 20 and 100 Coin, with maximum deviation from the median below 10%. Nine NPC-priced crops pass the selected single-plot comparison. Severe degradation, short sessions, hypothetical market shocks, actual demand and full production chains remain unresolved. This is model evidence, not a completed equal-income live gameplay benchmark. See the [detailed economy policy and test evidence](teknis/economy.md).
 
 Before revised economic terms are activated, the project will evaluate profession-specific production loops, player-market demand, limited NPC fallback, adverse input prices and low sell-through scenarios.
 
@@ -87,7 +87,7 @@ Before revised economic terms are activated, the project will evaluate professio
 
 Coin issuance is intended to grow with legitimate economic activity, while spending and other contract-defined sinks help maintain purchasing power. The economy must account for both circulation and the availability of goods and services.
 
-The design calls for monitoring issuance, spending, player-market activity, price trends, inventory turnover and profession profitability. Revised NPC demand budgets and economic limits require implementation and testing before activation.
+The design calls for monitoring issuance, spending, player-market activity, price trends, inventory turnover and profession profitability. The revised NPC budgets and economic limits are implemented in the unsigned candidate and covered by local tests. Public activation and full monetary integrity review remain outstanding.
 
 The game economy is separate from application revenue. Internal Coin issuance and gross marketplace trading volume are not real-world platform revenue.
 
@@ -108,4 +108,4 @@ This page describes gameplay and economic design, not a promise of earnings, tok
 
 ### Candidate fallback policy
 
-The current development candidate introduces a provisional gross limit of 240 Coin per wallet per UTC day across NPC commodity sales and NPC Cafe sales, in addition to existing item and Cafe limits. Player-to-player transfers do not consume this budget. Basic egg, milk and meal price adjustments aim to remove negative direct ingredient margins on selected healthy production routes; they do not guarantee net profit after care, labor, wear or low demand. The policy is not yet live and does not establish equal earnings. See [candidate implementation](../contracts/gno/modules/economy/npc.gno).
+The current development candidate applies a 240 Coin gross limit per wallet per UTC day across NPC commodity and Cafe sales, 12 general purchase units, four separate paid Farmer fertilizer purchases, 28 Farmer sale units or 12 for other professions. Cafe NPC revenue is limited to 60 Coin and six services per owner; the aggregate daily ceiling scales as max(240, registered farms × 60). Player-to-player transfers do not consume NPC quotas. These limits are not automatic grants or a global supply cap. The policy is not live. See [current prices, care rules, validation results and remaining gates](teknis/economy.md) and [candidate implementation](../contracts/gno/modules/economy/npc.gno).

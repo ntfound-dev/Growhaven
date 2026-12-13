@@ -1,0 +1,341 @@
+# Growhaven economy — policy, contract rules and validation
+
+Economic baseline: 13 December 2026 (WITA)  
+Candidate: World and Market V0.1.5.5  
+Source baseline: [0771391](https://github.com/ntfound-dev/Growhaven/commit/077139162deff5335dcdc688e4e7bb2dca120207)
+
+This is the current technical reference for the Coin economy. It records the design decisions, candidate parameters, verification evidence, known limitations and remaining release requirements together. [Contract assembly notes](contracts.md) retain the earlier calibration history. [Public economy guide](../grow-currency.md) and [GROW tokenomics](../tokenomics.md) explain the player-facing policy and the separate token distribution.
+
+The candidate is **not deployed or authorized for broadcast**. A passing disposable local test does not establish live availability, sustained earnings, security completeness or mainnet readiness. Do not use the historical V013 frontend route as evidence that this policy is active.
+
+## 1. Non-negotiable design requirements
+
+Growhaven is a life and business simulation, not four independent yield farms. Each permanent profession supplies things that other players need. NPC trade is a limited fallback, not the intended primary buyer or supplier. The economy should retain players through useful production, trade, care, facilities and social cooperation rather than guaranteed financial returns.
+
+- Four permanent primary professions: Farmer, Rancher, Chef and Craftsman. Secondary business and profession switching remain disabled in the candidate. Players can visit and trade with other professions without acquiring their production rights.
+- One free profession starter claim per eligible player. No requirement to buy GROW to begin, recover needs or make basic progress. A Farmer starts with one active land plot, not six.
+- Compare sustainable **net Coin**, not gross sales, at comparable capital, business progression, active effort and risk. Target deviation from the median is at most 10% in defined reference conditions. This is not an obligation to equalize neglected, unmaintained or poorly traded businesses.
+- Consumable materials, food, care, tools, durability, inventory, travel, production time and demand must matter. Starter gifts, paid pack assets and unsold stock are not recurring cash earnings.
+- Preserve a meaningful advantage for mutually beneficial player trade, without requiring live buyers to be available at all times.
+- No fixed global Coin supply cap. New issuance is bounded by activity and wallet rules; spending and explicit sinks remove Coin. P2P settlement and barter do not create Coin.
+- GROW has its own 100-million issuance ceiling and distribution policy. Coin is neither a stablecoin nor an unconditional claim on GROW. Any conversion must be funded, eligible, bounded and atomic.
+- Maintain contract authority for NFT ownership, stock, production slots, timers, receipts and permissions. A visual asset or UI change does not establish a right to production.
+- Preserve auto-sign for authorized gameplay actions. Paid GROW packs require manual Adena approval with exact price, allowance and settlement. Never bypass wallet authorization to improve convenience.
+- Prioritize clean modular source, auditable release assembly and relevant CI. Do not change immutable old releases, weaken assertions to obtain a pass, or run unrelated legacy tests by default.
+
+## 2. Currencies and accounting boundary
+
+| Asset | Role | Supply and settlement |
+| --- | --- | --- |
+| Coin | Everyday game payments, materials, services, care and progression | Internal ledger; issuance and spending are recorded. No fixed global supply ceiling. |
+| GROW | Ecosystem token, eligible rewards, supported premium packs and asset settlement | Target fixed initial issuance of 100 million, six decimals, GRC20. |
+| GNOT | Native network transaction fee | Separate from both game currencies. |
+
+A Coin purchase from a system supplier is a sink when the actual contract calls the spending ledger. A Coin payment between players transfers existing balances; it is not a sink unless a separately implemented fee explicitly removes it. Order escrow is still circulating Coin and must be included when reconciling balances. A barter transfers inventory without Coin issuance.
+
+The recognized candidate `issueCoin` inventory contains five call sites plus the accounting helper declaration: one-time farm grant, NPC commodity sale, NPC Cafe service, quest reward and seasonal contribution. Assembly checks the inventory and records locations in the manifest. This does not prove that all balance mutations are safe; direct writes, escrow, refunds, conversion and exceptional paths still require review.
+
+`EconomySupplyAudit()` exposes issued, spent, circulating, converted and eligible recycling fields. The intended identity is circulating = issued − spent, with all player spendable and locked balances reconciled to the ledger. Conversion is a Coin sink and funded GROW transfer, not an additional mint. Do not count GROW premium receipts or gross marketplace volume as Coin issuance or real-world operating profit.
+
+## 3. Starter and progression baseline
+
+The selected local signed starter profiles use 20 Coin each and have these basic production capacities:
+
+| Profession | Reference capacity | Starter inputs relevant to economy |
+| --- | --- | --- |
+| Farmer | One active land plot | Seeds, starter tools, small fertilizer stock |
+| Rancher | One hen and one cow | Poultry/cattle feed, water, animal care tools and supplies |
+| Chef | Three kitchen slots | Wheat, eggs, milk, vegetables, water and kitchen equipment |
+| Craftsman | Three workshop slots | Wood, minerals, cloth, parts and workshop equipment |
+
+The exact grant is defined by the starter contract and fixture snapshots, not this descriptive table. The signed test validates one-time claims and the selected capacities. Paid productive packs and property expansion are distinct from the free baseline and must be compared at equivalent investment levels. Pack receipts cannot substitute for production or referral qualification evidence. The 15-pack catalog contains three cosmetic and twelve profession packs; price and contents come from contract terms. See [starter module](../../contracts/gno/modules/starter/README.md), [pack catalog](../../contracts/gno/modules/onboarding/grow-pack-catalog.gno), and [NFT design](../nft.md).
+
+## 4. Current NPC policy
+
+All limits below are candidate rules, resetting by UTC day where applicable (08:00 WITA). They are ceilings, not automatic grants, entitlement to income, or guaranteed player-market liquidity.
+
+| Limit | Current candidate |
+| --- | ---: |
+| General NPC purchase units per wallet per day | 12 |
+| Separate paid Farmer fertilizer purchase units | 4 |
+| Farmer commodity sale units | 28 |
+| Other professions' commodity sale units | 12 |
+| Shared daily gross NPC sale revenue per wallet | 240 Coin |
+| Cafe NPC daily gross revenue per owner | 60 Coin |
+| Cafe NPC services per owner per day | 6 |
+| Cafe NPC minimum interval | 120 seconds |
+| Cafe aggregate daily ceiling | max(240, registered farms × 60) Coin |
+
+Farmer's four fertilizer units do not consume the general twelve-unit allowance. Buying still requires available Coin, inventory capacity and the same purchase accounting. Selling fertilizer does not replenish the purchase allowance. Other professions buy fertilizer within the general quota. Commodity sales cannot reset the separate fertilizer allowance.
+
+The 240 gross limit is shared between commodity and Cafe NPC sales. It is not a net profit cap or a cap on starter, quest or seasonal issuance. A sale that would exceed a limit rejects before settlement. A player trade does not consume an NPC quota. Sale quotas are based on wallet profession, not item provenance: the contract does not establish that a particular commodity was personally produced by the seller. Preserve positive buy/sell spreads and audit non-production resale routes.
+
+### 4.1 NPC quote schedule
+
+Prices are integer Coin per unit. “—” means no NPC quote in that direction; it does not mean zero-cost acquisition.
+
+| Item | Player pays NPC | NPC pays player |
+| --- | ---: | ---: |
+| Wheat | 7 | 6 |
+| Corn | 8 | 7 |
+| Vegetables | 7 | 6 |
+| Tomato | 7 | 5 |
+| Cabbage | 10 | 8 |
+| Carrot | 7 | 5 |
+| Lettuce | 7 | 5 |
+| Bell pepper | 9 | 7 |
+| Pumpkin | 12 | 10 |
+| Eggs | 15 | 13 |
+| Milk | 18 | 16 |
+| Fertilizer | 5 | 3 |
+| Wood | — | 1 |
+| Bread | — | 30 |
+| Breakfast | — | 52 |
+| Soup | — | 40 |
+| Tool | — | 12 |
+| Fence | — | 10 |
+| Parts | — | 10 |
+| Furniture | — | 22 |
+| Stone | 3 | — |
+| Iron ore | 5 | — |
+| Leather | 6 | — |
+| Sugar syrup | 3 | — |
+| Animal medicine | 4 | — |
+| Pesticide | 3 | — |
+| Crop medicine | 4 | — |
+
+Crop seed prices are listed in the Farmer table below. Market-only goods include grass, fiber, flowers, herbal crops, coffee, honey, beeswax, raw manure and many processed workshop goods. A missing price is not a free input. Read the assembled candidate quote before any transaction.
+
+### 4.2 Cafe at scale
+
+The old fixed aggregate allowance of 240 Coin could be exhausted by four Chef owners using their 60-Coin allowances. The candidate replaces that fixed worldwide bottleneck with max(240, farm count × 60). This is an upper bound based on all registered farms, not the number of active Chefs or a forecast of daily spending. Per-owner and shared wallet caps, inventory, queue and cooldown rules remain.
+
+| Registered farms | Theoretical aggregate Cafe ceiling per UTC day |
+| ---: | ---: |
+| 100 | 6,000 |
+| 1,000 | 60,000 |
+| 10,000 | 600,000 |
+| 100,000 | 6,000,000 |
+| 1,000,000 | 60,000,000 |
+
+The aggregate calculation uses int64 and does not iterate over players. Local runtime checks use five synthetic Chef accounts, aggregate exhaustion, individual exhaustion, atomic failure and UTC reset; arithmetic at one million and the maximum farm count is checked separately. These are not one-million-player concurrent transaction or storage benchmarks. New accounts increase the theoretical ceiling, so onboarding abuse and activity eligibility still need review.
+
+Queue tickets do not issue or reserve Coin. Both admission and service check the same available budget; settlement revalidates after any intervening sales. A stale ticket cannot exceed the owner's remaining budget. Direct NPC service through the old public shortcut is disabled in favor of queued service.
+
+## 5. Farmer: crops, maintenance and suppliers
+
+The target is meaningful choice of crop without a single dominant fallback route. The following table reflects the assembled candidate price corrections and canonical base timers/yields. Fertilization, watering, tools, weather, soil and player needs affect actual production.
+
+| Crop | Seed cost | NPC sale/unit | Healthy base yield | Base seconds | 60-minute reference net |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Wheat | 4 | 6 | 2 | 45 | 96 |
+| Corn | 10 | 7 | 3 | 70 | 96 |
+| Vegetables | 4 | 6 | 2 | 55 | 96 |
+| Tomato | 4 | 5 | 3 | 60 | 100 |
+| Cabbage | 8 | 8 | 2 | 55 | 96 |
+| Carrot | 5 | 5 | 3 | 40 | 90 |
+| Lettuce | 2 | 5 | 2 | 35 | 96 |
+| Bell pepper | 6 | 7 | 2 | 60 | 96 |
+| Pumpkin | 12 | 10 | 2 | 80 | 96 |
+| Herbal | 5 | — | 3 | 120 | Market only |
+| Coffee | 8 | — | 3 | 180 | Market only |
+| Grass | 4 | — | 4 | 90 | Market only |
+| Flower | 5 | — | 3 | 120 | Market only |
+| Fiber | 6 | — | 3 | 140 | Market only |
+
+All nine priced crops pass the selected single-plot healthy reference gate within 10% of wheat, starting with 20 Coin, no free starter inventory, 12 ordinary purchases, 28 sale units, 240 gross cap and 15 seconds modeled overhead. This does not cover mixed crops, every paid land configuration, fertilizer timing, actual travel or all market prices. Market-only crops have no measured fallback margin; do not label them balanced.
+
+Soil defaults to fertility 70. Harvest reduces fertility by 3; fertilization adds 12 before bounds, making the net change +9 for a fertilized harvest. Fertilizer increases the base yield by one. Depleted soil below 35 without fertilizer, pests, disease and certain moisture conditions can reduce yield by one. Actual crop care is evaluated by contract state; it is not a constant one-unit penalty for all work. The maintained simulation starts at soil 30 and uses the paid allowance when fertility falls below 35. Watering and crop treatment remain distinct actions.
+
+Rancher produces compost from manure. Farmer buys it from players or the limited NPC fallback. Farmer produces grass and straw for Rancher and fiber for Craftsman; Chef consumes food ingredients including vegetables, herbs and coffee. Flower supply supports the apiary loop. No guarantee of a buyer is implied.
+
+## 6. Rancher: animal products, care and compost
+
+The reference portfolio contains one hen and one cow with shared wallet, input purchases and sale limits. Animal care, ownership, mature state, breeding locks, listing state, production capacity and stock must be validated. The following margins are before care, gas, work time and tool wear.
+
+| Route | Feed input | Healthy output | Base output timer | Direct NPC-input margin |
+| --- | --- | --- | ---: | ---: |
+| Hen | 1 corn at 8 | 2 eggs at 13 | 60s | 18 |
+| Hen | 2 wheat at 7 | 2 eggs at 13 | 60s plus low-nutrition delay | 12 |
+| Cow | 2 corn at 8 | 2 milk at 16 | 120s | 16 |
+
+Managed feed cooldown is 120 seconds for both. The model conservatively uses that interval as the route timer. Wheat feed has nutrition 85; cow grass/hay use two units with nutrition 90, straw uses three units with nutrition 75. Processed poultry/cattle feed can substitute in their actual recipes. Grass, straw and other market-only prices cannot be inferred from an NPC quote. Sick/low-quality or low-health output can fall to one, and some care states prevent feeding entirely; recurring neglected production is not a guaranteed available route.
+
+Water is collected without Coin but with cooldown and capacity. Troughs, feed, manure removal, cleanliness, health, treatment and tools create real work and demand. Manure from a paid-feed cycle can be collected once; no duplicate harvest or compost output. Compost consumes one to six manure units per batch, takes 60 seconds and produces the corresponding fertilizer units once. NPC fallback pays 3 Coin per fertilizer, with the usual limits. A player price of 4 Coin can benefit both Farmer and Rancher compared with NPC quotes.
+
+Honey and beeswax, colonies, hives, apiary land, nectar/pollen, nutrition, water, health and queen management are separate productive systems. Their market demand and margins remain to be validated; they are not included in the basic hen/cow parity result. Breeding and expansion similarly require separate economics and anti-abuse checks.
+
+## 7. Chef: meals, drinks and Cafe
+
+Chef supplies all professions with useful meals and drinks. Base free needs recovery stays available to everyone. Three kitchen slots in the free starter provide a production starting point, not a guaranteed customer count.
+
+| Basic recipe | Inputs at NPC replacement prices | NPC sale | Direct margin | Base seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Bread: 2 wheat | 14 | 30 | 16 | 45 |
+| Breakfast: wheat, egg, milk | 40 | 52 | 12 | 60 |
+| Soup: 2 vegetables, milk | 32 | 40 | 8 | 75 |
+
+These are replacement-cost margins, not realized profits. Basic commodity sales and Cafe revenue draw from the same 240 gross allowance. The Cafe also has its own 60 Coin/6-service owner budget. A high price does not guarantee demand, and a meal must actually exist in stock before settlement.
+
+The menu has 24 items. The typed price ceiling uses known replacement cost plus rounded-up 20% direct margin (minimum 2 Coin), at least the older menu ceiling, bounded by menu maximum and the 60 Coin owner budget. Bread, breakfast and soup use their basic sale ceilings. Water has zero Coin acquisition cost, not zero time cost; sandwich bread uses its sale opportunity cost. Herbal tea, coffee and honey drinks have unknown market input costs and retain their existing ceilings rather than inventing a free ingredient. All 24 menu quotes and positive known direct margins are checked in the local fixture.
+
+Purchasing ingredients from Farmer/Rancher can improve both businesses' prices. Cafe tables, kitchen tools and repairs create Craftsman demand. Food consumption by other players is the intended long-term source of demand. Actual queue activity, player customer frequency, meal selection, equipment wear and full menu profitability are not yet represented by the bread-only parity model.
+
+## 8. Craftsman: materials, equipment and services
+
+Wood can be gathered without Coin (two units per base 60-second trip, subject to actual cooldown and equipment). Reference accounting values each wood unit at its NPC sale opportunity cost of 1 Coin rather than pretending it has no value.
+
+| Basic product | Input | Sale | Opportunity-adjusted direct margin | Base craft seconds |
+| --- | --- | ---: | ---: | ---: |
+| Tool | 3 wood | 12 | 9 | 60 |
+| Fence | 2 wood | 10 | 8 | 60 |
+| Parts | 2 wood | 10 | 8 | 60 |
+| Furniture | 3 wood + 1 parts | 22 | 9 | 60 |
+
+The reference furniture margin values parts at the 10-Coin sale opportunity. Gathering, production time, stock and maintenance remain separate from direct material cost. The basic portfolio tests parts with a separate wood gathering lane and three workshop slots.
+
+Plank requires two wood; iron ingot requires two ore and one wood; cloth requires two fiber; leather strap requires leather. More advanced recipes use processed inputs to build troughs, Cafe tables and profession-specific equipment. These goods may be traded with other players; they are not assigned fictitious NPC sale prices. Farmer supplies fiber, Rancher and Chef consume equipment, and Craftsman also needs food.
+
+NFT tool ownership and remaining uses are independent of visual placement. Repair consumes a part under the actual repair path; payment for an eligible player service is a transfer rather than automatic issuance. Advanced recipe economics, repair demand, equipment replacement, installation and all paid expansion tiers require further review.
+
+## 9. Character needs and recovery
+
+The source work action reduces energy by 3, satiety by 1, hydration by 2 and happiness by 1, clamped to 0–100. Low energy, satiety or hydration can extend work time. Tool benefits and durability affect actual execution. Free recovery prevents a player without Coin or GROW from being permanently unable to play.
+
+| Free recovery action | Amount | Cooldown |
+| --- | ---: | ---: |
+| Rest | 15 energy | 15s |
+| Sleep | 60 energy | 60s |
+| Water | 35 hydration | 20s |
+| Basic meal | 20 satiety | 60s |
+
+Rest and sleep share the energy cooldown. An egg restores 30 satiety; milk restores 40 hydration and 10 satiety, consuming the item. Prepared meals have recipe-specific effects. Happiness and other needs must be represented in actual workload studies, not assumed away.
+
+A low-capital recovery path uses existing wood collection and NPC sale within the same sale units and gross allowance. It does not issue a free grant. The local fixture verifies this for all four roles. The model uses it when a primary route is cash-blocked in fixed NPC production stress, with explicit elapsed time and quotas. It may still be inadequate under simultaneous cash shortage and exhausted quota; this is an open economic risk.
+
+## 10. Player market and cross-profession incentives
+
+Player prices are voluntary. Illustrative bundles lie strictly between NPC sale and buy quotes where both exist:
+
+| Item bundle | NPC pays seller | Example player price | NPC charges buyer |
+| --- | ---: | ---: | ---: |
+| Two wheat | 12 | 13 | 14 |
+| Two corn | 14 | 15 | 16 |
+| Two eggs | 26 | 28 | 30 |
+| Two milk | 32 | 34 | 36 |
+| One fertilizer | 3 | 4 | 5 |
+
+Integer pricing makes a two-unit order useful for commodities with a one-Coin unit spread. The signed local tests used wheat, corn, eggs and fertilizer at the illustrated prices, plus one parts at 11 and one bread at 31; the milk example is arithmetic, not one of the six signed tests. Bread and parts do not have NPC acquisition quotes, so their negotiated prices do not prove a buyer-side saving.
+
+Each of the six signed orders checks the buyer debit and escrow, reserved stock, seller credit, exact inventory movement, unchanged NPC quotas and unchanged total Coin supply, and rejects delivery replay. Inputs are seeded in disposable local fixtures; this is settlement evidence, not a proof of organically produced inventory or market clearing.
+
+Orders, barter, listings, NFT ownership and repair services require actual contract authorization. The economic loop must allow buyer and seller to benefit, but not force a particular trading price, guarantee sale or treat a listing as income.
+
+## 11. Verified reference results
+
+Evidence: [run 49048782554](https://github.com/ntfound-dev/Growhaven/actions/runs/49048782554), both jobs passed; [run 49049213365](https://github.com/ntfound-dev/Growhaven/actions/runs/49049213365), signed runtime passed, unsigned public preflight timed out. The latter includes the Cafe scale change. The same four reference cases and nine crop gates passed again.
+
+### 11.1 Four-profession recurring portfolios
+
+No starter inventory credit. 60 minutes, equal starting liquid Coin; Craftsman values wood opportunity cost.
+
+| Capital | Scenario | Farmer | Rancher | Chef | Craftsman | Median | Maximum relative deviation |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | Normal | 96 | 88 | 96 | 96 | 96 | 8.33% |
+| 20 | Maintained | 88 | 81 | 90 | 84 | 86 | 5.81% |
+| 100 | Normal | 96 | 94 | 96 | 96 | 96 | 2.08% |
+| 100 | Maintained | 88 | 96 | 90 | 84 | 89 | 7.87% |
+
+All four cases pass the explicit maximum 10% median-deviation gate. Normal Craftsman cash flow before wood opportunity cost is 120; maintained is 108. Its adjusted values are 96 and 84 respectively. Do not present those adjusted values as exact on-chain wallet deltas.
+
+### 11.2 Adverse cases — not passed as parity
+
+| Capital | Scenario, 60 minutes | Farmer | Rancher | Chef | Craftsman adjusted |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 20 | Hypothetical market shock | 42 | 50 | −18 | 75 |
+| 100 | Hypothetical market shock | 42 | 46 | 12 | 75 |
+| 20 | Sustained degraded NPC production | 12 | 21 | 90 | 84 |
+| 100 | Sustained degraded NPC production | 12 | 12 | 90 | 84 |
+
+The market shock assumes 80% sell-through and a 20% input price increase; actual NPC prices are fixed by contract. The degraded-production scenario holds NPC prices fixed and reduces crop/animal yield by one while assuming extra care costs and overhead. It does not model the full possible failure to feed or produce under severe neglect. These scenarios are reported, not forced to meet equality. They show risks that remain: low-capital Chef can lose money, while severe Farmer and Rancher degradation substantially reduces income.
+
+### 11.3 Short-session limitations
+
+| Capital | Scenario, 10 minutes | Farmer | Rancher | Chef | Craftsman adjusted |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 20 | Normal | 80 | 88 | 96 | 48 |
+| 20 | Maintained | 59 | 81 | 90 | 35 |
+| 100 | Normal | 80 | 94 | 96 | 48 |
+| 100 | Maintained | 59 | 96 | 90 | 35 |
+
+The 60-minute gate cannot establish equal short-session income or active effort. Craftsman is especially sensitive to acquisition and production time. The daily caps also mean the 60-minute result cannot be multiplied by every hour of the day.
+
+### 11.4 Method and reproducibility
+
+[Sequential reference model](../../tools/tests/contracts/gno/economy-reference.py) and [parallel portfolio model](../../tools/tests/contracts/gno/economy-starter.py) consume exact quote strings from the disposable VM. The signed [integration runner](../../tools/tests/contracts/gno/v015-onboarding-local.sh) collects prices, limits, timers and starter snapshots.
+
+The portfolio models one plot, one hen and one cow, three kitchen slots and three workshop slots plus wood gathering. Normal overhead is 15 seconds per job, adverse or maintained overhead 30 seconds. Adverse/maintained care is modeled at one Coin per job where applicable, not a complete contract care bill. The maintained Farmer scenario starts at fertility 30 with paid fertilizer below 35 and its independent allowance. Other maintained routes assume healthy output. Timers can overlap, but simulated actions share one clock. Unsold stock has no cash credit. Model checks cash conservation, purchase/sale limits, gross cap and nonnegative inventory.
+
+CI artifacts contain the exact quote TSV, reference JSON, portfolio JSON and release manifest. Reproduce from the matching source revision rather than copying old prices into a new scenario. The assertions specifically cover healthy one-plot crop margins and selected 60-minute profession portfolios, not all recipes, market behavior, paid upgrades, gas or durability. A changed gate must be justified as a design decision, never silently loosened.
+
+## 12. Read API and integration
+
+| Read | Purpose |
+| --- | --- |
+| `NPCQuote(item)` | NPC purchase and sale price |
+| `NPCQuota(owner)` | Existing general purchase/sale unit allowance and UTC reset |
+| `NPCFertilizerQuota(owner)` | Separate paid Farmer allowance, remainder and UTC reset |
+| `NPCDailyCoinBudget(owner)` | Shared gross cap, earned, remaining and UTC reset |
+| `NPCEconomyExposure()` | Bounded commodity exposure diagnostic |
+| `EconomySupplyAudit()` | Coin issuance, spending and conversion/recycling accounting |
+| `FarmerEconomyQuote(item)` | Seed cost, sale quote, base yield and duration |
+| `RancherEconomyQuote(kind,feed)` | Feed quantity/cost, sale quote, healthy output and feed interval |
+| `CafeEconomyQuote(item)` | Ingredient reference cost and NPC ceiling |
+| `CraftsmanEconomyQuote(item)` | Reference material opportunity cost, sale quote, output and timer |
+| `CafeDemand()` | Existing response shape with revised aggregate remaining |
+| `CropTerms(item)` | Seed, transaction prices, base timer and yield |
+| `ProfessionEarnings(owner)` | Existing profession earnings/operating cash diagnostic |
+
+The selected quotes use versioned read strings, and unavailable prices are explicit. Not every advanced recipe is covered by the existing diagnostic functions; consult canonical recipe terms. UI must use the final verified realm's price and quota reads instead of stale hardcoded values. It must distinguish spendable Coin, escrow and gross NPC quota. Do not expose numeric error codes as player-facing language. Client changes are separate from this SC work.
+
+## 13. GROW, rewards and application revenue
+
+The economic agreement preserves the nine allocations: Player Rewards 40M, Public Presale 10M, Founder & Developer 10M, Liquidity 10M, Private Investor 10M, Marketing 5M, Treasury 5M, Partnership 5M, Airdrop 5M. Total 100M GROW, six decimals, no additional minting under the target policy.
+
+The separate unsigned token candidate `grow_v0_1_5_5` passes its dedicated local invariant suite ([run 49044202450](https://github.com/ntfound-dev/Growhaven/actions/runs/49044202450)). Its existing 60-season reward accounting, reserve custody and vesting checks are not the final adaptive reward design. Founder/developer and investor have zero TGE, 12-month cliff and 36-month linear vesting in the candidate; investor round-specific start dates remain unimplemented. Airdrop is a locked 5M reserve, not an active claim. Existing immutable token balances are unchanged. External Coin settlement in the new token is deliberately disabled until dependency integration and rollback verification.
+
+Conversion must consume exact approved Coin and transfer already funded GROW in the same transaction, with grant eligibility, wallet and season limits and replay protection. No unlimited exchange, guaranteed token price or assumed reverse conversion. Referral eligibility should reflect genuine player activity and independent evidence; duplicate accounts, paid stock or pack ownership must not substitute for activity. Preserve the verified referral claim and review constraints.
+
+The approved surplus policy is separate from gameplay: eligible net operating surplus after obligations, costs and reserves is allocated 60% buyback/burn, 20% additional development and operations, 10% liquidity and 10% community, zero direct founder profit distribution under that policy. This is a planned financial policy, not deployed automated accounting. Restricted funding, user escrow and gross volume are not eligible revenue. Do not publish private projections, individual allocations or internal compensation arrangements in this repository. See the full [tokenomics policy](../tokenomics.md) for distribution, campaign reserves and implementation status.
+
+## 14. Remaining gates — do not drop on handoff
+
+| Area | State and completion condition |
+| --- | --- |
+| Basic healthy and maintained profession references | Passed at capital 20/100 and 60 minutes. Keep regression gate. |
+| Nine NPC-priced crops | Passed selected single-plot reference. |
+| Signed P2P matrix | Six orders passed; add end-to-end produced-stock and actual demand tests. |
+| Cafe population scaling | Signed runtime passed; public preflight for this exact revision timed out. |
+| Short sessions and adverse economics | Unresolved; measure recovery at depleted capital, quota exhaustion, mixed routes, per-action time and complete care. |
+| Complete profession economy | Validate all feed/bee routes, 24 Chef menu margins including market-only inputs, workshop advanced recipes, tool repair/decay and property/paid-pack progression. |
+| Interdependence and demand | Simulate balanced/unbalanced populations, market shortages, buyer consumption, inventory turnover, price changes and NPC fallback incentives. |
+| Coin monetary integrity | Reconcile every faucet, sink, escrow, refunds, reward limits, grants and conversion; audit direct ledger mutations and multi-wallet/Sybil incentives. |
+| Large-world performance | Separate runtime benchmarks for realistic 1k/10k/100k/1M workloads, gas/storage and state growth. Arithmetic-only Cafe checks are not load evidence. |
+| GROW tokenomics | Nine-pool local invariants passed. Implement and audit campaign claims, adaptive rewards, round-specific vesting and approved staking/burn/treasury mechanisms as applicable; integrate new World/Market dependency. |
+| Public testnet and mainnet | Verify current namespaces, signer, chain ID, exact source hashes, dependencies, authorization, funding, fees, receipts and settlement. Do not broadcast an incomplete manifest. |
+| Frontend | Independently maintained; after approved deployment, bind exact verified quote/realm reads, preserve manual paid approval and authorized auto-sign, test actual player flows. |
+
+No phase is complete merely because a preceding reference test passes. Maintain this document when parameters or release evidence change; preserve past numbers in the contract history and distinguish implemented, tested, proposed and deployed states. Do not shorten the validation methods, limitations or economic invariants into an unsupported completion claim.
+
+## 15. Source and release record
+
+- [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).
+- [World profession rules](../../contracts/gno/world/profession.gno), [production](../../contracts/gno/world/production.gno), [Farmer](../../contracts/gno/world/v01-farmer.gno), [managed livestock](../../contracts/gno/world/v01-ranch-care.gno), [compost](../../contracts/gno/world/v01-compost.gno), [kitchen](../../contracts/gno/world/v01-kitchen.gno), [Cafe](../../contracts/gno/world/v01-cafe.gno), [workshop](../../contracts/gno/world/v01-workshop.gno), [needs](../../contracts/gno/world/needs.gno), [Coin accounting](../../contracts/gno/world/continuation.gno) and [Coin orders](../../contracts/gno/world/market.gno).
+- [Nine-pool allocation source](../../contracts/gno/tokenomics/allocations.gno), [token assembler](../../tools/release/prepare/prepare-tokenomics-release.py).
+- [Economy and onboarding workflow](../../.github/workflows/v015-onboarding.yml), [Tokenomics workflow](../../.github/workflows/tokenomics.yml).
+- [49048037516](https://github.com/ntfound-dev/Growhaven/actions/runs/49048037516): maintenance quota, crop inventory and six P2P orders passed; previous milk/crop prices.
+- [49048782554](https://github.com/ntfound-dev/Growhaven/actions/runs/49048782554): current crop/milk calibration and both parity jobs passed.
+- [49049213365](https://github.com/ntfound-dev/Growhaven/actions/runs/49049213365): signed runtime with Cafe scaling passed; unsigned preflight failed after bounded Onyx RPC status timeout. No public source absence or deployment proof inferred.
+- [49044202450](https://github.com/ntfound-dev/Growhaven/actions/runs/49044202450): dedicated nine-pool token candidate local tests passed; no public activation.
+
+The contract builders emit unsigned development manifests with broadcast_authorized=false. The release label does not prove deployment. Frontend and historical release references remain separate.

@@ -140,7 +140,28 @@ def report(q, portfolio):
             for price in prices:
                 for outage in (0, 3):
                     cases.append(replay(q, rows, capital, 7, price, scenario != "reference", outage))
-    return dict(scope="seven daily 60-minute reference baskets, post-production food allocation",
+    # Distinguish voluntary trade incentives from the displacement model.
+    # A Chef with NPC acquisition quota exhausted can still buy a bundle
+    # from a Farmer, produce and sell additional food. Positive direct
+    # margin is not proof that time, capacity or remaining NPC sale quotas
+    # make this route optimal.
+    _, wheat_sale, _, _ = q["farmer"]
+    wheat_npc_bundle = bread_cost
+    wheat_player_bundle = (2*wheat_sale + wheat_npc_bundle)//2
+    assert 2*wheat_sale < wheat_player_bundle < wheat_npc_bundle
+    incentives = [dict(player_bread_price=p, wheat_player_bundle=wheat_player_bundle,
+                       farmer_gain_vs_npc=wheat_player_bundle-2*wheat_sale,
+                       chef_input_saving=wheat_npc_bundle-wheat_player_bundle,
+                       chef_direct_p2p_margin=p-wheat_player_bundle,
+                       chef_npc_margin=npc_price-wheat_npc_bundle,
+                       npc_bread_sale_advantage=npc_price-p) for p in prices]
+    from statistics import median
+    for case in cases:
+        values=list(case["opportunity_adjusted"].values())
+        midpoint=median(values)
+        case["median"]=midpoint
+        case["max_relative_gap"]=max(abs(n-midpoint)/midpoint for n in values) if midpoint>0 else None
+    return dict(scope="seven daily 60-minute reference baskets, post-production food allocation",trade_incentives=incentives,
                 assumptions=[
                     "one player per profession; daily replay only with starting reference capital and satiety >= normal threshold",
                     "daily NPC quotas reset; no starter stock credit, no unsold goods carried forward, no other players or off-chain balances",
@@ -164,4 +185,6 @@ if __name__ == "__main__":
               "net",case["opportunity_adjusted"],"food",case["food_spent"],
               "chef_own",case["chef_own"],"missed",case["missed_meal_days"],
               "deferred",case["deferred_production_days"])
+    for incentive in data["trade_incentives"]:
+        print("FOOD TRADE INCENTIVE",incentive)
     print("PASS food-market accounting diagnostic; full economic parity remains unverified")

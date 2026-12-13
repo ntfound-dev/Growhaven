@@ -348,6 +348,25 @@ The previous food-free reference comparison is insufficient for the owner's requ
 
 The preceding run 49053019726 passed public read-only preflight but failed before the signed runtime tests: local package storage required 100225200ugnot for 1002252 bytes, exceeding the default 100000000ugnot ceiling. Pinned gnodev v1.8.1-rc.1 supports a per-package deposit query in `-paths`. The disposable localhost test node now uses an explicit 150000000ugnot ceiling for the World package only; this does not modify public parameters, production source or real funds. No test assertions are removed. Mainnet storage and gas must still be measured and approved separately, excluding local-only test fixtures. Verification of the new run is pending.
 
+### 14.4 Food affordability evidence and actual supply-chain integration
+
+Run [49054583702](https://github.com/ntfound-dev/Growhaven/actions/runs/49054583702) passed both signed runtime and unsigned preflight. The local storage ceiling correction worked, the all-role emergency food assertions passed, and the seven-day diagnostic ran. Current selected maintained results (opportunity-adjusted Coin after food, one hour per day, no Chef outage):
+
+| Initial capital | Voluntary bread price | Farmer | Rancher | Chef | Craftsman |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | 16 | 488 | 487 | 290 | 476 |
+| 20 | 22 | 440 | 457 | 410 | 434 |
+| 20 | 30 | 376 | 417 | 570 | 378 |
+| 100 | 16 | 488 | 608 | 304 | 476 |
+| 100 | 22 | 440 | 584 | 418 | 434 |
+| 100 | 30 | 376 | 552 | 570 | 378 |
+
+At 20 capital and 22 price, maximum median deviation is about 6.18%; at 100 capital and 22 price it is about 33.64%. Chef outages every third day caused missed meals and deferred production. These results do not support a fixed 22-Coin mandatory price, and no new price rule is introduced. The model continues to omit actual intra-day food timing and all other market materials.
+
+The price incentive is important: the NPC pays 30 for bread, so voluntary sales at 22 displace eight Coin of potential gross revenue if the NPC channel is still available. However, the NPC acquisition quota is finite. Two wheat can be traded for 13 Coin (Farmer receives one more than NPC sale; Chef saves one versus NPC purchase). A bread produced from those two wheat and sold to a player for 22 has a positive direct margin of nine Coin before work, care, self-consumption, gas and equipment. This is an incremental option, not evidence that Chef will prefer P2P sales while an alternative NPC sale remains available. The food diagnostic now reports these incentives and median deviations explicitly.
+
+The signed fixture is extended beyond seeded order stocks: it exhausts Chef's actual NPC purchase quota, checks rejection of an additional NPC buy, harvests real wheat from Farmer's plot, settles an additional wheat order, starts and collects four actual bread jobs, then executes three 22-Coin Cafe takeaway purchases and consumption by Farmer/Rancher/Craftsman and Chef's own consumption. It checks stock deltas, no P2P quota use, exact satiety restoration and unchanged Coin supply after the initial NPC purchase. The test accounts are locally funded and may have paid-pack facilities; it is not proof of starting-wallet affordability or all goods provenance, nor a live demand benchmark. The new test requires CI validation. Continue with a chronological low-capital market model, price and quota opportunity review, real care/tool costs and population imbalance rather than repeatedly changing NPC prices against a single ideal basket.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

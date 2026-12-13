@@ -1019,4 +1019,78 @@ PY
  trade c d parts 1 11
  trade d c bread 1 31
  echo "PASS signed four-profession trade matrix without extra Coin issuance"
+
+ # Actual production and consumption chain, after the accounting matrix.
+ # Existing wallets are locally funded and may have paid-pack facilities.
+ # Do not credit these as free-starter affordability evidence.
+ qty(){ local version balance locked stock bought sold reserved; IFS='|' read -r version balance locked stock bought sold reserved <<<"$(snap "$1" "$2")"; [[ "$version" == v1 ]]; printf '%s\n' "$stock"; }
+ satiety(){ query "$world.Needs(\"$1\")" | grep -oE 'v1\|[0-9]+,[0-9]+,[0-9]+' | cut -d, -f2; }
+ # Saturate the existing general NPC acquisition allowance; P2P sourcing
+ # must still be permitted. The NPC purchase remains a real Coin sink.
+ IFS='|' read -r version remaining_buy remaining_sale reset <<<"$(quote quota "NPCQuota(\"$c\")" | cut -f2)"
+ if (( remaining_buy > 0 )); then
+  tx c "$world" BuySupply -args wheat -args "$remaining_buy"
+ fi
+ deny 'NPC supply limit or invalid item' c "$world" BuySupply -args wheat -args 1
+ supply="$(query "$world.CoinSupply()")"
+ harvested_before="$(qty "$a" wheat)"
+ tx a "$world" PlantLandCrop -args 0 -args wheat
+ tx a "$world" Water -args 0
+ sleep 60
+ tx a "$world" HarvestWheatWithStraw -args 0
+ harvested_after="$(qty "$a" wheat)"
+ (( harvested_after - harvested_before >= 2 ))
+ [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+ trade c a wheat 2 13
+ # Four real bread jobs: three parallel slots, then one more job.
+ wheat_before="$(qty "$c" wheat)"
+ bread_before="$(qty "$c" bread)"
+ for slot in 0 1 2; do tx c "$world" StartRecipe -args "$slot" -args bread; done
+ sleep 60
+ for slot in 0 1 2; do tx c "$world" FinishMeal -args "$slot"; done
+ tx c "$world" StartRecipe -args 0 -args bread
+ sleep 60
+ tx c "$world" FinishMeal -args 0
+ [[ "$(qty "$c" wheat)" == "$((wheat_before-8))" && "$(qty "$c" bread)" == "$((bread_before+4))" ]]
+ tx c "$world" SetCafeMenu -args bread -args 22
+ tx c "$world" SetCafeOpen -args true
+ for key in a b d; do
+  owner="${!key}"
+  b0="$(snap "$owner" bread)"; s0="$(snap "$c" bread)"
+  hungry="$(satiety "$owner")"
+  (( hungry < 100 ))
+  tx "$key" "$world" BuyCafeMeal -args "$c" -args bread -args 22
+  b1="$(snap "$owner" bread)"; s1="$(snap "$c" bread)"
+  tx "$key" "$world" EatFood -args bread
+  b2="$(snap "$owner" bread)"
+  full="$(satiety "$owner")"
+  python3 - "$b0" "$b1" "$b2" "$s0" "$s1" "$hungry" "$full" <<'PY'
+import sys
+def values(raw):
+    v=raw.split("|")
+    assert v[0]=="v1" and len(v)==7,raw
+    return list(map(int,v[1:]))
+b0,b1,b2,s0,s1=map(values,sys.argv[1:6])
+hungry,full=map(int,sys.argv[6:])
+assert [y-x for x,y in zip(b0,b1)]==[-22,0,1,0,0,0]
+assert [y-x for x,y in zip(b0,b2)]==[-22,0,0,0,0,0]
+assert [y-x for x,y in zip(s0,s1)]==[22,0,-1,0,0,0]
+assert full==min(100,hungry+30)
+PY
+ done
+ own_before="$(snap "$c" bread)"
+ hungry="$(satiety "$c")"
+ (( hungry < 100 ))
+ tx c "$world" EatFood -args bread
+ own_after="$(snap "$c" bread)"
+ full="$(satiety "$c")"
+ python3 - "$own_before" "$own_after" "$hungry" "$full" <<'PY'
+import sys
+a,b=[list(map(int,s.split("|")[1:])) for s in sys.argv[1:3]]
+assert [y-x for x,y in zip(a,b)]==[0,0,-1,0,0,0]
+assert int(sys.argv[4])==min(100,int(sys.argv[3])+30)
+PY
+ [[ "$(qty "$c" bread)" == "$bread_before" ]]
+ [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
+ echo "PASS actual wheat harvest, P2P input after exhausted NPC quota, four bread jobs and all-role food consumption"
 fi

@@ -45,6 +45,13 @@ func LocalEstateSlot(owner address,kind string,slot int)string{
 }
 var localRewardClockOffset int64
 func LocalRewardNextDay(cur realm){_=growSettlementWallet(cur);localRewardClockOffset=86400}
+func LocalStakeActivate(cur realm){
+ owner:=growSettlementWallet(cur);p:=readGrowStake(owner)
+ if p.amount==0{panic("missing fixture stake")}
+ p.started=time.Now().Unix()-stakeWarmupSeconds-1
+ p.unlock=p.started+stakeLockSeconds
+ growStakes.Set(string(owner),p)
+}
 func LocalStakeMature(cur realm){
  owner:=growSettlementWallet(cur);p:=readGrowStake(owner)
  if p.amount==0{panic("missing fixture stake")}
@@ -159,9 +166,9 @@ tx b "$grow" Approve -args "$actor" -args 2000000
 tx b "$world" CreateGrowOrder -args wheat -args 1 -args 2000000 -args 600 -args false
 custody 'v1|5000000|2000000|10000000|17000000|0'
 deny 'GROW order cancellation unavailable' a "$world" CancelGrowOrder -args 1
-tx a "$world" LocalStakeMature
+tx a "$world" LocalStakeActivate
 state="$(query "$world.GrowStakeState(\"$a\")")"
-unlock="$(sed -nE 's/.*v1\|10000000\|[0-9]+\|([0-9]+)\|true\|true".*/\1/p' <<<"$state")"
+unlock="$(sed -nE 's/.*v1\|10000000\|[0-9]+\|([0-9]+)\|true\|false".*/\1/p' <<<"$state")"
 [[ "$unlock" =~ ^[0-9]+$ ]]
 # Signed reward tests: same-day completion evidence is a local fixture;
 # actual public quest entrypoints, stake state, budgets and replay guards run.
@@ -350,7 +357,15 @@ custody 'v1|5000000|2000000|10000000|17000000|0'
 same "$world.GrowStakeCoinPolicy()" "v1|1|"
 query "$world.GrowStakeCoinPolicy()" | grep -Eq 'v1\|1\|[0-9]+\|1"'
 query "$world.DailyRewardRecycleState()" | grep -Eq 'v1\|0\|1\|[0-9]+\|[0-9]+"'
+same "$world.GrowStakeBonusState(\"$a\")" "v1|$day|1|true|false"
+same "$world.GrowStakeBonusByProfession()" 'v1|1|0|0|0'
 echo "PASS signed recycled stake Coin and energy bonus, unstaked fallback, shared replay guard and exact Coin issuance"
+deny 'stake withdrawal unavailable' a "$world" UnstakeGROW -args 10000000 -args "$unlock"
+tx a "$world" LocalStakeMature
+state="$(query "$world.GrowStakeState(\"$a\")")"
+unlock="$(sed -nE 's/.*v1\|10000000\|[0-9]+\|([0-9]+)\|false\|true".*/\1/p' <<<"$state")"
+[[ "$unlock" =~ ^[0-9]+$ ]]
+same "$world.GrowStakeBonusState(\"$a\")" "v1|$day|1|false|true"
 deny 'stake withdrawal unavailable' a "$world" UnstakeGROW -args 9999999 -args "$unlock"
 tx a "$world" UnstakeGROW -args 10000000 -args "$unlock"
 custody 'v1|5000000|2000000|0|7000000|0'

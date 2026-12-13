@@ -94,7 +94,10 @@ func TestUnifiedStakePolicy(t *testing.T){
  start:=int64(100000)
  p:=growStakePosition{amount:stakeMinimum,started:start,unlock:start+stakeLockSeconds}
  if stakeEligible(p,start+stakeWarmupSeconds-1)||!stakeEligible(p,start+stakeWarmupSeconds){t.Fatal("stake warmup")}
- if stakeWithdrawReady(p,p.unlock-1)||!stakeWithdrawReady(p,p.unlock){t.Fatal("withdraw lock")}
+ if !stakeEligible(p,p.unlock-1)||stakeEligible(p,p.unlock)||stakeEligible(p,p.unlock+1){t.Fatal("bonus expires at unlock")}
+ if stakeWithdrawReady(p,p.unlock-1)||!stakeWithdrawReady(p,p.unlock)||!stakeWithdrawReady(p,p.unlock+100*86400){t.Fatal("withdraw lock")}
+ invalid:=growStakePosition{amount:stakeMinimum,started:9223372036854775807,unlock:1}
+ if stakeEligible(invalid,invalid.unlock)||stakeWithdrawReady(invalid,invalid.unlock){t.Fatal("invalid stake clock")}
  if stakeEligible(growStakePosition{},p.unlock)||stakeWithdrawReady(growStakePosition{},p.unlock){t.Fatal("empty stake")}
  p.amount=stakeMinimum-1;if stakeEligible(p,p.unlock){t.Fatal("minimum stake")}
  liabilityLimit:=growSettlementMaxOrderLiability
@@ -127,6 +130,30 @@ func TestUnifiedStakePolicy(t *testing.T){
  if dailyRewardCeiling(day)+stakeDailyCeiling!=maxDailyRewardPaid||dailyRewardCeiling(day+1)!=dailyRewardCeiling(day){t.Fatal("fixed ceiling")}
  stakeBonusPaid=0;f.coins=maxBalance
  if stakeCoinAvailable(f,now){t.Fatal("bonus balance limit")}
+ // Exercise the existing bonus helper for each permanent profession.
+ owner:=address("g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v")
+ other:=address("g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec")
+ oldPosition:=readGrowStake(owner);oldIssued,oldRoles:=issuedCoin,stakeBonusByRole
+ defer func(){growStakes.Set(string(owner),oldPosition);issuedCoin=oldIssued;stakeBonusByRole=oldRoles}()
+ spentCoin=10000;convertedCoin=0;stakeRecycled=0;stakeBonusPaid=0
+ for i,role:=range []string{"Farmer","Rancher","Chef","Craftsman"}{
+  f:=&farm{profession:role,coins:20,energy:50,dailyQuestDay:day}
+  f.v013.rankingOwner=owner
+  expiredNow:=stakeLockSeconds+100000
+  growStakes.Set(string(owner),growStakePosition{amount:stakeMinimum,started:100000,unlock:expiredNow})
+  f.dailyQuestDay=expiredNow/86400+1
+  applyStakeDailyBonus(owner,f,expiredNow)
+  if f.coins!=20||f.energy!=50||f.v013.stakeBonusDay!=0{t.Fatal("expired stake paid")}
+  f.dailyQuestDay=day
+  start:=now-stakeWarmupSeconds
+  growStakes.Set(string(owner),growStakePosition{amount:stakeMinimum,started:start,unlock:start+stakeLockSeconds})
+  applyStakeDailyBonus(other,f,now)
+  if f.coins!=20||f.energy!=50{t.Fatal("wrong wallet bonus")}
+  applyStakeDailyBonus(owner,f,now)
+  applyStakeDailyBonus(owner,f,now)
+  if f.coins!=21||f.energy!=53||f.v013.stakeCoinPaid!=1||stakeBonusByRole[i+1]!=oldRoles[i+1]+1{t.Fatal("profession bonus and replay")}
+ }
+ if issuedCoin!=oldIssued+4||stakeRecycled!=4||stakeBonusPaid!=4{t.Fatal("bonus conservation")}
 }
 
 func TestUnifiedFairAllocation(t *testing.T){

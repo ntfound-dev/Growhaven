@@ -249,7 +249,7 @@ def build(dst):
             'f:=requireFarm(owner);must(completeQuest(f,kind,now));if kind=="daily"{applyStakeDailyBonus(owner,f,now)};if kind=="community"')
         merged["player-state.gno"] = exactly(
             merged["player-state.gno"], " dailyNPC dailyNPCState",
-            " dailyNPC dailyNPCState\n stakeBonusDay int64")
+            " dailyNPC dailyNPCState\n stakeBonusDay int64\n stakeCoinPaid int64")
         merged["continuation.gno"] = exactly(
             merged["continuation.gno"],
             "reward,paid,base,ceiling:=3,questPaid,questDailyBudget,maxDailyRewardPaid",

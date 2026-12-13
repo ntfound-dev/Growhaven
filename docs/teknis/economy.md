@@ -698,6 +698,23 @@ Use explicit task quantity, expiry, profession, input provenance or verified com
 
 **Mainnet validation scope.** Test 100/1000/10000/100000 players over 30/90/180/365 days in a separate deterministic simulation before a final parameter decision. Include uneven role populations, 20% and full participation, inactive/empty markets, free vs upgraded equipment, actual NFT trait effects, unstaked vs staked players, task demand and settlement, consumption and working capital, treasury depletion and attempted multi-account farming. Measure per-role net Coin after costs, missed meals/tasks, time and capital invested, total Coin issued/spent, stock and unsold output, GROW custody/reward liabilities and conversion coverage. Compare equal investment groups rather than requiring an upgraded player to earn exactly the same as a new player; preserve viable progression for unstaked free players. No claim of completed long-horizon simulation or mainnet readiness. Establish explicit release gates and choose bonus caps from results, not speculative percentages.
 
+### 14.34 Mainnet aggregate sensitivity: NFT, stake and NPC task budgets
+
+Added economy-mainnet-sensitivity.mjs; 96 deterministic scenarios (four population/horizon pairs, three role distributions, two activity levels, four hypothetical bonus combinations). Executed the same model in the development session using the four maintained recurring capital-100 portfolio rows from signed artifact 16652669513. The script accepts the original portfolio JSON. Each active player repeats a fixed healthy one-hour daily basket, has one modeled meal demand, and half of active players are hypothetically enhanced. NFT sensitivity discounts only actual material expense by 5% or 10% (integer per player), NOT an implemented trait; this intentionally exposes the disadvantage for wood-gathering Craftsman whose baseline has zero material cash expense. Stake sensitivity adds one Coin to the existing three-Coin daily task for enhanced players, within the existing 100-Coin base and 25% eligible spending recycling budget and 3M daily ceiling. Task eligibility is assumed for every active worker, not a verified cross-profession task. The aggregate budget allocator is not a per-wallet claim implementation. P2P substitutes existing wheat, bread and optional parts transactions; it does not create output or Coin. One fixed meal daily is a demand proxy, not satiety, chronological liquidity or complete cost modeling. No GROW stake principal or reward funding is assumed.
+
+Selected 100,000-player, 365-day, full participation scenarios; role order Farmer/Rancher/Chef/Craftsman:
+
+| Role mix % | NFT discount / stake bonus | Adjusted Coin/player/day | Max median gap | Net Coin added | Missed modeled meals |
+| --- | --- | --- | ---: | ---: | ---: |
+| 25/25/25/25 | 0% / +0 | 75.00/75.90/45.00/65.10 | 35.76% | 2600625000 | 0 |
+| 25/25/25/25 | 5% / +1 | 77.00/77.90/47.50/65.60 | 33.38% | 2664500000 | 0 |
+| 60/20/10/10 | 0% / +0 | 79.78/85.68/29.00/74.98 | 62.52% | 2839700000 | 14600000 |
+| 60/20/10/10 | 5% / +1 | 81.78/87.68/31.50/75.48 | 59.94% | 2909050000 | 14600000 |
+| 40/30/5/25 | 0% / +0 | 85.96/92.11/29.00/81.33 | 65.33% | 3277700000 | 25550000 |
+| 40/30/5/25 | 5% / +1 | 87.96/94.11/31.50/81.83 | 62.90% | 3337925000 | 25550000 |
+
+All 96 cases conserve aggregate Coin and bound daily recycling. These are sensitivity calculations, not forecasts, and omit per-wallet starting liquidity, stock carry, gas, full consumption, NFT capacity, task provenance, staking custody and actual market demand. Conversion ceiling is the existing 100 GROW per fixed 30-day epoch, 1 GROW per wallet; at most 100 fully capped wallets per epoch, and no payout without funding. The horizon estimate assumes an epoch-aligned start and replenishment, not guaranteed redemption. Do not choose bonus percentages or deploy from this diagnostic. Next implement actual task evidence and bounded profession-specific productive traits, then staking custody with separate liability accounting; signed tests and chronological market simulation remain required.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

@@ -90,6 +90,17 @@ func npcCoinEarned(f *farm,now int64)int{
  if f.cafe.day==now/86400+1{earned+=f.cafe.npcRevenue}
  return earned
 }
+// Shared admission/payment budget check. Queue tickets do not reserve funds;
+// service always revalidates the current budget before issuing Coin.
+func cafeNPCBudgetAvailable(f *farm,price int,now int64)bool{
+ if price<=0||price>npcCoinRemaining(f,now)||f.coins+f.locked>maxBalance-price{return false}
+ day:=now/86400+1
+ count,revenue:=0,0
+ if f.cafe.day==day{count=f.cafe.npcCount;revenue=f.cafe.npcRevenue}
+ paid:=0
+ if cafeBudgetDay==day{paid=cafeBudgetPaid}
+ return count<cafeNPCDailyLimit&&price<=cafeNPCDailyCoinLimit-revenue&&price<=cafeGlobalDailyBudget-paid
+}
 func npcCoinRemaining(f *farm,now int64)int{
  remaining:=npcDailyCoinLimit-npcCoinEarned(f,now)
  if remaining<0{return 0}

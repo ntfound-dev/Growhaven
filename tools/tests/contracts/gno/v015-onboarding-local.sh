@@ -132,6 +132,28 @@ func LocalTestNPCEconomy(cur realm){
  if serveCafeNPC(g,"bread",32,86400)!=""||npcCoinRemaining(g,86400)!=208{panic("Cafe first budget")}
  if sellProduce(g,"breakfast",5,86401)!="NPC daily Coin budget exceeded"||g.breakfast!=6||g.coins!=32{panic("Cafe first rejection")}
  if sellProduce(g,"breakfast",4,86401)!=""||g.coins!=240||npcCoinRemaining(g,86401)!=0{panic("Cafe first exact cap")}
+ // Admission cannot promise an already-unpayable ticket. A pending ticket
+ // is still unpaid and must be revalidated if another sale spends the cap.
+ q:=&farm{profession:"Chef",bread:3,breakfast:5}
+ q.cafe.open=true;q.cafe.prices[cafeItemIndex("bread")]=32
+ ticket,err:=queueCafeNPC(q,"bread",32,172800)
+ if err!=""||ticket<=0||q.coins!=0||q.bread!=3{panic("queue must not issue Coin")}
+ if sellProduce(q,"breakfast",4,172801)!=""||sellProduce(q,"bread",1,172801)!=""{panic("intervening commodity sale")}
+ beforeIssued:=issuedCoin
+ if serveCafeTicket(q,ticket,172830)==""||q.bread!=2||q.coins!=240||issuedCoin!=beforeIssued{panic("stale queued budget must reject atomically")}
+ beforeSequence:=q.cafe.seatSequence
+ if _,err:=queueCafeNPC(q,"bread",32,172900);err==""||q.cafe.seatSequence!=beforeSequence{panic("exhausted budget queue")}
+ // Common no-Coin recovery uses the existing wood action and NPC sale.
+ // There is no additional grant, nor bypass of existing cooldown or quotas.
+ oldSpent:=spentCoin
+ defer func(){spentCoin=oldSpent}()
+ for _,role:=range []string{"Farmer","Rancher","Chef","Craftsman"}{
+  recovery:=&farm{profession:role,energy:100,satiety:100,hydration:100,happiness:100}
+  beforeIssued=issuedCoin
+  if gatherWood(recovery,200000)!=""||recovery.wood!=2||gatherWood(recovery,200000)==""{panic("wood recovery cooldown: "+role)}
+  if issuedCoin!=beforeIssued||sellProduce(recovery,"wood",2,200000)!=""||recovery.coins!=2||recovery.wood!=0||issuedCoin!=beforeIssued+2||npcCoinRemaining(recovery,200000)!=238{panic("wood recovery accounting: "+role)}
+ }
+
  // All 24 canonical dishes: known reference costs must have a positive
  // ingredient margin at the NPC ceiling. Unknown market-only inputs stay
  // explicit, never free. Existing daily and global caps remain unchanged.

@@ -524,6 +524,21 @@ Run [49064112875](https://github.com/ntfound-dev/Growhaven/actions/runs/49064112
 
 The revised fixture explicitly rejects that sale and checks unchanged stock, balance, and Coin supply. It then settles a real two-egg Chef order at 28 Coin, between the NPC sale value 26 and purchase cost 30. Both sides improve their reference price by two Coin, without minting Coin. Rancher cash moves 28 to 56, Chef 56 to 28. After the 38-Coin hive/colony purchase, six-Coin flower order and eight-Coin honey order, expected balances are Rancher 20, Chef 20, Farmer 7, Craftsman 29. Farmer flower growth and the second hen production wait now overlap on separate wallets; both contract timers are preserved. The new price is an illustrative voluntary order, not a default price. Existing NPC cap, production, safety assertions and deployment rules are unchanged. The corrected apiary continuation remains pending signed CI; do not mark it passed yet.
 
+### 14.18 Quota-reserved parallel production comparison
+
+Executed economy-parallel.py locally against the original signed quote artifact 16652669513, with the previously executed Craftsman pipeline. This comparison reserves the projected NPC sale units and gross of pending batches before starting another batch. It prevents quota overcommit in the model, without prohibiting voluntary stock production in the real contract. One Farmer plot, one hen and cow with a fixed mixed basket (up to three jobs each), three Chef slots and three Craftsman slots. No free starter stock; maintained wheat fertility, healthy animals, one modeled Coin care per production batch. Farmer/Rancher/Chef use 15 seconds each for modeled start and finish including sale, Craftsman retains the explicit 30-second gather and 10-second start/finish/sale actions. These are illustrative action costs, not measured labor or transaction latency.
+
+| Capital | Window | Schedule | Farmer | Rancher | Chef | Craftsman adjusted | Median gap |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 20 | 600s | Sequential | 59 | 64 | 90 | 35 | 46.34% |
+| 20 | 600s | Parallel | 59 | 79 | 90 | 56 | 30.43% |
+| 100 | 600s | Parallel | 59 | 96 | 90 | 56 | 28.86% |
+| 20 or 100 | 3600s | Both | 88 | 96 | 90 | 84 | 7.87% |
+
+All eight cases completed with zero unfinished jobs and cash/quota conservation assertions passed. At capital 20 with parallel schedules, last sale times in the 3600s window are Farmer 900s, Rancher 630s, Chef 270s and Craftsman 840s; modeled active action times are respectively 360, 180, 180 and 720 seconds. Equal daily net does not imply equal active effort. At capital 100 Rancher last sale occurs at 495s and Chef 210s; additional working capital buys earlier parallel starts, not more long-window NPC revenue under these selected baskets.
+
+The 10% target is met only for the selected long-window pre-food model, not for short sessions, recurring living costs, real demand or equal active work. This is a greedy feasible schedule, not global optimization. Next focus on effort-to-revenue and affordable P2P meals instead of increasing general NPC emissions. The current signed apiary run 49066050714 was active at review, and its unsigned preflight failed; this standalone change does not retrigger it. No prices or contract parameters changed.
+
 ## 15. Source and release record
 
 - [Candidate NPC policy](../../contracts/gno/modules/economy/npc.gno) and [economy assembler](../../tools/release/prepare/prepare-economy-release.py).

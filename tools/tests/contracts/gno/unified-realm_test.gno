@@ -17,7 +17,7 @@ func TestUnifiedRealmBaseline(t *testing.T){
   if conversionDebit(f,1000)!="conversion debit unavailable"||f.coins!=2000{t.Fatal("unclaimed starter conversion")}
  }
  if conversionDebit(nil,1000)!="conversion debit unavailable"{t.Fatal("missing farm conversion")}
- if conversionStepForTest()!=100000{
+ if conversionStepForTest()!=100000||growSettlementConversionAmount(1)!=100||growSettlementConversionAmount(1010001)!=101000100||growSettlementConversionAmount(maxBalance)!=int64(maxBalance)*100||growSettlementConversionAmount(0)!=0{
   t.Fatal("conversion quote changed")
  }
 }

@@ -339,7 +339,7 @@ func completeQuest(f *farm,kind string,now int64)string{
         # Keep the debit limits, balance checks and accounting unchanged.
         world_conversion = exactly(world_conversion,
             'f==nil||!f.tutorialHarvested||!f.tutorialSold||f.profession==""||coins<=0||coins>1000000||f.coins<coins',
-            'f==nil||!starterComplete(f)||coins<=0||coins>1000000||f.coins<coins')
+            'f==nil||!starterComplete(f)||coins<=0||coins>maxBalance||f.coins<coins')
         world_conversion,count = re.subn(
             r'(?ms)^func ConvertCoin\(cur realm,season,coins int,expectedGrow int64\)int64\{\n.*?^\}',
             'func ConvertCoin(cur realm,season,coins int,expectedGrow int64)int64{\n panic("legacy conversion unavailable")\n}',
@@ -350,6 +350,41 @@ func completeQuest(f *farm,kind string,now int64)string{
         # Sponsor-funded settlement is retained for isolated signed tests,
         # not as a second production distribution outside season policy.
         settlement = merged["grow-settlement-conversion.gno"]
+        # No arbitrary player, epoch, transaction or pool quota. Keep the
+        # existing candidate ratio (100 micro-GROW per Coin), exact quote
+        # freshness, actual custody, balance and numeric safety.
+        settlement = exactly(settlement,
+            "// 1000 Coin -> 0.1 GROW; at most 1 GROW per wallet and 100 GROW globally\n// per fixed UTC 30-day epoch. Claims require available, voluntarily funded",
+            "// 1 Coin -> 100 micro-GROW; no wallet or epoch quota.\n// Claims require available, voluntarily funded")
+        settlement = exactly(settlement, "const growSettlementConversionStepCoins=1000", "const growSettlementConversionStepCoins=1")
+        settlement = exactly(settlement, "const growSettlementConversionStepGrow int64=100000", "const growSettlementConversionStepGrow int64=100")
+        for cap, amount in (("WalletCap", 1000000), ("PeriodCap", 100000000), ("PoolCap", 100000000)):
+            settlement = exactly(settlement, "const growSettlementConversion"+cap+" int64="+str(amount)+"\n", "")
+        settlement = exactly(settlement, "var growSettlementConversionBudget growSettlementConversionUsage\n", "")
+        settlement = exactly(settlement,
+            "coins<growSettlementConversionStepCoins||coins>10000||coins%growSettlementConversionStepCoins!=0",
+            "coins<growSettlementConversionStepCoins||coins>maxBalance")
+        settlement = exactly(settlement,
+            "amount>growSettlementConversionPoolCap-growSettlementConversionPool",
+            "amount>growSettlementMaxOrderLiability-growSettlementConversionPool-growSettlementOrderLiability-growStakePrincipal")
+        settlement = exactly(settlement,
+            "used:=growSettlementWalletUsage(owner,period);paid:=growSettlementCurrentUsed(growSettlementConversionBudget,period)",
+            "used:=growSettlementWalletUsage(owner,period)")
+        settlement = exactly(settlement,
+            ' if amount>growSettlementConversionWalletCap-used||amount>growSettlementConversionPeriodCap-paid{panic("conversion quota unavailable")}\n', "")
+        settlement = exactly(settlement,
+            " growSettlementConversionBudget=growSettlementConversionUsage{period:period,paid:used+amount}\n", "")
+        settlement = exactly(settlement,
+            "strconv.FormatInt(growSettlementConversionPeriodCap-growSettlementCurrentUsed(growSettlementConversionBudget,period),10)",
+            "strconv.FormatInt(growSettlementConversionPool,10)")
+        settlement = exactly(settlement, "strconv.FormatInt(growSettlementConversionWalletCap-used,10)",
+            "strconv.FormatInt(growSettlementConversionPool,10)")
+        settlement = exactly(settlement,
+            "// v1|period|trackedAvailable|globalRemaining|lifetimeFunded|lifetimePaid",
+            "// v1|quoteEpoch|trackedAvailable|poolAvailable|lifetimeFunded|lifetimePaid")
+        settlement = exactly(settlement,
+            "// v1|period|walletUsed|walletRemaining|minCoin|minMicroGrow",
+            "// v1|quoteEpoch|walletUsedForQuote|poolAvailable|minCoin|minMicroGrow")
         settlement = exactly(settlement, "func FundConversion(cur realm,amount int64){",
                              "const unifiedConversionApproved=false\nfunc UnifiedConversionEnabled()bool{return unifiedConversionApproved}\nfunc FundConversion(cur realm,amount int64){\n if !unifiedConversionApproved{panic(\"conversion policy unavailable\")}")
         settlement = exactly(settlement, "func ConvertCoinV01(cur realm,coins int,expectedGrow,expectedPeriod,expectedUsed int64){",
@@ -361,7 +396,7 @@ func completeQuest(f *farm,kind string,now int64)string{
         settlement = exactly(settlement, "func ConversionWalletState(owner address)string{",
                              "func ConversionWalletState(owner address)string{\n if !unifiedConversionApproved{return \"v1|\"+strconv.FormatInt(ConversionPeriod(),10)+\"|\"+strconv.FormatInt(growSettlementWalletUsage(owner,ConversionPeriod()),10)+\"|0|\"+strconv.Itoa(growSettlementConversionStepCoins)+\"|\"+strconv.FormatInt(growSettlementConversionStepGrow,10)}")
         merged["grow-settlement-conversion.gno"] = settlement
-        manifest["implemented"] += ["conversion-public-paths-closed", "conversion-primary-starter-eligibility"]
+        manifest["implemented"] += ["conversion-public-paths-closed", "conversion-primary-starter-eligibility", "conversion-no-arbitrary-quotas"]
         manifest["blocked"] += ["canonical-season-conversion-settlement", "conversion-sponsor-policy-reconciliation"]
         symbols(merged)
         issuance_sites = audit_unified_coin_issuance(merged)

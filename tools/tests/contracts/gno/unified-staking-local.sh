@@ -82,10 +82,11 @@ func LocalWearBucket(cur realm){
  f:=requireFarm(growSettlementWallet(cur));id:=f.farmToolIDs[farmToolIndex("milkBucket")]
  r:=farmToolRecords.get(id);if r==nil||r.uses<1{panic("fixture bucket missing")};r.uses--
 }
-// Accounted local capital to exercise the 1000-Coin minimum conversion.
-// No change to conversion counters, limits, or pool.
-func LocalConversionCapital(cur realm){
- f:=requireFarm(growSettlementWallet(cur));f.coins+=1000;issueCoin(1000)
+// Accounted local capital for conversion tests, never part of deployed code.
+// No change to conversion counters or funded pool.
+func LocalConversionCapital(cur realm,amount int){
+ f:=requireFarm(growSettlementWallet(cur));if amount<1||amount>maxBalance-f.coins-f.locked{panic("fixture capital unavailable")}
+ f.coins+=amount;issueCoin(amount)
 }
 func LocalStakeQuestSetup(cur realm){
  owner:=growSettlementWallet(cur);f:=requireFarm(owner);p:=profileFor(owner)
@@ -180,7 +181,7 @@ balance "$b" 50000000
 same "$grow.Allowance(\"$b\",\"$actor\")" '(5000000 int64)'
 [[ "$(query "$world.CoinSupply()")" == "$supply" ]]
 query "$world.ConversionPoolState()" | grep -Eq 'v1\|[0-9]+\|0\|0\|0\|0"'
-query "$world.ConversionWalletState(\"$a\")" | grep -Eq 'v1\|[0-9]+\|0\|0\|1000\|100000"'
+query "$world.ConversionWalletState(\"$a\")" | grep -Eq 'v1\|[0-9]+\|0\|0\|1\|100"'
 echo "PASS closed conversion routes preserve allowance, principal and Coin supply"
 tx a "$world" LocalEnableConversion
 same "$world.UnifiedConversionEnabled()" '(true bool)'
@@ -477,7 +478,7 @@ echo "PASS signed GROW workshop escrow delivery, role authorization, exact payme
 # Conversion debit cannot increase the eligible-spending recycling budget.
 # The Farmer harvested wheat but has never sold it to complete the old tutorial.
 same "$world.LocalConversionEligibility(\"$a\")" 'v1|Farmer|true|true|false'
-tx a "$world" LocalConversionCapital
+tx a "$world" LocalConversionCapital -args 1000
 period="$(query "$world.ConversionPeriod()" | sed -nE 's/.*\(([0-9]+) int64\).*/\1/p')"
 [[ "$period" =~ ^[0-9]+$ ]]
 convert_supply="$(query "$world.CoinSupply()")"
@@ -572,7 +573,7 @@ for key in b c d; do
  owner="$(address "$key")"
  case "$key" in b) role=Rancher;; c) role=Craftsman;; d) role=Chef;; esac
  same "$world.LocalConversionEligibility(\"$owner\")" "v1|$role|true|false|false"
- tx "$key" "$world" LocalConversionCapital
+ tx "$key" "$world" LocalConversionCapital -args 1000
  before="$(query "$world.CoinSupply()")"
  recycle="$(query "$world.DailyRewardRecycleState()")"
  g0="$(growbal "$owner")"; c0="$(coin "$owner")"
@@ -594,3 +595,37 @@ PY
 done
 custody 'v1|4600000|0|0|4600000|0'
 echo "PASS all four professions convert without the old wheat-sale requirement"
+
+# Exceed the former 1-GROW wallet, 100-GROW world/pool and per-tx caps.
+# All funding is actual GROW from a disposable fixture wallet.
+tx e "$grow" LocalStakeFund -args "$e"
+tx e "$grow" LocalStakeFund -args "$e"
+tx e "$grow" Approve -args "$actor" -args 110000000
+tx e "$world" FundConversion -args 110000000
+custody 'v1|114600000|0|0|114600000|0'
+tx a "$world" LocalConversionCapital -args 1146001
+period="$(query "$world.ConversionPeriod()" | sed -nE 's/.*\(([0-9]+) int64\).*/\1/p')"
+before="$(query "$world.CoinSupply()")"; g0="$(growbal "$a")"; c0="$(coin "$a")"
+recycle="$(query "$world.DailyRewardRecycleState()")"
+# One Coin more than the available pool must fail atomically.
+deny 'conversion pool unavailable' a "$world" ConvertCoinV01 -args 1146001 -args 114600100 -args "$period" -args 100000
+[[ "$(query "$world.CoinSupply()")" == "$before" && "$(growbal "$a")" == "$g0" && "$(coin "$a")" == "$c0" ]]
+custody 'v1|114600000|0|0|114600000|0'
+# Actual payout exceeds all prior monthly and transaction quotas.
+tx a "$world" ConvertCoinV01 -args 1010001 -args 101000100 -args "$period" -args 100000
+custody 'v1|13599900|0|0|13599900|0'
+[[ "$(growbal "$a")" == "$((g0+101000100))" && "$(coin "$a")" == "$((c0-1010001))" ]]
+deny 'conversion quote unavailable' a "$world" ConvertCoinV01 -args 1010001 -args 101000100 -args "$period" -args 100000
+# Smallest indivisible Coin can be exchanged without a 1000-Coin threshold.
+tx a "$world" ConvertCoinV01 -args 1 -args 100 -args "$period" -args 101100100
+custody 'v1|13599800|0|0|13599800|0'
+[[ "$(growbal "$a")" == "$((g0+101000200))" && "$(coin "$a")" == "$((c0-1010002))" ]]
+[[ "$(query "$world.DailyRewardRecycleState()")" == "$recycle" ]]
+python3 - "$before" "$(query "$world.CoinSupply()")" <<'PY'
+import re,sys
+def totals(raw):
+    return tuple(map(int,re.search(r'v1\|(\d+)\|(\d+)\|(\d+)',raw).groups()))
+a,b=map(totals,sys.argv[1:])
+assert b==(a[0],a[1]+1010002,a[2]-1010002),(a,b)
+PY
+echo "PASS uncapped funded conversion, one-Coin granularity, replay and pool exhaustion rollback"

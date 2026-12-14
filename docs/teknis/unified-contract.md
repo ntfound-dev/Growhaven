@@ -124,7 +124,7 @@ Coin orders reserve goods capacity and lock buyer Coin until delivery or refund;
 
 Payable GROW calls require exact allowance and sufficient balance. The player approves the actual unified realm actor and then authorizes the purchase. If a subsequent stock, ownership, capacity or repair check panics, the same transaction rolls back payment and allowance changes. Closed orders/listings and stale quotes are rejected. A café purchase of another available meal is a legitimate separate purchase, not automatically a replay violation.
 
-Funded conversion terms: 1,000 Coin to 0.1 GROW, in multiples of 1,000 up to 10,000 Coin per transaction. Maximum 1 GROW per wallet and 100 GROW across the world in a fixed UTC 30-day epoch; pool cap 100 GROW. No guaranteed redemption, reverse conversion, mint or automatic funding. Conversion is excluded from eligible recycling spend.
+V0.1.6 funded conversion policy: no monthly wallet/world quotas or artificial transaction/pool caps. Candidate ratio remains 1,000 Coin to 0.1 GROW (one Coin minimum). Actual Coin balance, completed profession starter, available funded GROW and accounting safety govern settlement. The quote epoch is only a freshness guard. Public conversion remains disabled pending token, rate and funding review. No guaranteed redemption, reverse conversion, mint or automatic funding. Conversion is excluded from eligible recycling spend.
 
 ## NFTs and productive traits
 

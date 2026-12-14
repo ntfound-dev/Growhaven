@@ -34,7 +34,8 @@ export const cafeDuration=kind=>({cook:2500,bake:2200,wash:2100,chop:2300,brew:2
 export function cafeConfirmedMotion(command){
  if(command.action==="StartRecipe")return command.args[1]==="bread"?"bake":"cook";
  if(command.action==="FinishMeal")return "collect";
- if(command.action==="EatFood"||command.action==="EatMeal")return "eat";
+ if(command.action==="EatFood")return chefRecipes[command.args?.[0]]?.station==="drink"?"drink":"eat";
+ if(command.action==="EatMeal")return "eat";
  if(command.action==="Recover")return ["water","milk"].includes(command.args[0])?"drink":["basicMeal","egg"].includes(command.args[0])?"eat":null;
  if(command.action==="ServeCafeTicket")return "serve";
  return null;

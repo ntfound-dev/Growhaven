@@ -64,3 +64,8 @@ test("every in-café Chef interaction resolves to its own facility panel",()=>{
   assert.equal(chefWorkstation("estate-water").outdoor,true);
   assert.deepEqual(cafeProductionMotion({action:"GatherKitchenWater",args:[]}),{kind:"wash",pointId:"sink",slot:0});
  });
+
+ test("Chef prepared drinks use drinking motion instead of eating",()=>{
+  assert.equal(cafeConfirmedMotion({action:"EatFood",args:["coffeeDrink"]}),"drink");
+  assert.equal(cafeConfirmedMotion({action:"EatFood",args:["bread"]}),"eat");
+ });

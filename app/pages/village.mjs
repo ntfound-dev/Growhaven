@@ -46,14 +46,14 @@ import {createWorldWallet} from "../chain/world-wallet.mjs";
 import {createAdena} from "../chain/adena.mjs";
 import {worldCall} from "../chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM,WORLD_V012_REALM,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "../village/village-trade.mjs?rev=craftsman-workflow-1";
+import {mountVillageTrade,createVillageSession} from "../village/village-trade.mjs?rev=chef-panel-clarity";
 import {buildProfessionToolRack} from "../world/profession-tool-scene.mjs";
 import {mountTownFeed} from "../village/town-feed.mjs";
 import {createWorldReader} from "../chain/world-reader.mjs";
 import {villageDestination,cityRoom,canonicalVillageStation,cafeCourt,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageMapCoordinate} from "../village/village-layout.mjs?rev=general-market-v2";
 import {buildCafe} from "../professions/chef/cafe-scene.mjs?v=village53";
 import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/craftsman/workshop-scene.mjs?v=village53";
-import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,cafeProductionMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=chef-workflow-7";
+import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,cafeProductionMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=chef-panel-clarity";
 import {rect,blocked,roomWalls,insideRoom} from "../world/rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "../ui/controls.mjs";
 import {avatarStyle,createSceneAvatarIdentity,TRAVELER_PREVIEW_STYLE,villageAvatarPresentation} from "../player/player-avatar.mjs";
@@ -125,7 +125,7 @@ function renderViews(){
  el("station-panel").classList.toggle("civic-exchange-active",!!exchange?.isInline());
  el("civic-exchange").hidden=!exchange?.isInline();
  const growRequests=el("grow-requests");growRequests.hidden=!(v012&&selected?.id==="quests"&&stationView==="orders");
- const service=el("grow-service");service.hidden=!!cafeFocus?.productionStation||!(v012&&estate&&["well","workshop"].includes(selected?.id));service.textContent=selected?.id==="well"?"Café offers in GROW":"Tool repair in GROW";
+ const service=el("grow-service");service.hidden=!!cafeFocus?.productionStation||!(v012&&estate&&["well","workshop"].includes(selected?.id))||(estate?.role==="Chef"&&selected?.id==="well");service.textContent=selected?.id==="well"?"Café offers in GROW":"Tool repair in GROW";
  const questTabs=el("quest-board-tabs");questTabs.hidden=!(v012&&selected?.id==="quests");for(const b of questTabs.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.questView===stationView));
  el("directory-back").hidden=questOpen||!selected||(animal&&near===selected.id);
  el("guide-start").hidden=!selected||(animal&&near===selected.id)||(v012&&selected.id==="ranks"&&near==="ranks");
@@ -166,7 +166,7 @@ function updateDock(){
  if(cafeMode?.kind==="sit")el("near-station").textContent=cafeMode.facility==="home"?"Home: Seated":"Village Café: Seated";
  else if(cafeMode)el("near-station").textContent=(cafeMode.confirmed?"":"Practice: ")+cafeMode.label;
  else if(cafeFocus)el("near-station").textContent=estate?.role==="Chef"&&cafeFocus.facility==="well"?cafeFocus.label:(cafeFocus.facility==="workshop"?"Workshop: ":"Village Café: ")+cafeFocus.label;
- el("cafe-menu").hidden=(!!cafeFocus&&cafeFocus.kind!=="sit")||!!cafeFocus?.productionStation||!!portalEstate(STATIONS.find(s=>s.id===near))||!(full&&["well","workshop"].includes(near)&&(!cafeMode||cafeMode.kind==="sit"));el("cafe-menu").textContent=near==="workshop"?"Recipes":"Menu";
+ el("cafe-menu").hidden=(!!cafeFocus&&cafeFocus.kind!=="sit")||!!cafeFocus?.productionStation||!!portalEstate(STATIONS.find(s=>s.id===near))||!(full&&["well","workshop"].includes(near)&&(!cafeMode||cafeMode.kind==="sit"));el("cafe-menu").textContent=near==="workshop"?"Recipes":cafeMode?.kind==="sit"?"Food & drinks":"Menu";
  el("guide-cancel").hidden=!guide;
  el("station-toggle").textContent=near?"Interact · "+({home:"Home",market:"Market",quests:"Quest Board",ranks:v012?"Civic Hall":"Leaderboard",well:full?({cook:"Cook",food:"Food",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone]):"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm",ranch:"Ranch Gate"}[near]):"Navigation";
  if(near==="ranch")el("station-toggle").textContent="Enter ranch";
@@ -248,7 +248,7 @@ addEventListener("keydown",e=>{
 });
 function choose(s){if(s?.id!==selected?.id&&exchange?.isInline()&&!exchange.close())return;if(s?.id!==selected?.id)leaderboard.reset();selected=s;stationView=v012&&s?.id==="quests"?"orders":s?.room||s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(portalEstate(s)?null:s);if(v012&&s?.id==="quests")trading.setQuestView("orders");render();openCivicExchange();renderViews();updateDock();}
 function render(){
- const s=selected,workstationTitle=full&&estate?.role==="Chef"&&s?.id==="well"?trading.chefStationTitle():full&&v012&&estate?.role==="Craftsman"&&s?.id==="workshop"?trading.workshopStationTitle():null;el("station-title").textContent=workstationTitle??(full&&s?.id==="market"?"Village Market":s?.name??"Navigation");el("station-detail").textContent=workstationTitle?"Use this workstation.":s?descriptions[s.id]:"Choose a destination and follow the map.";
+ const s=selected,workstationTitle=full&&estate?.role==="Chef"&&s?.id==="well"?trading.chefStationTitle():full&&v012&&estate?.role==="Craftsman"&&s?.id==="workshop"?trading.workshopStationTitle():null;el("station-title").textContent=workstationTitle??(full&&s?.id==="market"?"Village Market":s?.name??"Navigation");el("station-detail").textContent=workstationTitle?"":s?descriptions[s.id]:"Choose a destination and follow the map.";
  directory.select(s?.id);estateVisits.sync(!estate&&!s);
  const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?releaseFarm(release,"starter"):villageDestination(s.id,full);a.textContent="Return to your farm";if(estate){a.href=releaseVillage(release);a.textContent="Return to Public Village";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();

@@ -283,3 +283,11 @@ test("Navigation recovers from a legal position inside the route clearance margi
   assert.match(ui,/if\(!workshopStation\)section\.append\(nav\)/);
   assert.match(ui,/if\(!locked&&canUseTimber\(\)&&b\.used<b\.capacity\)submit\(\{action:"GatherWood",args:\[\]\}\)/);
  });
+
+ test("Chef keeps café management and dining choices local to the right panel",()=>{
+  const ui=file("app/world/estate-production-ui.mjs"),manage=file("app/world/estate-management-ui.mjs"),scene=file("app/pages/village.mjs");
+  assert.match(ui,/panelTabs\(\[\["orders","Orders"\],\["menu","Menu"\],\["manage","Manage"\]\],active\)/);
+  assert.match(ui,/renderChefPantry\(\{tab:diningTab/);
+  for(const name of ["orders","menu","manage"])assert.ok(manage.includes('show("'+name+'")'));
+  assert.match(scene,/service\.hidden=.*estate\?\.role==="Chef"&&selected\?\.id==="well"/);
+ });

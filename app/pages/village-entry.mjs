@@ -20,5 +20,5 @@ addEventListener("growhaven:village-ready",()=>{
  ready=true;clearTimeout(timer);revealScene(loading);
 },{once:true});
 addEventListener("growhaven:village-error",()=>{clearTimeout(timer);fail();},{once:true});
-try{await import("./village.mjs?rev=craftsman-workflow-1");}
+try{await import("./village.mjs?rev=chef-panel-clarity");}
 catch(error){console.error(error);clearTimeout(timer);fail();}

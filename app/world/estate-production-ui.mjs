@@ -2,7 +2,7 @@ import {renderChefPantry} from "../professions/chef/pantry-panel.mjs";
 import {chefWorkstation,chefRecipeStationLabel} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-7";
 import {renderWorkshopCatalogue,renderWorkshopPickup} from "../professions/craftsman/workshop-output-panel.mjs";
 import {partsBatch} from "../professions/craftsman/workshop-batch.mjs";
-import {renderEstateManagement} from "./estate-management-ui.mjs";
+import {renderEstateManagement} from "./estate-management-ui.mjs?rev=chef-panel-clarity";
 import {isModernSceneRealm} from "../chain/scene-realm.mjs";
 // Render V0.1.2 production only. All writes go through the existing wallet/session controller.
 import {chefRecipes,craftsmanRecipes,recipeInputs,collectProduction} from "../chain/production-v012-catalog.mjs";
@@ -23,7 +23,7 @@ export function chefSlotLabel(job,index,now){
 }
 
 function renderChefWorkstation(options){
- const {doc,body,d,inv,chefStation,slot,setSlot,locked,isAtRoom,atChefStation=()=>null,submit,artFor,button,renderWarehouse,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[],openCafeOffers=()=>false}=options;
+ const {doc,body,d,inv,chefStation,tab="food",setTab=()=>{},slot,setSlot,locked,isAtRoom,atChefStation=()=>null,submit,artFor,button,renderWarehouse,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[],openCafeOffers=()=>false}=options;
  const section=doc.createElement("section");section.className="estate-production chef-workstation-panel";
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const line=(text,cls)=>section.append(make("p",text,cls)),heading=text=>section.append(make("h3",text));
@@ -35,7 +35,12 @@ function renderChefWorkstation(options){
  if(!canUse()){line("Walk up to the "+workstation.title+" to use this panel.");return;}
  const b=d?.business;if(!b?.kitchenStock){line("Kitchen inventory unavailable. Refresh your bag.");return;}
  const jobs=(b.mealJobs??[]).slice(0,b.facilities?.Chef?.length??0),now=Math.floor(Date.now()/1000);
- if(workstation.kind==="service"){if(isModernSceneRealm(d.realm))renderEstateManagement({doc,section,d,inv,role:"Chef",locked,isAtRoom:()=>canUse(),submit,button,openCafeOffers});else line("Café service is not available in this release.");return;}
+ const panelTabs=(items,active)=>{const nav=make("nav",undefined,"estate-production-tabs");nav.setAttribute("aria-label",workstation.kind==="service"?"Café sections":"Dining choices");for(const [id,label] of items){const a=button(label,()=>setTab(id));a.setAttribute("aria-pressed",String(active===id));nav.append(a);}section.append(nav);};
+ if(workstation.kind==="service"){
+  if(!isModernSceneRealm(d.realm)){line("Café service is not available in this release.");return;}
+  const active=["orders","menu","manage"].includes(tab)?tab:"orders";panelTabs([["orders","Orders"],["menu","Menu"],["manage","Manage"]],active);
+  renderEstateManagement({doc,section,d,inv,role:"Chef",view:active,locked,isAtRoom:()=>canUse(),submit,button,openCafeOffers});return;
+ }
  if(workstation.kind==="pantry"||workstation.kind==="storage"){
   line(workstation.kind==="pantry"?"Ingredient stock is shared with the kitchen pantry.":"This shelf uses the shared kitchen warehouse.");
   heading("Shared pantry");const view=make("div");section.append(view);renderWarehouse(view,d,{locked,canAct:canUse,submit,doc,role:"Chef",equipment});return;
@@ -62,7 +67,8 @@ function renderChefWorkstation(options){
    for(const row of rows){const cell=make("div",undefined,"chef-need"),name=make("span",row.label),meter=doc.createElement("meter"),value=make("strong",row.value+"/100");meter.min=0;meter.max=100;meter.value=row.value;meter.setAttribute("aria-label",row.label);if(row.value<=25)cell.dataset.low="true";cell.append(name,meter,value);grid.append(cell);}
    needs.append(head,grid);section.append(needs);
   }
-  renderChefPantry({tab:"food",inv,heading,line,tile,button,isAtRoom:()=>canUse(),room:"well",submit,locked,choices,showChoice,section});line("Prepared drinks are made at the Drinks Counter.");return;
+  const diningTab=tab==="drinks"?"drinks":"food";panelTabs([["food","Food"],["drinks","Drinks"]],diningTab);
+  renderChefPantry({tab:diningTab,inv,heading,line,tile,button,isAtRoom:()=>canUse(),room:"well",submit,locked,choices,showChoice,section});return;
  }
   if(workstation.kind==="water"){
   heading("Recipe water");const amount=b.kitchenStock.stock?.water??b.stock?.water??0,next=b.kitchenStock.nextWater??0,wait=Math.max(0,next-now);
@@ -80,7 +86,7 @@ function renderChefWorkstation(options){
  if(!Number.isInteger(activeSlot)||activeSlot<0||activeSlot>=jobs.length){line("This production slot is not active yet. Review kitchen capacity at the Café.");return;}
  const job=jobs[activeSlot];
  if(job?.ready){const jobStation=chefRecipes[job.item]?.station;if(jobStation!==workstation.station){line("This slot is busy at the "+chefRecipeStationLabel(jobStation)+". Choose another free slot.");return;}
-  const ready=job.ready<=now,activity=workstation.station==="oven"?"Baking":workstation.station==="drink"||workstation.station==="prep"?"Preparing":"Cooking";tile(job.item,ready?"Ready to collect":activity+" · finishes in "+Math.max(1,job.ready-now)+" seconds",ready?button("Collect meal",()=>{if(canUse()&&recipeAt(job.item,chefRecipes[job.item]))submit(collectProduction("Chef",job.item,activeSlot,d.realm));},locked||b.used>=b.capacity||!recipeAt(job.item,chefRecipes[job.item])):null);showChoice();return;
+  const ready=job.ready<=now,activity=workstation.station==="oven"?"Baking":workstation.station==="drink"||workstation.station==="prep"?"Preparing":"Cooking";tile(job.item,ready?"Ready to collect":activity+" · finishes in "+Math.max(1,job.ready-now)+" seconds",ready?button(workstation.station==="drink"?"Collect drink":"Collect meal",()=>{if(canUse()&&recipeAt(job.item,chefRecipes[job.item]))submit(collectProduction("Chef",job.item,activeSlot,d.realm));},locked||b.used>=b.capacity||!recipeAt(job.item,chefRecipes[job.item])):null);showChoice();return;
  }
  if(!entries.length){line("No recipes are available at this appliance in this release.");return;}
  heading("Available recipes");

@@ -30,6 +30,14 @@ These pages document source-checked exports. Some pages cover all exports of an 
 - [Chicken NFT lifecycle](hens.md) — 3 selected exports
 - [Cattle NFT lifecycle](cattle.md) — 3 selected exports
 
+## Chef and service settlement
+
+- [Kitchen ingredients, recipes and equipment](kitchen.md) — 5 exports (complete source module)
+- [Chef recipe start and consumption](chef-production.md) — 3 exports (selected exports)
+- [Kitchen job settlement and facility capacity](chef-jobs.md) — 8 exports (selected exports)
+- [Cafe menu, queues and dining](cafe.md) — 16 exports (complete source module)
+- [GROW service offers and settlement](grow-services.md) — 5 exports (complete source module)
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -42,4 +50,4 @@ These pages document source-checked exports. Some pages cover all exports of an 
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 170 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 207 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

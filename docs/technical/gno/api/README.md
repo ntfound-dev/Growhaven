@@ -79,6 +79,12 @@ The pages above collectively cover every export in productive-nft.gno, cosmetics
 
 The referral registration page also describes the builder-generated CreateCharacterWithReferral declaration separately from the source export count.
 
+## Original GROW token
+
+- [Original GROW and GRC20 facade](grow-token.md) — 16 exports
+- [Original vesting and reserve custody](grow-vesting.md) — 12 exports
+- [Original Onyx presale governance and custody](grow-presale.md) — 18 exports
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -91,4 +97,4 @@ The referral registration page also describes the builder-generated CreateCharac
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 410 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 456 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

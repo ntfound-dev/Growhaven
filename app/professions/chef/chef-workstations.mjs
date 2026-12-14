@@ -9,6 +9,7 @@ const fixedStations = freeze({
  sink: freeze({id:"sink",title:"Sink",kind:"water"}),
  counter: freeze({id:"counter",title:"Service counter",kind:"service"}),
  fridge: freeze({id:"fridge",title:"Refrigerator",kind:"pantry"}),
+ "estate-pantry": freeze({id:"estate-pantry",title:"Outdoor pantry",kind:"pantry",outdoor:true}),
  crate: freeze({id:"crate",title:"Storage crates",kind:"storage"})
 });
 export function chefWorkstation(id){

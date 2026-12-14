@@ -37,13 +37,13 @@ contracts/
 
 ## World assembly
 
-The current [unified builder](../../tools/release/prepare/prepare-unified-economy-release.py) merges World and settlement into one V016 game realm candidate. See [unified contract reference](../../docs/teknis/unified-contract.md). The historical [V015 builder](../../tools/release/prepare/prepare-v015-release.py) assembles the canonical World base and active feature modules. These modules are not duplicate contracts or independently deployed profession realms. New World development belongs in the canonical source and its feature modules, not in legacy.
+The current [unified builder](../../tools/release/prepare/prepare-unified-economy-release.py) merges World and settlement into one V016 game realm candidate. See [unified contract reference](../../docs/gno/unified-contract.md). The historical [V015 builder](../../tools/release/prepare/prepare-v015-release.py) assembles the canonical World base and active feature modules. These modules are not duplicate contracts or independently deployed profession realms. New World development belongs in the canonical source and its feature modules, not in legacy.
 
-The settlement release builders expect an exact source file set, so the settlement directory intentionally has no separate README. See the [marketplace documentation](../../docs/teknis/marketplace.md).
+The settlement release builders expect an exact source file set, so the settlement directory intentionally has no separate README. See the [marketplace documentation](../../docs/gno/marketplace.md).
 
 ## Release status
 
-[Current status](../../docs/teknis/current-status.md) · [Architecture](../../docs/teknis/architecture.md) · [Deployment](../../docs/teknis/deployment.md)
+[Current status](../../docs/gno/current-status.md) · [Architecture](../../docs/gno/architecture.md) · [Deployment](../../docs/gno/deployment.md)
 
 ## Local commands
 

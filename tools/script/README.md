@@ -13,7 +13,7 @@ Run `make help` from the repository root. The Makefile delegates to existing scr
 
 ## Local development
 
-[Full workstation setup and testing tutorial](../../docs/teknis/local-development.md).
+[Full workstation setup and testing tutorial](../../docs/gno/local-development.md).
 
 Requires GNU Make, Node.js 24 and npm. Redis targets additionally require redis-server and redis-cli. Gno targets require Python 3, Bash, git, the v1.8.1-rc.1 Gno binaries on PATH, and GNOROOT pointing to source commit 296f29ac3a70e2110bdc84c0975aa43625b31132.
 
@@ -34,4 +34,4 @@ Start Redis before be, api, dev or Redis integration tests. Backend modules are 
 
 - `backend/realtime.mjs`: loopback-only WebSocket presence transport experiment; requires disposable local Redis. Not a production entry point.
 
-- `contracts/api-reference.go`: opt-in documentation scanner for assembled Gno exports; see [release-specific reference](../../docs/teknis/api-release-reference.md). No signing or deployment, no CI integration.
+- `contracts/api-reference.go`: opt-in documentation scanner for assembled Gno exports; see [release-specific reference](../../docs/gno/api-release-reference.md). No signing or deployment, no CI integration.

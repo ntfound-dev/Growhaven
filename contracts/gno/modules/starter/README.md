@@ -9,4 +9,4 @@ The [V012 builder](../../../../script/prepare-v012-release.py) introduces these 
 
 The onboarding flow must read the character and profession state before allowing a claim. A confirmed starter cannot be claimed again. Do not infer ownership from scene decorations or create a second local inventory.
 
-[Module index](../README.md) · [Contract reference](../../../../docs/teknis/contracts.md)
+[Module index](../README.md) · [Contract reference](../../../../docs/gno/contracts.md)

@@ -7,4 +7,4 @@
 | simulation/ | Simulate releases without broadcasting |
 | deploy/ | Explicitly authorized Onyx deployment, initialization and resubmission |
 
-Run from the repository root. Release tools do not replace the [test suites](../tests/README.md). Deployment requires the existing approval and exact-commit gates. Historical release manifests remain in contracts/gno/release; do not rewrite them to match a new source tree. See [deployment documentation](../../docs/teknis/deployment.md).
+Run from the repository root. Release tools do not replace the [test suites](../tests/README.md). Deployment requires the existing approval and exact-commit gates. Historical release manifests remain in contracts/gno/release; do not rewrite them to match a new source tree. See [deployment documentation](../../docs/gno/deployment.md).

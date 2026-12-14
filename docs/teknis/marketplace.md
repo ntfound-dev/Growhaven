@@ -25,3 +25,21 @@ Source: [market adapter](../../app/chain/market-v01-adapter.mjs), [NFT adapter](
 ## Settlement lifecycle
 
 A listing is a quote, not proof of remaining stock. Read exact release, seller, item, quantity, expiry and amount. Revalidate actor and allowance at execution. The VM must roll back payment and delivery together on failure. An escrow order instead holds tracked assets until permitted delivery or refund; distinguish reserved inventory and outstanding liabilities from treasury funds. For the unified candidate, check the internal callback boundary and custody totals in [unified rules](unified-contract.md). Do not substitute a market price for a current contract quote.
+
+## GROW order lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> OPEN: Create and fund
+  OPEN --> ACCEPTED: Eligible seller accepts
+  ACCEPTED --> OPEN: Seller releases
+  ACCEPTED --> COMPLETED: Deliver and pay seller
+  OPEN --> CANCELLED: Buyer cancels before deadline
+  OPEN --> EXPIRED: Expiry and refund
+  ACCEPTED --> EXPIRED: Expiry and refund
+  COMPLETED --> [*]
+  CANCELLED --> [*]
+  EXPIRED --> [*]
+```
+
+The buyer's delivery capacity is reserved at creation; acceptance does not pay the seller. A seller can release an accepted order before expiry without refunding the escrow. Delivery settles real inventory and releases escrow to the seller; cancellation and expiry return funds to the buyer and release the reservation. The source rejects premature expiry and unauthorized or repeated settlement. This is the base GROW order state machine, not a generic NFT or Coin order ABI. See [detailed function reference](contract-api.md#marketplace-and-order-state-machines).

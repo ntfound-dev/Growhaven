@@ -261,6 +261,118 @@ Eligibility and issuance are separate. The allocator records qualifying activity
 
 See [conversion boundaries](coin-conversion.md). Public funding and conversion are closed pending token, rate and funding approval. The test-path ratio is 100 micro-GROW per Coin, minimum one Coin. V016 has no artificial monthly wallet/global quota or transaction/pool cap; real Coin, funded custody and numeric bounds still apply. Quote epoch and usage are freshness guards, not permission to mint. Do not use the earlier version's limits as current V016 behavior. See the original function family above for historical signatures and verify assembled ABI before integration.
 
+### Production state transitions
+
+These are source-level function contracts for the canonical modules; assembled V016 adds the stricter permanent-profession, starter-property and candidate trait guards. The base source alone does not establish a callable production ABI on mainnet.
+
+#### Farmer: PlantLandCrop
+
+Source: [v01-farmer.gno](../../contracts/gno/world/v01-farmer.gno).
+
+```go
+func PlantLandCrop(cur realm, slot int, kind string)
+func PlantLandCropBatch(cur realm, kind string, mask int)
+func LandCropState(owner address) string
+```
+
+Requires primary Farmer, a valid unlocked land slot with no active job, a supported crop and available seed. Consumes one seed and records crop kind, ready timestamp and care start. Wheat retains the legacy empty-kind representation internally. Work updates character needs. Invalid land, crop or seed reverts without creating a job. The batch entry takes a slot mask, not a quantity; use the exact release's supported slot and batch bounds. Read land state and crop terms before planting; do not treat the animation as a confirmed harvest.
+
+#### Rancher: WaterLivestock and FeedLivestock
+
+Source: [v01-ranch-care.gno](../../contracts/gno/world/v01-ranch-care.gno).
+
+```go
+func FillLivestockWater(cur realm, kind string, amount int)
+func WaterLivestock(cur realm, id int)
+func FeedLivestock(cur realm, id int, feed string)
+func CollectAnimalManure(cur realm, id int)
+func CleanLivestock(cur realm, id int)
+func TreatLivestock(cur realm, id int)
+```
+
+The animal ID refers to a managed asset, not its display index. Watering consumes one unit from the species reservoir and updates thirst and watering expiry. Feeding requires an eligible managed animal, care enabled, no pending production or manure, acceptable health/thirst, valid watering and feed timing, supported feed, inventory and capacity. The inspected base consumes feed and sets care timers; a mature productive animal can start an output job, while male, immature or breeding-locked animals follow a care-only branch. Feeding is not proof of milk or egg delivery. Read LivestockStatus and LivestockWaterState, and select the actual release's collection function. Failure examples: animal water unavailable, livestock feed or care unavailable, ranch capacity unavailable.
+
+#### Chef: StartRecipe and FinishMeal
+
+Source: [production.gno](../../contracts/gno/world/production.gno), [continuation.gno](../../contracts/gno/world/continuation.gno).
+
+```go
+func StartRecipe(cur realm, slot int, item string)
+func FinishMeal(cur realm, slot int)
+func StartRecipeBatch(cur realm, item string, mask int)
+func FinishMealBatch(cur realm, mask int)
+```
+
+Start checks recipe and applicable license, facility slot, absence of an active job and sufficient inputs. Specialized kitchen recipes use their own input checks. A successful start consumes ingredients and stores the recipe and ready timestamp. Finish requires a valid ready job and warehouse capacity; credits the actual output, clears the job, and records work. Reverts on invalid recipe, missing ingredients, occupied slot, premature collection or full warehouse. The candidate adds primary-role and property guards. Read RecipeTerms and the confirmed production state; no frontend recipe timer can authorize collection.
+
+#### Craftsman: StartCraft and FinishCraft
+
+Source: [continuation.gno](../../contracts/gno/world/continuation.gno).
+
+```go
+func StartCraft(cur realm, slot int, item string)
+func FinishCraft(cur realm, slot int)
+func StartCraftBatch(cur realm, item string, mask int)
+func FinishCraftBatch(cur realm, mask int)
+```
+
+Start verifies the recipe, license, valid free slot and inputs. Tool recipes additionally require primary Craftsman, an empty corresponding tool portfolio entry and no duplicate in-progress tool job. Start consumes inputs and records the item and ready time. Finish checks slot, readiness and capacity, credits eligible non-NFT output and clears the job. Tool NFT jobs must use the dedicated FinishFarmTool path; generic FinishCraft rejects them. Read recipe terms and actual job state. Do not model NFT minting as a fungible inventory increment.
+
+### Marketplace and order state machines
+
+Source: [market.gno](../../contracts/gno/settlement/market.gno), [orders.gno](../../contracts/gno/settlement/orders.gno). These base settlement functions are merged into World by V016; the spender changes to the actual unified actor. No public V016 signing route is established.
+
+#### Commodity listings
+
+| Function | Caller / inputs | State transition |
+| --- | --- | --- |
+| ListCommodity(cur realm, item string, quantity int, amount, ttl int64) int | Seller; total atomic GROW and TTL in seconds (60–604800 in base) | Creates OPEN listing, no inventory reservation |
+| BuyCommodity(cur realm, id int, seller address, item string, quantity int, amount, deadline int64) | Different buyer; exact quote and exact allowance | OPEN to SOLD; transfers GROW and delivers stock atomically |
+| CancelCommodity(cur realm, id int) | Listing seller | OPEN to CANCELLED |
+| ExpireCommodity(cur realm, id int) | Verify expiry and exact release | OPEN to EXPIRED |
+
+Listing(id) returns missing or v1 followed by ID, status, seller, item, quantity, total atomic amount and deadline. Buying rejects stale or expired terms, self-buy, missing listing, insufficient balance/allowance and failed stock delivery. A rejected callback rolls back payment and listing changes. Do not credit platform revenue with the buyer-to-seller payment.
+
+#### GROW-funded orders
+
+| Function | Preconditions and effects |
+| --- | --- |
+| CreateGrowOrder(cur realm, item string, quantity int, amount, ttl int64, workshop bool) int | Buyer; valid order terms, capacity, exact allowance and custody; reserves buyer delivery capacity and escrows total GROW; creates OPEN |
+| AcceptGrowOrder(cur realm, id int, buyer address, item string, quantity int, amount, deadline int64, workshop bool) | Eligible non-buyer seller, exact unexpired quote and available order slot; OPEN to ACCEPTED |
+| ReleaseGrowOrder(cur realm, id int) | Assigned seller before expiry; ACCEPTED to OPEN; escrow remains locked |
+| DeliverGrowOrder(cur realm, id int) | Assigned seller before expiry; actual stock delivery, release reservation/liability, pay seller; ACCEPTED to COMPLETED |
+| CancelGrowOrder(cur realm, id int) | Buyer, OPEN and unexpired; refund and release reservation; CANCELLED |
+| ExpireGrowOrder(cur realm, id int) | Authenticated caller after deadline; OPEN or ACCEPTED to EXPIRED, refund buyer |
+
+GrowOrder(id) returns missing or v1 followed by ID, status, buyer, seller, item, quantity, amount, deadline and workshop flag. The workshop flag participates in seller eligibility and exact quote checks. Orders are not immediate purchases: acceptance does not release escrow. Terminal states cannot settle twice. In the unified candidate, custody includes staking principal in addition to order and conversion balances. Use GrowStakeCustody for the explicit combined accounting fields.
+
+### Lamp NFT (V016 candidate)
+
+Source: [lamps.gno](../../contracts/gno/unified/lamps.gno), [unified builder](../../tools/release/prepare/prepare-unified-economy-release.py).
+
+The builder upgrades the catalog from version 1 to version 2 and inserts one lamp into each of the twelve productive packs. It leaves the pack policy gate false. A catalog row is not evidence that checkout is enabled.
+
+```go
+func PlaceLamp(cur realm, id int, area string, slot int)
+func RemoveLamp(cur realm, id int)
+func TransferLamp(cur realm, to address, id int)
+func LampState(owner address) string
+func GrowPackCatalogVersion() int
+```
+
+Placement requires the direct owner, completed starter, recorded lamp ownership and a permitted role-specific location. Removal clears area and sets slot to -1. Transfer requires an unplaced lamp, different eligible recipient of the same profession, completed recipient starter and no existing recipient lamp. The source maintains one lamp ID per owner. LampState returns missing or v1 followed by lamp ID, profession, area, slot and placement-valid flag. Metadata, image and token URI reads do not authorize ownership changes. This is not an active paid delivery or verified lighting integration.
+
+### Daily NPC request (candidate)
+
+Source: [daily-requests.gno](../../contracts/gno/unified/daily-requests.gno).
+
+```go
+func DailyNPCRequest(owner address) string
+func CompleteDailyNPCRequest(cur realm, expectedDay int64, item string)
+```
+
+The read returns unclaimed or v1, day, item, quantity, NPC sale Coin, maximum normal reward, produced, traded, ready and claimed. The day key is Unix seconds divided by 86400 plus one. The write requires the actual owner, completed starter, existing profile and exact current day; the helper validates the daily request, production/trade evidence and applicable inventory and NPC rules. It records normal deferred reward eligibility and applies any eligible staking benefit. Sale proceeds and later reward redemption are distinct. An expired request or unmet guard fails rather than silently substituting another item.
+
 ## Reference coverage and maintenance
 
 This is a curated function reference, not a complete generated ABI. For each future public entry, record signature, release, caller, parameters and units, prerequisites, state transitions, return format, failure conditions and signed test evidence. Compare assembled exports against documentation before authorizing new client calls. Do not copy V013 signatures or wire formats into V016 without checking the staged source.

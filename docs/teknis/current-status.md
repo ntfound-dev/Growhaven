@@ -13,7 +13,7 @@ Source baseline [cdad08a](https://github.com/ntfound-dev/Growhaven/commit/cdad08
 
 No new deployment, migration, public paid checkout, conversion or mainnet activation is established. The last observation is not a live monitor. Earlier entries below are historical, not the current candidate status.
 
-## Unified candidate — December 13, 2026 (WITA)
+## Historical unified candidate — December 13, 2026 (WITA)
 
 The single-realm V0.1.5.5 contract remains unsigned and not deployed. [Unified contract reference](unified-contract.md) and [player guide](../player-guide.md) describe its rules and evidence. [49098359867](https://github.com/ntfound-dev/Growhaven/actions/runs/49098359867) passed the signed local SC suite. Frontend, API and backend passed for 4311a08. [49100768067](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768067) failed both public read-only jobs due to Onyx RPC timeouts. Current migration inventory and fresh public preflight remain unverified. No state migration, production route change or mainnet approval. The new reader is staged, not a complete playable frontend.
 
@@ -126,7 +126,7 @@ At [56a10d0](https://github.com/ntfound-dev/Growhaven/commit/56a10d0efbe27bd3112
 
 Active Gno feature modules are starter, progression and onboarding. The new release label 1.5.5 has not been assembled or deployed.
 
-## Economy candidate — December 13, 2026
+## Historical economy candidate — December 13, 2026
 
 Latest verified baseline: [0771391](https://github.com/ntfound-dev/Growhaven/commit/077139162deff5335dcdc688e4e7bb2dca120207). [Detailed economy policy, price tables, benchmark method and all remaining gates](economy.md) supersedes earlier provisional numbers on this page.
 

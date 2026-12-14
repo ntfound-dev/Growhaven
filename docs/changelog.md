@@ -2,6 +2,8 @@
 
 ## December 14, 2026 — engineering documentation
 
+Follow-up source review: documented the four profession production transitions, GROW listing and escrow order lifecycle, V016 catalog v2 and lamp NFT, daily NPC request and social HTTP operations. Corrected remaining historical staking wording and marked dated checkpoints. No execution or economic policy changed.
+
 Expanded the system architecture, backend/API reference, security model and invariants, transaction lifecycle, release boundaries and Android proposal. Added source-checked function contracts for identity, starter, packs, original GROW, staking, rewards and conversion; corrected deferred staking allocation documentation. Updated V016 evidence and reviewer links; no runtime, contract, wallet or workflow changes. See [technical documentation](teknis/README.md).
 
 ## December 12, 2026

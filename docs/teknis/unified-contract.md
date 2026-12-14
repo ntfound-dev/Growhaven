@@ -72,7 +72,7 @@ All four professions share the same tier prices, but receive different assets an
 | Chef Basic / Plus / Pro | 15 / 35 / 60 | 1 / 2 / 3 kitchen expansions; blender, and coffee machine on Plus/Pro |
 | Craftsman Basic / Plus / Pro | 15 / 35 / 60 | 1 / 2 / 3 workshop expansions |
 
-Productive packs also include role-specific consumables. The complete item quantities are in [grow-pack-catalog.gno](../../contracts/gno/modules/onboarding/grow-pack-catalog.gno). BuyGrowPack checks the catalog version, exact price, role, ownership capacity, prior purchase eligibility and allowance. A catalog entry does not guarantee checkout eligibility or production availability. No live purchase is authorized by this guide.
+V016 assembles catalog version 2, adding one lamp NFT to every productive pack. The base catalog linked below is version 1; the builder applies the version and lamp additions. The lamp policy gate remains false, so candidate paid checkout is closed. Productive packs also include role-specific consumables. The complete item quantities are in [grow-pack-catalog.gno](../../contracts/gno/modules/onboarding/grow-pack-catalog.gno). BuyGrowPack checks the catalog version, exact price, role, ownership capacity, prior purchase eligibility and allowance. A catalog entry does not guarantee checkout eligibility or production availability. No live purchase is authorized by this guide. See [lamp and checkout reference](contract-api.md#lamp-nft-v016-candidate).
 
 ## Production and needs
 
@@ -246,6 +246,6 @@ Earlier 1k–1M ranking benchmarks and analytical economy stress checks are not 
 2. Approve migration or fresh-start policy. Old immutable character, Coin, NFT, escrow and reward rights remain in their original realms unless a separately authorized reconciled import is implemented. GROW token balances are separate and unchanged by the game-realm cutover.
 3. Obtain candidate-specific gas/deposit simulation and explicit deployment approval. Do not broadcast using this document or historical approvals.
 4. Verify the actual published bytes, receipt and realm actor. Connect frontend routes, queries, wallet allowlists, auto-sign scopes and pending reward UI only with a trusted release proof. The staged reader alone does not implement playable candidate screens.
-5. Validate testnet demand, repair frequency, equal-capital workload and NFT effects; review Sybil exposure, first-come staking bonuses and reward storage. A 5% modeled optimum is not a mainnet release certificate.
+5. Validate testnet demand, repair frequency, equal-capital workload and NFT effects; review Sybil exposure, deferred staking allocation and reward storage. A 5% modeled optimum is not a mainnet release certificate.
 
 The candidate remains development-incomplete. No broadcast, reset, state migration or mainnet activation is authorized.

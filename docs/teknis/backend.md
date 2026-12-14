@@ -20,18 +20,19 @@ The following is a curated transport reference. Source validation, feature flags
 | --- | --- | --- | --- |
 | /api/village-presence | POST | Join/update/leave protocol; room ticket, visitor token, optional estate scope | Same-origin, rate limit, signed room ticket; chain visit permission for estate update |
 | /api/player-auth | POST | begin(wallet, world); finish(nonce, proof); status(wallet, world); logout | Same-origin; nonce-bound signature; HttpOnly session |
-| /api/social-accounts | See handler | Provider status/link/unlink | Gated, verified player session |
+| /api/social-accounts | POST | status(wallet); link(wallet, provider); unlink(wallet, provider) | Gated, verified current-wallet session |
 | /api/social-callback | GET | provider, state, code | Gated, one-time state bound to session |
 | /api/chat-report | POST | token, evidence, reason | Gated, same-origin, signed evidence and rate limit |
 | /api/chat-moderation | POST | list(day, offset); review(day, id, decision, seconds) | Gated operator token, not player cookie |
 
-Presence and moderation handlers enforce bounded input (1 KiB); player auth and report handlers use a 4 KiB limit. Individual fields have additional validation. Exact body rules and allowed operations are in the linked handlers. Social callback uses a fixed internal redirect and never reflects authorization codes into the response.
+Presence, social accounts and moderation handlers enforce bounded input (1 KiB); player auth and report handlers use a 4 KiB limit. Individual fields have additional validation. Exact body rules and allowed operations are in the linked handlers. Social callback uses a fixed internal redirect and never reflects authorization codes into the response.
 
 | Status | Typical interpretation |
 | --- | --- |
 | 400 | Malformed or invalid request, proof or scope |
 | 403 | Origin, permission or operator rejection |
 | 405 | Unsupported method |
+| 409 | Existing social account link |
 | 413 | Request too large |
 | 415 | Unsupported content type where enforced |
 | 429 | Rate or queue limit |
@@ -74,3 +75,7 @@ Public production evidence is limited to the dated [release status](current-stat
 Use the documented environment variables in [local development](local-development.md) and [social accounts](social-accounts.md). Keep REST credentials and HMAC/operator secrets server-only; separate preview and production. Inspect status codes, RPC availability, room occupancy, rate-limit volume and Redis quota before scaling. Do not log proofs, tokens, cookies, OAuth codes or secrets. The source-level protections do not constitute a penetration test.
 
 Run `make test-be` and `make test-api` for unit coverage; use disposable Redis for integration targets. Never point integration fixtures at production data.
+
+## Social account requests
+
+The social accounts handler accepts JSON with op, wallet and optional provider. The provider is required for link and unlink, and must be supported. The verified session wallet must match the supplied wallet. Status returns provider states and configuration availability; link returns a provider authorization URL only after creating one-time state; unlink uses the verified identity binding. Existing links return 409; disabled or unavailable providers return 503. The callback is GET and redirects with HTTP 303 to a fixed launcher URL indicating linked or failed. No OAuth token becomes a wallet signing capability. See [handler](../../api/social-accounts.mjs), [callback](../../api/social-callback.mjs) and [social account linking](social-accounts.md).

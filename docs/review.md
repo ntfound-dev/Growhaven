@@ -18,7 +18,7 @@ Source inspection on December 14, 2026: the default source route remains V013 on
 
 ## Review the correct release
 
-Use Onyx for the currently configured blockchain route. Local play demonstrates the interface only. V013 and the V015 candidate have different onboarding and profession rules; do not treat screenshots or historical CI as proof of the candidate's behavior. The configured testnet realm URLs were not successfully opened during the December 13 documentation review; this is not evidence of either a successful live deployment or a chain outage.
+Use Onyx for the currently configured blockchain route. Local play demonstrates the interface only. V013 and the unified V016 candidate have different onboarding and profession rules; do not treat screenshots or historical CI as proof of the candidate's behavior. The configured testnet realm URLs were not successfully opened during the December 13 documentation review; this is not evidence of either a successful live deployment or a chain outage.
 
 ## Suggested walkthrough
 
@@ -39,11 +39,11 @@ Follow the [gameplay guide](growhaven-3d.md). A local simulation is not evidence
 | Reproducibility | [Local setup](teknis/local-development.md), [tests](../tools/tests/README.md), [deployment gates](teknis/deployment.md) |
 | Historical CI | [Frontend #345](https://github.com/ntfound-dev/Growhaven/actions/runs/48705417835), [Browser #616](https://github.com/ntfound-dev/Growhaven/actions/runs/48705417825), [V013 #135](https://github.com/ntfound-dev/Growhaven/actions/runs/48705417814) |
 
-Historical runs are recorded as successful in the release log. They are commit-specific, not certification of the current candidate, mainnet or economic parity. No independent security audit is claimed.
+Historical runs are recorded as successful in the release log. For deeper technical review, see [module invariants](teknis/invariants.md), [storage](teknis/storage.md), [performance evidence](teknis/performance.md), and [migration gates](teknis/migration.md). They are commit-specific, not certification of the current candidate, mainnet or economic parity. No independent security audit is claimed.
 
 ## User appeal (20%)
 
-Walkable 3D spaces, mobile controls, home recovery, production and player trade. See the [player guide](growhaven-3d.md) and [professions](professions.md). Real wallet and physical-device verification remain release gates.
+Walkable 3D spaces, mobile controls, home recovery, production and player trade. See the [gameplay guide](growhaven-3d.md) and [professions](professions.md). Real wallet and physical-device verification remain release gates.
 
 ## Creativity (20%)
 
@@ -51,7 +51,7 @@ Four professions produce complementary goods and services. Character needs creat
 
 ## Docs and demo (20%)
 
-The [documentation index](README.md) separates player guidance, technical references and business plans. A verified deployment and working demo are required; plans do not substitute for evidence. Before submission, replace the pending mainnet and video entries above with verified URLs and record the deployed source commit, package path, transaction hash and representative confirmed gameplay transactions in the release status.
+The [documentation index](README.md) separates player guidance, technical references and business plans. A verified deployment and working demo are required; plans do not substitute for evidence. Before submission, verify the supplied video and add the confirmed mainnet URL if available and record the deployed source commit, package path, transaction hash and representative confirmed gameplay transactions in the release status.
 
 ## Submission requirements
 

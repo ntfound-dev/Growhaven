@@ -21,6 +21,9 @@
 ## Developers
 
 - [Technical documentation](teknis/README.md)
+- [System architecture](teknis/architecture.md)
+- [Developer integration](teknis/integration.md)
+- [Module invariants and verification](teknis/invariants.md)
 - [Contract API reference](teknis/contract-api.md)
 - [Local development and testing](teknis/local-development.md)
 - [Release status](teknis/current-status.md)

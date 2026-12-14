@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — documentation consistency review
+
+Reviewed the technical documentation entry points, selected relative links/heading anchors, historical versus current candidate wording, local commands against Makefile and recorded invariant count. Corrected stale V015 command references, clarified the dated economy analysis and canonical token boundary, and improved developer navigation. Full checkout was blocked by DNS in the execution environment, so full assembled API inventories, exhaustive repository link validation and visual Mermaid rendering remain unverified. No contract, game, wallet or workflow changes and no rerun of historical benchmarks.
+
 ## December 15, 2026 — migration and compatibility
 
 Documented network/realm identity, historical inventory limitations, per-domain reconciliation, allowances, ABI compatibility and proposed recovery/cutover gates. No new chain reads, runtime changes, migration or deployment.

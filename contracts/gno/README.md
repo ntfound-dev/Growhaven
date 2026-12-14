@@ -47,4 +47,4 @@ The settlement release builders expect an exact source file set, so the settleme
 
 ## Local commands
 
-Use `make sc` to start a disposable local node, `make test-sc` for contract checks and native tests, and `make test-sc-runtime` for signed V015 local tests. See [local prerequisites](../../tools/script/README.md#local-development). These commands do not deploy to Onyx.
+Use `make sc` for the disposable Unified V0.1.6 node and `make test-sc-unified-runtime` for its isolated signed tests. `make sc-v015` and `make test-sc-runtime` retain the earlier local V015 paths. `make test-sc` runs contract checks and native tests. The runtime modes share port 26669; stop one before starting another. See [local prerequisites](../../tools/script/README.md#local-development). These commands do not deploy to Onyx.

@@ -1,14 +1,16 @@
 # Growhaven economy — policy, contract rules and validation
 
-Economic baseline: 13 December 2026 (WITA)  
-Candidate: unified World and Marketplace V0.1.5.5 (single game realm)
+Historical economic baseline: 13 December 2026 (WITA)  
+Baseline candidate: unified World and Marketplace V0.1.5.5 (single game realm)
+
+**Release reading note:** This document preserves economic decisions and dated analysis, including superseded proposals and pending test results recorded at the time. The V016 candidate is the current unified source reference; see [unified contract](unified-contract.md), [conversion boundaries](coin-conversion.md), [invariants](invariants.md) and [dated release status](current-status.md). V016 uses separate deferred normal/stake reward books and a closed public conversion path; historical immediate or first-come models below do not describe current V016 redemption. The candidate remains unauthorized for public writes and mainnet.
 
 Current overview: [Unified contract and verification](unified-contract.md). The initial baseline and numbered historical analysis below retain the original assumptions; the later sections supersede the earlier two-realm and median-deviation targets.  
 Source baseline: [0771391](https://github.com/ntfound-dev/Growhaven/commit/077139162deff5335dcdc688e4e7bb2dca120207)
 
 This is the current technical reference for the Coin economy. It records the design decisions, candidate parameters, verification evidence, known limitations and remaining release requirements together. [Contract assembly notes](contracts.md) retain the earlier calibration history. [Public economy guide](../grow-currency.md) and [GROW tokenomics](../tokenomics.md) explain the player-facing policy and the separate token distribution.
 
-The candidate is **not deployed or authorized for broadcast**. A passing disposable local test does not establish live availability, sustained earnings, security completeness or mainnet readiness. Do not use the historical V013 frontend route as evidence that this policy is active.
+At the baseline checkpoint, the candidate had no verified public activation or broadcast authorization. V016 was later observed inert; that is not activation. A passing disposable local test does not establish live availability, sustained earnings, security completeness or mainnet readiness. Do not use the historical V013 frontend route as evidence that this policy is active.
 
 ## 1. Non-negotiable design requirements
 

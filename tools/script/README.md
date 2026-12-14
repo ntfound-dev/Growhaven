@@ -9,7 +9,7 @@
 | models/ | Economy and reward calculation utilities |
 | network/ | Network synchronization utilities |
 
-Run `make help` from the repository root. The Makefile delegates to existing scripts; CI keeps its npm and Gno commands. Test runners are in [tests](../tests/README.md); contract release operations are in [release-tools](../release/README.md).
+Run `make help` from the repository root. The Makefile delegates to existing scripts; CI keeps its npm and Gno commands. Test runners are in [tests](../tests/README.md); contract release operations are in [release](../release/README.md).
 
 ## Local development
 
@@ -24,7 +24,9 @@ Requires GNU Make, Node.js 24 and npm. Redis targets additionally require redis-
 | make redis | Disposable Redis at 127.0.0.1:6379; run in a separate terminal |
 | make be / make api | Backend and API together at http://127.0.0.1:4174/api/village-presence |
 | make dev | Frontend and local API together at http://127.0.0.1:4173/ |
-| make sc | Disposable V015 World/Market/GROW Gno node, RPC http://127.0.0.1:26669 |
+| make sc | Disposable Unified V0.1.6 Gno node, RPC http://127.0.0.1:26669 |
+| make sc-v015 | Previous V015 World/Market/GROW local node, same port |
+| make test-sc-unified-runtime | Signed Unified V0.1.6 disposable suite; stop the local node first |
 | make build | Production frontend output |
 | make check | Source checks, lint and JavaScript suites |
 

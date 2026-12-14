@@ -1,6 +1,6 @@
 # Smart contracts and release assembly
 
-**Current candidate:** [Unified contract V0.1.6](unified-contract.md). V015 and V0155 two-realm assembly and calibration notes below are historical. The unified builder has no mainnet broadcast authorization.
+**Current candidate:** [Unified contract V0.1.6](unified-contract.md). V015 two-realm assembly, the intermediate V0155 economy sources and earlier calibration notes below are historical. The earlier unified V0155 output is distinct from that intermediate split assembly. The unified builder has no mainnet broadcast authorization.
 
 ## Assemble V016
 

@@ -37,4 +37,8 @@ Start with the system overview, then use the domain references for exact release
 - [Visual implementation history](visual-history.md)
 - [Legacy archive](legacy/README.md)
 
+## Reading order and verification limits
+
+For integration, begin with architecture, then contract API, integration and security. For release engineering, begin with current status, deployment, migration and invariants. The economy analysis preserves dated historical decisions; use the unified contract and conversion references for the current V016 candidate rules. The export scanner exists, but complete assembled inventories have not been generated and verified in this review. Documentation does not establish live chain status, independent audit certification or mainnet readiness.
+
 Keep evidence dated and commit-specific. Update the relevant reference rather than duplicating rules. Documentation is not authorization to deploy or enable candidate writes. [OpenZeppelin's documentation](https://docs.openzeppelin.com/contracts/5.x) is a structural reference for separating guides, API details and access-control explanations; Growhaven uses Gno, not OpenZeppelin Solidity contracts.

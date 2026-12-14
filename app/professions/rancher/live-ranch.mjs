@@ -44,7 +44,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
  function careStats(parent,c){ranchCareMeters(parent,c,add);}
  function production(parent,c,label,item){ranchProductRow(parent,{item,label,ready:c.ready},now,add);}
  if(["feedMill","compost"].includes(point?.zone)){mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit,station:point.zone});return;}
- const hasBreeding=!!data.breeding&&["hen","cow"].includes(data.kind)&&point?.zone!=="annex";
+ const hasBreeding=!!data.breeding&&["hen","cow"].includes(data.kind)&&point?.zone!=="annex"&&point?.zone!=="water";
  if(hasBreeding){const tabs=mountRanchPanelTabs(root,add);careRoot=tabs.care;breedingRoot=tabs.breeding;}
  const waterOnly=point?.zone==="water",separateWater=point&&(data.kind==="apiary"||data.kind==="hen")&&!waterOnly;
  
@@ -57,7 +57,7 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
   if(!t)add(shared,"p","Trough upgrade status unavailable. Reopen to sync.","animal-state-note");
   else {const item=data.kind==="hen"?"henTrough":"cowTrough";add(shared,"p",t.installed?"Upgraded trough installed.":"Install a crafted trough to increase water capacity from 12 to 18.","animal-state-note");act(grid(shared),t.installed?"Remove upgraded trough":"Install upgraded trough",t.installed?"RemoveWorkshopItem":"InstallWorkshopItem",[item],t.installed&&data.water>12);add(shared,"p",t.installed&&data.water>12?"Use excess water before removing the trough.":"Requires manual Adena approval. Installation requires the crafted item in your bag.","animal-state-note");}
  }
- if(waterOnly){if(!point?.separateProduction&&Object.hasOwn(data,"production"))mountRanchProduction({root:careRoot,production:data.production,inventory:data.feedStock,free:data.free,now,submit});add(root,"p","Visit an animal or hive to provide care.","animal-state-note");return;}
+ if(waterOnly){if(!point?.separateProduction&&Object.hasOwn(data,"production"))mountRanchProduction({root:careRoot,production:data.production,inventory:data.feedStock,free:data.free,now,submit});add(careRoot,"p","Visit an animal or hive to provide care.","animal-state-note");return;}
  if(data.kind==="apiary"){
   const stored=add(shared,"div","","ranch-apiary-stock");for(const [label,count] of [["Honey stored",data.honey],["Beeswax stored",data.wax]]){const cell=add(stored,"div","","ranch-stock-copy");add(cell,"small",label);add(cell,"strong",String(count));}
   const slots=point?.zone==="annex"?annexRows(data.slots,point):point?.hiveId===undefined?data.slots:data.slots.filter(s=>s.hive===point.hiveId);

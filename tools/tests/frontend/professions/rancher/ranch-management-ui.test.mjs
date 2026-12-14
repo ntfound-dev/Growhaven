@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {breedingBlock,mountAnnexPicker,mountRanchPanelTabs} from "../../../../../app/professions/rancher/ranch-management-ui.mjs";
+import {breedingBlock,breedingIssues,mountAnnexPicker,mountRanchPanelTabs} from "../../../../../app/professions/rancher/ranch-management-ui.mjs";
 test("breeding reflects species capacity, funds and actual ingredients",()=>{
  const base={kind:"hen",animals:[{},{}],capacity:3,coins:6,stock:{eggs:1}};
  assert.equal(breedingBlock(base),null);assert.equal(breedingBlock({...base,capacity:2}),"No free animal slot");assert.equal(breedingBlock({...base,coins:5}),"Need 6 Coin");assert.equal(breedingBlock({...base,stock:{eggs:0}}),"Need 1 egg");
@@ -18,4 +18,9 @@ test("care and breeding have independent views and accessible tabs",()=>{
  const nav=root.children[0],care=nav.children[0],breeding=nav.children[1];assert.equal(care.attrs["aria-selected"],"true");assert.equal(breeding.attrs["aria-selected"],"false");
  breeding.onclick();assert.equal(tabs.care.hidden,true);assert.equal(tabs.breeding.hidden,false);assert.equal(breeding.attrs["aria-selected"],"true");
  care.onclick();assert.equal(tabs.care.hidden,false);assert.equal(tabs.breeding.hidden,true);assert.equal(care.attrs["aria-selected"],"true");
+});
+
+test("breeding reports all missing parent and supply requirements",()=>{
+ const issues=breedingIssues({kind:"hen",animals:[{}],stock:{eggs:0},capacity:3,coins:44},{female:false,male:false});
+ assert.deepEqual(issues,["No healthy adult female available","No healthy adult male available","Need 1 egg"]);
 });

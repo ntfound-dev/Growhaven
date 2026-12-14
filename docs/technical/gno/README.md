@@ -20,6 +20,7 @@ Start with the system overview, then use the domain references for exact release
 - [Contracts and release assembly](contracts.md)
 - [Unified V016 rules and verification](unified-contract.md)
 - [Contract API reference](contract-api.md): detailed function contracts and wire formats
+- [Module API reference](api/README.md): source-checked per-function access, requirements, effects, return formats and rejection conditions
 - [Release-specific export inventory](api-release-reference.md): reproducible manifest-checked declaration generator and verification status
 - [Marketplace and settlement](marketplace.md)
 - [Economy policy and verification](economy.md): current candidate rules and evidence limits

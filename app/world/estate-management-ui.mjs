@@ -7,7 +7,7 @@ export function renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,s
  const action=(title,command,disabled=false,parent=section)=>{parent.append(button(title,()=>{if(!locked&&!disabled&&isAtRoom(room))submit(command);},locked||disabled));};
  const heading=text=>make("h3",text);
  const priceControl=(label,max,initial,onSave,min=0)=>{const row=make("div");row.className="estate-price-form";const field=make("label",label,row),input=make("input",undefined,field);input.type="number";input.min=String(min);input.max=String(max);input.step="1";input.value=initial===null?"":String(initial);input.placeholder=String(min)+"–"+max;input.disabled=locked;row.append(button("Save",()=>{const v=Number(input.value);if(!locked&&isAtRoom(room)&&input.value.trim()!==""&&Number.isInteger(v)&&v>=min&&v<=max)onSave(v);},locked));};
- heading(chef?"Cafe management":"Workshop management");
+ heading(chef?"Café service":"Workshop management");
  const count=b?.facilities?.[role]?.length,rules=b?.rules;
  if(Number.isInteger(count)&&rules){make("p",count+" / "+rules.maxFacility+" production stations");action("Upgrade facility · "+rules.facilityCost+" Coin",{action:"UpgradeFacility",args:[role]},b.primary!==role||count>=rules.maxFacility||inv.coins<rules.facilityCost);}
  if(!chef){heading("Coin repair service");make("p","Set the price for restoring up to 10 tool charges. Zero disables the Coin service. One part is consumed when a repair succeeds. Current price is not exposed by a standalone contract read.");priceControl("Repair price (Coin)",100,null,v=>submit({action:"SetWorkshopRepairPrice",args:[v]}));make("p","Publish GROW repair offers separately at the player marketplace.");return;}

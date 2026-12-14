@@ -16,7 +16,7 @@ Do not deploy unreviewed code to immutable paths. Game launch is not presale, st
 
 ## Gnome Tavern
 
-Submission closes December 18, 2026, 01:00 UTC. The updated [rules](https://dorahacks.io/hackathon/gnome-tavern/detail) require mainnet.
+Submission closes December 18, 2026, 01:00 UTC. The updated [rules](https://dorahacks.io/hackathon/gnome-tavern/detail) require mainnet. Growhaven's maintainer objects to the late change and has chosen to defer deployment while funding, support and independent security review are insufficient. This may make the project ineligible; it does not change the organizer's rules. See [developer feedback](review.md#developer-feedback-on-mandatory-mainnet-deployment).
 
 For eligible winners, the organizer's retention criteria are:
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — maintainer feedback on mainnet requirement
+
+Added a dated maintainer position to the reviewer guide addressing late eligibility changes, independent developer costs, deployment support, immutable-state risks and security-review gaps. Distinguished the announced GNOT assistance from unverified project-specific receipt and adequacy, and recorded constructive policy requests. No allegations of misconduct, eligibility exemption, deployment, withdrawal or submission action.
+
 ## December 15, 2026 — Stellar testnet direction
 
 Recorded the owner's decision to defer Gno mainnet pending funding, support and independent security review; preserved the Gno reviewer guide and added a separate prospective Stellar Full Orbit section and integration plan. Existing-project eligibility and source-available license remain unresolved. No license, runtime, smart contract, deployment or submission changes.

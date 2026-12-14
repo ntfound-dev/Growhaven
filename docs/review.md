@@ -4,9 +4,38 @@ Growhaven is a 3D life, farming and business simulation developed by DXJ Labs. F
 
 ## Release policy and judging scope
 
-Growhaven prioritizes verifiable testnet development. The project owner has chosen not to rush a real-value Gno mainnet deployment while deployment funding, technical support and independent security review are insufficient. This is a safety and resource decision, not an exemption from Gnome Tavern's mainnet rule. No claim of eligibility or mainnet readiness is made. The existing Gno route remains available independently of the proposed Stellar work.
+Growhaven prioritizes verifiable testnet development. The project owner has chosen not to rush a real-value Gno mainnet deployment while deployment funding, technical support and independent security review are insufficient. This is a safety and resource decision, not an exemption from Gnome Tavern's mainnet rule. No claim of eligibility or mainnet readiness is made. The existing configured Gno route is retained independently of the proposed Stellar work. See [developer feedback on mandatory mainnet deployment](#developer-feedback-on-mandatory-mainnet-deployment) for the maintainer's objections and requested policy improvements.
 
 This guide retains Gnome Tavern's historical judging criteria below. [Stellar Full Orbit preparation](#stellar-full-orbit-preparation) is a separate prospective entry, not a claim of an implemented Stellar integration.
+
+## Developer feedback on mandatory mainnet deployment
+
+**Position of the Growhaven maintainer — December 15, 2026**
+
+We object to making mainnet deployment a mandatory condition of hackathon judging after development was already underway under a testnet-oriented submission process. The rule update recorded on December 11, with the December 18 deadline unchanged, left approximately one week to resolve deployment, integration, funding and security issues. For an independently funded project, that is a material change in scope, not merely an additional submission link.
+
+Growhaven's maintainer has limited deployment funds and reports that the technical assistance available to the project has not been sufficient to resolve its release blockers. The project has not obtained an independent security audit. The organizer's announcement describes GNOT deployment assistance for builds passing initial screening; we acknowledge that initiative. However, the receipt and adequacy of such assistance for Growhaven have not been verified in this document. Deployment funding alone does not resolve contract security, activation problems, custody, recovery or operational readiness.
+
+Our objection concerns the design of the requirement, not the legitimacy of mainnet as a development milestone:
+
+| Concern | Engineering consequence |
+| --- | --- |
+| Late change to eligibility | Developers must divert time from testing and completing products to an unplanned production release. |
+| Unequal resources | Mandatory deployment expenses can disadvantage individual developers and small teams even when they have verifiable testnet implementations. |
+| Irreversible state | A rushed release can leave immutable packages, incompatible dependencies or outstanding player rights that a frontend rollback cannot undo. |
+| Inadequate security review | A passing CI suite or a deployment receipt does not establish the safety of token custody, escrow, allowances or economic mechanisms. |
+| Unresolved activation | Growhaven's December 14 preflight observed its V016 target inert. Repeating an absent-only deployment or bypassing the guard would not establish readiness. |
+| Incentive mismatch | Making a mainnet URL a condition of judging can reward premature deployment over responsible engineering and reproducible evidence. |
+
+These concerns do not imply that all mainnet deployments expose user funds, that every participant lacks support, or that an external audit is a stated contest requirement. A restricted mainnet demonstration may be appropriate for a reviewed project; Growhaven has not established that its own release meets those conditions.
+
+We ask future organizers to publish network requirements before development begins, keep material eligibility conditions stable, allow verifiable testnet submissions or a reasonable transition period, and offer transparent funding, responsive technical support and security-review pathways for projects expected to handle real assets. Mainnet deployment could be a separate readiness milestone or award condition rather than a universal prerequisite for evaluating working prototypes.
+
+Growhaven will not spend beyond its available resources, weaken its release checks, initialize a replacement token supply, or expose player assets merely to satisfy a competition deadline. We accept that deferring mainnet may make this submission ineligible under the updated rules. We request no special treatment or guaranteed prize.
+
+Our decision is to retain the existing Onyx work, continue resolving its technical blockers, and pursue a separate Stellar testnet integration subject to that event's eligibility and licensing requirements. This is not an allegation of misconduct or a rejection of the Gno ecosystem. It is a deliberate choice to prioritize security, affordability and sustainable development over an unverified production launch.
+
+Evidence and context: [Gnome Tavern event](https://dorahacks.io/hackathon/gnome-tavern/detail), the rule-update announcement supplied by the maintainer, [December 14 release preflight](https://github.com/ntfound-dev/Growhaven/actions/runs/49248046874/job/151706399482), [security model](teknis/security.md), [migration gates](teknis/migration.md), and [tokenomics release audit](teknis/tokenomics-release-audit.md). This feedback records the maintainer's position and reported experience; it is not an independent investigation of organizer communications or funding distribution.
 
 ## Review entry points
 

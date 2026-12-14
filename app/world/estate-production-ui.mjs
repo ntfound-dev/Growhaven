@@ -78,7 +78,7 @@ function renderChefWorkstation(options){
  if(!Number.isInteger(activeSlot)||activeSlot<0||activeSlot>=jobs.length){line("This stove is not active yet. Kitchen capacity can be reviewed at the Service Counter.");return;}
  const job=jobs[activeSlot];
  if(job?.ready){const jobStation=chefRecipes[job.item]?.station;if(jobStation!==workstation.station){line("This slot is busy at the "+chefRecipeStationLabel(jobStation)+". Choose another free slot.");return;}
-  const ready=job.ready<=now;tile(job.item,ready?"Ready to collect":"Cooking · finishes in "+Math.max(1,job.ready-now)+" seconds",ready?button("Collect meal",()=>{if(isAtRoom("well")&&recipeAt(job.item,chefRecipes[job.item]))submit(collectProduction("Chef",job.item,activeSlot,d.realm));},locked||b.used>=b.capacity||!recipeAt(job.item,chefRecipes[job.item])):null);return;
+  const ready=job.ready<=now;tile(job.item,ready?"Ready to collect":"Cooking · finishes in "+Math.max(1,job.ready-now)+" seconds",ready?button("Collect meal",()=>{if(isAtRoom("well")&&recipeAt(job.item,chefRecipes[job.item]))submit(collectProduction("Chef",job.item,activeSlot,d.realm));},locked||b.used>=b.capacity||!recipeAt(job.item,chefRecipes[job.item])):null);showChoice();return;
  }
  if(!entries.length){line(workstation.station==="drink"&&!point?"Drink recipes are prepared at the Drinks Pavilion outside.":"No recipes are available at this appliance in this release.");return;}
  heading("Available recipes");

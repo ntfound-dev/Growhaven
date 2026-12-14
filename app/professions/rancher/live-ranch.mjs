@@ -1,4 +1,4 @@
-import {livestockManureHint} from "./ranch-manure.mjs";
+import {ranchCareMeters,ranchProductRow} from "./ranch-care-view.mjs";
 import {isModernSceneRealm,isStarterSceneRealm} from "../../chain/scene-realm.mjs";
 import {createRpc,validAddress} from "../../chain/gno-rpc.mjs";
 import {readNftPortfolio} from "../../chain/nft-portfolio.mjs";
@@ -38,13 +38,13 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
  const doc=root.ownerDocument;root.replaceChildren();
  function add(parent,tag,label,cls){const e=doc.createElement(tag);e.textContent=label;if(cls)e.className=cls;parent.append(e);return e;}
  function section(title){const s=add(root,"section","","barn-pen");add(s,"strong",title);return s;}
- function act(parent,label,action,args,disabled=false){if(ranchRoutineInWorld(point,data,action,args))return;const b=add(parent,"button",label,"animal-care-action");b.type="button";b.disabled=disabled;b.dataset.careAction=action;b.onclick=()=>submit({action,args});}
+ function act(parent,label,action,args,disabled=false){if(ranchRoutineInWorld(point,data,action,args))return;const b=add(parent,"button",label,"animal-care-action");b.type="button";b.disabled=disabled;b.dataset.careAction=action;b.onclick=()=>{if(!b.disabled)submit({action,args});};}
  function grid(s){return add(s,"div","","ranch-care-grid");}
- function careStats(parent,c){const list=add(parent,"dl","","ranch-care-stats");for(const [key,label] of [["health","Health"],["hunger","Hunger"],["thirst","Thirst"],["cleanliness","Cleanliness"]]){const row=add(list,"div","","ranch-care-stat");add(row,"dt",label);add(row,"dd",c[key]+"/100");}if(c.sick)add(parent,"p","Needs treatment","ranch-care-warning");}
- function production(parent,c,label){const state=c.ready>0?(c.ready<=now?label+" ready":"Producing"): "Not in production";add(parent,"p",state,"ranch-production-state");}
+ function careStats(parent,c){ranchCareMeters(parent,c,add);}
+ function production(parent,c,label,item){ranchProductRow(parent,{item,label,ready:c.ready},now,add);}
  if(["feedMill","compost"].includes(point?.zone)){mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit,station:point.zone});return;}
  const waterOnly=point?.zone==="water",separateWater=point&&(data.kind==="apiary"||data.kind==="hen")&&!waterOnly;
- if(Array.isArray(point?.directIds))add(root,"p","Choose an activity next to the trough, feeder, nest, manure or hive. This panel shows care status and management.","animal-state-note");
+ 
  const shared=section(data.kind==="apiary"?"Apiary water":"Drinking trough");
  const water=add(shared,"div","","ranch-water-level"),capacity=data.kind==="apiary"?12:data.capacity;add(water,"strong",data.water+" / "+capacity+" water");const meter=add(water,"meter","");meter.min=0;meter.max=Math.max(1,capacity);meter.value=data.water;meter.setAttribute("aria-label","Available water");
  if(!separateWater)act(grid(shared),"Refill 1 water",data.kind==="apiary"?"FillApiaryWater":"FillLivestockWater",data.kind==="apiary"?[1]:[data.kind,1],data.water>=(data.kind==="apiary"?12:data.capacity));
@@ -55,9 +55,9 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
  }
  if(waterOnly){if(!point?.separateProduction&&Object.hasOwn(data,"production"))mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit});add(root,"p","Visit an animal or hive to provide care.","animal-state-note");return;}
  if(data.kind==="apiary"){
-  add(shared,"p","Honey: "+data.honey+". Beeswax: "+data.wax,"animal-state-note");
+  const stored=add(shared,"div","","ranch-apiary-stock");for(const [label,count] of [["Honey stored",data.honey],["Beeswax stored",data.wax]]){const cell=add(stored,"div","","ranch-stock-copy");add(cell,"small",label);add(cell,"strong",String(count));}
   const slots=point?.zone==="annex"?annexRows(data.slots,point):point?.hiveId===undefined?data.slots:data.slots.filter(s=>s.hive===point.hiveId);
-  for(const slot of slots){const s=section("Hive #"+slot.hive);if(!slot.status){add(s,"p","No assigned colony NFT.");if(Array.isArray(data.unassigned)){const select=add(s,"select","");select.setAttribute("aria-label","Colony for hive "+slot.hive);for(const colony of data.unassigned){const o=add(select,"option","Colony #"+colony.id);o.value=String(colony.id);}const b=add(grid(s),"button","Assign colony","animal-care-action");b.type="button";b.disabled=!select.options.length;b.onclick=()=>{if(!b.disabled)submit({action:"AssignColony",args:[Number(select.value),slot.hive]});};if(!select.options.length)add(s,"p","Buy a bee colony at the village Livestock Exchange.");}continue;}const c=slot.status,id=slot.colony;add(s,"p","Colony NFT #"+id,"animal-state-note");careStats(s,c);if(c.wax)add(s,"p","Beeswax ready","ranch-production-state");else production(s,c,"Honey");const g=grid(s);
+  for(const slot of slots){const s=section("Hive #"+slot.hive);if(!slot.status){add(s,"p","No assigned colony NFT.");if(Array.isArray(data.unassigned)){const select=add(s,"select","");select.setAttribute("aria-label","Colony for hive "+slot.hive);for(const colony of data.unassigned){const o=add(select,"option","Colony #"+colony.id);o.value=String(colony.id);}const b=add(grid(s),"button","Assign colony","animal-care-action");b.type="button";b.disabled=!select.options.length;b.onclick=()=>{if(!b.disabled)submit({action:"AssignColony",args:[Number(select.value),slot.hive]});};if(!select.options.length)add(s,"p","Buy a bee colony at the village Livestock Exchange.");}continue;}const c=slot.status,id=slot.colony;add(s,"p","Colony NFT #"+id,"animal-state-note");careStats(s,c);const colony=add(s,"div","","ranch-apiary-stock");for(const [label,value] of [["Population",c.population],["Strength",c.strength+"/100"],["Quality",c.quality+"/100"]]){const cell=add(colony,"div","","ranch-stock-copy");add(cell,"small",label);add(cell,"strong",String(value));}add(s,"h3","Production","ranch-care-heading");production(s,c,"Honey","honey");ranchProductRow(s,{item:"beeswax",label:"Beeswax",available:c.wax},now,add);const g=grid(s);
    act(g,"Feed flowers","FeedBeeColony",[id],!!c.ready||c.wax||c.sick||c.health<40||c.cleanliness<25);
    act(g,"Water colony","WaterBeeColony",[id],!data.water||(now<c.watered&&c.thirst<35));
    act(g,"Give syrup","SupplementBeeColony",[id],c.hunger===0);
@@ -74,17 +74,17 @@ export function renderLiveRanch(root,data,submit,now=Math.floor(Date.now()/1000)
   const animals=point?.zone==="annex"?annexRows(data.animals,point):point?.animalId===undefined?data.animals:data.animals.filter(a=>a.id===point.animalId);
   for(const a of animals){const s=section((data.kind==="hen"?"Hen":"Cow")+" #"+a.id),c=a.status,id=a.id;if(a.price>0){add(s,"p","Listed for sale. Care is locked.");continue;}if(c.legacy){const g=grid(s);add(s,"p","Care not enabled. Complete an existing production cycle before enabling care.");act(g,"Enable care","EnableLivestockCare",[id],!!a.ready);if(a.ready)act(g,"Collect",data.kind==="hen"?"CollectHen":"CollectCow",[id],a.ready>now);continue;}
    if(a.growth)add(s,"p",a.growth.sex+" · "+a.growth.stage+(a.growth.stage==="juvenile"?" · growth feeds "+a.growth.feeds+"/3":""),"animal-state-note");
-   careStats(s,c);if(!a.growth||a.growth.sex==="female"&&a.growth.stage==="adult")production(s,c,data.kind==="hen"?"Eggs":"Milk");const g=grid(s);
+   careStats(s,c);add(s,"h3","Production","ranch-care-heading");if(!a.growth||a.growth.sex==="female"&&a.growth.stage==="adult")production(s,c,data.kind==="hen"?"Eggs":"Milk",data.kind==="hen"?"eggs":"milk");ranchProductRow(s,{item:data.kind==="hen"?"henManure":"cowManure",label:"Manure",ready:c.manure,amount:c.amount},now,add);const g=grid(s);
    act(g,"Give water","WaterLivestock",[id],!data.water||now<c.watered);
    const feedBlocked=!!c.ready||!!c.manure||c.sick||c.health<40||c.thirst>35||now>=c.watered||now<c.fed;
-   if(!ranchRoutineInWorld(point,data,"FeedLivestock",[id])){if(data.feedStock)mountLivestockFeed({parent:g,kind:data.kind,id,stock:data.feedStock,disabled:feedBlocked,submit});else act(g,"Feed corn","FeedLivestock",[id,"corn"],feedBlocked);}else add(s,"p",c.manure?livestockManureHint(c,now):c.thirst>35||now>=c.watered?"Needs water before feeding":c.sick?"Needs treatment":c.ready?"Production in progress or ready":now<c.fed?"Recently fed":"Visit the feeder when supplies are available.","animal-state-note");
+   if(!ranchRoutineInWorld(point,data,"FeedLivestock",[id])){if(data.feedStock)mountLivestockFeed({parent:g,kind:data.kind,id,stock:data.feedStock,disabled:feedBlocked,submit});else act(g,"Feed corn","FeedLivestock",[id,"corn"],feedBlocked);}else add(s,"p",c.sick?"Visit the feeder to treat this animal.":c.thirst>35||now>=c.watered?"Visit the trough to give water.":c.manure||c.ready?"Collect produce at its work station when ready.":now<c.fed?"Recently fed":"Visit the feeder when supplies are available.","animal-state-note");
    act(g,"Clean","CleanLivestock",[id],c.cleanliness===100||!!c.manure);
    act(g,"Treat","TreatLivestock",[id],!c.sick&&c.health===100);
    act(g,data.kind==="hen"?"Collect eggs":"Collect milk",data.kind==="hen"?"CollectHen":"CollectCow",[id],!c.ready||c.ready>now||!!a.growth&&(a.growth.sex==="male"||a.growth.stage!=="adult"));
    act(g,"Collect manure","CollectAnimalManure",[id],!c.manure||c.manure>now||!c.amount);
   }if(!animals.length)add(root,"p","No owned animal NFT at this point. Sync your ranch if ownership changed.");
  }
- if(point?.separateProduction){for(const section of root.querySelectorAll("[data-ranch-management]"))root.append(section);}
+ if(point?.separateProduction){root.append(shared);for(const section of root.querySelectorAll("[data-ranch-management]"))root.append(section);}
  if(data.kind==="cow"&&!point?.separateProduction&&Object.hasOwn(data,"production"))mountRanchProduction({root,production:data.production,inventory:data.feedStock,free:data.free,now,submit});
  const priorities=["TreatLivestock","TreatColony","CollectHen","CollectCow","CollectHoney","CollectBeeswax","CollectAnimalManure","WaterLivestock","WaterBeeColony","FeedLivestock","FeedBeeColony","CleanLivestock","CleanHive","SmokeHive","FillLivestockWater","FillApiaryWater"];
  const eligible=[...root.querySelectorAll(".animal-care-action:not(:disabled)")];const featured=priorities.map(name=>eligible.find(b=>b.dataset.careAction===name)).find(Boolean)??eligible[0];featured?.classList.add("ranch-primary");

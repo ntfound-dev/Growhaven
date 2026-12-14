@@ -14,7 +14,7 @@ export function mountBreeding({parent,data,now,submit,eligible,add}){
   add(parent,"p","Parents #"+b.mother+" and #"+b.father,"animal-state-note");
   const state=add(parent,"p",productionTime(b.ready,now),"ranch-production-state");
   if(b.ready>now)state.dataset.ranchReady=String(b.ready);
-  const button=add(parent,"button","Collect offspring","animal-care-action ranch-primary");button.type="button";button.disabled=b.ready>now;
+  const actions=add(parent,"div","","ranch-care-grid"),button=add(actions,"button","Collect offspring","animal-care-action ranch-primary");button.type="button";button.disabled=b.ready>now;
   // The collection control becomes enabled at the authoritative ready time.
   button.dataset.ranchUnlock=String(b.ready);button.onclick=()=>{if(!button.disabled)submit({action:"FinishLivestockBreeding",args:[kind]});};
   return;
@@ -37,7 +37,7 @@ export function mountBreeding({parent,data,now,submit,eligible,add}){
  const block=breedingBlock({kind,animals:data.animals,stock:data.feedStock,capacity:data.speciesCapacity,coins:data.coins});
  const reason=block??(!parents.every(p=>p.candidates.length)?"Select healthy adult parents when available":null);
  if(reason)add(parent,"p",reason,"ranch-care-warning");
- const button=add(parent,"button","Start breeding","animal-care-action ranch-primary");button.type="button";button.disabled=!!reason;
+ const actions=add(parent,"div","","ranch-care-grid"),button=add(actions,"button","Start breeding","animal-care-action ranch-primary");button.type="button";button.disabled=!!reason;
  button.onclick=()=>{const [mother,father]=parents.map(p=>Number(p.select.value));if(!button.disabled&&mother!==father&&parents[0].candidates.some(a=>a.id===mother)&&parents[1].candidates.some(a=>a.id===father))submit({action:"StartLivestockBreeding",args:[mother,father]});};
  add(parent,"p","Confirm breeding in Adena. Find breeding animals at the Livestock Exchange.","animal-state-note");
 }
@@ -49,4 +49,15 @@ export function mountAnnexPicker(root,rows,label,add){
  const refresh=()=>{for(const [id,section] of sections)section.hidden=String(id)!==select.value;};
  select.onchange=refresh;
  return (id,section)=>{sections.set(id,section);refresh();};
+}
+
+export function mountRanchPanelTabs(root,add){
+ const nav=add(root,"div","","ranch-panel-tabs");nav.setAttribute("role","tablist");nav.setAttribute("aria-label","Animal management");
+ const care=add(root,"div","","ranch-panel-view");care.dataset.ranchPanel="care";
+ const breeding=add(root,"div","","ranch-panel-view");breeding.dataset.ranchPanel="breeding";breeding.hidden=true;
+ const buttons={care:add(nav,"button","Animal care","ranch-panel-tab"),breeding:add(nav,"button","Breeding","ranch-panel-tab")};
+ for(const [name,button] of Object.entries(buttons)){button.type="button";button.setAttribute("role","tab");button.setAttribute("aria-controls","ranch-panel-"+name);}
+ function show(name){const isBreeding=name==="breeding";care.hidden=isBreeding;breeding.hidden=!isBreeding;for(const [key,button] of Object.entries(buttons)){const active=key===name;button.setAttribute("aria-selected",String(active));button.classList.toggle("is-active",active);}}
+ buttons.care.onclick=()=>show("care");buttons.breeding.onclick=()=>show("breeding");show("care");
+ return {care,breeding,show};
 }

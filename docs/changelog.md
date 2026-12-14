@@ -2,7 +2,7 @@
 
 ## December 14, 2026 — engineering documentation
 
-Expanded the system architecture, backend/API reference, security model and invariants, transaction lifecycle, release boundaries and Android proposal. Updated V016 evidence and reviewer links; no runtime, contract, wallet or workflow changes. See [technical documentation](teknis/README.md).
+Expanded the system architecture, backend/API reference, security model and invariants, transaction lifecycle, release boundaries and Android proposal. Added source-checked function contracts for identity, starter, packs, original GROW, staking, rewards and conversion; corrected deferred staking allocation documentation. Updated V016 evidence and reviewer links; no runtime, contract, wallet or workflow changes. See [technical documentation](teknis/README.md).
 
 ## December 12, 2026
 

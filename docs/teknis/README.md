@@ -14,7 +14,7 @@ Start with the system overview, then use the domain references for exact release
 ## Smart contract reference
 - [Contracts and release assembly](contracts.md)
 - [Unified V016 rules and verification](unified-contract.md)
-- [Contract API reference](contract-api.md): curated signatures, not an exhaustive generated ABI
+- [Contract API reference](contract-api.md): curated signatures, detailed function contracts and wire formats; not an exhaustive generated ABI
 - [Marketplace and settlement](marketplace.md)
 - [Economy and validation](economy.md)
 - [GROW audit](grow-audit.md)

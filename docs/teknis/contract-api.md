@@ -93,3 +93,174 @@ A signed call to `SellProduce` takes item `wheat` and quantity `1` as user argum
 ## Security and release constraints
 
 The wallet's native delegation is realm-wide; client allowlists are not on-chain isolation. Paid checkout remains manually authorized where specified. Cross-realm callbacks require authenticated callers; test rollback and custody conservation. Never assume conversion is funded or a newer source is deployed. See [marketplace](marketplace.md), [wallet](wallet-autosign.md), [release assembly](contracts.md) and [Gno RPC documentation](https://docs.gno.land/builders/rpc-clients/).
+
+
+## Detailed function reference
+
+These entries describe the inspected canonical modules, with explicit release qualifications. The assembled package and its published source remain authoritative. Runtime supplies the first realm argument; the following signatures are Gno declarations, not JavaScript calls. Rejection examples are source-level diagnostics, not a stable error-code ABI.
+
+### Character identity
+
+Source: [character.gno](../../contracts/gno/modules/starter/character.gno).
+
+#### CreateCharacter
+
+```go
+func CreateCharacter(cur realm, username, gender string, appearance int)
+```
+
+Creates one public character profile for the directly authenticated owner. The username must contain 3–20 ASCII letters, digits or underscores; uniqueness is case-insensitive. Reserved official names are rejected. The inspected base accepts male/female and appearance revision 1. Increments the character ordinal and updates both owner and username indices. The candidate assembler may extend the profile with referral and character-NFT behavior; inspect the assembled version.
+
+**Reverts:** existing character, invalid or unavailable name, unsupported appearance, invalid direct caller or exhausted character count. No second profile should be created on failure.
+
+#### CharacterProfile
+
+```go
+func CharacterProfile(owner address) string
+```
+
+Base response: `v1|playerID|owner|username|gender|appearance|createdAt|renameAvailableAt`. Missing profile: `uncreated`. Timestamps are Unix seconds. A transport failure must not be decoded as an absent profile. The exact release may extend the response; do not parse an unrecognized version.
+
+#### RenameCharacter
+
+```go
+func RenameCharacter(cur realm, username string)
+```
+
+Requires the direct owner, existing profile, valid unused normalized name and elapsed rename cooldown (30 days in the inspected base). Atomically updates the name index and profile. Reverts on a duplicate, cooldown violation or inconsistent index. Character ordinal and owner are not reassigned.
+
+### Profession and starter
+
+Source: [starter.gno](../../contracts/gno/modules/starter/starter.gno), [onboarding.gno](../../contracts/gno/modules/onboarding/onboarding.gno).
+
+#### ClaimProfessionStarter
+
+```go
+func ClaimProfessionStarter(cur realm)
+```
+
+Direct wallet action. Requires a valid owner and successful starter preflight. Grants the role-specific entitlement once, including eligible property, tools and consumables. V013 retains earlier onboarding prerequisites; the candidate adds atomic profession selection and starter delivery. See [exact candidate contents](unified-contract.md#exact-free-starter-contents). Do not interpret a starter grant as a paid package or a second base Coin issuance.
+
+#### StartProfession (candidate)
+
+```go
+func StartProfession(cur realm, role string)
+```
+
+Atomic candidate onboarding entry; role must be Farmer, Rancher, Chef or Craftsman. Selection and starter delivery must follow the candidate's eligibility checks. No profession switching or second business is authorized by this entry. Read ProfessionStartState and StarterPackState after confirmation; do not invoke against V013 simply because the UI offers a role.
+
+### GROW pack settlement
+
+Source: [catalog](../../contracts/gno/modules/onboarding/grow-pack-catalog.gno), [checkout](../../contracts/gno/modules/onboarding/cosmetics.gno).
+
+#### BuyGrowPack (candidate)
+
+```go
+func BuyGrowPack(cur realm, pack string, version int, amount int64)
+```
+
+| Argument | Meaning |
+| --- | --- |
+| pack | Exact catalog ID |
+| version | Current catalog version from the target realm |
+| amount | Exact quoted total in micro-GROW |
+| cur | Runtime-supplied authenticated realm context |
+
+**Requirements:** checkout enabled for the exact chain/release, correct category and role, eligible character, available capacity, unclaimed entitlement, sufficient balance and exact allowance to the actual World actor. The inspected base checkout is restricted to onyx-1. Public V016 checkout remains gated.
+
+**Effects:** transfers GROW to the contract-defined treasury, delivers the catalog assets and records a receipt and aggregate gross GROW. This is token accounting, not proof of realized fiat revenue. Each cosmetic pack has a one-time claim; only one productive tier is permitted by the inspected base. Failed delivery must roll back payment and receipt together.
+
+**Reverts:** stale quote, duplicate claim or receipt, invalid treasury, insufficient balance/allowance, unavailable role or capacity, disabled checkout. Never substitute a cached price or arbitrary recipient.
+
+| Read | Response / purpose |
+| --- | --- |
+| GrowPackTerms(id string) string | Versioned catalog row for a specific pack, or invalid |
+| GrowPackCatalog() string | Versioned catalog and availability |
+| GrowPackEligibility(owner address, pack string) string | Eligibility independent of wallet balance |
+| GrowPackReceipt(owner address, pack string) string | Per-owner completed receipt |
+| GrowPackSales() string | v1, paid count, gross atomic GROW |
+| ProductivePackClaim(owner address) string | Claimed tier or missing |
+
+Read the exact catalog and receipt schema in the assembled release. Do not hardcode a catalog version in a new integration.
+
+### Original GROW GRC20
+
+Source: [token.gno](../../contracts/gno/grow/token.gno). This section describes the historical eight-pool realm, not the separate nine-pool candidate.
+
+| Function | Authority | Effect / constraints |
+| --- | --- | --- |
+| Initialize(cur realm) | Controller | One-time private-ledger initialization and mint of 100 million GROW to vault; allocation sum must match |
+| RegisterGROW(cur realm) | Controller | One-time registry registration; verifies realm-qualified registry key |
+| BalanceOf(owner address) int64 | Read | Atomic balance; zero before initialization in this implementation |
+| TotalSupply() int64 | Read | Atomic supply; zero before initialization |
+| Approve(cur realm, spender address, amount int64) | Runtime caller | Set allowance; nonnegative amount, no vault owner/spender |
+| Transfer(cur realm, to address, amount int64) | Runtime caller | Transfer positive amount; public vault transfers prohibited |
+| TransferFrom(cur realm, owner, to address, amount int64) | Runtime spender | Transfer under allowance; vault paths prohibited |
+| ConfigureAllocation(cur realm, name string, beneficiary address) | Controller | One-time eligible non-individual allocation recipient |
+| SetLaunch(cur realm, at int64) | Controller | One-time future launch timestamp, within 365 days |
+| Release(cur realm, name string) int64 | Permissionless trigger | Releases vested amount only to configured recipient |
+| RegisterSaleGrant(cur realm, name string, buyer address, amount int64) | Controller | Register eligible prelaunch sale entitlement; not proof of received funds |
+| ClaimSale(cur realm, name string) int64 | Grant owner | Transfer vested entitlement from vault, bounded by accounting |
+
+Six decimals: one GROW is 1,000,000 atomic units. No public mint or burn entry is exposed by this wrapper. Ordinary release is distinct from reserve custody and individual vesting. The controller is a fixed address in this source, not a multisig guarantee. See [GROW audit](grow-audit.md) and [tokenomics release audit](tokenomics-release-audit.md).
+
+### Unified staking (candidate)
+
+Source: [staking.gno](../../contracts/gno/unified/staking.gno).
+
+#### StakeGROW
+
+```go
+func StakeGROW(cur realm, amount int64)
+```
+
+Requires direct authorized settlement wallet, completed starter, no existing position, 10–10,000 GROW in atomic units, sufficient balance, exact allowance to the unified actor and valid combined custody. Transfers principal into realm custody; records start and unlock time (604,800 seconds after start). Benefits begin after 86,400 seconds and expire at maturity. No GROW interest, compounding or automatic withdrawal.
+
+**Reverts:** unavailable stake, wrong allowance, insufficient custody capacity or invalid clock. Principal is distinct from conversion and order liabilities.
+
+#### UnstakeGROW
+
+```go
+func UnstakeGROW(cur realm, expectedAmount, expectedUnlock int64)
+```
+
+Requires exact recorded amount and unlock timestamp, mature position, sufficient tracked principal and valid custody. Clears the position and transfers its principal back to owner. Stale or premature withdrawal fails. Maturity ends bonus eligibility but not the right to withdraw. Earned deferred reward entitlement is not forfeited by withdrawal.
+
+#### ClaimStakeDailyReward
+
+```go
+func ClaimStakeDailyReward(cur realm, day int64)
+```
+
+Claims a previously recorded eligible day's closed allocation from the separate staking reward book. The maximum is one Coin per qualifying day; the candidate reserves from the separate 1% recycling budget, with an allocation ceiling of 100,000 Coin per earning day. The allocation uses the shared rank-based mechanism, not a first-claim race. Requires correct owner, claimable entitlement and balance headroom. No payout at eligibility registration. Distinguish immediate energy benefit from deferred Coin.
+
+| Read | Versioned result after v1 prefix |
+| --- | --- |
+| GrowStakeTerms() | min atomic, max atomic, lock seconds, warmup seconds, energy/day |
+| GrowStakeState(owner) | principal, started, unlock, bonus eligible, withdrawable |
+| GrowStakeCustody() | conversion, orders, principal, actual balance, unallocated; invalid on mismatch |
+| GrowStakeCoinPolicy() | maximum earned/day, unreserved recycled Coin, redeemed today |
+| StakeDailyRewardState(owner, day) | day, claim state, amount |
+| StakeDailyRewardAccounting() | last day, cumulative reserved, outstanding, paid |
+| GrowStakeBonusByProfession() | Farmer, Rancher, Chef, Craftsman cumulative paid bonus Coin |
+
+### Deferred daily rewards (candidate)
+
+Source: [daily-ledger.gno](../../contracts/gno/unified/daily-ledger.gno).
+
+```go
+func DailyRewardState(owner address, day int64) string
+func ClaimDailyReward(cur realm, day int64)
+func CompactDailyRewardDay(cur realm, day int64)
+func DailyRewardAccounting() string
+```
+
+Eligibility and issuance are separate. The allocator records qualifying activity, closes the earning day, reserves the budget, and determines per-player entitlements. Claim verifies owner and closed-day state, issues only the allocated Coin and records redemption. A fully claimed old record may be compacted under the contract's age and accounting rules. Unclaimed rights are not discarded merely to reclaim storage. The state response is `v1|day|state|amount`, with missing, pending, closable, ready, paid or settled states. Accounting reports latest registered day, cumulative recycled reserve, outstanding and paid. Inspect exact source before presenting an amount as claimable.
+
+### Coin conversion (V016 candidate)
+
+See [conversion boundaries](coin-conversion.md). Public funding and conversion are closed pending token, rate and funding approval. The test-path ratio is 100 micro-GROW per Coin, minimum one Coin. V016 has no artificial monthly wallet/global quota or transaction/pool cap; real Coin, funded custody and numeric bounds still apply. Quote epoch and usage are freshness guards, not permission to mint. Do not use the earlier version's limits as current V016 behavior. See the original function family above for historical signatures and verify assembled ABI before integration.
+
+## Reference coverage and maintenance
+
+This is a curated function reference, not a complete generated ABI. For each future public entry, record signature, release, caller, parameters and units, prerequisites, state transitions, return format, failure conditions and signed test evidence. Compare assembled exports against documentation before authorizing new client calls. Do not copy V013 signatures or wire formats into V016 without checking the staged source.

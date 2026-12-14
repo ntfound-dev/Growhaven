@@ -152,7 +152,7 @@ DailyNPCRequest selects one role-specific good: Farmer wheat/corn/vegetables; Ra
 
 Normal reward: up to 3 Coin per eligible participant, subject to daily budget. Base normal daily budget 100 Coin, plus eligible recycled spend at 24%, with 2.9 million daily ceiling. At day close the allocator freezes participation, reserves available funding and divides budget by participant count (difference at most one Coin); the rotating remainder starts at day modulo count. Participation uses an order-statistic AVL tree; no first-login payout race for normal rewards. A changing cohort or multiple accounts can still affect allocation. Redemption is available after the UTC day ends, not automatically credited. Claimed rights cannot be redeemed again. After at least 30 days a fully claimed day can be compacted into a global tombstone. Unclaimed rights have no expiry. Actual VM storage reclamation and the long-term growth of unclaimed state remain open questions.
 
-Staking candidate: 10–10,000 GROW, one position, minimum seven-day lock, 24-hour warmup. An eligible completed daily quest gives three energy and potentially one extra Coin, subject to the separate 1% recycling pool, 100,000 daily bonus ceiling and balance headroom. This small bonus remains first-come within its budget; no APY, compounding or promised return. Unstake checks expected principal and unlock time. Normal and staking recycling total 25%; neither is permitted to spend the other's allocation.
+Staking candidate: 10–10,000 GROW, one position, seven-day lock, 24-hour warmup. An eligible completed daily quest gives three energy and potentially one extra Coin, subject to the separate 1% recycling pool, 100,000 daily bonus ceiling and balance headroom. The current staking source registers a deferred daily entitlement and allocates its separate budget after the earning day closes using the shared rank allocator; redemption is not first-come. No APY, compounding or promised return. Unstake checks expected principal and unlock time. Normal and staking recycling total 25%; neither is permitted to spend the other's allocation.
 
 ## Economic analysis and decisions
 
@@ -188,6 +188,8 @@ Here the incremental spread is 64.71%. Rancher assumes a paid capacity expansion
 
 ## Candidate API additions
 
+See [detailed function reference](contract-api.md#detailed-function-reference) for parameters, permissions, state changes and failure conditions.
+
 Gno provides cur realm at runtime; it is not an argument supplied by the player. All calls must use the actual realm and exact ABI. Return formats are versioned; int64 values should remain decimal strings or BigInt in JS.
 
 | Function (runtime cur omitted) | Access / result |
@@ -201,6 +203,8 @@ Gno provides cur realm at runtime; it is not an argument supplied by the player.
 | DailyRewardRecycleState() | Read: normal/stake recycled amounts and available shares |
 | StakeGROW(amount) | Write: exact GROW allowance, deposit principal |
 | UnstakeGROW(expectedAmount, expectedUnlock) | Write: release mature principal |
+| ClaimStakeDailyReward(day), CompactStakeDailyRewardDay(day) | Write: redeem or compact the separate staking reward book under its eligibility and accounting rules |
+| StakeDailyRewardState(owner, day), StakeDailyRewardAccounting() | Read: deferred staking reward state and accounting |
 | GrowStakeTerms(), GrowStakeState(owner), GrowStakeCoinPolicy() | Read: terms, position and bonus budget |
 | GrowStakeCustody() | Read: conversion, orders, staked, actual balance, surplus |
 | ProductiveEstateTrait(id), ProductiveLivestockTrait(id), ProductiveToolTrait(id) | Read: grade/effect and applicable state |
@@ -232,7 +236,7 @@ Use the pinned Gno v1.8.1-rc.1 toolchain and [Unified realm workflow](../../.git
 | [49098359867](https://github.com/ntfound-dev/Growhaven/actions/runs/49098359867) | Historical V0155 unified SC test passed: NFT property payment, GROW repair, staking and deferred reward tests |
 | [49100768087](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768087) | Frontend CI passed for staged unified reader |
 | [49100768039](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768039), [49100768053](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768053) | API and backend passed |
-| [49100768067](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768067) | Latest public preflight and migration inventory failed on RPC timeout; no current inventory established |
+| [49100768067](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768067) | Historical December 13 public preflight and migration inventory failed on RPC timeout; superseded by the dated V016 evidence above |
 
 Earlier 1k–1M ranking benchmarks and analytical economy stress checks are not one million concurrent players, nor proof of gas/storage costs for every unified operation. Browser runs for the staged reader were still in progress at review. No external independent security audit is claimed.
 

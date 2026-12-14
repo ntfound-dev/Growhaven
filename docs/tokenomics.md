@@ -6,7 +6,7 @@ Growhaven is a farming, ranching, business and life simulation on Gno.land. Its 
 
 The goal is to create lasting demand for GROW through useful gameplay, keep the purchasing power of Coin sustainable, and fund continued development through genuine economic activity. Core gameplay remains accessible without buying GROW.
 
-> **Release status:** This document describes the approved economic design for the next release. Existing contract source and Onyx testnet features are not evidence of mainnet activation. A separate unsigned nine-pool candidate has been assembled and its dedicated local invariant tests passed ([run 49044202450](https://github.com/ntfound-dev/Growhaven/actions/runs/49044202450)). Public runtime verification and World/Market integration remain pending. Airdrop claims, round-specific investor schedules, adaptive rewards and buyback mechanisms still require implementation and review. Gameplay staking is implemented and locally tested in the unsigned unified World candidate, but is not live; see [staking rules and limits](technical/gno/unified-contract.md#daily-cooperation-and-staking). This is not a token sale announcement.
+> **Release status:** This document describes the approved economic design for the next release. Existing contract source and Onyx testnet features are not evidence of mainnet activation. A separate unsigned nine-pool candidate has been assembled and its dedicated local invariant tests passed ([run 49044202450](https://github.com/ntfound-dev/Growhaven/actions/runs/49044202450)). Public runtime verification and World/Market integration remain pending. Direct airdrop grants and claims, round-specific investor grants and vesting, and adaptive season caps are implemented in the unsigned token candidate with local unit-test evidence; policy approval, signed acceptance, canonical token reconciliation and public activation remain pending. Buyback and burn execution is not implemented. Gameplay staking is implemented and locally tested in the unsigned unified World candidate, but is not live; see [staking rules and limits](technical/gno/unified-contract.md#daily-cooperation-and-staking). This is not a token sale announcement.
 
 [Play Growhaven](https://growhaven-pi.vercel.app/) · [Game economy](grow-currency.md) · [Detailed Coin policy and benchmarks](technical/gno/economy.md) · [NFTs](nft.md) · [Release status](technical/gno/current-status.md)
 
@@ -208,9 +208,9 @@ Both mechanisms require reviewed custody, transparent accounting and audited exe
 
 The existing source includes a catalog of three cosmetic packs and twelve profession packs. The current profession catalog has Basic, Plus and Pro tiers at 15, 35 and 60 GROW respectively; checkout depends on release readiness. Free starters are separate. Paid pack purchases require manual Adena approval.
 
-Planned staking locks GROW for a specified period in exchange for a capped Coin bonus on eligible productive activity. It is not network-consensus staking, a GROW yield product, or guaranteed passive income. The locked principal must remain available for withdrawal according to the agreed lock schedule and must not fund treasury operations.
+The unsigned V016 World candidate implements gameplay staking with provisional limits: one position of 10–10,000 GROW, a 24-hour warmup and a seven-day lock; eligible daily work can grant three energy and up to one deferred bonus Coin. See [staking custody and productive benefits](technical/gno/staking.md). This is not an active public staking offer. It is not network-consensus staking, a GROW yield product, or guaranteed passive income. The locked principal must remain available for withdrawal according to the agreed lock schedule and must not fund treasury operations.
 
-NFTs have different functions: land and facilities expand capacity, tools improve efficiency, livestock produce goods, and cosmetics express identity. Planned improvements include distinct artwork, balanced productive benefits and functional nighttime lamps for all four professions. Lamps are optional; basic gameplay must remain accessible at night without a purchase.
+NFTs have different functions: land and facilities expand capacity, tools improve efficiency, livestock produce goods, and cosmetics express identity. The V016 source includes lamp NFT placement, removal and transfer for all four professions, with one lamp added to each productive pack in candidate catalog version 2. The lamp checkout policy gate is closed; signed delivery and public placement are unverified. See [lamp NFTs](technical/gno/lamps.md). Lamps are optional; basic gameplay must remain accessible at night without a purchase.
 
 The initial simulation candidates are a maximum 15% NFT income bonus, 10% staking bonus and 25% combined bonus. These are test parameters, not activated contract terms. Exact amounts, lock durations, equipment effects and Coin budgets will be published after economic testing. Benefits must stop when assets are no longer eligible or owned.
 
@@ -232,8 +232,10 @@ GROW price may rise, fall or reach zero. Rising prices can increase the cost of 
 | Presale custody and refund controls | Existing Onyx-only source |
 | Premium and profession pack catalog | Existing source; checkout subject to verification |
 | Nine-pool allocation and revised investor vesting | Approved design, pending release |
-| Airdrop, post-TGE investor rounds and adaptive emission | Planned implementation |
-| Staking, new NFT benefits, lamp assets and Ecosystem Fund | Planned implementation |
+| Direct airdrop, investor rounds and adaptive emission | Unsigned token candidate source and local unit tests; no public activation; proof-mode airdrops and final adaptive formula not implemented |
+| Staking and lamp NFTs | Unsigned V016 source; historical staking tests passed; lamp delivery and public activation unverified |
+| NFT and staking percentage bonuses | Provisional simulation parameters; not approved for activation |
+| Ecosystem Fund and funding accounting | Internal journal replay implemented; no verified revenue, durable private accounting or treasury execution |
 | Mainnet sales, market integration and buybacks | Not announced or enabled by this document |
 
 Before activation, contract changes require supply and vault reconciliation, access-control and replay tests, signed wallet integration, economic stress tests, and verification of the exact deployed realm and dependencies. Immutable contract transitions must avoid creating two competing canonical GROW supplies. Internal security review is not independent audit certification.
@@ -248,5 +250,8 @@ The intended public reporting includes token allocations, vested and circulating
 - [GROW pack catalog](../contracts/gno/modules/onboarding/grow-pack-catalog.gno)
 - [Contract overview](../contracts/gno/README.md)
 - [Release status](technical/gno/current-status.md)
+- [Tokenomics release audit](technical/gno/tokenomics-release-audit.md)
+- [Adaptive emissions](technical/gno/adaptive-emission.md)
+- [Funding accounting](technical/gno/funding.md) and [Ecosystem Fund](technical/gno/ecosystem-fund.md)
 
 This document describes an economic and gameplay design. It is not investment advice, a promise of profit, or an invitation to purchase tokens. Actual offerings, if any, require separate terms and applicable legal review.

@@ -4,6 +4,7 @@ import {estateDefinition,estateHomeRoom} from "../../../../app/world/profession-
 import {homeInteractionPoints,homeRecoveryMotion,homePose,homeMotionDuration} from "../../../../app/world/estate-home-motion.mjs";
 import {cityRoom} from "../../../../app/village/village-layout.mjs";
 import {cafeInteractions,cafeConfirmedMotion,cafeProductionMotion} from "../../../../app/professions/chef/cafe-interactions.mjs";
+import {chefWorkstation,chefRecipeStationLabel} from "../../../../app/professions/chef/chef-workstations.mjs";
 import {chefNeedRows,chefSlotLabel} from "../../../../app/world/estate-production-ui.mjs";
 import {workshopInteractions,workshopMotion} from "../../../../app/professions/craftsman/workshop-scene.mjs";
 test("old production animation points follow each relocated estate",()=>{const cafe=cityRoom(estateDefinition("chef").stations[0]),workshop=cityRoom(estateDefinition("craftsman").stations[0]);assert.ok(cafeInteractions(cafe).some(p=>p.id==="stove0"&&p.x<cafe.x));assert.equal(cafeConfirmedMotion({action:"StartRecipe",args:[0,"bread"]}),"bake");assert.ok(workshopInteractions(workshop).some(p=>p.id==="workshop-saw"));assert.equal(workshopMotion({action:"StartCraft",args:[0,"fence"]}).kind,"saw");});
@@ -23,4 +24,20 @@ test("Chef panel presents only authoritative needs and useful production slot st
  assert.equal(chefSlotLabel({ready:0,item:""},0,100),"Slot 1 · Free");
  assert.equal(chefSlotLabel({ready:125,item:"bread"},1,100),"Slot 2 · Bread · 25s");
  assert.equal(chefSlotLabel({ready:100,item:"bread"},1,100),"Slot 2 · Bread · Ready");
+});
+
+test("Chef appliances resolve to independent, role-specific panels",()=>{
+ assert.deepEqual(chefWorkstation("stove0"),{id:"stove0",title:"Stove 1",kind:"recipe",station:"stove",slot:0});
+ assert.equal(chefWorkstation("oven").station,"oven");
+ assert.equal(chefWorkstation("prep").station,"prep");
+ assert.equal(chefWorkstation("coffee").station,"drink");
+ assert.equal(chefWorkstation("sink").kind,"water");
+ assert.equal(chefWorkstation("counter").kind,"service");
+ assert.equal(chefWorkstation("fridge").kind,"pantry");
+ assert.equal(chefWorkstation("shelf2").title,"Storage shelf 3");
+ assert.equal(chefWorkstation("crate").kind,"storage");
+ assert.equal(chefWorkstation("dining0--1").kind,"dining");
+ assert.equal(chefWorkstation("estate-drinks").outdoor,true);
+ assert.equal(chefRecipeStationLabel("prep"),"Prep table");
+ assert.equal(chefWorkstation("unknown"),null);
 });

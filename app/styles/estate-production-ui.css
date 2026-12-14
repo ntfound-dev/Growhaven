@@ -80,9 +80,6 @@
 /* Chef workplace: keep the kitchen focused on play, not wallet diagnostics. */
 #station-panel.chef-surface:not(.station-recovery) #village-wallet-card.wallet-compact{display:none!important}
 #station-panel.chef-surface:not(.station-recovery) #grow-service{display:none!important}
-#station-panel.chef-surface:not(.station-recovery) .chef-production-tabs{display:flex;gap:6px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:0 0 5px;scrollbar-width:none}
-#station-panel.chef-surface:not(.station-recovery) .chef-production-tabs::-webkit-scrollbar{display:none}
-#station-panel.chef-surface:not(.station-recovery) .chef-production-tabs button{flex:0 0 auto;min-width:70px;min-height:42px;white-space:nowrap;scroll-snap-align:start}
 #station-panel.chef-surface:not(.station-recovery) .estate-production-slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #station-panel.chef-surface:not(.station-recovery) .estate-production-slots button{min-width:0;min-height:58px;padding:6px 5px;line-height:1.25;overflow-wrap:anywhere}
 #station-panel.chef-surface:not(.station-recovery) .chef-needs-panel{display:grid;gap:7px;padding:9px 10px;background:var(--paper-tab);border:1px solid var(--paper-line);border-radius:10px}
@@ -97,3 +94,5 @@
 #station-panel.chef-surface:not(.station-recovery) .chef-need[data-low=true] strong{color:var(--paper-danger)}
 #station-panel.chef-surface:not(.station-recovery) .chef-queue-summary{font-size:11px;color:var(--paper-muted)}
 #station-panel.chef-surface:not(.station-recovery) .estate-marketplace-link{width:100%;min-height:46px;margin:4px 0;padding:8px 10px;border:1px solid var(--paper-gold-line);border-radius:9px;background:var(--paper-tab);color:var(--paper-ink);font:700 13px/1.25 var(--paper-body);box-shadow:none}
+
+#station-panel.chef-surface:not(.station-recovery) .chef-station-hint{padding:10px 12px;background:var(--paper-tab);border:1px solid var(--paper-line);border-radius:9px;color:var(--paper-ink)}

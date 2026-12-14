@@ -221,17 +221,17 @@ function openNearby(){
  if(portalEstate(STATIONS.find(s=>s.id===near))){const target=portalEstate(STATIONS.find(s=>s.id===near));if(v015&&!estateCanProduce(trading.state().data,target)){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}location.assign(estateURL(target,release));return;}
  if(near==="ranch"&&v015&&trading.state().data?.profession?.role!=="Rancher"){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}
  if(near==="ranch"){location.assign((v012?releaseFarm(release,"rancher"):villageDestination("ranch",full))+(full&&params.get("session")==="1"?"&session=1":""));return;}
- if(full&&!cafeMode&&cafeFocus?.productionStation){const point=cafeFocus;choose(STATIONS.find(s=>s.id===point.facility));if(point.facility==="well")trading.setCafeTab(point.tab??"cook");else trading.setWorkshopStation(point.id);setPanel(true);return;}
+ if(full&&!cafeMode&&cafeFocus?.productionStation){const point=cafeFocus;choose(STATIONS.find(s=>s.id===point.facility));if(point.facility==="well")trading.setChefStation(point.id);else trading.setWorkshopStation(point.id);setPanel(true);render();return;}
  if(full&&!cafeMode&&cafeFocus?.action){activateCafe();return;}
  if(full&&!cafeMode&&cafeFocus?.facility==="workshop"){
   if(cafeFocus.outside){activateCafe();return;}
   choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopStation(cafeFocus.id);setPanel(true);return;
  }
  if(full&&activateCafe())return;
- choose(STATIONS.find(s=>s.id===near)??null);if(full&&near==="well")trading.setCafeTab(activeCafeZone);else if(full&&near==="workshop")trading.setWorkshopStation(null);setPanel(true);
+ choose(STATIONS.find(s=>s.id===near)??null);if(full&&near==="well")trading.setChefStation(cafeFocus?.id??null);else if(full&&near==="workshop")trading.setWorkshopStation(null);setPanel(true);render();
 }
 el("station-toggle").onclick=openNearby;
-el("cafe-menu").onclick=()=>{if(portalEstate(STATIONS.find(s=>s.id===near))||!["well","workshop"].includes(near)||trading.state().busy||trading.state().pending)return;choose(STATIONS.find(s=>s.id===near));if(near==="well")trading.setCafeTab(cafeMode?.kind==="sit"?"food":activeCafeZone);else trading.setWorkshopStation(cafeFocus?.facility==="workshop"?cafeFocus.id:null);setPanel(true);};
+el("cafe-menu").onclick=()=>{if(portalEstate(STATIONS.find(s=>s.id===near))||!["well","workshop"].includes(near)||trading.state().busy||trading.state().pending)return;choose(STATIONS.find(s=>s.id===near));if(near==="well")trading.setChefStation(cafeFocus?.id??(cafeMode?.kind==="sit"?cafeMode.id:null));else trading.setWorkshopStation(cafeFocus?.facility==="workshop"?cafeFocus.id:null);setPanel(true);render();updateDock();};
 el("station-close").onclick=()=>setPanel(false);
 el("map-toggle").onclick=()=>showMap(el("map-toggle").getAttribute("aria-expanded")!=="true");
 el("phone-shortcut").onclick=()=>el("open-feed").click();
@@ -242,7 +242,7 @@ addEventListener("keydown",e=>{
 });
 function choose(s){if(s?.id!==selected?.id&&exchange?.isInline()&&!exchange.close())return;if(s?.id!==selected?.id)leaderboard.reset();selected=s;stationView=v012&&s?.id==="quests"?"orders":s?.room||s?.id==="well"||full&&["market","quests"].includes(s?.id)?"actions":"browse";trading.setLandView(false);trading.select(portalEstate(s)?null:s);if(v012&&s?.id==="quests")trading.setQuestView("orders");render();openCivicExchange();renderViews();updateDock();}
 function render(){
- const s=selected;el("station-title").textContent=full&&s?.id==="market"?"Village Market":s?.name??"Navigation";el("station-detail").textContent=s?descriptions[s.id]:"Choose a destination and follow the map.";
+ const s=selected,chefTitle=full&&estate?.role==="Chef"&&s?.id==="well"?trading.chefStationTitle():null;el("station-title").textContent=chefTitle??(full&&s?.id==="market"?"Village Market":s?.name??"Navigation");el("station-detail").textContent=chefTitle?"Use this workstation.":s?descriptions[s.id]:"Choose a destination and follow the map.";
  directory.select(s?.id);estateVisits.sync(!estate&&!s);
  const a=el("station-action");a.hidden=s?.id!=="farm";if(portalEstate(s)){el("station-detail").textContent="Walk to this gate to enter the private profession estate.";a.hidden=true;}if(s?.id==="farm"){a.href=v012?releaseFarm(release,"starter"):villageDestination(s.id,full);a.textContent="Return to your farm";if(estate){a.href=releaseVillage(release);a.textContent="Return to Public Village";a.hidden=near!=="farm";}}
  el("station-data").replaceChildren();
@@ -640,7 +640,7 @@ async function startScene(){
   if(old.returnSeat){cafeMode=old.returnSeat;}
   if(open&&old.tab&&near==="workshop"&&old.facility==="workshop"&&!trading.state().busy&&!trading.state().pending){choose(STATIONS.find(s=>s.id==="workshop"));trading.setWorkshopStation(old.id);setPanel(true);}
   else if(open&&old.tab&&near==="well"&&!trading.state().busy&&!trading.state().pending){
-   choose(STATIONS.find(s=>s.id==="well"));trading.setCafeTab(old.tab);if(Number.isInteger(old.slot))trading.setCafeSlot(old.slot);setPanel(true);
+   choose(STATIONS.find(s=>s.id==="well"));trading.setChefStation(old.id);if(Number.isInteger(old.slot))trading.setCafeSlot(old.slot);setPanel(true);render();updateDock();
   }
   updateDock();
  }

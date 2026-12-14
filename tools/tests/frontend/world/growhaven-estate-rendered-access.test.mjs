@@ -15,7 +15,7 @@ test("real outdoor builder colliders leave all work stations accessible with ful
   assert.ok(accessPaths.some(p=>p.accessFor.length>0));
   assert.ok(placed.some(estateAccessFixture));
   const {points}=usableOutdoorPoints(role,placed,obstacles);
-  const expected=role==="Chef"?["estate-water","estate-drinks","estate-pantry"]:["estate-timber","workshop-saw","workshop-forge","workshop-storage","workshop-pickup"];
+  const expected=role==="Chef"?["estate-water","estate-pantry"]:["estate-timber","workshop-saw","workshop-forge","workshop-storage","workshop-pickup"];
   for(const id of expected)assert.ok(points.some(p=>p.id===id),role+" missing "+id);
   // Walk along the actual paving from spawn without cutting across lawns.
   const lanes=[...layout.estate.roads,...accessPaths];

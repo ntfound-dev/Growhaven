@@ -33,7 +33,7 @@ test("V013 sends each chain-confirmed profession to its own work area",()=>{
 test("V013 keeps the contract milestone out of registration and inside the game",()=>{
  const onboarding=readFileSync(new URL("../../../app/pages/onboarding-v012.mjs",import.meta.url),"utf8");
  const entry=readFileSync(new URL("../../../app/pages/play-entry.mjs",import.meta.url),"utf8");
- assert.match(onboarding,/el\("tutorial"\)\.hidden=version==="v013"\|\|/);
+ assert.match(onboarding,/el\("tutorial"\)\.hidden=true/);
  assert.match(onboarding,/needsStarterMilestone/);
  assert.match(onboarding,/professionEntryV013\(p\)/);
  assert.match(entry,/professionEntryV013\(state\.profile\)/);

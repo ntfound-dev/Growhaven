@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — ecosystem documentation separation
+
+Separated Gno.land and Stellar technical references and reviewer guides. Shared design, Android proposal and historical evidence remain distinct. No contract, wallet, workflow, deployment or license changes.
+
 ## December 15, 2026 — technical archive cleanup
 
 Separated current economy and release status from historical V0155 experiments, dated CI checkpoints and visual development notes. Preserved original evidence in the legacy archive, adjusted relative links, and kept the visual-history compatibility page. Separated proposed integrations in the technical index and clarified the deferred Gno mainnet policy. No runtime, contract, test or workflow changes.

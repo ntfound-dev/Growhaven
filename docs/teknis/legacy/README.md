@@ -6,6 +6,7 @@ Documentation from before the December 11, 2026 reorganization. The original 49 
 - [December release checkpoints](release-checkpoints-december-2026.md)
 - [V0155 economy development and 58 numbered follow-ups](economy-v0155-development.md)
 - [Visual development and verification](visual-development.md)
+- [Client integration checkpoint — December 14](client-polish-december-14.md)
 - [Development record](development-progress.md) and [changelog](changelog.md)
 - [World audit](canonical-world-audit.md)
 - [V013](v013-release-plan.md), [V014](v014-onboarding-release.md), [V015](v015-single-profession.md)

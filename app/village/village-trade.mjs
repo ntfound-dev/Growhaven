@@ -12,8 +12,8 @@ export {isWalletLocked,workshopWalletMessage,questWalletMessage};
 import {createVillageSession} from "../chain/village-session.mjs";
 export {createVillageSession};
 import {mountAutoSignPresentation} from "../ui/auto-sign-ui.mjs";
-import {renderEstateProduction} from "../world/estate-production-ui.mjs?rev=chef-workflow-4";
-import {chefWorkstation} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-4";
+import {renderEstateProduction} from "../world/estate-production-ui.mjs?rev=chef-workflow-5";
+import {chefWorkstation} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-5";
 import {createProfessionEquipmentReader,canReadEquipment} from "../chain/profession-equipment.mjs";
 import {usableEquipment} from "../world/profession-tool-scene.mjs";
 import {estateCanProduce} from "../world/profession-estates.mjs";
@@ -21,7 +21,7 @@ import {WORKSHOP_RECIPES,workshopStationId} from "../professions/craftsman/works
 import {renderWarehouse} from "../ui/warehouse-ui.mjs";
 
 import {marketArt} from "../market/market-art.mjs";
-export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,v012=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},onCafeOffers=()=>false,atWorkshopStation=()=>null,atOutdoorProduction=()=>null,outdoorProduction=()=>[]}={}){
+export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,v012=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},onCafeOffers=()=>false,atWorkshopStation=()=>null,atChefStation=()=>null,atOutdoorProduction=()=>null,outdoorProduction=()=>[]}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
  let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,cafeTab="food",chefSlot=0,chefChoice=null,chefStation=null,workshopTab="craft",workshopStation=null,workshopSlot=0,workshopChoice=null;
  const cafePanelState={get cafeTab(){return cafeTab;},set cafeTab(v){cafeTab=v;},get chefSlot(){return chefSlot;},set chefSlot(v){chefSlot=v;}};
@@ -137,7 +137,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   if(!(full&&["warehouse","kitchen","well","workshop"].includes(selected.id)))line(body,inv.coins+" Coin · "+inv.locked+" reserved");
   if(["market","quests"].includes(selected.id)){line(body,"Open the current Growhaven world to trade.");return;}
   const productionUI=createProductionPanelUI({doc,body,button,render,artFor,line});
-  if(v012&&["well","workshop"].includes(selected.id)){const chef=selected.id==="well";renderEstateProduction({doc,body,d,inv,role:chef?"Chef":"Craftsman",chefStation,tab:chef?cafeTab:workshopTab,slot:chef?chefSlot:workshopSlot,setSlot:i=>{if(chef){chefSlot=i;chefChoice=null;}else{workshopSlot=i;workshopChoice=null;}render();},setTab:t=>{if(chef){cafeTab=t;chefChoice=null;}else{workshopTab=t;workshopChoice=null;}render();},choice:chef?chefChoice:workshopChoice,setChoice:key=>{if(chef)chefChoice=key;else workshopChoice=key;render();},locked:locked||!estateCanProduce(d,chef?"chef":"craftsman"),atStation:atWorkshopStation,atOutdoor:atOutdoorProduction,outdoor:outdoorProduction,isAtRoom,submit:c=>void submit(c),artFor,button,renderWarehouse,render,equipment,openCafeOffers:onCafeOffers});return;}
+  if(v012&&["well","workshop"].includes(selected.id)){const chef=selected.id==="well";renderEstateProduction({doc,body,d,inv,role:chef?"Chef":"Craftsman",chefStation,atChefStation,tab:chef?cafeTab:workshopTab,slot:chef?chefSlot:workshopSlot,setSlot:i=>{if(chef){chefSlot=i;chefChoice=null;}else{workshopSlot=i;workshopChoice=null;}render();},setTab:t=>{if(chef){cafeTab=t;chefChoice=null;}else{workshopTab=t;workshopChoice=null;}render();},choice:chef?chefChoice:workshopChoice,setChoice:key=>{if(chef)chefChoice=key;else workshopChoice=key;render();},locked:locked||!estateCanProduce(d,chef?"chef":"craftsman"),atStation:atWorkshopStation,atOutdoor:atOutdoorProduction,outdoor:outdoorProduction,isAtRoom,submit:c=>void submit(c),artFor,button,renderWarehouse,render,equipment,openCafeOffers:onCafeOffers});return;}
   if(selected.id==="well"){renderCafePanel({...productionUI,doc,body,d,inv,selected,full,locked,isAtRoom,submit,section,line,button,render,renderWarehouse,itemName,stock,state:cafePanelState});return;}
   if(full&&selected.id==="workshop"){renderWorkshopPanel({...productionUI,doc,body,d,inv,selected,full,locked,isAtRoom,submit,section,line,button,render,renderWarehouse,itemName,atWorkshopStation,state:workshopPanelState});return;}
   if(selected.id==="assets")renderLivestockShopPanel({doc,full,selectedAnimal,section,line,button,d,inv,s,submit,locked,task,session,msg});

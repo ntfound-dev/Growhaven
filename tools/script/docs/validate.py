@@ -112,7 +112,7 @@ def check_links(root):
     selected += [root / "docs/technical/gno/README.md", root / "docs/technical/gno/integration.md"]
     errors, count, cache = [], 0, {}
     for page in selected:
-        body = re.sub(r"(?ms)^("```"|~~~).*?^\1[^\n]*$", "", page.read_text())
+        body = re.sub(r"(?ms)^(```|~~~).*?^\1[^\n]*$", "", page.read_text())
         for target in LINK.findall(body):
             u = urlsplit(target)
             if u.scheme or u.netloc:

@@ -1,0 +1,63 @@
+name: Documentation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/technical/gno/**'
+      - 'contracts/gno/**'
+      - '!contracts/gno/legacy/**'
+      - '!contracts/gno/**/*_test.gno'
+      - 'tools/script/docs/**'
+      - 'tools/script/contracts/api-reference.go'
+      - 'tools/tests/docs/**'
+      - '.github/workflows/documentation.yml'
+  pull_request:
+    paths:
+      - 'docs/technical/gno/**'
+      - 'contracts/gno/**'
+      - '!contracts/gno/legacy/**'
+      - '!contracts/gno/**/*_test.gno'
+      - 'tools/script/docs/**'
+      - 'tools/script/contracts/api-reference.go'
+      - 'tools/tests/docs/**'
+      - '.github/workflows/documentation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  references:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test documentation checks
+        run: python3 -m unittest discover -s tools/tests/docs -p 'test_*.py'
+      - name: Check API signatures, coverage and links
+        env:
+          EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          REVIEWED_BASE: '4cdcfef1d9a5e167ae3a95f3db37a413039c088c'
+        run: |
+          base="$EVENT_BASE"
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base="$REVIEWED_BASE"
+          fi
+          python3 tools/script/docs/validate.py --base "$base" --report "$RUNNER_TEMP/gno-docs-coverage.json"
+      - name: Save coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gno-docs-coverage
+          path: ${{ runner.temp }}/gno-docs-coverage.json
+          if-no-files-found: warn

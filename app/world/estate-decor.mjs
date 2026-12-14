@@ -34,7 +34,7 @@ export function buildEstateDecor({estate,group,box,cyl,roof,rect,obstacles,plane
   obstacles.push(rect(x,z,1.5,1.5));
  };
  const teaShelter=(x,z)=>{
-  const g=shelter(x,z,"Tea garden",0xa96d4d);
+  const g=shelter(x,z,"Garden shelter",0xa96d4d);
   box(g,0,.66,-.76,2.55,1.15,.65,0xb18a60);
   box(g,0,1.28,-.76,2.7,.12,.78,0xe5c79c);
   for(const a of [-.65,0,.65]){cyl(g,a,1.43,-.76,.13,.17,.22,0xe9e0c8,8);}

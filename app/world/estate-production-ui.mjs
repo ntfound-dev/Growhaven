@@ -1,5 +1,5 @@
 import {renderChefPantry} from "../professions/chef/pantry-panel.mjs";
-import {chefWorkstation,chefRecipeStationLabel} from "../professions/chef/chef-workstations.mjs";
+import {chefWorkstation,chefRecipeStationLabel} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-3";
 import {renderWorkshopCatalogue,renderWorkshopPickup} from "../professions/craftsman/workshop-output-panel.mjs";
 import {partsBatch} from "../professions/craftsman/workshop-batch.mjs";
 import {renderEstateManagement} from "./estate-management-ui.mjs";
@@ -90,7 +90,7 @@ function renderChefWorkstation(options){
 
 export function renderEstateProduction(options){
  if(options.role==="Chef"){renderChefWorkstation(options);return;}
- const {doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,isAtRoom,submit,artFor,button,renderWarehouse,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[],openCafeOffers=()=>false}=options;
+ let {doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,isAtRoom,submit,artFor,button,renderWarehouse,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[],openCafeOffers=()=>false}=options;
  const room="workshop",catalog=craftsmanRecipes,b=d.business;
  const section=doc.createElement("section");section.className="estate-production";
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};

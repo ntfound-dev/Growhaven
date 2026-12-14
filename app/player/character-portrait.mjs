@@ -9,7 +9,7 @@ export function createCharacterPortrait(T,renderer){
  function capture(gender){
   if(key===gender&&pixels)return pixels;
   const scene=new T.Scene();scene.background=new T.Color(0xdce4c8);
-  const player=new T.Group();scene.add(player);player.rotation.y=-.18;
+  const player=new T.Group();scene.add(player);player.rotation.y=0;
   const mesh=(parent,geometry,color,x,y,z)=>{const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.88}));m.position.set(x,y,z);parent.add(m);return m;};
   const box=(parent,x,y,z,w,h,d,color)=>mesh(parent,new T.BoxGeometry(w,h,d),color,x,y,z);
   const ball=(parent,x,y,z,r,color)=>mesh(parent,new T.IcosahedronGeometry(r,1),color,x,y,z);
@@ -32,5 +32,5 @@ export function createCharacterPortrait(T,renderer){
    scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
   }
  }
- return (canvas,gender)=>{try{if(canvas.dataset.portrait===gender)return true;const p=capture(gender),ctx=canvas.getContext("2d");if(!ctx)return false;canvas.width=size;canvas.height=size;ctx.putImageData(new ImageData(p,size,size),0,0);canvas.dataset.portrait=gender;return true;}catch{return false;}};
+ return (canvas,gender)=>{try{if(canvas.dataset.portrait===gender)return true;const p=capture(gender),ctx=canvas.getContext("2d");if(!ctx)return false;canvas.width=size;canvas.height=size;ctx.putImageData(new ImageData(p,size,size),0,0);canvas.dataset.portrait=gender;canvas.dataset.avatarFacing="front";return true;}catch{return false;}};
 }

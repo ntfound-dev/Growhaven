@@ -21,7 +21,7 @@ for(const item of freeStartPack.items){const row=document.createElement("li");ro
 let scope=null,p=null,busy=false,stale=false,readFailure=false,retryTimer=null,retryCount=0,selectedRole="",entryMode="signin",explicitMode=false;
 const characterStage=mountCharacterStage({root:el("character-stage"),form:el("create")});
 const candidate=mountCandidateOnboarding(el("v015-account"),{onStart:role=>submit("StartProfession",[role]),onClaim:()=>submit("ClaimProfessionStarter")});
-const avatarImage=gender=>gender==="female"?"./assets/farmer-female.webp":"./assets/farmer-male.webp";
+const avatarImage=gender=>{const portrait=el("avatar-portrait-"+gender);if(portrait?.dataset.portrait===gender){try{return portrait.toDataURL("image/png");}catch{/* Keep the original fallback if portrait export is unavailable. */}}return "./assets/farmer-"+gender+".webp";};
 const status=(s,type="")=>{el("status").textContent=s;el("status").dataset.state=type;};
 const modeFeedback=message=>{el("account-mode-feedback").textContent=message;el("account-mode-feedback").hidden=!message;};
 function clearProfile(){p=null;stale=false;selectedRole="";el("account-social-state").textContent=menuText("socialOptional");modeFeedback("");el("username").value="";el("create").elements.gender.value="male";el("rename-name").value="";el("copy-status").textContent="";el("wallet-details").open=false;}

@@ -1,7 +1,7 @@
 import {chefRecipes} from "../chain/production-v012-catalog.mjs";
 import {canQueueCafe,canServeCafe} from "../chain/estate-services-v013.mjs";
 const human=s=>s.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
-export function renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,submit,button}){
+export function renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,submit,button,openCafeOffers=()=>false}){
  const chef=role==="Chef",room=chef?"well":"workshop",b=d.business,services=d.estateServices,now=Math.floor(Date.now()/1000);
  const make=(tag,text,parent=section)=>{const el=doc.createElement(tag);if(text!==undefined)el.textContent=text;parent.append(el);return el;};
  const action=(title,command,disabled=false,parent=section)=>{parent.append(button(title,()=>{if(!locked&&!disabled&&isAtRoom(room))submit(command);},locked||disabled));};
@@ -28,4 +28,8 @@ export function renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,s
  for(const r of menu){const card=make("article");card.className="estate-service-row";make("strong",human(r.item)+" — "+r.price+" Coin",card);make("p",r.stock+" in pantry · NPC max "+r.cap+" Coin",card);action("Invite customer",{action:"QueueCafeNPC",args:[r.item,r.price]},!canQueueCafe(services,r,now),card);}
  if(!menu.length)make("p","Add a prepared meal to your menu to invite customers.");
  make("p","Reopen or sync the panel to refresh queue timers. Final availability is checked on-chain.");
+ heading("Player marketplace");
+ make("p","Trade prepared food with other players using GROW. Coin café sales remain separate.");
+ const marketplace=button("Open GROW café offers",()=>{if(!locked&&isAtRoom(room))openCafeOffers();},locked);
+ marketplace.className="estate-marketplace-link";section.append(marketplace);
 }

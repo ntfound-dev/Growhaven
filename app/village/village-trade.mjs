@@ -12,7 +12,7 @@ export {isWalletLocked,workshopWalletMessage,questWalletMessage};
 import {createVillageSession} from "../chain/village-session.mjs";
 export {createVillageSession};
 import {mountAutoSignPresentation} from "../ui/auto-sign-ui.mjs";
-import {renderEstateProduction} from "../world/estate-production-ui.mjs";
+import {renderEstateProduction} from "../world/estate-production-ui.mjs?rev=chef-workflow-1";
 import {createProfessionEquipmentReader,canReadEquipment} from "../chain/profession-equipment.mjs";
 import {usableEquipment} from "../world/profession-tool-scene.mjs";
 import {estateCanProduce} from "../world/profession-estates.mjs";
@@ -20,7 +20,7 @@ import {WORKSHOP_RECIPES,workshopStationId} from "../professions/craftsman/works
 import {renderWarehouse} from "../ui/warehouse-ui.mjs";
 
 import {marketArt} from "../market/market-art.mjs";
-export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,v012=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},atWorkshopStation=()=>null,atOutdoorProduction=()=>null,outdoorProduction=()=>[]}={}){
+export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,v012=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},onCafeOffers=()=>false,atWorkshopStation=()=>null,atOutdoorProduction=()=>null,outdoorProduction=()=>[]}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
  let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,cafeTab="food",chefSlot=0,chefChoice=null,workshopTab="craft",workshopStation=null,workshopSlot=0,workshopChoice=null;
  const cafePanelState={get cafeTab(){return cafeTab;},set cafeTab(v){cafeTab=v;},get chefSlot(){return chefSlot;},set chefSlot(v){chefSlot=v;}};
@@ -40,7 +40,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   const s=session.state();if(full&&landView&&selected?.id==="assets"&&s.data?.inventory.claimed&&!s.pending&&!s.land){try{await session.readLand();}catch{/* No write without an authoritative offer. */}}
   working=false;phase="";render();onChange();scheduleRecovery();
  }}
- function submit(command){return task(async()=>{setPhase("approve","Approve in Adena…");try{const r=await session.submit(command);setPhase("confirm","Confirming trade & updating your bag…");if(!full){msg("Pending · check before another transaction.");return;}let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1200));receipt=await session.check();}msg(receipt.status==="confirmed"?(receipt.refreshFailed?"Trade complete. Sync to refresh your bag.":"Trade complete. Bag updated."):receipt.status==="failed"?"Trade could not be completed.":"Still confirming. Check your transaction.");if(receipt.status==="confirmed"){onConfirmed(command);marketPanel.confirmed(command);}if(receipt.status!=="pending")onSettled();}catch(e){msg(session.state().pending?"Check your last trade in Adena before sending another.":e.message);}});}
+ function submit(command){return task(async()=>{const previousData=session.state().data;setPhase("approve","Approve in Adena…");try{const r=await session.submit(command);setPhase("confirm","Confirming trade & updating your bag…");if(!full){msg("Pending · check before another transaction.");return;}let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1200));receipt=await session.check();}msg(receipt.status==="confirmed"?(receipt.refreshFailed?"Trade complete. Sync to refresh your bag.":"Trade complete. Bag updated."):receipt.status==="failed"?"Trade could not be completed.":"Still confirming. Check your transaction.");if(receipt.status==="confirmed"){onConfirmed(command,previousData);marketPanel.confirmed(command);}if(receipt.status!=="pending")onSettled();}catch(e){msg(session.state().pending?"Check your last trade in Adena before sending another.":e.message);}});}
  const itemName=item=>item==="seed"?"Wheat seeds":item.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,s=>s.toUpperCase()).replace(/ seed$/i," seeds");
  const stock=(inv,item)=>Number(inv[({seed:"seeds",cornSeed:"cornSeeds",vegetableSeed:"vegetableSeeds"})[item]??item]??0);
  const artFor=item=>{const img=doc.createElement("img");img.src=marketArt(item);img.alt="";img.width=72;img.height=66;img.decoding="async";img.className="market-art";return img;};
@@ -136,7 +136,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   if(!(full&&["warehouse","kitchen","well","workshop"].includes(selected.id)))line(body,inv.coins+" Coin · "+inv.locked+" reserved");
   if(["market","quests"].includes(selected.id)){line(body,"Open the current Growhaven world to trade.");return;}
   const productionUI=createProductionPanelUI({doc,body,button,render,artFor,line});
-  if(v012&&["well","workshop"].includes(selected.id)){const chef=selected.id==="well";renderEstateProduction({doc,body,d,inv,role:chef?"Chef":"Craftsman",tab:chef?cafeTab:workshopTab,slot:chef?chefSlot:workshopSlot,setSlot:i=>{if(chef){chefSlot=i;chefChoice=null;}else{workshopSlot=i;workshopChoice=null;}render();},setTab:t=>{if(chef){cafeTab=t;chefChoice=null;}else{workshopTab=t;workshopChoice=null;}render();},choice:chef?chefChoice:workshopChoice,setChoice:key=>{if(chef)chefChoice=key;else workshopChoice=key;render();},locked:locked||!estateCanProduce(d,chef?"chef":"craftsman"),atStation:atWorkshopStation,atOutdoor:atOutdoorProduction,outdoor:outdoorProduction,isAtRoom,submit:c=>void submit(c),artFor,button,renderWarehouse,render,equipment});return;}
+  if(v012&&["well","workshop"].includes(selected.id)){const chef=selected.id==="well";renderEstateProduction({doc,body,d,inv,role:chef?"Chef":"Craftsman",tab:chef?cafeTab:workshopTab,slot:chef?chefSlot:workshopSlot,setSlot:i=>{if(chef){chefSlot=i;chefChoice=null;}else{workshopSlot=i;workshopChoice=null;}render();},setTab:t=>{if(chef){cafeTab=t;chefChoice=null;}else{workshopTab=t;workshopChoice=null;}render();},choice:chef?chefChoice:workshopChoice,setChoice:key=>{if(chef)chefChoice=key;else workshopChoice=key;render();},locked:locked||!estateCanProduce(d,chef?"chef":"craftsman"),atStation:atWorkshopStation,atOutdoor:atOutdoorProduction,outdoor:outdoorProduction,isAtRoom,submit:c=>void submit(c),artFor,button,renderWarehouse,render,equipment,openCafeOffers:onCafeOffers});return;}
   if(selected.id==="well"){renderCafePanel({...productionUI,doc,body,d,inv,selected,full,locked,isAtRoom,submit,section,line,button,render,renderWarehouse,itemName,stock,state:cafePanelState});return;}
   if(full&&selected.id==="workshop"){renderWorkshopPanel({...productionUI,doc,body,d,inv,selected,full,locked,isAtRoom,submit,section,line,button,render,renderWarehouse,itemName,atWorkshopStation,state:workshopPanelState});return;}
   if(selected.id==="assets")renderLivestockShopPanel({doc,full,selectedAnimal,section,line,button,d,inv,s,submit,locked,task,session,msg});

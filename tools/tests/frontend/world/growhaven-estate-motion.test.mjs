@@ -3,7 +3,24 @@ import assert from "node:assert/strict";
 import {estateDefinition,estateHomeRoom} from "../../../../app/world/profession-estates.mjs";
 import {homeInteractionPoints,homeRecoveryMotion,homePose,homeMotionDuration} from "../../../../app/world/estate-home-motion.mjs";
 import {cityRoom} from "../../../../app/village/village-layout.mjs";
-import {cafeInteractions,cafeConfirmedMotion} from "../../../../app/professions/chef/cafe-interactions.mjs";
+import {cafeInteractions,cafeConfirmedMotion,cafeProductionMotion} from "../../../../app/professions/chef/cafe-interactions.mjs";
+import {chefNeedRows,chefSlotLabel} from "../../../../app/world/estate-production-ui.mjs";
 import {workshopInteractions,workshopMotion} from "../../../../app/professions/craftsman/workshop-scene.mjs";
 test("old production animation points follow each relocated estate",()=>{const cafe=cityRoom(estateDefinition("chef").stations[0]),workshop=cityRoom(estateDefinition("craftsman").stations[0]);assert.ok(cafeInteractions(cafe).some(p=>p.id==="stove0"&&p.x<cafe.x));assert.equal(cafeConfirmedMotion({action:"StartRecipe",args:[0,"bread"]}),"bake");assert.ok(workshopInteractions(workshop).some(p=>p.id==="workshop-saw"));assert.equal(workshopMotion({action:"StartCraft",args:[0,"fence"]}).kind,"saw");});
 test("home recovery chooses collision-checked furniture and restores stand coordinates",()=>{for(const id of ["chef","craftsman"]){const h=estateHomeRoom(estateDefinition(id).stations.find(s=>s.home)),points=homeInteractionPoints(h),start={x:h.x,z:h.z};const sleep=homeRecoveryMotion({action:"Recover",args:["sleep"]},points,start,h,()=>true);assert.equal(sleep.target.kind,"home-sleep");const p=homePose({...sleep.target,fromX:start.x,fromZ:start.z},600,false);assert.equal(p.x,sleep.target.bedX);assert.equal(p.bodyX,-Math.PI/2);assert.equal(homeMotionDuration("home-sleep"),5000);assert.equal(homeRecoveryMotion({action:"Recover",args:["rest"]},points,start,h,()=>false),null);assert.equal(homeRecoveryMotion({action:"BuySupply",args:[]},points,start,h,()=>true),null);}});
+
+test("Chef collection and service animations use the actual kitchen station",()=>{
+ assert.deepEqual(cafeProductionMotion({action:"FinishMeal",args:[0]},[{item:"bread",ready:120}]),{kind:"collect",pointId:"oven",slot:0});
+ assert.deepEqual(cafeProductionMotion({action:"FinishMeal",args:[1]},[{item:"bread",ready:120},{item:"gardenSalad",ready:130}]),{kind:"collect",pointId:"prep",slot:1});
+ assert.deepEqual(cafeProductionMotion({action:"FinishMeal",args:[2]},[{item:"bread",ready:120},{item:"gardenSalad",ready:130},{item:"coffeeDrink",ready:140}]),{kind:"collect",pointId:"coffee",slot:2});
+ assert.deepEqual(cafeProductionMotion({action:"ServeCafeTicket",args:[44]}),{kind:"serve",pointId:"counter",slot:0});
+});
+test("Chef panel presents only authoritative needs and useful production slot states",()=>{
+ assert.deepEqual(chefNeedRows({energy:80,satiety:35,hydration:20}),[
+  {key:"energy",label:"Energy",value:80},{key:"satiety",label:"Food",value:35},{key:"hydration",label:"Water",value:20}
+ ]);
+ assert.deepEqual(chefNeedRows({energy:101,satiety:45,hydration:null}),[{key:"satiety",label:"Food",value:45}]);
+ assert.equal(chefSlotLabel({ready:0,item:""},0,100),"Slot 1 · Free");
+ assert.equal(chefSlotLabel({ready:125,item:"bread"},1,100),"Slot 2 · Bread · 25s");
+ assert.equal(chefSlotLabel({ready:100,item:"bread"},1,100),"Slot 2 · Bread · Ready");
+});

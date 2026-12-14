@@ -75,3 +75,25 @@
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) :is(.estate-price-form,.estate-service-row) button{min-height:44px;min-width:0;margin:0;padding:6px 8px;border:1px solid var(--paper-line);border-radius:7px;background:none;color:var(--paper-ink);box-shadow:none;white-space:normal;overflow-wrap:anywhere;font:650 13px/1.25 var(--paper-body)}
 #station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-service-row button:only-of-type{grid-column:1/-1}
 @media(max-width:380px){#station-panel:is(.chef-surface,.workshop-surface):not(.station-recovery) .estate-price-form{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Chef workplace: keep the kitchen focused on play, not wallet diagnostics. */
+#station-panel.chef-surface:not(.station-recovery) #village-wallet-card.wallet-compact{display:none!important}
+#station-panel.chef-surface:not(.station-recovery) #grow-service{display:none!important}
+#station-panel.chef-surface:not(.station-recovery) .chef-production-tabs{display:flex;gap:6px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:0 0 5px;scrollbar-width:none}
+#station-panel.chef-surface:not(.station-recovery) .chef-production-tabs::-webkit-scrollbar{display:none}
+#station-panel.chef-surface:not(.station-recovery) .chef-production-tabs button{flex:0 0 auto;min-width:70px;min-height:42px;white-space:nowrap;scroll-snap-align:start}
+#station-panel.chef-surface:not(.station-recovery) .estate-production-slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#station-panel.chef-surface:not(.station-recovery) .estate-production-slots button{min-width:0;min-height:58px;padding:6px 5px;line-height:1.25;overflow-wrap:anywhere}
+#station-panel.chef-surface:not(.station-recovery) .chef-needs-panel{display:grid;gap:7px;padding:9px 10px;background:var(--paper-tab);border:1px solid var(--paper-line);border-radius:10px}
+#station-panel.chef-surface:not(.station-recovery) .chef-needs-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#station-panel.chef-surface:not(.station-recovery) .chef-needs-heading strong{font:700 16px/1.2 var(--paper-display)}
+#station-panel.chef-surface:not(.station-recovery) .chef-needs-heading span{font:600 11px/1.2 var(--paper-body);color:var(--paper-muted)}
+#station-panel.chef-surface:not(.station-recovery) .chef-needs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#station-panel.chef-surface:not(.station-recovery) .chef-need{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 5px;min-width:0}
+#station-panel.chef-surface:not(.station-recovery) .chef-need>span{font:650 11px/1.2 var(--paper-body);color:var(--paper-muted)}
+#station-panel.chef-surface:not(.station-recovery) .chef-need meter{grid-column:1/-1;width:100%;height:8px;margin:0}
+#station-panel.chef-surface:not(.station-recovery) .chef-need strong{font:700 11px/1.2 var(--paper-body);font-variant-numeric:tabular-nums}
+#station-panel.chef-surface:not(.station-recovery) .chef-need[data-low=true] strong{color:var(--paper-danger)}
+#station-panel.chef-surface:not(.station-recovery) .chef-queue-summary{font-size:11px;color:var(--paper-muted)}
+#station-panel.chef-surface:not(.station-recovery) .estate-marketplace-link{width:100%;min-height:46px;margin:4px 0;padding:8px 10px;border:1px solid var(--paper-gold-line);border-radius:9px;background:var(--paper-tab);color:var(--paper-ink);font:700 13px/1.25 var(--paper-body);box-shadow:none}

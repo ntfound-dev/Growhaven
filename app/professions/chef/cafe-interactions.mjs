@@ -1,4 +1,5 @@
 import {CAFE_DINING,CAFE_TERRACE} from "../../village/village-layout.mjs?v=workshop44";
+import {chefRecipes} from "../../chain/production-v012-catalog.mjs";
 // Local presentation only. No balances, transactions, product or recovery writes.
 export function cafeInteractions(h){
  const points=[],add=(id,label,kind,tab,x,z,faceX,faceZ,extra={})=>points.push({id,label,kind,tab,x:h.x+x,z:h.z+z,yaw:Math.atan2(faceX-x,faceZ-z),...extra});
@@ -35,6 +36,28 @@ export function cafeConfirmedMotion(command){
  if(command.action==="FinishMeal")return "collect";
  if(command.action==="EatFood"||command.action==="EatMeal")return "eat";
  if(command.action==="Recover")return ["water","milk"].includes(command.args[0])?"drink":["basicMeal","egg"].includes(command.args[0])?"eat":null;
+ if(command.action==="ServeCafeTicket")return "serve";
+ return null;
+}
+const recipeTarget=recipe=>{
+ if(!recipe)return null;
+ if(recipe.station==="oven")return {kind:"bake",pointId:"oven"};
+ if(recipe.station==="prep")return {kind:"chop",pointId:"prep"};
+ if(recipe.station==="drink")return {kind:"brew",pointId:"coffee"};
+ return {kind:"cook",pointId:"stove"};
+};
+export function cafeProductionMotion(command,mealJobs=[]){
+ const action=command?.action,args=command?.args??[];
+ const slot=Number.isSafeInteger(args[0])&&args[0]>=0&&args[0]<6?args[0]:0;
+ if(action==="StartRecipe"){
+  const target=recipeTarget(chefRecipes[args[1]]);
+  return target?{...target,slot}:null;
+ }
+ if(action==="FinishMeal"){
+  const target=recipeTarget(chefRecipes[mealJobs[slot]?.item]);
+  return {kind:"collect",pointId:target?.pointId??"counter",slot};
+ }
+ if(action==="ServeCafeTicket")return {kind:"serve",pointId:"counter",slot:0};
  return null;
 }
 

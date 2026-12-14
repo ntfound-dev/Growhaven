@@ -8,22 +8,57 @@ import {chefRecipes,craftsmanRecipes,recipeInputs,collectProduction} from "../ch
 import {workshopStationId} from "../professions/craftsman/workshop-scene.mjs";
 import {estateRecipeAt} from "./estate-landscape.mjs";
 const human=item=>item.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
-export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,isAtRoom,submit,artFor,button,renderWarehouse,render,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[]}){
+const chefStationNames=Object.freeze({stove:"Stove",oven:"Oven",prep:"Prep table",drink:"Drinks counter"});
+export function chefNeedRows(needs){
+ if(!needs||typeof needs!=="object")return [];
+ return [["energy","Energy"],["satiety","Food"],["hydration","Water"]]
+  .filter(([key])=>Number.isSafeInteger(needs[key])&&needs[key]>=0&&needs[key]<=100)
+  .map(([key,label])=>({key,label,value:needs[key]}));
+}
+export function chefSlotLabel(job,index,now){
+ const label="Slot "+(index+1);
+ if(!job?.ready)return label+" · Free";
+ const item=job.item?human(job.item):"Meal";
+ return job.ready<=now?label+" · "+item+" · Ready":label+" · "+item+" · "+Math.max(1,job.ready-now)+"s";
+}
+export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,isAtRoom,submit,artFor,button,renderWarehouse,render,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[],openCafeOffers=()=>false}){
  const chef=role==="Chef",room=chef?"well":"workshop",catalog=chef?chefRecipes:craftsmanRecipes,b=d.business;
  const section=doc.createElement("section");section.className="estate-production";
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const point=atOutdoor(),recipeAt=(item,r)=>estateRecipeAt(item,r,atOutdoor(),outdoor());
  if(point)tab=point.tab??(chef?"cook":"craft");
- const nav=make("nav",undefined,"estate-production-tabs");
+ if(chef){
+  const rows=chefNeedRows(d?.needs);
+  if(rows.length){
+   const needs=make("section",undefined,"chef-needs-panel"),head=make("div",undefined,"chef-needs-heading"),grid=make("div",undefined,"chef-needs-grid");
+   head.append(make("strong","Character needs"),make("span","Live values"));
+   for(const row of rows){
+    const cell=make("div",undefined,"chef-need"),name=make("span",row.label),meter=doc.createElement("meter"),value=make("strong",row.value+"/100");
+    meter.min=0;meter.max=100;meter.value=row.value;meter.setAttribute("aria-label",row.label);
+    if(row.value<=25)cell.dataset.low="true";
+    cell.append(name,meter,value);grid.append(cell);
+   }
+   needs.append(head,grid);section.append(needs);
+  }
+ }
+ const nav=make("nav",undefined,"estate-production-tabs"+(chef?" chef-production-tabs":""));
  for(const [id,label] of [...(chef?[["cook","Recipes"],["food","Meals"],["drinks","Drinks"],["stock","Pantry"]]:[["craft","Workshop"],["stock","Materials"],["catalog","Catalogue"]]),...(isModernSceneRealm(d.realm)?[["manage","Manage"]]:[])]){if(point&&id!==tab)continue;const a=button(label,()=>setTab(id));a.setAttribute("aria-pressed",String(tab===id));nav.append(a);}section.append(nav);body.append(section);
  const line=(text,cls)=>section.append(make("p",text,cls));
  const heading=(text)=>section.append(make("h3",text));
  if(!isAtRoom(room)){line("Walk inside to use your workplace.");return;}
- if(tab==="manage"&&isModernSceneRealm(d.realm)){renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,submit,button});return;}
+ if(tab==="manage"&&isModernSceneRealm(d.realm)){renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,submit,button,openCafeOffers});return;}
  if(!b||!(chef?b.kitchenStock:b.workshopStock)){line("Production inventory unavailable. Refresh your bag.");return;}
  const jobs=chef?(b.mealJobs??[]).slice(0,b.facilities?.Chef?.length??0):b.facilities?.Craftsman??[];
  const station=workshopStationId(atStation()),now=Math.floor(Date.now()/1000);
- if(tab!=="stock"){const stats=make("div",undefined,"estate-production-stats");stats.append(make("span",b.used+"/"+b.capacity+" storage"));section.append(stats);}
+ if(tab!=="stock"){
+  const stats=make("div",undefined,"estate-production-stats");
+  stats.append(make("span",chef?"Storage "+b.used+"/"+b.capacity:b.used+"/"+b.capacity+" storage"));
+  if(chef){
+   const ready=jobs.filter(j=>j.ready&&j.ready<=now).length,working=jobs.filter(j=>j.ready>now).length,free=jobs.filter(j=>!j.ready).length;
+   stats.append(make("span",free+" free · "+working+" cooking · "+ready+" ready","chef-queue-summary"));
+  }
+  section.append(stats);
+ }
  const choices=[];
  const isNFT=item=>!!catalog[item]?.nft||isModernSceneRealm(d.realm)&&!chef&&item==="fence";
  const nftFence=item=>isModernSceneRealm(d.realm)&&!chef&&item==="fence";
@@ -50,10 +85,10 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  }
  if(chef&&(tab==="food"||tab==="drinks")){renderChefPantry({tab,inv,heading,line,tile,button,isAtRoom,room,submit,locked,choices,showChoice,section});return;}
  if(!chef&&tab==="catalog"){renderWorkshopCatalogue({heading,tile,inv,isNFT});return;}
- heading(point?point.label:chef?"Cooking stations":station==="pickup"?"Pickup counter":station?human(station)+" bench":"Production");
+ heading(point?point.label:chef?"Production queue":station==="pickup"?"Pickup counter":station?human(station)+" bench":"Production");
  if(!jobs.length){line("Production stations unavailable.");return;}
  if(!chef&&station==="pickup"){renderWorkshopPickup({jobs,tile,now,button,atStation,isAtRoom,room,submit,role,d,locked,isNFT,b,choices,line,showChoice,appendBatch:action=>section.append(action)});return;}
- const slots=make("nav",undefined,"estate-production-slots");for(const [i,j] of jobs.entries()){const a=button("Station "+(i+1)+": "+(!j.ready?"Free":j.ready<=now?"Ready":"Working"),()=>setSlot(i));a.setAttribute("aria-pressed",String(i===slot));slots.append(a);}section.append(slots);
+ const slots=make("nav",undefined,"estate-production-slots");for(const [i,j] of jobs.entries()){const label=chef?chefSlotLabel(j,i,now):"Station "+(i+1)+": "+(!j.ready?"Free":j.ready<=now?"Ready":"Working"),a=button(label,()=>setSlot(i));a.setAttribute("aria-pressed",String(i===slot));slots.append(a);}section.append(slots);
 
  const job=jobs[slot];if(!job){line("Select a station.");return;}
  if(job.ready){tile(job.item,job.ready<=now?"Ready to collect":"Finishes in "+Math.max(0,job.ready-now)+"s",chef?button("Collect",()=>{if(isAtRoom(room)&&(!atOutdoor()||recipeAt(job.item,catalog[job.item])))submit(collectProduction(role,job.item,slot,d.realm));},locked||job.ready>now||b.used>=b.capacity||!!point&&!recipeAt(job.item,catalog[job.item])):null,[],isNFT(job.item)?"NFT":"");if(!chef)line("Collect finished goods at Pickup.");else showChoice();return;}
@@ -62,7 +97,7 @@ export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,set
  if(!entries.length){line("Walk to a marked production bench to craft equipment.");return;}
  heading(chef?"Choose a recipe":"Recipes at this bench");
  for(const [item,r] of entries){const req=recipeInputs(r,inv),enough=req.every(x=>x.owned>=x.required),duplicate=!nftFence(item)&&r.nft&&jobs.some(j=>j.ready&&j.item===item);
-  tile(item,r.seconds+"s base time",button(duplicate?"In progress":!enough?"Missing items":chef?"Cook":"Craft",()=>{if(isAtRoom(room)&&recipeAt(item,r)&&(chef||workshopStationId(atStation())===r.station))submit({action:chef?"StartRecipe":"StartCraft",args:[slot,item]});},locked||!enough||duplicate),req,isNFT(item)?"NFT":"");
+  tile(item,chef?(chefStationNames[r.station]??"Kitchen")+" · "+r.seconds+"s":r.seconds+"s base time",button(duplicate?"In progress":!enough?"Missing items":chef?"Cook":"Craft",()=>{if(isAtRoom(room)&&recipeAt(item,r)&&(chef||workshopStationId(atStation())===r.station))submit({action:chef?"StartRecipe":"StartCraft",args:[slot,item]});},locked||!enough||duplicate),req,isNFT(item)?"NFT":"");
  }
  showChoice();
  // Keep the ordinary recipe action and offer an explicit batch alternative

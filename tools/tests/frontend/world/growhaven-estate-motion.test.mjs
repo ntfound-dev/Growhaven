@@ -45,7 +45,7 @@ test("Chef appliances resolve to independent, role-specific panels",()=>{
  assert.equal(chefWorkstation("counter").title,"Café");
  assert.equal(chefWorkstation("terrace0--1").outdoor,true);
  assert.equal(chefWorkstation("garden--18-14--1").title,"Garden Dining");
- assert.equal(chefRecipeStationLabel("prep"),"Prep table");
+ assert.equal(chefRecipeStationLabel("prep"),"Prep Table");
  assert.equal(chefRecipeStationLabel("drink"),"Drinks Counter");
  assert.equal(chefWorkstation("unknown"),null);
 });

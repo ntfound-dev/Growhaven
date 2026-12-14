@@ -1,8 +1,3 @@
-# Shared technical documentation
+# Historical paths
 
-Network-specific documentation lives in [Gno.land](../gno/README.md) and [Stellar](../stellar/README.md).
-
-- [Shared UI design](design.md)
-- [Android architecture proposal](android.md) — not implemented; Gno-specific assumptions require separate Stellar review
-- [Privacy](../privacy.md)
-- [Historical archive](legacy/README.md) — original evidence and license paths retained
+The active documentation is now in [docs/technical](../technical/README.md), with Gno and Stellar under separate subdirectories. This directory retains historical evidence and compatibility links only. See [legacy archive](legacy/README.md).

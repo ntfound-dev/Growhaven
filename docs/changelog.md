@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — technical documentation hierarchy
+
+Placed the active Gno and Stellar documentation under a single docs/technical directory, with separate ecosystem indexes and reviewer guides. Moved shared design and Android proposal into that directory. Retained historical evidence and compatibility paths under docs/teknis to avoid moving old license and benchmark artifacts. Updated known links and removed duplicate active documents. No contract, gameplay, wallet, deployment or workflow changes.
+
 ## December 15, 2026 — ecosystem documentation separation
 
 Separated Gno.land and Stellar technical references and reviewer guides. Shared design, Android proposal and historical evidence remain distinct. No contract, wallet, workflow, deployment or license changes.

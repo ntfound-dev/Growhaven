@@ -1,6 +1,6 @@
 # Historical visual development and verification
 
-Archived December 15, 2026. These notes preserve earlier implementation and screenshots, not current visual acceptance. Lamp NFTs were a proposal at the time; the V016 candidate now has lamp source and a closed paid-pack gate. See [unified contract](../../gno/unified-contract.md) and [UI design rules](../design.md). [Original snapshot](https://github.com/ntfound-dev/Growhaven/blob/69afa97e5cd91526fd7db3668f926ff2dbd536da/docs/teknis/visual-history.md)
+Archived December 15, 2026. These notes preserve earlier implementation and screenshots, not current visual acceptance. Lamp NFTs were a proposal at the time; the V016 candidate now has lamp source and a closed paid-pack gate. See [unified contract](../technical/gno/unified-contract.md) and [UI design rules](../../technical/design.md). [Original snapshot](https://github.com/ntfound-dev/Growhaven/blob/69afa97e5cd91526fd7db3668f926ff2dbd536da/docs/teknis/visual-history.md)
 
 Preserved implementation history from the former gameplay guide. Dated evidence and outstanding checks are not current release certification.
 

@@ -12,4 +12,4 @@ Documentation from before the December 11, 2026 reorganization. The original 49 
 - [V013](v013-release-plan.md), [V014](v014-onboarding-release.md), [V015](v015-single-profession.md)
 - [Images](images/) and [test evidence](evidence/)
 
-For historical links outside the old docs directory, use the [original snapshot](https://github.com/ntfound-dev/Growhaven/tree/c4ba9bf64a6517ccc15800245951a158bb05f9fa/docs). Return to [technical documentation](../README.md).
+For historical links outside the old docs directory, use the [original snapshot](https://github.com/ntfound-dev/Growhaven/tree/c4ba9bf64a6517ccc15800245951a158bb05f9fa/docs). Return to [technical documentation](../../technical/README.md).

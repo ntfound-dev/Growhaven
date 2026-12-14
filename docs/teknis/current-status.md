@@ -1,3 +1,3 @@
 # Release status moved
 
-The [Gno.land release status](../gno/current-status.md) is the active record. This compatibility page preserves the existing game release-notes link.
+See [Gno.land release status](../technical/gno/current-status.md). This compatibility page preserves the existing game release-notes link.

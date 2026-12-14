@@ -41,6 +41,11 @@ func LocalTradeSnapshot(owner address,item string)string{
  f:=requireFarm(owner);n:=stock(f,item);if n==nil{panic("fixture stock missing")}
  return "v1|"+strconv.Itoa(f.coins)+"|"+strconv.Itoa(f.locked)+"|"+strconv.Itoa(*n)
 }
+// Read-only evidence that direct onboarding does not require wheat milestones.
+func LocalConversionEligibility(owner address)string{
+ f:=requireFarm(owner)
+ return "v1|"+f.profession+"|"+strconv.FormatBool(starterComplete(f))+"|"+strconv.FormatBool(f.tutorialHarvested)+"|"+strconv.FormatBool(f.tutorialSold)
+}
 // Read-only query checks the actual purchased title and active slot.
 func LocalEstateSlot(owner address,kind string,slot int)string{
  f:=requireFarm(owner);base,_:=propertyBounds(kind)
@@ -470,6 +475,8 @@ deny 'GROW order delivery unavailable' c "$world" DeliverGrowOrder -args 2
 [[ "$(query "$world.CoinSupply()")" == "$trade_supply" ]]
 echo "PASS signed GROW workshop escrow delivery, role authorization, exact payment and replay guard"
 # Conversion debit cannot increase the eligible-spending recycling budget.
+# The Farmer harvested wheat but has never sold it to complete the old tutorial.
+same "$world.LocalConversionEligibility(\"$a\")" 'v1|Farmer|true|true|false'
 tx a "$world" LocalConversionCapital
 period="$(query "$world.ConversionPeriod()" | sed -nE 's/.*\(([0-9]+) int64\).*/\1/p')"
 [[ "$period" =~ ^[0-9]+$ ]]
@@ -548,3 +555,42 @@ same "$world.ToolDurability(\"$bucket_id\")" '(29 int)'
 custody 'v1|4900000|0|0|4900000|0'
 [[ "$(query "$world.CoinSupply()")" == "$nft_supply" ]]
 echo "PASS GROW paid repair, stale snapshot rollback, exact token/part/durability changes and independent custody"
+
+# Preserve all previous escrow and NFT tests, then exercise the other three
+# direct-onboarded professions without manufacturing tutorial completion.
+period="$(query "$world.ConversionPeriod()" | sed -nE 's/.*\(([0-9]+) int64\).*/\1/p')"
+[[ "$period" =~ ^[0-9]+$ ]]
+# The fifth wallet has a valid starter, but not enough Coin.
+[[ "$(coin "$e")" -lt 1000 ]]
+before="$(query "$world.CoinSupply()")"; e0="$(growbal "$e")"; ec="$(coin "$e")"
+deny 'conversion debit unavailable' e "$world" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 0
+[[ "$(query "$world.CoinSupply()")" == "$before" && "$(growbal "$e")" == "$e0" && "$(coin "$e")" == "$ec" ]]
+custody 'v1|4900000|0|0|4900000|0'
+total=1000
+pool=4900000
+for key in b c d; do
+ owner="$(address "$key")"
+ case "$key" in b) role=Rancher;; c) role=Craftsman;; d) role=Chef;; esac
+ same "$world.LocalConversionEligibility(\"$owner\")" "v1|$role|true|false|false"
+ tx "$key" "$world" LocalConversionCapital
+ before="$(query "$world.CoinSupply()")"
+ recycle="$(query "$world.DailyRewardRecycleState()")"
+ g0="$(growbal "$owner")"; c0="$(coin "$owner")"
+ tx "$key" "$world" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 0
+ total=$((total+1000)); pool=$((pool-100000))
+ custody "v1|$pool|0|0|$pool|0"
+ [[ "$(growbal "$owner")" == "$((g0+100000))" && "$(coin "$owner")" == "$((c0-1000))" ]]
+ [[ "$(query "$world.DailyRewardRecycleState()")" == "$recycle" ]]
+ same "$world.CoinConversionState(\"$owner\")" "v1|1000|$total"
+ deny 'conversion quote unavailable' "$key" "$world" ConvertCoinV01 -args 1000 -args 100000 -args "$period" -args 0
+ python3 - "$before" "$(query "$world.CoinSupply()")" <<'PY'
+import re,sys
+def totals(raw):
+    return tuple(map(int,re.search(r'v1\|(\d+)\|(\d+)\|(\d+)',raw).groups()))
+a,b=map(totals,sys.argv[1:])
+assert b==(a[0],a[1]+1000,a[2]-1000),(a,b)
+PY
+ echo "PASS $role direct starter conversion, accounting, custody and stale quote rejection"
+done
+custody 'v1|4600000|0|0|4600000|0'
+echo "PASS all four professions convert without the old wheat-sale requirement"

@@ -11,6 +11,12 @@ func TestUnifiedRealmBaseline(t *testing.T){
   t.Fatal("unified economy changed NPC prices")
  }
  if UnifiedConversionEnabled(){t.Fatal("unapproved conversion enabled")}
+ // Even a funded account with old tutorial flags cannot bypass the starter.
+ for _,role:=range []string{"Farmer","Rancher","Chef","Craftsman"}{
+  f:=&farm{profession:role,coins:2000,tutorialHarvested:true,tutorialSold:true}
+  if conversionDebit(f,1000)!="conversion debit unavailable"||f.coins!=2000{t.Fatal("unclaimed starter conversion")}
+ }
+ if conversionDebit(nil,1000)!="conversion debit unavailable"{t.Fatal("missing farm conversion")}
  if conversionStepForTest()!=100000{
   t.Fatal("conversion quote changed")
  }

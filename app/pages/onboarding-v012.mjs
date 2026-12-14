@@ -87,7 +87,7 @@ function render(){
  el("starter-progress").hidden=el("tutorial").hidden&&el("profession").hidden;
  const stage=!scope?"wallet":!p?"loading":!character?"character":v015?(p?.profession?.claimed?"adventure":"profession"):!claimed?"starter":role?(p.starter?.state==="CLAIMED"?"adventure":"pack"):needsStarterMilestone?"adventure":tutorialDone?"profession":"harvest";
  renderOnboardingPhase(stage);el("onboarding-progress").hidden=needsStarterMilestone;characterStage.sync(stage==="character");renderProfessionDetail(!el("roles").hidden&&!el("profession").hidden?selectedRole:"");
- el("enter-link").classList.toggle("flow-primary",!!role&&p?.starter?.state==="CLAIMED");el("enter-link").textContent=menuText(role&&p?.starter?.state==="CLAIMED"?"continueAdventure":"playGame");
+ el("enter-link").classList.toggle("flow-primary",!!p?.snapshot.claimed&&(!role||p?.starter?.state==="CLAIMED"));el("enter-link").textContent=menuText(role&&p?.starter?.state==="CLAIMED"?"continueAdventure":"playGame");
  if(version==="v013"&&role&&p?.starter?.state==="CLAIMED"){const destination=professionEntryV013(p);if(destination)el("enter-link").href=destination;}
  if(v015){
   el("claim").hidden=true;el("claim-card").hidden=true;el("starter-progress").hidden=true;el("tutorial").hidden=true;el("profession").hidden=true;

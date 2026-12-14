@@ -94,6 +94,15 @@ The referral registration page also describes the builder-generated CreateCharac
 - [Sponsor-funded Coin to GROW settlement](grow-funded-conversion.md) — 5 exports
 - [World Coin debit and legacy cosmetics](world-conversion.md) — 5 exports
 
+## Shared economics, needs and daily ledger
+
+- [NPC budgets and reference economics](npc-economy.md) — 7 exports (complete source module)
+- [Profession earnings](profession-earnings.md) — 1 exports (complete source module)
+- [Fixed pack catalog and preview](pack-catalog.md) — 3 exports (complete source module)
+- [Deferred normal daily reward ledger](daily-reward-ledger.md) — 4 exports (complete source module)
+- [Character needs and recovery](character-needs.md) — 3 exports (complete source module)
+- [Estate and land care foundation](estate-foundation.md) — 6 exports (complete source module)
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -106,4 +115,4 @@ The referral registration page also describes the builder-generated CreateCharac
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 489 source exports. Additional World and shared modules still require this level of coverage. See [automated validation and release inventories](../api-release-reference.md#automated-documentation-checks). Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 513 source exports. Additional World and shared modules still require this level of coverage. See [automated validation and release inventories](../api-release-reference.md#automated-documentation-checks). Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

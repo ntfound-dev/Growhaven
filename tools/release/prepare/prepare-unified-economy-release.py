@@ -373,7 +373,7 @@ func completeQuest(f *farm,kind string,now int64)string{
         settlement = exactly(settlement,
             ' if amount>growSettlementConversionWalletCap-used||amount>growSettlementConversionPeriodCap-paid{panic("conversion quota unavailable")}\n', "")
         settlement = exactly(settlement,
-            " growSettlementConversionBudget=growSettlementConversionUsage{period:period,paid:used+amount}\n", "")
+            " growSettlementConversionBudget=growSettlementConversionUsage{period:period,paid:paid+amount}\n", "")
         settlement = exactly(settlement,
             "strconv.FormatInt(growSettlementConversionPeriodCap-growSettlementCurrentUsed(growSettlementConversionBudget,period),10)",
             "strconv.FormatInt(growSettlementConversionPool,10)")

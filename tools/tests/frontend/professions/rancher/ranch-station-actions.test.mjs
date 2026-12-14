@@ -64,23 +64,36 @@ test("stock can be read before wallet connection and never leaks between scopes"
 });
 
 import {RANCH_PROCESS_STATIONS,ranchProcessColliders} from "../../../../../app/professions/rancher/ranch-layout.mjs";
-import {mountRanchProduction} from "../../../../../app/professions/rancher/ranch-production-ui.mjs";
+import {mountRanchProduction,refreshProductionTimers} from "../../../../../app/professions/rancher/ranch-production-ui.mjs";
 test("feed mill and compost have separate reachable positions and solid fixtures",()=>{
  const solids=[...ranchColliders(),...ranchProcessColliders()];
  for(const p of RANCH_PROCESS_STATIONS){assert.equal(blocked(p.x,p.z,solids,.38),false);assert.equal(blocked(p.fixtureX,p.fixtureZ,solids,.38),true);assert.equal(ranchInteraction(p.x,p.z,true,true)?.zone,p.zone);assert.notEqual(ranchInteraction(p.x,p.z,true,false)?.zone,p.zone);}
 });
 test("production panels expose only the selected station",()=>{
- const doc={createElement(tag){return {tag,children:[],textContent:"",append(...nodes){this.children.push(...nodes);},setAttribute(){}};}};
+ const doc={createElement(tag){return {tag,children:[],dataset:{},textContent:"",append(...nodes){this.children.push(...nodes);},setAttribute(){}};}};
  const production={feed:{ready:200,kind:"hay",amount:2,stock:{hay:0,poultryFeed:0,cattleFeed:0}},compost:{hen:0,cow:0,fertilizer:0,pendingHen:0,pendingCow:0,ready:200,amount:2}};
  for(const [station,title] of [["feedMill","Feed mill"],["compost","Compost station"]]){const root={ownerDocument:doc,children:[],append(...nodes){this.children.push(...nodes);}};mountRanchProduction({root,production,inventory:{},free:10,now:100,submit(){},station});assert.equal(root.children.length,1);assert.equal(root.children[0].children[0].textContent,title);}
 });
 
+const testNode=tag=>({tag,children:[],dataset:{},attrs:{},textContent:"",value:"",append(...children){this.children.push(...children);},replaceChildren(...children){this.children=children;},setAttribute(k,v){this.attrs[k]=v;}});
+const all=e=>[e,...e.children.flatMap(all)];
 test("feed mill uses one recipe action and enforces actual ingredient limits",()=>{
- const node=tag=>({tag,children:[],textContent:"",value:"",append(...children){this.children.push(...children);},replaceChildren(...children){this.children=children;},setAttribute(){}});
- const root=node("root");root.ownerDocument={createElement:node};const calls=[];
+ const root=testNode("root");root.ownerDocument={createElement:testNode};const calls=[];
  mountRanchProduction({root,production:{feed:{ready:0,stock:{hay:0,poultryFeed:0,cattleFeed:0}},compost:{}},inventory:{grass:4},free:10,now:100,submit:c=>calls.push(c),station:"feedMill"});
- const all=e=>[e,...e.children.flatMap(all)],nodes=all(root),selectors=nodes.filter(e=>e.tag==="select"),actions=nodes.filter(e=>e.tag==="button");
- assert.equal(actions.length,1);assert.equal(selectors[0].value,"hay");assert.equal(actions[0].disabled,false);
- selectors[1].value="2";selectors[1].onchange();actions[0].onclick();assert.deepEqual(calls,[{action:"StartRanchFeed",args:["hay",2]}]);
- selectors[0].value="poultryFeed";selectors[0].onchange();assert.equal(actions[0].disabled,true);actions[0].onclick();assert.equal(calls.length,1);
+ const nodes=all(root),button=nodes.find(e=>e.textContent==="Process hay"),inc=nodes.find(e=>e.attrs["aria-label"]==="Increase feed batches"),poultry=nodes.find(e=>e.attrs["aria-label"]==="Choose Poultry Feed");
+ assert.equal(nodes.filter(e=>e.className?.includes("ranch-primary")).length,1);assert.equal(button.disabled,false);
+ inc.onclick();assert.equal(inc.disabled,true);assert.ok(all(root).some(e=>e.textContent==="120 seconds"));button.onclick();assert.deepEqual(calls,[{action:"StartRanchFeed",args:["hay",2]}]);
+ poultry.onclick();assert.equal(button.disabled,true);button.onclick();assert.equal(calls.length,1);
+});
+test("compost quantity controls enforce six materials across both species",()=>{
+ const root=testNode("root");root.ownerDocument={createElement:testNode};const calls=[];
+ mountRanchProduction({root,production:{feed:{stock:{}},compost:{hen:6,cow:6,pendingHen:0,pendingCow:0,ready:0,fertilizer:0}},free:10,now:100,submit:c=>calls.push(c),station:"compost"});
+ const nodes=all(root),hen=nodes.find(e=>e.attrs["aria-label"]==="Increase Hen manure amount"),cow=nodes.find(e=>e.attrs["aria-label"]==="Increase Cow manure amount"),b=nodes.find(e=>e.textContent==="Start compost");
+ assert.equal(b.disabled,true);for(let i=0;i<4;i++)hen.onclick();for(let i=0;i<4;i++)cow.onclick();assert.equal(cow.disabled,true);assert.equal(hen.disabled,true);b.onclick();assert.deepEqual(calls,[{action:"StartCompost",args:[4,2]}]);
+});
+test("pending production becomes collectable at the confirmed timestamp only if storage has space",()=>{
+ const hint={textContent:""},button={disabled:true},row={dataset:{productionReady:"200",productionFull:"false"},querySelector:s=>s==="button"?button:hint},root={querySelectorAll:()=>[row]};
+ refreshProductionTimers(root,199);assert.equal(hint.textContent,"00:01");assert.equal(button.disabled,true);
+ refreshProductionTimers(root,200);assert.equal(hint.textContent,"Ready to collect");assert.equal(button.disabled,false);
+ row.dataset.productionFull="true";refreshProductionTimers(root,200);assert.equal(hint.textContent,"Warehouse full");assert.equal(button.disabled,true);
 });

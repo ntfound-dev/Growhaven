@@ -24,7 +24,7 @@ app/
 
 Public HTML entry points stay in the app root to preserve existing links. The smart contracts are in [contracts/gno](../contracts/gno/README.md).
 
-[Gameplay guide](../docs/growhaven-3d.md) · [Frontend](../docs/gno/frontend.md) · [Release status](../docs/gno/current-status.md)
+[Gameplay guide](../docs/growhaven-3d.md) · [Frontend](../docs/technical/gno/frontend.md) · [Release status](../docs/technical/gno/current-status.md)
 
 ## Main modules
 

@@ -11,11 +11,11 @@ This is the canonical source for the next World package. Check the current relea
 | needs.gno / social-assets.gno | Needs, leisure, finite seasonal quest, productive cows |
 | assets.gno / productive-nft.gno | Productive animal state and single GRC721 ownership ledger |
 
-Run `gno test -v .` in this directory with the pinned Gno toolchain, or run the full CI including `bash script/gno-continuation-local-smoke.sh full` on a disposable local node. The release copier validates the module and exact file set, never rewrites source. No public signing in CI. Follow the documented release gates before deploying. The fresh ledger does not migrate old player balances. See [current status](../../../docs/gno/current-status.md) for evidence and outstanding gates.
+Run `gno test -v .` in this directory with the pinned Gno toolchain, or run the full CI including `bash script/gno-continuation-local-smoke.sh full` on a disposable local node. The release copier validates the module and exact file set, never rewrites source. No public signing in CI. Follow the documented release gates before deploying. The fresh ledger does not migrate old player balances. See [current status](../../../docs/technical/gno/current-status.md) for evidence and outstanding gates.
 
 ## Documentation
 
-- [Current status and release gates](../../../docs/gno/current-status.md)
+- [Current status and release gates](../../../docs/technical/gno/current-status.md)
 - [Contract audit and test evidence](../../../docs/teknis/legacy/canonical-world-audit.md)
 - [Scalability](../../../docs/teknis/legacy/scalability.md)
 - [Historical contract README notes](../../../docs/teknis/legacy/archive/canonical-world-readme-history.md)

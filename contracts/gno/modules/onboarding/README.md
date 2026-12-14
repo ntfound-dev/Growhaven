@@ -16,4 +16,4 @@ The [V014 builder](../../../../script/prepare-v014-release.py) adds these module
 
 The catalog provides three cosmetic packs and twelve profession packs. Checkout is distinct from a free starter claim and requires a manual Adena approval. A visible catalog does not authorize purchases against an unverified realm.
 
-[Pack reference](../../../../docs/grow-currency.md) · [NFT reference](../../../../docs/nft.md) · [Contract reference](../../../../docs/gno/contracts.md)
+[Pack reference](../../../../docs/grow-currency.md) · [NFT reference](../../../../docs/nft.md) · [Contract reference](../../../../docs/technical/gno/contracts.md)

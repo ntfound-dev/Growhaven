@@ -10,4 +10,4 @@ The Gno directory contains the World, feature modules, GROW token, settlement, h
 
 Other chains are a future architectural option, not implemented or supported today. New chain integrations must isolate their contracts, chain IDs, wallet authorization and deployment evidence; balances and asset ownership must not be assumed to transfer between networks.
 
-[Technical documentation](../docs/teknis/README.md) · [Release status](../docs/gno/current-status.md)
+[Technical documentation](../docs/technical/README.md) · [Release status](../docs/technical/gno/current-status.md)

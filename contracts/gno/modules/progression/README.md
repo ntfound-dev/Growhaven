@@ -15,4 +15,4 @@ The [V013 builder](../../../../script/prepare-v013-release.py) introduces these 
 
 Referral rewards must follow verified activity and the contract's eligibility and claim rules. Ranking indexes are maintained by the contract, not reconstructed from arbitrary browser balances.
 
-[Module index](../README.md) · [Contract reference](../../../../docs/gno/contracts.md)
+[Module index](../README.md) · [Contract reference](../../../../docs/technical/gno/contracts.md)

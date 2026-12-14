@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {breedingBlock,mountAnnexPicker} from "../../../../../app/professions/rancher/ranch-management-ui.mjs";
+test("breeding reflects species capacity, funds and actual ingredients",()=>{
+ const base={kind:"hen",animals:[{},{}],capacity:3,coins:6,stock:{eggs:1}};
+ assert.equal(breedingBlock(base),null);assert.equal(breedingBlock({...base,capacity:2}),"No free animal slot");assert.equal(breedingBlock({...base,coins:5}),"Need 6 Coin");assert.equal(breedingBlock({...base,stock:{eggs:0}}),"Need 1 egg");
+ assert.equal(breedingBlock({...base,kind:"cow",coins:12,stock:{cattleFeed:1}}),null);
+});
+test("annex switches owned animals without losing their controls",()=>{
+ const add=(parent,tag,text)=>{const e={tag,text,children:[],setAttribute(){}};parent.children.push(e);return e;},root={children:[]};
+ const register=mountAnnexPicker(root,[{id:7,title:"Hen #7"},{id:8,title:"Hen #8"}],"Hen",add);
+ const picker=root.children[0],a={},b={};picker.value="7";register(7,a);register(8,b);assert.equal(a.hidden,false);assert.equal(b.hidden,true);picker.value="8";picker.onchange();assert.equal(a.hidden,true);assert.equal(b.hidden,false);
+});

@@ -11,6 +11,6 @@ test("product countdown reflects timestamps and does not invent yield",()=>{
  assert.equal(productionTime(0,100),"Not in production");assert.equal(productionTime(124,100),"00:24");assert.equal(productionTime(3700,100),"1:00:00");
  const root={children:[]};const row=ranchProductRow(root,{item:"eggs",label:"Eggs",ready:124},100,add);
  assert.equal(row.children.length,2);const state=row.children[1].children[1];assert.equal(state.textContent,"00:24");
- refreshRanchTimers({querySelectorAll:()=>[state]},124);assert.equal(state.textContent,"Ready to collect");assert.equal(state.dataset.ranchReady,undefined);
+ refreshRanchTimers({querySelectorAll:s=>s==="[data-ranch-ready]"?[state]:[]},124);assert.equal(state.textContent,"Ready to collect");assert.equal(state.dataset.ranchReady,undefined);
  const manure=ranchProductRow(root,{item:"henManure",label:"Manure",ready:130,amount:1},100,add);assert.equal(manure.children[2].textContent,"1");
 });

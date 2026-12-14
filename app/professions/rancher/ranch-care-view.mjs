@@ -29,6 +29,7 @@ export function ranchProductRow(parent,{item,label,ready=0,amount=null,available
  return row;
 }
 export function refreshRanchTimers(root,now){
+ for(const b of root.querySelectorAll("[data-ranch-unlock]")){const ready=Number(b.dataset.ranchUnlock);if(ready>0&&now>=ready){b.disabled=false;delete b.dataset.ranchUnlock;}}
  for(const e of root.querySelectorAll("[data-ranch-ready]")){
   const ready=Number(e.dataset.ranchReady);if(!Number.isSafeInteger(ready)||ready<=0)continue;
   const label=productionTime(ready,now);if(e.textContent!==label)e.textContent=label;

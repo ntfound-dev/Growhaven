@@ -98,3 +98,8 @@
 .ranch-stepper button:disabled{opacity:.4;cursor:not-allowed}
 .ranch-insufficient{color:#a95948}
 .ranch-production-pending{display:grid;gap:8px}
+
+#farm-barn-dialog .ranch-parent-row{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--paper-line)}
+#farm-barn-dialog .ranch-parent-row select{width:100%;min-width:0}
+#farm-barn-dialog .ranch-breeding-cost{display:grid;gap:3px}
+#farm-barn-dialog .ranch-annex-picker{margin:4px 0}

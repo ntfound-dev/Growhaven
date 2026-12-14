@@ -65,10 +65,11 @@ function render(){
  for(const b of el("create").querySelectorAll("button,input"))b.disabled=lock||(b===referralInput&&!referralReady);
  
  el("enter").hidden=lock||!p?.snapshot.claimed||!!p.inventory?.role&&p.starter?.state!=="CLAIMED";
- const claimed=!!p?.snapshot.claimed,role=p?.inventory?.role||"",tutorialDone=/^v1\|true\|true\|(?:true|false)$/.test(p?.tutorial||""),needsStarterMilestone=!v015&&claimed&&!role&&!tutorialDone;
+ const claimed=!!p?.snapshot.claimed,role=p?.inventory?.role||"",tutorialDone=/^v1\|true\|true\|(?:true|false)$/.test(p?.tutorial||""),needsStarterMilestone=!v015&&claimed&&!role&&!tutorialDone,canEnter=claimed&&(!role?!tutorialDone:p?.starter?.state==="CLAIMED");
  el("account-title").textContent=!scope?"Connect your wallet":!p?"Reading your character":!p?.character?"Create your character":!claimed?"Your new home":role?(p.starter.state==="CLAIMED"?menuText("welcomeBack"):"Your profession"):tutorialDone?"Choose your profession":needsStarterMilestone?"Your adventure":"First steps";
  el("account-subtitle").textContent=!scope?"Adena holds your wallet. No password required.":!p?"Waiting for the Onyx connection.":!p?.character?"Pick a name and a look to start.":!claimed?"A place to call home.":role?"":needsStarterMilestone?"Continue in the Starter Farm to unlock profession selection.":"Grow and sell your first wheat.";
  el("account-subtitle").hidden=!el("account-subtitle").textContent;
+ el("enter").hidden=lock||!canEnter;
  el("social-open").hidden=!p?.character;
  // Starter-world contracts still enforce the wheat milestone on-chain.
  // Its guide lives in the game, never on the registration screen.
@@ -87,7 +88,7 @@ function render(){
  el("starter-progress").hidden=el("tutorial").hidden&&el("profession").hidden;
  const stage=!scope?"wallet":!p?"loading":!character?"character":v015?(p?.profession?.claimed?"adventure":"profession"):!claimed?"starter":role?(p.starter?.state==="CLAIMED"?"adventure":"pack"):needsStarterMilestone?"adventure":tutorialDone?"profession":"harvest";
  renderOnboardingPhase(stage);el("onboarding-progress").hidden=needsStarterMilestone;characterStage.sync(stage==="character");renderProfessionDetail(!el("roles").hidden&&!el("profession").hidden?selectedRole:"");
- el("enter-link").classList.toggle("flow-primary",!!p?.snapshot.claimed&&(!role||p?.starter?.state==="CLAIMED"));el("enter-link").textContent=menuText(role&&p?.starter?.state==="CLAIMED"?"continueAdventure":"playGame");
+ el("enter-link").classList.toggle("flow-primary",canEnter);el("enter-link").textContent=menuText(role&&p?.starter?.state==="CLAIMED"?"continueAdventure":"playGame");
  if(version==="v013"&&role&&p?.starter?.state==="CLAIMED"){const destination=professionEntryV013(p);if(destination)el("enter-link").href=destination;}
  if(v015){
   el("claim").hidden=true;el("claim-card").hidden=true;el("starter-progress").hidden=true;el("tutorial").hidden=true;el("profession").hidden=true;

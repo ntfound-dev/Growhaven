@@ -44,10 +44,13 @@ test("Full café is a walk-in facility with a shared pantry; legacy café stays 
  assert.match(file("app/professions/chef/cafe-panel.mjs"),/Café warehouse/);assert.match(file("app/professions/chef/cafe-panel.mjs"),/not available on the current realm/);
 });
 
-test("Chef opens a separate panel for each physical appliance",()=>{
- const ui=file("app/world/estate-production-ui.mjs"),trade=file("app/village/village-trade.mjs"),scene=file("app/pages/village.mjs");
- assert.match(ui,/renderChefWorkstation\(options\)/);assert.match(ui,/chefWorkstation\(chefStation\)/);assert.match(ui,/recipe\.station===workstation\.station/);assert.match(ui,/workstation\.kind==="drinks"/);assert.match(ui,/showChoice\(\);return;/);
- assert.doesNotMatch(ui,/chef-production-tabs/);assert.match(trade,/setChefStation\(id\)/);assert.match(scene,/trading\.setChefStation\(old\.id\)/);
+test("Chef routes each physical interaction to its own matching panel",()=>{
+ const ui=file("app/world/estate-production-ui.mjs"),trade=file("app/village/village-trade.mjs"),scene=file("app/pages/village.mjs"),stations=file("app/professions/chef/chef-workstations.mjs");
+ assert.match(ui,/renderChefWorkstation\(options\)/);assert.match(ui,/chefWorkstation\(chefStation\)/);assert.match(ui,/recipe\.station===workstation\.station/);
+ assert.match(ui,/atChefStation\(\)===workstation\.id/);assert.match(trade,/atChefStation=\(\)=>null/);assert.match(scene,/atChefStation:\(\)=>cafeFocus\?\.facility==="well"\?cafeFocus\.id:null/);
+ assert.match(stations,/title:"Drinks Counter",kind:"recipe",station:"drink"/);assert.match(stations,/title:"Café",kind:"service"/);
+ assert.doesNotMatch(ui,/workstation\.kind==="drinks"/);assert.doesNotMatch(ui,/chef-production-tabs/);
+ assert.match(trade,/setChefStation\(id\)/);assert.match(scene,/trading\.setChefStation\(old\.id\)/);
 });
 
 import {cafeZone} from "../../../../app/village/village-layout.mjs";

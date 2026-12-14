@@ -103,6 +103,13 @@ The referral registration page also describes the builder-generated CreateCharac
 - [Character needs and recovery](character-needs.md) — 3 exports (complete source module)
 - [Estate and land care foundation](estate-foundation.md) — 6 exports (complete source module)
 
+## Shared World actions
+
+- [Animal portfolio and legacy batch operations](asset-actions.md) — 6 exports (selected exports)
+- [Primary profession, base production and NPC trade](profession-base.md) — 12 exports (complete source module)
+- [Farm balance, village visits and basic trade](village-base.md) — 7 exports (selected exports)
+- [Leisure, seasonal contributions and asset details](social-quests.md) — 5 exports (selected exports)
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -115,4 +122,4 @@ The referral registration page also describes the builder-generated CreateCharac
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 513 source exports. Additional World and shared modules still require this level of coverage. See [automated validation and release inventories](../api-release-reference.md#automated-documentation-checks). Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 543 source exports. Additional World and shared modules still require this level of coverage. See [automated validation and release inventories](../api-release-reference.md#automated-documentation-checks). Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

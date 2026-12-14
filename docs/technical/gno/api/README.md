@@ -19,6 +19,17 @@ These pages document source-checked exports. Some pages cover all exports of an 
 - [Equip and unequip professional NFTs](equipment.md) — 3 exports (complete source module)
 - [Land expansion and warehouse capacity](land-storage.md) — 3 exports (selected exports)
 
+## Rancher
+
+- [Livestock care and production](livestock-care.md) — 9 exports (complete source module)
+- [Livestock breeding and growth](livestock-breeding.md) — 5 exports (complete source module)
+- [Feed processing and colony splitting](ranch-feed.md) — 4 exports (complete source module)
+- [Ranch expansion and capacity](ranch-estate.md) — 2 exports (complete source module)
+- [Apiary ownership and colony care](apiary.md) — 18 exports (complete source module)
+- [Manure collection and compost](compost.md) — 4 exports (complete source module)
+- [Chicken NFT lifecycle](hens.md) — 3 selected exports
+- [Cattle NFT lifecycle](cattle.md) — 3 selected exports
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -31,4 +42,4 @@ These pages document source-checked exports. Some pages cover all exports of an 
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 122 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 170 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

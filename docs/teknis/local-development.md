@@ -200,7 +200,7 @@ This runs the JavaScript contract checks, native canonical World tests and nativ
 make test-sc-runtime
 ```
 
-To start a disposable Unified V0.1.5.5 World (including Market) with the staged historical GROW dependency:
+To start a disposable Unified V0.1.6 World (including Market) with the staged historical GROW dependency:
 
 ```sh
 make sc
@@ -237,14 +237,14 @@ Check each command's exit status. A nonzero result means failure; investigate th
 | make be / make api | Start backend/API, port 4174 |
 | make dev | Start frontend and API together, port 4173 |
 | make redis | Start disposable Redis, port 6379 |
-| make sc | Start disposable Unified V0.1.5.5 Gno node, port 26669 |
+| make sc | Start disposable Unified V0.1.6 Gno node, port 26669 |
 | make sc-v015 | Start previous V0.1.5 local node, port 26669 |
 | make test-fe | Frontend unit tests |
 | make test-be | Backend unit tests |
 | make test-api | API unit tests |
 | make test-sc | Contract checks and native World/GROW tests |
 | make test-sc-runtime | Signed V015 local suite |
-| make test-sc-unified-runtime | Signed Unified V0.1.5.5 local suite |
+| make test-sc-unified-runtime | Signed Unified V0.1.6 local suite |
 | make test-be-integration | Redis backend integration |
 | make test-api-integration | Loopback API integration |
 | make test | All JavaScript unit suites |

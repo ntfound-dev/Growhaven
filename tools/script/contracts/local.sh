@@ -36,10 +36,10 @@ elif [[ "$mode" == run-v015 ]]; then
  gnodev local -C "$work/candidate/growhaven_market_v0_1_5" -home "$work/keys" -chain-id growhaven-local -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true
 else
  python3 tools/release/prepare/prepare-unified-economy-release.py "$work/candidate"
- target="$work/candidate/growhaven_v0_1_5_5"
- realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_5_5"
+ target="$work/candidate/growhaven_v0_1_6"
+ realm="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_6"
  mkdir "$work/keys"
- echo "Disposable Unified V0.1.5.5 RPC: http://127.0.0.1:26669 (growhaven-local)"
+ echo "Disposable Unified V0.1.6 RPC: http://127.0.0.1:26669 (growhaven-local)"
  # Use the same package deposit as the signed Unified harness, but no fixtures.
  gnodev local -C "$target" -paths "$realm?deposit=150000000ugnot" -home "$work/keys" -chain-id growhaven-local -node-rpc-listener 127.0.0.1:26669 -interactive=false -no-web -no-watch -without-quarantined-examples=true -empty-blocks=true
 fi

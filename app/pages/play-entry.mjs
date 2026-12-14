@@ -2,7 +2,7 @@ import {revealScene} from "../ui/scene-reveal.mjs";
 import {walletNetworkFeedback} from "../ui/wallet-feedback.mjs";
 import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-entry-v015.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
-import {releaseHome,professionEntryV015} from "../chain/release-route.mjs";
+import {releaseHome,professionEntryV013,professionEntryV015} from "../chain/release-route.mjs";
 import {openEntry,clearEntry,openWorldEntry} from "../chain/entry-session.mjs";
 import {WORLD_FULL_REALM,WORLD_V012_REALM,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
 import {createWorldWallet,createWorldSceneSession} from "../chain/world-wallet.mjs?v=session12";
@@ -58,6 +58,12 @@ async function enterWorld(connect=false){
    const destination=professionEntryV015(state.profile?.profession);
    if(!destination){location.replace(releaseHome("v015"));return;}
    if(new URL(destination,location.href).href!==location.href){location.replace(destination);return;}
+  }
+  if(v013&&!state.pending&&state.profile?.inventory?.role&&state.profile?.starter?.state==="CLAIMED"){
+   const destination=professionEntryV013(state.profile);
+   if(!destination){location.replace(releaseHome("v013"));return;}
+   const target=destination+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":"");
+   if(new URL(target,location.href).href!==location.href){location.replace(target);return;}
   }
   if(v012&&!state.pending&&(!state.profile?.character||!state.snapshot?.claimed||(state.profile?.inventory?.role&&state.profile?.starter?.state!=="CLAIMED"))){if(v013)location.replace(releaseHome("v013"));else location.replace("./#account-setup");return;}
   if(full&&!v012&&state.snapshot?.claimed&&state.scope?.account){

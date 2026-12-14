@@ -8,6 +8,7 @@ import {isModernSceneRealm} from "../chain/scene-realm.mjs";
 import {chefRecipes,craftsmanRecipes,recipeInputs,collectProduction} from "../chain/production-v012-catalog.mjs";
 import {workshopStationId} from "../professions/craftsman/workshop-scene.mjs";
 import {estateRecipeAt} from "./estate-landscape.mjs";
+import {workshopRecipeAt,workshopStockGroup,workshopJobHere} from "../professions/craftsman/workshop-workstations.mjs";
 const human=item=>item.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
 export function chefNeedRows(needs){
  if(!needs||typeof needs!=="object")return [];
@@ -102,7 +103,7 @@ export function renderEstateProduction(options){
  const room="workshop",catalog=craftsmanRecipes,b=d.business;
  const section=doc.createElement("section");section.className="estate-production";
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
- const point=atOutdoor(),recipeAt=(item,recipe)=>estateRecipeAt(item,recipe,point,outdoor());
+ const point=atOutdoor(),recipeAt=(item,recipe)=>workshopRecipeAt(workshopStation??workshopStationId(atStation()),item,recipe,point,outdoor());
  if(workshopStation)tab=["materials","storage"].includes(workshopStation)?"stock":"craft";
  else if(point)tab=point.tab??"craft";
  const nav=make("nav",undefined,"estate-production-tabs");
@@ -126,6 +127,7 @@ export function renderEstateProduction(options){
  if(tab==="manage"&&isModernSceneRealm(d.realm)){renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,submit,button,openCafeOffers});return;}
  if(!b?.workshopStock){line("Production inventory unavailable. Refresh your bag.");return;}
  const jobs=b.facilities?.Craftsman??[],station=workshopStation??workshopStationId(atStation()),now=Math.floor(Date.now()/1000);
+ const canUse=()=>isAtRoom(room)&&!!station&&workshopStationId(atStation())===station&&(atOutdoor()??null)===(point??null);
  if(tab!=="stock"){const stats=make("div",undefined,"estate-production-stats");stats.append(make("span",b.used+"/"+b.capacity+" storage"));section.append(stats);}
  const choices=[];
  const isNFT=item=>!!catalog[item]?.nft||isModernSceneRealm(d.realm)&&item==="fence";
@@ -145,23 +147,25 @@ export function renderEstateProduction(options){
   const bar=make("div",undefined,"estate-choice-action");bar.append(make("strong",human(selected.item)));selected.action.classList.add("estate-primary");bar.append(selected.action);section.insertBefore(bar,choices[0].row);
  };
  if(tab==="stock"){
-  heading(point?.label??"Workshop storage");const view=make("div");section.append(view);
-  renderWarehouse(view,d,{locked,canAct:()=>isAtRoom(room)&&["materials","storage"].includes(workshopStationId(atStation())),submit,doc,role,equipment});return;
+  const group=workshopStockGroup(station,point);
+  heading(point?.label??(group==="Materials & components"?"Material rack":group==="Finished goods"?"Finished goods":"Workshop storage"));const view=make("div");section.append(view);
+  line(group==="Materials & components"?"Raw materials and components ready for crafting.":group==="Finished goods"?"Completed goods in your shared bag.":"View your shared workshop inventory.");
+  renderWarehouse(view,d,{locked,canAct:()=>group?canUse():isAtRoom(room)&&["materials","storage"].includes(workshopStationId(atStation())),submit,doc,role,group,allowUpgrade:!group,equipment:group==="Materials & components"?null:equipment});return;
  }
  if(tab==="catalog"){renderWorkshopCatalogue({heading,tile,inv,isNFT});return;}
  heading(point?.label??(station==="pickup"?"Pickup counter":station?human(station)+" bench":"Production"));
  if(!jobs.length){line("Production stations unavailable.");return;}
  if(station==="pickup"){renderWorkshopPickup({jobs,tile,now,button,atStation,isAtRoom,room,submit,role,d,locked,isNFT,b,choices,line,showChoice,appendBatch:action=>section.append(action)});return;}
  const slots=make("nav",undefined,"estate-production-slots");
- for(const [i,job] of jobs.entries()){const label="Station "+(i+1)+": "+(!job.ready?"Free":job.ready<=now?"Ready":"Working"),a=button(label,()=>setSlot(i));a.setAttribute("aria-pressed",String(i===slot));slots.append(a);}
+ for(const [i,job] of jobs.entries()){const here=workshopJobHere(station,job,catalog,point,outdoor()),label="Slot "+(i+1)+": "+(!job.ready?"Free":here?(job.ready<=now?"Ready":"Working"):"Busy elsewhere"),a=button(label,()=>setSlot(i));a.setAttribute("aria-pressed",String(i===slot));slots.append(a);}
  section.append(slots);
  const job=jobs[slot];if(!job){line("Select a station.");return;}
- if(job.ready){tile(job.item,job.ready<=now?"Ready to collect":"Finishes in "+Math.max(0,job.ready-now)+"s",null,[],isNFT(job.item)?"NFT":"");line("Collect finished goods at Pickup.");return;}
- const entries=Object.entries(catalog).filter(([item,recipe])=>recipe.station===station&&recipeAt(item,recipe));
+ if(job.ready){if(!workshopJobHere(station,job,catalog,point,outdoor())){line("This slot is busy elsewhere. Choose a free slot or visit Pickup for completed products.");return;}tile(job.item,job.ready<=now?"Ready to collect":"Finishes in "+Math.max(0,job.ready-now)+"s",null,[],isNFT(job.item)?"NFT":"");line("Collect finished goods at Pickup.");return;}
+ const entries=Object.entries(catalog).filter(([item,recipe])=>recipeAt(item,recipe));
  if(!entries.length){line("Walk to a marked production bench to craft equipment.");return;}
  heading("Recipes at this bench");
  for(const [item,recipe] of entries){const req=recipeInputs(recipe,inv),enough=req.every(x=>x.owned>=x.required),duplicate=!nftFence(item)&&recipe.nft&&jobs.some(j=>j.ready&&j.item===item);
-  tile(item,recipe.seconds+"s base time",button(duplicate?"In progress":!enough?"Missing items":"Craft",()=>{if(isAtRoom(room)&&recipeAt(item,recipe)&&workshopStationId(atStation())===recipe.station)submit({action:"StartCraft",args:[slot,item]});},locked||!enough||duplicate),req,isNFT(item)?"NFT":"");
+  tile(item,recipe.seconds+"s base time",button(duplicate?"In progress":!enough?"Missing items":"Craft",()=>{if(!locked&&canUse()&&recipeAt(item,recipe))submit({action:"StartCraft",args:[slot,item]});},locked||!enough||duplicate),req,isNFT(item)?"NFT":"");
  }
  showChoice();
  if(isModernSceneRealm(d.realm)&&b.primary==="Craftsman"&&!point&&station==="parts"&&entries.some(([item])=>item==="parts")&&(choice===null||choice==="parts")){

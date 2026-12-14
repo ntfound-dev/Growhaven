@@ -18,3 +18,17 @@ test("Chef drinks use the indoor Drinks Counter; Craftsman outdoor production re
  assert.deepEqual(outdoorProductionPoints("Chef",[]),[]);
  assert.deepEqual(outdoorProductionPoints("Craftsman",[]),[]);
 });
+
+import {workshopRecipeAt,workshopStockGroup,workshopJobHere} from "../../../../app/professions/craftsman/workshop-workstations.mjs";
+test("workshop fixtures expose actual recipe responsibilities and unrelated jobs stay separate",()=>{
+ const c=craftsmanRecipes;
+ assert.equal(workshopRecipeAt("yard-saw","plank",c.plank,null),true);
+ assert.equal(workshopRecipeAt("yard-fence","fence",c.fence,null),true);
+ assert.equal(workshopRecipeAt("yard-fence","plank",c.plank,null),false);
+ assert.equal(workshopRecipeAt("tools","parts",c.parts,null),false);
+ assert.equal(workshopJobHere("tools",{ready:10,item:"parts"},c,null,[]),false);
+ assert.equal(workshopJobHere("parts",{ready:10,item:"parts"},c,null,[]),true);
+ assert.equal(workshopStockGroup("materials",null),"Materials & components");
+ assert.equal(workshopStockGroup("storage",null),"Finished goods");
+ assert.equal(workshopStockGroup("storage",{label:"Material warehouse"}),"Materials & components");
+});

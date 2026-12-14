@@ -24,3 +24,19 @@ Follow [UI design rules](design.md). Avoid dashboard styling and duplicate trans
 ## Maintenance
 
 Scene controllers coordinate lifecycle and input. Terrain, mesh factories, movement, journal data and village session state have dedicated modules documented in [app/README.md](../../app/README.md). Continue separating feature-owned behavior from scene controllers without changing the wallet authorization or contract rules.
+
+## Runtime lifecycle
+
+```mermaid
+flowchart TD
+  Entry[Launcher] --> Scope[Resolve release and account]
+  Scope --> Read[Read confirmed character and starter]
+  Read --> Scene[Enter profession or village]
+  Scene --> Loop[Input, collision, camera, animation]
+  Loop --> Panel[Facility-specific interaction]
+  Panel --> Chain[Validated chain command]
+  Chain --> Receipt[Receipt and authoritative refresh]
+  Receipt --> Scene
+```
+
+Local practice bypasses chain operations and retains separate saves. A renderer or animation must never grant stock, Coin or NFT ownership. The V013 first-harvest onboarding prerequisite remains in the configured route; candidate atomic onboarding must not be faked in the UI. Owner and visitor panels must reflect their actual permissions. Dispose scene-owned resources on transitions, avoid duplicated transaction controllers, and measure memory on physical devices. The public build outputs dist/app and copies pinned Three.js; see [build script](../../tools/script/frontend/build-frontend.mjs). [System architecture](architecture.md) describes backend and chain boundaries.

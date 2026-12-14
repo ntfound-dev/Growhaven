@@ -8,7 +8,7 @@ A 3D farming, ranching, business and life simulation on Gno.land, developed by D
 
 ## Review and play
 
-[Reviewer guide](docs/review.md) explains the game, the configured testnet paths, contract evidence and remaining release gates. [Player guide](docs/player-guide.md) explains professions, trade, NFTs and rewards. [Gameplay](docs/growhaven-3d.md) covers controls and onboarding. [Unified contract reference](docs/teknis/unified-contract.md) explains the latest unsigned candidate, economic tests and remaining gates. [Business model](docs/business-model.md) and [roadmap](docs/roadmap.md) describe future development without claiming unverified deployment or revenue.
+[Reviewer guide](docs/review.md) explains the game, the configured testnet paths, contract evidence and remaining release gates. [Player guide](docs/player-guide.md) explains professions, trade, NFTs and rewards. [Gameplay](docs/growhaven-3d.md) covers controls and onboarding. [Unified contract reference](docs/teknis/unified-contract.md) explains the unified V016 candidate, economic tests and remaining gates. [Business model](docs/business-model.md) and [roadmap](docs/roadmap.md) describe future development without claiming unverified deployment or revenue.
 
 ## Run locally
 
@@ -28,6 +28,8 @@ Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
 ## Repository
 
 [Game client](app/README.md) · [Contracts](contracts/gno/README.md) · [Tools and tests](tools/README.md) · [CI](.github/workflows/README.md)
+
+[System architecture](docs/teknis/architecture.md) · [Security model](docs/teknis/security.md) · [Backend and API](docs/teknis/backend.md)
 
 [Multiplayer and chat](docs/teknis/multiplayer.md) · [Account linking](docs/teknis/social-accounts.md) · [Release status](docs/teknis/current-status.md)
 

@@ -58,3 +58,7 @@ Journal requests before approval or broadcast. Verify the receipt and committed 
 Tests: [Adena adapter](../../tools/tests/frontend/chain/growhaven-gno-adapter.test.mjs), [World wallet](../../tools/tests/frontend/chain/growhaven-world-wallet.test.mjs), [Auto-sign UI](../../tools/tests/frontend/growhaven-auto-sign-ui.test.mjs), [V015 village](../../tools/tests/frontend/village/growhaven-v015-village.test.mjs). See [release status](current-status.md) for verified CI and deployment evidence. Physical Adena network switching and long-duration grants still require device testing.
 
 [Historical device compatibility](legacy/device-compatibility.md).
+
+## Integration boundary
+
+The public default is V013. V016 has no approved public signing route. Keep identity proof (SignArbitrary) separate from native grant and transaction signing. The native spending cap is not a cap on token or game-asset value exposed by a realm-wide grant. For production-value funds, verify actual wallet behavior, scope, revocation and receipt recovery before enabling delegation. See [transaction lifecycle](architecture.md#transaction-lifecycle) and [security](security.md).

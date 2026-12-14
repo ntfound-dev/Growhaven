@@ -10,10 +10,11 @@ Growhaven is a 3D life, farming and business simulation developed by DXJ Labs. F
 | Source | [Public repository](https://github.com/ntfound-dev/Growhaven) |
 | Testnet World | [Configured Onyx V013 realm](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_3) |
 | Testnet Market | [Configured Onyx V013 market](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_market_v0_1_3) |
+| Testnet GROW | [Original GROW](https://onyx.testnets.gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow) |
 | Mainnet | Not verified in this review |
-| Demo video | In preparation; no published link claimed |
+| Demo video | [Growhaven trailer](https://youtu.be/Rf4QXsQKtk8) (owner-provided; availability and full gameplay coverage not independently verified here) |
 
-Source inspection on December 13, 2026: the default source route remains V013 on Onyx; V015 remains gated. Realm links identify configured paths, not a fresh live verification. See [release routing](../app/chain/release-route.mjs) and [dated evidence](teknis/current-status.md).
+Source inspection on December 14, 2026: the default source route remains V013 on Onyx; V015 remains gated. V016 was observed inert at 22:07 WITA in the public preflight. The V013 World, Market and GROW were recorded live in the migration inventory. Realm links are not a fresh live verification. See [release routing](../app/chain/release-route.mjs) and [dated evidence](teknis/current-status.md).
 
 ## Review the correct release
 

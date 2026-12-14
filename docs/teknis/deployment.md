@@ -10,7 +10,7 @@ npm run build
 
 Focused estate test: `node --test tools/tests/frontend/world/growhaven-estate-rendered-access.test.mjs`. Frontend, browser acceptance and V013 route CI are relevant frontend gates. Do not weaken assertions. Legacy tests and million-player benchmarks need not be repeated for unrelated documentation or UI changes.
 
-## Onyx V015
+## Historical Onyx V015
 
 1. Prepare the bundle and manifest for the reviewed commit.
 2. Run candidate CI and World/Market simulations.
@@ -45,3 +45,21 @@ Gnome Tavern requires mainnet by December 18, 2026, 01:00 UTC under the December
 - Simulate the exact target package, verify gas and storage deposit requirements, and obtain separate approval for broadcasting.
 - After broadcast, record transaction hash, block, exact package path, source digest, initialized actor/dependencies and confirmed gameplay. Verify gnoweb and actual frontend routing before claiming mainnet support.
 - Add the verified gnoweb URL and realm/package path to DoraHacks details. No mainnet deployment is asserted by this checklist.
+
+## Deployment topology and recovery
+
+```mermaid
+flowchart LR
+  Git[GitHub main] --> FE[Frontend checks and build]
+  Git --> SC[Candidate contract tests]
+  Git --> API[Backend and API checks]
+  FE --> V[Vercel deployment]
+  API --> V
+  SC --> Sim[Exact-network simulation]
+  Sim --> Approval[Explicit broadcast approval]
+  Approval --> Chain[Package deployment]
+  Chain --> Proof[Activation and source verification]
+  Proof --> Route[Separate client integration gate]
+```
+
+This diagram shows review dependencies, not an automatic mainnet pipeline. A Vercel READY alias is not blockchain proof. A successful package transaction may remain inert. The 14 December V016 preflight failed because the target was already inert; do not retry an absent-only deployment against it. Preserve old realm data and use only reviewed recovery paths. Mainnet requires target-specific source, dependency, fee and storage simulation; no estimate in the Onyx logs authorizes mainnet spending. Android is a [separate proposed build](android.md).

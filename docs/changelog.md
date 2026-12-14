@@ -1,5 +1,9 @@
 # Changelog
 
+## December 14, 2026 — engineering documentation
+
+Expanded the system architecture, backend/API reference, security model and invariants, transaction lifecycle, release boundaries and Android proposal. Updated V016 evidence and reviewer links; no runtime, contract, wallet or workflow changes. See [technical documentation](teknis/README.md).
+
 ## December 12, 2026
 
 | Commit | Change |

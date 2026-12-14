@@ -1,22 +1,33 @@
 # Technical documentation
 
-- [Release status](current-status.md)
-- [Unified contract V0.1.5.5 — design, rules and verification](unified-contract.md)
-- [GROW token audit and remaining gates](grow-audit.md)
-- [Architecture](architecture.md)
-- [Smart contracts and release assembly](contracts.md)
-- [Economy policy, current prices and validation](economy.md)
-- [Contract API reference](contract-api.md)
-- [Frontend and facilities](frontend.md)
+Start with the system overview, then use the domain references for exact release rules. Documentation separates implemented behavior, dated verification and proposed features.
+
+## Architecture and integration
+- [System architecture](architecture.md): topology, state ownership, transaction lifecycle and failure domains
+- [Frontend](frontend.md): scene controllers, modules and runtime lifecycle
+- [Backend and HTTP API](backend.md): routes, identity, Redis and operating boundaries
+- [Security model and invariants](security.md): permissions, custody, threats and release checklist
 - [Wallet and auto-sign](wallet-autosign.md)
-- [Marketplace and security](marketplace.md)
-- [Multiplayer and local chat](multiplayer.md)
-- [Player identity and social account linking](social-accounts.md)
-- [Privacy and browser cache](../privacy.md)
+- [Multiplayer and chat](multiplayer.md)
+- [Player identity and social accounts](social-accounts.md)
+
+## Smart contract reference
+- [Contracts and release assembly](contracts.md)
+- [Unified V016 rules and verification](unified-contract.md)
+- [Contract API reference](contract-api.md): curated signatures, not an exhaustive generated ABI
+- [Marketplace and settlement](marketplace.md)
+- [Economy and validation](economy.md)
+- [GROW audit](grow-audit.md)
+- [Tokenomics release audit](tokenomics-release-audit.md)
+
+## Operations and evidence
+- [Release status](current-status.md)
 - [Local development and testing](local-development.md)
-- [Testing and deployment](deployment.md)
+- [Deployment](deployment.md)
+- [Android architecture proposal](android.md)
+- [Privacy and browser storage](../privacy.md)
+- [UI design rules](design.md)
+- [Visual implementation history](visual-history.md)
 - [Legacy archive](legacy/README.md)
 
-UI rules: [UI design rules](design.md). Record changes in the relevant guide and [changelog](../changelog.md). Keep the status page focused on current evidence and outstanding work.
-
-[Visual implementation and verification notes](visual-history.md).
+Keep evidence dated and commit-specific. Update the relevant reference rather than duplicating rules. Documentation is not authorization to deploy or enable candidate writes. [OpenZeppelin's documentation](https://docs.openzeppelin.com/contracts/5.x) is a structural reference for separating guides, API details and access-control explanations; Growhaven uses Gno, not OpenZeppelin Solidity contracts.

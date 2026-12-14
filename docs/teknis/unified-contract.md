@@ -1,8 +1,8 @@
 # Growhaven smart contracts
 
-Unified release V0.1.5.5 · 13 December 2026 · Onyx testnet candidate
+Unified release V0.1.6 · 14 December 2026 · Onyx testnet candidate
 
-This is the entry point for reviewing the new contract, its economic rules and the evidence supporting it. The production client remains V0.1.3. V0.1.5.5 has passed local signed execution but is not deployed, authorized for broadcast or ready for mainnet.
+This is the entry point for reviewing the new contract, its economic rules and the evidence supporting it. The production client remains V0.1.3. V0.1.6 passed local signed execution and Onyx simulation; its package was observed inert on December 14. It is not an active production route or authorized mainnet release. Earlier V0.1.5.5 evidence below is historical. See [current status](current-status.md).
 
 [Player guide](../player-guide.md) · [Full economic analysis](economy.md) · [Contract API](contract-api.md) · [Tokenomics](../tokenomics.md)
 
@@ -25,7 +25,7 @@ The World and Marketplace are modules of one deployable Gno realm, not independe
 
 | Component | Source / address |
 | --- | --- |
-| Candidate World and Marketplace | `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_5_5` |
+| Candidate World and Marketplace | `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_6` |
 | Existing GROW token | `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/grow` |
 | Current production World | `gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_3` |
 | Canonical game source | [world](../../contracts/gno/world/) |
@@ -212,6 +212,8 @@ For the shared character, production, NFT and market API see [contract-api.md](c
 
 ## Build and verification
 
+Current V016 evidence: [signed execution](https://github.com/ntfound-dev/Growhaven/actions/runs/49255103053), [Onyx simulation](https://github.com/ntfound-dev/Growhaven/actions/runs/49258307142), [public preflight and inventory](https://github.com/ntfound-dev/Growhaven/actions/runs/49248046874). The last preflight rejected the inert namespace. These do not replace review of the final source and actual activation.
+
 From the repository root:
 
 ```sh
@@ -227,7 +229,7 @@ Use the pinned Gno v1.8.1-rc.1 toolchain and [Unified realm workflow](../../.git
 | [49094582089](https://github.com/ntfound-dev/Growhaven/actions/runs/49094582089) | Local four-role trade and paired NFT timers passed |
 | [49095158608](https://github.com/ntfound-dev/Growhaven/actions/runs/49095158608) | Earlier read-only single-realm preflight passed |
 | [49096144227](https://github.com/ntfound-dev/Growhaven/actions/runs/49096144227) | Signed GROW goods, Café, order escrow, rollback and conversion passed |
-| [49098359867](https://github.com/ntfound-dev/Growhaven/actions/runs/49098359867) | Latest full unified SC test passed: NFT property payment, GROW repair, staking and deferred reward tests |
+| [49098359867](https://github.com/ntfound-dev/Growhaven/actions/runs/49098359867) | Historical V0155 unified SC test passed: NFT property payment, GROW repair, staking and deferred reward tests |
 | [49100768087](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768087) | Frontend CI passed for staged unified reader |
 | [49100768039](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768039), [49100768053](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768053) | API and backend passed |
 | [49100768067](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768067) | Latest public preflight and migration inventory failed on RPC timeout; no current inventory established |

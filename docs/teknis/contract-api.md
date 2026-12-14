@@ -2,7 +2,13 @@
 
 Selected exported functions checked against [source snapshot 24efe76](https://github.com/ntfound-dev/Growhaven/tree/24efe76d9ce26302445a88eb19855fdb5cc68efb). This is a curated reference, not an exhaustive generated ABI or proof of availability in every live realm. The release builder changes guards and namespaces. Verify assembled and deployed source before integration.
 
-For the latest unified-only API (daily reward, staking, productive traits and custody), see [Unified contract V0.1.5.5](unified-contract.md#candidate-api-additions). The selected signatures below include historical releases; verify the final assembled source.
+For the latest unified-only API (daily reward, staking, productive traits and custody), see [Unified contract V0.1.6](unified-contract.md#candidate-api-additions). The selected signatures below include historical releases; verify the final assembled source.
+
+## How to use this reference
+
+This guide is organized by function family. V013 is the configured public route; V016 is an inert unified candidate at the last documented observation. The original token and nine-pool candidate have distinct identities. Check the exact assembled exported signature, caller and gate before integration. A full automatically generated per-release ABI is not yet available.
+
+For each write, review prerequisites, actor, state changes, failure conditions and receipt; read functions do not authorize writes. For example, BuyGrowPack in the candidate takes a pack ID, catalog version and exact atomic GROW amount; the runtime supplies cur. It requires eligible character/role, one-time claim state, capacity and exact allowance. Payment and delivery are atomic; a stale quote or failed guard must not change the inventory. The inspected base source is testnet-only; public candidate checkout remains gated. See [catalog](../../contracts/gno/modules/onboarding/grow-pack-catalog.gno) and [settlement](../../contracts/gno/modules/onboarding/cosmetics.gno).
 
 ## Conventions
 

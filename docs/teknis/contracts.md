@@ -1,6 +1,19 @@
 # Smart contracts and release assembly
 
-**Current candidate:** [Unified contract V0.1.5.5](unified-contract.md). The V015 two-realm assembly and calibration notes below are retained for historical reference; the unified builder is the current candidate and has no deployment authorization.
+**Current candidate:** [Unified contract V0.1.6](unified-contract.md). V015 and V0155 two-realm assembly and calibration notes below are historical. The unified builder has no mainnet broadcast authorization.
+
+## Assemble V016
+
+From a clean checkout, use a new temporary output directory:
+
+```sh
+work="$(mktemp -d)"
+python3 tools/release/prepare/prepare-unified-economy-release.py "$work/candidate"
+```
+
+The builder stages audited V0155 intermediate inputs, merges settlement into one game realm and emits the V016 namespace. GROW remains the historical external dependency. It converts old public cross-realm callbacks to private helpers; it does not migrate balances or initialize another token. Review the manifest and exact file digests; see [builder](../../tools/release/prepare/prepare-unified-economy-release.py), [security](security.md), and [current release status](current-status.md).
+
+The separate [tokenomics builder](../../tools/release/prepare/prepare-tokenomics-release.py) stages nine-pool GROW. It is not an input replacement authorized by the V016 game build.
 
 ## Source layout
 
@@ -17,7 +30,7 @@
 
 The three named feature modules are active inputs. They replace the previous source-directory names v012, v013 and v014 without changing Gno bytes. They are not three additional deployed contracts.
 
-## Assemble V015
+## Historical assembly: V015
 
 Run from the repository root with Python 3 and a clean checkout:
 

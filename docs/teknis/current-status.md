@@ -1,5 +1,18 @@
 # Release status
 
+## Unified V0.1.6 — December 14, 2026 (WITA)
+
+Source baseline [cdad08a](https://github.com/ntfound-dev/Growhaven/commit/cdad08a51962836325312c96b26ebce0bab7d627). The configured public client still defaults to V013; candidate routing has not been enabled. The V016 unified World combines World and Market and imports the historical `grow` token. The separate nine-pool token is not an approved replacement.
+
+| Evidence | Result / boundary |
+| --- | --- |
+| [Signed unified SC](https://github.com/ntfound-dev/Growhaven/actions/runs/49255103053) | Candidate local signed execution; not mainnet certification |
+| [Onyx simulation](https://github.com/ntfound-dev/Growhaven/actions/runs/49258307142) | Passed; 571,692,387 gas used; source-byte storage estimate is not an activation quote |
+| [Migration inventory](https://github.com/ntfound-dev/Growhaven/actions/runs/49248046874) | V013 World, Market and original GROW recorded live; original supply 100,000,000 GROW |
+| [Public preflight job](https://github.com/ntfound-dev/Growhaven/actions/runs/49248046874/job/151706399482) | 22:07 WITA: V016 inert; absent-target guard rejected occupied namespace |
+
+No new deployment, migration, public paid checkout, conversion or mainnet activation is established. The last observation is not a live monitor. Earlier entries below are historical, not the current candidate status.
+
 ## Unified candidate — December 13, 2026 (WITA)
 
 The single-realm V0.1.5.5 contract remains unsigned and not deployed. [Unified contract reference](unified-contract.md) and [player guide](../player-guide.md) describe its rules and evidence. [49098359867](https://github.com/ntfound-dev/Growhaven/actions/runs/49098359867) passed the signed local SC suite. Frontend, API and backend passed for 4311a08. [49100768067](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768067) failed both public read-only jobs due to Onyx RPC timeouts. Current migration inventory and fresh public preflight remain unverified. No state migration, production route change or mainnet approval. The new reader is staged, not a complete playable frontend.

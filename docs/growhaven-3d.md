@@ -20,11 +20,11 @@ Use the joystick on mobile or WASD/arrow keys on desktop. Approach an object and
 
 The candidate builder inherits V014's removal of the first-wheat prerequisite. It provides a character-first path that selects a permanent profession and claims its free starter atomically. This is not the public default route. Read the profession description before confirming; the candidate does not allow switching or a second business.
 
-Local play is separate and does not write to Onyx. See [release status](gno/current-status.md) before following any candidate guide.
+Local play is separate and does not write to Onyx. See [release status](technical/gno/current-status.md) before following any candidate guide.
 
 Monitor hunger, thirst, energy and happiness. Rest at home. Onyx stock is refreshed after confirmation.
 
-If a transaction is pending, review its receipt or Adena history before retrying. See [professions](professions.md), [economy](grow-currency.md) and [release status](gno/current-status.md).
+If a transaction is pending, review its receipt or Adena history before retrying. See [professions](professions.md), [economy](grow-currency.md) and [release status](technical/gno/current-status.md).
 
 ## Wallet and auto-sign
 
@@ -32,7 +32,7 @@ Growhaven uses Onyx testnet. Connect your main Adena account; if the wallet is o
 
 Open Auto-sign from the HUD, choose 10, 20, 30 minutes or 1 hour, read the notice, and approve in Adena. The spending limit is 0.5 testnet GNOT per grant regardless of duration. The remaining time is shown in the panel. To change duration after approval, end the previous session and authorize a new one. Reloading loses the local signing key, not the existing grant. Do not resend a pending request; check Adena activity first.
 
-Auto-sign is optional. The client permits supported gameplay actions only, but the native grant itself is realm-wide, not restricted to those functions. Use a disposable testnet wallet and end the session when finished. Reloading does not revoke the grant. GROW pack purchases and reviewed market/NFT transactions require manual approval. Features depend on release availability; see the [wallet guide](gno/wallet-autosign.md).
+Auto-sign is optional. The client permits supported gameplay actions only, but the native grant itself is realm-wide, not restricted to those functions. Use a disposable testnet wallet and end the session when finished. Reloading does not revoke the grant. GROW pack purchases and reviewed market/NFT transactions require manual approval. Features depend on release availability; see the [wallet guide](technical/gno/wallet-autosign.md).
 
 ## Environment and home
 
@@ -50,6 +50,6 @@ Read the [profession guide](professions.md) and [economy guide](grow-currency.md
 
 ## Troubleshooting
 
-If your wallet is disconnected, verify the account and network before reconnecting. If a transaction remains pending, check its receipt rather than sending a duplicate. If a feature is locked, complete its actual prerequisites. Do not confuse local saves with on-chain inventory. See [wallet help](gno/wallet-autosign.md) and [release status](gno/current-status.md).
+If your wallet is disconnected, verify the account and network before reconnecting. If a transaction remains pending, check its receipt rather than sending a duplicate. If a feature is locked, complete its actual prerequisites. Do not confuse local saves with on-chain inventory. See [wallet help](technical/gno/wallet-autosign.md) and [release status](technical/gno/current-status.md).
 
 For implementation history and visual evidence, see [technical notes](teknis/legacy/visual-development.md).

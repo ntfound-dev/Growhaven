@@ -116,6 +116,6 @@ If a trade fails because stock changed or a quote expired, the tested contract r
 
 ## Existing players and release status
 
-The new game contract is not live yet. Old characters, NFTs, Coin balances and marketplace obligations belong to their original contract. Existing GROW is a separate token; a new game realm does not automatically move or replace it. No automatic reset or migration has been authorized. Follow the [release status](gno/current-status.md) before changing versions.
+The new game contract is not live yet. Old characters, NFTs, Coin balances and marketplace obligations belong to their original contract. Existing GROW is a separate token; a new game realm does not automatically move or replace it. No automatic reset or migration has been authorized. Follow the [release status](technical/gno/current-status.md) before changing versions.
 
-For developers or reviewers: [smart contracts and economic evidence](gno/unified-contract.md). For all detailed candidate prices and analysis: [economy reference](gno/economy.md).
+For developers or reviewers: [smart contracts and economic evidence](technical/gno/unified-contract.md). For all detailed candidate prices and analysis: [economy reference](technical/gno/economy.md).

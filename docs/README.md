@@ -11,7 +11,7 @@
 
 - [Game design](game-design.md)
 - [Economy and trading](grow-currency.md)
-- [Detailed economy policy and verified benchmarks](gno/economy.md)
+- [Detailed economy policy and verified benchmarks](technical/gno/economy.md)
 - [NFTs and characters](nft.md)
 - [Business model, GTM and retention](business-model.md)
 - [Market and competitive positioning](market-analysis.md)
@@ -20,15 +20,15 @@
 
 ## Developers
 
-- [Gno.land documentation](gno/README.md)
-- [Stellar documentation](stellar/README.md)
-- [Shared technical references](teknis/README.md)
-- [System architecture](gno/architecture.md)
-- [Developer integration](gno/integration.md)
-- [Module invariants and verification](gno/invariants.md)
-- [Contract API reference](gno/contract-api.md)
-- [Local development and testing](gno/local-development.md)
-- [Release status](gno/current-status.md)
+- [Gno.land documentation](technical/gno/README.md)
+- [Stellar documentation](technical/stellar/README.md)
+- [Shared technical references](technical/README.md)
+- [System architecture](technical/gno/architecture.md)
+- [Developer integration](technical/gno/integration.md)
+- [Module invariants and verification](technical/gno/invariants.md)
+- [Contract API reference](technical/gno/contract-api.md)
+- [Local development and testing](technical/gno/local-development.md)
+- [Release status](technical/gno/current-status.md)
 
 ## Project records
 

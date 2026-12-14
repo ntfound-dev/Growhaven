@@ -30,7 +30,7 @@ Adena is an independent wallet provider. Wallet access and transaction approvals
 
 Review unresolved wallet requests before clearing browser storage. Clearing storage or closing the game does not undo a transaction or revoke an on-chain grant. Use the wallet's supported revocation and transaction review process.
 
-See [Wallet and Auto-sign](gno/wallet-autosign.md) for technical details.
+See [Wallet and Auto-sign](technical/gno/wallet-autosign.md) for technical details.
 
 ## Optional multiplayer presence
 
@@ -38,7 +38,7 @@ Shared presence is optional. It uses a visitor token, position and visual activi
 
 The source includes an optional local chat feature for a future deployment. Chat uses the same presence service and is visible to participants in the same room or property. The most recent message per sender is eligible for delivery for 12 seconds, and may remain in transient Redis records until replacement, leave or expiry. There is no chat history feature. Do not share sensitive information in local chat. You can mute remote bubbles or leave shared presence. Verified player identity and moderation are not yet enabled in production. Local chat blocking stores up to 100 realm-scoped verified player IDs on the browser, and anonymous blocks in memory; clear blocks removes these preferences. If reporting is enabled, a submitted report includes the selected message, sender and recipient pseudonymous session IDs, public verified author ID/name if present, room and reason. The separate private report store expires records after seven days from the first report in the message-day bucket. Reports are for human review, not automatic punishment. Authorized operators may dismiss a report or apply a temporary chat-only mute to its visitor ID and, if verified, its realm-scoped player ID. Mutes expire automatically after 10 minutes, one hour or one day. Review decisions are retained with the report; blockchain assets and gameplay permissions are unaffected.
 
-See [Multiplayer and visits](gno/multiplayer.md).
+See [Multiplayer and visits](technical/gno/multiplayer.md).
 
 ## Third-party services
 

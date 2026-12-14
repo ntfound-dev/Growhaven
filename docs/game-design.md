@@ -56,7 +56,7 @@ Coin supports the everyday economy. GROW is separate and subject to its own toke
 | Accessibility | Mobile joystick, responsive controls and readable panels |
 | Security | No client-only authority; unauthorized or duplicate actions rejected |
 
-These are review requirements, not claims that every test has passed. See [technical reference](gno/contract-api.md), [test records](../tools/tests/README.md) and [release status](gno/current-status.md).
+These are review requirements, not claims that every test has passed. See [technical reference](technical/gno/contract-api.md), [test records](../tools/tests/README.md) and [release status](technical/gno/current-status.md).
 
 Future features, economic calibration and mainnet deployment remain gated. The game design does not authorize a new token sale.
 

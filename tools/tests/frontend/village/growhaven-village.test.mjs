@@ -281,7 +281,7 @@ test("Navigation recovers from a legal position inside the route clearance margi
   assert.match(route.slice(panel,route.indexOf("activateCafe()")),/trading\.setWorkshopStation\(cafeFocus\.id\);setPanel\(true\)/);
   assert.match(trade,/id==="estate-timber"\?id:workshopStationId\(id\)/);
   assert.match(ui,/if\(!workshopStation\)section\.append\(nav\)/);
-  assert.match(ui,/if\(!locked&&canUseTimber\(\)&&b\.used<b\.capacity\)submit\(\{action:"GatherWood",args:\[\]\}\)/);
+  assert.match(ui,/if\(!locked&&canUseTimber\(\)&&canGatherTimber\(b\)\)submit\(\{action:"GatherWood",args:\[\]\}\)/);
  });
 
  test("Chef keeps café management and dining choices local to the right panel",()=>{

@@ -140,3 +140,9 @@
 .settings-network>span{display:flex;align-items:center;gap:6px}
 :is(#village-game-menu,#farm-adventure-menu) .settings-network svg{width:15px;height:15px}
 html[data-reduce-ui-motion=true] .settings-switch-track i{transition:none}
+
+:is(#village-game-menu,#farm-adventure-menu) .profession-tutorial{display:grid;gap:8px;padding:3px 1px 8px;color:var(--paper-ink)}
+:is(#village-game-menu,#farm-adventure-menu) .profession-tutorial h3{margin:0;font:700 16px/1.2 var(--paper-display)}
+:is(#village-game-menu,#farm-adventure-menu) .profession-tutorial p{margin:0;color:var(--paper-muted);font:12px/1.45 var(--paper-body)}
+:is(#village-game-menu,#farm-adventure-menu) .profession-tutorial ol{display:grid;gap:7px;margin:0;padding-left:21px;font:12px/1.45 var(--paper-body)}
+:is(#village-game-menu,#farm-adventure-menu) .profession-tutorial li{padding-left:2px}

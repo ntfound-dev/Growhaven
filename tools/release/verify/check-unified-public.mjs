@@ -6,11 +6,11 @@ import {GNO_CHAIN_ID,normalizeHash} from "../../../app/chain/gno-rpc.mjs";
 import {readOnyxRpc as rpc} from "./read-onyx-rpc.mjs";
 const [dir,name,expected,receipt]=process.argv.slice(2);
 const prefix="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/";
-const realms={growhaven_v0_1_5_5:prefix+"growhaven_v0_1_5_5"};
+const realms={growhaven_v0_1_6:prefix+"growhaven_v0_1_6"};
 if(!dir||!Object.hasOwn(realms,name)||!["absent","live"].includes(expected)||(receipt&&expected!=="live"))throw Error("Invalid unified proof scope");
 const realm=realms[name],manifest=JSON.parse(await readFile(join(dir,"manifest.json"),"utf8"));
 const pkg=manifest.packages.find(x=>x.realm===realm);
-if(!pkg||manifest.release!=="growhavenV0.1.5.5"||manifest.architecture!=="single-game-realm"||manifest.packages.length!==1||manifest.existing_dependency!==prefix+"grow"||manifest.chain!==GNO_CHAIN_ID||manifest.broadcast_authorized!==false||manifest.source_commit!==process.env.GITHUB_SHA)throw Error("Invalid review manifest");
+if(!pkg||manifest.release!=="growhavenV0.1.6"||manifest.architecture!=="single-game-realm"||manifest.packages.length!==1||manifest.existing_dependency!==prefix+"grow"||manifest.chain!==GNO_CHAIN_ID||manifest.broadcast_authorized!==false||manifest.source_commit!==process.env.GITHUB_SHA)throw Error("Invalid review manifest");
 async function query(endpoint,data){
  const r=await rpc("abci_query",{path:endpoint,data:Buffer.from(data).toString("base64"),height:"0",prove:false});
  const b=r.response?.ResponseBase;if(!b||b.Error!==null||typeof b.Data!=="string")throw Error("Query failed "+endpoint);

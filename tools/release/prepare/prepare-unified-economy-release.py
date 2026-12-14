@@ -16,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[3]
 PREFIX = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/"
 WORLD = "growhaven_v0_1_5_5"
 MARKET = "growhaven_market_v0_1_5_5"
+# Keep the audited two-realm input identity; rename only the merged output.
+RELEASE_WORLD = "growhaven_v0_1_6"
+RELEASE = "growhavenV0.1.6"
 CALLBACKS = {
     "MarketDeliverCommodity", "MarketReserveOrder", "MarketReleaseOrder",
     "MarketDeliverOrder", "MarketDeliverNFT", "MarketDebitConversion",
@@ -357,15 +360,20 @@ func completeQuest(f *farm,kind string,now int64)string{
         manifest["blocked"] += ["canonical-season-conversion-settlement", "conversion-sponsor-policy-reconciliation"]
         symbols(merged)
         issuance_sites = audit_unified_coin_issuance(merged)
-        target = dst / WORLD
+        target = dst / RELEASE_WORLD
         target.mkdir(parents=True)
         for name, text in merged.items():
+            text = exactly(text, "package " + WORLD + "\n", "package " + RELEASE_WORLD + "\n")
+            text = text.replace(PREFIX + WORLD, PREFIX + RELEASE_WORLD)
+            if WORLD in text or MARKET in text:
+                raise ValueError("Stale release identity in " + name)
             (target / name).write_text(text)
-        (target / "gnomod.toml").write_bytes((stage / WORLD / "gnomod.toml").read_bytes())
-        manifest.update(architecture="single-game-realm", stage="development-incomplete",
+        module = exactly((stage / WORLD / "gnomod.toml").read_text(), PREFIX + WORLD, PREFIX + RELEASE_WORLD)
+        (target / "gnomod.toml").write_text(module)
+        manifest.update(release=RELEASE, architecture="single-game-realm", stage="development-incomplete",
                         coin_issuance_sites=issuance_sites,
                         broadcast_authorized=False,
-                        packages=[{"realm": PREFIX + WORLD, "files": {
+                        packages=[{"realm": PREFIX + RELEASE_WORLD, "files": {
                             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                             for p in sorted(target.iterdir())}}])
         manifest["implemented"] += ["unified-game-source", "private-settlement-callbacks", "bounded-daily-npc-requests", "crafted-tool-endurance-traits", "estate-and-livestock-traits", "bee-trait", "bounded-grow-stake-custody", "recycled-stake-daily-coin", "deferred-normal-daily-reward"]

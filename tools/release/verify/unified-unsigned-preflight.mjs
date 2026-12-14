@@ -17,8 +17,8 @@ async function rpc(method,params={}){
 const dir=process.argv[2];
 if(!dir)throw Error("Expected staged bundle");
 const prefix="gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/";
-const release="growhavenV0.1.5.5";
-const names=["growhaven_v0_1_5_5"];
+const release="growhavenV0.1.6";
+const names=["growhaven_v0_1_6"];
 const manifest=JSON.parse(await readFile(join(dir,"manifest.json"),"utf8"));
 if(manifest.release!==release||manifest.chain!=="onyx-1"||manifest.broadcast_authorized!==false||manifest.stage!=="development-incomplete"||manifest.existing_dependency!==prefix+"grow"||manifest.source_commit!==process.env.GITHUB_SHA||manifest.architecture!=="single-game-realm"||manifest.packages.length!==1)throw Error("Invalid candidate scope");
 const report={sourceCommit:manifest.source_commit,stage:manifest.stage,architecture:manifest.architecture,broadcastAuthorized:false,packages:[],blocked:manifest.blocked};
@@ -41,7 +41,7 @@ for(const name of names){
  report.packages.push({realm:pkg.realm,files:files.length,sourceBytes:bytes,indicativeSourceDepositUgnotAt100PerByte:bytes*100});
 }
 const code=source.join("\n");
-if(!code.includes('grow "'+prefix+'grow"')||code.includes(prefix+"growhaven_market_v0_1_5_5")||/\bgrowMarket(?:Realm|World)\b/.test(code))throw Error("Candidate dependency mismatch");
+if(!code.includes('grow "'+prefix+'grow"')||(code.includes(prefix+"growhaven_market_v0_1_5_5")||code.includes(prefix+"growhaven_market_v0_1_6")||code.includes(prefix+"growhaven_v0_1_5_5"))||/\bgrowMarket(?:Realm|World)\b/.test(code))throw Error("Candidate dependency mismatch");
 for(const suffix of ["DeliverCommodity","ReserveOrder","ReleaseOrder","DeliverOrder","DeliverNFT","DebitConversion","ServeCafe","RepairTool"]){
  if(new RegExp("\\bfunc\\s+Market"+suffix+"\\s*\\(").test(code)||!new RegExp("\\bfunc\\s+settleGrow"+suffix+"\\s*\\(").test(code))throw Error("Settlement callback scope mismatch: "+suffix);
 }
@@ -49,7 +49,7 @@ const expected={"farm.gno":1,"profession.gno":1,"v01-cafe.gno":1,"continuation.g
 const sites=manifest.coin_issuance_sites;
 if(!sites||Object.keys(sites).length!==Object.keys(expected).length||Object.entries(expected).some(([k,n])=>!Array.isArray(sites[k])||sites[k].length!==n))throw Error("Unexpected issuance inventory");
 const entries=(await readdir(dir)).sort();
-if(JSON.stringify(entries)!==JSON.stringify(["growhaven_v0_1_5_5","manifest.json"]))throw Error("Unexpected bundle entries");
+if(JSON.stringify(entries)!==JSON.stringify(["growhaven_v0_1_6","manifest.json"]))throw Error("Unexpected bundle entries");
 const status=await rpc("status");
 if(status.node_info?.network!=="onyx-1"||status.sync_info?.catching_up!==false)throw Error("Wrong/unsynced chain");
 report.observedHeight=status.sync_info.latest_block_height;
@@ -68,7 +68,14 @@ if(!/^\(\d+ int64\)$/.test(totalSupply))throw Error("Unexpected GROW supply resp
 report.growDependency={realm:growPath,status:growMeta.status,totalSupply};
 for(const pkg of report.packages){
  pkg.status=JSON.parse(await queryAt("vm/qpkgmeta_json",pkg.realm)).status;
- if(pkg.status!=="absent")throw Error("Candidate package is not absent: "+pkg.realm);
+ console.log("Target package status:",pkg.realm,pkg.status);
+ if(pkg.status!=="absent")throw Error("Candidate package is not absent: "+pkg.realm+" ("+pkg.status+")");
+}
+// Observe previous packages without authorizing activation or changing token identity.
+report.previousPackages={};
+for(const name of ["growhaven_v0_1_5_5","grow_v0_1_5_5"]){
+ try{const realm=prefix+name,meta=JSON.parse(await queryAt("vm/qpkgmeta_json",realm));report.previousPackages[name]={realm,status:meta.status};if(name==="grow_v0_1_5_5"&&meta.status==="live")report.previousPackages[name].totalSupply=await queryAt("vm/qeval",realm+".TotalSupply()");}
+ catch(error){report.previousPackages[name]={status:"unverified",error:error.message};}
 }
 report.note="Read-only namespace and dependency check at the reported height. Source byte estimate only, not gas simulation, GPAS quote, token source equivalence or deployment authorization. Migration, security and frontend gates remain unresolved.";
 console.log(JSON.stringify(report,null,2));

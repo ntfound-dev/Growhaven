@@ -2,7 +2,7 @@
 import {writeFile} from "node:fs/promises";
 import {readOnyxRpc} from "./read-onyx-rpc.mjs";
 import {WORLD_V013_REALM,MARKET_V013_REALM,MARKET_V013_ACTOR,GROW_REALM} from "../../../app/chain/gno-rpc.mjs";
-const candidate=WORLD_V013_REALM.replace(/_3$/,"_5_5");
+const candidate=WORLD_V013_REALM.replace(/_3$/,"_6");
 const out=process.argv[2];if(!out)throw Error("Expected output file");
 const report={chain:"onyx-1",sourceCommit:process.env.GITHUB_SHA??null,mode:"aggregate height-pinned observations, not migration authorization",broadcastAuthorized:false,migrationAuthorized:false,errors:[],reads:{},meta:{}};
 const rpc=readOnyxRpc;

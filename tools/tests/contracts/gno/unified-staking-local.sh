@@ -8,7 +8,7 @@ home="$work/keys"
 rpc=http://127.0.0.1:26669
 chain=onyx-1
 prefix=gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v
-world="$prefix/growhaven_v0_1_5_5"
+world="$prefix/growhaven_v0_1_6"
 grow="$prefix/grow"
 node_pid=""
 cleanup(){ if [[ -n "$node_pid" ]]; then kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true; fi; rm -rf "$work"; }
@@ -16,7 +16,7 @@ trap cleanup EXIT
 mkdir -p "$home"
 bash "$root/tools/release/prepare/stage-grow-dependency.sh" "$work"
 python3 "$root/tools/release/prepare/prepare-unified-economy-release.py" "$work/candidate"
-target="$work/candidate/growhaven_v0_1_5_5"
+target="$work/candidate/growhaven_v0_1_6"
 # Fixtures exist only in disposable copy, AFTER source digest generation.
 # Advance only the deferred-reward clock on this disposable node.
 sed -i 's/func dailyRewardClock()int64{return time.Now().Unix()}/func dailyRewardClock()int64{return time.Now().Unix()+localRewardClockOffset}/' "$target/daily-ledger.gno"
@@ -34,7 +34,7 @@ func LocalStakeFund(cur realm,owner address){
 }
 GNO
 cat >"$target/local_stake_fixture.gno" <<'GNO'
-package growhaven_v0_1_5_5
+package growhaven_v0_1_6
 import ("time";"strconv")
 // Read-only fixture for conservation checks, no inventory injection.
 func LocalTradeSnapshot(owner address,item string)string{

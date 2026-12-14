@@ -51,23 +51,28 @@ jobs:
           import hashlib, json, pathlib, sys
           d = pathlib.Path(sys.argv[1])
           m = json.loads((d / "manifest.json").read_text())
+          assert m["release"] == "growhavenV0.1.6"
           assert m["architecture"] == "single-game-realm"
           assert m["broadcast_authorized"] is False
           assert {k: len(v) for k, v in m["coin_issuance_sites"].items()} == {"farm.gno": 1, "profession.gno": 1, "v01-cafe.gno": 1, "continuation.gno": 2, "social-assets.gno": 1, "staking.gno": 1}
           assert len(m["packages"]) == 1
           p = m["packages"][0]
-          assert p["realm"].endswith("/growhaven_v0_1_5_5")
-          target = d / "growhaven_v0_1_5_5"
+          assert p["realm"].endswith("/growhaven_v0_1_6")
+          target = d / "growhaven_v0_1_6"
           assert set(p["files"]) == {f.name for f in target.iterdir()}
           for f in target.iterdir():
               assert hashlib.sha256(f.read_bytes()).hexdigest() == p["files"][f.name]
-          assert not (d / "growhaven_market_v0_1_5_5").exists()
+          assert set(x.name for x in d.iterdir()) == {"growhaven_v0_1_6", "manifest.json"}
+          assert (target / "gnomod.toml").read_text().splitlines()[0] == 'module = "' + p["realm"] + '"'
+          for f in target.glob("*.gno"):
+              assert f.read_text().startswith("package growhaven_v0_1_6\n"), f.name
+              assert "growhaven_v0_1_5_5" not in f.read_text(), f.name
           print("PASS single realm and exact source digests")
           PY
       - name: Compile and test merged candidate
         run: |
           set -euo pipefail
-          target="$RUNNER_TEMP/unified/candidate/growhaven_v0_1_5_5"
+          target="$RUNNER_TEMP/unified/candidate/growhaven_v0_1_6"
           cp tools/tests/contracts/gno/unified-realm_test.gno "$target/unified_realm_test.gno"
           (cd "$target" && gno test -v -run '^TestUnified(RealmBaseline|DailyNPCRequest|ProductiveTrait|EstateTrait|StakePolicy|FairAllocation|DeferredLedger|LampPolicy)$' .) 2>&1 | tee "$RUNNER_TEMP/unified/compile.log"
           grep -F -- 'PASS: TestUnifiedRealmBaseline' "$RUNNER_TEMP/unified/compile.log"

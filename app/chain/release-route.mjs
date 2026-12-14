@@ -26,3 +26,19 @@ export const releaseVillage=(version,estate,proof)=>"./village.html?realm="+rele
    default:return null;
   }
  }
+
+ 
+// V0.1.3 keeps the first-harvest contract gate, then sends each claimed role
+// to its own work area. The profile must be chain-confirmed and starter-complete.
+export function professionEntryV013(profile){
+ if(releaseVersion("v013")!=="v013"||profile?.snapshot?.claimed!==true||profile?.inventory?.claimed!==true)return null;
+ const role=profile.inventory.role;
+ if(!role||profile.starter?.state!=="CLAIMED"||profile.starter.role!==role)return null;
+ switch(role){
+  case "Farmer":return releaseFarm("v013","starter");
+  case "Rancher":return releaseFarm("v013","rancher");
+  case "Chef":return releaseVillage("v013","chef");
+  case "Craftsman":return releaseVillage("v013","craftsman");
+  default:return null;
+ }
+}

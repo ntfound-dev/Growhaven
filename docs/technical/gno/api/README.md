@@ -38,6 +38,14 @@ These pages document source-checked exports. Some pages cover all exports of an 
 - [Cafe menu, queues and dining](cafe.md) — 16 exports (complete source module)
 - [GROW service offers and settlement](grow-services.md) — 5 exports (complete source module)
 
+## Craftsman and productive NFT traits
+
+- [Workshop materials, installations and services](workshop.md) — 15 exports (complete source module)
+- [Crafting jobs and raw wood gathering](craft-jobs.md) — 5 exports (selected exports)
+- [Fence NFT fabrication and installation](fence.md) — 4 exports (complete source module)
+- [Productive tool endurance](tool-traits.md) — 1 exports (complete source module)
+- [Productive estate and livestock traits](estate-traits.md) — 2 exports (complete source module)
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -50,4 +58,4 @@ These pages document source-checked exports. Some pages cover all exports of an 
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 207 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 234 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

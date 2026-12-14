@@ -46,6 +46,15 @@ These pages document source-checked exports. Some pages cover all exports of an 
 - [Productive tool endurance](tool-traits.md) — 1 exports (complete source module)
 - [Productive estate and livestock traits](estate-traits.md) — 2 exports (complete source module)
 
+## Marketplace and barter
+
+- [Coin orders and escrow](coin-orders.md) — 17 exports (selected exports)
+- [World and GROW settlement boundary](market-boundary.md) — 7 exports (selected exports)
+- [Barter item escrow](barter.md) — 10 exports (selected exports)
+- [GROW fixed-price commodity listings](grow-commodity.md) — 10 exports (complete source module)
+- [GROW custom orders and custody](grow-orders.md) — 11 exports (complete source module)
+- [Settled GROW trade accounting](grow-trade-telemetry.md) — 1 exports (complete source module)
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -58,4 +67,4 @@ These pages document source-checked exports. Some pages cover all exports of an 
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 234 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 290 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

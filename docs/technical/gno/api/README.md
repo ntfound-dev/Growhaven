@@ -68,6 +68,17 @@ These pages document source-checked exports. Some pages cover all exports of an 
 
 The pages above collectively cover every export in productive-nft.gno, cosmetics.gno and settlement/nft.gno; other NFT-related modules are documented separately.
 
+## Referral and leaderboard
+
+- [Referral registration and history](referral.md) — 2 exports (complete source module)
+- [Referral production and trade evidence](referral-activity.md) — 2 exports (complete source module)
+- [Manual referral risk review](referral-review.md) — 2 exports (complete source module)
+- [Qualification, referral points and achievement NFTs](referral-rewards.md) — 3 exports (complete source module)
+- [Order-statistic AVL ranking](ranking.md) — 4 exports (complete source module)
+- [Legacy score facade and weekly finalization](legacy-leaderboard.md) — 3 exports (complete source module)
+
+The referral registration page also describes the builder-generated CreateCharacterWithReferral declaration separately from the source export count.
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -80,4 +91,4 @@ The pages above collectively cover every export in productive-nft.gno, cosmetics
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 394 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 410 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

@@ -85,7 +85,7 @@ test("Cafe appliances and all eight chairs have scoped local interactions",()=>{
  for(const kind of ["bake","wash","chop","brew","serve","fridge","stock"])assert.ok(p.some(x=>x.kind===kind));
  for(const chair of p.filter(x=>x.kind==="sit")){assert.ok(Number.isFinite(chair.seatX));assert.equal(nearestCafeInteraction([chair],chair.x,chair.z,!chair.outside)?.id,chair.id);assert.equal(nearestCafeInteraction([chair],chair.x,chair.z,!!chair.outside),null);}
  assert.equal(cafeConfirmedMotion({action:"StartRecipe",args:[0,"bread"]}),"bake");assert.equal(cafeConfirmedMotion({action:"Recover",args:["milk"]}),"drink");assert.equal(cafeConfirmedMotion({action:"BuyNpc",args:[]}),null);
- const scene=file("app/pages/village.mjs");assert.match(scene,/if\(cafeMode\)cafePose/);assert.match(scene,/onConfirmed:command=>animateConfirmed\(command\)/);
+ const scene=file("app/pages/village.mjs");assert.match(scene,/if\(cafeMode\)cafePose/);assert.match(scene,/onConfirmed:\(command,previousData\)=>animateConfirmed\(command,previousData\)/);assert.match(scene,/onCafeOffers:\(\)=>openExchange\("well"\)/);
 });
 
 test("Confirmed cafe work walks around furniture instead of teleporting",()=>{

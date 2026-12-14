@@ -27,6 +27,14 @@ Start with the system overview, then use the domain references for exact release
 - [GROW audit](grow-audit.md)
 - [Tokenomics release audit](tokenomics-release-audit.md)
 
+## Detailed economic and asset policies
+- [Adaptive player rewards](adaptive-emission.md)
+- [Staking custody and productive benefits](staking.md)
+- [Lamp NFTs](lamps.md)
+- [Tokenomics frontend integration](tokenomics-frontend.md)
+- [Funding accounting](funding.md)
+- [Ecosystem Fund accounting](ecosystem-fund.md)
+
 ## Operations and evidence
 - [Release status](current-status.md)
 - [Gas, storage and capacity evidence](performance.md): measured receipts, index tests and limitations

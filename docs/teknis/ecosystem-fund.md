@@ -1,13 +1,3 @@
-# Ecosystem Fund
+# Reference moved
 
-The internal accounting module calculates earmarks from reconciled, settled, unrestricted platform-owned operating receipts, not gross marketplace volume. It accepts actual platform pack/premium sales, earned marketplace fees, customization, upgrades and events. These are allowed receipt categories, not claims that each revenue stream exists. Realized non-testnet receipts are required; synthetic fixtures are not revenue. Fundraising, restricted grants, escrow, player LP, staking principal, token allocations, internal Coin and player-to-player trade volume are excluded.
-
-Replay both complete private funding and ecosystem journals. External movement references are globally unique across those journals; a close covers all admitted receipts for the same custody account, asset and non-overlapping time period. Late receipts for a closed period fail closed and require an independently reviewed accounting correction process. Separate assets and denominations are not converted or netted. A reconciliation must include refunds, liabilities, taxes, essential costs and minimum reserves; review must establish these deductions do not overlap, omit other obligations or reuse the same cash. An externally authenticated accountant must reconcile actual custody and all liabilities before recording a close.
-
-Net surplus = max(0, realized eligible receipts - required deductions). A deficit yields zero distribution. Split only positive surplus: 60% buyback/burn, 20% development and operations, 10% liquidity, 10% community. Round down in atomic units and retain dust. Direct founder distribution is zero. The calculated budgets are earmarks only, not transfers or spendable balances.
-
-The canonical GROW asset identity remains unverified. When provided from a verified external registry, the projection distinguishes eligible GROW receipts (potential direct burn) from eligible non-GROW receipts (potential market buyback and burn). No execution is authorized in either case. A ticker does not prove identity. Do not burn vault balances, staking principal, user assets or unreleased allocations. Verify token supply and true permanent supply-reducing burn semantics before exposing any write; preserve initial minted minus cumulative burned. No remint, no guarantees of price support. A market execution additionally requires vetted venue, custody, paired asset, pricing and slippage/transaction limits, signed rollback and settlement evidence.
-
-The module is pure replay, not private durable storage, actual receipt verification, authorization, an API, bank connection, DEX order, or on-chain burn implementation. Independent approver/verifier IDs are not a proof of identity. All actual spending and burn routes remain unimplemented. Use verified, normalized movement references; publish only audited redacted aggregates. No release authorized.
-
-Tests: node --test tools/tests/backend/funding-ledger.test.mjs tools/tests/backend/ecosystem-fund.test.mjs
+See [the current Gno.land technical reference](../technical/gno/ecosystem-fund.md). This page preserves historical links.

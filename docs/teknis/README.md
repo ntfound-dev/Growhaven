@@ -1,3 +1,3 @@
 # Historical paths
 
-The active documentation is now in [docs/technical](../technical/README.md), with Gno and Stellar under separate subdirectories. This directory retains historical evidence and compatibility links only. See [legacy archive](legacy/README.md).
+The active documentation is in [docs/technical](../technical/README.md), with [Gno.land](../technical/gno/README.md) and [Stellar](../technical/stellar/README.md) under separate subdirectories. This directory retains compatibility redirects and historical evidence only. See the [legacy archive](legacy/README.md).

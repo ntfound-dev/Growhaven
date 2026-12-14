@@ -30,16 +30,30 @@ test("Chef appliances resolve to independent, role-specific panels",()=>{
  assert.deepEqual(chefWorkstation("stove0"),{id:"stove0",title:"Stove 1",kind:"recipe",station:"stove",slot:0});
  assert.equal(chefWorkstation("oven").station,"oven");
  assert.equal(chefWorkstation("prep").station,"prep");
- assert.equal(chefWorkstation("coffee").kind,"drinks");
+ assert.equal(chefWorkstation("coffee").kind,"recipe");
+ assert.equal(chefWorkstation("coffee").station,"drink");
+ assert.equal(chefWorkstation("coffee").title,"Drinks Counter");
  assert.equal(chefWorkstation("sink").kind,"water");
  assert.equal(chefWorkstation("counter").kind,"service");
  assert.equal(chefWorkstation("fridge").kind,"pantry");
- assert.equal(chefWorkstation("estate-pantry").title,"Outdoor pantry");
- assert.equal(chefWorkstation("shelf2").title,"Storage shelf 3");
+ assert.equal(chefWorkstation("fridge").title,"Pantry");
+ assert.equal(chefWorkstation("estate-pantry").title,"Pantry");
+ assert.equal(chefWorkstation("shelf2").title,"Pantry shelf 3");
  assert.equal(chefWorkstation("crate").kind,"storage");
  assert.equal(chefWorkstation("dining0--1").kind,"dining");
- assert.equal(chefWorkstation("estate-drinks").outdoor,true);
+ assert.equal(chefWorkstation("estate-drinks"),null);
+ assert.equal(chefWorkstation("counter").title,"Café");
+ assert.equal(chefWorkstation("terrace0--1").outdoor,true);
  assert.equal(chefRecipeStationLabel("prep"),"Prep table");
- assert.equal(chefRecipeStationLabel("drink"),"Drinks Pavilion");
+ assert.equal(chefRecipeStationLabel("drink"),"Drinks Counter");
  assert.equal(chefWorkstation("unknown"),null);
+});
+
+
+test("every in-café Chef interaction resolves to its own facility panel",()=>{
+ const h=cityRoom(estateDefinition("chef").stations[0]),points=cafeInteractions(h);
+ assert.ok(points.length>0);
+ for(const point of points){assert.equal(point.facility,"well");assert.equal(chefWorkstation(point.id)?.id,point.id,"Missing panel for "+point.id);}
+ assert.equal(points.find(p=>p.id==="coffee").label,"Drinks Counter");
+ assert.equal(points.find(p=>p.id==="counter").label,"Café");
 });

@@ -92,22 +92,34 @@ function renderChefWorkstation(options){
 
 export function renderEstateProduction(options){
  if(options.role==="Chef"){renderChefWorkstation(options);return;}
- let {doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,isAtRoom,submit,artFor,button,renderWarehouse,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[],openCafeOffers=()=>false}=options;
+ let {doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,workshopStation=null,isAtRoom,submit,artFor,button,renderWarehouse,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[],openCafeOffers=()=>false}=options;
  const room="workshop",catalog=craftsmanRecipes,b=d.business;
  const section=doc.createElement("section");section.className="estate-production";
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const point=atOutdoor(),recipeAt=(item,recipe)=>estateRecipeAt(item,recipe,point,outdoor());
- if(point)tab=point.tab??"craft";
+ if(workshopStation)tab=["materials","storage"].includes(workshopStation)?"stock":"craft";
+ else if(point)tab=point.tab??"craft";
  const nav=make("nav",undefined,"estate-production-tabs");
  for(const [id,label] of [["craft","Workshop"],["stock","Materials"],["catalog","Catalogue"],...(isModernSceneRealm(d.realm)?[["manage","Manage"]]:[])]){
   if(point&&id!==tab)continue;const a=button(label,()=>setTab(id));a.setAttribute("aria-pressed",String(tab===id));nav.append(a);
  }
- section.append(nav);body.append(section);
+ if(!workshopStation)section.append(nav);body.append(section);
  const line=(text,cls)=>section.append(make("p",text,cls)),heading=text=>section.append(make("h3",text));
- if(!isAtRoom(room)){line("Walk inside to use your workplace.");return;}
+ if(!isAtRoom(room)){line("Walk up to your workplace.");return;}
+ const canUseTimber=()=>isAtRoom(room)&&atStation()==="estate-timber";
+ if(workshopStation==="estate-timber"){
+  if(!canUseTimber()){line("Walk up to the Timber yard.");return;}
+  if(!b?.workshopStock){line("Production inventory unavailable. Refresh your bag.");return;}
+  heading("Timber yard");
+  const wood=b.workshopStock.stock?.wood??inv.wood;
+  if(Number.isSafeInteger(wood)&&wood>=0)line("Stored wood: "+wood);
+  line("Gather wood for your workshop.");
+  const gather=button("Gather wood",()=>{if(!locked&&canUseTimber()&&b.used<b.capacity)submit({action:"GatherWood",args:[]});},locked||!(b.used<b.capacity));gather.classList.add("estate-primary");section.append(gather);return;
+ }
+ if(workshopStation&&workshopStationId(atStation())!==workshopStation){line("Walk up to the selected workstation.");return;}
  if(tab==="manage"&&isModernSceneRealm(d.realm)){renderEstateManagement({doc,section,d,inv,role,locked,isAtRoom,submit,button,openCafeOffers});return;}
  if(!b?.workshopStock){line("Production inventory unavailable. Refresh your bag.");return;}
- const jobs=b.facilities?.Craftsman??[],station=workshopStationId(atStation()),now=Math.floor(Date.now()/1000);
+ const jobs=b.facilities?.Craftsman??[],station=workshopStation??workshopStationId(atStation()),now=Math.floor(Date.now()/1000);
  if(tab!=="stock"){const stats=make("div",undefined,"estate-production-stats");stats.append(make("span",b.used+"/"+b.capacity+" storage"));section.append(stats);}
  const choices=[];
  const isNFT=item=>!!catalog[item]?.nft||isModernSceneRealm(d.realm)&&item==="fence";

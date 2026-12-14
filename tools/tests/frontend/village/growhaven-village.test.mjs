@@ -272,3 +272,14 @@ test("Navigation recovers from a legal position inside the route clearance margi
   assert.ok(panel>=0);assert.ok(panel<route.indexOf("activateCafe()"));
   assert.match(route.slice(panel,route.indexOf("activateCafe()")),/trading\.setChefStation\(point\.id\);setPanel\(true\)/);
  });
+
+ test("Craftsman timber and workstations open a panel before work",()=>{
+  const scene=file("app/pages/village.mjs"),trade=file("app/village/village-trade.mjs"),ui=file("app/world/estate-production-ui.mjs");
+  const route=scene.slice(scene.indexOf("function openNearby()"),scene.indexOf('el("station-toggle").onclick=openNearby'));
+  const panel=route.indexOf('estate?.role==="Craftsman"&&!cafeMode&&cafeFocus?.facility==="workshop"');
+  assert.ok(panel>=0&&panel<route.indexOf("activateCafe()"));
+  assert.match(route.slice(panel,route.indexOf("activateCafe()")),/trading\.setWorkshopStation\(cafeFocus\.id\);setPanel\(true\)/);
+  assert.match(trade,/id==="estate-timber"\?id:workshopStationId\(id\)/);
+  assert.match(ui,/if\(!workshopStation\)section\.append\(nav\)/);
+  assert.match(ui,/if\(!locked&&canUseTimber\(\)&&b\.used<b\.capacity\)submit\(\{action:"GatherWood",args:\[\]\}\)/);
+ });

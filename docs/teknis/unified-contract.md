@@ -245,7 +245,7 @@ For detailed per-module properties and named rejection evidence, see [Module inv
 ## Remaining release gates
 
 1. Obtain fresh public preflight, exact source and namespace evidence, migration inventory and GROW dependency verification.
-2. Approve migration or fresh-start policy. Old immutable character, Coin, NFT, escrow and reward rights remain in their original realms unless a separately authorized reconciled import is implemented. GROW token balances are separate and unchanged by the game-realm cutover.
+2. Approve migration or fresh-start policy (see [migration and compatibility](migration.md)). Old immutable character, Coin, NFT, escrow and reward rights remain in their original realms unless a separately authorized reconciled import is implemented. GROW token balances are separate and unchanged by the game-realm cutover.
 3. Obtain candidate-specific gas/deposit simulation and explicit deployment approval. Do not broadcast using this document or historical approvals.
 4. Verify the actual published bytes, receipt and realm actor. Connect frontend routes, queries, wallet allowlists, auto-sign scopes and pending reward UI only with a trusted release proof. The staged reader alone does not implement playable candidate screens.
 5. Validate testnet demand, repair frequency, equal-capital workload and NFT effects; review Sybil exposure, deferred staking allocation and reward storage. A 5% modeled optimum is not a mainnet release certificate.

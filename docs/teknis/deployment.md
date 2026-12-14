@@ -63,3 +63,5 @@ flowchart LR
 ```
 
 This diagram shows review dependencies, not an automatic mainnet pipeline. A Vercel READY alias is not blockchain proof. A successful package transaction may remain inert. The 14 December V016 preflight failed because the target was already inert; do not retry an absent-only deployment against it. Preserve old realm data and use only reviewed recovery paths. Mainnet requires target-specific source, dependency, fee and storage simulation; no estimate in the Onyx logs authorizes mainnet spending. Android is a [separate proposed build](android.md).
+
+See [migration and compatibility](migration.md) for old-state obligations, fresh-start policy and recovery. Deployment or frontend rollback does not migrate or reverse blockchain state.

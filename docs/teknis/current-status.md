@@ -11,7 +11,7 @@ Source baseline [cdad08a](https://github.com/ntfound-dev/Growhaven/commit/cdad08
 | [Migration inventory](https://github.com/ntfound-dev/Growhaven/actions/runs/49248046874) | V013 World, Market and original GROW recorded live; original supply 100,000,000 GROW |
 | [Public preflight job](https://github.com/ntfound-dev/Growhaven/actions/runs/49248046874/job/151706399482) | 22:07 WITA: V016 inert; absent-target guard rejected occupied namespace |
 
-No new deployment, migration, public paid checkout, conversion or mainnet activation is established. The last observation is not a live monitor. Earlier entries below are historical, not the current candidate status.
+The earlier aggregate job requested height 1850948 but none of its 20 query responses independently confirmed that height. It reported V016 absent before the later inert observation. See [historical aggregate evidence](migration.md#historical-aggregate-evidence). No new deployment, migration, public paid checkout, conversion or mainnet activation is established. The last observation is not a live monitor. Earlier entries below are historical, not the current candidate status.
 
 ## Historical unified candidate — December 13, 2026 (WITA)
 

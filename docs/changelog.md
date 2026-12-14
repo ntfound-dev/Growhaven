@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — migration and compatibility
+
+Documented network/realm identity, historical inventory limitations, per-domain reconciliation, allowances, ABI compatibility and proposed recovery/cutover gates. No new chain reads, runtime changes, migration or deployment.
+
 ## December 15, 2026 — developer integration guide
 
 Added source-reviewed RPC, wallet connection, typed amount, manual gameplay, pending recovery, settlement and delegated-signing examples. Documented private SDK and release boundaries. No runtime, contract, wallet, workflow or deployment changes; examples not executed against a live wallet.

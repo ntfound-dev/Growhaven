@@ -30,6 +30,7 @@ Start with the system overview, then use the domain references for exact release
 - [Gas, storage and capacity evidence](performance.md): measured receipts, index tests and limitations
 - [Local development and testing](local-development.md)
 - [Deployment](deployment.md)
+- [Migration and release compatibility](migration.md): historical inventory, reconciliation, token identity and cutover gates
 - [Android architecture proposal](android.md)
 - [Privacy and browser storage](../privacy.md)
 - [UI design rules](design.md)

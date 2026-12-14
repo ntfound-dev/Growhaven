@@ -1,14 +1,14 @@
 # Historical release checkpoints — December 2026
 
-Archived December 15, 2026. These are dated observations, not current production status. Relative links were adjusted for this archive. [Current release status](../technical/gno/current-status.md) · [Original snapshot](https://github.com/ntfound-dev/Growhaven/blob/69afa97e5cd91526fd7db3668f926ff2dbd536da/docs/teknis/current-status.md)
+Archived December 15, 2026. These are dated observations, not current production status. Relative links were adjusted for this archive. [Current release status](../../technical/gno/current-status.md) · [Original snapshot](https://github.com/ntfound-dev/Growhaven/blob/69afa97e5cd91526fd7db3668f926ff2dbd536da/docs/teknis/current-status.md)
 
 ## Historical unified candidate — December 13, 2026 (WITA)
 
-At the December 13 checkpoint, the single-realm V0.1.5.5 candidate had no verified public activation; subsequent December 14 observations are documented above and in the deployment guide. [Unified contract reference](../technical/gno/unified-contract.md) and [player guide](../../player-guide.md) describe its rules and evidence. [49098359867](https://github.com/ntfound-dev/Growhaven/actions/runs/49098359867) passed the signed local SC suite. Frontend, API and backend passed for 4311a08. [49100768067](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768067) failed both public read-only jobs due to Onyx RPC timeouts. At that checkpoint, migration inventory and fresh public preflight were unverified. No state migration, production route change or mainnet approval. The new reader is staged, not a complete playable frontend.
+At the December 13 checkpoint, the single-realm V0.1.5.5 candidate had no verified public activation; subsequent December 14 observations are documented above and in the deployment guide. [Unified contract reference](../../technical/gno/unified-contract.md) and [player guide](../../player-guide.md) describe its rules and evidence. [49098359867](https://github.com/ntfound-dev/Growhaven/actions/runs/49098359867) passed the signed local SC suite. Frontend, API and backend passed for 4311a08. [49100768067](https://github.com/ntfound-dev/Growhaven/actions/runs/49100768067) failed both public read-only jobs due to Onyx RPC timeouts. At that checkpoint, migration inventory and fresh public preflight were unverified. No state migration, production route change or mainnet approval. The new reader is staged, not a complete playable frontend.
 
 ## Production wallet verification trial — December 12, 2026 (WITA)
 
-Public production revision [c572926](https://github.com/ntfound-dev/Growhaven/commit/c572926298ed3768d233d8ec938e283d880d20ac) observed READY. At the project owner's direction, the optional wallet-auth endpoint is configured on the public Onyx testnet, with exact HTTPS origin and an independent server-side rate secret. Frontend, API and Backend passed for b231278; its general Browser run was cancelled. [Production Player Auth](https://github.com/ntfound-dev/Growhaven/actions/runs/48944949606) passed at 15:04 WITA: anonymous status, exact-origin rejection, unsupported realm rejection, challenge issuance, wrong signer rejection and no unauthorized session. API passed for cb7774c. Real Adena approval and a successful canonical on-chain profile lookup still require manual verification. Existing wallet connection, blockchain transactions and Auto-sign are unchanged. No social OAuth provider is active. See [account linking](../technical/gno/social-accounts.md).
+Public production revision [c572926](https://github.com/ntfound-dev/Growhaven/commit/c572926298ed3768d233d8ec938e283d880d20ac) observed READY. At the project owner's direction, the optional wallet-auth endpoint is configured on the public Onyx testnet, with exact HTTPS origin and an independent server-side rate secret. Frontend, API and Backend passed for b231278; its general Browser run was cancelled. [Production Player Auth](https://github.com/ntfound-dev/Growhaven/actions/runs/48944949606) passed at 15:04 WITA: anonymous status, exact-origin rejection, unsupported realm rejection, challenge issuance, wrong signer rejection and no unauthorized session. API passed for cb7774c. Real Adena approval and a successful canonical on-chain profile lookup still require manual verification. Existing wallet connection, blockchain transactions and Auto-sign are unchanged. No social OAuth provider is active. See [account linking](../../technical/gno/social-accounts.md).
 
 ## Production multiplayer — December 12, 2026 (WITA)
 
@@ -27,7 +27,7 @@ The earlier HTTP 503 occurred at snapshot decoding. The corrected parser support
 
 ## Realtime safety checkpoint — December 12, 2026 (WITA)
 
-Verified chat fixture revision: [3e42e7e](https://github.com/ntfound-dev/Growhaven/commit/3e42e7e28bc442967f2e1226ea1a222b414ae012). Frontend, Backend, API and Browser V0.1.3 passed; Browser was still running at inspection. Public production was separately observed READY at bf3c3ed. WebSocket, regional routing and verified chat remain local experiments; no public activation is authorized by these tests. Player capacity benchmarks are manual-only. See [multiplayer](../technical/gno/multiplayer.md).
+Verified chat fixture revision: [3e42e7e](https://github.com/ntfound-dev/Growhaven/commit/3e42e7e28bc442967f2e1226ea1a222b414ae012). Frontend, Backend, API and Browser V0.1.3 passed; Browser was still running at inspection. Public production was separately observed READY at bf3c3ed. WebSocket, regional routing and verified chat remain local experiments; no public activation is authorized by these tests. Player capacity benchmarks are manual-only. See [multiplayer](../../technical/gno/multiplayer.md).
 
 ## Multiplayer and account linking — December 12, 2026 (WITA)
 
@@ -48,7 +48,7 @@ Source revision: [b4d5b1d](https://github.com/ntfound-dev/Growhaven/commit/b4d5b
 
 Public domain observed at `bf3c3ed` (READY). Source and production are separate. A production chat rollout requires real two-client visual checks, identity/moderation review and deployment verification. The million-session capacity target remains unverified.
 
-[Multiplayer](../technical/gno/multiplayer.md) · [Account linking](../technical/gno/social-accounts.md)
+[Multiplayer](../../technical/gno/multiplayer.md) · [Account linking](../../technical/gno/social-accounts.md)
 
 ## Wallet and Auto-sign — December 12, 2026 (WITA)
 
@@ -56,7 +56,7 @@ Source revision: [bec7753](https://github.com/ntfound-dev/Growhaven/commit/bec77
 
 - Adena network detection and explicit Onyx switch: [77d3127](https://github.com/ntfound-dev/Growhaven/commit/77d312776249ae5e69cc576d930afef71339ac04).
 - Duration selection: 10, 20, 30 or 60 minutes; unchanged 0.5 GNOT lifetime cap.
-- No contract changes or V015 public activation. See [wallet and auto-sign](../technical/gno/wallet-autosign.md).
+- No contract changes or V015 public activation. See [wallet and auto-sign](../../technical/gno/wallet-autosign.md).
 
 | Workflow | Observed result |
 | --- | --- |
@@ -117,7 +117,7 @@ Active Gno feature modules are starter, progression and onboarding. The new rele
 
 ## Historical economy candidate — December 13, 2026
 
-Latest verified baseline: [0771391](https://github.com/ntfound-dev/Growhaven/commit/077139162deff5335dcdc688e4e7bb2dca120207). [Detailed economy policy, price tables, benchmark method and all remaining gates](../technical/gno/economy.md) supersedes earlier provisional numbers on this page.
+Latest verified baseline: [0771391](https://github.com/ntfound-dev/Growhaven/commit/077139162deff5335dcdc688e4e7bb2dca120207). [Detailed economy policy, price tables, benchmark method and all remaining gates](../../technical/gno/economy.md) supersedes earlier provisional numbers on this page.
 
 | Evidence | Result |
 | --- | --- |

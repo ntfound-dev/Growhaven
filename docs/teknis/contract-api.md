@@ -6,7 +6,7 @@ For the latest unified-only API (daily reward, staking, productive traits and cu
 
 ## How to use this reference
 
-This guide is organized by function family. V013 is the configured public route; V016 is an inert unified candidate at the last documented observation. The original token and nine-pool candidate have distinct identities. Check the exact assembled exported signature, caller and gate before integration. A full automatically generated per-release ABI is not yet available.
+This guide is organized by function family. V013 is the configured public route; V016 is an inert unified candidate at the last documented observation. The original token and nine-pool candidate have distinct identities. Check the exact assembled exported signature, caller and gate before integration. Use the [release-specific export inventory](api-release-reference.md) to generate a manifest-checked declaration list. Full release snapshots are not yet verified; exported signatures alone do not establish a callable ABI.
 
 For each write, review prerequisites, actor, state changes, failure conditions and receipt; read functions do not authorize writes. For example, BuyGrowPack in the candidate takes a pack ID, catalog version and exact atomic GROW amount; the runtime supplies cur. It requires eligible character/role, one-time claim state, capacity and exact allowance. Payment and delivery are atomic; a stale quote or failed guard must not change the inventory. The inspected base source is testnet-only; public candidate checkout remains gated. See [catalog](../../contracts/gno/modules/onboarding/grow-pack-catalog.gno) and [settlement](../../contracts/gno/modules/onboarding/cosmetics.gno).
 
@@ -379,4 +379,4 @@ See [persistent state and indexing](storage.md#pagination-contract) for cursor c
 
 ## Reference coverage and maintenance
 
-This is a curated function reference, not a complete generated ABI. For each future public entry, record signature, release, caller, parameters and units, prerequisites, state transitions, return format, failure conditions and signed test evidence. Compare assembled exports against documentation before authorizing new client calls. Do not copy V013 signatures or wire formats into V016 without checking the staged source.
+This is a curated function reference. The [release-specific inventory tool](api-release-reference.md) supports complete top-level declaration enumeration; full release snapshots remain unverified. For each future public entry, record signature, release, caller, parameters and units, prerequisites, state transitions, return format, failure conditions and signed test evidence. Compare assembled exports against documentation before authorizing new client calls. Do not copy V013 signatures or wire formats into V016 without checking the staged source.

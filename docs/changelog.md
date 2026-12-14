@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — API inventory tooling
+
+Added a manifest-checked exported-function scanner and release-specific generation guide. Synthetic scanner fixtures verified; full assembled inventory snapshots remain unverified because a full checkout was unavailable. No game runtime, smart contract, wallet, deployment or CI changes.
+
 ## December 15, 2026 — module verification reference
 
 Added per-module invariant identifiers, source and historical test traceability, rejection and accounting expectations, and open release gates. Reviewed the existing unified signed-run log; no new tests, runtime changes or deployment.

@@ -52,4 +52,4 @@ Read the [profession guide](professions.md) and [economy guide](grow-currency.md
 
 If your wallet is disconnected, verify the account and network before reconnecting. If a transaction remains pending, check its receipt rather than sending a duplicate. If a feature is locked, complete its actual prerequisites. Do not confuse local saves with on-chain inventory. See [wallet help](teknis/wallet-autosign.md) and [release status](teknis/current-status.md).
 
-For implementation history and visual evidence, see [technical notes](teknis/visual-history.md).
+For implementation history and visual evidence, see [technical notes](teknis/legacy/visual-development.md).

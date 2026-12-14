@@ -20,7 +20,7 @@ Start with the system overview, then use the domain references for exact release
 - [Contract API reference](contract-api.md): detailed function contracts and wire formats
 - [Release-specific export inventory](api-release-reference.md): reproducible manifest-checked declaration generator and verification status
 - [Marketplace and settlement](marketplace.md)
-- [Economy and validation](economy.md)
+- [Economy policy and verification](economy.md): current candidate rules and evidence limits
 - [Coin conversion boundaries](coin-conversion.md)
 - [GROW audit](grow-audit.md)
 - [Tokenomics release audit](tokenomics-release-audit.md)
@@ -31,15 +31,19 @@ Start with the system overview, then use the domain references for exact release
 - [Local development and testing](local-development.md)
 - [Deployment](deployment.md)
 - [Migration and release compatibility](migration.md): historical inventory, reconciliation, token identity and cutover gates
-- [Android architecture proposal](android.md)
-- [Stellar testnet integration plan](stellar.md): proposed separate chain adapter and contract; not implemented
 - [Privacy and browser storage](../privacy.md)
 - [UI design rules](design.md)
-- [Visual implementation history](visual-history.md)
-- [Legacy archive](legacy/README.md)
+
+
+## Proposed integrations (not implemented)
+- [Stellar testnet integration plan](stellar.md)
+- [Android architecture proposal](android.md)
+
+## Historical records
+- [Legacy archive](legacy/README.md): previous releases, economy experiments, CI checkpoints and visual evidence
 
 ## Reading order and verification limits
 
-For integration, begin with architecture, then contract API, integration and security. For release engineering, begin with current status, deployment, migration and invariants. The economy analysis preserves dated historical decisions; use the unified contract and conversion references for the current V016 candidate rules. The export scanner exists, but complete assembled inventories have not been generated and verified in this review. Documentation does not establish live chain status, independent audit certification or mainnet readiness.
+For integration, begin with architecture, then contract API, integration and security. For release engineering, begin with current status, deployment, migration and invariants. The active economy guide summarizes V016 candidate policy; old experiments and dated checkpoints are retained in the legacy archive. The export scanner exists, but complete assembled inventories have not been generated and verified in this review. Documentation does not establish live chain status, independent audit certification or mainnet readiness.
 
 Keep evidence dated and commit-specific. Update the relevant reference rather than duplicating rules. Documentation is not authorization to deploy or enable candidate writes. [OpenZeppelin's documentation](https://docs.openzeppelin.com/contracts/5.x) is a structural reference for separating guides, API details and access-control explanations; Growhaven uses Gno, not OpenZeppelin Solidity contracts.

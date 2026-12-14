@@ -24,7 +24,7 @@ See [CI workflows](../../.github/workflows/README.md) and [release tools](../rel
 
 ## Latest wallet and auto-sign checks
 
-At `bec7753`, Frontend, Backend, API and Browser V0.1.3 passed. Browser acceptance had 10 passing jobs and 2 running, with no failure observed. See the [commit-specific CI record](../../docs/teknis/current-status.md#wallet-and-auto-sign--december-12-2026-wita).
+At `bec7753`, Frontend, Backend, API and Browser V0.1.3 passed. Browser acceptance had 10 passing jobs and 2 running, with no failure observed. See the [commit-specific CI record](../../docs/teknis/legacy/release-checkpoints-december-2026.md#wallet-and-auto-sign--december-12-2026-wita).
 
 The wallet tests cover network mismatch, explicit switch, rejection, unavailable switch, timeout, and verification after approval. Duration tests cover the allowed values, invalid input, World and Village forwarding, and progress length. Real Adena approval is still a separate manual test.
 

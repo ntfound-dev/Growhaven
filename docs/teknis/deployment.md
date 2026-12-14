@@ -38,7 +38,7 @@ Check the build, applicable CI and deployment SHA at the [production alias](http
 
 ## Mainnet release gate
 
-Gnome Tavern requires mainnet by December 18, 2026, 01:00 UTC under the December 11 update. The existing Onyx workflows are not mainnet deployment scripts.
+Gnome Tavern requires mainnet by December 18, 2026, 01:00 UTC under the December 11 update. Growhaven's maintainer has deferred Gno mainnet pending funding, technical support and independent security review; see [maintainer feedback](../review.md#developer-feedback-on-mandatory-mainnet-deployment). The checklist below is conditional future guidance, not an active deployment plan. The existing Onyx workflows are not mainnet deployment scripts. Stellar testnet is a separate [proposal](stellar.md).
 
 - Mainnet: `gnoland-1`, RPC `https://rpc.gno.land:443`. Verify current toolchain and dependencies against the [official networks](https://docs.gno.land/resources/gnoland-networks/) and [deployment guide](https://docs.gno.land/builders/deploy-packages).
 - Review immutable package paths, target-network dependency source and deployment account. Use the same key as the testnet deployment for hackathon compliance; never export private keys into documentation.

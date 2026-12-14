@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — technical archive cleanup
+
+Separated current economy and release status from historical V0155 experiments, dated CI checkpoints and visual development notes. Preserved original evidence in the legacy archive, adjusted relative links, and kept the visual-history compatibility page. Separated proposed integrations in the technical index and clarified the deferred Gno mainnet policy. No runtime, contract, test or workflow changes.
+
 ## December 15, 2026 — maintainer feedback on mainnet requirement
 
 Added a dated maintainer position to the reviewer guide addressing late eligibility changes, independent developer costs, deployment support, immutable-state risks and security-review gaps. Distinguished the announced GNOT assistance from unverified project-specific receipt and adequacy, and recorded constructive policy requests. No allegations of misconduct, eligibility exemption, deployment, withdrawal or submission action.

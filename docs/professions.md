@@ -30,13 +30,18 @@ Animal health and nutrition affect production. Feed recipes, water availability 
 
 ## Chef — Culinary Estate
 
-| Location | Activity |
+Each physical workstation opens its own panel. Recipes are filtered by the station being used; all production slots and ingredients still use the same contract-backed kitchen queue and shared inventory.
+
+| Workstation | Activity |
 | --- | --- |
-| Kitchen | Meal recipes and collection |
-| Café | Dining, drinks and customer service |
-| Drinks Pavilion | Drink recipes |
-| Water Well | Collect water for recipes |
-| Outdoor Pantry | Shared inventory access |
+| Prep Table | Prepare food that uses the prep station |
+| Stove | Cook stove recipes in its assigned production slot |
+| Oven | Bake oven recipes in its assigned production slot |
+| Drinks Counter | Prepare drink recipes |
+| Pantry | View and manage shared inventory |
+| Café | Manage opening hours, menu prices, customer queue and orders |
+| Sink / Water Well | Collect water for recipes |
+| Dining | Eat prepared meals and view character needs |
 | Garden Dining | Sitting and standing |
 | Home | Recovery |
 

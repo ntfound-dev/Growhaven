@@ -6,7 +6,7 @@ export function cafeInteractions(h){
  for(const [i,x] of [-4.5,-3,-1.5].entries())add("stove"+i,"Stove "+(i+1),"cook","cook",i===0?-4.05:x,-3.30,x,-4.48,{slot:i});
  add("oven","Oven","bake","cook",-4.0,-2.85,-5.05,-2.85);
  add("sink","Sink","wash","cook",-3.85,-.95,-4.95,-.95);
- add("prep","Prep table","chop","cook",-1.30,-2.10,-2.60,-2.10);
+ add("prep","Prep Table","chop","cook",-1.30,-2.10,-2.60,-2.10);
  add("coffee","Drinks Counter","brew","drinks",3.18,-3.40,4.48,-4.5);
  add("counter","Café","serve","food",2.0,-3.40,2.65,-4.48);
  add("fridge","Pantry","fridge","stock",3.50,-2.48,4.52,-2.48);

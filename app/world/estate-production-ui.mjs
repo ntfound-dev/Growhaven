@@ -89,7 +89,7 @@ function renderChefWorkstation(options){
  showChoice();
 }
 
-export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,isAtRoom,submit,artFor,button,renderWarehouse,render,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[],openCafeOffers=()=>falsechefStation=null}){
+export function renderEstateProduction({doc,body,d,inv,role,tab,slot,setSlot,setTab,locked,atStation,isAtRoom,submit,artFor,button,renderWarehouse,render,choice=null,setChoice=()=>{},equipment=null,atOutdoor=()=>null,outdoor=()=>[],openCafeOffers=()=>false,chefStation=null}){
  if(role==="Chef"){renderChefWorkstation({doc,body,d,inv,chefStation,slot,setSlot,locked,isAtRoom,submit,artFor,button,renderWarehouse,render,choice,setChoice,equipment,atOutdoor,outdoor,openCafeOffers});return;}
 
  const chef=role==="Chef",room=chef?"well":"workshop",catalog=chef?chefRecipes:craftsmanRecipes,b=d.business;

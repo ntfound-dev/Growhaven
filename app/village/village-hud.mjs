@@ -11,7 +11,7 @@ import {parseGrowAmount,GROW_MAX} from "../chain/grow-contract.mjs";
 import {formatMicro} from "../chain/market-v012-reader.mjs";
 import {mountGameWardrobe} from "../player/game-wardrobe-v015.mjs";
 // Shared controls for Village and both profession estates. Presentation only.
-import {professionResources,renderResourceMetrics} from "../world/profession-resources.mjs";
+import {estateHudResources,renderResourceMetrics} from "../world/profession-resources.mjs?rev=chef-panel-first";
 import {releaseHome} from "../chain/release-route.mjs";
 export const cameraSettings=(yaw,zoom,indoors=false)=>({yaw:indoors?0:yaw,zoom:clampCameraZoom(zoom,indoors)});
 
@@ -147,7 +147,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   el("village-menu-connect").hidden=!!s.scope;el("village-menu-connect").disabled=!!s.busy||!!s.pending;
   el("village-menu-wallet-review").hidden=!s.pending;
   el("village-menu-coins").textContent=profile?.inventory?.claimed?String(profile.inventory.coins):"—";el("adventure-wallet-coin").textContent=el("village-menu-coins").textContent;
-  if(estate){const profile=(s.pending?s.displayData:null)??s.data??s.displayData;renderResourceMetrics(resourceCells,professionResources(estate.role,!!profile?.inventory?.claimed,profile?.inventory,profile?.business?.stock));}
+  if(estate){const shown=s.pending&&s.displayData?.account===s.scope?.account?s.displayData:liveProfile;renderResourceMetrics(resourceCells,estateHudResources(shown,estate.role));}
   const trigger=el("village-session-toggle");trigger.dataset.active=String(!!g.active);trigger.setAttribute("aria-label",g.active?"Auto-sign active":"Auto-sign");
   el("village-session-connect").hidden=!!s.scope;
   el("village-session-connect").disabled=!!s.busy||!!s.pending;

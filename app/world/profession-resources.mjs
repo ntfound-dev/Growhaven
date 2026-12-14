@@ -21,6 +21,12 @@ export function farmResources(workspace,shown,bag){
  if(workspace==="rancher")return professionResources("rancher",!!shown?.claimed,bag?.items??shown??{});
  return [metric("Coin","coins",shown?.claimed?shown.coins:undefined),metric("Seeds","seed",shown?.claimed?(bag?.seeds??shown.seeds):undefined),metric("Crops","wheat",shown?.claimed?(bag?.crops??shown.wheat):undefined)];
 }
+export function estateHudResources(profile,estateRole){
+ const inv=profile?.inventory??{},claimed=!!inv.claimed,role=claimed?inv.role:null;
+ if(role==="Farmer")return farmResources("starter",inv);
+ if(["Rancher","Chef","Craftsman"].includes(role))return professionResources(role,true,inv,role===estateRole?profile?.business?.stock:{});
+ return professionResources(estateRole,false);
+}
 export function renderResourceMetrics(cells,metrics){
  metrics.forEach(({label,art,value},i)=>{
   const cell=cells[i];if(!cell)return;

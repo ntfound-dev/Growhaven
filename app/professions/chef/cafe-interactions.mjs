@@ -58,6 +58,7 @@ export function cafeProductionMotion(command,mealJobs=[]){
   return {kind:"collect",pointId:target?.pointId??"counter",slot};
  }
  if(action==="ServeCafeTicket")return {kind:"serve",pointId:"counter",slot:0};
+ if(action==="GatherKitchenWater")return {kind:"wash",pointId:"sink",slot:0};
  return null;
 }
 

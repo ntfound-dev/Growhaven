@@ -58,3 +58,9 @@ test("every in-café Chef interaction resolves to its own facility panel",()=>{
  assert.equal(points.find(p=>p.id==="coffee").label,"Drinks Counter");
  assert.equal(points.find(p=>p.id==="counter").label,"Café");
 });
+
+ test("Chef water points use their own panel and confirmed motion",()=>{
+  assert.equal(chefWorkstation("estate-water").kind,"water");
+  assert.equal(chefWorkstation("estate-water").outdoor,true);
+  assert.deepEqual(cafeProductionMotion({action:"GatherKitchenWater",args:[]}),{kind:"wash",pointId:"sink",slot:0});
+ });

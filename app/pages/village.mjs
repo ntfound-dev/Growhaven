@@ -32,7 +32,7 @@ import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-en
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {mountGrowExchange} from "../market/market-v012.mjs";
 import {buildVillageFountain} from "../village/village-fountain.mjs";
-import {mountVillageHUD} from "../village/village-hud.mjs";
+import {mountVillageHUD} from "../village/village-hud.mjs?rev=chef-panel-first";
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
 import {professionScene,estateURL,estateCanProduce,gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs?rev=general-market-v2";
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "../world/estate-home-motion.mjs";
@@ -46,14 +46,14 @@ import {createWorldWallet} from "../chain/world-wallet.mjs";
 import {createAdena} from "../chain/adena.mjs";
 import {worldCall} from "../chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM,WORLD_V012_REALM,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "../village/village-trade.mjs?rev=chef-workflow-6";
+import {mountVillageTrade,createVillageSession} from "../village/village-trade.mjs?rev=chef-workflow-7";
 import {buildProfessionToolRack} from "../world/profession-tool-scene.mjs";
 import {mountTownFeed} from "../village/town-feed.mjs";
 import {createWorldReader} from "../chain/world-reader.mjs";
 import {villageDestination,cityRoom,canonicalVillageStation,cafeCourt,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageMapCoordinate} from "../village/village-layout.mjs?rev=general-market-v2";
 import {buildCafe} from "../professions/chef/cafe-scene.mjs?v=village53";
 import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/craftsman/workshop-scene.mjs?v=village53";
-import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,cafeProductionMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=chef-workflow-6";
+import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,cafeProductionMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=chef-workflow-7";
 import {rect,blocked,roomWalls,insideRoom} from "../world/rooms.mjs";
 import {stick,worldInput,angleDelta,approach,createRenderBudget} from "../ui/controls.mjs";
 import {avatarStyle,createSceneAvatarIdentity,TRAVELER_PREVIEW_STYLE,villageAvatarPresentation} from "../player/player-avatar.mjs";
@@ -94,7 +94,7 @@ if(estate){document.body.dataset.estate=estate.role.toLowerCase();document.title
 const worldPos=n=>n*WORLD_SCALE, wirePos=n=>Math.max(-11,Math.min(11,n/WORLD_SCALE));
 let syncSceneCosmetics=()=>{},productionPoints=[],startupIdentitySettled=!full;
 const villageWallet=()=>v015?createCandidateSceneAdapter():createWorldWallet({realm,gameplayFactory:async()=>{const sdk=await import("../assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});},wallet:createAdena(undefined,{callBuilder:worldCall,preferExisting:true,injectionWaitMs:2400})});
-const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,atChefStation:()=>cafeFocus?.facility==="well"?cafeFocus.id:null,atOutdoorProduction:()=>cafeFocus?.productionStation?cafeFocus:null,outdoorProduction:()=>productionPoints,session:full?createVillageSession(villageWallet(),reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:(command,previousData)=>animateConfirmed(command,previousData),onCafeOffers:()=>openExchange("well"),onChange:()=>{syncSceneCosmetics();renderViews();syncProfessionGate();updateDock();hud.refresh();}});
+const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStation:()=>cafeFocus?.facility==="workshop"?cafeFocus.id:null,atChefStation:()=>cafeMode?.kind==="sit"&&cafeMode.facility==="well"?cafeMode.id:cafeFocus?.facility==="well"?cafeFocus.id:null,atOutdoorProduction:()=>cafeFocus?.productionStation?cafeFocus:null,outdoorProduction:()=>productionPoints,session:full?createVillageSession(villageWallet(),reader,estate?{estate:params.get("estate")}:{}):createVillageSession(),onSettled:()=>void refresh(),onConfirmed:(command,previousData)=>animateConfirmed(command,previousData),onCafeOffers:()=>openExchange("well"),onChange:()=>{syncSceneCosmetics();renderViews();syncProfessionGate();updateDock();hud.refresh();}});
 const exchange=v012?mountGrowExchange({realm,...(v015?{verifiedActor:verifiedV015Release?.marketActor??null,readiness:v015Readiness}:{}),worldState:()=>trading.state(),connectWorld:()=>trading.connect(),resumeWorld:()=>trading.resume(),syncWorld:()=>trading.sync(),canPublishService:id=>estateCanProduce(trading.state().data,id==="well"?"chef":"craftsman")}):null;
 function openCivicExchange(){if(!v012||selected?.id!=="ranks"||near!=="ranks"||el("station-panel").hidden||exchange?.isInline())return;exchange?.open("ranks",{host:el("civic-exchange")});}
 function openExchange(id){const state=trading.state();if(!exchange||state.busy||state.pending){if(state.pending)el("village-wallet-hud").click();return;}if(near!==id){el("guide-start").click();return;}exchange.open(id);}
@@ -165,14 +165,14 @@ function updateDock(){
  el("near-station").textContent=guide?guideLabel||"Follow map: "+guide.name:near==="well"&&full?("Village Café: "+({cook:"Kitchen",food:"Dining",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone])):near?STATIONS.find(s=>s.id===near)?.name:"Town square";
  if(cafeMode?.kind==="sit")el("near-station").textContent=cafeMode.facility==="home"?"Home: Seated":"Village Café: Seated";
  else if(cafeMode)el("near-station").textContent=(cafeMode.confirmed?"":"Practice: ")+cafeMode.label;
- else if(cafeFocus)el("near-station").textContent=(cafeFocus.facility==="workshop"?"Workshop: ":"Village Café: ")+cafeFocus.label;
+ else if(cafeFocus)el("near-station").textContent=estate?.role==="Chef"&&cafeFocus.facility==="well"?cafeFocus.label:(cafeFocus.facility==="workshop"?"Workshop: ":"Village Café: ")+cafeFocus.label;
  el("cafe-menu").hidden=(!!cafeFocus&&cafeFocus.kind!=="sit")||!!cafeFocus?.productionStation||!!portalEstate(STATIONS.find(s=>s.id===near))||!(full&&["well","workshop"].includes(near)&&(!cafeMode||cafeMode.kind==="sit"));el("cafe-menu").textContent=near==="workshop"?"Recipes":"Menu";
  el("guide-cancel").hidden=!guide;
  el("station-toggle").textContent=near?"Interact · "+({home:"Home",market:"Market",quests:"Quest Board",ranks:v012?"Civic Hall":"Leaderboard",well:full?({cook:"Cook",food:"Food",drinks:"Drinks",stock:"Warehouse"}[activeCafeZone]):"Café",kitchen:"Cook",workshop:"Craft",warehouse:"Warehouse",assets:"Livestock",farm:"Farm",ranch:"Ranch Gate"}[near]):"Navigation";
  if(near==="ranch")el("station-toggle").textContent="Enter ranch";
  if(estate&&near==="farm")el("station-toggle").textContent="Enter village";
  if(portalEstate(STATIONS.find(s=>s.id===near)))el("station-toggle").textContent="Enter "+STATIONS.find(s=>s.id===near).name;
- if(cafeMode)el("station-toggle").textContent=cafeMode.kind==="sit"?"Stand":"Stop";else if(cafeFocus?.productionStation)el("station-toggle").textContent="Use "+cafeFocus.label;else if(cafeFocus?.action)el("station-toggle").textContent=cafeFocus.action==="GatherWood"?"Gather wood":"Gather recipe water";else if(cafeFocus)el("station-toggle").textContent=cafeFocus.facility==="workshop"&&!cafeFocus.outside?(cafeFocus.kind==="stock"?"Warehouse":cafeFocus.kind==="collect"?"Collect":"Craft · "+cafeFocus.label):cafeFocus.kind==="sit"?"Sit":"Use · "+cafeFocus.label;
+ if(cafeMode)el("station-toggle").textContent=cafeMode.kind==="sit"?"Stand":"Stop";else if(cafeFocus?.productionStation)el("station-toggle").textContent="Use "+cafeFocus.label;else if(cafeFocus?.action)el("station-toggle").textContent=estate?.role==="Chef"&&cafeFocus.facility==="well"?"Use · "+cafeFocus.label:cafeFocus.action==="GatherWood"?"Gather wood":"Gather recipe water";else if(cafeFocus)el("station-toggle").textContent=cafeFocus.facility==="workshop"&&!cafeFocus.outside?(cafeFocus.kind==="stock"?"Warehouse":cafeFocus.kind==="collect"?"Collect":"Craft · "+cafeFocus.label):cafeFocus.kind==="sit"?"Sit":"Use · "+cafeFocus.label;
  el("station-toggle").classList.toggle("near-facility",!!near||!!cafeFocus||!!cafeMode);
  el("station-toggle").dataset.facility=near??"";
 }
@@ -222,6 +222,9 @@ function openNearby(){
  if(near==="ranch"&&v015&&trading.state().data?.profession?.role!=="Rancher"){choose(STATIONS.find(s=>s.id===near));setPanel(true);return;}
  if(near==="ranch"){location.assign((v012?releaseFarm(release,"rancher"):villageDestination("ranch",full))+(full&&params.get("session")==="1"?"&session=1":""));return;}
  if(full&&!cafeMode&&cafeFocus?.productionStation){const point=cafeFocus;choose(STATIONS.find(s=>s.id===point.facility));if(point.facility==="well")trading.setChefStation(point.id);else trading.setWorkshopStation(point.id);setPanel(true);render();return;}
+ if(full&&v012&&estate?.role==="Chef"&&!cafeMode&&cafeFocus?.facility==="well"&&cafeFocus.kind!=="sit"){
+  const point=cafeFocus;choose(STATIONS.find(s=>s.id==="well"));trading.setChefStation(point.id);setPanel(true);render();return;
+ }
  if(full&&!cafeMode&&cafeFocus?.action){activateCafe();return;}
  if(full&&!cafeMode&&cafeFocus?.facility==="workshop"){
   if(cafeFocus.outside){activateCafe();return;}
@@ -668,9 +671,9 @@ async function startScene(){
   if(near==="home"){if(cafeMode)stopCafe();const h=cityInteriors.find(r=>r.id==="home")?.h;if(!h)return;const m=homeRecoveryMotion(command,homePoints,{x:avatar.position.x,z:avatar.position.z},h,(x,z)=>!blocked(x,z,obstacles,.38));if(!m)return;setPanel(false);if(m.route.length){cafeMode={kind:"walk",label:"Walking to "+m.target.label,facility:"home",confirmed:true,route:m.route,target:m.target};clearProps();updateDock();}else startCafeMotion({...m.target,yaw:avatar.rotation.y},true);return;}
   const craftRecipe=v012&&command.action==="StartCraft"?craftsmanRecipes[command.args[1]]:null;const work=v012&&["FinishFarmTool","FinishFenceNFT"].includes(command.action)?{id:"pickup",kind:"collect"}:craftRecipe?{id:craftRecipe.station,kind:({tools:"hammer",forge:"forge",saw:"saw",parts:"assemble",furniture:"assemble"})[craftRecipe.station]}:workshopMotion(command);if(full&&near==="workshop"&&work){const point=workshopPoints.find(p=>p.id==="workshop-"+work.id),h=cityInteriors.find(r=>r.id==="workshop")?.h;setPanel(false);if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));if(route){cafeMode={kind:"walk",label:"Walking to "+point.label,facility:"workshop",confirmed:true,route,target:{...point,kind:work.kind,tab:null}};clearProps();updateDock();}}return;}
   const recipe=v012&&command.action==="StartRecipe"?chefRecipes[command.args[1]]:null,productionMotion=cafeProductionMotion(command,previousData?.business?.mealJobs??[]);const kind=productionMotion?.kind??(recipe?({oven:"bake",prep:"chop",drink:"brew",stove:"cook"})[recipe.station]:cafeConfirmedMotion(command));if(!full||near!=="well"||!kind)return;
-  const label={cook:"Cooking",bake:"Baking",collect:"Collecting",eat:"Eating",drink:"Drinking",chop:"Preparing",brew:"Brewing",serve:"Serving customer"}[kind];
+  const label={cook:"Cooking",bake:"Baking",collect:"Collecting",eat:"Eating",drink:"Drinking",chop:"Preparing",brew:"Brewing",serve:"Serving customer",wash:"Drawing water"}[kind];
   setPanel(false);
-  if(["cook","bake","collect","chop","brew","serve"].includes(kind)){
+  if(["cook","bake","collect","chop","brew","serve","wash"].includes(kind)){
    if(cafeMode?.kind==="sit")stopCafe();
    const slot=productionMotion?.slot??(Number(command.args[0])||0),pointId=productionMotion?.pointId??(kind==="bake"?"oven":kind==="chop"?"prep":kind==="brew"?"coffee":kind==="serve"?"counter":"stove"),point=cafePoints.find(p=>p.id===(pointId==="stove"?"stove"+slot%3:pointId)),h=cityInteriors.find(r=>r.id==="well")?.h;
    if(point&&h){const route=planCafeWalk({x:avatar.position.x,z:avatar.position.z},point,h,(x,z)=>!blocked(x,z,obstacles,.38));
@@ -851,7 +854,7 @@ async function startScene(){
   }
    let next=layout.near(avatar.position.x,avatar.position.z);if(estate){renderer.domElement.dataset.estateX=avatar.position.x.toFixed(2);renderer.domElement.dataset.estateZ=avatar.position.z.toFixed(2);}
   const target=full&&!cafeMode?(room?.id==="home"?nearestHomePoint(homePoints,avatar.position.x,avatar.position.z,(x,z)=>!blocked(x,z,obstacles,.38)):nearestCafeInteraction(outdoorPoints,avatar.position.x,avatar.position.z,!!room,p=>!blocked(p.x,p.z,obstacles,.38))??nearestCafeInteraction(workshopPoints,avatar.position.x,avatar.position.z,room?.id==="workshop",p=>!blocked(p.x,p.z,obstacles,.38))??nearestCafeInteraction(cafePoints,avatar.position.x,avatar.position.z,room?.id==="well",p=>!blocked(p.x,p.z,obstacles,.38))):null;
-  if(target?.productionStation)next=STATIONS.find(s=>s.id===target.facility);
+  if(target?.productionStation||estate?.role==="Chef"&&(target?.facility==="well"||cafeMode?.kind==="sit"&&cafeMode.facility==="well"))next=STATIONS.find(s=>s.id===(target?.facility??cafeMode.facility));
   if(target?.id!==cafeFocus?.id){cafeFocus=target;updateDock();}
   if(full&&next?.id==="well"){const zone=layout.zone(avatar.position.x,avatar.position.z);if(zone!==activeCafeZone){activeCafeZone=zone;updateDock();}}
   if(el("station-panel").hidden&&near!==(next?.id??null)){near=next?.id??null;if(!trading.state().pending&&!trading.state().busy)choose(next);else updateDock();}

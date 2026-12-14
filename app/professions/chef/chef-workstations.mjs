@@ -6,6 +6,7 @@ const recipeStations = freeze({
 });
 const fixedStations = freeze({
  sink: freeze({id:"sink",title:"Sink",kind:"water"}),
+ "estate-water": freeze({id:"estate-water",title:"Recipe water well",kind:"water",outdoor:true}),
  counter: freeze({id:"counter",title:"Café",kind:"service"}),
  fridge: freeze({id:"fridge",title:"Pantry",kind:"pantry"}),
  "estate-pantry": freeze({id:"estate-pantry",title:"Pantry",kind:"pantry",outdoor:true}),

@@ -47,7 +47,7 @@ test("Full café is a walk-in facility with a shared pantry; legacy café stays 
 test("Chef routes each physical interaction to its own matching panel",()=>{
  const ui=file("app/world/estate-production-ui.mjs"),trade=file("app/village/village-trade.mjs"),scene=file("app/pages/village.mjs"),stations=file("app/professions/chef/chef-workstations.mjs");
  assert.match(ui,/renderChefWorkstation\(options\)/);assert.match(ui,/chefWorkstation\(chefStation\)/);assert.match(ui,/recipe\.station===workstation\.station/);
- assert.match(ui,/atChefStation\(\)===workstation\.id/);assert.match(trade,/atChefStation=\(\)=>null/);assert.match(scene,/atChefStation:\(\)=>cafeFocus\?\.facility==="well"\?cafeFocus\.id:null/);
+ assert.match(ui,/atChefStation\(\)===workstation\.id/);assert.match(trade,/atChefStation=\(\)=>null/);assert.match(scene,/atChefStation:\(\)=>cafeMode\?\.kind==="sit"/);
  assert.match(stations,/title:"Drinks Counter",kind:"recipe",station:"drink"/);assert.match(stations,/title:"Café",kind:"service"/);
  assert.doesNotMatch(ui,/workstation\.kind==="drinks"/);assert.doesNotMatch(ui,/chef-production-tabs/);
  assert.match(trade,/setChefStation\(id\)/);assert.match(scene,/trading\.setChefStation\(old\.id\)/);
@@ -265,3 +265,10 @@ test("Navigation recovers from a legal position inside the route clearance margi
  }
  assert.equal(router.route({x:1.2,z:0},destination),null,"a blocked start must not cut through a collider");
 });
+
+ test("Chef workstation panel opens before any practice or action",()=>{
+  const scene=file("app/pages/village.mjs"),start=scene.indexOf("function openNearby()"),end=scene.indexOf('el("station-toggle").onclick=openNearby',start),route=scene.slice(start,end);
+  const panel=route.indexOf('estate?.role==="Chef"&&!cafeMode&&cafeFocus?.facility==="well"');
+  assert.ok(panel>=0);assert.ok(panel<route.indexOf("activateCafe()"));
+  assert.match(route.slice(panel,route.indexOf("activateCafe()")),/trading\.setChefStation\(point\.id\);setPanel\(true\)/);
+ });

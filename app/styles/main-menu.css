@@ -95,9 +95,9 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
 .onboarding-progress span:first-child{font-weight:700;color:#493329}
 .character-stage{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 44%,#7d7c8b,#363440 58%,#24232c);color:var(--menu-ivory);display:grid;grid-template-rows:1fr auto auto;align-items:center;justify-items:center;padding:100px 20px 24px;overflow:hidden}
 .character-scene{position:relative;width:100%;height:100%;min-height:0;touch-action:pan-y;display:grid;place-items:center}
-.character-scene canvas{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:pan-y}
-.character-scene[data-scene=fallback] canvas{visibility:hidden;pointer-events:none}
-.character-scene canvas:active{cursor:grabbing}
+.character-scene canvas.character-stage-canvas{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:pan-y}.character-scene canvas.character-fallback-portrait{position:relative;inset:auto;width:min(48%,210px);height:auto;cursor:default;touch-action:auto}
+.character-scene[data-scene=fallback] canvas.character-stage-canvas{visibility:hidden;pointer-events:none}
+.character-scene canvas.character-stage-canvas:active{cursor:grabbing}
 .character-scene img{width:min(48%,210px);height:auto;object-fit:contain}
 .character-stage-caption{display:grid;gap:4px;text-align:center;padding:6px}
 .character-stage-caption strong{font:700 24px/1.1 var(--paper-display);color:var(--menu-gold);overflow-wrap:anywhere}
@@ -118,7 +118,7 @@ body.menu-active{background:var(--menu-night);color:var(--menu-ivory)}
 .social-identity-summary strong{font:700 20px var(--paper-display);overflow-wrap:anywhere}
 .social-identity-summary p{font-size:14px;color:#59463a}
 #social-wallet-note{border:1px solid #b7a084;border-radius:8px;padding:10px;color:#59463a}
-@media(max-width:899px){.account-active[data-account-step=character] .farm-view{height:clamp(220px,34dvh,300px)}.character-stage{padding:10px 12px 6px;grid-template-rows:1fr auto auto}.character-stage-caption strong{font-size:18px}.character-stage-caption span{font-size:12px}.character-preview-actions{padding:2px}.character-preview-actions button{height:40px;width:44px;font-size:20px}.account-active[data-account-step=character] .brand-logo{width:75px}.account-active[data-account-step=character] .brand{left:8px;top:5px}.account-active .farm-entry{padding-top:12px}.account-active .role-grid button{min-height:62px}}
+@media(max-width:899px){.account-active[data-account-step=character] .farm-view{position:sticky;top:0;z-index:4;height:clamp(220px,34dvh,300px)}.character-stage{padding:10px 12px 6px;grid-template-rows:1fr auto auto}.character-stage-caption strong{font-size:18px}.character-stage-caption span{font-size:12px}.character-preview-actions{padding:2px}.character-preview-actions button{height:40px;width:44px;font-size:20px}.account-active[data-account-step=character] .brand-logo{width:75px}.account-active[data-account-step=character] .brand{left:8px;top:5px}.account-active .farm-entry{padding-top:12px}.account-active .role-grid button{min-height:62px}}
 @media(max-width:899px) and (orientation:landscape) and (max-height:500px){.account-active[data-account-step=character] .entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.account-active[data-account-step=character] .farm-view{height:100dvh;position:sticky;top:0}.account-active[data-account-step=character] .farm-entry{padding-bottom:110px}.account-active[data-account-step=character] .flow-primary{left:75%;width:calc(50% - 24px)}.account-active[data-account-step=character] .secondary-links{left:75%;width:calc(50% - 12px)}.account-active[data-account-step=character]::after{left:50%}}
 
 /* Illustrated dock and Discover cards. Native buttons stay keyboard accessible. */

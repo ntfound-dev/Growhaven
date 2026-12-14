@@ -62,3 +62,5 @@ Tests: [Adena adapter](../../tools/tests/frontend/chain/growhaven-gno-adapter.te
 ## Integration boundary
 
 The public default is V013. V016 has no approved public signing route. Keep identity proof (SignArbitrary) separate from native grant and transaction signing. The native spending cap is not a cap on token or game-asset value exposed by a realm-wide grant. For production-value funds, verify actual wallet behavior, scope, revocation and receipt recovery before enabling delegation. See [transaction lifecycle](architecture.md#transaction-lifecycle) and [security](security.md).
+
+For integration examples using the actual browser adapters and original-request recovery, see [developer integration](integration.md). Do not bypass the shared journal or native grant restrictions.

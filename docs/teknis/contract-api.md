@@ -82,6 +82,8 @@ Production requires applicable ownership, inputs, available slot, elapsed time a
 
 ## Integration walkthrough
 
+For executable-style browser adapter examples, typed reads, scope setup, journal and receipt recovery, see [developer integration](integration.md). The examples are source-reviewed, not live transaction demonstrations.
+
 For a supported crop: read terms and inventory, check eligible slot, submit signed planting, wait for confirmed state and readiness, harvest, refresh stock, read sale quote and submit permitted sale. For GROW trading: read listing, verify realm and token spender, set the allowance to the exact quoted total for `BuyCommodity` (not a larger unlimited approval), submit exact quote, confirm receipt and reconcile both accounts. Do not retry ambiguous broadcasts before checking state.
 
 ### Read-only and signed-call examples

@@ -9,6 +9,7 @@ Start with the system overview, then use the domain references for exact release
 - [Backend and HTTP API](backend.md): routes, identity, Redis and operating boundaries
 - [Security model and invariants](security.md): permissions, custody, threats and release checklist
 - [Module invariants and verification](invariants.md): property IDs, source guards, test evidence and unresolved coverage
+- [Developer integration guide](integration.md): actual RPC, browser adapters, wallet, receipts and external integration boundaries
 - [Wallet and auto-sign](wallet-autosign.md)
 - [Multiplayer and chat](multiplayer.md)
 - [Player identity and social accounts](social-accounts.md)

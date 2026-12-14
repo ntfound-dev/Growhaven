@@ -61,6 +61,8 @@ For deployment, connect the Upstash Marketplace integration (KV_REST_API_URL and
 
 ## 3. Frontend
 
+For consuming the existing browser adapters rather than developing scenes, see [developer integration](integration.md). The SDK bundle is private application tooling, not a published Growhaven npm SDK.
+
 ```sh
 make test-fe
 make build

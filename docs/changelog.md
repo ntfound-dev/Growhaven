@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — developer integration guide
+
+Added source-reviewed RPC, wallet connection, typed amount, manual gameplay, pending recovery, settlement and delegated-signing examples. Documented private SDK and release boundaries. No runtime, contract, wallet, workflow or deployment changes; examples not executed against a live wallet.
+
 ## December 15, 2026 — API inventory tooling
 
 Added a manifest-checked exported-function scanner and release-specific generation guide. Synthetic scanner fixtures verified; full assembled inventory snapshots remain unverified because a full checkout was unavailable. No game runtime, smart contract, wallet, deployment or CI changes.

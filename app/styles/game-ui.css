@@ -95,3 +95,15 @@ html[data-reduce-ui-motion=true] :is(dialog,#station-panel,.storage-notice,.play
 .rpc-connection-status[data-connection="unavailable"]::before{background:#A34B3C}
 .valley-hud>.rpc-connection-status{margin-top:4px}
 .wallet-connection-row .rpc-connection-status{border:0;background:transparent;padding:2px 0}
+
+/* Shared scrollbar treatment for every scrollable game panel.
+   Transparent tracks let each surface keep its own paper or wood background. */
+:is(dialog,[role="dialog"],#station-panel,.station-panel,#world-panel,.storage-panel,.trade-panel,.trade-scroll,.world-profile-panel,.satchel-contents,.chain-world-panel,.exchange-body,.entry-screen,.entry-shell,.onboarding-sheet,.storage-grid,.market-items,.trade-items,.storage-notice,.player-account,.movement){
+ scrollbar-width:thin;
+ scrollbar-color:var(--paper-wood) transparent;
+}
+:is(dialog,[role="dialog"],#station-panel,.station-panel,#world-panel,.storage-panel,.trade-panel,.trade-scroll,.world-profile-panel,.satchel-contents,.chain-world-panel,.exchange-body,.entry-screen,.entry-shell,.onboarding-sheet,.storage-grid,.market-items,.trade-items,.storage-notice,.player-account,.movement)::-webkit-scrollbar{width:10px;height:10px}
+:is(dialog,[role="dialog"],#station-panel,.station-panel,#world-panel,.storage-panel,.trade-panel,.trade-scroll,.world-profile-panel,.satchel-contents,.chain-world-panel,.exchange-body,.entry-screen,.entry-shell,.onboarding-sheet,.storage-grid,.market-items,.trade-items,.storage-notice,.player-account,.movement)::-webkit-scrollbar-track{background:transparent}
+:is(dialog,[role="dialog"],#station-panel,.station-panel,#world-panel,.storage-panel,.trade-panel,.trade-scroll,.world-profile-panel,.satchel-contents,.chain-world-panel,.exchange-body,.entry-screen,.entry-shell,.onboarding-sheet,.storage-grid,.market-items,.trade-items,.storage-notice,.player-account,.movement)::-webkit-scrollbar-thumb{background:var(--paper-wood);border:2px solid transparent;background-clip:padding-box;border-radius:999px}
+:is(dialog,[role="dialog"],#station-panel,.station-panel,#world-panel,.storage-panel,.trade-panel,.trade-scroll,.world-profile-panel,.satchel-contents,.chain-world-panel,.exchange-body,.entry-screen,.entry-shell,.onboarding-sheet,.storage-grid,.market-items,.trade-items,.storage-notice,.player-account,.movement)::-webkit-scrollbar-button{display:none;width:0;height:0}
+:is(dialog,[role="dialog"],#station-panel,.station-panel,#world-panel,.storage-panel,.trade-panel,.trade-scroll,.world-profile-panel,.satchel-contents,.chain-world-panel,.exchange-body,.entry-screen,.entry-shell,.onboarding-sheet,.storage-grid,.market-items,.trade-items,.storage-notice,.player-account,.movement)::-webkit-scrollbar-corner{background:transparent}

@@ -104,12 +104,6 @@
 #farm-barn-dialog .ranch-breeding-cost{display:grid;gap:3px}
 #farm-barn-dialog .ranch-annex-picker{margin:4px 0}
 
-/* Ranch dialog scrolling follows the timber-and-paper palette on desktop and mobile. */
-#farm-barn-dialog{scrollbar-width:thin;scrollbar-color:var(--paper-wood) var(--paper-paper)}
-#farm-barn-dialog::-webkit-scrollbar{width:11px}
-#farm-barn-dialog::-webkit-scrollbar-track{background:var(--paper-paper);border-left:1px solid var(--paper-line)}
-#farm-barn-dialog::-webkit-scrollbar-thumb{background:var(--paper-wood);border:2px solid var(--paper-paper);border-radius:9px}
-#farm-barn-dialog::-webkit-scrollbar-button{display:none;width:0;height:0}
 /* Care and breeding are separate views within the same coop or barn. */
 #farm-barn-dialog .ranch-panel-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0}
 #farm-barn-dialog .ranch-panel-tab{min-width:0;min-height:40px;margin:0;padding:7px 8px;border:1px solid var(--paper-line);border-bottom:3px solid var(--paper-wood);border-radius:7px 7px 4px 4px;background:var(--paper-chip);color:var(--paper-ink);font:650 13px/1.2 var(--paper-body);box-shadow:none}

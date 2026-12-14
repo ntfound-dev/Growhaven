@@ -240,6 +240,8 @@ Use the pinned Gno v1.8.1-rc.1 toolchain and [Unified realm workflow](../../.git
 
 Earlier 1k–1M ranking benchmarks and analytical economy stress checks are not one million concurrent players, nor proof of gas/storage costs for every unified operation. Browser runs for the staged reader were still in progress at review. No external independent security audit is claimed.
 
+For detailed per-module properties and named rejection evidence, see [Module invariants and verification](invariants.md). This separates source review, unit checks, signed execution and analytical models.
+
 ## Remaining release gates
 
 1. Obtain fresh public preflight, exact source and namespace evidence, migration inventory and GROW dependency verification.

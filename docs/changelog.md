@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — module verification reference
+
+Added per-module invariant identifiers, source and historical test traceability, rejection and accounting expectations, and open release gates. Reviewed the existing unified signed-run log; no new tests, runtime changes or deployment.
+
 ## December 15, 2026 — storage and performance reference
 
 Documented private state, primary and secondary indexes, order-statistic AVL, referral and market pagination, reward retention and storage invariants. Consolidated historical measured gas/storage and index capacity with V016 simulation and explicit limits. No smart contract, tests, workflow, wallet or deployment changes.

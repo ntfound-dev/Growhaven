@@ -8,6 +8,7 @@ Start with the system overview, then use the domain references for exact release
 - [Frontend](frontend.md): scene controllers, modules and runtime lifecycle
 - [Backend and HTTP API](backend.md): routes, identity, Redis and operating boundaries
 - [Security model and invariants](security.md): permissions, custody, threats and release checklist
+- [Module invariants and verification](invariants.md): property IDs, source guards, test evidence and unresolved coverage
 - [Wallet and auto-sign](wallet-autosign.md)
 - [Multiplayer and chat](multiplayer.md)
 - [Player identity and social accounts](social-accounts.md)

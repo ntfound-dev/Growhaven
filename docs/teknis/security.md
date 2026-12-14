@@ -32,7 +32,7 @@ Client and network inputs are untrusted. The blockchain is authoritative for eco
 | E09 | Normal daily claims cannot be paid twice; reserve and claimed amounts remain separate | Candidate reward accounting tests |
 | E10 | No promised equal monetary return, price floor or unrestricted redemption | Economic design constraint; simulation does not prove market demand |
 
-These properties are a review checklist, not a formal proof. Review [unified rules](unified-contract.md), [economy](economy.md), [marketplace](marketplace.md) and [tokenomics](../tokenomics.md) for details.
+These properties are a review checklist, not a formal proof. [Module invariants and verification](invariants.md) maps detailed module properties to source, local VM tests, signed transactions and open release gates. Review [unified rules](unified-contract.md), [economy](economy.md), [marketplace](marketplace.md) and [tokenomics](../tokenomics.md) for details.
 
 For state/index consistency, rank balancing, pagination, deferred entitlement retention and compaction, see [storage invariants ST01–ST10](storage.md#storage-invariants-and-maintenance). Those supplement the economic properties above and do not constitute a new formal proof.
 

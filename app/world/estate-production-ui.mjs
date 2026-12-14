@@ -28,7 +28,7 @@ function renderChefWorkstation(options){
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const line=(text,cls)=>section.append(make("p",text,cls)),heading=text=>section.append(make("h3",text));
  const workstation=chefWorkstation(chefStation);body.append(section);
- if(!workstation){heading("Kitchen");line("Walk up to a kitchen appliance to open its own panel.","chef-station-hint");return;}
+ if(!workstation){heading("Choose a workstation");line("Walk up to the tool or facility you want to use.","chef-station-hint");return;}
  section.dataset.chefStation=workstation.id;
  section.dataset.panelKind=workstation.kind;
  const canUse=()=>atChefStation()===workstation.id&&(isAtRoom("well")||!!workstation.outdoor);
@@ -73,19 +73,19 @@ function renderChefWorkstation(options){
  const point=atOutdoor(),recipeAt=(item,recipe)=>estateRecipeAt(item,recipe,point,outdoor());
  const entries=Object.entries(chefRecipes).filter(([item,recipe])=>recipe.station===workstation.station&&recipeAt(item,recipe));
  const fixedSlot=Number.isInteger(workstation.slot)?workstation.slot:null,activeSlot=fixedSlot??slot;
- if(!jobs.length){line("No cooking stations are available. Visit the Service Counter to review the kitchen.");return;}
+ if(!jobs.length){line("No production slots are available. Visit the Café to review kitchen capacity.");return;}
  if(fixedSlot===null){line("Choose an available cooking slot.");const slots=make("nav",undefined,"estate-production-slots");
   for(const [i,job] of jobs.entries()){const a=button(chefSlotLabel(job,i,now),()=>setSlot(i));a.setAttribute("aria-pressed",String(i===activeSlot));slots.append(a);}section.append(slots);
  }else line("Production slot "+(fixedSlot+1));
- if(!Number.isInteger(activeSlot)||activeSlot<0||activeSlot>=jobs.length){line("This stove is not active yet. Kitchen capacity can be reviewed at the Service Counter.");return;}
+ if(!Number.isInteger(activeSlot)||activeSlot<0||activeSlot>=jobs.length){line("This production slot is not active yet. Review kitchen capacity at the Café.");return;}
  const job=jobs[activeSlot];
  if(job?.ready){const jobStation=chefRecipes[job.item]?.station;if(jobStation!==workstation.station){line("This slot is busy at the "+chefRecipeStationLabel(jobStation)+". Choose another free slot.");return;}
-  const ready=job.ready<=now;tile(job.item,ready?"Ready to collect":"Cooking · finishes in "+Math.max(1,job.ready-now)+" seconds",ready?button("Collect meal",()=>{if(canUse()&&recipeAt(job.item,chefRecipes[job.item]))submit(collectProduction("Chef",job.item,activeSlot,d.realm));},locked||b.used>=b.capacity||!recipeAt(job.item,chefRecipes[job.item])):null);showChoice();return;
+  const ready=job.ready<=now,activity=workstation.station==="oven"?"Baking":workstation.station==="drink"||workstation.station==="prep"?"Preparing":"Cooking";tile(job.item,ready?"Ready to collect":activity+" · finishes in "+Math.max(1,job.ready-now)+" seconds",ready?button("Collect meal",()=>{if(canUse()&&recipeAt(job.item,chefRecipes[job.item]))submit(collectProduction("Chef",job.item,activeSlot,d.realm));},locked||b.used>=b.capacity||!recipeAt(job.item,chefRecipes[job.item])):null);showChoice();return;
  }
  if(!entries.length){line("No recipes are available at this appliance in this release.");return;}
  heading("Available recipes");
- for(const [item,recipe] of entries){const req=recipeInputs(recipe,inv),enough=req.every(x=>x.owned>=x.required),duplicate=jobs.some(j=>j.ready&&j.item===item);
-  tile(item,recipe.seconds+" seconds",button(duplicate?"In progress":!enough?"Missing ingredients":"Cook",()=>{if(canUse()&&recipeAt(item,recipe))submit({action:"StartRecipe",args:[activeSlot,item]});},locked||!enough||duplicate),req);
+ for(const [item,recipe] of entries){const req=recipeInputs(recipe,inv),enough=req.every(x=>x.owned>=x.required),duplicate=jobs.some(j=>j.ready&&j.item===item),actionLabel=workstation.station==="oven"?"Bake":workstation.station==="drink"||workstation.station==="prep"?"Prepare":"Cook";
+  tile(item,recipe.seconds+" seconds",button(duplicate?"In progress":!enough?"Missing ingredients":actionLabel,()=>{if(canUse()&&recipeAt(item,recipe))submit({action:"StartRecipe",args:[activeSlot,item]});},locked||!enough||duplicate),req);
  }
  showChoice();
 }

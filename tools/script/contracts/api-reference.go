@@ -85,4 +85,36 @@ func report(args []string)(string,error){
  }
  return b.String(),nil
 }
-func main(){s,err:=report(os.Args[1:]);if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)};fmt.Print(s)}
+// SourceInventory scans files separately because source modules are assembled
+// into different packages. The key is repository-relative file plus function.
+func sourceInventory(root string) (map[string]map[string]string,error) {
+ out:=map[string]map[string]string{}
+ base:=filepath.Join(root,"contracts","gno")
+ err:=filepath.WalkDir(base,func(path string,d os.DirEntry,err error)error{
+  if err!=nil{return err}
+  if d.IsDir(){if path==filepath.Join(base,"legacy"){return filepath.SkipDir};return nil}
+  if !strings.HasSuffix(path,".gno")||strings.HasSuffix(path,"_test.gno"){return nil}
+  data,err:=readFile(path);if err!=nil{return err}
+  fs:=token.NewFileSet();f,err:=parser.ParseFile(fs,path,data,parser.SkipObjectResolution);if err!=nil{return err}
+  rel,err:=filepath.Rel(root,path);if err!=nil{return err}
+  key:=filepath.ToSlash(rel);rows:=map[string]string{};out[key]=rows
+  for _,decl:=range f.Decls{
+   fn,ok:=decl.(*ast.FuncDecl);if !ok||fn.Recv!=nil||!fn.Name.IsExported(){continue}
+   name:=fn.Name.Name
+   if _,exists:=rows[name];exists{return fmt.Errorf("duplicate function: %s:%s",key,name)}
+   var b bytes.Buffer;if err:=format.Node(&b,fs,fn.Type);err!=nil{return err}
+   rows[name]=name+strings.TrimPrefix(b.String(),"func")
+  }
+  return nil
+ })
+ if err==nil&&len(out)==0{err=fmt.Errorf("empty source inventory")}
+ return out,err
+}
+func main(){
+ if len(os.Args)==3&&os.Args[1]=="source-json"{
+  rows,err:=sourceInventory(os.Args[2]);if err==nil{err=json.NewEncoder(os.Stdout).Encode(rows)}
+  if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)};return
+ }
+ s,err:=report(os.Args[1:]);if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)};fmt.Print(s)
+}
+

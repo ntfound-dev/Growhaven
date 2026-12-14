@@ -4,6 +4,7 @@ GitHub Actions discovers workflow YAML files in this directory, so they remain f
 
 | Workflow | Scope |
 | --- | --- |
+| Documentation | Gno source API signatures, coverage, links and unsigned declaration inventories; no runtime tests |
 | Frontend | Source checks, lint, JavaScript client tests and build |
 | Backend | Server tests and Redis integration |
 | API | HTTP handler tests and functional loopback integration |

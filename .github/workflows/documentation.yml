@@ -8,6 +8,7 @@ on:
       - 'contracts/gno/**'
       - '!contracts/gno/legacy/**'
       - '!contracts/gno/**/*_test.gno'
+      - 'tools/release/prepare/**'
       - 'tools/script/docs/**'
       - 'tools/script/contracts/api-reference.go'
       - 'tools/tests/docs/**'
@@ -18,6 +19,7 @@ on:
       - 'contracts/gno/**'
       - '!contracts/gno/legacy/**'
       - '!contracts/gno/**/*_test.gno'
+      - 'tools/release/prepare/**'
       - 'tools/script/docs/**'
       - 'tools/script/contracts/api-reference.go'
       - 'tools/tests/docs/**'
@@ -54,6 +56,25 @@ jobs:
             base="$REVIEWED_BASE"
           fi
           python3 tools/script/docs/validate.py --base "$base" --report "$RUNNER_TEMP/gno-docs-coverage.json"
+      - name: Generate unsigned release inventories
+        run: |
+          set -eu
+          work="$(mktemp -d)"
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir -p "$RUNNER_TEMP/gno-api"
+          scanner=tools/script/contracts/api-reference.go
+          python3 tools/release/prepare/prepare-v013-release.py "$work/v013"
+          go run "$scanner" "$work/v013" "$work/v013/manifest.json" > "$RUNNER_TEMP/gno-api/v013.md"
+          python3 tools/release/prepare/prepare-unified-economy-release.py "$work/v016"
+          go run "$scanner" "$work/v016" "$work/v016/manifest.json" > "$RUNNER_TEMP/gno-api/v016.md"
+          python3 tools/release/prepare/prepare-tokenomics-release.py "$work/token"
+          go run "$scanner" "$work/token" "$work/token-manifest.json" > "$RUNNER_TEMP/gno-api/token-candidate.md"
+          go run "$scanner" contracts/gno/grow source-only > "$RUNNER_TEMP/gno-api/original-grow.md"
+      - name: Save unsigned inventories
+        uses: actions/upload-artifact@v4
+        with:
+          name: gno-api-inventories
+          path: ${{ runner.temp }}/gno-api/
       - name: Save coverage report
         if: always()
         uses: actions/upload-artifact@v4

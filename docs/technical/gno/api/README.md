@@ -1,6 +1,6 @@
 # Gno module API reference
 
-These pages document source-checked exports. Some pages cover all exports of an inspected module; others explicitly cover selected functions. release assembly may alter exports, guards and namespaces. Do not use these pages as a verified live ABI. See [release inventory](../api-release-reference.md) and [curated API](../contract-api.md).
+These pages document source-checked exports. Some pages cover all exports of an inspected module; others explicitly cover selected functions. Release assembly may alter exports, guards and namespaces. Do not use these pages as a verified live ABI. See [release inventory](../api-release-reference.md) and [curated API](../contract-api.md).
 
 ## Character and onboarding source modules
 
@@ -106,4 +106,4 @@ The referral registration page also describes the builder-generated CreateCharac
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 489 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 489 source exports. Additional World and shared modules still require this level of coverage. See [automated validation and release inventories](../api-release-reference.md#automated-documentation-checks). Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

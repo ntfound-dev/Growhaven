@@ -251,6 +251,7 @@ Check each command's exit status. A nonzero result means failure; investigate th
 | make test-api-integration | Loopback API integration |
 | make test | All JavaScript unit suites |
 | make check | Source, lint and JavaScript checks |
+| make check-docs | Gno source API documentation validation (Python 3.12, Go 1.23) |
 | make build | Production frontend build |
 | make help | List targets |
 

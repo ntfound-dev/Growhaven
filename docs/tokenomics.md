@@ -6,13 +6,13 @@ Growhaven is a farming, ranching, business and life simulation on Gno.land. Its 
 
 The goal is to create lasting demand for GROW through useful gameplay, keep the purchasing power of Coin sustainable, and fund continued development through genuine economic activity. Core gameplay remains accessible without buying GROW.
 
-> **Release status:** This document describes the approved economic design for the next release. Existing contract source and Onyx testnet features are not evidence of mainnet activation. A separate unsigned nine-pool candidate has been assembled and its dedicated local invariant tests passed ([run 49044202450](https://github.com/ntfound-dev/Growhaven/actions/runs/49044202450)). Public runtime verification and World/Market integration remain pending. Airdrop claims, round-specific investor schedules, adaptive rewards and buyback mechanisms still require implementation and review. Gameplay staking is implemented and locally tested in the unsigned unified World candidate, but is not live; see [staking rules and limits](teknis/unified-contract.md#daily-cooperation-and-staking). This is not a token sale announcement.
+> **Release status:** This document describes the approved economic design for the next release. Existing contract source and Onyx testnet features are not evidence of mainnet activation. A separate unsigned nine-pool candidate has been assembled and its dedicated local invariant tests passed ([run 49044202450](https://github.com/ntfound-dev/Growhaven/actions/runs/49044202450)). Public runtime verification and World/Market integration remain pending. Airdrop claims, round-specific investor schedules, adaptive rewards and buyback mechanisms still require implementation and review. Gameplay staking is implemented and locally tested in the unsigned unified World candidate, but is not live; see [staking rules and limits](gno/unified-contract.md#daily-cooperation-and-staking). This is not a token sale announcement.
 
-[Play Growhaven](https://growhaven-pi.vercel.app/) · [Game economy](grow-currency.md) · [Detailed Coin policy and benchmarks](teknis/economy.md) · [NFTs](nft.md) · [Release status](teknis/current-status.md)
+[Play Growhaven](https://growhaven-pi.vercel.app/) · [Game economy](grow-currency.md) · [Detailed Coin policy and benchmarks](gno/economy.md) · [NFTs](nft.md) · [Release status](gno/current-status.md)
 
 <img src="assets/grow-logo.webp" alt="GROW token logo" width="112">
 
-**Token audit:** [GROW source review](teknis/grow-audit.md) distinguishes the existing eight-pool token from the unsigned nine-pool candidate. Do not deploy or initialize the new token as an in-place upgrade.
+**Token audit:** [GROW source review](gno/grow-audit.md) distinguishes the existing eight-pool token from the unsigned nine-pool candidate. Do not deploy or initialize the new token as an in-place upgrade.
 
 ## 1. Two currencies, different purposes
 
@@ -247,6 +247,6 @@ The intended public reporting includes token allocations, vested and circulating
 - [Historical conversion](../contracts/gno/grow/conversion.gno)
 - [GROW pack catalog](../contracts/gno/modules/onboarding/grow-pack-catalog.gno)
 - [Contract overview](../contracts/gno/README.md)
-- [Release status](teknis/current-status.md)
+- [Release status](gno/current-status.md)
 
 This document describes an economic and gameplay design. It is not investment advice, a promise of profit, or an invitation to purchase tokens. Actual offerings, if any, require separate terms and applicable legal review.

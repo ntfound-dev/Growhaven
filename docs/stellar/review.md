@@ -16,7 +16,7 @@ Based on the event description supplied by the project owner and the [event list
 | Submission gate | Status |
 | --- | --- |
 | Existing project and event-period contribution | Organizer confirmation pending |
-| Open-source repository | Current [license](../LICENSE) is source-available with commercial and redistribution restrictions; open-source requirement unresolved |
+| Open-source repository | Current [license](../../LICENSE) is source-available with commercial and redistribution restrictions; open-source requirement unresolved |
 | Stellar testnet contract ID and confirmed transaction hashes | Not available |
 | Stellar wallet and real gameplay integration | Proposed |
 | Setup instructions and single demo command | To be verified after implementation |

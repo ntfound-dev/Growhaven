@@ -8,7 +8,7 @@ A 3D farming, ranching, business and life simulation on Gno.land, developed by D
 
 ## Review and play
 
-[Reviewer guide](docs/review.md) explains the game, the configured testnet paths, contract evidence and remaining release gates. [Player guide](docs/player-guide.md) explains professions, trade, NFTs and rewards. [Gameplay](docs/growhaven-3d.md) covers controls and onboarding. [Unified contract reference](docs/teknis/unified-contract.md) explains the unified V016 candidate, economic tests and remaining gates. [Business model](docs/business-model.md) and [roadmap](docs/roadmap.md) describe future development without claiming unverified deployment or revenue.
+[Reviewer guide](docs/review.md) explains the game, the configured testnet paths, contract evidence and remaining release gates. [Player guide](docs/player-guide.md) explains professions, trade, NFTs and rewards. [Gameplay](docs/growhaven-3d.md) covers controls and onboarding. [Unified contract reference](docs/gno/unified-contract.md) explains the unified V016 candidate, economic tests and remaining gates. [Business model](docs/business-model.md) and [roadmap](docs/roadmap.md) describe future development without claiming unverified deployment or revenue.
 
 ## Run locally
 
@@ -21,7 +21,7 @@ make fe
 
 Optional local configuration: copy [`.env.example`](.env.example) to `.env`.
 
-Use `make help` for backend, API, smart contract and local test commands. See [local development and testing](docs/teknis/local-development.md) for prerequisites.
+Use `make help` for backend, API, smart contract and local test commands. See [local development and testing](docs/gno/local-development.md) for prerequisites.
 
 Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
 
@@ -29,9 +29,9 @@ Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
 
 [Game client](app/README.md) · [Contracts](contracts/gno/README.md) · [Tools and tests](tools/README.md) · [CI](.github/workflows/README.md)
 
-[System architecture](docs/teknis/architecture.md) · [Security model](docs/teknis/security.md) · [Backend and API](docs/teknis/backend.md)
+[System architecture](docs/gno/architecture.md) · [Security model](docs/gno/security.md) · [Backend and API](docs/gno/backend.md)
 
-[Multiplayer and chat](docs/teknis/multiplayer.md) · [Account linking](docs/teknis/social-accounts.md) · [Release status](docs/teknis/current-status.md)
+[Multiplayer and chat](docs/gno/multiplayer.md) · [Account linking](docs/gno/social-accounts.md) · [Release status](docs/gno/current-status.md)
 
 ## License
 

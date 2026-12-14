@@ -4,7 +4,7 @@ Growhaven is a life and business simulation built around four complementary prof
 
 The economic goal is simple: each profession should have a viable path to progression, and the goods produced by one player should be useful to others.
 
-> **Release status:** This page describes existing game systems and the intended economic direction. Profession balance, revised NPC policies and further economic changes require testing and release verification. See [release status](teknis/current-status.md) for the deployed and candidate versions.
+> **Release status:** This page describes existing game systems and the intended economic direction. Profession balance, revised NPC policies and further economic changes require testing and release verification. See [release status](gno/current-status.md) for the deployed and candidate versions.
 
 ## A player-driven economy
 
@@ -71,7 +71,7 @@ The World handles NPC Coin purchases and sales, barter and supported Coin servic
 
 For NPC trades, inspect the item quote and remaining quota. For player trade, inspect the actual listing, currency, quantity, total price, expiry and available stock. A barter exchanges items without Coin or GROW payment. Player-service payments are transfers, not Coin sinks unless a contract explicitly deducts and removes a fee.
 
-See [market security](teknis/marketplace.md) and [contract reference](teknis/contract-api.md).
+See [market security](gno/marketplace.md) and [contract reference](gno/contract-api.md).
 
 ## Profession balance
 
@@ -79,7 +79,7 @@ The design target is comparable sustainable net Coin earnings across all four pr
 
 Balance is evaluated using completed sales, consumed inputs, character needs, maintenance, equipment wear, production capacity, waiting time and demand. Unsold inventory and one-time starter grants are not recurring earnings.
 
-The V0.1.5.5 candidate has passed the defined healthy and maintained 60-minute reference comparisons at 20 and 100 Coin, with maximum deviation from the median below 10%. Nine NPC-priced crops pass the selected single-plot comparison. Severe degradation, short sessions, hypothetical market shocks, actual demand and full production chains remain unresolved. This is model evidence, not a completed equal-income live gameplay benchmark. See the [detailed economy policy and test evidence](teknis/economy.md).
+The V0.1.5.5 candidate has passed the defined healthy and maintained 60-minute reference comparisons at 20 and 100 Coin, with maximum deviation from the median below 10%. Nine NPC-priced crops pass the selected single-plot comparison. Severe degradation, short sessions, hypothetical market shocks, actual demand and full production chains remain unresolved. This is model evidence, not a completed equal-income live gameplay benchmark. See the [detailed economy policy and test evidence](gno/economy.md).
 
 Before revised economic terms are activated, the project will evaluate profession-specific production loops, player-market demand, limited NPC fallback, adverse input prices and low sell-through scenarios.
 
@@ -108,4 +108,4 @@ This page describes gameplay and economic design, not a promise of earnings, tok
 
 ### Candidate fallback policy
 
-The current development candidate applies a 240 Coin gross limit per wallet per UTC day across NPC commodity and Cafe sales, 12 general purchase units, four separate paid Farmer fertilizer purchases, 28 Farmer sale units or 12 for other professions. Cafe NPC revenue is limited to 60 Coin and six services per owner; the aggregate daily ceiling scales as max(240, registered farms × 60). Player-to-player transfers do not consume NPC quotas. These limits are not automatic grants or a global supply cap. The policy is not live. See [current prices, care rules, validation results and remaining gates](teknis/economy.md) and [candidate implementation](../contracts/gno/modules/economy/npc.gno).
+The current development candidate applies a 240 Coin gross limit per wallet per UTC day across NPC commodity and Cafe sales, 12 general purchase units, four separate paid Farmer fertilizer purchases, 28 Farmer sale units or 12 for other professions. Cafe NPC revenue is limited to 60 Coin and six services per owner; the aggregate daily ceiling scales as max(240, registered farms × 60). Player-to-player transfers do not consume NPC quotas. These limits are not automatic grants or a global supply cap. The policy is not live. See [current prices, care rules, validation results and remaining gates](gno/economy.md) and [candidate implementation](../contracts/gno/modules/economy/npc.gno).

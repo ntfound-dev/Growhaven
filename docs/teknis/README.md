@@ -32,6 +32,7 @@ Start with the system overview, then use the domain references for exact release
 - [Deployment](deployment.md)
 - [Migration and release compatibility](migration.md): historical inventory, reconciliation, token identity and cutover gates
 - [Android architecture proposal](android.md)
+- [Stellar testnet integration plan](stellar.md): proposed separate chain adapter and contract; not implemented
 - [Privacy and browser storage](../privacy.md)
 - [UI design rules](design.md)
 - [Visual implementation history](visual-history.md)

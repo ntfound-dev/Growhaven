@@ -4,7 +4,8 @@ Milestones are intentions, not guaranteed dates.
 
 | Phase | Exit criteria |
 | --- | --- |
-| Hackathon release | Audit exact candidate, verify testnet and mainnet, confirm wallet actions, publish demo |
+| Gno release | Preserve working testnet; defer mainnet until funding, support and independent review are sufficient |
+| Stellar Full Orbit prototype | Confirm eligibility/license, build and verify a Soroban testnet gameplay slice; publish reproducible evidence |
 | Economy | Validate recipes, needs, durability, NPC budgets, profession parity and stress cases |
 | Experience | Improve onboarding, mobile performance, recovery and marketplace flows |
 | Integration | Stable contract references, community updates and independent integration |
@@ -29,3 +30,7 @@ For eligible winners, the organizer's retention criteria are:
 Maintain working mainnet, at least one release or deployment per month, two public updates per month, a checkpoint form with demo and usage evidence, and adoption by at least one other project. Team-funded wallets are excluded from usage. These are criteria, not achieved metrics or guaranteed prizes.
 
 See [release evidence](teknis/current-status.md).
+
+## Stellar testnet direction
+
+Proposed addition to Growhaven, not replacement of Gno. See [Stellar integration plan](teknis/stellar.md). Event-specific contribution, source licensing and organizer eligibility must be clarified before submission. No real-value deployment, token duplication or migration is implied.

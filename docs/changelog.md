@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — Stellar testnet direction
+
+Recorded the owner's decision to defer Gno mainnet pending funding, support and independent security review; preserved the Gno reviewer guide and added a separate prospective Stellar Full Orbit section and integration plan. Existing-project eligibility and source-available license remain unresolved. No license, runtime, smart contract, deployment or submission changes.
+
 ## December 15, 2026 — documentation consistency review
 
 Reviewed the technical documentation entry points, selected relative links/heading anchors, historical versus current candidate wording, local commands against Makefile and recorded invariant count. Corrected stale V015 command references, clarified the dated economy analysis and canonical token boundary, and improved developer navigation. Full checkout was blocked by DNS in the execution environment, so full assembled API inventories, exhaustive repository link validation and visual Mermaid rendering remain unverified. No contract, game, wallet or workflow changes and no rerun of historical benchmarks.

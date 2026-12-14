@@ -85,6 +85,15 @@ The referral registration page also describes the builder-generated CreateCharac
 - [Original vesting and reserve custody](grow-vesting.md) — 12 exports
 - [Original Onyx presale governance and custody](grow-presale.md) — 18 exports
 
+## Original rewards and conversion
+
+- [Original seasonal rewards](grow-rewards.md) — 6 exports
+- [Original Merkle-sum reward claims](grow-reward-proof.md) — 3 exports
+- [Original premium entitlements and vault accounting](grow-premium.md) — 9 exports
+- [Historical vault-funded conversion](grow-legacy-conversion.md) — 5 exports
+- [Sponsor-funded Coin to GROW settlement](grow-funded-conversion.md) — 5 exports
+- [World Coin debit and legacy cosmetics](world-conversion.md) — 5 exports
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -97,4 +106,4 @@ The referral registration page also describes the builder-generated CreateCharac
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 456 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 489 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

@@ -87,7 +87,6 @@ export function outdoorWorkCommand(point,role){
 }
 
 const productionSpecs=Object.freeze([
- {role:"Chef",fixture:"teaShelter",id:"estate-drinks",label:"Drinks pavilion",kind:"brew",facility:"well",productionStation:"drink"},
  {role:"Craftsman",fixture:"timberShelter",id:"workshop-saw",label:"Outdoor sawmill",kind:"saw",facility:"workshop",productionStation:"saw",item:"plank",dx:2.1,dz:0,yaw:-Math.PI/2},
  {role:"Craftsman",fixture:"forgeShelter",id:"workshop-forge",label:"Outdoor forge",kind:"forge",facility:"workshop",productionStation:"forge",item:"ironIngot"}
 ]);
@@ -102,7 +101,7 @@ export function estateRecipeAt(item,recipe,point,available=[]){
 
 // Compact map labels follow placed, usable points rather than speculative scenery.
 export function outdoorMapMarkers(points){
- const labels={"estate-water":["Well",0x648c9b],"estate-drinks":["Drinks",0xb3845d],"estate-timber":["Timber",0x8c744e],"workshop-saw":["Sawmill",0x8c744e],"workshop-forge":["Forge",0x9c6550],"estate-pantry":["Pantry",0xb3845d],"workshop-storage":["Storage",0x8c744e],"workshop-pickup":["Pickup",0x677e88]};
+ const labels={"estate-water":["Well",0x648c9b],"estate-timber":["Timber",0x8c744e],"workshop-saw":["Sawmill",0x8c744e],"workshop-forge":["Forge",0x9c6550],"estate-pantry":["Pantry",0xb3845d],"workshop-storage":["Storage",0x8c744e],"workshop-pickup":["Pickup",0x677e88]};
  return points.flatMap(p=>{const item=labels[p.id];return item&&Number.isFinite(p.x)&&Number.isFinite(p.z)?[{id:p.id,name:p.label,label:item[0],x:p.x,z:p.z,color:"#"+item[1].toString(16).padStart(6,"0")}]:[];});
 }
 

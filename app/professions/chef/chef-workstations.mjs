@@ -19,6 +19,7 @@ export function chefWorkstation(id) {
  if(Object.hasOwn(fixedStations,id))return fixedStations[id];
  const shelf=/^shelf([0-3])$/.exec(id);
  if(shelf)return freeze({id,title:"Pantry shelf "+(Number(shelf[1])+1),kind:"storage"});
+ if(id.startsWith("garden-"))return freeze({id,title:"Garden Dining",kind:"dining",outdoor:true});
  if(/^(?:dining|terrace)\d+-(?:-1|1)$/.test(id)){const outdoor=id.startsWith("terrace");return freeze({id,title:outdoor?"Terrace dining":"Dining table",kind:"dining",outdoor});}
  return null;
 }

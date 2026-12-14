@@ -1,6 +1,7 @@
 import {mountPlayerSettings} from "./player-settings.mjs";
 import {mountAdventureBag} from "../player/adventure-inventory.mjs";
 import {marketArt} from "../market/market-art.mjs";
+import {renderProfessionTutorial} from "./profession-tutorial.mjs";
 
 // The handbook only arranges existing game actions. Wallet and item mutations
 // remain in their respective controllers.
@@ -27,6 +28,8 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
  dialog.innerHTML='<header><h2 id="farm-adventure-title">Inventory</h2><button type="button" data-close aria-label="Close menu">×</button></header><section class="adventure-page" data-farm-page="inventory"><div class="adventure-bag" data-farm-bag></div><button type="button" class="game-secondary" data-open-equipment>Equipment &amp; wardrobe</button></section><section class="adventure-page" data-farm-page="character" hidden><div class="adventure-character"><div class="character-nameplate"><strong data-character-name>Your character</strong><p data-character-role>—</p></div><div class="character-stage"><img data-character-portrait hidden alt=""><span data-character-placeholder>Character unavailable</span></div><small data-character-status></small><div data-character-needs></div><button type="button" class="game-secondary" data-character-wardrobe>Open Wardrobe</button></div></section>';
  doc.body.append(dialog);
  const q=s=>dialog.querySelector(s),bag=mountAdventureBag(q("[data-farm-bag]"));
+ const guidePage=make("section","adventure-page");guidePage.dataset.farmPage="guide";guidePage.hidden=true;
+ const guideRoot=make("div","profession-guide");guidePage.append(guideRoot);dialog.append(guidePage);
  q("[data-close]").onclick=()=>dialog.close();
  function profileView(){
   const s=getSession(),candidate=s?.profile??s?.displayProfile;
@@ -51,13 +54,14 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
   q("[data-character-wardrobe]").disabled=!s?.profile||!!s.pending||!!s.busy;
  }
  function openPage(page){
-  collapse();onOpen();el("farm-adventure-title").textContent=({inventory:"Inventory",character:"Character",wallet:"Wallet",settings:"Settings"})[page];
+  collapse();onOpen();el("farm-adventure-title").textContent=({inventory:"Inventory",character:"Character",wallet:"Wallet",settings:"Settings",guide:"Tutorial"})[page];
   for(const p of dialog.querySelectorAll("[data-farm-page]"))p.hidden=p.dataset.farmPage!==page;
   if(page==="inventory"){const {s,profile}=profileView();bag.reset();bag.render(profile,{stale:!s?.profile&&!!profile});}
   else if(page==="character")paintCharacter();
+  else if(page==="guide")renderProfessionTutorial(guideRoot,getWorkspace()==="rancher"?"Rancher":"Farmer",doc);
   dialog.showModal();dialog.scrollTop=0;
  }
- mode.append(button("farm-handbook-bag","Inventory",()=>openPage("inventory")),button("farm-handbook-character","Character",()=>openPage("character")));
+ mode.append(button("farm-handbook-guide","Tutorial",()=>openPage("guide")),button("farm-handbook-bag","Inventory",()=>openPage("inventory")),button("farm-handbook-character","Character",()=>openPage("character")));
  function openEquipment(wardrobeOnly=false){
   dialog.close();
   if(openBag()&&wardrobeOnly){const wardrobe=el("game-wardrobe-v015");if(wardrobe&&!wardrobe.hidden){wardrobe.open=true;wardrobe.scrollIntoView({block:"nearest"});}}

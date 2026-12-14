@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {releaseVersion,releaseRealm,releaseMode,releaseHome,releaseFarm,releaseVillage,professionEntryV013} from "../../../app/chain/release-route.mjs";
 import {WORLD_V012_REALM,WORLD_V013_REALM} from "../../../app/chain/gno-rpc.mjs";
 import {estateURL} from "../../../app/world/profession-estates.mjs";
@@ -27,4 +28,13 @@ test("V013 sends each chain-confirmed profession to its own work area",()=>{
  assert.equal(professionEntryV013({...profile("Chef"),starter:{state:"AVAILABLE",role:"Chef"}}),null);
  assert.equal(professionEntryV013({...profile("Chef"),snapshot:{claimed:false}}),null);
  assert.equal(professionEntryV013({...profile("Chef"),inventory:{claimed:false,role:"Chef"}}),null);
+});
+
+test("V013 keeps the contract milestone out of registration and inside the game",()=>{
+ const onboarding=readFileSync(new URL("../../../app/pages/onboarding-v012.mjs",import.meta.url),"utf8");
+ const entry=readFileSync(new URL("../../../app/pages/play-entry.mjs",import.meta.url),"utf8");
+ assert.match(onboarding,/el\("tutorial"\)\.hidden=version==="v013"\|\|/);
+ assert.match(onboarding,/needsStarterMilestone/);
+ assert.match(onboarding,/professionEntryV013\(p\)/);
+ assert.match(entry,/professionEntryV013\(state\.profile\)/);
 });

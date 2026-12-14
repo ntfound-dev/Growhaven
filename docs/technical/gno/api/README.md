@@ -55,6 +55,19 @@ These pages document source-checked exports. Some pages cover all exports of an 
 - [GROW custom orders and custody](grow-orders.md) — 11 exports (complete source module)
 - [Settled GROW trade accounting](grow-trade-telemetry.md) — 1 exports (complete source module)
 
+## NFT ownership, marketplaces and wardrobe
+
+- [Productive NFT ownership and approvals](asset-nft.md) — 29 exports
+- [Tool NFT ownership, durability and Coin market](tool-nft.md) — 16 exports
+- [Property NFT rights and Coin market](property-nft.md) — 16 exports
+- [Farm cart NFT and logistics market](vehicle-nft.md) — 18 exports
+- [GROW NFT eligibility and delivery boundary](grow-nft-boundary.md) — 2 exports
+- [Cosmetic wardrobe and ownership](cosmetics.md) — 9 exports
+- [Fixed GROW packs and delivery eligibility](grow-packs.md) — 7 exports
+- [GROW NFT fixed-price marketplace](grow-nft-market.md) — 7 exports
+
+The pages above collectively cover every export in productive-nft.gno, cosmetics.gno and settlement/nft.gno; other NFT-related modules are documented separately.
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -67,4 +80,4 @@ These pages document source-checked exports. Some pages cover all exports of an 
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 290 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 394 source exports. Other World, Market and original GROW modules still require this level of coverage. Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

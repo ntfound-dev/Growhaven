@@ -13,7 +13,7 @@ import {createVillageSession} from "../chain/village-session.mjs";
 export {createVillageSession};
 import {mountAutoSignPresentation} from "../ui/auto-sign-ui.mjs";
 import {renderEstateProduction} from "../world/estate-production-ui.mjs?rev=chef-workflow-6";
-import {chefWorkstation} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-5";
+import {chefWorkstation} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-6";
 import {createProfessionEquipmentReader,canReadEquipment} from "../chain/profession-equipment.mjs";
 import {usableEquipment} from "../world/profession-tool-scene.mjs";
 import {estateCanProduce} from "../world/profession-estates.mjs";

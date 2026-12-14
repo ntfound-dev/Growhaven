@@ -42,6 +42,7 @@ Public HTML entry points stay in the app root to preserve existing links. The sm
 | market/ | Order and NFT presentation, exchange forms, GROW and catalog metadata. |
 | player/ | Avatar appearance, profile, wardrobe and cosmetics. |
 | ui/ | Shared HUD, viewport, controls, notices, warehouse and graphics controls. |
+| ui/profession-tutorial.mjs | Role-specific first steps shown inside the game, not during registration. |
 | styles/ | Shared CSS, palette and feature-specific styles. |
 | chain/ | RPC reads, Adena, contract adapters, transaction recovery and session authorization. |
 | assets/ | Images, icons, NFT metadata and the generated browser SDK. |

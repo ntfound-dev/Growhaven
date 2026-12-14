@@ -11,7 +11,7 @@ import {parseGrowAmount,GROW_MAX} from "../chain/grow-contract.mjs";
 import {formatMicro} from "../chain/market-v012-reader.mjs";
 import {mountGameWardrobe} from "../player/game-wardrobe-v015.mjs";
 // Shared controls for Village and both profession estates. Presentation only.
-import {estateHudResources,renderResourceMetrics} from "../world/profession-resources.mjs?rev=chef-panel-first";
+import {estateHudState,renderResourceMetrics} from "../world/profession-resources.mjs?rev=player-identity";
 import {releaseHome} from "../chain/release-route.mjs";
 export const cameraSettings=(yaw,zoom,indoors=false)=>({yaw:indoors?0:yaw,zoom:clampCameraZoom(zoom,indoors)});
 
@@ -124,9 +124,10 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  function refresh(){
   const s=trading.state(),g=s.gameplay??{},inv=s.data?.inventory??s.displayData?.inventory;
   wardrobe.sync({scope:s.scope,height:s.data?.height,busy:s.busy,pending:!!s.pending});
-  const liveProfile=s.scope&&s.data?.account===s.scope.account?s.data:null,profile=liveProfile??s.lastKnownProfile,character=s.character??profile?.character,role=profile?.inventory?.claimed?profile.inventory.role:null;
+  const identityAccount=s.scope?.account??s.appearanceScope?.account,ownProfile=p=>identityAccount&&p?.account===identityAccount?p:null;
+  const liveProfile=ownProfile(s.data),profile=liveProfile??ownProfile(s.lastKnownProfile),character=s.character??profile?.character,role=profile?.inventory?.claimed?profile.inventory.role:null;
   el("village-menu-name").textContent=character?.username??"Your character";
-  el("village-menu-role").textContent=(role??"Profession not selected")+" · "+(estate?estate.title:"Public Village");
+  el("village-menu-role").textContent=(role??(identityAccount?"Profession unavailable":"Connect wallet"))+" · "+(estate?(role&&role!==estate.role?"Visiting ":"")+estate.title:"Public Village");
   el("village-profile-name").textContent=character?.username??"Your character";
   el("village-profile-role").textContent=role??"Profession not selected";
   const avatar=el("village-menu-avatar"),characterArt=el("adventure-character-art");
@@ -147,7 +148,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   el("village-menu-connect").hidden=!!s.scope;el("village-menu-connect").disabled=!!s.busy||!!s.pending;
   el("village-menu-wallet-review").hidden=!s.pending;
   el("village-menu-coins").textContent=profile?.inventory?.claimed?String(profile.inventory.coins):"—";el("adventure-wallet-coin").textContent=el("village-menu-coins").textContent;
-  if(estate){const shown=s.pending&&s.displayData?.account===s.scope?.account?s.displayData:liveProfile;renderResourceMetrics(resourceCells,estateHudResources(shown,estate.role));}
+  if(estate){const hud=estateHudState(s,estate.role);renderResourceMetrics(resourceCells,hud.metrics);resources.title=hud.stale?"Last verified profession. Balances unavailable.":hud.role?hud.role+" inventory":identityAccount?"Waiting for player profile":"Connect your wallet to view your inventory";resources.setAttribute("aria-label",resources.title);}
   const trigger=el("village-session-toggle");trigger.dataset.active=String(!!g.active);trigger.setAttribute("aria-label",g.active?"Auto-sign active":"Auto-sign");
   el("village-session-connect").hidden=!!s.scope;
   el("village-session-connect").disabled=!!s.busy||!!s.pending;

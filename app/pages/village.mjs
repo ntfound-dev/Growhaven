@@ -32,7 +32,7 @@ import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-en
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {mountGrowExchange} from "../market/market-v012.mjs";
 import {buildVillageFountain} from "../village/village-fountain.mjs";
-import {mountVillageHUD} from "../village/village-hud.mjs?rev=chef-panel-first";
+import {mountVillageHUD} from "../village/village-hud.mjs?rev=player-identity";
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
 import {professionScene,estateURL,estateCanProduce,gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs?rev=general-market-v2";
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "../world/estate-home-motion.mjs";
@@ -46,7 +46,7 @@ import {createWorldWallet} from "../chain/world-wallet.mjs";
 import {createAdena} from "../chain/adena.mjs";
 import {worldCall} from "../chain/world-contract.mjs";
 import {createRpc,WORLD_FULL_REALM,WORLD_V012_REALM,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
-import {mountVillageTrade,createVillageSession} from "../village/village-trade.mjs?rev=chef-panel-clarity";
+import {mountVillageTrade,createVillageSession} from "../village/village-trade.mjs?rev=player-identity";
 import {buildProfessionToolRack} from "../world/profession-tool-scene.mjs";
 import {mountTownFeed} from "../village/town-feed.mjs";
 import {createWorldReader} from "../chain/world-reader.mjs";

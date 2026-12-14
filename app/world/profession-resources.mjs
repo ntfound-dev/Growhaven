@@ -27,6 +27,19 @@ export function estateHudResources(profile,estateRole){
  if(["Rancher","Chef","Craftsman"].includes(role))return professionResources(role,true,inv,role===estateRole?profile?.business?.stock:{});
  return professionResources(estateRole,false);
 }
+// Scope the HUD to the connected identity; never infer a connected player's
+// profession from the estate or display old balances as current balances.
+export function estateHudState(state,estateRole){
+ const account=state.scope?.account??state.appearanceScope?.account;
+ const own=profile=>account&&profile?.account===account?profile:null;
+ const live=own(state.data),pending=state.pending?own(state.displayData):null;
+ const current=pending??live,cached=own(state.lastKnownProfile);
+ const profile=current??cached;
+ const role=profile?.inventory?.claimed?profile.inventory.role:null;
+ const known=["Farmer","Rancher","Chef","Craftsman"].includes(role);
+ const metrics=known?estateHudResources(profile,estateRole):account?[metric("Coin","coins"),metric("Items","seed"),metric("Products","tool")]:estateHudResources(null,estateRole);
+ return {role:known?role:null,stale:!current&&!!cached,metrics:current&&known?metrics:metrics.map(row=>({...row,value:"—"}))};
+}
 export function renderResourceMetrics(cells,metrics){
  metrics.forEach(({label,art,value},i)=>{
   const cell=cells[i];if(!cell)return;

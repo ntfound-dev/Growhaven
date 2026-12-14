@@ -1,5 +1,7 @@
 # Developer integration guide
 
+For practical task-oriented examples, see [developer tutorials](guides/README.md).
+
 Source baseline: [1b4b443](https://github.com/ntfound-dev/Growhaven/commit/1b4b4432144edac80ddc5503075f312f635afb11). This guide uses the existing browser ES modules from the Growhaven repository. They are internal integration adapters, not a separately published or semver-stable Growhaven SDK. The npm package is private. Examples are source-reviewed and illustrative; no live RPC, wallet approval or transaction was performed for this documentation update.
 
 ## Network and release selection

@@ -12,6 +12,7 @@ Start with the system overview, then use the domain references for exact release
 - [Security model and invariants](security.md): permissions, custody, threats and release checklist
 - [Module invariants and verification](invariants.md): property IDs, source guards, test evidence and unresolved coverage
 - [Developer integration guide](integration.md): actual RPC, browser adapters, wallet, receipts and external integration boundaries
+- [Developer tutorials](guides/README.md): scenario-based read, production, payment and verification examples
 - [Wallet and auto-sign](wallet-autosign.md)
 - [Multiplayer and chat](multiplayer.md)
 - [Player identity and social accounts](social-accounts.md)

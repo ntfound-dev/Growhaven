@@ -13,3 +13,6 @@ export function workshopStockGroup(station,point){
 export function workshopJobHere(station,job,catalog,point,available){
  return !!job?.ready&&workshopRecipeAt(station,job.item,catalog[job.item],point,available);
 }
+
+// A wood trip produces two units. Cooldown remains authoritative on-chain.
+export function canGatherTimber(business){return Number.isSafeInteger(business?.capacity)&&Number.isSafeInteger(business?.used)&&business.used>=0&&business.capacity-business.used>=2;}

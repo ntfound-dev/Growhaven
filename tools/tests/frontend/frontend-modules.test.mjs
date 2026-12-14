@@ -427,3 +427,13 @@ test("general market has six departments and a walkable entrance and central ais
 test("market department filters overlap without altering trade permissions",()=>{assert.equal(MARKET_DEPARTMENTS.length,5);for(const [item,group] of [["seed","farmer"],["corn","rancher"],["corn","chef"],["stone","craftsman"],["bread","daily"],["mineralWater","daily"]])assert.equal(inMarketDepartment(item,group),true);assert.equal(inMarketDepartment("stone","daily"),false);assert.equal(inMarketDepartment("unknown","all"),true);});
 
 test("market arcade has seven structural arches and six separately dressed stalls",()=>{const ctx=sceneFixture(),s=marketStation({id:"market"},2.4),h=marketRoom(s),g=ctx.group(h.x,h.z),obstacles=[];const hall=buildMarketHall({...ctx,g,station:s,scale:2.4,roof:createGableRoof(ctx.T,ctx.mesh),obstacles});let arches=0;g.traverse(n=>{if(n.name==="market-arch"){arches++;assert.equal(n.geometry.type,"ExtrudeGeometry");}});assert.equal(arches,7);assert.ok(g.getObjectByName("market-entrance-gable"));assert.equal(hall.architecture,"arcade-market");assert.deepEqual(hall.stalls.map(p=>p.name),MARKET_STALLS.map(s=>"market-stall-"+s.id));for(const p of hall.stalls){const normal=new ctx.T.Vector3(0,0,1).applyQuaternion(p.quaternion);assert.ok(normal.x*p.position.x<0);}assert.deepEqual(obstacles,marketCollision(h));});
+
+
+test("pickup separates ready work and never offers unfinished or blocked collection",()=>{
+ const rows=[],calls=[],headings=[];
+ const jobs=[{item:"parts",ready:10},{item:"plank",ready:100},{item:"fence",ready:0}];
+ renderWorkshopPickup({jobs,tile:(...a)=>rows.push(a),now:20,button:(label,onclick,disabled)=>({label,onclick,disabled}),atStation:()=>"pickup",isAtRoom:()=>true,room:"workshop",submit:c=>calls.push(c),role:"Craftsman",d:{},locked:false,isNFT:()=>false,b:{used:20,capacity:20},line(){},heading:t=>headings.push(t),showChoice(){}});
+ assert.deepEqual(headings,["Ready to collect","In production"]);
+ assert.equal(rows.length,2);assert.equal(rows[0][0],"parts");assert.equal(rows[0][2].disabled,true);rows[0][2].onclick();assert.equal(calls.length,0);
+ assert.equal(rows[1][0],"plank");assert.equal(rows[1][2],null);
+});

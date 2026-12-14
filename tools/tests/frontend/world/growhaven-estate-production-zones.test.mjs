@@ -32,3 +32,6 @@ test("workshop fixtures expose actual recipe responsibilities and unrelated jobs
  assert.equal(workshopStockGroup("storage",null),"Finished goods");
  assert.equal(workshopStockGroup("storage",{label:"Material warehouse"}),"Materials & components");
 });
+
+import {canGatherTimber} from "../../../../app/professions/craftsman/workshop-workstations.mjs";
+test("timber trip reserves room for both wood units",()=>{assert.equal(canGatherTimber({used:19,capacity:20}),false);assert.equal(canGatherTimber({used:18,capacity:20}),true);assert.equal(canGatherTimber(null),false);});

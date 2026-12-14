@@ -8,10 +8,10 @@ export function renderEstateManagement({doc,section,d,inv,role,view="all",locked
  const heading=text=>make("h3",text);
  const priceControl=(label,max,initial,onSave,min=0)=>{const row=make("div");row.className="estate-price-form";const field=make("label",label,row),input=make("input",undefined,field);input.type="number";input.min=String(min);input.max=String(max);input.step="1";input.value=initial===null?"":String(initial);input.placeholder=String(min)+"–"+max;input.disabled=locked;row.append(button("Save",()=>{const v=Number(input.value);if(!locked&&isAtRoom(room)&&input.value.trim()!==""&&Number.isInteger(v)&&v>=min&&v<=max)onSave(v);},locked));};
  const show=sectionId=>!chef||view==="all"||view===sectionId;
- if(!chef)heading("Workshop management");
+ if(!chef)heading("Capacity and facilities");
  const count=b?.facilities?.[role]?.length,rules=b?.rules;
  if(show("manage")&&Number.isInteger(count)&&rules){make("p",count+" / "+rules.maxFacility+" production stations");action("Upgrade facility · "+rules.facilityCost+" Coin",{action:"UpgradeFacility",args:[role]},b.primary!==role||count>=rules.maxFacility||inv.coins<rules.facilityCost);}
- if(!chef){heading("Coin repair service");make("p","Set the price for restoring up to 10 tool charges. Zero disables the Coin service. One part is consumed when a repair succeeds. Current price is not exposed by a standalone contract read.");priceControl("Repair price (Coin)",100,null,v=>submit({action:"SetWorkshopRepairPrice",args:[v]}));make("p","Publish GROW repair offers separately at the player marketplace.");return;}
+ if(!chef){if(Number.isSafeInteger(b?.capacity)&&rules){make("p","Warehouse: "+b.used+" / "+b.capacity);action("Upgrade storage · "+rules.warehouseCost+" Coin",{action:"UpgradeWarehouse",args:[]},b.capacity>=rules.maxWarehouse||inv.coins<rules.warehouseCost);}heading("Repair service");make("p","Restore up to 10 tool charges using 1 part. Set zero to close the service. Current price unavailable.");priceControl("Repair price (Coin)",100,null,v=>submit({action:"SetWorkshopRepairPrice",args:[v]}));make("p","GROW repair offers are managed at the player marketplace.");return;}
  if(!services?.state){make("p","Cafe state unavailable. Sync your bag.");return;}
  const {state,menu,queue,demand,installations}=services;
  make("p",(state.open?"Open":"Closed")+" · Reputation "+state.reputation+"/100");

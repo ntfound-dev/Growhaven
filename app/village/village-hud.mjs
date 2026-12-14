@@ -77,6 +77,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  const resources=el("estate-resource-hud");
  resources.hidden=!full||!estate;
  const resourceCells=resources.querySelectorAll(".estate-resource");
+ const professionBadge=doc.createElement("span");professionBadge.id="village-profession-badge";professionBadge.hidden=true;
  const nextHint=el("village-next-hint"),hintKey="growhaven:quest-board-visited:"+(release??"legacy");
  let questVisited=false;
  try{questVisited=doc.defaultView?.sessionStorage?.getItem(hintKey)==="1";}catch{/* Storage may be unavailable. */}
@@ -93,7 +94,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   leftToggle.id="village-location-toggle";rightToggle.id="village-resource-toggle";
   leftToggle.className=rightToggle.className="farm-hud-disclosure";header.id="village-location-readout";toolbar.id="village-right-tools";
   header.querySelector("h1").textContent=estate?.title??"Public Village";
-  leftActions.append(menuButton,gate);left.append(leftToggle,header,leftActions);
+  leftActions.append(menuButton,gate);left.append(leftToggle,professionBadge,header,leftActions);
   right.append(rightToggle);if(estate)right.append(resources);right.append(toolbar);
   const map=el("village-map");
   root.classList.add("game-hud-row");root.append(left,right,map);
@@ -148,7 +149,8 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
   el("village-menu-connect").hidden=!!s.scope;el("village-menu-connect").disabled=!!s.busy||!!s.pending;
   el("village-menu-wallet-review").hidden=!s.pending;
   el("village-menu-coins").textContent=profile?.inventory?.claimed?String(profile.inventory.coins):"—";el("adventure-wallet-coin").textContent=el("village-menu-coins").textContent;
-  if(estate){const hud=estateHudState(s,estate.role);renderResourceMetrics(resourceCells,hud.metrics);resources.title=hud.stale?"Last verified profession. Balances unavailable.":hud.role?hud.role+" inventory":identityAccount?"Waiting for player profile":"Connect your wallet to view your inventory";resources.setAttribute("aria-label",resources.title);}
+  const identity=estateHudState(s,estate?.role);professionBadge.hidden=!full||!identity.role;professionBadge.textContent=identity.role??"";professionBadge.title=identity.stale?"Last verified profession":"Your profession";
+  if(estate){const hud=identity;renderResourceMetrics(resourceCells,hud.metrics);resources.title=hud.stale?"Last verified profession. Balances unavailable.":hud.role?hud.role+" inventory":identityAccount?"Waiting for player profile":"Connect your wallet to view your inventory";resources.setAttribute("aria-label",resources.title);}
   const trigger=el("village-session-toggle");trigger.dataset.active=String(!!g.active);trigger.setAttribute("aria-label",g.active?"Auto-sign active":"Auto-sign");
   el("village-session-connect").hidden=!!s.scope;
   el("village-session-connect").disabled=!!s.busy||!!s.pending;

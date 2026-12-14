@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[3]
 API = Path("docs/technical/gno/api")
 GUIDES = Path("docs/technical/gno/guides")
 SCANNER = ROOT / "tools/script/contracts/api-reference.go"
-# Existing partial coverage is explicit. This is not a target of 100% yet.
-MINIMUM = 489
+# Reviewed source reference floor; new exports also require documentation.
+MINIMUM = 580
 INDEX = re.compile(r"^- \[[^\]]+\]\(([^)]+\.md)\) — (\d+) (?:selected )?exports?\b(.*)$", re.M)
 SECTION = re.compile(r"^## ([A-Z][A-Za-z0-9_]*)\s*$\n\s*```go\s*\nfunc ([A-Z][A-Za-z0-9_]*[^\n]*)\n```[ \t]*\n(.*?)(?=^## |\Z)", re.M | re.S)
 SOURCE_LINK = re.compile(r"\]\(([^)\s]+\.gno)\)")
@@ -130,7 +130,7 @@ def check_links(root):
                     errors.append(f"{page.relative_to(root)}: missing anchor {target}")
     return count, errors
 
-def validate(root, source):
+def validate(root, source, require_complete=True):
     documented, full, errors = pages(root)
     all_keys = {(f, n) for f, functions in source.items() for n in functions}
     for (f, n), (signature, page) in documented.items():
@@ -140,6 +140,8 @@ def validate(root, source):
         elif tokens(actual) != tokens(signature):
             errors.append(f"{page}: signature drift for {f}:{n}; source={actual}")
     missing = all_keys - set(documented)
+    if require_complete and missing:
+        errors.append(f"full source coverage required: {len(missing)} uncovered exports")
     for f, n in sorted(missing):
         if f in full:
             errors.append(f"complete-module reference missing {f}:{n}")

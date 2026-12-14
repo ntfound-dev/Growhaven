@@ -34,7 +34,7 @@ class DocumentationTest(unittest.TestCase):
 
     def check(self):
         with patch.object(docs, "MINIMUM", 1):
-            return docs.validate(self.root, self.inventory)
+            return docs.validate(self.root, self.inventory, require_complete=False)
 
     def test_partial_coverage_and_formatting(self):
         documented, missing, links, errors = self.check()
@@ -42,6 +42,10 @@ class DocumentationTest(unittest.TestCase):
         self.assertEqual(missing, {(self.source, "Other")})
         self.assertGreater(links, 0)
         self.assertEqual(errors, [])
+
+    def test_full_coverage_required(self):
+        with patch.object(docs, "MINIMUM", 1):
+            self.assertTrue(any("full source coverage required" in e for e in docs.validate(self.root, self.inventory)[3]))
 
     def test_signature_drift(self):
         self.inventory[self.source]["Read"] = "Read(owner string) int"

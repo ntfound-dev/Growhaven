@@ -1,5 +1,5 @@
 import {renderChefPantry} from "../professions/chef/pantry-panel.mjs";
-import {chefWorkstation,chefRecipeStationLabel} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-5";
+import {chefWorkstation,chefRecipeStationLabel} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-6";
 import {renderWorkshopCatalogue,renderWorkshopPickup} from "../professions/craftsman/workshop-output-panel.mjs";
 import {partsBatch} from "../professions/craftsman/workshop-batch.mjs";
 import {renderEstateManagement} from "./estate-management-ui.mjs";

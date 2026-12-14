@@ -69,3 +69,22 @@ test("every in-café Chef interaction resolves to its own facility panel",()=>{
   assert.equal(cafeConfirmedMotion({action:"EatFood",args:["coffeeDrink"]}),"drink");
   assert.equal(cafeConfirmedMotion({action:"EatFood",args:["bread"]}),"eat");
  });
+
+import {createEstateHomeDoor,estateHomeDoorNearby} from "../../../../app/world/estate-home.mjs";
+import {blocked,roomWalls,doorPassable} from "../../../../app/world/rooms.mjs";
+test("both estate cottages have a real local door and safe collision",()=>{
+ for(const id of ["chef","craftsman"]){
+  const h=estateHomeRoom(estateDefinition(id).stations.find(s=>s.home)),hinge={rotation:{y:0}},door=createEstateHomeDoor(h,hinge),front=h.z+h.front,px=h.x;
+  assert.equal(estateHomeDoorNearby(h,px,front+1),true);
+  assert.equal(door.toggle(px,front+4),false);
+  assert.equal(blocked(px,front,[...roomWalls(h),...door.update(px,front+1,0)],.44),true);
+  assert.equal(door.toggle(px,front+1),true);
+  assert.equal(blocked(px,front,door.update(px,front+1,.1),.44),true);
+  const open=door.update(px,front+1,.5);
+  assert.equal(doorPassable(h.progress),true);assert.equal(hinge.rotation.y,Math.PI/2);
+  assert.equal(blocked(px,front,[...roomWalls(h),...open],.44),false);
+  assert.equal(door.toggle(px,front-.1),false);
+  assert.equal(door.toggle(px,front+1),true);
+  assert.equal(blocked(px,front,door.update(px,front+1,.5),.44),true);
+ }
+});

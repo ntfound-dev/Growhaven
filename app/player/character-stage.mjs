@@ -3,12 +3,11 @@ import * as T from "three";
 import {buildFarmAvatarRig} from "./farm-avatar-rig.mjs";
 import {avatarStyle} from "./player-avatar.mjs";
 import {createSceneMeshes} from "../world/scene-meshes.mjs";
-import {createCharacterPortrait} from "./character-portrait.mjs";
 export function mountAvatarStage(root,{gender="male",reduced=false,onAvailability=()=>{}}={}){
  let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});}catch{return null;}
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;root.append(renderer.domElement);
- const canvas=renderer.domElement;canvas.classList.add("character-stage-canvas");const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,30),player=new T.Group(),{mat,box,mesh,ball}=createSceneMeshes(T);scene.add(player);
- const rig=buildFarmAvatarRig({T,player,avatar:avatarStyle(gender),box,mesh,ball,mat}),portraitRenderer=createCharacterPortrait(T,renderer);mesh(scene,new T.CylinderGeometry(.76,.86,.16,40),0x67564c,0,-.08,0);mesh(scene,new T.CylinderGeometry(.75,.75,.025,40),0xb99c70,0,.012,0);
+ const canvas=renderer.domElement,scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,30),player=new T.Group(),{mat,box,mesh,ball}=createSceneMeshes(T);scene.add(player);
+ const rig=buildFarmAvatarRig({T,player,avatar:avatarStyle(gender),box,mesh,ball,mat});mesh(scene,new T.CylinderGeometry(.76,.86,.16,40),0x67564c,0,-.08,0);mesh(scene,new T.CylinderGeometry(.75,.75,.025,40),0xb99c70,0,.012,0);
  scene.add(new T.HemisphereLight(0xffe7d3,0x65758d,2));const key=new T.DirectionalLight(0xffe6c6,2.6),fill=new T.DirectionalLight(0xb4c9ef,1.3);key.position.set(-3,4,5);fill.position.set(4,2,-3);scene.add(key,fill);
  let angle=0,target=0,distance=4.8,targetDistance=4.8,frame=0,last=0,time=0,visible=true,still=reduced,disposed=false,lost=false,drag=null;canvas.dataset.avatarFacing="front";
  canvas.dataset.avatar=gender;root.dataset.scene="ready";
@@ -26,5 +25,5 @@ export function mountAvatarStage(root,{gender="male",reduced=false,onAvailabilit
  function onRestored(){if(disposed)return;lost=false;root.dataset.scene="ready";resize();update();onAvailability(true);}
  canvas.addEventListener("webglcontextlost",onLost);canvas.addEventListener("webglcontextrestored",onRestored);
  const observer=new ResizeObserver(resize);observer.observe(root);document.addEventListener("visibilitychange",update);resize();update();
- return {renderPortrait(canvas,next){return portraitRenderer(canvas,next);},setGender(next){if(!["male","female"].includes(next)||canvas.dataset.avatar===next)return;rig.appearance(avatarStyle(next));canvas.dataset.avatar=next;if(visible)draw();},rotate,zoom,setVisible(next){if(visible!==next){visible=next;update();}},setReduced(next){still=next;update();},dispose(){if(disposed)return;disposed=true;stop();observer.disconnect();document.removeEventListener("visibilitychange",update);const g=new Set(),m=new Set();scene.traverse(o=>{if(o.geometry)g.add(o.geometry);if(o.material)m.add(o.material);});g.forEach(x=>x.dispose());m.forEach(x=>x.dispose());canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);renderer.dispose();renderer.forceContextLoss();canvas.remove();root.dataset.scene="fallback";}};
+ return {setGender(next){if(!["male","female"].includes(next)||canvas.dataset.avatar===next)return;rig.appearance(avatarStyle(next));canvas.dataset.avatar=next;if(visible)draw();},rotate,zoom,setVisible(next){if(visible!==next){visible=next;update();}},setReduced(next){still=next;update();},dispose(){if(disposed)return;disposed=true;stop();observer.disconnect();document.removeEventListener("visibilitychange",update);const g=new Set(),m=new Set();scene.traverse(o=>{if(o.geometry)g.add(o.geometry);if(o.material)m.add(o.material);});g.forEach(x=>x.dispose());m.forEach(x=>x.dispose());canvas.removeEventListener("webglcontextlost",onLost);canvas.removeEventListener("webglcontextrestored",onRestored);renderer.dispose();renderer.forceContextLoss();canvas.remove();root.dataset.scene="fallback";}};
 }

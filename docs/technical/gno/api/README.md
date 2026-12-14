@@ -110,6 +110,11 @@ The referral registration page also describes the builder-generated CreateCharac
 - [Farm balance, village visits and basic trade](village-base.md) — 7 exports (selected exports)
 - [Leisure, seasonal contributions and asset details](social-quests.md) — 5 exports (selected exports)
 
+## World accounting and inventory
+
+- [World accounting and compatibility business actions](world-economy.md) — 20 exports (selected exports)
+- [World read facades and legacy installations](world-inventory.md) — 17 exports (selected exports)
+
 ## Unified World V016 candidate
 
 - [Staking and deferred bonuses](staking.md) — 13 exports
@@ -122,4 +127,4 @@ The referral registration page also describes the builder-generated CreateCharac
 - [Investor rounds and vesting](investor.md) — 9 exports
 - [Adaptive seasonal emissions](adaptive-emission.md) — 5 exports
 
-Total: 543 source exports. Additional World and shared modules still require this level of coverage. See [automated validation and release inventories](../api-release-reference.md#automated-documentation-checks). Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).
+Total: 580 source exports. Source coverage is measured by the documentation validator; this index targets every nonlegacy, non-test source export. See [automated validation and release inventories](../api-release-reference.md#automated-documentation-checks). Native tests, assembled ABI inventories and live availability must be checked independently. [Back to Gno documentation](../README.md).

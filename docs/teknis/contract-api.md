@@ -373,6 +373,10 @@ func CompleteDailyNPCRequest(cur realm, expectedDay int64, item string)
 
 The read returns unclaimed or v1, day, item, quantity, NPC sale Coin, maximum normal reward, produced, traded, ready and claimed. The day key is Unix seconds divided by 86400 plus one. The write requires the actual owner, completed starter, existing profile and exact current day; the helper validates the daily request, production/trade evidence and applicable inventory and NPC rules. It records normal deferred reward eligibility and applies any eligible staking benefit. Sale proceeds and later reward redemption are distinct. An expired request or unmet guard fails rather than silently substituting another item.
 
+## Index and pagination reference
+
+See [persistent state and indexing](storage.md#pagination-contract) for cursor conventions, 25-record scan bounds, response formats and leaderboard rank queries. Consult [gas and capacity evidence](performance.md) for measured historical transactions; no fixed V016 gas schedule is claimed.
+
 ## Reference coverage and maintenance
 
 This is a curated function reference, not a complete generated ABI. For each future public entry, record signature, release, caller, parameters and units, prerequisites, state transitions, return format, failure conditions and signed test evidence. Compare assembled exports against documentation before authorizing new client calls. Do not copy V013 signatures or wire formats into V016 without checking the staged source.

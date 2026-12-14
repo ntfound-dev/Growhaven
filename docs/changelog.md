@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — storage and performance reference
+
+Documented private state, primary and secondary indexes, order-statistic AVL, referral and market pagination, reward retention and storage invariants. Consolidated historical measured gas/storage and index capacity with V016 simulation and explicit limits. No smart contract, tests, workflow, wallet or deployment changes.
+
 ## December 14, 2026 — engineering documentation
 
 Follow-up source review: documented the four profession production transitions, GROW listing and escrow order lifecycle, V016 catalog v2 and lamp NFT, daily NPC request and social HTTP operations. Corrected remaining historical staking wording and marked dated checkpoints. No execution or economic policy changed.

@@ -131,6 +131,10 @@ Journal pending requests before signing/broadcast. Never automatically resend a 
 
 The build uses pinned Three.js 0.170.0, ES modules and esbuild for the Gno browser SDK, outputs dist/app, and serves Three.js from the same deployment. Vercel routes root to /app/ and exposes serverless API endpoints. See [frontend](frontend.md), [backend](backend.md), [deployment](deployment.md) and [local development](local-development.md).
 
+## Persistent state
+
+See [storage and indexing](storage.md) for private record layout, key/index relationships, order-statistic AVL operations, pagination and deferred reward compaction. See [performance evidence](performance.md) for separate index, signed transaction and deployment measurements.
+
 ## Capacity and failure domains
 
 Index benchmarks of up to one million synthetic entries are not a simultaneous player test. The economy sensitivity model is not a chain throughput measurement. Presence uses five-second polling; documented public admission is 40 per room and the hackathon configuration was one room. At one million active sessions, polling alone would require about 200,000 requests per second; no such capacity is established. RPC, wallet, Redis and browser GPU have different limits. A Redis outage must not become an economic write; RPC unavailability must not fabricate chain state.

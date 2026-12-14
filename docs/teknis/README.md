@@ -4,6 +4,7 @@ Start with the system overview, then use the domain references for exact release
 
 ## Architecture and integration
 - [System architecture](architecture.md): topology, state ownership, transaction lifecycle and failure domains
+- [Persistent state and indexing](storage.md): farm records, AVL ranking, referral, pagination and deferred reward storage
 - [Frontend](frontend.md): scene controllers, modules and runtime lifecycle
 - [Backend and HTTP API](backend.md): routes, identity, Redis and operating boundaries
 - [Security model and invariants](security.md): permissions, custody, threats and release checklist
@@ -23,6 +24,7 @@ Start with the system overview, then use the domain references for exact release
 
 ## Operations and evidence
 - [Release status](current-status.md)
+- [Gas, storage and capacity evidence](performance.md): measured receipts, index tests and limitations
 - [Local development and testing](local-development.md)
 - [Deployment](deployment.md)
 - [Android architecture proposal](android.md)

@@ -34,6 +34,8 @@ Client and network inputs are untrusted. The blockchain is authoritative for eco
 
 These properties are a review checklist, not a formal proof. Review [unified rules](unified-contract.md), [economy](economy.md), [marketplace](marketplace.md) and [tokenomics](../tokenomics.md) for details.
 
+For state/index consistency, rank balancing, pagination, deferred entitlement retention and compaction, see [storage invariants ST01–ST10](storage.md#storage-invariants-and-maintenance). Those supplement the economic properties above and do not constitute a new formal proof.
+
 ## Threats and controls
 
 | Threat | Existing control / design | Remaining concern |

@@ -1,5 +1,5 @@
 import {renderChefPantry} from "../professions/chef/pantry-panel.mjs";
-import {chefWorkstation,chefRecipeStationLabel} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-3";
+import {chefWorkstation,chefRecipeStationLabel} from "../professions/chef/chef-workstations.mjs?rev=chef-workflow-4";
 import {renderWorkshopCatalogue,renderWorkshopPickup} from "../professions/craftsman/workshop-output-panel.mjs";
 import {partsBatch} from "../professions/craftsman/workshop-batch.mjs";
 import {renderEstateManagement} from "./estate-management-ui.mjs";
@@ -60,7 +60,11 @@ function renderChefWorkstation(options){
    for(const row of rows){const cell=make("div",undefined,"chef-need"),name=make("span",row.label),meter=doc.createElement("meter"),value=make("strong",row.value+"/100");meter.min=0;meter.max=100;meter.value=row.value;meter.setAttribute("aria-label",row.label);if(row.value<=25)cell.dataset.low="true";cell.append(name,meter,value);grid.append(cell);}
    needs.append(head,grid);section.append(needs);
   }
-  heading("Meals to enjoy");renderChefPantry({tab:"food",inv,heading,line,tile,button,isAtRoom,room:"well",submit,locked,choices,showChoice,section});line("Prepared drinks are available at the Coffee Machine.");return;
+  renderChefPantry({tab:"food",inv,heading,line,tile,button,isAtRoom,room:"well",submit,locked,choices,showChoice,section});line("Visit the Drinks Pavilion outside to prepare drinks.");return;
+ }
+ if(workstation.kind==="drinks"){
+  renderChefPantry({tab:"drinks",inv,heading,line,tile,button,isAtRoom,room:"well",submit,locked,choices,showChoice,section});
+  line("Prepare new drinks at the Drinks Pavilion outside.");return;
  }
  if(workstation.kind==="water"){
   heading("Recipe water");const amount=b.kitchenStock.stock?.water??b.stock?.water??0,next=b.kitchenStock.nextWater??0,wait=Math.max(0,next-now);

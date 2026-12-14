@@ -30,7 +30,7 @@ test("Chef appliances resolve to independent, role-specific panels",()=>{
  assert.deepEqual(chefWorkstation("stove0"),{id:"stove0",title:"Stove 1",kind:"recipe",station:"stove",slot:0});
  assert.equal(chefWorkstation("oven").station,"oven");
  assert.equal(chefWorkstation("prep").station,"prep");
- assert.equal(chefWorkstation("coffee").station,"drink");
+ assert.equal(chefWorkstation("coffee").kind,"drinks");
  assert.equal(chefWorkstation("sink").kind,"water");
  assert.equal(chefWorkstation("counter").kind,"service");
  assert.equal(chefWorkstation("fridge").kind,"pantry");
@@ -40,5 +40,6 @@ test("Chef appliances resolve to independent, role-specific panels",()=>{
  assert.equal(chefWorkstation("dining0--1").kind,"dining");
  assert.equal(chefWorkstation("estate-drinks").outdoor,true);
  assert.equal(chefRecipeStationLabel("prep"),"Prep table");
+ assert.equal(chefRecipeStationLabel("drink"),"Drinks Pavilion");
  assert.equal(chefWorkstation("unknown"),null);
 });

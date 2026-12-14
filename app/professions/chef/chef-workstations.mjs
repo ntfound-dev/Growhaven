@@ -2,12 +2,12 @@ const freeze = value => Object.freeze(value);
 const recipeStations = freeze({
  oven: freeze({id:"oven",title:"Oven",kind:"recipe",station:"oven"}),
  prep: freeze({id:"prep",title:"Prep table",kind:"recipe",station:"prep"}),
- coffee: freeze({id:"coffee",title:"Coffee machine",kind:"recipe",station:"drink"}),
  "estate-drinks": freeze({id:"estate-drinks",title:"Drinks pavilion",kind:"recipe",station:"drink",outdoor:true})
 });
 const fixedStations = freeze({
  sink: freeze({id:"sink",title:"Sink",kind:"water"}),
  counter: freeze({id:"counter",title:"Service counter",kind:"service"}),
+ coffee: freeze({id:"coffee",title:"Coffee machine",kind:"drinks"}),
  fridge: freeze({id:"fridge",title:"Refrigerator",kind:"pantry"}),
  "estate-pantry": freeze({id:"estate-pantry",title:"Outdoor pantry",kind:"pantry",outdoor:true}),
  crate: freeze({id:"crate",title:"Storage crates",kind:"storage"})
@@ -24,5 +24,5 @@ export function chefWorkstation(id){
  return null;
 }
 export function chefRecipeStationLabel(station){
- return ({stove:"Stove",oven:"Oven",prep:"Prep table",drink:"Coffee machine"})[station]??"another appliance";
+ return ({stove:"Stove",oven:"Oven",prep:"Prep table",drink:"Drinks Pavilion"})[station]??"another appliance";
 }

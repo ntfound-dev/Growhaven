@@ -109,8 +109,15 @@ test("All eight chairs and fourteen appliance approaches are reachable using act
  const previous=globalThis.document;
  const h=cityRoom(villageStations(true).find(s=>s.id==="well")),obstacles=roomWalls(h);
  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},strokeRect(){},fillText(){}})})};
- try{buildCafe({T,g:node(),box:node,cyl:node,mesh:node,rect,obstacles,h,counter:(x,z,w,d=.95)=>obstacles.push(rect(h.x+x,h.z+z,w,d))});}
+ let built;
+ try{built=buildCafe({T,g:node(),box:node,cyl:node,mesh:node,rect,obstacles,h,counter:(x,z,w,d=.95)=>obstacles.push(rect(h.x+x,h.z+z,w,d))});}
  finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+ assert.ok(built.door);assert.equal(built.door.leaves.length,2);assert.ok(built.doorMeshes.length>=12);
+ assert.ok(built.doorMeshes.every(m=>m.userData.facadeFade===true));
+ built.door.update(h.x,h.z+h.front,.5);assert.equal(h.progress,1);assert.equal(built.door.open,true);
+ assert.ok(Math.abs(built.door.leaves[0].hinge.rotation.y+Math.PI/2)<1e-8);
+ assert.ok(Math.abs(built.door.leaves[1].hinge.rotation.y-Math.PI/2)<1e-8);
+ built.door.update(h.x,h.z+h.front+8,.5);assert.equal(h.progress,0);assert.equal(built.door.open,false);
  const clear=(x,z)=>Math.abs(x)<26.4&&Math.abs(z)<26.4&&!blocked(x,z,obstacles,.38);
  const start={x:h.x,z:h.z},q=[[0,0]],seen=new Set(["0,0"]);
  for(let k=0;k<q.length;k++){const [i,j]=q[k];for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){

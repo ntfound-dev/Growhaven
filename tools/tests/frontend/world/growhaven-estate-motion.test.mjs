@@ -70,7 +70,8 @@ test("every in-café Chef interaction resolves to its own facility panel",()=>{
   assert.equal(cafeConfirmedMotion({action:"EatFood",args:["bread"]}),"eat");
  });
 
-import {createEstateHomeDoor,estateHomeDoorNearby} from "../../../../app/world/estate-home.mjs";
+import * as T from "three";
+import {buildEstateHome,createEstateHomeDoor,estateHomeDoorNearby} from "../../../../app/world/estate-home.mjs";
 import {blocked,roomWalls,doorPassable} from "../../../../app/world/rooms.mjs";
 test("both estate cottages have a real local door and safe collision",()=>{
  for(const id of ["chef","craftsman"]){

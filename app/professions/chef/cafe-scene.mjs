@@ -1,13 +1,15 @@
 import {CAFE_DINING,CAFE_TERRACE} from "../../village/village-layout.mjs?v=workshop44";
+import {doorStep} from "../../world/rooms.mjs";
 // Original low-poly cafe furniture and architectural details. All inventory
 // and recipes are owned by the existing World controller, not by these props.
 export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
- const {x,z,w,d,front,doorW}=h,exterior=[];
+ const {x,z,w,d,front,doorW}=h,exterior=[],doorMeshes=[],doorLeaves=[];
  const oak=0x9b6d45,dark=0x65442e,cream=0xf2e4cb,terracotta=0xb96c4e,blue=0x729397,brass=0xc6a05a,stone=0xb9b9ae;
  const b=(a,y,c,ww,hh,dd,col)=>box(g,a,y,c,ww,hh,dd,col);
  const cy=(a,y,c,rt,rb,hh,col,n=12)=>cyl(g,a,y,c,rt,rb,hh,col,n);
  const solid=(a,c,ww,dd)=>obstacles.push(rect(x+a,z+c,ww,dd));
  const ext=(...args)=>{const m=b(...args);exterior.push(m);return m;};
+ const doorPart=(parent,...args)=>{const m=box(parent,...args);if(m){m.userData??={};m.userData.facadeFade=true;doorMeshes.push(m);}return m;};
  // Timber facade, base plinth, mullioned windows and window boxes.
  for(const side of [-1,1]){
   const a=side*4.0;
@@ -32,6 +34,38 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
   ext(side*(w/2+.04),2.69,0,.20,.19,d+.36,dark);
   ext(side*(w/2-.08),.16,0,.15,.29,d,stone);
  }
+ // Double timber doors fill the existing entrance opening. They swing outward
+ // on approach, so the doorway remains clear for normal player movement.
+ const leafW=doorW/2-.07;
+ for(const side of [-1,1]){
+  const hinge=new T.Group();
+  hinge.name=side<0?"cafe-door-left-hinge":"cafe-door-right-hinge";
+  hinge.position.set(side*doorW/2,0,front+.20);
+  g.add(hinge);
+  const direction=side<0?1:-1,cx=direction*leafW/2;
+  doorPart(hinge,cx,1.13,0,leafW-.025,2.24,.14,0x63412e).name="cafe-door-leaf";
+  doorPart(hinge,cx,1.60,.083,leafW-.32,.57,.035,blue).name="cafe-door-glass";
+  for(const edge of [-1,1]){
+   doorPart(hinge,cx+edge*(leafW-.25)/2,1.60,.112,.055,.67,.045,brass);
+   doorPart(hinge,cx+edge*(leafW-.25)/2,.58,.112,.055,.78,.045,brass);
+  }
+  for(const y of [1.94,1.27])doorPart(hinge,cx,y,.112,leafW-.25,.06,.045,brass);
+  doorPart(hinge,cx,.58,.083,leafW-.32,.68,.035,0x80563a).name="cafe-door-lower-panel";
+  doorPart(hinge,cx+direction*(leafW-.16),1.12,.145,.075,.23,.07,brass);
+  doorPart(hinge,cx+direction*(leafW-.16),1.12,-.145,.075,.23,.07,brass);
+  doorLeaves.push({hinge,side});
+ }
+ h.progress=0;
+ const door={
+  get open(){return h.progress>=.97;},
+  update(px,pz,dt){
+   const approaching=Math.abs(px-x)<=doorW/2+1.2&&Math.abs(pz-(z+front))<=3.1;
+   h.progress=doorStep(h.progress,approaching,dt);
+   for(const {hinge,side} of doorLeaves)hinge.rotation.y=side*h.progress*Math.PI/2;
+   return h.progress;
+  },
+  leaves:doorLeaves
+ };
  // Interior dado and tile backsplash on the rear wall, never floating outside.
  b(0,.33,-d/2+.15,w-.26,.45,.10,oak);
  for(const a of [-3.2,3.2]){
@@ -198,5 +232,5 @@ export function buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter}){
   }
   return target;
  }
- return {exterior,effects};
+ return {exterior,effects,door,doorMeshes};
 }

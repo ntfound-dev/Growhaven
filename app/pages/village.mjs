@@ -36,7 +36,7 @@ import {mountVillageHUD} from "../village/village-hud.mjs?rev=profession-plaque"
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
 import {professionScene,estateURL,estateCanProduce,gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs?rev=general-market-v2";
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "../world/estate-home-motion.mjs";
-import {buildEstateHome,estateHomeDoorNearby} from "../world/estate-home.mjs?rev=working-door";
+import {buildEstateHome,estateHomeDoorNearby} from "../world/estate-home.mjs?rev=estate-doors-v2";
 import {mountEstatePaths} from "../world/estate-paths.mjs";
 import {buildEstateDecor} from "../world/estate-decor.mjs";
 import {batchEstateDecor} from "../world/estate-static-batches.mjs";
@@ -51,7 +51,7 @@ import {buildProfessionToolRack} from "../world/profession-tool-scene.mjs";
 import {mountTownFeed} from "../village/town-feed.mjs";
 import {createWorldReader} from "../chain/world-reader.mjs";
 import {villageDestination,cityRoom,canonicalVillageStation,cafeCourt,cafeCamera,workshopCourt,livestockCourt,PLAZA_RADIUS,villageMapCoordinate} from "../village/village-layout.mjs?rev=general-market-v2";
-import {buildCafe} from "../professions/chef/cafe-scene.mjs?v=village53";
+import {buildCafe} from "../professions/chef/cafe-scene.mjs?v=village54-doors";
 import {buildWorkshop,workshopInteractions,workshopMotion} from "../professions/craftsman/workshop-scene.mjs?v=village53";
 import {cafeInteractions,nearestCafeInteraction,cafeDuration,cafeConfirmedMotion,cafeProductionMotion,planCafeWalk,cafeSeatWalk} from "../professions/chef/cafe-interactions.mjs?v=chef-panel-clarity";
 import {rect,blocked,roomWalls,insideRoom} from "../world/rooms.mjs";
@@ -399,7 +399,7 @@ async function startScene(){
  function fenceLine(ax,az,bx,bz){const g=group(0,0),dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),n=Math.ceil(len/1.4);for(let i=0;i<=n;i++)box(g,ax+dx*i/n,.5,az+dz*i/n,.14,1,.14,wood);for(const y of [.32,.72]){const b=box(g,(ax+bx)/2,y,(az+bz)/2,len,.13,.12,trim);b.rotation.y=-Math.atan2(dz,dx);}obstacles.push(rect((ax+bx)/2,(az+bz)/2,Math.abs(dx)+.18,Math.abs(dz)+.18));}
  // Distinct districts: market hall, notice board, civic hall, rest garden, livestock exchange and farm arch.
  toggleHomeDoor=()=>!!homeDoorFocus?.door.toggle(avatar.position.x,avatar.position.z);
- const signs=[],facilityGroups=[],cityInteriors=[];let cafePoints=[],cafeEffects=null,workshopPoints=[],workshopEffects=null,homePoints=[],outdoorPoints=[];
+ const signs=[],facilityGroups=[],cityInteriors=[];let cafePoints=[],cafeEffects=null,cafeDoor=null,cafeDoorMeshes=[],workshopPoints=[],workshopEffects=null,homePoints=[],outdoorPoints=[];
  for(const s of STATIONS){
   const x=worldPos(s.x),z=worldPos(s.z),g=group(x,z);g.userData.stationId=s.id;facilityGroups.push(g);
   if(s.home){const interior=buildEstateHome({T,station:s,g,box,roof,rect,obstacles,chef:estate.role==="Chef"});homePoints=homeInteractionPoints(interior.h);cityInteriors.push(interior);signs.push({sprite:sign("Home",x,z+3.5,4.2,{timber:true,width:3}),x,z,interior});}
@@ -429,10 +429,10 @@ async function startScene(){
    obstacles.push(...roomWalls(h));
    const counter=(cx,cz,cw,cd=.95)=>{box(g,cx,.55,cz,cw-.08,1.1,cd-.1,wood);box(g,cx,1.15,cz,cw,.12,cd,trim);obstacles.push(rect(x+cx,z+cz,cw,cd));};
    let exterior=[];
-   if(cafe){const built=buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter});exterior=built.exterior;cafeEffects=built.effects;cafePoints=cafeInteractions(h);
+   if(cafe){const built=buildCafe({T,g,box,cyl,mesh,rect,obstacles,h,counter});exterior=built.exterior;cafeEffects=built.effects;cafeDoor=built.door;cafeDoorMeshes=built.doorMeshes;cafePoints=cafeInteractions(h);
    }else{const built=buildWorkshop({T,g,box,cyl,mesh,rect,obstacles,h,top});exterior=built.exterior;workshopEffects=built.effects;workshopPoints=workshopInteractions(h);}
    // Cafe walls remain present. Only the roof is cut away; the camera-facing facade fades.
-   const fadeMeshes=[...walls.filter(m=>m.position.z>front-.05),...exterior.filter(m=>m.position.z>front-.05)];
+   const fadeMeshes=[...walls.filter(m=>m.position.z>front-.05),...exterior.filter(m=>m.position.z>front-.05),...cafeDoorMeshes];
    for(const m of fadeMeshes){m.material=m.material.clone();m.userData.facadeFade=true;}
    const interior={id:s.id,h,top,ceiling,walls,exterior,fadeMeshes};cityInteriors.push(interior);signs.push({sprite:sign(s.name,x,z+front+.75,cafe?3.28:3.30,{timber:true,width:cafe?2.8:4.6}),x,z,interior});
   }else if(s.id==="ranch"){
@@ -845,6 +845,7 @@ async function startScene(){
   if(cafeMode&&Math.hypot(input.x,input.z)>.15){stopCafe();if(cafeMode?.kind==="sit")stopCafe();}
   const x=avatar.position.x,z=avatar.position.z,civic=cityInteriors.find(r=>r.id==="ranks");
   const home=cityInteriors.find(r=>r.id==="home");
+  cafeDoor?.update(x,z,dt);
   const doorBlocks=[...(civic?.updateDoor(x,z,dt)??[]),...(home?.door?.update(x,z,dt)??[])];
   const n=cafeMode?{x,z}:moveVillage(x,z,input.x*dt*5.5,input.z*dt*5.5,doorBlocks.length?[...obstacles,...doorBlocks]:obstacles,EDGE);
   if(civic){renderer.domElement.dataset.civicDoor=String(civic.h.progress);renderer.domElement.dataset.civicInside=String(insideRoom(civic.h,n.x,n.z));}

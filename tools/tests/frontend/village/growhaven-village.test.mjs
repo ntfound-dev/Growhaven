@@ -55,7 +55,7 @@ test("Café has four physical interaction zones and a clear central aisle",()=>{
  const s=villageStations(true).find(s=>s.id==="well"),h=cityRoom(s);
  assert.equal(cafeZone(h.x-3,h.z-3),"cook");assert.equal(cafeZone(h.x+3,h.z-3),"drinks");assert.equal(cafeZone(h.x+3,h.z+1),"stock");assert.equal(cafeZone(h.x,h.z+3),"food");
  for(let dz=-4;dz<h.front+.7;dz+=.2)assert.equal(blocked(h.x,h.z+dz,roomWalls(h),.38),false);
- const scene=file("app/pages/village.mjs"),art=file("app/professions/chef/cafe-scene.mjs");assert.match(scene,/trading.setCafeTab\(activeCafeZone\)/);assert.match(art,/WAREHOUSE/);assert.match(art,/KITCHEN/);
+ const scene=file("app/pages/village.mjs"),art=file("app/professions/chef/cafe-scene.mjs");assert.match(scene,/trading\.setChefStation\(cafeFocus\?\.id\?\?null\)/);assert.match(art,/WAREHOUSE/);assert.match(art,/KITCHEN/);
 });
 
 import {CAFE_DINING,CAFE_TERRACE} from "../../../../app/village/village-layout.mjs";

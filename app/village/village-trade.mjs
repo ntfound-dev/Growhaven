@@ -1,3 +1,4 @@
+import {tutorialReceiptTracker} from "../ui/tutorial-receipt.mjs";
 import {createVillageMarketPanel} from "../market/village-market-panel.mjs?rev=general-market";
 export {marketTabs} from "../market/village-market-panel.mjs";
 export {stationCommands} from "../market/station-commands.mjs";
@@ -25,6 +26,7 @@ import {renderWarehouse} from "../ui/warehouse-ui.mjs";
 import {marketArt} from "../market/market-art.mjs";
 export function mountVillageTrade({doc=document,session=createVillageSession(),full=false,v012=false,isAtRoom=()=>false,onChange=()=>{},onSettled=()=>{},onConfirmed=()=>{},onTutorialConfirmed=()=>{},onCafeOffers=()=>false,atWorkshopStation=()=>null,atChefStation=()=>null,atOutdoorProduction=()=>null,outdoorProduction=()=>[]}={}){
  const el=id=>doc.getElementById(id),root=el("village-trade"),body=el("village-trade-body");
+ const tutorialReceipts=tutorialReceiptTracker((command,receipt,scope,previousData)=>onTutorialConfirmed(command,receipt,previousData));
  let landView=false,collectionView=false,selectedAnimal="hen",selected=null,working=false,phase="",recoveryTimer=null,cafeTab="food",chefSlot=0,chefChoice=null,chefStation=null,workshopTab="craft",workshopStation=null,workshopSlot=0,workshopChoice=null;
  const cafePanelState={get cafeTab(){return cafeTab;},set cafeTab(v){cafeTab=v;},get chefSlot(){return chefSlot;},set chefSlot(v){chefSlot=v;}};
  const workshopPanelState={get workshopTab(){return workshopTab;},set workshopTab(v){workshopTab=v;},get workshopSlot(){return workshopSlot;},set workshopSlot(v){workshopSlot=v;},get workshopStation(){return workshopStation;}};
@@ -43,7 +45,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   const s=session.state();if(full&&landView&&selected?.id==="assets"&&s.data?.inventory.claimed&&!s.pending&&!s.land){try{await session.readLand();}catch{/* No write without an authoritative offer. */}}
   working=false;phase="";render();onChange();scheduleRecovery();
  }}
- function submit(command){return task(async()=>{const previousData=session.state().data;setPhase("approve","Approve in Adena…");try{const r=await session.submit(command);setPhase("confirm","Confirming trade & updating your bag…");if(!full){msg("Pending · check before another transaction.");return;}let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1200));receipt=await session.check();}msg(receipt.status==="confirmed"?(receipt.refreshFailed?"Trade complete. Sync to refresh your bag.":"Trade complete. Bag updated."):receipt.status==="failed"?"Trade could not be completed.":"Still confirming. Check your transaction.");if(receipt.status==="confirmed"){onConfirmed(command,previousData);marketPanel.confirmed(command);onTutorialConfirmed(command,receipt,previousData);}if(receipt.status!=="pending")onSettled();}catch(e){msg(session.state().pending?"Check your last trade in Adena before sending another.":e.message);}});}
+ function submit(command){return task(async()=>{const {data:previousData,scope}=session.state();setPhase("approve","Approve in Adena…");try{const r=await session.submit(command);tutorialReceipts.remember(command,scope,r,previousData);setPhase("confirm","Confirming trade & updating your bag…");if(!full){msg("Pending · check before another transaction.");return;}let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1200));receipt=await session.check();}msg(receipt.status==="confirmed"?(receipt.refreshFailed?"Trade complete. Sync to refresh your bag.":"Trade complete. Bag updated."):receipt.status==="failed"?"Trade could not be completed.":"Still confirming. Check your transaction.");if(receipt.status==="confirmed"){onConfirmed(command,previousData);marketPanel.confirmed(command);}tutorialReceipts.settle(receipt,session.state().scope);if(receipt.status!=="pending")onSettled();}catch(e){msg(session.state().pending?"Check your last trade in Adena before sending another.":e.message);}});}
  const itemName=item=>item==="seed"?"Wheat seeds":item.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,s=>s.toUpperCase()).replace(/ seed$/i," seeds");
  const stock=(inv,item)=>Number(inv[({seed:"seeds",cornSeed:"cornSeeds",vegetableSeed:"vegetableSeeds"})[item]??item]??0);
  const artFor=item=>{const img=doc.createElement("img");img.src=marketArt(item);img.alt="";img.width=72;img.height=66;img.decoding="async";img.className="market-art";return img;};
@@ -54,7 +56,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
   if(!full||working||s.busy||doc.hidden||!p||p.state==="request"&&!p.correlation)return;
   recoveryTimer=setTimeout(()=>{recoveryTimer=null;void task(async()=>{
    if(session.state().pending?.state==="request")await session.recover();
-   if(session.state().pending?.state==="hash"){const receipt=await session.check();if(receipt.status!=="pending"){msg(receipt.status==="confirmed"?(receipt.refreshFailed?"Trade complete. Sync your bag.":"Trade complete. Bag updated."):"Transaction failed. No retry sent.");onSettled();}}
+   if(session.state().pending?.state==="hash"){const receipt=await session.check();tutorialReceipts.settle(receipt,session.state().scope);if(receipt.status!=="pending"){msg(receipt.status==="confirmed"?(receipt.refreshFailed?"Trade complete. Sync your bag.":"Trade complete. Bag updated."):"Transaction failed. No retry sent.");onSettled();}}
   });},2500);
  }
  function openRecovery(){if(session.state().pending&&!el("village-recovery-dialog").open)el("village-recovery-dialog").showModal();}
@@ -158,7 +160,7 @@ export function mountVillageTrade({doc=document,session=createVillageSession(),f
  }
  const connect=(reportSession=false)=>task(async()=>{setPhase("connect","Checking Adena…");await session.connect();if(session.state().pending){msg("Browse while we check your last trade.");try{await session.preview();}catch{}}else msg("Ready to trade.");},reportSession);el("village-connect").onclick=()=>void connect();
  el("village-refresh").onclick=()=>void task(async()=>{await session.refresh();msg("World profile refreshed.");});
- el("village-receipt").onclick=()=>void task(async()=>{const r=await session.check();msg(r.status==="confirmed"?(r.refreshFailed?"Trade complete. Refresh your bag.":"Trade complete.") :r.status==="failed"?"Trade could not be completed.":"Still checking your trade.");if(r.status!=="pending")onSettled();});
+ el("village-receipt").onclick=()=>void task(async()=>{const r=await session.check();tutorialReceipts.settle(r,session.state().scope);msg(r.status==="confirmed"?(r.refreshFailed?"Trade complete. Refresh your bag.":"Trade complete.") :r.status==="failed"?"Trade could not be completed.":"Still checking your trade.");if(r.status!=="pending")onSettled();});
  el("village-header-review").onclick=openRecovery;el("village-wallet-hud").onclick=openRecovery;el("village-recovery-trigger").onclick=openRecovery;el("village-recovery-close").onclick=()=>el("village-recovery-dialog").close();el("village-review-check").onchange=()=>{el("village-reviewed").disabled=working||session.state().busy||!el("village-review-check").checked;};
  doc.addEventListener("visibilitychange",()=>{if(!doc.hidden)scheduleRecovery();});
  el("village-reviewed").onclick=()=>{

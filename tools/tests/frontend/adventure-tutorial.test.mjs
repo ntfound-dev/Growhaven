@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {legacyTutorialState,adventureContext,advanceAdventure,mountAdventureTutorial} from "../../../app/ui/adventure-tutorial.mjs";
+import {legacyTutorialState,adventureContext,advanceAdventure,mountAdventureTutorial,adventureReferenceRole} from "../../../app/ui/adventure-tutorial.mjs";
 const scope={chainId:"onyx-1",realm:"world",account:"owner"};
 const profile=role=>({account:"owner",snapshot:{claimed:true},inventory:{claimed:true,role},starter:{state:"CLAIMED",role},propertyId:1});
 test("legacy progress derives only from the actual harvest and sale milestones",()=>{
@@ -47,4 +47,10 @@ test("registered player opens journal directly, completion and skip hide tracker
  assert.equal(root.hidden,true);assert.equal(guide.open(),true);assert.equal(root.hidden,false);panel.children[4].children[2].onclick();assert.equal(root.hidden,true);
  assert.equal(guide.open(true),true);panel.children[4].children[0].onclick();assert.equal(root.hidden,true);assert.equal(guide.open(),true);assert.equal(root.hidden,false);
  current=null;assert.equal(guide.open(),false);assert.equal(root.hidden,true);
+});
+
+test("every profession uses its real work commands and same-account reference",()=>{
+ const flows={Farmer:["Plant","Water","Harvest"],Rancher:["FeedBeeColony","WaterBeeColony","CollectHoney"],Chef:["StartRecipe","FinishMeal","SetCafeOpen"],Craftsman:["GatherWood","StartCraft","FinishCraft"]};
+ for(const [role,actions] of Object.entries(flows)){let index=0;for(const action of actions){const cmd={action,args:action==="SetCafeOpen"?[true]:[]};assert.equal(advanceAdventure(role,index,cmd,{status:"pending"}),index);index=advanceAdventure(role,index,cmd,{status:"confirmed"});}assert.equal(index,3,role);assert.equal(adventureReferenceRole({scope,profile:profile(role)}),role);assert.equal(adventureReferenceRole({scope:{...scope,account:"visitor"},profile:profile(role)}),null);}
+ assert.equal(advanceAdventure("Rancher",1,{action:"CleanHive"},{status:"confirmed"}),2);
 });

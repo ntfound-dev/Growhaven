@@ -1,3 +1,4 @@
+import {tutorialReceiptTracker} from "../ui/tutorial-receipt.mjs";
 import {mountRpcStatus} from "../ui/rpc-status.mjs";
 import {isFullSceneRealm,isStarterSceneRealm} from "./scene-realm.mjs";
 import {mountAutoSignPresentation} from "../ui/auto-sign-ui.mjs";
@@ -78,6 +79,7 @@ export function wheatQuickBatch(session,index,now) {
 }
 export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,onTutorialConfirmed=()=>{},doc=document}) {
  const session=initialSession??createFarmSession(adapter);
+ const tutorialReceipts=tutorialReceiptTracker(onTutorialConfirmed);
  const el=id=>doc.getElementById(id);
  let working=false,lastError="",phase="",pendingRead=false,detailsTimer=null,sessionDialogUpdate=null;
  const state=()=>({...session.state(),busy:working||session.state().busy,lastError,phase});
@@ -134,17 +136,19 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  async function checkSubmitted(r){lastHash=r.hash;onMessage("Saving your progress…");if(!isFullSceneRealm(state().scope?.realm)){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}if(receipt.status==="failed")throw Error("Action could not be completed.");onMessage(receipt.status==="pending"?"Still saving. Check progress.":receipt.status==="confirmed"?(receipt.refreshFailed?"Saved. Refresh your farm.":"Farm updated!") : "Action could not be completed.");return receipt;}
  const act=(action,plot)=>task(async()=>{
   const delegated=session.isDelegated?.({action:action[0].toUpperCase()+action.slice(1)})===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Saving your progress…":"Confirm in Adena to continue.");
-  const scope=state().scope;const receipt=await checkSubmitted(await session.submit(action,plot));
-  if(receipt?.status==="confirmed")onTutorialConfirmed({action:action[0].toUpperCase()+action.slice(1)},receipt,scope);
+  const scope=state().scope;const result=await session.submit(action,plot);
+  tutorialReceipts.remember({action:action[0].toUpperCase()+action.slice(1)},scope,result);
+  const receipt=await checkSubmitted(result);tutorialReceipts.settle(receipt,state().scope);
  });
  const actCommand=(command,{onSubmitted,onConfirmed}={})=>task(async()=>{
   if(typeof session.submitCommand!=="function")throw Error("World actions are unavailable in Valley");
   if(isStarterSceneRealm(state().scope?.realm))assertFarmlandPlantCommand(state().profile,command);
   const delegated=session.isDelegated?.(command)===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":"Confirm in Adena to continue.");
   const scope=state().scope;const result=await session.submitCommand(command);
+  tutorialReceipts.remember(command,scope,result);
   // A returned hash is submission evidence, not final confirmation. Presentation only.
   if(result?.hash)onSubmitted?.(result);
-  const receipt=await checkSubmitted(result);if(receipt?.status==="confirmed"){onConfirmed?.(receipt);onTutorialConfirmed(command,receipt,scope);}
+  const receipt=await checkSubmitted(result);if(receipt?.status==="confirmed")onConfirmed?.(receipt);tutorialReceipts.settle(receipt,state().scope);
  });
  el("chain-switch").addEventListener("click",e=>{if(state().busy||state().pending){e.preventDefault();onMessage("Resolve your wallet request or check the transaction first.");}});
  doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){void refreshWhileAwaiting();scheduleDetails();}});
@@ -156,7 +160,7 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  if(hud)mountRpcStatus(hud,{onReconnect:()=>{const s=state();if(s.busy||s.pending)return;if(s.scope)void refresh();else if(s.stale&&typeof session.resume==="function")void task(()=>session.resume());}});
  el("chain-claim").onclick=()=>act("claim");
  el("chain-check").onclick=()=>task(async()=>{
-  const r=await session.check();
+  const r=await session.check();tutorialReceipts.settle(r,state().scope);
   onMessage(r.status==="pending"?"Still saving. Check progress.":r.status==="confirmed"?(r.refreshFailed?"Saved. Refresh your farm.":"Farm updated!"):"Action could not be completed.");
  });
  // Do not invoke onUpdate before the caller has assigned the controller.

@@ -1,4 +1,5 @@
-import {renderProfessionTutorial} from "../ui/profession-tutorial.mjs?v=guide-menu3";
+import {renderProfessionTutorial} from "../ui/profession-tutorial.mjs?v=guide-audit5";
+import {adventureReferenceRole} from "../ui/adventure-tutorial.mjs?v=guide-audit5";
 import {installHudVisibility} from "../ui/hud-visibility.mjs";
 import {mountRpcStatus} from "../ui/rpc-status.mjs";
 import {marketArt} from "../market/market-art.mjs";
@@ -61,9 +62,9 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  mountPlayerSettings(menu.querySelector('[data-menu-page="settings"]'));
  const inventoryView=mountAdventureBag(el("adventure-bag")),pages=[...menu.querySelectorAll("[data-menu-page]")];
  const guideButton=el("village-menu-guide-open"),guideRoot=el("village-profession-guide");
- if(guideButton)guideButton.hidden=!estate;
- if(estate&&guideRoot)renderProfessionTutorial(guideRoot,estate.role,doc);
- function selectMenu(page){if(page==="guide"&&openTutorial()){if(menu.open)menu.close();return;}menuPage=page;for(const p of pages)p.hidden=p.dataset.menuPage!==page;el("village-menu-title").textContent=({home:"Menu",wallet:"Wallet",character:"Character",inventory:"Inventory",community:"Community",settings:"Settings",guide:"Tutorial"})[page];menu.scrollTop=0;if(page==="guide"&&estate&&guideRoot)renderProfessionTutorial(guideRoot,estate.role,doc);if(page==="inventory"){inventoryView.reset();refresh();}if(page==="settings"){const graphics=el("graphics-menu");if(graphics)graphics.open=true;}if(page==="wallet"||page==="character")refresh();}
+ if(guideButton)guideButton.hidden=!v012;
+ const guideRole=()=>{const s=trading.state();return adventureReferenceRole({scope:s.scope,profile:s.data??s.displayData??s.lastKnownProfile});};
+ function selectMenu(page){if(page==="guide"&&openTutorial()){if(menu.open)menu.close();return;}menuPage=page;for(const p of pages)p.hidden=p.dataset.menuPage!==page;el("village-menu-title").textContent=({home:"Menu",wallet:"Wallet",character:"Character",inventory:"Inventory",community:"Community",settings:"Settings",guide:"Tutorial"})[page];menu.scrollTop=0;if(page==="guide"&&guideRoot)renderProfessionTutorial(guideRoot,guideRole(),doc);if(page==="inventory"){inventoryView.reset();refresh();}if(page==="settings"){const graphics=el("graphics-menu");if(graphics)graphics.open=true;}if(page==="wallet"||page==="character")refresh();}
  for(const b of menu.querySelectorAll("[data-menu-open]"))b.onclick=()=>selectMenu(b.dataset.menuOpen);
  for(const b of menu.querySelectorAll("[data-menu-back]"))b.onclick=()=>selectMenu("home");
  el("village-profile-link").href=releaseHome(release);

@@ -1,7 +1,8 @@
 import {mountPlayerSettings} from "./player-settings.mjs";
 import {mountAdventureBag} from "../player/adventure-inventory.mjs";
 import {marketArt} from "../market/market-art.mjs";
-import {renderProfessionTutorial} from "./profession-tutorial.mjs?v=guide-menu3";
+import {renderProfessionTutorial} from "./profession-tutorial.mjs?v=guide-audit5";
+import {adventureReferenceRole} from "./adventure-tutorial.mjs?v=guide-audit5";
 
 // The handbook only arranges existing game actions. Wallet and item mutations
 // remain in their respective controllers.
@@ -58,7 +59,7 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
   for(const p of dialog.querySelectorAll("[data-farm-page]"))p.hidden=p.dataset.farmPage!==page;
   if(page==="inventory"){const {s,profile}=profileView();bag.reset();bag.render(profile,{stale:!s?.profile&&!!profile});}
   else if(page==="character")paintCharacter();
-  else if(page==="guide"){const role=profileView().profile?.inventory?.role;renderProfessionTutorial(guideRoot,role||({starter:"Farmer",rancher:"Rancher",chef:"Chef",craftsman:"Craftsman"})[getWorkspace()]||"Farmer",doc);}
+  else if(page==="guide"){const {s,profile}=profileView();renderProfessionTutorial(guideRoot,adventureReferenceRole({scope:s?.scope,profile}),doc);}
   dialog.showModal();dialog.scrollTop=0;
  }
  mode.append(button("farm-handbook-guide","Tutorial",()=>{collapse();onOpen();if(!openTutorial())openPage("guide");}),button("farm-handbook-bag","Inventory",()=>openPage("inventory")),button("farm-handbook-character","Character",()=>openPage("character")));

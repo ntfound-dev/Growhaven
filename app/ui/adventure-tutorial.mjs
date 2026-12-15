@@ -8,8 +8,8 @@ const lessons=Object.freeze({
   step("Bring in the harvest","Wait until your crop is ready, then harvest. Visit the Market Hall to trade your produce.",["Harvest","HarvestBatch","HarvestCorn","HarvestVegetables","HarvestFarmerBatch","HarvestLandCrop","HarvestLandCropBatch","HarvestWheatWithStraw"])
  ]),
  Rancher:Object.freeze([
-  step("Feed your animals","Visit your own barn, chicken coop or apiary. Use the care panel to feed an animal or colony.",["FeedHen","FeedCow","FeedBatch","FeedLivestock","FeedBeeColony"]),
-  step("Care for your ranch","Supply water or clean an animal's area using its own care panel.",["WaterLivestock","CleanLivestock","CollectAnimalManure","CollectManure","FillLivestockWater","FillApiaryWater"]),
+  step("Feed your animals","Visit your barn, coop or apiary. Refill water and water thirsty animals first, then feed an animal or colony.",["FeedHen","FeedCow","FeedBatch","FeedLivestock","FeedBeeColony","SupplementBeeColony"]),
+  step("Care for your ranch","Supply water or clean an animal's area using its own care panel.",["WaterLivestock","CleanLivestock","CollectAnimalManure","CollectManure","FillLivestockWater","FillApiaryWater","WaterBeeColony","CleanHive"]),
   step("Collect your first product","Wait until production is ready and collect milk, eggs or honey. Trade surplus in the Village.",["CollectHen","CollectCow","CollectBatch","CollectHoney","CollectBeeswax"])
  ]),
  Chef:Object.freeze([
@@ -44,6 +44,7 @@ export function adventureContext({release,scope,profile,area}={}){
  if(({Farmer:"starter",Rancher:"rancher",Chef:"chef",Craftsman:"craftsman"})[role]!==area)return null;
  return {key:JSON.stringify(["growhaven-adventure-v1",scope.chainId,scope.realm,scope.account,role]),role};
 }
+export function adventureReferenceRole({scope,profile}={}){if(!scope?.account||profile?.account!==scope.account||profile.snapshot?.claimed!==true||profile.inventory?.claimed!==true)return null;const role=profile.inventory.role;return Object.hasOwn(lessons,role)?role:!role?"Starter":null;}
 export function advanceAdventure(role,index,command,receipt){
  const lesson=lessons[role]?.[index];
  return receipt?.status==="confirmed"&&lesson?.actions.includes(command?.action)&&!(command.action==="SetCafeOpen"&&command.args?.[0]!==true)?index+1:index;
@@ -79,7 +80,7 @@ export function mountAdventureTutorial(doc,{getContext}){
  const hide=make("button","","Close"),skip=make("button","","Skip guide"),restart=make("button","","Restart");for(const b of [hide,skip,restart])b.type="button";
  controls.append(skip,restart,hide);panel.append(heading,title,tip,list,controls);root.append(toggle,meter,panel);doc.body.append(root);
  let current=null,lastKey=null,record={index:0,skipped:false},expanded=false,active=false,signature="",memory=new Map();
- const load=key=>{try{const item=JSON.parse(win.localStorage.getItem(key));if(Number.isInteger(item?.index)&&item.index>=0&&item.index<=3&&typeof item.skipped==="boolean")return item;}catch{/* Optional local preferences. */}return memory.get(key)??{index:0,skipped:false};};
+ const load=key=>{if(memory.has(key))return {...memory.get(key)};try{const item=JSON.parse(win.localStorage.getItem(key));if(Number.isInteger(item?.index)&&item.index>=0&&item.index<=3&&typeof item.skipped==="boolean")return item;}catch{/* Optional local preferences. */}return memory.get(key)??{index:0,skipped:false};};
  const save=()=>{if(!current)return;memory.set(current.key,{...record});try{win.localStorage.setItem(current.key,JSON.stringify(record));}catch{/* Presentation only. */}};
  function render(){
   const next=getContext();if(!next){current=null;root.hidden=true;signature="";return;}

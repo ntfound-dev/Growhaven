@@ -12,7 +12,7 @@ test("each profession has its own practical tutorial",()=>{
   assert.equal(guide.steps.length,4);
   assert.ok(guide.intro.length>20);
  }
- assert.match(professionTutorial("Farmer").intro,/V0\.1\.3/);
+ assert.match(professionTutorial("Starter").intro,/unlock/);
  assert.match(professionTutorial("Farmer").steps.join(" "),/harvest.*sell/i);
  assert.match(professionTutorial("Rancher").steps.join(" "),/apiary/i);
  assert.match(professionTutorial("Chef").steps.join(" "),/recipe.*café/i);
@@ -34,7 +34,7 @@ test("tutorial renderer shows only the selected role and does not create game ac
  assert.equal(root.children[0].textContent,"Rancher tutorial");
  assert.match(root.children[2].children[0].textContent,/Ranch Gate/i);
  assert.equal(renderProfessionTutorial(root,"Unknown",doc),false);
- assert.equal(root.children.length,0);
+ assert.match(root.children[0].textContent,/Connect and sync/);
 });
 
 test("profession tutorials are available in farm and profession-estate menus",()=>{
@@ -43,8 +43,8 @@ test("profession tutorials are available in farm and profession-estate menus",()
  const html=readFileSync(new URL("../../../app/village.html",import.meta.url),"utf8");
  const css=readFileSync(new URL("../../../app/styles/village-menu-ui.css",import.meta.url),"utf8");
  const farmCss=readFileSync(new URL("../../../app/styles/farm-dock-ui.css",import.meta.url),"utf8");
- assert.match(farm,/renderProfessionTutorial\(guideRoot,role\|\|/);assert.match(farm,/if\(!openTutorial\(\)\)openPage\("guide"\)/);assert.match(village,/page==="guide"&&openTutorial\(\)/);
- assert.match(village,/renderProfessionTutorial\(guideRoot,estate\.role,doc\)/);
+ assert.match(farm,/renderProfessionTutorial\(guideRoot,adventureReferenceRole/);assert.match(farm,/if\(!openTutorial\(\)\)openPage\("guide"\)/);assert.match(village,/page==="guide"&&openTutorial\(\)/);
+ assert.match(village,/renderProfessionTutorial\(guideRoot,guideRole\(\),doc\)/);
  assert.match(html,/id="village-menu-guide-open"[^>]*data-menu-open="guide"/);
  assert.match(html,/data-menu-page="guide"/);
  assert.match(css,/\.profession-tutorial ol/);

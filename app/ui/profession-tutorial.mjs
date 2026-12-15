@@ -1,12 +1,17 @@
 const guides=Object.freeze({
+ Starter:Object.freeze({
+  title:"First adventure",
+  intro:"Harvest and sell your first wheat to unlock your permanent profession.",
+  steps:Object.freeze(["Plant wheat in the Starter Farm.","Water the wheat and harvest when ripe.","Sell your wheat at the Market Hall.","Choose a profession and claim its starter pack."])
+ }),
  Farmer:Object.freeze({
   title:"Farmer tutorial",
-  intro:"On the current V0.1.3 world, your first successful wheat harvest and sale unlocks profession selection.",
+  intro:"Grow crops on your own farmland and supply the village economy.",
   steps:Object.freeze([
    "Choose Wheat seeds and plant them in the Starter Farm plot.",
    "Water the crop and wait until it is ready to harvest.",
-   "Harvest the wheat, then sell it through the Village Market.",
-   "After choosing Farmer, claim the free Farmer starter pack and grow crops for the other professions."
+   "Harvest ripe crops and store or sell them through the Market Hall.",
+   "Refill your watering can and use your owned land and equipment to grow more crops."
   ])
  }),
  Rancher:Object.freeze({
@@ -14,7 +19,7 @@ const guides=Object.freeze({
   intro:"Your ranch supplies food and materials that other professions need.",
   steps:Object.freeze([
    "Use the Ranch Gate to enter your ranch and visit the cattle barn, chicken coop or apiary.",
-   "Feed and water your livestock or colonies; inspect their condition and keep their areas clean.",
+   "Refill the trough and water thirsty livestock before feeding; inspect health and cleanliness.",
    "Collect products when ready, including milk, eggs, honey and beeswax.",
    "Trade surplus products with the village and keep enough supplies for the next care cycle."
   ])
@@ -24,7 +29,7 @@ const guides=Object.freeze({
   intro:"Your kitchen turns ingredients from other professions into meals and drinks.",
   steps:Object.freeze([
    "Stock your pantry with ingredients from Farmers, Ranchers or the Market.",
-   "Open the kitchen, choose a recipe and an available production slot, then start cooking.",
+   "Approach the Prep Table, Stove, Oven or Drinks Counter, use Interact and choose a recipe.",
    "Collect finished meals or drinks when the production timer is complete.",
    "Set your café menu and prices, open the café and serve waiting customers."
   ])
@@ -49,7 +54,7 @@ export function renderProfessionTutorial(root,role,doc=root?.ownerDocument){
  if(!root||!doc)return false;
  root.replaceChildren();
  const guide=professionTutorial(role);
- if(!guide)return false;
+ if(!guide){root.className="profession-tutorial";const note=doc.createElement("p");note.textContent="Connect and sync your character to see your profession guide. Open your own work area for interactive objectives.";root.append(note);return false;}
  root.className="profession-tutorial";
  const heading=doc.createElement("h3");
  heading.textContent=guide.title;

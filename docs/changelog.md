@@ -1,5 +1,9 @@
 # Changelog
 
+## December 15, 2026 — software licensing
+
+Restored the MIT license for original software and associated documentation across the repository, including Gno and future Stellar code. Standalone original media and branding have separate terms in [ASSET-LICENSE.md](../ASSET-LICENSE.md). Prior grants and third-party licenses remain unaffected. The previous source-available license is preserved as a historical record. Stellar eligibility and asset-scope confirmation remain pending; no contract, network deployment or grant amount changed.
+
 ## December 15, 2026 — technical documentation hierarchy
 
 Placed the active Gno and Stellar documentation under a single docs/technical directory, with separate ecosystem indexes and reviewer guides. Moved shared design and Android proposal into that directory. Retained historical evidence and compatibility paths under docs/teknis to avoid moving old license and benchmark artifacts. Updated known links and removed duplicate active documents. No contract, gameplay, wallet, deployment or workflow changes.

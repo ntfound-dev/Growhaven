@@ -35,6 +35,6 @@ Open http://localhost:4173/. Local play and Onyx testnet use separate ledgers.
 
 ## License
 
-[Growhaven Source-Available License](LICENSE) — Copyright (c) 2026 DXJ Labs.
+[MIT License](LICENSE) — Copyright (c) 2026 DXJ Labs.
 
-Private evaluation and security review are permitted. Commercial use, redistribution and independent public deployments require written permission unless already permitted under an applicable license or law. Earlier MIT grants and third-party licenses remain unaffected.
+Original software and associated documentation are licensed under MIT. Original standalone artwork and branding are covered separately by [ASSET-LICENSE.md](ASSET-LICENSE.md). Third-party licenses and previously granted rights remain unaffected.

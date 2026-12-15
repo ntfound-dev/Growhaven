@@ -179,8 +179,8 @@ export const menuStrings=Object.freeze({
   "Growhaven dikembangkan oleh DXJ Labs."
  ],
  "copy36": [
-  "Source-available license",
-  "Lisensi kode sumber"
+  "MIT license",
+  "Lisensi MIT"
  ],
  "discoverAria": [
   "Discover Growhaven",

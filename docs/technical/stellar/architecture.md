@@ -29,7 +29,7 @@ Use pinned compatible Stellar CLI, Soroban SDK and JavaScript SDK versions after
 
 ## Acceptance and evidence
 
-- Record the event-period baseline commit and exact new contribution. Obtain organizer confirmation on reuse of existing game and source license. The current repository is source-available, not generally open-source under an unrestricted license. Do not change license without rights-holder approval.
+- Record the event-period baseline commit and exact new contribution. Obtain organizer confirmation on reuse of existing game and source license. Original software and associated documentation are MIT-licensed; original standalone media and branding have separate terms. Confirm that the asset scope and existing-project contribution meet organizer requirements.
 - Verify native Rust/Soroban tests, including unauthorized calls, duplicate starter, stale or premature harvest, insufficient stock/balance, failed trade rollback, wrong network and replay. Compare shared domain behavior against relevant Gno invariants, not Gno gas figures.
 - Deploy only to funded Stellar testnet after exact build and test review; publish actual contract ID, network, source commit and confirmed transaction hashes. Do not invent deployment proof.
 - Integrate actual wallet approval and RPC confirmation into the shared game. Reconcile both accounts after settlement. Keep Gno Onyx fully functional.

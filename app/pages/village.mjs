@@ -32,7 +32,7 @@ import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-en
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {mountGrowExchange} from "../market/market-v012.mjs";
 import {buildVillageFountain} from "../village/village-fountain.mjs";
-import {mountVillageHUD} from "../village/village-hud.mjs?rev=guide-audit5";
+import {mountVillageHUD} from "../village/village-hud.mjs?rev=guide-audit6";
 import {adventureContext,mountAdventureTutorial} from "../ui/adventure-tutorial.mjs?v=guide-audit5";
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
 import {professionScene,estateURL,estateCanProduce,gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs?rev=general-market-v2";

@@ -158,7 +158,7 @@ try{
   await estateCtx.route("https://rpc.latest.testnets.gno.land/**",r=>r.abort());
   await estateCtx.route("https://onyx.rpc.onbloc.xyz/**",r=>r.abort());
   await estateCtx.route("**/app/pages/village-entry.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
-   import {mountVillageHUD} from "../village/village-hud.mjs?rev=guide-audit5";
+   import {mountVillageHUD} from "../village/village-hud.mjs?rev=guide-audit6";
    import {mountAdventureTutorial,adventureContext} from "../ui/adventure-tutorial.mjs?v=guide-audit5";
    const area=new URLSearchParams(location.search).get("estate"),role=area==="chef"?"Chef":"Craftsman";
    const scope={account:"g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",chainId:"onyx-1",realm:"fixture-world"};

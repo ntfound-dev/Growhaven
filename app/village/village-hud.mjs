@@ -62,7 +62,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  mountPlayerSettings(menu.querySelector('[data-menu-page="settings"]'));
  const inventoryView=mountAdventureBag(el("adventure-bag")),pages=[...menu.querySelectorAll("[data-menu-page]")];
  const guideButton=el("village-menu-guide-open"),guideRoot=el("village-profession-guide");
- if(guideButton)guideButton.hidden=!v012;
+ if(guideButton)guideButton.hidden=!v012||!estate;
  const guideRole=()=>{const s=trading.state();return adventureReferenceRole({scope:s.scope,profile:s.data??s.displayData??s.lastKnownProfile});};
  function selectMenu(page){if(page==="guide"&&openTutorial()){if(menu.open)menu.close();return;}menuPage=page;for(const p of pages)p.hidden=p.dataset.menuPage!==page;el("village-menu-title").textContent=({home:"Menu",wallet:"Wallet",character:"Character",inventory:"Inventory",community:"Community",settings:"Settings",guide:"Tutorial"})[page];menu.scrollTop=0;if(page==="guide"&&guideRoot)renderProfessionTutorial(guideRoot,guideRole(),doc);if(page==="inventory"){inventoryView.reset();refresh();}if(page==="settings"){const graphics=el("graphics-menu");if(graphics)graphics.open=true;}if(page==="wallet"||page==="character")refresh();}
  for(const b of menu.querySelectorAll("[data-menu-open]"))b.onclick=()=>selectMenu(b.dataset.menuOpen);
@@ -125,6 +125,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  el("village-menu-help").href=v012?releaseHome(release):"./world-play.html?realm=full";
  function refresh(){
   const s=trading.state(),g=s.gameplay??{},inv=s.data?.inventory??s.displayData?.inventory;
+  if(guideButton)guideButton.hidden=!v012||(!estate&&!guideRole());
   wardrobe.sync({scope:s.scope,height:s.data?.height,busy:s.busy,pending:!!s.pending});
   const identityAccount=s.scope?.account??s.appearanceScope?.account,ownProfile=p=>identityAccount&&p?.account===identityAccount?p:null;
   const liveProfile=ownProfile(s.data),profile=liveProfile??ownProfile(s.lastKnownProfile),character=s.character??profile?.character,role=profile?.inventory?.claimed?profile.inventory.role:null;

@@ -462,6 +462,8 @@ try{
     await page.locator("#connect").waitFor({state:"visible"});
     assert.equal(await page.locator("#features").isVisible(),false,"wallet-free visit must not expose signed state");
    }
+   // Offline farm no longer seeds graphics preferences. Verify the shared stored preference explicitly.
+   await page.evaluate(()=>localStorage.setItem("growhaven-graphics-v1","medium"));
    await page.goto(base+"/app/village.html?realm=legacy",{waitUntil:"domcontentloaded"});
    await page.locator("#village-scene canvas").waitFor({state:"visible",timeout:90000});
    await page.waitForFunction(()=>Number(document.getElementById("village-position").getAttribute("cy"))>59);

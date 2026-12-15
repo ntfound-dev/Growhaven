@@ -184,7 +184,10 @@ try{
     await ep.locator("#village-menu-toggle").tap();
     await ep.locator("#village-menu-guide-open").tap();
     await journal.waitFor({state:"visible",timeout:5000});
-    assert.equal(await ep.locator("#village-game-menu").isVisible(),false);
+    // Native dialog remains visible during its discrete exit transition.
+    const menu=ep.locator("#village-game-menu");
+    assert.equal(await menu.evaluate(e=>e.open),false);
+    await menu.waitFor({state:"hidden",timeout:5000});
    }
    await openEstateTutorial();assert.ok((await journal.innerText()).includes(role+" journey"));
    await journal.getByRole("button",{name:"Restart",exact:true}).tap();assert.ok((await journal.innerText()).includes(first));

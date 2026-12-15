@@ -1,0 +1,5 @@
+# Adventure guide
+
+The shared frontend guide is presentation only. On Onyx V0.1.3 the existing first wheat harvest and sale still gate profession selection. The guide reads those confirmed TutorialState milestones and does not bypass the deployed contract. Verified owners receive a profession-specific guide in their own workspace, not a visitor view. After an ordinary successful gameplay receipt, the appropriate objective advances. Pending/failed transactions do not count. The guide never creates wallet requests, sends transactions or grants rewards. Skip, hide and replay are local preferences keyed by chain, realm, account and profession. No new smart contract or deployment is required.
+
+Current scope: Onyx farm and profession estates; legacy milestone guidance in the Village. The new guide is not an NPC actor or automatic navigation system. No claim of deployed Stellar support. Recovered gameplay receipts without a matching action do not advance profession objectives; legacy milestones are reconciled from chain reads. Future adapters should supply verified profiles and receipt events rather than reuse Gno signing. 

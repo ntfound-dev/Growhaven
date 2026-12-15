@@ -77,7 +77,7 @@ export function wheatQuickBatch(session,index,now) {
  const mask=ids.reduce((n,i)=>n|(1<<i),0),label=action[0].toUpperCase()+action.slice(1);
  return {action:label+"Batch",args:[mask],ids,label:label+" "+ids.length+" plots",gesture:action};
 }
-export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,doc=document}) {
+export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,onUpdate,onMessage,onTutorialConfirmed=()=>{},doc=document}) {
  const session=initialSession??createFarmSession(adapter);
  const el=id=>doc.getElementById(id);
  let working=false,lastError="",phase="",pendingRead=false,detailsTimer=null,sessionDialogUpdate=null;
@@ -135,16 +135,17 @@ export function createWorldFarm({adapter=createGnoAdapter(),initialSession=null,
  async function checkSubmitted(r){lastHash=r.hash;onMessage("Saving your progress…");if(!isFullSceneRealm(state().scope?.realm)){onMessage("Pending · check transaction before another action.");return;}phase="Confirming…";render();let receipt=await session.check();for(let i=0;i<5&&receipt.status==="pending";i++){await new Promise(resolve=>setTimeout(resolve,1500));receipt=await session.check();}if(receipt.status==="failed")throw Error("Action could not be completed.");onMessage(receipt.status==="pending"?"Still saving. Check progress.":receipt.status==="confirmed"?(receipt.refreshFailed?"Saved. Refresh your farm.":"Farm updated!") : "Action could not be completed.");return receipt;}
  const act=(action,plot)=>task(async()=>{
   const delegated=session.isDelegated?.({action:action[0].toUpperCase()+action.slice(1)})===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Saving your progress…":"Confirm in Adena to continue.");
-  await checkSubmitted(await session.submit(action,plot));
+  const scope=state().scope;const receipt=await checkSubmitted(await session.submit(action,plot));
+  if(receipt?.status==="confirmed")onTutorialConfirmed({action:action[0].toUpperCase()+action.slice(1)},receipt,scope);
  });
  const actCommand=(command,{onSubmitted,onConfirmed}={})=>task(async()=>{
   if(typeof session.submitCommand!=="function")throw Error("World actions are unavailable in Valley");
   if(isStarterSceneRealm(state().scope?.realm))assertFarmlandPlantCommand(state().profile,command);
   const delegated=session.isDelegated?.(command)===true;phase=delegated?"Signing gameplay…":"Awaiting Adena…";render();onMessage(delegated?"Submitting authorized gameplay action.":"Confirm in Adena to continue.");
-  const result=await session.submitCommand(command);
+  const scope=state().scope;const result=await session.submitCommand(command);
   // A returned hash is submission evidence, not final confirmation. Presentation only.
   if(result?.hash)onSubmitted?.(result);
-  const receipt=await checkSubmitted(result);if(receipt?.status==="confirmed")onConfirmed?.(receipt);
+  const receipt=await checkSubmitted(result);if(receipt?.status==="confirmed"){onConfirmed?.(receipt);onTutorialConfirmed(command,receipt,scope);}
  });
  el("chain-switch").addEventListener("click",e=>{if(state().busy||state().pending){e.preventDefault();onMessage("Resolve your wallet request or check the transaction first.");}});
  doc.addEventListener("visibilitychange",()=>{if(!doc.hidden){void refreshWhileAwaiting();scheduleDetails();}});

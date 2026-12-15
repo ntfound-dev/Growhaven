@@ -1,0 +1,17 @@
+/* Compact, non-blocking guide; the game retains analog and interaction controls. */
+.adventure-tutorial{position:fixed;z-index:6;top:max(70px,calc(env(safe-area-inset-top) + 62px));left:50%;transform:translateX(-50%);width:min(290px,calc(100vw - 24px));pointer-events:none;font:500 12px/1.35 system-ui,sans-serif;color:#f6ecd4;text-align:left}
+.adventure-tutorial[hidden],.adventure-tutorial [hidden]{display:none!important}
+.adventure-tutorial button{pointer-events:auto;cursor:pointer;font:inherit;min-height:32px;border:1px solid #b5a16a66;border-radius:8px;background:#243c2d;color:#f6ecd4;padding:5px 10px}
+.adventure-guide-toggle{display:block;margin:0 auto 5px;box-shadow:0 2px 8px #101b1570;font-weight:700!important}
+.adventure-guide-panel{pointer-events:auto;background:linear-gradient(145deg,#263d30,#18291f);border:1px solid #b9a46b;border-radius:13px;padding:11px 12px;box-shadow:0 4px 16px #0d1d1670}
+.adventure-guide-heading{display:flex;gap:9px;align-items:center;margin-bottom:7px}
+.adventure-guide-heading>div{flex:1;min-width:0}.adventure-guide-heading strong{display:block;font-size:13px}
+.adventure-guide-crest{display:grid;place-items:center;flex:0 0 28px;height:28px;background:#c9ad63;color:#253b2d;border-radius:50%;font-size:19px}
+.adventure-guide-eyebrow{display:block;color:#d3bc82;font-size:9px;letter-spacing:.07em;font-weight:700}
+.adventure-guide-count{color:#d3bc82;font-size:11px;white-space:nowrap}
+.adventure-guide-meter{display:block;width:100%;height:5px;appearance:none;border:none;border-radius:8px;overflow:hidden;background:#52614b;margin:0 0 8px}
+.adventure-guide-meter::-webkit-progress-bar{background:#52614b}.adventure-guide-meter::-webkit-progress-value{background:#d9b96d}.adventure-guide-meter::-moz-progress-bar{background:#d9b96d}
+.adventure-guide-title{font-size:13px;color:#fff2d0}.adventure-guide-tip{margin:4px 0 8px;color:#e2e5d7;line-height:1.4}
+.adventure-guide-controls{display:flex;gap:5px;justify-content:flex-end}.adventure-guide-controls button{font-size:11px}
+@media (orientation:landscape) and (max-height:480px){.adventure-tutorial{top:max(48px,calc(env(safe-area-inset-top) + 40px));width:min(256px,38vw)}.adventure-guide-panel{padding:8px 9px}.adventure-guide-heading{margin-bottom:4px}.adventure-guide-crest{flex-basis:22px;height:22px;font-size:15px}.adventure-guide-tip{font-size:11px;margin:3px 0 5px}.adventure-guide-controls button{min-height:27px}.adventure-guide-toggle{min-height:28px}}
+@media (max-width:400px) and (orientation:portrait){.adventure-tutorial{top:max(132px,calc(env(safe-area-inset-top) + 124px))}}

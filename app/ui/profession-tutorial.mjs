@@ -62,5 +62,6 @@ export function renderProfessionTutorial(root,role,doc=root?.ownerDocument){
   list.append(item);
  }
  root.append(heading,intro,list);
+ if(doc.getElementById?.("adventure-tutorial")){const launch=doc.createElement("button");launch.type="button";launch.textContent="Open interactive guide";launch.onclick=()=>{root.closest("dialog")?.close();doc.dispatchEvent(new Event("growhaven:open-tutorial"));};root.append(launch);}
  return true;
 }

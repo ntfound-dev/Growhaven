@@ -64,7 +64,7 @@ export function adventureObjective(role,index){
 }
 export function mountAdventureTutorial(doc,{getContext}){
  const win=doc.defaultView,make=(tag,cls,copy)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(copy)n.textContent=copy;return n;};
- const css=make("link");css.rel="stylesheet";css.href=new URL("../styles/adventure-tutorial.css?v=quest-journal2",import.meta.url).href;doc.head.append(css);
+ const css=make("link");css.rel="stylesheet";css.href=new URL("../styles/adventure-tutorial.css?v=guide-menu4",import.meta.url).href;doc.head.append(css);
  const root=make("aside","adventure-tutorial");root.id="adventure-tutorial";root.hidden=true;root.setAttribute("aria-label","Adventure guide");
  const toggle=make("button","adventure-guide-toggle");toggle.type="button";toggle.setAttribute("aria-expanded","false");
  const art=make("img","adventure-guide-art");art.alt="";
@@ -101,7 +101,7 @@ export function mountAdventureTutorial(doc,{getContext}){
  }
  toggle.onclick=()=>{if(!current)return;expanded=!expanded;render();};
  hide.onclick=()=>{expanded=false;render();};skip.onclick=()=>{if(!current)return;record.skipped=true;record.active=false;active=false;expanded=false;save();render();};
- function reopen(reset=false){render();if(!current)return false;if(reset&&current.role!=="Starter")record.index=0;record.skipped=false;record.active=true;active=true;expanded=true;save();render();return true;}
+ function reopen(reset=false){render();if(!current)return false;if(reset&&current.role!=="Starter")record.index=0;record.skipped=false;record.active=true;active=true;expanded=true;save();render();toggle.focus?.({preventScroll:true});return !root.hidden&&!panel.hidden;}
  restart.onclick=()=>reopen(true);
  return {sync:render,open:reopen,confirmed(command,receipt,context){const next=getContext();if(!next||!context||next.key!==context.key||next.role==="Starter")return;if(next.key!==current?.key)render();if(!active||record.skipped)return;const index=advanceAdventure(next.role,record.index,command,receipt);if(index!==record.index){record.index=index;if(index>=3){expanded=false;active=false;record.active=false;}save();render();}},context:()=>getContext()};
 }

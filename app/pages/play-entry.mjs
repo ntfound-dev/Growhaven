@@ -49,7 +49,7 @@ async function enterGame(){
  let timer,readyHandler;
  try{
   const rendered=new Promise((resolve,reject)=>{readyHandler=resolve;addEventListener("growhaven:farm-ready",readyHandler,{once:true});timer=setTimeout(()=>reject(Error("Farm rendering timed out")),25000);});
-  await Promise.all([import("./game.mjs?v=guide-menu3"),rendered]);revealScene(el("entry-screen"));
+  await Promise.all([import("./game.mjs?v=guide-menu4"),rendered]);revealScene(el("entry-screen"));
  }
  catch(e){showEntry("error","Unable to enter the valley","Check your internet connection and try again.",{reload:true});console.error(e);}
  finally{clearTimeout(timer);removeEventListener("growhaven:farm-ready",readyHandler);}

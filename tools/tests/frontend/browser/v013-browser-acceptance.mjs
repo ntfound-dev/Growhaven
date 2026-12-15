@@ -94,4 +94,58 @@ try{
  assert.ok(queries.some(q=>q.includes(".CharacterProfile(")));
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);console.log("PASS V013 closed referral registration, exact normal character wallet payload, production route guard, estate return links (isolated wallet/RPC fixture; no broadcast)");
  await ctx.close();
+
+ // Real production markup, styles and controllers. Only the entry bootstrap is
+ // intercepted to supply a registered-player UI fixture, with no wallet writes.
+ const tutorialCtx=await browser.newContext({viewport:{width:390,height:680},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ try{
+  await tutorialCtx.route("**/app/pages/play-entry.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
+   import {installFarmShortcuts,installCollapsibleHud} from "../ui/world-hud.mjs";
+   import {mountFarmHandbook} from "../ui/farm-handbook.mjs?v=guide-menu3";
+   import {mountAdventureTutorial,adventureContext} from "../ui/adventure-tutorial.mjs?v=guide-menu4";
+   const el=id=>document.getElementById(id);
+   const scope={account:"registered-test-player",chainId:"onyx-1",realm:"fixture-world"};
+   const profile={account:scope.account,snapshot:{claimed:true},inventory:{claimed:true,role:"Farmer"},starter:{state:"CLAIMED",role:"Farmer"},propertyId:1};
+   const context=adventureContext({release:"v013",scope,profile,area:"starter"});
+   localStorage.setItem(context.key,JSON.stringify({index:3,skipped:false}));
+   document.body.classList.add("full-world","onyx-world");
+   document.body.classList.remove("entry-loading");el("entry-screen").hidden=true;
+   el("chain-world-panel").hidden=false;
+   for(const id of ["full-hud-action","village-travel","build-toggle"]){el(id).hidden=false;el(id).disabled=false;}
+   const farml=document.createElement("button");farml.id="farmland-menu";farml.textContent="Farmland";document.querySelector(".mode").append(farml,el("build-toggle"));
+   installFarmShortcuts(document,()=>false);
+   const hud=installCollapsibleHud(document);
+   let guide;
+   mountFarmHandbook(document,{collapse:()=>hud.setExpanded(false),getWorkspace:()=>"starter",getSession:()=>({scope,profile}),openBag:()=>false,onOpen:()=>{},openTutorial:()=>guide.open()});
+   guide=mountAdventureTutorial(document,{getContext:()=>context});guide.sync();
+   document.body.dataset.tutorialFixtureReady="true";
+  `}));
+  const tutorialPage=await tutorialCtx.newPage(),tutorialErrors=[];
+  tutorialPage.on("pageerror",e=>tutorialErrors.push(e.message));
+  await tutorialPage.goto(base+"/app/play.html?mode=world-v013&workspace=starter");
+  await tutorialPage.locator('body[data-tutorial-fixture-ready="true"]').waitFor({state:"attached"});
+  const guide=tutorialPage.locator("#adventure-tutorial"),journal=tutorialPage.locator("#adventure-guide-journal");
+  assert.equal(await guide.isVisible(),false,"Completed guide does not appear on entry");
+  async function openTutorialFromMenu(){
+   if(await tutorialPage.locator("#farm-menu-toggle").isHidden())await tutorialPage.locator("#farm-location-toggle").tap();
+   if(await tutorialPage.locator("#farm-top-navigation").isHidden())await tutorialPage.locator("#farm-menu-toggle").tap();
+   const button=tutorialPage.locator("#farm-handbook-guide");await button.tap();
+   await journal.waitFor({state:"visible",timeout:5000});
+   assert.equal(await tutorialPage.locator("#farm-top-navigation").isVisible(),false);
+   assert.equal(await tutorialPage.locator("#farm-adventure-menu").isVisible(),false);
+  }
+  await openTutorialFromMenu();
+  assert.match(await journal.innerText(),/Farmer journey/);
+  assert.match(await journal.innerText(),/Your adventure begins/);
+  await journal.getByRole("button",{name:"Restart",exact:true}).tap();
+  assert.match(await journal.innerText(),/Sow your first crop/);
+  // Opening the handbook while the guide is expanded must not intercept taps.
+  await openTutorialFromMenu();
+  await journal.getByRole("button",{name:"Skip guide",exact:true}).tap();
+  assert.equal(await guide.isVisible(),false);
+  await openTutorialFromMenu();
+  await tutorialPage.screenshot({path:"browser-evidence/v013-registered-tutorial.png"});
+  assert.deepEqual(tutorialErrors,[]);
+  console.log("PASS registered Farmer handbook: actual touch, open, restart, skip, reopen; UI fixture, no blockchain writes");
+ }finally{await tutorialCtx.close();}
 }finally{await browser.close();}

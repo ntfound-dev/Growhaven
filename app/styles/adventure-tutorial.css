@@ -27,3 +27,7 @@
 .adventure-tutorial[data-complete=true] .adventure-guide-toggle{background:linear-gradient(115deg,#405b35,#283b2c);border-color:#9bb278}
 @media (orientation:landscape) and (max-height:480px){.adventure-tutorial{top:max(42px,calc(env(safe-area-inset-top) + 34px));width:min(218px,32vw)}.adventure-guide-art{width:30px;height:30px}.adventure-guide-toggle{min-height:38px;padding:4px 6px;gap:6px}.adventure-guide-objective{font-size:12px}.adventure-guide-location{font-size:9px}.adventure-guide-panel{max-height:44dvh}}
 @media(max-width:400px) and (orientation:portrait){.adventure-tutorial{top:max(60px,calc(env(safe-area-inset-top) + 52px));width:min(224px,calc(100vw - 28px))}}
+
+/* The handbook must win hit-testing while open; never overlay its buttons. */
+body:has(#farm-top-navigation:not([hidden])) .adventure-tutorial{visibility:hidden;pointer-events:none}
+body:has(#farm-top-navigation:not([hidden])) .adventure-tutorial *{pointer-events:none}

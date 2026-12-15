@@ -107,3 +107,6 @@ body.full-world #farm-hud-dock>#notice.visible{transform:none}
 #farm-top-navigation .estate-presence-menu button:focus-visible{outline:2px solid var(--paper-gold);outline-offset:1px}
 
 
+
+/* The mode wrapper uses display:contents; explicitly enable its controls. */
+#farm-top-navigation>.mode>button:not([hidden]){pointer-events:auto}

@@ -151,4 +151,47 @@ try{
   console.log("PASS registered "+role+" handbook: actual touch, open, restart, skip, reopen; UI fixture, no blockchain writes");
   }
  }finally{await tutorialCtx.close();}
+ // Chef and Craftsman use their actual estate menu controller and dialog.
+ const estateCtx=await browser.newContext({viewport:{width:390,height:680},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ try{
+  await estateCtx.route("https://rpc.onyx.testnets.gno.land/**",r=>r.abort());
+  await estateCtx.route("https://rpc.latest.testnets.gno.land/**",r=>r.abort());
+  await estateCtx.route("https://onyx.rpc.onbloc.xyz/**",r=>r.abort());
+  await estateCtx.route("**/app/pages/village-entry.mjs?*",route=>route.fulfill({contentType:"text/javascript",body:`
+   import {mountVillageHUD} from "../village/village-hud.mjs?rev=guide-audit5";
+   import {mountAdventureTutorial,adventureContext} from "../ui/adventure-tutorial.mjs?v=guide-audit5";
+   const area=new URLSearchParams(location.search).get("estate"),role=area==="chef"?"Chef":"Craftsman";
+   const scope={account:"g1ecely4gjy0yl6s9kt409ll330q9hk2lj9ls3ec",chainId:"onyx-1",realm:"fixture-world"};
+   const profile={account:scope.account,snapshot:{claimed:true},inventory:{claimed:true,role,coins:20},starter:{state:"CLAIMED",role},propertyId:1,character:{owner:scope.account,username:"Test player",gender:"female"}};
+   const context=adventureContext({release:"v013",scope,profile,area});
+   localStorage.setItem(context.key,JSON.stringify({index:3,skipped:false}));
+   document.body.dataset.worldVersion="v013";document.body.dataset.estate=area;document.body.dataset.sharedHud="true";
+   document.body.classList.remove("entry-loading");document.getElementById("village-loading").hidden=true;
+   const trading={state:()=>({scope,data:profile,character:profile.character,gameplay:{available:false}})};
+   let guide;
+   mountVillageHUD({full:true,v012:true,release:"v013",estate:{role,title:role==="Chef"?"Kitchen & Café":"Workshop"},trading,openDirectory:()=>{},openMap:()=>{},showFeed:()=>{},guideToExit:()=>{},guideToReferral:()=>{},openVisits:()=>{},openTutorial:()=>guide.open()});
+   guide=mountAdventureTutorial(document,{getContext:()=>context});guide.sync();
+   document.body.dataset.tutorialFixtureReady="true";
+  `}));
+  const ep=await estateCtx.newPage(),estateErrors=[];ep.on("pageerror",e=>estateErrors.push(e.message));
+  for(const [area,role,first] of [["chef","Chef","Cook your first recipe"],["craftsman","Craftsman","Gather your materials"]]){
+   await ep.goto(base+"/app/village.html?realm=v013&estate="+area);
+   await ep.locator('body[data-tutorial-fixture-ready="true"]').waitFor({state:"attached"});
+   const tracker=ep.locator("#adventure-tutorial"),journal=ep.locator("#adventure-guide-journal");
+   assert.equal(await tracker.isVisible(),false);
+   async function openEstateTutorial(){
+    if(await ep.locator("#village-menu-toggle").isHidden())await ep.locator("#village-location-toggle").tap();
+    await ep.locator("#village-menu-toggle").tap();
+    await ep.locator("#village-menu-guide-open").tap();
+    await journal.waitFor({state:"visible",timeout:5000});
+    assert.equal(await ep.locator("#village-game-menu").isVisible(),false);
+   }
+   await openEstateTutorial();assert.ok((await journal.innerText()).includes(role+" journey"));
+   await journal.getByRole("button",{name:"Restart",exact:true}).tap();assert.ok((await journal.innerText()).includes(first));
+   await journal.getByRole("button",{name:"Skip guide",exact:true}).tap();assert.equal(await tracker.isVisible(),false);
+   await openEstateTutorial();await ep.screenshot({path:"browser-evidence/v013-registered-"+area+"-tutorial.png"});
+   console.log("PASS registered "+role+" estate tutorial: actual touch, open, restart, skip, reopen; UI fixture, no blockchain writes");
+  }
+  assert.deepEqual(estateErrors,[]);
+ }finally{await estateCtx.close();}
 }finally{await browser.close();}

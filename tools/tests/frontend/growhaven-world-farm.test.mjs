@@ -128,7 +128,7 @@ test("Field animation waits for a wallet hash without altering the command or re
  const controller=readFileSync(new URL("../../../app/chain/world-farm.mjs",import.meta.url),"utf8");
  assert.match(code,/const routedWork=chainWork\?\.submitted\?chainWork:null/);
  assert.match(code,/onSubmitted:\(\)=>\{if\(chainWork===visual\)visual.submitted=true/);
- assert.ok(controller.indexOf("if(result?.hash)onSubmitted?.(result)")<controller.indexOf("await checkSubmitted(result);"));
+ const actCommand=controller.slice(controller.indexOf("const actCommand="));const submitted=actCommand.indexOf("if(result?.hash)onSubmitted?.(result)"),checked=actCommand.indexOf("await checkSubmitted(result);");assert.ok(submitted>=0&&checked>submitted);
 });
 
 test("growing named crop offers independent watering and fertilizer commands using its native job ID",()=>{

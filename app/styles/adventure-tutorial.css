@@ -1,17 +1,29 @@
-/* Compact, non-blocking guide; the game retains analog and interaction controls. */
-.adventure-tutorial{position:fixed;z-index:6;top:max(70px,calc(env(safe-area-inset-top) + 62px));left:50%;transform:translateX(-50%);width:min(290px,calc(100vw - 24px));pointer-events:none;font:500 12px/1.35 system-ui,sans-serif;color:#f6ecd4;text-align:left}
+/* The current objective stays compact; full journal is opened on demand. */
+.adventure-tutorial{position:fixed;z-index:5;top:max(64px,calc(env(safe-area-inset-top) + 56px));left:50%;transform:translateX(-50%);width:min(250px,calc(100vw - 32px));pointer-events:none;color:#f5e9cc;font:500 12px/1.35 system-ui,sans-serif;text-align:left}
 .adventure-tutorial[hidden],.adventure-tutorial [hidden]{display:none!important}
-.adventure-tutorial button{pointer-events:auto;cursor:pointer;font:inherit;min-height:32px;border:1px solid #b5a16a66;border-radius:8px;background:#243c2d;color:#f6ecd4;padding:5px 10px}
-.adventure-guide-toggle{display:block;margin:0 auto 5px;box-shadow:0 2px 8px #101b1570;font-weight:700!important}
-.adventure-guide-panel{pointer-events:auto;background:linear-gradient(145deg,#263d30,#18291f);border:1px solid #b9a46b;border-radius:13px;padding:11px 12px;box-shadow:0 4px 16px #0d1d1670}
-.adventure-guide-heading{display:flex;gap:9px;align-items:center;margin-bottom:7px}
-.adventure-guide-heading>div{flex:1;min-width:0}.adventure-guide-heading strong{display:block;font-size:13px}
-.adventure-guide-crest{display:grid;place-items:center;flex:0 0 28px;height:28px;background:#c9ad63;color:#253b2d;border-radius:50%;font-size:19px}
-.adventure-guide-eyebrow{display:block;color:#d3bc82;font-size:9px;letter-spacing:.07em;font-weight:700}
-.adventure-guide-count{color:#d3bc82;font-size:11px;white-space:nowrap}
-.adventure-guide-meter{display:block;width:100%;height:5px;appearance:none;border:none;border-radius:8px;overflow:hidden;background:#52614b;margin:0 0 8px}
-.adventure-guide-meter::-webkit-progress-bar{background:#52614b}.adventure-guide-meter::-webkit-progress-value{background:#d9b96d}.adventure-guide-meter::-moz-progress-bar{background:#d9b96d}
-.adventure-guide-title{font-size:13px;color:#fff2d0}.adventure-guide-tip{margin:4px 0 8px;color:#e2e5d7;line-height:1.4}
-.adventure-guide-controls{display:flex;gap:5px;justify-content:flex-end}.adventure-guide-controls button{font-size:11px}
-@media (orientation:landscape) and (max-height:480px){.adventure-tutorial{top:max(48px,calc(env(safe-area-inset-top) + 40px));width:min(256px,38vw)}.adventure-guide-panel{padding:8px 9px}.adventure-guide-heading{margin-bottom:4px}.adventure-guide-crest{flex-basis:22px;height:22px;font-size:15px}.adventure-guide-tip{font-size:11px;margin:3px 0 5px}.adventure-guide-controls button{min-height:27px}.adventure-guide-toggle{min-height:28px}}
-@media (max-width:400px) and (orientation:portrait){.adventure-tutorial{top:max(132px,calc(env(safe-area-inset-top) + 124px))}}
+.adventure-tutorial button{pointer-events:auto;cursor:pointer;font:inherit;touch-action:manipulation}
+.adventure-guide-toggle{display:flex;align-items:center;gap:8px;text-align:left;width:100%;min-height:48px;padding:5px 8px;color:#fff1d1;background:linear-gradient(115deg,#684b30f7,#382c20f5);border:1px solid #c29c61;border-radius:10px 10px 4px 4px;box-shadow:0 2px 9px #171e1670,inset 0 0 0 2px #ffffff0a}
+.adventure-guide-art{width:36px;height:36px;flex:none;object-fit:contain;background:radial-gradient(#e6d4a9,#b19767);border:1px solid #e3c38b;border-radius:7px}
+.adventure-guide-summary{flex:1;min-width:0;display:grid;gap:1px}
+.adventure-guide-eyebrow{color:#ead2a0;font-size:8px;font-weight:750;letter-spacing:.07em}
+.adventure-guide-objective{font:700 14px/1.1 Georgia,serif;color:#fff4da;overflow-wrap:anywhere}
+.adventure-guide-location{font-size:10px;color:#e4d1b6}
+.adventure-guide-end{display:grid;justify-items:center;gap:2px;color:#f3d7a2}
+.adventure-guide-count{font-size:11px;font-weight:750}.adventure-guide-arrow{font-size:14px;line-height:1}
+.adventure-guide-meter{display:flex;gap:3px;padding:3px 5px;background:#3d3025;border-radius:0 0 6px 6px}
+.adventure-guide-segment{flex:1;height:3px;border-radius:4px;background:#78664b}.adventure-guide-segment[data-state=active]{background:#e8c681}.adventure-guide-segment[data-state=done]{background:#9ac27b}
+.adventure-guide-panel{pointer-events:auto;max-height:min(240px,45dvh);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;margin-top:5px;background:#f5e9d0;color:#443520;border:1px solid #ae8755;border-radius:10px;padding:9px 10px;box-shadow:0 5px 18px #1e201b80,inset 0 0 0 3px #ddc8a4}
+.adventure-guide-heading{display:grid;gap:1px;border-bottom:1px solid #cbb18b;padding:0 0 5px;margin:0 0 6px}
+.adventure-guide-label{font-size:9px;font-weight:750;color:#856237;letter-spacing:.1em}.adventure-guide-name{font:700 16px Georgia,serif;color:#59402c}
+.adventure-guide-title{font:700 13px Georgia,serif;color:#3a5038}.adventure-guide-tip{margin:3px 0 6px;font-size:11px;line-height:1.35}
+.adventure-guide-steps{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.adventure-guide-steps li{display:flex;align-items:center;gap:6px;font-size:11px;color:#75654e}.adventure-guide-steps li[data-state=active]{color:#344d32;font-weight:700}
+.adventure-guide-step-mark{display:grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;border:1px solid #c8ae81;background:#ead9b9;font-size:10px;font-weight:750}
+.adventure-guide-steps li[data-state=done] .adventure-guide-step-mark{background:#4e6b42;border-color:#4e6b42;color:#fff3d7}
+.adventure-guide-steps li[data-state=active] .adventure-guide-step-mark{background:#e7b967;color:#543e25;border-color:#b48945}
+.adventure-guide-controls{display:flex;gap:5px;justify-content:flex-end;margin-top:7px}
+.adventure-guide-controls button{min-height:29px;border:1px solid #b79c73;border-radius:6px;padding:3px 9px;font-size:11px;color:#654b31;background:#e8d5af}
+.adventure-guide-controls button:last-child{color:#fff3dc;background:#45613e;border-color:#45613e}
+.adventure-tutorial[data-complete=true] .adventure-guide-toggle{background:linear-gradient(115deg,#405b35,#283b2c);border-color:#9bb278}
+@media (orientation:landscape) and (max-height:480px){.adventure-tutorial{top:max(42px,calc(env(safe-area-inset-top) + 34px));width:min(218px,32vw)}.adventure-guide-art{width:30px;height:30px}.adventure-guide-toggle{min-height:38px;padding:4px 6px;gap:6px}.adventure-guide-objective{font-size:12px}.adventure-guide-location{font-size:9px}.adventure-guide-panel{max-height:44dvh}}
+@media(max-width:400px) and (orientation:portrait){.adventure-tutorial{top:max(60px,calc(env(safe-area-inset-top) + 52px));width:min(224px,calc(100vw - 28px))}}

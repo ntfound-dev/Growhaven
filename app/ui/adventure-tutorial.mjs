@@ -1,3 +1,4 @@
+import {marketArt} from "../market/market-art.mjs";
 // Presentation-only adventure guide. No wallet requests, fees, or contract writes.
 const step=(title,tip,actions=[])=>Object.freeze({title,tip,actions:Object.freeze(actions)});
 const lessons=Object.freeze({
@@ -47,36 +48,61 @@ export function advanceAdventure(role,index,command,receipt){
  const lesson=lessons[role]?.[index];
  return receipt?.status==="confirmed"&&lesson?.actions.includes(command?.action)&&!(command.action==="SetCafeOpen"&&command.args?.[0]!==true)?index+1:index;
 }
+// Short objectives are shown in the HUD; the journal contains the full instructions.
+const objectiveArt=Object.freeze({
+ Starter:[["wheat","Starter Farm","Plant and harvest wheat"],["coins","Market Hall","Sell your own wheat"],["tool","Main menu","Choose a profession"]],
+ Farmer:[["seed","Farmland","Plant a seed"],["water","Growing crops","Water a crop"],["wheat","Farmland","Harvest a ripe crop"]],
+ Rancher:[["grass","Barn or coop","Feed an animal"],["water","Animal care","Water or clean"],["eggs","Barn, coop or apiary","Collect produce"]],
+ Chef:[["wheat","Kitchen workstation","Start a recipe"],["bread","Pickup counter","Collect a meal"],["coins","Café","Open for service"]],
+ Craftsman:[["wood","Timber yard","Gather wood"],["tool","Workshop","Start crafting"],["parts","Pickup counter","Collect goods"]]
+});
+export function adventureObjective(role,index){
+ const steps=objectiveArt[role];
+ if(!steps)return null;
+ if(index>=steps.length)return {art:"coins",location:"Journey complete",action:"All objectives complete"};
+ const [art,location,action]=steps[index];return {art,location,action};
+}
 export function mountAdventureTutorial(doc,{getContext}){
  const win=doc.defaultView,make=(tag,cls,copy)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(copy)n.textContent=copy;return n;};
- const css=make("link");css.rel="stylesheet";css.href=new URL("../styles/adventure-tutorial.css",import.meta.url).href;doc.head.append(css);
+ const css=make("link");css.rel="stylesheet";css.href=new URL("../styles/adventure-tutorial.css?v=quest-journal2",import.meta.url).href;doc.head.append(css);
  const root=make("aside","adventure-tutorial");root.id="adventure-tutorial";root.hidden=true;root.setAttribute("aria-label","Adventure guide");
  const toggle=make("button","adventure-guide-toggle");toggle.type="button";toggle.setAttribute("aria-expanded","false");
- const panel=make("div","adventure-guide-panel"),heading=make("div","adventure-guide-heading"),crest=make("span","adventure-guide-crest","✦"),headCopy=make("div"),eyebrow=make("small","adventure-guide-eyebrow","GROWHAVEN · FIELD GUIDE"),name=make("strong","adventure-guide-name"),count=make("span","adventure-guide-count");
- headCopy.append(eyebrow,name);heading.append(crest,headCopy,count);
- const meter=make("progress","adventure-guide-meter");meter.max=3;meter.setAttribute("aria-label","Tutorial progress");
- const title=make("strong","adventure-guide-title"),tip=make("p","adventure-guide-tip"),controls=make("div","adventure-guide-controls");
- const hide=make("button","","Hide"),skip=make("button","","Skip tutorial"),restart=make("button","","Restart");for(const button of [hide,skip,restart])button.type="button";
- controls.append(hide,skip,restart);panel.append(heading,meter,title,tip,controls);root.append(toggle,panel);doc.body.append(root);
- let current=null,record={index:0,skipped:false},expanded=true,signature="",memory=new Map();
+ const art=make("img","adventure-guide-art");art.alt="";
+ const summary=make("span","adventure-guide-summary"),eyebrow=make("small","adventure-guide-eyebrow"),objective=make("strong","adventure-guide-objective"),location=make("small","adventure-guide-location");
+ summary.append(eyebrow,objective,location);
+ const end=make("span","adventure-guide-end"),count=make("span","adventure-guide-count"),arrow=make("span","adventure-guide-arrow","⌄");arrow.setAttribute("aria-hidden","true");end.append(count,arrow);toggle.append(art,summary,end);
+ const meter=make("div","adventure-guide-meter");meter.setAttribute("role","progressbar");meter.setAttribute("aria-label","Tutorial progress");meter.setAttribute("aria-valuemin","0");meter.setAttribute("aria-valuemax","3");
+ const segments=Array.from({length:3},()=>make("span","adventure-guide-segment"));meter.append(...segments);
+ const panel=make("div","adventure-guide-panel");panel.id="adventure-guide-journal";toggle.setAttribute("aria-controls",panel.id);
+ const heading=make("div","adventure-guide-heading"),name=make("strong","adventure-guide-name"),label=make("small","adventure-guide-label","ADVENTURE JOURNAL");heading.append(label,name);
+ const title=make("strong","adventure-guide-title"),tip=make("p","adventure-guide-tip"),list=make("ol","adventure-guide-steps"),controls=make("div","adventure-guide-controls");
+ const hide=make("button","","Close"),skip=make("button","","Skip guide"),restart=make("button","","Restart");for(const b of [hide,skip,restart])b.type="button";
+ controls.append(skip,restart,hide);panel.append(heading,title,tip,list,controls);root.append(toggle,meter,panel);doc.body.append(root);
+ let current=null,lastKey=null,record={index:0,skipped:false},expanded=false,signature="",memory=new Map();
  const load=key=>{try{const item=JSON.parse(win.localStorage.getItem(key));if(Number.isInteger(item?.index)&&item.index>=0&&item.index<=3&&typeof item.skipped==="boolean")return item;}catch{/* Optional local preferences. */}return memory.get(key)??{index:0,skipped:false};};
- const save=()=>{if(!current)return;memory.set(current.key,{...record});try{win.localStorage.setItem(current.key,JSON.stringify(record));}catch{/* Presentation only; game remains usable. */}};
+ const save=()=>{if(!current)return;memory.set(current.key,{...record});try{win.localStorage.setItem(current.key,JSON.stringify(record));}catch{/* Presentation only. */}};
  function render(){
   const next=getContext();if(!next){current=null;root.hidden=true;signature="";return;}
-  if(next.key!==current?.key){record=load(next.key);expanded=!record.skipped&&record.index<3;signature="";}
+  if(next.key!==lastKey){record=load(next.key);expanded=false;lastKey=next.key;signature="";}
   current=next;const isLegacy=next.role==="Starter",steps=isLegacy?legacy:lessons[next.role],index=isLegacy?(next.legacyStep??0):record.index,done=index>=steps.length;
   const open=expanded&&!record.skipped,stamp=JSON.stringify([next.key,index,open,record.skipped,next.legacyStep]);
-  root.hidden=false;if(stamp===signature)return;signature=stamp;
-  toggle.textContent=(done?"✦ Guide complete":"✦ Adventure guide")+(open?" · −":" · +");toggle.setAttribute("aria-expanded",String(open));panel.hidden=!open;
-  name.textContent=isLegacy?"First adventure":next.role+" journey";count.textContent=done?"Complete":(index+1)+"/"+steps.length;meter.value=index;
+  root.hidden=record.skipped;if(stamp===signature)return;signature=stamp;
+  root.dataset.complete=String(done);root.dataset.expanded=String(open);
+  const meta=adventureObjective(next.role,index);
+  art.src=marketArt(meta.art);eyebrow.textContent=done?"JOURNEY COMPLETE":isLegacy?"FIRST ADVENTURE":next.role.toUpperCase()+" · FIRST JOURNEY";
+  objective.textContent=meta.action;location.textContent=meta.location;count.textContent=done?"3/3":(index+1)+"/3";
+  toggle.setAttribute("aria-expanded",String(open));panel.hidden=!open;arrow.textContent=open?"⌃":"⌄";
+  meter.setAttribute("aria-valuenow",String(index));segments.forEach((node,i)=>{node.dataset.state=i<index?"done":i===index?"active":"next";});
+  name.textContent=isLegacy?"First adventure":next.role+" journey";
   title.textContent=done?"Your adventure begins!":steps[index].title;
-  tip.textContent=done?"Explore at your own pace. Open the Village Market, Quest Board and your inventory whenever you need them.":isLegacy&&next.legacyStep===null?"Sync your farm to check your first harvest and sale. "+steps[index].tip:steps[index].tip;
-  skip.hidden=done;restart.hidden=isLegacy||!done;
+  tip.textContent=done?"Explore at your own pace. Trade at the Market Hall and visit the Quest Board.":isLegacy&&next.legacyStep===null?"Sync your farm to check your first harvest and sale. "+steps[index].tip:steps[index].tip;
+  list.replaceChildren();steps.forEach((item,i)=>{const li=make("li"),mark=make("span","adventure-guide-step-mark",i<index?"✓":String(i+1)),copy=make("span","",item.title);li.dataset.state=i<index?"done":i===index?"active":"next";li.append(mark,copy);list.append(li);});
+  restart.hidden=isLegacy||!done;skip.hidden=false;
  }
- toggle.onclick=()=>{if(!current)return;if(record.skipped){record.skipped=false;save();expanded=true;}else expanded=!expanded;render();};
+ toggle.onclick=()=>{if(!current)return;expanded=!expanded;render();};
  hide.onclick=()=>{expanded=false;render();};skip.onclick=()=>{if(!current)return;record.skipped=true;expanded=false;save();render();};
  function reopen(reset=false){if(!current)return false;if(reset&&current.role!=="Starter")record.index=0;record.skipped=false;expanded=true;save();render();return true;}
  restart.onclick=()=>reopen(true);
- doc.addEventListener("growhaven:open-tutorial",()=>reopen(true));
- return {sync:render,confirmed(command,receipt,context){const next=getContext();if(!next||!context||next.key!==context.key||next.role==="Starter")return;if(next.key!==current?.key)render();const index=advanceAdventure(next.role,record.index,command,receipt);if(index!==record.index){record.index=index;save();render();}},context:()=>getContext()};
+ doc.addEventListener("growhaven:open-tutorial",()=>reopen(false));
+ return {sync:render,confirmed(command,receipt,context){const next=getContext();if(!next||!context||next.key!==context.key||next.role==="Starter")return;if(next.key!==current?.key)render();const index=advanceAdventure(next.role,record.index,command,receipt);if(index!==record.index){record.index=index;if(index>=3)expanded=false;save();render();}},context:()=>getContext()};
 }

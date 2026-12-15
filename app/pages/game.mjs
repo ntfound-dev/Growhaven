@@ -37,7 +37,7 @@ import {mountFarmWeather} from "../professions/farmer/farm-weather.mjs";
 import {createFarmerRackReader,carriedFarmerTool} from "../professions/farmer/farmer-warehouse-scene.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud,updateFarmResourceHud} from "../ui/world-hud.mjs?v=hud-layout2";
 import {mountFarmHandbook} from "../ui/farm-handbook.mjs";
-import {adventureContext,mountAdventureTutorial} from "../ui/adventure-tutorial.mjs";
+import {adventureContext,mountAdventureTutorial} from "../ui/adventure-tutorial.mjs?v=quest-journal2";
 import {mountGameViewport} from "../ui/visible-viewport.mjs?v=ranch18";
 import {sceneEntryReady} from "../ui/scene-reveal.mjs";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedFieldBatch,extraLandCrops} from "../professions/farmer/unified-fields.mjs";

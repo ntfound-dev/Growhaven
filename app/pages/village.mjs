@@ -33,7 +33,7 @@ import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {mountGrowExchange} from "../market/market-v012.mjs";
 import {buildVillageFountain} from "../village/village-fountain.mjs";
 import {mountVillageHUD} from "../village/village-hud.mjs?rev=profession-plaque";
-import {adventureContext,mountAdventureTutorial} from "../ui/adventure-tutorial.mjs";
+import {adventureContext,mountAdventureTutorial} from "../ui/adventure-tutorial.mjs?v=quest-journal2";
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
 import {professionScene,estateURL,estateCanProduce,gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs?rev=general-market-v2";
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "../world/estate-home-motion.mjs";

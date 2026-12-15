@@ -1,6 +1,6 @@
 # Stellar integration plan
 
-Status: proposal, December 15, 2026. No Stellar contract, wallet integration or deployment exists in the verified baseline. Preserve the existing Gno client and its independent ledger. Stellar Full Orbit accepts testnet according to its published event description; confirm the official rules and eligibility before submission. This design is not a bridge or an assertion of interoperable balances.
+Status: initial read-only policy source port, December 15, 2026. The original baseline had no Stellar source. The new [policy crates](../../../contracts/stellar/README.md) do not implement a stateful token or World, wallet integration or deployment. Preserve the existing Gno client and its independent ledger. Stellar Full Orbit accepts testnet according to its published event description; confirm the official rules and eligibility before submission. This design is not a bridge or an assertion of interoperable balances.
 
 ## Architecture
 

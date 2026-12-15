@@ -1,0 +1,21 @@
+name: Stellar
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/stellar/**'
+      - '.github/workflows/stellar.yml'
+  pull_request:
+    paths:
+      - 'contracts/stellar/**'
+      - '.github/workflows/stellar.yml'
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --manifest-path contracts/stellar/Cargo.toml --workspace

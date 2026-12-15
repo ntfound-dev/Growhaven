@@ -1,0 +1,87 @@
+#![no_std]
+use soroban_sdk::{contract, contractimpl, contracttype, Env, Symbol, Vec};
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Role { Farmer, Rancher, Chef, Craftsman }
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Good { pub item: Symbol, pub quantity: u32 }
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Starter {
+    pub property: Symbol,
+    pub slots: u32,
+    pub tools: Vec<Symbol>,
+    pub animals: Vec<Symbol>,
+    pub supplies: Vec<Good>,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct StakeTerms {
+    pub min_atomic: i128,
+    pub max_atomic: i128,
+    pub lock_seconds: u64,
+    pub warmup_seconds: u64,
+    pub daily_energy: u32,
+    pub max_daily_coin: u32,
+    pub normal_recycle_percent: u32,
+    pub stake_recycle_percent: u32,
+    pub daily_ceiling: u32,
+}
+
+fn symbols(env: &Env, names: &[&str]) -> Vec<Symbol> {
+    let mut out = Vec::new(env);
+    for name in names { out.push_back(Symbol::new(env, name)); }
+    out
+}
+
+fn starter(env: &Env, role: Role) -> Starter {
+    let (property, slots, tools, animals, goods): (&str, u32, &[&str], &[&str], &[(&str,u32)]) = match role {
+        Role::Farmer => ("starterLand", 1, &["hoe","wateringCan","sickle"], &[], &[("seed",6),("cornSeed",3),("tomatoSeed",3),("fertilizer",3)]),
+        Role::Rancher => ("starterRanch", 3, &["milkBucket","eggBasket"], &["hen","cow"], &[("poultryFeed",4),("cattleFeed",4),("water",8),("animalMedicine",2)]),
+        Role::Chef => ("starterCafe", 3, &["chefKnife","cookingPot","oven"], &[], &[("wheat",6),("eggs",4),("milk",4),("vegetables",4),("water",4)]),
+        Role::Craftsman => ("starterWorkshop", 3, &["hammer","saw","anvil"], &[], &[("wood",8),("stone",4),("ironOre",4),("cloth",2),("parts",2)]),
+    };
+    let mut supplies = Vec::new(env);
+    for (item, quantity) in goods {
+        supplies.push_back(Good { item: Symbol::new(env, item), quantity: *quantity });
+    }
+    Starter { property: Symbol::new(env, property), slots, tools: symbols(env, tools), animals: symbols(env, animals), supplies }
+}
+
+fn stake_terms() -> StakeTerms {
+    StakeTerms { min_atomic: 10_000_000, max_atomic: 10_000_000_000,
+        lock_seconds: 604_800, warmup_seconds: 86_400, daily_energy: 3,
+        max_daily_coin: 1, normal_recycle_percent: 24, stake_recycle_percent: 1,
+        daily_ceiling: 100_000 }
+}
+
+// Read-only baseline policy. No starter issuance or stake accounting yet.
+#[contract]
+pub struct WorldPolicy;
+
+#[contractimpl]
+impl WorldPolicy {
+    pub fn starter_terms(env: Env, role: Role) -> Starter { starter(&env, role) }
+    pub fn initial_coin() -> u32 { 20 }
+    pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
+    pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }
+    pub fn emergency_food() -> (u32,u64,u32) { (15,60,20) }
+    pub fn stake_policy() -> StakeTerms { stake_terms() }
+    pub fn stake_eligible(amount: i128, started: u64, unlock: u64, now: u64) -> bool {
+        let t = stake_terms();
+        amount >= t.min_atomic && amount <= t.max_atomic && started > 0
+            && started.checked_add(t.lock_seconds) == Some(unlock)
+            && started.checked_add(t.warmup_seconds).is_some_and(|warmup| now >= warmup)
+            && now < unlock
+    }
+    pub fn conversion_enabled() -> bool { false }
+    pub fn paid_checkout_enabled() -> bool { false }
+}
+
+#[cfg(test)]
+mod test;

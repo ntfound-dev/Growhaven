@@ -117,7 +117,9 @@ export function createWorldReader(rpc=createRpc(),realm=WORLD_REALM){
    if(isStarterWorldRealm(schemaRealm)){
     const [character,starter,property]=identityRows;
     const m=/^\((\d+) int\)$/.exec(property.trim());if(!m||snapshot.claimed&&!character||starter.state==="CLAIMED"&&Number(m[1])===0)throw Error("Inconsistent V0.1.2 profile");
-    const tutorial=!candidate&&snapshot.claimed&&!inventory.role?await Promise.resolve().then(()=>query("TutorialState",account)).catch(()=>null):null;
+    // FarmOverview already contains confirmed tutorial milestones; never add a blocking RPC request.
+    const milestones=business?.progress?.tutorial;
+    const tutorial=!candidate&&snapshot.claimed&&!inventory.role&&milestones?"v1|"+milestones.harvest+"|"+milestones.sold+"|"+milestones.finished:null;
     identity={character,starter,propertyId:Number(m[1]),...(tutorial?{tutorial}:{})};
    }
    const [fenceNFTs,estateServices]=schemaRealm===WORLD_V013_REALM&&snapshot.claimed?await Promise.all([query("FencePortfolio",account).then(parseFencePortfolio).catch(()=>null),["Chef","Rancher","Craftsman"].includes(inventory.role)?readEstateServices(query,account,inventory.role).catch(()=>null):null]):[null,null];

@@ -12,7 +12,7 @@ import {worldSessionActionAllowed} from "./gameplay-session.mjs";
 import {requestMemo,waitForWalletHash} from "./receipt-recovery.mjs";
 // Source and receipt proof passed at commit 9225146 (run 46922314479).
 // Each session fixes a single verified realm. No native transfer or auto retry.
-export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall,preferExisting:isFullWorldRealm(realm),injectionWaitMs:isFullWorldRealm(realm)?2000:0}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm),gameplayFactory=null}={}){
+export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=createAdena(undefined,{callBuilder:worldCall,preferExisting:isFullWorldRealm(realm),injectionWaitMs:isFullWorldRealm(realm)?2000:0}),storage=globalThis.sessionStorage,reader=createWorldReader(rpc,realm),gameplayFactory=null,onEntryStage=()=>{}}={}){
  if(!isWorldRealm(realm)||(reader.realm!==undefined&&reader.realm!==realm))throw Error("Invalid World reader scope");
  const journal=pendingJournal(storage);let scope=null,busy=false,gameplay=null,identity={state:"unknown",account:null};
  const sessionStatus=()=>({available:isFullWorldRealm(realm)&&!!gameplayFactory,...gameplay?.status()});
@@ -32,7 +32,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
  async function open(resume=false){
   if(busy)throw Error("Wallet request in progress");
   busy=true;scope=null;identity={state:"checking",account:null};
-  try{let account;try{account=await (resume?wallet.account():wallet.connect());if(!validAddress(account))throw Error("Invalid wallet account");}catch(e){identity={state:e.walletType==="NOT_CONNECTED"?"disconnected":e.walletType==="WALLET_LOCKED"?"locked":"unknown",account:null};throw e;}identity={state:"connected",account};await rpc.status();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}
+  try{let account;try{account=await (resume?wallet.account():wallet.connect());if(!validAddress(account))throw Error("Invalid wallet account");}catch(e){identity={state:e.walletType==="NOT_CONNECTED"?"disconnected":e.walletType==="WALLET_LOCKED"?"locked":"unknown",account:null};throw e;}identity={state:"connected",account};onEntryStage("network");await rpc.status();const s=chainScope(GNO_CHAIN_ID,realm,account);journal.read(s);scope=s;return s;}
   finally{busy=false;}
  }
  function recovery(s){return journal.read(check(s));}
@@ -49,7 +49,7 @@ export function createWorldWallet({realm=WORLD_REALM,rpc=createRpc(),wallet=crea
    const [p,v]=await Promise.all([typeof reader.marketProfile==="function"?reader.marketProfile(current.account):reader.profile(current.account),previousBoard?Promise.resolve(previousBoard):reader.village({orderBefore:before,assetBefore})]);
    check(s);return {...v,...p,count:v.orderCount,nextBefore:v.nextOrder};
   },
-  async profile(s){const current=check(s);const p=await reader.profile(current.account);check(s);return p;},
+  async profile(s){const current=check(s);onEntryStage("profile");const p=await reader.profile(current.account);check(s);return p;},
   async quickProfile(s,previous){const current=check(s);const p=typeof reader.quickProfile==="function"?await reader.quickProfile(current.account,previous):await reader.profile(current.account);check(s);return p;},
   async submit(s,command){
    const current=check(s);if(busy||journal.read(current))throw Error("Resolve current transaction first");

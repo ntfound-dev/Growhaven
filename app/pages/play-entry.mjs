@@ -11,9 +11,10 @@ const v015=mode==="world-v015",v013=mode==="world-v013",v012=mode==="world-v012"
 const full=mode==="world-full"||v012;
 const realm=v015?WORLD_V015_REALM:v013?WORLD_V013_REALM:v012?WORLD_V012_REALM:WORLD_FULL_REALM;
 const gameplayFactory=full?async()=>{const sdk=await import("../assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});}:null;
-const scene=()=>v015?createWorldSceneSession(createCandidateSceneAdapter()):full?createWorldSceneSession(createWorldWallet({realm,gameplayFactory})):createWorldSceneSession();
+const scene=onEntryStage=>v015?createWorldSceneSession(createCandidateSceneAdapter()):full?createWorldSceneSession(createWorldWallet({realm,gameplayFactory,onEntryStage})):createWorldSceneSession();
 const el=id=>document.getElementById(id);
 let busy=false;
+const entryStages={network:["Connecting to Onyx","Checking the testnet connection…"],profile:["Loading your farm","Reading your character and farm from Onyx…"]};
 function showEntry(state,title,message){
  el("entry-screen").dataset.state=state;
  el("entry-title").textContent=title;
@@ -34,7 +35,7 @@ function showWalletError(error){
 }
 el("entry-reload").onclick=()=>location.reload();
 async function enterGame(){
- el("entry-recovery").hidden=true;
+ el("entry-recovery").hidden=true;el("entry-reload").hidden=true;
  showEntry("loading","Loading the valley","Preparing your character and the valley…");
  let timer,readyHandler;
  try{
@@ -46,11 +47,14 @@ async function enterGame(){
 }
 async function enterWorld(connect=false){
  if(busy)return;busy=true;el("entry-connect").disabled=true;
- el("entry-recovery").hidden=!connect;
+ el("entry-recovery").hidden=!connect;el("entry-reload").hidden=true;
  if(connect)el("entry-connect").textContent="Waiting for Adena…";
  showEntry(connect?"approval":"loading",connect?"Approve in Adena":"Checking your wallet",connect?"Approve the connection or network change in Adena.":"Getting your farm ready…");
+ let stage="wallet",slow=false;
+ const showStage=()=>{if(!busy)return;if(stage==="wallet"){if(slow)showEntry(connect?"approval":"loading",connect?"Waiting for Adena":"Checking your wallet","Open Adena and check your account. If it is still loading, reload the game.");}else{const [title,message]=entryStages[stage];showEntry("loading",title,slow?message+" This is taking longer than usual. You can reload.":message);}if(slow)el("entry-reload").hidden=false;};
+ const watchdog=setTimeout(()=>{slow=true;showStage();},12000);
  try{
-  const session=scene();
+  const session=scene(next=>{stage=next;showStage();});
   // Revalidate the account and scope on this page, then read the authoritative profile.
   await openWorldEntry(connect?{...session,resume:session.connect}:session);
   const state=session.state();
@@ -71,7 +75,7 @@ async function enterWorld(connect=false){
   }
  }catch(e){
   showWalletError(e);return;
- }finally{busy=false;el("entry-connect").disabled=false;}
+ }finally{clearTimeout(watchdog);busy=false;el("entry-connect").disabled=false;}
  await enterGame();
 }
 async function start(){

@@ -37,3 +37,6 @@
 /* Recovery and approval use the same timber board as all loading screens. */
 .entry-screen #entry-recovery p{max-width:32ch}
 .entry-screen #entry-connect:disabled{cursor:wait}
+
+/* State guard: no wallet controls during network/profile/render loading. */
+.entry-screen:not([data-state="wallet"]) #entry-recovery,.entry-screen #entry-recovery[hidden],.entry-screen #entry-reload[hidden],.entry-screen #entry-wallet-note[hidden]{display:none!important}

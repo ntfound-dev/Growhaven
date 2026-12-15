@@ -2,10 +2,10 @@ import {revealScene} from "../ui/scene-reveal.mjs";
 import {walletNetworkFeedback} from "../ui/wallet-feedback.mjs";
 import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-entry-v015.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
-import {releaseHome,professionEntryV013,professionEntryV015} from "../chain/release-route.mjs";
+import {releaseHome,professionEntryV013,professionEntryV015,atProfessionDestination} from "../chain/release-route.mjs?v=entry-route2";
 import {openEntry,clearEntry,openWorldEntry} from "../chain/entry-session.mjs";
 import {WORLD_FULL_REALM,WORLD_V012_REALM,WORLD_V013_REALM} from "../chain/gno-rpc.mjs";
-import {createWorldWallet,createWorldSceneSession} from "../chain/world-wallet.mjs?v=session12";
+import {createWorldWallet,createWorldSceneSession} from "../chain/world-wallet.mjs?v=entry-route2";
 const mode=new URLSearchParams(location.search).get("mode");
 const v015=mode==="world-v015",v013=mode==="world-v013",v012=mode==="world-v012"||v013||v015;
 const full=mode==="world-full"||v012;
@@ -40,7 +40,7 @@ async function enterGame(){
  let timer,readyHandler;
  try{
   const rendered=new Promise((resolve,reject)=>{readyHandler=resolve;addEventListener("growhaven:farm-ready",readyHandler,{once:true});timer=setTimeout(()=>reject(Error("Farm rendering timed out")),25000);});
-  await Promise.all([import("./game.mjs?v=ranch18"),rendered]);revealScene(el("entry-screen"));
+  await Promise.all([import("./game.mjs?v=adventure-entry2"),rendered]);revealScene(el("entry-screen"));
  }
  catch(e){showEntry("error","Unable to enter the valley","Check your internet connection and try again.");el("entry-reload").hidden=false;console.error(e);}
  finally{clearTimeout(timer);removeEventListener("growhaven:farm-ready",readyHandler);}
@@ -61,13 +61,13 @@ async function enterWorld(connect=false){
   if(v015&&!state.pending){
    const destination=professionEntryV015(state.profile?.profession);
    if(!destination){location.replace(releaseHome("v015"));return;}
-   if(new URL(destination,location.href).href!==location.href){location.replace(destination);return;}
+   if(!atProfessionDestination(location.href,destination)){location.replace(destination);return;}
   }
   if(v013&&!state.pending&&state.profile?.inventory?.role&&state.profile?.starter?.state==="CLAIMED"){
    const destination=professionEntryV013(state.profile);
    if(!destination){location.replace(releaseHome("v013"));return;}
    const target=destination+(new URLSearchParams(location.search).get("session")==="1"?"&session=1":"");
-   if(new URL(target,location.href).href!==location.href){location.replace(target);return;}
+   if(!atProfessionDestination(location.href,target)){location.replace(target);return;}
   }
   if(v012&&!state.pending&&(!state.profile?.character||!state.snapshot?.claimed||(state.profile?.inventory?.role&&state.profile?.starter?.state!=="CLAIMED"))){if(v013)location.replace(releaseHome("v013"));else location.replace("./#account-setup");return;}
   if(full&&!v012&&state.snapshot?.claimed&&state.scope?.account){

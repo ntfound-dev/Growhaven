@@ -42,3 +42,14 @@ export function professionEntryV013(profile){
   default:return null;
  }
 }
+
+// Compare the actual route, not serialized query parameter order.
+export function atProfessionDestination(current,destination){
+ const actual=new URL(current),expected=new URL(destination,actual);
+ if(actual.origin!==expected.origin||actual.pathname!==expected.pathname)return false;
+ for(const key of new Set(expected.searchParams.keys())){
+  const a=actual.searchParams.getAll(key),b=expected.searchParams.getAll(key);
+  if(a.length!==b.length||a.some((value,i)=>value!==b[i]))return false;
+ }
+ return true;
+}

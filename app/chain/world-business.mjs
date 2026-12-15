@@ -90,8 +90,8 @@ export function overviewQueries(raw,query){
  return async(method,arg)=>{const key=method==="FacilityState"?String(arg[1]).toLowerCase():keys[method];if(!key)return query(method,arg);if(!map.has(key))throw Error("Missing farm overview field: "+key);return '("'+map.get(key)+'" string)';};
 }
 export async function readFullBusiness(query,account,{overview=null,quick=false,previousRules=null,maxLand=12,v012=false,minLand=6,v013=false}={}){
- // Prefer the deployed read facade; only transport failure falls back to individual queries.
- const raw=overview??await query("FarmOverview",account).catch(()=>null);if(raw!==null)query=overviewQueries(raw,query);
+ // Do not amplify a network outage into many parallel reads. Legacy facade errors may still fall back.
+ const raw=overview??await query("FarmOverview",account).catch(error=>{if(error?.code==="RPC_READ_FAILED"||/Gno RPC unavailable/i.test(String(error?.message??error)))throw error;return null;});if(raw!==null)query=overviewQueries(raw,query);
  const extrasTask=v012?Promise.all([query("KitchenInventory",account).then(v=>parseProductionStock(v,"Chef")).catch(()=>null),query("WorkshopInventory",account).then(v=>parseProductionStock(v,"Craftsman")).catch(()=>null),query("LandCropState",account).then(v=>parseLandCrops(v,minLand)).catch(()=>null),query("FarmerExtraInventory",account).then(parseFarmerExtra).catch(()=>null)]):[null,null,null,null];
  const supplementalTask=v013?readSupplementalStock(query,account):null;
  const progressTask=quick?Promise.resolve(null):Promise.all([query("DailyTask",account),query("QuestState",account),query("TutorialState",account),query("Achievements",account),query("SeasonalQuest")]).then(v=>parseProgress(...v)).catch(()=>null);

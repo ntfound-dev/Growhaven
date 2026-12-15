@@ -35,8 +35,10 @@ export function createReadTransport({fetcher,primary,alternatives=[],chainId,tim
  }
  async function request(method,params){
   // Alternative RPCs are never used for data until their chain is verified.
+  if(!methods.has(method))throw Error("Read-only RPC method required");
   if(endpoints.length>1&&!verified)await checkStatus();
-  try{return await requestAt(selected,method,params);}catch(error){if(error.code==="RPC_READ_FAILED")invalidate();throw error;}
+  const endpoint=selected;
+  try{return await requestAt(endpoint,method,params);}catch(error){if(error.code==="RPC_READ_FAILED"&&selected===endpoint){invalidate();if(endpoints.length>1)selected=endpoints[(endpoints.indexOf(endpoint)+1)%endpoints.length];}throw error;}
  }
  return {request,checkStatus,invalidate};
 }

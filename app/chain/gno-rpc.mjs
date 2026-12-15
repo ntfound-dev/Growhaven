@@ -103,7 +103,7 @@ let browserTransport=null;
 export function createRpc(fetcher=globalThis.fetch) {
   const shared=typeof window!=="undefined"&&fetcher===globalThis.fetch;
   const options={fetcher,primary:GNO_RPC,chainId:GNO_CHAIN_ID};
-  const transport=shared?(browserTransport??=createReadTransport({...options,alternatives:["https://rpc.latest.testnets.gno.land:443"]})):createReadTransport(options);
+  const transport=shared?(browserTransport??=createReadTransport({...options,alternatives:["https://rpc.latest.testnets.gno.land:443","https://onyx.rpc.onbloc.xyz"]})):createReadTransport(options);
   const checkStatus=()=>transport.checkStatus();
   function status(){return shared?recovery.status(checkStatus):checkStatus();}
   async function request(method,params={}){

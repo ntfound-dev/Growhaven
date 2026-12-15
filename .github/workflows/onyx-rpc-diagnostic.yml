@@ -34,7 +34,7 @@ jobs:
               for method in ("GET", "POST"):
                   try:
                       data = json.dumps({"jsonrpc":"2.0","id":1,"method":"status","params":{}}).encode() if method == "POST" else None
-                      request = urllib.request.Request(endpoint if data else endpoint+"/status", data=data, headers={"Content-Type":"application/json"}, method=method)
+                      request = urllib.request.Request(endpoint if data else endpoint+"/status", data=data, headers={"Content-Type":"application/json","Origin":"https://growhaven-pi.vercel.app"}, method=method)
                       with urllib.request.urlopen(request, timeout=12) as response:
                           body = json.load(response)
                           cors = response.headers.get("Access-Control-Allow-Origin")
@@ -45,6 +45,18 @@ jobs:
                       out[method] = {"chain":chain,"height":height,"catching_up":sync["catching_up"],"cors":cors,"eligible":chain=="onyx-1" and height>0 and sync["catching_up"] is False}
                   except Exception as e:
                       out[method] = {"error":str(e)}
+              try:
+                  from urllib.parse import urlencode
+                  expr = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/growhaven_v0_1_3.WorldRules()"
+                  params = urlencode({"path":json.dumps("vm/qeval"),"data":"0x"+expr.encode().hex()})
+                  request = urllib.request.Request(endpoint+"/abci_query?"+params,headers={"Origin":"https://growhaven-pi.vercel.app"})
+                  with urllib.request.urlopen(request,timeout=10) as response:
+                      body = json.load(response)
+                      cors = response.headers.get("Access-Control-Allow-Origin")
+                  base = body["result"]["response"]["ResponseBase"]
+                  out["world_read"] = {"ok":base["Error"] is None and isinstance(base["Data"],str),"cors":cors}
+              except Exception as e:
+                  out["world_read"] = {"error":str(e)}
               return out
           with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
               results = list(pool.map(probe, endpoints))

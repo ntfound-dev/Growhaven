@@ -197,7 +197,7 @@ export function createRpc(fetcher=globalThis.fetch) {
   }
   async function transaction(hash) {
     hash=normalizeHash(hash);
-    await status();
+    const observed=await status();
     let result;
     try { result=await request("tx",{hash}); }
     catch(e) { if(e.notFound)return {hash,status:"pending"};throw e; }
@@ -205,6 +205,9 @@ export function createRpc(fetcher=globalThis.fetch) {
     if(normalizeHash(result.hash)!==hash||!Number.isSafeInteger(height)||height<1)throw Error("Invalid committed transaction");
     const base=result.tx_result?.ResponseBase;
     if(!base||!Object.hasOwn(base,"Error"))throw Error("Unrecognized transaction result");
+    // A committed receipt can be newer than the brief cached status. Force the
+    // next profile read to verify a fresh height; never fabricate a block height.
+    if(height>observed.height)transport.invalidate();
     return {hash,height,status:base.Error===null?"confirmed":"failed"};
   }
   // Inspect a small batch of committed blocks after the request start.

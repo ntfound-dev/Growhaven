@@ -9,3 +9,10 @@ test("status cache is brief and cleared on failed read",async()=>{let now=0,call
 test("modern preferred wallet reuses current verified account without permission popup",async()=>{let approvals=0;const ok=data=>({status:"success",code:0,data});const w=createAdena({GetNetwork:async()=>ok({chainId:"onyx-1"}),GetAccount:async()=>ok({chainId:"onyx-1",address:account}),AddEstablish:async()=>{approvals++;return ok({});}},{preferExisting:true});assert.equal(await w.connect(),account);assert.equal(approvals,0);});
 
 test("failed realm read rotates endpoint only for subsequent verified reads",async()=>{const calls=[];const t=createReadTransport({primary,alternatives:[alternate],chainId:"onyx-1",fetcher:async url=>{calls.push(url.hostname+url.pathname);if(url.origin===primary&&url.pathname==="/abci_query")throw Error("CORS blocked");return response(url.pathname==="/status"?result():{ok:true});}});await t.checkStatus();await assert.rejects(t.request("abci_query",{}),/CORS/);assert.deepEqual(await t.request("abci_query",{}),{ok:true});assert.deepEqual(calls,["primary.example/status","primary.example/abci_query","alternate.example/status","alternate.example/abci_query"]);});
+
+import {createRpc} from "../../../../app/chain/gno-rpc.mjs";
+test("newer committed receipt invalidates stale cached status before profile refresh",async()=>{
+ const hash="SPRRFxgU56lfUmUyVcszVvFHYKd5BDAx5B3zhgsVxw8=";let height=100,statusReads=0,txReads=0;
+ const rpc=createRpc(async url=>{if(url.pathname==="/status"){statusReads++;return response({node_info:{network:"onyx-1"},sync_info:{catching_up:false,latest_block_height:String(height)}});}if(url.pathname==="/tx"){txReads++;height=101;return response({hash,height:"101",tx_result:{ResponseBase:{Error:null}}});}throw Error("Unexpected RPC");});
+ assert.equal((await rpc.status()).height,100);assert.equal((await rpc.transaction(hash)).status,"confirmed");assert.equal((await rpc.status()).height,101);assert.equal(statusReads,2);assert.equal(txReads,1);
+});

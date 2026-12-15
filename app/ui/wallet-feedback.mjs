@@ -29,3 +29,19 @@ export function walletNetworkFeedback(error){
   default:return null;
  }
 }
+
+// Entry errors must distinguish read-only chain failures from wallet approvals.
+// Only fixed, player-safe messages are rendered; never display RPC payloads or account data.
+export function entryReadFeedback(error,stage){
+ const raw=String(error?.message??error??"");
+ if(stage==="network")return {title:"Onyx connection unavailable",text:"Your wallet account was read. The testnet connection could not be verified.",button:"Retry network",code:"ONYX-NETWORK",readOnly:true};
+ if(stage==="profile"){
+  const transport=error?.code==="RPC_READ_FAILED"||/RPC|fetch|timeout|timed out|network/i.test(raw);
+  return {title:transport?"Farm connection unavailable":"Farm data could not be loaded",text:transport?"Your wallet is connected, but Onyx did not return the farm data.":"Your wallet is connected, but the farm data could not be verified. Your character and assets have not been changed.",button:"Retry farm",code:transport?"ONYX-PROFILE-READ":"ONYX-PROFILE-VERIFY",readOnly:true};
+ }
+ if(/network read timed out/i.test(raw))return {title:"Adena network read timed out",text:"Open Adena and check its selected network. Then retry the wallet read.",button:"Retry wallet read",code:"ADENA-NETWORK-TIMEOUT",readOnly:true};
+ if(/account read timed out/i.test(raw)||error?.walletType==="NETWORK_TIMEOUT")return {title:"Adena account unavailable",text:"Open Adena and check that your account and balance load.",button:"Retry wallet read",code:"ADENA-ACCOUNT-READ",readOnly:true};
+ if(/browser wallet is required/i.test(raw))return {title:"Adena is not available",text:"Open Growhaven in a browser with the Adena extension enabled.",button:"Connect wallet",code:"ADENA-MISSING",readOnly:false};
+ if(/connection decision|network switch timed out/i.test(raw))return {title:"Check your Adena request",text:"Resolve the existing wallet popup before reconnecting.",button:"Retry wallet read",code:"ADENA-APPROVAL-UNKNOWN",readOnly:true};
+ return null;
+}

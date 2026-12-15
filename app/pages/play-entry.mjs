@@ -1,5 +1,5 @@
 import {revealScene} from "../ui/scene-reveal.mjs";
-import {walletNetworkFeedback} from "../ui/wallet-feedback.mjs";
+import {walletNetworkFeedback,entryReadFeedback} from "../ui/wallet-feedback.mjs?v=entry-recovery3";
 import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-entry-v015.mjs";
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {releaseHome,professionEntryV013,professionEntryV015,atProfessionDestination} from "../chain/release-route.mjs?v=entry-route2";
@@ -13,16 +13,19 @@ const realm=v015?WORLD_V015_REALM:v013?WORLD_V013_REALM:v012?WORLD_V012_REALM:WO
 const gameplayFactory=full?async()=>{const sdk=await import("../assets/gameplay-sdk.mjs?v=session12");return sdk.createGameplaySession({sdk,adena:globalThis.adena,realm});}:null;
 const scene=onEntryStage=>v015?createWorldSceneSession(createCandidateSceneAdapter()):full?createWorldSceneSession(createWorldWallet({realm,gameplayFactory,onEntryStage})):createWorldSceneSession();
 const el=id=>document.getElementById(id);
-let busy=false;
+let busy=false,retryReadOnly=false;
 const entryStages={network:["Connecting to Onyx","Checking the testnet connection…"],profile:["Loading your farm","Reading your character and farm from Onyx…"]};
 function showEntry(state,title,message){
  el("entry-screen").dataset.state=state;
  el("entry-title").textContent=title;
  el("entry-message").textContent=message;
 }
-function showWalletError(error){
+function showWalletError(error,stage){
  const raw=String(error?.message||"Could not open the Onyx wallet session.");
  console.warn("Growhaven entry:",raw);
+ retryReadOnly=false;
+ const read=entryReadFeedback(error,stage);
+ if(read){retryReadOnly=read.readOnly;showEntry("wallet",read.title,read.text+" ("+read.code+")");el("entry-connect").textContent=read.button;el("entry-recovery").hidden=false;el("entry-reload").hidden=false;return;}
  const network=walletNetworkFeedback(error);
  if(network){showEntry("wallet",network.title,network.text);el("entry-connect").textContent=network.button;el("entry-recovery").hidden=false;return;}
  const locked=/WALLET_LOCKED|unlock Adena|Adena is locked/i.test(raw);
@@ -74,7 +77,7 @@ async function enterWorld(connect=false){
    try{sessionStorage.setItem("growhaven-last-full-farm",state.scope.account);}catch{/* Optional label hint. */}
   }
  }catch(e){
-  showWalletError(e);return;
+  showWalletError(e,stage);return;
  }finally{clearTimeout(watchdog);busy=false;el("entry-connect").disabled=false;}
  await enterGame();
 }
@@ -84,7 +87,7 @@ async function start(){
   el("entry-reload").hidden=false;return;
  }
  if(mode==="world"||full){
-  el("entry-connect").onclick=()=>void enterWorld(true);
+  el("entry-connect").onclick=()=>void enterWorld(!retryReadOnly);
   await enterWorld();return;
  }
  if(mode==="gno"){

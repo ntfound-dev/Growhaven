@@ -46,7 +46,7 @@ async function enterGame(){
  let timer,readyHandler;
  try{
   const rendered=new Promise((resolve,reject)=>{readyHandler=resolve;addEventListener("growhaven:farm-ready",readyHandler,{once:true});timer=setTimeout(()=>reject(Error("Farm rendering timed out")),25000);});
-  await Promise.all([import("./game.mjs?v=quest-journal2"),rendered]);revealScene(el("entry-screen"));
+  await Promise.all([import("./game.mjs?v=chain-only1"),rendered]);revealScene(el("entry-screen"));
  }
  catch(e){showEntry("error","Unable to enter the valley","Check your internet connection and try again.");el("entry-reload").hidden=false;console.error(e);}
  finally{clearTimeout(timer);removeEventListener("growhaven:farm-ready",readyHandler);}
@@ -97,6 +97,7 @@ async function start(){
   try{await openEntry(sessionStorage);}
   catch{clearEntry(sessionStorage);location.replace("./?entry=wallet");return;}
  }
- await enterGame();
+ if(mode==="gno"){await enterGame();return;}
+ location.replace("./#account-setup");
 }
 void start();

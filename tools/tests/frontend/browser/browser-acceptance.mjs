@@ -443,81 +443,12 @@ try{
   await page.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",r=>r.fulfill({body:three,contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));
   try{
    await page.goto(base+"/app/",{waitUntil:"domcontentloaded"});
-   await page.locator("#local-start").waitFor({state:"visible"});
-   assert.equal(await page.locator("#world-full-start").isVisible(),false,"previous World stays in advanced tools");
-   assert.equal(await page.locator("#wallet-start").isVisible(),false,"legacy World stays in advanced tools");
-   assert.equal(await page.locator("#valley-start").isVisible(),false,"advanced tools collapsed");
-   await page.locator(".advanced summary").click();
-   assert.equal(await page.locator("#world-full-start").isVisible(),true,"legacy regression build preserves previous World");
-    assert.equal(await page.locator("#valley-start").isVisible(),true,"legacy entry remains accessible");
-   assert.equal(await page.locator("#wallet-start").isVisible(),true,"legacy World remains accessible");
-   await page.locator(".advanced summary").click();
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"launcher horizontal overflow");assert.equal(await page.locator("#connect").evaluate(e=>getComputedStyle(e).minHeight),"54px");
-   const appearance=page.locator(".legacy-appearance");
-   await appearance.locator("summary").click();
-   const female=appearance.locator('input[name="avatar"][value="female"]');
-   await female.check();
-   await page.reload();
-   await appearance.locator("summary").click();
-   assert.equal(await female.isChecked(),true,"offline avatar preference persists across reload");
-   await appearance.locator("summary").click();
-   assert.equal(await page.locator(".farm-view .scene-image").evaluate(img=>img.complete&&img.naturalWidth>0),true);
+   // Offline gameplay retired: old local route must not render a simulated farm.
+   await page.goto(base+"/app/play.html?mode=local",{waitUntil:"domcontentloaded"});
+   await page.waitForURL(url=>url.pathname.endsWith("/app/")||url.pathname.endsWith("/app/index.html"));
+   assert.equal(await page.locator("#world canvas").count(),0);
+   assert.ok(await page.evaluate(()=>localStorage.getItem("growhaven-3d-v1")===null));
    await page.screenshot({path:out+"/"+c.name+"-launcher.png",fullPage:true});
-   await page.locator("#local-start").click();
-   await page.waitForFunction(()=>!document.body.classList.contains("entry-loading")&&!!document.querySelector("#world canvas"),{},{timeout:90000});
-   await page.waitForFunction(()=>document.getElementById("coins").textContent!=="—");
-   assert.equal(await page.locator("#chain-world-panel").isVisible(),false,"local chain controls must remain hidden");
-   assert.equal(await page.locator("#village-travel").isVisible(),false);
-   const canvas=await bounds(page,"#world canvas");
-   assert.ok(canvas.width>=c.width-1&&canvas.height>=c.height-1);
-   assert.ok(Number(await page.locator("#world canvas").getAttribute("data-render-ratio"))>=.8,"valid render budget");
-   await page.mouse.move(c.width*.5,c.height*.45);await page.mouse.down();await page.mouse.move(c.width*.5,c.height*.45+50,{steps:4});await page.mouse.up();await page.waitForFunction(()=>Number(document.querySelector("#world canvas").dataset.cameraPitch)>.15);
-   await page.mouse.move(c.width*.5,c.height*.45+50);await page.mouse.down();await page.mouse.move(c.width*.5,c.height*.45,{steps:4});await page.mouse.up();await page.waitForFunction(()=>Math.abs(Number(document.querySelector("#world canvas").dataset.cameraPitch))<.02);
-   assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-tufts"))>1000,"farm meadow geometry present");
-   assert.equal(await page.locator("#world canvas").getAttribute("data-turf-style"),"short-v2");
-   assert.ok(Number(await page.locator("#world canvas").getAttribute("data-meadow-triangles"))<=60800,"farm grass geometry budget");
-   const fpsBox=await bounds(page,"#graphics-menu > summary");
-   assert.ok(!intersects(fpsBox,await bounds(page,"#zoom"))&&!intersects(fpsBox,await bounds(page,"#turn")),"FPS control overlaps camera buttons");
-   await page.waitForFunction(()=>/^\d+ FPS$/.test(document.getElementById("fps-counter")?.textContent),null,{timeout:30000});
-   console.log(c.name+" farm software-renderer sample: "+await page.locator("#fps-counter").textContent());
-   await page.locator("#graphics-menu > summary").click();assert.equal(await page.locator("#graphics-quality button").count(),4);await page.locator("[data-quality=low]").click();
-   assert.equal(await page.locator("#world canvas").getAttribute("data-graphics-quality"),"low");
-   await page.locator("[data-quality=medium]").click();await page.locator("#graphics-menu > summary").click();
-   const quest=await bounds(page,".quest"),mode=await bounds(page,".mode");
-   assert.ok(!intersects(quest,mode),"quest overlaps mode");
-   const hud=await bounds(page,".valley-hud"),pad=await bounds(page,"#pad"),action=await bounds(page,"#action");
-   assert.ok(!intersects(hud,pad)&&!intersects(hud,action),"HUD overlaps play controls");
-   assert.ok(!intersects(pad,action),"movement overlaps interaction");
-   await bounds(page,"#turn");await bounds(page,"#zoom");
-   await page.locator(".farm-satchel summary").click();
-   await bounds(page,".satchel-contents");
-   await page.locator("#basket-toggle").click();
-   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("growhaven-3d-v1")||"null")?.basketEquipped===true);
-   await page.locator(".farm-satchel summary").click();
-   await page.locator("#turn").click();
-   await page.locator("#zoom").click();
-   if(!c.mobile){
-    const intercepted=await page.evaluate(()=>{
-     let hit=false;
-     window.addEventListener("keydown",e=>{hit=e.defaultPrevented},{once:true});
-     window.dispatchEvent(new KeyboardEvent("keydown",{key:"w",cancelable:true,bubbles:true}));
-     window.dispatchEvent(new KeyboardEvent("keyup",{key:"w",bubbles:true}));
-     return hit;
-    });
-    assert.ok(intercepted,"desktop movement handler not active");
-    await page.keyboard.press("ArrowUp");
-    await page.keyboard.press("q");
-    await page.mouse.move(c.width/2,c.height/2);
-    await page.mouse.down();await page.mouse.move(c.width/2+40,c.height/2,{steps:4});await page.mouse.up();
-   }
-   const farmPng=await page.screenshot({path:out+"/"+c.name+"-farm.png"});
-   // Screenshot-based rendering guard, not a DOM-only success check.
-   const color=await page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const ctx=c.getContext("2d");ctx.drawImage(img,0,0);const x=Math.floor(c.width*.2),y=Math.floor(c.height*.28),w=Math.floor(c.width*.6),h=Math.floor(c.height*.42),p=ctx.getImageData(x,y,w,h).data;let black=0,green=0;for(let i=0;i<p.length;i+=4){if(p[i]<24&&p[i+1]<24&&p[i+2]<24)black++;if(p[i+1]>p[i]*1.08&&p[i+1]>p[i+2]*1.12&&p[i+1]>55)green++;}return {black:black/(p.length/4),green:green/(p.length/4)};},"data:image/png;base64,"+farmPng.toString("base64"));
-   assert.ok(color.black<.35,"scene contains an excessive black surface: "+JSON.stringify(color));
-   await page.reload({waitUntil:"domcontentloaded"});
-   await page.waitForFunction(()=>!document.body.classList.contains("entry-loading")&&!!document.querySelector("#world canvas"),{},{timeout:90000});
-   await page.locator(".farm-satchel summary").click();
-   assert.equal(await page.locator("#basket-toggle").textContent(),"Unequip basket");
    if(!c.mobile){
     await page.goto(base+"/app/play.html?mode=world",{waitUntil:"domcontentloaded"});
     await page.locator("#entry-connect").waitFor({state:"visible",timeout:30000});

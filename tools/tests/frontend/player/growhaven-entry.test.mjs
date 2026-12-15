@@ -15,7 +15,7 @@ test("production root opens the launcher and preserves the existing 3D game",()=
 });
 test("retired 2D edition is not shipped",()=>{
  for(const path of ["src/app.js","src/engine.js","manifest.webmanifest","contracts/GrowhavenGame.sol","foundry.toml"])assert.equal(existsSync(file(path)),false,path);
- assert.match(readFileSync(file("app/professions/farmer/farm.mjs"),"utf8"),/growhaven-3d-v1/);
+ assert.doesNotMatch(readFileSync(file("app/pages/game.mjs"),"utf8"),/growhaven-3d-v1|load\(localStorage\)|\b(?:beginWork|advanceWork|poultryAction|natureAction|buyGear|withBasket)\(/);
 });
 
 test("entry splash uses real 3D backdrop and preserves recovery actions",()=>{

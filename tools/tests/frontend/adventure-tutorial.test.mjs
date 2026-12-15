@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {legacyTutorialState,adventureContext,advanceAdventure} from "../../../app/ui/adventure-tutorial.mjs";
+import {legacyTutorialState,adventureContext,advanceAdventure,mountAdventureTutorial} from "../../../app/ui/adventure-tutorial.mjs";
 const scope={chainId:"onyx-1",realm:"world",account:"owner"};
 const profile=role=>({account:"owner",snapshot:{claimed:true},inventory:{claimed:true,role},starter:{state:"CLAIMED",role},propertyId:1});
 test("legacy progress derives only from the actual harvest and sale milestones",()=>{
@@ -33,4 +33,18 @@ test("only confirmed appropriate actions advance; a signature or pending tx does
  assert.equal(advanceAdventure("Chef",2,{action:"SetCafeOpen",args:[true]},confirmed),3);
  assert.equal(advanceAdventure("Craftsman",0,{action:"GatherWood"},confirmed),1);
  assert.equal(advanceAdventure("Starter",0,{action:"Harvest"},confirmed),0);
+});
+
+test("registered player opens journal directly, completion and skip hide tracker, reopen works",()=>{
+ const nodes=new Map(),storage=new Map();const node=tag=>({tag,dataset:{},children:[],hidden:false,setAttribute(){},append(...items){this.children.push(...items);for(const n of items)if(n.id)nodes.set(n.id,n);},replaceChildren(){this.children=[];}});
+ const doc={createElement:node,head:node("head"),body:node("body"),defaultView:{localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}}};
+ let current=adventureContext({release:"v013",scope,profile:profile("Farmer"),area:"starter"});const key=current.key;
+ storage.set(key,JSON.stringify({index:3,skipped:false}));
+ const guide=mountAdventureTutorial(doc,{getContext:()=>current});const root=nodes.get("adventure-tutorial"),panel=root.children[2];
+ guide.sync();assert.equal(root.hidden,true);assert.equal(guide.open(),true);assert.equal(root.hidden,false);assert.equal(panel.hidden,false);
+ panel.children[4].children[1].onclick();assert.equal(JSON.parse(storage.get(key)).index,0);
+ for(const action of ["Plant","Water","Harvest"])guide.confirmed({action},{status:"confirmed"},current);
+ assert.equal(root.hidden,true);assert.equal(guide.open(),true);assert.equal(root.hidden,false);panel.children[4].children[2].onclick();assert.equal(root.hidden,true);
+ assert.equal(guide.open(true),true);panel.children[4].children[0].onclick();assert.equal(root.hidden,true);assert.equal(guide.open(),true);assert.equal(root.hidden,false);
+ current=null;assert.equal(guide.open(),false);assert.equal(root.hidden,true);
 });

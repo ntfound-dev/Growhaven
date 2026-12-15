@@ -1,11 +1,11 @@
 import {mountPlayerSettings} from "./player-settings.mjs";
 import {mountAdventureBag} from "../player/adventure-inventory.mjs";
 import {marketArt} from "../market/market-art.mjs";
-import {renderProfessionTutorial} from "./profession-tutorial.mjs";
+import {renderProfessionTutorial} from "./profession-tutorial.mjs?v=guide-menu3";
 
 // The handbook only arranges existing game actions. Wallet and item mutations
 // remain in their respective controllers.
-export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,onOpen}){
+export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,onOpen,openTutorial=()=>false}){
  const el=id=>doc.getElementById(id),nav=el("farm-top-navigation"),mode=nav.querySelector(".mode");
  const make=(tag,className,text)=>{const n=doc.createElement(tag);if(className)n.className=className;if(text)n.textContent=text;return n;};
  const button=(id,label,fn)=>{const b=make("button","",label);b.id=id;b.type="button";b.addEventListener("click",fn);return b;};
@@ -58,10 +58,10 @@ export function mountFarmHandbook(doc,{collapse,getWorkspace,getSession,openBag,
   for(const p of dialog.querySelectorAll("[data-farm-page]"))p.hidden=p.dataset.farmPage!==page;
   if(page==="inventory"){const {s,profile}=profileView();bag.reset();bag.render(profile,{stale:!s?.profile&&!!profile});}
   else if(page==="character")paintCharacter();
-  else if(page==="guide")renderProfessionTutorial(guideRoot,getWorkspace()==="rancher"?"Rancher":"Farmer",doc);
+  else if(page==="guide"){const role=profileView().profile?.inventory?.role;renderProfessionTutorial(guideRoot,role||({starter:"Farmer",rancher:"Rancher",chef:"Chef",craftsman:"Craftsman"})[getWorkspace()]||"Farmer",doc);}
   dialog.showModal();dialog.scrollTop=0;
  }
- mode.append(button("farm-handbook-guide","Tutorial",()=>openPage("guide")),button("farm-handbook-bag","Inventory",()=>openPage("inventory")),button("farm-handbook-character","Character",()=>openPage("character")));
+ mode.append(button("farm-handbook-guide","Tutorial",()=>{collapse();onOpen();if(!openTutorial())openPage("guide");}),button("farm-handbook-bag","Inventory",()=>openPage("inventory")),button("farm-handbook-character","Character",()=>openPage("character")));
  function openEquipment(wardrobeOnly=false){
   dialog.close();
   if(openBag()&&wardrobeOnly){const wardrobe=el("game-wardrobe-v015");if(wardrobe&&!wardrobe.hidden){wardrobe.open=true;wardrobe.scrollIntoView({block:"nearest"});}}

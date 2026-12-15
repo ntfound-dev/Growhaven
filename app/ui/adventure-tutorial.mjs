@@ -78,15 +78,15 @@ export function mountAdventureTutorial(doc,{getContext}){
  const title=make("strong","adventure-guide-title"),tip=make("p","adventure-guide-tip"),list=make("ol","adventure-guide-steps"),controls=make("div","adventure-guide-controls");
  const hide=make("button","","Close"),skip=make("button","","Skip guide"),restart=make("button","","Restart");for(const b of [hide,skip,restart])b.type="button";
  controls.append(skip,restart,hide);panel.append(heading,title,tip,list,controls);root.append(toggle,meter,panel);doc.body.append(root);
- let current=null,lastKey=null,record={index:0,skipped:false},expanded=false,signature="",memory=new Map();
+ let current=null,lastKey=null,record={index:0,skipped:false},expanded=false,active=false,signature="",memory=new Map();
  const load=key=>{try{const item=JSON.parse(win.localStorage.getItem(key));if(Number.isInteger(item?.index)&&item.index>=0&&item.index<=3&&typeof item.skipped==="boolean")return item;}catch{/* Optional local preferences. */}return memory.get(key)??{index:0,skipped:false};};
  const save=()=>{if(!current)return;memory.set(current.key,{...record});try{win.localStorage.setItem(current.key,JSON.stringify(record));}catch{/* Presentation only. */}};
  function render(){
   const next=getContext();if(!next){current=null;root.hidden=true;signature="";return;}
-  if(next.key!==lastKey){record=load(next.key);expanded=false;lastKey=next.key;signature="";}
+  if(next.key!==lastKey){record=load(next.key);expanded=false;active=!record.skipped&&(next.role==="Starter"||record.active===true);lastKey=next.key;signature="";}
   current=next;const isLegacy=next.role==="Starter",steps=isLegacy?legacy:lessons[next.role],index=isLegacy?(next.legacyStep??0):record.index,done=index>=steps.length;
   const open=expanded&&!record.skipped,stamp=JSON.stringify([next.key,index,open,record.skipped,next.legacyStep]);
-  root.hidden=record.skipped;if(stamp===signature)return;signature=stamp;
+  root.hidden=record.skipped||(!active&&!expanded)||(done&&!expanded);if(stamp===signature)return;signature=stamp;
   root.dataset.complete=String(done);root.dataset.expanded=String(open);
   const meta=adventureObjective(next.role,index);
   art.src=marketArt(meta.art);eyebrow.textContent=done?"JOURNEY COMPLETE":isLegacy?"FIRST ADVENTURE":next.role.toUpperCase()+" · FIRST JOURNEY";
@@ -97,12 +97,11 @@ export function mountAdventureTutorial(doc,{getContext}){
   title.textContent=done?"Your adventure begins!":steps[index].title;
   tip.textContent=done?"Explore at your own pace. Trade at the Market Hall and visit the Quest Board.":isLegacy&&next.legacyStep===null?"Sync your farm to check your first harvest and sale. "+steps[index].tip:steps[index].tip;
   list.replaceChildren();steps.forEach((item,i)=>{const li=make("li"),mark=make("span","adventure-guide-step-mark",i<index?"✓":String(i+1)),copy=make("span","",item.title);li.dataset.state=i<index?"done":i===index?"active":"next";li.append(mark,copy);list.append(li);});
-  restart.hidden=isLegacy||!done;skip.hidden=false;
+  restart.hidden=isLegacy;skip.hidden=done;
  }
  toggle.onclick=()=>{if(!current)return;expanded=!expanded;render();};
- hide.onclick=()=>{expanded=false;render();};skip.onclick=()=>{if(!current)return;record.skipped=true;expanded=false;save();render();};
- function reopen(reset=false){if(!current)return false;if(reset&&current.role!=="Starter")record.index=0;record.skipped=false;expanded=true;save();render();return true;}
+ hide.onclick=()=>{expanded=false;render();};skip.onclick=()=>{if(!current)return;record.skipped=true;record.active=false;active=false;expanded=false;save();render();};
+ function reopen(reset=false){render();if(!current)return false;if(reset&&current.role!=="Starter")record.index=0;record.skipped=false;record.active=true;active=true;expanded=true;save();render();return true;}
  restart.onclick=()=>reopen(true);
- doc.addEventListener("growhaven:open-tutorial",()=>reopen(false));
- return {sync:render,confirmed(command,receipt,context){const next=getContext();if(!next||!context||next.key!==context.key||next.role==="Starter")return;if(next.key!==current?.key)render();const index=advanceAdventure(next.role,record.index,command,receipt);if(index!==record.index){record.index=index;if(index>=3)expanded=false;save();render();}},context:()=>getContext()};
+ return {sync:render,open:reopen,confirmed(command,receipt,context){const next=getContext();if(!next||!context||next.key!==context.key||next.role==="Starter")return;if(next.key!==current?.key)render();if(!active||record.skipped)return;const index=advanceAdventure(next.role,record.index,command,receipt);if(index!==record.index){record.index=index;if(index>=3){expanded=false;active=false;record.active=false;}save();render();}},context:()=>getContext()};
 }

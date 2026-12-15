@@ -32,8 +32,8 @@ import {candidateSceneReady,createCandidateSceneAdapter} from "../chain/scene-en
 import {WORLD_V015_REALM} from "../chain/onboarding-v015.mjs";
 import {mountGrowExchange} from "../market/market-v012.mjs";
 import {buildVillageFountain} from "../village/village-fountain.mjs";
-import {mountVillageHUD} from "../village/village-hud.mjs?rev=profession-plaque";
-import {adventureContext,mountAdventureTutorial} from "../ui/adventure-tutorial.mjs?v=quest-journal2";
+import {mountVillageHUD} from "../village/village-hud.mjs?rev=guide-menu3";
+import {adventureContext,mountAdventureTutorial} from "../ui/adventure-tutorial.mjs?v=guide-menu3";
 import {chefRecipes,craftsmanRecipes} from "../chain/production-v012-catalog.mjs";
 import {professionScene,estateURL,estateCanProduce,gatePost,publicPlazaDecor,plazaDecorRoadOverlaps} from "../world/profession-estates.mjs?rev=general-market-v2";
 import {homeInteractionPoints,nearestHomePoint,homeRecoveryMotion,isHomeFurnitureMotion,homeMotionDuration,homePose} from "../world/estate-home-motion.mjs";
@@ -100,7 +100,7 @@ const trading=mountVillageTrade({full,v012,isAtRoom:id=>near===id,atWorkshopStat
 const exchange=v012?mountGrowExchange({realm,...(v015?{verifiedActor:verifiedV015Release?.marketActor??null,readiness:v015Readiness}:{}),worldState:()=>trading.state(),connectWorld:()=>trading.connect(),resumeWorld:()=>trading.resume(),syncWorld:()=>trading.sync(),canPublishService:id=>estateCanProduce(trading.state().data,id==="well"?"chef":"craftsman")}):null;
 function openCivicExchange(){if(!v012||selected?.id!=="ranks"||near!=="ranks"||el("station-panel").hidden||exchange?.isInline())return;exchange?.open("ranks",{host:el("civic-exchange")});}
 function openExchange(id){const state=trading.state();if(!exchange||state.busy||state.pending){if(state.pending)el("village-wallet-hud").click();return;}if(near!==id){el("guide-start").click();return;}exchange.open(id);}
-const hud=mountVillageHUD({full,v012,release,estate,trading,openDirectory:()=>{choose(null);setPanel(true);},openMap:showMap,showFeed:()=>el("open-feed").click(),guideToExit:()=>guideHome(),guideToReferral:()=>startGuide(STATIONS.find(s=>s.id==="quests")),openVisits:()=>{choose(null);setPanel(true);const visits=el("estate-visit-directory");if(!visits.hidden)visits.open=true;}});
+const hud=mountVillageHUD({full,v012,release,estate,trading,openTutorial:()=>adventureTutorial?.open()===true,openDirectory:()=>{choose(null);setPanel(true);},openMap:showMap,showFeed:()=>el("open-feed").click(),guideToExit:()=>guideHome(),guideToReferral:()=>startGuide(STATIONS.find(s=>s.id==="quests")),openVisits:()=>{choose(null);setPanel(true);const visits=el("estate-visit-directory");if(!visits.hidden)visits.open=true;}});
 if(v012){adventureTutorial=mountAdventureTutorial(document,{getContext:()=>{const s=trading.state();return adventureContext({release,scope:s.scope,profile:s.data,area:estate?.role.toLowerCase()??"village"});}});adventureTutorial.sync();}
 if(full){document.body.dataset.sharedHud="true";el("village-wallet-details").querySelector("summary").after(el("network"));const community=document.querySelector(".community-tools");el("village-menu-community").append(community);community.open=false;community.hidden=!!estate&&!v015;el("open-feed").hidden=true;document.querySelector(".village-support").hidden=true;el("open-feed").addEventListener("click",()=>{if(el("village-game-menu").open)el("village-game-menu").close();},{capture:true});if(!estate)el("return-farm").textContent="Farm Gate";}
 const livestock=mountLivestockPresentation(trading,{full,v012,onExchange:()=>openExchange("assets"),onView:view=>{stationView=view;trading.setLandView(false);renderViews();}});

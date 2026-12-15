@@ -1,4 +1,4 @@
-import {renderProfessionTutorial} from "../ui/profession-tutorial.mjs";
+import {renderProfessionTutorial} from "../ui/profession-tutorial.mjs?v=guide-menu3";
 import {installHudVisibility} from "../ui/hud-visibility.mjs";
 import {mountRpcStatus} from "../ui/rpc-status.mjs";
 import {marketArt} from "../market/market-art.mjs";
@@ -54,7 +54,7 @@ function mountVillageMapLayout(doc,root,map,dock,walletHud){
  schedule();
 }
 
-export function mountVillageHUD({doc=document,full,v012,release,estate,trading,openDirectory,openMap,showFeed,guideToExit,guideToReferral,openVisits}){
+export function mountVillageHUD({doc=document,full,v012,release,estate,trading,openDirectory,openMap,showFeed,guideToExit,guideToReferral,openVisits,openTutorial=()=>false}){
  const el=id=>doc.getElementById(id),root=el("village-game-hud"),menu=el("village-game-menu"),camera=el("village-camera-actions"),session=el("village-session-dialog");
  let yaw=0,pitch=0,zoom=1,menuPage="home",growRequest=0,growAccount=null,drawPortrait=null;
  for(const img of menu.querySelectorAll("[data-currency-art]"))img.src=img.dataset.currencyArt==="coin"?marketArt("coins"):growArt;
@@ -63,7 +63,7 @@ export function mountVillageHUD({doc=document,full,v012,release,estate,trading,o
  const guideButton=el("village-menu-guide-open"),guideRoot=el("village-profession-guide");
  if(guideButton)guideButton.hidden=!estate;
  if(estate&&guideRoot)renderProfessionTutorial(guideRoot,estate.role,doc);
- function selectMenu(page){menuPage=page;for(const p of pages)p.hidden=p.dataset.menuPage!==page;el("village-menu-title").textContent=({home:"Menu",wallet:"Wallet",character:"Character",inventory:"Inventory",community:"Community",settings:"Settings",guide:"Tutorial"})[page];menu.scrollTop=0;if(page==="guide"&&estate&&guideRoot)renderProfessionTutorial(guideRoot,estate.role,doc);if(page==="inventory"){inventoryView.reset();refresh();}if(page==="settings"){const graphics=el("graphics-menu");if(graphics)graphics.open=true;}if(page==="wallet"||page==="character")refresh();}
+ function selectMenu(page){if(page==="guide"&&openTutorial()){if(menu.open)menu.close();return;}menuPage=page;for(const p of pages)p.hidden=p.dataset.menuPage!==page;el("village-menu-title").textContent=({home:"Menu",wallet:"Wallet",character:"Character",inventory:"Inventory",community:"Community",settings:"Settings",guide:"Tutorial"})[page];menu.scrollTop=0;if(page==="guide"&&estate&&guideRoot)renderProfessionTutorial(guideRoot,estate.role,doc);if(page==="inventory"){inventoryView.reset();refresh();}if(page==="settings"){const graphics=el("graphics-menu");if(graphics)graphics.open=true;}if(page==="wallet"||page==="character")refresh();}
  for(const b of menu.querySelectorAll("[data-menu-open]"))b.onclick=()=>selectMenu(b.dataset.menuOpen);
  for(const b of menu.querySelectorAll("[data-menu-back]"))b.onclick=()=>selectMenu("home");
  el("village-profile-link").href=releaseHome(release);

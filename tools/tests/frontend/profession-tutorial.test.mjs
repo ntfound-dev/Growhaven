@@ -43,7 +43,7 @@ test("profession tutorials are available in farm and profession-estate menus",()
  const html=readFileSync(new URL("../../../app/village.html",import.meta.url),"utf8");
  const css=readFileSync(new URL("../../../app/styles/village-menu-ui.css",import.meta.url),"utf8");
  const farmCss=readFileSync(new URL("../../../app/styles/farm-dock-ui.css",import.meta.url),"utf8");
- assert.match(farm,/renderProfessionTutorial\(guideRoot,getWorkspace\(\)==="rancher"\?"Rancher":"Farmer",doc\)/);
+ assert.match(farm,/renderProfessionTutorial\(guideRoot,role\|\|/);assert.match(farm,/if\(!openTutorial\(\)\)openPage\("guide"\)/);assert.match(village,/page==="guide"&&openTutorial\(\)/);
  assert.match(village,/renderProfessionTutorial\(guideRoot,estate\.role,doc\)/);
  assert.match(html,/id="village-menu-guide-open"[^>]*data-menu-open="guide"/);
  assert.match(html,/data-menu-page="guide"/);

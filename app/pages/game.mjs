@@ -36,8 +36,8 @@ import {usableEquipment} from "../world/profession-tool-scene.mjs";
 import {mountFarmWeather} from "../professions/farmer/farm-weather.mjs";
 import {createFarmerRackReader,carriedFarmerTool} from "../professions/farmer/farmer-warehouse-scene.mjs";
 import {farmHudInventory,installFarmShortcuts,installCollapsibleHud,updateFarmResourceHud} from "../ui/world-hud.mjs?v=hud-layout2";
-import {mountFarmHandbook} from "../ui/farm-handbook.mjs";
-import {adventureContext,mountAdventureTutorial} from "../ui/adventure-tutorial.mjs?v=quest-journal2";
+import {mountFarmHandbook} from "../ui/farm-handbook.mjs?v=guide-menu3";
+import {adventureContext,mountAdventureTutorial} from "../ui/adventure-tutorial.mjs?v=guide-menu3";
 import {mountGameViewport} from "../ui/visible-viewport.mjs?v=ranch18";
 import {sceneEntryReady} from "../ui/scene-reveal.mjs";
 import {projectUnifiedFields,fieldCropName,fieldVisualCrop,fieldSeedCount,fieldCommands,fieldCareHint,fieldRefillAvailable,unifiedFieldBatch,extraLandCrops} from "../professions/farmer/unified-fields.mjs";
@@ -1141,7 +1141,7 @@ if(fullMode){
  };
  installFarmShortcuts(document,openBag);
  collapsibleHud=installCollapsibleHud(document);if(v012Mode){const picker=$("commercial-seed");for(const id of extraLandCrops){const o=document.createElement("option");o.value=id;o.textContent=fieldCropName(id);picker.append(o);}const build=$("build-toggle");build.hidden=true;build.textContent="Fences";const menu=document.querySelector("#farm-top-navigation>.mode");const land=document.createElement("button");land.id="farmland-menu";land.type="button";land.textContent="Farmland";land.hidden=true;land.onclick=()=>visitLandMarket(true);menu.append(land,build);}
- const handbook=mountFarmHandbook(document,{collapse:()=>collapsibleHud.setExpanded(false),getWorkspace:()=>activeWorkspace,getSession:()=>chainWorld?.state(),openBag,onOpen:()=>{clearInput();vx=vz=0;}});
+ const handbook=mountFarmHandbook(document,{collapse:()=>collapsibleHud.setExpanded(false),getWorkspace:()=>activeWorkspace,getSession:()=>chainWorld?.state(),openBag,openTutorial:()=>adventureTutorial?.open()===true,onOpen:()=>{clearInput();vx=vz=0;}});
  gameDialogs.push(handbook.characterDialog);
  if(v012Mode){adventureTutorial=mountAdventureTutorial(document,{getContext:()=>{const s=chainWorld?.state();return ranchPreview?null:adventureContext({release,scope:s?.scope,profile:s?.profile,area:activeWorkspace});}});adventureTutorial.sync();}
  // Keep the landscape unobstructed on load unless recovery needs attention.

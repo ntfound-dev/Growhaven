@@ -1,4 +1,4 @@
-import {menuText} from "../ui/menu-language.mjs";
+import {menuText,currentMenuLanguage} from "../ui/menu-language.mjs";
 import {mountCharacterStage,renderProfessionDetail,renderOnboardingPhase} from "../ui/onboarding-presentation.mjs";
 import {mountSocialAccounts} from "../ui/social-accounts.mjs";
 import {mountPlayerVerification} from "../ui/player-verification.mjs";
@@ -37,7 +37,47 @@ function confirmSheet(message,{title="Confirm in Adena",approve="Open Adena"}={}
 el("confirmation-sheet").addEventListener("cancel",()=>{el("confirmation-sheet").returnValue="cancel";});
 const socialAccounts=mountSocialAccounts(el("social-sheet"),{account:()=>scope?.account,enabled:()=>!stale&&version==="v013"&&!!p?.character&&typeof globalThis.adena?.SignArbitrary==="function"});
 const playerVerification=mountPlayerVerification(el("social-sheet"),{profile:()=>p?.character,account:()=>scope?.account,world:()=>version,onSessionChange:state=>{el("account-social-state").textContent=menuText(state==="verified"?"identityVerified":"socialOptional");void socialAccounts.refresh(state);},enabled:()=>!stale&&["v013","v015"].includes(version)&&typeof globalThis.adena?.SignArbitrary==="function"});
-function openSocial(){const profile=p?.character;if(profile){el("social-avatar").src=avatarImage(profile.gender);el("social-character-name").textContent=profile.username;el("social-player-id").textContent="Player ID: GH-"+profile.id;}el("social-wallet-note").hidden=typeof globalThis.adena?.SignArbitrary==="function";playerVerification.sync();el("social-sheet").showModal();el("social-sheet").scrollTop=0;void playerVerification.refresh();}
+// The profile is a read-only view of the current canonical character.
+// Reuse the existing verified social status; never infer linked identities.
+const profileDetails=document.createElement("section");
+profileDetails.id="social-profile-details";
+profileDetails.className="social-intro";
+profileDetails.setAttribute("aria-label","Player details");
+profileDetails.hidden=true;
+const profileFields=new Map();
+for(const field of ["profession","appearance","world","wallet"]){
+ const row=document.createElement("p"),label=document.createElement("strong"),value=document.createElement("span");
+ row.style.overflowWrap="anywhere";row.append(label," ",value);profileDetails.append(row);profileFields.set(field,{label,value});
+}
+const profileCopy=document.createElement("button"),profileCopyStatus=document.createElement("span");
+profileCopy.type="button";profileCopy.className="text-action";profileCopyStatus.setAttribute("role","status");profileDetails.append(profileCopy,profileCopyStatus);
+el("social-identity-summary").after(profileDetails);
+const profileText=(en,id)=>currentMenuLanguage()==="id"?id:en;
+let displayedProfileWallet=null;
+profileCopy.onclick=async()=>{
+ const wallet=displayedProfileWallet;
+ if(!wallet||stale||!p?.character||scope?.account!==wallet)return;
+ try{await navigator.clipboard.writeText(wallet);if(displayedProfileWallet===wallet)profileCopyStatus.textContent=profileText("Copied","Disalin");}
+ catch{if(displayedProfileWallet===wallet)profileCopyStatus.textContent=profileText("Copy unavailable","Tidak dapat menyalin");}
+};
+function renderSocialProfile(){
+ const character=!stale&&scope?.account?p?.character:null;
+ const wallet=character?scope.account:null;
+ if(wallet!==displayedProfileWallet){displayedProfileWallet=wallet;profileCopyStatus.textContent="";}
+ profileDetails.hidden=!character;el("social-identity-summary").hidden=!character;
+ el("social-title").removeAttribute("data-menu-text");el("social-title").textContent=profileText("Player profile","Profil pemain");
+ if(!character){el("social-character-name").textContent="";el("social-player-id").textContent="";el("social-avatar").removeAttribute("src");for(const {value} of profileFields.values())value.textContent="";return;}
+ el("social-avatar").src=avatarImage(character.gender);
+ el("social-character-name").textContent=character.username;
+ el("social-player-id").textContent="Player ID: GH-"+character.id;
+ const role=p.profession?.role||p.inventory?.role||p.starter?.role;
+ const roleLabel=["Farmer","Rancher","Chef","Craftsman"].includes(role)?menuText("role"+role):profileText("Not selected","Belum dipilih");
+ const look=character.gender==="female"?profileText("Female","Perempuan"):character.gender==="male"?profileText("Male","Laki-laki"):profileText("Not available","Belum tersedia");
+ const fields={profession:[menuText("professionLabel"),roleLabel],appearance:[profileText("Character:","Karakter:"),look],world:[profileText("World:","Dunia:"),el("release-label").textContent],wallet:[profileText("Wallet:","Wallet:"),wallet]};
+ for(const [field,[label,value]] of Object.entries(fields)){profileFields.get(field).label.textContent=label;profileFields.get(field).value.textContent=value;}
+ profileCopy.textContent=profileText("Copy wallet address","Salin alamat wallet");
+}
+function openSocial(){renderSocialProfile();el("social-wallet-note").hidden=typeof globalThis.adena?.SignArbitrary==="function";playerVerification.sync();el("social-sheet").showModal();el("social-sheet").scrollTop=0;void playerVerification.refresh();}
 el("social-open").onclick=()=>{el("social-callback-status").hidden=true;openSocial();};
 const regionSheet=el("menu-region"),entryLink=el("enter-link");
 let entryScope=null;
@@ -49,6 +89,7 @@ el("copy-account").onclick=async()=>{if(!scope)return;try{await navigator.clipbo
 
 const starterLabel=p=>p?.starter?.state==="CLAIMED"?"Starter pack claimed: "+p.starter.role:p?.starter?.state==="AVAILABLE"?"Starter pack ready to claim":p?.snapshot?.claimed?"Your adventure has begun":"Your first homestead awaits";
 function render(){
+ if(el("social-sheet").open)renderSocialProfile();
  socialAccounts.sync();playerVerification.sync();
  const pending=scope?api.pending(scope):null;
  for(const button of document.querySelectorAll("[data-wallet-mode]"))button.disabled=busy;

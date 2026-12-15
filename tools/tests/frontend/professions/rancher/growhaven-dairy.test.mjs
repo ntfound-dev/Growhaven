@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {fresh,load,transfer,withBasket,basketVisible} from "../../../../../app/professions/farmer/farm.mjs";
+import {fresh,load,transfer,withBasket,basketVisible} from "../../../fixtures/retired-frontend/farm-model.mjs";
 import {natureAction,barnColliders} from "../../../../../app/world/nature.mjs";
 import {milkReady,MILK_DELAY,MILK_PRICE,STALLS,cowPose,nearMilking,nearFeed} from "../../../../../app/professions/rancher/cattle.mjs";
 import {moveWithCollision,PLAYER_RADIUS,blocked} from "../../../../../app/world/rooms.mjs";

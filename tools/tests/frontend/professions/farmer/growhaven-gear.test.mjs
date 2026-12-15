@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {fresh,load,apply,transfer} from "../../../../../app/professions/farmer/farm.mjs";
+import {fresh,load,apply,transfer} from "../../../fixtures/retired-frontend/farm-model.mjs";
 import {GEAR,buyGear,waterCapacity,basketCapacity,feedCapacity,workRate,natureDuration} from "../../../../../app/professions/farmer/gear.mjs";
 import {SHOPS,ROADS,HOUSES} from "../../../../../app/world/layout.mjs";
 import {shopFront,shopBounds,nearShop,trade} from "../../../../../app/market/trade.mjs";

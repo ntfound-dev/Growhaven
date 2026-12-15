@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fresh,apply,load,growth,beginWork,advanceWork,FIELD_COST,MAX_FIELDS} from "../../../../../app/professions/farmer/farm.mjs";
+import {fresh,apply,load,growth,beginWork,advanceWork,FIELD_COST,MAX_FIELDS} from "../../../fixtures/retired-frontend/farm-model.mjs";
 import {FIELD_SLOTS,FENCE_SLOTS,fenceBounds,canRestoreFence} from "../../../../../app/professions/farmer/build.mjs";
 import {ROADS,HOUSES,MARKET} from "../../../../../app/world/layout.mjs";
 import {rect,moveWithCollision,PLAYER_RADIUS} from "../../../../../app/world/rooms.mjs";

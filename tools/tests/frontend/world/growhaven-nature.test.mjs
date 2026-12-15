@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {fresh,load} from "../../../../app/professions/farmer/farm.mjs";
+import {fresh,load} from "../../fixtures/retired-frontend/farm-model.mjs";
 import {natureAction,grassGrowth,treeGrowth,GRASS_MS,TREE_MS,FEED_MS,canFeed,GRASS_PATCHES,TREES,BARN,gateCollider,barnColliders,landscapeClear,activeFieldCount} from "../../../../app/world/nature.mjs";
 import {rect,moveWithCollision,PLAYER_RADIUS} from "../../../../app/world/rooms.mjs";
 import {FIELD_SLOTS} from "../../../../app/professions/farmer/build.mjs";import {ROADS} from "../../../../app/world/layout.mjs";

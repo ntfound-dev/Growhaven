@@ -2,7 +2,7 @@ import {mountRpcStatus} from "../ui/rpc-status.mjs";
 import {isFullSceneRealm,isStarterSceneRealm} from "./scene-realm.mjs";
 import {mountAutoSignPresentation} from "../ui/auto-sign-ui.mjs";
 import {WORLD_FULL_REALM,WORLD_V012_REALM} from "./gno-rpc.mjs";
-import {fresh} from "../professions/farmer/farm.mjs";
+import {emptyFarmView} from "../professions/farmer/farm.mjs";
 import {assertFarmlandPlantCommand} from "../professions/farmer/land-market.mjs";
 import {namedGoods} from "./economy-contract.mjs";
 import {kitchenStockKeys,workshopStockKeys} from "./production-v012-catalog.mjs";
@@ -11,8 +11,7 @@ import {createGnoAdapter} from "./gno.mjs";
 import {createFarmSession} from "./farm-session.mjs";
 // The scene is a view of the chain, not a second economy. Never persist this projection.
 export function projectFarm(snapshot,business=null) {
- const view=fresh();
- view.coins=0;view.seeds=0;view.wheat=0;
+ const view=emptyFarmView();
  if(snapshot?.claimed){
   view.coins=snapshot.coins;view.seeds=snapshot.seeds;view.wheat=snapshot.wheat;
   view.plots=(business?.land??snapshot.plots).map(p=>p.ready?{ready:p.ready*1000,watered:p.watered,planted:p.ready*1000-45000+(p.watered?15000:0)}:null);

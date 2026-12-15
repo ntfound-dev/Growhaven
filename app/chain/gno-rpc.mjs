@@ -1,3 +1,4 @@
+import {createReadTransport} from "./rpc-transport.mjs";
 import {WORLD_V015_REALM,MARKET_V015_REALM} from "./onboarding-v015.mjs";
 import {matchesFarmMemo} from "./receipt-recovery.mjs";
 export const WORLD_REALM = "gno.land/r/g1d6y6zamp3ayya93qwrfnj7yyyp0cflpnauca5v/world";
@@ -97,34 +98,21 @@ const listeners=new Set();
 const recovery=createRpcRecovery({onState:state=>{for(const listener of listeners){try{listener(state);}catch{/* Presentation cannot break RPC. */}}}});
 export const rpcConnectionState=()=>recovery.state();
 export function subscribeRpcConnection(listener){listeners.add(listener);listener(recovery.state());return ()=>listeners.delete(listener);}
+// Browser clients share one verified endpoint and recovery budget per module.
+let browserTransport=null;
 export function createRpc(fetcher=globalThis.fetch) {
   const shared=typeof window!=="undefined"&&fetcher===globalThis.fetch;
-  async function request(method,params={}) {
-    if(shared&&method!=="status"&&recovery.needsCheck())await status();
-    const url=new URL(GNO_RPC+"/"+method);
-    for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
-    let body;
-    try{
-      const response=await fetcher(url,{cache:"no-store",signal:AbortSignal.timeout(15000)});
-      if(!response.ok)throw Error("Gno RPC HTTP "+response.status);
-      body=await response.json();
-    }catch(error){if(shared&&method!=="status")recovery.failed(checkStatus);const failure=Error("Onyx RPC "+method+" request failed: "+String(error?.message??error),{cause:error});failure.code="RPC_READ_FAILED";failure.rpcMethod=method;throw failure;}
-    if(body.error) {
-      const err=Error(String(body.error.message??"Gno RPC error"));
-      err.notFound=method==="tx"&&body.error.code===-32603&&/Could not find tx result/.test(JSON.stringify(body.error));
-      throw err;
-    }
-    if(!body.result)throw Error("Missing RPC result");
-    return body.result;
-  }
-  async function checkStatus() {
-    const result=await request("status");
-    if(result.node_info?.network!==GNO_CHAIN_ID||result.sync_info?.catching_up!==false)throw Error("Wrong or unsynced Gno network");
-    const height=Number(result.sync_info.latest_block_height);
-    if(!Number.isSafeInteger(height)||height<1)throw Error("Invalid block height");
-    return {chainId:GNO_CHAIN_ID,height};
-  }
+  const options={fetcher,primary:GNO_RPC,chainId:GNO_CHAIN_ID};
+  const transport=shared?(browserTransport??=createReadTransport({...options,alternatives:["https://rpc.latest.testnets.gno.land:443"]})):createReadTransport(options);
+  const checkStatus=()=>transport.checkStatus();
   function status(){return shared?recovery.status(checkStatus):checkStatus();}
+  async function request(method,params={}){
+    if(shared&&recovery.needsCheck())await status();
+    try{return await transport.request(method,params);}catch(error){
+      if(shared&&error.code==="RPC_READ_FAILED")recovery.failed(checkStatus);
+      throw error;
+    }
+  }
   async function readFarm(realm,account) {
     if(!validRealm(realm)||!validAddress(account))throw Error("Invalid Gno realm or account");
     await status();

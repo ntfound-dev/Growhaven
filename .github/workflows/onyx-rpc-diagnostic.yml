@@ -37,11 +37,12 @@ jobs:
                       request = urllib.request.Request(endpoint if data else endpoint+"/status", data=data, headers={"Content-Type":"application/json"}, method=method)
                       with urllib.request.urlopen(request, timeout=12) as response:
                           body = json.load(response)
+                          cors = response.headers.get("Access-Control-Allow-Origin")
                       result = body["result"]
                       chain = result["node_info"]["network"]
                       sync = result["sync_info"]
                       height = int(sync["latest_block_height"])
-                      out[method] = {"chain":chain,"height":height,"catching_up":sync["catching_up"],"eligible":chain=="onyx-1" and height>0 and sync["catching_up"] is False}
+                      out[method] = {"chain":chain,"height":height,"catching_up":sync["catching_up"],"cors":cors,"eligible":chain=="onyx-1" and height>0 and sync["catching_up"] is False}
                   except Exception as e:
                       out[method] = {"error":str(e)}
               return out

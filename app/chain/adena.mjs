@@ -81,7 +81,7 @@ export function createAdena(injected,{connectTimeout=60000,accountTimeout=20000,
     if(!wallet||typeof wallet.AddEstablish!=="function")throw Error("Adena browser wallet is required");
     const modern=typeof wallet.GetNetwork==="function";
     if((preferExisting||modern||typeof wallet.SwitchNetwork==="function")&&typeof wallet.GetAccount==="function"){
-      try{const existing=await account();if(preferExisting&&!modern)return existing;}
+      try{const existing=await account();if(preferExisting)return existing;}
       catch(e){if(e.walletType==="WRONG_NETWORK")await requestSwitch(wallet,e);else if(e.walletType!=="NOT_CONNECTED")throw e;}
     }
     const result=await readWithTimeout(()=>wallet.AddEstablish("Growhaven",GNO_CHAIN_ID),connectTimeout,"Adena did not return a connection decision. Close or resolve the wallet popup, then retry. If it stays blank, try a supported desktop browser.");

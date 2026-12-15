@@ -1,0 +1,3 @@
+# Pemulihan koneksi Onyx
+
+Transport read-only dipisah dari adapter wallet dan UI. RPC browser memilih endpoint utama atau alias resmi Gno, hanya setelah status membuktikan chain ID onyx-1, tinggi positif dan catching_up=false. Alias resmi bisa menunjuk infrastruktur sama; bukan jaminan redundansi. Tidak ada failover mainnet. Pembacaan memiliki deadline termasuk JSON body. Status cache 2 detik hanya untuk mengurangi pengulangan; invalidasi pada kegagalan transport. Transaksi tidak diteruskan melalui transport ini. Retry entry otomatis maksimal sekali setelah RPC pulih, tanpa approval baru. Tidak ada cache profile sebagai otorisasi gameplay. Mode offline/read-only penuh dan optimasi profil belum termasuk batch ini. Browser fixture bukan bukti RPC live.

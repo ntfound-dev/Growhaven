@@ -23,9 +23,9 @@ test("world actions restricted to eligible chain wheat and shops",()=>{
 });
 test("3D mode has explicit storage isolation and no optimistic chain changes",()=>{
  const code=readFileSync(new URL("../../../app/pages/game.mjs",import.meta.url),"utf8");
- assert.match(code,/if\(networkMode\)return;try\{localStorage.setItem/);
+ assert.match(code,/Verified chain entry required/);assert.doesNotMatch(code,/growhaven-3d-v1|\b(?:apply|advanceWork|persist)\s*\(/);
  assert.match(code,/if\(networkMode\)\{const a=available\(\);if\(fullMode/);assert.match(code,/if\(a\)void chainWorld.act/);assert.match(code,/chainWorld.actCommand\(\{action:c.action,args:c.args\}/);
- assert.equal((code.match(/localStorage.setItem/g)||[]).length,1);
+ assert.equal((code.match(/localStorage.setItem/g)||[]).length,0);
 });
 
 test("Full expansion projection uses live land and never a local save",()=>{const plots=Array.from({length:6},()=>({ready:0,watered:false})),snapshot={claimed:true,coins:20,seeds:4,wheat:0,plots};const business={land:[...plots,{ready:0,watered:false}],irrigation:{water:0}};assert.equal(projectFarm(snapshot,business).plots.length,7);assert.equal(worldAction({snapshot,profile:{business}},{type:"plot",i:6},0),"plant");});
@@ -39,7 +39,7 @@ import {professionWorkspaces,workspaceAccess,orderedWorkspaces} from "../../../a
 test("Profession workspaces prioritize verified primary and secondary without inventing exclusive rights",()=>{const p={snapshot:{claimed:true},business:{primary:"Chef",secondary:"Rancher"}};assert.deepEqual(orderedWorkspaces(p).map(w=>w.id),["chef","rancher","starter","craftsman"]);assert.equal(workspaceAccess(p,"farmer"),null);assert.equal(workspaceAccess(p,"chef"),"Primary");assert.equal(workspaceAccess({snapshot:{claimed:false}},"chef"),null);assert.equal(new Set(professionWorkspaces.map(w=>w.x+","+w.z)).size,4);});
 
 
-test("Full direct crop actions animate without optimistic economy writes",()=>{const code=readFileSync(new URL("../../../app/pages/game.mjs",import.meta.url),"utf8");assert.match(code,/startChainWork\(c.action,target\)/);assert.match(code,/submitFieldAction\(\)/);const animation=code.split("}else if(chainWork?.submitted){")[1].split("}else if(natureWork){")[0];assert.match(animation,/can.visible=w.action==="water"/);assert.match(animation,/sickle.visible=w.action==="harvest"/);assert.doesNotMatch(animation,/\b(?:apply|advanceWork|persist)\s*\(/);});
+test("Full direct crop actions animate without optimistic economy writes",()=>{const code=readFileSync(new URL("../../../app/pages/game.mjs",import.meta.url),"utf8");assert.match(code,/startChainWork\(c.action,target\)/);assert.match(code,/submitFieldAction\(\)/);const animation=code.split("if(chainWork?.submitted){")[1].split("}else if(ranchWork){")[0];assert.match(animation,/can.visible=w.action==="water"/);assert.match(animation,/sickle.visible=w.action==="harvest"/);assert.doesNotMatch(animation,/\b(?:apply|advanceWork|persist)\s*\(/);});
 
 
 import {wheatQuickBatch} from "../../../app/chain/world-farm.mjs";
@@ -126,7 +126,7 @@ test("Field care shows resource shortages and never offers unsupported wheat fer
 test("Field animation waits for a wallet hash without altering the command or repeating writes",()=>{
  const code=readFileSync(new URL("../../../app/pages/game.mjs",import.meta.url),"utf8");
  const controller=readFileSync(new URL("../../../app/chain/world-farm.mjs",import.meta.url),"utf8");
- assert.match(code,/const routedWork=work\|\|\(chainWork\?\.submitted\?chainWork:null\)/);
+ assert.match(code,/const routedWork=chainWork\?\.submitted\?chainWork:null/);
  assert.match(code,/onSubmitted:\(\)=>\{if\(chainWork===visual\)visual.submitted=true/);
  assert.ok(controller.indexOf("if(result?.hash)onSubmitted?.(result)")<controller.indexOf("await checkSubmitted(result);"));
 });

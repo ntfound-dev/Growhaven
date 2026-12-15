@@ -48,7 +48,7 @@ import {meadowColors,makeAtmosphere,windGrass,tuftGeometry,turfTexture,mountWood
 import {CROPS,VEGETABLES,plotCrop} from "../professions/farmer/crops.mjs";
 
 import {marketArt as fieldItemArt} from "../market/market-art.mjs";
-import {load,growth,basketVisible} from "../professions/farmer/farm.mjs";
+import {growth,basketVisible} from "../professions/farmer/farm.mjs";
 import {landFieldAccess,nearestLandSlot,farmlandVisible,farmlandPlotCount,singleStarterPlot} from "../professions/farmer/land-market.mjs?v=land27";
 import {farmFieldSlots,RESERVED_FIELD_SITES,FENCE_SLOTS,V012_FENCE_SLOTS,fenceBounds,canRestoreFence,segmentDistance} from "../professions/farmer/build.mjs";
 import {farmerFenceState,farmerFenceDecision} from "../chain/farmer-fences.mjs";

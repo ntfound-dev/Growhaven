@@ -90,7 +90,7 @@ pub use production::{Weather,FieldEnvironment};
 pub use apiary::{Apiary, Colony, BeeAction};
 pub use ranch::{RanchTier,BreedingJob};
 pub use cafe::{Cafe, CafeTicket};
-pub use equipment::EquipmentRecipe;
+pub use equipment::{EquipmentRecipe,RepairQuote,Workshop};
 pub use assets::{AssetClass, AssetInfo, Listing};
 pub use market::{Order, Barter, MarketStatus, SellerState};
 pub use production::{Animal, Crop, CropState, Job, Recipe, Recovery, AnimalAction, CropAction};
@@ -216,6 +216,15 @@ impl World {
     pub fn claim_referral_cosmetic(env:Env,owner:Address,kind:Symbol)->Result<u32,WorldError>{social::claim_cosmetic(&env,&owner,kind)}
     pub fn finalize_rank(env:Env,category:Symbol,week:u64)->Result<Option<RankRow>,WorldError>{ranking::finalize(&env,&category,week)}
     pub fn rank_wins(env:Env,owner:Address,category:Symbol)->u32{ranking::wins(&env,&owner,&category)}
+    pub fn set_repair_price(env:Env,owner:Address,price:u32)->Result<(),WorldError>{equipment::set_price(&env,&owner,price)}
+    pub fn repair_quote(env:Env,maker:Address,id:u32)->Option<RepairQuote>{equipment::quote(&env,&maker,id)}
+    pub fn buy_repair(env:Env,owner:Address,maker:Address,id:u32,price:u32,nonce:u32,uses:u32)->Result<u32,WorldError>{equipment::buy_repair(&env,&owner,&maker,id,price,nonce,uses)}
+    pub fn install_workshop(env:Env,owner:Address,item:Symbol,install:bool)->Result<(),WorldError>{equipment::install(&env,&owner,item,install)}
+    pub fn refill_trough(env:Env,owner:Address,species:Symbol,quantity:u32)->Result<(),WorldError>{equipment::refill(&env,&owner,species,quantity)}
+    pub fn cafe_dine(env:Env,buyer:Address,chef:Address,item:Symbol,price:u32)->Result<(),WorldError>{cafe::dine(&env,&buyer,&chef,item,price)}
+    pub fn cafe_seats(env:Env,owner:Address)->u32{player::read(&env,&owner).map(|p|cafe::seats(&env,&p)).unwrap_or(0)}
+    pub fn eat_meal(env:Env,owner:Address,item:Symbol)->Result<Player,WorldError>{cafe::eat(&env,&owner,item)}
+    pub fn gather_kitchen_water(env:Env,owner:Address)->Result<(),WorldError>{cafe::gather_water(&env,&owner)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

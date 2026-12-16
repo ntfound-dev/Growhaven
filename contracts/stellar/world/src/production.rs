@@ -168,6 +168,9 @@ pub fn recipe(e: &Env, item: &Symbol) -> Option<Recipe> {
         ("ironIngot",Role::Craftsman,90,"anvil",&[("ironOre",2),("wood",1)]),
         ("cloth",Role::Craftsman,60,"hammer",&[("fiber",2)]),
         ("leatherStrap",Role::Craftsman,45,"hammer",&[("leather",1)]),
+        ("henTrough",Role::Craftsman,90,"hammer",&[("plank",2),("ironIngot",1),("stone",2)]),
+        ("cowTrough",Role::Craftsman,90,"hammer",&[("plank",2),("ironIngot",1),("stone",2)]),
+        ("cafeTable",Role::Craftsman,75,"saw",&[("plank",2),("cloth",1),("parts",1)]),
     ];
     for (name,role,seconds,tool,inputs) in rows {
         if *item!=sym(e,name){continue;}
@@ -234,7 +237,7 @@ pub fn animal_action(e:&Env,owner:&Address,slot:u32,action:AnimalAction,feed:Sym
             if now<a.watered_until{return Err(WorldError::Cooldown);}
             // Direct one-unit warehouse watering in starter port. Trough
             // refill/installation is not yet ported.
-            take(e,&mut p,"water",1)?;a.thirst=0;a.watered_until=deadline(now,300)?;
+            if cow&&p.workshop.cow_water>0{p.workshop.cow_water-=1;}else if !cow&&p.workshop.hen_water>0{p.workshop.hen_water-=1;}else{take(e,&mut p,"water",1)?;}a.thirst=0;a.watered_until=deadline(now,300)?;
         }
         AnimalAction::Feed=>{
             if a.ready!=0||a.manure_ready!=0||a.sick||a.health<40||a.thirst>35||now>=a.watered_until||now<a.fed_until{return Err(WorldError::Unavailable);}

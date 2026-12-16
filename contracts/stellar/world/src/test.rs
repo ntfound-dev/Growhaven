@@ -668,3 +668,26 @@ fn expansion_and_apiary_transfers_reserve_capacity(){
     assert!(c.try_transfer(&b,&a,&hive).is_err());assert!(c.try_transfer(&b,&a,&colony).is_err());
     assert_eq!(c.coin_outstanding(),262);
 }
+
+#[test]
+fn paid_repair_and_cafe_dining_conserve_coin(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=e.register(World,(StakeConfig::Disabled,ReviewConfig::Disabled));let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);let d=Address::generate(&e);
+    for (o,name,role) in [(&a,"RepairFarmer",Role::Farmer),(&b,"RepairMaker",Role::Craftsman),(&d,"DiningChef",Role::Chef)]{c.create_character(o,&String::from_str(&e,name),&Gender::Female);c.start_profession(o,&role);}
+    let tool=c.player(&a).unwrap().tool_nfts.get(Symbol::new(&e,"hoe")).unwrap();
+    c.set_repair_price(&b,&4);
+    let q=c.repair_quote(&b,&tool).unwrap();assert_eq!(q.uses,10);
+    assert_eq!(c.buy_repair(&a,&b,&tool,&q.price,&q.nonce,&q.uses),20);
+    assert!(c.try_buy_repair(&a,&b,&tool,&q.price,&q.nonce,&q.uses).is_err());
+    assert_eq!(c.player(&b).unwrap().inventory.get(Symbol::new(&e,"parts")),Some(1));
+    let bread=Symbol::new(&e,"bread");c.start_job(&d,&0,&bread);e.ledger().set_timestamp(1100);c.collect_job(&d,&0);
+    c.crop_action(&a,&CropAction::Plant,&Symbol::new(&e,"wheat"));
+    c.cafe_menu(&d,&bread,&5);c.cafe_open(&d,&true);
+    let before=c.player(&a).unwrap().satiety;c.cafe_dine(&a,&d,&bread,&5);
+    assert_eq!(c.player(&a).unwrap().satiety,(before+30).min(100));
+    assert_eq!(c.player(&a).unwrap().inventory.get(bread.clone()),None);
+    assert!(c.try_cafe_dine(&a,&d,&bread,&5).is_err());
+    assert_eq!(c.coin_outstanding(),60);
+}

@@ -82,8 +82,8 @@ pub fn queue(e:&Env,owner:&Address,item:Symbol,price:u32)->Result<u32,WorldError
     quote(&p,&item,price)?;reset(&mut p,t);check_budget(e,&p,&budget(e,t),&item,price)?;
     if t<p.cafe.next_arrival{return Err(WorldError::Cooldown);}
     let count=p.cafe.tickets.iter().filter(|(_,q)|q.until>t).count() as u32;
-    if count>=crate::estate::facility_usable(e,&p)*2||p.cafe.tickets.iter().any(|(_,q)|q.until>t&&!q.served&&q.item==item){return Err(WorldError::Unavailable);}
-    let slot=(0..crate::estate::facility_usable(e,&p)*2).find(|i|p.cafe.tickets.get(*i).is_none_or(|q|q.until<=t)).ok_or(WorldError::Unavailable)?;
+    if count>=seats(e,&p)||p.cafe.tickets.iter().any(|(_,q)|q.until>t&&!q.served&&q.item==item){return Err(WorldError::Unavailable);}
+    let slot=(0..seats(e,&p)).find(|i|p.cafe.tickets.get(*i).is_none_or(|q|q.until<=t)).ok_or(WorldError::Unavailable)?;
     let id=p.cafe.sequence.checked_add(1).filter(|v|*v<=player::MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
     p.cafe.sequence=id;p.cafe.next_arrival=time(t,30)?;
     p.cafe.tickets.set(slot,CafeTicket{id,item,price,ready:time(t,15)?,until:time(t,600)?,served:false});
@@ -111,16 +111,54 @@ pub fn cancel(e:&Env,owner:&Address,id:u32)->Result<(),WorldError>{
     let mut p=active(e,owner,Some(Role::Chef))?;
     let(slot,_)=find(&p,id,now(e))?;p.cafe.tickets.remove(slot);save(e,owner,&p);Ok(())
 }
-pub fn buy(e:&Env,buyer:&Address,chef:&Address,item:Symbol,price:u32)->Result<(),WorldError>{
+pub fn buy(e:&Env,buyer:&Address,chef:&Address,item:Symbol,price:u32)->Result<(),WorldError>{purchase(e,buyer,chef,item,price,false)}
+pub fn dine(e:&Env,buyer:&Address,chef:&Address,item:Symbol,price:u32)->Result<(),WorldError>{purchase(e,buyer,chef,item,price,true)}
+fn purchase(e:&Env,buyer:&Address,chef:&Address,item:Symbol,price:u32,dine:bool)->Result<(),WorldError>{
     if buyer==chef{return Err(WorldError::Unavailable);}
     let mut b=active(e,buyer,None)?;let mut p=player::read(e,chef).ok_or(WorldError::MissingCharacter)?;
     quote(&p,&item,price)?;
     b.coin=b.coin.checked_sub(price).ok_or(WorldError::InsufficientCoin)?;
-    consume(&mut p,item.clone(),1)?;credit(&mut b,item.clone(),1)?;credit_coin(&mut p,price)?;
+    if dine{
+        let t=now(e);if t<b.workshop.dining_until{return Err(WorldError::Cooldown);}
+        let slot=(0..seats(e,&p)).find(|i|p.cafe.tickets.get(*i).is_none_or(|q|q.until<=t)).ok_or(WorldError::Unavailable)?;
+        apply_meal(e,&mut b,&item)?;
+        let id=p.cafe.sequence.checked_add(1).filter(|v|*v<=player::MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
+        p.cafe.sequence=id;b.workshop.dining_until=time(t,60)?;
+        p.cafe.tickets.set(slot,CafeTicket{id,item:item.clone(),price,ready:t,until:b.workshop.dining_until,served:true});
+    }else{credit(&mut b,item.clone(),1)?;}
+    consume(&mut p,item.clone(),1)?;credit_coin(&mut p,price)?;
     p.cafe.revenue=p.cafe.revenue.checked_add(u64::from(price)).ok_or(WorldError::Arithmetic)?;
     p.cafe.player_orders=p.cafe.player_orders.checked_add(1).ok_or(WorldError::Arithmetic)?;
     crate::ranking::cash(e,&mut b,-i64::from(price))?;crate::ranking::cash(e,&mut p,i64::from(price))?;
     crate::ranking::community(e,&mut b,&mut p);
     save(e,buyer,&b);save(e,chef,&p);
     CafeSale{chef:chef.clone(),item,price,npc:false}.publish(e);Ok(())
+}
+
+pub(crate) fn seats(e:&Env,p:&Player)->u32{
+    if p.role!=RoleState::Selected(Role::Chef){return 0;}
+    (crate::estate::facility_usable(e,p)*2+2*u32::from(crate::equipment::installed(e,p,"cafeTable"))).min(12)
+}
+fn apply_meal(e:&Env,p:&mut Player,item:&Symbol)->Result<(),WorldError>{
+    let rows:&[(&str,u32,u32,u32,u32)]=&[
+        ("breakfast",35,15,0,0),("bread",30,0,0,0),("soup",40,30,0,0),
+        ("pancake",35,5,10,3),("omelette",30,0,8,2),("tomatoSoup",30,25,5,2),
+        ("cabbageRolls",35,0,8,2),("carrotSoup",30,25,5,2),("gardenSalad",30,10,5,2),
+        ("stuffedPepper",35,0,8,2),("pumpkinPie",40,0,12,4),("cornSoup",30,25,5,2),
+        ("pizza",45,0,12,4),("sandwich",40,0,10,2),("mineralWater",0,35,0,0),
+        ("freshMilk",10,35,5,1),("carrotJuice",5,35,5,2),("tomatoJuice",5,35,5,2),
+        ("vegetableSmoothie",15,30,8,2),("pumpkinMilkshake",15,30,10,3),("cornMilk",15,30,8,2),
+        ("herbalTea",0,35,5,5),("coffeeDrink",0,20,20,3),("honeyDrink",8,35,10,5)
+    ];
+    let (_,s,h,en,hap)=rows.iter().find(|(n,_,_,_,_)|*item==Symbol::new(e,n)).ok_or(WorldError::InvalidItem)?;
+    if (*s==0||p.satiety>=100)&&(*h==0||p.hydration>=100)&&(*en==0||p.energy>=100)&&(*hap==0||p.happiness>=100){return Err(WorldError::Unavailable);}
+    p.satiety=(p.satiety+s).min(100);p.hydration=(p.hydration+h).min(100);p.energy=(p.energy+en).min(100);p.happiness=(p.happiness+hap).min(100);Ok(())
+}
+pub fn eat(e:&Env,o:&Address,item:Symbol)->Result<Player,WorldError>{
+    let mut p=active(e,o,None)?;apply_meal(e,&mut p,&item)?;consume(&mut p,item,1)?;save(e,o,&p);Ok(p)
+}
+pub fn gather_water(e:&Env,o:&Address)->Result<(),WorldError>{
+    let mut p=active(e,o,Some(Role::Chef))?;let t=now(e);
+    if t<p.workshop.kitchen_water_at{return Err(WorldError::Cooldown);}
+    credit(&mut p,Symbol::new(e,"water"),1)?;p.workshop.kitchen_water_at=time(t,60)?;save(e,o,&p);Ok(())
 }

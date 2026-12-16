@@ -1,0 +1,8 @@
+{
+  "network": "testnet",
+  "scope": "gameplay-core",
+  "artifact_run_id": 49786301313,
+  "settlement": "Disabled",
+  "review": "Disabled",
+  "trigger": "user-requested deployment via CI"
+}

@@ -57,3 +57,7 @@ Referensi: https://github.com/stellar/stellar-cli/blob/v26.0.0/cmd/soroban-cli/s
 - Verifikasi Player, Coin, ranking dan produksi, penolakan tanpa auth, dan rollback. Jangan mengklaim live gameplay sebelum adapter wallet/ScVal dan frontend terhubung.
 - Manifest ID bersifat network-specific. Testnet reset/TTL dapat menghapus atau mengarsipkan instance.
 - Gno tidak berubah. Skrip belum dieksekusi terhadap Testnet; tidak ada deployment yang dilakukan melalui commit ini.
+
+## Deployment core melalui GitHub Actions
+
+Workflow Stellar Testnet Core Deployment menggunakan artefak CI 49786301313 yang sudah lulus, memverifikasi hash, membuat identitas disposable khusus Testnet melalui Friendbot, lalu deploy lima kontrak gameplay dengan konfigurasi Disabled. Run pertama dipicu oleh permintaan deployment tercatat pada tools/release/stellar/requests/2026-12-16-core.json; run berikutnya manual. Tidak menjalankan benchmark atau compile ulang. Identitas deployer tidak dipertahankan atau dipublikasikan karena kontrak core tidak memiliki otoritas deployer mutable. Jika gagal, manifest publik memperlihatkan progres; run baru menggunakan alamat baru. Jangan mengklaim TGROW live dari manifest core: alamat TGROW yang diprediksi menggunakan deployer disposable tidak dapat dipakai kemudian. Untuk TGROW diperlukan rencana terpisah dengan controller dan registrar persisten yang dimiliki operator. Tidak ada secret di artifact. Deployment frontend tetap terpisah.

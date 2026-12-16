@@ -1,0 +1,111 @@
+name: Stellar Testnet Core Deployment
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/release/stellar/requests/2026-12-16-core.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stellar-testnet-core-deployment
+  cancel-in-progress: false
+jobs:
+  deploy-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STELLAR_TESTNET_RPC_URL: https://soroban-testnet.stellar.org
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download previously verified WASM
+        uses: actions/download-artifact@v4
+        with:
+          name: stellar-contract-build
+          run-id: 49786301313
+          github-token: ${{ github.token }}
+          path: verified-build
+      - name: Install verified Stellar CLI 26
+        run: |
+          set -eu
+          curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz
+          echo '31c83db342d1184b31f6591e739950eb45756be46dcd7bb57e4f38e91ea32e84  /tmp/stellar-cli.tar.gz' | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar xzf /tmp/stellar-cli.tar.gz -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Validate exact artifact hashes and network
+        run: |
+          set -eu
+          mkdir -p deployment-results wasm
+          python3 - <<'PY'
+          import hashlib, json, shutil
+          from pathlib import Path
+          root = Path("verified-build")
+          reports = list(root.rglob("build-report.json"))
+          assert len(reports) == 1, "Missing or ambiguous CI report"
+          report = json.loads(reports[0].read_text())
+          assert report["deployment_size_gate_passed"] is True
+          expected = {"grow_stellar.wasm":36979, "growhaven_stellar.wasm":128981,
+                      "growhaven_ranking.wasm":9380, "growhaven_rules.wasm":32178,
+                      "growhaven_settlement.wasm":12603, "growhaven_commerce.wasm":10883}
+          rows = {r["name"]:r for r in report["artifacts"]}
+          assert set(expected) == set(rows)
+          for name, size in expected.items():
+              matches = list(root.rglob(name))
+              assert len(matches) == 1, name
+              data = matches[0].read_bytes()
+              assert len(data) == size == rows[name]["bytes"], name
+              assert hashlib.sha256(data).hexdigest() == rows[name]["sha256"], name
+              shutil.copyfile(matches[0], Path("wasm") / name)
+          shutil.copyfile(reports[0], "deployment-results/build-report.json")
+          PY
+          python3 contracts/stellar/tools/testnet_limits.py --report deployment-results/network-limits.json --strict
+          python3 contracts/stellar/tools/preflight.py wasm/*.wasm --report deployment-results/preflight.json --network-report deployment-results/network-limits.json --strict
+      - name: Fund disposable Testnet deployment identity
+        run: |
+          stellar --version
+          stellar keys generate gh-ci-core --network testnet --fund
+          stellar keys address gh-ci-core
+      - name: Plan immutable core addresses
+        run: |
+          python3 tools/release/stellar/deploy_testnet.py --source gh-ci-core --wasm-dir wasm --manifest deployment-results/manifest.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("deployment-results/manifest.json")
+          m=json.loads(p.read_text())
+          m["deployment_identity"]="ephemeral_testnet_core_only"
+          m["contracts"]["grow"]["status"]="not_deployed_requires_separate_persistent_authorities"
+          m["artifact_run_id"]=49786301313
+          m["artifact_source_commit"]="21993273ef4bde495e46e8588d58aa6e9976dbdf"
+          p.write_text(json.dumps(m,indent=2)+"\n")
+          PY
+      - name: Deploy and verify core contracts
+        run: |
+          set -o pipefail
+          printf 'TESTNET\n' | python3 -u tools/release/stellar/deploy_testnet.py --source gh-ci-core --wasm-dir wasm --manifest deployment-results/manifest.json --submit 2>&1 | tee deployment-results/deploy.log
+      - name: Publish public deployment manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stellar-testnet-core-manifest
+          path: deployment-results/
+          if-no-files-found: warn
+      - name: Summary
+        if: always()
+        run: |
+          if test -f deployment-results/manifest.json; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          m=json.loads(Path("deployment-results/manifest.json").read_text())
+          print("### Stellar Testnet core deployment")
+          print("| Contract | ID | Status |")
+          print("|---|---|---|")
+          for k,v in m["contracts"].items():
+              print(f"| {k} | {v['id']} | {v['status']} |")
+          print("TGROW is not deployed; its predicted ID is not a usable token address. The disposable core deployer is not retained.")
+          print("Core binding verification:",m.get("core_verified",False))
+          PY
+          fi

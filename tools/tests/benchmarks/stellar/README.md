@@ -1,15 +1,22 @@
-# Stellar population benchmark
+# Stellar player population benchmark
 
-Runs 1,000, 10,000, 100,000, 500,000 and 1,000,000 cumulative unique players in one native Soroban environment, or up to a selected checkpoint. Each wallet creates a character and selects one of four roles. Real World and modular contract entrypoints are invoked separately, with the SDK's resource limits left enabled. Mocked authorization, no network transactions, no real token transfers.
+Runs the actual optimized World, Ranking, Rules, Settlement and Commerce WASM, with settlement/review disabled. Each enrollment call uses a fresh SDK host backed by a shared indexed ledger snapshot source. All committed ledger entries and TTLs remain in the backing store; no rank or Player state is fabricated, and no population reset occurs. Mocked authorization, no network submission. Default per-invocation resource limits and diagnostic metering remain enabled.
 
+Targets: 1,000 / 10,000 / 100,000 / 500,000 / 1,000,000 players, four balanced roles. Each checkpoint measures enrollment CPU/memory/read/write/rent/SDK fee, Player XDR, total ledger entry count, rank queries and production/order probes. Completed checkpoints are marked SCALE_CHECKPOINT. CPU estimates include WASM but not actual signed transaction envelope costs. SDK 26 fees are historical reference rates, not current RPC quotes. No network throughput or simultaneous-player claim. Ledger entries and Player XDR are not total serialized ledger bytes. Backing store RAM and runner time may limit maximum population.
+
+Run locally after building optimized artifacts:
 ```sh
-BENCHMARK_PLAYERS=1000 cargo test --manifest-path contracts/stellar/Cargo.toml -p growhaven-stellar stellar_player_scale -- --ignored --nocapture --test-threads=1
+cd contracts/stellar
+stellar contract build --locked --optimize
+STELLAR_WASM_DIR="$PWD/target/wasm32v1-none/release" BENCHMARK_PLAYERS=1000 cargo test --locked -p growhaven-stellar stellar_player_scale -- --ignored --nocapture --test-threads=1
 ```
 
-The benchmark is ignored in ordinary CI. The dedicated workflow runs on a benchmark change or manual dispatch; one runner, 40-minute execution cap, partial logs uploaded on failure. Do not report uncompleted checkpoints as passed. No unlimited resource budgets. Large native host state may hit RAM/time limits before one million; that is a benchmark limitation, not proof of on-chain failure.
+Dedicated CI builds optimized WASM and runs with a 40-minute execution cap. Partial logs uploaded even on failure. Ordinary CI compiles the ignored test, not the long benchmark.
 
-Metrics: cumulative native CPU instructions, peak invocation memory, bytes written, write entries, SDK fee estimates in stroops (10 million stroops = 1 XLM), Player XDR starter-value totals, rank position/top/tail and four role production/order probes, host wall time and peak RSS. SDK fees use fixed fee assumptions; do not confuse with live RPC minResourceFee, inclusion/congestion or actual WASM execution. Player XDR excludes ledger key/framing and NFT/rank/escrow/contract code. Written bytes are cumulative traffic, not retained disk space. Native host timing is not network TPS or concurrent players. Production probes may modify starter state; aggregate XDR counts are captured at enrollment.
+## Failure investigation
 
-The initial run is intentionally bounded: record actual checkpoints and errors, not extrapolated claims. Live-testnet WASM resource and fee simulations are a separate acceptance gate. Gno and multiplayer benchmarks remain unchanged.
+Run 49777635197: failed Budget/ExceededLimit after starter 406; 400 at 112.1 seconds. Run 49780345908: host optimization and disabled diagnostics reduced 400-player time to 14.4 seconds but the same budget error remained. Neither run passed 1K. SDK 26.1.3 invocation_metering.rs resets budget/events/footprint but retains host storage; it also performs host-storage-related work at root invocation completion. A long-lived in-memory host is not representative of a network transaction. Source inspection also shows storage/event resource measurement is conditional on debug mode; turning diagnostics off compromises the completeness of measurements. Restore debug mode and use a fresh Host per invocation, with persisted ledger state and actual WASM instead of re-registering native constructors. No limits raised or disabled. The exact failed budget counter is not proven; new CI must validate the remediation and any actual contract resource failures must remain visible.
 
-Run 49777635197: compilation passed; native host reported Budget/ExceededLimit after starter 406, with last progress 400 at 112 s. No requested checkpoint passed. The diagnostic trace is disabled only in the long benchmark and the default budget is reset around off-contract XDR measurement; actual per-invocation resource enforcement remains enabled. Host optimization level 2 is used for the benchmark job. This is a harness remediation, not evidence that the contract supports a million players. The full five-checkpoint target and time cap remain unchanged.
+References:
+- https://github.com/stellar/rs-soroban-env/blob/v26.1.3/soroban-env-host/src/host/invocation_metering.rs
+- https://github.com/stellar/rs-soroban-sdk/blob/v26.1.0/soroban-sdk/src/testutils/cost_estimate.rs

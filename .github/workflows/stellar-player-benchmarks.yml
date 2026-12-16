@@ -29,10 +29,13 @@ jobs:
     timeout-minutes: 55
     env:
       CARGO_PROFILE_DEV_OPT_LEVEL: '2'
+      STELLAR_WASM_DIR: ${{ github.workspace }}/contracts/stellar/target/wasm32v1-none/release
       BENCHMARK_PLAYERS: ${{ inputs.players || '1000000' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
       - name: Resolve compatible dependencies
         run: |
           cargo generate-lockfile --manifest-path contracts/stellar/Cargo.toml
@@ -41,6 +44,18 @@ jobs:
           fi
       - name: Compile benchmark
         run: cargo test --locked --manifest-path contracts/stellar/Cargo.toml -p growhaven-stellar --no-run
+      - name: Install verified Stellar CLI 26
+        run: |
+          curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz
+          echo '31c83db342d1184b31f6591e739950eb45756be46dcd7bb57e4f38e91ea32e84  /tmp/stellar-cli.tar.gz' | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar xzf /tmp/stellar-cli.tar.gz -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Compile Soroban WASM
+        working-directory: contracts/stellar
+        run: |
+          stellar --version
+          stellar contract build --locked --optimize
       - name: Execute scale checkpoints
         run: |
           set -o pipefail
@@ -51,8 +66,8 @@ jobs:
         run: |
           mkdir -p benchmark-results
           {
-            echo '### Stellar native player scale'
-            echo 'SDK resource and fee estimates, not live testnet gas, TPS or real wallet traffic.'
+            echo '### Stellar WASM player scale'
+            echo 'Optimized WASM, transaction-scoped SDK host, default limits and historical SDK fee estimates; not live RPC fees or TPS.'
             echo 'Only SCALE_CHECKPOINT rows are completed population levels.'
             if test -f benchmark-results/stellar-scale.log; then
               grep '^SCALE_\(CHECKPOINT\|TOTAL\|SAMPLE\)' benchmark-results/stellar-scale.log || true

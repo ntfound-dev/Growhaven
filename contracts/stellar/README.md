@@ -48,3 +48,6 @@ The testnet limit was verified at ledger 6275595 (protocol 30): 131,072 bytes pe
 
 ## Commerce contract
 `commerce/` stores order/barter records and validates their lifecycle. World remains the escrow owner and public gameplay facade. World constructor now `(settlement, review, rank, rules, commerce)`; Commerce constructor takes precomputed World ID. Deploy Commerce alongside Ranking and Settlement before World, verify all bindings and code hashes. MarketChanged events now emitted by Commerce. Include all six artifacts in strict preflight. No NFT ownership migration or change to Gno. See ARCHITECTURE.md for verified WASM baseline and rationale. CI pending.
+
+## Latest size audit
+See [SIZE_AUDIT.md](SIZE_AUDIT.md) for CI #40 evidence, exact section breakdown, aggregate state and authorization findings, and the staged ABI/production engine strategy. World 149,360 bytes, 47 native tests pass; deployment size gate still fails. No more speculative storage-only splits.

@@ -58,3 +58,6 @@ Settlement CI 49753256436: 42 passed, four failed. Host Auth/InvalidAction on Wo
 
 ## Stage ten — Commerce
 Verified Settlement CI 49753747685 (46 native tests, World 150,339 bytes). Extract order/barter state transitions with immutable World binding and prior-record return. Preserve all Coin/inventory reservations and settlement in World. Add direct unauthorized transition and post-transition insufficient-stock rollback regression. NFT listings not moved. New CI pending.
+
+## Stage eleven — measured size and boundary audit
+CI #40: 47 native tests, six optimized artifacts. World 149,360 bytes; 108,029 code, 29,115 contractspec, 8,170 data, 4,046 other bytes. Live size gate fails. See [SIZE_AUDIT.md](SIZE_AUDIT.md) for resource evidence, state and auth risks, and staged experiment gates. Documentation-only review; no new contract changes.

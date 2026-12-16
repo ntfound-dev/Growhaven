@@ -4,7 +4,7 @@ Separate Soroban candidate based on the Gno V016 World and V0155 allocation poli
 
 - `grow`: SEP-41 token candidate using OpenZeppelin Base and FungibleBurnable, six decimals, one-time constructor reserve of 100M **TGROW** held by the contract itself. No public mint or reserve distribution entrypoint. Nine-pool policy and vesting projections are retained; actual distribution, investor grants and airdrop remain unimplemented.
 - `world`: durable wallet-authenticated character and atomic permanent profession starter for all four roles. One-time 20 Coin issuance, per-role stock/tool/animal entitlement records and one property title, shared wheat-seed purchase quota and Coin spend accounting. Property/tool/animal records are not SEP-50 NFT assets yet.
-- Production, care, cross-player trading, full NPC market, referral, staking custody, rewards, conversions and checkout are not yet implemented. Conversion and paid checkout remain closed.
+- Starter production candidate: one Farmer crop slot (wheat/corn/vegetables), hen/cow care and collection, basic Chef recipes and Craftsman material recipes, tool wear, needs/recovery, warehouse cap and ledger-based timers. Full Gno parity is not established: weather/pest treatment, troughs, expanded recipes and facilities, bee colony, breeding, NFT minting, cross-player trade, full NPC market, referral, staking custody, rewards, conversions and checkout remain outstanding. Conversion and paid checkout remain closed.
 
 Run `cargo test --manifest-path contracts/stellar/Cargo.toml --workspace`. CI also compiles for wasm32v1-none. Check the resulting artifacts, dependency lock, resource budgets and testnet protocol compatibility before deploying with Stellar CLI. Source changes alone do not establish build success.
 

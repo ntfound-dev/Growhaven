@@ -1,4 +1,5 @@
 use crate::{starter, Role, Starter};
+use crate::production::{Crop, Job, Animal};
 use soroban_sdk::{contracterror, contractevent, contracttype, Address, Env, Map, String, Symbol};
 
 const MAX_BALANCE: u32 = 1_000_000_000;
@@ -30,6 +31,13 @@ pub struct Player {
     pub water: u32,
     pub npc_day: u64,
     pub npc_bought: u32,
+    pub crop: Option<Crop>,
+    pub soil: u32,
+    pub jobs: Map<u32, Job>,
+    pub animals: Map<u32, Animal>,
+    pub next_rest: u64,
+    pub next_drink: u64,
+    pub next_meal: u64,
 }
 
 #[contracttype]
@@ -57,6 +65,12 @@ pub enum WorldError {
     InvalidQuantity = 8,
     InsufficientCoin = 9,
     DailyLimit = 10,
+    InvalidItem = 11,
+    Unavailable = 12,
+    NotReady = 13,
+    InsufficientStock = 14,
+    WarehouseFull = 15,
+    Cooldown = 16,
 }
 
 #[contractevent]
@@ -128,6 +142,8 @@ pub fn create(e: &Env, owner: &Address, username: String, gender: Gender) -> Res
         inventory: Map::new(e), tool_charges: Map::new(e),
         energy: 100, satiety: 100, hydration: 100, happiness: 100, water: 0,
         npc_day: 0, npc_bought: 0,
+        crop: None, soil: 70, jobs: Map::new(e), animals: Map::new(e),
+        next_rest: 0, next_drink: 0, next_meal: 0,
     };
     set(e, &Key::Count, &id);
     set(e, &Key::Name(name), owner);
@@ -139,7 +155,9 @@ pub fn create(e: &Env, owner: &Address, username: String, gender: Gender) -> Res
 fn add_stock(e: &Env, p: &mut Player, item: &str, n: u32) -> Result<(), WorldError> {
     credit(p, Symbol::new(e, item), n)
 }
-fn credit(p: &mut Player, item: Symbol, n: u32) -> Result<(), WorldError> {
+pub(crate) fn credit(p: &mut Player, item: Symbol, n: u32) -> Result<(), WorldError> {
+    let used = p.inventory.iter().try_fold(0u32, |acc, (_, qty)| acc.checked_add(qty)).ok_or(WorldError::Arithmetic)?;
+    if used.checked_add(n).ok_or(WorldError::Arithmetic)? > 48 { return Err(WorldError::WarehouseFull); }
     let next = p.inventory.get(item.clone()).unwrap_or(0).checked_add(n)
         .filter(|v| *v <= MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
     p.inventory.set(item, next);
@@ -164,6 +182,10 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
     add_stock(e, &mut p, "cornSeed", 2)?;
     for good in terms.supplies.iter() { credit(&mut p, good.item, good.quantity)?; }
     for tool in terms.tools.iter() { p.tool_charges.set(tool, 10); }
+    if role == Role::Rancher {
+        p.animals.set(0, Animal::new(e, "hen"));
+        p.animals.set(1, Animal::new(e, "cow"));
+    }
     p.starter = Some(terms);
     set(e, &Key::PropertyCount, &property);
     set(e, &Key::Issued, &next_issued);
@@ -191,4 +213,18 @@ pub fn buy_seed(e: &Env, owner: &Address, quantity: u32) -> Result<Player, World
     set(e, &Key::Player(owner.clone()), &p);
     SeedPurchased { owner: owner.clone(), quantity, coin_spent: cost }.publish(e);
     Ok(p)
+}
+
+// No external player mutation entrypoint: only validated domain operations call this.
+pub(crate) fn save(e: &Env, owner: &Address, p: &Player) { set(e, &Key::Player(owner.clone()), p); }
+pub(crate) fn active(e: &Env, owner: &Address, role: Option<Role>) -> Result<Player, WorldError> {
+    owner.require_auth();
+    let p = read(e, owner).ok_or(WorldError::MissingCharacter)?;
+    if p.property_id == 0 || p.starter.is_none() || p.role.is_none() || role.is_some() && p.role != role { return Err(WorldError::WrongRole); }
+    Ok(p)
+}
+pub(crate) fn consume(p: &mut Player, item: Symbol, n: u32) -> Result<(), WorldError> {
+    let left = p.inventory.get(item.clone()).unwrap_or(0).checked_sub(n).ok_or(WorldError::InsufficientStock)?;
+    if left == 0 { p.inventory.remove(item); } else { p.inventory.set(item, left); }
+    Ok(())
 }

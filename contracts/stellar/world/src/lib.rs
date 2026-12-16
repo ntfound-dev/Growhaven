@@ -61,6 +61,8 @@ fn stake_terms() -> StakeTerms {
 }
 
 mod player;
+mod production;
+pub use production::{Animal, Crop, Job, Recipe, Recovery, AnimalAction, CropAction};
 pub use player::{Gender, Player, WorldError};
 
 // Unified world candidate: account and one-time starter writes, policy getters.
@@ -84,6 +86,13 @@ impl World {
         player::buy_seed(&env, &owner, quantity)
     }
     pub fn starter_terms(env: Env, role: Role) -> Starter { starter(&env, role) }
+    pub fn crop_action(env: Env, owner: Address, action: CropAction, crop: Symbol) -> Result<Player, WorldError> { production::crop_action(&env, &owner, action, crop) }
+    pub fn refill_water(env: Env, owner: Address) -> Result<Player, WorldError> { production::refill(&env, &owner) }
+    pub fn recipe_terms(env: Env, item: Symbol) -> Option<Recipe> { production::recipe(&env, &item) }
+    pub fn start_job(env: Env, owner: Address, slot: u32, item: Symbol) -> Result<Player, WorldError> { production::start_job(&env, &owner, slot, item) }
+    pub fn collect_job(env: Env, owner: Address, slot: u32) -> Result<Player, WorldError> { production::collect_job(&env, &owner, slot) }
+    pub fn animal_action(env: Env, owner: Address, slot: u32, action: AnimalAction, feed: Symbol) -> Result<Player, WorldError> { production::animal_action(&env, &owner, slot, action, feed) }
+    pub fn recover(env: Env, owner: Address, action: Recovery) -> Result<Player, WorldError> { production::recover(&env, &owner, action) }
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

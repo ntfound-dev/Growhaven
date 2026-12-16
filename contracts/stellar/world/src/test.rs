@@ -97,3 +97,33 @@ fn writes_require_wallet_authorization() {
     assert_eq!(c.player(&a), None);
     assert_eq!(c.coin_issued(), 0);
 }
+
+#[test]
+fn starter_production_four_roles_and_replay_guards(){
+    use soroban_sdk::testutils::{Address as _, Ledger};
+    let env=Env::default(); env.mock_all_auths();
+    env.ledger().set_timestamp(1000);
+    let id=env.register(World,()); let c=WorldClient::new(&env,&id);
+    let names=["FarmTest","RanchTest","ChefTest","CraftTest"];
+    let roles=[Role::Farmer,Role::Rancher,Role::Chef,Role::Craftsman];
+    let mut owners=Vec::new(&env);
+    for (i,role) in roles.iter().enumerate(){let a=Address::generate(&env);c.create_character(&a,&String::from_str(&env,names[i]),&Gender::Male);c.start_profession(&a,role);owners.push_back(a);}
+    let farmer=owners.get(0).unwrap();let rancher=owners.get(1).unwrap();let chef=owners.get(2).unwrap();let craft=owners.get(3).unwrap();
+    let wheat=Symbol::new(&env,"wheat");let bread=Symbol::new(&env,"bread");let parts=Symbol::new(&env,"parts");let feed=Symbol::new(&env,"poultryFeed");
+    let p=c.crop_action(&farmer,&CropAction::Plant,&wheat);assert_eq!(p.crop.unwrap().ready,1040);
+    assert!(c.try_crop_action(&farmer,&CropAction::Harvest,&wheat).is_err());
+    c.crop_action(&farmer,&CropAction::Water,&wheat);c.crop_action(&farmer,&CropAction::Fertilize,&wheat);
+    assert!(c.try_crop_action(&chef,&CropAction::Plant,&wheat).is_err());
+    assert!(c.try_animal_action(&rancher,&0,&AnimalAction::Feed,&feed).is_err());
+    c.animal_action(&rancher,&0,&AnimalAction::Water,&feed);c.animal_action(&rancher,&0,&AnimalAction::Feed,&feed);
+    c.start_job(&chef,&0,&bread);c.start_job(&craft,&0,&parts);
+    assert!(c.try_start_job(&chef,&0,&bread).is_err());assert!(c.try_collect_job(&craft,&0).is_err());
+    env.ledger().set_timestamp(1060);
+    let p=c.crop_action(&farmer,&CropAction::Harvest,&wheat);assert_eq!(p.inventory.get(wheat.clone()),Some(3));
+    assert!(c.try_crop_action(&farmer,&CropAction::Harvest,&wheat).is_err());
+    let p=c.animal_action(&rancher,&0,&AnimalAction::Collect,&feed);assert_eq!(p.inventory.get(Symbol::new(&env,"eggs")),Some(2));
+    c.animal_action(&rancher,&0,&AnimalAction::Manure,&feed);assert!(c.try_animal_action(&rancher,&0,&AnimalAction::Collect,&feed).is_err());
+    assert_eq!(c.collect_job(&chef,&0).inventory.get(bread),Some(1));
+    assert_eq!(c.collect_job(&craft,&0).inventory.get(parts),Some(3));
+    assert_eq!(c.coin_outstanding(),80);
+}

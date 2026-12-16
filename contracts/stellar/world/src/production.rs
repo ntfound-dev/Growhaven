@@ -1,0 +1,242 @@
+//! Starter production port. Time comes exclusively from ledger timestamps.
+//! Source: Gno farm.gno, v01-farmer.gno, production.gno, v01-kitchen.gno,
+//! v01-workshop.gno, v01-ranch-care.gno, needs.gno and modules/economy/npc.gno.
+use crate::{player::{active, consume, credit, save}, Good, Player, Role, WorldError};
+use soroban_sdk::{contracttype, contractevent, Address, Env, Symbol, Vec};
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CropAction { Plant, Water, Fertilize, Harvest }
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum AnimalAction { Water, Feed, Collect, Manure, Clean, Treat }
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Recovery { Rest, Sleep, Drink, EmergencyMeal, Bread, Egg, Milk }
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Crop { pub item: Symbol, pub started: u64, pub ready: u64, pub watered: bool, pub fertilized: bool }
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Job { pub item: Symbol, pub ready: u64 }
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Recipe { pub role: Role, pub seconds: u64, pub tool: Symbol, pub inputs: Vec<Good> }
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Animal {
+    pub kind: Symbol, pub ready: u64, pub manure_ready: u64, pub manure_amount: u32,
+    pub fed_until: u64, pub watered_until: u64, pub last_update: u64,
+    pub health: u32, pub hunger: u32, pub thirst: u32, pub cleanliness: u32,
+    pub happiness: u32, pub quality: u32, pub sick: bool,
+}
+#[contractevent]
+pub struct ProductionCollected { #[topic] pub owner: Address, pub item: Symbol, pub quantity: u32 }
+fn sym(e: &Env, name: &str) -> Symbol { Symbol::new(e, name) }
+fn take(e: &Env, p: &mut Player, item: &str, n: u32) -> Result<(), WorldError> { consume(p, sym(e,item), n) }
+fn give(e: &Env, p: &mut Player, item: &str, n: u32) -> Result<(), WorldError> { credit(p, sym(e,item), n) }
+fn work(p: &mut Player) {
+    p.energy = p.energy.saturating_sub(3); p.satiety = p.satiety.saturating_sub(1);
+    p.hydration = p.hydration.saturating_sub(2); p.happiness = p.happiness.saturating_sub(1);
+}
+fn duration(p: &Player, base: u64) -> u64 {
+    base + if p.energy < 20 || p.satiety < 20 || p.hydration < 20 { 10 } else { 0 }
+}
+fn use_tool(e: &Env, p: &mut Player, name: &str) -> bool { use_symbol_tool(p, sym(e,name)) }
+fn use_symbol_tool(p: &mut Player, key: Symbol) -> bool {
+    let n = p.tool_charges.get(key.clone()).unwrap_or(0);
+    if n == 0 { false } else { p.tool_charges.set(key,n-1); true }
+}
+fn deadline(now: u64, seconds: u64) -> Result<u64, WorldError> { now.checked_add(seconds).ok_or(WorldError::Arithmetic) }
+fn crop_terms(e: &Env, item: &Symbol) -> Result<(&'static str,u64,u32), WorldError> {
+    if *item == sym(e,"wheat") { Ok(("seed",45,2)) }
+    else if *item == sym(e,"corn") { Ok(("cornSeed",70,3)) }
+    else if *item == sym(e,"vegetables") { Ok(("vegetableSeed",55,2)) }
+    else { Err(WorldError::InvalidItem) }
+}
+pub fn refill(e: &Env, owner: &Address) -> Result<Player,WorldError> {
+    let mut p=active(e,owner,Some(Role::Farmer))?; p.water=6; save(e,owner,&p); Ok(p)
+}
+pub fn crop_action(e: &Env, owner: &Address, action: CropAction, item: Symbol) -> Result<Player,WorldError> {
+    let mut p=active(e,owner,Some(Role::Farmer))?;
+    let now=e.ledger().timestamp();
+    let (seed,seconds,yield_base)=crop_terms(e,&item)?;
+    if action == CropAction::Plant {
+        if p.crop.is_some() { return Err(WorldError::Unavailable); }
+        take(e,&mut p,seed,1)?;
+        let mut time=duration(&p,seconds);
+        if use_tool(e,&mut p,"hoe") { time-=5; }
+        p.crop=Some(Crop{item,started:now,ready:deadline(now,time)?,watered:false,fertilized:false});
+    } else {
+        let mut c=p.crop.clone().ok_or(WorldError::Unavailable)?;
+        if c.item!=item { return Err(WorldError::InvalidItem); }
+        match action {
+            CropAction::Water => {
+                if c.watered||c.ready<=now||p.water==0 { return Err(WorldError::Unavailable); }
+                p.water-=1; c.watered=true;
+                let reduction=if use_tool(e,&mut p,"wateringCan"){17}else{15};
+                c.ready=c.ready.saturating_sub(reduction).max(now);
+                p.crop=Some(c);
+            }
+            CropAction::Fertilize => {
+                if c.fertilized||c.ready<=now { return Err(WorldError::Unavailable); }
+                take(e,&mut p,"fertilizer",1)?; c.fertilized=true; p.crop=Some(c);
+            }
+            CropAction::Harvest => {
+                if now<c.ready { return Err(WorldError::NotReady); }
+                let mut n=yield_base+u32::from(c.fertilized);
+                // Bounded soil and late-harvest loss. Full Gno weather/pest
+                // treatment and expansion policies remain a separate port.
+                if (p.soil<35&&!c.fertilized)||now.saturating_sub(c.ready)>=300 { n=n.saturating_sub(1).max(1); }
+                credit(&mut p,item.clone(),n)?;
+                p.soil=p.soil.saturating_sub(3).saturating_add(if c.fertilized{12}else{0}).clamp(20,100);
+                p.crop=None;
+                if use_tool(e,&mut p,"sickle"){p.energy=(p.energy+1).min(100);}
+                ProductionCollected{owner:owner.clone(),item,quantity:n}.publish(e);
+            }
+            CropAction::Plant => return Err(WorldError::Unavailable),
+        }
+    }
+    work(&mut p); save(e,owner,&p); Ok(p)
+}
+pub fn recipe(e: &Env, item: &Symbol) -> Option<Recipe> {
+    // Exact base recipes and non-NFT processed-material recipes from Gno.
+    // Equipment outputs are excluded until the NFT ledger exists.
+    let rows: &[(&str,Role,u64,&str,&[(&str,u32)])]=&[
+        ("bread",Role::Chef,45,"oven",&[("wheat",2)]),
+        ("breakfast",Role::Chef,60,"oven",&[("wheat",1),("eggs",1),("milk",1)]),
+        ("soup",Role::Chef,75,"cookingPot",&[("vegetables",2),("milk",1)]),
+        ("parts",Role::Craftsman,60,"hammer",&[("wood",2)]),
+        ("fence",Role::Craftsman,60,"saw",&[("wood",2)]),
+        ("furniture",Role::Craftsman,60,"saw",&[("wood",3),("parts",1)]),
+        ("plank",Role::Craftsman,45,"saw",&[("wood",2)]),
+        ("ironIngot",Role::Craftsman,90,"anvil",&[("ironOre",2),("wood",1)]),
+        ("cloth",Role::Craftsman,60,"hammer",&[("fiber",2)]),
+        ("leatherStrap",Role::Craftsman,45,"hammer",&[("leather",1)]),
+    ];
+    for (name,role,seconds,tool,inputs) in rows {
+        if *item!=sym(e,name){continue;}
+        let mut goods=Vec::new(e);
+        for (name,n) in *inputs { goods.push_back(Good{item:sym(e,name),quantity:*n}); }
+        return Some(Recipe{role:role.clone(),seconds:*seconds,tool:sym(e,tool),inputs:goods});
+    }
+    None
+}
+pub fn start_job(e:&Env,owner:&Address,slot:u32,item:Symbol)->Result<Player,WorldError>{
+    let r=recipe(e,&item).ok_or(WorldError::InvalidItem)?;
+    let mut p=active(e,owner,Some(r.role))?;
+    if slot>=3||p.jobs.contains_key(slot){return Err(WorldError::Unavailable);}
+    for good in r.inputs.iter(){consume(&mut p,good.item,good.quantity)?;}
+    let mut seconds=duration(&p,r.seconds);
+    if use_symbol_tool(&mut p,r.tool){seconds=seconds.saturating_sub(5).max(10);}
+    p.jobs.set(slot,Job{item,ready:deadline(e.ledger().timestamp(),seconds)?});
+    work(&mut p);save(e,owner,&p);Ok(p)
+}
+pub fn collect_job(e:&Env,owner:&Address,slot:u32)->Result<Player,WorldError>{
+    let mut p=active(e,owner,None)?;
+    let j=p.jobs.get(slot).ok_or(WorldError::Unavailable)?;
+    let r=recipe(e,&j.item).ok_or(WorldError::InvalidItem)?;
+    if p.role!=Some(r.role){return Err(WorldError::WrongRole);}
+    if e.ledger().timestamp()<j.ready{return Err(WorldError::NotReady);}
+    credit(&mut p,j.item.clone(),1)?;
+    p.jobs.remove(slot);work(&mut p);
+    ProductionCollected{owner:owner.clone(),item:j.item,quantity:1}.publish(e);
+    save(e,owner,&p);Ok(p)
+}
+impl Animal {
+    pub(crate) fn new(e:&Env,kind:&str)->Self{
+        Self{kind:sym(e,kind),ready:0,manure_ready:0,manure_amount:0,fed_until:0,watered_until:0,last_update:e.ledger().timestamp(),health:100,hunger:20,thirst:20,cleanliness:100,happiness:100,quality:100,sick:false}
+    }
+    fn project(&mut self,now:u64){
+        let elapsed=now.saturating_sub(self.last_update);
+        let steps=(elapsed/300).min(288) as u32;
+        if steps==0{return;}
+        self.last_update=now-elapsed%300;
+        self.hunger=(self.hunger+steps*5).min(100);
+        self.thirst=(self.thirst+steps*7).min(100);
+        self.cleanliness=self.cleanliness.saturating_sub(steps*2);
+        if self.hunger>=75||self.thirst>=75||self.cleanliness<=30{
+            self.health=self.health.saturating_sub(steps*3);
+            self.happiness=self.happiness.saturating_sub(steps*2);
+        }
+        if self.health<=55||self.cleanliness<=20{self.sick=true;}
+        self.quality=(self.health+self.cleanliness+100-self.hunger+100-self.thirst)/4;
+    }
+}
+pub fn animal_action(e:&Env,owner:&Address,slot:u32,action:AnimalAction,feed:Symbol)->Result<Player,WorldError>{
+    let mut p=active(e,owner,Some(Role::Rancher))?;
+    let mut a=p.animals.get(slot).ok_or(WorldError::Unavailable)?;
+    let now=e.ledger().timestamp();a.project(now);
+    let cow=a.kind==sym(e,"cow");
+    match action{
+        AnimalAction::Water=>{
+            if now<a.watered_until{return Err(WorldError::Cooldown);}
+            // Direct one-unit warehouse watering in starter port. Trough
+            // refill/installation is not yet ported.
+            take(e,&mut p,"water",1)?;a.thirst=0;a.watered_until=deadline(now,300)?;
+        }
+        AnimalAction::Feed=>{
+            if a.ready!=0||a.manure_ready!=0||a.sick||a.health<40||a.thirst>35||now>=a.watered_until||now<a.fed_until{return Err(WorldError::Unavailable);}
+            let (n,nutrition)=if cow{
+                if feed==sym(e,"cattleFeed"){(1,100)}else if feed==sym(e,"corn"){(2,100)}else if feed==sym(e,"grass")||feed==sym(e,"hay"){(2,90)}else if feed==sym(e,"straw"){(3,75)}else{return Err(WorldError::InvalidItem);}
+            }else if feed==sym(e,"poultryFeed")||feed==sym(e,"corn"){(1,100)}else if feed==sym(e,"wheat"){(2,85)}else{return Err(WorldError::InvalidItem);};
+            consume(&mut p,feed,n)?;
+            a.hunger=0;a.fed_until=deadline(now,120)?;
+            a.quality=(nutrition+a.health+a.cleanliness+100-a.thirst)/4;
+            let base=if cow{120}else{60};
+            a.ready=deadline(now,duration(&p,base+if nutrition<90{20}else{0}))?;
+            a.manure_ready=deadline(now,30)?;a.manure_amount=if cow{2}else{1};a.cleanliness=a.cleanliness.saturating_sub(8);
+        }
+        AnimalAction::Collect=>{
+            if a.ready==0||now<a.ready{return Err(WorldError::NotReady);}
+            let n=if a.sick||a.quality<60||a.health<55{1}else{2};
+            let item=if cow{"milk"}else{"eggs"};
+            give(e,&mut p,item,n)?;a.ready=0;
+            ProductionCollected{owner:owner.clone(),item:sym(e,item),quantity:n}.publish(e);
+        }
+        AnimalAction::Manure=>{
+            if a.manure_ready==0||now<a.manure_ready{return Err(WorldError::NotReady);}
+            give(e,&mut p,if cow{"cowManure"}else{"henManure"},a.manure_amount)?;
+            a.manure_ready=0;a.manure_amount=0;a.cleanliness=(a.cleanliness+10).min(100);
+        }
+        AnimalAction::Clean=>{
+            if a.cleanliness>=100||a.manure_ready!=0{return Err(WorldError::Unavailable);}
+            a.cleanliness=100;
+        }
+        AnimalAction::Treat=>{
+            if !a.sick&&a.health>=100{return Err(WorldError::Unavailable);}
+            take(e,&mut p,"animalMedicine",1)?;a.sick=false;a.health=(a.health+35).min(100);
+        }
+    }
+    work(&mut p);
+    if action==AnimalAction::Collect&&use_tool(e,&mut p,if cow{"milkBucket"}else{"eggBasket"}){p.energy=(p.energy+2).min(100);}
+    p.animals.set(slot,a);save(e,owner,&p);Ok(p)
+}
+fn restore(value:&mut u32,next:&mut u64,amount:u32,interval:u64,now:u64)->Result<(),WorldError>{
+    if *value>=100{return Ok(());}
+    if now<*next{return Err(WorldError::Cooldown);}
+    *value=(*value+amount).min(100);*next=deadline(now,interval)?;Ok(())
+}
+pub fn recover(e:&Env,owner:&Address,action:Recovery)->Result<Player,WorldError>{
+    let mut p=active(e,owner,None)?;let now=e.ledger().timestamp();
+    match action{
+        Recovery::Rest=>restore(&mut p.energy,&mut p.next_rest,15,15,now)?,
+        Recovery::Sleep=>restore(&mut p.energy,&mut p.next_rest,60,60,now)?,
+        Recovery::Drink=>restore(&mut p.hydration,&mut p.next_drink,35,20,now)?,
+        Recovery::EmergencyMeal=>{
+            if p.satiety>=15{return Err(WorldError::Unavailable);}
+            if now<p.next_meal{return Err(WorldError::Cooldown);}
+            p.satiety=15;p.next_meal=deadline(now,60)?;
+        }
+        Recovery::Bread|Recovery::Egg=>{
+            if p.satiety==100{return Err(WorldError::Unavailable);}
+            take(e,&mut p,if action==Recovery::Bread{"bread"}else{"eggs"},1)?;
+            p.satiety=(p.satiety+30).min(100);
+        }
+        Recovery::Milk=>{
+            if p.satiety==100&&p.hydration==100{return Err(WorldError::Unavailable);}
+            take(e,&mut p,"milk",1)?;p.hydration=(p.hydration+40).min(100);p.satiety=(p.satiety+10).min(100);
+        }
+    }
+    save(e,owner,&p);Ok(p)
+}

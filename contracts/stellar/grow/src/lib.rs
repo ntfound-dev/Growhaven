@@ -3,6 +3,9 @@ use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, MuxedAddre
 
 use stellar_tokens::fungible::{Base, FungibleToken, burnable::FungibleBurnable};
 
+mod distribution;
+pub use distribution::{DistributionConfig,PoolState,Grant,InvestorRound,DistributionError};
+
 const UNIT: i128 = 1_000_000;
 const MONTH: u64 = 30 * 86_400;
 
@@ -59,12 +62,23 @@ pub struct GrowToken;
 
 #[contractimpl]
 impl GrowToken {
-    // Candidate test deployment only. Entire one-time issuance stays in contract custody.
-    // No release, transfer-from-custody or subsequent mint entrypoint exists.
-    pub fn __constructor(e: &Env) {
+    // Test candidate: one-time reserve issuance; only bounded grant claims release it.
+    pub fn __constructor(e: &Env, controller: Address, registrar: Address, launch: u64) {
+        distribution::initialize(e,controller,registrar,launch);
         Base::set_metadata(e, 6, String::from_str(e, "Growhaven Test GROW"), String::from_str(e, "TGROW"));
         Base::mint(e, &e.current_contract_address(), 100_000_000 * UNIT);
     }
+    pub fn distribution_config(env:Env)->DistributionConfig{distribution::config(&env)}
+    pub fn pool_state(env:Env,pool:Symbol)->Option<PoolState>{distribution::pool(&env,&pool)}
+    pub fn register_grant(env:Env,pool:Symbol,beneficiary:Address,amount:i128)->Result<(),DistributionError>{distribution::register(&env,pool,beneficiary,amount)}
+    pub fn grant(env:Env,pool:Symbol,beneficiary:Address)->Option<Grant>{distribution::grant(&env,&pool,&beneficiary)}
+    pub fn claim_grant(env:Env,pool:Symbol,beneficiary:Address)->Result<i128,DistributionError>{distribution::claim(&env,pool,beneficiary)}
+    pub fn open_investor_round(env:Env,id:u32,opens:u64,closes:u64)->Result<(),DistributionError>{distribution::open_round(&env,id,opens,closes)}
+    pub fn investor_round(env:Env,id:u32)->Option<InvestorRound>{distribution::round(&env,id)}
+    pub fn register_investor(env:Env,id:u32,beneficiary:Address,amount:i128,start:u64,digest:soroban_sdk::BytesN<32>)->Result<(),DistributionError>{distribution::register_investor(&env,id,beneficiary,amount,start,digest)}
+    pub fn investor_grant(env:Env,id:u32,beneficiary:Address)->Option<Grant>{distribution::investor_grant(&env,id,&beneficiary)}
+    pub fn claim_investor(env:Env,id:u32,beneficiary:Address)->Result<i128,DistributionError>{distribution::claim_investor(&env,id,beneficiary)}
+    pub fn close_investor_round(env:Env,id:u32)->Result<(),DistributionError>{distribution::close_round(&env,id)}
     pub fn supply_target() -> i128 { 100_000_000 * UNIT }
     pub fn allocations(env: Env) -> Vec<Allocation> { policy(&env) }
     // Mathematical projection, NOT an entitlement or released balance.

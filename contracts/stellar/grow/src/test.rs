@@ -1,9 +1,14 @@
 use super::*;
+use soroban_sdk::testutils::{Address as _, Ledger};
+fn setup(e:&Env)->Address{
+    let controller=Address::generate(e);let registrar=Address::generate(e);
+    e.mock_all_auths();let id=e.register(GrowToken,(controller,registrar,1000u64));e.set_auths(&[]);id
+}
 
 #[test]
 fn nine_pools_and_supply() {
     let env = Env::default();
-    let id = env.register(GrowToken, ());
+    let id = setup(&env);
     let c = GrowTokenClient::new(&env, &id);
     let rows = c.allocations();
     assert_eq!(rows.len(), 9);
@@ -14,7 +19,7 @@ fn nine_pools_and_supply() {
 #[test]
 fn vesting_boundaries_and_closed_generic_pools() {
     let env = Env::default();
-    let id = env.register(GrowToken, ());
+    let id = setup(&env);
     let c = GrowTokenClient::new(&env, &id);
     let launch = 1000;
     let presale = Symbol::new(&env, "public_presale");
@@ -35,7 +40,7 @@ fn vesting_boundaries_and_closed_generic_pools() {
 fn candidate_supply_is_locked_and_not_reissued() {
     use soroban_sdk::testutils::Address as _;
     let env = Env::default();
-    let id = env.register(GrowToken, ());
+    let id = setup(&env);
     let c = GrowTokenClient::new(&env, &id);
     let outsider = soroban_sdk::Address::generate(&env);
     assert_eq!(c.total_supply(), 100_000_000 * UNIT);
@@ -44,4 +49,34 @@ fn candidate_supply_is_locked_and_not_reissued() {
     // No mocked authorization: external caller cannot spend the reserve.
     assert!(c.try_transfer(&id, &outsider, &1).is_err());
     assert_eq!(c.balance(&id), c.total_supply());
+}
+
+#[test]
+fn pool_grants_and_independent_investor_rounds(){
+    let e=Env::default();e.ledger().set_timestamp(100);e.mock_all_auths();
+    let admin=Address::generate(&e);let registrar=Address::generate(&e);let buyer=Address::generate(&e);
+    let id=e.register(GrowToken,(admin,registrar,1000u64));let c=GrowTokenClient::new(&e,&id);
+    let presale=Symbol::new(&e,"public_presale");let investor=Symbol::new(&e,"private_investor");
+    c.register_grant(&presale,&buyer,&(1000*UNIT));
+    assert!(c.try_register_grant(&presale,&buyer,&UNIT).is_err());
+    let other=Address::generate(&e);
+    assert!(c.try_register_grant(&presale,&other,&(10_000_000*UNIT)).is_err());
+    assert!(c.try_register_grant(&investor,&buyer,&UNIT).is_err());
+    assert!(c.try_claim_grant(&presale,&buyer).is_err());
+    c.open_investor_round(&1,&200,&300);
+    e.ledger().set_timestamp(200);let digest=soroban_sdk::BytesN::from_array(&e,&[1;32]);
+    c.register_investor(&1,&buyer,&(1000*UNIT),&200,&digest);
+    assert!(c.try_register_investor(&1,&other,&UNIT,&200,&digest).is_err());
+    assert!(c.try_register_investor(&1,&other,&(1_000_000*UNIT),&200,&soroban_sdk::BytesN::from_array(&e,&[2;32])).is_err());
+    e.ledger().set_timestamp(1000);c.close_investor_round(&1);
+    assert_eq!(c.claim_grant(&presale,&buyer),100*UNIT);
+    assert!(c.try_claim_grant(&presale,&buyer).is_err());
+    assert!(c.try_register_grant(&presale,&other,&UNIT).is_err());
+    e.ledger().set_timestamp(200+30*MONTH);
+    assert_eq!(c.claim_investor(&1,&buyer),500*UNIT);
+    assert_eq!(c.claim_grant(&presale,&buyer),900*UNIT);
+    assert_eq!(c.pool_state(&presale).unwrap().released,1000*UNIT);
+    assert_eq!(c.pool_state(&investor).unwrap().released,500*UNIT);
+    assert_eq!(c.total_supply(),100_000_000*UNIT);assert_eq!(c.balance(&buyer),1500*UNIT);
+    assert_eq!(c.balance(&id)+c.balance(&buyer),c.total_supply());
 }

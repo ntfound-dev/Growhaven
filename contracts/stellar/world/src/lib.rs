@@ -68,6 +68,10 @@ mod assets;
 mod equipment;
 mod cafe;
 mod estate;
+mod ranch;
+mod apiary;
+pub use apiary::{Apiary, Colony, BeeAction};
+pub use ranch::RanchTier;
 pub use cafe::{Cafe, CafeTicket};
 pub use equipment::EquipmentRecipe;
 pub use assets::{AssetClass, AssetInfo, Listing};
@@ -138,6 +142,15 @@ impl World {
     pub fn cafe_queue(env:Env,owner:Address,item:Symbol,price:u32)->Result<u32,WorldError>{cafe::queue(&env,&owner,item,price)}
     pub fn cafe_serve(env:Env,owner:Address,id:u32)->Result<(),WorldError>{cafe::serve(&env,&owner,id)}
     pub fn cafe_cancel(env:Env,owner:Address,id:u32)->Result<(),WorldError>{cafe::cancel(&env,&owner,id)}
+    pub fn ranch_capacity(env:Env,owner:Address,kind:Symbol)->u32{ranch::capacity_for(&env,&owner,&kind)}
+    pub fn ranch_expand(env:Env,owner:Address,kind:Symbol)->Result<u32,WorldError>{ranch::expand(&env,&owner,kind)}
+    pub fn buy_animal(env:Env,owner:Address,kind:Symbol)->Result<u32,WorldError>{ranch::buy_animal(&env,&owner,kind)}
+    pub fn buy_hive(env:Env,owner:Address)->Result<u32,WorldError>{apiary::buy_hive(&env,&owner)}
+    pub fn buy_colony(env:Env,owner:Address)->Result<u32,WorldError>{apiary::buy_colony(&env,&owner)}
+    pub fn assign_colony(env:Env,owner:Address,id:u32,hive:u32)->Result<(),WorldError>{apiary::assign(&env,&owner,id,hive)}
+    pub fn unassign_colony(env:Env,owner:Address,id:u32)->Result<(),WorldError>{apiary::unassign(&env,&owner,id)}
+    pub fn apiary_water(env:Env,owner:Address,quantity:u32)->Result<(),WorldError>{apiary::water(&env,&owner,quantity)}
+    pub fn bee_action(env:Env,owner:Address,id:u32,action:BeeAction)->Result<(),WorldError>{apiary::act(&env,&owner,id,action)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

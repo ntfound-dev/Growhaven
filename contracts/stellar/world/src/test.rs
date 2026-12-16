@@ -307,3 +307,35 @@ fn cafe_queue_and_expansion_preserve_economy(){
     assert_eq!(c.player(&chef).unwrap().npc_earned,69);
     assert_eq!(c.coin_issued(),109);assert_eq!(c.coin_spent(),90);assert_eq!(c.coin_outstanding(),19);
 }
+
+#[test]
+fn apiary_nfts_and_species_capacity(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let ranch=Address::generate(&e);let farmer=Address::generate(&e);
+    for (a,name,role) in [(&ranch,"ApiaryRanch",Role::Rancher),(&farmer,"FlowerFarmer",Role::Farmer)]{
+        c.create_character(a,&String::from_str(&e,name),&Gender::Female);c.start_profession(a,&role);
+    }
+    let hen=Symbol::new(&e,"hen");let cow=Symbol::new(&e,"cow");let bee=Symbol::new(&e,"beeColony");
+    assert_eq!(c.ranch_capacity(&ranch,&hen),3);assert_eq!(c.ranch_capacity(&ranch,&cow),3);assert_eq!(c.ranch_capacity(&ranch,&bee),3);
+    assert!(c.try_buy_colony(&farmer).is_err());assert!(c.try_ranch_expand(&ranch,&bee).is_err());
+    let feed=Symbol::new(&e,"poultryFeed");let flower=Symbol::new(&e,"flower");let seed=Symbol::new(&e,"flowerSeed");
+    c.npc_buy(&farmer,&seed,&1,&5);c.crop_action(&farmer,&CropAction::Plant,&flower);
+    c.animal_action(&ranch,&0,&AnimalAction::Water,&feed);c.animal_action(&ranch,&0,&AnimalAction::Feed,&feed);
+    e.ledger().set_timestamp(1060);c.animal_action(&ranch,&0,&AnimalAction::Collect,&feed);
+    c.npc_sell(&ranch,&Symbol::new(&e,"eggs"),&2,&13);
+    let hive=c.buy_hive(&ranch);let colony=c.buy_colony(&ranch);assert_eq!(c.owner_of(&colony),ranch);
+    c.assign_colony(&ranch,&colony,&hive);c.apiary_water(&ranch,&2);
+    assert!(c.try_bee_action(&ranch,&colony,&BeeAction::Feed).is_err());
+    e.ledger().set_timestamp(1120);c.crop_action(&farmer,&CropAction::Harvest,&flower);
+    let order=c.create_order(&ranch,&flower,&1,&2,&60,&false);c.accept_order(&farmer,&order);c.deliver_order(&farmer,&order);
+    c.bee_action(&ranch,&colony,&BeeAction::Feed);
+    assert!(c.try_unassign_colony(&ranch,&colony).is_err());assert!(c.try_bee_action(&ranch,&colony,&BeeAction::Honey).is_err());
+    e.ledger().set_timestamp(1195);c.bee_action(&ranch,&colony,&BeeAction::Honey);c.bee_action(&ranch,&colony,&BeeAction::Wax);
+    let p=c.player(&ranch).unwrap();
+    assert_eq!(p.inventory.get(Symbol::new(&e,"honey")),Some(2));assert_eq!(p.inventory.get(Symbol::new(&e,"beeswax")),Some(1));
+    assert!(c.try_bee_action(&ranch,&colony,&BeeAction::Honey).is_err());
+    c.unassign_colony(&ranch,&colony);
+    assert_eq!(c.coin_issued(),66);assert_eq!(c.coin_spent(),43);assert_eq!(c.coin_outstanding(),23);
+}

@@ -45,7 +45,7 @@ pub(crate) fn work(p: &mut Player) {
 pub(crate) fn duration(p: &Player, base: u64) -> u64 {
     base + if p.energy < 20 || p.satiety < 20 || p.hydration < 20 { 10 } else { 0 }
 }
-fn use_tool(e: &Env, p: &mut Player, name: &str) -> bool { use_symbol_tool(e,p, sym(e,name)) }
+pub(crate) fn use_tool(e: &Env, p: &mut Player, name: &str) -> bool { use_symbol_tool(e,p, sym(e,name)) }
 fn use_symbol_tool(e:&Env,p: &mut Player, key: Symbol) -> bool {
     let Some(id)=p.tool_nfts.get(key.clone())else{return false;};
     if assets::listed(e,id){return false;}

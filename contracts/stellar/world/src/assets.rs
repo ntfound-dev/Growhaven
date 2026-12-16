@@ -8,7 +8,7 @@ use stellar_tokens::non_fungible::{Base,emit_transfer};
 
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub enum AssetClass { Character, Property, Tool, Animal }
+pub enum AssetClass { Character, Property, Tool, Animal, Colony, Hive }
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct AssetInfo { pub class:AssetClass, pub kind:Symbol, pub transferable:bool }
@@ -94,7 +94,7 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
         AssetClass::Animal=>{
             if q.role!=RoleState::Selected(Role::Rancher){return Err(WorldError::WrongRole);}
             let source=p.animal_nfts.iter().find(|(_,tid)|*tid==id).map(|(slot,_)|slot).ok_or(WorldError::Unavailable)?;
-            let dest=(0..3u32).find(|slot|!q.animal_nfts.contains_key(*slot)&&!q.animals.contains_key(*slot)).ok_or(WorldError::Unavailable)?;
+            let dest=crate::ranch::free_animal_slot(e,q,&a.kind)?;
             let state=p.animals.get(source).ok_or(WorldError::Unavailable)?;
             p.animals.remove(source);p.animal_nfts.remove(source);q.animals.set(dest,state);q.animal_nfts.set(dest,id);
         }

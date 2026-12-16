@@ -246,3 +246,34 @@ fn productive_nft_listing_moves_state_and_conserves_coin(){
     assert_eq!(c.player(&a).unwrap().coin,27);assert_eq!(c.player(&b).unwrap().coin,13);assert_eq!(c.coin_outstanding(),40);
     c.transfer(&b,&a,&hen);assert_eq!(c.owner_of(&hen),a);
 }
+
+#[test]
+fn craftsman_equipment_mint_sale_and_repair(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let env=Env::default();env.mock_all_auths();env.ledger().set_timestamp(1000);
+    let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let a=Address::generate(&env);let b=Address::generate(&env);let d=Address::generate(&env);
+    for (who,name,role) in [(&a,"ToolMaker",Role::Craftsman),(&b,"ToolFarmer",Role::Farmer),(&d,"ToolHolder",Role::Chef)]{
+        c.create_character(who,&String::from_str(&env,name),&Gender::Male);c.start_profession(who,&role);
+    }
+    let hoe=Symbol::new(&env,"hoe");let parts=Symbol::new(&env,"parts");
+    let plank=Symbol::new(&env,"plank");let iron=Symbol::new(&env,"ironIngot");
+    assert_eq!(c.equipment_recipe(&hoe).unwrap().max_uses,50);
+    assert!(c.try_craft_equipment(&a,&0,&hoe).is_err());
+    c.start_job(&a,&0,&plank);c.start_job(&a,&1,&iron);
+    assert!(c.try_craft_equipment(&a,&0,&hoe).is_err());
+    env.ledger().set_timestamp(1100);c.collect_job(&a,&0);c.collect_job(&a,&1);
+    c.craft_equipment(&a,&0,&hoe);
+    assert!(c.try_finish_equipment(&a,&0).is_err());
+    env.ledger().set_timestamp(1160);let new_tool=c.finish_equipment(&a,&0);
+    assert!(c.try_finish_equipment(&a,&0).is_err());
+    assert_eq!(c.owner_of(&new_tool),a);assert_eq!(c.player(&a).unwrap().tool_charges.get(hoe.clone()),Some(50));
+    let old_tool=c.player(&b).unwrap().tool_nfts.get(hoe.clone()).unwrap();
+    let order=c.create_order(&b,&parts,&1,&3,&60,&true);c.accept_order(&a,&order);c.deliver_order(&a,&order);
+    assert_eq!(c.repair_equipment(&b,&old_tool),20);
+    c.transfer(&b,&d,&old_tool);
+    let nonce=c.list_nft(&a,&new_tool,&5,&60);c.buy_nft(&b,&new_tool,&nonce,&5);
+    assert_eq!(c.owner_of(&new_tool),b);assert_eq!(c.player(&b).unwrap().tool_charges.get(hoe.clone()),Some(50));
+    assert_eq!(c.player(&d).unwrap().tool_charges.get(hoe),Some(20));
+    assert_eq!(c.coin_outstanding(),60);
+}

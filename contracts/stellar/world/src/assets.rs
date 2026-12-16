@@ -79,14 +79,6 @@ fn participant(e:&Env,owner:&Address)->Result<Player,WorldError>{
     require_owner(e,p.character_nft,owner,AssetClass::Character)?;
     require_owner(e,p.property_nft,owner,AssetClass::Property)?;Ok(p)
 }
-fn tool_role(e:&Env,kind:&Symbol)->Option<Role>{
-    for (names,role) in [
-        (&["hoe","sickle","wateringCan","sprayer","irrigationKit"][..],Role::Farmer),
-        (&["milkBucket","eggBasket","manureShovel","beeSmoker","honeyExtractor"][..],Role::Rancher),
-        (&["chefKnife","cookingPot","oven","blender","coffeeMachine"][..],Role::Chef),
-        (&["hammer","saw","anvil"][..],Role::Craftsman),
-    ]{if names.iter().any(|n|*kind==Symbol::new(e,n)){return Some(role);}}None
-}
 // Internal settlement has no auth call: callers must validate explicit owner
 // authorization (transfer), or a currently valid owner-authorized listing (buy).
 fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)->Result<(),WorldError>{
@@ -94,8 +86,7 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
     let a=info(e,id).ok_or(WorldError::Unavailable)?;idle_asset(e,p,id,&a)?;
     match a.class{
         AssetClass::Tool=>{
-            let role=tool_role(e,&a.kind).ok_or(WorldError::InvalidItem)?;
-            if q.role!=RoleState::Selected(role)||q.tool_nfts.contains_key(a.kind.clone()){return Err(WorldError::Unavailable);}
+            if q.tool_nfts.contains_key(a.kind.clone()){return Err(WorldError::Unavailable);}
             let uses=p.tool_charges.get(a.kind.clone()).ok_or(WorldError::Unavailable)?;
             p.tool_nfts.remove(a.kind.clone());p.tool_charges.remove(a.kind.clone());
             q.tool_nfts.set(a.kind.clone(),id);q.tool_charges.set(a.kind,uses);

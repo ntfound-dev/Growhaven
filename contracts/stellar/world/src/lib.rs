@@ -65,6 +65,8 @@ mod production;
 mod economy;
 mod market;
 mod assets;
+mod equipment;
+pub use equipment::EquipmentRecipe;
 pub use assets::{AssetClass, AssetInfo, Listing};
 pub use market::{Order, Barter, MarketStatus, SellerState};
 pub use production::{Animal, Crop, CropState, Job, Recipe, Recovery, AnimalAction, CropAction};
@@ -120,6 +122,10 @@ impl World {
     pub fn accept_barter(env: Env, taker: Address, id: u32) -> Result<(),WorldError> { market::accept_barter(&env,&taker,id) }
     pub fn cancel_barter(env: Env, maker: Address, id: u32) -> Result<(),WorldError> { market::cancel_barter(&env,&maker,id) }
     pub fn expire_barter(env: Env, id: u32) -> Result<(),WorldError> { market::expire_barter(&env,id) }
+    pub fn equipment_recipe(env:Env,kind:Symbol)->Option<EquipmentRecipe>{equipment::recipe(&env,&kind)}
+    pub fn craft_equipment(env:Env,owner:Address,slot:u32,kind:Symbol)->Result<Player,WorldError>{equipment::start(&env,&owner,slot,kind)}
+    pub fn finish_equipment(env:Env,owner:Address,slot:u32)->Result<u32,WorldError>{equipment::finish(&env,&owner,slot)}
+    pub fn repair_equipment(env:Env,owner:Address,id:u32)->Result<u32,WorldError>{equipment::repair(&env,&owner,id)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

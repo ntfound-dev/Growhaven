@@ -38,17 +38,18 @@ pub struct ProductionCollected { #[topic] pub owner: Address, pub item: Symbol, 
 fn sym(e: &Env, name: &str) -> Symbol { Symbol::new(e, name) }
 fn take(e: &Env, p: &mut Player, item: &str, n: u32) -> Result<(), WorldError> { consume(p, sym(e,item), n) }
 fn give(e: &Env, p: &mut Player, item: &str, n: u32) -> Result<(), WorldError> { credit(p, sym(e,item), n) }
-fn work(p: &mut Player) {
+pub(crate) fn work(p: &mut Player) {
     p.energy = p.energy.saturating_sub(3); p.satiety = p.satiety.saturating_sub(1);
     p.hydration = p.hydration.saturating_sub(2); p.happiness = p.happiness.saturating_sub(1);
 }
-fn duration(p: &Player, base: u64) -> u64 {
+pub(crate) fn duration(p: &Player, base: u64) -> u64 {
     base + if p.energy < 20 || p.satiety < 20 || p.hydration < 20 { 10 } else { 0 }
 }
 fn use_tool(e: &Env, p: &mut Player, name: &str) -> bool { use_symbol_tool(e,p, sym(e,name)) }
 fn use_symbol_tool(e:&Env,p: &mut Player, key: Symbol) -> bool {
     let Some(id)=p.tool_nfts.get(key.clone())else{return false;};
     if assets::listed(e,id){return false;}
+    if let Some(role)=crate::equipment::role(e,&key){if p.role!=RoleState::Selected(role){return false;}}
     let n = p.tool_charges.get(key.clone()).unwrap_or(0);
     if n == 0 { false } else { p.tool_charges.set(key,n-1); true }
 }

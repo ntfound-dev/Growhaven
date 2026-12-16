@@ -45,7 +45,7 @@ pub fn custody(e:&Env)->Option<StakeCustody>{client(e).custody()}
 pub fn stake(e:&Env,o:&Address,n:i128)->Result<StakePosition,WorldError>{
     player::active(e,o,None)?;Ok(client(e).stake(o,&n))
 }
-pub fn unstake(e:&Env,o:&Address,n:i128,unlock:u64)->Result<(),WorldError>{client(e).unstake(o,&n,&unlock);Ok(())}
+pub fn unstake(e:&Env,o:&Address,n:i128,unlock:u64)->Result<(),WorldError>{o.require_auth();client(e).unstake(o,&n,&unlock);Ok(())}
 pub(crate) fn conversion_allowed(e:&Env)->bool{client(e).conversion_enabled()}
 pub(crate) fn eligible(e:&Env,o:&Address)->bool{client(e).eligible(o)}
 pub(crate) fn treasury(e:&Env)->Option<Address>{client(e).treasury()}

@@ -53,3 +53,5 @@ Verified CI 49744699644: 45 native tests, four optimized contracts; World 154,00
 
 ## Stage nine — Settlement extraction
 Verified CI 49746215290 (45 native tests), optimized World 153,666 bytes after cosmetic Rules v2. Split GROW custody and token payment execution from game ledger. Update exact allowance spender and tests, preserve both stake/conversion liabilities, explicit World-only authorization, owner withdrawal and atomic failure propagation. Add direct bypass regression. New CI pending, no deployment. Remaining World size and full contract-authorization integration must be verified.
+
+Settlement CI 49753256436: 42 passed, four failed. Host Auth/InvalidAction on World fund_conversion and unstake_grow because owner require_auth existed only in nested Settlement call. Restore root owner authorization on both World facades; retain nested checks and strict auth recording. Add negative authorization assertions for both facades and unchanged allowance/principal. No disabled tests or relaxed auth. New CI pending.

@@ -501,7 +501,9 @@ fn staking_exact_allowance_and_principal_withdrawal(){
     let pos=c.stake_grow(&owner,&n);assert_eq!(c.stake_custody().unwrap().principal,n);
     assert_eq!(grow.balance(&c.settlement_contract()),n);assert_eq!(grow.allowance(&owner,&c.settlement_contract()),0);
     assert!(c.try_stake_grow(&owner,&n).is_err());assert!(c.try_unstake_grow(&owner,&n,&pos.unlock).is_err());
-    e.ledger().set_timestamp(pos.unlock);c.unstake_grow(&owner,&n,&pos.unlock);
+    e.ledger().set_timestamp(pos.unlock);
+    e.set_auths(&[]);assert!(c.try_unstake_grow(&owner,&n,&pos.unlock).is_err());assert_eq!(c.stake_custody().unwrap().principal,n);
+    e.mock_all_auths();c.unstake_grow(&owner,&n,&pos.unlock);
     assert_eq!(grow.balance(&owner),100_000_000);assert_eq!(c.stake_custody().unwrap().principal,0);
     assert!(c.try_unstake_grow(&owner,&n,&pos.unlock).is_err());assert_eq!(grow.total_supply(),100_000_000_000_000);
 }
@@ -938,7 +940,9 @@ fn settlement_direct_debit_and_payout_are_not_public(){
     let s=growhaven_settlement::SettlementClient::new(&e,&vault);
     assert_eq!(s.world(),id);
     c.create_character(&o,&String::from_str(&e,"SettlementAudit"),&Gender::Female);c.start_profession(&o,&Role::Farmer);
-    grow.approve(&o,&vault,&1000,&1000);c.fund_conversion(&o,&1000);
+    grow.approve(&o,&vault,&1000,&1000);
+    e.set_auths(&[]);assert!(c.try_fund_conversion(&o,&1000).is_err());assert_eq!(s.state().available,0);assert_eq!(grow.allowance(&o,&vault),1000);
+    e.mock_all_auths();c.fund_conversion(&o,&1000);
     grow.approve(&o,&vault,&10_000_000,&1000);
     let funds=grow.balance(&o);e.set_auths(&[]);
     assert!(s.try_stake(&o,&10_000_000).is_err());

@@ -137,3 +137,25 @@ fn full_chef_catalog_matches_gno_base_recipes(){
     }
     assert!(c.recipe_terms(&Symbol::new(&env,"unknown")).is_none());
 }
+
+#[test]
+fn npc_quotes_and_daily_accounting() {
+    use soroban_sdk::testutils::{Address as _, Ledger};
+    let env=Env::default();env.mock_all_auths();env.ledger().set_timestamp(1000);
+    let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let a=Address::generate(&env);
+    c.create_character(&a,&String::from_str(&env,"NpcChef"),&Gender::Female);
+    c.start_profession(&a,&Role::Chef);
+    let eggs=Symbol::new(&env,"eggs");let wheat=Symbol::new(&env,"wheat");
+    assert_eq!(c.npc_quote(&eggs),(15,13));
+    assert_eq!(c.npc_sell(&a,&eggs,&2,&13).coin,46);
+    assert_eq!(c.npc_buy(&a,&wheat,&2,&7).coin,32);
+    let before=c.player(&a).unwrap();
+    assert!(c.try_npc_buy(&a,&wheat,&1,&6).is_err());
+    assert!(c.try_npc_sell(&a,&eggs,&3,&13).is_err());
+    assert_eq!(c.player(&a).unwrap(),before);
+    assert_eq!(c.coin_issued(),46);assert_eq!(c.coin_spent(),14);assert_eq!(c.coin_outstanding(),32);
+    env.ledger().set_timestamp(86400);
+    let after=c.npc_buy(&a,&wheat,&1,&7);
+    assert_eq!(after.npc_bought,1);assert_eq!(after.npc_sold,0);assert_eq!(after.npc_earned,0);
+}

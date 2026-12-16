@@ -2,8 +2,7 @@ use crate::{starter, Role, Starter};
 use crate::production::{CropState, Job, Animal};
 use soroban_sdk::{contracterror, contractevent, contracttype, Address, Env, Map, String, Symbol};
 
-const MAX_BALANCE: u32 = 1_000_000_000;
-const DAY: u64 = 86_400;
+pub(crate) const MAX_BALANCE: u32 = 1_000_000_000;
 const TTL: u32 = 518_400;
 
 #[contracttype]
@@ -39,6 +38,9 @@ pub struct Player {
     pub water: u32,
     pub npc_day: u64,
     pub npc_bought: u32,
+    pub npc_sold: u32,
+    pub npc_earned: u32,
+    pub fertilizer_bought: u32,
     pub crop: CropState,
     pub soil: u32,
     pub jobs: Map<u32, Job>,
@@ -79,6 +81,7 @@ pub enum WorldError {
     InsufficientStock = 14,
     WarehouseFull = 15,
     Cooldown = 16,
+    QuoteChanged = 17,
 }
 
 #[contractevent]
@@ -149,7 +152,7 @@ pub fn create(e: &Env, owner: &Address, username: String, gender: Gender) -> Res
         id, username, gender, role: RoleState::Unselected, starter: StarterState::Unclaimed, property_id: 0, coin: 0,
         inventory: Map::new(e), tool_charges: Map::new(e),
         energy: 100, satiety: 100, hydration: 100, happiness: 100, water: 0,
-        npc_day: 0, npc_bought: 0,
+        npc_day: 0, npc_bought: 0, npc_sold: 0, npc_earned: 0, fertilizer_bought: 0,
         crop: CropState::Empty, soil: 70, jobs: Map::new(e), animals: Map::new(e),
         next_rest: 0, next_drink: 0, next_meal: 0,
     };
@@ -202,25 +205,15 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
     Ok(p)
 }
 
-// Canonical base wheat seed price (4 Coin) and shared 12-unit daily NPC buy
-// quota. Only wheat seed is implemented; other NPC goods are not advertised.
-pub fn buy_seed(e: &Env, owner: &Address, quantity: u32) -> Result<Player, WorldError> {
-    owner.require_auth();
-    let mut p = read(e, owner).ok_or(WorldError::MissingCharacter)?;
-    if p.role != RoleState::Selected(Role::Farmer) { return Err(WorldError::WrongRole); }
-    if quantity == 0 || quantity > 12 { return Err(WorldError::InvalidQuantity); }
-    let day = e.ledger().timestamp() / DAY;
-    if p.npc_day != day { p.npc_day = day; p.npc_bought = 0; }
-    let bought = p.npc_bought.checked_add(quantity).filter(|v| *v <= 12).ok_or(WorldError::DailyLimit)?;
-    let cost = quantity.checked_mul(4).ok_or(WorldError::Arithmetic)?;
-    p.coin = p.coin.checked_sub(cost).ok_or(WorldError::InsufficientCoin)?;
-    let next_spent = spent(e).checked_add(u64::from(cost)).ok_or(WorldError::Arithmetic)?;
-    add_stock(e, &mut p, "seed", quantity)?;
-    p.npc_bought = bought;
-    set(e, &Key::Spent, &next_spent);
-    set(e, &Key::Player(owner.clone()), &p);
-    SeedPurchased { owner: owner.clone(), quantity, coin_spent: cost }.publish(e);
-    Ok(p)
+// Only validated domain operations may mutate issuance and spending.
+pub(crate) fn record_issue(e: &Env, n: u32) -> Result<(), WorldError> {
+    let total = issued(e).checked_add(u64::from(n)).ok_or(WorldError::Arithmetic)?;
+    set(e, &Key::Issued, &total); Ok(())
+}
+pub(crate) fn record_spend(e: &Env, n: u32) -> Result<(), WorldError> {
+    let total = spent(e).checked_add(u64::from(n)).ok_or(WorldError::Arithmetic)?;
+    if total > issued(e) { return Err(WorldError::Arithmetic); }
+    set(e, &Key::Spent, &total); Ok(())
 }
 
 // No external player mutation entrypoint: only validated domain operations call this.

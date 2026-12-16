@@ -11,3 +11,5 @@ Run `cargo test --manifest-path contracts/stellar/Cargo.toml --workspace`. CI al
 See [Stellar architecture](../../docs/technical/stellar/architecture.md). Gno contracts and deployment are unchanged.
 
 The crop and Chef recipe base tables are copied from Gno `world/production.gno` and `world/v01-kitchen.gno`. This does not establish full inventory sourcing, care, nutrition, NFT equipment, or Cafe parity.
+
+NPC commodity buys/sales use the Gno price table, 12 general purchase units, 4 separate Farmer fertilizer units, 28 Farmer/12 other sale units and 240 gross Coin per UTC day. Cafe service is not yet available; its future income must share this cap. The generic tool quote is excluded until the asset lifecycle is ported. No runtime verification is claimed for this change.

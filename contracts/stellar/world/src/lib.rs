@@ -62,6 +62,7 @@ fn stake_terms() -> StakeTerms {
 
 mod player;
 mod production;
+mod economy;
 pub use production::{Animal, Crop, CropState, Job, Recipe, Recovery, AnimalAction, CropAction};
 pub use player::{Gender, Player, RoleState, StarterState, WorldError};
 
@@ -83,8 +84,11 @@ impl World {
     pub fn coin_spent(env: Env) -> u64 { player::spent(&env) }
     pub fn coin_outstanding(env: Env) -> u64 { player::issued(&env) - player::spent(&env) }
     pub fn buy_seed(env: Env, owner: Address, quantity: u32) -> Result<Player, WorldError> {
-        player::buy_seed(&env, &owner, quantity)
+        economy::buy_seed(&env, &owner, quantity)
     }
+    pub fn npc_quote(env: Env, item: Symbol) -> (u32,u32) { economy::quote(&env, &item) }
+    pub fn npc_buy(env: Env, owner: Address, item: Symbol, quantity: u32, expected_price: u32) -> Result<Player, WorldError> { economy::buy(&env, &owner, item, quantity, expected_price) }
+    pub fn npc_sell(env: Env, owner: Address, item: Symbol, quantity: u32, expected_price: u32) -> Result<Player, WorldError> { economy::sell(&env, &owner, item, quantity, expected_price) }
     pub fn starter_terms(env: Env, role: Role) -> Starter { starter(&env, role) }
     pub fn crop_action(env: Env, owner: Address, action: CropAction, crop: Symbol) -> Result<Player, WorldError> { production::crop_action(&env, &owner, action, crop) }
     pub fn refill_water(env: Env, owner: Address) -> Result<Player, WorldError> { production::refill(&env, &owner) }

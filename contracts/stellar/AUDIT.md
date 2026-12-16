@@ -63,3 +63,5 @@ Verified Settlement CI 49753747685 (46 native tests, World 150,339 bytes). Extra
 CI #40: 47 native tests, six optimized artifacts. World 149,360 bytes; 108,029 code, 29,115 contractspec, 8,170 data, 4,046 other bytes. Live size gate fails. See [SIZE_AUDIT.md](SIZE_AUDIT.md) for resource evidence, state and auth risks, and staged experiment gates. Documentation-only review; no new contract changes.
 
 ABI experiment A: 19 redundant World exports removed; tests routed directly, all native test semantics retained. Starter XDR value measurements added. See ABI.md; CI pending. No deploy or Gno change.
+
+ABI experiment CI #42: Wallet AppKit passed; Stellar native test compilation failed with E0433 (no_std test logging needs explicit std import) and E0618 (local Rules address shadowed helper). Fixed both in tests, preserving the World consumer parity assertion. No contract logic or ABI change in this fix. CI rerun pending.

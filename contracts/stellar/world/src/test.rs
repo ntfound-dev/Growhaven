@@ -918,7 +918,7 @@ fn immutable_rules_catalog_matches_world_consumers(){
         for (x,y) in facade.items.iter().zip(items.iter()){assert_eq!(x,y);}
     }
     for (kind,slot) in [("founderHair",0),("strawHat",1),("villageShirt",2),("villageBottom",3),("founderBoots",4),("founderBadge",5)]{
-        let k=Symbol::new(&e,kind);assert_eq!(r.cosmetic_slot(&k),Some(slot));assert_eq!(rules(&c).cosmetic_slot(&k),Some(slot));
+        let k=Symbol::new(&e,kind);assert_eq!(r.cosmetic_slot(&k),Some(slot));assert_eq!(e.as_contract(&id,||crate::social::slot(&e,&k)),Some(slot));
     }
     let unknown=Symbol::new(&e,"unknown");
     assert!(r.cosmetic_pack(&unknown).is_none());assert!(r.cosmetic_slot(&unknown).is_none());
@@ -988,6 +988,7 @@ fn commerce_direct_transition_and_failed_delivery_rollback(){
 
 #[test]
 fn player_starter_xdr_size_by_profession(){
+    extern crate std;
     use soroban_sdk::{testutils::Address as _,xdr::ToXdr};
     let e=Env::default();e.mock_all_auths();
     let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);

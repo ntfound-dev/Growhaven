@@ -1148,3 +1148,76 @@ fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
     assert_eq!(c.player(&owner).unwrap(),before);
     assert_eq!(c.stat(&1),issued);assert_eq!(c.stat(&2),spent);
 }
+
+#[test]
+fn starter_replay_and_wallet_farm_are_bounded_per_address_not_per_human(){
+    use soroban_sdk::testutils::Address as _;
+    let e=Env::default();e.mock_all_auths();
+    let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);
+    // A wallet is not proof of a unique human. This test documents the testnet
+    // threat model: each distinct address can receive one starter, but cannot
+    // repeat it or redeem the issued Coin for tokens in Disabled mode.
+    for (name,role) in [("FarmGuard",Role::Farmer),("RanchGuard",Role::Rancher),("ChefGuard",Role::Chef),("CraftGuard",Role::Craftsman)]{
+        let owner=Address::generate(&e);
+        let create=WorldCmd::CreateCharacter(String::from_str(&e,name),Gender::Female);
+        let start=WorldCmd::StartProfession(role);
+        command_done(run_command(&c,&owner,&create));command_done(run_command(&c,&owner,&start));
+        let p=c.player(&owner).unwrap();let issued=c.stat(&1);
+        assert_eq!(p.coin,20);
+        assert!(try_command(&c,&owner,&create).is_err());
+        assert!(try_command(&c,&owner,&start).is_err());
+        assert!(c.conversion_quote(&owner,&20).is_none());
+        assert!(try_command(&c,&owner,&WorldCmd::U32I128U64(OpU32I128U64::ConvertCoin,20,2000,0)).is_err());
+        assert_eq!(c.player(&owner).unwrap(),p);assert_eq!(c.stat(&1),issued);
+    }
+    assert_eq!(c.stat(&1),80);assert_eq!(c.stat(&2),0);assert_eq!(c.stat(&3),80);
+}
+
+#[test]
+fn populated_player_xdr_screen_for_all_professions(){
+    extern crate std;
+    use soroban_sdk::{testutils::Address as _,xdr::ToXdr};
+    let e=Env::default();e.mock_all_auths();
+    let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);
+    for (name,role) in [("SizeMaxFarmer",Role::Farmer),("SizeMaxRanch",Role::Rancher),("SizeMaxChef",Role::Chef),("SizeMaxCraft",Role::Craftsman)]{
+        let owner=Address::generate(&e);
+        command_done(run_command(&c,&owner,&WorldCmd::CreateCharacter(String::from_str(&e,name),Gender::Female)));
+        command_done(run_command(&c,&owner,&WorldCmd::StartProfession(role.clone())));
+        let mut p=c.player(&owner).unwrap();
+        // Synthetic serialization stress only. Never persist fake NFT IDs or
+        // expose this fixture as a public mutation. Distinct 32-byte symbols
+        // deliberately overapproximate the bounded real commodity catalog.
+        p.warehouse=240;p.inventory=soroban_sdk::Map::new(&e);
+        for i in 0..240u32{
+            let k=std::format!("inventory____________________{:03}",i);
+            p.inventory.set(Symbol::new(&e,&k),1);
+        }
+        if role==Role::Rancher {
+            for i in 0..48u32{
+                p.animals.set(i,Animal::new(&e,if i<24{"hen"}else{"cow"}));
+                p.animal_nfts.set(i,1000+i);
+            }
+            for i in 0..24u32{
+                let hive=2000+i;let colony=3000+i;
+                let mut state=Colony::new();state.hive=hive;
+                p.apiary.hives.set(hive,colony);p.apiary.colonies.set(colony,state);
+            }
+        }else if role==Role::Farmer{
+            for i in 1..24u32{
+                p.land_nfts.set(i,1000+i);
+                p.extra_crops.set(i,CropState::Active(Crop{item:Symbol::new(&e,"wheat"),started:1,ready:100,watered:true,fertilized:true,sprayed:true,treated:true,irrigated:true}));
+                p.extra_soil.set(i,100);
+            }
+            for i in 0..24u32{p.fences.set(2000+i,i);}
+        }else{
+            p.facility_slots=6;
+            for i in 1..6u32{p.expansions.set(i,1000+i);}
+            for i in 0..6u32{p.jobs.set(i,Job{item:Symbol::new(&e,"breakfast"),ready:100});}
+        }
+        let bytes=p.to_xdr(&e).len();
+        std::println!("PLAYER_POPULATED_XDR {} bytes={}",name,bytes);
+        // Reserve 4 KiB for ledger entry/key framing; this is a value-size
+        // screen only, not a guarantee of footprint or invocation budgets.
+        assert!(bytes<61_440,"populated Player exceeds conservative data-entry screen");
+    }
+}

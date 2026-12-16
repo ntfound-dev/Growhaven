@@ -53,3 +53,22 @@ The testnet limit was verified at ledger 6275595 (protocol 30): 131,072 bytes pe
 See [SIZE_AUDIT.md](SIZE_AUDIT.md) for CI #40 evidence, exact section breakdown, aggregate state and authorization findings, and the staged ABI/production engine strategy. World 149,360 bytes, 47 native tests pass; deployment size gate still fails. No more speculative storage-only splits.
 
 See [ABI.md](ABI.md) for the current pre-deployment module routing map. Stellar route resolver is separate from Gno; real transport integration remains pending.
+
+## Current security and release status (2026-12-16)
+
+The workspace builds six contracts: GROW, World, Ranking, Rules, Settlement and Commerce. World takes constructor-bound Settlement, review configuration, Ranking, Rules and Commerce addresses. Settlement owns the StakeConfig. See ABI.md and ARCHITECTURE.md for the current interfaces; older status notes above are historical. The last verified CI 49775011683 passed 51 tests and all six size screens (World 129,742 B). Subsequent security tests and source-comment cleanup are pending CI.
+
+Use all six artifacts for strict preflight:
+```sh
+cd contracts/stellar
+python3 tools/testnet_limits.py --report testnet-limits.json --strict
+python3 tools/preflight.py \
+  target/wasm32v1-none/release/grow_stellar.wasm \
+  target/wasm32v1-none/release/growhaven_stellar.wasm \
+  target/wasm32v1-none/release/growhaven_ranking.wasm \
+  target/wasm32v1-none/release/growhaven_rules.wasm \
+  target/wasm32v1-none/release/growhaven_settlement.wasm \
+  target/wasm32v1-none/release/growhaven_commerce.wasm \
+  --report build-report.json --network-report testnet-limits.json --strict
+```
+This checks file sizes/network identity only; verify deployed hashes, authorization, storage restoration and actual RPC resource limits separately. Testnet Disabled configuration is the recommended initial release. See AUDIT.md for explicit unresolved Sybil, storage and mainnet blockers.

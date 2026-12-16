@@ -74,3 +74,33 @@ CI #44 passed 49 native tests, six builds; World 137,850 bytes (6,778 over verif
 
 ## Numeric dispatch and centralized Player codec
 CI #45: 49 tests, 78 logical routes, World 137,628 B (code 106,758; spec 20,187; data 8,495); 6,556 B over cap. Numeric opcode groups now decode bounded exact-arity Vec<Val> with shared non-inlined type conversion, with original domain handlers unchanged. Player read/write/active/save boundaries are non-inlined; creation and starter writes share the codec without introducing extra ranking sync. Four scalar and four address getters consolidate to two. Source comments document storage, authorization, result/error and opcode invariants. Previous tagged command types are test-only; storage/cross-contract contracttype attributes retained. No bitmask or item-ID migration in this batch, no change to Gno or token standard. Native tests, WASM size and testnet deployment gate pending. Numeric ABI requires actual spec-aware ScVal transport before use.
+
+## Security review — numeric ABI and release gates (2026-12-16)
+
+Verified CI 49773398913: 50 native tests, World 129,225 B; six optimized contracts within the live 131,072 B limit. CI 49775011683: 51 native tests, World 129,742 B; public Rustdoc increased contract-spec metadata. Commit cc651ce retained source comments without public Rustdoc and added rejection coverage for all 78 opcode routes. CI 49775909397 was running at review time. Rejection under one unsigned fixture is not a complete authorization proof for every reachable state.
+
+### Threat model and remaining gates
+
+| Area | Existing invariant / evidence | Release condition |
+|---|---|---|
+| Coin and escrow | Checked issuance/spending; locked Coin included in balance cap; 48-order state machine | Test mixed production, NPC, Cafe, barter, reward and conversion against actual WASM and RPC budgets |
+| NFT | OZ ownership; nontransferable titles; listing nonce and expiry; atomic transfer/payment | Test all asset classes with full portfolios, signed wallet invocations and failed payments |
+| GROW | Fixed reserve, separate authorities, capped entitlements, replay protection | Independent review of distribution, keys, token code hash and custody |
+| Sybil | One starter per address, not one per human; referral requires reviewed evidence | Never fund real-value conversion or reward distribution until abuse economics and identity/admission policy are approved |
+| Ranking | World-only writes; bounded batches; finalized past week once | Measure large trees and wash-trade incentives; do not equate ranking points with real profit |
+| Storage | Persistent entries extend on access; instance bindings are separate | Exercise archived code, instance and related storage keys on testnet; do not treat an archive as missing/new state |
+| Deployment | Immutable module references and version/back-reference checks | Verify all six WASM hashes and predicted addresses against actual deployed code and network |
+
+Added tests: repeated starter and character creation across four roles, disabled conversion, and synthetic populated Player XDR size screening. These fixtures do not mint fake assets in production or establish a worst-case on-chain resource bound. The full 240-entry inventory is deliberately more diverse than the real catalog. New CI pending.
+
+### TTL and recovery procedure (testnet)
+
+Persistent TTL is measured in ledgers, not seconds. Existing custom storage helpers target 518,400 ledgers capped by network maximum and extend when below half that target; this does not maintain every related entry automatically. Instance bindings, contract WASM, OZ ownership/balances, counters, grant receipts, escrow and reward indexes must be considered independently. Monitor live-until ledger for the full footprint. Before expiry, extend the relevant persistent entries and contract instance/code with network tooling. If archived, simulate the actual invocation, follow the RPC restoration requirements and, if necessary, restore the exact persistent footprint using the official CLI; then resimulate before signing. Never reinitialize an archived account, reset a nonce/counter or create replacement ownership.
+
+Acceptance: preserve pre-archive values and hashes; restore a player and its name index/ownership, a market escrow, a ranking tree path, a used claim receipt and custody accounting. Re-run replay rejection, balance conservation and authorized recovery; record ledger sequence, footprint, fee and resource results. This exercise has not yet run against deployed contracts.
+
+References: https://developers.stellar.org/docs/tools/cli/cookbook/restore-contract-storage and https://developers.stellar.org/docs/tools/cli/cookbook/restore-contract-instance.
+
+### Release decision
+
+Testnet-only candidate. Start with Settlement Disabled and Review Disabled; verify six hashes and reciprocal bindings. Do not enable TestSettlement/TestCommerce with a real-value token or treasury; those configuration labels do not enforce network identity. Keep controller/registrar/reviewer/treasury keys separate. No mainnet authorization, independent audit, wallet signature integration, or testnet archival/resource acceptance has been established. Do not describe internal review as certification.

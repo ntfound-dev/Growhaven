@@ -1,5 +1,5 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Env, Symbol, Vec};
+use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, String, Symbol, Vec};
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -60,12 +60,29 @@ fn stake_terms() -> StakeTerms {
         daily_ceiling: 100_000 }
 }
 
-// Read-only baseline policy. No starter issuance or stake accounting yet.
+mod player;
+pub use player::{Gender, Player, WorldError};
+
+// Unified world candidate: account and one-time starter writes, policy getters.
 #[contract]
-pub struct WorldPolicy;
+pub struct World;
 
 #[contractimpl]
-impl WorldPolicy {
+impl World {
+    pub fn create_character(env: Env, owner: Address, username: String, gender: Gender) -> Result<Player, WorldError> {
+        player::create(&env, &owner, username, gender)
+    }
+    pub fn player(env: Env, owner: Address) -> Option<Player> { player::read(&env, &owner) }
+    pub fn username_available(env: Env, username: String) -> bool { player::available(&env, &username) }
+    pub fn start_profession(env: Env, owner: Address, role: Role) -> Result<Player, WorldError> {
+        player::start(&env, &owner, role)
+    }
+    pub fn coin_issued(env: Env) -> u64 { player::issued(&env) }
+    pub fn coin_spent(env: Env) -> u64 { player::spent(&env) }
+    pub fn coin_outstanding(env: Env) -> u64 { player::issued(&env) - player::spent(&env) }
+    pub fn buy_seed(env: Env, owner: Address, quantity: u32) -> Result<Player, WorldError> {
+        player::buy_seed(&env, &owner, quantity)
+    }
     pub fn starter_terms(env: Env, role: Role) -> Starter { starter(&env, role) }
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }

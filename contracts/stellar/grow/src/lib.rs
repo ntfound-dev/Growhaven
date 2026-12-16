@@ -1,5 +1,7 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Env, Symbol, Vec};
+use soroban_sdk::{contract, contractimpl, contracttype, Env, String, Symbol, Vec};
+
+use stellar_tokens::fungible::{Base, FungibleToken, burnable::FungibleBurnable};
 
 const UNIT: i128 = 1_000_000;
 const MONTH: u64 = 30 * 86_400;
@@ -15,7 +17,7 @@ pub struct Allocation {
     pub enabled: bool,
 }
 
-// Policy reference only. No token ledger, mint, transfer or custody authority.
+// Candidate pool policy; no public distribution authority in this batch.
 fn policy(env: &Env) -> Vec<Allocation> {
     let rows = [
         ("player_rewards", 40_000_000, 0, 0, 60, true),
@@ -53,11 +55,16 @@ fn vested(a: &Allocation, launch: u64, now: u64) -> i128 {
 }
 
 #[contract]
-pub struct GrowPolicy;
+pub struct GrowToken;
 
 #[contractimpl]
-impl GrowPolicy {
-    pub fn decimals() -> u32 { 6 }
+impl GrowToken {
+    // Candidate test deployment only. Entire one-time issuance stays in contract custody.
+    // No release, transfer-from-custody or subsequent mint entrypoint exists.
+    pub fn __constructor(e: &Env) {
+        Base::set_metadata(e, 6, String::from_str(e, "Growhaven Test GROW"), String::from_str(e, "TGROW"));
+        Base::mint(e, &e.current_contract_address(), 100_000_000 * UNIT);
+    }
     pub fn supply_target() -> i128 { 100_000_000 * UNIT }
     pub fn allocations(env: Env) -> Vec<Allocation> { policy(&env) }
     // Mathematical projection, NOT an entitlement or released balance.
@@ -65,6 +72,12 @@ impl GrowPolicy {
         policy(&env).iter().find(|a| a.name == pool).map(|a| vested(&a, launch, now))
     }
 }
+
+#[contractimpl(contracttrait)]
+impl FungibleToken for GrowToken { type ContractType = Base; }
+
+#[contractimpl(contracttrait)]
+impl FungibleBurnable for GrowToken {}
 
 #[cfg(test)]
 mod test;

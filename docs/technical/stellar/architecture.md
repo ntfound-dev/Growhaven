@@ -1,6 +1,6 @@
 # Stellar integration plan
 
-Status: initial read-only policy source port, December 15, 2026. The original baseline had no Stellar source. The new [policy crates](../../../contracts/stellar/README.md) do not implement a stateful token or World, wallet integration or deployment. Preserve the existing Gno client and its independent ledger. Stellar Full Orbit accepts testnet according to its published event description; confirm the official rules and eligibility before submission. This design is not a bridge or an assertion of interoperable balances.
+Status: stateful candidate source port, December 16, 2026. The [Soroban crates](../../../contracts/stellar/README.md) now implement a locked OpenZeppelin SEP-41 test token reserve, character identity, permanent profession starter records, base Coin issuance and wheat-seed purchase accounting. Build/test evidence, resource simulation, full production/trade, NFT assets, Stellar wallet integration and deployment remain outstanding. No canonical GROW issuance is authorized. Preserve the existing Gno client and its independent ledger. Stellar Full Orbit accepts testnet according to its published event description; confirm the official rules and eligibility before submission. This design is not a bridge or an assertion of interoperable balances.
 
 ## Architecture
 

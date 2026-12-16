@@ -12,10 +12,23 @@ on:
 permissions:
   contents: read
 jobs:
-  policy:
+  contracts:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --manifest-path contracts/stellar/Cargo.toml --workspace
+        with:
+          targets: wasm32v1-none
+      - name: Native contract tests
+        run: cargo test --manifest-path contracts/stellar/Cargo.toml --workspace
+      - name: Compile Soroban WASM
+        run: cargo build --manifest-path contracts/stellar/Cargo.toml --workspace --release --target wasm32v1-none
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: stellar-contract-build
+          path: |
+            contracts/stellar/Cargo.lock
+            contracts/stellar/target/wasm32v1-none/release/*.wasm
+          if-no-files-found: error

@@ -17,11 +17,11 @@ for (const path of modules) {
  if (result.error) throw result.error;
  if (result.status !== 0) process.exit(result.status ?? 1);
 }
-const generated = "app/assets/gameplay-sdk.mjs";
+const generated = new Set(["app/assets/gameplay-sdk.mjs","app/assets/appkit-wallet.mjs"]);
 const imports = new Map(frontend.filter(path=>path.endsWith(".mjs")).map(path=>[path.split(sep).join("/"),new Set()]));
 function verifyReference(source, specifier, dependency=false) {
  const path = relative(root, resolve(root, dirname(source), specifier.split(/[?#]/,1)[0])).split(sep).join("/");
- if (!isFrontendFile(path) || (path !== generated && !existsSync(join(root,path)))) {
+ if (!isFrontendFile(path) || (!generated.has(path) && !existsSync(join(root,path)))) {
   throw new Error(source + ": invalid frontend reference " + specifier + " -> " + path);
  }
  if(dependency && imports.has(path)) imports.get(source.split(sep).join("/")).add(path);

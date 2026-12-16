@@ -19,6 +19,36 @@ referralHelp.textContent=menuText(referralHelp.dataset.menuText);
 if(referralReady&&validReferralCode(inviteCode))referralInput.value=inviteCode;
 for(const item of freeStartPack.items){const row=document.createElement("li");row.textContent=item.quantity+" "+item.name;el("start-free-items").append(row);}
 let scope=null,p=null,busy=false,stale=false,readFailure=false,retryTimer=null,retryCount=0,selectedRole="",entryMode="signin",explicitMode=false;
+const appkitProject=document.body.dataset.appkitProject??"";
+const appkitEnabled=/^[a-fA-F0-9]{32}$/.test(appkitProject);
+let walletManager=null,walletBundle=null,appkitRequested=false,appkitApproval=false;
+async function syncAppKitAccount(){
+ if(!appkitRequested||!walletManager?.account()||scope||busy||!document.body.classList.contains("account-active"))return;
+ appkitRequested=false;
+ await run(async()=>{clearReadRetry();clearProfile();status("","");scope=await walletBundle.resumeGrowhavenWallet(api,walletManager);if(api.pending(scope)){await checkPending();if(scope&&api.pending(scope))await sync();}else await sync();});
+}
+async function openAppKit(){
+ if(busy||appkitApproval||scope||!appkitEnabled)return;
+ await run(async()=>{
+  if(!walletManager){
+   status("Opening wallet options…","working");
+   walletBundle=await import("../assets/appkit-wallet.mjs");
+   walletManager=await walletBundle.createGrowhavenWalletManager({projectId:appkitProject,onConnectionProgress:stage=>{
+    appkitApproval=["approval","approval-slow","network","account"].includes(stage);
+    if(stage==="failed")status("Wallet connection did not complete. Check Adena and try again.","error");
+    if(appkitApproval)status(stage==="approval-slow"?"Check the open Adena request. Do not approve twice.":"Waiting for Adena…","working");
+    render();
+   }});
+   walletManager.subscribe(()=>queueMicrotask(()=>void syncAppKitAccount()));
+  }
+  appkitRequested=true;
+  if(walletManager.account())return;
+  await walletManager.open();
+  if(!appkitApproval)status("","");
+ });
+ await syncAppKitAccount();
+}
+
 const characterStage=mountCharacterStage({root:el("character-stage"),form:el("create")});
 const candidate=mountCandidateOnboarding(el("v015-account"),{onStart:role=>submit("StartProfession",[role]),onClaim:()=>submit("ClaimProfessionStarter")});
 const avatarImage=gender=>{const portrait=el("avatar-portrait-"+gender);if(portrait?.dataset.portrait===gender){try{return portrait.toDataURL("image/png");}catch{/* Keep the original fallback if portrait export is unavailable. */}}return "./assets/farmer-"+gender+".webp";};
@@ -95,7 +125,11 @@ function render(){
  for(const button of document.querySelectorAll("[data-wallet-mode]"))button.disabled=busy;
  el("retry-profile").hidden=!readFailure;el("retry-profile").disabled=busy;el("wallet-safety").hidden=!!scope;el("wallet-mode-title").textContent=menuText(entryMode==="register"?"newAdventure":"welcome");el("wallet-mode-note").textContent=menuText(entryMode==="register"?"registerNote":"signInNote");if(!scope&&el("status").dataset.state!=="error")el("connect").textContent=menuText(busy?"readingAccount":"connectAdena");
  candidate.sync({scope,height:p?.height,readiness:verifiedV015Release,busy:busy||stale,pending:!!pending});
- el("wallet-mode").hidden=!!scope;el("connect").disabled=busy||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending||stale&&scope)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
+ const appkitButton=el("appkit-connect");
+ appkitButton.hidden=!appkitEnabled||!!scope;appkitButton.disabled=busy||appkitApproval||!!pending;appkitButton.textContent=currentMenuLanguage()==="id"?"Hubungkan wallet":"Connect wallet";
+ el("connect").classList.toggle("flow-primary",!appkitEnabled);el("connect").classList.toggle("account-primary",!appkitEnabled);el("connect").classList.toggle("text-action",appkitEnabled);
+ if(appkitEnabled&&!scope&&!busy&&el("status").dataset.state!=="error")el("connect").textContent=currentMenuLanguage()==="id"?"Hubungkan Adena langsung":"Connect Adena directly";
+ el("wallet-mode").hidden=!!scope;el("connect").disabled=busy||appkitApproval||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending||stale&&scope)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;
  el("character").hidden=!p;
@@ -182,7 +216,8 @@ async function submit(action,args=[]){const trigger=document.activeElement;await
  for(let i=0;i<4;i++){if(await checkPending())return;if(!api.pending(scope)?.correlation&&api.pending(scope)?.state==="request")return;await new Promise(resolve=>setTimeout(resolve,1500));}status("Confirmation pending. Use Check transaction; do not resend.");});if(trigger?.isConnected&&!trigger.disabled&&trigger.getClientRects().length)trigger.focus();}
 for(const button of document.querySelectorAll("[data-wallet-mode]"))button.onclick=()=>{if(busy)return;entryMode=button.dataset.walletMode;explicitMode=true;modeFeedback("");for(const item of document.querySelectorAll("[data-wallet-mode]"))item.setAttribute("aria-pressed",String(item===button));render();};
 el("retry-profile").onclick=()=>{clearReadRetry();void run(refreshEntry);};
-el("connect").onclick=()=>run(async()=>{if(scope&&api.pending(scope))return;clearReadRetry();clearProfile();scope=null;status("","");scope=await api.connect();el("connect").textContent=menuText("connectAdena");if(api.pending(scope)){await checkPending();if(scope&&api.pending(scope))await sync();}else await sync();});
+el("appkit-connect").onclick=()=>void openAppKit();
+el("connect").onclick=()=>run(async()=>{if(appkitApproval||scope&&api.pending(scope))return;appkitRequested=false;if(walletManager?.account())await walletManager.disconnect();clearReadRetry();clearProfile();scope=null;status("","");scope=await api.connect();el("connect").textContent=menuText("connectAdena");if(api.pending(scope)){await checkPending();if(scope&&api.pending(scope))await sync();}else await sync();});
 el("switch-wallet").onclick=el("connect").onclick;
 el("sync").onclick=()=>run(sync);
 el("receipt").onclick=()=>run(checkPending);

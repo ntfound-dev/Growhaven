@@ -5,6 +5,7 @@ const v012Regression=process.argv.includes("--v012-regression");
 if((legacyRegression||v012Regression)&&process.env.VERCEL)throw Error("Legacy regression build cannot be deployed on Vercel");
 import {resolve, dirname} from "node:path";
 import {build} from "esbuild";
+import {spawnSync} from "node:child_process";
 import {isFrontendFile} from "./frontend-files.mjs";
 
 const root = resolve(import.meta.dirname, "../../..");
@@ -55,3 +56,15 @@ await build({
  alias:{crypto:"./app/chain/gameplay-crypto-shim.mjs"},
  outfile:resolve(output, "app/assets/gameplay-sdk.mjs")
 });
+
+// Build the large wallet bundle only for the explicitly enabled release / acceptance run.
+if(process.argv.includes("--wallet")){
+ if(legacyRegression||v012Regression)throw Error("AppKit belongs to the current public release");
+ const projectId=(process.env.REOWN_PROJECT_ID||"f9103f93d79b1a508603dd60308e1c6c").trim();
+ if(!/^[a-fA-F0-9]{32}$/.test(projectId))throw Error("Invalid public Reown project ID");
+ const result=spawnSync("npm",["run","build","--prefix","packages/wallet"],{cwd:root,stdio:"inherit"});
+ if(result.error||result.status!==0)throw result.error??Error("Wallet bundle build failed");
+ await cp(resolve(root,"packages/wallet/dist/appkit-wallet.mjs"),resolve(output,"app/assets/appkit-wallet.mjs"));
+ const index=resolve(output,"app/index.html"),html=await readFile(index,"utf8");
+ await writeFile(index,html.replace('<body class="menu-active">','<body class="menu-active" data-appkit-project="'+projectId+'">'));
+}

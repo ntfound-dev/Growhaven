@@ -6,6 +6,7 @@ const projectId=process.env.REOWN_PROJECT_ID;
 assert.match(projectId??'',/^[a-f0-9]{32}$/i,'Reown public project ID required');
 const origin='http://127.0.0.1:5173',address='g1fnakf9vrd6uqn8qdmp88yam4p0ngy572answ9f';
 const server=spawn('npm',['run','dev','--prefix','packages/wallet'],{stdio:'inherit',detached:true});
+const game=spawn('npm',['run','dev'],{stdio:'inherit',detached:true,env:{...process.env,GROWHAVEN_SERVE_DIST:'1',PORT:'4173'}});
 let browser;
 try{
  for(let i=0;i<60;i++){try{if((await fetch(origin+'/tools/tests/wallet/fixture.html')).ok)break;}catch{}await sleep(250);}
@@ -43,6 +44,29 @@ try{
    await page.waitForFunction(()=>!window.walletFixture.account());
    await assert.rejects(page.evaluate(()=>window.walletFixture.resume()),/Connect Adena/);
    console.log('PASS Growhaven AppKit modal and native read-only handoff',mobile?'mobile':'desktop');
+   if(mobile){
+    const gamePage=await context.newPage();
+    await context.route('https://rpc.onyx.testnets.gno.land/**',async route=>{
+     const url=new URL(route.request().url());let result;
+     if(url.pathname==='/status')result={node_info:{network:'onyx-1'},sync_info:{catching_up:false,latest_block_height:'1749836'}};
+     else if(url.pathname==='/abci_query'){
+      const expr=Buffer.from(url.searchParams.get('data').slice(2),'hex').toString('utf8'),method=expr.match(/\.([A-Za-z]+)\(/)?.[1];
+      const value=method==='StarterPropertyID'?'(0 int)':'("'+(method==='CharacterProfile'?'uncreated':'unclaimed')+'" string)';
+      result={response:{ResponseBase:{Error:null,Data:Buffer.from(value).toString('base64')}}};
+     }else throw Error('Unexpected RPC '+url.pathname);
+     await route.fulfill({json:{result},headers:{'access-control-allow-origin':'*'}});
+    });
+    await gamePage.goto('http://127.0.0.1:4173/app/?release=v013#account-setup');
+    await gamePage.locator('#appkit-connect:not(:disabled)').waitFor({state:'visible',timeout:30000});
+    await gamePage.locator('#appkit-connect').click();
+    await gamePage.locator('w3m-modal').waitFor({state:'visible',timeout:30000});
+    await gamePage.getByText('Adena',{exact:true}).first().click();
+    await gamePage.locator('#create').waitFor({state:'visible',timeout:30000});
+    const actualCalls=await gamePage.evaluate(()=>window.calls);
+    assert.equal(actualCalls.filter(c=>c[0]==='AddEstablish').length,1);
+    assert.equal(actualCalls.filter(c=>['SignArbitrary','SignTx','DoContract'].includes(c[0])).length,0);
+    console.log('PASS production onboarding AppKit mobile handoff');
+   }
   }finally{await context.close();}
  }
-}finally{await browser?.close();try{process.kill(-server.pid,'SIGTERM');}catch{}}
+}finally{await browser?.close();try{process.kill(-server.pid,'SIGTERM');}catch{}try{process.kill(-game.pid,'SIGTERM');}catch{}}

@@ -62,8 +62,8 @@ fn stake_terms() -> StakeTerms {
 
 mod player;
 mod production;
-pub use production::{Animal, Crop, Job, Recipe, Recovery, AnimalAction, CropAction};
-pub use player::{Gender, Player, WorldError};
+pub use production::{Animal, Crop, CropState, Job, Recipe, Recovery, AnimalAction, CropAction};
+pub use player::{Gender, Player, RoleState, StarterState, WorldError};
 
 // Unified world candidate: account and one-time starter writes, policy getters.
 #[contract]

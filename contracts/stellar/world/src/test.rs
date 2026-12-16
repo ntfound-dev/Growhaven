@@ -59,13 +59,13 @@ fn permanent_roles_starter_and_coin_conservation() {
         let name = String::from_str(&env, ["FarmerOne", "RancherOne", "ChefOne", "CraftOne"][i]);
         let p = c.create_character(&a, &name, &Gender::Female);
         assert_eq!(p.coin, 0);
-        assert_eq!(p.role, None);
+        assert_eq!(p.role, RoleState::Unselected);
         assert!(!c.username_available(&name));
         let p = c.start_profession(&a, role);
-        assert_eq!(p.role, Some(role.clone()));
+        assert_eq!(p.role, RoleState::Selected(role.clone()));
         assert_eq!(p.coin, 20);
         assert_eq!(p.property_id, (i + 1) as u32);
-        let terms = p.starter.unwrap();
+        let StarterState::Claimed(terms) = p.starter else { panic!("starter missing") };
         assert_eq!(terms, c.starter_terms(role));
         for tool in terms.tools.iter() { assert_eq!(p.tool_charges.get(tool), Some(10)); }
         assert!(c.try_start_profession(&a, &Role::Chef).is_err());
@@ -110,7 +110,7 @@ fn starter_production_four_roles_and_replay_guards(){
     for (i,role) in roles.iter().enumerate(){let a=Address::generate(&env);c.create_character(&a,&String::from_str(&env,names[i]),&Gender::Male);c.start_profession(&a,role);owners.push_back(a);}
     let farmer=owners.get(0).unwrap();let rancher=owners.get(1).unwrap();let chef=owners.get(2).unwrap();let craft=owners.get(3).unwrap();
     let wheat=Symbol::new(&env,"wheat");let bread=Symbol::new(&env,"bread");let parts=Symbol::new(&env,"parts");let feed=Symbol::new(&env,"poultryFeed");
-    let p=c.crop_action(&farmer,&CropAction::Plant,&wheat);assert_eq!(p.crop.unwrap().ready,1040);
+    let p=c.crop_action(&farmer,&CropAction::Plant,&wheat);let CropState::Active(crop)=p.crop else { panic!("crop missing") };assert_eq!(crop.ready,1040);
     assert!(c.try_crop_action(&farmer,&CropAction::Harvest,&wheat).is_err());
     c.crop_action(&farmer,&CropAction::Water,&wheat);c.crop_action(&farmer,&CropAction::Fertilize,&wheat);
     assert!(c.try_crop_action(&chef,&CropAction::Plant,&wheat).is_err());

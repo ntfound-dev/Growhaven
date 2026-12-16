@@ -1,5 +1,5 @@
 use crate::{starter, Role, Starter};
-use crate::production::{Crop, Job, Animal};
+use crate::production::{CropState, Job, Animal};
 use soroban_sdk::{contracterror, contractevent, contracttype, Address, Env, Map, String, Symbol};
 
 const MAX_BALANCE: u32 = 1_000_000_000;
@@ -10,6 +10,14 @@ const TTL: u32 = 518_400;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Gender { Male, Female }
 
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum RoleState { Unselected, Selected(Role) }
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum StarterState { Unclaimed, Claimed(Starter) }
+
 // Durable, chain-local player state. The property and tool titles in this
 // batch are internal non-transferable records, not SEP-50 NFT assets.
 #[contracttype]
@@ -18,8 +26,8 @@ pub struct Player {
     pub id: u32,
     pub username: String,
     pub gender: Gender,
-    pub role: Option<Role>,
-    pub starter: Option<Starter>,
+    pub role: RoleState,
+    pub starter: StarterState,
     pub property_id: u32,
     pub coin: u32,
     pub inventory: Map<Symbol, u32>,
@@ -31,7 +39,7 @@ pub struct Player {
     pub water: u32,
     pub npc_day: u64,
     pub npc_bought: u32,
-    pub crop: Option<Crop>,
+    pub crop: CropState,
     pub soil: u32,
     pub jobs: Map<u32, Job>,
     pub animals: Map<u32, Animal>,
@@ -138,11 +146,11 @@ pub fn create(e: &Env, owner: &Address, username: String, gender: Gender) -> Res
     if get::<Address>(e, &Key::Name(name.clone())).is_some() { return Err(WorldError::UsernameTaken); }
     let id = get::<u32>(e, &Key::Count).unwrap_or(0).checked_add(1).filter(|n| *n <= MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
     let p = Player {
-        id, username, gender, role: None, starter: None, property_id: 0, coin: 0,
+        id, username, gender, role: RoleState::Unselected, starter: StarterState::Unclaimed, property_id: 0, coin: 0,
         inventory: Map::new(e), tool_charges: Map::new(e),
         energy: 100, satiety: 100, hydration: 100, happiness: 100, water: 0,
         npc_day: 0, npc_bought: 0,
-        crop: None, soil: 70, jobs: Map::new(e), animals: Map::new(e),
+        crop: CropState::Empty, soil: 70, jobs: Map::new(e), animals: Map::new(e),
         next_rest: 0, next_drink: 0, next_meal: 0,
     };
     set(e, &Key::Count, &id);
@@ -169,12 +177,12 @@ pub(crate) fn credit(p: &mut Player, item: Symbol, n: u32) -> Result<(), WorldEr
 pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError> {
     owner.require_auth();
     let mut p = read(e, owner).ok_or(WorldError::MissingCharacter)?;
-    if p.role.is_some() || p.starter.is_some() || p.property_id != 0 { return Err(WorldError::ProfessionAlreadySelected); }
+    if p.role != RoleState::Unselected || p.starter != StarterState::Unclaimed || p.property_id != 0 { return Err(WorldError::ProfessionAlreadySelected); }
     let property = get::<u32>(e, &Key::PropertyCount).unwrap_or(0).checked_add(1)
         .filter(|n| *n <= MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
     let next_issued = issued(e).checked_add(20).ok_or(WorldError::Arithmetic)?;
     let terms = starter(e, role.clone());
-    p.role = Some(role.clone());
+    p.role = RoleState::Selected(role.clone());
     p.property_id = property;
     p.coin = 20;
     p.water = 6;
@@ -186,7 +194,7 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
         p.animals.set(0, Animal::new(e, "hen"));
         p.animals.set(1, Animal::new(e, "cow"));
     }
-    p.starter = Some(terms);
+    p.starter = StarterState::Claimed(terms);
     set(e, &Key::PropertyCount, &property);
     set(e, &Key::Issued, &next_issued);
     set(e, &Key::Player(owner.clone()), &p);
@@ -199,7 +207,7 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
 pub fn buy_seed(e: &Env, owner: &Address, quantity: u32) -> Result<Player, WorldError> {
     owner.require_auth();
     let mut p = read(e, owner).ok_or(WorldError::MissingCharacter)?;
-    if p.role != Some(Role::Farmer) { return Err(WorldError::WrongRole); }
+    if p.role != RoleState::Selected(Role::Farmer) { return Err(WorldError::WrongRole); }
     if quantity == 0 || quantity > 12 { return Err(WorldError::InvalidQuantity); }
     let day = e.ledger().timestamp() / DAY;
     if p.npc_day != day { p.npc_day = day; p.npc_bought = 0; }
@@ -220,7 +228,7 @@ pub(crate) fn save(e: &Env, owner: &Address, p: &Player) { set(e, &Key::Player(o
 pub(crate) fn active(e: &Env, owner: &Address, role: Option<Role>) -> Result<Player, WorldError> {
     owner.require_auth();
     let p = read(e, owner).ok_or(WorldError::MissingCharacter)?;
-    if p.property_id == 0 || p.starter.is_none() || p.role.is_none() || role.is_some() && p.role != role { return Err(WorldError::WrongRole); }
+    if p.property_id == 0 || p.starter == StarterState::Unclaimed || p.role == RoleState::Unselected || role.is_some_and(|r| p.role != RoleState::Selected(r)) { return Err(WorldError::WrongRole); }
     Ok(p)
 }
 pub(crate) fn consume(p: &mut Player, item: Symbol, n: u32) -> Result<(), WorldError> {

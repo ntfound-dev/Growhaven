@@ -1,7 +1,7 @@
 //! Starter production port. Time comes exclusively from ledger timestamps.
 //! Source: Gno farm.gno, v01-farmer.gno, production.gno, v01-kitchen.gno,
 //! v01-workshop.gno, v01-ranch-care.gno, needs.gno and modules/economy/npc.gno.
-use crate::{player::{active, consume, credit, save}, Good, Player, Role, WorldError};
+use crate::{player::{active, consume, credit, save}, Good, Player, Role, RoleState, WorldError};
 use soroban_sdk::{contracttype, contractevent, Address, Env, Symbol, Vec};
 
 #[contracttype]
@@ -13,6 +13,9 @@ pub enum AnimalAction { Water, Feed, Collect, Manure, Clean, Treat }
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Recovery { Rest, Sleep, Drink, EmergencyMeal, Bread, Egg, Milk }
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CropState { Empty, Active(Crop) }
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Crop { pub item: Symbol, pub started: u64, pub ready: u64, pub watered: bool, pub fertilized: bool }
@@ -62,13 +65,13 @@ pub fn crop_action(e: &Env, owner: &Address, action: CropAction, item: Symbol) -
     let now=e.ledger().timestamp();
     let (seed,seconds,yield_base)=crop_terms(e,&item)?;
     if action == CropAction::Plant {
-        if p.crop.is_some() { return Err(WorldError::Unavailable); }
+        if p.crop != CropState::Empty { return Err(WorldError::Unavailable); }
         take(e,&mut p,seed,1)?;
         let mut time=duration(&p,seconds);
         if use_tool(e,&mut p,"hoe") { time-=5; }
-        p.crop=Some(Crop{item,started:now,ready:deadline(now,time)?,watered:false,fertilized:false});
+        p.crop=CropState::Active(Crop{item,started:now,ready:deadline(now,time)?,watered:false,fertilized:false});
     } else {
-        let mut c=p.crop.clone().ok_or(WorldError::Unavailable)?;
+        let CropState::Active(mut c)=p.crop.clone() else { return Err(WorldError::Unavailable); };
         if c.item!=item { return Err(WorldError::InvalidItem); }
         match action {
             CropAction::Water => {
@@ -76,11 +79,11 @@ pub fn crop_action(e: &Env, owner: &Address, action: CropAction, item: Symbol) -
                 p.water-=1; c.watered=true;
                 let reduction=if use_tool(e,&mut p,"wateringCan"){17}else{15};
                 c.ready=c.ready.saturating_sub(reduction).max(now);
-                p.crop=Some(c);
+                p.crop=CropState::Active(c);
             }
             CropAction::Fertilize => {
                 if c.fertilized||c.ready<=now { return Err(WorldError::Unavailable); }
-                take(e,&mut p,"fertilizer",1)?; c.fertilized=true; p.crop=Some(c);
+                take(e,&mut p,"fertilizer",1)?; c.fertilized=true; p.crop=CropState::Active(c);
             }
             CropAction::Harvest => {
                 if now<c.ready { return Err(WorldError::NotReady); }
@@ -90,7 +93,7 @@ pub fn crop_action(e: &Env, owner: &Address, action: CropAction, item: Symbol) -
                 if (p.soil<35&&!c.fertilized)||now.saturating_sub(c.ready)>=300 { n=n.saturating_sub(1).max(1); }
                 credit(&mut p,item.clone(),n)?;
                 p.soil=p.soil.saturating_sub(3).saturating_add(if c.fertilized{12}else{0}).clamp(20,100);
-                p.crop=None;
+                p.crop=CropState::Empty;
                 if use_tool(e,&mut p,"sickle"){p.energy=(p.energy+1).min(100);}
                 ProductionCollected{owner:owner.clone(),item,quantity:n}.publish(e);
             }
@@ -136,7 +139,7 @@ pub fn collect_job(e:&Env,owner:&Address,slot:u32)->Result<Player,WorldError>{
     let mut p=active(e,owner,None)?;
     let j=p.jobs.get(slot).ok_or(WorldError::Unavailable)?;
     let r=recipe(e,&j.item).ok_or(WorldError::InvalidItem)?;
-    if p.role!=Some(r.role){return Err(WorldError::WrongRole);}
+    if p.role!=RoleState::Selected(r.role){return Err(WorldError::WrongRole);}
     if e.ledger().timestamp()<j.ready{return Err(WorldError::NotReady);}
     credit(&mut p,j.item.clone(),1)?;
     p.jobs.remove(slot);work(&mut p);

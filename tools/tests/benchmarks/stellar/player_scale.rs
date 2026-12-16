@@ -74,16 +74,69 @@ fn wallet(i:u32)->ScAddress{
 impl Chain{
     fn new()->Self{
         let e=Env::new_with_config(config());e.mock_all_auths();e.ledger().set_timestamp(1000);
+        let predicted=|id:u8|->ScAddress{
+            e.deployer().with_address(address(&e,&wallet(0)),soroban_sdk::BytesN::from_array(&e,&[id;32])).deployed_address().into()
+        };
+        let world=predicted(1);let rank=predicted(2);let rules=predicted(3);let settlement=predicted(4);let commerce=predicted(5);
+        let mut chain=Self{store:Rc::new(LedgerStore::default()),info:e.ledger().get(),world:world.clone(),rank:rank.clone(),tx:0};
         let dir=std::env::var("STELLAR_WASM_DIR").expect("set STELLAR_WASM_DIR to optimized artifacts");
-        let load=|name:&str|std::fs::read(Path::new(&dir).join(name)).expect("read optimized WASM");
-        let world=Address::generate(&e);
-        let rank=e.register(load("growhaven_ranking.wasm").as_slice(),(world.clone(),));
-        let rules=e.register(load("growhaven_rules.wasm").as_slice(),());
-        let settlement=e.register(load("growhaven_settlement.wasm").as_slice(),(world.clone(),growhaven_settlement::StakeConfig::Disabled));
-        let commerce=e.register(load("growhaven_commerce.wasm").as_slice(),(world.clone(),));
-        e.register_at(&world,load("growhaven_stellar.wasm").as_slice(),(settlement,ReviewConfig::Disabled,rank.clone(),rules,commerce));
-        let store=Rc::new(LedgerStore::default());store.commit(&e);
-        Self{store,info:e.ledger().get(),world:world.into(),rank:rank.into(),tx:0}
+        let mut upload=|name:&str|{
+            let bytes=std::fs::read(Path::new(&dir).join(name)).expect("read optimized WASM");
+            std::println!("SCALE_SETUP phase=upload artifact={} bytes={}",name,bytes.len());
+            std::io::stdout().flush().unwrap();
+            chain.invoke(|e,_,_|{
+                let hash=e.deployer().upload_contract_wasm(bytes.as_slice());
+                std::println!("SCALE_SETUP_RESULT phase=upload artifact={} resources={:?}",name,e.cost_estimate().resources());
+                hash.to_array()
+            })
+        };
+        // Upload each executable in its own transaction, as on the network.
+        let rank_hash=upload("growhaven_ranking.wasm");
+        let rules_hash=upload("growhaven_rules.wasm");
+        let settlement_hash=upload("growhaven_settlement.wasm");
+        let commerce_hash=upload("growhaven_commerce.wasm");
+        let world_hash=upload("growhaven_stellar.wasm");
+        // Constructor transactions are separate from uploads, with predicted
+        // IDs resolving the immutable reciprocal World/module bindings.
+        std::println!("SCALE_SETUP phase=deploy contract=Ranking");
+        chain.invoke(|e,_,_|{
+            let actual=e.deployer().with_address(address(e,&wallet(0)),soroban_sdk::BytesN::from_array(e,&[2;32])).deploy_v2(soroban_sdk::BytesN::from_array(e,&rank_hash),(address(e,&world),));
+            assert_eq!(ScAddress::from(actual),rank);
+            std::println!("SCALE_SETUP_RESULT phase=deploy contract=Ranking resources={:?}",e.cost_estimate().resources());
+        });
+        std::println!("SCALE_SETUP phase=deploy contract=Rules");
+        chain.invoke(|e,_,_|{
+            let actual=e.deployer().with_address(address(e,&wallet(0)),soroban_sdk::BytesN::from_array(e,&[3;32])).deploy_v2(soroban_sdk::BytesN::from_array(e,&rules_hash),());
+            assert_eq!(ScAddress::from(actual),rules);
+            std::println!("SCALE_SETUP_RESULT phase=deploy contract=Rules resources={:?}",e.cost_estimate().resources());
+        });
+        std::println!("SCALE_SETUP phase=deploy contract=Settlement");
+        chain.invoke(|e,_,_|{
+            let actual=e.deployer().with_address(address(e,&wallet(0)),soroban_sdk::BytesN::from_array(e,&[4;32])).deploy_v2(soroban_sdk::BytesN::from_array(e,&settlement_hash),(address(e,&world),growhaven_settlement::StakeConfig::Disabled));
+            assert_eq!(ScAddress::from(actual),settlement);
+            std::println!("SCALE_SETUP_RESULT phase=deploy contract=Settlement resources={:?}",e.cost_estimate().resources());
+        });
+        std::println!("SCALE_SETUP phase=deploy contract=Commerce");
+        chain.invoke(|e,_,_|{
+            let actual=e.deployer().with_address(address(e,&wallet(0)),soroban_sdk::BytesN::from_array(e,&[5;32])).deploy_v2(soroban_sdk::BytesN::from_array(e,&commerce_hash),(address(e,&world),));
+            assert_eq!(ScAddress::from(actual),commerce);
+            std::println!("SCALE_SETUP_RESULT phase=deploy contract=Commerce resources={:?}",e.cost_estimate().resources());
+        });
+        std::println!("SCALE_SETUP phase=deploy contract=World");
+        chain.invoke(|e,_,_|{
+            let actual=e.deployer().with_address(address(e,&wallet(0)),soroban_sdk::BytesN::from_array(e,&[1;32])).deploy_v2(soroban_sdk::BytesN::from_array(e,&world_hash),(address(e,&settlement),ReviewConfig::Disabled,address(e,&rank),address(e,&rules),address(e,&commerce)));
+            assert_eq!(ScAddress::from(actual),world);
+            std::println!("SCALE_SETUP_RESULT phase=deploy contract=World resources={:?}",e.cost_estimate().resources());
+        });
+        chain.invoke(|e,c,_|{
+            for (kind,expected) in [(1,&commerce),(2,&rules),(3,&rank),(4,&settlement)]{
+                assert_eq!(&ScAddress::from(c.contract_addr(&kind)),expected);
+            }
+            assert_eq!(c.stat(&1),0);
+            std::println!("SCALE_SETUP_RESULT phase=bindings verified=true");
+            let _=e;
+        });
+        chain
     }
     fn invoke<T>(&mut self,op:impl FnOnce(&Env,&WorldClient<'_>,&Address)->T)->T{
         self.tx+=1;
@@ -96,7 +149,14 @@ impl Chain{
         e.host().set_base_prng_seed(seed).expect("unique transaction PRNG");
         let world=address(&e,&self.world);let rank=address(&e,&self.rank);
         let c=WorldClient::new(&e,&world);
-        let result=op(&e,&c,&rank);
+        let result=match std::panic::catch_unwind(std::panic::AssertUnwindSafe(||op(&e,&c,&rank))){
+            Ok(value)=>value,
+            Err(err)=>{
+                let budget=e.host().budget_cloned();
+                std::eprintln!("SCALE_FAILURE tx={} cpu={:?} memory={:?} last_resources={:?}",self.tx,budget.get_cpu_insns_consumed(),budget.get_mem_bytes_consumed(),e.host().get_last_invocation_resources());
+                std::panic::resume_unwind(err);
+            }
+        };
         // Commit only a completed invocation, preserving actual ledger entries.
         self.store.commit(&e);
         result
@@ -117,18 +177,21 @@ fn stellar_player_scale(){
     let mut chain=Chain::new();let started=Instant::now();
     let mut create=Totals::default();let mut starter=Totals::default();let mut xdr_sum=0u128;
     for i in 1..=max{
+        if i<=4{std::println!("SCALE_ENROLL player={} phase=create",i);}
         // The two calls are separate transactions, and each uses a fresh Host.
         chain.invoke(|e,c,_|{
             let owner=address(e,&wallet(i));let name=std::format!("scale_{:07}",i);
             command_done(run_command(c,&owner,&WorldCmd::CreateCharacter(String::from_str(e,&name),Gender::Female)));
             create.observe(e);
         });
+        if i<=4{std::println!("SCALE_ENROLL player={} phase=starter",i);}
         chain.invoke(|e,c,_|{
             let owner=address(e,&wallet(i));let role=match (i-1)%4{0=>Role::Farmer,1=>Role::Rancher,2=>Role::Chef,_=>Role::Craftsman};
             command_done(run_command(c,&owner,&WorldCmd::StartProfession(role)));
             starter.observe(e);
         });
         // Query the actual stored Player on enrollment, not a generated record.
+        if i<=4{std::println!("SCALE_ENROLL player={} phase=read",i);}
         let size=chain.invoke(|e,c,_|{
             let p=c.player(&address(e,&wallet(i))).expect("registered player");
             assert_eq!(p.id,i);assert_eq!(p.coin,20);

@@ -20,3 +20,5 @@ Run 49777635197: failed Budget/ExceededLimit after starter 406; 400 at 112.1 sec
 References:
 - https://github.com/stellar/rs-soroban-env/blob/v26.1.3/soroban-env-host/src/host/invocation_metering.rs
 - https://github.com/stellar/rs-soroban-sdk/blob/v26.1.0/soroban-sdk/src/testutils/cost_estimate.rs
+
+Run 49783188953: optimized WASM built, but benchmark panicked with Budget/ExceededLimit in 0.01s before any enrollment progress. Earlier bootstrap registered five WASM contracts in one SDK host via register helpers, so failure was not isolated to a specific operation. Replace bootstrap with explicit separate upload and deploy_v2 invocations, deterministic predicted addresses, persisted state and reciprocal binding assertions. Print setup stage, resources and failing transaction budget; enable backtraces. No resource limits changed. The precise cause of the early panic and successful checkpoint execution still require new CI evidence.

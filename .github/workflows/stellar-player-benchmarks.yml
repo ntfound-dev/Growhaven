@@ -28,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
+      RUST_BACKTRACE: '1'
       CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       STELLAR_WASM_DIR: ${{ github.workspace }}/contracts/stellar/target/wasm32v1-none/release
       BENCHMARK_PLAYERS: ${{ inputs.players || '1000000' }}
@@ -70,7 +71,7 @@ jobs:
             echo 'Optimized WASM, transaction-scoped SDK host, default limits and historical SDK fee estimates; not live RPC fees or TPS.'
             echo 'Only SCALE_CHECKPOINT rows are completed population levels.'
             if test -f benchmark-results/stellar-scale.log; then
-              grep '^SCALE_\(CHECKPOINT\|TOTAL\|SAMPLE\)' benchmark-results/stellar-scale.log || true
+              grep '^SCALE_\(SETUP\|SETUP_RESULT\|FAILURE\|CHECKPOINT\|TOTAL\|SAMPLE\)' benchmark-results/stellar-scale.log || true
             fi
           } | tee benchmark-results/summary.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

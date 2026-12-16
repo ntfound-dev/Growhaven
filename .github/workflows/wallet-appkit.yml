@@ -1,0 +1,42 @@
+name: Wallet AppKit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/wallet/**'
+      - 'tools/tests/wallet/**'
+      - 'app/chain/adena.mjs'
+      - 'app/chain/native-adena.mjs'
+      - 'app/chain/character-v012.mjs'
+      - '.github/workflows/wallet-appkit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  appkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      REOWN_PROJECT_ID: ${{ vars.REOWN_PROJECT_ID || 'f9103f93d79b1a508603dd60308e1c6c' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Resolve isolated wallet dependencies
+        run: |
+          if [ ! -f tools/wallet/package-lock.json ]; then
+            npm install --prefix tools/wallet --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+          npm ci --prefix tools/wallet --include=dev --no-audit --no-fund
+      - run: npm run build --prefix tools/wallet
+      - run: bash tools/script/frontend/install-chromium.sh
+      - run: node tools/tests/wallet/appkit-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appkit-wallet-lock
+          path: tools/wallet/package-lock.json
+          if-no-files-found: warn
+          retention-days: 7

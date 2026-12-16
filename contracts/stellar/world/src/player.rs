@@ -60,6 +60,10 @@ pub struct Player {
     pub npc_earned: u32,
     pub fertilizer_bought: u32,
     pub crop: CropState,
+    pub land_nfts: Map<u32,u32>,
+    pub extra_crops: Map<u32,CropState>,
+    pub extra_soil: Map<u32,u32>,
+    pub processing: Map<Symbol,crate::processing::ProcessJob>,
     pub soil: u32,
     pub jobs: Map<u32, Job>,
     pub animals: Map<u32, Animal>,
@@ -175,7 +179,7 @@ pub fn create(e: &Env, owner: &Address, username: String, gender: Gender) -> Res
         inventory: Map::new(e), tool_charges: Map::new(e),
         energy: 100, satiety: 100, hydration: 100, happiness: 100, water: 0,
         npc_day: 0, npc_bought: 0, npc_sold: 0, npc_earned: 0, fertilizer_bought: 0,
-        crop: CropState::Empty, soil: 70, jobs: Map::new(e), animals: Map::new(e),
+        crop: CropState::Empty, land_nfts: Map::new(e), extra_crops: Map::new(e), extra_soil: Map::new(e), processing: Map::new(e), soil: 70, jobs: Map::new(e), animals: Map::new(e),
         next_rest: 0, next_drink: 0, next_meal: 0,
     };
     set(e, &Key::Count, &id);

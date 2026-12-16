@@ -21,3 +21,11 @@ pub fn facility(e:&Env,owner:&Address)->Result<u32,WorldError>{
     p.expansions.set(p.facility_slots,id);p.facility_slots+=1;
     record_spend(e,50)?;save(e,owner,&p);Ok(id)
 }
+
+pub fn land(e:&Env,owner:&Address)->Result<u32,WorldError>{
+    let mut p=active(e,owner,Some(Role::Farmer))?;
+    let slot=1+p.land_nfts.len();if slot>=24{return Err(WorldError::Unavailable);}
+    p.coin=p.coin.checked_sub(60).ok_or(WorldError::InsufficientCoin)?;
+    let id=assets::mint(e,owner,AssetClass::Property,Symbol::new(e,"land"))?;
+    p.land_nfts.set(slot,id);record_spend(e,60)?;save(e,owner,&p);Ok(id)
+}

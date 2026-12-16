@@ -70,6 +70,9 @@ mod cafe;
 mod estate;
 mod ranch;
 mod apiary;
+mod processing;
+pub use processing::ProcessJob;
+pub use production::{Weather,FieldEnvironment};
 pub use apiary::{Apiary, Colony, BeeAction};
 pub use ranch::{RanchTier,BreedingJob};
 pub use cafe::{Cafe, CafeTicket};
@@ -155,6 +158,14 @@ impl World {
     pub fn start_breeding(env:Env,owner:Address,mother:u32,father:u32)->Result<(),WorldError>{ranch::start_breeding(&env,&owner,mother,father)}
     pub fn finish_breeding(env:Env,owner:Address,kind:Symbol)->Result<u32,WorldError>{ranch::finish_breeding(&env,&owner,kind)}
     pub fn split_colony(env:Env,owner:Address,id:u32,hive:u32)->Result<u32,WorldError>{apiary::split(&env,&owner,id,hive)}
+    pub fn expand_land(env:Env,owner:Address)->Result<u32,WorldError>{estate::land(&env,&owner)}
+    pub fn field_action(env:Env,owner:Address,slot:u32,action:CropAction,item:Symbol)->Result<Player,WorldError>{production::field_action(&env,&owner,slot,action,item)}
+    pub fn weather(env:Env)->(Weather,u64){let t=env.ledger().timestamp();(production::weather(t),(t/900+1)*900)}
+    pub fn field_environment(env:Env,owner:Address,slot:u32)->Option<FieldEnvironment>{production::field_environment(&env,&owner,slot)}
+    pub fn start_feed(env:Env,owner:Address,kind:Symbol,batches:u32)->Result<(),WorldError>{processing::feed(&env,&owner,kind,batches)}
+    pub fn collect_feed(env:Env,owner:Address)->Result<(),WorldError>{processing::collect(&env,&owner,false)}
+    pub fn start_compost(env:Env,owner:Address,hen:u32,cow:u32)->Result<(),WorldError>{processing::compost(&env,&owner,hen,cow)}
+    pub fn collect_compost(env:Env,owner:Address)->Result<(),WorldError>{processing::collect(&env,&owner,true)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

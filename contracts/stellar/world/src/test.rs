@@ -365,3 +365,27 @@ fn breeding_reserves_capacity_and_mints_only_after_incubation(){
     assert_eq!(c.player(&a).unwrap().animals.get(slot).unwrap().ready,0);
     assert_eq!(c.coin_outstanding(),15);
 }
+
+#[test]
+fn land_expansion_weather_and_compost(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);
+    c.create_character(&a,&String::from_str(&e,"LandFarmer"),&Gender::Female);c.start_profession(&a,&Role::Farmer);
+    c.create_character(&b,&String::from_str(&e,"CompostRanch"),&Gender::Male);c.start_profession(&b,&Role::Rancher);
+    let wheat=Symbol::new(&e,"wheat");let corn=Symbol::new(&e,"corn");
+    assert!(c.try_expand_land(&a).is_err());assert!(c.try_field_action(&a,&1,&CropAction::Plant,&wheat).is_err());
+    for i in 0..4u64{e.ledger().set_timestamp(1000+i*60);c.crop_action(&a,&CropAction::Plant,&wheat);e.ledger().set_timestamp(1050+i*60);c.crop_action(&a,&CropAction::Harvest,&wheat);}
+    c.npc_sell(&a,&wheat,&8,&6);
+    let land=c.expand_land(&a);assert_eq!(c.owner_of(&land),a);
+    c.field_action(&a,&1,&CropAction::Plant,&corn);
+    c.crop_action(&a,&CropAction::Plant,&wheat);
+    let p=c.player(&a).unwrap();assert!(matches!(p.crop,CropState::Active(_)));assert!(matches!(p.extra_crops.get(1),Some(CropState::Active(_))));
+    assert_eq!(c.weather().0,Weather::Rain);assert_eq!(c.field_environment(&a,&1).unwrap().fertility,70);
+    let feed=Symbol::new(&e,"poultryFeed");c.animal_action(&b,&0,&AnimalAction::Water,&feed);c.animal_action(&b,&0,&AnimalAction::Feed,&feed);
+    e.ledger().set_timestamp(1330);c.animal_action(&b,&0,&AnimalAction::Manure,&feed);
+    c.start_compost(&b,&1,&0);assert!(c.try_collect_compost(&b).is_err());
+    e.ledger().set_timestamp(1390);c.collect_compost(&b);assert!(c.try_collect_compost(&b).is_err());
+    assert_eq!(c.player(&b).unwrap().inventory.get(Symbol::new(&e,"fertilizer")),Some(1));
+}

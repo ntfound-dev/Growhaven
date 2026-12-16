@@ -6,7 +6,7 @@ use soroban_sdk::{contracttype, contractevent, Address, Env, Symbol, Vec};
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum CropAction { Plant, Water, Fertilize, Harvest }
+pub enum CropAction { Plant, Water, Fertilize, Harvest, Spray, Treat, HarvestStraw }
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AnimalAction { Water, Feed, Collect, Manure, Clean, Treat }
@@ -18,7 +18,7 @@ pub enum Recovery { Rest, Sleep, Drink, EmergencyMeal, Bread, Egg, Milk }
 pub enum CropState { Empty, Active(Crop) }
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Crop { pub item: Symbol, pub started: u64, pub ready: u64, pub watered: bool, pub fertilized: bool }
+pub struct Crop { pub item: Symbol, pub started: u64, pub ready: u64, pub watered: bool, pub fertilized: bool, pub sprayed:bool,pub treated:bool,pub irrigated:bool }
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Job { pub item: Symbol, pub ready: u64 }
@@ -76,45 +76,59 @@ pub fn refill(e: &Env, owner: &Address) -> Result<Player,WorldError> {
     let mut p=active(e,owner,Some(Role::Farmer))?; p.water=6; save(e,owner,&p); Ok(p)
 }
 pub fn crop_action(e: &Env, owner: &Address, action: CropAction, item: Symbol) -> Result<Player,WorldError> {
+    field_action(e,owner,0,action,item)
+}
+pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol)->Result<Player,WorldError>{
     let mut p=active(e,owner,Some(Role::Farmer))?;
+    if slot>0{let id=p.land_nfts.get(slot).ok_or(WorldError::Unavailable)?;assets::require_owner(e,id,owner,assets::AssetClass::Property)?;}
+    let mut crop=if slot==0{p.crop.clone()}else{p.extra_crops.get(slot).unwrap_or(CropState::Empty)};
+    let mut soil=if slot==0{p.soil}else{p.extra_soil.get(slot).unwrap_or(70)};
     let now=e.ledger().timestamp();
     let (seed,seconds,yield_base)=crop_terms(e,&item)?;
     if action == CropAction::Plant {
-        if p.crop != CropState::Empty { return Err(WorldError::Unavailable); }
+        if crop != CropState::Empty { return Err(WorldError::Unavailable); }
         take(e,&mut p,seed,1)?;
         let mut time=duration(&p,seconds);
         if use_tool(e,&mut p,"hoe") { time-=5; }
-        p.crop=CropState::Active(Crop{item,started:now,ready:deadline(now,time)?,watered:false,fertilized:false});
+        crop=CropState::Active(Crop{item,started:now,ready:deadline(now,time)?,watered:false,fertilized:false,sprayed:false,treated:false,irrigated:false});
     } else {
-        let CropState::Active(mut c)=p.crop.clone() else { return Err(WorldError::Unavailable); };
+        let CropState::Active(mut c)=crop.clone() else { return Err(WorldError::Unavailable); };
         if c.item!=item { return Err(WorldError::InvalidItem); }
         match action {
             CropAction::Water => {
                 if c.watered||c.ready<=now||p.water==0 { return Err(WorldError::Unavailable); }
                 p.water-=1; c.watered=true;
-                let reduction=if use_tool(e,&mut p,"wateringCan"){17}else{15};
+                let mut reduction=if use_tool(e,&mut p,"wateringCan"){17}else{15};
+                if use_tool(e,&mut p,"irrigationKit"){reduction+=5;c.irrigated=true;}
                 c.ready=c.ready.saturating_sub(reduction).max(now);
-                p.crop=CropState::Active(c);
+                crop=CropState::Active(c);
             }
             CropAction::Fertilize => {
                 if c.fertilized||c.ready<=now { return Err(WorldError::Unavailable); }
-                take(e,&mut p,"fertilizer",1)?; c.fertilized=true; p.crop=CropState::Active(c);
+                take(e,&mut p,"fertilizer",1)?; c.fertilized=true; crop=CropState::Active(c);
             }
-            CropAction::Harvest => {
+            CropAction::Spray|CropAction::Treat=>{
+                if action==CropAction::Spray{if c.sprayed{return Err(WorldError::Unavailable);}take(e,&mut p,"pesticide",1)?;c.sprayed=true;}
+                else{if c.treated{return Err(WorldError::Unavailable);}take(e,&mut p,"cropMedicine",1)?;c.treated=true;}
+                use_tool(e,&mut p,"sprayer");crop=CropState::Active(c);
+            }
+            CropAction::Harvest|CropAction::HarvestStraw => {
+                if action==CropAction::HarvestStraw&&item!=sym(e,"wheat"){return Err(WorldError::InvalidItem);}
                 if now<c.ready { return Err(WorldError::NotReady); }
                 let mut n=yield_base+u32::from(c.fertilized);
-                // Bounded soil and late-harvest loss. Full Gno weather/pest
-                // treatment and expansion policies remain a separate port.
-                if (p.soil<35&&!c.fertilized)||now.saturating_sub(c.ready)>=300 { n=n.saturating_sub(1).max(1); }
+                let care=environment(&c,soil,now);
+                if (now.saturating_sub(c.started)>=120&&care.moisture<25)||care.pests||care.disease||(soil<35&&!c.fertilized){n=n.saturating_sub(1).max(1);}
                 credit(&mut p,item.clone(),n)?;
-                p.soil=p.soil.saturating_sub(3).saturating_add(if c.fertilized{12}else{0}).clamp(20,100);
-                p.crop=CropState::Empty;
+                if action==CropAction::HarvestStraw{give(e,&mut p,"straw",1)?;}
+                soil=soil.saturating_sub(3).saturating_add(if c.fertilized{12}else{0}).clamp(20,100);
+                crop=CropState::Empty;
                 if use_tool(e,&mut p,"sickle"){p.energy=(p.energy+1).min(100);}
                 ProductionCollected{owner:owner.clone(),item,quantity:n}.publish(e);
             }
             CropAction::Plant => return Err(WorldError::Unavailable),
         }
     }
+    if slot==0{p.crop=crop;p.soil=soil;}else{if crop==CropState::Empty{p.extra_crops.remove(slot);}else{p.extra_crops.set(slot,crop);}p.extra_soil.set(slot,soil);}
     work(&mut p); save(e,owner,&p); Ok(p)
 }
 pub fn recipe(e: &Env, item: &Symbol) -> Option<Recipe> {
@@ -284,4 +298,24 @@ pub fn recover(e:&Env,owner:&Address,action:Recovery)->Result<Player,WorldError>
         }
     }
     save(e,owner,&p);Ok(p)
+}
+
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub enum Weather{Sunny,Rain,Drought,HeavyRain}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct FieldEnvironment{pub moisture:u32,pub fertility:u32,pub pests:bool,pub disease:bool}
+pub fn weather(t:u64)->Weather{match (t/900)%4{1=>Weather::Rain,2=>Weather::Drought,3=>Weather::HeavyRain,_=>Weather::Sunny}}
+fn moisture(w:&Weather)->i32{match w{Weather::Sunny=>55,Weather::Rain=>80,Weather::Drought=>25,Weather::HeavyRain=>95}}
+fn environment(c:&Crop,soil:u32,t:u64)->FieldEnvironment{
+    let effective=t.min(c.ready).max(c.started);let w=weather(effective);
+    let elapsed=effective.saturating_sub(c.started).min(86400);let age=t.saturating_sub(c.started);
+    let m=(moisture(&weather(c.started))+moisture(&w))/2-(elapsed/60) as i32*2+if c.watered{35}else{0}+if c.irrigated{10}else{0};
+    FieldEnvironment{moisture:m.clamp(0,100) as u32,fertility:soil,pests:age>=120&&!c.sprayed&&(w==Weather::Sunny||w==Weather::Drought||t.saturating_sub(c.ready)>=300),disease:age>=120&&!c.treated&&w==Weather::HeavyRain}
+}
+pub fn field_environment(e:&Env,o:&Address,slot:u32)->Option<FieldEnvironment>{
+    let p=crate::player::read(e,o)?;if p.role!=RoleState::Selected(Role::Farmer)||slot>0&&!p.land_nfts.contains_key(slot){return None;}
+    let (c,soil)=if slot==0{(p.crop,p.soil)}else{(p.extra_crops.get(slot).unwrap_or(CropState::Empty),p.extra_soil.get(slot).unwrap_or(70))};
+    Some(match c{CropState::Empty=>FieldEnvironment{moisture:70,fertility:soil,pests:false,disease:false},CropState::Active(c)=>environment(&c,soil,e.ledger().timestamp())})
 }

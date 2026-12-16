@@ -81,7 +81,7 @@ pub fn act(e:&Env,o:&Address,id:u32,action:BeeAction)->Result<(),WorldError>{
         BeeAction::Feed=>{
             if c.ready!=0||c.wax_ready||c.health<40||c.sick||c.cleanliness<25{return Err(WorldError::Unavailable);}
             take(e,&mut p,"flower",1)?;if t>=c.watered_until||c.thirst>35{hydrate(&mut p,&mut c,t)?;}
-            c.hunger=0;c.cleanliness=c.cleanliness.saturating_sub(8);c.quality=(c.health+c.strength+c.cleanliness+100-c.thirst)/4;c.ready=time(t,75)?;
+            c.hunger=0;c.cleanliness=c.cleanliness.saturating_sub(8);c.quality=(c.health+c.strength+c.cleanliness+100-c.thirst)/4;c.ready=time(t,if matches!(production::weather(t),production::Weather::HeavyRain|production::Weather::Drought){90}else{75})?;
         }
         BeeAction::Honey=>{
             if c.ready==0||t<c.ready||c.wax_ready{return Err(WorldError::NotReady);}

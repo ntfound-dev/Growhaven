@@ -11,6 +11,8 @@ Connection-only port of the tested Gno AppKit lab at `73d358b72742596992c133e4cf
 
 The browser gate builds the actual wallet bundle and opens its native AppKit modal against an injected Adena fixture on desktop and mobile. It then resumes the real Growhaven V013 character adapter with read-only RPC fixtures and checks that no second approval or signing occurs. Physical Adena validation is separate.
 
-The package is isolated from the existing production build until the lockfile and browser gate are verified. Run `npm install --prefix packages/wallet --package-lock-only`, then `npm ci --prefix packages/wallet` and `npm run build --prefix packages/wallet`. The public Reown project ID is configured through the environment; it is not a wallet secret. Do not add private keys or real wallet data to tests.
+The package has a committed lockfile and remains opt-in for the production build. Run `npm ci --prefix packages/wallet` and `npm run build --prefix packages/wallet`. The public Reown project ID is configured through the environment; it is not a wallet secret. Do not add private keys or real wallet data to tests.
 
 To enable the wallet on the production-style local build: install the pinned wallet dependencies with `npm ci --prefix packages/wallet`, then run `npm run build -- --wallet`. Only this explicit build publishes the lazy AppKit bundle; regular and regression builds retain direct Adena. The existing account profile, receipt and auto-sign paths are unchanged. The public production configuration is enabled separately after the browser gate passes.
+
+See the [Gno AppKit technical reference](../../docs/technical/gno/appkit/README.md) for API, architecture, security, local integration and verified release evidence.

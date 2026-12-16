@@ -14,6 +14,7 @@ Start with the system overview, then use the domain references for exact release
 - [Developer integration guide](integration.md): actual RPC, browser adapters, wallet, receipts and external integration boundaries
 - [Developer tutorials](guides/README.md): scenario-based read, production, payment and verification examples
 - [Wallet and auto-sign](wallet-autosign.md)
+- [Gno AppKit wallet package](appkit/README.md): architecture, API, integration, security and release evidence
 - [Multiplayer and chat](multiplayer.md)
 - [Player identity and social accounts](social-accounts.md)
 

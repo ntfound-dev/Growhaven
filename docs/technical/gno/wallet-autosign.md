@@ -2,6 +2,8 @@
 
 Growhaven uses Adena on Onyx testnet (`onyx-1`). Local play does not require a wallet. Wallet requests are scoped to an account, chain and realm.
 
+For the separate Reown connection package and its current activation limits, see [Gno AppKit](appkit/README.md). AppKit does not replace the transaction or auto-sign rules below.
+
 ## Connect and switch networks
 
 | Step | Implementation |

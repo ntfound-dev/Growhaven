@@ -84,32 +84,32 @@ pub struct World;
 
 #[contractimpl]
 impl World {
-    /// Numeric command ABI. Domain handlers own authorization, asset checks and atomic settlement.
+    // Numeric command ABI. Domain handlers own authorization, asset checks and atomic settlement.
     pub fn execute(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<WorldResult,WorldError>{commands::dispatch(env,actor,opcode,args)}
-    /// Binds trusted module addresses at deployment. Version/back-reference checks are not a substitute for verifying deployed WASM hashes.
+    // Binds trusted module addresses at deployment. Version/back-reference checks are not a substitute for verifying deployed WASM hashes.
     pub fn __constructor(env: Env, settlement:Address, review:ReviewConfig, rank:Address, rules:Address, commerce:Address) { market::initialize(&env,commerce); crate::rules::initialize(&env,rules); ranking::initialize(&env,rank); assets::initialize(&env); staking::initialize(&env,settlement); social::initialize_review(&env,review); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }
     pub fn nft_listing(env: Env, token_id:u32)->Option<Listing>{assets::listing(&env,token_id)}
-    /// Permissionless expiry only after the listing deadline; the nonce prevents closing a newer listing.
+    // Permissionless expiry only after the listing deadline; the nonce prevents closing a newer listing.
     pub fn expire_nft(env: Env, token_id:u32, nonce:u32)->Result<(),WorldError>{assets::close(&env,&env.current_contract_address(),token_id,nonce,true)}
     pub fn player(env: Env, owner: Address) -> Option<Player> { player::read(&env, &owner) }
     pub fn username_available(env: Env, username: String) -> bool { player::available(&env, &username) }
-    /// Scalar statistics; kind 4 is encoded as 0/1. Unknown selectors are errors.
+    // Scalar statistics; kind 4 is encoded as 0/1. Unknown selectors are errors.
     pub fn stat(env:Env,kind:u32)->Result<u64,WorldError>{match kind{
         1=>Ok(player::issued(&env)),2=>Ok(player::spent(&env)),
         3=>Ok(player::issued(&env)-player::spent(&env)),
         4=>Ok(u64::from(staking::treasury(&env).is_some())),
         _=>Err(WorldError::InvalidCommand),
     }}
-    /// Immutable constructor-bound module addresses. No address update entrypoint.
+    // Immutable constructor-bound module addresses. No address update entrypoint.
     pub fn contract_addr(env:Env,kind:u32)->Result<Address,WorldError>{match kind{
         1=>Ok(market::address(&env)),2=>Ok(rules::address(&env)),
         3=>Ok(ranking::address(&env)),4=>Ok(staking::address(&env)),
         _=>Err(WorldError::InvalidCommand),
     }}
-    /// Permissionless timeout settlement. Refunds are derived from the recorded escrow, not caller input.
+    // Permissionless timeout settlement. Refunds are derived from the recorded escrow, not caller input.
     pub fn expire_order(env: Env, id: u32) -> Result<(),WorldError> { market::expire_order(&env,id) }
-    /// Permissionless timeout settlement; returns the recorded goods to the original maker.
+    // Permissionless timeout settlement; returns the recorded goods to the original maker.
     pub fn expire_barter(env: Env, id: u32) -> Result<(),WorldError> { market::expire_barter(&env,id) }
     pub fn ranch_capacity(env:Env,owner:Address,kind:Symbol)->u32{ranch::capacity_for(&env,&owner,&kind)}
     pub fn field_environment(env:Env,owner:Address,slot:u32)->Option<FieldEnvironment>{production::field_environment(&env,&owner,slot)}
@@ -125,7 +125,7 @@ impl World {
     pub fn asset_grade(env:Env,id:u32)->u32{assets::grade(&env,id)}
     pub fn referral_review(env:Env,owner:Address)->Option<ReferralReview>{social::review(&env,&owner)}
     pub fn referral_reviewer(env:Env)->Option<Address>{social::reviewer(&env)}
-    /// Records a review only under the configured reviewer's authorization; does not itself issue rewards.
+    // Records a review only under the configured reviewer's authorization; does not itself issue rewards.
     pub fn record_referral_review(env:Env,owner:Address,sequence:u32,decision:ReviewDecision,expires:u64)->Result<(),WorldError>{social::record_review(&env,&owner,sequence,decision,expires)}
     pub fn referral_rewards(env:Env,owner:Address)->ReferralRewards{social::rewards(&env,&owner)}
     pub fn repair_quote(env:Env,maker:Address,id:u32)->Option<RepairQuote>{equipment::quote(&env,&maker,id)}

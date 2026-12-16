@@ -118,7 +118,7 @@ impl Ranking{
         e.storage().instance().set(&Binding::RankWorld,&world);
     }
     pub fn world(e:Env)->Address{bound_world(&e)}
-    /// Only the bound World can supply scores. Existing player IDs cannot change owner within a category/period.
+    // Only the bound World can supply scores. Existing player IDs cannot change owner within a category/period.
     pub fn sync(e:Env,owner:Address,id:u32,scores:Vec<RankScore>)->Result<(),RankError>{
         bound_world(&e).require_auth();
         if id==0||scores.is_empty()||scores.len()>4{return Err(RankError::InvalidQuantity);}
@@ -132,7 +132,7 @@ impl Ranking{
     }
     pub fn page(e:Env,category:Symbol,period:u64,offset:u32,limit:u32)->Result<Vec<RankRow>,RankError>{page(&e,&category,period,offset,limit)}
     pub fn position(e:Env,owner:Address,id:u32,category:Symbol,period:u64)->Option<RankPosition>{position(&e,&owner,id,&category,period)}
-    /// Permissionless finalization of an eligible past week; the final marker prevents duplicate wins.
+    // Permissionless finalization of an eligible past week; the final marker prevents duplicate wins.
     pub fn finalize(e:Env,category:Symbol,week:u64)->Result<Option<RankRow>,RankError>{finalize(&e,&category,week)}
     pub fn wins(e:Env,owner:Address,category:Symbol)->u32{wins(&e,&owner,&category)}
 }

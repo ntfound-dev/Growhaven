@@ -1075,3 +1075,76 @@ fn unauthorized_numeric_commands_and_direct_ranking_leave_state_unchanged(){
     assert_eq!(c.player(&owner).unwrap(),before);
     assert_eq!(c.stat(&1),issued);assert_eq!(c.stat(&2),spent);
 }
+
+#[test]
+fn all_published_numeric_opcodes_reject_extra_arguments_and_unsigned_actors(){
+    use soroban_sdk::{IntoVal,testutils::Address as _};
+    let e=Env::default();e.mock_all_auths();
+    let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);
+    let c=WorldClient::new(&e,&id);let owner=Address::generate(&e);
+    let fresh=Address::generate(&e);
+    command_done(run_command(&c,&owner,&WorldCmd::CreateCharacter(String::from_str(&e,"WireSecurity"),Gender::Female)));
+    command_done(run_command(&c,&owner,&WorldCmd::StartProfession(Role::Farmer)));
+    let before=c.player(&owner).unwrap();let issued=c.stat(&1);let spent=c.stat(&2);
+    let item=Symbol::new(&e,"wheat");
+    let other=Symbol::new(&e,"wood");
+    macro_rules! args {
+        ($($v:expr),* $(,)?) => {{
+            let mut v=Vec::<Val>::new(&e);
+            $(v.push_back(($v).into_val(&e));)*
+            v
+        }};
+    }
+    // One correctly typed payload per published group. Domain preconditions
+    // vary by operation, so rejection here is not a standalone proof of auth.
+    let groups:[(u32,u32,Vec<Val>);30]=[
+        (1,1,args![1u32,1u32,60u64]),
+        (2,1,args![1u32,1u32,1u32]),
+        (3,7,args![1u32,1u32]),
+        (4,1,args![String::from_str(&e,"UnsignedNew"),Gender::Female]),
+        (5,1,args![Role::Farmer]),
+        (6,19,args![1u32]),
+        (7,2,args![item.clone(),1u32,1u32]),
+        (8,1,args![CropAction::Plant,item.clone()]),
+        (9,11,Vec::new(&e)),
+        (10,2,args![0u32,item.clone()]),
+        (11,1,args![0u32,AnimalAction::Water,item.clone()]),
+        (12,1,args![Recovery::Rest]),
+        (13,1,args![item.clone(),1u32,1u32,60u64,false]),
+        (14,1,args![item.clone(),other.clone(),1u32,1u32,60u64]),
+        (15,1,args![true]),
+        (16,4,args![item.clone(),1u32]),
+        (17,2,args![fresh.clone(),item.clone(),1u32]),
+        (18,6,args![item.clone()]),
+        (19,1,args![0u32,BeeAction::Water]),
+        (20,1,args![0u32,CropAction::Plant,item.clone()]),
+        (21,1,args![String::from_str(&e,"UnsignedRef"),Gender::Female,before.id]),
+        (22,1,args![1u64,item.clone()]),
+        (23,2,args![1u64]),
+        (24,1,args![10_000_000i128]),
+        (25,1,args![1u32,item.clone(),1u32]),
+        (26,1,args![fresh.clone(),1u32,1u32,1u32,1u32]),
+        (27,1,args![item.clone(),true]),
+        (28,2,args![1u32,100i128,60u64]),
+        (29,1,args![1u32,1u32,100i128]),
+        (30,2,args![item.clone(),1u32,100i128]),
+    ];
+    e.set_auths(&[]);
+    let mut count=0;
+    for (group,max,args) in groups {
+        let actor=if group==4||group==5||group==21{&fresh}else{&owner};
+        let mut extra=args.clone();extra.push_back(0u32.into_val(&e));
+        for action in 1..=max {
+            let opcode=(group<<8)|action;
+            assert_eq!(c.try_execute(actor,&opcode,&extra),Err(Ok(WorldError::InvalidCommand)));
+            assert!(c.try_execute(actor,&opcode,&args).is_err(),"unsigned opcode {}",opcode);
+            count+=1;
+        }
+        assert_eq!(c.try_execute(actor,&((group<<8)|0),&args),Err(Ok(WorldError::InvalidCommand)));
+        assert_eq!(c.try_execute(actor,&((group<<8)|(max+1)),&args),Err(Ok(WorldError::InvalidCommand)));
+    }
+    assert_eq!(count,78);
+    assert!(c.player(&fresh).is_none());
+    assert_eq!(c.player(&owner).unwrap(),before);
+    assert_eq!(c.stat(&1),issued);assert_eq!(c.stat(&2),spent);
+}

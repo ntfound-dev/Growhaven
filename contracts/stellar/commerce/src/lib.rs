@@ -76,7 +76,7 @@ impl Commerce{
     pub fn version(_e:Env)->u32{1}
     pub fn order(e:Env,id:u32)->Option<Order>{order(&e,id)}
     pub fn barter(e:Env,id:u32)->Option<Barter>{barter(&e,id)}
-    /// Only World can create an order after reserving escrow and destination capacity.
+    // Only World can create an order after reserving escrow and destination capacity.
     pub fn create_order(e:Env,buyer:Address,item:Symbol,n:u32,reward:u32,ttl:u64,workshop:bool)->Result<u32,MarketError>{
         world(&e).require_auth();let end=deadline(&e,n,ttl)?;
         if reward==0||reward>100000{return Err(MarketError::InvalidQuantity);}
@@ -106,7 +106,7 @@ impl Commerce{
         let b=Barter{id,maker,taker:SellerState::None,give,want,give_qty,want_qty,deadline:end,status:MarketStatus::Open};
         set(&e,&key,&id);save_barter(&e,&b);Ok(id)
     }
-    /// World-only state transition; returns the previous record for atomic goods settlement.
+    // World-only state transition; returns the previous record for atomic goods settlement.
     pub fn change_barter(e:Env,id:u32,action:BarterAction)->Result<Barter,MarketError>{
         world(&e).require_auth();let prior=barter(&e,id).ok_or(MarketError::Unavailable)?;
         let mut b=prior.clone();let live=e.ledger().timestamp()<b.deadline;

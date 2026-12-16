@@ -21,3 +21,6 @@ Scope: source review of World and TGROW at 98a1cd2 and first remediation batch. 
 6. Frontend: ABI bindings, network isolation, transaction simulation/signing, errors and wallet acceptance before exposing Stellar. Preserve Gno production routing.
 
 No claim of mainnet readiness. New CI pending.
+
+## Stage two — invariant regression
+Verified stage-one CI 49718619916: 37 native tests (6 TGROW, 31 World), WASM 42,057 / 188,341 bytes. Added 128-entry AVL structural test with 256 score updates, validating ordering, subtree size, height, balance and exact rank; explicitly unlimited aggregate native test budget, not a network benchmark. Added 48-order state machine exercising cancel, accepted expiry, release and delivery, replay rejection and Coin/escrow/stock conservation. Added isolated positive staking reward-book test showing subsequent-day spending cannot fund the preceding allocation and each entitlement is claimed once. New CI pending. Full testnet resource simulation, pack capacity matrix and economic abuse tests remain release blockers.

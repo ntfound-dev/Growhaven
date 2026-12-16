@@ -127,3 +127,57 @@ pub fn finalize(e:&Env,c:&Symbol,w:u64)->Result<Option<RankRow>,WorldError>{
     }
     set(e,&k,&true);Ok(result)
 }
+
+#[cfg(test)]
+mod invariant_tests{
+    use super::*;
+    use soroban_sdk::testutils::Address as _;
+    fn verify(t:&Tree<'_>,id:u32,lower:Option<&Node>,upper:Option<&Node>,depth:u32)->(u32,u32){
+        if id==0{return(0,0);}
+        assert!(depth<=16,"cycle or unbalanced AVL");
+        let n=t.node(id);
+        assert!(lower.is_none_or(|a|earlier(a,&n)));
+        assert!(upper.is_none_or(|b|earlier(&n,b)));
+        let (lh,ls)=verify(t,n.left,lower,Some(&n),depth+1);
+        let (rh,rs)=verify(t,n.right,Some(&n),upper,depth+1);
+        assert!(lh.abs_diff(rh)<=1);
+        assert_eq!(n.height,1+lh.max(rh));
+        assert_eq!(n.size,1+ls+rs);
+        (n.height,n.size)
+    }
+    #[test]
+    fn avl_128_entries_and_256_score_changes(){
+        let e=Env::default();let id=e.register(crate::World,(crate::StakeConfig::Disabled,crate::ReviewConfig::Disabled));
+        // Structural stress only: explicitly remove aggregate native budget.
+        // This is not a claim about per-transaction network fees.
+        e.cost_estimate().budget().reset_unlimited();
+        e.as_contract(&id,||{
+            let t=Tree{e:&e,c:Symbol::new(&e,"AuditRank"),p:0};
+            let mut owners=Vec::new(&e);
+            let mut scores=[0i64;128];
+            for i in 0..128u32{
+                let a=Address::generate(&e);owners.push_back(a.clone());
+                scores[i as usize]=i64::from(i);
+                t.update(&a,i+1,i64::from(i));
+            }
+            assert_eq!(verify(&t,t.root(),None,None,0).1,128);
+            for round in 0..256u32{
+                let i=(round*73)%128;
+                let points=i64::from((round*41)%97)-48;
+                scores[i as usize]=points;
+                t.update(&owners.get(i).unwrap(),i+1,points);
+                assert_eq!(verify(&t,t.root(),None,None,0).1,128);
+            }
+            let mut previous:Option<Node>=None;
+            for i in 0..128u32{
+                let n=t.at(t.root(),i).unwrap();
+                assert_eq!(n.points,scores[(n.id-1) as usize]);
+                assert_eq!(n.owner,owners.get(n.id-1).unwrap());
+                assert_eq!(t.position(&n),i+1);
+                if let Some(p)=previous{assert!(earlier(&p,&n));}
+                previous=Some(n);
+            }
+            assert!(t.at(t.root(),128).is_none());
+        });
+    }
+}

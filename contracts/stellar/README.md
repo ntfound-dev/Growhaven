@@ -15,7 +15,7 @@ cd contracts/stellar
 stellar contract build --locked
 ```
 
-CI resolves the compatible dependency lock before testing and building. A committed reproducible lockfile, resource simulations and testnet deployment are still required. Last verified baseline: commit 98a1cd2, Stellar run 49715770488, 34 native tests passed (5 GROW, 29 World), 42,057-byte GROW WASM and 188,301-byte World WASM. This audit batch adds tests; its CI is not yet verified.
+CI resolves the compatible dependency lock before testing and building. A committed reproducible lockfile, resource simulations and testnet deployment are still required. Last verified baseline: commit 4dc22ee, Stellar run 49718619916, 37 native tests passed (6 GROW, 31 World), 42,057-byte GROW WASM and 188,341-byte World WASM. Stage-two invariant tests await CI.
 
 ## Constructor and release gates
 

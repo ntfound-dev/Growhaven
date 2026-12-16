@@ -109,3 +109,42 @@ pub fn claim_stake(e:&Env,o:&Address,d:u64)->Result<u32,WorldError>{
     if n>0{credit_coin(&mut p,n)?;record_issue(e,n)?;}
     set(e,&Key::StakeDailyAllocation(d),&a);set(e,&Key::StakeDailyEntry(d,o.clone()),&x);save(e,o,&p);Ok(n)
 }
+
+#[cfg(test)]
+mod allocation_tests{
+    use super::*;
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    #[test]
+    fn positive_stake_recycling_and_day_checkpoint(){
+        let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+        let id=e.register(crate::World,(crate::StakeConfig::Disabled,crate::ReviewConfig::Disabled));
+        let c=crate::WorldClient::new(&e,&id);let a=Address::generate(&e);let b=Address::generate(&e);
+        for (o,name) in [(&a,"RewardAuditA"),(&b,"RewardAuditB")]{
+            c.create_character(o,&soroban_sdk::String::from_str(&e,name),&crate::Gender::Female);
+            c.start_profession(o,&Role::Farmer);
+        }
+        // Isolate the reward-book math. Register entitlements through the
+        // private helper, not a public bypass of stake eligibility.
+        e.as_contract(&id,||{
+            let mut p=player::read(&e,&a).unwrap();
+            player::credit_coin(&mut p,200).unwrap();player::record_issue(&e,200).unwrap();
+            p.coin-=100;player::record_spend(&e,100).unwrap();save(&e,&a,&p);
+            register_stake(&e,&a,1).unwrap();register_stake(&e,&b,1).unwrap();
+        });
+        e.ledger().set_timestamp(86400);
+        e.as_contract(&id,||{
+            let mut p=player::read(&e,&a).unwrap();
+            p.coin-=100;player::record_spend(&e,100).unwrap();save(&e,&a,&p);
+        });
+        let book=c.stake_daily_allocation(&1).unwrap();
+        assert_eq!((book.count,book.budget,book.remaining,book.closed),(2,1,1,true));
+        assert_eq!(c.claim_stake_daily(&a,&1)+c.claim_stake_daily(&b,&1),1);
+        assert!(c.try_claim_stake_daily(&a,&1).is_err());
+        assert_eq!(c.stake_daily_allocation(&1).unwrap().remaining,0);
+        assert_eq!(c.coin_outstanding(),41);
+        e.as_contract(&id,||{register_stake(&e,&a,2).unwrap();});
+        e.ledger().set_timestamp(172800);
+        assert_eq!(c.claim_stake_daily(&a,&2),1);
+        assert_eq!(c.coin_outstanding(),42);
+    }
+}

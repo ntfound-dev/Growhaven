@@ -739,3 +739,34 @@ fn workshop_tool_repair_and_transfer_nonce(){
     assert_eq!(c.buy_repair(&b,&a,&hoe,&fresh.price,&fresh.nonce,&fresh.uses),20);
     assert_eq!(c.coin_outstanding(),40);
 }
+
+#[test]
+fn coin_escrow_state_machine_48_orders(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=e.register(World,(StakeConfig::Disabled,ReviewConfig::Disabled));let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);
+    c.create_character(&a,&String::from_str(&e,"InvariantChef"),&Gender::Female);c.start_profession(&a,&Role::Chef);
+    c.create_character(&b,&String::from_str(&e,"InvariantFarmer"),&Gender::Male);c.start_profession(&b,&Role::Farmer);
+    let wheat=Symbol::new(&e,"wheat");
+    // Transfer the same existing commodity repeatedly; no fixture mint.
+    let mut seller=a.clone();let mut buyer=b.clone();
+    for i in 0..48u64{
+        let now=1000+i*120;e.ledger().set_timestamp(now);
+        let before_a=c.player(&a).unwrap();let before_b=c.player(&b).unwrap();
+        let n=c.create_order(&buyer,&wheat,&1,&1,&60,&false);
+        let p=c.player(&buyer).unwrap();assert_eq!(p.locked_coin,1);assert_eq!(p.order_reserved,1);
+        match i%4{
+            0=>{c.cancel_order(&buyer,&n);assert!(c.try_cancel_order(&buyer,&n).is_err());},
+            1=>{c.accept_order(&seller,&n);e.ledger().set_timestamp(now+60);c.expire_order(&n);assert!(c.try_expire_order(&n).is_err());},
+            2=>{c.accept_order(&seller,&n);c.release_order(&seller,&n);c.cancel_order(&buyer,&n);},
+            _=>{c.accept_order(&seller,&n);c.deliver_order(&seller,&n);assert!(c.try_deliver_order(&seller,&n).is_err());core::mem::swap(&mut seller,&mut buyer);}
+        }
+        let pa=c.player(&a).unwrap();let pb=c.player(&b).unwrap();
+        assert_eq!(u64::from(pa.coin)+u64::from(pb.coin)+u64::from(pa.locked_coin)+u64::from(pb.locked_coin),c.coin_outstanding());
+        assert_eq!(c.coin_issued(),40);assert_eq!(c.coin_spent(),0);
+        assert_eq!(pa.inventory.get(wheat.clone()).unwrap_or(0)+pb.inventory.get(wheat.clone()).unwrap_or(0),6);
+        for p in [&pa,&pb]{assert_eq!((p.locked_coin,p.order_reserved,p.open_orders,p.accepted_orders),(0,0,0,0));}
+        if i%4!=3{assert_eq!(pa.coin,before_a.coin);assert_eq!(pb.coin,before_b.coin);}
+    }
+}

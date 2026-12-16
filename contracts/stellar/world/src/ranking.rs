@@ -1,0 +1,91 @@
+//! Persistent order-statistic AVL. One node per player/category/period.
+//! Stable tie-breaker is character ID ascending (Gno uses address ascending).
+//! O(log N) updates and position; bounded page reads. No reward issuer.
+use crate::{player,Player,Role,RoleState,WorldError};
+use soroban_sdk::{contracttype,Address,Env,Symbol,Vec,TryFromVal,IntoVal,Val};
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+struct Node{owner:Address,id:u32,points:u64,left:u32,right:u32,height:u32,size:u32}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct RankRow{pub owner:Address,pub player_id:u32,pub points:u64}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct RankPosition{pub position:u32,pub points:u64,pub participants:u32}
+#[contracttype]
+#[derive(Clone)]
+enum Key{RankRoot(Symbol,u64),RankNode(Symbol,u64,u32)}
+struct Tree<'a>{e:&'a Env,c:Symbol,p:u64}
+fn touch(e:&Env,k:&Key){let t=518400u32.min(e.storage().max_ttl());if t>1{e.storage().persistent().extend_ttl(k,t/2,t);}}
+fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persistent().get(k);if v.is_some(){touch(e,k);}v}
+fn set<T:IntoVal<Env,Val>>(e:&Env,k:&Key,v:&T){e.storage().persistent().set(k,v);touch(e,k);}
+fn earlier(a:&Node,b:&Node)->bool{a.points>b.points||(a.points==b.points&&a.id<b.id)}
+impl Tree<'_>{
+    fn key(&self,id:u32)->Key{Key::RankNode(self.c.clone(),self.p,id)}
+    fn root_key(&self)->Key{Key::RankRoot(self.c.clone(),self.p)}
+    fn root(&self)->u32{get(self.e,&self.root_key()).unwrap_or(0)}
+    fn node(&self,id:u32)->Node{get(self.e,&self.key(id)).unwrap_or_else(||soroban_sdk::panic_with_error!(self.e,WorldError::Arithmetic))}
+    fn height(&self,id:u32)->u32{if id==0{0}else{self.node(id).height}}
+    fn size(&self,id:u32)->u32{if id==0{0}else{self.node(id).size}}
+    fn write(&self,n:&mut Node){n.height=1+self.height(n.left).max(self.height(n.right));n.size=1+self.size(n.left)+self.size(n.right);set(self.e,&self.key(n.id),n);}
+    fn left(&self,mut n:Node)->u32{let mut r=self.node(n.right);n.right=r.left;self.write(&mut n);r.left=n.id;self.write(&mut r);r.id}
+    fn right(&self,mut n:Node)->u32{let mut l=self.node(n.left);n.left=l.right;self.write(&mut n);l.right=n.id;self.write(&mut l);l.id}
+    fn balance(&self,mut n:Node)->u32{
+        let l=self.height(n.left);let r=self.height(n.right);
+        if l>r+1{let x=self.node(n.left);if self.height(x.right)>self.height(x.left){n.left=self.left(x);}return self.right(n);}
+        if r>l+1{let x=self.node(n.right);if self.height(x.left)>self.height(x.right){n.right=self.right(x);}return self.left(n);}
+        self.write(&mut n);n.id
+    }
+    fn insert(&self,root:u32,k:&Node)->u32{
+        if root==0{set(self.e,&self.key(k.id),k);return k.id;}
+        let mut n=self.node(root);if earlier(k,&n){n.left=self.insert(n.left,k);}else{n.right=self.insert(n.right,k);}self.balance(n)
+    }
+    fn detach_min(&self,root:u32)->(u32,Node){
+        let mut n=self.node(root);if n.left==0{return(n.right,n);}
+        let (l,x)=self.detach_min(n.left);n.left=l;(self.balance(n),x)
+    }
+    fn remove(&self,root:u32,k:&Node)->u32{
+        if root==0{soroban_sdk::panic_with_error!(self.e,WorldError::Arithmetic);}
+        let mut n=self.node(root);
+        if n.id==k.id{
+            if n.left==0{return n.right;}if n.right==0{return n.left;}
+            let (r,mut next)=self.detach_min(n.right);next.left=n.left;next.right=r;return self.balance(next);
+        }
+        if earlier(k,&n){n.left=self.remove(n.left,k);}else{n.right=self.remove(n.right,k);}self.balance(n)
+    }
+    fn update(&self,owner:&Address,id:u32,points:u64){
+        let mut root=self.root();
+        if let Some(old)=get::<Node>(self.e,&self.key(id)){if old.points==points{return;}root=self.remove(root,&old);}
+        let n=Node{owner:owner.clone(),id,points,left:0,right:0,height:1,size:1};
+        root=self.insert(root,&n);set(self.e,&self.root_key(),&root);
+    }
+    fn at(&self,mut root:u32,mut index:u32)->Option<Node>{
+        while root!=0{let n=self.node(root);let l=self.size(n.left);if index==l{return Some(n);}if index<l{root=n.left;}else{index-=l+1;root=n.right;}}None
+    }
+    fn position(&self,k:&Node)->u32{
+        let mut root=self.root();let mut offset=0;
+        while root!=0{let n=self.node(root);if n.id==k.id{return offset+self.size(n.left)+1;}
+            if earlier(k,&n){root=n.left;}else{offset+=self.size(n.left)+1;root=n.right;}}
+        0
+    }
+}
+fn valid(e:&Env,c:&Symbol,p:u64)->bool{
+    if *c==Symbol::new(e,"Wealth"){return p==0;}
+    ["Farmer","Rancher","Chef","Craftsman"].iter().any(|n|*c==Symbol::new(e,n))&&p<=e.ledger().timestamp()/604800
+}
+pub(crate) fn sync(e:&Env,o:&Address,p:&Player){
+    if p.property_id==0{return;}
+    Tree{e,c:Symbol::new(e,"Wealth"),p:0}.update(o,p.id,u64::from(p.coin)+u64::from(p.locked_coin));
+    let category=match p.role{RoleState::Selected(Role::Farmer)=>"Farmer",RoleState::Selected(Role::Rancher)=>"Rancher",RoleState::Selected(Role::Chef)=>"Chef",RoleState::Selected(Role::Craftsman)=>"Craftsman",_=>return};
+    let week=e.ledger().timestamp()/604800;
+    if p.activity.week==week&&p.activity.weekly>0{Tree{e,c:Symbol::new(e,category),p:week}.update(o,p.id,u64::from(p.activity.weekly));}
+}
+pub fn page(e:&Env,c:&Symbol,p:u64,offset:u32,limit:u32)->Result<Vec<RankRow>,WorldError>{
+    if !valid(e,c,p)||!(1..=25).contains(&limit){return Err(WorldError::InvalidQuantity);}
+    let t=Tree{e,c:c.clone(),p};let root=t.root();let end=offset.saturating_add(limit).min(t.size(root));let mut rows=Vec::new(e);
+    for i in offset..end{let n=t.at(root,i).ok_or(WorldError::Arithmetic)?;rows.push_back(RankRow{owner:n.owner,player_id:n.id,points:n.points});}Ok(rows)
+}
+pub fn position(e:&Env,o:&Address,c:&Symbol,p:u64)->Option<RankPosition>{
+    if !valid(e,c,p){return None;}let id=player::read(e,o)?.id;let t=Tree{e,c:c.clone(),p};let n=get::<Node>(e,&t.key(id))?;
+    Some(RankPosition{position:t.position(&n),points:n.points,participants:t.size(t.root())})
+}

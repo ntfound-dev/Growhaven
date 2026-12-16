@@ -6,8 +6,8 @@ use crate::{economy,player::{self,active,save,credit_coin,record_issue},Player,R
 use soroban_sdk::{contracttype,Address,Env,Symbol,TryFromVal,IntoVal,Val};
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub struct Activity{pub day:u64,pub completed:u32,pub total:u32,pub traded:bool}
-impl Activity{pub(crate) fn new()->Self{Self{day:0,completed:0,total:0,traded:false}}}
+pub struct Activity{pub day:u64,pub completed:u32,pub total:u32,pub traded:bool,pub week:u64,pub weekly:u32}
+impl Activity{pub(crate) fn new()->Self{Self{day:0,completed:0,total:0,traded:false,week:0,weekly:0}}}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct DailyRequest{pub day:u64,pub item:Symbol,pub price:u32,pub completed:u32,pub traded:bool,pub registered:bool}
@@ -25,7 +25,7 @@ fn touch(e:&Env,k:&Key){let ttl=518400u32.min(e.storage().max_ttl());if ttl>1{e.
 fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persistent().get(k);if v.is_some(){touch(e,k);}v}
 fn set<T:IntoVal<Env,Val>>(e:&Env,k:&Key,v:&T){e.storage().persistent().set(k,v);touch(e,k);}
 fn reset(e:&Env,p:&mut Player){let d=day(e);if p.activity.day!=d{p.activity.day=d;p.activity.completed=0;p.activity.traded=false;}}
-pub(crate) fn produced(e:&Env,p:&mut Player){reset(e,p);p.activity.completed=p.activity.completed.saturating_add(1).min(player::MAX_BALANCE);p.activity.total=p.activity.total.saturating_add(1).min(player::MAX_BALANCE);}
+pub(crate) fn produced(e:&Env,p:&mut Player){reset(e,p);p.activity.completed=p.activity.completed.saturating_add(1).min(player::MAX_BALANCE);p.activity.total=p.activity.total.saturating_add(1).min(player::MAX_BALANCE);let w=e.ledger().timestamp()/604800;if p.activity.week!=w{p.activity.week=w;p.activity.weekly=0;}p.activity.weekly=p.activity.weekly.saturating_add(1).min(player::MAX_BALANCE);}
 pub(crate) fn traded(e:&Env,b:&mut Player,s:&mut Player){if b.role!=s.role{reset(e,b);reset(e,s);b.activity.traded=true;s.activity.traded=true;}}
 pub fn allocation(e:&Env,d:u64)->Option<DailyAllocation>{get(e,&Key::DailyAllocation(d))}
 pub fn entry(e:&Env,o:&Address,d:u64)->Option<DailyEntry>{get(e,&Key::DailyEntry(d,o.clone()))}

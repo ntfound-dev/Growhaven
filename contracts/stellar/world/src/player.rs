@@ -240,6 +240,7 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
     set(e, &Key::PropertyCount, &property);
     set(e, &Key::Issued, &next_issued);
     set(e, &Key::Player(owner.clone()), &p);
+    crate::ranking::sync(e,owner,&p);
     ProfessionStarted { owner: owner.clone(), role, property_id: property }.publish(e);
     Ok(p)
 }
@@ -257,7 +258,7 @@ pub(crate) fn record_spend(e: &Env, n: u32) -> Result<(), WorldError> {
 }
 
 // No external player mutation entrypoint: only validated domain operations call this.
-pub(crate) fn save(e: &Env, owner: &Address, p: &Player) { set(e, &Key::Player(owner.clone()), p); }
+pub(crate) fn save(e: &Env, owner: &Address, p: &Player) { crate::ranking::sync(e,owner,p);set(e, &Key::Player(owner.clone()), p); }
 pub(crate) fn active(e: &Env, owner: &Address, role: Option<Role>) -> Result<Player, WorldError> {
     owner.require_auth();
     let p = read(e, owner).ok_or(WorldError::MissingCharacter)?;

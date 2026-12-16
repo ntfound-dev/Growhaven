@@ -73,8 +73,10 @@ mod apiary;
 mod processing;
 mod social;
 mod daily;
+mod ranking;
+pub use ranking::{RankRow, RankPosition};
 pub use daily::{Activity,DailyRequest,DailyAllocation,DailyEntry};
-pub use social::{Wardrobe, CosmeticPack, Referral, ReferralPage};
+pub use social::{Wardrobe, CosmeticPack, Referral, ReferralPage, ReferralEvidence};
 pub use processing::ProcessJob;
 pub use production::{Weather,FieldEnvironment};
 pub use apiary::{Apiary, Colony, BeeAction};
@@ -184,6 +186,9 @@ impl World {
     pub fn daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::allocation(&env,day)}
     pub fn daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::entry(&env,&owner,day)}
     pub fn claim_daily(env:Env,owner:Address,day:u64)->Result<u32,WorldError>{daily::claim(&env,&owner,day)}
+    pub fn leaderboard(env:Env,category:Symbol,period:u64,offset:u32,limit:u32)->Result<Vec<RankRow>,WorldError>{ranking::page(&env,&category,period,offset,limit)}
+    pub fn rank_position(env:Env,owner:Address,category:Symbol,period:u64)->Option<RankPosition>{ranking::position(&env,&owner,&category,period)}
+    pub fn referral_evidence(env:Env,owner:Address)->Option<ReferralEvidence>{social::evidence(&env,&owner)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

@@ -448,3 +448,21 @@ fn daily_request_requires_production_and_cross_role_trade(){
     assert_eq!(c.coin_outstanding(),prior+3);assert!(c.try_claim_daily(&chef,&req.day).is_err());
     assert_eq!(c.daily_allocation(&req.day).unwrap().remaining,0);
 }
+
+#[test]
+fn wealth_rank_tracks_decreases_and_escrow(){
+    use soroban_sdk::testutils::Address as _;
+    let e=Env::default();e.mock_all_auths();let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);let d=Address::generate(&e);
+    for (o,name,role) in [(&a,"RankFarmer",Role::Farmer),(&b,"RankChef",Role::Chef),(&d,"RankCraft",Role::Craftsman)]{
+        c.create_character(o,&String::from_str(&e,name),&Gender::Female);c.start_profession(o,&role);
+    }
+    let w=Symbol::new(&e,"Wealth");let eggs=Symbol::new(&e,"eggs");let wheat=Symbol::new(&e,"wheat");
+    assert_eq!(c.leaderboard(&w,&0,&0,&3).get(0).unwrap().owner,a);
+    c.npc_sell(&b,&eggs,&1,&13);assert_eq!(c.rank_position(&b,&w,&0).unwrap().position,1);
+    let order=c.create_order(&b,&wheat,&1,&10,&60,&false);assert_eq!(c.rank_position(&b,&w,&0).unwrap().points,33);
+    c.cancel_order(&b,&order);c.npc_buy(&b,&wheat,&2,&7);
+    let rows=c.leaderboard(&w,&0,&0,&3);assert_eq!(rows.len(),3);
+    assert_eq!(rows.get(0).unwrap().owner,a);assert_eq!(rows.get(1).unwrap().owner,d);
+    assert_eq!(c.rank_position(&b,&w,&0).unwrap().position,3);
+}

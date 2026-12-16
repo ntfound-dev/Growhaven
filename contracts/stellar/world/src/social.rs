@@ -17,7 +17,7 @@ pub struct Referral{pub id:u32,pub parent:u32,pub registered_at:u64,pub invited:
 pub struct ReferralPage{pub total:u32,pub next:u32,pub children:Vec<Referral>}
 #[contracttype]
 #[derive(Clone)]
-enum Key{SocialWardrobe(Address),SocialReferral(Address),SocialOwner(u32),SocialChild(u32,u32)}
+enum Key{SocialWardrobe(Address),SocialReferral(Address),SocialOwner(u32),SocialChild(u32,u32),SocialPeers(Address)}
 fn touch(e:&Env,k:&Key){let ttl=518400u32.min(e.storage().max_ttl());if ttl>1{e.storage().persistent().extend_ttl(k,ttl/2,ttl);}}
 fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persistent().get(k);if v.is_some(){touch(e,k);}v}
 fn set<T:IntoVal<Env,Val>>(e:&Env,k:&Key,v:&T){e.storage().persistent().set(k,v);touch(e,k);}
@@ -101,4 +101,27 @@ pub(crate) fn transfer(e:&Env,from:&Address,to:&Address,id:u32)->Result<(),World
     if !a.transferable||w.equipped.get(s)==Some(id)||q.items.len()>=64||q.items.contains_key(id){return Err(WorldError::Unavailable);}
     Base::update(e,Some(from),Some(to),id);emit_transfer(e,from,to,id);
     w.items.remove(id);q.items.set(id,kind);save(e,from,&w);save(e,to,&q);Ok(())
+}
+
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct ReferralEvidence{pub registered:bool,pub starter:bool,pub production:u32,pub peers:Vec<u32>,pub ready_for_review:bool}
+pub fn evidence(e:&Env,o:&Address)->Option<ReferralEvidence>{
+    let r=referral(e,o)?;let p=player::read(e,o)?;
+    let peers=get::<Vec<u32>>(e,&Key::SocialPeers(o.clone())).unwrap_or(Vec::new(e));
+    let started=p.property_id!=0;
+    Some(ReferralEvidence{registered:r.parent!=0,starter:started,production:p.activity.total,ready_for_review:r.parent!=0&&started&&p.activity.total>0&&peers.len()==2,peers})
+}
+pub(crate) fn record_order(e:&Env,buyer:&Address,seller:&Address,b:&crate::Player,s:&crate::Player,item:&Symbol){
+    if b.id==s.id||b.role==s.role||s.activity.total==0{return;}
+    let Some(sr)=referral(e,seller)else{return;};let Some(br)=referral(e,buyer)else{return;};
+    if sr.parent==0||sr.parent==br.id||br.parent==sr.id||sr.parent==br.parent{return;}
+    let role=match s.role{
+        crate::RoleState::Selected(crate::Role::Farmer)=>["wheat","corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","herbal","coffee","grass","flower","fiber"].iter().any(|n|*item==sym(e,n)),
+        crate::RoleState::Selected(crate::Role::Rancher)=>["eggs","milk","honey","beeswax","fertilizer","hay","poultryFeed","cattleFeed","henManure","cowManure"].iter().any(|n|*item==sym(e,n)),
+        crate::RoleState::Selected(r)=>crate::production::recipe(e,item).is_some_and(|x|x.role==r),
+        _=>false
+    };if !role{return;}
+    let k=Key::SocialPeers(seller.clone());let mut peers=get::<Vec<u32>>(e,&k).unwrap_or(Vec::new(e));
+    if peers.len()<2&&!peers.iter().any(|id|id==br.id){peers.push_back(br.id);set(e,&k,&peers);}
 }

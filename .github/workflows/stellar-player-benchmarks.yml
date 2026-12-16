@@ -57,6 +57,10 @@ jobs:
         run: |
           stellar --version
           stellar contract build --locked --optimize
+      - name: Verify live Testnet compute limits
+        env:
+          STELLAR_TESTNET_RPC_URL: ${{ vars.STELLAR_TESTNET_RPC_URL }}
+        run: python3 tools/tests/benchmarks/stellar/network_compute.py
       - name: Execute scale checkpoints
         run: |
           set -o pipefail
@@ -68,7 +72,7 @@ jobs:
           mkdir -p benchmark-results
           {
             echo '### Stellar WASM player scale'
-            echo 'Optimized WASM, transaction-scoped SDK host, default limits and historical SDK fee estimates; not live RPC fees or TPS.'
+            echo 'Optimized WASM, transaction-scoped SDK host, RPC-verified compute ceilings, SDK default remaining limits and historical fee estimates; not live RPC fees or TPS.'
             echo 'Only SCALE_CHECKPOINT rows are completed population levels.'
             if test -f benchmark-results/stellar-scale.log; then
               grep '^SCALE_\(SETUP\|SETUP_RESULT\|FAILURE\|CHECKPOINT\|TOTAL\|SAMPLE\)' benchmark-results/stellar-scale.log || true

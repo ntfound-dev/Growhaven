@@ -18,3 +18,5 @@ growhaven-rules = { path = "../rules" }
 growhaven-ranking = { path = "../ranking" }
 grow-stellar = { path = "../grow" }
 soroban-sdk = { workspace = true, features = ["testutils"] }
+# Test-only host type for explicit RPC-verified resource limit enforcement.
+soroban-env-host = { version = "=26.1.3", features = ["testutils"] }

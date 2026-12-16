@@ -1,5 +1,5 @@
 //! Scale benchmark with actual optimized WASM and transaction-scoped hosts.
-//! Mocked authorization, persistent ledger state, default invocation limits.
+//! Mocked authorization, persistent ledger state, network-verified compute limits and remaining default resource checks.
 extern crate std;
 use crate::*;
 use crate::test::{command_done,run_command};
@@ -61,7 +61,7 @@ impl LedgerStore{
     }
 }
 struct Chain{
-    store:Rc<LedgerStore>,info:LedgerInfo,world:ScAddress,rank:ScAddress,tx:u64,
+    store:Rc<LedgerStore>,info:LedgerInfo,world:ScAddress,rank:ScAddress,tx:u64,cpu:u64,mem:u64,
 }
 fn config()->EnvTestConfig{
     let mut c=EnvTestConfig::default();c.capture_snapshot_at_drop=false;c
@@ -78,7 +78,13 @@ impl Chain{
             e.deployer().with_address(address(&e,&wallet(0)),soroban_sdk::BytesN::from_array(&e,&[id;32])).deployed_address().into()
         };
         let world=predicted(1);let rank=predicted(2);let rules=predicted(3);let settlement=predicted(4);let commerce=predicted(5);
-        let mut chain=Self{store:Rc::new(LedgerStore::default()),info:e.ledger().get(),world:world.clone(),rank:rank.clone(),tx:0};
+        // Limits must be supplied by the read-only RPC probe; never substitute an
+        // arbitrary higher ceiling to make an upload pass.
+        let cpu=std::env::var("STELLAR_TX_CPU").expect("verified RPC CPU limit").parse::<u64>().expect("CPU limit");
+        let mem=std::env::var("STELLAR_TX_MEMORY").expect("verified RPC memory limit").parse::<u64>().expect("memory limit");
+        assert!(cpu>0&&mem>0&&cpu<=i64::MAX as u64&&mem<=i64::MAX as u64);
+        std::println!("SCALE_SETUP phase=limits cpu={} memory={}",cpu,mem);
+        let mut chain=Self{store:Rc::new(LedgerStore::default()),info:e.ledger().get(),world:world.clone(),rank:rank.clone(),tx:0,cpu,mem};
         let dir=std::env::var("STELLAR_WASM_DIR").expect("set STELLAR_WASM_DIR to optimized artifacts");
         let mut upload=|name:&str|{
             let bytes=std::fs::read(Path::new(&dir).join(name)).expect("read optimized WASM");
@@ -142,6 +148,12 @@ impl Chain{
         self.tx+=1;
         let mut e=Env::from_ledger_snapshot(SnapshotSourceInput{source:self.store.clone(),ledger_info:Some(self.info.clone()),snapshot:None});
         e.set_config(config());
+        // Match the independently retrieved network compute limits. All other
+        // SDK default resource checks remain active, including storage limits.
+        e.cost_estimate().budget().reset_limits(self.cpu,self.mem);
+        let mut limits=soroban_env_host::InvocationResourceLimits::mainnet();
+        limits.instructions=self.cpu as i64;limits.mem_bytes=self.mem as i64;
+        e.cost_estimate().enforce_resource_limits(limits);
         // Preserve default diagnostics and invocation limits: they are required
         // by SDK 26 to account for storage, events, rent and resource limits.
         e.mock_all_auths();

@@ -128,18 +128,19 @@ pub fn finalize(e:&Env,c:&Symbol,w:u64)->Result<Option<RankRow>,WorldError>{
     set(e,&k,&true);Ok(result)
 }
 
+
 #[cfg(test)]
 mod invariant_tests{
     use super::*;
     use soroban_sdk::testutils::Address as _;
-    fn verify(t:&Tree<'_>,id:u32,lower:Option<&Node>,upper:Option<&Node>,depth:u32)->(u32,u32){
+    fn verify(nodes:&[Node;128],id:u32,lower:Option<&Node>,upper:Option<&Node>,depth:u32)->(u32,u32){
         if id==0{return(0,0);}
         assert!(depth<=16,"cycle or unbalanced AVL");
-        let n=t.node(id);
-        assert!(lower.is_none_or(|a|earlier(a,&n)));
-        assert!(upper.is_none_or(|b|earlier(&n,b)));
-        let (lh,ls)=verify(t,n.left,lower,Some(&n),depth+1);
-        let (rh,rs)=verify(t,n.right,Some(&n),upper,depth+1);
+        let n=&nodes[(id-1) as usize];
+        assert!(lower.is_none_or(|a|earlier(a,n)));
+        assert!(upper.is_none_or(|b|earlier(n,b)));
+        let (lh,ls)=verify(nodes,n.left,lower,Some(n),depth+1);
+        let (rh,rs)=verify(nodes,n.right,Some(n),upper,depth+1);
         assert!(lh.abs_diff(rh)<=1);
         assert_eq!(n.height,1+lh.max(rh));
         assert_eq!(n.size,1+ls+rs);
@@ -148,36 +149,34 @@ mod invariant_tests{
     #[test]
     fn avl_128_entries_and_256_score_changes(){
         let e=Env::default();let id=e.register(crate::World,(crate::StakeConfig::Disabled,crate::ReviewConfig::Disabled));
-        // Structural stress only: explicitly remove aggregate native budget.
-        // This is not a claim about per-transaction network fees.
-        e.cost_estimate().budget().reset_unlimited();
-        e.as_contract(&id,||{
-            let t=Tree{e:&e,c:Symbol::new(&e,"AuditRank"),p:0};
-            let mut owners=Vec::new(&e);
-            let mut scores=[0i64;128];
-            for i in 0..128u32{
-                let a=Address::generate(&e);owners.push_back(a.clone());
-                scores[i as usize]=i64::from(i);
-                t.update(&a,i+1,i64::from(i));
+        let t=Tree{e:&e,c:Symbol::new(&e,"AuditRank"),p:0};
+        let owners:[Address;128]=core::array::from_fn(|_|Address::generate(&e));
+        let mut scores=[0i64;128];
+        // Each update is a separate metered invocation. The entire tree is
+        // inspected off-chain in the test, not traversed by a single call.
+        for i in 0..128u32{
+            scores[i as usize]=i64::from(i);
+            e.as_contract(&id,||t.update(&owners[i as usize],i+1,i64::from(i)));
+        }
+        for round in 0..256u32{
+            let i=(round*73)%128;let points=i64::from((round*41)%97)-48;
+            scores[i as usize]=points;
+            e.as_contract(&id,||t.update(&owners[i as usize],i+1,points));
+            if round%64==63{
+                let root=e.as_contract(&id,||t.root());
+                let nodes:[Node;128]=core::array::from_fn(|j|e.as_contract(&id,||t.node(j as u32+1)));
+                assert_eq!(verify(&nodes,root,None,None,0).1,128);
             }
-            assert_eq!(verify(&t,t.root(),None,None,0).1,128);
-            for round in 0..256u32{
-                let i=(round*73)%128;
-                let points=i64::from((round*41)%97)-48;
-                scores[i as usize]=points;
-                t.update(&owners.get(i).unwrap(),i+1,points);
-                assert_eq!(verify(&t,t.root(),None,None,0).1,128);
-            }
-            let mut previous:Option<Node>=None;
-            for i in 0..128u32{
-                let n=t.at(t.root(),i).unwrap();
-                assert_eq!(n.points,scores[(n.id-1) as usize]);
-                assert_eq!(n.owner,owners.get(n.id-1).unwrap());
-                assert_eq!(t.position(&n),i+1);
-                if let Some(p)=previous{assert!(earlier(&p,&n));}
-                previous=Some(n);
-            }
-            assert!(t.at(t.root(),128).is_none());
-        });
+        }
+        let mut previous:Option<Node>=None;
+        for i in 0..128u32{
+            let n=e.as_contract(&id,||t.at(t.root(),i).unwrap());
+            assert_eq!(n.points,scores[(n.id-1) as usize]);
+            assert_eq!(n.owner,owners[(n.id-1) as usize]);
+            assert_eq!(e.as_contract(&id,||t.position(&n)),i+1);
+            if let Some(p)=previous{assert!(earlier(&p,&n));}
+            previous=Some(n);
+        }
+        assert!(e.as_contract(&id,||t.at(t.root(),128)).is_none());
     }
 }

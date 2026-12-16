@@ -774,7 +774,7 @@ fn coin_escrow_state_machine_48_orders(){
 #[test]
 fn all_productive_packs_capacity_and_atomic_rollback(){
     use soroban_sdk::testutils::{Address as _,Ledger};
-    let cases=[
+    let cases:[(&str,Role,u32);12]=[
         ("farmerBasic",Role::Farmer,34),("farmerPlus",Role::Farmer,45),("farmerPro",Role::Farmer,56),
         ("rancherBasic",Role::Rancher,42),("rancherPlus",Role::Rancher,58),("rancherPro",Role::Rancher,80),
         ("chefBasic",Role::Chef,48),("chefPlus",Role::Chef,66),("chefPro",Role::Chef,84),

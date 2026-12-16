@@ -84,7 +84,7 @@ pub use conversion::{ConversionState,ConversionQuote};
 pub use staking::{StakeConfig,StakePosition,StakeCustody};
 pub use ranking::{RankRow, RankPosition};
 pub use daily::{Activity,DailyRequest,DailyAllocation,DailyEntry};
-pub use social::{Wardrobe, CosmeticPack, Referral, ReferralPage, ReferralEvidence};
+pub use social::{Wardrobe, CosmeticPack, Referral, ReferralPage, ReferralEvidence, ReviewConfig, ReviewDecision, ReferralReview, ReferralRewards};
 pub use processing::ProcessJob;
 pub use production::{Weather,FieldEnvironment};
 pub use apiary::{Apiary, Colony, BeeAction};
@@ -102,7 +102,7 @@ pub struct World;
 
 #[contractimpl]
 impl World {
-    pub fn __constructor(env: Env, stake:StakeConfig) { assets::initialize(&env); staking::initialize(&env,stake); }
+    pub fn __constructor(env: Env, stake:StakeConfig, review:ReviewConfig) { assets::initialize(&env); staking::initialize(&env,stake); social::initialize_review(&env,review); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }
     pub fn nft_listing(env: Env, token_id:u32)->Option<Listing>{assets::listing(&env,token_id)}
     pub fn list_nft(env: Env, owner:Address, token_id:u32, price:u32, ttl:u64)->Result<u32,WorldError>{assets::list(&env,&owner,token_id,price,ttl)}
@@ -208,6 +208,12 @@ impl World {
     pub fn place_lamp(env:Env,owner:Address,id:u32,area:Symbol,slot:u32)->Result<(),WorldError>{fixtures::place(&env,&owner,id,area,slot)}
     pub fn remove_lamp(env:Env,owner:Address,id:u32)->Result<(),WorldError>{fixtures::remove(&env,&owner,id)}
     pub fn asset_grade(env:Env,id:u32)->u32{assets::grade(&env,id)}
+    pub fn referral_review(env:Env,owner:Address)->Option<ReferralReview>{social::review(&env,&owner)}
+    pub fn referral_reviewer(env:Env)->Option<Address>{social::reviewer(&env)}
+    pub fn record_referral_review(env:Env,owner:Address,sequence:u32,decision:ReviewDecision,expires:u64)->Result<(),WorldError>{social::record_review(&env,&owner,sequence,decision,expires)}
+    pub fn qualify_referral(env:Env,owner:Address)->Result<(),WorldError>{social::qualify(&env,&owner)}
+    pub fn referral_rewards(env:Env,owner:Address)->ReferralRewards{social::rewards(&env,&owner)}
+    pub fn claim_referral_cosmetic(env:Env,owner:Address,kind:Symbol)->Result<u32,WorldError>{social::claim_cosmetic(&env,&owner,kind)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

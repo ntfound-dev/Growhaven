@@ -70,8 +70,8 @@ impl Tree<'_>{
     }
 }
 fn valid(e:&Env,c:&Symbol,p:u64)->bool{
-    if *c==Symbol::new(e,"Wealth"){return p==0;}
-    ["Farmer","Rancher","Chef","Craftsman"].iter().any(|n|*c==Symbol::new(e,n))&&p<=e.ledger().timestamp()/604800
+    if *c==Symbol::new(e,"Wealth")||*c==Symbol::new(e,"AllTimeReferral"){return p==0;}
+    ["Farmer","Rancher","Chef","Craftsman","WeeklyReferral"].iter().any(|n|*c==Symbol::new(e,n))&&p<=e.ledger().timestamp()/604800
 }
 pub(crate) fn sync(e:&Env,o:&Address,p:&Player){
     if p.property_id==0{return;}
@@ -88,4 +88,9 @@ pub fn page(e:&Env,c:&Symbol,p:u64,offset:u32,limit:u32)->Result<Vec<RankRow>,Wo
 pub fn position(e:&Env,o:&Address,c:&Symbol,p:u64)->Option<RankPosition>{
     if !valid(e,c,p){return None;}let id=player::read(e,o)?.id;let t=Tree{e,c:c.clone(),p};let n=get::<Node>(e,&t.key(id))?;
     Some(RankPosition{position:t.position(&n),points:n.points,participants:t.size(t.root())})
+}
+
+pub(crate) fn referral_rank(e:&Env,o:&Address,id:u32,week:u64,weekly:u32,total:u32){
+    Tree{e,c:Symbol::new(e,"WeeklyReferral"),p:week}.update(o,id,u64::from(weekly));
+    Tree{e,c:Symbol::new(e,"AllTimeReferral"),p:0}.update(o,id,u64::from(total));
 }

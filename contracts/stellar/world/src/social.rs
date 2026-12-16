@@ -11,13 +11,13 @@ pub struct Wardrobe{pub items:Map<u32,Symbol>,pub equipped:Map<u32,u32>,pub pack
 pub struct CosmeticPack{pub price:i128,pub items:Vec<Symbol>}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub struct Referral{pub id:u32,pub parent:u32,pub registered_at:u64,pub invited:u32}
+pub struct Referral{pub id:u32,pub parent:u32,pub registered_at:u64,pub invited:u32,pub qualified_at:u64}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct ReferralPage{pub total:u32,pub next:u32,pub children:Vec<Referral>}
 #[contracttype]
 #[derive(Clone)]
-enum Key{SocialWardrobe(Address),SocialReferral(Address),SocialOwner(u32),SocialChild(u32,u32),SocialPeers(Address)}
+enum Key{SocialWardrobe(Address),SocialReferral(Address),SocialOwner(u32),SocialChild(u32,u32),SocialPeers(Address),SocialReviewer,SocialReview(Address),SocialRewards(Address)}
 fn touch(e:&Env,k:&Key){let ttl=518400u32.min(e.storage().max_ttl());if ttl>1{e.storage().persistent().extend_ttl(k,ttl/2,ttl);}}
 fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persistent().get(k);if v.is_some(){touch(e,k);}v}
 fn set<T:IntoVal<Env,Val>>(e:&Env,k:&Key,v:&T){e.storage().persistent().set(k,v);touch(e,k);}
@@ -31,7 +31,7 @@ pub(crate) fn register(e:&Env,o:&Address,id:u32,parent:u32)->Result<(),WorldErro
         r.invited=r.invited.checked_add(1).filter(|n|*n<=player::MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
         set(e,&Key::SocialChild(parent,r.invited),&id);set(e,&Key::SocialReferral(a),&r);
     }
-    set(e,&Key::SocialOwner(id),o);set(e,&Key::SocialReferral(o.clone()),&Referral{id,parent,registered_at:e.ledger().timestamp(),invited:0});Ok(())
+    set(e,&Key::SocialOwner(id),o);set(e,&Key::SocialReferral(o.clone()),&Referral{id,parent,registered_at:e.ledger().timestamp(),invited:0,qualified_at:0});Ok(())
 }
 pub fn history(e:&Env,o:&Address,cursor:u32,limit:u32)->Result<ReferralPage,WorldError>{
     let r=referral(e,o).ok_or(WorldError::MissingCharacter)?;
@@ -130,4 +130,78 @@ pub(crate) fn idle(e:&Env,id:u32)->Result<(),WorldError>{
     let o=Base::owner_of(e,id);let w=wardrobe(e,&o);let kind=w.items.get(id).ok_or(WorldError::Unavailable)?;
     let s=slot(e,&kind).ok_or(WorldError::InvalidItem)?;
     if w.equipped.get(s)==Some(id){return Err(WorldError::Unavailable);}Ok(())
+}
+
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub enum ReviewConfig{Disabled,Reviewer(Address)}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub enum ReviewDecision{Pending,Approved,Invalid}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct ReferralReview{pub sequence:u32,pub decision:ReviewDecision,pub expires:u64}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct ReferralRewards{pub valid:u32,pub points:u32,pub week:u64,pub weekly:u32,pub banner:u32,pub crest:u32}
+pub fn initialize_review(e:&Env,c:ReviewConfig){
+    if let ReviewConfig::Reviewer(a)=c{
+        if a==e.current_contract_address(){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}
+        a.require_auth();set(e,&Key::SocialReviewer,&a);
+    }
+}
+pub fn reviewer(e:&Env)->Option<Address>{get(e,&Key::SocialReviewer)}
+fn raw_review(e:&Env,o:&Address)->Option<ReferralReview>{get(e,&Key::SocialReview(o.clone()))}
+pub fn review(e:&Env,o:&Address)->Option<ReferralReview>{
+    let mut r=raw_review(e,o)?;
+    if r.decision==ReviewDecision::Approved&&e.ledger().timestamp()>=r.expires{r.decision=ReviewDecision::Pending;}
+    Some(r)
+}
+pub fn record_review(e:&Env,o:&Address,sequence:u32,decision:ReviewDecision,expires:u64)->Result<(),WorldError>{
+    let a=reviewer(e).ok_or(WorldError::Unavailable)?;a.require_auth();
+    let rec=referral(e,o).ok_or(WorldError::MissingCharacter)?;
+    let now=e.ledger().timestamp();
+    if a==*o||rec.parent==0||rec.qualified_at!=0||now==0{return Err(WorldError::Unavailable);}
+    let prev=raw_review(e,o).map(|r|r.sequence).unwrap_or(0);
+    if prev.checked_add(1)!=Some(sequence)||sequence>player::MAX_BALANCE{return Err(WorldError::QuoteChanged);}
+    if decision==ReviewDecision::Approved{
+        if expires<=now||expires-now>86400{return Err(WorldError::InvalidQuantity);}
+    }else if expires!=0{return Err(WorldError::InvalidQuantity);}
+    set(e,&Key::SocialReview(o.clone()),&ReferralReview{sequence,decision,expires});Ok(())
+}
+pub fn rewards(e:&Env,o:&Address)->ReferralRewards{
+    let mut r=get::<ReferralRewards>(e,&Key::SocialRewards(o.clone())).unwrap_or(ReferralRewards{valid:0,points:0,week:0,weekly:0,banner:0,crest:0});
+    let w=e.ledger().timestamp()/604800;if r.week!=w{r.week=w;r.weekly=0;}r
+}
+pub fn qualify(e:&Env,o:&Address)->Result<(),WorldError>{
+    reviewer(e).ok_or(WorldError::Unavailable)?;
+    player::active(e,o,None)?;
+    let mut rec=referral(e,o).ok_or(WorldError::MissingCharacter)?;
+    let now=e.ledger().timestamp();
+    if now==0||rec.parent==0||rec.qualified_at!=0||!evidence(e,o).is_some_and(|v|v.ready_for_review)||!review(e,o).is_some_and(|r|r.decision==ReviewDecision::Approved){return Err(WorldError::Unavailable);}
+    let parent:Address=get(e,&Key::SocialOwner(rec.parent)).ok_or(WorldError::Unavailable)?;
+    if parent==*o{return Err(WorldError::Unavailable);}
+    let p=player::read(e,&parent).ok_or(WorldError::MissingCharacter)?;
+    if p.property_id==0{return Err(WorldError::Unavailable);}
+    assets::require_owner(e,p.property_nft,&parent,AssetClass::Property)?;
+    assets::require_owner(e,p.character_nft,&parent,AssetClass::Character)?;
+    let mut r=rewards(e,&parent);
+    r.valid=r.valid.checked_add(1).filter(|n|*n<=player::MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
+    r.points=r.points.checked_add(1).ok_or(WorldError::Arithmetic)?;
+    r.weekly=r.weekly.checked_add(1).ok_or(WorldError::Arithmetic)?;
+    rec.qualified_at=now;
+    set(e,&Key::SocialReferral(o.clone()),&rec);set(e,&Key::SocialRewards(parent.clone()),&r);
+    crate::ranking::referral_rank(e,&parent,p.id,r.week,r.weekly,r.valid);
+    Ok(())
+}
+pub fn claim_cosmetic(e:&Env,o:&Address,k:Symbol)->Result<u32,WorldError>{
+    reviewer(e).ok_or(WorldError::Unavailable)?;
+    player::active(e,o,None)?;
+    let mut r=rewards(e,o);let banner=k==sym(e,"referral_banner");
+    if banner{if r.valid<10||r.banner!=0{return Err(WorldError::Unavailable);}}
+    else if k==sym(e,"referral_crest"){if r.valid<25||r.crest!=0{return Err(WorldError::Unavailable);}}
+    else{return Err(WorldError::InvalidItem);}
+    // Non-transferable property achievement, not production capacity or wardrobe.
+    let id=assets::mint(e,o,AssetClass::Property,k)?;
+    if banner{r.banner=id;}else{r.crest=id;}set(e,&Key::SocialRewards(o.clone()),&r);Ok(id)
 }

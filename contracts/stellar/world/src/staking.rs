@@ -4,7 +4,7 @@ use crate::{player,WorldError};
 use soroban_sdk::{contracttype,contractevent,Address,Env,token,TryFromVal,IntoVal,Val};
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub enum StakeConfig{Disabled,Token(Address),TestSettlement(Address)}
+pub enum StakeConfig{Disabled,Token(Address),TestSettlement(Address),TestCommerce(Address,Address)}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct StakePosition{pub amount:i128,pub started:u64,pub unlock:u64}
@@ -13,15 +13,15 @@ pub struct StakePosition{pub amount:i128,pub started:u64,pub unlock:u64}
 pub struct StakeCustody{pub token:Address,pub principal:i128,pub conversion:i128,pub balance:i128,pub surplus:i128}
 #[contracttype]
 #[derive(Clone)]
-enum Key{StakeToken,StakePrincipal,StakePosition(Address),StakeConversionEnabled}
+enum Key{StakeToken,StakePrincipal,StakePosition(Address),StakeConversionEnabled,StakeTreasury}
 #[contractevent]
 pub struct StakeChanged{#[topic]pub owner:Address,pub amount:i128,pub deposited:bool}
 fn touch(e:&Env,k:&Key){let t=518400u32.min(e.storage().max_ttl());if t>1{e.storage().persistent().extend_ttl(k,t/2,t);}}
 fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persistent().get(k);if v.is_some(){touch(e,k);}v}
 fn set<T:IntoVal<Env,Val>>(e:&Env,k:&Key,v:&T){e.storage().persistent().set(k,v);touch(e,k);}
 pub fn initialize(e:&Env,c:StakeConfig){
-    let enabled=matches!(&c,StakeConfig::TestSettlement(_));
-    match c{StakeConfig::Disabled=>{},StakeConfig::Token(a)|StakeConfig::TestSettlement(a)=>{if a==e.current_contract_address(){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}set(e,&Key::StakeToken,&a);set(e,&Key::StakeConversionEnabled,&enabled);}}
+    let enabled=matches!(&c,StakeConfig::TestSettlement(_)|StakeConfig::TestCommerce(_,_));
+    match c{StakeConfig::Disabled=>{},StakeConfig::Token(a)|StakeConfig::TestSettlement(a)=>{if a==e.current_contract_address(){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}set(e,&Key::StakeToken,&a);set(e,&Key::StakeConversionEnabled,&enabled);},StakeConfig::TestCommerce(a,t)=>{if a==t||a==e.current_contract_address()||t==e.current_contract_address(){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}t.require_auth();set(e,&Key::StakeToken,&a);set(e,&Key::StakeTreasury,&t);set(e,&Key::StakeConversionEnabled,&enabled);}}
 }
 pub(crate) fn address(e:&Env)->Option<Address>{get(e,&Key::StakeToken)}
 fn principal(e:&Env)->i128{get(e,&Key::StakePrincipal).unwrap_or(0)}
@@ -62,3 +62,5 @@ pub(crate) fn conversion_allowed(e:&Env)->bool{get(e,&Key::StakeConversionEnable
 pub(crate) fn eligible(e:&Env,o:&Address)->bool{
     let t=e.ledger().timestamp();position(e,o).is_some_and(|p|t>=p.started.saturating_add(86400)&&t<p.unlock)
 }
+
+pub(crate) fn treasury(e:&Env)->Option<Address>{get(e,&Key::StakeTreasury)}

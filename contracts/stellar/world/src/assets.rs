@@ -51,14 +51,14 @@ pub(crate) fn require_owner(e:&Env,id:u32,owner:&Address,class:AssetClass)->Resu
 
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub struct Listing { pub seller:Address,pub price:u32,pub nonce:u32,pub deadline:u64 }
+pub struct Listing { pub seller:Address,pub price:u32,pub grow_price:i128,pub nonce:u32,pub deadline:u64 }
 fn put_listing(e:&Env,id:u32,l:&Listing){
     let key=AssetKey::AssetListing(id);e.storage().persistent().set(&key,l);touch(e,&key);
 }
 pub fn listing(e:&Env,id:u32)->Option<Listing>{
     let key=AssetKey::AssetListing(id);let l=e.storage().persistent().get(&key);if l.is_some(){touch(e,&key);}l
 }
-pub(crate) fn listed(e:&Env,id:u32)->bool{listing(e,id).is_some_and(|l|l.price>0)}
+pub(crate) fn listed(e:&Env,id:u32)->bool{listing(e,id).is_some_and(|l|l.price>0||l.grow_price>0)}
 fn idle_asset(e:&Env,p:&Player,id:u32,a:&AssetInfo)->Result<(),WorldError>{
     if !a.transferable{return Err(WorldError::Unavailable);}
     match a.class{
@@ -70,6 +70,7 @@ fn idle_asset(e:&Env,p:&Player,id:u32,a:&AssetInfo)->Result<(),WorldError>{
             let state=p.animals.get(slot).ok_or(WorldError::Unavailable)?;
             if crate::ranch::locked(p,id)||state.kind!=a.kind||state.ready!=0||state.manure_ready!=0{return Err(WorldError::Unavailable);}
         }
+        AssetClass::Cosmetic=>crate::social::idle(e,id)?,
         _=>return Err(WorldError::Unavailable),
     }Ok(())
 }
@@ -98,6 +99,7 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
             let state=p.animals.get(source).ok_or(WorldError::Unavailable)?;
             p.animals.remove(source);p.animal_nfts.remove(source);q.animals.set(dest,state);q.animal_nfts.set(dest,id);
         }
+        AssetClass::Cosmetic=>return crate::social::transfer(e,from,to,id),
         _=>return Err(WorldError::Unavailable),
     }
     Base::update(e,Some(from),Some(to),id);emit_transfer(e,from,to,id);Ok(())
@@ -116,14 +118,14 @@ pub fn list(e:&Env,owner:&Address,id:u32,price:u32,ttl:u64)->Result<u32,WorldErr
     let p=participant(e,owner)?;let a=info(e,id).ok_or(WorldError::Unavailable)?;idle_asset(e,&p,id,&a)?;
     let nonce=listing(e,id).map(|l|l.nonce).unwrap_or(0).checked_add(1).ok_or(WorldError::Arithmetic)?;
     let deadline=e.ledger().timestamp().checked_add(ttl).ok_or(WorldError::Arithmetic)?;
-    put_listing(e,id,&Listing{seller:owner.clone(),price,nonce,deadline});Ok(nonce)
+    put_listing(e,id,&Listing{seller:owner.clone(),price,grow_price:0,nonce,deadline});Ok(nonce)
 }
 pub fn close(e:&Env,owner:&Address,id:u32,nonce:u32,expire:bool)->Result<(),WorldError>{
     let mut l=listing(e,id).ok_or(WorldError::Unavailable)?;
-    if l.price==0||l.nonce!=nonce{return Err(WorldError::Unavailable);}
+    if (l.price==0&&l.grow_price==0)||l.nonce!=nonce{return Err(WorldError::Unavailable);}
     if expire{if e.ledger().timestamp()<l.deadline{return Err(WorldError::NotReady);}}
     else{owner.require_auth();if l.seller!=*owner||e.ledger().timestamp()>=l.deadline{return Err(WorldError::Unavailable);}}
-    l.price=0;put_listing(e,id,&l);Ok(())
+    l.price=0;l.grow_price=0;put_listing(e,id,&l);Ok(())
 }
 pub fn buy(e:&Env,buyer:&Address,id:u32,nonce:u32,price:u32)->Result<(),WorldError>{
     buyer.require_auth();
@@ -133,5 +135,22 @@ pub fn buy(e:&Env,buyer:&Address,id:u32,nonce:u32,price:u32)->Result<(),WorldErr
     q.coin=q.coin.checked_sub(price).ok_or(WorldError::InsufficientCoin)?;
     player::credit_coin(&mut p,price)?;
     relocate(e,&l.seller,buyer,id,&mut p,&mut q)?;
-    player::save(e,&l.seller,&p);player::save(e,buyer,&q);l.price=0;put_listing(e,id,&l);Ok(())
+    player::save(e,&l.seller,&p);player::save(e,buyer,&q);l.price=0;l.grow_price=0;put_listing(e,id,&l);Ok(())
+}
+
+pub fn list_grow(e:&Env,owner:&Address,id:u32,amount:i128,ttl:u64)->Result<u32,WorldError>{
+    owner.require_auth();
+    if crate::staking::treasury(e).is_none()||!(1..=100_000_000_000_000i128).contains(&amount)||!(60..=604800).contains(&ttl)||listed(e,id)||Base::owner_of(e,id)!=*owner{return Err(WorldError::Unavailable);}
+    let p=participant(e,owner)?;let a=info(e,id).ok_or(WorldError::Unavailable)?;idle_asset(e,&p,id,&a)?;
+    let nonce=listing(e,id).map(|l|l.nonce).unwrap_or(0).checked_add(1).ok_or(WorldError::Arithmetic)?;
+    let deadline=e.ledger().timestamp().checked_add(ttl).ok_or(WorldError::Arithmetic)?;
+    put_listing(e,id,&Listing{seller:owner.clone(),price:0,grow_price:amount,nonce,deadline});Ok(nonce)
+}
+pub fn buy_grow(e:&Env,buyer:&Address,id:u32,nonce:u32,amount:i128)->Result<(),WorldError>{
+    buyer.require_auth();let mut l=listing(e,id).ok_or(WorldError::Unavailable)?;
+    if l.grow_price<=0||l.grow_price!=amount||l.price!=0||l.nonce!=nonce||l.seller==*buyer||e.ledger().timestamp()>=l.deadline{return Err(WorldError::Unavailable);}
+    let mut p=participant(e,&l.seller)?;let mut q=participant(e,buyer)?;
+    relocate(e,&l.seller,buyer,id,&mut p,&mut q)?;
+    crate::checkout::pay(e,buyer,&l.seller,amount)?;
+    player::save(e,&l.seller,&p);player::save(e,buyer,&q);l.price=0;l.grow_price=0;put_listing(e,id,&l);Ok(())
 }

@@ -26,7 +26,7 @@ fn take(e:&Env,p:&mut Player,n:&str,qty:u32)->Result<(),WorldError>{consume(p,sy
 fn give(e:&Env,p:&mut Player,n:&str,qty:u32)->Result<(),WorldError>{credit(p,sym(e,n),qty)}
 fn cap(e:&Env,p:&Player)->u32{ranch::capacity(e,p,&sym(e,"beeColony"))}
 impl Colony{
-    fn new()->Self{Self{hive:0,ready:0,wax_ready:false,watered_until:0,last_update:0,last_split:0,last_smoke:0,last_treatment:0,last_supplement:0,last_queen:0,health:100,population:1000,hunger:20,thirst:20,cleanliness:100,strength:100,quality:100,sick:false}}
+    pub(crate) fn new()->Self{Self{hive:0,ready:0,wax_ready:false,watered_until:0,last_update:0,last_split:0,last_smoke:0,last_treatment:0,last_supplement:0,last_queen:0,health:100,population:1000,hunger:20,thirst:20,cleanliness:100,strength:100,quality:100,sick:false}}
     fn project(&mut self,t:u64){
         if self.hive==0{return;}let elapsed=t.saturating_sub(self.last_update);let steps=(elapsed/300).min(288) as u32;
         if steps==0{return;}self.last_update=t-elapsed%300;

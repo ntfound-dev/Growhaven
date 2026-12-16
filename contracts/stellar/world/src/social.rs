@@ -77,7 +77,7 @@ pub(crate) fn mint_pack(e:&Env,o:&Address,k:&Symbol)->Result<(),WorldError>{
     w.pack_mask|=bit;save(e,o,&w);Ok(())
 }
 pub fn equip(e:&Env,o:&Address,id:u32)->Result<(),WorldError>{
-    o.require_auth();character(e,o)?;assets::require_owner(e,id,o,AssetClass::Cosmetic)?;
+    o.require_auth();character(e,o)?;if assets::listed(e,id){return Err(WorldError::Unavailable);}assets::require_owner(e,id,o,AssetClass::Cosmetic)?;
     let mut w=wardrobe(e,o);let kind=w.items.get(id).ok_or(WorldError::Unavailable)?;
     let s=slot(e,&kind).ok_or(WorldError::InvalidItem)?;
     w.equipped.set(s,id);save(e,o,&w);Ok(())
@@ -124,4 +124,10 @@ pub(crate) fn record_order(e:&Env,buyer:&Address,seller:&Address,b:&crate::Playe
     };if !role{return;}
     let k=Key::SocialPeers(seller.clone());let mut peers=get::<Vec<u32>>(e,&k).unwrap_or(Vec::new(e));
     if peers.len()<2&&!peers.iter().any(|id|id==br.id){peers.push_back(br.id);set(e,&k,&peers);}
+}
+
+pub(crate) fn idle(e:&Env,id:u32)->Result<(),WorldError>{
+    let o=Base::owner_of(e,id);let w=wardrobe(e,&o);let kind=w.items.get(id).ok_or(WorldError::Unavailable)?;
+    let s=slot(e,&kind).ok_or(WorldError::InvalidItem)?;
+    if w.equipped.get(s)==Some(id){return Err(WorldError::Unavailable);}Ok(())
 }

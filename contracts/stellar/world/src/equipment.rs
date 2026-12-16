@@ -16,7 +16,7 @@ pub(crate) fn role(e:&Env,kind:&Symbol)->Option<Role>{
         (&["chefKnife","cookingPot","oven","blender","coffeeMachine"][..],Role::Chef)
     ]{if names.iter().any(|n|*kind==sym(e,n)){return Some(role);}}None
 }
-fn max_uses(e:&Env,kind:&Symbol)->Option<u32>{
+pub(crate) fn max_uses(e:&Env,kind:&Symbol)->Option<u32>{
     role(e,kind)?;
     Some(if *kind==sym(e,"irrigationKit"){24}else if ["honeyExtractor","oven","coffeeMachine"].iter().any(|n|*kind==sym(e,n)){100}else{50})
 }

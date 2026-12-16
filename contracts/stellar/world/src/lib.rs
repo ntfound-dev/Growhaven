@@ -76,6 +76,8 @@ mod daily;
 mod ranking;
 mod staking;
 mod conversion;
+mod checkout;
+pub use checkout::{ProductivePack,PackReceipt};
 pub use conversion::{ConversionState,ConversionQuote};
 pub use staking::{StakeConfig,StakePosition,StakeCustody};
 pub use ranking::{RankRow, RankPosition};
@@ -217,7 +219,14 @@ impl World {
     pub fn stake_daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::stake_allocation(&env,day)}
     pub fn stake_daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::stake_entry(&env,&owner,day)}
     pub fn claim_stake_daily(env:Env,owner:Address,day:u64)->Result<u32,WorldError>{daily::claim_stake(&env,&owner,day)}
-    pub fn paid_checkout_enabled() -> bool { false }
+    pub fn paid_checkout_enabled(env:Env) -> bool { staking::treasury(&env).is_some() }
+    pub fn pack_treasury(env:Env)->Option<Address>{staking::treasury(&env)}
+    pub fn list_grow_nft(env:Env,owner:Address,id:u32,amount:i128,ttl:u64)->Result<u32,WorldError>{assets::list_grow(&env,&owner,id,amount,ttl)}
+    pub fn buy_grow_nft(env:Env,buyer:Address,id:u32,nonce:u32,amount:i128)->Result<(),WorldError>{assets::buy_grow(&env,&buyer,id,nonce,amount)}
+    pub fn buy_cosmetic_pack(env:Env,buyer:Address,pack:Symbol,version:u32,amount:i128)->Result<(),WorldError>{checkout::cosmetic(&env,&buyer,pack,version,amount)}
+    pub fn productive_pack(env:Env,pack:Symbol)->Option<ProductivePack>{checkout::pack(&env,&pack)}
+    pub fn productive_claim(env:Env,owner:Address)->Option<PackReceipt>{checkout::receipt(&env,&owner)}
+    pub fn buy_productive_pack(env:Env,buyer:Address,pack:Symbol,version:u32,amount:i128)->Result<(),WorldError>{checkout::productive(&env,&buyer,pack,version,amount)}
 }
 
 // SEP-50 direct owner transfer moves productive state with the NFT.

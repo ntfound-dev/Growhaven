@@ -1,0 +1,53 @@
+name: Stellar Testnet Gameplay Smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/release/stellar/requests/2026-12-17-smoke.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stellar-testnet-gameplay-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STELLAR_TESTNET_RPC_URL: https://soroban-testnet.stellar.org
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download verified core manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: stellar-testnet-core-manifest
+          run-id: 49802669796
+          github-token: ${{ github.token }}
+          path: deployment-results
+      - name: Install verified Stellar CLI and SDK
+        run: |
+          set -eu
+          curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz
+          echo '31c83db342d1184b31f6591e739950eb45756be46dcd7bb57e4f38e91ea32e84  /tmp/stellar-cli.tar.gz' | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar xzf /tmp/stellar-cli.tar.gz -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          python -m pip install stellar-sdk==17.0.2
+          python -m py_compile tools/release/stellar/smoke_testnet.py
+      - name: Execute signed gameplay smoke
+        run: |
+          set -o pipefail
+          mkdir -p smoke-results
+          python -u tools/release/stellar/smoke_testnet.py --manifest deployment-results/manifest.json --report smoke-results/report.json 2>&1 | tee smoke-results/smoke.log
+      - name: Preserve public receipts and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stellar-testnet-smoke
+          path: smoke-results/
+          if-no-files-found: warn

@@ -109,31 +109,25 @@ impl World {
     pub fn buy_nft(env: Env, buyer:Address, token_id:u32, nonce:u32, price:u32)->Result<(),WorldError>{assets::buy(&env,&buyer,token_id,nonce,price)}
     pub fn cancel_nft(env: Env, owner:Address, token_id:u32, nonce:u32)->Result<(),WorldError>{assets::close(&env,&owner,token_id,nonce,false)}
     pub fn expire_nft(env: Env, token_id:u32, nonce:u32)->Result<(),WorldError>{assets::close(&env,&env.current_contract_address(),token_id,nonce,true)}
-    pub fn create_character(env: Env, owner: Address, username: String, gender: Gender) -> Result<Player, WorldError> {
-        player::create(&env, &owner, username, gender)
-    }
+    pub fn create_character(env: Env, owner: Address, username: String, gender: Gender) -> Result<(),WorldError>{player::create(&env, &owner, username, gender).map(|_| ())}
     pub fn player(env: Env, owner: Address) -> Option<Player> { player::read(&env, &owner) }
     pub fn username_available(env: Env, username: String) -> bool { player::available(&env, &username) }
-    pub fn start_profession(env: Env, owner: Address, role: Role) -> Result<Player, WorldError> {
-        player::start(&env, &owner, role)
-    }
+    pub fn start_profession(env: Env, owner: Address, role: Role) -> Result<(),WorldError>{player::start(&env, &owner, role).map(|_| ())}
     pub fn coin_issued(env: Env) -> u64 { player::issued(&env) }
     pub fn coin_spent(env: Env) -> u64 { player::spent(&env) }
     pub fn coin_outstanding(env: Env) -> u64 { player::issued(&env) - player::spent(&env) }
-    pub fn buy_seed(env: Env, owner: Address, quantity: u32) -> Result<Player, WorldError> {
-        economy::buy_seed(&env, &owner, quantity)
-    }
+    pub fn buy_seed(env: Env, owner: Address, quantity: u32) -> Result<(),WorldError>{economy::buy_seed(&env, &owner, quantity).map(|_| ())}
     pub fn npc_quote(env: Env, item: Symbol) -> (u32,u32) { economy::quote(&env, &item) }
-    pub fn npc_buy(env: Env, owner: Address, item: Symbol, quantity: u32, expected_price: u32) -> Result<Player, WorldError> { economy::buy(&env, &owner, item, quantity, expected_price) }
-    pub fn npc_sell(env: Env, owner: Address, item: Symbol, quantity: u32, expected_price: u32) -> Result<Player, WorldError> { economy::sell(&env, &owner, item, quantity, expected_price) }
+    pub fn npc_buy(env: Env, owner: Address, item: Symbol, quantity: u32, expected_price: u32) -> Result<(),WorldError>{economy::buy(&env, &owner, item, quantity, expected_price).map(|_| ())}
+    pub fn npc_sell(env: Env, owner: Address, item: Symbol, quantity: u32, expected_price: u32) -> Result<(),WorldError>{economy::sell(&env, &owner, item, quantity, expected_price).map(|_| ())}
     pub fn starter_terms(env: Env, role: Role) -> Starter { starter(&env, role) }
-    pub fn crop_action(env: Env, owner: Address, action: CropAction, crop: Symbol) -> Result<Player, WorldError> { production::crop_action(&env, &owner, action, crop) }
-    pub fn refill_water(env: Env, owner: Address) -> Result<Player, WorldError> { production::refill(&env, &owner) }
+    pub fn crop_action(env: Env, owner: Address, action: CropAction, crop: Symbol) -> Result<(),WorldError>{production::crop_action(&env, &owner, action, crop).map(|_| ())}
+    pub fn refill_water(env: Env, owner: Address) -> Result<(),WorldError>{production::refill(&env, &owner).map(|_| ())}
     pub fn recipe_terms(env: Env, item: Symbol) -> Option<Recipe> { production::recipe(&env, &item) }
-    pub fn start_job(env: Env, owner: Address, slot: u32, item: Symbol) -> Result<Player, WorldError> { production::start_job(&env, &owner, slot, item) }
-    pub fn collect_job(env: Env, owner: Address, slot: u32) -> Result<Player, WorldError> { production::collect_job(&env, &owner, slot) }
-    pub fn animal_action(env: Env, owner: Address, slot: u32, action: AnimalAction, feed: Symbol) -> Result<Player, WorldError> { production::animal_action(&env, &owner, slot, action, feed) }
-    pub fn recover(env: Env, owner: Address, action: Recovery) -> Result<Player, WorldError> { production::recover(&env, &owner, action) }
+    pub fn start_job(env: Env, owner: Address, slot: u32, item: Symbol) -> Result<(),WorldError>{production::start_job(&env, &owner, slot, item).map(|_| ())}
+    pub fn collect_job(env: Env, owner: Address, slot: u32) -> Result<(),WorldError>{production::collect_job(&env, &owner, slot).map(|_| ())}
+    pub fn animal_action(env: Env, owner: Address, slot: u32, action: AnimalAction, feed: Symbol) -> Result<(),WorldError>{production::animal_action(&env, &owner, slot, action, feed).map(|_| ())}
+    pub fn recover(env: Env, owner: Address, action: Recovery) -> Result<(),WorldError>{production::recover(&env, &owner, action).map(|_| ())}
     pub fn create_order(env: Env, buyer: Address, item: Symbol, quantity: u32, reward: u32, ttl: u64, workshop: bool) -> Result<u32,WorldError> { market::create_order(&env,&buyer,item,quantity,reward,ttl,workshop) }
     pub fn order(env: Env, id: u32) -> Option<Order> { market::order(&env,id) }
     pub fn accept_order(env: Env, seller: Address, id: u32) -> Result<(),WorldError> { market::accept_order(&env,&seller,id) }
@@ -147,7 +141,7 @@ impl World {
     pub fn cancel_barter(env: Env, maker: Address, id: u32) -> Result<(),WorldError> { market::cancel_barter(&env,&maker,id) }
     pub fn expire_barter(env: Env, id: u32) -> Result<(),WorldError> { market::expire_barter(&env,id) }
     pub fn equipment_recipe(env:Env,kind:Symbol)->Option<EquipmentRecipe>{equipment::recipe(&env,&kind)}
-    pub fn craft_equipment(env:Env,owner:Address,slot:u32,kind:Symbol)->Result<Player,WorldError>{equipment::start(&env,&owner,slot,kind)}
+    pub fn craft_equipment(env:Env,owner:Address,slot:u32,kind:Symbol)->Result<(),WorldError>{equipment::start(&env,&owner,slot,kind).map(|_| ())}
     pub fn finish_equipment(env:Env,owner:Address,slot:u32)->Result<u32,WorldError>{equipment::finish(&env,&owner,slot)}
     pub fn repair_equipment(env:Env,owner:Address,id:u32)->Result<u32,WorldError>{equipment::repair(&env,&owner,id)}
     pub fn upgrade_warehouse(env:Env,owner:Address)->Result<u32,WorldError>{estate::warehouse(&env,&owner)}
@@ -173,14 +167,14 @@ impl World {
     pub fn finish_breeding(env:Env,owner:Address,kind:Symbol)->Result<u32,WorldError>{ranch::finish_breeding(&env,&owner,kind)}
     pub fn split_colony(env:Env,owner:Address,id:u32,hive:u32)->Result<u32,WorldError>{apiary::split(&env,&owner,id,hive)}
     pub fn expand_land(env:Env,owner:Address)->Result<u32,WorldError>{estate::land(&env,&owner)}
-    pub fn field_action(env:Env,owner:Address,slot:u32,action:CropAction,item:Symbol)->Result<Player,WorldError>{production::field_action(&env,&owner,slot,action,item)}
+    pub fn field_action(env:Env,owner:Address,slot:u32,action:CropAction,item:Symbol)->Result<(),WorldError>{production::field_action(&env,&owner,slot,action,item).map(|_| ())}
     pub fn weather(env:Env)->(Weather,u64){let t=env.ledger().timestamp();(production::weather(t),(t/900+1)*900)}
     pub fn field_environment(env:Env,owner:Address,slot:u32)->Option<FieldEnvironment>{production::field_environment(&env,&owner,slot)}
     pub fn start_feed(env:Env,owner:Address,kind:Symbol,batches:u32)->Result<(),WorldError>{processing::feed(&env,&owner,kind,batches)}
     pub fn collect_feed(env:Env,owner:Address)->Result<(),WorldError>{processing::collect(&env,&owner,false)}
     pub fn start_compost(env:Env,owner:Address,hen:u32,cow:u32)->Result<(),WorldError>{processing::compost(&env,&owner,hen,cow)}
     pub fn collect_compost(env:Env,owner:Address)->Result<(),WorldError>{processing::collect(&env,&owner,true)}
-    pub fn create_character_ref(env:Env,owner:Address,username:String,gender:Gender,parent:u32)->Result<Player,WorldError>{player::create_referred(&env,&owner,username,gender,parent)}
+    pub fn create_character_ref(env:Env,owner:Address,username:String,gender:Gender,parent:u32)->Result<(),WorldError>{player::create_referred(&env,&owner,username,gender,parent).map(|_| ())}
     pub fn referral(env:Env,owner:Address)->Option<Referral>{social::referral(&env,&owner)}
     pub fn referral_history(env:Env,owner:Address,cursor:u32,limit:u32)->Result<ReferralPage,WorldError>{social::history(&env,&owner,cursor,limit)}
     pub fn wardrobe(env:Env,owner:Address)->Wardrobe{social::wardrobe(&env,&owner)}
@@ -223,7 +217,7 @@ impl World {
     pub fn refill_trough(env:Env,owner:Address,species:Symbol,quantity:u32)->Result<(),WorldError>{equipment::refill(&env,&owner,species,quantity)}
     pub fn cafe_dine(env:Env,buyer:Address,chef:Address,item:Symbol,price:u32)->Result<(),WorldError>{cafe::dine(&env,&buyer,&chef,item,price)}
     pub fn cafe_seats(env:Env,owner:Address)->u32{player::read(&env,&owner).map(|p|cafe::seats(&env,&p)).unwrap_or(0)}
-    pub fn eat_meal(env:Env,owner:Address,item:Symbol)->Result<Player,WorldError>{cafe::eat(&env,&owner,item)}
+    pub fn eat_meal(env:Env,owner:Address,item:Symbol)->Result<(),WorldError>{cafe::eat(&env,&owner,item).map(|_| ())}
     pub fn gather_kitchen_water(env:Env,owner:Address)->Result<(),WorldError>{cafe::gather_water(&env,&owner)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }

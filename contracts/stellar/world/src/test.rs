@@ -57,11 +57,11 @@ fn permanent_roles_starter_and_coin_conservation() {
     for (i, role) in [Role::Farmer, Role::Rancher, Role::Chef, Role::Craftsman].iter().enumerate() {
         let a = Address::generate(&env);
         let name = String::from_str(&env, ["FarmerOne", "RancherOne", "ChefOne", "CraftOne"][i]);
-        let p = c.create_character(&a, &name, &Gender::Female);
+        c.create_character(&a, &name, &Gender::Female);let p=c.player(&a).unwrap();
         assert_eq!(p.coin, 0);
         assert_eq!(p.role, RoleState::Unselected);
         assert!(!c.username_available(&name));
-        let p = c.start_profession(&a, role);
+        c.start_profession(&a, role);let p=c.player(&a).unwrap();
         assert_eq!(p.role, RoleState::Selected(role.clone()));
         assert_eq!(p.coin, 20);
         assert_eq!(p.property_id, (i + 1) as u32);
@@ -72,7 +72,7 @@ fn permanent_roles_starter_and_coin_conservation() {
         assert!(c.try_create_character(&a, &name, &Gender::Male).is_err());
         if i == 0 {
             assert_eq!(p.inventory.get(Symbol::new(&env,"seed")), Some(12));
-            let after = c.buy_seed(&a, &2);
+            c.buy_seed(&a, &2);let after=c.player(&a).unwrap();
             assert_eq!(after.coin, 12);
             assert_eq!(after.inventory.get(Symbol::new(&env,"seed")), Some(14));
             assert!(c.try_buy_seed(&a, &4).is_err());
@@ -110,7 +110,7 @@ fn starter_production_four_roles_and_replay_guards(){
     for (i,role) in roles.iter().enumerate(){let a=Address::generate(&env);c.create_character(&a,&String::from_str(&env,names[i]),&Gender::Male);c.start_profession(&a,role);owners.push_back(a);}
     let farmer=owners.get(0).unwrap();let rancher=owners.get(1).unwrap();let chef=owners.get(2).unwrap();let craft=owners.get(3).unwrap();
     let wheat=Symbol::new(&env,"wheat");let bread=Symbol::new(&env,"bread");let parts=Symbol::new(&env,"parts");let feed=Symbol::new(&env,"poultryFeed");
-    let p=c.crop_action(&farmer,&CropAction::Plant,&wheat);let CropState::Active(crop)=p.crop else { panic!("crop missing") };assert_eq!(crop.ready,1040);
+    c.crop_action(&farmer,&CropAction::Plant,&wheat);let p=c.player(&farmer).unwrap();let CropState::Active(crop)=p.crop else { panic!("crop missing") };assert_eq!(crop.ready,1040);
     assert!(c.try_crop_action(&farmer,&CropAction::Harvest,&wheat).is_err());
     c.crop_action(&farmer,&CropAction::Water,&wheat);c.crop_action(&farmer,&CropAction::Fertilize,&wheat);
     assert!(c.try_crop_action(&chef,&CropAction::Plant,&wheat).is_err());
@@ -119,9 +119,9 @@ fn starter_production_four_roles_and_replay_guards(){
     c.start_job(&chef,&0,&bread);c.start_job(&craft,&0,&parts);
     assert!(c.try_start_job(&chef,&0,&bread).is_err());assert!(c.try_collect_job(&craft,&0).is_err());
     env.ledger().set_timestamp(1060);
-    let p=c.crop_action(&farmer,&CropAction::Harvest,&wheat);assert_eq!(p.inventory.get(wheat.clone()),Some(3));
+    c.crop_action(&farmer,&CropAction::Harvest,&wheat);let p=c.player(&farmer).unwrap();assert_eq!(p.inventory.get(wheat.clone()),Some(3));
     assert!(c.try_crop_action(&farmer,&CropAction::Harvest,&wheat).is_err());
-    let p=c.animal_action(&rancher,&0,&AnimalAction::Collect,&feed);assert_eq!(p.inventory.get(Symbol::new(&env,"eggs")),Some(2));
+    c.animal_action(&rancher,&0,&AnimalAction::Collect,&feed);let p=c.player(&rancher).unwrap();assert_eq!(p.inventory.get(Symbol::new(&env,"eggs")),Some(2));
     c.animal_action(&rancher,&0,&AnimalAction::Manure,&feed);assert!(c.try_animal_action(&rancher,&0,&AnimalAction::Collect,&feed).is_err());
     assert_eq!(c.collect_job(&chef,&0).inventory.get(bread),Some(1));
     assert_eq!(c.collect_job(&craft,&0).inventory.get(parts),Some(3));
@@ -156,7 +156,7 @@ fn npc_quotes_and_daily_accounting() {
     assert_eq!(c.player(&a).unwrap(),before);
     assert_eq!(c.coin_issued(),46);assert_eq!(c.coin_spent(),14);assert_eq!(c.coin_outstanding(),32);
     env.ledger().set_timestamp(86400);
-    let after=c.npc_buy(&a,&wheat,&1,&7);
+    c.npc_buy(&a,&wheat,&1,&7);let after=c.player(&a).unwrap();
     assert_eq!(after.npc_bought,1);assert_eq!(after.npc_sold,0);assert_eq!(after.npc_earned,0);
 }
 
@@ -199,11 +199,11 @@ fn starter_nft_ownership_and_locked_transfer(){
     let env=Env::default();env.mock_all_auths();
     let id=env.register(World,(StakeConfig::Disabled,ReviewConfig::Disabled));let c=WorldClient::new(&env,&id);
     let a=Address::generate(&env);let b=Address::generate(&env);
-    let p=c.create_character(&a,&String::from_str(&env,"NftRanch"),&Gender::Female);
+    c.create_character(&a,&String::from_str(&env,"NftRanch"),&Gender::Female);let p=c.player(&a).unwrap();
     assert_eq!(c.balance(&a),1);
     assert_eq!(c.owner_of(&p.character_nft),a);
     assert_eq!(c.asset(&p.character_nft).unwrap().class,AssetClass::Character);
-    let p=c.start_profession(&a,&Role::Rancher);
+    c.start_profession(&a,&Role::Rancher);let p=c.player(&a).unwrap();
     assert_eq!(c.balance(&a),6);
     assert_eq!(c.owner_of(&p.property_nft),a);
     assert_eq!(c.asset(&p.property_nft).unwrap().class,AssetClass::Property);
@@ -423,7 +423,7 @@ fn referral_storage_does_not_overwrite_nft_owners(){
     let e=Env::default();e.mock_all_auths();let id=e.register(World,(StakeConfig::Disabled,ReviewConfig::Disabled));let c=WorldClient::new(&e,&id);
     let a=Address::generate(&e);let b=Address::generate(&e);
     c.create_character(&a,&String::from_str(&e,"NamespaceA"),&Gender::Female);
-    let p=c.start_profession(&a,&Role::Farmer);
+    c.start_profession(&a,&Role::Farmer);let p=c.player(&a).unwrap();
     c.create_character_ref(&b,&String::from_str(&e,"NamespaceB"),&Gender::Male,&1);
     assert_eq!(c.owner_of(&p.property_nft),a);
     assert_eq!(c.referral(&b).unwrap().parent,1);

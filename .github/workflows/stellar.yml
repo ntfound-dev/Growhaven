@@ -43,6 +43,8 @@ jobs:
           stellar --version
           stellar contract build --locked --optimize
       - name: Read testnet network limits
+        env:
+          STELLAR_TESTNET_RPC_URL: ${{ vars.STELLAR_TESTNET_RPC_URL }}
         working-directory: contracts/stellar
         run: |
           python3 tools/testnet_limits.py --report testnet-limits.json
@@ -50,7 +52,7 @@ jobs:
       - name: Record artifact sizes and deployment preflight
         working-directory: contracts/stellar
         run: |
-          python3 tools/preflight.py target/wasm32v1-none/release/grow_stellar.wasm target/wasm32v1-none/release/growhaven_stellar.wasm --report build-report.json
+          python3 tools/preflight.py target/wasm32v1-none/release/grow_stellar.wasm target/wasm32v1-none/release/growhaven_stellar.wasm --report build-report.json --network-report testnet-limits.json
           cat build-report.json
           {
             echo '### Stellar WASM preflight'

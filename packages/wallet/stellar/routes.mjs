@@ -1,5 +1,12 @@
 // Stellar ABI routing, no dependency on the Gno adapter or wallet provider.
 const ROUTES = {
+  "initial_coin": {"domain":"rules","method":"initial_coin"},
+  "npc_remaining": {"domain":"rules","method":"npc_remaining"},
+  "fertilizer_limit": {"domain":"rules","method":"fertilizer_limit"},
+  "emergency_food": {"domain":"rules","method":"emergency_food"},
+  "stake_policy": {"domain":"rules","method":"stake_policy"},
+  "stake_eligible": {"domain":"rules","method":"stake_eligible"},
+  "weather": {"domain":"rules","method":"weather"},
   "npc_quote": {
     "domain": "rules",
     "method": "quote"

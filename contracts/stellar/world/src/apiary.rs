@@ -19,23 +19,13 @@ pub enum BeeAction{Feed,Honey,Wax,Water,Supplement,Clean,Smoke,Treat,Queen}
 #[contractevent]
 pub struct BeeCollected{#[topic]pub owner:Address,pub colony:u32,pub item:Symbol,pub quantity:u32}
 fn sym(e:&Env,n:&str)->Symbol{Symbol::new(e,n)}
-fn time(t:u64,d:u64)->Result<u64,WorldError>{t.checked_add(d).ok_or(WorldError::Arithmetic)}
-fn cooling(last:u64,now:u64,d:u64)->bool{last!=0&&now<last.saturating_add(d)}
 fn pay(e:&Env,p:&mut Player,n:u32)->Result<(),WorldError>{p.coin=p.coin.checked_sub(n).ok_or(WorldError::InsufficientCoin)?;record_spend(e,n)}
 fn take(e:&Env,p:&mut Player,n:&str,qty:u32)->Result<(),WorldError>{consume(p,sym(e,n),qty)}
 fn give(e:&Env,p:&mut Player,n:&str,qty:u32)->Result<(),WorldError>{credit(p,sym(e,n),qty)}
 fn cap(e:&Env,p:&Player)->u32{ranch::capacity(e,p,&sym(e,"beeColony"))}
 impl Colony{
     pub(crate) fn new()->Self{Self{hive:0,ready:0,wax_ready:false,watered_until:0,last_update:0,last_split:0,last_smoke:0,last_treatment:0,last_supplement:0,last_queen:0,health:100,population:1000,hunger:20,thirst:20,cleanliness:100,strength:100,quality:100,sick:false}}
-    fn project(&mut self,t:u64){
-        if self.hive==0{return;}let elapsed=t.saturating_sub(self.last_update);let steps=(elapsed/300).min(288) as u32;
-        if steps==0{return;}self.last_update=t-elapsed%300;
-        self.hunger=(self.hunger+steps*5).min(100);self.thirst=(self.thirst+steps*7).min(100);self.cleanliness=self.cleanliness.saturating_sub(steps*2);
-        if self.hunger>=75||self.thirst>=75||self.cleanliness<=25{self.health=self.health.saturating_sub(steps*3);self.strength=self.strength.saturating_sub(steps*3);self.population=self.population.saturating_sub(steps*10).max(100);}
-        else if self.health>=75&&self.hunger<35&&self.thirst<35{self.population=(self.population+steps*5).min(2000);}
-        if self.health<=55||self.cleanliness<=20{self.sick=true;}
-        self.quality=(self.health+self.strength+self.cleanliness+100-self.thirst)/4;
-    }
+
 }
 pub fn buy_hive(e:&Env,o:&Address)->Result<u32,WorldError>{
     let mut p=active(e,o,Some(Role::Rancher))?;
@@ -63,57 +53,45 @@ pub fn assign(e:&Env,o:&Address,id:u32,hive:u32)->Result<(),WorldError>{
 pub fn unassign(e:&Env,o:&Address,id:u32)->Result<(),WorldError>{
     let mut p=active(e,o,Some(Role::Rancher))?;let mut c=owned(e,&p,o,id)?;
     if c.hive==0||p.apiary.hives.get(c.hive)!=Some(id)||c.ready!=0||c.wax_ready{return Err(WorldError::Unavailable);}
-    c.project(e.ledger().timestamp());p.apiary.hives.set(c.hive,0);c.hive=0;p.apiary.colonies.set(id,c);save(e,o,&p);Ok(())
+    c=crate::rules::client(e).bee_project(&c);p.apiary.hives.set(c.hive,0);c.hive=0;p.apiary.colonies.set(id,c);save(e,o,&p);Ok(())
 }
 pub fn water(e:&Env,o:&Address,n:u32)->Result<(),WorldError>{
     let mut p=active(e,o,Some(Role::Rancher))?;
     if n==0||n>12u32.saturating_sub(p.apiary.water){return Err(WorldError::InvalidQuantity);}
     take(e,&mut p,"water",n)?;p.apiary.water+=n;save(e,o,&p);Ok(())
 }
-fn hydrate(p:&mut Player,c:&mut Colony,t:u64)->Result<(),WorldError>{
-    p.apiary.water=p.apiary.water.checked_sub(1).ok_or(WorldError::InsufficientStock)?;
-    c.thirst=0;c.watered_until=time(t,300)?;Ok(())
-}
 pub fn act(e:&Env,o:&Address,id:u32,action:BeeAction)->Result<(),WorldError>{
-    let mut p=active(e,o,Some(Role::Rancher))?;let mut c=owned(e,&p,o,id)?;
+    let mut p=active(e,o,Some(Role::Rancher))?;let c=owned(e,&p,o,id)?;
     if c.hive==0||p.apiary.hives.get(c.hive)!=Some(id){return Err(WorldError::Unavailable);}
-    let t=e.ledger().timestamp();c.project(t);
+    let smoker=action==BeeAction::Smoke&&production::use_tool(e,&mut p,"beeSmoker");
+    let plan=crate::rules::client(e).bee_step(&c,&action,&smoker);
     match action{
-        BeeAction::Feed=>{
-            if c.ready!=0||c.wax_ready||c.health<40||c.sick||c.cleanliness<25{return Err(WorldError::Unavailable);}
-            take(e,&mut p,"flower",1)?;if t>=c.watered_until||c.thirst>35{hydrate(&mut p,&mut c,t)?;}
-            c.hunger=0;c.cleanliness=c.cleanliness.saturating_sub(8);c.quality=(c.health+c.strength+c.cleanliness+100-c.thirst)/4;c.ready=time(t,if matches!(production::weather(t),production::Weather::HeavyRain|production::Weather::Drought){90}else{75})?;
+        BeeAction::Feed=>take(e,&mut p,"flower",1)?,
+        BeeAction::Honey|BeeAction::Wax=>{
+            let n=plan.output;if !(1..=2).contains(&n)||action==BeeAction::Wax&&n!=1{return Err(WorldError::Unavailable);}
+            let item=if action==BeeAction::Honey{"honey"}else{"beeswax"};give(e,&mut p,item,n)?;
+            if action==BeeAction::Honey{
+                crate::daily::produced(e,&mut p);
+                if production::use_tool(e,&mut p,"honeyExtractor"){p.energy=(p.energy+3).min(100);}
+                p.energy=(p.energy+assets::grade(e,id)).min(100);
+            }
+            BeeCollected{owner:o.clone(),colony:id,item:sym(e,item),quantity:n}.publish(e);
         }
-        BeeAction::Honey=>{
-            if c.ready==0||t<c.ready||c.wax_ready{return Err(WorldError::NotReady);}
-            let n=if c.sick||c.quality<60||c.health<55{1}else{2};give(e,&mut p,"honey",n)?;
-            crate::daily::produced(e,&mut p);c.ready=0;c.wax_ready=true;c.cleanliness=c.cleanliness.saturating_sub(5);
-            if production::use_tool(e,&mut p,"honeyExtractor"){p.energy=(p.energy+3).min(100);}
-            p.energy=(p.energy+assets::grade(e,id)).min(100);
-            BeeCollected{owner:o.clone(),colony:id,item:sym(e,"honey"),quantity:n}.publish(e);
-        }
-        BeeAction::Wax=>{
-            if !c.wax_ready{return Err(WorldError::NotReady);}
-            give(e,&mut p,"beeswax",1)?;c.wax_ready=false;
-            BeeCollected{owner:o.clone(),colony:id,item:sym(e,"beeswax"),quantity:1}.publish(e);
-        }
-        BeeAction::Water=>{if t<c.watered_until&&c.thirst<35{return Err(WorldError::Cooldown);}hydrate(&mut p,&mut c,t)?;}
-        BeeAction::Supplement=>{if c.hunger==0||cooling(c.last_supplement,t,120){return Err(WorldError::Unavailable);}take(e,&mut p,"sugarSyrup",1)?;c.hunger=c.hunger.saturating_sub(40);c.strength=(c.strength+8).min(100);c.last_supplement=t;}
-        BeeAction::Clean=>{if c.cleanliness==100{return Err(WorldError::Unavailable);}c.cleanliness=100;}
-        BeeAction::Smoke=>{if c.ready==0||t<c.ready||c.last_smoke>=c.ready{return Err(WorldError::Unavailable);}take(e,&mut p,"wood",1)?;c.last_smoke=t;let n=if production::use_tool(e,&mut p,"beeSmoker"){10}else{5};c.strength=(c.strength+n).min(100);c.quality=(c.quality+n).min(100);}
-        BeeAction::Treat=>{if (!c.sick&&c.health==100)||cooling(c.last_treatment,t,60){return Err(WorldError::Unavailable);}take(e,&mut p,"animalMedicine",1)?;c.health=(c.health+35).min(100);c.sick=false;c.last_treatment=t;}
-        BeeAction::Queen=>{if c.ready!=0||c.wax_ready||c.sick||c.health<50||cooling(c.last_queen,t,604800){return Err(WorldError::Unavailable);}take(e,&mut p,"sugarSyrup",2)?;take(e,&mut p,"flower",1)?;pay(e,&mut p,8)?;c.last_queen=t;c.strength=(c.strength+25).min(100);}
+        BeeAction::Supplement=>take(e,&mut p,"sugarSyrup",1)?,
+        BeeAction::Smoke=>take(e,&mut p,"wood",1)?,
+        BeeAction::Treat=>take(e,&mut p,"animalMedicine",1)?,
+        BeeAction::Queen=>{take(e,&mut p,"sugarSyrup",2)?;take(e,&mut p,"flower",1)?;pay(e,&mut p,8)?;}
+        BeeAction::Clean|BeeAction::Water=>{}
     }
-    production::work(&mut p);p.apiary.colonies.set(id,c);save(e,o,&p);Ok(())
+    if plan.water{if !matches!(action,BeeAction::Feed|BeeAction::Water){return Err(WorldError::Unavailable);}p.apiary.water=p.apiary.water.checked_sub(1).ok_or(WorldError::InsufficientStock)?;}
+    production::work(&mut p);p.apiary.colonies.set(id,plan.colony);save(e,o,&p);Ok(())
 }
 
 pub fn split(e:&Env,o:&Address,id:u32,hive:u32)->Result<u32,WorldError>{
     let mut p=active(e,o,Some(Role::Rancher))?;let mut c=owned(e,&p,o,id)?;
     assets::require_owner(e,hive,o,AssetClass::Hive)?;
-    let t=e.ledger().timestamp();c.project(t);
-    if c.hive==0||p.apiary.hives.get(c.hive)!=Some(id)||p.apiary.hives.get(hive)!=Some(0)
-        ||c.ready!=0||c.wax_ready||c.sick||c.health<80||c.strength<80||c.population<1600
-        ||c.hunger>35||c.thirst>35||cooling(c.last_split,t,604800)||p.apiary.colonies.len()>=cap(e,&p){return Err(WorldError::Unavailable);}
+    let t=e.ledger().timestamp();c=crate::rules::client(e).bee_project(&c);
+    if p.apiary.hives.get(c.hive)!=Some(id)||p.apiary.hives.get(hive)!=Some(0)||!crate::rules::client(e).split_ready(&c)||p.apiary.colonies.len()>=cap(e,&p){return Err(WorldError::Unavailable);}
     take(e,&mut p,"sugarSyrup",2)?;pay(e,&mut p,10)?;
     let child=assets::mint(e,o,AssetClass::Colony,sym(e,"beeColony"))?;
     let population=c.population/2;c.population-=population;c.last_split=t;c.strength=c.strength.saturating_sub(15);

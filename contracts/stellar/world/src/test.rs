@@ -38,7 +38,7 @@ fn starter_policy() {
     assert_eq!(r.supplies.get(2).unwrap().quantity, 8);
     assert_eq!(rules(&c).starter(&Role::Chef).slots, 3);
     assert_eq!(rules(&c).starter(&Role::Craftsman).slots, 3);
-    assert_eq!(c.initial_coin(), 20);
+    assert_eq!(rules(&c).initial_coin(), 20);
 }
 
 #[test]
@@ -46,11 +46,11 @@ fn npc_and_closed_features() {
     let env = Env::default();
     let id = register_world(&env,StakeConfig::Disabled,ReviewConfig::Disabled);
     let c = WorldClient::new(&env, &id);
-    assert_eq!(c.npc_remaining(&239), 1);
-    assert_eq!(c.npc_remaining(&241), 0);
-    assert_eq!(c.fertilizer_limit(&Role::Farmer), 4);
-    assert_eq!(c.fertilizer_limit(&Role::Chef), 0);
-    assert_eq!(c.emergency_food(), (15,60,20));
+    assert_eq!(rules(&c).npc_remaining(&239), 1);
+    assert_eq!(rules(&c).npc_remaining(&241), 0);
+    assert_eq!(rules(&c).fertilizer_limit(&Role::Farmer), 4);
+    assert_eq!(rules(&c).fertilizer_limit(&Role::Chef), 0);
+    assert_eq!(rules(&c).emergency_food(), (15,60,20));
     assert!(!settlement(&c).conversion_enabled());
     assert!(!c.paid_checkout_enabled());
 }
@@ -60,14 +60,14 @@ fn stake_warmup_and_maturity() {
     let env = Env::default();
     let id = register_world(&env,StakeConfig::Disabled,ReviewConfig::Disabled);
     let c = WorldClient::new(&env, &id);
-    let t = c.stake_policy();
+    let t = rules(&c).stake_policy();
     let start = 1000u64;
     let end = start + t.lock_seconds;
-    assert!(!c.stake_eligible(&t.min_atomic, &start, &end, &(start + t.warmup_seconds - 1)));
-    assert!(c.stake_eligible(&t.min_atomic, &start, &end, &(start + t.warmup_seconds)));
-    assert!(!c.stake_eligible(&t.min_atomic, &start, &end, &end));
-    assert!(!c.stake_eligible(&(t.min_atomic - 1), &start, &end, &(end - 1)));
-    assert!(!c.stake_eligible(&t.min_atomic, &start, &(end + 1), &(end - 1)));
+    assert!(!rules(&c).stake_eligible(&t.min_atomic, &start, &end, &(start + t.warmup_seconds - 1)));
+    assert!(rules(&c).stake_eligible(&t.min_atomic, &start, &end, &(start + t.warmup_seconds)));
+    assert!(!rules(&c).stake_eligible(&t.min_atomic, &start, &end, &end));
+    assert!(!rules(&c).stake_eligible(&(t.min_atomic - 1), &start, &end, &(end - 1)));
+    assert!(!rules(&c).stake_eligible(&t.min_atomic, &start, &(end + 1), &(end - 1)));
     assert_eq!(t.normal_recycle_percent + t.stake_recycle_percent, 25);
 }
 
@@ -407,7 +407,7 @@ fn land_expansion_weather_and_compost(){
     c.field_action(&a,&1,&CropAction::Plant,&corn);
     c.crop_action(&a,&CropAction::Plant,&wheat);
     let p=c.player(&a).unwrap();assert!(matches!(p.crop,CropState::Active(_)));assert!(matches!(p.extra_crops.get(1),Some(CropState::Active(_))));
-    assert_eq!(c.weather().0,Weather::Rain);assert_eq!(c.field_environment(&a,&1).unwrap().fertility,70);
+    assert_eq!(rules(&c).weather().0,Weather::Rain);assert_eq!(c.field_environment(&a,&1).unwrap().fertility,70);
     let feed=Symbol::new(&e,"poultryFeed");c.animal_action(&b,&0,&AnimalAction::Water,&feed);c.animal_action(&b,&0,&AnimalAction::Feed,&feed);
     e.ledger().set_timestamp(1330);c.animal_action(&b,&0,&AnimalAction::Manure,&feed);
     c.start_compost(&b,&1,&0);assert!(c.try_collect_compost(&b).is_err());
@@ -908,7 +908,7 @@ fn ranking_binding_and_world_only_updates(){
 fn immutable_rules_catalog_matches_world_consumers(){
     let e=Env::default();let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);
     let c=WorldClient::new(&e,&id);let rules=c.rules_contract();let r=growhaven_rules::RulesClient::new(&e,&rules);
-    assert_eq!(r.version(),2);
+    assert_eq!(r.version(),3);
     for (pack,bit,price,count) in [("villageStyle",1,5_000_000,3),("adventurer",2,15_000_000,6),("founder",4,30_000_000,9)]{
         let k=Symbol::new(&e,pack);
         let (b,p,items)=r.cosmetic_pack(&k).unwrap();
@@ -1001,4 +1001,19 @@ fn player_starter_xdr_size_by_profession(){
         std::println!("PLAYER_XDR {} blank={} starter={}",name,blank,starter);
         assert!(blank<65536&&starter<65536);
     }
+}
+
+#[test]
+fn production_engine_read_only_and_authoritative_world_effects(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);let o=Address::generate(&e);
+    c.create_character(&o,&String::from_str(&e,"EngineRanch"),&Gender::Female);c.start_profession(&o,&Role::Rancher);
+    let p=c.player(&o).unwrap();let a=p.animals.get(0).unwrap();let empty=Symbol::new(&e,"");
+    e.set_auths(&[]);let plan=rules(&c).animal_step(&a,&AnimalAction::Water,&empty,&false,&false);
+    assert_eq!(plan.animal.thirst,0);assert_eq!(c.player(&o).unwrap(),p);
+    assert!(c.try_animal_action(&o,&0,&AnimalAction::Water,&empty).is_err());
+    e.mock_all_auths();c.animal_action(&o,&0,&AnimalAction::Water,&empty);
+    assert_eq!(c.player(&o).unwrap().animals.get(0).unwrap(),plan.animal);
+    assert!(c.try_animal_action(&o,&0,&AnimalAction::Water,&empty).is_err());
 }

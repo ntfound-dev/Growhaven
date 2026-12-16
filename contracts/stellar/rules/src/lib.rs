@@ -1,5 +1,7 @@
 #![no_std]
-//! Immutable catalog: no balances, ownership, administrator or mutable prices.
+//! Immutable catalog and stateless production engine: no balances, ownership or admin.
+mod production;
+use production::{Animal,AnimalAction,AnimalPlan,BeeAction,BeePlan,Colony,BreedPlan,Crop,Weather,FieldEnvironment,WorldError};
 use soroban_sdk::{contract,contractimpl,contracttype,Address,Env,Symbol,Vec};
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -259,11 +261,52 @@ fn cosmetic_pack(e:&Env,k:&Symbol)->Option<(u32,i128,Vec<Symbol>)>{
     Some((bit,price,symbols(e,names)))
 }
 
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct StakeTerms {
+    pub min_atomic: i128,
+    pub max_atomic: i128,
+    pub lock_seconds: u64,
+    pub warmup_seconds: u64,
+    pub daily_energy: u32,
+    pub max_daily_coin: u32,
+    pub normal_recycle_percent: u32,
+    pub stake_recycle_percent: u32,
+    pub daily_ceiling: u32,
+}
+
+fn stake_terms() -> StakeTerms {
+    StakeTerms { min_atomic: 10_000_000, max_atomic: 10_000_000_000,
+        lock_seconds: 604_800, warmup_seconds: 86_400, daily_energy: 3,
+        max_daily_coin: 1, normal_recycle_percent: 24, stake_recycle_percent: 1,
+        daily_ceiling: 100_000 }
+}
+
 #[contract]
 pub struct Rules;
 #[contractimpl]
 impl Rules{
-    pub fn version(_e:Env)->u32{2}
+    pub fn version(_e:Env)->u32{3}
+    pub fn animal_step(e:Env,animal:Animal,action:AnimalAction,feed:Symbol,locked:bool,tired:bool)->Result<AnimalPlan,WorldError>{production::animal_step(&e,animal,action,feed,locked,tired)}
+    pub fn bee_step(e:Env,colony:Colony,action:BeeAction,smoker:bool)->Result<BeePlan,WorldError>{production::bee_step(&e,colony,action,smoker)}
+    pub fn bee_project(e:Env,colony:Colony)->Colony{production::bee_project(colony,e.ledger().timestamp())}
+    pub fn breed_plan(e:Env,mother:Animal,father:Animal)->Result<BreedPlan,WorldError>{production::breed(&e,mother,father)}
+    pub fn split_ready(e:Env,colony:Colony)->bool{production::split_ready(&colony,e.ledger().timestamp())}
+    pub fn field_env(e:Env,crop:Crop,soil:u32,fenced:bool)->FieldEnvironment{production::environment(&crop,soil,e.ledger().timestamp(),fenced)}
+    pub fn weather(e:Env)->(Weather,u64){let t=e.ledger().timestamp();(production::weather(t),(t/900+1)*900)}
+    pub fn initial_coin() -> u32 { 20 }
+    pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
+    pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }
+    pub fn emergency_food() -> (u32,u64,u32) { (15,60,20) }
+    pub fn stake_policy() -> StakeTerms { stake_terms() }
+    pub fn stake_eligible(amount: i128, started: u64, unlock: u64, now: u64) -> bool {
+        let t = stake_terms();
+        amount >= t.min_atomic && amount <= t.max_atomic && started > 0
+            && started.checked_add(t.lock_seconds) == Some(unlock)
+            && started.checked_add(t.warmup_seconds).is_some_and(|warmup| now >= warmup)
+            && now < unlock
+    }
+
     pub fn cosmetic_slot(e:Env,item:Symbol)->Option<u32>{cosmetic_slot(&e,&item)}
     pub fn cosmetic_pack(e:Env,item:Symbol)->Option<(u32,i128,Vec<Symbol>)>{cosmetic_pack(&e,&item)}
     pub fn starter(e:Env,role:Role)->Starter{starter(&e,role)}

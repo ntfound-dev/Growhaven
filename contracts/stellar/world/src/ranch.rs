@@ -57,23 +57,19 @@ fn terms(e:&Env,k:&Symbol)->Result<(&'static str,u64,u64,u64,u32,&'static str),W
     else if *k==Symbol::new(e,"cow"){Ok(("cow",86400,604800,172800,12,"cattleFeed"))}
     else{Err(WorldError::InvalidItem)}
 }
-fn eligible(a:&Animal,t:u64,cool:u64)->bool{
-    a.mature(t)&&!a.sick&&a.health>=80&&a.hunger<=35&&a.thirst<=35&&a.cleanliness>=50
-    &&a.ready==0&&a.manure_ready==0&&(a.last_breed==0||t>=a.last_breed.saturating_add(cool))
-}
 pub fn start_breeding(e:&Env,o:&Address,mother:u32,father:u32)->Result<(),WorldError>{
     let mut p=active(e,o,Some(Role::Rancher))?;
     if mother==father||locked(&p,mother)||locked(&p,father){return Err(WorldError::Unavailable);}
-    let (ms,mut m)=animal(e,&p,o,mother)?;let(fs,mut a)=animal(e,&p,o,father)?;
-    let (_,duration,cool,_,cost,input)=terms(e,&m.kind)?;
-    if m.kind!=a.kind||m.male||!a.male||p.breeding.contains_key(m.kind.clone()){return Err(WorldError::Unavailable);}
+    let (ms,m)=animal(e,&p,o,mother)?;let(fs,a)=animal(e,&p,o,father)?;
+    if p.breeding.contains_key(m.kind.clone()){return Err(WorldError::Unavailable);}
     free_animal_slot(e,&p,&m.kind)?;
-    let t=e.ledger().timestamp();m.project(t);a.project(t);
-    if !eligible(&m,t,cool)||!eligible(&a,t,cool){return Err(WorldError::Unavailable);}
-    consume(&mut p,Symbol::new(e,input),1)?;
+    let plan=crate::rules::client(e).breed_plan(&m,&a);
+    let (kind,_,_,_,cost,input)=terms(e,&m.kind)?;
+    if plan.cost!=cost||plan.input!=Symbol::new(e,input)||plan.mother.kind!=m.kind||plan.father.kind!=a.kind{return Err(WorldError::Unavailable);}
+    consume(&mut p,plan.input,1)?;
     p.coin=p.coin.checked_sub(cost).ok_or(WorldError::InsufficientCoin)?;record_spend(e,cost)?;
-    m.last_breed=t;a.last_breed=t;
-    p.breeding.set(m.kind.clone(),BreedingJob{mother,father,ready:t.checked_add(duration).ok_or(WorldError::Arithmetic)?});
+    p.breeding.set(Symbol::new(e,kind),BreedingJob{mother,father,ready:plan.ready});
+    let m=plan.mother;let a=plan.father;
     p.animals.set(ms,m);p.animals.set(fs,a);production::work(&mut p);save(e,o,&p);Ok(())
 }
 pub fn finish_breeding(e:&Env,o:&Address,k:Symbol)->Result<u32,WorldError>{

@@ -102,7 +102,7 @@ pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol
                 if action==CropAction::HarvestStraw&&item!=sym(e,"wheat"){return Err(WorldError::InvalidItem);}
                 if now<c.ready { return Err(WorldError::NotReady); }
                 let mut n=yield_base+u32::from(c.fertilized);
-                let care=environment(&c,soil,now,p.fences.iter().any(|(_,s)|s>0));
+                let care=crate::rules::client(e).field_env(&c,&soil,&p.fences.iter().any(|(_,s)|s>0));
                 if (now.saturating_sub(c.started)>=120&&care.moisture<25)||care.pests||care.disease||(soil<35&&!c.fertilized){n=n.saturating_sub(1).max(1);}
                 credit(&mut p,item.clone(),n)?;
                 if action==CropAction::HarvestStraw{give(e,&mut p,"straw",1)?;}
@@ -147,78 +147,34 @@ impl Animal {
     pub(crate) fn new(e:&Env,kind:&str)->Self{
         Self{male:false,mature_at:0,growth_feeds:0,last_breed:0,kind:sym(e,kind),ready:0,manure_ready:0,manure_amount:0,fed_until:0,watered_until:0,last_update:e.ledger().timestamp(),health:100,hunger:20,thirst:20,cleanliness:100,happiness:100,quality:100,sick:false}
     }
-    pub(crate) fn mature(&self,t:u64)->bool{self.mature_at==0||(t>=self.mature_at&&self.growth_feeds>=3)}
-    pub(crate) fn project(&mut self,now:u64){
-        let elapsed=now.saturating_sub(self.last_update);
-        let steps=(elapsed/300).min(288) as u32;
-        if steps==0{return;}
-        self.last_update=now-elapsed%300;
-        self.hunger=(self.hunger+steps*5).min(100);
-        self.thirst=(self.thirst+steps*7).min(100);
-        self.cleanliness=self.cleanliness.saturating_sub(steps*2);
-        if self.hunger>=75||self.thirst>=75||self.cleanliness<=30{
-            self.health=self.health.saturating_sub(steps*3);
-            self.happiness=self.happiness.saturating_sub(steps*2);
-        }
-        if self.health<=55||self.cleanliness<=20{self.sick=true;}
-        self.quality=(self.health+self.cleanliness+100-self.hunger+100-self.thirst)/4;
-    }
+
 }
 pub fn animal_action(e:&Env,owner:&Address,slot:u32,action:AnimalAction,feed:Symbol)->Result<Player,WorldError>{
     let mut p=active(e,owner,Some(Role::Rancher))?;
     let id=p.animal_nfts.get(slot).ok_or(WorldError::Unavailable)?;
     assets::require_owner(e,id,owner,assets::AssetClass::Animal)?;
     if assets::listed(e,id){return Err(WorldError::Unavailable);}
-    let mut a=p.animals.get(slot).ok_or(WorldError::Unavailable)?;
-    let now=e.ledger().timestamp();a.project(now);
+    let a=p.animals.get(slot).ok_or(WorldError::Unavailable)?;
     let cow=a.kind==sym(e,"cow");
+    let tired=p.energy<20||p.satiety<20||p.hydration<20;
+    let plan=crate::rules::client(e).animal_step(&a,&action,&feed,&crate::ranch::locked(&p,id),&tired);
+    // Only this authenticated World operation can apply these bounded effects.
     match action{
-        AnimalAction::Water=>{
-            if now<a.watered_until{return Err(WorldError::Cooldown);}
-            // Direct one-unit warehouse watering in starter port. Trough
-            // refill/installation is not yet ported.
-            if cow&&p.workshop.cow_water>0{p.workshop.cow_water-=1;}else if !cow&&p.workshop.hen_water>0{p.workshop.hen_water-=1;}else{take(e,&mut p,"water",1)?;}a.thirst=0;a.watered_until=deadline(now,300)?;
+        AnimalAction::Water=>{if cow&&p.workshop.cow_water>0{p.workshop.cow_water-=1;}else if !cow&&p.workshop.hen_water>0{p.workshop.hen_water-=1;}else{take(e,&mut p,"water",1)?;}}
+        AnimalAction::Feed=>{if !(1..=3).contains(&plan.input){return Err(WorldError::Unavailable);}consume(&mut p,feed,plan.input)?;}
+        AnimalAction::Collect|AnimalAction::Manure=>{
+            let n=plan.output;if !(1..=2).contains(&n){return Err(WorldError::Unavailable);}
+            let item=if action==AnimalAction::Collect{if cow{"milk"}else{"eggs"}}else if cow{"cowManure"}else{"henManure"};
+            give(e,&mut p,item,n)?;
+            if action==AnimalAction::Collect{crate::daily::produced(e,&mut p);ProductionCollected{owner:owner.clone(),item:sym(e,item),quantity:n}.publish(e);}
         }
-        AnimalAction::Feed=>{
-            if a.ready!=0||a.manure_ready!=0||a.sick||a.health<40||a.thirst>35||now>=a.watered_until||now<a.fed_until{return Err(WorldError::Unavailable);}
-            let (n,nutrition)=if cow{
-                if feed==sym(e,"cattleFeed"){(1,100)}else if feed==sym(e,"corn"){(2,100)}else if feed==sym(e,"grass")||feed==sym(e,"hay"){(2,90)}else if feed==sym(e,"straw"){(3,75)}else{return Err(WorldError::InvalidItem);}
-            }else if feed==sym(e,"poultryFeed")||feed==sym(e,"corn"){(1,100)}else if feed==sym(e,"wheat"){(2,85)}else{return Err(WorldError::InvalidItem);};
-            consume(&mut p,feed,n)?;
-            a.hunger=0;a.fed_until=deadline(now,120)?;
-            a.quality=(nutrition+a.health+a.cleanliness+100-a.thirst)/4;
-            let base=if cow{120}else{60};
-            if a.male||!a.mature(now)||crate::ranch::locked(&p,id){
-                if a.mature_at!=0&&a.growth_feeds<3{a.growth_feeds+=1;}
-            }else{a.ready=deadline(now,duration(&p,base+if nutrition<90{20}else{0}))?;}
-            a.manure_ready=deadline(now,30)?;a.manure_amount=if cow{2}else{1};a.cleanliness=a.cleanliness.saturating_sub(8);
-        }
-        AnimalAction::Collect=>{
-            if a.male||!a.mature(now)||a.ready==0||now<a.ready{return Err(WorldError::NotReady);}
-            let n=if a.sick||a.quality<60||a.health<55{1}else{2};
-            let item=if cow{"milk"}else{"eggs"};
-            give(e,&mut p,item,n)?;a.ready=0;
-            crate::daily::produced(e,&mut p);
-            ProductionCollected{owner:owner.clone(),item:sym(e,item),quantity:n}.publish(e);
-        }
-        AnimalAction::Manure=>{
-            if a.manure_ready==0||now<a.manure_ready{return Err(WorldError::NotReady);}
-            give(e,&mut p,if cow{"cowManure"}else{"henManure"},a.manure_amount)?;
-            a.manure_ready=0;a.manure_amount=0;a.cleanliness=(a.cleanliness+10).min(100);
-        }
-        AnimalAction::Clean=>{
-            if a.cleanliness>=100||a.manure_ready!=0{return Err(WorldError::Unavailable);}
-            a.cleanliness=100;
-        }
-        AnimalAction::Treat=>{
-            if !a.sick&&a.health>=100{return Err(WorldError::Unavailable);}
-            take(e,&mut p,"animalMedicine",1)?;a.sick=false;a.health=(a.health+35).min(100);
-        }
+        AnimalAction::Treat=>take(e,&mut p,"animalMedicine",1)?,
+        AnimalAction::Clean=>{}
     }
     work(&mut p);
     if action==AnimalAction::Collect{p.energy=(p.energy+assets::grade(e,id)).min(100);}
     if action==AnimalAction::Collect&&use_tool(e,&mut p,if cow{"milkBucket"}else{"eggBasket"}){p.energy=(p.energy+2).min(100);}
-    p.animals.set(slot,a);save(e,owner,&p);Ok(p)
+    p.animals.set(slot,plan.animal);save(e,owner,&p);Ok(p)
 }
 fn restore(value:&mut u32,next:&mut u64,amount:u32,interval:u64,now:u64)->Result<(),WorldError>{
     if *value>=100{return Ok(());}
@@ -255,16 +211,8 @@ pub enum Weather{Sunny,Rain,Drought,HeavyRain}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct FieldEnvironment{pub moisture:u32,pub fertility:u32,pub pests:bool,pub disease:bool}
-pub fn weather(t:u64)->Weather{match (t/900)%4{1=>Weather::Rain,2=>Weather::Drought,3=>Weather::HeavyRain,_=>Weather::Sunny}}
-fn moisture(w:&Weather)->i32{match w{Weather::Sunny=>55,Weather::Rain=>80,Weather::Drought=>25,Weather::HeavyRain=>95}}
-fn environment(c:&Crop,soil:u32,t:u64,fenced:bool)->FieldEnvironment{
-    let effective=t.min(c.ready).max(c.started);let w=weather(effective);
-    let elapsed=effective.saturating_sub(c.started).min(86400);let age=t.saturating_sub(c.started);
-    let m=(moisture(&weather(c.started))+moisture(&w))/2-(elapsed/60) as i32*2+if c.watered{35}else{0}+if c.irrigated{10}else{0};
-    FieldEnvironment{moisture:m.clamp(0,100) as u32,fertility:soil,pests:age>=120&&!c.sprayed&&!fenced&&(w==Weather::Sunny||w==Weather::Drought||t.saturating_sub(c.ready)>=300),disease:age>=120&&!c.treated&&w==Weather::HeavyRain}
-}
 pub fn field_environment(e:&Env,o:&Address,slot:u32)->Option<FieldEnvironment>{
     let p=crate::player::read(e,o)?;if p.role!=RoleState::Selected(Role::Farmer)||slot>0&&!p.land_nfts.contains_key(slot){return None;}
     let (c,soil)=if slot==0{(p.crop,p.soil)}else{(p.extra_crops.get(slot).unwrap_or(CropState::Empty),p.extra_soil.get(slot).unwrap_or(70))};
-    Some(match c{CropState::Empty=>FieldEnvironment{moisture:70,fertility:soil,pests:false,disease:false},CropState::Active(c)=>environment(&c,soil,e.ledger().timestamp(),p.fences.iter().any(|(_,s)|s>0))})
+    Some(match c{CropState::Empty=>FieldEnvironment{moisture:70,fertility:soil,pests:false,disease:false},CropState::Active(c)=>crate::rules::client(e).field_env(&c,&soil,&p.fences.iter().any(|(_,s)|s>0))})
 }

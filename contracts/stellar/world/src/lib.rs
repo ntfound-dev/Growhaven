@@ -35,13 +35,6 @@ pub struct StakeTerms {
 
 fn starter(env:&Env,role:Role)->Starter{rules::client(env).starter(&role)}
 
-fn stake_terms() -> StakeTerms {
-    StakeTerms { min_atomic: 10_000_000, max_atomic: 10_000_000_000,
-        lock_seconds: 604_800, warmup_seconds: 86_400, daily_energy: 3,
-        max_daily_coin: 1, normal_recycle_percent: 24, stake_recycle_percent: 1,
-        daily_ceiling: 100_000 }
-}
-
 mod player;
 mod production;
 mod economy;
@@ -145,7 +138,6 @@ impl World {
     pub fn split_colony(env:Env,owner:Address,id:u32,hive:u32)->Result<u32,WorldError>{apiary::split(&env,&owner,id,hive)}
     pub fn expand_land(env:Env,owner:Address)->Result<u32,WorldError>{estate::land(&env,&owner)}
     pub fn field_action(env:Env,owner:Address,slot:u32,action:CropAction,item:Symbol)->Result<(),WorldError>{production::field_action(&env,&owner,slot,action,item).map(|_| ())}
-    pub fn weather(env:Env)->(Weather,u64){let t=env.ledger().timestamp();(production::weather(t),(t/900+1)*900)}
     pub fn field_environment(env:Env,owner:Address,slot:u32)->Option<FieldEnvironment>{production::field_environment(&env,&owner,slot)}
     pub fn start_feed(env:Env,owner:Address,kind:Symbol,batches:u32)->Result<(),WorldError>{processing::feed(&env,&owner,kind,batches)}
     pub fn collect_feed(env:Env,owner:Address)->Result<(),WorldError>{processing::collect(&env,&owner,false)}
@@ -191,18 +183,6 @@ impl World {
     pub fn cafe_seats(env:Env,owner:Address)->u32{player::read(&env,&owner).map(|p|cafe::seats(&env,&p)).unwrap_or(0)}
     pub fn eat_meal(env:Env,owner:Address,item:Symbol)->Result<(),WorldError>{cafe::eat(&env,&owner,item).map(|_| ())}
     pub fn gather_kitchen_water(env:Env,owner:Address)->Result<(),WorldError>{cafe::gather_water(&env,&owner)}
-    pub fn initial_coin() -> u32 { 20 }
-    pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
-    pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }
-    pub fn emergency_food() -> (u32,u64,u32) { (15,60,20) }
-    pub fn stake_policy() -> StakeTerms { stake_terms() }
-    pub fn stake_eligible(amount: i128, started: u64, unlock: u64, now: u64) -> bool {
-        let t = stake_terms();
-        amount >= t.min_atomic && amount <= t.max_atomic && started > 0
-            && started.checked_add(t.lock_seconds) == Some(unlock)
-            && started.checked_add(t.warmup_seconds).is_some_and(|warmup| now >= warmup)
-            && now < unlock
-    }
     pub fn conversion_quote(env:Env,owner:Address,coins:u32)->Option<ConversionQuote>{conversion::quote(&env,&owner,coins)}
     pub fn convert_coin(env:Env,owner:Address,coins:u32,expected:i128,nonce:u64)->Result<i128,WorldError>{conversion::convert(&env,&owner,coins,expected,nonce)}
     pub fn stake_daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::stake_allocation(&env,day)}

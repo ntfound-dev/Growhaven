@@ -4,11 +4,13 @@ on:
     branches: [main]
     paths:
       - 'contracts/stellar/**'
+      - 'tools/tests/benchmarks/stellar/**'
       - 'packages/wallet/stellar/**'
       - '.github/workflows/stellar.yml'
   pull_request:
     paths:
       - 'contracts/stellar/**'
+      - 'tools/tests/benchmarks/stellar/**'
       - 'packages/wallet/stellar/**'
       - '.github/workflows/stellar.yml'
 permissions:

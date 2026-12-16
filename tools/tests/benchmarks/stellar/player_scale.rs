@@ -18,11 +18,14 @@ impl Totals{
         let cost=e.cost_estimate();
         let r=cost.resources();
         self.calls+=1;
-        self.cpu+=u128::from(r.instructions);
+        // SDK 26 exposes CPU and memory counters as signed i64; reject invalid negative values.
+        let cpu=u64::try_from(r.instructions).expect("nonnegative instruction count");
+        let mem=u64::try_from(r.mem_bytes).expect("nonnegative memory count");
+        self.cpu+=u128::from(cpu);
         self.writes+=u128::from(r.write_bytes);
         self.fee+=i128::from(cost.fee().total);
-        self.peak_cpu=self.peak_cpu.max(r.instructions);
-        self.peak_mem=self.peak_mem.max(r.mem_bytes);
+        self.peak_cpu=self.peak_cpu.max(cpu);
+        self.peak_mem=self.peak_mem.max(mem);
         self.peak_write_bytes=self.peak_write_bytes.max(r.write_bytes);
         self.peak_write_entries=self.peak_write_entries.max(r.write_entries);
     }

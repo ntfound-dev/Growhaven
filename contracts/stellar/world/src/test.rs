@@ -123,8 +123,8 @@ fn starter_production_four_roles_and_replay_guards(){
     assert!(c.try_crop_action(&farmer,&CropAction::Harvest,&wheat).is_err());
     c.animal_action(&rancher,&0,&AnimalAction::Collect,&feed);let p=c.player(&rancher).unwrap();assert_eq!(p.inventory.get(Symbol::new(&env,"eggs")),Some(2));
     c.animal_action(&rancher,&0,&AnimalAction::Manure,&feed);assert!(c.try_animal_action(&rancher,&0,&AnimalAction::Collect,&feed).is_err());
-    assert_eq!(c.collect_job(&chef,&0).inventory.get(bread),Some(1));
-    assert_eq!(c.collect_job(&craft,&0).inventory.get(parts),Some(3));
+    c.collect_job(&chef,&0);assert_eq!(c.player(&chef).unwrap().inventory.get(bread),Some(1));
+    c.collect_job(&craft,&0);assert_eq!(c.player(&craft).unwrap().inventory.get(parts),Some(3));
     assert_eq!(c.coin_outstanding(),80);
 }
 
@@ -148,8 +148,8 @@ fn npc_quotes_and_daily_accounting() {
     c.start_profession(&a,&Role::Chef);
     let eggs=Symbol::new(&env,"eggs");let wheat=Symbol::new(&env,"wheat");
     assert_eq!(c.npc_quote(&eggs),(15,13));
-    assert_eq!(c.npc_sell(&a,&eggs,&2,&13).coin,46);
-    assert_eq!(c.npc_buy(&a,&wheat,&2,&7).coin,32);
+    c.npc_sell(&a,&eggs,&2,&13);assert_eq!(c.player(&a).unwrap().coin,46);
+    c.npc_buy(&a,&wheat,&2,&7);assert_eq!(c.player(&a).unwrap().coin,32);
     let before=c.player(&a).unwrap();
     assert!(c.try_npc_buy(&a,&wheat,&1,&6).is_err());
     assert!(c.try_npc_sell(&a,&eggs,&3,&13).is_err());

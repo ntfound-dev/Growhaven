@@ -1,0 +1,40 @@
+# Architecture decision — Stellar World size
+
+Date: 2026-12-16. Scope: source dependency review at 7dcbef2, preceding verified optimized build at eb8cd2f. Internal engineering audit, not independent security certification.
+
+## Evidence
+
+- CI 49730098927: 42/42 native tests, optimized TGROW 36,979 bytes and World 165,609 bytes. World exceeds 131,072-byte local screen by 34,537 bytes (26.35% over limit; needs 20.85% reduction from that artifact).
+- CI 49730749364 failed compiling tests: four assertions still dereference Player from mutation methods now returning unit. Update these assertions to read state after successful mutation. No assertions removed. No new optimized size available yet.
+- Live RPC returned HTTP 403; live testnet limit unverified. See https://lab.stellar.org/network-limits and https://github.com/stellar/stellar-dev-skill/blob/main/skills/smart-contracts/SKILL.md. Cross-contract calls are not free and use separate storage contexts: https://developers.stellar.org/docs/learn/fundamentals/contract-development/contract-interactions/cross-contract.
+
+## Dependency audit
+
+| Boundary | Existing dependencies | Decision |
+|---|---|---|
+| World / player | Coin, locked Coin, inventory, reserved warehouse, character/profession, property, productive state | Keep authoritative. No public generic setter, debit/credit, mint or spend. |
+| Production and Assets | Crop, animal, hive, tool state, ownership, capacity, listing locks; transfer moves state | Keep together initially. Splitting here creates high-frequency cross-contract dependencies. |
+| Market, Cafe, Workshop | Two players, escrow, stock, tool durability, ranking/referral hooks | Keep transaction settlement with World. |
+| Ranking | AVL state and derived metrics; player::save sync, referral qualification; rank lookup currently reads player ID | First candidate to extract if bytecode still over limit. External state only receives validated scores from World. |
+| Daily | Spending checkpoint before Coin burn, conversion exclusion, stake eligibility, issue on claim | Do not move with ranking automatically. Must preserve atomic checkpoints and reward conservation. |
+| Social | Referral indexes/reviews plus cosmetic ownership and reward NFT mint | Do not move wholesale. Cosmetic and milestone NFTs are World assets. Separate referral-only state only if needed, with narrow hooks. |
+| Staking, conversion, checkout | Actual SEP-41 allowance/transfer, stake principal, conversion reserve, Coin debit, NFT delivery | Do not separate blindly; custody address changes and payment must remain atomic. Extract only after dedicated custody and rollback design. |
+| GROW | Standalone SEP-41, allocations/vesting, airdrop | Already independent. Preserve. |
+| Rules/catalog | Pure recipes, crops, prices, starter terms, pack catalog, nutrition effects | Secondary extraction candidate if rank separation insufficient. Avoid expensive external lookup in loops; read one bounded rule bundle per operation. Immutable, versioned canonical data; no mutable admin pricing shortcuts. |
+
+## Selected architecture and staged implementation
+
+1. Fix regression, get optimized code/spec section breakdown with the slim mutation ABI. Do not commit an unverified size estimate.
+2. If still over 128 KiB, prototype a separate Ranking contract. World remains the sole authority for economic and productive state. Rank accepts only authenticated World-originated score updates with immutable World binding; no public self-awarded points. Public reads and closed-week finalization remain available. Derive rank identity from validated immutable player ID. Compare World/Rank WASM and full transaction resource cost. Avoid writes if metrics are unchanged; bounded pagination. No callbacks into World from rank writes.
+3. If still over, prototype one immutable Rules contract with typed bounded getters and canonical parity tests; never use a raw generic storage RPC or delegate arbitrary execution. Measure before deciding whether to keep it. Keep GROW independent. Target <= 120 KiB per artifact for headroom (engineering target, not network rule); limit check is per artifact. The final number of deployed contracts is evidence-driven, not fixed in advance.
+4. Only if needed, split settlement/referral with explicit custody owner, exact quotes, fixed counterparties, atomic transaction failure and replay protection. Never leave partially committed Coin/stock/NFT state or rely on an off-chain compensation process.
+
+## Cross-contract trust and deployment gates
+
+- Constructor-bound immutable addresses and interface versions. Resolve mutual binding without a public first-caller takeover, e.g. deterministic addresses or one-time authorized deployment factory; prove initialization cannot be hijacked. Do not add an unrestricted owner/admin to write player state or leaderboard points.
+- World contract authorization required on rank writes; user authorization remains required at World entrypoints. Test wrong World, fake signer, direct attacker invocation, unauthorized score, wrong player ID and wrong endpoint. Use real contracts in integration tests, not only mock_all_auths.
+- Any dependent contract failure must revert the whole transaction, including Coin, token transfer, NFT, stock and rankings; don't catch and ignore failure. Validate replay and expired quote; account for invocation depth/footprint.
+- Baseline parity: retain all four roles, 12 paid packs, existing tests, referral qualification, nine ranks, staking/quest/escrow invariants. Compare before/after state and failure cases. Add max populated player and large ranking resource cases.
+- Record optimized WASM SHA-256, sizes, ABI, pinned dependency lock, protocol version and RPC simulation results. No deployment until network identity and actual limits verified. Testnet only, no Gno change.
+
+Decision: no gameplay or custody split in this audit commit. Fix CI and measure first; ranking is the lowest-coupling extraction candidate, not yet implemented. Final layout may be World + GROW + Ranking (+ Rules if necessary). The four-contract proposal including Settlement/Progression was provisional and is superseded by this dependency review.

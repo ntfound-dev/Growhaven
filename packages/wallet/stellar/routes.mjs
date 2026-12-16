@@ -1,3 +1,4 @@
+import { resolveWorldCommand, normalizeWorldResult } from './commands.mjs';
 // Stellar ABI routing, no dependency on the Gno adapter or wallet provider.
 const ROUTES = {
   "initial_coin": {"domain":"rules","method":"initial_coin"},
@@ -95,7 +96,8 @@ export function resolveStellarCall(contracts, operation, args = []) {
   const route = Object.hasOwn(stellarRoutes, operation) ? stellarRoutes[operation] : {domain:'world',method:operation};
   const contract = contracts?.[route.domain];
   if (typeof contract !== 'string' || !/^C[A-Z2-7]{55}$/.test(contract)) throw new TypeError('Missing contract ID: ' + route.domain);
-  return {contract, method:route.method, args:[...args]};
+  const command = route.domain === 'world' ? resolveWorldCommand(operation,args) : null;
+  return command ? {contract,...command} : {contract, method:route.method, args:[...args]};
 }
 
 // Raw cosmetic_pack returns [mask, price, items], not the old World struct.
@@ -104,5 +106,5 @@ export function normalizeStellarResult(operation, value) {
     if (!Array.isArray(value) || value.length !== 3) throw new TypeError('Invalid cosmetic pack');
     return {price:value[1],items:value[2]};
   }
-  return value;
+  return normalizeWorldResult(operation,value);
 }

@@ -4,10 +4,12 @@ on:
     branches: [main]
     paths:
       - 'contracts/stellar/**'
+      - 'packages/wallet/stellar/**'
       - '.github/workflows/stellar.yml'
   pull_request:
     paths:
       - 'contracts/stellar/**'
+      - 'packages/wallet/stellar/**'
       - '.github/workflows/stellar.yml'
 permissions:
   contents: read
@@ -26,6 +28,8 @@ jobs:
           if cargo tree --manifest-path contracts/stellar/Cargo.toml --workspace | grep -F 'ed25519-dalek v3.0.0'; then
             cargo update --manifest-path contracts/stellar/Cargo.toml -p ed25519-dalek@3.0.0 --precise 2.2.0
           fi
+      - name: Verify Stellar command routes
+        run: node contracts/stellar/tools/command_routes.test.mjs
       - name: Native contract tests
         run: |
           set -o pipefail

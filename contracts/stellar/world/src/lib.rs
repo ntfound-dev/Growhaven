@@ -71,7 +71,7 @@ mod estate;
 mod ranch;
 mod apiary;
 pub use apiary::{Apiary, Colony, BeeAction};
-pub use ranch::RanchTier;
+pub use ranch::{RanchTier,BreedingJob};
 pub use cafe::{Cafe, CafeTicket};
 pub use equipment::EquipmentRecipe;
 pub use assets::{AssetClass, AssetInfo, Listing};
@@ -151,6 +151,10 @@ impl World {
     pub fn unassign_colony(env:Env,owner:Address,id:u32)->Result<(),WorldError>{apiary::unassign(&env,&owner,id)}
     pub fn apiary_water(env:Env,owner:Address,quantity:u32)->Result<(),WorldError>{apiary::water(&env,&owner,quantity)}
     pub fn bee_action(env:Env,owner:Address,id:u32,action:BeeAction)->Result<(),WorldError>{apiary::act(&env,&owner,id,action)}
+    pub fn buy_breeding_male(env:Env,owner:Address,kind:Symbol)->Result<u32,WorldError>{ranch::buy_male(&env,&owner,kind)}
+    pub fn start_breeding(env:Env,owner:Address,mother:u32,father:u32)->Result<(),WorldError>{ranch::start_breeding(&env,&owner,mother,father)}
+    pub fn finish_breeding(env:Env,owner:Address,kind:Symbol)->Result<u32,WorldError>{ranch::finish_breeding(&env,&owner,kind)}
+    pub fn split_colony(env:Env,owner:Address,id:u32,hive:u32)->Result<u32,WorldError>{apiary::split(&env,&owner,id,hive)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

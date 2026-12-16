@@ -28,6 +28,7 @@ pub struct Recipe { pub role: Role, pub seconds: u64, pub tool: Symbol, pub inpu
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Animal {
+    pub male:bool,pub mature_at:u64,pub growth_feeds:u32,pub last_breed:u64,
     pub kind: Symbol, pub ready: u64, pub manure_ready: u64, pub manure_amount: u32,
     pub fed_until: u64, pub watered_until: u64, pub last_update: u64,
     pub health: u32, pub hunger: u32, pub thirst: u32, pub cleanliness: u32,
@@ -183,9 +184,10 @@ pub fn collect_job(e:&Env,owner:&Address,slot:u32)->Result<Player,WorldError>{
 }
 impl Animal {
     pub(crate) fn new(e:&Env,kind:&str)->Self{
-        Self{kind:sym(e,kind),ready:0,manure_ready:0,manure_amount:0,fed_until:0,watered_until:0,last_update:e.ledger().timestamp(),health:100,hunger:20,thirst:20,cleanliness:100,happiness:100,quality:100,sick:false}
+        Self{male:false,mature_at:0,growth_feeds:0,last_breed:0,kind:sym(e,kind),ready:0,manure_ready:0,manure_amount:0,fed_until:0,watered_until:0,last_update:e.ledger().timestamp(),health:100,hunger:20,thirst:20,cleanliness:100,happiness:100,quality:100,sick:false}
     }
-    fn project(&mut self,now:u64){
+    pub(crate) fn mature(&self,t:u64)->bool{self.mature_at==0||(t>=self.mature_at&&self.growth_feeds>=3)}
+    pub(crate) fn project(&mut self,now:u64){
         let elapsed=now.saturating_sub(self.last_update);
         let steps=(elapsed/300).min(288) as u32;
         if steps==0{return;}
@@ -225,11 +227,13 @@ pub fn animal_action(e:&Env,owner:&Address,slot:u32,action:AnimalAction,feed:Sym
             a.hunger=0;a.fed_until=deadline(now,120)?;
             a.quality=(nutrition+a.health+a.cleanliness+100-a.thirst)/4;
             let base=if cow{120}else{60};
-            a.ready=deadline(now,duration(&p,base+if nutrition<90{20}else{0}))?;
+            if a.male||!a.mature(now)||crate::ranch::locked(&p,id){
+                if a.mature_at!=0&&a.growth_feeds<3{a.growth_feeds+=1;}
+            }else{a.ready=deadline(now,duration(&p,base+if nutrition<90{20}else{0}))?;}
             a.manure_ready=deadline(now,30)?;a.manure_amount=if cow{2}else{1};a.cleanliness=a.cleanliness.saturating_sub(8);
         }
         AnimalAction::Collect=>{
-            if a.ready==0||now<a.ready{return Err(WorldError::NotReady);}
+            if a.male||!a.mature(now)||a.ready==0||now<a.ready{return Err(WorldError::NotReady);}
             let n=if a.sick||a.quality<60||a.health<55{1}else{2};
             let item=if cow{"milk"}else{"eggs"};
             give(e,&mut p,item,n)?;a.ready=0;

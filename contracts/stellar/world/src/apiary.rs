@@ -6,7 +6,7 @@ use soroban_sdk::{contracttype,contractevent,Address,Env,Map,Symbol};
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct Colony{
     pub hive:u32,pub ready:u64,pub wax_ready:bool,pub watered_until:u64,pub last_update:u64,
-    pub last_smoke:u64,pub last_treatment:u64,pub last_supplement:u64,pub last_queen:u64,
+    pub last_split:u64,pub last_smoke:u64,pub last_treatment:u64,pub last_supplement:u64,pub last_queen:u64,
     pub health:u32,pub population:u32,pub hunger:u32,pub thirst:u32,pub cleanliness:u32,pub strength:u32,pub quality:u32,pub sick:bool,
 }
 #[contracttype]
@@ -26,7 +26,7 @@ fn take(e:&Env,p:&mut Player,n:&str,qty:u32)->Result<(),WorldError>{consume(p,sy
 fn give(e:&Env,p:&mut Player,n:&str,qty:u32)->Result<(),WorldError>{credit(p,sym(e,n),qty)}
 fn cap(e:&Env,p:&Player)->u32{ranch::capacity(e,p,&sym(e,"beeColony"))}
 impl Colony{
-    fn new()->Self{Self{hive:0,ready:0,wax_ready:false,watered_until:0,last_update:0,last_smoke:0,last_treatment:0,last_supplement:0,last_queen:0,health:100,population:1000,hunger:20,thirst:20,cleanliness:100,strength:100,quality:100,sick:false}}
+    fn new()->Self{Self{hive:0,ready:0,wax_ready:false,watered_until:0,last_update:0,last_split:0,last_smoke:0,last_treatment:0,last_supplement:0,last_queen:0,health:100,population:1000,hunger:20,thirst:20,cleanliness:100,strength:100,quality:100,sick:false}}
     fn project(&mut self,t:u64){
         if self.hive==0{return;}let elapsed=t.saturating_sub(self.last_update);let steps=(elapsed/300).min(288) as u32;
         if steps==0{return;}self.last_update=t-elapsed%300;
@@ -103,4 +103,19 @@ pub fn act(e:&Env,o:&Address,id:u32,action:BeeAction)->Result<(),WorldError>{
         BeeAction::Queen=>{if c.ready!=0||c.wax_ready||c.sick||c.health<50||cooling(c.last_queen,t,604800){return Err(WorldError::Unavailable);}take(e,&mut p,"sugarSyrup",2)?;take(e,&mut p,"flower",1)?;pay(e,&mut p,8)?;c.last_queen=t;c.strength=(c.strength+25).min(100);}
     }
     production::work(&mut p);p.apiary.colonies.set(id,c);save(e,o,&p);Ok(())
+}
+
+pub fn split(e:&Env,o:&Address,id:u32,hive:u32)->Result<u32,WorldError>{
+    let mut p=active(e,o,Some(Role::Rancher))?;let mut c=owned(e,&p,o,id)?;
+    assets::require_owner(e,hive,o,AssetClass::Hive)?;
+    let t=e.ledger().timestamp();c.project(t);
+    if c.hive==0||p.apiary.hives.get(c.hive)!=Some(id)||p.apiary.hives.get(hive)!=Some(0)
+        ||c.ready!=0||c.wax_ready||c.sick||c.health<80||c.strength<80||c.population<1600
+        ||c.hunger>35||c.thirst>35||cooling(c.last_split,t,604800)||p.apiary.colonies.len()>=cap(e,&p){return Err(WorldError::Unavailable);}
+    take(e,&mut p,"sugarSyrup",2)?;pay(e,&mut p,10)?;
+    let child=assets::mint(e,o,AssetClass::Colony,sym(e,"beeColony"))?;
+    let population=c.population/2;c.population-=population;c.last_split=t;c.strength=c.strength.saturating_sub(15);
+    let mut offspring=Colony::new();offspring.hive=hive;offspring.last_update=t;offspring.last_split=t;offspring.health=c.health;offspring.population=population;offspring.strength=70;offspring.quality=80;
+    p.apiary.colonies.set(id,c);p.apiary.colonies.set(child,offspring);p.apiary.hives.set(hive,child);
+    production::work(&mut p);save(e,o,&p);Ok(child)
 }

@@ -339,3 +339,29 @@ fn apiary_nfts_and_species_capacity(){
     c.unassign_colony(&ranch,&colony);
     assert_eq!(c.coin_issued(),66);assert_eq!(c.coin_spent(),43);assert_eq!(c.coin_outstanding(),23);
 }
+
+#[test]
+fn breeding_reserves_capacity_and_mints_only_after_incubation(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);c.create_character(&a,&String::from_str(&e,"BreedRanch"),&Gender::Female);c.start_profession(&a,&Role::Rancher);
+    let hen=Symbol::new(&e,"hen");let feed=Symbol::new(&e,"poultryFeed");let eggs=Symbol::new(&e,"eggs");
+    let mother=c.player(&a).unwrap().animal_nfts.get(0).unwrap();
+    let father=c.buy_breeding_male(&a,&hen);
+    c.animal_action(&a,&0,&AnimalAction::Water,&feed);c.animal_action(&a,&0,&AnimalAction::Feed,&feed);
+    e.ledger().set_timestamp(1060);c.animal_action(&a,&0,&AnimalAction::Collect,&feed);c.animal_action(&a,&0,&AnimalAction::Manure,&feed);
+    c.npc_sell(&a,&eggs,&1,&13);
+    c.start_breeding(&a,&mother,&father);
+    assert!(c.try_list_nft(&a,&mother,&5,&60).is_err());
+    assert!(c.try_buy_animal(&a,&hen).is_err());
+    assert!(c.try_finish_breeding(&a,&hen).is_err());
+    e.ledger().set_timestamp(4660);let child=c.finish_breeding(&a,&hen);
+    assert_eq!(c.owner_of(&child),a);
+    let p=c.player(&a).unwrap();let slot=p.animal_nfts.iter().find(|(_,id)|*id==child).unwrap().0;
+    let state=p.animals.get(slot).unwrap();assert_eq!(state.mature_at,91060);assert_eq!(state.growth_feeds,0);
+    assert!(p.breeding.is_empty());assert!(c.try_finish_breeding(&a,&hen).is_err());
+    c.animal_action(&a,&slot,&AnimalAction::Water,&feed);c.animal_action(&a,&slot,&AnimalAction::Feed,&feed);
+    assert_eq!(c.player(&a).unwrap().animals.get(slot).unwrap().ready,0);
+    assert_eq!(c.coin_outstanding(),15);
+}

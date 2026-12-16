@@ -38,6 +38,7 @@ pub struct Player {
     pub facility_slots: u32,
     pub expansions: Map<u32,u32>,
     pub cafe: crate::cafe::Cafe,
+    pub breeding: Map<Symbol,crate::ranch::BreedingJob>,
     pub ranch_tiers: Map<Symbol,crate::ranch::RanchTier>,
     pub apiary: crate::apiary::Apiary,
     pub locked_coin: u32,
@@ -168,7 +169,7 @@ pub fn create(e: &Env, owner: &Address, username: String, gender: Gender) -> Res
     let character_nft = assets::mint(e, owner, AssetClass::Character, Symbol::new(e,"character"))?;
     let p = Player {
         id, username, gender, role: RoleState::Unselected, starter: StarterState::Unclaimed, property_id: 0, coin: 0,
-        warehouse: 48, facility_slots: 0, expansions: Map::new(e), cafe: crate::cafe::Cafe::new(e), ranch_tiers: Map::new(e), apiary: crate::apiary::Apiary::new(e),
+        warehouse: 48, facility_slots: 0, expansions: Map::new(e), cafe: crate::cafe::Cafe::new(e), breeding: Map::new(e), ranch_tiers: Map::new(e), apiary: crate::apiary::Apiary::new(e),
         character_nft, property_nft: 0, tool_nfts: Map::new(e), animal_nfts: Map::new(e),
         locked_coin: 0, order_reserved: 0, barter_locked: 0, open_orders: 0, accepted_orders: 0, open_barters: 0,
         inventory: Map::new(e), tool_charges: Map::new(e),

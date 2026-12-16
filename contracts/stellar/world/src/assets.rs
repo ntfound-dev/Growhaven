@@ -68,7 +68,7 @@ fn idle_asset(e:&Env,p:&Player,id:u32,a:&AssetInfo)->Result<(),WorldError>{
         AssetClass::Animal=>{
             let slot=p.animal_nfts.iter().find(|(_,tid)|*tid==id).map(|(slot,_)|slot).ok_or(WorldError::Unavailable)?;
             let state=p.animals.get(slot).ok_or(WorldError::Unavailable)?;
-            if state.kind!=a.kind||state.ready!=0||state.manure_ready!=0{return Err(WorldError::Unavailable);}
+            if crate::ranch::locked(p,id)||state.kind!=a.kind||state.ready!=0||state.manure_ready!=0{return Err(WorldError::Unavailable);}
         }
         _=>return Err(WorldError::Unavailable),
     }Ok(())

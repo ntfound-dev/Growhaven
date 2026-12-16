@@ -12,10 +12,10 @@ Soroban candidate implementation of the Growhaven game economy. Gno is maintaine
 ```sh
 cargo test --manifest-path contracts/stellar/Cargo.toml --workspace
 cd contracts/stellar
-stellar contract build --locked
+stellar contract build --locked --optimize=true
 ```
 
-CI resolves the compatible dependency lock before testing and building. A committed reproducible lockfile, resource simulations and testnet deployment are still required. Last verified baseline: commit 4dc22ee, Stellar run 49718619916, 37 native tests passed (6 GROW, 31 World), 42,057-byte GROW WASM and 188,341-byte World WASM. Stage-two invariant tests await CI.
+CI resolves the compatible dependency lock before testing and building. A committed reproducible lockfile, resource simulations and testnet deployment are still required. Last verified baseline: commit dde15c2, Stellar run 49726095092, 41 native tests passed (6 GROW, 35 World), 42,057-byte GROW WASM and 189,782-byte World WASM. The AVL and twelve-pack matrix both passed. Stage-four CI pending.
 
 ## Constructor and release gates
 
@@ -28,3 +28,5 @@ Character and primary profession permanent; starter title locked. Coin issuance,
 See [audit baseline](AUDIT.md) for remaining gates. These are candidate contracts, not audited production contracts.
 
 Productive checkout preflight: query `productive_capacity(owner, pack)` before approval; a nonzero shortfall means existing warehouse space must be freed or upgraded. The read only checks stock capacity, not full NFT eligibility or payment authorization. No automatic charge or warehouse expansion. See audit stage three for the full catalog matrix.
+
+Build artifacts include native resource samples, exact WASM bytes and SHA-256 in `build-report.json`. The 128 KiB local screen is conservative, not a live protocol assertion. To fail closed on oversized files before any deployment, run `python3 tools/preflight.py target/wasm32v1-none/release/grow_stellar.wasm target/wasm32v1-none/release/growhaven_stellar.wasm --report build-report.json --strict`. Even a passing screen is not network validation. Native resource samples omit WASM runtime overhead; testnet RPC simulation remains required. No automatic deployment.

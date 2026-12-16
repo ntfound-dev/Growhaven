@@ -27,7 +27,9 @@ jobs:
             cargo update --manifest-path contracts/stellar/Cargo.toml -p ed25519-dalek@3.0.0 --precise 2.2.0
           fi
       - name: Native contract tests
-        run: cargo test --locked --manifest-path contracts/stellar/Cargo.toml --workspace
+        run: |
+          set -o pipefail
+          cargo test --locked --manifest-path contracts/stellar/Cargo.toml --workspace -- --nocapture 2>&1 | tee stellar-native-tests.log
       - name: Install verified Stellar CLI 26
         run: |
           curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz
@@ -39,12 +41,26 @@ jobs:
         working-directory: contracts/stellar
         run: |
           stellar --version
-          stellar contract build --locked
+          stellar contract build --locked --optimize=true
+      - name: Record artifact sizes and deployment preflight
+        working-directory: contracts/stellar
+        run: |
+          python3 tools/preflight.py target/wasm32v1-none/release/grow_stellar.wasm target/wasm32v1-none/release/growhaven_stellar.wasm --report build-report.json
+          cat build-report.json
+          {
+            echo '### Stellar WASM preflight'
+            echo 'Conservative local screening (128 KiB); actual network limits and RPC simulation still required.'
+            echo '\`\`\`json'
+            cat build-report.json
+            echo '\`\`\`'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: stellar-contract-build
           path: |
+            stellar-native-tests.log
+            contracts/stellar/build-report.json
             contracts/stellar/Cargo.lock
             contracts/stellar/target/wasm32v1-none/release/*.wasm
           if-no-files-found: error

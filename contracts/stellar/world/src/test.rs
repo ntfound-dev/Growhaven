@@ -819,3 +819,41 @@ fn all_productive_packs_capacity_and_atomic_rollback(){
         assert_eq!(c.coin_outstanding(),20);assert_eq!(grow.total_supply(),100_000_000_000_000);
     }
 }
+
+#[test]
+fn native_resource_sample_four_professions(){
+    extern crate std;
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=e.register(World,(StakeConfig::Disabled,ReviewConfig::Disabled));let c=WorldClient::new(&e,&id);
+    let roles=[Role::Farmer,Role::Rancher,Role::Chef,Role::Craftsman];
+    let names=["ResourceFarm","ResourceRanch","ResourceChef","ResourceCraft"];
+    let mut owners=Vec::new(&e);
+    for (i,role) in roles.iter().enumerate(){
+        let a=Address::generate(&e);
+        c.create_character(&a,&String::from_str(&e,names[i]),&Gender::Female);
+        std::println!("RESOURCE native create {:?}: {:?}",role,e.cost_estimate().resources());
+        c.start_profession(&a,role);
+        std::println!("RESOURCE native starter {:?}: {:?}",role,e.cost_estimate().resources());
+        owners.push_back(a);
+    }
+    let farmer=owners.get(0).unwrap();let ranch=owners.get(1).unwrap();let chef=owners.get(2).unwrap();let craft=owners.get(3).unwrap();
+    let wheat=Symbol::new(&e,"wheat");let feed=Symbol::new(&e,"poultryFeed");let bread=Symbol::new(&e,"bread");let parts=Symbol::new(&e,"parts");
+    c.crop_action(&farmer,&CropAction::Plant,&wheat);
+    std::println!("RESOURCE native plant: {:?}",e.cost_estimate().resources());
+    c.animal_action(&ranch,&0,&AnimalAction::Water,&feed);
+    c.animal_action(&ranch,&0,&AnimalAction::Feed,&feed);
+    std::println!("RESOURCE native feed: {:?}",e.cost_estimate().resources());
+    c.start_job(&chef,&0,&bread);std::println!("RESOURCE native chef start: {:?}",e.cost_estimate().resources());
+    c.start_job(&craft,&0,&parts);std::println!("RESOURCE native craft start: {:?}",e.cost_estimate().resources());
+    e.ledger().set_timestamp(1100);
+    c.crop_action(&farmer,&CropAction::Harvest,&wheat);std::println!("RESOURCE native harvest: {:?}",e.cost_estimate().resources());
+    c.animal_action(&ranch,&0,&AnimalAction::Collect,&feed);std::println!("RESOURCE native collect eggs: {:?}",e.cost_estimate().resources());
+    c.collect_job(&chef,&0);std::println!("RESOURCE native collect chef: {:?}",e.cost_estimate().resources());
+    c.collect_job(&craft,&0);std::println!("RESOURCE native collect craftsman: {:?}",e.cost_estimate().resources());
+    let order=c.create_order(&chef,&wheat,&1,&2,&60,&false);
+    std::println!("RESOURCE native create order: {:?}",e.cost_estimate().resources());
+    c.accept_order(&farmer,&order);c.deliver_order(&farmer,&order);
+    std::println!("RESOURCE native settle order: {:?}",e.cost_estimate().resources());
+    assert_eq!(c.coin_outstanding(),80);
+}

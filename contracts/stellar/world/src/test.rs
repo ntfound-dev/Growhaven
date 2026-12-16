@@ -891,7 +891,20 @@ fn ranking_binding_and_world_only_updates(){
 fn immutable_rules_catalog_matches_world_facade(){
     let e=Env::default();let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);
     let c=WorldClient::new(&e,&id);let rules=c.rules_contract();let r=growhaven_rules::RulesClient::new(&e,&rules);
-    assert_eq!(r.version(),1);
+    assert_eq!(r.version(),2);
+    for (pack,bit,price,count) in [("villageStyle",1,5_000_000,3),("adventurer",2,15_000_000,6),("founder",4,30_000_000,9)]{
+        let k=Symbol::new(&e,pack);
+        let (b,p,items)=r.cosmetic_pack(&k).unwrap();
+        assert_eq!((b,p,items.len()),(bit,price,count));
+        let facade=c.cosmetic_pack(&k).unwrap();
+        assert_eq!(facade.price,p);assert_eq!(facade.items.len(),count);
+        for (x,y) in facade.items.iter().zip(items.iter()){assert_eq!(x,y);}
+    }
+    for (kind,slot) in [("founderHair",0),("strawHat",1),("villageShirt",2),("villageBottom",3),("founderBoots",4),("founderBadge",5)]{
+        let k=Symbol::new(&e,kind);assert_eq!(r.cosmetic_slot(&k),Some(slot));assert_eq!(c.cosmetic_slot(&k),Some(slot));
+    }
+    let unknown=Symbol::new(&e,"unknown");
+    assert!(r.cosmetic_pack(&unknown).is_none());assert!(r.cosmetic_slot(&unknown).is_none());
     for item in ["wheat","corn","vegetables","eggs","milk","fertilizer","bread","breakfast","soup","tomato","coffeeSeed"]{
         let k=Symbol::new(&e,item);assert_eq!(e.as_contract(&id,||crate::economy::quote(&e,&k)),r.quote(&k));
     }

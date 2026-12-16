@@ -45,21 +45,10 @@ pub fn history(e:&Env,o:&Address,cursor:u32,limit:u32)->Result<ReferralPage,Worl
     Ok(ReferralPage{total:r.invited,next:if end==r.invited{0}else{end},children})
 }
 fn sym(e:&Env,s:&str)->Symbol{Symbol::new(e,s)}
-pub fn slot(e:&Env,k:&Symbol)->Option<u32>{
-    for (i,kinds) in [
-        &["founderHair"][..],&["strawHat","adventurerHat","founderHat"][..],
-        &["villageShirt","adventurerJacket","founderJacket"][..],&["villageBottom","adventurerTrousers","founderBottom"][..],
-        &["adventurerBoots","founderBoots"][..],&["adventurerBackpack","adventurerGlasses","founderBackpack","founderGlasses","founderBadge","founderCape"][..]
-    ].iter().enumerate(){if kinds.iter().any(|n|*k==sym(e,n)){return Some(i as u32);}}None
-}
-fn terms(e:&Env,k:&Symbol)->Option<(u32,i128,&'static[&'static str])>{
-    if *k==sym(e,"villageStyle"){Some((1,5_000_000,&["villageShirt","villageBottom","strawHat"]))}
-    else if *k==sym(e,"adventurer"){Some((2,15_000_000,&["adventurerJacket","adventurerTrousers","adventurerBoots","adventurerHat","adventurerBackpack","adventurerGlasses"]))}
-    else if *k==sym(e,"founder"){Some((4,30_000_000,&["founderJacket","founderBottom","founderBoots","founderHat","founderBackpack","founderGlasses","founderHair","founderBadge","founderCape"]))}
-    else{None}
-}
+pub fn slot(e:&Env,k:&Symbol)->Option<u32>{crate::rules::client(e).cosmetic_slot(k)}
 pub fn pack(e:&Env,k:&Symbol)->Option<CosmeticPack>{
-    let (_,price,names)=terms(e,k)?;let mut items=Vec::new(e);for n in names{items.push_back(sym(e,n));}Some(CosmeticPack{price,items})
+    let (_,price,items)=crate::rules::client(e).cosmetic_pack(k)?;
+    Some(CosmeticPack{price,items})
 }
 pub fn wardrobe(e:&Env,o:&Address)->Wardrobe{get(e,&Key::SocialWardrobe(o.clone())).unwrap_or(Wardrobe{items:Map::new(e),equipped:Map::new(e),pack_mask:0})}
 fn save(e:&Env,o:&Address,w:&Wardrobe){set(e,&Key::SocialWardrobe(o.clone()),w);}
@@ -71,9 +60,9 @@ fn character(e:&Env,o:&Address)->Result<(),WorldError>{
 // the buyer atomically. No callable contract entry point to this helper.
 #[allow(dead_code)]
 pub(crate) fn mint_pack(e:&Env,o:&Address,k:&Symbol)->Result<(),WorldError>{
-    character(e,o)?;let (bit,_,names)=terms(e,k).ok_or(WorldError::InvalidItem)?;
-    let mut w=wardrobe(e,o);if w.pack_mask&bit!=0||w.items.len()+names.len() as u32>64{return Err(WorldError::Unavailable);}
-    for n in names{let kind=sym(e,n);let id=assets::mint(e,o,AssetClass::Cosmetic,kind.clone())?;w.items.set(id,kind);}
+    character(e,o)?;let (bit,_,names)=crate::rules::client(e).cosmetic_pack(k).ok_or(WorldError::InvalidItem)?;
+    let mut w=wardrobe(e,o);if w.pack_mask&bit!=0||w.items.len()+names.len()>64{return Err(WorldError::Unavailable);}
+    for kind in names.iter(){let id=assets::mint(e,o,AssetClass::Cosmetic,kind.clone())?;w.items.set(id,kind);}
     w.pack_mask|=bit;save(e,o,&w);Ok(())
 }
 pub fn equip(e:&Env,o:&Address,id:u32)->Result<(),WorldError>{

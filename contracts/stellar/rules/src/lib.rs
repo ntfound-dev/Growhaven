@@ -241,11 +241,31 @@ pub fn pack(e:&Env,k:&Symbol)->Option<ProductivePack>{
     }None
 }
 
+fn cosmetic_slot(e:&Env,k:&Symbol)->Option<u32>{
+    for (i,kinds) in [
+        &["founderHair"][..],&["strawHat","adventurerHat","founderHat"][..],
+        &["villageShirt","adventurerJacket","founderJacket"][..],&["villageBottom","adventurerTrousers","founderBottom"][..],
+        &["adventurerBoots","founderBoots"][..],&["adventurerBackpack","adventurerGlasses","founderBackpack","founderGlasses","founderBadge","founderCape"][..]
+    ].iter().enumerate(){if kinds.iter().any(|n|*k==sym(e,n)){return Some(i as u32);}}None
+}
+fn cosmetic_terms(e:&Env,k:&Symbol)->Option<(u32,i128,&'static[&'static str])>{
+    if *k==sym(e,"villageStyle"){Some((1,5_000_000,&["villageShirt","villageBottom","strawHat"]))}
+    else if *k==sym(e,"adventurer"){Some((2,15_000_000,&["adventurerJacket","adventurerTrousers","adventurerBoots","adventurerHat","adventurerBackpack","adventurerGlasses"]))}
+    else if *k==sym(e,"founder"){Some((4,30_000_000,&["founderJacket","founderBottom","founderBoots","founderHat","founderBackpack","founderGlasses","founderHair","founderBadge","founderCape"]))}
+    else{None}
+}
+fn cosmetic_pack(e:&Env,k:&Symbol)->Option<(u32,i128,Vec<Symbol>)>{
+    let (bit,price,names)=cosmetic_terms(e,k)?;
+    Some((bit,price,symbols(e,names)))
+}
+
 #[contract]
 pub struct Rules;
 #[contractimpl]
 impl Rules{
-    pub fn version(_e:Env)->u32{1}
+    pub fn version(_e:Env)->u32{2}
+    pub fn cosmetic_slot(e:Env,item:Symbol)->Option<u32>{cosmetic_slot(&e,&item)}
+    pub fn cosmetic_pack(e:Env,item:Symbol)->Option<(u32,i128,Vec<Symbol>)>{cosmetic_pack(&e,&item)}
     pub fn starter(e:Env,role:Role)->Starter{starter(&e,role)}
     pub fn crop(e:Env,item:Symbol)->Option<(Symbol,u64,u32)>{crop_terms(&e,&item)}
     pub fn recipe(e:Env,item:Symbol)->Option<Recipe>{recipe(&e,&item)}

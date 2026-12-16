@@ -1,9 +1,11 @@
-//! Typed client to constructor-bound, immutable version-1 Rules.
+//! Typed client to constructor-bound, immutable version-2 Rules.
 use crate::{Role,Starter,Recipe,EquipmentRecipe,ProductivePack,WorldError};
-use soroban_sdk::{contractclient,contracttype,Address,Env,Symbol};
+use soroban_sdk::{contractclient,contracttype,Address,Env,Symbol,Vec};
 #[contractclient(name="RulesClient")]
 pub trait RulesInterface{
     fn version(e:Env)->u32;
+    fn cosmetic_slot(e:Env,item:Symbol)->Option<u32>;
+    fn cosmetic_pack(e:Env,item:Symbol)->Option<(u32,i128,Vec<Symbol>)>;
     fn starter(e:Env,role:Role)->Starter;
     fn crop(e:Env,item:Symbol)->Option<(Symbol,u64,u32)>;
     fn recipe(e:Env,item:Symbol)->Option<Recipe>;
@@ -19,7 +21,7 @@ pub trait RulesInterface{
 #[derive(Clone)]
 enum Binding{WorldRules}
 pub(crate) fn initialize(e:&Env,a:Address){
-    if a==e.current_contract_address()||RulesClient::new(e,&a).version()!=1{soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}
+    if a==e.current_contract_address()||RulesClient::new(e,&a).version()!=2{soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}
     e.storage().instance().set(&Binding::WorldRules,&a);
 }
 pub fn address(e:&Env)->Address{

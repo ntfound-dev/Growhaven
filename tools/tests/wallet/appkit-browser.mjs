@@ -5,10 +5,10 @@ import {chromium} from 'playwright';
 const projectId=process.env.REOWN_PROJECT_ID;
 assert.match(projectId??'',/^[a-f0-9]{32}$/i,'Reown public project ID required');
 const origin='http://127.0.0.1:5173',address='g1fnakf9vrd6uqn8qdmp88yam4p0ngy572answ9f';
-const server=spawn('npm',['run','dev','--prefix','tools/wallet'],{stdio:'inherit',detached:true});
+const server=spawn('npm',['run','dev','--prefix','packages/wallet'],{stdio:'inherit',detached:true});
 let browser;
 try{
- for(let i=0;i<60;i++){try{if((await fetch(origin+'/fixture.html')).ok)break;}catch{}await sleep(250);}
+ for(let i=0;i<60;i++){try{if((await fetch(origin+'/tools/tests/wallet/fixture.html')).ok)break;}catch{}await sleep(250);}
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
   const mobile=viewport.width<500,context=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile});
@@ -27,7 +27,7 @@ try{
     };
    },address);
    const page=await context.newPage();
-   await page.goto(origin+'/fixture.html');
+   await page.goto(origin+'/tools/tests/wallet/fixture.html');
    await page.waitForFunction(()=>typeof window.setup==='function');
    await page.evaluate(id=>window.setup(id),projectId);
    await page.locator('#connect').click();

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Growhaven AppKit test</title></head><body><button id="connect">Connect wallet</button><script type="module">
-import {createGrowhavenWalletManager,resumeGrowhavenWallet} from './dist/appkit-wallet.mjs';
-import {createCharacterV013Adapter} from '../../app/chain/character-v012.mjs';
+import {createGrowhavenWalletManager,resumeGrowhavenWallet} from '../../../packages/wallet/dist/appkit-wallet.mjs';
+import {createCharacterV013Adapter} from '../../../app/chain/character-v012.mjs';
 window.setup=async projectId=>{
  const manager=await createGrowhavenWalletManager({projectId});
  const api=createCharacterV013Adapter({rpc:{status:async()=>({chainId:'onyx-1',height:100})},storage:sessionStorage});

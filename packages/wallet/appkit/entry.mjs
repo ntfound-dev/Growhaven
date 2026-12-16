@@ -1,7 +1,7 @@
 import {createAppKit} from '@reown/appkit';
-import {AdenaAdapter} from './adena-adapter.mjs';
-import {GNO_ONYX} from './networks.mjs';
-import {isGnoAddress} from './validation.mjs';
+import {AdenaAdapter} from '../gno/adena-adapter.mjs';
+import {GNO_ONYX} from '../gno/networks.mjs';
+import {isGnoAddress} from '../gno/validation.mjs';
 export async function createGrowhavenWalletManager({projectId,onConnectionProgress}={}){
  if(typeof projectId!=='string'||! /^[a-fA-F0-9]{32}$/.test(projectId))throw Error('Wallet connection is not configured');
  const adapter=new AdenaAdapter({onConnectionProgress});

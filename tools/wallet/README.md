@@ -1,7 +1,0 @@
-# Growhaven wallet manager
-
-Connection-only port of the tested Gno AppKit lab at `73d358b72742596992c133e4cfbf863c853af4ca`. The native Adena connector, checksum validation, explicit network/account reads and account-event invalidation are retained. Lab transactions, local session signer and EVM demos are excluded. Onyx is the only configured chain. AppKit never authorizes spending or replaces the existing Growhaven player identity and transaction APIs.
-
-The browser gate builds the actual wallet bundle and opens its native AppKit modal against an injected Adena fixture on desktop and mobile. It then resumes the real Growhaven V013 character adapter with read-only RPC fixtures and checks that no second approval or signing occurs. Physical Adena validation is separate.
-
-The package is isolated from the existing production build until the lockfile and browser gate are verified. Run `npm install --prefix tools/wallet --package-lock-only`, then `npm ci --prefix tools/wallet` and `npm run build --prefix tools/wallet`. The public Reown project ID is configured through the environment; it is not a wallet secret. Do not add private keys or real wallet data to tests.

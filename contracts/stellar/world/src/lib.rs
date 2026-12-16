@@ -75,6 +75,8 @@ mod social;
 mod daily;
 mod ranking;
 mod staking;
+mod conversion;
+pub use conversion::{ConversionState,ConversionQuote};
 pub use staking::{StakeConfig,StakePosition,StakeCustody};
 pub use ranking::{RankRow, RankPosition};
 pub use daily::{Activity,DailyRequest,DailyAllocation,DailyEntry};
@@ -207,7 +209,14 @@ impl World {
             && started.checked_add(t.warmup_seconds).is_some_and(|warmup| now >= warmup)
             && now < unlock
     }
-    pub fn conversion_enabled() -> bool { false }
+    pub fn conversion_enabled(env:Env) -> bool { staking::conversion_allowed(&env) }
+    pub fn conversion_state(env:Env)->ConversionState{conversion::state(&env)}
+    pub fn conversion_quote(env:Env,owner:Address,coins:u32)->Option<ConversionQuote>{conversion::quote(&env,&owner,coins)}
+    pub fn fund_conversion(env:Env,sponsor:Address,amount:i128)->Result<(),WorldError>{conversion::fund(&env,&sponsor,amount)}
+    pub fn convert_coin(env:Env,owner:Address,coins:u32,expected:i128,nonce:u64)->Result<i128,WorldError>{conversion::convert(&env,&owner,coins,expected,nonce)}
+    pub fn stake_daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::stake_allocation(&env,day)}
+    pub fn stake_daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::stake_entry(&env,&owner,day)}
+    pub fn claim_stake_daily(env:Env,owner:Address,day:u64)->Result<u32,WorldError>{daily::claim_stake(&env,&owner,day)}
     pub fn paid_checkout_enabled() -> bool { false }
 }
 

@@ -488,3 +488,51 @@ fn staking_exact_allowance_and_principal_withdrawal(){
     assert_eq!(grow.balance(&owner),100_000_000);assert_eq!(c.stake_custody().unwrap().principal,0);
     assert!(c.try_unstake_grow(&owner,&n,&pos.unlock).is_err());assert_eq!(grow.total_supply(),100_000_000_000_000);
 }
+
+#[test]
+fn conversion_never_spends_stake_principal(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let owner=Address::generate(&e);
+    let token_id=e.register(grow_stellar::GrowToken,(Address::generate(&e),Address::generate(&e),2000u64));
+    let grow=grow_stellar::GrowTokenClient::new(&e,&token_id);
+    let pool=Symbol::new(&e,"public_presale");grow.register_grant(&pool,&owner,&1_000_000_000i128);
+    e.ledger().set_timestamp(2000);grow.claim_grant(&pool,&owner);
+    let id=e.register(World,(StakeConfig::TestSettlement(token_id.clone()),));let c=WorldClient::new(&e,&id);
+    c.create_character(&owner,&String::from_str(&e,"ConvertFarmer"),&Gender::Female);c.start_profession(&owner,&Role::Farmer);
+    grow.approve(&owner,&id,&10_000_000,&1000);let pos=c.stake_grow(&owner,&10_000_000);
+    assert!(c.conversion_quote(&owner,&1).is_none());
+    grow.approve(&owner,&id,&1000,&1000);c.fund_conversion(&owner,&1000);
+    let q=c.conversion_quote(&owner,&10).unwrap();assert_eq!(q.amount,1000);
+    assert_eq!(c.convert_coin(&owner,&10,&q.amount,&q.nonce),1000);
+    assert!(c.try_convert_coin(&owner,&10,&q.amount,&q.nonce).is_err());
+    let custody=c.stake_custody().unwrap();assert_eq!((custody.principal,custody.conversion,custody.balance),(10_000_000,0,10_000_000));
+    assert_eq!(c.conversion_state().coin_spent,10);assert_eq!(c.coin_outstanding(),10);
+    e.ledger().set_timestamp(pos.unlock);c.unstake_grow(&owner,&pos.amount,&pos.unlock);
+    assert_eq!(grow.balance(&owner),100_000_000);assert_eq!(grow.total_supply(),100_000_000_000_000);
+}
+#[test]
+fn stake_reward_captures_eligibility_and_separate_recycling(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let chef=Address::generate(&e);let farmer=Address::generate(&e);
+    let token_id=e.register(grow_stellar::GrowToken,(Address::generate(&e),Address::generate(&e),2000u64));
+    let grow=grow_stellar::GrowTokenClient::new(&e,&token_id);
+    let pool=Symbol::new(&e,"public_presale");grow.register_grant(&pool,&chef,&1_000_000_000i128);
+    e.ledger().set_timestamp(2000);grow.claim_grant(&pool,&chef);
+    let id=e.register(World,(StakeConfig::Token(token_id),));let c=WorldClient::new(&e,&id);
+    c.create_character(&chef,&String::from_str(&e,"BonusChef"),&Gender::Female);c.start_profession(&chef,&Role::Chef);
+    c.create_character(&farmer,&String::from_str(&e,"BonusFarmer"),&Gender::Male);c.start_profession(&farmer,&Role::Farmer);
+    grow.approve(&chef,&id,&10_000_000,&1000);let pos=c.stake_grow(&chef,&10_000_000);
+    e.ledger().set_timestamp(88400);
+    let req=c.daily_request(&chef).unwrap();let bread=Symbol::new(&e,"bread");
+    c.start_job(&chef,&0,&bread);c.start_job(&chef,&1,&req.item);
+    e.ledger().set_timestamp(88500);c.collect_job(&chef,&0);c.collect_job(&chef,&1);
+    let order=c.create_order(&farmer,&bread,&1,&5,&60,&false);c.accept_order(&chef,&order);c.deliver_order(&chef,&order);
+    let energy=c.player(&chef).unwrap().energy;c.complete_daily(&chef,&req.day,&req.item);
+    assert_eq!(c.player(&chef).unwrap().energy,(energy+3).min(100));
+    assert!(c.stake_daily_entry(&chef,&req.day).is_some());assert!(c.try_claim_stake_daily(&chef,&req.day).is_err());
+    e.ledger().set_timestamp(pos.unlock);c.unstake_grow(&chef,&pos.amount,&pos.unlock);
+    // No eligible expenditure occurred; zero entitlement is terminal.
+    assert_eq!(c.claim_stake_daily(&chef,&req.day),0);assert!(c.try_claim_stake_daily(&chef,&req.day).is_err());
+}

@@ -19,7 +19,7 @@ pub struct DailyAllocation{pub count:u32,pub budget:u32,pub remaining:u32,pub cl
 pub struct DailyEntry{pub ordinal:u32,pub claimed:bool}
 #[contracttype]
 #[derive(Clone)]
-enum Key{DailyLatest,DailyRecycled,DailyAllocation(u64),DailyEntry(u64,Address)}
+enum Key{DailyLatest,DailyRecycled,DailyAllocation(u64),DailyEntry(u64,Address),StakeDailyLatest,StakeDailyRecycled,StakeDailyAllocation(u64),StakeDailyEntry(u64,Address)}
 fn day(e:&Env)->u64{e.ledger().timestamp()/86400+1}
 fn touch(e:&Env,k:&Key){let ttl=518400u32.min(e.storage().max_ttl());if ttl>1{e.storage().persistent().extend_ttl(k,ttl/2,ttl);}}
 fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persistent().get(k);if v.is_some(){touch(e,k);}v}
@@ -30,12 +30,13 @@ pub(crate) fn traded(e:&Env,b:&mut Player,s:&mut Player){if b.role!=s.role{reset
 pub fn allocation(e:&Env,d:u64)->Option<DailyAllocation>{get(e,&Key::DailyAllocation(d))}
 pub fn entry(e:&Env,o:&Address,d:u64)->Option<DailyEntry>{get(e,&Key::DailyEntry(d,o.clone()))}
 pub(crate) fn checkpoint(e:&Env)->Result<(),WorldError>{
+    checkpoint_stake(e)?;
     let latest=get::<u64>(e,&Key::DailyLatest).unwrap_or(0);
     if latest==0||latest>=day(e){return Ok(());}
     let mut a=allocation(e,latest).ok_or(WorldError::Unavailable)?;
     if a.closed{return Ok(());}
     let used=get::<u64>(e,&Key::DailyRecycled).unwrap_or(0);
-    let spent=player::spent(e);
+    let spent=player::spent(e).checked_sub(crate::conversion::state(e).coin_spent).ok_or(WorldError::Arithmetic)?;
     let allowance=spent/100*24+(spent%100)*24/100;
     let available=allowance.checked_sub(used).ok_or(WorldError::Arithmetic)?;
     let budget=(100u64.saturating_add(available)).min(2_900_000).min(u64::from(a.count)*3) as u32;
@@ -61,6 +62,7 @@ pub fn complete(e:&Env,o:&Address,d:u64,requested:Symbol)->Result<(),WorldError>
     let price=economy::quote(e,&requested).1;
     economy::sell_stock(e,o,&mut p,requested,1,price)?;
     set(e,&Key::DailyLatest,&d);set(e,&Key::DailyAllocation(d),&a);set(e,&Key::DailyEntry(d,o.clone()),&DailyEntry{ordinal,claimed:false});
+    if crate::staking::eligible(e,o){register_stake(e,o,d)?;p.energy=p.energy.saturating_add(3).min(100);}
     save(e,o,&p);Ok(())
 }
 pub fn claim(e:&Env,o:&Address,d:u64)->Result<u32,WorldError>{
@@ -72,4 +74,38 @@ pub fn claim(e:&Env,o:&Address,d:u64)->Result<u32,WorldError>{
     a.remaining=a.remaining.checked_sub(n).ok_or(WorldError::Arithmetic)?;ent.claimed=true;
     if n>0{credit_coin(&mut p,n)?;record_issue(e,n)?;}
     set(e,&Key::DailyAllocation(d),&a);set(e,&Key::DailyEntry(d,o.clone()),&ent);save(e,o,&p);Ok(n)
+}
+
+pub fn stake_allocation(e:&Env,d:u64)->Option<DailyAllocation>{get(e,&Key::StakeDailyAllocation(d))}
+pub fn stake_entry(e:&Env,o:&Address,d:u64)->Option<DailyEntry>{get(e,&Key::StakeDailyEntry(d,o.clone()))}
+fn checkpoint_stake(e:&Env)->Result<(),WorldError>{
+    let latest=get::<u64>(e,&Key::StakeDailyLatest).unwrap_or(0);
+    if latest==0||latest>=day(e){return Ok(());}
+    let mut a=stake_allocation(e,latest).ok_or(WorldError::Unavailable)?;
+    if a.closed{return Ok(());}
+    let used=get::<u64>(e,&Key::StakeDailyRecycled).unwrap_or(0);
+    let eligible=player::spent(e).checked_sub(crate::conversion::state(e).coin_spent).ok_or(WorldError::Arithmetic)?;
+    let available=(eligible/100).checked_sub(used).ok_or(WorldError::Arithmetic)?;
+    let budget=available.min(100_000).min(u64::from(a.count)) as u32;
+    a.closed=true;a.budget=budget;a.remaining=budget;
+    set(e,&Key::StakeDailyAllocation(latest),&a);set(e,&Key::StakeDailyRecycled,&used.checked_add(u64::from(budget)).ok_or(WorldError::Arithmetic)?);Ok(())
+}
+fn register_stake(e:&Env,o:&Address,d:u64)->Result<(),WorldError>{
+    if stake_entry(e,o,d).is_some(){return Err(WorldError::Unavailable);}
+    checkpoint_stake(e)?;
+    let mut a=stake_allocation(e,d).unwrap_or(DailyAllocation{count:0,budget:0,remaining:0,closed:false});
+    if a.closed{return Err(WorldError::Unavailable);}
+    let ordinal=a.count;a.count=a.count.checked_add(1).filter(|v|*v<=player::MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
+    set(e,&Key::StakeDailyLatest,&d);set(e,&Key::StakeDailyAllocation(d),&a);set(e,&Key::StakeDailyEntry(d,o.clone()),&DailyEntry{ordinal,claimed:false});Ok(())
+}
+pub fn claim_stake(e:&Env,o:&Address,d:u64)->Result<u32,WorldError>{
+    let mut p=active(e,o,None)?;if d>=day(e){return Err(WorldError::NotReady);}checkpoint(e)?;
+    let mut a=stake_allocation(e,d).ok_or(WorldError::Unavailable)?;
+    let mut x=stake_entry(e,o,d).ok_or(WorldError::Unavailable)?;
+    if !a.closed||x.claimed||a.count==0||x.ordinal>=a.count{return Err(WorldError::Unavailable);}
+    let offset=(x.ordinal+a.count-(d%u64::from(a.count)) as u32)%a.count;
+    let n=a.budget/a.count+u32::from(offset<a.budget%a.count);
+    a.remaining=a.remaining.checked_sub(n).ok_or(WorldError::Arithmetic)?;x.claimed=true;
+    if n>0{credit_coin(&mut p,n)?;record_issue(e,n)?;}
+    set(e,&Key::StakeDailyAllocation(d),&a);set(e,&Key::StakeDailyEntry(d,o.clone()),&x);save(e,o,&p);Ok(n)
 }

@@ -4,30 +4,32 @@ use crate::{player,WorldError};
 use soroban_sdk::{contracttype,contractevent,Address,Env,token,TryFromVal,IntoVal,Val};
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub enum StakeConfig{Disabled,Token(Address)}
+pub enum StakeConfig{Disabled,Token(Address),TestSettlement(Address)}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct StakePosition{pub amount:i128,pub started:u64,pub unlock:u64}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub struct StakeCustody{pub token:Address,pub principal:i128,pub balance:i128,pub surplus:i128}
+pub struct StakeCustody{pub token:Address,pub principal:i128,pub conversion:i128,pub balance:i128,pub surplus:i128}
 #[contracttype]
 #[derive(Clone)]
-enum Key{StakeToken,StakePrincipal,StakePosition(Address)}
+enum Key{StakeToken,StakePrincipal,StakePosition(Address),StakeConversionEnabled}
 #[contractevent]
 pub struct StakeChanged{#[topic]pub owner:Address,pub amount:i128,pub deposited:bool}
 fn touch(e:&Env,k:&Key){let t=518400u32.min(e.storage().max_ttl());if t>1{e.storage().persistent().extend_ttl(k,t/2,t);}}
 fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persistent().get(k);if v.is_some(){touch(e,k);}v}
 fn set<T:IntoVal<Env,Val>>(e:&Env,k:&Key,v:&T){e.storage().persistent().set(k,v);touch(e,k);}
 pub fn initialize(e:&Env,c:StakeConfig){
-    if let StakeConfig::Token(a)=c{if a==e.current_contract_address(){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}set(e,&Key::StakeToken,&a);}
+    let enabled=matches!(&c,StakeConfig::TestSettlement(_));
+    match c{StakeConfig::Disabled=>{},StakeConfig::Token(a)|StakeConfig::TestSettlement(a)=>{if a==e.current_contract_address(){soroban_sdk::panic_with_error!(e,WorldError::Unavailable);}set(e,&Key::StakeToken,&a);set(e,&Key::StakeConversionEnabled,&enabled);}}
 }
-fn address(e:&Env)->Option<Address>{get(e,&Key::StakeToken)}
+pub(crate) fn address(e:&Env)->Option<Address>{get(e,&Key::StakeToken)}
 fn principal(e:&Env)->i128{get(e,&Key::StakePrincipal).unwrap_or(0)}
 pub fn position(e:&Env,o:&Address)->Option<StakePosition>{get(e,&Key::StakePosition(o.clone()))}
 pub fn custody(e:&Env)->Option<StakeCustody>{
     let a=address(e)?;let p=principal(e);let b=token::TokenClient::new(e,&a).balance(&e.current_contract_address());
-    if p<0||b<p{return None;}Some(StakeCustody{token:a,principal:p,balance:b,surplus:b-p})
+    let conversion=crate::conversion::state(e).available;let liability=p.checked_add(conversion)?;
+    if p<0||conversion<0||b<liability{return None;}Some(StakeCustody{token:a,principal:p,conversion,balance:b,surplus:b-liability})
 }
 pub fn stake(e:&Env,o:&Address,n:i128)->Result<StakePosition,WorldError>{
     player::active(e,o,None)?;
@@ -35,7 +37,7 @@ pub fn stake(e:&Env,o:&Address,n:i128)->Result<StakePosition,WorldError>{
     let c=custody(e).ok_or(WorldError::Unavailable)?;let vault=e.current_contract_address();
     let t=token::TokenClient::new(e,&c.token);
     if t.allowance(o,&vault)!=n||t.balance(o)<n{return Err(WorldError::Unavailable);}
-    let total=c.principal.checked_add(n).filter(|v|*v<=100_000_000_000_000).ok_or(WorldError::Arithmetic)?;
+    let total=c.principal.checked_add(n).filter(|v|v.checked_add(c.conversion).is_some_and(|x|x<=100_000_000_000_000)).ok_or(WorldError::Arithmetic)?;
     let now=e.ledger().timestamp();let p=StakePosition{amount:n,started:now,unlock:now.checked_add(604800).ok_or(WorldError::Arithmetic)?};
     // The world is immediate invoker and spender; player authorized the
     // exact allowance in a separate SEP-41 approval transaction.
@@ -54,4 +56,9 @@ pub fn unstake(e:&Env,o:&Address,n:i128,unlock:u64)->Result<(),WorldError>{
     token::TokenClient::new(e,&c.token).transfer(&e.current_contract_address(),o,&n);
     custody(e).ok_or(WorldError::Unavailable)?;
     StakeChanged{owner:o.clone(),amount:n,deposited:false}.publish(e);Ok(())
+}
+
+pub(crate) fn conversion_allowed(e:&Env)->bool{get(e,&Key::StakeConversionEnabled).unwrap_or(false)}
+pub(crate) fn eligible(e:&Env,o:&Address)->bool{
+    let t=e.ledger().timestamp();position(e,o).is_some_and(|p|t>=p.started.saturating_add(86400)&&t<p.unlock)
 }

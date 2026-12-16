@@ -74,6 +74,8 @@ mod processing;
 mod social;
 mod daily;
 mod ranking;
+mod staking;
+pub use staking::{StakeConfig,StakePosition,StakeCustody};
 pub use ranking::{RankRow, RankPosition};
 pub use daily::{Activity,DailyRequest,DailyAllocation,DailyEntry};
 pub use social::{Wardrobe, CosmeticPack, Referral, ReferralPage, ReferralEvidence};
@@ -94,7 +96,7 @@ pub struct World;
 
 #[contractimpl]
 impl World {
-    pub fn __constructor(env: Env) { assets::initialize(&env); }
+    pub fn __constructor(env: Env, stake:StakeConfig) { assets::initialize(&env); staking::initialize(&env,stake); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }
     pub fn nft_listing(env: Env, token_id:u32)->Option<Listing>{assets::listing(&env,token_id)}
     pub fn list_nft(env: Env, owner:Address, token_id:u32, price:u32, ttl:u64)->Result<u32,WorldError>{assets::list(&env,&owner,token_id,price,ttl)}
@@ -189,6 +191,10 @@ impl World {
     pub fn leaderboard(env:Env,category:Symbol,period:u64,offset:u32,limit:u32)->Result<Vec<RankRow>,WorldError>{ranking::page(&env,&category,period,offset,limit)}
     pub fn rank_position(env:Env,owner:Address,category:Symbol,period:u64)->Option<RankPosition>{ranking::position(&env,&owner,&category,period)}
     pub fn referral_evidence(env:Env,owner:Address)->Option<ReferralEvidence>{social::evidence(&env,&owner)}
+    pub fn stake_grow(env:Env,owner:Address,amount:i128)->Result<StakePosition,WorldError>{staking::stake(&env,&owner,amount)}
+    pub fn unstake_grow(env:Env,owner:Address,amount:i128,unlock:u64)->Result<(),WorldError>{staking::unstake(&env,&owner,amount,unlock)}
+    pub fn stake_position(env:Env,owner:Address)->Option<StakePosition>{staking::position(&env,&owner)}
+    pub fn stake_custody(env:Env)->Option<StakeCustody>{staking::custody(&env)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

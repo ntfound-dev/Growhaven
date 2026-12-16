@@ -116,10 +116,10 @@ pub(crate) fn record_order(e:&Env,buyer:&Address,seller:&Address,b:&crate::Playe
     if b.id==s.id||b.role==s.role||s.activity.total==0{return;}
     let Some(sr)=referral(e,seller)else{return;};let Some(br)=referral(e,buyer)else{return;};
     if sr.parent==0||sr.parent==br.id||br.parent==sr.id||sr.parent==br.parent{return;}
-    let role=match s.role{
+    let role=match &s.role{
         crate::RoleState::Selected(crate::Role::Farmer)=>["wheat","corn","vegetables","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","herbal","coffee","grass","flower","fiber"].iter().any(|n|*item==sym(e,n)),
         crate::RoleState::Selected(crate::Role::Rancher)=>["eggs","milk","honey","beeswax","fertilizer","hay","poultryFeed","cattleFeed","henManure","cowManure"].iter().any(|n|*item==sym(e,n)),
-        crate::RoleState::Selected(r)=>crate::production::recipe(e,item).is_some_and(|x|x.role==r),
+        crate::RoleState::Selected(r)=>crate::production::recipe(e,item).is_some_and(|x|&x.role==r),
         _=>false
     };if !role{return;}
     let k=Key::SocialPeers(seller.clone());let mut peers=get::<Vec<u32>>(e,&k).unwrap_or(Vec::new(e));

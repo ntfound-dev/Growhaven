@@ -39,7 +39,7 @@ pub fn pool(e:&Env,k:&Symbol)->Option<PoolState>{
     let a=allocation(e,k)?;Some(get(e,&Key::DistPool(k.clone())).unwrap_or(PoolState{cap:a.amount,assigned:0,released:0}))
 }
 pub fn grant(e:&Env,k:&Symbol,o:&Address)->Option<Grant>{get(e,&Key::DistGrant(k.clone(),o.clone()))}
-fn reserve(e:&Env,k:&Symbol,amount:i128)->Result<PoolState,DistributionError>{
+pub(crate) fn reserve(e:&Env,k:&Symbol,amount:i128)->Result<PoolState,DistributionError>{
     if amount<=0{return Err(DistributionError::InvalidAmount);}
     let mut p=pool(e,k).ok_or(DistributionError::InvalidPool)?;
     if amount>p.cap-p.assigned{return Err(DistributionError::CapExceeded);}
@@ -105,3 +105,5 @@ pub fn close_round(e:&Env,id:u32)->Result<(),DistributionError>{
     if r.closed||now(e)<r.closes{return Err(DistributionError::Unavailable);}
     r.closed=true;set(e,&Key::DistRound(id),&r);Ok(())
 }
+
+pub(crate) fn store_pool(e:&Env,k:&Symbol,p:&PoolState){set(e,&Key::DistPool(k.clone()),p);}

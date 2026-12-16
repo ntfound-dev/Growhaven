@@ -80,3 +80,21 @@ fn pool_grants_and_independent_investor_rounds(){
     assert_eq!(c.total_supply(),100_000_000*UNIT);assert_eq!(c.balance(&buyer),1500*UNIT);
     assert_eq!(c.balance(&id)+c.balance(&buyer),c.total_supply());
 }
+
+#[test]
+fn airdrop_reserves_and_returns_only_unused_funds(){
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(100);
+    let id=e.register(GrowToken,(Address::generate(&e),Address::generate(&e),1000u64));
+    let c=GrowTokenClient::new(&e,&id);let a=Address::generate(&e);let b=Address::generate(&e);
+    let digest=soroban_sdk::BytesN::from_array(&e,&[3;32]);
+    let campaign=c.create_airdrop(&0,&(1000*UNIT),&(100*UNIT),&1000,&2000,&digest);
+    c.register_airdrop(&campaign,&a,&(100*UNIT));c.register_airdrop(&campaign,&b,&(50*UNIT));
+    assert!(c.try_register_airdrop(&campaign,&a,&UNIT).is_err());assert!(c.try_claim_airdrop(&campaign,&a).is_err());
+    assert!(c.try_create_airdrop(&0,&(2_000_000*UNIT),&UNIT,&1000,&2000,&digest).is_err());
+    e.ledger().set_timestamp(1000);assert_eq!(c.claim_airdrop(&campaign,&a),100*UNIT);
+    assert!(c.try_claim_airdrop(&campaign,&a).is_err());assert!(c.try_register_airdrop(&campaign,&Address::generate(&e),&UNIT).is_err());
+    e.ledger().set_timestamp(2000);c.close_airdrop(&campaign);assert!(c.try_claim_airdrop(&campaign,&b).is_err());
+    let cat=c.airdrop_category(&0).unwrap();assert_eq!((cat.reserved,cat.paid),(100*UNIT,100*UNIT));
+    let p=c.pool_state(&Symbol::new(&e,"airdrop")).unwrap();assert_eq!((p.assigned,p.released),(100*UNIT,100*UNIT));
+    assert_eq!(c.total_supply(),100_000_000*UNIT);
+}

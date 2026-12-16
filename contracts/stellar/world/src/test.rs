@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn starter_policy() {
     let env = Env::default();
-    let id = env.register(World, ());
+    let id = env.register(World,(StakeConfig::Disabled,));
     let c = WorldClient::new(&env, &id);
     let f = c.starter_terms(&Role::Farmer);
     assert_eq!(f.slots, 1);
@@ -20,7 +20,7 @@ fn starter_policy() {
 #[test]
 fn npc_and_closed_features() {
     let env = Env::default();
-    let id = env.register(World, ());
+    let id = env.register(World,(StakeConfig::Disabled,));
     let c = WorldClient::new(&env, &id);
     assert_eq!(c.npc_remaining(&239), 1);
     assert_eq!(c.npc_remaining(&241), 0);
@@ -34,7 +34,7 @@ fn npc_and_closed_features() {
 #[test]
 fn stake_warmup_and_maturity() {
     let env = Env::default();
-    let id = env.register(World, ());
+    let id = env.register(World,(StakeConfig::Disabled,));
     let c = WorldClient::new(&env, &id);
     let t = c.stake_policy();
     let start = 1000u64;
@@ -52,7 +52,7 @@ fn permanent_roles_starter_and_coin_conservation() {
     use soroban_sdk::testutils::Address as _;
     let env = Env::default();
     env.mock_all_auths();
-    let id = env.register(World, ());
+    let id = env.register(World,(StakeConfig::Disabled,));
     let c = WorldClient::new(&env, &id);
     for (i, role) in [Role::Farmer, Role::Rancher, Role::Chef, Role::Craftsman].iter().enumerate() {
         let a = Address::generate(&env);
@@ -90,7 +90,7 @@ fn permanent_roles_starter_and_coin_conservation() {
 fn writes_require_wallet_authorization() {
     use soroban_sdk::testutils::Address as _;
     let env = Env::default();
-    let id = env.register(World, ());
+    let id = env.register(World,(StakeConfig::Disabled,));
     let c = WorldClient::new(&env, &id);
     let a = Address::generate(&env);
     assert!(c.try_create_character(&a, &String::from_str(&env, "Unapproved"), &Gender::Male).is_err());
@@ -103,7 +103,7 @@ fn starter_production_four_roles_and_replay_guards(){
     use soroban_sdk::testutils::{Address as _, Ledger};
     let env=Env::default(); env.mock_all_auths();
     env.ledger().set_timestamp(1000);
-    let id=env.register(World,()); let c=WorldClient::new(&env,&id);
+    let id=env.register(World,(StakeConfig::Disabled,)); let c=WorldClient::new(&env,&id);
     let names=["FarmTest","RanchTest","ChefTest","CraftTest"];
     let roles=[Role::Farmer,Role::Rancher,Role::Chef,Role::Craftsman];
     let mut owners=Vec::new(&env);
@@ -130,7 +130,7 @@ fn starter_production_four_roles_and_replay_guards(){
 
 #[test]
 fn full_chef_catalog_matches_gno_base_recipes(){
-    let env=Env::default();let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let env=Env::default();let id=env.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&env,&id);
     for (name,seconds) in [("bread",45),("breakfast",60),("soup",75),("pancake",60),("omelette",55),("tomatoSoup",65),("cabbageRolls",65),("carrotSoup",65),("gardenSalad",45),("stuffedPepper",65),("pumpkinPie",80),("cornSoup",65),("pizza",90),("sandwich",45),("mineralWater",20),("freshMilk",20),("carrotJuice",35),("tomatoJuice",35),("vegetableSmoothie",45),("pumpkinMilkshake",45),("cornMilk",40),("herbalTea",35),("coffeeDrink",45),("honeyDrink",35)] {
         let recipe=c.recipe_terms(&Symbol::new(&env,name)).unwrap();
         assert_eq!(recipe.role,Role::Chef);assert_eq!(recipe.seconds,seconds);assert!(!recipe.inputs.is_empty());
@@ -142,7 +142,7 @@ fn full_chef_catalog_matches_gno_base_recipes(){
 fn npc_quotes_and_daily_accounting() {
     use soroban_sdk::testutils::{Address as _, Ledger};
     let env=Env::default();env.mock_all_auths();env.ledger().set_timestamp(1000);
-    let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let id=env.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&env,&id);
     let a=Address::generate(&env);
     c.create_character(&a,&String::from_str(&env,"NpcChef"),&Gender::Female);
     c.start_profession(&a,&Role::Chef);
@@ -164,7 +164,7 @@ fn npc_quotes_and_daily_accounting() {
 fn coin_orders_and_barter_conserve_balances_and_stock(){
     use soroban_sdk::testutils::{Address as _,Ledger};
     let env=Env::default();env.mock_all_auths();env.ledger().set_timestamp(1000);
-    let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let id=env.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&env,&id);
     let buyer=Address::generate(&env);let chef=Address::generate(&env);let craft=Address::generate(&env);
     for (a,name,role) in [(&buyer,"MarketFarmer",Role::Farmer),(&chef,"MarketChef",Role::Chef),(&craft,"MarketCraft",Role::Craftsman)]{
         c.create_character(a,&String::from_str(&env,name),&Gender::Female);c.start_profession(a,&role);
@@ -197,7 +197,7 @@ fn coin_orders_and_barter_conserve_balances_and_stock(){
 fn starter_nft_ownership_and_locked_transfer(){
     use soroban_sdk::testutils::Address as _;
     let env=Env::default();env.mock_all_auths();
-    let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let id=env.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&env,&id);
     let a=Address::generate(&env);let b=Address::generate(&env);
     let p=c.create_character(&a,&String::from_str(&env,"NftRanch"),&Gender::Female);
     assert_eq!(c.balance(&a),1);
@@ -222,7 +222,7 @@ fn starter_nft_ownership_and_locked_transfer(){
 fn productive_nft_listing_moves_state_and_conserves_coin(){
     use soroban_sdk::testutils::{Address as _,Ledger};
     let env=Env::default();env.mock_all_auths();env.ledger().set_timestamp(1000);
-    let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let id=env.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&env,&id);
     let a=Address::generate(&env);let b=Address::generate(&env);
     for (who,name) in [(&a,"RanchSeller"),(&b,"RanchBuyer")]{
         c.create_character(who,&String::from_str(&env,name),&Gender::Female);c.start_profession(who,&Role::Rancher);
@@ -251,7 +251,7 @@ fn productive_nft_listing_moves_state_and_conserves_coin(){
 fn craftsman_equipment_mint_sale_and_repair(){
     use soroban_sdk::testutils::{Address as _,Ledger};
     let env=Env::default();env.mock_all_auths();env.ledger().set_timestamp(1000);
-    let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let id=env.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&env,&id);
     let a=Address::generate(&env);let b=Address::generate(&env);let d=Address::generate(&env);
     for (who,name,role) in [(&a,"ToolMaker",Role::Craftsman),(&b,"ToolFarmer",Role::Farmer),(&d,"ToolHolder",Role::Chef)]{
         c.create_character(who,&String::from_str(&env,name),&Gender::Male);c.start_profession(who,&role);
@@ -282,7 +282,7 @@ fn craftsman_equipment_mint_sale_and_repair(){
 fn cafe_queue_and_expansion_preserve_economy(){
     use soroban_sdk::testutils::{Address as _,Ledger};
     let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
-    let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let id=e.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&e,&id);
     let chef=Address::generate(&e);let buyer=Address::generate(&e);
     for (a,name,role) in [(&chef,"CafeChef",Role::Chef),(&buyer,"CafeBuyer",Role::Farmer)]{
         c.create_character(a,&String::from_str(&e,name),&Gender::Female);c.start_profession(a,&role);
@@ -312,7 +312,7 @@ fn cafe_queue_and_expansion_preserve_economy(){
 fn apiary_nfts_and_species_capacity(){
     use soroban_sdk::testutils::{Address as _,Ledger};
     let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
-    let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let id=e.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&e,&id);
     let ranch=Address::generate(&e);let farmer=Address::generate(&e);
     for (a,name,role) in [(&ranch,"ApiaryRanch",Role::Rancher),(&farmer,"FlowerFarmer",Role::Farmer)]{
         c.create_character(a,&String::from_str(&e,name),&Gender::Female);c.start_profession(a,&role);
@@ -344,7 +344,7 @@ fn apiary_nfts_and_species_capacity(){
 fn breeding_reserves_capacity_and_mints_only_after_incubation(){
     use soroban_sdk::testutils::{Address as _,Ledger};
     let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
-    let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let id=e.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&e,&id);
     let a=Address::generate(&e);c.create_character(&a,&String::from_str(&e,"BreedRanch"),&Gender::Female);c.start_profession(&a,&Role::Rancher);
     let hen=Symbol::new(&e,"hen");let feed=Symbol::new(&e,"poultryFeed");let eggs=Symbol::new(&e,"eggs");
     let mother=c.player(&a).unwrap().animal_nfts.get(0).unwrap();
@@ -370,7 +370,7 @@ fn breeding_reserves_capacity_and_mints_only_after_incubation(){
 fn land_expansion_weather_and_compost(){
     use soroban_sdk::testutils::{Address as _,Ledger};
     let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
-    let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let id=e.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&e,&id);
     let a=Address::generate(&e);let b=Address::generate(&e);
     c.create_character(&a,&String::from_str(&e,"LandFarmer"),&Gender::Female);c.start_profession(&a,&Role::Farmer);
     c.create_character(&b,&String::from_str(&e,"CompostRanch"),&Gender::Male);c.start_profession(&b,&Role::Rancher);
@@ -393,7 +393,7 @@ fn land_expansion_weather_and_compost(){
 #[test]
 fn referrals_are_immutable_and_wardrobe_is_cosmetic_only(){
     use soroban_sdk::testutils::Address as _;
-    let e=Env::default();e.mock_all_auths();let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let e=Env::default();e.mock_all_auths();let id=e.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&e,&id);
     let a=Address::generate(&e);let b=Address::generate(&e);let d=Address::generate(&e);
     c.create_character(&a,&String::from_str(&e,"ReferralOne"),&Gender::Female);
     assert!(c.try_create_character_ref(&b,&String::from_str(&e,"ReferralTwo"),&Gender::Male,&3).is_err());
@@ -419,7 +419,7 @@ fn referrals_are_immutable_and_wardrobe_is_cosmetic_only(){
 #[test]
 fn referral_storage_does_not_overwrite_nft_owners(){
     use soroban_sdk::testutils::Address as _;
-    let e=Env::default();e.mock_all_auths();let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let e=Env::default();e.mock_all_auths();let id=e.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&e,&id);
     let a=Address::generate(&e);let b=Address::generate(&e);
     c.create_character(&a,&String::from_str(&e,"NamespaceA"),&Gender::Female);
     let p=c.start_profession(&a,&Role::Farmer);
@@ -432,7 +432,7 @@ fn referral_storage_does_not_overwrite_nft_owners(){
 fn daily_request_requires_production_and_cross_role_trade(){
     use soroban_sdk::testutils::{Address as _,Ledger};
     let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
-    let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let id=e.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&e,&id);
     let chef=Address::generate(&e);let farmer=Address::generate(&e);
     c.create_character(&chef,&String::from_str(&e,"DailyChef"),&Gender::Female);c.start_profession(&chef,&Role::Chef);
     c.create_character(&farmer,&String::from_str(&e,"DailyFarmer"),&Gender::Male);c.start_profession(&farmer,&Role::Farmer);
@@ -452,7 +452,7 @@ fn daily_request_requires_production_and_cross_role_trade(){
 #[test]
 fn wealth_rank_tracks_decreases_and_escrow(){
     use soroban_sdk::testutils::Address as _;
-    let e=Env::default();e.mock_all_auths();let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let e=Env::default();e.mock_all_auths();let id=e.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&e,&id);
     let a=Address::generate(&e);let b=Address::generate(&e);let d=Address::generate(&e);
     for (o,name,role) in [(&a,"RankFarmer",Role::Farmer),(&b,"RankChef",Role::Chef),(&d,"RankCraft",Role::Craftsman)]{
         c.create_character(o,&String::from_str(&e,name),&Gender::Female);c.start_profession(o,&role);
@@ -465,4 +465,26 @@ fn wealth_rank_tracks_decreases_and_escrow(){
     let rows=c.leaderboard(&w,&0,&0,&3);assert_eq!(rows.len(),3);
     assert_eq!(rows.get(0).unwrap().owner,a);assert_eq!(rows.get(1).unwrap().owner,d);
     assert_eq!(c.rank_position(&b,&w,&0).unwrap().position,3);
+}
+
+#[test]
+fn staking_exact_allowance_and_principal_withdrawal(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.ledger().set_timestamp(1000);e.mock_all_auths();
+    let admin=Address::generate(&e);let registrar=Address::generate(&e);let owner=Address::generate(&e);
+    let token_id=e.register(grow_stellar::GrowToken,(admin,registrar,2000u64));
+    let grow=grow_stellar::GrowTokenClient::new(&e,&token_id);
+    let pool=Symbol::new(&e,"public_presale");grow.register_grant(&pool,&owner,&(1000_000_000i128));
+    e.ledger().set_timestamp(2000);assert_eq!(grow.claim_grant(&pool,&owner),100_000_000);
+    let id=e.register(World,(StakeConfig::Token(token_id.clone()),));let c=WorldClient::new(&e,&id);
+    c.create_character(&owner,&String::from_str(&e,"StakeFarmer"),&Gender::Female);c.start_profession(&owner,&Role::Farmer);
+    let n=10_000_000i128;
+    assert!(c.try_stake_grow(&owner,&n).is_err());
+    grow.approve(&owner,&id,&n,&1000);
+    let pos=c.stake_grow(&owner,&n);assert_eq!(c.stake_custody().unwrap().principal,n);
+    assert_eq!(grow.balance(&id),n);assert_eq!(grow.allowance(&owner,&id),0);
+    assert!(c.try_stake_grow(&owner,&n).is_err());assert!(c.try_unstake_grow(&owner,&n,&pos.unlock).is_err());
+    e.ledger().set_timestamp(pos.unlock);c.unstake_grow(&owner,&n,&pos.unlock);
+    assert_eq!(grow.balance(&owner),100_000_000);assert_eq!(c.stake_custody().unwrap().principal,0);
+    assert!(c.try_unstake_grow(&owner,&n,&pos.unlock).is_err());assert_eq!(grow.total_supply(),100_000_000_000_000);
 }

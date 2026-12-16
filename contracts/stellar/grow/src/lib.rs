@@ -4,6 +4,8 @@ use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, MuxedAddre
 use stellar_tokens::fungible::{Base, FungibleToken, burnable::FungibleBurnable};
 
 mod distribution;
+mod airdrop;
+pub use airdrop::{Campaign,DropGrant,Category};
 pub use distribution::{DistributionConfig,PoolState,Grant,InvestorRound,DistributionError};
 
 const UNIT: i128 = 1_000_000;
@@ -79,6 +81,13 @@ impl GrowToken {
     pub fn investor_grant(env:Env,id:u32,beneficiary:Address)->Option<Grant>{distribution::investor_grant(&env,id,&beneficiary)}
     pub fn claim_investor(env:Env,id:u32,beneficiary:Address)->Result<i128,DistributionError>{distribution::claim_investor(&env,id,beneficiary)}
     pub fn close_investor_round(env:Env,id:u32)->Result<(),DistributionError>{distribution::close_round(&env,id)}
+    pub fn create_airdrop(env:Env,category:u32,budget:i128,wallet_limit:i128,opens:u64,closes:u64,snapshot:soroban_sdk::BytesN<32>)->Result<u32,DistributionError>{airdrop::create(&env,category,budget,wallet_limit,opens,closes,snapshot)}
+    pub fn airdrop_category(env:Env,category:u32)->Option<Category>{airdrop::category(&env,category)}
+    pub fn airdrop_campaign(env:Env,id:u32)->Option<Campaign>{airdrop::campaign(&env,id)}
+    pub fn airdrop_grant(env:Env,id:u32,owner:Address)->Option<DropGrant>{airdrop::grant(&env,id,&owner)}
+    pub fn register_airdrop(env:Env,id:u32,owner:Address,amount:i128)->Result<(),DistributionError>{airdrop::register(&env,id,owner,amount)}
+    pub fn claim_airdrop(env:Env,id:u32,owner:Address)->Result<i128,DistributionError>{airdrop::claim(&env,id,owner)}
+    pub fn close_airdrop(env:Env,id:u32)->Result<(),DistributionError>{airdrop::close(&env,id)}
     pub fn supply_target() -> i128 { 100_000_000 * UNIT }
     pub fn allocations(env: Env) -> Vec<Allocation> { policy(&env) }
     // Mathematical projection, NOT an entitlement or released balance.

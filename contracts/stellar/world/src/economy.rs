@@ -35,11 +35,13 @@ fn reset(p:&mut Player,now:u64){
     if p.npc_day!=day { p.npc_day=day;p.npc_bought=0;p.npc_sold=0;p.npc_earned=0;p.fertilizer_bought=0; }
 }
 pub fn buy_seed(e:&Env,owner:&Address,n:u32)->Result<Player,WorldError>{
-    active(e,owner,Some(Role::Farmer))?;
-    buy(e,owner,Symbol::new(e,"seed"),n,4)
+    buy_for(e,owner,Symbol::new(e,"seed"),n,4,Some(Role::Farmer))
 }
 pub fn buy(e:&Env,owner:&Address,item:Symbol,n:u32,expected:u32)->Result<Player,WorldError>{
-    let mut p=active(e,owner,None)?;
+    buy_for(e,owner,item,n,expected,None)
+}
+fn buy_for(e:&Env,owner:&Address,item:Symbol,n:u32,expected:u32,role:Option<Role>)->Result<Player,WorldError>{
+    let mut p=active(e,owner,role)?;
     let (price,_)=quote(e,&item);
     if price==0{return Err(WorldError::InvalidItem);}
     if price!=expected{return Err(WorldError::QuoteChanged);}

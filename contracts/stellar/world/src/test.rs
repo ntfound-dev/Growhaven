@@ -192,3 +192,28 @@ fn coin_orders_and_barter_conserve_balances_and_stock(){
     assert_eq!(c.player(&buyer).unwrap().inventory.get(eggs),Some(1));
     assert_eq!(c.coin_issued(),60);assert_eq!(c.coin_spent(),0);assert_eq!(c.coin_outstanding(),60);
 }
+
+#[test]
+fn starter_nft_ownership_and_locked_transfer(){
+    use soroban_sdk::testutils::Address as _;
+    let env=Env::default();env.mock_all_auths();
+    let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let a=Address::generate(&env);let b=Address::generate(&env);
+    let p=c.create_character(&a,&String::from_str(&env,"NftRanch"),&Gender::Female);
+    assert_eq!(c.balance(&a),1);
+    assert_eq!(c.owner_of(&p.character_nft),a);
+    assert_eq!(c.asset(&p.character_nft).unwrap().class,AssetClass::Character);
+    let p=c.start_profession(&a,&Role::Rancher);
+    assert_eq!(c.balance(&a),6);
+    assert_eq!(c.owner_of(&p.property_nft),a);
+    assert_eq!(c.asset(&p.property_nft).unwrap().class,AssetClass::Property);
+    for (_,tid) in p.tool_nfts.iter(){assert_eq!(c.owner_of(&tid),a);assert_eq!(c.asset(&tid).unwrap().class,AssetClass::Tool);}
+    for (_,tid) in p.animal_nfts.iter(){assert_eq!(c.owner_of(&tid),a);assert_eq!(c.asset(&tid).unwrap().class,AssetClass::Animal);}
+    assert!(c.try_transfer(&a,&b,&p.character_nft).is_err());
+    assert!(c.try_transfer_from(&a,&a,&b,&p.property_nft).is_err());
+    assert!(c.try_approve(&a,&b,&p.property_nft,&100).is_err());
+    assert!(c.try_approve_for_all(&a,&b,&100).is_err());
+    assert!(c.try_start_profession(&a,&Role::Farmer).is_err());
+    assert_eq!(c.balance(&a),6);assert_eq!(c.balance(&b),0);
+    assert_eq!(c.player(&a).unwrap(),p);
+}

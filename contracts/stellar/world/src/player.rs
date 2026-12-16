@@ -1,4 +1,4 @@
-use crate::{starter, Role, Starter};
+use crate::{assets::{self, AssetClass}, starter, Role, Starter};
 use crate::production::{CropState, Job, Animal};
 use soroban_sdk::{contracterror, contractevent, contracttype, Address, Env, Map, String, Symbol};
 
@@ -17,8 +17,9 @@ pub enum RoleState { Unselected, Selected(Role) }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum StarterState { Unclaimed, Claimed(Starter) }
 
-// Durable, chain-local player state. The property and tool titles in this
-// batch are internal non-transferable records, not SEP-50 NFT assets.
+// Durable chain-local state; NFT references are minted atomically with the
+// character and starter. Productive state stays attached to the owner while
+// transfers are disabled. Logical property IDs are independent of NFT IDs.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Player {
@@ -28,6 +29,10 @@ pub struct Player {
     pub role: RoleState,
     pub starter: StarterState,
     pub property_id: u32,
+    pub character_nft: u32,
+    pub property_nft: u32,
+    pub tool_nfts: Map<Symbol,u32>,
+    pub animal_nfts: Map<u32,u32>,
     pub coin: u32,
     pub locked_coin: u32,
     pub order_reserved: u32,
@@ -154,8 +159,10 @@ pub fn create(e: &Env, owner: &Address, username: String, gender: Gender) -> Res
     let name = canonical_name(e, &username)?;
     if get::<Address>(e, &Key::Name(name.clone())).is_some() { return Err(WorldError::UsernameTaken); }
     let id = get::<u32>(e, &Key::Count).unwrap_or(0).checked_add(1).filter(|n| *n <= MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
+    let character_nft = assets::mint(e, owner, AssetClass::Character, Symbol::new(e,"character"))?;
     let p = Player {
         id, username, gender, role: RoleState::Unselected, starter: StarterState::Unclaimed, property_id: 0, coin: 0,
+        character_nft, property_nft: 0, tool_nfts: Map::new(e), animal_nfts: Map::new(e),
         locked_coin: 0, order_reserved: 0, barter_locked: 0, open_orders: 0, accepted_orders: 0, open_barters: 0,
         inventory: Map::new(e), tool_charges: Map::new(e),
         energy: 100, satiety: 100, hydration: 100, happiness: 100, water: 0,
@@ -198,10 +205,18 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
     add_stock(e, &mut p, "seed", 6)?;
     add_stock(e, &mut p, "cornSeed", 2)?;
     for good in terms.supplies.iter() { credit(&mut p, good.item, good.quantity)?; }
-    for tool in terms.tools.iter() { p.tool_charges.set(tool, 10); }
+    p.property_nft=assets::mint(e,owner,AssetClass::Property,terms.property.clone())?;
+    for tool in terms.tools.iter() {
+        let id=assets::mint(e,owner,AssetClass::Tool,tool.clone())?;
+        p.tool_nfts.set(tool.clone(),id);
+        p.tool_charges.set(tool,10);
+    }
     if role == Role::Rancher {
-        p.animals.set(0, Animal::new(e, "hen"));
-        p.animals.set(1, Animal::new(e, "cow"));
+        for (slot,kind) in [(0u32,"hen"),(1u32,"cow")] {
+            let token=assets::mint(e,owner,AssetClass::Animal,Symbol::new(e,kind))?;
+            p.animal_nfts.set(slot,token);
+            p.animals.set(slot,Animal::new(e,kind));
+        }
     }
     p.starter = StarterState::Claimed(terms);
     set(e, &Key::PropertyCount, &property);
@@ -228,6 +243,8 @@ pub(crate) fn active(e: &Env, owner: &Address, role: Option<Role>) -> Result<Pla
     owner.require_auth();
     let p = read(e, owner).ok_or(WorldError::MissingCharacter)?;
     if p.property_id == 0 || p.starter == StarterState::Unclaimed || p.role == RoleState::Unselected || role.is_some_and(|r| p.role != RoleState::Selected(r)) { return Err(WorldError::WrongRole); }
+    assets::require_owner(e,p.character_nft,owner,AssetClass::Character)?;
+    assets::require_owner(e,p.property_nft,owner,AssetClass::Property)?;
     Ok(p)
 }
 pub(crate) fn consume(p: &mut Player, item: Symbol, n: u32) -> Result<(), WorldError> {

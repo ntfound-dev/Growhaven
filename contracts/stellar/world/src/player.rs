@@ -165,11 +165,15 @@ pub fn issued(e: &Env) -> u64 { get(e, &Key::Issued).unwrap_or(0) }
 pub fn spent(e: &Env) -> u64 { get(e, &Key::Spent).unwrap_or(0) }
 
 pub fn create(e: &Env, owner: &Address, username: String, gender: Gender) -> Result<Player, WorldError> {
+    create_referred(e,owner,username,gender,0)
+}
+pub fn create_referred(e: &Env, owner: &Address, username: String, gender: Gender, parent:u32) -> Result<Player, WorldError> {
     owner.require_auth();
     if read(e, owner).is_some() { return Err(WorldError::CharacterExists); }
     let name = canonical_name(e, &username)?;
     if get::<Address>(e, &Key::Name(name.clone())).is_some() { return Err(WorldError::UsernameTaken); }
     let id = get::<u32>(e, &Key::Count).unwrap_or(0).checked_add(1).filter(|n| *n <= MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
+    crate::social::register(e,owner,id,parent)?;
     let character_nft = assets::mint(e, owner, AssetClass::Character, Symbol::new(e,"character"))?;
     let p = Player {
         id, username, gender, role: RoleState::Unselected, starter: StarterState::Unclaimed, property_id: 0, coin: 0,

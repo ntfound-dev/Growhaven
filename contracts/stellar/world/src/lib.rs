@@ -71,6 +71,8 @@ mod estate;
 mod ranch;
 mod apiary;
 mod processing;
+mod social;
+pub use social::{Wardrobe, CosmeticPack, Referral, ReferralPage};
 pub use processing::ProcessJob;
 pub use production::{Weather,FieldEnvironment};
 pub use apiary::{Apiary, Colony, BeeAction};
@@ -166,6 +168,15 @@ impl World {
     pub fn collect_feed(env:Env,owner:Address)->Result<(),WorldError>{processing::collect(&env,&owner,false)}
     pub fn start_compost(env:Env,owner:Address,hen:u32,cow:u32)->Result<(),WorldError>{processing::compost(&env,&owner,hen,cow)}
     pub fn collect_compost(env:Env,owner:Address)->Result<(),WorldError>{processing::collect(&env,&owner,true)}
+    pub fn create_character_ref(env:Env,owner:Address,username:String,gender:Gender,parent:u32)->Result<Player,WorldError>{player::create_referred(&env,&owner,username,gender,parent)}
+    pub fn referral(env:Env,owner:Address)->Option<Referral>{social::referral(&env,&owner)}
+    pub fn referral_history(env:Env,owner:Address,cursor:u32,limit:u32)->Result<ReferralPage,WorldError>{social::history(&env,&owner,cursor,limit)}
+    pub fn wardrobe(env:Env,owner:Address)->Wardrobe{social::wardrobe(&env,&owner)}
+    pub fn cosmetic_pack(env:Env,pack:Symbol)->Option<CosmeticPack>{social::pack(&env,&pack)}
+    pub fn cosmetic_slot(env:Env,kind:Symbol)->Option<u32>{social::slot(&env,&kind)}
+    pub fn equip_cosmetic(env:Env,owner:Address,id:u32)->Result<(),WorldError>{social::equip(&env,&owner,id)}
+    pub fn unequip_cosmetic(env:Env,owner:Address,slot:u32)->Result<(),WorldError>{social::unequip(&env,&owner,slot)}
+    pub fn reset_wardrobe(env:Env,owner:Address)->Result<(),WorldError>{social::reset(&env,&owner)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

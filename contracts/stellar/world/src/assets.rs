@@ -8,7 +8,7 @@ use stellar_tokens::non_fungible::{Base,emit_transfer};
 
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub enum AssetClass { Character, Property, Tool, Animal, Colony, Hive }
+pub enum AssetClass { Character, Property, Tool, Animal, Colony, Hive, Cosmetic }
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct AssetInfo { pub class:AssetClass, pub kind:Symbol, pub transferable:bool }
@@ -40,7 +40,7 @@ pub(crate) fn mint(e:&Env,owner:&Address,class:AssetClass,kind:Symbol)->Result<u
     Base::mint(e,owner,id);
     e.storage().persistent().set(&key,&id);touch(e,&key);
     let k=AssetKey::AssetInfo(id);
-    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal);
+    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal)||(class==AssetClass::Cosmetic&&kind!=Symbol::new(e,"founderBadge"));
     e.storage().persistent().set(&k,&AssetInfo{class,kind,transferable});touch(e,&k);
     Ok(id)
 }
@@ -105,6 +105,7 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
 pub fn transfer(e:&Env,from:&Address,to:&Address,id:u32)->Result<(),WorldError>{
     from.require_auth();
     if listed(e,id){return Err(WorldError::Unavailable);}
+    if info(e,id).is_some_and(|a|a.class==AssetClass::Cosmetic){return crate::social::transfer(e,from,to,id);}
     let mut p=participant(e,from)?;let mut q=participant(e,to)?;
     relocate(e,from,to,id,&mut p,&mut q)?;
     player::save(e,from,&p);player::save(e,to,&q);Ok(())

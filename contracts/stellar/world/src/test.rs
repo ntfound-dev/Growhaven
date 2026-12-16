@@ -389,3 +389,29 @@ fn land_expansion_weather_and_compost(){
     e.ledger().set_timestamp(1390);c.collect_compost(&b);assert!(c.try_collect_compost(&b).is_err());
     assert_eq!(c.player(&b).unwrap().inventory.get(Symbol::new(&e,"fertilizer")),Some(1));
 }
+
+#[test]
+fn referrals_are_immutable_and_wardrobe_is_cosmetic_only(){
+    use soroban_sdk::testutils::Address as _;
+    let e=Env::default();e.mock_all_auths();let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);let d=Address::generate(&e);
+    c.create_character(&a,&String::from_str(&e,"ReferralOne"),&Gender::Female);
+    assert!(c.try_create_character_ref(&b,&String::from_str(&e,"ReferralTwo"),&Gender::Male,&3).is_err());
+    c.create_character_ref(&b,&String::from_str(&e,"ReferralTwo"),&Gender::Male,&1);
+    assert!(c.try_create_character_ref(&b,&String::from_str(&e,"ReferralTwo"),&Gender::Male,&0).is_err());
+    c.create_character_ref(&d,&String::from_str(&e,"ReferralThree"),&Gender::Male,&1);
+    assert_eq!(c.referral(&b).unwrap().parent,1);assert_eq!(c.referral(&a).unwrap().invited,2);
+    let page=c.referral_history(&a,&0,&1);assert_eq!((page.total,page.next),(2,1));assert_eq!(page.children.get(0).unwrap().id,2);
+    let pack=Symbol::new(&e,"founder");assert_eq!(c.cosmetic_pack(&pack).unwrap().items.len(),9);
+    let before=c.player(&a).unwrap();
+    e.as_contract(&id,||social::mint_pack(&e,&a,&pack).unwrap());
+    assert_eq!(c.player(&a).unwrap(),before);
+    let w=c.wardrobe(&a);let cape=w.items.iter().find(|(_,k)|*k==Symbol::new(&e,"founderCape")).unwrap().0;
+    let badge=w.items.iter().find(|(_,k)|*k==Symbol::new(&e,"founderBadge")).unwrap().0;
+    c.equip_cosmetic(&a,&cape);assert!(c.try_transfer(&a,&b,&cape).is_err());
+    c.unequip_cosmetic(&a,&5);c.transfer(&a,&b,&cape);
+    assert_eq!(c.owner_of(&cape),b);assert!(c.try_transfer(&a,&b,&badge).is_err());
+    assert!(c.try_equip_cosmetic(&a,&cape).is_err());
+    assert!(e.as_contract(&id,||social::mint_pack(&e,&a,&pack)).is_err());
+    assert_eq!(c.coin_outstanding(),0);
+}

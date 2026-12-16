@@ -11,7 +11,8 @@ pub(crate) fn register_world(e:&Env,stake:StakeConfig,review:ReviewConfig)->Addr
         StakeConfig::TestCommerce(t,a)=>growhaven_settlement::StakeConfig::TestCommerce(t,a),
     };
     let settlement=e.register(growhaven_settlement::Settlement,(world.clone(),config));
-    e.register_at(&world,World,(settlement,review,rank,rules));
+    let commerce=e.register(growhaven_commerce::Commerce,(world.clone(),));
+    e.register_at(&world,World,(settlement,review,rank,rules,commerce));
     world
 }
 
@@ -954,4 +955,26 @@ fn settlement_direct_debit_and_payout_are_not_public(){
     assert_eq!(c.convert_coin(&o,&10,&q.amount,&q.nonce),1000);
     assert_eq!(c.coin_outstanding(),10);assert_eq!(s.state().available,0);
     assert!(c.try_convert_coin(&o,&10,&q.amount,&q.nonce).is_err());
+}
+
+#[test]
+fn commerce_direct_transition_and_failed_delivery_rollback(){
+    use soroban_sdk::testutils::Address as _;
+    let e=Env::default();e.mock_all_auths();
+    let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);let item=Symbol::new(&e,"honey");
+    c.create_character(&a,&String::from_str(&e,"TradeBuyer"),&Gender::Male);c.start_profession(&a,&Role::Farmer);
+    c.create_character(&b,&String::from_str(&e,"TradeSeller"),&Gender::Female);c.start_profession(&b,&Role::Chef);
+    let oid=c.create_order(&a,&item,&1,&5,&60,&false);
+    let m=growhaven_commerce::CommerceClient::new(&e,&c.commerce_contract());
+    assert_eq!(m.world(),id);
+    e.set_auths(&[]);
+    assert!(m.try_change_order(&oid,&growhaven_commerce::OrderAction::Accept(b.clone())).is_err());
+    assert_eq!(c.order(&oid).unwrap().status,MarketStatus::Open);
+    e.mock_all_auths();c.accept_order(&b,&oid);
+    assert!(c.try_deliver_order(&b,&oid).is_err());
+    assert_eq!(c.order(&oid).unwrap().status,MarketStatus::Accepted);
+    assert_eq!(c.player(&a).unwrap().locked_coin,5);assert_eq!(c.player(&b).unwrap().accepted_orders,1);
+    c.release_order(&b,&oid);c.cancel_order(&a,&oid);
+    assert_eq!(c.player(&a).unwrap().coin,20);assert_eq!(c.player(&a).unwrap().locked_coin,0);
 }

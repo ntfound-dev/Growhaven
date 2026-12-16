@@ -85,7 +85,7 @@ pub struct World;
 
 #[contractimpl]
 impl World {
-    pub fn __constructor(env: Env, settlement:Address, review:ReviewConfig, rank:Address, rules:Address) { crate::rules::initialize(&env,rules); ranking::initialize(&env,rank); assets::initialize(&env); staking::initialize(&env,settlement); social::initialize_review(&env,review); }
+    pub fn __constructor(env: Env, settlement:Address, review:ReviewConfig, rank:Address, rules:Address, commerce:Address) { market::initialize(&env,commerce); crate::rules::initialize(&env,rules); ranking::initialize(&env,rank); assets::initialize(&env); staking::initialize(&env,settlement); social::initialize_review(&env,review); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }
     pub fn nft_listing(env: Env, token_id:u32)->Option<Listing>{assets::listing(&env,token_id)}
     pub fn list_nft(env: Env, owner:Address, token_id:u32, price:u32, ttl:u64)->Result<u32,WorldError>{assets::list(&env,&owner,token_id,price,ttl)}
@@ -111,6 +111,7 @@ impl World {
     pub fn collect_job(env: Env, owner: Address, slot: u32) -> Result<(),WorldError>{production::collect_job(&env, &owner, slot).map(|_| ())}
     pub fn animal_action(env: Env, owner: Address, slot: u32, action: AnimalAction, feed: Symbol) -> Result<(),WorldError>{production::animal_action(&env, &owner, slot, action, feed).map(|_| ())}
     pub fn recover(env: Env, owner: Address, action: Recovery) -> Result<(),WorldError>{production::recover(&env, &owner, action).map(|_| ())}
+    pub fn commerce_contract(env:Env)->Address{market::address(&env)}
     pub fn create_order(env: Env, buyer: Address, item: Symbol, quantity: u32, reward: u32, ttl: u64, workshop: bool) -> Result<u32,WorldError> { market::create_order(&env,&buyer,item,quantity,reward,ttl,workshop) }
     pub fn order(env: Env, id: u32) -> Option<Order> { market::order(&env,id) }
     pub fn accept_order(env: Env, seller: Address, id: u32) -> Result<(),WorldError> { market::accept_order(&env,&seller,id) }

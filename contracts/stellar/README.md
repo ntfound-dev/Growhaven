@@ -45,3 +45,6 @@ The testnet limit was verified at ledger 6275595 (protocol 30): 131,072 bytes pe
 
 ## Settlement contract
 `settlement/` owns GROW staking principal, funded conversion reserve, exact-allowance transfer and payment execution. World constructor is now `(settlement, review, rank, rules)`; Settlement constructor `(bound World, StakeConfig)`. GROW approval spender is `world.settlement_contract()`, NOT the World address. Existing World gameplay entrypoints remain the facade. Direct unstake and funding require owner authorization. Direct stake, convert and pay require World contract authorization. No old custody migration. Include all five WASMs in strict preflight. See ARCHITECTURE.md for why Stellar's 128 KiB WASM limit requires extraction and the new deployment ordering. CI pending.
+
+## Commerce contract
+`commerce/` stores order/barter records and validates their lifecycle. World remains the escrow owner and public gameplay facade. World constructor now `(settlement, review, rank, rules, commerce)`; Commerce constructor takes precomputed World ID. Deploy Commerce alongside Ranking and Settlement before World, verify all bindings and code hashes. MarketChanged events now emitted by Commerce. Include all six artifacts in strict preflight. No NFT ownership migration or change to Gno. See ARCHITECTURE.md for verified WASM baseline and rationale. CI pending.

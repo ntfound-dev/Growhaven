@@ -2,6 +2,7 @@
 //! Mocked authorization, persistent ledger state, network-verified compute limits and remaining default resource checks.
 extern crate std;
 use crate::*;
+use soroban_sdk::testutils::cost_estimate::NetworkInvocationResourceLimits;
 use crate::test::{command_done,run_command};
 use soroban_sdk::{TryFromVal,testutils::{Address as _,EnvTestConfig,Ledger,LedgerInfo,SnapshotSource,SnapshotSourceInput,HostError},xdr::{ToXdr,LedgerKey,LedgerEntry,ScAddress,AccountId,PublicKey,Uint256}};
 use std::{io::Write,time::Instant,rc::Rc,cell::RefCell,collections::BTreeMap,path::Path};

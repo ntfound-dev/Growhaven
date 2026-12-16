@@ -217,3 +217,32 @@ fn starter_nft_ownership_and_locked_transfer(){
     assert_eq!(c.balance(&a),6);assert_eq!(c.balance(&b),0);
     assert_eq!(c.player(&a).unwrap(),p);
 }
+
+#[test]
+fn productive_nft_listing_moves_state_and_conserves_coin(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let env=Env::default();env.mock_all_auths();env.ledger().set_timestamp(1000);
+    let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let a=Address::generate(&env);let b=Address::generate(&env);
+    for (who,name) in [(&a,"RanchSeller"),(&b,"RanchBuyer")]{
+        c.create_character(who,&String::from_str(&env,name),&Gender::Female);c.start_profession(who,&Role::Rancher);
+    }
+    let p=c.player(&a).unwrap();let hen=p.animal_nfts.get(0).unwrap();
+    let feed=Symbol::new(&env,"poultryFeed");
+    c.animal_action(&a,&0,&AnimalAction::Water,&feed);
+    c.animal_action(&a,&0,&AnimalAction::Feed,&feed);
+    assert!(c.try_list_nft(&a,&hen,&7,&60).is_err());
+    env.ledger().set_timestamp(1060);
+    c.animal_action(&a,&0,&AnimalAction::Collect,&feed);c.animal_action(&a,&0,&AnimalAction::Manure,&feed);
+    let before=c.player(&a).unwrap().animals.get(0).unwrap();
+    let nonce=c.list_nft(&a,&hen,&7,&60);
+    assert!(c.try_transfer(&a,&b,&hen).is_err());
+    assert!(c.try_animal_action(&a,&0,&AnimalAction::Water,&feed).is_err());
+    assert!(c.try_buy_nft(&b,&hen,&nonce,&6).is_err());
+    c.buy_nft(&b,&hen,&nonce,&7);
+    assert_eq!(c.owner_of(&hen),b);assert_eq!(c.player(&b).unwrap().animals.get(2),Some(before));
+    assert_eq!(c.player(&a).unwrap().animal_nfts.get(0),None);
+    assert!(c.try_buy_nft(&b,&hen,&nonce,&7).is_err());
+    assert_eq!(c.player(&a).unwrap().coin,27);assert_eq!(c.player(&b).unwrap().coin,13);assert_eq!(c.coin_outstanding(),40);
+    c.transfer(&b,&a,&hen);assert_eq!(c.owner_of(&hen),a);
+}

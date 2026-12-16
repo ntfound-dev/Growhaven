@@ -65,7 +65,7 @@ mod production;
 mod economy;
 mod market;
 mod assets;
-pub use assets::{AssetClass, AssetInfo};
+pub use assets::{AssetClass, AssetInfo, Listing};
 pub use market::{Order, Barter, MarketStatus, SellerState};
 pub use production::{Animal, Crop, CropState, Job, Recipe, Recovery, AnimalAction, CropAction};
 pub use player::{Gender, Player, RoleState, StarterState, WorldError};
@@ -78,6 +78,11 @@ pub struct World;
 impl World {
     pub fn __constructor(env: Env) { assets::initialize(&env); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }
+    pub fn nft_listing(env: Env, token_id:u32)->Option<Listing>{assets::listing(&env,token_id)}
+    pub fn list_nft(env: Env, owner:Address, token_id:u32, price:u32, ttl:u64)->Result<u32,WorldError>{assets::list(&env,&owner,token_id,price,ttl)}
+    pub fn buy_nft(env: Env, buyer:Address, token_id:u32, nonce:u32, price:u32)->Result<(),WorldError>{assets::buy(&env,&buyer,token_id,nonce,price)}
+    pub fn cancel_nft(env: Env, owner:Address, token_id:u32, nonce:u32)->Result<(),WorldError>{assets::close(&env,&owner,token_id,nonce,false)}
+    pub fn expire_nft(env: Env, token_id:u32, nonce:u32)->Result<(),WorldError>{assets::close(&env,&env.current_contract_address(),token_id,nonce,true)}
     pub fn create_character(env: Env, owner: Address, username: String, gender: Gender) -> Result<Player, WorldError> {
         player::create(&env, &owner, username, gender)
     }
@@ -131,13 +136,13 @@ impl World {
     pub fn paid_checkout_enabled() -> bool { false }
 }
 
-// SEP-50 ownership interface. Transfer/approval are deliberately locked until
-// gameplay inventory, listing and productive state can move atomically.
+// SEP-50 direct owner transfer moves productive state with the NFT.
+// Operator approvals remain disabled; listing settlement is an explicit path.
 use stellar_tokens::non_fungible::{Base, NonFungibleToken};
 #[contractimpl(contracttrait)]
 impl NonFungibleToken for World {
     type ContractType = Base;
-    fn transfer(e: &Env, _from: Address, _to: Address, _token_id: u32) { soroban_sdk::panic_with_error!(e, WorldError::Unavailable); }
+    fn transfer(e: &Env, from: Address, to: Address, token_id: u32) { if let Err(err)=assets::transfer(e,&from,&to,token_id){soroban_sdk::panic_with_error!(e,err);} }
     fn transfer_from(e: &Env, _spender: Address, _from: Address, _to: Address, _token_id: u32) { soroban_sdk::panic_with_error!(e, WorldError::Unavailable); }
     fn approve(e: &Env, _approver: Address, _approved: Address, _token_id: u32, _live_until_ledger: u32) { soroban_sdk::panic_with_error!(e, WorldError::Unavailable); }
     fn approve_for_all(e: &Env, _owner: Address, _operator: Address, _live_until_ledger: u32) { soroban_sdk::panic_with_error!(e, WorldError::Unavailable); }

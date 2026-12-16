@@ -1,10 +1,10 @@
 //! OpenZeppelin SEP-50 base ownership ledger for Growhaven starter assets.
 //! Only the authenticated character/starter domain operations may mint.
 //! One candidate collection, typed classes. No independent admin mint,
-//! burn, approval, or transfers; cosmetics and trading are future gates.
-use crate::{WorldError,player::MAX_BALANCE};
+//! burn or external mint. Productive transfers preserve the gameplay state.
+use crate::{WorldError,Role,RoleState,Player,player::{self,MAX_BALANCE}};
 use soroban_sdk::{contracttype,Address,Env,String,Symbol};
-use stellar_tokens::non_fungible::Base;
+use stellar_tokens::non_fungible::{Base,emit_transfer};
 
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
@@ -14,7 +14,7 @@ pub enum AssetClass { Character, Property, Tool, Animal }
 pub struct AssetInfo { pub class:AssetClass, pub kind:Symbol, pub transferable:bool }
 #[contracttype]
 #[derive(Clone)]
-enum AssetKey { AssetSequence, AssetInfo(u32) }
+enum AssetKey { AssetSequence, AssetInfo(u32), AssetListing(u32) }
 
 pub fn initialize(e:&Env){
     // Empty URI deliberately: no published Stellar metadata endpoint yet.
@@ -40,10 +40,106 @@ pub(crate) fn mint(e:&Env,owner:&Address,class:AssetClass,kind:Symbol)->Result<u
     Base::mint(e,owner,id);
     e.storage().persistent().set(&key,&id);touch(e,&key);
     let k=AssetKey::AssetInfo(id);
-    e.storage().persistent().set(&k,&AssetInfo{class,kind,transferable:false});touch(e,&k);
+    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal);
+    e.storage().persistent().set(&k,&AssetInfo{class,kind,transferable});touch(e,&k);
     Ok(id)
 }
 pub(crate) fn require_owner(e:&Env,id:u32,owner:&Address,class:AssetClass)->Result<(),WorldError>{
     let info=info(e,id).ok_or(WorldError::Unavailable)?;
     if info.class!=class||Base::owner_of(e,id)!=*owner{return Err(WorldError::Unavailable);}Ok(())
+}
+
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct Listing { pub seller:Address,pub price:u32,pub nonce:u32,pub deadline:u64 }
+fn put_listing(e:&Env,id:u32,l:&Listing){
+    let key=AssetKey::AssetListing(id);e.storage().persistent().set(&key,l);touch(e,&key);
+}
+pub fn listing(e:&Env,id:u32)->Option<Listing>{
+    let key=AssetKey::AssetListing(id);let l=e.storage().persistent().get(&key);if l.is_some(){touch(e,&key);}l
+}
+pub(crate) fn listed(e:&Env,id:u32)->bool{listing(e,id).is_some_and(|l|l.price>0)}
+fn idle_asset(e:&Env,p:&Player,id:u32,a:&AssetInfo)->Result<(),WorldError>{
+    if !a.transferable{return Err(WorldError::Unavailable);}
+    match a.class{
+        AssetClass::Tool=>{
+            if p.tool_nfts.get(a.kind.clone())!=Some(id)||!p.tool_charges.contains_key(a.kind.clone()){return Err(WorldError::Unavailable);}
+        }
+        AssetClass::Animal=>{
+            let slot=p.animal_nfts.iter().find(|(_,tid)|*tid==id).map(|(slot,_)|slot).ok_or(WorldError::Unavailable)?;
+            let state=p.animals.get(slot).ok_or(WorldError::Unavailable)?;
+            if state.kind!=a.kind||state.ready!=0||state.manure_ready!=0{return Err(WorldError::Unavailable);}
+        }
+        _=>return Err(WorldError::Unavailable),
+    }Ok(())
+}
+fn participant(e:&Env,owner:&Address)->Result<Player,WorldError>{
+    let p=player::read(e,owner).ok_or(WorldError::MissingCharacter)?;
+    if p.property_id==0||p.role==RoleState::Unselected{return Err(WorldError::WrongRole);}
+    require_owner(e,p.character_nft,owner,AssetClass::Character)?;
+    require_owner(e,p.property_nft,owner,AssetClass::Property)?;Ok(p)
+}
+fn tool_role(e:&Env,kind:&Symbol)->Option<Role>{
+    for (names,role) in [
+        (&["hoe","sickle","wateringCan","sprayer","irrigationKit"][..],Role::Farmer),
+        (&["milkBucket","eggBasket","manureShovel","beeSmoker","honeyExtractor"][..],Role::Rancher),
+        (&["chefKnife","cookingPot","oven","blender","coffeeMachine"][..],Role::Chef),
+        (&["hammer","saw","anvil"][..],Role::Craftsman),
+    ]{if names.iter().any(|n|*kind==Symbol::new(e,n)){return Some(role);}}None
+}
+// Internal settlement has no auth call: callers must validate explicit owner
+// authorization (transfer), or a currently valid owner-authorized listing (buy).
+fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)->Result<(),WorldError>{
+    if from==to||Base::owner_of(e,id)!=*from{return Err(WorldError::Unavailable);}
+    let a=info(e,id).ok_or(WorldError::Unavailable)?;idle_asset(e,p,id,&a)?;
+    match a.class{
+        AssetClass::Tool=>{
+            let role=tool_role(e,&a.kind).ok_or(WorldError::InvalidItem)?;
+            if q.role!=RoleState::Selected(role)||q.tool_nfts.contains_key(a.kind.clone()){return Err(WorldError::Unavailable);}
+            let uses=p.tool_charges.get(a.kind.clone()).ok_or(WorldError::Unavailable)?;
+            p.tool_nfts.remove(a.kind.clone());p.tool_charges.remove(a.kind.clone());
+            q.tool_nfts.set(a.kind.clone(),id);q.tool_charges.set(a.kind,uses);
+        }
+        AssetClass::Animal=>{
+            if q.role!=RoleState::Selected(Role::Rancher){return Err(WorldError::WrongRole);}
+            let source=p.animal_nfts.iter().find(|(_,tid)|*tid==id).map(|(slot,_)|slot).ok_or(WorldError::Unavailable)?;
+            let dest=(0..3u32).find(|slot|!q.animal_nfts.contains_key(*slot)&&!q.animals.contains_key(*slot)).ok_or(WorldError::Unavailable)?;
+            let state=p.animals.get(source).ok_or(WorldError::Unavailable)?;
+            p.animals.remove(source);p.animal_nfts.remove(source);q.animals.set(dest,state);q.animal_nfts.set(dest,id);
+        }
+        _=>return Err(WorldError::Unavailable),
+    }
+    Base::update(e,Some(from),Some(to),id);emit_transfer(e,from,to,id);Ok(())
+}
+pub fn transfer(e:&Env,from:&Address,to:&Address,id:u32)->Result<(),WorldError>{
+    from.require_auth();
+    if listed(e,id){return Err(WorldError::Unavailable);}
+    let mut p=participant(e,from)?;let mut q=participant(e,to)?;
+    relocate(e,from,to,id,&mut p,&mut q)?;
+    player::save(e,from,&p);player::save(e,to,&q);Ok(())
+}
+pub fn list(e:&Env,owner:&Address,id:u32,price:u32,ttl:u64)->Result<u32,WorldError>{
+    owner.require_auth();
+    if price==0||price>100000||!(60..=604800).contains(&ttl)||listed(e,id)||Base::owner_of(e,id)!=*owner{return Err(WorldError::Unavailable);}
+    let p=participant(e,owner)?;let a=info(e,id).ok_or(WorldError::Unavailable)?;idle_asset(e,&p,id,&a)?;
+    let nonce=listing(e,id).map(|l|l.nonce).unwrap_or(0).checked_add(1).ok_or(WorldError::Arithmetic)?;
+    let deadline=e.ledger().timestamp().checked_add(ttl).ok_or(WorldError::Arithmetic)?;
+    put_listing(e,id,&Listing{seller:owner.clone(),price,nonce,deadline});Ok(nonce)
+}
+pub fn close(e:&Env,owner:&Address,id:u32,nonce:u32,expire:bool)->Result<(),WorldError>{
+    let mut l=listing(e,id).ok_or(WorldError::Unavailable)?;
+    if l.price==0||l.nonce!=nonce{return Err(WorldError::Unavailable);}
+    if expire{if e.ledger().timestamp()<l.deadline{return Err(WorldError::NotReady);}}
+    else{owner.require_auth();if l.seller!=*owner||e.ledger().timestamp()>=l.deadline{return Err(WorldError::Unavailable);}}
+    l.price=0;put_listing(e,id,&l);Ok(())
+}
+pub fn buy(e:&Env,buyer:&Address,id:u32,nonce:u32,price:u32)->Result<(),WorldError>{
+    buyer.require_auth();
+    let mut l=listing(e,id).ok_or(WorldError::Unavailable)?;
+    if l.price==0||l.price!=price||l.nonce!=nonce||l.seller==*buyer||e.ledger().timestamp()>=l.deadline{return Err(WorldError::Unavailable);}
+    let mut p=participant(e,&l.seller)?;let mut q=participant(e,buyer)?;
+    q.coin=q.coin.checked_sub(price).ok_or(WorldError::InsufficientCoin)?;
+    player::credit_coin(&mut p,price)?;
+    relocate(e,&l.seller,buyer,id,&mut p,&mut q)?;
+    player::save(e,&l.seller,&p);player::save(e,buyer,&q);l.price=0;put_listing(e,id,&l);Ok(())
 }

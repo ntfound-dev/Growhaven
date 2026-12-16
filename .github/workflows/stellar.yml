@@ -41,7 +41,12 @@ jobs:
         working-directory: contracts/stellar
         run: |
           stellar --version
-          stellar contract build --locked --optimize=true
+          stellar contract build --locked --optimize
+      - name: Read testnet network limits
+        working-directory: contracts/stellar
+        run: |
+          python3 tools/testnet_limits.py --report testnet-limits.json
+          cat testnet-limits.json
       - name: Record artifact sizes and deployment preflight
         working-directory: contracts/stellar
         run: |
@@ -60,6 +65,7 @@ jobs:
           name: stellar-contract-build
           path: |
             stellar-native-tests.log
+            contracts/stellar/testnet-limits.json
             contracts/stellar/build-report.json
             contracts/stellar/Cargo.lock
             contracts/stellar/target/wasm32v1-none/release/*.wasm

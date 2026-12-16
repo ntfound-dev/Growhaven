@@ -45,6 +45,9 @@ fn stellar_player_scale(){
     assert!(CHECKPOINTS.contains(&max),"unsupported benchmark population");
     let mut config=EnvTestConfig::default();config.capture_snapshot_at_drop=false;
     let e=Env::new_with_config(config);
+    // Disable test-host diagnostic tracing only. Long workloads otherwise
+    // accumulate diagnostic events; actual invocation limits remain enabled.
+    e.host().set_diagnostic_level(Default::default()).expect("disable diagnostic tracing");
     e.mock_all_auths();e.ledger().set_timestamp(1000);
     let world=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);
     let c=WorldClient::new(&e,&world);
@@ -63,8 +66,12 @@ fn stellar_player_scale(){
         command_done(run_command(&c,&owner,&WorldCmd::StartProfession(role)));
         starter.observe(&e);
         let p=c.player(&owner).expect("registered player");
+        // XDR measurement is off-contract harness work; start it with a fresh
+        // default budget rather than charging it to the preceding invocation.
+        e.cost_estimate().budget().reset_default();
         assert_eq!(p.id,i);assert_eq!(p.coin,20);
         xdr_sum+=u128::from(p.to_xdr(&e).len());
+        e.cost_estimate().budget().reset_default();
         if (i-1)%4==0{recent.clear();}
         recent.push(owner);
         if i%100==0{

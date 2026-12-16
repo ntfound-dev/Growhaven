@@ -4,7 +4,14 @@ pub(crate) fn register_world(e:&Env,stake:StakeConfig,review:ReviewConfig)->Addr
     let world=Address::generate(e);
     let rank=e.register(growhaven_ranking::Ranking,(world.clone(),));
     let rules=e.register(growhaven_rules::Rules,());
-    e.register_at(&world,World,(stake,review,rank,rules));
+    let config=match stake{
+        StakeConfig::Disabled=>growhaven_settlement::StakeConfig::Disabled,
+        StakeConfig::Token(t)=>growhaven_settlement::StakeConfig::Token(t),
+        StakeConfig::TestSettlement(t)=>growhaven_settlement::StakeConfig::TestSettlement(t),
+        StakeConfig::TestCommerce(t,a)=>growhaven_settlement::StakeConfig::TestCommerce(t,a),
+    };
+    let settlement=e.register(growhaven_settlement::Settlement,(world.clone(),config));
+    e.register_at(&world,World,(settlement,review,rank,rules));
     world
 }
 
@@ -490,9 +497,9 @@ fn staking_exact_allowance_and_principal_withdrawal(){
     c.create_character(&owner,&String::from_str(&e,"StakeFarmer"),&Gender::Female);c.start_profession(&owner,&Role::Farmer);
     let n=10_000_000i128;
     assert!(c.try_stake_grow(&owner,&n).is_err());
-    grow.approve(&owner,&id,&n,&1000);
+    grow.approve(&owner,&c.settlement_contract(),&n,&1000);
     let pos=c.stake_grow(&owner,&n);assert_eq!(c.stake_custody().unwrap().principal,n);
-    assert_eq!(grow.balance(&id),n);assert_eq!(grow.allowance(&owner,&id),0);
+    assert_eq!(grow.balance(&c.settlement_contract()),n);assert_eq!(grow.allowance(&owner,&c.settlement_contract()),0);
     assert!(c.try_stake_grow(&owner,&n).is_err());assert!(c.try_unstake_grow(&owner,&n,&pos.unlock).is_err());
     e.ledger().set_timestamp(pos.unlock);c.unstake_grow(&owner,&n,&pos.unlock);
     assert_eq!(grow.balance(&owner),100_000_000);assert_eq!(c.stake_custody().unwrap().principal,0);
@@ -510,9 +517,9 @@ fn conversion_never_spends_stake_principal(){
     e.ledger().set_timestamp(2000);grow.claim_grant(&pool,&owner);
     let id=register_world(&e,StakeConfig::TestSettlement(token_id.clone()),ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);
     c.create_character(&owner,&String::from_str(&e,"ConvertFarmer"),&Gender::Female);c.start_profession(&owner,&Role::Farmer);
-    grow.approve(&owner,&id,&10_000_000,&1000);let pos=c.stake_grow(&owner,&10_000_000);
+    grow.approve(&owner,&c.settlement_contract(),&10_000_000,&1000);let pos=c.stake_grow(&owner,&10_000_000);
     assert!(c.conversion_quote(&owner,&1).is_none());
-    grow.approve(&owner,&id,&1000,&1000);c.fund_conversion(&owner,&1000);
+    grow.approve(&owner,&c.settlement_contract(),&1000,&1000);c.fund_conversion(&owner,&1000);
     let q=c.conversion_quote(&owner,&10).unwrap();assert_eq!(q.amount,1000);
     assert_eq!(c.convert_coin(&owner,&10,&q.amount,&q.nonce),1000);
     assert!(c.try_convert_coin(&owner,&10,&q.amount,&q.nonce).is_err());
@@ -533,7 +540,7 @@ fn stake_reward_captures_eligibility_and_separate_recycling(){
     let id=register_world(&e,StakeConfig::Token(token_id),ReviewConfig::Disabled);let c=WorldClient::new(&e,&id);
     c.create_character(&chef,&String::from_str(&e,"BonusChef"),&Gender::Female);c.start_profession(&chef,&Role::Chef);
     c.create_character(&farmer,&String::from_str(&e,"BonusFarmer"),&Gender::Male);c.start_profession(&farmer,&Role::Farmer);
-    grow.approve(&chef,&id,&10_000_000,&1000);let pos=c.stake_grow(&chef,&10_000_000);
+    grow.approve(&chef,&c.settlement_contract(),&10_000_000,&1000);let pos=c.stake_grow(&chef,&10_000_000);
     e.ledger().set_timestamp(88400);
     let req=c.daily_request(&chef).unwrap();let bread=Symbol::new(&e,"bread");
     c.start_job(&chef,&0,&bread);c.start_job(&chef,&1,&req.item);
@@ -561,14 +568,14 @@ fn grow_checkout_and_nft_sale_atomic(){
     for (o,name,role) in [(&a,"GrowFarmer",Role::Farmer),(&b,"GrowChef",Role::Chef)]{c.create_character(o,&String::from_str(&e,name),&Gender::Female);c.start_profession(o,&role);}
     let pack=Symbol::new(&e,"villageStyle");let price=5_000_000i128;
     assert!(c.try_buy_cosmetic_pack(&a,&pack,&1,&price).is_err());assert_eq!(c.wardrobe(&a).items.len(),0);
-    grow.approve(&a,&id,&price,&1000);c.buy_cosmetic_pack(&a,&pack,&1,&price);
+    grow.approve(&a,&c.settlement_contract(),&price,&1000);c.buy_cosmetic_pack(&a,&pack,&1,&price);
     assert_eq!(grow.balance(&treasury),price);assert_eq!(c.wardrobe(&a).items.len(),3);
     let nft=c.wardrobe(&a).items.iter().next().unwrap().0;let amount=2_000_000i128;
     let nonce=c.list_grow_nft(&a,&nft,&amount,&60);assert!(c.try_equip_cosmetic(&a,&nft).is_err());
     assert!(c.try_buy_grow_nft(&b,&nft,&nonce,&amount).is_err());assert_eq!(c.owner_of(&nft),a);
-    grow.approve(&b,&id,&amount,&1000);c.buy_grow_nft(&b,&nft,&nonce,&amount);
+    grow.approve(&b,&c.settlement_contract(),&amount,&1000);c.buy_grow_nft(&b,&nft,&nonce,&amount);
     assert_eq!(c.owner_of(&nft),b);assert_eq!(grow.balance(&a),97_000_000);assert!(c.try_buy_grow_nft(&b,&nft,&nonce,&amount).is_err());
-    let k=Symbol::new(&e,"farmerBasic");let cost=15_000_000i128;grow.approve(&a,&id,&cost,&1000);
+    let k=Symbol::new(&e,"farmerBasic");let cost=15_000_000i128;grow.approve(&a,&c.settlement_contract(),&cost,&1000);
     c.buy_productive_pack(&a,&k,&1,&cost);assert_eq!(c.player(&a).unwrap().land_nfts.len(),2);
     assert_eq!(c.productive_claim(&a).unwrap().amount,cost);assert!(c.try_buy_productive_pack(&a,&k,&1,&cost).is_err());
     assert!(c.productive_pack(&Symbol::new(&e,"farmerPlus")).unwrap().available);
@@ -803,27 +810,27 @@ fn all_productive_packs_capacity_and_atomic_rollback(){
         let cap=c.productive_capacity(&o,&k).unwrap();assert_eq!(cap.required,required);assert_eq!(cap.warehouse,48);assert_eq!(cap.shortfall,required.saturating_sub(48));
         let cost=spec.price;let funds=grow.balance(&o);
         if cap.shortfall>0{
-            grow.approve(&o,&id,&cost,&1000);
+            grow.approve(&o,&c.settlement_contract(),&cost,&1000);
             assert!(c.try_buy_productive_pack(&o,&k,&1,&cost).is_err());
             assert_eq!(c.player(&o).unwrap(),before);assert_eq!(grow.balance(&o),funds);
-            assert_eq!(grow.allowance(&o,&id),cost);assert!(c.asset(&(last+1)).is_none());assert!(c.productive_claim(&o).is_none());
+            assert_eq!(grow.allowance(&o,&c.settlement_contract()),cost);assert!(c.asset(&(last+1)).is_none());assert!(c.productive_claim(&o).is_none());
             // Native fixture only: isolate checkout at sufficient capacity.
             // Public warehouse upgrades still require 40 Coin per 24 units.
             e.as_contract(&id,||{let mut p=player::read(&e,&o).unwrap();p.warehouse=48+24*((cap.shortfall+23)/24);player::save(&e,&o,&p);});
         }
         let ready=c.player(&o).unwrap();assert_eq!(c.productive_capacity(&o,&k).unwrap().shortfall,0);
-        grow.approve(&o,&id,&0,&1000);
+        grow.approve(&o,&c.settlement_contract(),&0,&1000);
         assert!(c.try_buy_productive_pack(&o,&k,&1,&cost).is_err());
         assert_eq!(c.player(&o).unwrap(),ready);assert_eq!(grow.balance(&o),funds);assert_eq!(grow.balance(&treasury),0);
         assert!(c.asset(&(last+1)).is_none());assert!(c.lamp(&o).is_none());assert!(c.productive_claim(&o).is_none());
-        grow.approve(&o,&id,&cost,&1000);
+        grow.approve(&o,&c.settlement_contract(),&cost,&1000);
         c.buy_productive_pack(&o,&k,&1,&cost);
         let p=c.player(&o).unwrap();
         for good in spec.stock.iter(){assert_eq!(p.inventory.get(good.item.clone()).unwrap_or(0),ready.inventory.get(good.item).unwrap_or(0)+good.quantity);}
         let mut next=last+1;
         for good in spec.nfts.iter(){for _ in 0..good.quantity{let asset=c.asset(&next).unwrap();assert_eq!(asset.kind,good.item);assert_eq!(c.owner_of(&next),o);next+=1;}}
         assert_eq!(c.lamp(&o).unwrap().id,next);assert_eq!(c.owner_of(&next),o);
-        assert_eq!(grow.balance(&o),funds-cost);assert_eq!(grow.balance(&treasury),cost);assert_eq!(grow.allowance(&o,&id),0);
+        assert_eq!(grow.balance(&o),funds-cost);assert_eq!(grow.balance(&treasury),cost);assert_eq!(grow.allowance(&o,&c.settlement_contract()),0);
         assert_eq!(c.productive_claim(&o).unwrap().amount,cost);assert!(c.try_buy_productive_pack(&o,&k,&1,&cost).is_err());
         assert_eq!(c.coin_outstanding(),20);assert_eq!(grow.total_supply(),100_000_000_000_000);
     }
@@ -915,4 +922,32 @@ fn immutable_rules_catalog_matches_world_facade(){
     for (item,price) in [("farmerBasic",15_000_000),("rancherPlus",35_000_000),("chefPro",60_000_000),("craftsmanPro",60_000_000)]{
         let k=Symbol::new(&e,item);assert_eq!(r.pack(&k).unwrap().price,price);let p=c.productive_pack(&k).unwrap();assert_eq!(p.price,price);assert!(!p.available);
     }
+}
+
+#[test]
+fn settlement_direct_debit_and_payout_are_not_public(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let o=Address::generate(&e);let treasury=Address::generate(&e);let outsider=Address::generate(&e);
+    let t=e.register(grow_stellar::GrowToken,(Address::generate(&e),Address::generate(&e),2000u64));
+    let grow=grow_stellar::GrowTokenClient::new(&e,&t);
+    grow.register_grant(&Symbol::new(&e,"public_presale"),&o,&1_000_000_000);
+    e.ledger().set_timestamp(2000);grow.claim_grant(&Symbol::new(&e,"public_presale"),&o);
+    let id=register_world(&e,StakeConfig::TestCommerce(t,treasury),ReviewConfig::Disabled);
+    let c=WorldClient::new(&e,&id);let vault=c.settlement_contract();
+    let s=growhaven_settlement::SettlementClient::new(&e,&vault);
+    assert_eq!(s.world(),id);
+    c.create_character(&o,&String::from_str(&e,"SettlementAudit"),&Gender::Female);c.start_profession(&o,&Role::Farmer);
+    grow.approve(&o,&vault,&1000,&1000);c.fund_conversion(&o,&1000);
+    grow.approve(&o,&vault,&10_000_000,&1000);
+    let funds=grow.balance(&o);e.set_auths(&[]);
+    assert!(s.try_stake(&o,&10_000_000).is_err());
+    assert!(s.try_pay(&o,&outsider,&10_000_000).is_err());
+    assert!(s.try_convert(&o,&10,&1000,&0).is_err());
+    assert_eq!(s.state().available,1000);assert_eq!(grow.balance(&o),funds);
+    assert_eq!(c.coin_outstanding(),20);assert_eq!(grow.allowance(&o,&vault),10_000_000);
+    e.mock_all_auths();let q=c.conversion_quote(&o,&10).unwrap();
+    assert_eq!(c.convert_coin(&o,&10,&q.amount,&q.nonce),1000);
+    assert_eq!(c.coin_outstanding(),10);assert_eq!(s.state().available,0);
+    assert!(c.try_convert_coin(&o,&10,&q.amount,&q.nonce).is_err());
 }

@@ -1,7 +1,7 @@
 //! Explicit test commerce only. Payment goes directly from buyer to the
 //! fixed treasury or listed seller, never through staking/conversion custody.
 use crate::{assets::{self,AssetClass},player::{self,active,credit,save},social,staking,ranch,apiary::Colony,production::Animal,Good,Player,Role,RoleState,WorldError};
-use soroban_sdk::{contracttype,contractevent,Address,Env,Symbol,Vec,token};
+use soroban_sdk::{contracttype,contractevent,Address,Env,Symbol,Vec};
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct ProductivePack{pub role:Role,pub price:i128,pub nfts:Vec<Good>,pub stock:Vec<Good>,pub available:bool}
@@ -18,11 +18,7 @@ enum Key{CheckoutProductive(Address)}
 pub struct PackPaid{#[topic]pub buyer:Address,pub pack:Symbol,pub amount:i128}
 fn sym(e:&Env,n:&str)->Symbol{Symbol::new(e,n)}
 pub(crate) fn pay(e:&Env,buyer:&Address,to:&Address,n:i128)->Result<(),WorldError>{
-    if staking::treasury(e).is_none()||buyer==to||*to==e.current_contract_address()||n<=0{return Err(WorldError::Unavailable);}
-    let c=staking::custody(e).ok_or(WorldError::Unavailable)?;
-    let vault=e.current_contract_address();let t=token::TokenClient::new(e,&c.token);
-    if t.allowance(buyer,&vault)!=n||t.balance(buyer)<n{return Err(WorldError::Unavailable);}
-    t.transfer_from(&vault,buyer,to,&n);staking::custody(e).ok_or(WorldError::Unavailable)?;Ok(())
+    staking::client(e).pay(buyer,to,&n);Ok(())
 }
 pub fn cosmetic(e:&Env,b:&Address,k:Symbol,version:u32,amount:i128)->Result<(),WorldError>{
     b.require_auth();let t=staking::treasury(e).ok_or(WorldError::Unavailable)?;

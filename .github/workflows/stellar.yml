@@ -52,7 +52,7 @@ jobs:
       - name: Record artifact sizes and deployment preflight
         working-directory: contracts/stellar
         run: |
-          python3 tools/preflight.py target/wasm32v1-none/release/grow_stellar.wasm target/wasm32v1-none/release/growhaven_stellar.wasm target/wasm32v1-none/release/growhaven_ranking.wasm target/wasm32v1-none/release/growhaven_rules.wasm --report build-report.json --network-report testnet-limits.json
+          python3 tools/preflight.py target/wasm32v1-none/release/grow_stellar.wasm target/wasm32v1-none/release/growhaven_stellar.wasm target/wasm32v1-none/release/growhaven_ranking.wasm target/wasm32v1-none/release/growhaven_rules.wasm target/wasm32v1-none/release/growhaven_settlement.wasm --report build-report.json --network-report testnet-limits.json
           cat build-report.json
           {
             echo '### Stellar WASM preflight'

@@ -8,3 +8,5 @@ Growhaven memiliki kandidat kontrak Stellar/Soroban modular di [contracts/stella
 - [Laporan benchmark populasi, resource, gas dan strategi resume](benchmarks.md)
 
 [Project documentation](../../README.md)
+
+- [Deployment manual Stellar Testnet](deploy-testnet.md)

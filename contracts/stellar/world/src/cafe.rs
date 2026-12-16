@@ -104,7 +104,7 @@ pub fn serve(e:&Env,owner:&Address,id:u32)->Result<(),WorldError>{
     p.cafe.next_npc=time(t,120)?;b.paid+=u64::from(q.price);
     q.served=true;q.until=time(t,60)?;
     let item=q.item.clone();let price=q.price;p.cafe.tickets.set(slot,q);
-    record_issue(e,price)?;put_budget(e,&b);save(e,owner,&p);
+    record_issue(e,price)?;crate::ranking::cash(e,&mut p,i64::from(price))?;put_budget(e,&b);save(e,owner,&p);
     CafeSale{chef:owner.clone(),item,price,npc:true}.publish(e);Ok(())
 }
 pub fn cancel(e:&Env,owner:&Address,id:u32)->Result<(),WorldError>{
@@ -119,6 +119,8 @@ pub fn buy(e:&Env,buyer:&Address,chef:&Address,item:Symbol,price:u32)->Result<()
     consume(&mut p,item.clone(),1)?;credit(&mut b,item.clone(),1)?;credit_coin(&mut p,price)?;
     p.cafe.revenue=p.cafe.revenue.checked_add(u64::from(price)).ok_or(WorldError::Arithmetic)?;
     p.cafe.player_orders=p.cafe.player_orders.checked_add(1).ok_or(WorldError::Arithmetic)?;
+    crate::ranking::cash(e,&mut b,-i64::from(price))?;crate::ranking::cash(e,&mut p,i64::from(price))?;
+    crate::ranking::community(e,&mut b,&mut p);
     save(e,buyer,&b);save(e,chef,&p);
     CafeSale{chef:chef.clone(),item,price,npc:false}.publish(e);Ok(())
 }

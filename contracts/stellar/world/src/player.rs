@@ -55,6 +55,7 @@ pub struct Player {
     pub happiness: u32,
     pub water: u32,
     pub activity: crate::daily::Activity,
+    pub rank_activity: crate::ranking::RankActivity,
     pub npc_day: u64,
     pub npc_bought: u32,
     pub npc_sold: u32,
@@ -184,7 +185,7 @@ pub fn create_referred(e: &Env, owner: &Address, username: String, gender: Gende
         locked_coin: 0, order_reserved: 0, barter_locked: 0, open_orders: 0, accepted_orders: 0, open_barters: 0,
         inventory: Map::new(e), tool_charges: Map::new(e),
         energy: 100, satiety: 100, hydration: 100, happiness: 100, water: 0,
-        activity: crate::daily::Activity::new(), npc_day: 0, npc_bought: 0, npc_sold: 0, npc_earned: 0, fertilizer_bought: 0,
+        activity: crate::daily::Activity::new(), rank_activity: crate::ranking::RankActivity::new(e), npc_day: 0, npc_bought: 0, npc_sold: 0, npc_earned: 0, fertilizer_bought: 0,
         crop: CropState::Empty, fences: Map::new(e), land_nfts: Map::new(e), extra_crops: Map::new(e), extra_soil: Map::new(e), processing: Map::new(e), soil: 70, jobs: Map::new(e), animals: Map::new(e),
         next_rest: 0, next_drink: 0, next_meal: 0,
     };

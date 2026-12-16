@@ -95,6 +95,8 @@ pub fn deliver_order(e:&Env,seller:&Address,id:u32)->Result<(),WorldError>{
     b.open_orders=sub(b.open_orders,1)?;s.accepted_orders=sub(s.accepted_orders,1)?;
     o.status=MarketStatus::Completed;
     crate::daily::traded(e,&mut b,&mut s);
+    crate::ranking::cash(e,&mut b,-i64::from(o.reward))?;crate::ranking::cash(e,&mut s,i64::from(o.reward))?;
+    crate::ranking::community(e,&mut b,&mut s);
     crate::social::record_order(e,&o.buyer,seller,&b,&s,&o.item);
     save(e,&o.buyer,&b);save(e,seller,&s);save_order(e,&o);Ok(())
 }
@@ -139,6 +141,7 @@ pub fn accept_barter(e:&Env,taker:&Address,id:u32)->Result<(),WorldError>{
     m.barter_locked=sub(m.barter_locked,b.give_qty)?;m.open_barters=sub(m.open_barters,1)?;
     credit(&mut t,b.give.clone(),b.give_qty)?;credit(&mut m,b.want.clone(),b.want_qty)?;
     b.status=MarketStatus::Completed;b.taker=SellerState::Assigned(taker.clone());
+    crate::ranking::community(e,&mut t,&mut m);
     save(e,taker,&t);save(e,&b.maker,&m);save_barter(e,&b);Ok(())
 }
 fn return_barter(e:&Env,mut b:Barter,status:MarketStatus)->Result<(),WorldError>{

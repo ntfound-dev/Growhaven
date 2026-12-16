@@ -53,7 +53,7 @@ fn buy_for(e:&Env,owner:&Address,item:Symbol,n:u32,expected:u32,role:Option<Role
     let total=price.checked_mul(n).ok_or(WorldError::Arithmetic)?;
     p.coin=p.coin.checked_sub(total).ok_or(WorldError::InsufficientCoin)?;
     credit(&mut p,item.clone(),n)?;
-    record_spend(e,total)?;save(e,owner,&p);
+    record_spend(e,total)?;crate::ranking::cash(e,&mut p,-i64::from(total))?;save(e,owner,&p);
     NpcTrade{owner:owner.clone(),item,quantity:n,total,buy:true}.publish(e);Ok(p)
 }
 pub fn sell(e:&Env,owner:&Address,item:Symbol,n:u32,expected:u32)->Result<Player,WorldError>{
@@ -72,6 +72,6 @@ pub(crate) fn sell_stock(e:&Env,owner:&Address,p:&mut Player,item:Symbol,n:u32,e
     p.npc_earned=p.npc_earned.checked_add(total).filter(|v|*v<=240).ok_or(WorldError::DailyLimit)?;
     consume(p,item.clone(),n)?;
     credit_coin(p,total)?;
-    record_issue(e,total)?;
+    record_issue(e,total)?;crate::ranking::cash(e,p,i64::from(total))?;
     NpcTrade{owner:owner.clone(),item,quantity:n,total,buy:false}.publish(e);Ok(())
 }

@@ -82,7 +82,7 @@ pub use fixtures::Lamp;
 pub use checkout::{ProductivePack,PackReceipt};
 pub use conversion::{ConversionState,ConversionQuote};
 pub use staking::{StakeConfig,StakePosition,StakeCustody};
-pub use ranking::{RankRow, RankPosition};
+pub use ranking::{RankRow, RankPosition, RankActivity};
 pub use daily::{Activity,DailyRequest,DailyAllocation,DailyEntry};
 pub use social::{Wardrobe, CosmeticPack, Referral, ReferralPage, ReferralEvidence, ReviewConfig, ReviewDecision, ReferralReview, ReferralRewards};
 pub use processing::ProcessJob;
@@ -214,6 +214,8 @@ impl World {
     pub fn qualify_referral(env:Env,owner:Address)->Result<(),WorldError>{social::qualify(&env,&owner)}
     pub fn referral_rewards(env:Env,owner:Address)->ReferralRewards{social::rewards(&env,&owner)}
     pub fn claim_referral_cosmetic(env:Env,owner:Address,kind:Symbol)->Result<u32,WorldError>{social::claim_cosmetic(&env,&owner,kind)}
+    pub fn finalize_rank(env:Env,category:Symbol,week:u64)->Result<Option<RankRow>,WorldError>{ranking::finalize(&env,&category,week)}
+    pub fn rank_wins(env:Env,owner:Address,category:Symbol)->u32{ranking::wins(&env,&owner,&category)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

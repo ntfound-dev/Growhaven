@@ -613,3 +613,32 @@ fn reviewed_referral_only_rewards_independent_completed_orders(){
     assert!(c.try_claim_referral_cosmetic(&parent,&Symbol::new(&e,"referral_banner")).is_err());
     assert_eq!(c.coin_outstanding(),supply);
 }
+
+#[test]
+fn weekly_cash_and_unique_trade_peer_ranking(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=e.register(World,(StakeConfig::Disabled,ReviewConfig::Disabled));let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);
+    c.create_character(&a,&String::from_str(&e,"CashFarmer"),&Gender::Male);c.start_profession(&a,&Role::Farmer);
+    c.create_character(&b,&String::from_str(&e,"CashChef"),&Gender::Female);c.start_profession(&b,&Role::Chef);
+    let earnings=Symbol::new(&e,"WeeklyEarnings");let community=Symbol::new(&e,"Community");let wheat=Symbol::new(&e,"wheat");
+    c.npc_buy(&a,&Symbol::new(&e,"seed"),&1,&4);
+    assert_eq!(c.rank_position(&a,&earnings,&0).unwrap().points,-4);
+    let cancelled=c.create_order(&a,&wheat,&1,&2,&60,&false);
+    c.cancel_order(&a,&cancelled);
+    assert_eq!(c.rank_position(&a,&earnings,&0).unwrap().points,-4);
+    for _ in 0..2{
+        let n=c.create_order(&a,&wheat,&1,&2,&60,&false);c.accept_order(&b,&n);c.deliver_order(&b,&n);
+    }
+    assert_eq!(c.rank_position(&a,&earnings,&0).unwrap().points,-8);
+    assert_eq!(c.rank_position(&b,&earnings,&0).unwrap().points,4);
+    assert_eq!(c.rank_position(&a,&community,&0).unwrap().points,1);
+    assert_eq!(c.rank_position(&b,&community,&0).unwrap().points,1);
+    assert!(c.try_finalize_rank(&earnings,&0).is_err());
+    e.ledger().set_timestamp(604800);
+    assert_eq!(c.finalize_rank(&earnings,&0).unwrap().owner,b);
+    assert_eq!(c.rank_wins(&b,&earnings),1);assert!(c.try_finalize_rank(&earnings,&0).is_err());
+    assert!(c.leaderboard(&earnings,&1,&0,&10).is_empty());
+    assert_eq!(c.rank_position(&a,&earnings,&0).unwrap().points,-8);
+}

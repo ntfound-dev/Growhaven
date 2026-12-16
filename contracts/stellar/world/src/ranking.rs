@@ -5,16 +5,16 @@ use crate::{player,Player,Role,RoleState,WorldError};
 use soroban_sdk::{contracttype,Address,Env,Symbol,Vec,TryFromVal,IntoVal,Val};
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-struct Node{owner:Address,id:u32,points:u64,left:u32,right:u32,height:u32,size:u32}
+struct Node{owner:Address,id:u32,points:i64,left:u32,right:u32,height:u32,size:u32}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub struct RankRow{pub owner:Address,pub player_id:u32,pub points:u64}
+pub struct RankRow{pub owner:Address,pub player_id:u32,pub points:i64}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub struct RankPosition{pub position:u32,pub points:u64,pub participants:u32}
+pub struct RankPosition{pub position:u32,pub points:i64,pub participants:u32}
 #[contracttype]
 #[derive(Clone)]
-enum Key{RankRoot(Symbol,u64),RankNode(Symbol,u64,u32)}
+enum Key{RankRoot(Symbol,u64),RankNode(Symbol,u64,u32),RankFinal(Symbol,u64),RankWins(Symbol,Address)}
 struct Tree<'a>{e:&'a Env,c:Symbol,p:u64}
 fn touch(e:&Env,k:&Key){let t=518400u32.min(e.storage().max_ttl());if t>1{e.storage().persistent().extend_ttl(k,t/2,t);}}
 fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persistent().get(k);if v.is_some(){touch(e,k);}v}
@@ -53,7 +53,7 @@ impl Tree<'_>{
         }
         if earlier(k,&n){n.left=self.remove(n.left,k);}else{n.right=self.remove(n.right,k);}self.balance(n)
     }
-    fn update(&self,owner:&Address,id:u32,points:u64){
+    fn update(&self,owner:&Address,id:u32,points:i64){
         let mut root=self.root();
         if let Some(old)=get::<Node>(self.e,&self.key(id)){if old.points==points{return;}root=self.remove(root,&old);}
         let n=Node{owner:owner.clone(),id,points,left:0,right:0,height:1,size:1};
@@ -71,14 +71,18 @@ impl Tree<'_>{
 }
 fn valid(e:&Env,c:&Symbol,p:u64)->bool{
     if *c==Symbol::new(e,"Wealth")||*c==Symbol::new(e,"AllTimeReferral"){return p==0;}
-    ["Farmer","Rancher","Chef","Craftsman","WeeklyReferral"].iter().any(|n|*c==Symbol::new(e,n))&&p<=e.ledger().timestamp()/604800
+    ["Farmer","Rancher","Chef","Craftsman","WeeklyReferral","Community","WeeklyEarnings"].iter().any(|n|*c==Symbol::new(e,n))&&p<=e.ledger().timestamp()/604800
 }
 pub(crate) fn sync(e:&Env,o:&Address,p:&Player){
     if p.property_id==0{return;}
-    Tree{e,c:Symbol::new(e,"Wealth"),p:0}.update(o,p.id,u64::from(p.coin)+u64::from(p.locked_coin));
+    Tree{e,c:Symbol::new(e,"Wealth"),p:0}.update(o,p.id,i64::from(p.coin)+i64::from(p.locked_coin));
     let category=match p.role{RoleState::Selected(Role::Farmer)=>"Farmer",RoleState::Selected(Role::Rancher)=>"Rancher",RoleState::Selected(Role::Chef)=>"Chef",RoleState::Selected(Role::Craftsman)=>"Craftsman",_=>return};
     let week=e.ledger().timestamp()/604800;
-    if p.activity.week==week&&p.activity.weekly>0{Tree{e,c:Symbol::new(e,category),p:week}.update(o,p.id,u64::from(p.activity.weekly));}
+    if p.rank_activity.week==week{
+        if !p.rank_activity.peers.is_empty(){Tree{e,c:Symbol::new(e,"Community"),p:week}.update(o,p.id,i64::from(p.rank_activity.peers.len()));}
+        if p.rank_activity.cash_active{Tree{e,c:Symbol::new(e,"WeeklyEarnings"),p:week}.update(o,p.id,p.rank_activity.cash);}
+    }
+    if p.activity.week==week&&p.activity.weekly>0{Tree{e,c:Symbol::new(e,category),p:week}.update(o,p.id,i64::from(p.activity.weekly));}
 }
 pub fn page(e:&Env,c:&Symbol,p:u64,offset:u32,limit:u32)->Result<Vec<RankRow>,WorldError>{
     if !valid(e,c,p)||!(1..=25).contains(&limit){return Err(WorldError::InvalidQuantity);}
@@ -91,6 +95,35 @@ pub fn position(e:&Env,o:&Address,c:&Symbol,p:u64)->Option<RankPosition>{
 }
 
 pub(crate) fn referral_rank(e:&Env,o:&Address,id:u32,week:u64,weekly:u32,total:u32){
-    Tree{e,c:Symbol::new(e,"WeeklyReferral"),p:week}.update(o,id,u64::from(weekly));
-    Tree{e,c:Symbol::new(e,"AllTimeReferral"),p:0}.update(o,id,u64::from(total));
+    Tree{e,c:Symbol::new(e,"WeeklyReferral"),p:week}.update(o,id,i64::from(weekly));
+    Tree{e,c:Symbol::new(e,"AllTimeReferral"),p:0}.update(o,id,i64::from(total));
+}
+
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct RankActivity{pub week:u64,pub peers:Vec<u32>,pub cash:i64,pub cash_active:bool}
+impl RankActivity{pub(crate) fn new(e:&Env)->Self{Self{week:e.ledger().timestamp()/604800,peers:Vec::new(e),cash:0,cash_active:false}}}
+fn reset(e:&Env,p:&mut Player){if p.rank_activity.week!=e.ledger().timestamp()/604800{p.rank_activity=RankActivity::new(e);}}
+pub(crate) fn cash(e:&Env,p:&mut Player,delta:i64)->Result<(),WorldError>{
+    reset(e,p);p.rank_activity.cash=p.rank_activity.cash.checked_add(delta).ok_or(WorldError::Arithmetic)?;p.rank_activity.cash_active=true;Ok(())
+}
+// Gno scoring: a unique bilateral peer per week, max ten peers each.
+// No point for repeated trades, cancellations or mere escrow creation.
+pub(crate) fn community(e:&Env,a:&mut Player,b:&mut Player){
+    if a.id==b.id{return;}
+    reset(e,a);reset(e,b);
+    if a.rank_activity.peers.len()>=10||b.rank_activity.peers.len()>=10||a.rank_activity.peers.iter().any(|n|n==b.id)||b.rank_activity.peers.iter().any(|n|n==a.id){return;}
+    a.rank_activity.peers.push_back(b.id);b.rank_activity.peers.push_back(a.id);
+}
+pub fn wins(e:&Env,o:&Address,c:&Symbol)->u32{get(e,&Key::RankWins(c.clone(),o.clone())).unwrap_or(0)}
+pub fn finalize(e:&Env,c:&Symbol,w:u64)->Result<Option<RankRow>,WorldError>{
+    if !valid(e,c,w)||w>=e.ledger().timestamp()/604800||*c==Symbol::new(e,"Wealth")||*c==Symbol::new(e,"AllTimeReferral"){return Err(WorldError::Unavailable);}
+    let k=Key::RankFinal(c.clone(),w);
+    if get::<bool>(e,&k).unwrap_or(false){return Err(WorldError::Unavailable);}
+    let t=Tree{e,c:c.clone(),p:w};let result=t.at(t.root(),0).filter(|n|n.points>0).map(|n|RankRow{owner:n.owner,player_id:n.id,points:n.points});
+    if let Some(row)=&result{
+        let n=wins(e,&row.owner,c).checked_add(1).ok_or(WorldError::Arithmetic)?;
+        set(e,&Key::RankWins(c.clone(),row.owner.clone()),&n);
+    }
+    set(e,&k,&true);Ok(result)
 }

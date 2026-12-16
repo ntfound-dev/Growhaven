@@ -25,25 +25,8 @@ pub struct CafeSale{#[topic]pub chef:Address,pub item:Symbol,pub price:u32,pub n
 fn now(e:&Env)->u64{e.ledger().timestamp()}
 fn time(t:u64,n:u64)->Result<u64,WorldError>{t.checked_add(n).ok_or(WorldError::Arithmetic)}
 fn chef_item(e:&Env,item:&Symbol)->bool{production::recipe(e,item).is_some_and(|r|r.role==Role::Chef)}
-pub fn cap(e:&Env,item:&Symbol)->u32{
-    if !chef_item(e,item){return 0;}
-    let is=|n:&str|*item==Symbol::new(e,n);
-    if is("bread")||is("breakfast")||is("soup"){return economy::quote(e,item).1;}
-    let base=if is("mineralWater"){2}
-    else if ["freshMilk","herbalTea","coffeeDrink","honeyDrink"].iter().any(|n|is(n)){8}
-    else if ["carrotJuice","tomatoJuice","cornMilk","pumpkinMilkshake","vegetableSmoothie","omelette","gardenSalad"].iter().any(|n|is(n)){10}
-    else if ["pizza","pumpkinPie","sandwich","pancake"].iter().any(|n|is(n)){18}else{14};
-    let Some(r)=production::recipe(e,item)else{return 0;};
-    let mut cost=0u32;
-    for good in r.inputs.iter(){
-        if good.item==Symbol::new(e,"water"){continue;}
-        let (buy,sell)=economy::quote(e,&good.item);
-        let unit=if good.item==Symbol::new(e,"bread"){sell}else{buy};
-        if unit==0{return base;}
-        cost=cost.saturating_add(unit.saturating_mul(good.quantity));
-    }
-    base.max(cost.saturating_add(((cost+4)/5).max(2))).min(60)
-}
+pub fn cap(e:&Env,item:&Symbol)->u32{crate::rules::client(e).cafe_cap(item)}
+
 pub fn open(e:&Env,owner:&Address,on:bool)->Result<(),WorldError>{
     let mut p=active(e,owner,Some(Role::Chef))?;
     if p.cafe.open==on{return Err(WorldError::Unavailable);}
@@ -140,20 +123,11 @@ pub(crate) fn seats(e:&Env,p:&Player)->u32{
     (crate::estate::facility_usable(e,p)*2+2*u32::from(crate::equipment::installed(e,p,"cafeTable"))).min(12)
 }
 fn apply_meal(e:&Env,p:&mut Player,item:&Symbol)->Result<(),WorldError>{
-    let rows:&[(&str,u32,u32,u32,u32)]=&[
-        ("breakfast",35,15,0,0),("bread",30,0,0,0),("soup",40,30,0,0),
-        ("pancake",35,5,10,3),("omelette",30,0,8,2),("tomatoSoup",30,25,5,2),
-        ("cabbageRolls",35,0,8,2),("carrotSoup",30,25,5,2),("gardenSalad",30,10,5,2),
-        ("stuffedPepper",35,0,8,2),("pumpkinPie",40,0,12,4),("cornSoup",30,25,5,2),
-        ("pizza",45,0,12,4),("sandwich",40,0,10,2),("mineralWater",0,35,0,0),
-        ("freshMilk",10,35,5,1),("carrotJuice",5,35,5,2),("tomatoJuice",5,35,5,2),
-        ("vegetableSmoothie",15,30,8,2),("pumpkinMilkshake",15,30,10,3),("cornMilk",15,30,8,2),
-        ("herbalTea",0,35,5,5),("coffeeDrink",0,20,20,3),("honeyDrink",8,35,10,5)
-    ];
-    let (_,s,h,en,hap)=rows.iter().find(|(n,_,_,_,_)|*item==Symbol::new(e,n)).ok_or(WorldError::InvalidItem)?;
-    if (*s==0||p.satiety>=100)&&(*h==0||p.hydration>=100)&&(*en==0||p.energy>=100)&&(*hap==0||p.happiness>=100){return Err(WorldError::Unavailable);}
+    let (s,h,en,hap)=crate::rules::client(e).meal(item).ok_or(WorldError::InvalidItem)?;
+    if (s==0||p.satiety>=100)&&(h==0||p.hydration>=100)&&(en==0||p.energy>=100)&&(hap==0||p.happiness>=100){return Err(WorldError::Unavailable);}
     p.satiety=(p.satiety+s).min(100);p.hydration=(p.hydration+h).min(100);p.energy=(p.energy+en).min(100);p.happiness=(p.happiness+hap).min(100);Ok(())
 }
+
 pub fn eat(e:&Env,o:&Address,item:Symbol)->Result<Player,WorldError>{
     let mut p=active(e,o,None)?;apply_meal(e,&mut p,&item)?;consume(&mut p,item,1)?;save(e,o,&p);Ok(p)
 }

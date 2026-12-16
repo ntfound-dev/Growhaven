@@ -43,3 +43,6 @@ CI 49730749364 failed with four E0609 assertions after the mutation-return ABI c
 
 ## Stage seven — Ranking contract extraction
 Verified pre-split CI 49731795697: 42/42, optimized World 163,949 bytes; TGROW 36,979. Separate AVL and rank finalization with immutable World binding, World-only write auth, bounded score batches and existing read facade. Move AVL stress test into Ranking, update World fixtures, add direct unauthorized-write tests. Retain all existing tests. CI now checks three optimized WASMs. No deployment or size-pass claim until verified. See ARCHITECTURE.md.
+
+## Stage eight — immutable Rules extraction
+Verified Ranking split CI 49732626308: 44/44; optimized World 160,758, Ranking 9,380, GROW 36,979 bytes. Live testnet protocol 30, max WASM 131,072, data entry 65,536, key 250. Move pure starter/production/crop/tool/NPC/Cafe/pack catalog data into separately built Rules WASM, keep ownership/stock/escrow/settlement in World. Verify exact code hash during deployment, immutable binding. Existing tests use real Rules and Ranking instances; add catalog checks. New CI pending.

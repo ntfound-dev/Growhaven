@@ -6,30 +6,8 @@ use soroban_sdk::{contractevent, Address, Env, Symbol};
 #[contractevent]
 pub struct NpcTrade { #[topic] pub owner: Address, pub item: Symbol, pub quantity: u32, pub total: u32, pub buy: bool }
 
-pub fn quote(e: &Env, item: &Symbol) -> (u32,u32) {
-    let rows: &[(&str,u32,u32)] = &[
-        ("seed",4,0), ("cornSeed",10,0), ("vegetableSeed",4,0),
-        ("wheat",7,6), ("corn",8,7), ("vegetables",7,6),
-        ("eggs",15,13), ("milk",18,16), ("fertilizer",5,3),
-        ("bread",0,30), ("breakfast",0,52), ("soup",0,40),
-        ("wood",0,1), ("parts",0,10), ("furniture",0,22),
-        ("stone",3,0), ("ironOre",5,0), ("leather",6,0),
-        ("sugarSyrup",3,0), ("animalMedicine",4,0), ("pesticide",3,0), ("cropMedicine",4,0),
-        ("tomatoSeed",6,0), ("tomato",7,5),
-        ("cabbageSeed",5,0), ("cabbage",10,8),
-        ("carrotSeed",5,0), ("carrot",7,5),
-        ("lettuceSeed",4,0), ("lettuce",7,5),
-        ("bellPepperSeed",6,0), ("bellPepper",9,7),
-        ("pumpkinSeed",8,0), ("pumpkin",13,11),
-        ("herbalSeed",5,0), ("herbal",0,0),
-        ("coffeeSeed",8,0), ("coffee",0,0),
-        ("grassSeed",4,0), ("grass",0,0),
-        ("flowerSeed",5,0), ("flower",0,0),
-        ("fiberSeed",6,0), ("fiber",0,0),
-    ];
-    for (name,buy,sell) in rows { if *item==Symbol::new(e,name) { return (*buy,*sell); } }
-    (0,0)
-}
+pub fn quote(e:&Env,item:&Symbol)->(u32,u32){crate::rules::client(e).quote(item)}
+
 pub(crate) fn reset(p:&mut Player,now:u64){
     let day=now/86_400;
     if p.npc_day!=day { p.npc_day=day;p.npc_bought=0;p.npc_sold=0;p.npc_earned=0;p.fertilizer_bought=0; }

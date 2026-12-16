@@ -12,6 +12,7 @@ soroban-sdk.workspace = true
 stellar-tokens.workspace = true
 
 [dev-dependencies]
+growhaven-rules = { path = "../rules" }
 growhaven-ranking = { path = "../ranking" }
 grow-stellar = { path = "../grow" }
 soroban-sdk = { workspace = true, features = ["testutils"] }

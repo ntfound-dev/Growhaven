@@ -32,27 +32,8 @@ pub fn cosmetic(e:&Env,b:&Address,k:Symbol,version:u32,amount:i128)->Result<(),W
     PackPaid{buyer:b.clone(),pack:k,amount}.publish(e);Ok(())
 }
 pub fn pack(e:&Env,k:&Symbol)->Option<ProductivePack>{
-    let rows:&[(&str,Role,i128,&[(&str,u32)],&[(&str,u32)])]=&[
-        ("farmerBasic",Role::Farmer,15000000,&[("land",2)],&[("seed",6),("cornSeed",3),("fertilizer",2)]),
-        ("farmerPlus",Role::Farmer,35000000,&[("land",3),("fence",1)],&[("seed",12),("cornSeed",6),("fertilizer",4)]),
-        ("farmerPro",Role::Farmer,60000000,&[("land",5),("fence",2)],&[("seed",18),("cornSeed",9),("fertilizer",6)]),
-        ("rancherBasic",Role::Rancher,15000000,&[("cow",1),("hen",1)],&[("poultryFeed",4),("cattleFeed",4),("water",8)]),
-        ("rancherPlus",Role::Rancher,35000000,&[("barnExpansion",1),("coopExpansion",1),("cow",1),("hen",1)],&[("poultryFeed",8),("cattleFeed",8),("water",16)]),
-        ("rancherPro",Role::Rancher,60000000,&[("barnExpansion",1),("coopExpansion",1),("apiaryLand",1),("beehive",1),("beeColony",1),("cow",1),("hen",1)],&[("poultryFeed",12),("cattleFeed",12),("water",24),("sugarSyrup",4),("animalMedicine",2)]),
-        ("chefBasic",Role::Chef,15000000,&[("Chef",1),("blender",1)],&[("wheat",6),("eggs",4),("milk",4),("vegetables",4)]),
-        ("chefPlus",Role::Chef,35000000,&[("Chef",2),("blender",1),("coffeeMachine",1)],&[("wheat",12),("eggs",8),("milk",8),("vegetables",8)]),
-        ("chefPro",Role::Chef,60000000,&[("Chef",3),("blender",1),("coffeeMachine",1)],&[("wheat",18),("eggs",12),("milk",12),("vegetables",12)]),
-        ("craftsmanBasic",Role::Craftsman,15000000,&[("Craftsman",1)],&[("wood",12),("stone",6),("ironOre",6),("cloth",4),("parts",4)]),
-        ("craftsmanPlus",Role::Craftsman,35000000,&[("Craftsman",2)],&[("wood",24),("stone",12),("ironOre",12),("cloth",8),("parts",8)]),
-        ("craftsmanPro",Role::Craftsman,60000000,&[("Craftsman",3)],&[("wood",36),("stone",18),("ironOre",18),("cloth",12),("parts",12)]),
-    ];
-    for (name,role,price,nfts,stock) in rows{
-        if *k!=sym(e,name){continue;}
-        let mut a=Vec::new(e);let mut b=Vec::new(e);
-        for (kind,quantity) in *nfts{a.push_back(Good{item:sym(e,kind),quantity:*quantity});}
-        for (kind,quantity) in *stock{b.push_back(Good{item:sym(e,kind),quantity:*quantity});}
-        return Some(ProductivePack{role:role.clone(),price:*price,nfts:a,stock:b,available:staking::treasury(e).is_some()});
-    }None
+    let mut spec=crate::rules::client(e).pack(k)?;
+    spec.available=staking::treasury(e).is_some();Some(spec)
 }
 pub fn receipt(e:&Env,o:&Address)->Option<PackReceipt>{
     let k=Key::CheckoutProductive(o.clone());let v=e.storage().persistent().get(&k);

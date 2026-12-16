@@ -3,7 +3,8 @@ pub(crate) fn register_world(e:&Env,stake:StakeConfig,review:ReviewConfig)->Addr
     use soroban_sdk::testutils::Address as _;
     let world=Address::generate(e);
     let rank=e.register(growhaven_ranking::Ranking,(world.clone(),));
-    e.register_at(&world,World,(stake,review,rank));
+    let rules=e.register(growhaven_rules::Rules,());
+    e.register_at(&world,World,(stake,review,rank,rules));
     world
 }
 
@@ -884,4 +885,21 @@ fn ranking_binding_and_world_only_updates(){
     e.set_auths(&[]);
     assert!(r.try_sync(&other,&1,&scores).is_err());
     assert_eq!(c.rank_position(&other,&category,&0).unwrap().points,20);
+}
+
+#[test]
+fn immutable_rules_catalog_matches_world_facade(){
+    let e=Env::default();let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);
+    let c=WorldClient::new(&e,&id);let rules=c.rules_contract();let r=growhaven_rules::RulesClient::new(&e,&rules);
+    assert_eq!(r.version(),1);
+    for item in ["wheat","corn","vegetables","eggs","milk","fertilizer","bread","breakfast","soup","tomato","coffeeSeed"]{
+        let k=Symbol::new(&e,item);assert_eq!(e.as_contract(&id,||crate::economy::quote(&e,&k)),r.quote(&k));
+    }
+    for (item,seconds,quantity) in [("wheat",45,2),("corn",70,3),("vegetables",55,2),("tomato",60,3)]{
+        let (_,t,n)=r.crop(&Symbol::new(&e,item)).unwrap();assert_eq!((t,n),(seconds,quantity));
+    }
+    assert!(r.crop(&Symbol::new(&e,"unknown")).is_none());
+    for (item,price) in [("farmerBasic",15_000_000),("rancherPlus",35_000_000),("chefPro",60_000_000),("craftsmanPro",60_000_000)]{
+        let k=Symbol::new(&e,item);assert_eq!(r.pack(&k).unwrap().price,price);let p=c.productive_pack(&k).unwrap();assert_eq!(p.price,price);assert!(!p.available);
+    }
 }

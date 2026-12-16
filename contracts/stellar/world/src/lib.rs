@@ -33,25 +33,7 @@ pub struct StakeTerms {
     pub daily_ceiling: u32,
 }
 
-fn symbols(env: &Env, names: &[&str]) -> Vec<Symbol> {
-    let mut out = Vec::new(env);
-    for name in names { out.push_back(Symbol::new(env, name)); }
-    out
-}
-
-fn starter(env: &Env, role: Role) -> Starter {
-    let (property, slots, tools, animals, goods): (&str, u32, &[&str], &[&str], &[(&str,u32)]) = match role {
-        Role::Farmer => ("starterLand", 1, &["hoe","wateringCan","sickle"], &[], &[("seed",6),("cornSeed",3),("tomatoSeed",3),("fertilizer",3)]),
-        Role::Rancher => ("starterRanch", 3, &["milkBucket","eggBasket"], &["hen","cow"], &[("poultryFeed",4),("cattleFeed",4),("water",8),("animalMedicine",2)]),
-        Role::Chef => ("starterCafe", 3, &["chefKnife","cookingPot","oven"], &[], &[("wheat",6),("eggs",4),("milk",4),("vegetables",4),("water",4)]),
-        Role::Craftsman => ("starterWorkshop", 3, &["hammer","saw","anvil"], &[], &[("wood",8),("stone",4),("ironOre",4),("cloth",2),("parts",2)]),
-    };
-    let mut supplies = Vec::new(env);
-    for (item, quantity) in goods {
-        supplies.push_back(Good { item: Symbol::new(env, item), quantity: *quantity });
-    }
-    Starter { property: Symbol::new(env, property), slots, tools: symbols(env, tools), animals: symbols(env, animals), supplies }
-}
+fn starter(env:&Env,role:Role)->Starter{rules::client(env).starter(&role)}
 
 fn stake_terms() -> StakeTerms {
     StakeTerms { min_atomic: 10_000_000, max_atomic: 10_000_000_000,
@@ -74,6 +56,7 @@ mod processing;
 mod social;
 mod daily;
 mod ranking;
+mod rules;
 mod staking;
 mod conversion;
 mod checkout;
@@ -102,7 +85,7 @@ pub struct World;
 
 #[contractimpl]
 impl World {
-    pub fn __constructor(env: Env, stake:StakeConfig, review:ReviewConfig, rank:Address) { ranking::initialize(&env,rank); assets::initialize(&env); staking::initialize(&env,stake); social::initialize_review(&env,review); }
+    pub fn __constructor(env: Env, stake:StakeConfig, review:ReviewConfig, rank:Address, rules:Address) { crate::rules::initialize(&env,rules); ranking::initialize(&env,rank); assets::initialize(&env); staking::initialize(&env,stake); social::initialize_review(&env,review); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }
     pub fn nft_listing(env: Env, token_id:u32)->Option<Listing>{assets::listing(&env,token_id)}
     pub fn list_nft(env: Env, owner:Address, token_id:u32, price:u32, ttl:u64)->Result<u32,WorldError>{assets::list(&env,&owner,token_id,price,ttl)}
@@ -188,6 +171,7 @@ impl World {
     pub fn daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::allocation(&env,day)}
     pub fn daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::entry(&env,&owner,day)}
     pub fn claim_daily(env:Env,owner:Address,day:u64)->Result<u32,WorldError>{daily::claim(&env,&owner,day)}
+    pub fn rules_contract(env:Env)->Address{rules::address(&env)}
     pub fn ranking_contract(env:Env)->Address{ranking::address(&env)}
     pub fn leaderboard(env:Env,category:Symbol,period:u64,offset:u32,limit:u32)->Result<Vec<RankRow>,WorldError>{ranking::page(&env,&category,period,offset,limit)}
     pub fn rank_position(env:Env,owner:Address,category:Symbol,period:u64)->Option<RankPosition>{ranking::position(&env,&owner,&category,period)}

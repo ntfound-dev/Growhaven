@@ -9,44 +9,10 @@ pub struct EquipmentCrafted { #[topic] pub owner:Address,pub id:u32,pub kind:Sym
 #[contractevent]
 pub struct EquipmentRepaired { #[topic] pub owner:Address,pub id:u32,pub uses:u32 }
 fn sym(e:&Env,s:&str)->Symbol{Symbol::new(e,s)}
-pub(crate) fn role(e:&Env,kind:&Symbol)->Option<Role>{
-    for (names,role) in [
-        (&["hoe","sickle","wateringCan","sprayer","irrigationKit"][..],Role::Farmer),
-        (&["milkBucket","eggBasket","manureShovel","beeSmoker","honeyExtractor"][..],Role::Rancher),
-        (&["chefKnife","cookingPot","oven","blender","coffeeMachine"][..],Role::Chef),
-        (&["hammer","saw","anvil"][..],Role::Craftsman)
-    ]{if names.iter().any(|n|*kind==sym(e,n)){return Some(role);}}None
-}
-pub(crate) fn max_uses(e:&Env,kind:&Symbol)->Option<u32>{
-    role(e,kind)?;
-    Some(if *kind==sym(e,"irrigationKit"){24}else if ["honeyExtractor","oven","coffeeMachine"].iter().any(|n|*kind==sym(e,n)){100}else{50})
-}
-pub fn recipe(e:&Env,kind:&Symbol)->Option<EquipmentRecipe>{
-    let max_uses=max_uses(e,kind)?;
-    let rows:&[(&str,u64,&[(&str,u32)])]=&[
-        ("hoe",60,&[("plank",1),("ironIngot",1),("parts",1)]),
-        ("sickle",60,&[("plank",1),("ironIngot",1),("parts",1)]),
-        ("wateringCan",75,&[("ironIngot",1),("leatherStrap",1),("parts",2)]),
-        ("sprayer",75,&[("ironIngot",1),("leatherStrap",1),("parts",2)]),
-        ("irrigationKit",90,&[("plank",2),("ironIngot",2),("parts",2)]),
-        ("manureShovel",60,&[("plank",1),("ironIngot",1),("parts",1)]),
-        ("milkBucket",60,&[("ironIngot",1),("leatherStrap",1),("parts",1)]),
-        ("eggBasket",60,&[("plank",1),("cloth",1),("parts",1)]),
-        ("beeSmoker",75,&[("ironIngot",1),("leatherStrap",1),("parts",2)]),
-        ("honeyExtractor",120,&[("plank",2),("ironIngot",3),("parts",4)]),
-        ("chefKnife",60,&[("plank",1),("ironIngot",1),("parts",1)]),
-        ("cookingPot",60,&[("plank",1),("ironIngot",1),("parts",1)]),
-        ("blender",90,&[("plank",1),("ironIngot",2),("parts",2)]),
-        ("oven",120,&[("plank",2),("ironIngot",3),("parts",4)]),
-        ("coffeeMachine",120,&[("plank",2),("ironIngot",3),("parts",4)]),
-    ];
-    for (name,seconds,inputs) in rows{
-        if *kind!=sym(e,name){continue;}
-        let mut goods=Vec::new(e);
-        for (item,qty) in *inputs{goods.push_back(Good{item:sym(e,item),quantity:*qty});}
-        return Some(EquipmentRecipe{kind:kind.clone(),seconds:*seconds,max_uses,inputs:goods});
-    }None
-}
+pub(crate) fn role(e:&Env,kind:&Symbol)->Option<Role>{crate::rules::client(e).tool_role(kind)}
+pub(crate) fn max_uses(e:&Env,kind:&Symbol)->Option<u32>{crate::rules::client(e).tool_uses(kind)}
+pub fn recipe(e:&Env,kind:&Symbol)->Option<EquipmentRecipe>{crate::rules::client(e).equipment(kind)}
+
 pub fn start(e:&Env,owner:&Address,slot:u32,kind:Symbol)->Result<Player,WorldError>{
     let mut p=active(e,owner,Some(Role::Craftsman))?;
     let r=recipe(e,&kind).ok_or(WorldError::InvalidItem)?;

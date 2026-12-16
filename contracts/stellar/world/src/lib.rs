@@ -152,3 +152,7 @@ impl NonFungibleToken for World {
 
 #[cfg(test)]
 mod test;
+
+#[cfg(test)]
+#[path = "../../../../tools/tests/benchmarks/stellar/player_scale.rs"]
+mod player_scale;

@@ -1,0 +1,65 @@
+name: Stellar Player Benchmarks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/tests/benchmarks/stellar/**'
+      - '.github/workflows/stellar-player-benchmarks.yml'
+  workflow_dispatch:
+    inputs:
+      players:
+        description: Maximum population (runs all preceding checkpoints)
+        required: true
+        type: choice
+        default: '1000000'
+        options:
+          - '1000'
+          - '10000'
+          - '100000'
+          - '500000'
+          - '1000000'
+permissions:
+  contents: read
+concurrency:
+  group: stellar-player-benchmark
+  cancel-in-progress: false
+jobs:
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      BENCHMARK_PLAYERS: ${{ inputs.players || '1000000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Resolve compatible dependencies
+        run: |
+          cargo generate-lockfile --manifest-path contracts/stellar/Cargo.toml
+          if cargo tree --manifest-path contracts/stellar/Cargo.toml --workspace | grep -F 'ed25519-dalek v3.0.0'; then
+            cargo update --manifest-path contracts/stellar/Cargo.toml -p ed25519-dalek@3.0.0 --precise 2.2.0
+          fi
+      - name: Compile benchmark
+        run: cargo test --locked --manifest-path contracts/stellar/Cargo.toml -p growhaven-stellar --no-run
+      - name: Execute scale checkpoints
+        run: |
+          set -o pipefail
+          mkdir -p benchmark-results
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 40m cargo test --locked --manifest-path contracts/stellar/Cargo.toml -p growhaven-stellar stellar_player_scale -- --ignored --nocapture --test-threads=1 2>&1 | tee benchmark-results/stellar-scale.log
+      - name: Summarize completed checkpoints
+        if: always()
+        run: |
+          mkdir -p benchmark-results
+          {
+            echo '### Stellar native player scale'
+            echo 'SDK resource and fee estimates, not live testnet gas, TPS or real wallet traffic.'
+            echo 'Only SCALE_CHECKPOINT rows are completed population levels.'
+            if test -f benchmark-results/stellar-scale.log; then
+              grep '^SCALE_\(CHECKPOINT\|TOTAL\|SAMPLE\)' benchmark-results/stellar-scale.log || true
+            fi
+          } | tee benchmark-results/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stellar-player-scale-${{ env.BENCHMARK_PLAYERS }}
+          path: benchmark-results/
+          retention-days: 14

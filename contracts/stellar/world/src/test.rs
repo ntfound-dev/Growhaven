@@ -127,3 +127,13 @@ fn starter_production_four_roles_and_replay_guards(){
     assert_eq!(c.collect_job(&craft,&0).inventory.get(parts),Some(3));
     assert_eq!(c.coin_outstanding(),80);
 }
+
+#[test]
+fn full_chef_catalog_matches_gno_base_recipes(){
+    let env=Env::default();let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    for (name,seconds) in [("bread",45),("breakfast",60),("soup",75),("pancake",60),("omelette",55),("tomatoSoup",65),("cabbageRolls",65),("carrotSoup",65),("gardenSalad",45),("stuffedPepper",65),("pumpkinPie",80),("cornSoup",65),("pizza",90),("sandwich",45),("mineralWater",20),("freshMilk",20),("carrotJuice",35),("tomatoJuice",35),("vegetableSmoothie",45),("pumpkinMilkshake",45),("cornMilk",40),("herbalTea",35),("coffeeDrink",45),("honeyDrink",35)] {
+        let recipe=c.recipe_terms(&Symbol::new(&env,name)).unwrap();
+        assert_eq!(recipe.role,Role::Chef);assert_eq!(recipe.seconds,seconds);assert!(!recipe.inputs.is_empty());
+    }
+    assert!(c.recipe_terms(&Symbol::new(&env,"unknown")).is_none());
+}

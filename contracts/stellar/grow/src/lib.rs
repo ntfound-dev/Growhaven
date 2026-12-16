@@ -1,5 +1,5 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Env, String, Symbol, Vec};
+use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, MuxedAddress, String, Symbol, Vec};
 
 use stellar_tokens::fungible::{Base, FungibleToken, burnable::FungibleBurnable};
 

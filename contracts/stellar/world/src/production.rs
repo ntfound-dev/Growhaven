@@ -55,6 +55,17 @@ fn crop_terms(e: &Env, item: &Symbol) -> Result<(&'static str,u64,u32), WorldErr
     if *item == sym(e,"wheat") { Ok(("seed",45,2)) }
     else if *item == sym(e,"corn") { Ok(("cornSeed",70,3)) }
     else if *item == sym(e,"vegetables") { Ok(("vegetableSeed",55,2)) }
+    else if *item == sym(e,"tomato") { Ok(("tomatoSeed",60,3)) }
+    else if *item == sym(e,"cabbage") { Ok(("cabbageSeed",55,2)) }
+    else if *item == sym(e,"carrot") { Ok(("carrotSeed",40,3)) }
+    else if *item == sym(e,"lettuce") { Ok(("lettuceSeed",35,2)) }
+    else if *item == sym(e,"bellPepper") { Ok(("bellPepperSeed",60,2)) }
+    else if *item == sym(e,"pumpkin") { Ok(("pumpkinSeed",80,2)) }
+    else if *item == sym(e,"herbal") { Ok(("herbalSeed",120,3)) }
+    else if *item == sym(e,"coffee") { Ok(("coffeeSeed",180,3)) }
+    else if *item == sym(e,"grass") { Ok(("grassSeed",90,4)) }
+    else if *item == sym(e,"flower") { Ok(("flowerSeed",120,3)) }
+    else if *item == sym(e,"fiber") { Ok(("fiberSeed",140,3)) }
     else { Err(WorldError::InvalidItem) }
 }
 pub fn refill(e: &Env, owner: &Address) -> Result<Player,WorldError> {
@@ -109,6 +120,27 @@ pub fn recipe(e: &Env, item: &Symbol) -> Option<Recipe> {
         ("bread",Role::Chef,45,"oven",&[("wheat",2)]),
         ("breakfast",Role::Chef,60,"oven",&[("wheat",1),("eggs",1),("milk",1)]),
         ("soup",Role::Chef,75,"cookingPot",&[("vegetables",2),("milk",1)]),
+        ("pancake",Role::Chef,60,"oven",&[("wheat",1),("eggs",1),("milk",1)]),
+        ("omelette",Role::Chef,55,"chefKnife",&[("eggs",1),("bellPepper",1)]),
+        ("tomatoSoup",Role::Chef,65,"cookingPot",&[("tomato",1),("milk",1)]),
+        ("cabbageRolls",Role::Chef,65,"cookingPot",&[("cabbage",1),("wheat",1)]),
+        ("carrotSoup",Role::Chef,65,"cookingPot",&[("carrot",1),("milk",1)]),
+        ("gardenSalad",Role::Chef,45,"chefKnife",&[("lettuce",1),("tomato",1),("carrot",1)]),
+        ("stuffedPepper",Role::Chef,65,"cookingPot",&[("bellPepper",1),("corn",1)]),
+        ("pumpkinPie",Role::Chef,80,"oven",&[("pumpkin",1),("wheat",1),("eggs",1)]),
+        ("cornSoup",Role::Chef,65,"cookingPot",&[("corn",1),("milk",1)]),
+        ("pizza",Role::Chef,90,"oven",&[("wheat",1),("tomato",1),("bellPepper",1),("milk",1)]),
+        ("sandwich",Role::Chef,45,"chefKnife",&[("bread",1),("lettuce",1),("eggs",1)]),
+        ("mineralWater",Role::Chef,20,"",&[("water",1)]),
+        ("freshMilk",Role::Chef,20,"",&[("milk",1)]),
+        ("carrotJuice",Role::Chef,35,"blender",&[("carrot",1),("water",1)]),
+        ("tomatoJuice",Role::Chef,35,"blender",&[("tomato",1),("water",1)]),
+        ("vegetableSmoothie",Role::Chef,45,"blender",&[("lettuce",1),("carrot",1),("tomato",1)]),
+        ("pumpkinMilkshake",Role::Chef,45,"blender",&[("pumpkin",1),("milk",1)]),
+        ("cornMilk",Role::Chef,40,"cookingPot",&[("corn",1),("milk",1)]),
+        ("herbalTea",Role::Chef,35,"cookingPot",&[("herbal",1),("water",1)]),
+        ("coffeeDrink",Role::Chef,45,"coffeeMachine",&[("coffee",1),("water",1)]),
+        ("honeyDrink",Role::Chef,35,"blender",&[("honey",1),("water",1)]),
         ("parts",Role::Craftsman,60,"hammer",&[("wood",2)]),
         ("fence",Role::Craftsman,60,"saw",&[("wood",2)]),
         ("furniture",Role::Craftsman,60,"saw",&[("wood",3),("parts",1)]),

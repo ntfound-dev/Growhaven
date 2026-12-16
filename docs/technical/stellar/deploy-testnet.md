@@ -32,9 +32,24 @@ Jika gagal, jangan hapus manifest atau mengganti salt. Baca transaction hash di 
 
 ## TGROW: deployment terpisah
 
-Kontrak TGROW membutuhkan controller dan registrar berbeda, keduanya require_auth pada constructor, serta launch timestamp masa depan. CLI 26.0.0 deploy/wasm.rs membuang signer tambahan pada constructor dan memanggil sim_sign_and_send_tx dengan daftar signer kosong. Jangan mengubah kontrak untuk melewati ini. Gunakan deployment multisigner melalui SDK dengan kedua otorisasi Soroban (bukan sekadar tanda tangan envelope), source account controller atau akun deployer sesuai rencana. Gunakan salt TGROW dari manifest, pastikan source sama dengan rencana. Upload WASM TGROW terpisah; simulate create_contract_v2(controller, registrar, launch), sign setiap auth yang diminta, sign envelope, submit, cek SUCCESS, hash dan distribution_config. Jangan aktifkan settlement token/conversion sampai lolos audit.
+Kontrak TGROW membutuhkan controller dan registrar berbeda, keduanya require_auth pada constructor, serta launch timestamp masa depan. CLI 26.0.0 deploy/wasm.rs membuang signer tambahan pada constructor dan memanggil sim_sign_and_send_tx dengan daftar signer kosong. Jangan mengubah kontrak untuk melewati ini. Skrip terpisah memakai SDK Python 17.0.2, controller adalah source plan dan registrar identitas berbeda. Gunakan akun Testnet lokal saja. Kunci dibaca dari penyimpanan CLI ke memori proses SDK setelah konfirmasi, tidak ditampilkan atau disimpan ke manifest.
 
-Referensi: https://github.com/stellar/stellar-cli/blob/v26.0.0/cmd/soroban-cli/src/commands/contract/deploy/wasm.rs dan https://stellar-sdk.readthedocs.io/en/stable/api.html#auth. Tahap TGROW belum diotomatisasi atau diuji terhadap RPC.
+    stellar keys generate gh-registrar --network testnet --fund
+    python3 -m venv "$HOME/gh-stellar-venv"
+    source "$HOME/gh-stellar-venv/bin/activate"
+    python -m pip install stellar-sdk==17.0.2
+
+Pilih launch timestamp masa depan (contoh 7 hari dari waktu sekarang, simpan nilai untuk kedua perintah):
+
+    LAUNCH=$(python -c 'import time; print(int(time.time())+7*86400)')
+    python tools/release/stellar/deploy_grow.py \
+      --source gh-testnet --registrar gh-registrar --launch "$LAUNCH" \
+      --wasm "$HOME/growhaven-wasm/grow_stellar.wasm" \
+      --manifest "$HOME/growhaven-testnet/manifest.json"
+
+Review plan lalu ulangi perintah identik dengan --submit. Konfirmasi TESTNET TGROW. Upload WASM, simulate create_contract_v2, tanda tangani auth registrar dan envelope controller, cek hasil, hash, distribution_config, dan reserve. Jangan aktifkan settlement token/conversion sampai lolos audit.
+
+Referensi: https://github.com/stellar/stellar-cli/blob/v26.0.0/cmd/soroban-cli/src/commands/contract/deploy/wasm.rs dan https://stellar-sdk.readthedocs.io/en/stable/api.html#auth. Helper TGROW sudah disiapkan, tetapi belum diuji terhadap RPC. Jangan menganggap script telah lolos integrasi atau deploy telah berhasil.
 
 ## Setelah core deploy
 

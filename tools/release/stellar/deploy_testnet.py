@@ -143,6 +143,12 @@ def main():
             m["contracts"][name] = {"id": cid, "salt": salt, "sha256": h, "status": "planned"}
         a.manifest.parent.mkdir(parents=True, exist_ok=True)
         save(a.manifest, m)
+    for name, row in m["contracts"].items():
+        if not re.fullmatch(r"[0-9a-f]{64}", row["salt"]):
+            raise RuntimeError("Invalid plan salt: " + name)
+        predicted = cli("contract", "id", "wasm", "--source-account", a.source, *NET, "--salt", row["salt"])
+        if predicted != row["id"]:
+            raise RuntimeError("Plan ID does not match source and salt: " + name)
     print(json.dumps(m, indent=2))
     if not a.submit:
         return

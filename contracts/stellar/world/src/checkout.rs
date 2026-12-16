@@ -48,7 +48,7 @@ pub fn pack(e:&Env,k:&Symbol)->Option<ProductivePack>{
         let mut a=Vec::new(e);let mut b=Vec::new(e);
         for (kind,quantity) in *nfts{a.push_back(Good{item:sym(e,kind),quantity:*quantity});}
         for (kind,quantity) in *stock{b.push_back(Good{item:sym(e,kind),quantity:*quantity});}
-        return Some(ProductivePack{role:role.clone(),price:*price,nfts:a,stock:b,available:staking::treasury(e).is_some()&&!nfts.iter().any(|(n,_)|*n=="fence")});
+        return Some(ProductivePack{role:role.clone(),price:*price,nfts:a,stock:b,available:staking::treasury(e).is_some()});
     }None
 }
 pub fn receipt(e:&Env,o:&Address)->Option<PackReceipt>{
@@ -57,7 +57,9 @@ pub fn receipt(e:&Env,o:&Address)->Option<PackReceipt>{
 }
 fn touch(e:&Env,k:&Key){let t=518400u32.min(e.storage().max_ttl());if t>1{e.storage().persistent().extend_ttl(k,t/2,t);}}
 fn deliver(e:&Env,o:&Address,p:&mut Player,k:Symbol)->Result<(),WorldError>{
-    if k==sym(e,"land"){
+    if k==sym(e,"fence"){
+        crate::fixtures::mint_fence(e,o,p)?;
+    }else if k==sym(e,"land"){
         let slot=1+p.land_nfts.len();if slot>=24{return Err(WorldError::Unavailable);}
         let id=assets::mint(e,o,AssetClass::Property,k)?;p.land_nfts.set(slot,id);
     }else if k==sym(e,"Chef")||k==sym(e,"Craftsman"){
@@ -93,6 +95,7 @@ pub fn productive(e:&Env,o:&Address,k:Symbol,version:u32,amount:i128)->Result<()
     // All mutations roll back on payment, eligibility or capacity error.
     for good in spec.stock{credit(&mut p,good.item,good.quantity)?;}
     for good in spec.nfts{for _ in 0..good.quantity{deliver(e,o,&mut p,good.item.clone())?;}}
+    crate::fixtures::mint_lamp(e,o,&p)?;
     pay(e,o,&t,amount)?;
     let key=Key::CheckoutProductive(o.clone());e.storage().persistent().set(&key,&PackReceipt{pack:k.clone(),amount});touch(e,&key);
     save(e,o,&p);PackPaid{buyer:o.clone(),pack:k,amount}.publish(e);Ok(())

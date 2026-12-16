@@ -8,10 +8,10 @@ use stellar_tokens::non_fungible::{Base,emit_transfer};
 
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub enum AssetClass { Character, Property, Tool, Animal, Colony, Hive, Cosmetic }
+pub enum AssetClass { Character, Property, Tool, Animal, Colony, Hive, Cosmetic, Fence, Lamp }
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub struct AssetInfo { pub class:AssetClass, pub kind:Symbol, pub transferable:bool }
+pub struct AssetInfo { pub class:AssetClass, pub kind:Symbol, pub transferable:bool,pub grade:u32 }
 #[contracttype]
 #[derive(Clone)]
 enum AssetKey { AssetSequence, AssetInfo(u32), AssetListing(u32) }
@@ -40,8 +40,9 @@ pub(crate) fn mint(e:&Env,owner:&Address,class:AssetClass,kind:Symbol)->Result<u
     Base::mint(e,owner,id);
     e.storage().persistent().set(&key,&id);touch(e,&key);
     let k=AssetKey::AssetInfo(id);
-    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal)||(class==AssetClass::Cosmetic&&kind!=Symbol::new(e,"founderBadge"));
-    e.storage().persistent().set(&k,&AssetInfo{class,kind,transferable});touch(e,&k);
+    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal|AssetClass::Fence|AssetClass::Lamp)||(class==AssetClass::Cosmetic&&kind!=Symbol::new(e,"founderBadge"));
+    let grade=if matches!(class,AssetClass::Animal|AssetClass::Colony)||(class==AssetClass::Property&&["land","Chef","Craftsman"].iter().any(|n|kind==Symbol::new(e,n))){1+(id-1)%3}else{0};
+    e.storage().persistent().set(&k,&AssetInfo{class,kind,transferable,grade});touch(e,&k);
     Ok(id)
 }
 pub(crate) fn require_owner(e:&Env,id:u32,owner:&Address,class:AssetClass)->Result<(),WorldError>{
@@ -71,6 +72,8 @@ fn idle_asset(e:&Env,p:&Player,id:u32,a:&AssetInfo)->Result<(),WorldError>{
             if crate::ranch::locked(p,id)||state.kind!=a.kind||state.ready!=0||state.manure_ready!=0{return Err(WorldError::Unavailable);}
         }
         AssetClass::Cosmetic=>crate::social::idle(e,id)?,
+        AssetClass::Fence=>{if p.fences.get(id)!=Some(0){return Err(WorldError::Unavailable);}}
+        AssetClass::Lamp=>crate::fixtures::idle_lamp(e,id)?,
         _=>return Err(WorldError::Unavailable),
     }Ok(())
 }
@@ -100,6 +103,8 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
             p.animals.remove(source);p.animal_nfts.remove(source);q.animals.set(dest,state);q.animal_nfts.set(dest,id);
         }
         AssetClass::Cosmetic=>return crate::social::transfer(e,from,to,id),
+        AssetClass::Fence=>{if q.fences.len()>=24||q.fences.contains_key(id){return Err(WorldError::Unavailable);}p.fences.remove(id);q.fences.set(id,0);}
+        AssetClass::Lamp=>crate::fixtures::move_lamp(e,from,to,id,q)?,
         _=>return Err(WorldError::Unavailable),
     }
     Base::update(e,Some(from),Some(to),id);emit_transfer(e,from,to,id);Ok(())
@@ -154,3 +159,7 @@ pub fn buy_grow(e:&Env,buyer:&Address,id:u32,nonce:u32,amount:i128)->Result<(),W
     crate::checkout::pay(e,buyer,&l.seller,amount)?;
     player::save(e,&l.seller,&p);player::save(e,buyer,&q);l.price=0;l.grow_price=0;put_listing(e,id,&l);Ok(())
 }
+
+pub fn grade(e:&Env,id:u32)->u32{info(e,id).map(|a|a.grade).unwrap_or(0)}
+pub(crate) fn starter_grade(e:&Env,id:u32){if let Some(mut a)=info(e,id){a.grade=0;let k=AssetKey::AssetInfo(id);e.storage().persistent().set(&k,&a);touch(e,&k);}}
+pub(crate) fn reduce(e:&Env,id:Option<u32>,seconds:u64)->u64{if seconds<=10{seconds}else{seconds.saturating_sub(u64::from(id.map(|n|grade(e,n)).unwrap_or(0))).max(10)}}

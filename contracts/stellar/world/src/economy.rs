@@ -12,7 +12,7 @@ pub fn quote(e: &Env, item: &Symbol) -> (u32,u32) {
         ("wheat",7,6), ("corn",8,7), ("vegetables",7,6),
         ("eggs",15,13), ("milk",18,16), ("fertilizer",5,3),
         ("bread",0,30), ("breakfast",0,52), ("soup",0,40),
-        ("wood",0,1), ("parts",0,10), ("fence",0,10), ("furniture",0,22),
+        ("wood",0,1), ("parts",0,10), ("furniture",0,22),
         ("stone",3,0), ("ironOre",5,0), ("leather",6,0),
         ("sugarSyrup",3,0), ("animalMedicine",4,0), ("pesticide",3,0), ("cropMedicine",4,0),
         ("tomatoSeed",6,0), ("tomato",7,5),

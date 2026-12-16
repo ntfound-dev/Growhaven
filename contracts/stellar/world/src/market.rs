@@ -46,8 +46,9 @@ fn participant(e:&Env,a:&Address)->Result<Player,WorldError>{
     if p.property_id==0||p.role==RoleState::Unselected{return Err(WorldError::WrongRole);}Ok(p)
 }
 fn valid_item(e:&Env,item:&Symbol)->bool{
+    if *item==Symbol::new(e,"fence"){return false;}
     // Commodity allowlist only; no NFT/tool listing, seeds or arbitrary symbols.
-    let names=["wheat","corn","vegetables","eggs","milk","fertilizer","wood","breakfast","bread","soup","parts","fence","furniture","stone","ironOre","leather","plank","ironIngot","cloth","leatherStrap","poultryFeed","cattleFeed","water","animalMedicine","pesticide","cropMedicine","henManure","cowManure","straw","hay","sugarSyrup","honey","beeswax","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","herbal","coffee","grass","flower","fiber"];
+    let names=["wheat","corn","vegetables","eggs","milk","fertilizer","wood","breakfast","bread","soup","parts","furniture","stone","ironOre","leather","plank","ironIngot","cloth","leatherStrap","poultryFeed","cattleFeed","water","animalMedicine","pesticide","cropMedicine","henManure","cowManure","straw","hay","sugarSyrup","honey","beeswax","tomato","cabbage","carrot","lettuce","bellPepper","pumpkin","herbal","coffee","grass","flower","fiber"];
     names.iter().any(|name|*item==Symbol::new(e,name))||recipe(e,item).is_some()
 }
 fn terms(e:&Env,item:&Symbol,n:u32,ttl:u64)->Result<u64,WorldError>{

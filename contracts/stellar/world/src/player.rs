@@ -61,6 +61,7 @@ pub struct Player {
     pub npc_earned: u32,
     pub fertilizer_bought: u32,
     pub crop: CropState,
+    pub fences: Map<u32,u32>,
     pub land_nfts: Map<u32,u32>,
     pub extra_crops: Map<u32,CropState>,
     pub extra_soil: Map<u32,u32>,
@@ -184,7 +185,7 @@ pub fn create_referred(e: &Env, owner: &Address, username: String, gender: Gende
         inventory: Map::new(e), tool_charges: Map::new(e),
         energy: 100, satiety: 100, hydration: 100, happiness: 100, water: 0,
         activity: crate::daily::Activity::new(), npc_day: 0, npc_bought: 0, npc_sold: 0, npc_earned: 0, fertilizer_bought: 0,
-        crop: CropState::Empty, land_nfts: Map::new(e), extra_crops: Map::new(e), extra_soil: Map::new(e), processing: Map::new(e), soil: 70, jobs: Map::new(e), animals: Map::new(e),
+        crop: CropState::Empty, fences: Map::new(e), land_nfts: Map::new(e), extra_crops: Map::new(e), extra_soil: Map::new(e), processing: Map::new(e), soil: 70, jobs: Map::new(e), animals: Map::new(e),
         next_rest: 0, next_drink: 0, next_meal: 0,
     };
     set(e, &Key::Count, &id);
@@ -232,6 +233,7 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
     if role == Role::Rancher {
         for (slot,kind) in [(0u32,"hen"),(1u32,"cow")] {
             let token=assets::mint(e,owner,AssetClass::Animal,Symbol::new(e,kind))?;
+            assets::starter_grade(e,token);
             p.animal_nfts.set(slot,token);
             p.animals.set(slot,Animal::new(e,kind));
         }

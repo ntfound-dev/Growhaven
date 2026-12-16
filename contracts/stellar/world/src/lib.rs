@@ -77,6 +77,8 @@ mod ranking;
 mod staking;
 mod conversion;
 mod checkout;
+mod fixtures;
+pub use fixtures::Lamp;
 pub use checkout::{ProductivePack,PackReceipt};
 pub use conversion::{ConversionState,ConversionQuote};
 pub use staking::{StakeConfig,StakePosition,StakeCustody};
@@ -199,6 +201,13 @@ impl World {
     pub fn unstake_grow(env:Env,owner:Address,amount:i128,unlock:u64)->Result<(),WorldError>{staking::unstake(&env,&owner,amount,unlock)}
     pub fn stake_position(env:Env,owner:Address)->Option<StakePosition>{staking::position(&env,&owner)}
     pub fn stake_custody(env:Env)->Option<StakeCustody>{staking::custody(&env)}
+    pub fn finish_fence(env:Env,owner:Address,slot:u32)->Result<u32,WorldError>{fixtures::finish_fence(&env,&owner,slot)}
+    pub fn install_fence(env:Env,owner:Address,id:u32,slot:u32)->Result<(),WorldError>{fixtures::fence(&env,&owner,id,slot,true)}
+    pub fn remove_fence(env:Env,owner:Address,id:u32,slot:u32)->Result<(),WorldError>{fixtures::fence(&env,&owner,id,slot,false)}
+    pub fn lamp(env:Env,owner:Address)->Option<Lamp>{fixtures::lamp(&env,&owner)}
+    pub fn place_lamp(env:Env,owner:Address,id:u32,area:Symbol,slot:u32)->Result<(),WorldError>{fixtures::place(&env,&owner,id,area,slot)}
+    pub fn remove_lamp(env:Env,owner:Address,id:u32)->Result<(),WorldError>{fixtures::remove(&env,&owner,id)}
+    pub fn asset_grade(env:Env,id:u32)->u32{assets::grade(&env,id)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

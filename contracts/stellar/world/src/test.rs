@@ -561,6 +561,26 @@ fn grow_checkout_and_nft_sale_atomic(){
     let k=Symbol::new(&e,"farmerBasic");let cost=15_000_000i128;grow.approve(&a,&id,&cost,&1000);
     c.buy_productive_pack(&a,&k,&1,&cost);assert_eq!(c.player(&a).unwrap().land_nfts.len(),2);
     assert_eq!(c.productive_claim(&a).unwrap().amount,cost);assert!(c.try_buy_productive_pack(&a,&k,&1,&cost).is_err());
-    assert!(!c.productive_pack(&Symbol::new(&e,"farmerPlus")).unwrap().available);
+    assert!(c.productive_pack(&Symbol::new(&e,"farmerPlus")).unwrap().available);
+    let lamp=c.lamp(&a).unwrap();c.place_lamp(&a,&lamp.id,&Symbol::new(&e,"plot"),&1);assert!(c.try_transfer(&a,&b,&lamp.id).is_err());c.remove_lamp(&a,&lamp.id);
     assert_eq!(grow.balance(&treasury),20_000_000);assert_eq!(c.coin_outstanding(),40);assert_eq!(c.stake_custody().unwrap().balance,0);
+}
+
+#[test]
+fn fence_nft_protection_and_transfer_guards(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1800);
+    let id=e.register(World,(StakeConfig::Disabled,));let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);
+    for (o,name,role) in [(&a,"FenceMaker",Role::Craftsman),(&b,"FenceFarmer",Role::Farmer)]{c.create_character(o,&String::from_str(&e,name),&Gender::Female);c.start_profession(o,&role);}
+    let fence=Symbol::new(&e,"fence");let wheat=Symbol::new(&e,"wheat");c.start_job(&a,&0,&fence);
+    assert!(c.try_finish_fence(&a,&0).is_err());
+    e.ledger().set_timestamp(1860);assert!(c.try_collect_job(&a,&0).is_err());let token=c.finish_fence(&a,&0);
+    let n=c.list_nft(&a,&token,&4,&60);c.buy_nft(&b,&token,&n,&4);
+    assert_eq!(c.owner_of(&token),b);c.install_fence(&b,&token,&0);
+    assert!(c.try_list_nft(&b,&token,&4,&60).is_err());assert!(c.try_transfer(&b,&a,&token).is_err());
+    c.crop_action(&b,&CropAction::Plant,&wheat);e.ledger().set_timestamp(1980);
+    assert!(!c.field_environment(&b,&0).unwrap().pests);
+    c.remove_fence(&b,&token,&0);assert!(c.field_environment(&b,&0).unwrap().pests);
+    c.transfer(&b,&a,&token);assert_eq!(c.owner_of(&token),a);assert_eq!(c.coin_outstanding(),40);
 }

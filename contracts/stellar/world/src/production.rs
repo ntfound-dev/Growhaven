@@ -90,6 +90,7 @@ pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol
         take(e,&mut p,seed,1)?;
         let mut time=duration(&p,seconds);
         if use_tool(e,&mut p,"hoe") { time-=5; }
+        time=assets::reduce(e,p.land_nfts.get(slot),time);
         crop=CropState::Active(Crop{item,started:now,ready:deadline(now,time)?,watered:false,fertilized:false,sprayed:false,treated:false,irrigated:false});
     } else {
         let CropState::Active(mut c)=crop.clone() else { return Err(WorldError::Unavailable); };
@@ -116,7 +117,7 @@ pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol
                 if action==CropAction::HarvestStraw&&item!=sym(e,"wheat"){return Err(WorldError::InvalidItem);}
                 if now<c.ready { return Err(WorldError::NotReady); }
                 let mut n=yield_base+u32::from(c.fertilized);
-                let care=environment(&c,soil,now);
+                let care=environment(&c,soil,now,p.fences.iter().any(|(_,s)|s>0));
                 if (now.saturating_sub(c.started)>=120&&care.moisture<25)||care.pests||care.disease||(soil<35&&!c.fertilized){n=n.saturating_sub(1).max(1);}
                 credit(&mut p,item.clone(),n)?;
                 if action==CropAction::HarvestStraw{give(e,&mut p,"straw",1)?;}
@@ -183,6 +184,7 @@ pub fn start_job(e:&Env,owner:&Address,slot:u32,item:Symbol)->Result<Player,Worl
     for good in r.inputs.iter(){consume(&mut p,good.item,good.quantity)?;}
     let mut seconds=duration(&p,r.seconds);
     if use_symbol_tool(e,&mut p,r.tool){seconds=seconds.saturating_sub(5).max(10);}
+    seconds=assets::reduce(e,p.expansions.get(slot),seconds);
     p.jobs.set(slot,Job{item,ready:deadline(e.ledger().timestamp(),seconds)?});
     work(&mut p);save(e,owner,&p);Ok(p)
 }
@@ -192,6 +194,7 @@ pub fn collect_job(e:&Env,owner:&Address,slot:u32)->Result<Player,WorldError>{
     let r=recipe(e,&j.item).ok_or(WorldError::InvalidItem)?;
     if p.role!=RoleState::Selected(r.role){return Err(WorldError::WrongRole);}
     if e.ledger().timestamp()<j.ready{return Err(WorldError::NotReady);}
+    if j.item==sym(e,"fence"){return Err(WorldError::InvalidItem);}
     credit(&mut p,j.item.clone(),1)?;
     p.jobs.remove(slot);crate::daily::produced(e,&mut p);work(&mut p);
     ProductionCollected{owner:owner.clone(),item:j.item,quantity:1}.publish(e);
@@ -270,6 +273,7 @@ pub fn animal_action(e:&Env,owner:&Address,slot:u32,action:AnimalAction,feed:Sym
         }
     }
     work(&mut p);
+    if action==AnimalAction::Collect{p.energy=(p.energy+assets::grade(e,id)).min(100);}
     if action==AnimalAction::Collect&&use_tool(e,&mut p,if cow{"milkBucket"}else{"eggBasket"}){p.energy=(p.energy+2).min(100);}
     p.animals.set(slot,a);save(e,owner,&p);Ok(p)
 }
@@ -310,14 +314,14 @@ pub enum Weather{Sunny,Rain,Drought,HeavyRain}
 pub struct FieldEnvironment{pub moisture:u32,pub fertility:u32,pub pests:bool,pub disease:bool}
 pub fn weather(t:u64)->Weather{match (t/900)%4{1=>Weather::Rain,2=>Weather::Drought,3=>Weather::HeavyRain,_=>Weather::Sunny}}
 fn moisture(w:&Weather)->i32{match w{Weather::Sunny=>55,Weather::Rain=>80,Weather::Drought=>25,Weather::HeavyRain=>95}}
-fn environment(c:&Crop,soil:u32,t:u64)->FieldEnvironment{
+fn environment(c:&Crop,soil:u32,t:u64,fenced:bool)->FieldEnvironment{
     let effective=t.min(c.ready).max(c.started);let w=weather(effective);
     let elapsed=effective.saturating_sub(c.started).min(86400);let age=t.saturating_sub(c.started);
     let m=(moisture(&weather(c.started))+moisture(&w))/2-(elapsed/60) as i32*2+if c.watered{35}else{0}+if c.irrigated{10}else{0};
-    FieldEnvironment{moisture:m.clamp(0,100) as u32,fertility:soil,pests:age>=120&&!c.sprayed&&(w==Weather::Sunny||w==Weather::Drought||t.saturating_sub(c.ready)>=300),disease:age>=120&&!c.treated&&w==Weather::HeavyRain}
+    FieldEnvironment{moisture:m.clamp(0,100) as u32,fertility:soil,pests:age>=120&&!c.sprayed&&!fenced&&(w==Weather::Sunny||w==Weather::Drought||t.saturating_sub(c.ready)>=300),disease:age>=120&&!c.treated&&w==Weather::HeavyRain}
 }
 pub fn field_environment(e:&Env,o:&Address,slot:u32)->Option<FieldEnvironment>{
     let p=crate::player::read(e,o)?;if p.role!=RoleState::Selected(Role::Farmer)||slot>0&&!p.land_nfts.contains_key(slot){return None;}
     let (c,soil)=if slot==0{(p.crop,p.soil)}else{(p.extra_crops.get(slot).unwrap_or(CropState::Empty),p.extra_soil.get(slot).unwrap_or(70))};
-    Some(match c{CropState::Empty=>FieldEnvironment{moisture:70,fertility:soil,pests:false,disease:false},CropState::Active(c)=>environment(&c,soil,e.ledger().timestamp())})
+    Some(match c{CropState::Empty=>FieldEnvironment{moisture:70,fertility:soil,pests:false,disease:false},CropState::Active(c)=>environment(&c,soil,e.ledger().timestamp(),p.fences.iter().any(|(_,s)|s>0))})
 }

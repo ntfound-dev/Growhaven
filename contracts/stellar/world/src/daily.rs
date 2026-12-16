@@ -45,7 +45,7 @@ pub(crate) fn checkpoint(e:&Env)->Result<(),WorldError>{
     set(e,&Key::DailyAllocation(latest),&a);Ok(())
 }
 fn item(e:&Env,p:&Player,d:u64)->Option<Symbol>{
-    let names:&[&str]=match p.role{RoleState::Selected(Role::Farmer)=>&["wheat","corn","vegetables"],RoleState::Selected(Role::Rancher)=>&["eggs","milk"],RoleState::Selected(Role::Chef)=>&["bread","breakfast","soup"],RoleState::Selected(Role::Craftsman)=>&["parts","fence","furniture"],_=>return None};
+    let names:&[&str]=match p.role{RoleState::Selected(Role::Farmer)=>&["wheat","corn","vegetables"],RoleState::Selected(Role::Rancher)=>&["eggs","milk"],RoleState::Selected(Role::Chef)=>&["bread","breakfast","soup"],RoleState::Selected(Role::Craftsman)=>&["parts","furniture"],_=>return None};
     Some(Symbol::new(e,names[((d+u64::from(p.id))%names.len() as u64) as usize]))
 }
 pub fn request(e:&Env,o:&Address)->Option<DailyRequest>{

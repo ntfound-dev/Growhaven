@@ -51,7 +51,7 @@ pub fn start(e:&Env,owner:&Address,slot:u32,kind:Symbol)->Result<Player,WorldErr
     let r=recipe(e,&kind).ok_or(WorldError::InvalidItem)?;
     if slot>=p.facility_slots||p.jobs.contains_key(slot)||p.tool_nfts.contains_key(kind.clone())||p.jobs.iter().any(|(_,job)|job.item==kind){return Err(WorldError::Unavailable);}
     for good in r.inputs.iter(){consume(&mut p,good.item,good.quantity)?;}
-    let ready=e.ledger().timestamp().checked_add(production::duration(&p,r.seconds)).ok_or(WorldError::Arithmetic)?;
+    let ready=e.ledger().timestamp().checked_add(assets::reduce(e,p.expansions.get(slot),production::duration(&p,r.seconds))).ok_or(WorldError::Arithmetic)?;
     p.jobs.set(slot,Job{item:kind,ready});production::work(&mut p);save(e,owner,&p);Ok(p)
 }
 pub fn finish(e:&Env,owner:&Address,slot:u32)->Result<u32,WorldError>{

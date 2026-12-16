@@ -1,0 +1,75 @@
+//! Deferred UTC-day reward book. O(1) participant registration and claim.
+//! Uses stable admission ordinal, not Gno's address-sorted AVL rank.
+//! Allocation rotates by day; ordinal fairness and Sybil resistance require
+//! further review before public release.
+use crate::{economy,player::{self,active,save,credit_coin,record_issue},Player,Role,RoleState,WorldError};
+use soroban_sdk::{contracttype,Address,Env,Symbol,TryFromVal,IntoVal,Val};
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct Activity{pub day:u64,pub completed:u32,pub total:u32,pub traded:bool}
+impl Activity{pub(crate) fn new()->Self{Self{day:0,completed:0,total:0,traded:false}}}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct DailyRequest{pub day:u64,pub item:Symbol,pub price:u32,pub completed:u32,pub traded:bool,pub registered:bool}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct DailyAllocation{pub count:u32,pub budget:u32,pub remaining:u32,pub closed:bool}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct DailyEntry{pub ordinal:u32,pub claimed:bool}
+#[contracttype]
+#[derive(Clone)]
+enum Key{DailyLatest,DailyRecycled,DailyAllocation(u64),DailyEntry(u64,Address)}
+fn day(e:&Env)->u64{e.ledger().timestamp()/86400+1}
+fn touch(e:&Env,k:&Key){let ttl=518400u32.min(e.storage().max_ttl());if ttl>1{e.storage().persistent().extend_ttl(k,ttl/2,ttl);}}
+fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persistent().get(k);if v.is_some(){touch(e,k);}v}
+fn set<T:IntoVal<Env,Val>>(e:&Env,k:&Key,v:&T){e.storage().persistent().set(k,v);touch(e,k);}
+fn reset(e:&Env,p:&mut Player){let d=day(e);if p.activity.day!=d{p.activity.day=d;p.activity.completed=0;p.activity.traded=false;}}
+pub(crate) fn produced(e:&Env,p:&mut Player){reset(e,p);p.activity.completed=p.activity.completed.saturating_add(1).min(player::MAX_BALANCE);p.activity.total=p.activity.total.saturating_add(1).min(player::MAX_BALANCE);}
+pub(crate) fn traded(e:&Env,b:&mut Player,s:&mut Player){if b.role!=s.role{reset(e,b);reset(e,s);b.activity.traded=true;s.activity.traded=true;}}
+pub fn allocation(e:&Env,d:u64)->Option<DailyAllocation>{get(e,&Key::DailyAllocation(d))}
+pub fn entry(e:&Env,o:&Address,d:u64)->Option<DailyEntry>{get(e,&Key::DailyEntry(d,o.clone()))}
+pub(crate) fn checkpoint(e:&Env)->Result<(),WorldError>{
+    let latest=get::<u64>(e,&Key::DailyLatest).unwrap_or(0);
+    if latest==0||latest>=day(e){return Ok(());}
+    let mut a=allocation(e,latest).ok_or(WorldError::Unavailable)?;
+    if a.closed{return Ok(());}
+    let used=get::<u64>(e,&Key::DailyRecycled).unwrap_or(0);
+    let spent=player::spent(e);
+    let allowance=spent/100*24+(spent%100)*24/100;
+    let available=allowance.checked_sub(used).ok_or(WorldError::Arithmetic)?;
+    let budget=(100u64.saturating_add(available)).min(2_900_000).min(u64::from(a.count)*3) as u32;
+    a.budget=budget;a.remaining=budget;a.closed=true;
+    set(e,&Key::DailyRecycled,&used.checked_add(u64::from(budget.saturating_sub(100))).ok_or(WorldError::Arithmetic)?);
+    set(e,&Key::DailyAllocation(latest),&a);Ok(())
+}
+fn item(e:&Env,p:&Player,d:u64)->Option<Symbol>{
+    let names:&[&str]=match p.role{RoleState::Selected(Role::Farmer)=>&["wheat","corn","vegetables"],RoleState::Selected(Role::Rancher)=>&["eggs","milk"],RoleState::Selected(Role::Chef)=>&["bread","breakfast","soup"],RoleState::Selected(Role::Craftsman)=>&["parts","fence","furniture"],_=>return None};
+    Some(Symbol::new(e,names[((d+u64::from(p.id))%names.len() as u64) as usize]))
+}
+pub fn request(e:&Env,o:&Address)->Option<DailyRequest>{
+    let p=player::read(e,o)?;let d=day(e);let item=item(e,&p,d)?;let price=economy::quote(e,&item).1;
+    Some(DailyRequest{day:d,item,price,completed:if p.activity.day==d{p.activity.completed}else{0},traded:p.activity.day==d&&p.activity.traded,registered:entry(e,o,d).is_some()})
+}
+pub fn complete(e:&Env,o:&Address,d:u64,requested:Symbol)->Result<(),WorldError>{
+    let mut p=active(e,o,None)?;
+    if d!=day(e)||p.activity.day!=d||p.activity.completed<2||!p.activity.traded||entry(e,o,d).is_some()||item(e,&p,d)!=Some(requested.clone()){return Err(WorldError::Unavailable);}
+    checkpoint(e)?;
+    let mut a=allocation(e,d).unwrap_or(DailyAllocation{count:0,budget:0,remaining:0,closed:false});
+    if a.closed{return Err(WorldError::Unavailable);}
+    let ordinal=a.count;a.count=a.count.checked_add(1).filter(|v|*v<=player::MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
+    let price=economy::quote(e,&requested).1;
+    economy::sell_stock(e,o,&mut p,requested,1,price)?;
+    set(e,&Key::DailyLatest,&d);set(e,&Key::DailyAllocation(d),&a);set(e,&Key::DailyEntry(d,o.clone()),&DailyEntry{ordinal,claimed:false});
+    save(e,o,&p);Ok(())
+}
+pub fn claim(e:&Env,o:&Address,d:u64)->Result<u32,WorldError>{
+    let mut p=active(e,o,None)?;if d>=day(e){return Err(WorldError::NotReady);}checkpoint(e)?;
+    let mut a=allocation(e,d).ok_or(WorldError::Unavailable)?;let mut ent=entry(e,o,d).ok_or(WorldError::Unavailable)?;
+    if !a.closed||ent.claimed||a.count==0||ent.ordinal>=a.count{return Err(WorldError::Unavailable);}
+    let rotation=(d%u64::from(a.count)) as u32;let offset=(ent.ordinal+a.count-rotation)%a.count;
+    let n=a.budget/a.count+u32::from(offset<a.budget%a.count);
+    a.remaining=a.remaining.checked_sub(n).ok_or(WorldError::Arithmetic)?;ent.claimed=true;
+    if n>0{credit_coin(&mut p,n)?;record_issue(e,n)?;}
+    set(e,&Key::DailyAllocation(d),&a);set(e,&Key::DailyEntry(d,o.clone()),&ent);save(e,o,&p);Ok(n)
+}

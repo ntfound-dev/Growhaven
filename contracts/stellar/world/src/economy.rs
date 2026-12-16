@@ -58,17 +58,20 @@ fn buy_for(e:&Env,owner:&Address,item:Symbol,n:u32,expected:u32,role:Option<Role
 }
 pub fn sell(e:&Env,owner:&Address,item:Symbol,n:u32,expected:u32)->Result<Player,WorldError>{
     let mut p=active(e,owner,None)?;
+    sell_stock(e,owner,&mut p,item,n,expected)?;save(e,owner,&p);Ok(p)
+}
+pub(crate) fn sell_stock(e:&Env,owner:&Address,p:&mut Player,item:Symbol,n:u32,expected:u32)->Result<(),WorldError>{
     let (_,price)=quote(e,&item);
     if price==0{return Err(WorldError::InvalidItem);}
     if price!=expected{return Err(WorldError::QuoteChanged);}
     if n==0||n>28{return Err(WorldError::InvalidQuantity);}
-    reset(&mut p,e.ledger().timestamp());
+    reset(p,e.ledger().timestamp());
     let cap=if p.role==RoleState::Selected(Role::Farmer){28}else{12};
     p.npc_sold=p.npc_sold.checked_add(n).filter(|v|*v<=cap).ok_or(WorldError::DailyLimit)?;
     let total=price.checked_mul(n).ok_or(WorldError::Arithmetic)?;
     p.npc_earned=p.npc_earned.checked_add(total).filter(|v|*v<=240).ok_or(WorldError::DailyLimit)?;
-    consume(&mut p,item.clone(),n)?;
-    credit_coin(&mut p,total)?;
-    record_issue(e,total)?;save(e,owner,&p);
-    NpcTrade{owner:owner.clone(),item,quantity:n,total,buy:false}.publish(e);Ok(p)
+    consume(p,item.clone(),n)?;
+    credit_coin(p,total)?;
+    record_issue(e,total)?;
+    NpcTrade{owner:owner.clone(),item,quantity:n,total,buy:false}.publish(e);Ok(())
 }

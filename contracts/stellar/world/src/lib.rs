@@ -72,6 +72,8 @@ mod ranch;
 mod apiary;
 mod processing;
 mod social;
+mod daily;
+pub use daily::{Activity,DailyRequest,DailyAllocation,DailyEntry};
 pub use social::{Wardrobe, CosmeticPack, Referral, ReferralPage};
 pub use processing::ProcessJob;
 pub use production::{Weather,FieldEnvironment};
@@ -177,6 +179,11 @@ impl World {
     pub fn equip_cosmetic(env:Env,owner:Address,id:u32)->Result<(),WorldError>{social::equip(&env,&owner,id)}
     pub fn unequip_cosmetic(env:Env,owner:Address,slot:u32)->Result<(),WorldError>{social::unequip(&env,&owner,slot)}
     pub fn reset_wardrobe(env:Env,owner:Address)->Result<(),WorldError>{social::reset(&env,&owner)}
+    pub fn daily_request(env:Env,owner:Address)->Option<DailyRequest>{daily::request(&env,&owner)}
+    pub fn complete_daily(env:Env,owner:Address,day:u64,item:Symbol)->Result<(),WorldError>{daily::complete(&env,&owner,day,item)}
+    pub fn daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::allocation(&env,day)}
+    pub fn daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::entry(&env,&owner,day)}
+    pub fn claim_daily(env:Env,owner:Address,day:u64)->Result<u32,WorldError>{daily::claim(&env,&owner,day)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

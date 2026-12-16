@@ -62,7 +62,7 @@ pub fn finish(e:&Env,owner:&Address,slot:u32)->Result<u32,WorldError>{
     if p.tool_nfts.contains_key(j.item.clone()){return Err(WorldError::Unavailable);}
     let id=assets::mint(e,owner,AssetClass::Tool,j.item.clone())?;
     p.tool_nfts.set(j.item.clone(),id);p.tool_charges.set(j.item.clone(),r.max_uses);
-    p.jobs.remove(slot);production::work(&mut p);save(e,owner,&p);
+    p.jobs.remove(slot);crate::daily::produced(e,&mut p);production::work(&mut p);save(e,owner,&p);
     EquipmentCrafted{owner:owner.clone(),id,kind:j.item}.publish(e);Ok(id)
 }
 pub fn repair(e:&Env,owner:&Address,id:u32)->Result<u32,WorldError>{

@@ -123,6 +123,7 @@ pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol
                 soil=soil.saturating_sub(3).saturating_add(if c.fertilized{12}else{0}).clamp(20,100);
                 crop=CropState::Empty;
                 if use_tool(e,&mut p,"sickle"){p.energy=(p.energy+1).min(100);}
+                crate::daily::produced(e,&mut p);
                 ProductionCollected{owner:owner.clone(),item,quantity:n}.publish(e);
             }
             CropAction::Plant => return Err(WorldError::Unavailable),
@@ -192,7 +193,7 @@ pub fn collect_job(e:&Env,owner:&Address,slot:u32)->Result<Player,WorldError>{
     if p.role!=RoleState::Selected(r.role){return Err(WorldError::WrongRole);}
     if e.ledger().timestamp()<j.ready{return Err(WorldError::NotReady);}
     credit(&mut p,j.item.clone(),1)?;
-    p.jobs.remove(slot);work(&mut p);
+    p.jobs.remove(slot);crate::daily::produced(e,&mut p);work(&mut p);
     ProductionCollected{owner:owner.clone(),item:j.item,quantity:1}.publish(e);
     save(e,owner,&p);Ok(p)
 }
@@ -251,6 +252,7 @@ pub fn animal_action(e:&Env,owner:&Address,slot:u32,action:AnimalAction,feed:Sym
             let n=if a.sick||a.quality<60||a.health<55{1}else{2};
             let item=if cow{"milk"}else{"eggs"};
             give(e,&mut p,item,n)?;a.ready=0;
+            crate::daily::produced(e,&mut p);
             ProductionCollected{owner:owner.clone(),item:sym(e,item),quantity:n}.publish(e);
         }
         AnimalAction::Manure=>{

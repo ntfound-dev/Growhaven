@@ -17,29 +17,29 @@ pub struct Referral{pub id:u32,pub parent:u32,pub registered_at:u64,pub invited:
 pub struct ReferralPage{pub total:u32,pub next:u32,pub children:Vec<Referral>}
 #[contracttype]
 #[derive(Clone)]
-enum Key{Wardrobe(Address),Referral(Address),Owner(u32),Child(u32,u32)}
+enum Key{SocialWardrobe(Address),SocialReferral(Address),SocialOwner(u32),SocialChild(u32,u32)}
 fn touch(e:&Env,k:&Key){let ttl=518400u32.min(e.storage().max_ttl());if ttl>1{e.storage().persistent().extend_ttl(k,ttl/2,ttl);}}
 fn get<T:TryFromVal<Env,Val>>(e:&Env,k:&Key)->Option<T>{let v=e.storage().persistent().get(k);if v.is_some(){touch(e,k);}v}
 fn set<T:IntoVal<Env,Val>>(e:&Env,k:&Key,v:&T){e.storage().persistent().set(k,v);touch(e,k);}
-pub fn referral(e:&Env,o:&Address)->Option<Referral>{get(e,&Key::Referral(o.clone()))}
+pub fn referral(e:&Env,o:&Address)->Option<Referral>{get(e,&Key::SocialReferral(o.clone()))}
 pub(crate) fn register(e:&Env,o:&Address,id:u32,parent:u32)->Result<(),WorldError>{
     if id==0||parent>=id||referral(e,o).is_some(){return Err(WorldError::Unavailable);}
     if parent!=0{
-        let a:Address=get(e,&Key::Owner(parent)).ok_or(WorldError::InvalidItem)?;
+        let a:Address=get(e,&Key::SocialOwner(parent)).ok_or(WorldError::InvalidItem)?;
         if a==*o{return Err(WorldError::Unavailable);}
         let mut r=referral(e,&a).ok_or(WorldError::Unavailable)?;
         r.invited=r.invited.checked_add(1).filter(|n|*n<=player::MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
-        set(e,&Key::Child(parent,r.invited),&id);set(e,&Key::Referral(a),&r);
+        set(e,&Key::SocialChild(parent,r.invited),&id);set(e,&Key::SocialReferral(a),&r);
     }
-    set(e,&Key::Owner(id),o);set(e,&Key::Referral(o.clone()),&Referral{id,parent,registered_at:e.ledger().timestamp(),invited:0});Ok(())
+    set(e,&Key::SocialOwner(id),o);set(e,&Key::SocialReferral(o.clone()),&Referral{id,parent,registered_at:e.ledger().timestamp(),invited:0});Ok(())
 }
 pub fn history(e:&Env,o:&Address,cursor:u32,limit:u32)->Result<ReferralPage,WorldError>{
     let r=referral(e,o).ok_or(WorldError::MissingCharacter)?;
     if !(1..=25).contains(&limit)||cursor>r.invited{return Err(WorldError::InvalidQuantity);}
     let end=cursor.saturating_add(limit).min(r.invited);let mut children=Vec::new(e);
     for i in cursor+1..=end{
-        let id:u32=get(e,&Key::Child(r.id,i)).ok_or(WorldError::Unavailable)?;
-        let a:Address=get(e,&Key::Owner(id)).ok_or(WorldError::Unavailable)?;
+        let id:u32=get(e,&Key::SocialChild(r.id,i)).ok_or(WorldError::Unavailable)?;
+        let a:Address=get(e,&Key::SocialOwner(id)).ok_or(WorldError::Unavailable)?;
         children.push_back(referral(e,&a).ok_or(WorldError::Unavailable)?);
     }
     Ok(ReferralPage{total:r.invited,next:if end==r.invited{0}else{end},children})
@@ -61,8 +61,8 @@ fn terms(e:&Env,k:&Symbol)->Option<(u32,i128,&'static[&'static str])>{
 pub fn pack(e:&Env,k:&Symbol)->Option<CosmeticPack>{
     let (_,price,names)=terms(e,k)?;let mut items=Vec::new(e);for n in names{items.push_back(sym(e,n));}Some(CosmeticPack{price,items})
 }
-pub fn wardrobe(e:&Env,o:&Address)->Wardrobe{get(e,&Key::Wardrobe(o.clone())).unwrap_or(Wardrobe{items:Map::new(e),equipped:Map::new(e),pack_mask:0})}
-fn save(e:&Env,o:&Address,w:&Wardrobe){set(e,&Key::Wardrobe(o.clone()),w);}
+pub fn wardrobe(e:&Env,o:&Address)->Wardrobe{get(e,&Key::SocialWardrobe(o.clone())).unwrap_or(Wardrobe{items:Map::new(e),equipped:Map::new(e),pack_mask:0})}
+fn save(e:&Env,o:&Address,w:&Wardrobe){set(e,&Key::SocialWardrobe(o.clone()),w);}
 fn character(e:&Env,o:&Address)->Result<(),WorldError>{
     let p=player::read(e,o).ok_or(WorldError::MissingCharacter)?;
     assets::require_owner(e,p.character_nft,o,AssetClass::Character)

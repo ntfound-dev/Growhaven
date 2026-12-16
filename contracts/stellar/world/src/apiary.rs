@@ -86,7 +86,7 @@ pub fn act(e:&Env,o:&Address,id:u32,action:BeeAction)->Result<(),WorldError>{
         BeeAction::Honey=>{
             if c.ready==0||t<c.ready||c.wax_ready{return Err(WorldError::NotReady);}
             let n=if c.sick||c.quality<60||c.health<55{1}else{2};give(e,&mut p,"honey",n)?;
-            c.ready=0;c.wax_ready=true;c.cleanliness=c.cleanliness.saturating_sub(5);
+            crate::daily::produced(e,&mut p);c.ready=0;c.wax_ready=true;c.cleanliness=c.cleanliness.saturating_sub(5);
             if production::use_tool(e,&mut p,"honeyExtractor"){p.energy=(p.energy+3).min(100);}
             BeeCollected{owner:o.clone(),colony:id,item:sym(e,"honey"),quantity:n}.publish(e);
         }

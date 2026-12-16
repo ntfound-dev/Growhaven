@@ -93,6 +93,7 @@ pub fn deliver_order(e:&Env,seller:&Address,id:u32)->Result<(),WorldError>{
     credit(&mut b,o.item.clone(),o.quantity)?;credit_coin(&mut s,o.reward)?;
     b.open_orders=sub(b.open_orders,1)?;s.accepted_orders=sub(s.accepted_orders,1)?;
     o.status=MarketStatus::Completed;
+    crate::daily::traded(e,&mut b,&mut s);
     save(e,&o.buyer,&b);save(e,seller,&s);save_order(e,&o);Ok(())
 }
 pub fn release_order(e:&Env,seller:&Address,id:u32)->Result<(),WorldError>{

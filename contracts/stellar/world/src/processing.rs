@@ -25,5 +25,5 @@ pub fn collect(e:&Env,o:&Address,compost:bool)->Result<(),WorldError>{
     let mut p=active(e,o,Some(Role::Rancher))?;let key=sym(e,if compost{"compost"}else{"feed"});
     let j=p.processing.get(key.clone()).ok_or(WorldError::Unavailable)?;
     if e.ledger().timestamp()<j.ready{return Err(WorldError::NotReady);}
-    credit(&mut p,j.output,j.amount)?;p.processing.remove(key);production::work(&mut p);save(e,o,&p);Ok(())
+    credit(&mut p,j.output,j.amount)?;p.processing.remove(key);crate::daily::produced(e,&mut p);production::work(&mut p);save(e,o,&p);Ok(())
 }

@@ -415,3 +415,36 @@ fn referrals_are_immutable_and_wardrobe_is_cosmetic_only(){
     assert!(e.as_contract(&id,||social::mint_pack(&e,&a,&pack)).is_err());
     assert_eq!(c.coin_outstanding(),0);
 }
+
+#[test]
+fn referral_storage_does_not_overwrite_nft_owners(){
+    use soroban_sdk::testutils::Address as _;
+    let e=Env::default();e.mock_all_auths();let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);
+    c.create_character(&a,&String::from_str(&e,"NamespaceA"),&Gender::Female);
+    let p=c.start_profession(&a,&Role::Farmer);
+    c.create_character_ref(&b,&String::from_str(&e,"NamespaceB"),&Gender::Male,&1);
+    assert_eq!(c.owner_of(&p.property_nft),a);
+    assert_eq!(c.referral(&b).unwrap().parent,1);
+    c.crop_action(&a,&CropAction::Plant,&Symbol::new(&e,"wheat"));
+}
+#[test]
+fn daily_request_requires_production_and_cross_role_trade(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let chef=Address::generate(&e);let farmer=Address::generate(&e);
+    c.create_character(&chef,&String::from_str(&e,"DailyChef"),&Gender::Female);c.start_profession(&chef,&Role::Chef);
+    c.create_character(&farmer,&String::from_str(&e,"DailyFarmer"),&Gender::Male);c.start_profession(&farmer,&Role::Farmer);
+    let req=c.daily_request(&chef).unwrap();
+    assert!(c.try_complete_daily(&chef,&req.day,&req.item).is_err());
+    let bread=Symbol::new(&e,"bread");c.start_job(&chef,&0,&bread);c.start_job(&chef,&1,&req.item);
+    e.ledger().set_timestamp(1100);c.collect_job(&chef,&0);c.collect_job(&chef,&1);
+    let order=c.create_order(&farmer,&bread,&1,&5,&60,&false);c.accept_order(&chef,&order);c.deliver_order(&chef,&order);
+    c.complete_daily(&chef,&req.day,&req.item);assert!(c.try_complete_daily(&chef,&req.day,&req.item).is_err());
+    assert!(c.try_claim_daily(&chef,&req.day).is_err());
+    let prior=c.coin_outstanding();
+    e.ledger().set_timestamp(86400);assert_eq!(c.claim_daily(&chef,&req.day),3);
+    assert_eq!(c.coin_outstanding(),prior+3);assert!(c.try_claim_daily(&chef,&req.day).is_err());
+    assert_eq!(c.daily_allocation(&req.day).unwrap().remaining,0);
+}

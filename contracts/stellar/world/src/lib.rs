@@ -63,6 +63,8 @@ fn stake_terms() -> StakeTerms {
 mod player;
 mod production;
 mod economy;
+mod market;
+pub use market::{Order, Barter, MarketStatus, SellerState};
 pub use production::{Animal, Crop, CropState, Job, Recipe, Recovery, AnimalAction, CropAction};
 pub use player::{Gender, Player, RoleState, StarterState, WorldError};
 
@@ -97,6 +99,18 @@ impl World {
     pub fn collect_job(env: Env, owner: Address, slot: u32) -> Result<Player, WorldError> { production::collect_job(&env, &owner, slot) }
     pub fn animal_action(env: Env, owner: Address, slot: u32, action: AnimalAction, feed: Symbol) -> Result<Player, WorldError> { production::animal_action(&env, &owner, slot, action, feed) }
     pub fn recover(env: Env, owner: Address, action: Recovery) -> Result<Player, WorldError> { production::recover(&env, &owner, action) }
+    pub fn create_order(env: Env, buyer: Address, item: Symbol, quantity: u32, reward: u32, ttl: u64, workshop: bool) -> Result<u32,WorldError> { market::create_order(&env,&buyer,item,quantity,reward,ttl,workshop) }
+    pub fn order(env: Env, id: u32) -> Option<Order> { market::order(&env,id) }
+    pub fn accept_order(env: Env, seller: Address, id: u32) -> Result<(),WorldError> { market::accept_order(&env,&seller,id) }
+    pub fn deliver_order(env: Env, seller: Address, id: u32) -> Result<(),WorldError> { market::deliver_order(&env,&seller,id) }
+    pub fn release_order(env: Env, seller: Address, id: u32) -> Result<(),WorldError> { market::release_order(&env,&seller,id) }
+    pub fn cancel_order(env: Env, buyer: Address, id: u32) -> Result<(),WorldError> { market::cancel_order(&env,&buyer,id) }
+    pub fn expire_order(env: Env, id: u32) -> Result<(),WorldError> { market::expire_order(&env,id) }
+    pub fn create_barter(env: Env, maker: Address, give: Symbol, want: Symbol, give_qty: u32, want_qty: u32, ttl: u64) -> Result<u32,WorldError> { market::create_barter(&env,&maker,give,want,give_qty,want_qty,ttl) }
+    pub fn barter(env: Env, id: u32) -> Option<Barter> { market::barter(&env,id) }
+    pub fn accept_barter(env: Env, taker: Address, id: u32) -> Result<(),WorldError> { market::accept_barter(&env,&taker,id) }
+    pub fn cancel_barter(env: Env, maker: Address, id: u32) -> Result<(),WorldError> { market::cancel_barter(&env,&maker,id) }
+    pub fn expire_barter(env: Env, id: u32) -> Result<(),WorldError> { market::expire_barter(&env,id) }
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

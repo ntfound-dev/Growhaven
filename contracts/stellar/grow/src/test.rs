@@ -42,6 +42,6 @@ fn candidate_supply_is_locked_and_not_reissued() {
     assert_eq!(c.balance(&id), c.total_supply());
     assert_eq!(c.balance(&outsider), 0);
     // No mocked authorization: external caller cannot spend the reserve.
-    assert!(c.try_transfer(&id, &outsider.clone().into(), &1).is_err());
+    assert!(c.try_transfer(&id, &outsider, &1).is_err());
     assert_eq!(c.balance(&id), c.total_supply());
 }

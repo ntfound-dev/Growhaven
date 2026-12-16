@@ -1,6 +1,6 @@
 //! NPC commodity fallback from Gno profession.gno + V016 economy module.
 //! Cafe revenue, trade scoring and deferred rewards remain separate gates.
-use crate::{player::{active,consume,credit,save,record_issue,record_spend,MAX_BALANCE}, Player, Role, RoleState, WorldError};
+use crate::{player::{active,consume,credit,save,record_issue,record_spend,credit_coin}, Player, Role, RoleState, WorldError};
 use soroban_sdk::{contractevent, Address, Env, Symbol};
 
 #[contractevent]
@@ -66,7 +66,7 @@ pub fn sell(e:&Env,owner:&Address,item:Symbol,n:u32,expected:u32)->Result<Player
     let total=price.checked_mul(n).ok_or(WorldError::Arithmetic)?;
     p.npc_earned=p.npc_earned.checked_add(total).filter(|v|*v<=240).ok_or(WorldError::DailyLimit)?;
     consume(&mut p,item.clone(),n)?;
-    p.coin=p.coin.checked_add(total).filter(|v|*v<=MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
+    credit_coin(&mut p,total)?;
     record_issue(e,total)?;save(e,owner,&p);
     NpcTrade{owner:owner.clone(),item,quantity:n,total,buy:false}.publish(e);Ok(p)
 }

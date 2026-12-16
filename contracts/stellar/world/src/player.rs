@@ -29,6 +29,12 @@ pub struct Player {
     pub starter: StarterState,
     pub property_id: u32,
     pub coin: u32,
+    pub locked_coin: u32,
+    pub order_reserved: u32,
+    pub barter_locked: u32,
+    pub open_orders: u32,
+    pub accepted_orders: u32,
+    pub open_barters: u32,
     pub inventory: Map<Symbol, u32>,
     pub tool_charges: Map<Symbol, u32>,
     pub energy: u32,
@@ -150,6 +156,7 @@ pub fn create(e: &Env, owner: &Address, username: String, gender: Gender) -> Res
     let id = get::<u32>(e, &Key::Count).unwrap_or(0).checked_add(1).filter(|n| *n <= MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
     let p = Player {
         id, username, gender, role: RoleState::Unselected, starter: StarterState::Unclaimed, property_id: 0, coin: 0,
+        locked_coin: 0, order_reserved: 0, barter_locked: 0, open_orders: 0, accepted_orders: 0, open_barters: 0,
         inventory: Map::new(e), tool_charges: Map::new(e),
         energy: 100, satiety: 100, hydration: 100, happiness: 100, water: 0,
         npc_day: 0, npc_bought: 0, npc_sold: 0, npc_earned: 0, fertilizer_bought: 0,
@@ -167,8 +174,7 @@ fn add_stock(e: &Env, p: &mut Player, item: &str, n: u32) -> Result<(), WorldErr
     credit(p, Symbol::new(e, item), n)
 }
 pub(crate) fn credit(p: &mut Player, item: Symbol, n: u32) -> Result<(), WorldError> {
-    let used = p.inventory.iter().try_fold(0u32, |acc, (_, qty)| acc.checked_add(qty)).ok_or(WorldError::Arithmetic)?;
-    if used.checked_add(n).ok_or(WorldError::Arithmetic)? > 48 { return Err(WorldError::WarehouseFull); }
+    check_capacity(p,n)?;
     let next = p.inventory.get(item.clone()).unwrap_or(0).checked_add(n)
         .filter(|v| *v <= MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
     p.inventory.set(item, next);
@@ -228,4 +234,15 @@ pub(crate) fn consume(p: &mut Player, item: Symbol, n: u32) -> Result<(), WorldE
     let left = p.inventory.get(item.clone()).unwrap_or(0).checked_sub(n).ok_or(WorldError::InsufficientStock)?;
     if left == 0 { p.inventory.remove(item); } else { p.inventory.set(item, left); }
     Ok(())
+}
+
+pub(crate) fn check_capacity(p:&Player,n:u32)->Result<(),WorldError>{
+    let used=p.inventory.iter().try_fold(0u32,|acc,(_,qty)|acc.checked_add(qty)).ok_or(WorldError::Arithmetic)?;
+    let total=used.checked_add(p.order_reserved).and_then(|v|v.checked_add(p.barter_locked)).and_then(|v|v.checked_add(n)).ok_or(WorldError::Arithmetic)?;
+    if total>48{return Err(WorldError::WarehouseFull);}Ok(())
+}
+pub(crate) fn credit_coin(p:&mut Player,n:u32)->Result<(),WorldError>{
+    let next=p.coin.checked_add(n).ok_or(WorldError::Arithmetic)?;
+    if next.checked_add(p.locked_coin).filter(|v|*v<=MAX_BALANCE).is_none(){return Err(WorldError::Arithmetic);}
+    p.coin=next;Ok(())
 }

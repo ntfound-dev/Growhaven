@@ -159,3 +159,36 @@ fn npc_quotes_and_daily_accounting() {
     let after=c.npc_buy(&a,&wheat,&1,&7);
     assert_eq!(after.npc_bought,1);assert_eq!(after.npc_sold,0);assert_eq!(after.npc_earned,0);
 }
+
+#[test]
+fn coin_orders_and_barter_conserve_balances_and_stock(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let env=Env::default();env.mock_all_auths();env.ledger().set_timestamp(1000);
+    let id=env.register(World,());let c=WorldClient::new(&env,&id);
+    let buyer=Address::generate(&env);let chef=Address::generate(&env);let craft=Address::generate(&env);
+    for (a,name,role) in [(&buyer,"MarketFarmer",Role::Farmer),(&chef,"MarketChef",Role::Chef),(&craft,"MarketCraft",Role::Craftsman)]{
+        c.create_character(a,&String::from_str(&env,name),&Gender::Female);c.start_profession(a,&role);
+    }
+    let wheat=Symbol::new(&env,"wheat");let parts=Symbol::new(&env,"parts");let eggs=Symbol::new(&env,"eggs");
+    let o=c.create_order(&buyer,&wheat,&2,&10,&60,&false);
+    let p=c.player(&buyer).unwrap();assert_eq!((p.coin,p.locked_coin,p.order_reserved),(10,10,2));
+    assert!(c.try_accept_order(&buyer,&o).is_err());
+    c.accept_order(&chef,&o);assert!(c.try_cancel_order(&buyer,&o).is_err());
+    assert!(c.try_deliver_order(&craft,&o).is_err());
+    c.deliver_order(&chef,&o);assert!(c.try_deliver_order(&chef,&o).is_err());
+    assert_eq!(c.order(&o).unwrap().status,MarketStatus::Completed);
+    let p=c.player(&buyer).unwrap();assert_eq!((p.coin,p.locked_coin,p.order_reserved),(10,0,0));assert_eq!(p.inventory.get(wheat.clone()),Some(2));
+    assert_eq!(c.player(&chef).unwrap().coin,30);
+    let custom=c.create_order(&buyer,&parts,&1,&5,&60,&true);
+    assert!(c.try_accept_order(&chef,&custom).is_err());c.accept_order(&craft,&custom);
+    c.release_order(&craft,&custom);c.accept_order(&craft,&custom);
+    env.ledger().set_timestamp(1060);c.expire_order(&custom);
+    assert_eq!(c.player(&buyer).unwrap().coin,10);assert_eq!(c.player(&craft).unwrap().accepted_orders,0);
+    let b=c.create_barter(&buyer,&wheat,&eggs,&1,&1,&60);
+    assert_eq!(c.player(&buyer).unwrap().barter_locked,1);assert!(c.try_accept_barter(&buyer,&b).is_err());
+    c.accept_barter(&chef,&b);assert!(c.try_accept_barter(&chef,&b).is_err());
+    let p=c.player(&buyer).unwrap();assert_eq!(p.inventory.get(eggs.clone()),Some(1));assert_eq!(p.barter_locked,0);
+    let b=c.create_barter(&buyer,&eggs,&wheat,&1,&1,&60);c.cancel_barter(&buyer,&b);
+    assert_eq!(c.player(&buyer).unwrap().inventory.get(eggs),Some(1));
+    assert_eq!(c.coin_issued(),60);assert_eq!(c.coin_spent(),0);assert_eq!(c.coin_outstanding(),60);
+}

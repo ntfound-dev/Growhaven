@@ -157,3 +157,89 @@ Additional direct Rules methods: initial_coin, npc_remaining, fertilizer_limit, 
 - productive_pack
 - productive_capacity
 - productive_claim
+
+## Numeric command ABI v2 (supersedes the tagged command input above)
+Public execute(actor: Address, opcode: u32, args: Vec<Val>) -> WorldResult. Exact arity, allowed opcode and typed argument conversion checked before domain mutation. Error 18 = InvalidCommand. Native test conveniences are compiled only under cfg(test). No change to WorldResult tags or authorization. Spec-aware wallet encoder must use descriptor types; Vec<Val> does not imply all values are u32. Stable opcode table (do not renumber):
+
+| Logical method | Opcode | Arguments after actor | Result |
+|---|---:|---|---|
+| list_nft | 257 | u32, u32, u64 | Number |
+| buy_nft | 513 | u32, u32, u32 | Done |
+| cancel_nft | 769 | u32, u32 | Done |
+| create_character | 1025 | String, Gender | Done |
+| start_profession | 1281 | Role | Done |
+| buy_seed | 1537 | u32 | Done |
+| npc_buy | 1793 | Symbol, u32, u32 | Done |
+| npc_sell | 1794 | Symbol, u32, u32 | Done |
+| crop_action | 2049 | CropAction, Symbol | Done |
+| refill_water | 2305 | — | Done |
+| start_job | 2561 | u32, Symbol | Done |
+| collect_job | 1538 | u32 | Done |
+| animal_action | 2817 | u32, AnimalAction, Symbol | Done |
+| recover | 3073 | Recovery | Done |
+| create_order | 3329 | Symbol, u32, u32, u64, bool | Number |
+| accept_order | 1539 | u32 | Done |
+| deliver_order | 1540 | u32 | Done |
+| release_order | 1541 | u32 | Done |
+| cancel_order | 1542 | u32 | Done |
+| create_barter | 3585 | Symbol, Symbol, u32, u32, u64 | Number |
+| accept_barter | 1543 | u32 | Done |
+| cancel_barter | 1544 | u32 | Done |
+| craft_equipment | 2562 | u32, Symbol | Done |
+| finish_equipment | 1545 | u32 | Number |
+| repair_equipment | 1546 | u32 | Number |
+| upgrade_warehouse | 2306 | — | Number |
+| expand_facility | 2307 | — | Number |
+| cafe_open | 3841 | bool | Done |
+| cafe_menu | 4097 | Symbol, u32 | Done |
+| cafe_buy | 4353 | Address, Symbol, u32 | Done |
+| cafe_queue | 4098 | Symbol, u32 | Number |
+| cafe_serve | 1547 | u32 | Done |
+| cafe_cancel | 1548 | u32 | Done |
+| ranch_expand | 4609 | Symbol | Number |
+| buy_animal | 4610 | Symbol | Number |
+| buy_hive | 2308 | — | Number |
+| buy_colony | 2309 | — | Number |
+| assign_colony | 770 | u32, u32 | Done |
+| unassign_colony | 1549 | u32 | Done |
+| apiary_water | 1550 | u32 | Done |
+| bee_action | 4865 | u32, BeeAction | Done |
+| buy_breeding_male | 4611 | Symbol | Number |
+| start_breeding | 771 | u32, u32 | Done |
+| finish_breeding | 4612 | Symbol | Number |
+| split_colony | 772 | u32, u32 | Number |
+| expand_land | 2310 | — | Number |
+| field_action | 5121 | u32, CropAction, Symbol | Done |
+| start_feed | 4099 | Symbol, u32 | Done |
+| collect_feed | 2311 | — | Done |
+| start_compost | 773 | u32, u32 | Done |
+| collect_compost | 2312 | — | Done |
+| create_character_ref | 5377 | String, Gender, u32 | Done |
+| equip_cosmetic | 1551 | u32 | Done |
+| unequip_cosmetic | 1552 | u32 | Done |
+| reset_wardrobe | 2313 | — | Done |
+| complete_daily | 5633 | u64, Symbol | Done |
+| claim_daily | 5889 | u64 | Number |
+| stake_grow | 6145 | i128 | Stake |
+| finish_fence | 1553 | u32 | Number |
+| install_fence | 774 | u32, u32 | Done |
+| remove_fence | 775 | u32, u32 | Done |
+| place_lamp | 6401 | u32, Symbol, u32 | Done |
+| remove_lamp | 1554 | u32 | Done |
+| qualify_referral | 2314 | — | Done |
+| claim_referral_cosmetic | 4613 | Symbol | Number |
+| set_repair_price | 1555 | u32 | Done |
+| buy_repair | 6657 | Address, u32, u32, u32, u32 | Number |
+| install_workshop | 6913 | Symbol, bool | Done |
+| refill_trough | 4100 | Symbol, u32 | Done |
+| cafe_dine | 4354 | Address, Symbol, u32 | Done |
+| eat_meal | 4614 | Symbol | Done |
+| gather_kitchen_water | 2315 | — | Done |
+| convert_coin | 7169 | u32, i128, u64 | Amount |
+| claim_stake_daily | 5890 | u64 | Number |
+| list_grow_nft | 7170 | u32, i128, u64 | Number |
+| buy_grow_nft | 7425 | u32, u32, i128 | Done |
+| buy_cosmetic_pack | 7681 | Symbol, u32, i128 | Done |
+| buy_productive_pack | 7682 | Symbol, u32, i128 | Done |
+
+Read selectors: stat(1 issued, 2 spent, 3 outstanding, 4 paid checkout enabled as 0/1); contract_addr(1 Commerce, 2 Rules, 3 Ranking, 4 Settlement). Invalid selectors return InvalidCommand. Old tagged input and eight direct getters no longer exported; JS routing preserves logical names. Storage schema unchanged.

@@ -19,7 +19,8 @@ pub enum StarterState { Unclaimed, Claimed(Starter) }
 
 // Durable chain-local state; NFT references are minted atomically with the
 // character and starter. Productive state stays attached to the owner while
-// transfers are disabled. Logical property IDs are independent of NFT IDs.
+// ownership changes only through validated NFT relocation. Logical property IDs
+// are independent of NFT IDs.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Player {
@@ -108,6 +109,7 @@ pub enum WorldError {
     WarehouseFull = 15,
     Cooldown = 16,
     QuoteChanged = 17,
+    InvalidCommand = 18,
 }
 
 #[contractevent]
@@ -156,6 +158,8 @@ pub fn available(e: &Env, username: &String) -> bool {
     canonical_name(e, username).is_ok_and(|name| get::<Address>(e, &Key::Name(name)).is_none())
 }
 
+// Centralize the large Player XDR decoder; avoid repeated LLVM inlining into handlers.
+#[inline(never)]
 pub fn read(e: &Env, owner: &Address) -> Option<Player> {
     let p: Option<Player> = get(e, &Key::Player(owner.clone()));
     if let Some(ref player) = p {
@@ -192,7 +196,7 @@ pub fn create_referred(e: &Env, owner: &Address, username: String, gender: Gende
     };
     set(e, &Key::Count, &id);
     set(e, &Key::Name(name), owner);
-    set(e, &Key::Player(owner.clone()), &p);
+    write_player(e,owner,&p);
     CharacterCreated { owner: owner.clone(), id }.publish(e);
     Ok(p)
 }
@@ -243,7 +247,7 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
     p.starter = StarterState::Claimed(terms);
     set(e, &Key::PropertyCount, &property);
     set(e, &Key::Issued, &next_issued);
-    set(e, &Key::Player(owner.clone()), &p);
+    write_player(e,owner,&p);
     crate::ranking::sync(e,owner,&p);
     ProfessionStarted { owner: owner.clone(), role, property_id: property }.publish(e);
     Ok(p)
@@ -262,7 +266,13 @@ pub(crate) fn record_spend(e: &Env, n: u32) -> Result<(), WorldError> {
 }
 
 // No external player mutation entrypoint: only validated domain operations call this.
-pub(crate) fn save(e: &Env, owner: &Address, p: &Player) { crate::ranking::sync(e,owner,p);set(e, &Key::Player(owner.clone()), p); }
+#[inline(never)]
+fn write_player(e:&Env,owner:&Address,p:&Player){set(e,&Key::Player(owner.clone()),p);}
+// Ranking synchronization remains atomic with the authorized Player write.
+#[inline(never)]
+pub(crate) fn save(e: &Env, owner: &Address, p: &Player) { crate::ranking::sync(e,owner,p);write_player(e,owner,p); }
+// Actor signature alone is insufficient: verify immutable role and title ownership.
+#[inline(never)]
 pub(crate) fn active(e: &Env, owner: &Address, role: Option<Role>) -> Result<Player, WorldError> {
     owner.require_auth();
     let p = read(e, owner).ok_or(WorldError::MissingCharacter)?;

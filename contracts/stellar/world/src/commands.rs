@@ -1,272 +1,297 @@
-//! Typed World commands. Shared payload shapes decode once; opcodes are stable ABI.
-//! Domain functions remain authoritative for authorization and economic invariants.
+//! Compact numeric command ABI. The high byte defines the payload shape, low byte the action.
+//! The documented numbers are stable; never reuse or renumber a published opcode.
+//! No arbitrary storage writes: every branch delegates to the original domain handler.
 use crate::*;
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpU32U32{
-    CancelNft = 1,
-    AssignColony = 2,
-    StartBreeding = 3,
-    SplitColony = 4,
-    StartCompost = 5,
-    InstallFence = 6,
-    RemoveFence = 7,
-}
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpU32{
-    BuySeed = 1,
-    CollectJob = 2,
-    AcceptOrder = 3,
-    DeliverOrder = 4,
-    ReleaseOrder = 5,
-    CancelOrder = 6,
-    AcceptBarter = 7,
-    CancelBarter = 8,
-    FinishEquipment = 9,
-    RepairEquipment = 10,
-    CafeServe = 11,
-    CafeCancel = 12,
-    UnassignColony = 13,
-    ApiaryWater = 14,
-    EquipCosmetic = 15,
-    UnequipCosmetic = 16,
-    FinishFence = 17,
-    RemoveLamp = 18,
-    SetRepairPrice = 19,
-}
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpSymU32U32{
-    NpcBuy = 1,
-    NpcSell = 2,
-}
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpEmpty{
-    RefillWater = 1,
-    UpgradeWarehouse = 2,
-    ExpandFacility = 3,
-    BuyHive = 4,
-    BuyColony = 5,
-    ExpandLand = 6,
-    CollectFeed = 7,
-    CollectCompost = 8,
-    ResetWardrobe = 9,
-    QualifyReferral = 10,
-    GatherKitchenWater = 11,
-}
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpU32Sym{
-    StartJob = 1,
-    CraftEquipment = 2,
-}
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpSymU32{
-    CafeMenu = 1,
-    CafeQueue = 2,
-    StartFeed = 3,
-    RefillTrough = 4,
-}
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpAddrSymU32{
-    CafeBuy = 1,
-    CafeDine = 2,
-}
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpSym{
-    RanchExpand = 1,
-    BuyAnimal = 2,
-    BuyBreedingMale = 3,
-    FinishBreeding = 4,
-    ClaimReferralCosmetic = 5,
-    EatMeal = 6,
-}
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpU64{
-    ClaimDaily = 1,
-    ClaimStakeDaily = 2,
-}
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpU32I128U64{
-    ConvertCoin = 1,
-    ListGrowNft = 2,
-}
-
-#[contracttype]
-#[derive(Clone,Copy,Debug,Eq,PartialEq)]
-#[repr(u32)]
-pub enum OpSymU32I128{
-    BuyCosmeticPack = 1,
-    BuyProductivePack = 2,
-}
-
-#[contracttype]
-#[derive(Clone,Debug,Eq,PartialEq)]
-pub enum WorldCmd{
-    ListNft(u32,u32,u64),
-    BuyNft(u32,u32,u32),
-    U32U32(OpU32U32,u32,u32),
-    CreateCharacter(String,Gender),
-    StartProfession(Role),
-    U32(OpU32,u32),
-    SymU32U32(OpSymU32U32,Symbol,u32,u32),
-    CropAction(CropAction,Symbol),
-    Empty(OpEmpty),
-    U32Sym(OpU32Sym,u32,Symbol),
-    AnimalAction(u32,AnimalAction,Symbol),
-    Recover(Recovery),
-    CreateOrder(Symbol,u32,u32,u64,bool),
-    CreateBarter(Symbol,Symbol,u32,u32,u64),
-    CafeOpen(bool),
-    SymU32(OpSymU32,Symbol,u32),
-    AddrSymU32(OpAddrSymU32,Address,Symbol,u32),
-    Sym(OpSym,Symbol),
-    BeeAction(u32,BeeAction),
-    FieldAction(u32,CropAction,Symbol),
-    CreateCharacterRef(String,Gender,u32),
-    CompleteDaily(u64,Symbol),
-    U64(OpU64,u64),
-    StakeGrow(i128),
-    PlaceLamp(u32,Symbol,u32),
-    BuyRepair(Address,u32,u32,u32,u32),
-    InstallWorkshop(Symbol,bool),
-    U32I128U64(OpU32I128U64,u32,i128,u64),
-    BuyGrowNft(u32,u32,i128),
-    SymU32I128(OpSymU32I128,Symbol,u32,i128),
-}
+use soroban_sdk::{TryFromVal,Val};
 
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub enum WorldResult{Done,Number(u32),Stake(StakePosition),Amount(i128)}
 
-pub(crate) fn dispatch(env:Env,actor:Address,cmd:WorldCmd)->Result<WorldResult,WorldError>{
-    match cmd{
-        WorldCmd::ListNft(v0,v1,v2)=>assets::list(&env,&actor,v0,v1,v2).map(WorldResult::Number),
-        WorldCmd::BuyNft(v0,v1,v2)=>assets::buy(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done),
-        WorldCmd::U32U32(op,v0,v1)=>match op{
-            OpU32U32::CancelNft=>assets::close(&env,&actor,v0,v1,false).map(|_|WorldResult::Done),
-            OpU32U32::AssignColony=>apiary::assign(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-            OpU32U32::StartBreeding=>ranch::start_breeding(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-            OpU32U32::SplitColony=>apiary::split(&env,&actor,v0,v1).map(WorldResult::Number),
-            OpU32U32::StartCompost=>processing::compost(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-            OpU32U32::InstallFence=>fixtures::fence(&env,&actor,v0,v1,true).map(|_|WorldResult::Done),
-            OpU32U32::RemoveFence=>fixtures::fence(&env,&actor,v0,v1,false).map(|_|WorldResult::Done),
+// Keep SDK value conversion in a shared boundary instead of duplicating it at every call site.
+#[inline(never)]
+fn arg<T:TryFromVal<Env,Val>>(e:&Env,args:&Vec<Val>,index:u32)->Result<T,WorldError>{
+    let v=args.get(index).ok_or(WorldError::InvalidCommand)?;
+    T::try_from_val(e,&v).map_err(|_|WorldError::InvalidCommand)
+}
+
+pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<WorldResult,WorldError>{
+    let operation=opcode & 255;
+    // The high byte selects the exact payload layout; the low byte selects a fixed action.
+    // Reject unknown opcodes and malformed payloads before any domain write.
+    match opcode >> 8 {
+        1=>{
+            if args.len()!=3||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            let v1:u32=arg(&env,&args,1)?;
+            let v2:u64=arg(&env,&args,2)?;
+            assets::list(&env,&actor,v0,v1,v2).map(WorldResult::Number)
         },
-        WorldCmd::CreateCharacter(v0,v1)=>player::create(&env, &actor, v0, v1).map(|_| ()).map(|_|WorldResult::Done),
-        WorldCmd::StartProfession(v0)=>player::start(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done),
-        WorldCmd::U32(op,v0)=>match op{
-            OpU32::BuySeed=>economy::buy_seed(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done),
-            OpU32::CollectJob=>production::collect_job(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done),
-            OpU32::AcceptOrder=>market::accept_order(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::DeliverOrder=>market::deliver_order(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::ReleaseOrder=>market::release_order(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::CancelOrder=>market::cancel_order(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::AcceptBarter=>market::accept_barter(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::CancelBarter=>market::cancel_barter(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::FinishEquipment=>equipment::finish(&env,&actor,v0).map(WorldResult::Number),
-            OpU32::RepairEquipment=>equipment::repair(&env,&actor,v0).map(WorldResult::Number),
-            OpU32::CafeServe=>cafe::serve(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::CafeCancel=>cafe::cancel(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::UnassignColony=>apiary::unassign(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::ApiaryWater=>apiary::water(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::EquipCosmetic=>social::equip(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::UnequipCosmetic=>social::unequip(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::FinishFence=>fixtures::finish_fence(&env,&actor,v0).map(WorldResult::Number),
-            OpU32::RemoveLamp=>fixtures::remove(&env,&actor,v0).map(|_|WorldResult::Done),
-            OpU32::SetRepairPrice=>equipment::set_price(&env,&actor,v0).map(|_|WorldResult::Done),
+        2=>{
+            if args.len()!=3||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            let v1:u32=arg(&env,&args,1)?;
+            let v2:u32=arg(&env,&args,2)?;
+            assets::buy(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done)
         },
-        WorldCmd::SymU32U32(op,v0,v1,v2)=>match op{
-            OpSymU32U32::NpcBuy=>economy::buy(&env, &actor, v0, v1, v2).map(|_| ()).map(|_|WorldResult::Done),
-            OpSymU32U32::NpcSell=>economy::sell(&env, &actor, v0, v1, v2).map(|_| ()).map(|_|WorldResult::Done),
+        3=>{
+            if args.len()!=2||operation==0||operation>7{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            let v1:u32=arg(&env,&args,1)?;
+            match operation{
+            1=>assets::close(&env,&actor,v0,v1,false).map(|_|WorldResult::Done),
+            2=>apiary::assign(&env,&actor,v0,v1).map(|_|WorldResult::Done),
+            3=>ranch::start_breeding(&env,&actor,v0,v1).map(|_|WorldResult::Done),
+            4=>apiary::split(&env,&actor,v0,v1).map(WorldResult::Number),
+            5=>processing::compost(&env,&actor,v0,v1).map(|_|WorldResult::Done),
+            6=>fixtures::fence(&env,&actor,v0,v1,true).map(|_|WorldResult::Done),
+            7=>fixtures::fence(&env,&actor,v0,v1,false).map(|_|WorldResult::Done),
+            _=>Err(WorldError::InvalidCommand),
+        }
         },
-        WorldCmd::CropAction(v0,v1)=>production::crop_action(&env, &actor, v0, v1).map(|_| ()).map(|_|WorldResult::Done),
-        WorldCmd::Empty(op)=>match op{
-            OpEmpty::RefillWater=>production::refill(&env, &actor).map(|_| ()).map(|_|WorldResult::Done),
-            OpEmpty::UpgradeWarehouse=>estate::warehouse(&env,&actor).map(WorldResult::Number),
-            OpEmpty::ExpandFacility=>estate::facility(&env,&actor).map(WorldResult::Number),
-            OpEmpty::BuyHive=>apiary::buy_hive(&env,&actor).map(WorldResult::Number),
-            OpEmpty::BuyColony=>apiary::buy_colony(&env,&actor).map(WorldResult::Number),
-            OpEmpty::ExpandLand=>estate::land(&env,&actor).map(WorldResult::Number),
-            OpEmpty::CollectFeed=>processing::collect(&env,&actor,false).map(|_|WorldResult::Done),
-            OpEmpty::CollectCompost=>processing::collect(&env,&actor,true).map(|_|WorldResult::Done),
-            OpEmpty::ResetWardrobe=>social::reset(&env,&actor).map(|_|WorldResult::Done),
-            OpEmpty::QualifyReferral=>social::qualify(&env,&actor).map(|_|WorldResult::Done),
-            OpEmpty::GatherKitchenWater=>cafe::gather_water(&env,&actor).map(|_|WorldResult::Done),
+        4=>{
+            if args.len()!=2||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:String=arg(&env,&args,0)?;
+            let v1:Gender=arg(&env,&args,1)?;
+            player::create(&env, &actor, v0, v1).map(|_| ()).map(|_|WorldResult::Done)
         },
-        WorldCmd::U32Sym(op,v0,v1)=>match op{
-            OpU32Sym::StartJob=>production::start_job(&env, &actor, v0, v1).map(|_| ()).map(|_|WorldResult::Done),
-            OpU32Sym::CraftEquipment=>equipment::start(&env,&actor,v0,v1).map(|_| ()).map(|_|WorldResult::Done),
+        5=>{
+            if args.len()!=1||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:Role=arg(&env,&args,0)?;
+            player::start(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done)
         },
-        WorldCmd::AnimalAction(v0,v1,v2)=>production::animal_action(&env, &actor, v0, v1, v2).map(|_| ()).map(|_|WorldResult::Done),
-        WorldCmd::Recover(v0)=>production::recover(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done),
-        WorldCmd::CreateOrder(v0,v1,v2,v3,v4)=>market::create_order(&env,&actor,v0,v1,v2,v3,v4).map(WorldResult::Number),
-        WorldCmd::CreateBarter(v0,v1,v2,v3,v4)=>market::create_barter(&env,&actor,v0,v1,v2,v3,v4).map(WorldResult::Number),
-        WorldCmd::CafeOpen(v0)=>cafe::open(&env,&actor,v0).map(|_|WorldResult::Done),
-        WorldCmd::SymU32(op,v0,v1)=>match op{
-            OpSymU32::CafeMenu=>cafe::menu(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-            OpSymU32::CafeQueue=>cafe::queue(&env,&actor,v0,v1).map(WorldResult::Number),
-            OpSymU32::StartFeed=>processing::feed(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-            OpSymU32::RefillTrough=>equipment::refill(&env,&actor,v0,v1).map(|_|WorldResult::Done),
+        6=>{
+            if args.len()!=1||operation==0||operation>19{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            match operation{
+            1=>economy::buy_seed(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done),
+            2=>production::collect_job(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done),
+            3=>market::accept_order(&env,&actor,v0).map(|_|WorldResult::Done),
+            4=>market::deliver_order(&env,&actor,v0).map(|_|WorldResult::Done),
+            5=>market::release_order(&env,&actor,v0).map(|_|WorldResult::Done),
+            6=>market::cancel_order(&env,&actor,v0).map(|_|WorldResult::Done),
+            7=>market::accept_barter(&env,&actor,v0).map(|_|WorldResult::Done),
+            8=>market::cancel_barter(&env,&actor,v0).map(|_|WorldResult::Done),
+            9=>equipment::finish(&env,&actor,v0).map(WorldResult::Number),
+            10=>equipment::repair(&env,&actor,v0).map(WorldResult::Number),
+            11=>cafe::serve(&env,&actor,v0).map(|_|WorldResult::Done),
+            12=>cafe::cancel(&env,&actor,v0).map(|_|WorldResult::Done),
+            13=>apiary::unassign(&env,&actor,v0).map(|_|WorldResult::Done),
+            14=>apiary::water(&env,&actor,v0).map(|_|WorldResult::Done),
+            15=>social::equip(&env,&actor,v0).map(|_|WorldResult::Done),
+            16=>social::unequip(&env,&actor,v0).map(|_|WorldResult::Done),
+            17=>fixtures::finish_fence(&env,&actor,v0).map(WorldResult::Number),
+            18=>fixtures::remove(&env,&actor,v0).map(|_|WorldResult::Done),
+            19=>equipment::set_price(&env,&actor,v0).map(|_|WorldResult::Done),
+            _=>Err(WorldError::InvalidCommand),
+        }
         },
-        WorldCmd::AddrSymU32(op,v0,v1,v2)=>match op{
-            OpAddrSymU32::CafeBuy=>cafe::buy(&env,&actor,&v0,v1,v2).map(|_|WorldResult::Done),
-            OpAddrSymU32::CafeDine=>cafe::dine(&env,&actor,&v0,v1,v2).map(|_|WorldResult::Done),
+        7=>{
+            if args.len()!=3||operation==0||operation>2{return Err(WorldError::InvalidCommand);}
+            let v0:Symbol=arg(&env,&args,0)?;
+            let v1:u32=arg(&env,&args,1)?;
+            let v2:u32=arg(&env,&args,2)?;
+            match operation{
+            1=>economy::buy(&env, &actor, v0, v1, v2).map(|_| ()).map(|_|WorldResult::Done),
+            2=>economy::sell(&env, &actor, v0, v1, v2).map(|_| ()).map(|_|WorldResult::Done),
+            _=>Err(WorldError::InvalidCommand),
+        }
         },
-        WorldCmd::Sym(op,v0)=>match op{
-            OpSym::RanchExpand=>ranch::expand(&env,&actor,v0).map(WorldResult::Number),
-            OpSym::BuyAnimal=>ranch::buy_animal(&env,&actor,v0).map(WorldResult::Number),
-            OpSym::BuyBreedingMale=>ranch::buy_male(&env,&actor,v0).map(WorldResult::Number),
-            OpSym::FinishBreeding=>ranch::finish_breeding(&env,&actor,v0).map(WorldResult::Number),
-            OpSym::ClaimReferralCosmetic=>social::claim_cosmetic(&env,&actor,v0).map(WorldResult::Number),
-            OpSym::EatMeal=>cafe::eat(&env,&actor,v0).map(|_| ()).map(|_|WorldResult::Done),
+        8=>{
+            if args.len()!=2||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:CropAction=arg(&env,&args,0)?;
+            let v1:Symbol=arg(&env,&args,1)?;
+            production::crop_action(&env, &actor, v0, v1).map(|_| ()).map(|_|WorldResult::Done)
         },
-        WorldCmd::BeeAction(v0,v1)=>apiary::act(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-        WorldCmd::FieldAction(v0,v1,v2)=>production::field_action(&env,&actor,v0,v1,v2).map(|_| ()).map(|_|WorldResult::Done),
-        WorldCmd::CreateCharacterRef(v0,v1,v2)=>player::create_referred(&env,&actor,v0,v1,v2).map(|_| ()).map(|_|WorldResult::Done),
-        WorldCmd::CompleteDaily(v0,v1)=>daily::complete(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-        WorldCmd::U64(op,v0)=>match op{
-            OpU64::ClaimDaily=>daily::claim(&env,&actor,v0).map(WorldResult::Number),
-            OpU64::ClaimStakeDaily=>daily::claim_stake(&env,&actor,v0).map(WorldResult::Number),
+        9=>{
+            if args.len()!=0||operation==0||operation>11{return Err(WorldError::InvalidCommand);}
+            match operation{
+            1=>production::refill(&env, &actor).map(|_| ()).map(|_|WorldResult::Done),
+            2=>estate::warehouse(&env,&actor).map(WorldResult::Number),
+            3=>estate::facility(&env,&actor).map(WorldResult::Number),
+            4=>apiary::buy_hive(&env,&actor).map(WorldResult::Number),
+            5=>apiary::buy_colony(&env,&actor).map(WorldResult::Number),
+            6=>estate::land(&env,&actor).map(WorldResult::Number),
+            7=>processing::collect(&env,&actor,false).map(|_|WorldResult::Done),
+            8=>processing::collect(&env,&actor,true).map(|_|WorldResult::Done),
+            9=>social::reset(&env,&actor).map(|_|WorldResult::Done),
+            10=>social::qualify(&env,&actor).map(|_|WorldResult::Done),
+            11=>cafe::gather_water(&env,&actor).map(|_|WorldResult::Done),
+            _=>Err(WorldError::InvalidCommand),
+        }
         },
-        WorldCmd::StakeGrow(v0)=>staking::stake(&env,&actor,v0).map(WorldResult::Stake),
-        WorldCmd::PlaceLamp(v0,v1,v2)=>fixtures::place(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done),
-        WorldCmd::BuyRepair(v0,v1,v2,v3,v4)=>equipment::buy_repair(&env,&actor,&v0,v1,v2,v3,v4).map(WorldResult::Number),
-        WorldCmd::InstallWorkshop(v0,v1)=>equipment::install(&env,&actor,v0,v1).map(|_|WorldResult::Done),
-        WorldCmd::U32I128U64(op,v0,v1,v2)=>match op{
-            OpU32I128U64::ConvertCoin=>conversion::convert(&env,&actor,v0,v1,v2).map(WorldResult::Amount),
-            OpU32I128U64::ListGrowNft=>assets::list_grow(&env,&actor,v0,v1,v2).map(WorldResult::Number),
+        10=>{
+            if args.len()!=2||operation==0||operation>2{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            let v1:Symbol=arg(&env,&args,1)?;
+            match operation{
+            1=>production::start_job(&env, &actor, v0, v1).map(|_| ()).map(|_|WorldResult::Done),
+            2=>equipment::start(&env,&actor,v0,v1).map(|_| ()).map(|_|WorldResult::Done),
+            _=>Err(WorldError::InvalidCommand),
+        }
         },
-        WorldCmd::BuyGrowNft(v0,v1,v2)=>assets::buy_grow(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done),
-        WorldCmd::SymU32I128(op,v0,v1,v2)=>match op{
-            OpSymU32I128::BuyCosmeticPack=>checkout::cosmetic(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done),
-            OpSymU32I128::BuyProductivePack=>checkout::productive(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done),
+        11=>{
+            if args.len()!=3||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            let v1:AnimalAction=arg(&env,&args,1)?;
+            let v2:Symbol=arg(&env,&args,2)?;
+            production::animal_action(&env, &actor, v0, v1, v2).map(|_| ()).map(|_|WorldResult::Done)
         },
+        12=>{
+            if args.len()!=1||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:Recovery=arg(&env,&args,0)?;
+            production::recover(&env, &actor, v0).map(|_| ()).map(|_|WorldResult::Done)
+        },
+        13=>{
+            if args.len()!=5||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:Symbol=arg(&env,&args,0)?;
+            let v1:u32=arg(&env,&args,1)?;
+            let v2:u32=arg(&env,&args,2)?;
+            let v3:u64=arg(&env,&args,3)?;
+            let v4:bool=arg(&env,&args,4)?;
+            market::create_order(&env,&actor,v0,v1,v2,v3,v4).map(WorldResult::Number)
+        },
+        14=>{
+            if args.len()!=5||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:Symbol=arg(&env,&args,0)?;
+            let v1:Symbol=arg(&env,&args,1)?;
+            let v2:u32=arg(&env,&args,2)?;
+            let v3:u32=arg(&env,&args,3)?;
+            let v4:u64=arg(&env,&args,4)?;
+            market::create_barter(&env,&actor,v0,v1,v2,v3,v4).map(WorldResult::Number)
+        },
+        15=>{
+            if args.len()!=1||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:bool=arg(&env,&args,0)?;
+            cafe::open(&env,&actor,v0).map(|_|WorldResult::Done)
+        },
+        16=>{
+            if args.len()!=2||operation==0||operation>4{return Err(WorldError::InvalidCommand);}
+            let v0:Symbol=arg(&env,&args,0)?;
+            let v1:u32=arg(&env,&args,1)?;
+            match operation{
+            1=>cafe::menu(&env,&actor,v0,v1).map(|_|WorldResult::Done),
+            2=>cafe::queue(&env,&actor,v0,v1).map(WorldResult::Number),
+            3=>processing::feed(&env,&actor,v0,v1).map(|_|WorldResult::Done),
+            4=>equipment::refill(&env,&actor,v0,v1).map(|_|WorldResult::Done),
+            _=>Err(WorldError::InvalidCommand),
+        }
+        },
+        17=>{
+            if args.len()!=3||operation==0||operation>2{return Err(WorldError::InvalidCommand);}
+            let v0:Address=arg(&env,&args,0)?;
+            let v1:Symbol=arg(&env,&args,1)?;
+            let v2:u32=arg(&env,&args,2)?;
+            match operation{
+            1=>cafe::buy(&env,&actor,&v0,v1,v2).map(|_|WorldResult::Done),
+            2=>cafe::dine(&env,&actor,&v0,v1,v2).map(|_|WorldResult::Done),
+            _=>Err(WorldError::InvalidCommand),
+        }
+        },
+        18=>{
+            if args.len()!=1||operation==0||operation>6{return Err(WorldError::InvalidCommand);}
+            let v0:Symbol=arg(&env,&args,0)?;
+            match operation{
+            1=>ranch::expand(&env,&actor,v0).map(WorldResult::Number),
+            2=>ranch::buy_animal(&env,&actor,v0).map(WorldResult::Number),
+            3=>ranch::buy_male(&env,&actor,v0).map(WorldResult::Number),
+            4=>ranch::finish_breeding(&env,&actor,v0).map(WorldResult::Number),
+            5=>social::claim_cosmetic(&env,&actor,v0).map(WorldResult::Number),
+            6=>cafe::eat(&env,&actor,v0).map(|_| ()).map(|_|WorldResult::Done),
+            _=>Err(WorldError::InvalidCommand),
+        }
+        },
+        19=>{
+            if args.len()!=2||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            let v1:BeeAction=arg(&env,&args,1)?;
+            apiary::act(&env,&actor,v0,v1).map(|_|WorldResult::Done)
+        },
+        20=>{
+            if args.len()!=3||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            let v1:CropAction=arg(&env,&args,1)?;
+            let v2:Symbol=arg(&env,&args,2)?;
+            production::field_action(&env,&actor,v0,v1,v2).map(|_| ()).map(|_|WorldResult::Done)
+        },
+        21=>{
+            if args.len()!=3||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:String=arg(&env,&args,0)?;
+            let v1:Gender=arg(&env,&args,1)?;
+            let v2:u32=arg(&env,&args,2)?;
+            player::create_referred(&env,&actor,v0,v1,v2).map(|_| ()).map(|_|WorldResult::Done)
+        },
+        22=>{
+            if args.len()!=2||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:u64=arg(&env,&args,0)?;
+            let v1:Symbol=arg(&env,&args,1)?;
+            daily::complete(&env,&actor,v0,v1).map(|_|WorldResult::Done)
+        },
+        23=>{
+            if args.len()!=1||operation==0||operation>2{return Err(WorldError::InvalidCommand);}
+            let v0:u64=arg(&env,&args,0)?;
+            match operation{
+            1=>daily::claim(&env,&actor,v0).map(WorldResult::Number),
+            2=>daily::claim_stake(&env,&actor,v0).map(WorldResult::Number),
+            _=>Err(WorldError::InvalidCommand),
+        }
+        },
+        24=>{
+            if args.len()!=1||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:i128=arg(&env,&args,0)?;
+            staking::stake(&env,&actor,v0).map(WorldResult::Stake)
+        },
+        25=>{
+            if args.len()!=3||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            let v1:Symbol=arg(&env,&args,1)?;
+            let v2:u32=arg(&env,&args,2)?;
+            fixtures::place(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done)
+        },
+        26=>{
+            if args.len()!=5||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:Address=arg(&env,&args,0)?;
+            let v1:u32=arg(&env,&args,1)?;
+            let v2:u32=arg(&env,&args,2)?;
+            let v3:u32=arg(&env,&args,3)?;
+            let v4:u32=arg(&env,&args,4)?;
+            equipment::buy_repair(&env,&actor,&v0,v1,v2,v3,v4).map(WorldResult::Number)
+        },
+        27=>{
+            if args.len()!=2||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:Symbol=arg(&env,&args,0)?;
+            let v1:bool=arg(&env,&args,1)?;
+            equipment::install(&env,&actor,v0,v1).map(|_|WorldResult::Done)
+        },
+        28=>{
+            if args.len()!=3||operation==0||operation>2{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            let v1:i128=arg(&env,&args,1)?;
+            let v2:u64=arg(&env,&args,2)?;
+            match operation{
+            1=>conversion::convert(&env,&actor,v0,v1,v2).map(WorldResult::Amount),
+            2=>assets::list_grow(&env,&actor,v0,v1,v2).map(WorldResult::Number),
+            _=>Err(WorldError::InvalidCommand),
+        }
+        },
+        29=>{
+            if args.len()!=3||operation!=1{return Err(WorldError::InvalidCommand);}
+            let v0:u32=arg(&env,&args,0)?;
+            let v1:u32=arg(&env,&args,1)?;
+            let v2:i128=arg(&env,&args,2)?;
+            assets::buy_grow(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done)
+        },
+        30=>{
+            if args.len()!=3||operation==0||operation>2{return Err(WorldError::InvalidCommand);}
+            let v0:Symbol=arg(&env,&args,0)?;
+            let v1:u32=arg(&env,&args,1)?;
+            let v2:i128=arg(&env,&args,2)?;
+            match operation{
+            1=>checkout::cosmetic(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done),
+            2=>checkout::productive(&env,&actor,v0,v1,v2).map(|_|WorldResult::Done),
+            _=>Err(WorldError::InvalidCommand),
+        }
+        },
+        _=>Err(WorldError::InvalidCommand),
     }
 }

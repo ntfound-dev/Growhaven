@@ -1,5 +1,7 @@
 import { resolveWorldCommand, normalizeWorldResult } from './commands.mjs';
 // Stellar ABI routing, no dependency on the Gno adapter or wallet provider.
+// Read selectors share identical return shapes; logical API stays stable for clients.
+const READ_SELECTORS=Object.freeze({"coin_issued":{"method":"stat","kind":1},"coin_spent":{"method":"stat","kind":2},"coin_outstanding":{"method":"stat","kind":3},"paid_checkout_enabled":{"method":"stat","kind":4},"commerce_contract":{"method":"contract_addr","kind":1},"rules_contract":{"method":"contract_addr","kind":2},"ranking_contract":{"method":"contract_addr","kind":3},"settlement_contract":{"method":"contract_addr","kind":4}});
 const ROUTES = {
   "initial_coin": {"domain":"rules","method":"initial_coin"},
   "npc_remaining": {"domain":"rules","method":"npc_remaining"},
@@ -96,6 +98,8 @@ export function resolveStellarCall(contracts, operation, args = []) {
   const route = Object.hasOwn(stellarRoutes, operation) ? stellarRoutes[operation] : {domain:'world',method:operation};
   const contract = contracts?.[route.domain];
   if (typeof contract !== 'string' || !/^C[A-Z2-7]{55}$/.test(contract)) throw new TypeError('Missing contract ID: ' + route.domain);
+  const selector=Object.hasOwn(READ_SELECTORS,operation)?READ_SELECTORS[operation]:null;
+  if(selector){if(args.length!==0)throw new TypeError('Invalid argument count: '+operation);return {contract,method:selector.method,args:[selector.kind]};}
   const command = route.domain === 'world' ? resolveWorldCommand(operation,args) : null;
   return command ? {contract,...command} : {contract, method:route.method, args:[...args]};
 }
@@ -106,5 +110,6 @@ export function normalizeStellarResult(operation, value) {
     if (!Array.isArray(value) || value.length !== 3) throw new TypeError('Invalid cosmetic pack');
     return {price:value[1],items:value[2]};
   }
+  if(operation==='paid_checkout_enabled')return value===1||value===1n;
   return normalizeWorldResult(operation,value);
 }

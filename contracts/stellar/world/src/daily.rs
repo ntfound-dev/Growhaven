@@ -120,8 +120,8 @@ mod allocation_tests{
         let id=crate::test::register_world(&e,crate::StakeConfig::Disabled,crate::ReviewConfig::Disabled);
         let c=crate::WorldClient::new(&e,&id);let a=Address::generate(&e);let b=Address::generate(&e);
         for (o,name) in [(&a,"RewardAuditA"),(&b,"RewardAuditB")]{
-            crate::test::command_done(c.execute(o,&crate::WorldCmd::CreateCharacter((*(&soroban_sdk::String::from_str(&e,name))).clone(),(*(&crate::Gender::Female)).clone())));
-            crate::test::command_done(c.execute(o,&crate::WorldCmd::StartProfession((*(&Role::Farmer)).clone())));
+            crate::test::command_done(crate::test::run_command(&c,o,&crate::WorldCmd::CreateCharacter((*(&soroban_sdk::String::from_str(&e,name))).clone(),(*(&crate::Gender::Female)).clone())));
+            crate::test::command_done(crate::test::run_command(&c,o,&crate::WorldCmd::StartProfession((*(&Role::Farmer)).clone())));
         }
         // Isolate the reward-book math. Register entitlements through the
         // private helper, not a public bypass of stake eligibility.
@@ -138,13 +138,13 @@ mod allocation_tests{
         });
         let book=c.stake_daily_allocation(&1).unwrap();
         assert_eq!((book.count,book.budget,book.remaining,book.closed),(2,1,1,true));
-        assert_eq!(crate::test::command_number(c.execute(&a,&crate::WorldCmd::U64(crate::OpU64::ClaimStakeDaily,*(&1))))+crate::test::command_number(c.execute(&b,&crate::WorldCmd::U64(crate::OpU64::ClaimStakeDaily,*(&1)))),1);
-        assert!(c.try_execute(&a,&crate::WorldCmd::U64(crate::OpU64::ClaimStakeDaily,*(&1))).is_err());
+        assert_eq!(crate::test::command_number(crate::test::run_command(&c,&a,&crate::WorldCmd::U64(crate::OpU64::ClaimStakeDaily,*(&1))))+crate::test::command_number(crate::test::run_command(&c,&b,&crate::WorldCmd::U64(crate::OpU64::ClaimStakeDaily,*(&1)))),1);
+        assert!(crate::test::try_command(&c,&a,&crate::WorldCmd::U64(crate::OpU64::ClaimStakeDaily,*(&1))).is_err());
         assert_eq!(c.stake_daily_allocation(&1).unwrap().remaining,0);
-        assert_eq!(c.coin_outstanding(),41);
+        assert_eq!(c.stat(&3),41);
         e.as_contract(&id,||{register_stake(&e,&a,2).unwrap();});
         e.ledger().set_timestamp(172800);
-        assert_eq!(crate::test::command_number(c.execute(&a,&crate::WorldCmd::U64(crate::OpU64::ClaimStakeDaily,*(&2)))),1);
-        assert_eq!(c.coin_outstanding(),42);
+        assert_eq!(crate::test::command_number(crate::test::run_command(&c,&a,&crate::WorldCmd::U64(crate::OpU64::ClaimStakeDaily,*(&2)))),1);
+        assert_eq!(c.stat(&3),42);
     }
 }

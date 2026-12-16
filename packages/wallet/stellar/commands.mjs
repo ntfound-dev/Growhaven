@@ -1,146 +1,145 @@
-// Immutable World command ABI. Stable numeric opcodes; do not renumber.
+// Stable numeric World command ABI (version 2). High byte = shape; low byte = action.
 export const commandRoutes = Object.freeze(Object.fromEntries(Object.entries({
   "list_nft": {
-    "variant": "ListNft",
-    "opcode": null,
+    "opcode": 257,
     "arity": 4,
     "types": [
       "u32",
       "u32",
       "u64"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 1
   },
   "buy_nft": {
-    "variant": "BuyNft",
-    "opcode": null,
+    "opcode": 513,
     "arity": 4,
     "types": [
       "u32",
       "u32",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 2
   },
   "cancel_nft": {
-    "variant": "U32U32",
-    "opcode": 1,
+    "opcode": 769,
     "arity": 3,
     "types": [
       "u32",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 3
   },
   "create_character": {
-    "variant": "CreateCharacter",
-    "opcode": null,
+    "opcode": 1025,
     "arity": 3,
     "types": [
       "String",
       "Gender"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 4
   },
   "start_profession": {
-    "variant": "StartProfession",
-    "opcode": null,
+    "opcode": 1281,
     "arity": 2,
     "types": [
       "Role"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 5
   },
   "buy_seed": {
-    "variant": "U32",
-    "opcode": 1,
+    "opcode": 1537,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "npc_buy": {
-    "variant": "SymU32U32",
-    "opcode": 1,
+    "opcode": 1793,
     "arity": 4,
     "types": [
       "Symbol",
       "u32",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 7
   },
   "npc_sell": {
-    "variant": "SymU32U32",
-    "opcode": 2,
+    "opcode": 1794,
     "arity": 4,
     "types": [
       "Symbol",
       "u32",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 7
   },
   "crop_action": {
-    "variant": "CropAction",
-    "opcode": null,
+    "opcode": 2049,
     "arity": 3,
     "types": [
       "CropAction",
       "Symbol"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 8
   },
   "refill_water": {
-    "variant": "Empty",
-    "opcode": 1,
+    "opcode": 2305,
     "arity": 1,
     "types": [],
-    "result": "Done"
+    "result": "Done",
+    "group": 9
   },
   "start_job": {
-    "variant": "U32Sym",
-    "opcode": 1,
+    "opcode": 2561,
     "arity": 3,
     "types": [
       "u32",
       "Symbol"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 10
   },
   "collect_job": {
-    "variant": "U32",
-    "opcode": 2,
+    "opcode": 1538,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "animal_action": {
-    "variant": "AnimalAction",
-    "opcode": null,
+    "opcode": 2817,
     "arity": 4,
     "types": [
       "u32",
       "AnimalAction",
       "Symbol"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 11
   },
   "recover": {
-    "variant": "Recover",
-    "opcode": null,
+    "opcode": 3073,
     "arity": 2,
     "types": [
       "Recovery"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 12
   },
   "create_order": {
-    "variant": "CreateOrder",
-    "opcode": null,
+    "opcode": 3329,
     "arity": 6,
     "types": [
       "Symbol",
@@ -149,47 +148,47 @@ export const commandRoutes = Object.freeze(Object.fromEntries(Object.entries({
       "u64",
       "bool"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 13
   },
   "accept_order": {
-    "variant": "U32",
-    "opcode": 3,
+    "opcode": 1539,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "deliver_order": {
-    "variant": "U32",
-    "opcode": 4,
+    "opcode": 1540,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "release_order": {
-    "variant": "U32",
-    "opcode": 5,
+    "opcode": 1541,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "cancel_order": {
-    "variant": "U32",
-    "opcode": 6,
+    "opcode": 1542,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "create_barter": {
-    "variant": "CreateBarter",
-    "opcode": null,
+    "opcode": 3585,
     "arity": 6,
     "types": [
       "Symbol",
@@ -198,427 +197,427 @@ export const commandRoutes = Object.freeze(Object.fromEntries(Object.entries({
       "u32",
       "u64"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 14
   },
   "accept_barter": {
-    "variant": "U32",
-    "opcode": 7,
+    "opcode": 1543,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "cancel_barter": {
-    "variant": "U32",
-    "opcode": 8,
+    "opcode": 1544,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "craft_equipment": {
-    "variant": "U32Sym",
-    "opcode": 2,
+    "opcode": 2562,
     "arity": 3,
     "types": [
       "u32",
       "Symbol"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 10
   },
   "finish_equipment": {
-    "variant": "U32",
-    "opcode": 9,
+    "opcode": 1545,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 6
   },
   "repair_equipment": {
-    "variant": "U32",
-    "opcode": 10,
+    "opcode": 1546,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 6
   },
   "upgrade_warehouse": {
-    "variant": "Empty",
-    "opcode": 2,
+    "opcode": 2306,
     "arity": 1,
     "types": [],
-    "result": "Number"
+    "result": "Number",
+    "group": 9
   },
   "expand_facility": {
-    "variant": "Empty",
-    "opcode": 3,
+    "opcode": 2307,
     "arity": 1,
     "types": [],
-    "result": "Number"
+    "result": "Number",
+    "group": 9
   },
   "cafe_open": {
-    "variant": "CafeOpen",
-    "opcode": null,
+    "opcode": 3841,
     "arity": 2,
     "types": [
       "bool"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 15
   },
   "cafe_menu": {
-    "variant": "SymU32",
-    "opcode": 1,
+    "opcode": 4097,
     "arity": 3,
     "types": [
       "Symbol",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 16
   },
   "cafe_buy": {
-    "variant": "AddrSymU32",
-    "opcode": 1,
+    "opcode": 4353,
     "arity": 4,
     "types": [
       "Address",
       "Symbol",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 17
   },
   "cafe_queue": {
-    "variant": "SymU32",
-    "opcode": 2,
+    "opcode": 4098,
     "arity": 3,
     "types": [
       "Symbol",
       "u32"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 16
   },
   "cafe_serve": {
-    "variant": "U32",
-    "opcode": 11,
+    "opcode": 1547,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "cafe_cancel": {
-    "variant": "U32",
-    "opcode": 12,
+    "opcode": 1548,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "ranch_expand": {
-    "variant": "Sym",
-    "opcode": 1,
+    "opcode": 4609,
     "arity": 2,
     "types": [
       "Symbol"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 18
   },
   "buy_animal": {
-    "variant": "Sym",
-    "opcode": 2,
+    "opcode": 4610,
     "arity": 2,
     "types": [
       "Symbol"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 18
   },
   "buy_hive": {
-    "variant": "Empty",
-    "opcode": 4,
+    "opcode": 2308,
     "arity": 1,
     "types": [],
-    "result": "Number"
+    "result": "Number",
+    "group": 9
   },
   "buy_colony": {
-    "variant": "Empty",
-    "opcode": 5,
+    "opcode": 2309,
     "arity": 1,
     "types": [],
-    "result": "Number"
+    "result": "Number",
+    "group": 9
   },
   "assign_colony": {
-    "variant": "U32U32",
-    "opcode": 2,
+    "opcode": 770,
     "arity": 3,
     "types": [
       "u32",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 3
   },
   "unassign_colony": {
-    "variant": "U32",
-    "opcode": 13,
+    "opcode": 1549,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "apiary_water": {
-    "variant": "U32",
-    "opcode": 14,
+    "opcode": 1550,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "bee_action": {
-    "variant": "BeeAction",
-    "opcode": null,
+    "opcode": 4865,
     "arity": 3,
     "types": [
       "u32",
       "BeeAction"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 19
   },
   "buy_breeding_male": {
-    "variant": "Sym",
-    "opcode": 3,
+    "opcode": 4611,
     "arity": 2,
     "types": [
       "Symbol"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 18
   },
   "start_breeding": {
-    "variant": "U32U32",
-    "opcode": 3,
+    "opcode": 771,
     "arity": 3,
     "types": [
       "u32",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 3
   },
   "finish_breeding": {
-    "variant": "Sym",
-    "opcode": 4,
+    "opcode": 4612,
     "arity": 2,
     "types": [
       "Symbol"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 18
   },
   "split_colony": {
-    "variant": "U32U32",
-    "opcode": 4,
+    "opcode": 772,
     "arity": 3,
     "types": [
       "u32",
       "u32"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 3
   },
   "expand_land": {
-    "variant": "Empty",
-    "opcode": 6,
+    "opcode": 2310,
     "arity": 1,
     "types": [],
-    "result": "Number"
+    "result": "Number",
+    "group": 9
   },
   "field_action": {
-    "variant": "FieldAction",
-    "opcode": null,
+    "opcode": 5121,
     "arity": 4,
     "types": [
       "u32",
       "CropAction",
       "Symbol"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 20
   },
   "start_feed": {
-    "variant": "SymU32",
-    "opcode": 3,
+    "opcode": 4099,
     "arity": 3,
     "types": [
       "Symbol",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 16
   },
   "collect_feed": {
-    "variant": "Empty",
-    "opcode": 7,
+    "opcode": 2311,
     "arity": 1,
     "types": [],
-    "result": "Done"
+    "result": "Done",
+    "group": 9
   },
   "start_compost": {
-    "variant": "U32U32",
-    "opcode": 5,
+    "opcode": 773,
     "arity": 3,
     "types": [
       "u32",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 3
   },
   "collect_compost": {
-    "variant": "Empty",
-    "opcode": 8,
+    "opcode": 2312,
     "arity": 1,
     "types": [],
-    "result": "Done"
+    "result": "Done",
+    "group": 9
   },
   "create_character_ref": {
-    "variant": "CreateCharacterRef",
-    "opcode": null,
+    "opcode": 5377,
     "arity": 4,
     "types": [
       "String",
       "Gender",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 21
   },
   "equip_cosmetic": {
-    "variant": "U32",
-    "opcode": 15,
+    "opcode": 1551,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "unequip_cosmetic": {
-    "variant": "U32",
-    "opcode": 16,
+    "opcode": 1552,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "reset_wardrobe": {
-    "variant": "Empty",
-    "opcode": 9,
+    "opcode": 2313,
     "arity": 1,
     "types": [],
-    "result": "Done"
+    "result": "Done",
+    "group": 9
   },
   "complete_daily": {
-    "variant": "CompleteDaily",
-    "opcode": null,
+    "opcode": 5633,
     "arity": 3,
     "types": [
       "u64",
       "Symbol"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 22
   },
   "claim_daily": {
-    "variant": "U64",
-    "opcode": 1,
+    "opcode": 5889,
     "arity": 2,
     "types": [
       "u64"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 23
   },
   "stake_grow": {
-    "variant": "StakeGrow",
-    "opcode": null,
+    "opcode": 6145,
     "arity": 2,
     "types": [
       "i128"
     ],
-    "result": "Stake"
+    "result": "Stake",
+    "group": 24
   },
   "finish_fence": {
-    "variant": "U32",
-    "opcode": 17,
+    "opcode": 1553,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 6
   },
   "install_fence": {
-    "variant": "U32U32",
-    "opcode": 6,
+    "opcode": 774,
     "arity": 3,
     "types": [
       "u32",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 3
   },
   "remove_fence": {
-    "variant": "U32U32",
-    "opcode": 7,
+    "opcode": 775,
     "arity": 3,
     "types": [
       "u32",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 3
   },
   "place_lamp": {
-    "variant": "PlaceLamp",
-    "opcode": null,
+    "opcode": 6401,
     "arity": 4,
     "types": [
       "u32",
       "Symbol",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 25
   },
   "remove_lamp": {
-    "variant": "U32",
-    "opcode": 18,
+    "opcode": 1554,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "qualify_referral": {
-    "variant": "Empty",
-    "opcode": 10,
+    "opcode": 2314,
     "arity": 1,
     "types": [],
-    "result": "Done"
+    "result": "Done",
+    "group": 9
   },
   "claim_referral_cosmetic": {
-    "variant": "Sym",
-    "opcode": 5,
+    "opcode": 4613,
     "arity": 2,
     "types": [
       "Symbol"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 18
   },
   "set_repair_price": {
-    "variant": "U32",
-    "opcode": 19,
+    "opcode": 1555,
     "arity": 2,
     "types": [
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 6
   },
   "buy_repair": {
-    "variant": "BuyRepair",
-    "opcode": null,
+    "opcode": 6657,
     "arity": 6,
     "types": [
       "Address",
@@ -627,128 +626,129 @@ export const commandRoutes = Object.freeze(Object.fromEntries(Object.entries({
       "u32",
       "u32"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 26
   },
   "install_workshop": {
-    "variant": "InstallWorkshop",
-    "opcode": null,
+    "opcode": 6913,
     "arity": 3,
     "types": [
       "Symbol",
       "bool"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 27
   },
   "refill_trough": {
-    "variant": "SymU32",
-    "opcode": 4,
+    "opcode": 4100,
     "arity": 3,
     "types": [
       "Symbol",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 16
   },
   "cafe_dine": {
-    "variant": "AddrSymU32",
-    "opcode": 2,
+    "opcode": 4354,
     "arity": 4,
     "types": [
       "Address",
       "Symbol",
       "u32"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 17
   },
   "eat_meal": {
-    "variant": "Sym",
-    "opcode": 6,
+    "opcode": 4614,
     "arity": 2,
     "types": [
       "Symbol"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 18
   },
   "gather_kitchen_water": {
-    "variant": "Empty",
-    "opcode": 11,
+    "opcode": 2315,
     "arity": 1,
     "types": [],
-    "result": "Done"
+    "result": "Done",
+    "group": 9
   },
   "convert_coin": {
-    "variant": "U32I128U64",
-    "opcode": 1,
+    "opcode": 7169,
     "arity": 4,
     "types": [
       "u32",
       "i128",
       "u64"
     ],
-    "result": "Amount"
+    "result": "Amount",
+    "group": 28
   },
   "claim_stake_daily": {
-    "variant": "U64",
-    "opcode": 2,
+    "opcode": 5890,
     "arity": 2,
     "types": [
       "u64"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 23
   },
   "list_grow_nft": {
-    "variant": "U32I128U64",
-    "opcode": 2,
+    "opcode": 7170,
     "arity": 4,
     "types": [
       "u32",
       "i128",
       "u64"
     ],
-    "result": "Number"
+    "result": "Number",
+    "group": 28
   },
   "buy_grow_nft": {
-    "variant": "BuyGrowNft",
-    "opcode": null,
+    "opcode": 7425,
     "arity": 4,
     "types": [
       "u32",
       "u32",
       "i128"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 29
   },
   "buy_cosmetic_pack": {
-    "variant": "SymU32I128",
-    "opcode": 1,
+    "opcode": 7681,
     "arity": 4,
     "types": [
       "Symbol",
       "u32",
       "i128"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 30
   },
   "buy_productive_pack": {
-    "variant": "SymU32I128",
-    "opcode": 2,
+    "opcode": 7682,
     "arity": 4,
     "types": [
       "Symbol",
       "u32",
       "i128"
     ],
-    "result": "Done"
+    "result": "Done",
+    "group": 30
   }
 }).map(([name,route])=>[name,Object.freeze({...route,types:Object.freeze(route.types)})])));
 
-// Logical values only. A Soroban spec-aware transport must encode the command
-// as SCV_VEC with SCV_SYMBOL tag, optional SCV_U32 opcode and typed payload.
+// Logical values; transport must encode each argument with its documented ScVal type.
+// Never infer a numeric value's XDR type from JavaScript Number alone.
 export function resolveWorldCommand(operation,args){
   if(!Object.hasOwn(commandRoutes,operation))return null;
   const route=commandRoutes[operation];
   if(!Array.isArray(args)||args.length!==route.arity)throw new TypeError('Invalid argument count: '+operation);
-  return {method:'execute',args:[args[0],[route.variant,...(route.opcode===null?[]:[route.opcode]),...args.slice(1)]]};
+  return {method:'execute',args:[args[0],route.opcode,args.slice(1)]};
 }
 export function normalizeWorldResult(operation,value){
   if(!Object.hasOwn(commandRoutes,operation))return value;

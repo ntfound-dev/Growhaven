@@ -1,5 +1,5 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, String, Symbol, Vec};
+use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, String, Symbol, Val, Vec};
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -36,7 +36,11 @@ pub struct StakeTerms {
 fn starter(env:&Env,role:Role)->Starter{rules::client(env).starter(&role)}
 
 mod commands;
-pub use commands::*;
+pub use commands::WorldResult;
+#[cfg(test)]
+mod test_commands;
+#[cfg(test)]
+pub(crate) use test_commands::*;
 mod player;
 mod production;
 mod economy;
@@ -80,17 +84,27 @@ pub struct World;
 
 #[contractimpl]
 impl World {
-    pub fn execute(env:Env,actor:Address,cmd:WorldCmd)->Result<WorldResult,WorldError>{commands::dispatch(env,actor,cmd)}
+    /// Numeric command ABI. Domain handlers own authorization, asset checks and atomic settlement.
+    pub fn execute(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<WorldResult,WorldError>{commands::dispatch(env,actor,opcode,args)}
     pub fn __constructor(env: Env, settlement:Address, review:ReviewConfig, rank:Address, rules:Address, commerce:Address) { market::initialize(&env,commerce); crate::rules::initialize(&env,rules); ranking::initialize(&env,rank); assets::initialize(&env); staking::initialize(&env,settlement); social::initialize_review(&env,review); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }
     pub fn nft_listing(env: Env, token_id:u32)->Option<Listing>{assets::listing(&env,token_id)}
     pub fn expire_nft(env: Env, token_id:u32, nonce:u32)->Result<(),WorldError>{assets::close(&env,&env.current_contract_address(),token_id,nonce,true)}
     pub fn player(env: Env, owner: Address) -> Option<Player> { player::read(&env, &owner) }
     pub fn username_available(env: Env, username: String) -> bool { player::available(&env, &username) }
-    pub fn coin_issued(env: Env) -> u64 { player::issued(&env) }
-    pub fn coin_spent(env: Env) -> u64 { player::spent(&env) }
-    pub fn coin_outstanding(env: Env) -> u64 { player::issued(&env) - player::spent(&env) }
-    pub fn commerce_contract(env:Env)->Address{market::address(&env)}
+    /// Scalar statistics; kind 4 is encoded as 0/1. Unknown selectors are errors.
+    pub fn stat(env:Env,kind:u32)->Result<u64,WorldError>{match kind{
+        1=>Ok(player::issued(&env)),2=>Ok(player::spent(&env)),
+        3=>Ok(player::issued(&env)-player::spent(&env)),
+        4=>Ok(u64::from(staking::treasury(&env).is_some())),
+        _=>Err(WorldError::InvalidCommand),
+    }}
+    /// Immutable constructor-bound module addresses. No address update entrypoint.
+    pub fn contract_addr(env:Env,kind:u32)->Result<Address,WorldError>{match kind{
+        1=>Ok(market::address(&env)),2=>Ok(rules::address(&env)),
+        3=>Ok(ranking::address(&env)),4=>Ok(staking::address(&env)),
+        _=>Err(WorldError::InvalidCommand),
+    }}
     pub fn expire_order(env: Env, id: u32) -> Result<(),WorldError> { market::expire_order(&env,id) }
     pub fn expire_barter(env: Env, id: u32) -> Result<(),WorldError> { market::expire_barter(&env,id) }
     pub fn ranch_capacity(env:Env,owner:Address,kind:Symbol)->u32{ranch::capacity_for(&env,&owner,&kind)}
@@ -101,11 +115,8 @@ impl World {
     pub fn daily_request(env:Env,owner:Address)->Option<DailyRequest>{daily::request(&env,&owner)}
     pub fn daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::allocation(&env,day)}
     pub fn daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::entry(&env,&owner,day)}
-    pub fn rules_contract(env:Env)->Address{rules::address(&env)}
-    pub fn ranking_contract(env:Env)->Address{ranking::address(&env)}
     pub fn rank_position(env:Env,owner:Address,category:Symbol,period:u64)->Option<RankPosition>{ranking::position(&env,&owner,&category,period)}
     pub fn referral_evidence(env:Env,owner:Address)->Option<ReferralEvidence>{social::evidence(&env,&owner)}
-    pub fn settlement_contract(env:Env)->Address{staking::address(&env)}
     pub fn lamp(env:Env,owner:Address)->Option<Lamp>{fixtures::lamp(&env,&owner)}
     pub fn asset_grade(env:Env,id:u32)->u32{assets::grade(&env,id)}
     pub fn referral_review(env:Env,owner:Address)->Option<ReferralReview>{social::review(&env,&owner)}
@@ -117,7 +128,6 @@ impl World {
     pub fn conversion_quote(env:Env,owner:Address,coins:u32)->Option<ConversionQuote>{conversion::quote(&env,&owner,coins)}
     pub fn stake_daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::stake_allocation(&env,day)}
     pub fn stake_daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::stake_entry(&env,&owner,day)}
-    pub fn paid_checkout_enabled(env:Env) -> bool { staking::treasury(&env).is_some() }
     pub fn productive_pack(env:Env,pack:Symbol)->Option<ProductivePack>{checkout::pack(&env,&pack)}
     pub fn productive_capacity(env:Env,owner:Address,pack:Symbol)->Option<PackCapacity>{checkout::capacity(&env,&owner,&pack)}
     pub fn productive_claim(env:Env,owner:Address)->Option<PackReceipt>{checkout::receipt(&env,&owner)}

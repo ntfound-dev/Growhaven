@@ -134,3 +134,11 @@ test("RPC timeout reports the failing read separately from wallet and contract e
  const rpc=createRpc(async()=>{throw new DOMException("signal timed out","TimeoutError");});
  await assert.rejects(rpc.status(),error=>error.code==="RPC_READ_FAILED"&&error.rpcMethod==="status"&&/signal timed out/.test(error.message));
 });
+
+
+test("native adapter preserves structured nested Adena error details without retrying",async()=>{
+ let writes=0;
+ const provider={GetAccount:async()=>ok({chainId:"onyx-1",address:account}),DoContract:async()=>{writes++;return {status:"failure",code:9000,type:"UNEXPECTED_ERROR",data:{error:{message:"RPC unavailable"}}};}};
+ await assert.rejects(createAdena(provider).submit(account,realm,{action:"claim"}),error=>error.walletType==="UNEXPECTED_ERROR"&&/RPC unavailable/.test(error.message));
+ assert.equal(writes,1);
+});

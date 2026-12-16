@@ -1,3 +1,4 @@
+import {requestNativeProof} from "./native-adena.mjs";
 // Explicit approval only. No transaction signing or broadcast fallback.
 export const PLAYER_SIGN_TIMEOUT_MS=60000;
 const authError=(code,message)=>Object.assign(Error(message),{code});
@@ -9,7 +10,7 @@ async function boundedSignature(request,timeoutMs){
 export async function signPlayerChallenge(challenge,{wallet=globalThis.adena,timeoutMs=PLAYER_SIGN_TIMEOUT_MS}={}){
  if(typeof wallet?.SignArbitrary!=="function")throw Error("Update Adena to verify your player identity.");
  if(!challenge||typeof challenge.signer!=="string"||typeof challenge.data!=="string"||challenge.purpose!=="growhaven/auth/SignIn")throw Error("Invalid player challenge");
- const result=await boundedSignature(()=>wallet.SignArbitrary({signer:challenge.signer,data:challenge.data,purpose:challenge.purpose}),timeoutMs);
+ const result=await boundedSignature(()=>requestNativeProof(wallet,{signer:challenge.signer,data:challenge.data,purpose:challenge.purpose}),timeoutMs);
  const proof=result?.data;
  if(result?.status!=="success"||result.code!==0||!proof?.signed||!proof.signature)throw authError("SIGN_NOT_APPROVED","Wallet verification was not approved.");
  // Adena <= 1.23.x signs a document without the origin/purpose binding.

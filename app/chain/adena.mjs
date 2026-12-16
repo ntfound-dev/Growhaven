@@ -1,3 +1,4 @@
+import {nativeWalletError,readNative as readWithTimeout} from "./native-adena.mjs";
 import {GNO_CHAIN_ID,validAddress,validRealm,normalizeHash} from "./gno-rpc.mjs";
 import {farmCommand} from "./contract.mjs";
 const functions=Object.freeze({claim:"Claim",plant:"Plant",water:"Water",harvest:"Harvest",buySeed:"BuySeed",sellWheat:"SellWheat"});
@@ -19,19 +20,11 @@ const walletErrors=Object.freeze({
 });
 function success(result) {
   if(result?.status!=="success"||result.code!==0){
-    const type=typeof result?.type==="string"&&/^[A-Z0-9_]{1,64}$/.test(result.type)?result.type:"UNKNOWN";
-    const code=Number.isSafeInteger(result?.code)?String(result.code):"unknown";
-    const detail=typeof result?.message==="string"?result.message.replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,180):"";
-    const description=Object.hasOwn(walletErrors,type)?walletErrors[type]:"Adena request failed.";
-    const error=Error(description+" ["+type+" / "+code+"]"+(detail?" "+detail:""));error.walletType=type;throw error;
+    const type=result?.type;
+    const description=typeof type==="string"&&Object.hasOwn(walletErrors,type)?walletErrors[type]:"Adena request failed.";
+    throw nativeWalletError(result,description);
   }
   return result.data;
-}
-async function readWithTimeout(request,ms,message) {
-  let timer;
-  try {
-    return await Promise.race([request(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]);
-  } finally {clearTimeout(timer);}
 }
 export function makeCall(account,realm,command) {
   if(!validAddress(account)||!validRealm(realm))throw Error("Invalid Gno account or realm");

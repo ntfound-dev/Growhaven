@@ -24,6 +24,7 @@ pub fn quote(e:&Env,o:&Address,coins:u32)->Option<ConversionQuote>{
     if amount>c.conversion{return None;}
     Some(ConversionQuote{coins,amount,nonce:nonce(e,o),available:c.conversion})
 }
+/// Sponsor-authorized funding increases conversion liability, not staking principal.
 pub fn fund(e:&Env,o:&Address,n:i128)->Result<(),WorldError>{
     o.require_auth();
     if !staking::conversion_allowed(e)||n<=0{return Err(WorldError::Unavailable);}
@@ -35,6 +36,7 @@ pub fn fund(e:&Env,o:&Address,n:i128)->Result<(),WorldError>{
     s.available=available;s.funded=s.funded.checked_add(n).ok_or(WorldError::Arithmetic)?;
     set(e,&Key::ConversionAccounting,&s);staking::custody(e).ok_or(WorldError::Unavailable)?;Ok(())
 }
+/// Only World can settle a conversion. The expected amount and owner nonce reject stale/replayed quotes.
 pub fn convert(e:&Env,o:&Address,coins:u32,expected:i128,seq:u64)->Result<i128,WorldError>{
     crate::world(e).require_auth();
     let q=quote(e,o,coins).ok_or(WorldError::Unavailable)?;

@@ -287,6 +287,7 @@ pub struct Rules;
 #[contractimpl]
 impl Rules{
     pub fn version(_e:Env)->u32{3}
+    /// Stateless projection only: World must authenticate the actor and validate the actual asset and inputs before applying it.
     pub fn animal_step(e:Env,animal:Animal,action:AnimalAction,feed:Symbol,locked:bool,tired:bool)->Result<AnimalPlan,WorldError>{production::animal_step(&e,animal,action,feed,locked,tired)}
     pub fn bee_step(e:Env,colony:Colony,action:BeeAction,smoker:bool)->Result<BeePlan,WorldError>{production::bee_step(&e,colony,action,smoker)}
     pub fn bee_project(e:Env,colony:Colony)->Colony{production::bee_project(colony,e.ledger().timestamp())}
@@ -299,6 +300,7 @@ impl Rules{
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }
     pub fn emergency_food() -> (u32,u64,u32) { (15,60,20) }
     pub fn stake_policy() -> StakeTerms { stake_terms() }
+    /// Pure policy calculation, not proof of custody or entitlement. Use the authoritative Settlement position.
     pub fn stake_eligible(amount: i128, started: u64, unlock: u64, now: u64) -> bool {
         let t = stake_terms();
         amount >= t.min_atomic && amount <= t.max_atomic && started > 0

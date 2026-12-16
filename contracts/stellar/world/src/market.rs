@@ -63,6 +63,7 @@ fn valid_item(e:&Env,item:&Symbol)->bool{
     names.iter().any(|name|*item==Symbol::new(e,name))||recipe(e,item).is_some()
 }
 
+/// Locks buyer Coin and destination capacity before committing the matching Commerce order.
 pub fn create_order(e:&Env,buyer:&Address,item:Symbol,n:u32,reward:u32,ttl:u64,workshop:bool)->Result<u32,WorldError>{
     let mut p=active(e,buyer,None)?;
     if !valid_item(e,&item){return Err(WorldError::InvalidItem);}
@@ -81,6 +82,7 @@ pub fn accept_order(e:&Env,seller:&Address,id:u32)->Result<(),WorldError>{
     if p.accepted_orders>=3{return Err(WorldError::DailyLimit);}
     p.accepted_orders+=1;save(e,seller,&p);Ok(())
 }
+/// Consumes seller goods, releases buyer escrow and credits both parties atomically with the Commerce transition.
 pub fn deliver_order(e:&Env,seller:&Address,id:u32)->Result<(),WorldError>{
     let mut s=active(e,seller,None)?;let o=client(e).change_order(&id,&OrderAction::Deliver(seller.clone()));
     if o.workshop&&s.role!=RoleState::Selected(Role::Craftsman){return Err(WorldError::WrongRole);}
@@ -99,6 +101,7 @@ pub fn release_order(e:&Env,seller:&Address,id:u32)->Result<(),WorldError>{
     let mut s=active(e,seller,None)?;client(e).change_order(&id,&OrderAction::Release(seller.clone()));
     s.accepted_orders=sub(s.accepted_orders,1)?;save(e,seller,&s);Ok(())
 }
+/// Uses the prior authenticated Commerce record, never a caller-supplied reward or recipient.
 fn refund(e:&Env,o:Order)->Result<(),WorldError>{
     let mut b=participant(e,&o.buyer)?;
     b.locked_coin=sub(b.locked_coin,o.reward)?;b.order_reserved=sub(b.order_reserved,o.quantity)?;
@@ -122,6 +125,7 @@ pub fn create_barter(e:&Env,maker:&Address,give:Symbol,want:Symbol,give_qty:u32,
     consume(&mut p,give.clone(),give_qty)?;p.barter_locked=add(p.barter_locked,give_qty)?;p.open_barters+=1;check_capacity(&p,0)?;
     let id=client(e).create_barter(maker,&give,&want,&give_qty,&want_qty,&ttl);save(e,maker,&p);Ok(id)
 }
+/// Exchanges recorded quantities atomically; a failed debit or capacity check reverts the Commerce transition.
 pub fn accept_barter(e:&Env,taker:&Address,id:u32)->Result<(),WorldError>{
     let mut t=active(e,taker,None)?;let b=client(e).change_barter(&id,&BarterAction::Accept(taker.clone()));
     let mut m=participant(e,&b.maker)?;

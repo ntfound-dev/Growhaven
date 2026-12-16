@@ -26,11 +26,13 @@ pub fn initialize(e:&Env,c:StakeConfig){
 pub(crate) fn address(e:&Env)->Option<Address>{get(e,&Key::StakeToken)}
 fn principal(e:&Env)->i128{get(e,&Key::StakePrincipal).unwrap_or(0)}
 pub fn position(e:&Env,o:&Address)->Option<StakePosition>{get(e,&Key::StakePosition(o.clone()))}
+/// Solvency invariant: token balance covers nonnegative staking principal plus conversion liabilities.
 pub fn custody(e:&Env)->Option<StakeCustody>{
     let a=address(e)?;let p=principal(e);let b=token::TokenClient::new(e,&a).balance(&e.current_contract_address());
     let conversion=crate::conversion::state(e).available;let liability=p.checked_add(conversion)?;
     if p<0||conversion<0||b<liability{return None;}Some(StakeCustody{token:a,principal:p,conversion,balance:b,surplus:b-liability})
 }
+/// Bound-World-only deposit, using an exact SEP-41 allowance and a single position per owner.
 pub fn stake(e:&Env,o:&Address,n:i128)->Result<StakePosition,WorldError>{
     crate::world(e).require_auth();
     if !(10_000_000..=10_000_000_000).contains(&n)||position(e,o).is_some(){return Err(WorldError::Unavailable);}
@@ -46,6 +48,7 @@ pub fn stake(e:&Env,o:&Address,n:i128)->Result<StakePosition,WorldError>{
     custody(e).ok_or(WorldError::Unavailable)?;
     StakeChanged{owner:o.clone(),amount:n,deposited:true}.publish(e);Ok(p)
 }
+/// Requires the owner's signature, exact principal and unlock timestamp; no administrator withdrawal path.
 pub fn unstake(e:&Env,o:&Address,n:i128,unlock:u64)->Result<(),WorldError>{
     // Withdrawal does not depend on starter state or continuing eligibility.
     o.require_auth();let p=position(e,o).ok_or(WorldError::Unavailable)?;

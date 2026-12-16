@@ -27,6 +27,7 @@ pub fn category(e:&Env,k:u32)->Option<Category>{
 }
 pub fn campaign(e:&Env,id:u32)->Option<Campaign>{get(e,&Key::DropCampaign(id))}
 pub fn grant(e:&Env,id:u32,o:&Address)->Option<DropGrant>{get(e,&Key::DropEntitlement(id,o.clone()))}
+/// Reserves budget against both the category cap and the shared airdrop pool before accepting registrations.
 pub fn create(e:&Env,k:u32,budget:i128,limit:i128,opens:u64,closes:u64,snapshot:BytesN<32>)->Result<u32,DistributionError>{
     let cfg=distribution::config(e);cfg.controller.require_auth();
     let mut cat=category(e,k).ok_or(DistributionError::InvalidPool)?;
@@ -44,6 +45,7 @@ pub fn register(e:&Env,id:u32,o:Address,n:i128)->Result<(),DistributionError>{
     if n<=0||n>c.wallet_limit||n>c.budget-c.assigned{return Err(DistributionError::CapExceeded);}
     c.assigned+=n;set(e,&Key::DropCampaign(id),&c);set(e,&Key::DropEntitlement(id,o),&DropGrant{amount:n,claimed:false});Ok(())
 }
+/// A claim consumes its entitlement once; campaign, category and pool accounting must remain consistent.
 pub fn claim(e:&Env,id:u32,o:Address)->Result<i128,DistributionError>{
     o.require_auth();let mut c=campaign(e,id).ok_or(DistributionError::Unavailable)?;
     let mut g=grant(e,id,&o).ok_or(DistributionError::Unavailable)?;
@@ -57,6 +59,7 @@ pub fn claim(e:&Env,id:u32,o:Address)->Result<i128,DistributionError>{
     distribution::store_pool(e,&k,&p);set(e,&Key::DropCategory(c.category),&cat);set(e,&Key::DropCampaign(id),&c);set(e,&Key::DropEntitlement(id,o.clone()),&g);
     AirdropPaid{id,owner:o,amount:n}.publish(e);Ok(n)
 }
+/// Anyone may close an expired campaign. Only unpaid reservation is returned to the available budget.
 pub fn close(e:&Env,id:u32)->Result<(),DistributionError>{
     let mut c=campaign(e,id).ok_or(DistributionError::Unavailable)?;
     if c.closed||now(e)<c.closes{return Err(DistributionError::Unavailable);}

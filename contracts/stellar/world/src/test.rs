@@ -1050,3 +1050,28 @@ fn numeric_command_rejects_invalid_opcode_arity_and_types_without_effects(){
     assert_eq!(c.try_stat(&99),Err(Ok(WorldError::InvalidCommand)));
     assert_eq!(c.try_contract_addr(&99),Err(Ok(WorldError::InvalidCommand)));
 }
+
+#[test]
+fn unauthorized_numeric_commands_and_direct_ranking_leave_state_unchanged(){
+    use soroban_sdk::{IntoVal,testutils::Address as _};
+    let e=Env::default();e.mock_all_auths();
+    let id=register_world(&e,StakeConfig::Disabled,ReviewConfig::Disabled);
+    let c=WorldClient::new(&e,&id);let owner=Address::generate(&e);
+    command_done(run_command(&c,&owner,&WorldCmd::CreateCharacter(String::from_str(&e,"AuthBoundary"),Gender::Female)));
+    command_done(run_command(&c,&owner,&WorldCmd::StartProfession(Role::Farmer)));
+    let before=c.player(&owner).unwrap();let issued=c.stat(&1);let spent=c.stat(&2);
+    let mut qty=Vec::<Val>::new(&e);qty.push_back(1u32.into_val(&e));
+    let empty=Vec::<Val>::new(&e);
+    e.set_auths(&[]);
+    // Buy seed, reset wardrobe and gather water all carry a caller-supplied actor.
+    assert!(c.try_execute(&owner,&1537,&qty).is_err());
+    assert!(c.try_execute(&owner,&2313,&empty).is_err());
+    assert!(c.try_execute(&owner,&2315,&empty).is_err());
+    let mut scores=Vec::new(&e);
+    scores.push_back(crate::ranking::RankScore{category:Symbol::new(&e,"Wealth"),period:0,points:999999});
+    let rank=ranking(&c);let prior=rank.position(&owner,&before.id,&Symbol::new(&e,"Wealth"),&0);
+    assert!(rank.try_sync(&owner,&before.id,&scores).is_err());
+    assert_eq!(rank.position(&owner,&before.id,&Symbol::new(&e,"Wealth"),&0),prior);
+    assert_eq!(c.player(&owner).unwrap(),before);
+    assert_eq!(c.stat(&1),issued);assert_eq!(c.stat(&2),spent);
+}

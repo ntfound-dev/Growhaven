@@ -65,6 +65,7 @@ pub struct GrowToken;
 #[contractimpl]
 impl GrowToken {
     // Test candidate: one-time reserve issuance; only bounded grant claims release it.
+    /// Issues the fixed reserve once. Controller and registrar authorization is checked by distribution initialization.
     pub fn __constructor(e: &Env, controller: Address, registrar: Address, launch: u64) {
         distribution::initialize(e,controller,registrar,launch);
         Base::set_metadata(e, 6, String::from_str(e, "Growhaven Test GROW"), String::from_str(e, "TGROW"));
@@ -72,21 +73,28 @@ impl GrowToken {
     }
     pub fn distribution_config(env:Env)->DistributionConfig{distribution::config(&env)}
     pub fn pool_state(env:Env,pool:Symbol)->Option<PoolState>{distribution::pool(&env,&pool)}
+    /// Controller-only entitlement registration before launch; reserves the allocation cap without transferring tokens.
     pub fn register_grant(env:Env,pool:Symbol,beneficiary:Address,amount:i128)->Result<(),DistributionError>{distribution::register(&env,pool,beneficiary,amount)}
     pub fn grant(env:Env,pool:Symbol,beneficiary:Address)->Option<Grant>{distribution::grant(&env,&pool,&beneficiary)}
+    /// Releases only the beneficiary's newly vested amount; requires beneficiary authorization.
     pub fn claim_grant(env:Env,pool:Symbol,beneficiary:Address)->Result<i128,DistributionError>{distribution::claim(&env,pool,beneficiary)}
     pub fn open_investor_round(env:Env,id:u32,opens:u64,closes:u64)->Result<(),DistributionError>{distribution::open_round(&env,id,opens,closes)}
     pub fn investor_round(env:Env,id:u32)->Option<InvestorRound>{distribution::round(&env,id)}
+    /// Registrar-only registration; enforces the round cap and global reference uniqueness.
     pub fn register_investor(env:Env,id:u32,beneficiary:Address,amount:i128,start:u64,digest:soroban_sdk::BytesN<32>)->Result<(),DistributionError>{distribution::register_investor(&env,id,beneficiary,amount,start,digest)}
     pub fn investor_grant(env:Env,id:u32,beneficiary:Address)->Option<Grant>{distribution::investor_grant(&env,id,&beneficiary)}
+    /// Beneficiary-authorized withdrawal from the reserved investor allocation, subject to vesting.
     pub fn claim_investor(env:Env,id:u32,beneficiary:Address)->Result<i128,DistributionError>{distribution::claim_investor(&env,id,beneficiary)}
     pub fn close_investor_round(env:Env,id:u32)->Result<(),DistributionError>{distribution::close_round(&env,id)}
     pub fn create_airdrop(env:Env,category:u32,budget:i128,wallet_limit:i128,opens:u64,closes:u64,snapshot:soroban_sdk::BytesN<32>)->Result<u32,DistributionError>{airdrop::create(&env,category,budget,wallet_limit,opens,closes,snapshot)}
     pub fn airdrop_category(env:Env,category:u32)->Option<Category>{airdrop::category(&env,category)}
     pub fn airdrop_campaign(env:Env,id:u32)->Option<Campaign>{airdrop::campaign(&env,id)}
     pub fn airdrop_grant(env:Env,id:u32,owner:Address)->Option<DropGrant>{airdrop::grant(&env,id,&owner)}
+    /// Controller-authorized, pre-opening entitlement registration; does not establish unique human identity.
     pub fn register_airdrop(env:Env,id:u32,owner:Address,amount:i128)->Result<(),DistributionError>{airdrop::register(&env,id,owner,amount)}
+    /// Beneficiary-authorized, one-time claim during the campaign window.
     pub fn claim_airdrop(env:Env,id:u32,owner:Address)->Result<i128,DistributionError>{airdrop::claim(&env,id,owner)}
+    /// Permissionless after the deadline; releases unused reservation, never paid tokens.
     pub fn close_airdrop(env:Env,id:u32)->Result<(),DistributionError>{airdrop::close(&env,id)}
     pub fn supply_target() -> i128 { 100_000_000 * UNIT }
     pub fn allocations(env: Env) -> Vec<Allocation> { policy(&env) }

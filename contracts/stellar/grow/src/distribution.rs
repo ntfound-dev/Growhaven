@@ -39,6 +39,7 @@ pub fn pool(e:&Env,k:&Symbol)->Option<PoolState>{
     let a=allocation(e,k)?;Some(get(e,&Key::DistPool(k.clone())).unwrap_or(PoolState{cap:a.amount,assigned:0,released:0}))
 }
 pub fn grant(e:&Env,k:&Symbol,o:&Address)->Option<Grant>{get(e,&Key::DistGrant(k.clone(),o.clone()))}
+/// Enforces the pool reservation cap. The caller must persist the returned state atomically with its entitlement.
 pub(crate) fn reserve(e:&Env,k:&Symbol,amount:i128)->Result<PoolState,DistributionError>{
     if amount<=0{return Err(DistributionError::InvalidAmount);}
     let mut p=pool(e,k).ok_or(DistributionError::InvalidPool)?;
@@ -56,6 +57,7 @@ pub fn register(e:&Env,k:Symbol,o:Address,n:i128)->Result<(),DistributionError>{
     let p=reserve(e,&k,n)?;set(e,&Key::DistPool(k.clone()),&p);
     set(e,&Key::DistGrant(k,o),&Grant{amount:n,start:c.launch,released:0});Ok(())
 }
+/// Transfers from the fixed reserve, not minting. Grant and pool release counters must commit in the same invocation.
 fn release(e:&Env,k:&Symbol,o:&Address,g:&mut Grant,mut a:Allocation)->Result<i128,DistributionError>{
     a.amount=g.amount;let n=vested(&a,g.start,now(e))-g.released;
     if n<=0{return Err(DistributionError::NothingVested);}
@@ -100,6 +102,7 @@ pub fn claim_investor(e:&Env,id:u32,o:Address)->Result<i128,DistributionError>{
     if n>r.assigned-r.paid{return Err(DistributionError::CapExceeded);}
     r.paid+=n;set(e,&Key::DistRound(id),&r);set(e,&Key::DistInvestor(id,o),&g);Ok(n)
 }
+/// Permissionless after the registration deadline; existing investor vesting claims remain available.
 pub fn close_round(e:&Env,id:u32)->Result<(),DistributionError>{
     let mut r=round(e,id).ok_or(DistributionError::InvalidRound)?;
     if r.closed||now(e)<r.closes{return Err(DistributionError::Unavailable);}

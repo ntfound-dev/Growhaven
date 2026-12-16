@@ -15,6 +15,7 @@ enum Binding{SettlementWorld}
 fn world(e:&Env)->Address{
     e.storage().instance().get(&Binding::SettlementWorld).unwrap_or_else(||soroban_sdk::panic_with_error!(e,WorldError::Unavailable))
 }
+/// Only the bound World may spend an exact buyer allowance; this path does not spend vault principal or conversion funds.
 fn pay(e:&Env,buyer:&Address,to:&Address,n:i128)->Result<(),WorldError>{
     world(e).require_auth();
     if staking::treasury(e).is_none()||buyer==to||*to==e.current_contract_address()||*to==world(e)||n<=0{return Err(WorldError::Unavailable);}
@@ -28,6 +29,7 @@ fn pay(e:&Env,buyer:&Address,to:&Address,n:i128)->Result<(),WorldError>{
 pub struct Settlement;
 #[contractimpl]
 impl Settlement{
+    /// Permanently binds the authorized World and custody configuration. Deployment must verify token identity.
     pub fn __constructor(e:Env,bound:Address,config:StakeConfig){
         if bound==e.current_contract_address(){soroban_sdk::panic_with_error!(&e,WorldError::Unavailable);}
         e.storage().instance().set(&Binding::SettlementWorld,&bound);
@@ -43,6 +45,7 @@ impl Settlement{
     pub fn state(e:Env)->ConversionState{conversion::state(&e)}
     pub fn quote(e:Env,owner:Address,coins:u32)->Option<ConversionQuote>{conversion::quote(&e,&owner,coins)}
     pub fn stake(e:Env,owner:Address,amount:i128)->Result<StakePosition,WorldError>{staking::stake(&e,&owner,amount)}
+    /// Owner-authorized withdrawal after the recorded unlock time; independent of World gameplay status.
     pub fn unstake(e:Env,owner:Address,amount:i128,unlock:u64)->Result<(),WorldError>{staking::unstake(&e,&owner,amount,unlock)}
     pub fn fund(e:Env,sponsor:Address,amount:i128)->Result<(),WorldError>{conversion::fund(&e,&sponsor,amount)}
     pub fn convert(e:Env,owner:Address,coins:u32,expected:i128,seq:u64)->Result<i128,WorldError>{conversion::convert(&e,&owner,coins,expected,seq)}

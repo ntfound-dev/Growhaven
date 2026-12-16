@@ -287,11 +287,13 @@ pub(crate) fn consume(p: &mut Player, item: Symbol, n: u32) -> Result<(), WorldE
     Ok(())
 }
 
+/// Counts spendable goods plus order and barter reservations so refunds and deliveries retain their reserved space.
 pub(crate) fn check_capacity(p:&Player,n:u32)->Result<(),WorldError>{
     let used=p.inventory.iter().try_fold(0u32,|acc,(_,qty)|acc.checked_add(qty)).ok_or(WorldError::Arithmetic)?;
     let total=used.checked_add(p.order_reserved).and_then(|v|v.checked_add(p.barter_locked)).and_then(|v|v.checked_add(n)).ok_or(WorldError::Arithmetic)?;
     if total>p.warehouse{return Err(WorldError::WarehouseFull);}Ok(())
 }
+/// Includes locked Coin in the balance cap, preserving room for an escrow refund.
 pub(crate) fn credit_coin(p:&mut Player,n:u32)->Result<(),WorldError>{
     let next=p.coin.checked_add(n).ok_or(WorldError::Arithmetic)?;
     if next.checked_add(p.locked_coin).filter(|v|*v<=MAX_BALANCE).is_none(){return Err(WorldError::Arithmetic);}

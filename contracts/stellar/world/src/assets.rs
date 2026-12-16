@@ -45,6 +45,7 @@ pub(crate) fn mint(e:&Env,owner:&Address,class:AssetClass,kind:Symbol)->Result<u
     e.storage().persistent().set(&k,&AssetInfo{class,kind,transferable,grade});touch(e,&k);
     Ok(id)
 }
+/// Checks NFT class and canonical OZ ownership. This is not signature authorization; callers must authorize separately.
 pub(crate) fn require_owner(e:&Env,id:u32,owner:&Address,class:AssetClass)->Result<(),WorldError>{
     let info=info(e,id).ok_or(WorldError::Unavailable)?;
     if info.class!=class||Base::owner_of(e,id)!=*owner{return Err(WorldError::Unavailable);}Ok(())
@@ -116,6 +117,7 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
     }
     Base::update(e,Some(from),Some(to),id);emit_transfer(e,from,to,id);Ok(())
 }
+/// Owner-authorized transfer of idle assets; a listed asset cannot bypass its listing settlement.
 pub fn transfer(e:&Env,from:&Address,to:&Address,id:u32)->Result<(),WorldError>{
     from.require_auth();
     if listed(e,id){return Err(WorldError::Unavailable);}
@@ -139,6 +141,7 @@ pub fn close(e:&Env,owner:&Address,id:u32,nonce:u32,expire:bool)->Result<(),Worl
     else{owner.require_auth();if l.seller!=*owner||e.ledger().timestamp()>=l.deadline{return Err(WorldError::Unavailable);}}
     l.price=0;l.grow_price=0;put_listing(e,id,&l);Ok(())
 }
+/// Matches the live Coin quote and nonce; moves ownership and both balances atomically.
 pub fn buy(e:&Env,buyer:&Address,id:u32,nonce:u32,price:u32)->Result<(),WorldError>{
     buyer.require_auth();
     let mut l=listing(e,id).ok_or(WorldError::Unavailable)?;
@@ -158,6 +161,7 @@ pub fn list_grow(e:&Env,owner:&Address,id:u32,amount:i128,ttl:u64)->Result<u32,W
     let deadline=e.ledger().timestamp().checked_add(ttl).ok_or(WorldError::Arithmetic)?;
     put_listing(e,id,&Listing{seller:owner.clone(),price:0,grow_price:amount,nonce,deadline});Ok(nonce)
 }
+/// Matches the live GROW quote and nonce. A failed token payment must roll back the NFT relocation.
 pub fn buy_grow(e:&Env,buyer:&Address,id:u32,nonce:u32,amount:i128)->Result<(),WorldError>{
     buyer.require_auth();let mut l=listing(e,id).ok_or(WorldError::Unavailable)?;
     if l.grow_price<=0||l.grow_price!=amount||l.price!=0||l.nonce!=nonce||l.seller==*buyer||e.ledger().timestamp()>=l.deadline{return Err(WorldError::Unavailable);}

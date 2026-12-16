@@ -15,6 +15,8 @@ fn arg<T:TryFromVal<Env,Val>>(e:&Env,args:&Vec<Val>,index:u32)->Result<T,WorldEr
     T::try_from_val(e,&v).map_err(|_|WorldError::InvalidCommand)
 }
 
+/// Treat actor and payload as untrusted. Domain handlers must require the relevant actor's authorization before writes.
+/// New opcode routes must have negative authorization and malformed-payload regression tests.
 pub(crate) fn dispatch(env:Env,actor:Address,opcode:u32,args:Vec<Val>)->Result<WorldResult,WorldError>{
     let operation=opcode & 255;
     // The high byte selects the exact payload layout; the low byte selects a fixed action.

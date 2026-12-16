@@ -770,3 +770,52 @@ fn coin_escrow_state_machine_48_orders(){
         if i%4!=3{assert_eq!(pa.coin,before_a.coin);assert_eq!(pb.coin,before_b.coin);}
     }
 }
+
+#[test]
+fn all_productive_packs_capacity_and_atomic_rollback(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let cases=[
+        ("farmerBasic",Role::Farmer,34),("farmerPlus",Role::Farmer,45),("farmerPro",Role::Farmer,56),
+        ("rancherBasic",Role::Rancher,42),("rancherPlus",Role::Rancher,58),("rancherPro",Role::Rancher,80),
+        ("chefBasic",Role::Chef,48),("chefPlus",Role::Chef,66),("chefPro",Role::Chef,84),
+        ("craftsmanBasic",Role::Craftsman,60),("craftsmanPlus",Role::Craftsman,92),("craftsmanPro",Role::Craftsman,124)
+    ];
+    for (name,role,required) in cases{
+        let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+        let o=Address::generate(&e);let treasury=Address::generate(&e);
+        let token=e.register(grow_stellar::GrowToken,(Address::generate(&e),Address::generate(&e),2000u64));
+        let grow=grow_stellar::GrowTokenClient::new(&e,&token);
+        grow.register_grant(&Symbol::new(&e,"public_presale"),&o,&1_000_000_000i128);
+        e.ledger().set_timestamp(2000);grow.claim_grant(&Symbol::new(&e,"public_presale"),&o);
+        let id=e.register(World,(StakeConfig::TestCommerce(token,treasury.clone()),ReviewConfig::Disabled));let c=WorldClient::new(&e,&id);
+        c.create_character(&o,&String::from_str(&e,"PackAudit"),&Gender::Female);c.start_profession(&o,&role);
+        let k=Symbol::new(&e,name);let spec=c.productive_pack(&k).unwrap();let before=c.player(&o).unwrap();
+        let last=before.tool_nfts.iter().map(|(_,n)|n).chain(before.animal_nfts.iter().map(|(_,n)|n)).chain([before.character_nft,before.property_nft]).max().unwrap();
+        let cap=c.productive_capacity(&o,&k).unwrap();assert_eq!(cap.required,required);assert_eq!(cap.warehouse,48);assert_eq!(cap.shortfall,required.saturating_sub(48));
+        let cost=spec.price;let funds=grow.balance(&o);
+        if cap.shortfall>0{
+            grow.approve(&o,&id,&cost,&1000);
+            assert!(c.try_buy_productive_pack(&o,&k,&1,&cost).is_err());
+            assert_eq!(c.player(&o).unwrap(),before);assert_eq!(grow.balance(&o),funds);
+            assert_eq!(grow.allowance(&o,&id),cost);assert!(c.asset(&(last+1)).is_none());assert!(c.productive_claim(&o).is_none());
+            // Native fixture only: isolate checkout at sufficient capacity.
+            // Public warehouse upgrades still require 40 Coin per 24 units.
+            e.as_contract(&id,||{let mut p=player::read(&e,&o).unwrap();p.warehouse=48+24*((cap.shortfall+23)/24);player::save(&e,&o,&p);});
+        }
+        let ready=c.player(&o).unwrap();assert_eq!(c.productive_capacity(&o,&k).unwrap().shortfall,0);
+        grow.approve(&o,&id,&0,&1000);
+        assert!(c.try_buy_productive_pack(&o,&k,&1,&cost).is_err());
+        assert_eq!(c.player(&o).unwrap(),ready);assert_eq!(grow.balance(&o),funds);assert_eq!(grow.balance(&treasury),0);
+        assert!(c.asset(&(last+1)).is_none());assert!(c.lamp(&o).is_none());assert!(c.productive_claim(&o).is_none());
+        grow.approve(&o,&id,&cost,&1000);
+        c.buy_productive_pack(&o,&k,&1,&cost);
+        let p=c.player(&o).unwrap();
+        for good in spec.stock.iter(){assert_eq!(p.inventory.get(good.item.clone()).unwrap_or(0),ready.inventory.get(good.item).unwrap_or(0)+good.quantity);}
+        let mut next=last+1;
+        for good in spec.nfts.iter(){for _ in 0..good.quantity{let asset=c.asset(&next).unwrap();assert_eq!(asset.kind,good.item);assert_eq!(c.owner_of(&next),o);next+=1;}}
+        assert_eq!(c.lamp(&o).unwrap().id,next);assert_eq!(c.owner_of(&next),o);
+        assert_eq!(grow.balance(&o),funds-cost);assert_eq!(grow.balance(&treasury),cost);assert_eq!(grow.allowance(&o,&id),0);
+        assert_eq!(c.productive_claim(&o).unwrap().amount,cost);assert!(c.try_buy_productive_pack(&o,&k,&1,&cost).is_err());
+        assert_eq!(c.coin_outstanding(),20);assert_eq!(grow.total_supply(),100_000_000_000_000);
+    }
+}

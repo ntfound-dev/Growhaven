@@ -79,7 +79,7 @@ mod conversion;
 mod checkout;
 mod fixtures;
 pub use fixtures::Lamp;
-pub use checkout::{ProductivePack,PackReceipt};
+pub use checkout::{ProductivePack,PackReceipt,PackCapacity};
 pub use conversion::{ConversionState,ConversionQuote};
 pub use staking::{StakeConfig,StakePosition,StakeCustody};
 pub use ranking::{RankRow, RankPosition, RankActivity};
@@ -251,6 +251,7 @@ impl World {
     pub fn buy_grow_nft(env:Env,buyer:Address,id:u32,nonce:u32,amount:i128)->Result<(),WorldError>{assets::buy_grow(&env,&buyer,id,nonce,amount)}
     pub fn buy_cosmetic_pack(env:Env,buyer:Address,pack:Symbol,version:u32,amount:i128)->Result<(),WorldError>{checkout::cosmetic(&env,&buyer,pack,version,amount)}
     pub fn productive_pack(env:Env,pack:Symbol)->Option<ProductivePack>{checkout::pack(&env,&pack)}
+    pub fn productive_capacity(env:Env,owner:Address,pack:Symbol)->Option<PackCapacity>{checkout::capacity(&env,&owner,&pack)}
     pub fn productive_claim(env:Env,owner:Address)->Option<PackReceipt>{checkout::receipt(&env,&owner)}
     pub fn buy_productive_pack(env:Env,buyer:Address,pack:Symbol,version:u32,amount:i128)->Result<(),WorldError>{checkout::productive(&env,&buyer,pack,version,amount)}
 }

@@ -7,6 +7,9 @@ use soroban_sdk::{contracttype,contractevent,Address,Env,Symbol,Vec,token};
 pub struct ProductivePack{pub role:Role,pub price:i128,pub nfts:Vec<Good>,pub stock:Vec<Good>,pub available:bool}
 #[contracttype]
 #[derive(Clone,Debug,Eq,PartialEq)]
+pub struct PackCapacity{pub occupied:u32,pub additional:u32,pub warehouse:u32,pub required:u32,pub shortfall:u32}
+#[contracttype]
+#[derive(Clone,Debug,Eq,PartialEq)]
 pub struct PackReceipt{pub pack:Symbol,pub amount:i128}
 #[contracttype]
 #[derive(Clone)]
@@ -86,12 +89,24 @@ fn deliver(e:&Env,o:&Address,p:&mut Player,k:Symbol)->Result<(),WorldError>{
         let id=assets::mint(e,o,AssetClass::Tool,k.clone())?;p.tool_nfts.set(k.clone(),id);p.tool_charges.set(k,max);
     }Ok(())
 }
+fn capacity_for(p:&Player,spec:&ProductivePack)->Result<PackCapacity,WorldError>{
+    let occupied=p.inventory.iter().try_fold(0u32,|a,(_,n)|a.checked_add(n)).and_then(|n|n.checked_add(p.order_reserved)).and_then(|n|n.checked_add(p.barter_locked)).ok_or(WorldError::Arithmetic)?;
+    let additional=spec.stock.iter().try_fold(0u32,|a,g|a.checked_add(g.quantity)).ok_or(WorldError::Arithmetic)?;
+    let required=occupied.checked_add(additional).ok_or(WorldError::Arithmetic)?;
+    Ok(PackCapacity{occupied,additional,warehouse:p.warehouse,required,shortfall:required.saturating_sub(p.warehouse)})
+}
+pub fn capacity(e:&Env,o:&Address,k:&Symbol)->Option<PackCapacity>{
+    let p=player::read(e,o)?;let spec=pack(e,k)?;
+    if p.property_id==0||p.role!=RoleState::Selected(spec.role.clone()){return None;}
+    capacity_for(&p,&spec).ok()
+}
 pub fn productive(e:&Env,o:&Address,k:Symbol,version:u32,amount:i128)->Result<(),WorldError>{
     let t=staking::treasury(e).ok_or(WorldError::Unavailable)?;
     let spec=pack(e,&k).ok_or(WorldError::InvalidItem)?;
     if version!=1||amount!=spec.price{return Err(WorldError::QuoteChanged);}
     if !spec.available||receipt(e,o).is_some(){return Err(WorldError::Unavailable);}
-    let mut p=active(e,o,Some(spec.role))?;
+    let mut p=active(e,o,Some(spec.role.clone()))?;
+    let cap=capacity_for(&p,&spec)?;if cap.shortfall>0{return Err(WorldError::WarehouseFull);}
     // All mutations roll back on payment, eligibility or capacity error.
     for good in spec.stock{credit(&mut p,good.item,good.quantity)?;}
     for good in spec.nfts{for _ in 0..good.quantity{deliver(e,o,&mut p,good.item.clone())?;}}

@@ -91,3 +91,6 @@ Data ini total seluruh write entries, bukan ukuran serialized Player. Untuk audi
 - Tidak menyentuh Gno/Onyx, tidak deploy mainnet. Jangan memanggil hasil audit internal sebagai external audit atau production-ready.
 
 Keputusan audit: hentikan pemisahan storage kecil; mulai eksperimen ABI ramping dan role-state engine bertahap. Jangan menyatakan keberhasilan pengurangan sebelum hasil build. Audit ini hanya dokumentasi dan bukti, tidak mengubah kode kontrak atau API.
+
+## Experiment A — ABI routing
+Remove 19 redundant World exports (see ABI.md), route directly to immutable Rules, Ranking, Commerce and Settlement. Preserve World-dependent checks, owner-authenticated direct fund/unstake, SEP-50. Add chain-isolated route resolver and native starter Player XDR measurements. No production transport wiring, maximum-state proof, or size result yet. Verify CI before next experiment.

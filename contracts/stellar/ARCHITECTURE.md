@@ -59,3 +59,5 @@ CI 49753747685 passed 46/46 after Settlement root authorization repair. World 15
 
 ## Architecture review after Commerce
 CI #40 passed 47/47 and all six builds. World 149,360 bytes; still 18,288 over cap, Commerce net saving 979 bytes. See [SIZE_AUDIT.md](SIZE_AUDIT.md) for evidence and superseding plan: measured ABI slimming and role-state execution boundary, not more storage-only splits. No contract modifications in this audit.
+
+ABI experiment A: see [ABI.md](ABI.md). Direct module reads and owner-authenticated funding/unstaking, World retains state-dependent checks. No extra contract created. Compare code/spec/exports in CI; new size not yet measured.

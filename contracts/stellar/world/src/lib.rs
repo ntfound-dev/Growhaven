@@ -100,31 +100,25 @@ impl World {
     pub fn coin_spent(env: Env) -> u64 { player::spent(&env) }
     pub fn coin_outstanding(env: Env) -> u64 { player::issued(&env) - player::spent(&env) }
     pub fn buy_seed(env: Env, owner: Address, quantity: u32) -> Result<(),WorldError>{economy::buy_seed(&env, &owner, quantity).map(|_| ())}
-    pub fn npc_quote(env: Env, item: Symbol) -> (u32,u32) { economy::quote(&env, &item) }
     pub fn npc_buy(env: Env, owner: Address, item: Symbol, quantity: u32, expected_price: u32) -> Result<(),WorldError>{economy::buy(&env, &owner, item, quantity, expected_price).map(|_| ())}
     pub fn npc_sell(env: Env, owner: Address, item: Symbol, quantity: u32, expected_price: u32) -> Result<(),WorldError>{economy::sell(&env, &owner, item, quantity, expected_price).map(|_| ())}
-    pub fn starter_terms(env: Env, role: Role) -> Starter { starter(&env, role) }
     pub fn crop_action(env: Env, owner: Address, action: CropAction, crop: Symbol) -> Result<(),WorldError>{production::crop_action(&env, &owner, action, crop).map(|_| ())}
     pub fn refill_water(env: Env, owner: Address) -> Result<(),WorldError>{production::refill(&env, &owner).map(|_| ())}
-    pub fn recipe_terms(env: Env, item: Symbol) -> Option<Recipe> { production::recipe(&env, &item) }
     pub fn start_job(env: Env, owner: Address, slot: u32, item: Symbol) -> Result<(),WorldError>{production::start_job(&env, &owner, slot, item).map(|_| ())}
     pub fn collect_job(env: Env, owner: Address, slot: u32) -> Result<(),WorldError>{production::collect_job(&env, &owner, slot).map(|_| ())}
     pub fn animal_action(env: Env, owner: Address, slot: u32, action: AnimalAction, feed: Symbol) -> Result<(),WorldError>{production::animal_action(&env, &owner, slot, action, feed).map(|_| ())}
     pub fn recover(env: Env, owner: Address, action: Recovery) -> Result<(),WorldError>{production::recover(&env, &owner, action).map(|_| ())}
     pub fn commerce_contract(env:Env)->Address{market::address(&env)}
     pub fn create_order(env: Env, buyer: Address, item: Symbol, quantity: u32, reward: u32, ttl: u64, workshop: bool) -> Result<u32,WorldError> { market::create_order(&env,&buyer,item,quantity,reward,ttl,workshop) }
-    pub fn order(env: Env, id: u32) -> Option<Order> { market::order(&env,id) }
     pub fn accept_order(env: Env, seller: Address, id: u32) -> Result<(),WorldError> { market::accept_order(&env,&seller,id) }
     pub fn deliver_order(env: Env, seller: Address, id: u32) -> Result<(),WorldError> { market::deliver_order(&env,&seller,id) }
     pub fn release_order(env: Env, seller: Address, id: u32) -> Result<(),WorldError> { market::release_order(&env,&seller,id) }
     pub fn cancel_order(env: Env, buyer: Address, id: u32) -> Result<(),WorldError> { market::cancel_order(&env,&buyer,id) }
     pub fn expire_order(env: Env, id: u32) -> Result<(),WorldError> { market::expire_order(&env,id) }
     pub fn create_barter(env: Env, maker: Address, give: Symbol, want: Symbol, give_qty: u32, want_qty: u32, ttl: u64) -> Result<u32,WorldError> { market::create_barter(&env,&maker,give,want,give_qty,want_qty,ttl) }
-    pub fn barter(env: Env, id: u32) -> Option<Barter> { market::barter(&env,id) }
     pub fn accept_barter(env: Env, taker: Address, id: u32) -> Result<(),WorldError> { market::accept_barter(&env,&taker,id) }
     pub fn cancel_barter(env: Env, maker: Address, id: u32) -> Result<(),WorldError> { market::cancel_barter(&env,&maker,id) }
     pub fn expire_barter(env: Env, id: u32) -> Result<(),WorldError> { market::expire_barter(&env,id) }
-    pub fn equipment_recipe(env:Env,kind:Symbol)->Option<EquipmentRecipe>{equipment::recipe(&env,&kind)}
     pub fn craft_equipment(env:Env,owner:Address,slot:u32,kind:Symbol)->Result<(),WorldError>{equipment::start(&env,&owner,slot,kind).map(|_| ())}
     pub fn finish_equipment(env:Env,owner:Address,slot:u32)->Result<u32,WorldError>{equipment::finish(&env,&owner,slot)}
     pub fn repair_equipment(env:Env,owner:Address,id:u32)->Result<u32,WorldError>{equipment::repair(&env,&owner,id)}
@@ -132,7 +126,6 @@ impl World {
     pub fn expand_facility(env:Env,owner:Address)->Result<u32,WorldError>{estate::facility(&env,&owner)}
     pub fn cafe_open(env:Env,owner:Address,open:bool)->Result<(),WorldError>{cafe::open(&env,&owner,open)}
     pub fn cafe_menu(env:Env,owner:Address,item:Symbol,price:u32)->Result<(),WorldError>{cafe::menu(&env,&owner,item,price)}
-    pub fn cafe_price_cap(env:Env,item:Symbol)->u32{cafe::cap(&env,&item)}
     pub fn cafe_buy(env:Env,buyer:Address,chef:Address,item:Symbol,price:u32)->Result<(),WorldError>{cafe::buy(&env,&buyer,&chef,item,price)}
     pub fn cafe_queue(env:Env,owner:Address,item:Symbol,price:u32)->Result<u32,WorldError>{cafe::queue(&env,&owner,item,price)}
     pub fn cafe_serve(env:Env,owner:Address,id:u32)->Result<(),WorldError>{cafe::serve(&env,&owner,id)}
@@ -162,8 +155,6 @@ impl World {
     pub fn referral(env:Env,owner:Address)->Option<Referral>{social::referral(&env,&owner)}
     pub fn referral_history(env:Env,owner:Address,cursor:u32,limit:u32)->Result<ReferralPage,WorldError>{social::history(&env,&owner,cursor,limit)}
     pub fn wardrobe(env:Env,owner:Address)->Wardrobe{social::wardrobe(&env,&owner)}
-    pub fn cosmetic_pack(env:Env,pack:Symbol)->Option<CosmeticPack>{social::pack(&env,&pack)}
-    pub fn cosmetic_slot(env:Env,kind:Symbol)->Option<u32>{social::slot(&env,&kind)}
     pub fn equip_cosmetic(env:Env,owner:Address,id:u32)->Result<(),WorldError>{social::equip(&env,&owner,id)}
     pub fn unequip_cosmetic(env:Env,owner:Address,slot:u32)->Result<(),WorldError>{social::unequip(&env,&owner,slot)}
     pub fn reset_wardrobe(env:Env,owner:Address)->Result<(),WorldError>{social::reset(&env,&owner)}
@@ -174,14 +165,10 @@ impl World {
     pub fn claim_daily(env:Env,owner:Address,day:u64)->Result<u32,WorldError>{daily::claim(&env,&owner,day)}
     pub fn rules_contract(env:Env)->Address{rules::address(&env)}
     pub fn ranking_contract(env:Env)->Address{ranking::address(&env)}
-    pub fn leaderboard(env:Env,category:Symbol,period:u64,offset:u32,limit:u32)->Result<Vec<RankRow>,WorldError>{ranking::page(&env,&category,period,offset,limit)}
     pub fn rank_position(env:Env,owner:Address,category:Symbol,period:u64)->Option<RankPosition>{ranking::position(&env,&owner,&category,period)}
     pub fn referral_evidence(env:Env,owner:Address)->Option<ReferralEvidence>{social::evidence(&env,&owner)}
     pub fn settlement_contract(env:Env)->Address{staking::address(&env)}
     pub fn stake_grow(env:Env,owner:Address,amount:i128)->Result<StakePosition,WorldError>{staking::stake(&env,&owner,amount)}
-    pub fn unstake_grow(env:Env,owner:Address,amount:i128,unlock:u64)->Result<(),WorldError>{staking::unstake(&env,&owner,amount,unlock)}
-    pub fn stake_position(env:Env,owner:Address)->Option<StakePosition>{staking::position(&env,&owner)}
-    pub fn stake_custody(env:Env)->Option<StakeCustody>{staking::custody(&env)}
     pub fn finish_fence(env:Env,owner:Address,slot:u32)->Result<u32,WorldError>{fixtures::finish_fence(&env,&owner,slot)}
     pub fn install_fence(env:Env,owner:Address,id:u32,slot:u32)->Result<(),WorldError>{fixtures::fence(&env,&owner,id,slot,true)}
     pub fn remove_fence(env:Env,owner:Address,id:u32,slot:u32)->Result<(),WorldError>{fixtures::fence(&env,&owner,id,slot,false)}
@@ -195,8 +182,6 @@ impl World {
     pub fn qualify_referral(env:Env,owner:Address)->Result<(),WorldError>{social::qualify(&env,&owner)}
     pub fn referral_rewards(env:Env,owner:Address)->ReferralRewards{social::rewards(&env,&owner)}
     pub fn claim_referral_cosmetic(env:Env,owner:Address,kind:Symbol)->Result<u32,WorldError>{social::claim_cosmetic(&env,&owner,kind)}
-    pub fn finalize_rank(env:Env,category:Symbol,week:u64)->Result<Option<RankRow>,WorldError>{ranking::finalize(&env,&category,week)}
-    pub fn rank_wins(env:Env,owner:Address,category:Symbol)->u32{ranking::wins(&env,&owner,&category)}
     pub fn set_repair_price(env:Env,owner:Address,price:u32)->Result<(),WorldError>{equipment::set_price(&env,&owner,price)}
     pub fn repair_quote(env:Env,maker:Address,id:u32)->Option<RepairQuote>{equipment::quote(&env,&maker,id)}
     pub fn buy_repair(env:Env,owner:Address,maker:Address,id:u32,price:u32,nonce:u32,uses:u32)->Result<u32,WorldError>{equipment::buy_repair(&env,&owner,&maker,id,price,nonce,uses)}
@@ -218,16 +203,12 @@ impl World {
             && started.checked_add(t.warmup_seconds).is_some_and(|warmup| now >= warmup)
             && now < unlock
     }
-    pub fn conversion_enabled(env:Env) -> bool { staking::conversion_allowed(&env) }
-    pub fn conversion_state(env:Env)->ConversionState{conversion::state(&env)}
     pub fn conversion_quote(env:Env,owner:Address,coins:u32)->Option<ConversionQuote>{conversion::quote(&env,&owner,coins)}
-    pub fn fund_conversion(env:Env,sponsor:Address,amount:i128)->Result<(),WorldError>{conversion::fund(&env,&sponsor,amount)}
     pub fn convert_coin(env:Env,owner:Address,coins:u32,expected:i128,nonce:u64)->Result<i128,WorldError>{conversion::convert(&env,&owner,coins,expected,nonce)}
     pub fn stake_daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::stake_allocation(&env,day)}
     pub fn stake_daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::stake_entry(&env,&owner,day)}
     pub fn claim_stake_daily(env:Env,owner:Address,day:u64)->Result<u32,WorldError>{daily::claim_stake(&env,&owner,day)}
     pub fn paid_checkout_enabled(env:Env) -> bool { staking::treasury(&env).is_some() }
-    pub fn pack_treasury(env:Env)->Option<Address>{staking::treasury(&env)}
     pub fn list_grow_nft(env:Env,owner:Address,id:u32,amount:i128,ttl:u64)->Result<u32,WorldError>{assets::list_grow(&env,&owner,id,amount,ttl)}
     pub fn buy_grow_nft(env:Env,buyer:Address,id:u32,nonce:u32,amount:i128)->Result<(),WorldError>{assets::buy_grow(&env,&buyer,id,nonce,amount)}
     pub fn buy_cosmetic_pack(env:Env,buyer:Address,pack:Symbol,version:u32,amount:i128)->Result<(),WorldError>{checkout::cosmetic(&env,&buyer,pack,version,amount)}

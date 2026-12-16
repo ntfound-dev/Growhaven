@@ -63,8 +63,6 @@ fn valid_item(e:&Env,item:&Symbol)->bool{
     names.iter().any(|name|*item==Symbol::new(e,name))||recipe(e,item).is_some()
 }
 
-pub fn order(e:&Env,id:u32)->Option<Order>{client(e).order(&id)}
-pub fn barter(e:&Env,id:u32)->Option<Barter>{client(e).barter(&id)}
 pub fn create_order(e:&Env,buyer:&Address,item:Symbol,n:u32,reward:u32,ttl:u64,workshop:bool)->Result<u32,WorldError>{
     let mut p=active(e,buyer,None)?;
     if !valid_item(e,&item){return Err(WorldError::InvalidItem);}

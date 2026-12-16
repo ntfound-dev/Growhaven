@@ -44,9 +44,6 @@ pub(crate) fn sync(e:&Env,o:&Address,p:&Player){
     if p.activity.week==week&&p.activity.weekly>0{push(e,&mut scores,category,week,i64::from(p.activity.weekly));}
     RankClient::new(e,&address(e)).sync(o,&p.id,&scores);
 }
-pub fn page(e:&Env,c:&Symbol,p:u64,offset:u32,limit:u32)->Result<Vec<RankRow>,WorldError>{
-    Ok(RankClient::new(e,&address(e)).page(c,&p,&offset,&limit))
-}
 pub fn position(e:&Env,o:&Address,c:&Symbol,p:u64)->Option<RankPosition>{
     let id=player::read(e,o)?.id;RankClient::new(e,&address(e)).position(o,&id,c,&p)
 }
@@ -71,5 +68,3 @@ pub(crate) fn community(e:&Env,a:&mut Player,b:&mut Player){
     a.rank_activity.peers.push_back(b.id);b.rank_activity.peers.push_back(a.id);
 }
 
-pub fn wins(e:&Env,o:&Address,c:&Symbol)->u32{RankClient::new(e,&address(e)).wins(o,c)}
-pub fn finalize(e:&Env,c:&Symbol,w:u64)->Result<Option<RankRow>,WorldError>{Ok(RankClient::new(e,&address(e)).finalize(c,&w))}

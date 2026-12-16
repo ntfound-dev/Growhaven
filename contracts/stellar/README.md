@@ -51,3 +51,5 @@ The testnet limit was verified at ledger 6275595 (protocol 30): 131,072 bytes pe
 
 ## Latest size audit
 See [SIZE_AUDIT.md](SIZE_AUDIT.md) for CI #40 evidence, exact section breakdown, aggregate state and authorization findings, and the staged ABI/production engine strategy. World 149,360 bytes, 47 native tests pass; deployment size gate still fails. No more speculative storage-only splits.
+
+See [ABI.md](ABI.md) for the current pre-deployment module routing map. Stellar route resolver is separate from Gno; real transport integration remains pending.

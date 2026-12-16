@@ -13,7 +13,6 @@ pub fn quote(e:&Env,o:&Address,coins:u32)->Option<ConversionQuote>{
     let p=player::read(e,o)?;if p.property_id==0||p.coin<coins{return None;}
     staking::client(e).quote(o,&coins)
 }
-pub fn fund(e:&Env,o:&Address,n:i128)->Result<(),WorldError>{o.require_auth();staking::client(e).fund(o,&n);Ok(())}
 pub fn convert(e:&Env,o:&Address,coins:u32,expected:i128,seq:u64)->Result<i128,WorldError>{
     let mut p=active(e,o,None)?;
     let q=quote(e,o,coins).ok_or(WorldError::Unavailable)?;

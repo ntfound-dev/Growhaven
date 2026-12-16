@@ -97,6 +97,7 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
             let uses=p.tool_charges.get(a.kind.clone()).ok_or(WorldError::Unavailable)?;
             p.tool_nfts.remove(a.kind.clone());p.tool_charges.remove(a.kind.clone());
             q.tool_nfts.set(a.kind.clone(),id);q.tool_charges.set(a.kind,uses);
+            crate::equipment::bump_nonce(e,id)?;
         }
         AssetClass::Animal=>{
             if q.role!=RoleState::Selected(Role::Rancher){return Err(WorldError::WrongRole);}

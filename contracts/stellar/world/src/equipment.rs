@@ -13,7 +13,8 @@ pub(crate) fn role(e:&Env,kind:&Symbol)->Option<Role>{
     for (names,role) in [
         (&["hoe","sickle","wateringCan","sprayer","irrigationKit"][..],Role::Farmer),
         (&["milkBucket","eggBasket","manureShovel","beeSmoker","honeyExtractor"][..],Role::Rancher),
-        (&["chefKnife","cookingPot","oven","blender","coffeeMachine"][..],Role::Chef)
+        (&["chefKnife","cookingPot","oven","blender","coffeeMachine"][..],Role::Chef),
+        (&["hammer","saw","anvil"][..],Role::Craftsman)
     ]{if names.iter().any(|n|*kind==sym(e,n)){return Some(role);}}None
 }
 pub(crate) fn max_uses(e:&Env,kind:&Symbol)->Option<u32>{
@@ -94,7 +95,7 @@ fn nonce(e:&Env,id:u32)->u32{
     if v.is_some(){let t=518400u32.min(e.storage().max_ttl());if t>1{e.storage().persistent().extend_ttl(&k,t/2,t);}}
     v.unwrap_or(0)
 }
-fn bump_nonce(e:&Env,id:u32)->Result<(),WorldError>{
+pub(crate) fn bump_nonce(e:&Env,id:u32)->Result<(),WorldError>{
     let n=nonce(e,id).checked_add(1).filter(|v|*v<=player::MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
     let k=Key::RepairSequence(id);e.storage().persistent().set(&k,&n);let t=518400u32.min(e.storage().max_ttl());if t>1{e.storage().persistent().extend_ttl(&k,t/2,t);}Ok(())
 }

@@ -691,3 +691,51 @@ fn paid_repair_and_cafe_dining_conserve_coin(){
     assert!(c.try_cafe_dine(&a,&d,&bread,&5).is_err());
     assert_eq!(c.coin_outstanding(),60);
 }
+
+#[test]
+fn authorization_regression_market_and_equipment(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.ledger().set_timestamp(1000);e.mock_all_auths();
+    let id=e.register(World,(StakeConfig::Disabled,ReviewConfig::Disabled));let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);
+    c.create_character(&a,&String::from_str(&e,"AuditFarmer"),&Gender::Female);c.start_profession(&a,&Role::Farmer);
+    c.create_character(&b,&String::from_str(&e,"AuditCraft"),&Gender::Male);c.start_profession(&b,&Role::Craftsman);
+    let tool=c.player(&a).unwrap().tool_nfts.get(Symbol::new(&e,"hoe")).unwrap();
+    c.set_repair_price(&b,&3);
+    let q=c.repair_quote(&b,&tool).unwrap();
+    let order=c.create_order(&a,&Symbol::new(&e,"parts"),&1,&2,&60,&false);
+    let before_a=c.player(&a);let before_b=c.player(&b);
+    e.set_auths(&[]);
+    assert!(c.try_start_profession(&a,&Role::Chef).is_err());
+    assert!(c.try_npc_buy(&a,&Symbol::new(&e,"seed"),&1,&4).is_err());
+    assert!(c.try_crop_action(&a,&CropAction::Plant,&Symbol::new(&e,"wheat")).is_err());
+    assert!(c.try_transfer(&a,&b,&tool).is_err());
+    assert!(c.try_list_nft(&a,&tool,&3,&60).is_err());
+    assert!(c.try_cancel_order(&a,&order).is_err());
+    assert!(c.try_accept_order(&b,&order).is_err());
+    assert!(c.try_set_repair_price(&b,&0).is_err());
+    assert!(c.try_buy_repair(&a,&b,&tool,&q.price,&q.nonce,&q.uses).is_err());
+    assert_eq!(c.player(&a),before_a);assert_eq!(c.player(&b),before_b);
+    assert_eq!(c.owner_of(&tool),a);assert_eq!(c.coin_outstanding(),40);
+    e.ledger().set_timestamp(1060);
+    c.expire_order(&order); // permissionless expiry, fixed refund recipient
+    assert_eq!(c.player(&a).unwrap().coin,20);assert_eq!(c.player(&a).unwrap().locked_coin,0);
+}
+#[test]
+fn workshop_tool_repair_and_transfer_nonce(){
+    use soroban_sdk::testutils::Address as _;
+    let e=Env::default();e.mock_all_auths();
+    let id=e.register(World,(StakeConfig::Disabled,ReviewConfig::Disabled));let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);
+    c.create_character(&a,&String::from_str(&e,"AuditMaker"),&Gender::Female);c.start_profession(&a,&Role::Craftsman);
+    c.create_character(&b,&String::from_str(&e,"AuditFarmer"),&Gender::Male);c.start_profession(&b,&Role::Farmer);
+    let hammer=Symbol::new(&e,"hammer");let h=c.player(&a).unwrap().tool_nfts.get(hammer.clone()).unwrap();
+    assert_eq!(c.repair_equipment(&a,&h),20);assert!(c.equipment_recipe(&hammer).is_none());
+    let hoe=c.player(&b).unwrap().tool_nfts.get(Symbol::new(&e,"hoe")).unwrap();
+    c.set_repair_price(&a,&2);let old=c.repair_quote(&a,&hoe).unwrap();
+    c.transfer(&b,&a,&hoe);c.transfer(&a,&b,&hoe);
+    let fresh=c.repair_quote(&a,&hoe).unwrap();assert_eq!(fresh.nonce,old.nonce+2);
+    assert!(c.try_buy_repair(&b,&a,&hoe,&old.price,&old.nonce,&old.uses).is_err());
+    assert_eq!(c.buy_repair(&b,&a,&hoe,&fresh.price,&fresh.nonce,&fresh.uses),20);
+    assert_eq!(c.coin_outstanding(),40);
+}

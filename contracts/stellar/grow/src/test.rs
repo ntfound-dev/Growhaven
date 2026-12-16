@@ -98,3 +98,20 @@ fn airdrop_reserves_and_returns_only_unused_funds(){
     let p=c.pool_state(&Symbol::new(&e,"airdrop")).unwrap();assert_eq!((p.assigned,p.released),(100*UNIT,100*UNIT));
     assert_eq!(c.total_supply(),100_000_000*UNIT);
 }
+
+#[test]
+fn reserve_authorities_and_claims_require_auth(){
+    let e=Env::default();e.ledger().set_timestamp(100);e.mock_all_auths();
+    let admin=Address::generate(&e);let registrar=Address::generate(&e);let buyer=Address::generate(&e);
+    let id=e.register(GrowToken,(admin,registrar,1000u64));let c=GrowTokenClient::new(&e,&id);
+    let pool=Symbol::new(&e,"public_presale");c.register_grant(&pool,&buyer,&(1000*UNIT));
+    e.set_auths(&[]);
+    assert!(c.try_register_grant(&pool,&Address::generate(&e),&UNIT).is_err());
+    assert!(c.try_open_investor_round(&1,&200,&300).is_err());
+    assert!(c.try_create_airdrop(&0,&UNIT,&UNIT,&1000,&2000,&soroban_sdk::BytesN::from_array(&e,&[3;32])).is_err());
+    e.ledger().set_timestamp(1000);
+    assert!(c.try_claim_grant(&pool,&buyer).is_err());
+    assert!(c.try_transfer(&id,&buyer,&UNIT).is_err());
+    assert_eq!(c.balance(&id),100_000_000*UNIT);
+    assert_eq!(c.pool_state(&pool).unwrap().released,0);
+}

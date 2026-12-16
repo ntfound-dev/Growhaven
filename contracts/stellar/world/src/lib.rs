@@ -102,7 +102,7 @@ pub struct World;
 
 #[contractimpl]
 impl World {
-    pub fn __constructor(env: Env, stake:StakeConfig, review:ReviewConfig) { assets::initialize(&env); staking::initialize(&env,stake); social::initialize_review(&env,review); }
+    pub fn __constructor(env: Env, stake:StakeConfig, review:ReviewConfig, rank:Address) { ranking::initialize(&env,rank); assets::initialize(&env); staking::initialize(&env,stake); social::initialize_review(&env,review); }
     pub fn asset(env: Env, token_id: u32) -> Option<AssetInfo> { assets::info(&env, token_id) }
     pub fn nft_listing(env: Env, token_id:u32)->Option<Listing>{assets::listing(&env,token_id)}
     pub fn list_nft(env: Env, owner:Address, token_id:u32, price:u32, ttl:u64)->Result<u32,WorldError>{assets::list(&env,&owner,token_id,price,ttl)}
@@ -188,6 +188,7 @@ impl World {
     pub fn daily_allocation(env:Env,day:u64)->Option<DailyAllocation>{daily::allocation(&env,day)}
     pub fn daily_entry(env:Env,owner:Address,day:u64)->Option<DailyEntry>{daily::entry(&env,&owner,day)}
     pub fn claim_daily(env:Env,owner:Address,day:u64)->Result<u32,WorldError>{daily::claim(&env,&owner,day)}
+    pub fn ranking_contract(env:Env)->Address{ranking::address(&env)}
     pub fn leaderboard(env:Env,category:Symbol,period:u64,offset:u32,limit:u32)->Result<Vec<RankRow>,WorldError>{ranking::page(&env,&category,period,offset,limit)}
     pub fn rank_position(env:Env,owner:Address,category:Symbol,period:u64)->Option<RankPosition>{ranking::position(&env,&owner,&category,period)}
     pub fn referral_evidence(env:Env,owner:Address)->Option<ReferralEvidence>{social::evidence(&env,&owner)}

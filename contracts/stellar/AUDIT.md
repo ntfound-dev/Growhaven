@@ -40,3 +40,6 @@ CI 49730098927: 42/42 tests, optimized GROW 36,979 bytes, World 165,609 bytes (3
 
 ## Stage six — modularization decision
 CI 49730749364 failed with four E0609 assertions after the mutation-return ABI change; fixed all four assertions to read authoritative state after the write, preserving tests. Latest verified optimized artifact remains eb8cd2f (World 165,609 bytes). Dependency review in ARCHITECTURE.md identifies Ranking as first extraction candidate if the slim ABI still exceeds the size gate; keep shared productive state and Coin/escrow atomic in World. No speculative split, no feature removed. New CI pending.
+
+## Stage seven — Ranking contract extraction
+Verified pre-split CI 49731795697: 42/42, optimized World 163,949 bytes; TGROW 36,979. Separate AVL and rank finalization with immutable World binding, World-only write auth, bounded score batches and existing read facade. Move AVL stress test into Ranking, update World fixtures, add direct unauthorized-write tests. Retain all existing tests. CI now checks three optimized WASMs. No deployment or size-pass claim until verified. See ARCHITECTURE.md.

@@ -1,5 +1,5 @@
 [workspace]
-members = ["grow", "world"]
+members = ["grow", "world", "ranking"]
 resolver = "2"
 
 [workspace.package]

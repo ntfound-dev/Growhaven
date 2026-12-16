@@ -117,7 +117,7 @@ mod allocation_tests{
     #[test]
     fn positive_stake_recycling_and_day_checkpoint(){
         let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
-        let id=e.register(crate::World,(crate::StakeConfig::Disabled,crate::ReviewConfig::Disabled));
+        let id=crate::test::register_world(&e,crate::StakeConfig::Disabled,crate::ReviewConfig::Disabled);
         let c=crate::WorldClient::new(&e,&id);let a=Address::generate(&e);let b=Address::generate(&e);
         for (o,name) in [(&a,"RewardAuditA"),(&b,"RewardAuditB")]{
             c.create_character(o,&soroban_sdk::String::from_str(&e,name),&crate::Gender::Female);

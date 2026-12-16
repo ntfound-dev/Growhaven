@@ -34,6 +34,10 @@ pub struct Player {
     pub tool_nfts: Map<Symbol,u32>,
     pub animal_nfts: Map<u32,u32>,
     pub coin: u32,
+    pub warehouse: u32,
+    pub facility_slots: u32,
+    pub expansions: Map<u32,u32>,
+    pub cafe: crate::cafe::Cafe,
     pub locked_coin: u32,
     pub order_reserved: u32,
     pub barter_locked: u32,
@@ -162,6 +166,7 @@ pub fn create(e: &Env, owner: &Address, username: String, gender: Gender) -> Res
     let character_nft = assets::mint(e, owner, AssetClass::Character, Symbol::new(e,"character"))?;
     let p = Player {
         id, username, gender, role: RoleState::Unselected, starter: StarterState::Unclaimed, property_id: 0, coin: 0,
+        warehouse: 48, facility_slots: 0, expansions: Map::new(e), cafe: crate::cafe::Cafe::new(e),
         character_nft, property_nft: 0, tool_nfts: Map::new(e), animal_nfts: Map::new(e),
         locked_coin: 0, order_reserved: 0, barter_locked: 0, open_orders: 0, accepted_orders: 0, open_barters: 0,
         inventory: Map::new(e), tool_charges: Map::new(e),
@@ -199,6 +204,7 @@ pub fn start(e: &Env, owner: &Address, role: Role) -> Result<Player, WorldError>
     let next_issued = issued(e).checked_add(20).ok_or(WorldError::Arithmetic)?;
     let terms = starter(e, role.clone());
     p.role = RoleState::Selected(role.clone());
+    p.facility_slots=terms.slots;
     p.property_id = property;
     p.coin = 20;
     p.water = 6;
@@ -256,10 +262,12 @@ pub(crate) fn consume(p: &mut Player, item: Symbol, n: u32) -> Result<(), WorldE
 pub(crate) fn check_capacity(p:&Player,n:u32)->Result<(),WorldError>{
     let used=p.inventory.iter().try_fold(0u32,|acc,(_,qty)|acc.checked_add(qty)).ok_or(WorldError::Arithmetic)?;
     let total=used.checked_add(p.order_reserved).and_then(|v|v.checked_add(p.barter_locked)).and_then(|v|v.checked_add(n)).ok_or(WorldError::Arithmetic)?;
-    if total>48{return Err(WorldError::WarehouseFull);}Ok(())
+    if total>p.warehouse{return Err(WorldError::WarehouseFull);}Ok(())
 }
 pub(crate) fn credit_coin(p:&mut Player,n:u32)->Result<(),WorldError>{
     let next=p.coin.checked_add(n).ok_or(WorldError::Arithmetic)?;
     if next.checked_add(p.locked_coin).filter(|v|*v<=MAX_BALANCE).is_none(){return Err(WorldError::Arithmetic);}
     p.coin=next;Ok(())
 }
+
+pub(crate) fn farm_count(e:&Env)->u32{get(e,&Key::PropertyCount).unwrap_or(0)}

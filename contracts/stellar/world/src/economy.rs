@@ -30,7 +30,7 @@ pub fn quote(e: &Env, item: &Symbol) -> (u32,u32) {
     for (name,buy,sell) in rows { if *item==Symbol::new(e,name) { return (*buy,*sell); } }
     (0,0)
 }
-fn reset(p:&mut Player,now:u64){
+pub(crate) fn reset(p:&mut Player,now:u64){
     let day=now/86_400;
     if p.npc_day!=day { p.npc_day=day;p.npc_bought=0;p.npc_sold=0;p.npc_earned=0;p.fertilizer_bought=0; }
 }

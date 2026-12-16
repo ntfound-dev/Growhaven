@@ -277,3 +277,33 @@ fn craftsman_equipment_mint_sale_and_repair(){
     assert_eq!(c.player(&d).unwrap().tool_charges.get(hoe),Some(20));
     assert_eq!(c.coin_outstanding(),60);
 }
+
+#[test]
+fn cafe_queue_and_expansion_preserve_economy(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=e.register(World,());let c=WorldClient::new(&e,&id);
+    let chef=Address::generate(&e);let buyer=Address::generate(&e);
+    for (a,name,role) in [(&chef,"CafeChef",Role::Chef),(&buyer,"CafeBuyer",Role::Farmer)]{
+        c.create_character(a,&String::from_str(&e,name),&Gender::Female);c.start_profession(a,&role);
+    }
+    let bread=Symbol::new(&e,"bread");let eggs=Symbol::new(&e,"eggs");
+    c.start_job(&chef,&0,&bread);c.start_job(&chef,&1,&bread);c.start_job(&chef,&2,&bread);
+    e.ledger().set_timestamp(1100);for slot in 0..3{c.collect_job(&chef,&slot);}
+    c.cafe_menu(&chef,&bread,&30);c.cafe_open(&chef,&true);
+    let ticket=c.cafe_queue(&chef,&bread,&30);
+    assert!(c.try_cafe_serve(&chef,&ticket).is_err());
+    e.ledger().set_timestamp(1115);c.cafe_serve(&chef,&ticket);
+    assert!(c.try_cafe_serve(&chef,&ticket).is_err());
+    assert_eq!(c.player(&chef).unwrap().npc_earned,30);
+    c.cafe_menu(&chef,&bread,&10);c.cafe_buy(&buyer,&chef,&bread,&10);
+    assert_eq!(c.coin_outstanding(),70);assert_eq!(c.player(&buyer).unwrap().coin,10);
+    assert_eq!(c.player(&chef).unwrap().coin,60);
+    let expansion=c.expand_facility(&chef);
+    assert_eq!(c.owner_of(&expansion),chef);assert_eq!(c.player(&chef).unwrap().facility_slots,4);
+    assert!(c.try_transfer(&chef,&buyer,&expansion).is_err());
+    c.npc_sell(&chef,&eggs,&3,&13);
+    assert_eq!(c.upgrade_warehouse(&chef),72);
+    assert_eq!(c.player(&chef).unwrap().npc_earned,69);
+    assert_eq!(c.coin_issued(),109);assert_eq!(c.coin_spent(),90);assert_eq!(c.coin_outstanding(),19);
+}

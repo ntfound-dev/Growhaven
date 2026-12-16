@@ -163,7 +163,7 @@ pub fn recipe(e: &Env, item: &Symbol) -> Option<Recipe> {
 pub fn start_job(e:&Env,owner:&Address,slot:u32,item:Symbol)->Result<Player,WorldError>{
     let r=recipe(e,&item).ok_or(WorldError::InvalidItem)?;
     let mut p=active(e,owner,Some(r.role))?;
-    if slot>=3||p.jobs.contains_key(slot){return Err(WorldError::Unavailable);}
+    if slot>=p.facility_slots||p.jobs.contains_key(slot){return Err(WorldError::Unavailable);}
     for good in r.inputs.iter(){consume(&mut p,good.item,good.quantity)?;}
     let mut seconds=duration(&p,r.seconds);
     if use_symbol_tool(e,&mut p,r.tool){seconds=seconds.saturating_sub(5).max(10);}

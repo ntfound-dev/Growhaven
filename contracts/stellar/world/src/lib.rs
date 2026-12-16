@@ -66,6 +66,9 @@ mod economy;
 mod market;
 mod assets;
 mod equipment;
+mod cafe;
+mod estate;
+pub use cafe::{Cafe, CafeTicket};
 pub use equipment::EquipmentRecipe;
 pub use assets::{AssetClass, AssetInfo, Listing};
 pub use market::{Order, Barter, MarketStatus, SellerState};
@@ -126,6 +129,15 @@ impl World {
     pub fn craft_equipment(env:Env,owner:Address,slot:u32,kind:Symbol)->Result<Player,WorldError>{equipment::start(&env,&owner,slot,kind)}
     pub fn finish_equipment(env:Env,owner:Address,slot:u32)->Result<u32,WorldError>{equipment::finish(&env,&owner,slot)}
     pub fn repair_equipment(env:Env,owner:Address,id:u32)->Result<u32,WorldError>{equipment::repair(&env,&owner,id)}
+    pub fn upgrade_warehouse(env:Env,owner:Address)->Result<u32,WorldError>{estate::warehouse(&env,&owner)}
+    pub fn expand_facility(env:Env,owner:Address)->Result<u32,WorldError>{estate::facility(&env,&owner)}
+    pub fn cafe_open(env:Env,owner:Address,open:bool)->Result<(),WorldError>{cafe::open(&env,&owner,open)}
+    pub fn cafe_menu(env:Env,owner:Address,item:Symbol,price:u32)->Result<(),WorldError>{cafe::menu(&env,&owner,item,price)}
+    pub fn cafe_price_cap(env:Env,item:Symbol)->u32{cafe::cap(&env,&item)}
+    pub fn cafe_buy(env:Env,buyer:Address,chef:Address,item:Symbol,price:u32)->Result<(),WorldError>{cafe::buy(&env,&buyer,&chef,item,price)}
+    pub fn cafe_queue(env:Env,owner:Address,item:Symbol,price:u32)->Result<u32,WorldError>{cafe::queue(&env,&owner,item,price)}
+    pub fn cafe_serve(env:Env,owner:Address,id:u32)->Result<(),WorldError>{cafe::serve(&env,&owner,id)}
+    pub fn cafe_cancel(env:Env,owner:Address,id:u32)->Result<(),WorldError>{cafe::cancel(&env,&owner,id)}
     pub fn initial_coin() -> u32 { 20 }
     pub fn npc_remaining(earned: u32) -> u32 { 240u32.saturating_sub(earned) }
     pub fn fertilizer_limit(role: Role) -> u32 { if role == Role::Farmer {4} else {0} }

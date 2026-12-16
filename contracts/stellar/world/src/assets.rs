@@ -40,7 +40,7 @@ pub(crate) fn mint(e:&Env,owner:&Address,class:AssetClass,kind:Symbol)->Result<u
     Base::mint(e,owner,id);
     e.storage().persistent().set(&key,&id);touch(e,&key);
     let k=AssetKey::AssetInfo(id);
-    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal|AssetClass::Fence|AssetClass::Lamp)||(class==AssetClass::Cosmetic&&kind!=Symbol::new(e,"founderBadge"));
+    let transferable=matches!(class,AssetClass::Tool|AssetClass::Animal|AssetClass::Fence|AssetClass::Lamp|AssetClass::Hive|AssetClass::Colony)||(class==AssetClass::Property&&["land","Chef","Craftsman","coopExpansion","barnExpansion","apiaryLand"].iter().any(|n|kind==Symbol::new(e,n)))||(class==AssetClass::Cosmetic&&kind!=Symbol::new(e,"founderBadge"));
     let grade=if matches!(class,AssetClass::Animal|AssetClass::Colony)||(class==AssetClass::Property&&["land","Chef","Craftsman"].iter().any(|n|kind==Symbol::new(e,n))){1+(id-1)%3}else{0};
     e.storage().persistent().set(&k,&AssetInfo{class,kind,transferable,grade});touch(e,&k);
     Ok(id)
@@ -74,6 +74,9 @@ fn idle_asset(e:&Env,p:&Player,id:u32,a:&AssetInfo)->Result<(),WorldError>{
         AssetClass::Cosmetic=>crate::social::idle(e,id)?,
         AssetClass::Fence=>{if p.fences.get(id)!=Some(0){return Err(WorldError::Unavailable);}}
         AssetClass::Lamp=>crate::fixtures::idle_lamp(e,id)?,
+        AssetClass::Property=>crate::estate::idle(e,p,id,&a.kind)?,
+        AssetClass::Hive=>{if p.apiary.hives.get(id)!=Some(0){return Err(WorldError::Unavailable);}}
+        AssetClass::Colony=>{let c=p.apiary.colonies.get(id).ok_or(WorldError::Unavailable)?;if c.hive!=0||c.ready!=0||c.wax_ready{return Err(WorldError::Unavailable);}}
         _=>return Err(WorldError::Unavailable),
     }Ok(())
 }
@@ -105,6 +108,9 @@ fn relocate(e:&Env,from:&Address,to:&Address,id:u32,p:&mut Player,q:&mut Player)
         AssetClass::Cosmetic=>return crate::social::transfer(e,from,to,id),
         AssetClass::Fence=>{if q.fences.len()>=24||q.fences.contains_key(id){return Err(WorldError::Unavailable);}p.fences.remove(id);q.fences.set(id,0);}
         AssetClass::Lamp=>crate::fixtures::move_lamp(e,from,to,id,q)?,
+        AssetClass::Property=>crate::estate::relocate(e,p,q,id,&a.kind)?,
+        AssetClass::Hive=>{if q.apiary.hives.len()>=crate::ranch::capacity(e,q,&Symbol::new(e,"beeColony")){return Err(WorldError::Unavailable);}p.apiary.hives.remove(id);q.apiary.hives.set(id,0);}
+        AssetClass::Colony=>{if q.apiary.colonies.len()>=crate::ranch::capacity(e,q,&Symbol::new(e,"beeColony")){return Err(WorldError::Unavailable);}let c=p.apiary.colonies.get(id).ok_or(WorldError::Unavailable)?;p.apiary.colonies.remove(id);q.apiary.colonies.set(id,c);}
         _=>return Err(WorldError::Unavailable),
     }
     Base::update(e,Some(from),Some(to),id);emit_transfer(e,from,to,id);Ok(())

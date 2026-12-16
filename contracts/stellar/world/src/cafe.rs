@@ -82,8 +82,8 @@ pub fn queue(e:&Env,owner:&Address,item:Symbol,price:u32)->Result<u32,WorldError
     quote(&p,&item,price)?;reset(&mut p,t);check_budget(e,&p,&budget(e,t),&item,price)?;
     if t<p.cafe.next_arrival{return Err(WorldError::Cooldown);}
     let count=p.cafe.tickets.iter().filter(|(_,q)|q.until>t).count() as u32;
-    if count>=p.facility_slots*2||p.cafe.tickets.iter().any(|(_,q)|q.until>t&&!q.served&&q.item==item){return Err(WorldError::Unavailable);}
-    let slot=(0..p.facility_slots*2).find(|i|p.cafe.tickets.get(*i).is_none_or(|q|q.until<=t)).ok_or(WorldError::Unavailable)?;
+    if count>=crate::estate::facility_usable(e,&p)*2||p.cafe.tickets.iter().any(|(_,q)|q.until>t&&!q.served&&q.item==item){return Err(WorldError::Unavailable);}
+    let slot=(0..crate::estate::facility_usable(e,&p)*2).find(|i|p.cafe.tickets.get(*i).is_none_or(|q|q.until<=t)).ok_or(WorldError::Unavailable)?;
     let id=p.cafe.sequence.checked_add(1).filter(|v|*v<=player::MAX_BALANCE).ok_or(WorldError::Arithmetic)?;
     p.cafe.sequence=id;p.cafe.next_arrival=time(t,30)?;
     p.cafe.tickets.set(slot,CafeTicket{id,item,price,ready:time(t,15)?,until:time(t,600)?,served:false});

@@ -51,11 +51,12 @@ pub fn buy_colony(e:&Env,o:&Address)->Result<u32,WorldError>{
 }
 fn owned(e:&Env,p:&Player,o:&Address,id:u32)->Result<Colony,WorldError>{
     assets::require_owner(e,id,o,AssetClass::Colony)?;
+    if assets::listed(e,id){return Err(WorldError::Unavailable);}
     p.apiary.colonies.get(id).ok_or(WorldError::Unavailable)
 }
 pub fn assign(e:&Env,o:&Address,id:u32,hive:u32)->Result<(),WorldError>{
     let mut p=active(e,o,Some(Role::Rancher))?;let mut c=owned(e,&p,o,id)?;
-    assets::require_owner(e,hive,o,AssetClass::Hive)?;
+    assets::require_owner(e,hive,o,AssetClass::Hive)?;if assets::listed(e,hive){return Err(WorldError::Unavailable);}
     if p.apiary.hives.get(hive)!=Some(0)||c.hive!=0||c.ready!=0||c.wax_ready{return Err(WorldError::Unavailable);}
     c.hive=hive;c.last_update=e.ledger().timestamp();p.apiary.hives.set(hive,id);p.apiary.colonies.set(id,c);save(e,o,&p);Ok(())
 }

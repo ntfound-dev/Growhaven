@@ -60,15 +60,15 @@ fn deliver(e:&Env,o:&Address,p:&mut Player,k:Symbol)->Result<(),WorldError>{
     if k==sym(e,"fence"){
         crate::fixtures::mint_fence(e,o,p)?;
     }else if k==sym(e,"land"){
-        let slot=1+p.land_nfts.len();if slot>=24{return Err(WorldError::Unavailable);}
+        let slot=1+p.land_nfts.len();if slot>=24||crate::estate::land_locked(e,p){return Err(WorldError::Unavailable);}
         let id=assets::mint(e,o,AssetClass::Property,k)?;p.land_nfts.set(slot,id);
     }else if k==sym(e,"Chef")||k==sym(e,"Craftsman"){
-        if p.facility_slots>=6{return Err(WorldError::Unavailable);}
+        if p.facility_slots>=6||crate::estate::facility_usable(e,p)!=p.facility_slots{return Err(WorldError::Unavailable);}
         let id=assets::mint(e,o,AssetClass::Property,k)?;p.expansions.set(p.facility_slots,id);p.facility_slots+=1;
     }else if k==sym(e,"barnExpansion")||k==sym(e,"coopExpansion")||k==sym(e,"apiaryLand"){
         let species=if k==sym(e,"barnExpansion"){sym(e,"cow")}else if k==sym(e,"coopExpansion"){sym(e,"hen")}else{sym(e,"beeColony")};
         let mut tier=p.ranch_tiers.get(species.clone()).unwrap_or(ranch::RanchTier{rights:Vec::new(e)});
-        if tier.rights.len()>=3{return Err(WorldError::Unavailable);}
+        if tier.rights.len()>=3||ranch::tier_locked(e,&tier){return Err(WorldError::Unavailable);}
         let id=assets::mint(e,o,AssetClass::Property,k)?;tier.rights.push_back(id);p.ranch_tiers.set(species,tier);
     }else if k==sym(e,"hen")||k==sym(e,"cow"){
         let slot=ranch::free_animal_slot(e,p,&k)?;

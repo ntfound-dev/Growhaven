@@ -49,7 +49,7 @@ pub fn recipe(e:&Env,kind:&Symbol)->Option<EquipmentRecipe>{
 pub fn start(e:&Env,owner:&Address,slot:u32,kind:Symbol)->Result<Player,WorldError>{
     let mut p=active(e,owner,Some(Role::Craftsman))?;
     let r=recipe(e,&kind).ok_or(WorldError::InvalidItem)?;
-    if slot>=p.facility_slots||p.jobs.contains_key(slot)||p.tool_nfts.contains_key(kind.clone())||p.jobs.iter().any(|(_,job)|job.item==kind){return Err(WorldError::Unavailable);}
+    if slot>=crate::estate::facility_usable(e,&p)||p.jobs.contains_key(slot)||p.tool_nfts.contains_key(kind.clone())||p.jobs.iter().any(|(_,job)|job.item==kind){return Err(WorldError::Unavailable);}
     for good in r.inputs.iter(){consume(&mut p,good.item,good.quantity)?;}
     let ready=e.ledger().timestamp().checked_add(assets::reduce(e,p.expansions.get(slot),production::duration(&p,r.seconds))).ok_or(WorldError::Arithmetic)?;
     p.jobs.set(slot,Job{item:kind,ready});production::work(&mut p);save(e,owner,&p);Ok(p)

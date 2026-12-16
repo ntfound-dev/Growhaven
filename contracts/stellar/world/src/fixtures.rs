@@ -37,9 +37,9 @@ pub(crate) fn mint_lamp(e:&Env,o:&Address,p:&Player)->Result<(),WorldError>{
 }
 fn valid(e:&Env,p:&Player,a:&Symbol,s:u32)->bool{
     match p.role{
-        RoleState::Selected(Role::Farmer)=>*a==sym(e,"plot")&&(s==0||p.land_nfts.contains_key(s)),
+        RoleState::Selected(Role::Farmer)=>*a==sym(e,"plot")&&(s==0||p.land_nfts.get(s).is_some_and(|id|!assets::listed(e,id))),
         RoleState::Selected(Role::Rancher)=>{let k=if *a==sym(e,"coop"){"hen"}else if *a==sym(e,"barn"){"cow"}else if *a==sym(e,"apiary"){"beeColony"}else{return false;};s<ranch::capacity(e,p,&sym(e,k))}
-        RoleState::Selected(Role::Chef)=>*a==sym(e,"kitchen")&&s<p.facility_slots,
+        RoleState::Selected(Role::Chef)=>*a==sym(e,"kitchen")&&s<crate::estate::facility_usable(e,p),
         RoleState::Selected(Role::Craftsman)=>*a==sym(e,"workshop")&&s<p.facility_slots,
         _=>false
     }

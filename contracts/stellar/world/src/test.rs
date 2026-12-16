@@ -326,7 +326,7 @@ fn apiary_nfts_and_species_capacity(){
     e.ledger().set_timestamp(1060);c.animal_action(&ranch,&0,&AnimalAction::Collect,&feed);
     c.npc_sell(&ranch,&Symbol::new(&e,"eggs"),&2,&13);
     let hive=c.buy_hive(&ranch);let colony=c.buy_colony(&ranch);assert_eq!(c.owner_of(&colony),ranch);
-    c.assign_colony(&ranch,&colony,&hive);c.apiary_water(&ranch,&2);
+    c.assign_colony(&ranch,&colony,&hive);assert!(c.try_list_nft(&ranch,&hive,&4,&60).is_err());assert!(c.try_list_nft(&ranch,&colony,&4,&60).is_err());c.apiary_water(&ranch,&2);
     assert!(c.try_bee_action(&ranch,&colony,&BeeAction::Feed).is_err());
     e.ledger().set_timestamp(1120);c.crop_action(&farmer,&CropAction::Harvest,&flower);
     let order=c.create_order(&ranch,&flower,&1,&2,&60,&false);c.accept_order(&farmer,&order);c.deliver_order(&farmer,&order);
@@ -337,6 +337,7 @@ fn apiary_nfts_and_species_capacity(){
     assert_eq!(p.inventory.get(Symbol::new(&e,"honey")),Some(2));assert_eq!(p.inventory.get(Symbol::new(&e,"beeswax")),Some(1));
     assert!(c.try_bee_action(&ranch,&colony,&BeeAction::Honey).is_err());
     c.unassign_colony(&ranch,&colony);
+    let n=c.list_nft(&ranch,&hive,&4,&60);assert!(c.try_assign_colony(&ranch,&colony,&hive).is_err());c.cancel_nft(&ranch,&hive,&n);
     assert_eq!(c.coin_issued(),66);assert_eq!(c.coin_spent(),43);assert_eq!(c.coin_outstanding(),23);
 }
 
@@ -641,4 +642,29 @@ fn weekly_cash_and_unique_trade_peer_ranking(){
     assert_eq!(c.rank_wins(&b,&earnings),1);assert!(c.try_finalize_rank(&earnings,&0).is_err());
     assert!(c.leaderboard(&earnings,&1,&0,&10).is_empty());
     assert_eq!(c.rank_position(&a,&earnings,&0).unwrap().points,-8);
+}
+
+#[test]
+fn expansion_and_apiary_transfers_reserve_capacity(){
+    use soroban_sdk::testutils::{Address as _,Ledger};
+    let e=Env::default();e.mock_all_auths();e.ledger().set_timestamp(1000);
+    let id=e.register(World,(StakeConfig::Disabled,ReviewConfig::Disabled));let c=WorldClient::new(&e,&id);
+    let a=Address::generate(&e);let b=Address::generate(&e);let f=Address::generate(&e);let h=Address::generate(&e);
+    for (o,n,role) in [(&a,"MoveRanchOne",Role::Rancher),(&b,"MoveRanchTwo",Role::Rancher),(&f,"MoveFarmOne",Role::Farmer),(&h,"MoveFarmTwo",Role::Farmer)]{c.create_character(o,&String::from_str(&e,n),&Gender::Male);c.start_profession(o,&role);}
+    // Native fixture funding uses the actual checked Coin issuance ledger.
+    e.as_contract(&id,||{for o in [&a,&f]{let mut p=player::read(&e,o).unwrap();player::credit_coin(&mut p,200).unwrap();player::record_issue(&e,200).unwrap();player::save(&e,o,&p);}});
+    let land=c.expand_land(&f);let land2=c.expand_land(&f);
+    assert!(c.try_list_nft(&f,&land,&3,&60).is_err());
+    let nonce=c.list_nft(&f,&land2,&3,&60);
+    assert!(c.try_field_action(&f,&2,&CropAction::Plant,&Symbol::new(&e,"wheat")).is_err());
+    assert!(c.try_expand_land(&f).is_err());
+    c.buy_nft(&h,&land2,&nonce,&3);assert_eq!(c.owner_of(&land2),h);assert_eq!(c.player(&h).unwrap().land_nfts.get(1),Some(land2));
+    let bee=Symbol::new(&e,"beeColony");let right=c.ranch_expand(&a,&bee);
+    let hive=c.buy_hive(&a);let colony=c.buy_colony(&a);
+    let n=c.list_nft(&a,&right,&5,&60);assert_eq!(c.ranch_capacity(&a,&bee),3);
+    c.buy_nft(&b,&right,&n,&5);assert_eq!(c.ranch_capacity(&b,&bee),6);
+    c.transfer(&a,&b,&hive);c.transfer(&a,&b,&colony);
+    assert_eq!(c.owner_of(&colony),b);c.assign_colony(&b,&colony,&hive);
+    assert!(c.try_transfer(&b,&a,&hive).is_err());assert!(c.try_transfer(&b,&a,&colony).is_err());
+    assert_eq!(c.coin_outstanding(),262);
 }

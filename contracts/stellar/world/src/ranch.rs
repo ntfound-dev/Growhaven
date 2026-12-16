@@ -7,8 +7,8 @@ pub struct RanchTier{pub rights:Vec<u32>}
 fn valid(e:&Env,k:&Symbol)->bool{["hen","cow","beeColony"].iter().any(|n|*k==Symbol::new(e,n))}
 pub fn capacity(e:&Env,p:&Player,k:&Symbol)->u32{
     if p.role!=RoleState::Selected(Role::Rancher)||!valid(e,k){return 0;}
-    let tier=p.ranch_tiers.get(k.clone()).map(|r|r.rights.len()).unwrap_or(0);
-    match tier{0=>3,1=>6,2=>12,3=>24,_=>0}
+    let tier=p.ranch_tiers.get(k.clone()).map(|r|r.rights.len()-u32::from(tier_locked(e,&r))).unwrap_or(0);
+    tier_capacity(tier)
 }
 pub fn capacity_for(e:&Env,owner:&Address,k:&Symbol)->u32{player::read(e,owner).map(|p|capacity(e,&p,k)).unwrap_or(0)}
 pub(crate) fn free_animal_slot(e:&Env,p:&Player,k:&Symbol)->Result<u32,WorldError>{
@@ -21,6 +21,7 @@ pub fn expand(e:&Env,owner:&Address,k:Symbol)->Result<u32,WorldError>{
     let mut p=active(e,owner,Some(Role::Rancher))?;
     let kind=if k==Symbol::new(e,"hen"){"coopExpansion"}else if k==Symbol::new(e,"cow"){"barnExpansion"}else if k==Symbol::new(e,"beeColony"){"apiaryLand"}else{return Err(WorldError::InvalidItem);};
     let mut tier=p.ranch_tiers.get(k.clone()).unwrap_or(RanchTier{rights:Vec::new(e)});
+    if tier_locked(e,&tier){return Err(WorldError::Unavailable);}
     let price=match tier.rights.len(){0=>60,1=>120,2=>240,_=>return Err(WorldError::Unavailable)};
     p.coin=p.coin.checked_sub(price).ok_or(WorldError::InsufficientCoin)?;
     let id=assets::mint(e,owner,AssetClass::Property,Symbol::new(e,kind))?;
@@ -86,4 +87,11 @@ pub fn finish_breeding(e:&Env,o:&Address,k:Symbol)->Result<u32,WorldError>{
     let id=assets::mint(e,o,AssetClass::Animal,k)?;
     let mut child=Animal::new(e,kind);child.male=id%2==0;child.mature_at=t.checked_add(growth).ok_or(WorldError::Arithmetic)?;
     p.animals.set(slot,child);p.animal_nfts.set(slot,id);production::work(&mut p);save(e,o,&p);Ok(id)
+}
+
+pub(crate) fn tier_capacity(n:u32)->u32{match n{0=>3,1=>6,2=>12,3=>24,_=>0}}
+pub(crate) fn tier_locked(e:&Env,t:&RanchTier)->bool{t.rights.last().is_some_and(|id|assets::listed(e,id))}
+pub(crate) fn usage(e:&Env,p:&Player,k:&Symbol)->u32{
+    if *k==Symbol::new(e,"beeColony"){p.apiary.hives.len().max(p.apiary.colonies.len())}
+    else{p.animals.iter().filter(|(_,a)|a.kind==*k).count() as u32+u32::from(p.breeding.contains_key(k.clone()))}
 }

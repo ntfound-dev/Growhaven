@@ -80,7 +80,7 @@ pub fn crop_action(e: &Env, owner: &Address, action: CropAction, item: Symbol) -
 }
 pub fn field_action(e:&Env,owner:&Address,slot:u32,action:CropAction,item:Symbol)->Result<Player,WorldError>{
     let mut p=active(e,owner,Some(Role::Farmer))?;
-    if slot>0{let id=p.land_nfts.get(slot).ok_or(WorldError::Unavailable)?;assets::require_owner(e,id,owner,assets::AssetClass::Property)?;}
+    if slot>0{let id=p.land_nfts.get(slot).ok_or(WorldError::Unavailable)?;assets::require_owner(e,id,owner,assets::AssetClass::Property)?;if assets::listed(e,id){return Err(WorldError::Unavailable);}}
     let mut crop=if slot==0{p.crop.clone()}else{p.extra_crops.get(slot).unwrap_or(CropState::Empty)};
     let mut soil=if slot==0{p.soil}else{p.extra_soil.get(slot).unwrap_or(70)};
     let now=e.ledger().timestamp();
@@ -180,7 +180,7 @@ pub fn recipe(e: &Env, item: &Symbol) -> Option<Recipe> {
 pub fn start_job(e:&Env,owner:&Address,slot:u32,item:Symbol)->Result<Player,WorldError>{
     let r=recipe(e,&item).ok_or(WorldError::InvalidItem)?;
     let mut p=active(e,owner,Some(r.role))?;
-    if slot>=p.facility_slots||p.jobs.contains_key(slot){return Err(WorldError::Unavailable);}
+    if slot>=crate::estate::facility_usable(e,&p)||p.jobs.contains_key(slot){return Err(WorldError::Unavailable);}
     for good in r.inputs.iter(){consume(&mut p,good.item,good.quantity)?;}
     let mut seconds=duration(&p,r.seconds);
     if use_symbol_tool(e,&mut p,r.tool){seconds=seconds.saturating_sub(5).max(10);}

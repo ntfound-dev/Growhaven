@@ -1,0 +1,10 @@
+{
+  "name": "growhaven-stellar-wallet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "@stellar/varial-sdk": "7.0.0"
+  }
+}

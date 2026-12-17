@@ -50,9 +50,9 @@
       "permanent": false
     }
   ],
-  "buildCommand": "npm run build -- --wallet",
+  "buildCommand": "npm run build -- --wallet $(if [ -f packages/wallet/stellar/package-lock.json ]; then printf '%s' --stellar; fi)",
   "outputDirectory": "dist",
-  "installCommand": "npm ci --include=dev && npm ci --prefix packages/wallet --include=dev",
+  "installCommand": "npm ci --include=dev && npm ci --prefix packages/wallet --include=dev && if [ -f packages/wallet/stellar/package-lock.json ]; then npm ci --prefix packages/wallet/stellar --ignore-scripts --no-audit --no-fund; fi",
   "headers": [
     {
       "source": "/app/:path*",

@@ -17,7 +17,7 @@ for (const path of modules) {
  if (result.error) throw result.error;
  if (result.status !== 0) process.exit(result.status ?? 1);
 }
-const generated = new Set(["app/assets/gameplay-sdk.mjs","app/assets/appkit-wallet.mjs"]);
+const generated = new Set(["app/assets/gameplay-sdk.mjs","app/assets/appkit-wallet.mjs","app/assets/stellar-wallet.mjs"]);
 const imports = new Map(frontend.filter(path=>path.endsWith(".mjs")).map(path=>[path.split(sep).join("/"),new Set()]));
 function verifyReference(source, specifier, dependency=false) {
  const path = relative(root, resolve(root, dirname(source), specifier.split(/[?#]/,1)[0])).split(sep).join("/");

@@ -1,0 +1,45 @@
+name: Stellar Frontend Integration
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/stellar.html'
+      - 'app/pages/stellar-entry.mjs'
+      - 'app/styles/stellar-entry.css'
+      - 'packages/wallet/stellar/**'
+      - 'tools/script/frontend/build-frontend.mjs'
+      - 'tools/tests/wallet/stellar-frontend.mjs'
+      - '.github/workflows/stellar-frontend.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Resolve initial lock once, otherwise use pinned dependencies
+        run: |
+          if [ ! -f packages/wallet/stellar/package-lock.json ]; then
+            npm install --prefix packages/wallet/stellar --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+          npm ci --prefix packages/wallet/stellar --ignore-scripts --no-audit --no-fund
+      - run: npm run build -- --stellar
+      - run: bash tools/script/frontend/install-chromium.sh
+      - run: node tools/tests/wallet/stellar-frontend.mjs
+      - name: Commit tested initial lockfile only
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          if git ls-files --error-unmatch packages/wallet/stellar/package-lock.json >/dev/null 2>&1; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- packages/wallet/stellar/package-lock.json
+          git commit -m 'Pin verified Stellar frontend wallet dependencies'
+          git push origin HEAD:main

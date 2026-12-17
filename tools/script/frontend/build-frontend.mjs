@@ -68,3 +68,23 @@ if(process.argv.includes("--wallet")){
  const index=resolve(output,"app/index.html"),html=await readFile(index,"utf8");
  await writeFile(index,html.replace('<body class="menu-active">','<body class="menu-active" data-appkit-project="'+projectId+'">'));
 }
+
+// Stellar has its own pinned dependency tree and lazy bundle, never the Gno SDK.
+if(process.argv.includes("--stellar")){
+ if(legacyRegression||v012Regression)throw Error("Stellar belongs to the current public release");
+ await buildStellar();
+}
+async function buildStellar(){
+ const stellarRoot=resolve(root,"packages/wallet/stellar");
+ // A reviewed lockfile is required; never resolve new dependencies during a production build.
+ await readFile(resolve(stellarRoot,"package-lock.json"));
+ await build({absWorkingDir:root,entryPoints:["packages/wallet/stellar/browser-entry.mjs"],bundle:true,format:"esm",platform:"browser",target:"es2022",outfile:resolve(output,"app/assets/stellar-wallet.mjs")});
+ const index=resolve(output,"app/index.html"),html=await readFile(index,"utf8");
+ const label='<span class="menu-network-label"><span class="menu-network-dot"></span>Onyx testnet</span>';
+ if(!html.includes(label))throw Error("Network selector integration point missing");
+ const selector='<button type="button" data-menu-dialog="menu-network" aria-label="Choose network"><span class="menu-network-dot"></span>Onyx testnet ▾</button>';
+ const dialog='<dialog id="menu-network" class="menu-dialog" aria-labelledby="menu-network-title"><h2 id="menu-network-title">Choose your world</h2><p>Characters and progress are separate on each network.</p><form method="dialog"><button class="menu-primary">Gno.land · Onyx (current)</button></form><a href="./stellar.html">Stellar Testnet · Workbench ›</a></dialog>';
+ await writeFile(index,html.replace(label,selector).replace('</body>',dialog+'</body>'));
+ const page=resolve(output,"app/stellar.html");
+ await writeFile(page,(await readFile(page,"utf8")).replace('data-stellar-enabled="false"','data-stellar-enabled="true"'));
+}

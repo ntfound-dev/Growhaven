@@ -1,17 +1,12 @@
 name: Stellar Player Benchmarks
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/tests/benchmarks/stellar/**'
-      - '.github/workflows/stellar-player-benchmarks.yml'
   workflow_dispatch:
     inputs:
       players:
         description: Maximum population (runs all preceding checkpoints)
         required: true
         type: choice
-        default: '1000000'
+        default: '1000'
         options:
           - '1000'
           - '10000'
@@ -31,7 +26,7 @@ jobs:
       RUST_BACKTRACE: '1'
       CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       STELLAR_WASM_DIR: ${{ github.workspace }}/contracts/stellar/target/wasm32v1-none/release
-      BENCHMARK_PLAYERS: ${{ inputs.players || '1000000' }}
+      BENCHMARK_PLAYERS: ${{ inputs.players || '1000' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

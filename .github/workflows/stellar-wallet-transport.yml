@@ -27,6 +27,8 @@ jobs:
           STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-transport.test.mjs
       - name: Isolated browser session signer checks
         run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-session-signer.test.mjs
+      - name: Verified grant reader checks
+        run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-session-grant-reader.test.mjs
       - name: Read-only deployed Testnet market verification
         timeout-minutes: 2
         run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-market-live.mjs

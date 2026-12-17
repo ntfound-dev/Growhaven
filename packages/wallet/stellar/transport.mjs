@@ -4,6 +4,8 @@ import {normalizeStellarResult} from './routes.mjs';
 
 const PENDING='growhaven:stellar:testnet:';
 const fail=message=>{throw new Error(message);};
+// SDK v17 returns Uint8Array rather than Node Buffer; works in browser too.
+const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 
 // An explicit SEP-43-compatible provider is supplied by the integration layer.
 // No private key, auto-sign, fee bump, third-party auth, or implicit network switch.
@@ -23,7 +25,7 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
   async function identity(){
     const [a,n,r]=await Promise.all([wallet.getAddress(),wallet.getNetworkDetails(),rpc.getNetwork()]);
     if(a?.error||n?.error||!sdk.StrKey.isValidEd25519PublicKey(a?.address??'')||
-       n.networkPassphrase!==network.networkPassphrase||r.passphrase!==network.networkPassphrase)
+       n?.networkPassphrase!==network.networkPassphrase||r?.passphrase!==network.networkPassphrase)
       fail('Connect a Stellar Testnet wallet');
     return a.address;
   }
@@ -72,7 +74,7 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       const sim=await simulate(tx);
       // Core smoke uses a source-account authorization; other signers need an
       // explicitly reviewed auth-entry signing workflow, not an envelope shortcut.
-      if((sim.result.auth??[]).some(entry=>entry.credentials().switch().name!=='sorobanCredentialsSourceAccount'))
+      if((sim.result.auth??[]).some(entry=>entry.credentials.type!=='sorobanCredentialsSourceAccount'))
         fail('Additional Soroban authorization is not supported');
       const prepared=sdk.rpc.assembleTransaction(tx,sim).build();
       const fee=BigInt(prepared.fee);
@@ -80,12 +82,12 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       if(await confirm({operation,account:a,network:'testnet',feeStroops:fee})!==true)fail('Transaction cancelled');
       await check(a);
       if(pending(a))fail('Resolve previous Stellar transaction first');
-      const signed=await wallet.signTransaction(prepared.toXDR(),{networkPassphrase:network.networkPassphrase,address:a});
+      const signed=await wallet.signTransaction(prepared.toXdr(),{networkPassphrase:network.networkPassphrase,address:a});
       if(signed?.error||typeof signed?.signedTxXdr!=='string'||signed.signerAddress!==a)fail('Wallet signature rejected');
-      const envelope=sdk.TransactionBuilder.fromXDR(signed.signedTxXdr,network.networkPassphrase);
-      const hash=prepared.hash().toString('hex');
-      if(envelope.hash().toString('hex')!==hash||envelope.source!==a||
-        !envelope.signatures.some(s=>sdk.Keypair.fromPublicKey(a).verify(prepared.hash(),s.signature())))
+      const envelope=sdk.TransactionBuilder.fromXdr(signed.signedTxXdr,network.networkPassphrase);
+      const hash=hex(prepared.hash());
+      if(!(envelope instanceof sdk.Transaction)||hex(envelope.hash())!==hash||envelope.source!==a||
+        !envelope.signatures.some(s=>sdk.Keypair.fromPublicKey(a).verify(prepared.hash(),s.signature)))
         fail('Wallet returned a different or unsigned transaction');
       await check(a);
       if(pending(a))fail('Resolve previous Stellar transaction first');

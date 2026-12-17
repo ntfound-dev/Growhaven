@@ -14,9 +14,11 @@ for(const [name,route] of Object.entries(commandRoutes)){
   const args=route.types.map(type=>fixtures[type]);
   try{
     const result=encodeCommand(sdk,actor,name,args);
-    assert.equal(result.parameters[1].u32(),route.opcode);
-    assert.equal(result.parameters[2].vec().length,args.length);
-    for(let i=0;i<args.length;i++)assert.equal(result.parameters[2].vec()[i].toXDR('base64'),encodeValue(sdk,route.types[i],args[i]).toXDR('base64'));
+    assert.equal(result.parameters[1].type,'scvU32');
+    assert.equal(result.parameters[1].u32,route.opcode);
+    assert.equal(result.parameters[2].type,'scvVec');
+    assert.equal(result.parameters[2].vec.length,args.length);
+    for(let i=0;i<args.length;i++)assert.equal(result.parameters[2].vec[i].toXdr('base64'),encodeValue(sdk,route.types[i],args[i]).toXdr('base64'));
     encoded++;
   }catch(e){if(e.message!=='Feature disabled on this Testnet deployment')throw e;disabled++;}
 }
@@ -28,14 +30,14 @@ assert.throws(()=>encodeValue(sdk,'u64',Number.MAX_SAFE_INTEGER+1));
 assert.throws(()=>encodeValue(sdk,'Gender','Unknown'));
 assert.throws(()=>encodeCommand(sdk,actor,'unknown',[]));
 assert.throws(()=>encodeRead(sdk,'execute',[]));
-assert.equal(encodeRead(sdk,'coin_issued').parameters[0].u32(),1);
+assert.equal(encodeRead(sdk,'coin_issued').parameters[0].u32,1);
 const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
 const wallet={requestAccess:async()=>({address:actor}),getAddress:async()=>({address:actor}),getNetworkDetails:async()=>({networkPassphrase:STELLAR_TESTNET.networkPassphrase}),signTransaction:async(xdr)=>{
-  const tx=sdk.TransactionBuilder.fromXDR(xdr,STELLAR_TESTNET.networkPassphrase);tx.sign(signer);return {signedTxXdr:tx.toXDR(),signerAddress:actor};
+  const tx=sdk.TransactionBuilder.fromXdr(xdr,STELLAR_TESTNET.networkPassphrase);tx.sign(signer);return {signedTxXdr:tx.toXdr(),signerAddress:actor};
 }};
 const server={getNetwork:async()=>({passphrase:STELLAR_TESTNET.networkPassphrase}),getAccount:async()=>new sdk.Account(actor,'0'),
-  simulateTransaction:async()=>({transactionData:new sdk.SorobanDataBuilder(),minResourceFee:'100',result:{auth:[],retval:sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvSymbol('Done')])}}),
-  sendTransaction:async tx=>({hash:tx.hash().toString('hex'),status:'PENDING'}),
+  simulateTransaction:async tx=>({_parsed:true,latestLedger:1,events:[],transactionData:new sdk.SorobanDataBuilder().setResourceFee(100),minResourceFee:'100',result:{auth:[new sdk.xdr.SorobanAuthorizationEntry({credentials:sdk.xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),rootInvocation:new sdk.xdr.SorobanAuthorizedInvocation({function:sdk.xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(tx.operations[0].func.value),subInvocations:[]})})],retval:sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvSymbol('Done')])}}),
+  sendTransaction:async tx=>({hash:Buffer.from(tx.hash()).toString('hex'),status:'PENDING'}),
   getTransaction:async hash=>({txHash:hash,status:'SUCCESS',ledger:1,returnValue:sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvSymbol('Done')])})};
 const transport=createStellarTransport({sdk,wallet,storage,server});
 assert.equal(await transport.connect(),actor);
@@ -43,9 +45,17 @@ await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=
 assert.equal(transport.pending(),null);
 await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:1n}),/fee limit/);
 const receipt=await transport.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:10000n});
-assert.equal(receipt.status,'PENDING');assert.equal(transport.pending().hash,receipt.hash);
+assert.equal(receipt.status,'PENDING');assert.match(receipt.hash,/^[a-f0-9]{64}$/);assert.equal(transport.pending().hash,receipt.hash);
 await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:10000n}),/previous/);
+const confirmedReceipt=server.getTransaction;
+server.getTransaction=async hash=>({txHash:hash,status:'NOT_FOUND'});
+assert.equal((await transport.receipt()).status,'pending');assert.ok(transport.pending());
+server.getTransaction=confirmedReceipt;
 assert.equal((await transport.receipt()).status,'SUCCESS');assert.equal(transport.pending(),null);
+const sign=wallet.signTransaction;
+wallet.signTransaction=async xdr=>({signedTxXdr:xdr,signerAddress:actor});
+await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:10000n}),/unsigned/);
+assert.equal(transport.pending(),null);wallet.signTransaction=sign;
 server.sendTransaction=async()=>{throw Error('lost response');};
 await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:10000n}),/lost response/);
 assert.ok(transport.pending());await transport.receipt();

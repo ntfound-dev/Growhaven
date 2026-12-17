@@ -84,6 +84,23 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
   }
   return Object.freeze({
     pending,
+    // Read-only status for the shared panel, including grants left behind by
+    // reload or local key loss. No on-chain grant is assumed absent on error.
+    inspect:()=>exclusive(async()=>{
+      const token=revision;
+      const state=await reader.inspectAccount(identity);
+      if(token!==revision)fail('Session request stopped');
+      if(state.rule===null){stop();return Object.freeze({rule:null,phase:'stopped'});}
+      if(session?.status().phase==='active'){
+        try{
+          const grant=await reader(session.request());
+          if(token!==revision||grant.rule!==session?.status().rule||grant.expires!==session?.status().expires)
+            fail('Session grant changed');
+          return Object.freeze({rule:grant.rule,phase:'active',expires:grant.expires,remaining:grant.remaining});
+        }catch(e){stop();throw e;}
+      }
+      return Object.freeze({rule:state.rule,phase:'requires-revoke'});
+    }),
     status:()=>session?.status()??Object.freeze({phase:'stopped'}),
     start:(minutes,maxOperations,options={})=>exclusive(async()=>{
       if(![20,30,60].includes(minutes)||!Number.isSafeInteger(maxOperations)||maxOperations<1||maxOperations>60)

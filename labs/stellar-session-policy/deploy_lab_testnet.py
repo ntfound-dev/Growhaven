@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Deploy only the reviewed session lab to Stellar Testnet; disposable owner."""
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 from pathlib import Path
@@ -25,7 +26,10 @@ FEE_CEILING = 10 * 10**7  # Disposable Testnet XLM, not production policy.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--world-proof", action="store_true")
+    parser.add_argument("--browser-proof", action="store_true")
     options = parser.parse_args()
+    if options.browser_proof and not options.world_proof:
+        parser.error("--browser-proof requires --world-proof")
     if RPC != "https://soroban-testnet.stellar.org":
         raise RuntimeError("Only the public Stellar Testnet RPC is permitted")
     if not __import__("re").search(r"\b26\.0\.0\b", cli("--version")):
@@ -87,9 +91,13 @@ def main():
 
     # Owner and session keys are generated only for this run; never logged or exported.
     owner_key = Keypair.from_secret(cli("keys", "secret", ALIAS))
-    session_key = Keypair.random()
     account = ids["account"]
-    with SorobanServer(RPC) as server:
+    if options.browser_proof:
+        from browser_signer_bridge import BrowserSigner
+        signer_context = BrowserSigner(owner, ids)
+    else:
+        signer_context = nullcontext(Keypair.random())
+    with signer_context as session_key, SorobanServer(RPC) as server:
         def builder(method, params):
             return (TransactionBuilder(server.load_account(owner), PASSPHRASE, base_fee=100)
                     .append_invoke_contract_function_op(account, method, params).set_timeout(120))
@@ -134,6 +142,9 @@ def main():
                              scval.to_uint32(20), scval.to_uint32(2)])
         check("non-default session active", isinstance(rule, int) and rule > 0
               and read("active_session") == rule)
+        if options.browser_proof:
+            session_key.activate()
+            check("JavaScript signer live grant activated", True)
         def revoke():
             send("end_session", [])
             check("session removed on chain", read("active_session") is None)

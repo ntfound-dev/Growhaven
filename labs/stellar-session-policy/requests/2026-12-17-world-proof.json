@@ -1,6 +1,7 @@
 {
   "network": "testnet",
-  "scope": "one disposable farmer; owner grant/revoke; authenticated local API prepare/submit/receipt; live World recovery",
-  "reviewed_ci": 50049918673,
+  "scope": "one disposable farmer; actual browser SDK signer and ledger reader, sponsor API, recovery and revoke",
+  "reviewed_ci": 50054653678,
+  "prior_world_proof": 50054653760,
   "core_manifest_run": 49802669796
 }

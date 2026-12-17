@@ -67,8 +67,13 @@ jobs:
       - name: Offline XDR and API gate
         working-directory: labs/stellar-session-policy
         run: python3 -m unittest -v test_session_xdr test_sponsor_engine test_sponsor_registry test_sponsor_api
-      - name: Deploy disposable lab and prove World session
-        run: python3 -u labs/stellar-session-policy/deploy_lab_testnet.py --world-proof
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned browser SDK
+        run: npm install --prefix "$RUNNER_TEMP/stellar-sdk" --no-audit --no-fund --ignore-scripts @stellar/stellar-sdk@17.5.0
+      - name: Deploy disposable lab and prove browser signer with World
+        run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" python3 -u labs/stellar-session-policy/deploy_lab_testnet.py --world-proof --browser-proof
       - name: Publish public lab report
         if: always()
         uses: actions/upload-artifact@v4

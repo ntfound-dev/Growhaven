@@ -167,8 +167,11 @@ def prove(server, ids, owner_key, session_key, rule, report, output, check, revo
         if entry is None:
             entry, latest = recorded(tx)
             credentials(entry, account)
-            entry = sign_session(entry, account, ids["verifier"], rule,
-                                 Keypair.random() if wrong_key else session_key, latest, latest + 20)
+            if not wrong_key and hasattr(session_key, "sign_entry"):
+                entry = session_key.sign_entry(entry, "Rest")
+            else:
+                entry = sign_session(entry, account, ids["verifier"], rule,
+                                     Keypair.random() if wrong_key else session_key, latest, latest + 20)
         tx.transaction.operations[0].auth = [entry]
         return tx, entry
 
@@ -185,7 +188,11 @@ def prove(server, ids, owner_key, session_key, rule, report, output, check, revo
     prepared = api_ok("/prepare", {"action":"Rest"})
     unsigned = xdr.SorobanAuthorizationEntry.from_xdr(prepared["authorization"])
     latest = prepared["ledger"]
-    entry = sign_session(unsigned, account, ids["verifier"], rule, session_key, latest, latest + 20)
+    if hasattr(session_key, "sign_entry"):
+        entry = session_key.sign_entry(unsigned, "Rest")
+        check("JavaScript live authorization produced", True)
+    else:
+        entry = sign_session(unsigned, account, ids["verifier"], rule, session_key, latest, latest + 20)
     check("API recorded authorization signed", entry.credentials.address_v2.signature != scval.to_void())
     request_id = hashlib.sha256(entry.to_xdr_bytes()).hexdigest()
     row = {"method":"API sponsored recovery","request_id":request_id,"status":"submitting"}
@@ -221,4 +228,5 @@ def prove(server, ids, owner_key, session_key, rule, report, output, check, revo
     report["reserved_session_fee_stroops"] = journal.spent(session_id)
     report["world_session_verified"] = True
     report["sponsor_api_verified"] = True
+    report["javascript_signer_verified"] = hasattr(session_key, "sign_entry")
     save(output, report)

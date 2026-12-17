@@ -1,8 +1,8 @@
 # Growhaven session policy lab
 
-Experimental, separate workspace. Not deployed, not wired to a wallet or the active World. Uses the OpenZeppelin Policy trait from stellar-accounts 0.7.3 and Soroban SDK 26.1.0. The 0.7.3 baseline includes a security fix for delegated signers; do not use earlier accounts releases. Review later advisories before deployment.
+Experimental, separate workspace. Disposable Testnet deployments and real World recovery through the sponsor API have been verified; not wired to the production wallet or gameplay. Uses the OpenZeppelin Policy trait from stellar-accounts 0.7.3 and Soroban SDK 26.1.0. The 0.7.3 baseline includes a security fix for delegated signers; do not use earlier accounts releases. Review later advisories before deployment.
 
-The first grant allows only World execute(actor, 3073, [[Rest|Sleep|Drink]]) for the authorizing smart account. It binds the verified Testnet World address, one authenticated signer and rule ID, with ledger-time expiry (20/30/60 minutes), up to 60 approved operations, and uninstall revocation. This does not enforce network fee budgets or create an account. The OZ account must authenticate all contexts; no standalone policy is sufficient for authorization. Unit tests use mocked account authorization and are not evidence of real signatures. No existing G-account player or asset migration is supported. No frontend, mainnet or production changes. No deployable artifact is published by CI.
+The first grant allows only World execute(actor, 3073, [[Rest|Sleep|Drink]]) for the authorizing smart account. It binds the verified Testnet World address, one authenticated signer and rule ID, with ledger-time expiry (20/30/60 minutes), up to 60 approved operations, and uninstall revocation. This does not enforce network fee budgets or create an account. The OZ account must authenticate all contexts; no standalone policy is sufficient for authorization. Unit tests use mocked account authorization and are not evidence of real signatures. No existing G-account player or asset migration is supported. No frontend, mainnet or production changes. No production deployment artifact is published by CI.
 
 Next: test through an actual OZ account and external verifier, implement owner-managed fresh grant/revoke, verify auth digest compatibility with pinned client, sponsor fee budgets, grant lifecycle and signed Testnet receipt. Never attach this policy to a session signer that can use a broader rule. Independent audit required.
 
@@ -28,8 +28,12 @@ Testnet deployment #1 passed the owner lifecycle and verified all three deployed
 
 ## World proof candidate
 
-CI #7 passed the XDR codec tests. The separate World proof workflow attempts actual delegated owner setup and a session-signed recovery with fresh disposable Testnet identities, enforced simulation and the local fee journal. Negative checks are simulation-only. This is not a production signer service. Results pending.
+CI #7 passed the XDR codec tests. The separate World proof workflow attempts actual delegated owner setup and a session-signed recovery with fresh disposable Testnet identities, enforced simulation and the local fee journal. Negative checks are simulation-only. This is not a production signer service. World proof #1 and API proof #2 passed. See the technical design for current milestones.
 
 ## Sponsor engine candidate
 
 The shared panel bridge passed all four regression workflows. The isolated sponsor engine adds canonical signed-entry validation, server-built envelope, enforced simulation and atomic fee/sequence reservation. It requires a trusted server-side grant registry and durable shared journal. No HTTP endpoint, funded persistent sponsor, live registry or production enablement exists. Offline engine tests are pending.
+
+## Latest verified status
+
+[World Testnet Proof #2](https://github.com/ntfound-dev/Growhaven/actions/runs/50054653760): 24 checks passed, including live sponsor API, World state mutation, durable receipt, and replay/revocation rejection. [Policy Lab #12](https://github.com/ntfound-dev/Growhaven/actions/runs/50054653678) passed. The next proof uses the actual JavaScript browser signer with live grant reads; pending CI. Physical Varial, persistent service and game integration are not yet verified.

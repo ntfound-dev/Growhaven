@@ -67,3 +67,9 @@ const outfit=projectStellarWardrobe({items:{7:'founderJacket',8:'strawHat',9:'fo
 assert.equal(outfit.items.length,3);assert.equal(outfitFromPortfolio(outfit).top.kind,'founderJacket');assert.equal(outfitFromPortfolio(outfit).accessory.kind,'founderBadge');assert.deepEqual(cosmeticAction(outfit.items[0]),{op:'unequip_cosmetic',args:[2]});assert.deepEqual(cosmeticAction(outfit.items[1]),{op:'equip_cosmetic',args:[8]});
 assert.throws(()=>projectStellarWardrobe({items:{7:'strawHat'},equipped:{2:7}}));assert.throws(()=>projectStellarWardrobe({items:{7:'unknown'},equipped:{}}));assert.throws(()=>projectStellarWardrobe(null));assert.deepEqual(projectStellarWardrobe({items:{},equipped:{}}).items,[]);
 console.log('PASS confirmed wardrobe mapping, equipped ownership and shared cosmetic rig');
+
+import {stellarVillageStations} from '../../../app/chain/stellar-estate-view.mjs';
+const publicLots=stellarVillageStations(groupsFor('Farmer','village'));assert.deepEqual(publicLots.map(s=>s.id),['market','orders','assets','quests','return-estate']);
+for(const role of ['Rancher','Chef','Craftsman'])assert.deepEqual(stellarVillageStations(groupsFor(role,'village')),publicLots);
+assert.ok(estateRoute(publicLots,{x:0,z:-20},'return-estate').length>1);
+console.log('PASS fixed Public Village layout, public facility scope and return portal');

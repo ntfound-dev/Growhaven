@@ -25,3 +25,9 @@ test('opt-in client throttles, removes stale peers, and never shares wallet or i
  await p.tick({x:0,z:0},4999);assert.equal(calls.length,1);fail=true;await p.tick({x:0,z:0},5000);await Promise.resolve();await Promise.resolve();
  assert.equal(p.active(),false);assert.equal(visitors.length,0);assert.match(status,/Solo/);assert.equal(calls.at(-1).op,'leave');
 });
+
+test('Public Village uses one fixed room for all professions and no account data',async()=>{
+ assert.notEqual(stellarPresenceNamespace('production','Village'),stellarPresenceNamespace('production','Farmer'));
+ const calls=[];const p=createStellarPresence({role:'Village',makeToken:()=>token,request:async b=>{calls.push(b);return {state:'ok',visitors:[]};}});
+ p.start();await p.tick({x:0,z:0},0);assert.equal(calls[0].role,'Village');assert.deepEqual(Object.keys(calls[0]).sort(),['op','role','token','x','z']);p.stop();
+});

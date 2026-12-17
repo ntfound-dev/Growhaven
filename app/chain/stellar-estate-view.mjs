@@ -89,3 +89,9 @@ export function shelfQuantity(stock,key){
  const names={seeds:'seed',pepper:'bellPepper',pepperSeeds:'bellPepperSeed'};
  return stock[names[key]??(key.endsWith('Seeds')?key.slice(0,-1):key)]??0;
 }
+
+// Shared village landmarks are independent of the player's permanent profession.
+export function stellarVillageStations(groups){
+ const layout=[['market',-10,-10,10.4,8.2],['orders',10,-10,7,5.6],['assets',-10,6,7,5.6],['quests',10,6,5,3]];
+ return [...layout.map(([id,x,z,w,d])=>{const g=groups.find(g=>g.id===id);if(!g)throw Error('Missing public facility');return {...g,x,z,w,d,approachX:x,approachZ:z+d/2+1};}),{id:'return-estate',label:'Return to workplace',x:0,z:-25,w:4,d:1,approachX:0,approachZ:-23.5}];
+}

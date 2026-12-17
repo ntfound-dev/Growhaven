@@ -97,6 +97,7 @@ export const groups=[
  ]),
  group('warehouse','Warehouse',null,[row('upgrade_warehouse','Upgrade warehouse'),read('asset','Inspect equipment NFT',id('NFT ID')),row('repair_equipment','Repair owned equipment',id('Tool NFT ID'))])
 ];
-export const groupsFor=role=>groups.filter(g=>!g.roles||g.roles.includes(role));
+export const publicFacilityIds=Object.freeze(['market','orders','assets','quests']);
+export const groupsFor=(role,area='estate')=>groups.filter(g=>(!g.roles||g.roles.includes(role))&&(area!=='village'||publicFacilityIds.includes(g.id)));
 export const actorReads=new Set(['field_environment','ranch_capacity','cafe_seats','lamp','wardrobe','daily_request','daily_entry','rank_position','referral','referral_history']);
 export const disabledCommands=['stake_grow','convert_coin','claim_stake_daily','list_grow_nft','buy_grow_nft','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic'];

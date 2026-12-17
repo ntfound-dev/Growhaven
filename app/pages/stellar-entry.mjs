@@ -13,16 +13,30 @@ const actions=Object.freeze({
   Chef:[['Bake bread','start_job',[0,'bread']],['Collect bread','collect_job',[0]]],
   Craftsman:[['Craft parts','start_job',[0,'parts']],['Collect parts','collect_job',[0]]]
 });
-let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,submittedMotion=null,cosmetics=null;
+let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,estateArea='estate',submittedMotion=null,cosmetics=null;
 const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:readFacility,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 const trade=mountStellarTrade($('stellar-trade'),{account:()=>api.account(),read:readFacility,discover:discoverTrades,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 const handbook=mountStellarHandbook($('stellar-guide').querySelector('[data-guide-content]'),{open:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});
 const wardrobe=mountStellarWardrobe($('stellar-wardrobe').querySelector('[data-wardrobe-content]'),{submit:(label,op,args)=>run(()=>submit(label,op,args))});
 function expandEstate(value){$('stellar-estate').classList.toggle('estate-expanded',value);$('stellar-expand-estate').setAttribute('aria-pressed',String(value));$('stellar-expand-estate').textContent=value?'Reduce view':'Expand view';}
 $('stellar-expand-estate').onclick=()=>expandEstate(!$('stellar-estate').classList.contains('estate-expanded'));
-function closeEstate(){estate?.dispose();estate=null;estateRole=null;expandEstate(false);$('stellar-estate').hidden=true;}
-$('stellar-exit-estate').onclick=closeEstate;
-$('stellar-enter-estate').onclick=()=>void run(async()=>{if(estate)return;const role=validRole(player);if(!role)return;try{const {mountStellarEstate}=await import('../world/stellar-estate.mjs');$('stellar-estate').hidden=false;estate=mountStellarEstate($('stellar-estate'),{role,player,cosmetics,onLost:()=>{closeEstate();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:(id,fixture)=>{if(facilities.open(id,fixture)){expandEstate(false);$('stellar-facilities').scrollIntoView({block:'start'});}}});estateRole=role;}catch(error){console.warn('Stellar estate initialization failed',error);closeEstate();status('3D is not available on this device. Use your facility panels below.');}});
+function closeEstate(){estate?.dispose();estate=null;estateRole=null;estateArea='estate';expandEstate(false);$('stellar-estate').hidden=true;}
+$('stellar-exit-estate').onclick=()=>{closeEstate();render();};
+async function enterArea(area){
+ const role=validRole(player);if(!role||!loaded||api.pending())return;
+ if(estate&&estateArea===area)return;
+ closeEstate();
+ try{
+  const {mountStellarEstate}=await import('../world/stellar-estate.mjs');
+  $('stellar-estate').hidden=false;
+  estate=mountStellarEstate($('stellar-estate'),{role,player,cosmetics,area,onLost:()=>{closeEstate();render();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:(id,fixture)=>{
+   if(id==='return-estate'){void run(()=>enterArea('estate'));return;}
+   if(facilities.open(id,fixture)){expandEstate(false);if(estateArea==='village'&&id==='orders'){$('stellar-trade').open=true;$('stellar-trade').scrollIntoView({block:'start'});}else $('stellar-facilities').scrollIntoView({block:'start'});}
+  }});estateRole=role;estateArea=area;render();
+ }catch(error){console.warn('Stellar scene initialization failed',error);closeEstate();render();status('3D is not available on this device. Use your facility panels below.');}
+}
+$('stellar-enter-estate').onclick=()=>void run(()=>enterArea('estate'));
+$('stellar-enter-village').onclick=()=>void run(()=>enterArea('village'));
 window.addEventListener('pagehide',closeEstate);
 const status=text=>{$('stellar-status').textContent=text;};
 const validRole=p=>p?.role?.[0]==='Selected'&&roles.includes(p.role[1]?.[0])?p.role[1][0]:null;
@@ -38,7 +52,9 @@ function render(){
   $('stellar-work').hidden=!account||!loaded||!role||player?.starter?.[0]!=='Claimed'||!!pending;
   if(estate&&(!account||(role&&estateRole!==role)))closeEstate();
   if(!$('stellar-work').hidden){
-    facilities.setRole(role);
+    facilities.setRole(role,estateArea);
+    $('stellar-production').hidden=estateArea==='village';$('stellar-guide').hidden=estateArea==='village';
+    $('stellar-exit-estate').textContent=estateArea==='village'?'Leave Public Village':'Leave 3D estate';
     facilities.setPlayer(player);
     handbook.setRole(role);trade.setPlayer(player);
     estate?.setPlayer(player);estate?.setCosmetics(cosmetics);wardrobe.setView(cosmetics,player.character_nft);

@@ -150,6 +150,15 @@ try{
     if(role==='Farmer')assert.equal(await page.locator('#stellar-estate').getAttribute('data-crop'),'wheat');
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-confirmed-operation'),role==='Farmer'?'crop_action':role==='Rancher'?'animal_action':'start_job');
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-work-motion'),({Farmer:'plant',Rancher:'animal-water',Chef:'bake',Craftsman:'hammer'})[role]);
+    if(role==='Farmer'){
+     await page.locator('#stellar-enter-village').click();await page.locator('#stellar-estate[data-area=village][data-scene=ready]').waitFor();
+     assert.equal(await page.locator('#stellar-production').isVisible(),false);assert.equal(await page.locator('[data-facility=field]').count(),0);assert.equal(await page.locator('[data-facility=orders]').count(),1);
+     await page.locator('[data-stellar-presence]').click();await page.locator('#stellar-estate[data-peers="1"]').waitFor();
+     await page.locator('#stellar-estate canvas').click();await page.keyboard.down('w');try{await page.waitForFunction(()=>document.getElementById('stellar-estate').dataset.near==='return-estate',{timeout:30000});}finally{await page.keyboard.up('w');}
+     await page.locator('[data-interact]').click();await page.locator('#stellar-estate[data-area=estate][data-scene=ready]').waitFor();
+     assert.equal(await page.locator('#stellar-estate').getAttribute('data-peers'),'0');assert.equal(await page.locator('#stellar-production').isVisible(),true);
+     console.log('PASS Public Village shared room, public facility filter and return portal');
+    }
     await page.locator('#stellar-exit-estate').click();
     assert.equal(await page.locator('#stellar-estate canvas').count(),0);
    }

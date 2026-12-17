@@ -7,7 +7,7 @@ import {buildFarmAvatarRig} from '../player/farm-avatar-rig.mjs';
 import {avatarStyle} from '../player/player-avatar.mjs';
 import {stick} from '../ui/controls.mjs';
 import {groupsFor} from '../chain/stellar-actions.mjs';
-import {projectStellarEstate,cropStage,estateStations,nearestEstateFacility,stellarWorkMotion} from '../chain/stellar-estate-view.mjs';
+import {projectStellarEstate,cropStage,estateStations,stellarVillageStations,nearestEstateFacility,stellarWorkMotion} from '../chain/stellar-estate-view.mjs';
 import {buildStellarCottage} from './stellar-cottage.mjs';
 import {createFarmFoodModels} from './farm-food-models.mjs';
 import {buildMarketHall} from './market-hall.mjs';
@@ -24,21 +24,26 @@ import {buildStellarInterior,buildStellarBarn,buildStellarApiary} from './stella
 import {mountStellarEstateHud} from '../ui/stellar-estate-hud.mjs';
 // Small real-time Stellar estate. It shares Growhaven's avatar and mesh builders,
 // but never initializes Gno's game loop, presence or wallet.
-export function mountStellarEstate(root,{role,gender,player,cosmetics=null,onFacility,onLost=()=>{}}){
+export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area='estate',onFacility,onLost=()=>{}}){
  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene();scene.background=new T.Color(0x9ab5c8);const hemisphere=new T.HemisphereLight(0xffe7c0,0x68765d,2.5);scene.add(hemisphere);const sun=new T.DirectionalLight(0xffe3bd,2);sun.position.set(8,15,5);scene.add(sun);
  const camera=new T.PerspectiveCamera(45,1,.1,100),{box,ball,mesh,mat}=createSceneMeshes(T),roof=createGableRoof(T,mesh);
  const group=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;};
  const ground=new T.Mesh(meadowColors(T,new T.PlaneGeometry(85,85,24,24)),new T.MeshStandardMaterial({map:turfTexture(T,renderer),color:0x91a968,vertexColors:true,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.06;scene.add(ground);
  box(scene,0,.015,0,4,.04,68,0xc9ae82);
- const stations=estateStations(groupsFor(role)),obstacles=[],cropNodes=[],boards=[],interiors=new Map();let barn=null,apiary=null;
+ const village=area==='village';root.dataset.area=area;
+ const stations=village?stellarVillageStations(groupsFor(role,'village')):estateStations(groupsFor(role)),obstacles=[],cropNodes=[],boards=[],interiors=new Map();let barn=null,apiary=null;
  const food=createFarmFoodModels({T,box,ball,mesh});
  const dummy=new T.Object3D(),cropMeshes=createCropMeshes(T,(m,i,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});
  for(const s of stations){
   box(scene,s.x/2,.015,s.approachZ,Math.abs(s.x),.05,2,0xc9ae82);
   let building=group(s.x,s.z);
   // Reuse the same actual landmark meshes as Onyx. Interaction remains at the entrance.
-  if(s.id==='home'||s.id==='warehouse'){scene.remove(building);const room=buildStellarCottage({T,group,box,ball,mesh,scene,...food},s,role);building=room.g;interiors.set(s.id,room);}
+  if(s.id==='return-estate'){
+   // Explicit portal interaction; no wallet action or automatic scene transition.
+   for(const side of [-1,1]){box(building,side*1.75,1.55,0,.42,3.1,.65,0x917253);box(building,side*1.75,3.18,0,.6,.22,.8,0xc5a675);}
+   box(building,0,3.25,0,4,.28,.7,0xc5a675);box(building,0,.06,0,4,.12,1,0x78968b);
+  }else if(s.id==='home'||s.id==='warehouse'){scene.remove(building);const room=buildStellarCottage({T,group,box,ball,mesh,scene,...food},s,role);building=room.g;interiors.set(s.id,room);}
   else if(s.id==='market')buildMarketHall({T,station:s,scale:1,g:building,box,mesh,roof,obstacles:[],makeSign:(g,label,opts)=>buildPortalSign(T,g,label,opts)});
   else if(s.id==='quests'){const board=buildQuestBoard(T,building,{box,mesh,rankings:false,reduced:true});boards.push(board);}
   else if(s.id==='field'){
@@ -67,7 +72,7 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,onFac
  }
  for(const [i,z] of [-28,-14,0,14,28].entries())for(const side of [-1,1]){const tree=group(side*21,z),kind=treeKind(i);buildTreeTrunk(T,tree,mesh,kind,i);const crown=new T.Group();crown.position.y=kind.height*.78;tree.add(crown);buildCanopy(T,crown,mesh,kind,{mobile:true,variant:i});}
  for(const z of [-25,-10,5,20])buildRoadLantern(T,group(-2.6,z),mesh,box);
- const lighting=mountNightLighting(T,scene,{mobile:true}),atmosphere=makeAtmosphere(T,scene,{mobile:true,role:role.toLowerCase(),sun,hemisphere});
+ const lighting=mountNightLighting(T,scene,{mobile:true}),atmosphere=makeAtmosphere(T,scene,{mobile:true,role:village?'village':role.toLowerCase(),sun,hemisphere});
  const hud=mountStellarEstateHud(root,stations,obstacles);
  let view=null,lastCropKey='',lastCropStage=-1,receiptUntil=0,work=null;
  function confirmAction(operation,args=[]){root.dataset.confirmedOperation=operation;receiptUntil=performance.now()+1800;work=stellarWorkMotion(operation,args);root.dataset.workMotion=work?.kind??'';if(work?.care)barn?.cue(work.care);}
@@ -90,7 +95,8 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,onFac
  // Anonymous visual peers are not collision obstacles or transaction actors.
  const peers=createEstatePeers(T,scene,31);
  const join=root.querySelector('[data-stellar-presence]'),presenceStatus=root.querySelector('[data-presence-status]');
- const presence=createStellarPresence({role,onVisitors:list=>{peers.update(list);root.dataset.peers=String(list.length);},onStatus:message=>{presenceStatus.textContent=message;join.textContent=presence.active()?'Leave shared room':'Join shared room';join.setAttribute('aria-pressed',String(presence.active()));}});
+ const presence=createStellarPresence({role:village?'Village':role,onVisitors:list=>{peers.update(list);root.dataset.peers=String(list.length);},onStatus:message=>{presenceStatus.textContent=message;join.textContent=presence.active()?'Leave shared room':'Join shared room';join.setAttribute('aria-pressed',String(presence.active()));}});
+ root.querySelector('[data-presence-description]').textContent=village?'Share approximate position with anonymous visitors of all professions.':'Share approximate position with anonymous visitors of your profession.';
  root.dataset.peers='0';join.textContent='Join shared room';join.setAttribute('aria-pressed','false');presenceStatus.textContent='Solo · presence off';
  join.onclick=()=>presence.active()?presence.stop():presence.start();
  const hidePresence=()=>{if(document.hidden)presence.stop();};document.addEventListener('visibilitychange',hidePresence);
@@ -106,7 +112,7 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,onFac
  interact.onclick=()=>{if(near)onFacility(near.facility??near.id,near.fixture);};
  function resize(){const w=root.clientWidth,h=420;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  const ro=new ResizeObserver(resize);ro.observe(root);resize();
- function tick(now){if(closed)return;frame=requestAnimationFrame(tick);if(root.hidden||root.closest('[hidden]')||document.hidden){last=now;keys.clear();workMotion.hide();return;}if(now-lastDraw<1000/30)return;const dt=Math.min(.1,(now-last)/1000);last=now;lastDraw=now;
+ function tick(now){if(closed)return;frame=requestAnimationFrame(tick);if(root.hidden||root.closest('[hidden]')||document.hidden){last=now;keys.clear();workMotion.hide();if(presence.active())presence.stop();return;}if(now-lastDraw<1000/30)return;const dt=Math.min(.1,(now-last)/1000);last=now;lastDraw=now;
   let dx=x+Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dz=y+Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp')),length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}
   const oldX=avatar.position.x,oldZ=avatar.position.z,nx=T.MathUtils.clamp(oldX+dx*5*dt,-19,19),nz=T.MathUtils.clamp(oldZ+dz*5*dt,-31,31);
   for(const model of interiors.values())model.updateDoor(oldX,oldZ,dt);

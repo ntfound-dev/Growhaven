@@ -1,4 +1,4 @@
-const roles=['Farmer','Rancher','Chef','Craftsman'];
+const roles=['Farmer','Rancher','Chef','Craftsman','Village'];
 const id=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 export function stellarWirePosition(position){
  if(!Number.isFinite(position?.x)||!Number.isFinite(position?.z))throw Error('Invalid position');
@@ -17,7 +17,7 @@ export function createStellarPresence({role,request=send,makeToken=()=>Array.fro
   const old=token,flight=inflight;token=null;generation++;nextAt=0;onVisitors([]);onStatus(message);
   if(old){if(flight)void flight.catch(()=>{}).then(()=>leave(old));else leave(old);}
  }
- function start(){if(token)return;token=makeToken();if(!id(token)){token=null;throw Error('Invalid visitor token');}generation++;nextAt=0;onStatus('Joining anonymous '+role+' room…');}
+ function start(){if(token)return;token=makeToken();if(!id(token)){token=null;throw Error('Invalid visitor token');}generation++;nextAt=0;onStatus(role==='Village'?'Joining Public Village…':'Joining anonymous '+role+' room…');}
  async function tick(position,now){
   if(!token||inflight||now<nextAt)return;
   const current=token,stamp=generation;nextAt=now+5000;
@@ -26,7 +26,7 @@ export function createStellarPresence({role,request=send,makeToken=()=>Array.fro
    const data=await flight;if(stamp!==generation)return;
    if(data?.state!=='ok'||!Array.isArray(data.visitors)||data.visitors.length>39)throw Error('Invalid snapshot');
    const seen=new Set();for(const v of data.visitors){if(!v||!id(v.id)||seen.has(v.id)||Object.keys(v).length!==3||!Number.isFinite(v.x)||Math.abs(v.x)>7||!Number.isFinite(v.z)||Math.abs(v.z)>11)throw Error('Invalid visitor');seen.add(v.id);}
-   onVisitors(data.visitors);onStatus('Shared '+role+' room · '+data.visitors.length+' other visitors');
+   onVisitors(data.visitors);onStatus((role==='Village'?'Public Village':'Shared '+role+' room')+' · '+data.visitors.length+' other visitors');
   }catch{if(stamp===generation)stop('Shared room unavailable · Solo');}
   finally{if(inflight===flight)inflight=null;}
  }

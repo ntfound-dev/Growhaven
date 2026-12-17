@@ -1,5 +1,5 @@
 import {presenceCommand,parsePresence,sourceRateCommand,createPresenceStore,presenceRedisConfig} from '../server/village-presence.mjs';
-const roles=['Farmer','Rancher','Chef','Craftsman'];
+const roles=['Farmer','Rancher','Chef','Craftsman','Village'];
 // Only a coarse anonymous scene coordinate is shared. No wallet, account,
 // owner, chat, cosmetics, inventory, or economic identity is accepted.
 export function stellarPresenceNamespace(environment,role){

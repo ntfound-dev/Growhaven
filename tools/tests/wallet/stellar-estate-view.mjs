@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {groupsFor} from '../../../app/chain/stellar-actions.mjs';
-import {projectStellarEstate,cropStage,estateStations,nearestEstateFacility,estateRoute,stellarHud} from '../../../app/chain/stellar-estate-view.mjs';
+import {projectStellarEstate,cropStage,estateStations,nearestEstateFacility,estateRoute,stellarHud,stellarWorkMotion} from '../../../app/chain/stellar-estate-view.mjs';
 assert.equal(projectStellarEstate(null),null);
 assert.equal(projectStellarEstate({role:['Unselected'],starter:['Unclaimed']}),null);
 const p={role:['Selected',['Farmer']],starter:['Claimed',{}],username:'farmer',gender:['Female'],coin:20,property_nft:7,crop:['Active',{item:'wheat',started:10n,ready:50n,watered:true}],inventory:{seed:4,empty:0}};
@@ -17,3 +17,11 @@ for(const role of ['Farmer','Rancher','Chef','Craftsman']){
 }
 assert.deepEqual(stellarHud(v).find(([k])=>k==='Coin'),['Coin',20]);assert.deepEqual(stellarHud(v).find(([k])=>k==='Seeds'),['Seeds',4]);
 console.log('PASS collision-aware routes to every facility and role HUD');
+
+assert.equal(stellarWorkMotion('crop_action',['Plant','wheat']).kind,'plant');
+assert.equal(stellarWorkMotion('animal_action',[0,'Water','poultryFeed']).kind,'animal-water');
+assert.equal(stellarWorkMotion('start_job',[0,'bread']).kind,'bake');
+assert.equal(stellarWorkMotion('start_job',[0,'parts']).kind,'hammer');
+assert.equal(stellarWorkMotion('start_job',[]),null);
+assert.equal(stellarWorkMotion('npc_buy',['bread',1,4]),null);
+console.log('PASS receipt-only work-motion selection');

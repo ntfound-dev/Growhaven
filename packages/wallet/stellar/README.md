@@ -20,3 +20,5 @@ Browser transport fixture gate [49947534619](https://github.com/ntfound-dev/Grow
 
 ### Estate and facility catalog
 The Stellar entry now includes a separately mounted lightweight interactive 3D estate using shared avatar/mesh builders, keyboard and analog controls. It is not a port of the entire Onyx map or its multiplayer system. Facilities expose typed World commands via the reviewed catalog; ABI coverage is tested against commandRoutes, with nine unavailable TGROW/referral operations excluded. Read routes include recipes, daily requests, NPC quotes, NFT listings, ranks, referral and wardrobe. RPC simulation and explicit approval remain required. Full scene/animation parity, physical-wallet acceptance and individual live contract-flow verification remain outstanding.
+
+Stellar estate now reuses the Onyx café/workshop props in cutaway lots, and shared articulated cow/hen builders in compact pens. A confirmed transaction matching the in-memory submitted hash selects a presentation-only work cue; a recovered receipt without original arguments never invents a specific action. The full Onyx interior navigation and all animal expansion visuals are not yet ported.

@@ -9,7 +9,7 @@ const actions=Object.freeze({
   Chef:[['Bake bread','start_job',[0,'bread']],['Collect bread','collect_job',[0]]],
   Craftsman:[['Craft parts','start_job',[0,'parts']],['Collect parts','collect_job',[0]]]
 });
-let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null;
+let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,submittedMotion=null;
 const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:readFacility,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 function expandEstate(value){$('stellar-estate').classList.toggle('estate-expanded',value);$('stellar-expand-estate').setAttribute('aria-pressed',String(value));$('stellar-expand-estate').textContent=value?'Reduce view':'Expand view';}
 $('stellar-expand-estate').onclick=()=>expandEstate(!$('stellar-estate').classList.contains('estate-expanded'));
@@ -99,12 +99,14 @@ async function receipt(){
   if(result.status==='pending'){status('Still waiting for the network. Check confirmation again.');return;}
   await refresh();
   if(result.status==='SUCCESS'){
-    estate?.confirmAction(result.operation);
+    const motionArgs=submittedMotion?.hash===result.hash&&submittedMotion.operation===result.operation?submittedMotion.args:[];
+    estate?.confirmAction(result.operation,motionArgs);
     if(result.operation==='create_order'&&Number.isSafeInteger(result.result)){
       $('stellar-order-id').value=String(result.result);
       status('Request #'+result.result+' posted.');
     }else status('Action confirmed on Stellar Testnet.'+(Number.isSafeInteger(result.result)?' Result #'+result.result+'.':''));
   }else status('The network rejected this transaction. Your confirmed state has been refreshed.');
+  submittedMotion=null;
 }
 async function submit(label,operation,args){
   if(!loaded||api.pending())throw Error('Resolve previous pending transaction');
@@ -114,14 +116,15 @@ async function submit(label,operation,args){
     if(!Number.isSafeInteger(price)||price<=0)throw Error('Unavailable item');
     args=[args[0],args[1],price];label+=' · '+args[1]+' × '+price+' Coin';
   }
-  await api.submit(operation,args,{confirm:fee=>confirmAction(label,fee),maxFeeStroops:50000000n});
+  const submitted=await api.submit(operation,args,{confirm:fee=>confirmAction(label,fee),maxFeeStroops:50000000n});
+  submittedMotion={hash:submitted.hash,operation,args:[...args]};
   // No optimistic game updates. Even a successful submission is not a confirmation.
   loaded=false;player=null;render();
   await receipt();
 }
 $('stellar-connect').onclick=()=>void run(async()=>{loaded=false;player=null;await api.connect();await refresh();});
 $('stellar-refresh').onclick=()=>void run(refresh);
-$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();player=null;loaded=false;status('Connect Stellar wallet to continue.');});
+$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();submittedMotion=null;player=null;loaded=false;status('Connect Stellar wallet to continue.');});
 $('stellar-receipt').onclick=()=>void run(receipt);
 $('stellar-create').onsubmit=e=>{e.preventDefault();void run(async()=>{
   const name=$('stellar-name').value.trim();

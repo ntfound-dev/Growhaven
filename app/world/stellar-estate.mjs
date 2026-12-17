@@ -4,7 +4,7 @@ import {buildFarmAvatarRig} from '../player/farm-avatar-rig.mjs';
 import {avatarStyle} from '../player/player-avatar.mjs';
 import {stick} from '../ui/controls.mjs';
 import {groupsFor} from '../chain/stellar-actions.mjs';
-import {projectStellarEstate,cropStage,estateStations,nearestEstateFacility} from '../chain/stellar-estate-view.mjs';
+import {projectStellarEstate,cropStage,estateStations,nearestEstateFacility,stellarWorkMotion} from '../chain/stellar-estate-view.mjs';
 import {buildFarmCottage} from './farm-cottage.mjs';
 import {createFarmFoodModels} from './farm-food-models.mjs';
 import {buildMarketHall} from './market-hall.mjs';
@@ -16,6 +16,7 @@ import {meadowColors,turfTexture} from './environment.mjs';
 import {createCropMeshes} from '../professions/farmer/crop-meshes.mjs';
 import {updateFarmWalk} from '../player/farm-walk-motion.mjs';
 import {rect,blocked} from './rooms.mjs';
+import {buildStellarInterior,buildStellarBarn} from './stellar-facility-models.mjs';
 import {mountStellarEstateHud} from '../ui/stellar-estate-hud.mjs';
 // Small real-time Stellar estate. It shares Growhaven's avatar and mesh builders,
 // but never initializes Gno's game loop, presence or wallet.
@@ -26,7 +27,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
  const group=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;};
  const ground=new T.Mesh(meadowColors(T,new T.PlaneGeometry(85,85,24,24)),new T.MeshStandardMaterial({map:turfTexture(T,renderer),color:0x91a968,vertexColors:true,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.06;scene.add(ground);
  box(scene,0,.015,0,4,.04,68,0xc9ae82);
- const stations=estateStations(groupsFor(role)),obstacles=[],cropNodes=[],animalNodes=[],boards=[];
+ const stations=estateStations(groupsFor(role)),obstacles=[],cropNodes=[],boards=[],interiors=new Map();let barn=null;
  const food=createFarmFoodModels({T,box,ball,mesh});
  const dummy=new T.Object3D(),cropMeshes=createCropMeshes(T,(m,i,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});
  for(const s of stations){
@@ -42,6 +43,8 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
    const wheat=new T.Group();building.add(wheat);const crops=cropMeshes.vegetableMeshes(building);
    for(let i=0;i<12;i++){const stalk=new T.Group();stalk.position.set(-2.1+(i%4)*1.4,.32,-1.4+Math.floor(i/4)*1.4);wheat.add(stalk);mesh(stalk,new T.CylinderGeometry(.028,.035,.72,5),0x72964b,0,.36,0);ball(stalk,0,.77,0,.10,0xd9b65e).scale.set(.8,1.8,.8);}
    cropNodes.push({wheat,crops});
+  }else if(s.id==='cafe'||s.id==='workshop'){
+   interiors.set(s.id,buildStellarInterior(T,building,s,{box,mesh}));
   }else{
    // Distinct open-front work sheds; not a second economy or a duplicate Gno scene.
    const palette={barn:0xa36a46,apiary:0xd4a34c,feed:0x9b8159,prep:0xbd8467,stove:0x9f7358,oven:0x9d6346,drinks:0x73969b,cafe:0xb76f53,workshop:0x677d80,equipment:0x786d5f,orders:0x9c805e,assets:0x827b9b};
@@ -51,10 +54,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
    for(const side of [-1,1]){box(building,side*(s.w/2-.15),1.25,0,.25,2.5,s.d,0xa27b55);box(building,side*(s.w/2-.15),1.35,s.d/2-.2,.32,2.7,.32,0x745035);}
    roof(building,s.w+.5,s.d+.6,2.6,color);
    if(s.id==='barn'){
-    // The number of visible animals is supplied only by the confirmed Player.
-    for(let i=0;i<6;i++){const node=new T.Group();node.position.set(-1.7+i%3*1.7,.25,-.9+Math.floor(i/3)*1.5);building.add(node);
-     const cow=new T.Group(),hen=new T.Group();node.add(cow,hen);ball(cow,0,.58,0,.43,0xf5e6ce).scale.set(1,1,1.4);ball(cow,0,.74,.48,.23,0x665140);for(const dx of [-.22,.22])for(const dz of [-.3,.3])box(cow,dx,.23,dz,.13,.46,.14,0x524235);
-     ball(hen,0,.25,0,.23,0xf0dfb8);ball(hen,0,.47,.16,.13,0xf0dfb8);ball(hen,0,.6,.16,.06,0xa64c35);node.visible=false;animalNodes.push({node,cow,hen});}
+    barn=buildStellarBarn(T,building,{box});
    }else if(s.id==='apiary'){for(let i=0;i<3;i++){box(building,-1.6+i*1.6,.5,0,1,.7,.8,0xc5a26a);box(building,-1.6+i*1.6,.92,0,1.15,.13,.93,0x8c6548);}}
    else{box(building,0,.7,0,s.w-1,.8,.9,0x97714a);box(building,0,1.16,0,s.w-.8,.12,1.05,0xc6a57a);if(s.id==='oven'||s.id==='stove')box(building,.8,1.5,0,1,.75,.8,0x62656a);}
   }
@@ -65,9 +65,9 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
  for(const z of [-25,-10,5,20])buildRoadLantern(T,group(-2.6,z),mesh,box);
  const lighting=mountNightLighting(T,scene,{mobile:true}),atmosphere=makeAtmosphere(T,scene,{mobile:true,role:role.toLowerCase(),sun,hemisphere});
  const hud=mountStellarEstateHud(root,stations);
- let view=null,lastCropKey='',lastCropStage=-1,receiptUntil=0;
- function confirmAction(operation){root.dataset.confirmedOperation=operation;receiptUntil=performance.now()+1800;}
- function setPlayer(p){view=projectStellarEstate(p);hud.setView(view);if(!view){for(const n of animalNodes)n.node.visible=false;return;}for(const [i,n] of animalNodes.entries()){const a=view.animals[i];n.node.visible=!!a;n.cow.visible=a?.kind==='cow';n.hen.visible=a?.kind==='hen';}root.dataset.coin=String(view.coin);root.dataset.crop=view.crop?.item??'';root.dataset.animals=String(view.animals.length);}
+ let view=null,lastCropKey='',lastCropStage=-1,receiptUntil=0,work=null;
+ function confirmAction(operation,args=[]){root.dataset.confirmedOperation=operation;receiptUntil=performance.now()+1800;work=stellarWorkMotion(operation,args);root.dataset.workMotion=work?.kind??'';if(work?.care)barn?.cue(work.care);}
+ function setPlayer(p){view=projectStellarEstate(p);hud.setView(view);barn?.setView(view);if(!view)return;root.dataset.coin=String(view.coin);root.dataset.crop=view.crop?.item??'';root.dataset.animals=String(view.animals.length);root.dataset.models=[...interiors.keys(),...(barn?['barn']:[])].join(',');}
  setPlayer(player);
  function updateCrops(now){
   const crop=view?.crop,key=crop?.item??'',stage=Math.floor(cropStage(crop,now)*10);
@@ -97,7 +97,11 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
   elapsed=updateFarmWalk({...rig,facing:avatar,speed,next:avatar.position,oldX,oldZ,elapsed,dt});rig.expression(now/1000);
   near=nearestEstateFacility(stations,avatar.position.x,avatar.position.z);hint.textContent=near?near.label:'Walk to a facility';interact.disabled=!near;
   root.dataset.positionX=avatar.position.x.toFixed(2);root.dataset.positionZ=avatar.position.z.toFixed(2);root.dataset.near=near?.id??'';
-  hud.update(avatar.position,near?.id);root.dataset.receipt=now<receiptUntil?'confirmed':'';
+  hud.update(avatar.position,near?.id);const active=now<receiptUntil?work:null;root.dataset.receipt=now<receiptUntil?'confirmed':'';
+  const workTime=active?Math.max(0,1.8-(receiptUntil-now)/1000):0;
+  // Animate the avatar only if it is actually standing at the appropriate facility.
+  if(active&&near?.id===active.facility&&speed<.1){const wave=Math.sin(workTime*10);rig.body.rotation.x=.15;rig.arms[0].rotation.x=-.6+wave*.3;rig.arms[1].rotation.x=-.6-wave*.3;rig.elbows[0].rotation.x=rig.elbows[1].rotation.x=-.55;}
+  for(const [id,model] of interiors)model.effects(active?.prop===id?active:null,workTime);barn?.update(now/1000);
   camera.position.set(avatar.position.x,11,avatar.position.z+13);camera.lookAt(avatar.position.x,0,avatar.position.z);const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
   renderer.render(scene,camera);root.dataset.scene='ready';
  }

@@ -20,7 +20,7 @@ export function createStellarBrowserWallet(){
    if(window.holdReceipt){window.holdReceipt=false;return {...pending,status:'pending'};}
    const {op,args}=mutation;
    if(op==='create_character')p={username:args[0],gender:[args[1]],role:['Unselected'],starter:['Unclaimed'],coin:0,inventory:{}};
-   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,property_nft:7,inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{}};
+   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,property_nft:7,inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{},animal_nfts:args[0]==='Rancher'?{0:11,1:12}:{}};
    else if(op==='crop_action')p={...p,inventory:{seed:5},crop:['Active',{item:'wheat',started:Math.floor(Date.now()/1000),ready:Math.floor(Date.now()/1000)+45,watered:false}]};
    else if(op==='animal_action'||op==='start_job')p={...p,inventory:{...p.inventory,testStock:1}};
    else throw Error('Unexpected mutation '+op);
@@ -71,6 +71,8 @@ try{
     assert.ok((await page.locator('[data-estate-map] polyline').getAttribute('points')).length>4);
     await page.locator('.estate-navigation summary').click();
     if(role==='Rancher')assert.equal(await page.locator('#stellar-estate').getAttribute('data-animals'),'2');
+    const models=await page.locator('#stellar-estate').getAttribute('data-models');
+    if(role==='Rancher')assert.match(models,/barn/);if(role==='Chef')assert.match(models,/cafe/);if(role==='Craftsman')assert.match(models,/workshop/);
     const before=Number(await page.locator('#stellar-estate').getAttribute('data-position-z'));
     await page.locator('#stellar-estate canvas').click();
     await page.keyboard.down('s');
@@ -86,6 +88,7 @@ try{
    if(viewport.width===1280){
     if(role==='Farmer')assert.equal(await page.locator('#stellar-estate').getAttribute('data-crop'),'wheat');
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-confirmed-operation'),role==='Farmer'?'crop_action':role==='Rancher'?'animal_action':'start_job');
+    assert.equal(await page.locator('#stellar-estate').getAttribute('data-work-motion'),({Farmer:'plant',Rancher:'animal-water',Chef:'bake',Craftsman:'hammer'})[role]);
     await page.locator('#stellar-exit-estate').click();
     assert.equal(await page.locator('#stellar-estate canvas').count(),0);
    }

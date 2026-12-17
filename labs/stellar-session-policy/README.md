@@ -25,3 +25,7 @@ CI #4 passed 11/11 tests. The separate workflow rebuilds and checks exact review
 ## XDR codec candidate
 
 Testnet deployment #1 passed the owner lifecycle and verified all three deployed hashes. The new offline `test_session_xdr` suite uses pinned SDK 17.0.2 with address-bound credentials, exact recovery arguments, signature verification and unsigned envelope fee extraction. It is not a sponsor service or evidence of a signed World transaction. CI pending. No production activation.
+
+## World proof candidate
+
+CI #7 passed the XDR codec tests. The separate World proof workflow attempts actual delegated owner setup and a session-signed recovery with fresh disposable Testnet identities, enforced simulation and the local fee journal. Negative checks are simulation-only. This is not a production signer service. Results pending.

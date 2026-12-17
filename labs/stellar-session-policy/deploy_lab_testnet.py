@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Deploy only the reviewed session lab to Stellar Testnet; disposable owner."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -22,6 +23,9 @@ FEE_CEILING = 10 * 10**7  # Disposable Testnet XLM, not production policy.
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--world-proof", action="store_true")
+    options = parser.parse_args()
     if RPC != "https://soroban-testnet.stellar.org":
         raise RuntimeError("Only the public Stellar Testnet RPC is permitted")
     if not __import__("re").search(r"\b26\.0\.0\b", cli("--version")):
@@ -130,8 +134,15 @@ def main():
                              scval.to_uint32(20), scval.to_uint32(2)])
         check("non-default session active", isinstance(rule, int) and rule > 0
               and read("active_session") == rule)
-        send("end_session", [])
-        check("session removed on chain", read("active_session") is None)
+        def revoke():
+            send("end_session", [])
+            check("session removed on chain", read("active_session") is None)
+
+        if options.world_proof:
+            from world_session_smoke import prove
+            prove(server, ids, owner_key, session_key, rule, report, output, check, revoke)
+        else:
+            revoke()
     report["completed"] = True
     save(output, report)
     print("SESSION_LAB_DEPLOYMENT_COMPLETE", flush=True)

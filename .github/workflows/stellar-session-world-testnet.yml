@@ -1,0 +1,78 @@
+name: Stellar Session World Testnet Proof
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'labs/stellar-session-policy/requests/2026-12-17-world-proof.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stellar-session-world-testnet
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      STELLAR_TESTNET_RPC_URL: https://soroban-testnet.stellar.org
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified core manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: stellar-testnet-core-manifest
+          run-id: 49802669796
+          github-token: ${{ github.token }}
+          path: core-manifest
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - name: Resolve isolated dependencies
+        run: |
+          cargo generate-lockfile --manifest-path labs/stellar-session-policy/Cargo.toml
+          if cargo tree --manifest-path labs/stellar-session-policy/Cargo.toml | grep -F 'ed25519-dalek v3.0.0'; then
+            cargo update --manifest-path labs/stellar-session-policy/Cargo.toml -p ed25519-dalek@3.0.0 --precise 2.2.0
+          fi
+      - name: Policy unit tests
+        run: cargo test --locked --workspace --manifest-path labs/stellar-session-policy/Cargo.toml
+      - name: Sponsor budget journal tests (no network)
+        working-directory: labs/stellar-session-policy
+        run: python3 -m unittest -v test_sponsor_budget
+      - name: Install verified Stellar CLI 26
+        run: |
+          curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz
+          echo '31c83db342d1184b31f6591e739950eb45756be46dcd7bb57e4f38e91ea32e84  /tmp/stellar-cli.tar.gz' | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar xzf /tmp/stellar-cli.tar.gz -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Build isolated WASM
+        working-directory: labs/stellar-session-policy
+        run: |
+          stellar --version
+          for package in growhaven-session-policy-lab growhaven-session-account-lab growhaven-session-verifier-lab; do
+            stellar contract build --locked --optimize --package "$package"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ("growhaven_session_policy_lab", "growhaven_session_account_lab", "growhaven_session_verifier_lab"):
+              p = Path("target/wasm32v1-none/release") / (name + ".wasm")
+              size = p.stat().st_size
+              print(name, size)
+              assert 0 < size <= 131072, "WASM exceeds local screening limit"
+          PY
+      - name: Install pinned Testnet SDK
+        run: python3 -m pip install stellar-sdk==17.0.2
+      - name: Offline XDR gate
+        working-directory: labs/stellar-session-policy
+        run: python3 -m unittest -v test_session_xdr
+      - name: Deploy disposable lab and prove World session
+        run: python3 -u labs/stellar-session-policy/deploy_lab_testnet.py --world-proof
+      - name: Publish public lab report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stellar-session-world-testnet-report
+          path: session-lab-results/report.json
+          if-no-files-found: warn

@@ -41,3 +41,6 @@ Baseline `b2785a0`: empat CI yang terpicu lulus; baseline gameplay `d547807`: de
 
 ### Perbaikan lanjutan
 Panel lookup order/barter/NFT membaca record berdasarkan ID, memperlihatkan status, harga, deadline, serta aksi berdasarkan pemilik/partisipan. Tiga direct expiry methods dihubungkan melalui allowlist; simulasi tetap berwenang. Handbook lokal empat profesi tidak mengirim transaksi atau mengklaim hadiah. Pilihan craft equipment diselaraskan dengan daftar Rules aktual. Pencarian listing global, direct transfer NFT, pengujian settlement dua wallet nyata, recovery journal, multiplayer dan auto-sign masih terbuka. CI patch ini belum diverifikasi saat commit.
+
+### Pemulihan receipt
+Baseline b5e3557: kesembilan workflow lulus. Journal baru menyimpan batas waktu envelope dan ledger simulasi. NOT_FOUND hanya dapat dibersihkan bila RPC tepercaya masih menyimpan seluruh interval inklusi dan waktu ledger sudah melewati batas transaksi; tanpa bukti itu (termasuk journal lama dan history terarsip) status tetap pending. Tidak ada auto-resubmit atau penghapusan berdasarkan jam perangkat. Pengguna wajib menyetujui aksi baru. Rujukan: https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getTransaction . Tes fixture menutup expiry, batas waktu, kehilangan history, hash salah dan legacy journal. Patch ini belum diverifikasi CI saat commit.

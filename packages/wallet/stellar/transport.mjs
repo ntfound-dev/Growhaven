@@ -6,6 +6,15 @@ const PENDING='growhaven:stellar:testnet:';
 const fail=message=>{throw new Error(message);};
 // SDK v17 returns Uint8Array rather than Node Buffer; works in browser too.
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+const positiveInteger=v=>{if(typeof v!=='number'&&typeof v!=='string')return null;if(typeof v==='string'&&!/^[0-9]+$/.test(v))return null;const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:null;};
+// NOT_FOUND alone is never proof of failure. Release only if the trusted RPC
+// retains the entire possible inclusion interval AND ledger time passed expiry.
+// Legacy journals and incomplete/archived history remain blocked for review.
+export function expiredWithoutInclusion(record,response){
+ if(response?.status!=='NOT_FOUND'||response.txHash!==record.hash)return false;
+ const start=positiveInteger(record.simulatedLedger),end=positiveInteger(record.maxTime),oldest=positiveInteger(response.oldestLedger),latest=positiveInteger(response.latestLedger),closed=positiveInteger(response.latestLedgerCloseTime);
+ return start!==null&&end!==null&&oldest!==null&&latest!==null&&closed!==null&&oldest<=start&&start<=latest&&oldest<=latest&&closed>end;
+}
 
 // An explicit SEP-43-compatible provider is supplied by the integration layer.
 // No private key, auto-sign, fee bump, third-party auth, or implicit network switch.
@@ -106,7 +115,7 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       await check(a);
       if(pending(a))fail('Resolve previous Stellar transaction first');
       // Persist the hash BEFORE submitting: a lost RPC response cannot cause automatic resubmission.
-      const record={hash,account:a,world:network.contracts.world,operation};
+      const record={hash,account:a,world:network.contracts.world,operation,simulatedLedger:positiveInteger(sim.latestLedger),maxTime:positiveInteger(prepared.timeBounds?.maxTime)};
       storage.setItem(key(a),JSON.stringify(record));
       const response=await rpc.sendTransaction(envelope);
       if(response.hash!==hash)fail('Unexpected submission hash; resolve pending receipt');
@@ -118,7 +127,12 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       const response=await rpc.getTransaction(item.hash);
       if(response.txHash!==item.hash)fail('Unexpected transaction receipt');
       if(!['SUCCESS','FAILED','NOT_FOUND'].includes(response.status))fail('Unknown transaction status');
-      if(response.status==='NOT_FOUND')return {...item,status:'pending'};
+      if(response.status==='NOT_FOUND'){
+        if(!expiredWithoutInclusion(item,response))return {...item,status:'pending'};
+        await check(a);
+        storage.removeItem(key(a));
+        return {...item,status:'EXPIRED',ledger:response.latestLedger};
+      }
       // Confirm network and identity before clearing; no retry of the original write.
       await check(a);
       let result;

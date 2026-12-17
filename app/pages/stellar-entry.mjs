@@ -104,7 +104,7 @@ function confirmAction(label,{feeStroops}){
 }
 async function receipt(){
   const result=await api.receipt();
-  if(result.status==='pending'){status('Still waiting for the network. Check confirmation again.');return;}
+  if(result.status==='pending'){status('No final receipt yet. Check confirmation again; do not repeat the action.');return;}
   await refresh();
   if(result.status==='SUCCESS'){
     const motionArgs=submittedMotion?.hash===result.hash&&submittedMotion.operation===result.operation?submittedMotion.args:[];
@@ -113,7 +113,8 @@ async function receipt(){
       $('stellar-order-id').value=String(result.result);
       status('Request #'+result.result+' posted.');
     }else status('Action confirmed on Stellar Testnet.'+(Number.isSafeInteger(result.result)?' Result #'+result.result+'.':''));
-  }else status('The network rejected this transaction. Your confirmed state has been refreshed.');
+  }else if(result.status==='EXPIRED')status('The previous transaction expired without being recorded. Your progress has been refreshed. You may review a new action.');
+  else status('The network rejected this transaction. Your confirmed state has been refreshed.');
   submittedMotion=null;
 }
 async function submit(label,operation,args){

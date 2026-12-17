@@ -35,6 +35,7 @@ jobs:
             npm install --prefix packages/wallet/stellar --package-lock-only --ignore-scripts --no-audit --no-fund
           fi
           npm ci --prefix packages/wallet/stellar --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
       - run: node tools/tests/wallet/stellar-action-catalog.mjs
       - run: node tools/tests/wallet/stellar-estate-view.mjs
       - run: npm run build -- --stellar

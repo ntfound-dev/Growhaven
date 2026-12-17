@@ -47,7 +47,7 @@ try{
  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
   for(const [role,action] of [['Farmer','Plant wheat'],['Rancher','Water hen'],['Chef','Bake bread'],['Craftsman','Craft parts']]){
    const page=await browser.newPage({viewport,isMobile:viewport.width<500,hasTouch:viewport.width<500});
-   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error:',e.message);});page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('Browser:',m.text());});
    await page.goto(origin+'/app/stellar.html');
    await page.locator('#stellar-connect').click();
    await page.locator('#stellar-name').fill('demo_'+role.toLowerCase());
@@ -63,15 +63,13 @@ try{
    // Exercise the real WebGL scene in desktop Chromium, not an image or stub.
    if(viewport.width===1280){
     await page.locator('#stellar-enter-estate').click();
-    await page.locator('#stellar-estate[data-scene=ready]').waitFor({timeout:30000});
+    try{await page.locator('#stellar-estate[data-scene=ready]').waitFor({timeout:30000});}catch(error){console.error('Estate status:',await page.locator('#stellar-status').textContent(),errors);throw error;}
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-coin'),'20');
     if(role==='Rancher')assert.equal(await page.locator('#stellar-estate').getAttribute('data-animals'),'2');
     const before=Number(await page.locator('#stellar-estate').getAttribute('data-position-z'));
     await page.locator('#stellar-estate canvas').click();
     await page.keyboard.down('s');
-    await page.waitForTimeout(600);
-    await page.keyboard.up('s');
-    assert.ok(Number(await page.locator('#stellar-estate').getAttribute('data-position-z'))>before);
+    try{await page.waitForFunction(z=>Number(document.getElementById('stellar-estate').dataset.positionZ)>z+.05,before,{timeout:15000});}finally{await page.keyboard.up('s');}
    }
    await page.evaluate(()=>window.holdReceipt=true);
    await page.getByRole('button',{name:action,exact:true}).click();

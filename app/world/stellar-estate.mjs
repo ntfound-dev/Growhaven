@@ -20,7 +20,7 @@ import {rect,blocked} from './rooms.mjs';
 // but never initializes Gno's game loop, presence or wallet.
 export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()=>{}}){
  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;
- const scene=new T.Scene();scene.background=new T.Color(0x9ab5c8);scene.add(new T.HemisphereLight(0xffe7c0,0x68765d,2.5));const sun=new T.DirectionalLight(0xffe3bd,2);sun.position.set(8,15,5);scene.add(sun);
+ const scene=new T.Scene();scene.background=new T.Color(0x9ab5c8);const hemisphere=new T.HemisphereLight(0xffe7c0,0x68765d,2.5);scene.add(hemisphere);const sun=new T.DirectionalLight(0xffe3bd,2);sun.position.set(8,15,5);scene.add(sun);
  const camera=new T.PerspectiveCamera(45,1,.1,100),{box,ball,mesh,mat}=createSceneMeshes(T),roof=createGableRoof(T,mesh);
  const group=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;};
  const ground=new T.Mesh(meadowColors(T,new T.PlaneGeometry(85,85,24,24)),new T.MeshStandardMaterial({map:turfTexture(T,renderer),color:0x91a968,vertexColors:true,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.06;scene.add(ground);
@@ -30,9 +30,9 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
  const dummy=new T.Object3D(),cropMeshes=createCropMeshes(T,(m,i,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});
  for(const s of stations){
   box(scene,s.x/2,.015,s.approachZ,Math.abs(s.x),.05,2,0xc9ae82);
-  const building=group(s.x,s.z);
+  let building=group(s.x,s.z);
   // Reuse the same actual landmark meshes as Onyx. Interaction remains at the entrance.
-  if(s.id==='home'){scene.remove(building);buildFarmCottage({T,group,box,ball,mesh,scene,...food,v012Mode:false},s.x,s.z,'Home',false);}
+  if(s.id==='home'){scene.remove(building);building=buildFarmCottage({T,group,box,ball,mesh,scene,...food,v012Mode:false},s.x,s.z,'Home',false).g;}
   else if(s.id==='market')buildMarketHall({T,station:s,scale:1,g:building,box,mesh,roof,obstacles:[],makeSign:(g,label,opts)=>buildPortalSign(T,g,label,opts)});
   else if(s.id==='quests'){const board=buildQuestBoard(T,building,{box,mesh,rankings:false,reduced:true});boards.push(board);}
   else if(s.id==='field'){
@@ -75,18 +75,18 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
   }
  }
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,-20);const rig=buildFarmAvatarRig({T,player:avatar,avatar:avatarStyle(gender),box,ball,mesh,mat});
- root.prepend(renderer.domElement);
+ renderer.domElement.tabIndex=0;root.prepend(renderer.domElement);
  const joystick=root.querySelector('[data-stick]'),knob=joystick.querySelector('span'),interact=root.querySelector('[data-interact]'),hint=root.querySelector('[data-near]');
  let x=0,y=0,pointer=null,frame=0,last=performance.now(),near=null,closed=false,elapsed=0,lastDraw=0;const keys=new Set();
  const setStick=event=>{const r=joystick.getBoundingClientRect(),v=stick(event.clientX-r.left-r.width/2,event.clientY-r.top-r.height/2,r.width/2);x=v.x;y=v.y;knob.style.transform='translate('+x*22+'px,'+y*22+'px)';};
  const reset=()=>{pointer=null;x=y=0;knob.style.transform='';};
  joystick.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;joystick.setPointerCapture(pointer);setStick(e);};joystick.onpointermove=e=>{if(e.pointerId===pointer)setStick(e);};joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=reset;
- const keyDown=e=>{if(root.hidden||root.closest('[hidden]')||document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
+ const keyDown=e=>{if(root.hidden||root.closest('[hidden]')||document.querySelector('dialog[open]')||!root.contains(document.activeElement)||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
  const keyUp=e=>keys.delete(e.key);const blur=()=>{keys.clear();reset();};window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',blur);
  interact.onclick=()=>{if(near)onFacility(near.id);};
  function resize(){const w=root.clientWidth,h=420;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  const ro=new ResizeObserver(resize);ro.observe(root);resize();
- function tick(now){if(closed)return;frame=requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(root.hidden||root.closest('[hidden]')||document.hidden||now-lastDraw<1000/30)return;lastDraw=now;
+ function tick(now){if(closed)return;frame=requestAnimationFrame(tick);if(root.hidden||root.closest('[hidden]')||document.hidden){last=now;keys.clear();return;}if(now-lastDraw<1000/30)return;const dt=Math.min(.1,(now-last)/1000);last=now;lastDraw=now;
   let dx=x+Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dz=y+Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp')),length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}
   const oldX=avatar.position.x,oldZ=avatar.position.z,nx=T.MathUtils.clamp(oldX+dx*5*dt,-19,19),nz=T.MathUtils.clamp(oldZ+dz*5*dt,-31,31);
   if(!blocked(nx,oldZ,obstacles,.44))avatar.position.x=nx;if(!blocked(avatar.position.x,nz,obstacles,.44))avatar.position.z=nz;

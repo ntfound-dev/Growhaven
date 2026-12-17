@@ -96,6 +96,16 @@ try{
   try{await page.locator("#menu-play").click();await requested;assert.equal(await page.locator("#connect").isDisabled(),true);assert.equal(await page.locator('[data-wallet-mode="register"]').isDisabled(),true);assert.equal(await page.locator('[data-wallet-mode="signin"]').isDisabled(),true);assert.equal(await page.locator("#account-setup").getAttribute("aria-busy"),"true");assert.equal(writes,0);assert.equal(connections,0);}
   finally{releaseController();}
   await page.locator('#account-setup[data-controller="ready"] #connect:not(:disabled)').waitFor({state:"visible"});await page.unroute(controllerRoute);assert.equal(connections,0);
+  // Login buttons belong to the card, not a fixed mobile footer. Exercise
+  // both presentation modes without opening a wallet or changing its state.
+  const layout=await page.evaluate(()=>{
+   const card=document.querySelector(".farm-entry"),primary=document.querySelector("#appkit-connect"),direct=document.querySelector("#connect"),links=document.querySelector(".secondary-links");
+   const was=primary.hidden;primary.hidden=false;direct.classList.remove("account-primary","flow-primary");direct.classList.add("text-action");
+   const r=card.getBoundingClientRect(),a=primary.getBoundingClientRect(),b=direct.getBoundingClientRect(),n=links.getBoundingClientRect();
+   const result={primaryPosition:getComputedStyle(primary).position,alternatePosition:getComputedStyle(direct).position,inside:a.left>=r.left&&a.right<=r.right&&a.top>=r.top&&a.bottom<=r.bottom,ordered:a.bottom<=b.top+1&&b.bottom<=n.top+1,overflow:document.documentElement.scrollWidth>innerWidth+1};
+   primary.hidden=was;direct.classList.remove("text-action");if(was)direct.classList.add("account-primary","flow-primary");else direct.classList.add("text-action");return result;
+  });
+  assert.equal(layout.primaryPosition,"static");assert.equal(layout.alternatePosition,"static");assert.equal(layout.inside,true);assert.equal(layout.ordered,true);assert.equal(layout.overflow,false);
   await page.locator('[data-wallet-mode="register"]').click();assert.match(await page.locator("#wallet-mode-title").textContent(),/Create your adventurer/);assert.equal(await page.locator('[data-wallet-mode="register"]').getAttribute("aria-pressed"),"true");assert.equal(connections,0);
   await page.locator("#connect").click();await page.locator("#create").waitFor({state:"visible"});assert.equal(connections,1);assert.equal(writes,0);assert.equal(await page.locator("#referral-field").isVisible(),true);assert.equal(await page.locator("#referral-code").isDisabled(),true);assert.equal(await page.locator("#referral-code").getAttribute("required"),null);assert.match(await page.locator("#referral-help").innerText(),/coming soon/);
   assert.equal(await page.locator("#roles button:disabled").count(),4);

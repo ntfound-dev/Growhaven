@@ -128,7 +128,7 @@ function render(){
  const appkitButton=el("appkit-connect");
  appkitButton.hidden=!appkitEnabled||!!scope;appkitButton.disabled=busy||appkitApproval||!!pending;appkitButton.textContent=currentMenuLanguage()==="id"?"Hubungkan wallet":"Connect wallet";
  el("connect").classList.toggle("flow-primary",!appkitEnabled);el("connect").classList.toggle("account-primary",!appkitEnabled);el("connect").classList.toggle("text-action",appkitEnabled);
- if(appkitEnabled&&!scope&&!busy&&el("status").dataset.state!=="error")el("connect").textContent=currentMenuLanguage()==="id"?"Hubungkan Adena langsung":"Connect Adena directly";
+ if(appkitEnabled&&!scope&&!busy&&el("status").dataset.state!=="error")el("connect").textContent=currentMenuLanguage()==="id"?"Atau gunakan Adena langsung":"Or use Adena directly";
  el("wallet-mode").hidden=!!scope;el("connect").disabled=busy||appkitApproval||!!pending;el("connect").hidden=!!scope;el("switch-wallet").disabled=busy||!!pending;el("wallet-details").hidden=!scope;if(pending||stale&&scope)el("wallet-details").open=true;el("account").hidden=!scope;el("account").textContent=scope?scope.account.slice(0,6)+"…"+scope.account.slice(-4):"";el("sync").hidden=!scope;el("sync").disabled=busy||!scope||!!pending;
  el("receipt").hidden=!(pending?.state==="hash"||pending?.state==="request"&&pending.correlation);el("receipt").disabled=busy;
  el("recover").hidden=pending?.state!=="request";el("recover").disabled=busy;

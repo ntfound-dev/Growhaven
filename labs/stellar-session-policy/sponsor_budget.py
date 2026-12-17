@@ -50,6 +50,9 @@ class BudgetJournal:
             db.execute("""CREATE TABLE IF NOT EXISTS reservations (
                 intent TEXT PRIMARY KEY, envelope TEXT NOT NULL UNIQUE,
                 session TEXT NOT NULL REFERENCES sessions(id), fee INTEGER NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS sponsor_pending (
+                sponsor TEXT PRIMARY KEY, envelope TEXT NOT NULL UNIQUE
+                REFERENCES reservations(envelope), session TEXT NOT NULL REFERENCES sessions(id))""")
             db.execute("INSERT OR IGNORE INTO budget VALUES (1, ?, 0)", (global_cap,))
             if db.execute("SELECT cap FROM budget WHERE id=1").fetchone() != (global_cap,):
                 raise Denied("journal cap mismatch")
@@ -88,7 +91,7 @@ class BudgetJournal:
             if db.execute("UPDATE sessions SET revoked=1 WHERE id=?", (session,)).rowcount != 1:
                 raise Denied("unknown session")
 
-    def reserve(self, session, intent, envelope, max_fee, ledger_time):
+    def reserve(self, session, intent, envelope, max_fee, ledger_time, *, sponsor=None):
         """Return only for a NEW committed reservation; duplicates never reauthorize.
 
         intent binds the verified authorization (including network and nonce).
@@ -100,7 +103,11 @@ class BudgetJournal:
             digest(value)
         amount(max_fee)
         timestamp(ledger_time)
+        if sponsor is not None and (not isinstance(sponsor, str) or re.fullmatch(r'G[A-Z2-7]{55}', sponsor) is None):
+            raise Denied('invalid sponsor identity')
         with self._transaction() as db:
+            if sponsor is not None and db.execute('SELECT 1 FROM sponsor_pending WHERE sponsor=?', (sponsor,)).fetchone():
+                raise Denied('sponsor has unresolved submission')
             row = db.execute("SELECT expires,tx_cap,cap,spent,revoked FROM sessions WHERE id=?",
                              (session,)).fetchone()
             if row is None:
@@ -117,6 +124,8 @@ class BudgetJournal:
             db.execute("INSERT INTO reservations VALUES (?,?,?,?)", (intent, envelope, session, max_fee))
             db.execute("UPDATE sessions SET spent=spent+? WHERE id=?", (max_fee, session))
             db.execute("UPDATE budget SET spent=spent+? WHERE id=1", (max_fee,))
+            if sponsor is not None:
+                db.execute("INSERT INTO sponsor_pending VALUES (?,?,?)", (sponsor, envelope, session))
 
     def spent(self, session):
         digest(session)
@@ -125,3 +134,17 @@ class BudgetJournal:
             if row is None:
                 raise Denied("unknown session")
             return row[0]
+
+    def pending_submission(self, sponsor):
+        with self._transaction() as db:
+            return db.execute("SELECT envelope,session FROM sponsor_pending WHERE sponsor=?", (sponsor,)).fetchone()
+
+    def finish_submission(self, sponsor, envelope, status):
+        """Trusted receipt reader only. Definitive result releases the sequence gate, not fees."""
+        digest(envelope)
+        if status not in ("SUCCESS", "FAILED"):
+            raise Denied("submission is unresolved")
+        with self._transaction() as db:
+            if db.execute("DELETE FROM sponsor_pending WHERE sponsor=? AND envelope=?",
+                          (sponsor, envelope)).rowcount != 1:
+                raise Denied("pending submission mismatch")

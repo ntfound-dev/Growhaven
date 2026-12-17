@@ -1,0 +1,127 @@
+"""Isolated Testnet sponsor engine, NOT an HTTP endpoint or deployed service.
+
+Only a trusted server adapter can register a grant and supply read_grant.
+One persistent journal per sponsor, shared by all workers, is required.
+The sponsor key never leaves this object. Never expose this object to a browser.
+"""
+from dataclasses import dataclass
+import time
+from stellar_sdk import Address, StrKey, TransactionBuilder, xdr
+from stellar_sdk.soroban_rpc import AuthMode
+from session_xdr import NETWORK, WORLD, credentials, verify_session, validate_envelope, sha
+from sponsor_budget import Denied
+
+RPC = "https://soroban-testnet.stellar.org"
+
+
+@dataclass(frozen=True)
+class Grant:
+    account: str
+    verifier: str
+    rule: int
+    public: bytes
+    expires: int
+    remaining: int
+
+    def session_id(self):
+        # A rule on the pinned account/network identifies a single budget.
+        return sha(NETWORK.encode() + Address(self.account).to_xdr_sc_address().to_xdr_bytes()
+                   + self.rule.to_bytes(4, "big")).hex()
+
+
+class SponsorEngine:
+    def __init__(self, server, key, journal, read_grant):
+        # Dependency injection is for reviewed server-side code and offline tests.
+        self._server = server
+        self._key = key
+        self._journal = journal
+        self._read_grant = read_grant
+        self.sponsor = key.public_key
+
+    def _ledger(self):
+        if self._server.get_network().passphrase != NETWORK:
+            raise Denied("wrong sponsor network")
+        ledger = self._server.get_latest_ledger()
+        seq, closed = ledger.sequence, int(ledger.close_time)
+        if type(seq) is not int or not 0 < seq < 2**32 - 30 or abs(time.time() - closed) > 90:
+            raise Denied("stale sponsor ledger")
+        return seq, closed
+
+    def _grant(self, account, closed):
+        grant = self._read_grant(account)
+        if (not isinstance(grant, Grant) or grant.account != account
+                or not StrKey.is_valid_contract(grant.account)
+                or not StrKey.is_valid_contract(grant.verifier)
+                or type(grant.rule) is not int or not 0 < grant.rule < 2**32
+                or not isinstance(grant.public, bytes) or len(grant.public) != 32
+                or type(grant.expires) is not int or not closed < grant.expires <= closed + 3600
+                or type(grant.remaining) is not int or not 1 <= grant.remaining <= 60):
+            raise Denied("unverified or inactive grant")
+        return grant
+
+    def submit(self, account, signed_entry):
+        """Accept only one signed authorization, never a client fee/envelope."""
+        if not isinstance(signed_entry, str) or not 0 < len(signed_entry) <= 16384:
+            raise Denied("invalid authorization size")
+        if self._journal.pending_submission(self.sponsor):
+            raise Denied("sponsor has unresolved submission")
+        latest, closed = self._ledger()
+        grant = self._grant(account, closed)
+        try:
+            entry = xdr.SorobanAuthorizationEntry.from_xdr(signed_entry)
+            if entry.to_xdr() != signed_entry:
+                raise Denied("noncanonical authorization")
+            credentials(entry, account)
+            verify_session(entry, account, grant.verifier, grant.rule, grant.public, latest)
+        except Denied:
+            raise
+        except Exception as exc:
+            raise Denied("malformed signed authorization") from exc
+        call = entry.root_invocation.function.contract_fn
+        tx = (TransactionBuilder(self._server.load_account(self.sponsor), NETWORK, base_fee=100)
+              .append_invoke_contract_function_op(WORLD, "execute", call.args, auth=[entry])
+              .set_timeout(60).build())
+        sim = self._server.simulate_transaction(tx, auth_mode=AuthMode.ENFORCE)
+        if sim.error or sim.restore_preamble or not sim.results:
+            raise Denied("enforced simulation rejected authorization")
+        final = self._server.prepare_transaction(tx, sim)
+        latest2, closed2 = self._ledger()
+        if not latest <= sim.latest_ledger <= latest2 <= sim.latest_ledger + 2:
+            raise Denied("simulation is stale")
+        refreshed = self._grant(account, closed2)
+        if refreshed != grant:
+            raise Denied("grant changed during preparation")
+        final, intent, body, fee = validate_envelope(final.to_xdr(), account, grant.verifier,
+            grant.rule, grant.public, self.sponsor, latest2)
+        if final.transaction.operations[0].auth[0] != entry:
+            raise Denied("prepared authorization changed")
+        # Reservation and single outstanding sequence gate commit atomically.
+        # Even if sign or send fails, do not refund or resubmit.
+        self._journal.reserve(grant.session_id(), intent, body, fee, closed2, sponsor=self.sponsor)
+        final.sign(self._key)
+        response = self._server.send_transaction(final)
+        if response.hash != body:
+            raise Denied("submission response hash mismatch")
+        return {"hash": body, "status": response.status.value, "reserved_fee_stroops": fee}
+
+    def receipt(self, account):
+        """Trusted caller must authenticate account access before calling this method."""
+        row = self._journal.pending_submission(self.sponsor)
+        if row is None:
+            raise Denied("no pending sponsor submission")
+        body, session = row
+        # Authorization can expire or be revoked while a receipt is pending.
+        # Require trusted historical session ownership, not a live grant.
+        # No public receipt endpoint is exposed by this lab.
+        if not self._read_grant.owns_session(account, session):
+            raise Denied("pending submission belongs to another account")
+        self._ledger()
+        receipt = self._server.get_transaction(body)
+        if receipt.transaction_hash != body:
+            raise Denied("receipt hash mismatch")
+        status = receipt.status.value
+        if status in ("SUCCESS", "FAILED"):
+            self._journal.finish_submission(self.sponsor, body, status)
+        elif status != "NOT_FOUND":
+            raise Denied("unexpected receipt status")
+        return {"hash": body, "status": status}

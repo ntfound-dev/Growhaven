@@ -29,3 +29,7 @@ Testnet deployment #1 passed the owner lifecycle and verified all three deployed
 ## World proof candidate
 
 CI #7 passed the XDR codec tests. The separate World proof workflow attempts actual delegated owner setup and a session-signed recovery with fresh disposable Testnet identities, enforced simulation and the local fee journal. Negative checks are simulation-only. This is not a production signer service. Results pending.
+
+## Sponsor engine candidate
+
+The shared panel bridge passed all four regression workflows. The isolated sponsor engine adds canonical signed-entry validation, server-built envelope, enforced simulation and atomic fee/sequence reservation. It requires a trusted server-side grant registry and durable shared journal. No HTTP endpoint, funded persistent sponsor, live registry or production enablement exists. Offline engine tests are pending.

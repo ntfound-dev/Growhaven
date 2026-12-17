@@ -64,9 +64,9 @@ jobs:
           PY
       - name: Install pinned Testnet SDK
         run: python3 -m pip install stellar-sdk==17.0.2
-      - name: Offline XDR gate
+      - name: Offline XDR and API gate
         working-directory: labs/stellar-session-policy
-        run: python3 -m unittest -v test_session_xdr
+        run: python3 -m unittest -v test_session_xdr test_sponsor_engine test_sponsor_registry test_sponsor_api
       - name: Deploy disposable lab and prove World session
         run: python3 -u labs/stellar-session-policy/deploy_lab_testnet.py --world-proof
       - name: Publish public lab report

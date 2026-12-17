@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "scope": "one disposable farmer and recovery session",
-  "reviewed_ci": 50027159496,
+  "scope": "one disposable farmer; owner grant/revoke; authenticated local API prepare/submit/receipt; live World recovery",
+  "reviewed_ci": 50049918673,
   "core_manifest_run": 49802669796
 }

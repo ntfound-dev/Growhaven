@@ -1,6 +1,8 @@
 """Disposable Testnet-only World proof. No wallet UI or production sponsor."""
 import hashlib
 import secrets
+import io
+import time
 from pathlib import Path
 
 from stellar_sdk import Address, Keypair, TransactionBuilder, scval, xdr
@@ -9,6 +11,9 @@ from stellar_sdk.soroban_rpc import AuthMode
 from session_xdr import (NETWORK, WORLD, V2, call_args, credentials, sign_session,
                          validate_envelope)
 from sponsor_budget import BudgetJournal, Denied
+from sponsor_engine import SponsorEngine
+from sponsor_registry import VerifiedRegistry, AccountBinding
+from sponsor_api import create_app
 from deploy_testnet import cli, save, verify_core
 
 CAP = 10 * 10**7  # Test fixture in stroops; not a production recommendation.
@@ -62,10 +67,36 @@ def prove(server, ids, owner_key, session_key, rule, report, output, check, revo
     report["world_invoked"] = True
     save(output, report)
     journal = BudgetJournal(output.parent / "sponsor-budget.sqlite", 2 * CAP)
-    session_id = hashlib.sha256((NETWORK + account + str(rule)).encode()).hexdigest()
-    # The grant was confirmed immediately before this proof; use a conservative
-    # local budget expiry earlier than the on-chain 20 minute expiry.
-    journal.grant(session_id, int(server.get_latest_ledger().close_time) + 600, CAP, 2 * CAP)
+    registry = VerifiedRegistry(server, journal, {
+        account: AccountBinding(owner, ids["policy"], ids["verifier"])
+    })
+    grant = registry.enroll(account, CAP, 2 * CAP)
+    session_id = grant.session_id()
+    check("live registry grant verified", grant.rule == rule
+          and grant.public == session_key.raw_public_key() and grant.remaining == 2)
+    engine = SponsorEngine(server, sponsor, journal, registry)
+    token = secrets.token_urlsafe(32)
+    app = create_app(engine, registry, {account: hashlib.sha256(token.encode()).hexdigest()}, CAP, 2 * CAP)
+
+    def api(path, body, authorized=True):
+        # WSGI invoked locally: real API handler and live Testnet RPC, no public
+        # listener, no credentials or authorization XDR in the report.
+        raw = json.dumps(body).encode()
+        statuses = []
+        time.sleep(0.55)  # respect the lab request limiter
+        response = app({
+            "REQUEST_METHOD": "POST", "PATH_INFO": path,
+            "HTTP_AUTHORIZATION": "Bearer " + (token if authorized else "x"*43),
+            "CONTENT_LENGTH": str(len(raw)), "CONTENT_TYPE": "application/json",
+            "wsgi.input": io.BytesIO(raw),
+        }, lambda status, headers: statuses.append(status))
+        return int(statuses[0].split()[0]), json.loads(b"".join(response))
+
+    def api_ok(path, body):
+        status, result = api(path, body)
+        if status != 200:
+            raise RuntimeError("Sponsor API " + path + " failed: HTTP " + str(status))
+        return result
 
     def build(key, args, method="execute"):
         return (TransactionBuilder(server.load_account(key.public_key), NETWORK, base_fee=100)
@@ -150,8 +181,31 @@ def prove(server, ids, owner_key, session_key, rule, report, output, check, revo
 
     bad, _ = recovery(wrong_key=True)
     rejects("wrong session key", bad)
-    tx, entry = recovery()
-    submit(sponsor, tx, "session signed recovery", True)
+    check("API rejects missing credential", api("/prepare", {"action":"Rest"}, False)[0] == 401)
+    prepared = api_ok("/prepare", {"action":"Rest"})
+    unsigned = xdr.SorobanAuthorizationEntry.from_xdr(prepared["authorization"])
+    latest = prepared["ledger"]
+    entry = sign_session(unsigned, account, ids["verifier"], rule, session_key, latest, latest + 20)
+    check("API recorded authorization signed", entry.credentials.address_v2.signature != scval.to_void())
+    request_id = hashlib.sha256(entry.to_xdr_bytes()).hexdigest()
+    row = {"method":"API sponsored recovery","request_id":request_id,"status":"submitting"}
+    report["transactions"].append(row)
+    save(output, report)
+    submitted = api_ok("/submit", {"authorization":entry.to_xdr()})
+    check("API sponsor submitted", submitted["request_id"] == request_id
+          and submitted["status"] == "PENDING" and 0 < submitted["reserved_fee_stroops"] <= CAP)
+    row.update(hash=submitted["hash"], prepared_fee_stroops=submitted["reserved_fee_stroops"])
+    save(output, report)
+    # Poll only receipt; never send the authorization again on uncertainty.
+    receipt = server.poll_transaction(submitted["hash"], max_attempts=90)
+    result = api_ok("/receipt", {"request_id":request_id})
+    row.update(status=result["status"], ledger=receipt.ledger)
+    if receipt.result_xdr:
+        row["charged_fee_stroops"] = xdr.TransactionResult.from_xdr(receipt.result_xdr).fee_charged.int64
+    save(output, report)
+    check("API signed recovery confirmed", receipt.status.value == "SUCCESS"
+          and result["status"] == "SUCCESS" and result["hash"] == submitted["hash"])
+    check("API terminal receipt retained", api_ok("/receipt", {"request_id":request_id}) == result)
     after = player()
     check("recovery changed player state", before != after)
     replay, _ = recovery(entry)
@@ -166,4 +220,5 @@ def prove(server, ids, owner_key, session_key, rule, report, output, check, revo
     check("revocation left player state unchanged", player() == after)
     report["reserved_session_fee_stroops"] = journal.spent(session_id)
     report["world_session_verified"] = True
+    report["sponsor_api_verified"] = True
     save(output, report)

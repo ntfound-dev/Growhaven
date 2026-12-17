@@ -1,0 +1,67 @@
+import {commandRoutes} from './commands.mjs';
+import {resolveStellarCall} from './routes.mjs';
+import {STELLAR_TESTNET} from './networks.mjs';
+
+const enums=Object.freeze({
+  Gender:['Male','Female'],Role:['Farmer','Rancher','Chef','Craftsman'],
+  CropAction:['Plant','Water','Fertilize','Harvest','Spray','Treat','HarvestStraw'],
+  AnimalAction:['Water','Feed','Collect','Manure','Clean','Treat'],
+  Recovery:['Rest','Sleep','Drink','EmergencyMeal','Bread','Egg','Milk'],
+  BeeAction:['Feed','Honey','Wax','Water','Supplement','Clean','Smoke','Treat','Queen']
+});
+const READ_TYPES=Object.freeze({
+  player:['Address'],username_available:['String'],owner_of:['u32'],asset:['u32'],
+  nft_listing:['u32'],rank_position:['Address','Symbol','u64'],
+  npc_quote:['Symbol'],starter_terms:['Role'],recipe_terms:['Symbol'],
+  order:['u32'],barter:['u32'],coin_issued:[],coin_spent:[],coin_outstanding:[],
+  paid_checkout_enabled:[],commerce_contract:[],rules_contract:[],ranking_contract:[],
+  settlement_contract:[],conversion_enabled:[]
+});
+const DISABLED=new Set(['stake_grow','convert_coin','claim_stake_daily','list_grow_nft',
+  'buy_grow_nft','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic']);
+
+function integer(value,min,max){
+  if(typeof value==='number'&&!Number.isSafeInteger(value))throw new TypeError('Unsafe integer');
+  if(typeof value!=='number'&&typeof value!=='bigint'&&
+      !(typeof value==='string'&&/^-?(0|[1-9][0-9]*)$/.test(value)))throw new TypeError('Invalid integer');
+  const n=BigInt(value);
+  if(n<min||n>max)throw new RangeError('Integer out of range');
+  return n;
+}
+// Do not use inferred numeric types: ScVal u32, u64, i128 and enum vectors are distinct.
+export function encodeValue(sdk,type,value){
+  const {xdr,nativeToScVal,Address,StrKey}=sdk;
+  if(Object.hasOwn(enums,type)){
+    if(!enums[type].includes(value))throw new TypeError('Invalid '+type);
+    return xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(value)]);
+  }
+  switch(type){
+    case 'u32':return xdr.ScVal.scvU32(Number(integer(value,0n,2n**32n-1n)));
+    case 'u64':return nativeToScVal(integer(value,0n,2n**64n-1n),{type:'u64'});
+    case 'i128':return nativeToScVal(integer(value,-(2n**127n),2n**127n-1n),{type:'i128'});
+    case 'bool':if(typeof value!=='boolean')throw new TypeError('Invalid bool');return xdr.ScVal.scvBool(value);
+    case 'String':if(typeof value!=='string')throw new TypeError('Invalid String');return xdr.ScVal.scvString(value);
+    case 'Symbol':if(typeof value!=='string'||! /^[A-Za-z0-9_]{1,32}$/.test(value))throw new TypeError('Invalid Symbol');return xdr.ScVal.scvSymbol(value);
+    case 'Address':
+      if(typeof value!=='string'||!(StrKey.isValidEd25519PublicKey(value)||StrKey.isValidContract(value)))throw new TypeError('Invalid Stellar address');
+      return new Address(value).toScVal();
+    default:throw new TypeError('Unsupported ScVal type: '+type);
+  }
+}
+export function encodeCommand(sdk,actor,operation,args){
+  if(!Object.hasOwn(commandRoutes,operation))throw new TypeError('Unknown World command');
+  if(DISABLED.has(operation))throw new Error('Feature disabled on this Testnet deployment');
+  if(!sdk.StrKey.isValidEd25519PublicKey(actor))throw new TypeError('Classic Stellar account required');
+  const route=commandRoutes[operation];
+  if(!Array.isArray(args)||args.length!==route.types.length)throw new TypeError('Invalid argument count');
+  const values=route.types.map((type,i)=>encodeValue(sdk,type,args[i]));
+  return {contract:STELLAR_TESTNET.contracts.world,method:'execute',parameters:[
+    encodeValue(sdk,'Address',actor),encodeValue(sdk,'u32',route.opcode),sdk.xdr.ScVal.scvVec(values)]};
+}
+export function encodeRead(sdk,operation,args=[]){
+  if(!Object.hasOwn(READ_TYPES,operation)||!Array.isArray(args)||args.length!==READ_TYPES[operation].length)
+    throw new TypeError('Unsupported read or invalid argument count');
+  const route=resolveStellarCall(STELLAR_TESTNET.contracts,operation,args);
+  const types=route.args.length===1&&args.length===0?['u32']:READ_TYPES[operation];
+  return {contract:route.contract,method:route.method,parameters:route.args.map((v,i)=>encodeValue(sdk,types[i],v))};
+}

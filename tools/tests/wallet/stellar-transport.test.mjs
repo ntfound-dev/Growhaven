@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {commandRoutes} from '../../../packages/wallet/stellar/commands.mjs';
+import {encodeCommand,encodeRead,encodeValue} from '../../../packages/wallet/stellar/codec.mjs';
+import {STELLAR_TESTNET} from '../../../packages/wallet/stellar/networks.mjs';
+import {createStellarTransport} from '../../../packages/wallet/stellar/transport.mjs';
+
+const sdk=createRequire(resolve(process.env.STELLAR_SDK_DIR,'package.json'))('@stellar/stellar-sdk');
+const signer=sdk.Keypair.random(),actor=signer.publicKey();
+const fixtures={u32:1,u64:2n,i128:3n,String:'Test',Symbol:'wheat',Address:actor,bool:false,Gender:'Female',Role:'Farmer',CropAction:'Plant',AnimalAction:'Water',Recovery:'Rest',BeeAction:'Feed'};
+let encoded=0,disabled=0;
+for(const [name,route] of Object.entries(commandRoutes)){
+  const args=route.types.map(type=>fixtures[type]);
+  try{
+    const result=encodeCommand(sdk,actor,name,args);
+    assert.equal(result.parameters[1].u32(),route.opcode);
+    assert.equal(result.parameters[2].vec().length,args.length);
+    for(let i=0;i<args.length;i++)assert.equal(result.parameters[2].vec()[i].toXDR('base64'),encodeValue(sdk,route.types[i],args[i]).toXDR('base64'));
+    encoded++;
+  }catch(e){if(e.message!=='Feature disabled on this Testnet deployment')throw e;disabled++;}
+}
+assert.equal(encoded+disabled,78);
+assert.equal(disabled,9);
+assert.deepEqual(sdk.scValToNative(encodeCommand(sdk,actor,'create_character',['Demo','Female']).parameters[2]),['Demo',['Female']]);
+assert.throws(()=>encodeValue(sdk,'u32',-1));
+assert.throws(()=>encodeValue(sdk,'u64',Number.MAX_SAFE_INTEGER+1));
+assert.throws(()=>encodeValue(sdk,'Gender','Unknown'));
+assert.throws(()=>encodeCommand(sdk,actor,'unknown',[]));
+assert.throws(()=>encodeRead(sdk,'execute',[]));
+assert.equal(encodeRead(sdk,'coin_issued').parameters[0].u32(),1);
+const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+const wallet={requestAccess:async()=>({address:actor}),getAddress:async()=>({address:actor}),getNetworkDetails:async()=>({networkPassphrase:STELLAR_TESTNET.networkPassphrase}),signTransaction:async(xdr)=>{
+  const tx=sdk.TransactionBuilder.fromXDR(xdr,STELLAR_TESTNET.networkPassphrase);tx.sign(signer);return {signedTxXdr:tx.toXDR(),signerAddress:actor};
+}};
+const server={getNetwork:async()=>({passphrase:STELLAR_TESTNET.networkPassphrase}),getAccount:async()=>new sdk.Account(actor,'0'),
+  simulateTransaction:async()=>({transactionData:new sdk.SorobanDataBuilder(),minResourceFee:'100',result:{auth:[],retval:sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvSymbol('Done')])}}),
+  sendTransaction:async tx=>({hash:tx.hash().toString('hex'),status:'PENDING'}),
+  getTransaction:async hash=>({txHash:hash,status:'SUCCESS',ledger:1,returnValue:sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvSymbol('Done')])})};
+const transport=createStellarTransport({sdk,wallet,storage,server});
+assert.equal(await transport.connect(),actor);
+await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=>false,maxFeeStroops:10000n}),/cancelled/);
+assert.equal(transport.pending(),null);
+await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:1n}),/fee limit/);
+const receipt=await transport.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:10000n});
+assert.equal(receipt.status,'PENDING');assert.equal(transport.pending().hash,receipt.hash);
+await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:10000n}),/previous/);
+assert.equal((await transport.receipt()).status,'SUCCESS');assert.equal(transport.pending(),null);
+server.sendTransaction=async()=>{throw Error('lost response');};
+await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:10000n}),/lost response/);
+assert.ok(transport.pending());await transport.receipt();
+wallet.getNetworkDetails=async()=>({networkPassphrase:'wrong'});
+await assert.rejects(transport.read('coin_issued'),/Testnet/);
+console.log('Stellar codec: '+encoded+' enabled and '+disabled+' disabled routes; transport guards passed');

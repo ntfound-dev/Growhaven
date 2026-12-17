@@ -1,3 +1,11 @@
-# Stellar wallet adapter
+# Stellar wallet transport
 
-Reserved for the Stellar testnet adapter. No provider, signer, network selection or transaction implementation is active. Stellar account validation, network passphrase, wallet approval and Soroban transaction handling must be independently implemented and tested before AppKit exposes Stellar.
+Tahap integrasi terpisah, belum dipasang pada AppKit/scene produksi. Testnet deployment IDs berasal dari CI 49802669796 dan smoke 49925789707. `networks.mjs` tidak berisi alamat TGROW karena token belum deployed.
+
+- `codec.mjs`: tipe ScVal eksplisit, enum Rust sebagai vector Symbol, integer presisi, read allowlist, blokir fitur yang belum aktif.
+- `transport.mjs`: SDK dependency injection dan provider SEP-43, verifikasi wallet/network RPC, simulasi, persetujuan batas fee, tanda tangan envelope, cek hash/signature, journal scoped sebelum broadcast, receipt SUCCESS/FAILED. Tidak melakukan retry otomatis, signing key lokal, auto-sign, fee bump atau multi-party authorization.
+- `commands.mjs` dan `routes.mjs`: 78 opcode dan logical routing.
+
+CI khusus menguji dengan SDK JS 17.5.0 di direktori sementara, bukan bundle Gno. Dependency produksi belum dipasang; transitive lockfile dan browser wallet acceptance diperlukan sebelum enable. Storage journal belum memiliki lock lintas tab atau recovery ketika receipt sudah di luar retention RPC. Jangan menghapus pending secara otomatis; periksa explorer. Read API hanya subset, mapping Player ke UI dan integrasi wallet/scene berikutnya. Tidak ada klaim bahwa frontend Stellar bisa dimainkan. Tidak ada perubahan Gno atau deployment.
+
+Lihat [dokumentasi Stellar](../../../docs/technical/stellar/README.md).

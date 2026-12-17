@@ -18,6 +18,6 @@ Growhaven memiliki lima kontrak gameplay ter-deploy di Stellar Testnet, dengan 1
 - [Arsitektur kontrak](../../../contracts/stellar/ARCHITECTURE.md)
 - [Audit keamanan](../../../contracts/stellar/AUDIT.md)
 - [Audit ukuran WASM](../../../contracts/stellar/SIZE_AUDIT.md)
-- [Adapter wallet Stellar](../../../packages/wallet/stellar/README.md)
+- [Adapter wallet dan transport Stellar](../../../packages/wallet/stellar/README.md) — kandidat terpisah; belum diaktifkan di browser
 
 [Kembali ke dokumentasi proyek](../../README.md)

@@ -1,0 +1,115 @@
+import {STELLAR_TESTNET as network} from './networks.mjs';
+import {encodeCommand,encodeRead} from './codec.mjs';
+import {normalizeStellarResult} from './routes.mjs';
+
+const PENDING='growhaven:stellar:testnet:';
+const fail=message=>{throw new Error(message);};
+
+// An explicit SEP-43-compatible provider is supplied by the integration layer.
+// No private key, auto-sign, fee bump, third-party auth, or implicit network switch.
+export function createStellarTransport({sdk,wallet,storage=globalThis.localStorage,server}={}){
+  if(!sdk||!wallet||!storage)fail('Stellar transport dependencies unavailable');
+  const rpc=server??new sdk.rpc.Server(network.rpcUrl);
+  let account=null,busy=false;
+  const key=address=>PENDING+network.contracts.world+':'+address;
+  function pending(address){
+    const raw=storage.getItem(key(address));
+    if(!raw)return null;
+    const item=JSON.parse(raw);
+    if(!/^[a-f0-9]{64}$/.test(item.hash)||item.account!==address||item.world!==network.contracts.world)
+      fail('Invalid Stellar pending transaction journal');
+    return item;
+  }
+  async function identity(){
+    const [a,n,r]=await Promise.all([wallet.getAddress(),wallet.getNetworkDetails(),rpc.getNetwork()]);
+    if(a?.error||n?.error||!sdk.StrKey.isValidEd25519PublicKey(a?.address??'')||
+       n.networkPassphrase!==network.networkPassphrase||r.passphrase!==network.networkPassphrase)
+      fail('Connect a Stellar Testnet wallet');
+    return a.address;
+  }
+  async function check(expected){
+    if(!account||expected!==account||await identity()!==expected)fail('Wallet account or network changed');
+  }
+  async function run(fn){
+    if(busy)fail('Stellar wallet request in progress');
+    busy=true;try{return await fn();}finally{busy=false;}
+  }
+  async function build(address,call){
+    const source=await rpc.getAccount(address);
+    return new sdk.TransactionBuilder(source,{fee:'100',networkPassphrase:network.networkPassphrase})
+      .addOperation(new sdk.Contract(call.contract).call(call.method,...call.parameters)).setTimeout(300).build();
+  }
+  async function simulate(tx){
+    const sim=await rpc.simulateTransaction(tx);
+    if(!sdk.rpc.Api.isSimulationSuccess(sim)||sdk.rpc.Api.isSimulationRestore(sim)||!sim.result)
+      fail('Stellar simulation failed or state requires restoration');
+    return sim;
+  }
+  return Object.freeze({
+    connect:()=>run(async()=>{
+      account=null;
+      const access=await wallet.requestAccess();
+      if(access?.error)fail('Wallet connection rejected');
+      const address=await identity();
+      if(access?.address!==address)fail('Wallet account changed');
+      pending(address);account=address;return address;
+    }),
+    disconnect:()=>{if(busy)fail('Wallet request in progress');account=null;},
+    account:()=>account,
+    pending:()=>account?pending(account):null,
+    read:(operation,args=[])=>run(async()=>{
+      const a=account;await check(a);
+      const sim=await simulate(await build(a,encodeRead(sdk,operation,args)));
+      await check(a);
+      return normalizeStellarResult(operation,sdk.scValToNative(sim.result.retval));
+    }),
+    submit:(operation,args=[],{confirm,maxFeeStroops}={})=>run(async()=>{
+      const a=account;await check(a);
+      if(pending(a))fail('Resolve previous Stellar transaction first');
+      if(typeof confirm!=='function'||typeof maxFeeStroops!=='bigint'||maxFeeStroops<=0n)
+        fail('Explicit fee limit and approval required');
+      const tx=await build(a,encodeCommand(sdk,a,operation,args));
+      const sim=await simulate(tx);
+      // Core smoke uses a source-account authorization; other signers need an
+      // explicitly reviewed auth-entry signing workflow, not an envelope shortcut.
+      if((sim.result.auth??[]).some(entry=>entry.credentials().switch().name!=='sorobanCredentialsSourceAccount'))
+        fail('Additional Soroban authorization is not supported');
+      const prepared=sdk.rpc.assembleTransaction(tx,sim).build();
+      const fee=BigInt(prepared.fee);
+      if(fee>maxFeeStroops)fail('Stellar transaction exceeds approved fee limit');
+      if(await confirm({operation,account:a,network:'testnet',feeStroops:fee})!==true)fail('Transaction cancelled');
+      await check(a);
+      if(pending(a))fail('Resolve previous Stellar transaction first');
+      const signed=await wallet.signTransaction(prepared.toXDR(),{networkPassphrase:network.networkPassphrase,address:a});
+      if(signed?.error||typeof signed?.signedTxXdr!=='string'||signed.signerAddress!==a)fail('Wallet signature rejected');
+      const envelope=sdk.TransactionBuilder.fromXDR(signed.signedTxXdr,network.networkPassphrase);
+      const hash=prepared.hash().toString('hex');
+      if(envelope.hash().toString('hex')!==hash||envelope.source!==a||
+        !envelope.signatures.some(s=>sdk.Keypair.fromPublicKey(a).verify(prepared.hash(),s.signature())))
+        fail('Wallet returned a different or unsigned transaction');
+      await check(a);
+      if(pending(a))fail('Resolve previous Stellar transaction first');
+      // Persist the hash BEFORE submitting: a lost RPC response cannot cause automatic resubmission.
+      const record={hash,account:a,world:network.contracts.world,operation};
+      storage.setItem(key(a),JSON.stringify(record));
+      const response=await rpc.sendTransaction(envelope);
+      if(response.hash!==hash)fail('Unexpected submission hash; resolve pending receipt');
+      return {...record,status:response.status};
+    }),
+    receipt:()=>run(async()=>{
+      const a=account;await check(a);
+      const item=pending(a);if(!item)fail('No pending Stellar transaction');
+      const response=await rpc.getTransaction(item.hash);
+      if(response.txHash!==item.hash)fail('Unexpected transaction receipt');
+      if(!['SUCCESS','FAILED','NOT_FOUND'].includes(response.status))fail('Unknown transaction status');
+      if(response.status==='NOT_FOUND')return {...item,status:'pending'};
+      // Confirm network and identity before clearing; no retry of the original write.
+      await check(a);
+      let result;
+      if(response.status==='SUCCESS'&&response.returnValue!==undefined)
+        result=normalizeStellarResult(item.operation,sdk.scValToNative(response.returnValue));
+      storage.removeItem(key(a));
+      return {...item,status:response.status,ledger:response.ledger,result};
+    })
+  });
+}

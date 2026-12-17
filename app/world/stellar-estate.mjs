@@ -1,3 +1,5 @@
+import {createStellarPresence} from '../chain/stellar-presence.mjs';
+import {createEstatePeers} from './estate-presence-peers.mjs';
 import * as T from 'three';
 import {createSceneMeshes,createGableRoof} from './scene-meshes.mjs';
 import {attachCosmeticRig} from '../player/cosmetic-rig-v015.mjs';
@@ -85,6 +87,13 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,onFac
  const outfit=attachCosmeticRig(T,{body:rig.body,parts:rig.cosmeticParts,box:(p,x,y,z,w,h,d,c)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z),mesh});
  function setCosmetics(portfolio){outfit.apply(portfolio??{created:false,items:[]});root.dataset.cosmetics=portfolio?portfolio.items.filter(i=>i.equipped).map(i=>i.kind).join(','):'unavailable';}
  setCosmetics(cosmetics);
+ // Anonymous visual peers are not collision obstacles or transaction actors.
+ const peers=createEstatePeers(T,scene,31);
+ const join=root.querySelector('[data-stellar-presence]'),presenceStatus=root.querySelector('[data-presence-status]');
+ const presence=createStellarPresence({role,onVisitors:list=>{peers.update(list);root.dataset.peers=String(list.length);},onStatus:message=>{presenceStatus.textContent=message;join.textContent=presence.active()?'Leave shared room':'Join shared room';join.setAttribute('aria-pressed',String(presence.active()));}});
+ root.dataset.peers='0';join.textContent='Join shared room';join.setAttribute('aria-pressed','false');presenceStatus.textContent='Solo · presence off';
+ join.onclick=()=>presence.active()?presence.stop():presence.start();
+ const hidePresence=()=>{if(document.hidden)presence.stop();};document.addEventListener('visibilitychange',hidePresence);
  const workMotion=buildStellarWorkMotion({T,rig:{...rig,facing:avatar},box,ball,mesh});
  renderer.domElement.tabIndex=0;root.prepend(renderer.domElement);
  const joystick=root.querySelector('[data-stick]'),knob=joystick.querySelector('span'),interact=root.querySelector('[data-interact]'),hint=root.querySelector('[data-near]');
@@ -116,9 +125,10 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,onFac
   // Animate the avatar only if it is actually standing at the appropriate facility.
   root.dataset.workProp=workMotion.update(active,workTime,near,speed,view);
   for(const [id,model] of interiors)model.effects(active?.prop===id?active:null,workTime);barn?.update(now/1000);apiary?.update(now/1000,active,workTime/1.8);
+  if(presence.active()){void presence.tick(avatar.position,now);peers.tick(now,dt);}
   camera.position.set(avatar.position.x,indoor?8:11,avatar.position.z+(indoor?8:13));camera.lookAt(avatar.position.x,0,avatar.position.z);const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
   renderer.render(scene,camera);root.dataset.scene='ready';
  }
  const contextLost=e=>{e.preventDefault();onLost();};renderer.domElement.addEventListener('webglcontextlost',contextLost);frame=requestAnimationFrame(tick);
- return {setPlayer,setCosmetics,confirmAction,dispose(){if(closed)return;closed=true;hud.dispose();outfit.destroy();renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
+ return {setPlayer,setCosmetics,confirmAction,dispose(){if(closed)return;closed=true;presence.stop();join.onclick=null;document.removeEventListener('visibilitychange',hidePresence);peers.clear();hud.dispose();outfit.destroy();renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
 }

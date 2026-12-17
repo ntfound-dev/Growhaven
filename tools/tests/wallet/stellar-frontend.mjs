@@ -34,6 +34,7 @@ export function createStellarBrowserWallet(){
 const root=resolve('dist'),types={'.html':'text/html','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml'};
 const server=createServer(async(req,res)=>{
  try{const path=new URL(req.url,'http://localhost').pathname;
+ if(path==='/api/stellar-presence'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({state:'ok',visitors:[{id:'b'.repeat(64),x:1,z:2}]}));return;}
  if(path==='/app/assets/stellar-wallet.mjs'){res.setHeader('Content-Type','text/javascript');res.end(fixture);return;}
  const file=resolve(root,'.'+(path.endsWith('/')?path+'index.html':path));
  if(!file.startsWith(root+'/')){res.statusCode=403;res.end();return;}
@@ -74,6 +75,12 @@ try{
     await page.locator('#stellar-enter-estate').click();
     try{await page.locator('#stellar-estate[data-scene=ready]').waitFor({timeout:30000});}catch(error){console.error('Estate status:',await page.locator('#stellar-status').textContent(),errors);throw error;}
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-coin'),'20');
+    if(role==='Farmer'){
+     assert.equal(await page.locator('#stellar-estate').getAttribute('data-peers'),'0');
+     await page.locator('[data-stellar-presence]').click();await page.locator('#stellar-estate[data-peers="1"]').waitFor();
+     await page.locator('[data-stellar-presence]').click();await page.locator('#stellar-estate[data-peers="0"]').waitFor();
+     console.log('PASS opt-in anonymous Stellar peer rendering and removal');
+    }
     assert.match(await page.locator('[data-estate-hud]').textContent(),/Coin20/);
     await page.locator('.estate-navigation summary').click();
     await page.locator('[data-estate-map] select').selectOption('home');

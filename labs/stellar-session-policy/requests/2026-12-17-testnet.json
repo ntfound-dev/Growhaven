@@ -1,0 +1,7 @@
+{
+  "network": "testnet",
+  "scope": "session lab only",
+  "reviewed_ci": 50014484523,
+  "owner": "disposable",
+  "world_invoked": false
+}

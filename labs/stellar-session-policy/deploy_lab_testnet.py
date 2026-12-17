@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Deploy only the reviewed session lab to Stellar Testnet; disposable owner."""
+import hashlib
+import json
+from pathlib import Path
+import secrets
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/release/stellar"))
+from deploy_testnet import RPC, PASSPHRASE, NET, cli, read_limits, deployed_hash, strkey, save
+from stellar_sdk import Keypair, SorobanServer, TransactionBuilder, scval, xdr
+from stellar_sdk.contract import AssembledTransaction
+
+WASM = {
+    "policy": ("growhaven_session_policy_lab.wasm", 11822, "84db68fbd33bd503d27049103a7b421bb5d09c98f8c164886f807ab466293637"),
+    "verifier": ("growhaven_session_verifier_lab.wasm", 1220, "7fc7b968b80a82ade29294a224f0a91e06bf2e4eca738b3b225df85d053bb614"),
+    "account": ("growhaven_session_account_lab.wasm", 27520, "18dcc64c9a4e5b0f3af234a583c5bf5b287c61cc854400d7d03cd744b2e41d9b"),
+}
+ALIAS = "gh-session-lab-owner"
+FEE_CEILING = 10 * 10**7  # Disposable Testnet XLM, not production policy.
+
+
+def main():
+    if RPC != "https://soroban-testnet.stellar.org":
+        raise RuntimeError("Only the public Stellar Testnet RPC is permitted")
+    if not __import__("re").search(r"\b26\.0\.0\b", cli("--version")):
+        raise RuntimeError("Reviewed CLI required")
+    limits = read_limits()
+    wasm_dir = Path(__file__).resolve().parent / "target/wasm32v1-none/release"
+    paths = {}
+    for name, (filename, size, digest) in WASM.items():
+        path = wasm_dir / filename
+        data = path.read_bytes()
+        if (data[:8] != b"\x00asm\x01\x00\x00\x00" or len(data) != size
+                or len(data) > limits["contract_max_size_bytes"]
+                or hashlib.sha256(data).hexdigest() != digest):
+            raise RuntimeError("Reviewed WASM mismatch: " + name)
+        paths[name] = path
+    output = ROOT / "session-lab-results" / "report.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        raise RuntimeError("Existing deployment report: do not retry an uncertain submission")
+    report = {"network": PASSPHRASE, "rpc": RPC, "limits": limits,
+              "contracts": {}, "transactions": [], "checks": [], "completed": False,
+              "disposable_testnet_owner": True, "world_invoked": False}
+    save(output, report)
+
+    def check(name, ok):
+        if not ok:
+            raise RuntimeError("Failed check: " + name)
+        report["checks"].append(name)
+        save(output, report)
+        print("PASS", name, flush=True)
+
+    cli("keys", "generate", ALIAS, "--network", "testnet", "--fund")
+    owner = cli("keys", "address", ALIAS)
+    strkey(owner, 48)
+    report["owner"] = owner
+    for name, (_, size, digest) in WASM.items():
+        salt = secrets.token_hex(32)
+        cid = cli("contract", "id", "wasm", "--source-account", ALIAS, *NET, "--salt", salt)
+        strkey(cid, 16)
+        report["contracts"][name] = {"id": cid, "salt": salt, "bytes": size,
+                                      "sha256": digest, "status": "planned"}
+    save(output, report)
+    ids = {name: row["id"] for name, row in report["contracts"].items()}
+    for name, row in report["contracts"].items():
+        row["status"] = "submitting"
+        save(output, report)
+        actual_hash = cli("contract", "upload", "--wasm", paths[name],
+                          "--source-account", ALIAS, *NET)
+        if actual_hash != row["sha256"]:
+            raise RuntimeError("Upload hash mismatch")
+        ctor = (["--", "--owner", owner, "--policy", ids["policy"], "--verifier", ids["verifier"]]
+                if name == "account" else [])
+        actual = cli("contract", "deploy", "--wasm-hash", actual_hash,
+                     "--source-account", ALIAS, *NET, "--salt", row["salt"], *ctor)
+        check(name + " address and deployed hash", actual == row["id"]
+              and deployed_hash(actual) == row["sha256"])
+        row["status"] = "verified"
+        save(output, report)
+
+    # Owner and session keys are generated only for this run; never logged or exported.
+    owner_key = Keypair.from_secret(cli("keys", "secret", ALIAS))
+    session_key = Keypair.random()
+    account = ids["account"]
+    with SorobanServer(RPC) as server:
+        def builder(method, params):
+            return (TransactionBuilder(server.load_account(owner), PASSPHRASE, base_fee=100)
+                    .append_invoke_contract_function_op(account, method, params).set_timeout(120))
+
+        def read(method, params=()):
+            sim = server.simulate_transaction(builder(method, list(params)).build())
+            if sim.error or sim.restore_preamble or not sim.results:
+                raise RuntimeError("Read simulation failed: " + str(sim.error))
+            return scval.to_native(xdr.SCVal.from_xdr(sim.results[0].xdr))
+
+        def send(method, params):
+            tx = AssembledTransaction(builder(method, params), server,
+                                      transaction_signer=owner_key, submit_timeout=120)
+            tx.simulate(restore=False)
+            sim = tx.simulation
+            if sim.error or sim.restore_preamble:
+                raise RuntimeError("Unexpected simulation failure or restore")
+            fee = tx.built_transaction.transaction.fee
+            if not 0 < fee <= FEE_CEILING:
+                raise RuntimeError("Disposable Testnet fee ceiling exceeded")
+            row = {"method": method, "prepared_fee_stroops": fee,
+                   "min_resource_fee_stroops": sim.min_resource_fee, "status": "submitting"}
+            report["transactions"].append(row)
+            save(output, report)
+            value = tx.sign_and_submit(force=True)
+            receipt = tx.get_transaction_response
+            row.update({"status": receipt.status.value, "hash": receipt.transaction_hash,
+                        "ledger": receipt.ledger})
+            if receipt.result_xdr:
+                row["charged_fee_stroops"] = xdr.TransactionResult.from_xdr(receipt.result_xdr).fee_charged.int64
+            save(output, report)
+            check(method + " signed receipt", receipt.status.value == "SUCCESS")
+            return scval.to_native(value)
+
+        # Use read-only simulation to verify the owner; the only mutations are grant/revoke.
+        owner_sim = server.simulate_transaction(builder("owner", []).build())
+        if owner_sim.error or not owner_sim.results:
+            raise RuntimeError("Owner lookup failed")
+        check("owner binding", scval.from_address(xdr.SCVal.from_xdr(owner_sim.results[0].xdr)).address == owner)
+        check("initial session absent", read("active_session") is None)
+        rule = send("grant", [scval.to_bytes(session_key.raw_public_key()),
+                             scval.to_uint32(20), scval.to_uint32(2)])
+        check("non-default session active", isinstance(rule, int) and rule > 0
+              and read("active_session") == rule)
+        send("end_session", [])
+        check("session removed on chain", read("active_session") is None)
+    report["completed"] = True
+    save(output, report)
+    print("SESSION_LAB_DEPLOYMENT_COMPLETE", flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -17,3 +17,7 @@ The second CI run passed three native tests and built the 11,822-byte policy; th
 ## Sponsor budget journal (stage 4 candidate)
 
 Run `python3 -m unittest -v test_sponsor_budget` from this directory. The journal reserves the maximum fee in stroops before a hypothetical trusted sponsor signs; duplicate intents/envelopes, exhausted budgets, expired/revoked sessions and concurrent overspend are rejected. Failed/unknown submissions keep their reservation. This is a local accounting lab only; see the technical design for required XDR, signer, RPC and durable-storage integration. CI results for this candidate are pending.
+
+## Isolated Testnet deployment candidate
+
+CI #4 passed 11/11 tests. The separate workflow rebuilds and checks exact reviewed hashes, deploys only three session lab contracts with a disposable funded Testnet identity, and measures signed owner grant/revoke. The public report contains no seeds. No real player is created or migrated and World is not invoked. Deployment and lifecycle results are pending. The session authorization and sponsor integration gates remain open.

@@ -53,3 +53,10 @@ assert.equal(tradeActions('order',order,seller,participant,1001)[0].op,'expire_o
 assert.equal(tradeActions('nft',{id:7,seller,price:4,nonce:2,deadline:1000n},buyer,participant,500)[0].args[2],4);assert.match(tradeSummary('order',order).join(' '),/5 Coin/);
 for(const role of ['Farmer','Rancher','Chef','Craftsman'])for(const [id] of stellarLessons(role))assert.ok(groupsFor(role).some(g=>g.id===id));
 console.log('PASS trade lifecycle eligibility and read-only profession handbook');
+
+import {warehouseView,shelfQuantity} from '../../../app/chain/stellar-estate-view.mjs';
+const storage=warehouseView({warehouse:24,inventory:{seed:4,wheat:3,bellPepper:2,bellPepperSeed:1},order_reserved:2,barter_locked:1,tool_nfts:{hoe:12},tool_charges:{hoe:9}});
+assert.equal(storage.used,10);assert.equal(storage.reserved,3);assert.equal(storage.available,11);assert.deepEqual(storage.tools,[{kind:'hoe',id:12,uses:9}]);
+assert.equal(shelfQuantity(storage.stock,'seeds'),4);assert.equal(shelfQuantity(storage.stock,'pepper'),2);assert.equal(shelfQuantity(storage.stock,'pepperSeeds'),1);assert.equal(shelfQuantity(storage.stock,'eggs'),0);
+for(const role of ['Farmer','Rancher','Chef','Craftsman'])assert.ok(estateStations(groupsFor(role)).some(s=>s.id==='warehouse'));
+console.log('PASS warehouse reservation accounting and Stellar shelf projection');

@@ -5,7 +5,7 @@ import {avatarStyle} from '../player/player-avatar.mjs';
 import {stick} from '../ui/controls.mjs';
 import {groupsFor} from '../chain/stellar-actions.mjs';
 import {projectStellarEstate,cropStage,estateStations,nearestEstateFacility,stellarWorkMotion} from '../chain/stellar-estate-view.mjs';
-import {buildFarmCottage} from './farm-cottage.mjs';
+import {buildStellarCottage} from './stellar-cottage.mjs';
 import {createFarmFoodModels} from './farm-food-models.mjs';
 import {buildMarketHall} from './market-hall.mjs';
 import {buildQuestBoard} from '../village/quest-boards.mjs';
@@ -35,7 +35,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
   box(scene,s.x/2,.015,s.approachZ,Math.abs(s.x),.05,2,0xc9ae82);
   let building=group(s.x,s.z);
   // Reuse the same actual landmark meshes as Onyx. Interaction remains at the entrance.
-  if(s.id==='home'){scene.remove(building);building=buildFarmCottage({T,group,box,ball,mesh,scene,...food,v012Mode:false},s.x,s.z,'Home',false).g;}
+  if(s.id==='home'||s.id==='warehouse'){scene.remove(building);const room=buildStellarCottage({T,group,box,ball,mesh,scene,...food},s,role);building=room.g;interiors.set(s.id,room);}
   else if(s.id==='market')buildMarketHall({T,station:s,scale:1,g:building,box,mesh,roof,obstacles:[],makeSign:(g,label,opts)=>buildPortalSign(T,g,label,opts)});
   else if(s.id==='quests'){const board=buildQuestBoard(T,building,{box,mesh,rankings:false,reduced:true});boards.push(board);}
   else if(s.id==='field'){
@@ -68,7 +68,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
  const hud=mountStellarEstateHud(root,stations,obstacles);
  let view=null,lastCropKey='',lastCropStage=-1,receiptUntil=0,work=null;
  function confirmAction(operation,args=[]){root.dataset.confirmedOperation=operation;receiptUntil=performance.now()+1800;work=stellarWorkMotion(operation,args);root.dataset.workMotion=work?.kind??'';if(work?.care)barn?.cue(work.care);}
- function setPlayer(p){view=projectStellarEstate(p);hud.setView(view);barn?.setView(view);apiary?.setView(view);if(!view)return;root.dataset.coin=String(view.coin);root.dataset.crop=view.crop?.item??'';root.dataset.animals=String(view.animals.length);root.dataset.models=[...interiors.keys(),...(barn?['barn']:[]),...(apiary?['apiary']:[])].join(',');root.dataset.hives=String(view.apiary.hives.length);root.dataset.colonies=String(view.apiary.colonies.length);}
+ function setPlayer(p){view=projectStellarEstate(p);hud.setView(view);barn?.setView(view);apiary?.setView(view);for(const model of interiors.values())model.setView?.(view);if(!view)return;root.dataset.coin=String(view.coin);root.dataset.crop=view.crop?.item??'';root.dataset.animals=String(view.animals.length);root.dataset.models=[...interiors.keys(),...(barn?['barn']:[]),...(apiary?['apiary']:[])].join(',');root.dataset.warehouseUsed=String(view.warehouse.used);root.dataset.warehouseReserved=String(view.warehouse.reserved);root.dataset.hives=String(view.apiary.hives.length);root.dataset.colonies=String(view.apiary.colonies.length);}
  setPlayer(player);
  function updateCrops(now){
   const crop=view?.crop,key=crop?.item??'',stage=Math.floor(cropStage(crop,now)*10);
@@ -102,7 +102,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
   const indoor=[...interiors.entries()].find(([,model])=>model.inside(avatar.position.x,avatar.position.z));
   const fixture=[...interiors.values()].map(model=>model.nearest(avatar.position.x,avatar.position.z)).find(Boolean);
   const lot=nearestEstateFacility(stations,avatar.position.x,avatar.position.z);
-  near=fixture??(!indoor&&!interiors.has(lot?.id)?lot:null);hint.textContent=near?near.label:indoor?'Walk to an appliance or bench':interiors.has(lot?.id)?'Walk through the door':'Walk to a facility';interact.disabled=!near;
+  near=fixture??(!indoor&&!interiors.has(lot?.id)?lot:null);hint.textContent=near?near.label:indoor?'Walk to an interaction point':interiors.has(lot?.id)?'Walk through the door':'Walk to a facility';interact.disabled=!near;
   root.dataset.room=indoor?.[0]??'';root.dataset.fixture=fixture?.fixture??'';
   root.dataset.positionX=avatar.position.x.toFixed(2);root.dataset.positionZ=avatar.position.z.toFixed(2);root.dataset.near=near?.id??'';
   hud.update(avatar.position,near?.facility??near?.id,indoor?.[0]);const active=now<receiptUntil?work:null;root.dataset.receipt=now<receiptUntil?'confirmed':'';

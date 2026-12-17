@@ -44,3 +44,6 @@ Panel lookup order/barter/NFT membaca record berdasarkan ID, memperlihatkan stat
 
 ### Pemulihan receipt
 Baseline b5e3557: kesembilan workflow lulus. Journal baru menyimpan batas waktu envelope dan ledger simulasi. NOT_FOUND hanya dapat dibersihkan bila RPC tepercaya masih menyimpan seluruh interval inklusi dan waktu ledger sudah melewati batas transaksi; tanpa bukti itu (termasuk journal lama dan history terarsip) status tetap pending. Tidak ada auto-resubmit atau penghapusan berdasarkan jam perangkat. Pengguna wajib menyetujui aksi baru. Rujukan: https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getTransaction . Tes fixture menutup expiry, batas waktu, kehilangan history, hash salah dan legacy journal. Patch ini belum diverifikasi CI saat commit.
+
+### Rumah dan gudang
+Baseline a8c09a5: delapan workflow lulus, Browser umum cancelled. Rumah dan gudang empat profesi memakai cottage asli dengan pintu, collision, cutaway dan titik interaksi. Gudang menampilkan stok yang dikonfirmasi, reservasi order/barter, kapasitas dan NFT alat; model rak hanya merepresentasikan item yang dimiliki. Tidak ada inventori lokal atau transaksi deposit/withdraw baru. Tes unit dan browser ditambah; hasil CI patch ini belum diverifikasi.

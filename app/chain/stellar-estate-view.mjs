@@ -6,8 +6,9 @@ export function projectStellarEstate(player){
  const gender=player.gender?.[0]==='Female'?'female':'male';
  const integer=v=>Number.isSafeInteger(v)&&v>=0?v:0;
  const crop=player.crop?.[0]==='Active'?player.crop[1]:null;
+ const warehouse=warehouseView(player);
  const animals=Object.entries(player.animals??{}).filter(([slot,a])=>/^\d+$/.test(slot)&&['hen','cow'].includes(a?.kind)).map(([slot,a])=>({slot:Number(slot),id:integer(player.animal_nfts?.[slot]),kind:a.kind,health:integer(a.health),hunger:integer(a.hunger),thirst:integer(a.thirst),fed:Number(a.fed_until??0),watered:Number(a.watered_until??0),ready:Number(a.ready??0),sick:a.sick===true}));
- return {role,gender,username:player.username,property:integer(player.property_nft),coin:integer(player.coin),energy:integer(player.energy),food:integer(player.satiety),water:integer(player.hydration),mood:integer(player.happiness),crop:crop&&typeof crop.item==='string'?{item:crop.item,started:Number(crop.started),ready:Number(crop.ready),watered:crop.watered===true}:null,animals,apiary:projectStellarApiary(player.apiary),henWater:integer(player.workshop?.hen_water),cowWater:integer(player.workshop?.cow_water),jobs:Object.entries(player.jobs??{}).map(([slot,j])=>({slot:Number(slot),item:j.item,ready:Number(j.ready)})),stock:Object.fromEntries(Object.entries(player.inventory??{}).filter(([k,v])=>Number.isSafeInteger(v)&&v>0))};
+ return {role,gender,warehouse,username:player.username,property:integer(player.property_nft),coin:integer(player.coin),energy:integer(player.energy),food:integer(player.satiety),water:integer(player.hydration),mood:integer(player.happiness),crop:crop&&typeof crop.item==='string'?{item:crop.item,started:Number(crop.started),ready:Number(crop.ready),watered:crop.watered===true}:null,animals,apiary:projectStellarApiary(player.apiary),henWater:integer(player.workshop?.hen_water),cowWater:integer(player.workshop?.cow_water),jobs:Object.entries(player.jobs??{}).map(([slot,j])=>({slot:Number(slot),item:j.item,ready:Number(j.ready)})),stock:Object.fromEntries(Object.entries(player.inventory??{}).filter(([k,v])=>Number.isSafeInteger(v)&&v>0))};
 }
 export function cropStage(crop,now){return !crop?0:Math.max(.12,Math.min(1,(now-crop.started)/Math.max(1,crop.ready-crop.started)));}
 export function estateStations(groups){
@@ -15,7 +16,7 @@ export function estateStations(groups){
  const kitchen=groups.some(g=>g.id==='cafe'),workshop=groups.some(g=>g.id==='workshop');
  const lots=groups.filter(g=>!kitchen||!['prep','stove','oven','drinks','pantry'].includes(g.id));
  // Chef's appliances share one real kitchen. Larger rooms require wider spacing.
- return lots.map((g,i)=>{const x=i%2===0?-10:10,z=Math.floor(i/2)*(kitchen||workshop?15:10)-(kitchen||workshop?24:25),w=g.id==='cafe'?12:g.id==='workshop'?10.6:g.id==='market'?10.4:g.id==='home'?6.2:g.id==='quests'?4:5.6,d=g.id==='cafe'?11.2:g.id==='workshop'?9.2:g.id==='market'?8.2:g.id==='home'?5.6:g.id==='quests'?2:4.8;return {...g,x,z,w,d,approachX:x,approachZ:z+d/2+1};});
+ return lots.map((g,i)=>{const x=i%2===0?-10:10,z=Math.floor(i/2)*(kitchen||workshop?15:10)-(kitchen||workshop?24:25),w=g.id==='cafe'?12:g.id==='workshop'?10.6:g.id==='market'?10.4:['home','warehouse'].includes(g.id)?6.2:g.id==='quests'?4:5.6,d=g.id==='cafe'?11.2:g.id==='workshop'?9.2:g.id==='market'?8.2:['home','warehouse'].includes(g.id)?5.6:g.id==='quests'?2:4.8;return {...g,x,z,w,d,approachX:x,approachZ:z+d/2+1};});
 }
 export function nearestEstateFacility(stations,x,z){return stations.map(s=>({s,d:Math.hypot(x-s.approachX,z-s.approachZ)})).filter(v=>v.d<2.4).sort((a,b)=>a.d-b.d)[0]?.s??null;}
 
@@ -73,4 +74,18 @@ export function interiorFacility(point,room){
  if(room==='workshop')return {...point,facility:'workshop',fixture:point.id.replace(/^workshop-/,'')};
  const kind=point.kind,facility=({cook:'stove',bake:'oven',chop:'prep',brew:'drinks',wash:'drinks',fridge:'pantry',stock:'pantry',serve:'cafe',sit:'cafe'})[kind];
  return facility?{...point,facility,fixture:point.id}:null;
+}
+
+// Same capacity accounting as World::check_capacity, including reserved deliveries and barter refunds.
+export function warehouseView(player){
+ const uint=v=>Number.isSafeInteger(v)&&v>=0?v:0;
+ const stock=Object.fromEntries(Object.entries(player?.inventory??{}).filter(([,n])=>uint(n)>0));
+ const used=Object.values(stock).reduce((a,b)=>a+b,0),reserved=uint(player?.order_reserved)+uint(player?.barter_locked),capacity=uint(player?.warehouse);
+ const tools=Object.entries(player?.tool_nfts??{}).filter(([,id])=>uint(id)>0).map(([kind,id])=>({kind,id,uses:uint(player?.tool_charges?.[kind])}));
+ return {stock,used,reserved,capacity,available:Math.max(0,capacity-used-reserved),tools};
+}
+// Map shared Gno shelf model names to Stellar inventory symbols, not a second inventory.
+export function shelfQuantity(stock,key){
+ const names={seeds:'seed',pepper:'bellPepper',pepperSeeds:'bellPepperSeed'};
+ return stock[names[key]??(key.endsWith('Seeds')?key.slice(0,-1):key)]??0;
 }

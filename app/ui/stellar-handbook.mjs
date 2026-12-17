@@ -1,5 +1,5 @@
 // Local, read-only handbook. No fake transactions, tutorial rewards, or chain writes.
-const common=[['home','Check your needs','Rest, eat and drink at Home & care.'],['market','Trade supplies','Inspect the NPC price before buying or selling.'],['orders','Trade with players','Post an order or barter, or inspect a known record ID.'],['quests','Daily requests','Read today’s request before completing it.']];
+const common=[['home','Check your needs','Rest, eat and drink at Home & care.'],['warehouse','Manage storage','Check confirmed goods, reserved capacity and equipment. Upgrade storage when needed.'],['market','Trade supplies','Inspect the NPC price before buying or selling.'],['orders','Trade with players','Post an order or barter, or inspect a known record ID.'],['quests','Daily requests','Read today’s request before completing it.']];
 const lessons={
  Farmer:[['field','Plant and care','Choose a crop, then plant, water and harvest when the chain says it is ready.'],['equipment','Maintain tools','Inspect NFT IDs and repair used tools.']],
  Rancher:[['barn','Care for animals','Water and feed the owned animal before collecting its produce.'],['apiary','Keep bees','Buy and assign owned hive and colony NFTs; maintain water and health.'],['feed','Prepare feed','Prepare a batch and collect it after its ready time.']],

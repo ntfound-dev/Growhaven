@@ -21,7 +21,7 @@ const group=(id,label,roles,rows)=>({id,label,roles,rows});
 export const groups=[
  group('home','Home & care',null,[
   row('recover','Rest, drink or eat',e('Activity','Recovery',['Rest','Sleep','Drink','EmergencyMeal','Bread','Egg','Milk'])),
-  row('eat_meal','Eat a meal',choose('Meal',meals)),row('upgrade_warehouse','Upgrade warehouse'),row('expand_facility','Expand workplace')
+  row('eat_meal','Eat a meal',choose('Meal',meals)),row('expand_facility','Expand workplace')
  ]),
  group('field','Fields',['Farmer'],[
   row('buy_seed','Buy starter seeds',n('Quantity',1)),row('crop_action','Care for starter crop',crop,choose('Crop',crops)),
@@ -94,7 +94,8 @@ export const groups=[
   read('daily_entry','Check daily reward',u('Day',0)),row('claim_daily','Claim daily reward',u('Day',0)),
   read('rank_position','Your rank',choose('Category','Wealth'),u('Period',0)),read('leaderboard','Wealth leaderboard',choose('Category','Wealth'),u('Period',0),n('Offset'),n('Limit',10)),
   read('referral','Your referral code'),read('referral_history','Your invitations',n('Cursor'),n('Limit',10))
- ])
+ ]),
+ group('warehouse','Warehouse',null,[row('upgrade_warehouse','Upgrade warehouse'),read('asset','Inspect equipment NFT',id('NFT ID')),row('repair_equipment','Repair owned equipment',id('Tool NFT ID'))])
 ];
 export const groupsFor=role=>groups.filter(g=>!g.roles||g.roles.includes(role));
 export const actorReads=new Set(['field_environment','ranch_capacity','cafe_seats','lamp','wardrobe','daily_request','daily_entry','rank_position','referral','referral_history']);

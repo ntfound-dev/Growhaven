@@ -20,7 +20,7 @@ export function createStellarBrowserWallet(){
    if(window.holdReceipt){window.holdReceipt=false;return {...pending,status:'pending'};}
    const {op,args}=mutation;
    if(op==='create_character')p={username:args[0],gender:[args[1]],role:['Unselected'],starter:['Unclaimed'],coin:0,inventory:{}};
-   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,accepted_orders:0,property_nft:7,inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{},animal_nfts:args[0]==='Rancher'?{0:11,1:12}:{},apiary:args[0]==='Rancher'?{water:4,hives:{15:21,17:0},colonies:{21:{hive:15,health:100,population:1000,hunger:20,thirst:20,ready:0},22:{hive:0,ready:0}}}:{}};
+   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,accepted_orders:0,property_nft:7,warehouse:24,order_reserved:2,barter_locked:1,tool_nfts:{},inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{},animal_nfts:args[0]==='Rancher'?{0:11,1:12}:{},apiary:args[0]==='Rancher'?{water:4,hives:{15:21,17:0},colonies:{21:{hive:15,health:100,population:1000,hunger:20,thirst:20,ready:0},22:{hive:0,ready:0}}}:{}};
    else if(op==='crop_action')p={...p,inventory:{seed:5},crop:['Active',{item:'wheat',started:Math.floor(Date.now()/1000),ready:Math.floor(Date.now()/1000)+45,watered:false}]};
    else if(op==='animal_action'||op==='start_job')p={...p,inventory:{...p.inventory,testStock:1}};
    else throw Error('Unexpected mutation '+op);
@@ -78,13 +78,26 @@ try{
     await page.locator('.estate-navigation summary').click();
     if(role==='Rancher')assert.equal(await page.locator('#stellar-estate').getAttribute('data-animals'),'2');
     const models=await page.locator('#stellar-estate').getAttribute('data-models');
+    assert.match(models,/home/);assert.match(models,/warehouse/);assert.equal(await page.locator('#stellar-estate').getAttribute('data-warehouse-used'),'6');assert.equal(await page.locator('#stellar-estate').getAttribute('data-warehouse-reserved'),'3');
     if(role==='Rancher'){assert.match(models,/barn/);assert.match(models,/apiary/);assert.equal(await page.locator('#stellar-estate').getAttribute('data-hives'),'2');assert.equal(await page.locator('#stellar-estate').getAttribute('data-colonies'),'2');}if(role==='Chef')assert.match(models,/cafe/);if(role==='Craftsman')assert.match(models,/workshop/);
     const before=Number(await page.locator('#stellar-estate').getAttribute('data-position-z'));
     await page.locator('#stellar-estate canvas').click();
     await page.keyboard.down('s');
     try{await page.waitForFunction(z=>Number(document.getElementById('stellar-estate').dataset.positionZ)>z+.05,before,{timeout:15000});}finally{await page.keyboard.up('s');}
    }
+   if(viewport.width===1280&&role==='Farmer'){
+    const move=async(key,predicate,arg)=>{await page.keyboard.down(key);try{await page.waitForFunction(predicate,arg,{timeout:45000});}finally{await page.keyboard.up(key);}};
+    await move('a',()=>Number(document.getElementById('stellar-estate').dataset.positionX)<-9.75);
+    await move('w',()=>document.getElementById('stellar-estate').dataset.room==='home');
+    await move('s',()=>Number(document.getElementById('stellar-estate').dataset.positionZ)>-20.8);
+    await move('d',()=>Number(document.getElementById('stellar-estate').dataset.positionX)>-.2);
+    assert.equal(await page.locator('#stellar-estate').getAttribute('data-room'),'');
+    console.log('PASS Farmer walked through home door and exited');
+   }
+   await page.locator('[data-facility=warehouse]').click();
+   assert.match(await page.locator('.apiary-overview').textContent(),/6 stored \+ 3 reserved \/ 24 capacity/);
    if(viewport.width===1280&&['Chef','Craftsman'].includes(role)){
+    await page.locator('#stellar-estate canvas').click();
     const target=role==='Chef'?'cafe':'workshop',front=role==='Chef'?-18.4:-19.4;
     const move=async(key,predicate,arg)=>{await page.keyboard.down(key);try{await page.waitForFunction(predicate,arg,{timeout:45000});}finally{await page.keyboard.up(key);}};
     // Walk across the front approach and through the actual door; no injected position.

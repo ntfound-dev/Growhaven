@@ -11,7 +11,7 @@ export function createStellarBrowserWallet(){
  return {account:()=>account,pending:()=>pending,connect:async()=>account=actor,disconnect:()=>{account=null;},
  marketPage:async(kind,before)=>({kind,total:14,next:before?null:3,records:[{id:before?2:14,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],missing:1,ledger:1000}),
  discoverTrades:async()=>({records:[{id:4,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],startLedger:280,latestLedger:1000,truncated:false,skipped:0}),
- read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;if(op==='wardrobe')return wardrobe;if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
+ read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;if(op==='wardrobe')return wardrobe;if(op==='asset')return {class:['Tool'],kind:'hoe',transferable:true,grade:0};if(op==='owner_of')return 'G'+'B'.repeat(55);if(op==='nft_listing')return {seller:'G'+'B'.repeat(55),price:4,nonce:2,deadline:Math.floor(Date.now()/1000)+600};if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
  submit:async(op,args,{confirm,maxFeeStroops})=>{
    if(pending)throw Error('Previous pending');
    if(maxFeeStroops!==50000000n)throw Error('Wrong fee cap');
@@ -70,6 +70,7 @@ try{
    await page.locator('#stellar-trade summary').click();await page.locator('[data-trade-all]').click();await page.locator('[data-trade-list] button').waitFor();await page.locator('[data-trade-older]').click();await page.getByRole('button',{name:/#2 ·/}).waitFor();await page.locator('[data-trade-browse]').click();await page.locator('[data-trade-list] button').click();
    await page.locator('[data-trade-result]').getByRole('button',{name:'Accept request'}).waitFor();
    assert.match(await page.locator('[data-trade-result]').textContent(),/5 Coin reward/);
+   await page.getByLabel('Trade type').selectOption('nft');await page.getByLabel('Trade record ID').fill('7');await page.locator('#stellar-trade form button').click();await page.locator('.stellar-nft-card').waitFor();assert.match(await page.locator('.stellar-nft-card').textContent(),/Growhaven Hoe #7/);await page.locator('[data-trade-result]').getByRole('button',{name:'Buy NFT · 4 Coin'}).waitFor();await page.getByLabel('Trade type').selectOption('order');
    await page.locator('#stellar-trade summary').click();
    // Exercise the real WebGL scene in desktop Chromium, not an image or stub.
    if(viewport.width===1280){

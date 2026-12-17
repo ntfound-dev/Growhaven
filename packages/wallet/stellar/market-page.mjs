@@ -9,7 +9,7 @@ export function marketLedgerKey(sdk,kind,id=null){
  const spec=Object.hasOwn(kinds,kind)?kinds[kind]:null;if(!spec||id!==null&&(!uint(id)||id===0))throw Error('Invalid market key');
  const [domain,count,row]=spec,{xdr}=sdk;
  const key=xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(id===null?count:row),...(id===null?[]:[xdr.ScVal.scvU32(id)])]);
- return xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({contract:new sdk.Address(network.contracts[domain]).toScAddress(),key,durability:xdr.ContractDataDurability.persistent()}));
+ return xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({contract:new sdk.Address(network.contracts[domain]).toScAddress(),key,durability:xdr.ContractDataDurability.persistent}));
 }
 export function marketPageIds(total,before=null){
  if(!uint(total)||before!==null&&(!uint(before)||before===0))throw Error('Invalid market cursor');

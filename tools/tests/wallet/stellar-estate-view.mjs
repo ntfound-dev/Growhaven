@@ -73,3 +73,12 @@ const publicLots=stellarVillageStations(groupsFor('Farmer','village'));assert.de
 for(const role of ['Rancher','Chef','Craftsman'])assert.deepEqual(stellarVillageStations(groupsFor(role,'village')),publicLots);
 assert.ok(estateRoute(publicLots,{x:0,z:-20},'return-estate').length>1);
 console.log('PASS fixed Public Village layout, public facility scope and return portal');
+
+import {stellarAssetMetadata} from '../../../app/chain/stellar-nft-metadata.mjs';
+const metaOwner='G'+'A'.repeat(55);
+for(const type of ['Character','Property','Tool','Animal','Colony','Hive','Cosmetic','Fence','Lamp']){
+ const data=stellarAssetMetadata(7,{class:[type],kind:type==='Animal'?'hen':type==='Property'?'land':'testKind',transferable:type!=='Character',grade:0},metaOwner);
+ assert.equal(data.properties.onchain_uri,false);assert.equal(data.properties.owner,metaOwner);assert.match(data.image,/^\.\/assets\/nft\/[a-z]+\.svg$/);
+}
+assert.throws(()=>stellarAssetMetadata(7,{class:['Unknown'],kind:'x',transferable:true,grade:0},metaOwner));assert.throws(()=>stellarAssetMetadata(7,{class:['Tool'],kind:'../x',transferable:true,grade:0},metaOwner));
+console.log('PASS Stellar class metadata and artwork scope');

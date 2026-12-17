@@ -1,3 +1,4 @@
+import {renderStellarNftCard} from './stellar-nft-card.mjs';
 import {tradeActions,tradeSummary} from '../chain/stellar-trade-view.mjs';
 const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 // Bounded lookup by ID; the deployed Commerce ABI does not expose listing pages.
@@ -31,6 +32,8 @@ export function mountStellarTrade(root,{read,submit,account,discover,page}){
  function render(){
   output.replaceChildren();if(!record)return;
   const summary=make('p',tradeSummary(kind,record).filter(Boolean).join(' · '));output.append(summary);
+  if(kind==='nft'&&record.asset&&record.owner)renderStellarNftCard(output,record.id,record.asset,record.owner,account());
+  if(kind==='nft'&&record.price>0&&record.seller!==record.owner){output.append(make('p','Listing owner does not match current NFT owner. Refresh before trading.'));return;}
   if(record.deadline)output.append(make('p','Deadline: '+new Date(Number(record.deadline)*1000).toLocaleString()));
   for(const a of tradeActions(kind,record,account(),player,Date.now()/1000)){
    const button=make('button',a.label);button.type='button';button.disabled=busy||!!a.disabled;
@@ -40,7 +43,7 @@ export function mountStellarTrade(root,{read,submit,account,discover,page}){
  type.onchange=()=>{clear();clearList();browse.disabled=busy||type.value==='nft';};id.oninput=clear;
  form.onsubmit=async e=>{
   e.preventDefault();if(busy||!form.reportValidity())return;clear();const token=generation;kind=type.value;const n=Number(id.value);
-  try{let value;if(kind==='nft'){const asset=await read('asset',[n]);if(asset){const listing=await read('nft_listing',[n]);value={...listing,id:n,asset};}}else value=await read(kind,[n]);
+  try{let value;if(kind==='nft'){const asset=await read('asset',[n]);if(asset){const owner=await read('owner_of',[n]),listing=await read('nft_listing',[n]);value={...listing,id:n,asset,owner};}}else value=await read(kind,[n]);
    if(token!==generation)return;if(!value){output.textContent='No record found for this ID.';return;}record=value;render();
   }catch{if(token===generation)output.textContent='Unable to verify this record. Try again.';}
  };

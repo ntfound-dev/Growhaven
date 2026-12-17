@@ -21,5 +21,5 @@ export function tradeActions(kind,record,actor,player,now){
 export function tradeSummary(kind,r){
  if(kind==='order')return [r.quantity+' '+r.item+' requested',r.reward+' Coin reward',r.status?.[0],r.workshop?'Craftsman only':'All professions'];
  if(kind==='barter')return [r.give_qty+' '+r.give+' offered',r.want_qty+' '+r.want+' requested',r.status?.[0]];
- return [r.asset?.kind??'NFT',r.price>0?r.price+' Coin':'No active Coin listing',r.asset?.transferable?'Transferable':'Non-transferable'];
+ return [r.asset?.kind??'NFT',r.price>0?r.price+' Coin':'No active Coin listing',r.asset?r.asset.transferable?'Transferable class':'Non-transferable':'Ownership not inspected'];
 }

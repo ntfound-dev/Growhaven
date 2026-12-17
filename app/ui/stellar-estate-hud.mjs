@@ -3,7 +3,7 @@ const svgNS='http://www.w3.org/2000/svg';
 function svg(tag,attrs){const el=document.createElementNS(svgNS,tag);for(const [key,value] of Object.entries(attrs))el.setAttribute(key,String(value));return el;}
 function node(tag,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
 // Navigation has no wallet privileges and cannot submit, move, or change the player.
-export function mountStellarEstateHud(root,stations){
+export function mountStellarEstateHud(root,stations,obstacles=[]){
  const panel=root.querySelector('[data-estate-hud]'),map=root.querySelector('[data-estate-map]');
  const heading=node('strong'),metrics=node('div');metrics.className='estate-metrics';panel.replaceChildren(heading,metrics);
  const select=node('select');select.setAttribute('aria-label','Navigate to facility');const blank=node('option','Choose destination');blank.value='';select.append(blank);
@@ -21,7 +21,7 @@ export function mountStellarEstateHud(root,stations){
  select.onchange=()=>{target=select.value;cache='';update(position);};
  function update(p,near,room){position={x:p.x,z:p.z};dot.setAttribute('cx',String(p.x));dot.setAttribute('cy',String(p.z));for(const [id,lot] of lots)lot.setAttribute('fill',id===near?'#e3b878':id===target?'#f9da82':'#c4aa84');
   const key=target+':'+Math.round(p.x)+':'+Math.round(p.z)+':'+(room??'')+':'+(near??'');if(key===cache)return;cache=key;
-  const route=room?[]:estateRoute(stations,p,target);line.setAttribute('points',route.map(p=>p.x+','+p.z).join(' '));const station=stations.find(s=>s.id===target);
+  const route=room?[]:estateRoute(stations,p,target,obstacles);line.setAttribute('points',route.map(p=>p.x+','+p.z).join(' '));const station=stations.find(s=>s.id===target);
   const message=room?'Inside '+room+'. Walk through the door to resume outdoor navigation.':!station?'Choose a destination. Walk using the analog or keyboard.':near===target?'You have arrived at '+station.label+'. Select Interact.':route.length?'Follow the highlighted path to '+station.label+'.':'No clear path. Move onto the road.';
   if(message!==lastInfo){lastInfo=message;info.textContent=message;}
  }

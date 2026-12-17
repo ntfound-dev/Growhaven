@@ -82,7 +82,7 @@ try{
     const target=role==='Chef'?'cafe':'workshop',front=role==='Chef'?-18.4:-19.4;
     const move=async(key,predicate,arg)=>{await page.keyboard.down(key);try{await page.waitForFunction(predicate,arg,{timeout:45000});}finally{await page.keyboard.up(key);}};
     // Walk across the front approach and through the actual door; no injected position.
-    await move('s',z=>Number(document.getElementById('stellar-estate').dataset.positionZ)>z,front+2.5);
+    await move('s',z=>Number(document.getElementById('stellar-estate').dataset.positionZ)>z,front+(role==='Chef'?1.4:3.7));
     await move('d',()=>Number(document.getElementById('stellar-estate').dataset.positionX)>9.75);
     await move('w',room=>document.getElementById('stellar-estate').dataset.room===room,target);
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-room'),target);

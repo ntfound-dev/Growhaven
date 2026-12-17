@@ -21,9 +21,9 @@ export function nearestEstateFacility(stations,x,z){return stations.map(s=>({s,d
 
 // Find a walkable path in the same collision footprint as the 3D estate.
 // Only directions are rendered; selecting a destination never changes player position.
-export function estateRoute(stations,position,destination){
+export function estateRoute(stations,position,destination,obstacles=[]){
  const target=stations.find(s=>s.id===destination);if(!target)return [];
- const free=(x,z)=>x>=-19&&x<=19&&z>=-31&&z<=31&&!stations.some(s=>Math.abs(x-s.x)<s.w/2+.64&&Math.abs(z-s.z)<s.d/2+.59);
+ const free=(x,z)=>x>=-19&&x<=19&&z>=-31&&z<=31&&!stations.some(s=>Math.abs(x-s.x)<s.w/2+.64&&Math.abs(z-s.z)<s.d/2+.59)&&!obstacles.some(r=>{const qx=Math.max(r.minX,Math.min(x,r.maxX)),qz=Math.max(r.minZ,Math.min(z,r.maxZ));return (x-qx)**2+(z-qz)**2<.44**2;});
  const sx=Math.round(position.x),sz=Math.round(position.z),tx=Math.round(target.approachX),tz=Math.round(target.approachZ);
  const key=(x,z)=>x+','+z;
  const begin=key(sx,sz),end=key(tx,tz),queue=[[sx,sz]],parents=new Map([[begin,null]]);
@@ -32,7 +32,7 @@ export function estateRoute(stations,position,destination){
   const [x,z]=queue[i],here=key(x,z);if(here===end)break;
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
    const nx=x+dx,nz=z+dz,k=key(nx,nz);
-   if(!parents.has(k)&&free(nx,nz)){parents.set(k,here);queue.push([nx,nz]);}
+   if(!parents.has(k)&&[.25,.5,.75,1].every(f=>free(x+dx*f,z+dz*f))){parents.set(k,here);queue.push([nx,nz]);}
   }
  }
  if(!parents.has(end))return [];

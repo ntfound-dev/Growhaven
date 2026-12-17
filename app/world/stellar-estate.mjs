@@ -64,7 +64,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
  for(const [i,z] of [-28,-14,0,14,28].entries())for(const side of [-1,1]){const tree=group(side*21,z),kind=treeKind(i);buildTreeTrunk(T,tree,mesh,kind,i);const crown=new T.Group();crown.position.y=kind.height*.78;tree.add(crown);buildCanopy(T,crown,mesh,kind,{mobile:true,variant:i});}
  for(const z of [-25,-10,5,20])buildRoadLantern(T,group(-2.6,z),mesh,box);
  const lighting=mountNightLighting(T,scene,{mobile:true}),atmosphere=makeAtmosphere(T,scene,{mobile:true,role:role.toLowerCase(),sun,hemisphere});
- const hud=mountStellarEstateHud(root,stations);
+ const hud=mountStellarEstateHud(root,stations,obstacles);
  let view=null,lastCropKey='',lastCropStage=-1,receiptUntil=0,work=null;
  function confirmAction(operation,args=[]){root.dataset.confirmedOperation=operation;receiptUntil=performance.now()+1800;work=stellarWorkMotion(operation,args);root.dataset.workMotion=work?.kind??'';if(work?.care)barn?.cue(work.care);}
  function setPlayer(p){view=projectStellarEstate(p);hud.setView(view);barn?.setView(view);apiary?.setView(view);if(!view)return;root.dataset.coin=String(view.coin);root.dataset.crop=view.crop?.item??'';root.dataset.animals=String(view.animals.length);root.dataset.models=[...interiors.keys(),...(barn?['barn']:[]),...(apiary?['apiary']:[])].join(',');root.dataset.hives=String(view.apiary.hives.length);root.dataset.colonies=String(view.apiary.colonies.length);}

@@ -59,3 +59,6 @@ Endpoint `/api/stellar-presence` memakai Redis atomik yang sama tetapi namespace
 
 ### Public Village Stellar
 Baseline dd59955: API, backend/Redis, Stellar Frontend, frontend dan Browser V0.1.3 lulus; Browser umum masih berjalan saat audit. Public Village memakai layout identik bagi seluruh profesi, Market Hall, Orders & barter, NFT, Quest Board dan portal kembali. Satu renderer aktif per scene, presence opt-in terpisah di scope `stellar-testnet-v1:village`, tidak membawa token presence antar-scene. Panel produksi disembunyikan di Village (batas presentasi, bukan aturan geografis kontrak). Identitas, chat, akses tamu estate, server-authoritative movement dan pengujian live production masih terbuka. Tes unit, Redis dan browser ditambah; CI patch belum terverifikasi.
+
+### Chat proof foundation
+Baseline acaa635: Stellar Frontend, API, backend, frontend dan Browser V0.1.3 lulus. Primitif SEP-53 server memverifikasi Ed25519 StrKey checksum, origin/room/token-bound nonce 180 detik, atomic single-use, sesi 900 detik, label fingerprint dan teks terbatas. Bukti satu public key bukan bukti kontrol akun multisig atau username on-chain. Tes reference vector SEP-53 dan replay ditambahkan. Endpoint, wallet UI, moderation, dan aktivasi chat belum diaktifkan pada commit fondasi ini.

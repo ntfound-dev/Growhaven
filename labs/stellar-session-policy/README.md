@@ -7,3 +7,7 @@ The first grant allows only World execute(actor, 3073, [[Rest|Sleep|Drink]]) for
 Next: test through an actual OZ account and external verifier, implement owner-managed fresh grant/revoke, verify auth digest compatibility with pinned client, sponsor fee budgets, grant lifecycle and signed Testnet receipt. Never attach this policy to a session signer that can use a broader rule. Independent audit required.
 
 See [design](../../docs/technical/stellar/session-authorization.md) and [OpenZeppelin policies](https://docs.openzeppelin.com/stellar-contracts/accounts/policies).
+
+## Account and verifier milestone
+
+The initial policy native tests passed (2/2); WASM compilation failed because the raw cargo command lacked Stellar CLI spec shaking. CI now installs the same checksum-verified CLI 26 used by the core and checks all three WASM sizes. The account wrapper adds a permanent owner rule, explicit owner-authenticated grant/revoke, one active recovery rule, fresh-key tracking and OpenZeppelin Ed25519 verifier. It exposes no generic rule-management or upgrade interface. Unit tests cover owner authorization and rule lifecycle. Signed host integration, actual deployment, sponsor fee budgets and physical wallets remain unverified; do not deploy or activate automatic signing based on this milestone alone. The configured verifier and policy are trust dependencies and their code hashes must be verified before any future deployment.

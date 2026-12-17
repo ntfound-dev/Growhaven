@@ -24,6 +24,24 @@ jobs:
             cargo update --manifest-path labs/stellar-session-policy/Cargo.toml -p ed25519-dalek@3.0.0 --precise 2.2.0
           fi
       - name: Policy unit tests
-        run: cargo test --locked --manifest-path labs/stellar-session-policy/Cargo.toml
+        run: cargo test --locked --workspace --manifest-path labs/stellar-session-policy/Cargo.toml
+      - name: Install verified Stellar CLI 26
+        run: |
+          curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz
+          echo '31c83db342d1184b31f6591e739950eb45756be46dcd7bb57e4f38e91ea32e84  /tmp/stellar-cli.tar.gz' | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar xzf /tmp/stellar-cli.tar.gz -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Build isolated WASM (no deployment)
-        run: cargo build --locked --release --target wasm32v1-none --manifest-path labs/stellar-session-policy/Cargo.toml
+        working-directory: labs/stellar-session-policy
+        run: |
+          stellar --version
+          stellar contract build --locked --optimize
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ("growhaven_session_policy_lab", "growhaven_session_account_lab", "growhaven_session_verifier_lab"):
+              p = Path("target/wasm32v1-none/release") / (name + ".wasm")
+              size = p.stat().st_size
+              print(name, size)
+              assert 0 < size <= 131072, "WASM exceeds local screening limit"
+          PY

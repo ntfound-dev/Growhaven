@@ -1,4 +1,6 @@
 [workspace]
+members = ["account", "verifier"]
+resolver = "2"
 [package]
 name = "growhaven-session-policy-lab"
 version = "0.1.0"

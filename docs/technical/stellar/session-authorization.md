@@ -28,3 +28,7 @@ References: [Contract authorization](https://stellar.github.io/js-stellar-sdk/gu
 ## Isolated implementation milestone
 
 The [policy lab](../../../labs/stellar-session-policy) pins stellar-accounts 0.7.3, including the delegated signer security fix (see [upstream releases](https://github.com/OpenZeppelin/stellar-contracts/releases)). It implements the OpenZeppelin Policy interface for a single World recovery opcode with exact actor and enum argument checks, timestamp expiry, operation quota and uninstall. It is not a complete smart account, does not enforce fees, and has no real signature or deployment evidence yet. CI compiles and unit-tests the isolated policy; the active release is unchanged.
+
+### Account and verifier candidate
+
+Policy native tests passed 2/2 in run [50007379961](https://github.com/ntfound-dev/Growhaven/actions/runs/50007379961); WASM failed because spec shaking requires Stellar CLI. The lab now uses the verified CLI 26 and separate account/verifier crates. The account uses OpenZeppelin do_check_auth, an owner-only grant/revoke interface, a single active session rule and a pinned verifier/policy configuration. No generic rule or upgrade interface is exposed. New lifecycle tests are not yet verified. This remains a lab candidate, not a deployed or signed end-to-end integration. Fee budgets and actual authorization-entry signing remain release gates.

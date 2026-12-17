@@ -14,3 +14,31 @@ export function estateStations(groups){
  return groups.map((g,i)=>{const x=i%2===0?-10:10,z=Math.floor(i/2)*10-25,w=g.id==='market'?10.4:g.id==='home'?6.2:g.id==='quests'?4:5.6,d=g.id==='market'?8.2:g.id==='home'?5.6:g.id==='quests'?2:4.8;return {...g,x,z,w,d,approachX:x,approachZ:z+d/2+1};});
 }
 export function nearestEstateFacility(stations,x,z){return stations.map(s=>({s,d:Math.hypot(x-s.approachX,z-s.approachZ)})).filter(v=>v.d<2.4).sort((a,b)=>a.d-b.d)[0]?.s??null;}
+
+// Find a walkable path in the same collision footprint as the 3D estate.
+// Only directions are rendered; selecting a destination never changes player position.
+export function estateRoute(stations,position,destination){
+ const target=stations.find(s=>s.id===destination);if(!target)return [];
+ const free=(x,z)=>x>=-19&&x<=19&&z>=-31&&z<=31&&!stations.some(s=>Math.abs(x-s.x)<s.w/2+.64&&Math.abs(z-s.z)<s.d/2+.59);
+ const sx=Math.round(position.x),sz=Math.round(position.z),tx=Math.round(target.approachX),tz=Math.round(target.approachZ);
+ const key=(x,z)=>x+','+z;
+ const begin=key(sx,sz),end=key(tx,tz),queue=[[sx,sz]],parents=new Map([[begin,null]]);
+ if(!free(tx,tz))return [];
+ for(let i=0;i<queue.length;i++){
+  const [x,z]=queue[i],here=key(x,z);if(here===end)break;
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const nx=x+dx,nz=z+dz,k=key(nx,nz);
+   if(!parents.has(k)&&free(nx,nz)){parents.set(k,here);queue.push([nx,nz]);}
+  }
+ }
+ if(!parents.has(end))return [];
+ const path=[];for(let k=end;k!==null;k=parents.get(k)){const [x,z]=k.split(',').map(Number);path.push({x,z});}
+ path.reverse();path[0]={x:position.x,z:position.z};return path;
+}
+export function stellarHud(view){
+ if(!view)return [];
+ const sum=keys=>keys.reduce((n,k)=>n+(view.stock[k]??0),0);
+ const common=[['Coin',view.coin],['Energy',view.energy],['Food',view.food],['Water',view.water],['Mood',view.mood]];
+ const resources=({Farmer:[['Seeds',Object.entries(view.stock).filter(([k])=>k==='seed'||k.endsWith('Seed')).reduce((n,[,v])=>n+v,0)],['Harvest',sum(['wheat','corn','vegetables','tomato','cabbage','carrot','lettuce','bellPepper','pumpkin','herbal','coffee','grass','flower','fiber'])]],Rancher:[['Animals',view.animals.length],['Eggs',sum(['eggs'])],['Milk',sum(['milk'])]],Chef:[['Meals',sum(['bread','breakfast','soup','pancake','omelette','tomatoSoup','cabbageRolls','carrotSoup','gardenSalad','stuffedPepper','pumpkinPie','cornSoup','pizza','sandwich'])],['Jobs',view.jobs.length]],Craftsman:[['Materials',sum(['wood','stone','ironOre','leather','fiber','plank','ironIngot','cloth','leatherStrap'])],['Jobs',view.jobs.length]]})[view.role]??[];
+ return [...common,...resources];
+}

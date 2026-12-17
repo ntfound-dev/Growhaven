@@ -10,10 +10,12 @@ const actions=Object.freeze({
   Craftsman:[['Craft parts','start_job',[0,'parts']],['Collect parts','collect_job',[0]]]
 });
 let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null;
-const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:(op,args)=>api.read(op,args),submit:(label,op,args)=>run(()=>submit(label,op,args))});
-function closeEstate(){estate?.dispose();estate=null;estateRole=null;$('stellar-estate').hidden=true;}
+const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:readFacility,submit:(label,op,args)=>run(()=>submit(label,op,args))});
+function expandEstate(value){$('stellar-estate').classList.toggle('estate-expanded',value);$('stellar-expand-estate').setAttribute('aria-pressed',String(value));$('stellar-expand-estate').textContent=value?'Reduce view':'Expand view';}
+$('stellar-expand-estate').onclick=()=>expandEstate(!$('stellar-estate').classList.contains('estate-expanded'));
+function closeEstate(){estate?.dispose();estate=null;estateRole=null;expandEstate(false);$('stellar-estate').hidden=true;}
 $('stellar-exit-estate').onclick=closeEstate;
-$('stellar-enter-estate').onclick=()=>void run(async()=>{if(estate)return;const role=validRole(player);if(!role)return;try{const {mountStellarEstate}=await import('../world/stellar-estate.mjs');$('stellar-estate').hidden=false;estate=mountStellarEstate($('stellar-estate'),{role,player,onLost:()=>{closeEstate();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});estateRole=role;}catch(error){console.warn('Stellar estate initialization failed',error);closeEstate();status('3D is not available on this device. Use your facility panels below.');}});
+$('stellar-enter-estate').onclick=()=>void run(async()=>{if(estate)return;const role=validRole(player);if(!role)return;try{const {mountStellarEstate}=await import('../world/stellar-estate.mjs');$('stellar-estate').hidden=false;estate=mountStellarEstate($('stellar-estate'),{role,player,onLost:()=>{closeEstate();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:id=>{if(facilities.open(id)){expandEstate(false);$('stellar-facilities').scrollIntoView({block:'start'});}}});estateRole=role;}catch(error){console.warn('Stellar estate initialization failed',error);closeEstate();status('3D is not available on this device. Use your facility panels below.');}});
 window.addEventListener('pagehide',closeEstate);
 const status=text=>{$('stellar-status').textContent=text;};
 const validRole=p=>p?.role?.[0]==='Selected'&&roles.includes(p.role[1]?.[0])?p.role[1][0]:null;
@@ -68,6 +70,10 @@ async function run(fn){
   catch(error){status(errorMessage(error));}
   finally{busy=false;render();}
 }
+async function readFacility(op,args){
+  if(busy||!available||!loaded||api.pending())throw Error('Resolve current request first');
+  busy=true;render();try{return await api.read(op,args);}finally{busy=false;render();}
+}
 async function refresh(){
   loaded=false;player=null;
   const account=api.account();
@@ -93,6 +99,7 @@ async function receipt(){
   if(result.status==='pending'){status('Still waiting for the network. Check confirmation again.');return;}
   await refresh();
   if(result.status==='SUCCESS'){
+    estate?.confirmAction(result.operation);
     if(result.operation==='create_order'&&Number.isSafeInteger(result.result)){
       $('stellar-order-id').value=String(result.result);
       status('Request #'+result.result+' posted.');

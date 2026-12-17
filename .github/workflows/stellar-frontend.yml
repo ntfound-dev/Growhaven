@@ -7,6 +7,7 @@ on:
       - 'app/pages/stellar-entry.mjs'
       - 'app/chain/stellar-*.mjs'
       - 'app/world/stellar-estate.mjs'
+      - 'app/ui/stellar-estate-hud.mjs'
       - 'tools/tests/wallet/stellar-action-catalog.mjs'
       - 'tools/tests/wallet/stellar-estate-view.mjs'
       - 'app/styles/stellar-entry.css'

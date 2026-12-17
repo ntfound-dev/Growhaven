@@ -16,6 +16,7 @@ import {meadowColors,turfTexture} from './environment.mjs';
 import {createCropMeshes} from '../professions/farmer/crop-meshes.mjs';
 import {updateFarmWalk} from '../player/farm-walk-motion.mjs';
 import {rect,blocked} from './rooms.mjs';
+import {mountStellarEstateHud} from '../ui/stellar-estate-hud.mjs';
 // Small real-time Stellar estate. It shares Growhaven's avatar and mesh builders,
 // but never initializes Gno's game loop, presence or wallet.
 export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()=>{}}){
@@ -63,8 +64,10 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
  for(const [i,z] of [-28,-14,0,14,28].entries())for(const side of [-1,1]){const tree=group(side*21,z),kind=treeKind(i);buildTreeTrunk(T,tree,mesh,kind,i);const crown=new T.Group();crown.position.y=kind.height*.78;tree.add(crown);buildCanopy(T,crown,mesh,kind,{mobile:true,variant:i});}
  for(const z of [-25,-10,5,20])buildRoadLantern(T,group(-2.6,z),mesh,box);
  const lighting=mountNightLighting(T,scene,{mobile:true}),atmosphere=makeAtmosphere(T,scene,{mobile:true,role:role.toLowerCase(),sun,hemisphere});
- let view=null,lastCropKey='',lastCropStage=-1;
- function setPlayer(p){view=projectStellarEstate(p);if(!view){for(const n of animalNodes)n.node.visible=false;return;}for(const [i,n] of animalNodes.entries()){const a=view.animals[i];n.node.visible=!!a;n.cow.visible=a?.kind==='cow';n.hen.visible=a?.kind==='hen';}root.dataset.coin=String(view.coin);root.dataset.crop=view.crop?.item??'';root.dataset.animals=String(view.animals.length);}
+ const hud=mountStellarEstateHud(root,stations);
+ let view=null,lastCropKey='',lastCropStage=-1,receiptUntil=0;
+ function confirmAction(operation){root.dataset.confirmedOperation=operation;receiptUntil=performance.now()+1800;}
+ function setPlayer(p){view=projectStellarEstate(p);hud.setView(view);if(!view){for(const n of animalNodes)n.node.visible=false;return;}for(const [i,n] of animalNodes.entries()){const a=view.animals[i];n.node.visible=!!a;n.cow.visible=a?.kind==='cow';n.hen.visible=a?.kind==='hen';}root.dataset.coin=String(view.coin);root.dataset.crop=view.crop?.item??'';root.dataset.animals=String(view.animals.length);}
  setPlayer(player);
  function updateCrops(now){
   const crop=view?.crop,key=crop?.item??'',stage=Math.floor(cropStage(crop,now)*10);
@@ -94,10 +97,10 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
   elapsed=updateFarmWalk({...rig,facing:avatar,speed,next:avatar.position,oldX,oldZ,elapsed,dt});rig.expression(now/1000);
   near=nearestEstateFacility(stations,avatar.position.x,avatar.position.z);hint.textContent=near?near.label:'Walk to a facility';interact.disabled=!near;
   root.dataset.positionX=avatar.position.x.toFixed(2);root.dataset.positionZ=avatar.position.z.toFixed(2);root.dataset.near=near?.id??'';
-  root.querySelector('[data-estate-map]').textContent=stations.map(s=>(near?.id===s.id?'• ':'')+s.label).join(' · ');
+  hud.update(avatar.position,near?.id);root.dataset.receipt=now<receiptUntil?'confirmed':'';
   camera.position.set(avatar.position.x,11,avatar.position.z+13);camera.lookAt(avatar.position.x,0,avatar.position.z);const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
   renderer.render(scene,camera);root.dataset.scene='ready';
  }
  const contextLost=e=>{e.preventDefault();onLost();};renderer.domElement.addEventListener('webglcontextlost',contextLost);frame=requestAnimationFrame(tick);
- return {setPlayer,dispose(){if(closed)return;closed=true;renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
+ return {setPlayer,confirmAction,dispose(){if(closed)return;closed=true;hud.dispose();renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
 }

@@ -65,6 +65,11 @@ try{
     await page.locator('#stellar-enter-estate').click();
     try{await page.locator('#stellar-estate[data-scene=ready]').waitFor({timeout:30000});}catch(error){console.error('Estate status:',await page.locator('#stellar-status').textContent(),errors);throw error;}
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-coin'),'20');
+    assert.match(await page.locator('[data-estate-hud]').textContent(),/Coin20/);
+    await page.locator('.estate-navigation summary').click();
+    await page.locator('[data-estate-map] select').selectOption('home');
+    assert.ok((await page.locator('[data-estate-map] polyline').getAttribute('points')).length>4);
+    await page.locator('.estate-navigation summary').click();
     if(role==='Rancher')assert.equal(await page.locator('#stellar-estate').getAttribute('data-animals'),'2');
     const before=Number(await page.locator('#stellar-estate').getAttribute('data-position-z'));
     await page.locator('#stellar-estate canvas').click();
@@ -80,6 +85,7 @@ try{
    await page.locator('#stellar-work').waitFor({state:'visible'});
    if(viewport.width===1280){
     if(role==='Farmer')assert.equal(await page.locator('#stellar-estate').getAttribute('data-crop'),'wheat');
+    assert.equal(await page.locator('#stellar-estate').getAttribute('data-confirmed-operation'),role==='Farmer'?'crop_action':role==='Rancher'?'animal_action':'start_job');
     await page.locator('#stellar-exit-estate').click();
     assert.equal(await page.locator('#stellar-estate canvas').count(),0);
    }

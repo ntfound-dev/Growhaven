@@ -1,38 +1,38 @@
-# Stellar integration plan
+# Arsitektur Stellar / Soroban
 
-Status: stateful candidate source port, December 16, 2026. The [Soroban crates](../../../contracts/stellar/README.md) now implement a locked OpenZeppelin SEP-41 test token reserve, character identity, permanent profession starter records, base Coin issuance and wheat-seed purchase accounting. Build/test evidence, resource simulation, full production/trade, NFT assets, Stellar wallet integration and deployment remain outstanding. No canonical GROW issuance is authorized. Preserve the existing Gno client and its independent ledger. Stellar Full Orbit accepts testnet according to its published event description; confirm the official rules and eligibility before submission. This design is not a bridge or an assertion of interoperable balances.
-
-## Architecture
+Status 17 Desember 2026: lima kontrak gameplay live di Testnet, 19 transaksi bertanda tangan dan 53 pemeriksaan lulus. TGROW dan integrasi wallet browser belum selesai. [Status dan ID](current-status.md), [verifikasi](testnet-verification.md).
 
 ```mermaid
 flowchart TD
-    A[Shared Growhaven 3D client] --> B[Explicit network selection]
-    B --> C[Gno adapter - existing]
-    B --> D[Stellar adapter - proposed]
-    C --> E[Adena and Onyx World/Market]
-    D --> F[Stellar wallet and RPC]
-    F --> G[Soroban World contract - proposed]
-    A --> H[Shared rendering and input]
+    UI[Shared Growhaven 3D client] --> N[Explicit network selection]
+    N --> G[Gno adapter - existing]
+    G --> O[Adena / Onyx]
+    N --> S[Stellar adapter - integration pending]
+    S --> W[World - deployed]
+    W --> R[Rules]
+    W --> K[Ranking]
+    W --> C[Commerce]
+    W --> T[Settlement - Disabled]
+    T -. future separate authorization .-> X[TGROW - not deployed]
 ```
 
-Keep shared visual assets and scene code. Separate account, network, contract identifier, read schemas, transaction builders, authorization, confirmation, inventory and pending journals. No browser cache or Redis record can confer game ownership. No Gno wallet key is reused as a Stellar key. Do not present unsupported features as working on both networks.
+| Modul | Tanggung jawab |
+|---|---|
+| World | Identitas, profesi permanen, NFT, Coin, produksi, inventori, otorisasi, escrow |
+| Rules | Katalog dan perhitungan produksi/policy |
+| Ranking | Ranking dengan binding World |
+| Commerce | Lifecycle order/barter, World tetap pemilik escrow |
+| Settlement | Staking, custody dan pembayaran; konfigurasi Disabled pada deployment ini |
+| TGROW | Token uji SEP-41, reserve tetap 100 juta, dua otoritas constructor; belum deployed |
 
-## Initial playable scope
+World menggunakan `execute(actor, opcode, args: Vec<Val>)`. 78 logical mutation routes memakai numeric ABI stabil; tidak boleh renumber atau memakai JSON generik tanpa tipe ScVal. Read methods dan modul dibedakan melalui [routes.mjs](../../../packages/wallet/stellar/routes.mjs). [ABI](../../../contracts/stellar/ABI.md) dan [arsitektur source](../../../contracts/stellar/ARCHITECTURE.md) memuat detail serta riwayat keputusan.
 
-Target one complete, meaningful workflow rather than porting the entire economy simultaneously: separate Farmer and Chef testnet accounts; one-time character/role and starter; Farmer plants and harvests wheat; an authorized trade transfers goods and game Coin atomically; Chef consumes wheat to prepare bread; both accounts read confirmed state. Scope depends on implementation capacity. Remaining Rancher, Craftsman, staking, referral, NFT catalog and advanced market flows remain unsupported until separately implemented and tested. No paid GROW sale, public conversion, bridge or real-value token issuance is in the initial scope.
+## Pemisahan jaringan dan integrasi berikutnya
 
-Suggested unified Soroban World, modular Rust source within contracts/stellar, chain-specific adapter within app/chain/stellar, tests within the existing tools/tests structure where practical. Keep one reviewed entry surface; Cargo conventions and native Rust tests may require adjacent test files. Do not introduce duplicate game scene trees or force identical Gno ABI onto Soroban.
+Gunakan satu aset/scene 3D bersama. Pisahkan network, wallet, account, contract ID, schema baca, session, cache, pending transaction journal dan error recovery. State authoritative adalah chain yang dipilih; browser/Redis tidak memberi ownership. Jangan reuse kunci Gno untuk Stellar atau menganggap Coin/NFT/GROW lintas jaringan dapat dipindah. Tidak ada bridge atau supply GROW kanonik kedua yang disetujui.
 
-## Stellar-specific requirements
+Adapter harus memvalidasi network passphrase dan contract manifest, encode ScVal sesuai opcode, simulate, tampilkan biaya dan minta persetujuan wallet, submit, tunggu receipt SUCCESS, baca ulang state. Jangan menganggap tanda tangan envelope sama dengan Soroban authorization. Jangan mengaktifkan auto-sign tanpa desain session/delegasi yang diverifikasi. Pertahankan Gno Onyx V0.1.3 tanpa perubahan.
 
-Use pinned compatible Stellar CLI, Soroban SDK and JavaScript SDK versions after checking current official documentation. For testnet funding, use Friendbot with a dedicated disposable account. Authorization must be enforced in contract methods using the actual Stellar authorization context. Validate starter uniqueness, role, inventory, readiness, arithmetic, payment and delivery. Use persistent storage for durable game state, with explicit TTL/archival and restoration policy; temporary storage must not hold irreplaceable balances or claim rights. Measure resource budgets using target-network simulation. See [Stellar developers](https://developers.stellar.org/), [storage](https://developers.stellar.org/docs/learn/fundamentals/contract-development/storage), [OpenZeppelin Stellar Contracts](https://docs.openzeppelin.com/stellar-contracts). Use maintained audited components when appropriate; library audits do not audit Growhaven integration.
+## Bukti dan batasan
 
-## Acceptance and evidence
-
-- Record the event-period baseline commit and exact new contribution. Obtain organizer confirmation on reuse of existing game and source license. Original software and associated documentation are MIT-licensed; original standalone media and branding have separate terms. Confirm that the asset scope and existing-project contribution meet organizer requirements.
-- Verify native Rust/Soroban tests, including unauthorized calls, duplicate starter, stale or premature harvest, insufficient stock/balance, failed trade rollback, wrong network and replay. Compare shared domain behavior against relevant Gno invariants, not Gno gas figures.
-- Deploy only to funded Stellar testnet after exact build and test review; publish actual contract ID, network, source commit and confirmed transaction hashes. Do not invent deployment proof.
-- Integrate actual wallet approval and RPC confirmation into the shared game. Reconcile both accounts after settlement. Keep Gno Onyx fully functional.
-- Provide setup, environment template without secrets, verified single demo command, and reviewer walkthrough. Explicitly list unsupported features. No mainnet deployment or independent audit claim.
-
-The [reviewer guide](review.md#stellar-full-orbit-preparation) separates event-specific judging and outstanding gates. See [migration and compatibility](../gno/migration.md) for independent network identities. A future canonical GROW cross-chain strategy requires separate supply, custody, bridge and governance review; no second canonical supply is approved.
+Empat profesi telah menyelesaikan enrollment dan satu siklus produksi per profesi via SDK; NFT dan ranking diperiksa; order create/cancel refund berhasil. Bukan demo gameplay browser, bukan seluruh fitur pasar atau profesi. Audit internal, TTL dan restore masih membutuhkan verifikasi jaringan; [audit](../../../contracts/stellar/AUDIT.md) menjelaskan risiko Sybil, custody dan release gate. Gunakan pustaka yang dipin; audit OpenZeppelin tidak menggantikan audit integrasi Growhaven. Referensi: [Stellar developers](https://developers.stellar.org/), [OpenZeppelin Stellar Contracts](https://docs.openzeppelin.com/stellar-contracts).

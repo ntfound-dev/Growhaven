@@ -1,4 +1,6 @@
-# Deployment manual Stellar Testnet
+# Deployment Stellar Testnet
+
+**Core sudah ter-deploy:** [alamat dan status](current-status.md), [hasil smoke](testnet-verification.md). Panduan di bawah untuk deployment baru yang disengaja, bukan instruksi mengulang deployment yang sudah berhasil.
 
 Tidak perlu membangun ulang WASM di PC. Gunakan [artefak CI yang telah lulus](https://github.com/ntfound-dev/Growhaven/actions/runs/49786301313) bernama stellar-contract-build. Ekstrak enam file .wasm ke satu folder. Pastikan build-report.json cocok dengan hash artefak. Jangan menjalankan benchmark panjang.
 
@@ -53,17 +55,15 @@ Referensi: https://github.com/stellar/stellar-cli/blob/v26.0.0/cmd/soroban-cli/s
 
 ## Setelah core deploy
 
-- Simulasi username_available, create_character dan start_profession untuk empat akun testnet yang berbeda; catat fee, resource, hash dan receipt.
+- Smoke empat profesi telah lulus melalui SDK; lihat [receipt dan biaya aktual](testnet-verification.md).
 - Verifikasi Player, Coin, ranking dan produksi, penolakan tanpa auth, dan rollback. Jangan mengklaim live gameplay sebelum adapter wallet/ScVal dan frontend terhubung.
 - Manifest ID bersifat network-specific. Testnet reset/TTL dapat menghapus atau mengarsipkan instance.
-- Gno tidak berubah. Skrip belum dieksekusi terhadap Testnet; tidak ada deployment yang dilakukan melalui commit ini.
+- Gno tidak berubah. Helper core telah berhasil melalui CI; helper TGROW belum diuji terhadap RPC.
 
 ## Deployment core melalui GitHub Actions
 
 Workflow Stellar Testnet Core Deployment menggunakan artefak CI 49786301313 yang sudah lulus, memverifikasi hash, membuat identitas disposable khusus Testnet melalui Friendbot, lalu deploy lima kontrak gameplay dengan konfigurasi Disabled. Run pertama dipicu oleh permintaan deployment tercatat pada tools/release/stellar/requests/2026-12-16-core.json; run berikutnya manual. Tidak menjalankan benchmark atau compile ulang. Identitas deployer tidak dipertahankan atau dipublikasikan karena kontrak core tidak memiliki otoritas deployer mutable. Jika gagal, manifest publik memperlihatkan progres; run baru menggunakan alamat baru. Jangan mengklaim TGROW live dari manifest core: alamat TGROW yang diprediksi menggunakan deployer disposable tidak dapat dipakai kemudian. Untuk TGROW diperlukan rencana terpisah dengan controller dan registrar persisten yang dimiliki operator. Tidak ada secret di artifact. Deployment frontend tetap terpisah.
 
-## Deployment terverifikasi (16 Desember 2026, 13:02 UTC)
+## Verifikasi dan recovery
 
-[Run 49802669796](https://github.com/ntfound-dev/Growhaven/actions/runs/49802669796) berhasil: lima upload, lima deployment, verifikasi hash on-chain dan binding. Konfigurasi Settlement/Review Disabled. World [CBPSKUQ5R3MPG237LJL3WPV3H4GGVF3GABUXYA65JJKU6XG7TJSTPO7D](https://lab.stellar.org/r/testnet/contract/CBPSKUQ5R3MPG237LJL3WPV3H4GGVF3GABUXYA65JJKU6XG7TJSTPO7D); Rules CBO3F2D7B4B6PXYT332JC7LZT7GG77TG3LUI55J2QDMBLXSLSTOSJGM5; Ranking CDREK5NKXEZ2KB25OX3DIKKUNQHMYRTJ67YKCCUW5E2HAU5TJWPR5TZI; Settlement CAH5OJEBEAMNFRQOAVKTHFRAHMIHMUG7OGFZZJM5M22MVBNGRCPI5K2O; Commerce CA5FJNEBTBKUSK567WWWI2FF6GVR753QEB3NRZEA2N2R33AFVB5JTYZQ. TGROW belum dideploy.
-
-Smoke Testnet terpisah menggunakan manifest CI yang sama, SDK Python 17.0.2, ScVal bertipe eksplisit, empat identitas disposable dan transaksi bertanda tangan. Target: create/starter empat profesi, NFT, rank, replay simulation, produksi dan refund order; rekam hash, ledger, min resource fee dan charged fee. Tidak ada benchmark panjang, redeployment, atau perubahan frontend. Hasil smoke belum terverifikasi saat dokumentasi ini dibuat.
+Jangan redeploy untuk mengulang smoke. Gunakan manifest core yang telah terverifikasi dan alamat dari [status rilis](current-status.md). Untuk TGROW, buat rencana baru dengan identitas persisten; manifest core disposable bukan rencana token yang dapat digunakan kembali. Verifikasi receipt, hash, binding dan TTL sebelum mengintegrasikan frontend.

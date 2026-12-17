@@ -83,3 +83,8 @@ Pada laju terakhir (70.200/2.397,411 s), perkiraan linear host sekitar 57 menit 
 ## Status rilis
 
 54 tes native dan ukuran enam WASM lulus; 1K dan 10K benchmark lengkap, enrollment 70.200 sebelum timeout. Tidak ada bukti deployment Testnet nyata, signature wallet, audit eksternal, keamanan mainnet, atau throughput produksi. Jangan mengaktifkan conversion/reward real-value sebelum audit Sybil, custody, biaya dan recovery selesai. Gno tidak berubah.
+
+
+## Verifikasi biaya aktual setelah deployment
+
+Run [49925789707](https://github.com/ntfound-dev/Growhaven/actions/runs/49925789707) mengonfirmasi 19 transaksi Testnet dan 53 pemeriksaan, total charged fee 5,6894711 XLM Testnet. Lihat [laporan on-chain](testnet-verification.md). Ini sampel empat akun, bukan benchmark populasi besar; hasil historis di atas tetap dipertahankan.

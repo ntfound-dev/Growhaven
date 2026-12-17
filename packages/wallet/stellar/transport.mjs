@@ -88,6 +88,35 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       await check(a);
       return normalizeStellarResult(operation,sdk.scValToNative(sim.result.retval));
     }),
+    // Read-only bounded discovery. Event IDs are hints; current records are
+    // simulated against the deployed Commerce contract before display or use.
+    discoverTrades:(kind)=>run(async()=>{
+      if(!['order','barter'].includes(kind))fail('Unsupported market event kind');
+      const a=account;await check(a);
+      const latest=await rpc.getLatestLedger(),start=Math.max(1,latest.sequence-720);
+      if(!Number.isSafeInteger(latest.sequence)||latest.sequence<1)fail('Invalid latest ledger');
+      const filters=[{type:'contract',contractIds:[network.contracts.commerce],topics:[[sdk.xdr.ScVal.scvSymbol('market_changed').toXdr('base64'),'*',sdk.xdr.ScVal.scvSymbol(kind).toXdr('base64')]]}];
+      const ids=new Set();let cursor=null,truncated=false;
+      for(let page=0;page<3;page++){
+        const result=await rpc.getEvents({...cursor?{cursor}:{startLedger:start},filters,limit:50});
+        if(!Array.isArray(result.events))fail('Invalid market events');
+        for(const event of result.events){
+          if(event.contractId?.contractId()!==network.contracts.commerce||event.topic?.length!==3)continue;
+          const [name,id,k]=event.topic.map(v=>sdk.scValToNative(v));
+          if(name==='market_changed'&&k===kind&&Number.isSafeInteger(id)&&id>0&&id<=4294967295)ids.add(id);
+        }
+        if(result.events.length<50)break;
+        if(!result.cursor||result.cursor===cursor){truncated=true;break;}
+        cursor=result.cursor;if(page===2)truncated=true;
+      }
+      const candidates=[...ids].sort((a,b)=>b-a);const records=[];let skipped=0;
+      for(const id of candidates.slice(0,12)){
+        try{const sim=await simulate(await build(a,encodeRead(sdk,kind,[id]))),r=sdk.scValToNative(sim.result.retval);if(r?.id===id&&['Open','Accepted'].includes(r.status?.[0]))records.push(r);}
+        catch{skipped++;}
+      }
+      await check(a);
+      return {records,startLedger:start,latestLedger:latest.sequence,truncated:truncated||candidates.length>12,skipped};
+    }),
     submit:(operation,args=[],{confirm,maxFeeStroops}={})=>run(()=>withJournalLock(async()=>{
       const a=account;await check(a);
       if(pending(a))fail('Resolve previous Stellar transaction first');

@@ -9,6 +9,7 @@ export function createStellarBrowserWallet(){
  let account=null,p=null,pending=null,mutation=null;
  const actor='G'+'A'.repeat(55);
  return {account:()=>account,pending:()=>pending,connect:async()=>account=actor,disconnect:()=>{account=null;},
+ discoverTrades:async()=>({records:[{id:4,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],startLedger:280,latestLedger:1000,truncated:false,skipped:0}),
  read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
  submit:async(op,args,{confirm,maxFeeStroops})=>{
    if(pending)throw Error('Previous pending');
@@ -62,7 +63,7 @@ try{
    assert.equal(await page.locator('#stellar-coin').textContent(),'20 Coin');
    await page.locator('#stellar-guide summary').click();assert.ok(await page.locator('[data-guide-content] button').count()>3);
    await page.locator('#stellar-guide summary').click();
-   await page.locator('#stellar-trade summary').click();await page.getByLabel('Trade record ID').fill('4');await page.locator('#stellar-trade form button').click();
+   await page.locator('#stellar-trade summary').click();await page.locator('[data-trade-browse]').click();await page.locator('[data-trade-list] button').click();
    await page.locator('[data-trade-result]').getByRole('button',{name:'Accept request'}).waitFor();
    assert.match(await page.locator('[data-trade-result]').textContent(),/5 Coin reward/);
    await page.locator('#stellar-trade summary').click();

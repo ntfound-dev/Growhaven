@@ -83,6 +83,15 @@ assert.equal((await transport.receipt()).status,'pending');assert.ok(transport.p
 server.getTransaction=async()=>history;
 assert.equal((await transport.receipt()).status,'EXPIRED');assert.equal(transport.pending(),null);
 server.getTransaction=confirmedReceipt;
+// Real ScVal topics, exact Commerce scope, dedupe and live-state verification.
+const event=(id,k='order',contract=STELLAR_TESTNET.contracts.commerce)=>({contractId:new sdk.Contract(contract),topic:[sdk.xdr.ScVal.scvSymbol('market_changed'),sdk.xdr.ScVal.scvU32(id),sdk.xdr.ScVal.scvSymbol(k)]});
+server.getLatestLedger=async()=>({sequence:1000});
+server.getEvents=async request=>{assert.equal(request.startLedger,280);assert.deepEqual(request.filters[0].contractIds,[STELLAR_TESTNET.contracts.commerce]);return {events:[event(4),event(4),event(5),event(6,'barter'),event(7,'order',STELLAR_TESTNET.contracts.world)]};};
+const originalSim=server.simulateTransaction;
+// Explicit XDR map avoids inference of the u32 record ID.
+server.simulateTransaction=async tx=>{const sim=await originalSim(tx),id=sdk.scValToNative(tx.operations[0].func.value.args[0]);sim.result.retval=sdk.xdr.ScVal.scvMap([new sdk.xdr.ScMapEntry({key:sdk.xdr.ScVal.scvSymbol('id'),val:sdk.xdr.ScVal.scvU32(id)}),new sdk.xdr.ScMapEntry({key:sdk.xdr.ScVal.scvSymbol('status'),val:sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvSymbol(id===4?'Open':'Completed')])})]);return sim;};
+const discovered=await transport.discoverTrades('order');assert.deepEqual(discovered.records.map(r=>r.id),[4]);assert.equal(discovered.truncated,false);assert.equal(discovered.skipped,0);
+await assert.rejects(transport.discoverTrades('nft'),/Unsupported/);server.simulateTransaction=originalSim;
 wallet.getNetworkDetails=async()=>({networkPassphrase:'wrong'});
 await assert.rejects(transport.read('coin_issued'),/Testnet/);
 console.log('Stellar codec: '+encoded+' enabled and '+disabled+' disabled routes; transport guards passed');

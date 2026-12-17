@@ -47,3 +47,6 @@ Baseline b5e3557: kesembilan workflow lulus. Journal baru menyimpan batas waktu 
 
 ### Rumah dan gudang
 Baseline a8c09a5: delapan workflow lulus, Browser umum cancelled. Rumah dan gudang empat profesi memakai cottage asli dengan pintu, collision, cutaway dan titik interaksi. Gudang menampilkan stok yang dikonfirmasi, reservasi order/barter, kapasitas dan NFT alat; model rak hanya merepresentasikan item yang dimiliki. Tidak ada inventori lokal atau transaksi deposit/withdraw baru. Tes unit dan browser ditambah; hasil CI patch ini belum diverifikasi.
+
+### Discovery marketplace
+Order/barter recent discovery memakai event `market_changed` dari Commerce yang dipin. Maksimal 720 ledger terakhir, tiga halaman (50 event/halaman), 12 record dibaca ulang, deduplikasi dan scope contract/topic. Data event tidak dipakai untuk menetapkan saldo/fee/harga; record terminal dikeluarkan, setiap aksi tetap disimulasikan. Bukan index global. NFT listing tidak memancarkan event listing khusus pada deployment ini; lookup ID tetap tersedia, index durable dan historical NFT belum selesai. Tes transport menggunakan ScVal fixture, bukan bukti RPC live. Dokumentasi: https://stellar.github.io/js-stellar-sdk/reference/network-rpc/ .

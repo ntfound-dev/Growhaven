@@ -1,11 +1,25 @@
 import {tradeActions,tradeSummary} from '../chain/stellar-trade-view.mjs';
 const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 // Bounded lookup by ID; the deployed Commerce ABI does not expose listing pages.
-export function mountStellarTrade(root,{read,submit,account,discover}){
+export function mountStellarTrade(root,{read,submit,account,discover,page}){
  const form=root.querySelector('form'),type=root.querySelector('select'),id=root.querySelector('input'),output=root.querySelector('[data-trade-result]');
- const browse=root.querySelector('[data-trade-browse]'),results=root.querySelector('[data-trade-list]');
- let player=null,busy=false,record=null,generation=0,kind='order',listGeneration=0;
- function clearList(){listGeneration++;results.replaceChildren();}
+ const browse=root.querySelector('[data-trade-browse]'),all=root.querySelector('[data-trade-all]'),older=root.querySelector('[data-trade-older]'),results=root.querySelector('[data-trade-list]');
+ let player=null,busy=false,record=null,generation=0,kind='order',listGeneration=0,next=null;
+ function clearList(){listGeneration++;next=null;older.hidden=true;results.replaceChildren();}
+ function showRecords(records){
+  for(const r of records){const button=make('button','#'+r.id+' · '+tradeSummary(type.value,r).filter(Boolean).join(' · '));button.type='button';button.disabled=busy;button.onclick=()=>{if(busy)return;id.value=String(r.id);form.requestSubmit();};results.append(button);}
+ }
+ async function scan(before=null){
+  if(busy)return;clearList();const stamp=listGeneration,k=type.value;results.textContent='Reading contract storage…';
+  try{
+   const found=await page(k,before);if(stamp!==listGeneration)return;
+   results.replaceChildren(make('p','On-chain '+k+' IDs · highest '+found.total+' · ledger '+found.ledger));
+   if(found.missing)results.append(make('p',found.missing+' IDs have no live record in this page. Archived entries may be unavailable; NFTs without listings also have no record.'));
+   showRecords(found.records);if(!found.records.length)results.append(make('p','No open listing found in this page.'));
+   next=found.next;older.hidden=next===null;older.disabled=busy;
+  }catch{if(stamp===listGeneration)results.textContent='Contract storage unavailable. Try recent events or a known ID.';}
+ }
+ all.onclick=()=>scan();older.onclick=()=>{if(next!==null)void scan(next);};
  browse.onclick=async()=>{
   if(busy||type.value==='nft')return;clearList();const token=listGeneration,k=type.value;results.textContent='Reading recent market events…';
   try{const found=await discover(k);if(token!==listGeneration)return;results.replaceChildren(make('p','Recent '+k+' activity · ledgers '+found.startLedger+'–'+found.latestLedger+(found.truncated?' · limited results':'')+(found.skipped?' · some records unavailable':'')));
@@ -30,5 +44,5 @@ export function mountStellarTrade(root,{read,submit,account,discover}){
    if(token!==generation)return;if(!value){output.textContent='No record found for this ID.';return;}record=value;render();
   }catch{if(token===generation)output.textContent='Unable to verify this record. Try again.';}
  };
- return {setPlayer(p){player=p;render();},setBusy(v){busy=v;for(const el of root.querySelectorAll('button,input,select'))el.disabled=v;browse.disabled=v||type.value==='nft';render();},clear(){clear();clearList();}};
+ return {setPlayer(p){player=p;render();},setBusy(v){busy=v;for(const el of root.querySelectorAll('button,input,select'))el.disabled=v;browse.disabled=v||type.value==='nft';older.disabled=v||next===null;render();},clear(){clear();clearList();}};
 }

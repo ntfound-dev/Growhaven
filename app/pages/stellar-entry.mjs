@@ -15,7 +15,7 @@ const actions=Object.freeze({
 });
 let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,estateArea='estate',submittedMotion=null,cosmetics=null;
 const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:readFacility,submit:(label,op,args)=>run(()=>submit(label,op,args))});
-const trade=mountStellarTrade($('stellar-trade'),{account:()=>api.account(),read:readFacility,discover:discoverTrades,submit:(label,op,args)=>run(()=>submit(label,op,args))});
+const trade=mountStellarTrade($('stellar-trade'),{account:()=>api.account(),read:readFacility,discover:discoverTrades,page:marketPage,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 const handbook=mountStellarHandbook($('stellar-guide').querySelector('[data-guide-content]'),{open:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});
 const wardrobe=mountStellarWardrobe($('stellar-wardrobe').querySelector('[data-wardrobe-content]'),{submit:(label,op,args)=>run(()=>submit(label,op,args))});
 function expandEstate(value){$('stellar-estate').classList.toggle('estate-expanded',value);$('stellar-expand-estate').setAttribute('aria-pressed',String(value));$('stellar-expand-estate').textContent=value?'Reduce view':'Expand view';}
@@ -96,6 +96,10 @@ async function run(fn){
   try{await fn();}
   catch(error){status(errorMessage(error));}
   finally{busy=false;render();}
+}
+async function marketPage(kind,before){
+  if(busy||!available||!loaded||api.pending())throw Error('Resolve current request first');
+  busy=true;render();try{return await api.marketPage(kind,before);}finally{busy=false;render();}
 }
 async function discoverTrades(kind){
   if(busy||!available||!loaded||api.pending())throw Error('Resolve current request first');

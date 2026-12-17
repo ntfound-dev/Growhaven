@@ -9,6 +9,7 @@ export function createStellarBrowserWallet(){
  let account=null,p=null,pending=null,mutation=null,wardrobe={items:{31:'founderJacket',32:'founderBadge'},equipped:{2:31},pack_mask:0};
  const actor='G'+'A'.repeat(55);
  return {account:()=>account,pending:()=>pending,connect:async()=>account=actor,disconnect:()=>{account=null;},
+ marketPage:async(kind,before)=>({kind,total:14,next:before?null:3,records:[{id:before?2:14,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],missing:1,ledger:1000}),
  discoverTrades:async()=>({records:[{id:4,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],startLedger:280,latestLedger:1000,truncated:false,skipped:0}),
  read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;if(op==='wardrobe')return wardrobe;if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
  submit:async(op,args,{confirm,maxFeeStroops})=>{
@@ -66,7 +67,7 @@ try{
    assert.equal(await page.locator('#stellar-coin').textContent(),'20 Coin');
    await page.locator('#stellar-guide summary').click();assert.ok(await page.locator('[data-guide-content] button').count()>3);
    await page.locator('#stellar-guide summary').click();
-   await page.locator('#stellar-trade summary').click();await page.locator('[data-trade-browse]').click();await page.locator('[data-trade-list] button').click();
+   await page.locator('#stellar-trade summary').click();await page.locator('[data-trade-all]').click();await page.locator('[data-trade-list] button').waitFor();await page.locator('[data-trade-older]').click();await page.getByRole('button',{name:/#2 ·/}).waitFor();await page.locator('[data-trade-browse]').click();await page.locator('[data-trade-list] button').click();
    await page.locator('[data-trade-result]').getByRole('button',{name:'Accept request'}).waitFor();
    assert.match(await page.locator('[data-trade-result]').textContent(),/5 Coin reward/);
    await page.locator('#stellar-trade summary').click();

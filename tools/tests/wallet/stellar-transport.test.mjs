@@ -92,6 +92,15 @@ const originalSim=server.simulateTransaction;
 server.simulateTransaction=async tx=>{const sim=await originalSim(tx),id=sdk.scValToNative(tx.operations[0].func.value.args[0]);sim.result.retval=sdk.xdr.ScVal.scvMap([new sdk.xdr.ScMapEntry({key:sdk.xdr.ScVal.scvSymbol('id'),val:sdk.xdr.ScVal.scvU32(id)}),new sdk.xdr.ScMapEntry({key:sdk.xdr.ScVal.scvSymbol('status'),val:sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvSymbol(id===4?'Open':'Completed')])})]);return sim;};
 const discovered=await transport.discoverTrades('order');assert.deepEqual(discovered.records.map(r=>r.id),[4]);assert.equal(discovered.truncated,false);assert.equal(discovered.skipped,0);
 await assert.rejects(transport.discoverTrades('nft'),/Unsupported/);server.simulateTransaction=originalSim;
+// Real SDK XDR keys and bounded pages, independent of event retention.
+const {marketLedgerKey,marketPageIds,readMarketPage}=await import('../../../packages/wallet/stellar/market-page.mjs');
+assert.deepEqual(marketPageIds(25).ids,[25,24,23,22,21,20,19,18,17,16,15,14]);assert.equal(marketPageIds(25).next,14);assert.deepEqual(marketPageIds(25,14).ids,[13,12,11,10,9,8,7,6,5,4,3,2]);assert.equal(marketPageIds(25,2).next,null);
+assert.deepEqual(sdk.scValToNative(marketLedgerKey(sdk,'nft',7).contractData().key()),['AssetListing',7]);assert.deepEqual(sdk.scValToNative(marketLedgerKey(sdk,'order').contractData().key()),['MarketOrderCount']);
+const map=(pairs)=>sdk.xdr.ScVal.scvMap(pairs.map(([key,val])=>new sdk.xdr.ScMapEntry({key:sdk.xdr.ScVal.scvSymbol(key),val})));
+function entry(key,val){const k=key.contractData();return {key,val:sdk.xdr.LedgerEntryData.contractData(new sdk.xdr.ContractDataEntry({ext:new sdk.xdr.ExtensionPoint(0),contract:k.contract(),key:k.key(),durability:k.durability(),val}))};}
+const pageRpc={getLedgerEntries:async(...keys)=>({latestLedger:123,entries:keys.flatMap(key=>{const [name,id]=sdk.scValToNative(key.contractData().key());if(name==='AssetSequence')return [entry(key,sdk.xdr.ScVal.scvU32(14))];if(id===14)return [entry(key,map([['deadline',sdk.nativeToScVal(1000n,{type:'u64'})],['nonce',sdk.xdr.ScVal.scvU32(1)],['price',sdk.xdr.ScVal.scvU32(5)],['seller',new sdk.Address(actor).toScVal()]]))];return [];})})};
+const listed=await readMarketPage(sdk,pageRpc,'nft');assert.equal(listed.total,14);assert.equal(listed.records[0].id,14);assert.equal(listed.missing,11);assert.equal(listed.next,3);
+await assert.rejects(readMarketPage(sdk,{getLedgerEntries:async()=>({latestLedger:123,entries:[]})},'order'),/counter unavailable/);
 wallet.getNetworkDetails=async()=>({networkPassphrase:'wrong'});
 await assert.rejects(transport.read('coin_issued'),/Testnet/);
 console.log('Stellar codec: '+encoded+' enabled and '+disabled+' disabled routes; transport guards passed');

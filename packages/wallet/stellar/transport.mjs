@@ -1,3 +1,4 @@
+import {readMarketPage} from './market-page.mjs';
 import {stellarChatMessage} from '../../../app/chain/stellar-chat-message.mjs';
 import {STELLAR_TESTNET as network} from './networks.mjs';
 import {encodeCommand,encodeRead} from './codec.mjs';
@@ -89,6 +90,7 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       await check(a);
       return normalizeStellarResult(operation,sdk.scValToNative(sim.result.retval));
     }),
+    marketPage:(kind,before=null)=>run(async()=>{const a=account;await check(a);const result=await readMarketPage(sdk,rpc,kind,before);await check(a);return result;}),
     // Read-only bounded discovery. Event IDs are hints; current records are
     // simulated against the deployed Commerce contract before display or use.
     discoverTrades:(kind)=>run(async()=>{

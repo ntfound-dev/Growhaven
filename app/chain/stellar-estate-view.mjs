@@ -12,7 +12,10 @@ export function projectStellarEstate(player){
 export function cropStage(crop,now){return !crop?0:Math.max(.12,Math.min(1,(now-crop.started)/Math.max(1,crop.ready-crop.started)));}
 export function estateStations(groups){
  // A broad avenue and two rows of landmark lots. All approaches lie outside footprints.
- return groups.map((g,i)=>{const x=i%2===0?-10:10,z=Math.floor(i/2)*10-25,w=g.id==='market'?10.4:g.id==='home'?6.2:g.id==='quests'?4:5.6,d=g.id==='market'?8.2:g.id==='home'?5.6:g.id==='quests'?2:4.8;return {...g,x,z,w,d,approachX:x,approachZ:z+d/2+1};});
+ const kitchen=groups.some(g=>g.id==='cafe'),workshop=groups.some(g=>g.id==='workshop');
+ const lots=groups.filter(g=>!kitchen||!['prep','stove','oven','drinks','pantry'].includes(g.id));
+ // Chef's appliances share one real kitchen. Larger rooms require wider spacing.
+ return lots.map((g,i)=>{const x=i%2===0?-10:10,z=Math.floor(i/2)*(kitchen||workshop?15:10)-(kitchen||workshop?24:25),w=g.id==='cafe'?12:g.id==='workshop'?10.6:g.id==='market'?10.4:g.id==='home'?6.2:g.id==='quests'?4:5.6,d=g.id==='cafe'?11.2:g.id==='workshop'?9.2:g.id==='market'?8.2:g.id==='home'?5.6:g.id==='quests'?2:4.8;return {...g,x,z,w,d,approachX:x,approachZ:z+d/2+1};});
 }
 export function nearestEstateFacility(stations,x,z){return stations.map(s=>({s,d:Math.hypot(x-s.approachX,z-s.approachZ)})).filter(v=>v.d<2.4).sort((a,b)=>a.d-b.d)[0]?.s??null;}
 
@@ -63,4 +66,11 @@ export function stellarWorkMotion(operation,args=[]){
  if(operation==='craft_equipment'||operation==='repair_equipment')return {facility:'workshop',kind:'hammer',prop:'workshop'};
  if(operation==='gather_kitchen_water')return {facility:'drinks',kind:'wash',prop:'cafe'};
  return null;
+}
+
+export function interiorFacility(point,room){
+ if(!point)return null;
+ if(room==='workshop')return {...point,facility:'workshop',fixture:point.id.replace(/^workshop-/,'')};
+ const kind=point.kind,facility=({cook:'stove',bake:'oven',chop:'prep',brew:'drinks',wash:'drinks',fridge:'pantry',stock:'pantry',serve:'cafe',sit:'cafe'})[kind];
+ return facility?{...point,facility,fixture:point.id}:null;
 }

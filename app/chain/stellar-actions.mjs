@@ -49,6 +49,7 @@ export const groups=[
   row('start_job','Prepare recipe',n('Job slot'),choose('Recipe',recipes)),row('collect_job','Collect prepared recipe',n('Job slot')),
   read('recipe_terms','Recipe ingredients',choose('Recipe',recipes)),...(key==='drinks'?[row('gather_kitchen_water','Gather kitchen water')]:[])
  ])),
+ group('pantry','Pantry',['Chef'],[row('upgrade_warehouse','Upgrade warehouse'),read('npc_quote','Check ingredient price',t('Item','wheat')),row('npc_buy','Buy ingredients',t('Item','wheat'),n('Quantity',1),n('Quoted unit price'))]),
  group('cafe','Café',['Chef'],[
   row('cafe_open','Open or close café',b('Open café')),row('cafe_menu','Set menu price',choose('Meal',meals),n('Price in Coin',1)),
   row('cafe_queue','Queue customer',choose('Meal',meals),n('Agreed price',1)),row('cafe_serve','Serve customer',id('Queue ID')),row('cafe_cancel','Cancel customer',id('Queue ID')),read('cafe_seats','Inspect seats')

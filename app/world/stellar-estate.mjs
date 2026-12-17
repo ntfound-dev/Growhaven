@@ -44,7 +44,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
    for(let i=0;i<12;i++){const stalk=new T.Group();stalk.position.set(-2.1+(i%4)*1.4,.32,-1.4+Math.floor(i/4)*1.4);wheat.add(stalk);mesh(stalk,new T.CylinderGeometry(.028,.035,.72,5),0x72964b,0,.36,0);ball(stalk,0,.77,0,.10,0xd9b65e).scale.set(.8,1.8,.8);}
    cropNodes.push({wheat,crops});
   }else if(s.id==='cafe'||s.id==='workshop'){
-   interiors.set(s.id,buildStellarInterior(T,building,s,{box,mesh}));
+   interiors.set(s.id,buildStellarInterior(T,building,s,{box,mesh,roof}));
   }else{
    // Distinct open-front work sheds; not a second economy or a duplicate Gno scene.
    const palette={barn:0xa36a46,apiary:0xd4a34c,feed:0x9b8159,prep:0xbd8467,stove:0x9f7358,oven:0x9d6346,drinks:0x73969b,cafe:0xb76f53,workshop:0x677d80,equipment:0x786d5f,orders:0x9c805e,assets:0x827b9b};
@@ -58,7 +58,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
    }else if(s.id==='apiary'){apiary=buildStellarApiary(T,building,{box});}
    else{box(building,0,.7,0,s.w-1,.8,.9,0x97714a);box(building,0,1.16,0,s.w-.8,.12,1.05,0xc6a57a);if(s.id==='oven'||s.id==='stove')box(building,.8,1.5,0,1,.75,.8,0x62656a);}
   }
-  obstacles.push(rect(s.x,s.z,s.w+.4,s.d+.3));
+  const room=interiors.get(s.id);if(room)obstacles.push(...room.colliders);else obstacles.push(rect(s.x,s.z,s.w+.4,s.d+.3));
   buildPortalSign(T,building,s.label,{width:Math.min(4.6,s.w),height:.48,y:s.id==='quests'?2.8:3.6,depth:s.d/2+.12});
  }
  for(const [i,z] of [-28,-14,0,14,28].entries())for(const side of [-1,1]){const tree=group(side*21,z),kind=treeKind(i);buildTreeTrunk(T,tree,mesh,kind,i);const crown=new T.Group();crown.position.y=kind.height*.78;tree.add(crown);buildCanopy(T,crown,mesh,kind,{mobile:true,variant:i});}
@@ -86,23 +86,29 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
  joystick.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;joystick.setPointerCapture(pointer);setStick(e);};joystick.onpointermove=e=>{if(e.pointerId===pointer)setStick(e);};joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=reset;
  const keyDown=e=>{if(root.hidden||root.closest('[hidden]')||document.querySelector('dialog[open]')||!root.contains(document.activeElement)||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
  const keyUp=e=>keys.delete(e.key);const blur=()=>{keys.clear();reset();};window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',blur);
- interact.onclick=()=>{if(near)onFacility(near.id);};
+ interact.onclick=()=>{if(near)onFacility(near.facility??near.id,near.fixture);};
  function resize(){const w=root.clientWidth,h=420;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  const ro=new ResizeObserver(resize);ro.observe(root);resize();
  function tick(now){if(closed)return;frame=requestAnimationFrame(tick);if(root.hidden||root.closest('[hidden]')||document.hidden){last=now;keys.clear();return;}if(now-lastDraw<1000/30)return;const dt=Math.min(.1,(now-last)/1000);last=now;lastDraw=now;
   let dx=x+Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dz=y+Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp')),length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}
   const oldX=avatar.position.x,oldZ=avatar.position.z,nx=T.MathUtils.clamp(oldX+dx*5*dt,-19,19),nz=T.MathUtils.clamp(oldZ+dz*5*dt,-31,31);
-  if(!blocked(nx,oldZ,obstacles,.44))avatar.position.x=nx;if(!blocked(avatar.position.x,nz,obstacles,.44))avatar.position.z=nz;
+  for(const model of interiors.values())model.updateDoor(oldX,oldZ,dt);
+  const colliders=[...obstacles,...[...interiors.values()].flatMap(model=>model.doorCollision())];
+  if(!blocked(nx,oldZ,colliders,.44))avatar.position.x=nx;if(!blocked(avatar.position.x,nz,colliders,.44))avatar.position.z=nz;
   const speed=Math.hypot(avatar.position.x-oldX,avatar.position.z-oldZ)/Math.max(.001,dt);
   elapsed=updateFarmWalk({...rig,facing:avatar,speed,next:avatar.position,oldX,oldZ,elapsed,dt});rig.expression(now/1000);
-  near=nearestEstateFacility(stations,avatar.position.x,avatar.position.z);hint.textContent=near?near.label:'Walk to a facility';interact.disabled=!near;
+  const indoor=[...interiors.entries()].find(([,model])=>model.inside(avatar.position.x,avatar.position.z));
+  const fixture=[...interiors.values()].map(model=>model.nearest(avatar.position.x,avatar.position.z)).find(Boolean);
+  const lot=nearestEstateFacility(stations,avatar.position.x,avatar.position.z);
+  near=fixture??(!indoor&&!interiors.has(lot?.id)?lot:null);hint.textContent=near?near.label:indoor?'Walk to an appliance or bench':interiors.has(lot?.id)?'Walk through the door':'Walk to a facility';interact.disabled=!near;
+  root.dataset.room=indoor?.[0]??'';root.dataset.fixture=fixture?.fixture??'';
   root.dataset.positionX=avatar.position.x.toFixed(2);root.dataset.positionZ=avatar.position.z.toFixed(2);root.dataset.near=near?.id??'';
-  hud.update(avatar.position,near?.id);const active=now<receiptUntil?work:null;root.dataset.receipt=now<receiptUntil?'confirmed':'';
+  hud.update(avatar.position,near?.facility??near?.id,indoor?.[0]);const active=now<receiptUntil?work:null;root.dataset.receipt=now<receiptUntil?'confirmed':'';
   const workTime=active?Math.max(0,1.8-(receiptUntil-now)/1000):0;
   // Animate the avatar only if it is actually standing at the appropriate facility.
-  if(active&&near?.id===active.facility&&speed<.1){const wave=Math.sin(workTime*10);rig.body.rotation.x=.15;rig.arms[0].rotation.x=-.6+wave*.3;rig.arms[1].rotation.x=-.6-wave*.3;rig.elbows[0].rotation.x=rig.elbows[1].rotation.x=-.55;}
+  if(active&&(near?.facility??near?.id)===active.facility&&speed<.1){const wave=Math.sin(workTime*10);rig.body.rotation.x=.15;rig.arms[0].rotation.x=-.6+wave*.3;rig.arms[1].rotation.x=-.6-wave*.3;rig.elbows[0].rotation.x=rig.elbows[1].rotation.x=-.55;}
   for(const [id,model] of interiors)model.effects(active?.prop===id?active:null,workTime);barn?.update(now/1000);apiary?.update(now/1000,active,workTime/1.8);
-  camera.position.set(avatar.position.x,11,avatar.position.z+13);camera.lookAt(avatar.position.x,0,avatar.position.z);const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
+  camera.position.set(avatar.position.x,indoor?8:11,avatar.position.z+(indoor?8:13));camera.lookAt(avatar.position.x,0,avatar.position.z);const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
   renderer.render(scene,camera);root.dataset.scene='ready';
  }
  const contextLost=e=>{e.preventDefault();onLost();};renderer.domElement.addEventListener('webglcontextlost',contextLost);frame=requestAnimationFrame(tick);

@@ -19,10 +19,10 @@ export function mountStellarEstateHud(root,stations){
  map.replaceChildren(select,canvas,info);
  let target='',cache='',lastInfo='',position={x:0,z:0};
  select.onchange=()=>{target=select.value;cache='';update(position);};
- function update(p,near){position={x:p.x,z:p.z};dot.setAttribute('cx',String(p.x));dot.setAttribute('cy',String(p.z));for(const [id,lot] of lots)lot.setAttribute('fill',id===near?'#e3b878':id===target?'#f9da82':'#c4aa84');
-  const key=target+':'+Math.round(p.x)+':'+Math.round(p.z);if(key===cache)return;cache=key;
-  const route=estateRoute(stations,p,target);line.setAttribute('points',route.map(p=>p.x+','+p.z).join(' '));const station=stations.find(s=>s.id===target);
-  const message=!station?'Choose a destination. Walk using the analog or keyboard.':near===target?'You have arrived at '+station.label+'. Select Interact.':route.length?'Follow the highlighted path to '+station.label+'.':'No clear path. Move onto the road.';
+ function update(p,near,room){position={x:p.x,z:p.z};dot.setAttribute('cx',String(p.x));dot.setAttribute('cy',String(p.z));for(const [id,lot] of lots)lot.setAttribute('fill',id===near?'#e3b878':id===target?'#f9da82':'#c4aa84');
+  const key=target+':'+Math.round(p.x)+':'+Math.round(p.z)+':'+(room??'')+':'+(near??'');if(key===cache)return;cache=key;
+  const route=room?[]:estateRoute(stations,p,target);line.setAttribute('points',route.map(p=>p.x+','+p.z).join(' '));const station=stations.find(s=>s.id===target);
+  const message=room?'Inside '+room+'. Walk through the door to resume outdoor navigation.':!station?'Choose a destination. Walk using the analog or keyboard.':near===target?'You have arrived at '+station.label+'. Select Interact.':route.length?'Follow the highlighted path to '+station.label+'.':'No clear path. Move onto the road.';
   if(message!==lastInfo){lastInfo=message;info.textContent=message;}
  }
  return {update,setView(view){heading.textContent=view?view.username+' · '+view.role:'';metrics.replaceChildren();for(const [label,value] of stellarHud(view)){const item=node('span');item.append(node('small',label),node('b',String(value)));metrics.append(item);}},dispose(){select.onchange=null;panel.replaceChildren();map.replaceChildren();}};

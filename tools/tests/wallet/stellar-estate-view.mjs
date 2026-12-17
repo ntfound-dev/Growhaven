@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {groupsFor} from '../../../app/chain/stellar-actions.mjs';
-import {projectStellarEstate,cropStage,estateStations,nearestEstateFacility,estateRoute,stellarHud,stellarWorkMotion} from '../../../app/chain/stellar-estate-view.mjs';
+import {projectStellarEstate,cropStage,estateStations,nearestEstateFacility,estateRoute,stellarHud,stellarWorkMotion,interiorFacility} from '../../../app/chain/stellar-estate-view.mjs';
 assert.equal(projectStellarEstate(null),null);
 assert.equal(projectStellarEstate({role:['Unselected'],starter:['Unclaimed']}),null);
 const p={role:['Selected',['Farmer']],starter:['Claimed',{}],username:'farmer',gender:['Female'],coin:20,property_nft:7,crop:['Active',{item:'wheat',started:10n,ready:50n,watered:true}],inventory:{seed:4,empty:0}};
@@ -31,3 +31,6 @@ const bees=projectStellarApiary({water:4,hives:{15:21,17:0,18:999},colonies:{21:
 assert.equal(bees.water,4);assert.equal(bees.slots[0].colony,21);assert.equal(bees.slots[2].colony,null);assert.equal(bees.slots[0].status.ready,500);assert.equal(bees.slots[0].status.waxReady,true);
 assert.deepEqual(apiaryChoices(bees,'assign_colony','Colony NFT ID').map(c=>c.value),[22]);assert.deepEqual(apiaryChoices(bees,'bee_action','Colony NFT ID').map(c=>c.value),[21]);assert.deepEqual(apiaryChoices(bees,'split_colony','Empty hive NFT ID').map(c=>c.value),[17]);assert.deepEqual(projectStellarApiary(null).slots,[]);assert.equal(stellarWorkMotion('bee_action',[21,'Honey']).kind,'bee-honey');assert.equal(stellarWorkMotion('bee_action',[]),null);
 console.log('PASS apiary reciprocal ownership, readiness and eligible NFT choices');
+
+const kitchenLots=estateStations(groupsFor('Chef'));assert.equal(kitchenLots.filter(s=>s.id==='cafe').length,1);for(const id of ['oven','prep','stove','drinks','pantry'])assert.ok(!kitchenLots.some(s=>s.id===id));assert.equal(interiorFacility({id:'oven',kind:'bake'},'cafe').facility,'oven');assert.equal(interiorFacility({id:'fridge',kind:'fridge'},'cafe').facility,'pantry');assert.equal(interiorFacility({id:'workshop-tools'},'workshop').fixture,'tools');
+console.log('PASS unified Chef workplace and station-specific interaction mapping');

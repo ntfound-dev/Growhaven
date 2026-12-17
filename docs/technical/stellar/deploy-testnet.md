@@ -1,69 +1,76 @@
-# Deployment Stellar Testnet
+# Stellar Testnet deployment
 
-**Core sudah ter-deploy:** [alamat dan status](current-status.md), [hasil smoke](testnet-verification.md). Panduan di bawah untuk deployment baru yang disengaja, bukan instruksi mengulang deployment yang sudah berhasil.
+**Core already deployed:** see [contract addresses and release status](current-status.md) and [signed smoke results](testnet-verification.md). This guide is for an intentional new deployment, not instructions to repeat the successful deployment.
 
-Tidak perlu membangun ulang WASM di PC. Gunakan [artefak CI yang telah lulus](https://github.com/ntfound-dev/Growhaven/actions/runs/49786301313) bernama stellar-contract-build. Ekstrak enam file .wasm ke satu folder. Pastikan build-report.json cocok dengan hash artefak. Jangan menjalankan benchmark panjang.
+Use the verified [CI build artifact](https://github.com/ntfound-dev/Growhaven/actions/runs/49786301313), stellar-contract-build. Extract all six .wasm files to one directory and compare hashes with build-report.json. No local WASM rebuild or long population benchmark is required.
 
-## Persiapan (Linux x86_64 atau WSL)
+## Preparation (Linux x86_64 or WSL)
 
-Gunakan Stellar CLI 26.0.0 dari rilis resmi https://github.com/stellar/stellar-cli/releases/tag/v26.0.0. Pada Termux Android, binary Linux x86_64 tidak berjalan langsung; gunakan PC/WSL atau lingkungan Linux yang kompatibel. Python 3 diperlukan, tanpa dependensi pip untuk core.
+Use [Stellar CLI 26.0.0](https://github.com/stellar/stellar-cli/releases/tag/v26.0.0). The Linux x86_64 binary does not run directly on Android Termux; use a PC/WSL or compatible Linux environment. Core deployment requires Python 3 without pip dependencies.
 
-    stellar --version
-    stellar keys generate gh-testnet --network testnet --fund
-    stellar keys address gh-testnet
+```sh
+stellar --version
+stellar keys generate gh-testnet --network testnet --fund
+stellar keys address gh-testnet
+```
 
-Gunakan akun baru khusus Testnet; jangan kirim seed/private key ke chat, GitHub atau log. Friendbot menyediakan XLM pengujian; tidak ada biaya XLM mainnet. Jangan generate ulang alias yang sudah digunakan. Skrip memeriksa RPC resmi dan passphrase Test SDF Network ; September 2015, tanpa pilihan mainnet.
+Use a new dedicated Testnet account. Never share a seed or private key in chat, GitHub or logs. Friendbot supplies test XLM, not mainnet funds. Do not recreate an alias already in use. The script verifies the official RPC and the Test SDF Network ; September 2015 passphrase; there is no mainnet option.
 
-## Rencana dan deploy core
+## Plan and deploy core
 
-Dari root repo, sesuaikan path artefak:
+From the repository root, adjust the artifact directory:
 
-    python3 tools/release/stellar/deploy_testnet.py \
-      --source gh-testnet --wasm-dir "$HOME/growhaven-wasm" \
-      --manifest "$HOME/growhaven-testnet/manifest.json"
+```sh
+python3 tools/release/stellar/deploy_testnet.py \
+  --source gh-testnet --wasm-dir "$HOME/growhaven-wasm" \
+  --manifest "$HOME/growhaven-testnet/manifest.json"
+```
 
-Ini hanya membaca RPC, memeriksa ukuran, membuat salt dan prediksi alamat serta manifest. Belum mengirim transaksi. Cocokkan enam hash dengan build-report.json. Simpan manifest (tidak mengandung secret). Jika benar, ulangi dengan --submit:
+This reads RPC, checks sizes and prepares salts, predicted addresses and a manifest. It sends no transaction. Compare all six hashes against build-report.json. Save the manifest, which contains no secrets. If the plan is correct, repeat with --submit:
 
-    python3 tools/release/stellar/deploy_testnet.py \
-      --source gh-testnet --wasm-dir "$HOME/growhaven-wasm" \
-      --manifest "$HOME/growhaven-testnet/manifest.json" --submit
+```sh
+python3 tools/release/stellar/deploy_testnet.py \
+  --source gh-testnet --wasm-dir "$HOME/growhaven-wasm" \
+  --manifest "$HOME/growhaven-testnet/manifest.json" --submit
+```
 
-Konfirmasi TESTNET secara lokal. Upload dan deployment dipisahkan. Rules → Ranking → Settlement Disabled → Commerce → World dengan Review Disabled. Setelah masing-masing deployment, cek instance hash dari RPC, lalu semua binding dua arah dan conversion disabled. Skrip tidak otomatis mengubah konfigurasi frontend.
+Confirm TESTNET locally. Upload and deployment are separate. The order is Rules, Ranking, Settlement (Disabled), Commerce, World (Review Disabled). Verify every instance hash via RPC, reciprocal bindings and disabled conversion. The script does not automatically change frontend configuration.
 
-Jika gagal, jangan hapus manifest atau mengganti salt. Baca transaction hash di output Stellar CLI, cek explorer, hash dan ledger. Jika instance belum ada dan status submitting, skrip berhenti secara aman; hanya setelah memastikan transaksi gagal/tidak pernah diterima, ubah status baris itu kembali ke planned. Jika sebelumnya verified tetapi instance hilang, periksa archival atau reset, bukan membuat kontrak pengganti secara otomatis. Jangan menjalankan dua instance skrip dengan manifest yang sama.
+On failure, preserve the manifest and salt. Inspect the transaction hash in CLI output, explorer, code hash and ledger. If the instance is absent and status is submitting, the script stops safely; only after confirming failure or non-inclusion should the operator change that row back to planned. If a previously verified instance is missing, investigate archival or reset instead of automatically creating a replacement. Never run two instances against the same manifest.
 
-## TGROW: deployment terpisah
+## TGROW separate deployment
 
-Kontrak TGROW membutuhkan controller dan registrar berbeda, keduanya require_auth pada constructor, serta launch timestamp masa depan. CLI 26.0.0 deploy/wasm.rs membuang signer tambahan pada constructor dan memanggil sim_sign_and_send_tx dengan daftar signer kosong. Jangan mengubah kontrak untuk melewati ini. Skrip terpisah memakai SDK Python 17.0.2, controller adalah source plan dan registrar identitas berbeda. Gunakan akun Testnet lokal saja. Kunci dibaca dari penyimpanan CLI ke memori proses SDK setelah konfirmasi, tidak ditampilkan atau disimpan ke manifest.
+TGROW requires distinct controller and registrar authorities, both authorized during construction, and a future launch timestamp. CLI 26.0.0 deploy/wasm.rs discards additional constructor signers and invokes sim_sign_and_send_tx with an empty signer list. Do not bypass constructor authorization. The separate Python 17.0.2 SDK helper uses the controller as the source and the registrar as a separate identity. Use local Testnet accounts only. Following confirmation, keys are read from CLI storage into process memory, not printed or persisted in the manifest.
 
-    stellar keys generate gh-registrar --network testnet --fund
-    python3 -m venv "$HOME/gh-stellar-venv"
-    source "$HOME/gh-stellar-venv/bin/activate"
-    python -m pip install stellar-sdk==17.0.2
+```sh
+stellar keys generate gh-registrar --network testnet --fund
+python3 -m venv "$HOME/gh-stellar-venv"
+source "$HOME/gh-stellar-venv/bin/activate"
+python -m pip install stellar-sdk==17.0.2
+```
 
-Pilih launch timestamp masa depan (contoh 7 hari dari waktu sekarang, simpan nilai untuk kedua perintah):
+Select and preserve a future launch timestamp, for example seven days ahead:
 
-    LAUNCH=$(python -c 'import time; print(int(time.time())+7*86400)')
-    python tools/release/stellar/deploy_grow.py \
-      --source gh-testnet --registrar gh-registrar --launch "$LAUNCH" \
-      --wasm "$HOME/growhaven-wasm/grow_stellar.wasm" \
-      --manifest "$HOME/growhaven-testnet/manifest.json"
+```sh
+LAUNCH=$(python -c 'import time; print(int(time.time())+7*86400)')
+python tools/release/stellar/deploy_grow.py \
+  --source gh-testnet --registrar gh-registrar --launch "$LAUNCH" \
+  --wasm "$HOME/growhaven-wasm/grow_stellar.wasm" \
+  --manifest "$HOME/growhaven-testnet/manifest.json"
+```
 
-Review plan lalu ulangi perintah identik dengan --submit. Konfirmasi TESTNET TGROW. Upload WASM, simulate create_contract_v2, tanda tangani auth registrar dan envelope controller, cek hasil, hash, distribution_config, dan reserve. Jangan aktifkan settlement token/conversion sampai lolos audit.
+Review the plan and repeat the identical command with --submit. Confirm TESTNET TGROW locally. Upload WASM, simulate create_contract_v2, sign registrar authorization and controller envelope, then verify the receipt, code hash, distribution_config and reserve. Do not activate settlement or conversion before audit. The helper exists but has not been tested against live RPC; this is not evidence of successful TGROW deployment.
 
-Referensi: https://github.com/stellar/stellar-cli/blob/v26.0.0/cmd/soroban-cli/src/commands/contract/deploy/wasm.rs dan https://stellar-sdk.readthedocs.io/en/stable/api.html#auth. Helper TGROW sudah disiapkan, tetapi belum diuji terhadap RPC. Jangan menganggap script telah lolos integrasi atau deploy telah berhasil.
+References: [CLI deployment source](https://github.com/stellar/stellar-cli/blob/v26.0.0/cmd/soroban-cli/src/commands/contract/deploy/wasm.rs), [Python SDK authorization](https://stellar-sdk.readthedocs.io/en/stable/api.html#auth).
 
-## Setelah core deploy
+## GitHub Actions core deployment
 
-- Smoke empat profesi telah lulus melalui SDK; lihat [receipt dan biaya aktual](testnet-verification.md).
-- Verifikasi Player, Coin, ranking dan produksi, penolakan tanpa auth, dan rollback. Jangan mengklaim live gameplay sebelum adapter wallet/ScVal dan frontend terhubung.
-- Manifest ID bersifat network-specific. Testnet reset/TTL dapat menghapus atau mengarsipkan instance.
-- Gno tidak berubah. Helper core telah berhasil melalui CI; helper TGROW belum diuji terhadap RPC.
+The Stellar Testnet Core Deployment workflow uses artifact run 49786301313, verifies hashes, creates a disposable Friendbot-funded Testnet identity, and deploys five gameplay contracts with Disabled configuration. Its first run used tools/release/stellar/requests/2026-12-16-core.json; subsequent runs are manual. It does not rebuild WASM or run population benchmarks. The verified core run is [49802669796](https://github.com/ntfound-dev/Growhaven/actions/runs/49802669796).
 
-## Deployment core melalui GitHub Actions
+The disposable core deployer is not retained or published because the core contracts have no mutable deployer authority. The public manifest shows progress if a run fails; a new run creates new addresses. The predicted TGROW address from the disposable deployment is not reusable. TGROW needs a separate plan with persistent controller and registrar identities controlled by the operator. Artifacts contain no secrets. Frontend deployment is independent.
 
-Workflow Stellar Testnet Core Deployment menggunakan artefak CI 49786301313 yang sudah lulus, memverifikasi hash, membuat identitas disposable khusus Testnet melalui Friendbot, lalu deploy lima kontrak gameplay dengan konfigurasi Disabled. Run pertama dipicu oleh permintaan deployment tercatat pada tools/release/stellar/requests/2026-12-16-core.json; run berikutnya manual. Tidak menjalankan benchmark atau compile ulang. Identitas deployer tidak dipertahankan atau dipublikasikan karena kontrak core tidak memiliki otoritas deployer mutable. Jika gagal, manifest publik memperlihatkan progres; run baru menggunakan alamat baru. Jangan mengklaim TGROW live dari manifest core: alamat TGROW yang diprediksi menggunakan deployer disposable tidak dapat dipakai kemudian. Untuk TGROW diperlukan rencana terpisah dengan controller dan registrar persisten yang dimiliki operator. Tidak ada secret di artifact. Deployment frontend tetap terpisah.
+## Post-deployment verification and recovery
 
-## Verifikasi dan recovery
+Verify instance code hashes, binding, receipt and TTL. Reuse the verified manifest for smoke tests; do not redeploy to repeat a smoke. The signed four-profession test is documented [here](testnet-verification.md). Test authorization failure, rollback, inventory, Coin and ranking. Network-specific IDs may become unavailable after Testnet resets or archival. Gno remains unchanged.
 
-Jangan redeploy untuk mengulang smoke. Gunakan manifest core yang telah terverifikasi dan alamat dari [status rilis](current-status.md). Untuk TGROW, buat rencana baru dengan identitas persisten; manifest core disposable bukan rencana token yang dapat digunakan kembali. Verifikasi receipt, hash, binding dan TTL sebelum mengintegrasikan frontend.
+The public browser client is deployed separately. See [getting started](getting-started.md) and [release status](current-status.md) for the current production SHA and physical-wallet acceptance limitations.

@@ -1,14 +1,14 @@
-# Verifikasi gameplay on-chain Stellar
+# Signed Stellar Testnet gameplay verification
 
-[CI 49925789707](https://github.com/ntfound-dev/Growhaven/actions/runs/49925789707), commit [749e47e](https://github.com/ntfound-dev/Growhaven/commit/749e47e2243f7efabb7a82ff9f67e68582278891). Selesai 16 Desember 2026 22:57 UTC / 17 Desember 06:57 WITA. Ledger transaksi 6.287.610–6.287.639.
+[CI run 49925789707](https://github.com/ntfound-dev/Growhaven/actions/runs/49925789707), commit [749e47e](https://github.com/ntfound-dev/Growhaven/commit/749e47e2243f7efabb7a82ff9f67e68582278891). Completed December 16, 2026 at 22:57 UTC / December 17 at 06:57 UTC+8. Transaction ledgers: 6,287,610–6,287,639.
 
-Empat akun Testnet disposable didanai Friendbot, SDK Python 17.0.2, ScVal bertipe eksplisit, tanda tangan akun nyata. Lima kontrak yang telah dideploy diverifikasi ulang; tidak redeploy. 19 transaksi SUCCESS dan 53 pemeriksaan lulus, termasuk username, karakter, starter 20 Coin, profesi permanen, kepemilikan NFT karakter/properti, posisi ranking, penolakan replay starter pada simulasi dan state tidak berubah, produksi empat profesi, escrow order dan refund. Replay tidak dikirim ke ledger; bukan bukti seluruh serangan auth ditolak. Order delivery/barter, semua fasilitas lanjutan, browser wallet, TGROW, auto-sign, archival/recovery dan mainnet belum tercakup.
+Four disposable Testnet accounts were funded by Friendbot. The Python SDK 17.0.2 encoded explicitly typed ScVal values and signed with real account keys. The five deployed contracts were reverified without redeployment. Nineteen transactions returned SUCCESS and 53 assertions passed, including username, character creation, 20-Coin starter, permanent profession, character/property NFT ownership, ranking position, simulated starter replay rejection with unchanged state, four profession production cycles, order escrow and refund. The replay was not submitted to the ledger; this does not demonstrate rejection of every authorization attack. Delivery/barter, advanced facilities, physical browser wallets, TGROW, auto-sign, archival/recovery and mainnet were outside this signed smoke.
 
-## Receipt dan biaya
+## Receipts and fees
 
-Instruksi merupakan resource yang diminta dalam simulasi (bukan CPU aktual terukur). Min resource fee berasal dari RPC; charged fee diambil dari TransactionResult XDR setelah transaksi SUCCESS. Satuan fee stroops, 10.000.000 stroops = 1 XLM. Tidak ada XLM mainnet dibelanjakan. Fee bervariasi sesuai footprint, rent, ledger dan kondisi jaringan; angka ini bukan tarif tetap.
+Instruction counts are requested simulation resources, not measured actual CPU consumption. Minimum resource fees come from RPC; charged fees come from the TransactionResult XDR after SUCCESS. Fees are in stroops: 10,000,000 stroops = 1 XLM. No mainnet XLM was spent. Fees vary with footprint, rent, ledger and network conditions; these figures are not fixed prices.
 
-| Operasi | Instruksi simulasi | Min resource fee (stroops) | Charged fee (stroops) | Ledger | Receipt |
+| Operation | Simulated instructions | Min resource fee (stroops) | Charged fee (stroops) | Ledger | Receipt |
 |---|---:|---:|---:|---:|---|
 | Farmer create | 2226105 | 8309285 | 7223655 | 6287610 | [Tx](https://stellar.expert/explorer/testnet/tx/af1d5bd4645a28b978482810689cf066764b48c2211098bcead6589ea76f6c7a) |
 | Farmer starter | 4879805 | 5859806 | 5095049 | 6287611 | [Tx](https://stellar.expert/explorer/testnet/tx/26bbfa3f94986e5f5a140e1568f620d846a1352d4d059c57f95e660b88ae6b3f) |
@@ -30,8 +30,12 @@ Instruksi merupakan resource yang diminta dalam simulasi (bukan CPU aktual teruk
 | create order | 4089844 | 1161658 | 1007549 | 6287638 | [Tx](https://stellar.expert/explorer/testnet/tx/944b3b6f1f440287d48f91a511b63f2cf0751ff610b54d5f43a0fcb8a3d89518) |
 | cancel order | 3715031 | 32673 | 25499 | 6287639 | [Tx](https://stellar.expert/explorer/testnet/tx/b922f63756eef4aab5f1a6ff3f356569fd8266b85ce15c4f15ee3a08c47ddcf2) |
 
-Total charged fee: **56.894.711 stroops = 5,6894711 XLM Testnet** untuk 19 transaksi. Create + starter per profesi: Farmer 1,2318704 XLM; Rancher 1,4088920 XLM; Chef 1,1555666 XLM; Craftsman 1,1526805 XLM. Ini menggantikan estimasi SDK historis sebagai bukti biaya untuk sampel tersebut, bukan generalisasi ke 10K pemain. [Benchmark lokal](benchmarks.md) tetap dipertahankan dengan ruang lingkup dan model biaya berbeda.
+Total charged fee: **56,894,711 stroops = 5.6894711 Testnet XLM** across 19 transactions. Create plus starter costs: Farmer 1.2318704 XLM; Rancher 1.4088920 XLM; Chef 1.1555666 XLM; Craftsman 1.1526805 XLM. These receipts supersede historical SDK fee estimates for this specific sample, not for 10,000 players. The [local benchmark](benchmarks.md) uses a different scope and fee model.
 
-## Reproduksi
+## Reproduction
 
-Workflow [stellar-testnet-smoke.yml](../../../.github/workflows/stellar-testnet-smoke.yml) manual setelah trigger pertama. Kode [smoke_testnet.py](../../../tools/release/stellar/smoke_testnet.py), memakai manifest deployment run 49802669796. Artefak `stellar-testnet-smoke` menyimpan report.json dan smoke.log; tidak menyimpan private key. Setiap run membuat empat karakter baru di ledger yang sama dan mengonsumsi XLM Testnet. Jangan menjalankan berulang tanpa kebutuhan. Status aktif dan batas jaringan harus diverifikasi sebelum pengujian baru. Tidak ada perubahan pada kontrak atau frontend dari laporan ini.
+The [stellar-testnet-smoke.yml](../../../.github/workflows/stellar-testnet-smoke.yml) workflow is manual after its initial trigger. [smoke_testnet.py](../../../tools/release/stellar/smoke_testnet.py) uses the verified manifest from deployment run 49802669796. The stellar-testnet-smoke artifact contains report.json and smoke.log, not private keys. Every run creates four new characters and spends Testnet XLM. Do not repeat without a reason. Recheck network availability and limits before another run. This report changes neither contracts nor frontend.
+
+## Subsequent read-only marketplace verification
+
+The [December 17 Wallet Transport run 49996287176](https://github.com/ntfound-dev/Growhaven/actions/runs/49996287176) verified live persistent storage using SDK 17.5.0 at ledger 6293392. MarketOrderCount was 1 (record readable, no open/accepted order); AssetSequence was 21 (12 plus 9 IDs scanned, no live listing); MarketBarterCount was unavailable. Missing storage is not proof of zero. No new transactions were sent, and this does not add to the 19 signed receipts. See [current release status](current-status.md).

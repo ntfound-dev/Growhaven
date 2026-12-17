@@ -73,7 +73,7 @@ class EngineTests(unittest.TestCase):
         self.rpc = RPC(self.key, self.journal)
         self.grant = Grant(self.account,self.verifier,1,self.session_key.raw_public_key(),self.rpc.closed+600,2)
         self.registry = Registry(self.grant)
-        self.journal.grant(self.grant.session_id(),self.grant.expires,200,500)
+        self.journal.enroll_verified(self.grant.session_id(),self.account,self.grant.expires,200,500)
         self.engine = SponsorEngine(self.rpc,self.key,self.journal,self.registry)
 
     def entry(self, key=None):
@@ -129,6 +129,37 @@ class EngineTests(unittest.TestCase):
         self.registry.grant = None
         with self.assertRaises(Denied): self.engine.submit(self.account,self.entry())
         self.assertEqual(self.rpc.sends,0)
+
+
+    def test_unreserved_cancel_blocks_late_submission(self):
+        import hashlib
+        entry=self.entry()
+        request=hashlib.sha256(xdr.SorobanAuthorizationEntry.from_xdr(entry).to_xdr_bytes()).hexdigest()
+        self.assertEqual(self.engine.receipt_request(self.account,request)["status"],"UNKNOWN")
+        self.assertEqual(self.engine.receipt_request(self.account,request,cancel_unsubmitted=True)["status"],"CANCELLED")
+        self.assertEqual(self.engine.receipt_request(self.account,request)["status"],"CANCELLED")
+        self.assertEqual(self.engine.receipt_request(self.verifier,request)["status"],"UNKNOWN")
+        with self.assertRaises(Denied):self.engine.submit(self.account,entry,tracked=True)
+        self.assertEqual(self.rpc.sends,0)
+        self.assertEqual(self.journal.spent(self.grant.session_id()),0)
+
+    def test_reserved_request_cannot_cancel_and_expires_only_with_full_history(self):
+        result=self.engine.submit(self.account,self.entry(),tracked=True)
+        request=result["request_id"]
+        body=result["hash"]
+        start,end=self.journal.submission_bounds(body)
+        self.assertEqual(self.engine.receipt_request(self.account,request,cancel_unsubmitted=True)["status"],"NOT_FOUND")
+        self.rpc.get_transaction=lambda h:SimpleNamespace(transaction_hash=h,status=SimpleNamespace(value="NOT_FOUND"),
+            oldest_ledger=start+1,latest_ledger=start+100,latest_ledger_close_time=end+1)
+        self.assertEqual(self.engine.receipt_request(self.account,request)["status"],"NOT_FOUND")
+        self.assertIsNotNone(self.journal.pending_submission(self.key.public_key))
+        self.rpc.get_transaction=lambda h:SimpleNamespace(transaction_hash=h,status=SimpleNamespace(value="NOT_FOUND"),
+            oldest_ledger=start,latest_ledger=start+100,latest_ledger_close_time=end+1)
+        self.assertEqual(self.engine.receipt_request(self.account,request)["status"],"EXPIRED")
+        self.assertEqual(self.engine.receipt_request(self.account,request)["status"],"EXPIRED")
+        self.assertIsNone(self.journal.pending_submission(self.key.public_key))
+        self.assertEqual(self.journal.spent(self.grant.session_id()),100)
+        self.assertEqual(self.rpc.sends,1)
 
 
 if __name__ == "__main__":

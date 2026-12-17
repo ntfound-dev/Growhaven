@@ -10,7 +10,7 @@ class ApiTests(unittest.TestCase):
         token="a"*43
         calls=[]
         engine=SimpleNamespace(prepare=lambda a,v: calls.append((a,v)) or {"authorization":"test"},
-            submit=lambda a,v,tracked: {"request_id":"b"*64},receipt_request=lambda a,v: {"status":"UNKNOWN"})
+            submit=lambda a,v,tracked: {"request_id":"b"*64},receipt_request=lambda a,v,cancel_unsubmitted=False: {"status":"CANCELLED" if cancel_unsubmitted else "UNKNOWN"})
         registry=SimpleNamespace(bindings={"account":1},enroll=lambda *a:None)
         def send(path,body,auth):
             app=create_app(engine,registry,{"account":hashlib.sha256(token.encode()).hexdigest()},100,200)
@@ -25,5 +25,8 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(send("/prepare",{"action":"Rest"},token)[0],"200 OK")
         self.assertEqual(calls,[("account","Rest")])
         self.assertEqual(send("/receipt",{"request_id":"a"*64},token)[1],{"status":"UNKNOWN"})
+
+        self.assertEqual(send("/receipt",{"request_id":"a"*64,"cancel_unsubmitted":True},token)[1],{"status":"CANCELLED"})
+        self.assertEqual(send("/receipt",{"request_id":"a"*64,"cancel_unsubmitted":"true"},token)[0],"400 Bad Request")
 
 if __name__=="__main__":unittest.main()

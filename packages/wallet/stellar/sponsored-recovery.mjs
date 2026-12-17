@@ -35,12 +35,15 @@ export function createSponsoredRecovery({sdk,lifecycle,account,request,storage,l
      storage.setItem(key,JSON.stringify({...row,hash:result.hash}));
      return result;
    }),
-   receipt:()=>run(async()=>{
+   receipt:({cancelUnsubmitted=false}={})=>run(async()=>{
      const p=pending();if(!p)fail('No pending recovery');
-     const result=await request('receipt',{request_id:p.request_id});
-     if(result?.request_id!==p.request_id||!['UNKNOWN','NOT_FOUND','PENDING','SUCCESS','FAILED'].includes(result.status))fail('Unexpected receipt');
-     if(result.status!=='UNKNOWN'&&(!digest(result.hash)||(p.hash&&result.hash!==p.hash)))fail('Receipt hash mismatch');
-     if(['SUCCESS','FAILED'].includes(result.status))storage.removeItem(key);
+     if(typeof cancelUnsubmitted!=='boolean'||cancelUnsubmitted&&p.hash)fail('Cannot cancel a recorded submission');
+     const result=await request('receipt',{request_id:p.request_id,...cancelUnsubmitted?{cancel_unsubmitted:true}:{}});
+     if(result?.request_id!==p.request_id||!['UNKNOWN','NOT_FOUND','PENDING','SUCCESS','FAILED','EXPIRED','CANCELLED'].includes(result.status))fail('Unexpected receipt');
+     if(result.status==='CANCELLED'){
+       if(p.hash||result.hash!==undefined)fail('Unexpected cancellation of recorded transaction');
+     }else if(result.status!=='UNKNOWN'&&(!digest(result.hash)||(p.hash&&result.hash!==p.hash)))fail('Receipt hash mismatch');
+     if(['SUCCESS','FAILED','EXPIRED','CANCELLED'].includes(result.status))storage.removeItem(key);
      return result;
    })
  });

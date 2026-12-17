@@ -62,8 +62,8 @@ def create_app(engine, registry, access, tx_cap, session_cap):
                 result=engine.prepare(account,body["action"])
             elif path=="/submit" and set(body)=={"authorization"} and isinstance(body["authorization"],str):
                 result=engine.submit(account,body["authorization"],tracked=True)
-            elif path=="/receipt" and set(body)=={"request_id"} and isinstance(body["request_id"],str) and DIGEST.fullmatch(body["request_id"]):
-                result=engine.receipt_request(account,body["request_id"])
+            elif path=="/receipt" and set(body) in ({"request_id"},{"request_id","cancel_unsubmitted"}) and isinstance(body["request_id"],str) and DIGEST.fullmatch(body["request_id"]) and type(body.get("cancel_unsubmitted",False)) is bool:
+                result=engine.receipt_request(account,body["request_id"],cancel_unsubmitted=body.get("cancel_unsubmitted",False))
             else:
                 raise ValueError()
             return respond("200 OK",result)

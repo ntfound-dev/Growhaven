@@ -30,6 +30,17 @@ class Grant:
                    + self.rule.to_bytes(4, "big")).hex()
 
 
+def expired_without_inclusion(bounds, receipt):
+    if bounds is None or receipt.status.value != "NOT_FOUND":
+        return False
+    start,end=bounds
+    oldest=getattr(receipt,"oldest_ledger",None)
+    latest=getattr(receipt,"latest_ledger",None)
+    closed=getattr(receipt,"latest_ledger_close_time",None)
+    return (all(type(v) is int and v>0 for v in (start,end,oldest,latest,closed))
+            and oldest<=start<=latest and closed>end)
+
+
 class SponsorEngine:
     def __init__(self, server, key, journal, read_grant):
         # Dependency injection is for reviewed server-side code and offline tests.
@@ -121,7 +132,14 @@ class SponsorEngine:
         # Reservation and single outstanding sequence gate commit atomically.
         # Even if sign or send fails, do not refund or resubmit.
         request_id = sha(entry.to_xdr_bytes()).hex() if tracked else None
-        self._journal.reserve(grant.session_id(), intent, body, fee, closed2, sponsor=self.sponsor, request_id=request_id)
+        conditions=final.transaction.preconditions
+        if conditions is None or conditions.time_bounds is None:
+            raise Denied("missing transaction expiry")
+        max_time=conditions.time_bounds.max_time
+        if not closed2<max_time<=closed2+150:
+            raise Denied("invalid transaction expiry")
+        self._journal.reserve(grant.session_id(), intent, body, fee, closed2, sponsor=self.sponsor,
+                              request_id=request_id,bounds=(sim.latest_ledger,max_time))
         final.sign(self._key)
         response = self._server.send_transaction(final)
         if response.hash != body:
@@ -144,26 +162,32 @@ class SponsorEngine:
         if receipt.transaction_hash != body:
             raise Denied("receipt hash mismatch")
         status = receipt.status.value
-        if status in ("SUCCESS", "FAILED"):
+        if expired_without_inclusion(self._journal.submission_bounds(body),receipt):
+            status="EXPIRED"
+        if status in ("SUCCESS", "FAILED", "EXPIRED"):
             self._journal.finish_submission(self.sponsor, body, status)
         elif status != "NOT_FOUND":
             raise Denied("unexpected receipt status")
         return {"hash": body, "status": status}
 
-    def receipt_request(self, account, request_id):
-        row = self._journal.request_receipt(account, request_id)
+    def receipt_request(self, account, request_id, *, cancel_unsubmitted=False):
+        row = self._journal.reconcile_request(account, request_id, cancel_unsubmitted)
         if row is None:
             # Cannot prove non-inclusion merely from an unknown request.
             return {"request_id": request_id, "status": "UNKNOWN"}
         body, status = row
-        if status in ("SUCCESS", "FAILED"):
+        if status=="CANCELLED":
+            return {"request_id":request_id,"status":status}
+        if status in ("SUCCESS", "FAILED", "EXPIRED"):
             return {"request_id": request_id, "hash": body, "status": status}
         self._ledger()
         result = self._server.get_transaction(body)
         if result.transaction_hash != body:
             raise Denied("receipt hash mismatch")
         status = result.status.value
-        if status in ("SUCCESS", "FAILED"):
+        if expired_without_inclusion(self._journal.submission_bounds(body),result):
+            status="EXPIRED"
+        if status in ("SUCCESS", "FAILED", "EXPIRED"):
             try:
                 self._journal.finish_submission(self.sponsor, body, status)
             except Denied:

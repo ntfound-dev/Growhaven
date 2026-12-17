@@ -58,6 +58,12 @@ class BudgetJournal:
             db.execute("""CREATE TABLE IF NOT EXISTS request_receipts (
                 request_id TEXT PRIMARY KEY, envelope TEXT NOT NULL UNIQUE
                 REFERENCES reservations(envelope), status TEXT NOT NULL DEFAULT 'PENDING')""")
+            db.execute("""CREATE TABLE IF NOT EXISTS submission_bounds (
+                envelope TEXT PRIMARY KEY REFERENCES reservations(envelope),
+                simulated_ledger INTEGER NOT NULL, max_time INTEGER NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS cancelled_requests (
+                account TEXT NOT NULL, request_id TEXT NOT NULL,
+                PRIMARY KEY(account,request_id))""")
             db.execute("INSERT OR IGNORE INTO budget VALUES (1, ?, 0)", (global_cap,))
             if db.execute("SELECT cap FROM budget WHERE id=1").fetchone() != (global_cap,):
                 raise Denied("journal cap mismatch")
@@ -96,7 +102,7 @@ class BudgetJournal:
             if db.execute("UPDATE sessions SET revoked=1 WHERE id=?", (session,)).rowcount != 1:
                 raise Denied("unknown session")
 
-    def reserve(self, session, intent, envelope, max_fee, ledger_time, *, sponsor=None, request_id=None):
+    def reserve(self, session, intent, envelope, max_fee, ledger_time, *, sponsor=None, request_id=None, bounds=None):
         """Return only for a NEW committed reservation; duplicates never reauthorize.
 
         intent binds the verified authorization (including network and nonce).
@@ -108,6 +114,11 @@ class BudgetJournal:
             digest(value)
         amount(max_fee)
         timestamp(ledger_time)
+        if bounds is not None:
+            if (sponsor is None or not isinstance(bounds, tuple) or len(bounds)!=2
+                    or type(bounds[0]) is not int or not 0<bounds[0]<2**32
+                    or type(bounds[1]) is not int or not ledger_time<bounds[1]<=2**63-1):
+                raise Denied("invalid submission bounds")
         if request_id is not None:
             digest(request_id)
             if sponsor is None:
@@ -135,9 +146,15 @@ class BudgetJournal:
             db.execute("UPDATE budget SET spent=spent+? WHERE id=1", (max_fee,))
             if sponsor is not None:
                 db.execute("INSERT INTO sponsor_pending VALUES (?,?,?)", (sponsor, envelope, session))
+            if bounds is not None:
+                db.execute("INSERT INTO submission_bounds VALUES (?,?,?)", (envelope,*bounds))
             if request_id is not None:
-                if not db.execute("SELECT account FROM session_owners WHERE session=?", (session,)).fetchone():
+                owner=db.execute("SELECT account FROM session_owners WHERE session=?", (session,)).fetchone()
+                if not owner:
                     raise Denied("request requires enrolled account")
+                if db.execute("SELECT 1 FROM cancelled_requests WHERE account=? AND request_id=?",
+                              (owner[0],request_id)).fetchone():
+                    raise Denied("request cancelled before reservation")
                 if db.execute("SELECT 1 FROM request_receipts WHERE request_id=?", (request_id,)).fetchone():
                     raise Denied("duplicate request")
                 db.execute("INSERT INTO request_receipts(request_id,envelope) VALUES (?,?)", (request_id,envelope))
@@ -157,7 +174,7 @@ class BudgetJournal:
     def finish_submission(self, sponsor, envelope, status):
         """Trusted receipt reader only. Definitive result releases the sequence gate, not fees."""
         digest(envelope)
-        if status not in ("SUCCESS", "FAILED"):
+        if status not in ("SUCCESS", "FAILED", "EXPIRED"):
             raise Denied("submission is unresolved")
         with self._transaction() as db:
             if db.execute("DELETE FROM sponsor_pending WHERE sponsor=? AND envelope=?",
@@ -196,3 +213,34 @@ class BudgetJournal:
                 JOIN reservations r ON rr.envelope=r.envelope
                 JOIN session_owners o ON r.session=o.session
                 WHERE rr.request_id=? AND o.account=?""", (request_id,account)).fetchone()
+
+    def submission_bounds(self, envelope):
+        digest(envelope)
+        with self._transaction() as db:
+            return db.execute("SELECT simulated_ledger,max_time FROM submission_bounds WHERE envelope=?",
+                              (envelope,)).fetchone()
+
+    def reconcile_request(self, account, request_id, cancel_unsubmitted=False):
+        """Read or atomically tombstone an account-scoped unreserved digest.
+
+        A concurrent reservation either wins first and is returned, or is
+        rejected by the tombstone. No fee refund or signed-envelope retry.
+        """
+        digest(request_id)
+        if not isinstance(account,str) or re.fullmatch(r"C[A-Z2-7]{55}",account) is None:
+            raise Denied("invalid receipt account")
+        if type(cancel_unsubmitted) is not bool:
+            raise Denied("invalid cancellation flag")
+        with self._transaction() as db:
+            row=db.execute("""SELECT rr.envelope,rr.status FROM request_receipts rr
+                JOIN reservations r ON rr.envelope=r.envelope
+                JOIN session_owners o ON r.session=o.session
+                WHERE rr.request_id=? AND o.account=?""",(request_id,account)).fetchone()
+            if row is not None:
+                return row
+            if cancel_unsubmitted:
+                db.execute("INSERT OR IGNORE INTO cancelled_requests VALUES (?,?)",(account,request_id))
+            if db.execute("SELECT 1 FROM cancelled_requests WHERE account=? AND request_id=?",
+                          (account,request_id)).fetchone():
+                return (None,"CANCELLED")
+            return None

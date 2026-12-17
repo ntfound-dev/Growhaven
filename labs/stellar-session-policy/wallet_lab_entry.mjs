@@ -6,7 +6,7 @@ import {mountStellarAutoSignPanel} from '../../packages/wallet/stellar/session-p
 import {STELLAR_TESTNET as network} from '../../packages/wallet/stellar/networks.mjs';
 
 const $=id=>document.getElementById(id),status=m=>{$('lab-status').textContent=m;};
-let lifecycle,recovery,panel,timer,busy=false,token='';
+let lifecycle,recovery,panel,timer,busy=false,token='',unknownReceipt=false;
 const dialog=$('village-session-dialog');
 async function request(method,body){
  if(!['prepare','submit','receipt'].includes(method)||!token)throw Error('Lab not connected');
@@ -51,6 +51,9 @@ dialog.querySelector('[data-close]').onclick=()=>dialog.close();
 for(const b of document.querySelectorAll('[data-recovery]'))b.onclick=()=>run(async()=>{
  const result=await recovery.recover(b.dataset.recovery);status('Submitted: '+result.hash+'. Check receipt.');
 });
-$('lab-receipt').onclick=()=>run(async()=>{const r=await recovery.receipt();status('Recovery receipt: '+r.status+(r.hash?' · '+r.hash:''));await panel.refresh();});
+$('lab-receipt').onclick=()=>run(async()=>{const cancelUnsubmitted=unknownReceipt&&!recovery.pending()?.hash&&window.confirm('Cancel this request only if the sponsor never reserved it? A recorded transaction will remain pending.');
+ const r=await recovery.receipt({cancelUnsubmitted:!!cancelUnsubmitted});
+ unknownReceipt=r.status==='UNKNOWN';
+ status('Recovery receipt: '+r.status+(r.hash?' · '+r.hash:'')+(unknownReceipt?' · Check again to reconcile an unreserved request.':''));await panel.refresh();});
 window.addEventListener('pagehide',()=>{clearInterval(timer);panel?.dispose();token='';});
 $('lab-connect').disabled=false;status('Connect the allowlisted Testnet wallet.');

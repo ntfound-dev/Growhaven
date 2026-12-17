@@ -24,3 +24,12 @@ assert.ok(client.pending());await assert.rejects(client.recover('Sleep'),/previo
 assert.equal((await client.receipt()).status,'UNKNOWN');assert.ok(client.pending());
 status='SUCCESS';assert.equal((await client.receipt()).status,'SUCCESS');assert.equal(client.pending(),null);assert.equal(sends,1);
 console.log('Sponsored recovery pending and receipt fixture passed');
+
+await assert.rejects(client.recover('Rest'),/lost response/);
+status='CANCELLED';
+const cancelClient=createSponsoredRecovery({sdk,lifecycle,account,storage,locks:{request:async(k,o,fn)=>fn({})},
+ request:async(method,body)=>{assert.equal(method,'receipt');assert.equal(body.cancel_unsubmitted,true);return {request_id:body.request_id,status:'CANCELLED'};}});
+assert.equal((await cancelClient.receipt({cancelUnsubmitted:true})).status,'CANCELLED');assert.equal(cancelClient.pending(),null);
+await assert.rejects(client.recover('Drink'),/lost response/);
+status='EXPIRED';assert.equal((await client.receipt()).status,'EXPIRED');assert.equal(client.pending(),null);
+console.log('Sponsor cancellation and expiry recovery checks passed');

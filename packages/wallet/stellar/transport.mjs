@@ -9,7 +9,7 @@ const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 
 // An explicit SEP-43-compatible provider is supplied by the integration layer.
 // No private key, auto-sign, fee bump, third-party auth, or implicit network switch.
-export function createStellarTransport({sdk,wallet,storage=globalThis.localStorage,server}={}){
+export function createStellarTransport({sdk,wallet,storage=globalThis.localStorage,server,locks,requireSharedLock=false}={}){
   if(!sdk||!wallet||!storage)fail('Stellar transport dependencies unavailable');
   const rpc=server??new sdk.rpc.Server(network.rpcUrl);
   let account=null,busy=false;
@@ -35,6 +35,20 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
   async function run(fn){
     if(busy)fail('Stellar wallet request in progress');
     busy=true;try{return await fn();}finally{busy=false;}
+  }
+  // A single journal per account/world is shared by tabs. Hold the browser
+  // lock across approval, signing, submission and receipt to avoid journal races.
+  async function withJournalLock(fn){
+    const a=account;
+    if(!a)fail('Connect Stellar Testnet wallet');
+    if(typeof locks?.request!=='function'){
+      if(requireSharedLock)fail('This browser does not support safe shared wallet locking');
+      return fn();
+    }
+    return locks.request(key(a),{mode:'exclusive',ifAvailable:true},lock=>{
+      if(!lock)fail('Another tab has a Stellar wallet request in progress');
+      return fn();
+    });
   }
   async function build(address,call){
     const source=await rpc.getAccount(address);
@@ -65,7 +79,7 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       await check(a);
       return normalizeStellarResult(operation,sdk.scValToNative(sim.result.retval));
     }),
-    submit:(operation,args=[],{confirm,maxFeeStroops}={})=>run(async()=>{
+    submit:(operation,args=[],{confirm,maxFeeStroops}={})=>run(()=>withJournalLock(async()=>{
       const a=account;await check(a);
       if(pending(a))fail('Resolve previous Stellar transaction first');
       if(typeof confirm!=='function'||typeof maxFeeStroops!=='bigint'||maxFeeStroops<=0n)
@@ -74,7 +88,7 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       const sim=await simulate(tx);
       // Core smoke uses a source-account authorization; other signers need an
       // explicitly reviewed auth-entry signing workflow, not an envelope shortcut.
-      if((sim.result.auth??[]).some(entry=>entry.credentials.type!=='sorobanCredentialsSourceAccount'))
+      if(!Array.isArray(sim.result.auth)||sim.result.auth.some(entry=>entry?.credentials?.type!=='sorobanCredentialsSourceAccount'))
         fail('Additional Soroban authorization is not supported');
       const prepared=sdk.rpc.assembleTransaction(tx,sim).build();
       const fee=BigInt(prepared.fee);
@@ -97,8 +111,8 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       const response=await rpc.sendTransaction(envelope);
       if(response.hash!==hash)fail('Unexpected submission hash; resolve pending receipt');
       return {...record,status:response.status};
-    }),
-    receipt:()=>run(async()=>{
+    })),
+    receipt:()=>run(()=>withJournalLock(async()=>{
       const a=account;await check(a);
       const item=pending(a);if(!item)fail('No pending Stellar transaction');
       const response=await rpc.getTransaction(item.hash);
@@ -112,6 +126,6 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
         result=normalizeStellarResult(item.operation,sdk.scValToNative(response.returnValue));
       storage.removeItem(key(a));
       return {...item,status:response.status,ledger:response.ledger,result};
-    })
+    }))
   });
 }

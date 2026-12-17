@@ -39,8 +39,19 @@ const server={getNetwork:async()=>({passphrase:STELLAR_TESTNET.networkPassphrase
   simulateTransaction:async tx=>({_parsed:true,latestLedger:1,events:[],transactionData:new sdk.SorobanDataBuilder().setResourceFee(100),minResourceFee:'100',result:{auth:[new sdk.xdr.SorobanAuthorizationEntry({credentials:sdk.xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),rootInvocation:new sdk.xdr.SorobanAuthorizedInvocation({function:sdk.xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(tx.operations[0].func.value),subInvocations:[]})})],retval:sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvSymbol('Done')])}}),
   sendTransaction:async tx=>({hash:Buffer.from(tx.hash()).toString('hex'),status:'PENDING'}),
   getTransaction:async hash=>({txHash:hash,status:'SUCCESS',ledger:1,returnValue:sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvSymbol('Done')])})};
-const transport=createStellarTransport({sdk,wallet,storage,server});
+// Inject the same non-blocking lock manager into independent tab transports.
+const held=new Set(),locks={async request(key,options,fn){assert.equal(options.ifAvailable,true);if(held.has(key))return fn(null);held.add(key);try{return await fn({name:key});}finally{held.delete(key);}}};
+const transport=createStellarTransport({sdk,wallet,storage,server,locks});
 assert.equal(await transport.connect(),actor);
+const other=createStellarTransport({sdk,wallet,storage,server,locks});await other.connect();
+let entered,release;const enteredPromise=new Promise(r=>entered=r),approve=new Promise(r=>release=r);
+const first=transport.submit('start_profession',['Farmer'],{confirm:()=>{entered();return approve;},maxFeeStroops:10000n});
+await enteredPromise;
+await assert.rejects(other.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:10000n}),/Another tab/);
+release(false);await assert.rejects(first,/cancelled/);assert.equal(held.size,0);
+const unsupported=createStellarTransport({sdk,wallet,storage,server,requireSharedLock:true});await unsupported.connect();
+await assert.rejects(unsupported.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:10000n}),/safe shared wallet locking/);
+assert.equal(storage.getItem('growhaven:stellar:testnet:'+STELLAR_TESTNET.contracts.world+':'+actor),null);
 await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=>false,maxFeeStroops:10000n}),/cancelled/);
 assert.equal(transport.pending(),null);
 await assert.rejects(transport.submit('start_profession',['Farmer'],{confirm:()=>true,maxFeeStroops:1n}),/fee limit/);

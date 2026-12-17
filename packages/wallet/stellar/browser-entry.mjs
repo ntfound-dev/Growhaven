@@ -5,7 +5,7 @@ import {STELLAR_TESTNET} from './networks.mjs';
 
 // Explicit provider boundary. No private keys, Gno session or injected arbitrary global.
 // The optional provider/server parameters are used by the browser acceptance fixture.
-export function createStellarBrowserWallet({provider={isConnected,requestAccess,getAddress,getNetworkDetails,signTransaction},server,storage=globalThis.localStorage}={}){
+export function createStellarBrowserWallet({provider={isConnected,requestAccess,getAddress,getNetworkDetails,signTransaction},server,storage=globalThis.localStorage,locks=globalThis.navigator?.locks}={}){
   const wallet={
     async requestAccess(){
       const connected=await provider.isConnected();
@@ -16,6 +16,6 @@ export function createStellarBrowserWallet({provider={isConnected,requestAccess,
     getNetworkDetails:()=>provider.getNetworkDetails(),
     signTransaction:(xdr,options)=>provider.signTransaction(xdr,options)
   };
-  return createStellarTransport({sdk,wallet,server,storage});
+  return createStellarTransport({sdk,wallet,server,storage,locks,requireSharedLock:true});
 }
 export {STELLAR_TESTNET};

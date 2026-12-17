@@ -62,6 +62,8 @@ function errorMessage(error){
   if(/cancelled|rejected/i.test(m))return 'Action cancelled. Nothing else will be submitted.';
   if(/fee limit/i.test(m))return 'The estimated network fee exceeds the 5 test XLM safety limit.';
   if(/simulation failed|restoration/i.test(m))return 'The action is not available yet. Check supplies, readiness or network availability.';
+  if(/safe shared wallet locking/i.test(m))return 'This browser cannot safely lock Stellar transactions. Use a supported secure browser.';
+  if(/Another tab/i.test(m))return 'Finish the Stellar wallet request in your other tab first.';
   if(/previous|pending/i.test(m))return 'Check the previous transaction before starting another.';
   return 'Could not complete the request. Check your wallet and connection, then try again.';
 }

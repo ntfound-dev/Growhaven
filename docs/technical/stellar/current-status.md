@@ -9,7 +9,9 @@ Diperbarui 17 Desember 2026 (WITA). Ini bukti deployment dan transaksi nyata di 
 | Deployment gameplay | Lima kontrak dan binding terverifikasi | [CI 49802669796](https://github.com/ntfound-dev/Growhaven/actions/runs/49802669796) |
 | Gameplay bertanda tangan | 19 transaksi SUCCESS, 53 pemeriksaan lulus | [CI 49925789707](https://github.com/ntfound-dev/Growhaven/actions/runs/49925789707), [laporan](testnet-verification.md) |
 | TGROW | Belum dideploy; dua otoritas permanen diperlukan | [Panduan](deploy-testnet.md#tgrow-deployment-terpisah) |
-| Browser wallet, frontend, auto-sign | Belum terverifikasi; integrasi masih diperlukan | [Arsitektur](architecture.md) |
+| Browser wallet dan frontend | SDK/Chromium fixture lulus; 69 dari 78 command World terhubung; belum diuji melalui wallet fisik | [CI 49973773988](https://github.com/ntfound-dev/Growhaven/actions/runs/49973773988) |
+| Auto-sign Stellar | Belum tersedia; tidak menggunakan sesi Gno | [Arsitektur](architecture.md) |
+| Vercel Production | Saat audit 17 Desember, masih `c78c8e1`, belum memuat integrasi Stellar terbaru | [Deployment](https://vercel.com/frendicahyow-1676s-projects/growhaven/4ruzX3wDVMPdrCDigtZEUh4ozBW3) |
 | Mainnet, audit eksternal, bridge | Belum disetujui atau dibuktikan | [Audit](../../../contracts/stellar/AUDIT.md) |
 
 ## Alamat kontrak
@@ -26,3 +28,13 @@ Network: Stellar Testnet. RPC: https://soroban-testnet.stellar.org. Passphrase: 
 | TGROW | Tidak ada ID aktif; jangan gunakan ID prediksi manifest | 36979 |
 
 [Transaksi deployment World](https://stellar.expert/explorer/testnet/tx/4a737d201b2e3d7dd7c34e64303def84cf4a20c70fd7781d16ea452dd1255d95). Manifest dan log publik tersedia di artefak `stellar-testnet-core-manifest` pada run deployment. Deployer core disposable tidak dipertahankan. Testnet reset/archival dapat mengubah ketersediaan state; verifikasi ulang RPC sebelum memakai alamat. Tidak ada redeployment otomatis. Gno Onyx V0.1.3 tetap terpisah.
+
+## Audit integrasi frontend (17 Desember 2026)
+
+Baseline `b2785a0`: empat CI yang terpicu lulus; baseline gameplay `d547807`: delapan workflow lulus, Browser umum cancelled pada batas 7 menit setelah PASS estate desktop. Batas job dinaikkan ke 10 menit; workflow Browser baru belum dibuktikan pada baseline audit. Tidak ada benchmark populasi yang dijalankan otomatis.
+
+- Katalog ABI: 69 command World tersedia, 9 sengaja dikunci. Ini bukti encoding dan cakupan UI, bukan 69 transaksi live sukses. Direct methods seperti transfer NFT dan expiry escrow belum memiliki jalur tulis UI. Read routes/parameter perlu smoke tambahan terhadap ABI deployment.
+- Empat profesi: starter, aksi produksi, panel fasilitas, HUD, avatar, analog, navigasi, interior dapur/workshop dan model apiary telah diimplementasikan. Belum ada parity lengkap rumah/gudang, perluasan lahan/hewan secara visual, animasi dua tangan, lampu/pagar/wardrobe visual, tutorial dan multiplayer Stellar. Apiary compact menampilkan enam hive; panel mencakup semua NFT.
+- Marketplace masih input ID/quote manual. Discovery/index, daftar transaksi, lifecycle delivery/barter/NFT, dan tes dua wallet diperlukan. Beberapa pilihan resep alat perlu diselaraskan dengan Rules; hammer/saw/anvil tidak terdapat dalam daftar equipment recipe aktual.
+- Wallet: simulasi, fee consent, verifikasi envelope, journal per akun/world dan receipt. Perbaikan audit menambahkan Web Locks lintas tab pada submit/receipt dan fail closed bila browser tidak mendukung; auth simulation yang hilang ditolak. CI perubahan ini masih perlu diverifikasi. NOT_FOUND berkepanjangan, ERROR sebelum ledger, archival, dan recovery setelah batas retensi masih terbuka. Tidak boleh menghapus journal atau mengirim ulang otomatis tanpa bukti definitif.
+- Release gate: Vercel harus memakai SHA yang telah diuji, cek build sebenarnya, uji Varial/HP/PC dan regresi Adena fisik. Gno dan Stellar harus tetap terisolasi. Jangan mengklaim frontend production aktif hanya dari GitHub Actions. TGROW, mainnet, dan audit keamanan eksternal belum selesai.

@@ -6,12 +6,14 @@ on:
       - 'contracts/stellar/**'
       - 'tools/tests/benchmarks/stellar/**'
       - 'packages/wallet/stellar/**'
+      - '!packages/wallet/stellar/**/*.md'
       - '.github/workflows/stellar.yml'
   pull_request:
     paths:
       - 'contracts/stellar/**'
       - 'tools/tests/benchmarks/stellar/**'
       - 'packages/wallet/stellar/**'
+      - '!packages/wallet/stellar/**/*.md'
       - '.github/workflows/stellar.yml'
 permissions:
   contents: read

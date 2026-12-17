@@ -100,7 +100,9 @@ jobs:
   estate-visual:
     name: estate-visual / ${{ matrix.shard }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    # Desktop evidence finished at 6m54s on run 49969667739, just before
+    # the job was cancelled. Allow cleanup/upload without changing test assertions.
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:

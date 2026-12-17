@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'packages/wallet/stellar/**'
+      - '!packages/wallet/stellar/**/*.md'
       - 'tools/tests/wallet/stellar-transport.test.mjs'
       - '.github/workflows/stellar-wallet-transport.yml'
   workflow_dispatch:

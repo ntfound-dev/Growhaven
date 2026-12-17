@@ -4,7 +4,9 @@ on:
     branches: [main]
     paths:
       - 'packages/wallet/**'
+      - '!packages/wallet/stellar/**'
       - 'tools/tests/wallet/**'
+      - '!tools/tests/wallet/stellar-*.mjs'
       - 'app/chain/adena.mjs'
       - 'app/chain/native-adena.mjs'
       - 'app/chain/character-v012.mjs'

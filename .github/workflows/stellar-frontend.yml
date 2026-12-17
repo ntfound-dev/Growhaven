@@ -14,6 +14,7 @@ on:
       - 'tools/tests/wallet/stellar-estate-view.mjs'
       - 'app/styles/stellar-entry.css'
       - 'packages/wallet/stellar/**'
+      - '!packages/wallet/stellar/**/*.md'
       - 'tools/script/frontend/build-frontend.mjs'
       - 'tools/tests/wallet/stellar-frontend.mjs'
       - '.github/workflows/stellar-frontend.yml'

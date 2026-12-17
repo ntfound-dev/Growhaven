@@ -1,0 +1,21 @@
+import * as sdk from '@stellar/stellar-sdk';
+import {isConnected,requestAccess,getAddress,getNetworkDetails,signTransaction} from '@stellar/varial-sdk';
+import {createStellarTransport} from './transport.mjs';
+import {STELLAR_TESTNET} from './networks.mjs';
+
+// Explicit provider boundary. No private keys, Gno session or injected arbitrary global.
+// The optional provider/server parameters are used by the browser acceptance fixture.
+export function createStellarBrowserWallet({provider={isConnected,requestAccess,getAddress,getNetworkDetails,signTransaction},server,storage=globalThis.localStorage}={}){
+  const wallet={
+    async requestAccess(){
+      const connected=await provider.isConnected();
+      if(connected?.error||connected?.isConnected!==true)throw Error('Open Growhaven in a Stellar-compatible wallet browser or install Varial');
+      return provider.requestAccess();
+    },
+    getAddress:()=>provider.getAddress(),
+    getNetworkDetails:()=>provider.getNetworkDetails(),
+    signTransaction:(xdr,options)=>provider.signTransaction(xdr,options)
+  };
+  return createStellarTransport({sdk,wallet,server,storage});
+}
+export {STELLAR_TESTNET};

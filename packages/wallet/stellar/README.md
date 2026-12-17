@@ -9,3 +9,7 @@ Tahap integrasi terpisah, belum dipasang pada AppKit/scene produksi. Testnet dep
 CI khusus menguji dengan SDK JS 17.5.0 di direktori sementara, bukan bundle Gno. Dependency produksi belum dipasang; transitive lockfile dan browser wallet acceptance diperlukan sebelum enable. Storage journal belum memiliki lock lintas tab atau recovery ketika receipt sudah di luar retention RPC. Jangan menghapus pending secara otomatis; periksa explorer. Read API hanya subset, mapping Player ke UI dan integrasi wallet/scene berikutnya. Tidak ada klaim bahwa frontend Stellar bisa dimainkan. Tidak ada perubahan Gno atau deployment.
 
 Lihat [dokumentasi Stellar](../../../docs/technical/stellar/README.md).
+
+## Browser acceptance
+
+Transport SDK regression [49941383174](https://github.com/ntfound-dev/Growhaven/actions/runs/49941383174) lulus 69 route aktif dan sembilan route diblokir. `browser-entry.mjs` menghubungkan transport dengan API Varial (sebelumnya Freighter), memakai SDK 7.0.0 dan Stellar SDK 17.5.0. Referensi: https://github.com/stellar/freighter-developer-docs/blob/main/extension/installation.md. Workflow browser terpisah membuat bundle dengan esbuild, Chromium desktop dan viewport mobile; provider serta RPC fixture, bukan physical wallet atau live signing. Belum masuk build produksi atau menu utama, belum ada auto-sign. Hasil CI browser belum terverifikasi saat penambahan ini.

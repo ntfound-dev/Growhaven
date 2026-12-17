@@ -80,3 +80,16 @@ Baseline f181470: Stellar Frontend and core CI passed; Wallet Transport failed o
 
 ### SDK v17 XDR follow-up
 474a68a: core, frontend, wallet browser, API, backend, Browser V0.1.3 lulus; transport gagal pada union getter v16. Migrasi penuh market ledger read dan fixture ke `type`, `value`, struct fields dan `ExtensionPoint.v0()` berdasarkan [SDK v17.5.0 migration guide](https://github.com/stellar/js-stellar-sdk/blob/v17.5.0/docs/migration/xdr-migration.md). Fixture round-trip XDR; tambahan read-only RPC smoke untuk counter order/NFT dan barter jika tersedia. Tidak menggunakan Friendbot atau transaksi. CI belum terverifikasi. Counter yang hilang tidak dianggap nol, dan scan bukan index historis.
+
+### Verifikasi RPC marketplace — 17 Desember 2026
+Commit `24d9bc2`, [Wallet Transport run 49996287176](https://github.com/ntfound-dev/Growhaven/actions/runs/49996287176), selesai sukses. SDK 17.5.0, 69 route aktif dan 9 dinonaktifkan; empat workflow Stellar (Transport, Browser Wallet, Frontend Integration, Smart Contract) lulus.
+
+| Data storage | Hasil read-only pada ledger 6293392 |
+|---|---|
+| MarketOrderCount | 1; record terbaca, tidak Open/Accepted |
+| AssetSequence | 21; scan 12 + 9 ID, tidak menemukan live AssetListing |
+| MarketBarterCount | Entry tidak tersedia; tidak diasumsikan nol |
+
+Tidak ada transaksi baru dalam smoke ini. Belum ada bukti listing NFT aktif atau barter aktif berhasil ditemukan melalui RPC live; fixture menguji jalur itu. Counter/entry yang hilang dapat berarti belum diinisialisasi atau terarsip. Metadata JSON yang dapat diekspor adalah representasi tampilan berdasarkan AssetInfo dan owner_of, bukan URI koleksi yang didaftarkan ke SEP-50. URI koleksi masih kosong; artwork tidak membuktikan pemilikan ataupun status idle. Tidak ada migrasi atau upgrade kontrak. Auto-sign tetap manual sampai smart-account policy tervalidasi.
+
+Vercel production deployment `dpl_HXKwar9a5tfxBt7NYfoPHmqyESfu` dimulai dengan SHA `24d9bc2d564f6e2c78157e1ab26da45445fbf56f`; status READY dan alias publik harus diperiksa terpisah. Chat tetap tidak aktif di production.

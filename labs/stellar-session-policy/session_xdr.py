@@ -66,11 +66,17 @@ def auth_digest(payload, rule):
 
 
 def signature_value(verifier, public, rule, signature):
+    # OZ's External signer is a Soroban Vec used as a map key. It is
+    # valid XDR, but Python's SCVal(Vec) is not hashable. Preserve the
+    # canonical one-entry map directly instead of converting to a dict.
+    signer_map = xdr.SCVal(
+        xdr.SCValType.SCV_MAP,
+        map=xdr.SCMap([xdr.SCMapEntry(signer_id(verifier, public),
+                                     scval.to_bytes(signature))]),
+    )
     return scval.to_map({
         scval.to_symbol("context_rule_ids"): rule_vector(rule),
-        scval.to_symbol("signers"): scval.to_map({
-            signer_id(verifier, public): scval.to_bytes(signature)
-        }),
+        scval.to_symbol("signers"): signer_map,
     })
 
 
@@ -95,8 +101,13 @@ def verify_session(entry, account, verifier, rule, public, latest):
         raise Denied("authorization ledger expired or too far ahead")
     try:
         fields = scval.from_map(c.signature)
-        signatures = scval.from_map(fields[scval.to_symbol("signers")])
-        signature = scval.from_bytes(signatures[signer_id(verifier, public)])
+        signatures = fields[scval.to_symbol("signers")]
+        if signatures.type != xdr.SCValType.SCV_MAP or signatures.map is None:
+            raise Denied("invalid signer map")
+        entries = signatures.map.sc_map
+        if len(entries) != 1 or entries[0].key != signer_id(verifier, public):
+            raise Denied("unexpected signer")
+        signature = scval.from_bytes(entries[0].val)
         if len(signature) != 64 or c.signature != signature_value(verifier, public, rule, signature):
             raise Denied("unexpected signature payload")
         preimage = build_authorization_preimage(entry, expires, NETWORK)

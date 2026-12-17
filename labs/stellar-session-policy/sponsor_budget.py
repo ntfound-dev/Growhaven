@@ -1,0 +1,127 @@
+"""Isolated sponsor budget journal. No wallet, signer, RPC or network access.
+
+All inputs MUST originate from a trusted envelope/authorization validator.
+Reserve the full maximum fee before signing. Never refund automatically:
+failed, pending and unknown submissions may still incur network fees.
+"""
+from contextlib import closing, contextmanager
+import re
+import sqlite3
+
+MAX_AMOUNT = 10**12  # Lab arithmetic bound, not a production fee recommendation.
+
+
+class Denied(ValueError):
+    pass
+
+
+def amount(value):
+    if type(value) is not int or not 0 < value <= MAX_AMOUNT:
+        raise Denied("invalid stroop amount")
+    return value
+
+
+def digest(value):
+    if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None:
+        raise Denied("expected canonical digest")
+    return value
+
+
+def timestamp(value):
+    if type(value) is not int or not 0 <= value <= 2**63 - 1:
+        raise Denied("invalid ledger timestamp")
+    return value
+
+
+class BudgetJournal:
+    def __init__(self, path, global_cap):
+        if str(path) in ("", ":memory:"):
+            raise Denied("persistent journal required")
+        self.path = path
+        global_cap = amount(global_cap)
+        with self._transaction() as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS budget (
+                id INTEGER PRIMARY KEY CHECK(id=1), cap INTEGER NOT NULL,
+                spent INTEGER NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS sessions (
+                id TEXT PRIMARY KEY, expires INTEGER NOT NULL,
+                tx_cap INTEGER NOT NULL, cap INTEGER NOT NULL,
+                spent INTEGER NOT NULL DEFAULT 0, revoked INTEGER NOT NULL DEFAULT 0)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS reservations (
+                intent TEXT PRIMARY KEY, envelope TEXT NOT NULL UNIQUE,
+                session TEXT NOT NULL REFERENCES sessions(id), fee INTEGER NOT NULL)""")
+            db.execute("INSERT OR IGNORE INTO budget VALUES (1, ?, 0)", (global_cap,))
+            if db.execute("SELECT cap FROM budget WHERE id=1").fetchone() != (global_cap,):
+                raise Denied("journal cap mismatch")
+
+    @contextmanager
+    def _transaction(self):
+        # A write lock covers all checks and mutations across threads/processes.
+        with closing(sqlite3.connect(self.path, timeout=10, isolation_level=None)) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("PRAGMA synchronous=FULL")
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                yield db
+                db.commit()
+            except BaseException:
+                db.rollback()
+                raise
+
+    def grant(self, session, expires, tx_cap, session_cap):
+        """Trusted caller only: after verifying owner-approved on-chain grant."""
+        digest(session)
+        timestamp(expires)
+        amount(tx_cap)
+        amount(session_cap)
+        if tx_cap > session_cap:
+            raise Denied("transaction cap exceeds session cap")
+        with self._transaction() as db:
+            if db.execute("SELECT 1 FROM sessions WHERE id=?", (session,)).fetchone():
+                raise Denied("session already recorded")
+            db.execute("INSERT INTO sessions(id,expires,tx_cap,cap) VALUES (?,?,?,?)",
+                       (session, expires, tx_cap, session_cap))
+
+    def revoke(self, session):
+        digest(session)
+        with self._transaction() as db:
+            if db.execute("UPDATE sessions SET revoked=1 WHERE id=?", (session,)).rowcount != 1:
+                raise Denied("unknown session")
+
+    def reserve(self, session, intent, envelope, max_fee, ledger_time):
+        """Return only for a NEW committed reservation; duplicates never reauthorize.
+
+        intent binds the verified authorization (including network and nonce).
+        envelope binds the exact transaction body including its maximum fee.
+        ledger_time is supplied by the trusted ledger reader, not the browser.
+        A caller must sign only that exact envelope after this method succeeds.
+        """
+        for value in (session, intent, envelope):
+            digest(value)
+        amount(max_fee)
+        timestamp(ledger_time)
+        with self._transaction() as db:
+            row = db.execute("SELECT expires,tx_cap,cap,spent,revoked FROM sessions WHERE id=?",
+                             (session,)).fetchone()
+            if row is None:
+                raise Denied("unknown session")
+            expires, tx_cap, cap, spent, revoked = row
+            if revoked or ledger_time >= expires:
+                raise Denied("inactive session")
+            if db.execute("SELECT 1 FROM reservations WHERE intent=? OR envelope=?",
+                          (intent, envelope)).fetchone():
+                raise Denied("duplicate authorization or envelope")
+            global_cap, global_spent = db.execute("SELECT cap,spent FROM budget WHERE id=1").fetchone()
+            if max_fee > tx_cap or max_fee > cap - spent or max_fee > global_cap - global_spent:
+                raise Denied("fee budget exhausted")
+            db.execute("INSERT INTO reservations VALUES (?,?,?,?)", (intent, envelope, session, max_fee))
+            db.execute("UPDATE sessions SET spent=spent+? WHERE id=?", (max_fee, session))
+            db.execute("UPDATE budget SET spent=spent+? WHERE id=1", (max_fee,))
+
+    def spent(self, session):
+        digest(session)
+        with self._transaction() as db:
+            row = db.execute("SELECT spent FROM sessions WHERE id=?", (session,)).fetchone()
+            if row is None:
+                raise Denied("unknown session")
+            return row[0]

@@ -25,6 +25,9 @@ jobs:
           fi
       - name: Policy unit tests
         run: cargo test --locked --workspace --manifest-path labs/stellar-session-policy/Cargo.toml
+      - name: Sponsor budget journal tests (no network)
+        working-directory: labs/stellar-session-policy
+        run: python3 -m unittest -v test_sponsor_budget
       - name: Install verified Stellar CLI 26
         run: |
           curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz

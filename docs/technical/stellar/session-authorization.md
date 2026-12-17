@@ -24,3 +24,7 @@ Evaluate OpenZeppelin Stellar Smart Accounts with pinned dependencies, an on-cha
 Test expiry boundaries, revocation, replay/nonces, illegal opcodes and arguments, nested calls, incorrect account/network, fee limits, exhausted quota, two tabs, timeouts, lost RPC responses and recovery. In the isolated lab, verify deployed code hash, actual grant, permitted and forbidden operations, expiry, revocation and real mobile/desktop wallets. Require independent audit before mainnet. Preserve Gno/Adena behavior.
 
 References: [Contract authorization](https://stellar.github.io/js-stellar-sdk/guides/07-contract-auth/), [OpenZeppelin signers and verifiers](https://docs.openzeppelin.com/stellar-contracts/accounts/signers-and-verifiers), [SEP-43](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0043.md).
+
+## Isolated implementation milestone
+
+The [policy lab](../../../labs/stellar-session-policy) pins stellar-accounts 0.7.3, including the delegated signer security fix (see [upstream releases](https://github.com/OpenZeppelin/stellar-contracts/releases)). It implements the OpenZeppelin Policy interface for a single World recovery opcode with exact actor and enum argument checks, timestamp expiry, operation quota and uninstall. It is not a complete smart account, does not enforce fees, and has no real signature or deployment evidence yet. CI compiles and unit-tests the isolated policy; the active release is unchanged.

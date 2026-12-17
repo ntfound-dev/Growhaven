@@ -1,0 +1,9 @@
+# Growhaven session policy lab
+
+Experimental, separate workspace. Not deployed, not wired to a wallet or the active World. Uses the OpenZeppelin Policy trait from stellar-accounts 0.7.3 and Soroban SDK 26.1.0. The 0.7.3 baseline includes a security fix for delegated signers; do not use earlier accounts releases. Review later advisories before deployment.
+
+The first grant allows only World execute(actor, 3073, [[Rest|Sleep|Drink]]) for the authorizing smart account. It binds the verified Testnet World address, one authenticated signer and rule ID, with ledger-time expiry (20/30/60 minutes), up to 60 approved operations, and uninstall revocation. This does not enforce network fee budgets or create an account. The OZ account must authenticate all contexts; no standalone policy is sufficient for authorization. Unit tests use mocked account authorization and are not evidence of real signatures. No existing G-account player or asset migration is supported. No frontend, mainnet or production changes. No deployable artifact is published by CI.
+
+Next: test through an actual OZ account and external verifier, implement owner-managed fresh grant/revoke, verify auth digest compatibility with pinned client, sponsor fee budgets, grant lifecycle and signed Testnet receipt. Never attach this policy to a session signer that can use a broader rule. Independent audit required.
+
+See [design](../../docs/technical/stellar/session-authorization.md) and [OpenZeppelin policies](https://docs.openzeppelin.com/stellar-contracts/accounts/policies).

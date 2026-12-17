@@ -71,4 +71,8 @@ Chat uses SEP-53 key proofs with Ed25519 StrKey checksum validation, a 180-secon
 
 ## Remaining release gates
 
-Physical Varial tests on mobile and desktop, physical Adena regression, two-account order delivery/barter/NFT settlement, active listing discovery against RPC, production presence acceptance, archival/recovery, permanent NFT metadata URI, smart-account session authorization, TGROW deployment and independent security review remain open. No mainnet release or bridge is implied. Population benchmarks remain manual.
+Physical Varial tests on mobile and desktop, physical Adena regression, physical-wallet order delivery/barter/NFT settlement, active listing discovery against RPC, production presence acceptance, archival/recovery, permanent NFT metadata URI, smart-account session authorization, TGROW deployment and independent security review remain open. No mainnet release or bridge is implied. Population benchmarks remain manual.
+
+## Extended trade verification
+
+[Run 50003819383](https://github.com/ntfound-dev/Growhaven/actions/runs/50003819383) passed 26 signed Testnet transactions and 83 assertions, including cross-account order delivery, barter and NFT settlement. Total fee 6.6201061 Testnet XLM. See [receipts](testnet-verification.md#extended-trade-acceptance-verified). Rejections were simulated; no physical wallets or redeployment. The isolated [session policy lab](../../../labs/stellar-session-policy) now implements a narrow recovery-only OZ Policy candidate. CI remains unverified at this commit. Auto-sign is still disabled.

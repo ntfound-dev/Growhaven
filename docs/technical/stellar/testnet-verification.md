@@ -40,6 +40,18 @@ The [stellar-testnet-smoke.yml](../../../.github/workflows/stellar-testnet-smoke
 
 The [December 17 Wallet Transport run 49996287176](https://github.com/ntfound-dev/Growhaven/actions/runs/49996287176) verified live persistent storage using SDK 17.5.0 at ledger 6293392. MarketOrderCount was 1 (record readable, no open/accepted order); AssetSequence was 21 (12 plus 9 IDs scanned, no live listing); MarketBarterCount was unavailable. Missing storage is not proof of zero. No new transactions were sent, and this does not add to the 19 signed receipts. See [current release status](current-status.md).
 
-## Extended trade acceptance (pending)
+## Extended trade acceptance (verified)
 
-A separate signed Testnet trade workflow reuses the verified core and disposable Friendbot accounts. It checks order delivery, escrow balances and inventory, barter exchange, NFT ownership and durability movement, listing quote validation and rejected replay simulations. Only one explicit request triggers the initial run; subsequent runs are manual. No core redeployment or mainnet transaction is authorized. The earlier 19 receipts remain the verified baseline until the new workflow reports actual receipts and completed assertions.
+A separate signed Testnet trade workflow reuses the verified core and disposable Friendbot accounts. It checks order delivery, escrow balances and inventory, barter exchange, NFT ownership and durability movement, listing quote validation and rejected replay simulations. Only one explicit request triggers the initial run; subsequent runs are manual. No core redeployment or mainnet transaction is authorized. Run [50003819383](https://github.com/ntfound-dev/Growhaven/actions/runs/50003819383) completed successfully at 07:50 UTC on December 17: 26 confirmed transactions, 83 assertions, ledgers 6294002–6294040. Total charged fee 66,201,061 stroops (6.6201061 Testnet XLM); the seven additional trade transactions cost 7,565,126 stroops (0.7565126 XLM). Rejected simulations were not submitted. This is a new independent four-account run, not a replacement for the historical 19 receipts.
+
+| Additional operation | Ledger | Charged fee (stroops) | Receipt |
+|---|---:|---:|---|
+| delivery order create | 6294032 | 848483 | [Tx](https://stellar.expert/explorer/testnet/tx/06eb9e98b82e2b2a99d60fee7b4893f0d4def3339519f884fe11897250d7f2b9) |
+| delivery order accept | 6294033 | 119949 | [Tx](https://stellar.expert/explorer/testnet/tx/9ab598c7d1f96533f3b4c2213f5b1fe1a45d9b4df2f7a1d4879c02182ce03e18) |
+| delivery order deliver | 6294035 | 3438849 | [Tx](https://stellar.expert/explorer/testnet/tx/7499a9f40f518b833bb34ff8ac46d0327e3340d57039113143ef40499d651bde) |
+| barter create | 6294037 | 1069639 | [Tx](https://stellar.expert/explorer/testnet/tx/a580c2802d70174f3cb512cceefd02ecab36f048bd1e6364094e996919299a39) |
+| barter accept | 6294038 | 909915 | [Tx](https://stellar.expert/explorer/testnet/tx/3be2fea6302d7bf1a780cd8f1c855622a7673281671794f2da061069baf3d271) |
+| NFT list | 6294039 | 827276 | [Tx](https://stellar.expert/explorer/testnet/tx/e9bcd7e0d92cee40d844b7368ce856a7e1aae9f65d3023b6ccc75ddc4bb15605) |
+| NFT buy | 6294040 | 351015 | [Tx](https://stellar.expert/explorer/testnet/tx/0e1cd2ffb3a437c3b4615c7789e0f29af66f5695229750b6eac535767cfb4f79) |
+
+Assertions confirmed atomic escrow and inventory settlement, barter exchange, canonical NFT ownership and durability transfer, rejection of unassigned/duplicate delivery, self/duplicate barter, wrong NFT price and duplicate purchase, and unchanged state after each rejected simulation. Physical browser wallets were not used.

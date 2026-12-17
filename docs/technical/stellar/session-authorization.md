@@ -32,3 +32,7 @@ The [policy lab](../../../labs/stellar-session-policy) pins stellar-accounts 0.7
 ### Account and verifier candidate
 
 Policy native tests passed 2/2 in run [50007379961](https://github.com/ntfound-dev/Growhaven/actions/runs/50007379961); WASM failed because spec shaking requires Stellar CLI. The lab now uses the verified CLI 26 and separate account/verifier crates. The account uses OpenZeppelin do_check_auth, an owner-only grant/revoke interface, a single active session rule and a pinned verifier/policy configuration. No generic rule or upgrade interface is exposed. New lifecycle tests are not yet verified. This remains a lab candidate, not a deployed or signed end-to-end integration. Fee budgets and actual authorization-entry signing remain release gates.
+
+### Signed native host milestone
+
+Run [50010818431](https://github.com/ntfound-dev/Growhaven/actions/runs/50010818431) passed three native tests. Policy WASM optimized to 11,822 bytes; the build failed the artifact check because the CLI selected only the root package. CI now builds each of the three packages explicitly. A new host test uses real Ed25519 signatures and XDR authorization entries with an ABI-compatible local probe at the pinned World address. It checks replay, wrong key, forbidden opcode, quota and revoked rule. Owner authorization is mocked for setup/revoke only. It is not a deployed World, physical-wallet or network test. Results are pending; production remains manual.

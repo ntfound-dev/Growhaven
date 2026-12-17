@@ -41,3 +41,109 @@ fn owner_rule_and_single_session_lifecycle() {
     assert!(client.grant(&next_key, &30, &5) > id);
     assert_eq!(client.rule(&0).context_type, ContextRuleType::Default);
 }
+
+// Native Soroban host test with real Ed25519 signatures and explicit XDR auth
+// entries. The probe implements the deployed execute ABI, not the actual World.
+// Digest construction follows OpenZeppelin stellar-contracts v0.7.3
+// packages/accounts/src/smart_account/test/auth_entries.rs (MIT).
+use ed25519_dalek::{Signer as DalekSigner, SigningKey};
+use soroban_sdk::{map, symbol_short, testutils::Ledger, TryFromVal,
+    xdr::{Hash as XdrHash, HashIdPreimage, HashIdPreimageSorobanAuthorization,
+        InvokeContractArgs, Limits, ScVal, SorobanAddressCredentials,
+        SorobanAuthorizationEntry, SorobanAuthorizedFunction,
+        SorobanAuthorizedInvocation, SorobanCredentials, ToXdr, VecM, WriteXdr}};
+
+#[contract]
+struct WorldProbe;
+#[contractimpl]
+impl WorldProbe {
+    pub fn execute(e: Env, actor: Address, _opcode: u32, _args: Vec<Val>) {
+        actor.require_auth();
+        let count: u32 = e.storage().instance().get(&symbol_short!("count")).unwrap_or(0);
+        e.storage().instance().set(&symbol_short!("count"), &(count + 1));
+    }
+    pub fn count(e: Env) -> u32 {
+        e.storage().instance().get(&symbol_short!("count")).unwrap_or(0)
+    }
+}
+
+fn to_scval<T: IntoVal<Env, Val>>(e: &Env, value: T) -> ScVal {
+    ScVal::try_from_val(e, &value.into_val(e)).unwrap()
+}
+
+fn signed_entry(e: &Env, account: &Address, target: &Address, signer: &Signer,
+    key: &SigningKey, rule: u32, nonce: i64, opcode: u32, args: &Vec<Val>) -> SorobanAuthorizationEntry {
+    let invocation = SorobanAuthorizedInvocation {
+        function: SorobanAuthorizedFunction::ContractFn(InvokeContractArgs {
+            contract_address: target.into(),
+            function_name: "execute".try_into().unwrap(),
+            args: std::vec![to_scval(e, account.clone()), to_scval(e, opcode),
+                to_scval(e, args.clone())].try_into().unwrap(),
+        }),
+        sub_invocations: VecM::default(),
+    };
+    let expiration = e.ledger().sequence() + 100;
+    let preimage = HashIdPreimage::SorobanAuthorization(HashIdPreimageSorobanAuthorization {
+        network_id: XdrHash(e.ledger().get().network_id),
+        nonce, signature_expiration_ledger: expiration, invocation: invocation.clone(),
+    });
+    let payload = e.crypto().sha256(&Bytes::from_slice(e, &preimage.to_xdr(Limits::none()).unwrap())).to_bytes();
+    let mut digest: Bytes = payload.into();
+    digest.append(&vec![e, rule].to_xdr(e));
+    let signature = key.sign(&e.crypto().sha256(&digest).to_bytes().to_array());
+    let auth = AuthPayload { signers: map![e, (signer.clone(), Bytes::from_array(e, &signature.to_bytes()))],
+        context_rule_ids: vec![e, rule] };
+    SorobanAuthorizationEntry {
+        credentials: SorobanCredentials::Address(SorobanAddressCredentials {
+            address: account.into(), nonce, signature_expiration_ledger: expiration,
+            signature: to_scval(e, auth),
+        }),
+        root_invocation: invocation,
+    }
+}
+
+#[test]
+fn signed_session_host_integration() {
+    let e = Env::default();
+    e.ledger().with_mut(|l| { l.timestamp = 100; l.sequence_number = 10; });
+    // Owner authorization is mocked only during setup and revocation.
+    e.mock_all_auths();
+    let owner = Address::generate(&e);
+    let policy = e.register(SessionPolicy, ());
+    let verifier = e.register(SessionVerifier, ());
+    let account = e.register(SessionAccount, (owner, policy, verifier.clone()));
+    let client = SessionAccountClient::new(&e, &account);
+    let target = Address::from_string(&String::from_str(&e, WORLD));
+    e.register_at(&target, WorldProbe, ());
+    let probe = WorldProbeClient::new(&e, &target);
+    // Deterministic test-only key; never used on a public network.
+    let key = SigningKey::from_bytes(&[17;32]);
+    let bad_key = SigningKey::from_bytes(&[19;32]);
+    let public = BytesN::from_array(&e, key.verifying_key().as_bytes());
+    let signer = Signer::External(verifier, Bytes::from(public.clone()));
+    let rule = client.grant(&public, &20, &2);
+    let variant: Vec<Val> = vec![&e, symbol_short!("Rest").into_val(&e)];
+    let args: Vec<Val> = vec![&e, variant.into_val(&e)];
+    let entry = signed_entry(&e, &account, &target, &signer, &key, rule, 1, 3073, &args);
+    // set_auths replaces mock-all mode: actual host signature verification.
+    e.set_auths(&[entry.clone()]);
+    probe.execute(&account, &3073, &args);
+    assert_eq!(probe.count(), 1);
+    e.set_auths(&[entry]);
+    assert!(probe.try_execute(&account, &3073, &args).is_err());
+    e.set_auths(&[signed_entry(&e, &account, &target, &signer, &bad_key, rule, 2, 3073, &args)]);
+    assert!(probe.try_execute(&account, &3073, &args).is_err());
+    e.set_auths(&[signed_entry(&e, &account, &target, &signer, &key, rule, 3, 513, &args)]);
+    assert!(probe.try_execute(&account, &513, &args).is_err());
+    assert_eq!(probe.count(), 1);
+    e.set_auths(&[signed_entry(&e, &account, &target, &signer, &key, rule, 4, 3073, &args)]);
+    probe.execute(&account, &3073, &args);
+    assert_eq!(probe.count(), 2);
+    e.set_auths(&[signed_entry(&e, &account, &target, &signer, &key, rule, 5, 3073, &args)]);
+    assert!(probe.try_execute(&account, &3073, &args).is_err());
+    e.mock_all_auths();
+    client.end_session();
+    e.set_auths(&[signed_entry(&e, &account, &target, &signer, &key, rule, 6, 3073, &args)]);
+    assert!(probe.try_execute(&account, &3073, &args).is_err());
+    assert_eq!(probe.count(), 2);
+}

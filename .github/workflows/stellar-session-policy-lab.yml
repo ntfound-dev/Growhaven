@@ -36,7 +36,9 @@ jobs:
         working-directory: labs/stellar-session-policy
         run: |
           stellar --version
-          stellar contract build --locked --optimize
+          for package in growhaven-session-policy-lab growhaven-session-account-lab growhaven-session-verifier-lab; do
+            stellar contract build --locked --optimize --package "$package"
+          done
           python3 - <<'PY'
           from pathlib import Path
           for name in ("growhaven_session_policy_lab", "growhaven_session_account_lab", "growhaven_session_verifier_lab"):

@@ -4,19 +4,10 @@ import {STELLAR_TESTNET as network} from './networks.mjs';
 import {encodeCommand,encodeRead} from './codec.mjs';
 import {normalizeStellarResult} from './routes.mjs';
 
-const PENDING='growhaven:stellar:testnet:';
+import {ownerJournalKey,readOwnerJournal,positiveInteger,expiredWithoutInclusion} from './owner-journal.mjs';
+export {expiredWithoutInclusion} from './owner-journal.mjs';
 const fail=message=>{throw new Error(message);};
-// SDK v17 returns Uint8Array rather than Node Buffer; works in browser too.
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
-const positiveInteger=v=>{if(typeof v!=='number'&&typeof v!=='string')return null;if(typeof v==='string'&&!/^[0-9]+$/.test(v))return null;const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:null;};
-// NOT_FOUND alone is never proof of failure. Release only if the trusted RPC
-// retains the entire possible inclusion interval AND ledger time passed expiry.
-// Legacy journals and incomplete/archived history remain blocked for review.
-export function expiredWithoutInclusion(record,response){
- if(response?.status!=='NOT_FOUND'||response.txHash!==record.hash)return false;
- const start=positiveInteger(record.simulatedLedger),end=positiveInteger(record.maxTime),oldest=positiveInteger(response.oldestLedger),latest=positiveInteger(response.latestLedger),closed=positiveInteger(response.latestLedgerCloseTime);
- return start!==null&&end!==null&&oldest!==null&&latest!==null&&closed!==null&&oldest<=start&&start<=latest&&oldest<=latest&&closed>end;
-}
 
 // An explicit SEP-43-compatible provider is supplied by the integration layer.
 // No private key, auto-sign, fee bump, third-party auth, or implicit network switch.
@@ -24,15 +15,8 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
   if(!sdk||!wallet||!storage)fail('Stellar transport dependencies unavailable');
   const rpc=server??new sdk.rpc.Server(network.rpcUrl);
   let account=null,busy=false;
-  const key=address=>PENDING+network.contracts.world+':'+address;
-  function pending(address){
-    const raw=storage.getItem(key(address));
-    if(!raw)return null;
-    const item=JSON.parse(raw);
-    if(!/^[a-f0-9]{64}$/.test(item.hash)||item.account!==address||item.world!==network.contracts.world)
-      fail('Invalid Stellar pending transaction journal');
-    return item;
-  }
+  const key=ownerJournalKey;
+  function pending(address){return readOwnerJournal(storage,address)?.record??null;}
   async function identity(){
     const [a,n,r]=await Promise.all([wallet.getAddress(),wallet.getNetworkDetails(),rpc.getNetwork()]);
     if(a?.error||n?.error||!sdk.StrKey.isValidEd25519PublicKey(a?.address??'')||
@@ -165,6 +149,7 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
     receipt:()=>run(()=>withJournalLock(async()=>{
       const a=account;await check(a);
       const item=pending(a);if(!item)fail('No pending Stellar transaction');
+      if(item.kind==='session')fail('Resolve the previous auto-sign transaction in the session panel');
       const response=await rpc.getTransaction(item.hash);
       if(response.txHash!==item.hash)fail('Unexpected transaction receipt');
       if(!['SUCCESS','FAILED','NOT_FOUND'].includes(response.status))fail('Unknown transaction status');

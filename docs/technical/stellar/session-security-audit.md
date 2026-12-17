@@ -30,3 +30,7 @@ The reviewed account requires owner authorization for grant and revoke, exposes 
 ## Decision
 
 NO-GO for production or enabling auto-sign for existing Stellar players. Continue isolated Testnet trials only. Resolve AS-01 and AS-02 first, then AS-03 through AS-06; complete AS-07 before release. The findings are static review observations and coverage gaps, not evidence that funds have been lost or authorization bypassed. No implementation changes in this audit-only revision. Gno/Adena and World contracts remain unchanged.
+
+## Remediation batch 1 (candidate)
+
+AS-01: manual transport and owner lifecycle now use a single owner/world journal and the existing shared browser lock. New session writes reserve the same slot as manual writes. Legacy per-C-account records are discovered and preserved until their owning lifecycle resolves them; ambiguous multiple records fail closed. Manual receipt handling cannot accidentally clear a session transaction. AS-02 (owner portion): persist simulation ledger and envelope max time, and reuse the established bounded non-inclusion predicate before clearing a NOT_FOUND transaction. Legacy records without inclusion bounds stay pending. Tests cover manual versus session, different C-accounts, legacy recovery, incomplete history and definitive expiry. CI pending. Sponsor UNKNOWN/NOT_FOUND reconciliation remains open; the shared journal is origin-local, not cross-device. No permission expansion or production activation.

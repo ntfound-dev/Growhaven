@@ -1,6 +1,7 @@
 import {STELLAR_TESTNET as network} from './networks.mjs';
 import {createVerifiedGrantReader} from './session-grant-reader.mjs';
 import {createRecoverySession} from './session-signer.mjs';
+import {ownerJournalKey,readOwnerJournal,positiveInteger,expiredWithoutInclusion} from './owner-journal.mjs';
 
 // Isolated owner lifecycle for an already deployed, reviewed C-account.
 // No automatic account creation, migration, sponsor or production export.
@@ -14,20 +15,15 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
   const rpc=server??new sdk.rpc.Server(network.rpcUrl);
   const reader=createVerifiedGrantReader({sdk,wallet,policy,server:rpc});
   const identity={owner,account,verifier};
-  // Coordinate with existing manual wallet requests during this operation.
-  // A future unified transport must also check this separate pending journal.
-  const manualKey='growhaven:stellar:testnet:'+network.contracts.world+':'+owner;
-  const journalKey=manualKey+':session:'+account;
+  const manualKey=ownerJournalKey(owner);
   let session=null,busy=false,revision=0;
   const stop=()=>{revision++;session?.stop();session=null;};
-  function pending(){
-    const raw=storage.getItem(journalKey);
-    if(!raw)return null;
-    const p=JSON.parse(raw);
-    if(!/^[a-f0-9]{64}$/.test(p.hash)||p.owner!==owner||p.account!==account||
-       !['grant','end_session'].includes(p.method))fail('Invalid owner session journal');
-    return p;
+  const anyPending=()=>readOwnerJournal(storage,owner,account);
+  function ownPending(){
+    const row=anyPending();
+    return row?.record.kind==='session'&&row.record.account===account?row:null;
   }
+  function pending(){return ownPending()?.record??null;}
   async function exclusive(fn){
     if(busy)fail('Owner session request in progress');
     busy=true;
@@ -44,7 +40,7 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
   async function submit(method,params,initial,{confirm,maxFeeStroops}){
     const token=revision;
     const checkRevision=()=>{if(token!==revision)fail('Session request stopped');};
-    if(pending()||storage.getItem(manualKey))fail('Resolve previous wallet transaction first');
+    if(anyPending())fail('Resolve previous wallet transaction first');
     if(typeof confirm!=='function'||typeof maxFeeStroops!=='bigint'||maxFeeStroops<=0n)
       fail('Explicit fee limit and approval required');
     const source=await rpc.getAccount(owner);
@@ -72,12 +68,13 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
     if(!(envelope instanceof sdk.Transaction)||hex(envelope.hash())!==hash||envelope.source!==owner||
        !envelope.signatures.some(s=>sdk.Keypair.fromPublicKey(owner).verify(prepared.hash(),s.signature)))
       fail('Wallet returned a different or unsigned transaction');
-    if((await reader.inspectAccount(identity)).rule!==initial.rule||pending()||storage.getItem(manualKey))
+    if((await reader.inspectAccount(identity)).rule!==initial.rule||anyPending())
       fail('Wallet or active rule changed');
     checkRevision();
-    const row={method,hash,owner,account,rule:initial.rule};
+    const row={kind:'session',world:network.contracts.world,method,hash,owner,account,rule:initial.rule,
+      simulatedLedger:positiveInteger(sim.latestLedger),maxTime:positiveInteger(prepared.timeBounds?.maxTime)};
     // Persist before broadcast. Never resubmit after an uncertain response.
-    storage.setItem(journalKey,JSON.stringify(row));
+    storage.setItem(manualKey,JSON.stringify(row));
     const response=await rpc.sendTransaction(envelope);
     if(response.hash!==hash)fail('Unexpected submission hash; resolve receipt');
     return Object.freeze({...row,status:response.status});
@@ -103,7 +100,7 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
     }),
     status:()=>session?.status()??Object.freeze({phase:'stopped'}),
     signRecovery:(entry,action)=>exclusive(async()=>{
-      if(!session||session.status().phase!=='active'||pending()||storage.getItem(manualKey))
+      if(!session||session.status().phase!=='active'||anyPending())
         fail('Verified session unavailable');
       const current=session,token=revision;
       const signed=await current.signRecovery(entry,action);
@@ -113,7 +110,7 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
     start:(minutes,maxOperations,options={})=>exclusive(async()=>{
       if(![20,30,60].includes(minutes)||!Number.isSafeInteger(maxOperations)||maxOperations<1||maxOperations>60)
         fail('Invalid session limits');
-      if(session||pending()||storage.getItem(manualKey))fail('Resolve existing session or transaction first');
+      if(session||anyPending())fail('Resolve existing session or transaction first');
       const token=revision;
       const initial=await reader.inspectAccount(identity);
       if(token!==revision)fail('Session request stopped');
@@ -129,7 +126,7 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
       // Stop local signing immediately, even if the wallet rejects revocation.
       stop();
       return exclusive(async()=>{
-        if(pending()||storage.getItem(manualKey))fail('Resolve previous wallet transaction first');
+        if(anyPending())fail('Resolve previous wallet transaction first');
         const initial=await reader.inspectAccount(identity);
         if(initial.rule===null)return Object.freeze({status:'NO_ACTIVE_GRANT'});
         return submit('end_session',[],initial,options);
@@ -137,32 +134,38 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
     },
     stop,
     receipt:()=>exclusive(async()=>{
-      const row=pending();if(!row)fail('No pending owner transaction');
+      const slot=ownPending();if(!slot)fail('No pending owner transaction');
+      const row=slot.record;
       await ownerCheck();
       if((await rpc.getNetwork()).passphrase!==network.networkPassphrase)fail('Wrong RPC network');
       const r=await rpc.getTransaction(row.hash);
       if(r.txHash!==row.hash||!['SUCCESS','FAILED','NOT_FOUND'].includes(r.status))fail('Unexpected receipt');
-      if(r.status==='NOT_FOUND')return Object.freeze({...row,status:'pending'});
+      if(r.status==='NOT_FOUND'){
+        if(!expiredWithoutInclusion(row,r))return Object.freeze({...row,status:'pending'});
+        await ownerCheck();
+        stop();storage.removeItem(slot.key);
+        return Object.freeze({...row,status:'EXPIRED'});
+      }
       await ownerCheck();
       if(r.status==='FAILED'){
-        stop();storage.removeItem(journalKey);
+        stop();storage.removeItem(slot.key);
         return Object.freeze({...row,status:'FAILED'});
       }
       // A confirmed receipt is not alone proof that an active grant is usable.
       // Leave the journal intact if the RPC verification itself fails.
       if(row.method==='end_session'){
         if((await reader.inspectAccount(identity)).rule!==null)fail('Revocation state not confirmed');
-        storage.removeItem(journalKey);
+        storage.removeItem(slot.key);
         return Object.freeze({...row,status:'REVOKED'});
       }
       if(!session){
-        storage.removeItem(journalKey);
+        storage.removeItem(slot.key);
         return Object.freeze({...row,status:'REQUIRES_REVOKE'});
       }
       const current=session;
       try{await current.activate();}catch(e){stop();throw e;}
       if(session!==current)fail('Session request stopped');
-      storage.removeItem(journalKey);
+      storage.removeItem(slot.key);
       return Object.freeze({...row,status:'ACTIVE',...session.status()});
     })
   });

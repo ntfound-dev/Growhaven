@@ -38,9 +38,9 @@ const instance=(kind,storage=[])=>v.scvContractInstance(new x.ScContractInstance
  executable:x.ContractExecutable.contractExecutableWasm(new x.Hash(Uint8Array.from(SESSION_CODE_HASHES[kind].match(/../g),s=>parseInt(s,16)))),storage
 }));
 function fixture(){
- const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+ const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k),get length(){return memory.size;},key:i=>[...memory.keys()][i]??null};
  const state={active:false,publicKey:null,minutes:20,remaining:2,mode:'ok',sends:0,prompts:0,receipt:'NOT_FOUND',submitted:null};
- const wallet={getAddress:async()=>({address:g}),getNetworkDetails:async()=>({networkPassphrase:network.networkPassphrase}),
+ const wallet={requestAccess:async()=>({address:g}),getAddress:async()=>({address:g}),getNetworkDetails:async()=>({networkPassphrase:network.networkPassphrase}),
   signTransaction:async encoded=>{state.prompts++;const tx=sdk.TransactionBuilder.fromXdr(encoded,network.networkPassphrase);
    if(state.mode!=='unsigned')tx.sign(signer);
    return {signedTxXdr:tx.toXdr(),signerAddress:g};}};
@@ -109,3 +109,41 @@ for(const [options,mode,pattern] of [[{...approve,confirm:async()=>false},'ok',/
  assert.equal(state.prompts,0);assert.equal(state.sends,0);
 }
 console.log('Stellar signed owner lifecycle fixture passed');
+
+const {createStellarTransport}=await import('../../../packages/wallet/stellar/transport.mjs');
+const {ownerJournalKey}=await import('../../../packages/wallet/stellar/owner-journal.mjs');
+{
+ const {life,state,deps,memory}=fixture();
+ const manual=createStellarTransport(deps);await manual.connect();
+ await life.start(20,2,approve);
+ assert.equal(manual.pending().kind,'session');assert.equal(memory.size,1);
+ await assert.rejects(manual.submit('start_profession',['Farmer'],approve),/previous/);
+ await assert.rejects(manual.receipt(),/session panel/);
+ const second=createSessionOwnerLifecycle({...deps,account:c(4)});
+ await assert.rejects(second.start(20,2,approve),/previous|existing/);
+ await assert.rejects(second.end(approve),/previous/);
+ const row=life.pending();
+ assert.ok(row.maxTime>0);assert.equal(row.simulatedLedger,100);
+ deps.server.getTransaction=async hash=>({txHash:hash,status:'NOT_FOUND',oldestLedger:101,latestLedger:200,latestLedgerCloseTime:row.maxTime+1});
+ assert.equal((await life.receipt()).status,'pending');
+ assert.ok(manual.pending());
+ deps.server.getTransaction=async hash=>({txHash:hash,status:'NOT_FOUND',oldestLedger:100,latestLedger:200,latestLedgerCloseTime:row.maxTime+1});
+ assert.equal((await life.receipt()).status,'EXPIRED');
+ assert.equal(manual.pending(),null);assert.equal(life.status().phase,'stopped');assert.equal(state.sends,1);
+}
+{
+ const {deps,memory,life}=fixture();
+ const key=ownerJournalKey(deps.owner);
+ memory.set(key+':session:'+account,JSON.stringify({method:'grant',hash:'a'.repeat(64),owner:deps.owner,account,rule:null}));
+ const manual=createStellarTransport(deps);await manual.connect();
+ assert.equal(manual.pending().kind,'session');
+ await assert.rejects(manual.submit('start_profession',['Farmer'],approve),/previous/);
+ assert.equal((await life.receipt()).status,'pending');
+ deps.server.getTransaction=async hash=>({txHash:hash,status:'FAILED'});
+ assert.equal((await life.receipt()).status,'FAILED');
+ assert.equal(memory.size,0);
+ memory.set(key,JSON.stringify({hash:'b'.repeat(64),account:deps.owner,world:network.contracts.world,operation:'start_profession'}));
+ await assert.rejects(life.start(20,2,approve),/previous|existing/);
+ assert.equal(memory.size,1);
+}
+console.log('Unified owner journal and bounded expiry checks passed');

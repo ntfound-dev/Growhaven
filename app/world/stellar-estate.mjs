@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {createSceneMeshes,createGableRoof} from './scene-meshes.mjs';
+import {attachCosmeticRig} from '../player/cosmetic-rig-v015.mjs';
 import {buildFarmAvatarRig} from '../player/farm-avatar-rig.mjs';
 import {avatarStyle} from '../player/player-avatar.mjs';
 import {stick} from '../ui/controls.mjs';
@@ -21,7 +22,7 @@ import {buildStellarInterior,buildStellarBarn,buildStellarApiary} from './stella
 import {mountStellarEstateHud} from '../ui/stellar-estate-hud.mjs';
 // Small real-time Stellar estate. It shares Growhaven's avatar and mesh builders,
 // but never initializes Gno's game loop, presence or wallet.
-export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()=>{}}){
+export function mountStellarEstate(root,{role,gender,player,cosmetics=null,onFacility,onLost=()=>{}}){
  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene();scene.background=new T.Color(0x9ab5c8);const hemisphere=new T.HemisphereLight(0xffe7c0,0x68765d,2.5);scene.add(hemisphere);const sun=new T.DirectionalLight(0xffe3bd,2);sun.position.set(8,15,5);scene.add(sun);
  const camera=new T.PerspectiveCamera(45,1,.1,100),{box,ball,mesh,mat}=createSceneMeshes(T),roof=createGableRoof(T,mesh);
@@ -79,6 +80,11 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
   }
  }
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,-20);const rig=buildFarmAvatarRig({T,player:avatar,avatar:avatarStyle(gender),box,ball,mesh,mat});
+ // The cosmetic renderer disposes its own adornments. Use private geometry
+ // for those boxes, not the shared primitive cache used by buildings.
+ const outfit=attachCosmeticRig(T,{body:rig.body,parts:rig.cosmeticParts,box:(p,x,y,z,w,h,d,c)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z),mesh});
+ function setCosmetics(portfolio){outfit.apply(portfolio??{created:false,items:[]});root.dataset.cosmetics=portfolio?portfolio.items.filter(i=>i.equipped).map(i=>i.kind).join(','):'unavailable';}
+ setCosmetics(cosmetics);
  const workMotion=buildStellarWorkMotion({T,rig:{...rig,facing:avatar},box,ball,mesh});
  renderer.domElement.tabIndex=0;root.prepend(renderer.domElement);
  const joystick=root.querySelector('[data-stick]'),knob=joystick.querySelector('span'),interact=root.querySelector('[data-interact]'),hint=root.querySelector('[data-near]');
@@ -114,5 +120,5 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
   renderer.render(scene,camera);root.dataset.scene='ready';
  }
  const contextLost=e=>{e.preventDefault();onLost();};renderer.domElement.addEventListener('webglcontextlost',contextLost);frame=requestAnimationFrame(tick);
- return {setPlayer,confirmAction,dispose(){if(closed)return;closed=true;hud.dispose();renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
+ return {setPlayer,setCosmetics,confirmAction,dispose(){if(closed)return;closed=true;hud.dispose();outfit.destroy();renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
 }

@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 // Only the wallet/RPC boundary is replaced. Use the actual built page and controller.
 const fixture=`
 export function createStellarBrowserWallet(){
- let account=null,p=null,pending=null,mutation=null;
+ let account=null,p=null,pending=null,mutation=null,wardrobe={items:{31:'founderJacket',32:'founderBadge'},equipped:{2:31},pack_mask:0};
  const actor='G'+'A'.repeat(55);
  return {account:()=>account,pending:()=>pending,connect:async()=>account=actor,disconnect:()=>{account=null;},
  discoverTrades:async()=>({records:[{id:4,buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false}],startLedger:280,latestLedger:1000,truncated:false,skipped:0}),
- read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
+ read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;if(op==='wardrobe')return wardrobe;if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
  submit:async(op,args,{confirm,maxFeeStroops})=>{
    if(pending)throw Error('Previous pending');
    if(maxFeeStroops!==50000000n)throw Error('Wrong fee cap');
@@ -21,7 +21,9 @@ export function createStellarBrowserWallet(){
    if(window.holdReceipt){window.holdReceipt=false;return {...pending,status:'pending'};}
    const {op,args}=mutation;
    if(op==='create_character')p={username:args[0],gender:[args[1]],role:['Unselected'],starter:['Unclaimed'],coin:0,inventory:{}};
-   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,accepted_orders:0,property_nft:7,warehouse:24,order_reserved:2,barter_locked:1,tool_nfts:{},inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{},animal_nfts:args[0]==='Rancher'?{0:11,1:12}:{},apiary:args[0]==='Rancher'?{water:4,hives:{15:21,17:0},colonies:{21:{hive:15,health:100,population:1000,hunger:20,thirst:20,ready:0},22:{hive:0,ready:0}}}:{}};
+   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,accepted_orders:0,property_nft:7,character_nft:6,warehouse:24,order_reserved:2,barter_locked:1,tool_nfts:{},inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{},animal_nfts:args[0]==='Rancher'?{0:11,1:12}:{},apiary:args[0]==='Rancher'?{water:4,hives:{15:21,17:0},colonies:{21:{hive:15,health:100,population:1000,hunger:20,thirst:20,ready:0},22:{hive:0,ready:0}}}:{}};
+   else if(op==='unequip_cosmetic'){delete wardrobe.equipped[args[0]];}
+   else if(op==='equip_cosmetic'){wardrobe.equipped[args[0]===31?2:5]=args[0];}
    else if(op==='crop_action')p={...p,inventory:{seed:5},crop:['Active',{item:'wheat',started:Math.floor(Date.now()/1000),ready:Math.floor(Date.now()/1000)+45,watered:false}]};
    else if(op==='animal_action'||op==='start_job')p={...p,inventory:{...p.inventory,testStock:1}};
    else throw Error('Unexpected mutation '+op);
@@ -79,6 +81,7 @@ try{
     await page.locator('.estate-navigation summary').click();
     if(role==='Rancher')assert.equal(await page.locator('#stellar-estate').getAttribute('data-animals'),'2');
     const models=await page.locator('#stellar-estate').getAttribute('data-models');
+    assert.equal(await page.locator('#stellar-estate').getAttribute('data-cosmetics'),'founderJacket');
     assert.match(models,/home/);assert.match(models,/warehouse/);assert.equal(await page.locator('#stellar-estate').getAttribute('data-warehouse-used'),'6');assert.equal(await page.locator('#stellar-estate').getAttribute('data-warehouse-reserved'),'3');
     if(role==='Rancher'){assert.match(models,/barn/);assert.match(models,/apiary/);assert.equal(await page.locator('#stellar-estate').getAttribute('data-hives'),'2');assert.equal(await page.locator('#stellar-estate').getAttribute('data-colonies'),'2');}if(role==='Chef')assert.match(models,/cafe/);if(role==='Craftsman')assert.match(models,/workshop/);
     const before=Number(await page.locator('#stellar-estate').getAttribute('data-position-z'));
@@ -94,6 +97,17 @@ try{
     await move('d',()=>Number(document.getElementById('stellar-estate').dataset.positionX)>-.2);
     assert.equal(await page.locator('#stellar-estate').getAttribute('data-room'),'');
     console.log('PASS Farmer walked through home door and exited');
+   }
+   if(viewport.width===1280&&role==='Farmer'){
+    await page.locator('#stellar-wardrobe summary').click();
+    await page.locator('#stellar-wardrobe').getByRole('button',{name:'Unequip',exact:true}).click();
+    await page.locator('#stellar-confirm button[value=approve]').click();
+    await page.waitForFunction(()=>document.getElementById('stellar-estate').dataset.cosmetics==='');
+    await page.locator('#stellar-wardrobe').getByRole('button',{name:'Equip',exact:true}).click();
+    await page.locator('#stellar-confirm button[value=approve]').click();
+    await page.waitForFunction(()=>document.getElementById('stellar-estate').dataset.cosmetics==='founderJacket');
+    await page.locator('#stellar-wardrobe summary').click();
+    console.log('PASS confirmed cosmetic equip and unequip updates live avatar');
    }
    await page.locator('[data-facility=warehouse]').click();
    assert.match(await page.locator('.apiary-overview').textContent(),/6 stored \+ 3 reserved \/ 24 capacity/);

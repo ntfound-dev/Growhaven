@@ -50,3 +50,6 @@ Baseline a8c09a5: delapan workflow lulus, Browser umum cancelled. Rumah dan guda
 
 ### Discovery marketplace
 Order/barter recent discovery memakai event `market_changed` dari Commerce yang dipin. Maksimal 720 ledger terakhir, tiga halaman (50 event/halaman), 12 record dibaca ulang, deduplikasi dan scope contract/topic. Data event tidak dipakai untuk menetapkan saldo/fee/harga; record terminal dikeluarkan, setiap aksi tetap disimulasikan. Bukan index global. NFT listing tidak memancarkan event listing khusus pada deployment ini; lookup ID tetap tersedia, index durable dan historical NFT belum selesai. Tes transport menggunakan ScVal fixture, bukan bukti RPC live. Dokumentasi: https://stellar.github.io/js-stellar-sdk/reference/network-rpc/ .
+
+### Wardrobe Stellar
+Wardrobe memakai read World::wardrobe yang dipisahkan dari Player, diproyeksikan ke enam slot Rules, hanya NFT yang ada dalam map kepemilikan dan equipped valid. UI equip/unequip/reset melalui transport yang sama; avatar memakai shared cosmetic rig setelah refresh receipt. Tidak ada mint, NFT palsu, local ownership, atau pembelian TGROW. Metadata artwork on-chain belum tersedia (URI collection kosong); tampilan 3D lokal bukan bukti metadata. Tes fixture mencakup equip/unequip dan invalid wardrobe. CI patch ini belum diverifikasi saat commit.

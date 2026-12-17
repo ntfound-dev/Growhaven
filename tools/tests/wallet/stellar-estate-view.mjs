@@ -60,3 +60,10 @@ assert.equal(storage.used,10);assert.equal(storage.reserved,3);assert.equal(stor
 assert.equal(shelfQuantity(storage.stock,'seeds'),4);assert.equal(shelfQuantity(storage.stock,'pepper'),2);assert.equal(shelfQuantity(storage.stock,'pepperSeeds'),1);assert.equal(shelfQuantity(storage.stock,'eggs'),0);
 for(const role of ['Farmer','Rancher','Chef','Craftsman'])assert.ok(estateStations(groupsFor(role)).some(s=>s.id==='warehouse'));
 console.log('PASS warehouse reservation accounting and Stellar shelf projection');
+
+import {projectStellarWardrobe,cosmeticAction} from '../../../app/chain/stellar-wardrobe-view.mjs';
+import {outfitFromPortfolio} from '../../../app/player/cosmetic-rig-v015.mjs';
+const outfit=projectStellarWardrobe({items:{7:'founderJacket',8:'strawHat',9:'founderBadge'},equipped:{2:7,5:9},pack_mask:0});
+assert.equal(outfit.items.length,3);assert.equal(outfitFromPortfolio(outfit).top.kind,'founderJacket');assert.equal(outfitFromPortfolio(outfit).accessory.kind,'founderBadge');assert.deepEqual(cosmeticAction(outfit.items[0]),{op:'unequip_cosmetic',args:[2]});assert.deepEqual(cosmeticAction(outfit.items[1]),{op:'equip_cosmetic',args:[8]});
+assert.throws(()=>projectStellarWardrobe({items:{7:'strawHat'},equipped:{2:7}}));assert.throws(()=>projectStellarWardrobe({items:{7:'unknown'},equipped:{}}));assert.throws(()=>projectStellarWardrobe(null));assert.deepEqual(projectStellarWardrobe({items:{},equipped:{}}).items,[]);
+console.log('PASS confirmed wardrobe mapping, equipped ownership and shared cosmetic rig');

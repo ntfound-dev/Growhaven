@@ -1,3 +1,5 @@
+import {mountStellarWardrobe} from '../ui/stellar-wardrobe.mjs';
+import {projectStellarWardrobe} from '../chain/stellar-wardrobe-view.mjs';
 import {mountStellarTrade} from '../ui/stellar-trade.mjs';
 import {mountStellarHandbook} from '../ui/stellar-handbook.mjs';
 import {mountStellarFacilities} from '../chain/stellar-facilities.mjs';
@@ -11,15 +13,16 @@ const actions=Object.freeze({
   Chef:[['Bake bread','start_job',[0,'bread']],['Collect bread','collect_job',[0]]],
   Craftsman:[['Craft parts','start_job',[0,'parts']],['Collect parts','collect_job',[0]]]
 });
-let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,submittedMotion=null;
+let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,submittedMotion=null,cosmetics=null;
 const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:readFacility,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 const trade=mountStellarTrade($('stellar-trade'),{account:()=>api.account(),read:readFacility,discover:discoverTrades,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 const handbook=mountStellarHandbook($('stellar-guide').querySelector('[data-guide-content]'),{open:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});
+const wardrobe=mountStellarWardrobe($('stellar-wardrobe').querySelector('[data-wardrobe-content]'),{submit:(label,op,args)=>run(()=>submit(label,op,args))});
 function expandEstate(value){$('stellar-estate').classList.toggle('estate-expanded',value);$('stellar-expand-estate').setAttribute('aria-pressed',String(value));$('stellar-expand-estate').textContent=value?'Reduce view':'Expand view';}
 $('stellar-expand-estate').onclick=()=>expandEstate(!$('stellar-estate').classList.contains('estate-expanded'));
 function closeEstate(){estate?.dispose();estate=null;estateRole=null;expandEstate(false);$('stellar-estate').hidden=true;}
 $('stellar-exit-estate').onclick=closeEstate;
-$('stellar-enter-estate').onclick=()=>void run(async()=>{if(estate)return;const role=validRole(player);if(!role)return;try{const {mountStellarEstate}=await import('../world/stellar-estate.mjs');$('stellar-estate').hidden=false;estate=mountStellarEstate($('stellar-estate'),{role,player,onLost:()=>{closeEstate();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:(id,fixture)=>{if(facilities.open(id,fixture)){expandEstate(false);$('stellar-facilities').scrollIntoView({block:'start'});}}});estateRole=role;}catch(error){console.warn('Stellar estate initialization failed',error);closeEstate();status('3D is not available on this device. Use your facility panels below.');}});
+$('stellar-enter-estate').onclick=()=>void run(async()=>{if(estate)return;const role=validRole(player);if(!role)return;try{const {mountStellarEstate}=await import('../world/stellar-estate.mjs');$('stellar-estate').hidden=false;estate=mountStellarEstate($('stellar-estate'),{role,player,cosmetics,onLost:()=>{closeEstate();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:(id,fixture)=>{if(facilities.open(id,fixture)){expandEstate(false);$('stellar-facilities').scrollIntoView({block:'start'});}}});estateRole=role;}catch(error){console.warn('Stellar estate initialization failed',error);closeEstate();status('3D is not available on this device. Use your facility panels below.');}});
 window.addEventListener('pagehide',closeEstate);
 const status=text=>{$('stellar-status').textContent=text;};
 const validRole=p=>p?.role?.[0]==='Selected'&&roles.includes(p.role[1]?.[0])?p.role[1][0]:null;
@@ -38,7 +41,7 @@ function render(){
     facilities.setRole(role);
     facilities.setPlayer(player);
     handbook.setRole(role);trade.setPlayer(player);
-    estate?.setPlayer(player);
+    estate?.setPlayer(player);estate?.setCosmetics(cosmetics);wardrobe.setView(cosmetics,player.character_nft);
     $('stellar-needs').textContent=['energy','satiety','hydration','happiness'].filter(k=>Number.isFinite(player[k])).map(k=>({energy:'Energy',satiety:'Food',hydration:'Water',happiness:'Mood'})[k]+': '+player[k]).join(' · ');
     $('stellar-player-name').textContent=player.username;
     $('stellar-role').textContent=role;
@@ -58,7 +61,7 @@ function render(){
   }
   for(const control of document.querySelectorAll('.stellar-paper button,.stellar-paper input,.stellar-paper select'))control.disabled=busy||!available;
   $('stellar-connect').disabled=busy||!available;
-  facilities.setBusy(busy||!available||!!pending);trade.setBusy(busy||!available||!!pending);handbook.setBusy(busy||!available||!!pending);
+  facilities.setBusy(busy||!available||!!pending);trade.setBusy(busy||!available||!!pending);handbook.setBusy(busy||!available||!!pending);wardrobe.setBusy(busy||!available||!!pending);
 }
 function errorMessage(error){
   const m=String(error?.message??'');
@@ -87,12 +90,15 @@ async function readFacility(op,args){
   busy=true;render();try{return await api.read(op,args);}finally{busy=false;render();}
 }
 async function refresh(){
-  loaded=false;player=null;
+  loaded=false;player=null;cosmetics=null;
   const account=api.account();
   if(!account)throw Error('Connect wallet');
   // A null chain result is distinct from a read failure. Never offer creation after an RPC error.
   const p=await api.read('player',[account]);
   if(p!==null&&(typeof p!=='object'||typeof p.username!=='string'||!Array.isArray(p.role)||!Array.isArray(p.starter)))throw Error('Unexpected player state');
+  if(validRole(p)&&p.starter?.[0]==='Claimed'){
+    try{cosmetics=projectStellarWardrobe(await api.read('wardrobe',[account]));}catch{cosmetics=null;}
+  }
   player=p;loaded=true;
   status(api.pending()?'Check your pending transaction.':p===null?'Create a character to begin.':validRole(p)?'Your workplace is ready.':'Choose your permanent profession.');
 }
@@ -137,7 +143,7 @@ async function submit(label,operation,args){
 }
 $('stellar-connect').onclick=()=>void run(async()=>{loaded=false;player=null;trade.clear();await api.connect();await refresh();});
 $('stellar-refresh').onclick=()=>void run(refresh);
-$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();trade.clear();submittedMotion=null;player=null;loaded=false;status('Connect Stellar wallet to continue.');});
+$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();trade.clear();cosmetics=null;wardrobe.setView(null,0);submittedMotion=null;player=null;loaded=false;status('Connect Stellar wallet to continue.');});
 $('stellar-receipt').onclick=()=>void run(receipt);
 $('stellar-create').onsubmit=e=>{e.preventDefault();void run(async()=>{
   const name=$('stellar-name').value.trim();

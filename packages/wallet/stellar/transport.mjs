@@ -1,3 +1,4 @@
+import {stellarChatMessage} from '../../../app/chain/stellar-chat-message.mjs';
 import {STELLAR_TESTNET as network} from './networks.mjs';
 import {encodeCommand,encodeRead} from './codec.mjs';
 import {normalizeStellarResult} from './routes.mjs';
@@ -116,6 +117,15 @@ export function createStellarTransport({sdk,wallet,storage=globalThis.localStora
       }
       await check(a);
       return {records,startLedger:start,latestLedger:latest.sequence,truncated:truncated||candidates.length>12,skipped};
+    }),
+    // Sign a locally reconstructed SEP-53 challenge, never arbitrary server text.
+    signChat:challenge=>run(async()=>{
+      const a=account;await check(a);
+      if(challenge?.account!==a||typeof wallet.signMessage!=='function'||pending(a))fail('Wallet message signing unavailable');
+      const message=stellarChatMessage(challenge),signed=await wallet.signMessage(message,{networkPassphrase:network.networkPassphrase,address:a});
+      await check(a);
+      if(signed?.error||signed?.signerAddress!==a||typeof signed.signedMessage!=='string'||!(/^[0-9a-fA-F]{128}$|^[A-Za-z0-9+/]{86}==$/.test(signed.signedMessage)))fail('Chat signature rejected');
+      return signed.signedMessage;
     }),
     submit:(operation,args=[],{confirm,maxFeeStroops}={})=>run(()=>withJournalLock(async()=>{
       const a=account;await check(a);

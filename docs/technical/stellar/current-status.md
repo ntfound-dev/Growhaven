@@ -62,3 +62,6 @@ Baseline dd59955: API, backend/Redis, Stellar Frontend, frontend dan Browser V0.
 
 ### Chat proof foundation
 Baseline acaa635: Stellar Frontend, API, backend, frontend dan Browser V0.1.3 lulus. Primitif SEP-53 server memverifikasi Ed25519 StrKey checksum, origin/room/token-bound nonce 180 detik, atomic single-use, sesi 900 detik, label fingerprint dan teks terbatas. Bukti satu public key bukan bukti kontrol akun multisig atau username on-chain. Tes reference vector SEP-53 dan replay ditambahkan. Endpoint, wallet UI, moderation, dan aktivasi chat belum diaktifkan pada commit fondasi ini.
+
+### Chat preview integration
+SEP-53 foundation 815d488 backend/API/frontend passed. Room-bound message verification is connected to Varial signMessage, optional chat UI, server-issued fingerprint, 72-character messages and mute bubbles. Chat is blocked in production even with STELLAR_CHAT_ENABLED=true; explicit flag permits preview only. Wallet physical compatibility, abuse reporting/moderation, independent review and real Redis/preview acceptance remain release gates. No transaction, delegation, or spending authority from chat proof. UI and transport tests still need CI verification.

@@ -1,11 +1,11 @@
 import * as sdk from '@stellar/stellar-sdk';
-import {isConnected,requestAccess,getAddress,getNetworkDetails,signTransaction} from '@stellar/varial-sdk';
+import {isConnected,requestAccess,getAddress,getNetworkDetails,signTransaction,signMessage} from '@stellar/varial-sdk';
 import {createStellarTransport} from './transport.mjs';
 import {STELLAR_TESTNET} from './networks.mjs';
 
 // Explicit provider boundary. No private keys, Gno session or injected arbitrary global.
 // The optional provider/server parameters are used by the browser acceptance fixture.
-export function createStellarBrowserWallet({provider={isConnected,requestAccess,getAddress,getNetworkDetails,signTransaction},server,storage=globalThis.localStorage,locks=globalThis.navigator?.locks}={}){
+export function createStellarBrowserWallet({provider={isConnected,requestAccess,getAddress,getNetworkDetails,signTransaction,signMessage},server,storage=globalThis.localStorage,locks=globalThis.navigator?.locks}={}){
   const wallet={
     async requestAccess(){
       const connected=await provider.isConnected();
@@ -14,7 +14,8 @@ export function createStellarBrowserWallet({provider={isConnected,requestAccess,
     },
     getAddress:()=>provider.getAddress(),
     getNetworkDetails:()=>provider.getNetworkDetails(),
-    signTransaction:(xdr,options)=>provider.signTransaction(xdr,options)
+    signTransaction:(xdr,options)=>provider.signTransaction(xdr,options),
+    signMessage:(message,options)=>provider.signMessage(message,options)
   };
   return createStellarTransport({sdk,wallet,server,storage,locks,requireSharedLock:true});
 }

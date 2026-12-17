@@ -1,7 +1,8 @@
+import {beginStellarChat,finishStellarChat,stellarChatText,revokeStellarChat} from '../server/stellar-chat-auth.mjs';
 import {presenceCommand,parsePresence,sourceRateCommand,createPresenceStore,presenceRedisConfig} from '../server/village-presence.mjs';
 const roles=['Farmer','Rancher','Chef','Craftsman','Village'];
-// Only a coarse anonymous scene coordinate is shared. No wallet, account,
-// owner, chat, cosmetics, inventory, or economic identity is accepted.
+// Anonymous position by default. Chat key proof is optional and preview-only
+// until moderation and real-wallet acceptance have been verified.
 export function stellarPresenceNamespace(environment,role){
  if(!['production','preview'].includes(environment)||!roles.includes(role))throw Error('Invalid Stellar presence scope');
  return 'growhaven:presence:'+environment+':stellar-testnet-v1:'+role.toLowerCase();
@@ -15,24 +16,38 @@ export function createStellarPresenceHandler({env=process.env,clock=Date.now,mak
   if(Number(req.headers['content-length']||0)>512)return reply(413,{error:'Request too large'});
   let input,command,namespace;
   const environment=env.VERCEL_ENV==='production'?'production':'preview';
+  const chatEnabled=environment==='preview'&&env.STELLAR_CHAT_ENABLED==='true',origin=req.headers.origin;
   try{
    input=typeof req.body==='string'?JSON.parse(req.body):req.body;
    if(!input||typeof input!=='object'||Array.isArray(input)||JSON.stringify(input).length>512)throw Error('Invalid request');
-   const keys=input.op==='update'?['op','token','role','x','z']:['op','token','role'];
+   const fields={update:['op','token','role','x','z',...(chatEnabled?['chat']:[])],leave:['op','token','role'],...(chatEnabled?{'chat-begin':['op','token','role','account'],'chat-finish':['op','token','role','nonce','signature']}: {})};
+   const keys=Object.hasOwn(fields,input.op)?fields[input.op]:null;if(!keys||typeof input.token!=='string'||!(/^[a-f0-9]{64}$/).test(input.token))throw Error('Invalid operation');
    if(!Object.keys(input).every(k=>keys.includes(k)))throw Error('Unexpected field');
    namespace=stellarPresenceNamespace(environment,input.role);
    if(input.op==='update'&&(!Number.isFinite(input.x)||Math.abs(input.x)>7||!Number.isFinite(input.z)||Math.abs(input.z)>11))throw Error('Invalid position');
-   command=presenceCommand(input,{namespace,roomCount:1,now:clock()});
+   if(input.op==='update'||input.op==='leave')command=presenceCommand({...input,chat:undefined},{namespace,roomCount:1,now:clock()});
   }catch{return reply(400,{error:'Invalid Stellar visitor request'});}
   try{
    const rate=sourceRateCommand({namespace:'growhaven:presence:'+environment,ip:getSource(req),secret:env.PRESENCE_RATE_SECRET||presenceRedisConfig(env)?.token,token:input.token});
    const store=makeStore();if(!store)return reply(503,{error:'Stellar presence unavailable'});
    const permitted=await store(rate);if(permitted===0){res.setHeader('Retry-After','60');return reply(429,{error:'Visitor request limit reached'});}if(permitted!==1)throw Error('Invalid rate result');
+   const config={namespace,token:input.token,origin,role:input.role,store};
+   if(input.op==='chat-begin'||input.op==='chat-finish'){
+    try{return reply(200,input.op==='chat-begin'?await beginStellarChat({...config,account:input.account}):await finishStellarChat({...config,nonce:input.nonce,signature:input.signature}));}
+    catch{return reply(400,{error:'Chat verification unavailable or rejected'});}
+   }
+   let chatRejected=false;
+   if(input.op==='update'&&input.chat!==undefined){
+    const chat=await stellarChatText({...config,text:input.chat});chatRejected=!chat;
+    if(chat)command=presenceCommand({...input,chat},{namespace,roomCount:1,now:clock()});
+   }
+   if(input.op==='leave'&&chatEnabled)await revokeStellarChat(config);
    const result=parsePresence(await store(command));
    if(result.state==='rate'||result.state==='full')return reply(429,{error:'Shared room busy'});
    // Reject rather than forward unexpected data from a corrupted or mixed namespace.
-   if(result.visitors.some(v=>Object.keys(v).length!==3||Math.abs(v.x)>7))throw Error('Invalid Stellar snapshot');
-   return reply(200,result);
+   if(result.visitors.some(v=>v.appearance!==undefined||Math.abs(v.x)>7||v.chat&&(v.chat.length!==2||!/^Key [a-f0-9]{16}: /.test(v.chat[1]))))throw Error('Invalid Stellar snapshot');
+   if(!chatEnabled)result.visitors=result.visitors.map(({id,x,z})=>({id,x,z}));
+   return reply(200,{...result,...(chatEnabled?{chatEnabled:true,chatRejected}:{})});
   }catch{return reply(503,{error:'Stellar presence unavailable'});}
  };
 }

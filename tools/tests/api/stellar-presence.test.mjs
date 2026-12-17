@@ -31,3 +31,18 @@ test('Public Village uses one fixed room for all professions and no account data
  const calls=[];const p=createStellarPresence({role:'Village',makeToken:()=>token,request:async b=>{calls.push(b);return {state:'ok',visitors:[]};}});
  p.start();await p.tick({x:0,z:0},0);assert.equal(calls[0].role,'Village');assert.deepEqual(Object.keys(calls[0]).sort(),['op','role','token','x','z']);p.stop();
 });
+
+import {stellarChatMessage} from '../../../app/chain/stellar-chat-message.mjs';
+test('chat client verifies only locally reconstructed room challenge and never sends before proof',async()=>{
+ const account='G'+'A'.repeat(55),nonce='c'.repeat(64),origin='https://example.test',calls=[];
+ const p=createStellarPresence({role:'Village',origin:()=>origin,makeToken:()=>token,request:async body=>{calls.push(body);if(body.op==='chat-begin')return {nonce,message:stellarChatMessage({origin,role:'Village',account,nonce})};if(body.op==='chat-finish')return {label:'Key '+'e'.repeat(16)};return {state:'ok',visitors:[],chatEnabled:true};}});
+ p.start();await p.tick({x:0,z:0},0);assert.equal(p.say('Hi'),false);
+ await p.verifyChat(account,async challenge=>{assert.equal(challenge.nonce,nonce);return 'f'.repeat(128);});
+ assert.equal(p.say('Hi'),true);await p.tick({x:0,z:0},5000);assert.equal(calls.at(-1).chat,'Hi');assert.equal(calls.at(-1).account,undefined);
+ p.stop();assert.equal(p.say('Hi'),false);
+});
+test('production cannot enable unfinished chat even with flag',async()=>{
+ const handler=createStellarPresenceHandler({env:{VERCEL_ENV:'production',STELLAR_CHAT_ENABLED:'true'},makeStore:()=>{throw Error('Must not access store');}});
+ let code;await handler({method:'POST',headers:{host:'example.test',origin:'https://example.test'},body:{op:'chat-begin',token,role:'Village',account:'G'+'A'.repeat(55)}},{setHeader(){},status(n){code=n;return this;},json(){}});
+ assert.equal(code,400);
+});

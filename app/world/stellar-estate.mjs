@@ -24,7 +24,7 @@ import {buildStellarInterior,buildStellarBarn,buildStellarApiary} from './stella
 import {mountStellarEstateHud} from '../ui/stellar-estate-hud.mjs';
 // Small real-time Stellar estate. It shares Growhaven's avatar and mesh builders,
 // but never initializes Gno's game loop, presence or wallet.
-export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area='estate',onFacility,onLost=()=>{}}){
+export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area='estate',onFacility,verifyChat,onLost=()=>{}}){
  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene();scene.background=new T.Color(0x9ab5c8);const hemisphere=new T.HemisphereLight(0xffe7c0,0x68765d,2.5);scene.add(hemisphere);const sun=new T.DirectionalLight(0xffe3bd,2);sun.position.set(8,15,5);scene.add(sun);
  const camera=new T.PerspectiveCamera(45,1,.1,100),{box,ball,mesh,mat}=createSceneMeshes(T),roof=createGableRoof(T,mesh);
@@ -95,9 +95,17 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
  // Anonymous visual peers are not collision obstacles or transaction actors.
  const peers=createEstatePeers(T,scene,31);
  const join=root.querySelector('[data-stellar-presence]'),presenceStatus=root.querySelector('[data-presence-status]');
- const presence=createStellarPresence({role:village?'Village':role,onVisitors:list=>{peers.update(list);root.dataset.peers=String(list.length);},onStatus:message=>{presenceStatus.textContent=message;join.textContent=presence.active()?'Leave shared room':'Join shared room';join.setAttribute('aria-pressed',String(presence.active()));}});
+ const chat=root.querySelector('[data-stellar-chat]'),verify=chat.querySelector('[data-chat-verify]'),input=chat.querySelector('input[type=text]'),send=chat.querySelector('[data-chat-send]'),chatStatus=chat.querySelector('[data-chat-status]'),mute=chat.querySelector('[data-chat-mute]');
+ let muted=false;
+ const presence=createStellarPresence({role:village?'Village':role,onChatState:state=>{
+  chat.hidden=!presence.active()||!state.enabled;verify.disabled=!state.enabled||state.busy;input.disabled=!state.verified||state.busy;send.disabled=input.disabled;chatStatus.textContent=state.busy?'Waiting for wallet…':state.verified?'Chat key verified · 15 minute session':'Verify your key to chat.';
+ },onVisitors:list=>{peers.update(muted?list.map(({id,x,z})=>({id,x,z})):list);root.dataset.peers=String(list.length);},onStatus:message=>{presenceStatus.textContent=message;join.textContent=presence.active()?'Leave shared room':'Join shared room';join.setAttribute('aria-pressed',String(presence.active()));}});
  root.querySelector('[data-presence-description]').textContent=village?'Share approximate position with anonymous visitors of all professions.':'Share approximate position with anonymous visitors of your profession.';
  root.dataset.peers='0';join.textContent='Join shared room';join.setAttribute('aria-pressed','false');presenceStatus.textContent='Solo · presence off';
+ chat.hidden=true;verify.disabled=true;input.disabled=true;send.disabled=true;mute.checked=false;
+ verify.onclick=async()=>{if(!verifyChat)return;try{await verifyChat(presence);}catch{chatStatus.textContent='Verification was cancelled or unavailable.';}};
+ send.onclick=()=>{if(presence.say(input.value)){input.value='';chatStatus.textContent='Message queued for next room update.';}};
+ mute.onchange=()=>{muted=mute.checked;peers.mute(muted);};
  join.onclick=()=>presence.active()?presence.stop():presence.start();
  const hidePresence=()=>{if(document.hidden)presence.stop();};document.addEventListener('visibilitychange',hidePresence);
  const workMotion=buildStellarWorkMotion({T,rig:{...rig,facing:avatar},box,ball,mesh});
@@ -136,5 +144,5 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
   renderer.render(scene,camera);root.dataset.scene='ready';
  }
  const contextLost=e=>{e.preventDefault();onLost();};renderer.domElement.addEventListener('webglcontextlost',contextLost);frame=requestAnimationFrame(tick);
- return {setPlayer,setCosmetics,confirmAction,dispose(){if(closed)return;closed=true;presence.stop();join.onclick=null;document.removeEventListener('visibilitychange',hidePresence);peers.clear();hud.dispose();outfit.destroy();renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
+ return {setPlayer,setCosmetics,confirmAction,dispose(){if(closed)return;closed=true;presence.stop();join.onclick=null;verify.onclick=null;send.onclick=null;mute.onchange=null;document.removeEventListener('visibilitychange',hidePresence);peers.clear();hud.dispose();outfit.destroy();renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
 }

@@ -29,7 +29,7 @@ async function enterArea(area){
  try{
   const {mountStellarEstate}=await import('../world/stellar-estate.mjs');
   $('stellar-estate').hidden=false;
-  estate=mountStellarEstate($('stellar-estate'),{role,player,cosmetics,area,onLost:()=>{closeEstate();render();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:(id,fixture)=>{
+  estate=mountStellarEstate($('stellar-estate'),{role,player,cosmetics,area,verifyChat:async presence=>{if(busy||!loaded||api.pending())throw Error('Resolve wallet request first');const account=api.account();busy=true;try{await presence.verifyChat(account,challenge=>api.signChat(challenge));}finally{busy=false;render();}},onLost:()=>{closeEstate();render();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:(id,fixture)=>{
    if(id==='return-estate'){void run(()=>enterArea('estate'));return;}
    if(facilities.open(id,fixture)){expandEstate(false);if(estateArea==='village'&&id==='orders'){$('stellar-trade').open=true;$('stellar-trade').scrollIntoView({block:'start'});}else $('stellar-facilities').scrollIntoView({block:'start'});}
   }});estateRole=role;estateArea=area;render();

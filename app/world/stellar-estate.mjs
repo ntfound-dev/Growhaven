@@ -15,6 +15,7 @@ import {makeAtmosphere} from './sky-panorama.mjs';
 import {meadowColors,turfTexture} from './environment.mjs';
 import {createCropMeshes} from '../professions/farmer/crop-meshes.mjs';
 import {updateFarmWalk} from '../player/farm-walk-motion.mjs';
+import {buildStellarWorkMotion} from '../player/stellar-work-motion.mjs';
 import {rect,blocked} from './rooms.mjs';
 import {buildStellarInterior,buildStellarBarn,buildStellarApiary} from './stellar-facility-models.mjs';
 import {mountStellarEstateHud} from '../ui/stellar-estate-hud.mjs';
@@ -78,6 +79,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
   }
  }
  const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,-20);const rig=buildFarmAvatarRig({T,player:avatar,avatar:avatarStyle(gender),box,ball,mesh,mat});
+ const workMotion=buildStellarWorkMotion({T,rig:{...rig,facing:avatar},box,ball,mesh});
  renderer.domElement.tabIndex=0;root.prepend(renderer.domElement);
  const joystick=root.querySelector('[data-stick]'),knob=joystick.querySelector('span'),interact=root.querySelector('[data-interact]'),hint=root.querySelector('[data-near]');
  let x=0,y=0,pointer=null,frame=0,last=performance.now(),near=null,closed=false,elapsed=0,lastDraw=0;const keys=new Set();
@@ -89,7 +91,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
  interact.onclick=()=>{if(near)onFacility(near.facility??near.id,near.fixture);};
  function resize(){const w=root.clientWidth,h=420;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  const ro=new ResizeObserver(resize);ro.observe(root);resize();
- function tick(now){if(closed)return;frame=requestAnimationFrame(tick);if(root.hidden||root.closest('[hidden]')||document.hidden){last=now;keys.clear();return;}if(now-lastDraw<1000/30)return;const dt=Math.min(.1,(now-last)/1000);last=now;lastDraw=now;
+ function tick(now){if(closed)return;frame=requestAnimationFrame(tick);if(root.hidden||root.closest('[hidden]')||document.hidden){last=now;keys.clear();workMotion.hide();return;}if(now-lastDraw<1000/30)return;const dt=Math.min(.1,(now-last)/1000);last=now;lastDraw=now;
   let dx=x+Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dz=y+Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp')),length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}
   const oldX=avatar.position.x,oldZ=avatar.position.z,nx=T.MathUtils.clamp(oldX+dx*5*dt,-19,19),nz=T.MathUtils.clamp(oldZ+dz*5*dt,-31,31);
   for(const model of interiors.values())model.updateDoor(oldX,oldZ,dt);
@@ -106,7 +108,7 @@ export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()
   hud.update(avatar.position,near?.facility??near?.id,indoor?.[0]);const active=now<receiptUntil?work:null;root.dataset.receipt=now<receiptUntil?'confirmed':'';
   const workTime=active?Math.max(0,1.8-(receiptUntil-now)/1000):0;
   // Animate the avatar only if it is actually standing at the appropriate facility.
-  if(active&&(near?.facility??near?.id)===active.facility&&speed<.1){const wave=Math.sin(workTime*10);rig.body.rotation.x=.15;rig.arms[0].rotation.x=-.6+wave*.3;rig.arms[1].rotation.x=-.6-wave*.3;rig.elbows[0].rotation.x=rig.elbows[1].rotation.x=-.55;}
+  root.dataset.workProp=workMotion.update(active,workTime,near,speed,view);
   for(const [id,model] of interiors)model.effects(active?.prop===id?active:null,workTime);barn?.update(now/1000);apiary?.update(now/1000,active,workTime/1.8);
   camera.position.set(avatar.position.x,indoor?8:11,avatar.position.z+(indoor?8:13));camera.lookAt(avatar.position.x,0,avatar.position.z);const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
   renderer.render(scene,camera);root.dataset.scene='ready';

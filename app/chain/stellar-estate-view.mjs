@@ -52,7 +52,7 @@ export function stellarHud(view){
 export function stellarWorkMotion(operation,args=[]){
  const kind=args[0],item=args[1];
  if(operation==='crop_action'||operation==='field_action'){const care=operation==='field_action'?args[1]:kind;return ['Plant','Water','Fertilize','Harvest','Spray','Treat','HarvestStraw'].includes(care)?{facility:'field',kind:care.toLowerCase()}:null;}
- if(operation==='animal_action')return ['Water','Feed','Collect','Manure','Clean','Treat'].includes(item)?{facility:'barn',kind:'animal-'+item.toLowerCase(),care:item}:null;
+ if(operation==='animal_action')return ['Water','Feed','Collect','Manure','Clean','Treat'].includes(item)?{facility:'barn',kind:'animal-'+item.toLowerCase(),care:item,animalSlot:Number(kind)}:null;
  if(operation==='bee_action'&&['Feed','Honey','Wax','Water','Supplement','Clean','Smoke','Treat','Queen'].includes(item))return {facility:'apiary',kind:'bee-'+item.toLowerCase(),colony:Number(kind)};
  if(operation==='start_job'){
   if(['bread','breakfast','pancake','pumpkinPie','pizza'].includes(item))return {facility:'oven',kind:'bake',prop:'cafe'};

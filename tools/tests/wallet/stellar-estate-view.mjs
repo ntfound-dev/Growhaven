@@ -34,3 +34,12 @@ console.log('PASS apiary reciprocal ownership, readiness and eligible NFT choice
 
 const kitchenLots=estateStations(groupsFor('Chef'));assert.equal(kitchenLots.filter(s=>s.id==='cafe').length,1);for(const id of ['oven','prep','stove','drinks','pantry'])assert.ok(!kitchenLots.some(s=>s.id===id));assert.equal(interiorFacility({id:'oven',kind:'bake'},'cafe').facility,'oven');assert.equal(interiorFacility({id:'fridge',kind:'fridge'},'cafe').facility,'pantry');assert.equal(interiorFacility({id:'workshop-tools'},'workshop').fixture,'tools');
 console.log('PASS unified Chef workplace and station-specific interaction mapping');
+
+import {stellarWorkProp,stellarWorkPose} from '../../../app/player/stellar-work-motion.mjs';
+assert.equal(stellarWorkProp(stellarWorkMotion('crop_action',['Water','wheat'])),'can');
+assert.equal(stellarWorkProp(stellarWorkMotion('bee_action',[21,'Smoke'])),'ranch:smokeHive');
+assert.equal(stellarWorkProp(stellarWorkMotion('start_job',[0,'parts'])),'hammer');
+assert.equal(stellarWorkProp(stellarWorkMotion('start_job',[0,'bread'])),'tray');
+assert.equal(stellarWorkMotion('animal_action',[7,'Collect','hay']).animalSlot,7);
+assert.equal(stellarWorkProp(null),null);assert.equal(stellarWorkPose('plant',0).blend,0);assert.equal(stellarWorkPose('plant',1.8).blend,0);assert.ok(stellarWorkPose('plant',.9).knee>0);assert.ok(stellarWorkPose('water',.9).tilt<0);
+console.log('PASS shared work-prop mapping and bounded joint poses');

@@ -1,5 +1,10 @@
 // Launcher-only localization. English is the fallback, never change chain data.
 export const menuStrings=Object.freeze({
+ "chooseNetwork":["Choose network","Pilih jaringan"],
+ "closeNetwork":["Close","Tutup"],
+ "networkProgress":["Your character and progress are separate on each network.","Karakter dan progres terpisah di setiap jaringan."],
+ "currentNetwork":["Current","Aktif"],
+ "stellarTestnetPreview":["Testnet · Preview","Testnet · Pratinjau"],
  "starterChoose":["Choose your start","Pilih awal petualanganmu"],
  "starterFree":["Free starter","Paket awal gratis"],
  "starterFreePrice":["Free","Gratis"],
@@ -223,9 +228,9 @@ export const menuStrings=Object.freeze({
 "createCharacter":["Create character","Buat karakter"],
 "invite":["Have an invite code?","Punya kode undangan?"],
 "inviteCode":["Invitation code (optional)","Kode undangan (opsional)"],
-"welcome":["Welcome, adventurer","Selamat datang, petualang"],
-"newAdventure":["Create your adventurer","Buat petualangmu"],
-"signInNote":["Connect your wallet to continue your adventure.","Hubungkan wallet untuk melanjutkan petualanganmu."],
+"welcome":["Welcome back","Selamat datang kembali"],
+"newAdventure":["Create your character","Buat karaktermu"],
+"signInNote":["Connect your wallet to continue playing.","Hubungkan wallet untuk melanjutkan permainan."],
 "registerNote":["Connect your wallet to create a character.","Hubungkan wallet untuk membuat karakter."],
 "connectAdena":["Connect Adena","Hubungkan Adena"],
 "readingAccount":["Reading your account…","Membaca akunmu…"],

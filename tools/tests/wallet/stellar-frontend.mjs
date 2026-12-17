@@ -50,6 +50,21 @@ try{
  assert.ok((await readFile(resolve(root,'app/assets/stellar-wallet.mjs'))).length>1000);
  assert.match(await readFile(resolve(root,'app/index.html'),'utf8'),/href="\.\/stellar\.html"/);
  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+  const networkPage=await browser.newPage({viewport,reducedMotion:'reduce'});
+  await networkPage.goto(origin+'/app/');
+  await networkPage.locator('[data-menu-dialog=menu-network]').click();
+  const picker=networkPage.locator('#menu-network');
+  await picker.waitFor({state:'visible'});
+  assert.equal(await picker.locator('.network-picker-option').count(),2);
+  assert.equal(await picker.locator('[data-current-network=true]').count(),1);
+  const rows=await picker.locator('.network-picker-option').evaluateAll(es=>es.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height,decoration:getComputedStyle(e).textDecorationLine})));
+  assert.ok(Math.abs(rows[0].w-rows[1].w)<2&&rows.every(r=>r.h>=70&&r.decoration==='none'));
+  await picker.locator('.network-picker-close').click();
+  await picker.waitFor({state:'hidden'});
+  await networkPage.locator('[data-menu-dialog=menu-network]').click();
+  await picker.locator('a[href="./stellar.html"]').click();
+  await networkPage.waitForURL('**/app/stellar.html');
+  await networkPage.close();
   for(const [role,action] of [['Farmer','Plant wheat'],['Rancher','Water hen'],['Chef','Bake bread'],['Craftsman','Craft parts']]){
    const page=await browser.newPage({viewport,isMobile:viewport.width<500,hasTouch:viewport.width<500});
    const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error:',e.message);});page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('Browser:',m.text());});

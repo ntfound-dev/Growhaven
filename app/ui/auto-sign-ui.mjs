@@ -7,16 +7,19 @@ export function autoSignDisplay(gameplay={},now=Date.now()){
  return {grant,live,seconds,countdown:String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")};
 }
 export function autoSignProgressMax(gameplay,seconds){return Math.max(seconds,Number.isSafeInteger(gameplay.durationSeconds)&&gameplay.durationSeconds>0?gameplay.durationSeconds:DEFAULT_AUTO_SIGN_MINUTES*60);}
-export function mountAutoSignPresentation(dialog,consent){
+export function mountAutoSignPresentation(dialog,consent,{durations=AUTO_SIGN_MINUTES,defaultMinutes=DEFAULT_AUTO_SIGN_MINUTES}={}){
+ const choices=Object.freeze([...durations]);
+ if(!choices.length||new Set(choices).size!==choices.length||!choices.includes(defaultMinutes))throw Error("Invalid auto-sign duration choices");
+ for(const minutes of choices)checkedAutoSignMinutes(minutes);
  const duration=dialog.querySelector(".session-duration"),select=duration.querySelector("select");
- for(const minutes of AUTO_SIGN_MINUTES){const option=dialog.ownerDocument.createElement("option");option.value=String(minutes);option.textContent=minutes===60?"1 hour":minutes+" min";select.append(option);}
- select.value=String(DEFAULT_AUTO_SIGN_MINUTES);
+ for(const minutes of choices){const option=dialog.ownerDocument.createElement("option");option.value=String(minutes);option.textContent=minutes===60?"1 hour":minutes+" min";select.append(option);}
+ select.value=String(defaultMinutes);
  select.addEventListener("change",()=>{consent.checked=false;consent.dispatchEvent(new Event("change"));});
  const warning=dialog.querySelector(".village-session-warning"),security=dialog.querySelector(".session-security-toggle");
  const summary=dialog.querySelector(".session-active-summary"),countdown=dialog.querySelector(".session-countdown"),progress=dialog.querySelector(".session-progress");
  security.onclick=()=>{if(security.hidden)return;warning.hidden=!warning.hidden;security.setAttribute("aria-expanded",String(!warning.hidden));};
  return {
-  minutes:()=>checkedAutoSignMinutes(Number(select.value)),
+  minutes:()=>{const minutes=checkedAutoSignMinutes(Number(select.value));if(!choices.includes(minutes))throw Error("Choose a supported network duration");return minutes;},
   update(gameplay,locked=false){
    const display=autoSignDisplay(gameplay);
    duration.hidden=display.grant;select.disabled=locked||display.grant||!!gameplay.unresolved;

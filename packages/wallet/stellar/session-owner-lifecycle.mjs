@@ -18,8 +18,8 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
   // A future unified transport must also check this separate pending journal.
   const manualKey='growhaven:stellar:testnet:'+network.contracts.world+':'+owner;
   const journalKey=manualKey+':session:'+account;
-  let session=null,busy=false;
-  const stop=()=>{session?.stop();session=null;};
+  let session=null,busy=false,revision=0;
+  const stop=()=>{revision++;session?.stop();session=null;};
   function pending(){
     const raw=storage.getItem(journalKey);
     if(!raw)return null;
@@ -42,6 +42,8 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
       fail('Wallet owner or network changed');
   }
   async function submit(method,params,initial,{confirm,maxFeeStroops}){
+    const token=revision;
+    const checkRevision=()=>{if(token!==revision)fail('Session request stopped');};
     if(pending()||storage.getItem(manualKey))fail('Resolve previous wallet transaction first');
     if(typeof confirm!=='function'||typeof maxFeeStroops!=='bigint'||maxFeeStroops<=0n)
       fail('Explicit fee limit and approval required');
@@ -55,12 +57,14 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
       fail('Unexpected owner authorization or simulation');
     const prepared=sdk.rpc.assembleTransaction(tx,sim).build(),fee=BigInt(prepared.fee);
     if(fee<=0n||fee>maxFeeStroops)fail('Owner transaction exceeds approved fee limit');
+    checkRevision();
     const details=method==='grant'?session.request():identity;
     if(await confirm(Object.freeze({...details,method,network:'testnet',feeStroops:fee,
       ...(method==='grant'?{maxOperations:sdk.scValToNative(params[2])}:{rule:initial.rule})}))!==true)
       fail('Owner transaction cancelled');
     // Recheck on-chain configuration and active rule before wallet approval.
     if((await reader.inspectAccount(identity)).rule!==initial.rule)fail('Active rule changed');
+    checkRevision();
     const signed=await wallet.signTransaction(prepared.toXdr(),{networkPassphrase:network.networkPassphrase,address:owner});
     if(signed?.error||signed?.signerAddress!==owner||typeof signed.signedTxXdr!=='string')
       fail('Wallet signature rejected');
@@ -70,6 +74,7 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
       fail('Wallet returned a different or unsigned transaction');
     if((await reader.inspectAccount(identity)).rule!==initial.rule||pending()||storage.getItem(manualKey))
       fail('Wallet or active rule changed');
+    checkRevision();
     const row={method,hash,owner,account,rule:initial.rule};
     // Persist before broadcast. Never resubmit after an uncertain response.
     storage.setItem(journalKey,JSON.stringify(row));
@@ -84,7 +89,9 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
       if(![20,30,60].includes(minutes)||!Number.isSafeInteger(maxOperations)||maxOperations<1||maxOperations>60)
         fail('Invalid session limits');
       if(session||pending()||storage.getItem(manualKey))fail('Resolve existing session or transaction first');
+      const token=revision;
       const initial=await reader.inspectAccount(identity);
+      if(token!==revision)fail('Session request stopped');
       if(initial.rule!==null)fail('Revoke existing on-chain session first');
       session=createRecoverySession({sdk,...identity,minutes,readVerifiedState:reader});
       try{
@@ -127,7 +134,9 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
         storage.removeItem(journalKey);
         return Object.freeze({...row,status:'REQUIRES_REVOKE'});
       }
-      try{await session.activate();}catch(e){stop();throw e;}
+      const current=session;
+      try{await current.activate();}catch(e){stop();throw e;}
+      if(session!==current)fail('Session request stopped');
       storage.removeItem(journalKey);
       return Object.freeze({...row,status:'ACTIVE',...session.status()});
     })

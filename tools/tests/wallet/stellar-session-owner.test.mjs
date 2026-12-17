@@ -20,3 +20,92 @@ await assert.rejects(lifecycle.receipt(),/No pending/);
 assert.equal(lifecycle.status().phase,'stopped');
 assert.equal(m.size,0);
 console.log('Stellar owner lifecycle boundary checks passed');
+
+ 
+// Real SDK signing against a mutable, isolated RPC/ledger fixture. No network.
+const {STELLAR_TESTNET:network}=await import('../../../packages/wallet/stellar/networks.mjs');
+const {SESSION_CODE_HASHES}=await import('../../../packages/wallet/stellar/session-grant-reader.mjs');
+const x=sdk.xdr,v=x.ScVal,now=Math.floor(Date.now()/1000);
+const signer=sdk.Keypair.random(),g=signer.publicKey();
+const address=a=>sdk.Address.fromString(a).toScVal(),tag=n=>v.scvVec([v.scvSymbol(n)]);
+const kv=(key,val)=>new x.ScMapEntry({key,val});
+const map=o=>v.scvMap(Object.entries(o).sort(([a],[b])=>a.localeCompare(b)).map(([k,val])=>kv(v.scvSymbol(k),val)));
+const same=(a,b)=>a.toXdr('base64')===b.toXdr('base64');
+const aKey=new sdk.Contract(account).getFootprint(),pKey=new sdk.Contract(policy).getFootprint(),vKey=new sdk.Contract(verifier).getFootprint();
+const grantKey=x.LedgerKey.contractData(new x.LedgerKeyContractData({contract:sdk.Address.fromString(policy).toScAddress(),
+ key:v.scvVec([v.scvSymbol('Grant'),address(account),v.scvU32(1)]),durability:x.ContractDataDurability.persistent}));
+const instance=(kind,storage=[])=>v.scvContractInstance(new x.ScContractInstance({
+ executable:x.ContractExecutable.contractExecutableWasm(new x.Hash(Uint8Array.from(SESSION_CODE_HASHES[kind].match(/../g),s=>parseInt(s,16)))),storage
+}));
+function fixture(){
+ const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+ const state={active:false,publicKey:null,minutes:20,remaining:2,mode:'ok',sends:0,prompts:0,receipt:'NOT_FOUND',submitted:null};
+ const wallet={getAddress:async()=>({address:g}),getNetworkDetails:async()=>({networkPassphrase:network.networkPassphrase}),
+  signTransaction:async encoded=>{state.prompts++;const tx=sdk.TransactionBuilder.fromXdr(encoded,network.networkPassphrase);
+   if(state.mode!=='unsigned')tx.sign(signer);
+   return {signedTxXdr:tx.toXdr(),signerAddress:g};}};
+ const server={
+  getNetwork:async()=>({passphrase:network.networkPassphrase}),
+  getLatestLedger:async()=>({sequence:100,closeTime:String(now)}),
+  getAccount:async()=>new sdk.Account(g,'0'),
+  getLedgerEntries:async(...keys)=>{
+   const config=map({owner:address(g),policy:address(policy),verifier:address(verifier)});
+   const values=[[aKey,instance('account',[...(state.active?[kv(tag('Active'),v.scvU32(1))]:[]),kv(tag('Config'),config)])],
+    [pKey,instance('policy')],[vKey,instance('verifier')]];
+   if(state.active)values.push([grantKey,map({expires:sdk.nativeToScVal(BigInt(now+state.minutes*60),{type:'u64'}),remaining:v.scvU32(state.remaining),
+    signer:v.scvVec([v.scvSymbol('External'),address(verifier),v.scvBytes(state.publicKey)])})]);
+   return {latestLedger:100,entries:values.filter(([k])=>keys.some(w=>same(k,w))).map(([key,val])=>({
+    key,liveUntilLedgerSeq:200,val:x.LedgerEntryData.contractData(new x.ContractDataEntry({ext:x.ExtensionPoint.v0(),contract:key.value.contract,key:key.value.key,durability:key.value.durability,val}))
+   }))};
+  },
+  simulateTransaction:async tx=>({_parsed:true,latestLedger:100,events:[],transactionData:new sdk.SorobanDataBuilder().setResourceFee(100),minResourceFee:'100',
+   result:{auth:[new x.SorobanAuthorizationEntry({credentials:x.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation:new x.SorobanAuthorizedInvocation({function:x.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(tx.operations[0].func.value),subInvocations:[]})})],retval:v.scvU32(1)}}),
+  sendTransaction:async tx=>{
+   assert.ok(memory.size===1,'journal must exist before broadcast');
+   assert.equal(tx.source,g);assert.ok(tx.signatures.some(s=>signer.verify(tx.hash(),s.signature)));
+   const call=tx.operations[0].func.value;
+   assert.ok(same(call.contractAddress,sdk.Address.fromString(account).toScAddress()));
+   state.submitted=call;state.sends++;state.receipt='NOT_FOUND';
+   if(state.mode==='lost')throw Error('lost response');
+   return {hash:Buffer.from(tx.hash()).toString('hex'),status:'PENDING'};
+  },
+  getTransaction:async hash=>({txHash:hash,status:state.receipt})
+ };
+ const deps={sdk,wallet,owner:g,account,policy,verifier,server,storage,locks};
+ const life=createSessionOwnerLifecycle(deps);
+ function confirm(){
+  const args=state.submitted.args;
+  if(args.length===3){state.publicKey=sdk.scValToNative(args[0]);state.minutes=sdk.scValToNative(args[1]);state.remaining=sdk.scValToNative(args[2]);state.active=true;}
+  else{assert.equal(args.length,0);state.active=false;}
+  state.receipt='SUCCESS';
+ }
+ return {life,state,memory,confirm,deps};
+}
+const approve={confirm:async()=>true,maxFeeStroops:10000n};
+{
+ const {life,state,memory,confirm}=fixture();
+ const submitted=await life.start(30,3,{...approve,confirm:async d=>{assert.equal(d.minutes,30);assert.equal(d.maxOperations,3);assert.equal(d.method,'grant');return true;}});
+ assert.equal(submitted.status,'PENDING');assert.equal(life.status().phase,'awaiting-grant');
+ assert.equal((await life.receipt()).status,'pending');assert.equal(state.sends,1);
+ confirm();assert.equal((await life.receipt()).status,'ACTIVE');assert.equal(life.status().phase,'active');assert.equal(memory.size,0);
+ assert.equal((await life.end(approve)).status,'PENDING');assert.equal(life.status().phase,'stopped');
+ confirm();assert.equal((await life.receipt()).status,'REVOKED');assert.equal(state.sends,2);assert.equal(memory.size,0);
+}
+for(const [options,mode,pattern] of [[{...approve,confirm:async()=>false},'ok',/cancelled/],[{...approve,maxFeeStroops:1n},'ok',/fee/],[approve,'unsigned',/unsigned/]]){
+ const {life,state,memory}=fixture();state.mode=mode;
+ await assert.rejects(life.start(20,2,options),pattern);assert.equal(state.sends,0);assert.equal(memory.size,0);assert.equal(life.status().phase,'stopped');
+}
+{
+ const {life,state,confirm,deps}=fixture();state.mode='lost';
+ await assert.rejects(life.start(20,2,approve),/lost response/);assert.ok(life.pending());
+ const reopened=createSessionOwnerLifecycle(deps);await assert.rejects(reopened.start(20,2,approve),/previous|existing/);
+ confirm();assert.equal((await reopened.receipt()).status,'REQUIRES_REVOKE');assert.equal(state.sends,1);
+ state.mode='ok';await reopened.end(approve);confirm();assert.equal((await reopened.receipt()).status,'REVOKED');
+}
+{
+ const {life,state}=fixture();
+ await assert.rejects(life.start(20,2,{...approve,confirm:async()=>{life.stop();return true;}}),/stopped/);
+ assert.equal(state.prompts,0);assert.equal(state.sends,0);
+}
+console.log('Stellar signed owner lifecycle fixture passed');

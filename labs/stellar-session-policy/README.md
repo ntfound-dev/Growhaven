@@ -58,3 +58,17 @@ python3 labs/stellar-session-policy/serve_wallet_lab.py --config /private/lab-co
 ```
 
 Open http://127.0.0.1:8787/ in a supported desktop wallet browser; enter the operator token, connect the matching Testnet owner, enable auto-sign, check the grant receipt, try a permitted recovery, check its receipt, then revoke. This is a local test only. Unknown receipts remain blocked. The browser build and physical wallet compatibility are not yet verified; do not expose the local server publicly.
+
+### Prepare the disposable account and sponsor
+
+The account constructor requires owner authorization. An arbitrary wallet public address is not enough. The optional local provisioning command uses two distinct, funded disposable Stellar CLI aliases and the exact reviewed WASM artifacts. It creates a new smart account and a test farmer (including starter and wheat), then generates private lab configuration and a random access token outside the repository. It never migrates an existing player. The matching disposable owner must also be available in Varial for the physical test; do not share any secret with ChatGPT, the repo, or the sponsor service.
+
+Build the reviewed session WASM using the pinned Stellar CLI 26.0.0 and the same dependency resolution as the Policy Lab workflow. Then run:
+
+```sh
+stellar keys generate lab-owner --network testnet --fund
+stellar keys generate lab-sponsor --network testnet --fund
+python3 labs/stellar-session-policy/provision_wallet_lab.py --owner lab-owner --sponsor lab-sponsor --output "$HOME/growhaven-wallet-lab" --submit
+```
+
+The command asks for explicit Testnet confirmation, requires a new private directory, records each submission before broadcast, and never automatically retries uncertain results. CLI contract uploads/deployments use the CLI's fees; World setup transactions have a 10 test XLM per-transaction ceiling. The runner checks that the sponsor key matches the configured sponsor. Use the generated lab-config.json with the local runner and enter the generated access token only in the local page. Physical wallet testing and this new provisioning command remain unverified; CI performs syntax and help checks only, no additional deployment.

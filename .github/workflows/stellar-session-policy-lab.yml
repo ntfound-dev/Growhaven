@@ -33,6 +33,11 @@ jobs:
       - name: Signed XDR and sponsor envelope tests (no network)
         working-directory: labs/stellar-session-policy
         run: python3 -m unittest -v test_session_xdr test_sponsor_engine test_sponsor_registry test_sponsor_api
+      - name: Check local wallet lab scripts
+        working-directory: labs/stellar-session-policy
+        run: |
+          python3 -m py_compile provision_wallet_lab.py serve_wallet_lab.py
+          python3 provision_wallet_lab.py --help
       - name: Install verified Stellar CLI 26
         run: |
           curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz

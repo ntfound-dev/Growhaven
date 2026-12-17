@@ -19,6 +19,8 @@ def main():
     args=p.parse_args()
     cfg=json.loads(Path(args.config).read_text())
     key=Keypair.from_secret(os.environ["GH_STELLAR_SPONSOR_SECRET"])
+    if cfg.get("sponsor") and key.public_key != cfg["sponsor"]:
+        raise RuntimeError("Sponsor key does not match the provisioned Testnet configuration")
     account=cfg["account"]
     binding=AccountBinding(cfg["owner"],cfg["policy"],cfg["verifier"])
     journal=BudgetJournal(cfg["journal"],cfg["global_cap"])

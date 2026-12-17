@@ -21,7 +21,13 @@ function inspectEntry(sdk,entry,account,action){
   const root=entry.rootInvocation;
   if(root.subInvocations.length||root.function.type!=='sorobanAuthorizedFunctionTypeContractFn')fail('Unexpected authorization tree');
   const call=root.function.value;
-  if(!same(call.contractAddress,sdk.Address.fromString(network.contracts.world).toScAddress())||call.functionName!=='execute')fail('Wrong World invocation');
+  // Compare the complete canonical XDR structure; SDK symbols are binary
+  // wrappers, not necessarily JavaScript strings.
+  const expectedTarget=new sdk.xdr.InvokeContractArgs({
+    contractAddress:sdk.Address.fromString(network.contracts.world).toScAddress(),
+    functionName:'execute',args:call.args
+  });
+  if(!same(call,expectedTarget))fail('Wrong World invocation');
   const args=recoveryArgs(sdk,account,action);
   if(call.args.length!==args.length||args.some((a,i)=>!same(a,call.args[i])))fail('Wrong recovery arguments');
 }

@@ -29,12 +29,12 @@ function setup(){
   const c=signed.credentials.value;
   assert.equal(c.signatureExpirationLedger,120);
   const fields=c.signature.value,ids=fields[0].val,signer=fields[1].val.value[0];
-  assert.equal(fields[0].key.value,'context_rule_ids');
-  assert.equal(fields[1].key.value,'signers');
+  assert.equal(sdk.scValToNative(fields[0].key),'context_rule_ids');
+  assert.equal(sdk.scValToNative(fields[1].key),'signers');
   const preimage=sdk.buildAuthorizationEntryPreimage(signed,120,network.networkPassphrase);
   const payload=sdk.hash(preimage.toXdr()),bytes=new Uint8Array(payload.length+ids.toXdr().length);
   bytes.set(payload);bytes.set(ids.toXdr(),payload.length);
-  assert.equal(sdk.Keypair.fromPublicKey(session.request().publicKey).verify(sdk.hash(bytes),signer.val.value),true);
+  assert.equal(sdk.Keypair.fromPublicKey(session.request().publicKey).verify(sdk.hash(bytes),sdk.scValToNative(signer.val)),true);
   session.stop();assert.equal(session.status().phase,'stopped');
   await assert.rejects(session.signRecovery(entry(),'Rest'),/unavailable/);
 }

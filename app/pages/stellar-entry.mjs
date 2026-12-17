@@ -1,3 +1,4 @@
+import {mountStellarFacilities} from '../chain/stellar-facilities.mjs';
 // This entry is intentionally independent of Gno realm/session/cache.
 // Every gameplay view is projected from a fresh Stellar Player read.
 const $=id=>document.getElementById(id);
@@ -8,7 +9,12 @@ const actions=Object.freeze({
   Chef:[['Bake bread','start_job',[0,'bread']],['Collect bread','collect_job',[0]]],
   Craftsman:[['Craft parts','start_job',[0,'parts']],['Collect parts','collect_job',[0]]]
 });
-let api=null,player=null,loaded=false,busy=false,available=false;
+let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null;
+const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:(op,args)=>api.read(op,args),submit:(label,op,args)=>run(()=>submit(label,op,args))});
+function closeEstate(){estate?.dispose();estate=null;estateRole=null;$('stellar-estate').hidden=true;}
+$('stellar-exit-estate').onclick=closeEstate;
+$('stellar-enter-estate').onclick=()=>void run(async()=>{if(estate)return;const role=validRole(player);if(!role)return;try{const {mountStellarEstate}=await import('../world/stellar-estate.mjs');$('stellar-estate').hidden=false;estate=mountStellarEstate($('stellar-estate'),{role,gender:player.gender?.[0]==='Female'?'female':'male',onFacility:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});estateRole=role;}catch{closeEstate();status('3D is not available on this device. Use your facility panels below.');}});
+window.addEventListener('pagehide',closeEstate);
 const status=text=>{$('stellar-status').textContent=text;};
 const validRole=p=>p?.role?.[0]==='Selected'&&roles.includes(p.role[1]?.[0])?p.role[1][0]:null;
 function render(){
@@ -21,7 +27,10 @@ function render(){
   $('stellar-create').hidden=!account||!loaded||player!==null||!!pending;
   $('stellar-starter').hidden=!account||!loaded||!player||player.role?.[0]!=='Unselected'||player.starter?.[0]!=='Unclaimed'||!!pending;
   $('stellar-work').hidden=!account||!loaded||!role||player?.starter?.[0]!=='Claimed'||!!pending;
+  if(estate&&(!account||(role&&estateRole!==role)))closeEstate();
   if(!$('stellar-work').hidden){
+    facilities.setRole(role);
+    $('stellar-needs').textContent=['energy','satiety','hydration','happiness'].filter(k=>Number.isFinite(player[k])).map(k=>({energy:'Energy',satiety:'Food',hydration:'Water',happiness:'Mood'})[k]+': '+player[k]).join(' · ');
     $('stellar-player-name').textContent=player.username;
     $('stellar-role').textContent=role;
     $('stellar-coin').textContent=player.coin+' Coin';
@@ -40,6 +49,7 @@ function render(){
   }
   for(const control of document.querySelectorAll('.stellar-paper button,.stellar-paper input,.stellar-paper select'))control.disabled=busy||!available;
   $('stellar-connect').disabled=busy||!available;
+  facilities.setBusy(busy||!available||!!pending);
 }
 function errorMessage(error){
   const m=String(error?.message??'');
@@ -85,12 +95,17 @@ async function receipt(){
     if(result.operation==='create_order'&&Number.isSafeInteger(result.result)){
       $('stellar-order-id').value=String(result.result);
       status('Request #'+result.result+' posted.');
-    }else status('Action confirmed on Stellar Testnet.');
+    }else status('Action confirmed on Stellar Testnet.'+(Number.isSafeInteger(result.result)?' Result #'+result.result+'.':''));
   }else status('The network rejected this transaction. Your confirmed state has been refreshed.');
 }
 async function submit(label,operation,args){
   if(!loaded||api.pending())throw Error('Resolve previous pending transaction');
   status('Checking the action with Stellar…');
+  if(operation==='npc_buy'||operation==='npc_sell'){
+    const quote=await api.read('npc_quote',[args[0]]),price=quote?.[operation==='npc_buy'?0:1];
+    if(!Number.isSafeInteger(price)||price<=0)throw Error('Unavailable item');
+    args=[args[0],args[1],price];label+=' · '+args[1]+' × '+price+' Coin';
+  }
   await api.submit(operation,args,{confirm:fee=>confirmAction(label,fee),maxFeeStroops:50000000n});
   // No optimistic game updates. Even a successful submission is not a confirmation.
   loaded=false;player=null;render();
@@ -103,7 +118,8 @@ $('stellar-receipt').onclick=()=>void run(receipt);
 $('stellar-create').onsubmit=e=>{e.preventDefault();void run(async()=>{
   const name=$('stellar-name').value.trim();
   if(!await api.read('username_available',[name])){status('Choose another username.');return;}
-  await submit('Create '+name,'create_character',[name,$('stellar-gender').value]);
+  const ref=$('stellar-referral').value;
+  await submit('Create '+name,ref?'create_character_ref':'create_character',[name,$('stellar-gender').value,...(ref?[Number(ref)]:[])]);
 });};
 for(const button of document.querySelectorAll('[data-role]'))button.onclick=()=>void run(()=>submit('Choose '+button.dataset.role+' permanently','start_profession',[button.dataset.role]));
 $('stellar-order').onsubmit=e=>{e.preventDefault();void run(()=>submit('Post request and reserve Coin','create_order',[$('stellar-order-item').value,Number($('stellar-order-qty').value),Number($('stellar-order-reward').value),600n,false]));};

@@ -15,7 +15,11 @@ const READ_TYPES=Object.freeze({
   npc_quote:['Symbol'],starter_terms:['Role'],recipe_terms:['Symbol'],
   order:['u32'],barter:['u32'],coin_issued:[],coin_spent:[],coin_outstanding:[],
   paid_checkout_enabled:[],commerce_contract:[],rules_contract:[],ranking_contract:[],
-  settlement_contract:[],conversion_enabled:[]
+  settlement_contract:[],conversion_enabled:[],
+  weather:[],field_environment:['Address','u32'],ranch_capacity:['Address','Symbol'],
+  equipment_recipe:['Symbol'],repair_quote:['Address','u32'],cafe_seats:['Address'],lamp:['Address'],
+  wardrobe:['Address'],daily_request:['Address'],daily_entry:['Address','u64'],
+  leaderboard:['Symbol','u64','u32','u32'],referral:['Address'],referral_history:['Address','u32','u32']
 });
 const DISABLED=new Set(['stake_grow','convert_coin','claim_stake_daily','list_grow_nft',
   'buy_grow_nft','buy_cosmetic_pack','buy_productive_pack','qualify_referral','claim_referral_cosmetic']);

@@ -5,6 +5,9 @@ on:
     paths:
       - 'app/stellar.html'
       - 'app/pages/stellar-entry.mjs'
+      - 'app/chain/stellar-*.mjs'
+      - 'app/world/stellar-estate.mjs'
+      - 'tools/tests/wallet/stellar-action-catalog.mjs'
       - 'app/styles/stellar-entry.css'
       - 'packages/wallet/stellar/**'
       - 'tools/script/frontend/build-frontend.mjs'
@@ -31,6 +34,7 @@ jobs:
             npm install --prefix packages/wallet/stellar --package-lock-only --ignore-scripts --no-audit --no-fund
           fi
           npm ci --prefix packages/wallet/stellar --ignore-scripts --no-audit --no-fund
+      - run: node tools/tests/wallet/stellar-action-catalog.mjs
       - run: npm run build -- --stellar
       - run: bash tools/script/frontend/install-chromium.sh
       - run: node tools/tests/wallet/stellar-frontend.mjs

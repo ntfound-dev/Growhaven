@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {createSessionOwnerLifecycle} from '../../../packages/wallet/stellar/session-owner-lifecycle.mjs';
+const sdk=createRequire(resolve(process.env.STELLAR_SDK_DIR,'package.json'))('@stellar/stellar-sdk');
+const owner=sdk.Keypair.random().publicKey(),c=n=>sdk.StrKey.encodeContract(new Uint8Array(32).fill(n));
+const account=c(1),policy=c(2),verifier=c(3),m=new Map();
+const storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+const wallet={signTransaction:async()=>{throw Error('must not sign');},getAddress:async()=>({address:owner}),
+getNetworkDetails:async()=>({networkPassphrase:'wrong'})};
+const locks={request:async(k,o,fn)=>fn({name:k})};
+const server={getNetwork:async()=>({passphrase:'wrong'})};
+assert.throws(()=>createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,verifier,server,storage,locks:null}),/dependencies/);
+const lifecycle=createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,verifier,server,storage,locks});
+await assert.rejects(lifecycle.start(10,1),/limits/);
+await assert.rejects(lifecycle.start(20,61),/limits/);
+await assert.rejects(lifecycle.start(20,2),/Wallet/);
+await assert.rejects(lifecycle.end(),/Wallet/);
+await assert.rejects(lifecycle.receipt(),/No pending/);
+assert.equal(lifecycle.status().phase,'stopped');
+assert.equal(m.size,0);
+console.log('Stellar owner lifecycle boundary checks passed');

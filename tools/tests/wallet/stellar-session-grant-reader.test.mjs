@@ -22,7 +22,7 @@ function setup(change={}){
   }));
   const grant=map({expires:sdk.nativeToScVal(BigInt(change.expires??now+600),{type:'u64'}),remaining:v.scvU32(change.remaining??2),
     signer:v.scvVec([v.scvSymbol('External'),address(verifier),v.scvBytes(sdk.StrKey.decodeEd25519PublicKey(change.publicKey??publicKey))])});
-  const values=[[aKey,instance('account',[kv(tag('Active'),v.scvU32(change.rule??1)),kv(tag('Config'),config)])],
+  const values=[[aKey,instance('account',[...(change.inactive?[]:[kv(tag('Active'),v.scvU32(change.rule??1))]),kv(tag('Config'),config)])],
     [pKey,instance('policy')],[vKey,instance('verifier')],[grantKey,grant]];
   const wallet={getAddress:async()=>({address:change.wallet??owner}),getNetworkDetails:async()=>({networkPassphrase:network.networkPassphrase})};
   const server={getNetwork:async()=>({passphrase:change.network??network.networkPassphrase}),
@@ -44,3 +44,9 @@ for(const [change,pattern] of [
  [{wallet:sdk.Keypair.random().publicKey()},/Wallet/],[{network:'wrong'},/network/]
 ])await assert.rejects(setup(change)(request),pattern);
 console.log('Stellar verified grant reader: 14 cases passed');
+
+assert.equal((await setup().inspectAccount(request)).rule,1);
+assert.equal((await setup({inactive:true}).inspectAccount(request)).rule,null);
+await assert.rejects(setup({badHash:'account'}).inspectAccount(request),/WASM/);
+await assert.rejects(setup({owner:sdk.Keypair.random().publicKey()}).inspectAccount(request),/configuration/);
+console.log('Stellar owner account inspection: 4 cases passed');

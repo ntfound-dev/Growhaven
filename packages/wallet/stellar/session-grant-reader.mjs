@@ -63,7 +63,7 @@ export function createVerifiedGrantReader({sdk,wallet,policy,server}={}){
     if(a?.error||n?.error||a?.address!==owner||n?.networkPassphrase!==network.networkPassphrase)
       fail('Wallet owner or network changed');
   }
-  return async ({owner,account,verifier,publicKey})=>{
+  const read=async ({owner,account,verifier,publicKey})=>{
     if(!sdk.StrKey.isValidEd25519PublicKey(owner)||!sdk.StrKey.isValidEd25519PublicKey(publicKey)||
        !sdk.StrKey.isValidContract(account)||!sdk.StrKey.isValidContract(verifier)||
        new Set([account,policy,verifier]).size!==3)fail('Invalid grant identity');
@@ -100,4 +100,31 @@ export function createVerifiedGrantReader({sdk,wallet,policy,server}={}){
     return Object.freeze({networkPassphrase:network.networkPassphrase,world:network.contracts.world,
       owner,account,verifier,publicKey,active:true,rule,ledger:latest.sequence,ledgerTime,expires,remaining});
   };
+  // Also validate a reviewed account before grant/revoke, when there may be
+  // no active session. An absent Active key is distinct from an absent account.
+  read.inspectAccount=async ({owner,account,verifier})=>{
+    if(!sdk.StrKey.isValidEd25519PublicKey(owner)||!sdk.StrKey.isValidContract(account)||
+       !sdk.StrKey.isValidContract(verifier)||new Set([account,policy,verifier]).size!==3)
+      fail('Invalid grant identity');
+    await walletCheck(owner);
+    if((await rpc.getNetwork()).passphrase!==network.networkPassphrase)fail('Wrong RPC network');
+    const aKey=entryKey(account),pKey=entryKey(policy),vKey=entryKey(verifier);
+    const snapshot=await rpc.getLedgerEntries(aKey,pKey,vKey);
+    if(snapshot.entries?.length!==3)fail('Incomplete account snapshot');
+    const storage=instance(snapshot,aKey,'account');
+    instance(snapshot,pKey,'policy');instance(snapshot,vKey,'verifier');
+    const config=field(storage,tag('Config'));
+    for(const [name,expected] of [['owner',owner],['policy',policy],['verifier',verifier]])
+      if(!same(mapField(config,name),address(expected)))fail('Account configuration mismatch');
+    const active=(storage??[]).filter(e=>same(e.key,tag('Active')));
+    if(active.length>1)fail('Ambiguous active rule');
+    const rule=active.length?uint(active[0].val,'scvU32'):null;
+    if(rule!==null&&!bounded(rule,1,0xffffffff))fail('Invalid active rule');
+    const latest=await rpc.getLatestLedger(),ledgerTime=numeric(latest.closeTime);
+    if(latest.sequence!==snapshot.latestLedger||Math.abs(Date.now()/1000-ledgerTime)>90)
+      fail('Account snapshot is stale or ledger advanced');
+    await walletCheck(owner);
+    return Object.freeze({rule,ledger:latest.sequence,ledgerTime});
+  };
+  return Object.freeze(read);
 }

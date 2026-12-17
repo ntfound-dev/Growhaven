@@ -1,0 +1,90 @@
+import {STELLAR_TESTNET as network} from './networks.mjs';
+
+// Experimental browser-side signer. Not exported by browser-entry.mjs and not
+// connected to the production transport. A reviewed gateway must supply verified
+// on-chain grant state and RPC freshness, never browser-controlled metadata.
+const fail=message=>{throw new Error(message);};
+const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+const same=(a,b)=>a.toXdr('base64')===b.toXdr('base64');
+const join=(a,b)=>{const c=new Uint8Array(a.length+b.length);c.set(a);c.set(b,a.length);return c;};
+
+export function recoveryArgs(sdk,account,action){
+  if(!sdk.StrKey.isValidContract(account)||!['Rest','Sleep','Drink'].includes(action))fail('Unsupported recovery');
+  const v=sdk.xdr.ScVal;
+  return [sdk.Address.fromString(account).toScVal(),v.scvU32(3073),v.scvVec([v.scvVec([v.scvSymbol(action)])])];
+}
+
+function inspectEntry(sdk,entry,account,action){
+  if(entry.credentials.type!=='sorobanCredentialsAddressV2')fail('Address V2 required');
+  const c=entry.credentials.value;
+  if(!same(c.address,sdk.Address.fromString(account).toScAddress())||c.signature.type!=='scvVoid')fail('Wrong actor or existing signature');
+  const root=entry.rootInvocation;
+  if(root.subInvocations.length||root.function.type!=='sorobanAuthorizedFunctionTypeContractFn')fail('Unexpected authorization tree');
+  const call=root.function.value;
+  if(!same(call.contractAddress,sdk.Address.fromString(network.contracts.world).toScAddress())||call.functionName!=='execute')fail('Wrong World invocation');
+  const args=recoveryArgs(sdk,account,action);
+  if(call.args.length!==args.length||args.some((a,i)=>!same(a,call.args[i])))fail('Wrong recovery arguments');
+}
+
+export function createRecoverySession({sdk,owner,account,verifier,minutes,readVerifiedState}={}){
+  if(!sdk?.authorizeEntry||!sdk.StrKey.isValidEd25519PublicKey(owner)||!sdk.StrKey.isValidContract(account)||
+    !sdk.StrKey.isValidContract(verifier)||account===verifier||![20,30,60].includes(minutes)||typeof readVerifiedState!=='function')
+    fail('Invalid session configuration');
+  // Session secret lives only in the closure. Never return or persist it.
+  let key=sdk.Keypair.random(),phase='awaiting-grant',rule=null,expires=null,busy=false,revision=0;
+  const publicKey=key.publicKey();
+  const stop=()=>{revision++;key=null;phase='stopped';};
+  function verified(state){
+    if(!state||state.networkPassphrase!==network.networkPassphrase||state.world!==network.contracts.world||
+      state.owner!==owner||state.account!==account||state.verifier!==verifier||state.publicKey!==publicKey||
+      state.active!==true||!integer(state.rule,1,0xffffffff)||!integer(state.ledger,1,0xffffffff-30)||
+      !integer(state.ledgerTime,0,Number.MAX_SAFE_INTEGER)||!integer(state.expires,1,Number.MAX_SAFE_INTEGER)||
+      state.expires<=state.ledgerTime||state.expires-state.ledgerTime>minutes*60||
+      !integer(state.remaining,1,60))
+      fail('Session state is not verified or is inactive');
+    return state;
+  }
+  async function exclusive(fn){
+    if(busy||!key)fail('Session unavailable');
+    busy=true;
+    try{return await fn();}catch(e){stop();throw e;}finally{busy=false;}
+  }
+  async function current(token){
+    const state=verified(await readVerifiedState({owner,account,verifier,publicKey}));
+    if(!key||revision!==token)fail('Session stopped');
+    return state;
+  }
+  return Object.freeze({
+    // The adapter must request an explicit owner-signed on-chain grant, then
+    // supply verified state. No wallet prompt or network writes are hidden here.
+    request:()=>Object.freeze({owner,account,verifier,publicKey,minutes,network:'testnet'}),
+    status:()=>Object.freeze({phase,rule,expires}),
+    activate:()=>exclusive(async()=>{
+      if(phase!=='awaiting-grant')fail('Grant already processed');
+      const state=await current(revision);
+      rule=state.rule;expires=state.expires;phase='active';
+    }),
+    signRecovery:(entry,action)=>exclusive(async()=>{
+      if(phase!=='active')fail('Session is not active');
+      const token=revision,state=await current(token);
+      if(state.rule!==rule||state.expires!==expires)fail('Grant changed');
+      inspectEntry(sdk,entry,account,action);
+      const v=sdk.xdr.ScVal,x=sdk.xdr,ids=v.scvVec([v.scvU32(rule)]);
+      const signed=await sdk.authorizeEntry(entry,async(_preimage,payload)=>{
+        if(!key||revision!==token)fail('Session stopped');
+        const digest=sdk.hash(join(payload,ids.toXdr()));
+        const signer=v.scvVec([v.scvSymbol('External'),sdk.Address.fromString(verifier).toScVal(),v.scvBytes(key.rawPublicKey())]);
+        const signature=v.scvMap([new x.ScMapEntry({key:signer,val:v.scvBytes(key.sign(digest))})]);
+        return {signatureScVal:v.scvMap([
+          new x.ScMapEntry({key:v.scvSymbol('context_rule_ids'),val:ids}),
+          new x.ScMapEntry({key:v.scvSymbol('signers'),val:signature})
+        ])};
+      },state.ledger+20,network.networkPassphrase);
+      if(!key||revision!==token)fail('Session stopped');
+      // No transaction submission here. A separate sponsor must validate XDR,
+      // enforce simulation, reserve fees and sign the exact final envelope.
+      return signed;
+    }),
+    stop
+  });
+}

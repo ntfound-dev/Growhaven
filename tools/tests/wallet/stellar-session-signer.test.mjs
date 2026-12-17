@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {createRecoverySession,recoveryArgs} from '../../../packages/wallet/stellar/session-signer.mjs';
+import {STELLAR_TESTNET as network} from '../../../packages/wallet/stellar/networks.mjs';
+const sdk=createRequire(resolve(process.env.STELLAR_SDK_DIR,'package.json'))('@stellar/stellar-sdk');
+const x=sdk.xdr,v=x.ScVal;
+const owner=sdk.Keypair.random().publicKey(),account=sdk.StrKey.encodeContract(new Uint8Array(32).fill(7)),verifier=sdk.StrKey.encodeContract(new Uint8Array(32).fill(8));
+function entry(action='Rest',target=network.contracts.world,actor=account){
+  const call=new x.InvokeContractArgs({contractAddress:sdk.Address.fromString(target).toScAddress(),functionName:'execute',args:recoveryArgs(sdk,actor,action)});
+  return new x.SorobanAuthorizationEntry({
+    credentials:x.SorobanCredentials.sorobanCredentialsAddressV2(new x.SorobanAddressCredentials({
+      address:sdk.Address.fromString(actor).toScAddress(),nonce:x.Int64('42'),signatureExpirationLedger:0,signature:v.scvVoid()
+    })),
+    rootInvocation:new x.SorobanAuthorizedInvocation({function:x.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),subInvocations:[]})
+  });
+}
+function setup(){
+  let state={networkPassphrase:network.networkPassphrase,world:network.contracts.world,owner,account,verifier,
+    active:true,rule:1,ledger:100,ledgerTime:1000,expires:2200,remaining:2};
+  const session=createRecoverySession({sdk,owner,account,verifier,minutes:20,readVerifiedState:async()=>state});
+  state.publicKey=session.request().publicKey;
+  return {session,state};
+}
+{
+  const {session}=setup();
+  await session.activate();
+  const signed=await session.signRecovery(entry(),'Rest');
+  const c=signed.credentials.value;
+  assert.equal(c.signatureExpirationLedger,120);
+  const fields=c.signature.value,ids=fields[0].val,signer=fields[1].val.value[0];
+  assert.equal(fields[0].key.value,'context_rule_ids');
+  assert.equal(fields[1].key.value,'signers');
+  const preimage=sdk.buildAuthorizationEntryPreimage(signed,120,network.networkPassphrase);
+  const payload=sdk.hash(preimage.toXdr()),bytes=new Uint8Array(payload.length+ids.toXdr().length);
+  bytes.set(payload);bytes.set(ids.toXdr(),payload.length);
+  assert.equal(sdk.Keypair.fromPublicKey(session.request().publicKey).verify(sdk.hash(bytes),signer.val.value),true);
+  session.stop();assert.equal(session.status().phase,'stopped');
+  await assert.rejects(session.signRecovery(entry(),'Rest'),/unavailable/);
+}
+for(const change of [{active:false},{remaining:0},{ledgerTime:2200},{rule:2},{networkPassphrase:'wrong'},{owner:sdk.Keypair.random().publicKey()}]){
+  const {session,state}=setup();await session.activate();Object.assign(state,change);
+  await assert.rejects(session.signRecovery(entry(),'Rest'));assert.equal(session.status().phase,'stopped');
+}
+{
+  const {session}=setup();await session.activate();
+  await assert.rejects(session.signRecovery(entry('Sleep'),'Rest'),/arguments/);
+}
+{
+  const {session}=setup();await session.activate();
+  await assert.rejects(session.signRecovery(entry('Rest',verifier),'Rest'),/World/);
+}
+{
+  const {session}=setup();await session.activate();
+  const pending=session.signRecovery(entry(),'Rest');session.stop();
+  await assert.rejects(pending,/stopped/);
+}
+assert.throws(()=>createRecoverySession({sdk,owner,account,verifier,minutes:10,readVerifiedState:async()=>null}),/configuration/);
+console.log('Stellar session signer offline checks passed');

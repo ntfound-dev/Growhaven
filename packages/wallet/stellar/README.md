@@ -28,3 +28,7 @@ Apiary view reads reciprocal hive/colony ownership, water, health and readiness 
 Chef's kitchen and Craftsman's workshop now use full-sized rooms, shared furniture collisions and door interaction points. The kitchen consolidates appliance groups into one physical lot, with separate panel routes for each appliance and pantry. Outdoor map routes end at the entrance; the avatar crosses the doorway through movement, not map teleportation. Interior workshop actions still use the typed shared workshop panel.
 
 Receipt-bound work cues now attach shared farm and ranch props to the avatar and use lightweight kitchen/workshop hand props. They are presentation-only; movement or leaving the correct interaction point hides them. Joint poses ease in and out, and the animation never changes ownership, supplies, or network authorization. Full two-hand IK and visual parity remain future work.
+
+### Experimental session signer
+
+The World Testnet proof passed a session-signed recovery with an isolated sponsor. `session-signer.mjs` is a separate browser-side SDK candidate using ephemeral in-memory keys and exact recovery authorization. The caller must supply verified on-chain grant state. It does not connect to Varial or submit transactions; the existing manual transport remains unchanged. Offline SDK checks are pending.

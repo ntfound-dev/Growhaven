@@ -29,7 +29,7 @@ function setup(change={}){
     getLatestLedger:async()=>({sequence:change.ledger??100,closeTime:String(change.time??now)}),
     getLedgerEntries:async(...keys)=>({latestLedger:100,entries:values.filter(([k])=>keys.some(w=>same(k,w))&&!(change.missing&&same(k,grantKey))).map(([key,val])=>({
       key,liveUntilLedgerSeq:change.archived?99:200,
-      val:x.LedgerEntryData.contractData(new x.ContractDataEntry({ext:new x.ExtensionPoint(0),contract:key.value.contract,key:key.value.key,durability:key.value.durability,val}))
+      val:x.LedgerEntryData.contractData(new x.ContractDataEntry({ext:x.ExtensionPoint.v0(),contract:key.value.contract,key:key.value.key,durability:key.value.durability,val}))
     }))})};
   return createVerifiedGrantReader({sdk,wallet,policy,server});
 }

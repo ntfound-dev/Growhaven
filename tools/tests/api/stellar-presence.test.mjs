@@ -46,3 +46,10 @@ test('production cannot enable unfinished chat even with flag',async()=>{
  let code;await handler({method:'POST',headers:{host:'example.test',origin:'https://example.test'},body:{op:'chat-begin',token,role:'Village',account:'G'+'A'.repeat(55)}},{setHeader(){},status(n){code=n;return this;},json(){}});
  assert.equal(code,400);
 });
+
+import {createStellarModerationHandler} from '../../../api/stellar-chat-moderation.mjs';
+test('moderation operator rejects browser origins, invalid bearer and production',async()=>{
+ const env={VERCEL_ENV:'preview',STELLAR_CHAT_ENABLED:'true',STELLAR_CHAT_REPORT_SECRET:'s'.repeat(32),STELLAR_CHAT_MODERATOR_TOKEN:'m'.repeat(32)};
+ const invoke=async(e,headers)=>{let code;await createStellarModerationHandler({env:e,clock:()=>86400000,makeStore:()=>async()=>[]})({method:'POST',headers:{'content-type':'application/json',...headers},body:{op:'list',day:1}},{setHeader(){},status(n){code=n;return this;},json(){}});return code;};
+ const auth={authorization:'Bearer '+env.STELLAR_CHAT_MODERATOR_TOKEN};assert.equal(await invoke(env,auth),200);assert.equal(await invoke(env,{}),403);assert.equal(await invoke(env,{...auth,origin:'https://example.test'}),403);assert.equal(await invoke({...env,VERCEL_ENV:'production'},auth),403);
+});

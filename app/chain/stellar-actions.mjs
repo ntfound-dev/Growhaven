@@ -10,7 +10,7 @@ const choose=(label,options)=>e(label,'Symbol',options.split(' '));
 const crops='wheat corn vegetables tomato cabbage carrot lettuce bellPepper pumpkin herbal coffee grass flower fiber';
 const meals='bread breakfast soup pancake omelette tomatoSoup cabbageRolls carrotSoup gardenSalad stuffedPepper pumpkinPie cornSoup pizza sandwich mineralWater freshMilk carrotJuice tomatoJuice vegetableSmoothie pumpkinMilkshake cornMilk herbalTea coffeeDrink honeyDrink';
 const goods='parts fence furniture plank ironIngot cloth leatherStrap henTrough cowTrough cafeTable';
-const tools='hoe sickle wateringCan sprayer irrigationKit milkBucket eggBasket manureShovel beeSmoker honeyExtractor chefKnife cookingPot oven blender coffeeMachine hammer saw anvil';
+const tools='hoe sickle wateringCan sprayer irrigationKit milkBucket eggBasket manureShovel beeSmoker honeyExtractor chefKnife cookingPot oven blender coffeeMachine';
 const crop=e('Care','CropAction',['Plant','Water','Fertilize','Harvest','Spray','Treat','HarvestStraw']);
 const animal=e('Care','AnimalAction',['Water','Feed','Collect','Manure','Clean','Treat']);
 const species=choose('Animal','hen cow');

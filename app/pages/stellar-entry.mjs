@@ -1,3 +1,5 @@
+import {mountStellarTrade} from '../ui/stellar-trade.mjs';
+import {mountStellarHandbook} from '../ui/stellar-handbook.mjs';
 import {mountStellarFacilities} from '../chain/stellar-facilities.mjs';
 // This entry is intentionally independent of Gno realm/session/cache.
 // Every gameplay view is projected from a fresh Stellar Player read.
@@ -11,6 +13,8 @@ const actions=Object.freeze({
 });
 let api=null,player=null,loaded=false,busy=false,available=false,estate=null,estateRole=null,submittedMotion=null;
 const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:readFacility,submit:(label,op,args)=>run(()=>submit(label,op,args))});
+const trade=mountStellarTrade($('stellar-trade'),{account:()=>api.account(),read:readFacility,submit:(label,op,args)=>run(()=>submit(label,op,args))});
+const handbook=mountStellarHandbook($('stellar-guide').querySelector('[data-guide-content]'),{open:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});
 function expandEstate(value){$('stellar-estate').classList.toggle('estate-expanded',value);$('stellar-expand-estate').setAttribute('aria-pressed',String(value));$('stellar-expand-estate').textContent=value?'Reduce view':'Expand view';}
 $('stellar-expand-estate').onclick=()=>expandEstate(!$('stellar-estate').classList.contains('estate-expanded'));
 function closeEstate(){estate?.dispose();estate=null;estateRole=null;expandEstate(false);$('stellar-estate').hidden=true;}
@@ -33,6 +37,7 @@ function render(){
   if(!$('stellar-work').hidden){
     facilities.setRole(role);
     facilities.setPlayer(player);
+    handbook.setRole(role);trade.setPlayer(player);
     estate?.setPlayer(player);
     $('stellar-needs').textContent=['energy','satiety','hydration','happiness'].filter(k=>Number.isFinite(player[k])).map(k=>({energy:'Energy',satiety:'Food',hydration:'Water',happiness:'Mood'})[k]+': '+player[k]).join(' · ');
     $('stellar-player-name').textContent=player.username;
@@ -53,7 +58,7 @@ function render(){
   }
   for(const control of document.querySelectorAll('.stellar-paper button,.stellar-paper input,.stellar-paper select'))control.disabled=busy||!available;
   $('stellar-connect').disabled=busy||!available;
-  facilities.setBusy(busy||!available||!!pending);
+  facilities.setBusy(busy||!available||!!pending);trade.setBusy(busy||!available||!!pending);handbook.setBusy(busy||!available||!!pending);
 }
 function errorMessage(error){
   const m=String(error?.message??'');
@@ -125,9 +130,9 @@ async function submit(label,operation,args){
   loaded=false;player=null;render();
   await receipt();
 }
-$('stellar-connect').onclick=()=>void run(async()=>{loaded=false;player=null;await api.connect();await refresh();});
+$('stellar-connect').onclick=()=>void run(async()=>{loaded=false;player=null;trade.clear();await api.connect();await refresh();});
 $('stellar-refresh').onclick=()=>void run(refresh);
-$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();submittedMotion=null;player=null;loaded=false;status('Connect Stellar wallet to continue.');});
+$('stellar-disconnect').onclick=()=>void run(async()=>{api.disconnect();trade.clear();submittedMotion=null;player=null;loaded=false;status('Connect Stellar wallet to continue.');});
 $('stellar-receipt').onclick=()=>void run(receipt);
 $('stellar-create').onsubmit=e=>{e.preventDefault();void run(async()=>{
   const name=$('stellar-name').value.trim();

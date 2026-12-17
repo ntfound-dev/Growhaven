@@ -9,7 +9,7 @@ on:
       - 'app/world/stellar-estate.mjs'
       - 'app/player/stellar-work-motion.mjs'
       - 'app/world/stellar-facility-models.mjs'
-      - 'app/ui/stellar-estate-hud.mjs'
+      - 'app/ui/stellar-*.mjs'
       - 'tools/tests/wallet/stellar-action-catalog.mjs'
       - 'tools/tests/wallet/stellar-estate-view.mjs'
       - 'app/styles/stellar-entry.css'

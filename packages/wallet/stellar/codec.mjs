@@ -52,7 +52,13 @@ export function encodeValue(sdk,type,value){
     default:throw new TypeError('Unsupported ScVal type: '+type);
   }
 }
+const DIRECT_WRITES=Object.freeze({expire_order:['u32'],expire_barter:['u32'],expire_nft:['u32','u32']});
 export function encodeCommand(sdk,actor,operation,args){
+  if(Object.hasOwn(DIRECT_WRITES,operation)){
+    if(!sdk.StrKey.isValidEd25519PublicKey(actor))throw new TypeError('Classic Stellar account required');
+    const types=DIRECT_WRITES[operation];if(!Array.isArray(args)||args.length!==types.length)throw new TypeError('Invalid argument count');
+    return {contract:STELLAR_TESTNET.contracts.world,method:operation,parameters:types.map((type,i)=>encodeValue(sdk,type,args[i]))};
+  }
   if(!Object.hasOwn(commandRoutes,operation))throw new TypeError('Unknown World command');
   if(DISABLED.has(operation))throw new Error('Feature disabled on this Testnet deployment');
   if(!sdk.StrKey.isValidEd25519PublicKey(actor))throw new TypeError('Classic Stellar account required');

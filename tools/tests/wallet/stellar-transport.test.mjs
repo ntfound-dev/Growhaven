@@ -30,6 +30,7 @@ assert.throws(()=>encodeValue(sdk,'u64',Number.MAX_SAFE_INTEGER+1));
 assert.throws(()=>encodeValue(sdk,'Gender','Unknown'));
 assert.throws(()=>encodeCommand(sdk,actor,'unknown',[]));
 assert.throws(()=>encodeRead(sdk,'execute',[]));
+for(const [op,args] of [['expire_order',[1]],['expire_barter',[2]],['expire_nft',[3,4]]]){const call=encodeCommand(sdk,actor,op,args);assert.equal(call.method,op);assert.deepEqual(call.parameters.map(v=>sdk.scValToNative(v)),args);}
 assert.equal(encodeRead(sdk,'coin_issued').parameters[0].u32,1);
 const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
 const wallet={requestAccess:async()=>({address:actor}),getAddress:async()=>({address:actor}),getNetworkDetails:async()=>({networkPassphrase:STELLAR_TESTNET.networkPassphrase}),signTransaction:async(xdr)=>{

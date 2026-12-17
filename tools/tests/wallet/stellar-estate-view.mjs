@@ -43,3 +43,13 @@ assert.equal(stellarWorkProp(stellarWorkMotion('start_job',[0,'bread'])),'tray')
 assert.equal(stellarWorkMotion('animal_action',[7,'Collect','hay']).animalSlot,7);
 assert.equal(stellarWorkProp(null),null);assert.equal(stellarWorkPose('plant',0).blend,0);assert.equal(stellarWorkPose('plant',1.8).blend,0);assert.ok(stellarWorkPose('plant',.9).knee>0);assert.ok(stellarWorkPose('water',.9).tilt<0);
 console.log('PASS shared work-prop mapping and bounded joint poses');
+
+import {tradeActions,tradeSummary} from '../../../app/chain/stellar-trade-view.mjs';
+import {stellarLessons} from '../../../app/ui/stellar-handbook.mjs';
+const buyer='buyer',seller='seller',order={id:4,buyer,seller:['None'],item:'wheat',quantity:2,reward:5,deadline:1000n,status:['Open'],workshop:false},participant={coin:10,accepted_orders:0,role:['Selected',['Farmer']],inventory:{wheat:2}};
+assert.equal(tradeActions('order',order,buyer,participant,500)[0].op,'cancel_order');assert.equal(tradeActions('order',order,seller,participant,500)[0].op,'accept_order');
+assert.deepEqual(tradeActions('order',{...order,seller:['Assigned',seller],status:['Accepted']},seller,participant,500).map(a=>a.op),['deliver_order','release_order']);
+assert.equal(tradeActions('order',order,seller,participant,1001)[0].op,'expire_order');
+assert.equal(tradeActions('nft',{id:7,seller,price:4,nonce:2,deadline:1000n},buyer,participant,500)[0].args[2],4);assert.match(tradeSummary('order',order).join(' '),/5 Coin/);
+for(const role of ['Farmer','Rancher','Chef','Craftsman'])for(const [id] of stellarLessons(role))assert.ok(groupsFor(role).some(g=>g.id===id));
+console.log('PASS trade lifecycle eligibility and read-only profession handbook');

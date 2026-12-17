@@ -9,7 +9,7 @@ export function createStellarBrowserWallet(){
  let account=null,p=null,pending=null,mutation=null;
  const actor='G'+'A'.repeat(55);
  return {account:()=>account,pending:()=>pending,connect:async()=>account=actor,disconnect:()=>{account=null;},
- read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;throw Error('Unexpected read '+op);},
+ read:async(op,args)=>{if(op==='username_available')return true;if(op==='player')return p;if(op==='order')return {id:args[0],buyer:'G'+'B'.repeat(55),seller:['None'],item:'wheat',quantity:2,reward:5,deadline:Math.floor(Date.now()/1000)+600,status:['Open'],workshop:false};throw Error('Unexpected read '+op);},
  submit:async(op,args,{confirm,maxFeeStroops})=>{
    if(pending)throw Error('Previous pending');
    if(maxFeeStroops!==50000000n)throw Error('Wrong fee cap');
@@ -20,7 +20,7 @@ export function createStellarBrowserWallet(){
    if(window.holdReceipt){window.holdReceipt=false;return {...pending,status:'pending'};}
    const {op,args}=mutation;
    if(op==='create_character')p={username:args[0],gender:[args[1]],role:['Unselected'],starter:['Unclaimed'],coin:0,inventory:{}};
-   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,property_nft:7,inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{},animal_nfts:args[0]==='Rancher'?{0:11,1:12}:{},apiary:args[0]==='Rancher'?{water:4,hives:{15:21,17:0},colonies:{21:{hive:15,health:100,population:1000,hunger:20,thirst:20,ready:0},22:{hive:0,ready:0}}}:{}};
+   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,accepted_orders:0,property_nft:7,inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{},animal_nfts:args[0]==='Rancher'?{0:11,1:12}:{},apiary:args[0]==='Rancher'?{water:4,hives:{15:21,17:0},colonies:{21:{hive:15,health:100,population:1000,hunger:20,thirst:20,ready:0},22:{hive:0,ready:0}}}:{}};
    else if(op==='crop_action')p={...p,inventory:{seed:5},crop:['Active',{item:'wheat',started:Math.floor(Date.now()/1000),ready:Math.floor(Date.now()/1000)+45,watered:false}]};
    else if(op==='animal_action'||op==='start_job')p={...p,inventory:{...p.inventory,testStock:1}};
    else throw Error('Unexpected mutation '+op);
@@ -60,6 +60,12 @@ try{
    await page.locator('#stellar-work').waitFor({state:'visible'});
    assert.equal(await page.locator('#stellar-role').textContent(),role);
    assert.equal(await page.locator('#stellar-coin').textContent(),'20 Coin');
+   await page.locator('#stellar-guide summary').click();assert.ok(await page.locator('[data-guide-content] button').count()>3);
+   await page.locator('#stellar-guide summary').click();
+   await page.locator('#stellar-trade summary').click();await page.getByLabel('Trade record ID').fill('4');await page.locator('#stellar-trade form button').click();
+   await page.locator('[data-trade-result]').getByRole('button',{name:'Accept request'}).waitFor();
+   assert.match(await page.locator('[data-trade-result]').textContent(),/5 Coin reward/);
+   await page.locator('#stellar-trade summary').click();
    // Exercise the real WebGL scene in desktop Chromium, not an image or stub.
    if(viewport.width===1280){
     await page.locator('#stellar-enter-estate').click();

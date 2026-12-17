@@ -55,3 +55,5 @@ async function run(){
   return checks;
 }
 $('run').onclick=async()=>{try{const result=await run();$('status').textContent='PASS '+result.length;window.browserResult={checks:result};}catch(e){$('status').textContent='FAIL';window.browserResult={error:e.stack??String(e)};}};
+// Signal only after the module and click handler are initialized.
+$('run').disabled=false;

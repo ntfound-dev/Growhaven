@@ -3,7 +3,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'packages/wallet/stellar/browser-entry.mjs'
+      - 'packages/wallet/stellar/*.mjs'
+      - 'tools/script/frontend/install-chromium.sh'
+      - 'package-lock.json'
       - 'tools/tests/wallet/stellar-browser*.mjs'
       - '.github/workflows/stellar-browser-wallet.yml'
   workflow_dispatch:
@@ -11,7 +13,8 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    # Match the verified Playwright 1.56.1 / AppKit runner.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

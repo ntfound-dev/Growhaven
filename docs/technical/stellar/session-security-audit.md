@@ -1,0 +1,32 @@
+# Stellar auto-sign release-readiness audit
+
+- Review date: 2026-12-17
+- Reviewed revision: `aa541af0624faf17321cb6c34e7ffae82b0c203a`
+- Scope: session contracts, browser owner lifecycle, recovery client, shared panel, sponsor API/engine/registry/journal, local wallet harness and provisioning.
+- Method: static source review, prior CI job/step inspection and actual Testnet proof logs. Not an independent penetration test or security certification.
+
+## Verified evidence
+
+- Policy Lab #15 (50069289543): native tests, budget journal tests, XDR/engine/registry/API fixture tests, provisioning syntax/help and WASM build passed.
+- Browser Wallet #19 (50066102914): shared-panel lab bundle build and desktop/mobile manual transport fixture passed. This is not a physical Varial or full lab UI test.
+- World Testnet Proof #3 (50064636088): 26 logged checks passed, including actual JavaScript grant activation, signed Rest recovery through sponsor API, changed World state, replay rejection and revocation. Sleep and Drink are allowlisted and covered by policy checks, not individually confirmed in this live proof.
+
+## Findings
+
+| ID | Severity | Location | Observation | Release requirement |
+|---|---|---|---|---|
+| AS-01 | High | packages/wallet/stellar/transport.mjs; session-owner-lifecycle.mjs | Shared owner lock exists but the manual transport only checks its own pending key. The session lifecycle uses an account-specific journal. Pending grant/revoke can be bypassed by a manual request or another C-account for the same owner after the lock is released. | Unify owner-source sequence/pending coordination, add cross-tab and cross-account tests. |
+| AS-02 | High | session-owner-lifecycle.mjs; sponsored-recovery.mjs; sponsor_engine.py; sponsor_budget.py | Owner NOT_FOUND never clears; a client journals before submit even when API rejects before reservation, leaving UNKNOWN; sponsor reservation before signing is safe against duplicate fees but a crash or non-included tx can block the sponsor indefinitely. | Persist inclusion bounds, use trusted complete ledger-history proof of expiry/non-inclusion; design authenticated request reconciliation/tombstones and operator recovery. Never clear on UNKNOWN alone or blindly retry. |
+| AS-03 | Medium | session-panel.mjs; labs/stellar-session-policy/wallet_lab_entry.mjs | Panel uses cached grant status and tick only redraws. Recovery buttons check local phase, not expiry or current wallet identity. Signer revalidates before signing, so this is not evidence of authorization bypass. | Revalidate on account/network changes and before actions; invalidate stale state, stop signing and display accurate pending/revoke status. |
+| AS-04 | Medium | labs/stellar-session-policy/sponsor_api.py; sponsor_engine.py; serve_wallet_lab.py | Local in-memory rate limit and one outstanding sponsor sequence gate. Shared SQLite reservations are atomic, but a multi-worker request may prepare against a stale sequence before another request finishes. | Keep one durable serialized signer per sponsor, verify sequence freshness, shared ingress/authentication limits and bounded requests before public hosting. |
+| AS-05 | Medium | account/src/lib.rs; src/lib.rs; grant readers | Archived/missing entries fail closed, but no reviewed TTL renewal/restoration runbook; uninstall requires persistent grant to exist. Long-lived accounts need archive/restore and revocation tests. | Test expiration, archived storage, restored rule/used-key history, owner revocation. |
+| AS-06 | Medium | tools/tests/wallet/stellar-browser.mjs; stellar-session-recovery.test.mjs; provision_wallet_lab.py | Browser fixture tests manual transport; lab bundle builds but actual dialog and physical Varial flow are untested. Recovery client fixture stubs the signer; latest provisioning CI only checks syntax/help. | Full DOM acceptance with actual lifecycle and sponsored recovery; physical wallet grant/revoke and disposable provisioning proof. |
+| AS-07 | Release gate | sponsor config; app/pages/stellar-entry.mjs | No durable funded public sponsor, player identity migration, or gameplay activation. Current manual G-account and test smart C-account are distinct identities. Lab caps are not production budgets. | Keep gated; establish explicit identity and account provisioning design, budget and hosting, independent review before enabling. |
+
+## Positive controls
+
+The reviewed account requires owner authorization for grant and revoke, exposes no generic rule-management or upgrade entry point, and limits one active rule. The policy checks the exact World, actor, execute opcode 3073, action variant, authenticated signer, ledger-time expiry and remaining quota. The live proof verified the reviewed deployed contract hashes and the World manifest. The sponsor constructs its own envelope, verifies authorization, enforces simulation and atomically reserves full fees before signing. No session private key is persisted by the browser signer; no automatic resubmission is allowed on unknown receipt.
+
+## Decision
+
+NO-GO for production or enabling auto-sign for existing Stellar players. Continue isolated Testnet trials only. Resolve AS-01 and AS-02 first, then AS-03 through AS-06; complete AS-07 before release. The findings are static review observations and coverage gaps, not evidence that funds have been lost or authorization bypassed. No implementation changes in this audit-only revision. Gno/Adena and World contracts remain unchanged.

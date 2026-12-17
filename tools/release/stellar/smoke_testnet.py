@@ -38,6 +38,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--manifest", type=Path, required=True)
     p.add_argument("--report", type=Path, required=True)
+    p.add_argument("--trade", action="store_true", help="Include signed cross-account order, barter and NFT settlement")
     a = p.parse_args()
     read_limits()
     m = json.loads(a.manifest.read_text())
@@ -185,6 +186,89 @@ def main():
         execute("Chef", "cancel order", 1542, [u32(order)])
         chef = fields(player("Chef"))
         check("order escrow refunded", number(chef["coin"]) == 20 and number(chef["locked_coin"]) == 0)
+        if a.trade:
+            commerce = m["contracts"]["commerce"]["id"]
+
+            def amount(role, field):
+                return number(fields(player(role))[field])
+
+            def status(method, record_id):
+                return scval.to_native(fields(read("Farmer", method, [u32(record_id)], commerce))["status"])[0]
+
+            def reject(role, label, opcode, args, method, record_id):
+                # Invalid actions must fail during simulation and leave both accounts
+                # and the market record unchanged; do not submit rejected transactions.
+                before = [player(r) for r in ("Farmer", "Chef", "Rancher")]
+                prior = read(role, method, [u32(record_id)], commerce if method in ("order", "barter") else world)
+                sim = server.simulate_transaction(builder(role, world, "execute",
+                    [addr(keys[role].public_key), u32(opcode), vec(args)]).build())
+                check(label + " rejected", bool(sim.error) and "Contract" in sim.error)
+                check(label + " state unchanged", before == [player(r) for r in ("Farmer", "Chef", "Rancher")] and
+                      prior == read(role, method, [u32(record_id)], commerce if method in ("order", "barter") else world))
+
+            # Farmer delivers wheat to Chef. Verify actual escrow and inventory deltas.
+            farmer_wheat, chef_wheat = quantity(player("Farmer"), "wheat"), quantity(player("Chef"), "wheat")
+            farmer_coin, chef_coin = amount("Farmer", "coin"), amount("Chef", "coin")
+            check("trade wheat available", farmer_wheat >= 1)
+            order_id = execute("Chef", "delivery order create", 3329,
+                [sym("wheat"), u32(1), u32(2), u64(600), scval.to_bool(False)], expected="Number")[1]
+            check("delivery order open and reserved", status("order", order_id) == "Open" and
+                  amount("Chef", "coin") == chef_coin - 2 and amount("Chef", "locked_coin") == 2 and
+                  amount("Chef", "order_reserved") == 1)
+            execute("Farmer", "delivery order accept", 1539, [u32(order_id)])
+            check("delivery order accepted", status("order", order_id) == "Accepted" and amount("Farmer", "accepted_orders") == 1)
+            reject("Rancher", "unassigned delivery", 1540, [u32(order_id)], "order", order_id)
+            execute("Farmer", "delivery order deliver", 1540, [u32(order_id)])
+            check("delivery order settled", status("order", order_id) == "Completed" and
+                  amount("Chef", "locked_coin") == 0 and amount("Chef", "order_reserved") == 0 and
+                  amount("Chef", "open_orders") == 0 and amount("Farmer", "accepted_orders") == 0 and
+                  amount("Chef", "coin") == chef_coin - 2 and amount("Farmer", "coin") == farmer_coin + 2 and
+                  quantity(player("Chef"), "wheat") == chef_wheat + 1 and quantity(player("Farmer"), "wheat") == farmer_wheat - 1)
+            reject("Farmer", "duplicate delivery", 1540, [u32(order_id)], "order", order_id)
+
+            # Rancher exchanges one egg for Chef's bread. No Coin is moved.
+            r_eggs, r_bread = quantity(player("Rancher"), "eggs"), quantity(player("Rancher"), "bread")
+            c_eggs, c_bread = quantity(player("Chef"), "eggs"), quantity(player("Chef"), "bread")
+            r_coin, c_coin = amount("Rancher", "coin"), amount("Chef", "coin")
+            check("barter goods available", r_eggs >= 1 and c_bread >= 1)
+            barter_id = execute("Rancher", "barter create", 3585,
+                [sym("eggs"), sym("bread"), u32(1), u32(1), u64(600)], expected="Number")[1]
+            check("barter goods locked", status("barter", barter_id) == "Open" and
+                  amount("Rancher", "barter_locked") == 1 and quantity(player("Rancher"), "eggs") == r_eggs - 1)
+            reject("Rancher", "self barter", 1543, [u32(barter_id)], "barter", barter_id)
+            execute("Chef", "barter accept", 1543, [u32(barter_id)])
+            check("barter settled", status("barter", barter_id) == "Completed" and
+                  amount("Rancher", "barter_locked") == 0 and amount("Rancher", "open_barters") == 0 and
+                  quantity(player("Rancher"), "bread") == r_bread + 1 and quantity(player("Rancher"), "eggs") == r_eggs - 1 and
+                  quantity(player("Chef"), "bread") == c_bread - 1 and quantity(player("Chef"), "eggs") == c_eggs + 1 and
+                  amount("Chef", "coin") == c_coin and amount("Rancher", "coin") == r_coin)
+            reject("Chef", "duplicate barter", 1543, [u32(barter_id)], "barter", barter_id)
+
+            # Transfer a Farmer tool not already owned by Chef, preserving durability.
+            f, ch = fields(player("Farmer")), fields(player("Chef"))
+            f_tools, ch_tools = scval.from_map(f["tool_nfts"]), scval.from_map(ch["tool_nfts"])
+            kinds = [k for k in f_tools if k not in ch_tools]
+            check("NFT compatible recipient tool available", bool(kinds))
+            kind = kinds[0]
+            asset_id = number(f_tools[kind])
+            uses = number(scval.from_map(f["tool_charges"])[kind])
+            farmer_coin, chef_coin = amount("Farmer", "coin"), amount("Chef", "coin")
+            check("NFT seller canonical owner", scval.from_address(read("Farmer", "owner_of", [u32(asset_id)])).address == keys["Farmer"].public_key)
+            nonce = execute("Farmer", "NFT list", 257, [u32(asset_id), u32(3), u64(600)], expected="Number")[1]
+            listing = fields(read("Chef", "nft_listing", [u32(asset_id)]))
+            check("NFT listing quote", number(listing["nonce"]) == nonce and number(listing["price"]) == 3 and
+                  scval.from_address(listing["seller"]).address == keys["Farmer"].public_key)
+            reject("Chef", "wrong NFT price", 513, [u32(asset_id), u32(nonce), u32(4)], "nft_listing", asset_id)
+            execute("Chef", "NFT buy", 513, [u32(asset_id), u32(nonce), u32(3)])
+            f, ch = fields(player("Farmer")), fields(player("Chef"))
+            check("NFT ownership and durability moved", scval.from_address(read("Chef", "owner_of", [u32(asset_id)])).address == keys["Chef"].public_key and
+                  kind not in scval.from_map(f["tool_nfts"]) and number(scval.from_map(ch["tool_nfts"])[kind]) == asset_id and
+                  number(scval.from_map(ch["tool_charges"])[kind]) == uses and
+                  amount("Farmer", "coin") == farmer_coin + 3 and amount("Chef", "coin") == chef_coin - 3 and
+                  number(fields(read("Chef", "nft_listing", [u32(asset_id)]))["price"]) == 0)
+            reject("Chef", "duplicate NFT buy", 513, [u32(asset_id), u32(nonce), u32(3)], "nft_listing", asset_id)
+            report["trade"] = {"order": order_id, "barter": barter_id, "nft": asset_id, "verified": True}
+
         report["completed"] = True
         save(a.report, report)
         print("SMOKE_COMPLETE", len(report["transactions"]), len(report["checks"]), flush=True)

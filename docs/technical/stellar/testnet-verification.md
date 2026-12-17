@@ -39,3 +39,7 @@ The [stellar-testnet-smoke.yml](../../../.github/workflows/stellar-testnet-smoke
 ## Subsequent read-only marketplace verification
 
 The [December 17 Wallet Transport run 49996287176](https://github.com/ntfound-dev/Growhaven/actions/runs/49996287176) verified live persistent storage using SDK 17.5.0 at ledger 6293392. MarketOrderCount was 1 (record readable, no open/accepted order); AssetSequence was 21 (12 plus 9 IDs scanned, no live listing); MarketBarterCount was unavailable. Missing storage is not proof of zero. No new transactions were sent, and this does not add to the 19 signed receipts. See [current release status](current-status.md).
+
+## Extended trade acceptance (pending)
+
+A separate signed Testnet trade workflow reuses the verified core and disposable Friendbot accounts. It checks order delivery, escrow balances and inventory, barter exchange, NFT ownership and durability movement, listing quote validation and rejected replay simulations. Only one explicit request triggers the initial run; subsequent runs are manual. No core redeployment or mainnet transaction is authorized. The earlier 19 receipts remain the verified baseline until the new workflow reports actual receipts and completed assertions.

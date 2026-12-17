@@ -1,0 +1,5 @@
+{
+  "network": "stellar-testnet",
+  "world": "CBPSKUQ5R3MPG237LJL3WPV3H4GGVF3GABUXYA65JJKU6XG7TJSTPO7D",
+  "purpose": "One signed integration smoke of order delivery, barter and NFT settlement using disposable Friendbot accounts; no mainnet or redeployment."
+}

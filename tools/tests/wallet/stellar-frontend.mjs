@@ -99,6 +99,19 @@ try{
      console.log('PASS opt-in anonymous Stellar peer rendering and removal');
     }
     assert.match(await page.locator('[data-estate-hud]').textContent(),/Coin20/);
+    const hudLayout=await page.evaluate(()=>{
+      const stage=document.querySelector('.stellar-scene-stage').getBoundingClientRect();
+      const tools=document.querySelector('#stellar-hud-tools').getBoundingClientRect();
+      const res=document.querySelector('[data-estate-hud]').getBoundingClientRect();
+      const analog=document.querySelector('[data-stick]').getBoundingClientRect();
+      const inside=r=>r.left>=stage.left-1&&r.right<=stage.right+1&&r.top>=stage.top-1&&r.bottom<=stage.bottom+1;
+      return {inside:[tools,res,analog].every(inside),separate:res.right<=tools.left+1||res.bottom<=tools.top||tools.bottom<=res.top,below:analog.top>=tools.bottom};
+    });
+    assert.deepEqual(hudLayout,{inside:true,separate:true,below:true});
+    await page.locator('#stellar-right-toggle').click();assert.equal(await page.locator('#stellar-hud-tools').isVisible(),false);
+    await page.locator('#stellar-right-toggle').click();assert.equal(await page.locator('#stellar-hud-tools').isVisible(),true);
+    await page.locator('#stellar-left-toggle').click();assert.equal(await page.locator('[data-estate-hud]').isVisible(),false);
+    await page.locator('#stellar-left-toggle').click();assert.equal(await page.locator('[data-estate-hud]').isVisible(),true);
     await page.locator('.estate-navigation summary').click();
     await page.locator('[data-estate-map] select').selectOption('home');
     assert.ok((await page.locator('[data-estate-map] polyline').getAttribute('points')).length>4);

@@ -111,7 +111,8 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
  join.onclick=()=>presence.active()?presence.stop():presence.start();
  const hidePresence=()=>{if(document.hidden)presence.stop();};document.addEventListener('visibilitychange',hidePresence);
  const workMotion=buildStellarWorkMotion({T,rig:{...rig,facing:avatar},box,ball,mesh});
- renderer.domElement.tabIndex=0;root.prepend(renderer.domElement);
+ const stage=root.querySelector('.stellar-scene-stage');
+ renderer.domElement.tabIndex=0;stage.prepend(renderer.domElement);
  const joystick=root.querySelector('[data-stick]'),knob=joystick.querySelector('span'),interact=root.querySelector('[data-interact]'),hint=root.querySelector('[data-near]');
  let x=0,y=0,pointer=null,frame=0,last=performance.now(),near=null,closed=false,elapsed=0,lastDraw=0;const keys=new Set();
  const setStick=event=>{const r=joystick.getBoundingClientRect(),v=stick(event.clientX-r.left-r.width/2,event.clientY-r.top-r.height/2,r.width/2);x=v.x;y=v.y;knob.style.transform='translate('+x*22+'px,'+y*22+'px)';};
@@ -120,8 +121,8 @@ export function mountStellarEstate(root,{role,gender,player,cosmetics=null,area=
  const keyDown=e=>{if(root.hidden||root.closest('[hidden]')||document.querySelector('dialog[open]')||!root.contains(document.activeElement)||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
  const keyUp=e=>keys.delete(e.key);const blur=()=>{keys.clear();reset();};window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',blur);
  interact.onclick=()=>{if(near)onFacility(near.facility??near.id,near.fixture);};
- function resize(){const w=root.clientWidth,h=420;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);camera.aspect=w/h;camera.updateProjectionMatrix();}
- const ro=new ResizeObserver(resize);ro.observe(root);resize();
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+ const ro=new ResizeObserver(resize);ro.observe(stage);resize();
  function tick(now){if(closed)return;frame=requestAnimationFrame(tick);if(root.hidden||root.closest('[hidden]')||document.hidden){last=now;keys.clear();workMotion.hide();if(presence.active())presence.stop();return;}if(now-lastDraw<1000/30)return;const dt=Math.min(.1,(now-last)/1000);last=now;lastDraw=now;
   let dx=x+Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dz=y+Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp')),length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}
   const oldX=avatar.position.x,oldZ=avatar.position.z,nx=T.MathUtils.clamp(oldX+dx*5*dt,-19,19),nz=T.MathUtils.clamp(oldZ+dz*5*dt,-31,31);

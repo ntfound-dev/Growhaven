@@ -2,6 +2,7 @@ import {mountStellarWardrobe} from '../ui/stellar-wardrobe.mjs';
 import {projectStellarWardrobe} from '../chain/stellar-wardrobe-view.mjs';
 import {mountStellarTrade} from '../ui/stellar-trade.mjs';
 import {mountStellarHandbook} from '../ui/stellar-handbook.mjs';
+import {installHudVisibility} from '../ui/hud-visibility.mjs';
 import {mountStellarFacilities} from '../chain/stellar-facilities.mjs';
 // This entry is intentionally independent of Gno realm/session/cache.
 // Every gameplay view is projected from a fresh Stellar Player read.
@@ -18,8 +19,12 @@ const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api
 const trade=mountStellarTrade($('stellar-trade'),{account:()=>api.account(),read:readFacility,discover:discoverTrades,page:marketPage,submit:(label,op,args)=>run(()=>submit(label,op,args))});
 const handbook=mountStellarHandbook($('stellar-guide').querySelector('[data-guide-content]'),{open:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});
 const wardrobe=mountStellarWardrobe($('stellar-wardrobe').querySelector('[data-wardrobe-content]'),{submit:(label,op,args)=>run(()=>submit(label,op,args))});
-function expandEstate(value){$('stellar-estate').classList.toggle('estate-expanded',value);$('stellar-expand-estate').setAttribute('aria-pressed',String(value));$('stellar-expand-estate').textContent=value?'Reduce view':'Expand view';}
+function expandEstate(value){$('stellar-estate').classList.toggle('estate-expanded',value);$('stellar-expand-estate').setAttribute('aria-pressed',String(value));$('stellar-expand-estate').setAttribute('aria-label',value?'Reduce view':'Expand view');$('stellar-expand-estate').querySelector('span').textContent=value?'Reduce':'View';}
 $('stellar-expand-estate').onclick=()=>expandEstate(!$('stellar-estate').classList.contains('estate-expanded'));
+// Same disclosure controller as Gno; independent Stellar view preferences.
+installHudVisibility(document,$('stellar-left-toggle'),{key:'growhaven:stellar:hud:left',targets:[$('estate-resource-hud'),$('stellar-hud-left-actions')],label:'player HUD',defaultOpen:true});
+installHudVisibility(document,$('stellar-right-toggle'),{key:'growhaven:stellar:hud:right',targets:[$('stellar-hud-tools')],label:'world tools',defaultOpen:true,onChange:open=>{if(!open)$('stellar-estate').querySelector('.estate-navigation').open=false;}});
+$('stellar-hud-menu').onclick=()=>{expandEstate(false);$('stellar-player-name').scrollIntoView({block:'start'});};
 function closeEstate(){estate?.dispose();estate=null;estateRole=null;estateArea='estate';expandEstate(false);$('stellar-estate').hidden=true;}
 $('stellar-exit-estate').onclick=()=>{closeEstate();render();};
 async function enterArea(area){
@@ -77,6 +82,7 @@ function render(){
   }
   for(const control of document.querySelectorAll('.stellar-paper button,.stellar-paper input,.stellar-paper select'))control.disabled=busy||!available;
   $('stellar-connect').disabled=busy||!available;
+  const interaction=$('stellar-estate').querySelector('[data-interact]');interaction.disabled=busy||!available||!!pending||!$('stellar-estate').dataset.near;
   facilities.setBusy(busy||!available||!!pending);trade.setBusy(busy||!available||!!pending);handbook.setBusy(busy||!available||!!pending);wardrobe.setBusy(busy||!available||!!pending);
 }
 function errorMessage(error){

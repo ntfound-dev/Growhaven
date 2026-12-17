@@ -13,7 +13,7 @@ let api=null,player=null,loaded=false,busy=false,available=false,estate=null,est
 const facilities=mountStellarFacilities($('stellar-facilities'),{account:()=>api.account(),read:(op,args)=>api.read(op,args),submit:(label,op,args)=>run(()=>submit(label,op,args))});
 function closeEstate(){estate?.dispose();estate=null;estateRole=null;$('stellar-estate').hidden=true;}
 $('stellar-exit-estate').onclick=closeEstate;
-$('stellar-enter-estate').onclick=()=>void run(async()=>{if(estate)return;const role=validRole(player);if(!role)return;try{const {mountStellarEstate}=await import('../world/stellar-estate.mjs');$('stellar-estate').hidden=false;estate=mountStellarEstate($('stellar-estate'),{role,gender:player.gender?.[0]==='Female'?'female':'male',onFacility:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});estateRole=role;}catch{closeEstate();status('3D is not available on this device. Use your facility panels below.');}});
+$('stellar-enter-estate').onclick=()=>void run(async()=>{if(estate)return;const role=validRole(player);if(!role)return;try{const {mountStellarEstate}=await import('../world/stellar-estate.mjs');$('stellar-estate').hidden=false;estate=mountStellarEstate($('stellar-estate'),{role,player,onLost:()=>{closeEstate();status('3D graphics were interrupted. Your confirmed progress is safe.');},gender:player.gender?.[0]==='Female'?'female':'male',onFacility:id=>{if(facilities.open(id))$('stellar-facilities').scrollIntoView({block:'start'});}});estateRole=role;}catch{closeEstate();status('3D is not available on this device. Use your facility panels below.');}});
 window.addEventListener('pagehide',closeEstate);
 const status=text=>{$('stellar-status').textContent=text;};
 const validRole=p=>p?.role?.[0]==='Selected'&&roles.includes(p.role[1]?.[0])?p.role[1][0]:null;
@@ -30,6 +30,7 @@ function render(){
   if(estate&&(!account||(role&&estateRole!==role)))closeEstate();
   if(!$('stellar-work').hidden){
     facilities.setRole(role);
+    estate?.setPlayer(player);
     $('stellar-needs').textContent=['energy','satiety','hydration','happiness'].filter(k=>Number.isFinite(player[k])).map(k=>({energy:'Energy',satiety:'Food',hydration:'Water',happiness:'Mood'})[k]+': '+player[k]).join(' · ');
     $('stellar-player-name').textContent=player.username;
     $('stellar-role').textContent=role;

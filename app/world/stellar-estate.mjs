@@ -4,42 +4,100 @@ import {buildFarmAvatarRig} from '../player/farm-avatar-rig.mjs';
 import {avatarStyle} from '../player/player-avatar.mjs';
 import {stick} from '../ui/controls.mjs';
 import {groupsFor} from '../chain/stellar-actions.mjs';
+import {projectStellarEstate,cropStage,estateStations,nearestEstateFacility} from '../chain/stellar-estate-view.mjs';
+import {buildFarmCottage} from './farm-cottage.mjs';
+import {createFarmFoodModels} from './farm-food-models.mjs';
+import {buildMarketHall} from './market-hall.mjs';
+import {buildQuestBoard} from '../village/quest-boards.mjs';
+import {buildPortalSign,buildRoadLantern,mountNightLighting} from './night-lighting.mjs';
+import {treeKind,buildTreeTrunk,buildCanopy} from './vegetation.mjs';
+import {makeAtmosphere} from './sky-panorama.mjs';
+import {meadowColors,turfTexture} from './environment.mjs';
+import {createCropMeshes} from '../professions/farmer/crop-meshes.mjs';
+import {updateFarmWalk} from '../player/farm-walk-motion.mjs';
+import {rect,blocked} from './rooms.mjs';
 // Small real-time Stellar estate. It shares Growhaven's avatar and mesh builders,
 // but never initializes Gno's game loop, presence or wallet.
-export function mountStellarEstate(root,{role,gender,onFacility}){
+export function mountStellarEstate(root,{role,gender,player,onFacility,onLost=()=>{}}){
  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene();scene.background=new T.Color(0x9ab5c8);scene.add(new T.HemisphereLight(0xffe7c0,0x68765d,2.5));const sun=new T.DirectionalLight(0xffe3bd,2);sun.position.set(8,15,5);scene.add(sun);
  const camera=new T.PerspectiveCamera(45,1,.1,100),{box,ball,mesh,mat}=createSceneMeshes(T),roof=createGableRoof(T,mesh);
- box(scene,0,-.2,0,48,.4,48,0x91a968);box(scene,0,.015,0,4,.04,40,0xc9ae82);
- const stations=groupsFor(role).map((g,i)=>({...g,x:i%2===0?-7:7,z:Math.floor(i/2)*5-10}));
+ const group=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);scene.add(g);return g;};
+ const ground=new T.Mesh(meadowColors(T,new T.PlaneGeometry(85,85,24,24)),new T.MeshStandardMaterial({map:turfTexture(T,renderer),color:0x91a968,vertexColors:true,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.06;scene.add(ground);
+ box(scene,0,.015,0,4,.04,68,0xc9ae82);
+ const stations=estateStations(groupsFor(role)),obstacles=[],cropNodes=[],animalNodes=[],boards=[];
+ const food=createFarmFoodModels({T,box,ball,mesh});
+ const dummy=new T.Object3D(),cropMeshes=createCropMeshes(T,(m,i,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});
  for(const s of stations){
-  const building=new T.Group();building.position.set(s.x,0,s.z);scene.add(building);
-  box(scene,s.x/2,.015,s.z,Math.abs(s.x),.05,2,0xc9ae82);
-  box(building,0,.9,0,4,1.8,3.2,s.id==='field'?0xb59c66:0xe2c59c);roof(building,4.4,3.6,1.8,s.id==='home'?0x9b563b:0x8c6548);box(building,0,.62,1.62,.8,1.24,.1,0x72503a);
-  const label=document.createElement('canvas');label.width=512;label.height=128;const ctx=label.getContext('2d');ctx.fillStyle='#29252c';ctx.fillRect(0,0,512,128);ctx.font='bold 44px sans-serif';ctx.textAlign='center';ctx.fillStyle='#f1e3cd';ctx.fillText(s.label,256,77,490);
-  const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(label)}));sprite.position.set(s.x,3.1,s.z);sprite.scale.set(4,1,1);scene.add(sprite);
+  box(scene,s.x/2,.015,s.approachZ,Math.abs(s.x),.05,2,0xc9ae82);
+  const building=group(s.x,s.z);
+  // Reuse the same actual landmark meshes as Onyx. Interaction remains at the entrance.
+  if(s.id==='home'){scene.remove(building);buildFarmCottage({T,group,box,ball,mesh,scene,...food,v012Mode:false},s.x,s.z,'Home',false);}
+  else if(s.id==='market')buildMarketHall({T,station:s,scale:1,g:building,box,mesh,roof,obstacles:[],makeSign:(g,label,opts)=>buildPortalSign(T,g,label,opts)});
+  else if(s.id==='quests'){const board=buildQuestBoard(T,building,{box,mesh,rankings:false,reduced:true});boards.push(board);}
+  else if(s.id==='field'){
+   box(building,0,.12,0,s.w,.24,s.d,0x866344);
+   for(let i=0;i<4;i++)box(building,-2.1+i*1.4,.26,0,1.1,.12,4.4,0x634c35);
+   const wheat=new T.Group();building.add(wheat);const crops=cropMeshes.vegetableMeshes(building);
+   for(let i=0;i<12;i++){const stalk=new T.Group();stalk.position.set(-2.1+(i%4)*1.4,.32,-1.4+Math.floor(i/4)*1.4);wheat.add(stalk);mesh(stalk,new T.CylinderGeometry(.028,.035,.72,5),0x72964b,0,.36,0);ball(stalk,0,.77,0,.10,0xd9b65e).scale.set(.8,1.8,.8);}
+   cropNodes.push({wheat,crops});
+  }else{
+   // Distinct open-front work sheds; not a second economy or a duplicate Gno scene.
+   const palette={barn:0xa36a46,apiary:0xd4a34c,feed:0x9b8159,prep:0xbd8467,stove:0x9f7358,oven:0x9d6346,drinks:0x73969b,cafe:0xb76f53,workshop:0x677d80,equipment:0x786d5f,orders:0x9c805e,assets:0x827b9b};
+   const color=palette[s.id]??0x987958;
+   box(building,0,.12,0,s.w,.24,s.d,0xb9a17c);
+   box(building,0,1.25,-s.d/2,s.w,2.5,.2,0xe2c59c);
+   for(const side of [-1,1]){box(building,side*(s.w/2-.15),1.25,0,.25,2.5,s.d,0xa27b55);box(building,side*(s.w/2-.15),1.35,s.d/2-.2,.32,2.7,.32,0x745035);}
+   roof(building,s.w+.5,s.d+.6,2.6,color);
+   if(s.id==='barn'){
+    // The number of visible animals is supplied only by the confirmed Player.
+    for(let i=0;i<6;i++){const node=new T.Group();node.position.set(-1.7+i%3*1.7,.25,-.9+Math.floor(i/3)*1.5);building.add(node);
+     const cow=new T.Group(),hen=new T.Group();node.add(cow,hen);ball(cow,0,.58,0,.43,0xf5e6ce).scale.set(1,1,1.4);ball(cow,0,.74,.48,.23,0x665140);for(const dx of [-.22,.22])for(const dz of [-.3,.3])box(cow,dx,.23,dz,.13,.46,.14,0x524235);
+     ball(hen,0,.25,0,.23,0xf0dfb8);ball(hen,0,.47,.16,.13,0xf0dfb8);ball(hen,0,.6,.16,.06,0xa64c35);node.visible=false;animalNodes.push({node,cow,hen});}
+   }else if(s.id==='apiary'){for(let i=0;i<3;i++){box(building,-1.6+i*1.6,.5,0,1,.7,.8,0xc5a26a);box(building,-1.6+i*1.6,.92,0,1.15,.13,.93,0x8c6548);}}
+   else{box(building,0,.7,0,s.w-1,.8,.9,0x97714a);box(building,0,1.16,0,s.w-.8,.12,1.05,0xc6a57a);if(s.id==='oven'||s.id==='stove')box(building,.8,1.5,0,1,.75,.8,0x62656a);}
+  }
+  obstacles.push(rect(s.x,s.z,s.w+.4,s.d+.3));
+  buildPortalSign(T,building,s.label,{width:Math.min(4.6,s.w),height:.48,y:s.id==='quests'?2.8:3.6,depth:s.d/2+.12});
  }
- const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,0);const rig=buildFarmAvatarRig({T,player:avatar,avatar:avatarStyle(gender),box,ball,mesh,mat});
+ for(const [i,z] of [-28,-14,0,14,28].entries())for(const side of [-1,1]){const tree=group(side*21,z),kind=treeKind(i);buildTreeTrunk(T,tree,mesh,kind,i);const crown=new T.Group();crown.position.y=kind.height*.78;tree.add(crown);buildCanopy(T,crown,mesh,kind,{mobile:true,variant:i});}
+ for(const z of [-25,-10,5,20])buildRoadLantern(T,group(-2.6,z),mesh,box);
+ const lighting=mountNightLighting(T,scene,{mobile:true}),atmosphere=makeAtmosphere(T,scene,{mobile:true,role:role.toLowerCase(),sun,hemisphere});
+ let view=null,lastCropKey='',lastCropStage=-1;
+ function setPlayer(p){view=projectStellarEstate(p);if(!view){for(const n of animalNodes)n.node.visible=false;return;}for(const [i,n] of animalNodes.entries()){const a=view.animals[i];n.node.visible=!!a;n.cow.visible=a?.kind==='cow';n.hen.visible=a?.kind==='hen';}root.dataset.coin=String(view.coin);root.dataset.crop=view.crop?.item??'';root.dataset.animals=String(view.animals.length);}
+ setPlayer(player);
+ function updateCrops(now){
+  const crop=view?.crop,key=crop?.item??'',stage=Math.floor(cropStage(crop,now)*10);
+  if(key===lastCropKey&&stage===lastCropStage)return;lastCropKey=key;lastCropStage=stage;
+  for(const {wheat,crops} of cropNodes){wheat.visible=key==='wheat';wheat.scale.y=Math.max(.12,stage/10);for(const m of Object.values(crops))m.count=0;
+   if(key&&key!=='wheat')for(let i=0;i<12;i++)cropMeshes.vegetablePlant(crops,key==='bellPepper'?'pepper':key,-2.1+i%4*1.4,-1.4+Math.floor(i/4)*1.4,stage/10,i);
+   for(const m of Object.values(crops)){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+  }
+ }
+ const avatar=new T.Group();scene.add(avatar);avatar.position.set(0,0,-20);const rig=buildFarmAvatarRig({T,player:avatar,avatar:avatarStyle(gender),box,ball,mesh,mat});
  root.prepend(renderer.domElement);
  const joystick=root.querySelector('[data-stick]'),knob=joystick.querySelector('span'),interact=root.querySelector('[data-interact]'),hint=root.querySelector('[data-near]');
- let x=0,y=0,pointer=null,frame=0,last=performance.now(),near=null,closed=false;const keys=new Set();
+ let x=0,y=0,pointer=null,frame=0,last=performance.now(),near=null,closed=false,elapsed=0,lastDraw=0;const keys=new Set();
  const setStick=event=>{const r=joystick.getBoundingClientRect(),v=stick(event.clientX-r.left-r.width/2,event.clientY-r.top-r.height/2,r.width/2);x=v.x;y=v.y;knob.style.transform='translate('+x*22+'px,'+y*22+'px)';};
  const reset=()=>{pointer=null;x=y=0;knob.style.transform='';};
  joystick.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;joystick.setPointerCapture(pointer);setStick(e);};joystick.onpointermove=e=>{if(e.pointerId===pointer)setStick(e);};joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=reset;
- const keyDown=e=>{if(/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
+ const keyDown=e=>{if(root.hidden||root.closest('[hidden]')||document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){keys.add(e.key);e.preventDefault();}};
  const keyUp=e=>keys.delete(e.key);const blur=()=>{keys.clear();reset();};window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',blur);
  interact.onclick=()=>{if(near)onFacility(near.id);};
- function resize(){const w=root.clientWidth,h=420;if(!w)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+ function resize(){const w=root.clientWidth,h=420;if(!w)return;const scale=Math.min(1,960/w);renderer.setSize(Math.max(1,Math.floor(w*scale)),Math.floor(h*scale),false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  const ro=new ResizeObserver(resize);ro.observe(root);resize();
- function tick(now){if(closed)return;frame=requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(root.hidden)return;
+ function tick(now){if(closed)return;frame=requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(root.hidden||root.closest('[hidden]')||document.hidden||now-lastDraw<1000/30)return;lastDraw=now;
   let dx=x+Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dz=y+Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp')),length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}
-  const nx=T.MathUtils.clamp(avatar.position.x+dx*5*dt,-18,18),nz=T.MathUtils.clamp(avatar.position.z+dz*5*dt,-20,20);
-  if(!stations.some(s=>Math.abs(nx-s.x)<2.35&&Math.abs(nz-s.z)<1.95)){avatar.position.x=nx;avatar.position.z=nz;}
-  if(length>.05)avatar.rotation.y=Math.atan2(dx,dz);
-  const step=Math.sin(now/100)*Math.min(length,1)*.55;rig.legs[0].rotation.x=step;rig.legs[1].rotation.x=-step;rig.arms[0].rotation.x=-step;rig.arms[1].rotation.x=step;rig.expression(now/1000);
-  near=stations.find(s=>Math.hypot(avatar.position.x-s.x,avatar.position.z-(s.z+2.3))<2.4)??null;hint.textContent=near?near.label:'Walk to a facility';interact.disabled=!near;
-  camera.position.set(avatar.position.x+8,11,avatar.position.z+13);camera.lookAt(avatar.position.x,0,avatar.position.z);renderer.render(scene,camera);
+  const oldX=avatar.position.x,oldZ=avatar.position.z,nx=T.MathUtils.clamp(oldX+dx*5*dt,-19,19),nz=T.MathUtils.clamp(oldZ+dz*5*dt,-31,31);
+  if(!blocked(nx,oldZ,obstacles,.44))avatar.position.x=nx;if(!blocked(avatar.position.x,nz,obstacles,.44))avatar.position.z=nz;
+  const speed=Math.hypot(avatar.position.x-oldX,avatar.position.z-oldZ)/Math.max(.001,dt);
+  elapsed=updateFarmWalk({...rig,facing:avatar,speed,next:avatar.position,oldX,oldZ,elapsed,dt});rig.expression(now/1000);
+  near=nearestEstateFacility(stations,avatar.position.x,avatar.position.z);hint.textContent=near?near.label:'Walk to a facility';interact.disabled=!near;
+  root.dataset.positionX=avatar.position.x.toFixed(2);root.dataset.positionZ=avatar.position.z.toFixed(2);root.dataset.near=near?.id??'';
+  root.querySelector('[data-estate-map]').textContent=stations.map(s=>(near?.id===s.id?'• ':'')+s.label).join(' · ');
+  camera.position.set(avatar.position.x,11,avatar.position.z+13);camera.lookAt(avatar.position.x,0,avatar.position.z);const sky=atmosphere.update(camera,now/1000,{dt,player:avatar.position});lighting.update(sky,avatar.position,now);updateCrops(Date.now()/1000);for(const board of boards)board.animate(now/1000,'clear');
+  renderer.render(scene,camera);root.dataset.scene='ready';
  }
- frame=requestAnimationFrame(tick);
- return {dispose(){closed=true;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials){m.map?.dispose();m.dispose();}renderer.dispose();renderer.domElement.remove();}};
+ const contextLost=e=>{e.preventDefault();onLost();};renderer.domElement.addEventListener('webglcontextlost',contextLost);frame=requestAnimationFrame(tick);
+ return {setPlayer,dispose(){if(closed)return;closed=true;renderer.domElement.removeEventListener('webglcontextlost',contextLost);cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();const textures=new Set();for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();root.dataset.scene='closed';}};
 }

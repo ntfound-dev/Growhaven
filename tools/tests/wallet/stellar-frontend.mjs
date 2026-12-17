@@ -19,9 +19,9 @@ export function createStellarBrowserWallet(){
  receipt:async()=>{
    if(window.holdReceipt){window.holdReceipt=false;return {...pending,status:'pending'};}
    const {op,args}=mutation;
-   if(op==='create_character')p={username:args[0],role:['Unselected'],starter:['Unclaimed'],coin:0,inventory:{}};
-   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,property_nft:7,inventory:{seed:6}};
-   else if(op==='crop_action')p={...p,inventory:{seed:5}};
+   if(op==='create_character')p={username:args[0],gender:[args[1]],role:['Unselected'],starter:['Unclaimed'],coin:0,inventory:{}};
+   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,property_nft:7,inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{}};
+   else if(op==='crop_action')p={...p,inventory:{seed:5},crop:['Active',{item:'wheat',started:Math.floor(Date.now()/1000),ready:Math.floor(Date.now()/1000)+45,watered:false}]};
    else if(op==='animal_action'||op==='start_job')p={...p,inventory:{...p.inventory,testStock:1}};
    else throw Error('Unexpected mutation '+op);
    const r={...pending,status:'SUCCESS'};pending=null;return r;
@@ -39,7 +39,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{
- browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const origin='http://127.0.0.1:'+server.address().port;
  // Ensure production build includes the real lazy bundle and the network selector.
  assert.ok((await readFile(resolve(root,'app/assets/stellar-wallet.mjs'))).length>1000);
@@ -60,6 +60,19 @@ try{
    await page.locator('#stellar-work').waitFor({state:'visible'});
    assert.equal(await page.locator('#stellar-role').textContent(),role);
    assert.equal(await page.locator('#stellar-coin').textContent(),'20 Coin');
+   // Exercise the real WebGL scene in desktop Chromium, not an image or stub.
+   if(viewport.width===1280){
+    await page.locator('#stellar-enter-estate').click();
+    await page.locator('#stellar-estate[data-scene=ready]').waitFor({timeout:30000});
+    assert.equal(await page.locator('#stellar-estate').getAttribute('data-coin'),'20');
+    if(role==='Rancher')assert.equal(await page.locator('#stellar-estate').getAttribute('data-animals'),'2');
+    const before=Number(await page.locator('#stellar-estate').getAttribute('data-position-z'));
+    await page.locator('#stellar-estate canvas').click();
+    await page.keyboard.down('s');
+    await page.waitForTimeout(600);
+    await page.keyboard.up('s');
+    assert.ok(Number(await page.locator('#stellar-estate').getAttribute('data-position-z'))>before);
+   }
    await page.evaluate(()=>window.holdReceipt=true);
    await page.getByRole('button',{name:action,exact:true}).click();
    await page.locator('#stellar-confirm button[value=approve]').click();
@@ -67,6 +80,11 @@ try{
    assert.equal(await page.locator('#stellar-work').isVisible(),false);
    await page.locator('#stellar-receipt').click();
    await page.locator('#stellar-work').waitFor({state:'visible'});
+   if(viewport.width===1280){
+    if(role==='Farmer')assert.equal(await page.locator('#stellar-estate').getAttribute('data-crop'),'wheat');
+    await page.locator('#stellar-exit-estate').click();
+    assert.equal(await page.locator('#stellar-estate canvas').count(),0);
+   }
    assert.deepEqual(errors,[]);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    console.log('PASS '+viewport.width+' '+role+' enrollment, starter, fee consent, pending, receipt');

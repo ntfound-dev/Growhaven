@@ -8,6 +8,7 @@ on:
       - 'app/chain/stellar-*.mjs'
       - 'app/world/stellar-estate.mjs'
       - 'tools/tests/wallet/stellar-action-catalog.mjs'
+      - 'tools/tests/wallet/stellar-estate-view.mjs'
       - 'app/styles/stellar-entry.css'
       - 'packages/wallet/stellar/**'
       - 'tools/script/frontend/build-frontend.mjs'
@@ -35,6 +36,7 @@ jobs:
           fi
           npm ci --prefix packages/wallet/stellar --ignore-scripts --no-audit --no-fund
       - run: node tools/tests/wallet/stellar-action-catalog.mjs
+      - run: node tools/tests/wallet/stellar-estate-view.mjs
       - run: npm run build -- --stellar
       - run: bash tools/script/frontend/install-chromium.sh
       - run: node tools/tests/wallet/stellar-frontend.mjs

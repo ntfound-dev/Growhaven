@@ -1,23 +1,32 @@
-# Dokumentasi Stellar / Soroban
+# Stellar / Soroban documentation
 
-Growhaven memiliki lima kontrak gameplay ter-deploy di Stellar Testnet, dengan 19 transaksi nyata dan 53 pemeriksaan smoke lulus. TGROW belum dideploy; integrasi wallet browser dan frontend belum selesai. Dokumentasi ini khusus Stellar, bukan Gno.land.
+Growhaven's Stellar Testnet integration is publicly hosted at [Growhaven Stellar](https://growhaven-pi.vercel.app/app/stellar.html). Five gameplay contracts are deployed. The signed smoke recorded 19 successful transactions and 53 assertions; the latest read-only marketplace RPC verification and four Stellar workflows passed. Physical-wallet acceptance, TGROW, automatic signing and external review remain open.
 
-## Mulai di sini
+## Documentation
 
-- [Status rilis dan alamat kontrak](current-status.md) — contract ID, network, bukti CI dan batas cakupan.
-- [Arsitektur dan integrasi](architecture.md) — enam modul, ABI, pemisahan jaringan.
-- [Deployment Testnet](deploy-testnet.md) — CI, manual, recovery dan TGROW.
-- [Verifikasi gameplay on-chain](testnet-verification.md) — receipt, CPU simulasi dan biaya aktual.
-- [Benchmark populasi dan resource](benchmarks.md) — 1K/10K, timeout 70.200, strategi lanjutan.
-- [Panduan reviewer Full Orbit](review.md) — bukti yang tersedia dan syarat yang belum terpenuhi.
+| Guide | Purpose |
+|---|---|
+| [Release status](current-status.md) | Verified contract IDs, CI, production release and limitations |
+| [Architecture](architecture.md) | Contract boundaries, typed ABI and chain isolation |
+| [Run locally](getting-started.md) | Build and launch the client; reviewer checklist |
+| [Wallet integration](wallet.md) | Manual signing, pending receipts and recovery |
+| [Multiplayer and chat](multiplayer.md) | Presence, privacy, moderation and preview gates |
+| [Marketplace and NFT metadata](marketplace.md) | Storage pagination, escrow and metadata boundaries |
+| [Testnet deployment](deploy-testnet.md) | Reproducible deployment and recovery |
+| [Signed Testnet verification](testnet-verification.md) | Actual receipts and fees |
+| [Population benchmarks](benchmarks.md) | Historical 1K/10K checkpoints and resource measurements |
+| [Session authorization](session-authorization.md) | Proposed smart-account design; not enabled |
+| [Reviewer guide](review.md) | Submission evidence and open gates |
 
-## Referensi dekat kode
+## Source references
 
-- [Workspace Rust dan build](../../../contracts/stellar/README.md) — catatan pengembangan historis; status rilis mengikuti dokumen di atas.
-- [ABI dan opcode](../../../contracts/stellar/ABI.md)
-- [Arsitektur kontrak](../../../contracts/stellar/ARCHITECTURE.md)
-- [Audit keamanan](../../../contracts/stellar/AUDIT.md)
-- [Audit ukuran WASM](../../../contracts/stellar/SIZE_AUDIT.md)
-- [Adapter wallet dan transport Stellar](../../../packages/wallet/stellar/README.md) — kandidat terpisah; belum diaktifkan di browser
+- [Rust workspace](../../../contracts/stellar/README.md)
+- [ABI and opcodes](../../../contracts/stellar/ABI.md)
+- [Contract architecture](../../../contracts/stellar/ARCHITECTURE.md)
+- [Security audit](../../../contracts/stellar/AUDIT.md)
+- [WASM size audit](../../../contracts/stellar/SIZE_AUDIT.md)
+- [Wallet package](../../../packages/wallet/stellar/README.md)
 
-[Kembali ke dokumentasi proyek](../../README.md)
+Source-adjacent references may contain historical implementation notes. Current deployment and feature availability are governed by the release status above. This documentation covers Stellar only; Gno has its own technical documentation.
+
+[Back to project documentation](../../README.md)

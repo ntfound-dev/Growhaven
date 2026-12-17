@@ -1,38 +1,44 @@
-# Arsitektur Stellar / Soroban
+# Stellar / Soroban architecture
 
-Status 17 Desember 2026: lima kontrak gameplay live di Testnet, 19 transaksi bertanda tangan dan 53 pemeriksaan lulus. TGROW dan integrasi wallet browser belum selesai. [Status dan ID](current-status.md), [verifikasi](testnet-verification.md).
+Release baseline: [current status](current-status.md). Five gameplay contracts are deployed on Testnet. TGROW is not deployed. The browser client is hosted in production, with manual wallet authorization.
 
 ```mermaid
 flowchart TD
-    UI[Shared Growhaven 3D client] --> N[Explicit network selection]
-    N --> G[Gno adapter - existing]
+    UI[Growhaven 3D assets and client] --> N[Explicit network selection]
+    N --> G[Gno adapter]
     G --> O[Adena / Onyx]
-    N --> S[Stellar adapter - integration pending]
-    S --> W[World - deployed]
+    N --> S[Stellar adapter]
+    S --> V[Varial manual approval]
+    S --> W[World]
     W --> R[Rules]
     W --> K[Ranking]
     W --> C[Commerce]
     W --> T[Settlement - Disabled]
     T -. future separate authorization .-> X[TGROW - not deployed]
+    S --> P[Optional Redis presence]
 ```
 
-| Modul | Tanggung jawab |
+| Module | Responsibility |
 |---|---|
-| World | Identitas, profesi permanen, NFT, Coin, produksi, inventori, otorisasi, escrow |
-| Rules | Katalog dan perhitungan produksi/policy |
-| Ranking | Ranking dengan binding World |
-| Commerce | Lifecycle order/barter, World tetap pemilik escrow |
-| Settlement | Staking, custody dan pembayaran; konfigurasi Disabled pada deployment ini |
-| TGROW | Token uji SEP-41, reserve tetap 100 juta, dua otoritas constructor; belum deployed |
+| World | Identity, permanent profession, NFT ownership, Coin, production, inventory, authorization and escrow |
+| Rules | Catalogs, production calculations and policy |
+| Ranking | Rankings with a World binding |
+| Commerce | Order and barter lifecycle; World retains escrow custody |
+| Settlement | Staking, custody and payment; Disabled in this deployment |
+| TGROW | Proposed SEP-41 test token, fixed 100 million reserve and two constructor authorities; not deployed |
 
-World menggunakan `execute(actor, opcode, args: Vec<Val>)`. 78 logical mutation routes memakai numeric ABI stabil; tidak boleh renumber atau memakai JSON generik tanpa tipe ScVal. Read methods dan modul dibedakan melalui [routes.mjs](../../../packages/wallet/stellar/routes.mjs). [ABI](../../../contracts/stellar/ABI.md) dan [arsitektur source](../../../contracts/stellar/ARCHITECTURE.md) memuat detail serta riwayat keputusan.
+World exposes `execute(actor, opcode, args: Vec<Val>)`. The 78 logical mutation routes use a stable numeric ABI: do not renumber or replace typed ScVal with generic JSON. Read routing selects the proper module. See [routes](../../../packages/wallet/stellar/routes.mjs), [ABI](../../../contracts/stellar/ABI.md) and [source architecture](../../../contracts/stellar/ARCHITECTURE.md).
 
-## Pemisahan jaringan dan integrasi berikutnya
+## Isolation and authority
 
-Gunakan satu aset/scene 3D bersama. Pisahkan network, wallet, account, contract ID, schema baca, session, cache, pending transaction journal dan error recovery. State authoritative adalah chain yang dipilih; browser/Redis tidak memberi ownership. Jangan reuse kunci Gno untuk Stellar atau menganggap Coin/NFT/GROW lintas jaringan dapat dipindah. Tidak ada bridge atau supply GROW kanonik kedua yang disetujui.
+The client shares 3D assets and scene builders but separates network, wallet, account, contract IDs, read schema, session, cache and transaction journal. The chosen chain is authoritative; browser and Redis state confer no ownership. Never reuse a Gno key for Stellar, or treat Coin, NFT or GROW as transferable across networks. No bridge or second canonical GROW supply is approved.
 
-Adapter harus memvalidasi network passphrase dan contract manifest, encode ScVal sesuai opcode, simulate, tampilkan biaya dan minta persetujuan wallet, submit, tunggu receipt SUCCESS, baca ulang state. Jangan menganggap tanda tangan envelope sama dengan Soroban authorization. Jangan mengaktifkan auto-sign tanpa desain session/delegasi yang diverifikasi. Pertahankan Gno Onyx V0.1.3 tanpa perubahan.
+The adapter validates passphrase and contract manifest, encodes ScVal, simulates, displays fees, requests wallet approval, submits, waits for a receipt and refreshes state. An envelope signature is not universally equivalent to Soroban authorization. See [wallet integration](wallet.md) and [session authorization](session-authorization.md).
 
-## Bukti dan batasan
+Presence peers are presentation only. They do not grant authority to enter or change another player's estate, inventory or economy. Chat proofs are independent of transaction approval.
 
-Empat profesi telah menyelesaikan enrollment dan satu siklus produksi per profesi via SDK; NFT dan ranking diperiksa; order create/cancel refund berhasil. Bukan demo gameplay browser, bukan seluruh fitur pasar atau profesi. Audit internal, TTL dan restore masih membutuhkan verifikasi jaringan; [audit](../../../contracts/stellar/AUDIT.md) menjelaskan risiko Sybil, custody dan release gate. Gunakan pustaka yang dipin; audit OpenZeppelin tidak menggantikan audit integrasi Growhaven. Referensi: [Stellar developers](https://developers.stellar.org/), [OpenZeppelin Stellar Contracts](https://docs.openzeppelin.com/stellar-contracts).
+## Evidence boundary
+
+Four professions completed enrollment and one production cycle each through the SDK; NFT ownership and ranking were checked; order creation and cancellation refunded escrow. Browser fixture tests cover role panels, movement, wardrobe, Village, wallet flows and trade lookup. These are not a full physical-wallet demo or proof of all market transitions. Internal review and OpenZeppelin dependencies do not replace an independent integration audit. See [signed verification](testnet-verification.md) and [audit](../../../contracts/stellar/AUDIT.md).
+
+References: [Stellar developer documentation](https://developers.stellar.org/), [OpenZeppelin Stellar Contracts](https://docs.openzeppelin.com/stellar-contracts).

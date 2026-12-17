@@ -1,24 +1,22 @@
 # Growhaven — Stellar reviewer guide
 
-## Stellar Full Orbit preparation
+The existing Gno game predates Stellar Full Orbit and is baseline work. New Stellar contributions include modular Soroban contracts, verified Testnet deployment, signed gameplay smoke, separate wallet adapter, role-specific client integration, Public Village, presence, marketplace discovery and NFT display metadata. Do not present historical Gno work as new Stellar work.
 
-Testnet core deployed and signed smoke verified, December 17, 2026. Browser gameplay remains pending. The existing Gno game and its historical tests predate this event and are baseline work. The new contribution includes the modular Soroban source, deployment and signed Testnet smoke; browser integration remains pending. See [current status](current-status.md) and [transaction receipts](testnet-verification.md) for exact evidence. Do not present old Gno work as new Stellar work.
+## Evidence
 
-Based on the event description supplied by the project owner and the [event listing](https://www.risein.com/programs/stellar-hacks-full-orbit), testnet or mainnet is accepted, the submission deadline is December 29 at 20:00 UTC (December 30 at 04:00 WITA), and judging emphasizes working product (30), innovation (25), market fit (25), and code quality (20). The [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) could not be independently opened during this review; confirm existing-project eligibility, licensing and other conditions with organizers before submission.
+| Criterion | Evidence and limits |
+|---|---|
+| Working product | [Public Stellar client](https://growhaven-pi.vercel.app/app/stellar.html), five deployed contracts, 19 signed Testnet receipts, 53 smoke assertions, browser fixtures and live read-only market verification |
+| Innovation | Shared 3D assets with chain-isolated authoritative state; cooperative production and escrow on Soroban |
+| Market fit | Intended for farming/business simulation players; actual user feedback and adoption remain to be measured |
+| Code quality | Typed ABI, modular Rust contracts, pinned SDK, authorization/receipt safeguards, reproducible tests and documented resource limits |
 
-| Judging criterion | Evidence and remaining work |
-| --- | --- |
-| Working product (30) | Five deployed Testnet contracts, signed production and order refund receipts; browser wallet and full demo pending |
-| Innovation (25) | Shared 3D game with network-specific authoritative state; cross-profession production and settlement on Soroban |
-| Market fit (25) | Players seeking cooperative farming and business simulation; actual user testing and feedback, not projected adoption |
-| Code quality (20) | Rust/Soroban modules, authorization and accounting tests, reproducible build, documented storage lifetime and recovery |
+## Review procedure
 
-| Submission gate | Status |
-| --- | --- |
-| Existing project and event-period contribution | Organizer confirmation pending |
-| Open-source repository | Original software and documentation use [MIT](../../../LICENSE); [standalone artwork and branding](../../../ASSET-LICENSE.md) have separate terms. Organizer confirmation of submission eligibility and asset scope remains pending |
-| Stellar testnet contract ID and confirmed transaction hashes | [Verified deployment](current-status.md), [19 receipts / 53 checks](testnet-verification.md) |
-| Stellar wallet and real gameplay integration | Signed SDK smoke passes; browser adapter, wallet and auto-sign pending |
-| Setup instructions and single demo command | To be verified after implementation |
+Use [getting started](getting-started.md), [release status](current-status.md) and [transaction evidence](testnet-verification.md). Connect a Testnet wallet, enroll a character, claim a starter and try a production action. Inspect market records and the Public Village. Every actual write requires manual approval. Do not assume browser fixture results prove physical-wallet compatibility.
 
-The architecture is documented in the [Stellar integration plan](architecture.md). The license change is recorded separately in the project changelog. This guide does not authorize token issuance, a bridge, mainnet transactions or Stellar submission. Obtain organizer clarification before committing significant resources.
+## Submission conditions
+
+The event information supplied by the project owner lists a December 29, 2026 20:00 UTC deadline (December 30 04:00 UTC+8), acceptance of Testnet or mainnet, and judging weights of working product 30, innovation 25, market fit 25 and code quality 20. The [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) were not independently verified in this documentation update. Confirm eligibility for existing projects and current rules with organizers.
+
+Software and documentation use [MIT](../../../LICENSE); [standalone artwork and branding](../../../ASSET-LICENSE.md) have separate terms. Confirm asset-license scope and event eligibility. TGROW, auto-sign, permanent NFT metadata URI, physical-wallet settlement, production chat, independent audit and mainnet remain open. This guide authorizes no token issuance, bridge or mainnet transaction.

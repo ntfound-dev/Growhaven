@@ -8,7 +8,8 @@ from dataclasses import dataclass
 import time
 from stellar_sdk import Address, StrKey, TransactionBuilder, xdr
 from stellar_sdk.soroban_rpc import AuthMode
-from session_xdr import NETWORK, WORLD, credentials, verify_session, validate_envelope, sha
+from session_xdr import NETWORK, WORLD, credentials, verify_session, validate_envelope, sha, call_args
+from stellar_sdk import scval
 from sponsor_budget import Denied
 
 RPC = "https://soroban-testnet.stellar.org"
@@ -58,6 +59,28 @@ class SponsorEngine:
                 or type(grant.remaining) is not int or not 1 <= grant.remaining <= 60):
             raise Denied("unverified or inactive grant")
         return grant
+
+    def prepare(self, account, action):
+        """Return unsigned recorded auth only; no fee reservation or signing."""
+        if self._journal.pending_submission(self.sponsor):
+            raise Denied("sponsor has unresolved submission")
+        latest, closed = self._ledger()
+        grant = self._grant(account, closed)
+        if not self._journal.owns_session(account, grant.session_id()):
+            raise Denied("session not enrolled")
+        tx = (TransactionBuilder(self._server.load_account(self.sponsor), NETWORK, base_fee=100)
+              .append_invoke_contract_function_op(WORLD, "execute", call_args(account, action))
+              .set_timeout(60).build())
+        sim = self._server.simulate_transaction(tx, auth_mode=AuthMode.RECORD)
+        if sim.error or sim.restore_preamble or not sim.results or len(sim.results[0].auth or []) != 1:
+            raise Denied("recording simulation rejected")
+        entry = xdr.SorobanAuthorizationEntry.from_xdr(sim.results[0].auth[0])
+        c = credentials(entry, account)
+        if c.signature != scval.to_void() or entry.root_invocation.function.contract_fn.args != call_args(account, action):
+            raise Denied("recorded authorization mismatch")
+        if not latest <= sim.latest_ledger <= latest + 2:
+            raise Denied("recorded authorization stale")
+        return {"authorization": entry.to_xdr(), "ledger": sim.latest_ledger}
 
     def submit(self, account, signed_entry):
         """Accept only one signed authorization, never a client fee/envelope."""

@@ -53,6 +53,8 @@ class BudgetJournal:
             db.execute("""CREATE TABLE IF NOT EXISTS sponsor_pending (
                 sponsor TEXT PRIMARY KEY, envelope TEXT NOT NULL UNIQUE
                 REFERENCES reservations(envelope), session TEXT NOT NULL REFERENCES sessions(id))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS session_owners (
+                session TEXT PRIMARY KEY REFERENCES sessions(id), account TEXT NOT NULL)""")
             db.execute("INSERT OR IGNORE INTO budget VALUES (1, ?, 0)", (global_cap,))
             if db.execute("SELECT cap FROM budget WHERE id=1").fetchone() != (global_cap,):
                 raise Denied("journal cap mismatch")
@@ -148,3 +150,27 @@ class BudgetJournal:
             if db.execute("DELETE FROM sponsor_pending WHERE sponsor=? AND envelope=?",
                           (sponsor, envelope)).rowcount != 1:
                 raise Denied("pending submission mismatch")
+
+    def enroll_verified(self, session, account, expires, tx_cap, session_cap):
+        """Operator-only enrollment after independent on-chain verification."""
+        digest(session)
+        timestamp(expires)
+        amount(tx_cap)
+        amount(session_cap)
+        if tx_cap > session_cap or not isinstance(account, str) or re.fullmatch(r'C[A-Z2-7]{55}', account) is None:
+            raise Denied("invalid session enrollment")
+        with self._transaction() as db:
+            row = db.execute("SELECT expires,tx_cap,cap FROM sessions WHERE id=?", (session,)).fetchone()
+            binding = db.execute("SELECT account FROM session_owners WHERE session=?", (session,)).fetchone()
+            if row is not None:
+                if row != (expires, tx_cap, session_cap) or binding != (account,):
+                    raise Denied("session enrollment mismatch")
+                return
+            db.execute("INSERT INTO sessions(id,expires,tx_cap,cap) VALUES (?,?,?,?)",
+                       (session, expires, tx_cap, session_cap))
+            db.execute("INSERT INTO session_owners VALUES (?,?)", (session, account))
+
+    def owns_session(self, account, session):
+        digest(session)
+        with self._transaction() as db:
+            return db.execute("SELECT account FROM session_owners WHERE session=?", (session,)).fetchone() == (account,)

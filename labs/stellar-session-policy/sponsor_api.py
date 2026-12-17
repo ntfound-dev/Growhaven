@@ -46,9 +46,9 @@ def create_app(engine, registry, access, tx_cap, session_cap):
             return respond("401 Unauthorized",{"error":"unauthorized"})
         # Local single-worker lab rate limit. Deployment needs shared ingress limits.
         now=time.monotonic()
-        if now-last.get(account,-1e9)<0.5:
+        if now-last.get((account,path),-1e9)<0.5:
             return respond("429 Too Many Requests",{"error":"rate limited"})
-        last[account]=now
+        last[(account,path)]=now
         try:
             n=int(env.get("CONTENT_LENGTH",""))
             if not 0<n<=MAX_BODY or env.get("CONTENT_TYPE","").split(";")[0]!="application/json":

@@ -7,6 +7,7 @@ on:
       - 'tools/script/frontend/install-chromium.sh'
       - 'package-lock.json'
       - 'tools/tests/wallet/stellar-browser*.mjs'
+      - 'labs/stellar-session-policy/*lab*.mjs'
       - '.github/workflows/stellar-browser-wallet.yml'
   workflow_dispatch:
 permissions:
@@ -26,6 +27,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/stellar-sdk"
           npm install --prefix "$RUNNER_TEMP/stellar-sdk" --no-audit --no-fund --ignore-scripts @stellar/stellar-sdk@17.5.0 @stellar/varial-sdk@7.0.0
+      - name: Build isolated shared-panel wallet lab
+        run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node labs/stellar-session-policy/build_wallet_lab.mjs "$RUNNER_TEMP/wallet-lab"
       - run: bash tools/script/frontend/install-chromium.sh
       - name: Verify desktop and mobile viewport browser transport
         run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-browser.mjs

@@ -37,3 +37,24 @@ The shared panel bridge passed all four regression workflows. The isolated spons
 ## Latest verified status
 
 [World Testnet Proof #2](https://github.com/ntfound-dev/Growhaven/actions/runs/50054653760): 24 checks passed, including live sponsor API, World state mutation, durable receipt, and replay/revocation rejection. [Policy Lab #12](https://github.com/ntfound-dev/Growhaven/actions/runs/50054653678) passed. The next proof uses the actual JavaScript browser signer with live grant reads; pending CI. Physical Varial, persistent service and game integration are not yet verified.
+
+## Local physical-wallet harness
+
+World Testnet Proof #3 passed 26 checks, including live JavaScript session signing. For a manual disposable Testnet trial, the loopback harness reuses the existing village auto-sign dialog. It requires a separately provisioned C-account whose owner is the connected Varial G-account, an existing character, the reviewed policy/verifier contract IDs, and a funded disposable sponsor. Do not use an existing mainnet identity.
+
+From the repository root, install root dev dependencies and wallet dependencies:
+
+```sh
+npm ci --include=dev
+npm ci --prefix packages/wallet/stellar
+python3 -m pip install stellar-sdk==17.0.2
+node labs/stellar-session-policy/build_wallet_lab.mjs
+```
+
+Create a private operator JSON config outside the repository with keys `account`, `owner`, `policy`, `verifier`, `journal` (persistent absolute SQLite path), `global_cap`, `tx_cap`, `session_cap` (integer stroops), and `access_sha256` (SHA-256 hex of a randomly generated URL-safe 32-byte token). Set `GH_STELLAR_SPONSOR_SECRET` securely in the process environment, never in the config, repository, browser or logs. Run:
+
+```sh
+python3 labs/stellar-session-policy/serve_wallet_lab.py --config /private/lab-config.json
+```
+
+Open http://127.0.0.1:8787/ in a supported desktop wallet browser; enter the operator token, connect the matching Testnet owner, enable auto-sign, check the grant receipt, try a permitted recovery, check its receipt, then revoke. This is a local test only. Unknown receipts remain blocked. The browser build and physical wallet compatibility are not yet verified; do not expose the local server publicly.

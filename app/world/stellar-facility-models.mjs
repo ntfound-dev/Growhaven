@@ -1,3 +1,4 @@
+import {buildApiary} from '../professions/rancher/ranch-apiary.mjs';
 import {buildCafe} from '../professions/chef/cafe-scene.mjs';
 import {buildWorkshop} from '../professions/craftsman/workshop-scene.mjs';
 import {createRanchActors} from '../professions/rancher/ranch-actors.mjs';
@@ -29,7 +30,7 @@ export function buildStellarBarn(T,root,{box}){
  let previous='';
  function setView(view){
   const cow=view?.animals.filter(a=>a.kind==='cow')??[],hen=view?.animals.filter(a=>a.kind==='hen')??[];
-  const key=[...cow,...hen].map(a=>a.kind+':'+a.slot+':'+a.id).join('|');
+  const key=[...cow,...hen].map(a=>a.kind+':'+a.slot+':'+a.id+':'+a.ready).join('|');
   if(key!==previous){previous=key;cows.setAnimals(Math.min(6,cow.length),false);hens.setAnimals(Math.min(3,hen.length),false,{claimed:true,assets:hen.map(a=>({collection:'GH_ASSET',kind:'hen',id:a.id,price:0,ready:a.ready}))});}
   // Refresh readiness even when membership is unchanged. No synthetic animals.
   const status=a=>({fed:a.fed,thirst:a.thirst,hunger:a.hunger,sick:a.sick,legacy:false});
@@ -37,4 +38,15 @@ export function buildStellarBarn(T,root,{box}){
   hens.setLiveCare({animals:hen.map(a=>({id:a.id,status:status(a)})),water:view?.henWater??0});
  }
  return {setView,update(t){cows.update(t);hens.update(t);},cue(action){if(action==='Water')hens.cue('water');if(action==='Feed')hens.cue('feed');}};
+}
+
+// The shared bee builder has six visible hive positions. Additional owned hives
+// remain available through the complete facility panel, not invented extra meshes.
+export function buildStellarApiary(T,root,{box}){
+ const g=new T.Group();root.add(g);g.scale.setScalar(.35);g.position.set(-4.2,.15,-4.2);
+ const model=buildApiary(T,g,(x,y,z,w,h,d,c,rz=0,rx=0)=>{const m=box(g,x,y,z,w,h,d,c);m.rotation.set(rx,0,rz);return m;});
+ let slots=[];
+ model.setLive({water:0,slots:[]},false);
+ return {setView(view){const apiary=view?.apiary;slots=apiary?.slots.slice(0,6)??[];model.setLive({water:apiary?.water??0,slots},false);},
+  update(t,motion,progress){const slot=motion?.facility==='apiary'?slots.findIndex(s=>s.colony===motion.colony):-1;model.setWork(slot,slot>=0?Math.sin(Math.PI*Math.max(0,Math.min(1,progress))):0);model.update(t);}};
 }

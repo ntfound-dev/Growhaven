@@ -1,3 +1,4 @@
+import {projectStellarApiary} from './stellar-apiary-view.mjs';
 // Pure presentation. No persisted game state and no optimistic asset ownership.
 export function projectStellarEstate(player){
  if(!player||player.role?.[0]!=='Selected'||player.starter?.[0]!=='Claimed')return null;
@@ -6,7 +7,7 @@ export function projectStellarEstate(player){
  const integer=v=>Number.isSafeInteger(v)&&v>=0?v:0;
  const crop=player.crop?.[0]==='Active'?player.crop[1]:null;
  const animals=Object.entries(player.animals??{}).filter(([slot,a])=>/^\d+$/.test(slot)&&['hen','cow'].includes(a?.kind)).map(([slot,a])=>({slot:Number(slot),id:integer(player.animal_nfts?.[slot]),kind:a.kind,health:integer(a.health),hunger:integer(a.hunger),thirst:integer(a.thirst),fed:Number(a.fed_until??0),watered:Number(a.watered_until??0),ready:Number(a.ready??0),sick:a.sick===true}));
- return {role,gender,username:player.username,property:integer(player.property_nft),coin:integer(player.coin),energy:integer(player.energy),food:integer(player.satiety),water:integer(player.hydration),mood:integer(player.happiness),crop:crop&&typeof crop.item==='string'?{item:crop.item,started:Number(crop.started),ready:Number(crop.ready),watered:crop.watered===true}:null,animals,henWater:integer(player.workshop?.hen_water),cowWater:integer(player.workshop?.cow_water),jobs:Object.entries(player.jobs??{}).map(([slot,j])=>({slot:Number(slot),item:j.item,ready:Number(j.ready)})),stock:Object.fromEntries(Object.entries(player.inventory??{}).filter(([k,v])=>Number.isSafeInteger(v)&&v>0))};
+ return {role,gender,username:player.username,property:integer(player.property_nft),coin:integer(player.coin),energy:integer(player.energy),food:integer(player.satiety),water:integer(player.hydration),mood:integer(player.happiness),crop:crop&&typeof crop.item==='string'?{item:crop.item,started:Number(crop.started),ready:Number(crop.ready),watered:crop.watered===true}:null,animals,apiary:projectStellarApiary(player.apiary),henWater:integer(player.workshop?.hen_water),cowWater:integer(player.workshop?.cow_water),jobs:Object.entries(player.jobs??{}).map(([slot,j])=>({slot:Number(slot),item:j.item,ready:Number(j.ready)})),stock:Object.fromEntries(Object.entries(player.inventory??{}).filter(([k,v])=>Number.isSafeInteger(v)&&v>0))};
 }
 export function cropStage(crop,now){return !crop?0:Math.max(.12,Math.min(1,(now-crop.started)/Math.max(1,crop.ready-crop.started)));}
 export function estateStations(groups){
@@ -39,7 +40,7 @@ export function stellarHud(view){
  if(!view)return [];
  const sum=keys=>keys.reduce((n,k)=>n+(view.stock[k]??0),0);
  const common=[['Coin',view.coin],['Energy',view.energy],['Food',view.food],['Water',view.water],['Mood',view.mood]];
- const resources=({Farmer:[['Seeds',Object.entries(view.stock).filter(([k])=>k==='seed'||k.endsWith('Seed')).reduce((n,[,v])=>n+v,0)],['Harvest',sum(['wheat','corn','vegetables','tomato','cabbage','carrot','lettuce','bellPepper','pumpkin','herbal','coffee','grass','flower','fiber'])]],Rancher:[['Animals',view.animals.length],['Eggs',sum(['eggs'])],['Milk',sum(['milk'])]],Chef:[['Meals',sum(['bread','breakfast','soup','pancake','omelette','tomatoSoup','cabbageRolls','carrotSoup','gardenSalad','stuffedPepper','pumpkinPie','cornSoup','pizza','sandwich'])],['Jobs',view.jobs.length]],Craftsman:[['Materials',sum(['wood','stone','ironOre','leather','fiber','plank','ironIngot','cloth','leatherStrap'])],['Jobs',view.jobs.length]]})[view.role]??[];
+ const resources=({Farmer:[['Seeds',Object.entries(view.stock).filter(([k])=>k==='seed'||k.endsWith('Seed')).reduce((n,[,v])=>n+v,0)],['Harvest',sum(['wheat','corn','vegetables','tomato','cabbage','carrot','lettuce','bellPepper','pumpkin','herbal','coffee','grass','flower','fiber'])]],Rancher:[['Animals',view.animals.length],['Eggs',sum(['eggs'])],['Milk',sum(['milk'])],['Hives',view.apiary.hives.length],['Colonies',view.apiary.colonies.length]],Chef:[['Meals',sum(['bread','breakfast','soup','pancake','omelette','tomatoSoup','cabbageRolls','carrotSoup','gardenSalad','stuffedPepper','pumpkinPie','cornSoup','pizza','sandwich'])],['Jobs',view.jobs.length]],Craftsman:[['Materials',sum(['wood','stone','ironOre','leather','fiber','plank','ironIngot','cloth','leatherStrap'])],['Jobs',view.jobs.length]]})[view.role]??[];
  return [...common,...resources];
 }
 
@@ -49,7 +50,7 @@ export function stellarWorkMotion(operation,args=[]){
  const kind=args[0],item=args[1];
  if(operation==='crop_action'||operation==='field_action'){const care=operation==='field_action'?args[1]:kind;return ['Plant','Water','Fertilize','Harvest','Spray','Treat','HarvestStraw'].includes(care)?{facility:'field',kind:care.toLowerCase()}:null;}
  if(operation==='animal_action')return ['Water','Feed','Collect','Manure','Clean','Treat'].includes(item)?{facility:'barn',kind:'animal-'+item.toLowerCase(),care:item}:null;
- if(operation==='bee_action')return {facility:'apiary',kind:'bee'};
+ if(operation==='bee_action'&&['Feed','Honey','Wax','Water','Supplement','Clean','Smoke','Treat','Queen'].includes(item))return {facility:'apiary',kind:'bee-'+item.toLowerCase(),colony:Number(kind)};
  if(operation==='start_job'){
   if(['bread','breakfast','pancake','pumpkinPie','pizza'].includes(item))return {facility:'oven',kind:'bake',prop:'cafe'};
   if(['omelette','gardenSalad','sandwich'].includes(item))return {facility:'prep',kind:'chop',prop:'cafe'};

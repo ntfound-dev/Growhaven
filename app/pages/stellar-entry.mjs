@@ -32,6 +32,7 @@ function render(){
   if(estate&&(!account||(role&&estateRole!==role)))closeEstate();
   if(!$('stellar-work').hidden){
     facilities.setRole(role);
+    facilities.setPlayer(player);
     estate?.setPlayer(player);
     $('stellar-needs').textContent=['energy','satiety','hydration','happiness'].filter(k=>Number.isFinite(player[k])).map(k=>({energy:'Energy',satiety:'Food',hydration:'Water',happiness:'Mood'})[k]+': '+player[k]).join(' · ');
     $('stellar-player-name').textContent=player.username;

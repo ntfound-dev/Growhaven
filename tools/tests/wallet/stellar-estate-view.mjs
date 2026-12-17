@@ -25,3 +25,9 @@ assert.equal(stellarWorkMotion('start_job',[0,'parts']).kind,'hammer');
 assert.equal(stellarWorkMotion('start_job',[]),null);
 assert.equal(stellarWorkMotion('npc_buy',['bread',1,4]),null);
 console.log('PASS receipt-only work-motion selection');
+
+import {projectStellarApiary,apiaryChoices} from '../../../app/chain/stellar-apiary-view.mjs';
+const bees=projectStellarApiary({water:4,hives:{15:21,17:0,18:999},colonies:{21:{hive:15,health:90,population:1000,ready:500n,wax_ready:true},22:{hive:0,ready:0n}}});
+assert.equal(bees.water,4);assert.equal(bees.slots[0].colony,21);assert.equal(bees.slots[2].colony,null);assert.equal(bees.slots[0].status.ready,500);assert.equal(bees.slots[0].status.waxReady,true);
+assert.deepEqual(apiaryChoices(bees,'assign_colony','Colony NFT ID').map(c=>c.value),[22]);assert.deepEqual(apiaryChoices(bees,'bee_action','Colony NFT ID').map(c=>c.value),[21]);assert.deepEqual(apiaryChoices(bees,'split_colony','Empty hive NFT ID').map(c=>c.value),[17]);assert.deepEqual(projectStellarApiary(null).slots,[]);assert.equal(stellarWorkMotion('bee_action',[21,'Honey']).kind,'bee-honey');assert.equal(stellarWorkMotion('bee_action',[]),null);
+console.log('PASS apiary reciprocal ownership, readiness and eligible NFT choices');

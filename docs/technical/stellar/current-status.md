@@ -77,3 +77,6 @@ Production a7f64dd verified READY at public domain. Global ID-range browse uses 
 
 ### NFT display metadata and marketplace correction
 Baseline f181470: Stellar Frontend and core CI passed; Wallet Transport failed on SDK v17 XDR durability enum call. Corrected to the enum property. NFT inspection now reads AssetInfo, canonical SEP-50 owner_of and listing separately; seller/owner mismatch disables listing actions. Class artwork for all nine classes, metadata JSON export and explicit display-only schema; no on-chain URI change, mint, ownership mutation or guarantee of transferability while equipped. Tests updated; current CI and actual live RPC storage pagination remain unverified.
+
+### SDK v17 XDR follow-up
+474a68a: core, frontend, wallet browser, API, backend, Browser V0.1.3 lulus; transport gagal pada union getter v16. Migrasi penuh market ledger read dan fixture ke `type`, `value`, struct fields dan `ExtensionPoint.v0()` berdasarkan [SDK v17.5.0 migration guide](https://github.com/stellar/js-stellar-sdk/blob/v17.5.0/docs/migration/xdr-migration.md). Fixture round-trip XDR; tambahan read-only RPC smoke untuk counter order/NFT dan barter jika tersedia. Tidak menggunakan Friendbot atau transaksi. CI belum terverifikasi. Counter yang hilang tidak dianggap nol, dan scan bukan index historis.

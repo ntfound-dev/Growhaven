@@ -22,9 +22,11 @@ async function entries(sdk,rpc,keys){
  if(!Array.isArray(response.entries)||!Number.isSafeInteger(response.latestLedger)||response.latestLedger<1)throw Error('Invalid ledger response');
  for(const entry of response.entries){
   const key=entry.key.toXdr('base64');if(!expected.has(key)||result.has(key))throw Error('Unexpected ledger entry');
-  const data=entry.val.contractData(),actual=sdk.xdr.LedgerKey.contractData(new sdk.xdr.LedgerKeyContractData({contract:data.contract(),key:data.key(),durability:data.durability()}));
+  // SDK 17 discriminated unions and structs expose fields, not v16 getter methods.
+  if(entry.val?.type!=='contractData'||entry.key?.type!=='contractData')throw Error('Unexpected ledger entry type');
+  const data=entry.val.value,actual=sdk.xdr.LedgerKey.contractData(new sdk.xdr.LedgerKeyContractData({contract:data.contract,key:data.key,durability:data.durability}));
   if(actual.toXdr('base64')!==key)throw Error('Ledger entry key mismatch');
-  result.set(key,sdk.scValToNative(data.val()));
+  result.set(key,sdk.scValToNative(data.val));
  }
  return {result,ledger:response.latestLedger};
 }

@@ -95,11 +95,13 @@ await assert.rejects(transport.discoverTrades('nft'),/Unsupported/);server.simul
 // Real SDK XDR keys and bounded pages, independent of event retention.
 const {marketLedgerKey,marketPageIds,readMarketPage}=await import('../../../packages/wallet/stellar/market-page.mjs');
 assert.deepEqual(marketPageIds(25).ids,[25,24,23,22,21,20,19,18,17,16,15,14]);assert.equal(marketPageIds(25).next,14);assert.deepEqual(marketPageIds(25,14).ids,[13,12,11,10,9,8,7,6,5,4,3,2]);assert.equal(marketPageIds(25,2).next,null);
-assert.deepEqual(sdk.scValToNative(marketLedgerKey(sdk,'nft',7).contractData().key()),['AssetListing',7]);assert.deepEqual(sdk.scValToNative(marketLedgerKey(sdk,'order').contractData().key()),['MarketOrderCount']);
+assert.deepEqual(sdk.scValToNative(marketLedgerKey(sdk,'nft',7).value.key),['AssetListing',7]);assert.deepEqual(sdk.scValToNative(marketLedgerKey(sdk,'order').value.key),['MarketOrderCount']);
 const map=(pairs)=>sdk.xdr.ScVal.scvMap(pairs.map(([key,val])=>new sdk.xdr.ScMapEntry({key:sdk.xdr.ScVal.scvSymbol(key),val})));
-function entry(key,val){const k=key.contractData();return {key,val:sdk.xdr.LedgerEntryData.contractData(new sdk.xdr.ContractDataEntry({ext:new sdk.xdr.ExtensionPoint(0),contract:k.contract(),key:k.key(),durability:k.durability(),val}))};}
-const pageRpc={getLedgerEntries:async(...keys)=>({latestLedger:123,entries:keys.flatMap(key=>{const [name,id]=sdk.scValToNative(key.contractData().key());if(name==='AssetSequence')return [entry(key,sdk.xdr.ScVal.scvU32(14))];if(id===14)return [entry(key,map([['deadline',sdk.nativeToScVal(1000n,{type:'u64'})],['nonce',sdk.xdr.ScVal.scvU32(1)],['price',sdk.xdr.ScVal.scvU32(5)],['seller',new sdk.Address(actor).toScVal()]]))];return [];})})};
-const listed=await readMarketPage(sdk,pageRpc,'nft');assert.equal(listed.total,14);assert.equal(listed.records[0].id,14);assert.equal(listed.missing,11);assert.equal(listed.next,3);
+function entry(key,val){const k=key.value;return {key,val:sdk.xdr.LedgerEntryData.contractData(new sdk.xdr.ContractDataEntry({ext:sdk.xdr.ExtensionPoint.v0(),contract:k.contract,key:k.key,durability:k.durability,val}))};}
+const pageRpc={getLedgerEntries:async(...keys)=>({latestLedger:123,entries:keys.flatMap(key=>{const [name,id]=sdk.scValToNative(key.value.key);if(name==='AssetSequence')return [entry(key,sdk.xdr.ScVal.scvU32(14))];if(id===14)return [entry(key,map([['deadline',sdk.nativeToScVal(1000n,{type:'u64'})],['nonce',sdk.xdr.ScVal.scvU32(1)],['price',sdk.xdr.ScVal.scvU32(5)],['seller',new sdk.Address(actor).toScVal()]]))];return [];})})};
+// Round-trip the actual wire representation so mock entries use the same SDK classes as RPC.
+const rawPageRpc={getLedgerEntries:async(...keys)=>{const result=await pageRpc.getLedgerEntries(...keys);return {...result,entries:result.entries.map(e=>({key:sdk.xdr.LedgerKey.fromXdr(e.key.toXdr('base64'),'base64'),val:sdk.xdr.LedgerEntryData.fromXdr(e.val.toXdr('base64'),'base64')}))};}};
+const listed=await readMarketPage(sdk,rawPageRpc,'nft');assert.equal(listed.total,14);assert.equal(listed.records[0].id,14);assert.equal(listed.missing,11);assert.equal(listed.next,3);
 await assert.rejects(readMarketPage(sdk,{getLedgerEntries:async()=>({latestLedger:123,entries:[]})},'order'),/counter unavailable/);
 wallet.getNetworkDetails=async()=>({networkPassphrase:'wrong'});
 await assert.rejects(transport.read('coin_issued'),/Testnet/);

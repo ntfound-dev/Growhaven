@@ -6,6 +6,7 @@ on:
       - 'packages/wallet/stellar/**'
       - '!packages/wallet/stellar/**/*.md'
       - 'tools/tests/wallet/stellar-transport.test.mjs'
+      - 'tools/tests/wallet/stellar-market-live.mjs'
       - '.github/workflows/stellar-wallet-transport.yml'
   workflow_dispatch:
 permissions:
@@ -24,3 +25,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stellar-sdk"
           npm install --prefix "$RUNNER_TEMP/stellar-sdk" --no-audit --no-fund --ignore-scripts @stellar/stellar-sdk@17.5.0
           STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-transport.test.mjs
+      - name: Read-only deployed Testnet market verification
+        timeout-minutes: 2
+        run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-market-live.mjs

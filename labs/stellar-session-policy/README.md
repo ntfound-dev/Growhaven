@@ -21,3 +21,7 @@ Run `python3 -m unittest -v test_sponsor_budget` from this directory. The journa
 ## Isolated Testnet deployment candidate
 
 CI #4 passed 11/11 tests. The separate workflow rebuilds and checks exact reviewed hashes, deploys only three session lab contracts with a disposable funded Testnet identity, and measures signed owner grant/revoke. The public report contains no seeds. No real player is created or migrated and World is not invoked. Deployment and lifecycle results are pending. The session authorization and sponsor integration gates remain open.
+
+## XDR codec candidate
+
+Testnet deployment #1 passed the owner lifecycle and verified all three deployed hashes. The new offline `test_session_xdr` suite uses pinned SDK 17.0.2 with address-bound credentials, exact recovery arguments, signature verification and unsigned envelope fee extraction. It is not a sponsor service or evidence of a signed World transaction. CI pending. No production activation.

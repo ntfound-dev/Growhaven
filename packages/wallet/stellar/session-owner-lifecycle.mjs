@@ -102,6 +102,14 @@ export function createSessionOwnerLifecycle({sdk,wallet,owner,account,policy,ver
       return Object.freeze({rule:state.rule,phase:'requires-revoke'});
     }),
     status:()=>session?.status()??Object.freeze({phase:'stopped'}),
+    signRecovery:(entry,action)=>exclusive(async()=>{
+      if(!session||session.status().phase!=='active'||pending()||storage.getItem(manualKey))
+        fail('Verified session unavailable');
+      const current=session,token=revision;
+      const signed=await current.signRecovery(entry,action);
+      if(token!==revision||current!==session)fail('Session request stopped');
+      return signed;
+    }),
     start:(minutes,maxOperations,options={})=>exclusive(async()=>{
       if(![20,30,60].includes(minutes)||!Number.isSafeInteger(maxOperations)||maxOperations<1||maxOperations>60)
         fail('Invalid session limits');

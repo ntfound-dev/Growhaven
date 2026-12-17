@@ -82,7 +82,7 @@ class SponsorEngine:
             raise Denied("recorded authorization stale")
         return {"authorization": entry.to_xdr(), "ledger": sim.latest_ledger}
 
-    def submit(self, account, signed_entry):
+    def submit(self, account, signed_entry, *, tracked=False):
         """Accept only one signed authorization, never a client fee/envelope."""
         if not isinstance(signed_entry, str) or not 0 < len(signed_entry) <= 16384:
             raise Denied("invalid authorization size")
@@ -120,12 +120,13 @@ class SponsorEngine:
             raise Denied("prepared authorization changed")
         # Reservation and single outstanding sequence gate commit atomically.
         # Even if sign or send fails, do not refund or resubmit.
-        self._journal.reserve(grant.session_id(), intent, body, fee, closed2, sponsor=self.sponsor)
+        request_id = sha(entry.to_xdr_bytes()).hex() if tracked else None
+        self._journal.reserve(grant.session_id(), intent, body, fee, closed2, sponsor=self.sponsor, request_id=request_id)
         final.sign(self._key)
         response = self._server.send_transaction(final)
         if response.hash != body:
             raise Denied("submission response hash mismatch")
-        return {"hash": body, "status": response.status.value, "reserved_fee_stroops": fee}
+        return {"hash": body, "status": response.status.value, "reserved_fee_stroops": fee, **({"request_id": request_id} if tracked else {})}
 
     def receipt(self, account):
         """Trusted caller must authenticate account access before calling this method."""
@@ -148,3 +149,26 @@ class SponsorEngine:
         elif status != "NOT_FOUND":
             raise Denied("unexpected receipt status")
         return {"hash": body, "status": status}
+
+    def receipt_request(self, account, request_id):
+        row = self._journal.request_receipt(account, request_id)
+        if row is None:
+            # Cannot prove non-inclusion merely from an unknown request.
+            return {"request_id": request_id, "status": "UNKNOWN"}
+        body, status = row
+        if status in ("SUCCESS", "FAILED"):
+            return {"request_id": request_id, "hash": body, "status": status}
+        self._ledger()
+        result = self._server.get_transaction(body)
+        if result.transaction_hash != body:
+            raise Denied("receipt hash mismatch")
+        status = result.status.value
+        if status in ("SUCCESS", "FAILED"):
+            try:
+                self._journal.finish_submission(self.sponsor, body, status)
+            except Denied:
+                if self._journal.request_receipt(account, request_id) != (body,status):
+                    raise
+        elif status != "NOT_FOUND":
+            raise Denied("unexpected receipt status")
+        return {"request_id": request_id, "hash": body, "status": status}

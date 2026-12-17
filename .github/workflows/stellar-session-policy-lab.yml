@@ -32,7 +32,7 @@ jobs:
         run: python3 -m pip install stellar-sdk==17.0.2
       - name: Signed XDR and sponsor envelope tests (no network)
         working-directory: labs/stellar-session-policy
-        run: python3 -m unittest -v test_session_xdr test_sponsor_engine test_sponsor_registry
+        run: python3 -m unittest -v test_session_xdr test_sponsor_engine test_sponsor_registry test_sponsor_api
       - name: Install verified Stellar CLI 26
         run: |
           curl --fail --location --retry 3 -o /tmp/stellar-cli.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz

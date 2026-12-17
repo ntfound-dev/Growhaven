@@ -55,6 +55,9 @@ class BudgetJournal:
                 REFERENCES reservations(envelope), session TEXT NOT NULL REFERENCES sessions(id))""")
             db.execute("""CREATE TABLE IF NOT EXISTS session_owners (
                 session TEXT PRIMARY KEY REFERENCES sessions(id), account TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS request_receipts (
+                request_id TEXT PRIMARY KEY, envelope TEXT NOT NULL UNIQUE
+                REFERENCES reservations(envelope), status TEXT NOT NULL DEFAULT 'PENDING')""")
             db.execute("INSERT OR IGNORE INTO budget VALUES (1, ?, 0)", (global_cap,))
             if db.execute("SELECT cap FROM budget WHERE id=1").fetchone() != (global_cap,):
                 raise Denied("journal cap mismatch")
@@ -93,7 +96,7 @@ class BudgetJournal:
             if db.execute("UPDATE sessions SET revoked=1 WHERE id=?", (session,)).rowcount != 1:
                 raise Denied("unknown session")
 
-    def reserve(self, session, intent, envelope, max_fee, ledger_time, *, sponsor=None):
+    def reserve(self, session, intent, envelope, max_fee, ledger_time, *, sponsor=None, request_id=None):
         """Return only for a NEW committed reservation; duplicates never reauthorize.
 
         intent binds the verified authorization (including network and nonce).
@@ -105,6 +108,10 @@ class BudgetJournal:
             digest(value)
         amount(max_fee)
         timestamp(ledger_time)
+        if request_id is not None:
+            digest(request_id)
+            if sponsor is None:
+                raise Denied("request requires sponsor")
         if sponsor is not None and (not isinstance(sponsor, str) or re.fullmatch(r'G[A-Z2-7]{55}', sponsor) is None):
             raise Denied('invalid sponsor identity')
         with self._transaction() as db:
@@ -128,6 +135,12 @@ class BudgetJournal:
             db.execute("UPDATE budget SET spent=spent+? WHERE id=1", (max_fee,))
             if sponsor is not None:
                 db.execute("INSERT INTO sponsor_pending VALUES (?,?,?)", (sponsor, envelope, session))
+            if request_id is not None:
+                if not db.execute("SELECT account FROM session_owners WHERE session=?", (session,)).fetchone():
+                    raise Denied("request requires enrolled account")
+                if db.execute("SELECT 1 FROM request_receipts WHERE request_id=?", (request_id,)).fetchone():
+                    raise Denied("duplicate request")
+                db.execute("INSERT INTO request_receipts(request_id,envelope) VALUES (?,?)", (request_id,envelope))
 
     def spent(self, session):
         digest(session)
@@ -150,6 +163,7 @@ class BudgetJournal:
             if db.execute("DELETE FROM sponsor_pending WHERE sponsor=? AND envelope=?",
                           (sponsor, envelope)).rowcount != 1:
                 raise Denied("pending submission mismatch")
+            db.execute("UPDATE request_receipts SET status=? WHERE envelope=?", (status,envelope))
 
     def enroll_verified(self, session, account, expires, tx_cap, session_cap):
         """Operator-only enrollment after independent on-chain verification."""
@@ -174,3 +188,11 @@ class BudgetJournal:
         digest(session)
         with self._transaction() as db:
             return db.execute("SELECT account FROM session_owners WHERE session=?", (session,)).fetchone() == (account,)
+
+    def request_receipt(self, account, request_id):
+        digest(request_id)
+        with self._transaction() as db:
+            return db.execute("""SELECT rr.envelope,rr.status FROM request_receipts rr
+                JOIN reservations r ON rr.envelope=r.envelope
+                JOIN session_owners o ON r.session=o.session
+                WHERE rr.request_id=? AND o.account=?""", (request_id,account)).fetchone()

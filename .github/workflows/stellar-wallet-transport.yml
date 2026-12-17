@@ -34,6 +34,8 @@ jobs:
         run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-session-owner.test.mjs
       - name: Shared auto-sign panel bridge checks
         run: node tools/tests/wallet/stellar-session-panel.test.mjs
+      - name: Sponsored recovery client checks
+        run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-session-recovery.test.mjs
       - name: Read-only deployed Testnet market verification
         timeout-minutes: 2
         run: STELLAR_SDK_DIR="$RUNNER_TEMP/stellar-sdk" node tools/tests/wallet/stellar-market-live.mjs

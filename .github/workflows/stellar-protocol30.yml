@@ -28,7 +28,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32v1-none
-      - name: Prepare isolated SDK and OpenZeppelin candidate
+      - name: Prepare isolated SDK 28 and OpenZeppelin 0.8 candidate
         run: |
           set -eu
           cp -a "$CANDIDATE" "$RUNNER_TEMP/protocol30"
@@ -37,8 +37,9 @@ jobs:
           root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "protocol30"
           for path in root.rglob("Cargo.toml"):
               original = path.read_text()
-              updated = original.replace('=26.1.0', '=30.0.0').replace('=26.1.3', '=30.0.0').replace('=0.7.2', '=0.8.0').replace('=0.7.3', '=0.8.0')
-              # SDK 30 enables spec shaking by default; use its new build pipeline.
+              updated = original.replace('=26.1.0', '=28.0.0').replace('=26.1.3', '=28.0.2').replace('=0.7.2', '=0.8.0').replace('=0.7.3', '=0.8.0')
+              # OpenZeppelin 0.8 resolves SDK 28.0.0; do not mix SDK major versions.
+              # SDK 28 enables spec shaking by default.
               updated = updated.replace(', features = ["experimental_spec_shaking_v2"]', '')
               if updated != original:
                   print(path.relative_to(root))
@@ -61,15 +62,17 @@ jobs:
           for name in ["soroban-sdk", "soroban-env-host", "stellar-tokens", "stellar-accounts"]:
               versions = sorted({x["version"] for x in p if x["name"] == name})
               print(name, versions)
-              if name == "soroban-sdk" and versions != ["30.0.0"]:
+              if name == "soroban-sdk" and versions != ["28.0.0"]:
                   raise SystemExit("Mixed or unexpected Soroban SDK versions")
+              if name == "soroban-env-host" and versions != ["28.0.2"]:
+                  raise SystemExit("Mixed or unexpected Soroban host versions")
           PY
-      - name: Native regression
+      - name: Native regression (SDK 28)
         working-directory: ${{ runner.temp }}/protocol30
         run: |
           set -o pipefail
           cargo test --locked --workspace -- --nocapture 2>&1 | tee native-tests.log
-      - name: Install pinned Stellar CLI
+      - name: Install pinned Stellar CLI 30.0.1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -83,7 +86,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stellar-bin"
           tar xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/stellar-bin"
           echo "$RUNNER_TEMP/stellar-bin" >> "$GITHUB_PATH"
-      - name: Optimized candidate WASM
+      - name: Optimized candidate WASM (CLI 30)
         working-directory: ${{ runner.temp }}/protocol30
         run: |
           set -euo pipefail

@@ -44,6 +44,21 @@ jobs:
               if updated != original:
                   print(path.relative_to(root))
                   path.write_text(updated)
+          # Candidate-only API changes, based on upstream OZ v0.8.0.
+          def replace(path, before, after):
+              p = root / path
+              text = p.read_text()
+              assert text.count(before) == 1, f"Expected one migration site: {path}"
+              p.write_text(text.replace(before, after))
+          if os.environ["CANDIDATE"] == "contracts/stellar":
+              replace("grow/src/lib.rs", "use stellar_tokens::fungible::{Base, FungibleToken, burnable::FungibleBurnable};", "use stellar_tokens::fungible::{Base, FungibleToken, MintOverrides, Compose, burnable::FungibleBurnable, total_supply::{TotalSupply, FungibleTotalSupply}};")
+              replace("grow/src/lib.rs", "Base::mint(e, &e.current_contract_address(), 100_000_000 * UNIT);", "<Self as FungibleToken>::ContractType::mint(e, &e.current_contract_address(), 100_000_000 * UNIT);")
+              replace("grow/src/lib.rs", "impl FungibleToken for GrowToken { type ContractType = Base; }", "impl FungibleToken for GrowToken { type ContractType = Compose<(TotalSupply,)>; }\n\n#[contractimpl(contracttrait)]\nimpl FungibleTotalSupply for GrowToken {}")
+              replace("world/src/assets.rs", "use stellar_tokens::non_fungible::{Base,emit_transfer};", "use stellar_tokens::non_fungible::{Base,emit_transfer,NFTStorageKey};")
+              replace("world/src/assets.rs", "Base::mint(e,owner,id);", "if e.storage().persistent().has(&NFTStorageKey::Owner(id)) { return Err(WorldError::Arithmetic); }\n    Base::mint_with_id(e,owner,id);")
+          else:
+              replace("account/src/tests.rs", "let mut digest: Bytes = payload.into();\n    digest.append(&vec![e, rule].to_xdr(e));\n    let signature = key.sign(&e.crypto().sha256(&digest).to_bytes().to_array());", "let digest = stellar_accounts::smart_account::AuthDigestPreimage { account: account.clone(), signature_payload: payload, context_rule_ids: vec![e, rule] }.digest(e);\n    let signature = key.sign(&digest.to_array());")
+          # No changes to active signers, contracts or deployment manifests.
           lock = root / "Cargo.lock"
           lock.unlink(missing_ok=True)
           PY

@@ -1,0 +1,103 @@
+name: Stellar Protocol 30 TGROW Constructor Proof
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/release/stellar/requests/2026-12-21-protocol30-tgrow-proof.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stellar-tgrow-proof
+  cancel-in-progress: false
+jobs:
+  prove-token:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      STELLAR_TESTNET_RPC_URL: https://soroban-testnet.stellar.org
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify successful build provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/runs/50719451008 > "$RUNNER_TEMP/build-run.json"
+          gh api repos/${{ github.repository }}/actions/artifacts/17403697081 > "$RUNNER_TEMP/build-artifact.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = json.loads(Path("tools/release/stellar/requests/2026-12-21-protocol30-core.json").read_text())
+          root = Path(os.environ["RUNNER_TEMP"])
+          run = json.loads((root / "build-run.json").read_text())
+          art = json.loads((root / "build-artifact.json").read_text())
+          assert run["conclusion"] == "success" and run["head_sha"] == p["build_commit"]
+          assert run["id"] == p["build_run"] and run["head_branch"] == "main"
+          assert art["id"] == p["artifact_id"] and art["name"] == "protocol30-sdk30-0"
+          assert art["digest"] == p["artifact_digest"] and not art["expired"]
+          assert art["workflow_run"]["id"] == p["run_id"]
+          assert art["workflow_run"]["head_sha"] == p["source_commit"]
+          PY
+      - name: Download previously verified WASM
+        uses: actions/download-artifact@v4
+        with:
+          name: protocol30-sdk30-0
+          run-id: 50719451008
+          github-token: ${{ github.token }}
+          path: verified-build
+      - name: Install verified Stellar CLI 30.0.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          asset=stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
+          digest=$(gh api repos/stellar/stellar-cli/releases/tags/v30.0.1 --jq ".assets[] | select(.name == \"$asset\") | .digest")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/$asset" "https://github.com/stellar/stellar-cli/releases/download/v30.0.1/$asset"
+          echo "${digest#sha256:}  $RUNNER_TEMP/$asset" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar xzf "$RUNNER_TEMP/$asset" -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Verify and stage only TGROW artifact
+        run: |
+          mkdir -p wasm
+          python3 - <<'PY'
+          import hashlib,json,shutil
+          from pathlib import Path
+          p=json.loads(Path("tools/release/stellar/requests/2026-12-21-protocol30-tgrow-proof.json").read_text())["wasm"]
+          rows=list(Path("verified-build").rglob(p["name"]))
+          assert len(rows)==1
+          data=rows[0].read_bytes()
+          assert len(data)==p["bytes"] and hashlib.sha256(data).hexdigest()==p["sha256"]
+          shutil.copyfile(rows[0],Path("wasm")/p["name"])
+          PY
+          python3 -m pip install stellar-sdk==17.0.2
+      - name: Generate separate disposable Testnet authorities
+        run: |
+          stellar keys generate gh-tgrow-proof-controller --network testnet --fund
+          stellar keys generate gh-tgrow-proof-registrar --network testnet --fund
+          python3 tools/release/stellar/plan_grow_proof.py
+      - name: Deploy token only and verify two-authority constructor and fixed supply
+        run: |
+          set -euo pipefail
+          launch=$(python3 -c 'import json; print(json.load(open("tgrow-proof/manifest.json"))["contracts"]["grow"]["constructor"]["launch"])')
+          printf 'TESTNET TGROW\n' | python3 -u tools/release/stellar/deploy_grow.py --source gh-tgrow-proof-controller --registrar gh-tgrow-proof-registrar --launch "$launch" --wasm wasm/grow_stellar.wasm --manifest tgrow-proof/manifest.json --submit
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path("tgrow-proof/manifest.json").read_text())
+          assert m["contracts"]["grow"]["status"]=="verified"
+          assert m["contracts"]["grow"]["receipt"]["status"]=="SUCCESS"
+          assert m["activation_authorized"] is False and m["disposable_authorities"] is True
+          print("PASS disposable TGROW deployment and supply proof; not active currency")
+          print(json.dumps(m,indent=2))
+          PY
+      - name: Publish public proof (no keys)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stellar-protocol30-tgrow-constructor-proof
+          path: tgrow-proof/manifest.json
+          if-no-files-found: warn

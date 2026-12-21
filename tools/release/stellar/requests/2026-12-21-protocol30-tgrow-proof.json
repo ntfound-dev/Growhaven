@@ -1,0 +1,13 @@
+{
+  "network": "stellar-testnet",
+  "build_run": 50719451008,
+  "build_commit": "dc3d2e83ddbbefa76a6c22068720ffa5f5085c49",
+  "artifact_id": 17403697081,
+  "artifact_digest": "sha256:c6d81a8b33becb50ae2a23dcba829c18360776b7c8e493a99616bd029286b361",
+  "wasm": {
+    "name": "grow_stellar.wasm",
+    "bytes": 37169,
+    "sha256": "459e01ff6bda6c81ba6198543ec29a6e82ac3ee80379b9f34d25f21a03ca69cb"
+  },
+  "scope": "Disposable two-authority TGROW constructor and supply proof only; no persistent controller, public distribution, settlement binding or frontend activation."
+}

@@ -21,7 +21,11 @@ def verify_token(source, row):
         raise RuntimeError("TGROW constructor mismatch")
     if int(view(source, row["id"], "balance", "--id", row["id"])) != 100_000_000 * 10**6:
         raise RuntimeError("Initial reserve differs from expected amount")
-    print("Verified TGROW authorities, launch and 100 million token reserve.")
+    if int(view(source, row["id"], "total_supply")) != 100_000_000 * 10**6:
+        raise RuntimeError("TGROW supply mismatch")
+    if int(view(source, row["id"], "decimals")) != 6 or view(source, row["id"], "symbol") != "TGROW":
+        raise RuntimeError("TGROW metadata mismatch")
+    print("Verified TGROW authorities, launch, metadata, total supply and 100 million token reserve.")
 
 
 def main():
@@ -36,6 +40,8 @@ def main():
     for alias in (a.source, a.registrar):
         if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", alias) or re.fullmatch(r"[SG][A-Z2-7]{55}", alias):
             p.error("Use local identity aliases, never secret keys")
+    if not re.search(r"\b30\.0\.1\b", cli("--version")):
+        raise RuntimeError("Reviewed Stellar CLI 30.0.1 required")
     read_limits()
     m = json.loads(a.manifest.read_text())
     if m["network"] != PASSPHRASE or m["rpc"] != RPC:
@@ -76,7 +82,7 @@ def main():
     if input("Type TESTNET TGROW to submit: ") != "TESTNET TGROW":
         raise SystemExit("Cancelled")
     # Explicit local signing only. No secret in shell arguments, manifest or logs.
-    # CLI v26's constructor deployment does not forward additional auth signers.
+    # Explicit SDK constructor authorization for both distinct authorities.
     from stellar_sdk import Keypair, SorobanServer, TransactionBuilder, scval
     from stellar_sdk.contract import AssembledTransaction
     controller_key = Keypair.from_secret(cli("keys", "secret", a.source))
@@ -97,8 +103,17 @@ def main():
             salt=bytes.fromhex(row["salt"])).set_timeout(300)
         tx = AssembledTransaction(builder, server, transaction_signer=controller_key)
         tx.simulate(restore=False)
+        if tx.simulation.error or tx.simulation.restore_preamble:
+            raise RuntimeError("TGROW constructor simulation rejected")
+        if not 0 < tx.built_transaction.transaction.fee <= 100_000_000:
+            raise RuntimeError("Disposable Testnet fee ceiling exceeded")
         tx.sign_auth_entries(registrar_key)
         result = tx.sign_and_submit(force=True)
+        receipt = tx.get_transaction_response
+        if receipt.status.value != "SUCCESS":
+            raise RuntimeError("TGROW deployment not confirmed")
+        row["receipt"] = {"hash": receipt.transaction_hash, "ledger": receipt.ledger, "status": receipt.status.value}
+        save(a.manifest, m)
         if scval.from_address(result).address != row["id"]:
             raise RuntimeError("Returned TGROW address mismatch")
     verify_token(a.source, row)

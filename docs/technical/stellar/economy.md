@@ -43,6 +43,14 @@ An order locks the buyer's reward and reserves destination inventory capacity. F
 
 Barter locks the maker's offered goods; acceptance exchanges recorded quantities atomically. Capacity and inventory failure roll back both state changes. NFTs have separate ownership and listing logic; busy, equipped or otherwise locked assets are not freely transferable. [Marketplace](marketplace.md) describes the lifecycle.
 
+## Daily request and deferred Coin allocation
+
+A normal daily request is selected deterministically by role and player ID. Its day number is floor(ledger timestamp / 86400) + 1; do not substitute the NPC counters' zero-based UTC day. To register, a player must complete at least two production activities, complete a qualifying cross-profession order trade, possess the requested item and sell one unit at its NPC quote. A player can register once per day.
+
+After the day closes, the allocation budget is the minimum of 100 plus available recycled Coin, 2,900,000, and three times the participant count. The available recycling allowance is 24% (integer floor) of cumulative Coin spending excluding conversion spending, minus recycling already used. The checkpoint runs before subsequent spending is recorded. Claims distribute the budget by integer division; the remainder is assigned using a rotation based on day and admission ordinal. This avoids scanning all participants during a claim.
+
+For example, with 40 eligible participants and no available recycling, the budget is 100 Coin. Each receives two Coin, and 20 participants receive one additional Coin according to the rotation. Claims are only for closed prior days, once per registered player. Admission-order fairness and Sybil resistance still require economic review. Stake-linked rewards are a separate disabled path. [Source](../../../contracts/stellar/world/src/daily.rs).
+
 ## TGROW distribution policy (implemented, not activated)
 
 Initial supply is 100,000,000 TGROW = 100,000,000,000,000 base units. All tokens are minted to the contract reserve at construction. Claims release reserve rather than minting. Burns may reduce total supply. The following is the allocation policy in the Stellar source, not a public sale or live economic promise.

@@ -6,88 +6,94 @@ Use this reference together with [smart contracts](smart-contracts.md), [wallet 
 
 Every row below takes the actor address separately as the first argument of execute. Arguments are in order; no args means an empty ScVal vector. The logical route names are adapter names, not individual exported contract functions. The route map includes disabled settlement/referral operations; the active public client permits 69 of 78. Consult the codec and deployment configuration before requesting a write. Do not enable blocked routes merely because they appear here.
 
-| Logical operation | Opcode | Arguments after actor | Result tag |
-|---|---:|---|---|
-| `list_nft` | 257 | `u32`, `u32`, `u64` | `Number` |
-| `buy_nft` | 513 | `u32`, `u32`, `u32` | `Done` |
-| `cancel_nft` | 769 | `u32`, `u32` | `Done` |
-| `create_character` | 1025 | `String`, `Gender` | `Done` |
-| `start_profession` | 1281 | `Role` | `Done` |
-| `buy_seed` | 1537 | `u32` | `Done` |
-| `npc_buy` | 1793 | `Symbol`, `u32`, `u32` | `Done` |
-| `npc_sell` | 1794 | `Symbol`, `u32`, `u32` | `Done` |
-| `crop_action` | 2049 | `CropAction`, `Symbol` | `Done` |
-| `refill_water` | 2305 | — | `Done` |
-| `start_job` | 2561 | `u32`, `Symbol` | `Done` |
-| `collect_job` | 1538 | `u32` | `Done` |
-| `animal_action` | 2817 | `u32`, `AnimalAction`, `Symbol` | `Done` |
-| `recover` | 3073 | `Recovery` | `Done` |
-| `create_order` | 3329 | `Symbol`, `u32`, `u32`, `u64`, `bool` | `Number` |
-| `accept_order` | 1539 | `u32` | `Done` |
-| `deliver_order` | 1540 | `u32` | `Done` |
-| `release_order` | 1541 | `u32` | `Done` |
-| `cancel_order` | 1542 | `u32` | `Done` |
-| `create_barter` | 3585 | `Symbol`, `Symbol`, `u32`, `u32`, `u64` | `Number` |
-| `accept_barter` | 1543 | `u32` | `Done` |
-| `cancel_barter` | 1544 | `u32` | `Done` |
-| `craft_equipment` | 2562 | `u32`, `Symbol` | `Done` |
-| `finish_equipment` | 1545 | `u32` | `Number` |
-| `repair_equipment` | 1546 | `u32` | `Number` |
-| `upgrade_warehouse` | 2306 | — | `Number` |
-| `expand_facility` | 2307 | — | `Number` |
-| `cafe_open` | 3841 | `bool` | `Done` |
-| `cafe_menu` | 4097 | `Symbol`, `u32` | `Done` |
-| `cafe_buy` | 4353 | `Address`, `Symbol`, `u32` | `Done` |
-| `cafe_queue` | 4098 | `Symbol`, `u32` | `Number` |
-| `cafe_serve` | 1547 | `u32` | `Done` |
-| `cafe_cancel` | 1548 | `u32` | `Done` |
-| `ranch_expand` | 4609 | `Symbol` | `Number` |
-| `buy_animal` | 4610 | `Symbol` | `Number` |
-| `buy_hive` | 2308 | — | `Number` |
-| `buy_colony` | 2309 | — | `Number` |
-| `assign_colony` | 770 | `u32`, `u32` | `Done` |
-| `unassign_colony` | 1549 | `u32` | `Done` |
-| `apiary_water` | 1550 | `u32` | `Done` |
-| `bee_action` | 4865 | `u32`, `BeeAction` | `Done` |
-| `buy_breeding_male` | 4611 | `Symbol` | `Number` |
-| `start_breeding` | 771 | `u32`, `u32` | `Done` |
-| `finish_breeding` | 4612 | `Symbol` | `Number` |
-| `split_colony` | 772 | `u32`, `u32` | `Number` |
-| `expand_land` | 2310 | — | `Number` |
-| `field_action` | 5121 | `u32`, `CropAction`, `Symbol` | `Done` |
-| `start_feed` | 4099 | `Symbol`, `u32` | `Done` |
-| `collect_feed` | 2311 | — | `Done` |
-| `start_compost` | 773 | `u32`, `u32` | `Done` |
-| `collect_compost` | 2312 | — | `Done` |
-| `create_character_ref` | 5377 | `String`, `Gender`, `u32` | `Done` |
-| `equip_cosmetic` | 1551 | `u32` | `Done` |
-| `unequip_cosmetic` | 1552 | `u32` | `Done` |
-| `reset_wardrobe` | 2313 | — | `Done` |
-| `complete_daily` | 5633 | `u64`, `Symbol` | `Done` |
-| `claim_daily` | 5889 | `u64` | `Number` |
-| `stake_grow` (disabled) | 6145 | `i128` | `Stake` |
-| `finish_fence` | 1553 | `u32` | `Number` |
-| `install_fence` | 774 | `u32`, `u32` | `Done` |
-| `remove_fence` | 775 | `u32`, `u32` | `Done` |
-| `place_lamp` | 6401 | `u32`, `Symbol`, `u32` | `Done` |
-| `remove_lamp` | 1554 | `u32` | `Done` |
-| `qualify_referral` (disabled) | 2314 | — | `Done` |
-| `claim_referral_cosmetic` (disabled) | 4613 | `Symbol` | `Number` |
-| `set_repair_price` | 1555 | `u32` | `Done` |
-| `buy_repair` | 6657 | `Address`, `u32`, `u32`, `u32`, `u32` | `Number` |
-| `install_workshop` | 6913 | `Symbol`, `bool` | `Done` |
-| `refill_trough` | 4100 | `Symbol`, `u32` | `Done` |
-| `cafe_dine` | 4354 | `Address`, `Symbol`, `u32` | `Done` |
-| `eat_meal` | 4614 | `Symbol` | `Done` |
-| `gather_kitchen_water` | 2315 | — | `Done` |
-| `convert_coin` (disabled) | 7169 | `u32`, `i128`, `u64` | `Amount` |
-| `claim_stake_daily` (disabled) | 5890 | `u64` | `Number` |
-| `list_grow_nft` (disabled) | 7170 | `u32`, `i128`, `u64` | `Number` |
-| `buy_grow_nft` (disabled) | 7425 | `u32`, `u32`, `i128` | `Done` |
-| `buy_cosmetic_pack` (disabled) | 7681 | `Symbol`, `u32`, `i128` | `Done` |
-| `buy_productive_pack` (disabled) | 7682 | `Symbol`, `u32`, `i128` | `Done` |
+| Logical operation | Opcode | Named arguments after actor | Result tag | Purpose / state effect |
+|---|---:|---|---|---|
+| `list_nft` | 257 | `token_id: u32`, `price: u32`, `ttl: u64` | `Number` | Owner lists an idle transferable NFT for Coin; returns listing nonce. |
+| `buy_nft` | 513 | `token_id: u32`, `nonce: u32`, `price: u32` | `Done` | Buyer matches live nonce and Coin price; transfers ownership and balances atomically. |
+| `cancel_nft` | 769 | `token_id: u32`, `nonce: u32` | `Done` | Seller closes matching live listing. |
+| `create_character` | 1025 | `username: String`, `gender: Gender` | `Done` | Create character and NFT; no starter or Coin yet. |
+| `start_profession` | 1281 | `role: Role` | `Done` | One-time role selection, property, starter tools and supplies, 20 Coin. |
+| `buy_seed` | 1537 | `quantity: u32` | `Done` | Farmer buys seed at the fixed expected quote of 4 Coin. |
+| `npc_buy` | 1793 | `item: Symbol`, `quantity: u32`, `expected_unit_price: u32` | `Done` | Debit Coin and credit inventory; enforce quote, daily limits and capacity. |
+| `npc_sell` | 1794 | `item: Symbol`, `quantity: u32`, `expected_unit_price: u32` | `Done` | Debit stock and issue Coin subject to daily limits. |
+| `crop_action` | 2049 | `action: CropAction`, `crop: Symbol` | `Done` | Operate the primary field; checks role, crop state, tools and timing. |
+| `refill_water` | 2305 | — | `Done` | Farmer refills field water to 6. |
+| `start_job` | 2561 | `slot: u32`, `output_item: Symbol` | `Done` | Consume recipe inputs, create timed job in usable slot. |
+| `collect_job` | 1538 | `slot: u32` | `Done` | Collect one finished non-fence recipe output, remove job. |
+| `animal_action` | 2817 | `slot: u32`, `action: AnimalAction`, `feed: Symbol` | `Done` | Care for or collect from owned animal in the specified slot. |
+| `recover` | 3073 | `action: Recovery` | `Done` | Restore needs or consume food under cooldown rules. |
+| `create_order` | 3329 | `item: Symbol`, `quantity: u32`, `total_reward: u32`, `ttl: u64`, `workshop: bool` | `Number` | Reserve buyer Coin and destination capacity; return order ID. |
+| `accept_order` | 1539 | `order_id: u32` | `Done` | Eligible seller accepts open order; no payout yet. |
+| `deliver_order` | 1540 | `order_id: u32` | `Done` | Assigned seller delivers goods and receives escrow. |
+| `release_order` | 1541 | `order_id: u32` | `Done` | Assigned seller releases live order to Open. |
+| `cancel_order` | 1542 | `order_id: u32` | `Done` | Buyer cancels live Open order and gets refund. |
+| `create_barter` | 3585 | `give: Symbol`, `want: Symbol`, `give_quantity: u32`, `want_quantity: u32`, `ttl: u64` | `Number` | Lock offered stock; return barter ID. |
+| `accept_barter` | 1543 | `barter_id: u32` | `Done` | Exchange recorded quantities atomically. |
+| `cancel_barter` | 1544 | `barter_id: u32` | `Done` | Maker cancels live Open barter; return locked stock. |
+| `craft_equipment` | 2562 | `slot: u32`, `kind: Symbol` | `Done` | Start timed equipment crafting job. |
+| `finish_equipment` | 1545 | `slot: u32` | `Number` | Complete equipment job; return minted NFT ID. |
+| `repair_equipment` | 1546 | `token_id: u32` | `Number` | Repair owned equipment; return updated uses. |
+| `upgrade_warehouse` | 2306 | — | `Number` | Spend 40 Coin, add 24 units, maximum 240; return capacity. |
+| `expand_facility` | 2307 | — | `Number` | Chef/Craftsman spends 50 Coin for additional slot, maximum six; return expansion NFT ID. |
+| `cafe_open` | 3841 | `open: bool` | `Done` | Set Chef café open/closed; same state rejected. |
+| `cafe_menu` | 4097 | `item: Symbol`, `price: u32` | `Done` | Set Chef recipe menu price; zero removes entry, maximum 100 Coin. |
+| `cafe_buy` | 4353 | `chef: Address`, `item: Symbol`, `expected_price: u32` | `Done` | Buy a meal from another Chef at current menu quote. |
+| `cafe_queue` | 4098 | `item: Symbol`, `expected_price: u32` | `Number` | Create bounded NPC ticket; return ticket ID. |
+| `cafe_serve` | 1547 | `ticket_id: u32` | `Done` | Serve a ready live NPC ticket; consume stock and issue bounded Coin. |
+| `cafe_cancel` | 1548 | `ticket_id: u32` | `Done` | Cancel an unserved live NPC ticket. |
+| `ranch_expand` | 4609 | `kind: Symbol` | `Number` | Purchase ranch capacity rights; inspect returned value and capacity. |
+| `buy_animal` | 4610 | `kind: Symbol` | `Number` | Purchase animal in available ranch capacity. |
+| `buy_hive` | 2308 | — | `Number` | Purchase hive. |
+| `buy_colony` | 2309 | — | `Number` | Purchase bee colony. |
+| `assign_colony` | 770 | `colony_id: u32`, `hive_id: u32` | `Done` | Assign owned colony to hive. |
+| `unassign_colony` | 1549 | `colony_id: u32` | `Done` | Remove hive assignment. |
+| `apiary_water` | 1550 | `quantity: u32` | `Done` | Supply apiary water. |
+| `bee_action` | 4865 | `colony_id: u32`, `action: BeeAction` | `Done` | Care for colony or collect honey/wax. |
+| `buy_breeding_male` | 4611 | `kind: Symbol` | `Number` | Purchase male animal for breeding. |
+| `start_breeding` | 771 | `mother: u32`, `father: u32` | `Done` | Start breeding for owned compatible animals. |
+| `finish_breeding` | 4612 | `kind: Symbol` | `Number` | Complete ready breeding job. |
+| `split_colony` | 772 | `colony_id: u32`, `hive_id: u32` | `Number` | Split eligible colony into available hive. |
+| `expand_land` | 2310 | — | `Number` | Farmer spends 60 Coin for new land NFT; return ID. |
+| `field_action` | 5121 | `slot: u32`, `action: CropAction`, `crop: Symbol` | `Done` | Perform crop action on specified field. |
+| `start_feed` | 4099 | `kind: Symbol`, `batches: u32` | `Done` | Consume feed ingredients, start one timed feed job. |
+| `collect_feed` | 2311 | — | `Done` | Collect finished feed job. |
+| `start_compost` | 773 | `hen_manure: u32`, `cow_manure: u32` | `Done` | Consume 1–6 total manure, start compost job. |
+| `collect_compost` | 2312 | — | `Done` | Collect finished fertilizer output. |
+| `create_character_ref` | 5377 | `username: String`, `gender: Gender`, `parent_id: u32` | `Done` | Create character with optional referral parent at registration. |
+| `equip_cosmetic` | 1551 | `token_id: u32` | `Done` | Equip owned cosmetic. |
+| `unequip_cosmetic` | 1552 | `slot: u32` | `Done` | Clear cosmetic slot. |
+| `reset_wardrobe` | 2313 | — | `Done` | Clear equipped appearance. |
+| `complete_daily` | 5633 | `day: u64`, `requested_item: Symbol` | `Done` | Complete qualifying daily request, sell one requested item, register reward entitlement. |
+| `claim_daily` | 5889 | `day: u64` | `Number` | Claim closed day allocation once; return Coin amount. |
+| `stake_grow` (disabled) | 6145 | `amount: i128` | `Stake` | Disabled: stake token base units via configured custody. |
+| `finish_fence` | 1553 | `slot: u32` | `Number` | Finish fence production; return fence NFT ID. |
+| `install_fence` | 774 | `token_id: u32`, `slot: u32` | `Done` | Install owned fence at field slot. |
+| `remove_fence` | 775 | `token_id: u32`, `slot: u32` | `Done` | Remove fence from field slot. |
+| `place_lamp` | 6401 | `token_id: u32`, `area: Symbol`, `slot: u32` | `Done` | Place owned lamp in allowed location. |
+| `remove_lamp` | 1554 | `token_id: u32` | `Done` | Remove placed lamp. |
+| `qualify_referral` (disabled) | 2314 | — | `Done` | Disabled: submit eligibility for referral reward. |
+| `claim_referral_cosmetic` (disabled) | 4613 | `kind: Symbol` | `Number` | Disabled: claim eligible referral cosmetic. |
+| `set_repair_price` | 1555 | `price: u32` | `Done` | Set repair service price. |
+| `buy_repair` | 6657 | `maker: Address`, `token_id: u32`, `price: u32`, `nonce: u32`, `uses: u32` | `Number` | Purchase repair matching current quote and equipment state. |
+| `install_workshop` | 6913 | `item: Symbol`, `enabled: bool` | `Done` | Toggle supported workshop installation. |
+| `refill_trough` | 4100 | `kind: Symbol`, `quantity: u32` | `Done` | Refill specified animal trough. |
+| `cafe_dine` | 4354 | `chef: Address`, `item: Symbol`, `expected_price: u32` | `Done` | Purchase and consume meal from another Chef. |
+| `eat_meal` | 4614 | `item: Symbol` | `Done` | Consume owned meal for nutrition. |
+| `gather_kitchen_water` | 2315 | — | `Done` | Gather water subject to kitchen rules. |
+| `convert_coin` (disabled) | 7169 | `coins: u32`, `expected_amount: i128`, `nonce: u64` | `Amount` | Disabled: exchange Coin against funded reserve. |
+| `claim_stake_daily` (disabled) | 5890 | `day: u64` | `Number` | Disabled: claim eligible stake-linked daily reward. |
+| `list_grow_nft` (disabled) | 7170 | `token_id: u32`, `amount: i128`, `ttl: u64` | `Number` | Disabled: list NFT priced in TGROW base units. |
+| `buy_grow_nft` (disabled) | 7425 | `token_id: u32`, `nonce: u32`, `amount: i128` | `Done` | Disabled: purchase NFT against matching token quote. |
+| `buy_cosmetic_pack` (disabled) | 7681 | `kind: Symbol`, `version: u32`, `amount: i128` | `Done` | Disabled: purchase cosmetic pack with matching version and amount. |
+| `buy_productive_pack` (disabled) | 7682 | `kind: Symbol`, `version: u32`, `amount: i128` | `Done` | Disabled: purchase productive pack subject to capacity and role. |
 
 Reference generated from the pinned [command route map](../../../packages/wallet/stellar/commands.mjs). Check [codec](../../../packages/wallet/stellar/codec.mjs) for enum variants and argument encoding. The contract dispatcher validates exact argument count and type; no public generic setter.
+
+## Argument conventions
+
+Amounts marked Coin or quantity use u32 integers. TGROW amounts use i128 base units (six decimals), not floating-point token values. A ttl is a relative number of seconds, not an absolute timestamp. Market and Coin NFT TTLs must be 60–604800 seconds. A deadline is calculated by the contract using ledger time. A nonce identifies a specific listing or quote; re-read it before approval. The actor is separate from other addresses such as chef, maker or buyer.
+
+The Number result is operation-specific: an order ID, listing nonce, asset ID, capacity or amount. Do not treat every Number as an NFT ID. Read the relevant confirmed state after each successful receipt. See [marketplace](marketplace.md) and [production](production.md) for concrete flows.
 
 ## World direct exports
 
@@ -137,7 +143,7 @@ Signatures omit the injected Env argument. See [source](../../../contracts/stell
 
 | Function signature | Return type |
 |---|---|
-| `version(_e:Env)` | `u32` |
+| `version()` | `u32` |
 | `animal_step(animal:Animal,action:AnimalAction,feed:Symbol,locked:bool,tired:bool)` | `Result<AnimalPlan,WorldError>` |
 | `bee_step(colony:Colony,action:BeeAction,smoker:bool)` | `Result<BeePlan,WorldError>` |
 | `bee_project(colony:Colony)` | `Colony` |
@@ -186,7 +192,7 @@ Signatures omit the injected Env argument. See [source](../../../contracts/stell
 |---|---|
 | `__constructor(bound:Address)` | `()` |
 | `world()` | `Address` |
-| `version(_e:Env)` | `u32` |
+| `version()` | `u32` |
 | `order(id:u32)` | `Option<Order>` |
 | `barter(id:u32)` | `Option<Barter>` |
 | `create_order(buyer:Address,item:Symbol,n:u32,reward:u32,ttl:u64,workshop:bool)` | `Result<u32,MarketError>` |
@@ -202,7 +208,7 @@ Signatures omit the injected Env argument. See [source](../../../contracts/stell
 |---|---|
 | `__constructor(bound:Address,config:StakeConfig)` | `()` |
 | `world()` | `Address` |
-| `version(_e:Env)` | `u32` |
+| `version()` | `u32` |
 | `treasury()` | `Option<Address>` |
 | `custody()` | `Option<StakeCustody>` |
 | `position(owner:Address)` | `Option<StakePosition>` |

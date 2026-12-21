@@ -93,6 +93,8 @@ try{
    await page.locator('#stellar-trade summary').click();await page.locator('[data-trade-all]').click();await page.locator('[data-trade-list] button').waitFor();await page.locator('[data-trade-older]').click();await page.getByRole('button',{name:/#2 ·/}).waitFor();await page.locator('[data-trade-browse]').click();await page.locator('[data-trade-list] button').click();
    await page.locator('[data-trade-result]').getByRole('button',{name:'Accept request'}).waitFor();
    assert.match(await page.locator('[data-trade-result]').textContent(),/5 Coin reward/);
+   assert.ok(await page.locator('#stellar-trade .chef-tile').count()>0);
+   assert.equal(await page.locator('[data-trade-result] .game-primary').textContent(),'Accept request');
    await page.getByLabel('Trade type').selectOption('nft');await page.getByLabel('Trade record ID').fill('7');await page.locator('#stellar-trade form button').click();await page.locator('.stellar-nft-card').waitFor();assert.match(await page.locator('.stellar-nft-card').textContent(),/Growhaven Hoe #7/);await page.locator('[data-trade-result]').getByRole('button',{name:'Buy NFT · 4 Coin'}).waitFor();await page.getByLabel('Trade type').selectOption('order');
    await page.locator('#stellar-trade summary').click();
    // Exercise the real WebGL scene in desktop Chromium, not an image or stub.
@@ -145,6 +147,8 @@ try{
    }
    if(viewport.width===1280&&role==='Farmer'){
     await page.locator('#stellar-wardrobe summary').click();
+    await page.locator('#stellar-wardrobe .v015-slots').getByRole('button',{name:'Top',exact:true}).click();
+    assert.ok(await page.locator('#stellar-wardrobe .v015-garment').count()>0);
     await page.locator('#stellar-wardrobe').getByRole('button',{name:'Unequip',exact:true}).click();
     await page.locator('#stellar-confirm button[value=approve]').click();
     await page.waitForFunction(()=>document.getElementById('stellar-estate').dataset.cosmetics==='');

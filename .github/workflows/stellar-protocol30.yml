@@ -5,6 +5,12 @@ on:
     paths:
       - '.github/workflows/stellar-protocol30.yml'
   workflow_dispatch:
+    inputs:
+      sdk:
+        description: '28 = published OZ baseline; 30 = experimental local OZ dependency port'
+        type: choice
+        options: ['28', '30']
+        default: '30'
 permissions:
   contents: read
 concurrency:
@@ -21,6 +27,7 @@ jobs:
         workspace: [contracts/stellar, labs/stellar-session-policy]
     env:
       CANDIDATE: ${{ matrix.workspace }}
+      SDK_TARGET: ${{ inputs.sdk || '30' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,7 +35,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32v1-none
-      - name: Prepare isolated SDK 28 and OpenZeppelin 0.8 candidate
+      - name: Prepare isolated SDK and OpenZeppelin 0.8 candidate
         run: |
           set -eu
           # Preserve repository-relative test module paths in the isolated copy.
@@ -39,18 +46,44 @@ jobs:
             cp -a tools/tests/benchmarks/stellar "$RUNNER_TEMP/protocol30/tools/tests/benchmarks/stellar"
             test -f "$RUNNER_TEMP/protocol30/tools/tests/benchmarks/stellar/player_scale.rs"
           fi
+          if [[ "$SDK_TARGET" == "30" ]]; then
+            oz="$RUNNER_TEMP/oz-v080"
+            git init "$oz"
+            git -C "$oz" remote add origin https://github.com/OpenZeppelin/stellar-contracts.git
+            git -C "$oz" fetch --depth=1 origin refs/tags/v0.8.0
+            git -C "$oz" checkout --detach FETCH_HEAD
+            test "$(git -C "$oz" rev-parse HEAD)" = ddc327eb92d63709436da3a8455f641c2d5476c5
+          fi
           python3 - <<'PY'
           import os, pathlib
           root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "protocol30" / os.environ["CANDIDATE"]
+          target = os.environ["SDK_TARGET"]
+          assert target in ("28", "30")
+          sdk, host = ("30.0.0", "30.0.1") if target == "30" else ("28.0.0", "28.0.2")
           for path in root.rglob("Cargo.toml"):
               original = path.read_text()
-              updated = original.replace('=26.1.0', '=28.0.0').replace('=26.1.3', '=28.0.2').replace('=0.7.2', '=0.8.0').replace('=0.7.3', '=0.8.0')
+              updated = original.replace('=26.1.0', '=' + sdk).replace('=26.1.3', '=' + host).replace('=0.7.2', '=0.8.0').replace('=0.7.3', '=0.8.0')
               # OpenZeppelin 0.8 resolves SDK 28.0.0; do not mix SDK major versions.
               # SDK 28 enables spec shaking by default.
               updated = updated.replace(', features = ["experimental_spec_shaking_v2"]', '')
               if updated != original:
                   print(path.relative_to(root))
                   path.write_text(updated)
+          if target == "30":
+              oz = pathlib.Path(os.environ["RUNNER_TEMP"]) / "oz-v080"
+              manifest = oz / "Cargo.toml"
+              old = manifest.read_text()
+              assert old.count('soroban-sdk = "28.0.0"') == 1
+              manifest.write_text(old.replace('soroban-sdk = "28.0.0"', 'soroban-sdk = "=30.0.0"'))
+              # Patch all relevant transitive OZ crates from the same reviewed source tag.
+              # This is a local, unaudited dependency port, not a published OZ release.
+              crates = ("accounts", "access", "contract-utils", "governance", "macros", "tokens")
+              with (root / "Cargo.toml").open("a") as f:
+                  f.write("\n[patch.crates-io]\n")
+                  for name in crates:
+                      p = oz / "packages" / name
+                      assert (p / "Cargo.toml").is_file()
+                      f.write(f'stellar-{name} = {{ path = "{p}" }}\n')
           # Candidate-only API changes, based on upstream OZ v0.8.0.
           def replace(path, before, after):
               p = root / path
@@ -79,17 +112,19 @@ jobs:
           cargo tree --workspace -d | tee dependency-tree.txt
           cargo metadata --locked --format-version 1 > metadata.json
           python3 - <<'PY'
-          import json
+          import json, os
+          target = os.environ["SDK_TARGET"]
+          sdk, host = ("30.0.0", "30.0.1") if target == "30" else ("28.0.0", "28.0.2")
           p = json.load(open("metadata.json"))["packages"]
           for name in ["soroban-sdk", "soroban-env-host", "stellar-tokens", "stellar-accounts"]:
               versions = sorted({x["version"] for x in p if x["name"] == name})
               print(name, versions)
-              if name == "soroban-sdk" and versions != ["28.0.0"]:
+              if name == "soroban-sdk" and versions != [sdk]:
                   raise SystemExit("Mixed or unexpected Soroban SDK versions")
-              if name == "soroban-env-host" and versions != ["28.0.2"]:
+              if name == "soroban-env-host" and versions != [host]:
                   raise SystemExit("Mixed or unexpected Soroban host versions")
           PY
-      - name: Native regression (SDK 28)
+      - name: Native regression
         working-directory: ${{ runner.temp }}/protocol30/${{ matrix.workspace }}
         run: |
           set -o pipefail
@@ -133,7 +168,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: protocol30-${{ strategy.job-index }}
+          name: protocol30-sdk${{ inputs.sdk || '30' }}-${{ strategy.job-index }}
           path: |
             ${{ runner.temp }}/protocol30/${{ matrix.workspace }}/Cargo.lock
             ${{ runner.temp }}/protocol30/${{ matrix.workspace }}/dependency-tree.txt

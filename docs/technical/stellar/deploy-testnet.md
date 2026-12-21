@@ -2,11 +2,11 @@
 
 **Core already deployed:** see [contract addresses and release status](current-status.md) and [signed smoke results](testnet-verification.md). This guide is for an intentional new deployment, not instructions to repeat the successful deployment.
 
-Use the verified [CI build artifact](https://github.com/ntfound-dev/Growhaven/actions/runs/49786301313), stellar-contract-build. Extract all six .wasm files to one directory and compare hashes with build-report.json. No local WASM rebuild or long population benchmark is required.
+Use the verified [CI build artifact](https://github.com/ntfound-dev/Growhaven/actions/runs/50719451008), protocol30-sdk30-0. Extract all six .wasm files to one directory and compare hashes with build-report.json. No local WASM rebuild or long population benchmark is required.
 
 ## Preparation (Linux x86_64 or WSL)
 
-Use [Stellar CLI 26.0.0](https://github.com/stellar/stellar-cli/releases/tag/v26.0.0). The Linux x86_64 binary does not run directly on Android Termux; use a PC/WSL or compatible Linux environment. Core deployment requires Python 3 without pip dependencies.
+Use [Stellar CLI 30.0.1](https://github.com/stellar/stellar-cli/releases/tag/v30.0.1). The Linux x86_64 binary does not run directly on Android Termux; use a PC/WSL or compatible Linux environment. Core deployment requires Python 3 without pip dependencies.
 
 ```sh
 stellar --version
@@ -40,7 +40,7 @@ On failure, preserve the manifest and salt. Inspect the transaction hash in CLI 
 
 ## TGROW separate deployment
 
-TGROW requires distinct controller and registrar authorities, both authorized during construction, and a future launch timestamp. CLI 26.0.0 deploy/wasm.rs discards additional constructor signers and invokes sim_sign_and_send_tx with an empty signer list. Do not bypass constructor authorization. The separate Python 17.0.2 SDK helper uses the controller as the source and the registrar as a separate identity. Use local Testnet accounts only. Following confirmation, keys are read from CLI storage into process memory, not printed or persisted in the manifest.
+TGROW requires distinct controller and registrar authorities, both authorized during construction, and a future launch timestamp. Use the verified explicit two-authority SDK path. Do not bypass constructor authorization. The separate Python 17.0.2 SDK helper uses the controller as the source and the registrar as a separate identity. Use local Testnet accounts only. Following confirmation, keys are read from CLI storage into process memory, not printed or persisted in the manifest.
 
 ```sh
 stellar keys generate gh-registrar --network testnet --fund
@@ -59,13 +59,13 @@ python tools/release/stellar/deploy_grow.py \
   --manifest "$HOME/growhaven-testnet/manifest.json"
 ```
 
-Review the plan and repeat the identical command with --submit. Confirm TESTNET TGROW locally. Upload WASM, simulate create_contract_v2, sign registrar authorization and controller envelope, then verify the receipt, code hash, distribution_config and reserve. Do not activate settlement or conversion before audit. The helper exists but has not been tested against live RPC; this is not evidence of successful TGROW deployment.
+Review the plan and repeat the identical command with --submit. Confirm TESTNET TGROW locally. Upload WASM, simulate create_contract_v2, sign registrar authorization and controller envelope, then verify the receipt, code hash, distribution_config and reserve. Do not activate settlement or conversion before audit. The helper uses non-root recording followed by signed ENFORCE simulation. [Constructor proof and readback](https://github.com/ntfound-dev/Growhaven/actions/runs/50740710766) succeeded with disposable authorities; that instance is NOT a usable public currency. Do not redeploy it merely to repeat the proof. For a persistent token, prepare a separate token-only manifest with a new salt, controller source, pinned hash and distinct registrar, not the old core deployer's manifest.
 
-References: [CLI deployment source](https://github.com/stellar/stellar-cli/blob/v26.0.0/cmd/soroban-cli/src/commands/contract/deploy/wasm.rs), [Python SDK authorization](https://stellar-sdk.readthedocs.io/en/stable/api.html#auth).
+References: [CLI deployment source](https://github.com/stellar/stellar-cli/blob/v30.0.1/cmd/soroban-cli/src/commands/contract/deploy/wasm.rs), [Python SDK authorization](https://stellar-sdk.readthedocs.io/en/stable/api.html#auth).
 
 ## GitHub Actions core deployment
 
-The Stellar Testnet Core Deployment workflow uses artifact run 49786301313, verifies hashes, creates a disposable Friendbot-funded Testnet identity, and deploys five gameplay contracts with Disabled configuration. Its first run used tools/release/stellar/requests/2026-12-16-core.json; subsequent runs are manual. It does not rebuild WASM or run population benchmarks. The verified core run is [49802669796](https://github.com/ntfound-dev/Growhaven/actions/runs/49802669796).
+The Stellar Testnet Core Deployment workflow uses artifact run 50719451008, verifies hashes, creates a disposable Friendbot-funded Testnet identity, and deploys five gameplay contracts with Disabled configuration. The current Protocol 30 request is tools/release/stellar/requests/2026-12-21-protocol30-core.json; do not rerun without an explicit new deployment plan. It does not rebuild WASM or run population benchmarks. The verified core run is [50720407858](https://github.com/ntfound-dev/Growhaven/actions/runs/50720407858).
 
 The disposable core deployer is not retained or published because the core contracts have no mutable deployer authority. The public manifest shows progress if a run fails; a new run creates new addresses. The predicted TGROW address from the disposable deployment is not reusable. TGROW needs a separate plan with persistent controller and registrar identities controlled by the operator. Artifacts contain no secrets. Frontend deployment is independent.
 

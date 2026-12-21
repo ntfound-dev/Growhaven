@@ -17,4 +17,6 @@ The journal is scoped to network, World and account, and guarded by a non-blocki
 
 An expired envelope can be released only when trusted RPC history covers the possible inclusion interval and ledger close time exceeds the recorded maximum time. Unknown history or a legacy journal remains pending. Preserve the hash for review. Never delete storage or automatically re-submit simply because a UI timeout occurred.
 
-Manual approval is currently required for all writes. The proposed 20/30/60-minute session design is documented [separately](session-authorization.md). SEP-53 chat signatures grant no transaction permission. Physical wallet acceptance on mobile and desktop remains open.
+Manual approval is currently required for all writes. The verified isolated 20/30/60-minute recovery-only session design is documented [separately](session-authorization.md). SEP-53 chat signatures grant no transaction permission. Physical wallet acceptance on mobile and desktop remains open.
+
+Current SDK pins: JS 17.5.0, Varial 7.0.0. The fresh Protocol 30 World is configured in networks.mjs. Prior-World pending journals are not migrated; reconcile them before new writes from the same G-account. The shared Web Lock is origin-local, not cross-device or cross-World coordination. No public session provisioning or sponsor is enabled.

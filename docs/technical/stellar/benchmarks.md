@@ -1,4 +1,4 @@
-# Stellar population and resource benchmark
+# Stellar population and resource benchmark — historical SDK 26
 
 Test date: December 16, 2026 (UTC). Sources: [benchmark run 49786301400](https://github.com/ntfound-dev/Growhaven/actions/runs/49786301400), [contract CI 49786301313](https://github.com/ntfound-dev/Growhaven/actions/runs/49786301313), [commit 2199327](https://github.com/ntfound-dev/Growhaven/commit/21993273ef4bde495e46e8588d58aa6e9976dbdf). Harness: [player_scale.rs](../../../tools/tests/benchmarks/stellar/player_scale.rs).
 
@@ -83,3 +83,7 @@ At the last observed rate (70,200 / 2,397.411 s), a linear host-only estimate is
 ## Actual fee verification after deployment
 
 The separate [signed Testnet run 49925789707](https://github.com/ntfound-dev/Growhaven/actions/runs/49925789707) confirmed 19 transactions and 53 assertions, with 5.6894711 Testnet XLM total charged. See [transaction receipts](testnet-verification.md). This four-account sample is not a large-population benchmark. Neither benchmark nor smoke establishes production throughput, external audit or mainnet safety. Do not enable real-value conversion/rewards before Sybil, custody, fee and recovery reviews. Gno remains unchanged.
+
+## Current evidence boundary
+
+The Protocol 30 [signed trade run](https://github.com/ntfound-dev/Growhaven/actions/runs/50721128463) confirmed 26 transactions, 83 assertions, 10.6462841 Testnet XLM in charged fees and World WASM 127,137 B. No new population benchmark was run. The historical synthetic population checkpoints are not current throughput measurements.

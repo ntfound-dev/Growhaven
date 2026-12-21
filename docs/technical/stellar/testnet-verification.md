@@ -1,5 +1,7 @@
 # Signed Stellar Testnet gameplay verification
 
+**Current release:** see the Protocol 30 fresh core and session/TGROW sections below. Earlier SDK 26 receipts are historical, not current deployment evidence.
+
 [CI run 49925789707](https://github.com/ntfound-dev/Growhaven/actions/runs/49925789707), commit [749e47e](https://github.com/ntfound-dev/Growhaven/commit/749e47e2243f7efabb7a82ff9f67e68582278891). Completed December 16, 2026 at 22:57 UTC / December 17 at 06:57 UTC+8. Transaction ledgers: 6,287,610–6,287,639.
 
 Four disposable Testnet accounts were funded by Friendbot. The Python SDK 17.0.2 encoded explicitly typed ScVal values and signed with real account keys. The five deployed contracts were reverified without redeployment. Nineteen transactions returned SUCCESS and 53 assertions passed, including username, character creation, 20-Coin starter, permanent profession, character/property NFT ownership, ranking position, simulated starter replay rejection with unchanged state, four profession production cycles, order escrow and refund. The replay was not submitted to the ledger; this does not demonstrate rejection of every authorization attack. Delivery/barter, advanced facilities, physical browser wallets, TGROW, auto-sign, archival/recovery and mainnet were outside this signed smoke.

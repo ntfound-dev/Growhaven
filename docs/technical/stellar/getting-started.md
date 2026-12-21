@@ -4,7 +4,7 @@
 
 Open https://growhaven-pi.vercel.app/app/stellar.html or select Stellar Testnet from the main menu. Use a Varial-compatible browser wallet on Stellar Testnet. Keep the recovery phrase inside the wallet. Testnet XLM is not mainnet money. For a new character, choose a username and appearance, then claim the starter for one permanent profession. Read and approve each transaction; resolve its receipt before proceeding. Enter the 3D estate, approach a facility and select Interact. Public Village has market, barter, assets and quest facilities.
 
-The client requires WebGL, a compatible wallet and browser Web Locks. A device without 3D support can use facility panels. The current source targets the fresh Protocol 30 World. Prior Stellar characters do not carry over. The latest frontend and wallet fixtures passed, but the current production alias and physical wallet/browser combinations require verification.
+The client requires WebGL, a compatible wallet and browser Web Locks. A device without 3D support can use facility panels. The current source targets the fresh Protocol 30 World. Prior Stellar characters do not carry over. The latest frontend and wallet fixtures passed, but the production alias is [READY on fa5520f](https://vercel.com/frendicahyow-1676s-projects/growhaven/dpl_6B5WLfm8NpLeHPZ4LaywSSZ51hxd); physical wallet/browser combinations require verification.
 
 ## Local build
 

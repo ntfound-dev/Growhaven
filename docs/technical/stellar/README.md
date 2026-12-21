@@ -15,6 +15,8 @@ Growhaven's Stellar Testnet client is hosted at [Growhaven Stellar](https://grow
 | [Testnet deployment](deploy-testnet.md) | Reproducible deployment and recovery |
 | [Signed Testnet verification](testnet-verification.md) | Actual receipts and fees |
 | [Population benchmarks](benchmarks.md) | Historical 1K/10K checkpoints and resource measurements |
+| [Session security review](session-security-audit.md) | Internal findings and release gates |
+| [Release history](release-history.md) | Historical SDK 26 evidence |
 | [Session authorization](session-authorization.md) | Verified recovery-only lab; public activation disabled |
 | [Reviewer guide](review.md) | Submission evidence and open gates |
 

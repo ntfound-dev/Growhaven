@@ -6,7 +6,7 @@ The existing Gno game predates Stellar Full Orbit and is baseline work. New Stel
 
 | Criterion | Evidence and limits |
 |---|---|
-| Working product | [Public Stellar client](https://growhaven-pi.vercel.app/app/stellar.html), five freshly deployed Protocol 30 contracts, [26 signed Testnet receipts and 83 assertions](https://github.com/ntfound-dev/Growhaven/actions/runs/50721128463), passing transport/browser/frontend fixtures; production alias and physical-wallet verification pending |
+| Working product | [Public Stellar client](https://growhaven-pi.vercel.app/app/stellar.html), five freshly deployed Protocol 30 contracts, [26 signed Testnet receipts and 83 assertions](https://github.com/ntfound-dev/Growhaven/actions/runs/50721128463), passing transport/browser/frontend fixtures; production alias READY on fa5520f; physical-wallet verification pending |
 | Innovation | Shared 3D assets with chain-isolated authoritative state; cooperative production and escrow on Soroban |
 | Market fit | Intended for farming/business simulation players; actual user feedback and adoption remain to be measured |
 | Code quality | Typed ABI, modular Rust contracts, pinned SDK, authorization/receipt safeguards, reproducible tests and documented resource limits |

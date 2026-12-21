@@ -12,7 +12,7 @@ All nine development contracts now use SDK 30.0.0 with the pinned local OpenZepp
 | settlement | [CBZA7D7LUJYNZM7FOYP6LZ5HMK7STAA5GJABHEQITWZ3D7FUUCUKH6A6](https://stellar.expert/explorer/testnet/contract/CBZA7D7LUJYNZM7FOYP6LZ5HMK7STAA5GJABHEQITWZ3D7FUUCUKH6A6) | 12413 |
 | commerce | [CB2SA4FQI6I3WKOHYFR5SHYSEZFB6YQ3NZ2NL5TCIRQ4I7ZMZ6VNDEJ5](https://stellar.expert/explorer/testnet/contract/CB2SA4FQI6I3WKOHYFR5SHYSEZFB6YQ3NZ2NL5TCIRQ4I7ZMZ6VNDEJ5) | 10523 |
 
-The Stellar frontend configuration targets this fresh World. Browser, transport and frontend fixtures passed after the switch; see evidence below. The current Vercel production alias/build SHA and physical Varial acceptance have not been reverified in this update. Existing Onyx progress remains unaffected. Prior Stellar characters, Coin, NFTs and pending journals are not copied or erased. Reconcile historical pending transactions before new writes; do not automatically resubmit. Settlement and review remain disabled. Manual wallet approval remains required in the public game. No mainnet or bridge.
+The Stellar frontend configuration targets this fresh World. Browser, transport and frontend fixtures passed after the switch; see evidence below. The Vercel production alias is [READY on fa5520f](https://vercel.com/frendicahyow-1676s-projects/growhaven/dpl_6B5WLfm8NpLeHPZ4LaywSSZ51hxd). This verifies hosting and source revision, not physical-wallet acceptance. Existing Onyx progress remains unaffected. Prior Stellar characters, Coin, NFTs and pending journals are not copied or erased. Reconcile historical pending transactions before new writes; do not automatically resubmit. Settlement and review remain disabled. Manual wallet approval remains required in the public game. No mainnet or bridge.
 
 ## Verified evidence — current Protocol 30
 
@@ -50,7 +50,7 @@ The later Relayer proof used a new disposable session account with the same revi
 
 ## Remaining release gates
 
-- Verify current production alias and physical mobile/desktop Varial enrollment, manual signing and trade.
+- Production alias verified; physical mobile/desktop Varial enrollment, manual signing and trade remain open.
 - Public session provisioning, persistent private sponsor service, explicit player consent and durable budget/receipt reconciliation; public Auto-sign stays disabled.
 - Persistent TGROW authorities and distribution/settlement audit; conversion stays disabled.
 - Real two-device production multiplayer/Redis acceptance, permanent NFT metadata URI, archival/recovery, independent security review and complete visual/gameplay parity.

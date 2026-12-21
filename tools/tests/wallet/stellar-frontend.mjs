@@ -22,7 +22,7 @@ export function createStellarBrowserWallet(){
    if(window.holdReceipt){window.holdReceipt=false;return {...pending,status:'pending'};}
    const {op,args}=mutation;
    if(op==='create_character')p={username:args[0],gender:[args[1]],role:['Unselected'],starter:['Unclaimed'],coin:0,inventory:{}};
-   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,accepted_orders:0,property_nft:7,character_nft:6,warehouse:24,order_reserved:2,barter_locked:1,tool_nfts:{},inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{},animal_nfts:args[0]==='Rancher'?{0:11,1:12}:{},apiary:args[0]==='Rancher'?{water:4,hives:{15:21,17:0},colonies:{21:{hive:15,health:100,population:1000,hunger:20,thirst:20,ready:0},22:{hive:0,ready:0}}}:{}};
+   else if(op==='start_profession')p={...p,role:['Selected',[args[0]]],starter:['Claimed',{}],coin:20,accepted_orders:0,property_nft:7,character_nft:6,facility_slots:3,warehouse:24,order_reserved:2,barter_locked:1,tool_nfts:{},inventory:{seed:6},animals:args[0]==='Rancher'?{0:{kind:'hen',health:100},1:{kind:'cow',health:100}}:{},animal_nfts:args[0]==='Rancher'?{0:11,1:12}:{},apiary:args[0]==='Rancher'?{water:4,hives:{15:21,17:0},colonies:{21:{hive:15,health:100,population:1000,hunger:20,thirst:20,ready:0},22:{hive:0,ready:0}}}:{}};
    else if(op==='unequip_cosmetic'){delete wardrobe.equipped[args[0]];}
    else if(op==='equip_cosmetic'){wardrobe.equipped[args[0]===31?2:5]=args[0];}
    else if(op==='crop_action')p={...p,inventory:{seed:5},crop:['Active',{item:'wheat',started:Math.floor(Date.now()/1000),ready:Math.floor(Date.now()/1000)+45,watered:false}]};
@@ -79,6 +79,14 @@ try{
    await page.locator('#stellar-confirm button[value=approve]').click();
    await page.locator('#stellar-work').waitFor({state:'visible'});
    assert.equal(await page.locator('#stellar-role').textContent(),role);
+   const panel=page.locator('#stellar-facilities');
+   const facility={Farmer:'field',Rancher:'barn',Chef:'oven',Craftsman:'workshop'}[role];
+   await panel.locator('[data-facility='+facility+']').click();
+   await panel.locator('.stellar-activity-tabs').getByRole('button',{name:{Farmer:'Care for expanded field',Rancher:'Care for animal',Chef:'Prepare recipe',Craftsman:'Start crafting'}[role],exact:true}).click();
+   assert.ok(await panel.locator('.facility-fields select').count()>0);
+   assert.ok(await panel.locator('.apiary-overview .chef-tile').count()>0);
+   if(role!=='Rancher'){assert.ok(await panel.locator('.stellar-item-picker button').count()>0);}
+
    assert.equal(await page.locator('#stellar-coin').textContent(),'20 Coin');
    await page.locator('#stellar-guide summary').click();assert.ok(await page.locator('[data-guide-content] button').count()>3);
    await page.locator('#stellar-guide summary').click();

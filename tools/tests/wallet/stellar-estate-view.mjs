@@ -99,3 +99,17 @@ for(const role of ['Farmer','Rancher','Chef','Craftsman']){
  assert.equal(home.rows.some(r=>r.operation==='expand_facility'),['Chef','Craftsman'].includes(role));
 }
 console.log('PASS breeding uses owned NFT IDs and compatible parents; role-scoped workplace expansion');
+
+import {fieldCards,animalCards,jobCards,productionSlots} from '../../../app/chain/stellar-production-view.mjs';
+const fieldOwner={property_nft:7,land_nfts:{1:41,2:42},crop:['Active',{item:'corn',ready:200n}],extra_crops:{2:['Active',{item:'wheat',ready:80n}]}};
+assert.deepEqual(fieldCards(fieldOwner,100).map(x=>[x.value,x.item,x.active]),[[0,'corn',true],[1,null,false],[2,'wheat',true]]);
+assert.deepEqual(fieldCards(null),[]);
+assert.deepEqual(animalCards({animal_nfts:{4:100},animals:{4:{kind:'hen'},9:{kind:'cow'}}}).map(x=>x.value),[4]);
+const maker={facility_slots:4,jobs:{0:{item:'parts',ready:80n},1:{item:'hoe',ready:200n},2:{item:'fence',ready:80n}}};
+const workshop=groupsFor('Craftsman').find(g=>g.id==='workshop');
+const slots=op=>productionSlots(maker,workshop,workshop.rows.find(r=>r.operation===op),100).map(x=>x.value);
+assert.deepEqual(slots('start_job'),[3]);assert.deepEqual(slots('collect_job'),[0]);assert.deepEqual(slots('finish_equipment'),[1]);assert.deepEqual(slots('finish_fence'),[2]);
+assert.equal(jobCards({...maker,facility_slots:100}).length,0);
+const oven=groupsFor('Chef').find(g=>g.id==='oven');
+assert.deepEqual(productionSlots({facility_slots:3,jobs:{0:{item:'bread',ready:1},1:{item:'soup',ready:1}}},oven,oven.rows.find(r=>r.operation==='collect_job')).map(x=>x.value),[0]);
+console.log('PASS owned fields and animals, free production slots and station-specific collection');

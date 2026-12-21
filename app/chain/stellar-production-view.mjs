@@ -1,0 +1,38 @@
+// Presentation from confirmed Player; ledger simulation remains authoritative.
+const human=s=>String(s).replace(/([a-z])([A-Z])/g,'$1 $2');
+const slotKey=s=>/^\d+$/.test(s)&&Number.isSafeInteger(Number(s))&&Number(s)<=4294967295;
+const nftId=id=>Number.isInteger(id)&&id>0&&id<=4294967295;
+const readyLabel=(ready,now)=>Number(ready)>now?'Growing / working':'Ready to check';
+export function fieldCards(player,now=Date.now()/1000){
+ if(!player||!nftId(player.property_nft))return [];
+ return [0,...Object.entries(player.land_nfts??{}).filter(([s,id])=>slotKey(s)&&Number(s)>0&&nftId(id)).map(([s])=>Number(s)).sort((a,b)=>a-b)].map(slot=>{
+  const state=slot===0?player.crop:player.extra_crops?.[slot];
+  const crop=state?.[0]==='Active'?state[1]:null;
+  return {value:slot,item:crop?.item??null,label:'Field '+(slot+1),detail:crop?.item?human(crop.item)+' · '+readyLabel(crop.ready,now):'Empty field',active:!!crop};
+ });
+}
+export function animalCards(player){
+ return Object.entries(player?.animals??{}).filter(([s,a])=>slotKey(s)&&nftId(player.animal_nfts?.[s])&&['hen','cow'].includes(a?.kind)).map(([s,a])=>({value:Number(s),item:a.kind,label:human(a.kind)+' · NFT #'+player.animal_nfts[s],detail:'Health '+(a.health??'—')+' · Hunger '+(a.hunger??'—')+' · Thirst '+(a.thirst??'—')+(a.sick?' · Needs treatment':''),kind:a.kind})).sort((a,b)=>a.value-b.value);
+}
+export function jobCards(player,now=Date.now()/1000){
+ const count=player?.facility_slots;
+ if(!Number.isInteger(count)||count<1||count>6)return [];
+ return Array.from({length:count},(_,slot)=>{
+  const job=player.jobs?.[slot],item=typeof job?.item==='string'?job.item:null;
+  return {value:slot,item,label:'Slot '+(slot+1),detail:item?human(item)+' · '+readyLabel(job.ready,now):'Available',active:!!item};
+ });
+}
+export function productionSlots(player,group,row,now=Date.now()/1000){
+ if(!row)return null;
+ if(row.operation==='field_action'||row.operation==='field_environment')return fieldCards(player,now);
+ if(row.operation==='animal_action')return animalCards(player);
+ if(!['start_job','craft_equipment','collect_job','finish_equipment','finish_fence'].includes(row.operation))return null;
+ const recipes=group.rows.find(r=>r.operation==='start_job')?.fields.find(f=>f.label==='Recipe'||f.label==='Product')?.options??[];
+ const equipment=group.rows.find(r=>r.operation==='craft_equipment')?.fields.find(f=>f.label==='Equipment')?.options??[];
+ return jobCards(player,now).filter(j=>{
+  if(['start_job','craft_equipment'].includes(row.operation))return !j.active;
+  if(row.operation==='finish_fence')return j.item==='fence';
+  if(row.operation==='finish_equipment')return equipment.includes(j.item);
+  return j.item!=='fence'&&recipes.includes(j.item);
+ });
+}

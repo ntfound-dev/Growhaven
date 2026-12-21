@@ -1,10 +1,7 @@
 name: Stellar Session World Testnet Proof
+# Historical proof only: pin pre-migration source; never build old SDK on push.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'labs/stellar-session-policy/requests/2026-12-17-world-proof.json'
 permissions:
   contents: read
   actions: read
@@ -19,6 +16,8 @@ jobs:
       STELLAR_TESTNET_RPC_URL: https://soroban-testnet.stellar.org
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 0991ef9a9a40d7e657a41903a90187b1b08efaf2
       - name: Download verified core manifest
         uses: actions/download-artifact@v4
         with:

@@ -12,11 +12,11 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-soroban-sdk = { version = "=26.1.0", features = ["experimental_spec_shaking_v2"] }
-stellar-accounts = "=0.7.3"
+soroban-sdk = { version = "=30.0.0" }
+stellar-accounts = "=0.8.0"
 
 [dev-dependencies]
-soroban-sdk = { version = "=26.1.0", features = ["testutils"] }
+soroban-sdk = { version = "=30.0.0", features = ["testutils"] }
 
 [profile.release]
 opt-level = "z"
@@ -25,3 +25,12 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+
+# Same pinned local SDK 30 port as the core workspace.
+[patch.crates-io]
+stellar-accounts = { path = "../../.stellar-deps/oz-v080/packages/accounts" }
+stellar-access = { path = "../../.stellar-deps/oz-v080/packages/access" }
+stellar-contract-utils = { path = "../../.stellar-deps/oz-v080/packages/contract-utils" }
+stellar-governance = { path = "../../.stellar-deps/oz-v080/packages/governance" }
+stellar-macros = { path = "../../.stellar-deps/oz-v080/packages/macros" }
+stellar-tokens = { path = "../../.stellar-deps/oz-v080/packages/tokens" }

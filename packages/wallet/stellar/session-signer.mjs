@@ -6,7 +6,6 @@ import {STELLAR_TESTNET as network} from './networks.mjs';
 const fail=message=>{throw new Error(message);};
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const same=(a,b)=>a.toXdr('base64')===b.toXdr('base64');
-const join=(a,b)=>{const c=new Uint8Array(a.length+b.length);c.set(a);c.set(b,a.length);return c;};
 
 export function recoveryArgs(sdk,account,action){
   if(!sdk.StrKey.isValidContract(account)||!['Rest','Sleep','Drink'].includes(action))fail('Unsupported recovery');
@@ -74,11 +73,18 @@ export function createRecoverySession({sdk,owner,account,verifier,minutes,readVe
       if(phase!=='active')fail('Session is not active');
       const token=revision,state=await current(token);
       if(state.rule!==rule||state.expires!==expires)fail('Grant changed');
+      // Only a trusted, reviewed OZ 0.8 grant reader may enable the new format.
+      // The current release reader pins legacy WASM hashes and cannot supply it.
+      if(state.authFormat!=='oz-0.8')fail('Protocol 30 grant not verified');
       inspectEntry(sdk,entry,account,action);
       const v=sdk.xdr.ScVal,x=sdk.xdr,ids=v.scvVec([v.scvU32(rule)]);
       const signed=await sdk.authorizeEntry(entry,async(_preimage,payload)=>{
         if(!key||revision!==token)fail('Session stopped');
-        const digest=sdk.hash(join(payload,ids.toXdr()));
+        const digest=sdk.hash(v.scvMap([
+          new x.ScMapEntry({key:v.scvSymbol("account"),val:sdk.Address.fromString(account).toScVal()}),
+          new x.ScMapEntry({key:v.scvSymbol("context_rule_ids"),val:ids}),
+          new x.ScMapEntry({key:v.scvSymbol("signature_payload"),val:v.scvBytes(payload)})
+        ]).toXdr());
         const signer=v.scvVec([v.scvSymbol('External'),sdk.Address.fromString(verifier).toScVal(),v.scvBytes(key.rawPublicKey())]);
         const signature=v.scvMap([new x.ScMapEntry({key:signer,val:v.scvBytes(key.sign(digest))})]);
         return {signatureScVal:v.scvMap([

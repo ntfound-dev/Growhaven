@@ -1,5 +1,5 @@
 name: Stellar legacy session lab (manual only)
-# Historical release verification only; active development uses stellar-protocol30.yml.
+# Historical proof only: pin pre-migration source; never build old SDK on push.
 on:
   workflow_dispatch:
 permissions:
@@ -10,6 +10,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 0991ef9a9a40d7e657a41903a90187b1b08efaf2
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32v1-none

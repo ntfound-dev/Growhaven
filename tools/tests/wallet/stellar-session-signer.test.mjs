@@ -17,7 +17,7 @@ function entry(action='Rest',target=network.contracts.world,actor=account){
 }
 function setup(){
   let state={networkPassphrase:network.networkPassphrase,world:network.contracts.world,owner,account,verifier,
-    active:true,rule:1,ledger:100,ledgerTime:1000,expires:2200,remaining:2};
+    active:true,authFormat:'oz-0.8',rule:1,ledger:100,ledgerTime:1000,expires:2200,remaining:2};
   const session=createRecoverySession({sdk,owner,account,verifier,minutes:20,readVerifiedState:async()=>state});
   state.publicKey=session.request().publicKey;
   return {session,state};
@@ -34,11 +34,19 @@ function setup(){
   const preimage=sdk.buildAuthorizationEntryPreimage(signed,120,network.networkPassphrase);
   const payload=sdk.hash(preimage.toXdr()),bytes=new Uint8Array(payload.length+ids.toXdr().length);
   bytes.set(payload);bytes.set(ids.toXdr(),payload.length);
-  assert.equal(sdk.Keypair.fromPublicKey(session.request().publicKey).verify(sdk.hash(bytes),sdk.scValToNative(signer.val)),true);
+  const digestFor=actor=>sdk.hash(v.scvMap([
+    new x.ScMapEntry({key:v.scvSymbol("account"),val:sdk.Address.fromString(actor).toScVal()}),
+    new x.ScMapEntry({key:v.scvSymbol("context_rule_ids"),val:ids}),
+    new x.ScMapEntry({key:v.scvSymbol("signature_payload"),val:v.scvBytes(payload)})
+  ]).toXdr());
+  const key=sdk.Keypair.fromPublicKey(session.request().publicKey),sig=sdk.scValToNative(signer.val);
+  assert.equal(key.verify(digestFor(account),sig),true);
+  assert.equal(key.verify(digestFor(verifier),sig),false);
+  assert.equal(key.verify(sdk.hash(bytes),sig),false);
   session.stop();assert.equal(session.status().phase,'stopped');
   await assert.rejects(session.signRecovery(entry(),'Rest'),/unavailable/);
 }
-for(const change of [{active:false},{remaining:0},{ledgerTime:2200},{rule:2},{networkPassphrase:'wrong'},{owner:sdk.Keypair.random().publicKey()}]){
+for(const change of [{authFormat:undefined},{authFormat:'oz-0.7.3'},{active:false},{remaining:0},{ledgerTime:2200},{rule:2},{networkPassphrase:'wrong'},{owner:sdk.Keypair.random().publicKey()}]){
   const {session,state}=setup();await session.activate();Object.assign(state,change);
   await assert.rejects(session.signRecovery(entry(),'Rest'));assert.equal(session.status().phase,'stopped');
 }

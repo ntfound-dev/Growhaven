@@ -44,8 +44,7 @@ fn owner_rule_and_single_session_lifecycle() {
 
 // Native Soroban host test with real Ed25519 signatures and explicit XDR auth
 // entries. The probe implements the deployed execute ABI, not the actual World.
-// Digest construction follows OpenZeppelin stellar-contracts v0.7.3
-// packages/accounts/src/smart_account/test/auth_entries.rs (MIT).
+// Digest construction follows OpenZeppelin 0.8 AuthDigestPreimage (MIT).
 use ed25519_dalek::{Signer as DalekSigner, SigningKey};
 use soroban_sdk::{map, symbol_short, testutils::Ledger, TryFromVal,
     xdr::{Hash as XdrHash, HashIdPreimage, HashIdPreimageSorobanAuthorization,
@@ -88,9 +87,8 @@ fn signed_entry(e: &Env, account: &Address, target: &Address, signer: &Signer,
         nonce, signature_expiration_ledger: expiration, invocation: invocation.clone(),
     });
     let payload = e.crypto().sha256(&Bytes::from_slice(e, &preimage.to_xdr(Limits::none()).unwrap())).to_bytes();
-    let mut digest: Bytes = payload.into();
-    digest.append(&vec![e, rule].to_xdr(e));
-    let signature = key.sign(&e.crypto().sha256(&digest).to_bytes().to_array());
+    let digest = stellar_accounts::smart_account::AuthDigestPreimage { account: account.clone(), signature_payload: payload, context_rule_ids: vec![e, rule] }.digest(e);
+    let signature = key.sign(&digest.to_array());
     let auth = AuthPayload { signers: map![e, (signer.clone(), Bytes::from_array(e, &signature.to_bytes()))],
         context_rule_ids: vec![e, rule] };
     SorobanAuthorizationEntry {
@@ -146,4 +144,15 @@ fn signed_session_host_integration() {
     e.set_auths(&[signed_entry(&e, &account, &target, &signer, &key, rule, 6, 3073, &args)]);
     assert!(probe.try_execute(&account, &3073, &args).is_err());
     assert_eq!(probe.count(), 2);
+}
+
+#[test]
+fn protocol30_auth_digest_vector() {
+    let e = Env::default();
+    let account = Address::from_string(&String::from_str(&e, WORLD));
+    let digest = stellar_accounts::smart_account::AuthDigestPreimage {
+        account, signature_payload: BytesN::from_array(&e, &[42;32]),
+        context_rule_ids: vec![&e, 7u32],
+    }.digest(&e);
+    std::println!("OZ08_DIGEST_VECTOR={:?}", digest.to_array());
 }

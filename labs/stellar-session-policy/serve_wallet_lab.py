@@ -17,6 +17,7 @@ def main():
     p.add_argument("--assets",default="session-lab-results/browser")
     p.add_argument("--port",type=int,default=8787)
     args=p.parse_args()
+    p.error('Protocol 30 live lab disabled until new reviewed deployment and grant-reader hashes are available')
     cfg=json.loads(Path(args.config).read_text())
     key=Keypair.from_secret(os.environ["GH_STELLAR_SPONSOR_SECRET"])
     if cfg.get("sponsor") and key.public_key != cfg["sponsor"]:

@@ -28,6 +28,7 @@ def main():
     parser.add_argument("--world-proof", action="store_true")
     parser.add_argument("--browser-proof", action="store_true")
     options = parser.parse_args()
+    parser.error('Protocol 30 deployment disabled pending fresh reviewed artifact manifest and owner authorization proof')
     if options.browser_proof and not options.world_proof:
         parser.error("--browser-proof requires --world-proof")
     if RPC != "https://soroban-testnet.stellar.org":

@@ -51,6 +51,7 @@ def main():
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--submit", action="store_true", help="Explicitly authorize a fresh disposable Testnet deployment")
     args = p.parse_args()
+    p.error('Protocol 30 provisioning disabled pending new reviewed WASM hashes and delegated-owner verification')
     if not args.submit:
         p.error("Review the lab README and use --submit only for disposable Testnet identities")
     out = args.output.resolve()

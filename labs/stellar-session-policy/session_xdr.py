@@ -60,9 +60,9 @@ def rule_vector(rule):
     return scval.to_vec([scval.to_uint32(rule)])
 
 
-def auth_digest(payload, rule):
-    # Pinned OZ 0.7.3 native host test uses payload || XDR(Vec<u32>).
-    return sha(payload + rule_vector(rule).to_xdr_bytes())
+def auth_digest(payload, rule, account):
+    # OZ 0.8 canonical, account-bound AuthDigestPreimage.
+    return sha(scval.to_map({scval.to_symbol("account"): scval.to_address(account), scval.to_symbol("context_rule_ids"): rule_vector(rule), scval.to_symbol("signature_payload"): scval.to_bytes(payload)}).to_xdr_bytes())
 
 
 def signature_value(verifier, public, rule, signature):
@@ -88,7 +88,7 @@ def sign_session(entry, account, verifier, rule, key, latest, valid_until):
         raise Denied("invalid authorization lifetime")
 
     def signer(preimage):
-        digest = auth_digest(authorization_payload_hash(preimage), rule)
+        digest = auth_digest(authorization_payload_hash(preimage), rule, account)
         return signature_value(verifier, key.raw_public_key(), rule, key.sign(digest))
 
     return authorize_entry(entry, signer, valid_until, NETWORK)
@@ -112,7 +112,7 @@ def verify_session(entry, account, verifier, rule, public, latest):
             raise Denied("unexpected signature payload")
         preimage = build_authorization_preimage(entry, expires, NETWORK)
         Keypair.from_raw_ed25519_public_key(public).verify(
-            auth_digest(authorization_payload_hash(preimage), rule), signature)
+            auth_digest(authorization_payload_hash(preimage), rule, account), signature)
     except Denied:
         raise
     except Exception as exc:

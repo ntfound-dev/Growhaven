@@ -1,5 +1,9 @@
 # Growhaven session policy lab
 
+## Current Protocol 30 source
+
+The Rust workspace, browser signer and Python codec now use SDK 30 and the pinned local OpenZeppelin 0.8 port. From repository root run `bash contracts/stellar/tools/prepare_protocol30.sh`, then generate the session workspace lockfile, run native tests and build with Stellar CLI 30.0.1. Older deployment notes below are historical. Live provisioning, sponsor service and session deployment are deliberately blocked until a fresh reviewed WASM manifest and delegated-owner proof are available. The new signer requires a trusted `oz-0.8` grant marker; the existing release reader does not provide it. No public Auto-sign is enabled. Historical deployment CI is pinned to its previous source and manual only.
+
 Experimental, separate workspace. Disposable Testnet deployments and real World recovery through the sponsor API have been verified; not wired to the production wallet or gameplay. Uses the OpenZeppelin Policy trait from stellar-accounts 0.7.3 and Soroban SDK 26.1.0. The 0.7.3 baseline includes a security fix for delegated signers; do not use earlier accounts releases. Review later advisories before deployment.
 
 The first grant allows only World execute(actor, 3073, [[Rest|Sleep|Drink]]) for the authorizing smart account. It binds the verified Testnet World address, one authenticated signer and rule ID, with ledger-time expiry (20/30/60 minutes), up to 60 approved operations, and uninstall revocation. This does not enforce network fee budgets or create an account. The OZ account must authenticate all contexts; no standalone policy is sufficient for authorization. Unit tests use mocked account authorization and are not evidence of real signatures. No existing G-account player or asset migration is supported. No frontend, mainnet or production changes. No production deployment artifact is published by CI.

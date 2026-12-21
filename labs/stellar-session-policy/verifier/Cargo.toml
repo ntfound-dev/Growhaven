@@ -9,5 +9,5 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-soroban-sdk = { version = "=26.1.0", features = ["experimental_spec_shaking_v2"] }
-stellar-accounts = "=0.7.3"
+soroban-sdk = { version = "=30.0.0" }
+stellar-accounts = "=0.8.0"

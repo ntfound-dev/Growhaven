@@ -224,6 +224,8 @@ Signatures omit the injected Env argument. See [source](../../../contracts/stell
 
 ## Grow direct exports
 
+See [token distribution](token-distribution.md) for authorization, cap accounting and worked vesting examples.
+
 Signatures omit the injected Env argument. See [source](../../../contracts/stellar/grow/src/lib.rs) for implementation and generated XDR spec for wire types.
 
 | Function signature | Return type |

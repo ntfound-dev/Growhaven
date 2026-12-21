@@ -53,6 +53,8 @@ For example, with 40 eligible participants and no available recycling, the budge
 
 ## TGROW distribution policy (implemented, not activated)
 
+For exact grant authority, registration windows, investor rounds and airdrop accounting, see [token distribution](token-distribution.md). For current NPC unit prices and recipe inputs see [production catalog](catalog.md).
+
 Initial supply is 100,000,000 TGROW = 100,000,000,000,000 base units. All tokens are minted to the contract reserve at construction. Claims release reserve rather than minting. Burns may reduce total supply. The following is the allocation policy in the Stellar source, not a public sale or live economic promise.
 
 | Pool | TGROW | Initial release | Cliff (30-day months) | Linear duration (months) |

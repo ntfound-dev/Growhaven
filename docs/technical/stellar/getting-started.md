@@ -6,6 +6,35 @@ Open https://growhaven-pi.vercel.app/app/stellar.html or select Stellar Testnet 
 
 The client requires WebGL, a compatible wallet and browser Web Locks. A device without 3D support can use facility panels. The current source targets the fresh Protocol 30 World. Prior Stellar characters do not carry over. The latest frontend and wallet fixtures passed, but the production alias is [READY on fa5520f](https://vercel.com/frendicahyow-1676s-projects/growhaven/dpl_6B5WLfm8NpLeHPZ4LaywSSZ51hxd); physical wallet/browser combinations require verification.
 
+## Inspect contracts without spending XLM
+
+Use Stellar CLI 30.0.1 and an existing funded Testnet account alias. These read-only simulations use --send=no; they do not sign or broadcast transactions.
+
+```sh
+WORLD=CATC74L36BCGYLDN3RKKD4RKAMTWMDGXU2WS2LMY2J5MDFJE62Z55PA7
+RULES=CCJ7Z7EPGP5CPURXM3RJENRPVTNBJH5CCD3RX5LGXLMMZIKBYJU2WGTR
+SETTLEMENT=CBZA7D7LUJYNZM7FOYP6LZ5HMK7STAA5GJABHEQITWZ3D7FUUCUKH6A6
+SOURCE=gh-testnet # replace with your existing Testnet alias
+
+read_contract() {
+  contract="$1"
+  shift
+  stellar contract invoke --id "$contract" --source-account "$SOURCE" \
+    --rpc-url https://soroban-testnet.stellar.org \
+    --network-passphrase 'Test SDF Network ; September 2015' \
+    --send=no -- "$@"
+}
+
+read_contract "$WORLD" contract_addr --kind 2
+read_contract "$WORLD" stat --kind 3
+read_contract "$RULES" initial_coin
+read_contract "$RULES" quote --item seed
+read_contract "$RULES" recipe --item bread
+read_contract "$SETTLEMENT" conversion_enabled
+```
+
+Expected stable results: bound Rules address, initial Coin 20, seed quote (4,0), bread recipe (two wheat, oven, 45 seconds), conversion_enabled false. Outstanding Coin changes with activity. RPC congestion, archival or Testnet reset can cause read failures; never interpret failure as a zero balance. The syntax follows the verified [read helper](../../../tools/release/stellar/deploy_testnet.py) and Rust exports; these tutorial commands were not newly executed together. Compare [release evidence](current-status.md) and [catalog](catalog.md).
+
 ## Local build
 
 From the repository root, use Node.js 24 (the CI version) and install pinned dependencies:

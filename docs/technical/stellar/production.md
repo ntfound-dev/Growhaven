@@ -2,6 +2,8 @@
 
 This guide describes the role-specific contract workflows. The player's warehouse, needs, tools, assets and timed jobs are on-chain state. Animations and facility panels help the player discover actions; they are not a source of goods or proof of ownership.
 
+For every supported crop, recipe, equipment item and NPC quote, consult the [complete Rules catalog](catalog.md).
+
 ## General transaction pattern
 
 Read the player and the current Rules catalog. Check profession, ownership, inventory and destination capacity. Submit one typed operation with user-approved fee and manual signature. Resolve its receipt before refreshing state. For a timed job, read its on-chain ready timestamp and collect only when ledger time reaches it. A local countdown must not create an item by itself.

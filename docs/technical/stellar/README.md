@@ -16,6 +16,8 @@ Growhaven's Stellar Testnet client is hosted at [Growhaven Stellar](https://grow
 | [Developer guide](development.md) | Build, extend, test and verify contract changes |
 | [Game economy](economy.md) | Production, Coin, escrow, token distribution and custody |
 | [Production and facilities](production.md) | Role-specific workflows, timing, inputs and outputs |
+| [Production catalog](catalog.md) | Exact crop, recipe, equipment and NPC quote tables |
+| [Token distribution](token-distribution.md) | TGROW authorities, vesting, investor rounds and airdrop |
 | [Run locally](getting-started.md) | Build and launch the client; reviewer checklist |
 | [Wallet integration](wallet.md) | Manual signing, pending receipts and recovery |
 | [Multiplayer and chat](multiplayer.md) | Presence, privacy, moderation and preview gates |
